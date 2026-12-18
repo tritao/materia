@@ -18,28 +18,24 @@ class LevelBoxFeature extends Feature {
   public final baseOffset:Parameter;
   public final topOffset:Parameter;
 
-  public function new(
-    width:Float,
-    depth:Float,
-    base:ElementReference,
-    top:ElementReference,
-    baseOffset:Float = 0,
-    topOffset:Float = 0
-  ) {
+  public function new(width:Float,
+      depth:Float,
+      base:ElementReference,
+      top:ElementReference,
+      baseOffset:Float = 0,
+      topOffset:Float = 0) {
     super();
     this.width = new Parameter(this, "level-box.width", width, 0, false, 1e300, ParameterKind.Length);
     this.depth = new Parameter(this, "level-box.depth", depth, 0, false, 1e300, ParameterKind.Length);
     this.base = base;
     this.top = top;
-    this.baseOffset = new Parameter(
-      this,
+    this.baseOffset = new Parameter(this,
       "level-box.baseOffset",
       baseOffset,
       -1e300,
       false,
       1e300,
-      ParameterKind.Length
-    );
+      ParameterKind.Length);
     this.topOffset = new Parameter(this, "level-box.topOffset", topOffset, -1e300, false, 1e300, ParameterKind.Length);
   }
 
@@ -58,10 +54,7 @@ class LevelBoxFeature extends Feature {
     return value;
   }
 
-  override public function evaluate(context:EvaluationContext):EvaluationResult return EvaluationResult
-    .fromShape(Shape.box(
-      width.value,
-      depth.value,
-      height(context.owner())
-    ));
+  override public function evaluate(context:EvaluationContext):EvaluationResult return EvaluationResult.fromShape(Shape.box(width.value,
+    depth.value,
+    height(context.owner())));
 }

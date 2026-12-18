@@ -76,8 +76,7 @@ class KinematicProblem {
       var dof = model.dofIndex(id);
       if (dof < 0) throw 'Joint "$id" does not drive a DOF of its own';
       dof;
-    }
-    ]);
+    }]);
   }
 
   /** The Jacobian columns of a solve: one per active DOF, in active order. */
@@ -105,12 +104,10 @@ class KinematicProblem {
    * Evaluates `snapshot` at `state`, then every task into `residual` and the
    * row-major `jacobian` (`layout().width` columns).
    */
-  public function evaluate(
-    state:KinematicState,
-    snapshot:KinematicSnapshot,
-    residual:Array<Float>,
-    jacobian:Array<Float>
-  ):Void {
+  public function evaluate(state:KinematicState,
+      snapshot:KinematicSnapshot,
+      residual:Array<Float>,
+      jacobian:Array<Float>):Void {
     snapshot.evaluate(state);
     var row = 0;
     for (i in 0...tasks.length) {

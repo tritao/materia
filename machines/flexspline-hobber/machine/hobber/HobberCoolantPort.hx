@@ -21,30 +21,44 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * choices, so they are its recipe inputs.
  */
 class HobberCoolantPort extends HobberMadePart {
-  static final portRecipe = new machinekit.cache.Once<ComponentType>();
+	static final portRecipe = new machinekit.cache.Once<ComponentType>();
 
-  static function inputs():Array<ComponentParameter> return [P.length("width", 24), P.length("height", 10.3), P.length("depth", 12),
-    P.length("bore", 4)];
+	static function inputs():Array<ComponentParameter> return [
+		P.length("width", 24),
+		P.length("height", 10.3),
+		P.length("depth", 12),
+		P.length("bore", 4)
+	];
 
-  public static function portType():ComponentType return portRecipe.get(() -> new ComponentType("machinekit.hobbing.coolant-port", inputs(),
-    v -> new HobberCoolantPort(v), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-COOLANT")
-    .procured(_ -> Make("steel fabrication and machining")).requiringInputs(["width", "height", "depth", "bore"]));
+	public static function portType():ComponentType return portRecipe.get(() -> new ComponentType("machinekit.hobbing.coolant-port",
+		inputs(),
+		v -> new HobberCoolantPort(v), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-COOLANT")
+		.procured(_ -> Make("steel fabrication and machining")).requiringInputs(["width", "height", "depth", "bore"]));
 
-  /** The port's own frame in its native (Y carriage) frame: the mounting face at x 45, centred on the bore, +Z into the block. */
-  public static function frameFor():AssemblyFrame return BoltedFace.frameOf({x: 45, y: 64.35, z: 72}, {x: -1, y: 0, z: 0}, {x: 0, y: 0, z: 1});
+	/** The port's own frame in its native (Y carriage) frame: the mounting face at x 45, centred on the bore, +Z into the block. */
+	public static function frameFor():AssemblyFrame return BoltedFace.frameOf({x: 45, y: 64.35, z: 72}, {
+		x: -1,
+		y: 0,
+		z: 0
+	}, {
+		x: 0,
+		y: 0,
+		z: 1
+	});
 
-  public function new(?values:ComponentValues) {
-    super("GE-coolant", P.resolve(inputs(), values));
-    finish(false);
-  }
-  override public function componentType():Null<ComponentType> return portType();
-  override public function machinable():Bool return false;
+	public function new(?values:ComponentValues) {
+		super("GE-coolant", P.resolve(inputs(), values));
+		finish(false);
+	}
+	override public function componentType():Null<ComponentType> return portType();
+	override public function machinable():Bool return false;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var width = b.length("width", values().number("width")), height = b.length("height", values().number("height"));
-    var depth = b.length("depth", values().number("depth")), bore = b.length("bore", values().number("bore"));
-    var block = b.label(b.block(width, height, depth), "Block");
-    var drill = b.cylinderAlong(new Vector(0, 0, 0), Vector.Z(), bore.value / 2, -0.1, depth.value + 0.1);
-    return b.label(b.cutAll(block, [drill], ["coolant bore"]), "Coolant bore");
-  }
+	override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+			detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+		var width = b.length("width", values().number("width")), height = b.length("height", values().number("height"));
+		var depth = b.length("depth", values().number("depth")), bore = b.length("bore", values().number("bore"));
+		var block = b.label(b.block(width, height, depth), "Block");
+		var drill = b.cylinderAlong(new Vector(0, 0, 0), Vector.Z(), bore.value / 2, -0.1, depth.value + 0.1);
+		return b.label(b.cutAll(block, [drill], ["coolant bore"]), "Coolant bore");
+	}
 }

@@ -8,14 +8,12 @@ import machinekit.pressbrake.ToolStation;
 
 /** Finite setup candidates come from authored seams, installed material endpoints and finger datums. */
 class BendCandidates {
-  public static function centers(
-    sheet:Sheet,
-    bend:Bend,
-    station:ToolStation,
-    press:PressGeometry,
-    faceA:Bool,
-    reverse:Bool
-  ):Array<Float> {
+  public static function centers(sheet:Sheet,
+      bend:Bend,
+      station:ToolStation,
+      press:PressGeometry,
+      faceA:Bool,
+      reverse:Bool):Array<Float> {
     var width = bend.edgeA.span.length(), direction = faceA == reverse ? 1.0 : -1.0;
     var intervals = BendSeam.intervals(sheet.wall(bend.wallA).outline, bend.edgeA.span, true);
     var events:Array<Float> = [], offset = station.offset - press.bedLength / 2;
@@ -33,8 +31,7 @@ class BendCandidates {
           piece.start + horn.reliefLength;
         case Right:
           piece.end - horn.reliefLength;
-      }
-      );
+      });
       for (interval in intervals) for (fraction in [interval.first,
         interval.last]) for (end in ends) events.push(end - direction * width * (fraction - 0.5));
     }
@@ -52,14 +49,12 @@ class BendCandidates {
     }
     return result;
   }
-  static function add(
-    result:Array<Float>,
-    center:Float,
-    first:Float,
-    last:Float,
-    station:ToolStation,
-    press:PressGeometry
-  ):Void {
+  static function add(result:Array<Float>,
+      center:Float,
+      first:Float,
+      last:Float,
+      station:ToolStation,
+      press:PressGeometry):Void {
     var low = station.offset - press.bedLength / 2, high = low + Math.min(station.punches.span, station.dies.span);
     if (center + first >= low - 1e-8 && center + last <= high + 1e-8
       && center + first >= -press.bedLength / 2 && center + last <= press.bedLength / 2) result.push(center);

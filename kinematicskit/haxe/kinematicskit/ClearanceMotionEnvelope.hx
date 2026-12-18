@@ -16,18 +16,16 @@ class ClearanceMotionEnvelope {
   final tipPrismatic:Array<Float>;
   final taylorAngles:Array<Float>;
   final tipReach:Float;
-  public function new(
-    model:KinematicModel,
-    dofs:Array<Int>,
-    state:KinematicState,
-    lower:Array<Float>,
-    upper:Array<Float>,
-    bodies:Array<Int>,
-    corners:Array<Array<Float>>,
-    flangeFrame:Int,
-    tcpOffset:Transform,
-    workFrame:Int = -1
-  ) {
+  public function new(model:KinematicModel,
+      dofs:Array<Int>,
+      state:KinematicState,
+      lower:Array<Float>,
+      upper:Array<Float>,
+      bodies:Array<Int>,
+      corners:Array<Array<Float>>,
+      flangeFrame:Int,
+      tcpOffset:Transform,
+      workFrame:Int = -1) {
     if (model == null || state == null || state.model != model) throw "Motion envelope requires a state of its model";
     this.model = model;
     this.count = dofs.length;
@@ -61,11 +59,10 @@ class ClearanceMotionEnvelope {
       gains.push(gain);
     }
     hulls = [for (i in 0...bodies.length) hull(bodies[i], corners[i])];
-    var f = flangeFrame, flange = point(
-      m.frameBody[f],
-      norm(m.frameOffset,
-      7 * f) + Math.sqrt(tcpOffset.x * tcpOffset.x + tcpOffset.y * tcpOffset.y + tcpOffset.z * tcpOffset.z)
-    );
+    var f = flangeFrame,
+      flange = point(m.frameBody[f],
+        norm(m.frameOffset,
+        7 * f) + Math.sqrt(tcpOffset.x * tcpOffset.x + tcpOffset.y * tcpOffset.y + tcpOffset.z * tcpOffset.z));
     tip = flange.coefficients;
     var flangeLink = m.frameBody[f], reach = flange.reach;
     tipAngular = angular(flangeLink);
@@ -84,15 +81,13 @@ class ClearanceMotionEnvelope {
     }
     tipReach = reach;
   }
-  static function transform(v:Array<Float>, i:Int):Transform return new Transform(
-    v[i],
+  static function transform(v:Array<Float>, i:Int):Transform return new Transform(v[i],
     v[i + 1],
     v[i + 2],
     v[i + 3],
     v[i + 4],
     v[i + 5],
-    v[i + 6]
-  );
+    v[i + 6]);
   static function length(v:Vector3):Float return Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
   static function unit(v:Vector3):Vector3 {
     var n = length(v);
@@ -103,8 +98,8 @@ class ClearanceMotionEnvelope {
     return Math.sqrt(x * x + y * y + z * z);
   }
   static function norm(v:Array<Float>,
-    i:Int):Float return Math.sqrt(v[i] * v[i] + v[i + 1] * v[i + 1] + v[i + 2] * v[i + 2]);
-  function point(link:Int, radius:Float): {coefficients: Array<Float>, reach: Float} {
+      i:Int):Float return Math.sqrt(v[i] * v[i] + v[i + 1] * v[i + 1] + v[i + 2] * v[i + 2]);
+  function point(link:Int, radius:Float):{coefficients:Array<Float>, reach:Float} {
     if (!Math.isFinite(radius) || radius < 0) throw "Invalid clearance envelope radius";
     var m = model, body = link, coefficients = [for (_ in 0...count) 0.0];
     if (body < 0 || body >= m.bodyCount()) throw "Clearance envelope link is outside the model";
@@ -128,11 +123,10 @@ class ClearanceMotionEnvelope {
    * moves each point by its perpendicular lever arm. Axial shaft length
    * contributes no lever. Upstream joints retain the full reach bound. */
   function hull(link:Int, corners:Array<Float>):Array<Float> {
-    var points = [for (i in 0...Std.int(corners.length / 3)) new Vector3(
-      corners[3 * i],
+    var points = [for (i in 0...Std.int(corners.length / 3)) new Vector3(corners[3 * i],
       corners[3 * i + 1],
-      corners[3 * i + 2]
-    )], radius = 0.0;
+      corners[3 * i + 2])],
+      radius = 0.0;
     for (p in points) radius = Math.max(radius, length(p));
     var result = point(link, radius).coefficients, m = model, body = link;
     while (m.bodyParentJoint[body] >= 0) {

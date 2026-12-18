@@ -54,8 +54,7 @@ class OverheadArmChecks {
     var scene = SceneArtifact.decode(OverheadArmPreview.cell());
     if (scene.missions == null || scene.missions[0].steps.length != 6 || scene.robotTools == null
       || scene.robotTools.length != 1) throw "The overhead arm needs two stations and its sensed suction tool";
-    Sys
-      .println('Overhead arm: inverted industrial arm, XYZ external axes, 3 x 1.5 m table travel; mount ${floor.z} mm');
+    Sys.println('Overhead arm: inverted industrial arm, XYZ external axes, 3 x 1.5 m table travel; mount ${floor.z} mm');
   }
 }
 

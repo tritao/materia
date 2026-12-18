@@ -18,37 +18,29 @@ class ContactMeasurement {
   public final point:Vec3;
   public final uncertaintyMeters:Float;
 
-  public function new(
-    sensorId:String,
-    sensorFrame:String,
-    sensorKind:String,
-    coordinateFrame:String,
-    sequence:Int64,
-    sourceTimestampNs:Int64,
-    sourceClockId:String,
-    jointTimestampNs:Int64,
-    clockErrorNs:Int64,
-    point:Vec3,
-    uncertaintyMeters:Float
-  ) {
+  public function new(sensorId:String,
+      sensorFrame:String,
+      sensorKind:String,
+      coordinateFrame:String,
+      sequence:Int64,
+      sourceTimestampNs:Int64,
+      sourceClockId:String,
+      jointTimestampNs:Int64,
+      clockErrorNs:Int64,
+      point:Vec3,
+      uncertaintyMeters:Float) {
     if (sensorId == null || sensorId.length == 0
       || sensorFrame == null || sensorFrame.length == 0 || sensorKind == null || sensorKind.length == 0
-      || coordinateFrame == null || coordinateFrame.length == 0 || sequence == null || Int64.compare(
-        sequence,
-        Int64.ofInt(0)
-      ) <= 0 || sourceTimestampNs == null || Int64.compare(
-        sourceTimestampNs,
-        Int64.ofInt(0)
-      ) < 0 || sourceClockId == null
-      || sourceClockId.length == 0 || sourceClockId == "unspecified" || jointTimestampNs == null || Int64.compare(
-        jointTimestampNs,
-        Int64.ofInt(0)
-      ) < 0 || clockErrorNs == null || Int64.compare(
-        clockErrorNs,
-        Int64.ofInt(0)
-      ) < 0 || point == null || !Math.isFinite(point.x)
+      || coordinateFrame == null || coordinateFrame.length == 0 || sequence == null || Int64.compare(sequence,
+      Int64.ofInt(0)) <= 0 || sourceTimestampNs == null || Int64.compare(sourceTimestampNs,
+      Int64.ofInt(0)) < 0 || sourceClockId == null
+      || sourceClockId.length == 0 || sourceClockId == "unspecified" || jointTimestampNs == null
+      || Int64.compare(jointTimestampNs,
+      Int64.ofInt(0)) < 0 || clockErrorNs == null || Int64.compare(clockErrorNs,
+      Int64.ofInt(0)) < 0 || point == null || !Math.isFinite(point.x)
       || !Math.isFinite(point.y) || !Math.isFinite(point.z) || !Math.isFinite(uncertaintyMeters) || uncertaintyMeters
-      < 0) throw "Contact measurement needs an identified fresh source, metre-valued point, clock bound and uncertainty";
+      < 0)
+      throw "Contact measurement needs an identified fresh source, metre-valued point, clock bound and uncertainty";
     this.sensorId = sensorId;
     this.sensorFrame = sensorFrame;
     this.sensorKind = sensorKind;

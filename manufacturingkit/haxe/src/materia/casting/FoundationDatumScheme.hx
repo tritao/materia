@@ -30,14 +30,10 @@ typedef FoundationDatumScheme = {
 /** Source-provided reference inventory, not a second geometry representation. */
 typedef FoundationDatumSources = {
   var bodyFaces:Array<String>;
-  var featureFaces:Map<String,
-  Array<String>>;
-  var insertInterfaces:Map<String,
-  Array<String>>;
-  var insertHoles:Map<String,
-  Array<String>>;
-  var unsupportedFeatures:Map<String,
-  String>;
+  var featureFaces:Map<String, Array<String>>;
+  var insertInterfaces:Map<String, Array<String>>;
+  var insertHoles:Map<String, Array<String>>;
+  var unsupportedFeatures:Map<String, String>;
 }
 
 typedef FoundationDatumInsert = {
@@ -99,11 +95,9 @@ class FoundationDatums {
 	 * not qualify the availability or accuracy of a physical datum contact patch.
 	 * Non-prismatic feature boundaries stay explicitly unresolved, never boxified.
 	 */
-  public static function sourceInventory(
-    envelope:Array<CastingPrism>,
-    features:Array<CastingFeature>,
-    inserts:Array<FoundationDatumInsert>
-  ):FoundationDatumSources {
+  public static function sourceInventory(envelope:Array<CastingPrism>,
+      features:Array<CastingFeature>,
+      inserts:Array<FoundationDatumInsert>):FoundationDatumSources {
     var result:FoundationDatumSources = {
       bodyFaces: [],
       featureFaces: [],
@@ -120,10 +114,8 @@ class FoundationDatums {
         ids.sort(Reflect.compare);
         result.featureFaces.set(cavity.featureId, ids);
       case SolidIntersection(_, _, _):
-        result.unsupportedFeatures.set(
-          cavity.featureId,
-          "Exact non-prismatic feature-face references require native resolution"
-        );
+        result.unsupportedFeatures.set(cavity.featureId,
+          "Exact non-prismatic feature-face references require native resolution");
       case UnsupportedGeometry(reason):
         result.unsupportedFeatures.set(cavity.featureId, reason);
     }
@@ -132,20 +124,16 @@ class FoundationDatums {
       CastingRecordCodec.frame(insert.pose);
       if (result.insertHoles.exists(insert.id)) throw "Duplicate datum source insert: " + insert.id;
       result.insertHoles.set(insert.id, [for (hole in InsertHole.InsertHoleCodec.snapshot(insert.holes)) hole.id]);
-      result.insertInterfaces.set(
-        insert.id,
-        [for (requirement in InterfaceRequirements.copy(insert.interfaces)) requirement.id]
-      );
+      result.insertInterfaces.set(insert.id,
+        [for (requirement in InterfaceRequirements.copy(insert.interfaces)) requirement.id]);
     }
     result.bodyFaces.sort(Reflect.compare);
     return result;
   }
 
-  public static function validateReferences(
-    scheme:FoundationDatumScheme,
-    sources:FoundationDatumSources,
-    requirements:Array<InterfaceRequirement>
-  ):Array<UnresolvedFoundationDatum> {
+  public static function validateReferences(scheme:FoundationDatumScheme,
+      sources:FoundationDatumSources,
+      requirements:Array<InterfaceRequirement>):Array<UnresolvedFoundationDatum> {
     var s = copy(scheme);
     var unresolved:Array<UnresolvedFoundationDatum> = [];
     for (d in ordered(s)) {
@@ -168,13 +156,11 @@ class FoundationDatums {
     return unresolved;
   }
 
-  public static function validateSource(
-    scheme:FoundationDatumScheme,
-    envelope:Array<CastingPrism>,
-    features:Array<CastingFeature>,
-    inserts:Array<FoundationDatumInsert>,
-    interfaces:Array<InterfaceRequirement>
-  ):Array<UnresolvedFoundationDatum> {
+  public static function validateSource(scheme:FoundationDatumScheme,
+      envelope:Array<CastingPrism>,
+      features:Array<CastingFeature>,
+      inserts:Array<FoundationDatumInsert>,
+      interfaces:Array<InterfaceRequirement>):Array<UnresolvedFoundationDatum> {
     var inventory = sourceInventory(envelope, features, inserts);
     var result = validateReferences(scheme, inventory, interfaces);
     // Interface IDs belong to their owning insert, not one flattened ID space.
@@ -184,7 +170,7 @@ class FoundationDatums {
   }
 
   static function validateRequirementReferences(scheme:FoundationDatumScheme,
-    requirements:Array<InterfaceRequirement>):Void {
+      requirements:Array<InterfaceRequirement>):Void {
     var ids = [for (datum in ordered(scheme)) datum.id];
     for (requirement in InterfaceRequirements.copy(requirements)) if (ids.indexOf(requirement.datumReference)
       < 0) throw "Interface refers to an undeclared foundation datum: " + requirement.id;

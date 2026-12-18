@@ -38,10 +38,9 @@ class HobSolid {
       for (i in segment.a + 1...segment.b) {
         var p = points[i];
         var t = den == 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy + (p.z - a.z) * dz) / den));
-        var error = Math.sqrt(Math.pow(p.x - a.x - t * dx, 2) + Math.pow(p.y - a.y - t * dy, 2) + Math.pow(
-          p.z - a.z - t * dz,
-          2
-        ));
+        var error = Math.sqrt(Math.pow(p.x - a.x - t * dx, 2) + Math.pow(p.y - a.y - t * dy,
+          2) + Math.pow(p.z - a.z - t * dz,
+          2));
         if (error > worst) {
           worst = error;
           chosen = i;
@@ -111,11 +110,10 @@ class HobSolid {
       var width = hob.parameterNumber("keywayWidth"), depth = hob.parameterNumber("keywayDepth");
       if (width > 0) {
         var y0 = Math.sqrt(bore * bore / 4 - width * width / 4) - 0.01;
-        var box = Part.box(width, bore / 2 + depth - y0, length + 0.2), placed = box.translated(new Vector(
-          0,
-          (y0 + bore / 2 + depth) / 2,
-          -0.1
-        ));
+        var box = Part.box(width, bore / 2 + depth - y0, length + 0.2),
+          placed = box.translated(new Vector(0,
+            (y0 + bore / 2 + depth) / 2,
+            -0.1));
         box.close();
         tools.push(unnamed(placed));
       }
@@ -125,15 +123,11 @@ class HobSolid {
       if (inside) tools = [];
       for (g in 0...d.gashes) {
         var phase = 2 * Math.PI * g / d.gashes;
-        var moved = PosedParts.moved(
-          base,
-          F.fromRotationMatrix(
-            0,
-            0,
-            d.lead * g / d.gashes,
-            [Math.cos(phase), -Math.sin(phase), 0.0, Math.sin(phase), Math.cos(phase), 0.0, 0, 0, 1]
-          )
-        );
+        var moved = PosedParts.moved(base,
+          F.fromRotationMatrix(0,
+          0,
+          d.lead * g / d.gashes,
+          [Math.cos(phase), -Math.sin(phase), 0.0, Math.sin(phase), Math.cos(phase), 0.0, 0, 0, 1]));
         try {
           // The clipped land only feeds the fuse below, so its history is not needed and the cached boolean serves.
           var clipped = moved.combineKept(blank, cadkit.modeling.Mode.Intersect);

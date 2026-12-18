@@ -9,16 +9,14 @@ import nativekit.scene.Scene;
 class SimWorld {
   final scene:Scene;
   final owner:Ownednksim_world;
-  final resources:Array<Void -> Void> = [];
+  final resources:Array<Void->Void> = [];
   var pendingJointTargets:Array<nksim_joint_target> = [];
   var disposed:Bool = false;
 
   /** Sets drive integration requirements before stepping. */
   public function configureIntegration(substeps:Int, integrator:Int):Void {
-    check(
-      NativeKitSim.nksim_world_configure_integration(nativeHandle(), substeps, integrator),
-      "world.configureIntegration"
-    );
+    check(NativeKitSim.nksim_world_configure_integration(nativeHandle(), substeps, integrator),
+      "world.configureIntegration");
   }
 
   public function new(scene:Scene, ?options:SimWorldOptions, ?nativeOwner:Ownednksim_world) {
@@ -33,7 +31,8 @@ class SimWorld {
     owner = result.out_world;
   }
 
-  @:allow(nativekit.sim.MujocoSimWorld) static function makeDescription(scene:Scene, options:SimWorldOptions):nksim_world_desc {
+  @:allow(nativekit.sim.MujocoSimWorld) static function makeDescription(scene:Scene,
+      options:SimWorldOptions):nksim_world_desc {
     var desc = new nksim_world_desc();
     desc.set_struct_size(nksim_world_desc.byteSize());
     desc.set_scene(scene.nativeHandle());
@@ -59,14 +58,14 @@ class SimWorld {
   }
 
   @:allow(nativekit.sim.MujocoSimWorld) static function fromNativeOwner(scene:Scene,
-    owner:Ownednksim_world):SimWorld return new SimWorld(
-      scene,
-      null,
-      owner
-    );
+      owner:Ownednksim_world):SimWorld return new SimWorld(scene,
+    null,
+    owner);
 
   @:allow(nativekit.sim.MujocoSimWorld,
-    nativekit.sim.SimSession, nativekit.sim.SimObject, nativekit.sim.SimActor, nativekit.sim.SimFrame, nativekit.sim.Body, nativekit.sim.Joint, nativekit.sim.SimFixedJoint, nativekit.sim.SimSnapshot) static function check(status:Int, operation:String):Void {
+    nativekit.sim.SimSession, nativekit.sim.SimObject, nativekit.sim.SimActor, nativekit.sim.SimFrame,
+    nativekit.sim.Body, nativekit.sim.Joint, nativekit.sim.SimFixedJoint,
+    nativekit.sim.SimSnapshot) static function check(status:Int, operation:String):Void {
     if (status != NativeKitSimConstants.NKSIM_OK) throw '$operation failed with NativeKit simulation status $status';
   }
 
@@ -191,11 +190,13 @@ class SimWorld {
 
   public function isDisposed():Bool return disposed;
 
-  @:allow(nativekit.sim.Body, nativekit.sim.Joint, nativekit.sim.Shape, nativekit.sim.SimSnapshot) function ensureLive():Void {
+  @:allow(nativekit.sim.Body, nativekit.sim.Joint, nativekit.sim.Shape,
+    nativekit.sim.SimSnapshot) function ensureLive():Void {
     if (disposed) throw "Simulation world has been disposed";
   }
 
-  @:allow(nativekit.sim.Joint) function stageJointTarget(joint:Joint, mode:JointTargetMode, target:Float, maxForce:Float):Void {
+  @:allow(nativekit.sim.Joint) function stageJointTarget(joint:Joint, mode:JointTargetMode, target:Float,
+      maxForce:Float):Void {
     ensureLive();
     var value = new nksim_joint_target();
     value.set_struct_size(nksim_joint_target.byteSize());

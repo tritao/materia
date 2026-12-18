@@ -20,5 +20,6 @@ class JointState {
     brakeReleased = (value.get_flags() & NativeKitSimConstants.NKSIM_JOINT_BRAKE_RELEASED) != 0;
   }
 
-  @:allow(nativekit.sim.Joint) static function fromNative(value:nksim_joint_state):JointState return new JointState(value);
+  @:allow(nativekit.sim
+    .Joint) static function fromNative(value:nksim_joint_state):JointState return new JointState(value);
 }

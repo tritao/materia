@@ -71,15 +71,13 @@ class SupportedScrewDrive {
   public final fixedBoltSeat:Float;
   public final floatingBoltSeat:Float;
 
-  public function new(
-    fixed:MotorMount,
-    floating:ScrewSupportUnit,
-    motor:LeadshineServo,
-    couplingLength:Float,
-    couplingSeat:Float,
-    ?couplingOutside:Float,
-    ?couplingClamps:Array<ShaftCoupling.ShaftCouplingSetScrew>
-  ) {
+  public function new(fixed:MotorMount,
+      floating:ScrewSupportUnit,
+      motor:LeadshineServo,
+      couplingLength:Float,
+      couplingSeat:Float,
+      ?couplingOutside:Float,
+      ?couplingClamps:Array<ShaftCoupling.ShaftCouplingSetScrew>) {
     this.fixed = fixed;
     this.floating = floating;
     this.motor = motor;
@@ -94,19 +92,15 @@ class SupportedScrewDrive {
     if (fixed.spec.shoulderZ == null) throw "Screw drive mount needs a screw shoulder datum";
     bearingDrop = fixed.bearingCentreZ();
     fixedEnd = HzMotionDrawingScrew.fixedEndFor(endProfile);
-    coupling = new ShaftCoupling(
-      motor.rating.shaftDiameter,
+    coupling = new ShaftCoupling(motor.rating.shaftDiameter,
       HzMotionDrawingScrew.couplingDiameterFor(endProfile),
       couplingOutside,
       couplingLength,
-      couplingClamps
-    );
+      couplingClamps);
     var bearing = floating.bearing;
     if (!StringTools.endsWith(bearing, "ZZ")) throw "Floating support needs a shielded deep-groove bearing";
-    floatingEnd = HzMotionDrawingScrew.floatingEndFor(endProfile) - DeepGrooveBearing.catalog().get(bearing.substr(
-      0,
-      bearing.length - 2
-    )).width / 2;
+    floatingEnd = HzMotionDrawingScrew.floatingEndFor(endProfile) - DeepGrooveBearing.catalog().get(bearing.substr(0,
+      bearing.length - 2)).width / 2;
     var holes = floating.footHoles();
     if (holes.length != 2
       || holes[0].z != holes[1].z || holes[0].x != -holes[1].x) throw "Floating support needs one symmetric bolt pair";
@@ -131,12 +125,14 @@ class SupportedScrewDrive {
 
   /** A screw of this drive's end profile whose floating bearing centre is `faceToBolts` mm from the motor face. */
   public function screwFor(faceToBolts:Float):HzMotionDrawingScrew {
-    if (!Math.isFinite(faceToBolts) || faceToBolts <= 0) throw "Screw drive needs a positive motor face to floating bearing distance";
+    if (!Math.isFinite(faceToBolts)
+      || faceToBolts <= 0) throw "Screw drive needs a positive motor face to floating bearing distance";
     return new HzMotionDrawingScrew(faceToStart() + faceToBolts + floatingEnd, endProfile);
   }
 
   static function along(point:Array<Float>, direction:Array<Float>, distance:Float):Array<Float> return [
-    point[0] + direction[0] * distance, point[1] + direction[1] * distance, point[2] + direction[2] * distance];
+    point[0] + direction[0] * distance, point[1] + direction[1] * distance, point[2] + direction[2] * distance
+  ];
 
   static function checkAxis(axis:ScrewDriveAxis):Void {
     for (vector in [axis.start, axis.direction, axis.normal]) {
@@ -146,7 +142,8 @@ class SupportedScrewDrive {
     function length(v:Array<Float>):Float return Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     if (Math.abs(length(axis.direction) - 1) > 1e-9 || Math.abs(length(axis.normal) - 1) > 1e-9
       || Math.abs(axis.direction[0] * axis.normal[0] + axis.direction[1] * axis.normal[1]
-      + axis.direction[2] * axis.normal[2]) > 1e-9) throw "A screw drive axis needs a unit direction and a unit normal perpendicular to it";
+      + axis.direction[2] * axis.normal[2]) > 1e-9)
+      throw "A screw drive axis needs a unit direction and a unit normal perpendicular to it";
   }
 
   /** The motor face's centre on the axis. */
@@ -161,8 +158,8 @@ class SupportedScrewDrive {
     return along(axis.start, axis.direction, length - floatingEnd);
   }
 
-  static function frame(point:Array<Float>, axis:ScrewDriveAxis):AssemblyFrame return AxisBuilder.orient(
-    point[0], point[1], point[2], axis.normal, axis.direction);
+  static function frame(point:Array<Float>, axis:ScrewDriveAxis):AssemblyFrame return AxisBuilder.orient(point[0],
+    point[1], point[2], axis.normal, axis.direction);
 
   /**
 	 * World poses of the drive's parts for a screw `length` long, keyed `mount`, `motor` (the motor, its shaft and the
@@ -195,30 +192,26 @@ class SupportedScrewDrive {
 	 * `hosts.floatingHost`, the nut (when given) on `hosts.nutHost`, the screw turning in the mount about `direction`
 	 * as joint `screw<suffix>-turn`. Bolts are not added: the seats' holes come from `seatHoles`.
 	 */
-  public function place(
-    builder:AxisBuilder,
-    axis:ScrewDriveAxis,
-    hosts:ScrewDriveHosts,
-    screw:HzMotionDrawingScrew,
-    ?nut:MachineComponent,
-    nutStation:Float = 0,
-    suffix:String = ""
-  ):Void {
+  public function place(builder:AxisBuilder,
+      axis:ScrewDriveAxis,
+      hosts:ScrewDriveHosts,
+      screw:HzMotionDrawingScrew,
+      ?nut:MachineComponent,
+      nutStation:Float = 0,
+      suffix:String = ""):Void {
     if (screw.endProfile != endProfile) throw 'Screw drive takes a $endProfile screw, not ${screw.endProfile}';
     var at = poses(axis, screw.totalLength, nut == null ? null : nutStation);
     var mount = "motorMount" + suffix, motorId = "motor" + suffix, screwId = "screw" + suffix;
     builder.attach(mount, fixed, need(at, "mount"), hosts.fixedHost);
     builder.attach(motorId, motor, need(at, "motor"), mount);
     builder.hang(screwId, screw, need(at, "screw"), mount);
-    builder.addMateOnAxis(
-      screwId + "-turn",
+    builder.addMateOnAxis(screwId + "-turn",
       "continuous",
       mount,
       "to-" + screwId,
       screwId,
       "attach-" + screwId,
-      {x: axis.direction[0], y: axis.direction[1], z: axis.direction[2]}
-    );
+      {x: axis.direction[0], y: axis.direction[1], z: axis.direction[2]});
     builder.attach("coupling" + suffix, coupling, need(at, "coupling"), screwId);
     builder.attach("motorShaft" + suffix, motor.shaft(), need(at, "motor"), "coupling" + suffix);
     builder.attach("floatingBearing" + suffix, floating, need(at, "floating"), hosts.floatingHost);
@@ -242,11 +235,16 @@ class SupportedScrewDrive {
 	 * support's own dowel face (`ScrewSupportUnit`, `MotorMount`) both use it, so the two always agree.
 	 */
   /** Packed feet need room for a full made-pad bolt land beside each match-pin bore. */
-  public static function footDowelInset(holeDiameter:Float,packing:Float):Float return packing>0
-    ?Math.max(DOWEL_INBOARD,machinekit.assembly.JointFasteners.EDGE_DIAMETERS*machinekit.component.MountingFace.boltFor(holeDiameter).diameter+DOWEL_DIAMETER/2+1)
-    :DOWEL_INBOARD;
+  public static function footDowelInset(holeDiameter:Float, packing:Float):Float return packing > 0
+    ? Math.max(DOWEL_INBOARD, machinekit.assembly.JointFasteners.EDGE_DIAMETERS
+    * machinekit.component.MountingFace.boltFor(holeDiameter).diameter + DOWEL_DIAMETER / 2 + 1)
+    : DOWEL_INBOARD;
 
-  public static function dowelPoints(points:Array<{x:Float, y:Float, z:Float}>,inboard:Float=DOWEL_INBOARD):Array<{x:Float, y:Float, z:Float}> {
+  public static function dowelPoints(points:Array<{x:Float, y:Float, z:Float}>, inboard:Float = DOWEL_INBOARD):Array<{
+    x:Float,
+    y:Float,
+    z:Float
+  }> {
     var first = 0, second = 0, farthest = -1.0;
     for (i in 0...points.length) for (j in i + 1...points.length) {
       var dx = points[j].x - points[i].x, dy = points[j].y - points[i].y, dz = points[j].z - points[i].z;
@@ -261,7 +259,9 @@ class SupportedScrewDrive {
     if (!(farthest > 2 * inboard)) return [];
     return [for (pair in [[first, second], [second, first]]) {
       var a = points[pair[0]], b = points[pair[1]], share = inboard / farthest;
-      {x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share, z: a.z + (b.z - a.z) * share};
+      {
+        x:a.x + (b.x - a.x) * share, y:a.y + (b.y - a.y) * share, z:a.z + (b.z - a.z) * share
+      };
     }];
   }
 
@@ -294,11 +294,12 @@ class SupportedScrewDrive {
           direction: down
         });
       }
-      var pins=name=="fixed"?[for(p in fixed.footDowelPoints()) {
-        x:base[0]+across.x*p.x+axis.direction[0]*p.z,
-        y:base[1]+across.y*p.x+axis.direction[1]*p.z,
-        z:base[2]+across.z*p.x+axis.direction[2]*p.z
-      }]:dowelPoints(points,holes.length==0?DOWEL_INBOARD:footDowelInset(holes[0].diameter,floating.footSpacer));
+      var pins = name == "fixed" ? [for (p in fixed.footDowelPoints()) {
+        x: base[0] + across.x * p.x + axis.direction[0] * p.z,
+        y: base[1] + across.y * p.x + axis.direction[1] * p.z,
+        z: base[2] + across.z * p.x + axis.direction[2] * p.z
+      }] : dowelPoints(points,
+        holes.length == 0 ? DOWEL_INBOARD : footDowelInset(holes[0].diameter, floating.footSpacer));
       for (point in pins) result.push({
         kind: "dowel",
         support: name,
@@ -309,7 +310,11 @@ class SupportedScrewDrive {
         direction: down
       });
     }
-    support("fixed", need(at, "mount"), [for (hole in fixed.spec.baseHoles) {x: hole.x, z: hole.z, diameter: hole.diameter}]);
+    support("fixed", need(at, "mount"), [for (hole in fixed.spec.baseHoles) {
+      x: hole.x,
+      z: hole.z,
+      diameter: hole.diameter
+    }]);
     // The floating support's holes are in the foot frame, which `poses` composes `supportInFootFrame` onto.
     var foot = AssemblyFrames.compose(need(at, "floating"), AssemblyFrames.inverse(floating.supportInFootFrame()));
     support("floating", foot, floating.footHoles());
@@ -317,33 +322,30 @@ class SupportedScrewDrive {
   }
 
   /** Mill Z: M80E-BK15-C / BF15, braked ELM2H-0750 servo, 48 mm coupling. */
-  public static function m80eBk15():SupportedScrewDrive return new SupportedScrewDrive(
-    MotorMount.of("M80E-BK15-C", null, "hzmotion"),
+  public static function m80eBk15():SupportedScrewDrive return new SupportedScrewDrive(MotorMount.of("M80E-BK15-C",
+    null, "hzmotion"),
     ScrewSupportUnit.model("BF15", "hzmotion"),
     LeadshineServo.model("ELM2H-0750LA80E"),
     48,
-    17
-  );
+    17);
 
   /** Small mill Y: M60D-BK12-C / BF12, ELM2H-0400 servo, 25 × 32 clamp coupling. */
-  public static function m60dBk12(driven:Bool = false):SupportedScrewDrive return new SupportedScrewDrive(
-    MotorMount.of("M60D-BK12-C", null, "hzmotion"),
+  public static function m60dBk12(driven:Bool =
+    false):SupportedScrewDrive return new SupportedScrewDrive(MotorMount.of("M60D-BK12-C", null, "hzmotion"),
     ScrewSupportUnit.model("BF12", "hzmotion"),
     driven ? LeadshineServo.driven("ELM2H-0400LA60F") : LeadshineServo.model("ELM2H-0400LA60F"),
     32,
     16,
     25,
-    [{z: 8, angle: Math.PI / 2}, {z: 24, angle: Math.PI / 2}]
-  );
+    [{z: 8, angle: Math.PI / 2}, {z: 24, angle: Math.PI / 2}]);
 
   /** The same drive with the braked ELM2H-0400LA60E servo, for a vertical axis that must hold when the power drops. */
-  public static function m60dBk12Braked(driven:Bool = false):SupportedScrewDrive return new SupportedScrewDrive(
-    MotorMount.of("M60D-BK12-C", null, "hzmotion"),
+  public static function m60dBk12Braked(driven:Bool =
+    false):SupportedScrewDrive return new SupportedScrewDrive(MotorMount.of("M60D-BK12-C", null, "hzmotion"),
     ScrewSupportUnit.model("BF12", "hzmotion"),
     driven ? LeadshineServo.driven("ELM2H-0400LA60E") : LeadshineServo.model("ELM2H-0400LA60E"),
     32,
     16,
     25,
-    [{z: 8, angle: Math.PI / 2}, {z: 24, angle: Math.PI / 2}]
-  );
+    [{z: 8, angle: Math.PI / 2}, {z: 24, angle: Math.PI / 2}]);
 }

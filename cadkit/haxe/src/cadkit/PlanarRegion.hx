@@ -17,18 +17,16 @@ class PlanarSegment {
   /** Signed, about +z: positive runs counter-clockwise. Zero for a line. */
   public final sweep:Float;
 
-  public function new(
-    arc:Bool,
-    x0:Float,
-    y0:Float,
-    x1:Float,
-    y1:Float,
-    cx:Float,
-    cy:Float,
-    radius:Float,
-    startAngle:Float,
-    sweep:Float
-  ) {
+  public function new(arc:Bool,
+      x0:Float,
+      y0:Float,
+      x1:Float,
+      y1:Float,
+      cx:Float,
+      cy:Float,
+      radius:Float,
+      startAngle:Float,
+      sweep:Float) {
     this.arc = arc;
     this.x0 = x0;
     this.y0 = y0;
@@ -45,8 +43,7 @@ class PlanarSegment {
     ? radius * Math.abs(sweep) : Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
 
   /** The same piece run the other way. */
-  public function reversed():PlanarSegment return new PlanarSegment(
-    arc,
+  public function reversed():PlanarSegment return new PlanarSegment(arc,
     x1,
     y1,
     x0,
@@ -55,11 +52,10 @@ class PlanarSegment {
     cy,
     radius,
     startAngle + sweep,
-    -sweep
-  );
+    -sweep);
 
   /** The point `fraction` (0 to 1) of the way along, by arc angle or by chord. */
-  public function pointAt(fraction:Float): {x: Float, y: Float} {
+  public function pointAt(fraction:Float):{x:Float, y:Float} {
     if (!arc) return {x: x0 + (x1 - x0) * fraction, y: y0 + (y1 - y0) * fraction};
     var angle = startAngle + sweep * fraction;
     return {x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle)};
@@ -108,12 +104,10 @@ class PlanarLoop {
   }
 
   /** Starts at segment `index`. */
-  public function startingAt(index:Int):PlanarLoop return new PlanarLoop(
-    face,
+  public function startingAt(index:Int):PlanarLoop return new PlanarLoop(face,
     outer,
     z,
-    segments.slice(index).concat(segments.slice(0, index))
-  );
+    segments.slice(index).concat(segments.slice(0, index)));
 }
 
 /**
@@ -188,8 +182,7 @@ class PlanarRegion {
         outer = value(2) != 0.0;
         z = value(6);
       }
-      current.push(new PlanarSegment(
-        value(3) != 0.0,
+      current.push(new PlanarSegment(value(3) != 0.0,
         value(4),
         value(5),
         value(7),
@@ -198,8 +191,7 @@ class PlanarRegion {
         value(10),
         value(11),
         value(12),
-        value(13)
-      ));
+        value(13)));
     }
     finish();
     return result;

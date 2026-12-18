@@ -1,18 +1,16 @@
 import cadkit.Shape;
 class HzMotionCadAudit {
   static function machinePlacement(p:cadkit.modeling.Part,
-    x:Float, y:Float, z:Float, r:Array<Float>):cadkit.modeling.Part {
-    return p.placed(new cadkit.modeling.Location(new cadkit.modeling.Plane(
-      new cadkit.modeling.Vector(x, y, z),
+      x:Float, y:Float, z:Float, r:Array<Float>):cadkit.modeling.Part {
+    return p.placed(new cadkit.modeling.Location(new cadkit.modeling.Plane(new cadkit.modeling.Vector(x, y, z),
       new cadkit.modeling.Vector(r[0], r[3], r[6]),
-      new cadkit.modeling.Vector(r[2], r[5], r[8])
-    )));
+      new cadkit.modeling.Vector(r[2], r[5], r[8]))));
   }
   static function main() {
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT to repository root";
-    var records:Array<Dynamic
-      > = haxe.Json.parse(sys.io.File.getContent(root + "/tools/suppliers/hzmotion-cad.json")).assets;
+    var records:Array<Dynamic> =
+      haxe.Json.parse(sys.io.File.getContent(root + "/tools/suppliers/hzmotion-cad.json")).assets;
     var out:Array<Dynamic> = [];
     for (r in records) {
       var path = root + "/build/suppliers/hzmotion/cad/assets/" + Std.string(r.sha256) + ".step";
@@ -36,7 +34,11 @@ class HzMotionCadAudit {
         var f = s.subshape(CadKit.ShapeKind.Face, i);
         if (f.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
           var a = f.faceAxis(),
-            o = a.get_origin(), d = a.get_direction(), bb = f.bounds(), mn = bb.get_min(), mx = bb.get_max();
+            o = a.get_origin(),
+            d = a.get_direction(),
+            bb = f.bounds(),
+            mn = bb.get_min(),
+            mx = bb.get_max();
           circles.push({
             r: a.get_radius(),
             o: [o.get_x(), o.get_y(), o.get_z()],
@@ -157,10 +159,8 @@ class HzMotionCadAudit {
       }
       s.close();
     }
-    sys.io.File.saveContent(
-      root + "/build/suppliers/hzmotion/cad/import-audit.json",
-      haxe.Json.stringify(out, null, "  ")
-    );
+    sys.io.File.saveContent(root + "/build/suppliers/hzmotion/cad/import-audit.json",
+      haxe.Json.stringify(out, null, "  "));
     Sys.println("Imported " + out.length + " HZMotion STEP files");
   }
 }

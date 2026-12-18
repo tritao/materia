@@ -31,5 +31,6 @@ class Nema23Outline {
 
   /** The outline's prism from z = top down by `depth`. */
   public static function prism(b:DocumentBuilder, edges:Array<ProfileEdge>, top:Float, depth:Float):Feature
-    return b.extrude(b.profile(edges, new Plane(new Vector(0, 0, top), Vector.X(), Vector.Z())), depth, Vector.Z().scale(-1));
+    return b.extrude(b.profile(edges, new Plane(new Vector(0, 0, top), Vector.X(), Vector.Z())), depth,
+      Vector.Z().scale(-1));
 }

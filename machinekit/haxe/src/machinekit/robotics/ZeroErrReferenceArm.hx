@@ -135,34 +135,27 @@ class ZeroErrReferenceArm extends MachineAssembly {
           var statorIndex:Int = cast occurrence.statorSolid, rotorIndex:Int = cast occurrence.rotorSolid;
           addSolid(occurrence.id + "-stator", occurrence.asset, statorIndex, pose);
           addSolid(occurrence.id + "-rotor", occurrence.asset, rotorIndex, pose);
-          if (shapes.exists(occurrence.asset + "-spigot")) addSourceSolid(
-            occurrence.id + "-outputSpigot",
+          if (shapes.exists(occurrence.asset + "-spigot")) addSourceSolid(occurrence.id + "-outputSpigot",
             occurrence.asset + "-spigot",
-            pose
-          );
+            pose);
           for (index in 0...count) if (index != occurrence.statorSolid && index != occurrence.rotorSolid) {
             var id = occurrence.id + '-detail$index';
             addSolid(id, occurrence.asset, index, pose);
           }
-        } else for (index in 0...count) addSolid(
-          index == 0 ? occurrence.id : occurrence.id + '-detail$index',
+        } else for (index in 0...count) addSolid(index == 0 ? occurrence.id : occurrence.id + '-detail$index',
           occurrence.asset,
           index,
-          pose
-        );
+          pose);
       }
       // Hardware attached to each module is assigned to its physical side.
       for (occurrence in layout.occurrences) {
         var count:Int = cast assetCounts.get(occurrence.asset);
         if (occurrence.statorSolid != null) {
-          if (shapes.exists(occurrence.asset + "-spigot")) fixed(
-            occurrence.id + "-rotor",
-            occurrence.id + "-outputSpigot"
-          );
-          for (index in 0...count) if (index != occurrence.statorSolid && index != occurrence.rotorSolid) fixed(
-            occurrence.id + (occurrence.rotorDetails.indexOf(index) >= 0 ? "-rotor" : "-stator"),
-            occurrence.id + '-detail$index'
-          );
+          if (shapes.exists(occurrence.asset + "-spigot")) fixed(occurrence.id + "-rotor",
+            occurrence.id + "-outputSpigot");
+          for (index in 0...count) if (index != occurrence.statorSolid && index != occurrence.rotorSolid)
+            fixed(occurrence.id + (occurrence.rotorDetails.indexOf(index) >= 0 ? "-rotor" : "-stator"),
+            occurrence.id + '-detail$index');
         } else {
           if (occurrence.parent != "") fixed(occurrence.parent, occurrence.id);
           for (index in 1...count) fixed(occurrence.id, occurrence.id + '-detail$index');
@@ -203,8 +196,8 @@ class ZeroErrReferenceArm extends MachineAssembly {
       sha256: Std.string(a.sha256),
       solidCount: Std.int(a.solidCount),
       shortenMm: a.shortenMm == null ? 0 : a.shortenMm,
-      partitionSolid : a.partitionSolid == null ? 0 : Std.int(a.partitionSolid),
-      partitionOutputSpigot : a.partitionOutputSpigot == true
+      partitionSolid: a.partitionSolid == null ? 0 : Std.int(a.partitionSolid),
+      partitionOutputSpigot: a.partitionOutputSpigot == true
     });
     var occurrences:Array<ZeroErrOccurrence> = [];
     var rawOccurrences:Array<Dynamic> = value.occurrences;
@@ -254,31 +247,23 @@ class ZeroErrReferenceArm extends MachineAssembly {
     referencePoses.set(id, pose);
   }
 
-  function fixed(parent:String, child:String):Void connectAt(
-    "mount-" + child,
+  function fixed(parent:String, child:String):Void connectAt("mount-" + child,
     "fixed",
     parent,
     child,
-    referencePoses.get(child)
-  );
+    referencePoses.get(child));
 
-  function connectAt(
-    id:String,
-    kind:materia.assembly.AssemblyDefinition.AssemblyJointType,
-    parent:String,
-    child:String,
-    world:AssemblyFrame
-  ):Void {
-    addMemberConnector(
-      parent,
+  function connectAt(id:String,
+      kind:materia.assembly.AssemblyDefinition.AssemblyJointType,
+      parent:String,
+      child:String,
+      world:AssemblyFrame):Void {
+    addMemberConnector(parent,
       id + "-parent",
-      AssemblyFrames.compose(AssemblyFrames.inverse(referencePoses.get(parent)), world)
-    );
-    addMemberConnector(
-      child,
+      AssemblyFrames.compose(AssemblyFrames.inverse(referencePoses.get(parent)), world));
+    addMemberConnector(child,
       id + "-child",
-      AssemblyFrames.compose(AssemblyFrames.inverse(referencePoses.get(child)), world)
-    );
+      AssemblyFrames.compose(AssemblyFrames.inverse(referencePoses.get(child)), world));
     // No hardware joint limits are known from these exterior reference files.
     addMateOnAxis(id, kind, parent, id + "-parent", child, id + "-child", {x: 0, y: 1, z: 0}, 0);
   }

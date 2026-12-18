@@ -27,21 +27,19 @@ class GripFacet implements ComponentFacet {
   /** Contact members in the containing gripper assembly, declared by its design. */
   public final padMembers:Array<String>;
 
-  public function new(
-    strokeMm:Float,
-    forceN:Null<Float>,
-    openPort:String,
-    closePort:String,
-    graspSensor:String,
-    contactConnector:String,
-    minimumPartWidthMm:Float,
-    nominalPartWidthMm:Float,
-    maximumPartWidthMm:Float,
-    fingerLengthMm:Float,
-    fingerPadFrictionCoefficient:Float,
-    padMembers:Array<String>,
-    supportStep:Bool = false
-  ) {
+  public function new(strokeMm:Float,
+      forceN:Null<Float>,
+      openPort:String,
+      closePort:String,
+      graspSensor:String,
+      contactConnector:String,
+      minimumPartWidthMm:Float,
+      nominalPartWidthMm:Float,
+      maximumPartWidthMm:Float,
+      fingerLengthMm:Float,
+      fingerPadFrictionCoefficient:Float,
+      padMembers:Array<String>,
+      supportStep:Bool = false) {
     this.strokeMm = strokeMm;
     this.forceN = forceN;
     this.openPort = openPort;

@@ -40,15 +40,13 @@ class DifferentialDrivePlant {
     this.simulation = harness.simulation;
     this.robotIndex = robotIndex;
     this.base = base;
-    simulation.setDifferentialDrive(
-      robotIndex,
+    simulation.setDifferentialDrive(robotIndex,
       odometry.leftWheelJoint,
       odometry.rightWheelJoint,
       odometry.wheelRadius,
       odometry.trackWidth,
       odometry.leftDirection,
-      odometry.rightDirection
-    );
+      odometry.rightDirection);
     if (initialPose != null) teleport(initialPose);
   }
 
@@ -70,7 +68,7 @@ class DifferentialDrivePlant {
   }
 
   /** Wheel rates, in rad/s, the robot applied during the latest step. */
-  public function appliedWheelRates(): {left: Float, right: Float} {
+  public function appliedWheelRates():{left:Float, right:Float} {
     var state = simulation.differentialDriveState(robotIndex);
     return {left: state.leftWheelRate, right: state.rightWheelRate};
   }

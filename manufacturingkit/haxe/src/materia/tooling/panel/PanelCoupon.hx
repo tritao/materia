@@ -33,16 +33,14 @@ class PanelCoupon {
       var c = clearances[i];
       if (!Math.isFinite(c) || c < 0 || used.indexOf(c) >= 0) throw "Invalid or duplicate coupon clearance";
       used.push(c);
-      pair.fixed.operations.push(PanelJoints.operation(
-        'fit-$i',
+      pair.fixed.operations.push(PanelJoints.operation('fit-$i',
         InsideProfile,
         PanelContours.relievedRectangle(35 + 50 * i, 40, 30 + c, stock.measuredThickness + c, router / 2),
         stock.measuredThickness,
         router,
         MachiningSide.PositiveZ,
         true,
-        router
-      ));
+        router));
     }
     return {receiver: PanelCodec.copy(pair.fixed), plug: pair.moving, clearances: used};
   }

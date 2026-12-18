@@ -5,8 +5,7 @@ import haxe.io.Bytes;
 /** Bounded byte reassembly for fragmented and coalesced TCP messages. */
 class OpenProtocolStream {
   var buffered:Array<Int> = [];
-  public function new() {
-  }
+  public function new() {}
   public function feed(bytes:Bytes):Void {
     if (bytes == null || buffered.length + bytes.length > 20000) throw "Open Protocol receive backlog exceeded";
     for (i in 0...bytes.length) buffered.push(bytes.get(i));

@@ -9,11 +9,11 @@ import robotkit.execution.ProcessEventValue;
 class ChannelProcessDevice implements ProcessDevice {
   public final adapter:ChannelToolAdapter;
   public final channel:String;
-  final clock:Void -> Int64;
+  final clock:Void->Int64;
   var prepared:Bool = false;
   var currentFault:Null<String> = null;
 
-  public function new(adapter:ChannelToolAdapter, channel:String, clock:Void -> Int64) {
+  public function new(adapter:ChannelToolAdapter, channel:String, clock:Void->Int64) {
     if (adapter == null || channel == null
       || channel.length == 0 || clock == null) throw "Channel process device needs adapter, channel and clock";
     this.adapter = adapter;

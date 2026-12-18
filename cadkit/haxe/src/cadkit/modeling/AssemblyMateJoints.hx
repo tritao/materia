@@ -29,15 +29,13 @@ class AssemblyMateJoint {
   public final point:Array<Float>;
   public final axis:Array<Float>;
 
-  public function new(
-    type:Null<AssemblyJointType>,
-    reason:String,
-    parent:String,
-    child:String,
-    mates:Array<String>,
-    point:Array<Float>,
-    axis:Array<Float>
-  ) {
+  public function new(type:Null<AssemblyJointType>,
+      reason:String,
+      parent:String,
+      child:String,
+      mates:Array<String>,
+      point:Array<Float>,
+      axis:Array<Float>) {
     this.type = type;
     this.reason = reason;
     this.parent = parent;
@@ -57,14 +55,12 @@ class AssemblyMateJointConversion {
   public final childConnector:AssemblyConnector;
   public final mates:Array<String>;
 
-  public function new(
-    joint:KinematicJoint,
-    parentComponent:String,
-    parentConnector:AssemblyConnector,
-    childComponent:String,
-    childConnector:AssemblyConnector,
-    mates:Array<String>
-  ) {
+  public function new(joint:KinematicJoint,
+      parentComponent:String,
+      parentConnector:AssemblyConnector,
+      childComponent:String,
+      childConnector:AssemblyConnector,
+      mates:Array<String>) {
     this.joint = joint;
     this.parentComponent = parentComponent;
     this.parentConnector = parentConnector;
@@ -89,17 +85,15 @@ class AssemblyMateJoints {
 
   /** The joint the mates of free root `occurrence` amount to, in `state` (which must satisfy them). */
   public static function infer(definition:AssemblyDefinition,
-    state:AssemblyStateRecord, occurrence:String):AssemblyMateJoint {
+      state:AssemblyStateRecord, occurrence:String):AssemblyMateJoint {
     var flat = AssemblyDefinitionFlattener.flatten(definition);
-    var none = (reason:String) -> new AssemblyMateJoint(
-      null,
+    var none = (reason:String) -> new AssemblyMateJoint(null,
       reason,
       "",
       occurrence,
       [],
       [0.0, 0.0, 0.0],
-      [0.0, 0.0, 1.0]
-    );
+      [0.0, 0.0, 1.0]);
     var roots = AssemblyDefinitionCodec.rootOccurrences(flat);
     if (!roots.exists(occurrence)) return none('"$occurrence" hangs from a joint already');
     var mates = flat.mates == null ? [] : [for (mate in flat.mates) if (mate.first == occurrence
@@ -113,12 +107,10 @@ class AssemblyMateJoints {
     var kinematics = setup.kinematics, model = kinematics.model;
     var problem = new KinematicProblem(model).setActiveDofs([]);
     problem.setRootMotion(kinematics.body(occurrence), RootMotion.Floating);
-    for (mate in mates) problem.add(new ClosureTask(
-      model,
+    for (mate in mates) problem.add(new ClosureTask(model,
       model.closureIndex(mate.id),
       setup.settings.positionTolerance,
-      setup.settings.angularTolerance
-    ));
+      setup.settings.angularTolerance));
     var rows = problem.rowCount(), width = problem.layout().width;
     var residual = [for (_ in 0...rows) 0.0], jacobian = [for (_ in 0...rows * width) 0.0];
     problem.evaluate(setup.seed, new KinematicSnapshot(model), residual, jacobian);
@@ -143,15 +135,13 @@ class AssemblyMateJoints {
     var origin = AssemblyKinematics.toFrame(setup.seed.rootPose(kinematics.body(occurrence)));
     var turn = Math.sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]),
       slide = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-    if (turn <= 1e-9 * Math.max(1, slide / scale)) return new AssemblyMateJoint(
-      AssemblyJointType.Prismatic,
+    if (turn <= 1e-9 * Math.max(1, slide / scale)) return new AssemblyMateJoint(AssemblyJointType.Prismatic,
       "",
       parent,
       occurrence,
       names,
       [origin.x, origin.y, origin.z],
-      [v[0] / slide, v[1] / slide, v[2] / slide]
-    );
+      [v[0] / slide, v[1] / slide, v[2] / slide]);
     var axis = [w[0] / turn, w[1] / turn, w[2] / turn];
     var pitch = (v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2]) / turn;
     if (Math.abs(pitch)
@@ -159,15 +149,13 @@ class AssemblyMateJoints {
     // The point of the axis nearest the origin: x − o = (ω × v) / |ω|².
     var cross = [w[1] * v[2] - w[2] * v[1], w[2] * v[0] - w[0] * v[2], w[0] * v[1] - w[1] * v[0]];
     var squared = turn * turn;
-    return new AssemblyMateJoint(
-      AssemblyJointType.Revolute,
+    return new AssemblyMateJoint(AssemblyJointType.Revolute,
       "",
       parent,
       occurrence,
       names,
       [origin.x + cross[0] / squared, origin.y + cross[1] / squared, origin.z + cross[2] / squared],
-      axis
-    );
+      axis);
   }
 
   /**
@@ -175,12 +163,10 @@ class AssemblyMateJoints {
 		coordinate 0 in the current placement, and the connectors it needs ("<joint>-parent" and "<joint>-child"
 		on the two parts' components, z along the axis).
 	*/
-  public static function convert(
-    definition:AssemblyDefinition,
-    state:AssemblyStateRecord,
-    inferred:AssemblyMateJoint,
-    jointId:String
-  ):AssemblyMateJointConversion {
+  public static function convert(definition:AssemblyDefinition,
+      state:AssemblyStateRecord,
+      inferred:AssemblyMateJoint,
+      jointId:String):AssemblyMateJointConversion {
     var type = inferred.type;
     if (type == null) throw 'The mates make no joint: ${inferred.reason}';
     var current = new AssemblyState(definition, state);
@@ -211,14 +197,12 @@ class AssemblyMateJoints {
       limits: {lower: null, upper: null, velocity: null, effort: null},
       defaultValue: 0
     };
-    return new AssemblyMateJointConversion(
-      joint,
+    return new AssemblyMateJointConversion(joint,
       parentComponent,
       parentConnector,
       childComponent,
       childConnector,
-      inferred.mates
-    );
+      inferred.mates);
   }
 
   /** A frame at `point` with z along unit `axis` (x any direction across it). */
@@ -230,16 +214,14 @@ class AssemblyMateJoints {
     var length = Math.sqrt(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]);
     x = [x[0] / length, x[1] / length, x[2] / length];
     var y = [axis[1] * x[2] - axis[2] * x[1], axis[2] * x[0] - axis[0] * x[2], axis[0] * x[1] - axis[1] * x[0]];
-    return AssemblyFrames.fromRotationMatrix(
-      point[0],
+    return AssemblyFrames.fromRotationMatrix(point[0],
       point[1],
       point[2],
-      [x[0], y[0], axis[0], x[1], y[1], axis[1], x[2], y[2], axis[2]]
-    );
+      [x[0], y[0], axis[0], x[1], y[1], axis[1], x[2], y[2], axis[2]]);
   }
 
   /** Eigenvalues and eigenvectors (columns of a row-major 6 × 6) of a symmetric 6 × 6 matrix, by cyclic Jacobi rotations. */
-  static function symmetricEigen(matrix:Array<Float>): {values: Array<Float>, vectors: Array<Float>} {
+  static function symmetricEigen(matrix:Array<Float>):{values:Array<Float>, vectors:Array<Float>} {
     var n = 6, a = matrix.copy();
     var vectors = [for (i in 0...n * n) i % (n + 1) == 0 ? 1.0 : 0.0];
     for (_ in 0...100) {

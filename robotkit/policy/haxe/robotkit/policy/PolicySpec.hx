@@ -68,24 +68,24 @@ class PolicySpec {
   public final hold:Null<HoldSpec>;
   public final command:CommandSpec;
 
-  public function new(fields: {
-    name: String,
-    source: Map<String, String>,
-    model: String,
-    controlPeriod: Float,
-    historyLength: Int,
-    joints: Array<String>,
-    defaultPose: Array<Float>,
-    kp: Array<Float>,
-    kd: Array<Float>,
-    actionScale: Float,
-    observation: Array<ObservationTerm>,
-    observationInput: String,
-    actionOutput: String,
-    recurrent: Array<RecurrentState>,
-    imu: ImuSpec,
-    hold: Null<HoldSpec>,
-    command: CommandSpec
+  public function new(fields:{
+    name:String,
+    source:Map<String, String>,
+    model:String,
+    controlPeriod:Float,
+    historyLength:Int,
+    joints:Array<String>,
+    defaultPose:Array<Float>,
+    kp:Array<Float>,
+    kd:Array<Float>,
+    actionScale:Float,
+    observation:Array<ObservationTerm>,
+    observationInput:String,
+    actionOutput:String,
+    recurrent:Array<RecurrentState>,
+    imu:ImuSpec,
+    hold:Null<HoldSpec>,
+    command:CommandSpec
   }) {
     name = fields.name;
     source = fields.source;
@@ -159,10 +159,8 @@ class PolicySpec {
     if (version != VERSION) throw 'policy spec version $version is not supported (expected $VERSION)';
     var source = new Map<String, String>();
     var sourceFields:Dynamic = Reflect.field(root, "source");
-    if (sourceFields != null) for (key in Reflect.fields(sourceFields)) source.set(
-      key,
-      Std.string(Reflect.field(sourceFields, key))
-    );
+    if (sourceFields != null) for (key in Reflect.fields(sourceFields)) source.set(key,
+      Std.string(Reflect.field(sourceFields, key)));
     var io:Dynamic = require(root, "io");
     var observation:Array<Dynamic> = require(root, "observation");
     var recurrent:Array<Dynamic> = Reflect.field(root, "recurrent");
@@ -170,52 +168,26 @@ class PolicySpec {
     var hold:Dynamic = Reflect.field(root, "hold");
     var command:Dynamic = require(root, "command");
     return new PolicySpec({name: require(root,
-      "name"), source: source, model: require(root, "model"), controlPeriod: require(
-        root,
-        "controlPeriod"
-      ), historyLength: field(
-        root,
-        "historyLength",
-        1
-      ), joints: strings(require(
-        root,
-        "joints"
-      )), defaultPose: floats(require(
-        root,
-        "defaultPose"
-      )), kp: floats(require(
-        root,
-        "kp"
-      )), kd: floats(require(
-        root,
-        "kd"
-      )), actionScale: require(
-        root,
-        "actionScale"
-      ), observation: [for (term in observation) parseTerm(term)], observationInput: require(
-        io,
-        "observation"
-      ), actionOutput: require(
-        io,
-        "action"
-      ), recurrent: recurrent == null ? [] : [for (item in recurrent) {
-      input:require(item, "input"), output:require(item, "output")
-    }
-    ], imu: {
-      id: require(imu, "id"),
-      link: require(imu, "link"),
-      position: floats(field(imu, "position", [0.0, 0.0, 0.0])),
-      rotation: floats(field(imu, "rotation", [0.0, 0.0, 0.0, 1.0]))
-    }, hold:hold == null ? null : {kp : require(
-      hold,
-      "kp"
-    ), kd : require(
-      hold,
-      "kd"
-    ), pose : {var pose = new Map<
-      String,
-      Float
-    >();
+      "name"), source: source, model: require(root, "model"), controlPeriod: require(root,
+      "controlPeriod"), historyLength: field(root,
+      "historyLength",
+      1), joints: strings(require(root,
+      "joints")), defaultPose: floats(require(root,
+      "defaultPose")), kp: floats(require(root,
+      "kp")), kd: floats(require(root,
+      "kd")), actionScale: require(root,
+      "actionScale"), observation: [for (term in observation) parseTerm(term)], observationInput: require(io,
+      "observation"), actionOutput: require(io,
+      "action"), recurrent: recurrent == null ? [] : [for (item in recurrent) {
+        input: require(item, "input"), output: require(item, "output")
+      }], imu: {
+        id: require(imu, "id"),
+        link: require(imu, "link"),
+        position: floats(field(imu, "position", [0.0, 0.0, 0.0])),
+        rotation: floats(field(imu, "rotation", [0.0, 0.0, 0.0, 1.0]))
+      }, hold: hold == null ? null : {kp: require(hold,
+      "kp"), kd: require(hold,
+      "kd"), pose: {var pose = new Map<String, Float>();
     var poseFields:Dynamic = Reflect.field(hold, "pose");
     if (poseFields != null) for (key in Reflect.fields(poseFields)) pose.set(key, Reflect.field(poseFields, key));
     pose;
@@ -251,13 +223,9 @@ class PolicySpec {
   }
 
   static function field(object:Dynamic,
-    name:String, fallback:Dynamic):Dynamic return object != null && Reflect.hasField(
-      object,
-      name
-    ) ? Reflect.field(
-      object,
-      name
-    ) : fallback;
+      name:String, fallback:Dynamic):Dynamic return object != null && Reflect.hasField(object,
+    name) ? Reflect.field(object,
+    name) : fallback;
 
   /** A JSON number or array of numbers. */
   static function floats(value:Dynamic):Array<Float> {

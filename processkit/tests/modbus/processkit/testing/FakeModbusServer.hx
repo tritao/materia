@@ -102,12 +102,12 @@ class FakeModbusServer {
 /** Independent fake hardware clock, including while its host is compiling or planning. */
 class FakeModbusOwner {
   final server:FakeModbusServer;
-  final clock:Void -> Float;
+  final clock:Void->Float;
   final mutex = new Mutex();
   final ended = new Lock();
   var closing = false;
   var failure:Null<String> = null;
-  public function new(server:FakeModbusServer, clock:Void -> Float) {
+  public function new(server:FakeModbusServer, clock:Void->Float) {
     this.server = server;
     this.clock = clock;
     Thread.create(run);

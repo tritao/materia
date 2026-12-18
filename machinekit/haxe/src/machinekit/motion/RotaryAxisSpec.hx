@@ -12,14 +12,12 @@ class RotaryAxisSpec {
   public final encoderPart:String;
   public final errorPart:String;
   final data:ComponentValues;
-  public function new(
-    data:ComponentValues,
-    drivePart:String,
-    encoderPart:String,
-    errorPart:String,
-    mountPart:String = "housing",
-    workPart:String = "platen"
-  ) {
+  public function new(data:ComponentValues,
+      drivePart:String,
+      encoderPart:String,
+      errorPart:String,
+      mountPart:String = "housing",
+      workPart:String = "platen") {
     this.mountPart = mountPart;
     this.workPart = workPart;
     this.data = data.copy();
@@ -46,9 +44,8 @@ class RotaryAxisSpec {
   };
   public function reason(name:String):String return data.token(name + "Reason");
   public function all():Array<RotaryAxisField> return [for (row in defaults()) {
-    name:row.name, value:number(row.name), unit:row.unit, basis:basis(row.name), reason:reason(row.name)
-  }
-  ];
+    name: row.name, value: number(row.name), unit: row.unit, basis: basis(row.name), reason: reason(row.name)
+  }];
   public var continuousTorque(get, never):Float;
   function get_continuousTorque():Float return number("continuousTorque");
   public var peakTorque(get, never):Float;
@@ -60,19 +57,16 @@ class RotaryAxisSpec {
   public function signature():String return haxe.crypto.Sha256.encode(haxe.Json.stringify(report()));
   public function report():Array<{name:String,
     value:Float, unit:String, basis:String, reason:String}> return [for (row in all()) {
-    name:row.name, value:row.value, unit:row.unit, basis:Std.string(row.basis), reason:row.reason
-  }
-  ];
+      name: row.name, value: row.value, unit: row.unit, basis: Std.string(row.basis), reason: row.reason
+    }];
   public function values():ComponentValues return data.copy();
   public static function parameters():Array<ComponentParameter> {
     var out:Array<ComponentParameter> = [];
     for (row in defaults()) {
       out.push(P.quantity(row.name, row.value, row.unit));
-      out.push(P.choice(
-        row.name + "Basis",
+      out.push(P.choice(row.name + "Basis",
         ["Catalog", "Measured", "Assumed", "Derived", "Stated"],
-        Std.string(row.basis)
-      ));
+        Std.string(row.basis)));
       out.push(P.text(row.name + "Reason", row.reason));
     }
     return out;

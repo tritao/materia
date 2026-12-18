@@ -192,18 +192,26 @@ class LinearRailSystem {
   /** Profile-rail carriages and their rails: HIWIN MGN miniature guides and the HG family. */
   public static function catalog():Catalog<LinearRailProfileSpec> {
     return table.get(() -> new Catalog("linear rail profile",
-      spec -> spec.designation, rows(), spec -> StringTools.startsWith(
-        spec.designation,
-        "MGN"
-      ) ? ({source : "HIWIN MGN/MGW catalogue: " + HIWIN_MG,
-      standard : null, standardEdition : null, dimensionKind : Nominal, conformance : NominalEnvelope,
-    // Every field checked against the 2023 catalogue on 2026-10-22.
-    verifiedFields:MG_TABLE_FIELDS}):({source: "Vallder HG tables ("
-      + spec.ratings[0].reference + ", https://vallder.com/product/hgr-linear-guideways/)",
-      sources: ["Pinned HIWIN reference CAD (tools/suppliers/hg-reference.json)"],
-      standard: null, standardEdition: null, dimensionKind: Nominal, conformance: NominalEnvelope,
-    // tools/suppliers/hg.py emits every one of these from the reviewed table rows.
-    verifiedFields:HG_TABLE_FIELDS})));
+      spec -> spec.designation, rows(), spec -> StringTools.startsWith(spec.designation,
+      "MGN") ? ({
+        source: "HIWIN MGN/MGW catalogue: " + HIWIN_MG,
+        standard: null,
+        standardEdition: null,
+        dimensionKind: Nominal,
+        conformance: NominalEnvelope,
+        // Every field checked against the 2023 catalogue on 2026-10-22.
+        verifiedFields: MG_TABLE_FIELDS
+      }) : ({
+        source: "Vallder HG tables ("
+          + spec.ratings[0].reference + ", https://vallder.com/product/hgr-linear-guideways/)",
+        sources: ["Pinned HIWIN reference CAD (tools/suppliers/hg-reference.json)"],
+        standard: null,
+        standardEdition: null,
+        dimensionKind: Nominal,
+        conformance: NominalEnvelope,
+        // tools/suppliers/hg.py emits every one of these from the reviewed table rows.
+        verifiedFields: HG_TABLE_FIELDS
+      })));
   }
 
   /** The rating sizing uses: the first one listed, the purchase source's. */
@@ -211,11 +219,9 @@ class LinearRailSystem {
 
   /** Construct a rail and one or more matching blocks from a catalog designation. */
   public static function forProfile(designation:String,
-    railLength:Float, blockCount:Int = 1):LinearRailSystem return new LinearRailSystem(
-      catalog().get(designation),
-      railLength,
-      blockCount
-    );
+      railLength:Float, blockCount:Int = 1):LinearRailSystem return new LinearRailSystem(catalog().get(designation),
+    railLength,
+    blockCount);
 
   public function new(spec:LinearRailProfileSpec, railLength:Float, blockCount:Int = 1) {
     if (blockCount < 1) throw "Linear rail guide needs at least one block";
@@ -244,8 +250,7 @@ class LinearRailSystem {
     for (i in 0...blocks.length) {
       var id = 'block${i + 1}';
       blocks[i].addTo(model, id);
-      model.mateOnAxis(
-        '$id-slide',
+      model.mateOnAxis('$id-slide',
         "prismatic",
         "rail",
         "axis",
@@ -253,8 +258,7 @@ class LinearRailSystem {
         "rail",
         {x: 0, y: 1, z: 0},
         initialTravel(i),
-        {lower: travelMin, upper: travelMax, velocity: null, effort: null}
-      );
+        {lower: travelMin, upper: travelMax, velocity: null, effort: null});
     }
     return model;
   }

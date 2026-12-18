@@ -3,13 +3,11 @@ package motionkit.path;
 /** Circular TCP arc through three non-collinear points in three dimensions. */
 class PoseArc implements PosePrimitive implements PosePositionBound {
   public function positionErrorBound(control:Array<Array<Float>>,
-    from:Float, to:Float):Float return HermitePositionBound.of(
-      this,
-      control,
-      from,
-      to,
-      HermitePositionBound.circle(radius, (to - from) / radius)
-    );
+      from:Float, to:Float):Float return HermitePositionBound.of(this,
+    control,
+    from,
+    to,
+    HermitePositionBound.circle(radius, (to - from) / radius));
   public final start:PoseWaypoint;
   public final via:PoseWaypoint;
   public final end:PoseWaypoint;
@@ -48,14 +46,10 @@ class PoseArc implements PosePrimitive implements PosePositionBound {
     var normalLength = Math.sqrt(dot(normal, normal));
     for (i in 0...3) normal[i] /= normalLength;
     v = cross(normal, u);
-    var viaAngle = Math.atan2(
-      dot([via.pose.x - center[0], via.pose.y - center[1], via.pose.z - center[2]], v),
-      dot([via.pose.x - center[0], via.pose.y - center[1], via.pose.z - center[2]], u)
-    );
-    var endAngle = Math.atan2(
-      dot([end.pose.x - center[0], end.pose.y - center[1], end.pose.z - center[2]], v),
-      dot([end.pose.x - center[0], end.pose.y - center[1], end.pose.z - center[2]], u)
-    );
+    var viaAngle = Math.atan2(dot([via.pose.x - center[0], via.pose.y - center[1], via.pose.z - center[2]], v),
+      dot([via.pose.x - center[0], via.pose.y - center[1], via.pose.z - center[2]], u));
+    var endAngle = Math.atan2(dot([end.pose.x - center[0], end.pose.y - center[1], end.pose.z - center[2]], v),
+      dot([end.pose.x - center[0], end.pose.y - center[1], end.pose.z - center[2]], u));
     if (viaAngle < 0.0) viaAngle += 2.0 * Math.PI;
     if (endAngle < 0.0) endAngle += 2.0 * Math.PI;
     sweep = viaAngle <= endAngle ? endAngle : endAngle + 2.0 * Math.PI;
@@ -76,25 +70,21 @@ class PoseArc implements PosePrimitive implements PosePositionBound {
     if (!Math.isFinite(distance) || distance < 0 || distance > length()) throw "Pose-arc distance outside segment";
     var angle = distance / radius, sine = Math.sin(angle), cosine = Math.cos(angle);
     var angular = PoseMath.angularRates(start.pose, end.pose, distance / length(), policy, length());
-    return new PoseDerivatives(
-      [for (i in 0...3) - sine * u[i] + cosine * v[i]],
+    return new PoseDerivatives([for (i in 0...3) -sine * u[i] + cosine * v[i]],
       angular.first,
       [for (i in 0...3)(-cosine * u[i] - sine * v[i]) / radius],
-      angular.second
-    );
+      angular.second);
   }
 
   public function waypointAt(distance:Float):PoseWaypoint {
     if (!Math.isFinite(distance) || distance < 0.0 || distance > length()) throw "Pose-arc distance outside segment";
     var t = distance / length(), angle = t * sweep;
-    return PoseMath.interpolate(
-      start,
+    return PoseMath.interpolate(start,
       end,
       t,
       policy,
       center[0] + radius * (Math.cos(angle) * u[0] + Math.sin(angle) * v[0]),
       center[1] + radius * (Math.cos(angle) * u[1] + Math.sin(angle) * v[1]),
-      center[2] + radius * (Math.cos(angle) * u[2] + Math.sin(angle) * v[2])
-    );
+      center[2] + radius * (Math.cos(angle) * u[2] + Math.sin(angle) * v[2]));
   }
 }

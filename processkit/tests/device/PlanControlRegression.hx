@@ -4,21 +4,17 @@ import robotkit.execution.TrajectorySegment;
 
 class PlanControlRegression {
   public static function main():Void {
-    var segments = [for (i in 0...4) new TrajectorySegment(
-      Int64.ofInt(i * 1000000),
+    var segments = [for (i in 0...4) new TrajectorySegment(Int64.ofInt(i * 1000000),
       Int64.ofInt(1000000),
-      [for (_ in 0...6)[0.0]]
-    )];
-    var plan = new ExecutionPlanSubmission(
-      Int64.ofInt(1),
+      [for (_ in 0...6)[0.0]])];
+    var plan = new ExecutionPlanSubmission(Int64.ofInt(1),
       Int64.ofInt(1),
       Int64.ofInt(1),
       0,
       [for (_ in 0...6) 0.0],
       [for (_ in 0...6) 0.0],
       [for (_ in 0...6) 0.0],
-      segments
-    );
+      segments);
     Sys.println('Plan control: ${plan.startPosition.length} joints, ${plan.segments.length} segments, '
       + '${plan.controlAcceleration.length} control accelerations');
     if (plan.controlAcceleration.length
@@ -31,8 +27,7 @@ class PlanControlRegression {
     Sys.println("Default and explicit joint arrays pass; segment-sized array rejected");
   }
   static function make(segments:Array<TrajectorySegment>, control:Array<Float>):ExecutionPlanSubmission {
-    return new ExecutionPlanSubmission(
-      Int64.ofInt(1),
+    return new ExecutionPlanSubmission(Int64.ofInt(1),
       Int64.ofInt(1),
       Int64.ofInt(1),
       0,
@@ -49,7 +44,6 @@ class PlanControlRegression {
       null,
       false,
       null,
-      control
-    );
+      control);
   }
 }

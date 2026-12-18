@@ -13,7 +13,7 @@ typedef VisibilityState = {
 @:access(app.EditorScene) class SceneVisibility {
   public static function masks(value:Null<Array<String>>):Array<String> return value == null ? [] : value.copy();
   public static function shown(visible:Bool,
-    hiddenBy:Null<Array<String>>):Bool return visible && (hiddenBy == null || hiddenBy.length == 0);
+      hiddenBy:Null<Array<String>>):Bool return visible && (hiddenBy == null || hiddenBy.length == 0);
   public static function same(a:Null<Array<String>>, b:Null<Array<String>>):Bool {
     var first = masks(a), second = masks(b);
     if (first.length != second.length) return false;
@@ -21,9 +21,8 @@ typedef VisibilityState = {
     return true;
   }
   public static function snapshot(scene:EditorScene):Array<VisibilityState> return [for (item in scene.items()) {
-    id:item.id, visible:item.visible, hiddenBy:masks(item.hiddenBy)
-  }
-  ];
+    id: item.id, visible: item.visible, hiddenBy: masks(item.hiddenBy)
+  }];
 
   public static function groupHidden(scene:EditorScene, key:String, members:Array<String>):Bool {
     for (id in members) {
@@ -33,11 +32,9 @@ typedef VisibilityState = {
     return false;
   }
   /** Regenerated hierarchy membership is derived. Rebind saved group masks to its current subtree. */
-  public static function rebind(
-    scene:EditorScene,
-    groups:Map<String, Array<String>>,
-    ?legacyGroups:Map<String, Array<String>>
-  ):Void {
+  public static function rebind(scene:EditorScene,
+      groups:Map<String, Array<String>>,
+      ?legacyGroups:Map<String, Array<String>>):Void {
     var active:Map<String, Bool> = [];
     for (item in scene.items()) for (key in item.hiddenBy) if (groups.exists(key)) active.set(key, true);
     // Old body and Parts keys do not identify authored assemblies. Preserve their
@@ -71,22 +68,18 @@ typedef VisibilityState = {
       }
     }
     if (!group) after = [for (state in after) {
-      id:state.id, visible:members.indexOf(state.id) >= 0 ? !state.visible : state.visible, hiddenBy : state.hiddenBy
-    }
-    ];
+      id: state.id, visible: members.indexOf(state.id) >= 0 ? !state.visible : state.visible, hiddenBy: state.hiddenBy
+    }];
     return edit(scene, group && hide ? "Hide group" : group ? "Show group" : "Toggle object visibility", after);
   }
   public static function showAll(scene:EditorScene):Bool return edit(scene, "Show all", [for (item in scene.items()) {
-    id:item.id, visible:true, hiddenBy:[]
-  }
-  ]);
+    id: item.id, visible: true, hiddenBy: []
+  }]);
 
-  public static function isolate(
-    scene:EditorScene,
-    members:Array<String>,
-    ?revealGroups:Array<String>,
-    forceSelected:Bool = true
-  ):Bool {
+  public static function isolate(scene:EditorScene,
+      members:Array<String>,
+      ?revealGroups:Array<String>,
+      forceSelected:Bool = true):Bool {
     if (members.length == 0) return false;
     var after:Array<VisibilityState> = [];
     for (item in scene.items()) {
@@ -95,40 +88,35 @@ typedef VisibilityState = {
       // Reveal ancestors for their full membership so a saved state's rebind retains the same visibility.
       if (revealGroups != null) for (key in revealGroups) groups.remove(key);
       if (!selected) groups.push("isolate:scene");
-      after.push({id: item.id, visible: selected && forceSelected ? true : item.visible, hiddenBy : groups});
+      after.push({id: item.id, visible: selected && forceSelected ? true : item.visible, hiddenBy: groups});
     }
     return edit(scene, "Isolate selected", after);
   }
   static function edit(scene:EditorScene, label:String, after:Array<VisibilityState>):Bool {
     var before = snapshot(scene), changed = false;
-    for (i in 0...before.length) if (before[i].visible != after[i].visible || !same(
-      before[i].hiddenBy,
-      after[i].hiddenBy
-    )) changed = true;
+    for (i in 0...before.length) if (before[i].visible != after[i].visible || !same(before[i].hiddenBy,
+      after[i].hiddenBy)) changed = true;
     if (!changed) return false;
     var bytes = 128;
     for (states in [before, after]) for (state in states) {
       bytes += 64 + state.id.length * 2;
       for (key in state.hiddenBy) bytes += 16 + key.length * 2;
     }
-    return scene.document.apply(new EditOperation(
-      label,
+    return scene.document.apply(new EditOperation(label,
       () -> apply(scene, after),
       () -> apply(scene, before),
       null,
       null,
       null,
-      bytes
-    ));
+      bytes));
   }
   static function apply(scene:EditorScene, states:Array<VisibilityState>):Void {
     var transaction = scene.scene.beginTransaction();
     var changes:nativekit.scene.ChangeSet;
     try {
-      for (state in states) if (scene.object(state.id) != null) transaction.setVisibility(
-        scene.runtimeFor(state.id).node,
-        shown(state.visible, state.hiddenBy)
-      );
+      for (state in states) if (scene.object(state.id) != null)
+        transaction.setVisibility(scene.runtimeFor(state.id).node,
+        shown(state.visible, state.hiddenBy));
       changes = transaction.commitWithChanges();
     } catch (error:Dynamic) {
       transaction.dispose();

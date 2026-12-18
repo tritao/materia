@@ -29,15 +29,15 @@ class ToolpathPlayer implements SessionMember {
   final source:String;
   final loop:Bool;
   /** Compiles the program from the machine's position into `program` and `sourceMap`, and returns the compiled toolpath. */
-  var compileFrom:Point3 -> ToolpathProgram;
+  var compileFrom:Point3->ToolpathProgram;
   /** Machine coordinates from the axis joints' positions, and those joints' indices on the robot. */
   var solver:AxisKinematics;
   var axisJoints:Array<Int>;
   var program:MotionProgram;
   var sourceMap:ToolpathSourceMap;
-  var newMotion:Void -> ManipulatorMotion;
+  var newMotion:Void->ManipulatorMotion;
   var motion:ManipulatorMotion;
-  var newHoming:Void -> Null<MotionSystem>;
+  var newHoming:Void->Null<MotionSystem>;
   var homing:Null<MotionSystem> = null;
   var homingStarted:Bool = false;
   var homingComplete:Bool = false;
@@ -100,12 +100,10 @@ class ToolpathPlayer implements SessionMember {
   function prepare():Bool return true;
 
   /** Before each step, after homing: whatever the subclass must do to keep the machine ready (operator restarts, sensors). */
-  function beforeStep():Void {
-  }
+  function beforeStep():Void {}
 
   /** Before a pass may start: `passFinished` says the running pass completed on this step (a cell's signals see it). */
-  function exchangeSignals(passFinished:Bool):Void {
-  }
+  function exchangeSignals(passFinished:Bool):Void {}
 
   /** Whether a pass starts on this step: the first one, and again whenever a looping job has completed. */
   function startsPass():Bool return !started || (loop && motion.completed && !motion.running);
@@ -122,25 +120,22 @@ class ToolpathPlayer implements SessionMember {
   function clearFailure():Void failure = null;
 
   /** A pass is about to be (re)compiled and run. */
-  function beginPass():Void {
-  }
+  function beginPass():Void {}
 
   /** The program stopped for a reason the operator gave, which is not a failure. */
   function stoppedOnPurpose():Bool return false;
 
   /** Where the program is, as the original program's op and distance (a restarted program maps back to it). */
-  function originalAt(op:Int, distance:Float): {op: Int, distance: Float} return {op: op, distance: distance};
+  function originalAt(op:Int, distance:Float):{op:Int, distance:Float} return {op: op, distance: distance};
 
   /**
 	 * After each step: where the machine is in the program, the source provenance of that place, and whether the
 	 * pass completed on this step.
 	 */
-  function afterStep(at: {op: Int, distance: Float}, provenance:Null<Provenance>, passFinished:Bool):Void {
-  }
+  function afterStep(at:{op:Int, distance:Float}, provenance:Null<Provenance>, passFinished:Bool):Void {}
 
   /** The session is back at its start, and the robot with it: return the job to its start too. */
-  function resetJob():Void {
-  }
+  function resetJob():Void {}
 
   /** Compiles the program from where the robot stands. */
   function compileFromRobot():Void {
@@ -220,10 +215,8 @@ class ToolpathPlayer implements SessionMember {
       encoders.observe(seen.positions.toArray(), seen.setpointPositions.toArray(), session.simulationTime());
       for (axis in 0...axisJoints.length) {
         var joint = axisJoints[axis];
-        axisTrackingPeak[axis] = Math.max(
-          axisTrackingPeak[axis],
-          Math.abs(seen.positions.get(joint) - seen.setpointPositions.get(joint))
-        );
+        axisTrackingPeak[axis] = Math.max(axisTrackingPeak[axis],
+          Math.abs(seen.positions.get(joint) - seen.setpointPositions.get(joint)));
       }
     }
     var spent = Sys.time() - clock;
@@ -275,7 +268,10 @@ class ToolpathPlayer implements SessionMember {
   public function sourceLines():Array<String> return source.split("\n");
 
   /** Whether the machine is stopped by a feed hold. */
-  public function held():Bool return (switch (motion.sessionState()) { case SessionState.Held: true; default: false; });
+  public function held():Bool return (switch (motion.sessionState()) {
+    case SessionState.Held: true;
+    default: false;
+  });
 
   /** Brings the machine to a controlled stop on its path. */
   public function hold():Void motion.hold();
@@ -309,6 +305,5 @@ class ToolpathPlayer implements SessionMember {
     resetJob();
   }
 
-  public function present():Void {
-  }
+  public function present():Void {}
 }

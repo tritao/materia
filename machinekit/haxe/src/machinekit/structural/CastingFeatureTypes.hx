@@ -29,7 +29,8 @@ class CastingFeatureTypes {
   public static function register():Void {
     if (registered) return;
     registered = true;
-    for (codec in ([new BodyCodec(), new CavityCodec(), new AnchorsCodec(), new ReceiversCodec()] : Array<FeatureCodec>)) FeatureTypeRegistry.register(codec);
+    for (codec in ([new BodyCodec(), new CavityCodec(), new AnchorsCodec(), new ReceiversCodec()]:Array<FeatureCodec>))
+      FeatureTypeRegistry.register(codec);
   }
 }
 
@@ -126,7 +127,8 @@ class CastingReceiversFeature extends Feature {
   override public function serializationType():String return "casting-receivers";
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var all = Solids.union([for (bond in bonds) CastingCavityCad.receiver(bond.receiver)]), shape = all.shape.cloneShape();
+    var all = Solids.union([for (bond in bonds) CastingCavityCad.receiver(bond.receiver)]),
+      shape = all.shape.cloneShape();
     all.close();
     return EvaluationResult.fromShape(shape);
   }
@@ -153,8 +155,15 @@ private class BodyCodec extends CastingCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var body:CastingBodyFeature = cast feature;
-    return {envelope: [for (p in body.envelope) {id: p.id, profile: [for (q in p.profile) {x: q.x, y: q.y}], height: p.height, pose: p.pose}],
-      features: CastingPatterns.encode(body.features)};
+    return {
+      envelope: [for (p in body.envelope) {
+        id: p.id,
+        profile: [for (q in p.profile) {x: q.x, y: q.y}],
+        height: p.height,
+        pose: p.pose
+      }],
+      features: CastingPatterns.encode(body.features)
+    };
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
@@ -186,7 +195,7 @@ private class CavityCodec extends CastingCodec {
     return new CastingCavityFeature(body, context.string(data, "feature"));
   }
 
-  override public function defaultLabel(feature:Feature):String return (cast feature : CastingCavityFeature).featureId;
+  override public function defaultLabel(feature:Feature):String return (cast feature:CastingCavityFeature).featureId;
 }
 
 private class AnchorsCodec extends CastingCodec {
@@ -195,10 +204,12 @@ private class AnchorsCodec extends CastingCodec {
   override public function type():String return "casting-anchors";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic
-    return {anchors: haxe.Json.stringify(materia.casting.InsertAnchorage.EmbeddedAnchors.records((cast feature : CastingAnchorsFeature).anchors))};
+    return {anchors: haxe.Json.stringify(materia.casting.InsertAnchorage.EmbeddedAnchors
+      .records((cast feature: CastingAnchorsFeature).anchors))};
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new CastingAnchorsFeature(materia.casting.InsertAnchorage.EmbeddedAnchors.snapshot(haxe.Json.parse(context.string(data, "anchors"))));
+    return new CastingAnchorsFeature(materia.casting.InsertAnchorage.EmbeddedAnchors
+      .snapshot(haxe.Json.parse(context.string(data, "anchors"))));
 
   override public function defaultLabel(feature:Feature):String return "Embedded anchors";
 }
@@ -209,10 +220,12 @@ private class ReceiversCodec extends CastingCodec {
   override public function type():String return "casting-receivers";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic
-    return {bonds: haxe.Json.stringify(materia.casting.PostCureBond.PostCureBonds.records((cast feature : CastingReceiversFeature).bonds))};
+    return {bonds: haxe.Json
+      .stringify(materia.casting.PostCureBond.PostCureBonds.records((cast feature: CastingReceiversFeature).bonds))};
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new CastingReceiversFeature(materia.casting.PostCureBond.PostCureBonds.snapshot(haxe.Json.parse(context.string(data, "bonds"))));
+    return new CastingReceiversFeature(materia.casting.PostCureBond.PostCureBonds
+      .snapshot(haxe.Json.parse(context.string(data, "bonds"))));
 
   override public function defaultLabel(feature:Feature):String return "Post-cure receivers";
 }

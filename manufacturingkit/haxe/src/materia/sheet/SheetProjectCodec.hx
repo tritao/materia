@@ -32,10 +32,9 @@ class SheetProjectCodec {
     var raw = field(root, "project");
     var customMaterials:Array<MaterialDef> = null;
     if (Reflect.hasField(raw,
-      "customMaterials") && Reflect.field(raw, "customMaterials") != null) customMaterials = [for (item in arrayField(
-        raw,
-        "customMaterials"
-      )) decodeMaterial(item)];
+      "customMaterials")
+      && Reflect.field(raw, "customMaterials") != null) customMaterials = [for (item in arrayField(raw,
+      "customMaterials")) decodeMaterial(item)];
     var record:SheetProjectRecord = {
       schemaVersion: intField(raw, "schemaVersion"),
       stockSpecs: [for (item in arrayField(raw, "stockSpecs")) decodeStock(item)],
@@ -93,90 +92,63 @@ class SheetProjectCodec {
   }
 
   static function decodePlan(value:Dynamic):SheetCutPlan {
-    var result:SheetCutPlan = {schemaVersion: intField(value,
-      "schemaVersion"), id: textField(value, "id"), revision: intField(
-        value,
-        "revision"
-      ), stockSpecId: textField(
-        value,
-        "stockSpecId"
-      ), stockSpecRevision: intField(
-        value,
-        "stockSpecRevision"
-      ), stockSpecFingerprint: textField(
-        value,
-        "stockSpecFingerprint"
-      ), lengthUnit: textField(
-        value,
-        "lengthUnit"
-      ), kerf: numberField(
-        value,
-        "kerf"
-      ), edgeMargin: numberField(
-        value,
-        "edgeMargin"
-      ), requirements: [for (item in arrayField(
-        value,
-        "requirements"
-      )) {
-      id:textField(item, "id"), revision:intField(item, "revision"), fingerprint:textField(item, "fingerprint")
-    }
-    ], placements:[for (item in arrayField(value, "placements")) {
-      id:textField(item, "id"), requirementId:textField(item, "requirementId"), x:numberField(item, "x"), y:numberField(
-        item,
-        "y"
-      ), width:numberField(
-        item,
-        "width"
-      ), height:numberField(
-        item,
-        "height"
-      ), rotation:intField(
-        item,
-        "rotation"
-      ), regionId:textField(
-        item,
-        "regionId"
-      )
-    }
-    ], cuts:[for (item in arrayField(value, "cuts")) {
-      id:textField(item,
-        "id"), regionId:textField(item, "regionId"), axis:textField(item, "axis"), position:numberField(
-          item,
-          "position"
-        ), firstRegionId:textField(
-          item,
-          "firstRegionId"
-        ), secondRegionId:textField(
-          item,
-          "secondRegionId"
-        )
-    }
-    ], retainedRegionIds:[for (item in arrayField(value, "retainedRegionIds")) textValue(item, "retainedRegionIds")]};
+    var result:SheetCutPlan = {
+      schemaVersion: intField(value,
+        "schemaVersion"),
+      id: textField(value, "id"),
+      revision: intField(value,
+        "revision"),
+      stockSpecId: textField(value,
+        "stockSpecId"),
+      stockSpecRevision: intField(value,
+        "stockSpecRevision"),
+      stockSpecFingerprint: textField(value,
+        "stockSpecFingerprint"),
+      lengthUnit: textField(value,
+        "lengthUnit"),
+      kerf: numberField(value,
+        "kerf"),
+      edgeMargin: numberField(value,
+        "edgeMargin"),
+      requirements: [for (item in arrayField(value,
+        "requirements")) {
+          id: textField(item, "id"), revision: intField(item, "revision"), fingerprint: textField(item, "fingerprint")
+        }],
+      placements: [for (item in arrayField(value, "placements")) {
+        id: textField(item, "id"), requirementId: textField(item, "requirementId"), x: numberField(item, "x"),
+        y: numberField(item,
+          "y"), width: numberField(item,
+          "width"), height: numberField(item,
+          "height"), rotation: intField(item,
+          "rotation"), regionId: textField(item,
+          "regionId")
+      }],
+      cuts: [for (item in arrayField(value, "cuts")) {
+        id: textField(item,
+          "id"), regionId: textField(item, "regionId"), axis: textField(item, "axis"), position: numberField(item,
+          "position"), firstRegionId: textField(item,
+          "firstRegionId"), secondRegionId: textField(item,
+          "secondRegionId")
+      }],
+      retainedRegionIds: [for (item in arrayField(value, "retainedRegionIds")) textValue(item, "retainedRegionIds")]
+    };
     if (result.schemaVersion == 2) {
       result.layout = textField(value, "layout");
       result.batchId = textField(value, "batchId");
       result.sheetIndex = intField(value, "sheetIndex");
       result.nestGap = numberField(value, "nestGap");
       result.freePlacements = [for (p in arrayField(value, "freePlacements")) {
-        id:textField(p, "id"),
-          requirementId:textField(p, "requirementId"), x:numberField(p, "x"), y:numberField(p, "y"), angle:numberField(
-            p,
-            "angle"
-          ), loops:decodeShape(field(
-            p,
-            "loops"
-          ))
-      }
-      ];
+        id: textField(p, "id"),
+        requirementId: textField(p, "requirementId"), x: numberField(p, "x"), y: numberField(p, "y"),
+        angle: numberField(p,
+          "angle"), loops: decodeShape(field(p,
+          "loops"))
+      }];
       result.remnants = [for (r in arrayField(value, "remnants")) {
-        id:textField(r,
-          "id"), x:numberField(r, "x"), y:numberField(r, "y"), width:numberField(r, "width"), height:numberField(
-            r,
-            "height"
-          )
-      }
-      ];
+        id: textField(r,
+          "id"), x: numberField(r, "x"), y: numberField(r, "y"), width: numberField(r, "width"), height: numberField(r,
+          "height")
+      }];
     } else if (Reflect.field(value, "freePlacements") != null || Reflect.field(value,
       "layout") != null) throw "Legacy sheet plan cannot contain free-form geometry";
     return result;
@@ -188,9 +160,8 @@ class SheetProjectCodec {
       return cast raw;
     }
     return [for (loop in array(value))[for (p in array(loop)) {
-      x:numberField(p, "x"), y:numberField(p, "y")
-    }
-    ]];
+      x: numberField(p, "x"), y: numberField(p, "y")
+    }]];
   }
 
   static function decodePiece(value:Dynamic):StockPiece {
@@ -219,62 +190,39 @@ class SheetProjectCodec {
   }
 
   static function decodeExecution(value:Dynamic):SheetCutExecution {
-    return {id: textField(value, "id"), planId: textField(value, "planId"), planRevision: intField(
-      value,
-      "planRevision"
-    ), planFingerprint: textField(
-      value,
-      "planFingerprint"
-    ), consumedPieceId: textField(
-      value,
-      "consumedPieceId"
-    ), blanks: [for (item in arrayField(
-      value,
-      "blanks"
-    )) {
-      id:textField(item, "id"), placementId:textField(item, "placementId"), requirementId:textField(
-        item,
-        "requirementId"
-      ), partId:textField(
-        item,
-        "partId"
-      ), partRevision:intField(
-        item,
-        "partRevision"
-      ), sourcePieceId:textField(
-        item,
-        "sourcePieceId"
-      ), sourceStockSpecId:textField(
-        item,
-        "sourceStockSpecId"
-      ), widthMm:numberField(
-        item,
-        "widthMm"
-      ), heightMm:numberField(
-        item,
-        "heightMm"
-      ), thicknessMm:numberField(
-        item,
-        "thicknessMm"
-      ), materialId:textField(
-        item,
-        "materialId"
-      )
-    }
-    ], remnantPieceIds:[for (item in arrayField(value,
-      "remnantPieceIds")) textValue(item, "remnantPieceIds")], kerfLossAreaMm2:numberField(
-        value,
-        "kerfLossAreaMm2"
-      ), marginWasteAreaMm2:numberField(
-        value,
-        "marginWasteAreaMm2"
-      ), discardedAreaMm2:numberField(
-        value,
-        "discardedAreaMm2"
-      ), completedAtUnixMilliseconds:numberField(
-        value,
-        "completedAtUnixMilliseconds"
-      )};
+    return {
+      id: textField(value, "id"),
+      planId: textField(value, "planId"),
+      planRevision: intField(value,
+        "planRevision"),
+      planFingerprint: textField(value,
+        "planFingerprint"),
+      consumedPieceId: textField(value,
+        "consumedPieceId"),
+      blanks: [for (item in arrayField(value,
+        "blanks")) {
+          id: textField(item, "id"), placementId: textField(item, "placementId"), requirementId: textField(item,
+            "requirementId"), partId: textField(item,
+            "partId"), partRevision: intField(item,
+            "partRevision"), sourcePieceId: textField(item,
+            "sourcePieceId"), sourceStockSpecId: textField(item,
+            "sourceStockSpecId"), widthMm: numberField(item,
+            "widthMm"), heightMm: numberField(item,
+            "heightMm"), thicknessMm: numberField(item,
+            "thicknessMm"), materialId: textField(item,
+            "materialId")
+        }],
+      remnantPieceIds: [for (item in arrayField(value,
+        "remnantPieceIds")) textValue(item, "remnantPieceIds")],
+      kerfLossAreaMm2: numberField(value,
+        "kerfLossAreaMm2"),
+      marginWasteAreaMm2: numberField(value,
+        "marginWasteAreaMm2"),
+      discardedAreaMm2: numberField(value,
+        "discardedAreaMm2"),
+      completedAtUnixMilliseconds: numberField(value,
+        "completedAtUnixMilliseconds")
+    };
   }
 
   static function decodeMaterial(value:Dynamic):MaterialDef {
@@ -290,14 +238,12 @@ class SheetProjectCodec {
       physical: {density: numberField(physical, "density"), spec: textField(physical, "spec")}
     };
     if (Reflect.hasField(visual,
-      "emissive") && Reflect.field(visual, "emissive") != null) result.visual.emissive = floatArray(Reflect.field(
-        visual,
-        "emissive"
-      ));
-    if (Reflect.hasField(visual, "alpha") && Reflect.field(visual, "alpha") != null) result.visual.alpha = numberField(
-      visual,
-      "alpha"
-    );
+      "emissive")
+      && Reflect.field(visual, "emissive") != null) result.visual.emissive = floatArray(Reflect.field(visual,
+      "emissive"));
+    if (Reflect.hasField(visual, "alpha")
+      && Reflect.field(visual, "alpha") != null) result.visual.alpha = numberField(visual,
+      "alpha");
     return result;
   }
 
@@ -309,10 +255,9 @@ class SheetProjectCodec {
     MaterialLibrary.validateCustom(record.customMaterials == null ? [] : record.customMaterials);
     var specs:Map<String, SheetStockSpec> = new Map();
     for (item in record.stockSpecs) {
-      if (item == null || !validText(item.id) || item.revision < 1 || specs.exists(item.id) || !validMaterial(
-        item.materialId,
-        record.customMaterials
-      ) || !positive(item.width) || !positive(item.height)
+      if (item == null || !validText(item.id) || item.revision < 1 || specs.exists(item.id)
+        || !validMaterial(item.materialId,
+        record.customMaterials) || !positive(item.width) || !positive(item.height)
         || !positive(item.thickness)) throw "Sheet project has an invalid or duplicate stock specification";
       checkUnit(item.lengthUnit);
       if (item.supplier != null && !validText(item.supplier)) throw "Invalid sheet supplier reference";
@@ -321,10 +266,8 @@ class SheetProjectCodec {
     var requirements:Map<String, SheetPartRequirement> = new Map();
     for (item in record.requirements) {
       if (item == null || !validText(item.id) || item.revision < 1 || requirements.exists(item.id)
-        || !validText(item.partId) || item.partRevision < 1 || item.quantity < 1 || !validMaterial(
-          item.materialId,
-          record.customMaterials
-        ) || !positive(item.thickness)
+        || !validText(item.partId) || item.partRevision < 1 || item.quantity < 1 || !validMaterial(item.materialId,
+        record.customMaterials) || !positive(item.thickness)
         || !positive(item.blankWidth) || !positive(item.blankHeight) || item.allowedRotations == null
         || item.allowedRotations.length == 0) throw "Sheet project has an invalid or duplicate part requirement";
       checkUnit(item.lengthUnit);
@@ -379,10 +322,9 @@ class SheetProjectCodec {
     var pieces:Map<String, StockPiece> = new Map();
     for (piece in record.stockPieces) {
       if (piece == null
-        || !validText(piece.id) || pieces.exists(piece.id) || !specs.exists(piece.stockSpecId) || !validMaterial(
-          piece.materialId,
-          record.customMaterials
-        ) || !positive(piece.width) || !positive(piece.height)
+        || !validText(piece.id) || pieces.exists(piece.id) || !specs.exists(piece.stockSpecId)
+        || !validMaterial(piece.materialId,
+        record.customMaterials) || !positive(piece.width) || !positive(piece.height)
         || !positive(piece.thickness) || (piece.state != "available" && piece.state != "allocated"
         && piece.state != "consumed")) throw "Sheet project has an invalid or duplicate stock piece";
       checkUnit(piece.lengthUnit);
@@ -404,8 +346,9 @@ class SheetProjectCodec {
         || executionIds.exists(execution.id) || !plans.exists(execution.planId) || execution.planRevision < 1
         || !validText(execution.planFingerprint) || !pieces.exists(execution.consumedPieceId)
         || execution.blanks == null || execution.remnantPieceIds == null || !nonNegative(execution.kerfLossAreaMm2)
-        || !nonNegative(execution.marginWasteAreaMm2) || !nonNegative(execution.discardedAreaMm2) || !positive(execution
-        .completedAtUnixMilliseconds)) throw "Sheet project has an invalid or duplicate cut execution";
+        || !nonNegative(execution.marginWasteAreaMm2) || !nonNegative(execution.discardedAreaMm2)
+        || !positive(execution.completedAtUnixMilliseconds))
+        throw "Sheet project has an invalid or duplicate cut execution";
       executionIds.set(execution.id, true);
       var consumedPiece = pieces.get(execution.consumedPieceId);
       if (consumedPiece == null
@@ -413,10 +356,9 @@ class SheetProjectCodec {
       for (blank in execution.blanks) if (blank == null || !validText(blank.id) || !validText(blank.placementId)
         || !requirements.exists(blank.requirementId) || !validText(blank.partId) || blank.partRevision < 1
         || blank.sourcePieceId != execution.consumedPieceId || blank.sourceStockSpecId != consumedPiece.stockSpecId
-        || !positive(blank.widthMm) || !positive(blank.heightMm) || !positive(blank.thicknessMm) || !validMaterial(
-          blank.materialId,
-          record.customMaterials
-        )) throw "Sheet project has an invalid produced blank";
+        || !positive(blank.widthMm) || !positive(blank.heightMm) || !positive(blank.thicknessMm)
+        || !validMaterial(blank.materialId,
+        record.customMaterials)) throw "Sheet project has an invalid produced blank";
       for (pieceId in execution.remnantPieceIds) {
         var remnant = pieces.get(pieceId);
         if (remnant == null || remnant.parentPieceId != execution.consumedPieceId
@@ -470,8 +412,8 @@ class SheetProjectCodec {
     }
     return result;
   }
-  static function checkUnit(unit:String):Void try LengthUnit
-    .metresPerUnit(unit) catch (_:Dynamic) throw 'Unsupported sheet length unit "$unit"';
+  static function checkUnit(unit:String):Void try LengthUnit.metresPerUnit(unit) catch (_:Dynamic)
+    throw 'Unsupported sheet length unit "$unit"';
   static function validMaterial(id:String, custom:Array<materia.project.MaterialDef>):Bool {
     if (id == null) return false;
     if (MaterialLibrary.get(id) != null) return true;

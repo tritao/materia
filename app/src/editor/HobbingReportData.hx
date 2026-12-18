@@ -12,8 +12,7 @@ class HobbingReportData implements Observable {
   public var telemetry = new HobbingTelemetry();
   public var measurement:Null<GearMeasurement>;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function quality():String {
     if (measurement == null) return telemetry.complete ? "Inspection incomplete" : "Inspection pending";

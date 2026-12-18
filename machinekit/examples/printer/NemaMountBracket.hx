@@ -25,19 +25,22 @@ class NemaMountBracket extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var face = motor.spec.face;
     var base = b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, 0, plate), "Plate");
     var wall = b.label(b.boxBetween(-face / 2, face / 2, face / 2 - plate, face / 2, 0, wallHeight), "Wall");
     var body = b.label(b.unionAll([base, wall]), "Bracket");
     if (detail == Envelope) return body;
-    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(motor.spec.pilotDiameter / 2 + 0.1, -1, plate + 1)], labels = ["Pilot"];
+    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(motor.spec.pilotDiameter / 2 + 0.1, -1, plate + 1)],
+      labels = ["Pilot"];
     for (k => point in motor.boltPattern()) {
       tools.push(b.cylinderZ(1.7, -1, plate + 1, point.x, point.y));
       labels.push('Motor bolt ${k + 1}');
     }
     for (k => side in [-1, 1]) {
-      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(side * face / 4, 0, wallHeight / 2), cadkit.modeling.Vector.Y(), wallScrewDiameter / 2, face / 2 - plate - 1, face / 2 + 1));
+      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(side * face / 4, 0, wallHeight / 2),
+        cadkit.modeling.Vector.Y(), wallScrewDiameter / 2, face / 2 - plate - 1, face / 2 + 1));
       labels.push('Wall screw ${k + 1}');
     }
     return b.label(b.cutAll(body, tools, labels), "Drilled bracket");

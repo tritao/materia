@@ -15,12 +15,12 @@ import materia.tooling.ToolingCodec;
 class ToolingVolume extends MachineComponent {
   static final recipe = new machinekit.cache.Once<ComponentType>();
 
-  @:allow(machinekit.tooling.CastingMoldExport) @:allow(machinekit.tooling.ToolingSectionReview) final volume:MoldVolume;
+  @:allow(machinekit.tooling.CastingMoldExport) @:allow(machinekit.tooling
+    .ToolingSectionReview) final volume:MoldVolume;
 
   static function parameters():Array<machinekit.component.ComponentParameter> return [
     P.text("stockMaterial", "coated particleboard"),
-    P.text(
-      "volume",
+    P.text("volume",
       ToolingCodec.canonical(MoldVolumeRecords.record({
         id: "former",
         material: materia.tooling.casting.CastingMoldPlan.MoldPartMaterial.FormerStock,
@@ -28,8 +28,7 @@ class ToolingVolume extends MachineComponent {
         regions: [],
         profiles: [],
         pieces: [{x: 0, y: 0, z: 0, width: 20, depth: 20, height: 20}]
-      }))
-    )
+      })))
   ];
 
   public static function recipeType():ComponentType {
@@ -53,42 +52,37 @@ class ToolingVolume extends MachineComponent {
       default:
         throw "Unknown tooling volume material";
     }
-    :materialSpec;
-    return new ToolingVolume(new ComponentValues().setToken(
-      "volume",
-      ToolingCodec.canonical(MoldVolumeRecords.record(v))
-    ).setToken(
-      "stockMaterial",
-      material
-    ));
+      : materialSpec;
+    return new ToolingVolume(new ComponentValues().setToken("volume",
+      ToolingCodec.canonical(MoldVolumeRecords.record(v))).setToken("stockMaterial",
+      material));
   }
 
   /** Realize finished foam, never the rectangular cutting blank. Placement is
 	 * the record's stockToMold frame, supplied by the assembly caller.
 	 */
   public static function fromCoreCutting(id:String,
-    cutting:materia.tooling.casting.CoreSupport.CoreCutting):ToolingVolume return fromVolume({
-      id: id,
-      material: EPSStock,
-      pieces: [],
-      profiles: [],
-      cuts: [],
-      regions: [materia.casting.CastingRegion.CastingRegionCodec.copy(cutting.solid)]
-    });
+      cutting:materia.tooling.casting.CoreSupport.CoreCutting):ToolingVolume return fromVolume({
+        id: id,
+        material: EPSStock,
+        pieces: [],
+        profiles: [],
+        cuts: [],
+        regions: [materia.casting.CastingRegion.CastingRegionCodec.copy(cutting.solid)]
+      });
 
   public function new(?input:ComponentValues) {
     var v = P.resolve(parameters(), input), record = MoldVolumeRecords.snapshot(haxe.Json.parse(v.token("volume")));
     var material = v.token("stockMaterial");
-    super(
-      machinekit.component.PartNumbers.bounded("MOLD-" + record.id + "-" + haxe.crypto.Sha256.encode(ToolingCodec.canonical({
+    super(machinekit.component.PartNumbers.bounded("MOLD-" + record.id + "-"
+      + haxe.crypto.Sha256.encode(ToolingCodec.canonical({
         volume: MoldVolumeRecords.record(record),
         materialSpec: material
       })).substr(0, 12)),
       "Tooling " + record.id,
       record.material == SealantStock ? "unspecified" : material,
       false,
-      v
-    );
+      v);
     // Seal chemistry is a recipe/shop input, not a material-library key.
     // Keep its full reference in stockMaterial and the identity above. The
     // generic scene material supplies no seal strength or compatibility.
@@ -103,6 +97,6 @@ class ToolingVolume extends MachineComponent {
 
   override public function geometry(detail:ComponentDetail = Preview):Part return geometryOf(volume);
 
-  public static function geometryOf(v:MoldVolume):Part return machinekit
-    .structural.CastingRegionCad.part(materia.tooling.casting.MoldRegions.tooling(v));
+  public static function geometryOf(v:MoldVolume):Part return machinekit.structural.CastingRegionCad
+    .part(materia.tooling.casting.MoldRegions.tooling(v));
 }

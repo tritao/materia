@@ -10,27 +10,21 @@ class OutlineGeometry {
       for (p in intersections(loop[i], loop[j])) {
         var sharedEnd = (p.distance(loop[i].end) < EPS
           && p.distance(loop[j].start) < EPS) || (p.distance(loop[j].end) < EPS && p.distance(loop[i].start) < EPS);
-        if (!adjacent || !sharedEnd) throw new SheetDiagnosis(
-          "sheet.invalid-outline",
-          "Outline segments cross or overlap"
-        );
+        if (!adjacent || !sharedEnd) throw new SheetDiagnosis("sheet.invalid-outline",
+          "Outline segments cross or overlap");
       }
     }
     for (i in 1...loops.length) {
-      if (!contains(loops[0], loops[i][0].start)) throw new SheetDiagnosis(
-        "sheet.invalid-outline",
-        "A hole lies outside its wall"
-      );
+      if (!contains(loops[0], loops[i][0].start)) throw new SheetDiagnosis("sheet.invalid-outline",
+        "A hole lies outside its wall");
       for (j in 0...i) {
-        for (a in loops[i]) for (b in loops[j]) if (intersections(a, b).length > 0) throw new SheetDiagnosis(
-          "sheet.invalid-outline",
-          "A hole touches or crosses another boundary"
-        );
+        for (a in loops[i]) for (b in loops[j]) if (intersections(a, b).length > 0)
+          throw new SheetDiagnosis("sheet.invalid-outline",
+          "A hole touches or crosses another boundary");
         if (j > 0 && (contains(loops[j],
-          loops[i][0].start) || contains(loops[i], loops[j][0].start))) throw new SheetDiagnosis(
-            "sheet.invalid-outline",
-            "Wall holes must not overlap or nest"
-          );
+          loops[i][0].start) || contains(loops[i], loops[j][0].start)))
+          throw new SheetDiagnosis("sheet.invalid-outline",
+            "Wall holes must not overlap or nest");
       }
     }
   }
@@ -100,10 +94,8 @@ class OutlineGeometry {
       var py = b.start.y - a.start.y;
       var t = cross(px, py, ex, ey) / determinant;
       var u = cross(px, py, dx, dy) / determinant;
-      return t >= -1e-10 && t <= 1 + 1e-10 && u >= -1e-10 && u <= 1 + 1e-10 ? [new Point2(
-        a.start.x + t * dx,
-        a.start.y + t * dy
-      )] : [];
+      return t >= -1e-10 && t <= 1 + 1e-10 && u >= -1e-10 && u <= 1 + 1e-10 ? [new Point2(a.start.x + t * dx,
+        a.start.y + t * dy)] : [];
     }
     if (a.isLine() || b.isLine()) return lineArc(a.isLine() ? a : b, a.isLine() ? b : a);
     var ca = a.arcCenter();

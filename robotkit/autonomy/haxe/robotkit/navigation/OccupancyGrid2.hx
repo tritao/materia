@@ -15,14 +15,12 @@ class OccupancyGrid2 {
 
   final values:Array<OccupancyCell>;
 
-  public function new(
-    resolutionMeters:Float,
-    origin:Pose2,
-    width:Int,
-    height:Int,
-    ?frameId:String = "map",
-    ?initialValue:OccupancyCell = OccupancyCell.Unknown
-  ) {
+  public function new(resolutionMeters:Float,
+      origin:Pose2,
+      width:Int,
+      height:Int,
+      ?frameId:String = "map",
+      ?initialValue:OccupancyCell = OccupancyCell.Unknown) {
     if (!Math.isFinite(resolutionMeters) || resolutionMeters <= 0.0 || origin == null
       || width <= 0 || height <= 0 || width > Std.int(0x3fffffff / height) || frameId == null || frameId.length
       == 0) throw "OccupancyGrid2 requires a finite resolution, origin, positive dimensions, and frame";

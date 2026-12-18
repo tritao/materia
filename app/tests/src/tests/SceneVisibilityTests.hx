@@ -45,10 +45,9 @@ import sys.FileSystem;
     "tool",
     "other"
   ]) {
-    id:"project:" + id, label:id, type:"rectangle", x:0.0, y:0.0, z:0.0, width:1.0, height:1.0,
-      depth:1.0, collisionEnabled:false, dynamicBody:false, mass:1.0, red:0.5, green:0.5, blue:0.5, visible:true
-  }
-  ];
+    id: "project:" + id, label: id, type: "rectangle", x: 0.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0,
+    depth: 1.0, collisionEnabled: false, dynamicBody: false, mass: 1.0, red: 0.5, green: 0.5, blue: 0.5, visible: true
+  }];
   static function definition():materia.assembly.AssemblyDefinition {
     var model = new AssemblyModel("m");
     for (id in ["base", "cover", "bracket", "slide", "tool", "other"]) {
@@ -97,17 +96,13 @@ import sys.FileSystem;
     };
     var tree = new EditorSceneTree(scene, authored);
     var tables = tree.assemblyKey("tables"), infeed = tree.assemblyKey("tables/infeed");
-    check(
-      tree.childCount(tables) == 1 && tree.childKeyAt(tables, 0) == infeed,
-      "authored assembly ownership nests root groups"
-    );
+    check(tree.childCount(tables) == 1 && tree.childKeyAt(tables, 0) == infeed,
+      "authored assembly ownership nests root groups");
     check(tree.visibilityMembers(tables).length == 4, "assembly visibility follows ownership independent of joints");
     scene.select("project:bracket");
-    check(
-      tree.selectionPath().indexOf(tables) >= 0
+    check(tree.selectionPath().indexOf(tables) >= 0
       && tree.selectionPath().indexOf(tree.assemblyKey("tables/infeed/worktop")) >= 0,
-      "selection reveals assembly and connection ancestors"
-    );
+      "selection reveals assembly and connection ancestors");
     tree.toggleVisibility(tables);
     check(scene.isVisible("project:tool") && !scene.isVisible("project:other"),
       "assembly hide covers every descendant");
@@ -122,40 +117,30 @@ import sys.FileSystem;
     try {
       var machine = tree.assemblyKey("machine"), path = tree.objectPath("project:tool");
       tree.toggleVisibility("project:base");
-      check(
-        !scene.isVisible("project:base") && scene.isVisible("project:cover") && scene.isVisible("project:tool"),
-        "physical joint root remains a single part for visibility"
-      );
+      check(!scene.isVisible("project:base") && scene.isVisible("project:cover") && scene.isVisible("project:tool"),
+        "physical joint root remains a single part for visibility");
       scene.document.undo();
       tree.selectKey("project:base");
       check(tree.selectedObjects().length == 1, "physical joint root selects only its occurrence");
       tree.selectKey(machine);
-      check(
-        tree.selectedObjects().length == 5 && scene.selectedId == "scene",
-        "assembly selection has members without a destructive part target"
-      );
+      check(tree.selectedObjects().length == 5 && scene.selectedId == "scene",
+        "assembly selection has members without a destructive part target");
       var info = tree.groupInfo(machine);
       check(info != null && info.count == 5 && info.shown == 5, "group inspector reports authored membership");
       authored.joints.truncate(0);
       var reparented = new EditorSceneTree(scene, authored);
-      check(
-        reparented.objectPath("project:tool").join("|") == path.join("|"),
-        "changing motion topology does not reparent authored occurrences"
-      );
+      check(reparented.objectPath("project:tool").join("|") == path.join("|"),
+        "changing motion topology does not reparent authored occurrences");
       var exported = definition();
       for (occurrence in exported.occurrences) occurrence.includePath = null;
       machinekit.assembly.AssemblyPreview.preserveOwnership(exported, authored);
       var restored = new EditorSceneTree(scene, exported);
-      check(
-        restored.objectPath("project:tool").join("|") == path.join("|"),
-        "custom scene exports retain authored ownership"
-      );
+      check(restored.objectPath("project:tool").join("|") == path.join("|"),
+        "custom scene exports retain authored ownership");
       for (occurrence in exported.occurrences) occurrence.includePath = null;
       var flat = new EditorSceneTree(scene, exported);
-      check(
-        flat.objectPath("project:tool").length == 3,
-        "older flat exports get a root assembly without guessed motion groups"
-      );
+      check(flat.objectPath("project:tool").length == 3,
+        "older flat exports get a root assembly without guessed motion groups");
     } catch (error:Dynamic) {
       scene.dispose();
       throw error;
@@ -174,14 +159,11 @@ import sys.FileSystem;
       var scene = new EditorScene(records);
       try {
         var physics = scene.environmentRevision, tree = new EditorSceneTree(scene, definition());
-        for (id in ["base", "cover", "bracket", "slide", "tool", "other"]) check(
-          scene.isVisible("project:" + id) == (saved.hidden.indexOf(id) < 0),
-          "legacy mask resolves old membership: " + saved.key + " / " + id
-        );
-        check(
-          !scene.document.isDirty && scene.environmentRevision == physics,
-          "migration leaves history and physics unchanged"
-        );
+        for (id in ["base", "cover", "bracket", "slide", "tool", "other"]) check(scene.isVisible("project:" + id)
+          == (saved.hidden.indexOf(id) < 0),
+          "legacy mask resolves old membership: " + saved.key + " / " + id);
+        check(!scene.document.isDirty && scene.environmentRevision == physics,
+          "migration leaves history and physics unchanged");
         tree.showAll();
         for (record in scene.items()) check(scene.isVisible(record.id), "show all recovers migrated visibility");
       } catch (error:Dynamic) {
@@ -195,10 +177,8 @@ import sys.FileSystem;
     var scene = new EditorScene(records);
     try {
       var tree = new EditorSceneTree(scene, definition());
-      check(
-        !scene.isVisible("project:tool") && scene.isVisible("project:other"),
-        "canonical masks rebind to current ownership"
-      );
+      check(!scene.isVisible("project:tool") && scene.isVisible("project:other"),
+        "canonical masks rebind to current ownership");
       tree.toggleVisibility(tree.assemblyKey("machine"));
       check(scene.isVisible("project:tool"), "canonical group remains independently showable after rebind");
     } catch (error:Dynamic) {
@@ -222,35 +202,52 @@ import sys.FileSystem;
     }
     var scene = new EditorScene(data()), tree = new EditorSceneTree(scene, authored);
     try {
-      var axis = tree.assemblyKey("X axis"), fasteners = tree.setKey("kind:Fasteners"), moves = tree.setKey("moves:slide-moving");
+      var axis = tree.assemblyKey("X axis"),
+        fasteners = tree.setKey("kind:Fasteners"),
+        moves = tree.setKey("moves:slide-moving");
       check(tree.visibilityMembers(axis).length == 3, "functional axis contains fixed and moving members");
-      check(tree.visibilityMembers(fasteners).join(",") == "project:bracket,project:other", "derived set crosses functional ownership");
-      check(tree.visibilityMembers(moves).join(",") == "project:slide,project:tool", "moves-with contains descendants in other groups");
+      check(tree.visibilityMembers(fasteners).join(",") == "project:bracket,project:other",
+        "derived set crosses functional ownership");
+      check(tree.visibilityMembers(moves).join(",") == "project:slide,project:tool",
+        "moves-with contains descendants in other groups");
       check(tree.visibilityChildren(tree.setKey("all")).indexOf(fasteners) >= 0, "Sets section lists derived sets");
       var setInfo = tree.groupInfo(fasteners), axisInfo = tree.groupInfo(axis);
-      check(setInfo != null && setInfo.kind == "Set" && setInfo.path == "Fasteners", "set inspector exposes a readable selection");
+      check(setInfo != null && setInfo.kind == "Set" && setInfo.path == "Fasteners",
+        "set inspector exposes a readable selection");
       check(axisInfo != null && axisInfo.kind == "Group", "functional folders are groups in the inspector");
       tree.toggleVisibility(axis);
-      check(!scene.info("project:bracket").visible() && !scene.info("project:slide").visible(), "axis hide reaches viewport for both fixed and moving parts");
+      check(!scene.info("project:bracket").visible() && !scene.info("project:slide").visible(),
+        "axis hide reaches viewport for both fixed and moving parts");
       check(scene.isVisible("project:tool"), "physical child keeps independent functional ownership");
       tree.toggleVisibility(fasteners);
       tree.toggleVisibility(axis);
-      check(!scene.isVisible("project:bracket") && scene.isVisible("project:slide"), "overlapping group and set masks compose");
-      tree.selectKey(moves); tree.isolateSelected();
-      check(scene.isVisible("project:slide") && scene.isVisible("project:tool") && !scene.isVisible("project:base"), "set isolate follows full membership");
+      check(!scene.isVisible("project:bracket") && scene.isVisible("project:slide"),
+        "overlapping group and set masks compose");
+      tree.selectKey(moves);
+      tree.isolateSelected();
+      check(scene.isVisible("project:slide") && scene.isVisible("project:tool") && !scene.isVisible("project:base"),
+        "set isolate follows full membership");
       var encoded = SceneCodec.encode(scene), restored = new EditorScene(SceneCodec.decode(encoded));
       try {
         var reloaded = new EditorSceneTree(restored, authored);
-        check(!restored.isVisible("project:base") && restored.isVisible("project:tool"), "isolate persists after document roundtrip");
+        check(!restored.isVisible("project:base") && restored.isVisible("project:tool"),
+          "isolate persists after document roundtrip");
         check(!reloaded.visibilityState(fasteners).own, "set visibility persists after rebind");
-        reloaded.showAll(); reloaded.selectKey(axis); reloaded.isolateSelected();
-        check(restored.isVisible("project:bracket") && restored.isVisible("project:slide") && !restored.isVisible("project:tool"), "functional isolate is independent of joint descendants");
+        reloaded.showAll();
+        reloaded.selectKey(axis);
+        reloaded.isolateSelected();
+        check(restored.isVisible("project:bracket") && restored.isVisible("project:slide")
+          && !restored.isVisible("project:tool"), "functional isolate is independent of joint descendants");
         restored.document.undo();
         check(restored.isVisible("project:tool"), "isolate undo restores document visibility");
-      } catch (error:Dynamic) {restored.dispose(); throw error;}
+      } catch (error:Dynamic) {
+        restored.dispose();
+        throw error;
+      }
       restored.dispose();
       var independent = new EditorScene(data()), otherTree = new EditorSceneTree(independent, authored);
-      check(independent.isVisible("project:bracket") && otherTree.visibilityState(fasteners).own, "group and set state belongs to its document");
+      check(independent.isVisible("project:bracket") && otherTree.visibilityState(fasteners).own,
+        "group and set state belongs to its document");
       independent.dispose();
       function hiddenAncestorIsolation(ancestor:String, target:String, member:String):Void {
         tree.showAll();
@@ -262,8 +259,12 @@ import sys.FileSystem;
         try {
           var savedTree = new EditorSceneTree(saved, authored);
           check(saved.isVisible(member), "saved isolation keeps its revealed ancestor visible");
-          for (item in scene.items()) check(saved.isVisible(item.id) == scene.isVisible(item.id), "isolate rebind preserves " + item.id);
-        } catch (error:Dynamic) {saved.dispose(); throw error;}
+          for (item in scene.items()) check(saved.isVisible(item.id) == scene.isVisible(item.id),
+            "isolate rebind preserves " + item.id);
+        } catch (error:Dynamic) {
+          saved.dispose();
+          throw error;
+        }
         saved.dispose();
       }
       hiddenAncestorIsolation(tree.assemblyKey(), axis, "project:slide");
@@ -274,7 +275,10 @@ import sys.FileSystem;
       var ui = new haxeon.ui.core.UiContext(null, fonts);
       try {
         var rowBuilds = 0;
-        var buildRow = () -> {rowBuilds++; return tree.buildItem(fasteners);};
+        var buildRow = () -> {
+          rowBuilds++;
+          return tree.buildItem(fasteners);
+        };
         var rowFrame = new haxeon.ui.LayoutFrame(420, 40);
         var root = ui.submit(new tests.KeyedRoot("isolate-row", buildRow), rowFrame);
         var isolate = findNode(root,
@@ -305,14 +309,25 @@ import sys.FileSystem;
         check(paintCommands(isolate) > 0, "keyboard focus reveals isolate without hover");
         ui.key(UiEventKind.KeyDown, UiKey.Enter);
         ui.key(UiEventKind.KeyUp, UiKey.Enter);
-        check(scene.isVisible("project:bracket") && scene.isVisible("project:other") && !scene.isVisible("project:slide"), "rendered set row isolate activates once by keyboard");
+        check(scene.isVisible("project:bracket") && scene.isVisible("project:other")
+          && !scene.isVisible("project:slide"), "rendered set row isolate activates once by keyboard");
         check(tree.selectionKey() == fasteners, "set row isolate selects the set without an editable object target");
-      } catch (error:Dynamic) {ui.dispose(); fonts.dispose(); throw error;}
-      ui.dispose(); fonts.dispose();
+      } catch (error:Dynamic) {
+        ui.dispose();
+        fonts.dispose();
+        throw error;
+      }
+      ui.dispose();
+      fonts.dispose();
       var branch = tree.assemblyKey();
-      Sys.println("Functional UI tree: " + [for (key in tree.visibilityChildren(branch)) tree.visibilityLabel(key)].join(" | "));
-      Sys.println("Sets UI tree: " + [for (key in tree.visibilityChildren(tree.setKey("all"))) tree.visibilityLabel(key)].join(" | "));
-    } catch (error:Dynamic) {scene.dispose(); throw error;}
+      Sys.println("Functional UI tree: "
+        + [for (key in tree.visibilityChildren(branch)) tree.visibilityLabel(key)].join(" | "));
+      Sys.println("Sets UI tree: "
+        + [for (key in tree.visibilityChildren(tree.setKey("all"))) tree.visibilityLabel(key)].join(" | "));
+    } catch (error:Dynamic) {
+      scene.dispose();
+      throw error;
+    }
     scene.dispose();
   }
   public static function run():Void {
@@ -321,31 +336,23 @@ import sys.FileSystem;
     try {
       var physics = scene.environmentRevision;
       check(tree.toggleVisibility("project:cover"), "hide a leaf");
-      check(
-        !item(scene, "project:cover").visible && !scene.info("project:cover").visible(),
-        "own flag and renderer hide leaf"
-      );
+      check(!item(scene, "project:cover").visible && !scene.info("project:cover").visible(),
+        "own flag and renderer hide leaf");
       var history = scene.document.history.undoCount;
       tree.toggleVisibility(tree.assemblyKey("machine"));
       check(scene.document.history.undoCount == history + 1, "whole group is one undo operation");
-      for (id in ["base", "cover", "bracket", "slide", "tool"]) check(
-        !scene.isVisible("project:" + id),
-        "body hides its full subtree"
-      );
+      for (id in ["base", "cover", "bracket", "slide", "tool"]) check(!scene.isVisible("project:" + id),
+        "body hides its full subtree");
       check(item(scene, "project:bracket").visible, "parent does not overwrite child flag");
       check(scene.isVisible("project:other"), "unrelated object remains visible");
       tree.toggleVisibility(tree.assemblyKey("machine"));
-      check(
-        scene.isVisible("project:bracket") && !scene.isVisible("project:cover"),
-        "showing parent preserves child hide"
-      );
+      check(scene.isVisible("project:bracket") && !scene.isVisible("project:cover"),
+        "showing parent preserves child hide");
       tree.toggleVisibility(tree.assemblyKey("machine/slide/tooling"));
       tree.toggleVisibility(tree.assemblyKey("machine"));
       tree.toggleVisibility(tree.assemblyKey("machine"));
-      check(
-        !scene.isVisible("project:tool") && scene.isVisible("project:slide"),
-        "nested group mask survives parent toggles"
-      );
+      check(!scene.isVisible("project:tool") && scene.isVisible("project:slide"),
+        "nested group mask survives parent toggles");
       scene.select("project:other");
       tree.setFilter("cover");
       tree.toggleVisibility(tree.assemblyKey("machine"));
@@ -356,17 +363,13 @@ import sys.FileSystem;
       tree.selectKey(tree.assemblyKey("machine"));
       tree.isolateSelected();
       check(!scene.isVisible("project:other") && scene.isVisible("project:base"), "isolate subtree");
-      check(
-        !scene.isVisible("project:cover") && !scene.isVisible("project:tool"),
-        "isolate preserves hidden descendants"
-      );
+      check(!scene.isVisible("project:cover") && !scene.isVisible("project:tool"),
+        "isolate preserves hidden descendants");
       scene.document.undo();
       check(scene.isVisible("project:other"), "isolate undo restores unrelated objects");
       tree.selectKey(tree.assemblyKey("machine/slide/tooling"));
-      check(
-        tree.selectionKey() == tree.assemblyKey("machine/slide/tooling") && scene.selectedId == "scene",
-        "group selection clears destructive object target"
-      );
+      check(tree.selectionKey() == tree.assemblyKey("machine/slide/tooling") && scene.selectedId == "scene",
+        "group selection clears destructive object target");
       scene.select("project:other");
       check(tree.selectionKey() == "project:other", "viewport selection replaces group selection");
       tree.toggleVisibility(tree.assemblyKey("machine"));
@@ -374,11 +377,9 @@ import sys.FileSystem;
       try {
         var restoredTree = new EditorSceneTree(restored, definition());
         restoredTree.toggleVisibility(restoredTree.assemblyKey("machine"));
-        check(
-          restored.isVisible("project:bracket")
+        check(restored.isVisible("project:bracket")
           && !restored.isVisible("project:cover") && !restored.isVisible("project:tool"),
-          "scene roundtrip retains parent and child visibility separately"
-        );
+          "scene roundtrip retains parent and child visibility separately");
         restoredTree.showAll();
         for (item in restored.items()) check(restored.isVisible(item.id), "show all clears own and inherited hiding");
         restored.document.undo();
@@ -389,10 +390,8 @@ import sys.FileSystem;
       }
       restored.dispose();
       tree.canChangeVisibility = () -> false;
-      check(
-        !tree.toggleVisibility("project:other") && !tree.showAll() && !tree.isolateSelected(),
-        "blocked document cannot change visibility"
-      );
+      check(!tree.toggleVisibility("project:other") && !tree.showAll() && !tree.isolateSelected(),
+        "blocked document cannot change visibility");
       check(scene.environmentRevision == physics, "visibility leaves physics unchanged");
     } catch (error:Dynamic) {
       scene.dispose();
@@ -425,10 +424,8 @@ import sys.FileSystem;
     regenerated[0].hiddenBy = ["project:base"];
     var generatedScene = new EditorScene(regenerated);
     var regeneratedTree = new EditorSceneTree(generatedScene, definition());
-    check(
-      !generatedScene.isVisible("project:bracket"),
-      "regeneration rebinds hidden parent to newly introduced descendants"
-    );
+    check(!generatedScene.isVisible("project:bracket"),
+      "regeneration rebinds hidden parent to newly introduced descendants");
     generatedScene.dispose();
     generatedRoundtrip();
     uiControls();
@@ -438,7 +435,8 @@ import sys.FileSystem;
     var key = new UiEvent(UiEventKind.KeyDown, new NodeId(1), 0, 0, 0, 0, 0, UiKey.Space);
     HierarchyTreeView.handleKey(key, () -> count++);
     check(count == 1 && key.defaultPrevented && key.propagationStopped, "tree Space toggles and consumes event");
-    var modified = new UiEvent(UiEventKind.KeyDown, new NodeId(1), 0, 0, 0, 0, 0, UiKey.Space, haxeon.ui.core.UiEvent.UiModifier.Shift);
+    var modified = new UiEvent(UiEventKind.KeyDown, new NodeId(1), 0, 0, 0, 0, 0, UiKey.Space,
+      haxeon.ui.core.UiEvent.UiModifier.Shift);
     HierarchyTreeView.handleKey(modified, () -> count++);
     check(count == 1 && !modified.defaultPrevented, "modified Space is left alone");
     var repeat = new UiEvent(UiEventKind.KeyRepeat, new NodeId(1), 0, 0, 0, 0, 0, UiKey.Space);
@@ -447,7 +445,7 @@ import sys.FileSystem;
     Sys.println('Scene visibility: $assertions assertions passed');
   }
   static function findNode(root:haxeon.ui.core.RenderNode,
-    predicate:haxeon.ui.core.RenderNode -> Bool):Null<haxeon.ui.core.RenderNode> {
+      predicate:haxeon.ui.core.RenderNode->Bool):Null<haxeon.ui.core.RenderNode> {
     if (predicate(root)) return root;
     for (child in root.children) {
       var found = findNode(child, predicate);
@@ -459,29 +457,27 @@ import sys.FileSystem;
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
     var records:Array<SceneObjectData> = [for (i in 0...40) {
-      id:"row-" + i,
-        label:"Object " + i + " with a long scene label", type:"rectangle", x:0.0, y:0.0, z:0.0, width:1.0, height:1.0,
-        depth:1.0, collisionEnabled:false, dynamicBody:false, mass:1.0, red:0.5, green:0.5, blue:0.5, visible:true
-    }
-    ];
-    var scene = new EditorScene(records), model = new EditorSceneTree(scene), ui = new haxeon.ui.core.UiContext(
-      null,
-      fonts
-    );
+      id: "row-" + i,
+      label: "Object " + i + " with a long scene label", type: "rectangle", x: 0.0, y: 0.0, z: 0.0, width: 1.0,
+      height: 1.0,
+      depth: 1.0, collisionEnabled: false, dynamicBody: false, mass: 1.0, red: 0.5, green: 0.5, blue: 0.5, visible: true
+    }];
+    var scene = new EditorScene(records),
+      model = new EditorSceneTree(scene),
+      ui = new haxeon.ui.core.UiContext(null,
+        fonts);
     ui.buildContext.environment.scrollbarVisibility = haxeon.ui.style.StyleEnvironment.ScrollbarVisibility.Always;
     var controller = model.scrollController;
     var style = new haxeon.ui.LayoutStyle();
     style.width = haxeon.ui.LayoutAxis.grow();
     style.height = haxeon.ui.LayoutAxis.grow();
-    var tree = new haxeon.ui.widgets.collections.TreeView(
-      model,
+    var tree = new haxeon.ui.widgets.collections.TreeView(model,
       style,
       controller,
       180,
       null,
       ["scene"],
-      key -> model.selectKey(key)
-    );
+      key -> model.selectKey(key));
     try {
       for (width in [180, 260, 400]) {
         var frame = new haxeon.ui.LayoutFrame(width, 180);
@@ -493,11 +489,12 @@ import sys.FileSystem;
           node -> node.semantics != null && node.semantics.label == "Vertical scroll position");
         if (thumb == null || thumb.parent == null) throw "Missing hierarchy scrollbar";
         var track = thumb.parent, trackBounds = track.globalBounds();
-        var eye = findNode(root, node -> {var semantics = node.semantics;
-        if (semantics == null || semantics.label == null || !StringTools.startsWith(semantics.label,
-          "Hide Object ")) return false;
-        var bounds = node.globalBounds();
-        return bounds.y > 5 && bounds.y + bounds.height < 175;
+        var eye = findNode(root, node -> {
+          var semantics = node.semantics;
+          if (semantics == null || semantics.label == null || !StringTools.startsWith(semantics.label,
+            "Hide Object ")) return false;
+          var bounds = node.globalBounds();
+          return bounds.y > 5 && bounds.y + bounds.height < 175;
         });
         if (eye == null) throw "Missing visible hierarchy eye";
         var bounds = eye.globalBounds();
@@ -546,17 +543,18 @@ import sys.FileSystem;
   static function popupControls():Void {
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    var ui = new haxeon.ui.core.UiContext(null, fonts), scene = new EditorScene(data()), tree = new EditorSceneTree(
-      scene,
-      definition()
-    );
+    var ui = new haxeon.ui.core.UiContext(null, fonts),
+      scene = new EditorScene(data()),
+      tree = new EditorSceneTree(scene,
+        definition());
     var dismissed = false, physics = scene.environmentRevision;
     scene.select("project:other");
     tree.setFilter("other");
     var frame = new haxeon.ui.LayoutFrame(480, 480);
     function view():haxeon.ui.core.View return app.editor.VisibilityPanel.popup(tree,
-      450, 450, 480, 480, true, () -> {dismissed = true;
-    });
+      450, 450, 480, 480, true, () -> {
+        dismissed = true;
+      });
     try {
       var root = ui.submit(view(), frame);
       var cover = findNode(root, node -> node.semantics != null && node.semantics.label == "cover");
@@ -572,10 +570,8 @@ import sys.FileSystem;
       check(mixed != null, "partially hidden parent has a mixed checkbox");
       tree.toggleVisibility(tree.assemblyKey("machine"));
       tree.toggleVisibility(tree.assemblyKey("machine"));
-      check(
-        !scene.isVisible("project:cover") && scene.isVisible("project:bracket"),
-        "tree and popup share inherited child visibility"
-      );
+      check(!scene.isVisible("project:cover") && scene.isVisible("project:bracket"),
+        "tree and popup share inherited child visibility");
       scene.document.undo();
       scene.document.undo();
       scene.document.undo();
@@ -607,8 +603,7 @@ import sys.FileSystem;
     var treeStyle = new haxeon.ui.LayoutStyle();
     treeStyle.width = haxeon.ui.LayoutAxis.grow();
     treeStyle.height = haxeon.ui.LayoutAxis.grow();
-    var tree = new haxeon.ui.widgets.collections.TreeView(
-      model,
+    var tree = new haxeon.ui.widgets.collections.TreeView(model,
       treeStyle,
       null,
       350,
@@ -620,15 +615,14 @@ import sys.FileSystem;
         model.assemblyKey("machine/slide"),
         model.assemblyKey("machine/slide/tooling")
       ],
-      key -> model.selectKey(key)
-    );
-    var view = new haxeon.ui.widgets.layout.Column([new haxeon.ui.widgets.Keyed(
-      "search",
-      new haxeon.ui.widgets.controls.SearchField("", _ -> {})
-    ), new haxeon.ui.widgets.Keyed("tree",
+      key -> model.selectKey(key));
+    var view = new haxeon.ui.widgets.layout.Column([new haxeon.ui.widgets.Keyed("search",
+      new haxeon.ui.widgets.controls.SearchField("", _ -> {})), new haxeon.ui.widgets.Keyed("tree",
       // As the hierarchy does: Space toggles the scene's selection, which a row click moves.
-      new HierarchyTreeView(tree, () -> {var key = model.selectionKey(); if (key != "scene") model.toggleVisibility(key);
-    }))], style);
+      new HierarchyTreeView(tree, () -> {
+        var key = model.selectionKey();
+        if (key != "scene") model.toggleVisibility(key);
+      }))], style);
     var frame = new haxeon.ui.LayoutFrame(400, 400);
     try {
       var root = ui.submit(view, frame);
@@ -638,26 +632,21 @@ import sys.FileSystem;
       check(bounds.width >= 20 && bounds.height >= 20, "eye has a usable independent hit target");
       ui.pointerDown(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0);
       ui.pointerUp(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0);
-      check(
-        !scene.isVisible("project:cover") && scene.selectedId == "project:other",
-        "eye click toggles without selecting or expanding row"
-      );
+      check(!scene.isVisible("project:cover") && scene.selectedId == "project:other",
+        "eye click toggles without selecting or expanding row");
       root = ui.submit(view, frame);
       ui.key(UiEventKind.KeyDown, UiKey.Space);
       ui.key(UiEventKind.KeyUp, UiKey.Space);
       check(scene.isVisible("project:cover"), "focused eye Space toggles exactly once");
       ui.key(UiEventKind.KeyDown, UiKey.Space, haxeon.ui.core.UiEvent.UiModifier.Shift);
       ui.key(UiEventKind.KeyUp, UiKey.Space, haxeon.ui.core.UiEvent.UiModifier.Shift);
-      check(
-        scene.isVisible("project:cover") && scene.selectedId == "project:other",
-        "modified Space on an eye does not activate it or its row"
-      );
+      check(scene.isVisible("project:cover") && scene.selectedId == "project:other",
+        "modified Space on an eye does not activate it or its row");
       root = ui.submit(view, frame);
-      var row = findNode(
-        root,
-        node -> node.semantics != null && node.semantics.role == haxeon.ui.semantics.Semantics.AccessibilityRole.TreeItem
-        && node.semantics.label == "project:cover"
-      );
+      var row = findNode(root,
+        node -> node.semantics != null
+        && node.semantics.role == haxeon.ui.semantics.Semantics.AccessibilityRole.TreeItem
+        && node.semantics.label == "project:cover");
       if (row == null) throw "Missing cover row";
       bounds = row.globalBounds();
       ui.pointerDown(bounds.x + 80, bounds.y + bounds.height / 2, 0);
@@ -667,10 +656,9 @@ import sys.FileSystem;
       ui.key(UiEventKind.KeyUp, UiKey.Space);
       check(!scene.isVisible("project:cover"), "Space on a tree row changes visibility");
       root = ui.submit(view, frame);
-      var field = findNode(
-        root,
-        node -> node.semantics != null && node.semantics.role == haxeon.ui.semantics.Semantics.AccessibilityRole.TextField
-      );
+      var field = findNode(root,
+        node -> node.semantics != null
+        && node.semantics.role == haxeon.ui.semantics.Semantics.AccessibilityRole.TextField);
       if (field == null) throw "Missing hierarchy search field";
       ui.focusWidget(field.id);
       var undoCount = scene.document.history.undoCount;
@@ -692,18 +680,14 @@ import sys.FileSystem;
     FileSystem.createDirectory(folder);
     var artifact = folder + "/source.mtrg", file = folder + "/saved.materia.json";
     var assembly = new machinekit.assembly.MachineAssembly();
-    for (id in ["base", "cover", "bracket", "slide", "tool", "other"]) assembly.addComponent(
-      id,
-      new machinekit.milling.MillPanel(100, 100, 100)
-    );
+    for (id in ["base", "cover", "bracket", "slide", "tool", "other"]) assembly.addComponent(id,
+      new machinekit.milling.MillPanel(100, 100, 100));
     assembly.addMate("cover-fixed", "fixed", "base", "mount", "cover", "mount");
     assembly.addMate("bracket-fixed", "fixed", "base", "mount", "bracket", "mount");
     assembly.addMate("slide-moving", "prismatic", "base", "mount", "slide", "mount");
     assembly.addMate("tool-fixed", "fixed", "slide", "mount", "tool", "mount");
-    File.saveBytes(
-      artifact,
-      materia.project.SceneArtifact.encode(machinekit.assembly.AssemblyPreview.scene(assembly, "visibility-test"))
-    );
+    File.saveBytes(artifact,
+      materia.project.SceneArtifact.encode(machinekit.assembly.AssemblyPreview.scene(assembly, "visibility-test")));
     var session = new ProjectDocumentSession(), reopened = new ProjectDocumentSession();
     function cleanup():Void {
       session.dispose();
@@ -722,10 +706,8 @@ import sys.FileSystem;
       check(!reopened.scene.isVisible("project:bracket"), "generated project restores inherited mask");
       var reopenedTree = new EditorSceneTree(reopened.scene, reopened.projectAssemblyDefinition);
       reopenedTree.toggleVisibility(reopenedTree.assemblyKey());
-      check(
-        reopened.scene.isVisible("project:bracket") && !reopened.scene.isVisible("project:cover"),
-        "generated save/open preserves independently hidden children"
-      );
+      check(reopened.scene.isVisible("project:bracket") && !reopened.scene.isVisible("project:cover"),
+        "generated save/open preserves independently hidden children");
       var root:Dynamic = haxe.Json.parse(File.getContent(file));
       var project:Dynamic = Reflect.field(root, "project");
       check(project != null, "generated project stays source owned");

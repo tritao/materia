@@ -29,7 +29,7 @@ class RuntimeRobotAdapter implements Robot {
   final robotCapabilities:RobotCapabilities;
   final ownsRuntime:Bool;
   final faultMessage:String;
-  var changeListener:Null<RobotId -> Void> = null;
+  var changeListener:Null<RobotId->Void> = null;
   var observationOwner:RobotThreadToken;
   var commandSequence:Int = 0;
   var observedSequence:Int64 = Int64.ofInt(-1);
@@ -40,17 +40,15 @@ class RuntimeRobotAdapter implements Robot {
   final sensorStreams = new robotkit.streams.SensorStreams();
   var closed:Bool = false;
 
-  public function new(
-    id:RobotId,
-    runtime:RobotRuntime,
-    name:String,
-    links:Array<String>,
-    joints:Array<String>,
-    ?ownsRuntime:Bool = false,
-    ?startRuntime:Bool = false,
-    ?faultMessage:String = "robot runtime fault",
-    ?executionPolicy:ExecutionCapabilities
-  ) {
+  public function new(id:RobotId,
+      runtime:RobotRuntime,
+      name:String,
+      links:Array<String>,
+      joints:Array<String>,
+      ?ownsRuntime:Bool = false,
+      ?startRuntime:Bool = false,
+      ?faultMessage:String = "robot runtime fault",
+      ?executionPolicy:ExecutionCapabilities) {
     if (id == null || id.length == 0) throw "RuntimeRobotAdapter requires a non-empty logical ID";
     if (runtime == null) throw "RuntimeRobotAdapter requires a runtime";
     logicalId = id;
@@ -68,25 +66,21 @@ class RuntimeRobotAdapter implements Robot {
         || policy.maximumSegments > execution.maximumSegments || (policy.timedEvents
         && !execution.timedEvents) || (policy.replacementBoundaries && !execution.replacementBoundaries)
         || (policy.holdResume && !execution.holdResume)) throw "Execution policy exceeds endpoint capabilities";
-      execution = policy.plans ? new ExecutionCapabilities(
-        true,
+      execution = policy.plans ? new ExecutionCapabilities(true,
         policy.maximumPolynomialDegree,
         policy.maximumJoints,
         policy.maximumSegments,
         policy.timedEvents,
         policy.replacementBoundaries,
         policy.holdResume,
-        actual.execution.polynomialLimits
-      ) : ExecutionCapabilities.unavailable();
+        actual.execution.polynomialLimits) : ExecutionCapabilities.unavailable();
     }
-    robotCapabilities = new RobotCapabilities(
-      id,
+    robotCapabilities = new RobotCapabilities(id,
       actual.jointCount,
       actual.controlModes,
       execution,
       actual.timing,
-      actual.streams
-    );
+      actual.streams);
     if (startRuntime) {
       try runtime.start() catch (error:Dynamic) {
         if (ownsRuntime) runtime.dispose();
@@ -111,14 +105,12 @@ class RuntimeRobotAdapter implements Robot {
     var owner = RobotThreadToken.current() == observationOwner;
     if (owner) observe(value);
     var sensors = owner ? currentSensors : sensorFrames(value);
-    var sequences = owner ? sensorStreams.sequences() : [for (frame in sensors) new robotkit.streams.StreamSequence(
-      frame.sensorId,
+    var sequences = owner
+      ? sensorStreams.sequences() : [for (frame in sensors) new robotkit.streams.StreamSequence(frame.sensorId,
       frame.kind,
       frame.sequence,
-      frame.sourceClockId
-    )];
-    return new RobotSnapshot(
-      logicalId,
+      frame.sourceClockId)];
+    return new RobotSnapshot(logicalId,
       value.sequence,
       value.sourceTimestampNs,
       value.q.toArray(),
@@ -142,32 +134,25 @@ class RuntimeRobotAdapter implements Robot {
       value.committedUntilNs,
       value.queueEndTimeNs,
       value.setpoint.toArray(),
-      sequences
-    );
+      sequences);
   }
 
   public function fault():Null<RobotFault> {
     if (closed) return null;
     var value = runtime.snapshot();
     if (value.faultCode == 0 && value.safety != RobotKitRuntimeConstants.RK_SAFETY_FAULT) return null;
-    if (value.faultCode == RobotKitRuntimeConstants.RK_FAULT_TRAJECTORY_UNDERFLOW) return new RobotFault(
-      logicalId,
+    if (value.faultCode == RobotKitRuntimeConstants.RK_FAULT_TRAJECTORY_UNDERFLOW) return new RobotFault(logicalId,
       value.faultCode,
       "trajectory_underflow",
-      false
-    );
-    if (value.faultCode == RobotKitRuntimeConstants.RK_FAULT_LIMIT_SWITCH) return new RobotFault(
-      logicalId,
+      false);
+    if (value.faultCode == RobotKitRuntimeConstants.RK_FAULT_LIMIT_SWITCH) return new RobotFault(logicalId,
       value.faultCode,
       "limit_switch",
-      true
-    );
-    if (value.faultCode == RobotKitRuntimeConstants.RK_FAULT_RAMP_LIMIT) return new RobotFault(
-      logicalId,
+      true);
+    if (value.faultCode == RobotKitRuntimeConstants.RK_FAULT_RAMP_LIMIT) return new RobotFault(logicalId,
       value.faultCode,
       "ramp_limit",
-      true
-    );
+      true);
     return new RobotFault(logicalId, value.faultCode, faultMessage, true);
   }
 
@@ -184,22 +169,20 @@ class RuntimeRobotAdapter implements Robot {
       case JointTargets(targets, expiryNs):
         // In-process, the deadline is on the snapshot's source clock, which the runtime maps itself.
         commandSequence++;
-        runtime.submitTargets(
-          targets,
+        runtime.submitTargets(targets,
           commandSequence,
           null,
-          expiryNs == null || Int64.compare(expiryNs, Int64.ofInt(0)) == 0 ? null : expiryNs
-        );
+          expiryNs == null || Int64.compare(expiryNs, Int64.ofInt(0)) == 0 ? null : expiryNs);
       case ExecutionPlan(plan):
         if (!robotCapabilities.execution.plans) throw "Runtime endpoint does not support execution plans";
         var contract = robotCapabilities.execution;
         var payload = plan.arrays;
         var count = payload == null ? plan.segments.length : payload.count();
         if (plan.startPosition.length > contract.maximumJoints
-          || count > contract.maximumSegments || (plan.events.length > 0 && !contract.timedEvents) || (Int64.compare(
-            plan.replaceAfterPlanId,
-            Int64.ofInt(0)
-          ) != 0 && !contract.replacementBoundaries)) throw "Plan exceeds endpoint execution capabilities";
+          || count > contract.maximumSegments || (plan.events.length > 0 && !contract.timedEvents)
+          || (Int64.compare(plan.replaceAfterPlanId,
+          Int64.ofInt(0)) != 0 && !contract.replacementBoundaries))
+          throw "Plan exceeds endpoint execution capabilities";
         for (index in 0...count) {
           var degree = payload == null ? plan.segments[index].degree : payload.degrees.get(index);
           if (degree > contract.maximumPolynomialDegree) throw "Plan exceeds endpoint polynomial degree";
@@ -244,7 +227,7 @@ class RuntimeRobotAdapter implements Robot {
     return sensorStreams;
   }
 
-  public function setChangeListener(listener:Null<RobotId -> Void>):Void {
+  public function setChangeListener(listener:Null<RobotId->Void>):Void {
     if (listener != null) observationOwner = RobotThreadToken.current();
     changeListener = listener;
   }
@@ -263,21 +246,19 @@ class RuntimeRobotAdapter implements Robot {
     // Native slots are sampled by the endpoint on its joint clock. External frames retain
     // their publisher's domain; an unspecified external clock must remain unresolved.
     sensors = [for (frame in sensors) if (frame.sourceClockId == "unspecified"
-      && RobotRuntimeSensorBlueprint.isNativeKind(frame.kind)) new SensorFrame(
-        frame.sensorId,
-        frame.kind,
-        frame.frameId,
-        frame.sequence,
-        frame.sourceTimestampNs,
-        frame.values.toArray(),
-        frame.receivedTimestampNs,
-        frame.linkId,
-        frame.mountPosition.toArray(),
-        frame.mountRotation.toArray(),
-        runtime.endpoint.sourceClockId(),
-        frame.receivedClockId,
-        frame.image
-      ) else frame];
+      && RobotRuntimeSensorBlueprint.isNativeKind(frame.kind)) new SensorFrame(frame.sensorId,
+      frame.kind,
+      frame.frameId,
+      frame.sequence,
+      frame.sourceTimestampNs,
+      frame.values.toArray(),
+      frame.receivedTimestampNs,
+      frame.linkId,
+      frame.mountPosition.toArray(),
+      frame.mountRotation.toArray(),
+      runtime.endpoint.sourceClockId(),
+      frame.receivedClockId,
+      frame.image) else frame];
     return sensors;
   }
 
@@ -285,10 +266,9 @@ class RuntimeRobotAdapter implements Robot {
     var sensors = sensorFrames(value);
     var clock = runtime.endpoint.sourceClockId();
     if (clock == observedClock
-      && value.sequence == observedSequence && value.receivedTimestampNs == observedReceipt && sameSensors(
-        currentSensors,
-        sensors
-      )) return;
+      && value.sequence == observedSequence && value.receivedTimestampNs == observedReceipt
+      && sameSensors(currentSensors,
+      sensors)) return;
     observedSequence = value.sequence;
     observedReceipt = value.receivedTimestampNs;
     observedClock = clock;

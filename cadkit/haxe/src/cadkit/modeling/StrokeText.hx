@@ -76,8 +76,8 @@ class StrokeText {
   }
 
   /** The strokes of one character as flat x, y pairs on the 4 x 6 grid, or null when the font has none. */
-  public static function strokes(character:String):Null<Array<Array<Float
-    >>> return glyphs().get(character.toUpperCase());
+  public static function strokes(character:String):Null<Array<Array<Float>>> return glyphs()
+    .get(character.toUpperCase());
 
   /** The text's width when its letters are `height` tall. */
   public static function width(text:String, height:Float):Float {
@@ -92,17 +92,15 @@ class StrokeText {
    * counter-clockwise) turns it about its own origin and `placeX`, `placeY` then move that origin. Each stroke is one
    * mitred polygon, so a few letters are a handful of solids to fuse.
    */
-  public static function solid(
-    text:String,
-    height:Float,
-    stroke:Float,
-    z0:Float,
-    z1:Float,
-    mirror:Bool = false,
-    placeX:Float = 0.0,
-    placeY:Float = 0.0,
-    rotation:Float = 0.0
-  ):Part {
+  public static function solid(text:String,
+      height:Float,
+      stroke:Float,
+      z0:Float,
+      z1:Float,
+      mirror:Bool = false,
+      placeX:Float = 0.0,
+      placeY:Float = 0.0,
+      rotation:Float = 0.0):Part {
     if (!(height > 0)
       || !(stroke > 0) || !(z1 > z0) || text.length == 0) throw "Text needs a height, a stroke, a depth and characters";
     var scale = height / CELL_HEIGHT, half = stroke / 2, total = width(text, height);
@@ -117,10 +115,8 @@ class StrokeText {
         var left = index * (CELL_WIDTH + GAP) * scale - total / 2;
         var glyph:Array<Part> = [];
         for (line in strokes) {
-          var points = [for (i in 0...Std.int(line.length / 2)) new Vector(
-            left + line[2 * i] * scale,
-            line[2 * i + 1] * scale
-          )];
+          var points = [for (i in 0...Std.int(line.length / 2)) new Vector(left + line[2 * i] * scale,
+            line[2 * i + 1] * scale)];
           var outline = strokeOutline(points, half);
           if (mirror) {
             outline = [for (point in outline) new Vector(-point.x, point.y)];
@@ -128,10 +124,8 @@ class StrokeText {
           }
           if (rotation != 0.0 || placeX != 0.0 || placeY != 0.0) {
             var c = Math.cos(rotation), d = Math.sin(rotation);
-            outline = [for (point in outline) new Vector(
-              placeX + point.x * c - point.y * d,
-              placeY + point.x * d + point.y * c
-            )];
+            outline = [for (point in outline) new Vector(placeX + point.x * c - point.y * d,
+              placeY + point.x * d + point.y * c)];
           }
           // Each stroke is named by its character and stroke, so the lettering's faces keep apart.
           var prism = Part.prism(outline, z0, z1);

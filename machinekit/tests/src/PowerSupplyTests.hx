@@ -14,34 +14,26 @@ class PowerSupplyTests {
     if (!value) throw message;
   }
   static function near(actual:Float, expected:Float, message:String):Void {
-    check(
-      Math.abs(actual - expected) <= 1e-9 * Math.max(1, Math.abs(expected)),
-      '$message: $actual, expected $expected'
-    );
+    check(Math.abs(actual - expected) <= 1e-9 * Math.max(1, Math.abs(expected)),
+      '$message: $actual, expected $expected');
   }
   static function fixture(stated:Null<Float>):MachineAssembly {
     var machine = new MachineAssembly();
     machine.addComponent("base", new RobotFlange(50));
     machine.addComponent("motor", NemaStepper.frame(23));
-    machine.addComponent(
-      "driver",
-      new MotorDriver(
-        "GENERIC-DM542",
-        new machinekit.power.PhaseRmsCurrent(2.8),
-        16,
-        stated == null ? null : new machinekit.power.DcVoltage(stated)
-      )
-    );
+    machine.addComponent("driver",
+      new MotorDriver("GENERIC-DM542",
+      new machinekit.power.PhaseRmsCurrent(2.8),
+      16,
+      stated == null ? null : new machinekit.power.DcVoltage(stated)));
     machine.addMateOnAxis("turn", "continuous", "base", "face", "motor", "mountFace", {x: 0, y: 0, z: 1});
     machine.addMate("driver-mount", "fixed", "base", "face", "driver", "mount");
     machine.addMotor("drive", "turn", "motor", "driver");
     return machine;
   }
   static function supply(machine:MachineAssembly, voltage:Float):Void {
-    machine.addComponent(
-      "supply",
-      new PowerSupply(new machinekit.power.DcVoltage(voltage), new machinekit.power.DcCurrent(10))
-    );
+    machine.addComponent("supply",
+      new PowerSupply(new machinekit.power.DcVoltage(voltage), new machinekit.power.DcCurrent(10)));
     machine.addMate("supply-mount", "fixed", "base", "face", "supply", "mount");
     machine.connectPorts("driver-power", "supply", "power1", "driver", "power");
   }
@@ -55,7 +47,7 @@ class PowerSupplyTests {
     if (actuators == null || actuators.length != 1) throw "A powered fixture needs one actuator";
     return actuators[0].maxRate;
   }
-  static function rejects(action:Void -> Void, message:String):Void {
+  static function rejects(action:Void->Void, message:String):Void {
     var failed = false;
     try action() catch (_:Dynamic) failed = true;
     check(failed, message);
@@ -67,7 +59,8 @@ class PowerSupplyTests {
     supply(fallback, 48);
     near(rate(fallback), 2 * nominal, "Late wiring replaces the fallback on the next compilation");
     var powered = fixture(null);
-    rejects(() -> {var result = rate(powered);
+    rejects(() -> {
+      var result = rate(powered);
     }, "A driver without a fallback must have a powered service graph");
     supply(powered, 24);
     near(rate(powered), nominal, "A wired supply gives the nominal motor curve");
@@ -78,21 +71,17 @@ class PowerSupplyTests {
     var edited:MachineAssemblyDescription =
       std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(powered.describe())).unwrap();
     edited.machine.members = [for (member in edited.machine.members) member.occurrence
-      != "supply" ? member : {occurrence : member.occurrence, source : switch member.source {
-      case Typed(id, values):
-        Typed(
-          id,
-          [for (entry in values) entry.name != "voltage" ? entry : {name : "voltage", value : SavedValue.Number(48)}]
-        );
-      case other:
-        other;
-    }
+      != "supply" ? member : {occurrence: member.occurrence, source: switch member.source {
+        case Typed(id, values):
+          Typed(id,
+            [for (entry in values) entry.name != "voltage" ? entry : {name: "voltage", value: SavedValue.Number(48)}]);
+        case other:
+          other;
+      }
     }];
-    near(
-      rate(MachineAssembly.fromDescription(edited)),
+    near(rate(MachineAssembly.fromDescription(edited)),
       2 * nominal,
-      "Editing the supply rebuilds the torque-speed curve"
-    );
+      "Editing the supply rebuilds the torque-speed curve");
     var included = new MachineAssembly();
     included.include("unit", powered);
     near(rate(included), nominal, "Included power connections retain their member prefixes");
@@ -102,41 +91,33 @@ class PowerSupplyTests {
     near(rate(outside), nominal, "An exposed boundary still needs the driver's stated voltage");
     var excessive = fixture(null);
     supply(excessive, 60);
-    rejects(() -> {var result = rate(excessive);
+    rejects(() -> {
+      var result = rate(excessive);
     }, "A supply outside the driver voltage range must be rejected");
     var unknown = fixture(24);
-    unknown.addComponent(
-      "upstream-driver",
-      new MotorDriver(
-        "GENERIC-DM542",
-        new machinekit.power.PhaseRmsCurrent(2.8),
-        16,
-        new machinekit.power.DcVoltage(24)
-      )
-    );
+    unknown.addComponent("upstream-driver",
+      new MotorDriver("GENERIC-DM542",
+      new machinekit.power.PhaseRmsCurrent(2.8),
+      16,
+      new machinekit.power.DcVoltage(24)));
     unknown.addMate("upstream-mount", "fixed", "base", "face", "upstream-driver", "mount");
     unknown.connectPorts("unknown-voltage", "upstream-driver", "motor", "driver", "power");
-    rejects(() -> {var result = rate(unknown);
+    rejects(() -> {
+      var result = rate(unknown);
     }, "A modelled source without an output voltage cannot silently use the fallback");
     var servo = new MachineAssembly();
     servo.addComponent("base", new RobotFlange(50));
-    servo.addComponent(
-      "motor",
-      new machinekit.robotics.ArmJoint(80, 80, null, machinekit.motion.ServoMotor.model("GENERIC-SERVO-50W"))
-    );
+    servo.addComponent("motor",
+      new machinekit.robotics.ArmJoint(80, 80, null, machinekit.motion.ServoMotor.model("GENERIC-SERVO-50W")));
     servo.addComponent("driver", new MotorDriver("GENERIC-AC-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(5)));
-    servo.addComponent(
-      "servo-supply",
-      new machinekit.motion.PowerSupply(
-        new machinekit.power.DcVoltage(310),
-        new machinekit.power.DcCurrent(5),
-        1,
-        120,
-        60,
-        30,
-        1000
-      )
-    );
+    servo.addComponent("servo-supply",
+      new machinekit.motion.PowerSupply(new machinekit.power.DcVoltage(310),
+      new machinekit.power.DcCurrent(5),
+      1,
+      120,
+      60,
+      30,
+      1000));
     servo.connectPorts("servo-power", "servo-supply", "power1", "driver", "power");
     servo.addMateOnAxis("turn", "continuous", "base", "face", "motor", "stator", {x: 0, y: 0, z: 1});
     servo.addMate("driver-mount", "fixed", "base", "face", "driver", "mount");
@@ -148,10 +129,8 @@ class PowerSupplyTests {
     servo.addEncoder("z-feedback", "turn", "first", "drive");
     servo.addEncoder("a-feedback", "turn", "second", "drive");
     var restored = definition(MachineAssembly.decode(servo.encode()));
-    check(
-      restored.encoders != null
+    check(restored.encoders != null
       && restored.encoders.length == 2 && restored.actuators != null && restored.actuators[0].encoder == "a-feedback",
-      "Feedback rewiring survives canonical sensor sorting without losing either explicit sensor"
-    );
+      "Feedback rewiring survives canonical sensor sorting without losing either explicit sensor");
   }
 }

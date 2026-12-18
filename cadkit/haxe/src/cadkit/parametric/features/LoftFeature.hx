@@ -39,9 +39,8 @@ class LoftFeature extends Feature {
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var shapes:Array<Shape> = [];
     for (section in sections) shapes.push(context.shape(section));
-    return EvaluationResult.fromOperation(new Operation(
-      CadKit.loftOperationChecked(Model.refs(shapes), 1, ruled ? 1 : 0),
-      shapes
-    ));
+    return EvaluationResult.fromOperation(new Operation(CadKit.loftOperationChecked(Model.refs(shapes), 1,
+      ruled ? 1 : 0),
+      shapes));
   }
 }

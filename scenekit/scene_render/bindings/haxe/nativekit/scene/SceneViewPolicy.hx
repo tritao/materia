@@ -123,23 +123,18 @@ class SceneViewPolicy {
 
   public function sourceMaterialRuleCount():Int return sourceMaterialSources.length;
 
-  public function applySourceFilter(snapshot:SceneSnapshot, filter:SceneViewFilter):SceneViewPolicy return filter.apply(
-    snapshot,
-    this
-  );
+  public function applySourceFilter(snapshot:SceneSnapshot,
+      filter:SceneViewFilter):SceneViewPolicy return filter.apply(snapshot,
+    this);
 
   /** Applies this policy without disturbing other view layers. */
   public function apply(view:SceneView):SceneView {
     view.applyVisibilityFilter(visibility);
     for (index in 0...materialNodes.length) view.setMaterial(materialNodes[index], materialValues[index]);
-    for (index in 0...sourceVisibilitySources.length) view.setSourceVisibility(
-      sourceVisibilitySources[index],
-      sourceVisibilityValues[index]
-    );
-    for (index in 0...sourceMaterialSources.length) view.setSourceMaterial(
-      sourceMaterialSources[index],
-      sourceMaterialValues[index]
-    );
+    for (index in 0...sourceVisibilitySources.length) view.setSourceVisibility(sourceVisibilitySources[index],
+      sourceVisibilityValues[index]);
+    for (index in 0...sourceMaterialSources.length) view.setSourceMaterial(sourceMaterialSources[index],
+      sourceMaterialValues[index]);
     for (source in isolatedSources) view.setIsolatedSource(source, true);
     return view;
   }

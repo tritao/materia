@@ -31,14 +31,12 @@ import processkit.work.WorkSurfaceId;
  * needed to read a face's boundary loops.
  */
 class FaceBridge {
-  public static function toWorkSurface(
-    face:Face,
-    id:WorkSurfaceId,
-    frameId:String,
-    ?provenance:Provenance,
-    ?surfaceFrameId:String,
-    ?scale:Float = 1.0
-  ):WorkSurface {
+  public static function toWorkSurface(face:Face,
+      id:WorkSurfaceId,
+      frameId:String,
+      ?provenance:Provenance,
+      ?surfaceFrameId:String,
+      ?scale:Float = 1.0):WorkSurface {
     if (face == null) throw "Face bridge requires a face";
     if (face.surfaceKind() != CadKit.SurfaceKind.Plane) throw "Face bridge only supports planar faces";
     if (!Math.isFinite(scale) || scale <= 0.0) throw "Face bridge scale must be positive and finite";
@@ -90,8 +88,7 @@ class FaceBridge {
     ]);
     var frame_T_surface = new Transform3(center, rotation);
 
-    return new WorkSurface(
-      id,
+    return new WorkSurface(id,
       frameId,
       frame_T_surface,
       polygons[outerIndex],
@@ -99,8 +96,7 @@ class FaceBridge {
       0.002,
       "",
       provenance,
-      surfaceFrameId
-    );
+      surfaceFrameId);
   }
 
   static function wirePoints(wireShape:Shape, center:Vec3, basisU:Vec3, basisV:Vec3, scale:Float):Array<Point2> {
@@ -177,9 +173,7 @@ class FaceBridge {
     return sum * 0.5;
   }
 
-  static function toVec3(v:CadKit.Vec3, scale:Float):Vec3 return new Vec3(
-    v.get_x() * scale,
+  static function toVec3(v:CadKit.Vec3, scale:Float):Vec3 return new Vec3(v.get_x() * scale,
     v.get_y() * scale,
-    v.get_z() * scale
-  );
+    v.get_z() * scale);
 }

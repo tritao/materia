@@ -26,17 +26,15 @@ class BatteryCharger extends MachineComponent {
   public final dockPositionToleranceMm:Float;
   public final dockHeadingToleranceRad:Float;
 
-  public function new(
-    nominalVolts:Float,
-    outputWatts:Float,
-    dockStandoff:Float,
-    length:Float = DEFAULT_LENGTH,
-    width:Float = DEFAULT_WIDTH,
-    height:Float = DEFAULT_HEIGHT,
-    massKg:Float = DEFAULT_MASS_KG,
-    dockPositionToleranceMm:Float = 15,
-    dockHeadingToleranceRad:Float = 0.02
-  ) {
+  public function new(nominalVolts:Float,
+      outputWatts:Float,
+      dockStandoff:Float,
+      length:Float = DEFAULT_LENGTH,
+      width:Float = DEFAULT_WIDTH,
+      height:Float = DEFAULT_HEIGHT,
+      massKg:Float = DEFAULT_MASS_KG,
+      dockPositionToleranceMm:Float = 15,
+      dockHeadingToleranceRad:Float = 0.02) {
     for (value in [
       nominalVolts,
       outputWatts,
@@ -48,19 +46,20 @@ class BatteryCharger extends MachineComponent {
       dockPositionToleranceMm,
       dockHeadingToleranceRad
     ]) if (!Math.isFinite(value) || value
-      <= 0) throw "Battery charger ratings, docking tolerances, standoff, dimensions and mass must be finite and positive";
+      <= 0)
+      throw "Battery charger ratings, docking tolerances, standoff, dimensions and mass must be finite and positive";
     if (dockHeadingToleranceRad >= Math.PI / 2) throw "Battery charger heading tolerance must be less than 90 degrees";
-    super(
-      'CHARGER-${Dimension.format(nominalVolts)}V-${Dimension.format(outputWatts)}W',
+    super('CHARGER-${Dimension.format(nominalVolts)}V-${Dimension.format(outputWatts)}W',
       "Floor mounted mobile battery charger",
       "painted steel",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("outputVoltage", "V", null, null, nominalVolts),
       machinekit.component.Procurement.ProcurementCodec.requirement("outputPower", "W", outputWatts),
-      machinekit.component.Procurement.ProcurementCodec.requirement("dockPositionTolerance", "mm", null, dockPositionToleranceMm),
-      machinekit.component.Procurement.ProcurementCodec.requirement("dockHeadingTolerance", "rad", null, dockHeadingToleranceRad)
+      machinekit.component.Procurement.ProcurementCodec.requirement("dockPositionTolerance", "mm", null,
+        dockPositionToleranceMm),
+      machinekit.component.Procurement.ProcurementCodec.requirement("dockHeadingTolerance", "rad", null,
+        dockHeadingToleranceRad)
     ]));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
@@ -82,13 +81,25 @@ class BatteryCharger extends MachineComponent {
 
   override public function revisionFingerprint():Null<String> {
     var number = machinekit.component.ComponentNumberKey.encode;
-    var inputs = ["BatteryCharger", materialSpec(), number(nominalVolts), number(outputWatts), number(length), number(width), number(height), number(massKg), number(dockPositionToleranceMm), number(dockHeadingToleranceRad)];
+    var inputs = [
+      "BatteryCharger",
+      materialSpec(),
+      number(nominalVolts),
+      number(outputWatts),
+      number(length),
+      number(width),
+      number(height),
+      number(massKg),
+      number(dockPositionToleranceMm),
+      number(dockHeadingToleranceRad)
+    ];
     inputs.push(machinekit.gantry.GantryParts.GantryPlate.frameKey(dockApproach));
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
   /** The body as its envelope box: x along `length`, y across `width`, both centred, z up from 0 to `height`. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     return b.label(b.boxBetween(-length / 2, length / 2, -width / 2, width / 2, 0, height), "Body");
   }
 }

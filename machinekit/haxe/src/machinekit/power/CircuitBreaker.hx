@@ -26,18 +26,22 @@ class CircuitBreaker extends AssumedCatalogComponent {
       name: name,
       kind: ElectricalPower,
       role: name == "line" ? Consumer : Supply,
-      iface : Plug("power", parameterCount("poles")),
-      required : true
+      iface: Plug("power", parameterCount("poles")),
+      required: true
     });
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.power.circuit-breaker",
+    return recipe.get(() -> new ComponentType("machinekit.power.circuit-breaker",
       inputs(),
-      v -> new CircuitBreaker(v)
-    ).numbered(v -> 'BREAKER-ASSUMED-${Dimension.format(v.number("ratedCurrent"))}A-'
+      v -> new CircuitBreaker(v)).numbered(v -> 'BREAKER-ASSUMED-${Dimension.format(v.number("ratedCurrent"))}A-'
       + '${Dimension.format(v.number("ratedVoltage"))}V-${Dimension.format(v.number("breakingCapacity"))}A-'
-      + '${v.integer("poles")}P').procured(_ -> Buy(null, null, null)).requiringInputs(["ratedVoltage", "poles"], ["ratedCurrent", "breakingCapacity"], []));
+      + '${v.integer("poles")}P').procured(_ -> Buy(null, null, null)).requiringInputs([
+        "ratedVoltage",
+        "poles"
+      ], [
+        "ratedCurrent",
+        "breakingCapacity"
+      ], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   /** A housing, not a solid block: mass from the envelope at an assumed effective density. */
@@ -45,9 +49,11 @@ class CircuitBreaker extends AssumedCatalogComponent {
 
   override public function presentationView():Null<machinekit.component.ComponentView> return DinRailDevice.view();
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var width = n("poleWidth") * parameterCount("poles");
-    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, n("depth"), n("height")) : machinekit.power.DinRailDevice.record(b, width, n("depth"), n("height"));
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, n("depth"),
+      n("height")) : machinekit.power.DinRailDevice.record(b, width, n("depth"), n("height"));
   }
 
 }

@@ -16,15 +16,13 @@ class ProgramBlock {
   public var barrier(default, null):Null<ProgramBarrier>;
   public var complete(default, null):Bool;
 
-  public function new(
-    plans:Array<ExecutionPlan>,
-    opIndices:Array<Int>,
-    barrier:Null<ProgramBarrier>,
-    ?pathLengths:Array<Float>,
-    ?pathDistances:Array<Array<Float>>,
-    ?pathTimes:Array<Array<Float>>,
-    ?complete:Bool = true
-  ) {
+  public function new(plans:Array<ExecutionPlan>,
+      opIndices:Array<Int>,
+      barrier:Null<ProgramBarrier>,
+      ?pathLengths:Array<Float>,
+      ?pathDistances:Array<Array<Float>>,
+      ?pathTimes:Array<Array<Float>>,
+      ?complete:Bool = true) {
     this.plans = plans.copy();
     this.opIndices = opIndices.copy();
     this.pathLengths = pathLengths == null ? [for (_ in plans) 0.0] : pathLengths.copy();

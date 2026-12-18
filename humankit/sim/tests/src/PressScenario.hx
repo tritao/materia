@@ -43,21 +43,16 @@ class PressScenario {
     var halfThickness = 0.02, distance = 1.5;
     var cosine = Math.cos(yaw), sine = Math.sin(yaw);
     var center = [distance * cosine, distance * sine, height];
-    session.createObject(
-      MotionType.Static,
+    session.createObject(MotionType.Static,
       SimShape.box(halfThickness, 0.12, 0.08),
-      new SimPose(center[0], center[1], center[2], 0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5))
-    );
+      new SimPose(center[0], center[1], center[2], 0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)));
     session.createObject(MotionType.Static, SimShape.box(6, 6, 0.1), new SimPose(0, 0, -0.05));
     var targets = new JobTargets();
     targets.boxes.set("panel", {center: center, halfExtents: [halfThickness, 0.12, 0.08], yaw: yaw});
-    worker.runSpec(
-      HumanJobSpec
-      .parse('{"version":1,"loop":false,"steps":[{"action":"press","target":{"object":"panel","anchor":"front"},"hand":"'
+    worker.runSpec(HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"press","target":{"object":"panel","anchor":"front"},"hand":"'
       + hand + '"}]}'),
       targets,
-      new Map()
-    );
+      new Map());
     // The near face, toward the worker, where the press lands.
     var face = [center[0] - halfThickness * cosine, center[1] - halfThickness * sine, height];
     return new PressScenario(session, world, worker, face, hand == "left" ? ArmL : ArmR);

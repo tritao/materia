@@ -64,13 +64,11 @@ class HandWheel extends HmiPart {
   ];
 
   public function new(?v:ComponentValues) {
-    super(
-      "hmi-hand-wheel",
+    super("hmi-hand-wheel",
       "manual pulse generator hand wheel",
       "aluminium 6061",
       inputs(),
-      ControlCatalogs.withModel(ControlCatalogs.wheels(), ControlCatalogs.YUMO, v)
-    );
+      ControlCatalogs.withModel(ControlCatalogs.wheels(), ControlCatalogs.YUMO, v));
     positive([
       "outerDiameter",
       "flangeThickness",
@@ -88,19 +86,14 @@ class HandWheel extends HmiPart {
       "maxPanelThickness"
     ]);
     require(n("studHoleDiameter") >= n("studDiameter"), "the stud holes pass the studs");
-    require(
-      n("ringDiameter") <= n("outerDiameter") && n("dialDiameter") < n("ringDiameter") - 2 * n("knurlDepth") - 0.8,
-      "the wheel narrows from flange to ring to dial"
-    );
-    require(
-      n("dialRecess") >= 0 && n("dialRecess") < n("ringHeight") + n("coneHeight"),
-      "the dial recess is shallower than the wheel"
-    );
+    require(n("ringDiameter") <= n("outerDiameter")
+      && n("dialDiameter") < n("ringDiameter") - 2 * n("knurlDepth") - 0.8,
+      "the wheel narrows from flange to ring to dial");
+    require(n("dialRecess") >= 0 && n("dialRecess") < n("ringHeight") + n("coneHeight"),
+      "the dial recess is shallower than the wheel");
     require(n("bossDiameter") < n("studCircleDiameter") - n("studDiameter"), "the studs clear the boss");
-    require(
-      !flag("handle") || n("handleRadius") + n("handleDiameter") / 2 <= n("dialDiameter") / 2 + 1e-9,
-      "the handle sits inside the dial"
-    );
+    require(!flag("handle") || n("handleRadius") + n("handleDiameter") / 2 <= n("dialDiameter") / 2 + 1e-9,
+      "the handle sits inside the dial");
     require(count("studCount") >= 1 && count("studCount") <= 6, "one to six studs");
     addConnector("panel", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("terminals", Terminal, AssemblyFrames.rearward(0, 0, -n("terminalDepth")));
@@ -111,7 +104,8 @@ class HandWheel extends HmiPart {
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.hmi.hand-wheel", inputs(), v -> new HandWheel(v))
-      .numbered(v -> v.token("model") == "CUSTOM" ? 'HANDWHEEL-ASSUMED-${v.integer("scaleDivisions")}DIV' : v.token("model")));
+      .numbered(v -> v.token("model") == "CUSTOM"
+      ? 'HANDWHEEL-ASSUMED-${v.integer("scaleDivisions")}DIV' : v.token("model")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
 
@@ -144,13 +138,10 @@ class HandWheel extends HmiPart {
 
   /** One port per terminal: the two encoder phases are signals, the other two are the supply. */
   function terminalPorts():Array<ComponentPort> return [for (name in terminalNames()) {
-    name:name, kind:name == "A" || name == "B" ? Signal : ElectricalPower,
-      role : name == "0V" || name == "VCC" ? Consumer : Supply, iface : Plug(
-        "screw-terminal",
-        1
-      ), required : true, connector : "terminals"
-  }
-  ];
+    name: name, kind: name == "A" || name == "B" ? Signal : ElectricalPower,
+    role: name == "0V" || name == "VCC" ? Consumer : Supply, iface: Plug("screw-terminal",
+      1), required: true, connector: "terminals"
+  }];
 
   /** The studs' angles round the stud circle, the first at the top. */
   function studPositions():Array<{x:Float, y:Float}> return [for (i in 0...count("studCount")) {
@@ -158,15 +149,15 @@ class HandWheel extends HmiPart {
     {
       x:n("studCircleDiameter") / 2 * Math.cos(angle), y:n("studCircleDiameter") / 2 * Math.sin(angle)
     };
-  }
-  ];
+  }];
 
   /** The studs, each a cylinder whose side carries the thread texture; plain when `textured` is false. */
   function studs(b:DocumentBuilder, textured:Bool):Feature {
     var thread = FastenerThreads.coarse(n("studDiameter"));
     var rods:Array<Feature> = [];
     for (i => position in studPositions()) {
-      var rod = b.label(HmiPart.post(b, n("studDiameter") / 2, -n("studLength"), 0.0, position.x, position.y), 'Stud ${i + 1}');
+      var rod = b.label(HmiPart.post(b, n("studDiameter") / 2, -n("studLength"), 0.0, position.x, position.y),
+        'Stud ${i + 1}');
       rods.push(textured ? b.thread(rod, "cyl.side", thread, AxisMaximum, n("studLength") - 0.5, 0.5) : rod);
     }
     return b.label(b.unionAll(rods), "Studs");
@@ -180,7 +171,8 @@ class HandWheel extends HmiPart {
     for (i => position in studPositions()) {
       var plane = new cadkit.modeling.Plane(new Vector(position.x, position.y, z0), Vector.X(), Vector.Z());
       var hex = b.extrude(b.polygon(Polygon.regular(6, size.acrossFlats), plane), size.height);
-      var bore:Feature = HmiPart.post(b, n("studDiameter") / 2, z0 - 0.1, z0 + size.height + 0.1, position.x, position.y);
+      var bore:Feature = HmiPart.post(b, n("studDiameter") / 2, z0 - 0.1, z0 + size.height + 0.1, position.x,
+        position.y);
       if (textured) bore = b.thread(bore, "cyl.side", size.thread, AxisMinimum);
       nuts.push(b.label(b.cutAll(hex, [bore], ["threaded bore"]), 'Nut ${i + 1}'));
     }
@@ -207,7 +199,8 @@ class HandWheel extends HmiPart {
     var top = bodyHeight();
     var wheel = wheelSection(n("ringDiameter") / 2).turned(b);
     if (!flag("handle")) return b.label(wheel, "Wheel");
-    var handle = HmiPart.post(b, n("handleDiameter") / 2, top - n("dialRecess"), top + n("handleProtrusion"), 0.0, -n("handleRadius"));
+    var handle = HmiPart.post(b, n("handleDiameter") / 2, top - n("dialRecess"), top + n("handleProtrusion"), 0.0,
+      -n("handleRadius"));
     return b.label(b.unionAll([wheel, handle]), "Wheel");
   }
 
@@ -217,7 +210,7 @@ class HandWheel extends HmiPart {
   /** The poles' centres along x, between thin barriers that end the block and separate its poles. */
   function poleCentres():Array<Float> {
     var poles = terminalNames().length, wall = 1.2, pitch = (n("terminalLength") - wall) / poles;
-    return [for (i in 0...poles) - n("terminalLength") / 2 + wall / 2 + (i + 0.5) * pitch];
+    return [for (i in 0...poles) -n("terminalLength") / 2 + wall / 2 + (i + 0.5) * pitch];
   }
 
   /**
@@ -235,41 +228,46 @@ class HandWheel extends HmiPart {
         [HmiPart.post(b, n("outerDiameter") / 2 - GASKET_WIDTH, -2.0, GASKET_HEIGHT + 1.0)], ["groove inside"]);
       b.label(b.cutAll(body, [groove], ["seal groove"]), "Seal groove");
     }),
-      new DeviceBodySpec("gasket", "hand wheel panel seal", "rubber", b -> b.label(HmiPart.tube(b, n("outerDiameter") / 2,
-        n("outerDiameter") / 2 - GASKET_WIDTH, 0.0, GASKET_HEIGHT), "Seal")),
-      new DeviceBodySpec("backplate", "hand wheel back plate", "ABS black", b -> b.label(HmiPart.post(b, n("bossDiameter") / 2, rear, 0.0), "Boss")),
+      new DeviceBodySpec("gasket", "hand wheel panel seal", "rubber",
+      b -> b.label(HmiPart.tube(b, n("outerDiameter") / 2,
+      n("outerDiameter") / 2 - GASKET_WIDTH, 0.0, GASKET_HEIGHT), "Seal")),
+      new DeviceBodySpec("backplate", "hand wheel back plate", "ABS black",
+      b -> b.label(HmiPart.post(b, n("bossDiameter") / 2, rear, 0.0), "Boss")),
       new DeviceBodySpec("studs", "hand wheel mounting studs", "steel 10.9", b -> studs(b, true)),
       new DeviceBodySpec("nuts", "hand wheel stud nuts", "stainless A2-70", b -> nuts(b, true)),
       new DeviceBodySpec("terminals", "hand wheel terminal block", "ABS black", b -> {
-        // A moulded comb on the boss: a base with a barrier at each end and between the poles, one section across its width.
-        var height = blockHeight(), base = Math.min(1.0, height * 0.4), wall = 1.2, poles = terminalNames().length;
-        var pitch = (n("terminalLength") - wall) / poles, x0 = -n("terminalLength") / 2;
-        var section = [new Vector(x0, rear, 0)];
-        for (k in 0...poles + 1) {
-          var left = x0 + k * pitch;
-          section.push(new Vector(left, rear - height, 0));
-          section.push(new Vector(left + wall, rear - height, 0));
-          if (k < poles) {
-            section.push(new Vector(left + wall, rear - base, 0));
-            section.push(new Vector(left + pitch, rear - base, 0));
-          }
+      // A moulded comb on the boss: a base with a barrier at each end and between the poles, one section across its width.
+      var height = blockHeight(), base = Math.min(1.0, height * 0.4), wall = 1.2, poles = terminalNames().length;
+      var pitch = (n("terminalLength") - wall) / poles, x0 = -n("terminalLength") / 2;
+      var section = [new Vector(x0, rear, 0)];
+      for (k in 0...poles + 1) {
+        var left = x0 + k * pitch;
+        section.push(new Vector(left, rear - height, 0));
+        section.push(new Vector(left + wall, rear - height, 0));
+        if (k < poles) {
+          section.push(new Vector(left + wall, rear - base, 0));
+          section.push(new Vector(left + pitch, rear - base, 0));
         }
-        section.push(new Vector(x0 + n("terminalLength"), rear, 0));
-        // The section lies in the XZ plane at the block's front face (y = -width / 2) and is extruded back across the width.
-        var plane = new cadkit.modeling.Plane(new Vector(0, -n("terminalWidth") / 2, 0), Vector.X(), Vector.Y().scale(-1));
-        b.label(b.extrude(b.polygon(section, plane), n("terminalWidth"), Vector.Y()), "Terminal block");
-      }, terminalPorts()),
+      }
+      section.push(new Vector(x0 + n("terminalLength"), rear, 0));
+      // The section lies in the XZ plane at the block's front face (y = -width / 2) and is extruded back across the width.
+      var plane = new cadkit.modeling.Plane(new Vector(0, -n("terminalWidth") / 2, 0), Vector.X(),
+        Vector.Y().scale(-1));
+      b.label(b.extrude(b.polygon(section, plane), n("terminalWidth"), Vector.Y()), "Terminal block");
+    }, terminalPorts()),
       new DeviceBodySpec("terminal-screws", "hand wheel terminal screws", "stainless A2-70", b -> {
-        // A pan head with a cross recess in each pole, sitting on the base and pointing back.
-        var base = Math.min(1.0, blockHeight() * 0.4), headHeight = Math.min(1.2, blockHeight() - base - 0.3);
-        b.label(b.unionAll([for (x in poleCentres()) ScrewHeads.pan(b, 2.2, headHeight, 2.8, 0.8, x, 0.0, rear - base)]), "Terminal screws");
-      }),
+      // A pan head with a cross recess in each pole, sitting on the base and pointing back.
+      var base = Math.min(1.0, blockHeight() * 0.4), headHeight = Math.min(1.2, blockHeight() - base - 0.3);
+      b.label(b.unionAll([for (x in poleCentres()) ScrewHeads.pan(b, 2.2, headHeight, 2.8, 0.8, x, 0.0, rear - base)]),
+        "Terminal screws");
+    }),
       new DeviceBodySpec("labels", "hand wheel terminal names", "ABS white", b -> {
-        // Raised lettering on the boss's rear face beside the poles, mirrored so it reads from behind.
-        var poles = poleCentres(), names = terminalNames();
-        var y = -(n("terminalWidth") / 2 + 1.5 + 3.2);
-        b.label(b.unionAll([for (k in 0...names.length) b.strokeText(names[k], 3.2, 0.4, rear - 0.3, rear, true, -poles[k], y)]), "Terminal names");
-      }),
+      // Raised lettering on the boss's rear face beside the poles, mirrored so it reads from behind.
+      var poles = poleCentres(), names = terminalNames();
+      var y = -(n("terminalWidth") / 2 + 1.5 + 3.2);
+      b.label(b.unionAll([for (k in 0...names.length) b.strokeText(names[k], 3.2, 0.4, rear - 0.3, rear, true,
+        -poles[k], y)]), "Terminal names");
+    }),
       new DeviceBodySpec("wheel", "hand wheel", materialSpec(), wheel)];
   }
 
@@ -282,7 +280,8 @@ class HandWheel extends HmiPart {
    */
   function wheelSection(grip:Float):cadkit.parametric.recording.Outline {
     var top = bodyHeight(), flange = n("flangeThickness"), dial = n("dialDiameter") / 2, floor = top - n("dialRecess");
-    return new cadkit.parametric.recording.Outline(0, flange).to("back", n("outerDiameter") / 2, flange).to("cone", grip, flange + n("coneHeight"))
+    return new cadkit.parametric.recording.Outline(0, flange).to("back", n("outerDiameter") / 2, flange).to("cone",
+      grip, flange + n("coneHeight"))
       .to("grip", grip, top).to("rim", dial, top).to("dial-wall", dial, floor).to("dial", 0, floor).close("axis");
   }
 
@@ -294,10 +293,13 @@ class HandWheel extends HmiPart {
     var parts:Array<Feature> = [];
     if (textured()) {
       // The knurling on the grip and the scale on the skirt are cosmetic details of those two faces.
-      var knurled = b.label(b.surfaceDetail(body, cadkit.parametric.recording.DocumentBuilder.sweptFace(body, "grip"), Knurl(count("knurlTeeth"), n("knurlDepth"))), "Knurling");
+      var knurled = b.label(b.surfaceDetail(body, cadkit.parametric.recording.DocumentBuilder.sweptFace(body, "grip"),
+        Knurl(count("knurlTeeth"), n("knurlDepth"))), "Knurling");
       var rise = n("coneHeight"), reach = n("ringDiameter") / 2 - n("outerDiameter") / 2;
-      parts.push(count("scaleDivisions") > 0 ? b.label(b.surfaceDetail(knurled, cadkit.parametric.recording.DocumentBuilder.sweptFace(body, "cone"),
-        Graduation(count("scaleDivisions"), 10, Math.sqrt(rise * rise + reach * reach), n("ringDiameter") / 2)), "Scale") : knurled);
+      parts.push(count("scaleDivisions") > 0
+        ? b.label(b.surfaceDetail(knurled, cadkit.parametric.recording.DocumentBuilder.sweptFace(body, "cone"),
+        Graduation(count("scaleDivisions"), 10, Math.sqrt(rise * rise + reach * reach), n("ringDiameter") / 2)),
+        "Scale") : knurled);
     } else {
       parts.push(body);
       parts.push(knurledRing(b, flange + n("coneHeight"), top, root));
@@ -307,7 +309,8 @@ class HandWheel extends HmiPart {
       var from = top - n("dialRecess"), end = top + n("handleProtrusion");
       var pin = HmiPart.post(b, n("handleDiameter") / 2, from, end, 0.0, -n("handleRadius"));
       // A hex socket in the spinner's end, for the screw that holds it.
-      var socket = b.extrude(b.polygon(Polygon.regular(6, 3.0), new cadkit.modeling.Plane(new Vector(0.0, -n("handleRadius"), end - 1.5), Vector.X(),
+      var socket = b.extrude(b.polygon(Polygon.regular(6, 3.0),
+        new cadkit.modeling.Plane(new Vector(0.0, -n("handleRadius"), end - 1.5), Vector.X(),
         Vector.Z())), 1.6);
       parts.push(b.label(b.cutAll(pin, [socket], ["hex socket"]), "Spinner handle"));
     }
@@ -323,7 +326,8 @@ class HandWheel extends HmiPart {
       outline.push(new Vector(tip * Math.cos(a), tip * Math.sin(a)));
       outline.push(new Vector(root * Math.cos(c), root * Math.sin(c)));
     }
-    var toothed = b.extrude(b.polygon(outline, new cadkit.modeling.Plane(new Vector(0, 0, z0), Vector.X(), Vector.Z())), z1 - z0);
+    var toothed = b.extrude(b.polygon(outline, new cadkit.modeling.Plane(new Vector(0, 0, z0), Vector.X(), Vector.Z())),
+      z1 - z0);
     return b.label(b.cutAll(toothed, [HmiPart.post(b, root - 0.4, z0 - 1.0, z1 + 1.0)], ["bore"]), "Knurled grip");
   }
 
@@ -367,18 +371,17 @@ class HandWheel extends HmiPart {
       var z0 = flange - 1.0, z1 = flange + rise + 1.0;
       var numerals:Array<Feature> = [for (k in 0...tens) {
         var a = Math.PI + 2 * Math.PI * (k * 10) / divisions, baseline = radius(0.46);
-        b.strokeText(Std.string(k * 10), 2.2, 0.24, z0, z1, false, baseline * Math.cos(a), baseline * Math.sin(a), a + Math.PI / 2);
+        b.strokeText(Std.string(k * 10), 2.2, 0.24, z0, z1, false, baseline * Math.cos(a), baseline * Math.sin(a),
+          a + Math.PI / 2);
       }];
       pieces.push(b.label(b.intersect(skin, b.unionAll(numerals)), "Numerals"));
     }
     return b.label(b.unionAll(pieces), "Scale");
   }
 
-  override public function joints():Array<DeviceJointSpec> return [new DeviceJointSpec(
-    "encoder",
+  override public function joints():Array<DeviceJointSpec> return [new DeviceJointSpec("encoder",
     Continuous,
     "housing",
-    "wheel"
-  )];
+    "wheel")];
 
 }

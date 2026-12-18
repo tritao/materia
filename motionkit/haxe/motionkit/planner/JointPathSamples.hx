@@ -15,13 +15,11 @@ class JointPathSamples {
   public final jointCount:Int;
   public var clearanceProof:Null<JointPathClearanceProof> = null;
 
-  public function new(
-    s:Array<Float>,
-    q:Array<Array<Float>>,
-    qPrime:Array<Array<Float>>,
-    qDoublePrime:Array<Array<Float>>,
-    ?qDoublePrimeBefore:Array<Array<Float>>
-  ) {
+  public function new(s:Array<Float>,
+      q:Array<Array<Float>>,
+      qPrime:Array<Array<Float>>,
+      qDoublePrime:Array<Array<Float>>,
+      ?qDoublePrimeBefore:Array<Array<Float>>) {
     if (qDoublePrimeBefore == null) qDoublePrimeBefore = qDoublePrime;
     if (s == null || q == null || qPrime == null || qDoublePrime == null
       || s.length < 2 || q.length != s.length || qPrime.length != s.length || qDoublePrime.length != s.length

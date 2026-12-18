@@ -21,12 +21,10 @@ class LidarFreeSpace {
     return new LidarFreeSpace(sensor.maxRange, minRangeMeters, sensor.startAngleRadians, sensor.fieldOfViewRadians);
   }
 
-  public function new(
-    maxRangeMeters:Float,
-    ?minRangeMeters:Float = 0.05,
-    ?startAngleRadians:Float = 0.0,
-    ?fieldOfViewRadians:Float = Math.PI * 2.0
-  ) {
+  public function new(maxRangeMeters:Float,
+      ?minRangeMeters:Float = 0.05,
+      ?startAngleRadians:Float = 0.0,
+      ?fieldOfViewRadians:Float = Math.PI * 2.0) {
     if (!Math.isFinite(maxRangeMeters) || maxRangeMeters <= 0.0 || !Math.isFinite(minRangeMeters)
       || minRangeMeters < 0.0 || !Math.isFinite(startAngleRadians) || !Math.isFinite(fieldOfViewRadians)
       || fieldOfViewRadians <= 0.0) throw "LiDAR free space requires a finite scan layout";
@@ -37,11 +35,9 @@ class LidarFreeSpace {
   }
 
   /** The free space one scan shows, its sensor standing at `referenceFromSensor`. */
-  public function viewing(frame:SensorFrame, referenceFromSensor:Pose2):FreeSpaceView return new LidarScanView(
-    this,
+  public function viewing(frame:SensorFrame, referenceFromSensor:Pose2):FreeSpaceView return new LidarScanView(this,
     frame.values.toArray(),
-    referenceFromSensor
-  );
+    referenceFromSensor);
 }
 
 private class LidarScanView implements FreeSpaceView {

@@ -23,23 +23,19 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** A 40 mm deep, 10 mm thick plate of the given width with a radius-5 bore through it, 20 mm from its near edge. */
 private class PlateEvaluator implements DefinitionEvaluator {
-  public function new() {
-  }
+  public function new() {}
 
   public function evaluate(definition:Definition, instance:cadkit.parametric.InstanceElement,
-    output:String):Shape return GeometricConnectorSmoke.plate(instance.resolved("width"));
+      output:String):Shape return GeometricConnectorSmoke.plate(instance.resolved("width"));
 }
 
 /** A radius-5 pin, 30 mm long, standing on the origin along z. */
 private class PinEvaluator implements DefinitionEvaluator {
-  public function new() {
-  }
+  public function new() {}
 
   public function evaluate(definition:Definition,
-    instance:cadkit.parametric.InstanceElement, output:String):Shape return Shape.cylinder(
-      5,
-      30
-    );
+      instance:cadkit.parametric.InstanceElement, output:String):Shape return Shape.cylinder(5,
+    30);
 }
 
 /**
@@ -56,35 +52,27 @@ class GeometricConnectorSmoke {
     DefinitionEvaluatorRegistry.register("cadkit.test.mate-plate", new PlateEvaluator());
     DefinitionEvaluatorRegistry.register("cadkit.test.mate-pin", new PinEvaluator());
     var document = new Document();
-    var plateDefinition = document.createDefinition(
-      "Plate",
+    var plateDefinition = document.createDefinition("Plate",
       "cadkit.test.mate-plate",
       [new DefinitionInput("width", ParameterKind.Length, "mm", 60)],
-      [new DefinitionOutput("body", DefinitionOutput.Geometry)]
-    );
-    var pinDefinition = document.createDefinition(
-      "Pin",
+      [new DefinitionOutput("body", DefinitionOutput.Geometry)]);
+    var pinDefinition = document.createDefinition("Pin",
       "cadkit.test.mate-pin",
       [],
-      [new DefinitionOutput("body", DefinitionOutput.Geometry)]
-    );
+      [new DefinitionOutput("body", DefinitionOutput.Geometry)]);
 
     // In memory: connectors captured on the shapes are ordinary connectors with a reference; the mates place the pin.
     var plateShape = plate(60), pinShape = Shape.cylinder(5, 30);
     var authored = pinOnPlate(plateShape, pinShape);
     var base = GeometricConnectors.reference(authored.definitions[1].connectors[0]);
-    check(
-      base != null && base.flip && base.feature == GeometricFeatureKind.Plane,
-      "a connector's reference keeps its feature and flip"
-    );
+    check(base != null && base.flip && base.feature == GeometricFeatureKind.Plane,
+      "a connector's reference keeps its feature and flip");
     expectSeated(authored, 30, "in memory");
 
     // In a document: the records keep the references and last frames; `reframe` frames them from the evaluated geometry.
-    var root = AssemblyDocuments.fromDefinition(
-      document,
+    var root = AssemblyDocuments.fromDefinition(document,
       authored,
-      (path, occurrence, component) -> occurrence.definition == "plate" ? plateDefinition : pinDefinition
-    );
+      (path, occurrence, component) -> occurrence.definition == "plate" ? plateDefinition : pinDefinition);
     expectSeated(AssemblyDocuments.toDefinition(root), 30, "from the document's last frames");
     expectSeated(AssemblyDocuments.reframe(root), 30, "framed from the document");
     var reloaded = DocumentCodec.decode(DocumentCodec.encode(document), false, false);
@@ -100,51 +88,40 @@ class GeometricConnectorSmoke {
     var twoPlates = AssemblyDocuments.reframe(root);
     twoPlates.occurrences.push({id: "spare", definition: "plate", initialPose: AssemblyFrames.translation(0, 200, 0)});
     twoPlates.id = "two-plates";
-    var spareRoot = AssemblyDocuments.fromDefinition(
-      document,
+    var spareRoot = AssemblyDocuments.fromDefinition(document,
       twoPlates,
-      (path, occurrence, component) -> occurrence.definition == "plate" ? plateDefinition : pinDefinition
-    );
+      (path, occurrence, component) -> occurrence.definition == "plate" ? plateDefinition : pinDefinition);
     for (element in document.allElements()) {
       var id = element.property("cadkit.assembly.id");
-      if (id != null && Std.string(id.value) == "spare")(cast element:cadkit.parametric.InstanceElement).setOverride(
-        "width",
-        70
-      );
+      if (id != null
+        && Std.string(id.value) == "spare")(cast element:cadkit.parametric.InstanceElement).setOverride("width",
+        70);
     }
-    check(
-      diagnosticCode(() -> AssemblyDocuments.reframe(spareRoot)) == "assembly.instance-dependent",
-      "occurrences that place a connector differently are reported"
-    );
+    check(diagnosticCode(() -> AssemblyDocuments.reframe(spareRoot)) == "assembly.instance-dependent",
+      "occurrences that place a connector differently are reported");
     expectSeated(AssemblyDocuments.reframe(root), 45, "the first assembly is unaffected");
 
     // A connector on geometry the part does not have is reported, not guessed.
     var ball = Shape.sphere(8);
     var withBall = pinOnPlate(plateShape, pinShape);
-    withBall.definitions[1].connectors.push(GeometricConnectors.connector(
-      GeometricConnectors.capture("ball", ball, CadKit.ShapeKind.Face, 0),
-      ball
-    ));
+    withBall.definitions[1].connectors
+      .push(GeometricConnectors.connector(GeometricConnectors.capture("ball", ball, CadKit.ShapeKind.Face, 0),
+      ball));
     var code = "";
-    try GeometricConnectors.reframe(
-      withBall,
-      (scope, component) -> [GeometricCandidates.ofShape(component == "plate" ? plateShape : pinShape)]
-    ) catch (error : GeometricConnectorError) code = error.code;
+    try GeometricConnectors.reframe(withBall,
+      (scope, component) -> [GeometricCandidates.ofShape(component == "plate" ? plateShape : pinShape)])
+    catch (error:GeometricConnectorError) code = error.code;
     check(code == "unresolved", 'a connector whose face is gone is reported: "$code"');
 
     // An editor holding only meshes and face descriptors captures and reframes the same connectors.
-    var described = GeometricConnectors.captureDescribed(
-      "bore",
+    var described = GeometricConnectors.captureDescribed("bore",
       GeometricConnectors.describeFaces(plateShape),
-      face(plateShape, CadKit.SurfaceKind.Cylinder, 0)
-    );
+      face(plateShape, CadKit.SurfaceKind.Cylinder, 0));
     near(described.frame.x, 30, "a bore captured from descriptors is framed like one captured from the shape");
     var widePlate = plate(90);
-    var fromMeshes = GeometricConnectors.reframe(
-      authored,
+    var fromMeshes = GeometricConnectors.reframe(authored,
       (scope, component) -> [GeometricCandidates.ofDescriptors(GeometricConnectors.describeFaces(component
-      == "plate" ? widePlate : pinShape))]
-    );
+      == "plate" ? widePlate : pinShape))]);
     expectSeated(fromMeshes, 45, "reframed from descriptors");
     widePlate.close();
 
@@ -159,11 +136,9 @@ class GeometricConnectorSmoke {
       secondConnector: "base",
       axis: {x: 0, y: 0, z: 1}
     }];
-    check(
-      diagnosticCode(() -> AssemblyDocuments.fromDefinition(new Document(),
+    check(diagnosticCode(() -> AssemblyDocuments.fromDefinition(new Document(),
       pointOnPlane)) == "assembly.incompatible-mate",
-      "a coincident mate on a planar face is refused"
-    );
+      "a coincident mate on a planar face is refused");
 
     ball.close();
     plateShape.close();
@@ -178,50 +153,30 @@ class GeometricConnectorSmoke {
 
   /** What each feature defines decides the mates it takes. */
   static function checkCompatibility():Void {
-    check(
-      GeometricConnectors.compatible(GeometricFeatureKind.Plane,
-      AssemblyMateKind.Planar) && !GeometricConnectors.compatible(
-        GeometricFeatureKind.Plane,
-        AssemblyMateKind.Coaxial
-      ) && !GeometricConnectors.compatible(
-        GeometricFeatureKind.Plane,
-        AssemblyMateKind.Distance
-      ),
-      "a plane takes planar mates, not point or axis ones"
-    );
-    check(
-      GeometricConnectors.compatible(GeometricFeatureKind.Axis,
-      AssemblyMateKind.Coaxial) && !GeometricConnectors.compatible(
-        GeometricFeatureKind.Axis,
-        AssemblyMateKind.Planar
-      ),
-      "an axis takes coaxial mates"
-    );
-    check(
-      GeometricConnectors.compatible(GeometricFeatureKind.Sphere,
-      AssemblyMateKind.Coincident) && !GeometricConnectors.compatible(
-        GeometricFeatureKind.Sphere,
-        AssemblyMateKind.Parallel
-      ),
-      "a sphere has a center, no direction"
-    );
-    check(
-      GeometricConnectors.compatible(GeometricFeatureKind.Circle,
-      AssemblyMateKind.Lock) && !GeometricConnectors.compatible(
-        GeometricFeatureKind.Line,
-        AssemblyMateKind.Lock
-      ),
-      "only a circle has a whole frame"
-    );
+    check(GeometricConnectors.compatible(GeometricFeatureKind.Plane,
+      AssemblyMateKind.Planar) && !GeometricConnectors.compatible(GeometricFeatureKind.Plane,
+      AssemblyMateKind.Coaxial) && !GeometricConnectors.compatible(GeometricFeatureKind.Plane,
+      AssemblyMateKind.Distance),
+      "a plane takes planar mates, not point or axis ones");
+    check(GeometricConnectors.compatible(GeometricFeatureKind.Axis,
+      AssemblyMateKind.Coaxial) && !GeometricConnectors.compatible(GeometricFeatureKind.Axis,
+      AssemblyMateKind.Planar),
+      "an axis takes coaxial mates");
+    check(GeometricConnectors.compatible(GeometricFeatureKind.Sphere,
+      AssemblyMateKind.Coincident) && !GeometricConnectors.compatible(GeometricFeatureKind.Sphere,
+      AssemblyMateKind.Parallel),
+      "a sphere has a center, no direction");
+    check(GeometricConnectors.compatible(GeometricFeatureKind.Circle,
+      AssemblyMateKind.Lock) && !GeometricConnectors.compatible(GeometricFeatureKind.Line,
+      AssemblyMateKind.Lock),
+      "only a circle has a whole frame");
   }
 
   /** The pin's base is on the plate's top (z = 10) and its axis in the bore at (x, 20); it may still turn. */
   static function expectSeated(definition:AssemblyDefinition, x:Float, label:String):Void {
     var result = AssemblyMateSolver.solve(definition);
-    check(
-      result.converged && result.report.degreesOfFreedom == 1,
-      '$label: the pin is seated with one turn free (${result.status}, ${result.report.degreesOfFreedom})'
-    );
+    check(result.converged && result.report.degreesOfFreedom == 1,
+      '$label: the pin is seated with one turn free (${result.status}, ${result.report.degreesOfFreedom})');
     var state = new AssemblyState(definition, result.state(definition));
     var base = state.worldConnector("pin", "base"), side = state.worldConnector("pin", "side");
     near(base.z, 10, '$label: the pin stands on the plate');
@@ -242,21 +197,16 @@ class GeometricConnectorSmoke {
       var middle = edge.positionAt(0.5), start = edge.subshape(CadKit.ShapeKind.Vertex, 0), first = start.position();
       start.close();
       edge.close();
-      check(
-        fingerprint.midpoint && Math.abs(fingerprint.x - middle.get_x()) < 1e-9,
-        'edge $index is anchored at its midpoint'
-      );
-      var saved = DocumentCodec.decodeFingerprint(
-        haxe.Json.parse(haxe.Json.stringify(DocumentCodec.encodeFingerprint(fingerprint))),
-        CadKit.ShapeKind.Edge
-      );
+      check(fingerprint.midpoint && Math.abs(fingerprint.x - middle.get_x()) < 1e-9,
+        'edge $index is anchored at its midpoint');
+      var saved = DocumentCodec.decodeFingerprint(haxe.Json
+        .parse(haxe.Json.stringify(DocumentCodec.encodeFingerprint(fingerprint))),
+        CadKit.ShapeKind.Edge);
       check(saved.midpoint, 'edge $index keeps its anchor through a save');
       for (candidate in [saved]) {
         var resolution = cadkit.parametric.TopologyResolver.resolve(box, candidate, CadKit.ShapeKind.Edge);
-        check(
-          resolution.index == index,
-          'edge $index resolves (${candidate.midpoint ? "midpoint" : "first vertex"}): ${resolution.index}'
-        );
+        check(resolution.index == index,
+          'edge $index resolves (${candidate.midpoint ? "midpoint" : "first vertex"}): ${resolution.index}');
       }
     }
     box.close();
@@ -269,31 +219,25 @@ class GeometricConnectorSmoke {
     var sideFrame = GeometricConnectors.frameOf(side);
     expectFrame(sideFrame, 0, 0, 15, "a cylindrical face is framed on its axis, level with its middle");
     var x = AssemblyFrames.transformVector(sideFrame, 1, 0, 0), reference = side.faceAxis().get_reference();
-    near(
-      x.x * reference.get_x() + x.y * reference.get_y() + x.z * reference.get_z(),
+    near(x.x * reference.get_x() + x.y * reference.get_y() + x.z * reference.get_z(),
       1,
-      "its x is the surface's own reference direction"
-    );
+      "its x is the surface's own reference direction");
     side.close();
     var top = pin.subshape(CadKit.ShapeKind.Face, face(pin, CadKit.SurfaceKind.Plane, 1));
     var topFrame = GeometricConnectors.frameOf(top);
     expectFrame(topFrame, 0, 0, 30, "a planar face is framed at its centroid");
     near(AssemblyFrames.transformVector(topFrame, 0, 0, 1).z, 1, "along its outward normal");
-    near(
-      AssemblyFrames.transformVector(GeometricConnectors.frameOf(top, true), 0, 0, 1).z,
+    near(AssemblyFrames.transformVector(GeometricConnectors.frameOf(top, true), 0, 0, 1).z,
       -1,
-      "or against it when flipped"
-    );
+      "or against it when flipped");
     top.close();
     var circles = 0;
     for (index in 0...pin.subshapeCount(CadKit.ShapeKind.Edge)) {
       var edge = pin.subshape(CadKit.ShapeKind.Edge, index);
       if (edge.curveKind() == CadKit.CurveKind.Circle) {
         var frame = GeometricConnectors.frameOf(edge);
-        check(
-          Math.abs(frame.z) < 1e-9 || Math.abs(frame.z - 30) < 1e-9,
-          'a circular edge is framed at its center: ${frame.z}'
-        );
+        check(Math.abs(frame.z) < 1e-9 || Math.abs(frame.z - 30) < 1e-9,
+          'a circular edge is framed at its center: ${frame.z}');
         expectFrame(frame, 0, 0, frame.z, "a circular edge is framed on the axis");
         circles++;
       } else {
@@ -308,12 +252,10 @@ class GeometricConnectorSmoke {
 
     // After an edit moves the bore, it is found again as the one face of its kind, axis and radius, or refused if not one.
     var narrow = plate(60), wide = plate(90);
-    var bore = GeometricConnectors.capture(
-      "bore",
+    var bore = GeometricConnectors.capture("bore",
       narrow,
       CadKit.ShapeKind.Face,
-      face(narrow, CadKit.SurfaceKind.Cylinder, 0)
-    );
+      face(narrow, CadKit.SurfaceKind.Cylinder, 0));
     near(GeometricConnectors.frame(wide, bore).x, 45, "a moved bore is found by its axis and radius");
     var tool = Shape.cylinder(5, 12), placed = tool.translate(Geometry.vec3(10, 20, -1)), twoBores = wide.cut(placed);
     var state = "";
@@ -353,31 +295,23 @@ class GeometricConnectorSmoke {
 
   /** The plate (grounded) and a pin placed far off, with the plate's top and bore and the pin's base and side as connectors. */
   static function pinOnPlate(plateShape:Shape, pinShape:Shape):AssemblyDefinition {
-    var top = GeometricConnectors.capture(
-      "top",
+    var top = GeometricConnectors.capture("top",
       plateShape,
       CadKit.ShapeKind.Face,
-      face(plateShape, CadKit.SurfaceKind.Plane, 1)
-    );
-    var bore = GeometricConnectors.capture(
-      "bore",
+      face(plateShape, CadKit.SurfaceKind.Plane, 1));
+    var bore = GeometricConnectors.capture("bore",
       plateShape,
       CadKit.ShapeKind.Face,
-      face(plateShape, CadKit.SurfaceKind.Cylinder, 0)
-    );
-    var base = GeometricConnectors.capture(
-      "base",
+      face(plateShape, CadKit.SurfaceKind.Cylinder, 0));
+    var base = GeometricConnectors.capture("base",
       pinShape,
       CadKit.ShapeKind.Face,
       face(pinShape, CadKit.SurfaceKind.Plane, -1),
-      true
-    );
-    var side = GeometricConnectors.capture(
-      "side",
+      true);
+    var side = GeometricConnectors.capture("side",
       pinShape,
       CadKit.ShapeKind.Face,
-      face(pinShape, CadKit.SurfaceKind.Cylinder, 0)
-    );
+      face(pinShape, CadKit.SurfaceKind.Cylinder, 0));
     return {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "pin-on-plate",

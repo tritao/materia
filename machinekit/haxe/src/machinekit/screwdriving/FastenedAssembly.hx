@@ -17,24 +17,20 @@ class FastenedAssembly extends MachineAssembly {
   public function new() super();
 
   /** Declare an engineering minimum or qualified angle limits for a seated screw occurrence. */
-  public function declareFastening(
-    screw:String,
-    minimumDiameters:Null<Float> = null,
-    angleWindow:Null<TighteningAngleWindow> = null
-  ):FastenedAssembly {
+  public function declareFastening(screw:String,
+      minimumDiameters:Null<Float> = null,
+      angleWindow:Null<TighteningAngleWindow> = null):FastenedAssembly {
     if (policies.exists(screw)) throw 'Duplicate fastening policy for $screw';
     if (minimumDiameters != null
       && (!Math.isFinite(minimumDiameters) || minimumDiameters <= 0)) throw 'Invalid engagement minimum for $screw';
     if (angleWindow != null
       && (!Math.isFinite(angleWindow.minimum) || !Math.isFinite(angleWindow.maximum) || angleWindow.minimum < 0
       || angleWindow.maximum <= angleWindow.minimum)) throw 'Invalid tightening angle window for $screw';
-    policies.set(
-      screw,
+    policies.set(screw,
       {
         minimumDiameters: minimumDiameters,
-        angleWindow: angleWindow == null ? null : {minimum : angleWindow.minimum, maximum : angleWindow.maximum}
-      }
-    );
+        angleWindow: angleWindow == null ? null : {minimum: angleWindow.minimum, maximum: angleWindow.maximum}
+      });
     return this;
   }
 

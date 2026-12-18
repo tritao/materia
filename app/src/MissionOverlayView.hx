@@ -27,8 +27,7 @@ class MissionOverlayView {
   /** Segments added to the path being built; a path with none cannot be stroked. */
   var appended:Int = 0;
 
-  public function new() {
-  }
+  public function new() {}
 
   /** What to draw from now on; null draws nothing. */
   public function set(next:Null<MissionOverlay>):Void {
@@ -69,16 +68,14 @@ class MissionOverlayView {
     stroke(canvas, sensed, Color.rgba(1.0, 0.3, 0.85, 0.9), 2.0);
 
     var route = new PathBuilder();
-    for (point in 1...drawn.route.length) segment(
-      route,
+    for (point in 1...drawn.route.length) segment(route,
       camera,
       width,
       height,
       drawn.route[point - 1].x,
       drawn.route[point - 1].y,
       drawn.route[point].x,
-      drawn.route[point].y
-    );
+      drawn.route[point].y);
     stroke(canvas, route, blocked ? Color.rgba(1.0, 0.2, 0.2, 0.95) : Color.rgba(1.0, 0.8, 0.2, 0.95), 2.0);
 
     var ghost = new PathBuilder();
@@ -88,16 +85,14 @@ class MissionOverlayView {
       segment(ghost, camera, width, height, corners[corner].x, corners[corner].y, next.x, next.y);
     }
     var at = drawn.odometry;
-    if (at != null) segment(
-      ghost,
+    if (at != null) segment(ghost,
       camera,
       width,
       height,
       at.x,
       at.y,
       at.x + 0.3 * Math.cos(at.yaw),
-      at.y + 0.3 * Math.sin(at.yaw)
-    );
+      at.y + 0.3 * Math.sin(at.yaw));
     stroke(canvas, ghost, Color.rgba(0.6, 0.85, 1.0, 0.9), 1.5);
   }
 
@@ -113,16 +108,14 @@ class MissionOverlayView {
       for (step in 0...CIRCLE_SEGMENTS) {
         var from = start + Math.PI * step / CIRCLE_SEGMENTS;
         var to = start + Math.PI * (step + 1) / CIRCLE_SEGMENTS;
-        segment(
-          path,
+        segment(path,
           camera,
           width,
           height,
           centre.x + r * Math.cos(from),
           centre.y + r * Math.sin(from),
           centre.x + r * Math.cos(to),
-          centre.y + r * Math.sin(to)
-        );
+          centre.y + r * Math.sin(to));
       }
     }
   }
@@ -133,16 +126,14 @@ class MissionOverlayView {
     appended = 0;
   }
 
-  function segment(
-    path:PathBuilder,
-    camera:PerspectiveCamera,
-    width:Float,
-    height:Float,
-    x0:Float,
-    y0:Float,
-    x1:Float,
-    y1:Float
-  ):Void {
+  function segment(path:PathBuilder,
+      camera:PerspectiveCamera,
+      width:Float,
+      height:Float,
+      x0:Float,
+      y0:Float,
+      x1:Float,
+      y1:Float):Void {
     var from = camera.project(x0, y0, LIFT, width, height), to = camera.project(x1, y1, LIFT, width, height);
     if (from != null && to != null) {
       path.moveTo(from.x, from.y).lineTo(to.x, to.y);

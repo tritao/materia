@@ -10,13 +10,11 @@ class AckermannDrive implements DriveModel {
   public final wheelRadius:Float;
   public final maxSteeringAngle:Float;
 
-  public function new(
-    steeringJoint:Int,
-    driveWheelJoint:Int,
-    wheelBase:Float,
-    wheelRadius:Float,
-    maxSteeringAngle:Float
-  ) {
+  public function new(steeringJoint:Int,
+      driveWheelJoint:Int,
+      wheelBase:Float,
+      wheelRadius:Float,
+      maxSteeringAngle:Float) {
     if (steeringJoint < 0 || driveWheelJoint < 0 || steeringJoint
       == driveWheelJoint) throw "Ackermann drive requires distinct non-negative steering and drive joints";
     if (!Math.isFinite(wheelBase) || wheelBase <= 0.0 || !Math.isFinite(wheelRadius)
@@ -37,10 +35,8 @@ class AckermannDrive implements DriveModel {
       return new Twist2();
     }
     var maxYawRate = Math.abs(twist.linear) * Math.tan(maxSteeringAngle) / wheelBase;
-    return new Twist2(
-      twist.linear,
-      twist.angular > maxYawRate ? maxYawRate : (twist.angular < -maxYawRate ? -maxYawRate : twist.angular)
-    );
+    return new Twist2(twist.linear,
+      twist.angular > maxYawRate ? maxYawRate : (twist.angular < -maxYawRate ? -maxYawRate : twist.angular));
   }
 
   public function maxCurvature():Float return Math.tan(maxSteeringAngle) / wheelBase;
@@ -61,10 +57,9 @@ class AckermannDrive implements DriveModel {
     var steering = PlanarMath.atan(curvatureRatio);
     if (steering > maxSteeringAngle) steering = maxSteeringAngle;
     if (steering < -maxSteeringAngle) steering = -maxSteeringAngle;
-    var wheelLinearSpeed = Math.pow(
-      limited.linear * limited.linear + (limited.angular * wheelBase) * (limited.angular * wheelBase),
-      0.5
-    );
+    var wheelLinearSpeed =
+      Math.pow(limited.linear * limited.linear + (limited.angular * wheelBase) * (limited.angular * wheelBase),
+      0.5);
     var direction = limited.linear < 0.0 ? -1.0 : 1.0;
     return [
       JointTarget.position(steeringJoint, steering),

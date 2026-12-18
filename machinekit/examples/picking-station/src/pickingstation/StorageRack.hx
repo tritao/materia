@@ -20,25 +20,21 @@ class StorageRack extends MachineAssembly {
     group("Storage rack");
     if (config == null) throw "Storage rack requires a configuration";
     this.config = config;
-    frame = new RackFrame(
-      config.rackWidth,
+    frame = new RackFrame(config.rackWidth,
       config.rackDepth,
       config.rackHeight,
       PickingStationConfig.FOOT_HEIGHT,
       config.shelfCount,
-      config.shelfSpacing
-    );
+      config.shelfSpacing);
     shelf = new ShelfAssembly(config.shelfWidth, config.shelfDepth, 18, config.shelfInclinationDegrees);
     bin = new StorageBin(config.binWidth, config.binDepth, config.binHeight, config.binWallThickness);
     indicator = new PickIndicator();
     foot = new AdjustableFoot();
     positionsList = [];
     for (shelfIndex in 1...config.shelfCount
-      + 1) for (binIndex in 1...config.binsPerShelf + 1) positionsList.push(new StoragePosition(
-        config,
-        shelfIndex,
-        binIndex
-      ));
+      + 1) for (binIndex in 1...config.binsPerShelf + 1) positionsList.push(new StoragePosition(config,
+      shelfIndex,
+      binIndex));
     buildAssemblyMembers();
   }
 
@@ -93,11 +89,9 @@ class StorageRack extends MachineAssembly {
 
   function buildAssemblyMembers():Void {
     addComponent("frame", frame);
-    for (shelfIndex in 1...config.shelfCount + 1) addComponent(
-      'shelf-${twoDigits(shelfIndex)}',
+    for (shelfIndex in 1...config.shelfCount + 1) addComponent('shelf-${twoDigits(shelfIndex)}',
       shelf,
-      AssemblyFrames.translation(0, 0, config.shelfZ(shelfIndex))
-    );
+      AssemblyFrames.translation(0, 0, config.shelfZ(shelfIndex)));
     for (position in positionsList) {
       var id = positionLocalId(position);
       addComponentAt(InstancePath.of(id), bin, position.placement);
@@ -110,11 +104,9 @@ class StorageRack extends MachineAssembly {
       {name: "front-right", x: x, y: -y},
       {name: "back-left", x: -x, y: y},
       {name: "back-right", x: x, y: y}
-    ]) addComponentAt(
-      InstancePath.of('feet/${corner.name}'),
+    ]) addComponentAt(InstancePath.of('feet/${corner.name}'),
       foot,
-      AssemblyFrames.translation(corner.x, corner.y, 0)
-    );
+      AssemblyFrames.translation(corner.x, corner.y, 0));
     addBomItem(SocketHeadCapScrew.metric("M5", 12).bom, config.shelfCount * 4);
   }
 
@@ -140,19 +132,15 @@ class StoragePosition {
     this.shelfIndex = shelfIndex;
     this.binIndex = binIndex;
     var radians = config.shelfInclinationDegrees * Math.PI / 180;
-    placement = materia.assembly.AssemblyFrames.translation(
-      config.binX(binIndex),
+    placement = materia.assembly.AssemblyFrames.translation(config.binX(binIndex),
       config.binY() * Math.cos(radians) - 18 * Math.sin(radians),
-      config.shelfZ(shelfIndex) + config.binY() * Math.sin(radians) + 18 * Math.cos(radians)
-    );
+      config.shelfZ(shelfIndex) + config.binY() * Math.sin(radians) + 18 * Math.cos(radians));
     placement.qx = Math.sin(radians / 2);
     placement.qw = Math.cos(radians / 2);
     indicatorId = config.indicatorId(shelfIndex, binIndex, prefix);
-    indicatorPlacement = materia.assembly.AssemblyFrames.translation(
-      config.binX(binIndex),
+    indicatorPlacement = materia.assembly.AssemblyFrames.translation(config.binX(binIndex),
       config.indicatorY(),
-      config.shelfZ(shelfIndex) + 5
-    );
+      config.shelfZ(shelfIndex) + 5);
     allowedContainerWidth = config.binWidth;
     allowedContainerDepth = config.binDepth;
     allowedContainerHeight = config.binHeight;

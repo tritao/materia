@@ -108,11 +108,9 @@ class DrawingExtrusionProfile implements StructuralProfile {
       for (i in 0...vertices.length) {
         var a:Array<Float> = vertices[i], b:Array<Float> = vertices[(i + 1) % vertices.length];
         var start = new Vector(a[0], a[1]), end = new Vector(b[0], b[1]);
-        edges.push(Curve.named(Math.abs(a[2]) < 1e-12 ? Curve.line(start, end) : Curve.arc(
-          start,
+        edges.push(Curve.named(Math.abs(a[2]) < 1e-12 ? Curve.line(start, end) : Curve.arc(start,
           new Vector((a[0] + b[0]) / 2 + (b[1] - a[1]) * a[2] / 2, (a[1] + b[1]) / 2 - (b[0] - a[0]) * a[2] / 2),
-          end
-        ), 'L$index.e$i'));
+          end), 'L$index.e$i'));
       }
       var wire = Curve.wire(edges);
       for (edge in edges) edge.close();
@@ -129,10 +127,8 @@ class DrawingExtrusionProfile implements StructuralProfile {
     var wires:Array<Curve> = [];
     try {
       for (k => vertices in loops) wires.push(loop(vertices, k));
-      for (k => circle in circles) wires.push(Curve.named(Curve.circle(
-        circle.radius,
-        new Plane(new Vector(circle.x, circle.y), Vector.X(), Vector.Z().scale(-1))
-      ), 'C$k'));
+      for (k => circle in circles) wires.push(Curve.named(Curve.circle(circle.radius,
+        new Plane(new Vector(circle.x, circle.y), Vector.X(), Vector.Z().scale(-1))), 'C$k'));
       var face = Sketch.face(wires[0], wires.slice(1));
       var part:Part;
       try part = face.extrude(length) catch (error:Dynamic) {
@@ -146,10 +142,8 @@ class DrawingExtrusionProfile implements StructuralProfile {
       if (!part.valid() || part.solidCount() != 1 || Math.abs(bounds.get_min().get_x() + dimensions[0] / 2) > 0.02
         || Math.abs(bounds.get_max().get_x() - dimensions[0] / 2) > 0.02
         || Math.abs(bounds.get_min().get_y() + dimensions[1] / 2) > 0.02 || Math.abs(bounds.get_max().get_y()
-        - dimensions[1] / 2) > 0.02 || Math.abs(part.volume() / length - section.area_mm2) > Math.max(
-          0.001,
-          section.area_mm2 * 0.00001
-        )) {
+        - dimensions[1] / 2) > 0.02 || Math.abs(part.volume() / length - section.area_mm2) > Math.max(0.001,
+        section.area_mm2 * 0.00001)) {
         part.close();
         throw "Drawing extrusion does not reproduce section area";
       }

@@ -9,7 +9,7 @@ class ReleaseSystemTests {
     assertions++;
     if (!value) throw message;
   }
-  static function rejects(fn:Void -> Void, expected:String):Void {
+  static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Dynamic) message = Std.string(error);
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
@@ -36,15 +36,11 @@ class ReleaseSystemTests {
 
   public static function run():Void {
     var source = fixture(), copy = ReleaseSystems.copy(source);
-    check(
-      copy.sealer.coats == 2 && copy.agent.coats == 5 && copy.pva != null && copy.pva.coats == 1,
-      "The source declares the complete coat counts without library hardware defaults"
-    );
+    check(copy.sealer.coats == 2 && copy.agent.coats == 5 && copy.pva != null && copy.pva.coats == 1,
+      "The source declares the complete coat counts without library hardware defaults");
     check(ReleaseSystems.missing(copy).length == 0, "Known product/timing inputs have no missing-input records");
-    check(
-      !Reflect.hasField(ReleaseSystems.record(copy), "couponEvidence"),
-      "Chemical coupon evidence keeps its single existing fabrication-spec source"
-    );
+    check(!Reflect.hasField(ReleaseSystems.record(copy), "couponEvidence"),
+      "Chemical coupon evidence keeps its single existing fabrication-spec source");
     copy.agent.coats = 3;
     check(source.agent.coats == 5, "Typed process copies do not alias mutable choices");
     copy.pva = null;
@@ -54,44 +50,32 @@ class ReleaseSystemTests {
     copy.sealer.drySeconds = CastingInput.Unresolved(reason);
     copy.sealer.cureSeconds = CastingInput.Unresolved(reason);
     var missing = ReleaseSystems.missing(copy);
-    check(
-      missing.length == 1 && missing[0].reason == reason && missing[0].blocks.length == 3,
-      "One missing shop input reports every process step that it blocks"
-    );
+    check(missing.length == 1 && missing[0].reason == reason && missing[0].blocks.length == 3,
+      "One missing shop input reports every process step that it blocks");
     for (value in ReleaseSystems.safetyValues()) {
-      check(
-        haxe.Json.stringify(ReleaseSystems.safetyRecord(ReleaseSystems.safety(ReleaseSystems.safetyRecord(value))))
+      check(haxe.Json.stringify(ReleaseSystems.safetyRecord(ReleaseSystems.safety(ReleaseSystems.safetyRecord(value))))
         == haxe.Json.stringify(ReleaseSystems.safetyRecord(value)),
-        "Every EPS safety state round-trips through its checked decoder"
-      );
+        "Every EPS safety state round-trips through its checked decoder");
       source.epsSafety = value;
-      check(
-        haxe.Json.stringify(ReleaseSystems.safetyRecord(ReleaseSystems.copy(source).epsSafety))
+      check(haxe.Json.stringify(ReleaseSystems.safetyRecord(ReleaseSystems.copy(source).epsSafety))
         == haxe.Json.stringify(ReleaseSystems.safetyRecord(value)),
-        "Every EPS safety state survives the complete raw codec"
-      );
+        "Every EPS safety state survives the complete raw codec");
     }
     for (value in ReleaseSystems.coveringValues()) {
-      check(
-        ReleaseSystems.covering((value:String)) == value,
-        "Every EPS covering vocabulary value round-trips through its checked decoder"
-      );
+      check(ReleaseSystems.covering((value:String)) == value,
+        "Every EPS covering vocabulary value round-trips through its checked decoder");
       source.epsCovering.kind = value;
-      check(
-        ReleaseSystems.copy(source).epsCovering.kind == value,
-        "Every EPS covering token survives the complete raw codec"
-      );
+      check(ReleaseSystems.copy(source).epsCovering.kind == value,
+        "Every EPS covering token survives the complete raw codec");
     }
     rejects(() -> ReleaseSystems.safety({kind: "probably-safe"}), "Unknown EPS release safety");
     rejects(() -> ReleaseSystems.covering("paint"), "Unknown EPS covering kind");
     var raw:Dynamic = ReleaseSystems.record(source);
     raw.agent.coats = 0;
     rejects(() -> ReleaseSystems.snapshot(raw), "Invalid release coat count");
-    raw = haxe.Json.parse(StringTools.replace(
-      haxe.Json.stringify(ReleaseSystems.record(source)),
+    raw = haxe.Json.parse(StringTools.replace(haxe.Json.stringify(ReleaseSystems.record(source)),
       '"coats":5',
-      '"coats":1.5'
-    ));
+      '"coats":1.5'));
     rejects(() -> ReleaseSystems.snapshot(raw), "Invalid release coat count");
     raw = ReleaseSystems.record(source);
     raw.agent.drySeconds = {kind: "known", value: -1};

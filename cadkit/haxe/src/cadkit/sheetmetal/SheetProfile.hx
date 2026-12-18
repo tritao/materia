@@ -8,10 +8,8 @@ import cadkit.sketch.ProfileRegion;
 /** One solved sketch region mapped exactly into a parallel sheet-wall frame, preserving authored curve identities. */
 class SheetProfile {
   public static function region(region:ProfileRegion, source:Plane, target:Plane):WallOutline {
-    if (Math.abs(source.normal.dot(target.normal)) < 1 - 1e-9) throw new SheetDiagnosis(
-      "sheet.cut-plane",
-      "Sketch and wall planes must be parallel"
-    );
+    if (Math.abs(source.normal.dot(target.normal)) < 1 - 1e-9) throw new SheetDiagnosis("sheet.cut-plane",
+      "Sketch and wall planes must be parallel");
     var outer = loop(region.outer(), source, target, false);
     var holes = [for (curves in region.holes()) loop(curves, source, target, true)];
     var identities = [outer.identities];
@@ -20,10 +18,8 @@ class SheetProfile {
   }
   /** Rigid mapping of an authored developed region, with identities independent of contour order. */
   public static function transform(outline:WallOutline, source:Plane, target:Plane):WallOutline {
-    if (Math.abs(source.normal.dot(target.normal)) < 1 - 1e-9) throw new SheetDiagnosis(
-      "sheet.cut-plane",
-      "Developed region planes must be parallel"
-    );
+    if (Math.abs(source.normal.dot(target.normal)) < 1 - 1e-9) throw new SheetDiagnosis("sheet.cut-plane",
+      "Developed region planes must be parallel");
     var orientation = source.normal.dot(target.normal) > 0 ? 1 : -1;
     var mapped:Array<Array<Segment>> = [];
     var identities = outline.identities();
@@ -37,25 +33,21 @@ class SheetProfile {
         else {
           var c = segment.arcCenter();
           var center = point(new Vector(c.x, c.y), source, target);
-          segments.push(Segment.arc(
-            center,
+          segments.push(Segment.arc(center,
             segment.radius,
             Math.atan2(start.y - center.y, start.x - center.x),
-            segment.sweep * orientation
-          ));
+            segment.sweep * orientation));
         }
       }
       if (orientation < 0) {
         var reversed:Array<Segment> = [];
         var index = segments.length;
         while (index > 0) {
-          var segment = segments[-- index];
-          reversed.push(segment.isLine() ? Segment.line(segment.end, segment.start) : Segment.arc(
-            segment.arcCenter(),
+          var segment = segments[--index];
+          reversed.push(segment.isLine() ? Segment.line(segment.end, segment.start) : Segment.arc(segment.arcCenter(),
             segment.radius,
             segment.startAngle + segment.sweep,
-            -segment.sweep
-          ));
+            -segment.sweep));
         }
         segments = reversed;
         identities[mapped.length].reverse();
@@ -65,9 +57,9 @@ class SheetProfile {
     }
     return new WallOutline(mapped[0], mapped.slice(1), identities, origins);
   }
-  static function loop(curves:Array<ProfileCurve>, source:Plane, target:Plane, clockwise:Bool): {
-    segments: Array<Segment>,
-    identities: Array<String>
+  static function loop(curves:Array<ProfileCurve>, source:Plane, target:Plane, clockwise:Bool):{
+    segments:Array<Segment>,
+    identities:Array<String>
   } {
     var segments:Array<Segment> = [];
     var identities:Array<String> = [];
@@ -80,12 +72,10 @@ class SheetProfile {
       if (curve.center == null) segment = Segment.line(start, end);
       else {
         var center = point(curve.arcCenter(), source, target);
-        segment = Segment.arc(
-          center,
+        segment = Segment.arc(center,
           curve.radius,
           Math.atan2(start.y - center.y, start.x - center.x),
-          curve.sweep * orientation
-        );
+          curve.sweep * orientation);
       }
       segments.push(segment);
       identities.push("sketch:" + curve.entityId);
@@ -95,13 +85,11 @@ class SheetProfile {
       var reversed:Array<Segment> = [];
       var index = segments.length;
       while (index > 0) {
-        var segment = segments[-- index];
-        reversed.push(segment.isLine() ? Segment.line(segment.end, segment.start) : Segment.arc(
-          segment.arcCenter(),
+        var segment = segments[--index];
+        reversed.push(segment.isLine() ? Segment.line(segment.end, segment.start) : Segment.arc(segment.arcCenter(),
           segment.radius,
           segment.startAngle + segment.sweep,
-          -segment.sweep
-        ));
+          -segment.sweep));
       }
       identities.reverse();
       segments = reversed;

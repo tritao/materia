@@ -41,21 +41,17 @@ class DefinitionDefaultChange implements DocumentChange {
     afterRevision = ar;
   }
 
-  public function undo():Void document.restoreDefinitionDefault(
-    definition,
+  public function undo():Void document.restoreDefinitionDefault(definition,
     name,
     before,
     beforeRevision,
-    beforeEditedByUser
-  );
+    beforeEditedByUser);
 
-  public function redo():Void document.restoreDefinitionDefault(
-    definition,
+  public function redo():Void document.restoreDefinitionDefault(definition,
     name,
     after,
     afterRevision,
-    afterEditedByUser
-  );
+    afterEditedByUser);
 }
 
 class InstanceOverrideChange implements DocumentChange {
@@ -103,13 +99,11 @@ class DefinitionPropertyChange implements DocumentChange {
   final before:Null<TypedProperty>;
   final after:Null<TypedProperty>;
 
-  public function new(
-    document:Document,
-    definition:Definition,
-    name:String,
-    before:Null<TypedProperty>,
-    after:Null<TypedProperty>
-  ) {
+  public function new(document:Document,
+      definition:Definition,
+      name:String,
+      before:Null<TypedProperty>,
+      after:Null<TypedProperty>) {
     this.document = document;
     this.definition = definition;
     this.name = name;

@@ -7,14 +7,19 @@ class AssemblyLargePartsTests {
   static function check(v:Bool, s:String):Void {
     if (!v) throw s;
   }
-  static function fixture(count:Int):AssemblyDefinition return {schemaVersion: AssemblyDefinitionCodec.VERSION,
-    id: "hardware", lengthUnit: "mm", definitions: [{
+  static function fixture(count:Int):AssemblyDefinition return {
+    schemaVersion: AssemblyDefinitionCodec.VERSION,
+    id: "hardware",
+    lengthUnit: "mm",
+    definitions: [{
       id: "bolt",
       connectors: []
-    }], occurrences: [for (i in 0...count) {
-    id:"bolt" + i, definition:"bolt", initialPose:AssemblyFrames.identity()
-  }
-  ], joints:[]};
+    }],
+    occurrences: [for (i in 0...count) {
+      id: "bolt" + i, definition: "bolt", initialPose: AssemblyFrames.identity()
+    }],
+    joints: []
+  };
   public static function main():Void {
     var model = fixture(1001), roundtrip = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model));
     check(roundtrip.occurrences.length == 1001, "complete hardware survives codec round trip");
@@ -25,9 +30,8 @@ class AssemblyLargePartsTests {
     check(rejected, "oversize occurrence payload remains bounded");
     var many = fixture(1);
     many.definitions = [for (i in 0...AssemblyDefinitionCodec.MAX_PARTS) {
-      id:"definition" + i, connectors:[]
-    }
-    ];
+      id: "definition" + i, connectors: []
+    }];
     many.occurrences[0].definition = "definition0";
     AssemblyDefinitionCodec.validate(many);
     many.definitions.push({id: "overflow", connectors: []});
@@ -36,9 +40,8 @@ class AssemblyLargePartsTests {
     check(rejected, "oversize definition payload remains bounded");
     var connected = fixture(1);
     connected.definitions[0].connectors = [for (i in 0...AssemblyDefinitionCodec.MAX_CONNECTORS) {
-      name:"mount" + i, frame:AssemblyFrames.identity()
-    }
-    ];
+      name: "mount" + i, frame: AssemblyFrames.identity()
+    }];
     AssemblyDefinitionCodec.validate(connected);
     connected.definitions[0].connectors.push({name: "overflow", frame: AssemblyFrames.identity()});
     rejected = false;

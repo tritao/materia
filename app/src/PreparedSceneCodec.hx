@@ -11,7 +11,7 @@ import app.PreparedProjectPart;
 class PreparedSceneCodec {
   static inline var LIMIT:Int = 150000000;
   public static function decode(bytes:Bytes,
-    parts:Array<materia.project.SceneArtifact.SceneArtifactPart>):Array<PreparedProjectPart> {
+      parts:Array<materia.project.SceneArtifact.SceneArtifactPart>):Array<PreparedProjectPart> {
     if (bytes.length > LIMIT) throw "Prepared cache is too large";
     if (bytes.length < 40 || bytes.getInt32(0) != 0x5052544d) throw "Invalid prepared cache header";
     var end = bytes.length - 32;
@@ -83,8 +83,7 @@ class PreparedSceneCodec {
         id:part.id,
           materialId:part.physical.materialId, collisionWarning:part.physical.collisionWarning, hullCount:hull.length
       };
-    }
-    ];
+    }];
     var metadata = Bytes.ofString(Json.stringify(entries));
     var output = new BytesOutput();
     output.bigEndian = false;

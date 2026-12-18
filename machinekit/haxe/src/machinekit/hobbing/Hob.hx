@@ -55,41 +55,33 @@ class Hob extends MachineComponent {
   }
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
-    super(
-      "HOB-" + Dimension.format(v.number("outside")) + "-" + v.integer("gashes") + "-" + v.integer("starts"),
+    super("HOB-" + Dimension.format(v.number("outside")) + "-" + v.integer("gashes") + "-" + v.integer("starts"),
       "Conjugate rack hob; optional detailed relieved teeth",
       "carbide",
       false,
-      v
-    );
+      v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
     addFacet(new EngineeringMetadata(v));
-    addFacet(PrecisionErrors.fromValues(
-      v,
-      [{name: "radialRunout", unit: "mm"}, {name: "axialRunout", unit: "mm"}, {name: "profileError", unit: "mm"}]
-    ));
-    target = new GearSpec(
-      parameterNumber("module"),
+    addFacet(PrecisionErrors.fromValues(v,
+      [{name: "radialRunout", unit: "mm"}, {name: "axialRunout", unit: "mm"}, {name: "profileError", unit: "mm"}]));
+    target = new GearSpec(parameterNumber("module"),
       parameterCount("teeth"),
       parameterNumber("faceWidth"),
       new Involute(parameterNumber("pressureAngle")),
       false,
       parameterNumber("profileShift"),
       parameterNumber("cutterTipRadius"),
-      parameterNumber("tipFilletRadius")
-    );
-    design = new HobDesign(
-      ConjugateRack.of(target.profile()),
+      parameterNumber("tipFilletRadius"));
+    design = new HobDesign(ConjugateRack.of(target.profile()),
       parameterCount("starts"),
       parameterNumber("outside"),
       parameterCount("gashes"),
       parameterNumber("rake"),
-      parameterNumber("rootHeight")
-    );
+      parameterNumber("rootHeight"));
     if (parameterNumber("bore")
       >= design.pitchDiameter - 2 * design.rootHeight) throw "hob bore breaks into cutter roots";
     if (parameterNumber("landFraction") >= 0.95 || parameterNumber("reliefAngle") >= Math.PI / 6
@@ -110,58 +102,29 @@ class Hob extends MachineComponent {
     addConnector("centre", Axis, AssemblyFrames.axial(0, 0, parameterNumber("height") / 2));
   }
   /** Captures the supplied design and enough generating geometry for an exact recipe rebuild. */
-  public static function fromDesign(
-    design:HobDesign,
-    target:GearSpec,
-    length:Float = 40,
-    bore:Float = 16,
-    detailed:Bool = false,
-    renderTeeth:Bool = false
-  ):Hob {
+  public static function fromDesign(design:HobDesign,
+      target:GearSpec,
+      length:Float = 40,
+      bore:Float = 16,
+      detailed:Bool = false,
+      renderTeeth:Bool = false):Hob {
     if (target.internal) throw "hob tool part requires an external generating target";
-    var v = new ComponentValues().setBoolean("detailed", detailed).setBoolean("renderTeeth", renderTeeth).setNumber(
-      "outside",
-      design.outsideDiameter
-    ).setNumber(
-      "height",
-      length
-    ).setNumber(
-      "bore",
-      bore
-    ).setNumber(
-      "module",
-      target.module
-    ).setInteger(
-      "teeth",
-      target.teeth
-    ).setNumber(
-      "faceWidth",
-      target.faceWidth
-    ).setNumber(
-      "pressureAngle",
-      target.form.pressureAngle()
-    ).setNumber(
-      "profileShift",
-      target.profileShift
-    ).setNumber(
-      "cutterTipRadius",
-      target.cutterTipRadius
-    ).setNumber(
-      "tipFilletRadius",
-      target.tipFilletRadius
-    ).setInteger(
-      "starts",
-      design.starts
-    ).setInteger(
-      "gashes",
-      design.gashes
-    ).setNumber(
-      "rake",
-      design.rake
-    ).setNumber(
-      "rootHeight",
-      design.rootHeight
-    );
+    var v = new ComponentValues().setBoolean("detailed", detailed).setBoolean("renderTeeth",
+      renderTeeth).setNumber("outside",
+      design.outsideDiameter).setNumber("height",
+      length).setNumber("bore",
+      bore).setNumber("module",
+      target.module).setInteger("teeth",
+      target.teeth).setNumber("faceWidth",
+      target.faceWidth).setNumber("pressureAngle",
+      target.form.pressureAngle()).setNumber("profileShift",
+      target.profileShift).setNumber("cutterTipRadius",
+      target.cutterTipRadius).setNumber("tipFilletRadius",
+      target.tipFilletRadius).setInteger("starts",
+      design.starts).setInteger("gashes",
+      design.gashes).setNumber("rake",
+      design.rake).setNumber("rootHeight",
+      design.rootHeight);
     var result = new Hob(v);
     // Reject a target that happens to share module/angle but has a different recovered rack.
     for (g in 0...design.gashes) {
@@ -180,7 +143,8 @@ class Hob extends MachineComponent {
     if (parameterNumber("faceKeyWidth") == 0) return body;
     // End-face key, outside the plain centring bore; one slot, as specified for
     // the hob purchase. Width/depth are assumed pending the tool maker's sheet.
-    var box = cadkit.modeling.Part.box(parameterNumber("outside") / 2, parameterNumber("faceKeyWidth"), parameterNumber("faceKeyDepth") + 0.1),
+    var box = cadkit.modeling.Part.box(parameterNumber("outside") / 2, parameterNumber("faceKeyWidth"),
+      parameterNumber("faceKeyDepth") + 0.1),
       key = box.translated(new cadkit.modeling.Vector(parameterNumber("outside") / 4, 0, -0.1));
     box.close();
     // The detailed solid carries no names (HobSolid); its slot cut stays unnamed with it.

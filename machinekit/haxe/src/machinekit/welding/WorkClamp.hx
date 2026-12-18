@@ -28,12 +28,10 @@ class WorkClamp extends MachineComponent {
   public function new(ratedCurrentA:Float = 300, width:Float = 36, depth:Float = 24, height:Float = 20) {
     if (!(ratedCurrentA > 0)
       || !(width > 0) || !(depth > 0) || !(height > 0)) throw "Work clamp needs a positive rating and dimensions";
-    super(
-      'WELD-WORK-CLAMP-MAGNETIC-${Dimension.format(ratedCurrentA)}A',
+    super('WELD-WORK-CLAMP-MAGNETIC-${Dimension.format(ratedCurrentA)}A',
       'Magnetic work clamp, ${Dimension.format(ratedCurrentA)} A',
       "steel",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(NotSupplied, [
       machinekit.component.Procurement.ProcurementCodec.choice("contact", "magnetic"),
       machinekit.component.Procurement.ProcurementCodec.requirement("current", "A", ratedCurrentA)
@@ -52,7 +50,14 @@ class WorkClamp extends MachineComponent {
 
   override public function revisionFingerprint():Null<String> {
     var number = machinekit.component.ComponentNumberKey.encode;
-    return machinekit.component.BomRevision.fingerprint(["WorkClamp", materialSpec(), number(ratedCurrentA), number(width), number(depth), number(height)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([
+      "WorkClamp",
+      materialSpec(),
+      number(ratedCurrentA),
+      number(width),
+      number(depth),
+      number(height)
+    ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
 

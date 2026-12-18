@@ -17,11 +17,9 @@ class ParallelGripperFinger extends MachineComponent {
 
   public function new(spec:ParallelGripperSpec, side:Int = -1) {
     if (spec == null || (side != -1 && side != 1)) throw "Gripper finger needs its size row and side";
-    super(
-      'GRIPPER-${spec.size}-PAD-${spec.fingerWidth}x${spec.fingerDepth}x${spec.fingerLength}-SIDE-${side}',
+    super('GRIPPER-${spec.size}-PAD-${spec.fingerWidth}x${spec.fingerDepth}x${spec.fingerLength}-SIDE-${side}',
       "Assumed soft parallel-gripper contact finger",
-      "rubber"
-    );
+      "rubber");
     addFacet(new machinekit.component.ProcurementIntent(Make("moulding")));
     this.spec = spec;
     this.side = side;
@@ -44,8 +42,7 @@ class ParallelGripperFinger extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.robotics.parallel-gripper-finger",
+    return recipe.get(() -> new ComponentType("machinekit.robotics.parallel-gripper-finger",
       [
         ComponentRecipeSupport.count("size", 32),
         ComponentRecipeSupport.length("expectedPartWidth", 60),
@@ -56,54 +53,34 @@ class ParallelGripperFinger extends MachineComponent {
         ComponentRecipeSupport.optionalLength("fingerDepth"),
         ComponentRecipeSupport.optionalLength("fingerWidth")
       ],
-      v -> new ParallelGripperFinger(
-        new ParallelGripperSpec(
-          v.integer("size"),
-          v.number("expectedPartWidth"),
-          v.number("fingerLength"),
-          v.number("openingTravel"),
-          v.boolean("supportStep"),
-          v.optionalNumber("fingerDepth"),
-          v.optionalNumber("fingerWidth")
-        ),
-        v.token("side") == "left" ? -1 : 1
-      ),
-      true
-    ));
+      v -> new ParallelGripperFinger(new ParallelGripperSpec(v.integer("size"),
+      v.number("expectedPartWidth"),
+      v.number("fingerLength"),
+      v.number("openingTravel"),
+      v.boolean("supportStep"),
+      v.optionalNumber("fingerDepth"),
+      v.optionalNumber("fingerWidth")),
+      v.token("side") == "left" ? -1 : 1),
+      true));
   }
 
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     ParallelGripperFinger) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setInteger("size",
-    spec.size).setNumber(
-      "expectedPartWidth",
-      spec.expectedPartWidth
-    ).setNumber(
-      "fingerLength",
-      spec.fingerLength
-    ).setNumber(
-      "openingTravel",
-      spec.openingTravel
-    ).setToken(
-      "side",
-      side < 0 ? "left" : "right"
-    ).setBoolean(
-      "supportStep",
-      spec.supportStep
-    ).setNumber(
-      "fingerDepth",
-      spec.fingerDepth
-    ).setNumber(
-      "fingerWidth",
-      spec.fingerWidth
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    spec.size).setNumber("expectedPartWidth",
+    spec.expectedPartWidth).setNumber("fingerLength",
+    spec.fingerLength).setNumber("openingTravel",
+    spec.openingTravel).setToken("side",
+    side < 0 ? "left" : "right").setBoolean("supportStep",
+    spec.supportStep).setNumber("fingerDepth",
+    spec.fingerDepth).setNumber("fingerWidth",
+    spec.fingerWidth).setToken("material",
+    materialSpec());
 
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var w = spec.fingerWidth / 2, d = spec.fingerDepth / 2;
     var finger = b.label(b.boxBetween(-w, w, -d, d, 0, spec.fingerLength), "Finger");
     if (!spec.supportStep) return finger;
@@ -112,7 +89,8 @@ class ParallelGripperFinger extends MachineComponent {
     var toeLength = ParallelGripperSpec.FINGER_SUPPORT_STEP_PROJECTION;
     var toeCentreX =
       -side * (spec.fingerWidth / 2.0 + (ParallelGripperSpec.FINGER_SUPPORT_STEP_PROJECTION - overlap) / 2.0);
-    var toe = b.label(b.boxBetween(toeCentreX - toeWidth / 2, toeCentreX + toeWidth / 2, -d, d, spec.fingerLength, spec.fingerLength + toeLength),
+    var toe = b.label(b.boxBetween(toeCentreX - toeWidth / 2, toeCentreX + toeWidth / 2, -d, d, spec.fingerLength,
+      spec.fingerLength + toeLength),
       "Support step");
     return b.label(b.unionAll([finger, toe]), "Stepped finger");
   }

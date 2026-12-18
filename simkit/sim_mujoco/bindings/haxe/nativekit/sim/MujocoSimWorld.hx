@@ -15,10 +15,8 @@ class MujocoSimWorld {
     this.world = world;
   }
 
-  public function configureIntegration(substeps:Int, integrator:Int):Void world.configureIntegration(
-    substeps,
-    integrator
-  );
+  public function configureIntegration(substeps:Int, integrator:Int):Void world.configureIntegration(substeps,
+    integrator);
 
   public static function create(scene:Scene, ?options:SimWorldOptions):MujocoSimWorld {
     var desc = SimWorld.makeDescription(scene, options);
@@ -36,22 +34,19 @@ class MujocoSimWorld {
   public function createShapeCapsule(radius:Float, height:Float):Shape return world.createShapeCapsule(radius, height);
 
   public function createShapePlane(normalX:Float,
-    normalY:Float, normalZ:Float, offset:Float):Shape return world.createShapePlane(
-      normalX,
-      normalY,
-      normalZ,
-      offset
-    );
+      normalY:Float, normalZ:Float, offset:Float):Shape return world.createShapePlane(normalX,
+    normalY,
+    normalZ,
+    offset);
 
-  public function createBody(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape):Body return world.createBody(
-    node,
+  public function createBody(node:NodeId, motion:MotionType, mass:Float,
+      ?shape:Shape):Body return world.createBody(node,
     motion,
     mass,
-    shape
-  );
+    shape);
 
   public function createJoint(type:JointType,
-    bodyA:Body, bodyB:Body):Joint return world.createJoint(type, bodyA, bodyB);
+      bodyA:Body, bodyB:Body):Joint return world.createJoint(type, bodyA, bodyB);
 
   public function step():StepResult return world.step();
 

@@ -7,7 +7,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class EndEffectorFrames {
   /** Coordinates in a +Y connector basis expressed in a +Z robot basis. */
   public static function pointYToZ(x:Float,
-    y:Float, z:Float): {x: Float, y: Float, z: Float} return {x: x, y: -z, z: y};
+      y:Float, z:Float):{x:Float, y:Float, z:Float} return {x: x, y: -z, z: y};
 
   /** Change both connector-relative bases from MachineKit +Y to RobotKit +Z. */
   public static function approachYToZ(frame:AssemblyFrame):AssemblyFrame {

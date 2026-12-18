@@ -58,8 +58,8 @@ class FasteningRunReport {
     if (finished || screw == null || screw.length == 0 || result == null || result.fastening != fastening
       || attempt != attempts.length || attempt > 1 || result.outcome == ScrewdriverContract.NONE
       || !Math.isFinite(result.torqueNm) || result.torqueNm < 0 || !Math.isFinite(result.angle)
-      || result.angle < 0 || result.outcome < ScrewdriverContract.OK || result.outcome > ScrewdriverContract
-      .SCREW_LOST) throw "Fastening report needs an ordered measured attempt for its exact connection";
+      || result.angle < 0 || result.outcome < ScrewdriverContract.OK || result.outcome > ScrewdriverContract.SCREW_LOST)
+      throw "Fastening report needs an ordered measured attempt for its exact connection";
     for (previous in attempts) if (previous.screw == screw) throw "A replacement must be a new identified screw";
     attempts.push({
       attempt: attempt,

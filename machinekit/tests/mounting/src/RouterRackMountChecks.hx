@@ -19,10 +19,9 @@ class RouterRackMountChecks {
             b: b,
             designationA: machine.component(a).designation,
             designationB: machine.component(b).designation,
-            relative: materia.assembly.AssemblyFrames.compose(
-              materia.assembly.AssemblyFrames.inverse(machine.zeroPose(a)),
-              machine.zeroPose(b)
-            ),
+            relative: materia.assembly.AssemblyFrames
+              .compose(materia.assembly.AssemblyFrames.inverse(machine.zeroPose(a)),
+              machine.zeroPose(b)),
             parametersA: machine.component(a).values(),
             qualification: RackMountInterfaces.boundedMotionFit(machine, a, b)
           }));
@@ -32,10 +31,8 @@ class RouterRackMountChecks {
         if (bed != 2600 && bed != 3150) throw "Choose bed 2600 or 3150";
         var machine = new SheetRouter(new SheetRouterSpec(bed));
         machine.check().throwIfErrors();
-        if (mode == "model") SheetRouterRackMountExport.write(
-          machine,
-          'build/router-mount-implementation/model-' + Std.int(bed)
-        );
+        if (mode == "model") SheetRouterRackMountExport.write(machine,
+          'build/router-mount-implementation/model-' + Std.int(bed));
         else if (mode == "zero") RackMountClearanceChecks.atZero(machine, bed);
         else if (mode == "service") RackMountServiceChecks.run(machine, bed);
         else RackMountTravelChecks.run(machine, bed);

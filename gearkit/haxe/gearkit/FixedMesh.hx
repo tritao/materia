@@ -26,18 +26,16 @@ class FixedMesh {
       when its closest point is within `contactTolerance` mm of contact. `sectionLimit` keeps only teeth within that section
       angle of the major axis (default: all). It exists for the rigid planetary limit, where a 200/202 involute pair
       interferes away from the mesh zone, as every full-depth involute pair with a tooth difference of two does. */
-  public static function run(
-    spline:CircularSpline,
-    pair:StrainWavePair,
-    errors:MeshErrors,
-    thetaSamples:Int = 24,
-    thetaFrom:Float = 0.0,
-    thetaSpan:Float = -1.0,
-    pointSamples:Int = 64,
-    contactTolerance:Float = 0.001,
-    contactOffset:Float = 0.0,
-    sectionLimit:Float = 2.0
-  ):FixedMeshReport {
+  public static function run(spline:CircularSpline,
+      pair:StrainWavePair,
+      errors:MeshErrors,
+      thetaSamples:Int = 24,
+      thetaFrom:Float = 0.0,
+      thetaSpan:Float = -1.0,
+      pointSamples:Int = 64,
+      contactTolerance:Float = 0.001,
+      contactOffset:Float = 0.0,
+      sectionLimit:Float = 2.0):FixedMeshReport {
     var input = pair.input, zf = input.flexTeeth, zc = input.circularTeeth;
     if (spline.teeth != zc) throw "circular spline tooth count differs from the pair's";
     if (thetaSamples < 1) throw "need at least one wave-generator angle";
@@ -49,7 +47,8 @@ class FixedMesh {
     var kin = pair.kinematics;
     if (errors.camAmplitude != 0) {
       var rn = kin.deformation.neutralRadius;
-      kin = new StrainWaveKinematics(zf, zc, new WaveDeformation(Cams.make(input.cam, rn, input.w0() + errors.camAmplitude), rn));
+      kin = new StrainWaveKinematics(zf, zc,
+        new WaveDeformation(Cams.make(input.cam, rn, input.w0() + errors.camAmplitude), rn));
     }
     var pts = pair.boundary(pointSamples), n = pts.length;
     var regions = [for (p in pts) pair.profile.regionAt(p.radius())];
@@ -124,7 +123,8 @@ class FixedMesh {
         report.backlash.push(d - r);
         var dc = contacts(drive, spline, d, contactOffset, contactTolerance, regions, kin, theta, zf);
         report.driveContacts.push(dc);
-        report.reverseContacts.push(contacts(reverse, spline, r, contactOffset, contactTolerance, regions, kin, theta, zf));
+        report.reverseContacts.push(contacts(reverse, spline, r, contactOffset, contactTolerance, regions, kin, theta,
+          zf));
         var fl = 0, tp = 0, best = Math.POSITIVE_INFINITY, bestRegion = ToothRegion.Root;
         for (t in dc) {
           switch t.region {
@@ -180,13 +180,14 @@ class FixedMesh {
       report.firstContactTip = firstTip / resolved;
     }
     var pitchRadius = input.module * zc / 2;
-    if (report.rootBottoming > 1e-6) report.interference.push(
-      'kappa or cam amplitude too large for this circular spline: flexspline tips reach ${report.rootBottoming} mm past its root circle');
-    if (report.radialOverlap > 1e-6) report.interference.push(
-      'tooth tips overlap by ${report.radialOverlap} mm where no rotation can clear them (kappa or cam amplitude too small for this circular spline)');
-    if (resolved > 0 && report.backlashMin * pitchRadius < -(2 * spline.deviationBound + 1e-6)) report.interference.push(
-      'the free rotation range is negative: ${-report.backlashMin * pitchRadius} mm at the circular-spline pitch circle of overlap at its worst');
-    if (report.unresolved > 0) report.interference.push('${report.unresolved} of $thetaSamples angles have no contact angle within the search window');
+    if (report.rootBottoming > 1e-6) report.interference
+      .push('kappa or cam amplitude too large for this circular spline: flexspline tips reach ${report.rootBottoming} mm past its root circle');
+    if (report.radialOverlap > 1e-6) report.interference
+      .push('tooth tips overlap by ${report.radialOverlap} mm where no rotation can clear them (kappa or cam amplitude too small for this circular spline)');
+    if (resolved > 0 && report.backlashMin * pitchRadius < -(2 * spline.deviationBound + 1e-6)) report.interference
+      .push('the free rotation range is negative: ${-report.backlashMin * pitchRadius} mm at the circular-spline pitch circle of overlap at its worst');
+    if (report.unresolved > 0) report.interference
+      .push('${report.unresolved} of $thetaSamples angles have no contact angle within the search window');
     return report;
   }
 
@@ -201,7 +202,8 @@ class FixedMesh {
       bracket by growing steps, then bisect. `decreasing` says which way the sign changes. NaN if there is no sign change
       within +-window. While bisecting, points that cannot reach the surface anywhere in the bracket (clearance above the
       bracket half-width times `radius`, plus 10 um) are dropped from the set; they cannot change the sign. */
-  static function root(set:PointSet, spline:CircularSpline, offset:Float, decreasing:Bool, window:Float, radius:Float):Float {
+  static function root(set:PointSet, spline:CircularSpline, offset:Float, decreasing:Bool, window:Float,
+      radius:Float):Float {
     var pa = set.clear(spline, 0, offset, -1);
     var dir = pa == decreasing ? 1.0 : -1.0, step = 1e-6, a = 0.0, b = 0.0;
     while (true) {
@@ -222,17 +224,15 @@ class FixedMesh {
     return 0.5 * (a + b);
   }
 
-  static function contacts(
-    set:PointSet,
-    spline:CircularSpline,
-    psi:Float,
-    offset:Float,
-    tolerance:Float,
-    regions:Array<ToothRegion>,
-    kin:StrainWaveKinematics,
-    theta:Float,
-    zf:Int
-  ):Array<ToothContact> {
+  static function contacts(set:PointSet,
+      spline:CircularSpline,
+      psi:Float,
+      offset:Float,
+      tolerance:Float,
+      regions:Array<ToothRegion>,
+      kin:StrainWaveKinematics,
+      theta:Float,
+      zf:Int):Array<ToothContact> {
     var best = [for (_ in 0...zf) Math.POSITIVE_INFINITY], where = [for (_ in 0...zf) -1];
     for (k in 0...set.length()) {
       var c = at(spline, set.x[k], set.y[k], psi, set.side[k]) + offset, t = set.tooth[k];
@@ -283,7 +283,8 @@ private class PointSet {
       also drops the points whose clearance exceeds `cull`. */
   public function clear(spline:CircularSpline, psi:Float, offset:Float, cull:Float):Bool {
     if (x.length == 0) return true;
-    if (offender < x.length && FixedMesh.at(spline, x[offender], y[offender], psi, side[offender]) + offset <= 0) return false;
+    if (offender < x.length
+      && FixedMesh.at(spline, x[offender], y[offender], psi, side[offender]) + offset <= 0) return false;
     var keep:Array<Int> = [];
     for (k in 0...x.length) {
       var c = FixedMesh.at(spline, x[k], y[k], psi, side[k]) + offset;

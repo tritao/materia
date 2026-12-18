@@ -23,11 +23,11 @@ class WeldSeam implements Skill {
   public static inline var SENSOR_TIMEOUT:Float = 2.0;
 
   final localization:Localization;
-  final seam:Void -> WeldPlan;
+  final seam:Void->WeldPlan;
   final lifecycle = new SkillLifecycle();
   var silent:Float = 0.0;
 
-  public function new(runner:WeldRunner, localization:Localization, seam:Void -> WeldPlan, sensor:String) {
+  public function new(runner:WeldRunner, localization:Localization, seam:Void->WeldPlan, sensor:String) {
     if (runner == null || localization == null || seam == null || sensor == null
       || sensor.length == 0) throw "WeldSeam needs a runner, localization, a seam and the torch's weld sensor";
     this.runner = runner;
@@ -94,8 +94,7 @@ class WeldSeam implements Skill {
   }
 
   function fail(message:String):Void {
-    try runner.abort() catch (_:Dynamic) {
-    }
+    try runner.abort() catch (_:Dynamic) {}
     lifecycle.fail(message);
   }
 }

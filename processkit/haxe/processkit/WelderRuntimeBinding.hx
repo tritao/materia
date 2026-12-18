@@ -28,19 +28,15 @@ class WelderRuntimeBinding {
   public function update(now:Float, sourceTimestampNs:Int64):SensorFrame {
     try {
       if (!Math.isFinite(now) || now < 0.0 || Int64.compare(sourceTimestampNs,
-        Int64.ofInt(0)) < 0 || (previousTimestamp != null && Int64.compare(
-          sourceTimestampNs,
-          previousTimestamp
-        ) < 0)) throw "Welder observation clocks must be finite, nonnegative and monotonic";
+        Int64.ofInt(0)) < 0 || (previousTimestamp != null && Int64.compare(sourceTimestampNs,
+        previousTimestamp) < 0)) throw "Welder observation clocks must be finite, nonnegative and monotonic";
       var reading = binding.update(now, runtime.channelValue);
       var next = Int64.add(sequence, Int64.ofInt(1));
-      var frame = runtime.publishSensorFrameAndGet(
-        sensorId,
+      var frame = runtime.publishSensorFrameAndGet(sensorId,
         WeldSensor.values(reading),
         next,
         sourceTimestampNs,
-        sourceClockId
-      );
+        sourceClockId);
       sequence = next;
       previousTimestamp = sourceTimestampNs;
       return frame;

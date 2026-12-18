@@ -25,16 +25,14 @@ class LevenbergMarquardt {
   */
   public static inline var STATIONARY_RATIO:Float = 1e-4;
 
-  public static function solve(
-    problem:KinematicProblem,
-    seed:KinematicState,
-    ?maxIterations:Int = 100,
-    ?initialDamping:Float = 1e-3,
-    ?rankTolerance:Float = 1e-8,
-    ?translationScale:Float = 1.0,
-    ?workspace:SolverWorkspace,
-    ?levenberg:Bool = false
-  ):KinematicSolution {
+  public static function solve(problem:KinematicProblem,
+      seed:KinematicState,
+      ?maxIterations:Int = 100,
+      ?initialDamping:Float = 1e-3,
+      ?rankTolerance:Float = 1e-8,
+      ?translationScale:Float = 1.0,
+      ?workspace:SolverWorkspace,
+      ?levenberg:Bool = false):KinematicSolution {
     if (problem == null || seed == null
       || seed.model != problem.model) throw "Levenberg-Marquardt requires a problem and a seed state of its model";
     if (maxIterations <= 0 || !(initialDamping > 0.0)
@@ -141,15 +139,13 @@ class LevenbergMarquardt {
       }
     }
 
-    if (problem.satisfied()) return SolverSupport.finish(
-      problem,
+    if (problem.satisfied()) return SolverSupport.finish(problem,
       state,
       work,
       KinematicStatus.Converged,
       iterations,
       rankTolerance,
-      true
-    );
+      true);
     // Stationary test on the scaled gradient Jᵀe at the final state.
     for (k in 0...rows) for (j in 0...count) scaled[k * count + j] = jacobian[k * count + j] * scales[j];
     LinearAlgebra.normalEquationsDense(scaled, rows, count, residual, normal, rhs);

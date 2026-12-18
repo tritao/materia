@@ -20,15 +20,13 @@ typedef SvgMark = {
  */
 class PanelLayoutSvg {
   /** One footprint at a position, as an SVG element with the given style attributes. */
-  static function shape(
-    f:Footprint,
-    x:Float,
-    y:Float,
-    style:String,
-    px:Float -> String,
-    py:Float -> String,
-    len:Float -> String
-  ):String {
+  static function shape(f:Footprint,
+      x:Float,
+      y:Float,
+      style:String,
+      px:Float->String,
+      py:Float->String,
+      len:Float->String):String {
     var r = FootprintGeometry.resolve(f);
     var cx = x + r.dx, cy = y + r.dy;
     return switch r.shape {
@@ -56,15 +54,14 @@ class PanelLayoutSvg {
       var colour = c.source() == "assumed" ? "#c60" : "#06a";
       out.push(shape(c.keepOut(), c.x, c.y, 'fill="none" stroke="$colour" stroke-dasharray="4 3"', px, py, len));
       out.push(shape(c.cutout(), c.x, c.y, 'fill="#fff" stroke="$colour"', px, py, len));
-      for (hole in c.holes()) out
-        .push('<circle cx="${px(c.x + hole.x)}" cy="${py(c.y + hole.y)}" r="${len(hole.diameter / 2)}" fill="#fff" stroke="$colour"/>');
-      out
-        .push('<text x="${px(c.x)}" y="${py(c.y)}" text-anchor="middle" dominant-baseline="middle" fill="$colour">${c.id}</text>');
+      for (hole in c.holes())
+        out.push('<circle cx="${px(c.x + hole.x)}" cy="${py(c.y + hole.y)}" r="${len(hole.diameter / 2)}" fill="#fff" stroke="$colour"/>');
+      out.push('<text x="${px(c.x)}" y="${py(c.y)}" text-anchor="middle" dominant-baseline="middle" fill="$colour">${c.id}</text>');
     }
     if (marks != null) for (m in marks) {
       var fill = m.filled ? "#090" : "#fff";
-      if (m.height > 0) out
-        .push('<rect x="${px(m.x - m.size / 2)}" y="${py(m.y + m.height / 2)}" width="${len(m.size)}" height="${len(m.height)}" fill="$fill" stroke="#090"/>');
+      if (m.height > 0)
+        out.push('<rect x="${px(m.x - m.size / 2)}" y="${py(m.y + m.height / 2)}" width="${len(m.size)}" height="${len(m.height)}" fill="$fill" stroke="#090"/>');
       else out.push('<circle cx="${px(m.x)}" cy="${py(m.y)}" r="${len(m.size / 2)}" fill="$fill" stroke="#090"/>');
     }
     out.push('</svg>');

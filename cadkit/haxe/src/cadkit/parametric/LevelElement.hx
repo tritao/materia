@@ -9,14 +9,12 @@ class LevelElement extends Element {
   public var offset(default, null):Float;
   public var relativeTo(default, null):Null<ElementReference>;
 
-  public function new(
-    document:Document,
-    id:ElementId,
-    name:String,
-    elevation:Float,
-    offset:Float = 0,
-    ?relativeTo:ElementReference
-  ) {
+  public function new(document:Document,
+      id:ElementId,
+      name:String,
+      elevation:Float,
+      offset:Float = 0,
+      ?relativeTo:ElementReference) {
     super(document, id, name, ElementKind.Level);
     if (!Math.isFinite(elevation)
       || !Math.isFinite(offset)) throw new ParametricError("level elevations must be finite");
@@ -24,10 +22,8 @@ class LevelElement extends Element {
     this.offset = offset;
     this.relativeTo = relativeTo;
   }
-  public function setElevation(value:Float, unit:String = "mm"):Void document.setLevelElevation(
-    this,
-    UnitConversion.toCanonical(value, "length", unit)
-  );
+  public function setElevation(value:Float, unit:String = "mm"):Void document.setLevelElevation(this,
+    UnitConversion.toCanonical(value, "length", unit));
   public function restoreElevation(value:Float):Void {
     elevation = value;
     document.datumChanged(this);

@@ -15,7 +15,7 @@ import haxeon.ui.widgets.text.Text;
 class EnclosureGuardPanel {
   /** Design previews edit the document pose; they never create a simulation or grant cut permission. */
   public static function preview(session:app.ProjectDocumentSession,
-    editable:Bool, set:(String, Float) -> Void):Null<View> {
+      editable:Bool, set:(String, Float) -> Void):Null<View> {
     var motion = session.machineMotion, config = motion == null ? null : motion.enclosureGuard;
     if (config == null) return null;
     var axes = app.MachineControlModel.axes(session).filter(a -> a.id == config.doorJoint);
@@ -26,22 +26,16 @@ class EnclosureGuardPanel {
     style.childGap = 6;
     var open = new Button("Open door", null, () -> set(config.doorJoint, config.stroke * 1000), editable && !opened);
     var close = new Button("Close door", null, () -> set(config.doorJoint, 0), editable && !closed);
-    return new Column(
-      [
-        new Keyed("heading", new Text("ENCLOSURE · DESIGN PREVIEW")),
-        new Keyed("status", new Text('Door ${opened?"open":closed?"closed":"partly open"}')),
-        new Keyed(
-          "actions",
-          new Row([new Keyed("open", open), new Keyed("close", close)], style)
-        ),
-        new Keyed(
-          "hint",
-          new Text(editable ? "Preview geometry only. Press Play for guarded operation."
-      : "Stop simulation or release project control to preview the doors.")
-    )
+    return new Column([
+      new Keyed("heading", new Text("ENCLOSURE · DESIGN PREVIEW")),
+      new Keyed("status", new Text('Door ${opened?"open":closed?"closed":"partly open"}')),
+      new Keyed("actions",
+        new Row([new Keyed("open", open), new Keyed("close", close)], style)),
+      new Keyed("hint",
+        new Text(editable ? "Preview geometry only. Press Play for guarded operation."
+        : "Stop simulation or release project control to preview the doors."))
     ],
-      style
-    );
+      style);
   }
 
   public static function build(simulation:ApplicationSimulation, context:BuildContext):Null<View> {
@@ -51,9 +45,8 @@ class EnclosureGuardPanel {
     style.width = LayoutAxis.grow();
     style.childGap = 6;
     var controls:Array<Keyed> = [];
-    function action(label:String, key:String, enabled:Bool, run:Void -> Void):Void {
-      var button = new Button(label, null, () -> simulation.control(run), enabled
-      );
+    function action(label:String, key:String, enabled:Bool, run:Void->Void):Void {
+      var button = new Button(label, null, () -> simulation.control(run), enabled);
       controls.push(new Keyed(key, button));
     }
     action("Open door", "guard-open", s.canOpen, guard.requestOpen);
@@ -70,13 +63,12 @@ class EnclosureGuardPanel {
     ];
     if (s.canResume) {
       rows.push(new Keyed("resume", new Button("Resume simulation", null, simulation.start)));
-      rows.push(new Keyed(
-        "hint",
-        new Text("Resuming samples feedback and enables guarded door operation. Start cut remains a separate action.")
-      ));
+      rows.push(new Keyed("hint",
+        new Text("Resuming samples feedback and enables guarded door operation. Start cut remains a separate action.")));
     }
     if (s.canResetSimulation) {
-      var reset = new Button("Reset simulation", null, () -> {simulation.reset();
+      var reset = new Button("Reset simulation", null, () -> {
+        simulation.reset();
       });
       rows.push(new Keyed("reset-simulation", reset));
     }

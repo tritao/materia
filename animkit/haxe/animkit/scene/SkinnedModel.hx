@@ -79,19 +79,15 @@ class SkinnedModel {
 
   function geometryData(index:Int, bounds:Array<Float>):GeometryData {
     var vertexCount = instance.asset.primitives[index].vertexCount;
-    var data = new GeometryData().addStream(
-      NksceneVertexSemantic.Position,
+    var data = new GeometryData().addStream(NksceneVertexSemantic.Position,
       NksceneVertexFormat.Float32x3,
       instance.readPositions(index),
       vertexCount,
-      12
-    ).addStream(
-      NksceneVertexSemantic.Normal,
+      12).addStream(NksceneVertexSemantic.Normal,
       NksceneVertexFormat.Float32x3,
       instance.readNormals(index),
       vertexCount,
-      12
-    );
+      12);
     var uv = texcoords[index];
     if (uv != null) data.addStream(NksceneVertexSemantic.Texcoord0, NksceneVertexFormat.Float32x2, uv, vertexCount, 8);
     data.setIndexBuffer(indices[index], instance.asset.primitives[index].indexCount);
@@ -119,17 +115,15 @@ class SkinnedModel {
     for (source in asset.materials) {
       var color = source.baseColor;
       var material = new MaterialData().setBaseColor(color[0],
-        color[1], color[2], color[3]).setMetallic(source.metallic).setRoughness(source.roughness).setEmissive(
-          source.emissive[0],
-          source.emissive[1],
-          source.emissive[2]
-        ).setAlphaMode(source.alphaMode).setDoubleSided(source.doubleSided);
+        color[1], color[2],
+        color[3]).setMetallic(source.metallic).setRoughness(source.roughness).setEmissive(source.emissive[0],
+        source.emissive[1],
+        source.emissive[2]).setAlphaMode(source.alphaMode).setDoubleSided(source.doubleSided);
       if (source.alphaMode == ALPHA_MASK) material.setAlphaCutoff(source.alphaCutoff);
       if (source.alphaMode == ALPHA_BLEND) material.setOpaque(false);
-      if (source.baseColorImage >= 0 && textures[source.baseColorImage] != null) material.setBaseColorTexture(
-        textures[source.baseColorImage],
-        sampler
-      );
+      if (source.baseColorImage >= 0
+        && textures[source.baseColorImage] != null) material.setBaseColorTexture(textures[source.baseColorImage],
+        sampler);
       data.push(material);
     }
     return data.length == 0 ? [] : scene.createMaterialBatch(data);

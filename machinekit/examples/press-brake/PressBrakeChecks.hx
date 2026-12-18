@@ -24,10 +24,8 @@ class PressBrakeChecks {
       var presentation = PressBrakePreview.presentation(press, definition);
       if (presentation.views.length != 3
         || presentation.procedures[0].steps.length != 3) throw "Press setup review lost its views or steps";
-      materia.presentation.PresentationCodec.decode(
-        definition,
-        materia.presentation.PresentationCodec.encode(definition, presentation)
-      );
+      materia.presentation.PresentationCodec.decode(definition,
+        materia.presentation.PresentationCodec.encode(definition, presentation));
       if (materia.assembly.AssemblyDefinitionCodec.encode(definition)
         != before) throw "Setup review changed the engineering press";
     }
@@ -51,8 +49,7 @@ class PressBrakeChecks {
     var recipeFixture = new MachineAssembly();
     recipeFixture.addComponent("finger", new GaugeFinger());
     recipeFixture.addComponent("base", new GaugeFinger());
-    recipeFixture.addMateOnAxis(
-      "contact-hinge",
+    recipeFixture.addMateOnAxis("contact-hinge",
       "revolute",
       "base",
       "mount",
@@ -60,25 +57,20 @@ class PressBrakeChecks {
       "mount",
       {x: -1, y: 0, z: 0},
       0,
-      {lower: -GaugeFinger.DROP_ANGLE, upper: 0, velocity: null, effort: null, overtravel: GaugeFinger.OVERTRAVEL}
-    );
+      {lower: -GaugeFinger.DROP_ANGLE, upper: 0, velocity: null, effort: null, overtravel: GaugeFinger.OVERTRAVEL});
     recipeFixture.setPassive("contact-hinge");
     recipeFixture.setJointStop("contact-hinge", GaugeFinger.stopResponse());
-    recipeFixture.addSwitch(
-      "contact-observed",
+    recipeFixture.addSwitch("contact-observed",
       "contact-hinge",
       {lower: -GaugeFinger.SWITCH_WINDOW, upper: GaugeFinger.OVERTRAVEL, velocity: null, effort: null},
-      0
-    );
+      0);
     var rebuilt = MachineAssembly.decode(recipeFixture.encode());
     rebuilt.addTo(new AssemblyModel("mm"), "");
     var invalidObserved = MachineAssembly.decode(recipeFixture.encode());
-    invalidObserved.addSwitch(
-      "outside-observed",
+    invalidObserved.addSwitch("outside-observed",
       "contact-hinge",
       {lower: GaugeFinger.OVERTRAVEL * 2, upper: GaugeFinger.OVERTRAVEL * 3, velocity: null, effort: null},
-      0
-    );
+      0);
     var rejectedObservation = false;
     try invalidObserved.addTo(new AssemblyModel("mm"), "") catch (_:Dynamic) rejectedObservation = true;
     if (!rejectedObservation) throw "Switch outside declared observed travel was accepted";
@@ -86,32 +78,25 @@ class PressBrakeChecks {
     if (stopped == null) throw "Saved contact hinge lost its mechanical stop";
     near(stopped.timeConstantSec, GaugeFinger.stopResponse().timeConstantSec, "Saved contact hinge stop response");
     var contact = rebuilt.components()[0].component.simulationContact();
-    if (contact == null || contact.filter != materia
-      .project.SceneContactFilter.PairsAndEnvironment) throw "Saved gauge finger lost its authored contact surface";
-    near(
-      contact.contactTimeConstant,
+    if (contact == null || contact.filter != materia.project.SceneContactFilter.PairsAndEnvironment)
+      throw "Saved gauge finger lost its authored contact surface";
+    near(contact.contactTimeConstant,
       GaugeFinger.stopResponse().timeConstantSec,
-      "Saved gauge finger contact compliance"
-    );
-    var tallest = new ToolLayout(
-      1600,
-      [new ToolStation(
-        "four-V",
-        new ToolRow([new ToolSegment(Punch(ToolingCatalogue.gooseneck()), 200)], []),
-        new ToolRow([new ToolSegment(FourV(ToolingCatalogue.fourV(), 0), 200)], []),
-        700
-      )]
-    );
+      "Saved gauge finger contact compliance");
+    var tallest = new ToolLayout(1600,
+      [new ToolStation("four-V",
+      new ToolRow([new ToolSegment(Punch(ToolingCatalogue.gooseneck()), 200)], []),
+      new ToolRow([new ToolSegment(FourV(ToolingCatalogue.fourV(), 0), 200)], []),
+      700)]);
     for (variant in 0...4) {
       var withR = variant != 0;
       var press = new PressBrake(withR, variant == 2 ? tallest : null, null, variant == 3 ? 30 : 300);
       press.validate();
 
-      var geometry = PressGeometry.of(press), reference = PressGeometry.reference(
-        press.toolLayout,
-        withR,
-        press.fingerHalfSpacing
-      );
+      var geometry = PressGeometry.of(press),
+        reference = PressGeometry.reference(press.toolLayout,
+          withR,
+          press.fingerHalfSpacing);
       near(geometry.bedLength, reference.bedLength, "Derived bed length");
       near(geometry.bedTopHeight, reference.bedTopHeight, "Derived bed top");
       near(geometry.openHeight, reference.openHeight, "Derived open mount separation");
@@ -121,11 +106,9 @@ class PressBrakeChecks {
       near(geometry.backgaugeX.upper, reference.backgaugeX.upper, "Derived X travel");
       near(geometry.backgaugeR.upper, reference.backgaugeR.upper, "Derived R travel");
       checkEnvelope(geometry.ramEnvelope, reference.ramEnvelope, "Derived ram bounds");
-      for (i in 0...geometry.fingers().length) checkEnvelope(
-        geometry.fingers()[i],
+      for (i in 0...geometry.fingers().length) checkEnvelope(geometry.fingers()[i],
         reference.fingers()[i],
-        "Derived finger bounds"
-      );
+        "Derived finger bounds");
       for (i in 0...geometry.fingerContacts().length) {
         var actual = geometry.fingerContacts()[i], expected = reference.fingerContacts()[i];
         if (actual.id != expected.id) throw "Derived finger contact identity";
@@ -199,11 +182,9 @@ class PressBrakeChecks {
         near(state.worldPose("guideRight").z, state.worldPose("guideLeft").z, "Torsion-bar equality");
         near(state.worldConnector("ram", "tool-mount").z, press.bedHeight + press.openHeight - travel, "Ram mount");
         near(state.worldConnector("fingerLeft", "contact").y, travel * 5, "Backgauge distance");
-        near(
-          state.worldConnector("fingerRight", "contact").z,
+        near(state.worldConnector("fingerRight", "contact").z,
           press.gaugeBaseHeight + (withR ? travel * 1.2 : 0),
-          "Backgauge lift"
-        );
+          "Backgauge lift");
         near(state.worldPose("depthStop").z, press.bedHeight + press.openHeight - travel, "Independent depth stop");
       }
     }
@@ -212,12 +193,10 @@ class PressBrakeChecks {
   static function checkCapacityAndFrame(press:PressBrake, geometry:PressGeometry):Void {
     var process = new AirBending();
     for (station in press.toolLayout.stations()) {
-      var prediction = process.predict(
-        SheetDemoParts.materialA(),
+      var prediction = process.predict(SheetDemoParts.materialA(),
         station.processTooling(),
         Math.PI / 2,
-        geometry.bedLength
-      );
+        geometry.bedLength);
       if (prediction.force * 1000 > geometry.capacityN) throw "Full-bed material-A bend exceeds frame capacity";
       var contact = geometry.station(station.id);
       if (prediction.depth > geometry.ramTravel.upper - (contact.openTipHeight

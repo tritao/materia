@@ -16,12 +16,10 @@ class ProjectMateDrag implements SceneAssemblyDrag {
   var moved = false;
   var finished = false;
 
-  public function new(
-    session:ProjectDocumentSession,
-    drag:AssemblyMateDrag,
-    before:AssemblyStateRecord,
-    metresPerUnit:Float
-  ) {
+  public function new(session:ProjectDocumentSession,
+      drag:AssemblyMateDrag,
+      before:AssemblyStateRecord,
+      metresPerUnit:Float) {
     this.session = session;
     this.drag = drag;
     this.before = before;
@@ -29,8 +27,7 @@ class ProjectMateDrag implements SceneAssemblyDrag {
     currentTarget = grabbedPoint();
   }
 
-  public function setFreeDetents(free:Bool):Void {
-  }
+  public function setFreeDetents(free:Bool):Void {}
 
   public function update(x:Float, y:Float, z:Float):Void {
     if (finished) return;

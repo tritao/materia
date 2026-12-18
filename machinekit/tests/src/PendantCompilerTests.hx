@@ -44,8 +44,9 @@ class PendantCompilerTests {
     var path = vectorPath(name);
     if (Sys.getEnv("PENDANT_VECTORS") == "write") File.saveContent(path, content);
     else if (!FileSystem.exists(path) || File.getContent(path)
-      != content) throw 'Compiled output differs from operator_link/vectors/$name.txt; run with PENDANT_VECTORS=write after reviewing:\n'
-      + content;
+      != content)
+      throw 'Compiled output differs from operator_link/vectors/$name.txt; run with PENDANT_VECTORS=write after reviewing:\n'
+        + content;
   }
 
   public static function run():Void {
@@ -87,16 +88,14 @@ class PendantCompilerTests {
       || record.rule_reason[0] != 0 || record.rule_reason[1] != 0 || record.rule_axis[2] != 0) throw "Rules";
     if (hobber.reasons.length != 1 || hobber.labels.length != 14) throw "Reasons and labels";
     if (record.spindle_key != 1 || record.has_spindle != 1 || record.timeout_ms != 50) throw "Spindle key and timeout";
-    var plain = new OperatorProfile(
-      "plain",
+    var plain = new OperatorProfile("plain",
       [new OperatorAxis("x", "X")],
       ["x", null, null, null, null, null, null, null, null, null, null],
       [new OperatorKey(Unused, ""), new OperatorKey(Unused, ""), new OperatorKey(Unused, "")],
       [Auto, Jog],
       false,
       false,
-      []
-    );
+      []);
     var none = PendantCompiler.compile(plain, [1, 10, 100], 50, 250);
     if (PendantProfile.decode(none.profile).spindle_key != 255) throw "No spindle key";
     var same = PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [1, 10, 100], 50, 250);

@@ -81,7 +81,7 @@ class SweptRemoval {
     }
   }
 
-  static function boundarySweep(part:Part, delta:Vector, strict:Bool): {part: Part, complete: Bool} {
+  static function boundarySweep(part:Part, delta:Vector, strict:Bool):{part:Part, complete:Bool} {
     var complete = true;
     if (delta.length() < 1e-8) throw "Removal displacement must be nonzero";
     var pieces:Array<Part> = [];
@@ -93,11 +93,9 @@ class SweptRemoval {
         var kind = face.surfaceKind();
         try {
           if (face.surfaceKind() == CadKit.SurfaceKind.Plane) {
-            if (Math.abs(Vector.fromNative(face.faceNormal()).dot(delta.normalized())) > 1e-10) prism(
-              face,
+            if (Math.abs(Vector.fromNative(face.faceNormal()).dot(delta.normalized())) > 1e-10) prism(face,
               delta,
-              pieces
-            );
+              pieces);
           } else if (face.surfaceKind() == CadKit.SurfaceKind.Cone) {
             var axis = Vector.fromNative(face.faceAxis().get_direction()).normalized();
             if (axis.cross(delta.normalized()).length() <= 1e-10) prism(face, delta, pieces);
@@ -160,15 +158,16 @@ class SweptRemoval {
     // Exact broad phase: disjoint bounds cannot contain a positive-volume intersection.
     // Accepted pairs use boundary-face sweeps and exact boolean intersections.
     function meets(a:Part, b:Part):Bool {
-      var x = a.shape.bounds(), y = b.shape.bounds(), al = Vector.fromNative(x.get_min()),
-        ah = Vector.fromNative(x.get_max()), bl = Vector.fromNative(y.get_min()), bh = Vector.fromNative(y.get_max());
-      return Math.min(ah.x, bh.x) > Math.max(al.x, bl.x) && Math.min(ah.y, bh.y) > Math.max(al.y, bl.y) && Math.min(
-        ah.z,
-        bh.z
-      ) > Math.max(
-        al.z,
-        bl.z
-      );
+      var x = a.shape.bounds(),
+        y = b.shape.bounds(),
+        al = Vector.fromNative(x.get_min()),
+        ah = Vector.fromNative(x.get_max()),
+        bl = Vector.fromNative(y.get_min()),
+        bh = Vector.fromNative(y.get_max());
+      return Math.min(ah.x, bh.x) > Math.max(al.x, bl.x) && Math.min(ah.y, bh.y) > Math.max(al.y, bl.y)
+        && Math.min(ah.z,
+        bh.z) > Math.max(al.z,
+        bl.z);
     }
     for (i in 0...members.length) for (j in i + 1...members.length) {
       if (!meets(members[i].part, members[j].part)) continue;
@@ -180,30 +179,23 @@ class SweptRemoval {
       var bounds = a.part.shape.bounds();
       var lo = Vector.fromNative(bounds.get_min());
       var hi = Vector.fromNative(bounds.get_max());
-      var outerLo = new Vector(
-        Math.min(lo.x, lo.x + delta.x),
+      var outerLo = new Vector(Math.min(lo.x, lo.x + delta.x),
         Math.min(lo.y, lo.y + delta.y),
-        Math.min(lo.z, lo.z + delta.z)
-      );
-      var outerHi = new Vector(
-        Math.max(hi.x, hi.x + delta.x),
+        Math.min(lo.z, lo.z + delta.z));
+      var outerHi = new Vector(Math.max(hi.x, hi.x + delta.x),
         Math.max(hi.y, hi.y + delta.y),
-        Math.max(hi.z, hi.z + delta.z)
-      );
-      var candidates = members.filter(b -> {if (b.id == a.id) return false;
-      var bb = b.part.shape.bounds();
-      var bl = Vector.fromNative(bb.get_min()), bh = Vector.fromNative(bb.get_max());
-      var upperVolume = Math.max(0, Math.min(outerHi.x, bh.x) - Math.max(outerLo.x, bl.x)) * Math.max(
-        0,
-        Math.min(outerHi.y, bh.y) - Math.max(outerLo.y, bl.y)
-      ) * Math.max(
-        0,
-        Math.min(outerHi.z, bh.z) - Math.max(outerLo.z, bl.z)
-      );
-      return upperVolume > contactVolumeToleranceMm3;
+        Math.max(hi.z, hi.z + delta.z));
+      var candidates = members.filter(b -> {
+        if (b.id == a.id) return false;
+        var bb = b.part.shape.bounds();
+        var bl = Vector.fromNative(bb.get_min()), bh = Vector.fromNative(bb.get_max());
+        var upperVolume = Math.max(0, Math.min(outerHi.x, bh.x) - Math.max(outerLo.x, bl.x)) * Math.max(0,
+          Math.min(outerHi.y, bh.y) - Math.max(outerLo.y, bl.y)) * Math.max(0,
+          Math.min(outerHi.z, bh.z) - Math.max(outerLo.z, bl.z));
+        return upperVolume > contactVolumeToleranceMm3;
       });
       if (candidates.length == 0) continue;
-      var swept: {part: Part, complete: Bool};
+      var swept:{part:Part, complete:Bool};
       try swept = boundarySweep(a.part,
         delta, false) catch (error:Dynamic) throw 'Removal sweep ${a.id}: ' + Std.string(error);
       var outer:Null<Part> = null;
@@ -213,9 +205,9 @@ class SweptRemoval {
           var box = Part.box(size.x, size.y, size.z);
           try outer = box.translated(new Vector((outerLo.x + outerHi.x) / 2,
             (outerLo.y + outerHi.y) / 2, outerLo.z)) catch (e:Dynamic) {
-            box.close();
-            throw e;
-          }
+              box.close();
+              throw e;
+            }
           box.close();
         }
         for (b in candidates) {
@@ -224,8 +216,8 @@ class SweptRemoval {
           if (outer != null && intersectionVolume(outer, b.part) <= contactVolumeToleranceMm3) continue;
           var volume = intersectionVolume(swept.part, b.part);
           if (volume > contactVolumeToleranceMm3) blocking.push({movingId: a.id, blockerId: b.id});
-          else if (!swept
-            .complete) throw 'Unsupported removal relation ${a.id}/${b.id}: unsupported boundary surface prevents certification';
+          else if (!swept.complete)
+            throw 'Unsupported removal relation ${a.id}/${b.id}: unsupported boundary surface prevents certification';
         }
         swept.part.close();
         if (outer != null) outer.close();
@@ -235,8 +227,9 @@ class SweptRemoval {
         throw e;
       }
     }
-    blocking.sort((a, b) -> {var moving = Reflect.compare(a.movingId, b.movingId);
-    return moving == 0 ? Reflect.compare(a.blockerId, b.blockerId) : moving;
+    blocking.sort((a, b) -> {
+      var moving = Reflect.compare(a.movingId, b.movingId);
+      return moving == 0 ? Reflect.compare(a.blockerId, b.blockerId) : moving;
     });
     var order = PanelAssemblyPlan.topological(ids, blocking), assembly = order.copy();
     assembly.reverse();

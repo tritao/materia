@@ -16,16 +16,14 @@ class HobbingForceSample {
   public final tableTorqueBound:Float;
   public final power:Float;
   public final energy:Float;
-  public function new(
-    pass:GashPass,
-    volume:Float,
-    travel:Float,
-    radius:Float,
-    workRadius:Float,
-    edgeWidth:Float,
-    pressureAngle:Float,
-    material:KienzleMaterial
-  ) {
+  public function new(pass:GashPass,
+      volume:Float,
+      travel:Float,
+      radius:Float,
+      workRadius:Float,
+      edgeWidth:Float,
+      pressureAngle:Float,
+      material:KienzleMaterial) {
     for (v in [volume,
       travel, radius, workRadius, edgeWidth, pressureAngle]) if (!Math.isFinite(v)) throw "non-finite force input";
     if (volume < 0 || travel < 0 || radius <= 0 || workRadius <= 0 || edgeWidth <= 0 || pressureAngle < 0

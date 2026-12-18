@@ -10,10 +10,9 @@ class MillMoldSuite {
       MillMoldChecks.columnPlan(frame);
       return;
     }
-    var p = small ? CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document()) : CastingMoldCad.plan(
-      MillMoldSetup.document(frame),
-      MillMoldSetup.options(frame)
-    );
+    var p = small ? CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document())
+      : CastingMoldCad.plan(MillMoldSetup.document(frame),
+      MillMoldSetup.options(frame));
     var review = CastingMoldCad.review(p);
     if (!small && Sys.args().indexOf("--assembly-only") < 0) MillMoldChecks.run(frame, p, review);
     var scene = machinekit.assembly.AssemblyPreview.scene(CastingMoldCad.assembly(p), "casting-presentation");
@@ -80,30 +79,24 @@ class MillMoldSuite {
       poses.set(part.id, part.initialPose);
     }
     var cursor = materia.presentation.PresentationEvaluator.reset(scene.presentation);
-    cursor = new materia.presentation.PresentationEvaluator.PresentationCursor(
-      cursor.view, cursor.explode, assembly.id, cursor.step, cursor.progress
-    );
-    var initial = materia.presentation.PresentationEvaluator.evaluate(
-      definition,
+    cursor = new materia.presentation.PresentationEvaluator.PresentationCursor(cursor.view, cursor.explode, assembly.id,
+      cursor.step, cursor.progress);
+    var initial = materia.presentation.PresentationEvaluator.evaluate(definition,
       poses,
       scene.presentation,
       cursor,
-      review.fingerprint
-    );
+      review.fingerprint);
     for (insert in p.document.input.inserts) if (initial.visibility.get(steelId(insert.id))
       != materia.presentation.AssemblyPresentation.VisibilityMode.Hidden) throw "Unplaced steel must be hidden";
-    cursor = new materia.presentation.PresentationEvaluator.PresentationCursor(
-      cursor.view, cursor.explode, cursor.procedure, assembly.steps.length, cursor.progress
-    );
-    var complete = materia.presentation.PresentationEvaluator.evaluate(
-      definition,
+    cursor = new materia.presentation.PresentationEvaluator.PresentationCursor(cursor.view, cursor.explode,
+      cursor.procedure, assembly.steps.length, cursor.progress);
+    var complete = materia.presentation.PresentationEvaluator.evaluate(definition,
       poses,
       scene.presentation,
       cursor,
-      review.fingerprint
-    );
-    for (part in flat.occurrences) if (complete.visibility.get(part.id) != materia
-      .presentation.AssemblyPresentation.VisibilityMode.Shown) throw "Completed assembly must show every part";
+      review.fingerprint);
+    for (part in flat.occurrences) if (complete.visibility.get(part.id) != materia.presentation.AssemblyPresentation
+      .VisibilityMode.Shown) throw "Completed assembly must show every part";
     materia.project.SceneArtifact.encode(scene);
     var playback = machinekit.tooling.MoldPlayback.frames(p, review, [for (part in flat.occurrences) part.id]);
     var assemblyFrames = playback.filter(frame -> frame.phase
@@ -120,12 +113,11 @@ class MillMoldSuite {
     };
     p.hardware.push(orphan);
     var rejected = false;
-    try materia.tooling.casting.MoldAssemblyPlanner.build(
-      p,
+    try materia.tooling.casting.MoldAssemblyPlanner.build(p,
       review.assembly,
       review.assemblyMotions,
-      review.assemblyGroups.concat(review.permanentGroups)
-    ) catch (error:Dynamic) rejected = Std.string(error).indexOf("Missing hardware attachment relationship") >= 0;
+      review.assemblyGroups.concat(review.permanentGroups)) catch (error:Dynamic) rejected =
+      Std.string(error).indexOf("Missing hardware attachment relationship") >= 0;
     p.hardware.pop();
     if (!rejected) throw "Unclassified hardware received a fallback assembly step";
     Sys.println("Casting presentation: planner step order and artifact validation passed");

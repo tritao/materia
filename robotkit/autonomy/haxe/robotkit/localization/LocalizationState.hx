@@ -17,18 +17,16 @@ class LocalizationState {
   public final sourceClockId:String;
   public final receivedClockId:String;
 
-  public function new(
-    sequence:Int64,
-    pose:Pose2,
-    referenceFrame:String,
-    bodyFrame:String,
-    covariance:PoseCovariance2,
-    quality:LocalizationQuality,
-    sourceTimestampNs:Int64,
-    receivedTimestampNs:Int64,
-    sourceClockId:String,
-    receivedClockId:String
-  ) {
+  public function new(sequence:Int64,
+      pose:Pose2,
+      referenceFrame:String,
+      bodyFrame:String,
+      covariance:PoseCovariance2,
+      quality:LocalizationQuality,
+      sourceTimestampNs:Int64,
+      receivedTimestampNs:Int64,
+      sourceClockId:String,
+      receivedClockId:String) {
     if (pose == null
       || covariance == null || quality == null) throw "Localization state requires a pose, covariance, and quality";
     if (referenceFrame == null || referenceFrame.length == 0 || bodyFrame == null || bodyFrame.length == 0

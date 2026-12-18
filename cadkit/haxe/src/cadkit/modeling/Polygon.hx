@@ -9,7 +9,6 @@ class Polygon {
     return [for (i in 0...sides) {
       var angle = Math.PI / sides + 2 * Math.PI * i / sides;
       new Vector(radius * Math.cos(angle), radius * Math.sin(angle));
-    }
-    ];
+    }];
   }
 }

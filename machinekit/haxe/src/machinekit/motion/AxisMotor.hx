@@ -11,16 +11,14 @@ class AxisMotor {
   public final face:Float;
   public final shaftDiameter:Float;
   public final shaftLength:Float;
-  final holes:Float -> Array<cadkit.parametric.HoleSpec>;
-  final tappedHoles:Null<Float -> Array<cadkit.parametric.HoleSpec>>;
-  public function new(
-    part:MachineComponent,
-    flange:MotorFlange,
-    shaftDiameter:Float,
-    shaftLength:Float,
-    holes:Float -> Array<cadkit.parametric.HoleSpec>,
-    ?tappedHoles:Float -> Array<cadkit.parametric.HoleSpec>
-  ) {
+  final holes:Float->Array<cadkit.parametric.HoleSpec>;
+  final tappedHoles:Null<Float->Array<cadkit.parametric.HoleSpec>>;
+  public function new(part:MachineComponent,
+      flange:MotorFlange,
+      shaftDiameter:Float,
+      shaftLength:Float,
+      holes:Float->Array<cadkit.parametric.HoleSpec>,
+      ?tappedHoles:Float->Array<cadkit.parametric.HoleSpec>) {
     this.tappedHoles = tappedHoles;
     if (part.motorDrive() == null) throw 'Axis motor ' + part.designation + ' has no drive ratings';
     var face = flange.face;
@@ -38,7 +36,7 @@ class AxisMotor {
   /** Those holes' tools as one owned solid in the flange frame; the caller closes it. */
   public function mountingCutout(depth:Float):Part return machinekit.component.MountingHoles.tool(holes(depth));
   /** The holes for a tapped host (tap-drill holes), where the flange has clearance holes; null otherwise. */
-  public function tappedHostHoles():Null<Float -> Array<cadkit.parametric.HoleSpec>> return tappedHoles;
+  public function tappedHostHoles():Null<Float->Array<cadkit.parametric.HoleSpec>> return tappedHoles;
   public static function of(part:MachineComponent):AxisMotor {
     var result = part.axisMotor();
     if (result == null) throw 'Component ' + part.designation + ' does not declare an axis motor interface';

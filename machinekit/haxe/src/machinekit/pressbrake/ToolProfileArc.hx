@@ -41,7 +41,6 @@ class ToolProfileArc {
     return [for (i in 0...count) {
       var angle = startAngle + (i + 0.5) * step;
       new ToolProfilePoint(center.y + outerRadius * Math.cos(angle), center.z + outerRadius * Math.sin(angle));
-    }
-    ];
+    }];
   }
 }

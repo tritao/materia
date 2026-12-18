@@ -20,50 +20,42 @@ class LidarObstaclePerception implements Perception {
   public final segmentToleranceMeters:Float;
 
   /** Builds a scan processor from the LiDAR settings compiled from a robot model. */
-  public static function fromSensor(
-    sensor:RobotRuntimeSensorBlueprint,
-    obstacleRadiusMeters:Float,
-    ?minRangeMeters:Float = 0.05,
-    ?minConfidence:Float = 0.5,
-    ?maxClusterGapMeters:Float = 0.1
-  ):LidarObstaclePerception {
+  public static function fromSensor(sensor:RobotRuntimeSensorBlueprint,
+      obstacleRadiusMeters:Float,
+      ?minRangeMeters:Float = 0.05,
+      ?minConfidence:Float = 0.5,
+      ?maxClusterGapMeters:Float = 0.1):LidarObstaclePerception {
     if (sensor == null || sensor.kind != "lidar") throw "LiDAR perception requires a compiled LiDAR sensor";
-    return new LidarObstaclePerception(
-      sensor.maxRange,
+    return new LidarObstaclePerception(sensor.maxRange,
       obstacleRadiusMeters,
       minRangeMeters,
       minConfidence,
       maxClusterGapMeters,
       sensor.startAngleRadians,
-      sensor.fieldOfViewRadians
-    );
+      sensor.fieldOfViewRadians);
   }
 
   /** Builds perception from a sensor selected by its stable authored ID. */
-  public static function fromBlueprint(
-    blueprint:RobotRuntimeBlueprint,
-    sensorId:String,
-    obstacleRadiusMeters:Float,
-    ?minRangeMeters:Float = 0.05,
-    ?minConfidence:Float = 0.5,
-    ?maxClusterGapMeters:Float = 0.1
-  ):LidarObstaclePerception {
+  public static function fromBlueprint(blueprint:RobotRuntimeBlueprint,
+      sensorId:String,
+      obstacleRadiusMeters:Float,
+      ?minRangeMeters:Float = 0.05,
+      ?minConfidence:Float = 0.5,
+      ?maxClusterGapMeters:Float = 0.1):LidarObstaclePerception {
     if (blueprint == null) throw "LiDAR perception requires a compiled robot blueprint";
     var sensor = blueprint.sensorById(sensorId);
     if (sensor == null) throw 'Compiled robot has no sensor with ID "$sensorId"';
     return fromSensor(sensor, obstacleRadiusMeters, minRangeMeters, minConfidence, maxClusterGapMeters);
   }
 
-  public function new(
-    maxRangeMeters:Float,
-    obstacleRadiusMeters:Float,
-    ?minRangeMeters:Float = 0.05,
-    ?minConfidence:Float = 0.5,
-    ?maxClusterGapMeters:Float = 0.1,
-    ?startAngleRadians:Float = 0.0,
-    ?fieldOfViewRadians:Float = Math.PI * 2.0,
-    ?segmentToleranceMeters:Float = 0.05
-  ) {
+  public function new(maxRangeMeters:Float,
+      obstacleRadiusMeters:Float,
+      ?minRangeMeters:Float = 0.05,
+      ?minConfidence:Float = 0.5,
+      ?maxClusterGapMeters:Float = 0.1,
+      ?startAngleRadians:Float = 0.0,
+      ?fieldOfViewRadians:Float = Math.PI * 2.0,
+      ?segmentToleranceMeters:Float = 0.05) {
     if (!Math.isFinite(maxRangeMeters) || maxRangeMeters <= 0.0
       || !Math.isFinite(obstacleRadiusMeters) || obstacleRadiusMeters <= 0.0 || !Math.isFinite(minRangeMeters)
       || minRangeMeters < 0.0 || minRangeMeters >= maxRangeMeters || !Math.isFinite(minConfidence)
@@ -114,11 +106,9 @@ class LidarObstaclePerception implements Perception {
       if (fullCircle && clusters.length > 1) {
         var first = clusters[0];
         var last = clusters[clusters.length - 1];
-        if (first[0].rayIndex == 0 && last[last.length - 1].rayIndex == rays - 1 && connects(
-          last[last.length - 1],
+        if (first[0].rayIndex == 0 && last[last.length - 1].rayIndex == rays - 1 && connects(last[last.length - 1],
           first[0],
-          angleIncrement
-        )) {
+          angleIncrement)) {
           var merged = last.concat(first);
           clusters[0] = merged;
           clusters.pop();
@@ -136,8 +126,7 @@ class LidarObstaclePerception implements Perception {
         centerX /= cluster.length;
         centerY /= cluster.length;
         var confidence = Math.min(1.0, minConfidence + (cluster.length - 1) * 0.03);
-        function detect(id:String, pose:Pose2):Detection return new Detection(
-          id,
+        function detect(id:String, pose:Pose2):Detection return new Detection(id,
           "obstacle",
           confidence,
           pose,
@@ -146,8 +135,7 @@ class LidarObstaclePerception implements Perception {
           frame.sourceTimestampNs,
           frame.receivedTimestampNs,
           frame.sourceClockId,
-          frame.receivedClockId
-        );
+          frame.receivedClockId);
         var baseId = '${frame.sensorId}:${Std.string(frame.sequence)}:$clusterIndex';
         detections.push(detect(baseId, new Pose2(centerX, centerY, 0.0)));
         // The obstacle follows the hits along the visible surface: a capsule per straight run of them, so a
@@ -162,11 +150,9 @@ class LidarObstaclePerception implements Perception {
             var dx = to.x - from.x, dy = to.y - from.y;
             var length = Math.sqrt(dx * dx + dy * dy);
             var mid = new Pose2((from.x + to.x) * 0.5, (from.y + to.y) * 0.5, Math.atan2(dy, dx));
-            obstacles.push(new Obstacle(
-              detect(corners.length == 2 ? baseId : '$baseId.${index - 1}', mid),
+            obstacles.push(new Obstacle(detect(corners.length == 2 ? baseId : '$baseId.${index - 1}', mid),
               obstacleRadiusMeters,
-              length * 0.5
-            ));
+              length * 0.5));
           }
         }
       }
@@ -206,10 +192,8 @@ class LidarObstaclePerception implements Perception {
 
   /** Bearing of ray `index` in the sensor frame, as the simulated sensor lays its rays out. */
   public static function bearing(index:Int,
-    rays:Int, startAngleRadians:Float, fieldOfViewRadians:Float):Float return startAngleRadians + increment(
-      rays,
-      fieldOfViewRadians
-    ) * index;
+      rays:Int, startAngleRadians:Float, fieldOfViewRadians:Float):Float return startAngleRadians + increment(rays,
+    fieldOfViewRadians) * index;
 
   function connects(from:LidarPoint, to:LidarPoint, angularStep:Float):Bool {
     var dx = to.x - from.x;

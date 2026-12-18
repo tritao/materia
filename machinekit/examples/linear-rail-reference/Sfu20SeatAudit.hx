@@ -5,7 +5,10 @@ class Sfu20SeatAudit {
     var rows:Array<Dynamic> = [];
     for (model in ["BK15", "BF15"]) {
       var component = ScrewSupportUnit.model(model,
-        "vallder"), part = component.geometry(), s = part.shape, solids:Array<Dynamic> = [];
+        "vallder"),
+        part = component.geometry(),
+        s = part.shape,
+        solids:Array<Dynamic> = [];
       for (i in 0...s.subshapeCount(CadKit.ShapeKind.Solid)) {
         var solid = s.subshape(CadKit.ShapeKind.Solid, i), b = solid.bounds();
         solids.push({
@@ -17,14 +20,14 @@ class Sfu20SeatAudit {
         solid.close();
       }
       var expected = model == "BK15" ? [
-        {index : 11, lo : -7.5, hi : 1.5},
-        {index : 7, lo : 1.5, hi : 10.5},
-        {index : 25, lo : -14.0, hi : -7.5},
-        {index : 26, lo : 10.5, hi : 20.0}
+        {index: 11, lo: -7.5, hi: 1.5},
+        {index: 7, lo: 1.5, hi: 10.5},
+        {index: 25, lo: -14.0, hi: -7.5},
+        {index: 26, lo: 10.5, hi: 20.0}
       ] : [{
-        index : 7,
-        lo : -4.5,
-        hi : 4.5
+        index: 7,
+        lo: -4.5,
+        hi: 4.5
       }];
       for (e in expected) {
         var solid = s.subshape(CadKit.ShapeKind.Solid, e.index), b = solid.bounds();
@@ -37,9 +40,7 @@ class Sfu20SeatAudit {
       rows.push({model: model, sha256: source.cadSha256, solids: solids});
       part.close();
     }
-    sys.io.File.saveContent(
-      Sys.getEnv("MATERIA_ROOT") + "/build/suppliers/vallder/sfu20-seat-audit.json",
-      haxe.Json.stringify(rows, null, "  ")
-    );
+    sys.io.File.saveContent(Sys.getEnv("MATERIA_ROOT") + "/build/suppliers/vallder/sfu20-seat-audit.json",
+      haxe.Json.stringify(rows, null, "  "));
   }
 }

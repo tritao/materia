@@ -18,8 +18,7 @@ class CouplingProjection {
   public final termRatios:Array<Float> = [];
   public final termOffsets:Array<Float> = [];
 
-  function new() {
-  }
+  function new() {}
 
   /**
 	 * The projection of `terms` (joint indices below `jointCount`). Followers are ordered by dependency, and the terms of a
@@ -46,7 +45,7 @@ class CouplingProjection {
     // A follower is complete once its last term is placed, which is after every leader is.
     var remaining = [for (_ in 0...jointCount) 0];
     for (term in ordered) remaining[term.follower]++;
-    for (term in ordered) if (-- remaining[term.follower] == 0) result.followers.push(term.follower);
+    for (term in ordered) if (--remaining[term.follower] == 0) result.followers.push(term.follower);
     for (follower in result.followers) for (term in ordered) if (term.follower == follower) {
       result.termFollowers.push(follower);
       result.termLeaders.push(term.leader);
@@ -123,10 +122,8 @@ class CouplingProjection {
   }
 
   /** A copy of `source` in which every follower is again exactly the sum of its terms (after a lowering that treated joints independently). */
-  public function trajectory(source:Trajectory):Trajectory return source.projectCouplings(
-    termFollowers,
+  public function trajectory(source:Trajectory):Trajectory return source.projectCouplings(termFollowers,
     termLeaders,
     termRatios,
-    termOffsets
-  );
+    termOffsets);
 }

@@ -32,18 +32,17 @@ class TransformGizmoOverlay {
   public function invalidateSize(width:Float, height:Float):Void {
     if (Math.abs(width - canvasWidth) > 0.5 || Math.abs(height - canvasHeight) > 0.5) hide();
   }
-  public function layout(
-    key:String,
-    tool:GizmoTool,
-    camera:GizmoCamera,
-    pivot:GizmoVec3,
-    basis:GizmoBasis,
-    localBasis:GizmoBasis
-  ):Void {
+  public function layout(key:String,
+      tool:GizmoTool,
+      camera:GizmoCamera,
+      pivot:GizmoVec3,
+      basis:GizmoBasis,
+      localBasis:GizmoBasis):Void {
     if (key == null || key.length == 0 || tool == null
       || camera == null || pivot == null || basis == null || localBasis == null) throw "Invalid gizmo overlay layout";
     var nextMove:Null<TranslationGizmo> = null,
-      nextRotate:Null<RotationGizmo> = null, nextScale:Null<ScaleGizmo> = null;
+      nextRotate:Null<RotationGizmo> = null,
+      nextScale:Null<ScaleGizmo> = null;
     switch tool {
       case Move:
         nextMove = new TranslationGizmo(camera, pivot, 90, 8, basis);
@@ -127,13 +126,10 @@ class TransformGizmoOverlay {
         var a = points[0], b = points[1], dx = b.x - a.x, dy = b.y - a.y, length = Math.sqrt(dx * dx + dy * dy);
         dx /= length;
         dy /= length;
-        canvas.fillTransient(
-          new PathBuilder().moveTo(b.x, b.y).lineTo(b.x - 8 * dx - 4 * dy, b.y - 8 * dy + 4 * dx).lineTo(
-            b.x - 8 * dx + 4 * dy,
-            b.y - 8 * dy - 4 * dx
-          ).close().build(),
-          color
-        );
+        canvas.fillTransient(new PathBuilder().moveTo(b.x, b.y).lineTo(b.x - 8 * dx - 4 * dy,
+          b.y - 8 * dy + 4 * dx).lineTo(b.x - 8 * dx + 4 * dy,
+          b.y - 8 * dy - 4 * dx).close().build(),
+          color);
         if (labelPaint == null) labelPaint = SolidPaint.create(Color.rgba(1, 1, 1, 1));
         var label = labels.get(shape.label);
         if (label == null) {

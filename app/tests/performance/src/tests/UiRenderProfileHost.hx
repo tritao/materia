@@ -63,15 +63,14 @@ class UiRenderProfileHost {
       if (scale.status != Result.Ok || scale.out_scale <= 0.0) throw "GPU profiling requires a window scale";
       var size = NativeKit.nk_surface_get_framebuffer_size(surface.nativeHandle());
       var deadline = Sys.time() + 5.0;
-      while (size.status == Result.Ok &&
-          (size.out_width != Std.int(width * scale.out_scale) || size.out_height != Std.int(height * scale.out_scale)) &&
-          Sys.time() < deadline) {
+      while (size.status == Result.Ok && (size.out_width != Std.int(width * scale.out_scale)
+        || size.out_height != Std.int(height * scale.out_scale)) && Sys.time() < deadline) {
         while (runtime.events.poll()) {}
         runtime.events.wait(0.001);
         size = NativeKit.nk_surface_get_framebuffer_size(surface.nativeHandle());
       }
-      if (size.status != Result.Ok || size.out_width != Std.int(width * scale.out_scale) ||
-          size.out_height != Std.int(height * scale.out_scale)) throw "GPU profiling requires the full-sized framebuffer";
+      if (size.status != Result.Ok || size.out_width != Std.int(width * scale.out_scale) || size.out_height
+        != Std.int(height * scale.out_scale)) throw "GPU profiling requires the full-sized framebuffer";
       renderer = Renderer.create();
       return new UiRenderProfileHost(runtime, surface, renderer, width, height,
         size.out_width, size.out_height, scale.out_scale);
@@ -89,7 +88,8 @@ class UiRenderProfileHost {
     rendered = metrics != null && (!metrics.reusedSubmission || metrics.hoverPaintUpdatedNodes > 0);
     waitSeconds = 0.0;
     if (!rendered) return;
-    frameInfo.set(frame.width, frame.height, frameInfo.framebufferWidth, frameInfo.framebufferHeight, frameInfo.pixelScale);
+    frameInfo.set(frame.width, frame.height, frameInfo.framebufferWidth, frameInfo.framebufferHeight,
+      frameInfo.pixelScale);
     pending = ui;
     completed = false;
     failure = null;
@@ -99,7 +99,10 @@ class UiRenderProfileHost {
       while (runtime.events.poll()) {}
       if (!completed) runtime.events.wait(0.001);
     }
-    if (!completed) {pending = null; throw "GPU profiling did not receive a surface frame";}
+    if (!completed) {
+      pending = null;
+      throw "GPU profiling did not receive a surface frame";
+    }
     waitSeconds = Sys.time() - requested - (ended - started);
     if (failure != null) throw failure;
   }

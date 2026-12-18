@@ -71,7 +71,8 @@ class BomExampleTests {
   }
 
   static function check(name:String, machine:MachineAssembly):Void {
-    machinekit.assembly.OccurrenceNames.requireReadable([for (occurrence in machine.definition().occurrences) occurrence.id]);
+    machinekit.assembly.OccurrenceNames
+      .requireReadable([for (occurrence in machine.definition().occurrences) occurrence.id]);
     var document = machine.bomDocument(name, "test-commit", "2026-01-01T00:00:00Z");
     checkNumbers(name, document.assembly);
     var json:Dynamic = haxe.Json.parse(haxe.Json.stringify(document));
@@ -79,7 +80,8 @@ class BomExampleTests {
       || json.sourceCommit != "test-commit" || json.assembly.path != "") throw 'Invalid $name BOM document';
     if (document.procurement.length == 0) throw 'Empty $name BOM';
     if (name == "bench-mill") {
-      var brakes = [for (line in document.procurement) if (StringTools.startsWith(line.item.partNumber, "BRAKE-ASSUMED-4NM-")) line];
+      var brakes = [for (line in document.procurement) if (StringTools.startsWith(line.item.partNumber,
+        "BRAKE-ASSUMED-4NM-")) line];
       if (brakes.length != 1 || brakes[0].item.quantity.value != 1)
         throw "The bench mill shaft brake must be one purchased unit";
       var owner = brakes[0].item.partNumber;
@@ -91,7 +93,8 @@ class BomExampleTests {
         railHoles += rail.holePositions.length;
       }
       var blocks = 0;
-      for (entry in machine.components()) if (Std.isOfType(entry.component, machinekit.motion.LinearRailBlock)) blocks++;
+      for (entry in machine.components()) if (Std.isOfType(entry.component, machinekit.motion.LinearRailBlock))
+        blocks++;
       // Four screws per carriage block join the rail screws in the same M4 x 16 line.
       // The six covers add 16 M5x12 and 56 M5x10 flange screws, each with a washer.
       if (quantity(document, "ISO4762-M4x16") != railHoles + 4 * blocks || railHoles == 0
@@ -111,9 +114,11 @@ class BomExampleTests {
           || haxe.Json.stringify(plate.flange.holes) != haxe.Json.stringify(motorFlange.holes))
           throw 'Motor plate $id must use its motor flange pattern';
       }
-      var power = [for (line in document.procurement) if (line.item.partNumber == "MILL-POWER-CABLE-4C-400V-ASSUMED") line];
+      var power =
+        [for (line in document.procurement) if (line.item.partNumber == "MILL-POWER-CABLE-4C-400V-ASSUMED") line];
       var encoder = [for (line in document.procurement) if (line.item.partNumber == "MILL-ENCODER-CABLE-ASSUMED") line];
-      var chains = [for (line in document.procurement) if (StringTools.startsWith(line.item.partNumber, "CHAIN-ASSUMED-")) line];
+      var chains =
+        [for (line in document.procurement) if (StringTools.startsWith(line.item.partNumber, "CHAIN-ASSUMED-")) line];
       var chainCuts = 0;
       for (line in chains) for (cut in line.item.cuts) chainCuts += cut.count;
       if (power.length != 1 || power[0].item.quantity.unit != "m" || power[0].item.cuts.length != 4
@@ -146,7 +151,7 @@ class BomExampleTests {
     if (name == "cnc-router") {
       var yBracket = [for (line in document.procurement)
         if (line.item.typeId == "machinekit.structural.block-bracket"
-          && line.item.description == "Home switch bracket y") line];
+        && line.item.description == "Home switch bracket y") line];
       if (yBracket.length != 1 || yBracket[0].item.quantity.value != 2)
         throw "Identical Y home-switch brackets must roll up to two pieces";
     }
@@ -161,7 +166,7 @@ class BomExampleTests {
   }
 
   static function findUse(node:machinekit.assembly.BomDocument.BomAssemblyNode,
-    path:String):Null<machinekit.assembly.BomDocument.BomDocumentItem> {
+      path:String):Null<machinekit.assembly.BomDocument.BomDocumentItem> {
     for (line in node.lines) for (use in line.uses) if (use.path == path) return line.item;
     for (child in node.children) {
       var found = findUse(child, path);
@@ -184,7 +189,8 @@ class BomExampleTests {
 
   static function countIncludedPrefix(node:machinekit.assembly.BomDocument.BomAssemblyNode, prefix:String):Int {
     var count = 0;
-    for (line in node.lines) if (line.item.includedIn != null && StringTools.startsWith(line.item.includedIn, prefix)) count++;
+    for (line in node.lines) if (line.item.includedIn != null
+      && StringTools.startsWith(line.item.includedIn, prefix)) count++;
     for (child in node.children) count += countIncludedPrefix(child, prefix);
     return count;
   }

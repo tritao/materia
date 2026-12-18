@@ -12,10 +12,8 @@ class GeometricGripCheck implements GripCheck {
   final material:PressMaterialQuery;
   final contact:PressContactQuery;
   public function new(press:PressGeometry, envelope:GripperBox, prisms:SheetCollisionQuery) {
-    if (press == null || envelope == null || prisms == null) throw new SheetDiagnosis(
-      "press.grip-check",
-      "Grip checks need press geometry, an explicit envelope and a collision query"
-    );
+    if (press == null || envelope == null || prisms == null) throw new SheetDiagnosis("press.grip-check",
+      "Grip checks need press geometry, an explicit envelope and a collision query");
     this.press = press;
     this.envelope = envelope;
     this.prisms = prisms;
@@ -64,21 +62,17 @@ class GeometricGripCheck implements GripCheck {
   }
   /** Share sampled press and stock geometry across all grips tested for the same setup. */
   public function checkCandidates(sheet:Sheet,
-    setup:BendSetupResult, grips:Array<SheetGrip>, gauge:BackgaugeStroke):Array<GripCandidateResult> {
+      setup:BendSetupResult, grips:Array<SheetGrip>, gauge:BackgaugeStroke):Array<GripCandidateResult> {
     var result:Array<GripCandidateResult> = [], supported:Array<Bool> = [], hasSupported = false;
     for (grip in grips) {
       var fits = envelope.supported(sheet, grip);
       supported.push(fits);
       if (fits) hasSupported = true;
       if (fits) result.push(GripAccepted(grip));
-      else result.push(GripRejected(
-        grip,
-        new SheetDiagnosis(
-          "press.grip-support",
-          "The entire gripper patch must lie on wall material",
-          ["wall:" + grip.wall]
-        )
-      ));
+      else result.push(GripRejected(grip,
+        new SheetDiagnosis("press.grip-support",
+        "The entire gripper patch must lie on wall material",
+        ["wall:" + grip.wall])));
     }
     if (!hasSupported) return result;
     gauge.validate(setup.registration);
@@ -119,11 +113,10 @@ class GeometricGripCheck implements GripCheck {
         var unresolved:Null<PressCollisionBody> = null;
         for (level in 0...errors.length) {
           unresolved = null;
-          while (materialBySample[sample].length <= level) materialBySample[sample].push(PressCollisionGeometry.sheet(
-            sheet,
-            pose,
-            errors[materialBySample[sample].length]
-          ));
+          while (materialBySample[sample].length <= level)
+            materialBySample[sample].push(PressCollisionGeometry.sheet(sheet,
+              pose,
+              errors[materialBySample[sample].length]));
           for (body in materialBySample[sample][level]) {
             var overlap = material.overlap(sheet, pose, body, obstacle);
             if (overlap == true) {
@@ -150,10 +143,8 @@ class GeometricGripCheck implements GripCheck {
   }
   static function failure(code:String, owner:PressCollisionOwner, sample:Int, grip:SheetGrip):SheetDiagnosis {
     var obstacle = PressStrokeCollision.ownerName(owner);
-    return new SheetDiagnosis(
-      code,
+    return new SheetDiagnosis(code,
       "Gripper on wall " + grip.wall + " fails against " + obstacle + " at sample " + sample,
-      ["wall:" + grip.wall, obstacle, "sample:" + sample]
-    );
+      ["wall:" + grip.wall, obstacle, "sample:" + sample]);
   }
 }

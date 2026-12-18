@@ -16,7 +16,8 @@ class PickedFace {
   }
 
   public function same(other:Null<PickedFace>):Bool
-    return other != null && index == other.index && name == other.name && Std.string(pointMm) == Std.string(other.pointMm);
+    return other != null && index == other.index && name == other.name
+      && Std.string(pointMm) == Std.string(other.pointMm);
 }
 
 /** The text the status bar shows for the selection and the text clicking it copies. */
@@ -31,7 +32,8 @@ class SelectionReference {
     var lines = [reference, "Face: " + face.index];
     if (face.name != null && face.name.length > 0) lines.push("Face name: " + singleLine(face.name));
     var point = face.pointMm;
-    if (point != null && point.length == 3) lines.push("Point: " + number(point[0]) + " " + number(point[1]) + " " + number(point[2])
+    if (point != null
+      && point.length == 3) lines.push("Point: " + number(point[0]) + " " + number(point[1]) + " " + number(point[2])
       + " (part frame, mm)");
     return lines.join("\n");
   }

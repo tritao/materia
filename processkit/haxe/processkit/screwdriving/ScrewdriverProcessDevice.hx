@@ -13,13 +13,11 @@ class ScrewdriverProcessDevice implements processkit.ProcessDevice {
   final slot:Int;
   final status:Null<ScrewdriverDeviceControl>;
   var prepared = false;
-  public function new(
-    outputs:ScrewdriverOutputs,
-    feedback:ScrewdriverFeedback,
-    channels:ScrewdriverChannelNames,
-    slot:Int,
-    status:Null<ScrewdriverDeviceControl> = null
-  ) {
+  public function new(outputs:ScrewdriverOutputs,
+      feedback:ScrewdriverFeedback,
+      channels:ScrewdriverChannelNames,
+      slot:Int,
+      status:Null<ScrewdriverDeviceControl> = null) {
     if (outputs == null || feedback == null
       || channels == null || slot <= 0) throw "Screwdriver device needs outputs, feedback, channels and a program slot";
     var names = [channels.start, channels.direction, channels.program, channels.vacuum];

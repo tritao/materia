@@ -27,13 +27,11 @@ class HobbingJob {
   public final cuttingSeconds:Float;
   final settings:HobbingSettings;
   final faceTop:Float;
-  public function new(
-    spec:GearSpec,
-    hob:HobDesign,
-    usableHobLength:Float,
-    ?settings:HobbingSettings,
-    ?limits:HobbingLimits
-  ) {
+  public function new(spec:GearSpec,
+      hob:HobDesign,
+      usableHobLength:Float,
+      ?settings:HobbingSettings,
+      ?limits:HobbingLimits) {
     if (spec == null || hob == null) throw "Hobbing needs a gear and hob";
     if (spec.internal) throw "HobbingJob supports external spur gears";
     if (Math.abs(spec.module - hob.rack.module) > 1e-12 || Math.abs(spec.form.pressureAngle() - hob.rack.pressureAngle)
@@ -88,12 +86,12 @@ class HobbingJob {
       var distance = blank + hob.outsideDiameter / 2 - depths[i];
       var engagement = new HobbingEngagement(blank, hob.outsideDiameter / 2, distance, -hob.leadAngle);
       if (Math.abs(shift) + engagement.axialHalfSpan > usableHobLength / 2
-        - 1e-8) throw 'Hob too short for shift $shift mm on pass ${i+1}: needs half-length ${Math.abs(shift)+engagement.axialHalfSpan} mm';
+        - 1e-8)
+        throw 'Hob too short for shift $shift mm on pass ${i+1}: needs half-length ${Math.abs(shift)+engagement.axialHalfSpan} mm';
       var bottom = s.faceBottom - engagement.overrun - s.clearance, top = faceTop + engagement.overrun + s.clearance;
       var start = s.climb ? bottom : top, end = s.climb ? top : bottom;
       var turns = (top - bottom) / s.feedPerRevolution, seconds = turns / tableRpm * 60;
-      passes.push(new HobbingPass(
-        depths[i],
+      passes.push(new HobbingPass(depths[i],
         shift,
         distance,
         engagement,
@@ -101,8 +99,7 @@ class HobbingJob {
         end,
         turns,
         seconds,
-        nominalPhase - shift * Math.cos(hob.leadAngle) / spec.pitchRadius()
-      ));
+        nominalPhase - shift * Math.cos(hob.leadAngle) / spec.pitchRadius()));
       time += seconds;
     }
     cuttingSeconds = time;

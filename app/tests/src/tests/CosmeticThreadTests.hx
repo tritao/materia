@@ -44,13 +44,11 @@ import nativekit.scene.Transform;
   }
   static function cylinder(length:Float, hand:ThreadHand = RightHand, starts:Int = 1):CadGeometryData {
     var plain = Part.cylinderSpan(2.5, -30, 0);
-    var threaded = new Part(Threads.attach(
-      plain.shape,
+    var threaded = new Part(Threads.attach(plain.shape,
       "cyl.side",
       new ThreadSpec("M6", 6, 1, starts, hand, true),
       AxisMaximum,
-      length
-    ));
+      length));
     plain.close();
     try {
       var result:CadGeometryData = cast CadSceneGeometry.fromMesh(threaded.shape.tessellate(), threaded.shape);
@@ -69,50 +67,42 @@ import nativekit.scene.Transform;
     if (source == null) throw "Missing source face";
     var overlay = CosmeticThreadMesh.build(full, full.threads[0]);
     check(overlay.triangleCount() == source.triangleCount(), "unclipped triangles retain the face's triangle count");
-    var original = stream(source, NksceneVertexSemantic.Position).bytes, retained = stream(overlay, NksceneVertexSemantic.Position).bytes;
+    var original = stream(source, NksceneVertexSemantic.Position).bytes,
+      retained = stream(overlay, NksceneVertexSemantic.Position).bytes;
     var sourcePoints:Map<String, Bool> = [];
     for (index in 0...source.vertexCount()) sourcePoints.set(pointKey(original, index), true);
-    for (index in 0...overlay.vertexCount()) check(
-      sourcePoints.exists(pointKey(retained, index)),
-      "unclipped positions equal published Float32 vertices"
-    );
+    for (index in 0...overlay.vertexCount()) check(sourcePoints.exists(pointKey(retained, index)),
+      "unclipped positions equal published Float32 vertices");
     var referenced:Map<Int, Bool> = [];
     for (index in 0...source.triangleCount() * 3) referenced.set(source.indexAt(index), true);
     var count = 0;
     for (_ in referenced.keys()) count++;
-    check(
-      overlay.vertexCount() >= count && overlay.vertexCount() < count + 10,
-      "only the seam duplicates source vertices"
-    );
+    check(overlay.vertexCount() >= count && overlay.vertexCount() < count + 10,
+      "only the seam duplicates source vertices");
     var uv = stream(overlay, NksceneVertexSemantic.Texcoord0).bytes;
     for (triangle in 0...overlay.triangleCount()) {
       var values = [for (corner in 0...3) uv.getFloat(overlay.indexAt(triangle * 3 + corner) * 8)];
-      check(
-        Math.max(values[0], Math.max(values[1], values[2])) - Math.min(values[0], Math.min(values[1], values[2])) < 0.1,
-        "seam triangles interpolate a short angular interval"
-      );
+      check(Math.max(values[0], Math.max(values[1], values[2])) - Math.min(values[0], Math.min(values[1], values[2]))
+        < 0.1,
+        "seam triangles interpolate a short angular interval");
     }
     var right = cylinder(20, RightHand, 2), left = cylinder(20, LeftHand, 2);
-    var rightMesh = CosmeticThreadMesh.build(right, right.threads[0]), leftMesh = CosmeticThreadMesh.build(
-      left,
-      left.threads[0]
-    );
+    var rightMesh = CosmeticThreadMesh.build(right, right.threads[0]),
+      leftMesh = CosmeticThreadMesh.build(left,
+        left.threads[0]);
     check(rightMesh.triangleCount() == leftMesh.triangleCount(), "hand does not change clipped triangles");
-    var rightUv = stream(rightMesh, NksceneVertexSemantic.Texcoord0).bytes, leftUv = stream(leftMesh, NksceneVertexSemantic.Texcoord0).bytes;
+    var rightUv = stream(rightMesh, NksceneVertexSemantic.Texcoord0).bytes,
+      leftUv = stream(leftMesh, NksceneVertexSemantic.Texcoord0).bytes;
     var rightPoints = stream(rightMesh, NksceneVertexSemantic.Position).bytes;
     var end = 0.0;
     for (index in 0...rightMesh.vertexCount()) {
-      near(
-        rightUv.getFloat(index * 8) + leftUv.getFloat(index * 8),
+      near(rightUv.getFloat(index * 8) + leftUv.getFloat(index * 8),
         2 * CosmeticThreadMesh.phase("cyl.side"),
-        "left hand mirrors U"
-      );
+        "left hand mirrors U");
       near(rightUv.getFloat(index * 8 + 4), leftUv.getFloat(index * 8 + 4), "hand preserves V");
-      var local = right.threads[0].frame.toLocal(new Vector(
-        rightPoints.getFloat(index * 12),
+      var local = right.threads[0].frame.toLocal(new Vector(rightPoints.getFloat(index * 12),
         rightPoints.getFloat(index * 12 + 4),
-        rightPoints.getFloat(index * 12 + 8)
-      ));
+        rightPoints.getFloat(index * 12 + 8)));
       check(local.z >= -1e-8 && local.z <= 0.02000001, "20 mm thread clips inside a 30 mm face");
       end = Math.max(end, local.z);
     }
@@ -127,10 +117,8 @@ import nativekit.scene.Transform;
       }
       check(high - low < 0.2, "multi-start seams unwrap before multiplying by starts");
     }
-    check(
-      CosmeticThreadMesh.phase("bore1:cyl.side") != CosmeticThreadMesh.phase("bore2:cyl.side"),
-      "phase belongs to the face name"
-    );
+    check(CosmeticThreadMesh.phase("bore1:cyl.side") != CosmeticThreadMesh.phase("bore2:cyl.side"),
+      "phase belongs to the face name");
   }
 
   static function texture():Void {
@@ -141,7 +129,8 @@ import nativekit.scene.Transform;
     for (pixel in 0...Std.int(normal.length / 4)) {
       var offset = pixel * 4;
       var x = normal.get(offset) / 127.5 - 1,
-        y = normal.get(offset + 1) / 127.5 - 1, z = normal.get(offset + 2) / 127.5 - 1;
+        y = normal.get(offset + 1) / 127.5 - 1,
+        z = normal.get(offset + 2) / 127.5 - 1;
       if (pixel < 128 * 128 && Math.abs(x * x + y * y + z * z - 1) >= 0.02) normalized = false;
       minimum = Std.int(Math.min(minimum, color.get(offset)));
       maximum = Std.int(Math.max(maximum, color.get(offset)));
@@ -157,24 +146,18 @@ import nativekit.scene.Transform;
         var sum = 0;
         for (dy in 0...2) for (dx in 0...2) sum += normal.get(previous
           + ((y * 2 + dy) * side * 2 + x * 2 + dx) * 4 + axis);
-        check(
-          Math.abs(normal.get(next + (y * side + x) * 4 + axis) - sum / 4) <= 0.51,
-          "mip retains mean normal and inherited variance"
-        );
+        check(Math.abs(normal.get(next + (y * side + x) * 4 + axis) - sum / 4) <= 0.51,
+          "mip retains mean normal and inherited variance");
       }
       previous = next;
       next += side * side * 4;
       side = Std.int(side / 2);
     }
     check(minimum == 245 && maximum == 255, "roots are slightly darker than the part colour");
-    check(
-      !sameBytes(
-        CosmeticThreadTexture.pixels(new ThreadSpec("TR6x1",
+    check(!sameBytes(CosmeticThreadTexture.pixels(new ThreadSpec("TR6x1",
       6, 1, 1, RightHand, false, null, Trapezoidal).data(), true),
-      normal
-    ),
-      "trapezoidal flanks differ from metric flanks"
-    );
+      normal),
+      "trapezoidal flanks differ from metric flanks");
   }
 
   static function ballRace():Void {
@@ -188,13 +171,12 @@ import nativekit.scene.Transform;
       check(Threads.ofShape(envelope.shape).length == 0, "collision envelope has no cosmetic thread");
       envelope.close();
       var threads = Threads.ofShape(part.shape);
-      check(threads.length == 1 && StringTools.endsWith(threads[0].attribute.faceName, ":e.race)"), "only central race is threaded");
+      check(threads.length == 1 && StringTools.endsWith(threads[0].attribute.faceName, ":e.race)"),
+        "only central race is threaded");
       near(threads[0].frame.origin.z, 50, "race starts after input journal");
       near(threads[0].length, length - 75, "race ends before output journal");
-      check(
-        threads[0].attribute.spec.profile == Ball && !threads[0].attribute.spec.internal,
-        "external rounded ball profile"
-      );
+      check(threads[0].attribute.spec.profile == Ball && !threads[0].attribute.spec.internal,
+        "external rounded ball profile");
       near(threads[0].attribute.spec.pitch, 5, "ball race pitch");
       check(threads[0].attribute.spec.hand == RightHand, "ball race hand");
       var cad:CadGeometryData = cast CadSceneGeometry.fromMesh(part.shape.tessellate(), part.shape);
@@ -215,36 +197,32 @@ import nativekit.scene.Transform;
       }));
       var savedThreads = saved.parts[0].threads;
       if (savedThreads == null) throw "Missing saved ball race";
-      check(
-        savedThreads.length == 1 && savedThreads[0].spec.profile == Ball,
-        "ball profile survives artifact round trip"
-      );
+      check(savedThreads.length == 1 && savedThreads[0].spec.profile == Ball,
+        "ball profile survives artifact round trip");
       var generated:Map<String, GeometryData> = [];
       generated.set("ball-race", cad);
-      var scene = new EditorScene(
-        [{
-          id: "ball",
-          label: "Ball screw",
-          type: "cad-preview",
-          x: 0.0,
-          y: 0.0,
-          z: 0.0,
-          width: 0.016,
-          height: 0.016,
-          depth: length / 1000,
-          collisionEnabled: false,
-          dynamicBody: false,
-          mass: 1.0,
-          red: 0.7,
-          green: 0.7,
-          blue: 0.7,
-          visible: true,
-          meshSnapshot: "ball-race"
-        }],
+      var scene = new EditorScene([{
+        id: "ball",
+        label: "Ball screw",
+        type: "cad-preview",
+        x: 0.0,
+        y: 0.0,
+        z: 0.0,
+        width: 0.016,
+        height: 0.016,
+        depth: length / 1000,
+        collisionEnabled: false,
+        dynamicBody: false,
+        mass: 1.0,
+        red: 0.7,
+        green: 0.7,
+        blue: 0.7,
+        visible: true,
+        meshSnapshot: "ball-race"
+      }],
         null,
         null,
-        generated
-      );
+        generated);
       try {
         scene.configureRenderView(new SceneView(), Transform.identity());
         check(scene.presentation.threads.nodesFor("ball").length == 1, "ball race creates runtime visual child");
@@ -256,17 +234,15 @@ import nativekit.scene.Transform;
     }
     var spec = new ThreadSpec("BALL16x5", 16, 5, 1, RightHand, false, null, Ball).data();
     var normal = CosmeticThreadTexture.pixels(spec, true);
-    check(
-      !sameBytes(normal, CosmeticThreadTexture.pixels(new ThreadSpec("M16x5", 16, 5).data(), true)),
-      "rounded groove differs from metric flanks"
-    );
+    check(!sameBytes(normal, CosmeticThreadTexture.pixels(new ThreadSpec("M16x5", 16, 5).data(), true)),
+      "rounded groove differs from metric flanks");
     for (pixel in 0...Std.int(normal.length / 4)) {
-      var offset = pixel * 4, x = normal.get(offset) / 127.5 - 1,
-        y = normal.get(offset + 1) / 127.5 - 1, z = normal.get(offset + 2) / 127.5 - 1;
-      check(
-        pixel < 128 * 128 ? Math.abs(x * x + y * y + z * z - 1) < 0.02 : x * x + y * y + z * z <= 1.02,
-        "ball race base normals unit; mips retain mean length"
-      );
+      var offset = pixel * 4,
+        x = normal.get(offset) / 127.5 - 1,
+        y = normal.get(offset + 1) / 127.5 - 1,
+        z = normal.get(offset + 2) / 127.5 - 1;
+      check(pixel < 128 * 128 ? Math.abs(x * x + y * y + z * z - 1) < 0.02 : x * x + y * y + z * z <= 1.02,
+        "ball race base normals unit; mips retain mean length");
     }
   }
 
@@ -296,29 +272,26 @@ import nativekit.scene.Transform;
     body.close();
     envelope.close();
     var screw = new machinekit.motion.BallScrew(237), shaft = screw.geometry();
-    var hardware = screw.retainer(), local = hardware.geometry(), placed = local.translated(new Vector(
-      0,
-      0,
-      machinekit.motion.BallScrewRetainer.STATION
-    ));
+    var hardware = screw.retainer(),
+      local = hardware.geometry(),
+      placed = local.translated(new Vector(0,
+        0,
+        machinekit.motion.BallScrewRetainer.STATION));
     local.close();
     var overlap = shaft.intersect(placed);
     near(overlap.volume(), 0, "retaining hardware clears shaft");
     overlap.close();
-    var support = machinekit.motion.ScrewSupportUnit.bk12().geometry(), bearing = support.translated(new Vector(
-      0,
-      0,
-      37.5
-    ));
+    var support = machinekit.motion.ScrewSupportUnit.bk12().geometry(),
+      bearing = support.translated(new Vector(0,
+        0,
+        37.5));
     support.close();
     overlap = bearing.intersect(placed);
     near(overlap.volume(), 0, "washer meets bearing without penetration");
     overlap.close();
-    near(
-      screw.connector("retainer").frame.z + hardware.connector("bearingFace").frame.z,
+    near(screw.connector("retainer").frame.z + hardware.connector("bearingFace").frame.z,
       25,
-      "retainer bears at fixed support face"
-    );
+      "retainer bears at fixed support face");
     var pulley = new machinekit.transmission.TimingPulley(HTD5M, 20, 12, 15).geometry();
     var mountedPulley = pulley.translated(new Vector(0, 0, 5));
     pulley.close();
@@ -356,7 +329,7 @@ import nativekit.scene.Transform;
     }];
     var scene = new EditorScene(objects, null, null, generated);
     try {
-      var pose: {id: String, position: Array<Float>, rotation: Array<Float>} = {
+      var pose:{id:String, position:Array<Float>, rotation:Array<Float>} = {
         id: "thread",
         position: [2, 3, 4],
         rotation: [0, 0, 0, 1]
@@ -367,37 +340,27 @@ import nativekit.scene.Transform;
       check(scene.presentation.threads.nodesFor("thread").length == 1, "one thread creates one runtime child");
       check(view.poseOverrideCount() == 2, "the child receives its owner's runtime pose");
       var hit = scene.hoverHitRayWithView(view, 2.01, 3.001, 3.995, -1, 0, 0);
-      check(
-        hit.id == "thread" && hit.faceIndex == geometry.threads[0].source.faceIndex,
+      check(hit.id == "thread" && hit.faceIndex == geometry.threads[0].source.faceIndex,
         "posed thread triangles pick the owning object and exact face: "
-        + hit.id + "/" + hit.faceIndex + " expected " + geometry.threads[0].source.faceIndex
-      );
+        + hit.id + "/" + hit.faceIndex + " expected " + geometry.threads[0].source.faceIndex);
       check(view.visibilityOverrideValues()[0].get_visible() != 0, "cosmetic threads are shown by default");
       var child = scene.presentation.threads.nodesFor("thread")[0];
       scene.select("thread");
       var selected = scene.configureRenderView(new SceneView(), Transform.identity());
-      check(
-        selected.selectionOverrideCount() == 1 && selected.materialOverrideValues().length == 0,
-        "selection tint is inherited by the thread child without replacing its textured material"
-      );
+      check(selected.selectionOverrideCount() == 1 && selected.materialOverrideValues().length == 0,
+        "selection tint is inherited by the thread child without replacing its textured material");
       scene.select("scene");
       var hovered = scene.configureRenderView(new SceneView(), Transform.identity(), null, "thread");
-      check(
-        hovered.hoverOverrideCount() == 1 && hovered.materialOverrideValues().length == 0,
-        "hover tint is inherited by the thread child without replacing its textured material"
-      );
-      var diagnostic = scene.configureRenderView(
-        new SceneView(),
+      check(hovered.hoverOverrideCount() == 1 && hovered.materialOverrideValues().length == 0,
+        "hover tint is inherited by the thread child without replacing its textured material");
+      var diagnostic = scene.configureRenderView(new SceneView(),
         Transform.identity(),
         null,
         null,
         -1,
-        [new app.SceneCollision.SceneCollisionPair("thread", "environment", -0.001, [0, 0, 0], [0, 0, 0], true)]
-      );
-      check(
-        diagnostic.diagnosticTintValues().length == 1 && diagnostic.materialOverrideValues().length == 0,
-        "diagnostic tint reaches thread children through the parent and keeps their textures"
-      );
+        [new app.SceneCollision.SceneCollisionPair("thread", "environment", -0.001, [0, 0, 0], [0, 0, 0], true)]);
+      check(diagnostic.diagnosticTintValues().length == 1 && diagnostic.materialOverrideValues().length == 0,
+        "diagnostic tint reaches thread children through the parent and keeps their textures");
       var hidden = scene.configureRenderView(new SceneView(), Transform.identity(), null, null, -1, null, false);
       check(hidden.visibilityOverrideValues()[0].get_visible() == 0, "the view setting hides threads");
       scene.configureRenderView(new SceneView(), Transform.identity());
@@ -406,10 +369,8 @@ import nativekit.scene.Transform;
       if (item == null) throw "threaded object is missing";
       scene.setColour("thread", 0.3, item.green, item.blue);
       scene.configureRenderView(new SceneView(), Transform.identity());
-      check(
-        !scene.presentation.threads.nodesFor("thread")[0].equals(child),
-        "appearance edit rebuilds the child's material"
-      );
+      check(!scene.presentation.threads.nodesFor("thread")[0].equals(child),
+        "appearance edit rebuilds the child's material");
       scene.select("thread");
       scene.failureInjection = function(point) {
         if (point == "transaction.before-commit") throw "abort thread deletion";
@@ -417,10 +378,8 @@ import nativekit.scene.Transform;
       var rejected = false;
       try scene.deleteSelected() catch (_:Dynamic) rejected = true;
       scene.failureInjection = null;
-      check(
-        rejected && scene.object("thread") != null && scene.presentation.threads.nodesFor("thread").length == 1,
-        "failed deletion retains the object and derived child"
-      );
+      check(rejected && scene.object("thread") != null && scene.presentation.threads.nodesFor("thread").length == 1,
+        "failed deletion retains the object and derived child");
       check(scene.deleteSelected(), "threaded object can be deleted");
       scene.configureRenderView(new SceneView(), Transform.identity());
       check(scene.presentation.threads.nodesFor("thread").length == 0, "deleted objects release thread children");

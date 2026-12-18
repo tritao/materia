@@ -43,11 +43,9 @@ class SheetFlangeSmoke {
     for (i in 0...points.length) {
       var point = result.addPoint(new SketchPoint("p" + i, points[i].x, points[i].y));
       var fixed = result.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
-      var edge = result.addEntity(SketchEntity.line(
-        rename && i == 1 ? "renamed" : "e" + i,
+      var edge = result.addEntity(SketchEntity.line(rename && i == 1 ? "renamed" : "e" + i,
         "p" + i,
-        "p" + ((i + 1) % points.length)
-      ));
+        "p" + ((i + 1) % points.length)));
     }
     return result;
   }
@@ -73,24 +71,20 @@ class SheetFlangeSmoke {
     }
     throw "missing authored test side " + identity;
   }
-  static function flange(
-    document:Document,
-    source:SheetFeature,
-    faces:Array<Shape>,
-    length:Float,
-    angle:Float,
-    position:FlangePosition = MaterialInside
-  ):SheetEdgeFlangeFeature {
+  static function flange(document:Document,
+      source:SheetFeature,
+      faces:Array<Shape>,
+      length:Float,
+      angle:Float,
+      position:FlangePosition = MaterialInside):SheetEdgeFlangeFeature {
     try {
-      var result = document.add(new SheetEdgeFlangeFeature(
-        source,
+      var result = document.add(new SheetEdgeFlangeFeature(source,
         faces,
         length,
         angle,
         null,
         LengthSpec.OuterSharp,
-        position
-      ));
+        position));
       for (face in faces) face.close();
       document.setOutput(result);
       document.recompute();
@@ -106,20 +100,16 @@ class SheetFlangeSmoke {
     return result.join("\n");
   }
   static function compare(actual:Sheet, reference:Sheet):Void {
-    check(
-      actual.walls().length == reference.walls().length && actual.bends().length == reference.bends().length,
-      "document graph counts match the reference"
-    );
+    check(actual.walls().length == reference.walls().length && actual.bends().length == reference.bends().length,
+      "document graph counts match the reference");
     var a = actual.evaluate(actual.folded()).bounds();
     var b = reference.evaluate(reference.folded()).bounds();
     near(a.maxX - a.minX, b.maxX - b.minX, "document reference width");
     near(a.maxY - a.minY, b.maxY - b.minY, "document reference length");
     near(a.maxZ - a.minZ, b.maxZ - b.minZ, "document reference height");
-    for (wall in actual.walls()) near(
-      wall.outline.area(),
+    for (wall in actual.walls()) near(wall.outline.area(),
       reference.wall(wall.id).outline.area(),
-      "document reference wall area"
-    );
+      "document reference wall area");
     for (bend in actual.bends()) {
       near(bend.angle, reference.bend(bend.id).angle, "document bend angle");
       near(bend.radius, reference.bend(bend.id).radius, "document bend radius");
@@ -149,23 +139,19 @@ class SheetFlangeSmoke {
         var first = flange(document, base, [pick(base, 1, "sketch:e1")], 40, Math.PI / 2);
         output = flange(document, first, [pick(first, 1, "sketch:e3")], 40, -Math.PI / 2);
       } else if (part == 4) {
-        output = flange(
-          document,
+        output = flange(document,
           base,
           [for (edge in [0, 3, 6, 9]) pick(base, 1, "sketch:e" + edge)],
           25,
           Math.PI / 2,
-          FlangePosition.BendOutside
-        );
+          FlangePosition.BendOutside);
       } else {
         var first = flange(document, base, [pick(base, 1, "sketch:e1"), pick(base, 1, "sketch:e3")], 40, Math.PI / 2);
-        if (part == 3) output = flange(
-          document,
+        if (part == 3) output = flange(document,
           first,
           [pick(first, 2, "flange:tip"), pick(first, 3, "flange:tip")],
           20,
-          -Math.PI / 2
-        );
+          -Math.PI / 2);
         else output = first;
       }
       // Grouped hat construction allocates both sides before the lips; reference construction interleaves them.
@@ -189,11 +175,9 @@ class SheetFlangeSmoke {
           rejected = true;
         }
         check(rejected, "typed wire validation refuses a string in a numeric flange field");
-        var previous = StringTools.replace(
-          encoded,
+        var previous = StringTools.replace(encoded,
           '"version":' + DocumentCodec.VERSION,
-          '"version":' + (DocumentCodec.VERSION - 1)
-        );
+          '"version":' + (DocumentCodec.VERSION - 1));
         var oldRejected = false;
         try {
           var invalid = DocumentCodec.decode(previous);
@@ -234,10 +218,8 @@ class SheetFlangeSmoke {
         } catch (error:Dynamic) {
           failed = Std.isOfType(error, RecomputeError);
         }
-        check(
-          failed && output.faceReferences()[0].state == ReferenceState.Unresolved,
-          "removed production flange edge fails unresolved"
-        );
+        check(failed && output.faceReferences()[0].state == ReferenceState.Unresolved,
+          "removed production flange edge fails unresolved");
         near(output.currentShape().volume(), before, "failed flange chain retains the committed solid");
         near(output.sheet().bend(1).radius, 2, "failed flange chain retains the committed graph");
       }
@@ -247,8 +229,7 @@ class SheetFlangeSmoke {
     var plain = new Sheet(SheetDemoParts.materialA());
     var parent = plain.addWall(WallOutline.rectangle(60, 100));
     for (ends in [[0.0, 0.0, 0.0, 0.0], [3.0, 4.0, 0.0, 0.0], [3.0, 4.0, 2.0, 5.0], [0.0, 0.0, 2.0, 5.0]]) {
-      var graph = SheetFlange.add(
-        plain,
+      var graph = SheetFlange.add(plain,
         1,
         new WallEdge(1),
         40,
@@ -260,13 +241,10 @@ class SheetFlangeSmoke {
         ends[0],
         ends[1],
         ends[2],
-        ends[3]
-      );
-      near(
-        graph.wall(2).outline.area(),
+        ends[3]);
+      near(graph.wall(2).outline.area(),
         40 * (100 - ends[0] - ends[1] + ends[2] + ends[3]),
-        "gap and extension wall area"
-      );
+        "gap and extension wall area");
       var bend = graph.bend(1);
       near(bend.edgeA.span.length(), 100 - ends[0] - ends[1], "end gaps own bend width");
       var shape = SheetSolid.build(graph, graph.folded());
@@ -284,15 +262,13 @@ class SheetFlangeSmoke {
     var base = builder.sheetBase(sketch, SheetDemoParts.materialA());
     base.document.recompute();
     var face = pick(base, 1, "sketch:e1");
-    var output = builder.sheetEdgeFlange(
-      base,
+    var output = builder.sheetEdgeFlange(base,
       [face],
       length,
       angle,
       radius,
       LengthSpec.OuterSharp,
-      FlangePosition.MaterialInside
-    );
+      FlangePosition.MaterialInside);
     face.close();
     builder.output(output);
     var built = builder.finish();
@@ -315,19 +291,13 @@ class SheetFlangeSmoke {
     originalTip.close();
     changingSource.enableExtraWall();
     changingDocument.recompute();
-    check(
-      changingOutput.wallIds()[0] == originalWall && changingOutput.bendIds()[0] == originalBend,
-      "upstream topology growth cannot renumber a feature's authored output identities"
-    );
-    check(
-      changingOutput.sheet().walls().length == 3 && changingOutput.sheet().wall(originalWall).id == originalWall,
-      "upstream and downstream authored identities remain distinct"
-    );
+    check(changingOutput.wallIds()[0] == originalWall && changingOutput.bendIds()[0] == originalBend,
+      "upstream topology growth cannot renumber a feature's authored output identities");
+    check(changingOutput.sheet().walls().length == 3 && changingOutput.sheet().wall(originalWall).id == originalWall,
+      "upstream and downstream authored identities remain distinct");
     var currentTip = pick(changingOutput, originalWall, "flange:tip");
-    check(
-      currentTip.elementName(CadKit.ShapeKind.Face, 0) == originalTipName,
-      "downstream face name survives upstream output-count changes"
-    );
+    check(currentTip.elementName(CadKit.ShapeKind.Face, 0) == originalTipName,
+      "downstream face name survives upstream output-count changes");
     currentTip.close();
     changingDocument.close();
     return checks;
@@ -353,8 +323,7 @@ private class SheetVariableTopologySource extends SheetFeature {
   override public function buildSheet(context:EvaluationContext):Sheet {
     var graph = new Sheet(SheetDemoParts.materialA());
     var root = graph.addWall(WallOutline.rectangle(60, 100));
-    if (extra.value == 1) graph = SheetFlange.add(
-      graph,
+    if (extra.value == 1) graph = SheetFlange.add(graph,
       root.id,
       new WallEdge(3),
       40,
@@ -368,8 +337,7 @@ private class SheetVariableTopologySource extends SheetFeature {
       0,
       0,
       extraWall,
-      extraBend
-    );
+      extraBend);
     return graph;
   }
 }

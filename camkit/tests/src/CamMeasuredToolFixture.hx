@@ -12,7 +12,7 @@ import toolpathkit.geometry.Point3;
   moves its spindle gauge line the tool length above them.
 **/
 class CamMeasuredToolFixture {
-  public static function run(check:Bool -> String -> Void):Void {
+  public static function run(check:Bool->String->Void):Void {
     var contour = new CamContour([
       new Point3(0.01, 0.01, 0),
       new Point3(0.03, 0.01, 0),
@@ -24,21 +24,18 @@ class CamMeasuredToolFixture {
     var unmeasured = new Tool(33, 0.0, 0.002);
     // The spindle starts 50 mm up with no offset active.
     var job = new CamJob(0.005, 10000, new Point3(0.002, 0.002, 0.05));
-    var program = job.profile(contour, mill, -0.003, 0.005, "outside", 0.002, 0.001).drill(
-      [new Point3(0.018, 0.015, 0)],
+    var program = job.profile(contour, mill, -0.003, 0.005, "outside", 0.002,
+      0.001).drill([new Point3(0.018, 0.015, 0)],
       drill,
       -0.004,
       0.001,
-      0.0008
-    ).profile(
-      contour,
+      0.0008).profile(contour,
       unmeasured,
       -0.001,
       0.005,
       "inside",
       0.002,
-      0.001
-    ).finish();
+      0.001).finish();
 
     var offsets:Array<String> = [], lowest = 1e9;
     var afterOffset:Null<Point3> = null;
@@ -52,10 +49,8 @@ class CamMeasuredToolFixture {
     }
     check(offsets.join(",") == "31:0.04,32:0.06,0:0", 'measured tools select G43 and an unmeasured one G49: $offsets');
     // The first tool is loaded where the spindle starts; G43 re-expresses that point at its tip.
-    check(
-      afterOffset != null && Math.abs(afterOffset.z - (0.05 - 0.04)) < 1e-12,
-      "the untouched spindle is re-expressed at the new tool's tip"
-    );
+    check(afterOffset != null && Math.abs(afterOffset.z - (0.05 - 0.04)) < 1e-12,
+      "the untouched spindle is re-expressed at the new tool's tip");
     // Before the 20 mm longer drill goes in, the mill retracts 20 mm above safe Z.
     var drillChange = -1, highest = -1e9;
     for (index in 0...program.ops.length) switch program.ops[index] {
@@ -68,10 +63,8 @@ class CamMeasuredToolFixture {
         highest = GeometryTools.pointAt(geometry, GeometryTools.length(geometry)).z;
       case _:
     }
-    check(
-      Math.abs(highest - (0.005 + 0.02)) < 1e-12,
-      'the mill clears the longer drill\'s extra length before the change, at $highest'
-    );
+    check(Math.abs(highest - (0.005 + 0.02)) < 1e-12,
+      'the mill clears the longer drill\'s extra length before the change, at $highest');
     check(Math.abs(lowest + 0.004) < 1e-12, "drill depth is programmed at the tip");
 
     var tips = CutMoves.fromProgram(program), lowestTip = 1e9;
@@ -107,26 +100,18 @@ class CamMeasuredToolFixture {
       for (end in ends) if (Math.abs(end - z) < 1e-12) return true;
       return false;
     }
-    check(
-      reaches(-0.003 + 0.04) && reaches(-0.004 + 0.06) && reaches(-0.001),
-      "the machine drives the gauge line one tool length above each tip"
-    );
+    check(reaches(-0.003 + 0.04) && reaches(-0.004 + 0.06) && reaches(-0.001),
+      "the machine drives the gauge line one tool length above each tip");
 
-    var imported = machine.compileDetailed(
-      machine.export(program, CamTestSetup.standard()),
-      new Point3(0.002, 0.002, 0.05)
-    );
-    check(
-      imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,
-      'measured-tool G-code round trip keeps operation order: ${imported.diagnostics}'
-    );
+    var imported = machine.compileDetailed(machine.export(program, CamTestSetup.standard()),
+      new Point3(0.002, 0.002, 0.05));
+    check(imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,
+      'measured-tool G-code round trip keeps operation order: ${imported.diagnostics}');
     for (index in 0...program.ops.length) switch [program.ops[index], imported.program.ops[index]] {
       case [Move(_, a, _, _, _), Move(_, b, _, _, _)]:
-        check(
-          GeometryTools.pointAt(a,
+        check(GeometryTools.pointAt(a,
           GeometryTools.length(a)).distanceTo(GeometryTools.pointAt(b, GeometryTools.length(b))) < 1e-8,
-          "measured-tool G-code preserves programmed endpoints"
-        );
+          "measured-tool G-code preserves programmed endpoints");
       case [ToolLengthOffset(a, lengthA, _), ToolLengthOffset(b, lengthB, _)]:
         check(a == b && Math.abs(lengthA - lengthB) < 1e-12, "measured-tool G-code preserves tool length offsets");
       case _:
@@ -134,16 +119,14 @@ class CamMeasuredToolFixture {
 
     // Blending lets a contour's cutting moves run on instead of stopping at every vertex: the
     // machine stops only at the sharp corners left in its paths.
-    function paths(blend:Float): {count: Int, gcode: String} {
-      var blended = new CamJob(0.005, 10000, new Point3(0.002, 0.002, 0.05), blend).pocket(
-        contour,
+    function paths(blend:Float):{count:Int, gcode:String} {
+      var blended = new CamJob(0.005, 10000, new Point3(0.002, 0.002, 0.05), blend).pocket(contour,
         mill,
         -0.002,
         0.005,
         0.0008,
         0.001,
-        0.001
-      ).finish();
+        0.001).finish();
       var lowered = CamTestLowering.lower(blended, machine);
       var motion = lowered.program;
       if (motion == null) throw 'blended pocket lowers: ${lowered.diagnostics}';
@@ -164,9 +147,7 @@ class CamMeasuredToolFixture {
     var exact = paths(0.0), smooth = paths(0.00001);
     check(smooth.count < exact.count,
       'a blended pocket stops at fewer corners: ${smooth.count} against ${exact.count}');
-    check(
-      smooth.gcode.indexOf("G64 P0.01") >= 0 && exact.gcode.indexOf("G64") < 0,
-      "the blend tolerance reaches the G-code as G64 P"
-    );
+    check(smooth.gcode.indexOf("G64 P0.01") >= 0 && exact.gcode.indexOf("G64") < 0,
+      "the blend tolerance reaches the G-code as G64 P");
   }
 }

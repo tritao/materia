@@ -51,8 +51,7 @@ class EnclosureRuleChecks {
     needs.oilMist = false;
     use.zones = [Splash, Impact];
     // Explicit test fixture: the records below are synthetic, not catalogue qualifications.
-    use.construction = new LaminatedPanel(
-      "qualified-fixture",
+    use.construction = new LaminatedPanel("qualified-fixture",
       [{materialId: "stainless-sheet", thicknessMm: 2}],
       PressBrakeFold,
       "welded",
@@ -63,8 +62,7 @@ class EnclosureRuleChecks {
         heatLimitC: {value: 80, basis: Catalog, source: "fixture"},
         fireClass: "fixture",
         fireRecord: "fixture"
-      }
-    );
+      });
     use.edgesSealed = true;
     use.seamsSealed = true;
     if (EnclosureRules.check([use],

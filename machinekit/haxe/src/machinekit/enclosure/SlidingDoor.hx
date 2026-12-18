@@ -19,13 +19,10 @@ class SlidingDoor extends MachineAssembly {
     var railPose = AssemblyFrames.fromRotationMatrix(-width / 2, 0, height + gap + 10, [0, 0, 1, 1, 0, 0, 0, 1, 0]);
     addComponent("rail", new RectTubeMember(20, 20, 2, width + stroke), railPose);
     addComponent("leaf", leaf);
-    addMemberConnector(
-      "rail",
+    addMemberConnector("rail",
       "slide",
-      AssemblyFrames.compose(AssemblyFrames.inverse(railPose), leaf.connector("mount").frame)
-    );
-    addMateOnAxis(
-      "slide",
+      AssemblyFrames.compose(AssemblyFrames.inverse(railPose), leaf.connector("mount").frame));
+    addMateOnAxis("slide",
       "prismatic",
       "rail",
       "slide",
@@ -40,18 +37,13 @@ class SlidingDoor extends MachineAssembly {
         acceleration: 400,
         effort: null,
         overtravel: SWITCH_TOLERANCE_MM
-      }
-    );
-    addSwitch(
-      "closed",
+      });
+    addSwitch("closed",
       "slide",
-      {lower: -SWITCH_TOLERANCE_MM, upper: SWITCH_TOLERANCE_MM, velocity: null, effort: null}
-    );
-    addSwitch(
-      "open",
+      {lower: -SWITCH_TOLERANCE_MM, upper: SWITCH_TOLERANCE_MM, velocity: null, effort: null});
+    addSwitch("open",
       "slide",
-      {lower: stroke - SWITCH_TOLERANCE_MM, upper: stroke + SWITCH_TOLERANCE_MM, velocity: null, effort: null}
-    );
+      {lower: stroke - SWITCH_TOLERANCE_MM, upper: stroke + SWITCH_TOLERANCE_MM, velocity: null, effort: null});
     addMemberConnector("rail", "mount", AssemblyFrames.inverse(railPose));
     exposeConnector("mount", "rail", "mount");
   }

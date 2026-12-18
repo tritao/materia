@@ -33,15 +33,17 @@ class InterfaceStocks {
     };
     var normal = F.transformVector(frame, 0, 0, 1), axis = CastingBounds.axis(normal);
     if (axis
-      == null) return Unsupported("Finishing stock on a non-axis-aligned interface requires an exact finite face profile");
+      == null)
+      return Unsupported("Finishing stock on a non-axis-aligned interface requires an exact finite face profile");
     var dimensions = switch body {
       case Primitive(solid):
         switch solid {
           case Box(width, depth, height):
             {width: width, depth: depth, height: height};
           case Cylinder(_, height):
-            if (axis != 2 || requirement.route != InterfaceRoute.AsSupplied && requirement.route != InterfaceRoute
-              .AsCast) return Unsupported("Non-box finishing layers require an exact profile-capable stock model");
+            if (axis != 2 || requirement.route != InterfaceRoute.AsSupplied
+              && requirement.route != InterfaceRoute.AsCast)
+              return Unsupported("Non-box finishing layers require an exact profile-capable stock model");
             var boundary = normal.z > 0 ? height : 0.0;
             return Math.abs(frame.z - boundary)
               <= EPS_MM ? NoLayer : Invalid("As-made interface is not on the cylindrical end face");
@@ -49,19 +51,22 @@ class InterfaceStocks {
       case CrimpedSocket(_, _):
         return Unsupported("Catalogue retention geometry requires its own finite precision face reference");
     };
-    var low = [-dimensions.width / 2, -dimensions.depth / 2, 0.0], high = [
-      dimensions.width / 2,
-      dimensions.depth / 2,
-      dimensions.height
-    ], coordinates = [
-      frame.x,
-      frame.y,
-      frame.z
-    ], normals = [
-      normal.x,
-      normal.y,
-      normal.z
-    ];
+    var low = [-dimensions.width / 2, -dimensions.depth / 2, 0.0],
+      high = [
+        dimensions.width / 2,
+        dimensions.depth / 2,
+        dimensions.height
+      ],
+      coordinates = [
+        frame.x,
+        frame.y,
+        frame.z
+      ],
+      normals = [
+        normal.x,
+        normal.y,
+        normal.z
+      ];
     var sign = normals[axis] > 0 ? 1.0 : -1.0, outer = sign > 0 ? high[axis] : low[axis], finished = coordinates[axis];
     var offset = sign * (outer - finished);
     if (requirement.route == InterfaceRoute.AsSupplied

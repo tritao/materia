@@ -22,7 +22,8 @@ class SceneTreeReference {
     this.variant = variant;
   }
 
-  public static function capture(tree:EditorSceneTree, key:String, ?project:String, ?variant:String):SceneTreeReference {
+  public static function capture(tree:EditorSceneTree, key:String, ?project:String,
+      ?variant:String):SceneTreeReference {
     var file = project;
     if (file != null) {
       file = Path.normalize(file);

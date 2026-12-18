@@ -56,26 +56,22 @@ class FrameTask implements KinematicTask {
   var lastPositionError = 0.0;
   var lastOrientationError = 0.0;
 
-  public function new(
-    model:KinematicModel,
-    body:Int,
-    offset:Null<Transform>,
-    target:Transform,
-    positionTolerance:Float,
-    orientationTolerance:Float,
-    ?positionAxes:Int = 7,
-    ?orientation:FrameOrientation,
-    ?name:String
-  ) {
+  public function new(model:KinematicModel,
+      body:Int,
+      offset:Null<Transform>,
+      target:Transform,
+      positionTolerance:Float,
+      orientationTolerance:Float,
+      ?positionAxes:Int = 7,
+      ?orientation:FrameOrientation,
+      ?name:String) {
     if (model == null || body < 0 || body >= model.bodyCount()) throw "Frame task requires a body of the model";
     if (positionAxes < 0 || positionAxes > ALL_AXES) throw "Frame task position axes must be a mask of AXIS_X/Y/Z";
     if (!(positionTolerance > 0.0) || !(orientationTolerance > 0.0)) throw "Frame task tolerances must be positive";
     this.body = body;
-    FlatTransform.write(
-      offset == null ? Transform.identity() : Transform.checked(offset, "Frame task offset"),
+    FlatTransform.write(offset == null ? Transform.identity() : Transform.checked(offset, "Frame task offset"),
       offsetFlat,
-      0
-    );
+      0);
     setTarget(target);
     this.positionAxes = positionAxes;
     this.orientation = orientation == null ? FrameOrientation.Full : normalizedAxis(orientation);
@@ -93,21 +89,18 @@ class FrameTask implements KinematicTask {
   }
 
   /** A task on a model frame, optionally shifted further by `extraOffset` (e.g. a tool centre point). */
-  public static function atFrame(
-    model:KinematicModel,
-    frame:Int,
-    target:Transform,
-    positionTolerance:Float,
-    orientationTolerance:Float,
-    ?extraOffset:Transform,
-    ?positionAxes:Int = 7,
-    ?orientation:FrameOrientation
-  ):FrameTask {
+  public static function atFrame(model:KinematicModel,
+      frame:Int,
+      target:Transform,
+      positionTolerance:Float,
+      orientationTolerance:Float,
+      ?extraOffset:Transform,
+      ?positionAxes:Int = 7,
+      ?orientation:FrameOrientation):FrameTask {
     if (frame < 0 || frame >= model.frameCount()) throw "Frame task requires a frame of the model";
     var offset = model.frameTransform(frame);
     if (extraOffset != null) offset = offset.compose(extraOffset);
-    return new FrameTask(
-      model,
+    return new FrameTask(model,
       model.frameBody[frame],
       offset,
       target,
@@ -115,8 +108,7 @@ class FrameTask implements KinematicTask {
       orientationTolerance,
       positionAxes,
       orientation,
-      model.frameIds[frame]
-    );
+      model.frameIds[frame]);
   }
 
   /**
@@ -126,12 +118,10 @@ class FrameTask implements KinematicTask {
   public function relativeTo(model:KinematicModel, reference:Int, ?referenceOffset:Transform):FrameTask {
     if (reference < 0 || reference >= model.bodyCount()) throw "Frame task reference must be a body of the model";
     referenceBody = reference;
-    FlatTransform.write(
-      referenceOffset == null ? Transform.identity() : Transform.checked(referenceOffset,
+    FlatTransform.write(referenceOffset == null ? Transform.identity() : Transform.checked(referenceOffset,
       "Frame task reference offset"),
       referenceFlat,
-      0
-    );
+      0);
     return this;
   }
 
@@ -144,11 +134,9 @@ class FrameTask implements KinematicTask {
   }
 
   /** Moves the target, e.g. while an editor gizmo is dragged; takes effect at the next `evaluate`. */
-  public function setTarget(target:Transform):Void FlatTransform.write(
-    Transform.checked(target, "Frame task target"),
+  public function setTarget(target:Transform):Void FlatTransform.write(Transform.checked(target, "Frame task target"),
     targetFlat,
-    0
-  );
+    0);
 
   public function target():Transform return FlatTransform.read(targetFlat, 0);
 
@@ -171,14 +159,12 @@ class FrameTask implements KinematicTask {
     return FlatTransform.read(scratch, 0);
   }
 
-  public function evaluate(
-    state:KinematicState,
-    snapshot:KinematicSnapshot,
-    layout:JacobianLayout,
-    residual:Array<Float>,
-    jacobian:Array<Float>,
-    row:Int
-  ):Void {
+  public function evaluate(state:KinematicState,
+      snapshot:KinematicSnapshot,
+      layout:JacobianLayout,
+      residual:Array<Float>,
+      jacobian:Array<Float>,
+      row:Int):Void {
     var w = layout.width;
     if (pointJacobian.length < 6 * w) pointJacobian.resize(6 * w);
     snapshot.attachedPoseInto(body, offsetFlat, 0, scratch, 0);
@@ -206,15 +192,13 @@ class FrameTask implements KinematicTask {
     } else {
       var squared = 0.0;
       for (bit in 0...3) if (positionAxes & (1 << bit) != 0) {
-        FlatTransform.rotate(
-          targetFlat,
+        FlatTransform.rotate(targetFlat,
           0,
           bit == 0 ? 1.0 : 0.0,
           bit == 1 ? 1.0 : 0.0,
           bit == 2 ? 1.0 : 0.0,
           scratch,
-          7
-        );
+          7);
         var ax = scratch[7], ay = scratch[8], az = scratch[9];
         var e = ax * ex + ay * ey + az * ez;
         squared += e * e;
@@ -227,8 +211,7 @@ class FrameTask implements KinematicTask {
     }
     switch orientation {
       case Full:
-        Rotations.logOfProduct(
-          targetFlat[3],
+        Rotations.logOfProduct(targetFlat[3],
           targetFlat[4],
           targetFlat[5],
           targetFlat[6],
@@ -237,8 +220,7 @@ class FrameTask implements KinematicTask {
           -scratch[5],
           scratch[6],
           scratch,
-          10
-        );
+          10);
         var wx = scratch[10], wy = scratch[11], wz = scratch[12];
         lastOrientationError = Math.sqrt(wx * wx + wy * wy + wz * wz);
         residual[r] = orientationWeight * wx;

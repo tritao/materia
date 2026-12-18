@@ -7,8 +7,7 @@ import robotkit.execution.ProcessEventValue;
 class ChannelToolAdapter {
   final handlers:Map<String, FiredProcessEvent -> Void> = new Map();
 
-  public function new() {
-  }
+  public function new() {}
 
   /** A true output closes the gripper; false opens it. */
   public function bindGripper(channel:String, gripper:Gripper):Void {
@@ -16,8 +15,7 @@ class ChannelToolAdapter {
     bind(channel, function(event) {
       if (digital(event.value, "Gripper")) gripper.close(event.scheduledTimeNs);
       else gripper.open(event.scheduledTimeNs);
-    }
-    );
+    });
   }
 
   /** A true output enables vacuum; false releases it. */
@@ -26,8 +24,7 @@ class ChannelToolAdapter {
     bind(channel, function(event) {
       if (digital(event.value, "Vacuum")) vacuum.enable(event.scheduledTimeNs);
       else vacuum.disable(event.scheduledTimeNs);
-    }
-    );
+    });
   }
 
   /** A true output holds the changer locked; false requests release. */
@@ -36,8 +33,7 @@ class ChannelToolAdapter {
     bind(channel, function(event) {
       if (digital(event.value, "Changer lock")) changerLock.lock(event.scheduledTimeNs);
       else changerLock.unlock(event.scheduledTimeNs);
-    }
-    );
+    });
   }
 
   public function bindSprayerFlow(channel:String, sprayer:Sprayer, onFlow:Float):Void {
@@ -63,8 +59,7 @@ class ChannelToolAdapter {
       };
       if (enabled) tool.enable(event.scheduledTimeNs);
       else tool.disable(event.scheduledTimeNs);
-    }
-    );
+    });
   }
 
   public function bindSanderSpeed(channel:String, sander:Sander, onRpm:Float):Void {
@@ -72,7 +67,7 @@ class ChannelToolAdapter {
     bind(channel, function(event) sander.setSpeed(number(event.value, onRpm), event.scheduledTimeNs));
   }
 
-  public function bind(channel:String, handler:FiredProcessEvent -> Void):Void {
+  public function bind(channel:String, handler:FiredProcessEvent->Void):Void {
     if (channel == null || channel.length == 0 || handler == null) throw "Invalid process channel binding";
     if (handlers.exists(channel)) throw "Duplicate process channel binding";
     handlers.set(channel, handler);

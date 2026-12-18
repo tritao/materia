@@ -44,6 +44,5 @@ package kinematicskit;
   /** Planar offset, distance or angle of each closure (0 when the kind has none). */
   var closureValue:Array<Float>;
 
-  function new() {
-  }
+  function new() {}
 }

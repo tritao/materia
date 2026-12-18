@@ -31,10 +31,9 @@ class FastenerThreadTests {
     var nut = HexNut.metric("M6").geometry();
     near(Threads.of(nut)[0].length, 5.2);
     nut.close();
-    var lead = new LeadScrew(
-      new LeadScrewThread(machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.MetricTrapezoidal, 8, 2),
-      100
-    );
+    var lead = new LeadScrew(new LeadScrewThread(machinekit.motion.LeadScrewThread.LeadScrewThreadFamily
+      .MetricTrapezoidal, 8, 2),
+      100);
     var shaft = lead.geometry();
     near(Threads.of(shaft)[0].length, 100);
     shaft.close();

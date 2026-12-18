@@ -23,21 +23,17 @@ class NemaMountPlate extends MachineComponent {
   /** Diameter of the screws' clearance holes through the plate. */
   public final holeDiameter:Float;
 
-  public function new(
-    motor:NemaStepper,
-    width:Float,
-    depth:Float,
-    height:Float,
-    recessDepth:Float,
-    pilotClearance:Float = 0.2
-  ) {
+  public function new(motor:NemaStepper,
+      width:Float,
+      depth:Float,
+      height:Float,
+      recessDepth:Float,
+      pilotClearance:Float = 0.2) {
     var screw = motor.mountScrew(10);
-    super(
-      'MOTOR-PLATE-${motor.designation}-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}',
+    super('MOTOR-PLATE-${motor.designation}-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}',
       'Motor plate for ${motor.designation}',
       "aluminium 6061",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     this.motor = motor;
     this.width = width;
@@ -56,10 +52,12 @@ class NemaMountPlate extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var body = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Block");
     if (detail == Envelope) return body;
-    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(recessDiameter / 2, height - recessDepth, height + 1)], labels = ["Pilot recess"];
+    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(recessDiameter / 2, height - recessDepth, height + 1)],
+      labels = ["Pilot recess"];
     for (k => point in motor.boltPattern()) {
       tools.push(b.cylinderZ(counterboreDiameter / 2, height - counterboreDepth, height + 1, point.x, point.y));
       tools.push(b.cylinderZ(holeDiameter / 2, -1, height, point.x, point.y));

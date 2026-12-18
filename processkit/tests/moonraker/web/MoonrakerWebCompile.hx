@@ -8,8 +8,7 @@ class MoonrakerWebCompile {
     var socket = new MoonrakerSocket("127.0.0.1", 7125, runtime.events);
     socket.subscribe();
     http.status(value -> trace(value.state));
-    while (runtime.events.poll()) {
-    }
+    while (runtime.events.poll()) {}
     http.poll(0);
     socket.poll(0);
     http.close();

@@ -49,35 +49,21 @@ class SheetPolygon {
     return b;
   }
   public static function on(a:SheetPoint,
-    b:SheetPoint, p:SheetPoint):Bool return cross(a, b, p) == 0 && p.x >= Math.min(
-      a.x,
-      b.x
-    ) - EPS && p.x <= Math.max(
-      a.x,
-      b.x
-    ) + EPS && p.y >= Math.min(
-      a.y,
-      b.y
-    ) - EPS && p.y <= Math.max(
-      a.y,
-      b.y
-    ) + EPS;
+      b:SheetPoint, p:SheetPoint):Bool return cross(a, b, p) == 0 && p.x >= Math.min(a.x,
+    b.x) - EPS && p.x <= Math.max(a.x,
+    b.x) + EPS && p.y >= Math.min(a.y,
+    b.y) - EPS && p.y <= Math.max(a.y,
+    b.y) + EPS;
   public static function intersects(a:SheetPoint, b:SheetPoint, c:SheetPoint, d:SheetPoint):Bool {
     var x = cross(a, b, c), y = cross(a, b, d), u = cross(c, d, a), v = cross(c, d, b);
     return ((x < 0 && y > 0) || (x > 0 && y < 0)) && ((u < 0 && v > 0) || (u > 0 && v < 0)) || x == 0 && on(a,
-      b, c) || y == 0 && on(
-        a,
-        b,
-        d
-      ) || u == 0 && on(
-        c,
-        d,
-        a
-      ) || v == 0 && on(
-        c,
-        d,
-        b
-      );
+      b, c) || y == 0 && on(a,
+      b,
+      d) || u == 0 && on(c,
+      d,
+      a) || v == 0 && on(c,
+      d,
+      b);
   }
   public static function inside(loop:Array<SheetPoint>, p:SheetPoint):Bool {
     var winding = 0;
@@ -97,19 +83,17 @@ class SheetPolygon {
   public static function overlap(a:SheetShape, b:SheetShape):Bool {
     var x = bounds(a), y = bounds(b);
     if (x.maxX < y.minX - EPS || y.maxX < x.minX - EPS || x.maxY < y.minY - EPS || y.maxY < x.minY - EPS) return false;
-    for (l in a) for (k in b) for (i in 0...l.length) for (j in 0...k.length) if (intersects(
-      l[i],
+    for (l in a) for (k in b) for (i in 0...l.length) for (j in 0...k.length) if (intersects(l[i],
       l[(i + 1) % l.length],
       k[j],
-      k[(j + 1) % k.length]
-    )) return true;
+      k[(j + 1) % k.length])) return true;
     return contains(a, b[0][0]) || contains(b, a[0][0]);
   }
   static function pointDistance(p:SheetPoint, a:SheetPoint, b:SheetPoint):Float {
-    var dx = b.x - a.x, dy = b.y - a.y, t = Math.max(
-      0,
-      Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy))
-    );
+    var dx = b.x - a.x,
+      dy = b.y - a.y,
+      t = Math.max(0,
+        Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
     var x = p.x - a.x - t * dx, y = p.y - a.y - t * dy;
     return Math.sqrt(x * x + y * y);
   }
@@ -118,13 +102,9 @@ class SheetPolygon {
     var best = Math.POSITIVE_INFINITY;
     for (l in a) for (k in b) for (i in 0...l.length) for (j in 0...k.length) {
       var p = l[i], q = l[(i + 1) % l.length], r = k[j], s = k[(j + 1) % k.length];
-      best = Math.min(
-        best,
-        Math.min(
-          Math.min(pointDistance(p, r, s), pointDistance(q, r, s)),
-          Math.min(pointDistance(r, p, q), pointDistance(s, p, q))
-        )
-      );
+      best = Math.min(best,
+        Math.min(Math.min(pointDistance(p, r, s), pointDistance(q, r, s)),
+        Math.min(pointDistance(r, p, q), pointDistance(s, p, q))));
     }
     return best;
   }
@@ -174,12 +154,10 @@ class SheetPolygon {
     for (i in 1...shape.length) {
       if (!inside(shape[0], shape[i][0])) throw "Sheet hole lies outside its outer boundary";
       for (j in 0...i) {
-        for (a in 0...shape[i].length) for (b in 0...shape[j].length) if (intersects(
-          shape[i][a],
+        for (a in 0...shape[i].length) for (b in 0...shape[j].length) if (intersects(shape[i][a],
           shape[i][(a + 1) % shape[i].length],
           shape[j][b],
-          shape[j][(b + 1) % shape[j].length]
-        )) throw "Sheet holes touch or cross boundaries";
+          shape[j][(b + 1) % shape[j].length])) throw "Sheet holes touch or cross boundaries";
         if (j > 0 && (inside(shape[i],
           shape[j][0]) || inside(shape[j], shape[i][0]))) throw "Sheet holes overlap or nest";
       }

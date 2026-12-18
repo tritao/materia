@@ -18,7 +18,7 @@ class SourceClock {
     // process PRNG, so it cannot supply an owner token. Include owner time, PID and
     // a local ordinal; nanoseconds distinguish creations even at coarse wall-clock resolution.
     instanceMutex.acquire();
-    var ordinal =++ nextInstance;
+    var ordinal = ++nextInstance;
     instanceMutex.release();
     var owner = Sys.time() + "|" + Sys.getPid() + "|" + Int64.toStr(NativeKit.nk_time_now_ns()) + "|" + ordinal;
     name = domain + "." + haxe.crypto.Sha256.encode(owner);

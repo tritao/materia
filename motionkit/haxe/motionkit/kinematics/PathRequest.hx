@@ -21,17 +21,15 @@ class PathRequest {
   /** One hard orientation policy per sample. */
   public final freedoms:Array<OrientationPolicy>;
 
-  public function new(
-    distances:Array<Float>,
-    poses:Array<Pose3>,
-    startQ:Array<Float>,
-    tolerance:IkTolerance,
-    maxJump:Array<Float>,
-    velocity:Array<Float>,
-    ?maxCandidates:Int = 32,
-    ?freedoms:Array<OrientationPolicy>,
-    ?drives:PathDriveLimits
-  ) {
+  public function new(distances:Array<Float>,
+      poses:Array<Pose3>,
+      startQ:Array<Float>,
+      tolerance:IkTolerance,
+      maxJump:Array<Float>,
+      velocity:Array<Float>,
+      ?maxCandidates:Int = 32,
+      ?freedoms:Array<OrientationPolicy>,
+      ?drives:PathDriveLimits) {
     if (distances == null || poses == null
       || distances.length != poses.length || distances.length == 0 || startQ == null || tolerance == null
       || maxJump == null || velocity == null || maxJump.length != startQ.length || velocity.length != startQ.length

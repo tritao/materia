@@ -157,7 +157,7 @@ class KinematicSnapshot {
 
   /** Writes the world pose of `body · bodyTPoint` (seven floats at `pointOffset`) into `out` at `offset`. */
   public function attachedPoseInto(body:Int,
-    bodyTPoint:Array<Float>, pointOffset:Int, out:Array<Float>, offset:Int):Void {
+      bodyTPoint:Array<Float>, pointOffset:Int, out:Array<Float>, offset:Int):Void {
     requireEvaluated();
     FlatTransform.compose(poses, body * 7, bodyTPoint, pointOffset, out, offset);
   }
@@ -233,7 +233,7 @@ class KinematicSnapshot {
    * Allocates nothing.
    */
   public function pointJacobianColumns(body:Int,
-    px:Float, py:Float, pz:Float, layout:JacobianLayout, out:Array<Float>):Void {
+      px:Float, py:Float, pz:Float, layout:JacobianLayout, out:Array<Float>):Void {
     requireEvaluated();
     var w = layout.width;
     for (i in 0...6 * w) out[i] = 0.0;

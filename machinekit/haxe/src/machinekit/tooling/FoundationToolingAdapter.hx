@@ -8,12 +8,10 @@ import machinekit.structural.MineralFoundation;
 
 /** Detached copy of source design records and the authoritative hole facet. */
 class FoundationToolingAdapter {
-  public static function snapshot(
-    foundation:MineralFoundation,
-    id:String,
-    revision:Int,
-    ?context:materia.casting.CastingInterfaceContext
-  ):CastingToolingInput {
+  public static function snapshot(foundation:MineralFoundation,
+      id:String,
+      revision:Int,
+      ?context:materia.casting.CastingInterfaceContext):CastingToolingInput {
     foundation.body.finishedCavities();
     var expected:Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> = [];
     for (row in foundation.insertLocations()) {
@@ -25,21 +23,33 @@ class FoundationToolingAdapter {
       }
     }
     if (ToolingCodec.canonical(materia.casting.InsertAnchorage.EmbeddedAnchors.records(expected))
-      != ToolingCodec.canonical(materia.casting.InsertAnchorage.EmbeddedAnchors.records(foundation
-      .body.embeddedAnchors()))) throw "Foundation embedded anchor occupancy differs from source inserts";
-    return ToolingCodec.copyInput({id: id, revision: revision,
-      lengthUnit: ToolingLengthUnit.Millimetres, datumScheme: foundation.body.foundationDatumScheme(),
-      liftingPoints: foundation.liftingPoints(), interfaceContext: context,
-      interfaces: foundation.body.precisionRequirements(), envelope: foundation.body.castingEnvelope(),
-      features: foundation.body.castingFeatures(), postCureInserts: [for (row in foundation.postCureLocations()) {
-      insert:insert(row), bond:foundation.body.postCureBonds().filter(bond -> bond.insertId == row.id)[0]
-    }
-    ], inserts:[for (row in foundation.insertLocations()) insert({id: row.id, purpose:row.purpose, part: row.part, pose: row.pose})]});
+      != ToolingCodec.canonical(materia.casting.InsertAnchorage.EmbeddedAnchors.records(foundation.body
+      .embeddedAnchors()))) throw "Foundation embedded anchor occupancy differs from source inserts";
+    return ToolingCodec.copyInput({
+      id: id,
+      revision: revision,
+      lengthUnit: ToolingLengthUnit.Millimetres,
+      datumScheme: foundation.body.foundationDatumScheme(),
+      liftingPoints: foundation.liftingPoints(),
+      interfaceContext: context,
+      interfaces: foundation.body.precisionRequirements(),
+      envelope: foundation.body.castingEnvelope(),
+      features: foundation.body.castingFeatures(),
+      postCureInserts: [for (row in foundation.postCureLocations()) {
+        insert: insert(row), bond: foundation.body.postCureBonds().filter(bond -> bond.insertId == row.id)[0]
+      }],
+      inserts: [for (row in foundation.insertLocations()) insert({
+        id: row.id,
+        purpose: row.purpose,
+        part: row.part,
+        pose: row.pose
+      })]
+    });
   }
 
   static function insert(row:machinekit.structural.MineralFoundation.PostCureInsertPlacement):CastingToolingInsert {
-    if (row.part.buildStage() != materia
-      .casting.InsertStages.InsertStage.Service) throw "Foundation design requires a service-stage insert: " + row.id;
+    if (row.part.buildStage() != materia.casting.InsertStages.InsertStage.Service)
+      throw "Foundation design requires a service-stage insert: " + row.id;
     var source = row.part.insertSpec();
     return {
       id: row.id,

@@ -21,8 +21,7 @@ class ModbusTcpTests {
         case _:
           return;
       }
-    }
-    );
+    });
     var client = new ModbusTcpClient("127.0.0.1", 36277, 1, 0.3);
     var deadline = Sys.time() + 2.0;
     while (accepted.length == 0 && Sys.time() < deadline) {
@@ -30,8 +29,7 @@ class ModbusTcpTests {
       runtime.events.wait(0.001);
     }
     if (accepted.length == 0) throw "Modbus fake accept timed out";
-    var map = new ModbusWelderMap(
-      1,
+    var map = new ModbusWelderMap(1,
       100,
       1,
       new ModbusRegister(101, 0.01),
@@ -44,8 +42,7 @@ class ModbusTcpTests {
       new ModbusRegister(202, 0.01),
       new ModbusRegister(203),
       103,
-      1000
-    );
+      1000);
     var fake = new FakeModbusServer(map, accepted[0]);
     var failure:Dynamic = null;
     var stage = "writes";
@@ -152,9 +149,7 @@ class ModbusTcpTests {
       }
       if (!fake.arc) throw "Explicit restart after supply fault failed";
       stage = "adapter connection drop";
-      client.read(map.current.address, 1, function(_:Array<Int>) {
-      }
-      );
+      client.read(map.current.address, 1, function(_:Array<Int>) {});
       client.poll(Sys.time());
       fake.drop();
       deadline = Sys.time() + 1.1;

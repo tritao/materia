@@ -16,10 +16,8 @@ class PrintingJobBindingTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function near(actual:Float, expected:Float, message:String):Void check(
-    Math.abs(actual - expected) < 1e-12,
-    '$message: expected $expected, got $actual'
-  );
+  static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 1e-12,
+    '$message: expected $expected, got $actual');
   public static function run():Void {
     assertions = 0;
     var scene = SceneArtifact.decode(CoreXyPrinterPreview.printer());
@@ -57,33 +55,23 @@ class PrintingJobBindingTests {
     // Deployed steps/radian are rounded once to binary32. Reciprocation gives
     // relative rate error <= u/(1-u), u=2^-24, plus double arithmetic roundoff.
     var wireUnitRoundoff = Math.pow(2.0, -24);
-    check(
-      Math.abs(configured.machine.rapidSpeed / 0.0125 - 1)
+    check(Math.abs(configured.machine.rapidSpeed / 0.0125 - 1)
       <= wireUnitRoundoff / (1 - wireUnitRoundoff) + 64 * 2.220446049250313e-16,
-      "Rapid cap did not follow the controller, belt drives and wire calibration"
-    );
-    check(
-      configured.machine.frameId == "machine" && configured.machine.rapidsAtFeed,
-      "Printer machine-coordinate travel policy was lost"
-    );
+      "Rapid cap did not follow the controller, belt drives and wire calibration");
+    check(configured.machine.frameId == "machine" && configured.machine.rapidsAtFeed,
+      "Printer machine-coordinate travel policy was lost");
     near(configured.printer.rampLength, 0.0013, "Adapter replaced the job's extrusion ramp");
     near(configured.printer.pressureAdvance, 0.031, "Adapter replaced the job's advance");
     near(configured.printer.pressureAdvanceWindow, 0.06, "Adapter replaced the job's smoothing window");
     near(configured.printer.filamentDiameter, 0.00285, "Adapter replaced the job's filament");
     near(configured.printer.maxFlow, 2.1e-8, "Adapter replaced the job's melt limit");
-    check(
-      configured.printer.shapers.exists(job.axes[0]) && configured.printer.shapers.exists(job.axes[1]),
-      "Job shapers were not applied"
-    );
-    var decoded = cnckit.CncCompiler.compileDetailed(
-      "G21\nG90\nM83\nG1 X10 F600\nG1 X20 E1 F600\n",
-      configured.gcodeController()
-    );
+    check(configured.printer.shapers.exists(job.axes[0]) && configured.printer.shapers.exists(job.axes[1]),
+      "Job shapers were not applied");
+    var decoded = cnckit.CncCompiler.compileDetailed("G21\nG90\nM83\nG1 X10 F600\nG1 X20 E1 F600\n",
+      configured.gcodeController());
     var expectedVolume = 0.001 * Math.PI * 0.00285 * 0.00285 / 4;
-    check(
-      Math.abs(decoded.program.depositedVolume() / expectedVolume - 1) < 1e-12,
-      "G-code reader did not use the job's filament cross-section"
-    );
+    check(Math.abs(decoded.program.depositedVolume() / expectedVolume - 1) < 1e-12,
+      "G-code reader did not use the job's filament cross-section");
     var variant = new PrintingMotionBinding(job, context, 0.0, false);
     near(variant.printer.pressureAdvance, 0, "Explicit no-advance comparison was ignored");
     check(!variant.printer.shapers.keys().hasNext(), "Explicit unshaped comparison was ignored");

@@ -45,17 +45,15 @@ class MobileBasePreview {
         {kind: "pick", at: {occurrence: part, connector: grasp}};
       case Place(table, seat):
         {kind: "place", at: {occurrence: table, connector: seat}};
-    }
-    ]}];
+    }]}];
     return SceneArtifact.encode(scene);
   }
 
   /** The tools of the arm the base carries, if any. */
-  static function robotTools(robot:MobileBase, prefix:String):Array<materia.project.SceneArtifact.SceneArtifactRobotTool
-    > return robot.arm == null ? [] : RobotScene.robotTools(
-      robot.arm.tool,
-      prefix + "arm/tool"
-    );
+  static function robotTools(robot:MobileBase,
+      prefix:String):Array<materia.project.SceneArtifact.SceneArtifactRobotTool> return robot.arm == null
+    ? [] : RobotScene.robotTools(robot.arm.tool,
+    prefix + "arm/tool");
 
   /** The drive of `robot`, whose joints carry `prefix`: wheel radius and track measured from its assembly. */
   static function drive(robot:MobileBase, prefix:String):SceneArtifactMobileBase return {
@@ -85,8 +83,9 @@ class MobileBaseChecks {
   }
 
   public static function run():Void {
-    PosedParts.scope(posed -> {clearance = posed;
-    runChecks();
+    PosedParts.scope(posed -> {
+      clearance = posed;
+      runChecks();
     });
   }
 
@@ -117,19 +116,15 @@ class MobileBaseChecks {
       near(centre.z, robot.wheel.radius, '$id axle height', 1e-9);
       near(centre.x, 0, '$id sits on the centre line of the base', 1e-9);
     }
-    for (id in ["casterFront", "casterRear"]) near(
-      state.worldConnector(id, "floor").z,
+    for (id in ["casterFront", "casterRear"]) near(state.worldConnector(id, "floor").z,
       0,
       '$id touches the floor',
-      1e-9
-    );
+      1e-9);
     near(robot.trackWidth(), 380, "track width", 1e-9);
-    near(
-      state.worldConnector("wheelLeft", "centre").y,
+    near(state.worldConnector("wheelLeft", "centre").y,
       -state.worldConnector("wheelRight", "centre").y,
       "the wheels are symmetric about the centre line",
-      1e-9
-    );
+      1e-9);
     var drive = scene.mobileBase;
     if (drive == null) throw "Mobile base preview should declare its drive";
     near(drive.wheelRadius, robot.wheel.radius / 1000, "declared wheel radius", 1e-12);
@@ -144,12 +139,10 @@ class MobileBaseChecks {
       var ratio:Float = ratioValue, efficiency:Float = efficiencyValue;
       near(ratio, MobileBase.WHEEL_GEARBOX.ratio, "wheel gearhead ratio");
       near(motor.maxRate / ratio, robot.wheelSpeed(), "wheel speed is the stepper's over the gearhead ratio", 1e-9);
-      near(
-        motor.maxEffort * ratio * efficiency,
+      near(motor.maxEffort * ratio * efficiency,
         robot.wheelTorque(),
         "wheel torque is the stepper's through the gearhead",
-        1e-9
-      );
+        1e-9);
     }
     near(robot.wheelSpeed(), 13.71, "the wheels turn at most about 13.7 rad/s", 0.01);
     near(robot.wheelSpeed() * drive.wheelRadius, 1.03, "which is about 1 m/s on the ground", 0.01);
@@ -196,12 +189,10 @@ class MobileBaseChecks {
         near(turned.x, Math.cos(angle) * start.x + Math.sin(angle) * cross.x, '${side.joint} at $angle, x', 1e-9);
         near(turned.y, Math.cos(angle) * start.y + Math.sin(angle) * cross.y, '${side.joint} at $angle, y', 1e-9);
         near(turned.z, Math.cos(angle) * start.z + Math.sin(angle) * cross.z, '${side.joint} at $angle, z', 1e-9);
-        near(
-          state.worldConnector(side.wheel, "centre").z,
+        near(state.worldConnector(side.wheel, "centre").z,
           robot.wheel.radius,
           '${side.joint} at $angle keeps its axle',
-          1e-9
-        );
+          1e-9);
       }
       state.setJoint(side.joint, 0);
     }
@@ -301,16 +292,16 @@ class MobileBaseChecks {
     state.forwardKinematics();
     var cup = state.worldConnector("arm/tool/cup", "contact");
     if (!(cup.x > MobileBase.LENGTH / 2) || !(Math.abs(cup.y)
-      < 50)) throw 'The arm should work ahead of the robot, its cup is at ${Math.round(cup.x)}, ${Math.round(cup.y)} mm';
+      < 50))
+      throw 'The arm should work ahead of the robot, its cup is at ${Math.round(cup.x)}, ${Math.round(cup.y)} mm';
     var floor = state.worldConnector("arm/pedestal", "floor");
     near(floor.z, MobileBase.DECK_Z + MobileBase.DECK_THICKNESS, "the arm stands on the deck", 1e-9);
     var armIds = [for (entry in robot.components()) if (StringTools.startsWith(entry.id, "arm/")) entry.id];
     var baseIds = [for (entry in robot.components()) if (!StringTools.startsWith(entry.id, "arm/")) entry.id];
-    var armSolids = [for (id in armIds) posed(robot, state, id)], baseSolids = [for (id in baseIds) posed(
-      robot,
-      state,
-      id
-    )];
+    var armSolids = [for (id in armIds) posed(robot, state, id)],
+      baseSolids = [for (id in baseIds) posed(robot,
+        state,
+        id)];
     var armBoxes = [for (solid in armSolids) PosedParts.boxOf(solid)],
       baseBoxes = [for (solid in baseSolids) PosedParts.boxOf(solid)];
     for (a in 0...armIds.length) for (b in 0...baseIds.length) {

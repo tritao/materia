@@ -8,14 +8,14 @@ class ToothDesignInputTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) <= tolerance, '$message: $a versus $b');
+  static function near(a:Float, b:Float, tolerance:Float,
+      message:String):Void check(Math.isFinite(a) && Math.abs(a - b) <= tolerance, '$message: $a versus $b');
   static function angle(i:StrainWaveInput):Float {
     var a = i.pressureAngle;
     if (a == null) throw "involute design without a pressure angle";
     return a;
   }
-  static function rejects(f:Void -> Void, fragment:String):Void {
+  static function rejects(f:Void->Void, fragment:String):Void {
     var error = "";
     try f() catch (e:Dynamic) error = Std.string(e);
     check(error.indexOf(fragment) >= 0, 'expected "$fragment", got "$error"');
@@ -50,7 +50,8 @@ class ToothDesignInputTests {
     rejects(() -> new StrainWaveInput("x", "involute", 0.3, 200, 202, Math.NaN, "cosine", 0.35), "kappa");
     rejects(() -> new StrainWaveInput("x", "involute", 0, 200, 202, 1, "cosine", 0.35), "module");
     rejects(() -> new StrainWaveInput("x", "involute", 0.3, 10, 12, 1, "cosine", 0.35), "twenty teeth");
-    rejects(() -> new StrainWavePair(new StrainWaveInput("x", "involute", 0.3, 200, 202, 1, "triangle", 0.35)), "unknown cam");
+    rejects(() -> new StrainWavePair(new StrainWaveInput("x", "involute", 0.3, 200, 202, 1, "triangle", 0.35)),
+      "unknown cam");
     rejects(() -> new StrainWaveInput("x", "spiral", 0.3, 200, 202, 1, "cosine", 0.35), "tooth form");
     rejects(() -> new StrainWaveInput("x", "involute", 0.3, 200, 202, 1, "cosine"), "pressure angle");
     rejects(() -> new StrainWaveInput("x", "involute", 0.3, 200, 202, 1, "cosine", Math.PI / 2), "pressure angle");

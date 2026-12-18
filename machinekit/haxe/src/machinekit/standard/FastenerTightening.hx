@@ -48,19 +48,17 @@ class FastenerTightening {
       stainless(rows, "M14", 40000, 79);
       stainless(rows, "M16", 55000, 121);
       stainless(rows, "M20", 88600, 224);
-      return new Catalog(
-        "fastener tightening",
+      return new Catalog("fastener tightening",
         key,
         rows,
         row -> ({
           source: row.propertyClass == A270 ? STAINLESS_SOURCE : STEEL_SOURCE,
-          standard : row.propertyClass == A270 ? "ISO 3506" : "ISO 898-1",
-          standardEdition : null,
-          dimensionKind : Maximum,
-          conformance : GenericApproximation,
-          verifiedFields : ["torqueNm", "preloadN", "friction"]
-        })
-      );
+          standard: row.propertyClass == A270 ? "ISO 3506" : "ISO 898-1",
+          standardEdition: null,
+          dimensionKind: Maximum,
+          conformance: GenericApproximation,
+          verifiedFields: ["torqueNm", "preloadN", "friction"]
+        }));
     });
   }
 
@@ -77,16 +75,14 @@ class FastenerTightening {
     return catalog().get(thread.designation + "/" + PropertyClasses.token(propertyClass));
   }
 
-  static function steel(
-    rows:Array<TighteningTableRow>,
-    size:String,
-    p88:Float,
-    p109:Float,
-    p129:Float,
-    t88:Float,
-    t109:Float,
-    t129:Float
-  ):Void {
+  static function steel(rows:Array<TighteningTableRow>,
+      size:String,
+      p88:Float,
+      p109:Float,
+      p129:Float,
+      t88:Float,
+      t109:Float,
+      t129:Float):Void {
     rows.push({size: size, propertyClass: Steel88, friction: 0.125, torqueNm: t88, preloadN: p88});
     rows.push({size: size, propertyClass: Steel109, friction: 0.125, torqueNm: t109, preloadN: p109});
     rows.push({size: size, propertyClass: Steel129, friction: 0.125, torqueNm: t129, preloadN: p129});

@@ -7,11 +7,9 @@ class DefinitionEvaluatorRegistry {
   private static var evaluators:Map<String, DefinitionEvaluator> = new Map();
   private static var connectorEvaluators:Map<String, DefinitionConnectorEvaluator> = new Map();
 
-  public static function register(
-    recipe:String,
-    evaluator:DefinitionEvaluator,
-    ?connectors:DefinitionConnectorEvaluator
-  ):Void {
+  public static function register(recipe:String,
+      evaluator:DefinitionEvaluator,
+      ?connectors:DefinitionConnectorEvaluator):Void {
     if (recipe == null
       || StringTools.trim(recipe) == "") throw new ParametricError("definition recipe name must not be empty");
     if (evaluator == null) throw new ParametricError("definition evaluator must not be null");

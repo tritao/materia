@@ -17,22 +17,18 @@ class ReferenceHousingChecks {
     if (!ok) throw label;
   }
 
-  static function near(a:Float, b:Float, tolerance:Float, label:String):Void check(
-    Math.abs(a - b) <= tolerance,
-    '$label ($a vs $b)'
-  );
+  static function near(a:Float, b:Float, tolerance:Float, label:String):Void check(Math.abs(a - b) <= tolerance,
+    '$label ($a vs $b)');
 
   static function fmt(value:Float):String return Std.string(Math.round(value * 100) / 100);
 
   /** The feature's cutter beyond `depth` below its entry, so walls are measured without the entry face. */
   static function clipped(feature:HousingFeature, depth:Float):Part {
     var cutter = feature.cutter();
-    var keep = Part.cylinderAlong(
-      200,
+    var keep = Part.cylinderAlong(200,
       feature.entry.subtract(feature.approach.scale(depth)),
       feature.approach.scale(-1),
-      400
-    );
+      400);
     var result = cutter.intersect(keep);
     cutter.close();
     keep.close();
@@ -65,12 +61,10 @@ class ReferenceHousingChecks {
       [box.maxY, 36.5],
       [box.minZ, -45],
       [box.maxZ, 40]
-    ]) near(
-      pair[0],
+    ]) near(pair[0],
       pair[1],
       0.01,
-      "envelope matches supplier housing bounds"
-    );
+      "envelope matches supplier housing bounds");
     near(ReferenceHousing.FRONT - ReferenceHousing.REAR, 85, 1e-9, "drum length between output and rear cover faces");
     near(-ReferenceHousing.SOCKET_FLOOR, 39, 1e-9, "socket floor 39 ± 0.05 from the drum axis (drawing)");
     near(2 * ReferenceHousing.SOCKET_RADIUS, 58, 1e-9, "link socket Ø58 G7 (drawing)");
@@ -90,17 +84,13 @@ class ReferenceHousingChecks {
       var angle:Float = index == null ? -1 : index;
       angles.push(angle);
       if (feature.section.length > 0) {
-        var path = Part.cylinderAlong(
-          feature.diameter() / 2 * 0.999,
+        var path = Part.cylinderAlong(feature.diameter() / 2 * 0.999,
           feature.entry.add(feature.approach.scale(0.01)),
           feature.approach,
-          150
-        );
+          150);
         var hit = path.intersect(part);
-        check(
-          hit.volume() < 1e-3,
-          '${feature.id}: the tool path from the spindle side is clear of the part (${hit.volume()} mm³)'
-        );
+        check(hit.volume() < 1e-3,
+          '${feature.id}: the tool path from the spindle side is clear of the part (${hit.volume()} mm³)');
         hit.close();
         path.close();
       }
@@ -155,8 +145,7 @@ class ReferenceHousingChecks {
     // Stock, removal and tool reach from the setup's outer stock surface.
     var stock = ReferenceHousing.stock(), tabs = ReferenceHousing.tabs();
     var stockVolume = stock.volume(), tabVolume = tabs.volume();
-    Sys
-      .println('Stock: ${ReferenceHousing.BAR} mm square bar × ${ReferenceHousing.BAR_LENGTH} mm, ${fmt(stockVolume / 1000)} cm³; '
+    Sys.println('Stock: ${ReferenceHousing.BAR} mm square bar × ${ReferenceHousing.BAR_LENGTH} mm, ${fmt(stockVolume / 1000)} cm³; '
       + 'removed ${fmt((stockVolume - volume) / 1000)} cm³ (${fmt(100 * (1 - volume / stockVolume))} %), tabs ${fmt(tabVolume / 1000)} cm³');
     stock.close();
     tabs.close();
@@ -177,8 +166,7 @@ class ReferenceHousingChecks {
             == "op1" ? ReferenceHousing.BAR / 2 + setup.centre.dot(feature.approach) : ReferenceHousing.RADIUS;
           var reach = outer - feature.entry.dot(feature.approach) + feature.depth();
           var size = feature.section.length > 0 ? 'Ø${fmt(feature.diameter())} × ${fmt(feature.depth())}, ' : "";
-          Sys
-            .println('    ${id}: ${feature.kind}, ${size}reach ${fmt(reach)} mm, ${feature.tolerance} [${feature.source}]');
+          Sys.println('    ${id}: ${feature.kind}, ${size}reach ${fmt(reach)} mm, ${feature.tolerance} [${feature.source}]');
         }
       }
       Sys.println('  ${keys.length} index positions');

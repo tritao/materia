@@ -43,10 +43,8 @@ private typedef LargeVariant = {
 class LeadshineServoLargeCatalog {
   public static function rows():Array<LeadshineServoSpec> {
     var result:Array<LeadshineServoSpec> = [];
-    function family(
-      frame:LargeFrame,
-      variants:Array<LargeVariant>
-    ):Void {
+    function family(frame:LargeFrame,
+        variants:Array<LargeVariant>):Void {
       for (v in variants) for (brake in [false, true]) result.push({
         designation: '${frame.prefix}-${StringTools.lpad(Std.string(v.watts), "0", 4)}${frame.windingFrame}${brake ? "E" : "F"}${frame.suffix}',
         series: "ELM2",
@@ -57,42 +55,41 @@ class LeadshineServoLargeCatalog {
         maxRpm: v.maxRpm,
         face: frame.face,
         bodyLength: brake ? v.brakeLength : v.length,
-        shaftDiameter : v.shaftDiameter,
-        shaftLength : v.shaftLength,
-        boltCircle : frame.boltCircle,
-        holeDiameter : frame.holeDiameter,
-        flangeThickness : frame.flangeThickness,
-        pilotDiameter : frame.pilotDiameter,
-        pilotHeight : frame.pilotHeight,
-        connectorHeight : frame.connectorHeight,
-        keyLength : v.keyLength,
-        keyWidth : v.keyWidth,
-        keyHeight : v.keyHeight,
-        keyFloor : v.keyFloor,
-        ratedTorque : v.ratedTorque,
-        peakTorque : v.peakTorque,
-        ratedCurrent : v.ratedCurrent,
-        peakCurrent : v.peakCurrent,
-        rotorInertia : (brake ? v.brakeInertia : v.inertia) * 1e-4,
-        mass : brake ? v.brakeMass : v.mass
+        shaftDiameter: v.shaftDiameter,
+        shaftLength: v.shaftLength,
+        boltCircle: frame.boltCircle,
+        holeDiameter: frame.holeDiameter,
+        flangeThickness: frame.flangeThickness,
+        pilotDiameter: frame.pilotDiameter,
+        pilotHeight: frame.pilotHeight,
+        connectorHeight: frame.connectorHeight,
+        keyLength: v.keyLength,
+        keyWidth: v.keyWidth,
+        keyHeight: v.keyHeight,
+        keyFloor: v.keyFloor,
+        ratedTorque: v.ratedTorque,
+        peakTorque: v.peakTorque,
+        ratedCurrent: v.ratedCurrent,
+        peakCurrent: v.peakCurrent,
+        rotorInertia: (brake ? v.brakeInertia : v.inertia) * 1e-4,
+        mass: brake ? v.brakeMass : v.mass
       });
     }
     // Dimension and rating tables distinguish voltage and connector variants.
-    family(
-      {
-        prefix: "ELM2H",
-        suffix: "-HD",
-        windingFrame: "LD130",
-        voltage: 220,
-        face: 130,
-        boltCircle: 145,
-        holeDiameter: 8.5,
-        flangeThickness: 17.5,
-        pilotDiameter: 110,
-        pilotHeight: 6,
-        connectorHeight: 106,
-        ratedRpm: 1500
-      },
+    family({
+      prefix: "ELM2H",
+      suffix: "-HD",
+      windingFrame: "LD130",
+      voltage: 220,
+      face: 130,
+      boltCircle: 145,
+      holeDiameter: 8.5,
+      flangeThickness: 17.5,
+      pilotDiameter: 110,
+      pilotHeight: 6,
+      connectorHeight: 106,
+      ratedRpm: 1500
+    },
       [
         {
           watts: 850,
@@ -154,23 +151,21 @@ class LeadshineServoLargeCatalog {
           mass: 8.1,
           brakeMass: 9.4
         }
-      ]
-    );
-    family(
-      {
-        prefix: "ELM2M",
-        suffix: "-H",
-        windingFrame: "LB130",
-        voltage: 220,
-        face: 131,
-        boltCircle: 145,
-        holeDiameter: 9,
-        flangeThickness: 14,
-        pilotDiameter: 110,
-        pilotHeight: 5,
-        connectorHeight: 111,
-        ratedRpm: 2500
-      },
+      ]);
+    family({
+      prefix: "ELM2M",
+      suffix: "-H",
+      windingFrame: "LB130",
+      voltage: 220,
+      face: 131,
+      boltCircle: 145,
+      holeDiameter: 9,
+      flangeThickness: 14,
+      pilotDiameter: 110,
+      pilotHeight: 5,
+      connectorHeight: 111,
+      ratedRpm: 2500
+    },
       [
         {
           watts: 1000,
@@ -232,23 +227,21 @@ class LeadshineServoLargeCatalog {
           mass: 8.3,
           brakeMass: 11
         }
-      ]
-    );
-    family(
-      {
-        prefix: "ELM2L",
-        suffix: "T-H",
-        windingFrame: "LA100",
-        voltage: 380,
-        face: 100,
-        boltCircle: 115,
-        holeDiameter: 9,
-        flangeThickness: 12,
-        pilotDiameter: 95,
-        pilotHeight: 5,
-        connectorHeight: 111,
-        ratedRpm: 3000
-      },
+      ]);
+    family({
+      prefix: "ELM2L",
+      suffix: "T-H",
+      windingFrame: "LA100",
+      voltage: 380,
+      face: 100,
+      boltCircle: 115,
+      holeDiameter: 9,
+      flangeThickness: 12,
+      pilotDiameter: 95,
+      pilotHeight: 5,
+      connectorHeight: 111,
+      ratedRpm: 3000
+    },
       [
         {
           watts: 1000,
@@ -290,23 +283,21 @@ class LeadshineServoLargeCatalog {
           mass: 5.8,
           brakeMass: 7.1
         }
-      ]
-    );
-    family(
-      {
-        prefix: "ELM2H",
-        suffix: "T-H",
-        windingFrame: "LD130",
-        voltage: 380,
-        face: 130,
-        boltCircle: 145,
-        holeDiameter: 8.5,
-        flangeThickness: 17.5,
-        pilotDiameter: 110,
-        pilotHeight: 4,
-        connectorHeight: 106,
-        ratedRpm: 1500
-      },
+      ]);
+    family({
+      prefix: "ELM2H",
+      suffix: "T-H",
+      windingFrame: "LD130",
+      voltage: 380,
+      face: 130,
+      boltCircle: 145,
+      holeDiameter: 8.5,
+      flangeThickness: 17.5,
+      pilotDiameter: 110,
+      pilotHeight: 4,
+      connectorHeight: 106,
+      ratedRpm: 1500
+    },
       [
         {
           watts: 850,
@@ -368,23 +359,21 @@ class LeadshineServoLargeCatalog {
           mass: 8.1,
           brakeMass: 9.4
         }
-      ]
-    );
-    family(
-      {
-        prefix: "ELM2M",
-        suffix: "T-H",
-        windingFrame: "LD180",
-        voltage: 380,
-        face: 180,
-        boltCircle: 200,
-        holeDiameter: 13.5,
-        flangeThickness: 18,
-        pilotDiameter: 114,
-        pilotHeight: 3.2,
-        connectorHeight: 134,
-        ratedRpm: 1500
-      },
+      ]);
+    family({
+      prefix: "ELM2M",
+      suffix: "T-H",
+      windingFrame: "LD180",
+      voltage: 380,
+      face: 180,
+      boltCircle: 200,
+      holeDiameter: 13.5,
+      flangeThickness: 18,
+      pilotDiameter: 114,
+      pilotHeight: 3.2,
+      connectorHeight: 134,
+      ratedRpm: 1500
+    },
       [
         {
           watts: 2900,
@@ -466,8 +455,7 @@ class LeadshineServoLargeCatalog {
           mass: 32.3,
           brakeMass: 37.6
         }
-      ]
-    );
+      ]);
     return result;
   }
 }

@@ -11,12 +11,10 @@ class MotionOptions {
   public final maxJerk:Float;
   public final planned:Bool;
 
-  public function new(
-    ?maxVelocity:Float = 0.0,
-    ?maxAcceleration:Float = 0.0,
-    ?maxJerk:Float = 0.0,
-    ?planned:Bool = false
-  ) {
+  public function new(?maxVelocity:Float = 0.0,
+      ?maxAcceleration:Float = 0.0,
+      ?maxJerk:Float = 0.0,
+      ?planned:Bool = false) {
     this.planned = planned == true;
     requireNonnegative(maxVelocity, "maximum velocity");
     requireNonnegative(maxAcceleration, "maximum acceleration");

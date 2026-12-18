@@ -59,8 +59,7 @@ private class RegisteredRouteSpace implements motionkit.planner.PlannerSpace {
     return [for (edge in 0...count) {
       var start = [for (j in 0...n) edges[(edge * 2) * n + j]], end = [for (j in 0...n) edges[(edge * 2 + 1) * n + j]];
       CellRegistration.curveReview(worlds, [start, end]).clear;
-    }
-    ];
+    }];
   }
 }
 
@@ -89,10 +88,8 @@ class CellRegistration {
     qz: f.qz,
     qw: f.qw
   };
-  static function transform(f:AssemblyFrame):Transform3 return new Transform3(
-    new Vec3(f.x, f.y, f.z),
-    new Quat(f.qx, f.qy, f.qz, f.qw)
-  );
+  static function transform(f:AssemblyFrame):Transform3 return new Transform3(new Vec3(f.x, f.y, f.z),
+    new Quat(f.qx, f.qy, f.qz, f.qw));
   static function pose(f:AssemblyFrame):Pose3 return new Pose3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
   static function pieces(scene:SceneArtifactData, ?overrideDoor:Bool):Array<RegisteredPiece> {
     var definition:AssemblyDefinition = AssemblyDefinitionFlattener.flatten(scene.assemblyDefinition);
@@ -107,8 +104,8 @@ class CellRegistration {
       if (hulls == null || hulls.length == 0) hulls = [part.collisionHull];
       for (i in 0...hulls.length) result.push({
         name: o.id + (hulls.length > 1 ? '/piece$i' : ''),
-        vertices : [for (value in hulls[i]) value * scene.metresPerUnit],
-        frame : scaled(state.worldPose(o.id), scene.metresPerUnit)
+        vertices: [for (value in hulls[i]) value * scene.metresPerUnit],
+        frame: scaled(state.worldPose(o.id), scene.metresPerUnit)
       });
     }
     return result;
@@ -160,23 +157,19 @@ class CellRegistration {
     var stockInertia:Array<Float> = stock.physicalInertiaKgM2;
     if (stockInertia == null) stockInertia = [for (v in stock.inertia) v * stock.density * Math.pow(unit,
       5) * stockMass / geometricMass];
-    sys.io.File.saveContent(
-      ROOT + "/tool-properties.json",
-      haxe.Json.stringify(
-        {
-          fixtureSha256: haxe.crypto.Sha256.encode(raw),
-          states: output,
-          stock: {
-            massKg: stockMass,
-            centerLocalMetres: [for (v in stock.centerOfMass) v * unit],
-            inertiaLocalKgM2: stockInertia
-          },
-          scope: "Component declared/CAD masses and inertias; external air supply excluded; unmeasured hardware"
+    sys.io.File.saveContent(ROOT + "/tool-properties.json",
+      haxe.Json.stringify({
+        fixtureSha256: haxe.crypto.Sha256.encode(raw),
+        states: output,
+        stock: {
+          massKg: stockMass,
+          centerLocalMetres: [for (v in stock.centerOfMass) v * unit],
+          inertiaLocalKgM2: stockInertia
         },
-        null,
-        "  "
-      )
-    );
+        scope: "Component declared/CAD masses and inertias; external air supply excluded; unmeasured hardware"
+      },
+      null,
+      "  "));
     Sys.println("Exported carried dual-tool component mass/inertia in all four jaw states");
   }
   public static function previews():Void {
@@ -212,15 +205,13 @@ class CellRegistration {
         -1.0,
         0.0
       ];
-      RegisteredCellPreview.save(
-        id,
+      RegisteredCellPreview.save(id,
         readFrame(candidate.baseWorldMetres),
         q,
         readFrame(data.frames.toolMountZ),
         readFrame(data.frames.toolA),
         (cast config.pedestalWidthMm:Float) / 1000,
-        seats
-      );
+        seats);
     }
   }
   static function channel(value:String):String {
@@ -230,13 +221,13 @@ class CellRegistration {
     if (StringTools.endsWith(value, "B") || StringTools.endsWith(value, "b")) return "B";
     throw "Unknown tending tool channel " + value;
   }
-  public static function curveReview(worlds:Array<robotkit.collision.CollisionClearance>, path:Array<Array<Float>>): {
-    clear: Bool,
-    queries: Int,
-    failedWorld: Int,
-    failedSpan: Int,
-    violation: Dynamic,
-    error: Null<String>
+  public static function curveReview(worlds:Array<robotkit.collision.CollisionClearance>, path:Array<Array<Float>>):{
+    clear:Bool,
+    queries:Int,
+    failedWorld:Int,
+    failedSpan:Int,
+    violation:Dynamic,
+    error:Null<String>
   } {
     var knots = [for (i in 0...path.length) i * 1.0], zeros = [for (q in path)[for (_ in q) 0.0]];
     var curve = new motionkit.planner.JointPathSamples(knots, path, zeros, zeros), queries = 0;
@@ -259,8 +250,8 @@ class CellRegistration {
         queries: queries,
         failedWorld: index,
         failedSpan: proof == null ? -1 : proof.failedSpan,
-        violation : null,
-        error : Std.string(error)
+        violation: null,
+        error: Std.string(error)
       };
     }
     return {clear: true, queries: queries, failedWorld: -1, failedSpan: -1, violation: null, error: null};
@@ -312,20 +303,16 @@ class CellRegistration {
       previous = haxe.Json.parse(sys.io.File.getContent(ROOT + reportStem + (refining
         ? "-planned.json" : "-review.json")));
       if (Std.string(previous.fixtureSha256) != haxe.crypto.Sha256.encode(rawText)
-        || Std.string(previous.configSha256) != haxe
-        .crypto.Sha256.encode(configText)) throw "Run the current candidate registration scan before transfer planning";
+        || Std.string(previous.configSha256) != haxe.crypto.Sha256.encode(configText))
+        throw "Run the current candidate registration scan before transfer planning";
     }
     var mill = readScene("mill.mtrg", Std.string(data.millArtifactSha256));
     var trays = readScene("trays.mtrg", Std.string(data.trayArtifactSha256));
     var toolStates:Array<Dynamic> = data.toolStates;
     var tools:Map<String, Array<RegisteredPiece>> = [];
-    for (entry in toolStates) tools.set(
-      Std.string(entry.holding),
-      [for (p in pieces(readScene(Std.string(entry.file), Std.string(entry.sha256)))) if (StringTools.startsWith(
-        p.name,
-        "tool/"
-      )) p]
-    );
+    for (entry in toolStates) tools.set(Std.string(entry.holding),
+      [for (p in pieces(readScene(Std.string(entry.file), Std.string(entry.sha256)))) if (StringTools.startsWith(p.name,
+      "tool/")) p]);
     var mount = readFrame(data.frames.toolMountZ);
     var inverseMount = AssemblyFrames.inverse(scaled(mount, 0.001));
     var frameA = readFrame(data.frames.toolA), frameB = readFrame(data.frames.toolB);
@@ -379,10 +366,9 @@ class CellRegistration {
       "fairino5_v6"
     ])) {
       var source = ComparisonProject.source(id), sourceHash = ComparisonReview.fingerprint(source);
-      if ((original || unrestricted) && candidateIndex == null && !refining) sys.io.File.saveBytes(
-        ROOT + "/" + id + "-study-source.mtrg",
-        SceneArtifact.encode(source)
-      );
+      if ((original || unrestricted) && candidateIndex == null
+        && !refining) sys.io.File.saveBytes(ROOT + "/" + id + "-study-source.mtrg",
+        SceneArtifact.encode(source));
       if (selected != null && selected != id) {
         var oldModels:Array<Dynamic> = reused.models;
         var old = [for (m in oldModels) if (Std.string(m.model) == id) m];
@@ -391,10 +377,8 @@ class CellRegistration {
         reports.push(old[0]);
         continue;
       }
-      var converted = AssemblySimulationBridge.toRobotModel(
-        source.assemblyDefinition,
-        AssemblyPhysicalPartView.fromSceneArtifact(source)
-      );
+      var converted = AssemblySimulationBridge.toRobotModel(source.assemblyDefinition,
+        AssemblyPhysicalPartView.fromSceneArtifact(source));
       var flange = [for (f in converted.model.frames) if (StringTools.endsWith(f.name, " robot flange")) f][0];
       for (joint in converted.model.joints) if (joint.limits.lower < -1e8 || joint.limits.upper > 1e8) {
         joint.limits.lower = -Math.PI;
@@ -468,79 +452,60 @@ class CellRegistration {
         function world(door:String, holding:String):robotkit.collision.CollisionClearance {
           var key = door + "/" + holding, existing = worlds.get(key);
           if (existing != null) return existing;
-          var arm = arms.get("A"), builder = new CollisionSceneBuilder(
-            arm,
-            reference,
-            id,
-            cast config.collisionMarginMetres
-          );
+          var arm = arms.get("A"),
+            builder = new CollisionSceneBuilder(arm,
+              reference,
+              id,
+              cast config.collisionMarginMetres);
           var geometry = (door == "Open" ? environmentOpen : environmentClosed).concat(trayGeometry);
-          for (piece in geometry) if (piece.name != "mill/stock") builder.add(
-            "fixture/" + piece.name,
+          for (piece in geometry) if (piece.name != "mill/stock") builder.add("fixture/" + piece.name,
             Fixture,
             piece.vertices,
-            transform(AssemblyFrames.compose(baseInverse, piece.frame))
-          );
-          builder.add(
-            "seated/mill-stock",
+            transform(AssemblyFrames.compose(baseInverse, piece.frame)));
+          builder.add("seated/mill-stock",
             Loose,
             stockPiece.vertices,
-            transform(AssemblyFrames.compose(baseInverse, stockPiece.frame))
-          );
+            transform(AssemblyFrames.compose(baseInverse, stockPiece.frame)));
           for (piece in tools.get(holding)) {
             var local = AssemblyFrames.compose(flangePose, AssemblyFrames.compose(inverseMount, piece.frame));
             var member = piece.name.indexOf("gripperA/finger")
               >= 0 ? "fingers/A" : piece.name.indexOf("gripperB/finger") >= 0 ? "fingers/B" : "dual-tool";
-            builder.add(
-              "dual/" + piece.name,
+            builder.add("dual/" + piece.name,
               Mechanism(id, flange.link.id),
               piece.vertices,
               transform(local),
               true,
-              member
-            );
+              member);
           }
           for (c in ["A", "B"]) if (holding.indexOf(c) >= 0) {
             var local = AssemblyFrames.compose(flangePose, AssemblyFrames.compose(tcp.get(c), inverseGrasp));
-            builder.add(
-              "held/" + c,
+            builder.add("held/" + c,
               Held(id, flange.link.id),
               stockPiece.vertices,
               transform(local),
               false,
-              "held/" + c
-            );
-            var fingers = [for (object in builder.description.objects) if (StringTools.startsWith(
-              object.name,
-              "dual/tool/gripper" + c + "/finger"
-            )) object.name];
-            builder.payload(
-              "held/" + c,
+              "held/" + c);
+            var fingers = [for (object in builder.description.objects) if (StringTools.startsWith(object.name,
+              "dual/tool/gripper" + c + "/finger")) object.name];
+            builder.payload("held/" + c,
               fingers,
               collisionkit.CollisionPairRule.Touch,
               collisionkit.CollisionPairStatus.DeclaredContact,
-              0
-            );
+              0);
           }
           for (entry in seats) {
             var frame = readFrame(entry.frame);
-            builder.add(
-              "seated/" + Std.string(entry.name),
+            builder.add("seated/" + Std.string(entry.name),
               Loose,
               stockPiece.vertices,
-              transform(AssemblyFrames.compose(baseInverse, scaled(frame, 0.001)))
-            );
+              transform(AssemblyFrames.compose(baseInverse, scaled(frame, 0.001))));
           }
           var width:Float = config.pedestalWidthMm;
-          builder.add(
-            "pedestal",
+          builder.add("pedestal",
             Fixture,
             box(width / 1000, width / 1000, candidate[2] / 1000),
-            transform(AssemblyFrames.compose(
-              baseInverse,
-              {x: base.x, y: base.y, z: 0.0, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0}
-            ))
-          );
+            transform(AssemblyFrames.compose(baseInverse,
+            {x: base.x, y: base.y, z: 0.0, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0})));
           var result = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
           for (c in ["A", "B"]) if (holding.indexOf(c) >= 0) {
             var contacts = [for (object in builder.description.objects) if (object.member
@@ -596,8 +561,15 @@ class CellRegistration {
           var selected:Null<Array<Float>> = null, reason = "unreachable_from_study_seeds", witness:Dynamic = null;
           var selectedYaw = 0.0;
           for (roll in [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
-            var orientation = AssemblyFrames.compose(
-              {x: 0.0, y: 0.0, z: 0.0, qx: 0.0, qy: 0.0, qz: Math.sin(roll / 2), qw: Math.cos(roll / 2)},
+            var orientation = AssemblyFrames.compose({
+              x: 0.0,
+              y: 0.0,
+              z: 0.0,
+              qx: 0.0,
+              qy: 0.0,
+              qz: Math.sin(roll / 2),
+              qw: Math.cos(roll / 2)
+            },
               {
                 x: 0.0,
                 y: 0.0,
@@ -606,8 +578,7 @@ class CellRegistration {
                 qy: target.frame.qy,
                 qz: target.frame.qz,
                 qw: target.frame.qw
-              }
-            );
+              });
             var rolled = {
               x: target.frame.x,
               y: target.frame.y,
@@ -620,10 +591,8 @@ class CellRegistration {
             var wanted = pose(AssemblyFrames.compose(baseInverse, rolled));
             var tolerance = new IkTolerance(1e-6, 1e-6, 400, 0.005);
             var options:Array<Array<Float>> = exact == null ? solver.sampleCandidates(wanted,
-              8, tolerance) : [for (branch in exact.branches(
-                wanted,
-                reference
-              )) branch.q];
+              8, tolerance) : [for (branch in exact.branches(wanted,
+              reference)) branch.q];
             if (options.length == 0) for (seed in [
               reference,
               [1.7, 0.6, 0.5, 2.6, -1.57, 1.4],
@@ -632,10 +601,8 @@ class CellRegistration {
               var q = solver.solvePose(wanted, seed, tolerance);
               if (q != null) options.push(q);
             }
-            var freeTransfer = StringTools.endsWith(target.name, "-approach") || StringTools.endsWith(
-              target.name,
-              "-clearance"
-            ) || target.name == "outside staging";
+            var freeTransfer = StringTools.endsWith(target.name, "-approach") || StringTools.endsWith(target.name,
+              "-clearance") || target.name == "outside staging";
             for (q in options) {
               var actual = solver.forward(q);
               if (PoseMath.distance(actual,
@@ -686,13 +653,11 @@ class CellRegistration {
             var lower = [for (p in solved) if (p.name == spec.station + "-approach" && p.channel == spec.channel) p][0];
             var stage = [for (p in solved) if (p.name == "outside staging" && p.channel == spec.from) p][0];
             var oldUpper = upper.q.copy(), oldLower = lower.q.copy();
-            var selection = OriginalOutfeedBranches.select(
-              solvers.get(spec.channel),
+            var selection = OriginalOutfeedBranches.select(solvers.get(spec.channel),
               stage.q,
               upper.q,
               lower.q,
-              [for (holding in ["empty", "A", "B", "AB"]) world("Closed", holding)]
-            );
+              [for (holding in ["empty", "A", "B", "AB"]) world("Closed", holding)]);
             if (selection.clearance != null) {
               upper.q = selection.clearance;
               lower.q = selection.approach;
@@ -708,18 +673,15 @@ class CellRegistration {
               != null ? "both segments clear" : "unproven"));
             Sys.stdout().flush();
           }
-          for (p in solved) if (p.q != null && (StringTools.endsWith(p.name, "-approach") || StringTools.endsWith(
-            p.name,
-            "-clearance"
-          ) || p.name == "outside staging")) waypointPool.push(p.q);
+          for (p in solved) if (p.q != null
+            && (StringTools.endsWith(p.name, "-approach") || StringTools.endsWith(p.name,
+            "-clearance") || p.name == "outside staging")) waypointPool.push(p.q);
           var goals:Map<String, Array<Float>> = [];
           for (p in solved) if (p.name == "vise-approach" && p.q != null) goals.set(p.channel, p.q);
-          portal = OriginalPortalWaypoints.generate(
-            solvers,
+          portal = OriginalPortalWaypoints.generate(solvers,
             goals,
             base,
-            [for (holding in ["empty", "A", "B", "AB"]) world("Open", holding)]
-          );
+            [for (holding in ["empty", "A", "B", "AB"]) world("Open", holding)]);
           var portalPoints:Array<Array<Float>> = portal.points;
           for (q in portalPoints) waypointPool.push(q);
           Sys.println("Original front-entry waypoint IK: " + portalPoints.length + " clear configurations");
@@ -737,8 +699,8 @@ class CellRegistration {
           var from = [for (p in solved) if (p.name == fromName && p.channel == fromC) p];
           var to = [for (p in solved) if (p.name == toName && p.channel == c) p];
           var parked = [for (p in solved) if (p.name == "outside staging" && p.channel == fromC) p];
-          var start:Null<Array<Float
-            >> = fromName == "ready" ? (parked.length == 0 ? null : parked[0].q) : from.length == 0 ? null : from[0].q;
+          var start:Null<Array<Float>> = fromName == "ready" ? (parked.length == 0 ? null : parked[0].q) : from.length
+            == 0 ? null : from[0].q;
           var end:Null<Array<Float>> = to.length == 0 ? null : to[0].q;
           var states:Array<Dynamic> = [];
           if (!refining && start != null && end != null) for (holding in ["empty", "A", "B", "AB"]) {
@@ -815,19 +777,15 @@ class CellRegistration {
             toPose: toName,
             door: request.door,
             status: start == null || end == null ? "endpoint_unproven" : "sampled_joint_route_reviewed",
-            states : states,
-            path : routePath,
-            continuous : proof,
-            planner : planner
+            states: states,
+            path: routePath,
+            continuous: proof,
+            planner: planner
           });
-          if (refining) sys.io.File.saveContent(
-            ROOT + "/original-refinement-progress.json",
-            haxe.Json.stringify(
-              {routes: routes, edgeChecks: roadmap.edgeChecks, cacheHits: roadmap.cacheHits},
-              null,
-              "  "
-            )
-          );
+          if (refining) sys.io.File.saveContent(ROOT + "/original-refinement-progress.json",
+            haxe.Json.stringify({routes: routes, edgeChecks: roadmap.edgeChecks, cacheHits: roadmap.cacheHits},
+            null,
+            "  "));
         }
         for (value in worlds) value.world.dispose();
         var report = {
@@ -842,21 +800,18 @@ class CellRegistration {
           reviewedRoutes: [for (r in routes) if (r.status == "sampled_joint_route_reviewed") r].length
         };
         modelReports.push(report);
-        sys.io.File.saveContent(
-          ROOT + "/" + id + (refining ? "-refinement" : "") + (numericOnly ? "-numeric" : "") + (candidateIndex == null
+        sys.io.File.saveContent(ROOT + "/" + id + (refining ? "-refinement" : "") + (numericOnly ? "-numeric" : "")
+          + (candidateIndex == null
           ? "" : "-candidate" + candidateIndex) + (planning ? "-planned-progress.json" : "-registration-progress.json"),
-          haxe.Json.stringify(
-            {
-              model : id,
-              sourceFingerprint : sourceHash,
-              fixtureSha256 : haxe.crypto.Sha256.encode(rawText),
-              configSha256 : haxe.crypto.Sha256.encode(configText),
-              candidates : modelReports
-            },
-            null,
-            "  "
-          )
-        );
+          haxe.Json.stringify({
+            model: id,
+            sourceFingerprint: sourceHash,
+            fixtureSha256: haxe.crypto.Sha256.encode(rawText),
+            configSha256: haxe.crypto.Sha256.encode(configText),
+            candidates: modelReports
+          },
+          null,
+          "  "));
         Sys.println(id + " registration base " + candidate + ": " + report.clearPoses + "/"
           + report.totalPoses + " target poses; " + report.reviewedRoutes + "/" + routes.length + " sampled routes");
         Sys.stdout().flush();
@@ -868,10 +823,9 @@ class CellRegistration {
           return [for (route in routes) if (route.continuous != null && route.continuous.clear == true) route].length;
         }
         examined = [for (candidate in modelReports) {
-          baseWorldMetres:candidate.baseWorldMetres, continuousRoutes:continuousCount(candidate),
-            clearPoses:candidate.clearPoses, reviewedRoutes:candidate.reviewedRoutes
-        }
-        ];
+          baseWorldMetres: candidate.baseWorldMetres, continuousRoutes: continuousCount(candidate),
+          clearPoses: candidate.clearPoses, reviewedRoutes: candidate.reviewedRoutes
+        }];
         modelReports.sort((a,
           b) -> (continuousCount(b) - continuousCount(a)) * 1000 + Std.int(b.clearPoses) - Std.int(a.clearPoses));
         modelReports = [modelReports[0]];
@@ -892,15 +846,13 @@ class CellRegistration {
           -1.0,
           0.0
         ];
-        if (candidateIndex == null && !refining) RegisteredCellPreview.save(
-          id,
+        if (candidateIndex == null && !refining) RegisteredCellPreview.save(id,
           readFrame(best.baseWorldMetres),
           visible,
           mount,
           frameA,
           (cast config.pedestalWidthMm:Float) / 1000,
-          seats
-        );
+          seats);
       }
       var selectedSolver:ReferenceKinematics = solvers.get("A");
       reports.push({
@@ -909,34 +861,30 @@ class CellRegistration {
         candidates: modelReports,
         examinedCandidates: examined,
         solverMode: numericOnly
-        ? "numeric_only_control" : selectedSolver.exact == null ? "numeric_fallback" : "analytic_with_numeric_fallback",
-        unsupportedDiagnostic : selectedSolver.unsupportedDiagnostic
+          ? "numeric_only_control" : selectedSolver.exact == null
+          ? "numeric_fallback" : "analytic_with_numeric_fallback",
+        unsupportedDiagnostic: selectedSolver.unsupportedDiagnostic
       });
     }
-    sys.io.File.saveContent(
-      ROOT + reportStem + (refining ? "-refinement" : "") + (candidateIndex
+    sys.io.File.saveContent(ROOT + reportStem + (refining ? "-refinement" : "") + (candidateIndex
       == null ? "" : "-candidate" + candidateIndex) + (planning ? "-planned.json" : "-review.json"),
-      haxe.Json.stringify(
-        {
-          status : "candidate_review_not_cell_certificate",
-          fixtureSha256 : haxe.crypto.Sha256.encode(rawText),
-          configSha256 : haxe.crypto.Sha256.encode(configText),
-          models : reports,
-          baselineSha256 : refining ? digest(sys.io.File.getBytes(ROOT + "/original-registration-planned.json")) : null,
-          refinementProducerSha256 : refining
-      ? digest(sys.io.File.getBytes(ReferenceAssetLocation.DIRECTORY + "/../OriginalRouteRefinement.hx")) : null,
-      outfeedProducerSha256 : refining
-      ? digest(sys.io.File.getBytes(ReferenceAssetLocation.DIRECTORY + "/../OriginalOutfeedBranches.hx")) : null,
-      portalProducerSha256 : refining
-      ? digest(sys.io.File.getBytes(ReferenceAssetLocation.DIRECTORY + "/../OriginalPortalWaypoints.hx")) : null,
-      registrationProducerSha256
-      : refining ? digest(sys.io.File.getBytes(ReferenceAssetLocation.DIRECTORY + "/../CellRegistration.hx")) : null,
-      scope
-      : "Current CAD fixtures and dual gripper; nine proposed bases, or best per model for planning; source 23 transfer requests; empty/A/B/AB jaw and payload states. 33 quintic route samples; optional continuous proof and bounded RRT. Standard articulation exclusions. All tray pockets and mill stock conservatively present. No physical mount qualification, contact insertion, thermal or hardware qualification."
-    },
+      haxe.Json.stringify({
+        status: "candidate_review_not_cell_certificate",
+        fixtureSha256: haxe.crypto.Sha256.encode(rawText),
+        configSha256: haxe.crypto.Sha256.encode(configText),
+        models: reports,
+        baselineSha256: refining ? digest(sys.io.File.getBytes(ROOT + "/original-registration-planned.json")) : null,
+        refinementProducerSha256: refining
+          ? digest(sys.io.File.getBytes(ReferenceAssetLocation.DIRECTORY + "/../OriginalRouteRefinement.hx")) : null,
+        outfeedProducerSha256: refining
+          ? digest(sys.io.File.getBytes(ReferenceAssetLocation.DIRECTORY + "/../OriginalOutfeedBranches.hx")) : null,
+        portalProducerSha256: refining
+          ? digest(sys.io.File.getBytes(ReferenceAssetLocation.DIRECTORY + "/../OriginalPortalWaypoints.hx")) : null,
+        registrationProducerSha256: refining
+          ? digest(sys.io.File.getBytes(ReferenceAssetLocation.DIRECTORY + "/../CellRegistration.hx")) : null,
+        scope: "Current CAD fixtures and dual gripper; nine proposed bases, or best per model for planning; source 23 transfer requests; empty/A/B/AB jaw and payload states. 33 quintic route samples; optional continuous proof and bounded RRT. Standard articulation exclusions. All tray pockets and mill stock conservatively present. No physical mount qualification, contact insertion, thermal or hardware qualification."
+      },
       null,
-      "  "
-    )
-    );
+      "  "));
   }
 }

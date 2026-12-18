@@ -70,7 +70,7 @@ class Gantry extends AxisBuilder {
     axes = [
       {id: "x", lower: 0.0, upper: spec.travelX, initial: 0.0},
       {id: "y", lower: 0.0, upper: spec.travelY, initial: 0.0, rackingTolerance: spec.dualY ? spec.racking : null},
-      {id : "z", lower : 0.0, upper : spec.travelZ, initial : 0.0}
+      {id: "z", lower: 0.0, upper: spec.travelZ, initial: 0.0}
     ];
     var frame = spec.frameSection();
     var beam = spec.frameSection(true);
@@ -80,29 +80,22 @@ class Gantry extends AxisBuilder {
       && spec.yBlockSpacing < guideY.blockLength + 3) throw "Y guide blocks need physical separation";
     var flange = new RobotFlange(50);
     // The flange's rear rim must clear the column's projecting rail by 3 mm.
-    var toolReach = Math.max(
-      spec.toolReach,
-      Math.max(flange.flangeDiameter / 2, headRadius) + 3 - (guide.blockHeight - guide.railHeight + 4)
-    );
-    railMargin = Math.max(
-      Math.max(Math.max(80, Math.max(frame.size / 2 + 66, 89)), guide.railEndMargin + guide.blockLength / 2 + 20),
-      guideY.railEndMargin + guideY.blockLength / 2 + spec.yBlockSpacing / 2 + 20
-    );
-    var xGuideMargin = Math.max(
-      Math.max(80, Math.max(frame.size / 2 + 66, 89)),
-      guide.railEndMargin + guide.blockLength / 2 + 20
-    );
+    var toolReach = Math.max(spec.toolReach,
+      Math.max(flange.flangeDiameter / 2, headRadius) + 3 - (guide.blockHeight - guide.railHeight + 4));
+    railMargin = Math.max(Math.max(Math.max(80, Math.max(frame.size / 2 + 66, 89)),
+      guide.railEndMargin + guide.blockLength / 2 + 20),
+      guideY.railEndMargin + guideY.blockLength / 2 + spec.yBlockSpacing / 2 + 20);
+    var xGuideMargin = Math.max(Math.max(80, Math.max(frame.size / 2 + 66, 89)),
+      guide.railEndMargin + guide.blockLength / 2 + 20);
     var guideOvertravel = (spec.frontGuides
       == null ? railMargin : xGuideMargin) - guide.railEndMargin - guide.blockLength / 2;
     var zDriveX = 40 + Math.max((AxisMotor.of(spec.motorPart("z")).face + 12) / 2, 30) + 12 + 3;
-    if (spec.frontGuides != null) zDriveX = Math.max(
-      zDriveX,
-      (spec.frontGuides.zRailSpacing + guide.railWidth + 40) / 2 + (AxisMotor.of(spec.motorPart("z")).face + 12) / 2 + 3
-    );
-    var sideRoom = Math.max(
-      Math.max(spec.frontGuides == null ? railMargin : xGuideMargin, headRadius + frame.size / 2 + 3),
-      zDriveX + Math.max((AxisMotor.of(spec.motorPart("z")).face + 12) / 2, 30) + frame.size / 2 + 3
-    );
+    if (spec.frontGuides != null) zDriveX = Math.max(zDriveX,
+      (spec.frontGuides.zRailSpacing + guide.railWidth + 40) / 2 + (AxisMotor.of(spec.motorPart("z")).face + 12) / 2
+      + 3);
+    var sideRoom = Math.max(Math.max(spec.frontGuides == null ? railMargin : xGuideMargin,
+      headRadius + frame.size / 2 + 3),
+      zDriveX + Math.max((AxisMotor.of(spec.motorPart("z")).face + 12) / 2, 30) + frame.size / 2 + 3);
     var left = -sideRoom - spec.sideExtension - guideOvertravel;
     var right = spec.travelX + sideRoom + spec.sideExtension + guideOvertravel;
     // Keep the front crossmember ahead of the full vertical carriage sweep.
@@ -111,107 +104,87 @@ class Gantry extends AxisBuilder {
     var switchSpec = machinekit.motion.ProximitySwitch.catalog().get("GENERIC-INDUCTIVE-M8");
     var sensorFront = columnY
       - frame.height / 2 - guide.blockHeight - 3 - switchSpec.length - switchSpec.sensingDistance - 6;
-    var flangeFront = columnY - frame.height / 2 - guide.blockHeight - 4 - toolReach - Math.max(
-      flange.flangeDiameter / 2,
-      headRadius
-    );
+    var flangeFront = columnY - frame.height / 2 - guide.blockHeight - 4 - toolReach
+      - Math.max(flange.flangeDiameter / 2,
+      headRadius);
     var front = Math.min(
       -railMargin,
-      Math.min(flangeFront, Math.min(carriageFront, sensorFront)) - frame.size / 2 - 3 - guideOvertravel
-    ) - spec.frontExtension;
+      Math.min(flangeFront, Math.min(carriageFront, sensorFront)) - frame.size / 2 - 3 - guideOvertravel)
+      - spec.frontExtension;
     var back = spec.travelY + railMargin;
     var frameZ = spec.travelZ + 350 + spec.frameLift + headDepth;
     var endAllowance = Math.max(frame.size / 2, AxisMotor.of(spec.motorPart("y")).shaftLength + 6);
     var up = [0.0, 0, 1], alongX = [1.0, 0, 0], alongY = [0.0, 1, 0];
-    place(
-      "frameFront",
+    place("frameFront",
       frame.member(right - left - frame.size),
-      AxisBuilder.orient(left + frame.size / 2, front, frameZ, up, alongX)
-    );
-    attach(
-      "frameBack",
+      AxisBuilder.orient(left + frame.size / 2, front, frameZ, up, alongX));
+    attach("frameBack",
       frame.member(right - left - frame.size),
       AxisBuilder.orient(left + frame.size / 2, back, frameZ, up, alongX),
-      "frameFront"
-    );
+      "frameFront");
     for (side in [-1, 1]) {
       var name = side < 0 ? "Left" : "Right", x = side < 0 ? left : right;
-      attach(
-        'frame$name',
+      attach('frame$name',
         frame.member(back - front + 2 * endAllowance),
         AxisBuilder.orient(x, front - endAllowance, frameZ, up, alongY),
-        "frameFront"
-      );
+        "frameFront");
       if (!spec.tableMounted) for (end in [0, 1]) {
         var id = 'post$name${end == 0 ? "Front" : "Back"}';
-        attach(
-          id,
+        attach(id,
           frame.member(frameZ - frame.height / 2),
           AxisBuilder.orient(x, end == 0 ? front : back, 0, [0.0, 1, 0], up),
-          "frameFront"
-        );
+          "frameFront");
       }
     }
     var railYTop = frameZ + frame.height / 2 + spec.railPadHeight + guideY.railHeight;
     for (side in [-1, 1]) {
       var name = side < 0 ? "Left" : "Right", x = side < 0 ? left : right;
       if (spec.railPadHeight > 0) {
-        var pad = new GantryPlate(drawing("railPadY" + name), "rail pad", frame.size, spec.travelY + 2 * railMargin, spec.railPadHeight);
+        var pad = new GantryPlate(drawing("railPadY" + name), "rail pad", frame.size, spec.travelY + 2 * railMargin,
+          spec.railPadHeight);
         pad.setMaterial("steel");
-        attach(
-          'railPadY$name',
+        attach('railPadY$name',
           pad,
           AssemblyFrames.translation(x, spec.travelY / 2, frameZ + frame.height / 2),
-          'frame$name'
-        );
+          'frame$name');
       }
-      attach(
-        'railY$name',
+      attach('railY$name',
         LinearRail.metric(spec.railProfileY, spec.travelY + 2 * railMargin),
         AxisBuilder.orient(x, -railMargin, railYTop, up, alongY),
-        'frame$name'
-      );
+        'frame$name');
     }
     // One translational leader; the opposite guide is rigidly held by the beam.
-    slide(
-      axes[1],
+    slide(axes[1],
       "railYLeft",
       "blockYLeft",
       LinearRailBlock.metric(spec.railProfileY),
       AxisBuilder.orient(left, spec.yBlockSpacing == 0 ? 0 : -spec.yBlockSpacing / 2, railYTop, up, alongY),
-      {x : 0.0, y : 1.0, z : 0.0},
-      spec.yBlockSpacing == 0 ? null : [AxisBuilder.orient(left, spec.yBlockSpacing / 2, railYTop, up, alongY)]
-    );
+      {x: 0.0, y: 1.0, z: 0.0},
+      spec.yBlockSpacing == 0 ? null : [AxisBuilder.orient(left, spec.yBlockSpacing / 2, railYTop, up, alongY)]);
     var feetZ = railYTop + guideY.blockHeight - guideY.railHeight;
-    var footDepth = spec.yBlockSpacing == 0 ? spec.driveFootprint("y", 60) : Math.max(
-      spec.driveFootprint("y", 60),
-      spec.yBlockSpacing + guideY.blockLength
-    );
-    var footPlate = new GantryPlate(drawing("beamFoot"), "beam foot", spec.driveFootprint("y", 60), footDepth, spec.beamFootThickness);
+    var footDepth = spec.yBlockSpacing == 0 ? spec.driveFootprint("y", 60) : Math.max(spec.driveFootprint("y", 60),
+      spec.yBlockSpacing + guideY.blockLength);
+    var footPlate = new GantryPlate(drawing("beamFoot"), "beam foot", spec.driveFootprint("y", 60), footDepth,
+      spec.beamFootThickness);
     if (spec.beamFootMaterial != null) footPlate.setMaterial(spec.beamFootMaterial);
     attach("beamFootLeft", footPlate, AssemblyFrames.translation(left, 0, feetZ), "blockYLeft");
     var beamZ = feetZ + spec.beamFootThickness + beam.height / 2;
-    attach(
-      "beam",
+    attach("beam",
       beam.member(right - left + 2 * endAllowance),
       AxisBuilder.orient(left - endAllowance, 0, beamZ, up, alongX),
-      "beamFootLeft"
-    );
-    var rightFootPlate = new GantryPlate(drawing("beamFoot"), "beam foot", spec.driveFootprint("y", 60), footDepth, spec.beamFootThickness);
+      "beamFootLeft");
+    var rightFootPlate = new GantryPlate(drawing("beamFoot"), "beam foot", spec.driveFootprint("y", 60), footDepth,
+      spec.beamFootThickness);
     if (spec.beamFootMaterial != null) rightFootPlate.setMaterial(spec.beamFootMaterial);
     attach("beamFootRight", rightFootPlate, AssemblyFrames.translation(right, 0, feetZ), "beam");
-    attach(
-      "blockYRight",
+    attach("blockYRight",
       LinearRailBlock.metric(spec.railProfileY),
       AxisBuilder.orient(right, spec.yBlockSpacing == 0 ? 0 : -spec.yBlockSpacing / 2, railYTop, up, alongY),
-      "beamFootRight"
-    );
-    if (spec.yBlockSpacing > 0) for (side in ["Left", "Right"]) attach(
-      'blockY${side}Rear',
+      "beamFootRight");
+    if (spec.yBlockSpacing > 0) for (side in ["Left", "Right"]) attach('blockY${side}Rear',
       LinearRailBlock.metric(spec.railProfileY),
       AxisBuilder.orient(side == "Left" ? left : right, spec.yBlockSpacing / 2, railYTop, up, alongY),
-      'beamFoot$side'
-    );
+      'beamFoot$side');
     var xPlateZ:Float, columnLength:Float, zPlateY:Float, mountZero:AssemblyFrame;
     if (spec.frontGuides != null) {
       var layout = spec.frontGuides;
@@ -223,58 +196,48 @@ class Gantry extends AxisBuilder {
       var railLength = spec.travelX + 2 * xGuideMargin + layout.xBlockSpacing;
       for (row in 0...2) {
         var id = row == 0 ? "railX" : "railXLower", z = beamZ + (row == 0 ? 1 : -1) * layout.xRailSpacing / 2;
-        attach(
-          id,
+        attach(id,
           LinearRail.metric(spec.railProfile, railLength),
-          machinekit.assembly.AxisBuilder.orient(-xGuideMargin - layout.xBlockSpacing / 2, railY, z, [0.0, -1, 0], alongX),
-          "beam"
-        );
+          machinekit.assembly.AxisBuilder.orient(-xGuideMargin - layout.xBlockSpacing / 2, railY, z, [0.0, -1, 0],
+          alongX),
+          "beam");
       }
-      var first = machinekit.assembly.AxisBuilder.orient(-layout.xBlockSpacing / 2, railY, beamZ + layout.xRailSpacing / 2, [0.0, -1, 0], alongX);
-      slide(
-        axes[0],
+      var first = machinekit.assembly.AxisBuilder.orient(-layout.xBlockSpacing / 2, railY,
+        beamZ + layout.xRailSpacing / 2, [
+          0.0,
+          -1,
+          0
+        ], alongX);
+      slide(axes[0],
         "railX",
         "blockX",
         LinearRailBlock.metric(spec.railProfile),
         first,
         {x: 1.0, y: 0.0, z: 0.0},
-        [machinekit.assembly.AxisBuilder.orient(layout.xBlockSpacing / 2, railY, first.z, [0.0, -1, 0], alongX)]
-      );
-      var plateWidth = Math.max(
-        layout.xBlockSpacing + guide.blockLength + 30,
-        layout.zRailSpacing + guide.blockWidth + 30
-      );
+        [machinekit.assembly.AxisBuilder.orient(layout.xBlockSpacing / 2, railY, first.z, [0.0, -1, 0], alongX)]);
+      var plateWidth = Math.max(layout.xBlockSpacing + guide.blockLength + 30,
+        layout.zRailSpacing + guide.blockWidth + 30);
       var guideOffset:Float = layout.zGuideOffset == null ? 0 : cast layout.zGuideOffset;
       var lowerZ = beamZ + guideOffset;
       var upperZ = lowerZ + layout.zBlockSpacing;
-      var bottom = Math.min(
-        lowerZ - guide.blockLength / 2 - 30,
-        beamZ - layout.xRailSpacing / 2 - guide.blockWidth / 2 - 30
-      );
-      var top = Math.max(
-        beamZ + layout.xRailSpacing / 2 + guide.blockWidth / 2 + 30,
-        upperZ + guide.blockLength / 2 + 30
-      );
-      attach(
-        "xCarriage",
+      var bottom = Math.min(lowerZ - guide.blockLength / 2 - 30,
+        beamZ - layout.xRailSpacing / 2 - guide.blockWidth / 2 - 30);
+      var top = Math.max(beamZ + layout.xRailSpacing / 2 + guide.blockWidth / 2 + 30,
+        upperZ + guide.blockLength / 2 + 30);
+      attach("xCarriage",
         new GantryPlate(drawing("xCarriage"), "X carriage", plateWidth, top - bottom, layout.carriageThickness),
         machinekit.assembly.AxisBuilder.orient(0, plateY, (bottom + top) / 2, [0.0, 0, 1], [0.0, -1, 0]),
-        "blockX"
-      );
+        "blockX");
       for (row in 0...2) for (side in 0...2) if (row != 0 || side != 0) {
         var id = 'blockX${row}${side}';
-        attach(
-          id,
+        attach(id,
           LinearRailBlock.metric(spec.railProfile),
-          machinekit.assembly.AxisBuilder.orient(
-            (side == 0 ? -1 : 1) * layout.xBlockSpacing / 2,
-            railY,
-            beamZ + (row == 0 ? 1 : -1) * layout.xRailSpacing / 2,
-            [0.0, -1, 0],
-            alongX
-          ),
-          "xCarriage"
-        );
+          machinekit.assembly.AxisBuilder.orient((side == 0 ? -1 : 1) * layout.xBlockSpacing / 2,
+          railY,
+          beamZ + (row == 0 ? 1 : -1) * layout.xRailSpacing / 2,
+          [0.0, -1, 0],
+          alongX),
+          "xCarriage");
       }
       var movingY = plateY - layout.carriageThickness - guide.blockHeight;
       var zRailY = movingY + guide.railHeight;
@@ -283,119 +246,107 @@ class Gantry extends AxisBuilder {
       columnLength = spec.travelZ + layout.zBlockSpacing + 2 * margin;
       var fixedBlocks:Array<AssemblyFrame> = [];
       for (side in 0...2) for (row in 0...2) {
-        var pose = machinekit.assembly.AxisBuilder.orient(
-          (side == 0 ? -1 : 1) * layout.zRailSpacing / 2,
+        var pose = machinekit.assembly.AxisBuilder.orient((side == 0 ? -1 : 1) * layout.zRailSpacing / 2,
           zRailY,
           row == 0 ? lowerZ : upperZ,
           [0.0, 1, 0],
-          up
-        );
+          up);
         var id = side == 0 && row == 0 ? "blockZ" : 'blockZ${side}${row}';
         attach(id, LinearRailBlock.metric(spec.railProfile), pose, "xCarriage");
         if (side == 0) fixedBlocks.push(pose);
       }
-      slideRail(
-        axes[2],
+      slideRail(axes[2],
         "xCarriage",
         "railZ",
         LinearRail.metric(spec.railProfile, columnLength),
         machinekit.assembly.AxisBuilder.orient(-layout.zRailSpacing / 2, zRailY, railBottom, [0.0, 1, 0], up),
         {x: 0.0, y: 0.0, z: -1.0},
-        fixedBlocks
-      );
+        fixedBlocks);
       var zWidth = layout.zRailSpacing + guide.railWidth + 40;
-      var zPlate:GantryPlate = layout.zRibDepth == null ? new GantryPlate(
-        drawing("zCarriage"),
+      var zPlate:GantryPlate = layout.zRibDepth == null ? new GantryPlate(drawing("zCarriage"),
         "Z carriage",
         zWidth,
         columnLength,
-        layout.movingThickness
-      ) : new GantryStiffenedPlate(
-        drawing("zCarriage"),
+        layout.movingThickness) : new GantryStiffenedPlate(drawing("zCarriage"),
         zWidth,
         columnLength,
         layout.movingThickness,
         cast layout.zRibDepth,
         cast layout.zRibWidth,
-        cast layout.zRibWall
-      );
+        cast layout.zRibWall);
       attach("zCarriage",
-        zPlate, machinekit.assembly.AxisBuilder.orient(0, movingY, railBottom + columnLength / 2, [0.0, 0, 1], [0.0, -1, 0]), "railZ");
-      attach(
-        "railZRight",
+        zPlate, machinekit.assembly.AxisBuilder.orient(0, movingY, railBottom + columnLength / 2, [0.0, 0, 1], [
+          0.0,
+          -1,
+          0
+        ]), "railZ");
+      attach("railZRight",
         LinearRail.metric(spec.railProfile, columnLength),
         machinekit.assembly.AxisBuilder.orient(layout.zRailSpacing / 2, zRailY, railBottom, [0.0, 1, 0], up),
-        "zCarriage"
-      );
+        "zCarriage");
       var shelfY = movingY - layout.movingThickness - 60, shelfZ = railBottom + 220;
       // Front-guide carriages expose a mounting datum on the vertical plate.
       // Router saddles mount here directly, without an open horizontal shelf.
-      mountZero = machinekit.assembly.AxisBuilder.orient(0, movingY - layout.movingThickness, shelfZ - flange.thickness, [0.0, 1, 0], [0.0, 0, -1]);
+      mountZero = machinekit.assembly.AxisBuilder.orient(0, movingY - layout.movingThickness, shelfZ - flange.thickness,
+        [
+          0.0,
+          1,
+          0
+        ], [
+          0.0,
+          0,
+          -1
+        ]);
       xPlateZ = top;
       zPlateY = shelfY;
     } else {
       var railXTop = beamZ + beam.height / 2 + guide.railHeight;
-      attach(
-        "railX",
+      attach("railX",
         LinearRail.metric(spec.railProfile, spec.travelX + 2 * railMargin),
         AxisBuilder.orient(-railMargin, 0, railXTop, up, alongX),
-        "beam"
-      );
-      slide(
-        axes[0],
+        "beam");
+      slide(axes[0],
         "railX",
         "blockX",
         LinearRailBlock.metric(spec.railProfile),
         AxisBuilder.orient(0, 0, railXTop, up, alongX),
-        {x: 1.0, y: 0.0, z: 0.0}
-      );
+        {x: 1.0, y: 0.0, z: 0.0});
       xPlateZ = railXTop + guide.blockHeight - guide.railHeight;
       // The Z column is in front of the beam, joined by the carriage's top plate.
-      attach(
-        "xCarriage",
+      attach("xCarriage",
         new GantryPlate(drawing("xCarriage"), "X carriage", spec.driveFootprint("x", 80), -columnY + 80, 12),
         AssemblyFrames.translation(0, columnY / 2, xPlateZ),
-        "blockX"
-      );
+        "blockX");
       columnLength = spec.travelZ + 2 * railMargin;
-      attach(
-        "zColumn",
+      attach("zColumn",
         frame.member(columnLength),
         AxisBuilder.orient(0, columnY, xPlateZ - columnLength, [0.0, 1, 0], up),
-        "xCarriage"
-      );
+        "xCarriage");
       var railZFace = columnY - frame.height / 2 - guide.railHeight;
-      attach(
-        "railZ",
+      attach("railZ",
         LinearRail.metric(spec.railProfile, columnLength),
         AxisBuilder.orient(0, railZFace, xPlateZ, [0.0, -1, 0], [0.0, 0, -1]),
-        "zColumn"
-      );
-      slide(
-        axes[2],
+        "zColumn");
+      slide(axes[2],
         "railZ",
         "blockZ",
         LinearRailBlock.metric(spec.railProfile),
         AxisBuilder.orient(0, railZFace, xPlateZ - railMargin, [0.0, -1, 0], [0.0, 0, -1]),
-        {x: 0.0, y: 0.0, z: -1.0}
-      );
+        {x: 0.0, y: 0.0, z: -1.0});
       zPlateY = railZFace - (guide.blockHeight - guide.railHeight) - 4;
       var carriageHeight = 100.0;
       // Retain 3 mm of plate above the upper guide-block mounting row.
       var carriageDrop = carriageHeight - guide.blockHoleSpacingAlong / 2 - 3;
-      attach(
-        "zCarriage",
-        new GantryPlate(drawing("zCarriage"), "Z carriage", spec.driveFootprint("z", 80), 8 + toolReach, carriageHeight),
+      attach("zCarriage",
+        new GantryPlate(drawing("zCarriage"), "Z carriage", spec.driveFootprint("z", 80), 8 + toolReach,
+        carriageHeight),
         AssemblyFrames.translation(0, zPlateY - toolReach / 2, xPlateZ - railMargin - carriageDrop),
-        "blockZ"
-      );
-      mountZero = AxisBuilder.orient(
-        0,
+        "blockZ");
+      mountZero = AxisBuilder.orient(0,
         zPlateY - toolReach,
         xPlateZ - railMargin - carriageDrop - flange.thickness,
         [0.0, 1, 0],
-        [0.0, 0, -1]
-      );
+        [0.0, 0, -1]);
     }
     if (spec.frontGuides == null) attach("flange", flange, mountZero, "zCarriage");
     else if (head != null) throw "Front-guide output requires a plate-mounted tool";
@@ -415,47 +366,37 @@ class Gantry extends AxisBuilder {
       flangeZero = state.worldPose("head/outputFlange");
     }
     var power = axisPower(), headRegen = head == null ? 0.0 : head.regenerativePower;
-    var sourceAmps = new machinekit.power.DcCurrent(Math.max(
-      20,
-      1.1 * (power.peak + 2 * headRegen) / spec.supplyVoltage.volts()
-    ));
+    var sourceAmps = new machinekit.power.DcCurrent(Math.max(20,
+      1.1 * (power.peak + 2 * headRegen) / spec.supplyVoltage.volts()));
     var requestedCurrent = spec.supplyCurrent;
     if (requestedCurrent != null) sourceAmps = requestedCurrent;
     if (!Math.isFinite(sourceAmps.amps()) || sourceAmps.amps()
       <= 0) throw 'Invalid gantry source current ${sourceAmps.amps()}, request ${requestedCurrent}, peak ${power.peak}';
-    attach(
-      "powerSupply",
-      new PowerSupply(
-        spec.supplyVoltage,
-        sourceAmps,
-        (spec.dualY ? 4 : 3) + (head == null ? 0 : head.rotaryJoints.length),
-        120,
-        60,
-        30,
-        headRegen + power.regeneration
-      ),
+    attach("powerSupply",
+      new PowerSupply(spec.supplyVoltage,
+      sourceAmps,
+      (spec.dualY ? 4 : 3) + (head == null ? 0 : head.rotaryJoints.length),
+      120,
+      60,
+      30,
+      headRegen + power.regeneration),
       AssemblyFrames.translation(left - 180, front, 30),
-      "frameFront"
-    );
+      "frameFront");
     buildDrive(axes[1], spec.driveY, "YLeft", "frameLeft", "beamFootLeft", [left - 70, 0.0, feetZ + 6], alongY);
-    if (spec.dualY) buildDrive(
-      axes[1],
+    if (spec.dualY) buildDrive(axes[1],
       spec.driveY,
       "YRight",
       "frameRight",
       "beamFootRight",
       [right + 70, 0.0, feetZ + 6],
-      alongY
-    );
-    buildDrive(
-      axes[0],
+      alongY);
+    buildDrive(axes[0],
       spec.driveX,
       "X",
       "beam",
       "xCarriage",
       [0.0, 70, spec.frontGuides == null ? xPlateZ + 6 : beamZ + 150],
-      alongX
-    );
+      alongX);
     // Belt endpoints fit the column's full length; the clamp remains on the
     // carriage's upper edge. The screw nut and rack pinion sit 40 mm lower.
     var zDriveDrop = switch spec.driveZ {
@@ -465,25 +406,21 @@ class Gantry extends AxisBuilder {
         40.0;
     };
     // Leave the corner bracket's 12 mm arm outside the 80 mm carriage.
-    buildDrive(
-      axes[2],
+    buildDrive(axes[2],
       spec.driveZ,
       "Z",
       spec.frontGuides == null ? "zColumn" : "xCarriage",
       "zCarriage",
       [zDriveX, zPlateY, xPlateZ - railMargin - zDriveDrop],
-      [0.0, 0, -1]
-    );
+      [0.0, 0, -1]);
     if (head != null) {
       var drivers:Array<String> = [];
       for (joint in head.rotaryJoints) {
         var id = joint.id + "HeadDriver";
-        attach(
-          id,
+        attach(id,
           new MotorDriver("GENERIC-SERVO-AMP", head.driverPhaseCurrent),
           AssemblyFrames.translation(-railMargin - 180, -railMargin - 130 - 125 * driverIndex, 30),
-          "frameFront"
-        );
+          "frameFront");
         driverIndex++;
         connectPorts(id + "-power", "powerSupply", 'power$driverIndex', id, "power");
         drivers.push(id);
@@ -513,7 +450,8 @@ class Gantry extends AxisBuilder {
   function buildCableChains():Void {
     for (axis in ["y", "x"]) {
       var travel = axis == "y" ? spec.travelY : spec.travelX,
-        carrier = axis == "y" ? "beam" : "xCarriage", fixed = axis == "y" ? "frameLeft" : "beam";
+        carrier = axis == "y" ? "beam" : "xCarriage",
+        fixed = axis == "y" ? "frameLeft" : "beam";
       var start = zeroPose(carrier), r = spec.cableChain.n("bendRadius"), direction = axisDirection(axis);
       var offset = axis == "x" ? spec.cableChainOffsetX : spec.cableChainOffsetY;
       var origin = [
@@ -523,22 +461,17 @@ class Gantry extends AxisBuilder {
       ];
       var pose = AxisBuilder.orient(origin[0], origin[1], origin[2], direction, [0.0, 0, 1]);
       var room = axisOvertravel(axis);
-      var member = "cableChain" + axis.toUpperCase(), values = spec.cableChain.values().setNumber(
-        "travel",
-        travel + 2 * room
-      );
+      var member = "cableChain" + axis.toUpperCase(),
+        values = spec.cableChain.values().setNumber("travel",
+          travel + 2 * room);
       var chain = new machinekit.motion.CableChain(values);
       var routed = new GantryCableChain(chain, fixed, carrier, axis, room);
-      addMemberConnector(
-        fixed,
+      addMemberConnector(fixed,
         routed.endConnector,
-        AssemblyFrames.compose(AssemblyFrames.inverse(zeroPose(fixed)), pose)
-      );
-      addMemberConnector(
-        carrier,
+        AssemblyFrames.compose(AssemblyFrames.inverse(zeroPose(fixed)), pose));
+      addMemberConnector(carrier,
         routed.endConnector,
-        AssemblyFrames.compose(AssemblyFrames.inverse(start), AssemblyFrames.compose(pose, chain.movingFrame(room)))
-      );
+        AssemblyFrames.compose(AssemblyFrames.inverse(start), AssemblyFrames.compose(pose, chain.movingFrame(room))));
       attach(member, routed, pose, fixed);
       cableChainBindings.push({
         axis: axis,
@@ -565,15 +498,13 @@ class Gantry extends AxisBuilder {
   }
 
   /** Side-mounted steel trigger and switches carried by the actual guide's fixed structure. */
-  function buildSwitches(
-    axis:AxisSpec,
-    suffix:String,
-    fixed:String,
-    moving:String,
-    outboardAxis:Int,
-    sign:Int,
-    direction:Array<Float>
-  ):Void {
+  function buildSwitches(axis:AxisSpec,
+      suffix:String,
+      fixed:String,
+      moving:String,
+      outboardAxis:Int,
+      sign:Int,
+      direction:Array<Float>):Void {
     var drive = suffix == "X" ? spec.driveX : suffix == "Z" ? spec.driveZ : spec.driveY;
     var driveJoint = switch drive {
       case Screw(_):
@@ -595,8 +526,7 @@ class Gantry extends AxisBuilder {
         false;
       case _:
         true;
-    }
-    ) {
+    }) {
       // Keep the sensor's descending leg ahead of a wide Z motor.
       var motor = mountBounds(component("motorZ"), zeroPose("motorZ"));
       if (motor.min[1] < bounds.min[1]) {
@@ -625,7 +555,8 @@ class Gantry extends AxisBuilder {
         // Rack supports stay outboard; the sensor and offset flag use
         // the opposite face, with a short integral attachment tab.
         point[outboardAxis] = (sign < 0 ? bounds.max[outboardAxis] : bounds.min[outboardAxis]) - sign * 27;
-        customTrigger = new GantrySwitchTrigger(drawing("switchTrigger" + suffix), dimensions[0], dimensions[1], dimensions[2], 20, 6, sign * 17, 0);
+        customTrigger = new GantrySwitchTrigger(drawing("switchTrigger" + suffix), dimensions[0], dimensions[1],
+          dimensions[2], 20, 6, sign * 17, 0);
       }
     }
     // Z workpieces rise in front of the column. Keep the fixed switches
@@ -651,26 +582,22 @@ class Gantry extends AxisBuilder {
         dimensions[0] = 20;
         var bridgeWidth = bounds.min[0] + 3 - (point[0] - dimensions[0] / 2);
         var bridgeDepth = column.min[1] - bounds.max[1];
-        customTrigger = new GantrySwitchTrigger(
-          drawing("switchTrigger" + suffix),
+        customTrigger = new GantrySwitchTrigger(drawing("switchTrigger" + suffix),
           dimensions[0],
           dimensions[1],
           dimensions[2],
           bridgeWidth,
           bridgeDepth,
           (bridgeWidth - dimensions[0]) / 2,
-          (bounds.max[1] - 3 + column.min[1] - 3) / 2 - point[1]
-        );
+          (bounds.max[1] - 3 + column.min[1] - 3) / 2 - point[1]);
       }
     }
 
-    var target:MachineComponent = customTrigger == null ? new GantryPlate(
-      drawing("switchTrigger" + suffix),
+    var target:MachineComponent = customTrigger == null ? new GantryPlate(drawing("switchTrigger" + suffix),
       "switch trigger",
       dimensions[0],
       dimensions[1],
-      dimensions[2]
-    ) : customTrigger;
+      dimensions[2]) : customTrigger;
     target.setMaterial("steel");
     var trigger = "switchTrigger" + suffix;
     attach(trigger, target, AssemblyFrames.translation(point[0], point[1], point[2] - dimensions[2] / 2), moving);
@@ -696,44 +623,36 @@ class Gantry extends AxisBuilder {
         ];
       var face = [for (i in 0...3) point[i] + direction[i] * (travel + side * half) - normal[i] * dimensions[i] / 2];
       var contact = [for (i in 0...3) face[i] - direction[i] * travel];
-      addMemberConnector(
-        trigger,
+      addMemberConnector(trigger,
         kind + suffix,
-        AssemblyFrames.translation(
-          contact[0] - point[0],
-          contact[1] - point[1],
-          contact[2] - point[2] + dimensions[2] / 2
-        )
-      );
+        AssemblyFrames.translation(contact[0] - point[0],
+        contact[1] - point[1],
+        contact[2] - point[2] + dimensions[2] / 2));
       var origin = [for (i in 0...3) face[i] - normal[i] * (sensor.spec.length + sensor.spec.sensingDistance)];
       var pose = AxisBuilder.orient(origin[0], origin[1], origin[2], direction, normal);
       var mount = id + "Mount";
       mountSwitch(mount, fixed, moving, trigger, suffix, origin, pose, sensor.spec.diameter);
       attach(id, sensor, pose, mount);
-      addTripSwitch(
-        id,
+      addTripSwitch(id,
         axis.id,
         id,
         {instanceId: trigger, connectorName: kind + suffix},
         side,
         kind == "home" ? "home" : "limit",
         suffix == "YRight" ? 2 : 1,
-        driveJoint
-      );
+        driveJoint);
     }
   }
 
   /** Route bored brackets around the complete moving envelope, including homing travel. */
-  function mountSwitch(
-    id:String,
-    fixed:String,
-    moving:String,
-    trigger:String,
-    suffix:String,
-    origin:Array<Float>,
-    sensorPose:AssemblyFrame,
-    diameter:Float
-  ):Void {
+  function mountSwitch(id:String,
+      fixed:String,
+      moving:String,
+      trigger:String,
+      suffix:String,
+      origin:Array<Float>,
+      sensorPose:AssemblyFrame,
+      diameter:Float):Void {
     var host = mountBounds(component(fixed), zeroPose(fixed));
     var carriage = mountBounds(component(moving), zeroPose(moving));
     var target = mountBounds(component(trigger), zeroPose(trigger));
@@ -782,19 +701,18 @@ class Gantry extends AxisBuilder {
       } else if (StringTools.endsWith(id, "positiveLimitMount")) {
         // Rise clear of the rear cross-member at a separate anchor
         // station, then cross above it. No low arm through frameBack.
-        var anchorY = spec.catalogueRackMount ? origin[1] - 140 : mountBounds(
-          component("frameBack"),
-          zeroPose("frameBack")
-        ).min[1] - half - clearance;
+        var anchorY = spec.catalogueRackMount ? origin[1] - 140 : mountBounds(component("frameBack"),
+          zeroPose("frameBack")).min[1] - half - clearance;
         var postX = anchorX + inboard * clearance;
         var overhead = host.max[2] + spec.railPadHeight + 2 * half + clearance;
         // Leave the frame face below its pad, then rise 3 mm clear of
         // the pad edge. A tangent post is not a tolerance clearance.
         path = !spec.catalogueRackMount ? [
-        // A horizontal sensor sits above the frame. Cross below the moving
-        // foot/flag, then rise at the sensor's far inboard end; an overhead
-        // cross-arm at flag height would obstruct the passing flag.
-        [anchorX, anchorY, baseZ], [origin[0], anchorY, baseZ], [origin[0], anchorY, origin[2]], origin]:[
+          // A horizontal sensor sits above the frame. Cross below the moving
+          // foot/flag, then rise at the sensor's far inboard end; an overhead
+          // cross-arm at flag height would obstruct the passing flag.
+          [anchorX, anchorY, baseZ], [origin[0], anchorY, baseZ], [origin[0], anchorY, origin[2]], origin
+        ] : [
           [anchorX, anchorY, baseZ],
           [postX, anchorY, baseZ],
           [postX, anchorY, overhead],
@@ -829,21 +747,17 @@ class Gantry extends AxisBuilder {
       section[i] -= offset;
       section[i + 3] -= offset;
     }
-    attach(
+    attach(id,
+      new GantryBoredBracket(drawing(id),
       id,
-      new GantryBoredBracket(
-        drawing(id),
-        id,
-        hi[0] - lo[0],
-        hi[1] - lo[1],
-        hi[2] - lo[2],
-        AssemblyFrames.compose(AssemblyFrames.inverse(pose), sensorPose),
-        diameter + 0.5,
-        sections
-      ),
+      hi[0] - lo[0],
+      hi[1] - lo[1],
+      hi[2] - lo[2],
+      AssemblyFrames.compose(AssemblyFrames.inverse(pose), sensorPose),
+      diameter + 0.5,
+      sections),
       pose,
-      fixed
-    );
+      fixed);
   }
 
   /** All descendants carried by X, including the Z carriage and its guide allowance. */
@@ -895,11 +809,9 @@ class Gantry extends AxisBuilder {
       var motor:NemaStepper = cast part, rating = motor.rating();
       if (rating == null) throw "Gantry stepper needs rated drive data";
       var family = rating.ratedCurrent <= 2 && spec.supplyVoltage.volts() <= 29 ? "GENERIC-TMC2209" : "GENERIC-DM542";
-      return new MotorDriver(
-        family,
+      return new MotorDriver(family,
         new machinekit.power.PhaseRmsCurrent(Math.min(rating.ratedCurrent, family == "GENERIC-TMC2209" ? 2.0 : 3.0)),
-        spec.microsteps
-      );
+        spec.microsteps);
     }
     var drive = part.motorDrive();
     if (drive == null) throw "Gantry motor has no drive ratings";
@@ -911,17 +823,17 @@ class Gantry extends AxisBuilder {
       ? "GENERIC-400V-SERVO-AMP" : spec.supplyVoltage.volts() >= 200 ? "GENERIC-AC-SERVO-AMP" : "GENERIC-LV-SERVO-AMP";
     return new MotorDriver(family, new machinekit.power.PhaseRmsCurrent(peak / winding.torqueConstant));
   }
-  function axisPower(): {peak: Float, regeneration: Float} {
+  function axisPower():{peak:Float, regeneration:Float} {
     var peak = 0.0, regeneration = 0.0;
     for (axis in ["x", "y", "z"]) {
       if (GantrySpec.isStepper(spec.motorFor(axis))) continue;
       var part = spec.motorPart(axis), drive = part.motorDrive(), winding = drive.electricalRating();
       if (winding == null) continue;
-      var driver = driverPart(part), load = new machinekit.motion.ServoElectricalLoad(
-        drive.actuator("sizing", "joint", spec.supplyVoltage.volts(), 0.5),
-        winding,
-        driver
-      );
+      var driver = driverPart(part),
+        load = new machinekit.motion.ServoElectricalLoad(drive.actuator("sizing", "joint", spec.supplyVoltage.volts(),
+          0.5),
+          winding,
+          driver);
       var count = axis == "y" && spec.dualY ? 2 : 1;
       peak += count * load.peakPower;
       regeneration += count * load.regenerativePower;
@@ -930,12 +842,10 @@ class Gantry extends AxisBuilder {
   }
   function addDriver(motorId:String):String {
     var id = motorId + "Driver";
-    attach(
-      id,
+    attach(id,
       driverPart(component(motorId)),
       AssemblyFrames.translation(-railMargin - 180, -railMargin - 130 - 125 * driverIndex, 30),
-      "frameFront"
-    );
+      "frameFront");
     driverIndex++;
     connectPorts(id + "-power", "powerSupply", 'power$driverIndex', id, "power");
     return id;
@@ -943,17 +853,16 @@ class Gantry extends AxisBuilder {
 
   function mountMotor(id:String, parent:String, face:AssemblyFrame, ?clearanceDiameter:Float):MachineComponent {
     var motor = spec.motorPart(StringTools.endsWith(id,
-      "Z") ? "z" : StringTools.startsWith(id, "motorY") ? "y" : "x"), mount = AxisMotor.of(motor);
+      "Z") ? "z" : StringTools.startsWith(id, "motorY") ? "y" : "x"),
+      mount = AxisMotor.of(motor);
     var plateSize = Math.max(mount.face + 12, clearanceDiameter == null ? 0 : clearanceDiameter + 10);
-    var plate = new GantryPlate(
-      drawing(id + "Plate"),
+    var plate = new GantryPlate(drawing(id + "Plate"),
       "motor mount",
       plateSize,
       plateSize,
       MOTOR_PLATE_THICKNESS,
       motor,
-      AssemblyFrames.identity()
-    );
+      AssemblyFrames.identity());
     var support = supportMotor(id + "Support", parent, plate, face, motor, clearanceDiameter);
     attach(id + "Plate", plate, face, support);
     attach(id, motor, face, id + "Plate");
@@ -999,22 +908,19 @@ class Gantry extends AxisBuilder {
     return {min: lo, max: hi};
   }
 
-  function supportMotor(
-    id:String,
-    parent:String,
-    plate:GantryPlate,
-    face:AssemblyFrame,
-    motor:MachineComponent,
-    ?clearanceDiameter:Float
-  ):String {
+  function supportMotor(id:String,
+      parent:String,
+      plate:GantryPlate,
+      face:AssemblyFrame,
+      motor:MachineComponent,
+      ?clearanceDiameter:Float):String {
     var host = mountBounds(component(parent), zeroPose(parent)), target = mountBounds(plate, face);
     if (id == "motorZSupport" && spec.frontGuides == null && !spec.catalogueRackMount && (switch spec.driveZ {
       case Rack(_, _, _) | HelicalRack(_, _, _, _):
         true;
       case _:
         false;
-    }
-    )) {
+    })) {
       // The fixed Z-rack back bracket occupies the rear corner between the
       // column and this plate. Carry the motor from the carriage's front edge
       // instead, then return to the plate's near face. Both arms stay ahead of
@@ -1044,22 +950,18 @@ class Gantry extends AxisBuilder {
           hi - lo
         ]
       ];
-      attach(
+      attach(id,
+        new GantryMotorSupport(drawing(id),
         id,
-        new GantryMotorSupport(
-          drawing(id),
-          id,
-          max[0] - min[0],
-          max[1] - min[1],
-          hi - lo,
-          motor,
-          AssemblyFrames.compose(AssemblyFrames.inverse(pose), face),
-          sections,
-          clearanceDiameter
-        ),
+        max[0] - min[0],
+        max[1] - min[1],
+        hi - lo,
+        motor,
+        AssemblyFrames.compose(AssemblyFrames.inverse(pose), face),
+        sections,
+        clearanceDiameter),
         pose,
-        parent
-      );
+        parent);
       return id;
     }
     if (spec.frontGuides != null && id == "motorXSupport") {
@@ -1071,22 +973,18 @@ class Gantry extends AxisBuilder {
         [-width / 2, -depth / 2, height - 12, width / 2, depth / 2, height],
         [-width / 2, depth / 2 - 12, 0.0, width / 2, depth / 2, height]
       ];
-      attach(
+      attach(id,
+        new GantryMotorSupport(drawing(id),
         id,
-        new GantryMotorSupport(
-          drawing(id),
-          id,
-          width,
-          depth,
-          height,
-          motor,
-          AssemblyFrames.compose(AssemblyFrames.inverse(pose), face),
-          sections,
-          clearanceDiameter
-        ),
+        width,
+        depth,
+        height,
+        motor,
+        AssemblyFrames.compose(AssemblyFrames.inverse(pose), face),
+        sections,
+        clearanceDiameter),
         pose,
-        parent
-      );
+        parent);
       return id;
     }
     var gaps:Array<Int> = [];
@@ -1110,36 +1008,30 @@ class Gantry extends AxisBuilder {
     // A thicker beam foot must not lift the bridge into the fixed Y rack.
     if (spec.frontGuides != null && id == "motorYRightSupport") max[2] = Math.min(max[2], host.min[2] + 16);
     var pose = AssemblyFrames.translation((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, min[2]);
-    attach(
+    attach(id,
+      new GantryMotorSupport(drawing(id),
       id,
-      new GantryMotorSupport(
-        drawing(id),
-        id,
-        max[0] - min[0],
-        max[1] - min[1],
-        max[2] - min[2],
-        motor,
-        AssemblyFrames.compose(AssemblyFrames.inverse(pose), face),
-        null,
-        clearanceDiameter
-      ),
+      max[0] - min[0],
+      max[1] - min[1],
+      max[2] - min[2],
+      motor,
+      AssemblyFrames.compose(AssemblyFrames.inverse(pose), face),
+      null,
+      clearanceDiameter),
       pose,
-      parent
-    );
+      parent);
     return id;
   }
 
   /** Two intersecting arms support a motor beside a frame corner without passing through its body. */
-  function supportMotorCorner(
-    id:String,
-    parent:String,
-    host:GantryBox,
-    target:GantryBox,
-    face:AssemblyFrame,
-    motor:MachineComponent,
-    gaps:Array<Int>,
-    ?clearanceDiameter:Float
-  ):String {
+  function supportMotorCorner(id:String,
+      parent:String,
+      host:GantryBox,
+      target:GantryBox,
+      face:AssemblyFrame,
+      motor:MachineComponent,
+      gaps:Array<Int>,
+      ?clearanceDiameter:Float):String {
     var a = gaps[0], b = gaps[1], c = 3 - a - b;
     var signA = target.min[a] > host.max[a] ? 1.0 : -1.0;
     var signB = target.min[b] > host.max[b] ? 1.0 : -1.0;
@@ -1174,35 +1066,29 @@ class Gantry extends AxisBuilder {
       pair.hi[1] - pose.y,
       pair.hi[2] - pose.z
     ]);
-    attach(
+    attach(id,
+      new GantryMotorSupport(drawing(id),
       id,
-      new GantryMotorSupport(
-        drawing(id),
-        id,
-        max[0] - min[0],
-        max[1] - min[1],
-        max[2] - min[2],
-        motor,
-        AssemblyFrames.compose(AssemblyFrames.inverse(pose), face),
-        sections,
-        clearanceDiameter
-      ),
+      max[0] - min[0],
+      max[1] - min[1],
+      max[2] - min[2],
+      motor,
+      AssemblyFrames.compose(AssemblyFrames.inverse(pose), face),
+      sections,
+      clearanceDiameter),
       pose,
-      parent
-    );
+      parent);
     return id;
   }
 
   /** A plate bridges the actual gap from the carriage edge to the clamp jaw. */
-  function supportClamp(
-    id:String,
-    parent:String,
-    point:Array<Float>,
-    direction:Array<Float>,
-    transverse:Array<Float>,
-    normal:Array<Float>,
-    beltWidth:Float
-  ):String {
+  function supportClamp(id:String,
+      parent:String,
+      point:Array<Float>,
+      direction:Array<Float>,
+      transverse:Array<Float>,
+      normal:Array<Float>,
+      beltWidth:Float):String {
     var halfNormal = (beltWidth + 4) / 2;
     var radiusX = Math.abs(direction[0]) * 10 + Math.abs(transverse[0]) * 6 + Math.abs(normal[0]) * halfNormal;
     var radiusY = Math.abs(direction[1]) * 10 + Math.abs(transverse[1]) * 6 + Math.abs(normal[1]) * halfNormal;
@@ -1213,7 +1099,7 @@ class Gantry extends AxisBuilder {
   }
 
   function supportBox(id:String,
-    parent:String, point:Array<Float>, radiusX:Float, radiusY:Float, height:Float, z:Float):String {
+      parent:String, point:Array<Float>, radiusX:Float, radiusY:Float, height:Float, z:Float):String {
     var carrier:GantryPlate = cast component(parent);
     var pose = zeroPose(parent);
     var dx = point[0] - pose.x, dy = point[1] - pose.y;
@@ -1236,12 +1122,10 @@ class Gantry extends AxisBuilder {
       x = point[0];
       y = (host + jaw) / 2;
     }
-    attach(
-      id,
+    attach(id,
       new GantryPlate(drawing(id), "drive support bracket", width, depth, height),
       AssemblyFrames.translation(x, y, z),
-      parent
-    );
+      parent);
     return id;
   }
 
@@ -1251,15 +1135,13 @@ class Gantry extends AxisBuilder {
     return mount;
   }
 
-  function buildDrive(
-    axis:AxisSpec,
-    drive:GantryDrive,
-    suffix:String,
-    fixed:String,
-    moving:String,
-    origin:Array<Float>,
-    direction:Array<Float>
-  ):Void {
+  function buildDrive(axis:AxisSpec,
+      drive:GantryDrive,
+      suffix:String,
+      fixed:String,
+      moving:String,
+      origin:Array<Float>,
+      direction:Array<Float>):Void {
     var transverse:Array<Float> = direction[2] == 0 ? [0.0, 0, 1] : [1.0, 0, 0];
     // Mirror right-side transverse drives to keep the motor body outboard.
     var mirroredDrive = suffix == "YRight" && (switch drive {
@@ -1267,9 +1149,8 @@ class Gantry extends AxisBuilder {
         true;
       case _:
         false;
-    }
-    );
-    if (mirroredDrive) transverse = [for (value in transverse) - value];
+    });
+    if (mirroredDrive) transverse = [for (value in transverse) -value];
     var normal = [
       direction[1] * transverse[2] - direction[2] * transverse[1],
       direction[2] * transverse[0] - direction[0] * transverse[2],
@@ -1302,10 +1183,8 @@ class Gantry extends AxisBuilder {
         var coupling = new ShaftCoupling(selectedMotor.shaftDiameter, shaftEnd);
         // Short-shaft motors cannot bury a long sleeve inside their pilot or mounting plate; nor can it grip past the coupling end.
         if (ball) {
-          var engagement = Math.min(
-            Math.min(coupling.length / 2, shaft - MOTOR_PLATE_THICKNESS - DRIVE_CLEARANCE),
-            couplingEnd
-          );
+          var engagement = Math.min(Math.min(coupling.length / 2, shaft - MOTOR_PLATE_THICKNESS - DRIVE_CLEARANCE),
+            couplingEnd);
           coupling = new ShaftCoupling(selectedMotor.shaftDiameter, shaftEnd, null, 2 * engagement);
         }
         var grip = coupling.length / 2;
@@ -1323,30 +1202,23 @@ class Gantry extends AxisBuilder {
           for (x in [bounds.min[0], bounds.max[0]]) for (y in [bounds.min[1], bounds.max[1]]) for (z in [
             bounds.min[2],
             bounds.max[2]
-          ]) leading = Math.min(
-            leading,
-            (x - origin[0]) * direction[0] + (y - origin[1]) * direction[1] + (z - origin[2]) * direction[2]
-          );
+          ]) leading = Math.min(leading,
+            (x - origin[0]) * direction[0] + (y - origin[1]) * direction[1] + (z - origin[2]) * direction[2]);
           // The switch trigger extends 3 mm beyond the carriage along travel (buildSwitches).
           leading -= axisOvertravel(axis.id) + 3;
           endRoom = Math.max(0, raceStart + DRIVE_CLEARANCE - driveMargin - leading);
         }
         var start = point(-driveMargin - endRoom), face = point(-driveMargin - endRoom - shaft);
-        mountMotor(
-          motorId,
+        mountMotor(motorId,
           fixed,
           AxisBuilder.orient(face[0], face[1], face[2], transverse, direction),
-          reducer == null ? null : reducer.n("diameter") + 2
-        );
+          reducer == null ? null : reducer.n("diameter") + 2);
         var screwId = "screw" + suffix;
         var screwLength = axis.upper + 2 * driveMargin + endRoom;
         var screw = ball ? new machinekit.motion.SfuDrawingScrew(model,
-          screwLength, thread.rootDiameter()) : new LeadScrew(
-            thread,
-            screwLength
-          );
-        driveScrew(
-          axis,
+          screwLength, thread.rootDiameter()) : new LeadScrew(thread,
+          screwLength);
+        driveScrew(axis,
           screwId,
           motorId,
           screw,
@@ -1355,8 +1227,7 @@ class Gantry extends AxisBuilder {
           true,
           addDriver,
           coupling,
-          reducer
-        );
+          reducer);
         if (unit != null) {
           // The catalogue BK support on the fixed journal; its foot is carried back to the motor mounting plate.
           var bearing = point(-driveMargin - endRoom + supportCentre);
@@ -1367,34 +1238,27 @@ class Gantry extends AxisBuilder {
           var begin = point(-driveMargin - endRoom - shaft + thickness);
           var bracketLength = shaft - thickness + supportFar;
           var drop = reducer == null ? 0 : Math.max(0, reducer.n("diameter") / 2 + DRIVE_CLEARANCE + foot);
-          var bracketPose = AxisBuilder.orient(
-            begin[0] + transverse[0] * (foot - thickness / 2 - drop),
+          var bracketPose = AxisBuilder.orient(begin[0] + transverse[0] * (foot - thickness / 2 - drop),
             begin[1] + transverse[1] * (foot - thickness / 2 - drop),
             begin[2] + transverse[2] * (foot - thickness / 2 - drop),
             transverse,
-            direction
-          );
+            direction);
           var bracketId = screwId + "FixedBracket";
-          attach(
-            bracketId,
+          attach(bracketId,
             new GantryPlate(drawing(bracketId), "fixed bearing bracket", unit.width, thickness, bracketLength),
             bracketPose,
-            motorId + "Plate"
-          );
+            motorId + "Plate");
           if (drop > 0) {
-            var riser = AxisBuilder.orient(
-              bearing[0] + transverse[0] * (foot - drop / 2) - direction[0] * unit.length / 2,
+            var riser =
+              AxisBuilder.orient(bearing[0] + transverse[0] * (foot - drop / 2) - direction[0] * unit.length / 2,
               bearing[1] + transverse[1] * (foot - drop / 2) - direction[1] * unit.length / 2,
               bearing[2] + transverse[2] * (foot - drop / 2) - direction[2] * unit.length / 2,
               transverse,
-              direction
-            );
-            attach(
-              bracketId + "Riser",
+              direction);
+            attach(bracketId + "Riser",
               new GantryPlate(drawing(bracketId + "Riser"), "fixed bearing riser", unit.width, drop, unit.length),
               riser,
-              bracketId
-            );
+              bracketId);
           }
           attach(screwId + "Fixed", unit, bearingPose, bracketId);
         }
@@ -1418,15 +1282,13 @@ class Gantry extends AxisBuilder {
         var radiusY = (Math.abs(localX[1])
           + Math.abs(transverse[1])) * size / 2 + Math.abs(direction[1]) * GantryNutMount.THICKNESS / 2;
         var supportZ = direction[2] == 0 ? zeroPose(moving).z : centre[2] - GantryNutMount.THICKNESS / 2;
-        var parent = supportBox(
-          screwId + "NutSupport",
+        var parent = supportBox(screwId + "NutSupport",
           moving,
           centre,
           radiusX,
           radiusY,
           GantryNutMount.THICKNESS,
-          supportZ
-        );
+          supportZ);
         var mountPose = AxisBuilder.orient(nutFace[0], nutFace[1], nutFace[2], transverse, direction);
         attach(screwId + "NutMount", mount, mountPose, parent);
         mountNut(screwId, screwId + "NutMount", mountPose);
@@ -1445,59 +1307,47 @@ class Gantry extends AxisBuilder {
         var plane = AxisBuilder.orient(start[0], start[1], start[2], transverse, normal);
         var pulleyId = "pulley" + suffix, idlerId = "idler" + suffix;
         twoPulleyAxis({axis: axis, beltId: beltId, belt: belt,
-          beltPose: plane, beltParent: fixed, motorId: motorId, pulleyId: pulleyId, pulley: new TimingPulley(
-            profile,
-            teeth,
-            AxisMotor.of(motor).shaftDiameter,
-            width
-          ), idlerId: idlerId, idler: new TimingPulley(
-            profile,
-            teeth,
-            AxisMotor.of(motor).shaftDiameter,
-            width
-          ), idlerPose: AxisBuilder.orient(
-            end[0],
-            end[1],
-            end[2],
-            transverse,
-            normal
-          ), about: normal, strand: 0,
-          travelX: 1.0, travelY: 0.0, driverForMotor: addDriver, mountIdler: () -> {var mount = AxisBuilder.orient(
-            end[0] - normal[0] * 6,
-            end[1] - normal[1] * 6,
-            end[2] - normal[2] * 6,
-            transverse,
-            normal
-          );
-        var plate = new GantryPlate(drawing(idlerId + "Plate"), "idler mount", 60, 60, 6);
-        var support = supportMotor(idlerId + "Support", fixed, plate, mount, motor);
-        attach(idlerId + "Plate", plate, mount, support);
-        attach(
-          idlerId + "Pin",
-          new GantryIdlerPin(drawing(idlerId + "Pin"), AxisMotor.of(motor).shaftDiameter, width),
-          AxisBuilder.orient(end[0], end[1], end[2], transverse, normal),
-          idlerId + "Plate"
-        );
-        return idlerId + "Pin";
-        }});
+          beltPose: plane, beltParent: fixed, motorId: motorId, pulleyId: pulleyId, pulley: new TimingPulley(profile,
+          teeth,
+          AxisMotor.of(motor).shaftDiameter,
+          width), idlerId: idlerId, idler: new TimingPulley(profile,
+          teeth,
+          AxisMotor.of(motor).shaftDiameter,
+          width), idlerPose: AxisBuilder.orient(end[0],
+          end[1],
+          end[2],
+          transverse,
+          normal), about: normal, strand: 0,
+          travelX: 1.0, travelY: 0.0, driverForMotor: addDriver, mountIdler: () -> {
+            var mount = AxisBuilder.orient(end[0] - normal[0] * 6,
+              end[1] - normal[1] * 6,
+              end[2] - normal[2] * 6,
+              transverse,
+              normal);
+            var plate = new GantryPlate(drawing(idlerId + "Plate"), "idler mount", 60, 60, 6);
+            var support = supportMotor(idlerId + "Support", fixed, plate, mount, motor);
+            attach(idlerId + "Plate", plate, mount, support);
+            attach(idlerId + "Pin",
+              new GantryIdlerPin(drawing(idlerId + "Pin"), AxisMotor.of(motor).shaftDiameter, width),
+              AxisBuilder.orient(end[0], end[1], end[2], transverse, normal),
+              idlerId + "Plate");
+            return idlerId + "Pin";
+          }
+        });
         var strand = belt.strands()[0];
         var clampPoint = AssemblyFrames.transformPoint(plane, railMargin, strand.startY, width / 2);
         var clampId = "clamp" + suffix;
-        var clampParent = supportClamp(
-          clampId + "Support",
+        var clampParent = supportClamp(clampId + "Support",
           moving,
           [clampPoint.x, clampPoint.y, clampPoint.z],
           direction,
           transverse,
           normal,
-          width
-        );
-        attach(
-          clampId,
+          width);
+        attach(clampId,
           new GantryBeltClamp(drawing(clampId), width, belt.thickness),
           {x: clampPoint.x, y: clampPoint.y, z: clampPoint.z, qx: plane.qx, qy: plane.qy, qz: plane.qz, qw: plane.qw},
-          clampParent
-        );
+          clampParent);
         addBeltPath({
           belt: beltId,
           clamp: {instanceId: clampId, connectorName: "belt"},
@@ -1526,45 +1376,29 @@ class Gantry extends AxisBuilder {
           case _:
             null;
         };
-        var pinion:MachineComponent = helix == null ? new SpurGear(
-          moduleSize,
+        var pinion:MachineComponent = helix == null ? new SpurGear(moduleSize,
           teeth,
           width,
           SpurGear.STANDARD_PRESSURE_ANGLE,
           0,
           0,
-          selectedMotor.shaftDiameter
-        ) : new machinekit.transmission.HelicalPinion(new ComponentValues().setNumber(
-          "normalModule",
-          moduleSize
-        ).setInteger(
-          "teeth",
-          teeth
-        ).setNumber(
-          "faceWidth",
-          width
-        ).setNumber(
-          "helixAngle",
-          helix
-        ).setToken(
-          "hand",
-          spec.catalogueRackMount ? "left" : "right"
-        ).setNumber(
-          "bore",
-          selectedMotor.shaftDiameter
-        ));
+          selectedMotor.shaftDiameter)
+          : new machinekit.transmission.HelicalPinion(new ComponentValues().setNumber("normalModule",
+          moduleSize).setInteger("teeth",
+          teeth).setNumber("faceWidth",
+          width).setNumber("helixAngle",
+          helix).setToken("hand",
+          spec.catalogueRackMount ? "left" : "right").setNumber("bore",
+          selectedMotor.shaftDiameter));
         var wheel = RackGeometry.pinion(pinion);
         var pinionPose = AxisBuilder.orient(origin[0], origin[1], origin[2], transverse, normal);
         if (spec.catalogueRackMount) {
           if (spec.preload == null) throw "Catalogue router mount requires its physical preload carrier";
           var host:GantryPlate = cast component(moving), hostPose = zeroPose(moving);
-          var hostFace = axis.id == "y" ? AssemblyFrames.translation(
-            hostPose.x - normal[0] * host.width / 2,
+          var hostFace = axis.id == "y" ? AssemblyFrames.translation(hostPose.x - normal[0] * host.width / 2,
             hostPose.y,
-            hostPose.z + host.height
-          ) : hostPose;
-          machinekit.transmission.RadialPinionAssembly.build(
-            this,
+            hostPose.z + host.height) : hostPose;
+          machinekit.transmission.RadialPinionAssembly.build(this,
             drawingNamespace,
             drawingNamespace + "-PINION-" + axis.id.toUpperCase() + "-CARRIER",
             "pinion" + suffix,
@@ -1575,14 +1409,11 @@ class Gantry extends AxisBuilder {
             AssemblyFrames.compose(pinionPose, AssemblyFrames.translation(0, 0, width / 2)),
             spec.preload,
             hostFace,
-            axis.id == "y"
-          );
-        } else mountMotor(
-          motorId,
+            axis.id == "y");
+        } else mountMotor(motorId,
           moving,
           AxisBuilder.orient(face[0], face[1], face[2], transverse, normal),
-          Math.max(wheel.diameter + 2 * moduleSize, reducer == null ? 0 : reducer.n("diameter")) + 2
-        );
+          Math.max(wheel.diameter + 2 * moduleSize, reducer == null ? 0 : reducer.n("diameter")) + 2);
         // driveRack places the rack under the pinion, phases a gap to the pinion's tooth and derives the sense.
         var rackPitch = Math.PI * wheel.moduleSize;
         var rackMargin = Math.ceil(Math.max(railMargin,
@@ -1590,19 +1421,11 @@ class Gantry extends AxisBuilder {
         var rackTeeth = Std.int(Math.ceil((axis.upper + 2 * rackMargin) / rackPitch));
 
         var rackPart:MachineComponent = helix == null ? new Rack(moduleSize,
-          rackTeeth, width) : new machinekit.transmission.HelicalRack(new ComponentValues().setNumber(
-            "normalModule",
-            moduleSize
-          ).setInteger(
-            "teeth",
-            rackTeeth
-          ).setNumber(
-            "faceWidth",
-            width
-          ).setNumber(
-            "helixAngle",
-            helix
-          ));
+          rackTeeth, width) : new machinekit.transmission.HelicalRack(new ComponentValues().setNumber("normalModule",
+          moduleSize).setInteger("teeth",
+          rackTeeth).setNumber("faceWidth",
+          width).setNumber("helixAngle",
+          helix));
         var rackMount:machinekit.assembly.RackMount;
         if (spec.catalogueRackMount) {
           if (helix == null
@@ -1610,10 +1433,8 @@ class Gantry extends AxisBuilder {
           var sections = Std.int(Math.ceil((axis.upper
             - axis.lower + 2 * axisOvertravel(axis.id) + 4 * rackPitch) / 500));
           var run = new machinekit.transmission.GearRackRun(new ComponentValues().setInteger("sections",
-            sections).setNumber(
-              "finishPinDiameter",
-              6
-            ));
+            sections).setNumber("finishPinDiameter",
+            6));
           rackPart = run;
           var host = axis.id == "y" ? "railPad" + suffix : fixed;
           var tube:machinekit.structural.RectTubeMember = cast component(fixed);
@@ -1629,15 +1450,12 @@ class Gantry extends AxisBuilder {
           var serviceSide = suffix == "YRight" ? 1.0 : -1.0;
           var servicePoint = AssemblyFrames.transformPoint(zeroPose(fixed), serviceSide * tube.profile.width / 2, 0, 0);
           var inward = AssemblyFrames.transformVector(zeroPose(fixed), -serviceSide, 0, 0);
-          var serviceFace = AxisBuilder.orient(
-            servicePoint.x,
+          var serviceFace = AxisBuilder.orient(servicePoint.x,
             servicePoint.y,
             servicePoint.z,
             direction,
-            [inward.x, inward.y, inward.z]
-          );
-          var built = machinekit.structural.LinearRackMount.build(
-            this,
+            [inward.x, inward.y, inward.z]);
+          var built = machinekit.structural.LinearRackMount.build(this,
             "rackMount" + suffix,
             axis,
             direction,
@@ -1648,8 +1466,7 @@ class Gantry extends AxisBuilder {
             host,
             fixed,
             mountFace,
-            serviceFace
-          );
+            serviceFace);
           rackMount = built.mount;
         } else {
           var host = component(fixed), hostWidth:Float, hostHeight:Float;
@@ -1662,8 +1479,7 @@ class Gantry extends AxisBuilder {
             hostWidth = p.profile.width;
             hostHeight = p.profile.height;
           } else throw "Rack gantry requires an explicitly dimensioned structural host";
-          rackMount = machinekit.structural.SimpleRackMount.build(
-            this,
+          rackMount = machinekit.structural.SimpleRackMount.build(this,
             "rackSupport" + suffix,
             axis,
             direction,
@@ -1673,12 +1489,10 @@ class Gantry extends AxisBuilder {
             fixed,
             hostWidth,
             hostHeight,
-            axis.id == "z" ? cast(component(moving), GantryPlate).width / 2 + 10 : null
-          );
+            axis.id == "z" ? cast(component(moving), GantryPlate).width / 2 + 10 : null);
         }
         rackMounts.set(fixed, rackMount);
-        driveRack(
-          axis,
+        driveRack(axis,
           "pinion" + suffix,
           motorId,
           pinion,
@@ -1688,8 +1502,7 @@ class Gantry extends AxisBuilder {
           rackPart,
           addDriver,
           reducer,
-          spec.preload
-        );
+          spec.preload);
     }
   }
 }

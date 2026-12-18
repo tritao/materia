@@ -20,16 +20,13 @@ class BendPrismProfile {
 
   /** Canonical developed cut regions remain the material owner through flat and curved states. */
   public static function of(record:Bend, zone:BendZone, maximumError:Float = 0.01):BendPrismProfile {
-    if (record.id != zone.id || Math.abs(record.edgeA.span.length() - zone.width) > 1e-8) throw new SheetDiagnosis(
-      "press.bend-profile",
+    if (record.id != zone.id
+      || Math.abs(record.edgeA.span.length() - zone.width) > 1e-8) throw new SheetDiagnosis("press.bend-profile",
       "Bend material and evaluated zone identities or widths disagree",
-      ["bend:" + record.id]
-    );
-    if (!Math.isFinite(maximumError) || maximumError <= 0) throw new SheetDiagnosis(
-      "press.bend-profile",
+      ["bend:" + record.id]);
+    if (!Math.isFinite(maximumError) || maximumError <= 0) throw new SheetDiagnosis("press.bend-profile",
       "Bend approximation error must be finite positive mm",
-      ["bend:" + record.id]
-    );
+      ["bend:" + record.id]);
     var id = "bend:" + record.id, result:Array<ConvexPrism> = [], error = 0.0;
     var regions = record.materialRegions(zone.allowance);
     if (zone.angle == 0) {
@@ -44,11 +41,9 @@ class BendPrismProfile {
     var step = Math.min(Math.PI / 2, Math.sqrt(8 * maximumError / radius));
     if (record.hasCuts()) step = Math.min(step / Math.sqrt(3), 2 * maximumError / (3 * zone.thickness));
     var estimate = Math.abs(zone.angle) / step;
-    if (!Math.isFinite(estimate) || estimate > 1000000) throw new SheetDiagnosis(
-      "press.bend-profile-resolution",
+    if (!Math.isFinite(estimate) || estimate > 1000000) throw new SheetDiagnosis("press.bend-profile-resolution",
       "Requested error exceeds the one-million-sector bend budget",
-      [id]
-    );
+      [id]);
     var count = Math.ceil(estimate);
     if (count < 1) count = 1;
     var sign = zone.angle > 0 ? 1.0 : -1.0;
@@ -102,15 +97,13 @@ class BendPrismProfile {
     return new BendPrismProfile(error, result);
   }
   static function clipped(region:WallOutline,
-    clip:WallOutline, id:String, sector:Int, left:Float, right:Float):Array<WallOutline> {
+      clip:WallOutline, id:String, sector:Int, left:Float, right:Float):Array<WallOutline> {
     try {
       return OutlineBoolean.intersection(region, clip, id + ":sector:" + sector);
     } catch (failure:SheetDiagnosis) {
-      throw new SheetDiagnosis(
-        failure.code,
+      throw new SheetDiagnosis(failure.code,
         "Developed bend strip " + sector + " [" + left + ", " + right + "]: " + failure.message,
-        [id, "sector:" + sector]
-      );
+        [id, "sector:" + sector]);
     }
   }
   static function clean(points:Array<Vector>):Array<Vector> {

@@ -18,7 +18,7 @@ class UiQuery {
   }
 
   /** The first node, in tree order, that `match` accepts. */
-  public static function first(root:RenderNode, match:RenderNode -> Bool):Null<RenderNode> {
+  public static function first(root:RenderNode, match:RenderNode->Bool):Null<RenderNode> {
     if (match(root)) return root;
     for (child in root.children) {
       var found = first(child, match);
@@ -28,7 +28,7 @@ class UiQuery {
   }
 
   /** Every node, in tree order, that `match` accepts. */
-  public static function all(root:RenderNode, match:RenderNode -> Bool):Array<RenderNode> {
+  public static function all(root:RenderNode, match:RenderNode->Bool):Array<RenderNode> {
     var result:Array<RenderNode> = [];
     root.walk(node -> if (match(node)) result.push(node));
     return result;

@@ -13,7 +13,7 @@ class PoseDerivatives {
   public final angularSecond:Array<Float>;
 
   public function new(linear:Array<Float>,
-    angular:Array<Float>, linearSecond:Array<Float>, angularSecond:Array<Float>) {
+      angular:Array<Float>, linearSecond:Array<Float>, angularSecond:Array<Float>) {
     for (vector in [linear, angular, linearSecond, angularSecond]) {
       if (vector == null || vector.length != 3) throw "Pose derivatives need three components each";
       for (value in vector) if (!Math.isFinite(value)) throw "Pose derivatives must be finite";
@@ -28,7 +28,7 @@ class PoseDerivatives {
   public static function ofGeometry(geometry:PathPrimitive, distance:Float):PoseDerivatives {
     var tangent = geometry.tangentAt(distance);
     var second = geometry.kind()
-      == PathPrimitiveKind.Circular ? (cast geometry : CircularSegment).secondDerivativeAt(distance) : {
+      == PathPrimitiveKind.Circular ? (cast geometry:CircularSegment).secondDerivativeAt(distance) : {
     // Planar primitives turn in their XY plane: the second derivative is
     // the curvature along the tangent's left normal.
     var curvature = geometry.curvatureAt(distance);

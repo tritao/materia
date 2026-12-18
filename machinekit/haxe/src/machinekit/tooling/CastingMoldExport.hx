@@ -30,24 +30,19 @@ class CastingMoldExport {
 
   static function data(path:String, value:Dynamic):Void text(path, Json.stringify(value, null, "\t") + "\n");
 
-  public static function write(
-    p:CastingMoldPlan,
-    dir:String,
-    review:machinekit.tooling.CastingMoldCad.CastingMoldReview
-  ):Void {
+  public static function write(p:CastingMoldPlan,
+      dir:String,
+      review:machinekit.tooling.CastingMoldCad.CastingMoldReview):Void {
     if (review.fingerprint != CastingMoldPlanner.fingerprint(p)) throw "Stale casting mold review";
     sys.FileSystem.createDirectory(dir);
-    data(
-      dir + "/review.json",
+    data(dir + "/review.json",
       {
         phase: 4,
-        fingerprint: CastingMoldPlanner
-      .fingerprint(p),
-      geometry: review,
-      changeRequests: p.changeRequests,
-      limitations: "REVIEW ONLY. Datum fixtures require qualified attachments; steel bores, temporary masks and fixture pins are modeled in the swept graphs. Release accessible fasteners and adhesive as applicable; withdraw masks and fixture pins in the checked order. Compaction, anchorage, precision replication/grouting, loads and handling remain pending."
-    }
-    );
+        fingerprint: CastingMoldPlanner.fingerprint(p),
+        geometry: review,
+        changeRequests: p.changeRequests,
+        limitations: "REVIEW ONLY. Datum fixtures require qualified attachments; steel bores, temporary masks and fixture pins are modeled in the swept graphs. Release accessible fasteners and adhesive as applicable; withdraw masks and fixture pins in the checked order. Compaction, anchorage, precision replication/grouting, loads and handling remain pending."
+      });
     data(dir + "/feature-inventory.json", p.features);
     data(dir + "/demolding-steps.json", review.demoldingSteps);
     data(dir + "/assembly-plan.json", {schemaVersion: 1, fingerprint: review.fingerprint, plan: review.assemblyPlan});
@@ -95,12 +90,10 @@ class CastingMoldExport {
       casting.close();
       throw error;
     }
-    var castingMesh = AssemblyPreview.part(
-      CastingMoldView.REFERENCE_ID,
+    var castingMesh = AssemblyPreview.part(CastingMoldView.REFERENCE_ID,
       "Finished casting",
       casting,
-      materia.project.MaterialLibrary.fromSpec("mineral cast")
-    );
+      materia.project.MaterialLibrary.fromSpec("mineral cast"));
     var assembled = CastingMoldCad.assembly(p), saved = assembled.encode();
     var restored = MachineAssembly.decode(saved);
     restored.validate();
@@ -117,19 +110,23 @@ class CastingMoldExport {
           + ": " + c.layers.length + " layers, carrier " + MoldCores.carrierId(c) + ", shared " + MoldCores.bridgeId(c);
       default:
         throw "Unknown EPS support kind: " + c.id;
-    }
-    ];
+    }];
     for (core in p.cores) if (core.support.assemblyByLayer) coreList.push(core.id
       + ": install the supplied stock layers around fixtures in the checked order, then bond and finish their covering; keep with the casting for lift and break out through "
       + MoldCores.removal(core)
       + " afterwards. Release bed/carrier adhesive before tooling withdrawal; qualify these manual processes.");
-    text(
-      dir + "/procedure.md",
-      "# Casting mold review — " + p
-      .document.input.id + "\n\nREVIEW ONLY. Not approved for fabrication.\n\n" + "1. Prepare all tooling with the recipe release system before fitting any steel insert: seal exposed board faces, cure, coat, buff and dry, then optional PVA and drying. Keep insert and anchor bonding faces uncoated and mask adjacent contacts. Qualify stock, EPS, adhesive/covering/release compatibility, compaction, closure and brace loads before pouring.\n" + "2. Resolve all blocking validation records and design-change requests, including tooling fixture qualification, precision allowances and lifting/flip points. Datum fixtures place inserts nominally; they do not establish final precision.\n" + "3. Cut/laminate EPS with the specified interlayer glue lines. Permanently bond carriers to each shared bridge; prebond the row's cores to that fixture.\n\n" + coreList.join("\n") + "\n\n" + "4. Geometric installation order: " + review.assembly.assemblyOrder.join(" -> ") + ". Fixture pins and bore masks are included in that order; fit loose clamp bolts afterwards. Clamp support rails and outer walls with qualified external closures.\n" + "5. Qualify lateral location and secure every insert to its bed-referenced nominal support. Resolve pending temporary threads/clamps and mask/protect bores. Seams and router-relief sealing profiles need a qualified process.\n" + "6. After cure, release accessible loose fixings and EPS/carrier adhesive as applicable. Pins and bore masks remain in the checked removal order. Geometric removal order: " + review.demolding.removalOrder.join(" -> ")
+    text(dir + "/procedure.md",
+      "# Casting mold review — " + p.document.input.id + "\n\nREVIEW ONLY. Not approved for fabrication.\n\n"
+      + "1. Prepare all tooling with the recipe release system before fitting any steel insert: seal exposed board faces, cure, coat, buff and dry, then optional PVA and drying. Keep insert and anchor bonding faces uncoated and mask adjacent contacts. Qualify stock, EPS, adhesive/covering/release compatibility, compaction, closure and brace loads before pouring.\n"
+      + "2. Resolve all blocking validation records and design-change requests, including tooling fixture qualification, precision allowances and lifting/flip points. Datum fixtures place inserts nominally; they do not establish final precision.\n"
+      + "3. Cut/laminate EPS with the specified interlayer glue lines. Permanently bond carriers to each shared bridge; prebond the row's cores to that fixture.\n\n"
+      + coreList.join("\n") + "\n\n" + "4. Geometric installation order: " + review.assembly.assemblyOrder.join(" -> ")
+      + ". Fixture pins and bore masks are included in that order; fit loose clamp bolts afterwards. Clamp support rails and outer walls with qualified external closures.\n"
+      + "5. Qualify lateral location and secure every insert to its bed-referenced nominal support. Resolve pending temporary threads/clamps and mask/protect bores. Seams and router-relief sealing profiles need a qualified process.\n"
+      + "6. After cure, release accessible loose fixings and EPS/carrier adhesive as applicable. Pins and bore masks remain in the checked removal order. Geometric removal order: "
+      + review.demolding.removalOrder.join(" -> ")
       + ". These are full straight-translation sweeps; mechanical release and EPS breakup are manual prerequisites.\n"
-      + "7. Lift/flip only with qualified points/equipment. Replicate the designated rail/bearing seats against qualified masters; grout the column joint using its approved gap, jacking and cure-before-torque process. These allowances and processes are pending, and source geometry was not altered.\n"
-    );
+      + "7. Lift/flip only with qualified points/equipment. Replicate the designated rail/bearing seats against qualified masters; grout the column joint using its approved gap, jacking and cure-before-torque process. These allowances and processes are pending, and source geometry was not altered.\n");
   }
 
   /** Viewport-only generation shares the exported scene, without writing a kit. */
@@ -140,23 +137,20 @@ class CastingMoldExport {
       casting.close();
       throw error;
     }
-    var mesh = AssemblyPreview.part(
-      CastingMoldView.REFERENCE_ID,
+    var mesh = AssemblyPreview.part(CastingMoldView.REFERENCE_ID,
       "Finished casting",
       casting,
-      materia.project.MaterialLibrary.fromSpec("mineral cast")
-    );
+      materia.project.MaterialLibrary.fromSpec("mineral cast"));
     return SceneArtifact.encode(sceneData("mold", CastingMoldCad.assembly(plan), plan, null, mesh, sourceFeatures));
   }
 
-  static function sceneData(
-    id:String,
-    a:MachineAssembly,
-    plan:CastingMoldPlan,
-    review:Null<CastingMoldCad.CastingMoldReview>,
-    castingMesh:materia.project.SceneArtifact.SceneArtifactPart,
-    sourceFeatures:Array<materia.project.SceneSourceMap.SceneSourceFeature>
-  ):materia.project.SceneArtifact.SceneArtifactData {
+  static function sceneData(id:String,
+      a:MachineAssembly,
+      plan:CastingMoldPlan,
+      review:Null<CastingMoldCad.CastingMoldReview>,
+      castingMesh:materia.project.SceneArtifact.SceneArtifactPart,
+      sourceFeatures:Array<materia.project.SceneSourceMap.SceneSourceFeature>):materia.project.SceneArtifact
+    .SceneArtifactData {
     var sceneData = AssemblyPreview.scene(a, id);
     CastingMoldView.geometry(sceneData, castingMesh);
     MoldSceneSources.attach(sceneData, plan, sourceFeatures);
@@ -167,40 +161,33 @@ class CastingMoldExport {
         ["Viewport preview; full geometric review and fabrication verification have not been run."];
     } else sceneData.presentation = ToolingPresentation.casting(plan, sceneData, review);
     var embedded = [for (insert in plan.document.input.inserts) plan.construction
-      == SinglePocket ? insert.id : materia.tooling.ToolingIds.derive(
-        "insert-",
-        insert.id
-      )];
+      == SinglePocket ? insert.id : materia.tooling.ToolingIds.derive("insert-",
+      insert.id)];
     for (anchor in CastingMoldCad.anchorComponents(plan)) embedded.push(anchor.id);
     var liftingIds = [for (insert in plan.document.input.inserts) if (insert.role
       == materia.casting.InsertSpec.InsertRole.LiftingMount) plan.construction
-      == SinglePocket ? insert.id : materia.tooling.ToolingIds.derive(
-        "insert-",
-        insert.id
-      )];
-    var moldToService = materia.assembly.AssemblyFrames.compose(
-      plan.options.serviceOrientation,
-      materia.assembly.AssemblyFrames.inverse(plan.document.setup.sourceToMold)
-    );
+      == SinglePocket ? insert.id : materia.tooling.ToolingIds.derive("insert-",
+      insert.id)];
+    var moldToService = materia.assembly.AssemblyFrames.compose(plan.options.serviceOrientation,
+      materia.assembly.AssemblyFrames.inverse(plan.document.setup.sourceToMold));
     CastingMoldView.presentation(sceneData, embedded, moldToService, liftingIds);
     return sceneData;
   }
 
-  static function scene(
-    dir:String,
-    id:String,
-    a:MachineAssembly,
-    plan:CastingMoldPlan,
-    review:CastingMoldCad.CastingMoldReview,
-    castingMesh:materia.project.SceneArtifact.SceneArtifactPart,
-    sourceFeatures:Array<materia.project.SceneSourceMap.SceneSourceFeature>
-  ):Void {
+  static function scene(dir:String,
+      id:String,
+      a:MachineAssembly,
+      plan:CastingMoldPlan,
+      review:CastingMoldCad.CastingMoldReview,
+      castingMesh:materia.project.SceneArtifact.SceneArtifactPart,
+      sourceFeatures:Array<materia.project.SceneSourceMap.SceneSourceFeature>):Void {
     var record = sceneData(id, a, plan, review, castingMesh, sourceFeatures);
     sys.io.File.saveBytes(dir + "/" + id + ".mtrg", SceneArtifact.encode(record));
     var rows:Array<Dynamic> = [], poses = a.solvedPoses();
     for (row in a.components()) {
       var mesh = AssemblyPreview.part(row.id,
-        row.id, row.component.geometry(), row.component.materialId), stem = id + "-" + row.id;
+        row.id, row.component.geometry(), row.component.materialId),
+        stem = id + "-" + row.id;
       sys.io.File.saveBytes(dir + "/" + stem + ".vertices", mesh.vertices);
       sys.io.File.saveBytes(dir + "/" + stem + ".indices", mesh.indices);
       rows.push({id: stem, pose: poses.get(row.id), color: [mesh.red, mesh.green, mesh.blue]});

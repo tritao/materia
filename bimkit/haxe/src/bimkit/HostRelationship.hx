@@ -15,16 +15,14 @@ class HostRelationship {
   public final unhostParent:Null<ElementReference>;
   public final unhostDepth:Null<Float>;
 
-  public function new(
-    openingId:ElementId,
-    wallId:ElementId,
-    along:Float,
-    sill:Float,
-    outputName:String = "opening",
-    ?unhostPlacement:Placement,
-    ?unhostParent:ElementReference,
-    ?unhostDepth:Float
-  ) {
+  public function new(openingId:ElementId,
+      wallId:ElementId,
+      along:Float,
+      sill:Float,
+      outputName:String = "opening",
+      ?unhostPlacement:Placement,
+      ?unhostParent:ElementReference,
+      ?unhostDepth:Float) {
     this.openingId = openingId;
     this.wallId = wallId;
     this.along = along;

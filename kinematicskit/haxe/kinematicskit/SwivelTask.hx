@@ -30,20 +30,18 @@ class SwivelTask implements KinematicTask {
   final pose:Array<Float> = [for (_ in 0...7) 0.0];
   var lastError = 0.0;
 
-  public function new(
-    model:KinematicModel,
-    shoulderBody:Int,
-    shoulder:Vector3,
-    elbowBody:Int,
-    elbow:Vector3,
-    wristBody:Int,
-    wrist:Vector3,
-    target:Float,
-    tolerance:Float,
-    ?reference:Vector3,
-    ?soft:Bool = false,
-    ?name:String
-  ) {
+  public function new(model:KinematicModel,
+      shoulderBody:Int,
+      shoulder:Vector3,
+      elbowBody:Int,
+      elbow:Vector3,
+      wristBody:Int,
+      wrist:Vector3,
+      target:Float,
+      tolerance:Float,
+      ?reference:Vector3,
+      ?soft:Bool = false,
+      ?name:String) {
     for (body in [shoulderBody, elbowBody, wristBody]) if (model == null
       || body < 0 || body >= model.bodyCount()) throw "Swivel task requires bodies of the model";
     if (!Math.isFinite(target) || !(tolerance > 0.0)) throw "Swivel task needs a finite target and positive tolerance";
@@ -72,14 +70,12 @@ class SwivelTask implements KinematicTask {
     return swivel(scratch, 0);
   }
 
-  public function evaluate(
-    state:KinematicState,
-    snapshot:KinematicSnapshot,
-    layout:JacobianLayout,
-    residual:Array<Float>,
-    jacobian:Array<Float>,
-    row:Int
-  ):Void {
+  public function evaluate(state:KinematicState,
+      snapshot:KinematicSnapshot,
+      layout:JacobianLayout,
+      residual:Array<Float>,
+      jacobian:Array<Float>,
+      row:Int):Void {
     var w = layout.width;
     if (pointJacobian.length < 6 * w) pointJacobian.resize(6 * w);
     worldPoints(snapshot);
@@ -101,14 +97,12 @@ class SwivelTask implements KinematicTask {
     }
     for (c in 0...w) jacobian[row * w + c] = 0.0;
     for (p in 0...3) {
-      snapshot.pointJacobianColumns(
-        bodies[p],
+      snapshot.pointJacobianColumns(bodies[p],
         scratch[3 * p],
         scratch[3 * p + 1],
         scratch[3 * p + 2],
         layout,
-        pointJacobian
-      );
+        pointJacobian);
       var gx = scratch[9 + 3 * p], gy = scratch[10 + 3 * p], gz = scratch[11 + 3 * p];
       for (c in 0...w) jacobian[row
         * w + c] += weight * (gx * pointJacobian[c] + gy * pointJacobian[w + c] + gz * pointJacobian[2 * w + c]);

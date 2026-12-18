@@ -42,15 +42,13 @@ class HumanGait {
 	 * body's pace. A foot counts as planted while it is low and slow, as `Naturalness` counts it, and its slide is how far it
 	 * has moved from where it stood. The feet are blended in the pelvis's frame, which is close to how the poses blend.
 	 */
-  static function startSlide(
-    across:Array<Array<Array<Float>>>,
-    feet:Array<Array<Array<Float>>>,
-    standing:Array<Array<Float>>,
-    duration:Float,
-    speed:Float,
-    candidate:Int,
-    holdsFeet:Bool
-  ):Float {
+  static function startSlide(across:Array<Array<Array<Float>>>,
+      feet:Array<Array<Array<Float>>>,
+      standing:Array<Array<Float>>,
+      duration:Float,
+      speed:Float,
+      candidate:Int,
+      holdsFeet:Bool):Float {
     var posture = new HumanPosture();
     var step = 0.01, total = 1.2;
     var time = duration * candidate / SAMPLES, travelled = 0.0;
@@ -67,7 +65,8 @@ class HumanGait {
       var weight = Math.min(1.0, seconds / FADE);
       var position = (time % duration) / duration * SAMPLES;
       var low = Std.int(Math.floor(position)) % SAMPLES,
-        high = (low + 1) % SAMPLES, share = position - Math.floor(position);
+        high = (low + 1) % SAMPLES,
+        share = position - Math.floor(position);
       for (side in 0...2) {
         var x = across[side][low][0] + (across[side][high][0] - across[side][low][0]) * share;
         var y = across[side][low][1] + (across[side][high][1] - across[side][low][1]) * share;
@@ -102,14 +101,12 @@ class HumanGait {
 	 * Measures a clip of asset on rig by sampling one cycle. With `idleClip`, also finds the moment in the cycle
 	 * that best matches the feet at idle (see `startTime`); without it a walk starts at the top of the cycle.
 	 */
-  public static function measure(
-    asset:AnimationAsset,
-    rig:HumanoidRig,
-    clip:Int,
-    backward:Bool = false,
-    idleClip:Int = -1,
-    holdsFeet:Bool = false
-  ):HumanGait {
+  public static function measure(asset:AnimationAsset,
+      rig:HumanoidRig,
+      clip:Int,
+      backward:Bool = false,
+      idleClip:Int = -1,
+      holdsFeet:Bool = false):HumanGait {
     if (clip < 0 || clip >= asset.clipNames.length) throw 'Clip index $clip is out of range';
     var duration = asset.clipDurations[clip];
     if (!(duration > 0.0)) throw 'Clip "${asset.clipNames[clip]}" has no duration';
@@ -142,8 +139,7 @@ class HumanGait {
       standing = [for (foot in [HumanBone.FootL, HumanBone.FootR]) {
         var position = pose.bonePosition(foot);
         [position[0] - pelvis[0], position[1] - pelvis[1], position[2]];
-      }
-      ];
+      }];
     }
     instance.dispose();
     var step = duration / SAMPLES;

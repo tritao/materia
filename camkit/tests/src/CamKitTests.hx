@@ -26,10 +26,9 @@ class CamKitTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function near(actual:Float, expected:Float, message:String, ?tolerance:Float = 1e-8):Void check(
-    Math.abs(actual - expected) <= tolerance,
-    '$message: expected $expected, got $actual'
-  );
+  static function near(actual:Float, expected:Float, message:String,
+      ?tolerance:Float = 1e-8):Void check(Math.abs(actual - expected) <= tolerance,
+    '$message: expected $expected, got $actual');
 
   public static function main():Void {
     if (Sys.getEnv("CAM_ONLY") == "island-pocket") {
@@ -73,11 +72,9 @@ class CamKitTests {
       cuts: [],
       retainedRegionIds: []
     };
-    near(
-      CamSheetProfiles.fromPlan(sheetPlan, "gantry-bracket").signedArea,
+    near(CamSheetProfiles.fromPlan(sheetPlan, "gantry-bracket").signedArea,
       contour.signedArea,
-      "manufacturingkit sheet plan feeds CAM directly"
-    );
+      "manufacturingkit sheet plan feeds CAM directly");
     near(contour.vertices[0].x, 0.01, "sheet placement X becomes metres");
     near(contour.signedArea, 0.0002, "sheet rectangle area");
     var sketch = new ConstrainedSketch();
@@ -137,10 +134,8 @@ class CamKitTests {
       var best = Math.POSITIVE_INFINITY;
       for (op in program.ops) switch op {
         case ToolpathOp.Move(Cut, PathGeometry.Line(a, b), _, _, span):
-          if (span.line == 2 && Math.abs(a.z + 0.001) < 1e-9 && Math.abs(b.z + 0.001) < 1e-9) best = Math.min(
-            best,
-            distanceToLine(sample, a, b)
-          );
+          if (span.line == 2 && Math.abs(a.z + 0.001) < 1e-9 && Math.abs(b.z + 0.001) < 1e-9) best = Math.min(best,
+            distanceToLine(sample, a, b));
         case _:
       }
       check(best <= tool.diameter * 0.5 + 1e-8, 'pocket clears grid point $x,$y within cutter radius');
@@ -152,25 +147,19 @@ class CamKitTests {
       new Point3(0.01, 0.005, 0),
       new Point3(0, 0.01, 0)
     ]);
-    check(
-      new CamJob(0.005, 12000.0).pocket(concave, tool, -0.001, 0.01, 0.001).finish().ops.length > 0,
-      "concave pocket clearing generates cutter passes"
-    );
+    check(new CamJob(0.005, 12000.0).pocket(concave, tool, -0.001, 0.01, 0.001).finish().ops.length > 0,
+      "concave pocket clearing generates cutter passes");
     var machine = new CamTestRig();
     machine.toolLibrary.set(tool);
     var lowered = CamTestLowering.lower(program, machine);
-    check(
-      lowered.diagnostics.length == 0 && lowered.program != null,
-      "CAM IR lowers directly to executable MotionKit paths"
-    );
+    check(lowered.diagnostics.length == 0 && lowered.program != null,
+      "CAM IR lowers directly to executable MotionKit paths");
     var tight = new CamTestRig();
     tight.setTravelEnvelope([0.0, 0.0, -0.01], [0.02, 0.02, 0.01]);
     var travelMessage = "";
     try CamTestLowering.lower(program, tight) catch (error:Dynamic) travelMessage = Std.string(error);
-    check(
-      travelMessage.indexOf("X travel") >= 0 && travelMessage.indexOf("cam:1") >= 0,
-      "direct CAM lowering checks machine travel with operation source span"
-    );
+    check(travelMessage.indexOf("X travel") >= 0 && travelMessage.indexOf("cam:1") >= 0,
+      "direct CAM lowering checks machine travel with operation source span");
     var hasProfileSpan = false, hasPocketSpan = false, hasDrillSpan = false;
     for (entry in lowered.sourceMap.entries) {
       if (entry.provenance.line == 1) hasProfileSpan = true;
@@ -180,31 +169,25 @@ class CamKitTests {
     check(hasProfileSpan && hasPocketSpan && hasDrillSpan, "CAM source map identifies each authored operation");
     // A fitted open arc must retain the authored endpoint even when samples only
     // approximately lie on a circle. Otherwise the next arc's relative I/J is wrong.
-    var samples = [for (index in 0...13) new Point3(
-      0.04 + 0.002 * Math.cos(index * Math.PI / 24),
+    var samples = [for (index in 0...13) new Point3(0.04 + 0.002 * Math.cos(index * Math.PI / 24),
       0.02 + 0.002 * Math.sin(index * Math.PI / 24),
-      -0.001
-    )];
+      -0.001)];
     samples[12] = new Point3(samples[12].x + 0.000005, samples[12].y, samples[12].z);
     var sampleSpan = Provenance.cam(99);
-    var sampled:Array<ToolpathOp> = [for (index in 1...samples.length) ToolpathOp.Move(
-      Cut,
+    var sampled:Array<ToolpathOp> = [for (index in 1...samples.length) ToolpathOp.Move(Cut,
       PathGeometry.Line(samples[index - 1], samples[index]),
       0.01,
       0.0,
-      sampleSpan
-    )];
+      sampleSpan)];
     var fitted = toolpathkit.path.ArcFitting.fit(sampled, 0.00002);
     check(fitted.length == 1, "an approximate open circle still fits one arc");
     switch fitted[0] {
       case Move(_, geometry, _, _, _):
         near(GeometryTools.pointAt(geometry, 0).distanceTo(samples[0]), 0, "fitted arc retains its start", 1e-12);
-        near(
-          GeometryTools.pointAt(geometry, GeometryTools.length(geometry)).distanceTo(samples[12]),
+        near(GeometryTools.pointAt(geometry, GeometryTools.length(geometry)).distanceTo(samples[12]),
           0,
           "fitted arc retains its end",
-          1e-12
-        );
+          1e-12);
       case _:
         throw "expected a fitted cutting move";
     }
@@ -219,42 +202,32 @@ class CamKitTests {
     check(cadBack.diagnostics.length == 0, 'CAD-to-CAM round trip recompiles: ${cadBack.diagnostics}');
     check(cadBack.program.ops.length == cadProgram.ops.length, "CAD-to-CAM round trip keeps operation count");
     for (index in 0...cadProgram.ops.length) equalOp(cadProgram.ops[index], cadBack.program.ops[index], index);
-    check(
-      gcode.indexOf("T2 M6") >= 0
+    check(gcode.indexOf("T2 M6") >= 0
       && gcode.indexOf("S12000 M3") >= 0 && gcode.indexOf("M5") >= 0 && gcode.indexOf("M2") >= 0,
-      "LinuxCNC export includes tool, spindle, and program commands"
-    );
+      "LinuxCNC export includes tool, spindle, and program commands");
     var switchMachine = new CamTestRig();
     switchMachine.controller.setWorkOffset(54, 0.1, 0.0, 0.0);
     switchMachine.controller.setWorkOffset(55, 0.2, 0.0, 0.0);
     var source = Provenance.cam(99);
-    var switchedProgram = new ToolpathProgram(
-      [
-        ToolpathOp.SetSetup("1", source),
-        ToolpathOp.Move(
-          Rapid,
-          PathGeometry.Line(new Point3(0.0, 0.0, 0.01), new Point3(0.01, 0.0, 0.01)),
-          0.0,
-          0.0,
-          source
-        ),
-        ToolpathOp.SetSetup("2", source),
-        ToolpathOp.Move(
-          Rapid,
-          PathGeometry.Line(new Point3(-0.09, 0.0, 0.01), new Point3(0.01, 0.0, 0.01)),
-          0.0,
-          0.0,
-          source
-        ),
-        ToolpathOp.End(source)
-      ],
+    var switchedProgram = new ToolpathProgram([
+      ToolpathOp.SetSetup("1", source),
+      ToolpathOp.Move(Rapid,
+        PathGeometry.Line(new Point3(0.0, 0.0, 0.01), new Point3(0.01, 0.0, 0.01)),
+        0.0,
+        0.0,
+        source),
+      ToolpathOp.SetSetup("2", source),
+      ToolpathOp.Move(Rapid,
+        PathGeometry.Line(new Point3(-0.09, 0.0, 0.01), new Point3(0.01, 0.0, 0.01)),
+        0.0,
+        0.0,
+        source),
+      ToolpathOp.End(source)
+    ],
       new ToolLibrary(),
-      [new Setup("1", new Point3(0.1, 0, 0)), new Setup("2", new Point3(0.2, 0, 0))]
-    );
-    var switchCode = switchMachine.export(
-      switchedProgram,
-      new Setup("1", new Point3(0.1, 0, 0), new SetupStock(-0.2, 0.2, -0.1, 0.1, 0.0, -0.01, 0.005))
-    );
+      [new Setup("1", new Point3(0.1, 0, 0)), new Setup("2", new Point3(0.2, 0, 0))]);
+    var switchCode = switchMachine.export(switchedProgram,
+      new Setup("1", new Point3(0.1, 0, 0), new SetupStock(-0.2, 0.2, -0.1, 0.1, 0.0, -0.01, 0.005)));
     check(switchCode.indexOf("G54") >= 0 && switchCode.indexOf("G55") >= 0, "setup switches write G54 and G55");
     var switchedBack = switchMachine.compileDetailed(switchCode);
     check(switchedBack.diagnostics.length == 0, 'G54/G55 round trip recompiles: ${switchedBack.diagnostics}');
@@ -315,10 +288,8 @@ class CamKitTests {
   static function distanceToLine(point:Point3, a:Point3, b:Point3):Float {
     var dx = b.x - a.x, dy = b.y - a.y;
     var denominator = dx * dx + dy * dy;
-    var fraction = denominator == 0.0 ? 0.0 : Math.max(
-      0.0,
-      Math.min(1.0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / denominator)
-    );
+    var fraction = denominator == 0.0 ? 0.0 : Math.max(0.0,
+      Math.min(1.0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / denominator));
     return point.distanceTo(new Point3(a.x + fraction * dx, a.y + fraction * dy, point.z));
   }
 }

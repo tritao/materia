@@ -12,14 +12,12 @@ class TendingElectricApproach {
   public final targetWrist:AssemblyFrame;
   public final stockOwner:CollisionOwner;
   public final jawOpeningMm:Float;
-  public function new(
-    station:String,
-    side:String,
-    targetWrist:AssemblyFrame,
-    flangeLink:String,
-    isTransport:Bool = false,
-    isWithdrawal:Bool = false
-  ) {
+  public function new(station:String,
+      side:String,
+      targetWrist:AssemblyFrame,
+      flangeLink:String,
+      isTransport:Bool = false,
+      isWithdrawal:Bool = false) {
     if (side != "a" && side != "b") throw "Electric approach needs a selected gripper";
     this.isTransport = isTransport;
     this.isWithdrawal = isWithdrawal;
@@ -31,30 +29,25 @@ class TendingElectricApproach {
     stockOwner = fixedStock ? Fixture : Held("electric-arm", flangeLink);
     jawOpeningMm = fixedStock ? 25 : 17;
   }
-  public static function transport(flangeLink:String):TendingElectricApproach return new TendingElectricApproach(
-    "transport",
+  public static function transport(flangeLink:String):TendingElectricApproach return new TendingElectricApproach("transport",
     "a",
     AssemblyFrames.identity(),
     flangeLink,
-    true
-  );
+    true);
   public static function withdrawal(station:String,
-    side:String, wrist:AssemblyFrame, flangeLink:String):TendingElectricApproach return new TendingElectricApproach(
-      station,
-      side,
-      wrist,
-      flangeLink,
-      false,
-      true
-    );
+      side:String, wrist:AssemblyFrame,
+      flangeLink:String):TendingElectricApproach return new TendingElectricApproach(station,
+    side,
+    wrist,
+    flangeLink,
+    false,
+    true);
   public function stockFixed():Bool return switch (stockOwner) {
     case Fixture:
       true;
     default:
       false;
   }
-  public function stockPose(tool:AssemblyState):AssemblyFrame return AssemblyFrames.compose(
-    targetWrist,
-    tool.worldPose(side + "-blank-60")
-  );
+  public function stockPose(tool:AssemblyState):AssemblyFrame return AssemblyFrames.compose(targetWrist,
+    tool.worldPose(side + "-blank-60"));
 }

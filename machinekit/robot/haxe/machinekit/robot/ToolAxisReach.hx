@@ -7,18 +7,16 @@ class ToolAxisReach {
   static inline var DIRECTION_WEIGHT:Float = 200;
 
   /** The joint values that put the tip on `target` with the wire along `direction`, or null. */
-  public static function solve(
-    state:AssemblyState,
-    joints:Array<String>,
-    limits:Array<{lower:Float, upper:Float}>,
-    target: {x: Float, y: Float, z: Float},
-    direction: {x: Float, y: Float, z: Float},
-    seed:Array<Float>,
-    occurrence:String,
-    connector:String,
-    ?xDirection: {x: Float, y: Float, z: Float},
-    ?residualTolerance:Float
-  ):Null<Array<Float>> {
+  public static function solve(state:AssemblyState,
+      joints:Array<String>,
+      limits:Array<{lower:Float, upper:Float}>,
+      target:{x:Float, y:Float, z:Float},
+      direction:{x:Float, y:Float, z:Float},
+      seed:Array<Float>,
+      occurrence:String,
+      connector:String,
+      ?xDirection:{x:Float, y:Float, z:Float},
+      ?residualTolerance:Float):Null<Array<Float>> {
     if (residualTolerance != null && (!Math.isFinite(residualTolerance)
       || residualTolerance <= 0)) throw "Tool reach residual tolerance must be finite and positive";
     var q = [for (j in 0...joints.length) Math.min(limits[j].upper, Math.max(limits[j].lower, seed[j]))];
@@ -63,17 +61,14 @@ class ToolAxisReach {
   }
 
   /** Full socket orientation, including roll; the free-axis solver's existing tolerance is unchanged. */
-  public static function solveFrame(
-    state:AssemblyState,
-    joints:Array<String>,
-    limits:Array<{lower:Float, upper:Float}>,
-    target:materia.assembly.AssemblyRecord.AssemblyFrame,
-    seed:Array<Float>,
-    occurrence:String,
-    connector:String,
-    residualTolerance:Float = 0.005
-  ):Null<Array<Float>> return solve(
-    state,
+  public static function solveFrame(state:AssemblyState,
+      joints:Array<String>,
+      limits:Array<{lower:Float, upper:Float}>,
+      target:materia.assembly.AssemblyRecord.AssemblyFrame,
+      seed:Array<Float>,
+      occurrence:String,
+      connector:String,
+      residualTolerance:Float = 0.005):Null<Array<Float>> return solve(state,
     joints,
     limits,
     {x: target.x, y: target.y, z: target.z},
@@ -82,19 +77,16 @@ class ToolAxisReach {
     occurrence,
     connector,
     AssemblyFrames.transformVector(target, 1, 0, 0),
-    residualTolerance
-  );
+    residualTolerance);
 
-  static function evaluate(
-    state:AssemblyState,
-    joints:Array<String>,
-    q:Array<Float>,
-    target: {x: Float, y: Float, z: Float},
-    direction: {x: Float, y: Float, z: Float},
-    occurrence:String,
-    connector:String,
-    ?xDirection: {x: Float, y: Float, z: Float}
-  ):Array<Float> {
+  static function evaluate(state:AssemblyState,
+      joints:Array<String>,
+      q:Array<Float>,
+      target:{x:Float, y:Float, z:Float},
+      direction:{x:Float, y:Float, z:Float},
+      occurrence:String,
+      connector:String,
+      ?xDirection:{x:Float, y:Float, z:Float}):Array<Float> {
     for (i in 0...joints.length) state.setJoint(joints[i], q[i]);
     state.forwardKinematics();
     var tcp = state.worldConnector(occurrence, connector);

@@ -29,10 +29,8 @@ class Image {
 
   @:allow(nativekit.scene.Scene) function setData(data:ImageData):Void {
     ensureLive();
-    Scene.check(
-      NativeKitScene.nkscene_image_set_data(scene.nativeHandle(), value, data.nativeValue()),
-      "scene.setImageData"
-    );
+    Scene.check(NativeKitScene.nkscene_image_set_data(scene.nativeHandle(), value, data.nativeValue()),
+      "scene.setImageData");
   }
 
   function ensureLive():Void {

@@ -33,10 +33,8 @@ class JointRouteTests {
       to, [-1.0, -1.0], [1.0, 1.0], (a, b) -> a[0] == b[0] && a[1] == b[1], 8) catch (_:Dynamic) exhausted = true;
     check(exhausted, "Disconnected endpoints exhaust the bounded search explicitly");
     var directed = JointRoute.plan(from, to, [-1.0, -1.0], [1.0, 1.0], (a, b) -> b[0] >= a[0] && clear(a, b));
-    for (i in 1...directed.length) check(
-      directed[i][0] >= directed[i - 1][0] && clear(directed[i - 1], directed[i]),
-      "Goal-tree edges respect execution direction"
-    );
+    for (i in 1...directed.length) check(directed[i][0] >= directed[i - 1][0] && clear(directed[i - 1], directed[i]),
+      "Goal-tree edges respect execution direction");
     check(from[0] == -0.8 && to[0] == 0.8, "Input configurations are not mutated");
     Sys.println('Joint route: $assertions assertions passed');
   }

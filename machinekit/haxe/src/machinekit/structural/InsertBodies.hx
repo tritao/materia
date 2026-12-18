@@ -50,8 +50,7 @@ class InsertBodies {
         sections.push(Curve.polyline([for (i in 0...24) {
           var angle = 2 * Math.PI * i / 24;
           new Vector(s[1] * Math.cos(angle), s[2] * Math.sin(angle) + s[3], s[0]);
-        }
-        ], true));
+        }], true));
       }
       formed = Part.loft(sections, true);
     } catch (error:Dynamic) {
@@ -59,8 +58,9 @@ class InsertBodies {
       throw error;
     }
     for (section in sections) section.close();
-    return Solids.building([formed], owned -> {owned.push(Part.cylinderSpan(radius, span, height));
-    return Solids.union(owned);
+    return Solids.building([formed], owned -> {
+      owned.push(Part.cylinderSpan(radius, span, height));
+      return Solids.union(owned);
     });
   }
 }

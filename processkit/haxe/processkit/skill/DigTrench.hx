@@ -93,23 +93,21 @@ class DigTrench implements Skill {
   var minObservedCutZ:Float = Math.POSITIVE_INFINITY;
   final jointIndices:Array<Int>;
 
-  public function new(
-    manipulator:Manipulator,
-    robot:Robot,
-    heightMap:HeightMap,
-    frameId:String,
-    lineFrom:Point2,
-    lineTo:Point2,
-    width:Float,
-    depth:Float,
-    gradeTolerance:Float,
-    spec:DigTrenchSpec,
-    seed:Array<Float>,
-    planRunner:ToolpathPlanRunner,
-    ?designMap:HeightMap,
-    ?footprint:Polygon2,
-    ?footprintTolerance:Float = -1.0
-  ) {
+  public function new(manipulator:Manipulator,
+      robot:Robot,
+      heightMap:HeightMap,
+      frameId:String,
+      lineFrom:Point2,
+      lineTo:Point2,
+      width:Float,
+      depth:Float,
+      gradeTolerance:Float,
+      spec:DigTrenchSpec,
+      seed:Array<Float>,
+      planRunner:ToolpathPlanRunner,
+      ?designMap:HeightMap,
+      ?footprint:Polygon2,
+      ?footprintTolerance:Float = -1.0) {
     if (manipulator == null || robot == null || heightMap == null
       || frameId == null || frameId.length == 0 || lineFrom == null || lineTo == null || spec == null
       || seed == null) throw "DigTrench requires a manipulator, robot, height map, frame id, line, spec, and seed";
@@ -171,8 +169,7 @@ class DigTrench implements Skill {
 
   public function cancel():Void {
     if (!lifecycle.isRunning()) return;
-    try planRunner.abort() catch (_:Dynamic) {
-    }
+    try planRunner.abort() catch (_:Dynamic) {}
     lifecycle.cancel();
   }
 
@@ -203,8 +200,7 @@ class DigTrench implements Skill {
       return;
     }
     if (cyclesCompleted >= spec.maxCycles) {
-      lifecycle
-        .fail('DigTrench did not reach grade within ${spec.maxCycles} cycles (remaining=${remainingDepthError()})');
+      lifecycle.fail('DigTrench did not reach grade within ${spec.maxCycles} cycles (remaining=${remainingDepthError()})');
       return;
     }
     try {
@@ -212,8 +208,7 @@ class DigTrench implements Skill {
       var targetZ = designMap == null ? originalGroundZ - depth : designMap.bilinearSample(lineFrom.x, lineFrom.y);
       var remaining = currentZ - targetZ;
       var cut = remaining < spec.maxCutPerPass ? remaining : spec.maxCutPerPass;
-      var plan = DigCyclePlanner.planCycle(
-        frameId,
+      var plan = DigCyclePlanner.planCycle(frameId,
         lineFrom,
         lineTo,
         currentZ,
@@ -225,8 +220,7 @@ class DigTrench implements Skill {
         spec.digPitch,
         spec.curlPitch,
         spec.dumpPitch,
-        spec.feedRate
-      );
+        spec.feedRate);
       planRunner.run(plan.toolpath, initialSeed);
       if (!planRunner.running()) {
         lifecycle.fail('dig cycle $cyclesCompleted plan failed: ${planRunner.failure()}');
@@ -265,16 +259,14 @@ class DigTrench implements Skill {
         lifecycle.fail("DigTrench completed without an observed cut");
         return;
       }
-      totalRemovedVolume += BucketSweep.apply(
-        heightMap,
+      totalRemovedVolume += BucketSweep.apply(heightMap,
         new Point2(from.translation.x, from.translation.y),
         new Point2(to.translation.x, to.translation.y),
         sweep.sweepHalfWidth + 0.001,
         minObservedCutZ,
         designMap,
         footprint,
-        footprintTolerance
-      ).removedVolume;
+        footprintTolerance).removedVolume;
       cyclesCompleted++;
       stage = PreparingCycle;
       beginNextCycle();

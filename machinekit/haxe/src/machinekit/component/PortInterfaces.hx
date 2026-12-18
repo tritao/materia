@@ -5,7 +5,13 @@ package machinekit.component;
  * designations without a suffix match exactly. */
 class PortInterfaces {
   public static function compatible(first:PortInterface, second:PortInterface):Bool {
-    if ((switch (first) { case Unspecified: true; default: false; }) || (switch (second) { case Unspecified: true; default: false; })) return true;
+    if ((switch (first) {
+      case Unspecified: true;
+      default: false;
+    }) || (switch (second) {
+      case Unspecified: true;
+      default: false;
+    })) return true;
     return switch [first, second] {
       case [PushIn(_), PushIn(_)]:
         (first == second);

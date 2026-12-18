@@ -43,29 +43,23 @@ private class ComponentAccum {
  */
 class StockComponents {
   /** Call at a completed cut checkpoint; the stock must not change mid-scan. */
-  public static function measure(
-    stock:Stock,
-    supportPlaneZ:Float = 0,
-    tolerance:Float = 1e-12,
-    regionCount:Int = 1,
-    regionAt:Null<Float -> Float -> Int> = null
-  ):Array<StockComponent> return fromRows(
-    stock.grid,
+  public static function measure(stock:Stock,
+      supportPlaneZ:Float = 0,
+      tolerance:Float = 1e-12,
+      regionCount:Int = 1,
+      regionAt:Null<Float->Float->Int> = null):Array<StockComponent> return fromRows(stock.grid,
     row -> stock.rays(0, row, stock.grid.countU, 1),
     supportPlaneZ,
     tolerance,
     regionCount,
-    regionAt
-  );
+    regionAt);
 
-  public static function fromRows(
-    grid:StockGrid,
-    readRow:Int -> Array<Array<StockInterval>>,
-    supportPlaneZ:Float = 0,
-    tolerance:Float = 1e-12,
-    regionCount:Int = 1,
-    regionAt:Null<Float -> Float -> Int> = null
-  ):Array<StockComponent> {
+  public static function fromRows(grid:StockGrid,
+      readRow:Int->Array<Array<StockInterval>>,
+      supportPlaneZ:Float = 0,
+      tolerance:Float = 1e-12,
+      regionCount:Int = 1,
+      regionAt:Null<Float->Float->Int> = null):Array<StockComponent> {
     if (grid.axis != Z || grid.countU < 1
       || grid.countV < 1 || !Math.isFinite(grid.spacing) || grid.spacing <= 0 || !Math.isFinite(grid.originU)
       || !Math.isFinite(grid.originV) || regionCount < 1 || !Math.isFinite(supportPlaneZ) || !Math.isFinite(tolerance)
@@ -105,15 +99,11 @@ class StockComponents {
           var label = ray.length > 0
             && Math.abs(ray[ray.length - 1].hi - interval.lo) <= tolerance ? root(ray[ray.length - 1].label) : -1;
           if (i > 0) for (other in current[i - 1]) if (Math.min(interval.hi,
-            other.hi) - Math.max(interval.lo, other.lo) > tolerance) label = label < 0 ? root(other.label) : join(
-              label,
-              other.label
-            );
+            other.hi) - Math.max(interval.lo, other.lo) > tolerance) label = label < 0 ? root(other.label) : join(label,
+            other.label);
           for (other in previous[i]) if (Math.min(interval.hi,
-            other.hi) - Math.max(interval.lo, other.lo) > tolerance) label = label < 0 ? root(other.label) : join(
-              label,
-              other.label
-            );
+            other.hi) - Math.max(interval.lo, other.lo) > tolerance) label = label < 0 ? root(other.label) : join(label,
+            other.label);
           if (label < 0) {
             label = nodes.length;
             nodes.push(new ComponentAccum(label, j * grid.countU + i, interval.lo, regionCount));

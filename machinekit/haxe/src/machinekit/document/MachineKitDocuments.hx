@@ -31,11 +31,9 @@ class MachineKitDocuments {
     }
     for (tool in component.toolSpecs()) {
       var defaults = tool.defaults();
-      for (parameter in tool.parameters()) inputs.push(definitionInput(
-        ToolSpec.inputName(tool.name, parameter.name),
+      for (parameter in tool.parameters()) inputs.push(definitionInput(ToolSpec.inputName(tool.name, parameter.name),
         parameter,
-        defaults.get(parameter.name)
-      ));
+        defaults.get(parameter.name)));
     }
     inputs.push(DefinitionInput.token("detail", "preview", ["preview", "envelope"]));
     var outputs = [new DefinitionOutput("body", DefinitionOutput.Geometry)];
@@ -45,11 +43,11 @@ class MachineKitDocuments {
     return definition;
   }
 
-  public static function partNumber(instance:cadkit
-    .parametric.InstanceElement):String return MachineKitRecipes.component(instance).bom.partNumber;
+  public static function partNumber(instance:cadkit.parametric
+    .InstanceElement):String return MachineKitRecipes.component(instance).bom.partNumber;
 
-  public static function material(instance:cadkit
-    .parametric.InstanceElement):String return MachineKitRecipes.component(instance).materialId;
+  public static function material(instance:cadkit.parametric
+    .InstanceElement):String return MachineKitRecipes.component(instance).materialId;
 
   public static function catalogSource(instance:cadkit.parametric.InstanceElement):Null<String> {
     var type = MachineKitRecipes.typeOrNull(instance.document.definition(instance.definitionId).recipe);
@@ -79,11 +77,9 @@ class MachineKitDocuments {
   public static function placement(frame:AssemblyFrame):Placement {
     var x = AssemblyFrames.transformVector(frame, 1, 0, 0);
     var z = AssemblyFrames.transformVector(frame, 0, 0, 1);
-    return new Placement(new Plane(
-      new Vector(frame.x, frame.y, frame.z),
+    return new Placement(new Plane(new Vector(frame.x, frame.y, frame.z),
       new Vector(x.x, x.y, x.z),
-      new Vector(z.x, z.y, z.z)
-    ));
+      new Vector(z.x, z.y, z.z)));
   }
 
   static function number(value:ComponentValue):Float return switch value {
@@ -112,35 +108,34 @@ class MachineKitDocuments {
   };
 
   static function definitionInput(name:String,
-    parameter:ComponentParameter, value:ComponentValue):DefinitionInput return switch parameter.type {
-    case Optional(_):
-      new DefinitionInput(name, "text", "1", switch value {
-        case Unset:
-          "null";
-        case Number(number):
-          haxe.Json.stringify(number);
-        case Token(text):
-          haxe.Json.stringify(text);
-        case _:
-          throw 'Unsupported optional input "$name"';
-      }
-      );
-    case Scalar:
-      new DefinitionInput(name, "scalar", "1", number(value));
-    case Length:
-      new DefinitionInput(name, "length", parameter.unit, number(value));
-    case Angle:
-      new DefinitionInput(name, "angle", parameter.unit, number(value));
-    case Count:
-      DefinitionInput.integer(name, integer(value));
-    case Bool:
-      DefinitionInput.boolean(name, boolean(value));
-    case Text:
-      new DefinitionInput(name, "text", "1", token(value));
-    case Choice(options):
-      DefinitionInput.token(name, token(value), options);
-    case CatalogDesignation(index):
-      DefinitionInput.token(name, token(value), index.designations());
-  };
+      parameter:ComponentParameter, value:ComponentValue):DefinitionInput return switch parameter.type {
+        case Optional(_):
+          new DefinitionInput(name, "text", "1", switch value {
+            case Unset:
+              "null";
+            case Number(number):
+              haxe.Json.stringify(number);
+            case Token(text):
+              haxe.Json.stringify(text);
+            case _:
+              throw 'Unsupported optional input "$name"';
+          });
+        case Scalar:
+          new DefinitionInput(name, "scalar", "1", number(value));
+        case Length:
+          new DefinitionInput(name, "length", parameter.unit, number(value));
+        case Angle:
+          new DefinitionInput(name, "angle", parameter.unit, number(value));
+        case Count:
+          DefinitionInput.integer(name, integer(value));
+        case Bool:
+          DefinitionInput.boolean(name, boolean(value));
+        case Text:
+          new DefinitionInput(name, "text", "1", token(value));
+        case Choice(options):
+          DefinitionInput.token(name, token(value), options);
+        case CatalogDesignation(index):
+          DefinitionInput.token(name, token(value), index.designations());
+      };
 
 }

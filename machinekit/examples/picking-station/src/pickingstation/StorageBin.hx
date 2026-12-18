@@ -32,10 +32,8 @@ class StorageBin extends MachineComponent {
     this.depth = depth;
     this.height = height;
     this.wallThickness = wallThickness;
-    super(
-      'BIN-${fmt(width)}x${fmt(depth)}x${fmt(height)}',
-      'Open-top storage bin ${fmt(width)} x ${fmt(depth)} x ${fmt(height)} mm'
-    );
+    super('BIN-${fmt(width)}x${fmt(depth)}x${fmt(height)}',
+      'Open-top storage bin ${fmt(width)} x ${fmt(depth)} x ${fmt(height)} mm');
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("base", ConnectorRole.Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("pick", ConnectorRole.Face, AssemblyFrames.axial(0, -depth / 2, height));

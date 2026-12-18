@@ -28,6 +28,5 @@ package robotkit.protocol;
 
   @:id(24) public var streamSequences:Array<StreamSequenceMsg> = [];
 
-  public function new() {
-  }
+  public function new() {}
 }

@@ -8,8 +8,7 @@ class ComponentRegistry {
   final kinds:Map<String, ComponentKind> = [];
   final categoryOrder:Array<String> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   public function register(type:ComponentType):Void {
     if (type == null) throw "Null component type";

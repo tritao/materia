@@ -82,7 +82,7 @@ class CutterProfile {
     cone of `taperAngle` (half-angle from the axis) up to `diameter`.
   **/
   public static function taperedBall(tipDiameter:Float,
-    taperAngle:Float, diameter:Float, fluteLength:Float):CutterProfile {
+      taperAngle:Float, diameter:Float, fluteLength:Float):CutterProfile {
     var tip = positive(tipDiameter, "tip diameter") / 2;
     var r = positive(diameter, "diameter") / 2;
     if (!(taperAngle > 0.0 && taperAngle < Math.PI / 2)) throw "taper angle must be between 0 and pi/2";
@@ -115,10 +115,8 @@ class CutterProfile {
         case Arc(cr, cz, r0, z0, r1, z1, _):
           // An arc bulges outwards past its ends when it crosses angle 0.
           var arc = arcAngles(cr, cz, r0, z0, r1, z1);
-          if (Math.min(arc.start, arc.end) < 0.0 && Math.max(arc.start, arc.end) > 0.0) widest = Math.max(
-            widest,
-            cr + arc.radius
-          );
+          if (Math.min(arc.start, arc.end) < 0.0 && Math.max(arc.start, arc.end) > 0.0) widest = Math.max(widest,
+            cr + arc.radius);
         case Line(_, _, _, _, _):
       }
     }
@@ -202,10 +200,10 @@ class CutterProfile {
   static function cosSquaredIntegral(t:Float):Float return t / 2 + Math.sin(2 * t) / 4;
 
   /** Start and end angles of a minor arc, with |end - start| < pi. */
-  static function arcAngles(cr:Float, cz:Float, r0:Float, z0:Float, r1:Float, z1:Float): {
-    start: Float,
-    end: Float,
-    radius: Float
+  static function arcAngles(cr:Float, cz:Float, r0:Float, z0:Float, r1:Float, z1:Float):{
+    start:Float,
+    end:Float,
+    radius:Float
   } {
     var start = Math.atan2(z0 - cz, r0 - cr);
     var sweep = Math.atan2(z1 - cz, r1 - cr) - start;
@@ -227,14 +225,14 @@ class CutterProfile {
     return true;
   }
 
-  public static function startOf(segment:CutterSegment): {r: Float, z: Float} return switch segment {
+  public static function startOf(segment:CutterSegment):{r:Float, z:Float} return switch segment {
     case Line(r0, z0, _, _, _):
       {r: r0, z: z0};
     case Arc(_, _, r0, z0, _, _, _):
       {r: r0, z: z0};
   };
 
-  public static function endOf(segment:CutterSegment): {r: Float, z: Float} return switch segment {
+  public static function endOf(segment:CutterSegment):{r:Float, z:Float} return switch segment {
     case Line(_, _, r1, z1, _):
       {r: r1, z: z1};
     case Arc(_, _, _, _, r1, z1, _):
@@ -258,8 +256,7 @@ class CutterProfile {
       [0.0, zoneCode(zone), r0, z0, r1, z1];
     case Arc(cr, cz, r0, z0, r1, z1, zone):
       [1.0, zoneCode(zone), cr, cz, r0, z0, r1, z1];
-  }
-  ];
+  }];
 
   /** The profile `encode` wrote; rejects rows it could not have written. */
   public static function decode(rows:Array<Array<Float>>):CutterProfile {

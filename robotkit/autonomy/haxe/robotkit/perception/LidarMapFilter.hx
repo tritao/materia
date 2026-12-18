@@ -22,24 +22,20 @@ class LidarMapFilter implements ScanFilter {
 
   /** Builds a filter for a LiDAR compiled from a robot model. */
   public static function fromSensor(grid:OccupancyGrid2,
-    sensor:RobotRuntimeSensorBlueprint, toleranceMeters:Float):LidarMapFilter {
+      sensor:RobotRuntimeSensorBlueprint, toleranceMeters:Float):LidarMapFilter {
     if (sensor == null || sensor.kind != "lidar") throw "LiDAR map filter requires a compiled LiDAR sensor";
-    return new LidarMapFilter(
-      grid,
+    return new LidarMapFilter(grid,
       toleranceMeters,
       sensor.maxRange,
       sensor.startAngleRadians,
-      sensor.fieldOfViewRadians
-    );
+      sensor.fieldOfViewRadians);
   }
 
-  public function new(
-    grid:OccupancyGrid2,
-    toleranceMeters:Float,
-    maxRangeMeters:Float,
-    ?startAngleRadians:Float = 0.0,
-    ?fieldOfViewRadians:Float = Math.PI * 2.0
-  ) {
+  public function new(grid:OccupancyGrid2,
+      toleranceMeters:Float,
+      maxRangeMeters:Float,
+      ?startAngleRadians:Float = 0.0,
+      ?fieldOfViewRadians:Float = Math.PI * 2.0) {
     if (grid == null || !Math.isFinite(toleranceMeters)
       || toleranceMeters < 0.0 || !Math.isFinite(maxRangeMeters) || maxRangeMeters <= 0.0
       || !Math.isFinite(startAngleRadians) || !Math.isFinite(fieldOfViewRadians) || fieldOfViewRadians
@@ -68,8 +64,7 @@ class LidarMapFilter implements ScanFilter {
       }
     }
     if (explained == 0) return frame;
-    return new SensorFrame(
-      frame.sensorId,
+    return new SensorFrame(frame.sensorId,
       frame.kind,
       frame.frameId,
       frame.sequence,
@@ -81,7 +76,6 @@ class LidarMapFilter implements ScanFilter {
       frame.mountRotation.toArray(),
       frame.sourceClockId,
       frame.receivedClockId,
-      frame.image
-    );
+      frame.image);
   }
 }

@@ -21,17 +21,15 @@ class DepthCameraObstaclePerception implements Perception {
   final mountPosition:Array<Float>;
   final mountRotation:Array<Float>;
 
-  function new(
-    sensorId:String,
-    sensorFrameId:String,
-    bodyLinkId:String,
-    intrinsics:PinholeCameraIntrinsics,
-    pointCloudPerception:PointCloudObstaclePerception,
-    mountPosition:Array<Float>,
-    mountRotation:Array<Float>,
-    minRangeMeters:Float,
-    maxRangeMeters:Float
-  ) {
+  function new(sensorId:String,
+      sensorFrameId:String,
+      bodyLinkId:String,
+      intrinsics:PinholeCameraIntrinsics,
+      pointCloudPerception:PointCloudObstaclePerception,
+      mountPosition:Array<Float>,
+      mountRotation:Array<Float>,
+      minRangeMeters:Float,
+      maxRangeMeters:Float) {
     if (sensorId == null || sensorId.length == 0 || sensorFrameId == null || sensorFrameId.length == 0
       || bodyLinkId == null || bodyLinkId.length == 0 || intrinsics == null || pointCloudPerception
       == null) throw "Depth camera perception requires authored camera identity, calibration, and point-cloud settings";
@@ -56,23 +54,21 @@ class DepthCameraObstaclePerception implements Perception {
   }
 
   /** Builds the image projection and 3D mount transform from an authored camera. */
-  public static function fromRobotModel(
-    model:RobotModel,
-    sensorId:String,
-    bodyLinkId:String,
-    bodyFrameId:String,
-    outputFrameId:String,
-    intrinsics:PinholeCameraIntrinsics,
-    maxRangeMeters:Float,
-    obstacleRadiusMeters:Float,
-    ?minRangeMeters:Float = 0.05,
-    ?minConfidence:Float = 0.85,
-    ?clusterDistanceMeters:Float = 0.25,
-    ?minHeightMeters:Float = -0.25,
-    ?maxHeightMeters:Float = 2.5,
-    ?minClusterPoints:Int = 3,
-    ?maxPointCount:Int = 100000
-  ):DepthCameraObstaclePerception {
+  public static function fromRobotModel(model:RobotModel,
+      sensorId:String,
+      bodyLinkId:String,
+      bodyFrameId:String,
+      outputFrameId:String,
+      intrinsics:PinholeCameraIntrinsics,
+      maxRangeMeters:Float,
+      obstacleRadiusMeters:Float,
+      ?minRangeMeters:Float = 0.05,
+      ?minConfidence:Float = 0.85,
+      ?clusterDistanceMeters:Float = 0.25,
+      ?minHeightMeters:Float = -0.25,
+      ?maxHeightMeters:Float = 2.5,
+      ?minClusterPoints:Int = 3,
+      ?maxPointCount:Int = 100000):DepthCameraObstaclePerception {
     if (model == null || sensorId == null
       || sensorId.length == 0) throw "Model-driven depth perception requires a robot model and camera sensor ID";
     var sensor:Null<robotkit.model.Sensor> = null;
@@ -95,10 +91,9 @@ class DepthCameraObstaclePerception implements Perception {
     var mountDistance = Math.pow(position[0] * position[0] + position[1] * position[1] + position[2] * position[2],
       0.5);
     var bodyPointCloudMaxRange = maxRangeMeters + mountDistance + 1e-6;
-    if (!Math
-      .isFinite(bodyPointCloudMaxRange)) throw "Depth camera maximum range and mount must have a finite combined range";
-    var cloud = new PointCloudObstaclePerception(
-      bodyPointCloudMaxRange,
+    if (!Math.isFinite(bodyPointCloudMaxRange))
+      throw "Depth camera maximum range and mount must have a finite combined range";
+    var cloud = new PointCloudObstaclePerception(bodyPointCloudMaxRange,
       obstacleRadiusMeters,
       0.0,
       minConfidence,
@@ -107,10 +102,8 @@ class DepthCameraObstaclePerception implements Perception {
       maxHeightMeters,
       minClusterPoints,
       maxPointCount,
-      "point_cloud"
-    );
-    return new DepthCameraObstaclePerception(
-      sensorId,
+      "point_cloud");
+    return new DepthCameraObstaclePerception(sensorId,
       sourceFrame,
       bodyLinkId,
       intrinsics,
@@ -118,8 +111,7 @@ class DepthCameraObstaclePerception implements Perception {
       position,
       rotation,
       minRangeMeters,
-      maxRangeMeters
-    );
+      maxRangeMeters);
   }
 
   public function observe(frames:Array<SensorFrame>):PerceptionSnapshot {
@@ -153,8 +145,7 @@ class DepthCameraObstaclePerception implements Perception {
         }
       }
       if (points.length == 0) continue;
-      var bodyCloud = new SensorFrame(
-        sensorId,
+      var bodyCloud = new SensorFrame(sensorId,
         "point_cloud",
         bodyLinkId,
         frame.sequence,
@@ -165,8 +156,7 @@ class DepthCameraObstaclePerception implements Perception {
         [0.0, 0.0, 0.0],
         [0.0, 0.0, 0.0, 1.0],
         frame.sourceClockId,
-        frame.receivedClockId
-      );
+        frame.receivedClockId);
       var result = pointCloudPerception.observe([bodyCloud]);
       detections = detections.concat(result.detections());
       obstacles = obstacles.concat(result.obstacles());
@@ -184,7 +174,7 @@ class DepthCameraObstaclePerception implements Perception {
 
   static function sampledWidth(size:Int, stride:Int):Int return Std.int((size + stride - 1) / stride);
 
-  static function rotate(rotation:Array<Float>, x:Float, y:Float, z:Float): {x: Float, y: Float, z: Float} {
+  static function rotate(rotation:Array<Float>, x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float} {
     var qx = rotation[0];
     var qy = rotation[1];
     var qz = rotation[2];

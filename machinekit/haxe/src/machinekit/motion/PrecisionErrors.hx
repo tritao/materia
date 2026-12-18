@@ -35,15 +35,12 @@ class PrecisionErrors implements ComponentFacet {
   }
   public function describe():String return [for (e in entries) '${e.quantity} <= ${e.bound} ${e.unit} (${e.basis})']
     .join(", ");
-  public static function fromValues(
-    values:machinekit.component.ComponentValues,
-    errors:Array<{name:String, unit:String}>
-  ):PrecisionErrors return new PrecisionErrors([for (e in errors) new PrecisionError(
-    e.name,
+  public static function fromValues(values:machinekit.component.ComponentValues,
+      errors:Array<{name:String,
+    unit:String}>):PrecisionErrors return new PrecisionErrors([for (e in errors) new PrecisionError(e.name,
     values.number(e.name),
     e.unit,
-    machinekit.component.EngineeringMetadata.basis(values.token("errorsBasis"))
-  )]);
+    machinekit.component.EngineeringMetadata.basis(values.token("errorsBasis")))]);
   public static function of(component:MachineComponent):Null<PrecisionErrors> {
     for (f in component.facets()) if (Std.isOfType(f, PrecisionErrors)) return cast f;
     return null;
@@ -55,8 +52,9 @@ class PrecisionErrors implements ComponentFacet {
       var f = of(m.component);
       if (f != null) for (e in f.all()) result.push({part: m.id, error: e});
     }
-    result.sort((a, b) -> {var order = Reflect.compare(a.part, b.part);
-    return order == 0 ? Reflect.compare(a.error.quantity, b.error.quantity) : order;
+    result.sort((a, b) -> {
+      var order = Reflect.compare(a.part, b.part);
+      return order == 0 ? Reflect.compare(a.error.quantity, b.error.quantity) : order;
     });
     return result;
   }

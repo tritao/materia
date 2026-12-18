@@ -28,10 +28,8 @@ class PacedStepTests {
     if (Math.abs(smooth.length - stalled.length)
       > 12) throw 'Frame pattern changed the job length: ${smooth.length} vs ${stalled.length} ticks';
     var worst = 0.0;
-    for (tick in 0...count) for (axis in 0...3) worst = Math.max(
-      worst,
-      Math.abs(smooth[tick][axis] - stalled[tick][axis])
-    );
+    for (tick in 0...count) for (axis in 0...3) worst = Math.max(worst,
+      Math.abs(smooth[tick][axis] - stalled[tick][axis]));
     if (worst > 1e-9) throw 'A stalled frame moved the carried part off its path by $worst m';
     Sys.println('paced stepping: ${smooth.length} ticks, stalled frames left the part path identical');
   }

@@ -14,18 +14,16 @@ class SetupStock {
   public final spoilboardPlane:Float;
   public final breakthroughAllowance:Float;
 
-  public function new(
-    minX:Float,
-    maxX:Float,
-    minY:Float,
-    maxY:Float,
-    top:Float,
-    bottom:Float,
-    safeZ:Float,
-    ?fixtures:Array<Fixture>,
-    ?spoilboardPlane:Float,
-    breakthroughAllowance:Float = 0.0
-  ) {
+  public function new(minX:Float,
+      maxX:Float,
+      minY:Float,
+      maxY:Float,
+      top:Float,
+      bottom:Float,
+      safeZ:Float,
+      ?fixtures:Array<Fixture>,
+      ?spoilboardPlane:Float,
+      breakthroughAllowance:Float = 0.0) {
     for (value in [minX,
       maxX, minY, maxY, top, bottom, safeZ]) if (!Math.isFinite(value)) throw "CAM setup needs finite bounds";
     if (minX >= maxX || minY >= maxY

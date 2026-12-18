@@ -16,8 +16,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class AssemblyInventory {
   public final items:Array<BomEntry> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   public static function billOfMaterials(flat:FlatAssembly):Bom {
     var result = new Bom();
@@ -27,11 +26,9 @@ class AssemblyInventory {
   }
 
   /** Posed component masses and BOM point masses; BOM lines with no mass model are listed apart. */
-  public static function massProperties(
-    flat:FlatAssembly,
-    poses:Map<String, AssemblyFrame>,
-    cache:Map<String, MassProperties>
-  ):MachineAssemblyMassProperties {
+  public static function massProperties(flat:FlatAssembly,
+      poses:Map<String, AssemblyFrame>,
+      cache:Map<String, MassProperties>):MachineAssemblyMassProperties {
     var mass = 0.0, weightedX = 0.0, weightedY = 0.0, weightedZ = 0.0;
     var posed:Array<{id:String, properties:MassProperties, pose:AssemblyFrame, centre:Vector}> = [];
     for (member in flat.members) {
@@ -85,26 +82,22 @@ class AssemblyInventory {
         continue;
       }
       var pose = entry.pose, centre = entry.centre;
-      inertia = inertia.add(tensor.rotated(pose.qx, pose.qy, pose.qz, pose.qw).shifted(
-        entry.properties.mass,
+      inertia = inertia.add(tensor.rotated(pose.qx, pose.qy, pose.qz, pose.qw).shifted(entry.properties.mass,
         centre.x - combinedCentre.x,
         centre.y - combinedCentre.y,
-        centre.z - combinedCentre.z
-      ));
+        centre.z - combinedCentre.z));
     }
     // BOM-only masses are represented as point masses at their declared centres.
-    for (point in bomPoints) inertia = inertia.shifted(
-      point.mass,
+    for (point in bomPoints) inertia = inertia.shifted(point.mass,
       point.centre.x - combinedCentre.x,
       point.centre.y - combinedCentre.y,
-      point.centre.z - combinedCentre.z
-    );
+      point.centre.z - combinedCentre.z);
     return {
       mass: mass,
       centreOfMass: combinedCentre,
       inertia: unaccountedInertia.length == 0 ? inertia : null,
-      unaccounted : unaccounted,
-      unaccountedInertia : unaccountedInertia
+      unaccounted: unaccounted,
+      unaccountedInertia: unaccountedInertia
     };
   }
 }

@@ -13,7 +13,8 @@ import machinekit.motion.YuhengScaleCad;
  */
 class SealedScaleStepTests {
   static function check(condition:Bool, message:String):Void if (!condition) throw 'Sealed scale STEP: $message';
-  static function near(a:Float, b:Float, message:String, tolerance:Float = 0.3):Void check(Math.abs(a - b) <= tolerance, '$message: STEP $a vs model $b (tolerance $tolerance)');
+  static function near(a:Float, b:Float, message:String, tolerance:Float = 0.3):Void check(Math.abs(a - b) <= tolerance,
+    '$message: STEP $a vs model $b (tolerance $tolerance)');
 
   /** How many of the three files were compared. */
   public static function run():Int {
@@ -33,15 +34,18 @@ class SealedScaleStepTests {
     var cad = YuhengScaleCad.load(ml);
     check(cad != null && cad.sha256 == YuhengScaleCad.sha256(ml), "the file is the pinned one");
     var part = cad.geometry(), step = part.shape;
-    var housing = new SealedScalePart(new ComponentValues().setNumber("measuringLength", ml).setToken("variant", "housing"));
+    var housing = new SealedScalePart(new ComponentValues().setNumber("measuringLength", ml).setToken("variant",
+      "housing"));
     var head = new SealedScalePart(new ComponentValues().setNumber("measuringLength", ml).setToken("variant", "head"));
     var solids = [for (i in 0...step.subshapeCount(CadKit.ShapeKind.Solid)) step.subshape(CadKit.ShapeKind.Solid, i)];
     // The housing's extrusion is the largest solid; solids centred above its reading face are the head's.
     var big = solids[0];
     for (s in solids) if (s.volume() > big.volume()) big = s;
     var bb = big.bounds(), readingY = bb.get_max().get_y(), flushX = bb.get_max().get_x();
-    var housingSolids = [for (s in solids) if ((s.bounds().get_min().get_y() + s.bounds().get_max().get_y()) / 2 < readingY) s];
-    var headSolids = [for (s in solids) if ((s.bounds().get_min().get_y() + s.bounds().get_max().get_y()) / 2 >= readingY) s];
+    var housingSolids =
+      [for (s in solids) if ((s.bounds().get_min().get_y() + s.bounds().get_max().get_y()) / 2 < readingY) s];
+    var headSolids =
+      [for (s in solids) if ((s.bounds().get_min().get_y() + s.bounds().get_max().get_y()) / 2 >= readingY) s];
     var z0 = 1e9, z1 = -1e9, y0 = 1e9, volume = 0.0;
     for (s in housingSolids) {
       var b = s.bounds();
@@ -77,7 +81,8 @@ class SealedScaleStepTests {
     check(bores.length >= 4, 'ML $ml has a counterbore on each face of each hole');
     // Volume: the model's section is the envelope, so it bounds the STEP's solids from above, within a tenth.
     var model = housing.geometry(), mv = model.volume();
-    check(mv >= volume && mv <= volume * 1.12, 'ML $ml housing volume: model $mv against STEP $volume (the model is the envelope, up to 12 % above)');
+    check(mv >= volume && mv <= volume * 1.12,
+      'ML $ml housing volume: model $mv against STEP $volume (the model is the envelope, up to 12 % above)');
     model.close();
     // Head: body size, its gap above the housing, the slots, the strain relief and the cable.
     var body = headSolids[0];
@@ -85,7 +90,8 @@ class SealedScaleStepTests {
     var hb = body.bounds();
     near(hb.get_max().get_z() - hb.get_min().get_z(), m.headLength, 'ML $ml head body length');
     near(hb.get_max().get_x() - hb.get_min().get_x(), m.headThickness, 'ML $ml head body thickness');
-    near(hb.get_max().get_y() - readingY, housing.gap() + m.headWidth, 'ML $ml head top above the reading face (gap + height)');
+    near(hb.get_max().get_y() - readingY, housing.gap() + m.headWidth,
+      'ML $ml head top above the reading face (gap + height)');
     var slotsAt = [], slotWidth = [], boreWidth = [], slotY = [], boreTop:Array<Float> = [];
     for (c in cylinders(body)) if (Math.abs(Math.abs(c.d[0]) - 1) < 1e-6) {
       if (Math.abs(c.r - 2.3) < 1e-6) {
@@ -101,10 +107,12 @@ class SealedScaleStepTests {
     // The counterbores are the maker's: their diameter is the datasheet's, and the wall they leave to the head's top edge is
     // measured here rather than assumed (it is thin on this head).
     // The STEP splits each arc face in two, so the four arcs (two slots, both ends) appear as four or eight faces.
-    check(boreWidth.length == 4 || boreWidth.length == 8, 'ML $ml head has a counterbore arc at each end of both slots, found ${boreWidth.length}');
+    check(boreWidth.length == 4 || boreWidth.length == 8,
+      'ML $ml head has a counterbore arc at each end of both slots, found ${boreWidth.length}');
     var thinnest = Math.POSITIVE_INFINITY;
     for (top in boreTop) thinnest = Math.min(thinnest, hb.get_max().get_y() - top);
-    Sys.println('ML $ml head counterbore wall to the top edge (maker STEP): ' + Math.round(thinnest * 100) / 100 + ' mm');
+    Sys.println('ML $ml head counterbore wall to the top edge (maker STEP): ' + Math.round(thinnest * 100) / 100
+      + ' mm');
     slotsAt.sort(Reflect.compare);
     check(slotsAt.length == 4, 'ML $ml head has two slots of two arcs, found ${slotsAt.length} arcs');
     near(slotsAt[1] - slotsAt[0], m.headHoleSlot, 'ML $ml slot length (arc centres)', 0.01);
@@ -121,10 +129,12 @@ class SealedScaleStepTests {
     var boot:Shape = null, cable:Shape = null;
     for (s in headSolids) {
       var b = s.bounds();
-      if (s != body && Math.abs(b.get_max().get_y() - b.get_min().get_y() - m.bootSize) < 0.05 && Math.abs(b.get_max().get_x() - b.get_min().get_x() - m.bootSize) < 0.05) boot = s;
+      if (s != body && Math.abs(b.get_max().get_y() - b.get_min().get_y() - m.bootSize) < 0.05
+        && Math.abs(b.get_max().get_x() - b.get_min().get_x() - m.bootSize) < 0.05) boot = s;
     }
     check(boot != null, 'ML $ml head has a ${m.bootSize} mm square strain relief');
-    near(hb.get_min().get_z() - boot.bounds().get_min().get_z(), m.bootLength, 'ML $ml strain relief beyond the body', 0.05);
+    near(hb.get_min().get_z() - boot.bounds().get_min().get_z(), m.bootLength, 'ML $ml strain relief beyond the body',
+      0.05);
     var lowest = 1e9;
     for (s in headSolids) if (s.bounds().get_min().get_z() < lowest) {
       lowest = s.bounds().get_min().get_z();
@@ -133,15 +143,19 @@ class SealedScaleStepTests {
     var cb = cable.bounds();
     near(hb.get_min().get_z() - lowest, m.bootLength + m.cableStraight, 'ML $ml cable stub end beyond the body');
     var stubDiameter = cb.get_max().get_x() - cb.get_min().get_x();
-    check(stubDiameter <= m.cableDiameter && m.cableDiameter - stubDiameter < 1, 'ML $ml cable: STEP stub Ø$stubDiameter, the model keeps the cable datasheet\'s Ø${m.cableDiameter}');
-    near((cb.get_max().get_y() + cb.get_min().get_y()) / 2 - readingY - housing.gap(), m.headWidth / 2, 'ML $ml cable axis at the head\'s mid-height', 0.1);
+    check(stubDiameter <= m.cableDiameter && m.cableDiameter - stubDiameter < 1,
+      'ML $ml cable: STEP stub Ø$stubDiameter, the model keeps the cable datasheet\'s Ø${m.cableDiameter}');
+    near((cb.get_max().get_y() + cb.get_min().get_y()) / 2 - readingY - housing.gap(), m.headWidth / 2,
+      'ML $ml cable axis at the head\'s mid-height', 0.1);
     // Air ports: M5 plugs in both end faces, 7 mm below the reading face, centred on the thickness.
     var plugs = [for (s in housingSolids) if (isPlug(s, readingY)) s];
     check(plugs.length == 2, 'ML $ml has an M5 plug in each end face, found ${plugs.length}');
     for (s in plugs) {
       var b = s.bounds();
-      near(readingY - (b.get_max().get_y() + b.get_min().get_y()) / 2, m.airFromReadingFace, 'ML $ml air port below the reading face', 0.1);
-      near((b.get_max().get_x() + b.get_min().get_x()) / 2, flushX - m.housingThickness / 2, 'ML $ml air port centred on the thickness', 0.3);
+      near(readingY - (b.get_max().get_y() + b.get_min().get_y()) / 2, m.airFromReadingFace,
+        'ML $ml air port below the reading face', 0.1);
+      near((b.get_max().get_x() + b.get_min().get_x()) / 2, flushX - m.housingThickness / 2,
+        'ML $ml air port centred on the thickness', 0.3);
     }
     for (s in solids) s.close();
     part.close();
@@ -152,7 +166,9 @@ class SealedScaleStepTests {
   /** An M5 plug: a 6 mm round solid, 5.5 mm long, flush with a housing end. */
   static function isPlug(s:Shape, readingY:Float):Bool {
     var b = s.bounds();
-    var w = b.get_max().get_x() - b.get_min().get_x(), h = b.get_max().get_y() - b.get_min().get_y(), l = b.get_max().get_z() - b.get_min().get_z();
+    var w = b.get_max().get_x() - b.get_min().get_x(),
+      h = b.get_max().get_y() - b.get_min().get_y(),
+      l = b.get_max().get_z() - b.get_min().get_z();
     return Math.abs(w - 6) < 0.1 && Math.abs(h - 6) < 0.1 && Math.abs(l - 5.5) < 0.1 && b.get_max().get_y() < readingY;
   }
 
@@ -165,14 +181,25 @@ class SealedScaleStepTests {
   }
 
   /** The cylindrical faces of a solid: radius, axis point and direction, bounds. */
-  static function cylinders(solid:Shape):Array<{r:Float, o:Array<Float>, d:Array<Float>, min:Array<Float>, max:Array<Float>}> {
+  static function cylinders(solid:Shape):Array<{
+    r:Float,
+    o:Array<Float>,
+    d:Array<Float>,
+    min:Array<Float>,
+    max:Array<Float>
+  }> {
     var out = [];
     for (j in 0...solid.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = solid.subshape(CadKit.ShapeKind.Face, j);
       if (face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
         var a = face.faceAxis(), o = a.get_origin(), d = a.get_direction(), b = face.bounds();
-        out.push({r: round(a.get_radius()), o: [o.get_x(), o.get_y(), o.get_z()], d: [d.get_x(), d.get_y(), d.get_z()],
-          min: [b.get_min().get_x(), b.get_min().get_y(), b.get_min().get_z()], max: [b.get_max().get_x(), b.get_max().get_y(), b.get_max().get_z()]});
+        out.push({
+          r: round(a.get_radius()),
+          o: [o.get_x(), o.get_y(), o.get_z()],
+          d: [d.get_x(), d.get_y(), d.get_z()],
+          min: [b.get_min().get_x(), b.get_min().get_y(), b.get_min().get_z()],
+          max: [b.get_max().get_x(), b.get_max().get_y(), b.get_max().get_z()]
+        });
       }
       face.close();
     }

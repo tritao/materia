@@ -36,23 +36,21 @@ import materia.project.SceneArtifact.SceneArtifactPart;
       blue: 1,
       vertexCount: 6,
       indexCount: open ? 3 : 6,
-      vertices : vertices,
-      normals : normals,
-      indices : indices,
-      edgeSegments : edges,
-      edgeIds : ids,
-      faceRanges : []
+      vertices: vertices,
+      normals: normals,
+      indices: indices,
+      edgeSegments: edges,
+      edgeIds: ids,
+      faceRanges: []
     };
   }
-  static function classify(part:SceneArtifactPart):Array<Bool> return cadkit.MeshFeatureEdges.classify(
-    part.vertices,
+  static function classify(part:SceneArtifactPart):Array<Bool> return cadkit.MeshFeatureEdges.classify(part.vertices,
     part.normals,
     part.indices,
     part.vertexCount,
     part.indexCount,
     part.edgeSegments,
-    part.edgeIds
-  );
+    part.edgeIds);
   public static function main():Void {
     check(!classify(sample())[0], "Coplanar face split is hidden");
     check(classify(sample(true))[0], "Sharp crease stays visible");
@@ -71,10 +69,8 @@ import materia.project.SceneArtifact.SceneArtifactPart;
     check(data.strokeSegments.length == 0, "Shaded omits CAD edge overlay");
     data.setEdgeMode(Feature);
     check(data.strokeSegments.length == features, "Feature mode restores exact stroke count");
-    for (i in 0...features) check(
-      data.strokeSegments[i].get_subelement() == featureIds[i],
-      "Edge selection identity survives display changes"
-    );
+    for (i in 0...features) check(data.strokeSegments[i].get_subelement() == featureIds[i],
+      "Edge selection identity survives display changes");
     check(data.vertexCount() == streams, "Display modes do not alter surface geometry");
     var scene = new EditorScene([]);
     scene.createRectangle();
@@ -84,18 +80,15 @@ import materia.project.SceneArtifact.SceneArtifactPart;
     check(data.strokeSegments.length == all, "Scene publishes All mode to live CAD geometry");
     scene.setCadEdgeMode(Shaded);
     check(data.strokeSegments.length == 0, "Scene publishes Shaded mode");
-    check(
-      scene.revision == revision && scene.environmentRevision == environment,
-      "Display changes leave document and physics revisions unchanged"
-    );
+    check(scene.revision == revision && scene.environmentRevision == environment,
+      "Display changes leave document and physics revisions unchanged");
     scene.dispose();
     var generated:Map<String, nativekit.scene.GeometryData> = ["profile" => data];
     var members:Array<app.SceneObjectData> = [for (i in 0...2) {
-      id:'post$i', label:'Post $i',
-        type:"cad-preview", x:i * 0.1, y:0.0, z:0.0, width:0.04, height:0.8, depth:0.04, collisionEnabled:false,
-        dynamicBody:false, mass:1.0, red:0.7, green:0.7, blue:0.7, visible:true, meshSnapshot:"profile"
-    }
-    ];
+      id: 'post$i', label: 'Post $i',
+      type: "cad-preview", x: i * 0.1, y: 0.0, z: 0.0, width: 0.04, height: 0.8, depth: 0.04, collisionEnabled: false,
+      dynamicBody: false, mass: 1.0, red: 0.7, green: 0.7, blue: 0.7, visible: true, meshSnapshot: "profile"
+    }];
     var loaded = new EditorScene(members, null, null, generated);
     check(data.strokeSegments.length == features, "Batch loading applies the initial Feature mode");
     loaded.setCadEdgeMode(Shaded);

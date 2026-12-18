@@ -19,10 +19,8 @@ class GearChecks {
     assertions++;
     if (!ok) throw label;
   }
-  static function near(a:Float, b:Float, tolerance:Float, label:String):Void check(
-    Math.abs(a - b) <= tolerance,
-    '$label: $a vs $b'
-  );
+  static function near(a:Float, b:Float, tolerance:Float, label:String):Void check(Math.abs(a - b) <= tolerance,
+    '$label: $a vs $b');
   static function model():RobotModel {
     var m = new RobotModel("geared table");
     var base = m.addLink(new Link("bed")), hob = m.addLink(new Link("hob")), table = m.addLink(new Link("table"));
@@ -75,14 +73,10 @@ class GearChecks {
     var loadedChecker = new PlanCheck(m, ["table/C"], options);
     options.resistingEfforts.set("table/C", 0);
     var loaded = loadedChecker.checkSegments(still, 0, 0, events(1 / 200));
-    check(
-      loaded.diagnostics.filter(d -> d.kind == PlanDiagnosticKind.ServoPeakTorque).length > 0,
-      "explicit cutting reaction overloads geared C; checker owns copied effort map"
-    );
-    check(
-      new PlanCheck(m, ["table/C"], options).checkSegments(still, 0, 0, events(1 / 200)).diagnostics.length == 0,
-      "zero reaction retains existing geared behavior"
-    );
+    check(loaded.diagnostics.filter(d -> d.kind == PlanDiagnosticKind.ServoPeakTorque).length > 0,
+      "explicit cutting reaction overloads geared C; checker owns copied effort map");
+    check(new PlanCheck(m, ["table/C"], options).checkSegments(still, 0, 0, events(1 / 200)).diagnostics.length == 0,
+      "zero reaction retains existing geared behavior");
     options.resistingEfforts.set("missing", 1);
     var badEffort = false;
     try {
@@ -104,32 +98,24 @@ class GearChecks {
       coefficients: [[0.0, 1.0]]
     }]);
     var sum = checker.checkSegments(additive, 3, 0, events(1 / 100));
-    check(
-      sum.diagnostics.filter(d -> d.kind == PlanDiagnosticKind.GearSpeed).length == 1,
-      "combined additive and geared speed is checked"
-    );
+    check(sum.diagnostics.filter(d -> d.kind == PlanDiagnosticKind.GearSpeed).length == 1,
+      "combined additive and geared speed is checked");
     options.processAccelerations.set("spindle/B", 1000000);
     var torque = new PlanCheck(m, ["table/C"], options).checkSegments(still, 4, 0, events(1 / 200));
-    check(
-      torque.diagnostics.filter(d -> d.kind == PlanDiagnosticKind.ServoPeakTorque).length > 0,
-      "geared master acceleration contributes to table torque"
-    );
-    var released = checker.checkSegments(
-      still,
+    check(torque.diagnostics.filter(d -> d.kind == PlanDiagnosticKind.ServoPeakTorque).length > 0,
+      "geared master acceleration contributes to table torque");
+    var released = checker.checkSegments(still,
       5,
       0,
-      [new TimedEvent(Int64.ofInt(0), GearEvents.channel(1), Process("gear.release", 0))]
-    );
+      [new TimedEvent(Int64.ofInt(0), GearEvents.channel(1), Process("gear.release", 0))]);
     check(released.diagnostics.length == 0, "release clears geared speed");
     // A one-nanosecond overspeed interval between the ordinary sampling grid still gets checked.
     var shortEvents = events(1 / 200);
     for (event in events(1 / 20)) shortEvents.push(new TimedEvent(Int64.ofInt(123450001), event.channel, event.value));
     shortEvents.push(new TimedEvent(Int64.ofInt(123450002), GearEvents.channel(1), Process("gear.release", 0)));
     var brief = checker.checkSegments(still, 6, 0, shortEvents);
-    check(
-      brief.diagnostics.filter(d -> d.kind == PlanDiagnosticKind.GearSpeed).length == 1,
-      "gear event boundaries are checked between grid samples"
-    );
+    check(brief.diagnostics.filter(d -> d.kind == PlanDiagnosticKind.GearSpeed).length == 1,
+      "gear event boundaries are checked between grid samples");
     var ordinary = model();
     ordinary.actuators[1].processVelocity = null;
     var masterPlan = new ArrayStreamSegments([{
@@ -138,11 +124,9 @@ class GearChecks {
       coefficients: [[0.0, 100 * Math.PI], [0.0, 0.0]]
     }]);
     var ordinaryEvents = events(1 / 200);
-    check(
-      new PlanCheck(ordinary,
+    check(new PlanCheck(ordinary,
       ["spindle/B", "table/C"], options).checkSegments(masterPlan, 7, 0, ordinaryEvents).diagnostics.length == 0,
-      "trajectory master derives geared velocity from its polynomial"
-    );
+      "trajectory master derives geared velocity from its polynomial");
     var missing = false;
     try {
       new PlanCheck(m, ["table/C"]).checkSegments(still, 8, 0, events(1 / 200));
@@ -153,10 +137,8 @@ class GearChecks {
     var binding = new MachineBinding("work", "X", "Y", "Z", 0.1, new ToolpathChannels(""));
     var delays:Map<String, Int> = ["spindle/B" => 1000000, "table/C" => 1000000];
     var declarations = GearBinding.install(binding, m, 4000, delays, ["table/C"]);
-    check(
-      declarations.length == 1 && declarations[0].id == GearEvents.channel(1),
-      "follower has safe-release process declaration"
-    );
+    check(declarations.length == 1 && declarations[0].id == GearEvents.channel(1),
+      "follower has safe-release process declaration");
     var timing = binding.gearEncoders.get("spindle/B");
     if (timing == null) throw "Missing encoder timing";
     near(timing.loopHz, 4000, 1e-9, "driver and owner provide loop rate");
@@ -170,10 +152,8 @@ class GearChecks {
     check(program.ops.length == 6, "lowering emits atomic begin/loop/term/quantum/engage then release");
     switch program.ops[2] {
       case SetOutput(channel, Process(command, argument)):
-        check(
-          channel == "motion.gear/1" && command == "gear.term/0/1000000/1",
-          "encoder latency reaches native protocol"
-        );
+        check(channel == "motion.gear/1" && command == "gear.term/0/1000000/1",
+          "encoder latency reaches native protocol");
         near(argument, 1 / 200, 1e-12, "program ratio survives lowering");
       case _:
         throw "missing term";

@@ -11,46 +11,38 @@ import app.PortableCadGeometry.PreparedCadGeometry;
 /** Converts a code-generated CAD tessellation artifact into SceneKit geometry. */
 class CadPreviewGeometry {
   /** Build generated geometry directly from the validated binary artifact. */
-  public static function fromArtifact(
-    part:SceneArtifactPart,
-    minimum:Array<Float>,
-    maximum:Array<Float>,
-    scale:Float,
-    centered:Bool = true,
-    includeTopology:Bool = false,
-    ?origin:Array<Float>
-  ):GeometryData {
-    return fromPrepared(
-      part,
+  public static function fromArtifact(part:SceneArtifactPart,
+      minimum:Array<Float>,
+      maximum:Array<Float>,
+      scale:Float,
+      centered:Bool = true,
+      includeTopology:Bool = false,
+      ?origin:Array<Float>):GeometryData {
+    return fromPrepared(part,
       prepare(part, minimum, maximum, scale, centered, origin),
       scale,
       centered,
       includeTopology,
-      origin
-    );
+      origin);
   }
 
   /** The expensive per-vertex conversion is independent of native geometry ownership. */
-  public static function prepare(
-    part:SceneArtifactPart,
-    minimum:Array<Float>,
-    maximum:Array<Float>,
-    scale:Float,
-    centered:Bool = true,
-    ?origin:Array<Float>
-  ):PreparedCadGeometry {
+  public static function prepare(part:SceneArtifactPart,
+      minimum:Array<Float>,
+      maximum:Array<Float>,
+      scale:Float,
+      centered:Bool = true,
+      ?origin:Array<Float>):PreparedCadGeometry {
     return PortableCadGeometry.prepare(part, minimum, maximum, scale, centered, origin);
   }
 
   /** Reconstruct fresh native geometry from portable streams and the validated source artifact. */
-  public static function fromPrepared(
-    part:SceneArtifactPart,
-    prepared:PreparedCadGeometry,
-    scale:Float,
-    centered:Bool = true,
-    includeTopology:Bool = false,
-    ?origin:Array<Float>
-  ):GeometryData {
+  public static function fromPrepared(part:SceneArtifactPart,
+      prepared:PreparedCadGeometry,
+      scale:Float,
+      centered:Bool = true,
+      includeTopology:Bool = false,
+      ?origin:Array<Float>):GeometryData {
     var minimum = prepared.minimum, maximum = prepared.maximum;
     if (prepared.positions.length != part.vertexCount * 12
       || prepared.normals.length != part.vertexCount * 12) throw "Prepared CAD streams have invalid sizes";
@@ -62,16 +54,15 @@ class CadPreviewGeometry {
     geometry.setClosed(part.closed == true);
     if (includeTopology) for (index in 0...part.vertexCount) {
       var source = index * 24;
-      geometry.addVertex(
-        (part.vertices.getDouble(source) - centerX) * scale,
+      geometry.addVertex((part.vertices.getDouble(source) - centerX) * scale,
         (part.vertices.getDouble(source + 8) - centerY) * scale,
-        (part.vertices.getDouble(source + 16) - centerZ) * scale
-      );
+        (part.vertices.getDouble(source + 16) - centerZ) * scale);
     }
     for (triangle in 0...Std.int(part.indexCount / 3)) {
       var offset = triangle * 12;
       var first = part.indices.getInt32(offset),
-        second = part.indices.getInt32(offset + 4), third = part.indices.getInt32(offset + 8);
+        second = part.indices.getInt32(offset + 4),
+        third = part.indices.getInt32(offset + 8);
       if (first < 0 || second < 0 || third < 0 || first >= part.vertexCount
         || second >= part.vertexCount || third >= part.vertexCount) throw "CAD mesh has an out-of-range triangle index";
       if (includeTopology) geometry.addTriangle(first, second, third);
@@ -89,57 +80,49 @@ class CadPreviewGeometry {
     if (edges != null && edges.length % 48 != 0) throw "CAD mesh has invalid edges";
     if (edgeIds != null && edgeIds.length != 0
       && (edges == null || edgeIds.length != Std.int(edges.length / 48) * 4)) throw "CAD mesh has invalid edge IDs";
-    var featureEdges = cadkit.MeshFeatureEdges.classify(
-      part.vertices,
+    var featureEdges = cadkit.MeshFeatureEdges.classify(part.vertices,
       part.normals,
       part.indices,
       part.vertexCount,
       part.indexCount,
       edges,
-      edgeIds
-    );
+      edgeIds);
     // Each edge's size on screen to draw fully: sub-pixel steps and lines of repeated detail closer than a couple of pixels
     // fade instead of drawing full lines (app/plans/EDGE_SIGNIFICANCE.md, EDGE_DENSITY.md).
     var strokeFaces:Array<Int> = [];
-    var steps = cadkit.MeshFeatureEdges.sizes(
-      part.vertices,
+    var steps = cadkit.MeshFeatureEdges.sizes(part.vertices,
       part.indices,
       part.vertexCount,
       part.indexCount,
       cadkit.MeshFeatureEdges.triangleFaces(part.indexCount, [for (range in part.faceRanges) range.faceIndex],
-        [for (range in part.faceRanges) range.firstIndex], [for (range in part.faceRanges) range.indexCount]),
+      [for (range in part.faceRanges) range.firstIndex], [for (range in part.faceRanges) range.indexCount]),
       edges,
       edgeIds,
-      strokeFaces
-    );
+      strokeFaces);
     if (edges != null) for (index in 0...Std.int(edges.length / 48)) {
       var offset = index * 48;
       for (axis in 0...6) if (!finite(edges.getDouble(offset
         + axis * 8))) throw "CAD mesh has a non-finite edge endpoint";
-      geometry.addCadStroke(
-        [
-          (edges.getDouble(offset) - centerX) * scale,
-          (edges.getDouble(offset + 8) - centerY) * scale,
-          (edges.getDouble(offset + 16) - centerZ) * scale,
-          (edges.getDouble(offset + 24) - centerX) * scale,
-          (edges.getDouble(offset + 32) - centerY) * scale,
-          (edges.getDouble(offset + 40) - centerZ) * scale
-        ],
+      geometry.addCadStroke([
+        (edges.getDouble(offset) - centerX) * scale,
+        (edges.getDouble(offset + 8) - centerY) * scale,
+        (edges.getDouble(offset + 16) - centerZ) * scale,
+        (edges.getDouble(offset + 24) - centerX) * scale,
+        (edges.getDouble(offset + 32) - centerY) * scale,
+        (edges.getDouble(offset + 40) - centerZ) * scale
+      ],
         edgeIds == null || edgeIds.length == 0 ? -1 : edgeIds.getInt32(index * 4),
         featureEdges[index],
         steps[index] * Math.abs(scale),
         strokeFaces.length == steps.length * 2 ? strokeFaces[index * 2] : -1,
-        strokeFaces.length == steps.length * 2 ? strokeFaces[index * 2 + 1] : -1
-      );
+        strokeFaces.length == steps.length * 2 ? strokeFaces[index * 2 + 1] : -1);
     }
-    geometry.setBounds(
-      (minimum[0] - centerX) * scale,
+    geometry.setBounds((minimum[0] - centerX) * scale,
       (minimum[1] - centerY) * scale,
       (minimum[2] - centerZ) * scale,
       (maximum[0] - centerX) * scale,
       (maximum[1] - centerY) * scale,
-      (maximum[2] - centerZ) * scale
-    );
+      (maximum[2] - centerZ) * scale);
     return geometry;
   }
 

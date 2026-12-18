@@ -11,16 +11,14 @@ class PressBrakeRobotRequest {
   public final faultReset:Bool;
   public final safetyReady:Bool;
 
-  public function new(
-    requestStroke:Bool = false,
-    requestClampOnly:Bool = false,
-    requestOpen:Bool = false,
-    programStep:Int = 0,
-    clear:Bool = false,
-    holding:Bool = false,
-    faultReset:Bool = false,
-    safetyReady:Bool = true
-  ) {
+  public function new(requestStroke:Bool = false,
+      requestClampOnly:Bool = false,
+      requestOpen:Bool = false,
+      programStep:Int = 0,
+      clear:Bool = false,
+      holding:Bool = false,
+      faultReset:Bool = false,
+      safetyReady:Bool = true) {
     this.requestStroke = requestStroke;
     this.requestClampOnly = requestClampOnly;
     this.requestOpen = requestOpen;

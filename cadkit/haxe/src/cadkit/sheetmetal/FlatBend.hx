@@ -9,15 +9,13 @@ class FlatBend {
   public final nominalWidth:Float;
   public final ripped:Bool;
   final segments:Array<Segment>;
-  public function new(
-    id:Int,
-    angle:Float,
-    innerRadius:Float,
-    allowance:Float,
-    nominalWidth:Float,
-    ripped:Bool,
-    segments:Array<Segment>
-  ) {
+  public function new(id:Int,
+      angle:Float,
+      innerRadius:Float,
+      allowance:Float,
+      nominalWidth:Float,
+      ripped:Bool,
+      segments:Array<Segment>) {
     this.id = id;
     this.angle = angle;
     this.innerRadius = innerRadius;

@@ -12,17 +12,15 @@ class DhGripperJaws {
       model.add(id);
       model.connector("pgc-140-50", id, AssemblyFrames.identity());
       model.connector(id, "slide", AssemblyFrames.identity());
-      model.mateOnAxis(
-        id == "jaw-left" ? MASTER : "jaw-opening-follower",
+      model.mateOnAxis(id == "jaw-left" ? MASTER : "jaw-opening-follower",
         "prismatic",
         "pgc-140-50",
         id,
         id,
         "slide",
-        {x : id == "jaw-left" ? -1.0 : 1.0, y : 0, z : 0},
+        {x: id == "jaw-left" ? -1.0 : 1.0, y: 0, z: 0},
         TOTAL_STROKE_MM / 2,
-        {lower : 0, upper : TOTAL_STROKE_MM / 2, velocity : null, effort : null}
-      );
+        {lower: 0, upper: TOTAL_STROKE_MM / 2, velocity: null, effort: null});
     }
     model.couple("jaw-synchronization", MASTER, "jaw-opening-follower", 1);
     model.ground("pgc-140-50");
@@ -31,14 +29,12 @@ class DhGripperJaws {
     if (!Math.isFinite(a) || Math.abs(a - b) > 0.001) throw '$label: $a != $b';
   }
   /** Analytic pad separation plus exact CAD interference and independent kinematic checks. */
-  public static function check(
-    model:AssemblyModel,
-    left:Shape,
-    right:Shape,
-    padLeft:Shape,
-    padRight:Shape,
-    gapOffset:Float = 0
-  ):Void {
+  public static function check(model:AssemblyModel,
+      left:Shape,
+      right:Shape,
+      padLeft:Shape,
+      padRight:Shape,
+      gapOffset:Float = 0):Void {
     var state = model.initialState("dh-pgc-articulated-reference");
     for (sample in 0...11) {
       var opening = sample * 5.0 + gapOffset, travel = (opening - gapOffset) / 2;
@@ -102,7 +98,6 @@ class DhGripperJaws {
       rejected = true;
     }
     if (!rejected) throw "Coupled jaw accepted independent motion";
-    Sys
-      .println('Jaw checks passed: 11 openings from $gapOffset to ${gapOffset+50} mm; CAD pad gap, interference, synchronization and limits');
+    Sys.println('Jaw checks passed: 11 openings from $gapOffset to ${gapOffset+50} mm; CAD pad gap, interference, synchronization and limits');
   }
 }

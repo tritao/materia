@@ -13,7 +13,7 @@ class BlowFeedTests {
     if (!value) throw 'Blow feed: $label';
     checks++;
   }
-  static function rejects(run:Void -> Void, label:String):Void {
+  static function rejects(run:Void->Void, label:String):Void {
     var failed = false;
     try run() catch (_:Dynamic) failed = true;
     check(failed, label);
@@ -32,9 +32,10 @@ class BlowFeedTests {
     checks = 0;
     var ready = true, present = false, delivered:Array<String> = [];
     var model = new BlowFeedModel(["a",
-      "b"], 2, 0.1, 0.4, 2, 0.2, "clock", () -> ready, () -> present, (id) -> {delivered.push(id);
-    present = true;
-    });
+      "b"], 2, 0.1, 0.4, 2, 0.2, "clock", () -> ready, () -> present, (id) -> {
+        delivered.push(id);
+        present = true;
+      });
     model.enable(true);
     model.poll(0);
     model.poll(0.11);
@@ -117,10 +118,8 @@ class BlowFeedTests {
     check(io.outputs[0] && io.outputs[1] && io.outputs[2], "hardware has separate enable/meter/air outputs");
     io.frame(3, 0.22, [true, false, false, false]);
     hardware.poll(0.22);
-    check(
-      io.outputs[1] && !io.outputs[2] && !observed(hardware).present,
-      "air timeout does not invent or acknowledge receipt"
-    );
+    check(io.outputs[1] && !io.outputs[2] && !observed(hardware).present,
+      "air timeout does not invent or acknowledge receipt");
     io.frame(4, 0.3, [false, true, false, false]);
     hardware.poll(0.3);
     check(observed(hardware).present && !io.outputs[1], "fresh receipt acknowledges exactly one hardware delivery");
@@ -136,9 +135,11 @@ class BlowFeedTests {
     rejects(() -> hardware.enable(true), "faulted hardware requires an explicit new owner");
     var unknown = new DiscreteBlowFeed(new BlowTestIo(), profile, 2, 0.2, null, null, () -> true);
     check(unknown.reading() == null, "unacquired hardware has no fabricated observations");
-    rejects(() -> {var invalid = new DiscreteBlowFeed(io, profile, 1, 0.2, null, null, () -> true);
+    rejects(() -> {
+      var invalid = new DiscreteBlowFeed(io, profile, 1, 0.2, null, null, () -> true);
     }, "air output cannot alias metering");
-    rejects(() -> {var invalid = new DiscreteBlowFeed(io, profile, 2, 0.2, 0, null, () -> true);
+    rejects(() -> {
+      var invalid = new DiscreteBlowFeed(io, profile, 2, 0.2, 0, null, () -> true);
     }, "tube diagnostic cannot alias ready input");
     trace('Blow-feed tests passed ($checks checks)');
   }
@@ -146,8 +147,7 @@ class BlowFeedTests {
 private class BlowTestIo implements ScrewFeederIo {
   public final outputs:Array<Bool> = [false, false, false];
   var value:Null<ScrewFeederIoSample> = null;
-  public function new() {
-  }
+  public function new() {}
   public function frame(sequence:Int, time:Float, inputs:Array<Bool>):Void value = {
     sequence: Int64.ofInt(sequence),
     acquiredAt: time,

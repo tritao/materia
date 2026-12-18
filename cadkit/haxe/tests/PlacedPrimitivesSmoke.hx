@@ -13,7 +13,8 @@ class PlacedPrimitivesSmoke {
     if (!value) throw "PlacedPrimitivesSmoke: " + message;
   }
 
-  static function near(a:Float, b:Float, what:String):Void check(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)), '$what: $a vs $b');
+  static function near(a:Float, b:Float, what:String):Void check(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)),
+    '$what: $a vs $b');
 
   static function output(document:Document):Shape return document.outputFeature().currentShape();
 
@@ -43,10 +44,12 @@ class PlacedPrimitivesSmoke {
 
     // The box from bounds matches the immediate API's box moved to its corner (what HobberPartGeometry.box does today).
     var raw = Part.box(326, 510, 20), moved = raw.translated(new Vector((60 + 386) / 2, 0, 897));
-    var boundsA = moved.shape.bounds(), single = DocumentBuilder.build(b -> b.output(b.boxBetween(60, 386, -255, 255, 897, 917)));
+    var boundsA = moved.shape.bounds(),
+      single = DocumentBuilder.build(b -> b.output(b.boxBetween(60, 386, -255, 255, 897, 917)));
     var boundsB = output(single).bounds();
     check(Math.abs(boundsA.get_min().get_x() - boundsB.get_min().get_x()) < 1e-9
-      && Math.abs(boundsA.get_max().get_z() - boundsB.get_max().get_z()) < 1e-9, "box between matches Part.box + translate");
+      && Math.abs(boundsA.get_max().get_z() - boundsB.get_max().get_z()) < 1e-9,
+      "box between matches Part.box + translate");
     near(output(single).volume(), moved.volume(), "same volume as the immediate box");
     raw.close();
     moved.close();
@@ -61,13 +64,18 @@ class PlacedPrimitivesSmoke {
     var bore = DocumentBuilder.build(b -> b.output(b.cylinderAlong(new Vector(), new Vector(1, 1, 0), 5, 10, 40)));
     near(output(bore).volume(), Math.PI * 25 * 30, "inclined cylinder volume");
     var centre = output(bore).massProperties().centerOfMass, mid = 25 / Math.sqrt(2);
-    check(Math.abs(centre.x - mid) < 1e-6 && Math.abs(centre.y - mid) < 1e-6 && Math.abs(centre.z) < 1e-6, 'bore centre $centre');
+    check(Math.abs(centre.x - mid) < 1e-6 && Math.abs(centre.y - mid) < 1e-6 && Math.abs(centre.z) < 1e-6,
+      'bore centre $centre');
     bore.close();
 
     // A block centred in x and y on its frame, resting on z = 0 (the default), and one aligned to end at the origin in x.
-    var blocks = DocumentBuilder.build(b -> b.output(b.unionAll([b.block(40, 20, 10), b.block(10, 4, 4, ["max", "centre", "min"])])));
+    var blocks = DocumentBuilder.build(b -> b.output(b.unionAll([
+      b.block(40, 20, 10),
+      b.block(10, 4, 4, ["max", "centre", "min"])
+    ])));
     var bb = output(blocks).bounds();
-    check(Math.abs(bb.get_min().get_x() + 20) < 1e-9 && Math.abs(bb.get_max().get_x() - 20) < 1e-9 && Math.abs(bb.get_min().get_z()) < 1e-9
+    check(Math.abs(bb.get_min().get_x() + 20) < 1e-9 && Math.abs(bb.get_max().get_x() - 20) < 1e-9
+      && Math.abs(bb.get_min().get_z()) < 1e-9
       && Math.abs(bb.get_max().get_y() - 10) < 1e-9, "block alignment");
     var blocksText = DocumentCodec.encode(blocks);
     blocks.close();
@@ -76,8 +84,12 @@ class PlacedPrimitivesSmoke {
     blocksBack.close();
 
     // A polygon profile in XZ revolved about Z: a 10 x 20 ring section from r 30 to 40 is a tube.
-    var ring = DocumentBuilder.build(b -> b.output(b.revolve(b.polygon([new Vector(30, 0, 0), new Vector(40, 0, 0), new Vector(40, 20, 0),
-      new Vector(30, 20, 0)], cadkit.modeling.Plane.XZ()), new Vector(), Vector.Z(), Math.PI * 2)));
+    var ring = DocumentBuilder.build(b -> b.output(b.revolve(b.polygon([
+      new Vector(30, 0, 0),
+      new Vector(40, 0, 0),
+      new Vector(40, 20, 0),
+      new Vector(30, 20, 0)
+    ], cadkit.modeling.Plane.XZ()), new Vector(), Vector.Z(), Math.PI * 2)));
     near(output(ring).volume(), Math.PI * (40 * 40 - 30 * 30) * 20, "revolved polygon");
     var ringText = DocumentCodec.encode(ring);
     ring.close();
@@ -87,7 +99,11 @@ class PlacedPrimitivesSmoke {
 
     // Union of overlapping boxes in one step.
     var union = DocumentBuilder.build(function(b) {
-      b.output(b.unionAll([b.boxBetween(0, 10, 0, 10, 0, 10), b.boxBetween(5, 15, 0, 10, 0, 10), b.boxBetween(0, 10, 5, 15, 0, 10)]));
+      b.output(b.unionAll([
+        b.boxBetween(0, 10, 0, 10, 0, 10),
+        b.boxBetween(5, 15, 0, 10, 0, 10),
+        b.boxBetween(0, 10, 5, 15, 0, 10)
+      ]));
     });
     // A 10x10, B adds x 10..15, C adds y 10..15; B and C overlap only inside A: 200 mm2 x 10.
     near(output(union).volume(), 2000, "union of three overlapping boxes");

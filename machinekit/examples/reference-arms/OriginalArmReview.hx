@@ -26,10 +26,8 @@ class OriginalArmReview {
         j.limits.lower = null;
         j.limits.upper = null;
       }
-      var converted = AssemblySimulationBridge.toRobotModel(
-        definition,
-        AssemblyPhysicalPartView.fromSceneArtifact(source)
-      );
+      var converted = AssemblySimulationBridge.toRobotModel(definition,
+        AssemblyPhysicalPartView.fromSceneArtifact(source));
       var flange = [for (f in converted.model.frames) if (f.name == "toolFlange robot flange") f][0];
       var arm = new Manipulator(converted.model, converted.model.links[0].id, flange.id);
       var solver = new ReferenceKinematics(arm);
@@ -56,10 +54,10 @@ class OriginalArmReview {
         sourceFingerprint: fingerprint,
         poses: observations.length,
         ikBackend: solver.exact == null ? "numeric_fallback" : "analytic_available",
-        unsupportedDiagnostic : solver.unsupportedDiagnostic,
-        clearPoses : [for (r in observations) if (r.clear == true) r].length,
-        observations : observations,
-        loadObservations : loadObservations
+        unsupportedDiagnostic: solver.unsupportedDiagnostic,
+        clearPoses: [for (r in observations) if (r.clear == true) r].length,
+        observations: observations,
+        loadObservations: loadObservations
       });
     }
     var result = {
@@ -69,13 +67,11 @@ class OriginalArmReview {
       models: reports,
       loadProbeSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(loadProbePath)),
       producerSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY
-      + "/../OriginalArmReview.hx")),
+        + "/../OriginalArmReview.hx")),
       scope: "Same 60 source-zero joint configurations; enclosing visual hulls and standard adjacent-body exclusions. Modified-arm restrictions removed only for this diagnostic. No tool or fixtures."
     };
-    sys.io.File.saveContent(
-      root + "/build/original-evaluation/hull-comparison.json",
-      haxe.Json.stringify(result, null, "  ")
-    );
+    sys.io.File.saveContent(root + "/build/original-evaluation/hull-comparison.json",
+      haxe.Json.stringify(result, null, "  "));
     for (r in reports) Sys.println(r.model + ": " + r.clearPoses + "/" + r.poses + " hull-clear poses");
   }
 }

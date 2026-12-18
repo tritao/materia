@@ -231,12 +231,11 @@ class SceneScrewDefinition {
       if (threads != null) for (thread in threads) if (thread.faceName == screw.threadFace) {
         if (!thread.spec.internal
           || Math.abs(thread.spec.pitch * thread.spec.starts - screw.leadMm) > 1e-8 || (switch thread.spec.hand {
-          case RightHand:
-            1;
-          case LeftHand:
-            -1;
-        }
-        ) != screw.hand) throw 'Scene screw "${screw.fastening}": named thread disagrees with lead or hand';
+            case RightHand:
+              1;
+            case LeftHand:
+              -1;
+          }) != screw.hand) throw 'Scene screw "${screw.fastening}": named thread disagrees with lead or hand';
         var z = AssemblyFrames.transformVector(screw.hole, 0, 0, 1);
         var x = AssemblyFrames.transformVector(screw.hole, 1, 0, 0);
         var origin = [screw.hole.x, screw.hole.y, screw.hole.z];
@@ -248,11 +247,15 @@ class SceneScrewDefinition {
         found = true;
       }
     }
-    if (!found) throw 'Scene screw "${screw.fastening}": face "${screw.frame}/${screw.threadFace}" has no internal thread';
+    if (!found)
+      throw 'Scene screw "${screw.fastening}": face "${screw.frame}/${screw.threadFace}" has no internal thread';
     var sensors = flat.sensors;
     var present = sensors == null ? [] : [for (sensor in sensors) if (sensor.id == screw.presentSensor
       && sensor.kind == "presence" && sensor.occurrence == screw.presenter) sensor];
-    if ((switch (screw.delivery) { case Presented: true; default: false; }) && present.length
+    if ((switch (screw.delivery) {
+      case Presented: true;
+      default: false;
+    }) && present.length
       != 1) throw 'Scene screw "${screw.fastening}": presenter sensor "${screw.presentSensor}" is missing or ambiguous';
     var recovery = screw.recovery;
     if (recovery != null) {
@@ -260,7 +263,8 @@ class SceneScrewDefinition {
       var original = [for (item in flat.occurrences) if (item.id == screw.screw) item];
       var spare = [for (item in flat.occurrences) if (item.id == supply.screw) item];
       if (original.length != 1 || spare.length != 1 || original[0].definition != spare[0]
-        .definition) throw 'Scene screw "${screw.fastening}": replacement does not share the exact screw component definition';
+        .definition)
+        throw 'Scene screw "${screw.fastening}": replacement does not share the exact screw component definition';
       var supplied = sensors == null ? [] : [for (sensor in sensors) if (sensor.id == supply.presentSensor
         && sensor.kind == "presence" && sensor.occurrence == supply.presenter) sensor];
       if (supplied.length
@@ -275,7 +279,10 @@ class SceneScrewDefinition {
   /** Current wire representation only; older scene versions are rejected by SceneArtifact. */
   public static function decode(source:String):SceneScrew {
     var preserved = SceneWireJson.preserveNumbers(source);
-    var job:SceneScrew = switch std.wire.JsonWire.decode<SceneScrew>(preserved) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var job:SceneScrew = switch std.wire.JsonWire.decode<SceneScrew>(preserved) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     validateWireIntegers(Reflect.field(haxe.Json.parse(preserved), "value"), job);
     return job;
   }

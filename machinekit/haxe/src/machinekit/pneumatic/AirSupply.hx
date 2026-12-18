@@ -28,17 +28,18 @@ class AirSupply extends MachineComponent implements PressureSource {
   override public function pressureSource():Null<PressureSource> return this;
   override public function hasGeometry():Bool return true;
   /** Head with its gauge, filter bowl and drain (`PneumaticBodies.frl`). The envelope box is also the mass model. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 60, 40, 100) : machinekit.pneumatic.PneumaticBodies.frl(b, 60, 40, 100);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 60, 40,
+      100) : machinekit.pneumatic.PneumaticBodies.frl(b, 60, 40, 100);
   }
 
   override public function massGeometry():Null<Part> return geometry(Envelope);
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.pneumatic.air-supply",
+    return recipe.get(() -> new ComponentType("machinekit.pneumatic.air-supply",
       [new machinekit.component.ComponentParameter("pressurePa", Scalar, Number(600000), "Pa", 0)],
-      v -> new AirSupply(v.number("pressurePa"))
-    ).numbered(v -> 'AIR-FRL-ASSUMED-${Dimension.format(v.number("pressurePa"))}PA')
+      v -> new AirSupply(v.number("pressurePa")))
+      .numbered(v -> 'AIR-FRL-ASSUMED-${Dimension.format(v.number("pressurePa"))}PA')
       .procured(_ -> Buy(null, null, null)).requiring(v -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("pressure", "Pa", v.number("pressurePa")),
         machinekit.component.Procurement.ProcurementCodec.requirement("tubeOutsideDiameter", "mm", null, null, 6)
@@ -46,8 +47,6 @@ class AirSupply extends MachineComponent implements PressureSource {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setNumber("pressurePa",
-    pressurePa).setToken(
-      "material",
-      materialSpec()
-    );
+    pressurePa).setToken("material",
+    materialSpec());
 }

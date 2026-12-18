@@ -92,15 +92,15 @@ class SupplierFasteners {
         values: values,
         geometrySource: "generator",
         step: exportStep ? "step/" + filename : null,
-        sha256 : digest,
-        geometryStatus : "generic_nominal",
-        sourceUrl : mapping.source_url,
-        supplierEvidence : mapping.evidence,
-        dimensionalComparison : {
-          headDiameter : {model : screw.spec.headDiameter, supplier : mapping.evidence.head_diameter_mm},
-          headHeight : {model : screw.spec.headHeight, supplier : mapping.evidence.head_height_mm}
+        sha256: digest,
+        geometryStatus: "generic_nominal",
+        sourceUrl: mapping.source_url,
+        supplierEvidence: mapping.evidence,
+        dimensionalComparison: {
+          headDiameter: {model: screw.spec.headDiameter, supplier: mapping.evidence.head_diameter_mm},
+          headHeight: {model: screw.spec.headHeight, supplier: mapping.evidence.head_height_mm}
         },
-        compatibilityVerified : false
+        compatibilityVerified: false
       });
     }
     var bom = assembly.billOfMaterials();
@@ -123,16 +123,14 @@ class SupplierFasteners {
     var railShape = rail.geometry();
     if (!railShape.valid()) throw "Invalid generator rail";
     railShape.close();
-    save(
-      output + "/rail-recipe-example.json",
+    save(output + "/rail-recipe-example.json",
       {
         bom: rail.bom,
         geometrySource: "generator",
         lengthMm: 300,
         sourcingStatus: "quote_required",
         note: "Price per metre and cutting charges require separate treatment"
-      }
-    );
+      });
     var profileInput:Dynamic = haxe.Json.parse(sys.io.File.getContent(output + "/profiles.json"));
     var profiles:Array<Dynamic> = profileInput.profiles, profileResults:Array<Dynamic> = [];
     var profileOffersInput:Dynamic = haxe.Json.parse(sys.io.File.getContent(output + "/profile-families.json"));
@@ -155,12 +153,10 @@ class SupplierFasteners {
           120, 120, drawing) catch (_:Dynamic) mismatchedBoundsRejected = true;
         if (!mismatchedBoundsRejected) throw "Section variant attached to a different sized family";
       }
-      var profile:StructuralProfile = section.system_id == null ? drawing : TSlotExtrusion.forSystem(
-        section.system_id,
+      var profile:StructuralProfile = section.system_id == null ? drawing : TSlotExtrusion.forSystem(section.system_id,
         dimensions[0],
         dimensions[1],
-        drawing
-      );
+        drawing);
       var member = new ProfileMember(profile, 100, "unspecified"), shape = member.geometry();
       profileAssembly.addComponent("profile-" + section.sku, member);
       for (offer in profileOffers) if (offer.sku == section.sku
@@ -197,17 +193,17 @@ class SupplierFasteners {
         systemId: section.system_id,
         sectionVariantId: drawing.profileDesignation(),
         geometrySource: section.system_id == null ? "drawing_extrusion" : "tslot_section_variant",
-        status : "valid_parametric_geometry",
-        sourceSha256 : section.source_sha256,
-        testedLengthsMm : [100, 250],
-        areaMm2 : volume / 100,
-        compatibilityVerified : false
+        status: "valid_parametric_geometry",
+        sourceSha256: section.source_sha256,
+        testedLengthsMm: [100, 250],
+        areaMm2: volume / 100,
+        compatibilityVerified: false
       });
     }
     save(output + "/profile-validation.json", profileResults);
     var savedProfiles = profileAssembly.encode(), reloadedProfiles = MachineAssembly.decode(savedProfiles);
-    if (haxe.Json.stringify(profileAssembly.billOfMaterials().lines()) != haxe
-      .Json.stringify(reloadedProfiles.billOfMaterials().lines())) throw "Measured profile BOM changed on reload";
+    if (haxe.Json.stringify(profileAssembly.billOfMaterials().lines()) != haxe.Json
+      .stringify(reloadedProfiles.billOfMaterials().lines())) throw "Measured profile BOM changed on reload";
     var originalProfiles = profileAssembly.components(), restoredProfiles = reloadedProfiles.components();
     for (i in 0...originalProfiles.length) {
       var original = originalProfiles[i].component, restored = restoredProfiles[i].component;
@@ -230,12 +226,10 @@ class SupplierFasteners {
       try new SupplierCadComponent(output + "/" + asset.file,
         "invalid", "test", "Test") catch (_:Dynamic) wrongHashRejected = true;
       if (!wrongHashRejected) throw "Supplier CAD hash mismatch accepted";
-      var reference = new SupplierCadComponent(
-        output + "/" + asset.file,
+      var reference = new SupplierCadComponent(output + "/" + asset.file,
         asset.sha256,
         "CAD-" + asset.sha256.substr(0, 16).toUpperCase(),
-        "Supplier reference; mounting interfaces unqualified"
-      );
+        "Supplier reference; mounting interfaces unqualified");
       var shape = reference.geometry();
       reference.close();
       if (!shape.valid()
@@ -244,18 +238,14 @@ class SupplierFasteners {
       var useAfterCloseRejected = false;
       try reference.geometry() catch (_:Dynamic) useAfterCloseRejected = true;
       if (!useAfterCloseRejected) throw "Supplier import did not close";
-      save(
-        output + "/imported-reference-example.json",
-        {bom: reference.bom, assetId: asset.asset_id, geometrySource: "supplier_cad", mountingFrameStatus: "unverified"}
-      );
+      save(output + "/imported-reference-example.json",
+        {bom: reference.bom, assetId: asset.asset_id, geometrySource: "supplier_cad",
+        mountingFrameStatus: "unverified"});
       break;
     }
-    Sys
-      .println('Built ${geometry.length} generator configurations, ${mappings.length*2} occurrences and optional sourcing BOM; STEP export: $exportStep');
+    Sys.println('Built ${geometry.length} generator configurations, ${mappings.length*2} occurrences and optional sourcing BOM; STEP export: $exportStep');
   }
 
-  static function save(path:String, value:Dynamic):Void sys.io.File.saveContent(
-    path,
-    haxe.Json.stringify(value, null, "  ") + "\n"
-  );
+  static function save(path:String, value:Dynamic):Void sys.io.File.saveContent(path,
+    haxe.Json.stringify(value, null, "  ") + "\n");
 }

@@ -25,10 +25,8 @@ class PrintMaterialSpec {
   }
 
   /** Retains the printer example's existing unmeasured assumptions; not a vendor material profile. */
-  public static function assumedPla175():PrintMaterialSpec return new PrintMaterialSpec(
-    "Generic PLA / V6 setup (assumed)",
+  public static function assumedPla175():PrintMaterialSpec return new PrintMaterialSpec("Generic PLA / V6 setup (assumed)",
     0.00175,
     170.0,
-    0.04
-  );
+    0.04);
 }

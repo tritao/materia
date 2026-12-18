@@ -15,19 +15,17 @@ class RouterBit {
   public final holder:String;
   public final holderDiameter:Float;
   public final holderLength:Float;
-  public function new(
-    number:Int,
-    diameter:Float,
-    cuttingLength:Float,
-    stickOut:Float,
-    gaugeLength:Float,
-    flutes:Int,
-    helix:String,
-    collet:String,
-    holder:String,
-    holderDiameter:Float,
-    holderLength:Float
-  ) {
+  public function new(number:Int,
+      diameter:Float,
+      cuttingLength:Float,
+      stickOut:Float,
+      gaugeLength:Float,
+      flutes:Int,
+      helix:String,
+      collet:String,
+      holder:String,
+      holderDiameter:Float,
+      holderLength:Float) {
     if (flutes < 1 || ["up", "down", "compression", "straight"].indexOf(helix) < 0
       || collet.length == 0 || holder.length == 0) throw "Invalid router flutes/helix/holder";
     for (v in [diameter, cuttingLength, stickOut,

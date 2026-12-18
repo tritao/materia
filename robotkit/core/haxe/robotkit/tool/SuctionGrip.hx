@@ -13,14 +13,12 @@ class SuctionGrip {
   public final safetyFactor:Float;
   public final ratedMomentNm:Null<Float>;
 
-  public function new(
-    flangeTCup:Transform3,
-    effectiveAreaM2:Float,
-    minimumVacuumKpa:Float,
-    frictionCoefficient:Float,
-    safetyFactor:Float,
-    ?ratedMomentNm:Float
-  ) {
+  public function new(flangeTCup:Transform3,
+      effectiveAreaM2:Float,
+      minimumVacuumKpa:Float,
+      frictionCoefficient:Float,
+      safetyFactor:Float,
+      ?ratedMomentNm:Float) {
     if (flangeTCup == null || !Math.isFinite(effectiveAreaM2)
       || effectiveAreaM2 <= 0 || !Math.isFinite(minimumVacuumKpa) || minimumVacuumKpa <= 0 || minimumVacuumKpa > 101.325
       || !Math.isFinite(frictionCoefficient) || frictionCoefficient <= 0 || !Math.isFinite(safetyFactor) || safetyFactor

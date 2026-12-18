@@ -8,7 +8,7 @@ class SceneAtomicityTests {
     if (!value) throw message;
   }
 
-  static function rejects(action:Void -> Void, message:String):Void {
+  static function rejects(action:Void->Void, message:String):Void {
     var rejected = false;
     try action() catch (_:Dynamic) rejected = true;
     check(rejected, message);
@@ -59,24 +59,16 @@ class SceneAtomicityTests {
       check(scene.items().length == oldObjects + 1, point + ": committed object is listed");
       check(scene.document.history.undoCount == oldUndo + 1, point + ": committed object has its undo entry");
       check(runtimeNodeCount(scene) == oldNodes + 1, point + ": committed object has its SceneKit node");
-      check(
-        scene.renderSnapshot().nodeCount() == oldNodes + 1,
-        point + ": stale render snapshot rebuilds from the committed edit"
-      );
-      if (cachePublicationFailure) check(
-        scene.pick(0.0, 0.0) == "rectangle-1",
-        point + ": stale spatial index rebuilds before picking"
-      );
+      check(scene.renderSnapshot().nodeCount() == oldNodes + 1,
+        point + ": stale render snapshot rebuilds from the committed edit");
+      if (cachePublicationFailure) check(scene.pick(0.0, 0.0) == "rectangle-1",
+        point + ": stale spatial index rebuilds before picking");
       check(scene.document.undo(), point + ": committed object can be undone");
-      check(
-        scene.object("rectangle-1") == null && runtimeNodeCount(scene) == oldNodes,
-        point + ": undo removes the object and SceneKit node together"
-      );
+      check(scene.object("rectangle-1") == null && runtimeNodeCount(scene) == oldNodes,
+        point + ": undo removes the object and SceneKit node together");
       check(scene.document.redo(), point + ": committed object can be redone");
-      check(
-        scene.object("rectangle-1") != null && runtimeNodeCount(scene) == oldNodes + 1,
-        point + ": redo restores the object and SceneKit node together"
-      );
+      check(scene.object("rectangle-1") != null && runtimeNodeCount(scene) == oldNodes + 1,
+        point + ": redo restores the object and SceneKit node together");
     } else {
       check(scene.items().length == oldObjects, point + ": rejected object is absent from the object list");
       check(scene.document.history.undoCount == oldUndo, point + ": rejected object has no undo entry");
@@ -86,7 +78,7 @@ class SceneAtomicityTests {
     scene.dispose();
   }
 
-  static function existingObjectFailure(point:String, edit:EditorScene -> Void):Void {
+  static function existingObjectFailure(point:String, edit:EditorScene->Void):Void {
     var scene = new EditorScene();
     var before = scene.object("box");
     if (before == null) throw "atomicity fixture is missing box";
@@ -104,14 +96,10 @@ class SceneAtomicityTests {
     if (after == null) throw point + ": edit removed the box";
     check(after.width == oldWidth && after.red == oldRed, point + ": rejected edit preserves candidate object fields");
     check(scene.document.history.undoCount == oldUndo, point + ": rejected edit does not create a history entry");
-    check(
-      runtimeNodeCount(scene) == scene.items().length,
-      point + ": rejected edit preserves SceneKit/object correspondence"
-    );
-    check(
-      runtimeRevision(scene) == oldNativeRevision,
-      point + ": rejected edit preserves the SceneKit resource revision"
-    );
+    check(runtimeNodeCount(scene) == scene.items().length,
+      point + ": rejected edit preserves SceneKit/object correspondence");
+    check(runtimeRevision(scene) == oldNativeRevision,
+      point + ": rejected edit preserves the SceneKit resource revision");
     scene.dispose();
   }
 
@@ -125,14 +113,10 @@ class SceneAtomicityTests {
     };
     rejects(function() scene.createMountingPlate(), "CAD session preparation failure is injected");
     scene.failureInjection = null;
-    check(
-      scene.items().length == oldObjects && scene.object("plate-1") == null,
-      "failed CAD preparation publishes no object"
-    );
-    check(
-      runtimeNodeCount(scene) == oldNodes && scene.bridge.runtime("plate-1") == null,
-      "failed CAD preparation publishes no SceneKit node or bridge mapping"
-    );
+    check(scene.items().length == oldObjects && scene.object("plate-1") == null,
+      "failed CAD preparation publishes no object");
+    check(runtimeNodeCount(scene) == oldNodes && scene.bridge.runtime("plate-1") == null,
+      "failed CAD preparation publishes no SceneKit node or bridge mapping");
     check(scene.document.history.undoCount == oldUndo, "failed CAD preparation creates no undo entry");
     scene.dispose();
   }

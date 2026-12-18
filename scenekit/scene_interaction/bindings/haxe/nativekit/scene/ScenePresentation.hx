@@ -18,7 +18,7 @@ class ScenePresentation {
   var disposed:Bool = false;
 
   private function new(interaction:SceneInteraction,
-    view:SceneView, selectionMaterial:Material, hoverMaterial:Material) {
+      view:SceneView, selectionMaterial:Material, hoverMaterial:Material) {
     this.interaction = interaction;
     this.view = view;
     this.selectionMaterial = selectionMaterial;
@@ -27,16 +27,15 @@ class ScenePresentation {
 
   /** Creates a presentation with its own asynchronous interaction state. */
   public static function create(view:SceneView,
-    selectionMaterial:Material, hoverMaterial:Material):ScenePresentation return new ScenePresentation(
-      SceneInteraction.create(),
-      view,
-      selectionMaterial,
-      hoverMaterial
-    );
+      selectionMaterial:Material,
+      hoverMaterial:Material):ScenePresentation return new ScenePresentation(SceneInteraction.create(),
+    view,
+    selectionMaterial,
+    hoverMaterial);
 
   /** Replaces the pending asynchronous GPU hover request. */
   public function requestHover(renderer:SceneRenderer,
-    snapshot:SceneSnapshot, width:Int, height:Int, x:Int, y:Int):Void {
+      snapshot:SceneSnapshot, width:Int, height:Int, x:Int, y:Int):Void {
     ensureLive();
     interaction.requestHover(renderer, snapshot, width, height, x, y);
   }
@@ -62,7 +61,7 @@ class ScenePresentation {
 	 * snapshot. The view and render plan are reused across frames.
 	 */
   public function render(renderer:SceneRenderer,
-    snapshot:SceneSnapshot, ?changes:Null<ChangeSet>):nkscene_render_execution_stats {
+      snapshot:SceneSnapshot, ?changes:Null<ChangeSet>):nkscene_render_execution_stats {
     ensureLive();
     interaction.synchronize(snapshot);
     if (renderer.hasPlan()) interaction.pollHover(renderer, snapshot);

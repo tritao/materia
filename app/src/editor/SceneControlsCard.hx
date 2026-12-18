@@ -58,7 +58,7 @@ class SceneCardModel {
   public var playing(default, null):Bool = false;
   // While Play is on, null follows the user's choice; otherwise the card's state during Play.
   var playCollapsed:Null<Bool> = null;
-  public var onPersist:Null<Void -> Void> = null;
+  public var onPersist:Null<Void->Void> = null;
   // Drag state, in viewport coordinates of the card's top-left corner.
   public var dragging(default, null):Bool = false;
   public var dragX(default, null):Float = 0.0;
@@ -97,13 +97,14 @@ class SceneCardModel {
   public static function isTop(corner:String):Bool return corner == TOP_LEFT || corner == TOP_RIGHT;
 
   /** Top-left position of a card of the given size resting in the corner of a viewport. */
-  public static function restingPosition(
-    corner:String,
-    viewWidth:Float,
-    viewHeight:Float,
-    cardWidth:Float,
-    cardHeight:Float
-  ): {x:Float, y:Float} {
+  public static function restingPosition(corner:String,
+      viewWidth:Float,
+      viewHeight:Float,
+      cardWidth:Float,
+      cardHeight:Float):{
+        x:Float,
+        y:Float
+      } {
     return {
       x: isLeft(corner) ? MARGIN : Math.max(MARGIN, viewWidth - cardWidth - MARGIN),
       y: isTop(corner) ? MARGIN : Math.max(MARGIN, viewHeight - cardHeight - MARGIN)
@@ -111,13 +112,11 @@ class SceneCardModel {
   }
 
   /** The unblocked corner nearest to a point; the nearest blocked ones are skipped in order. */
-  public static function nearestCorner(
-    x:Float,
-    y:Float,
-    viewWidth:Float,
-    viewHeight:Float,
-    blocked:Array<String>
-  ):String {
+  public static function nearestCorner(x:Float,
+      y:Float,
+      viewWidth:Float,
+      viewHeight:Float,
+      blocked:Array<String>):String {
     var ranked = CORNERS.copy();
     function distance(corner:String):Float {
       var dx = x - (isLeft(corner) ? 0.0 : viewWidth), dy = y - (isTop(corner) ? 0.0 : viewHeight);
@@ -132,13 +131,15 @@ class SceneCardModel {
   }
 
   /** Starts following the pointer; the card keeps the position it was grabbed at. */
-  public function beginDrag(x:Float, y:Float, viewWidth:Float, viewHeight:Float, cardWidth:Float, cardHeight:Float):Void {
+  public function beginDrag(x:Float, y:Float, viewWidth:Float, viewHeight:Float, cardWidth:Float,
+      cardHeight:Float):Void {
     dragging = true;
     moveDrag(x, y, viewWidth, viewHeight, cardWidth, cardHeight);
   }
 
   /** `x` and `y` are the card's top-left corner in the viewport's coordinates. */
-  public function moveDrag(x:Float, y:Float, viewWidth:Float, viewHeight:Float, cardWidth:Float, cardHeight:Float):Void {
+  public function moveDrag(x:Float, y:Float, viewWidth:Float, viewHeight:Float, cardWidth:Float,
+      cardHeight:Float):Void {
     dragX = Math.max(0.0, Math.min(Math.max(0.0, viewWidth - cardWidth), x));
     dragY = Math.max(0.0, Math.min(Math.max(0.0, viewHeight - cardHeight), y));
     snapCorner = nearestCorner(dragX + cardWidth * 0.5, dragY + cardHeight * 0.5, viewWidth, viewHeight, blocked);
@@ -164,7 +165,8 @@ class SceneCardModel {
     var fields = state == null ? null : state.asObject();
     if (fields == null) return;
     var savedCorner = fields.string("corner");
-    if (savedCorner != null && CORNERS.indexOf(savedCorner) >= 0 && blocked.indexOf(savedCorner) < 0) corner = savedCorner;
+    if (savedCorner != null && CORNERS.indexOf(savedCorner) >= 0
+      && blocked.indexOf(savedCorner) < 0) corner = savedCorner;
     var savedCollapsed = fields.bool("collapsed");
     if (savedCollapsed != null) userCollapsed = savedCollapsed;
   }
@@ -189,7 +191,7 @@ class SceneControlsCard {
   var downY:Float = 0.0;
   var pressed:Bool = false;
   var pressPointer:Int = -1;
-  var changed:Void -> Void = () -> {};
+  var changed:Void->Void = () -> {};
 
   public function new() {}
 
@@ -206,27 +208,27 @@ class SceneControlsCard {
   }
 
   /** Label of the selected variant, or null; an empty match must not be indexed in this runtime. */
-  public static function variantLabel(variants:Array<app.ProjectVariants.ProjectVariant>, selected:Null<String>):Null<String> {
+  public static function variantLabel(variants:Array<app.ProjectVariants.ProjectVariant>,
+      selected:Null<String>):Null<String> {
     for (variant in variants) if (variant.id == selected) return variant.label;
     return null;
   }
 
   /** The viewport-sized layer holding the card; `controls` are the scene-control cards in stacking order. */
-  public function layer(
-    controls:Array<Keyed>,
-    summaryText:String,
-    playing:Bool,
-    availableWidth:Float,
-    invalidate:Void -> Void,
-    tokens:haxeon.ui.theme.ThemeTokens
-  ):View {
+  public function layer(controls:Array<Keyed>,
+      summaryText:String,
+      playing:Bool,
+      availableWidth:Float,
+      invalidate:Void->Void,
+      tokens:haxeon.ui.theme.ThemeTokens):View {
     model.setPlaying(playing);
     changed = invalidate;
     return new SceneCardLayer(this, controls, summaryText, availableWidth, tokens);
   }
 
   @:allow(app.editor.SceneCardLayer)
-  @:allow(app.editor.DragRegion) function press(x:Float, y:Float, pointerId:Int, cardOriginX:Float, cardOriginY:Float):Void {
+  @:allow(app.editor.DragRegion) function press(x:Float, y:Float, pointerId:Int, cardOriginX:Float,
+      cardOriginY:Float):Void {
     pressed = true;
     pressPointer = pointerId;
     downX = x;
@@ -236,7 +238,8 @@ class SceneControlsCard {
   }
 
   @:allow(app.editor.SceneCardLayer)
-  @:allow(app.editor.DragRegion) function move(x:Float, y:Float, pointerId:Int, layerX:Float, layerY:Float, w:Float, h:Float):Bool {
+  @:allow(app.editor.DragRegion) function move(x:Float, y:Float, pointerId:Int, layerX:Float, layerY:Float, w:Float,
+      h:Float):Bool {
     if (!pressed || pointerId != pressPointer) return false;
     var dx = x - downX, dy = y - downY;
     if (!model.dragging && dx * dx + dy * dy < 36.0) return false;
@@ -282,13 +285,11 @@ private class SceneCardLayer implements View {
   final availableWidth:Float;
   final tokens:haxeon.ui.theme.ThemeTokens;
 
-  public function new(
-    owner:SceneControlsCard,
-    controls:Array<Keyed>,
-    summaryText:String,
-    availableWidth:Float,
-    tokens:haxeon.ui.theme.ThemeTokens
-  ) {
+  public function new(owner:SceneControlsCard,
+      controls:Array<Keyed>,
+      summaryText:String,
+      availableWidth:Float,
+      tokens:haxeon.ui.theme.ThemeTokens) {
     this.owner = owner;
     this.controls = controls;
     this.summaryText = summaryText;
@@ -317,11 +318,14 @@ private class SceneCardLayer implements View {
     cardStyle.padding = new Insets(8, 6, 8, collapsed ? 6 : 10);
     cardStyle.background = tokens.surfaceRaised;
     var radius = 8.0;
-    cardStyle.radiusTopLeft = cardStyle.radiusTopRight = cardStyle.radiusBottomLeft = cardStyle.radiusBottomRight = radius;
+    cardStyle.radiusTopLeft = cardStyle.radiusTopRight = cardStyle.radiusBottomLeft = cardStyle.radiusBottomRight =
+      radius;
     if (!collapsed) {
-      cardStyle.width = LayoutAxis.fixed(Math.max(120.0, Math.min(300.0, (availableWidth > 0 ? availableWidth : 400.0) - 20.0)));
+      cardStyle.width = LayoutAxis.fixed(Math.max(120.0,
+        Math.min(300.0, (availableWidth > 0 ? availableWidth : 400.0) - 20.0)));
     } else {
-      cardStyle.width = LayoutAxis.fit(0, Math.max(120.0, Math.min(300.0, (availableWidth > 0 ? availableWidth : 400.0) - 20.0)));
+      cardStyle.width = LayoutAxis.fit(0,
+        Math.max(120.0, Math.min(300.0, (availableWidth > 0 ? availableWidth : 400.0) - 20.0)));
     }
     var rows:Array<Keyed> = [new Keyed("header", header(collapsed))];
     if (!collapsed) {
@@ -348,13 +352,11 @@ private class SceneCardLayer implements View {
     layer.add(cardNode);
     if (model.dragging) {
       // Where the card will land if released now.
-      var landing = SceneCardModel.restingPosition(
-        model.snapCorner,
+      var landing = SceneCardModel.restingPosition(model.snapCorner,
         owner.viewWidth,
         owner.viewHeight,
         owner.cardWidth,
-        owner.cardHeight
-      );
+        owner.cardHeight);
       var accent = tokens.accent;
       var hint = new StyledBox(LayoutAxis.fixed(owner.cardWidth), LayoutAxis.fixed(owner.cardHeight),
         Color.rgba(accent.red, accent.green, accent.blue, 0.28), radius, landing.x, landing.y, 4, false);
@@ -377,8 +379,8 @@ private class SceneCardLayer implements View {
       new Keyed("summary", label)
     ], textRow));
     var hint = collapsed ? "Expand scene controls" : "Collapse scene controls";
-    var chevron = new Button("", null, owner.toggle, null, ButtonVariant.Navigation, null, null, collapsed ? IconName.ChevronRight : IconName.ChevronDown, null, null, null, null, null, 14.0, hint
-    );
+    var chevron = new Button("", null, owner.toggle, null, ButtonVariant.Navigation, null, null,
+      collapsed ? IconName.ChevronRight : IconName.ChevronDown, null, null, null, null, null, 14.0, hint);
     var tip = new Tooltip(chevron, new Text(hint + " (double-click the header)"), -120.0, 30.0);
     var style = new LayoutStyle();
     style.width = collapsed ? LayoutAxis.fit() : LayoutAxis.grow();
@@ -429,7 +431,8 @@ private class DragRegion implements View {
       var layer = owner.layerNode;
       if (layer == null || layer.resolved == null) return;
       var bounds = layer.globalBounds();
-      if (owner.move(event.x, event.y, event.pointerId, bounds.x, bounds.y, bounds.width, bounds.height)) event.preventDefault();
+      if (owner.move(event.x, event.y, event.pointerId, bounds.x, bounds.y, bounds.width, bounds.height))
+        event.preventDefault();
     }).on(UiEventKind.PointerUp, function(event) {
       if (owner.release(event.pointerId, false, event)) event.preventDefault();
       event.releasePointer();

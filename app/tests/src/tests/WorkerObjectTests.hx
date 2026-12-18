@@ -50,19 +50,15 @@ class WorkerObjectTests {
         case Applied, Unchanged:
       }
       check(worker(app.scene, workerId).job.indexOf('"seconds":2') >= 0, "step edit updates worker job");
-      check(
-        app.scene.document.undo() && worker(app.scene, workerId).job.indexOf('"seconds":1') >= 0,
-        "undo restores the prior step"
-      );
-      app.scene.setWorkerData(
-        workerId,
+      check(app.scene.document.undo() && worker(app.scene, workerId).job.indexOf('"seconds":1') >= 0,
+        "undo restores the prior step");
+      app.scene.setWorkerData(workerId,
         {
           asset: createdWorker.asset,
           job: '{"version":1,"loop":false,"steps":[{"action":"pick","object":"'
-        + targetId + '","hand":"right"},{"action":"place","onto":"' + targetId + '","hand":"right"}]}',
-        zones: [targetId]
-      }
-      );
+            + targetId + '","hand":"right"},{"action":"place","onto":"' + targetId + '","hand":"right"}]}',
+          zones: [targetId]
+        });
       var hand = property(app.scene, "Hand");
       switch new PropertyBinding(hand, app.scene.context()).apply(PropertyValue.Enum("left")) {
         case Rejected(message):
@@ -72,23 +68,17 @@ class WorkerObjectTests {
         case Applied, Unchanged:
       }
       var paired = humankit.job.HumanJobSpec.parse(worker(app.scene, workerId).job);
-      check(
-        Reflect.field(paired.steps[0], "hand") == "left" && Reflect.field(paired.steps[1], "hand") == "left",
-        "hand edit updates pick and place together"
-      );
-      check(
-        app.scene.document.undo() && worker(app.scene, workerId).job.indexOf('"hand":"right"') >= 0,
-        "undo restores both paired hands"
-      );
-      app.scene.setWorkerData(
-        workerId,
+      check(Reflect.field(paired.steps[0], "hand") == "left" && Reflect.field(paired.steps[1], "hand") == "left",
+        "hand edit updates pick and place together");
+      check(app.scene.document.undo() && worker(app.scene, workerId).job.indexOf('"hand":"right"') >= 0,
+        "undo restores both paired hands");
+      app.scene.setWorkerData(workerId,
         {
           asset: createdWorker.asset,
           job: '{"version":1,"loop":false,"steps":[{"action":"pick","object":"'
-        + targetId + '","hand":"left"},{"action":"wait","seconds":1}]}',
-        zones: [targetId]
-      }
-      );
+            + targetId + '","hand":"left"},{"action":"wait","seconds":1}]}',
+          zones: [targetId]
+        });
       app.editor.HumanWorkerKind.selectStep(workerId, 1);
       var action:Null<haxeon.ui.properties.PropertyDescriptor> = null;
       for (field in app.scene.properties()) if (StringTools.endsWith(field.id, "worker-step-1-action")) action = field;
@@ -103,10 +93,8 @@ class WorkerObjectTests {
       var defaulted = humankit.job.HumanJobSpec.parse(worker(app.scene, workerId).job);
       check(Reflect.field(defaulted.steps[1], "hand") == "left", "new place defaults to the preceding pick hand");
       var choice = property(app.scene, "Pick object");
-      check(
-        choice.type == PropertyType.Enum && choice.option(targetId) != null,
-        "inspector lists scene object IDs in the pick dropdown"
-      );
+      check(choice.type == PropertyType.Enum && choice.option(targetId) != null,
+        "inspector lists scene object IDs in the pick dropdown");
       var yaw = property(app.scene, "Yaw");
       switch new PropertyBinding(yaw, app.scene.context()).apply(PropertyValue.Float(90.0)) {
         case Rejected(message):
@@ -118,20 +106,16 @@ class WorkerObjectTests {
       var turned = app.scene.object(workerId);
       if (turned == null) throw "Rotated worker disappeared";
       var rotation = turned.rotation;
-      check(
-        rotation != null && Math.abs(rotation[2] - Math.sin(Math.PI / 4)) < 0.001 && turned.z == 0.0,
-        "yaw edit rotates around Z and keeps worker on the floor"
-      );
+      check(rotation != null && Math.abs(rotation[2] - Math.sin(Math.PI / 4)) < 0.001 && turned.z == 0.0,
+        "yaw edit rotates around Z and keeps worker on the floor");
       check(app.scene.document.undo(), "yaw edit can be undone");
       var encoded = SceneCodec.encode(app.scene);
       var reopened = new EditorScene(SceneCodec.decode(encoded));
       var loaded = reopened.object(workerId);
       if (loaded == null || loaded.worker == null) throw "reopened worker is missing";
       var loadedWorker = loaded.worker;
-      check(
-        loadedWorker.zones[0] == targetId && loadedWorker.job.indexOf('"action":"pick"') >= 0,
-        "worker survives document round trip"
-      );
+      check(loadedWorker.zones[0] == targetId && loadedWorker.job.indexOf('"action":"pick"') >= 0,
+        "worker survives document round trip");
       check(reopened.hasWorkerVisual(workerId), "reopened worker has an idle character preview");
       reopened.dispose();
       app.scene.setWorkerData(workerId, {asset: createdWorker.asset, job: "broken", zones: []});

@@ -7,7 +7,7 @@ class FoundationJointTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function rejects(fn:Void -> Void, expected:String):Void {
+  static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Dynamic) message = Std.string(error);
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
@@ -40,33 +40,23 @@ class FoundationJointTests {
   };
   public static function run():Void {
     var source = example(), saved = haxe.Json.stringify(J.snapshot(source));
-    check(
-      haxe.Json.stringify(J.snapshot(haxe.Json.parse(saved))) == saved,
-      "joint records round trip without physical evidence placeholders"
-    );
+    check(haxe.Json.stringify(J.snapshot(haxe.Json.parse(saved))) == saved,
+      "joint records round trip without physical evidence placeholders");
     var copy = J.snapshot(source);
     copy.seats[0].lower.member = "changed";
     check(source.seats[0].lower.member == "base/seat", "joint snapshots own nested references");
     var mapped = J.remap(source, s -> "machine/" + s);
     check(mapped.id == source.id, "joint definition IDs are not instance paths");
-    check(
-      mapped.lowerBody == "machine/base/casting" && mapped.upperBody == "machine/column/casting",
-      "both body paths are remapped"
-    );
-    check(
-      mapped.seats[0].lower.member == "machine/base/seat" && mapped.seats[0].upper.member == "machine/column/seat",
-      "seat member paths are remapped"
-    );
-    check(
-      mapped.jacks[0].screw == "machine/jack"
+    check(mapped.lowerBody == "machine/base/casting" && mapped.upperBody == "machine/column/casting",
+      "both body paths are remapped");
+    check(mapped.seats[0].lower.member == "machine/base/seat" && mapped.seats[0].upper.member == "machine/column/seat",
+      "seat member paths are remapped");
+    check(mapped.jacks[0].screw == "machine/jack"
       && mapped.jacks[0].receiver.member == "machine/block" && mapped.jacks[0].bearing.member == "machine/column/seat",
-      "jack, receiver and bearing paths are remapped"
-    );
-    check(
-      mapped.anchors[0].screw == "machine/anchor" && mapped.anchors[0].target.member == "machine/base/seat"
+      "jack, receiver and bearing paths are remapped");
+    check(mapped.anchors[0].screw == "machine/anchor" && mapped.anchors[0].target.member == "machine/base/seat"
       && mapped.anchors[0].through[0].member == "machine/column/seat",
-      "anchor and every hole path are remapped"
-    );
+      "anchor and every hole path are remapped");
     var ordered = example(), other = example();
     other.jacks[0].id = "rear";
     other.jacks[0].screw = "rear-jack";
@@ -119,10 +109,8 @@ class FoundationJointTests {
     rejects(() -> J.snapshot(value), "Unexpected casting record fields");
     source = example();
     source.route = FoundationJointRoute.Replicated;
-    check(
-      J.snapshot(source).route == FoundationJointRoute.Replicated,
-      "replication and grouting are explicit source routes"
-    );
+    check(J.snapshot(source).route == FoundationJointRoute.Replicated,
+      "replication and grouting are explicit source routes");
     Sys.println('FoundationJointTests: $assertions assertions passed');
   }
 }

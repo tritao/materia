@@ -47,8 +47,7 @@ class DriveSystem {
   public final sensors:Array<AssemblySensor> = [];
   public final switches:Array<materia.assembly.AssemblyDefinition.AssemblySwitch> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   static function followsSwitchJoint(flat:FlatAssembly, member:String, child:String):Bool {
     for (_ in 0...flat.definition.joints.length + 1) {
@@ -62,23 +61,17 @@ class DriveSystem {
     throw "Switch geometry contains a cyclic member chain";
   }
 
-  public static function resolveSwitch(
-    flat:FlatAssembly,
-    contact:materia.assembly.AssemblyDefinition.AssemblySwitch,
-    state:AssemblyState
-  ):Void {
+  public static function resolveSwitch(flat:FlatAssembly,
+      contact:materia.assembly.AssemblyDefinition.AssemblySwitch,
+      state:AssemblyState):Void {
     var edge:Null<materia.assembly.AssemblyDefinition.KinematicJoint> = null;
     for (candidate in flat.definition.joints) if (candidate.id == contact.joint) edge = candidate;
     if (edge == null
-      || edge.type != materia.assembly.AssemblyDefinition.AssemblyJointType.Prismatic || !followsSwitchJoint(
-        flat,
-        contact.trigger,
-        edge.child
-      ) || followsSwitchJoint(
-        flat,
-        contact.part,
-        edge.child
-      )) throw 'Switch "${contact.id}" needs a fixed switch and a trigger carried by its prismatic joint';
+      || edge.type != materia.assembly.AssemblyDefinition.AssemblyJointType.Prismatic || !followsSwitchJoint(flat,
+      contact.trigger,
+      edge.child) || followsSwitchJoint(flat,
+      contact.part,
+      edge.child)) throw 'Switch "${contact.id}" needs a fixed switch and a trigger carried by its prismatic joint';
     if (contact.id == null || contact.id.length == 0 || (contact.role != "home" && contact.role != "limit")
       || (contact.side != -1 && contact.side != 1)) throw "Switch needs a valid ID, role and side";
     if (contact.driveJoint != null) {
@@ -117,11 +110,9 @@ class DriveSystem {
   }
 
   public static function copySwitch(contact:materia.assembly.AssemblyDefinition.AssemblySwitch,
-    map:String -> String):materia
-    .assembly.AssemblyDefinition.AssemblySwitch return materia.assembly.AssemblyDefinitionFlattener.copySwitch(
-      contact,
-      map
-    );
+      map:String->String):materia.assembly.AssemblyDefinition.AssemblySwitch return materia.assembly
+    .AssemblyDefinitionFlattener.copySwitch(contact,
+    map);
 
 
   public function transmission(coupling:String):Null<TransmissionRecord> {
@@ -155,29 +146,23 @@ class DriveSystem {
         var beltActuators:Array<AssemblyActuator> = [];
         for (record in flat.motors) {
           var drives = false;
-          for (wrap in path.wraps) if (machinekit.transmission.BeltElasticity.rotaryJoint(
-            beltContext.definition,
-            wrap.instanceId
-          ) == record.joint) drives = true;
+          for (wrap in path.wraps) if (machinekit.transmission.BeltElasticity.rotaryJoint(beltContext.definition,
+            wrap.instanceId) == record.joint) drives = true;
           if (drives) {
             var driver = motorDriver(flat, record);
-            if (driverVoltage(flat, record.driver, driver, false) != null) beltActuators.push(resolveMotor(
-              flat,
+            if (driverVoltage(flat, record.driver, driver, false) != null) beltActuators.push(resolveMotor(flat,
               record,
-              false
-            ));
+              false));
           }
         }
         var belt:machinekit.transmission.TimingBelt = cast flat.member(path.belt);
-        var network = machinekit.transmission.BeltElasticity.build(
-          belt,
+        var network = machinekit.transmission.BeltElasticity.build(belt,
           path,
           flat.transmissions,
           mechanical,
           flat.member,
           beltActuators,
-          context
-        );
+          context);
         if (mechanical.elasticNetworks == null) mechanical.elasticNetworks = [];
         mechanical.elasticNetworks.push(network);
       } catch (error:TransmissionDesignError) {
@@ -204,52 +189,44 @@ class DriveSystem {
     var coupling = findCoupling(flat.definition, transmission.coupling);
     if (coupling == null) return false;
     // Missing members are malformed data, even when another member has the wrong kind.
-    TransmissionResolver.mapSource(transmission.source, id -> {flat.member(id);
-    return id;
+    TransmissionResolver.mapSource(transmission.source, id -> {
+      flat.member(id);
+      return id;
     });
     try {
       var relation = resolve(flat, transmission, null, true, null, context);
       write(flat.definition.couplings, flat.definition.joints, transmission, relation);
     } catch (error:TransmissionDesignError) {
-      flat.diagnostics.error(
-        "transmission.parts",
+      flat.diagnostics.error("transmission.parts",
         transmission.coupling,
-        'Transmission "${transmission.coupling}" is unresolved: ${error.message}'
-      );
+        'Transmission "${transmission.coupling}" is unresolved: ${error.message}');
     }
     return true;
   }
 
-  public static function resolve(
-    flat:FlatAssembly,
-    record:TransmissionRecord,
-    ?leader:String,
-    strict:Bool = true,
-    ?follower:String,
-    ?context:BeltPoseContext
-  ):TransmissionRelation {
+  public static function resolve(flat:FlatAssembly,
+      record:TransmissionRecord,
+      ?leader:String,
+      strict:Bool = true,
+      ?follower:String,
+      ?context:BeltPoseContext):TransmissionRelation {
     var mechanical = flat.definition;
     var relation = TransmissionResolver.resolve(record, flat.member);
     switch record.source {
       case RackAndPinion(pinionId, rackId):
         if (record.rackReducer != null || record.rackPreload != null) {
           if (rackId == null || !Std.isOfType(flat.member(pinionId),
-            machinekit.transmission.HelicalPinion) || (!Std.isOfType(
-              flat.member(rackId),
-              machinekit.transmission.HelicalRack
-            ) && !Std.isOfType(
-              flat.member(rackId),
-              machinekit.transmission.GearRackRun
-            ) && !Std.isOfType(
-              flat.member(rackId),
-              machinekit.transmission.GearRack
-            ))) throw new TransmissionDesignError("Series rack allowances need matching helical parts");
+            machinekit.transmission.HelicalPinion) || (!Std.isOfType(flat.member(rackId),
+            machinekit.transmission.HelicalRack) && !Std.isOfType(flat.member(rackId),
+            machinekit.transmission.GearRackRun) && !Std.isOfType(flat.member(rackId),
+            machinekit.transmission.GearRack)))
+            throw new TransmissionDesignError("Series rack allowances need matching helical parts");
           var reducer:Null<machinekit.motion.PlanetaryReducer> = null;
           var preload:Null<machinekit.transmission.PreloadedPinionMount> = null;
           if (record.rackReducer != null) {
             var part = flat.member(record.rackReducer);
-            if (!Std.isOfType(part, machinekit
-              .motion.PlanetaryReducer)) throw new TransmissionDesignError("Rack reducer has no torsional allowance");
+            if (!Std.isOfType(part, machinekit.motion.PlanetaryReducer))
+              throw new TransmissionDesignError("Rack reducer has no torsional allowance");
             reducer = cast part;
           }
           if (record.rackPreload != null) {
@@ -258,19 +235,15 @@ class DriveSystem {
               .PreloadedPinionMount)) throw new TransmissionDesignError("Rack preload has no spring allowance");
             preload = cast part;
           }
-          var compliance = machinekit.sizing.RackDriveSizing.compliance(
-            cast flat.member(pinionId),
+          var compliance = machinekit.sizing.RackDriveSizing.compliance(cast flat.member(pinionId),
             machinekit.transmission.RackGeometry.nominalHelical(flat.member(rackId)),
             reducer,
-            preload
-          );
+            preload);
           if (record.stiffness == null) {
             relation.stiffness = compliance.stiffnessNPerM / 1000;
-            relation.setBasis(
-              "stiffness",
+            relation.setBasis("stiffness",
               ValueBasis.Assumed,
-              "unverified rack mesh, reducer torsion and preload hinge stiffness"
-            );
+              "unverified rack mesh, reducer torsion and preload hinge stiffness");
           }
           if (record.backlash == null) {
             relation.backlash = compliance.backlashM * 1000;
@@ -297,17 +270,16 @@ class DriveSystem {
         }
         var paths = [for (path in flat.beltPaths) if (path.belt == beltId) path];
         if (paths.length != 1 || leader == null) {
-          if (strict) throw new TransmissionDesignError('Belt "$beltId" needs its clamp and wrap attachments; add a belt path');
+          if (strict)
+            throw new TransmissionDesignError('Belt "$beltId" needs its clamp and wrap attachments; add a belt path');
         } else {
           var belt:machinekit.transmission.TimingBelt = cast flat.member(beltId);
-          if (record.stiffness == null) relation.stiffnessLaw = machinekit.transmission.BeltStretch.law(
-            belt,
+          if (record.stiffness == null) relation.stiffnessLaw = machinekit.transmission.BeltStretch.law(belt,
             paths[0],
             leader,
             pulley,
             mechanical,
-            context
-          );
+            context);
           beltDamping(relation, belt, record);
         }
       case BeltReduction(beltId, driver, driven):
@@ -327,8 +299,7 @@ class DriveSystem {
             if (Math.abs(belt.wraps()[index].radius - part.pitchDiameter / 2)
               > 1e-5) throw new TransmissionDesignError('Pulley "$pulleyId" tooth count does not match its belt wrap');
           }
-          var derived = machinekit.transmission.BeltStretch.reduction(
-            belt,
+          var derived = machinekit.transmission.BeltStretch.reduction(belt,
             paths[0],
             leader,
             follower,
@@ -336,8 +307,7 @@ class DriveSystem {
             driven,
             mechanical,
             relation,
-            context
-          );
+            context);
           if (record.stiffness == null) relation.stiffness = derived;
           beltDamping(relation, belt, record);
         }
@@ -347,7 +317,8 @@ class DriveSystem {
       var measured = record.calibration;
       materia.assembly.BeltCalibration.BeltCalibrations.validate(measured);
       if (record.stiffness != null || record.dampingRatio
-        != null) throw new TransmissionDesignError("Measured belt calibration conflicts with explicit transmission overrides");
+        != null)
+        throw new TransmissionDesignError("Measured belt calibration conflicts with explicit transmission overrides");
       var beltId = switch record.source {
         case TimingBelt(id, _):
           id;
@@ -359,35 +330,32 @@ class DriveSystem {
       if (!(factor > 0)
         || !Math.isFinite(factor)) throw new TransmissionDesignError("Invalid measured rigidity correction");
       if (relation.stiffnessLaw == null) throw new TransmissionDesignError("Measured belt needs its physical span law");
-      relation.stiffnessLaw = new materia.assembly.PositionStiffness(relation.stiffnessLaw).scaled(
-        1.0 / factor,
+      relation.stiffnessLaw = new materia.assembly.PositionStiffness(relation.stiffnessLaw).scaled(1.0 / factor,
         _ -> 1.0,
-        _ -> 0.0
-      ).springs;
+        _ -> 0.0).springs;
       relation.dampingRatio = measured.dampingRatio;
       relation.calibration = materia.assembly.BeltCalibration.BeltCalibrations.copy(measured, id -> id);
       relation.setBasis("stiffness", ValueBasis.Measured);
       relation.setBasis("dampingRatio", ValueBasis.Measured);
     }
     if (relation.stiffnessLaw != null) relation.stiffness = new materia.assembly
-      .PositionStiffness(relation.stiffnessLaw).range(id -> {for (joint in mechanical.joints) if (joint.id == id) {
-      var lower = joint.limits.lower, upper = joint.limits.upper;
-      if (lower == null
-        || upper == null) throw new TransmissionDesignError("Position stiffness needs bounded joint travel");
-      var overtravel = joint.limits.overtravel == null ? 0.0 : joint.limits.overtravel;
-      return {lower: lower - overtravel, upper: upper + overtravel};
-    }
-    throw new TransmissionDesignError('Missing stiffness coordinate "$id"');
-    }).minimum;
+      .PositionStiffness(relation.stiffnessLaw).range(id -> {
+        for (joint in mechanical.joints) if (joint.id == id) {
+          var lower = joint.limits.lower, upper = joint.limits.upper;
+          if (lower == null
+            || upper == null) throw new TransmissionDesignError("Position stiffness needs bounded joint travel");
+          var overtravel = joint.limits.overtravel == null ? 0.0 : joint.limits.overtravel;
+          return {lower: lower - overtravel, upper: upper + overtravel};
+        }
+        throw new TransmissionDesignError('Missing stiffness coordinate "$id"');
+      }).minimum;
     return relation;
   }
 
   /** A belt's damping is the belt part's, unless the transmission states its own. */
-  static function beltDamping(
-    relation:TransmissionRelation,
-    belt:machinekit.transmission.TimingBelt,
-    record:TransmissionRecord
-  ):Void {
+  static function beltDamping(relation:TransmissionRelation,
+      belt:machinekit.transmission.TimingBelt,
+      record:TransmissionRecord):Void {
     if (record.dampingRatio != null) {
       relation.dampingRatio = record.dampingRatio;
       relation.setBasis("dampingRatio", ValueBasis.Stated);
@@ -398,12 +366,10 @@ class DriveSystem {
   }
 
   /** Write a resolved relation into the coupling and its follower joint's speed limit. */
-  public static function write(
-    couplings:Null<Array<AssemblyJointCoupling>>,
-    joints:Array<KinematicJoint>,
-    transmission:TransmissionRecord,
-    relation:TransmissionRelation
-  ):Bool {
+  public static function write(couplings:Null<Array<AssemblyJointCoupling>>,
+      joints:Array<KinematicJoint>,
+      transmission:TransmissionRecord,
+      relation:TransmissionRelation):Bool {
     var coupling:Null<AssemblyJointCoupling> = null;
     if (couplings != null) for (entry in couplings) if (entry.id == transmission.coupling) coupling = entry;
     if (coupling == null) return false;
@@ -452,21 +418,17 @@ class DriveSystem {
   }
 
   /** A modelled supply wins over the explicit fallback; an exposed boundary has no voltage of its own. */
-  public static function driverVoltage(
-    flat:FlatAssembly,
-    id:String,
-    driver:machinekit.motion.MotorDriver,
-    complete:Bool
-  ):Null<machinekit.power.DcVoltage> {
+  public static function driverVoltage(flat:FlatAssembly,
+      id:String,
+      driver:machinekit.motion.MotorDriver,
+      complete:Bool):Null<machinekit.power.DcVoltage> {
     var trace = ServiceNetwork.trace(flat, ServiceNetwork.portRef(id, "power"));
     var voltage = driver.statedVoltage;
     if (trace.supplied) {
       // Energy traces to the pack, but a converter's output sets the driver's voltage.
-      var delivered = ServiceNetwork.trace(
-        flat,
+      var delivered = ServiceNetwork.trace(flat,
         ServiceNetwork.portRef(id, "power"),
-        (part, port) -> part.electricalSource() != null
-      );
+        (part, port) -> part.electricalSource() != null);
       var source = delivered.port;
       if (complete) {
         var checked = new Diagnostics();
@@ -565,8 +527,8 @@ class DriveSystem {
       var process = record.processVelocity;
       if (process.speedChannel == null || process.speedChannel.length == 0 || process.directionChannel == null
         || process.directionChannel.length == 0 || process.speedChannel == process.directionChannel
-        || !(process.radiansPerSpeedUnit > 0) || !Math.isFinite(process
-        .radiansPerSpeedUnit)) throw 'Motor "${record.actuator}" has an invalid process velocity binding';
+        || !(process.radiansPerSpeedUnit > 0) || !Math.isFinite(process.radiansPerSpeedUnit))
+        throw 'Motor "${record.actuator}" has an invalid process velocity binding';
       var continuous = false;
       for (joint in flat.definition.joints) if (joint.id == record.joint
         && joint.type == AssemblyJointType.Continuous) continuous = true;
@@ -605,23 +567,19 @@ class DriveSystem {
       if (winding == null) continue; // Steppers retain their explicit current/pull-out model.
       var driver = motorDriver(flat, record);
       var trace = ServiceNetwork.trace(flat, ServiceNetwork.portRef(record.driver, "power"));
-      if (!trace
-        .supplied) throw 'Servo "${record.actuator}" needs a wired source with current and regenerative ratings';
-      var port = ServiceNetwork.trace(
-        flat,
+      if (!trace.supplied)
+        throw 'Servo "${record.actuator}" needs a wired source with current and regenerative ratings';
+      var port = ServiceNetwork.trace(flat,
         ServiceNetwork.portRef(record.driver, "power"),
-        (part, port) -> part.electricalSource() != null
-      ).port;
+        (part, port) -> part.electricalSource() != null).port;
       var source = flat.member(port.instanceId).electricalSource();
       if (source == null) throw 'Source "${port.instanceId}" has no electrical ratings';
       var rating = source.outputRating(port.portName);
-      var actuator = motor.actuator(
-        record.actuator,
+      var actuator = motor.actuator(record.actuator,
         record.joint,
         rating.voltage.volts(),
         record.margin,
-        driver.current.amps()
-      );
+        driver.current.amps());
       var load = new machinekit.motion.ServoElectricalLoad(actuator, winding, driver);
       load.check(driver, rating.voltage, record.actuator);
       var demand = demands.get(port.instanceId);
@@ -635,9 +593,11 @@ class DriveSystem {
     for (id in demands.keys()) {
       var demand = demands.get(id), rating = demand.rating;
       if (demand.peak > rating.voltage.volts() * rating.current.amps()
-        + 1e-9) throw 'Source "$id" supplies ${rating.voltage.volts() * rating.current.amps()} W DC; simultaneous servo demand is ${demand.peak} W';
+        + 1e-9)
+        throw 'Source "$id" supplies ${rating.voltage.volts() * rating.current.amps()} W DC; simultaneous servo demand is ${demand.peak} W';
       if (demand.regeneration > rating.regenerativePower
-        + 1e-9) throw 'Source "$id" absorbs ${rating.regenerativePower} W; servo regeneration needs ${demand.regeneration} W';
+        + 1e-9)
+        throw 'Source "$id" absorbs ${rating.regenerativePower} W; servo regeneration needs ${demand.regeneration} W';
     }
   }
 
@@ -682,7 +642,7 @@ class DriveSystem {
 
   /** Check a cylinder binding: typed cylinder and valve parts on a prismatic tree joint with no other drive. */
   public static function checkCylinder(flat:FlatAssembly,
-    record:CylinderRecord, phases:Null<CylinderPhaseSpeeds>):Void {
+      record:CylinderRecord, phases:Null<CylinderPhaseSpeeds>):Void {
     var cylinder = flat.member(record.cylinder).cylinderSpec();
     var valve = flat.member(record.valve).valveSpec();
     if (cylinder == null || valve == null) throw "Cylinder binding needs cylinder and valve parts";
@@ -696,10 +656,8 @@ class DriveSystem {
         }
       case CylinderControlSpec.FlowLimited:
         if (phases == null
-          || record.phases == null || Math.abs(phases.stroke - cylinder.strokeMm()) > 1e-6 || cylinderPhases(
-            record,
-            cylinder.strokeMm()
-          ) == null) throw "Hydraulic binding needs explicit phase speeds for its cylinder stroke";
+          || record.phases == null || Math.abs(phases.stroke - cylinder.strokeMm()) > 1e-6 || cylinderPhases(record,
+          cylinder.strokeMm()) == null) throw "Hydraulic binding needs explicit phase speeds for its cylinder stroke";
         switch valve.controlSpec() {
           case ValveControlSpec.PressureEffort(_, _):
             throw "Hydraulic cylinder needs a closed-centre hydraulic valve";
@@ -726,11 +684,9 @@ class DriveSystem {
     var pressure = fluidPressure(flat, record.valve, "P");
     var valvePart = flat.member(record.valve);
     function toValvePort(portName:String):machinekit.assembly.MachineAssembly.PortRef {
-      var trace = ServiceNetwork.trace(
-        flat,
+      var trace = ServiceNetwork.trace(flat,
         ServiceNetwork.portRef(record.cylinder, portName),
-        (component, port) -> component == valvePart && (port.name == "A" || port.name == "B")
-      );
+        (component, port) -> component == valvePart && (port.name == "A" || port.name == "B"));
       if (!trace.supplied || trace.external || trace.port.instanceId != record.valve || (trace.port.portName != "A"
         && trace.port.portName != "B")) throw "Cylinder hoses must connect to the bound valve's A/B outlets";
       return trace.port;
@@ -739,30 +695,26 @@ class DriveSystem {
     if (a.instanceId != record.valve
       || b.instanceId != record.valve || a.portName == b.portName || (a.portName != "A" && a.portName != "B")
       || (b.portName != "A" && b.portName != "B")) throw "Cylinder hoses must connect to the bound valve's A/B outlets";
-    var state = new cadkit.modeling.AssemblyState(materia
-      .assembly.AssemblyDefinitionCodec.decode(materia.assembly.AssemblyDefinitionCodec.encode(flat.definition)));
+    var state = new cadkit.modeling.AssemblyState(materia.assembly.AssemblyDefinitionCodec
+      .decode(materia.assembly.AssemblyDefinitionCodec.encode(flat.definition)));
     var extension = state.worldConnector(record.cylinder, "extension");
     var direction = AssemblyFrames.transformVector(extension, 0, 1, 0);
     var slider:Null<AssemblyFrame> = null;
     var axis = {x: 0.0, y: 0.0, z: 0.0};
     for (joint in flat.definition.joints) if (joint.id == record.joint) {
       slider = state.worldConnector(joint.child, joint.childConnector);
-      axis = AssemblyFrames.transformVector(
-        state.worldConnector(joint.parent, joint.parentConnector),
+      axis = AssemblyFrames.transformVector(state.worldConnector(joint.parent, joint.parentConnector),
         joint.axis.x,
         joint.axis.y,
-        joint.axis.z
-      );
+        joint.axis.z);
       if (joint.limits.lower == null || joint.limits.upper == null || Math.abs(joint.limits.upper - joint.limits.lower
         - cylinder.strokeMm()) > 1e-6) throw "Cylinder stroke must match the guide's geometric travel";
     }
     var dot = direction.x * axis.x + direction.y * axis.y + direction.z * axis.z;
     if (Math.abs(dot) < 0.999999) throw "Cylinder extension must align with its guide axis";
     if (slider == null || Math.sqrt(Math.pow(extension.x - slider.x,
-      2) + Math.pow(extension.y - slider.y, 2) + Math.pow(
-        extension.z - slider.z,
-        2
-      )) > 1e-5) throw "Cylinder extension tip must meet the guided member at its default pose";
+      2) + Math.pow(extension.y - slider.y, 2) + Math.pow(extension.z - slider.z,
+      2)) > 1e-5) throw "Cylinder extension tip must meet the guided member at its default pose";
     var reversed = a.portName == "B";
     var extendSign = dot > 0 ? 1.0 : -1.0;
     return switch cylinder.controlSpec() {
@@ -785,9 +737,9 @@ class DriveSystem {
                 ratedSpeed: speed,
                 pressurePa: pressure,
                 channelA: record.valve + (doubleSolenoid && reversed ? "/coilB" : "/coilA"),
-                channelB : doubleSolenoid ? record.valve + (reversed ? "/coilA" : "/coilB") : null,
-                normallyToA : reversed ? !normallyToA : normallyToA,
-                extendSign : extendSign
+                channelB: doubleSolenoid ? record.valve + (reversed ? "/coilA" : "/coilB") : null,
+                normallyToA: reversed ? !normallyToA : normallyToA,
+                extendSign: extendSign
               }
             };
         }
@@ -809,18 +761,18 @@ class DriveSystem {
                   "cylinder envelope",
                   "hydraulic phase speeds",
                   "installed hydraulic fittings"
-                ], hydraulic: {
-                  bore: cylinder.boreMm(),
-                  rod: cylinder.rodMm(),
-                  stroke: cylinder.strokeMm(),
-                  pressurePa: pressure,
-                  approachSpeed: phases.approach,
-                  workingSpeed: phases.working,
-                  returnSpeed: phases.returning,
-                  changePoint: phases.changePoint,
-                  channelA: record.valve + (reversed ? "/coilB" : "/coilA"),
-                  channelB : record.valve + (reversed ? "/coilA" : "/coilB"),
-                  extendSign : extendSign
+                ], hydraulic:{
+                  bore:cylinder.boreMm(),
+                  rod:cylinder.rodMm(),
+                  stroke:cylinder.strokeMm(),
+                  pressurePa:pressure,
+                  approachSpeed:phases.approach,
+                  workingSpeed:phases.working,
+                  returnSpeed:phases.returning,
+                  changePoint:phases.changePoint,
+                  channelA:record.valve + (reversed ? "/coilB" : "/coilA"),
+                  channelB:record.valve + (reversed ? "/coilA" : "/coilB"),
+                  extendSign:extendSign
                 }
             };
         }
@@ -828,11 +780,10 @@ class DriveSystem {
   }
 
   /** Gauge pressure at a pneumatic consumer. */
-  public static function airPressure(flat:FlatAssembly, instanceId:String, portName:String):Float return fluidPressure(
-    flat,
+  public static function airPressure(flat:FlatAssembly, instanceId:String,
+      portName:String):Float return fluidPressure(flat,
     instanceId,
-    portName
-  );
+    portName);
 
   /** Gauge pressure at a fluid consumer, traced through its current service wiring to a modelled supply. */
   public static function fluidPressure(flat:FlatAssembly, instanceId:String, portName:String):Float {
@@ -857,13 +808,11 @@ class DriveSystem {
 
   static function cylinderPhases(record:CylinderRecord, stroke:Float):Null<CylinderPhaseSpeeds> {
     var saved = record.phases;
-    return saved == null ? null : new CylinderPhaseSpeeds(
-      stroke,
+    return saved == null ? null : new CylinderPhaseSpeeds(stroke,
       saved.approach,
       saved.working,
       saved.returning,
-      saved.changePoint
-    );
+      saved.changePoint);
   }
 
   public static function checkSensor(flat:FlatAssembly, record:AssemblySensor):Void {
@@ -918,7 +867,8 @@ class DriveSystem {
         if (occurrence == null || connector == null) throw 'Volume sensor "${record.id}" needs a connector';
         if (record.kind == "robot_zone") {
           if (!materia.assembly.AssemblyDefinitionCodec
-            .validZoneBoxes(boxes)) throw 'Robot zone "${record.id}" needs boxes of a centre and three positive half extents';
+            .validZoneBoxes(boxes))
+            throw 'Robot zone "${record.id}" needs boxes of a centre and three positive half extents';
         } else if (range == null || !(range > 0)
           || !Math.isFinite(range)) throw 'Presence sensor "${record.id}" needs a connector and positive range';
         var found = false;
@@ -938,7 +888,7 @@ class DriveSystem {
     return result;
   }
 
-  public static function copyCylinder(record:CylinderRecord, map:String -> String):CylinderRecord {
+  public static function copyCylinder(record:CylinderRecord, map:String->String):CylinderRecord {
     var copy:CylinderRecord = {
       actuator: map(record.actuator),
       joint: map(record.joint),
@@ -954,7 +904,7 @@ class DriveSystem {
     return copy;
   }
 
-  public static function copySensor(sensor:AssemblySensor, map:String -> String):AssemblySensor {
+  public static function copySensor(sensor:AssemblySensor, map:String->String):AssemblySensor {
     var copy:AssemblySensor = {id: map(sensor.id), kind: sensor.kind};
     if (sensor.joint != null) copy.joint = map(sensor.joint);
     if (sensor.occurrence != null) copy.occurrence = map(sensor.occurrence);
@@ -967,7 +917,7 @@ class DriveSystem {
     return copy;
   }
 
-  public static function copyTransmission(transmission:TransmissionRecord, map:String -> String):TransmissionRecord {
+  public static function copyTransmission(transmission:TransmissionRecord, map:String->String):TransmissionRecord {
     var copy:TransmissionRecord = {
       coupling: map(transmission.coupling),
       source: TransmissionResolver.mapSource(transmission.source, map),
@@ -978,10 +928,9 @@ class DriveSystem {
     if (transmission.rackReducer != null) copy.rackReducer = map(transmission.rackReducer);
     if (transmission.rackPreload != null) copy.rackPreload = map(transmission.rackPreload);
     copy.dampingRatio = transmission.dampingRatio;
-    if (transmission.calibration != null) copy.calibration = materia.assembly.BeltCalibration.BeltCalibrations.copy(
-      transmission.calibration,
-      map
-    );
+    if (transmission.calibration != null) copy.calibration =
+      materia.assembly.BeltCalibration.BeltCalibrations.copy(transmission.calibration,
+      map);
     copy.backlash = transmission.backlash;
     copy.drag = transmission.drag;
     copy.near = transmission.near;
@@ -990,7 +939,7 @@ class DriveSystem {
     return copy;
   }
 
-  public static function copyMotor(motor:MotorRecord, map:String -> String):MotorRecord {
+  public static function copyMotor(motor:MotorRecord, map:String->String):MotorRecord {
     var copy:MotorRecord = {
       actuator: map(motor.actuator),
       joint: map(motor.joint),
@@ -1018,21 +967,24 @@ class DriveSystem {
     return copy;
   }
 
-  public static function copyEncoder(encoder:EncoderRecord, map:String -> String):EncoderRecord return {
+  public static function copyEncoder(encoder:EncoderRecord, map:String->String):EncoderRecord return {
     encoder: map(encoder.encoder),
     joint: map(encoder.joint),
     part: map(encoder.part),
     actuator: encoder.actuator == null ? null : map(encoder.actuator)
   };
 
-  public static function copyBeltPath(path:BeltPathRecord, map:String -> String):BeltPathRecord {
+  public static function copyBeltPath(path:BeltPathRecord, map:String->String):BeltPathRecord {
     var clamp = path.clamp;
-    return {belt: map(path.belt), clamp: clamp == null ? null : {
-      instanceId : map(clamp.instanceId),
-      connectorName : clamp.connectorName
-    }, wraps : [for (wrap in path.wraps) {
-      instanceId:map(wrap.instanceId), connectorName:wrap.connectorName
-    }
-    ]};
+    return {
+      belt: map(path.belt),
+      clamp: clamp == null ? null : {
+        instanceId: map(clamp.instanceId),
+        connectorName: clamp.connectorName
+      },
+      wraps: [for (wrap in path.wraps) {
+        instanceId: map(wrap.instanceId), connectorName: wrap.connectorName
+      }]
+    };
   }
 }

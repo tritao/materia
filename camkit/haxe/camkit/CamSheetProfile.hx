@@ -45,23 +45,21 @@ class CamSheetProfile {
   };
   public static function slice(g:PathGeometry, from:Float, to:Float, z0:Float, z1:Float):PathGeometry {
     var length = GeometryTools.length(g),
-      a = GeometryTools.pointAt(g, Math.min(length, from)), b = GeometryTools.pointAt(
-        g,
-        Math.min(length, to)
-      );
+      a = GeometryTools.pointAt(g, Math.min(length, from)),
+      b = GeometryTools.pointAt(g,
+        Math.min(length, to));
     return switch (g) {
       case Line(_, _):
         Line(new Point3(a.x, a.y, z0), new Point3(b.x, b.y, z1));
       case Arc(c, r, start, sweep):
         var angle = start + sweep * from / length, turn = sweep * (to - from) / length;
-        if (Math.abs(z0 - z1) < 1e-12) Arc(new Point3(c.x, c.y, z0), r, angle, turn) else Circular(
-          new Point3(c.x, c.y, z0),
+        if (Math.abs(z0 - z1) < 1e-12) Arc(new Point3(c.x, c.y, z0), r, angle,
+          turn) else Circular(new Point3(c.x, c.y, z0),
           r,
           angle,
           turn,
           XY,
-          z1 - z0
-        );
+          z1 - z0);
       case _:
         throw "Sheet profiles require planar lines and arcs";
     };
@@ -96,22 +94,19 @@ class CamSheetProfile {
     return [Arc(new Point3(centre.x, centre.y, contour.z), compensated, first.startAngle, sweep)];
   }
   public static function plan(contour:CamContour,
-    tool:toolpathkit.tool.Tool, settings:CamSheetProfileSettings):CamSheetProfilePlan {
+      tool:toolpathkit.tool.Tool, settings:CamSheetProfileSettings):CamSheetProfilePlan {
     if (contour == null || tool == null || settings == null) throw "Sheet profile needs a contour, tool and settings";
     var side = settings.side == null ? "outside" : settings.side;
     if (side != "outside" && side != "inside") throw "Sheet profile side must be outside or inside";
     var circular = circlePath(contour, tool.diameter / 2, side == "outside");
-    var path:Array<PathGeometry> = circular != null ? circular : contour.exactBoundary == null ? GeometryOffset.profile(
-      contour.vertices,
+    var path:Array<PathGeometry> = circular != null ? circular : contour.exactBoundary == null
+      ? GeometryOffset.profile(contour.vertices,
       tool.diameter / 2,
       contour.z,
-      side == "outside"
-    ) : CamExactBoundary.offset(
-      contour,
+      side == "outside") : CamExactBoundary.offset(contour,
       tool.diameter / 2,
       contour.z,
-      side == "outside"
-    );
+      side == "outside");
     path = orient(path, side == "outside", settings.direction == null ? Climb : settings.direction);
     if (path.length == 0) throw "Sheet profile has no cutter-centre loop";
     // Enter halfway along the longest straight span, away from a geometric corner.
@@ -193,13 +188,18 @@ class CamSheetProfile {
       ramp = settings.rampLength == null ? 0.0 : settings.rampLength;
     if (!Math.isFinite(lead)
       || lead < 0 || !Math.isFinite(ramp) || ramp < 0 || ramp > length) throw "Invalid sheet lead or ramp length";
-    return {path: path, length: length, tabs: [for (c in centres) {
-      centre:c, start:c - halfWidth, end:c + halfWidth, length:tabLength, thickness:thickness
-    }
-    ], leadRadius:lead, rampLength:ramp};
+    return {
+      path: path,
+      length: length,
+      tabs: [for (c in centres) {
+        centre: c, start: c - halfWidth, end: c + halfWidth, length: tabLength, thickness: thickness
+      }],
+      leadRadius: lead,
+      rampLength: ramp
+    };
   }
   public static function pass(plan:CamSheetProfilePlan,
-    level:Float, prior:Float, bottom:Float, ramp:Bool):Array<PathGeometry> {
+      level:Float, prior:Float, bottom:Float, ramp:Bool):Array<PathGeometry> {
     var breaks = [0.0, plan.length], offset = 0.0;
     for (g in plan.path) {
       offset += GeometryTools.length(g);
@@ -220,10 +220,8 @@ class CamSheetProfile {
     breaks.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
     function height(s:Float, middle:Float):Float {
       var z = run > 0 ? prior + (level - prior) * Math.min(1, s / run) : level;
-      for (tab in plan.tabs) if (middle > tab.start - 1e-12 && middle < tab.end + 1e-12) z = Math.max(
-        z,
-        bottom + tab.thickness
-      );
+      for (tab in plan.tabs) if (middle > tab.start - 1e-12 && middle < tab.end + 1e-12) z = Math.max(z,
+        bottom + tab.thickness);
       return z;
     }
     var output:Array<PathGeometry> = [], piece = 0, start = 0.0, previous:Null<Point3> = null;
@@ -235,13 +233,11 @@ class CamSheetProfile {
         piece++;
       }
       var span = GeometryTools.length(plan.path[piece]);
-      var g = slice(
-        plan.path[piece],
+      var g = slice(plan.path[piece],
         Math.max(0, a - start),
         Math.min(span, b - start),
         height(a, (a + b) / 2),
-        height(b, (a + b) / 2)
-      );
+        height(b, (a + b) / 2));
       var begin = GeometryTools.pointAt(g, 0);
       if (previous != null && previous.distanceTo(begin) > 1e-10) output.push(Line(previous, begin));
       output.push(g);
@@ -254,7 +250,9 @@ class CamSheetProfile {
     var g = plan.path[0], p = GeometryTools.pointAt(g, 0), t = GeometryTools.tangentAt(g, 0);
     var left = direction == Climb, sign = left ? 1.0 : -1.0, r = plan.leadRadius;
     var c = new Point3(p.x - sign * t.y * r,
-      p.y + sign * t.x * r, z), angle = Math.atan2(p.y - c.y, p.x - c.x), sweep = sign * Math.PI / 2;
+      p.y + sign * t.x * r, z),
+      angle = Math.atan2(p.y - c.y, p.x - c.x),
+      sweep = sign * Math.PI / 2;
     return Arc(c, r, out ? angle : angle - sweep, sweep);
   }
 }

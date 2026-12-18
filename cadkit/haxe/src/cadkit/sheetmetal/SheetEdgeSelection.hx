@@ -9,10 +9,8 @@ import cadkit.parametric.TopologyFingerprint;
 class SheetEdgeSelection {
   public static function identify(sheet:Sheet, face:Shape):SheetEdge {
     if (face.kind() != CadKit.ShapeKind.Face
-      || face.surfaceKind() != CadKit.SurfaceKind.Plane) throw new SheetDiagnosis(
-        "sheet.edge-selection",
-        "Selection requires a straight wall-side face"
-      );
+      || face.surfaceKind() != CadKit.SurfaceKind.Plane) throw new SheetDiagnosis("sheet.edge-selection",
+      "Selection requires a straight wall-side face");
     var selected = TopologyFingerprint.withoutName(TopologyFingerprint.capture(face));
     var evaluated = sheet.evaluate(sheet.folded());
     var candidates:Array<SheetEdge> = [];
@@ -26,8 +24,7 @@ class SheetEdgeSelection {
         var center = placement.plane.toWorld(new Vector(midpoint.x, midpoint.y, -sheet.thickness() / 2));
         var normal = placement.direction(new Vector(segment.end.y - segment.start.y,
           segment.start.x - segment.end.x, 0).normalized());
-        var expected = TopologyFingerprint.fromData(
-          CadKit.ShapeKind.Face,
+        var expected = TopologyFingerprint.fromData(CadKit.ShapeKind.Face,
           CadKit.SurfaceKind.Plane,
           CadKit.CurveKind.Unknown,
           center.x,
@@ -37,15 +34,12 @@ class SheetEdgeSelection {
           normal.y,
           normal.z,
           segment.length() * sheet.thickness(),
-          false
-        );
+          false);
         if (selected.scoreAgainst(expected) >= 0.5) candidates.push(new SheetEdge(wall.id, new WallEdge(index, loop)));
       }
     }
-    if (candidates.length != 1) throw new SheetDiagnosis(
-      "sheet.edge-selection",
-      "Resolved face matches " + candidates.length + " straight graph segments; selection requires exactly one"
-    );
+    if (candidates.length != 1) throw new SheetDiagnosis("sheet.edge-selection",
+      "Resolved face matches " + candidates.length + " straight graph segments; selection requires exactly one");
     return candidates[0];
   }
 }

@@ -37,26 +37,23 @@ class BoxMoldPreview {
       if (arg == "--bed-core") bedCore = true;
     }
     var p = CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document(thickness,
-      turn, bedCore)), report = BoxMoldCad.review(p), cwd = Sys.getCwd();
+      turn, bedCore)),
+      report = BoxMoldCad.review(p),
+      cwd = Sys.getCwd();
     var dir = sys.FileSystem.exists(cwd + "/machinekit")
       ? cwd + "/machinekit/examples/box-mold/build/review" : cwd + "/build/review";
     if (bedCore) dir += "-bed";
     sys.FileSystem.createDirectory(dir);
-    sys.io.File.saveContent(
-      dir + "/review.json",
-      Json.stringify(
-        {
-          phase: 3,
-          fingerprint: CastingMoldPlanner
-      .fingerprint(p),
-      geometry: report,
-      qualification: "REVIEW ONLY: physical restraint, datum accuracy, anchorage, compaction, loads and handling pending",
-      graphScope: "Assembly includes cores/inserts. Demolding begins after screw/clamp release and adhesive release; core support, EPS withdrawal/breakout and cured casting all participate. Straight translation sweeps only."
-    },
+    sys.io.File.saveContent(dir + "/review.json",
+      Json.stringify({
+        phase: 3,
+        fingerprint: CastingMoldPlanner.fingerprint(p),
+        geometry: report,
+        qualification: "REVIEW ONLY: physical restraint, datum accuracy, anchorage, compaction, loads and handling pending",
+        graphScope: "Assembly includes cores/inserts. Demolding begins after screw/clamp release and adhesive release; core support, EPS withdrawal/breakout and cured casting all participate. Straight translation sweeps only."
+      },
       null,
-      "\t"
-    ) + "\n"
-    );
+      "\t") + "\n");
     for (m in p.panels.members.concat(p.supportPanels)) {
       var panel = m.panel, base = PanelDrawing.drawing(panel), entities = base.entities();
       entities.push(Label(Text, new Point2(0, -22), 3, "REVIEW ONLY: physical qualification pending"));
@@ -84,18 +81,14 @@ class BoxMoldPreview {
         Curve(Outline, Segment.line(new Point2(b.width, 0), new Point2(b.width, b.height))),
         Curve(Outline, Segment.line(new Point2(b.width, b.height), new Point2(0, b.height))),
         Curve(Outline, Segment.line(new Point2(0, b.height), new Point2(0, 0))),
-        Label(
-          Text,
+        Label(Text,
           new Point2(0, b.height + 8),
           3,
-          c.id + " finished EPS profile; wire +Y, span " + b.depth + " mm; no kerf allowance"
-        ),
-        Label(
-          Text,
+          c.id + " finished EPS profile; wire +Y, span " + b.depth + " mm; no kerf allowance"),
+        Label(Text,
           new Point2(0, -8),
           3,
-          "REVIEW ONLY; support " + c.support.kind + "; adhesive and thermal process pending"
-        )
+          "REVIEW ONLY; support " + c.support.kind + "; adhesive and thermal process pending")
       ];
       var foot = c.support.foot;
       if (foot != null) {
@@ -108,18 +101,14 @@ class BoxMoldPreview {
           Curve(Outline, Segment.line(new Point2(fb.width, 0), new Point2(fb.width, fb.height))),
           Curve(Outline, Segment.line(new Point2(fb.width, fb.height), new Point2(0, fb.height))),
           Curve(Outline, Segment.line(new Point2(0, fb.height), new Point2(0, 0))),
-          Label(
-            Text,
+          Label(Text,
             new Point2(0, fb.height + 8),
             3,
-            c.id + " locating foot; wire +Y; span " + fb.depth + " mm; no kerf allowance"
-          ),
-          Label(
-            Text,
+            c.id + " locating foot; wire +Y; span " + fb.depth + " mm; no kerf allowance"),
+          Label(Text,
             new Point2(0, -8),
             3,
-            "Glue lines above/below foot: " + c.support.adhesiveThickness + " mm each; qualification pending"
-          )
+            "Glue lines above/below foot: " + c.support.adhesiveThickness + " mm each; qualification pending")
         ]);
         sys.io.File.saveContent(dir + "/" + c.id + "-foot.svg", Svg.write(fd));
         sys.io.File.saveContent(dir + "/" + c.id + "-foot.dxf", Dxf.write(fd));
@@ -139,10 +128,19 @@ class BoxMoldPreview {
     var scene = AssemblyPreview.scene(assembled, "box-mold");
     scene.presentation = machinekit.tooling.ToolingPresentation.box(p, scene, report);
     sys.io.File.saveBytes(dir + "/mold.mtrg", SceneArtifact.encode(scene));
-    sys.io.File.saveContent(
-      dir + "/procedure.md",
-      "# Box mold geometry review\n\nREVIEW ONLY. Physical qualification remains pending.\n\n" + "1. Measure stock and generate a fit coupon before manufacture. Follow release-system.md: seal exposed board faces, cure, apply the declared wax/PVA sequence and dry before any insert is fitted.\n" + "2. Keep insert bonding faces clean and uncoated. Locate the insert against qualified datums; clamp through clearance-only bed/support holes into its declared source steel thread. Use the planned engagement and end protection, and protect unused holes.\n" + "3. Prebond suspended EPS to its bridge/carrier before installation when used. Panel/core/insert installation order from continuous sweeps: " + report.assembly.assemblyOrder.join(" -> ") + ". Clamp the registered bridge pads to the wall tops when used; apply external closure clamps and qualify the selected core support and adhesive before filling.\n" + "4. Check resin/EPS/covering compatibility, cure limits, compaction and mold/bridge loads before pouring. These checks are pending.\n" + "5. After cure, release external closures, support bolts and the insert fixing screw. " + (bedCore ? "Release the foot-to-bed adhesive, remove the bed, then withdraw/break out the EPS through the bed opening.\n" : "Release the foam/carrier bond and support bolts, lift the permanently bonded bridge/carrier as one unit, then withdraw/break out EPS through the fill opening.\n") + "6. Geometric demolding order: " + report.demolding.removalOrder.join(" -> ") + ". The bed can translate downward, or the released casting can lift upward. Actual lifting points and equipment require handling qualification.\n"
-    );
+    sys.io.File.saveContent(dir + "/procedure.md",
+      "# Box mold geometry review\n\nREVIEW ONLY. Physical qualification remains pending.\n\n"
+      + "1. Measure stock and generate a fit coupon before manufacture. Follow release-system.md: seal exposed board faces, cure, apply the declared wax/PVA sequence and dry before any insert is fitted.\n"
+      + "2. Keep insert bonding faces clean and uncoated. Locate the insert against qualified datums; clamp through clearance-only bed/support holes into its declared source steel thread. Use the planned engagement and end protection, and protect unused holes.\n"
+      + "3. Prebond suspended EPS to its bridge/carrier before installation when used. Panel/core/insert installation order from continuous sweeps: "
+      + report.assembly.assemblyOrder.join(" -> ")
+      + ". Clamp the registered bridge pads to the wall tops when used; apply external closure clamps and qualify the selected core support and adhesive before filling.\n"
+      + "4. Check resin/EPS/covering compatibility, cure limits, compaction and mold/bridge loads before pouring. These checks are pending.\n"
+      + "5. After cure, release external closures, support bolts and the insert fixing screw. " + (bedCore
+      ? "Release the foot-to-bed adhesive, remove the bed, then withdraw/break out the EPS through the bed opening.\n"
+      : "Release the foam/carrier bond and support bolts, lift the permanently bonded bridge/carrier as one unit, then withdraw/break out EPS through the fill opening.\n")
+      + "6. Geometric demolding order: " + report.demolding.removalOrder.join(" -> ")
+      + ". The bed can translate downward, or the released casting can lift upward. Actual lifting points and equipment require handling qualification.\n");
     Sys.println("Box mold review: " + dir);
   }
 }

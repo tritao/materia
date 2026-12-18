@@ -16,26 +16,18 @@ class HobbingEngagement {
     var cosine = Math.cos(tilt), tangent = Math.abs(Math.tan(tilt));
     // At radial penetration w, |y| <= sqrt(r²-(D-w)²) and |v| <= sqrt(R²-w²).
     // Global Z = -y*tan(A)-v/cos(A), global axial S = -y/cos(A)-v*tan(A).
-    overrun = maximum(
-      lo,
+    overrun = maximum(lo,
       hi,
       w -> Math.sqrt(Math.max(0,
-      blankRadius * blankRadius - (centreDistance - w) * (centreDistance - w))) * tangent + Math.sqrt(Math.max(
-        0,
-        hobRadius * hobRadius - w * w
-      )) / cosine
-    );
-    axialHalfSpan = maximum(
-      lo,
+      blankRadius * blankRadius - (centreDistance - w) * (centreDistance - w))) * tangent + Math.sqrt(Math.max(0,
+      hobRadius * hobRadius - w * w)) / cosine);
+    axialHalfSpan = maximum(lo,
       hi,
       w -> Math.sqrt(Math.max(0,
-      blankRadius * blankRadius - (centreDistance - w) * (centreDistance - w))) / cosine + Math.sqrt(Math.max(
-        0,
-        hobRadius * hobRadius - w * w
-      )) * tangent
-    );
+      blankRadius * blankRadius - (centreDistance - w) * (centreDistance - w))) / cosine + Math.sqrt(Math.max(0,
+      hobRadius * hobRadius - w * w)) * tangent);
   }
-  static function maximum(lo:Float, hi:Float, f:Float -> Float):Float {
+  static function maximum(lo:Float, hi:Float, f:Float->Float):Float {
     // Both square-root terms are concave on this common domain; ternary search has one maximum.
     var a = lo, b = hi;
     for (_ in 0...100) {

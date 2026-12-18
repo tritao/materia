@@ -23,9 +23,9 @@ typedef CoreCutting = {
   var solid:materia.casting.CastingRegion;
   var block:MoldBox;
   var stockToMold:AssemblyFrame;
-  var wireDirection: {x: Float, y: Float, z: Float};
-  var entryFace: {origin: {x: Float, y: Float, z: Float}, normal: {x: Float, y: Float, z: Float}};
-  var exitFace: {origin: {x: Float, y: Float, z: Float}, normal: {x: Float, y: Float, z: Float}};
+  var wireDirection:{x:Float, y:Float, z:Float};
+  var entryFace:{origin:{x:Float, y:Float, z:Float}, normal:{x:Float, y:Float, z:Float}};
+  var exitFace:{origin:{x:Float, y:Float, z:Float}, normal:{x:Float, y:Float, z:Float}};
 }
 
 typedef CoreFoot = {

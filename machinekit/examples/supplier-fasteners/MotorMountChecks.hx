@@ -16,7 +16,7 @@ class MotorMountChecks {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function rejected(fn:Void -> Void):Bool {
+  static function rejected(fn:Void->Void):Bool {
     try fn() catch (_:Dynamic) return true;
     return false;
   }
@@ -29,36 +29,26 @@ class MotorMountChecks {
       var part = plate.geometry(), holeRadius = motor.mountScrew(10).clearanceDiameter(Medium) / 2;
       var expected = (plate.size * plate.size - Math.PI * (Math.pow((motor.spec.pilotDiameter + 0.2) / 2,
         2) + 4 * holeRadius * holeRadius)) * 6;
-      check(
-        part.valid() && part.solidCount() == 1 && Math.abs(part.volume() - expected) < 0.001,
-        "Legacy plate keeps exact pilot/bolt geometry"
-      );
+      check(part.valid() && part.solidCount() == 1 && Math.abs(part.volume() - expected) < 0.001,
+        "Legacy plate keeps exact pilot/bolt geometry");
       part.close();
-      assembly.addComponent(
-        "frame-" + frame,
+      assembly.addComponent("frame-" + frame,
         plate,
-        AssemblyFrames.translation(frame == 17 ? 0 : frame == 23 ? 160 : 320, 0, 0)
-      );
+        AssemblyFrames.translation(frame == 17 ? 0 : frame == 23 ? 160 : 320, 0, 0));
     }
     var motor = NemaStepper.frame(23);
     for (system in ["TSLOT-30-SLOT8", "TSLOT-40-SLOT8"]) {
       var spacing = system == "TSLOT-30-SLOT8" ? 90.0 : 80.0;
-      var plate = new MotorPlate(
-        motor,
+      var plate = new MotorPlate(motor,
         8,
         30,
-        {systemId: system, railSpacing: spacing, alongPitch: 40, holeDiameter: 6.6}
-      );
+        {systemId: system, railSpacing: spacing, alongPitch: 40, holeDiameter: 6.6});
       var part = plate.geometry(), plain = new MotorPlate(motor, 8, 30).geometry();
       check(part.valid() && part.solidCount() == 1, "Profile plate is one valid solid");
-      check(
-        Math.abs(plain.volume() - part.volume() - 4 * Math.PI * 3.3 * 3.3 * 8) < 0.001,
-        "Four profile bores remove the specified volume"
-      );
-      check(
-        plate.profileHolePositions().length == 4 && plate.connector("profileBolt4").frame.z == 8,
-        "Four explicit profile-side connector frames"
-      );
+      check(Math.abs(plain.volume() - part.volume() - 4 * Math.PI * 3.3 * 3.3 * 8) < 0.001,
+        "Four profile bores remove the specified volume");
+      check(plate.profileHolePositions().length == 4 && plate.connector("profileBolt4").frame.z == 8,
+        "Four explicit profile-side connector frames");
       var holePositions = plate.profileHolePositions();
       holePositions[0].x = 999;
       check(plate.profileHolePositions()[0].x != 999, "Profile hole positions are defensive copies");
@@ -87,56 +77,36 @@ class MotorMountChecks {
       sa.close();
       sb.close();
     }
-    check(
-      rejected(() -> new MotorPlate(
-        motor,
-        8,
-        30,
-        {systemId: "TSLOT-40-SLOT8", railSpacing: 81, alongPitch: 40, holeDiameter: 6.6}
-      )),
-      "Off-grid rail spacing rejected"
-    );
-    check(
-      rejected(() -> new MotorPlate(
-        motor,
-        8,
-        10,
-        {systemId: "TSLOT-40-SLOT8", railSpacing: 80, alongPitch: 40, holeDiameter: 6.6}
-      )),
-      "Insufficient plate edge rejected"
-    );
-    check(
-      rejected(() -> new MotorPlate(
-        motor,
-        8,
-        30,
-        {systemId: "TSLOT-40-SLOT8", railSpacing: 40, alongPitch: 40, holeDiameter: 6.6}
-      )),
-      "Obstructed pilot passage rejected"
-    );
-    check(
-      rejected(() -> type.create(new ComponentValues().setNumber("railSpacing", 80))),
-      "Inactive hole parameters cannot silently change identity"
-    );
-    check(
-      new MotorPlate(NemaStepper.frame(17, 55), 6).componentType() == null,
-      "Custom motor interfaces cannot silently rebuild as named motors"
-    );
-    check(
-      new machinekit.screwdriving.NemaMotorMount().fastenings().require().length == 4,
-      "Existing NEMA 17 plate assembly retains four valid screw connections"
-    );
+    check(rejected(() -> new MotorPlate(motor,
+      8,
+      30,
+      {systemId: "TSLOT-40-SLOT8", railSpacing: 81, alongPitch: 40, holeDiameter: 6.6})),
+      "Off-grid rail spacing rejected");
+    check(rejected(() -> new MotorPlate(motor,
+      8,
+      10,
+      {systemId: "TSLOT-40-SLOT8", railSpacing: 80, alongPitch: 40, holeDiameter: 6.6})),
+      "Insufficient plate edge rejected");
+    check(rejected(() -> new MotorPlate(motor,
+      8,
+      30,
+      {systemId: "TSLOT-40-SLOT8", railSpacing: 40, alongPitch: 40, holeDiameter: 6.6})),
+      "Obstructed pilot passage rejected");
+    check(rejected(() -> type.create(new ComponentValues().setNumber("railSpacing", 80))),
+      "Inactive hole parameters cannot silently change identity");
+    check(new MotorPlate(NemaStepper.frame(17, 55), 6).componentType() == null,
+      "Custom motor interfaces cannot silently rebuild as named motors");
+    check(new machinekit.screwdriving.NemaMotorMount().fastenings().require().length == 4,
+      "Existing NEMA 17 plate assembly retains four valid screw connections");
     var document = new Document(), plate = new MotorPlate(NemaStepper.frame(17), 6);
     var instance = document.createInstance("Mount", MachineKitDocuments.define(document, type, plate.values()));
     var volume = instance.shape().volume();
     var restored = DocumentCodec.decode(DocumentCodec.encode(document));
     var editable:cadkit.parametric.InstanceElement = cast restored.element(instance.id);
     editable.setTypedOverride("thickness", 9);
-    check(
-      Math.abs(editable.shape().volume() / volume - 1.5) < 0.000001
+    check(Math.abs(editable.shape().volume() / volume - 1.5) < 0.000001
       && editable.connector("bolt1").location.plane.origin.z == 9,
-      "Reloaded plate thickness and connectors remain editable"
-    );
+      "Reloaded plate thickness and connectors remain editable");
     MachineKitRecipes.forget(document);
     MachineKitRecipes.forget(restored);
     document.close();
@@ -144,10 +114,8 @@ class MotorMountChecks {
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root != null) {
       sys.io.File.saveContent(root + "/build/suppliers/vallder/motor-mounts.assembly.json", saved);
-      sys.io.File.saveContent(
-        root + "/build/suppliers/vallder/motor-mounts.bom.json",
-        haxe.Json.stringify(assembly.billOfMaterials().lines(), null, "  ")
-      );
+      sys.io.File.saveContent(root + "/build/suppliers/vallder/motor-mounts.bom.json",
+        haxe.Json.stringify(assembly.billOfMaterials().lines(), null, "  "));
       if (Sys.args().indexOf("--supplier-cad") >= 0) supplierCad(root + "/build/suppliers/vallder/");
     }
     trace("Motor mount geometry, assembly and editable document checks passed");
@@ -160,10 +128,8 @@ class MotorMountChecks {
     var bindings:Array<Dynamic> = report.bindings, variants:Array<Dynamic> = catalog.variants;
     var assembly = new MachineAssembly(), plan = new SourcingPlan(), count = 0;
     machinekit.catalog.SupplierLibraries.setVallderDirectory(dir);
-    var library = new SupplierRecipeLibrary(
-      sys.io.File.getContent(dir + "recipes.json"),
-      MachineKitComponents.defaultRegistry()
-    );
+    var library = new SupplierRecipeLibrary(sys.io.File.getContent(dir + "recipes.json"),
+      MachineKitComponents.defaultRegistry());
     for (binding in bindings) if (binding.geometry_kind == "supplier_cad") {
       var assets:Array<Dynamic> = binding.cad;
       check(assets.length == 1, "RBK binding has exactly one validated STEP asset");
@@ -173,10 +139,8 @@ class MotorMountChecks {
       check(shape.valid() && shape.volume() > 0, "Bound supplier CAD loads correctly");
       shape.close();
       assembly.addComponent("rbk-" + binding.sku, part, AssemblyFrames.translation(count * 180, 0, 0));
-      check(
-        part.connector("motor") != null && part.connector("base") != null,
-        "Supplier recipe has named mounting frames"
-      );
+      check(part.connector("motor") != null && part.connector("base") != null,
+        "Supplier recipe has named mounting frames");
       var variant:Dynamic = null;
       for (v in variants) if (v.supplier_product_id == binding.supplier_product_id) variant = v;
       check(variant != null, "Bound RBK offer uses an exact catalogue variant");

@@ -95,12 +95,10 @@ class Feature {
 	 * Commit feature-owned staged state after preparation succeeds. Overrides must be
 	 * assignment-only publication hooks; all fallible work belongs in evaluate().
 	 */
-  public function commitEvaluation():Void {
-  }
+  public function commitEvaluation():Void {}
 
   /** Discard feature-owned staged state when any feature in the recompute fails. */
-  public function discardEvaluation():Void {
-  }
+  public function discardEvaluation():Void {}
 
   public function currentShape():Null<Shape> {
     return shape;
@@ -116,8 +114,7 @@ class Feature {
   }
 
   /** Hook for features that materialize document-owned references on attach. */
-  public function onAttached():Void {
-  }
+  public function onAttached():Void {}
 
   public function parameterChanged(parameter:Parameter, oldValue:Float):Void {
     if (document != null) document.recordParameterChange(parameter, oldValue);
@@ -160,8 +157,7 @@ class Feature {
       }
       return updates;
     } catch (error:Dynamic) {
-      for (update in updates) try update.dispose() catch (_:Dynamic) {
-      }
+      for (update in updates) try update.dispose() catch (_:Dynamic) {}
       throw error;
     }
   }
@@ -205,6 +201,5 @@ class Feature {
   }
 
   /** Hook for features that own construction-time resources. */
-  public function onClose():Void {
-  }
+  public function onClose():Void {}
 }

@@ -16,9 +16,9 @@ class InvoluteVariantTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) <= tolerance, '$message: $a versus $b');
-  static function rejects(f:Void -> Void, fragment:String):Void {
+  static function near(a:Float, b:Float, tolerance:Float,
+      message:String):Void check(Math.isFinite(a) && Math.abs(a - b) <= tolerance, '$message: $a versus $b');
+  static function rejects(f:Void->Void, fragment:String):Void {
     var error = "";
     try f() catch (e:Dynamic) error = Std.string(e);
     check(error.indexOf(fragment) >= 0, 'expected "$fragment", got "$error"');
@@ -34,7 +34,8 @@ class InvoluteVariantTests {
     near(short.tipRadius(), 30 + 0.7 * m, 1e-12, "shortened tip radius");
     near(short.rootRadius(), base.rootRadius(), 0, "shortened root radius");
     var rb = base.profile(), rs = short.profile();
-    near(rs.flankAtRadius(rb.rootJoinRadius() + 0.1).x, rb.flankAtRadius(rb.rootJoinRadius() + 0.1).x, 1e-12, "shortened flank is the full flank");
+    near(rs.flankAtRadius(rb.rootJoinRadius() + 0.1).x, rb.flankAtRadius(rb.rootJoinRadius() + 0.1).x, 1e-12,
+      "shortened flank is the full flank");
     check(HobCheck.problem(short) == null, "shortened tooth is hobbable");
     // Profile shift beyond one module (the old bound) builds, thickens the tooth and moves the circles out.
     var shifted = new GearSpec(m, 200, 8, new Involute(a, 0.7), false, 1.5);
@@ -48,13 +49,16 @@ class InvoluteVariantTests {
     for (internal in [false, true]) {
       var teeth = internal ? 202 : 200, sign = internal ? -1.0 : 1.0;
       var relief = new TipRelief(0.02, 0.12, 1.0);
-      var plain = new GearSpec(m, teeth, 8, new Involute(a), internal), cut = new GearSpec(m, teeth, 8, new Involute(a, 1.0, relief), internal);
+      var plain = new GearSpec(m, teeth, 8, new Involute(a), internal),
+        cut = new GearSpec(m, teeth, 8, new Involute(a, 1.0, relief), internal);
       var pp = plain.profile(), pc = cut.profile();
       var tip = plain.tipRadius(), start = tip - sign * 0.12;
-      near(pc.flankAtRadius(start - sign * 0.01).x, pp.flankAtRadius(start - sign * 0.01).x, 1e-12, "no relief below the start");
+      near(pc.flankAtRadius(start - sign * 0.01).x, pp.flankAtRadius(start - sign * 0.01).x, 1e-12,
+        "no relief below the start");
       // Removal along the normal at radius r is (half-angle difference) * base radius.
       var rbase = Involute.baseRadius(plain), r = tip - sign * 0.04;
-      near((pp.halfAngleAt(r) - pc.halfAngleAt(r)) * rbase, relief.removal(0.12 - 0.04), 1e-12, "relief removed along the normal");
+      near((pp.halfAngleAt(r) - pc.halfAngleAt(r)) * rbase, relief.removal(0.12 - 0.04), 1e-12,
+        "relief removed along the normal");
       near((pp.halfAngleAt(tip) - pc.halfAngleAt(tip)) * rbase, 0.02, 1e-12, "relief amount at the tip circle");
       // The flank derivative matches finite differences of the flank, and the tip rounding is tangent to the flank.
       for (t in [0.2, 0.6, 0.95]) {
@@ -74,13 +78,15 @@ class InvoluteVariantTests {
     check(HobCheck.problem(relieved) == null, "relieved tooth is hobbable");
     var rack = ConjugateRack.of(relieved.profile(), 256), flank = rack.flankSamples();
     var slope = -Math.tan(a), first = flank[0];
-    near(flank[Std.int(flank.length / 2)].x - first.x, slope * (flank[Std.int(flank.length / 2)].y - first.y), 1e-9, "rack flank straight 20 degrees below the relief");
+    near(flank[Std.int(flank.length / 2)].x - first.x, slope * (flank[Std.int(flank.length / 2)].y - first.y), 1e-9,
+      "rack flank straight 20 degrees below the relief");
     // Strain-wave inputs carry the variant; the default input builds the default tooth.
     var input = new StrainWaveInput("v", "involute", m, 200, 202, 1, "cosine", a, 0.7, 0.5, new TipRelief(0.01, 0.1));
     var pair = new StrainWavePair(input);
     near(pair.flex.tipRadius(), 30 + 1.2 * m, 1e-12, "pair flexspline tip radius");
     near(pair.circularTipRadius(), 30.3 - m, 1e-12, "nominal circular-spline tip stays full depth for an involute");
-    rejects(() -> new StrainWaveInput("x", "double-circular-arc", 0.5, 100, 102, 1, "cosine", null, 0.7), "own tooth height");
+    rejects(() -> new StrainWaveInput("x", "double-circular-arc", 0.5, 100, 102, 1, "cosine", null, 0.7),
+      "own tooth height");
     Sys.println('InvoluteVariantTests: $assertions assertions passed');
   }
 }

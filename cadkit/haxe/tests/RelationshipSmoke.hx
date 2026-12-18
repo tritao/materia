@@ -20,11 +20,9 @@ class RelationshipSmoke {
     var document = new Document();
     var wall = document.createObject("Wall 03");
     var window = document.createObject("Window 01");
-    var relationship = document.createRelationship(
-      "bim.host",
+    var relationship = document.createRelationship("bim.host",
       new ElementReference(document.id, window.id),
-      new ElementReference(document.id, wall.id)
-    );
+      new ElementReference(document.id, wall.id));
     relationship.setProperty(TypedProperty.quantity("along", QuantityKind.Length, 1800, "mm"));
     relationship.setProperty(TypedProperty.quantity("sill", QuantityKind.Length, 900, "mm"));
     relationship.setProperty(TypedProperty.token("output", "opening", "bim.host-output"));
@@ -44,42 +42,30 @@ class RelationshipSmoke {
     var reopened = DocumentCodec.decode(text, false, false);
     check(reopened.relationshipCount() == 1, "relationships save and reopen with the document");
     var loaded = reopened.allRelationships()[0];
-    check(
-      loaded.id.value == relationship.id.value && loaded.typeName == "bim.host"
+    check(loaded.id.value == relationship.id.value && loaded.typeName == "bim.host"
       && loaded.source.elementId.value == window.id.value && loaded.target.elementId.value == wall.id.value,
-      "relationship identity, type, and endpoints round-trip"
-    );
-    check(
-      property(loaded, "sill").unit == "mm" && property(loaded, "output").value == "opening",
-      "relationship properties round-trip"
-    );
+      "relationship identity, type, and endpoints round-trip");
+    check(property(loaded, "sill").unit == "mm" && property(loaded, "output").value == "opening",
+      "relationship properties round-trip");
     reopened.close();
 
     var clone = DocumentCodec.decode(text, true, false);
     var clonedRelationship = clone.allRelationships()[0];
-    check(
-      clonedRelationship.source.documentId.value == clone.id.value
+    check(clonedRelationship.source.documentId.value == clone.id.value
       && clonedRelationship.target.documentId.value == clone.id.value,
-      "cloning remaps relationship endpoints"
-    );
+      "cloning remaps relationship endpoints");
     clone.close();
 
     transaction = document.beginTransaction();
     relationship.remove();
     document.removeElement(wall.id);
     transaction.commit();
-    check(
-      document.relationshipCount() == 0 && document.findElement(wall.id) == null,
-      "owning transaction can remove a relationship and endpoint together"
-    );
-    check(
-      document.undo() && document.relationshipCount() == 1 && document.findElement(wall.id) != null,
-      "relationship and endpoint deletion undo restores identity"
-    );
-    check(
-      document.redo() && document.relationshipCount() == 0 && document.findElement(wall.id) == null,
-      "relationship and endpoint deletion redo remains ordered"
-    );
+    check(document.relationshipCount() == 0 && document.findElement(wall.id) == null,
+      "owning transaction can remove a relationship and endpoint together");
+    check(document.undo() && document.relationshipCount() == 1 && document.findElement(wall.id) != null,
+      "relationship and endpoint deletion undo restores identity");
+    check(document.redo() && document.relationshipCount() == 0 && document.findElement(wall.id) == null,
+      "relationship and endpoint deletion redo remains ordered");
     document.close();
 
     var hooks = new Document();
@@ -91,18 +77,14 @@ class RelationshipSmoke {
     hooks.beforeRecompute = function() calls.push("legacy-before");
     hooks.afterRecompute = function() calls.push("legacy-after");
     hooks.recompute();
-    check(
-      calls.join(",") == "legacy-before,before-one,before-two,legacy-after,after-one,after-two",
-      "legacy callbacks compose with ordered before and after hooks"
-    );
+    check(calls.join(",") == "legacy-before,before-one,before-two,legacy-after,after-one,after-two",
+      "legacy callbacks compose with ordered before and after hooks");
     hooks.removeBeforeRecomputeHook(beforeOne);
     hooks.removeAfterRecomputeHook(afterOne);
     calls.truncate(0);
     hooks.recompute();
-    check(
-      calls.join(",") == "legacy-before,before-two,legacy-after,after-two",
-      "hook handles remove one subscriber independently"
-    );
+    check(calls.join(",") == "legacy-before,before-two,legacy-after,after-two",
+      "hook handles remove one subscriber independently");
     hooks.close();
   }
 }

@@ -44,8 +44,7 @@ class GuardInput {
   public var boundaryClear = false;
   public var setupMode = false;
   public var holdToRun = false;
-  public function new() {
-  }
+  public function new() {}
 }
 
 class GuardOutput {

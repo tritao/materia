@@ -21,11 +21,9 @@ class CamExactBoundary {
       for (s in boundary) {
         var a = reverse ? s.end : s.start, b = reverse ? s.start : s.end, mid = s.point(0.5);
         var start = new Vector(a.x * 1000, a.y * 1000, 0), end = new Vector(b.x * 1000, b.y * 1000, 0);
-        curves.push(s.isLine() ? Curve.line(start, end) : Curve.arc(
-          start,
+        curves.push(s.isLine() ? Curve.line(start, end) : Curve.arc(start,
           new Vector(mid.x * 1000, mid.y * 1000, 0),
-          end
-        ));
+          end));
       }
       var result = Curve.wire(curves);
       for (c in curves) c.close();
@@ -54,10 +52,8 @@ class CamExactBoundary {
     try {
       face = Sketch.face(boundary);
       for (p in result) {
-        var disc = Sketch.circle(
-          radius * 1000,
-          new Plane(new Vector(p.x * 1000, p.y * 1000, 0), Vector.X(), Vector.Z())
-        );
+        var disc = Sketch.circle(radius * 1000,
+          new Plane(new Vector(p.x * 1000, p.y * 1000, 0), Vector.X(), Vector.Z()));
         var overlap:Null<cadkit.Shape> = null;
         try {
           overlap = outside ? disc.shape.common(face.shape) : disc.shape.cut(face.shape);
@@ -111,10 +107,8 @@ class CamExactBoundary {
           if (Math.abs(a.get_z()) > 1e-7
             || Math.abs(b.get_z()) > 1e-7) throw "CAM exact offset is outside its work plane";
           if (kind == CadKit.CurveKind.Line) {
-            result.push(Line(
-              new Point3(a.get_x() * 0.001, a.get_y() * 0.001, depth),
-              new Point3(b.get_x() * 0.001, b.get_y() * 0.001, depth)
-            ));
+            result.push(Line(new Point3(a.get_x() * 0.001, a.get_y() * 0.001, depth),
+              new Point3(b.get_x() * 0.001, b.get_y() * 0.001, depth)));
           } else if (kind == CadKit.CurveKind.Circle) {
             var axis = shape.edgeAxis(), center = axis.get_origin(), radius = axis.get_radius();
             if (Math.abs(axis.get_direction().get_z()) < 1 - 1e-9
@@ -122,12 +116,10 @@ class CamExactBoundary {
             // positionAt follows increasing curve parameters; edge topology
             // can reverse tangentAt, so the axis determines the arc sign.
             var sign = axis.get_direction().get_z() > 0 ? 1.0 : -1.0;
-            result.push(Arc(
-              new Point3(center.get_x() * 0.001, center.get_y() * 0.001, depth),
+            result.push(Arc(new Point3(center.get_x() * 0.001, center.get_y() * 0.001, depth),
               radius * 0.001,
               Math.atan2(a.get_y() - center.get_y(), a.get_x() - center.get_x()),
-              sign * shape.edgeLength() / radius
-            ));
+              sign * shape.edgeLength() / radius));
           } else throw "CAM exact offset needs planar lines and arcs";
           shape.close();
         } catch (error:Dynamic) {
@@ -158,10 +150,8 @@ class CamExactBoundary {
     var remaining = edges.copy(), first = remaining.shift();
     if (first == null) throw "CAM exact offset has no edges";
     var result:Array<PathGeometry> = [first];
-    function point(edge:PathGeometry, end:Bool):Point3 return toolpathkit.geometry.GeometryTools.pointAt(
-      edge,
-      end ? toolpathkit.geometry.GeometryTools.length(edge) : 0
-    );
+    function point(edge:PathGeometry, end:Bool):Point3 return toolpathkit.geometry.GeometryTools.pointAt(edge,
+      end ? toolpathkit.geometry.GeometryTools.length(edge) : 0);
     while (remaining.length > 0) {
       var end = point(result[result.length - 1], true), match = -1, reverse = false;
       for (index in 0...remaining.length) {

@@ -17,7 +17,7 @@ class SheetMetalSmoke {
       || Math.abs(actual - expected) > tolerance) throw label + ": expected " + expected + ", got " + actual;
   }
 
-  static function diagnosis(code:String, action:Void -> Void):Void {
+  static function diagnosis(code:String, action:Void->Void):Void {
     assertions++;
     try {
       action();
@@ -55,26 +55,20 @@ class SheetMetalSmoke {
       near(BendDimensions.allowance(dimensionStock, 1.64, angles[i]), allowances[i], "allowance");
       near(BendDimensions.allowance(dimensionStock, 1.64, -angles[i]), allowances[i], "down allowance");
       near(BendDimensions.outsideSetback(2, 1.64, angles[i]), setbacks[i], "setback", 1e-8);
-      near(
-        BendDimensions.deduction(dimensionStock, 1.64, angles[i]),
+      near(BendDimensions.deduction(dimensionStock, 1.64, angles[i]),
         2 * setbacks[i] - allowances[i],
         "deduction",
-        2e-8
-      );
+        2e-8);
     }
     near(BendDimensions.leg(51.76, LengthSpec.OuterSharp, 2, 1.64, Math.PI / 2), 48.12, "published flange");
-    near(
-      48.12 + BendDimensions.allowance(dimensionStock, 1.64, Math.PI / 2) / 2,
+    near(48.12 + BendDimensions.allowance(dimensionStock, 1.64, Math.PI / 2) / 2,
       50,
       "published mould-line distance",
-      0.01
-    );
+      0.01);
     near(BendDimensions.leg(12, LengthSpec.Tangential, 2, 1.64, 3 * Math.PI / 4), 8.36, "obtuse tangential length");
-    near(
-      BendDimensions.leg(12, LengthSpec.OuterSharp, 2, 1.64, 3 * Math.PI / 4),
+    near(BendDimensions.leg(12, LengthSpec.OuterSharp, 2, 1.64, 3 * Math.PI / 4),
       3.212262632961934,
-      "obtuse sharp length"
-    );
+      "obtuse sharp length");
     near(BendDimensions.leg(10, LengthSpec.InnerSharp, 2, 1.64, -Math.PI / 2), 8.36, "down inner sharp length");
     near(BendDimensions.leg(10, LengthSpec.Leg, 2, 1.64, Math.PI), 10, "hem straight length");
     var stock = new SheetMaterial("steel", 1.5, rule, {uts: 400, yield: 250, youngs: 205000});
@@ -84,83 +78,154 @@ class SheetMetalSmoke {
     near(mechanical.youngs, 205000, "modulus in MPa");
     diagnosis("sheet.no-bend-rule", function() {
       var value = BendDimensions.allowance(new SheetMaterial("no-rule", 2), 1, 1);
-    }
-    );
+    });
     diagnosis("sheet.sharp-length-angle", function() {
       var value = BendDimensions.leg(10, LengthSpec.InnerSharp, 2, 1, Math.PI);
-    }
-    );
+    });
     diagnosis("sheet.invalid-k-table", function() {
       var value = new KFactorTable([1, 1], [0.3, 0.4]);
-    }
-    );
+    });
     diagnosis("sheet.invalid-k-table", function() {
       var value = new KFactorTable([0], [0.6]);
-    }
-    );
+    });
     diagnosis("sheet.invalid-thickness", function() {
       var value = BendDimensions.allowance(new SheetMaterial("bad-thickness", 0, rule), 1, 1);
-    }
-    );
+    });
     diagnosis("sheet.invalid-radius", function() {
       var value = BendDimensions.allowance(dimensionStock, -1, 1);
-    }
-    );
+    });
     diagnosis("sheet.invalid-angle", function() {
       var value = BendDimensions.allowance(dimensionStock, 1, Math.NaN);
-    }
-    );
+    });
     diagnosis("sheet.invalid-flange-length", function() {
       var value = BendDimensions.leg(1, LengthSpec.OuterSharp, 2, 1, Math.PI / 2);
-    }
-    );
+    });
     diagnosis("sheet.invalid-k-table", function() {
       var value = new KFactorTable([], []);
-    }
-    );
+    });
     diagnosis("sheet.invalid-radius-ratio", function() {
       var value = table.at(-1);
-    }
-    );
+    });
     diagnosis("sheet.invalid-mechanical-data", function() {
       var value = new SheetMaterial("bad", 1, rule, {uts: 200, yield: 300, youngs: 70000});
-    }
-    );
+    });
     diagnosis("sheet.invalid-grain", function() {
       var value = new SheetMaterial("bad-grain", 1, rule, null, null, null, Math.NaN);
-    }
-    );
+    });
     // Each smoke is a group: "-- --only SheetHemSmoke", "-- --list", "-- --keep-going" (haxeon.test.Shards).
-    var everything = Shards.run([
-      {name: "SheetCoreSmoke", run: () -> { assertions += SheetCoreSmoke.run(); }},
-      {name: "SheetSolidSmoke", run: () -> { assertions += SheetSolidSmoke.run(); }},
-      {name: "SheetFeatureStagingSmoke", run: () -> { assertions += SheetFeatureStagingSmoke.run(); }},
-      {name: "SheetBaseSmoke", run: () -> { assertions += SheetBaseSmoke.run(); }},
-      {name: "SheetEdgeSmoke", run: () -> { assertions += SheetEdgeSmoke.run(); }},
-      {name: "SheetFlangeGeometrySmoke", run: () -> { assertions += SheetFlangeGeometrySmoke.run(); }},
-      {name: "SheetFlangeSmoke", run: () -> { assertions += SheetFlangeSmoke.run(); }},
-      {name: "SheetOutlineBooleanSmoke", run: () -> { assertions += SheetOutlineBooleanSmoke.run(); }},
-      {name: "SheetReliefSmoke", run: () -> { assertions += SheetReliefSmoke.run(); }},
-      {name: "SheetHemSmoke", run: () -> { assertions += SheetHemSmoke.run(); }},
-      {name: "SheetRipSmoke", run: () -> { assertions += SheetRipSmoke.run(); }},
-      {name: "SheetCutSmoke", run: () -> { assertions += SheetCutSmoke.run(); }},
-      {name: "SheetBendCutSmoke", run: () -> { assertions += SheetBendCutSmoke.run(); }},
-      {name: "SheetFlatPatternSmoke", run: () -> { assertions += SheetFlatPatternSmoke.run(); }},
-      {name: "SheetDrawingSmoke", run: () -> { assertions += SheetDrawingSmoke.run(); }},
-      {name: "SheetBoundaryOriginSmoke", run: () -> { assertions += SheetBoundaryOriginSmoke.run(); }},
-      {name: "SheetChecksSmoke", run: () -> { assertions += SheetChecksSmoke.run(); }},
-      {name: "SheetBlankSmoke", run: () -> { assertions += SheetBlankSmoke.run(); }},
-      {name: "SheetAncestorSmoke", run: () -> { assertions += SheetAncestorSmoke.run(); }},
-      {name: "SheetProcessSmoke", run: () -> { assertions += SheetProcessSmoke.run(); }},
-      {name: "SheetProcessRuleSmoke", run: () -> { assertions += SheetProcessRuleSmoke.run(); }},
-      {name: "SheetStrokeSmoke", run: () -> { assertions += SheetStrokeSmoke.run(); }},
-      {name: "SheetCornerGeometrySmoke", run: () -> { assertions += SheetCornerGeometrySmoke.run(); }},
-      {name: "SheetCornerReliefSmoke", run: () -> { assertions += SheetCornerReliefSmoke.run(); }},
-      {name: "SheetCornerSmoke", run: () -> { assertions += SheetCornerSmoke.run(); }},
-      {name: "SheetCornerFeatureSmoke", run: () -> { assertions += SheetCornerFeatureSmoke.run(); }},
-      {name: "SheetNamedEdgeSmoke", run: () -> { assertions += SheetNamedEdgeSmoke.run(); }},
-      {name: "SheetHolesSmoke", run: () -> { assertions += SheetHolesSmoke.run(); }}
-    ]);
-    trace((everything ? "Sheet metal smoke passed (" : "Selected sheet metal groups passed (") + assertions + " assertions)");
+    var everything = Shards.run([{name: "SheetCoreSmoke", run: () -> {
+      assertions += SheetCoreSmoke.run();
+    }
+    },
+      {name: "SheetSolidSmoke", run: () -> {
+        assertions += SheetSolidSmoke.run();
+      }
+    },
+      {name: "SheetFeatureStagingSmoke", run: () -> {
+        assertions += SheetFeatureStagingSmoke.run();
+      }
+    },
+      {name: "SheetBaseSmoke", run: () -> {
+        assertions += SheetBaseSmoke.run();
+      }
+    },
+      {name: "SheetEdgeSmoke", run: () -> {
+        assertions += SheetEdgeSmoke.run();
+      }
+    },
+      {name: "SheetFlangeGeometrySmoke", run: () -> {
+        assertions += SheetFlangeGeometrySmoke.run();
+      }
+    },
+      {name: "SheetFlangeSmoke", run: () -> {
+        assertions += SheetFlangeSmoke.run();
+      }
+    },
+      {name: "SheetOutlineBooleanSmoke", run: () -> {
+        assertions += SheetOutlineBooleanSmoke.run();
+      }
+    },
+      {name: "SheetReliefSmoke", run: () -> {
+        assertions += SheetReliefSmoke.run();
+      }
+    },
+      {name: "SheetHemSmoke", run: () -> {
+        assertions += SheetHemSmoke.run();
+      }
+    },
+      {name: "SheetRipSmoke", run: () -> {
+        assertions += SheetRipSmoke.run();
+      }
+    },
+      {name: "SheetCutSmoke", run: () -> {
+        assertions += SheetCutSmoke.run();
+      }
+    },
+      {name: "SheetBendCutSmoke", run: () -> {
+        assertions += SheetBendCutSmoke.run();
+      }
+    },
+      {name: "SheetFlatPatternSmoke", run: () -> {
+        assertions += SheetFlatPatternSmoke.run();
+      }
+    },
+      {name: "SheetDrawingSmoke", run: () -> {
+        assertions += SheetDrawingSmoke.run();
+      }
+    },
+      {name: "SheetBoundaryOriginSmoke", run: () -> {
+        assertions += SheetBoundaryOriginSmoke.run();
+      }
+    },
+      {name: "SheetChecksSmoke", run: () -> {
+        assertions += SheetChecksSmoke.run();
+      }
+    },
+      {name: "SheetBlankSmoke", run: () -> {
+        assertions += SheetBlankSmoke.run();
+      }
+    },
+      {name: "SheetAncestorSmoke", run: () -> {
+        assertions += SheetAncestorSmoke.run();
+      }
+    },
+      {name: "SheetProcessSmoke", run: () -> {
+        assertions += SheetProcessSmoke.run();
+      }
+    },
+      {name: "SheetProcessRuleSmoke", run: () -> {
+        assertions += SheetProcessRuleSmoke.run();
+      }
+    },
+      {name: "SheetStrokeSmoke", run: () -> {
+        assertions += SheetStrokeSmoke.run();
+      }
+    },
+      {name: "SheetCornerGeometrySmoke", run: () -> {
+        assertions += SheetCornerGeometrySmoke.run();
+      }
+    },
+      {name: "SheetCornerReliefSmoke", run: () -> {
+        assertions += SheetCornerReliefSmoke.run();
+      }
+    },
+      {name: "SheetCornerSmoke", run: () -> {
+        assertions += SheetCornerSmoke.run();
+      }
+    },
+      {name: "SheetCornerFeatureSmoke", run: () -> {
+        assertions += SheetCornerFeatureSmoke.run();
+      }
+    },
+      {name: "SheetNamedEdgeSmoke", run: () -> {
+        assertions += SheetNamedEdgeSmoke.run();
+      }
+    },
+      {name: "SheetHolesSmoke", run: () -> {
+        assertions += SheetHolesSmoke.run();
+      }
+    }]);
+    trace((everything ? "Sheet metal smoke passed (" : "Selected sheet metal groups passed (") + assertions
+      + " assertions)");
   }
 }

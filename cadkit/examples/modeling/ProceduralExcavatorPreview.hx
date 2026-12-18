@@ -21,15 +21,25 @@ class ProceduralExcavatorPreview {
         var component = components[index];
         var mesh = component.part.shape.tessellateRelative();
         var color = colors[index % colors.length];
-        parts.push({id: "excavator/" + component.name,
-          name: component.name, red: color[0], green: color[1], blue: color[2],
-          materialId: "painted", vertexCount: mesh.vertexCount, indexCount: mesh.indexCount, vertices: mesh.vertices,
-          normals: mesh.normals, indices: mesh.indices, edgeSegments: mesh.edgeSegments, edgeIds: mesh.edgeIds,
+        parts.push({
+          id: "excavator/" + component.name,
+          name: component.name,
+          red: color[0],
+          green: color[1],
+          blue: color[2],
+          materialId: "painted",
+          vertexCount: mesh.vertexCount,
+          indexCount: mesh.indexCount,
+          vertices: mesh.vertices,
+          normals: mesh.normals,
+          indices: mesh.indices,
+          edgeSegments: mesh.edgeSegments,
+          edgeIds: mesh.edgeIds,
           faceDescriptors: cadkit.parametric.GeometricConnectors.describeFaces(component.part.shape),
           faceRanges: [for (range in mesh.faceRanges) {
-          faceIndex:range.faceIndex, firstIndex:range.firstIndex, indexCount:range.indexCount
-        }
-        ]});
+            faceIndex: range.faceIndex, firstIndex: range.firstIndex, indexCount: range.indexCount
+          }]
+        });
       }
       var result = SceneArtifact.encode({
         lengthUnit: "mm",
@@ -48,5 +58,4 @@ class ProceduralExcavatorPreview {
 }
 
 // The Haxeon compiler also emits a module entry function.
-function main():Void {
-}
+function main():Void {}

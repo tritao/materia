@@ -18,12 +18,10 @@ class ToolServiceModule extends MachineComponent {
   public final height:Float = 18;
   public function new(spec:ToolServiceSpec, outlets:Int = 1) {
     if (spec == null || outlets < 1 || outlets > 2) throw "Tool service module needs a contract and one or two outlets";
-    super(
-      numberFor(spec, outlets),
+    super(numberFor(spec, outlets),
       outlets == 1 ? "Provisional wrist power/data socket" : "Provisional passive dual-gripper junction",
       "aluminium 6061",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.spec = spec;
     this.outlets = outlets;
@@ -50,11 +48,9 @@ class ToolServiceModule extends MachineComponent {
     });
     for (i in 1...outlets + 1) {
       var y = outlets == 1 ? 0.0 : (i == 1 ? -11.0 : 11.0);
-      addConnector(
-        'outlet$i',
+      addConnector('outlet$i',
         Mount,
-        AssemblyFrames.fromRotationMatrix(width / 2, y, 10, [0, 0, 1, -1, 0, 0, 0, -1, 0])
-      );
+        AssemblyFrames.fromRotationMatrix(width / 2, y, 10, [0, 0, 1, -1, 0, 0, 0, -1, 0]));
       addPort({
         name: 'power$i',
         kind: ElectricalPower,
@@ -76,58 +72,51 @@ class ToolServiceModule extends MachineComponent {
     }
   }
   static function numberFor(spec:ToolServiceSpec, outlets:Int):String {
-    var key = haxe.Json.stringify([spec.connectorKey, spec.protocol,
+    var key = haxe.Json.stringify([
+      spec.connectorKey,
+      spec.protocol,
       machinekit.component.ComponentNumberKey.encode(spec.voltage),
       machinekit.component.ComponentNumberKey.encode(spec.totalCurrent),
-      machinekit.component.ComponentNumberKey.encode(spec.branchCurrent), Std.string(spec.pins), Std.string(outlets)]);
+      machinekit.component.ComponentNumberKey.encode(spec.branchCurrent),
+      Std.string(spec.pins),
+      Std.string(outlets)
+    ]);
     return machinekit.component.PartNumbers.geometry("TOOL-SERVICE", outlets == 1 ? "SOCKET" : "JUNCTION", key);
   }
   /** Explicit circuit budget check; the generic port graph alone does not check current. */
   public function checkLoads(sourceVoltage:Float,
-    sourceCurrent:Float, loads:Array<ToolServiceSpec.ToolServiceLoad>):Float {
+      sourceCurrent:Float, loads:Array<ToolServiceSpec.ToolServiceLoad>):Float {
     if (loads == null || loads.length > outlets) throw "More tool loads than module outlets";
-    return new ToolServiceSpec(
-      spec.voltage,
+    return new ToolServiceSpec(spec.voltage,
       spec.totalCurrent,
       outletCurrent,
       spec.protocol,
       spec.connectorKey,
-      spec.pins
-    ).checkLoads(
-      sourceVoltage,
+      spec.pins).checkLoads(sourceVoltage,
       sourceCurrent,
-      loads
-    );
+      loads);
   }
   /** Budget the single wrist outlet feeding downstream devices through a passive junction.
       Addresses belong to leaf devices; the junction itself has no Modbus address. */
-  public function checkPassThrough(
-    sourceVoltage:Float,
-    sourceCurrent:Float,
-    loads:Array<ToolServiceSpec.ToolServiceLoad>
-  ):Float {
+  public function checkPassThrough(sourceVoltage:Float,
+      sourceCurrent:Float,
+      loads:Array<ToolServiceSpec.ToolServiceLoad>):Float {
     if (outlets != 1) throw "Pass-through budget is for the single wrist outlet";
-    return new ToolServiceSpec(
-      spec.voltage,
+    return new ToolServiceSpec(spec.voltage,
       spec.totalCurrent,
       outletCurrent,
       spec.protocol,
       spec.connectorKey,
-      spec.pins
-    ).checkLoads(
-      sourceVoltage,
+      spec.pins).checkLoads(sourceVoltage,
       sourceCurrent,
-      loads
-    );
+      loads);
   }
   /** Check the complete downstream load list against the actual wired source and
       every service-module shared rating on the power path. External boundaries
       are intentionally unrated until a real ElectricalSource is connected. */
-  public function checkWiredLoads(
-    assembly:machinekit.assembly.MachineAssembly,
-    instance:String,
-    loads:Array<ToolServiceSpec.ToolServiceLoad>
-  ):Float {
+  public function checkWiredLoads(assembly:machinekit.assembly.MachineAssembly,
+      instance:String,
+      loads:Array<ToolServiceSpec.ToolServiceLoad>):Float {
     var upstream = assembly.upstream(instance, "powerIn");
     if (upstream.external) throw "Tool circuit has an unrated external power boundary";
     var source:machinekit.motion.ElectricalSource = null;
@@ -151,8 +140,7 @@ class ToolServiceModule extends MachineComponent {
   }
   static final recipe = new machinekit.cache.Once<machinekit.component.ComponentType>();
   public static function recipeType():machinekit.component.ComponentType {
-    return recipe.get(() -> new machinekit.component.ComponentType(
-      "machinekit.robotics.tool-service-module",
+    return recipe.get(() -> new machinekit.component.ComponentType("machinekit.robotics.tool-service-module",
       [
         machinekit.component.ComponentRecipeSupport.scalar("voltage", 24, 0.001),
         machinekit.component.ComponentRecipeSupport.scalar("totalCurrent", 5, 0.001),
@@ -163,59 +151,36 @@ class ToolServiceModule extends MachineComponent {
         machinekit.component.ComponentRecipeSupport.count("outlets", 1)
       ],
       fromRecipe,
-      true
-    ).numbered(v -> fromRecipe(v).designation));
+      true).numbered(v -> fromRecipe(v).designation));
   }
   static function fromRecipe(v:machinekit.component.ComponentValues):ToolServiceModule {
-    return new ToolServiceModule(
-        new ToolServiceSpec(
-          v.number("voltage"),
-          v.number("totalCurrent"),
-          v.number("branchCurrent"),
-          v.token("protocol"),
-          v.token("connectorKey"),
-          v.integer("pins")
-        ),
-        v.integer("outlets")
-      );
+    return new ToolServiceModule(new ToolServiceSpec(v.number("voltage"),
+      v.number("totalCurrent"),
+      v.number("branchCurrent"),
+      v.token("protocol"),
+      v.token("connectorKey"),
+      v.integer("pins")),
+      v.integer("outlets"));
   }
   override public function componentType():Null<machinekit.component.ComponentType> return recipeType();
-  override public function values():machinekit
-    .component.ComponentValues return new machinekit.component.ComponentValues().setNumber(
-      "voltage",
-      spec.voltage
-    ).setNumber(
-      "totalCurrent",
-      spec.totalCurrent
-    ).setNumber(
-      "branchCurrent",
-      spec.branchCurrent
-    ).setToken(
-      "protocol",
-      spec.protocol
-    ).setToken(
-      "connectorKey",
-      spec.connectorKey
-    ).setInteger(
-      "pins",
-      spec.pins
-    ).setInteger(
-      "outlets",
-      outlets
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+  override public function values():machinekit.component.ComponentValues return new machinekit.component
+    .ComponentValues().setNumber("voltage",
+    spec.voltage).setNumber("totalCurrent",
+    spec.totalCurrent).setNumber("branchCurrent",
+    spec.branchCurrent).setToken("protocol",
+    spec.protocol).setToken("connectorKey",
+    spec.connectorKey).setInteger("pins",
+    spec.pins).setInteger("outlets",
+    outlets).setToken("material",
+    materialSpec());
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var parts = [Solids.named(Part.box(width, depth, height), "body")];
     parts.push(Solids.named(Part.cylinderAlong(6, new Vector(-width / 2 - 8, 0, 10), Vector.X(), 9), "inlet"));
-    for (i in 1...outlets + 1) parts.push(Solids.named(Part.cylinderAlong(
-      6,
+    for (i in 1...outlets + 1) parts.push(Solids.named(Part.cylinderAlong(6,
       new Vector(width / 2 - 1, outlets == 1 ? 0 : (i == 1 ? -11 : 11), 10),
       Vector.X(),
-      9
-    ), "outlet" + i));
+      9), "outlet" + i));
     var tools:Array<Part> = [];
     var bolt = 0;
     for (x in [-10.0, 10.0]) for (y in [-9.0, 9.0]) {
@@ -225,12 +190,10 @@ class ToolServiceModule extends MachineComponent {
     }
     // Visible connector bores distinguish socket envelopes from solid cable ends.
     tools.push(Solids.named(Part.cylinderAlong(4, new Vector(-width / 2 - 8.1, 0, 10), Vector.X(), 5), "inlet-bore"));
-    for (i in 1...outlets + 1) tools.push(Solids.named(Part.cylinderAlong(
-      4,
+    for (i in 1...outlets + 1) tools.push(Solids.named(Part.cylinderAlong(4,
       new Vector(width / 2 + 3, outlets == 1 ? 0 : (i == 1 ? -11 : 11), 10),
       Vector.X(),
-      5.1
-    ), "outlet-bore" + i));
+      5.1), "outlet-bore" + i));
     return Solids.cut(Solids.union(parts), tools);
   }
 }

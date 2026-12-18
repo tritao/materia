@@ -11,15 +11,13 @@ class BendSequenceFailure {
   public final orientation:Null<BendOrientation>;
   public final gaugeEdge:Null<GaugeEdge>;
   public final grip:Null<SheetGrip>;
-  public function new(
-    completed:Array<Int>,
-    bend:Int,
-    station:String,
-    diagnosis:SheetDiagnosis,
-    ?orientation:BendOrientation,
-    ?gaugeEdge:GaugeEdge,
-    ?grip:SheetGrip
-  ) {
+  public function new(completed:Array<Int>,
+      bend:Int,
+      station:String,
+      diagnosis:SheetDiagnosis,
+      ?orientation:BendOrientation,
+      ?gaugeEdge:GaugeEdge,
+      ?grip:SheetGrip) {
     done = completed.copy();
     this.bend = bend;
     this.station = station;

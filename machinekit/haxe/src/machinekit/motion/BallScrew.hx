@@ -12,14 +12,12 @@ class BallScrew extends LeadScrew {
   /** Assumed machined bearing journals, shared by support and coupling placement. */
   /** Assumed SFU1605 race root; not a formula for other nominal sizes. */
   public static inline var RACE_ROOT_DIAMETER:Float = 13;
-  public static function race():LeadScrewThread return new LeadScrewThread(
-    Ball,
+  public static function race():LeadScrewThread return new LeadScrewThread(Ball,
     16,
     5,
     1,
     RightHand,
-    RACE_ROOT_DIAMETER
-  );
+    RACE_ROOT_DIAMETER);
   public static inline var JOURNAL_DIAMETER:Float = 12;
   public static inline var JOURNAL_LENGTH:Float = 25;
   public static inline var INPUT_JOURNAL_LENGTH:Float = 50;
@@ -28,7 +26,8 @@ class BallScrew extends LeadScrew {
   public final outputJournalLength:Float;
   /** Procurement requirement only; ground does not certify a lead-error grade. */
   public final ground:Bool;
-  public function new(length:Float, inputJournalLength:Float = INPUT_JOURNAL_LENGTH, ground:Bool = false, outputJournalLength:Float = JOURNAL_LENGTH) {
+  public function new(length:Float, inputJournalLength:Float = INPUT_JOURNAL_LENGTH, ground:Bool = false,
+      outputJournalLength:Float = JOURNAL_LENGTH) {
     super(race(), length);
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.inputJournalLength = inputJournalLength;
@@ -63,14 +62,25 @@ class BallScrew extends LeadScrew {
    * The race between turned reference journals, one half-section: the input journal chamfered and relieved at the race, the output
    * journal with its retaining-ring groove. The stiffness model keeps the journals' nominal section, which is the envelope.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:machinekit.component.ComponentDetail):Null<cadkit.parametric.Feature> {
-    var j = JOURNAL_DIAMETER / 2, input = inputJournalLength, output = totalLength - outputJournalLength, end = totalLength;
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:machinekit.component.ComponentDetail):Null<cadkit.parametric.Feature> {
+    var j = JOURNAL_DIAMETER / 2,
+      input = inputJournalLength,
+      output = totalLength - outputJournalLength,
+      end = totalLength;
     var race = thread.screwDiameter / 2;
-    if (detail == Envelope) return threadedRace(b, LeadScrew.turnedSections([{r: j, z1: input, name: "input-journal"}, {r: race, z1: output,
-      name: "race"}, {r: j, z1: end, name: "output-journal"}]).turned(b), detail);
-    var section = new cadkit.parametric.recording.Outline(0, 0).line(5.4, 0).line(6.0, 0.6).to("input-journal", 6.0, input - 1.2).line(5.7, input - 0.8)
-      .line(5.7, input).line(race, input).to("race", race, output).line(5.7, output).line(5.7, output + 0.8).line(6.0, output + 1.2)
-      .to("output-journal", 6.0, end - 4.2).line(5.6, end - 4.2).to("ring-groove", 5.6, end - 3.2).line(6.0, end - 3.2).line(6.0, end - 0.6)
+    if (detail == Envelope) return threadedRace(b, LeadScrew.turnedSections([
+      {r: j, z1: input, name: "input-journal"},
+      {r: race, z1: output,
+        name: "race"},
+      {r: j, z1: end, name: "output-journal"}
+    ]).turned(b), detail);
+    var section = new cadkit.parametric.recording.Outline(0, 0).line(5.4, 0).line(6.0, 0.6).to("input-journal", 6.0,
+      input - 1.2).line(5.7, input - 0.8)
+      .line(5.7, input).line(race, input).to("race", race, output).line(5.7, output).line(5.7, output + 0.8).line(6.0,
+      output + 1.2)
+      .to("output-journal", 6.0, end - 4.2).line(5.6, end - 4.2).to("ring-groove", 5.6, end - 3.2).line(6.0,
+      end - 3.2).line(6.0, end - 0.6)
       .line(5.4, end).line(0, end).close();
     return threadedRace(b, section.turned(b), detail);
   }
@@ -81,40 +91,35 @@ class BallScrew extends LeadScrew {
 
   static final ballRecipe = new machinekit.cache.Once<ComponentType>();
   public static function ballRecipeType():ComponentType {
-    return ballRecipe.get(() -> new ComponentType(
-      "machinekit.motion.ball-screw",
+    return ballRecipe.get(() -> new ComponentType("machinekit.motion.ball-screw",
       [
         ComponentRecipeSupport.length("length", 400),
         ComponentRecipeSupport.length("inputJournalLength", INPUT_JOURNAL_LENGTH),
         ComponentRecipeSupport.flag("ground", false),
         ComponentRecipeSupport.length("outputJournalLength", JOURNAL_LENGTH)
       ],
-      v -> new BallScrew(v.number("length"), v.number("inputJournalLength"), v.boolean("ground"), v.number("outputJournalLength"))
-    ).numbered(v -> 'SFU1605-L${Dimension.format(v.number("length"))}-J${Dimension.format(v.number("inputJournalLength"))}-'
-      + (v.number("outputJournalLength") == JOURNAL_LENGTH ? "" : 'F${Dimension.format(v.number("outputJournalLength"))}-')
+      v -> new BallScrew(v.number("length"), v.number("inputJournalLength"), v.boolean("ground"),
+      v.number("outputJournalLength")))
+      .numbered(v -> 'SFU1605-L${Dimension.format(v.number("length"))}-J${Dimension.format(v.number("inputJournalLength"))}-'
+      + (v.number("outputJournalLength") == JOURNAL_LENGTH
+      ? "" : 'F${Dimension.format(v.number("outputJournalLength"))}-')
       + (v.boolean("ground") ? "GROUND" : "UNSPEC")).procured(_ -> Buy(null, null, null)).requiring(v -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("diameter", "mm", null, null, 16),
         machinekit.component.Procurement.ProcurementCodec.requirement("lead", "mm", null, null, 5),
         machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, v.number("length")),
-        machinekit.component.Procurement.ProcurementCodec.requirement("inputJournalLength", "mm", null, null, v.number("inputJournalLength")),
+        machinekit.component.Procurement.ProcurementCodec.requirement("inputJournalLength", "mm", null, null,
+          v.number("inputJournalLength")),
         machinekit.component.Procurement.ProcurementCodec.choice("ground", v.boolean("ground") ? "true" : "false")
       ].concat(v.number("outputJournalLength") == JOURNAL_LENGTH ? [] : [
-        machinekit.component.Procurement.ProcurementCodec.requirement("outputJournalLength", "mm", null, null, v.number("outputJournalLength"))
+        machinekit.component.Procurement.ProcurementCodec.requirement("outputJournalLength", "mm", null, null,
+          v.number("outputJournalLength"))
       ])));
   }
   override public function componentType():Null<ComponentType> return ballRecipeType();
   override public function values():ComponentValues return new ComponentValues().setNumber("length",
-    totalLength).setNumber(
-      "inputJournalLength",
-      inputJournalLength
-    ).setNumber(
-      "outputJournalLength",
-      outputJournalLength
-    ).setBoolean(
-      "ground",
-      ground
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    totalLength).setNumber("inputJournalLength",
+    inputJournalLength).setNumber("outputJournalLength",
+    outputJournalLength).setBoolean("ground",
+    ground).setToken("material",
+    materialSpec());
 }

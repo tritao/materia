@@ -19,13 +19,13 @@ private typedef SketchFixture = {
   var name:String;
   /** The correct classification, e.g. "fully-constrained dof=0"; with " ids=…" the constraints it names too. */
   var expected:String;
-  var build:Void -> ConstrainedSketch;
+  var build:Void->ConstrainedSketch;
 }
 
 private typedef AssemblyFixture = {
   var name:String;
   var expected:String;
-  var build:Void -> AssemblyDefinition;
+  var build:Void->AssemblyDefinition;
   var dependent:Array<String>;
 }
 
@@ -58,37 +58,43 @@ class DiagnosisInvarianceSmoke {
   // ---- Sketches -------------------------------------------------------------------------------------------
 
   static function sketchFixtures():Array<SketchFixture> {
-    return [{name: "rectangle", expected: "fully-constrained dof=0", build: () -> rectangle(true, null)}, {
-      name: "rectangle-open",
-      expected: "under-constrained dof=1",
-      build: () -> rectangle(false, null)
-    }, {
-      name: "rectangle-redundant",
-      expected: "redundant dof=0 ids=top-length,v0,v1,width",
-      build: () -> rectangle(true, 10)
-    }, {
-      name: "rectangle-conflict",
-      expected: "conflicting ids=top-length,v0,v1,width",
-      build: () -> rectangle(true, 12)
-    }, {
-      name: "two-rectangles-redundant",
-      expected: "redundant dof=0 ids=a.top-length,a.v0,a.v1,a.width,b.top-length,b.v0,b.v1,b.width",
-      build: twoRedundantRectangles
-    },
-    // Generically fully constrained; at this solution the two circles C lies on touch, so the local
-    // Jacobian loses a rank the design does not.
-    {name: "touching-circles", expected: "fully-constrained dof=0", build: () -> touchingCircles(false)},
-    // The same, authored exactly on the singular pose: the solve starts there and never leaves.
-    {name: "touching-circles-exact", expected: "fully-constrained dof=0", build: () -> touchingCircles(true)},
-    // Parallelism is transitive only on the shape itself: a witness pose must keep this dependency.
-    {name: "parallel-lines", expected: "redundant dof=10 ids=p12,p13,p23", build: parallelLines},];
+    return [
+      {name: "rectangle", expected: "fully-constrained dof=0", build: () -> rectangle(true, null)},
+      {
+        name: "rectangle-open",
+        expected: "under-constrained dof=1",
+        build: () -> rectangle(false, null)
+      },
+      {
+        name: "rectangle-redundant",
+        expected: "redundant dof=0 ids=top-length,v0,v1,width",
+        build: () -> rectangle(true, 10)
+      },
+      {
+        name: "rectangle-conflict",
+        expected: "conflicting ids=top-length,v0,v1,width",
+        build: () -> rectangle(true, 12)
+      },
+      {
+        name: "two-rectangles-redundant",
+        expected: "redundant dof=0 ids=a.top-length,a.v0,a.v1,a.width,b.top-length,b.v0,b.v1,b.width",
+        build: twoRedundantRectangles
+      },
+      // Generically fully constrained; at this solution the two circles C lies on touch, so the local
+      // Jacobian loses a rank the design does not.
+      {name: "touching-circles", expected: "fully-constrained dof=0", build: () -> touchingCircles(false)},
+      // The same, authored exactly on the singular pose: the solve starts there and never leaves.
+      {name: "touching-circles-exact", expected: "fully-constrained dof=0", build: () -> touchingCircles(true)},
+      // Parallelism is transitive only on the shape itself: a witness pose must keep this dependency.
+      {name: "parallel-lines", expected: "redundant dof=10 ids=p12,p13,p23", build: parallelLines},
+    ];
   }
 
   static function checkSketch(fixture:SketchFixture, failures:Array<String>):Void {
     var base = sketchSummary(fixture.build());
     if ((fixture.expected.indexOf(" ids=") >= 0 ? base : classification(base))
       != fixture.expected) failures.push('${fixture.name}/expected: want ${fixture.expected}, got $base');
-    var transforms:Array<{name:String, apply:ConstrainedSketch -> ConstrainedSketch}> = [
+    var transforms:Array<{name:String, apply:ConstrainedSketch->ConstrainedSketch}> = [
       {name: "scale-1e-6", apply: s -> transformSketch(s, 1e-6, 0, 0, 0, false, 0)},
       {name: "scale-1e6", apply: s -> transformSketch(s, 1e6, 0, 0, 0, false, 0)},
       {name: "translate", apply: s -> transformSketch(s, 1, 1234.5, -678.9, 0, false, 0)},
@@ -121,8 +127,8 @@ class DiagnosisInvarianceSmoke {
 
   /** Degeneracy belongs to a pose, so it is checked directly rather than through the invariant summary. */
   static function checkDegenerateFlag(failures:Array<String>):Void {
-    if (!touchingCircles(true).solve().diagnostic.degenerate) failures
-      .push("touching-circles-exact/degenerate-flag: the singular pose is not reported degenerate");
+    if (!touchingCircles(true).solve().diagnostic.degenerate)
+      failures.push("touching-circles-exact/degenerate-flag: the singular pose is not reported degenerate");
     if (touchingCircles(false).solve()
       .diagnostic.degenerate) failures.push("touching-circles/degenerate-flag: a regular pose is reported degenerate");
     if (rectangle(true, 10).solve().diagnostic
@@ -157,49 +163,30 @@ class DiagnosisInvarianceSmoke {
   }
 
   static function addRectangle(sketch:ConstrainedSketch,
-    closed:Bool, topLength:Null<Float>, prefix:String, dx:Float):Void {
+      closed:Bool, topLength:Null<Float>, prefix:String, dx:Float):Void {
     var p = [for (i in 0...4) prefix + "p" + i];
     sketch.addPoint(new SketchPoint(p[0],
-      dx + 0.2, -0.1)).addPoint(new SketchPoint(p[1], dx + 9.7, 0.3)).addPoint(new SketchPoint(
-        p[2],
-        dx + 10.4,
-        5.1
-      )).addPoint(new SketchPoint(
-        p[3],
-        dx - 0.3,
-        4.8
-      ));
-    sketch.addEntity(SketchEntity.line(prefix + "bottom", p[0], p[1])).addEntity(SketchEntity.line(
-      prefix + "right",
+      dx + 0.2, -0.1)).addPoint(new SketchPoint(p[1], dx + 9.7, 0.3)).addPoint(new SketchPoint(p[2],
+      dx + 10.4,
+      5.1)).addPoint(new SketchPoint(p[3],
+      dx - 0.3,
+      4.8));
+    sketch.addEntity(SketchEntity.line(prefix + "bottom", p[0], p[1])).addEntity(SketchEntity.line(prefix + "right",
       p[1],
-      p[2]
-    )).addEntity(SketchEntity.line(
-      prefix + "top",
+      p[2])).addEntity(SketchEntity.line(prefix + "top",
       p[2],
-      p[3]
-    )).addEntity(SketchEntity.line(
-      prefix + "left",
+      p[3])).addEntity(SketchEntity.line(prefix + "left",
       p[3],
-      p[0]
-    ));
-    sketch.addConstraint(SketchConstraint.fixed(prefix + "origin", p[0])).addConstraint(SketchConstraint.horizontal(
-      prefix + "h0",
-      prefix + "bottom"
-    )).addConstraint(SketchConstraint.horizontal(
-      prefix + "h1",
-      prefix + "top"
-    )).addConstraint(SketchConstraint.vertical(
-      prefix + "v0",
-      prefix + "right"
-    )).addConstraint(SketchConstraint.vertical(
-      prefix + "v1",
-      prefix + "left"
-    )).addConstraint(SketchConstraint.distance(
-      prefix + "width",
+      p[0]));
+    sketch.addConstraint(SketchConstraint.fixed(prefix + "origin",
+      p[0])).addConstraint(SketchConstraint.horizontal(prefix + "h0",
+      prefix + "bottom")).addConstraint(SketchConstraint.horizontal(prefix + "h1",
+      prefix + "top")).addConstraint(SketchConstraint.vertical(prefix + "v0",
+      prefix + "right")).addConstraint(SketchConstraint.vertical(prefix + "v1",
+      prefix + "left")).addConstraint(SketchConstraint.distance(prefix + "width",
       p[0],
       p[1],
-      10
-    ));
+      10));
     if (closed) sketch.addConstraint(SketchConstraint.distance(prefix + "height", p[1], p[2], 5));
     if (topLength != null) sketch.addConstraint(SketchConstraint.distance(prefix + "top-length",
       p[2], p[3], topLength));
@@ -220,22 +207,17 @@ class DiagnosisInvarianceSmoke {
     else sketch.addPoint(new SketchPoint("b", 9.8, 0.2)).addPoint(new SketchPoint("c", 5.1, 0.6));
     sketch.addEntity(SketchEntity.line("ab", "a", "b"));
     sketch.addConstraint(SketchConstraint.fixed("origin",
-      "a")).addConstraint(SketchConstraint.horizontal("level", "ab")).addConstraint(SketchConstraint.distance(
-        "ab-length",
-        "a",
-        "b",
-        10
-      )).addConstraint(SketchConstraint.distance(
-        "ac-length",
-        "a",
-        "c",
-        5
-      )).addConstraint(SketchConstraint.distance(
-        "bc-length",
-        "b",
-        "c",
-        5
-      ));
+      "a")).addConstraint(SketchConstraint.horizontal("level",
+      "ab")).addConstraint(SketchConstraint.distance("ab-length",
+      "a",
+      "b",
+      10)).addConstraint(SketchConstraint.distance("ac-length",
+      "a",
+      "c",
+      5)).addConstraint(SketchConstraint.distance("bc-length",
+      "b",
+      "c",
+      5));
     return sketch;
   }
 
@@ -244,22 +226,16 @@ class DiagnosisInvarianceSmoke {
     var sketch = new ConstrainedSketch();
     var ends = [[0.0, 0.0, 10.0, 1.0], [0.0, 3.0, 9.0, 4.2], [1.0, 7.0, 11.0, 7.8]];
     for (i in 0...3) {
-      sketch.addPoint(new SketchPoint('s$i', ends[i][0], ends[i][1])).addPoint(new SketchPoint(
-        'e$i',
+      sketch.addPoint(new SketchPoint('s$i', ends[i][0], ends[i][1])).addPoint(new SketchPoint('e$i',
         ends[i][2],
-        ends[i][3]
-      ));
+        ends[i][3]));
       sketch.addEntity(SketchEntity.line('l$i', 's$i', 'e$i'));
     }
-    sketch.addConstraint(SketchConstraint.parallel("p12", "l0", "l1")).addConstraint(SketchConstraint.parallel(
-      "p23",
+    sketch.addConstraint(SketchConstraint.parallel("p12", "l0", "l1")).addConstraint(SketchConstraint.parallel("p23",
       "l1",
-      "l2"
-    )).addConstraint(SketchConstraint.parallel(
-      "p13",
+      "l2")).addConstraint(SketchConstraint.parallel("p13",
       "l0",
-      "l2"
-    ));
+      "l2"));
     return sketch;
   }
 
@@ -269,15 +245,13 @@ class DiagnosisInvarianceSmoke {
 		each point by a small deterministic offset of `perturbation` (in the
 		sketch's own units, before scaling).
 	*/
-  static function transformSketch(
-    source:ConstrainedSketch,
-    scale:Float,
-    dx:Float,
-    dy:Float,
-    angle:Float,
-    reverse:Bool,
-    perturbation:Float
-  ):ConstrainedSketch {
+  static function transformSketch(source:ConstrainedSketch,
+      scale:Float,
+      dx:Float,
+      dy:Float,
+      angle:Float,
+      reverse:Bool,
+      perturbation:Float):ConstrainedSketch {
     var result = new ConstrainedSketch(source.plane, source.units, source.settings);
     var cos = Math.cos(angle), sin = Math.sin(angle);
     var points = source.points(), entities = source.entities(), constraints = source.constraints();
@@ -298,92 +272,98 @@ class DiagnosisInvarianceSmoke {
       case "circle":
         SketchEntity.circle(entity.id, entity.first, entity.radius * scale, entity.construction);
       case "arc":
-        SketchEntity.arc(
-          entity.id,
+        SketchEntity.arc(entity.id,
           entity.first,
           entity.radius * scale,
           entity.startAngle + angle,
           entity.endAngle + angle,
           entity.clockwise,
-          entity.construction
-        );
+          entity.construction);
       default:
         entity;
-    }
-    );
+    });
     for (constraint in constraints) result.addConstraint(constraint.kind == "distance"
-      || constraint.kind == "radius" ? SketchConstraint.raw(
-        constraint.id,
-        constraint.kind,
-        constraint.first,
-        constraint.second,
-        constraint.third,
-        constraint.value * scale
-      ) : constraint);
+      || constraint.kind == "radius" ? SketchConstraint.raw(constraint.id,
+      constraint.kind,
+      constraint.first,
+      constraint.second,
+      constraint.third,
+      constraint.value * scale) : constraint);
     return result;
   }
 
   // ---- Assemblies -----------------------------------------------------------------------------------------
 
   static function assemblyFixtures():Array<AssemblyFixture> {
-    return [{
-      name: "four-bar",
-      expected: "converged dof=0",
-      dependent: ["coupler", "rocker"],
-      build: () -> AssemblyLoopSmoke.fourBarDefinition(2200, null, null, 1.4)
-    },
-    // Coupler and rocker collinear at the only closed pose: generically rigid, locally singular.
-    {name: "four-bar-toggle", expected: "converged dof=0", dependent: ["coupler", "rocker"], build: toggleFourBar}, {
-      name: "slider-crank",
-      expected: "converged dof=0",
-      dependent: ["rod", "slide"],
-      build: AssemblyLoopSmoke.sliderCrankDefinition
-    }, {
-      name: "four-bar-impossible",
-      expected: "conflicting",
-      dependent: ["coupler", "rocker"],
-      build: () -> AssemblyLoopSmoke.fourBarDefinition(5000, null, null, 1.4)
-    },
-    // Planar linkages built from 3D revolute closures: their out-of-plane rows are redundant by design.
-    {
-      name: "excavator",
-      expected: "converged dof=0",
-      dependent: excavatorDependent(),
-      build: ProceduralExcavatorAssembly.buildDefinition
-    },];
+    return [
+      {
+        name: "four-bar",
+        expected: "converged dof=0",
+        dependent: ["coupler", "rocker"],
+        build: () -> AssemblyLoopSmoke.fourBarDefinition(2200, null, null, 1.4)
+      },
+      // Coupler and rocker collinear at the only closed pose: generically rigid, locally singular.
+      {name: "four-bar-toggle", expected: "converged dof=0", dependent: ["coupler", "rocker"], build: toggleFourBar},
+      {
+        name: "slider-crank",
+        expected: "converged dof=0",
+        dependent: ["rod", "slide"],
+        build: AssemblyLoopSmoke.sliderCrankDefinition
+      },
+      {
+        name: "four-bar-impossible",
+        expected: "conflicting",
+        dependent: ["coupler", "rocker"],
+        build: () -> AssemblyLoopSmoke.fourBarDefinition(5000, null, null, 1.4)
+      },
+      // Planar linkages built from 3D revolute closures: their out-of-plane rows are redundant by design.
+      {
+        name: "excavator",
+        expected: "converged dof=0",
+        dependent: excavatorDependent(),
+        build: ProceduralExcavatorAssembly.buildDefinition
+      },
+    ];
   }
 
   static function checkAssembly(fixture:AssemblyFixture, failures:Array<String>):Void {
     var base = assemblySummary(fixture.build(), fixture.dependent, 0);
     if (classification(base)
       != fixture.expected) failures.push('${fixture.name}/expected: want ${fixture.expected}, got $base');
-    var transforms:Array<{name:String, apply:AssemblyDefinition -> AssemblyDefinition, seed:Float}> = [{
-      name: "scale-1e-6",
-      apply: d -> transformAssembly(d, 1e-6, AssemblyFrames.identity(), false),
-      seed: 0
-    },
-    // Assembly positions are capped at 1e9 units by the schema, so the upward scale stops at 1e5.
-    {name: "scale-1e5", apply: d -> transformAssembly(d, 1e5, AssemblyFrames.identity(), false), seed: 0}, {
-      name: "translate",
-      apply: d -> transformAssembly(d, 1, AssemblyFrames.translation(1234.5, -678.9, 42), false),
-      seed: 0
-    }, {
-      name: "rotate",
-      apply: d -> transformAssembly(d, 1, rotation(0.3, 0.8, 0.52, 0.7), false),
-      seed: 0
-    }, {
-      name: "reorder",
-      apply: d -> transformAssembly(d, 1, AssemblyFrames.identity(), true),
-      seed: 0
-    }, {
-      name: "codec",
-      apply: d -> AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(d)),
-      seed: 0
-    }, {
-      name: "perturb",
-      apply: d -> d,
-      seed: 0.01
-    },];
+    var transforms:Array<{name:String, apply:AssemblyDefinition->AssemblyDefinition, seed:Float}> = [
+      {
+        name: "scale-1e-6",
+        apply: d -> transformAssembly(d, 1e-6, AssemblyFrames.identity(), false),
+        seed: 0
+      },
+      // Assembly positions are capped at 1e9 units by the schema, so the upward scale stops at 1e5.
+      {name: "scale-1e5", apply: d -> transformAssembly(d, 1e5, AssemblyFrames.identity(), false), seed: 0},
+      {
+        name: "translate",
+        apply: d -> transformAssembly(d, 1, AssemblyFrames.translation(1234.5, -678.9, 42), false),
+        seed: 0
+      },
+      {
+        name: "rotate",
+        apply: d -> transformAssembly(d, 1, rotation(0.3, 0.8, 0.52, 0.7), false),
+        seed: 0
+      },
+      {
+        name: "reorder",
+        apply: d -> transformAssembly(d, 1, AssemblyFrames.identity(), true),
+        seed: 0
+      },
+      {
+        name: "codec",
+        apply: d -> AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(d)),
+        seed: 0
+      },
+      {
+        name: "perturb",
+        apply: d -> d,
+        seed: 0.01
+      },
+    ];
     for (transform in transforms) {
       var summary = assemblySummary(transform.apply(fixture.build()), fixture.dependent, transform.seed);
       if (summary != base) failures.push('${fixture.name}/${transform.name}: $summary, untransformed $base');
@@ -395,11 +375,9 @@ class DiagnosisInvarianceSmoke {
   }
 
   static function assemblySummary(definition:AssemblyDefinition,
-    dependent:Array<String>, seed:Float):String return assemblyStateSummary(
-      new AssemblyState(definition),
-      dependent,
-      seed
-    );
+      dependent:Array<String>, seed:Float):String return assemblyStateSummary(new AssemblyState(definition),
+    dependent,
+    seed);
 
   /** "status dof=N ids=a,b"; `seed` nudges every dependent coordinate before solving. */
   static function assemblyStateSummary(state:AssemblyState, dependent:Array<String>, seed:Float):String {
@@ -422,8 +400,8 @@ class DiagnosisInvarianceSmoke {
   }
 
   /** Derived from the driven hinges (a hand-written list here once missed the cylinders by spelling). */
-  static function excavatorDependent():Array<String
-    > return new AssemblyState(ProceduralExcavatorAssembly.buildDefinition()).dependentJoints();
+  static function excavatorDependent():Array<String> return new AssemblyState(ProceduralExcavatorAssembly.buildDefinition())
+    .dependentJoints();
 
   /**
 		Scales every length (connector and root positions, prismatic
@@ -432,19 +410,16 @@ class DiagnosisInvarianceSmoke {
 		list.
 	*/
   static function transformAssembly(source:AssemblyDefinition,
-    scale:Float, placement:AssemblyFrame, reverse:Bool):AssemblyDefinition {
+      scale:Float, placement:AssemblyFrame, reverse:Bool):AssemblyDefinition {
     var copy = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(source));
-    for (component in copy.definitions) for (connector in component.connectors) connector.frame = scaled(
-      connector.frame,
-      scale
-    );
+    for (component in copy.definitions) for (connector in component.connectors) connector.frame =
+      scaled(connector.frame,
+      scale);
     var children = [for (joint in copy.joints) if (joint.role == AssemblyJointRole.Tree) joint.child];
     for (occurrence in copy.occurrences) {
       occurrence.initialPose = scaled(occurrence.initialPose, scale);
-      if (children.indexOf(occurrence.id) < 0) occurrence.initialPose = AssemblyFrames.compose(
-        placement,
-        occurrence.initialPose
-      );
+      if (children.indexOf(occurrence.id) < 0) occurrence.initialPose = AssemblyFrames.compose(placement,
+        occurrence.initialPose);
     }
     for (joint in copy.joints) {
       if (joint.type == AssemblyJointType.Prismatic) {

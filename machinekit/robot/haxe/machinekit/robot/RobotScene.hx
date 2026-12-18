@@ -18,14 +18,14 @@ class RobotScene {
 	 * reporting on its pressure sensor when it has one.
 	 */
   public static function robotTools(tool:EndEffector,
-    prefix:String, ?welding:WeldingEquipmentData):Array<SceneArtifactRobotTool> {
+      prefix:String, ?welding:WeldingEquipmentData):Array<SceneArtifactRobotTool> {
     var controls = EndEffectorControls.derive(tool, prefix);
     var members = [for (member in tool.components()) prefix + "/" + member.id];
     if (controls.drivers.length > 0) return [for (driver in controls.drivers) {
-      kind:"screwdriver", members:members.copy(), contact: {
+      kind: "screwdriver", members: members.copy(), contact: {
         occurrence: prefix + "/" + driver.member,
         connector: driver.tcpConnector
-      }, channel:driver.channel, sensor:driver.sensor, screwdriver: {
+      }, channel: driver.channel, sensor: driver.sensor, screwdriver: {
         bit: driver.bit,
         bitMember: prefix + "/" + driver.bitMember,
         directionChannel: driver.directionChannel,
@@ -39,8 +39,7 @@ class RobotScene {
         strokeMm: driver.strokeMm,
         springRate: driver.springRate
       }
-    }
-    ];
+    }];
     if (controls.arcs.length > 0) return torchTools(controls, prefix, welding, members);
     if (controls.grippers.length > 0) {
       if (controls.suctions.length != 0) throw "A robot end effector cannot mix physical grippers and suction contacts";
@@ -64,8 +63,7 @@ class RobotScene {
           }
         };
         entry;
-      }
-      ];
+      }];
     }
     var channel = controls.vacuumChannel();
     if (channel == null) throw "The suction tool has no vacuum control";
@@ -78,8 +76,7 @@ class RobotScene {
       };
       if (controls.vacuumSensor != null) entry.sensor = controls.vacuumSensor;
       entry;
-    }
-    ];
+    }];
   }
 
   /**
@@ -87,18 +84,16 @@ class RobotScene {
 	 * welder behind it (`welding`: the supply's limits, the wire, and the work the circuit returns through, found by
 	 * `WeldingEquipment.of`).
 	 */
-  static function torchTools(
-    controls:EndEffectorControls,
-    prefix:String,
-    welding:Null<WeldingEquipmentData>,
-    members:Array<String>
-  ):Array<SceneArtifactRobotTool> {
+  static function torchTools(controls:EndEffectorControls,
+      prefix:String,
+      welding:Null<WeldingEquipmentData>,
+      members:Array<String>):Array<SceneArtifactRobotTool> {
     if (welding == null) throw "A torch needs the welding equipment of its cell: pass WeldingEquipment.of(...)";
     return [for (arc in controls.arcs) {
-      kind:"torch", members:members.copy(), contact: {
+      kind: "torch", members: members.copy(), contact: {
         occurrence: prefix + "/" + arc.member,
         connector: arc.tcpConnector
-      }, channel:arc.channel, sensor:arc.sensor, torch: {
+      }, channel: arc.channel, sensor: arc.sensor, torch: {
         wireSpeedChannel: arc.wireSpeedChannel,
         voltageChannel: arc.voltageChannel,
         groundedWork: welding.groundedWork.copy(),
@@ -109,8 +104,7 @@ class RobotScene {
         maxWireSpeedMPerMin: welding.maxWireSpeedMPerMin,
         depositionEfficiency: welding.depositionEfficiency
       }
-    }
-    ];
+    }];
   }
 
   /**

@@ -41,8 +41,7 @@ class JointCurveTask {
       lower[j] -= lowering[j];
       upper[j] += lowering[j];
     }
-    envelope = new ClearanceMotionEnvelope(
-      arm.model,
+    envelope = new ClearanceMotionEnvelope(arm.model,
       [for (id in arm.group.jointIds) arm.model.dofIndex(id)],
       arm.stateOf([for (i in 0...lower.length) lower[i] + (upper[i] - lower[i]) * 0.5]),
       lower,
@@ -51,12 +50,11 @@ class JointCurveTask {
       [],
       arm.model.frameIndex(arm.flangeFrame),
       robotkit.kinematics.RobotKinematics.toTransform(arm.flangeTTcp),
-      arm.workFrame == null ? -1 : arm.model.frameIndex(arm.workFrame)
-    );
+      arm.workFrame == null ? -1 : arm.model.frameIndex(arm.workFrame));
   }
 
   public static function prove(arm:KinematicGroup,
-    path:PosePath, curve:JointPathSamples, tolerance:Float):Null<JointCurveTask> {
+      path:PosePath, curve:JointPathSamples, tolerance:Float):Null<JointCurveTask> {
     if (!Math.isFinite(tolerance) || tolerance <= 0 || curve.jointCount != arm.group.count()
       || path.authoredGeometry != null || curve.s[0] != 0 || curve.end() != path.length()) return null;
     var allowed = path.primitives[0].startWaypoint().positionTolerance;
@@ -88,26 +86,26 @@ class JointCurveTask {
 
   function piece(primitive:PosePrimitive, control:Array<Array<Float>>, start:Float, end:Float, depth:Int):Bool {
     var halves = JointPathPolynomial.split(control),
-      q = [for (row in halves[0]) row[5]], mid = (start + end) * 0.5, width = end - start;
+      q = [for (row in halves[0]) row[5]],
+      mid = (start + end) * 0.5,
+      width = end - start;
     var desired = primitive.waypointAt(mid), rates = primitive.derivativesAt(mid), pose = arm.tcpPose(q);
-    var actual = new Pose3(
-      pose.translation.x,
+    var actual = new Pose3(pose.translation.x,
       pose.translation.y,
       pose.translation.z,
       pose.rotation.x,
       pose.rotation.y,
       pose.rotation.z,
-      pose.rotation.w
-    );
+      pose.rotation.w);
     var jacobian = arm.tcpJacobian(q), n = q.length;
     var errors = [for (j in 0...n) {
       var error = 0.0;
       for (value in control[j]) error = Math.max(error, Math.abs(value - q[j]));
       error;
-    }
-    ];
-    var residual = 0.0, numericScale = 1.0 + Math.abs(actual.x) + Math.abs(actual.y)
-      + Math.abs(actual.z) + Math.abs(desired.pose.x) + Math.abs(desired.pose.y) + Math.abs(desired.pose.z);
+    }];
+    var residual = 0.0,
+      numericScale = 1.0 + Math.abs(actual.x) + Math.abs(actual.y)
+        + Math.abs(actual.z) + Math.abs(desired.pose.x) + Math.abs(desired.pose.y) + Math.abs(desired.pose.z);
     for (axis in 0...3) for (j in 0...n) {
       var magnitude = Math.abs(q[j]);
       for (value in control[j]) magnitude = Math.max(magnitude, Math.abs(value));
@@ -147,10 +145,9 @@ class JointCurveTask {
           policy) + envelope.angularBound([for (j in 0...n) errors[j] + lowering[j]]) + angularTravel + roundoff;
     };
     var posTolerance = Math.min(primitive.startWaypoint().positionTolerance,
-      primitive.endWaypoint().positionTolerance), rotTolerance = Math.min(
-        primitive.startWaypoint().orientationTolerance,
-        primitive.endWaypoint().orientationTolerance
-      );
+      primitive.endWaypoint().positionTolerance),
+      rotTolerance = Math.min(primitive.startWaypoint().orientationTolerance,
+        primitive.endWaypoint().orientationTolerance);
     queries++;
     if (position <= posTolerance && orientation <= rotTolerance) {
       positionBound = Math.max(positionBound, position);

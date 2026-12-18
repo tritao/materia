@@ -42,40 +42,31 @@ import sys.FileSystem;
     Sys.setCwd(TestPaths.of("app"));
     var available = ExampleCatalog.available().length;
     Sys.setCwd(started);
-    check(available == all.length, 'every example is found when the editor runs from app/ ($available of ${all.length})');
+    check(available == all.length,
+      'every example is found when the editor runs from app/ ($available of ${all.length})');
     var browser = new ExampleBrowser();
     browser.selectCategory("Welding");
     check(browser.filtered(all).length == 4, "nine welding examples form four families");
     browser.search("  WOVEN seam  ");
     var matches = browser.filtered(all);
     check(matches.length == 1 && matches[0].id == "robot-welding", "search finds variants regardless of case");
-    check(
-      matches[0].examples.length == 1 && matches[0].examples[0].id == "robot-welder-weave",
-      "search exposes only the matching runnable variant"
-    );
+    check(matches[0].examples.length == 1 && matches[0].examples[0].id == "robot-welder-weave",
+      "search exposes only the matching runnable variant");
     browser.selectCategory("Machining");
     check(browser.filtered(all).length == 0, "search and category compose");
     browser.search("");
     var machining = browser.filtered(all);
-    check(
-      machining.length == 5,
-      "mill, bench mills, desktop router, sheet router and press brake form separate machining families"
-    );
-    check(
-      [for (family in machining) if (family.id == "sheet-router") family].length == 1,
-      "sheet router is directly accessible"
-    );
+    check(machining.length == 5,
+      "mill, bench mills, desktop router, sheet router and press brake form separate machining families");
+    check([for (family in machining) if (family.id == "sheet-router") family].length == 1,
+      "sheet router is directly accessible");
     var mills = [for (family in machining) if (family.id == "bench-mills") family];
-    check(
-      mills.length == 1 && mills[0].examples.length == 2
+    check(mills.length == 1 && mills[0].examples.length == 2
       && mills[0].examples[0].id == "bench-mill" && mills[0].examples[1].id == "enclosed-bench-mill",
-      "both bench mill variants share exactly one card"
-    );
+      "both bench mill variants share exactly one card");
     var modernMills = [for (family in machining) if (family.id == "mill") family];
-    check(
-      modernMills.length == 1 && modernMills[0].examples.length == 1,
-      "Small and Compact VMC have their own project card, separate from bench mills"
-    );
+    check(modernMills.length == 1 && modernMills[0].examples.length == 1,
+      "Small and Compact VMC have their own project card, separate from bench mills");
     var benchEntry = ExampleCatalog.find("bench-mill");
     if (benchEntry == null) throw "Bench mill entry is missing";
     switch benchEntry.kind {
@@ -85,31 +76,23 @@ import sys.FileSystem;
         throw "Bench mill must open a source project";
     }
     var presses = [for (family in machining) if (family.id == "press-brake") family];
-    check(
-      presses.length == 1 && presses[0].examples.length == 1 && presses[0].examples[0].id == "press-brake",
-      "the press brake remains directly accessible in its own machining card"
-    );
+    check(presses.length == 1 && presses[0].examples.length == 1 && presses[0].examples[0].id == "press-brake",
+      "the press brake remains directly accessible in its own machining card");
     browser.selectCategory("Gear cutting");
     var gears = browser.filtered(all);
-    check(
-      gears.length == 1 && gears[0].examples[0].id == "flexspline-hobber",
-      "hobber is directly accessible under Gear cutting"
-    );
+    check(gears.length == 1 && gears[0].examples[0].id == "flexspline-hobber",
+      "hobber is directly accessible under Gear cutting");
     var hobber = ExampleCatalog.find("flexspline-hobber");
-    check(
-      hobber != null && FileSystem.exists("machines/flexspline-hobber/materia.project.json"),
-      "hobber project exists"
-    );
+    check(hobber != null && FileSystem.exists("machines/flexspline-hobber/materia.project.json"),
+      "hobber project exists");
     browser.selectCategory("All");
 
     // A partial installation still groups only the variants that are actually available.
     var variant = ExampleCatalog.find("robot-welder-weave");
     check(variant != null, "woven seam exists");
     var partial = browser.filtered([cast variant]);
-    check(
-      partial.length == 1 && partial[0].title == "Robot welding" && partial[0].examples.length == 1,
-      "a family works even when its primary example is absent"
-    );
+    check(partial.length == 1 && partial[0].title == "Robot welding" && partial[0].examples.length == 1,
+      "a family works even when its primary example is absent");
 
     var directory = TestPaths.of("build/start-page-test");
     FileSystem.createDirectory(directory);
@@ -122,55 +105,44 @@ import sys.FileSystem;
     var frame = new LayoutFrame(1600, 1000);
     var root = editor.submit(frame);
     var startRoot:RenderNode = cast startContent(root);
-    check(
-      startRoot != null && UiQuery.find(startRoot, "Search examples...", AccessibilityRole.TextField) != null,
-      "search is present"
-    );
+    check(startRoot != null && UiQuery.find(startRoot, "Search examples...", AccessibilityRole.TextField) != null,
+      "search is present");
     click(editor, frame, "Welding");
     check(editor.startExamples.category == "Welding", "category button updates navigation");
     root = editor.submit(frame);
     check(UiQuery.find(root, "Robot welding", AccessibilityRole.Text) != null, "family heading is present");
     var welderCard = UiQuery.find(root, openLabel("robot-welder"), AccessibilityRole.Button);
-    var preview = welderCard == null ? null : UiQuery.first(welderCard, node -> node.visualKind == LayoutVisualKind.Custom);
+    var preview = welderCard == null ? null : UiQuery.first(welderCard,
+      node -> node.visualKind == LayoutVisualKind.Custom);
     var previewBox = preview == null ? null : preview.resolved;
-    check(
-      previewBox != null && previewBox.width > 0 && previewBox.height > 0,
-      "preview illustrations have paintable dimensions"
-    );
+    check(previewBox != null && previewBox.width > 0 && previewBox.height > 0,
+      "preview illustrations have paintable dimensions");
     for (id in [
       "robot-welder",
       "robot-welder-seam",
       "robot-welder-post",
       "robot-welder-weave",
       "robot-welder-multipass"
-    ]) check(
-      UiQuery.find(root, openLabel(id), AccessibilityRole.Button) != null,
-      "family exposes " + id + " directly"
-    );
+    ]) check(UiQuery.find(root, openLabel(id), AccessibilityRole.Button) != null,
+      "family exposes " + id + " directly");
     check(UiQuery.find(root, "Back", AccessibilityRole.Button) == null, "examples have no drill-down navigation");
     editor.startExamples.search("Complete weldment");
     editor.invalidateView();
     click(editor, frame, openLabel("robot-welder"));
-    check(
-      editor.startLoading != null && editor.startLoading.id == "robot-welder",
-      "one card click starts the chosen example"
-    );
+    check(editor.startLoading != null && editor.startLoading.id == "robot-welder",
+      "one card click starts the chosen example");
     editor.cancelExampleLoad();
     editor.startExamples.search("nothing matches 12345");
     editor.invalidateView();
-    check(
-      UiQuery.find(editor.submit(frame), "Clear filters", AccessibilityRole.Button) != null,
-      "empty search offers recovery"
-    );
+    check(UiQuery.find(editor.submit(frame), "Clear filters", AccessibilityRole.Button) != null,
+      "empty search offers recovery");
     click(editor, frame, "Clear filters");
     check(editor.startExamples.query == "" && editor.startExamples.category == "All", "clear restores all families");
     for (width in [1024, 800]) {
       var narrow = editor.submit(new LayoutFrame(width, 768));
-      check(
-        UiQuery.find(narrow, "Welding", AccessibilityRole.Button) != null
+      check(UiQuery.find(narrow, "Welding", AccessibilityRole.Button) != null
         && UiQuery.find(narrow, "People & simulation", AccessibilityRole.Button) != null,
-        "all categories remain available in a narrower window"
-      );
+        "all categories remain available in a narrower window");
       var content:RenderNode = cast startContent(narrow);
       check(content != null && content.resolved != null, "start content has bounds");
       var cards = 0;
@@ -179,10 +151,8 @@ import sys.FileSystem;
         if (card == null) continue;
         cards++;
         var right = content.globalBounds().x + content.globalBounds().width;
-        check(
-          card.resolved != null && card.globalBounds().x + card.globalBounds().width <= right + 1.0,
-          "example fits the pane: " + entry.id
-        );
+        check(card.resolved != null && card.globalBounds().x + card.globalBounds().width <= right + 1.0,
+          "example fits the pane: " + entry.id);
       }
       check(cards > 0, "the Start page shows example cards at width " + width);
     }
@@ -203,39 +173,29 @@ import sys.FileSystem;
       var status = editor.projectLoadingStatus();
       if (status == null) throw "Expected pending project status";
       loadingTitle = status.title;
-      check(
-        UiQuery.find(loadingRoot, status.title) != null && cancel != null && cancel.resolved != null,
-        "global progress and cancel exist without Start at width " + width
-      );
+      check(UiQuery.find(loadingRoot, status.title) != null && cancel != null && cancel.resolved != null,
+        "global progress and cancel exist without Start at width " + width);
       var bounds = cancel.globalBounds();
       check(bounds.width > 0 && bounds.x >= 0 && bounds.x + bounds.width <= width, "Cancel remains on screen");
     }
     pending.control.phase("Preparing geometry and physics");
     editor.tick();
     check(editor.statusSelectionLabel().indexOf("Preparing geometry") >= 0, "new phase reaches shared status");
-    check(
-      UiQuery.first(editor.submit(frame), node -> node.semantics != null && node.semantics.label != null
-        && node.semantics.label.indexOf("Preparing geometry and physics") >= 0) != null,
-      "phase update reaches retained toolbar text"
-    );
+    check(UiQuery.first(editor.submit(frame), node -> node.semantics != null && node.semantics.label != null
+      && node.semantics.label.indexOf("Preparing geometry and physics") >= 0) != null,
+      "phase update reaches retained toolbar text");
     click(editor, frame, "Cancel");
-    check(
-      pending.control.isCancelled() && editor.startLoading != null,
-      "Cancel requests stop and waits for worker completion"
-    );
+    check(pending.control.isCancelled() && editor.startLoading != null,
+      "Cancel requests stop and waits for worker completion");
     pending.finished = true;
     editor.tick();
-    check(
-      UiQuery.find(editor.submit(frame), loadingTitle) == null
+    check(UiQuery.find(editor.submit(frame), loadingTitle) == null
       && UiQuery.find(editor.submit(frame), "Cancel", AccessibilityRole.Button) == null,
-      "cancelled completion clears global busy state"
-    );
+      "cancelled completion clears global busy state");
     editor.startFailure = "Could not open test project";
     editor.invalidateView();
-    check(
-      UiQuery.find(editor.submit(frame), "Dismiss", AccessibilityRole.Button) != null,
-      "failure stays visible without Start"
-    );
+    check(UiQuery.find(editor.submit(frame), "Dismiss", AccessibilityRole.Button) != null,
+      "failure stays visible without Start");
     click(editor, frame, "Dismiss");
     check(editor.projectLoadingFailure() == null, "global error is dismissible");
     editor.openProjectInBackground("app/tests/fixtures/project-variants/materia.project.json");

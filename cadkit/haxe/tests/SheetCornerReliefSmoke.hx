@@ -22,7 +22,7 @@ class SheetCornerReliefSmoke {
   static function near(actual:Float, expected:Float, label:String):Void {
     check(Math.isFinite(actual) && Math.abs(actual - expected) < 1e-8, label + ": " + actual + " != " + expected);
   }
-  static function diagnosis(code:String, action:Void -> Void):Void {
+  static function diagnosis(code:String, action:Void->Void):Void {
     checks++;
     try {
       action();
@@ -41,8 +41,7 @@ class SheetCornerReliefSmoke {
     near(square.area(), 64, "square retains its true area under rotation");
     diagnosis("sheet.invalid-corner-relief", function() {
       var invalid = CornerReliefGeometry.tool(center, 1, 0, Round, 0);
-    }
-    );
+    });
     var base = new Sheet(SheetDemoParts.materialA());
     var wall = base.addWall(WallOutline.rectangle(80, 100));
     var first = SheetFlange.add(base, wall.id, new WallEdge(1), 25, Math.PI / 2, 1);
@@ -50,18 +49,16 @@ class SheetCornerReliefSmoke {
     for (type in [CornerRelief.Round, CornerRelief.Square]) {
       var result = CornerReliefGeometry.apply(source, 1, 2, type, 8, "corner-test");
       near(source.wall(1).outline.area(), 8000, "relief leaves source wall unchanged");
-      near(
-        result.wall(1).outline.area(),
+      near(result.wall(1).outline.area(),
         8000 - (type == Round ? 4 * Math.PI : 16),
-        "parent removes one quarter of the relief"
-      );
+        "parent removes one quarter of the relief");
       check(result.walls().length == 3 && result.bends().length == 2, "relief retains wall and bend graph identities");
       for (bend in result.bends()) {
         check(bend.hasCuts(), "corner tool crosses each adjoining bend strip");
         near(bend.edgeA.span.length(), source.bend(bend.id).edgeA.span.length(), "nominal seam remains a datum");
         var count = 0;
-        for (region in bend
-          .materialRegions(result.bendAllowance(bend))) for (loop in region.origins()) for (origin in loop) {
+        for (region in bend.materialRegions(result.bendAllowance(bend))) for (loop in region.origins())
+          for (origin in loop) {
           switch (origin) {
             case Relief(owner):
               check(owner == "corner-test", "bend relief retains authored owner");
@@ -99,8 +96,7 @@ class SheetCornerReliefSmoke {
     }
     diagnosis("sheet.corner-adjacency", function() {
       var invalid = CornerReliefGeometry.apply(source, 1, 1, Round, 8, "invalid");
-    }
-    );
+    });
     return checks;
   }
   static function main():Void {

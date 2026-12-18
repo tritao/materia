@@ -35,15 +35,13 @@ class PlanExecutor {
   var jerkUnchecked:Bool = false;
   var deferredRefill:Bool = false;
 
-  public function new(
-    robot:Robot,
-    ?jointIndices:Array<Int>,
-    ?session:MotionSession,
-    ?completionPositionTolerance:Array<Float>,
-    ?springFrequencies:Array<Float>
-  ) {
-    if (robot == null || !robot
-      .capabilities().execution.plans) throw "PlanExecutor requires execution plan and trajectory queue support";
+  public function new(robot:Robot,
+      ?jointIndices:Array<Int>,
+      ?session:MotionSession,
+      ?completionPositionTolerance:Array<Float>,
+      ?springFrequencies:Array<Float>) {
+    if (robot == null || !robot.capabilities().execution.plans)
+      throw "PlanExecutor requires execution plan and trajectory queue support";
     this.robot = robot;
     ownsSession = session == null;
     this.session = session == null ? new MotionSession() : session;
@@ -74,15 +72,13 @@ class PlanExecutor {
     fixedPositions = robot.snapshot().setpointPositions.toArray();
     if (ExecutionPlan.COEFFICIENT_STRIDE
       != SegmentArrays.STRIDE) throw "MotionKit and RobotKit disagree on the segment coefficient layout";
-    var arrays = new SegmentArrays(
-      plan.segmentStarts(),
+    var arrays = new SegmentArrays(plan.segmentStarts(),
       plan.segmentDurations(),
       plan.segmentDegrees(),
       plan.segmentCoefficients(),
       jointIndices,
       fixedPositions,
-      robot.description().couplings
-    );
+      robot.description().couplings);
     planArrays = arrays;
     this.plan = plan;
     this.endsAtRest = endsAtRest;
@@ -91,7 +87,10 @@ class PlanExecutor {
     completed = false;
     stream.beginSegments(new TrajectoryStream.NativeStreamSegments(arrays), plan.durationSeconds);
     deferredRefill = false;
-    if ((switch (session.state) { case Idle: true; default: false; })) session.begin();
+    if ((switch (session.state) {
+      case Idle: true;
+      default: false;
+    })) session.begin();
     fill();
   }
 
@@ -110,7 +109,10 @@ class PlanExecutor {
       }
       return false;
     }
-    if ((switch (session.state) { case Holding: true; default: false; })) {
+    if ((switch (session.state) {
+      case Holding: true;
+      default: false;
+    })) {
       if (TrajectoryStream.atRest(observation)) {
         session.rest();
         if (session.resumePending) {
@@ -122,7 +124,10 @@ class PlanExecutor {
       }
       return false;
     }
-    if ((switch (session.state) { case Held: true; default: false; })) return false;
+    if ((switch (session.state) {
+      case Held: true;
+      default: false;
+    })) return false;
     var active = plan;
     if (active == null) return !awaitingResume;
     if (stream.finishedProgram(observation, endsAtRest) && (!endsAtRest || settled(active, observation))) {
@@ -152,10 +157,9 @@ class PlanExecutor {
       // A joint on a spring (a belt carriage) swings through its band, so it is settled when the amplitude its energy allows,
       // sqrt(x^2 + (v / w)^2) with w the spring's frequency, is inside the band; one with no spring is where it is.
       var frequency = springFrequencies == null ? 0.0 : springFrequencies[joint];
-      var amplitude = frequency > 0.0 ? Math.sqrt(error * error + Math.pow(
-        observation.velocities.get(index) / frequency,
-        2
-      )) : Math.abs(error);
+      var amplitude = frequency > 0.0
+        ? Math.sqrt(error * error + Math.pow(observation.velocities.get(index) / frequency,
+        2)) : Math.abs(error);
       if (amplitude > tolerance[joint]) return false;
     }
     return true;
@@ -187,7 +191,10 @@ class PlanExecutor {
   public function abort():Void {
     session.requireReady();
     if (session.isStopping()) return;
-    if ((switch (session.state) { case Idle: true; default: false; })) {
+    if ((switch (session.state) {
+      case Idle: true;
+      default: false;
+    })) {
       clear();
       return;
     }
@@ -224,10 +231,11 @@ class PlanExecutor {
 
   function fill():Void {
     if (plan == null) return;
-    stream.fill(session, buildChunk, (first, last, error) -> {var snapshot = robot.snapshot();
-    return 'plan chunk [$first,$last] of ${planArrays == null ? 0 : planArrays.count()}, '
-      + 'events=$lastChunkEvents, jerkUnchecked=$jerkUnchecked, safety=${snapshot.safety}, '
-      + 'active=${snapshot.trajectoryActive}, queue=${snapshot.trajectoryQueueDepth}: $error';
+    stream.fill(session, buildChunk, (first, last, error) -> {
+      var snapshot = robot.snapshot();
+      return 'plan chunk [$first,$last] of ${planArrays == null ? 0 : planArrays.count()}, '
+        + 'events=$lastChunkEvents, jerkUnchecked=$jerkUnchecked, safety=${snapshot.safety}, '
+        + 'active=${snapshot.trajectoryActive}, queue=${snapshot.trajectoryQueueDepth}: $error';
     });
   }
 
@@ -236,8 +244,7 @@ class PlanExecutor {
   function buildChunk(first:Int, last:Int, tag:Int64, startNs:Int64, endNs:Int64):ExecutionPlanSubmission {
     var active = plan, arrays = planArrays;
     if (active == null || arrays == null) throw "PlanExecutor needs an active plan";
-    return stream.programSubmission(
-      active,
+    return stream.programSubmission(active,
       arrays,
       first,
       last,
@@ -246,17 +253,14 @@ class PlanExecutor {
       endNs,
       chunkEvents,
       endsAtRest,
-      jerkUnchecked
-    );
+      jerkUnchecked);
   }
 
   function chunkEvents(startNs:Int64, endNs:Int64, finalChunk:Bool):Array<ProcessTimedEvent> {
     var events:Array<ProcessTimedEvent> = [];
     for (event in planEvents) if (Int64.compare(event.timeNs,
-      startNs) >= 0 && (Int64.compare(event.timeNs, endNs) < 0 || (finalChunk && Int64.compare(
-        event.timeNs,
-        endNs
-      ) <= 0))) {
+      startNs) >= 0 && (Int64.compare(event.timeNs, endNs) < 0 || (finalChunk && Int64.compare(event.timeNs,
+      endNs) <= 0))) {
       var value = switch event.value {
         case Digital(enabled):
           ProcessEventValue.Digital(enabled);

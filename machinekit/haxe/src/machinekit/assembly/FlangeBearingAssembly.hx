@@ -45,11 +45,9 @@ class FlangeBearingAssembly extends MachineAssembly {
     }
     for (i in 1...5) {
       var bolt = housing.connector('bolt$i').frame;
-      addMemberConnector(
-        "housing",
+      addMemberConnector("housing",
         'bolt${i}Head',
-        {x: bolt.x, y: bolt.y, z: bolt.z + housing.depth, qx: bolt.qx, qy: bolt.qy, qz: bolt.qz, qw: bolt.qw}
-      );
+        {x: bolt.x, y: bolt.y, z: bolt.z + housing.depth, qx: bolt.qx, qy: bolt.qy, qz: bolt.qz, qw: bolt.qw});
       addComponent('screw$i', screw);
       addMate('screw$i-seat', "fixed", "housing", 'bolt${i}Head', 'screw$i', "head");
       exposeConnector('screw${i}Tip', 'screw$i', "tip");

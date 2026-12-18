@@ -8,49 +8,39 @@ class LiftingSourceTests {
     if (!ok) throw message;
   }
   public static function main():Void {
-    var witness = new machinekit.structural.MineralFoundation(
-      new machinekit.component.ComponentValues().setNumber("width",
+    var witness =
+      new machinekit.structural.MineralFoundation(new machinekit.component.ComponentValues().setNumber("width",
       100).setNumber("depth", 100).setNumber("height", 50),
-      []
-    );
+      []);
     var poured = machinekit.structural.FoundationSizing.asCastMass(witness);
     witness.addComponent("removable-foot-plate", machinekit.structural.LevelingFoot.of(Plate(60, 60, 15, 18)));
     var after = machinekit.structural.FoundationSizing.asCastMass(witness);
-    check(
-      Math.abs(after.mass - poured.mass) < 1e-9,
-      "post-cure removable hardware does not inflate pour lifting demand"
-    );
-    check(
-      witness.massProperties().mass > poured.mass,
-      "the installed assembly still includes its removable hardware mass"
-    );
+    check(Math.abs(after.mass - poured.mass) < 1e-9,
+      "post-cure removable hardware does not inflate pour lifting demand");
+    check(witness.massProperties().mass > poured.mass,
+      "the installed assembly still includes its removable hardware mass");
     var frame = MillProject.smallFrame();
     for (foundation in [frame.base, frame.column]) {
       var rows = foundation.insertLocations().filter(row -> row.part.parameterToken("role") == InsertRole.LiftingMount);
       check(rows.length == 4, "each mill foundation declares four source lifting connections");
       var mass = machinekit.structural.FoundationSizing.asCastMass(foundation),
-        xs = [for (row in rows) row.pose.x], ys = [for (row in rows) row.pose.y];
+        xs = [for (row in rows) row.pose.x],
+        ys = [for (row in rows) row.pose.y];
       xs.sort(Reflect.compare);
       ys.sort(Reflect.compare);
-      check(
-        mass.mass > 0 && mass.unaccounted.length == 0 && mass.centreOfMass.x > xs[0] && mass.centreOfMass.x
+      check(mass.mass > 0 && mass.unaccounted.length == 0 && mass.centreOfMass.x > xs[0] && mass.centreOfMass.x
         < xs[xs.length - 1] && mass.centreOfMass.y > ys[0] && mass.centreOfMass.y < ys[ys.length - 1],
-        "final anchored casting CoM lies inside its lifting footprint"
-      );
+        "final anchored casting CoM lies inside its lifting footprint");
       for (row in rows) {
         var spec = row.part.insertSpec(),
           occupied = materia.casting.InsertAnchorage.InsertAnchorageCodec.occupiedHoleIds(spec.anchorage);
         var service = spec.holes.filter(hole -> occupied.indexOf(hole.id) < 0);
-        check(
-          service.length == 1
+        check(service.length == 1
           && service[0].thread != null && service[0].extent == materia.casting.InsertHole.HoleExtent.Blind,
-          "lifting thread is a real blind source interface, separate from embedded anchor holes"
-        );
+          "lifting thread is a real blind source interface, separate from embedded anchor holes");
         var facet = machinekit.design.DesignInterfaces.of(row.part);
-        check(
-          facet != null && facet.holes.filter(hole -> hole.id == service[0].id).length == 1,
-          "lifting fixture and service connection share the source HoleInterface"
-        );
+        check(facet != null && facet.holes.filter(hole -> hole.id == service[0].id).length == 1,
+          "lifting fixture and service connection share the source HoleInterface");
         check(switch spec.anchorage {
           case Bolted(_, anchors):
             anchors.length >= 2;
@@ -61,10 +51,8 @@ class LiftingSourceTests {
         check(owned.length == 1, "lifting steel owns exactly one source recess");
       }
       var diagnostics = machinekit.design.AssemblyDesignChecks.check(foundation);
-      check(
-        !diagnostics.hasErrors(),
-        "source foundation interfaces: " + diagnostics.items.map(item -> item.message).join("; ")
-      );
+      check(!diagnostics.hasErrors(),
+        "source foundation interfaces: " + diagnostics.items.map(item -> item.message).join("; "));
       var datums:materia.casting.FoundationDatumScheme = cast foundation.body.foundationDatumScheme();
       check(datums != null, "production foundations declare their source datum scheme");
       var input = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation, datums.foundationId, 1);
@@ -76,16 +64,12 @@ class LiftingSourceTests {
           throw "Production insert has no source anchors: " + insert.id;
       }
       for (finding in machinekit.tooling.InsertAnchorGeometry.review(input)) {
-        var material = StringTools.endsWith(finding.rule, ".capacity.bearing") || StringTools.endsWith(
-          finding.rule,
-          ".capacity.cone"
-        );
+        var material = StringTools.endsWith(finding.rule, ".capacity.bearing") || StringTools.endsWith(finding.rule,
+          ".capacity.cone");
         if (material) capacityCount++;
-        check(
-          finding.status == (material ? materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending
+        check(finding.status == (material ? materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending
           : materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass),
-          finding.rule + ": " + finding.message
-        );
+          finding.rule + ": " + finding.message);
       }
       check(capacityCount == 2 * anchorCount, "each anchor retains both unresolved mix-strength checks");
     }

@@ -36,8 +36,8 @@ class ScenarioSweepTests {
       for (_ in 0...150) rest = scenario.tick();
       var miss = Math.sqrt(Math.pow(rest[0] - scenario.placePoint[0],
         2) + Math.pow(rest[1] - scenario.placePoint[1], 2));
-      if (miss > 0.05 || Math.abs(rest[2] - scenario.placePoint[2]) > 0.03) failures
-        .push('$label: the part came to rest ${Math.round(miss * 1000) / 1000} m off the place point, at height ${rest[2]}');
+      if (miss > 0.05 || Math.abs(rest[2] - scenario.placePoint[2]) > 0.03)
+        failures.push('$label: the part came to rest ${Math.round(miss * 1000) / 1000} m off the place point, at height ${rest[2]}');
       gate.check(label, failures);
       var worst = gate.worst();
       worstTurn = Math.max(worstTurn, worst.turn);
@@ -51,10 +51,8 @@ class ScenarioSweepTests {
       runs++;
     }
     if (failures.length > 0) throw "Scenario sweep failures:\n" + failures.join("\n");
-    Sys
-      .println('scenario sweep naturalness (worst of $runs): slide ${r(skate)} m, support margin ${r(margin)} m, jerk pelvis ${Math.round(pelvisJerk)} wrist ${Math.round(wristJerk)} m/s3');
-    Sys
-      .println('scenario sweep: $runs layouts, worst belly clearance ${r(worstClearance)} m, plane turn ${r(worstTurn)} rad/s, hand ${r(worstSpeed)} m/s ${r(worstAccel)} m/s2');
+    Sys.println('scenario sweep naturalness (worst of $runs): slide ${r(skate)} m, support margin ${r(margin)} m, jerk pelvis ${Math.round(pelvisJerk)} wrist ${Math.round(wristJerk)} m/s3');
+    Sys.println('scenario sweep: $runs layouts, worst belly clearance ${r(worstClearance)} m, plane turn ${r(worstTurn)} rad/s, hand ${r(worstSpeed)} m/s ${r(worstAccel)} m/s2');
   }
 
   static function r(v:Float):Float return Math.round(v * 100) / 100;

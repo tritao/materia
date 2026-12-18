@@ -95,22 +95,18 @@ class WalkRun {
     blueprint.observedLimitTolerance = 0.05;
 
     // One simulation tick is one physics step of 2 ms, the IMU's period; the policy runs every 10th.
-    var harness = new SimulationHarness(
-      PHYSICS_STEP,
+    var harness = new SimulationHarness(PHYSICS_STEP,
       1,
       SimulationSpace.MUJOCO,
-      {integrator: INTEGRATOR_EULER, solverIterations: 100, lineSearchIterations: 50}
-    );
+      {integrator: INTEGRATOR_EULER, solverIterations: 100, lineSearchIterations: 50});
     var simulation = harness.simulation;
     var runtime = simulation.addRobotAtPose(blueprint, [0.0, 0.0, 0.793], [0.0, 0.0, 0.0, 1.0]);
     harness.spawnPlane();
-    var simulated = new SimulatedRobot(
-      "g1",
+    var simulated = new SimulatedRobot("g1",
       runtime,
       model.name,
       [for (link in model.links) link.name],
-      [for (joint in model.joints) joint.name]
-    );
+      [for (joint in model.joints) joint.name]);
     return {
       model: model,
       spec: spec,
@@ -125,11 +121,9 @@ class WalkRun {
   public static function run(scenario:WalkScenario):WalkResult {
     var rig = build(scenario);
     var model = rig.model, spec = rig.spec, policy = rig.policy, simulation = rig.simulation, simulated = rig.simulated;
-    var writer:Null<McapRobotRecording> = scenario.record == null ? null : new McapRobotRecording(
-      scenario.record,
+    var writer:Null<McapRobotRecording> = scenario.record == null ? null : new McapRobotRecording(scenario.record,
       16 * 1024 * 1024,
-      false
-    );
+      false);
     var robot:Robot = writer == null ? simulated : new RecordingRobot(simulated, writer);
 
     var controller = new PolicyController(spec, policy, model);
@@ -165,10 +159,8 @@ class WalkRun {
       for (candidate in scenario.commands) if (candidate.from <= t + 1e-9) segment = candidate;
       session.commandFor({vx: segment.vx, vy: segment.vy, wz: segment.wz}, 5.0 * spec.controlPeriod);
       for (push in scenario.pushes) if (t + 1e-9 >= push.at
-        && t < push.at + push.duration - 1e-9) simulation.applyRobotForce(
-          0,
-          push.force
-        );
+        && t < push.at + push.duration - 1e-9) simulation.applyRobotForce(0,
+        push.force);
       session.update();
 
       var pose = simulation.robotPose(0), velocity = simulation.robotBaseVelocity(0);
@@ -201,8 +193,7 @@ class WalkRun {
       }
       if (scenario.report > 0.0 && t >= nextReport) {
         nextReport += scenario.report;
-        Sys
-          .println('t=${round(t, 2)}: x=${round(pose.position[0], 3)} y=${round(pose.position[1], 3)} z=${round(pose.position[2], 3)} '
+        Sys.println('t=${round(t, 2)}: x=${round(pose.position[0], 3)} y=${round(pose.position[1], 3)} z=${round(pose.position[2], 3)} '
           + 'tilt=${round(tilt, 3)} v=(${round(local[0], 2)}, ${round(local[1], 2)}) wz=${round(result.samples[result.samples.length - 1].wz, 2)}');
       }
       if (pose.position[2] < 0.35 || tilt > 1.0) {
@@ -226,10 +217,10 @@ class WalkRun {
    * largest gaps to the recorded joint positions (rad) and to the recorded
    * snapshot times (s).
    */
-  public static function replay(scenario:WalkScenario, recording:RobotRecording): {
-    steps: Int,
-    worstJoint: Float,
-    worstTime: Float
+  public static function replay(scenario:WalkScenario, recording:RobotRecording):{
+    steps:Int,
+    worstJoint:Float,
+    worstTime:Float
   } {
     var rig = build(scenario);
     var steps = 0, worstJoint = 0.0, worstTime = 0.0, sequence = 1;
@@ -239,14 +230,10 @@ class WalkRun {
       case RobotSnapshot(recorded):
         rig.harness.step(Int64.ofInt(steps++));
         var now = rig.runtime.snapshot();
-        for (joint in 0...recorded.positions.length) worstJoint = Math.max(
-          worstJoint,
-          Math.abs(now.q.get(joint) - recorded.positions.get(joint))
-        );
-        worstTime = Math.max(
-          worstTime,
-          Math.abs(Int64.toInt(now.sourceTimestampNs - recorded.sourceTimestampNs)) * 1e-9
-        );
+        for (joint in 0...recorded.positions.length) worstJoint = Math.max(worstJoint,
+          Math.abs(now.q.get(joint) - recorded.positions.get(joint)));
+        worstTime = Math.max(worstTime,
+          Math.abs(Int64.toInt(now.sourceTimestampNs - recorded.sourceTimestampNs)) * 1e-9);
       case _:
     }
     rig.harness.dispose();
@@ -264,9 +251,9 @@ class WalkRun {
       count++;
     }
     return count == 0 ? {
-      vx:0.0, vy:0.0, wz:0.0
+      vx: 0.0, vy: 0.0, wz: 0.0
     }
-    : {vx: vx / count, vy: vy / count, wz: wz / count};
+      : {vx: vx / count, vy: vy / count, wz: wz / count};
   }
 
   public static function sampleAt(result:WalkResult, t:Float):WalkSample {
@@ -287,8 +274,11 @@ class WalkRun {
     return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
   }
 
-  public static function rotateInverse(q:Array<Float>, v:Array<Float>):Array<Float> return rotate(
-    [-q[0], -q[1], -q[2], q[3]],
-    v
-  );
+  public static function rotateInverse(q:Array<Float>, v:Array<Float>):Array<Float> return rotate([
+    -q[0],
+    -q[1],
+    -q[2],
+    q[3]
+  ],
+    v);
 }

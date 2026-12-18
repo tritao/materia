@@ -50,8 +50,7 @@ class SheetProcessRuleSmoke {
         var selected = SheetEdgeSelection.identify(graph, face);
         if (selected.wall == 1 && graph.wall(1).outline.identity(selected.edge.loop,
           selected.edge.segment) == "sketch:e1") return face;
-      } catch (_:SheetDiagnosis) {
-      }
+      } catch (_:SheetDiagnosis) {}
       face.close();
     }
     throw "Missing process-rule test edge";
@@ -99,11 +98,9 @@ class SheetProcessRuleSmoke {
         if (restored == null) throw "Wrong restored process feature type";
         check(restored.useMaterialRadius, "saved radius remains derived");
         near(restored.sheet().bends()[0].radius, 2, "process calibration survives document round trip");
-        near(
-          FlatPattern.of(restored.sheet()).bends()[0].allowance,
+        near(FlatPattern.of(restored.sheet()).bends()[0].allowance,
           Math.PI / 2 * 2.75,
-          "saved process develops the same blank"
-        );
+          "saved process develops the same blank");
       } catch (error:Dynamic) {
         loaded.close();
         throw error;
@@ -111,11 +108,9 @@ class SheetProcessRuleSmoke {
       loaded.close();
       base.thickness.set(2);
       document.recompute();
-      near(
-        flange.sheet().bends()[0].radius,
+      near(flange.sheet().bends()[0].radius,
         0.16 * 12 * 400 / 410,
-        "changed stock no longer matches the measured thickness"
-      );
+        "changed stock no longer matches the measured thickness");
       var oldShape = flange.currentShape();
       var failed = false;
       flange.angle.set(2.8);

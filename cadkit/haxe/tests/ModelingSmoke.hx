@@ -90,8 +90,7 @@ class ModelingSmoke {
     var sketch = BuildSketch.build(function(b) {
       b.rectangle(80, 50);
       b.circles(3, Locations.grid(2, 2, 60, 30), Subtract);
-    }
-    );
+    });
     near(sketch.shape.area(), 4000 - 36 * Math.PI);
     var plate = sketch.extrude(6);
     near(plate.volume(), (4000 - 36 * Math.PI) * 6);
@@ -112,11 +111,9 @@ class ModelingSmoke {
     var turned = tensor.rotated(0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8));
     near(turned.xx, 575000);
     near(turned.xy, 75000);
-    var rotatedShape = Shape.fromOwnedHandle(CadKit.shapeRotateChecked(
-      inertiaBox.shape.borrowHandle(),
+    var rotatedShape = Shape.fromOwnedHandle(CadKit.shapeRotateChecked(inertiaBox.shape.borrowHandle(),
       cadkit.Geometry.vec3(0, 0, 1),
-      Math.PI / 4
-    ));
+      Math.PI / 4));
     near(rotatedShape.massProperties().inertia.xx, turned.xx);
     near(rotatedShape.massProperties().inertia.xy, turned.xy);
     rotatedShape.close();
@@ -130,8 +127,7 @@ class ModelingSmoke {
     check(plate.valid() && plate.solidCount() == 1, "plate topology");
     var selected = plate.edges().parallel(Axis.Z()).filter(function(s) {
       return Math.abs(Selection.center(s).x) > 39;
-    }
-    );
+    });
     check(selected.count() == 4, "four corner edges");
     var rounded = plate.fillet(selected, 2);
     selected.close();
@@ -168,8 +164,7 @@ class ModelingSmoke {
     var faces = plate.faces();
     var groups = faces.groupBy(function(s) {
       return Selection.center(s).z;
-    }
-    );
+    });
     check(groups.length == 3, "face groups");
     for (group in groups) group.close();
     faces.close();
@@ -186,8 +181,7 @@ class ModelingSmoke {
       b.arc(new Vector(10, 0), new Vector(15, 5), new Vector(10, 10));
       b.line(new Vector(10, 10), new Vector(0, 10));
       b.line(new Vector(0, 10), new Vector(0, 0));
-    }
-    );
+    });
     var profile = Sketch.face(outline);
     check(profile.valid(), "line builder profile");
     profile.close();
@@ -229,8 +223,7 @@ class ModelingSmoke {
       var base = s.own(Part.box(10, 10, 2));
       var tool = s.own(Part.cylinder(1, 2));
       return s.own(base.subtract(tool));
-    }
-    );
+    });
     near(scoped.volume(), 200 - 2 * Math.PI);
     scoped.close();
     var temp:Null<Part> = null;
@@ -240,15 +233,12 @@ class ModelingSmoke {
         temp = s.own(Part.box(1, 1, 1));
         if (temp != null) throw "deliberate scope failure";
         return temp;
-      }
-      );
+      });
     } catch (error:Dynamic) {
       failed = true;
     }
     check(failed && temp != null && temp.shape.isClosed(), "scope failure cleanup");
-    var empty = BuildPart.build(function(b) {
-    }
-    );
+    var empty = BuildPart.build(function(b) {});
     check(empty.isEmpty() && empty.solidCount() == 0, "empty part");
     empty.close();
     var pattern = BuildPart.build(function(b) {
@@ -260,8 +250,7 @@ class ModelingSmoke {
         seed.close();
         throw error;
       }
-    }
-    );
+    });
     check(pattern.solidCount() == 4, "multiple solids");
     pattern.close();
     var wrongShape = sketch.shape.cloneShape();
@@ -296,8 +285,7 @@ class ModelingSmoke {
           selection.close();
           throw error;
         }
-      }
-      );
+      });
     } catch (error:Dynamic) {
       builderFailed = true;
     }

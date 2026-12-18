@@ -31,7 +31,11 @@ class GravityTorques {
     state = new KinematicState(model);
     snapshot = new KinematicSnapshot(model);
     runtimeDofs = [for (i in 0...model.dofCount()) identity.jointIndex(robot.joints[model.dofJoint[i]].id)];
-    var terms = [for (c in robot.couplings) {leader: identity.jointIndex(c.leader), follower: identity.jointIndex(c.follower), ratio: c.ratio}];
+    var terms = [for (c in robot.couplings) {
+      leader: identity.jointIndex(c.leader),
+      follower: identity.jointIndex(c.follower),
+      ratio: c.ratio
+    }];
     var count = robot.joints.length;
     var coupled = [for (_ in 0...count) false];
     for (t in terms) coupled[t.follower] = true;
@@ -57,7 +61,7 @@ class GravityTorques {
       }
       if (!progressed) throw "Joint couplings form a cycle";
     }
-    coefficients = [for (m in maps) m == null ? new Map<Int, Float>() : m];
+    coefficients = [for (m in maps) m == null ? new Map<Int, Float>():m];
   }
 
   /** Places the robot's root (metres) when it is not at the world origin, so gravity is measured in the right frame. */
@@ -76,11 +80,14 @@ class GravityTorques {
       for (i in 0...n) result[runtimeDofs[i]] += mass * G * jac[2 * n + i];
     }
     for (link in robot.links) if (link.mass > 0) {
-      var body = model.bodyIndex(link.id), c = link.centerOfMass, point = snapshot.bodyPose(body).transformPoint(c[0], c[1], c[2]);
+      var body = model.bodyIndex(link.id),
+        c = link.centerOfMass,
+        point = snapshot.bodyPose(body).transformPoint(c[0], c[1], c[2]);
       add(body, point.x, point.y, point.z, link.mass);
     }
     if (payloads != null) for (payload in payloads)
-      add(model.bodyIndex(robot.links[payload.link].id), payload.point[0], payload.point[1], payload.point[2], payload.mass);
+      add(model.bodyIndex(robot.links[payload.link].id), payload.point[0], payload.point[1], payload.point[2],
+      payload.mass);
     return result;
   }
 
@@ -90,7 +97,8 @@ class GravityTorques {
    * are the least-norm efforts that produce those root loads, so a lead screw's motor carries its carriage's weight and two
    * motors on one axis share it. Root joints no drive moves are left to whatever holds them.
    */
-  public function actuated(q:Array<Float>, driven:Array<Int>, ?payloads:Array<{link:Int, point:Array<Float>, mass:Float}>):Array<Float> {
+  public function actuated(q:Array<Float>, driven:Array<Int>,
+      ?payloads:Array<{link:Int, point:Array<Float>, mass:Float}>):Array<Float> {
     var tau = torques(q, payloads);
     var roots:Array<Int> = [];
     for (d in driven) for (root in coefficients[d].keys()) if (roots.indexOf(root) < 0) roots.push(root);
@@ -102,8 +110,8 @@ class GravityTorques {
       sum;
     }];
     // A (roots x drives): a drive's effort per unit of each root it moves. Solve (A A^T) y = load, efforts = A^T y.
-    var a = [for (r in roots) [for (d in driven) coefficient(d, r)]];
-    var n = roots.length, m = [for (i in 0...n) [for (k in 0...n) {
+    var a = [for (r in roots)[for (d in driven) coefficient(d, r)]];
+    var n = roots.length, m = [for (i in 0...n)[for (k in 0...n) {
       var sum = 0.0;
       for (c in 0...driven.length) sum += a[i][c] * a[k][c];
       sum;
@@ -166,7 +174,8 @@ class GravityTorques {
       plus[j] += epsilon;
       minus[j] -= epsilon;
       var derivative = (potential(plus) - potential(minus)) / (2 * epsilon);
-      if (!Math.isFinite(derivative) || Math.abs(derivative - analytic[j]) > Math.max(0.00001, Math.abs(derivative) * 0.000001))
+      if (!Math.isFinite(derivative)
+        || Math.abs(derivative - analytic[j]) > Math.max(0.00001, Math.abs(derivative) * 0.000001))
         throw "Gravity torque differs from the potential-energy derivative";
     }
     return joints.length;

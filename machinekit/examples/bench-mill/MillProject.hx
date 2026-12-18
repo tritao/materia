@@ -25,17 +25,16 @@ class MillProject {
   }
 
   public static function smallFrame(?casting:MillCastingDetails):BenchMillFrame {
-    var reference = new BenchMill(false, false), f = MillFramePreview.layout(reference), guide = LinearRailBlock.metric(
-      BenchMill.RAIL,
-      LinearRailBlock.SUPPLIER
-    );
-    var z = MillFramePreview.zLayout(reference, f, guide), xy = new MillXYStageLayout(
-      f,
-      z.spindleY,
-      BenchMill.RAIL,
-      guide,
-      SupportedScrewDrive.m60dBk12()
-    );
+    var reference = new BenchMill(false, false),
+      f = MillFramePreview.layout(reference),
+      guide = LinearRailBlock.metric(BenchMill.RAIL,
+        LinearRailBlock.SUPPLIER);
+    var z = MillFramePreview.zLayout(reference, f, guide),
+      xy = new MillXYStageLayout(f,
+        z.spindleY,
+        BenchMill.RAIL,
+        guide,
+        SupportedScrewDrive.m60dBk12());
     return BenchMillFrame.create(f, z, xy, casting);
   }
   public static function smallAssembly():MachineAssembly {
@@ -45,15 +44,11 @@ class MillProject {
     var frame = smallFrame();
     if (frame.xyAxis == null) throw "Small mill frame requires its XY stage";
     var xy:MillXYStageLayout = cast frame.xyAxis;
-    var bytes = new MillMachiningSetup(
-      MillFramePreview.concept(new BenchMill(false, false), frame),
+    var bytes = new MillMachiningSetup(MillFramePreview.concept(new BenchMill(false, false), frame),
       ["xyStage/x", "xyStage/y", "zAxis/z"],
       "xyStage/table",
-      xy.tableTop
-    ).scene(
-      "mill-small",
-      ["250 x 160 x 250 mm mechanical mill with shared bearing-block mission."]
-    );
+      xy.tableTop).scene("mill-small",
+      ["250 x 160 x 250 mm mechanical mill with shared bearing-block mission."]);
     var data = SceneArtifact.decode(bytes);
     if (data.project == null) data.project = {dynamicParts: [], motions: []};
     var project:materia.project.SceneArtifact.SceneArtifactProject = cast data.project;
@@ -75,15 +70,11 @@ class MillProject {
   }
   public static function large():Bytes {
     var layout = new MillCapacityLayout();
-    return new MillMachiningSetup(
-      MillCapacityStudy.build(layout, false),
+    return new MillMachiningSetup(MillCapacityStudy.build(layout, false),
       ["xyStage/x", "xyStage/y", "zAxis/z"],
       "xyStage/table",
-      layout.tableTop
-    ).scene(
-      "mill-large",
-      ["400 x 300 x 380 mm packaging study; XY drives are not fitted. Shared bearing-block mission uses kinematic preview bounds."]
-    );
+      layout.tableTop).scene("mill-large",
+      ["400 x 300 x 380 mm packaging study; XY drives are not fitted. Shared bearing-block mission uses kinematic preview bounds."]);
   }
 
   /** Shared writer retains each occurrence's hierarchy and cosmetic-thread data.
@@ -95,8 +86,8 @@ class MillProject {
     assembly.addTo(model, "");
     var definition = model.definition(id);
     AssemblyPreview.preserveOwnership(definition, assembly.definition());
-    var definitions:Map<String, materia.assembly.AssemblyDefinition.AssemblyComponentDefinition
-      > = [for (component in definition.definitions) component.id => component];
+    var definitions:Map<String, materia.assembly.AssemblyDefinition.AssemblyComponentDefinition> =
+      [for (component in definition.definitions) component.id => component];
     var shared = new Map<String, String>(), definitionByOccurrence = new Map<String, String>();
     var parts:Array<materia.project.SceneArtifact.SceneArtifactPart> = [];
     for (row in assembly.components()) {
@@ -105,11 +96,9 @@ class MillProject {
         var geometry = row.component.geometry();
         var props = geometry.massProperties();
         geometry.close();
-        mass = new MassProperties(
-          props.volume * 1e-9 * 7850,
+        mass = new MassProperties(props.volume * 1e-9 * 7850,
           props.centerOfMass,
-          machinekit.component.MassProperties.MassSource.Computed(Preview)
-        );
+          machinekit.component.MassProperties.MassSource.Computed(Preview));
       } else mass = row.component.massProperties();
       var label = Std.isOfType(row.component,
         LeadshineServo) ? row.component.designation + " — " + row.component.description : row.component.description;
@@ -138,8 +127,7 @@ class MillProject {
       metresPerUnit: 0.001,
       parts: parts,
       assemblyDefinition: definition,
-      recipeDiagnostics: diagnostics
-      .concat(["Imported bearing masses use display-only steel-volume estimates; not engineering sizing inputs."])
+      recipeDiagnostics: diagnostics.concat(["Imported bearing masses use display-only steel-volume estimates; not engineering sizing inputs."])
     });
   }
 

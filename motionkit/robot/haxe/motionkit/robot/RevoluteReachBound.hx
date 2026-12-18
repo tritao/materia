@@ -85,24 +85,20 @@ class RevoluteReachBound {
     }
     for (frame in group.robot.frames) if (frame.id == group.flangeFrame) {
       var rootToTcp = zero.compose(Transform3.fromArrays(frame.position, frame.rotation)).compose(group.flangeTTcp);
-      return new RevoluteReachBound(
-        centre,
+      return new RevoluteReachBound(centre,
         radius,
         rootToTcp.inverse().transformPoint(pivots[pivots.length - 1]),
-        path.length + 1
-      );
+        path.length + 1);
     }
     return null;
   }
 
   /** Reject only outside the sphere enlarged by the task's allowed errors. */
-  public function excludes(
-    target:Transform3,
-    positionTolerance:Float,
-    orientationTolerance:Float,
-    fullOrientation:Bool,
-    toolAxisFixed:Bool = false
-  ):Bool {
+  public function excludes(target:Transform3,
+      positionTolerance:Float,
+      orientationTolerance:Float,
+      fullOrientation:Bool,
+      toolAxisFixed:Bool = false):Bool {
     var offset = tcpToPivot.norm();
     var point = fullOrientation ? target.transformPoint(tcpToPivot) : target.translation;
     var allowance = positionTolerance + (fullOrientation ? orientationTolerance * offset : offset);

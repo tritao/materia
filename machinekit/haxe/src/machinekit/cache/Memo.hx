@@ -28,8 +28,8 @@ import sys.thread.Mutex;
 class Memo<V> implements MemoTable {
   public final name:String;
   final capacity:Int;
-  final copyOut:V -> V;
-  final release:Null<V -> Void>;
+  final copyOut:V->V;
+  final release:Null<V->Void>;
   final lock:Mutex;
   final index:Map<String, MemoEntry<V>>;
   /** Most recently used first; `oldest` is evicted first. */
@@ -45,7 +45,7 @@ class Memo<V> implements MemoTable {
    * `copyOut` gives each caller its own value (identity when omitted: the value must then never be changed by anyone);
    * `release` frees a value the memo drops (native handles).
    */
-  public function new(name:String, capacity:Int, ?copyOut:V -> V, ?release:V -> Void) {
+  public function new(name:String, capacity:Int, ?copyOut:V->V, ?release:V->Void) {
     if (name == null || name.length == 0 || capacity < 1) throw "Memo requires a name and a positive capacity";
     this.name = name;
     this.capacity = capacity;

@@ -27,10 +27,9 @@ class ProjectLoadingTests {
   }
 
   static function files(root:String,
-    extension:String):Array<String> return [for (name in FileSystem.readDirectory(root)) if (StringTools.endsWith(
-      name,
-      extension
-    )) root + "/" + name];
+      extension:String):Array<String> return [for (name in FileSystem.readDirectory(root))
+    if (StringTools.endsWith(name,
+    extension)) root + "/" + name];
 
   /** The store's entries are `<sha256>.memo` files: an 8-byte frame, then the payload. Which kind one is shows in its first bytes. */
   static function kindOf(path:String):String {
@@ -41,7 +40,8 @@ class ProjectLoadingTests {
     return "output";
   }
 
-  static function stored(store:String, kind:String):Array<String> return [for (path in files(store, ".memo")) if (kindOf(path) == kind) path];
+  static function stored(store:String,
+      kind:String):Array<String> return [for (path in files(store, ".memo")) if (kindOf(path) == kind) path];
 
   static function payload(path:String):Bytes {
     var bytes = File.getBytes(path);
@@ -129,19 +129,22 @@ class ProjectLoadingTests {
       var cadkit:Null<String> = null, occt:Null<String> = null;
       for (directory in libraryPath.split(":")) {
         if (directory == "" || !FileSystem.exists(directory) || !FileSystem.isDirectory(directory)) continue;
-        if (cadkit == null && FileSystem.exists(directory + "/libcadkit-core.so")) cadkit = directory + "/libcadkit-core.so";
+        if (cadkit == null && FileSystem.exists(directory + "/libcadkit-core.so")) cadkit = directory
+          + "/libcadkit-core.so";
         if (occt == null && FileSystem.exists(directory + "/libTKernel.so")) occt = directory;
       }
       var occtDirectory = Sys.getEnv("CADKIT_OCCT_DIR");
       if (occt == null && occtDirectory != null) occt = occtDirectory + "/lib";
-      check(cadkit != null && occt != null, "the plan's library path names the CadKit library and the OCCT libraries are found");
+      check(cadkit != null && occt != null,
+        "the plan's library path names the CadKit library and the OCCT libraries are found");
       /** Runs the fixture with `first` ahead of the plan's library path and returns the native identity it saw. */
       function identityWith(first:String, name:String):String {
         var environment = plan.environment.copy();
         environment.set("LD_LIBRARY_PATH", first + ":" + libraryPath);
         environment.set("MATERIA_IDENTITY_OUT", root + "/" + name + ".txt");
         environment.set("MATERIA_CACHE_DIR", root + "/cache-" + name);
-        MateriaProjectRunner.runCommand(plan.command, plan.arguments, "Could not run the kernel fixture", null, environment, plan.directory);
+        MateriaProjectRunner.runCommand(plan.command, plan.arguments, "Could not run the kernel fixture", null,
+          environment, plan.directory);
         return File.getContent(root + "/" + name + ".txt");
       }
       // The same bytes in two places.
@@ -151,27 +154,32 @@ class ProjectLoadingTests {
       copyFile(cadkitLibrary, root + "/one/libcadkit-core.so");
       copyFile(cadkitLibrary, root + "/two/libcadkit-core.so");
       var identity = identityWith(root + "/one", "a");
-      check(identityWith(root + "/two", "b") == identity, "an identical copy of the CadKit library keeps the native identity");
+      check(identityWith(root + "/two", "b") == identity,
+        "an identical copy of the CadKit library keeps the native identity");
       // Same size, other content (the file's last byte, which nothing loads).
       var bytes = File.getBytes(cadkitLibrary);
       bytes.set(bytes.length - 1, bytes.get(bytes.length - 1) ^ 1);
       FileSystem.createDirectory(root + "/three");
       File.saveBytes(root + "/three/libcadkit-core.so", bytes);
-      check(identityWith(root + "/three", "c") != identity, "a CadKit library with other content changes the native identity");
+      check(identityWith(root + "/three", "c") != identity,
+        "a CadKit library with other content changes the native identity");
       // Another OCCT stamp, and none, on a copy of the install (the shared one is in use by other processes).
       var occtLibraries:String = occt, prefix = haxe.io.Path.directory(occtLibraries);
-      check(FileSystem.exists(prefix + "/occt.identity"), "the OCCT install has an identity stamp (" + prefix + "/occt.identity)");
+      check(FileSystem.exists(prefix + "/occt.identity"),
+        "the OCCT install has an identity stamp (" + prefix + "/occt.identity)");
       FileSystem.createDirectory(root + "/occt");
       check(Sys.command("cp", ["-a", occtLibraries, root + "/occt/lib"]) == 0, "copied the OCCT libraries");
       File.saveContent(root + "/occt/occt.identity", File.getContent(prefix + "/occt.identity"));
       var withOcct = root + "/one:" + root + "/occt/lib";
-      check(identityWith(withOcct, "d") == identity, "a copy of the OCCT install with the same stamp keeps the native identity");
+      check(identityWith(withOcct, "d") == identity,
+        "a copy of the OCCT install with the same stamp keeps the native identity");
       File.saveContent(root + "/occt/occt.identity", "another build\n");
       check(identityWith(withOcct, "e") != identity, "another OCCT stamp changes the native identity");
       FileSystem.deleteFile(root + "/occt/occt.identity");
       var message:Null<String> = null;
       try identityWith(withOcct, "f") catch (error:Dynamic) message = Std.string(error);
-      check(message != null && message.indexOf("no native identity") >= 0, "an OCCT install without a stamp turns the kernel cache off: " + message);
+      check(message != null && message.indexOf("no native identity") >= 0,
+        "an OCCT install without a stamp turns the kernel cache off: " + message);
     } catch (error:Dynamic) {
       // The failure is what to report; a directory left behind is not worth hiding it.
       _ = std.fs.Files.removeTree(root);
@@ -197,7 +205,8 @@ class ProjectLoadingTests {
       // The generator created the store's directories while it ran; asking whether they existed must not make its output stale.
       var again = new ProjectLoadControl();
       MateriaProjectRunner.loadProject(manifest, null, again);
-      check(!hasPhase(again, "Running the project"), "a generator that used the kernel cache is not regenerated on the next open");
+      check(!hasPhase(again, "Running the project"),
+        "a generator that used the kernel cache is not regenerated on the next open");
     } catch (error:Dynamic) {
       Sys.putEnv("XDG_CACHE_HOME", previousCache);
       DiskStore.useProcess(null);
@@ -224,17 +233,24 @@ class ProjectLoadingTests {
     var previousCache = Sys.getEnv("XDG_CACHE_HOME");
     Sys.putEnv("XDG_CACHE_HOME", root + "/cache");
     try {
-      var config:Dynamic = {version: 1, sourceRoots: ["."], target: "host", dependencies: {projectkit: {path: installation + "/projectkit"}}};
+      var config:Dynamic = {
+        version: 1,
+        sourceRoots: ["."],
+        target: "host",
+        dependencies: {projectkit: {path: installation + "/projectkit"}}
+      };
       Reflect.setField(config, "package", {name: "reads-fixture"});
       File.saveContent(root + "/haxeon.json", Json.stringify(config));
       var counter = root + "/runs.txt", data = root + "/data.txt", optional = root + "/optional.txt";
       File.saveContent(counter, "");
       File.saveContent(data, "one");
       File.saveContent(root + "/listed/a.txt", "a");
-      File.saveContent(root + "/ReadsPreview.hx", 'import haxe.io.Bytes;\nimport sys.FileSystem;\nimport sys.io.File;\nimport materia.project.SceneArtifact;\n'
+      File.saveContent(root + "/ReadsPreview.hx",
+        'import haxe.io.Bytes;\nimport sys.FileSystem;\nimport sys.io.File;\nimport materia.project.SceneArtifact;\n'
         + 'class ReadsPreview { public static function preview():Bytes {\n'
         + 'File.saveContent(' + Json.stringify(counter) + ', File.getContent(' + Json.stringify(counter) + ') + "x");\n'
-        + 'var text = File.getContent(' + Json.stringify(data) + ') + (FileSystem.exists(' + Json.stringify(optional) + ') ? "+optional" : "")'
+        + 'var text = File.getContent(' + Json.stringify(data) + ') + (FileSystem.exists(' + Json.stringify(optional)
+        + ') ? "+optional" : "")'
         + ' + FileSystem.readDirectory(' + Json.stringify(root + "/listed") + ').join(",");\n'
         + 'var vertices = Bytes.alloc(96); var coordinates = [0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0];\n'
         + 'for (i in 0...12) vertices.setDouble(i * 8, coordinates[i]);\n'
@@ -258,14 +274,17 @@ class ProjectLoadingTests {
       function open():String return MateriaProjectRunner.loadProject(manifest).recipeDocument;
       function runs():Int return File.getContent(counter).length;
       check(open() == "onea.txt" && runs() == 1, "first open generates");
-      check(open() == "onea.txt" && runs() == 1, "an unchanged reopen hits, although the generator wrote a file it had read");
+      check(open() == "onea.txt" && runs() == 1,
+        "an unchanged reopen hits, although the generator wrote a file it had read");
       File.saveContent(data, "two");
       check(open() == "twoa.txt" && runs() == 2, "editing a file the generator read regenerates it");
       check(open() == "twoa.txt" && runs() == 2, "and the new output hits");
       File.saveContent(optional, "x");
-      check(open() == "two+optionala.txt" && runs() == 3, "creating a file the generator looked for and did not find regenerates it");
+      check(open() == "two+optionala.txt" && runs() == 3,
+        "creating a file the generator looked for and did not find regenerates it");
       File.saveContent(root + "/listed/b.txt", "b");
-      check(open() == "two+optionala.txt,b.txt" && runs() == 4, "changing a directory the generator listed regenerates it");
+      check(open() == "two+optionala.txt,b.txt" && runs() == 4,
+        "changing a directory the generator listed regenerates it");
       File.saveContent(root + "/listed/b.txt", "bb");
       check(open() == "two+optionala.txt,b.txt" && runs() == 4, "editing a file in a listed directory does not");
     } catch (error:Dynamic) {
@@ -314,10 +333,8 @@ class ProjectLoadingTests {
     };
     var independent = new cadkit.modeling.AssemblyState(definition);
     definition.joints[0].defaultValue = 2.0;
-    check(
-      independent.joint("slide") == 0.0 && independent.definition.joints[0].defaultValue == 0.0,
-      "editable definitions retain snapshot isolation"
-    );
+    check(independent.joint("slide") == 0.0 && independent.definition.joints[0].defaultValue == 0.0,
+      "editable definitions retain snapshot isolation");
     var model = cadkit.modeling.CompiledAssembly.takeOwnership(definition);
     check(model.definition == definition, "owned flat topology is transferred without copying");
     var root = materia.assembly.AssemblyFrames.identity();
@@ -330,31 +347,23 @@ class ProjectLoadingTests {
     };
     var first = cadkit.modeling.AssemblyState.fromModel(model, saved);
     var second = cadkit.modeling.AssemblyState.fromModel(model, saved);
-    check(
-      first.model == second.model && first.model.kinematics == second.model.kinematics,
-      "states share topology and compiled kinematics"
-    );
+    check(first.model == second.model && first.model.kinematics == second.model.kinematics,
+      "states share topology and compiled kinematics");
     first.setJoint("slide", 5.0);
     root.x = 90.0;
-    check(
-      first.worldPose("arm").x == 8.0 && second.worldPose("arm").x == 5.0,
-      "joint values, root inputs and evaluated poses remain independent"
-    );
+    check(first.worldPose("arm").x == 8.0 && second.worldPose("arm").x == 5.0,
+      "joint values, root inputs and evaluated poses remain independent");
     var placement = materia.assembly.AssemblyFrames.identity();
     placement.x = 4.0;
     first.setRootPose("base", placement);
     placement.x = 99.0;
     var record = first.record();
     record.rootPoses[0].pose.x = 100.0;
-    check(
-      first.worldPose("arm").x == 9.0 && second.worldPose("arm").x == 5.0,
-      "setters and exported records cannot alias mutable root poses"
-    );
+    check(first.worldPose("arm").x == 9.0 && second.worldPose("arm").x == 5.0,
+      "setters and exported records cannot alias mutable root poses");
     var replacement = cadkit.modeling.CompiledAssembly.snapshot(definition);
-    check(
-      replacement != model && replacement.kinematics != model.kinematics,
-      "topology snapshots compile a fresh model"
-    );
+    check(replacement != model && replacement.kinematics != model.kinematics,
+      "topology snapshots compile a fresh model");
     Sys.println("Assembly model ownership tests passed");
   }
 
@@ -375,10 +384,8 @@ class ProjectLoadingTests {
         var session = new app.ProjectDocumentSession(null, false);
         session.openGeneratedProject(first, manifest);
         var installed:cadkit.modeling.AssemblyState = @:privateAccess session.assemblyRuntime;
-        check(
-          first.assemblyModel != null && installed != null && installed.model == first.assemblyModel,
-          "scene installation reuses the loader's compiled assembly model"
-        );
+        check(first.assemblyModel != null && installed != null && installed.model == first.assemblyModel,
+          "scene installation reuses the loader's compiled assembly model");
         started = Sys.time();
         var repeatControl = new ProjectLoadControl();
         var second = MateriaProjectRunner.loadProject(manifest, null, repeatControl);
@@ -386,10 +393,8 @@ class ProjectLoadingTests {
         check(Json.stringify(first.physical) == Json.stringify(second.physical), "cached Gantry physics");
         var warm = Sys.time() - started;
         check(first.objects.length > 0 && second.objects.length == first.objects.length, "cached Gantry components");
-        check(
-          Json.stringify(first.assemblyDefinition) == Json.stringify(second.assemblyDefinition),
-          "cached Gantry assembly"
-        );
+        check(Json.stringify(first.assemblyDefinition) == Json.stringify(second.assemblyDefinition),
+          "cached Gantry assembly");
         check(Json.stringify(first.missions[0]) == Json.stringify(second.missions[0]), "cached Gantry mission");
         Sys.println(relative + ": first=" + cold + " s, repeat=" + warm + " s, components=" + first.objects.length);
       }
@@ -460,26 +465,21 @@ class ProjectLoadingTests {
       // A module nothing imports does not change the program, so the output made by it stays.
       File.saveContent(root + "/Unrelated.hx", "class Unrelated {}\n");
       var listingControl = new ProjectLoadControl();
-      check(MateriaProjectRunner.loadProject(manifest, null, listingControl).recipeDocument == "first-v1", "new module output");
+      check(MateriaProjectRunner.loadProject(manifest, null, listingControl).recipeDocument == "first-v1",
+        "new module output");
       check(!hasPhase(listingControl, "Running the project"), "a new module nothing imports keeps the output");
       check(File.getContent(counter) == "x", "reopens never run the generator again");
       check(!hasPhase(warmControl, "Preparing geometry and physics"), "warm load skips preparation");
-      check(
-        Json.stringify(coldScene.physical) == Json.stringify(warmScene.physical),
-        "prepared physical properties match"
-      );
+      check(Json.stringify(coldScene.physical) == Json.stringify(warmScene.physical),
+        "prepared physical properties match");
       check(Json.stringify(coldScene.objects) == Json.stringify(warmScene.objects), "prepared occurrences match");
-      check(
-        Json.stringify(coldScene.localCentersByDefinition) == Json.stringify(warmScene.localCentersByDefinition),
-        "prepared centers match"
-      );
+      check(Json.stringify(coldScene.localCentersByDefinition) == Json.stringify(warmScene.localCentersByDefinition),
+        "prepared centers match");
       for (key in coldScene.geometryBySnapshot.keys()) {
         var fresh = coldScene.geometryBySnapshot.get(key), cached = warmScene.geometryBySnapshot.get(key);
-        check(
-          cached != null && fresh != cached
+        check(cached != null && fresh != cached
           && fresh.vertexCount() == cached.vertexCount() && fresh.triangleCount() == cached.triangleCount(),
-          "fresh native geometry ownership with matching mesh counts"
-        );
+          "fresh native geometry ownership with matching mesh counts");
       }
       var artifactBytes = payload(stored(artifacts, "output")[0]);
       var digest = Sha256.make(artifactBytes), artifactHash = new StringBuf();
@@ -495,37 +495,28 @@ class ProjectLoadingTests {
       check(portable != null && portable.length == artifact.parts.length, "portable prepared data decodes");
       for (i in 0...artifact.parts.length) {
         var item = portable[i];
-        var expected = CadPreviewGeometry.prepare(
-          artifact.parts[i],
+        var expected = CadPreviewGeometry.prepare(artifact.parts[i],
           item.geometry.minimum,
           item.geometry.maximum,
-          artifact.metresPerUnit
-        );
-        check(
-          sameBytes(expected.positions, item.geometry.positions) && sameBytes(expected.normals, item.geometry.normals),
-          "cached packed streams match fresh conversion byte for byte"
-        );
+          artifact.metresPerUnit);
+        check(sameBytes(expected.positions, item.geometry.positions)
+          && sameBytes(expected.normals, item.geometry.normals),
+          "cached packed streams match fresh conversion byte for byte");
       }
       var preparedPath = files(preparedDirectory, ".mtrp")[0];
       var memory = new MemoryPreparedStore();
       var context:app.PreparedSceneCaches.PreparedSceneCacheContext = {store: memory, buildIdentity: "fixture-build-a"};
       var loader = new app.ProjectArtifactLoader(context);
-      check(
-        loader.tryLoadCached(artifactBytes) == null && memory.writes == 0,
-        "cache-only lookup never computes or publishes missing preparation"
-      );
+      check(loader.tryLoadCached(artifactBytes) == null && memory.writes == 0,
+        "cache-only lookup never computes or publishes missing preparation");
       loader.load(artifactBytes);
       var cachedControl = new ProjectLoadControl();
       loader.load(artifactBytes, cachedControl);
-      check(
-        memory.writes == 1 && !hasPhase(cachedControl, "Preparing geometry and physics"),
-        "injected store reuses preparation"
-      );
+      check(memory.writes == 1 && !hasPhase(cachedControl, "Preparing geometry and physics"),
+        "injected store reuses preparation");
       var fast = loader.tryLoadCached(artifactBytes);
-      check(
-        fast != null && fast.objects.length == coldScene.objects.length && memory.writes == 1,
-        "cache-only lookup materializes a valid cached scene without rewriting it"
-      );
+      check(fast != null && fast.objects.length == coldScene.objects.length && memory.writes == 1,
+        "cache-only lookup materializes a valid cached scene without rewriting it");
       context.buildIdentity = "fixture-build-b";
       loader.load(artifactBytes);
       check(memory.writes == 2, "build identity invalidates preparation");
@@ -537,29 +528,21 @@ class ProjectLoadingTests {
       var packed = app.PreparedSceneCodec.encode(portable);
       var workerControl = new ProjectLoadControl();
       var workerScene = workerLoader.load(artifactBytes, workerControl, packed, true);
-      check(
-        workerStore.writes == 1 && !hasPhase(workerControl,
+      check(workerStore.writes == 1 && !hasPhase(workerControl,
         "Preparing geometry and physics") && Json.stringify(workerScene.physical) == Json.stringify(coldScene.physical),
-        "worker data materializes without preparation and publishes exact portable physics"
-      );
+        "worker data materializes without preparation and publishes exact portable physics");
       packed.set(packed.length - 1, packed.get(packed.length - 1) ^ 1);
       var workerRejected = false;
       try workerLoader.load(artifactBytes, null, packed, true) catch (_:Dynamic) workerRejected = true;
       check(workerRejected && workerStore.writes == 1, "invalid worker data fails without cache publication");
       var exported = root + "/Standalone.mtrg";
       File.saveBytes(exported, artifactBytes);
-      check(
-        app.ProjectSourceLoader.executionRequirement(exported).kind == "prebuilt-artifact",
-        "artifact requires no source execution"
-      );
-      check(
-        app.editor.ProjectUiExtension.open(exported) == null,
-        "binary artifacts are never parsed as project UI manifests"
-      );
-      check(
-        app.ProjectSourceLoader.load(exported).objects.length == coldScene.objects.length,
-        "standalone artifact opens without generator"
-      );
+      check(app.ProjectSourceLoader.executionRequirement(exported).kind == "prebuilt-artifact",
+        "artifact requires no source execution");
+      check(app.editor.ProjectUiExtension.open(exported) == null,
+        "binary artifacts are never parsed as project UI manifests");
+      check(app.ProjectSourceLoader.load(exported).objects.length == coldScene.objects.length,
+        "standalone artifact opens without generator");
       check(File.getContent(counter) == "x", "artifact opens never execute source");
       var standalone = SceneArtifact.decode(artifactBytes);
       standalone.recipeDocument = null;
@@ -574,18 +557,14 @@ class ProjectLoadingTests {
       session.save(root + "/Saved.materia");
       var reopened = new app.ProjectDocumentSession(null, false);
       reopened.open(root + "/Saved.materia");
-      check(
-        reopened.projectReference == exported && reopened.scene.records().length == coldScene.objects.length,
-        "saved document retains artifact reference and reopens without source"
-      );
+      check(reopened.projectReference == exported && reopened.scene.records().length == coldScene.objects.length,
+        "saved document retains artifact reference and reopens without source");
       File.saveContent(root + "/Broken.mtrg", "bad");
       var rejected = false;
       try reopened.open(root + "/Broken.mtrg") catch (_:Dynamic) rejected = true;
-      check(
-        rejected
+      check(rejected
         && reopened.projectReference == exported && reopened.scene.records().length == coldScene.objects.length,
-        "failed artifact replacement preserves current document"
-      );
+        "failed artifact replacement preserves current document");
 
       var bytes = File.getBytes(preparedPath);
       bytes.set(bytes.length - 1, bytes.get(bytes.length - 1) ^ 1);
@@ -599,36 +578,26 @@ class ProjectLoadingTests {
       check(!hasPhase(repairedControl, "Preparing geometry and physics"), "repaired cache is reusable");
       check(File.getContent(counter) == "x", "warm open skips execution");
       var preparedBeforeRecipe = files(preparedDirectory, ".mtrp").length;
-      check(
-        MateriaProjectRunner.loadProject(manifest, "recipe-a").recipeDocument == "recipe-a-v1",
-        "first editable input"
-      );
+      check(MateriaProjectRunner.loadProject(manifest, "recipe-a").recipeDocument == "recipe-a-v1",
+        "first editable input");
       check(files(preparedDirectory,
         ".mtrp").length > preparedBeforeRecipe, "changed artifact selects new preparation");
-      check(
-        MateriaProjectRunner.loadProject(manifest, "recipe-b").recipeDocument == "recipe-b-v1",
-        "changed editable input"
-      );
+      check(MateriaProjectRunner.loadProject(manifest, "recipe-b").recipeDocument == "recipe-b-v1",
+        "changed editable input");
       check(File.getContent(counter) == "xxx", "each new editable input executes once");
-      check(
-        MateriaProjectRunner.loadProject(manifest, "recipe-a").recipeDocument == "recipe-a-v1",
-        "unchanged editable input reopens"
-      );
+      check(MateriaProjectRunner.loadProject(manifest, "recipe-a").recipeDocument == "recipe-a-v1",
+        "unchanged editable input reopens");
       check(File.getContent(counter) == "xxx", "unchanged editable input hits the output cache");
       for (path in stored(artifacts, "output")) File.saveBytes(path, framed("corrupt"));
       check(MateriaProjectRunner.loadProject(manifest).recipeDocument == "first-v1", "corrupt output regenerates");
       check(File.getContent(counter) == "xxxx", "corrupt output executes again");
       File.saveContent(data, "other");
-      check(
-        MateriaProjectRunner.loadProject(manifest).recipeDocument == "other-v1",
-        "same-size declared input edit invalidates output"
-      );
+      check(MateriaProjectRunner.loadProject(manifest).recipeDocument == "other-v1",
+        "same-size declared input edit invalidates output");
       File.saveContent(root + "/LoadingPreview.hx", StringTools.replace(source, "-v1", "-v2"));
       var editControl = new ProjectLoadControl();
-      check(
-        MateriaProjectRunner.loadProject(manifest, null, editControl).recipeDocument == "other-v2",
-        "same-size source edit invalidates code and output"
-      );
+      check(MateriaProjectRunner.loadProject(manifest, null, editControl).recipeDocument == "other-v2",
+        "same-size source edit invalidates code and output");
       check(hasPhase(editControl, "Running the project"), "a source edit runs the rebuilt generator");
       Reflect.deleteField(entry, "cache");
       File.saveContent(manifest, Json.stringify(project));
@@ -652,14 +621,16 @@ class ProjectLoadingTests {
         + '{"id":"main","label":"Main","entrypoint":"preview","kind":"configuration","summary":"Main."},'
         + '{"id":"other","label":"Other","entrypoint":"alternate","kind":"study","summary":"Other."}]}');
       var runsBeforeVariants = File.getContent(counter).length;
-      check(MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument == "other-v2", "default variant output");
-      check(
-        MateriaProjectRunner.loadProject(manifest, null, null, "other").recipeDocument == "alternate-v2",
-        "variant change misses the other variant's output"
-      );
-      check(MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument == "other-v2", "variant switch back hits");
-      check(MateriaProjectRunner.loadProject(manifest, null, null, "other").recipeDocument == "alternate-v2", "variant hits");
-      check(File.getContent(counter).length == runsBeforeVariants + 2, "each variant executes once, then reuses its output");
+      check(MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument == "other-v2",
+        "default variant output");
+      check(MateriaProjectRunner.loadProject(manifest, null, null, "other").recipeDocument == "alternate-v2",
+        "variant change misses the other variant's output");
+      check(MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument == "other-v2",
+        "variant switch back hits");
+      check(MateriaProjectRunner.loadProject(manifest, null, null, "other").recipeDocument == "alternate-v2",
+        "variant hits");
+      check(File.getContent(counter).length == runsBeforeVariants + 2,
+        "each variant executes once, then reuses its output");
       // Artifacts are store entries like any other: a store over its cap evicts them, and the next open regenerates the same output.
       var runsBeforeEviction = File.getContent(counter).length;
       var kept = MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument;
@@ -693,8 +664,7 @@ private class MemoryPreparedStore implements app.PreparedSceneStore {
   var entries:Map<String, Bytes> = new Map();
   public var writes:Int = 0;
   public var unavailable:Bool = false;
-  public function new() {
-  }
+  public function new() {}
   public function read(key:String):Null<Bytes> {
     if (unavailable) throw "storage unavailable";
     return entries.get(key);

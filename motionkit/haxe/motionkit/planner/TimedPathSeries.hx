@@ -20,8 +20,7 @@ class TimedPathSeries {
   var end = Int64.ofInt(0);
   var disposed = false;
 
-  public function new() {
-  }
+  public function new() {}
   public function durationTicks():Int64 return end;
   public function firstDistance():Float {
     live();
@@ -108,15 +107,15 @@ class TimedPathSeries {
     var joined = Trajectory.concatenate([for (range in ranges) range.timed.trajectory]);
     try {
       var result = new TimedPath(joined,
-        distanceToTime, [], dispose, timesToDistances, () -> {var bindings: Array<BindingConstraint> = [];
-      for (range in ranges) for (binding in range.timed.bindingConstraints) bindings.push(new BindingConstraint(
-        range.firstStage + binding.spanIndex,
-        binding.jointIndex,
-        binding.kind,
-        binding.limit
-      ));
-      return bindings;
-      });
+        distanceToTime, [], dispose, timesToDistances, () -> {
+          var bindings:Array<BindingConstraint> = [];
+          for (range in ranges) for (binding in range.timed.bindingConstraints)
+            bindings.push(new BindingConstraint(range.firstStage + binding.spanIndex,
+            binding.jointIndex,
+            binding.kind,
+            binding.limit));
+          return bindings;
+        });
       for (range in ranges) range.timed.trajectory.dispose();
       return result;
     } catch (error:Dynamic) {

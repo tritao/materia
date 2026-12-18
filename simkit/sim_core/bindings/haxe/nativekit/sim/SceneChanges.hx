@@ -14,8 +14,8 @@ class SceneChanges {
   public function revision():haxe.Int64 {
     ensureLive();
     var result = NativeKitScene.nkscene_change_set_get_revision(value);
-    if (result.status != NativeKitSceneConstants
-      .NKS_OK) throw 'sceneChanges.revision failed with NativeKit scene status ${result.status}';
+    if (result.status != NativeKitSceneConstants.NKS_OK)
+      throw 'sceneChanges.revision failed with NativeKit scene status ${result.status}';
     return result.out_revision;
   }
 

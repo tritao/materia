@@ -27,17 +27,24 @@ typedef ProcurementData = {
 class ProcurementCodec {
   public static function document(value:Procurement):ProcurementData return switch value {
     case Make(process):
-      {kind:"Make", process:required(process, "Manufacturing process"), manufacturer:null, mpn:null, standard:null};
+      {kind: "Make", process: required(process, "Manufacturing process"), manufacturer: null, mpn: null,
+        standard: null};
     case Buy(manufacturer, mpn, standard):
-      {kind:"Buy", process:null, manufacturer:optional(manufacturer, "Manufacturer"),
-        mpn:optional(mpn, "Manufacturer part number"), standard:optional(standard, "Standard")};
+      {
+        kind: "Buy",
+        process: null,
+        manufacturer: optional(manufacturer, "Manufacturer"),
+        mpn: optional(mpn, "Manufacturer part number"),
+        standard: optional(standard, "Standard")
+      };
     case NotSupplied:
-      {kind:"NotSupplied", process:null, manufacturer:null, mpn:null, standard:null};
+      {kind: "NotSupplied", process: null, manufacturer: null, mpn: null, standard: null};
     case null:
       throw "Procurement kind is required";
   }
 
-  public static function requirement(name:String, unit:String, ?min:Float, ?max:Float, ?nominal:Float):ProcurementRequirement {
+  public static function requirement(name:String, unit:String, ?min:Float, ?max:Float,
+      ?nominal:Float):ProcurementRequirement {
     required(name, "Requirement name");
     required(unit, "Requirement unit");
     if (min == null && max == null && nominal == null) throw "Requirement needs a bound or nominal value";
@@ -49,14 +56,19 @@ class ProcurementCodec {
     if (min != null && max != null && min > max) throw "Requirement minimum exceeds maximum";
     if (nominal != null && (min != null && nominal < min || max != null && nominal > max))
       throw "Requirement nominal lies outside its bounds";
-    return {name:name, unit:unit, min:min == null ? null : Dimension.format(min),
-      max:max == null ? null : Dimension.format(max), nominal:nominal == null ? null : Dimension.format(nominal)};
+    return {
+      name: name,
+      unit: unit,
+      min: min == null ? null : Dimension.format(min),
+      max: max == null ? null : Dimension.format(max),
+      nominal: nominal == null ? null : Dimension.format(nominal)
+    };
   }
 
   public static function choice(name:String, value:String):ProcurementRequirement {
     required(name, "Requirement name");
     required(value, "Requirement value");
-    return {name:name, unit:"1", min:null, max:null, nominal:value};
+    return {name: name, unit: "1", min: null, max: null, nominal: value};
   }
 
   /** Preserve a declared port interface as categorical and numeric selection terms. */
@@ -66,11 +78,17 @@ class ProcurementCodec {
     case Thread(designation):
       [choice(name + "Kind", "Thread"), choice(name + "Thread", designation)];
     case Plug(designation, pins):
-      [choice(name + "Kind", "Plug"), choice(name + "Connector", designation),
-        requirement(name + "Pins", "1", null, null, pins)];
+      [
+        choice(name + "Kind", "Plug"),
+        choice(name + "Connector", designation),
+        requirement(name + "Pins", "1", null, null, pins)
+      ];
     case Coupling(key, channel):
-      [choice(name + "Kind", "Coupling"), choice(name + "Coupling", key),
-        requirement(name + "Channel", "1", null, null, channel)];
+      [
+        choice(name + "Kind", "Coupling"),
+        choice(name + "Coupling", key),
+        requirement(name + "Channel", "1", null, null, channel)
+      ];
     case Unspecified:
       [choice(name + "Kind", "Unspecified")];
   }
@@ -87,7 +105,8 @@ class ProcurementCodec {
       optional(term.max, "Requirement maximum");
       optional(term.nominal, "Requirement nominal");
     }
-    return [for (term in terms) {name:term.name, min:term.min, max:term.max, nominal:term.nominal, unit:term.unit}];
+    return [for (term in terms) {name: term.name, min: term.min, max: term.max, nominal: term.nominal,
+      unit: term.unit}];
   }
 
   static function required(value:String, label:String):String {

@@ -10,7 +10,8 @@ import haxe.Json;
     var session = new app.ProjectDocumentSession(null, false);
     session.openGeneratedProject(new app.ProjectArtifactLoader().load(sys.io.File.getBytes(path)), path);
     var definition = session.projectAssemblyDefinition,
-      state = session.projectAssemblyState, record = session.presentation;
+      state = session.projectAssemblyState,
+      record = session.presentation;
     if (definition == null
       || state == null || record == null) throw "Artifact requires an engineering assembly and presentation";
     var host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
@@ -33,16 +34,11 @@ import haxe.Json;
       return result.evidence;
     }
     function engineering():String return AssemblyDefinitionCodec.encode(definition)
-      + "|" + AssemblyDefinitionCodec.encodeState(
-        definition,
-        state
-      ) + "|" + Json.stringify(session.scene.records()) + "|" + Json.stringify(session.assemblyMates.solve(
-        definition,
-        state
-      ).result) + "|" + app.SceneCollision.keyOf(
-        session.scene,
-        session
-      );
+      + "|" + AssemblyDefinitionCodec.encodeState(definition,
+      state) + "|" + Json.stringify(session.scene.records()) + "|"
+      + Json.stringify(session.assemblyMates.solve(definition,
+      state).result) + "|" + app.SceneCollision.keyOf(session.scene,
+      session);
     var before = engineering(), fresh = frame(), checks = 0;
     function check(ok:Bool, message:String):Void {
       checks++;
@@ -70,8 +66,8 @@ import haxe.Json;
         for (_ in 0...advanced) controller.previous();
         check(frame() == expected, "Previous reproduces step " + step);
       }
-      for (procedure in record.procedures) for (index in 0...procedure.steps.length) for (member in materia
-        .presentation.StepMotions.members(procedure.steps[index].action)) switch member.motion.evidence {
+      for (procedure in record.procedures) for (index in 0...procedure.steps.length) for (member in materia.presentation
+        .StepMotions.members(procedure.steps[index].action)) switch member.motion.evidence {
         case Checked(_, Failed, _, _):
           viewport.selectPresentationProcedure(procedure.id);
           for (_ in 0...index) controller.next(false);
@@ -79,10 +75,8 @@ import haxe.Json;
           check(evidence() == "Failed", "Negative control displays Failed");
           controller.next();
           controller.advance(1);
-          check(
-            controller.cursor.step == blockedStep && frame() == blocked,
-            "Failed withdrawal cannot animate or advance"
-          );
+          check(controller.cursor.step == blockedStep && frame() == blocked,
+            "Failed withdrawal cannot animate or advance");
           var fingerprint = viewport.presentationGeometryFingerprint;
           viewport.presentationGeometryFingerprint = "changed-geometry";
           check(evidence() == "Stale", "Changed geometry displays cached failure as Stale");

@@ -150,9 +150,11 @@ class SceneSnapshot {
     if (result != null) return result;
 
     result = [];
-    var byValue:Map<String,
-      SceneNode> = new Map(), byParent:Map<String, Array<NodeId>> = new Map(), count = nodeCount(),
-      pageSize = NativeKitSceneConstants.NKS_SCENE_SNAPSHOT_NODE_PAGE_CAPACITY, page = new nkscene_snapshot_node_page();
+    var byValue:Map<String, SceneNode> = new Map(),
+      byParent:Map<String, Array<NodeId>> = new Map(),
+      count = nodeCount(),
+      pageSize = NativeKitSceneConstants.NKS_SCENE_SNAPSHOT_NODE_PAGE_CAPACITY,
+      page = new nkscene_snapshot_node_page();
     page.set_struct_size(nkscene_snapshot_node_page.byteSize());
     var offset = 0;
     while (offset < count) {

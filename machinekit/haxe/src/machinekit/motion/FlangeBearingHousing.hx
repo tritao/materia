@@ -41,8 +41,9 @@ class FlangeBearingHousing extends MachineComponent {
     var edge = Math.max(wall / 2, SocketHeadCapScrew.catalog().get(mountScrew).headDiameter / 2 + 1);
     var face = boltSpacing + 2 * edge;
     super('PILLOWBLOCK-${bearing.designation}', 'Flange bearing housing for ${bearing.designation}', "cast iron");
-    if (Std.isExactType(this, FlangeBearingHousing)) addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
+    if (Std.isExactType(this, FlangeBearingHousing))
+      addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+        .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.bearing = bearing;
     this.face = face;
     this.depth = depth;
@@ -72,24 +73,25 @@ class FlangeBearingHousing extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** The square block bored for the bearing; the preview drills the bolt pattern through it. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     return drawing(b, detail);
   }
 
   /** The block, its bore and (outside the envelope) its bolt holes; the constructor's collision hulls come from it too. */
   function drawing(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):cadkit.parametric.Feature {
     var holes = [machinekit.component.MountingHoles.bore("bore", bearing.outside + allowance, depth)];
-    if (detail != Envelope) holes = holes.concat(machinekit.component.MountingHoles.clearance(boltPattern(), mountScrewPart(10).clearanceDiameter(Medium), depth));
-    return b.label(b.holes(b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, 0, depth), "Block"), holes), "Bore and bolts");
+    if (detail != Envelope) holes = holes.concat(machinekit.component.MountingHoles.clearance(boltPattern(),
+      mountScrewPart(10).clearanceDiameter(Medium), depth));
+    return b.label(b.holes(b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, 0, depth), "Block"), holes),
+      "Bore and bolts");
   }
 
   /** Screw that fits the housing's mounting holes. */
   public function mountScrewPart(length:Float):SocketHeadCapScrew return SocketHeadCapScrew.metric(mountScrew, length);
 
-  override public function toolSpecs():Array<ToolSpec> return [new ToolSpec(
-    "bearingSeat",
-    [ComponentRecipeSupport.toolDepth(bearing.width)]
-  )];
+  override public function toolSpecs():Array<ToolSpec> return [new ToolSpec("bearingSeat",
+    [ComponentRecipeSupport.toolDepth(bearing.width)])];
 
   override function buildTool(name:String, values:ComponentValues):Part {
     if (name == "bearingSeat") return bearing.housingSeat(values.number("depth"), fit);
@@ -99,18 +101,15 @@ class FlangeBearingHousing extends MachineComponent {
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.motion.flange-bearing-housing",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.flange-bearing-housing",
       [
         ComponentRecipeSupport.catalog("bearing", DeepGrooveBearing.catalog(), "608"),
         ComponentRecipeSupport.flag("shielded", true),
         ComponentRecipeSupport.choice("fit", ["Slip", "Transition", "Interference"], "Slip")
       ],
-      v -> new FlangeBearingHousing(
-        DeepGrooveBearing.metric(v.token("bearing"), v.boolean("shielded")),
-        ComponentRecipeSupport.fit(v.token("fit"))
-      )
-    ).numbered(v -> 'FLANGE-HOUSING-${v.token("bearing")}-${v.token("fit").toUpperCase()}')
+      v -> new FlangeBearingHousing(DeepGrooveBearing.metric(v.token("bearing"), v.boolean("shielded")),
+      ComponentRecipeSupport.fit(v.token("fit"))))
+      .numbered(v -> 'FLANGE-HOUSING-${v.token("bearing")}-${v.token("fit").toUpperCase()}')
       .procured(_ -> Make("casting and machining")));
   }
 
@@ -118,16 +117,10 @@ class FlangeBearingHousing extends MachineComponent {
     FlangeBearingHousing) ? recipeType() : null;
 
   override public function values():ComponentValues {
-    return new ComponentValues().setToken("bearing", this.bearing.spec.designation).setBoolean(
-      "shielded",
-      this.bearing.shielded
-    ).setToken(
-      "fit",
-      Std.string(this.fit)
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    return new ComponentValues().setToken("bearing", this.bearing.spec.designation).setBoolean("shielded",
+      this.bearing.shielded).setToken("fit",
+      Std.string(this.fit)).setToken("material",
+      materialSpec());
   }
 
 }

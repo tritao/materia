@@ -9,8 +9,7 @@ class SimulatedSurfaceTool implements SurfaceTool {
   var enabledState = false;
   var standoffState = 0.0;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function enable(timestampNs:Int64):Void {
     enabledState = true;

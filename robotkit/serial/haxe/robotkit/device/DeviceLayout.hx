@@ -42,14 +42,17 @@ class DeviceLayout {
   }
 
   public static function encode(layout:DeviceLayout):Bytes {
-    var bytes = Bytes.ofString(Json.stringify({schemaVersion: VERSION, channels: [for (channel in layout.channels) {
-      index:channel.index, actuator:channel.actuator,
-        direction:channel.direction, direction_setup_ticks:channel.directionSetupTicks, skew_bound:channel.skewBound
-    }
-    ], inputs:[for (input in layout.inputs) {
-      index:input.index, switch_id:input.switchId, actuator:input.actuator, active_high:input.activeHigh, pin:input.pin
-    }
-    ]}));
+    var bytes = Bytes.ofString(Json.stringify({
+      schemaVersion: VERSION,
+      channels: [for (channel in layout.channels) {
+        index: channel.index, actuator: channel.actuator,
+        direction: channel.direction, direction_setup_ticks: channel.directionSetupTicks, skew_bound: channel.skewBound
+      }],
+      inputs: [for (input in layout.inputs) {
+        index: input.index, switch_id: input.switchId, actuator: input.actuator, active_high: input.activeHigh,
+        pin: input.pin
+      }]
+    }));
     var validated = decode(bytes);
     return bytes;
   }
@@ -108,16 +111,10 @@ class DeviceLayout {
         var pin:Dynamic = Reflect.field(record, "pin");
         if (pin == null) pin = "";
         if (!Std.isOfType(index, Int) || index != inputs.length || !Std.isOfType(id,
-          String) || StringTools.trim(id).length == 0 || !Std.isOfType(
-            actuator,
-            String
-          ) || StringTools.trim(actuator).length == 0 || !Std.isOfType(
-            polarity,
-            Bool
-          ) || !Std.isOfType(
-            pin,
-            String
-          )) throw "robotd: device input requires ordered index, switch ID, actuator ID and electrical polarity";
+          String) || StringTools.trim(id).length == 0 || !Std.isOfType(actuator,
+          String) || StringTools.trim(actuator).length == 0 || !Std.isOfType(polarity,
+          Bool) || !Std.isOfType(pin,
+          String)) throw "robotd: device input requires ordered index, switch ID, actuator ID and electrical polarity";
         if (switches.exists(id)) throw "robotd: duplicate switch input";
         if (pin != "" && pins.exists(pin)) throw "robotd: duplicate input pin";
         switches.set(id, true);

@@ -3,19 +3,17 @@ package toolpathkit.router;
 /** Explicit planning inputs: chip loads in mm/tooth; energy in J/mm3.
     Values are assumptions until qualified for the actual bit/material lot. */
 class RouterCut {
-  public static function evaluate(
-    operation:String,
-    bit:RouterBit,
-    rpm:Float,
-    chipMm:Float,
-    minChipMm:Float,
-    maxChipMm:Float,
-    energyJPerMm3:Float,
-    depthMm:Float,
-    widthMm:Float,
-    maxFeedMPerMinute:Float,
-    maxRpm:Float
-  ):RouterCutResult {
+  public static function evaluate(operation:String,
+      bit:RouterBit,
+      rpm:Float,
+      chipMm:Float,
+      minChipMm:Float,
+      maxChipMm:Float,
+      energyJPerMm3:Float,
+      depthMm:Float,
+      widthMm:Float,
+      maxFeedMPerMinute:Float,
+      maxRpm:Float):RouterCutResult {
     if (operation.length == 0) throw "Cut needs an operation name";
     for (v in [rpm, chipMm, minChipMm, maxChipMm, energyJPerMm3, depthMm,
       widthMm, maxFeedMPerMinute, maxRpm]) if (!Math.isFinite(v) || v <= 0) throw operation + ": invalid cutting input";

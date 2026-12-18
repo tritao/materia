@@ -24,12 +24,10 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
   final driver:SimulatedScrewdriver;
   final socket:Transform3;
   var selected:Null<SceneScrew> = null;
-  public function new(
-    definition:SceneBlowFeed,
-    runtime:RobotRuntime,
-    parts:SimulationAssemblyParts,
-    driver:SimulatedScrewdriver
-  ) {
+  public function new(definition:SceneBlowFeed,
+      runtime:RobotRuntime,
+      parts:SimulationAssemblyParts,
+      driver:SimulatedScrewdriver) {
     this.definition = definition;
     this.runtime = runtime;
     this.parts = parts;
@@ -40,19 +38,18 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
     }
     model = new BlowFeedModel(definition.inventory,
       definition.bufferCapacity, definition.trackDelay, definition.deliveryDelay, definition.deliveryTimeout,
-      definition.airPulse, runtime.sourceClockId, ready, present, (identity) -> {var job = selected;
-    if (job == null || identity != job.screw) throw 'Blow-feed "${definition.id}" cannot deposit an unselected screw';
-    var receiver = parts.get("project:" + definition.receiver).pose(), part = parts.get("project:" + identity);
-    var live = new Transform3(
-      Vec3.fromArray(receiver.position),
-      new Quat(receiver.rotation[0], receiver.rotation[1], receiver.rotation[2], receiver.rotation[3])
-    );
-    var body = live.compose(socket).compose(ScrewScenePlan.frame(job.socket).inverse()).compose(new Transform3(
-      Vec3.fromArray(part.center),
-      Quat.identity()
-    ));
-    part.freeBody().setPoseForNextTick(ScrewScenePlan.pose(body));
-    });
+      definition.airPulse, runtime.sourceClockId, ready, present, (identity) -> {
+        var job = selected;
+        if (job == null
+          || identity != job.screw) throw 'Blow-feed "${definition.id}" cannot deposit an unselected screw';
+        var receiver = parts.get("project:" + definition.receiver).pose(), part = parts.get("project:" + identity);
+        var live = new Transform3(Vec3.fromArray(receiver.position),
+          new Quat(receiver.rotation[0], receiver.rotation[1], receiver.rotation[2], receiver.rotation[3]));
+        var body = live.compose(socket).compose(ScrewScenePlan.frame(job.socket).inverse())
+          .compose(new Transform3(Vec3.fromArray(part.center),
+          Quat.identity()));
+        part.freeBody().setPoseForNextTick(ScrewScenePlan.pose(body));
+      });
   }
   public function select(job:SceneScrew):ScrewFeederDevice {
     if (definition.inventory.indexOf(job.screw) < 0) throw 'Blow-feed "${definition.id}" does not own "${job.screw}"';
@@ -96,7 +93,8 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
     var job = selected;
     if (job == null || job.screw != identity
       || job.recovery == null || model.transport.delivered != identity || driver.carried() != null
-      || present()) throw 'Blow-feed "${definition.id}" cannot confirm rejected screw "$identity" before measured release clear of the nosepiece';
+      || present())
+      throw 'Blow-feed "${definition.id}" cannot confirm rejected screw "$identity" before measured release clear of the nosepiece';
     model.confirmConsumed(identity);
   }
   public function poll(time:Float):Void model.poll(time);

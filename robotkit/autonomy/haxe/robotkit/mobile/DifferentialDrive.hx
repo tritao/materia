@@ -16,14 +16,12 @@ class DifferentialDrive implements DriveModel {
   public final leftDirection:Int;
   public final rightDirection:Int;
 
-  public function new(
-    leftWheelJoint:Int,
-    rightWheelJoint:Int,
-    wheelRadius:Float,
-    trackWidth:Float,
-    leftDirection:Int = 1,
-    rightDirection:Int = 1
-  ) {
+  public function new(leftWheelJoint:Int,
+      rightWheelJoint:Int,
+      wheelRadius:Float,
+      trackWidth:Float,
+      leftDirection:Int = 1,
+      rightDirection:Int = 1) {
     if (leftWheelJoint < 0 || rightWheelJoint < 0 || leftWheelJoint
       == rightWheelJoint) throw "Differential drive requires two distinct non-negative wheel joint indices";
     if (!Math.isFinite(wheelRadius) || wheelRadius <= 0.0 || !Math.isFinite(trackWidth)
@@ -45,15 +43,13 @@ class DifferentialDrive implements DriveModel {
 
   public function maxCurvature():Float return 1.0e300;
 
-  public function createOdometry():Null<DifferentialOdometry> return new DifferentialOdometry(
-    leftWheelJoint,
+  public function createOdometry():Null<DifferentialOdometry> return new DifferentialOdometry(leftWheelJoint,
     rightWheelJoint,
     wheelRadius,
     trackWidth,
     null,
     leftDirection,
-    rightDirection
-  );
+    rightDirection);
 
   public function supportsInPlaceRotation():Bool return true;
 

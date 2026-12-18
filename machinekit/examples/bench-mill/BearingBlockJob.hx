@@ -32,21 +32,19 @@ class BearingBlockJob {
 
   /** The G-code that makes the plate's features on `mill`, read from its faces. */
   public static function program(router:BenchMill, plate:BearingBlock, part:Part, ?loadPosition:Array<Float>):String {
-    return generate(
-      {
-        tools: router.tools(),
-        fixtures: router.fixtures(),
-        workOffset: router.workOffset(),
-        start: [for (spec in router.specs) spec.initial]
-      },
+    return generate({
+      tools: router.tools(),
+      fixtures: router.fixtures(),
+      workOffset: router.workOffset(),
+      start: [for (spec in router.specs) spec.initial]
+    },
       plate,
       part,
-      loadPosition
-    );
+      loadPosition);
   }
 
   public static function generate(binding:BearingBlockSetup,
-    plate:BearingBlock, part:Part, ?loadPosition:Array<Float>):String {
+      plate:BearingBlock, part:Part, ?loadPosition:Array<Float>):String {
     var width = plate.width, depth = plate.depth, height = plate.height;
     var faces = part.shape.faces().all();
     // Work coordinates put the stock's front-left top corner at zero.
@@ -58,29 +56,23 @@ class BearingBlockJob {
     var outlines = CamContour.fromFaceBoundaries(topFace[0], "mm", CHORD).slice(1);
     if (outlines.length == 0) throw "The bearing block's top face has no recesses";
     var tools = binding.tools, mill = tools[0];
-    var setup = new Setup(
-      "1",
+    var setup = new Setup("1",
       new Point3(0, 0, 0),
-      new SetupStock(0.0, width / 1000, 0.0, depth / 1000, 0.0, -height / 1000, 0.02, binding.fixtures)
-    );
+      new SetupStock(0.0, width / 1000, 0.0, depth / 1000, 0.0, -height / 1000, 0.02, binding.fixtures));
     // The machine starts at its initial pose, which in work coordinates is above the stock's middle.
     var offset = binding.workOffset;
     var start = binding.start;
-    var job = new CamJob(
-      0.02,
+    var job = new CamJob(0.02,
       8000,
       new Point3((start[0] - offset[0]) / 1000, (start[1] - offset[1]) / 1000, (start[2] - offset[2]) / 1000),
       BLEND,
-      CHORD
-    );
+      CHORD);
     for (outline in outlines) {
       var floor = floorBelow(upward, outline, top);
       // The outline in work coordinates, and its depth to the floor found in the part.
-      var shifted = new CamContour([for (point in outline.vertices) new Point3(
-        point.x + shiftX / 1000,
+      var shifted = new CamContour([for (point in outline.vertices) new Point3(point.x + shiftX / 1000,
         point.y + shiftY / 1000,
-        0.0
-      )]);
+        0.0)]);
       job.pocket(shifted, mill, (floor - top) / 1000, 0.02, 0.003, 0.002, 0.005);
     }
     var controller = new CncController();
@@ -93,17 +85,13 @@ class BearingBlockJob {
         frame.advance(op);
         switch op {
           case Move(_, geometry, _, _, _):
-            var p = toolpathkit.geometry.GeometryTools.pointAt(
-              geometry,
-              toolpathkit.geometry.GeometryTools.length(geometry)
-            );
+            var p = toolpathkit.geometry.GeometryTools.pointAt(geometry,
+              toolpathkit.geometry.GeometryTools.length(geometry));
             var shift = frame.toMachine();
             // Scene G54 is external to the CAM setup's work-coordinate origin.
-            last = new Point3(
-              p.x + shift[0] + offset[0] / 1000,
+            last = new Point3(p.x + shift[0] + offset[0] / 1000,
               p.y + shift[1] + offset[1] / 1000,
-              p.z + shift[2] + offset[2] / 1000
-            );
+              p.z + shift[2] + offset[2] / 1000);
           case _:
         }
       }

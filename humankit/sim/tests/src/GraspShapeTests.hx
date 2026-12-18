@@ -33,7 +33,6 @@ class GraspShapeTests {
     }
     if (!(index[0] < index[1]
       && index[1] < index[2])) throw 'The index finger did not close further on thicker parts: $index';
-    Sys
-      .println('grasp shape: index ${[for (v in index) Math.round(v * 100) / 100]}, pinky ${[for (v in pinky) Math.round(v * 100) / 100]}, thumb ${[for (v in thumb) Math.round(v * 100) / 100]} for parts 1.6, 3 and 4 cm on a side');
+    Sys.println('grasp shape: index ${[for (v in index) Math.round(v * 100) / 100]}, pinky ${[for (v in pinky) Math.round(v * 100) / 100]}, thumb ${[for (v in thumb) Math.round(v * 100) / 100]} for parts 1.6, 3 and 4 cm on a side');
   }
 }

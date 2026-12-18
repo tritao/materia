@@ -51,8 +51,8 @@ class SheetFeatureTypes {
   public static function payload(encoded:String):Dynamic return Json.parse(encoded);
 
   public static function encodeFace(face:TopologyFingerprint):SheetFaceRecord {
-    if (face.kind != CadKit.ShapeKind.Face || face.surfaceKind != CadKit
-      .SurfaceKind.Plane) throw new ParametricError("sheet flange requires a planar wall-side face fingerprint");
+    if (face.kind != CadKit.ShapeKind.Face || face.surfaceKind != CadKit.SurfaceKind.Plane)
+      throw new ParametricError("sheet flange requires a planar wall-side face fingerprint");
     return {
       surface: "plane",
       curve: "unknown",
@@ -77,15 +77,15 @@ class SheetFeatureTypes {
   public static function decodeEdges(edges:Null<Array<SheetEdgeRecord>>):Null<Array<SheetEdgeFeature.SheetSelectedEdge>>
     return edges == null ? null : [for (edge in edges) {wall: edge.wall, identity: edge.identity}];
 
-  public static function decodeFaces(faces:Array<SheetFaceRecord>, edges:Null<Array<SheetEdgeRecord>>):Null<Array<TopologyFingerprint>>
+  public static function decodeFaces(faces:Array<SheetFaceRecord>,
+      edges:Null<Array<SheetEdgeRecord>>):Null<Array<TopologyFingerprint>>
     return edges == null ? [for (face in faces) decodeFace(face)] : null;
 
   public static function decodeFace(face:SheetFaceRecord):TopologyFingerprint {
     if (face.surface != "plane" || face.curve
       != "unknown") throw new ParametricError("sheet flange requires a planar wall-side face fingerprint");
     var name = face.naming == cadkit.Shape.namingScheme() ? face.name : null;
-    return TopologyFingerprint.fromData(
-      CadKit.ShapeKind.Face,
+    return TopologyFingerprint.fromData(CadKit.ShapeKind.Face,
       CadKit.SurfaceKind.Plane,
       CadKit.CurveKind.Unknown,
       face.x,
@@ -96,8 +96,7 @@ class SheetFeatureTypes {
       face.dz,
       face.measure,
       false,
-      name
-    );
+      name);
   }
 
   public static function encodeStock(stock:SheetMaterial):SheetStockRecord {
@@ -126,15 +125,13 @@ class SheetFeatureTypes {
       case Process(setup):
         rule = BendRule.Process(ProcessBendRule.fromRecord(setup));
     }
-    return new SheetMaterial(
-      record.id,
+    return new SheetMaterial(record.id,
       thickness,
       rule,
       record.mechanical,
       record.defaultRadiusRatio,
       record.minRadiusRatio,
-      record.grainAngle
-    );
+      record.grainAngle);
   }
 }
 
@@ -172,15 +169,16 @@ private class SheetBaseCodec extends SheetCodec {
   }
 
   override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:SheetBaseRecord = switch JsonWire.decode<SheetBaseRecord>(SheetFeatureTypes.wire(raw)) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var data:SheetBaseRecord = switch JsonWire.decode<SheetBaseRecord>(SheetFeatureTypes.wire(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     var source = Std.downcast(context.feature(data.source), ConstrainedSketchFeature);
     if (source == null) throw new ParametricError("sheet base source must be a constrained sketch");
-    return new SheetBaseFeature(
-      source,
+    return new SheetBaseFeature(source,
       SheetFeatureTypes.decodeStock(data.material, data.thickness),
       data.side,
-      new SheetIdentityLedger(data.identities.nextWall, data.identities.nextBend)
-    );
+      new SheetIdentityLedger(data.identities.nextWall, data.identities.nextBend));
   }
 }
 
@@ -223,9 +221,11 @@ private class SheetEdgeFlangeCodec extends SheetCodec {
   }
 
   override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:SheetFlangeRecord = switch JsonWire.decode<SheetFlangeRecord>(SheetFeatureTypes.wire(raw)) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
-    return new SheetEdgeFlangeFeature(
-      SheetFeatureTypes.sheetSource(context, data.source, "flange"),
+    var data:SheetFlangeRecord = switch JsonWire.decode<SheetFlangeRecord>(SheetFeatureTypes.wire(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new SheetEdgeFlangeFeature(SheetFeatureTypes.sheetSource(context, data.source, "flange"),
       null,
       data.length,
       data.angle,
@@ -244,8 +244,7 @@ private class SheetEdgeFlangeCodec extends SheetCodec {
       data.reliefSizing,
       data.reliefWidth,
       data.reliefDepth,
-      SheetFeatureTypes.decodeEdges(data.edges)
-    );
+      SheetFeatureTypes.decodeEdges(data.edges));
   }
 }
 
@@ -277,9 +276,11 @@ private class SheetHemCodec extends SheetCodec {
   }
 
   override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:SheetHemRecord = switch JsonWire.decode<SheetHemRecord>(SheetFeatureTypes.wire(raw)) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
-    return new SheetHemFeature(
-      SheetFeatureTypes.sheetSource(context, data.source, "hem"),
+    var data:SheetHemRecord = switch JsonWire.decode<SheetHemRecord>(SheetFeatureTypes.wire(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new SheetHemFeature(SheetFeatureTypes.sheetSource(context, data.source, "hem"),
       null,
       data.spec,
       data.length,
@@ -287,8 +288,7 @@ private class SheetHemCodec extends SheetCodec {
       SheetFeatureTypes.decodeFaces(data.faces, data.edges),
       data.walls,
       data.bends,
-      SheetFeatureTypes.decodeEdges(data.edges)
-    );
+      SheetFeatureTypes.decodeEdges(data.edges));
   }
 }
 
@@ -305,7 +305,10 @@ private class SheetRipCodec extends SheetCodec {
   }
 
   override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:SheetRipRecord = switch JsonWire.decode<SheetRipRecord>(SheetFeatureTypes.wire(raw)) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var data:SheetRipRecord = switch JsonWire.decode<SheetRipRecord>(SheetFeatureTypes.wire(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     return new SheetRipFeature(SheetFeatureTypes.sheetSource(context, data.source, "rip"), data.bend);
   }
 }
@@ -334,17 +337,18 @@ private class SheetCornerCodec extends SheetCodec {
   }
 
   override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:SheetCornerRecord = switch JsonWire.decode<SheetCornerRecord>(SheetFeatureTypes.wire(raw)) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
-    return new SheetCornerFeature(
-      SheetFeatureTypes.sheetSource(context, data.source, "corner"),
+    var data:SheetCornerRecord = switch JsonWire.decode<SheetCornerRecord>(SheetFeatureTypes.wire(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new SheetCornerFeature(SheetFeatureTypes.sheetSource(context, data.source, "corner"),
       new SheetCornerEdge(data.firstWall, data.firstEdge),
       new SheetCornerEdge(data.secondWall, data.secondEdge),
       data.join,
       data.gap,
       data.overlap,
       data.relief,
-      data.reliefSize
-    );
+      data.reliefSize);
   }
 }
 
@@ -366,10 +370,14 @@ private class SheetCutCodec extends SheetCodec {
   }
 
   override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:SheetCutRecord = switch JsonWire.decode<SheetCutRecord>(SheetFeatureTypes.wire(raw)) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var data:SheetCutRecord = switch JsonWire.decode<SheetCutRecord>(SheetFeatureTypes.wire(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     var source = Std.downcast(context.feature(data.source), SheetFeature);
     var profile = Std.downcast(context.feature(data.profile), ConstrainedSketchFeature);
-    if (source == null || profile == null) throw new ParametricError("sheet cut requires a sheet source and constrained sketch");
+    if (source == null
+      || profile == null) throw new ParametricError("sheet cut requires a sheet source and constrained sketch");
     return new SheetCutFeature(source, profile, data.wall, data.side);
   }
 }
@@ -387,8 +395,13 @@ private class SheetHolesCodec extends SheetCodec {
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    var specs:Array<cadkit.parametric.HoleSpec> = switch JsonWire.decode<Array<cadkit.parametric.HoleSpec>>(Json.stringify(Reflect.field(data, "holes"))) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
-    return new SheetHolesFeature(SheetFeatureTypes.sheetSource(context, Std.int(context.number(data, "source")), "holes"), specs);
+    var specs:Array<cadkit.parametric.HoleSpec> =
+      switch JsonWire.decode<Array<cadkit.parametric.HoleSpec>>(Json.stringify(Reflect.field(data, "holes"))) {
+        case Ok(value): value;
+        case Err(error): throw new WireFailure(error);
+      };
+    return new SheetHolesFeature(SheetFeatureTypes.sheetSource(context, Std.int(context.number(data, "source")),
+      "holes"), specs);
   }
 
   override public function defaultLabel(feature:Feature):String return "Holes";

@@ -96,13 +96,11 @@ class AssemblyModelSmoke {
     // Mating back up the tree (the parent hangs below the child) closes a loop too.
     model.mateOnAxis("back", "revolute", "coupler", "a", "ground", "a", {x: 0, y: 0, z: 1});
     if (model.definition().joints[4].role != "closure") throw "a joint whose parent hangs below its child is a closure";
-    throws(
-      () -> model.mateOnAxis("valued", "revolute", "rocker", "b", "coupler", "b", {x: 0, y: 0, z: 1}, 0.3),
-      "no coordinate of its own"
-    );
+    throws(() -> model.mateOnAxis("valued", "revolute", "rocker", "b", "coupler", "b", {x: 0, y: 0, z: 1}, 0.3),
+      "no coordinate of its own");
   }
 
-  static function throws(action:Void -> Void, fragment:String):Void {
+  static function throws(action:Void->Void, fragment:String):Void {
     try {
       action();
     } catch (error:Dynamic) {

@@ -77,18 +77,15 @@ class CamToolingPanels {
   static function declared(reference:Null<String>):Bool return reference != null
     && StringTools.trim(reference).length > 0;
 
-  public static function contour(
-    op:PanelOperation,
-    tolerance:Float,
-    mirrorX:Bool = false,
-    minX:Float = 0,
-    minY:Float = 0,
-    widthMm:Float = 0,
-    margin:Float = 0
-  ):CamContour {
+  public static function contour(op:PanelOperation,
+      tolerance:Float,
+      mirrorX:Bool = false,
+      minX:Float = 0,
+      minY:Float = 0,
+      widthMm:Float = 0,
+      margin:Float = 0):CamContour {
     if (!Math.isFinite(tolerance) || tolerance <= 0) throw "Panel CAM needs positive chord tolerance";
-    return CamCastingContours.fromProfile(
-      PanelContours.operation(op),
+    return CamCastingContours.fromProfile(PanelContours.operation(op),
       tolerance,
       mirrorX,
       minX,
@@ -96,21 +93,17 @@ class CamToolingPanels {
       widthMm,
       margin,
       0,
-      "Panel CAM"
-    );
+      "Panel CAM");
   }
 
   /** Extend only outside the finished panel; neutral operation geometry is untouched. */
   public static function openRebate(op:PanelOperation, outline:Array<CastingSegment>, radiusMm:Float):PanelOperation {
     var segments:Array<CastingSegment> = [];
     for (segment in op.contour) {
-      var shared = outline.filter(edge -> edge.center == null && segment.center == null && CastingProfileGeometry.on(
-        edge,
-        segment.start
-      ) && CastingProfileGeometry.on(
-        edge,
-        segment.end
-      ));
+      var shared = outline.filter(edge -> edge.center == null && segment.center == null
+        && CastingProfileGeometry.on(edge,
+        segment.start) && CastingProfileGeometry.on(edge,
+        segment.end));
       if (shared.length == 0) {
         segments.push(segment);
         continue;
@@ -155,18 +148,14 @@ class CamToolingPanels {
         || Math.abs(candidates[0].diameter - nominal[0].diameter) > settings.diameterMatchTolerance
         + 1e-12) throw "Panel CAM measured diameter exceeds matching tolerance: " + op.id;
       var tool = candidates[0];
-      if (!matchedTools.exists(tool.number)) matchedTools.set(
-        tool.number,
-        new Tool(
-          tool.number,
-          tool.length,
-          tool.diameter,
-          tool.cutter,
-          tool.fluteLength,
-          tool.stickOut,
-          nominal[0].diameter
-        )
-      );
+      if (!matchedTools.exists(tool.number)) matchedTools.set(tool.number,
+        new Tool(tool.number,
+        tool.length,
+        tool.diameter,
+        tool.cutter,
+        tool.fluteLength,
+        tool.stickOut,
+        nominal[0].diameter));
       return matchedTools.get(tool.number);
     }
     var nominalNumbers = new Map<Int, Bool>();
@@ -219,9 +208,10 @@ class CamToolingPanels {
       }
     }
     var keys = [for (k in groups.keys()) k];
-    keys.sort((a, b) -> {var ao = groups.get(a).filter(o -> o.kind == OutsideProfile).length;
-    var bo = groups.get(b).filter(o -> o.kind == OutsideProfile).length;
-    return ao == bo ? Reflect.compare(a, b) : ao - bo;
+    keys.sort((a, b) -> {
+      var ao = groups.get(a).filter(o -> o.kind == OutsideProfile).length;
+      var bo = groups.get(b).filter(o -> o.kind == OutsideProfile).length;
+      return ao == bo ? Reflect.compare(a, b) : ao - bo;
     });
     var result:Array<PanelCamSetup> = [];
     for (key in keys) {
@@ -240,8 +230,7 @@ class CamToolingPanels {
           == tool.number).length > 0) matched(ordered.filter(op -> matched(op).number == tool.number)[0])];
         if (selected.length > 1 && selected.filter(t -> t.length
           <= 0).length > 0) throw "Panel CAM multi-tool programs require measured positive tool lengths";
-        var stock = new SetupStock(
-          0,
+        var stock = new SetupStock(0,
           bounds.width * 0.001 + 2 * settings.blankMargin,
           0,
           bounds.height * 0.001 + 2 * settings.blankMargin,
@@ -250,13 +239,11 @@ class CamToolingPanels {
           settings.safeZ,
           settings.fixtures,
           settings.spoilboardPlane,
-          ordered.filter(op -> op.through).length > 0 ? settings.breakthroughAllowance : 0
-        );
+          ordered.filter(op -> op.through).length > 0 ? settings.breakthroughAllowance : 0);
         var setup = new Setup("1", settings.workOrigin, stock);
         var longest = 0.0;
         for (tool in selected) longest = Math.max(longest, tool.length);
-        var job = new CamJob(
-          settings.safeZ,
+        var job = new CamJob(settings.safeZ,
           settings.spindleRpm,
           new Point3(0, 0, settings.safeZ + longest),
           settings.blendTolerance,
@@ -264,8 +251,7 @@ class CamToolingPanels {
           settings.spindleSpinUpSeconds,
           true,
           settings.cutDirection,
-          settings.approachClearance
-        );
+          settings.approachClearance);
         var mirrored = operations[0].side == NegativeZ;
         for (op in ordered) {
           var tool = matched(op);
@@ -275,23 +261,20 @@ class CamToolingPanels {
           if (-depth > tool.fluteLength + 1e-10 || -depth + settings.approachClearance
             > tool.stickOut + 1e-10) throw "Panel CAM depth exceeds flute length/stick-out: " + op.id;
           var source = op.kind == Rebate ? openRebate(op, PanelContours.outside(p), tool.diameter * 500) : op;
-          var c = contour(
-            source,
+          var c = contour(source,
             settings.chordTolerance,
             mirrored,
             bounds.x,
             bounds.y,
             bounds.width,
-            settings.blankMargin
-          );
+            settings.blankMargin);
           switch op.kind {
             case OutsideProfile, InsideProfile:
               if (op.kind == OutsideProfile && settings.onionSkinDepth != null) {
                 var skinPlane = -p.stock.measuredThickness * 0.001 + settings.onionSkinDepth;
                 job.profile(c,
                   tool, skinPlane, settings.feed, "outside", settings.stepDown, settings.plungeFeed, op.id);
-                job.profile(
-                  c,
+                job.profile(c,
                   tool,
                   depth,
                   settings.feed,
@@ -299,45 +282,36 @@ class CamToolingPanels {
                   skinPlane - depth,
                   settings.plungeFeed,
                   op.id,
-                  skinPlane
-                );
-              } else job.profile(
-                c,
+                  skinPlane);
+              } else job.profile(c,
                 tool,
                 depth,
                 settings.feed,
                 op.kind == OutsideProfile ? "outside" : "inside",
                 settings.stepDown,
                 settings.plungeFeed,
-                op.id
-              );
+                op.id);
             case Pocket, Rebate:
-              job.pocket(
-                c,
+              job.pocket(c,
                 tool,
                 depth,
                 settings.feed,
                 tool.diameter * settings.stepOverFraction,
                 settings.stepDown,
                 settings.plungeFeed,
-                op.id
-              );
+                op.id);
             case Drill:
               var b = CastingProfileGeometry.bounds(PanelContours.operation(op));
               var x = b.x + b.width / 2 - bounds.x;
-              job.drill(
-                [new Point3(
-                  (mirrored ? bounds.width - x : x) * 0.001 + settings.blankMargin,
-                  (b.y + b.height / 2 - bounds.y) * 0.001 + settings.blankMargin,
-                  0
-                )],
+              job.drill([new Point3((mirrored ? bounds.width - x : x) * 0.001 + settings.blankMargin,
+                (b.y + b.height / 2 - bounds.y) * 0.001 + settings.blankMargin,
+                0)],
                 tool,
                 depth,
                 Math.min(settings.safeZ, settings.approachClearance),
                 settings.plungeFeed,
                 op.id,
-                -depth > settings.drillPeckRatio * tool.diameter ? settings.drillPeckDepth : 0
-              );
+                -depth > settings.drillPeckRatio * tool.diameter ? settings.drillPeckDepth : 0);
             default:
               throw "Unsupported panel CAM operation kind";
           }
@@ -348,30 +322,28 @@ class CamToolingPanels {
         if (violations.length > 0) throw 'Panel CAM travel: ${violations[0].message()}';
         var pending:Array<String> = [];
         if (settings.fixtures.length == 0) pending.push("No fixture geometry declared");
-        if (selected.filter(t -> t.length <= 0).length > 0 || !declared(settings
-          .toolMeasurementReference)) pending.push("Tool lengths/measurement evidence are unqualified");
-        if (settings.travelSpace != MachineCoordinates || !declared(settings
-          .workOriginReference)) pending.push("Travel/work origin is not qualified in machine coordinates");
+        if (selected.filter(t -> t.length <= 0).length > 0 || !declared(settings.toolMeasurementReference))
+          pending.push("Tool lengths/measurement evidence are unqualified");
+        if (settings.travelSpace != MachineCoordinates || !declared(settings.workOriginReference))
+          pending.push("Travel/work origin is not qualified in machine coordinates");
         if (ordered.filter(op -> op.kind == OutsideProfile).length > 0
           && settings.onionSkinDepth == null && settings.vacuumHold
           == null) pending.push("Final outside profile requires onion-skin removal or evidenced vacuum force capacity");
         result.push({
-          id: materia.tooling.ToolingIds.derive(
-            "",
+          id: materia.tooling.ToolingIds.derive("",
             p.id,
-            "-" + key + (batches.length > 1 ? "-part-" + (batchIndex + 1) : "")
-          ),
-          side : operations[0].side,
-          sourceSetupId : operations[0].setupId,
-          operationIds : [for (o in ordered) o.id],
-          program : program,
-          readinessPending : pending,
-          setup : setup,
-          reflectedX : mirrored,
-          sourceMinX : bounds.x,
-          sourceMinY : bounds.y,
-          widthMm : bounds.width,
-          heightMm : bounds.height
+            "-" + key + (batches.length > 1 ? "-part-" + (batchIndex + 1) : "")),
+          side: operations[0].side,
+          sourceSetupId: operations[0].setupId,
+          operationIds: [for (o in ordered) o.id],
+          program: program,
+          readinessPending: pending,
+          setup: setup,
+          reflectedX: mirrored,
+          sourceMinX: bounds.x,
+          sourceMinY: bounds.y,
+          widthMm: bounds.width,
+          heightMm: bounds.height
         });
       }
     }

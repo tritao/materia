@@ -39,8 +39,7 @@ class WorkspaceSaveWorker {
   }
 
   /** Synchronous targets have no pending background work. */
-  public function awaitIdle():Void {
-  }
+  public function awaitIdle():Void {}
 
   public function isIdle():Bool return true;
 

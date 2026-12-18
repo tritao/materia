@@ -58,19 +58,26 @@ class PartRecordings {
   }
 
   /** The named datum frames `builder` declares, in the part's own frame: a datum's normal is the frame's +Z, its x direction +X. */
-  static function datumFrames(component:MachineComponent, builder:DocumentBuilder):Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> {
+  static function datumFrames(component:MachineComponent,
+      builder:DocumentBuilder):Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> {
     var frames = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
     for (datum in builder.datums()) {
       var p = datum.plane;
-      if (frames.exists(datum.name)) throw 'Recorded part "${component.designation}" declares datum "${datum.name}" twice';
-      frames.set(datum.name, BoltedFace.frameOf({x: p.origin.x, y: p.origin.y, z: p.origin.z}, {x: p.normal.x, y: p.normal.y, z: p.normal.z},
+      if (frames.exists(datum.name))
+        throw 'Recorded part "${component.designation}" declares datum "${datum.name}" twice';
+      frames.set(datum.name, BoltedFace.frameOf({x: p.origin.x, y: p.origin.y, z: p.origin.z}, {
+        x: p.normal.x,
+        y: p.normal.y,
+        z: p.normal.z
+      },
         {x: p.xDirection.x, y: p.xDirection.y, z: p.xDirection.z}));
     }
     return frames;
   }
 
   /** `component`'s steps at `detail` recorded into a new builder for document `id`, its output set; null when it does not record. */
-  static function recorder(component:MachineComponent, detail:ComponentDetail, id:cadkit.parametric.DocumentId):Null<DocumentBuilder> {
+  static function recorder(component:MachineComponent, detail:ComponentDetail,
+      id:cadkit.parametric.DocumentId):Null<DocumentBuilder> {
     machinekit.catalog.SupplierLibraries.installResolver();
     var builder = new DocumentBuilder(id);
     try {
@@ -85,7 +92,8 @@ class PartRecordings {
       var cuts = detail == ComponentDetail.Envelope ? [] : component.machinedCuts(), result = body;
       // A sheet part's holes are cut in its blank, so its flat pattern carries them.
       var sheet = Std.downcast(body, cadkit.sheetmetal.SheetFeature);
-      if (cuts.length > 0) builder.group("Fasteners", () -> result = builder.label(sheet != null ? builder.sheetHoles(sheet, cuts)
+      if (cuts.length > 0) builder.group("Fasteners",
+        () -> result = builder.label(sheet != null ? builder.sheetHoles(sheet, cuts)
         : builder.holes(body, cuts), "Derived holes"));
       builder.output(result);
       return builder;
@@ -96,7 +104,7 @@ class PartRecordings {
   }
 
   /** A solid recorded and evaluated on its own (a mass envelope, a drawing another drawing stands in for); the caller owns it. */
-  public static function evaluate(build:DocumentBuilder -> cadkit.parametric.Feature):Part {
+  public static function evaluate(build:DocumentBuilder->cadkit.parametric.Feature):Part {
     machinekit.catalog.SupplierLibraries.installResolver();
     return solid(DocumentBuilder.build(b -> b.output(build(b))));
   }
@@ -162,8 +170,10 @@ class PartRecordings {
     }
     for (name => value in inputs) {
       var named = try document.parameter(name) catch (_:Dynamic) null;
-      if (named == null) throw 'Recorded part "$designation": recipe input "$name" is not a named parameter of its document';
-      if (named.role != ParameterRole.Editable) throw 'Recorded part "$designation": recipe input "$name" is recorded as ${named.role}';
+      if (named == null)
+        throw 'Recorded part "$designation": recipe input "$name" is not a named parameter of its document';
+      if (named.role != ParameterRole.Editable)
+        throw 'Recorded part "$designation": recipe input "$name" is recorded as ${named.role}';
       if (Math.abs(named.value - value) > 1e-9 * Math.max(1, Math.abs(value)))
         throw 'Recorded part "$designation": "$name" is ${named.value} in the document but $value in the recipe';
     }

@@ -1,4 +1,3 @@
-
 import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
@@ -18,12 +17,10 @@ class FrameMemberComponent extends MachineComponent {
   final profile:RectTube;
 
   public function new(frame:FrameAssembly, memberName:String, profile:RectTube) {
-    super(
-      'FRAME-${memberName.toUpperCase()}-${profile.designation}-${Dimension.format(frame.cutLength(memberName))}',
+    super('FRAME-${memberName.toUpperCase()}-${profile.designation}-${Dimension.format(frame.cutLength(memberName))}',
       'Tube frame member $memberName, ${profile.description}, cut ${Dimension.format(frame.cutLength(memberName))}',
       "steel",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
@@ -35,8 +32,15 @@ class FrameMemberComponent extends MachineComponent {
 
   override public function revisionFingerprint():Null<String> {
     var number = machinekit.component.ComponentNumberKey.encode;
-    return machinekit.component.BomRevision.fingerprint(["FrameMember", materialSpec(), number(profile.width),
-      number(profile.height), number(profile.wall), number(frame.length(memberName)), frame.cutRevisionKey(memberName)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([
+      "FrameMember",
+      materialSpec(),
+      number(profile.width),
+      number(profile.height),
+      number(profile.wall),
+      number(frame.length(memberName)),
+      frame.cutRevisionKey(memberName)
+    ].join("|"), 1);
   }
 
   override public function hasGeometry():Bool return true;
@@ -106,23 +110,15 @@ class WeldingWorkpiece extends MachineAssembly {
   }
 
   /** The welded joints: both sides of the upright to the plate, and each post to the beam. */
-  public function weldment():Weldment return new Weldment(
-    "basePlate",
-    ["basePlate", "upright", "beam", "postLeft", "postRight"]
-  ).join(
-    "basePlate",
+  public function weldment():Weldment return new Weldment("basePlate",
+    ["basePlate", "upright", "beam", "postLeft", "postRight"]).join("basePlate",
     "upright",
     LEG_SIZE,
-    1
-  ).join(
-    "beam",
+    1).join("beam",
     "postLeft",
     LEG_SIZE,
-    1
-  ).join(
-    "beam",
+    1).join("beam",
     "postRight",
     LEG_SIZE,
-    1
-  );
+    1);
 }

@@ -35,15 +35,13 @@ class ScaleGizmo {
       if (dx * dx + dy * dy < 576) continue;
       geometry.push(new ScaleShape(handle, [start, tip]));
     }
-    geometry.push(new ScaleShape(
-      Uniform,
+    geometry.push(new ScaleShape(Uniform,
       [
         new GizmoPoint(center.x - 6, center.y - 6, center.depth),
         new GizmoPoint(center.x + 6, center.y - 6, center.depth),
         new GizmoPoint(center.x + 6, center.y + 6, center.depth),
         new GizmoPoint(center.x - 6, center.y + 6, center.depth)
-      ]
-    ));
+      ]));
   }
   public function shapes():Array<ScaleShape> return geometry.copy();
   public function pick(x:Float, y:Float):Null<ScaleHandle> {

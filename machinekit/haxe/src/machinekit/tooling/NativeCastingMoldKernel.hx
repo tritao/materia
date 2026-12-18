@@ -20,8 +20,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
   final massKeys:Array<String> = [];
   static inline var CACHE_LIMIT = 4096;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function bounds(region:CastingRegion, affectedId:String):materia.casting.Box3 {
     var scope = new Scope();
@@ -29,10 +28,12 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       var source = scope.own(machinekit.structural.CastingRegionCad.part(region));
       var intervals:Array<Array<Float>> = [];
       for (axis in 0...3) {
-        var frame = CastingSectionContours.normalFrame(
-          {x: axis == 0 ? 1 : 0, y : axis == 1 ? 1 : 0, z : axis == 2 ? 1 : 0},
-          affectedId
-        );
+        var frame = CastingSectionContours.normalFrame({
+          x: axis == 0 ? 1 : 0,
+          y: axis == 1 ? 1 : 0,
+          z: axis == 2 ? 1 : 0
+        },
+          affectedId);
         var local = scope.own(machinekit.assembly.PosedParts.moved(source, F.inverse(frame)));
         var geometry = new CastingFillGeometry(affectedId, local);
         try intervals.push(geometry.heightInterval()) catch (error:Dynamic) {
@@ -75,7 +76,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
   }
 
   public function section(region:CastingRegion, plane:materia.assembly.AssemblyRecord.AssemblyFrame,
-    affectedId:String):Array<materia.casting.CastingSection.CastingSectionContour> {
+      affectedId:String):Array<materia.casting.CastingSection.CastingSectionContour> {
     var source = machinekit.structural.CastingRegionCad.part(region);
     try {
       var result = CastingSectionContours.section(source, plane, affectedId);
@@ -87,12 +88,10 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
     }
   }
 
-  public function prismaticSection(
-    region:CastingRegion,
-    direction: {x: Float, y: Float, z: Float},
-    toleranceMm3:Float,
-    affectedId:String
-  ):Null<materia.casting.CastingSection.CastingPrismSection> {
+  public function prismaticSection(region:CastingRegion,
+      direction:{x:Float, y:Float, z:Float},
+      toleranceMm3:Float,
+      affectedId:String):Null<materia.casting.CastingSection.CastingPrismSection> {
     if (!Math.isFinite(toleranceMm3) || toleranceMm3 < 0) throw "Invalid prism tolerance: " + affectedId;
     var frame = CastingSectionContours.normalFrame(direction, affectedId), scope = new Scope();
     try {
@@ -114,27 +113,24 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
         return null;
       }
       var contours:Array<materia.casting.CastingSection.CastingSectionContour>;
-      try contours = CastingSectionContours.section(
-        local,
+      try contours = CastingSectionContours.section(local,
         F.translation(0, 0, (interval[0] + interval[1]) / 2),
-        affectedId
-      ) catch (error:Dynamic) {
-        var message = Std.string(error);
-        if (message.indexOf("Unsupported section curve") < 0
-          && message.indexOf("Ambiguous section junction") < 0) throw error;
-        scope.close();
-        return null;
-      }
+        affectedId) catch (error:Dynamic) {
+          var message = Std.string(error);
+          if (message.indexOf("Unsupported section curve") < 0
+            && message.indexOf("Ambiguous section junction") < 0) throw error;
+          scope.close();
+          return null;
+        }
       if (contours.length == 0) {
         scope.close();
         return null;
       }
       var pose = F.compose(frame, F.translation(0, 0, interval[0]));
-      var candidate = scope.own(machinekit.structural.CastingRegionCad.part(materia.tooling.casting.MoldRegions.section(
-        contours,
+      var candidate =
+        scope.own(machinekit.structural.CastingRegionCad.part(materia.tooling.casting.MoldRegions.section(contours,
         pose,
-        depth
-      )));
+        depth)));
       var missing = scope.own(source.subtractAll([candidate])), excess = scope.own(candidate.subtractAll([source]));
       var difference = missing.volume() + excess.volume();
       if (!Math.isFinite(difference)) throw "Nonfinite prism difference: " + affectedId;
@@ -148,7 +144,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
   }
 
   public function prismaticBands(region:CastingRegion,
-    width:Float, depth:Float, height:Float, id:String):Array<materia.casting.CastingSection.CastingSectionBand> {
+      width:Float, depth:Float, height:Float, id:String):Array<materia.casting.CastingSection.CastingSectionBand> {
     var source = machinekit.structural.CastingRegionCad.part(region);
     var levels:Array<Float> = [];
     try {
@@ -273,11 +269,9 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       var volumes:Array<Float> = [];
       if (height > 0) {
         var blank = scope.own(Part.box(high.x - low.x, high.y - low.y, height));
-        var clip = scope.own(blank.translated(new cadkit.modeling.Vector(
-          (low.x + high.x) / 2,
+        var clip = scope.own(blank.translated(new cadkit.modeling.Vector((low.x + high.x) / 2,
           (low.y + high.y) / 2,
-          low.z
-        )));
+          low.z)));
         var filled = scope.own(resin.intersect(clip));
         for (region in regions) {
           var query = new Scope();
@@ -304,20 +298,16 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
     centerOfMassMoldMm: {x: value.centerOfMassMoldMm.x, y: value.centerOfMassMoldMm.y, z: value.centerOfMassMoldMm.z}
   };
 
-  static function contribution(
-    total: {mass: Float, x: Float, y: Float, z: Float},
-    moments:CastingRegionMoments,
-    pose:materia.assembly.AssemblyRecord.AssemblyFrame,
-    densityKgM3:Float
-  ):Void {
+  static function contribution(total:{mass:Float, x:Float, y:Float, z:Float},
+      moments:CastingRegionMoments,
+      pose:materia.assembly.AssemblyRecord.AssemblyFrame,
+      densityKgM3:Float):Void {
     if (moments.volumeMm3 == 0) return;
     var factor = densityKgM3 * 1e-9, first = moments.firstMomentMm4;
-    var center = F.transformPoint(
-      pose,
+    var center = F.transformPoint(pose,
       first.x / moments.volumeMm3,
       first.y / moments.volumeMm3,
-      first.z / moments.volumeMm3
-    );
+      first.z / moments.volumeMm3);
     var mass = moments.volumeMm3 * factor;
     total.mass += mass;
     total.x += mass * center.x;

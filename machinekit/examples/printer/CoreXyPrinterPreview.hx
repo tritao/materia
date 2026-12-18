@@ -44,15 +44,11 @@ class CoreXyPrinterPreview {
     return withPrinting(scene, CoreXyPrinterJob.smallTab(printer));
   }
   /** Tune once from the complete physical travel range, then keep the kernel fixed through queued motion. */
-  static function withPrinting(
-    scene:materia.project.SceneArtifact.SceneArtifactData,
-    job:materia.project.SceneArtifact.SceneArtifactPrinting
-  ):Bytes {
-    var model = cadbridge.AssemblySimulationBridge.toRobotModel(
-      scene.assemblyDefinition,
+  static function withPrinting(scene:materia.project.SceneArtifact.SceneArtifactData,
+      job:materia.project.SceneArtifact.SceneArtifactPrinting):Bytes {
+    var model = cadbridge.AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
       cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene),
-      scene.assemblyState
-    ).model;
+      scene.assemblyState).model;
     var soft = robotkit.model.DriveLoads.of(model, null, ["x", "y"]);
     var hard = robotkit.model.DriveLoads.stiffest(model, null, ["x", "y"]);
     var damping = 1.0;
@@ -61,17 +57,15 @@ class CoreXyPrinterPreview {
       var upper = [for (candidate in hard) if (candidate.axis == load.axis) candidate][0];
       var lowerHz = Math.sqrt(load.stiffness / load.mass) / (2 * Math.PI),
         upperHz = Math.sqrt(upper.stiffness / upper.mass) / (2 * Math.PI);
-      var shaper = motionkit.trajectory.InputShaper.forFrequencyBand(
-        motionkit.trajectory.InputShaper.InputShaperKind.EI,
+      var shaper =
+        motionkit.trajectory.InputShaper.forFrequencyBand(motionkit.trajectory.InputShaper.InputShaperKind.EI,
         lowerHz,
         upperHz,
-        damping
-      );
+        damping);
       {
         axis:Std.string(load.axis), kind:"ei", frequency:shaper.frequency, damping:damping
       };
-    }
-    ];
+    }];
     scene.printing = job;
     return SceneArtifact.encode(scene);
   }
@@ -105,11 +99,9 @@ class CoreXyPrinterJob {
   });
 
   /** G-code E distances are lengths of the selected feedstock. */
-  static function gcodeController(printer:CoreXyPrinter):CncController return new CncController(
-    Printer,
+  static function gcodeController(printer:CoreXyPrinter):CncController return new CncController(Printer,
     null,
-    new cnckit.PrinterSettings(printer.printMaterial.filamentDiameter)
-  );
+    new cnckit.PrinterSettings(printer.printMaterial.filamentDiameter));
 
   /** The slicer's `SmallTab` (10 x 10 x 1.2 mm, six layers) with its default settings. */
   public static function smallTab(printer:CoreXyPrinter):SceneArtifactPrinting {
@@ -130,8 +122,7 @@ class CoreXyPrinterJob {
     // The heaters are the printer's own parts, not new ones: a part changed in the printer changes the job.
     var hotend = printer.hotend.spec, cartridge = printer.cartridge, thermistor = printer.hotendThermistor;
     var material = printer.printMaterial;
-    var hotendHeater = heater(
-      printer.thermistorInput,
+    var hotendHeater = heater(printer.thermistorInput,
       "hotend",
       "thermistor",
       CoreXyPrinter.HOTEND_THERMISTOR_CHANNEL,
@@ -142,11 +133,9 @@ class CoreXyPrinterJob {
       cartridge.power(cartridge.spec.volts),
       hotend.lossCoefficient,
       hotend.fanLossCoefficient,
-      Math.min(hotend.maxTemperature, Math.min(cartridge.spec.maxTemperature, thermistor.spec.maxTemperature)) - 10.0
-    );
+      Math.min(hotend.maxTemperature, Math.min(cartridge.spec.maxTemperature, thermistor.spec.maxTemperature)) - 10.0);
     var bed = printer.bed.spec;
-    var bedHeater = heater(
-      printer.thermistorInput,
+    var bedHeater = heater(printer.thermistorInput,
       "bed",
       "bedThermistor",
       CoreXyPrinter.BED_THERMISTOR_CHANNEL,
@@ -157,8 +146,7 @@ class CoreXyPrinterJob {
       bed.watts,
       bed.lossCoefficient,
       0.0,
-      bed.maxTemperature
-    );
+      bed.maxTemperature);
     return {
       source: source,
       axes: ["x", "y", "z"],
@@ -180,20 +168,18 @@ class CoreXyPrinterJob {
   /** Build a heater from its sensor and thermal plant using the shared HEATER_POLICY.
 	 * Capacity is J/K, power is W at full duty, loss and fanLoss are W/K to the room.
 	 */
-  static function heater(
-    frontEnd:machinekit.control.ThermistorInput,
-    name:String,
-    mount:String,
-    slot:Int,
-    fan:Null<String>,
-    feedsExtruder:Bool,
-    sensor:ThermistorSpec,
-    capacity:Float,
-    power:Float,
-    loss:Float,
-    fanLoss:Float,
-    maxTemperature:Float
-  ):SceneArtifactHeater {
+  static function heater(frontEnd:machinekit.control.ThermistorInput,
+      name:String,
+      mount:String,
+      slot:Int,
+      fan:Null<String>,
+      feedsExtruder:Bool,
+      sensor:ThermistorSpec,
+      capacity:Float,
+      power:Float,
+      loss:Float,
+      fanLoss:Float,
+      maxTemperature:Float):SceneArtifactHeater {
     frontEnd.inputName(slot); // Validate the job slot against the actual wired front end.
     var control = HEATER_POLICY.settings(capacity, power, loss);
     var heater:SceneArtifactHeater = {
@@ -264,12 +250,13 @@ class CoreXyPrinterChecks {
   ];
 
   public static function run():Void {
-    PosedParts.scope(posed -> {clearance = posed;
-    try runChecks() catch (error:Dynamic) {
+    PosedParts.scope(posed -> {
+      clearance = posed;
+      try runChecks() catch (error:Dynamic) {
+        clearance = null;
+        throw error;
+      }
       clearance = null;
-      throw error;
-    }
-    clearance = null;
     });
   }
 
@@ -297,12 +284,13 @@ class CoreXyPrinterChecks {
       "screwZRearRight-turn"
     ]);
     expected.sort(Reflect.compare);
-    if (turning.join(",") != expected
-      .join(",")) throw 'CoreXY printer turning joints should be ${expected.join(",")}, got ${turning.join(",")}';
+    if (turning.join(",") != expected.join(","))
+      throw 'CoreXY printer turning joints should be ${expected.join(",")}, got ${turning.join(",")}';
     var motors = [for (entry in printer.components()) if (Std.isOfType(entry.component, NemaStepper)) entry.id];
     motors.sort(Reflect.compare);
     if (motors.join(",")
-      != "motorA,motorB,motorE,motorZFront,motorZRearLeft,motorZRearRight") throw 'CoreXY printer should have six steppers, got $motors';
+      != "motorA,motorB,motorE,motorZFront,motorZRearLeft,motorZRearRight")
+      throw 'CoreXY printer should have six steppers, got $motors';
 
     // Every pulley follows its belt: one coupling per axis it sees, of the pulley's pitch radius.
     var radius = printer.pulleyRadius;
@@ -312,12 +300,11 @@ class CoreXyPrinterChecks {
     for (term in TERMS) beltCouplings += (term.x != 0 ? 1 : 0) + (term.y != 0 ? 1 : 0);
     var screwCouplings = 3, gearCouplings = 1;
     if (couplings.length != beltCouplings + screwCouplings
-      + gearCouplings) throw 'CoreXY printer should have ${beltCouplings + screwCouplings + gearCouplings} couplings, got ${couplings.length}';
+      + gearCouplings)
+      throw 'CoreXY printer should have ${beltCouplings + screwCouplings + gearCouplings} couplings, got ${couplings.length}';
     var leaders = new Map<String, Int>();
-    for (coupling in couplings) leaders.set(
-      coupling.target,
-      (leaders.exists(coupling.target) ? leaders.get(coupling.target) : 0) + 1
-    );
+    for (coupling in couplings) leaders.set(coupling.target,
+      (leaders.exists(coupling.target) ? leaders.get(coupling.target) : 0) + 1);
     for (term in TERMS) {
       var count = leaders.get(term.id + "-turn");
       var wanted = (term.x != 0 ? 1 : 0) + (term.y != 0 ? 1 : 0);
@@ -333,21 +320,17 @@ class CoreXyPrinterChecks {
           switch drive.source {
             case TimingBelt(_, _):
               if (coupling.dampingRatio == null) throw '${coupling.id} carries no damping ratio from its belt';
-              near(
-                coupling.dampingRatio,
+              near(coupling.dampingRatio,
                 CoreXyPrinter.SHAPER_DAMPING,
                 '${coupling.id} carries its belt\'s damping ratio',
-                1e-12
-              );
+                1e-12);
             default:
           }
         case LeadScrew(_, _):
-          near(
-            Math.abs(coupling.ratio),
+          near(Math.abs(coupling.ratio),
             2 * Math.PI / 8,
             '${coupling.id}: a T8 screw turns 2 pi per 8 mm of bed travel',
-            1e-12
-          );
+            1e-12);
         case GearMesh(_, _):
           near(coupling.ratio, -3, "the extruder gears turn the motor three times as far as the hobbed gear", 1e-12);
         default:
@@ -361,12 +344,10 @@ class CoreXyPrinterChecks {
     }
     var gear = [for (coupling in couplings) if (coupling.target == "motorE-turn") coupling];
     if (gear.length != 1 || gear[0].source != "e") throw "the extruder motor should follow the hobbed gear's joint e";
-    near(
-      printer.extruder.rotationPerMillimetre() * 1.0,
+    near(printer.extruder.rotationPerMillimetre() * 1.0,
       2 / 7.3,
       "the hobbed gear turns 2 / hob diameter radians per millimetre of filament",
-      1e-12
-    );
+      1e-12);
 
     // The switches: X and Y at the low ends, Z at the bottom, with Z first.
     var homes = definition.switches == null ? [] : definition.switches;
@@ -411,20 +392,16 @@ class CoreXyPrinterChecks {
         near(pose.x + pose.y + pose.z, start.x + start.y + start.z, '${frame[i]} stays put', 1e-9);
       }
       checkBlocksOnRails(printer, state);
-      for (term in TERMS) near(
-        state.joint(term.id + "-turn"),
+      for (term in TERMS) near(state.joint(term.id + "-turn"),
         (term.x * at[0] + term.y * at[1]) / radius,
         '$label: ${term.id}',
-        1e-9
-      );
+        1e-9);
       near(state.joint("pulleyA-turn"), (at[0] - at[1]) / radius, '$label: motor A', 1e-9);
       near(state.joint("pulleyB-turn"), (at[0] + at[1]) / radius, '$label: motor B', 1e-9);
-      for (id in ["screwZFront", "screwZRearLeft", "screwZRearRight"]) near(
-        Math.abs(state.joint(id + "-turn")),
+      for (id in ["screwZFront", "screwZRearLeft", "screwZRearRight"]) near(Math.abs(state.joint(id + "-turn")),
         2 * Math.PI / 8 * at[2],
         '$label: $id turns with the bed',
-        1e-9
-      );
+        1e-9);
     }
     // Clearances: the gantry and the carriage clear the frame, the motors and the pulleys at the corners of travel;
     // the bed clears the frame, the motors and the screws' hardware at both ends of its travel, and the nozzle meets it only at z = 0.
@@ -497,24 +474,20 @@ class CoreXyPrinterChecks {
     ];
     for (at in [[0.0, 0, 0], [220.0, 0, 0], [0.0, 220, 0], [220.0, 220, 0], [110.0, 110, 0]]) {
       checkClear(printer, state, at, gantry.concat(carriage), fixed);
-      checkClear(
-        printer,
+      checkClear(printer,
         state,
         at,
         carriage,
-        gantry.filter(id -> id != "railX" && id != "homeTriggerY" && id != "homeXMount" && id != "homeX")
-      );
+        gantry.filter(id -> id != "railX" && id != "homeTriggerY" && id != "homeXMount" && id != "homeX"));
     }
     // The toolhead meets the bed only at z = 0, and the bed's carrier clears the base, the motors and their couplings at both ends.
     var bedParts = ["bed", "bedSupport", "carrier", "wingLeft", "wingRight", "bedThermistor", "homeTriggerZ"];
     var toolhead = carriage.filter(id -> id != "homeTriggerX");
-    for (at in [[0.0, 0, 0], [220.0, 220, 0], [110.0, 110, 0], [0.0, 220, 0], [220.0, 0, 0]]) checkClear(
-      printer,
+    for (at in [[0.0, 0, 0], [220.0, 220, 0], [110.0, 110, 0], [0.0, 220, 0], [220.0, 0, 0]]) checkClear(printer,
       state,
       at,
       toolhead,
-      bedParts
-    );
+      bedParts);
     var below = [
       "basePlate",
       "motorZFront",
@@ -537,8 +510,7 @@ class CoreXyPrinterChecks {
       "crossBottomFront",
       "crossBottomRear"
     ];
-    checkClear(
-      printer,
+    checkClear(printer,
       state,
       [110.0, 110, 10],
       ["thermistorInput"],
@@ -551,17 +523,14 @@ class CoreXyPrinterChecks {
         "motorZFrontDriver",
         "motorZRearLeftDriver",
         "motorZRearRightDriver"
-      ]
-    );
+      ]);
     for (z in [0.0, 100, 220]) {
       checkClear(printer, state, [110.0, 110, z], bedParts.filter(id -> id != "homeTriggerZ"), below);
-      checkClear(
-        printer,
+      checkClear(printer,
         state,
         [110.0, 110, z],
         ["blockZLeft", "blockZRight"],
-        ["postLeftRear", "postRightRear", "crossTopRear", "crossBottomRear"]
-      );
+        ["postLeftRear", "postRightRear", "crossTopRear", "crossBottomRear"]);
     }
     checkClear(printer, state, [110.0, 110, 220], ["homeTriggerZ"], ["basePlate", "motorZFront", "powerSupply"]);
     // The check has teeth: three millimetres further and the nozzle is in the bed.
@@ -577,24 +546,19 @@ class CoreXyPrinterChecks {
     // The gear pair meshes at its pitch circles' distance.
     moveTo(state, [110.0, 110, 10]);
     var gearPose = state.worldPose("extruderGear"), pinionPose = state.worldPose("extruderPinion");
-    near(
-      Math.sqrt(Math.pow(gearPose.x - pinionPose.x, 2) + Math.pow(gearPose.y - pinionPose.y, 2) + Math.pow(
-        gearPose.z - pinionPose.z,
-        2
-      )),
+    near(Math.sqrt(Math.pow(gearPose.x - pinionPose.x, 2) + Math.pow(gearPose.y - pinionPose.y,
+      2) + Math.pow(gearPose.z - pinionPose.z,
+      2)),
       (printer.pinion.pitchDiameter + printer.bigGear.pitchDiameter) / 2,
       "the extruder gears sit at their pitch circles' distance",
-      1e-9
-    );
+      1e-9);
     // At the joints' zero the belts are clamped by the carriage's pad on exactly their one strand, and clear of the rest.
     var clamp = 24.0 * 1.38 * CoreXyPrinter.BELT_WIDTH;
     for (letter in ["A", "B"]) {
-      near(
-        overlap(printer, state, [0, 0, 10], "belt" + letter, "clamp"),
+      near(overlap(printer, state, [0, 0, 10], "belt" + letter, "clamp"),
         clamp,
         'the clamp holds belt $letter\'s one strand',
-        0.5
-      );
+        0.5);
       // The belt wraps its own pulleys; everything else it must clear.
       for (other in gantry.concat(carriage).concat(fixed)) {
         var wrapped = other.indexOf("pulley") == 0 || (other.indexOf("idler") == 0 && other.indexOf("Pin") < 0);
@@ -607,22 +571,18 @@ class CoreXyPrinterChecks {
   }
 
   /** No member of `moving` intersects a member of `others` at machine position `at` (x, y, z). */
-  static function checkClear(
-    printer:CoreXyPrinter,
-    state:AssemblyState,
-    at:Array<Float>,
-    moving:Array<String>,
-    others:Array<String>
-  ):Void {
+  static function checkClear(printer:CoreXyPrinter,
+      state:AssemblyState,
+      at:Array<Float>,
+      moving:Array<String>,
+      others:Array<String>):Void {
     moveTo(state, at);
-    clearance.checkClear(
-      printer,
+    clearance.checkClear(printer,
       state,
       "CoreXY printer",
       moving,
       others,
-      (a, b, volume) -> '$a collides with $b at machine ${at.join(", ")}: ${Math.round(volume)} mm³'
-    );
+      (a, b, volume) -> '$a collides with $b at machine ${at.join(", ")}: ${Math.round(volume)} mm³');
   }
 
   static function moveTo(state:AssemblyState, at:Array<Float>):Void {

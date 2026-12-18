@@ -75,15 +75,13 @@ class BimBuildingFixture {
     model.hostOpening(doors[1], upperWalls[1].id, 3000, 0);
   }
 
-  private function placedLevelWall(
-    name:String,
-    length:Float,
-    thickness:Float,
-    base:ElementReference,
-    top:ElementReference,
-    x:Float,
-    y:Float
-  ):Element {
+  private function placedLevelWall(name:String,
+      length:Float,
+      thickness:Float,
+      base:ElementReference,
+      top:ElementReference,
+      x:Float,
+      y:Float):Element {
     var result = model.createLevelWall(name, length, thickness, base, top);
     result.setPlacement(new Placement(new Plane(new Vector(x, y, 0), Vector.X(), Vector.Z())));
     var storey = base.elementId.value == groundLevel.id.value ? groundStorey : upperStorey;
@@ -91,14 +89,12 @@ class BimBuildingFixture {
     return result;
   }
 
-  private function placedSlab(
-    name:String,
-    storeyId:cadkit.parametric.ElementId,
-    width:Float,
-    depth:Float,
-    thickness:Float,
-    z:Float
-  ):Element {
+  private function placedSlab(name:String,
+      storeyId:cadkit.parametric.ElementId,
+      width:Float,
+      depth:Float,
+      thickness:Float,
+      z:Float):Element {
     var result = model.createSlab(name, width, depth, thickness);
     result.setPlacement(new Placement(new Plane(new Vector(0, 0, z), Vector.X(), Vector.Z())));
     model.addToStorey(storeyId, result.id);

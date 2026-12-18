@@ -14,13 +14,11 @@ class AssemblyPhysicalPartView {
       || part.density <= 0 || part.centerOfMass == null || part.centerOfMass.length != 3 || part.inertia == null
       || part.inertia.length != 9) throw "Physical mass properties require a valid solid and unit scale";
     var mass = part.physicalMassKg == null ? part.volume * part.density * Math.pow(metresPerUnit,
-      3) : (cast part.physicalMassKg : Float);
+      3) : (cast part.physicalMassKg:Float);
     if (!Math.isFinite(mass) || mass < 0) throw "Invalid resolved physical mass";
-    var center = new robotkit.spatial.Vec3(
-      part.centerOfMass[0] * metresPerUnit,
+    var center = new robotkit.spatial.Vec3(part.centerOfMass[0] * metresPerUnit,
       part.centerOfMass[1] * metresPerUnit,
-      part.centerOfMass[2] * metresPerUnit
-    );
+      part.centerOfMass[2] * metresPerUnit);
     if (mass == 0) return new robotkit.tool.MassProperties(0, center, robotkit.spatial.Inertia3.zero());
     var tensor = part.physicalInertiaKgM2;
     if (tensor
@@ -29,11 +27,9 @@ class AssemblyPhysicalPartView {
     for (value in tensor) if (!Math.isFinite(value)) throw "Physical inertia must be finite";
     for (pair in [[1, 3], [2,
       6], [5, 7]]) if (Math.abs(tensor[pair[0]] - tensor[pair[1]]) > 1e-12) throw "Physical inertia must be symmetric";
-    return new robotkit.tool.MassProperties(
-      mass,
+    return new robotkit.tool.MassProperties(mass,
       center,
-      new robotkit.spatial.Inertia3(tensor[0], tensor[1], tensor[2], tensor[4], tensor[5], tensor[8])
-    );
+      new robotkit.spatial.Inertia3(tensor[0], tensor[1], tensor[2], tensor[4], tensor[5], tensor[8]));
   }
 
   public static function fromSceneArtifact(scene:SceneArtifactData):AssemblyPhysicalData {
@@ -54,7 +50,7 @@ class AssemblyPhysicalPartView {
         physicalMassKg: part.physicalMassKg,
         physicalMassDeclared: part.physicalMassDeclared,
         physicalInertiaKgM2: part.physicalInertiaKgM2 == null ? null : part.physicalInertiaKgM2.copy(),
-        collisionHull : hull
+        collisionHull: hull
       });
     }
     return {metresPerUnit: scene.metresPerUnit, parts: parts};

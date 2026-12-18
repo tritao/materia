@@ -20,17 +20,15 @@ class TendingExactCad {
   public final sources:Array<{id:String, sha256:String}> = [];
   var wrist:AssemblyFrame;
   public final checks:Array<Dynamic> = [];
-  public function new(
-    fixtures:MachineAssembly,
-    fs:AssemblyState,
-    arm:MachineAssembly,
-    armState:AssemblyState,
-    ts:AssemblyState,
-    placement:AssemblyFrame,
-    offset:Array<Float>,
-    topEntry:Bool,
-    directory:String
-  ) {
+  public function new(fixtures:MachineAssembly,
+      fs:AssemblyState,
+      arm:MachineAssembly,
+      armState:AssemblyState,
+      ts:AssemblyState,
+      placement:AssemblyFrame,
+      offset:Array<Float>,
+      topEntry:Bool,
+      directory:String) {
     this.directory = directory;
     this.fs = fs;
     this.armState = armState;
@@ -39,18 +37,20 @@ class TendingExactCad {
     wrist = AssemblyFrames.identity();
     for (e in fixtures.components()) {
       var component = e.component;
-      factories.set('cell/' + e.id, () -> {var p = component.geometry();
-      var shape = p.shape.cloneShape();
-      p.close();
-      return shape;
+      factories.set('cell/' + e.id, () -> {
+        var p = component.geometry();
+        var shape = p.shape.cloneShape();
+        p.close();
+        return shape;
       });
     }
     for (e in arm.components()) {
       var component = e.component;
-      factories.set('arm/' + e.id, () -> {var p = component.geometry();
-      var shape = p.shape.cloneShape();
-      p.close();
-      return shape;
+      factories.set('arm/' + e.id, () -> {
+        var p = component.geometry();
+        var shape = p.shape.cloneShape();
+        p.close();
+        return shape;
       });
     }
     for (o in ts.definition.occurrences) {
@@ -63,12 +63,13 @@ class TendingExactCad {
         if (member == 'finger-left' || member == 'finger-right') file = '/build/cnc-aluminium/' + member + '.step';
         if (member == 'blank-60') {
           if (topEntry) {
-            factories.set('tool/' + id, () -> {var p = TendingElectricAccess.topBlank();
-            var moved = p.translated(new Vector(offset[0], offset[1], offset[2]));
-            p.close();
-            var shape = moved.shape.cloneShape();
-            moved.close();
-            return shape;
+            factories.set('tool/' + id, () -> {
+              var p = TendingElectricAccess.topBlank();
+              var moved = p.translated(new Vector(offset[0], offset[1], offset[2]));
+              p.close();
+              var shape = moved.shape.cloneShape();
+              moved.close();
+              return shape;
             });
             continue;
           }
@@ -93,13 +94,9 @@ class TendingExactCad {
   public function toolPose(value:AssemblyFrame):Void wrist = value;
   function pose(id:String):AssemblyFrame {
     return StringTools.startsWith(id,
-      'cell/') ? fs.worldPose(id.substr(5)) : StringTools.startsWith(id, 'arm/') ? AssemblyFrames.compose(
-        placement,
-        armState.worldPose(id.substr(4))
-      ) : AssemblyFrames.compose(
-        wrist,
-        ts.worldPose(id.substr(5))
-      );
+      'cell/') ? fs.worldPose(id.substr(5)) : StringTools.startsWith(id, 'arm/') ? AssemblyFrames.compose(placement,
+      armState.worldPose(id.substr(4))) : AssemblyFrames.compose(wrist,
+      ts.worldPose(id.substr(5)));
   }
   function world(id:String):Shape {
     var raw = local.get(id);
@@ -118,17 +115,15 @@ class TendingExactCad {
     if (prior != null && prior.key == key) return prior.shape;
     if (prior != null) prior.shape.close();
     var m = AssemblyFrames.toRotationMatrix(pose);
-    var shape = new Location(new Plane(
-      new Vector(pose.x, pose.y, pose.z),
+    var shape = new Location(new Plane(new Vector(pose.x, pose.y, pose.z),
       new Vector(m[0], m[3], m[6]),
-      new Vector(m[2], m[5], m[8])
-    )).apply(raw);
+      new Vector(m[2], m[5], m[8]))).apply(raw);
     placed.set(id, {key: key, shape: shape});
     return shape;
   }
-  public function query(a:String, b:String, coarse:Float, station:String, side:String): {
-    distanceMm: Float,
-    overlapMm3: Float
+  public function query(a:String, b:String, coarse:Float, station:String, side:String):{
+    distanceMm:Float,
+    overlapMm3:Float
   } {
     var x = world(a), y = world(b), gap = x.distance(y), volume = 0.0;
     if (gap < 0.001) {

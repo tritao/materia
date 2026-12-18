@@ -40,54 +40,74 @@ class PreloadedPinionMount extends AssumedCatalogComponent {
     require(n("leverArm") < n("length") && n("springArm") < n("length"), "lever arms must lie within plate");
     require(n("shaftClearance") < n("width") && n("hingeBore") < n("width"), "mount holes consume plate");
     addConnector("hinge", Axis, AssemblyFrames.axial(0, 0, 0));
-    addConnector(
-      "pinion",
+    addConnector("pinion",
       Axis,
-      parameterToken("layout") == "radial-fork" ? AssemblyFrames.axial(
-        n("leverArm"),
-        0,
-        n("thickness") + n("pinionAxialOffset")
-      ) : AssemblyFrames.axial(
-        0,
-        n("leverArm"),
-        n("thickness")
-      )
-    );
-    addConnector(
-      "spring",
+      parameterToken("layout") == "radial-fork" ? AssemblyFrames.axial(n("leverArm"),
+      0,
+      n("thickness") + n("pinionAxialOffset")) : AssemblyFrames.axial(0,
+      n("leverArm"),
+      n("thickness")));
+    addConnector("spring",
       Mount,
-      parameterToken("layout") == "radial-fork" ? AssemblyFrames.axial(-n("springArm"), 0, n("thickness")) : AssemblyFrames.axial(
-        0,
-        n("springArm"),
-        n("thickness")
-      )
-    );
+      parameterToken("layout") == "radial-fork" ? AssemblyFrames.axial(-n("springArm"), 0,
+      n("thickness")) : AssemblyFrames.axial(0,
+      n("springArm"),
+      n("thickness")));
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.transmission.preloaded-pinion-mount",
+    return recipe.get(() -> new ComponentType("machinekit.transmission.preloaded-pinion-mount",
       inputs(),
-      v -> new PreloadedPinionMount(v)
-    ).numbered(v -> 'PIN-MOUNT-ASSUMED-${v.token("layout").toUpperCase()}-${Dimension.format(v.number("springForce"))}N').procured(_ -> Buy(null, null, null)).requiringInputs(["layout", "hingeBore", "shaftClearance"], ["springForce", "springRate", "stroke"], []));
+      v -> new PreloadedPinionMount(v))
+      .numbered(v -> 'PIN-MOUNT-ASSUMED-${v.token("layout").toUpperCase()}-${Dimension.format(v.number("springForce"))}N')
+      .procured(_ -> Buy(null, null, null)).requiringInputs([
+        "layout",
+        "hingeBore",
+        "shaftClearance"
+      ], [
+        "springForce",
+        "springRate",
+        "stroke"
+      ], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   /**
    * A radial fork (a spine between the hinge eye and the pinion-shaft eye) or a hinged plate, bored for the hinge and with
    * clearance for the pinion shaft.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var depth = n("thickness"), arm = n("leverArm");
     function bore(name:String, diameter:Float, x:Float, y:Float):cadkit.parametric.HoleSpec
-      return {frame: AssemblyFrames.identity(), x: x, y: y, diameter: diameter, depth: depth, through: true, kind: Bore, name: name};
+      return {
+        frame: AssemblyFrames.identity(),
+        x: x,
+        y: y,
+        diameter: diameter,
+        depth: depth,
+        through: true,
+        kind: Bore,
+        name: name
+      };
     if (parameterToken("layout") == "radial-fork") {
       var eye = n("shaftClearance") / 2 + 5;
-      var fork = b.label(b.unionAll([b.boxBetween(0, arm, eye, eye + 12, 0, depth), b.boxBetween(-6, 6, 0, eye + 12, 0, depth),
-        b.boxBetween(arm - 6, arm + 6, 0, eye + 12, 0, depth), b.cylinderZ(n("hingeBore") / 2 + 6, 0, depth), b.cylinderZ(eye, 0, depth, arm, 0)]), "Fork");
-      return b.label(b.holes(fork, [bore("hinge-bore", n("hingeBore"), 0, 0), bore("pinion-shaft-clearance", n("shaftClearance"), arm, 0)]), "Bores");
+      var fork = b.label(b.unionAll([
+        b.boxBetween(0, arm, eye, eye + 12, 0, depth),
+        b.boxBetween(-6, 6, 0, eye + 12, 0, depth),
+        b.boxBetween(arm - 6, arm + 6, 0, eye + 12, 0, depth),
+        b.cylinderZ(n("hingeBore") / 2 + 6, 0, depth),
+        b.cylinderZ(eye, 0, depth, arm, 0)
+      ]), "Fork");
+      return b.label(b.holes(fork, [
+        bore("hinge-bore", n("hingeBore"), 0, 0),
+        bore("pinion-shaft-clearance", n("shaftClearance"), arm, 0)
+      ]), "Bores");
     }
     var width = n("width");
     var plate = b.label(b.boxBetween(-width / 2, width / 2, 0, n("length"), 0, depth), "Hinged plate");
-    return b.label(b.holes(plate, [bore("hinge-bore", n("hingeBore"), 0, 0), bore("pinion-shaft-clearance", n("shaftClearance"), 0, arm)]), "Bores");
+    return b.label(b.holes(plate, [
+      bore("hinge-bore", n("hingeBore"), 0, 0),
+      bore("pinion-shaft-clearance", n("shaftClearance"), 0, arm)
+    ]), "Bores");
   }
   /** N at the pinion for spring extension measured in mm. */
   public function preload(extension:Float = 0):Float {

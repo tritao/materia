@@ -103,7 +103,8 @@ class InvoluteProfile implements ToothProfile {
   public function halfAngleAt(radius:Float):Float {
     var a = Math.acos(Involute.baseRadius(spec) / radius);
     var h = spec.pitchToothThickness()
-      / (2 * spec.pitchRadius()) + spec.sign() * (Math.tan(spec.form.pressureAngle()) - spec.form.pressureAngle() - Math.tan(a) + a);
+      / (2 * spec.pitchRadius()) + spec.sign()
+      * (Math.tan(spec.form.pressureAngle()) - spec.form.pressureAngle() - Math.tan(a) + a);
     return relief == null ? h : h - reliefRemoval(radius) / Involute.baseRadius(spec);
   }
 
@@ -217,8 +218,8 @@ class InvoluteProfile implements ToothProfile {
 
   public function regionAt(radius:Float):ToothRegion return ToothOutline.regionAt(this, radius);
 
-  public function evaluationRange():GearEvaluationRange return ToothOutline.evaluationRange(
-    spec, Math.min(rootJoinR, tipJoinR), Math.max(rootJoinR, tipJoinR));
+  public function evaluationRange():GearEvaluationRange return ToothOutline.evaluationRange(spec,
+    Math.min(rootJoinR, tipJoinR), Math.max(rootJoinR, tipJoinR));
 
   /** Closed polygon of one pitch, including root and tip lands. Mirror for the left flank. */
   public function outline(samples:Int):Array<Point2> return ToothOutline.of(this, samples);

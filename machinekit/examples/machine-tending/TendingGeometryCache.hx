@@ -76,13 +76,13 @@ class TendingGeometryCache {
     if (!FileSystem.exists(path)) throw "Cannot create geometry cache directory";
   }
 
-  public function scene(name:String, build:Void -> SceneArtifactData): {data: SceneArtifactData, bytes: Bytes} {
+  public function scene(name:String, build:Void->SceneArtifactData):{data:SceneArtifactData, bytes:Bytes} {
     var path = directory == null ? null : directory + "/" + name + ".scene";
     return artifact(path, build);
   }
 
   static function artifact(path:Null<String>,
-    build:Void -> SceneArtifactData): {data: SceneArtifactData, bytes: Bytes} {
+      build:Void->SceneArtifactData):{data:SceneArtifactData, bytes:Bytes} {
     if (path != null && FileSystem.exists(path)) {
       try {
         var packed = File.getBytes(path);

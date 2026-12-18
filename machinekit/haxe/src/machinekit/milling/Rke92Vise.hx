@@ -44,8 +44,7 @@ class Rke92Vise extends MachineAssembly {
     zero.set("slide", slide);
     addMemberConnector("body", "jawGuide", F.translation(0, FIXED_FACE + 25, BED_HEIGHT));
     addMemberConnector("slide", "guide", F.fromRotationMatrix(0, 0, 0, reverse));
-    addMateOnAxis(
-      "opening",
+    addMateOnAxis("opening",
       "prismatic",
       "body",
       "jawGuide",
@@ -53,64 +52,64 @@ class Rke92Vise extends MachineAssembly {
       "guide",
       {x: 0, y: 1, z: 0},
       stockDepth,
-      {lower: 0, upper: OPENING, velocity: null, effort: null}
-    );
-    fixed(
-      "movingPlate",
+      {lower: 0, upper: OPENING, velocity: null, effort: null});
+    fixed("movingPlate",
       new Rke92VisePart("jaw-plate"),
       F.fromRotationMatrix(0, FIXED_FACE + stockDepth, BED_HEIGHT, reverse),
-      "slide"
-    );
+      "slide");
     for (jaw in ["fixedPlate", "movingPlate"]) for (boltIndex in 0...2) {
       var x = boltIndex == 0 ? -31.5 : 31.5;
       var head = F.fromRotationMatrix(x, -6.4, 14, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
       fixed(jaw + "Bolt" + (boltIndex + 1), SocketHeadCapScrew.metric("M6", 30), F.compose(zero.get(jaw), head), jaw);
     }
-    for (side in [-1, 1]) fixed(
-      "parallel" + side,
+    for (side in [-1, 1]) fixed("parallel" + side,
       new MillPanel(80, 5, PARALLEL_HEIGHT),
       F.translation(0, FIXED_FACE + (side < 0 ? 4 : stockDepth - 4), BED_HEIGHT),
-      "body"
-    );
+      "body");
     fixed("stop", new Rke92VisePart("stop"), F.translation(-stockWidth / 2 - 3, seat.y, BED_HEIGHT), "body");
-    fixed(
-      "stopBolt",
+    fixed("stopBolt",
       SocketHeadCapScrew.metric("M4", 12),
       F.translation(-stockWidth / 2 - 9, seat.y, BED_HEIGHT + 6),
-      "stop"
-    );
+      "stop");
     var shaft = F.fromRotationMatrix(0, FIXED_FACE, 48, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
     var screw = new LeadScrew(new LeadScrewThread(MetricTrapezoidal, 20, SCREW_LEAD), 196);
     addComponent("screw", screw, shaft);
     zero.set("screw", shaft);
     addMemberConnector("body", "screwSeat", shaft);
     addMemberConnector("screw", "seat", F.identity());
-    addMateOnAxis(
-      "screw-turn",
+    addMateOnAxis("screw-turn",
       "continuous",
       "body",
       "screwSeat",
       "screw",
       "seat",
       {x: 0, y: 0, z: 1},
-      stockDepth * 2 * Math.PI / SCREW_LEAD
-    );
+      stockDepth * 2 * Math.PI / SCREW_LEAD);
     addCoupling("nominal-jaw-lead", "opening", "screw-turn", 2 * Math.PI / SCREW_LEAD);
     fixed("drive", new Rke92VisePart("drive"), F.translation(0, BODY_LENGTH, 48), "screw");
     // Local X=+/-80 maps onto the mill's +/-80 mm table slots after installation.
     var washer = FlatWasher.metric("M6");
     var clampIndex = 0;
     for (side in [-1, 1]) for (y in [30.0, 200.0]) {
-      var tag = Std.string(++clampIndex), flip = side < 0 ? [-1.0, 0, 0, 0, -1, 0, 0, 0, 1] : [1.0, 0, 0, 0, 1, 0, 0, 0, 1];
+      var tag = Std.string(++clampIndex),
+        flip = side < 0 ? [-1.0, 0, 0, 0, -1, 0, 0, 0, 1] : [
+          1.0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ];
       fixed("clamp" + tag, new Rke92VisePart("clamp"), F.fromRotationMatrix(side * 70, y, 12, flip), "body");
       fixed("heel" + tag, new MillPanel(16, 24, 12), F.translation(side * 92, y, 0), "body");
       fixed("washer" + tag, washer, F.translation(side * 80, y, 22), "body");
-      fixed(
-        "mountBolt" + tag,
+      fixed("mountBolt" + tag,
         SocketHeadCapScrew.metric("M6", 35),
         F.translation(side * 80, y, 22 + washer.thickness),
-        "body"
-      );
+        "body");
       fixed("slotNut" + tag,
         new SlideInSlotNut(17.4, 24, 5.8, 9.6, 2, "M6"), F.translation(side * 80, y, -6.2), "body");
     }

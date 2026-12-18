@@ -15,8 +15,7 @@ class SensorStreamTests {
     assertions = 0;
     var imu = new SensorFrame("imu", "imu", "base", Int64.ofInt(1), Int64.ofInt(10), [1, 2, 3]);
     var lidar = new SensorFrame("scan", "lidar", "base", Int64.ofInt(2), Int64.ofInt(20), [1, 2, 3]);
-    var camera = new SensorFrame(
-      "camera",
+    var camera = new SensorFrame("camera",
       "camera",
       "base",
       Int64.ofInt(3),
@@ -28,10 +27,8 @@ class SensorStreamTests {
       null,
       "camera.clock",
       "host.clock",
-      new CameraImage(4, 4, "rgb8", haxe.io.Bytes.alloc(48))
-    );
-    var snapshot = new RobotSnapshot(
-      "robot",
+      new CameraImage(4, 4, "rgb8", haxe.io.Bytes.alloc(48)));
+    var snapshot = new RobotSnapshot("robot",
       Int64.ofInt(1),
       Int64.ofInt(10),
       [0],
@@ -40,8 +37,7 @@ class SensorStreamTests {
       0,
       0,
       null,
-      [imu, lidar, camera]
-    );
+      [imu, lidar, camera]);
     check(snapshot.sensors.length == 1 && snapshot.sensors.get(0).sensorId == "imu");
     check(snapshot.streamSequences.length == 3);
     var world = new robotkit.world.WorldSnapshot(1, 1, Int64.ofInt(10), ["robot" => snapshot]);
@@ -56,8 +52,7 @@ class SensorStreamTests {
       received++;
       check(value.sourceClockId == "camera.clock" && value.receivedClockId == "host.clock");
       check(Int64.compare(value.sourceTimestampNs, Int64.ofInt(30)) == 0);
-    }
-    );
+    });
     streams.publish(SensorStreamSample.sensor(camera));
     check(received == 1 && streams.latestFrames().length == 1);
     streams.publish(SensorStreamSample.sensor(camera));

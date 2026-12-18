@@ -12,15 +12,13 @@ class RotationDrag {
   final snap:Float;
   var previous:Float = 0;
   var accumulated:Float = 0;
-  @:allow(nativekit.scene.gizmo.RotationGizmo) private function new(
-    camera:GizmoCamera,
-    pivot:GizmoVec3,
-    axis:GizmoVec3,
-    handle:TranslationHandle,
-    x:Float,
-    y:Float,
-    snap:Float
-  ) {
+  @:allow(nativekit.scene.gizmo.RotationGizmo) private function new(camera:GizmoCamera,
+      pivot:GizmoVec3,
+      axis:GizmoVec3,
+      handle:TranslationHandle,
+      x:Float,
+      y:Float,
+      snap:Float) {
     if (!Math.isFinite(snap) || snap < 0 || snap > 360) throw "Invalid rotation snap";
     this.camera = camera;
     this.pivot = pivot;

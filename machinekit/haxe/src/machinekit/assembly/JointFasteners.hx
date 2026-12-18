@@ -128,13 +128,13 @@ class FastenerDerivation {
 	 */
   public final machining = new Map<String, Array<HoleSpec>>();
 
-  public function new() {
-  }
+  public function new() {}
 
   /** Throws every error found, one per line. */
   public function require():Void diagnostics.throwIfErrors();
 
-  public function codes():Array<String> return [for (item in diagnostics.items) if (item.severity == DiagnosticSeverity.Error) item.code];
+  public function codes():Array<String> return [for (item in diagnostics.items) if (item.severity
+    == DiagnosticSeverity.Error) item.code];
 
   /** The purchase lines: joints that use the same fastener are one line, counted once per hole. */
   public function lines():Array<{item:BomItem, quantity:Int}> {
@@ -221,8 +221,8 @@ class JointFasteners {
    * hole-pattern exceptions are inferred here. Bought members are excluded by
    * procurement kind; their made mating members are still checked. */
   public static function checkEdgeSupport(joint:FastenedJoint, receivingFace:BoltedFace,
-    receivingFrame:AssemblyFrame, clampedPart:MachineComponent, receivingPart:MachineComponent,
-    parts:Map<String, Part>, diagnostics:Diagnostics):Void {
+      receivingFrame:AssemblyFrame, clampedPart:MachineComponent, receivingPart:MachineComponent,
+      parts:Map<String, Part>, diagnostics:Diagnostics):Void {
     // Edge distance is a property of the actual member, not the declared rectangular
     // fastening footprint. Inspect each hole on both sides of every derived joint.
     var screwSpec = machinekit.standard.SocketHeadCapScrew.catalog().get(joint.size);
@@ -235,15 +235,15 @@ class JointFasteners {
     for (face in clampedPart.fasteningFaces()) if (face.id == joint.clampedFace) clampedSlot = face.slot;
     for (clampedFace in clampedPart.fasteningFaces()) if (clampedFace.id == joint.clampedFace)
       switch clampedFace.role {
-        case Clamped(_, clearance, _, recess):
-          clampedClearance = clearance;
-          if (recess != null) {
-            bearingDiameter = Math.max(bearingDiameter, recess.diameter);
-            recessDepth = recess.depth;
-            counterboreDiameter = recess.diameter;
-          }
-        case _:
-      }
+      case Clamped(_, clearance, _, recess):
+        clampedClearance = clearance;
+        if (recess != null) {
+          bearingDiameter = Math.max(bearingDiameter, recess.diameter);
+          recessDepth = recess.depth;
+          counterboreDiameter = recess.diameter;
+        }
+      case _:
+    }
     if (joint.nutted) switch receivingFace.role {
       case Through(_, clearance, _): receivingClearance = clearance;
       case _:
@@ -267,17 +267,31 @@ class JointFasteners {
       case _:
     }
     var supportSections = [
-      {section: "head bearing", member: joint.clampedMember, inner: clampedClearance / 2 + 0.01,
+      {
+        section: "head bearing",
+        member: joint.clampedMember,
+        inner: clampedClearance / 2 + 0.01,
         outer: requiredEdgeRadius(screwSpec.diameter, bearingDiameter),
-        from: -joint.grip + 0.01, to: -joint.grip + Math.min(0.2, joint.grip / 2)},
-      {section: "receiving face", member: joint.receivingMember, inner: receivingClearance / 2 + 0.01,
-        outer: receiverRadius, from: receiverFrom, to: receiverTo}
+        from: -joint.grip + 0.01,
+        to: -joint.grip + Math.min(0.2, joint.grip / 2)
+      },
+      {
+        section: "receiving face",
+        member: joint.receivingMember,
+        inner: receivingClearance / 2 + 0.01,
+        outer: receiverRadius,
+        from: receiverFrom,
+        to: receiverTo
+      }
     ];
-    if (recessDepth > 0) supportSections.push({section: "counterbore mouth", member: joint.clampedMember,
+    if (recessDepth > 0) supportSections.push({
+      section: "counterbore mouth",
+      member: joint.clampedMember,
       inner: counterboreDiameter / 2 + 0.01,
       outer: requiredEdgeRadius(screwSpec.diameter, counterboreDiameter),
       from: -joint.grip - recessDepth + 0.01,
-      to: -joint.grip - recessDepth + Math.min(0.2, recessDepth / 2)});
+      to: -joint.grip - recessDepth + Math.min(0.2, recessDepth / 2)
+    });
     for (side in supportSections) {
       if (!requiresEdgeCheck(side.member == joint.clampedMember ? clampedPart : receivingPart)) continue;
       var body = parts.get(side.member);
@@ -308,14 +322,14 @@ class JointFasteners {
    * A section just inside the face avoids counting a neighbouring part as support.
    * The input body is borrowed; every temporary native shape is released. */
   public static function edgeSupportFraction(body:Part, frame:AssemblyFrame, innerRadius:Float,
-    outerRadius:Float, from:Float, to:Float, ?slot:machinekit.component.BoltedFace.BoltSlot):Float {
+      outerRadius:Float, from:Float, to:Float, ?slot:machinekit.component.BoltedFace.BoltSlot):Float {
     if (!(innerRadius > 0) || !(outerRadius > innerRadius) || !(to > from)
       || !Math.isFinite(innerRadius + outerRadius + from + to)) throw "Invalid edge-support annulus";
     if (slot != null && slot.width / 2 + 0.01 >= outerRadius) throw "Slot leaves no edge-support section";
     var ring = slot == null ? Solids.cut(Part.cylinderSpan(outerRadius, from, to),
       [Part.cylinderSpan(innerRadius, from - 1, to + 1)])
       : Solids.cut(edgeCapsule(outerRadius, slot, from, to),
-        [edgeCapsule(Math.max(innerRadius, slot.width / 2 + 0.01), slot, from - 1, to + 1)]);
+      [edgeCapsule(Math.max(innerRadius, slot.width / 2 + 0.01), slot, from - 1, to + 1)]);
     var probe:Null<Part> = null;
     var overlap:Null<Part> = null;
     try {
@@ -338,12 +352,14 @@ class JointFasteners {
   static function edgeCapsule(radius:Float, slot:machinekit.component.BoltedFace.BoltSlot, from:Float, to:Float):Part {
     var h = slot.halfTravel;
     var alongX = slot.axis == "x";
-    var bridge = Part.box(alongX ? 2*h : 2*radius, alongX ? 2*radius : 2*h, to-from);
+    var bridge = Part.box(alongX ? 2 * h : 2 * radius, alongX ? 2 * radius : 2 * h, to - from);
     var shifted = bridge.translated(new cadkit.modeling.Vector(0, 0, from));
     bridge.close();
-    return Solids.union([shifted,
+    return Solids.union([
+      shifted,
       Part.cylinderSpan(radius, from, to, alongX ? -h : 0, alongX ? 0 : -h),
-      Part.cylinderSpan(radius, from, to, alongX ? h : 0, alongX ? 0 : h)]);
+      Part.cylinderSpan(radius, from, to, alongX ? h : 0, alongX ? 0 : h)
+    ]);
   }
 
   static function edgeRound(value:Float):Float return Math.round(value * 1000) / 1000;
@@ -351,7 +367,8 @@ class JointFasteners {
   public static function derive(assembly:MachineAssembly, ?options:FastenerOptions):FastenerDerivation {
     var result = new FastenerDerivation();
     var tolerance = options == null || options.tolerance == null ? TOLERANCE : options.tolerance;
-    var propertyClass = options == null || options.propertyClass == null ? PropertyClass.Steel129 : options.propertyClass;
+    var propertyClass = options == null
+      || options.propertyClass == null ? PropertyClass.Steel129 : options.propertyClass;
     var access = options == null || options.accessLength == null ? ACCESS_LENGTH : options.accessLength;
     var selection = options == null ? null : options.clampedMembers;
     if (selection != null) {
@@ -395,17 +412,17 @@ class JointFasteners {
         // Drilled to suit: it takes the pattern of each receiving face under it (a seat for several rail blocks).
         for (b in candidates) {
           if (b.face.holes == null) {
-            result.diagnostics.error(
-              "fasteners.suit",
+            result.diagnostics.error("fasteners.suit",
               subject,
-              '$subject is drilled to suit and so is ${b.member}#${b.face.id}: neither knows the hole pattern'
-            );
+              '$subject is drilled to suit and so is ${b.member}#${b.face.id}: neither knows the hole pattern');
             continue;
           }
           var seat = AssemblyFrames.compose(AssemblyFrames.inverse(a.world), b.world);
           var mapped:Array<BoltHole> = [for (hole in b.face.holes) {
             var at = AssemblyFrames.transformPoint(seat, hole.x, hole.y, 0);
-            {x: at.x, y: at.y};
+            {
+              x:at.x, y:at.y
+            };
           }];
           var paired = {member: a.member, face: a.face.paired(mapped), world: a.world};
           var joint = joinFaces(result, paired, b, tolerance, propertyClass, access, group, members, used, derived);
@@ -419,11 +436,9 @@ class JointFasteners {
         if (covering.length == 1) candidates = covering;
       }
       if (candidates.length > 1) {
-        result.diagnostics.error(
-          "fasteners.ambiguous",
+        result.diagnostics.error("fasteners.ambiguous",
           subject,
-          '$subject meets several receiving faces: ${[for (b in candidates) b.member + "#" + b.face.id].join(", ")}'
-        );
+          '$subject meets several receiving faces: ${[for (b in candidates) b.member + "#" + b.face.id].join(", ")}');
         continue;
       }
       var b = candidates[0];
@@ -434,11 +449,9 @@ class JointFasteners {
     for (entry in unmatched) {
       var alternative = entry.placed.face.alternative;
       if (alternative != null && matchedAlternatives.exists(entry.placed.member + "#" + alternative)) continue;
-      result.diagnostics.error(
-        "fasteners.unmatched",
+      result.diagnostics.error("fasteners.unmatched",
         entry.subject,
-        '${entry.subject} has clearance holes but no receiving face where it lies: its fasteners have nothing to thread into'
-      );
+        '${entry.subject} has clearance holes but no receiving face where it lies: its fasteners have nothing to thread into');
     }
     for (key in derived.keys()) spacing(result, key, derived.get(key), result.joints);
     derivePins(result, assembly, poses, group, members, tolerance, selection);
@@ -447,39 +460,49 @@ class JointFasteners {
   }
 
   /** The slip check of the declared loads (`JointSlip`): each meets the joints of its member pair; a load that meets none is an error. */
-  public static function slip(result:FastenerDerivation, loads:Array<JointLoad>, ?members:Map<String, MachineComponent>):Void {
+  public static function slip(result:FastenerDerivation, loads:Array<JointLoad>,
+      ?members:Map<String, MachineComponent>):Void {
     for (load in loads) {
       if (load.between == null || load.between.length != 2) {
-        result.diagnostics.error("fasteners.slip", load.label, '${load.label}: a joint load names the two members it joins');
+        result.diagnostics.error("fasteners.slip", load.label,
+          '${load.label}: a joint load names the two members it joins');
         continue;
       }
-      function pair(a:String, b:String):Bool return (a == load.between[0] && b == load.between[1]) || (a == load.between[1] && b == load.between[0]);
+      function pair(a:String, b:String):Bool return (a == load.between[0] && b == load.between[1])
+        || (a == load.between[1] && b == load.between[0]);
       function facePasses(a:String, b:String):Bool return load.face == null || a == load.face || b == load.face;
       var screws:Array<SlipScrew> = [], pins:Array<SlipPin> = [], keys:Array<JointSlip.SlipKey> = [];
-      for (joint in result.joints) if (pair(joint.clampedMember, joint.receivingMember) && facePasses(joint.clampedFace, joint.receivingFace)) {
+      for (joint in result.joints) if (pair(joint.clampedMember, joint.receivingMember)
+        && facePasses(joint.clampedFace, joint.receivingFace)) {
         screws.push({id: joint.id, size: joint.size, propertyClass: joint.propertyClass, points: joint.worldHoles});
         // The shoulders and keys a member declares for the face of this joint locate it (counted once per joint).
-        if (members != null) for (side in [{m: joint.clampedMember, f: joint.clampedFace}, {m: joint.receivingMember, f: joint.receivingFace}]) {
+        if (members != null) for (side in [
+          {m: joint.clampedMember, f: joint.clampedFace},
+          {m: joint.receivingMember, f: joint.receivingFace}
+        ]) {
           var component = members.get(side.m);
-          if (component != null) for (k in component.locatingKeys()) if (k.face == side.f && [for (e in keys) if (e.id == side.m + "#" + k.face) e].length == 0)
+          if (component != null) for (k in component.locatingKeys()) if (k.face == side.f
+            && [for (e in keys) if (e.id == side.m + "#" + k.face) e].length == 0)
             keys.push({id: side.m + "#" + k.face, height: k.height, length: k.length, thickness: k.thickness});
         }
       }
       for (joint in result.dowels) if (pair(joint.memberA, joint.memberB) && facePasses(joint.faceA, joint.faceB))
-        pins.push({id: joint.id, diameter: joint.diameter, engagement: Math.min(joint.engagementA, joint.engagementB), points: joint.worldHoles});
+        pins.push({
+          id: joint.id,
+          diameter: joint.diameter,
+          engagement: Math.min(joint.engagementA, joint.engagementB),
+          points: joint.worldHoles
+        });
       var checked = JointSlip.check(load, screws, pins, keys);
-      if (checked.length == 0) result.diagnostics.error(
-        "fasteners.slip",
+      if (checked.length == 0) result.diagnostics.error("fasteners.slip",
         load.label,
-        '${load.label}: no bolted or dowelled joint between ${load.between[0]} and ${load.between[1]}${load.face == null ? "" : " at face " + load.face}, or no load declared'
-      );
+        '${load.label}: no bolted or dowelled joint between ${load.between[0]} and ${load.between[1]}${load.face == null ? "" : " at face " + load.face}, or no load declared');
       for (slip in checked) {
         result.slips.push(slip);
-        if (!slip.passes) result.diagnostics.error(
-          "fasteners.slip",
+        if (!slip.passes) result.diagnostics.error("fasteners.slip",
           load.label,
-          JointSlip.describe(slip) + ' (needs x${JointSlip.PEAK_FACTOR} on the peak and x${JointSlip.MOMENTARY_FACTOR} on a momentary load)'
-        );
+          JointSlip.describe(slip)
+          + ' (needs x${JointSlip.PEAK_FACTOR} on the peak and x${JointSlip.MOMENTARY_FACTOR} on a momentary load)');
       }
     }
   }
@@ -488,7 +511,8 @@ class JointFasteners {
 	 * The dowelled joints: pinned faces that meet (opposed normals on one plane) pair when their holes coincide. A face with some
 	 * holes in common with another but not all, or of another diameter, is an error; a face with no partner is one too.
 	 */
-  static function derivePins(result:FastenerDerivation, assembly:MachineAssembly, poses:Map<String, AssemblyFrame>, group:Map<String, Int>,
+  static function derivePins(result:FastenerDerivation, assembly:MachineAssembly, poses:Map<String, AssemblyFrame>,
+      group:Map<String, Int>,
       members:Map<String, MachineComponent>, tolerance:Float, selection:Null<Array<String>>):Void {
     var diagnostics = result.diagnostics;
     var pins:Array<{member:String, face:PinnedFace, world:AssemblyFrame}> = [];
@@ -515,7 +539,8 @@ class JointFasteners {
       if (normal.z > -0.9999 || Math.abs(local.z) > tolerance) continue;
       var at = [for (hole in a.face.holes) AssemblyFrames.transformPoint(local, hole.x, hole.y, 0)];
       function onB(x:Float, y:Float):Bool {
-        for (hole in b.face.holes) if (Math.abs(hole.x - x) <= tolerance && Math.abs(hole.y - y) <= tolerance) return true;
+        for (hole in b.face.holes) if (Math.abs(hole.x - x) <= tolerance
+          && Math.abs(hole.y - y) <= tolerance) return true;
         return false;
       }
       var shared = 0;
@@ -527,20 +552,20 @@ class JointFasteners {
         continue;
       }
       if (shared != at.length || at.length != b.face.holes.length) {
-        diagnostics.error("fasteners.pin-pattern", id, '$id: the dowel holes differ (${at.length} and ${b.face.holes.length} holes, $shared in common)');
+        diagnostics.error("fasteners.pin-pattern", id,
+          '$id: the dowel holes differ (${at.length} and ${b.face.holes.length} holes, $shared in common)');
         continue;
       }
       if (Math.abs(a.face.diameter - b.face.diameter) > 1e-9) {
-        diagnostics.error("fasteners.pin-diameter", id, '$id: the dowel holes are ${round(a.face.diameter)} and ${round(b.face.diameter)} mm');
+        diagnostics.error("fasteners.pin-diameter", id,
+          '$id: the dowel holes are ${round(a.face.diameter)} and ${round(b.face.diameter)} mm');
         continue;
       }
       paired[i] = true;
       paired[j] = true;
-      if (group.get(a.member) != group.get(b.member)) diagnostics.error(
-        "fasteners.not-fixed",
+      if (group.get(a.member) != group.get(b.member)) diagnostics.error("fasteners.not-fixed",
         id,
-        '$id: the members are not held together by fixed mates, so a dowelled joint between them contradicts the model'
-      );
+        '$id: the members are not held together by fixed mates, so a dowelled joint between them contradicts the model');
       var spec:Null<machinekit.standard.DowelPinSpec> = null;
       for (designation in DowelPin.catalog().designations()) {
         var candidate = DowelPin.catalog().get(designation);
@@ -553,20 +578,16 @@ class JointFasteners {
       var minEngagement = PinnedFace.ENGAGEMENT_DIAMETERS * spec.diameter;
       var usableA = a.face.usable(), usableB = b.face.usable();
       if (usableA + 1e-9 < minEngagement || usableB + 1e-9 < minEngagement) {
-        diagnostics.error(
-          "fasteners.dowel-depth",
+        diagnostics.error("fasteners.dowel-depth",
           id,
-          '$id: a ${round(spec.diameter)} mm dowel needs ${round(minEngagement)} mm in each part but the holes allow ${round(usableA)} and ${round(usableB)} mm'
-        );
+          '$id: a ${round(spec.diameter)} mm dowel needs ${round(minEngagement)} mm in each part but the holes allow ${round(usableA)} and ${round(usableB)} mm');
         continue;
       }
       var length = DowelPin.standardLengthAtLeast(2 * minEngagement);
       if (length == null || length > usableA + usableB + 1e-9) {
-        diagnostics.error(
-          "fasteners.dowel-depth",
+        diagnostics.error("fasteners.dowel-depth",
           id,
-          '$id: no standard dowel length fits holes of ${round(usableA)} and ${round(usableB)} mm (at least ${round(2 * minEngagement)} mm needed)'
-        );
+          '$id: no standard dowel length fits holes of ${round(usableA)} and ${round(usableB)} mm (at least ${round(2 * minEngagement)} mm needed)');
         continue;
       }
       var engagementA = Math.min(usableA, Math.max(length / 2, length - usableB)), engagementB = length - engagementA;
@@ -574,7 +595,8 @@ class JointFasteners {
       var cuts = [{p: a, member: a.member}, {p: b, member: b.member}];
       for (side in cuts) if (!side.p.face.drawn) {
         if (!members.get(side.member).machinable()) {
-          diagnostics.error("fasteners.machining", id, '$id: ${side.member} has dowel holes its geometry does not draw and does not cut derived holes');
+          diagnostics.error("fasteners.machining", id,
+            '$id: ${side.member} has dowel holes its geometry does not draw and does not cut derived holes');
           continue;
         }
         var holes = side.p == a ? a.face.holes : b.face.holes;
@@ -621,11 +643,10 @@ class JointFasteners {
         }]
       });
     }
-    for (i in 0...pins.length) if (!paired[i] && (selection == null || selection.indexOf(pins[i].member) >= 0)) diagnostics.error(
-      "fasteners.pin-unmatched",
+    for (i in 0...pins.length) if (!paired[i]
+      && (selection == null || selection.indexOf(pins[i].member) >= 0)) diagnostics.error("fasteners.pin-unmatched",
       pins[i].member + "#" + pins[i].face.id,
-      '${pins[i].member}#${pins[i].face.id} has dowel holes but no pinned face meets it with the same holes'
-    );
+      '${pins[i].member}#${pins[i].face.id} has dowel holes but no pinned face meets it with the same holes');
   }
 
   /** Whether `a` lies on `b`'s plane with opposed normals and at least one of its holes over `b`'s footprint. */
@@ -646,7 +667,10 @@ class JointFasteners {
       return Math.abs(at.x) <= a.face.width / 2 + tolerance && Math.abs(at.y) <= a.face.height / 2 + tolerance;
     }
     // The holes' extent overlaps the receiving extent: a face that merely lies on the plane elsewhere is another face.
-    var lowX = Math.POSITIVE_INFINITY, highX = Math.NEGATIVE_INFINITY, lowY = Math.POSITIVE_INFINITY, highY = Math.NEGATIVE_INFINITY;
+    var lowX = Math.POSITIVE_INFINITY,
+      highX = Math.NEGATIVE_INFINITY,
+      lowY = Math.POSITIVE_INFINITY,
+      highY = Math.NEGATIVE_INFINITY;
     for (hole in a.face.holes) {
       var at = AssemblyFrames.transformPoint(local, hole.x, hole.y, 0);
       lowX = Math.min(lowX, at.x);
@@ -668,7 +692,8 @@ class JointFasteners {
         bHighY = Math.max(bHighY, hole.y);
       }
     }
-    return lowX <= bHighX + tolerance && highX >= bLowX - tolerance && lowY <= bHighY + tolerance && highY >= bLowY - tolerance;
+    return lowX <= bHighX + tolerance && highX >= bLowX - tolerance && lowY <= bHighY + tolerance
+      && highY >= bLowY - tolerance;
   }
 
   /** Whether every hole of `a` lands on a tapped hole of `b` (a receiving face that lists its holes). */
@@ -693,26 +718,22 @@ class JointFasteners {
     return Math.abs(x) <= face.width / 2 - edge + 1e-9 && Math.abs(y) <= face.height / 2 - edge + 1e-9;
   }
 
-  static function joinFaces(
-    result:FastenerDerivation,
-    a:Placed,
-    b:Placed,
-    tolerance:Float,
-    propertyClass:PropertyClass,
-    accessLength:Float,
-    group:Map<String, Int>,
-    members:Map<String, MachineComponent>,
-    used:Map<String, String>,
-    derived:Map<String, Array<{x:Float, y:Float, joint:String}>>
-  ):Null<FastenedJoint> {
+  static function joinFaces(result:FastenerDerivation,
+      a:Placed,
+      b:Placed,
+      tolerance:Float,
+      propertyClass:PropertyClass,
+      accessLength:Float,
+      group:Map<String, Int>,
+      members:Map<String, MachineComponent>,
+      used:Map<String, String>,
+      derived:Map<String, Array<{x:Float, y:Float, joint:String}>>):Null<FastenedJoint> {
     var diagnostics = result.diagnostics;
     var id = a.member + "#" + a.face.id + " -> " + b.member + "#" + b.face.id;
     var before = diagnostics.items.length;
-    if (group.get(a.member) != group.get(b.member)) diagnostics.error(
-      "fasteners.not-fixed",
+    if (group.get(a.member) != group.get(b.member)) diagnostics.error("fasteners.not-fixed",
       id,
-      '$id: the members are not held together by fixed mates, so a bolted joint between them contradicts the model'
-    );
+      '$id: the members are not held together by fixed mates, so a bolted joint between them contradicts the model');
     var clampedSize:Null<String> = null, clearance = 0.0, grip = 0.0, recess:Null<BoltRecess> = null;
     switch a.face.role {
       case Clamped(size, c, g, r):
@@ -722,7 +743,11 @@ class JointFasteners {
         recess = r;
       case _:
     }
-    var receivingSize:Null<String> = null, depth = 0.0, thickness = 0.0, through = false, material:ThreadMaterial = ThreadMaterial.Steel;
+    var receivingSize:Null<String> = null,
+      depth = 0.0,
+      thickness = 0.0,
+      through = false,
+      material:ThreadMaterial = ThreadMaterial.Steel;
     var nutted = false, plateClearance = 0.0;
     switch b.face.role {
       case Through(size, c, t):
@@ -738,11 +763,10 @@ class JointFasteners {
         material = m;
       case _:
     }
-    if (clampedSize != null && receivingSize != null && clampedSize != receivingSize) diagnostics.error(
-      "fasteners.thread",
+    if (clampedSize != null && receivingSize != null
+      && clampedSize != receivingSize) diagnostics.error("fasteners.thread",
       id,
-      '$id: the clearance holes are for $clampedSize but the thread is $receivingSize'
-    );
+      '$id: the clearance holes are for $clampedSize but the thread is $receivingSize');
     var size = clampedSize ?? receivingSize;
     if (size == null) {
       diagnostics.error("fasteners.size", id, '$id: neither face names the fastener size');
@@ -766,36 +790,28 @@ class JointFasteners {
       points.push({x: at.x, y: at.y});
       if (tappedHoles == null) {
         var requiredEdge = receivingEdgeRadius(b.face, spec.diameter);
-        if (!over(b.face, at.x, at.y, tolerance, requiredEdge)) diagnostics.error(
-          "fasteners.edge",
+        if (!over(b.face, at.x, at.y, tolerance, requiredEdge)) diagnostics.error("fasteners.edge",
           id,
           '$id: hole ${index + 1} at (${round(at.x)}, ${round(at.y)}) needs ${round(requiredEdge)} mm to the edge of the '
-          + 'receiving footprint ${round(b.face.width)} x ${round(b.face.height)} or outside it'
-        );
+          + 'receiving footprint ${round(b.face.width)} x ${round(b.face.height)} or outside it');
       } else {
         var found = -1;
         for (i in 0...tappedHoles.length) {
           var candidate = tappedHoles[i];
           if (Math.abs(candidate.x - at.x) <= tolerance && Math.abs(candidate.y - at.y) <= tolerance) found = i;
         }
-        if (found < 0) diagnostics.error(
-          "fasteners.pattern",
+        if (found < 0) diagnostics.error("fasteners.pattern",
           id,
-          '$id: hole ${index + 1} at (${round(at.x)}, ${round(at.y)}) has no tapped hole under it; the patterns differ'
-        );
-        else if (matched.exists(found)) diagnostics.error(
-          "fasteners.pattern",
+          '$id: hole ${index + 1} at (${round(at.x)}, ${round(at.y)}) has no tapped hole under it; the patterns differ');
+        else if (matched.exists(found)) diagnostics.error("fasteners.pattern",
           id,
-          '$id: holes ${matched.get(found) + 1} and ${index + 1} fall on the same tapped hole'
-        );
+          '$id: holes ${matched.get(found) + 1} and ${index + 1} fall on the same tapped hole');
         else matched.set(found, index);
         if (found >= 0) {
           var key = b.member + "#" + b.face.id + "#" + found;
-          if (used.exists(key)) diagnostics.error(
-            "fasteners.duplicate",
+          if (used.exists(key)) diagnostics.error("fasteners.duplicate",
             id,
-            '$id: tapped hole ${found + 1} of ${b.member}#${b.face.id} already holds a fastener of ${used.get(key)}'
-          );
+            '$id: tapped hole ${found + 1} of ${b.member}#${b.face.id} already holds a fastener of ${used.get(key)}');
           else used.set(key, id);
         }
       }
@@ -807,25 +823,20 @@ class JointFasteners {
       var index = 0;
       for (hole in a.face.holes) {
         index++;
-        if (Math.abs(hole.x) > a.face.width / 2 - edge + 1e-9 || Math.abs(hole.y) > a.face.height / 2 - edge + 1e-9) diagnostics.error(
-          "fasteners.edge",
+        if (Math.abs(hole.x) > a.face.width / 2 - edge + 1e-9
+          || Math.abs(hole.y) > a.face.height / 2 - edge + 1e-9) diagnostics.error("fasteners.edge",
           id,
           '$id: hole $index at (${round(hole.x)}, ${round(hole.y)}) is within ${EDGE_DIAMETERS} diameters of the edge of the clamped '
-          + 'footprint ${round(a.face.width)} x ${round(a.face.height)} or outside it'
-        );
+          + 'footprint ${round(a.face.width)} x ${round(a.face.height)} or outside it');
       }
     }
     // The fastener.
-    if (clearance + 1e-9 < spec.clearanceFine) diagnostics.error(
-      "fasteners.clearance",
+    if (clearance + 1e-9 < spec.clearanceFine) diagnostics.error("fasteners.clearance",
       id,
-      '$id: ${round(clearance)} mm clearance holes do not pass an $size screw (${round(spec.clearanceFine)} mm needed)'
-    );
-    if (nutted && plateClearance + 1e-9 < spec.clearanceFine) diagnostics.error(
-      "fasteners.clearance",
+      '$id: ${round(clearance)} mm clearance holes do not pass an $size screw (${round(spec.clearanceFine)} mm needed)');
+    if (nutted && plateClearance + 1e-9 < spec.clearanceFine) diagnostics.error("fasteners.clearance",
       id,
-      '$id: ${round(plateClearance)} mm holes in the plate do not pass an $size screw (${round(spec.clearanceFine)} mm needed)'
-    );
+      '$id: ${round(plateClearance)} mm holes in the plate do not pass an $size screw (${round(spec.clearanceFine)} mm needed)');
     // Washers: under the head where the clamped face asks for one, and always under the nut of a bolt.
     var headWasher = a.face.washer ? washerOf(diagnostics, id, size) : null;
     var nutWasher = nutted ? washerOf(diagnostics, id, size) : null;
@@ -833,14 +844,14 @@ class JointFasteners {
     var lift = headWasher == null ? 0.0 : headWasher.thickness;
     var headWasherOuter = headWasher == null ? 0.0 : headWasher.outerDiameter;
     var headWidth = Math.max(spec.headDiameter, headWasherOuter);
-    if (recess != null && (headWidth > recess.diameter + 1e-9 || spec.headHeight + lift > recess.depth + 1e-9)) diagnostics.error(
-      "fasteners.head-clearance",
+    if (recess != null && (headWidth > recess.diameter + 1e-9
+      || spec.headHeight + lift > recess.depth + 1e-9)) diagnostics.error("fasteners.head-clearance",
       id,
       '$id: an $size head${headWasher == null ? "" : " on its washer"} (${round(headWidth)} dia x ${round(spec.headHeight + lift)}) does not fit its '
-      + '${round(recess.diameter)} dia x ${round(recess.depth)} recess'
-    );
+      + '${round(recess.diameter)} dia x ${round(recess.depth)} recess');
     if (hasErrorSince(diagnostics, before)) return null;
-    var washerT = nutWasher == null ? 0.0 : nutWasher.thickness, washerOuter = nutWasher == null ? 0.0 : nutWasher.outerDiameter;
+    var washerT = nutWasher == null ? 0.0 : nutWasher.thickness,
+      washerOuter = nutWasher == null ? 0.0 : nutWasher.outerDiameter;
     var nutHeight = nut == null ? 0.0 : nut.height, nutAcross = nut == null ? 0.0 : nut.acrossFlats;
     var minEngagement:Float, length:Null<Float>, engagement:Float, stack = grip + lift, tipGap = 0.0, reach = 0.0;
     if (nutted) {
@@ -848,57 +859,50 @@ class JointFasteners {
       minEngagement = nutHeight + NUT_PROTRUSION_PITCHES * spec.pitch;
       length = SocketHeadCapScrew.standardLengthAtLeast(stack + minEngagement);
       if (length == null) {
-        diagnostics.error("fasteners.length", id, '$id: no standard length reaches stack ${round(stack)} + nut ${round(minEngagement)}');
+        diagnostics.error("fasteners.length", id,
+          '$id: no standard length reaches stack ${round(stack)} + nut ${round(minEngagement)}');
         return null;
       }
       engagement = length - stack;
     } else {
       minEngagement = BoltedFace.engagementFactor(b.face.rated ? ThreadMaterial.Steel : material) * spec.diameter;
-      if (b.face.rated && BoltedFace.engagementFactor(material) > 1.0) diagnostics.warning(
-        "fasteners.rated-thread",
+      if (b.face.rated && BoltedFace.engagementFactor(material) > 1.0) diagnostics.warning("fasteners.rated-thread",
         id,
         '$id: the maker rates a ${round(depth)} mm $size thread in ${material}; the material rule asks for '
-        + '${round(BoltedFace.engagementFactor(material) * spec.diameter)} mm of engagement, the screw is chosen for ${round(minEngagement)}'
-      );
+        + '${round(BoltedFace.engagementFactor(material) * spec.diameter)} mm of engagement, the screw is chosen for ${round(minEngagement)}');
       tipGap = through ? 0.0 : spec.pitch;
       reach = depth - tipGap;
-      if (minEngagement > reach + 1e-9) diagnostics.error(
-        "fasteners.engagement",
+      if (minEngagement > reach + 1e-9) diagnostics.error("fasteners.engagement",
         id,
         '$id: ${material} needs ${round(minEngagement)} mm of $size thread engagement but the receiving thread allows '
-        + '${round(reach)} mm (depth ${round(depth)}${through ? "" : ", less a tip gap of " + round(tipGap)})'
-      );
+        + '${round(reach)} mm (depth ${round(depth)}${through ? "" : ", less a tip gap of " + round(tipGap)})');
       length = SocketHeadCapScrew.standardLengthAtLeast(stack + minEngagement);
       if (length == null) {
-        diagnostics.error("fasteners.length", id, '$id: no standard length reaches grip ${round(stack)} + engagement ${round(minEngagement)}');
+        diagnostics.error("fasteners.length", id,
+          '$id: no standard length reaches grip ${round(stack)} + engagement ${round(minEngagement)}');
         return null;
       }
       engagement = length - stack;
-      if (engagement > reach + 1e-9 && minEngagement <= reach + 1e-9) diagnostics.error(
-        "fasteners.length",
+      if (engagement > reach + 1e-9 && minEngagement <= reach + 1e-9) diagnostics.error("fasteners.length",
         id,
         '$id: the shortest standard length ${round(length)} gives ${round(engagement)} mm of engagement; the thread takes '
-        + '${round(reach)} mm. No standard length fits grip ${round(stack)}'
-      );
+        + '${round(reach)} mm. No standard length fits grip ${round(stack)}');
     }
-    if (length - spec.threadLength > stack + 1e-9) diagnostics.error(
-      "fasteners.shank",
+    if (length - spec.threadLength > stack + 1e-9) diagnostics.error("fasteners.shank",
       id,
       '$id: the unthreaded shank of an $size x ${round(length)} screw (${round(length - spec.threadLength)} mm) is longer than the grip '
-      + '${round(stack)} mm, so it enters the ${nutted ? "nut" : "thread"}'
-    );
+      + '${round(stack)} mm, so it enters the ${nutted ? "nut" : "thread"}');
     var threadDepth = nutted ? 0.0 : Math.min(depth, Math.ceil((engagement + tipGap) * 2) / 2);
     var drillDepth = nutted ? 0.0 : through ? thickness : threadDepth + 2 * spec.pitch + 0.3 * spec.diameter;
     var wall = thickness;
     var wallAt = b.face.thicknessAt;
     if (wallAt != null) for (point in points) wall = Math.min(wall, wallAt(point.x, point.y));
-    if (drilled && !through && drillDepth + BACK_WALL > wall + 1e-9) diagnostics.error(
-      "fasteners.back-wall",
+    if (drilled && !through && drillDepth + BACK_WALL > wall + 1e-9) diagnostics.error("fasteners.back-wall",
       id,
-      '$id: a ${round(drillDepth)} mm tapped hole leaves less than ${BACK_WALL} mm of back wall in ${round(wall)} mm of material'
-    );
+      '$id: a ${round(drillDepth)} mm tapped hole leaves less than ${BACK_WALL} mm of back wall in ${round(wall)} mm of material');
     if (hasErrorSince(diagnostics, before)) return null;
-    var screw = a.face.lowHead ? SocketHeadCapScrew.lowHead(size, length, propertyClass) : SocketHeadCapScrew.metric(size, length, propertyClass);
+    var screw = a.face.lowHead ? SocketHeadCapScrew.lowHead(size, length,
+      propertyClass) : SocketHeadCapScrew.metric(size, length, propertyClass);
     var host = b.member + "#" + b.face.id;
     if (drilled) {
       if (!derived.exists(host)) derived.set(host, []);
@@ -906,11 +910,9 @@ class JointFasteners {
     }
     // The holes the parts are cut with, in their own frames.
     if (drilled) {
-      if (!members.get(b.member).machinable()) diagnostics.error(
-        "fasteners.machining",
+      if (!members.get(b.member).machinable()) diagnostics.error("fasteners.machining",
         id,
-        '$id: ${b.member} is drilled to suit the joint but its geometry does not cut derived holes'
-      );
+        '$id: ${b.member} is drilled to suit the joint but its geometry does not cut derived holes');
       else for (k => point in points) cutsOf(result, b.member).push({
         name: cutName(id, k + 1, "tap"),
         frame: b.face.frame,
@@ -924,11 +926,9 @@ class JointFasteners {
       });
     }
     if (nutted && !b.face.drawn) {
-      if (!members.get(b.member).machinable()) diagnostics.error(
-        "fasteners.machining",
+      if (!members.get(b.member).machinable()) diagnostics.error("fasteners.machining",
         id,
-        '$id: ${b.member} has clearance holes its geometry does not draw and does not cut derived holes'
-      );
+        '$id: ${b.member} has clearance holes its geometry does not draw and does not cut derived holes');
       else for (k => point in points) cutsOf(result, b.member).push({
         name: cutName(id, k + 1, "clearance"),
         frame: b.face.frame,
@@ -942,17 +942,27 @@ class JointFasteners {
     }
     var aHoles:Array<BoltHole> = a.face.holes == null ? [] : a.face.holes;
     if (!a.face.drawn) {
-      if (!members.get(a.member).machinable()) diagnostics.error(
-        "fasteners.machining",
+      if (!members.get(a.member).machinable()) diagnostics.error("fasteners.machining",
         id,
-        '$id: ${a.member} has clearance holes its geometry does not draw and does not cut derived holes'
-      );
+        '$id: ${a.member} has clearance holes its geometry does not draw and does not cut derived holes');
       else for (k => hole in aHoles) {
         var back = grip + (recess == null ? 0.0 : recess.depth);
         // The screw head's counterbore opens from the far face, back to the grip.
-        cutsOf(result, a.member).push({name: cutName(id, k + 1, "clearance"), frame: a.face.frame, x: hole.x, y: hole.y, diameter: clearance,
-          depth: back, through: true, kind: Clearance({screw: size}),
-          recess: recess == null ? null : {diameter: recess.diameter, depth: recess.depth, name: cutName(id, k + 1, "counterbore")}});
+        cutsOf(result, a.member).push({
+          name: cutName(id, k + 1, "clearance"),
+          frame: a.face.frame,
+          x: hole.x,
+          y: hole.y,
+          diameter: clearance,
+          depth: back,
+          through: true,
+          kind: Clearance({screw: size}),
+          recess: recess == null ? null : {
+            diameter: recess.diameter,
+            depth: recess.depth,
+            name: cutName(id, k + 1, "counterbore")
+          }
+        });
       }
     }
     if (hasErrorSince(diagnostics, before)) return null;
@@ -961,7 +971,14 @@ class JointFasteners {
     var volumes:Array<FastenerVolume> = [];
     var margin = 0.01;
     // The shank's hole through the clamped part, and the thread's (or the plate's) hole in the receiving part.
-    volumes.push({name: "clamped hole", code: "fasteners.hole", diameter: HOLE_SHARE * spec.diameter, from: -grip + margin, to: -margin, access: false});
+    volumes.push({
+      name: "clamped hole",
+      code: "fasteners.hole",
+      diameter: HOLE_SHARE * spec.diameter,
+      from: -grip + margin,
+      to: -margin,
+      access: false
+    });
     volumes.push({
       name: nutted ? "plate hole" : "threaded hole",
       code: "fasteners.hole",
@@ -972,10 +989,24 @@ class JointFasteners {
     });
     var seat = -grip;
     if (headWasher != null) {
-      volumes.push({name: "head washer", code: "fasteners.head-clearance", diameter: headWasherOuter, from: seat - lift + margin, to: seat - margin, access: false});
+      volumes.push({
+        name: "head washer",
+        code: "fasteners.head-clearance",
+        diameter: headWasherOuter,
+        from: seat - lift + margin,
+        to: seat - margin,
+        access: false
+      });
       seat -= lift;
     }
-    volumes.push({name: "head", code: "fasteners.head-clearance", diameter: spec.headDiameter, from: seat - spec.headHeight + margin, to: seat - margin, access: false});
+    volumes.push({
+      name: "head",
+      code: "fasteners.head-clearance",
+      diameter: spec.headDiameter,
+      from: seat - spec.headHeight + margin,
+      to: seat - margin,
+      access: false
+    });
     // A recess is the driver's way in: it must be clear to its mouth, and then the driver's own length beyond it.
     var pocket = recess == null ? 0.0 : Math.max(0.0, recess.depth - spec.headHeight - lift);
     volumes.push({
@@ -990,9 +1021,23 @@ class JointFasteners {
     if (headWasher != null) extras.push({item: FlatWasher.metric(size).bom, count: points.length});
     if (nutted) {
       var far = thickness + margin;
-      volumes.push({name: "nut washer", code: "fasteners.head-clearance", diameter: washerOuter, from: far, to: thickness + washerT - margin, access: false});
+      volumes.push({
+        name: "nut washer",
+        code: "fasteners.head-clearance",
+        diameter: washerOuter,
+        from: far,
+        to: thickness + washerT - margin,
+        access: false
+      });
       var corners = nutAcross / Math.cos(Math.PI / 6);
-      volumes.push({name: "nut", code: "fasteners.head-clearance", diameter: corners, from: thickness + washerT + margin, to: thickness + washerT + nutHeight - margin, access: false});
+      volumes.push({
+        name: "nut",
+        code: "fasteners.head-clearance",
+        diameter: corners,
+        from: thickness + washerT + margin,
+        to: thickness + washerT + nutHeight - margin,
+        access: false
+      });
       volumes.push({
         name: "wrench access",
         code: "fasteners.access",
@@ -1063,7 +1108,8 @@ class JointFasteners {
     var out = new StringBuf();
     for (i in 0...id.length) {
       var c = id.charCodeAt(i);
-      var ok = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 46 || c == 95 || c == 43 || c == 45;
+      var ok = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 46 || c == 95 || c == 43
+        || c == 45;
       out.add(ok ? id.charAt(i) : "_");
     }
     return out.toString() + ".h" + hole + "." + role;
@@ -1079,7 +1125,8 @@ class JointFasteners {
   }
 
   static function hasErrorSince(diagnostics:Diagnostics, from:Int):Bool {
-    for (i in from...diagnostics.items.length) if (diagnostics.items[i].severity == DiagnosticSeverity.Error) return true;
+    for (i in from...diagnostics.items.length) if (diagnostics.items[i].severity == DiagnosticSeverity.Error)
+      return true;
     return false;
   }
 
@@ -1093,16 +1140,13 @@ class JointFasteners {
       diameter = Math.max(diameter, Std.parseFloat(joint.size.substr(1)));
     for (i in 0...holes.length) for (j in i + 1...holes.length) {
       var dx = holes[i].x - holes[j].x, dy = holes[i].y - holes[j].y, distance = Math.sqrt(dx * dx + dy * dy);
-      if (distance < 1e-3) result.diagnostics.error(
-        "fasteners.duplicate",
+      if (distance < 1e-3) result.diagnostics.error("fasteners.duplicate",
         host,
-        'Two fasteners (${holes[i].joint}; ${holes[j].joint}) are derived for the same hole of $host'
-      );
-      else if (holes[i].joint != holes[j].joint && distance < SPACING_DIAMETERS * diameter) result.diagnostics.error(
-        "fasteners.spacing",
+        'Two fasteners (${holes[i].joint}; ${holes[j].joint}) are derived for the same hole of $host');
+      else if (holes[i].joint != holes[j].joint
+        && distance < SPACING_DIAMETERS * diameter) result.diagnostics.error("fasteners.spacing",
         host,
-        'Derived holes of $host are only ${round(distance)} mm apart (${holes[i].joint}; ${holes[j].joint})'
-      );
+        'Derived holes of $host are only ${round(distance)} mm apart (${holes[i].joint}; ${holes[j].joint})');
     }
   }
 
@@ -1118,7 +1162,8 @@ class JointFasteners {
       return root;
     }
     for (member in flat.members) parent.set(member.id, member.id);
-    for (joint in flat.definition.joints) if (joint.role == AssemblyJointRole.Tree && joint.type == AssemblyJointType.Fixed)
+    for (joint in flat.definition.joints) if (joint.role == AssemblyJointRole.Tree
+      && joint.type == AssemblyJointType.Fixed)
       parent.set(find(joint.child), find(joint.parent));
     var roots = new Map<String, Int>();
     var out = new Map<String, Int>();

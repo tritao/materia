@@ -16,7 +16,7 @@ class SupportedSfu20AxisChecks {
     if (!ok) throw label;
   }
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-6, label + ': $a != $b');
-  static function rejects(fn:Void -> Void, label:String):Void {
+  static function rejects(fn:Void->Void, label:String):Void {
     var failed = false;
     try fn() catch (_:Dynamic) failed = true;
     check(failed, label);
@@ -36,23 +36,23 @@ class SupportedSfu20AxisChecks {
     var merged = new Bom();
     merged.addComponent(new Sfu20AxisPart("base", new Sfu20AxisLayout(200)));
     merged.addComponent(new Sfu20AxisPart("base", new Sfu20AxisLayout(300)));
-    check(
-      merged.lines().length == 1 && merged.lines()[0].quantity == 2,
-      "Travel range does not split identical fabrication BOM items"
-    );
+    check(merged.lines().length == 1 && merged.lines()[0].quantity == 2,
+      "Travel range does not split identical fabrication BOM items");
     var axis = new SupportedSfu20Axis();
     check(SourcingDocuments.procurement(axis).length > 0, "Axis exports a version-one procurement view");
     axis.validate();
-    var registry = MachineKitComponents.standard(), saved = axis.encode(), loaded = MachineAssembly.decode(
-      saved,
-      registry
-    );
+    var registry = MachineKitComponents.standard(),
+      saved = axis.encode(),
+      loaded = MachineAssembly.decode(saved,
+        registry);
     check(bom(axis) == bom(loaded), "Complete engineering BOM survives reload");
     var state = new AssemblyState(loaded.definition());
     for (travel in [0.0, 150, 300]) {
       axis.setTravel(state, travel);
       var poses = loaded.solvedPoses(state),
-        carriage = poses.get("carriage"), housing = poses.get("housing"), nut = poses.get("nut");
+        carriage = poses.get("carriage"),
+        housing = poses.get("housing"),
+        nut = poses.get("nut");
       if (carriage == null || housing == null || nut == null) throw "Missing moving member";
       near(carriage.z, 200 + travel, "Carriage travel");
       near(housing.z, 180 + travel, "DSG travel");
@@ -67,10 +67,9 @@ class SupportedSfu20AxisChecks {
     var nutSeat = F.compose(fixed, axis.fixed.connector("retainingNutSeat").frame);
     near(shoulder.z, 100, "Race shoulder seats on BK15 rear sleeve");
     near(nutSeat.z, 66, "Retaining nut bears on included front sleeve");
-    var front = F.compose(floating, axis.floating.connector("bearingFront").frame), back = F.compose(
-      floating,
-      axis.floating.connector("bearingBack").frame
-    );
+    var front = F.compose(floating, axis.floating.connector("bearingFront").frame),
+      back = F.compose(floating,
+        axis.floating.connector("bearingBack").frame);
     near(front.z, 627, "BF15 bearing begins at floating journal shoulder");
     near(back.z, 636, "BF15 bearing ends at ring groove");
     near(axis.screw.grooveStart + 40, 636, "Standard shaft groove matches bearing end");
@@ -89,22 +88,19 @@ class SupportedSfu20AxisChecks {
     Sys.println("SFU20 seats, hardware and saved assembly checked; sweeping all component pairs");
     var clearances = axis.installationClearances();
     var conflicts = [for (row in clearances) if (row.intersectionMm3 > 0.001) row];
-    sys.io.File.saveContent(
-      output + "clearances.json",
-      haxe.Json.stringify(
-        {
-          count: clearances.length,
-          exemptPairs: axis.threadedPairs,
-          conflicts: conflicts,
-          samples: [0.0, 0.625, 1.25, 1.875, 2.5, 3.125, 3.75, 4.375, 150, 299.375, 300]
-        },
-        null,
-        "  "
-      )
-    );
+    sys.io.File.saveContent(output + "clearances.json",
+      haxe.Json.stringify({
+        count: clearances.length,
+        exemptPairs: axis.threadedPairs,
+        conflicts: conflicts,
+        samples: [0.0, 0.625, 1.25, 1.875, 2.5, 3.125, 3.75, 4.375, 150, 299.375, 300]
+      },
+      null,
+      "  "));
     check(conflicts.length == 0, "SFU20 installation clashes: " + haxe.Json.stringify(conflicts));
     var data:Dynamic = haxe.Json.parse(sys.io.File.getContent(root + "/build/suppliers/vallder/recipes.json")),
-      bindings:Array<Dynamic> = data.recipes, plan = new SourcingPlan();
+      bindings:Array<Dynamic> = data.recipes,
+      plan = new SourcingPlan();
     var selections = [
       {id: "fixed", sku: "1012003"},
       {id: "floating", sku: "1013003"},
@@ -122,11 +118,10 @@ class SupportedSfu20AxisChecks {
       for (row in bindings) if (row.sku == selection.sku) source = row;
       if (source == null) throw "Missing Vallder binding " + selection.sku;
       var requested = new ComponentValues(), required:Array<String> = source.required_inputs;
-      for (name in required) requested.setNumber(
-        name,
+      for (name in required) requested.setNumber(name,
         name == "length"
-        ? (selection.id == "screw" ? 600 : 450) : name == "raceRootDiameter" ? 16 : name == "baseThreadDepth" ? 12 : 10
-      );
+        ? (selection.id == "screw" ? 600 : 450) : name == "raceRootDiameter" ? 16 : name == "baseThreadDepth"
+        ? 12 : 10);
       var bound = library.create("vallder", selection.sku, requested), component = byId.get(selection.id);
       if (component == null) throw "Missing sourced component";
       check(bound.bom.partNumber == component.bom.partNumber, "Exact source recipe identity " + selection.sku);
@@ -149,25 +144,20 @@ class SupportedSfu20AxisChecks {
     }
     check(bom(loaded) == bom(axis), "Sourcing preserves engineering BOM");
     var scene = AssemblyPreview.scene(loaded,
-      "SFU2005-BK15-BF15-DSG20-HGR20-axis"), definition = scene.assemblyDefinition;
+      "SFU2005-BK15-BF15-DSG20-HGR20-axis"),
+      definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing preview definition";
     for (j in definition.joints) if (j.id == "travel") j.driven = true;
-    scene.presentation = materia.presentation.Presentations.assembled(
-      scene.assemblyDefinition,
+    scene.presentation = materia.presentation.Presentations.assembled(scene.assemblyDefinition,
       Math.PI - 0.9652516631899266,
       0.5639426413606289,
-      "supplier-fasteners"
-    );
+      "supplier-fasteners");
     sys.io.File.saveBytes(output + "sfu20-axis.mtrg", SceneArtifact.encode(scene));
     sys.io.File.saveContent(output + "sfu20-axis.assembly.json", saved);
-    sys.io.File.saveContent(
-      output + "sfu20-axis.bom.json",
-      haxe.Json.stringify(loaded.billOfMaterials().lines(), null, "  ")
-    );
-    sys.io.File.saveContent(
-      output + "sfu20-axis.sourcing.json",
-      haxe.Json.stringify(plan.lines(SourcingDocuments.procurement(loaded)), null, "  ")
-    );
+    sys.io.File.saveContent(output + "sfu20-axis.bom.json",
+      haxe.Json.stringify(loaded.billOfMaterials().lines(), null, "  "));
+    sys.io.File.saveContent(output + "sfu20-axis.sourcing.json",
+      haxe.Json.stringify(plan.lines(SourcingDocuments.procurement(loaded)), null, "  "));
     var exportCache = new PosedParts(), parts:Array<Part> = [], shapes:Array<Shape> = [];
     try {
       for (entry in loaded.components()) {
@@ -187,25 +177,21 @@ class SupportedSfu20AxisChecks {
       exportCache.close();
       throw e;
     }
-    sys.io.File.saveContent(
-      output + "checks.json",
-      haxe.Json.stringify(
-        {
-          checks: checks,
-          clearancePairs: clearances.length,
-          parts: loaded.components().length,
-          hardware: axis.hardware,
-          assumptions: [
-            "DSG blind threads 12/10 mm",
-            "16 mm race root",
-            "M15x1 SW22 retaining-nut height 6 mm; retention/preload not qualified"
-          ],
-          supportHashes: [Vallder15SupportSeats.BK_HASH, Vallder15SupportSeats.BF_HASH]
-        },
-        null,
-        "  "
-      )
-    );
+    sys.io.File.saveContent(output + "checks.json",
+      haxe.Json.stringify({
+        checks: checks,
+        clearancePairs: clearances.length,
+        parts: loaded.components().length,
+        hardware: axis.hardware,
+        assumptions: [
+          "DSG blind threads 12/10 mm",
+          "16 mm race root",
+          "M15x1 SW22 retaining-nut height 6 mm; retention/preload not qualified"
+        ],
+        supportHashes: [Vallder15SupportSeats.BK_HASH, Vallder15SupportSeats.BF_HASH]
+      },
+      null,
+      "  "));
     trace(checks + " SFU20 axis checks passed; " + clearances.length + " pair samples clear");
   }
 }

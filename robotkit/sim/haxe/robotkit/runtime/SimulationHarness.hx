@@ -22,12 +22,10 @@ class SimulationHarness {
   public final simulation:Simulation;
   var disposed:Bool = false;
 
-  public function new(
-    ?fixedTimestep:Float = 0.01,
-    ?physicsSubsteps:Int = 1,
-    ?backend:Int = SimulationSpace.DETERMINISTIC,
-    ?solver:SimWorldOptions
-  ) {
+  public function new(?fixedTimestep:Float = 0.01,
+      ?physicsSubsteps:Int = 1,
+      ?backend:Int = SimulationSpace.DETERMINISTIC,
+      ?solver:SimWorldOptions) {
     space = SimulationSpace.create(backend, fixedTimestep, physicsSubsteps, solver);
     try {
       simulation = Simulation.inSpace(space);
@@ -86,30 +84,24 @@ class SimulationHarness {
     if (at.length != 3 || facing.length
       != 4) throw "SimulationHarness.spawnPlane requires a three-component position and four-component rotation";
     stop();
-    return space.session.createObject(
-      MotionType.Static,
+    return space.session.createObject(MotionType.Static,
       SimShape.plane(),
-      new SimPose(at[0], at[1], at[2], facing[0], facing[1], facing[2], facing[3])
-    );
+      new SimPose(at[0], at[1], at[2], facing[0], facing[1], facing[2], facing[3]));
   }
 
   /** Adds a box to the shared physics world and returns its owned session object. */
-  public function spawnBox(
-    position:Array<Float>,
-    halfExtents:Array<Float>,
-    ?dynamicBody:Bool = false,
-    ?mass:Float = 1.0,
-    ?orientation:Array<Float>
-  ):SimObject {
+  public function spawnBox(position:Array<Float>,
+      halfExtents:Array<Float>,
+      ?dynamicBody:Bool = false,
+      ?mass:Float = 1.0,
+      ?orientation:Array<Float>):SimObject {
     if (position == null || position.length != 3 || halfExtents == null
       || halfExtents.length != 3) throw "SimulationHarness.spawnBox requires three-component position and extents";
     stop();
-    return space.session.createObject(
-      dynamicBody ? MotionType.Dynamic : MotionType.Static,
+    return space.session.createObject(dynamicBody ? MotionType.Dynamic : MotionType.Static,
       SimShape.box(halfExtents[0], halfExtents[1], halfExtents[2]),
       makePose(position, orientation),
-      dynamicBody ? mass : 0.0
-    );
+      dynamicBody ? mass : 0.0);
   }
 
   /** Removes an environment object from the shared scene and physics world. */
@@ -125,7 +117,7 @@ class SimulationHarness {
   }
 
   /** Reads an environment body's latest physics pose. */
-  public function objectPose(object:SimObject): {position: Array<Float>, rotation: Array<Float>} {
+  public function objectPose(object:SimObject):{position:Array<Float>, rotation:Array<Float>} {
     var frame = space.session.capture();
     try {
       var pose = frame.objectPose(object);

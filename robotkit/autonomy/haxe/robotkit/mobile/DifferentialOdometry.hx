@@ -20,15 +20,13 @@ class DifferentialOdometry {
   var previousTimestamp:Null<Int64> = null;
   var previousClock:Null<String> = null;
 
-  public function new(
-    leftWheelJoint:Int,
-    rightWheelJoint:Int,
-    wheelRadius:Float,
-    trackWidth:Float,
-    ?initialPose:Pose2,
-    leftDirection:Int = 1,
-    rightDirection:Int = 1
-  ) {
+  public function new(leftWheelJoint:Int,
+      rightWheelJoint:Int,
+      wheelRadius:Float,
+      trackWidth:Float,
+      ?initialPose:Pose2,
+      leftDirection:Int = 1,
+      rightDirection:Int = 1) {
     if (leftWheelJoint < 0 || rightWheelJoint < 0
       || leftWheelJoint == rightWheelJoint) throw "Odometry requires two distinct non-negative wheel joint indices";
     if (!Math.isFinite(wheelRadius) || wheelRadius <= 0.0

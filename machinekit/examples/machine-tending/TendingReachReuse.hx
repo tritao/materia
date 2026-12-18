@@ -19,17 +19,27 @@ class TendingReachReuse {
     qz: f.qz,
     qw: f.qw
   };
-  public static function layoutKey(r:TendingReachResult):String return haxe.Json.stringify({cls: Std.string(r.cls),
-    riser: r.riser, placement: frame(r.armPlacement), flange: frame(r.armBaseFlange),
-    park: r.parkPose, approach: r.handlingApproachMm, clearance: r.trayClearanceMm, table: frame(r.tableFrame),
-    offset: r.tableOffset, width: r.tableWidth, depth: r.tableDepth, top: r.tableTop, trays: [for (t in r.trays) {
-    id:t.id,
-      at:frame(t.frame), pitchX:t.pitchX, pitchY:t.pitchY, width:t.width, depth:t.depth, slots:[for (s in t.slots) {
-      name:s.name, at:frame(s.frame)
-    }
-    ]
-  }
-  ]});
+  public static function layoutKey(r:TendingReachResult):String return haxe.Json.stringify({
+    cls: Std.string(r.cls),
+    riser: r.riser,
+    placement: frame(r.armPlacement),
+    flange: frame(r.armBaseFlange),
+    park: r.parkPose,
+    approach: r.handlingApproachMm,
+    clearance: r.trayClearanceMm,
+    table: frame(r.tableFrame),
+    offset: r.tableOffset,
+    width: r.tableWidth,
+    depth: r.tableDepth,
+    top: r.tableTop,
+    trays: [for (t in r.trays) {
+      id: t.id,
+      at: frame(t.frame), pitchX: t.pitchX, pitchY: t.pitchY, width: t.width, depth: t.depth,
+      slots: [for (s in t.slots) {
+        name: s.name, at: frame(s.frame)
+      }]
+    }]
+  });
 
   public static function validPosition(q:Array<Float>, count:Int):Bool {
     if (q == null || q.length != count) return false;
@@ -59,7 +69,7 @@ class TendingReachReuse {
   }
 
   public static function sameRequest(a:TendingTransferRequest,
-    b:TendingTransferRequest):Bool return a.station == b.station && a.tool == b.tool && a.fromTool == b.fromTool
+      b:TendingTransferRequest):Bool return a.station == b.station && a.tool == b.tool && a.fromTool == b.fromTool
     && a.fromPose == b.fromPose && a.toPose == b.toPose && a.door == b.door && a.role == b.role;
   public static function findRoute(r:TendingReachResult, request:TendingTransferRequest):Null<Array<Array<Float>>> {
     var result:Null<Array<Array<Float>>> = null;
@@ -69,24 +79,22 @@ class TendingReachReuse {
     }
     return result;
   }
-  public static function route(
-    space:PlannerSpace,
-    proposal:Null<Array<Array<Float>>>,
-    from:Array<Float>,
-    to:Array<Float>,
-    timing:JointPathTiming
-  ): {
-    positions: Null<Array<Array<Float>>>,
-    reused: Bool,
-    failure: Null<String>
-  } {
+  public static function route(space:PlannerSpace,
+      proposal:Null<Array<Array<Float>>>,
+      from:Array<Float>,
+      to:Array<Float>,
+      timing:JointPathTiming):{
+        positions:Null<Array<Array<Float>>>,
+        reused:Bool,
+        failure:Null<String>
+      } {
     var problem = SavedPathValidation.failure(space, proposal, from, to);
     if (problem == null) return {positions: [for (q in proposal) q.copy()], reused: true, failure: null};
     var plan = new RrtConnect(space, 17).plan(from, to);
     return {
       positions: plan.waypoints == null ? null : timing.refine(space, plan.waypoints),
-      reused : false,
-      failure : plan.failure
+      reused: false,
+      failure: plan.failure
     };
   }
 }

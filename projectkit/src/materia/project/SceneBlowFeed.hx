@@ -29,24 +29,23 @@ import materia.project.SceneScrewDefinition.SceneScrew;
 class SceneBlowFeeds {
   public static function decode(value:Dynamic):Array<SceneBlowFeed> {
     var source = SceneWireJson.preserveNumbers(haxe.Json.stringify(value));
-    var result:Array<SceneBlowFeed> = switch JsonWire.decode<Array<SceneBlowFeed>>(source) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var result:Array<SceneBlowFeed> = switch JsonWire.decode<Array<SceneBlowFeed>>(source) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     var inputs:Array<Dynamic> = cast Reflect.field(haxe.Json.parse(source), "value");
     var outputs:Array<Dynamic> = cast Reflect.field(haxe.Json.parse(JsonWire.encode(result)), "value");
     for (i in 0...result.length) SceneWireJson.integerFields(inputs[i], outputs[i], ["bufferCapacity"]);
     return result;
   }
   public static function validate(paths:Array<SceneBlowFeed>,
-    mission:SceneArtifactMission, scene:SceneArtifactData):Void {
+      mission:SceneArtifactMission, scene:SceneArtifactData):Void {
     if (mission == null) return;
-    var jobs = [for (step in mission.steps) if (step.kind == "screw") SceneScrewInvocation.job(
-      step.screw,
-      mission.steps
-    )];
+    var jobs = [for (step in mission.steps) if (step.kind == "screw") SceneScrewInvocation.job(step.screw,
+      mission.steps)];
     var ids:Map<String, Bool> = [], bodies:Map<String, Bool> = [], receivers:Map<String, Bool> = [];
-    if (mission.screwFeeders != null) for (feeder in mission.screwFeeders) for (id in feeder.inventory) bodies.set(
-      id,
-      true
-    );
+    if (mission.screwFeeders != null) for (feeder in mission.screwFeeders) for (id in feeder.inventory) bodies.set(id,
+      true);
     if (paths != null) {
       if (scene.assemblyDefinition == null
         || paths.length == 0 || paths.length > 32) throw "Blow feed needs bounded paths and actual assembly data";
@@ -98,7 +97,8 @@ class SceneBlowFeeds {
           var found = [for (item in flat.occurrences) if (item.id == body) item];
           if (bodies.exists(body) || found.length != 1 || found[0].definition != expected[0]
             || [for (joint in flat.joints) if (joint.parent == body || joint.child == body) joint].length
-            != 0) throw 'Blow-feed "${path.id}" supply "$body" must be a distinct free instance of the actual commissioned screw';
+            != 0)
+            throw 'Blow-feed "${path.id}" supply "$body" must be a distinct free instance of the actual commissioned screw';
           bodies.set(body, true);
         }
       }

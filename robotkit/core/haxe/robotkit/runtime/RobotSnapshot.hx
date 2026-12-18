@@ -44,33 +44,31 @@ class RobotSnapshot {
   /** Compatibility alias; source time is the runtime's primary observation clock. */
   public var timestampNs(get, never):Int64;
 
-  public function new(
-    robotId:Int64,
-    sequence:Int64,
-    sourceTimestampNs:Int64,
-    mode:Int,
-    safety:Int,
-    endpoint:Int,
-    faultCode:Int,
-    q:Array<Float>,
-    dq:Array<Float>,
-    effort:Array<Float>,
-    ?receivedTimestampNs:Int64,
-    ?sensors:Array<SensorFrame>,
-    ?trajectoryQueueDepth:Int,
-    ?trajectoryActive:Bool,
-    ?trajectoryTimeNs:Int64,
-    ?trajectoryDurationNs:Int64,
-    ?trajectoryTag:Int64,
-    ?trajectoryTagTimeNs:Int64,
-    ?modelRevision:Int64,
-    ?calibrationRevision:Int64,
-    ?sessionState:Int,
-    ?activePlanId:Int64,
-    ?committedUntilNs:Int64,
-    ?queueEndTimeNs:Int64,
-    ?setpoint:Array<Float>
-  ) {
+  public function new(robotId:Int64,
+      sequence:Int64,
+      sourceTimestampNs:Int64,
+      mode:Int,
+      safety:Int,
+      endpoint:Int,
+      faultCode:Int,
+      q:Array<Float>,
+      dq:Array<Float>,
+      effort:Array<Float>,
+      ?receivedTimestampNs:Int64,
+      ?sensors:Array<SensorFrame>,
+      ?trajectoryQueueDepth:Int,
+      ?trajectoryActive:Bool,
+      ?trajectoryTimeNs:Int64,
+      ?trajectoryDurationNs:Int64,
+      ?trajectoryTag:Int64,
+      ?trajectoryTagTimeNs:Int64,
+      ?modelRevision:Int64,
+      ?calibrationRevision:Int64,
+      ?sessionState:Int,
+      ?activePlanId:Int64,
+      ?committedUntilNs:Int64,
+      ?queueEndTimeNs:Int64,
+      ?setpoint:Array<Float>) {
     this.robotId = robotId;
     this.modelRevision = modelRevision == null ? Int64.ofInt(0) : modelRevision;
     this.calibrationRevision = calibrationRevision == null ? Int64.ofInt(0) : calibrationRevision;
@@ -99,11 +97,9 @@ class RobotSnapshot {
   }
 
   /** Converts the native ABI value while leaving the semantic robot ID unset. */
-  @:allow(robotkit.runtime.RobotRuntime) static function fromNative(
-    value:rk_robot_snapshot,
-    layout:Array<RobotRuntimeSensorBlueprint>,
-    sourceClockId:String
-  ):RobotSnapshot {
+  @:allow(robotkit.runtime.RobotRuntime) static function fromNative(value:rk_robot_snapshot,
+      layout:Array<RobotRuntimeSensorBlueprint>,
+      sourceClockId:String):RobotSnapshot {
     var positions:Array<Float> = [];
     var velocities:Array<Float> = [];
     var efforts:Array<Float> = [];
@@ -122,8 +118,7 @@ class RobotSnapshot {
       var sample = value.get_sensors(i);
       if (sample.get_sequence() == Int64.ofInt(0)) continue;
       var config = layout[i];
-      frames.push(new SensorFrame(
-        config.id,
+      frames.push(new SensorFrame(config.id,
         config.kind,
         config.frameId,
         sample.get_sequence(),
@@ -136,30 +131,27 @@ class RobotSnapshot {
         sourceClockId,
         "robotkit.monotonic",
         null,
-        config.mount
-      ));
+        config.mount));
     }
     // Standalone endpoints may only report joint state; expose configured
     // encoders from that actual state, never synthesize other sensor kinds.
     if (value.get_sensor_count() == 0 && value.get_sequence()
-      != Int64.ofInt(0)) for (config in layout) if (config.kind == "joint_encoder") frames.push(new SensorFrame(
-        config.id,
-        config.kind,
-        config.frameId,
-        value.get_sequence(),
-        value.get_source_timestamp_ns(),
-        positions,
-        value.get_received_timestamp_ns(),
-        config.linkId,
-        null,
-        null,
-        sourceClockId,
-        "robotkit.monotonic",
-        null,
-        config.mount
-      ));
-    return new RobotSnapshot(
-      Int64.ofInt(0),
+      != Int64.ofInt(0)) for (config in layout) if (config.kind == "joint_encoder")
+      frames.push(new SensorFrame(config.id,
+      config.kind,
+      config.frameId,
+      value.get_sequence(),
+      value.get_source_timestamp_ns(),
+      positions,
+      value.get_received_timestamp_ns(),
+      config.linkId,
+      null,
+      null,
+      sourceClockId,
+      "robotkit.monotonic",
+      null,
+      config.mount));
+    return new RobotSnapshot(Int64.ofInt(0),
       value.get_sequence(),
       value.get_source_timestamp_ns(),
       value.get_mode(),
@@ -183,13 +175,11 @@ class RobotSnapshot {
       value.get_active_plan_id(),
       value.get_committed_until_ns(),
       value.get_queue_end_time_ns(),
-      setpoint
-    );
+      setpoint);
   }
 
   /** Returns an immutable copy associated with a caller-provided robot ID. */
-  public function withRobotId(value:Int64):RobotSnapshot return new RobotSnapshot(
-    value,
+  public function withRobotId(value:Int64):RobotSnapshot return new RobotSnapshot(value,
     sequence,
     sourceTimestampNs,
     mode,
@@ -213,8 +203,7 @@ class RobotSnapshot {
     activePlanId,
     committedUntilNs,
     queueEndTimeNs,
-    setpoint.toArray()
-  );
+    setpoint.toArray());
 
   inline function get_timestampNs():Int64 return sourceTimestampNs;
 }

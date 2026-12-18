@@ -43,7 +43,8 @@ class LeadshineServoTests {
       if (holes.length != 5 || holes[0].name != "pilot") throw "Mounting plate holes are the pilot and four bolts";
       near(holes[0].diameter, spec.pilotDiameter + 0.2, "Pilot hole diameter");
       for (hole in holes.slice(1)) near(hole.diameter, spec.holeDiameter, "Bolt hole diameter");
-      for (hole in holes) if (hole.depth != 10 || hole.through != true) throw "Mounting plate holes go through the plate";
+      for (hole in holes) if (hole.depth != 10
+        || hole.through != true) throw "Mounting plate holes go through the plate";
       preview.close();
       envelope.close();
       shaft.close();
@@ -60,12 +61,14 @@ class LeadshineServoTests {
     var hobber = ["ELM2H-0400LA60F", "ELM2H-0400LA60E", "ELM2H-1000LA80F", "ELM2H-1000LA80E"];
     for (name in hobber) check(LeadshineServo.catalog().exists(name), 'catalogue row $name');
     var plain400 = LeadshineServo.model("ELM2H-0400LA60F"), brake400 = LeadshineServo.model("ELM2H-0400LA60E");
-    check(!plain400.spec.brake && brake400.spec.brake && brake400.spec.face == 60 && plain400.spec.face == 60, "400 W is 60 frame, E braked, F not");
+    check(!plain400.spec.brake && brake400.spec.brake && brake400.spec.face == 60 && plain400.spec.face == 60,
+      "400 W is 60 frame, E braked, F not");
     near(plain400.spec.bodyLength, 88.8, "400 W F length");
     near(brake400.spec.mass, 1.55, "400 W E mass");
     near(brake400.spec.bodyLength - plain400.spec.bodyLength, 29.3, "brake adds 29.3 mm");
     var kw = LeadshineServo.model("ELM2H-1000LA80F"), kwBrake = LeadshineServo.model("ELM2H-1000LA80E");
-    check(kw.spec.face == 80 && kw.spec.voltage == 220 && !kw.spec.brake && kwBrake.spec.brake, "1 kW is 80 frame, 220 V");
+    check(kw.spec.face == 80 && kw.spec.voltage == 220 && !kw.spec.brake && kwBrake.spec.brake,
+      "1 kW is 80 frame, 220 V");
     near(kw.rating.ratedTorque, 3.18, "1 kW rated torque");
     near(kw.spec.bodyLength, 103.9, "1 kW length");
     near(kwBrake.spec.bodyLength, 134.9, "1 kW braked length");

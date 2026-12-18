@@ -14,12 +14,10 @@ typedef DxfContourResult = {contours:Array<DxfContour>, parts:Array<DxfPart>, ga
 /** Exact line/arc assembly; accepted endpoint gaps become explicit short bridges rather than altered arcs. */
 class DxfContours {
   static function reverse(segment:Segment):Segment return segment.isLine() ? Segment.line(segment.end,
-    segment.start) : Segment.arc(
-      segment.arcCenter(),
-      segment.radius,
-      segment.startAngle + segment.sweep,
-      -segment.sweep
-    );
+    segment.start) : Segment.arc(segment.arcCenter(),
+    segment.radius,
+    segment.startAngle + segment.sweep,
+    -segment.sweep);
   static function oriented(loop:Array<Segment>, ccw:Bool):Array<Segment> {
     var area = 0.0;
     for (s in loop) area += s.area();
@@ -34,7 +32,7 @@ class DxfContours {
     loop.push(next);
   }
   public static function assemble(curves:Array<DxfCurve>,
-    gapTolerance:Float = 0.05, ?operations:Map<String, String>):DxfContourResult {
+      gapTolerance:Float = 0.05, ?operations:Map<String, String>):DxfContourResult {
     if (!Math.isFinite(gapTolerance) || gapTolerance < 1e-8) throw "DXF gap tolerance must be at least 1e-8 mm";
     var out:DxfContourResult = {contours: [], parts: [], gaps: []};
     var layers:Array<String> = [];
@@ -94,8 +92,8 @@ class DxfContours {
           id: 'contour-${out.contours.length+1}',
           layer: layer,
           operation: operations != null && operations.exists(layer) ? operations.get(layer) : layer,
-          segments : normalized,
-          area : Math.abs(area)
+          segments: normalized,
+          area: Math.abs(area)
         });
       }
     }
@@ -111,10 +109,9 @@ class DxfContours {
       var child = out.contours[i], parent = -1;
       for (j in 0...out.contours.length) if (i != j) {
         var candidate = out.contours[j];
-        if (candidate.operation == child.operation && candidate.area > child.area && OutlineGeometry.contains(
-          candidate.segments,
-          child.segments[0].start
-        ) && (parent < 0 || candidate.area < out.contours[parent].area)) parent = j;
+        if (candidate.operation == child.operation && candidate.area > child.area
+          && OutlineGeometry.contains(candidate.segments,
+          child.segments[0].start) && (parent < 0 || candidate.area < out.contours[parent].area)) parent = j;
       }
       parents.push(parent);
     }

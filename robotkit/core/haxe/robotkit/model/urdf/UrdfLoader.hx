@@ -145,13 +145,11 @@ class UrdfLoader {
     for (mimic in mimics) {
       var leader = joints.get(mimic.leader), follower = joints.get(mimic.follower);
       if (leader == null || follower == null) throw 'URDF joint ${mimic.follower} mimics unknown joint ${mimic.leader}';
-      model.addCoupling(new JointCoupling(
-        "coupling/" + mimic.follower,
+      model.addCoupling(new JointCoupling("coupling/" + mimic.follower,
         leader.id,
         follower.id,
         mimic.ratio,
-        mimic.offset
-      ));
+        mimic.offset));
     }
 
     for (element in robot.elementsNamed("transmission")) {
@@ -169,12 +167,10 @@ class UrdfLoader {
       if (reductionElement != null) reduction = parseNumber(text(reductionElement), "mechanicalReduction");
       if (reduction == 0.0) throw 'URDF transmission for ${joint.name} has zero reduction';
       var effort:Null<Float> = joint.limits.effort == null ? null : joint.limits.effort / Math.abs(reduction);
-      model.addActuator(new Actuator(
-        "actuator/" + required(actuatorElement, "name"),
+      model.addActuator(new Actuator("actuator/" + required(actuatorElement, "name"),
         effort,
         null,
-        SimpleTransmission(joint.id, reduction, 0.0)
-      ));
+        SimpleTransmission(joint.id, reduction, 0.0)));
     }
     return new UrdfImport(model, warnings);
   }
@@ -195,19 +191,18 @@ class UrdfLoader {
     var inertia = child(inertial, "inertia");
     if (inertia == null) throw 'URDF link ${link.name} inertial needs <inertia>';
     var ixx = number(inertia,
-      "ixx", 0.0), ixy = number(inertia, "ixy", 0.0), ixz = number(inertia, "ixz", 0.0), iyy = number(
-        inertia,
+      "ixx", 0.0),
+      ixy = number(inertia, "ixy", 0.0),
+      ixz = number(inertia, "ixz", 0.0),
+      iyy = number(inertia,
         "iyy",
-        0.0
-      ), iyz = number(
-        inertia,
+        0.0),
+      iyz = number(inertia,
         "iyz",
-        0.0
-      ), izz = number(
-        inertia,
+        0.0),
+      izz = number(inertia,
         "izz",
-        0.0
-      );
+        0.0);
     var local = [ixx, ixy, ixz, ixy, iyy, iyz, ixz, iyz, izz];
     // Inertia is given in the inertial frame; the model keeps it in link axes: R I R^T.
     var r = rotationMatrix(origin.rotation);
@@ -236,8 +231,7 @@ class UrdfLoader {
         CollisionGeometry.Cylinder(number(shape, "radius", 0.0), number(shape, "length", 0.0) / 2);
       case "mesh":
         if (link.collisionGeometry == null) link.collisionGeometry = required(shape, "filename");
-        warnings
-          .push('link ${link.name}: collision mesh ${shape.get("filename")} is kept as a reference, not a collision shape');
+        warnings.push('link ${link.name}: collision mesh ${shape.get("filename")} is kept as a reference, not a collision shape');
         null;
       case other:
         throw 'URDF link ${link.name} has unsupported collision geometry $other';
@@ -251,7 +245,7 @@ class UrdfLoader {
     return mesh == null ? null : mesh.get("filename");
   }
 
-  static function readOrigin(element:Xml): {position: Array<Float>, rotation: Array<Float>} {
+  static function readOrigin(element:Xml):{position:Array<Float>, rotation:Array<Float>} {
     var origin = child(element, "origin");
     if (origin == null) return {position: [0.0, 0.0, 0.0], rotation: [0.0, 0.0, 0.0, 1.0]};
     var position = origin.exists("xyz") ? vector(origin, "xyz", 3) : [0.0, 0.0, 0.0];

@@ -18,20 +18,16 @@ class TablePlaten extends MachineComponent {
   ]);
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.hobbing.table-platen",
+    return recipe.get(() -> new ComponentType("machinekit.hobbing.table-platen",
       parameters(),
-      v -> new TablePlaten(v)
-    ).numbered(_ -> "HOBBER-TABLE-PLATEN").procured(_ -> Make("CNC machining"))
+      v -> new TablePlaten(v)).numbered(_ -> "HOBBER-TABLE-PLATEN").procured(_ -> Make("CNC machining"))
       .requiringInputs(["outside", "bore", "height", "faceBoltPcd"]));
   }
-  public static function catalog():machinekit.catalog.Catalog<ComponentValues
-    > return EngineeringMetadata.assumedCatalog(
-      "Rotary table platen",
-      "TABLE-PLATEN-160",
-      parameters(),
-      "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)"
-    );
+  public static function catalog():machinekit.catalog
+    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Rotary table platen",
+    "TABLE-PLATEN-160",
+    parameters(),
+    "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
     super("TABLE-PLATEN-160", "Rotary table platen (reference envelope)", "steel", false, v);
@@ -48,14 +44,17 @@ class TablePlaten extends MachineComponent {
 
 
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var disk = ComponentEnvelopes.recordAnnular(b, values());
     if (parameterNumber("stemHeight") == 0) return disk;
     var outer = parameterNumber("stemDiameter"),
-      inner = parameterNumber("stemBore"), height = parameterNumber("stemHeight");
+      inner = parameterNumber("stemBore"),
+      height = parameterNumber("stemHeight");
     if (inner <= parameterNumber("bore")
       || outer <= inner || outer > parameterNumber("outside") || height <= 0) throw "Invalid integral table hub";
-    var hub = b.label(b.cutAll(b.label(b.cylinderZ(outer / 2, -height, 0), "Hub"), [b.cylinderZ(inner / 2, -height - 0.1, 0.1)], ["Hub bore"]), "Bored hub");
+    var hub = b.label(b.cutAll(b.label(b.cylinderZ(outer / 2, -height, 0), "Hub"),
+      [b.cylinderZ(inner / 2, -height - 0.1, 0.1)], ["Hub bore"]), "Bored hub");
     return b.label(b.unionAll([disk, hub]), "Platen");
   }
 }

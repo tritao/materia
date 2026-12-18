@@ -29,7 +29,7 @@ class CastingProfileCodec {
         start: point(Reflect.field(row, "start")),
         end: point(Reflect.field(row, "end")),
         center: Reflect.field(row, "center") == null ? null : point(Reflect.field(row, "center")),
-        sweep : CastingRecordCodec.number(row, "sweep")
+        sweep: CastingRecordCodec.number(row, "sweep")
       });
     }
     CastingProfileGeometry.validate(result);

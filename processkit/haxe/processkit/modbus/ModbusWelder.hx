@@ -125,8 +125,7 @@ class ModbusWelder implements WelderOutputs implements WelderFeedback implements
     var sendingSafe = !arc && wire == 0.0;
     client.writeMultiple(outputStart, values, function() {
       offAcknowledged = sendingSafe;
-    }
-    );
+    });
     client.read(inputStart, inputCount, function(registers:Array<Int>) {
       var status = registers[map.statusAddress - inputStart];
       var reading:WeldReading = {
@@ -135,14 +134,13 @@ class ModbusWelder implements WelderOutputs implements WelderFeedback implements
         voltageV: map.measuredVoltage.decode(registers[map.measuredVoltage.address - inputStart]),
         touch: (status & map.touchMask) != 0,
         fault: (status & map.faultMask) != 0 ? WeldFault.ArcLost : WeldFault.None,
-        powerW : map.power.decode(registers[map.power.address - inputStart])
+        powerW: map.power.decode(registers[map.power.address - inputStart])
       };
       if (!WeldSensor.valid(WeldSensor.values(reading))) throw "Invalid Modbus welding feedback";
       latest = reading;
       initialized = true;
       if (latest.fault != WeldFault.None) safe();
-    }
-    );
+    });
     client.poll(now);
   }
 }

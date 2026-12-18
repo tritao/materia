@@ -80,7 +80,7 @@ class RobotServer {
   final observerHello:Map<Int, Bool> = new Map<Int, Bool>();
   final outbound:Map<Int, OutboundScheduler> = new Map<Int, OutboundScheduler>();
   final bulkBudgetBytes:Int;
-  final fixtureTick:Null<Void -> Void>;
+  final fixtureTick:Null<Void->Void>;
   final perception:Null<PerceptionHost>;
   final perceptionConsumers:Map<String, Array<String>> = new Map<String, Array<String>>();
   final perceptionSequences:Map<String, Int64> = new Map<String, Int64>();
@@ -105,32 +105,28 @@ class RobotServer {
   var behaviorStopped:Bool = false;
   var disposed:Bool = false;
 
-  public function new(
-    robot:RobotModel,
-    blueprint:RobotRuntimeBlueprint,
-    runtime:RobotRuntime,
-    simulation:Null<SimulationHarness>,
-    port:Int,
-    robotId:Int,
-    authorization:robotkit.auth.RobotAuthorization,
-    ?behavior:RobotBehavior,
-    ?listenAddress:String = "127.0.0.1",
-    ?bulkBudgetBytes:Int = 0,
-    ?fixtureTick:Void -> Void,
-    ?perceptionConfigs:Array<PerceptionPipelineConfig>
-  ) {
+  public function new(robot:RobotModel,
+      blueprint:RobotRuntimeBlueprint,
+      runtime:RobotRuntime,
+      simulation:Null<SimulationHarness>,
+      port:Int,
+      robotId:Int,
+      authorization:robotkit.auth.RobotAuthorization,
+      ?behavior:RobotBehavior,
+      ?listenAddress:String = "127.0.0.1",
+      ?bulkBudgetBytes:Int = 0,
+      ?fixtureTick:Void->Void,
+      ?perceptionConfigs:Array<PerceptionPipelineConfig>) {
     if (authorization == null) throw "RobotServer requires authorization configuration";
     this.authorization = authorization;
     this.robot = robot;
     this.blueprint = blueprint;
     this.runtime = runtime;
-    hostedRobot = new RuntimeRobotAdapter(
-      "robotd",
+    hostedRobot = new RuntimeRobotAdapter("robotd",
       runtime,
       robot.name,
       [for (link in robot.links) link.name],
-      [for (joint in robot.joints) joint.name]
-    );
+      [for (joint in robot.joints) joint.name]);
     this.simulation = simulation;
     this.port = port;
     this.listenAddress = listenAddress;
@@ -157,8 +153,7 @@ class RobotServer {
       try {
         if (simulation != null) simulation.stop();
         else runtime.stop();
-      } catch (_:Dynamic) {
-      }
+      } catch (_:Dynamic) {}
       nativeRuntime.dispose();
       throw error;
     }
@@ -215,10 +210,9 @@ class RobotServer {
     if (perception == null) return;
     for (observation in perception.poll()) {
       var streamId = "inference/" + observation.pipelineId;
-      inferenceSequences.set(
-        streamId,
-        new robotkit.protocol.StreamSequenceMsg(streamId, "inference", observation.sequence, observation.sourceClockId)
-      );
+      inferenceSequences.set(streamId,
+        new robotkit.protocol.StreamSequenceMsg(streamId, "inference", observation.sequence,
+        observation.sourceClockId));
       var consumers = perceptionConsumers.get(observation.pipelineId);
       if (consumers == null) continue;
       var event = producedEvents.publish(observation);
@@ -230,29 +224,23 @@ class RobotServer {
       var ordinal = RobotEventRing.ordinalOf(event);
       var message = ImageDetectionObservationMsg.fromObservation(Int64.ofInt(robotId), ordinal, observation);
       if (client != null && helloComplete) offerObservation(client, message);
-      for (observer in observers.copy()) if (observerHello.get(observer.rawValue) == true) offerObservation(
-        observer,
-        message
-      );
+      for (observer in observers.copy()) if (observerHello.get(observer.rawValue) == true) offerObservation(observer,
+        message);
     }
   }
 
   function offerObservation(target:TransportHandle, value:ImageDetectionObservationMsg):Void {
     var scheduler = outbound.get(target.rawValue);
-    if (scheduler == null || !scheduler.shouldOffer(
-      OutboundFamily.Observation,
+    if (scheduler == null || !scheduler.shouldOffer(OutboundFamily.Observation,
       value.producerId,
       value.ordinal,
-      NativeKit.nk_time_now_ns()
-    )) return;
+      NativeKit.nk_time_now_ns())) return;
     var targetSession = target == client ? sessionId : observerSessions.get(target.rawValue);
     if (targetSession == null) return;
-    scheduler.offer(
-      OutboundFamily.Observation,
+    scheduler.offer(OutboundFamily.Observation,
       value.producerId,
       value.ordinal,
-      RobotProtocol.imageDetectionObservation(value, targetSession)
-    );
+      RobotProtocol.imageDetectionObservation(value, targetSession));
   }
 
   public function dispose():Void {
@@ -267,14 +255,12 @@ class RobotServer {
     if (currentClient != null) {
       try {
         TransportInterop.close(currentClient);
-      } catch (_:Dynamic) {
-      }
+      } catch (_:Dynamic) {}
     }
     for (observer in observers) {
       try {
         TransportInterop.close(observer);
-      } catch (_:Dynamic) {
-      }
+      } catch (_:Dynamic) {}
     }
     observers.truncate(0);
     observerStreams.clear();
@@ -378,27 +364,21 @@ class RobotServer {
       case RobotMessageType.DeploymentChange:
         if (client != null) handleDeploymentChange(client, sessionId, frame);
       case RobotMessageType.Hello:
-        try handleHello(RobotProtocol.decodeHello(frame)) catch (error:Dynamic) sendFault(
-          400,
+        try handleHello(RobotProtocol.decodeHello(frame)) catch (error:Dynamic) sendFault(400,
           'invalid Hello payload: $error',
-          false
-        );
+          false);
       case RobotMessageType.JointTarget:
         handleLegacyJointTarget(frame, RobotProtocol.decodeJointTarget(frame));
       case RobotMessageType.JointTargets:
         handleJointTargets(frame, RobotProtocol.decodeJointTargets(frame));
       case RobotMessageType.PlanSubmission:
-        try handlePlanSubmission(frame, RobotProtocol.decodePlanSubmission(frame)) catch (error:Dynamic) sendFault(
-          422,
+        try handlePlanSubmission(frame, RobotProtocol.decodePlanSubmission(frame)) catch (error:Dynamic) sendFault(422,
           'invalid plan payload: $error',
-          false
-        );
+          false);
       case RobotMessageType.PathControl:
-        try handlePathControl(frame, RobotProtocol.decodePathControl(frame)) catch (error:Dynamic) sendFault(
-          422,
+        try handlePathControl(frame, RobotProtocol.decodePathControl(frame)) catch (error:Dynamic) sendFault(422,
           'invalid path control payload: $error',
-          false
-        );
+          false);
       case RobotMessageType.Stop:
         var value:Stop = RobotProtocol.decodeStop(frame);
         if (!remoteOwnsControl()
@@ -441,119 +421,84 @@ class RobotServer {
       return;
     }
     if (frame.messageType != RobotMessageType.Hello) {
-      sendTo(
-        transport,
+      sendTo(transport,
         observerSession,
-        new RobotFrame(
-          RobotMessageType.Fault,
-          MessagePack.encode(new Fault(Int64.ofInt(robotId), 403, "observer is read-only", false)),
-          0,
-          null,
-          observerSession
-        )
-      );
+        new RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(new Fault(Int64.ofInt(robotId), 403, "observer is read-only", false)),
+        0,
+        null,
+        observerSession));
       return;
     }
     var value:Hello;
     try value = RobotProtocol.decodeHello(frame) catch (error:Dynamic) {
-      sendTo(
-        transport,
+      sendTo(transport,
         observerSession,
-        new RobotFrame(
-          RobotMessageType.Fault,
-          MessagePack.encode(new Fault(Int64.ofInt(robotId), 400, 'invalid Hello payload: $error', false)),
-          0,
-          null,
-          observerSession
-        )
-      );
+        new RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(new Fault(Int64.ofInt(robotId), 400, 'invalid Hello payload: $error', false)),
+        0,
+        null,
+        observerSession));
       return;
     }
     if (value.protocolVersion != RobotFrame.VERSION) return;
     if (observerHello.get(transport.rawValue) == true) {
-      sendTo(
-        transport,
+      sendTo(transport,
         observerSession,
-        new RobotFrame(
-          RobotMessageType.Fault,
-          MessagePack.encode(new Fault(Int64.ofInt(robotId), 409, "session already established", false)),
-          0,
-          null,
-          observerSession
-        )
-      );
+        new RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(new Fault(Int64.ofInt(robotId), 409, "session already established", false)),
+        0,
+        null,
+        observerSession));
       return;
     }
     try authenticateHello(transport, value) catch (_:Dynamic) {
-      sendTo(
-        transport,
+      sendTo(transport,
         observerSession,
-        new RobotFrame(
-          RobotMessageType.Fault,
-          MessagePack.encode(new Fault(Int64.ofInt(robotId), 401, "authentication or authorization denied", true)),
-          0,
-          null,
-          observerSession
-        )
-      );
+        new RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(new Fault(Int64.ofInt(robotId), 401, "authentication or authorization denied", true)),
+        0,
+        null,
+        observerSession));
       return;
     }
     try {
       outbound.get(transport.rawValue).configure(value.subscriptions);
     } catch (_:Dynamic) {
-      sendTo(
-        transport,
+      sendTo(transport,
         observerSession,
-        new RobotFrame(
-          RobotMessageType.Fault,
-          MessagePack.encode(new Fault(Int64.ofInt(robotId), 422, "invalid stream subscriptions", false)),
-          0,
-          null,
-          observerSession
-        )
-      );
+        new RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(new Fault(Int64.ofInt(robotId), 422, "invalid stream subscriptions", false)),
+        0,
+        null,
+        observerSession));
       return;
     }
-    sendTo(
-      transport,
+    sendTo(transport,
       observerSession,
-      RobotProtocol.welcome(
-        new robotkit.protocol.Welcome(
-          RobotFrame.VERSION,
-          "robotd",
-          observerSession,
-          Int64.ofInt(robotId),
-          false,
-          Int64.ofInt(0),
-          0,
-          OutboundPolicy.capabilities(),
-          principalFor(transport).identity,
-          grants(principals.get(transport.rawValue))
-        ),
-        observerSession
-      )
-    );
-    sendTo(
-      transport,
+      RobotProtocol.welcome(new robotkit.protocol.Welcome(RobotFrame.VERSION,
+      "robotd",
       observerSession,
-      RobotProtocol.description(
-        new RobotDescription(
-          Int64.ofInt(robotId),
-          robot.name,
-          [for (link in robot.links) link.name],
-          [for (joint in robot.joints) joint.name]
-        ),
-        observerSession
-      )
-    );
-    sendTo(
-      transport,
+      Int64.ofInt(robotId),
+      false,
+      Int64.ofInt(0),
+      0,
+      OutboundPolicy.capabilities(),
+      principalFor(transport).identity,
+      grants(principals.get(transport.rawValue))),
+      observerSession));
+    sendTo(transport,
       observerSession,
-      RobotProtocol.capabilities(
-        robotkit.protocol.CapabilityCodec.encode(runtime.capabilities("robotd"), Int64.ofInt(robotId)),
-        observerSession
-      )
-    );
+      RobotProtocol.description(new RobotDescription(Int64.ofInt(robotId),
+      robot.name,
+      [for (link in robot.links) link.name],
+      [for (joint in robot.joints) joint.name]),
+      observerSession));
+    sendTo(transport,
+      observerSession,
+      RobotProtocol.capabilities(robotkit.protocol.CapabilityCodec.encode(runtime.capabilities("robotd"),
+      Int64.ofInt(robotId)),
+      observerSession));
     observerHello.set(transport.rawValue, true);
     var latest = runtime.snapshot().withRobotId(Int64.ofInt(robotId));
     sendStateTo(transport, observerSession, latest);
@@ -598,28 +543,26 @@ class RobotServer {
           throw "Deployment change requires an idle controller";
       }
       var previous = deploymentSequences.get(transport.rawValue);
-      if (Int64.compare(frame.sequence, Int64.ofInt(0)) <= 0 || (previous != null && Int64.compare(
-        frame.sequence,
-        previous
-      ) <= 0)) throw "Stale deployment request";
+      if (Int64.compare(frame.sequence, Int64.ofInt(0)) <= 0 || (previous != null && Int64.compare(frame.sequence,
+        previous) <= 0)) throw "Stale deployment request";
       deploymentSequences.set(transport.rawValue, frame.sequence);
-      var request:robotkit.protocol.DeploymentChange = switch MessagePack.decode<robotkit.protocol.DeploymentChange>(frame.payload) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+      var request:robotkit.protocol.DeploymentChange =
+        switch MessagePack.decode<robotkit.protocol.DeploymentChange>(frame.payload) {
+          case Ok(value): value;
+          case Err(error): throw new WireFailure(error);
+        };
       var path = authorization.deploymentPath(principal, request.name);
       // Validate the complete configured deployment before relinquishing the current host.
       new RobotDeployment(path);
       nextDeployment = path;
     } catch (error:Dynamic) {
-      sendTo(
-        transport,
+      sendTo(transport,
         targetSession,
-        new RobotFrame(
-          RobotMessageType.Fault,
-          MessagePack.encode(new Fault(Int64.ofInt(robotId), 403, "deployment change denied", false)),
-          0,
-          null,
-          targetSession
-        )
-      );
+        new RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(new Fault(Int64.ofInt(robotId), 403, "deployment change denied", false)),
+        0,
+        null,
+        targetSession));
     }
   }
 
@@ -655,34 +598,25 @@ class RobotServer {
       controlOwner = RemoteController(sessionId);
       lastLeaseRenewalNs = NativeKit.nk_time_now_ns();
     }
-    send(RobotProtocol.welcome(
-      new robotkit.protocol.Welcome(
-        RobotFrame.VERSION,
-        "robotd",
-        sessionId,
-        Int64.ofInt(robotId),
-        controllerGranted,
-        controllerGranted ? sessionId : Int64.ofInt(0),
-        controllerGranted ? CONTROL_LEASE_TIMEOUT_MS : 0,
-        OutboundPolicy.capabilities(),
-        principalFor(client).identity,
-        grants(principalFor(client))
-      ),
-      sessionId
-    ));
-    send(RobotProtocol.description(
-      new RobotDescription(
-        Int64.ofInt(robotId),
-        robot.name,
-        [for (link in robot.links) link.name],
-        [for (joint in robot.joints) joint.name]
-      ),
-      sessionId
-    ));
-    send(RobotProtocol.capabilities(
-      robotkit.protocol.CapabilityCodec.encode(runtime.capabilities("robotd"), Int64.ofInt(robotId)),
-      sessionId
-    ));
+    send(RobotProtocol.welcome(new robotkit.protocol.Welcome(RobotFrame.VERSION,
+      "robotd",
+      sessionId,
+      Int64.ofInt(robotId),
+      controllerGranted,
+      controllerGranted ? sessionId : Int64.ofInt(0),
+      controllerGranted ? CONTROL_LEASE_TIMEOUT_MS : 0,
+      OutboundPolicy.capabilities(),
+      principalFor(client).identity,
+      grants(principalFor(client))),
+      sessionId));
+    send(RobotProtocol.description(new RobotDescription(Int64.ofInt(robotId),
+      robot.name,
+      [for (link in robot.links) link.name],
+      [for (joint in robot.joints) joint.name]),
+      sessionId));
+    send(RobotProtocol.capabilities(robotkit.protocol.CapabilityCodec.encode(runtime.capabilities("robotd"),
+      Int64.ofInt(robotId)),
+      sessionId));
     helloComplete = true;
     publishSnapshot(true);
     if (!controllerGranted) moveCurrentClientToObserver();
@@ -710,15 +644,11 @@ class RobotServer {
   }
 
   function handleLegacyJointTarget(frame:RobotFrame, value:JointTarget):Void {
-    handleJointTargets(
-      frame,
-      new JointTargets(
-        value.robotId,
-        [new JointTargetValue(value.joint, value.mode, value.target)],
-        value.sequence,
-        value.expiryNs
-      )
-    );
+    handleJointTargets(frame,
+      new JointTargets(value.robotId,
+      [new JointTargetValue(value.joint, value.mode, value.target)],
+      value.sequence,
+      value.expiryNs));
   }
 
   function handleJointTargets(frame:RobotFrame, value:JointTargets):Void {
@@ -778,10 +708,8 @@ class RobotServer {
 
   function handleControlHeartbeat(frame:RobotFrame, value:ControlHeartbeat):Void {
     if (!controllerGranted
-      || !remoteOwnsControl() || !validSession(frame) || !sameRobot(value.robotId) || Int64.compare(
-        value.leaseId,
-        sessionId
-      ) != 0) {
+      || !remoteOwnsControl() || !validSession(frame) || !sameRobot(value.robotId) || Int64.compare(value.leaseId,
+      sessionId) != 0) {
       sendFault(400, "invalid control lease heartbeat", false);
       return;
     }
@@ -864,10 +792,8 @@ class RobotServer {
   function validSession(frame:RobotFrame):Bool return Int64.compare(frame.sessionId, sessionId) == 0;
 
   function validCommandSequence(sequence:Int64):Bool return Int64.compare(sequence,
-    Int64.ofInt(0)) > 0 && Int64.compare(
-      sequence,
-      lastRequestSequence
-    ) > 0;
+    Int64.ofInt(0)) > 0 && Int64.compare(sequence,
+    lastRequestSequence) > 0;
 
   function nextRuntimeSequence():Int64 {
     runtimeSequence = Int64.add(runtimeSequence, Int64.ofInt(1));
@@ -876,10 +802,9 @@ class RobotServer {
 
   function remoteOwnsControl():Bool return switch controlOwner {
     case RemoteController(ownerSession):
-      client != null && principals.exists(client.rawValue) && principalFor(client).mayCommand && Int64.compare(
-        ownerSession,
-        sessionId
-      ) == 0;
+      client != null && principals.exists(client.rawValue) && principalFor(client).mayCommand
+        && Int64.compare(ownerSession,
+        sessionId) == 0;
     case _:
       false;
   }
@@ -928,8 +853,7 @@ class RobotServer {
         false;
       case _:
         true;
-    }
-    ) return;
+    }) return;
     var intent = runner.update(snapshot, NativeKit.nk_time_now_ns());
     if (intent == null) {
       stopBehavior();
@@ -966,8 +890,7 @@ class RobotServer {
 
   function sendStateTo(target:Null<TransportHandle>, targetSession:haxe.Int64, snapshot:RobotSnapshot):Void {
     if (target == null) return;
-    var message = new RobotStateMsg(
-      snapshot.robotId,
+    var message = new RobotStateMsg(snapshot.robotId,
       snapshot.sequence,
       snapshot.sourceTimestampNs,
       snapshot.q.toArray(),
@@ -987,19 +910,14 @@ class RobotServer {
       snapshot.activePlanId,
       snapshot.committedUntilNs,
       snapshot.queueEndTimeNs,
-      [for (sensor in snapshot.sensors.toArray()) new robotkit.protocol.StreamSequenceMsg(
-        sensor.sensorId,
-        sensor.kind,
-        sensor.sequence,
-        sensor.sourceClockId
-      )]
-    );
+      [for (sensor in snapshot.sensors.toArray()) new robotkit.protocol.StreamSequenceMsg(sensor.sensorId,
+      sensor.kind,
+      sensor.sequence,
+      sensor.sourceClockId)]);
     for (sequence in inferenceSequences) message.streamSequences.push(sequence);
-    sendTo(
-      target,
+    sendTo(target,
       targetSession,
-      RobotProtocol.state(message, targetSession, snapshot.sequence, snapshot.sourceTimestampNs)
-    );
+      RobotProtocol.state(message, targetSession, snapshot.sequence, snapshot.sourceTimestampNs));
     var scheduler = outbound.get(target.rawValue);
     if (scheduler == null) return;
     for (sensor in RobotSensorFrames.fromRuntimeSnapshot(snapshot)) {
@@ -1018,8 +936,7 @@ class RobotServer {
           case _:
             throw 'Unsupported camera image encoding "${image.encoding}"';
         };
-        var camera = new CameraFrame(
-          snapshot.robotId,
+        var camera = new CameraFrame(snapshot.robotId,
           sensor.sensorId,
           sensor.kind,
           sensor.frameId,
@@ -1034,38 +951,29 @@ class RobotServer {
           sensor.mountPosition.toArray(),
           sensor.mountRotation.toArray(),
           sensor.sourceClockId,
-          sensor.receivedClockId
-        );
-        scheduler.offer(
-          OutboundFamily.Camera,
+          sensor.receivedClockId);
+        scheduler.offer(OutboundFamily.Camera,
           sensor.sensorId,
           sensor.sequence,
-          RobotProtocol.cameraFrame(camera, image.bytes(), targetSession, sensor.sequence, sensor.sourceTimestampNs)
-        );
+          RobotProtocol.cameraFrame(camera, image.bytes(), targetSession, sensor.sequence, sensor.sourceTimestampNs));
       } else {
-        scheduler.offer(
-          OutboundFamily.Sensor,
+        scheduler.offer(OutboundFamily.Sensor,
           sensor.sensorId,
           sensor.sequence,
-          RobotProtocol.sensorFrame(
-            new SensorFrameMsg(
-              snapshot.robotId,
-              sensor.sensorId,
-              sensor.kind,
-              sensor.frameId,
-              sensor.sequence,
-              sensor.sourceTimestampNs,
-              sensor.receivedTimestampNs,
-              sensor.values.toArray(),
-              sensor.linkId,
-              sensor.mountPosition.toArray(),
-              sensor.mountRotation.toArray()
-            ),
-            targetSession,
-            sensor.sequence,
-            sensor.sourceTimestampNs
-          )
-        );
+          RobotProtocol.sensorFrame(new SensorFrameMsg(snapshot.robotId,
+          sensor.sensorId,
+          sensor.kind,
+          sensor.frameId,
+          sensor.sequence,
+          sensor.sourceTimestampNs,
+          sensor.receivedTimestampNs,
+          sensor.values.toArray(),
+          sensor.linkId,
+          sensor.mountPosition.toArray(),
+          sensor.mountRotation.toArray()),
+          targetSession,
+          sensor.sequence,
+          sensor.sourceTimestampNs));
       }
     }
   }
@@ -1132,8 +1040,7 @@ class RobotServer {
     outbound.remove(currentClient.rawValue);
     try {
       TransportInterop.close(currentClient);
-    } catch (_:Dynamic) {
-    }
+    } catch (_:Dynamic) {}
   }
 
   function findObserver(value:TransportHandle):Null<TransportHandle> {
@@ -1160,7 +1067,6 @@ class RobotServer {
     outbound.remove(value.rawValue);
     try {
       TransportInterop.close(value);
-    } catch (_:Dynamic) {
-    }
+    } catch (_:Dynamic) {}
   }
 }

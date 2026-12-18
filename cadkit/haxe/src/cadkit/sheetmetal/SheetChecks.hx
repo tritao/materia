@@ -20,13 +20,11 @@ class SheetChecks {
     var domains = flat.domains();
     for (i in 0...domains.length) for (j in (i + 1)...domains.length) {
       var regions = OutlineBoolean.intersection(domains[i].outline, domains[j].outline, "overlap");
-      for (region in regions) if (region.area() > 1e-8) findings.push(new SheetFinding(
-        FlatOverlap,
+      for (region in regions) if (region.area() > 1e-8) findings.push(new SheetFinding(FlatOverlap,
         "Developed material overlaps between " + domains[i].identity() + " and " + domains[j].identity(),
         false,
         AreaMm2(region.area()),
-        [Material(domains[i].owner, region), Material(domains[j].owner, region)]
-      ));
+        [Material(domains[i].owner, region), Material(domains[j].owner, region)]));
     }
     var evaluated = sheet.evaluate(sheet.flat());
     for (bend in sheet.bends()) {
@@ -38,31 +36,25 @@ class SheetChecks {
       marks.push(BendMark(bend.id, guide));
       var minimumRadius = sheet.material.minRadiusRatio;
       if (minimumRadius != null
-        && bend.radius < minimumRadius * sheet.thickness() - 1e-8) findings.push(new SheetFinding(
-          SmallRadius,
-          "Bend " + bend.id + " has an inner radius below the material minimum",
-          false,
-          DistanceMm(bend.radius, minimumRadius * sheet.thickness()),
-          marks
-        ));
+        && bend.radius < minimumRadius * sheet.thickness() - 1e-8) findings.push(new SheetFinding(SmallRadius,
+        "Bend " + bend.id + " has an inner radius below the material minimum",
+        false,
+        DistanceMm(bend.radius, minimumRadius * sheet.thickness()),
+        marks));
       var grainLimit = Math.PI / 12;
       if (flat.material.grainAngle != null) {
         var angle = Math.acos(Math.min(1, Math.abs(guide.end.x - guide.start.x) / guide.length()));
-        if (angle <= grainLimit + 1e-10) findings.push(new SheetFinding(
-          AlongGrain,
+        if (angle <= grainLimit + 1e-10) findings.push(new SheetFinding(AlongGrain,
           "Bend " + bend.id + " lies within 15 degrees of the rolling direction",
           false,
           AngleRadians(angle, grainLimit),
-          marks
-        ));
+          marks));
       }
-      for (point in [guide.start, guide.end]) if (interior(flat, point)) findings.push(new SheetFinding(
-        MissingRelief,
+      for (point in [guide.start, guide.end]) if (interior(flat, point)) findings.push(new SheetFinding(MissingRelief,
         "Bend " + bend.id + " ends at (" + point.x + ", " + point.y + ") inside developed material without an opening",
         false,
         InteriorPoint(point),
-        [BendMark(bend.id, guide), BendEnd(bend.id, point)]
-      ));
+        [BendMark(bend.id, guide), BendEnd(bend.id, point)]));
       var opening = tooling != null ? tooling.vWidth : switch (sheet.material.bendRule) {
         case Process(setup):
           setup.tooling.vWidth;
@@ -79,14 +71,12 @@ class SheetChecks {
             case _:
               {}
           }
-          findings.push(new SheetFinding(
-            ShortFlange,
+          findings.push(new SheetFinding(ShortFlange,
             "Ripped bend "
             + bend.id + " has no straight return beyond its curved strip for the assumed 0.7V tooling minimum",
             true,
             DistanceMm(0, minimum),
-            geometry
-          ));
+            geometry));
           continue;
         }
         var wall = sheet.wall(side == 0 ? bend.wallA : bend.wallB);
@@ -94,13 +84,11 @@ class SheetChecks {
         var extent = FlangeDepth.minimum(wall.outline, attachment);
         if (extent < minimum - 1e-8) {
           var mapped = SheetProfile.transform(wall.outline, evaluated.wall(wall.id).plane, flat.plane);
-          findings.push(new SheetFinding(
-            ShortFlange,
+          findings.push(new SheetFinding(ShortFlange,
             "Wall " + wall.id + " at bend " + bend.id + " is shorter than the assumed 0.7V tooling minimum",
             true,
             DistanceMm(extent, minimum),
-            [Material(FlatOwner.Wall(wall.id), mapped), BendMark(bend.id, guide)]
-          ));
+            [Material(FlatOwner.Wall(wall.id), mapped), BendMark(bend.id, guide)]));
         }
       }
       var clearance = 2.5 * sheet.thickness() + bend.radius;
@@ -118,13 +106,11 @@ class SheetChecks {
           };
           if (!candidate) continue;
           var distance = SegmentDistance.toLine(loops[i][j], guide);
-          if (distance < clearance - 1e-8) findings.push(new SheetFinding(
-            CutNearBend,
+          if (distance < clearance - 1e-8) findings.push(new SheetFinding(CutNearBend,
             "Cut boundary is closer to bend " + bend.id + " than the assumed 2.5T + R clearance",
             true,
             DistanceMm(distance, clearance),
-            [Boundary(region.identity(i, j), origin, loops[i][j]), BendMark(bend.id, guide)]
-          ));
+            [Boundary(region.identity(i, j), origin, loops[i][j]), BendMark(bend.id, guide)]));
         }
       }
     }

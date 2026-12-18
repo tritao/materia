@@ -22,12 +22,11 @@ class CncLexer {
       try {
         var block = printer ? lexPrinterLine(line, index + 1) : lexLine(line, index + 1);
         var slash = line.indexOf("/");
-        if (slash >= 0 && StringTools.trim(line.substring(0, slash)).length == 0) diagnostics.push(new CncDiagnostic(
-          Warning,
+        if (slash >= 0
+          && StringTools.trim(line.substring(0, slash)).length == 0) diagnostics.push(new CncDiagnostic(Warning,
           "CNC_BLOCK_DELETE_IGNORED",
           new Provenance(index + 1, slash + 1, 1),
-          "block-delete marker ignored; block executed"
-        ));
+          "block-delete marker ignored; block executed"));
         if (block.words.length > 0 || block.command != null || block.comments.length > 0) blocks.push(block);
       } catch (error:CncDiagnostic) {
         diagnostics.push(error);
@@ -55,12 +54,10 @@ class CncLexer {
         continue;
       }
       var code = line.charCodeAt(index);
-      if (!((code >= 65 && code <= 90) || (code >= 97 && code <= 122))) fail(
-        lineNumber,
+      if (!((code >= 65 && code <= 90) || (code >= 97 && code <= 122))) fail(lineNumber,
         index + 1,
         1,
-        'unexpected character "$ch"'
-      );
+        'unexpected character "$ch"');
       var letter = ch.toUpperCase(), column = index + 1;
       index++;
       var start = index, digits = 0, dots = 0;
@@ -96,39 +93,32 @@ class CncLexer {
       var command = line.substring(index, end).toUpperCase();
       var semicolon = line.indexOf(";", end);
       var body = semicolon < 0 ? line.substring(end) : line.substring(end, semicolon);
-      if (semicolon >= 0) comments.push(new CncComment(
-        StringTools.trim(line.substring(semicolon + 1)),
-        new Provenance(lineNumber, semicolon + 1, line.length - semicolon)
-      ));
+      if (semicolon >= 0) comments.push(new CncComment(StringTools.trim(line.substring(semicolon + 1)),
+        new Provenance(lineNumber, semicolon + 1, line.length - semicolon)));
       var arguments = new Map<String, String>();
       for (token in splitArguments(body)) {
         var equals = token.indexOf("=");
-        if (equals <= 0) fail(
-          lineNumber,
+        if (equals <= 0) fail(lineNumber,
           index + 1,
           line.length - index,
-          'extended command $command argument "$token" is not KEY=value'
-        );
+          'extended command $command argument "$token" is not KEY=value');
         arguments.set(token.substring(0, equals).toUpperCase(), unquote(token.substring(equals + 1)));
       }
       return new CncBlock([], new Provenance(lineNumber, 1, line.length), comments, command, arguments);
-    } while (index < line.length) {
+    }
+    while (index < line.length) {
       var ch = line.charAt(index);
       if (ch == ";") {
-        comments.push(new CncComment(
-          StringTools.trim(line.substring(index + 1)),
-          new Provenance(lineNumber, index + 1, line.length - index)
-        ));
+        comments.push(new CncComment(StringTools.trim(line.substring(index + 1)),
+          new Provenance(lineNumber, index + 1, line.length - index)));
         break;
       }
       if (ch == "*") break; // checksum
       if (ch == "(") {
         var close = line.indexOf(")", index + 1);
         if (close < 0) fail(lineNumber, index + 1, 1, "unclosed comment");
-        comments.push(new CncComment(
-          StringTools.trim(line.substring(index + 1, close)),
-          new Provenance(lineNumber, index + 1, close - index + 1)
-        ));
+        comments.push(new CncComment(StringTools.trim(line.substring(index + 1, close)),
+          new Provenance(lineNumber, index + 1, close - index + 1)));
         index = close + 1;
         continue;
       }
@@ -143,12 +133,10 @@ class CncLexer {
       if (index < line.length && line.charAt(index) == '"') {
         var close = line.indexOf('"', index + 1);
         if (close < 0) fail(lineNumber, column, line.length - column + 1, 'unclosed $letter string');
-        words.push(new CncWord(
-          letter,
+        words.push(new CncWord(letter,
           0.0,
           new Provenance(lineNumber, column, close - column + 1),
-          line.substring(index + 1, close)
-        ));
+          line.substring(index + 1, close)));
         index = close + 1;
         continue;
       }
@@ -172,10 +160,8 @@ class CncLexer {
       // The rest of a display message is text, not words.
       if (letter == "M" && (number == 117 || number == 118)) {
         var message = StringTools.trim(line.substring(index));
-        if (message.length > 0) comments.push(new CncComment(
-          message,
-          new Provenance(lineNumber, index + 1, line.length - index)
-        ));
+        if (message.length > 0) comments.push(new CncComment(message,
+          new Provenance(lineNumber, index + 1, line.length - index)));
         break;
       }
     }
@@ -221,17 +207,13 @@ class CncLexer {
 
   static function unquote(value:String):String {
     if (value.length >= 2 && (value.charAt(0) == '"'
-      || value.charAt(0) == "'") && value.charAt(value.length - 1) == value.charAt(0)) return value.substring(
-        1,
-        value.length - 1
-      );
+      || value.charAt(0) == "'") && value.charAt(value.length - 1) == value.charAt(0)) return value.substring(1,
+      value.length - 1);
     return value;
   }
 
-  static function fail(line:Int, column:Int, length:Int, message:String):Void throw new CncDiagnostic(
-    Error,
+  static function fail(line:Int, column:Int, length:Int, message:String):Void throw new CncDiagnostic(Error,
     "CNC_LEX",
     new Provenance(line, column, length),
-    message
-  );
+    message);
 }

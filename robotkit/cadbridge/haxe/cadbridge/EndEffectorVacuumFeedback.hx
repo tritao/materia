@@ -26,15 +26,13 @@ class EndEffectorVacuumFeedback implements SimulationStepObserver {
   var attached:Null<Simulation>;
   var observerId:Null<Int>;
 
-  public function new(
-    set:EndEffectorSet,
-    configurationId:String,
-    selection:ToolRuntimeSelection,
-    bundle:EndEffectorRuntimeBundle,
-    robot:RobotRuntime,
-    sealedVacuumKpa:Float = 60.0,
-    ?state:AssemblyState
-  ) {
+  public function new(set:EndEffectorSet,
+      configurationId:String,
+      selection:ToolRuntimeSelection,
+      bundle:EndEffectorRuntimeBundle,
+      robot:RobotRuntime,
+      sealedVacuumKpa:Float = 60.0,
+      ?state:AssemblyState) {
     if (set == null || selection == null
       || bundle == null || robot == null || bundle.bindings.vacuumSensorId == null || bundle.runtime.vacuum
       == null) throw "Simulation vacuum feedback needs a coupled pressure sensor and vacuum runtime";
@@ -94,10 +92,8 @@ class EndEffectorVacuumFeedback implements SimulationStepObserver {
   /** Publish one authored sensor frame and update the selected tool. */
   public function sample(timestampNs:Int64):Bool {
     if (timestampNs == null || Int64.compare(timestampNs,
-      Int64.ofInt(0)) < 0 || (lastTimestampNs != null && Int64.compare(
-        timestampNs,
-        lastTimestampNs
-      ) <= 0)) throw "Vacuum feedback needs increasing non-negative simulation timestamps";
+      Int64.ofInt(0)) < 0 || (lastTimestampNs != null && Int64.compare(timestampNs,
+      lastTimestampNs) <= 0)) throw "Vacuum feedback needs increasing non-negative simulation timestamps";
     var sourceClockId = robot.sourceClockId;
     if (selection.active() == bundle.runtime && selection.selectedClockId()
       != sourceClockId) throw "Vacuum feedback selection needs the robot endpoint's current source clock";
@@ -110,13 +106,11 @@ class EndEffectorVacuumFeedback implements SimulationStepObserver {
       break;
     }
     var nextSequence = Int64.add(sequence, Int64.ofInt(1));
-    var frame = robot.publishSensorFrameAndGet(
-      bundle.bindings.vacuumSensorId,
+    var frame = robot.publishSensorFrameAndGet(bundle.bindings.vacuumSensorId,
       [sealed ? sealedVacuumKpa : 0.0],
       nextSequence,
       timestampNs,
-      sourceClockId
-    );
+      sourceClockId);
     sequence = nextSequence;
     lastTimestampNs = timestampNs;
     return adapter.apply(frame);

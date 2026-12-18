@@ -9,7 +9,7 @@ class ParameterExpression {
   public final dependencies:Array<String>;
 
   private var index:Int;
-  private var lookup:String -> ExpressionValue;
+  private var lookup:String->ExpressionValue;
 
   public function new(source:String) {
     if (source == null
@@ -24,11 +24,11 @@ class ParameterExpression {
     }, false);
   }
 
-  public function evaluate(resolve:String -> ExpressionValue):ExpressionValue {
+  public function evaluate(resolve:String->ExpressionValue):ExpressionValue {
     return parse(resolve, true);
   }
 
-  private function parse(resolve:String -> ExpressionValue, dimensional:Bool):ExpressionValue {
+  private function parse(resolve:String->ExpressionValue, dimensional:Bool):ExpressionValue {
     index = 0;
     lookup = resolve;
     var result = addition(dimensional);
@@ -48,13 +48,9 @@ class ParameterExpression {
       var right = multiplication(dimensional);
       if (dimensional
         && left.kind != right.kind) throw new ParametricError("expression addition requires matching parameter types");
-      left = dimensional ? new ExpressionValue(
-        operator == "+" ? left.value + right.value : left.value - right.value,
-        left.kind
-      ) : new ExpressionValue(
-        1,
-        ParameterKind.Scalar
-      );
+      left = dimensional ? new ExpressionValue(operator == "+" ? left.value + right.value : left.value - right.value,
+        left.kind) : new ExpressionValue(1,
+        ParameterKind.Scalar);
     }
   }
 
@@ -66,13 +62,9 @@ class ParameterExpression {
       var operator = source.charAt(index - 1);
       var right = unary(dimensional);
       var kind = dimensional ? combinedKind(left.kind, right.kind, operator) : ParameterKind.Scalar;
-      left = dimensional ? new ExpressionValue(
-        operator == "*" ? left.value * right.value : left.value / right.value,
-        kind
-      ) : new ExpressionValue(
-        1,
-        ParameterKind.Scalar
-      );
+      left = dimensional ? new ExpressionValue(operator == "*" ? left.value * right.value : left.value / right.value,
+        kind) : new ExpressionValue(1,
+        ParameterKind.Scalar);
     }
   }
 

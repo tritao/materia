@@ -25,17 +25,15 @@ class PolarPatternFeature extends Feature {
   public final startAngle:Parameter;
   public final angularSpan:Parameter;
 
-  public function new(
-    source:Feature,
-    countValue:Float,
-    radiusValue:Float,
-    angularSpanValue:Float,
-    axisOrigin:Vector,
-    axisDirection:Vector,
-    radialDirection:Vector,
-    orientInstances:Bool = true,
-    startAngleValue:Float = 0
-  ) {
+  public function new(source:Feature,
+      countValue:Float,
+      radiusValue:Float,
+      angularSpanValue:Float,
+      axisOrigin:Vector,
+      axisDirection:Vector,
+      radialDirection:Vector,
+      orientInstances:Bool = true,
+      startAngleValue:Float = 0) {
     super();
     this.source = source;
     this.axisOrigin = axisOrigin;

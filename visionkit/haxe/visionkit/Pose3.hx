@@ -20,13 +20,11 @@ class Pose3 {
     this.qz = qz;
     this.qw = qw;
   }
-  public static function fromNative(n:vk_pose3):Pose3 return new Pose3(
-    n.get_x(),
+  public static function fromNative(n:vk_pose3):Pose3 return new Pose3(n.get_x(),
     n.get_y(),
     n.get_z(),
     n.get_qx(),
     n.get_qy(),
     n.get_qz(),
-    n.get_qw()
-  );
+    n.get_qw());
 }

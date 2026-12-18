@@ -54,7 +54,7 @@ import materia.assembly.AssemblyDefinition.AssemblyJointCoordinate;
   @:id(8) @:optional public var displayTransform:Null<materia.assembly.AssemblyRecord.AssemblyFrame>;
 
   public function new(id:String, label:String, camera:ViewCamera, visibility:Array<VisibilityRule>,
-    sections:Array<SectionPlane>, explode:Float, ?source:PresentationSource) {
+      sections:Array<SectionPlane>, explode:Float, ?source:PresentationSource) {
     this.id = id;
     this.label = label;
     this.camera = camera;

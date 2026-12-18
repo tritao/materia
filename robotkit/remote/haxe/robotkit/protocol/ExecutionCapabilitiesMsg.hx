@@ -9,6 +9,5 @@ package robotkit.protocol;
   @:id(7) public var holdResume:Bool;
   @:id(8) public var polynomialLimits:String;
   @:id(9) public var samplingResolutionNs:haxe.Int64;
-  public function new() {
-  }
+  public function new() {}
 }

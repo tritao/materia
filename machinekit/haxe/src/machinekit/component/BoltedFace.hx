@@ -85,8 +85,10 @@ class BoltedFace {
   public final lowHead:Bool;
   public final slot:Null<BoltSlot>;
 
-  @:allow(machinekit.cover.WayCoverMount) function new(id:String, frame:AssemblyFrame, role:BoltedRole, holes:Null<Array<BoltHole>>, width:Float, height:Float,
-      ?thicknessAt:(Float, Float) -> Float, drawn:Bool = true, washer:Bool = false, ?alternative:String, rated:Bool = false, lowHead:Bool = false, ?slot:BoltSlot) {
+  @:allow(machinekit.cover.WayCoverMount) function new(id:String, frame:AssemblyFrame, role:BoltedRole,
+      holes:Null<Array<BoltHole>>, width:Float, height:Float,
+      ?thicknessAt:(Float, Float) -> Float, drawn:Bool = true, washer:Bool = false, ?alternative:String,
+      rated:Bool = false, lowHead:Bool = false, ?slot:BoltSlot) {
     this.slot = slot;
     this.lowHead = lowHead;
     this.alternative = alternative;
@@ -103,10 +105,13 @@ class BoltedFace {
     this.height = height;
     switch role {
       case Clamped(_, clearance, grip, recess):
-        if (holes == null && (!(width > 0) || !(height > 0))) throw 'Clamped face "$id" needs its holes, or a footprint to be drilled to suit';
+        if (holes == null && (!(width > 0) || !(height > 0)))
+          throw 'Clamped face "$id" needs its holes, or a footprint to be drilled to suit';
         if (holes != null && holes.length == 0) throw 'Clamped face "$id" lists no holes';
-        if (!(clearance > 0) || !(grip > 0) || !Math.isFinite(clearance + grip)) throw 'Clamped face "$id" needs a positive clearance hole and grip';
-        if (recess != null && (!(recess.diameter > clearance) || !(recess.depth > 0))) throw 'Clamped face "$id" has an invalid recess';
+        if (!(clearance > 0) || !(grip > 0)
+          || !Math.isFinite(clearance + grip)) throw 'Clamped face "$id" needs a positive clearance hole and grip';
+        if (recess != null
+          && (!(recess.diameter > clearance) || !(recess.depth > 0))) throw 'Clamped face "$id" has an invalid recess';
       case Through(_, clearance, thickness):
         if (holes == null || holes.length == 0) throw 'Through face "$id" needs its holes';
         if (!(clearance > 0) || !(thickness > 0) || !Math.isFinite(clearance + thickness))
@@ -114,11 +119,13 @@ class BoltedFace {
       case Receiving(size, depth, thickness, _, _):
         if (!(depth > 0) || !(thickness >= depth) || !Math.isFinite(depth + thickness))
           throw 'Receiving face "$id" needs a positive thread depth within its thickness';
-        if (holes == null && (!(width > 0) || !(height > 0))) throw 'Receiving face "$id" drilled to suit needs a footprint';
+        if (holes == null
+          && (!(width > 0) || !(height > 0))) throw 'Receiving face "$id" drilled to suit needs a footprint';
         if (holes != null && holes.length == 0) throw 'Receiving face "$id" lists no holes';
         if (holes != null && size == null) throw 'Receiving face "$id" with tapped holes needs their thread size';
     }
-    if (holes != null) for (hole in holes) if (!Math.isFinite(hole.x) || !Math.isFinite(hole.y)) throw 'Face "$id" has a non-finite hole';
+    if (holes != null) for (hole in holes) if (!Math.isFinite(hole.x)
+      || !Math.isFinite(hole.y)) throw 'Face "$id" has a non-finite hole';
   }
 
   /**
@@ -127,44 +134,55 @@ class BoltedFace {
 	 * seat that takes several rail blocks; each pairing takes the receiving face's hole pattern (see `paired`). Its holes are
 	 * never drawn: the derivation cuts them, with the recess where there is one.
 	 */
-  public static function clampedToSuit(id:String, frame:AssemblyFrame, width:Float, height:Float, clearance:Float, grip:Float, ?size:String,
-      ?recess:BoltRecess, washer:Bool = false):BoltedFace return new BoltedFace(id, frame, Clamped(size, clearance, grip, recess), null, width,
-      height, null, false, washer);
+  public static function clampedToSuit(id:String, frame:AssemblyFrame, width:Float, height:Float, clearance:Float,
+      grip:Float, ?size:String,
+      ?recess:BoltRecess, washer:Bool = false):BoltedFace return new BoltedFace(id, frame,
+    Clamped(size, clearance, grip, recess), null, width,
+    height, null, false, washer);
 
   /** A clamped face drilled to suit, with the holes one receiving face gave it. */
-  public function paired(holes:Array<BoltHole>):BoltedFace return new BoltedFace(id, frame, role, holes, width, height, thicknessAt, drawn,
-      washer, alternative, rated, lowHead, slot);
+  public function paired(holes:Array<BoltHole>):BoltedFace return new BoltedFace(id, frame, role, holes, width, height,
+    thicknessAt, drawn,
+    washer, alternative, rated, lowHead, slot);
 
   /** This face placed at `frame` (a datum of the part's recording): same holes, role and size, new position. */
-  public function at(frame:AssemblyFrame):BoltedFace return new BoltedFace(id, frame, role, holes, width, height, thicknessAt, drawn, washer,
+  public function at(frame:AssemblyFrame):BoltedFace return new BoltedFace(id, frame, role, holes, width, height,
+    thicknessAt, drawn, washer,
     alternative, rated, lowHead, slot);
 
   /** This face with its screw the low-head cap screw (see `lowHead`). */
-  public function lowHeaded():BoltedFace return new BoltedFace(id, frame, role, holes, width, height, thicknessAt, drawn, washer, alternative, rated, true, slot);
+  public function lowHeaded():BoltedFace return new BoltedFace(id, frame, role, holes, width, height, thicknessAt,
+    drawn, washer, alternative, rated, true, slot);
 
   /** Drawn slots retain the edge requirement over their entire adjustment interval. */
   public function withSlots(slotWidth:Float, halfTravel:Float, axis:String):BoltedFace {
     if (!drawn || !(slotWidth > 0) || !(halfTravel > 0) || !Math.isFinite(slotWidth + halfTravel)
       || (axis != "x" && axis != "y")) throw "Invalid drawn bolted-face slots";
     return new BoltedFace(id, frame, role, holes, width, height, thicknessAt, drawn, washer, alternative,
-      rated, lowHead, {width:slotWidth, halfTravel:halfTravel, axis:axis});
+      rated, lowHead, {width: slotWidth, halfTravel: halfTravel, axis: axis});
   }
 
   public static function clamped(id:String, frame:AssemblyFrame, holes:Array<BoltHole>, clearance:Float, grip:Float,
-      ?size:String, ?recess:BoltRecess, drawn:Bool = true, washer:Bool = false, ?alternative:String):BoltedFace return new BoltedFace(id, frame,
-      Clamped(size, clearance, grip, recess), holes, 0, 0, null, drawn, washer, alternative);
+      ?size:String, ?recess:BoltRecess, drawn:Bool = true, washer:Bool = false,
+      ?alternative:String):BoltedFace return new BoltedFace(id, frame,
+    Clamped(size, clearance, grip, recess), holes, 0, 0, null, drawn, washer, alternative);
 
   /** A plate the bolt passes through, with a nut and washer on its far side (`BoltedRole.Through`). */
-  public static function through(id:String, frame:AssemblyFrame, holes:Array<BoltHole>, clearance:Float, thickness:Float, ?size:String,
-      drawn:Bool = true):BoltedFace return new BoltedFace(id, frame, Through(size, clearance, thickness), holes, 0, 0, null, drawn);
+  public static function through(id:String, frame:AssemblyFrame, holes:Array<BoltHole>, clearance:Float,
+      thickness:Float, ?size:String,
+      drawn:Bool = true):BoltedFace return new BoltedFace(id, frame, Through(size, clearance, thickness), holes, 0, 0,
+    null, drawn);
 
-  public static function tapped(id:String, frame:AssemblyFrame, holes:Array<BoltHole>, size:String, depth:Float, thickness:Float,
+  public static function tapped(id:String, frame:AssemblyFrame, holes:Array<BoltHole>, size:String, depth:Float,
+      thickness:Float,
       through:Bool = false, ?material:ThreadMaterial, rated:Bool = false):BoltedFace return new BoltedFace(id, frame,
-      Receiving(size, depth, thickness, through, material ?? Steel), holes, 0, 0, null, true, false, null, rated);
+    Receiving(size, depth, thickness, through, material ?? Steel), holes, 0, 0, null, true, false, null, rated);
 
-  public static function drilledToSuit(id:String, frame:AssemblyFrame, width:Float, height:Float, depth:Float, thickness:Float,
-      ?material:ThreadMaterial, ?size:String, through:Bool = false, ?thicknessAt:(Float, Float) -> Float):BoltedFace return new BoltedFace(id, frame,
-      Receiving(size, depth, thickness, through, material ?? Steel), null, width, height, thicknessAt);
+  public static function drilledToSuit(id:String, frame:AssemblyFrame, width:Float, height:Float, depth:Float,
+      thickness:Float,
+      ?material:ThreadMaterial, ?size:String, through:Bool = false,
+      ?thicknessAt:(Float, Float) -> Float):BoltedFace return new BoltedFace(id, frame,
+    Receiving(size, depth, thickness, through, material ?? Steel), null, width, height, thicknessAt);
 
   public function isClamped():Bool return switch role {
     case Clamped(_, _, _, _): true;
@@ -180,7 +198,8 @@ class BoltedFace {
     var z = unit(into), x = unit(across);
     if (Math.abs(z.x * x.x + z.y * x.y + z.z * x.z) > 1e-9) throw "A bolted face's axes must be perpendicular";
     var y = {x: z.y * x.z - z.z * x.y, y: z.z * x.x - z.x * x.z, z: z.x * x.y - z.y * x.x};
-    return AssemblyFrames.fromRotationMatrix(origin.x, origin.y, origin.z, [x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z]);
+    return AssemblyFrames.fromRotationMatrix(origin.x, origin.y, origin.z,
+      [x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z]);
   }
 
   static function unit(v:{x:Float, y:Float, z:Float}):{x:Float, y:Float, z:Float} {
@@ -233,12 +252,15 @@ class PinnedFace {
   /** Air relief left at the bottom of a blind dowel hole, mm. */
   public static inline var RELIEF:Float = 1.0;
 
-  public function new(id:String, frame:AssemblyFrame, holes:Array<PinHole>, diameter:Float, depth:Float, through:Bool = false,
+  public function new(id:String, frame:AssemblyFrame, holes:Array<PinHole>, diameter:Float, depth:Float,
+      through:Bool = false,
       drawn:Bool = false, fit:String = "H7") {
     if (id == null || StringTools.trim(id) == "") throw "A pinned face needs an id";
     if (holes == null || holes.length == 0) throw 'Pinned face "$id" lists no holes';
-    if (!(diameter > 0) || !(depth > 0) || !Math.isFinite(diameter + depth)) throw 'Pinned face "$id" needs a positive diameter and depth';
-    for (hole in holes) if (!Math.isFinite(hole.x) || !Math.isFinite(hole.y)) throw 'Pinned face "$id" has a non-finite hole';
+    if (!(diameter > 0) || !(depth > 0)
+      || !Math.isFinite(diameter + depth)) throw 'Pinned face "$id" needs a positive diameter and depth';
+    for (hole in holes) if (!Math.isFinite(hole.x)
+      || !Math.isFinite(hole.y)) throw 'Pinned face "$id" has a non-finite hole';
     this.id = id;
     this.frame = frame;
     this.holes = holes;
@@ -250,15 +272,19 @@ class PinnedFace {
   }
 
   /** These pins placed at `frame` (a datum of the part's recording): same holes and fit, new position. */
-  public function at(frame:AssemblyFrame):PinnedFace return new PinnedFace(id, frame, holes, diameter, depth, through, drawn, fit);
+  public function at(frame:AssemblyFrame):PinnedFace return new PinnedFace(id, frame, holes, diameter, depth, through,
+    drawn, fit);
 
   /** The holes given as points of the part's frame, which `frame` carries onto the face. */
-  public static function atPoints(id:String, frame:AssemblyFrame, points:Array<{x:Float, y:Float, z:Float}>, diameter:Float, depth:Float,
+  public static function atPoints(id:String, frame:AssemblyFrame, points:Array<{x:Float, y:Float, z:Float}>,
+      diameter:Float, depth:Float,
       through:Bool = false, drawn:Bool = false, fit:String = "H7"):PinnedFace {
     var inverse = AssemblyFrames.inverse(frame);
     return new PinnedFace(id, frame, [for (p in points) {
       var at = AssemblyFrames.transformPoint(inverse, p.x, p.y, p.z);
-      {x: at.x, y: at.y};
+      {
+        x:at.x, y:at.y
+      };
     }], diameter, depth, through, drawn, fit);
   }
 

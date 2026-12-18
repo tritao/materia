@@ -23,12 +23,10 @@ class GasCylinder extends MachineComponent {
 
   public function new(mixture:String = "Ar/CO2 82/18") {
     if (mixture == null || mixture.length == 0) throw "Gas cylinder needs a gas mixture";
-    super(
-      'GAS-CYLINDER-50L-${mixture.split(" ").join("-").split("/").join("-")}',
+    super('GAS-CYLINDER-50L-${mixture.split(" ").join("-").split("/").join("-")}',
       'Shielding gas cylinder, 50 L, $mixture, with regulator',
       "painted steel",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("mixture", mixture),
       machinekit.component.Procurement.ProcurementCodec.requirement("cylinderCapacity", "l", null, null, 50),
@@ -47,10 +45,14 @@ class GasCylinder extends MachineComponent {
     return item;
   }
 
-  override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint(
-    ["welding-gas-cylinder", mixture, machinekit.component.ComponentNumberKey.encode(DIAMETER),
-      machinekit.component.ComponentNumberKey.encode(BOTTLE_HEIGHT), machinekit.component.ComponentNumberKey.encode(HEIGHT),
-      machinekit.component.ComponentNumberKey.encode(REGULATOR_DIAMETER)].join("|"), 1);
+  override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
+    "welding-gas-cylinder",
+    mixture,
+    machinekit.component.ComponentNumberKey.encode(DIAMETER),
+    machinekit.component.ComponentNumberKey.encode(BOTTLE_HEIGHT),
+    machinekit.component.ComponentNumberKey.encode(HEIGHT),
+    machinekit.component.ComponentNumberKey.encode(REGULATOR_DIAMETER)
+  ].join("|"), 1);
 
   override public function hasGeometry():Bool return true;
 

@@ -29,8 +29,7 @@ class OutboundSchedulerIntegration {
         case _:
           return;
       }
-    }
-    );
+    });
     var client = TransportInterop.connect("127.0.0.1", port + 1);
     var failure:Dynamic = null;
     try {
@@ -50,37 +49,31 @@ class OutboundSchedulerIntegration {
         "default", Int64.ofInt(1), Int64.ofInt(0))) throw "default subscriptions lost camera family";
       scheduler.configure([new StreamSubscription("sensor", 2.0)]);
       scheduler.configure([new StreamSubscription("future_family", 1.0), new StreamSubscription("sensor", 2.0)]);
-      if (!scheduler.subscribed(OutboundFamily.Sensor) || scheduler
-        .subscribed(OutboundFamily.Camera)) throw "unknown future subscription family changed known subscriptions";
+      if (!scheduler.subscribed(OutboundFamily.Sensor) || scheduler.subscribed(OutboundFamily.Camera))
+        throw "unknown future subscription family changed known subscriptions";
       var invalidRate = false;
       try scheduler.configure([new StreamSubscription("camera",
         1.0), new StreamSubscription("sensor", -1.0)]) catch (_:Dynamic) invalidRate = true;
-      if (!invalidRate || !scheduler.subscribed(OutboundFamily.Sensor) || scheduler
-        .subscribed(OutboundFamily.Camera)) throw "invalid subscription partially replaced active configuration";
+      if (!invalidRate || !scheduler.subscribed(OutboundFamily.Sensor) || scheduler.subscribed(OutboundFamily.Camera))
+        throw "invalid subscription partially replaced active configuration";
       if (scheduler.shouldOffer(OutboundFamily.Camera, "filtered", Int64.ofInt(1),
         Int64.ofInt(0)) || !scheduler.subscribed(OutboundFamily.Essential)) throw "subscription filtering failed";
       if (!scheduler.shouldOffer(OutboundFamily.Sensor,
-        "rate", Int64.ofInt(1), Int64.ofInt(0)) || scheduler.shouldOffer(
-          OutboundFamily.Sensor,
-          "rate",
-          Int64.ofInt(2),
-          Int64.ofInt(250000000)
-        ) || !scheduler.shouldOffer(
-          OutboundFamily.Sensor,
-          "rate",
-          Int64.ofInt(3),
-          Int64.ofInt(500000000)
-        )) throw "per-key subscription rate limiting failed";
+        "rate", Int64.ofInt(1), Int64.ofInt(0)) || scheduler.shouldOffer(OutboundFamily.Sensor,
+        "rate",
+        Int64.ofInt(2),
+        Int64.ofInt(250000000)) || !scheduler.shouldOffer(OutboundFamily.Sensor,
+        "rate",
+        Int64.ofInt(3),
+        Int64.ofInt(500000000))) throw "per-key subscription rate limiting failed";
       if (!scheduler.shouldOffer(OutboundFamily.Sensor,
         "other", Int64.ofInt(1), Int64.ofInt(250000000))) throw "rate limit was shared across sensor keys";
       scheduler.configure([new StreamSubscription("sensor", 15.0)]);
       var delivered = 0;
-      for (index in 0...100) if (scheduler.shouldOffer(
-        OutboundFamily.Sensor,
+      for (index in 0...100) if (scheduler.shouldOffer(OutboundFamily.Sensor,
         "jitter",
         Int64.ofInt(index + 1),
-        Int64.fromFloat(index * 10000000.0 + (index % 3) * 1000000.0)
-      )) delivered++;
+        Int64.fromFloat(index * 10000000.0 + (index % 3) * 1000000.0))) delivered++;
       if (delivered < 14 || delivered > 16) throw '15 Hz pacing drifted under jitter: delivered=$delivered';
       scheduler.configure([new StreamSubscription("camera", 1.0)]);
       if (!scheduler.shouldOffer(OutboundFamily.Camera,
@@ -129,11 +122,9 @@ class OutboundSchedulerIntegration {
       var observationFrame = new RobotFrame(RobotMessageType.ImageDetectionObservation, Bytes.ofString("detection"));
       scheduler.offer(OutboundFamily.Observation, "front", Int64.ofInt(1), observationFrame);
       scheduler.offer(OutboundFamily.Observation, "front", Int64.ofInt(2), observationFrame);
-      if (scheduler.dropCount(OutboundFamily.Observation) != 1 || !scheduler.flush(1) || receiveOne(
-        client.borrow(),
+      if (scheduler.dropCount(OutboundFamily.Observation) != 1 || !scheduler.flush(1) || receiveOne(client.borrow(),
         stream,
-        runtime
-      ) != "detection") throw "per-producer observation latest-wins delivery failed";
+        runtime) != "detection") throw "per-producer observation latest-wins delivery failed";
       var oversized = new RobotFrame(RobotMessageType.CameraFrame, Bytes.alloc(4 * 1024 * 1024));
       scheduler.offer(OutboundFamily.Camera, "blocked", Int64.ofInt(1), oversized);
       if (!scheduler.flush(1)) throw "over-budget bulk frame failed the connection";

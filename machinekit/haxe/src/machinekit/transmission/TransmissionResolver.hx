@@ -8,7 +8,7 @@ import machinekit.component.MachineComponent;
 
 /** Resolve a saved source against the assembly's current members. */
 class TransmissionResolver {
-  public static function resolve(record:TransmissionRecord, member:String -> MachineComponent):TransmissionRelation {
+  public static function resolve(record:TransmissionRecord, member:String->MachineComponent):TransmissionRelation {
     if (record.stiffness != null
       && (!(record.stiffness > 0) || !Math.isFinite(record.stiffness))) throw "Transmission stiffness must be positive";
     if (record.backlash != null
@@ -30,19 +30,13 @@ class TransmissionResolver {
         if (!Std.isOfType(member(nutId),
           machinekit.motion.LeadScrewNut)) throw new TransmissionDesignError("Transmission needs a lead screw nut");
         var result = machinekit.motion.LeadScrew.relation(cast screw, cast member(nutId), alignment);
-        if (record.near != null && record.far != null) result.followerSpeedCap = (cast(
-          screw,
-          machinekit.motion.LeadScrew
-        )).criticalSpeed(
-          record.near,
+        if (record.near != null && record.far != null) result.followerSpeedCap = (cast(screw,
+          machinekit.motion.LeadScrew)).criticalSpeed(record.near,
           record.far,
-          record.unsupported
-        );
-        if (result.followerSpeedCap != null) result.setBasis(
-          "followerSpeedCap",
+          record.unsupported);
+        if (result.followerSpeedCap != null) result.setBasis("followerSpeedCap",
           ValueBasis.Assumed,
-          "screw critical-speed margin"
-        );
+          "screw critical-speed margin");
         result;
       case GearMesh(driver, driven):
         GearPair.relation(gear(driver), gear(driven), alignment);
@@ -59,14 +53,11 @@ class TransmissionResolver {
             true;
           case _:
             false;
-        }
-        );
+        });
       case BeltReduction(beltId, driverId, drivenId):
         var belt = member(beltId), driver = member(driverId), driven = member(drivenId);
-        if (!Std.isOfType(belt, TimingBelt) || !Std.isOfType(driver, TimingPulley) || !Std.isOfType(
-          driven,
-          TimingPulley
-        )) throw new TransmissionDesignError("Belt reduction needs a timing belt and two timing pulleys");
+        if (!Std.isOfType(belt, TimingBelt) || !Std.isOfType(driver, TimingPulley) || !Std.isOfType(driven,
+          TimingPulley)) throw new TransmissionDesignError("Belt reduction needs a timing belt and two timing pulleys");
         TimingBelt.reduction(cast belt, cast driver, cast driven, alignment);
       case RollerChain(chain, sprocketId):
         var sprocket = member(sprocketId);
@@ -75,12 +66,13 @@ class TransmissionResolver {
         if (chain != null) {
           var part = member(chain);
           if (!Std.isOfType(part,
-            RollerChainSource)) throw new TransmissionDesignError('Transmission "${record.coupling}": "$chain" is not a roller chain; use a chain matching the sprocket');
+            RollerChainSource))
+            throw new TransmissionDesignError('Transmission "${record.coupling}": "$chain" is not a roller chain; use a chain matching the sprocket');
           var source:RollerChainSource = cast part;
           var spec = source.chainSpec();
           if (spec.pitch != wheel.pitch
-            || spec.rollerDiameter != wheel.rollerDiameter || (wheel.chain != null && spec.designation != wheel
-            .chain)) throw new TransmissionDesignError('Transmission "${record.coupling}": chain and sprocket differ; update the chain to match the sprocket');
+            || spec.rollerDiameter != wheel.rollerDiameter || (wheel.chain != null && spec.designation != wheel.chain))
+            throw new TransmissionDesignError('Transmission "${record.coupling}": chain and sprocket differ; update the chain to match the sprocket');
         }
         Sprocket.relation(wheel, alignment);
     };
@@ -104,7 +96,7 @@ class TransmissionResolver {
   }
 
   /** Keep member references with an included or extracted assembly's namespace. */
-  public static function mapSource(source:Transmission, map:String -> String):Transmission return switch source {
+  public static function mapSource(source:Transmission, map:String->String):Transmission return switch source {
     case LeadScrew(screw, nut):
       LeadScrew(map(screw), map(nut));
     case GearMesh(driver, driven):

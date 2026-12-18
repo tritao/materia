@@ -15,13 +15,15 @@ class WaveDeformation {
   final breaks:Array<Float>;
 
   public function new(cam:Cam, neutralRadius:Float) {
-    if (!Math.isFinite(neutralRadius) || neutralRadius <= cam.w0()) throw "neutral radius must exceed the cam amplitude";
+    if (!Math.isFinite(neutralRadius)
+      || neutralRadius <= cam.w0()) throw "neutral radius must exceed the cam amplitude";
     this.cam = cam;
     this.neutralRadius = neutralRadius;
     breaks = cam.breakpoints();
     step = Math.PI / 2 / TABLE;
     nodes.push(0.0);
-    for (k in 0...TABLE) nodes.push(nodes[k] + Quadrature.integrate(x -> cam.w(x), k * step, (k + 1) * step, breaks, step));
+    for (k in 0...TABLE) nodes.push(nodes[k] + Quadrature.integrate(x -> cam.w(x), k * step, (k + 1) * step, breaks,
+      step));
   }
 
   /** Integral of w from 0 to x, x in [0, pi/2]. */

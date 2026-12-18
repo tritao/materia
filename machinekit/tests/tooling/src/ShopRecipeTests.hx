@@ -8,16 +8,11 @@ class ShopRecipeTests {
     assertions++;
     if (ToolingCodec.canonical(actual) != ToolingCodec.canonical(expected)) {
       for (key in Reflect.fields(expected)) if (ToolingCodec.canonical(Reflect.field(actual,
-        key)) != ToolingCodec.canonical(Reflect.field(
-          expected,
-          key
-        ))) throw "Shop extraction changed " + label + "." + key + ": " + ToolingCodec.canonical(Reflect.field(
-          actual,
-          key
-        )) + " expected " + ToolingCodec.canonical(Reflect.field(
-          expected,
-          key
-        ));
+        key)) != ToolingCodec.canonical(Reflect.field(expected,
+        key))) throw "Shop extraction changed " + label + "." + key + ": "
+        + ToolingCodec.canonical(Reflect.field(actual,
+        key)) + " expected " + ToolingCodec.canonical(Reflect.field(expected,
+        key));
       throw "Shop extraction changed "
         + label + ": " + ToolingCodec.canonical(actual) + " expected " + ToolingCodec.canonical(expected);
     }
@@ -49,19 +44,16 @@ class ShopRecipeTests {
     same(dg * aggregate.minimumWallAggregateRatio, 25, "wall and rib minimum");
     same(dg * (cast aggregate.minimumPassageAggregateRatio:Float), 15, "flow passage minimum");
     same(dg + aggregate.steelAggregateMarginMm, 10, "steel cover minimum");
-    same(
-      Math.max(dg + aggregate.steelAggregateMarginMm, dg * aggregate.steelSpacingAggregateRatio),
+    same(Math.max(dg + aggregate.steelAggregateMarginMm, dg * aggregate.steelSpacingAggregateRatio),
       10,
-      "separate steel spacing minimum"
-    );
+      "separate steel spacing minimum");
     var expectedCam:Dynamic = reference.cam;
     var diameters:Array<Float> = reference.panelToolDiametersMm;
     var panels = [for (index in 0...diameters.length) {
       var panel = PanelJoints.blank("shop-test-" + index, 100, 100, base.panel);
       panel.operations[0].toolDiameter = diameters[index];
       panel;
-    }
-    ];
+    }];
     var settings = CastingShopRecipe.cam(panels);
     for (key in Reflect.fields(expectedCam)) {
       if (key == "lengthUnit"
@@ -69,10 +61,9 @@ class ShopRecipeTests {
       same(Reflect.field(settings, key), Reflect.field(expectedCam, key), "CAM " + key);
     }
     same([for (tool in settings.tools) {
-      number:tool.number, diameter:tool.diameter,
-        nominalDiameter:tool.nominalDiameter, fluteLength:tool.fluteLength, stickOut:tool.stickOut, length:tool.length
-    }
-    ], expectedCam.tools, "CAM tools");
+      number: tool.number, diameter: tool.diameter,
+      nominalDiameter: tool.nominalDiameter, fluteLength: tool.fluteLength, stickOut: tool.stickOut, length: tool.length
+    }], expectedCam.tools, "CAM tools");
     same({lower: settings.travel.lower, upper: settings.travel.upper}, expectedCam.travel, "CAM travel");
     var other = CastingShopRecipe.tooling("independent-casting");
     base.panel.materialSpec = "changed only in this test";

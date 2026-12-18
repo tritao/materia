@@ -20,9 +20,9 @@ class ProjectVariantController implements Observable {
   final session:ProjectDocumentSession;
   final simulation:ApplicationSimulation;
   final requestChange:(Void -> Void) -> Void;
-  final changed:Void -> Void;
-  final installed:Void -> Void;
-  final blocked:Void -> Bool;
+  final changed:Void->Void;
+  final installed:Void->Void;
+  final blocked:Void->Bool;
   var generation = -1;
   var variants:Array<ProjectVariant> = [];
   @:allow(tests.HeadlessEditorProfile) var failure:Null<String> = null;
@@ -35,14 +35,12 @@ class ProjectVariantController implements Observable {
   var loadingLabel = "";
   var targetSelection:Null<String>;
 
-  public function new(
-    session:ProjectDocumentSession,
-    simulation:ApplicationSimulation,
-    requestChange:(Void -> Void) -> Void,
-    changed:Void -> Void,
-    installed:Void -> Void,
-    blocked:Void -> Bool
-  ) {
+  public function new(session:ProjectDocumentSession,
+      simulation:ApplicationSimulation,
+      requestChange:(Void -> Void) -> Void,
+      changed:Void->Void,
+      installed:Void->Void,
+      blocked:Void->Bool) {
     this.session = session;
     this.simulation = simulation;
     this.requestChange = requestChange;
@@ -94,8 +92,8 @@ class ProjectVariantController implements Observable {
       simulationActive: simulation.isActive(),
       loading: loading != null,
       status: loading == null ? "" : "Opening "
-      + loadingLabel + " · " + loadingPhase + " · " + loadingElapsedSeconds + " s",
-      error : failure
+        + loadingLabel + " · " + loadingPhase + " · " + loadingElapsedSeconds + " s",
+      error: failure
     };
   }
   public function navigation(occurrence:String):Null<materia.project.SceneSourceMap.SceneNavigation> {
@@ -127,8 +125,7 @@ class ProjectVariantController implements Observable {
       loading = new ProjectLoadJob(path, id);
       syncLoadingStatus();
       changed();
-    }
-    );
+    });
   }
   public function tick():Void {
     var task = loading;

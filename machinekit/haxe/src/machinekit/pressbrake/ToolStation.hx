@@ -46,14 +46,12 @@ class ToolStation {
       case _:
         throw 'Tool station "$id" has no die profile';
     };
-    return new ProcessTooling(
-      punch.id,
+    return new ProcessTooling(punch.id,
       ToolProfiles.identity(dies.profile),
       punch.tipRadius,
       punch.includedAngle,
       groove.vWidth,
       groove.includedAngle,
-      groove.shoulderRadius
-    );
+      groove.shoulderRadius);
   }
 }

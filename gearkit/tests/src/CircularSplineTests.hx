@@ -14,8 +14,8 @@ class CircularSplineTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) <= tolerance, '$message: $a versus $b (tol $tolerance)');
+  static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(Math.isFinite(a)
+    && Math.abs(a - b) <= tolerance, '$message: $a versus $b (tol $tolerance)');
 
   public static function run():Void {
     profile();
@@ -28,7 +28,8 @@ class CircularSplineTests {
     var cs = CircularSpline.derived("D1 cosine kappa 1", pair);
     var p = cs.profile, spec = p.gearSpec();
     check(spec.internal && spec.teeth == 202, "derived circular spline is the 202-tooth internal gear");
-    check(cs.deviationBound > 0 && cs.deviationBound == pair.space().deviationBound, "derived circular spline carries the sweep's deviation bound");
+    check(cs.deviationBound > 0 && cs.deviationBound == pair.space().deviationBound,
+      "derived circular spline carries the sweep's deviation bound");
     var o = p.outline(64);
     check(o.length > 8 && o[0].x == o[o.length - 1].x && o[0].y == o[o.length - 1].y, "outline is closed");
     var lo = Math.POSITIVE_INFINITY, hi = Math.NEGATIVE_INFINITY;
@@ -38,9 +39,12 @@ class CircularSplineTests {
     }
     near(lo, cs.tipRadius, 1e-9, "outline lowest radius is the tip circle");
     near(hi, cs.rootRadius, 1e-9, "outline highest radius is the root circle");
-    check(p.tipJoinRadius() == cs.tipRadius && p.rootJoinRadius() < cs.rootRadius, "tip join at the tip circle, root join below the root circle");
-    check(p.regionAt(0.5 * (p.tipJoinRadius() + p.rootJoinRadius())) == ToothRegion.Flank, "mid-flank radius is on the flank");
-    check(p.regionAt(cs.rootRadius) == ToothRegion.Root && p.regionAt(cs.tipRadius) == ToothRegion.Tip, "root and tip radii classify as root and tip");
+    check(p.tipJoinRadius() == cs.tipRadius && p.rootJoinRadius() < cs.rootRadius,
+      "tip join at the tip circle, root join below the root circle");
+    check(p.regionAt(0.5 * (p.tipJoinRadius() + p.rootJoinRadius())) == ToothRegion.Flank,
+      "mid-flank radius is on the flank");
+    check(p.regionAt(cs.rootRadius) == ToothRegion.Root && p.regionAt(cs.tipRadius) == ToothRegion.Tip,
+      "root and tip radii classify as root and tip");
     // The tooth is one pitch wide on average: thickness at the pitch radius equals the swept space's.
     var rp = spec.pitchRadius();
     near(2 * rp * p.halfAngleAt(rp), pair.space().toothThickness(rp), 1e-9, "profile thickness at the pitch radius");
@@ -57,8 +61,10 @@ class CircularSplineTests {
           near(Math.abs(c), 1e-3, 4e-5, '${spline.label} clearance of a probe 1 um from the flank (t $t)');
         }
       }
-      check(spline.clearance(new Point2(0, rp)) > 0.05 * M, '${spline.label}: the space axis at the pitch radius is open');
-      check(spline.clearance(new Point2(rp * Math.sin(half), rp * Math.cos(half))) < -0.05 * M, '${spline.label}: the tooth axis at the pitch radius is material');
+      check(spline.clearance(new Point2(0, rp)) > 0.05 * M,
+        '${spline.label}: the space axis at the pitch radius is open');
+      check(spline.clearance(new Point2(rp * Math.sin(half), rp * Math.cos(half))) < -0.05 * M,
+        '${spline.label}: the tooth axis at the pitch radius is material');
     }
   }
 

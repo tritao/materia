@@ -6,8 +6,7 @@ import motionkit.robot.JointPathTiming;
 private class ReuseWall implements PlannerSpace {
   public var pointQueries = 0;
   public var edgeQueries = 0;
-  public function new() {
-  }
+  public function new() {}
   public function dimension():Int return 2;
   public function lower():Array<Float> return [-1.0, -1.0];
   public function upper():Array<Float> return [1.0, 1.0];
@@ -27,8 +26,7 @@ private class ReuseWall implements PlannerSpace {
         if (enter <= exit) clear = Math.abs(y + dy * enter) < 0.15 && Math.abs(y + dy * exit) < 0.15;
       }
       clear;
-    }
-    ];
+    }];
   }
 }
 
@@ -38,34 +36,27 @@ class TendingReachReuseChecks {
     assertions++;
     if (!value) throw reason;
   }
-  static function saved():TendingReach
-    .TendingReachResult return TendingReachLayout.decode(TendingReachCertificate.JSON).result;
+  static function saved():TendingReach.TendingReachResult return TendingReachLayout.decode(TendingReachCertificate.JSON)
+    .result;
 
   public static function run():Void {
     var wall = new ReuseWall(), from = [-0.8, 0.6], to = [0.8, 0.5];
     var timing = new JointPathTiming([for (_ in 0...2) {
-      velocity:1.0, acceleration:2.0, jerk:8.0
-    }
-    ]);
+      velocity: 1.0, acceleration: 2.0, jerk: 8.0
+    }]);
     var path = [from, [-0.1, 0.0], [0.1, 0.0], to], before = haxe.Json.stringify(path);
     var good = TendingReachReuse.route(wall, path, from, to, timing);
     require(good.reused && good.positions != null, "valid route is retained");
     require(wall.pointQueries == 4 && wall.edgeQueries == 3, "retained route is checked without invoking path search");
-    require(
-      haxe.Json.stringify(good.positions) == before && haxe.Json.stringify(path) == before,
-      "reuse preserves the path and caller data"
-    );
+    require(haxe.Json.stringify(good.positions) == before && haxe.Json.stringify(path) == before,
+      "reuse preserves the path and caller data");
     var crossing = [from, to];
-    require(
-      SavedPathValidation.failure(wall, crossing, from, to) != null,
-      "clear endpoints do not hide an interior collision"
-    );
+    require(SavedPathValidation.failure(wall, crossing, from, to) != null,
+      "clear endpoints do not hide an interior collision");
     var repaired = TendingReachReuse.route(wall, crossing, from, to, timing);
     require(!repaired.reused && repaired.positions != null, "only the invalid route is replanned");
-    require(
-      SavedPathValidation.failure(wall, repaired.positions, from, to) == null,
-      "replacement crosses through the independently defined gap"
-    );
+    require(SavedPathValidation.failure(wall, repaired.positions, from, to) == null,
+      "replacement crosses through the independently defined gap");
     require(crossing.length == 2, "repair does not rewrite the caller's proposal");
     var absent = TendingReachReuse.route(wall, null, from, to, timing);
     require(!absent.reused && absent.positions != null, "a missing route is planned");
@@ -89,15 +80,12 @@ class TendingReachReuseChecks {
     var count = changed.transfers.length;
     var removed:TendingReach.TendingReachTransfer = cast changed.transfers.shift();
     var repairedCell = TendingReach.revalidate(new EnclosedBenchMill(), TendingCyclePlan.bearingBlocks(), changed);
-    require(
-      repairedCell.transfers.length == count && TendingReachReuse.findRoute(repairedCell, removed.request) != null,
-      "the real cell repairs its missing route"
-    );
-    for (retained in changed.transfers) require(
-      haxe.Json.stringify(TendingReachReuse.findRoute(repairedCell,
+    require(repairedCell.transfers.length == count
+      && TendingReachReuse.findRoute(repairedCell, removed.request) != null,
+      "the real cell repairs its missing route");
+    for (retained in changed.transfers) require(haxe.Json.stringify(TendingReachReuse.findRoute(repairedCell,
       retained.request)) == haxe.Json.stringify(retained.positions),
-      "repair retains every unaffected real-cell route exactly"
-    );
+      "repair retains every unaffected real-cell route exactly");
     require(changed.transfers.length == count - 1, "real-cell repair leaves its input certificate untouched");
     Sys.println('Tending reuse checks passed ($assertions assertions)');
   }

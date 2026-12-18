@@ -30,10 +30,10 @@ class GashPass {
     if (last - first > 2000000) throw "gash schedule exceeds two million passes";
     var result:Array<GashPass> = [];
     for (k in first...last + 1) {
-      var center = k * step / omega, start = Math.max(0, (k * step - halfAngle) / omega), end = Math.min(
-        duration,
-        (k * step + halfAngle) / omega
-      );
+      var center = k * step / omega,
+        start = Math.max(0, (k * step - halfAngle) / omega),
+        end = Math.min(duration,
+          (k * step + halfAngle) / omega);
       if (start >= end) continue;
       var gash = (-k) % gashes;
       if (gash < 0) gash += gashes;
@@ -50,7 +50,8 @@ class GashPass {
       || (end.axes.b - start.axes.b) / step > 1999000) throw "master phase outside scheduling limits";
     motion.timeAtMaster(start.axes.b);
     var first = Math.floor((start.axes.b - halfAngle) / step),
-      last = Math.ceil((end.axes.b + halfAngle) / step), result:Array<GashPass> = [];
+      last = Math.ceil((end.axes.b + halfAngle) / step),
+      result:Array<GashPass> = [];
     for (k in first...last + 1) {
       var t0 = Math.max(start.time, motion.timeAtMaster(k * step - halfAngle));
       var t1 = Math.min(end.time, motion.timeAtMaster(k * step + halfAngle));

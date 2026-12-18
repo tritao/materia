@@ -158,15 +158,13 @@ class KinematicModel {
 
   static function transformAt(values:Array<Float>, index:Int):Transform {
     var o = index * 7;
-    return new Transform(
-      values[o],
+    return new Transform(values[o],
       values[o + 1],
       values[o + 2],
       values[o + 3],
       values[o + 4],
       values[o + 5],
-      values[o + 6]
-    );
+      values[o + 6]);
   }
 
   static function indexIn(map:Map<String, Int>, id:String):Int {

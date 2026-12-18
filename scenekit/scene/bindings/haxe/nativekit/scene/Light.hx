@@ -29,10 +29,8 @@ class Light {
 
   @:allow(nativekit.scene.Scene) function setData(data:LightData):Void {
     ensureLive();
-    Scene.check(
-      NativeKitScene.nkscene_light_set_data(scene.nativeHandle(), value, data.nativeValue()),
-      "scene.setLightData"
-    );
+    Scene.check(NativeKitScene.nkscene_light_set_data(scene.nativeHandle(), value, data.nativeValue()),
+      "scene.setLightData");
   }
 
   function ensureLive():Void {

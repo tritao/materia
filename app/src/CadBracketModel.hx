@@ -35,13 +35,11 @@ class CadBracketModel implements CadSessionModel {
   final holeSketch:ConstrainedSketchFeature;
   final filletFeature:FilletFeature;
 
-  function new(
-    document:Document,
-    anchorX:Float,
-    anchorZ:Float,
-    holeSketch:ConstrainedSketchFeature,
-    filletFeature:FilletFeature
-  ) {
+  function new(document:Document,
+      anchorX:Float,
+      anchorZ:Float,
+      holeSketch:ConstrainedSketchFeature,
+      filletFeature:FilletFeature) {
     this.document = document;
     this.anchorX = anchorX;
     this.anchorZ = anchorZ;
@@ -128,15 +126,11 @@ class CadBracketModel implements CadSessionModel {
     return result;
   }
 
-  public function faceFingerprint(index:Int):TopologyFingerprint return CadModelTopology.faceFingerprint(
-    document.result(),
-    index
-  );
+  public function faceFingerprint(index:Int):TopologyFingerprint return CadModelTopology.faceFingerprint(document.result(),
+    index);
 
-  public function remapFace(fingerprint:TopologyFingerprint):Int return CadModelTopology.remapFace(
-    document.result(),
-    fingerprint
-  );
+  public function remapFace(fingerprint:TopologyFingerprint):Int return CadModelTopology.remapFace(document.result(),
+    fingerprint);
 
   public function sceneDimensions():CadModelDimensions return {
     width: document.parameter(WIDTH).valueIn("m"),
@@ -183,11 +177,10 @@ class CadBracketModel implements CadSessionModel {
       var authoredCenter:Null<SketchPoint> = null;
       for (point in holeSketch.sketch().points()) if (point.id == "hole-center") authoredCenter = point;
       if (authoredCenter == null
-        || authoredCenter.x != center.x || authoredCenter.y != center.y) holeSketch.replacePoint(new SketchPoint(
-          "hole-center",
-          center.x,
-          center.y
-        ));
+        || authoredCenter.x != center.x
+        || authoredCenter.y != center.y) holeSketch.replacePoint(new SketchPoint("hole-center",
+        center.x,
+        center.y));
       document.recompute();
       transaction.commit();
     } catch (error:Dynamic) {
@@ -211,11 +204,10 @@ class CadBracketModel implements CadSessionModel {
       var authoredCenter:Null<SketchPoint> = null;
       for (point in holeSketch.sketch().points()) if (point.id == "hole-center") authoredCenter = point;
       if (authoredCenter == null
-        || authoredCenter.x != center.x || authoredCenter.y != center.y) holeSketch.replacePoint(new SketchPoint(
-          "hole-center",
-          center.x,
-          center.y
-        ));
+        || authoredCenter.x != center.x
+        || authoredCenter.y != center.y) holeSketch.replacePoint(new SketchPoint("hole-center",
+        center.x,
+        center.y));
       document.recompute();
       transaction.commit();
     } catch (error:Dynamic) {
@@ -245,10 +237,8 @@ class CadBracketModel implements CadSessionModel {
     }
   }
 
-  public function collisionBoundsFor(source:Shape):CadCollisionBounds return CadCollisionBounds.fromKernelBounds(
-    source.bounds(),
-    CadSceneGeometry.METRES_PER_MILLIMETRE
-  );
+  public function collisionBoundsFor(source:Shape):CadCollisionBounds return CadCollisionBounds.fromKernelBounds(source.bounds(),
+    CadSceneGeometry.METRES_PER_MILLIMETRE);
 
   public function tessellationSeconds():Float return lastTessellationSeconds;
 
@@ -257,7 +247,7 @@ class CadBracketModel implements CadSessionModel {
   public function exportStep(path:String):Void document.result().exportStep(path);
 
   static function bracketProfile(width:Float,
-    height:Float, wall:Float, anchorX:Float, anchorZ:Float):ConstrainedSketch {
+      height:Float, wall:Float, anchorX:Float, anchorZ:Float):ConstrainedSketch {
     var sketch = new ConstrainedSketch(Plane.XZ(), "mm");
     var points = [
       new SketchPoint("p0", anchorX, anchorZ),
@@ -268,11 +258,9 @@ class CadBracketModel implements CadSessionModel {
       new SketchPoint("p5", anchorX, anchorZ + height)
     ];
     for (point in points) sketch.addPoint(point);
-    for (index in 0...points.length) sketch.addEntity(SketchEntity.line(
-      "edge-" + index,
+    for (index in 0...points.length) sketch.addEntity(SketchEntity.line("edge-" + index,
       points[index].id,
-      points[(index + 1) % points.length].id
-    ));
+      points[(index + 1) % points.length].id));
     for (id in ["edge-0",
       "edge-2", "edge-4"]) sketch.addConstraint(SketchConstraint.horizontal("horizontal-" + id, id));
     for (id in ["edge-1", "edge-3", "edge-5"]) sketch.addConstraint(SketchConstraint.vertical("vertical-" + id, id));
@@ -285,7 +273,7 @@ class CadBracketModel implements CadSessionModel {
   }
 
   static function holeCenter(width:Float,
-    height:Float, wall:Float, anchorX:Float, anchorZ:Float): {x: Float, y: Float} {
+      height:Float, wall:Float, anchorX:Float, anchorZ:Float):{x:Float, y:Float} {
     var baseArea = width * wall;
     var webArea = wall * (height - wall);
     var totalArea = baseArea + webArea;
@@ -300,6 +288,7 @@ class CadBracketModel implements CadSessionModel {
   static function validateDimensions(width:Float, height:Float, depth:Float, wall:Float):Void {
     if (!Math.isFinite(width) || !Math.isFinite(height)
       || !Math.isFinite(depth) || !Math.isFinite(wall) || width <= wall * 2 || height <= wall * 2 || depth <= 0 || wall
-      <= 0) throw new ParametricError("Bracket width and height must exceed twice the wall thickness, and depth must be positive");
+      <= 0)
+      throw new ParametricError("Bracket width and height must exceed twice the wall thickness, and depth must be positive");
   }
 }

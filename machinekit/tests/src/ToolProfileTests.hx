@@ -42,15 +42,21 @@ class ToolProfileTests {
       }
       if (Math.abs(sum - 7) > 1e-9) throw "Convex pieces conserve section area";
     }
-    reject(
-      [new ToolProfilePoint(0, 0), new ToolProfilePoint(4, 4), new ToolProfilePoint(0, 4), new ToolProfilePoint(3, 0)],
-      "crossed outline"
-    );
+    reject([
+      new ToolProfilePoint(0, 0),
+      new ToolProfilePoint(4, 4),
+      new ToolProfilePoint(0, 4),
+      new ToolProfilePoint(3, 0)
+    ],
+      "crossed outline");
     reject([new ToolProfilePoint(0, 0), new ToolProfilePoint(1, 0), new ToolProfilePoint(2, 0)], "zero area");
-    reject(
-      [new ToolProfilePoint(0, 0), new ToolProfilePoint(1, 0), new ToolProfilePoint(1, 0), new ToolProfilePoint(0, 1)],
-      "duplicate point"
-    );
+    reject([
+      new ToolProfilePoint(0, 0),
+      new ToolProfilePoint(1, 0),
+      new ToolProfilePoint(1, 0),
+      new ToolProfilePoint(0, 1)
+    ],
+      "duplicate point");
     var collinear = new ToolProfilePolygon([
       new ToolProfilePoint(0, 0),
       new ToolProfilePoint(2, 0),
@@ -64,16 +70,14 @@ class ToolProfileTests {
       covered += triangle.area;
     }
     if (Math.abs(covered - 16) > 1e-9) throw "Collinear boundary keeps exact coverage";
-    reject(
-      [
-        new ToolProfilePoint(0, 0),
-        new ToolProfilePoint(4, 0),
-        new ToolProfilePoint(4, 4),
-        new ToolProfilePoint(2, 0),
-        new ToolProfilePoint(0, 4)
-      ],
-      "boundary touches another edge"
-    );
+    reject([
+      new ToolProfilePoint(0, 0),
+      new ToolProfilePoint(4, 0),
+      new ToolProfilePoint(4, 4),
+      new ToolProfilePoint(2, 0),
+      new ToolProfilePoint(0, 4)
+    ],
+      "boundary touches another edge");
     var prism = new ToolProfilePrism(new ToolProfilePolygon(points), 17, 117);
     var solid = prism.geometry();
     if (CadKit.shapeValidChecked(solid.shape.borrowHandle()) == 0) throw "Tool prism is invalid";
@@ -114,8 +118,7 @@ class ToolProfileTests {
     punchSolid.close();
     var badTangents = false;
     try {
-      var invalid = new PunchProfile(
-        "bad-tangent",
+      var invalid = new PunchProfile("bad-tangent",
         Straight,
         1,
         Math.PI / 2,
@@ -125,15 +128,13 @@ class ToolProfileTests {
           new ToolProfilePoint(tangentY, tangentZ),
           new ToolProfilePoint(1, 10),
           new ToolProfilePoint(-1, 10)
-        ])
-      );
+        ]));
     } catch (_:Dynamic) badTangents = true;
     if (!badTangents) throw "Punch accepted non-tangent sides";
     for (angle in [Math.PI / 6, 88 * Math.PI / 180, Math.PI / 2]) {
       var z = 1 - Math.sin(angle / 2), y = Math.cos(angle / 2);
       var top = y + (10 - z) * Math.tan(angle / 2);
-      var profile = new PunchProfile(
-        "cover-check",
+      var profile = new PunchProfile("cover-check",
         Straight,
         1,
         angle,
@@ -143,8 +144,7 @@ class ToolProfileTests {
           new ToolProfilePoint(y, z),
           new ToolProfilePoint(top, 10),
           new ToolProfilePoint(-top, 10)
-        ])
-      );
+        ]));
       for (error in [0.1, 0.01, 0.001]) {
         var cover = profile.collisionSection(error);
         var outline = cover.points();
@@ -250,13 +250,9 @@ class ToolProfileTests {
       var a = points[i], b = points[(i + 1) % points.length];
       var cross = (b.y - a.y) * (p.z - a.z) - (b.z - a.z) * (p.y - a.y);
       if (Math.abs(cross) < 1e-10 && p.y >= Math.min(a.y,
-        b.y) - 1e-10 && p.y <= Math.max(a.y, b.y) + 1e-10 && p.z >= Math.min(
-          a.z,
-          b.z
-        ) - 1e-10 && p.z <= Math.max(
-          a.z,
-          b.z
-        ) + 1e-10) return true;
+        b.y) - 1e-10 && p.y <= Math.max(a.y, b.y) + 1e-10 && p.z >= Math.min(a.z,
+        b.z) - 1e-10 && p.z <= Math.max(a.z,
+        b.z) + 1e-10) return true;
       if ((a.z > p.z) != (b.z > p.z)) {
         var crossing = a.y + (p.z - a.z) * (b.y - a.y) / (b.z - a.z);
         if (p.y < crossing) contained = !contained;

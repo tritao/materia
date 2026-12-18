@@ -13,10 +13,9 @@ import machinekit.power.DcVoltage;
 /** eRob 110 V6 rev D: drawing dimensions, bolt patterns, ratio rows, joint limits and effort, encoder, 48 V bus. */
 class ErobActuatorTests {
   static function check(condition:Bool, message:String):Void if (!condition) throw 'eRob: $message';
-  static function near(a:Null<Float>, b:Float, message:String, tolerance:Float = 1e-6):Void check(
-    a != null && Math.isFinite(a) && Math.abs(a - b) <= tolerance,
-    '$message: $a != $b'
-  );
+  static function near(a:Null<Float>, b:Float, message:String,
+      tolerance:Float = 1e-6):Void check(a != null && Math.isFinite(a) && Math.abs(a - b) <= tolerance,
+    '$message: $a != $b');
   static function fails(run:() -> Void, message:String):Void {
     var failed = false;
     try run() catch (_:Dynamic) failed = true;
@@ -40,8 +39,13 @@ class ErobActuatorTests {
   }
 
   static function ratioRows():Void {
-    var expected:Array<Array<Float>> = [[50, 127, 72, 51, 242, 60], [80, 178, 113, 82, 332, 37.5], [100, 204, 140, 87, 369, 30],
-      [120, 217, 140, 87, 395, 25], [160, 229, 140, 87, 408, 18.75]];
+    var expected:Array<Array<Float>> = [
+      [50, 127, 72, 51, 242, 60],
+      [80, 178, 113, 82, 332, 37.5],
+      [100, 204, 140, 87, 369, 30],
+      [120, 217, 140, 87, 395, 25],
+      [160, 229, 140, 87, 408, 18.75]
+    ];
     check(D.ratios().length == 5, "five ratios");
     for (e in expected) {
       var r = D.row(Std.int(e[0]));
@@ -66,7 +70,8 @@ class ErobActuatorTests {
   static function dimensions():Void {
     var plain = new ErobActuatorPart(new ComponentValues().setBoolean("brake", false));
     var braked = new ErobActuatorPart();
-    var out = new ErobActuatorPart(new ComponentValues().setToken("variant", ErobActuatorPart.OUTPUT).setBoolean("brake", false));
+    var out = new ErobActuatorPart(new ComponentValues().setToken("variant",
+      ErobActuatorPart.OUTPUT).setBoolean("brake", false));
     var housing = plain.geometry(), pilot = out.geometry(), envelope = plain.geometry(Envelope);
     var hb = housing.shape.bounds(), ob = pilot.shape.bounds();
     near(hb.get_max().get_x(), 55, "body radius");
@@ -78,7 +83,8 @@ class ErobActuatorTests {
     check(housing.solidCount() == 1 && pilot.solidCount() == 1, "one solid each");
     check(housing.volume() < envelope.volume(), "preview inside envelope");
     // The hollow bore is Ø18 through both.
-    near(plain.geometry(Envelope).volume(), Math.PI * (55 * 55 - 9 * 9) * (D.BODY_LENGTH - D.REAR_SPIGOT_HEIGHT + ErobActuatorPart.SEAT_Z)
+    near(plain.geometry(Envelope).volume(),
+      Math.PI * (55 * 55 - 9 * 9) * (D.BODY_LENGTH - D.REAR_SPIGOT_HEIGHT + ErobActuatorPart.SEAT_Z)
       + Math.PI * (42.5 * 42.5 - 81) * D.REAR_SPIGOT_HEIGHT, "envelope volume", 1);
     near(D.BODY_LENGTH, 80.2, "body length");
     near(D.OVERALL_LENGTH, 83.6, "length with connectors");
@@ -94,7 +100,8 @@ class ErobActuatorTests {
   }
 
   static function boltPatterns():Void {
-    var housing = new ErobActuatorPart(), out = new ErobActuatorPart(new ComponentValues().setToken("variant", ErobActuatorPart.OUTPUT));
+    var housing = new ErobActuatorPart(),
+      out = new ErobActuatorPart(new ComponentValues().setToken("variant", ErobActuatorPart.OUTPUT));
     var fixed = [for (c in housing.connectors()) if (StringTools.startsWith(c.name, "fixedBolt")) c];
     var output = [for (c in out.connectors()) if (StringTools.startsWith(c.name, "outputBolt")) c];
     check(fixed.length == 16 && output.length == 12, "16 fixed and 12 output bolts");
@@ -116,12 +123,15 @@ class ErobActuatorTests {
   }
 
   static function cutouts():Void {
-    var housing = new ErobActuatorPart(), out = new ErobActuatorPart(new ComponentValues().setToken("variant", ErobActuatorPart.OUTPUT));
-    check(housing.toolSpecs().length == 1 && housing.toolSpecs()[0].name == "mountingCutout", "housing exposes mountingCutout");
+    var housing = new ErobActuatorPart(),
+      out = new ErobActuatorPart(new ComponentValues().setToken("variant", ErobActuatorPart.OUTPUT));
+    check(housing.toolSpecs().length == 1 && housing.toolSpecs()[0].name == "mountingCutout",
+      "housing exposes mountingCutout");
     check(out.toolSpecs().length == 1 && out.toolSpecs()[0].name == "mountingCutout", "output exposes mountingCutout");
     var seat = housing.mountingCutout(), b = seat.shape.bounds();
     check(seat.solidCount() == 1, "seat tool is one solid");
-    near(b.get_min().get_z() + 0.1, ErobActuatorPart.SEAT_Z - D.POCKET_DEPTH_MIN, "pocket is 8 deep behind the front face");
+    near(b.get_min().get_z() + 0.1, ErobActuatorPart.SEAT_Z - D.POCKET_DEPTH_MIN,
+      "pocket is 8 deep behind the front face");
     near(b.get_max().get_z() - 0.1, -1, "bore stops 1 mm below the output face (running gap)");
     check(b.get_max().get_x() > 55 && b.get_max().get_x() < 55.5, "pocket Ø110 plus clearance");
     fails(() -> housing.mountingCutout(7), "a pocket under 8 mm is rejected");
@@ -168,7 +178,8 @@ class ErobActuatorTests {
     var export = new cadkit.modeling.AssemblyModel();
     a.addTo(export, "");
     var encoders = export.definition().encoders;
-    if (encoders == null || encoders.length != 1) throw "eRob: encoder recorded on the joint: " + (encoders == null ? "null" : Std.string(encoders.length));
+    if (encoders == null || encoders.length != 1) throw "eRob: encoder recorded on the joint: "
+      + (encoders == null ? "null" : Std.string(encoders.length));
     check(encoders[0].joint == "A" && encoders[0].kind == "absolute", "absolute output encoder on A");
     near(encoders[0].counts, 1048576, "20-bit output encoder");
     var errors = PrecisionErrors.of(a.housing).all();
@@ -191,15 +202,20 @@ class ErobActuatorTests {
     near(need.ratedPower, 723, "rated power");
     check(need.regenerates, "regenerates to the bus");
     a.housing.checkSupply(new PowerSupply(new DcVoltage(48), new DcCurrent(20)).outputRating("power1"));
-    fails(() -> a.housing.checkSupply(new PowerSupply(new DcVoltage(24), new DcCurrent(40)).outputRating("power1")), "24 V supply rejected");
-    fails(() -> a.housing.checkSupply(new PowerSupply(new DcVoltage(48), new DcCurrent(5)).outputRating("power1")), "240 W supply rejected");
-    fails(() -> new ErobActuatorPart(new ComponentValues().setToken("variant", ErobActuatorPart.OUTPUT)).busRequirement("power"), "output side has no bus");
-    check(new ErobActuatorPart(new ComponentValues().setToken("bus", "CANopen")).port("bus").name == "bus", "CANopen variant has the bus port");
+    fails(() -> a.housing.checkSupply(new PowerSupply(new DcVoltage(24), new DcCurrent(40)).outputRating("power1")),
+      "24 V supply rejected");
+    fails(() -> a.housing.checkSupply(new PowerSupply(new DcVoltage(48), new DcCurrent(5)).outputRating("power1")),
+      "240 W supply rejected");
+    fails(() -> new ErobActuatorPart(new ComponentValues().setToken("variant",
+      ErobActuatorPart.OUTPUT)).busRequirement("power"), "output side has no bus");
+    check(new ErobActuatorPart(new ComponentValues().setToken("bus", "CANopen")).port("bus").name == "bus",
+      "CANopen variant has the bus port");
   }
 
   /** The flange as a host sees it, the output-referred winding, the integrated amplifier, the optional stop and acceleration, the brake once entered. */
   static function hostFaceAndDrive():Void {
-    var housing = new ErobActuatorPart(), output = new ErobActuatorPart(new ComponentValues().setToken("variant", ErobActuatorPart.OUTPUT));
+    var housing = new ErobActuatorPart(),
+      output = new ErobActuatorPart(new ComponentValues().setToken("variant", ErobActuatorPart.OUTPUT));
     var face = housing.mountingFace(), outFace = output.mountingFace();
     if (face == null || outFace == null) throw "eRob: both sides present a mounting face";
     var cut = face.tool(8);
@@ -224,21 +240,27 @@ class ErobActuatorTests {
 
   static function unpublished():Void {
     var bare = new ErobActuatorPart();
-    check(bare.momentRating() == null && bare.bearingStiffness() == null && bare.brakeHoldingTorque() == null, "unpublished values stay unset");
+    check(bare.momentRating() == null && bare.bearingStiffness() == null && bare.brakeHoldingTorque() == null,
+      "unpublished values stay unset");
     var list = bare.unpublishedInputs();
     check(list.length == 3, "three unpublished inputs with a brake");
     for (i in list) check(i.basis == Assumed && i.value == null, "unpublished input is Assumed and empty: " + i.name);
-    var set = new ErobActuatorPart(new ComponentValues().setNumber("momentRating", 120).setNumber("brakeHoldingTorque", 60));
+    var set = new ErobActuatorPart(new ComponentValues().setNumber("momentRating", 120).setNumber("brakeHoldingTorque",
+      60));
     near(set.momentRating(), 120, "assumed moment rating");
     near(set.brakeHoldingTorque(), 60, "assumed holding torque");
     check(set.unpublishedInputs()[0].reason.indexOf("Assumed") == 0, "assumption carries its label");
-    near(new ErobActuator(100, 20, true, "A", new ComponentValues().setNumber("brakeHoldingTorque", 60)).actuator("x").holdingTorque, 60, "holding torque reaches the actuator");
-    check(new ErobActuatorPart(new ComponentValues().setBoolean("brake", false)).unpublishedInputs().length == 2, "no brake, no holding torque input");
-    fails(() -> new ErobActuatorPart(new ComponentValues().setBoolean("brake", false).setNumber("brakeHoldingTorque", 5)), "holding torque without brake rejected");
+    near(new ErobActuator(100, 20, true, "A", new ComponentValues().setNumber("brakeHoldingTorque",
+      60)).actuator("x").holdingTorque, 60, "holding torque reaches the actuator");
+    check(new ErobActuatorPart(new ComponentValues().setBoolean("brake", false)).unpublishedInputs().length == 2,
+      "no brake, no holding torque input");
+    fails(() -> new ErobActuatorPart(new ComponentValues().setBoolean("brake", false).setNumber("brakeHoldingTorque",
+      5)), "holding torque without brake rejected");
   }
 
   static function recipeRoundTrip():Void {
-    var part = new ErobActuatorPart(new ComponentValues().setToken("ratio", "120").setToken("encoderBits", "19").setBoolean("brake", false));
+    var part = new ErobActuatorPart(new ComponentValues().setToken("ratio", "120").setToken("encoderBits",
+      "19").setBoolean("brake", false));
     check(part.designation == "EROB110I-V6D-120-E19-EC", "designation " + part.designation);
     var rebuilt:ErobActuatorPart = cast part.componentType().create(part.values());
     check(rebuilt.designation == part.designation && rebuilt.ratio == 120, "recipe rebuilds the part");

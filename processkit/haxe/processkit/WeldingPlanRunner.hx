@@ -61,8 +61,7 @@ private class LatestReading implements WelderFeedback {
     powerW: 0.0
   };
 
-  public function new() {
-  }
+  public function new() {}
 
   public function reading():WeldReading return value;
 }
@@ -85,11 +84,9 @@ class WeldPlanning {
   public function checked(requested:WeldPlan, start:Array<Float>):processkit.WeldPathProblem.WeldPathSelection {
     var selected = WeldingPlanRunner.selectWeld(compiler, wrist, clearance, requested, start);
     var group = cast(compiler.solver, ManipulatorKinematics).manipulator;
-    var program = new WeldPathProgram(
-      selected.problem,
+    var program = new WeldPathProgram(selected.problem,
       selected.curves,
-      {arc: "station.arc", wireSpeed: "station.wire", voltage: "station.voltage"}
-    );
+      {arc: "station.arc", wireSpeed: "station.wire", voltage: "station.voltage"});
     var compiled = program.compile(compiler, group, start, haxe.Int64.ofInt(1), clearance);
     compiled.dispose();
     return selected;
@@ -166,60 +163,49 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
 
   /** The weld's complete motion, validated without arc outputs or robot submission. Exact stops match the process program. */
   static function compileWeld(compiler:ProgramCompiler,
-    wrist:WristLimits, planned:PlannedWeld, start:Array<Float>):motionkit.robot.CompiledProgram {
+      wrist:WristLimits, planned:PlannedWeld, start:Array<Float>):motionkit.robot.CompiledProgram {
     var plan = planned.plan;
-    var ops:Array<MotionOp> = [MotionOp.MoveJ(
-      MoveTarget.JointTarget(planned.entry.joints),
+    var ops:Array<MotionOp> = [MotionOp.MoveJ(MoveTarget.JointTarget(planned.entry.joints),
       new MotionOptions(),
-      Blend.ExactStop
-    )];
-    for (move in planned.entry.moves) ops.push(MotionOp.MoveL(
-      move,
+      Blend.ExactStop)];
+    for (move in planned.entry.moves) ops.push(MotionOp.MoveL(move,
       FRAME,
       APPROACH_SPEED,
       Blend.ExactStop,
-      OrientationPolicy.FreeAboutTool
-    ));
+      OrientationPolicy.FreeAboutTool));
     ops.push(MotionOp.MoveL(pose(plan.start()),
       FRAME, APPROACH_SPEED, Blend.ExactStop, OrientationPolicy.FreeAboutTool));
     if (plan.parameters.startDwell > 0) ops.push(MotionOp.Dwell(plan.parameters.startDwell));
-    ops.push(MotionOp.FollowPath(
-      new PosePath(FRAME, pathOf(plan, plan.parameters.travelSpeed, wrist, planned.styles)),
+    ops.push(MotionOp.FollowPath(new PosePath(FRAME, pathOf(plan, plan.parameters.travelSpeed, wrist, planned.styles)),
       FRAME,
       plan.parameters.travelSpeed,
-      []
-    ));
+      []));
     if (plan.parameters.craterDwell > 0) ops.push(MotionOp.Dwell(plan.parameters.craterDwell));
-    ops.push(MotionOp.MoveL(
-      along(pose(plan.stop()), plan.stop(), -LIFT),
+    ops.push(MotionOp.MoveL(along(pose(plan.stop()), plan.stop(), -LIFT),
       FRAME,
       Math.max(LIFT / plan.parameters.burnback, 0.01),
       Blend.ExactStop,
-      OrientationPolicy.FreeAboutTool
-    ));
+      OrientationPolicy.FreeAboutTool));
     ops.push(MotionOp.MoveL(planned.retreat, FRAME, APPROACH_SPEED, Blend.ExactStop, OrientationPolicy.FreeAboutTool));
     return compiler.compile(new MotionProgram(ops), start, haxe.Int64.ofInt(1));
   }
 
   /** The same complete-motion planner used by execution, without a robot or channel owner. */
   public static function planning(manipulator:KinematicGroup,
-    maxAcceleration:Float, ?clearance:ClearanceWorld):WeldPlanning {
-    return planningWithLimits(
-      manipulator,
+      maxAcceleration:Float, ?clearance:ClearanceWorld):WeldPlanning {
+    return planningWithLimits(manipulator,
       PlanningLimits.ofGroup(manipulator, new robotkit.model.SteadyLoads(), maxAcceleration),
-      clearance
-    );
+      clearance);
   }
 
   static function planningWithLimits(manipulator:KinematicGroup,
-    planning:PlanningLimits, ?clearance:ClearanceWorld):WeldPlanning {
+      planning:PlanningLimits, ?clearance:ClearanceWorld):WeldPlanning {
     var count = manipulator.group.count();
     planning.requireGroup(manipulator);
     var limits = planning.validation();
     var solver = new ManipulatorKinematics(manipulator, 1e-8);
     solver.preferTargetOrientation = true;
-    var compiler = new ProgramCompiler(
-      solver,
+    var compiler = new ProgramCompiler(solver,
       limits,
       FRAME,
       planning.velocity,
@@ -231,8 +217,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       0.2,
       PATH_TOLERANCE,
       0.02,
-      new IkTolerance(5e-5, 1e-3, 300, 0.03)
-    );
+      new IkTolerance(5e-5, 1e-3, 300, 0.03));
     compiler.planningAssumptions = planning.assumptions.copy();
     compiler.planCheck = planning.check();
     // Corner turns use the nearest rotary joints on the tool chain, in angular units.
@@ -245,15 +230,13 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       wristAcceleration = Math.min(wristAcceleration, planning.acceleration[joint]);
     }
     var wrist:WristLimits = {angularSpeed: wristSpeed, angularAcceleration: wristAcceleration};
-    var planner = new WeldPathPlanner(
-      compiler.solver,
+    var planner = new WeldPathPlanner(compiler.solver,
       compiler.ikTolerance,
       compiler.maxVelocity,
       wrist,
       clearance,
       compiler.perJointMaxJump,
-      function(planned, start) return compileWeld(compiler, wrist, planned, start)
-    );
+      function(planned, start) return compileWeld(compiler, wrist, planned, start));
     return new WeldPlanning(compiler, wrist, planner, clearance);
   }
 
@@ -261,15 +244,13 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
    * An arm's welding runner. `channels` are the torch's; `limits` supplies the drive-derived caps in joint order.
    * `clearance`, when given, is what the welds are planned to be clear of the work with (`WeldPathPlanner`).
    */
-  public static function create(
-    robot:Robot,
-    manipulator:KinematicGroup,
-    eventSource:Void -> {events: Array<FiredProcessEvent>, overflow: Bool},
-    channels:WelderChannels,
-    limits:PlanningLimits,
-    ?maxRestarts:Int = 3,
-    ?clearance:ClearanceWorld
-  ):WeldingPlanRunner {
+  public static function create(robot:Robot,
+      manipulator:KinematicGroup,
+      eventSource:Void-> {events:Array<FiredProcessEvent>, overflow:Bool},
+      channels:WelderChannels,
+      limits:PlanningLimits,
+      ?maxRestarts:Int = 3,
+      ?clearance:ClearanceWorld):WeldingPlanRunner {
     var checked = planningWithLimits(manipulator, limits, clearance);
     var count = manipulator.group.count();
     var compiler = checked.compiler;
@@ -282,24 +263,20 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     }
     // The program waits on the established arc, which the welder's reading says.
     var latest = new LatestReading();
-    var motion = new ManipulatorMotion(
-      robot,
+    var motion = new ManipulatorMotion(robot,
       compiler,
       function(channel) return channel == ARC_ESTABLISHED ? EventValue.Digital(latest.reading().arc) : null,
       eventSource,
-      indices
-    );
+      indices);
     return new WeldingPlanRunner(motion, channels, latest, maxRestarts, checked.wrist, clearance);
   }
 
   /** Up to three rotary drivers nearest the tool; work-positioner joints are excluded. */
   public static function wristJointIndices(manipulator:robotkit.manipulation.KinematicGroup):Array<Int> {
     var ids = [for (id in manipulator.jointIds()) Std.string(id)];
-    var path = robotkit.manipulation.KinematicGroup.walk(
-      manipulator.robot,
+    var path = robotkit.manipulation.KinematicGroup.walk(manipulator.robot,
       manipulator.rootLink,
-      manipulator.flangeLink
-    );
+      manipulator.flangeLink);
     path.reverse();
     var indices:Array<Int> = [];
     for (joint in path) {
@@ -314,16 +291,15 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
   }
 
   /** Over an existing motion, whose input wait reads the established arc from `latest`. */
-  function new(
-    motion:ManipulatorMotion,
-    channels:WelderChannels,
-    latest:LatestReading,
-    maxRestarts:Int,
-    wrist:WristLimits,
-    ?clearance:ClearanceWorld
-  ) {
+  function new(motion:ManipulatorMotion,
+      channels:WelderChannels,
+      latest:LatestReading,
+      maxRestarts:Int,
+      wrist:WristLimits,
+      ?clearance:ClearanceWorld) {
     if (motion == null || channels == null || latest == null || maxRestarts < 0 || wrist
-      == null) throw "WeldingPlanRunner needs motion, the torch's channels, a restart limit of zero or more, the wrist's limits";
+      == null)
+      throw "WeldingPlanRunner needs motion, the torch's channels, a restart limit of zero or more, the wrist's limits";
     this.wrist = wrist;
     this.clearance = clearance;
     this.motion = motion;
@@ -351,21 +327,17 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
   }
 
   /** Shared geometry and air policy for runtime and offline cell verification. */
-  public static function selectWeld(
-    compiler:ProgramCompiler,
-    wrist:WristLimits,
-    clearance:Null<ClearanceWorld>,
-    requested:WeldPlan,
-    start:Array<Float>,
-    ?configuration:motionkit.kinematics.SixAxisConfiguration
-  ):processkit.WeldPathProblem.WeldPathSelection {
-    var problem = new WeldPathProblem(
-      requested,
+  public static function selectWeld(compiler:ProgramCompiler,
+      wrist:WristLimits,
+      clearance:Null<ClearanceWorld>,
+      requested:WeldPlan,
+      start:Array<Float>,
+      ?configuration:motionkit.kinematics.SixAxisConfiguration):processkit.WeldPathProblem.WeldPathSelection {
+    var problem = new WeldPathProblem(requested,
       wrist,
       [for (_ in requested.segments) WeldCorner.AROUND],
       FRAME,
-      APPROACH_SPEED
-    );
+      APPROACH_SPEED);
     var best:Null<processkit.WeldPathProblem.WeldPathSelection> = null;
     var reasons:Array<String> = [];
     // A checked cell needs an air departure before another run can cross the
@@ -389,9 +361,9 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         for (direction in ranked) {
           try direction.cost = coarseCost(compiler,
             clearance, direction.problem, start, configuration, resolution) catch (error:Dynamic) {
-            direction.cost = Math.POSITIVE_INFINITY;
-            reasons.push(Std.string(error));
-          }
+              direction.cost = Math.POSITIVE_INFINITY;
+              reasons.push(Std.string(error));
+            }
           if (!Math.isFinite(direction.cost)) complete = false;
         }
         if (complete) break;
@@ -411,10 +383,8 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
             chosenIndex = direction.index;
           }
           if (best == null || selected.cost < cast(best,
-            processkit.WeldPathProblem.WeldPathSelection).cost || selected.cost == cast(
-              best,
-              processkit.WeldPathProblem.WeldPathSelection
-            ).cost && direction.index < bestIndex) {
+            processkit.WeldPathProblem.WeldPathSelection).cost || selected.cost == cast(best,
+            processkit.WeldPathProblem.WeldPathSelection).cost && direction.index < bestIndex) {
             best = selected;
             bestIndex = direction.index;
           }
@@ -438,7 +408,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
           selected: chosenIndex,
           audited: auditDirections,
           agrees: !auditDirections || chosen == null ? null : best != null && chosen.problem == best.problem,
-          airClearance : clearanceDistance
+          airClearance: clearanceDistance
         }));
       if (auditDirections && chosen != null && best != null
         && chosen.problem != best.problem) throw "Coarse weld direction differs from full two-direction selection";
@@ -457,22 +427,19 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     var group = cast(motion.compiler.solver, ManipulatorKinematics).manipulator;
     var began = Sys.time(), before = group.numericSolveCount();
     var program = new WeldPathProgram(problem, curves, channels);
-    var compiled = program.compile(
-      motion.compiler,
+    var compiled = program.compile(motion.compiler,
       group,
       startPositions(),
       motion.compilationPlanId(),
       clearance,
-      configuration
-    );
+      configuration);
     try {
       selectedProblem = problem;
       selectedProgram = program;
       selectedCompilation = compiled;
       var last = curves[curves.length - 1], checked = 0;
       for (curve in curves) checked += curve.q.length;
-      planned = new PlannedWeld(
-        problem.plan,
+      planned = new PlannedWeld(problem.plan,
         [],
         problem.cornerStyles(),
         new WeldEntry("globally selected joint entry", curves[0].q[0].copy(), []),
@@ -480,8 +447,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         "along the wire",
         checked,
         last.q[last.q.length - 1],
-        true
-      );
+        true);
       prepareWeld(problem.plan, problem.seam, problem.retreat);
       planningSeconds = Sys.time() - began;
       planningIkSolves = group.numericSolveCount() - before;
@@ -493,14 +459,12 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
 
   /** A sparse geometric ladder ranks directions without refinement or timing.
    * Fine selection still owns entry, drive and continuous-clearance acceptance. */
-  static function coarseCost(
-    compiler:ProgramCompiler,
-    clearance:Null<ClearanceWorld>,
-    problem:WeldPathProblem,
-    start:Array<Float>,
-    configuration:Null<motionkit.kinematics.SixAxisConfiguration>,
-    resolution:Float
-  ):Float {
+  static function coarseCost(compiler:ProgramCompiler,
+      clearance:Null<ClearanceWorld>,
+      problem:WeldPathProblem,
+      start:Array<Float>,
+      configuration:Null<motionkit.kinematics.SixAxisConfiguration>,
+      resolution:Float):Float {
     var began = Sys.time(), group = cast(compiler.solver, ManipulatorKinematics).manipulator;
     var inputs = selectionInputs(compiler, problem, start, configuration, resolution);
     var candidates = new motionkit.robot.CandidateProblem(group, inputs.request, inputs.sampling, true);
@@ -522,23 +486,19 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     }
     weights[weights.length - 1]++;
     var weighted:(Int,
-      motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = (sample, candidate) -> cost(
-        sample,
-        candidate
-      ) * weights[sample];
-    var contactAt:Array<Float> -> Bool = q -> problem.contact(compiler.solver.forward(q));
+      motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = (sample, candidate) -> cost(sample,
+      candidate) * weights[sample];
+    var contactAt:Array<Float>->Bool = q -> problem.contact(compiler.solver.forward(q));
     var selected = clearance == null ? motionkit.robot.StructuredLadder.search(candidates,
-      null, 0, weighted) : motionkit.robot.LazyCollisionLadder.selectWithChecks(
-        candidates,
-        q -> clearance.violation(q, contactAt(q)),
-        8,
-        (from, to) -> clearance.sweep(from, to, false, 0.02, null, contactAt, true),
-        null,
-        null,
-        weighted,
-        (from, to) -> entryFailure(compiler, clearance, problem, from, to),
-        q -> clearance.violation(q, false)
-      );
+      null, 0, weighted) : motionkit.robot.LazyCollisionLadder.selectWithChecks(candidates,
+      q -> clearance.violation(q, contactAt(q)),
+      8,
+      (from, to) -> clearance.sweep(from, to, false, 0.02, null, contactAt, true),
+      null,
+      null,
+      weighted,
+      (from, to) -> entryFailure(compiler, clearance, problem, from, to),
+      q -> clearance.violation(q, false));
     if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") Sys.println("PROCESS_PATH_COARSE_DIRECTION " + haxe.Json.stringify({
       samples: candidates.samples.length,
       resolution: resolution,
@@ -549,27 +509,23 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     return selected.cost;
   }
 
-  static function selectionInputs(
-    compiler:ProgramCompiler,
-    problem:WeldPathProblem,
-    start:Array<Float>,
-    configuration:Null<motionkit.kinematics.SixAxisConfiguration>,
-    resolution:Float
-  ): {
-    request: motionkit.kinematics.PathRequest,
-    sampling: motionkit.robot.CandidateProblem.CandidateSamplingOptions
-  } {
+  static function selectionInputs(compiler:ProgramCompiler,
+      problem:WeldPathProblem,
+      start:Array<Float>,
+      configuration:Null<motionkit.kinematics.SixAxisConfiguration>,
+      resolution:Float):{
+        request:motionkit.kinematics.PathRequest,
+        sampling:motionkit.robot.CandidateProblem.CandidateSamplingOptions
+      } {
     var solver = cast(compiler.solver, ManipulatorKinematics), group = solver.manipulator;
     var cartesian = Std.isOfType(motionkit.robot.BranchIk.of(group), motionkit.robot.CartesianAnalyticIk);
-    var request = problem.request(
-      start,
+    var request = problem.request(start,
       compiler.ikTolerance,
       compiler.perJointMaxJump,
       compiler.maxVelocity,
       resolution,
       compiler.maxAcceleration,
-      !cartesian
-    );
+      !cartesian);
     // Omitted ranges hold axes at the seed. Welds with a work positioner or
     // rail must search its physical range rather than freezing it there.
     var ranges:Array<motionkit.robot.ExternalAxisGrid.ExternalAxisRange> = [];
@@ -583,30 +539,25 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       var points = span == 0 ? 1 : Std.int(Math.ceil(span / (compiler.perJointMaxJump[joint] * 0.5))) + 1;
       ranges.push(new motionkit.robot.ExternalAxisGrid.ExternalAxisRange(joint, limits.lower, limits.upper, points));
     }
-    var sampling = new motionkit.robot.CandidateProblem.CandidateSamplingOptions(
-      8,
+    var sampling = new motionkit.robot.CandidateProblem.CandidateSamplingOptions(8,
       3,
       8,
       false,
       ranges,
       null,
-      configuration
-    );
+      configuration);
     return {request: request, sampling: sampling};
   }
 
-  static function selectProblem(
-    compiler:ProgramCompiler,
-    clearance:Null<ClearanceWorld>,
-    problem:WeldPathProblem,
-    start:Array<Float>,
-    configuration:Null<motionkit.kinematics.SixAxisConfiguration>
-  ):processkit.WeldPathProblem.WeldPathSelection {
+  static function selectProblem(compiler:ProgramCompiler,
+      clearance:Null<ClearanceWorld>,
+      problem:WeldPathProblem,
+      start:Array<Float>,
+      configuration:Null<motionkit.kinematics.SixAxisConfiguration>):processkit.WeldPathProblem.WeldPathSelection {
     var solver = cast(compiler.solver, ManipulatorKinematics), group = solver.manipulator;
     var inputs = selectionInputs(compiler, problem, start, configuration, WeldPathPlanner.STEP);
     var request = inputs.request, sampling = inputs.sampling;
-    return problem.selectWithCost(
-      group,
+    return problem.selectWithCost(group,
       request,
       sampling,
       clearance,
@@ -615,26 +566,21 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       null,
       null,
       0,
-      solver
-    );
+      solver);
   }
 
-  static function entryFailure(
-    compiler:ProgramCompiler,
-    clearance:Null<ClearanceWorld>,
-    problem:WeldPathProblem,
-    from:Array<Float>,
-    to:Array<Float>
-  ):Null<ClearanceViolation> {
+  static function entryFailure(compiler:ProgramCompiler,
+      clearance:Null<ClearanceWorld>,
+      problem:WeldPathProblem,
+      from:Array<Float>,
+      to:Array<Float>):Null<ClearanceViolation> {
     var entry = compiler.generateEntry(from, to);
     try {
-      var violation = clearance == null ? null : motionkit.robot.TrajectoryClearance.violation(
-        clearance,
+      var violation = clearance == null ? null : motionkit.robot.TrajectoryClearance.violation(clearance,
         entry,
         false,
         0.01,
-        q -> problem.contact(compiler.solver.forward(q))
-      );
+        q -> problem.contact(compiler.solver.forward(q)));
       entry.dispose();
       return violation;
     } catch (error:Dynamic) {
@@ -666,17 +612,14 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     if (parameters.craterDwell > 0) exit.push(MotionOp.Dwell(parameters.craterDwell));
     exit.push(MotionOp.SetOutput(channels.wireSpeed, EventValue.Analog(0.0)));
     if (parameters.burnback > 0) {
-      exit.push(MotionOp.MoveL(
-        along(stop, plan.stop(), -LIFT),
+      exit.push(MotionOp.MoveL(along(stop, plan.stop(), -LIFT),
         FRAME,
         Math.max(LIFT / parameters.burnback, 0.01),
         Blend.ExactStop,
-        OrientationPolicy.FreeAboutTool
-      ));
+        OrientationPolicy.FreeAboutTool));
     }
     exit.push(MotionOp.SetOutput(channels.arc, EventValue.Digital(false)));
-    var recipe = new ProcessRecipe(
-      travel * 0.5,
+    var recipe = new ProcessRecipe(travel * 0.5,
       travel * 2.0,
       travel,
       0.0,
@@ -688,8 +631,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       FeedChangePolicy.Reject,
       new ProcessEngagement(entry, exit, recoveryEntry),
       APPROACH_SPEED,
-      PREPARE_TIMEOUT
-    );
+      PREPARE_TIMEOUT);
     var device = new WelderProcessDevice(outputs, latest, channels, {voltage: parameters.voltage});
     var process = new ProcessRun(recipe, seam, device, channels.wireSpeed, motion.session);
     current = process;
@@ -782,14 +724,12 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         var began = Sys.time(), before = group.numericSolveCount();
         var curves = selectProblem(motion.compiler, clearance, problem, stopped, configuration).curves;
         var program = new WeldPathProgram(problem, curves, channels, process.interruptedAt);
-        var compiled = program.compile(
-          motion.compiler,
+        var compiled = program.compile(motion.compiler,
           group,
           stopped,
           motion.compilationPlanId(),
           clearance,
-          configuration
-        );
+          configuration);
         if (selectedCompilation != null) selectedCompilation.dispose();
         selectedProgram = program;
         selectedCompilation = compiled;
@@ -820,17 +760,16 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
   function pastPath():Bool {
     if (selectedActive) return switch selectedProgram.progress(selectedCompilation,
       motion.progress(), motion.completed).phase {
-      case FillingCrater | BurningBack | Retreating | Complete:
-        true;
-      default:
-        false;
-    };
+        case FillingCrater | BurningBack | Retreating | Complete:
+          true;
+        default:
+          false;
+      };
     return false;
   }
 
   function fail(message:String):Void {
-    try motion.abort() catch (_:Dynamic) {
-    }
+    try motion.abort() catch (_:Dynamic) {}
     releaseSelected();
     failureMessage = message;
     phase = Failed;
@@ -862,43 +801,37 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
    * limits (`WeldCorner`), and a corner takes at most `WeldCorner.SHARE` of a segment.
    */
   public static function pathOf(plan:WeldPlan,
-    travel:Float, wrist:WristLimits, styles:Array<Int>):Array<PosePrimitive> {
+      travel:Float, wrist:WristLimits, styles:Array<Int>):Array<PosePrimitive> {
     var segments = plan.segments;
     var primitives:Array<PosePrimitive> = [];
-    function waypoint(point:Vec3, rotation:Quat):PoseWaypoint return new PoseWaypoint(
-      new Pose3(point.x, point.y, point.z, rotation.x, rotation.y, rotation.z, rotation.w),
+    function waypoint(point:Vec3, rotation:Quat):PoseWaypoint return new PoseWaypoint(new Pose3(point.x, point.y,
+      point.z, rotation.x, rotation.y, rotation.z, rotation.w),
       PATH_TOLERANCE,
-      0.01
-    );
-    function line(from:Vec3, fromRotation:Quat, to:Vec3, toRotation:Quat):Void primitives.push(new PoseLine(
-      waypoint(from, fromRotation),
+      0.01);
+    function line(from:Vec3, fromRotation:Quat, to:Vec3,
+        toRotation:Quat):Void primitives.push(new PoseLine(waypoint(from, fromRotation),
       waypoint(to, toRotation),
       OrientationPolicy.FreeAboutTool,
       0.1,
-      travel
-    ));
+      travel));
     /** A stretch of a turn from `r1` to `r2` of `angle` radians, taking it from fraction `s0` to `s1`, in steps of at most TURN_STEP radians. */
-    function turn(
-      from:Vec3,
-      to:Vec3,
-      r1:Quat,
-      r2:Quat,
-      s0:Float,
-      s1:Float,
-      angle:Float,
-      travelA:Vec3,
-      travelB:Vec3,
-      style:Int
-    ):Void {
+    function turn(from:Vec3,
+        to:Vec3,
+        r1:Quat,
+        r2:Quat,
+        s0:Float,
+        s1:Float,
+        angle:Float,
+        travelA:Vec3,
+        travelB:Vec3,
+        style:Int):Void {
       var steps = Std.int(Math.max(1.0, Math.ceil(angle * (s1 - s0) / TURN_STEP)));
       for (step in 0...steps) {
         var f0 = step / steps, f1 = (step + 1) / steps;
-        line(
-          from.add(to.sub(from).scale(f0)),
+        line(from.add(to.sub(from).scale(f0)),
           WeldCorner.orientationAt(r1, r2, s0 + (s1 - s0) * f0, travelA, travelB, style),
           from.add(to.sub(from).scale(f1)),
-          WeldCorner.orientationAt(r1, r2, s0 + (s1 - s0) * f1, travelA, travelB, style)
-        );
+          WeldCorner.orientationAt(r1, r2, s0 + (s1 - s0) * f1, travelA, travelB, style));
       }
     }
     var progress = 0.0;
@@ -920,8 +853,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       if (before) {
         // The second half of the turn from the segment before.
         var end = a.add(direction.scale(rampIn));
-        turn(
-          a,
+        turn(a,
           end,
           segments[index - 1].stop.rotation,
           startRotation,
@@ -930,15 +862,13 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
           beforeAngle,
           directionOf(segments[index - 1]),
           direction,
-          styles[index]
-        );
+          styles[index]);
         from = end;
       }
       var until = after ? b.sub(direction.scale(rampOut)) : b;
       if (until.sub(from).norm() > 1e-6) line(from, startRotation, until, stopRotation);
       // The first half of the turn to the segment after.
-      if (after) turn(
-        until,
+      if (after) turn(until,
         b,
         stopRotation,
         segments[index + 1].start.rotation,
@@ -947,8 +877,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         afterAngle,
         direction,
         directionOf(segments[index + 1]),
-        styles[index + 1]
-      );
+        styles[index + 1]);
       var weave = plan.parameters.weave;
       if (weave != null && weave.amplitude > 0.0) {
         var open = segment.open;
@@ -964,8 +893,8 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
   }
 
   /** The unit direction a segment runs in. */
-  static function directionOf(segment:WeldSegment):Vec3 return segment
-    .stop.translation.sub(segment.start.translation).normalized();
+  static function directionOf(segment:WeldSegment):Vec3 return segment.stop.translation.sub(segment.start.translation)
+    .normalized();
 
   static function pose(frame:Transform3):Pose3 {
     var t = frame.translation, r = frame.rotation;
@@ -975,14 +904,12 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
   /** `from` moved `distance` metres along its +Z, the wire. */
   static function along(from:Pose3, frame:Transform3, distance:Float):Pose3 {
     var wire = frame.rotation.rotate(new Vec3(0.0, 0.0, 1.0));
-    return new Pose3(
-      from.x + wire.x * distance,
+    return new Pose3(from.x + wire.x * distance,
       from.y + wire.y * distance,
       from.z + wire.z * distance,
       from.qx,
       from.qy,
       from.qz,
-      from.qw
-    );
+      from.qw);
   }
 }

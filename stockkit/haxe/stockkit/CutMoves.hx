@@ -27,18 +27,14 @@ class CutMoves {
           var tool = frame.tool();
           if (tool == null) continue;
           var origin = frame.setup.workOrigin;
-          moves.push(new CutMove(
-            tool,
-            Path(GeometryOffset.translate(
-              geometry,
-              [origin.x - stockOrigin.x, origin.y - stockOrigin.y, origin.z - stockOrigin.z + frame.tipShift()]
-            )),
+          moves.push(new CutMove(tool,
+            Path(GeometryOffset.translate(geometry,
+            [origin.x - stockOrigin.x, origin.y - stockOrigin.y, origin.z - stockOrigin.z + frame.tipShift()])),
             kind,
             index,
-            provenance
-          ));
+            provenance));
         case MachineMove(Rapid, _, _, _, _), MachineMove(Link, _, _, _, _), MachineMove(Retract, _, _, _, _):
-          // Machine travel does not remove stock in the current work setup.
+        // Machine travel does not remove stock in the current work setup.
         case MachineMove(_, _, _, _, _):
           throw "stock simulation needs a setup transform for machine-coordinate cuts";
         case _:

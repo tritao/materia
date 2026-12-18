@@ -27,8 +27,7 @@ import sys.FileSystem;
 import sys.io.File;
 
 private class FailingReloadScript implements SetupScript {
-  public function new() {
-  }
+  public function new() {}
   public function reference():String return TwoRobotSetupScript.REFERENCE;
   public function version():Int return 2;
   public function evaluate(output:ScriptedSetup):Void throw "deliberate setup failure";
@@ -53,37 +52,27 @@ class ScriptedSetupTests {
     var setup = session.openScript(TwoRobotSetupScript.REFERENCE);
     check(setup.sensors.configuredRobotIds().length == 2, "script creates two stable robots");
     var lidar:Sensor = setup.sensors.selected();
-    check(
-      lidar != null && lidar.frame != null && lidar.frame.link.id == "arm",
-      "script attaches LiDAR to its articulated link"
-    );
+    check(lidar != null && lidar.frame != null && lidar.frame.link.id == "arm",
+      "script attaches LiDAR to its articulated link");
     var ownership:ScriptOwnership = session.scriptOwnership;
-    check(
-      ownership != null && ownership.document == session.document
+    check(ownership != null && ownership.document == session.document
       && setup.scene.document == session.document && setup.sensors.document == session.document,
-      "script overrides, scene and sensors share the project history instance"
-    );
-    check(
-      ownership != null && ownership.sensorRateOrigin(setup.sensors.robotId, lidar.id) == "script",
-      "inspector reports the script value origin"
-    );
+      "script overrides, scene and sensors share the project history instance");
+    check(ownership != null && ownership.sensorRateOrigin(setup.sensors.robotId, lidar.id) == "script",
+      "inspector reports the script value origin");
     ownership.setOverridesEnabled(true);
     ownership.setSensorRate(setup.sensors.robotId, lidar.id, 33.0);
     check(session.document.undo(), "project undo reaches the script sensor override");
     var undoneOverride = session.refreshScriptOverrides();
     var restoredSensor:Sensor = undoneOverride.sensors.selected();
-    check(
-      restoredSensor != null && restoredSensor.updateRate != 33.0,
-      "undo rematerializes the script baseline without its last override"
-    );
+    check(restoredSensor != null && restoredSensor.updateRate != 33.0,
+      "undo rematerializes the script baseline without its last override");
     check(session.document.redo(), "project redo restores the script sensor override");
     var overridden = session.refreshScriptOverrides();
     var overriddenLidar:Sensor = overridden.sensors.selected();
-    check(
-      overriddenLidar.updateRate == 33.0 && ownership.sensorRateOrigin(overridden.sensors.robotId,
+    check(overriddenLidar.updateRate == 33.0 && ownership.sensorRateOrigin(overridden.sensors.robotId,
       overriddenLidar.id) == "override",
-      "stable-ID sensor rate override materializes independently of script data"
-    );
+      "stable-ID sensor rate override materializes independently of script data");
     var sensorTarget = overridden.sensors.robotId + "/" + overriddenLidar.id;
     ownership.setOverride(sensorTarget, "noiseStddev", "number", 0.125);
     ownership.setOverride(sensorTarget, "rayCount", "integer", 17);
@@ -100,33 +89,23 @@ class ScriptedSetupTests {
     var retainedScene = session.scene;
     var retainedGeneration = session.generation;
     overridden = session.refreshScriptOverrides();
-    check(
-      session.scene == retainedScene && session.generation == retainedGeneration,
-      "script override refresh retains the scene and editor generation"
-    );
+    check(session.scene == retainedScene && session.generation == retainedGeneration,
+      "script override refresh retains the scene and editor generation");
     overriddenLidar = overridden.sensors.selected();
     var obstacle = overridden.scene.records()[0];
     var overriddenFrame:robotkit.model.Frame = cast overriddenLidar.frame;
-    check(
-      overriddenLidar.noiseStddev == 0.125
+    check(overriddenLidar.noiseStddev == 0.125
       && overriddenLidar.rayCount == 17 && overriddenLidar.maxRange == 8.5 && overriddenLidar.startAngleRadians == -1.2
       && overriddenLidar.fieldOfViewRadians == 2.4 && overriddenFrame != null && overriddenFrame.position[0] == 0.6,
-      "typed sensor and mount overrides materialize"
-    );
+      "typed sensor and mount overrides materialize");
     check(overridden.sensors.robotPosition("materia/robot")[0] == -2.0, "stable robot pose override materializes");
-    check(
-      obstacle.width == 1.0 && obstacle.height == 1.5 && !obstacle.collisionEnabled,
-      "typed environment overrides materialize"
-    );
-    check(
-      overridden.backend == ApplicationSimulation.DETERMINISTIC && overridden.timestep == 0.02,
-      "typed simulation overrides materialize"
-    );
-    check(
-      ownership.origin(sensorTarget,
+    check(obstacle.width == 1.0 && obstacle.height == 1.5 && !obstacle.collisionEnabled,
+      "typed environment overrides materialize");
+    check(overridden.backend == ApplicationSimulation.DETERMINISTIC && overridden.timestep == 0.02,
+      "typed simulation overrides materialize");
+    check(ownership.origin(sensorTarget,
       "noiseStddev") == "override" && ownership.origin(sensorTarget, "noiseSeed") == "script",
-      "origin is reported per property"
-    );
+      "origin is reported per property");
 
     if (!FileSystem.exists("build")) FileSystem.createDirectory("build");
     var directory = "build/scripted-setup-" + Std.random(100000000);
@@ -134,68 +113,47 @@ class ScriptedSetupTests {
     var path = directory + "/scene.materia";
     session.save(path);
     var encoded:Dynamic = Json.parse(File.getContent(path));
-    check(
-      haxe.crypto.Sha256.encode("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-      "script content hash matches SHA-256 known vector"
-    );
-    check(
-      app.ScriptCanonicalJson.encode({b: 1, a: 2}) == app.ScriptCanonicalJson.encode({a: 2, b: 1}),
-      "script content identity ignores object key order"
-    );
+    check(haxe.crypto.Sha256.encode("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "script content hash matches SHA-256 known vector");
+    check(app.ScriptCanonicalJson.encode({b: 1, a: 2}) == app.ScriptCanonicalJson.encode({a: 2, b: 1}),
+      "script content identity ignores object key order");
     var identity:Dynamic = Reflect.field(encoded, "script");
-    check(
-      Reflect.field(identity, "packageId") == "materia.examples" && Reflect.field(identity,
-      "sourceSha256") == SetupScriptRegistry.TWO_ROBOT_SOURCE_SHA256 && StringTools.trim(Reflect.field(
-        identity,
-        "configurationSha256"
-      )).length == 64,
-      "script documents persist package, source, and configuration identities"
-    );
+    check(Reflect.field(identity, "packageId") == "materia.examples" && Reflect.field(identity,
+      "sourceSha256") == SetupScriptRegistry.TWO_ROBOT_SOURCE_SHA256 && StringTools.trim(Reflect.field(identity,
+      "configurationSha256")).length == 64,
+      "script documents persist package, source, and configuration identities");
     var encodedObjects:Array<Dynamic> = Reflect.field(encoded, "objects");
-    check(
-      encodedObjects.length == 0 && Reflect.field(encoded, "sensors") == null,
-      "script document saves a reference and overrides without an editable configuration copy"
-    );
+    check(encodedObjects.length == 0 && Reflect.field(encoded, "sensors") == null,
+      "script document saves a reference and overrides without an editable configuration copy");
     var reopened = new ProjectDocumentSession();
     reopened.open(path);
     var reopenedLidar:Sensor = reopened.sensors.selected();
-    check(
-      reopened.scriptOwnership != null && reopenedLidar.updateRate == 33.0
+    check(reopened.scriptOwnership != null && reopenedLidar.updateRate == 33.0
       && reopenedLidar.noiseStddev == 0.125 && reopened.scene.records()[0].width == 1.0,
-      "typed script overrides survive reopen"
-    );
-    check(
-      reopenedLidar.frame != null
+      "typed script overrides survive reopen");
+    check(reopenedLidar.frame != null
       && reopenedLidar.frame.link.id == "arm" && reopenedLidar.frame.position[0] == 0.6 && reopenedLidar.rayCount == 17,
-      "scripted sensor identity, link mount, and ray count survive reopen"
-    );
+      "scripted sensor identity, link mount, and ray count survive reopen");
     var incompatible:Dynamic = Json.parse(File.getContent(path));
-    Reflect.setField(
-      Reflect.field(incompatible, "script"),
+    Reflect.setField(Reflect.field(incompatible, "script"),
       "configurationSha256",
-      "0000000000000000000000000000000000000000000000000000000000000000"
-    );
+      "0000000000000000000000000000000000000000000000000000000000000000");
     var incompatiblePath = directory + "/incompatible.materia";
     File.saveContent(incompatiblePath, Json.stringify(incompatible));
     reopened.open(incompatiblePath);
     var mismatchLidar:Sensor = reopened.sensors.selected();
-    check(
-      reopened.scriptOwnership != null
+    check(reopened.scriptOwnership != null
       && reopened.scriptOwnership.identityMismatch != null && mismatchLidar.updateRate == 33.0,
-      "script identity mismatch stays open with a diagnostic and valid overrides"
-    );
+      "script identity mismatch stays open with a diagnostic and valid overrides");
 
     var legacy = '{"format":"materia.scene","version":2,"objects":[],"sensors":null,"script":{'
       + '"reference":"${TwoRobotSetupScript.REFERENCE}","version":1,"overridesEnabled":true,'
       + '"overrides":[{"targetId":"$sensorTarget","property":"updateRate","value":44.0}]}}';
     var migrated:app.ScriptOwnershipRecord = cast SceneCodec.decodeScript(legacy);
-    check(
-      migrated.overrideVersion == ScriptOwnership.OVERRIDE_VERSION && migrated.overrides[0].kind == "number",
-      "legacy numeric overrides migrate to the versioned typed contract"
-    );
+    check(migrated.overrideVersion == ScriptOwnership.OVERRIDE_VERSION && migrated.overrides[0].kind == "number",
+      "legacy numeric overrides migrate to the versioned typed contract");
 
-    var stale = new ScriptOwnership(
-      TwoRobotSetupScript.REFERENCE,
+    var stale = new ScriptOwnership(TwoRobotSetupScript.REFERENCE,
       {
         reference: TwoRobotSetupScript.REFERENCE,
         version: 1,
@@ -207,17 +165,12 @@ class ScriptedSetupTests {
           kind: "number",
           encodedValue: "7"
         }]
-      }
-    );
+      });
     var staleSetup = stale.materialize();
-    check(
-      stale.diagnostics.length == 1 && stale.diagnostics[0].indexOf("deleted-sensor") >= 0,
-      "deleted stable IDs are reported without applying an override elsewhere"
-    );
-    check(
-      stale.removeStaleOverrides() && stale.staleOverrides.length == 0,
-      "stale overrides can be explicitly removed with undo history"
-    );
+    check(stale.diagnostics.length == 1 && stale.diagnostics[0].indexOf("deleted-sensor") >= 0,
+      "deleted stable IDs are reported without applying an override elsewhere");
+    check(stale.removeStaleOverrides() && stale.staleOverrides.length == 0,
+      "stale overrides can be explicitly removed with undo history");
     staleSetup.scene.dispose();
     staleSetup.sensors.dispose();
     stale.dispose();
@@ -228,20 +181,16 @@ class ScriptedSetupTests {
     simulation.setBackend(ownership.backend());
     simulation.setTimestep(ownership.timestep());
     check(simulation.rebuild(session.sensors, session.scene), "script configuration rebuilds headlessly");
-    check(
-      simulation.backend == ApplicationSimulation.MUJOCO && simulation.timestep == 0.01,
-      "headless instantiation reproduces the script simulation settings"
-    );
+    check(simulation.backend == ApplicationSimulation.MUJOCO && simulation.timestep == 0.01,
+      "headless instantiation reproduces the script simulation settings");
     var recordingPath = directory + "/scripted.mcap";
     var writer = new McapRobotRecording(recordingPath, 1024 * 1024, false);
     for (index in 0...9) simulation.step();
     var observed = simulation.snapshot();
     for (robotId in ["materia/robot", "materia/robot-b"]) {
       var robot = observed.robot(robotId);
-      check(
-        robot != null && world.robot(robotId).streams().latestFrames().length == 3,
-        "scripted robots publish all configured sensors"
-      );
+      check(robot != null && world.robot(robotId).streams().latestFrames().length == 3,
+        "scripted robots publish all configured sensors");
       if (robot != null) {
         writer.recordSnapshot(robot);
         for (frame in world.robot(robotId).streams().latestFrames()) writer.recordSensor(robotId, frame);
@@ -257,32 +206,23 @@ class ScriptedSetupTests {
         var expected = world.robot(robotId).streams().latestFrames();
         var actual = replay.streams().latestFrames();
         check(actual.length == expected.length, "MCAP replay preserves the scripted sensor count");
-        for (index in 0...expected.length) check(
-          actual[index].sensorId == expected[index].sensorId && actual[index].linkId == expected[index].linkId
-          && actual[index].mountPosition.get(0) == expected[index].mountPosition.get(0) && haxe.Int64.compare(
-            actual[index].sequence,
-            expected[index].sequence
-          ) == 0 && haxe.Int64.compare(
-            actual[index].sourceTimestampNs,
-            expected[index].sourceTimestampNs
-          ) == 0 && actual[index].values.length == expected[index].values.length,
-          "MCAP replay preserves sensor IDs, owning links, mounts, and measurements"
-        );
-        for (index in 0...expected.length) for (sample in 0...expected[index].values.length) check(
-          actual[index].values.get(sample) == expected[index].values.get(sample),
-          "MCAP replay preserves each scripted sensor measurement"
-        );
+        for (index in 0...expected.length) check(actual[index].sensorId == expected[index].sensorId
+          && actual[index].linkId == expected[index].linkId
+          && actual[index].mountPosition.get(0) == expected[index].mountPosition.get(0)
+          && haxe.Int64.compare(actual[index].sequence,
+          expected[index].sequence) == 0 && haxe.Int64.compare(actual[index].sourceTimestampNs,
+          expected[index].sourceTimestampNs) == 0 && actual[index].values.length == expected[index].values.length,
+          "MCAP replay preserves sensor IDs, owning links, mounts, and measurements");
+        for (index in 0...expected.length) for (sample in 0...expected[index].values.length)
+          check(actual[index].values.get(sample) == expected[index].values.get(sample),
+          "MCAP replay preserves each scripted sensor measurement");
       }
       var liveAdapter = world.robot(robotId);
-      check(
-        liveAdapter != null && new WorldBehaviorRunner(new HoldJointBehavior(0, 0.25)).update(liveAdapter) == 1,
-        "scripted behavior produces a command from live simulation observations"
-      );
-      check(
-        new WorldBehaviorRunner(new HoldJointBehavior(0,
+      check(liveAdapter != null && new WorldBehaviorRunner(new HoldJointBehavior(0, 0.25)).update(liveAdapter) == 1,
+        "scripted behavior produces a command from live simulation observations");
+      check(new WorldBehaviorRunner(new HoldJointBehavior(0,
         0.25)).update(replay) == 1 && replay.generatedCommands.commands.length == 1 && loaded.commands.length == 0,
-        "the same behavior consumes replay observations without altering historical commands"
-      );
+        "the same behavior consumes replay observations without altering historical commands");
       replay.close();
     }
     var keepRecording = Sys.getEnv("MATERIA_KEEP_SCRIPT_MCAP") == "1";
@@ -294,22 +234,16 @@ class ScriptedSetupTests {
     }
     simulation.start();
     var generation = session.generation;
-    SetupScriptRegistry.register(
-      TwoRobotSetupScript.REFERENCE,
+    SetupScriptRegistry.register(TwoRobotSetupScript.REFERENCE,
       function() return new FailingReloadScript(),
-      SetupScriptRegistry.identity(TwoRobotSetupScript.REFERENCE)
-    );
+      SetupScriptRegistry.identity(TwoRobotSetupScript.REFERENCE));
     var failed = false;
     try session.reloadScript() catch (_:Dynamic) failed = true;
-    check(
-      failed && session.generation == generation && simulation.isRunning(),
-      "failed reload preserves both published configuration and running simulation"
-    );
-    SetupScriptRegistry.register(
-      TwoRobotSetupScript.REFERENCE,
+    check(failed && session.generation == generation && simulation.isRunning(),
+      "failed reload preserves both published configuration and running simulation");
+    SetupScriptRegistry.register(TwoRobotSetupScript.REFERENCE,
       function() return new TwoRobotSetupScript(),
-      SetupScriptRegistry.identity(TwoRobotSetupScript.REFERENCE)
-    );
+      SetupScriptRegistry.identity(TwoRobotSetupScript.REFERENCE));
 
     simulation.dispose();
     world.close();
@@ -337,10 +271,8 @@ class ScriptedSetupTests {
     check(sensorPanel != null && sensorPanel.resolved != null, "Sensors pane is laid out");
     var sensorBounds:ResolvedLayoutItem = cast sensorPanel.resolved;
     var sensorRight = sensorBounds.x + sensorBounds.width;
-    check(
-      checkTextFieldsFit(root, sensorRight, frame.width) >= 3,
-      "scripted scene property fields are present and fit the inspector"
-    );
+    check(checkTextFieldsFit(root, sensorRight, frame.width) >= 3,
+      "scripted scene property fields are present and fit the inspector");
     for (key in [
       "Reload script",
       "Enable overrides",
@@ -364,10 +296,8 @@ class ScriptedSetupTests {
     check(ownership.overridesEnabled, "inspector enables stable-ID overrides");
     click(editor, frame, "Rate +1 Hz");
     var selected:Sensor = cast editor.sensors.selected();
-    check(
-      selected.updateRate == 21.0 && ownership.sensorRateOrigin("materia/robot", selected.id) == "override",
-      "inspector changes one scripted sensor rate"
-    );
+    check(selected.updateRate == 21.0 && ownership.sensorRateOrigin("materia/robot", selected.id) == "override",
+      "inspector changes one scripted sensor rate");
     click(editor, frame, "Apply");
     // Apply prepares on a worker; pump frames until the UI installs its completed candidate.
     var deadline = Sys.time() + 30;
@@ -376,22 +306,16 @@ class ScriptedSetupTests {
       editor.submit(frame);
       Sys.sleep(0.001);
     }
-    check(
-      !editor.openingProject() && editor.simulation.isActive() && editor.simulation.simulatedRobotIds().length == 2,
-      "inspector applies both scripted robots to the shared simulation: " + editor.simulation.error
-    );
+    check(!editor.openingProject() && editor.simulation.isActive() && editor.simulation.simulatedRobotIds().length == 2,
+      "inspector applies both scripted robots to the shared simulation: " + editor.simulation.error);
     click(editor, frame, "Run");
     check(editor.simulation.isRunning(), "inspector starts the scripted simulation");
     click(editor, frame, "Pause");
-    check(
-      editor.simulation.isActive() && !editor.simulation.isRunning(),
-      "inspector pause preserves the current simulation"
-    );
+    check(editor.simulation.isActive() && !editor.simulation.isRunning(),
+      "inspector pause preserves the current simulation");
     click(editor, frame, "Reset");
-    check(
-      editor.simulation.isActive() && !editor.simulation.isRunning(),
-      "inspector reset restores the simulation without returning to design mode"
-    );
+    check(editor.simulation.isActive() && !editor.simulation.isRunning(),
+      "inspector reset restores the simulation without returning to design mode");
     editor.dispose();
     fonts.dispose();
     if (Sys.getEnv("MATERIA_KEEP_INSPECTOR_WORKSPACE")
@@ -435,10 +359,8 @@ class ScriptedSetupTests {
     var count = 0;
     if (node.styleType == "text-field" && bounds != null && bounds.visible && bounds.width > 0) {
       var paneRight = bounds.x < sensorRight ? sensorRight : viewportWidth;
-      check(
-        bounds.x >= 0.0 && bounds.x + bounds.width <= paneRight + 0.01,
-        "scripted inspector field fits its pane: " + UiQuery.describe(node)
-      );
+      check(bounds.x >= 0.0 && bounds.x + bounds.width <= paneRight + 0.01,
+        "scripted inspector field fits its pane: " + UiQuery.describe(node));
       count++;
     }
     for (child in node.children) count += checkTextFieldsFit(child, sensorRight, viewportWidth);

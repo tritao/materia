@@ -36,21 +36,18 @@ typedef EndEffectorChangerRuntimeBundle = {
   var lock:ChangerLock;
   var selection:ToolRuntimeSelection;
   var transaction:ToolChangeTransaction;
-  var tools:Map<String,
-  EndEffectorRuntimeBundle>;
+  var tools:Map<String, EndEffectorRuntimeBundle>;
   var sensors:SimulatedToolSensorAdapter;
 }
 
 /** Build the mounted runtime and its output channels for one coupled EOAT. */
 class EndEffectorRuntimeBridge {
-  public static function toRuntime(
-    set:EndEffectorSet,
-    configurationId:String,
-    frameName:String,
-    controls:Array<EndEffectorControlBinding>,
-    ?state:AssemblyState,
-    ?sharedChangerLock:ChangerLock
-  ):ToolRuntime {
+  public static function toRuntime(set:EndEffectorSet,
+      configurationId:String,
+      frameName:String,
+      controls:Array<EndEffectorControlBinding>,
+      ?state:AssemblyState,
+      ?sharedChangerLock:ChangerLock):ToolRuntime {
     if (set == null || controls == null) throw "End effector set and control bindings are required";
     var configuration = set.configuration(configurationId);
     var gripper:Null<SimulatedGripper> = null;
@@ -83,16 +80,14 @@ class EndEffectorRuntimeBridge {
     if (sharedChangerLock != null
       && changerLock == null) throw 'End effector configuration "$configurationId" has no changer lock to share';
     var tool = EndEffectorBridge.toTool(configuration, frameName, state, configurationId + "/" + frameName);
-    var runtime = new ToolRuntime(
-      tool,
+    var runtime = new ToolRuntime(tool,
       gripper,
       vacuum,
       null,
       null,
       null,
       changerLock,
-      changerLock == null ? null : configurationId
-    );
+      changerLock == null ? null : configurationId);
     for (control in controls) switch control {
       case Gripper(channel, _, _, _):
         runtime.bindGripper(channel);
@@ -121,8 +116,7 @@ class EndEffectorRuntimeBridge {
         EndEffectorControlBinding.Driver(channel, direction, program, vacuum, member, port);
       case Arc(channel, member, controlPort):
         EndEffectorControlBinding.Arc(channel, member, controlPort);
-    }
-    ];
+    }];
     if (derived.grippers.length
       > 1) throw 'End effector configuration "$configurationId" has more than one physical gripper feedback channel';
     return {
@@ -133,13 +127,11 @@ class EndEffectorRuntimeBridge {
   }
 
   /** Build a runtime using only declarations on the coupled components. */
-  public static function toRuntimeFromDesign(
-    set:EndEffectorSet,
-    configurationId:String,
-    frameName:String,
-    ?state:AssemblyState,
-    ?sharedChangerLock:ChangerLock
-  ):EndEffectorRuntimeBundle {
+  public static function toRuntimeFromDesign(set:EndEffectorSet,
+      configurationId:String,
+      frameName:String,
+      ?state:AssemblyState,
+      ?sharedChangerLock:ChangerLock):EndEffectorRuntimeBundle {
     var bindings = deriveBindings(set, configurationId);
     return {
       runtime: toRuntime(set, configurationId, frameName, bindings.controls, state, sharedChangerLock),
@@ -148,20 +140,18 @@ class EndEffectorRuntimeBridge {
   }
 
   /** Build all CAD changer configurations; omitting the lock uses an in-memory simulation lock. */
-  public static function toChangerRuntimeFromDesign(
-    set:EndEffectorSet,
-    frameName:String,
-    initialToolId:String,
-    timestampNs:Int64,
-    maximumObservationAgeNs:Int64,
-    ?stateForTool:String -> Null<AssemblyState>,
-    ?sharedChangerLock:ChangerLock
-  ):EndEffectorChangerRuntimeBundle {
+  public static function toChangerRuntimeFromDesign(set:EndEffectorSet,
+      frameName:String,
+      initialToolId:String,
+      timestampNs:Int64,
+      maximumObservationAgeNs:Int64,
+      ?stateForTool:String->Null<AssemblyState>,
+      ?sharedChangerLock:ChangerLock):EndEffectorChangerRuntimeBundle {
     if (set == null || frameName == null || frameName.length == 0 || initialToolId == null
-      || initialToolId.length == 0 || timestampNs == null || maximumObservationAgeNs == null || Int64.compare(
-        maximumObservationAgeNs,
-        Int64.ofInt(0)
-      ) <= 0) throw "Changer runtime needs CAD, an initial tool, event time and a positive feedback-age limit";
+      || initialToolId.length == 0 || timestampNs == null || maximumObservationAgeNs == null
+      || Int64.compare(maximumObservationAgeNs,
+      Int64.ofInt(0)) <= 0)
+      throw "Changer runtime needs CAD, an initial tool, event time and a positive feedback-age limit";
     var ids = set.toolIds();
     if (ids.length < 2 || ids.indexOf(initialToolId)
       < 0) throw 'Changer runtime has no initial tool "$initialToolId" or fewer than two tools';
@@ -187,14 +177,10 @@ class EndEffectorRuntimeBridge {
       var bundle = toRuntimeFromDesign(set, id, frameName, state, lock);
       tools.set(id, bundle);
       runtimes.push(bundle.runtime);
-      if (bundle.bindings.vacuumSensorId != null) sensors.bindVacuumPressure(
-        bundle.runtime,
-        bundle.bindings.vacuumSensorId
-      );
-      if (bundle.bindings.gripperSensorId != null) sensors.bindGripperContact(
-        bundle.runtime,
-        bundle.bindings.gripperSensorId
-      );
+      if (bundle.bindings.vacuumSensorId != null) sensors.bindVacuumPressure(bundle.runtime,
+        bundle.bindings.vacuumSensorId);
+      if (bundle.bindings.gripperSensorId != null) sensors.bindGripperContact(bundle.runtime,
+        bundle.bindings.gripperSensorId);
     }
     var selected = tools.get(initialToolId);
     if (selected == null) throw 'Changer runtime lost initial tool "$initialToolId"';
@@ -205,14 +191,12 @@ class EndEffectorRuntimeBridge {
 
   /** Add the design's pressure sensor to a robot blueprint before simulation
    * creation. Its mount is expressed relative to the flange link. */
-  public static function addVacuumSensorToBlueprint(
-    set:EndEffectorSet,
-    configurationId:String,
-    blueprint:RobotRuntimeBlueprint,
-    flangeLinkIndex:Int,
-    ?flangeLinkId:String,
-    ?state:AssemblyState
-  ):RobotRuntimeSensorBlueprint {
+  public static function addVacuumSensorToBlueprint(set:EndEffectorSet,
+      configurationId:String,
+      blueprint:RobotRuntimeBlueprint,
+      flangeLinkIndex:Int,
+      ?flangeLinkId:String,
+      ?state:AssemblyState):RobotRuntimeSensorBlueprint {
     if (blueprint == null || flangeLinkIndex < 0
       || flangeLinkIndex >= blueprint.linkCount) throw "Vacuum sensor needs a valid robot flange link";
     var bindings = deriveBindings(set, configurationId);
@@ -237,15 +221,13 @@ class EndEffectorRuntimeBridge {
         var linkId = flangeLinkId
           != null ? flangeLinkId : mappedLinkId != null ? mappedLinkId : flangeLinkIndex == 0 ? "base_link" : null;
         if (linkId == null) throw "Robot blueprint has no flange link identity";
-        var sensor = new RobotRuntimeSensorBlueprint(
-          sensorId,
+        var sensor = new RobotRuntimeSensorBlueprint(sensorId,
           "tool_vacuum_kpa",
           sensorId,
           linkId,
           flangeLinkIndex,
           [frame.position.x, frame.position.y, frame.position.z],
-          [frame.quaternion.x, frame.quaternion.y, frame.quaternion.z, frame.quaternion.w]
-        );
+          [frame.quaternion.x, frame.quaternion.y, frame.quaternion.z, frame.quaternion.w]);
         blueprint.sensors.push(sensor);
         return sensor;
       }
@@ -255,22 +237,18 @@ class EndEffectorRuntimeBridge {
 
   /** Register declared pressure feedback on a selected runtime. */
   public static function bindSensors(selection:ToolRuntimeSelection,
-    bundle:EndEffectorRuntimeBundle):SimulatedToolSensorAdapter {
+      bundle:EndEffectorRuntimeBundle):SimulatedToolSensorAdapter {
     if (selection == null || bundle == null) throw "Tool selection and runtime are required";
     var adapter = new SimulatedToolSensorAdapter(selection);
-    if (bundle.bindings.vacuumSensorId != null) adapter.bindVacuumPressure(
-      bundle.runtime,
-      bundle.bindings.vacuumSensorId
-    );
-    if (bundle.bindings.gripperSensorId != null) adapter.bindGripperContact(
-      bundle.runtime,
-      bundle.bindings.gripperSensorId
-    );
+    if (bundle.bindings.vacuumSensorId != null) adapter.bindVacuumPressure(bundle.runtime,
+      bundle.bindings.vacuumSensorId);
+    if (bundle.bindings.gripperSensorId != null) adapter.bindGripperContact(bundle.runtime,
+      bundle.bindings.gripperSensorId);
     return adapter;
   }
 
   static function requireInlet(configuration:EndEffector,
-    instanceId:String, portName:String, allowed:Array<PortKind>):Void {
+      instanceId:String, portName:String, allowed:Array<PortKind>):Void {
     for (member in configuration.components()) if (member.id == instanceId) {
       var port = member.component.port(portName);
       if (port.role != PortRole.Consumer) throw 'Control port "$instanceId/$portName" must be a consumer';

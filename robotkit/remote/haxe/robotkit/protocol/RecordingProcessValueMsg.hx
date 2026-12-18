@@ -8,6 +8,5 @@ package robotkit.protocol;
   @:id(4) public var command:String;
   @:id(5) public var argument:Float;
 
-  public function new() {
-  }
+  public function new() {}
 }

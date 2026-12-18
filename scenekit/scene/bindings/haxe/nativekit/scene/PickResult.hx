@@ -7,7 +7,8 @@ class PickResult {
   final picked:nkscene_render_pick_result;
   final pickedNode:NodeId;
 
-  @:allow(nativekit.scene.SceneRenderer, nativekit.scene.SceneInteraction, nativekit.scene.SpatialIndex) private function new(picked:nkscene_render_pick_result) {
+  @:allow(nativekit.scene.SceneRenderer, nativekit.scene.SceneInteraction,
+    nativekit.scene.SpatialIndex) private function new(picked:nkscene_render_pick_result) {
     this.picked = picked;
     pickedNode = NodeId.fromNative(picked.get_node());
   }

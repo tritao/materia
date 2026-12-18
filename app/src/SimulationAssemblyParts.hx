@@ -22,14 +22,12 @@ class SimulationAssemblyPart implements robotkit.runtime.SimulationObjectFixture
   var fixedFollower:Null<nksim_joint>;
   final rigidRetentions:Map<Int, nativekit.sim.SimFixedJoint> = [];
 
-  public function new(
-    id:String,
-    simulation:Simulation,
-    center:Array<Float>,
-    pieces:Array<Array<Float>>,
-    part:Null<AssemblyPart>,
-    object:Null<SimObject>
-  ) {
+  public function new(id:String,
+      simulation:Simulation,
+      center:Array<Float>,
+      pieces:Array<Array<Float>>,
+      part:Null<AssemblyPart>,
+      object:Null<SimObject>) {
     if ((part == null) == (object == null)) throw "A simulated assembly part needs exactly one carrier";
     this.id = id;
     this.simulation = simulation;
@@ -39,15 +37,13 @@ class SimulationAssemblyPart implements robotkit.runtime.SimulationObjectFixture
     this.object = object;
   }
 
-  public function pose(): {position: Array<Float>, rotation: Array<Float>} {
+  public function pose():{position:Array<Float>, rotation:Array<Float>} {
     if (part != null) return AssemblyRobot.partPose(simulation, part);
     var body = object;
     if (body == null) throw 'Assembly occurrence "$id" lost its free-object carrier';
     var live = simulation.objectPose(body);
-    return AssemblyRobot.compose(
-      {position: [live.x, live.y, live.z], rotation: [live.qx, live.qy, live.qz, live.qw]},
-      AssemblyFrames.translation(-center[0], -center[1], -center[2])
-    );
+    return AssemblyRobot.compose({position: [live.x, live.y, live.z], rotation: [live.qx, live.qy, live.qz, live.qw]},
+      AssemblyFrames.translation(-center[0], -center[1], -center[2]));
   }
 
   /** Whether this exact free body overlaps an oriented volume, using SimKit's shape-level test. */
@@ -101,10 +97,16 @@ class SimulationAssemblyPart implements robotkit.runtime.SimulationObjectFixture
     }
     if (parent == null) throw 'Assembly occurrence "$id" lost its fastening carrier';
     var p = parent.position, q = parent.rotation;
-    var relative = AssemblyFrames.compose(
-      AssemblyFrames.inverse({x: p[0], y: p[1], z: p[2], qx: q[0], qy: q[1], qz: q[2], qw: q[3]}),
-      {x: world.x, y: world.y, z: world.z, qx: world.qx, qy: world.qy, qz: world.qz, qw: world.qw}
-    );
+    var relative = AssemblyFrames.compose(AssemblyFrames.inverse({
+      x: p[0],
+      y: p[1],
+      z: p[2],
+      qx: q[0],
+      qy: q[1],
+      qz: q[2],
+      qw: q[3]
+    }),
+      {x: world.x, y: world.y, z: world.z, qx: world.qx, qy: world.qy, qz: world.qz, qw: world.qw});
     var pose = new SimPose(relative.x, relative.y, relative.z, relative.qx, relative.qy, relative.qz, relative.qw);
     if (member != null) simulation.holdObjectOnLink(body, member.robotIndex, member.linkIndex, pose);
     else if (carrier != null) simulation.holdObjectOnObject(body, carrier, pose);
@@ -136,10 +138,8 @@ class SimulationAssemblyPart implements robotkit.runtime.SimulationObjectFixture
   /** Whether this occurrence's exact native carrier retains the fastened body. */
   public function carries(body:SimObject):Bool {
     var member = part, carrier = object;
-    if (member != null) return simulation.objectCarrier(body) == simulation.linkBody(
-      member.robotIndex,
-      member.linkIndex
-    );
+    if (member != null) return simulation.objectCarrier(body) == simulation.linkBody(member.robotIndex,
+      member.linkIndex);
     return carrier != null && simulation.objectCarrier(body) == simulation.objectBody(carrier);
   }
 
@@ -167,12 +167,10 @@ class SimulationAssemblyParts {
   final components:Map<String, materia.assembly.AssemblyDefinition.AssemblyComponentDefinition> = new Map();
   final cache:Map<String, SimulationAssemblyPart> = new Map();
 
-  public function new(
-    simulation:Simulation,
-    robots:Array<AssemblyRobot>,
-    objects:Array<GripObject>,
-    project:ProjectDocumentSession
-  ) {
+  public function new(simulation:Simulation,
+      robots:Array<AssemblyRobot>,
+      objects:Array<GripObject>,
+      project:ProjectDocumentSession) {
     this.simulation = simulation;
     this.robots = robots.copy();
     this.objects = objects;
@@ -222,14 +220,12 @@ class SimulationAssemblyParts {
     var parts = [for (robot in robots) for (part in robot.parts) if (part.id == id) part];
     var bodies = [for (entry in objects) if (entry.id == id) entry.object];
     if (parts.length + bodies.length != 1) throw 'No unique simulation carrier for "$id"';
-    var result = new SimulationAssemblyPart(
-      id,
+    var result = new SimulationAssemblyPart(id,
       simulation,
       [for (value in centre) value * physical.metresPerUnit],
       pieces,
       parts.length == 1 ? parts[0] : null,
-      bodies.length == 1 ? bodies[0] : null
-    );
+      bodies.length == 1 ? bodies[0] : null);
     cache.set(id, result);
     return result;
   }

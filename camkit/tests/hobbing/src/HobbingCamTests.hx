@@ -14,8 +14,8 @@ class HobbingCamTests {
     if (!ok) throw label;
   }
   static function near(a:Float,
-    b:Float, tol:Float, label:String):Void check(Math.abs(a - b) <= tol, '$label: $a vs $b');
-  static function rejects(f:Void -> Void, text:String):Void {
+      b:Float, tol:Float, label:String):Void check(Math.abs(a - b) <= tol, '$label: $a vs $b');
+  static function rejects(f:Void->Void, text:String):Void {
     var error = "";
     try {
       f();
@@ -24,12 +24,10 @@ class HobbingCamTests {
     }
     check(error.indexOf(text) >= 0, 'expected $text, got $error');
   }
-  static function make(spec:GearSpec):HobDesign return new HobDesign(
-    ConjugateRack.of(spec.profile()),
+  static function make(spec:GearSpec):HobDesign return new HobDesign(ConjugateRack.of(spec.profile()),
     1,
     32,
-    12
-  );
+    12);
   public static function main():Void {
     var spec = new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180)), hob = make(spec);
     var job = new HobbingJob(spec, hob, 40);
@@ -38,21 +36,21 @@ class HobbingCamTests {
     near(job.axialFeed, 0.5 * job.tableRpm / 60, 1e-12, "axial feed per work turn");
     check(job.passes.length == 1, "default full-depth cut");
     var pass = job.passes[0],
-      radius = spec.tipRadius(), R = hob.outsideDiameter / 2, D = pass.centreDistance, a = -hob.leadAngle;
-    near(
-      D,
+      radius = spec.tipRadius(),
+      R = hob.outsideDiameter / 2,
+      D = pass.centreDistance,
+      a = -hob.leadAngle;
+    near(D,
       spec.pitchRadius() + hob.pitchDiameter / 2 + spec.profileShift * spec.module,
       1e-12,
-      "finished centre distance"
-    );
+      "finished centre distance");
     var observedZ = 0.0, observedS = 0.0;
     // Independent continuous-cylinder boundary samples: recover actual Y, axial S and global Z.
     for (i in 0...10001) {
       var w = Math.max(-R, D - radius) + (Math.min(R, D + radius) - Math.max(-R, D - radius)) * i / 10000;
-      var boundY = Math.sqrt(Math.max(0, radius * radius - (D - w) * (D - w))), boundV = Math.sqrt(Math.max(
-        0,
-        R * R - w * w
-      ));
+      var boundY = Math.sqrt(Math.max(0, radius * radius - (D - w) * (D - w))),
+        boundV = Math.sqrt(Math.max(0,
+          R * R - w * w));
       for (y in [-boundY, boundY]) for (v in [-boundV, boundV]) {
         var S = (-y - v * Math.sin(a)) / Math.cos(a), z = S * Math.sin(a) - v * Math.cos(a);
         check(Math.abs(z) <= pass.engagement.overrun + 1e-8, "entry/exit cover cylinder engagement");
@@ -63,27 +61,21 @@ class HobbingCamTests {
     }
     near(observedZ, pass.engagement.overrun, 0.001, "overrun bound is tight, not an arbitrary allowance");
     near(observedS, pass.engagement.axialHalfSpan, 0.001, "active hob length bound is tight");
-    check(
-      pass.zStart + pass.engagement.overrun < 0 && pass.zEnd - pass.engagement.overrun > spec.faceWidth,
-      "clear at both ends"
-    );
+    check(pass.zStart + pass.engagement.overrun < 0 && pass.zEnd - pass.engagement.overrun > spec.faceWidth,
+      "clear at both ends");
     near(pass.seconds, pass.revolutions / job.tableRpm * 60, 1e-10, "nominal cycle from work revolutions");
     var plannedSeconds = 0.0;
-    var planned = Trajectory.generateStateToState(
-      [pass.zStart / 1000],
+    var planned = Trajectory.generateStateToState([pass.zStart / 1000],
       [0],
       [0],
       [pass.zEnd / 1000],
       [job.axialFeed / 1000],
       [0.2],
-      [5]
-    );
+      [5]);
     try {
       plannedSeconds = planned.durationSeconds();
-      check(
-        Math.abs(plannedSeconds / pass.seconds - 1) < 0.01,
-        "MotionKit planned cutting cycle agrees within one percent"
-      );
+      check(Math.abs(plannedSeconds / pass.seconds - 1) < 0.01,
+        "MotionKit planned cutting cycle agrees within one percent");
     } catch (e:Dynamic) {
       planned.dispose();
       throw e;
@@ -101,12 +93,10 @@ class HobbingCamTests {
     var crowned = new HobbingJob(spec, hob, 40, multi);
     check(crowned.passes.length == 2, "rough and finish passes");
     check(crowned.passes[0].centreDistance > crowned.passes[1].centreDistance, "infeed increases to finish");
-    near(
-      crowned.passes[1].tablePhase - crowned.passes[0].tablePhase,
+    near(crowned.passes[1].tablePhase - crowned.passes[0].tablePhase,
       -10 * Math.cos(hob.leadAngle) / spec.pitchRadius(),
       1e-12,
-      "shift retains tooth phase"
-    );
+      "shift retains tooth phase");
     near(crowned.crownAt(4), 0.02, 1e-12, "crown middle is thicker");
     near(crowned.crownAt(0), 0, 1e-12, "crown vanishes at ends");
     multi.crown = 0.03;
@@ -117,47 +107,48 @@ class HobbingCamTests {
     var doubleStart = new HobbingJob(spec, doubleHob, 40);
     near(doubleStart.tableRpm, 2 * job.tableRpm, 1e-12, "multi-start hob sets work speed");
     var shiftedSpec = new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180), false, 0.2);
-    near(
-      new HobbingJob(shiftedSpec, hob, 40).passes[0].centreDistance,
+    near(new HobbingJob(shiftedSpec, hob, 40).passes[0].centreDistance,
       D + 0.06,
       1e-12,
-      "profile shift changes finished radial setting"
-    );
-    rejects(() -> {new HobbingJob(new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180), true), hob, 40);
+      "profile shift changes finished radial setting");
+    rejects(() -> {
+      new HobbingJob(new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180), true), hob, 40);
     }, "external spur");
-    rejects(() -> {new HobbingJob(new GearSpec(0.5, 200, 8, new Involute(20 * Math.PI / 180)), hob, 40);
+    rejects(() -> {
+      new HobbingJob(new GearSpec(0.5, 200, 8, new Involute(20 * Math.PI / 180)), hob, 40);
     }, "matching normal");
     multi.shifts = [0, 20];
-    rejects(() -> {new HobbingJob(spec, hob, 40, multi);
+    rejects(() -> {
+      new HobbingJob(spec, hob, 40, multi);
     }, "Hob too short");
-    rejects(() -> {new HobbingJob(spec, hob, 10);
+    rejects(() -> {
+      new HobbingJob(spec, hob, 10);
     }, "Hob too short");
     var bad = new HobbingSettings();
     bad.depths = [job.fullDepth / 2];
-    rejects(() -> {new HobbingJob(spec, hob, 40, bad);
+    rejects(() -> {
+      new HobbingJob(spec, hob, 40, bad);
     }, "full tooth depth");
-    var limits = new HobbingLimits(
-      new Point3(30, -10, -10),
+    var limits = new HobbingLimits(new Point3(30, -10, -10),
       new Point3(100, 10, 60),
       -Math.PI / 12,
       Math.PI / 12,
       8000,
-      120
-    );
+      120);
     limits.check(job);
     check(true, "reference job fits HB6 travel and spindle limits");
-    rejects(() -> {new HobbingLimits(new Point3(30, -10, 0), new Point3(100, 10, 60), -1, 1, 8000, 120).check(job);
+    rejects(() -> {
+      new HobbingLimits(new Point3(30, -10, 0), new Point3(100, 10, 60), -1, 1, 8000, 120).check(job);
     }, "Z position");
-    rejects(() -> {new HobbingLimits(new Point3(0, -20, -20), new Point3(100, 20, 60), -1, 1, 2000, 120).check(job);
+    rejects(() -> {
+      new HobbingLimits(new Point3(0, -20, -20), new Point3(100, 20, 60), -1, 1, 2000, 120).check(job);
     }, "Hob spindle overspeed");
     var binding = new MachineBinding("hobber-axes", "X", "Y", "Z", 0.02, new ToolpathChannels("", "hob"));
     binding.spindleJointId = "spindle/B";
     binding.gearJointIds = ["X", "Y", "Z", "swivel/A", "spindle/B", "table/C"];
     binding.gearFollowers = ["table/C"];
-    for (id in ["spindle/B", "table/C"]) binding.gearEncoders.set(
-      id,
-      {latencyNs: 1000000, quantum: 2 * Math.PI / 8388608, loopHz: 4000}
-    );
+    for (id in ["spindle/B", "table/C"]) binding.gearEncoders.set(id,
+      {latencyNs: 1000000, quantum: 2 * Math.PI / 8388608, loopHz: 4000});
     var lowered = new ToolpathLowering(binding).lower(job.program.ops), program = lowered.program;
     if (program == null) throw "missing lowered hobbing program";
     var feedFound = false, infeedFound = false, tiltFound = false, gearFound = false, stopFound = false;
@@ -177,28 +168,22 @@ class HobbingCamTests {
         stopFound = true;
       case _:
     }
-    check(
-      feedFound && infeedFound && tiltFound && gearFound && stopFound,
-      "CAM lowers to motion, gearbox and measured spindle barriers"
-    );
+    check(feedFound && infeedFound && tiltFound && gearFound && stopFound,
+      "CAM lowers to motion, gearbox and measured spindle barriers");
     // Compile the actual lowered program, including absolute A/C positions from nonzero starts.
     var m = new robotkit.model.RobotModel("hobbing logical axes"), base = m.addLink(new robotkit.model.Link("base"));
     for (id in binding.gearJointIds) {
       var link = m.addLink(new robotkit.model.Link(id + " link"));
-      var joint = m.addJoint(new robotkit.model.Joint(
-        id,
+      var joint = m.addJoint(new robotkit.model.Joint(id,
         id == "X" || id == "Y" || id == "Z" ? robotkit.model.JointType.Prismatic : robotkit.model.JointType.Continuous,
         base,
-        link
-      ));
+        link));
       joint.limits = new robotkit.model.JointLimits(-1, 1, 1, 10, 2);
     }
     var axes = [for (id in ["X", "Y", "Z"]) new motionkit.axis.MotionAxisBlueprint(id, [id], -1, 1, 1, 2, 0)];
-    var blueprint = new motionkit.robot.MotionSystemBlueprint(
-      m,
+    var blueprint = new motionkit.robot.MotionSystemBlueprint(m,
       new robotkit.runtime.RobotRuntimeBlueprint(1, 6, 7),
-      axes
-    );
+      axes);
     var solver = new motionkit.robot.AxisKinematics(blueprint, "X", "Y", "Z");
     var validation = new motionkit.trajectory.ValidationLimits(6, haxe.Int64.ofInt(1), haxe.Int64.ofInt(0));
     for (j in 0...6) {
@@ -207,15 +192,13 @@ class HobbingCamTests {
       validation.acceleration(j, 2);
       validation.jerk(j, 10);
     }
-    var compiler = new motionkit.robot.ProgramCompiler(
-      solver,
+    var compiler = new motionkit.robot.ProgramCompiler(solver,
       validation,
       "hobber-axes",
       [for (_ in 0...6) 1.0],
       [for (_ in 0...6) 2.0],
       [for (_ in 0...6) 10.0],
-      motionkit.robot.StartTolerances.uniform(6, 0.00001, 0.01, 0.01)
-    );
+      motionkit.robot.StartTolerances.uniform(6, 0.00001, 0.01, 0.01));
     var compiled = compiler.compile(program, [0.06, 0.0, 0.0, 0.2, 0.0, 0.7], haxe.Int64.ofInt(1));
     var cuttingPlans = 0;
     try {
@@ -227,10 +210,8 @@ class HobbingCamTests {
             var q = plan.evaluate(plan.durationSeconds).positions;
             near(q[3], -hob.leadAngle, 1e-9, "planned cut retains absolute tilt");
             near(q[5], pass.tablePhase, 1e-9, "planned cut retains additive table phase");
-            check(
-              Math.abs(plan.durationSeconds / pass.seconds - 1) < 0.01,
-              "complete lowered cut plans to nominal work-revolution time"
-            );
+            check(Math.abs(plan.durationSeconds / pass.seconds - 1) < 0.01,
+              "complete lowered cut plans to nominal work-revolution time");
           case _:
         }
       }
@@ -250,12 +231,12 @@ class HobbingCamTests {
     }
     check(crownError <= multi.crownChordTolerance / 2 + 1e-9, "crown chords leave half tolerance for blending");
     var wrong = new MachineBinding("work", "X", "Y", "Z", 0.02, new ToolpathChannels(""));
-    rejects(() -> {new ToolpathLowering(wrong).lower([
-      FeedPerRevolution("C", "Z", 0.001, Provenance.cam(0)),
-      Move(Cut, Line(new Point3(0, 0, 0), new Point3(0, 0, 0.01)), 0.001, 0, Provenance.cam(0))
-    ]);
+    rejects(() -> {
+      new ToolpathLowering(wrong).lower([
+        FeedPerRevolution("C", "Z", 0.001, Provenance.cam(0)),
+        Move(Cut, Line(new Point3(0, 0, 0), new Point3(0, 0, 0.01)), 0.001, 0, Provenance.cam(0))
+      ]);
     }, "active spindle");
-    Sys
-      .println('Hobbing CAM: $assertions assertions passed; overrun ${pass.engagement.overrun} mm per end, ${pass.revolutions} work turns, ${pass.seconds} s nominal, $plannedSeconds s S-curve');
+    Sys.println('Hobbing CAM: $assertions assertions passed; overrun ${pass.engagement.overrun} mm per end, ${pass.revolutions} work turns, ${pass.seconds} s nominal, $plannedSeconds s S-curve');
   }
 }

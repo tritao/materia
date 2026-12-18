@@ -20,41 +20,35 @@ class ExtrudeFeature extends Feature {
   public final reversed:Bool;
   public final symmetric:Bool;
 
-  public function new(
-    source:Feature,
-    xValue:Float,
-    yValue:Float,
-    zValue:Float,
-    amountValue:Null<Float> = null,
-    reversed:Bool = false,
-    symmetric:Bool = false
-  ) {
+  public function new(source:Feature,
+      xValue:Float,
+      yValue:Float,
+      zValue:Float,
+      amountValue:Null<Float> = null,
+      reversed:Bool = false,
+      symmetric:Bool = false) {
     super();
     this.source = source;
     // Components may be zero; the native operation rejects only a zero vector.
     x = new Parameter(this, "extrude.x", xValue, -1.0e300);
     y = new Parameter(this, "extrude.y", yValue, -1.0e300);
     z = new Parameter(this, "extrude.z", zValue, -1.0e300);
-    amount = amountValue == null ? null : new Parameter(
-      this,
+    amount = amountValue == null ? null : new Parameter(this,
       "extrude.amount",
       amountValue,
       0,
       false,
       1e300,
-      ParameterKind.Length
-    );
+      ParameterKind.Length);
     this.reversed = reversed;
     this.symmetric = symmetric;
   }
 
-  public static function along(
-    source:Feature,
-    amount:Float,
-    direction:Vector,
-    reversed:Bool = false,
-    symmetric:Bool = false
-  ):ExtrudeFeature {
+  public static function along(source:Feature,
+      amount:Float,
+      direction:Vector,
+      reversed:Bool = false,
+      symmetric:Bool = false):ExtrudeFeature {
     var unit = direction.normalized();
     return new ExtrudeFeature(source, unit.x, unit.y, unit.z, amount, reversed, symmetric);
   }

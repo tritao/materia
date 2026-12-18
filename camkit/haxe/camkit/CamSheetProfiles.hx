@@ -8,14 +8,12 @@ import cadkit.units.LengthUnits;
 /** Rectangular MachineKit sheet blanks as CNC profile inputs. */
 class CamSheetProfiles {
   /** SR10 exact part boundaries are mm; CAM placement and cutting coordinates are metres. */
-  public static function fromDxf(
-    part:cadkit.drawing.DxfContours.DxfPart,
-    surfaceZMetres:Float = 0.0,
-    chordToleranceMetres:Float = 0.00005
-  ): {
-    outer: CamContour,
-    holes: Array<CamContour>
-  } {
+  public static function fromDxf(part:cadkit.drawing.DxfContours.DxfPart,
+      surfaceZMetres:Float = 0.0,
+      chordToleranceMetres:Float = 0.00005):{
+        outer:CamContour,
+        holes:Array<CamContour>
+      } {
     if (part == null || !Math.isFinite(surfaceZMetres) || !Math.isFinite(chordToleranceMetres)
       || chordToleranceMetres <= 0) throw "DXF CAM needs a part, finite surface and positive chord tolerance";
     function contour(loop:Array<cadkit.sheetmetal.Segment>):CamContour {
@@ -23,15 +21,13 @@ class CamSheetProfiles {
       for (s in loop) {
         var count = s.isLine() ? 1 : Std.int(Math.max(1, Math.ceil(Math.abs(s.sweep) / Math.PI)));
         for (i in 0...count) {
-          var segment = s.isLine() ? cadkit.sheetmetal.Segment.line(
-            new cadkit.sheetmetal.Point2(s.start.x * 0.001, s.start.y * 0.001),
-            new cadkit.sheetmetal.Point2(s.end.x * 0.001, s.end.y * 0.001)
-          ) : cadkit.sheetmetal.Segment.arc(
-            new cadkit.sheetmetal.Point2(s.arcCenter().x * 0.001, s.arcCenter().y * 0.001),
+          var segment = s.isLine()
+            ? cadkit.sheetmetal.Segment.line(new cadkit.sheetmetal.Point2(s.start.x * 0.001, s.start.y * 0.001),
+            new cadkit.sheetmetal.Point2(s.end.x * 0.001, s.end.y * 0.001)) : cadkit.sheetmetal.Segment
+            .arc(new cadkit.sheetmetal.Point2(s.arcCenter().x * 0.001, s.arcCenter().y * 0.001),
             s.radius * 0.001,
             s.startAngle + s.sweep * i / count,
-            s.sweep / count
-          );
+            s.sweep / count);
           boundary.push(segment);
           var steps = 1;
           if (!segment.isLine()) {
@@ -54,9 +50,9 @@ class CamSheetProfiles {
   }
 
   /** Free-form layout polygons are already placed in global plan mm; retain holes for inside-first CAM. */
-  public static function freePart(plan:SheetCutPlan, placementId:String, surfaceZMetres:Float = 0.0): {
-    outer: CamContour,
-    holes: Array<CamContour>
+  public static function freePart(plan:SheetCutPlan, placementId:String, surfaceZMetres:Float = 0.0):{
+    outer:CamContour,
+    holes:Array<CamContour>
   } {
     if (plan == null || plan.schemaVersion != 2
       || plan.freePlacements == null || plan.lengthUnit != "mm") throw "Expected a free-form mm layout";
@@ -64,11 +60,11 @@ class CamSheetProfiles {
       var contours:Array<CamContour> = [];
       for (loop in p.loops) {
         var points = [for (v in loop) new Point3(v.x * 0.001,
-          v.y * 0.001, surfaceZMetres)], contour = new CamContour(points);
-        contour.exactBoundary = [for (i in 0...loop.length) cadkit.sheetmetal.Segment.line(
-          new cadkit.sheetmetal.Point2(points[i].x, points[i].y),
-          new cadkit.sheetmetal.Point2(points[(i + 1) % points.length].x, points[(i + 1) % points.length].y)
-        )];
+          v.y * 0.001, surfaceZMetres)],
+          contour = new CamContour(points);
+        contour.exactBoundary = [for (i in 0...loop.length)
+          cadkit.sheetmetal.Segment.line(new cadkit.sheetmetal.Point2(points[i].x, points[i].y),
+          new cadkit.sheetmetal.Point2(points[(i + 1) % points.length].x, points[(i + 1) % points.length].y))];
         contours.push(contour);
       }
       return {outer: contours[0], holes: [for (i in 1...contours.length) contours[i]]};

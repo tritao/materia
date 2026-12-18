@@ -77,7 +77,7 @@ class BuildSketch {
     current = null;
   }
 
-  public static function build(callback:BuildSketch -> Void, ?plane:Plane):Sketch {
+  public static function build(callback:BuildSketch->Void, ?plane:Plane):Sketch {
     var builder = new BuildSketch(plane);
     try {
       callback(builder);

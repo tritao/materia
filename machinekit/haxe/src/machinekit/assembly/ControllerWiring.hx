@@ -16,10 +16,8 @@ class ControllerWiring {
   public static function of(assembly:MachineAssembly, definition:AssemblyDefinition):Null<CellWiring> {
     var cabinets = new Map<String, ControllerCabinet>();
     var heads = new Map<String, DigitalSensor>();
-    for (member in assembly.components()) if (Std.isOfType(member.component, ControllerCabinet)) cabinets.set(
-      member.id,
-      cast member.component
-    );
+    for (member in assembly.components()) if (Std.isOfType(member.component, ControllerCabinet)) cabinets.set(member.id,
+      cast member.component);
     else if (Std.isOfType(member.component, DigitalSensor)) heads.set(member.id, cast member.component);
     var ids = [for (id in cabinets.keys()) id];
     ids.sort(Reflect.compare);

@@ -31,12 +31,10 @@ class RingStock implements gearkit.GearRings {
 
   /** Cylindrical tooth band plus a continuous wall. wallThickness is measured BELOW
       the external tooth roots (outside internal roots), not from the blank's tip circle. */
-  public static function fromGearBlank(
-    spec:GearSpec,
-    wallThickness:Float,
-    radialSpacing:Float = 0.005,
-    axialSpacing:Float = 0.1
-  ):RingStock {
+  public static function fromGearBlank(spec:GearSpec,
+      wallThickness:Float,
+      radialSpacing:Float = 0.005,
+      axialSpacing:Float = 0.1):RingStock {
     if (!Math.isFinite(wallThickness) || wallThickness <= 0) throw "gear blank wall must be finite and positive";
     var inner = spec.internal ? spec.tipRadius() : spec.rootRadius() - wallThickness;
     var outer = spec.internal ? spec.rootRadius() + wallThickness : spec.tipRadius();
@@ -64,14 +62,12 @@ class RingStock implements gearkit.GearRings {
     grid.z(axialIndex);
     var result = StockKitNative.sk_ring_stock_read_circle(owner.borrow(), radialIndex, axialIndex);
     check(result.status, "circle");
-    return [for (v in result.out_intervals) new RingInterval(
-      v.get_lo(),
+    return [for (v in result.out_intervals) new RingInterval(v.get_lo(),
       v.get_hi(),
       v.get_lo_gash(),
       v.get_lo_pass(),
       v.get_hi_gash(),
-      v.get_hi_pass()
-    )];
+      v.get_hi_pass())];
   }
   /** Entire batch is validated before native mutation; array order determines overlapping sources. */
   public function cutRegion(cuts:Array<RingCut>):Void {
@@ -98,10 +94,8 @@ class RingStock implements gearkit.GearRings {
   public function cutSlab(normalAngle:Float, offsetMin:Float, offsetMax:Float, gash:Int, pass:Int):Void {
     alive();
     if (gash < 0 || pass < 0) throw "slab sources must be non-negative";
-    check(
-      StockKitNative.sk_ring_stock_cut_slab(owner.borrow(), normalAngle, offsetMin, offsetMax, gash, pass),
-      "cutSlab"
-    );
+    check(StockKitNative.sk_ring_stock_cut_slab(owner.borrow(), normalAngle, offsetMin, offsetMax, gash, pass),
+      "cutSlab");
   }
   public function snapshot():RingSnapshot {
     alive();
@@ -128,17 +122,13 @@ class RingStock implements gearkit.GearRings {
   public function compareStock(target:RingStock):RingComparison {
     alive();
     target.alive();
-    var result = StockKitNative.sk_ring_stock_compare(
-      owner.borrow(),
+    var result = StockKitNative.sk_ring_stock_compare(owner.borrow(),
       target.owner.borrow(),
-      grid.radialCount * grid.axialCount
-    );
+      grid.radialCount * grid.axialCount);
     check(result.status, "compareStock");
-    return new RingComparison(
-      grid,
+    return new RingComparison(grid,
       [for (v in result.out_comparisons) v.get_leftover()],
-      [for (v in result.out_comparisons) v.get_gouge()]
-    );
+      [for (v in result.out_comparisons) v.get_gouge()]);
   }
   /** Geometric comparison against the complete GearKit tooth, root and tip fillets included. */
   public function compare(target:GearSpec):RingComparison {
@@ -169,19 +159,15 @@ class RingStock implements gearkit.GearRings {
       var colors = StockKitNative.sk_mesh_copy_colors(handle);
       var sources = StockKitNative.sk_mesh_copy_triangle_sources(handle);
       for (status in [info.status,
-        positions.status, normals.status, indices.status, colors.status, sources.status]) check(
-          status,
-          "contour streams"
-        );
-      var result = new StockMesh(
-        info.out_info.get_vertex_count(),
+        positions.status, normals.status, indices.status, colors.status, sources.status]) check(status,
+        "contour streams");
+      var result = new StockMesh(info.out_info.get_vertex_count(),
         info.out_info.get_triangle_count(),
         positions.output,
         normals.output,
         indices.output,
         colors.output,
-        sources.output
-      );
+        sources.output);
       mesh.close();
       return result;
     } catch (error:Dynamic) {

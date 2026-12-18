@@ -23,7 +23,8 @@ class StrokeTextFeature extends Feature {
   public final y:Parameter;
   public final rotation:Parameter;
 
-  public function new(text:String, height:Float, stroke:Float, z0:Float, z1:Float, mirror:Bool = false, x:Float = 0, y:Float = 0, rotation:Float = 0) {
+  public function new(text:String, height:Float, stroke:Float, z0:Float, z1:Float, mirror:Bool = false, x:Float = 0,
+      y:Float = 0, rotation:Float = 0) {
     super();
     if (text.length == 0) throw new ParametricError("stroke text needs characters");
     this.text = text;
@@ -40,7 +41,8 @@ class StrokeTextFeature extends Feature {
   override public function serializationType():String return "stroke-text";
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var part = StrokeText.solid(text, height.value, stroke.value, z0.value, z1.value, mirror, x.value, y.value, rotation.value);
+    var part = StrokeText.solid(text, height.value, stroke.value, z0.value, z1.value, mirror, x.value, y.value,
+      rotation.value);
     try {
       var shape = part.shape.cloneShape();
       part.close();

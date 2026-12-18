@@ -11,7 +11,7 @@ class CastingProfileTests {
     assertions++;
     if (!value) throw message;
   }
-  static function rejects(fn:Void -> Void, expected:String):Void {
+  static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Dynamic) message = Std.string(error);
     check(message.indexOf(expected) >= 0, "Expected " + expected + ", got " + message);
@@ -28,44 +28,34 @@ class CastingProfileTests {
       {
         kind:segment.kind, start:segment.end, end:segment.start, center:segment.center, sweep:-segment.sweep
       };
-    }
-    ];
+    }];
     G.validate(reversed);
-    check(
-      G.inside(reversed, 10, 0) && G.inside(reversed, -10, 0),
-      "reversed circular parameters preserve interior at the seam height"
-    );
+    check(G.inside(reversed, 10, 0) && G.inside(reversed, -10, 0),
+      "reversed circular parameters preserve interior at the seam height");
     check(!G.inside(reversed, -30, 0), "a seam-height ray cannot turn an exterior point into material");
-    check(
-      G.inside(reversed.slice(1).concat(reversed.slice(0, 1)), 10, 0),
-      "cyclic contour order preserves the seam crossing parity"
-    );
+    check(G.inside(reversed.slice(1).concat(reversed.slice(0, 1)), 10, 0),
+      "cyclic contour order preserves the seam crossing parity");
     var filleted = P.roundedPolygon([{x: -20, y: -15}, {x: 20, y: -15}, {x: 20, y: 15}, {x: -20, y: 15}], 4);
-    check(
-      Math.abs(G.area(filleted) - G.area(profile)) < 1e-9,
-      "parametric corner fillets and explicit arcs describe the same area"
-    );
+    check(Math.abs(G.area(filleted) - G.area(profile)) < 1e-9,
+      "parametric corner fillets and explicit arcs describe the same area");
     var circle = P.roundedPolygon([{x: 0, y: 0}, {x: 20, y: 0}, {x: 20, y: 20}, {x: 0, y: 20}], 10);
-    check(
-      circle.length == 4 && Math.abs(G.area(circle) - 100 * Math.PI) < 1e-9,
-      "meeting fillets retain exact arcs without zero-length lines"
-    );
-    var reentrant = P.roundedPolygon(
-      [{x: -20, y: -15}, {x: 20, y: -15}, {x: 20, y: 0}, {x: 0, y: 0}, {x: 0, y: 15}, {x: -20, y: 15}],
-      2
-    );
-    check(
-      reentrant.filter(segment -> segment.sweep < 0).length == 1,
-      "re-entrant corner has the correct negative arc sweep"
-    );
-    check(
-      Math.abs(G.area(reentrant) - (900 - (4 - Math.PI) * 4)) < 1e-9,
-      "concave/convex fillets have analytic signed area"
-    );
-    rejects(
-      () -> P.roundedPolygon([{x: 0, y: 0}, {x: 40, y: 0}, {x: 40, y: 30}, {x: 0, y: 30}], 16),
-      "Corner radius does not fit polygon"
-    );
+    check(circle.length == 4 && Math.abs(G.area(circle) - 100 * Math.PI) < 1e-9,
+      "meeting fillets retain exact arcs without zero-length lines");
+    var reentrant = P.roundedPolygon([
+      {x: -20, y: -15},
+      {x: 20, y: -15},
+      {x: 20, y: 0},
+      {x: 0, y: 0},
+      {x: 0, y: 15},
+      {x: -20, y: 15}
+    ],
+      2);
+    check(reentrant.filter(segment -> segment.sweep < 0).length == 1,
+      "re-entrant corner has the correct negative arc sweep");
+    check(Math.abs(G.area(reentrant) - (900 - (4 - Math.PI) * 4)) < 1e-9,
+      "concave/convex fillets have analytic signed area");
+    rejects(() -> P.roundedPolygon([{x: 0, y: 0}, {x: 40, y: 0}, {x: 40, y: 30}, {x: 0, y: 30}], 16),
+      "Corner radius does not fit polygon");
     var copy = CastingProfileCodec.snapshot(profile);
     copy[0].start.x += 1;
     check(copy[0].start.x != profile[0].start.x, "profile codec owns its points");
@@ -79,14 +69,12 @@ class CastingProfileTests {
     raw = cast haxe.Json.parse(haxe.Json.stringify(profile));
     raw[0].extra = 1;
     rejects(() -> CastingProfileCodec.snapshot(raw), "Unexpected casting record fields");
-    var cut = CastingPatterns.box(
-      "profile-port",
+    var cut = CastingPatterns.box("profile-port",
       ServiceOpening,
       [CastingPatterns.face("body.z-min"), CastingPatterns.face("body.z-max")],
       40,
       30,
-      20
-    );
+      20);
     cut.geometry.solid = Prism(profile, 20);
     var encoded = CastingFeatureCodec.encode([cut]), decoded = CastingFeatureCodec.decode(encoded)[0];
     check(CastingFeatureCodec.encode([decoded]) == encoded, "profile feature has one strict canonical encoding");
@@ -97,22 +85,16 @@ class CastingProfileTests {
         false;
     }, "profile and extrusion height survive the feature codec");
     check(!CastingGeometrySolids.isBox(decoded.geometry.solid), "a rounded prism never becomes its bounding box");
-    rejects(
-      () -> CastingGeometrySolids.box(decoded.geometry.solid, decoded.id),
-      "Unsupported non-box solid: profile-port"
-    );
-    var connected = CastingPatterns.box(
-      "box-port",
+    rejects(() -> CastingGeometrySolids.box(decoded.geometry.solid, decoded.id),
+      "Unsupported non-box solid: profile-port");
+    var connected = CastingPatterns.box("box-port",
       Clearance,
       [CastingPatterns.face("body.z-min"), CastingPatterns.feature("profile-port")],
       20,
       20,
-      10
-    );
-    var cavities = materia.casting.CastingCavities.derive(
-      materia.casting.CastingEnvelope.build(80, 60, 20),
-      [connected, decoded]
-    );
+      10);
+    var cavities = materia.casting.CastingCavities.derive(materia.casting.CastingEnvelope.build(80, 60, 20),
+      [connected, decoded]);
     check(switch cavities.filter(region -> region.featureId == connected.id)[0].geometry {
       case SolidIntersection(_, _, _):
         true;

@@ -6,7 +6,7 @@ import humankit.HumanLimb;
 /** Reaches a button, holds contact briefly, and releases the arm. */
 class Press extends HumanActionBase {
   public var point(default, null):Array<Float>;
-  final pointProvider:Null<Void -> Array<Float>>;
+  final pointProvider:Null<Void->Array<Float>>;
   public final limb:HumanLimb;
   public final ramp:Float;
   public final hold:Float;
@@ -16,13 +16,11 @@ class Press extends HumanActionBase {
   var reachSeconds:Float = 0.0;
   var releaseSeconds:Float = 0.0;
 
-  public function new(
-    point:Array<Float>,
-    limb:HumanLimb = ArmR,
-    ramp:Float = 0.2,
-    hold:Float = 0.15,
-    ?pointProvider:Void -> Array<Float>
-  ) {
+  public function new(point:Array<Float>,
+      limb:HumanLimb = ArmR,
+      ramp:Float = 0.2,
+      hold:Float = 0.15,
+      ?pointProvider:Void->Array<Float>) {
     super();
     this.point = point.copy();
     this.limb = limb;
@@ -40,10 +38,9 @@ class Press extends HumanActionBase {
     }
     worker.setReachWorld(limb, point, 0.0);
     var wrist = worker.wristWorld(limb);
-    reachSeconds = worker.blendSeconds(
-      Math.sqrt(Math.pow(wrist[0] - point[0], 2) + Math.pow(wrist[1] - point[1], 2) + Math.pow(wrist[2] - point[2], 2)),
-      ramp
-    );
+    reachSeconds = worker.blendSeconds(Math.sqrt(Math.pow(wrist[0] - point[0], 2) + Math.pow(wrist[1] - point[1],
+      2) + Math.pow(wrist[2] - point[2], 2)),
+      ramp);
   }
 
   override public function advance(seconds:Float):Void {

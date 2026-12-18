@@ -19,8 +19,7 @@ private class HardwareProtocolScript implements OpenProtocolTransport {
   public final replies:Array<Bytes> = [];
   public var automatic = true;
   public var closed = false;
-  public function new() {
-  }
+  public function new() {}
   public function send(bytes:Bytes):Void {
     var frame = OpenProtocolFrame.decode(bytes);
     mids.push(frame.mid);
@@ -46,8 +45,7 @@ private class HardwareProtocolScript implements OpenProtocolTransport {
 private class HardwareMeasuredIo implements ScrewdriverIo {
   public final pins = [false, false, false, false, false];
   public var latest:Null<ScrewdriverIoSample> = null;
-  public function new() {
-  }
+  public function new() {}
   public function write(output:Int, value:Bool):Void pins[output] = value;
   public function sample():Null<ScrewdriverIoSample> return latest;
   public function acquire(sequence:Int, now:Float, code:Int):Void {
@@ -69,8 +67,7 @@ private class OwnerScrewDevice implements PolledScrewdriverDevice implements Scr
   var angle = 0.0;
   var acquiredAt = 0.0;
   var sequence = 0;
-  public function new() {
-  }
+  public function new() {}
   public function outputs():ScrewdriverOutputs return this;
   public function feedback():ScrewdriverFeedback return this;
   public function ready():Bool return selected;
@@ -90,15 +87,14 @@ private class OwnerScrewDevice implements PolledScrewdriverDevice implements Scr
     torqueNm: 0.2,
     angle: angle,
     speed: active ? 2 : 0,
-    strokeMm : 5,
-    phase : 2,
-    result : 0,
-    vacuum : vacuumOn
+    strokeMm: 5,
+    phase: 2,
+    result: 0,
+    vacuum: vacuumOn
   };
   public function selectProgram(slot:Int):Void selected = true;
   public function start(on:Bool):Void active = on;
-  public function reverse(on:Bool):Void {
-  }
+  public function reverse(on:Bool):Void {}
   public function vacuum(on:Bool):Void vacuumOn = on;
   public function safe():Void {
     active = false;
@@ -110,8 +106,7 @@ private class OwnerScrewDevice implements PolledScrewdriverDevice implements Scr
 
 private class FixedAcquisitionDevice extends OwnerScrewDevice {
   public function new() super();
-  override public function poll(now:Float):Void {
-  }
+  override public function poll(now:Float):Void {}
   override public function acquisition():Null<ScrewdriverAcquisition> return {
     sequence: Int64.ofInt(7),
     acquiredAt: 0.125,
@@ -131,13 +126,12 @@ class ScrewHardwareTests {
     count++;
     if (!value) throw message;
   }
-  static function rejects(f:Void -> Void):Void {
+  static function rejects(f:Void->Void):Void {
     var refused = false;
     try f() catch (_:Dynamic) refused = true;
     check(refused, "Unsafe hardware output must be refused");
   }
-  static function profile(reverseNeedsStart:Bool = true):ScrewdriverIoProfile return new ScrewdriverIoProfile(
-    [0, 1],
+  static function profile(reverseNeedsStart:Bool = true):ScrewdriverIoProfile return new ScrewdriverIoProfile([0, 1],
     [{slot: 1, code: 1}, {slot: 2, code: 2}],
     2,
     3,
@@ -147,17 +141,15 @@ class ScrewHardwareTests {
     2,
     reverseNeedsStart,
     "hardware-test-clock",
-    0.05
-  );
-  static function event(channel:String, value:ProcessEventValue):FiredProcessEvent return new FiredProcessEvent(
-    Int64.ofInt(0),
+    0.05);
+  static function event(channel:String,
+      value:ProcessEventValue):FiredProcessEvent return new FiredProcessEvent(Int64.ofInt(0),
     channel,
     value,
     Int64.ofInt(0),
     Int64.ofInt(0),
-    0
-  );
-  static function await(test:Void -> Bool, message:String):Void {
+    0);
+  static function await(test:Void->Bool, message:String):Void {
     var deadline = Sys.time() + 2;
     while (!test() && Sys.time() < deadline) Sys.sleep(0.002);
     check(test(), message);
@@ -177,10 +169,8 @@ class ScrewHardwareTests {
       check(!driver.safeAcknowledged(), "Stop needs an acquisition later than its command");
       driver.reverse(true);
       driver.start(true);
-      check(
-        io.pins[3] && io.pins[2] == needsStart,
-        "Unchanged recovery sequence respects commissioned reverse/start wiring"
-      );
+      check(io.pins[3] && io.pins[2] == needsStart,
+        "Unchanged recovery sequence respects commissioned reverse/start wiring");
       driver.start(false);
       check(!io.pins[2] && !io.pins[3], "Stop drops every energized reverse output");
       driver.reverse(false);
@@ -194,13 +184,11 @@ class ScrewHardwareTests {
     check(changed.faultDetail() != null, "Repeated acquisition cannot change the selected program echo");
     var server = new HardwareProtocolScript(), io = new HardwareMeasuredIo();
     var client = new OpenProtocolClient(server), hardware = new OpenProtocolScrewdriver(client, io, profile());
-    var device = new ScrewdriverProcessDevice(
-      hardware,
+    var device = new ScrewdriverProcessDevice(hardware,
       hardware,
       {start: "start", direction: "reverse", program: "program", vacuum: "vacuum"},
       1,
-      hardware
-    );
+      hardware);
     device.prepare();
     rejects(() -> hardware.start(true));
     for (i in 0...10) {
@@ -228,16 +216,12 @@ class ScrewHardwareTests {
     }
     check(device.ready(), "Explicit reprepare rearms without replaying drive");
     check(!io.pins[2] && !io.pins[3], "Rearming leaves spindle stopped");
-    check(
-      hardware.reading().angle == 12.3 && hardware.reading().strokeMm == 5,
-      "Measured cumulative angle and feed stay independent of protocol reports"
-    );
+    check(hardware.reading().angle == 12.3 && hardware.reading().strokeMm == 5,
+      "Measured cumulative angle and feed stay independent of protocol reports");
     hardware.start(true);
     hardware.poll(0.25);
-    check(
-      hardware.faultDetail() != null && !io.pins[2] && !io.pins[3] && io.pins[4],
-      "Stale measured I/O stops enabled network drive"
-    );
+    check(hardware.faultDetail() != null && !io.pins[2] && !io.pins[3] && io.pins[4],
+      "Stale measured I/O stops enabled network drive");
     hardware.close();
     check(!hardware.safeAcknowledged(), "Closing a socket cannot acknowledge physical stop");
     var quiet = new HardwareProtocolScript();
@@ -249,19 +233,15 @@ class ScrewHardwareTests {
       quietIo.acquire(i + 1, i * 0.01, 1);
       lost.poll(i * 0.01);
     }
-    check(
-      lost.faultDetail() != null && quiet.closed && !quietIo.pins[2] && !quietIo.pins[3],
-      "Missing network acknowledgement faults despite fresh measured I/O"
-    );
+    check(lost.faultDetail() != null && quiet.closed && !quietIo.pins[2] && !quietIo.pins[3],
+      "Missing network acknowledgement faults despite fresh measured I/O");
     lost.close();
     var owner = new ScrewdriverDeviceOwner(new OwnerScrewDevice(), Sys.time, 0.002);
-    var ownedProcess = new ScrewdriverProcessDevice(
-      owner,
+    var ownedProcess = new ScrewdriverProcessDevice(owner,
       owner,
       {start: "start", direction: "reverse", program: "program", vacuum: "vacuum"},
       1,
-      owner
-    );
+      owner);
     var failure:Null<String> = null;
     try {
       rejects(() -> owner.start(true));
@@ -272,10 +252,8 @@ class ScrewHardwareTests {
       await(() -> owner.reading().angle > 0, "Owner did not start drive");
       var before = owner.reading().angle;
       Sys.sleep(0.1);
-      check(
-        owner.reading().angle > before && owner.faultDetail() == null,
-        "Planner stall does not starve controller polling"
-      );
+      check(owner.reading().angle > before && owner.faultDetail() == null,
+        "Planner stall does not starve controller polling");
       var copy = owner.reading();
       copy.angle = -1;
       check(owner.reading().angle >= 0, "Owner feedback is an isolated snapshot");
@@ -310,42 +288,34 @@ class ScrewHardwareTests {
     } catch (error:Dynamic) timeout = Std.string(error);
     check(timeout.indexOf("response timeout") >= 0, "Invalid response timeout is rejected before the TCP constructor");
     var blueprint = new RobotRuntimeBlueprint(1, 1, 2);
-    blueprint.addJoint(new RobotRuntimeJointBlueprint(
-      0,
+    blueprint.addJoint(new RobotRuntimeJointBlueprint(0,
       RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
       0,
       1,
       -1,
       1,
-      1
-    ));
-    blueprint.sensors.push(new RobotRuntimeSensorBlueprint(
-      "driver",
+      1));
+    blueprint.sensors.push(new RobotRuntimeSensorBlueprint("driver",
       "tool_screwdriver",
       "driver_frame",
       "base_link",
       0,
       [0, 0, 0],
-      [0, 0, 0, 1]
-    ));
-    for (name in ["start", "reverse", "vacuum"]) blueprint.addChannel(new ProcessChannelDeclaration(
-      name,
+      [0, 0, 0, 1]));
+    for (name in ["start", "reverse", "vacuum"]) blueprint.addChannel(new ProcessChannelDeclaration(name,
       Digital(false),
-      name == "vacuum"
-    ));
+      name == "vacuum"));
     blueprint.addChannel(new ProcessChannelDeclaration("program", Analog(0)));
     var runtime = RobotRuntime.create(blueprint);
     runtime.start();
     var names = {start: "start", direction: "reverse", program: "program", vacuum: "vacuum"};
-    var binding = new ScrewdriverRuntimeBinding(
-      runtime,
+    var binding = new ScrewdriverRuntimeBinding(runtime,
       new FixedAcquisitionDevice(),
       () -> 0.125,
       "driver",
       names,
       1,
-      0.002
-    );
+      0.002);
     var failure:Null<String> = null;
     try {
       binding.prepare();
@@ -354,40 +324,32 @@ class ScrewHardwareTests {
         try return Int64.compare(frame(runtime).sequence, Int64.ofInt(7)) == 0 catch (_:Dynamic) return false;
       }, "Measured acquisition did not reach the native mission snapshot");
       var acquired = frame(runtime);
-      check(
-        Int64.compare(acquired.sourceTimestampNs,
+      check(Int64.compare(acquired.sourceTimestampNs,
         Int64.ofInt(125000000)) == 0 && acquired.sourceClockId == "hardware-capture-test",
-        "Native sensor publication retains actual acquisition time and source clock"
-      );
-      check(
-        acquired.values.get(0) == 0.2 && acquired.values.get(3) == 5,
-        "Native mission consumes the measured seven-value frame"
-      );
+        "Native sensor publication retains actual acquisition time and source clock");
+      check(acquired.values.get(0) == 0.2 && acquired.values.get(3) == 5,
+        "Native mission consumes the measured seven-value frame");
       Sys.sleep(0.02);
       var repeated = frame(runtime);
-      check(
-        Int64.compare(repeated.receivedTimestampNs, acquired.receivedTimestampNs) == 0,
-        "Repeated owner polls cannot refresh an old native acquisition"
-      );
+      check(Int64.compare(repeated.receivedTimestampNs, acquired.receivedTimestampNs) == 0,
+        "Repeated owner polls cannot refresh an old native acquisition");
       binding.apply([event("another-tool", Digital(true))]);
       check(binding.fault() == null, "Channel binding leaves other tools with their owners");
-      rejects(() -> {var invalid = new ScrewdriverRuntimeBinding(
-        runtime,
-        new FixedAcquisitionDevice(),
-        () -> 0.125,
-        "missing",
-        names,
-        1
-      );
+      rejects(() -> {
+        var invalid = new ScrewdriverRuntimeBinding(runtime,
+          new FixedAcquisitionDevice(),
+          () -> 0.125,
+          "missing",
+          names,
+          1);
       });
-      rejects(() -> {var invalid = new ScrewdriverRuntimeBinding(
-        runtime,
-        new FixedAcquisitionDevice(),
-        () -> 0.125,
-        "driver",
-        {start: "start", direction: "reverse", program: "vacuum", vacuum: "program"},
-        1
-      );
+      rejects(() -> {
+        var invalid = new ScrewdriverRuntimeBinding(runtime,
+          new FixedAcquisitionDevice(),
+          () -> 0.125,
+          "driver",
+          {start: "start", direction: "reverse", program: "vacuum", vacuum: "program"},
+          1);
       });
     } catch (error:Dynamic) failure = Std.string(error);
     binding.close();

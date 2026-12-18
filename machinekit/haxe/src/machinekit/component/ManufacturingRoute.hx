@@ -90,12 +90,14 @@ class ManufacturingRoute implements ComponentFacet {
   public final sheet:Null<SheetForm>;
   public final bar:Null<BarBlank>;
 
-  function new(kind:RouteKind, setups:Int, toleranceClass:String, stock:Null<GroundStockRow>, machined:Array<MachinedFace>, ?sheet:SheetForm, ?bar:BarBlank) {
+  function new(kind:RouteKind, setups:Int, toleranceClass:String, stock:Null<GroundStockRow>,
+      machined:Array<MachinedFace>, ?sheet:SheetForm, ?bar:BarBlank) {
     if (setups < 0) throw "A route has a non-negative number of setups";
     if (toleranceClasses().indexOf(toleranceClass) < 0) throw 'Unknown tolerance class "$toleranceClass"';
     for (face in machined) {
       if (face.name == null || face.name.length == 0) throw "A machined face needs a name";
-      if (!(face.tolerance > 0) || !Math.isFinite(face.tolerance)) throw 'Machined face "${face.name}" needs a positive tolerance';
+      if (!(face.tolerance > 0)
+        || !Math.isFinite(face.tolerance)) throw 'Machined face "${face.name}" needs a positive tolerance';
     }
     this.kind = kind;
     this.setups = setups;
@@ -130,18 +132,26 @@ class ManufacturingRoute implements ComponentFacet {
 
   /** Formed from one blank, with the specified finished inside bend radius. */
   public static function foldedSheet(thickness:Float, bends:Int, insideRadius:Float):ManufacturingRoute {
-    if (!(thickness > 0) || !Math.isFinite(thickness) || bends < 1 || !(insideRadius > 0) || !Math.isFinite(insideRadius)) throw "Invalid formed-sheet route";
-    return new ManufacturingRoute(FoldedSheet, 0, "general", null, [], {thickness:thickness,bends:bends,insideRadius:insideRadius});
+    if (!(thickness > 0) || !Math.isFinite(thickness) || bends < 1 || !(insideRadius > 0)
+      || !Math.isFinite(insideRadius)) throw "Invalid formed-sheet route";
+    return new ManufacturingRoute(FoldedSheet, 0, "general", null, [], {
+      thickness: thickness,
+      bends: bends,
+      insideRadius: insideRadius
+    });
   }
 
   /**
 	 * Milled in `setups` setups. `extent` is the longest side of the finished part, mm. A tight class needs at least one
 	 * listed face to be tight about; listing a face is how a drawing says which ones.
 	 */
-  public static function milled(setups:Int, toleranceClass:String, machined:Array<MachinedFace>, extent:Float):ManufacturingRoute {
+  public static function milled(setups:Int, toleranceClass:String, machined:Array<MachinedFace>,
+      extent:Float):ManufacturingRoute {
     if (setups < 1 || setups > MAX_SETUPS) throw 'A milled part takes 1 to $MAX_SETUPS setups, not $setups';
-    if (!(extent > 0) || extent > MAX_EXTENT) throw 'A milled part is at most ${Dimension.format(MAX_EXTENT)} mm long, not ${Dimension.format(extent)}';
-    if (toleranceClass != "general" && machined.length == 0) throw "A milled part with a fine or tight class lists the faces it applies to";
+    if (!(extent > 0) || extent > MAX_EXTENT)
+      throw 'A milled part is at most ${Dimension.format(MAX_EXTENT)} mm long, not ${Dimension.format(extent)}';
+    if (toleranceClass != "general"
+      && machined.length == 0) throw "A milled part with a fine or tight class lists the faces it applies to";
     return new ManufacturingRoute(Milled, setups, toleranceClass, null, machined);
   }
 
@@ -152,14 +162,19 @@ class ManufacturingRoute implements ComponentFacet {
   }
 
   /** The machined faces, copied. */
-  public function machinedFaces():Array<MachinedFace> return [for (face in faces) {name: face.name, tolerance: face.tolerance, roughnessRa: face.roughnessRa}];
+  public function machinedFaces():Array<MachinedFace> return [for (face in faces) {
+    name: face.name,
+    tolerance: face.tolerance,
+    roughnessRa: face.roughnessRa
+  }];
 
   /** The process text a `Make` procurement and the BOM's `manufacturingProcess` carry. */
   public function process():String return switch kind {
     case GroundStock:
       var row = stock;
       if (row == null) throw "Ground stock route lost its row";
-      "ground " + row.kind + " " + Dimension.format(row.thickness) + " mm, cut" + (faces.length == 0 ? "" : " and machined");
+      "ground " + row.kind + " " + Dimension.format(row.thickness) + " mm, cut"
+        + (faces.length == 0 ? "" : " and machined");
     case SawnBar:
       var blank = bar;
       if (blank == null) throw "Sawn bar route lost its blank";
@@ -169,7 +184,8 @@ class ManufacturingRoute implements ComponentFacet {
     case FoldedSheet:
       var form = sheet;
       if (form == null) throw "Formed sheet route lost its specification";
-      "cut and formed sheet, " + Dimension.format(form.thickness) + " mm, " + form.bends + " bends, inside R" + Dimension.format(form.insideRadius);
+      "cut and formed sheet, " + Dimension.format(form.thickness) + " mm, " + form.bends + " bends, inside R"
+        + Dimension.format(form.insideRadius);
     case Milled:
       "CNC milling, " + setups + (setups == 1 ? " setup, " : " setups, ") + toleranceClass + " tolerance";
     case Turned:
@@ -209,7 +225,8 @@ class ManufacturingRoute implements ComponentFacet {
   }
 
   /** The procurement intent of a part made by this route: `Make(process)` with `requirements()`. */
-  public function intent():machinekit.component.ProcurementIntent return new machinekit.component.ProcurementIntent(Make(process()), requirements());
+  public function intent():machinekit.component.ProcurementIntent return new machinekit.component
+    .ProcurementIntent(Make(process()), requirements());
 
   /** Who the part goes to. */
   public function supplier():String return switch kind {
@@ -234,7 +251,8 @@ class ManufacturingRoute implements ComponentFacet {
 
   public function describe():String {
     var text = "route: " + process() + " (" + supplier() + ")";
-    if (faces.length > 0) text += "; machined: " + [for (face in faces) face.name + " ±" + Dimension.format(face.tolerance)].join(", ");
+    if (faces.length > 0) text += "; machined: "
+      + [for (face in faces) face.name + " ±" + Dimension.format(face.tolerance)].join(", ");
     return text;
   }
 

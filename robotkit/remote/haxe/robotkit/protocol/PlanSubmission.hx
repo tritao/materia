@@ -27,25 +27,23 @@ import robotkit.execution.TrajectorySegment;
 
   @:optional @:id(17) public var controlAcceleration:Null<Array<Float>>;
 
-  public function new(
-    ?robotId:Int64,
-    ?planId:Int64,
-    ?modelRevision:Int64,
-    ?calibrationRevision:Int64,
-    ?requiredCapabilities:Int = 0,
-    ?startPosition:Array<Float>,
-    ?startVelocity:Array<Float>,
-    ?startAcceleration:Array<Float>,
-    ?positionTolerances:Array<Float>,
-    ?velocityTolerances:Array<Float>,
-    ?accelerationTolerances:Array<Float>,
-    ?endsAtRest:Bool = true,
-    ?segments:Array<PlanSegment>,
-    ?replaceAfterPlanId:Int64,
-    ?replaceAfterTimeNs:Int64,
-    ?jerkUnchecked:Bool = false,
-    ?controlAcceleration:Array<Float>
-  ) {
+  public function new(?robotId:Int64,
+      ?planId:Int64,
+      ?modelRevision:Int64,
+      ?calibrationRevision:Int64,
+      ?requiredCapabilities:Int = 0,
+      ?startPosition:Array<Float>,
+      ?startVelocity:Array<Float>,
+      ?startAcceleration:Array<Float>,
+      ?positionTolerances:Array<Float>,
+      ?velocityTolerances:Array<Float>,
+      ?accelerationTolerances:Array<Float>,
+      ?endsAtRest:Bool = true,
+      ?segments:Array<PlanSegment>,
+      ?replaceAfterPlanId:Int64,
+      ?replaceAfterTimeNs:Int64,
+      ?jerkUnchecked:Bool = false,
+      ?controlAcceleration:Array<Float>) {
     this.robotId = robotId == null ? Int64.ofInt(0) : robotId;
     this.planId = planId == null ? Int64.ofInt(0) : planId;
     this.modelRevision = modelRevision == null ? Int64.ofInt(0) : modelRevision;
@@ -69,10 +67,8 @@ import robotkit.execution.TrajectorySegment;
     var segments = [for (segment in plan.segments) {
       var flat = [for (joint in segment.coefficients) for (coefficient in joint) coefficient];
       new PlanSegment(segment.timeFromStartNs, segment.durationNs, segment.jointCount, segment.degree, flat);
-    }
-    ];
-    return new PlanSubmission(
-      robotId,
+    }];
+    return new PlanSubmission(robotId,
       plan.planId,
       plan.modelRevision,
       plan.calibrationRevision,
@@ -88,8 +84,7 @@ import robotkit.execution.TrajectorySegment;
       plan.replaceAfterPlanId,
       plan.replaceAfterTimeNs,
       plan.jerkUnchecked,
-      plan.statedControlAcceleration()
-    );
+      plan.statedControlAcceleration());
   }
 
   public function toWorld():ExecutionPlanSubmission {
@@ -108,8 +103,7 @@ import robotkit.execution.TrajectorySegment;
       }
       converted.push(new TrajectorySegment(segment.timeFromStartNs, segment.durationNs, coefficients));
     }
-    return new ExecutionPlanSubmission(
-      planId,
+    return new ExecutionPlanSubmission(planId,
       modelRevision,
       calibrationRevision,
       requiredCapabilities,
@@ -126,7 +120,6 @@ import robotkit.execution.TrajectorySegment;
       null,
       jerkUnchecked,
       null,
-      controlAcceleration
-    );
+      controlAcceleration);
   }
 }

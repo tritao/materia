@@ -13,7 +13,7 @@ class FeatureGeometryTests {
     assertions++;
     if (!value) throw message;
   }
-  static function rejects(fn:Void -> Void, expected:String):Void {
+  static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Dynamic) message = Std.string(error);
     check(message.indexOf(expected) >= 0, "Expected " + expected + ", got " + message);
@@ -24,45 +24,37 @@ class FeatureGeometryTests {
     return CastingFeatureCodec.decode(CastingFeatureCodec.encode([f]))[0];
   }
   static function fillGeometry():Void {
-    var local = cadkit.modeling.Part.prism(
-      [
-        new cadkit.modeling.Vector(0, 0),
-        new cadkit.modeling.Vector(40, 0),
-        new cadkit.modeling.Vector(40, 20),
-        new cadkit.modeling.Vector(10, 40),
-        new cadkit.modeling.Vector(0, 40)
-      ],
+    var local = cadkit.modeling.Part.prism([
+      new cadkit.modeling.Vector(0, 0),
+      new cadkit.modeling.Vector(40, 0),
+      new cadkit.modeling.Vector(40, 20),
+      new cadkit.modeling.Vector(10, 40),
+      new cadkit.modeling.Vector(0, 40)
+    ],
       0,
-      30
-    );
+      30);
     var pose = materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
     var wedge = machinekit.assembly.PosedParts.moved(local, pose);
     local.close();
     var geometry = new machinekit.tooling.CastingFillGeometry("sloped-ceiling", wedge);
     var heights = geometry.criticalHeights();
-    check(
-      heights.length == 3
+    check(heights.length == 3
       && Math.abs(heights[0]) < 1e-6 && Math.abs(heights[1] - 20) < 1e-6 && Math.abs(heights[2] - 40) < 1e-6,
-      "sloped ceiling has exact critical vertex levels"
-    );
+      "sloped ceiling has exact critical vertex levels");
     for (height in [0.0, 10.0, 20.0, 30.0, 40.0]) {
       var below = geometry.below(height);
       var expected = height
         <= 20 ? height * 1200 : 24000 + 30 * (40 * (height - 20) - 0.75 * (height - 20) * (height - 20));
-      check(
-        Math.abs(below.volume() - expected) < 1e-5,
-        "sloped-ceiling volume agrees with the analytic level integral: " + height
-      );
+      check(Math.abs(below.volume() - expected) < 1e-5,
+        "sloped-ceiling volume agrees with the analytic level integral: " + height);
       below.close();
     }
     var opening = geometry.section(40);
     check(Math.abs(opening.shape.area() - 300) < 1e-6, "native fill section retains the true open area");
     opening.close();
     var air = geometry.airComponents(20);
-    check(
-      air.length == 1 && Math.abs(air[0].volume() - 15000) < 1e-5,
-      "sloped-ceiling air is one exact solid at the critical level"
-    );
+    check(air.length == 1 && Math.abs(air[0].volume() - 15000) < 1e-5,
+      "sloped-ceiling air is one exact solid at the critical level");
     for (part in air) part.close();
     var atTop = geometry.airComponents(40);
     check(atTop.length == 0, "the fill-plane cap cannot survive as a zero-volume air component");
@@ -75,16 +67,12 @@ class FeatureGeometryTests {
     geometry = new machinekit.tooling.CastingFillGeometry("round-section", horizontal);
     horizontal.close();
     heights = geometry.criticalHeights();
-    check(
-      heights.filter(height -> Math.abs(height + 5) < 1e-6).length == 1
+    check(heights.filter(height -> Math.abs(height + 5) < 1e-6).length == 1
       && heights.filter(height -> Math.abs(height - 5) < 1e-6).length == 1,
-      "critical levels include circle extrema between the seam vertices"
-    );
+      "critical levels include circle extrema between the seam vertices");
     var half = geometry.below(0);
-    check(
-      Math.abs(half.volume() - 250 * Math.PI) < 1e-6,
-      "round clipping retains exact half-cylinder volume after caller closes the input"
-    );
+    check(Math.abs(half.volume() - 250 * Math.PI) < 1e-6,
+      "round clipping retains exact half-cylinder volume after caller closes the input");
     half.close();
     geometry.close();
     for (edgeContact in [false, true]) {
@@ -97,10 +85,8 @@ class FeatureGeometryTests {
       geometry = new machinekit.tooling.CastingFillGeometry("contact", joined);
       joined.close();
       air = geometry.airComponents(0);
-      check(
-        air.length == (edgeContact ? 2 : 1),
-        "positive-area faces connect air, edge contact does not: " + edgeContact
-      );
+      check(air.length == (edgeContact ? 2 : 1),
+        "positive-area faces connect air, edge contact does not: " + edgeContact);
       for (part in air) part.close();
       geometry.close();
     }
@@ -125,27 +111,21 @@ class FeatureGeometryTests {
     var finished = CastingCavities.derive(body, [rounded])[0];
     check(!CastingCavities.supportsBoxes(finished), "rounded cavity remains non-box for orthogonal consumers");
     cavity = CastingCavityCad.part(finished);
-    check(
-      Math.abs(cavity.volume() - (1200 - (4 - Math.PI) * 16) * 30) < 1e-5,
-      "arc prism agrees with analytic circular corner area"
-    );
+    check(Math.abs(cavity.volume() - (1200 - (4 - Math.PI) * 16) * 30) < 1e-5,
+      "arc prism agrees with analytic circular corner area");
     cavity.close();
-    var parametric = P.box(
-      "parametric-radius",
+    var parametric = P.box("parametric-radius",
       ServiceOpening,
       [P.face("body.z-min"), P.face("body.z-max")],
       40,
       30,
-      30
-    );
+      30);
     parametric.cornerRadius = 4;
     var roundA = CastingCavityCad.part(CastingCavities.derive(body, [parametric])[0]);
     var roundB = CastingCavityCad.part(finished);
     var removed = roundA.subtractAll([roundB]), added = roundB.subtractAll([roundA]);
-    check(
-      removed.volume() + added.volume() < 1e-6,
-      "source cornerRadius and explicit line/arc profile have zero symmetric difference"
-    );
+    check(removed.volume() + added.volume() < 1e-6,
+      "source cornerRadius and explicit line/arc profile have zero symmetric difference");
     removed.close();
     added.close();
     roundA.close();
@@ -154,28 +134,20 @@ class FeatureGeometryTests {
     var linked = CastingCavities.derive(body,
       [connected, rounded]).filter(region -> region.featureId == connected.id)[0];
     cavity = CastingCavityCad.part(linked);
-    check(
-      Math.abs(cavity.volume() - 8000) < 1e-6,
-      "box-to-profile openings use exact source geometry instead of a box projection"
-    );
+    check(Math.abs(cavity.volume() - 8000) < 1e-6,
+      "box-to-profile openings use exact source geometry instead of a box projection");
     cavity.close();
     var failed = port(CastingProfiles.rectangle(20, -15, 30, 30));
-    rejects(
-      () -> CastingCavityCad.part(CastingCavities.derive(body, [failed])[0]),
-      "Undeclared casting breakout: profile-port body.x-max"
-    );
+    rejects(() -> CastingCavityCad.part(CastingCavities.derive(body, [failed])[0]),
+      "Undeclared casting breakout: profile-port body.x-max");
     failed.openings.push(P.face("body.x-max"));
     cavity = CastingCavityCad.part(CastingCavities.derive(body, [failed])[0]);
-    check(
-      Math.abs(cavity.volume() - 18000) < 1e-6,
-      "declared crossing derives exact cut/body intersection without a fixed margin"
-    );
+    check(Math.abs(cavity.volume() - 18000) < 1e-6,
+      "declared crossing derives exact cut/body intersection without a fixed margin");
     cavity.close();
     failed.openings.push(P.face("body.x-min"));
-    rejects(
-      () -> CastingCavityCad.part(CastingCavities.derive(body, [failed])[0]),
-      "Unreached declared opening: profile-port body.x-min"
-    );
+    rejects(() -> CastingCavityCad.part(CastingCavities.derive(body, [failed])[0]),
+      "Unreached declared opening: profile-port body.x-min");
     var panel = machinekit.tooling.PanelCad.contourPrism(CastingProfiles.circle(0, 0, 5), 2, 12);
     var source = CastingProfileCad.prism(CastingProfiles.circle(0, 0, 5), 2, 12);
     var missing = source.subtractAll([panel]), excess = panel.subtractAll([source]);

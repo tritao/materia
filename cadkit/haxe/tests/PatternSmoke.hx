@@ -54,10 +54,8 @@ class PatternSmoke {
     var committedLinearCut = document.result();
     var failed = false;
     try count.set(3.5) catch (error:Dynamic) failed = true;
-    check(
-      failed && count.value == 5 && document.result() == committedLinearCut,
-      "linear count rejects non-integers atomically"
-    );
+    check(failed && count.value == 5 && document.result() == committedLinearCut,
+      "linear count rejects non-integers atomically");
     var restored = DocumentCodec.decode(DocumentCodec.encode(document));
     near(restored.result().volume(), document.result().volume());
     restored.parameter("holes.count").set(3);
@@ -89,15 +87,13 @@ class PatternSmoke {
     var polarDocument = new Document();
     var flange = polarDocument.add(CylinderAlongFeature.upZ(30, 6));
     var boltHole = polarDocument.add(CylinderAlongFeature.upZ(2, 6));
-    var boltHoles = polarDocument.add(new PolarPatternFeature(
-      boltHole,
+    var boltHoles = polarDocument.add(new PolarPatternFeature(boltHole,
       6,
       20,
       2 * Math.PI,
       new Vector(),
       Vector.Z(),
-      Vector.X()
-    ));
+      Vector.X()));
     var boltCount = polarDocument.defineParameter("bolts.count", 6);
     var boltRadius = polarDocument.defineParameter("bolts.circle-radius", 20);
     var boltSpan = polarDocument.defineParameter("bolts.angular-span", 2 * Math.PI);
@@ -108,10 +104,8 @@ class PatternSmoke {
     polarDocument.setOutput(drilledFlange);
     polarDocument.recompute();
     near(polarDocument.result().volume(), Math.PI * 30 * 30 * 6 - 6 * Math.PI * 2 * 2 * 6);
-    check(
-      boltHoles.currentShape().subshapeCount(CadKit.ShapeKind.Solid) == 6,
-      "full polar pattern does not duplicate its endpoint"
-    );
+    check(boltHoles.currentShape().subshapeCount(CadKit.ShapeKind.Solid) == 6,
+      "full polar pattern does not duplicate its endpoint");
     boltCount.set(8);
     polarDocument.recompute();
     near(polarDocument.result().volume(), Math.PI * 30 * 30 * 6 - 8 * Math.PI * 2 * 2 * 6);
@@ -128,26 +122,22 @@ class PatternSmoke {
 
     var orientationDocument = new Document();
     var orientationSeed = orientationDocument.add(BlockFeature.corner(2, 1, 1));
-    var fixedOrientation = orientationDocument.add(new PolarPatternFeature(
-      orientationSeed,
+    var fixedOrientation = orientationDocument.add(new PolarPatternFeature(orientationSeed,
       2,
       10,
       Math.PI / 2,
       new Vector(),
       Vector.Z(),
       Vector.X(),
-      false
-    ));
-    var rotatingOrientation = orientationDocument.add(new PolarPatternFeature(
-      orientationSeed,
+      false));
+    var rotatingOrientation = orientationDocument.add(new PolarPatternFeature(orientationSeed,
       2,
       10,
       Math.PI / 2,
       new Vector(),
       Vector.Z(),
       Vector.X(),
-      true
-    ));
+      true));
     orientationDocument.setOutput(rotatingOrientation);
     orientationDocument.recompute();
     near(fixedOrientation.currentShape().bounds().get_max().get_y(), 11);
@@ -174,20 +164,16 @@ class PatternSmoke {
     var committedVentilation = ventilationExample.finish.currentShape();
     var failedResize = false;
     try ventilationExample.resize(30, 7, 10) catch (error:Dynamic) failedResize = true;
-    check(
-      failedResize && ventilationExample.finish.currentShape() == committedVentilation,
-      "failed patterned enclosure edit preserves committed geometry"
-    );
+    check(failedResize && ventilationExample.finish.currentShape() == committedVentilation,
+      "failed patterned enclosure edit preserves committed geometry");
     ventilationExample.close();
 
     var rotationDocument = new Document();
     var rotationSource = rotationDocument.add(BlockFeature.corner(2, 1, 1));
-    var rotation = rotationDocument.add(new RotationFeature(
-      rotationSource,
+    var rotation = rotationDocument.add(new RotationFeature(rotationSource,
       new Vector(1, 0, 0),
       Vector.Z(),
-      Math.PI / 2
-    ));
+      Math.PI / 2));
     var rotationAngle = rotationDocument.defineParameter("rotation.angle", Math.PI / 2);
     rotationAngle.bind(rotation.angle);
     rotationDocument.setOutput(rotation);
@@ -225,10 +211,8 @@ class PatternSmoke {
     near(retained.currentShape().volume(), 300);
     near(fusedMirror.currentShape().volume(), 300);
     check(CadKit.shapeValidChecked(fusedMirror.currentShape().borrowHandle()) != 0, "fused mirror is valid");
-    check(
-      CadKit.shapeValidChecked(downstreamFillet.currentShape().borrowHandle()) != 0,
-      "mirrored solid supports downstream fillets"
-    );
+    check(CadKit.shapeValidChecked(downstreamFillet.currentShape().borrowHandle()) != 0,
+      "mirrored solid supports downstream fillets");
     var minimumNormal = 0.0;
     var maximumNormal = 0.0;
     var reflectedFaces = reflected.currentShape().faces();
@@ -248,10 +232,8 @@ class PatternSmoke {
     downstreamFillet.radius.set(100);
     var mirrorFailure = false;
     try mirrorDocument.recompute() catch (error:Dynamic) mirrorFailure = true;
-    check(
-      mirrorFailure && mirrorDocument.result() == committedMirror,
-      "downstream mirror failure preserves committed geometry"
-    );
+    check(mirrorFailure && mirrorDocument.result() == committedMirror,
+      "downstream mirror failure preserves committed geometry");
     mirrorDocument.close();
 
     var profileMirrorDocument = new Document();

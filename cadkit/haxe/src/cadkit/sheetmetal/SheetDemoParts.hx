@@ -10,13 +10,11 @@ class SheetDemoParts {
   public static inline var RADIUS:Float = 1;
   public static function materialA():SheetMaterial {
     var grade = MaterialLibrary.require("mild-steel");
-    return new SheetMaterial(
-      grade.id,
+    return new SheetMaterial(grade.id,
       1.5,
       BendRule.KFactor(new KFactorTable([0], [0.38])),
       grade.mechanical,
-      RADIUS / 1.5
-    );
+      RADIUS / 1.5);
   }
 
   /** 100 along the bend, 60 outside base, 40 outside height. */
@@ -91,7 +89,7 @@ class SheetDemoParts {
   }
   /** Add an edge-to-edge rectangular wall; dimensions are straight leg and bend radius. */
   public static function flange(sheet:Sheet,
-    parent:Wall, edge:Int, leg:Float, angle:Float, radius:Float = RADIUS):Wall {
+      parent:Wall, edge:Int, leg:Float, angle:Float, radius:Float = RADIUS):Wall {
     var width = parent.outline.segment(0, edge).length();
     var child = sheet.addWall(WallOutline.rectangle(leg, width));
     var bend = sheet.addBend(parent.id, new WallEdge(edge), child.id, new WallEdge(3), angle, radius);

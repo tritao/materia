@@ -53,47 +53,37 @@ class CollisionDescription {
   public function append(other:CollisionDescription):Void {
     if (other == this) throw "Cannot append a collision description to itself";
     var bodyIds = [for (body in other.bodies) addBody(body.name, body.group, body.fixed, body.pose)];
-    var objectIds = [for (object in other.objects) addObject(
-      object.name,
+    var objectIds = [for (object in other.objects) addObject(object.name,
       object.body < 0 ? -1 : bodyIds[object.body],
       object.offset,
       object.geometry,
       object.inflation,
       object.source,
       object.member,
-      object.tool
-    )];
-    for (rule in other.bodyRules) setBodyRule(
-      rule.a < 0 ? -1 : bodyIds[rule.a],
+      object.tool)];
+    for (rule in other.bodyRules) setBodyRule(rule.a < 0 ? -1 : bodyIds[rule.a],
       rule.b < 0 ? -1 : bodyIds[rule.b],
       rule.rule,
-      rule.reason
-    );
+      rule.reason);
     for (rule in other.objectRules) setObjectRule(objectIds[rule.a], objectIds[rule.b], rule.rule, rule.reason);
-    for (articulation in other.articulations) addArticulation(
-      articulation.name,
+    for (articulation in other.articulations) addArticulation(articulation.name,
       [for (body in articulation.bodies) bodyIds[body]],
-      articulation.reference
-    );
+      articulation.reference);
     for (margin in other.pairMargins) setGroupMargins(margin.first, margin.second, margin.air, margin.contact);
     // Stored sides are -1 where unset; a contact-only margin must stay contact-only.
-    for (margin in other.objectMargins) setObjectMargins(
-      objectIds[margin.first],
+    for (margin in other.objectMargins) setObjectMargins(objectIds[margin.first],
       objectIds[margin.second],
       margin.air < 0 ? null : margin.air,
-      margin.contact < 0 ? null : margin.contact
-    );
+      margin.contact < 0 ? null : margin.contact);
     for (base in other.heldMarginBases) {
       var a = objectIds[base.first], b = objectIds[base.second], original = base.authored;
-      heldMarginBases.set(
-        pairKey(a, b),
+      heldMarginBases.set(pairKey(a, b),
         {
           body: bodyIds[base.body],
           first: a,
           second: b,
-          authored: original == null ? null : {first : a, second : b, air : original.air, contact : original.contact}
-        }
-      );
+          authored: original == null ? null : {first: a, second: b, air: original.air, contact: original.contact}
+        });
     }
     for (assumption in other.assumptions) note(assumption);
   }
@@ -117,16 +107,14 @@ class CollisionDescription {
   }
 
   /** Adds a shape on `body` (-1: the world) at `offset`; `source` says what it approximates. */
-  public function addObject(
-    name:String,
-    body:Int,
-    offset:CollisionPose,
-    geometry:CollisionGeometry,
-    inflation:Float = 0.0,
-    source:String = "primitive",
-    ?member:String,
-    tool:Bool = false
-  ):Int {
+  public function addObject(name:String,
+      body:Int,
+      offset:CollisionPose,
+      geometry:CollisionGeometry,
+      inflation:Float = 0.0,
+      source:String = "primitive",
+      ?member:String,
+      tool:Bool = false):Int {
     if (body < -1 || body >= bodies.length) throw 'Collision object "$name" is on an unknown body $body';
     if (!Math.isFinite(inflation)
       || inflation < 0) throw 'Collision object "$name" needs a finite, nonnegative inflation';
@@ -135,14 +123,12 @@ class CollisionDescription {
   }
 
   /** Adds a fixed body at `pose` with one shape on it; returns the object. */
-  public function addFixed(
-    name:String,
-    pose:CollisionPose,
-    geometry:CollisionGeometry,
-    group:Int,
-    inflation:Float = 0.0,
-    source:String = "primitive"
-  ):Int {
+  public function addFixed(name:String,
+      pose:CollisionPose,
+      geometry:CollisionGeometry,
+      group:Int,
+      inflation:Float = 0.0,
+      source:String = "primitive"):Int {
     var body = addBody(name, group, true, pose);
     return addObject(name, body, CollisionPose.identity(), geometry, inflation, source);
   }
@@ -203,22 +189,18 @@ class CollisionDescription {
     restoreHeldMargins(body);
     for (other in -1...bodies.length) if (other != body) {
       var rule = authored.bodyRule(body, other);
-      setBodyRule(
-        body,
+      setBodyRule(body,
         other,
         rule == null ? CollisionPairRule.Default : rule.rule,
-        rule == null ? CollisionPairStatus.Checked : rule.reason
-      );
+        rule == null ? CollisionPairStatus.Checked : rule.reason);
     }
     for (a in 0...objects.length) if (objects[a].body
       == body) for (b in 0...objects.length) if (objects[b].body != body) {
       var rule = authored.objectRule(a, b);
-      setObjectRule(
-        a,
+      setObjectRule(a,
         b,
         rule == null ? CollisionPairRule.Default : rule.rule,
-        rule == null ? CollisionPairStatus.Checked : rule.reason
-      );
+        rule == null ? CollisionPairStatus.Checked : rule.reason);
       var key = pairKey(a, b), margin = authored.objectMargins.get(key);
       if (margin == null) objectMargins.remove(key);
       else objectMargins.set(key, margin);
@@ -226,13 +208,11 @@ class CollisionDescription {
   }
 
   /** Carried stock checks every outside shape except its explicitly named contact surfaces. */
-  public function setHeldContacts(
-    body:Int,
-    contacts:Array<Int>,
-    contactRule:CollisionPairRule = CollisionPairRule.Allow,
-    contactReason:CollisionPairStatus = CollisionPairStatus.ProcessContact,
-    ?margin:Float
-  ):Void {
+  public function setHeldContacts(body:Int,
+      contacts:Array<Int>,
+      contactRule:CollisionPairRule = CollisionPairRule.Allow,
+      contactReason:CollisionPairStatus = CollisionPairStatus.ProcessContact,
+      ?margin:Float):Void {
     if (body < 0 || body >= bodies.length) throw "Held stock needs a described body";
     for (contact in contacts) if (contact < 0 || contact >= objects.length
       || objects[contact].body == body) throw "Held contacts must name outside described objects";
@@ -240,12 +220,10 @@ class CollisionDescription {
     restoreHeldMargins(body);
     var contactIds:Map<Int, Bool> = new Map();
     for (contact in contacts) contactIds.set(contact, true);
-    for (other in -1...bodies.length) if (other != body) setBodyRule(
-      body,
+    for (other in -1...bodies.length) if (other != body) setBodyRule(body,
       other,
       CollisionPairRule.Check,
-      CollisionPairStatus.Checked
-    );
+      CollisionPairStatus.Checked);
     for (i in 0...objects.length) if (objects[i].body
       == body) for (j in 0...objects.length) if (objects[j].body != body) {
       var contact = contactIds.exists(j);
@@ -254,12 +232,10 @@ class CollisionDescription {
         heldMarginBases.set(key, {body: body, first: i, second: j, authored: objectMargins.get(key)});
         setObjectMargins(i, j, margin, margin);
       }
-      setObjectRule(
-        i,
+      setObjectRule(i,
         j,
         contact ? contactRule : CollisionPairRule.Check,
-        contact ? contactReason : CollisionPairStatus.Checked
-      );
+        contact ? contactReason : CollisionPairStatus.Checked);
     }
   }
 
@@ -282,26 +258,22 @@ class CollisionDescription {
     if (air == null && contact == null) return;
     var key = pairKey(a, b);
     var previous = objectMargins.get(key);
-    objectMargins.set(
-      key,
+    objectMargins.set(key,
       {
         first: a,
         second: b,
         air: air == null ? (previous == null ? -1.0 : previous.air) : air,
-        contact : contact == null ? (air == null ? (previous == null ? -1.0 : previous.contact) : air) : contact
-      }
-    );
+        contact: contact == null ? (air == null ? (previous == null ? -1.0 : previous.contact) : air) : contact
+      });
   }
 
   /** Restore only this described pair's sparse margins, without rewriting the class table. */
   public function applyObjectMargins(world:CollisionWorld, ids:Array<Int>, a:Int, b:Int):Void {
     var value = objectMargins.get(pairKey(a, b));
-    world.setObjectMargins(
-      ids[a],
+    world.setObjectMargins(ids[a],
       ids[b],
       value == null || value.air < 0 ? null : value.air,
-      value == null || value.contact < 0 ? null : value.contact
-    );
+      value == null || value.contact < 0 ? null : value.contact);
   }
 
   public function marginBetweenObjects(a:Int, b:Int, contact:Bool = false):Float {
@@ -310,10 +282,8 @@ class CollisionDescription {
     var exact = pair == null ? -1.0 : contact ? pair.contact : pair.air;
     if (exact >= 0) return exact;
     var first = objects[a].body, second = objects[b].body;
-    return (contact ? contactMargins : margins).between(
-      first < 0 ? 0 : bodies[first].group,
-      second < 0 ? 0 : bodies[second].group
-    );
+    return (contact ? contactMargins : margins).between(first < 0 ? 0 : bodies[first].group,
+      second < 0 ? 0 : bodies[second].group);
   }
 
   /** Margin classes are explicit groups, shared by as many objects as belong to that class. */

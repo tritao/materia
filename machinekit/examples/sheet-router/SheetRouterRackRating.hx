@@ -4,7 +4,7 @@ import machinekit.transmission.HelicalRack;
 /** Purchasing requirement and catalogue screen; does not qualify an arbitrary steel rack. */
 class SheetRouterRackRating {
   public static function check(pinion:HelicalPinion,
-    rack:HelicalRack, reservedForceN:Float, flankNormalN:Float):Dynamic {
+      rack:HelicalRack, reservedForceN:Float, flankNormalN:Float):Dynamic {
     rack.relation(pinion);
     if (!Math.isFinite(reservedForceN) || !Math.isFinite(flankNormalN)
       || reservedForceN < 0 || flankNormalN < 0) throw "Rack rating requires finite non-negative demand";

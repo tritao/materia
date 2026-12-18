@@ -6,6 +6,5 @@ package robotkit.protocol;
   @:id(2) public var durationNs:haxe.Int64;
   @:id(3) public var coefficients:Array<Array<Float>>;
 
-  public function new() {
-  }
+  public function new() {}
 }

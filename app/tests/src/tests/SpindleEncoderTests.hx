@@ -14,7 +14,8 @@ class SpindleEncoderTests {
     checks = 0;
     var model = new RobotModel("belt-spindle");
     var base = model.addLink(new Link("base"));
-    for (id in ["B", "motor", "C"]) model.addJoint(new Joint(id, Continuous, base, model.addLink(new Link(id + "-shaft"))));
+    for (id in ["B", "motor", "C"]) model.addJoint(new Joint(id, Continuous, base,
+      model.addLink(new Link(id + "-shaft"))));
     model.addCoupling(new JointCoupling("belt", "B", "motor", 3, 0));
     var cartridge = model.addEncoder(Encoder.perRevolution("cartridge", "B", Absolute, 524288));
     var motor = model.addEncoder(Encoder.perRevolution("motor-feedback", "motor", Absolute, 16777216));
@@ -29,11 +30,14 @@ class SpindleEncoderTests {
     var binding = new MachineBinding("axes", "X", "Y", "Z", 0.02, new ToolpathChannels("", "spindle"));
     var channels = GearBinding.install(binding, model, 4000, ["B" => 123, "C" => 456], ["C"]);
     var master = binding.gearEncoders.get("B"), follower = binding.gearEncoders.get("C");
-    check(master != null && master.quantum == cartridge.resolution() && master.latencyNs == 123 && master.loopHz == 4000,
+    check(master != null && master.quantum == cartridge.resolution() && master.latencyNs == 123
+      && master.loopHz == 4000,
       "Cartridge master uses its own encoder and explicit controller clock without an actuator on B");
-    check(follower != null && follower.quantum == table.resolution() && follower.latencyNs == 456 && follower.loopHz == 2000,
+    check(follower != null && follower.quantum == table.resolution() && follower.latencyNs == 456
+      && follower.loopHz == 2000,
       "Table follower keeps its feedback and servo rate ceiling");
-    check(channels.length == 1 && !binding.gearEncoders.exists("motor"), "Only the independently planned table is engaged");
+    check(channels.length == 1 && !binding.gearEncoders.exists("motor"),
+      "Only the independently planned table is engaged");
     model.addEncoder(Encoder.perRevolution("cartridge-alias", "B", Absolute, 524288));
     GearBinding.install(binding, model, 4000, ["B" => 0, "C" => 0], ["C"]);
     var alias = binding.gearEncoders.get("B");

@@ -17,12 +17,10 @@ class FacilityRouter {
   }
 
   /** Returns the least-time route, respecting lane speeds and one-way direction. */
-  public function route(
-    fromStationId:String,
-    toStationId:String,
-    ?unavailableLaneIds:Array<String>,
-    ?laneSpeedLimits:Map<String, Float>
-  ):FacilityRoute {
+  public function route(fromStationId:String,
+      toStationId:String,
+      ?unavailableLaneIds:Array<String>,
+      ?laneSpeedLimits:Map<String, Float>):FacilityRoute {
     var start = facility.station(fromStationId);
     var goal = facility.station(toStationId);
     if (start == null || goal == null) throw "Facility route endpoints must name existing stations";
@@ -38,10 +36,8 @@ class FacilityRouter {
       var currentTime = 1.0e300;
       for (stationId in remaining) {
         var candidate = travelTimes.exists(stationId) ? travelTimes.get(stationId) : 1.0e300;
-        if (candidate < currentTime || (candidate == currentTime && current != null && Reflect.compare(
-          stationId,
-          cast current
-        ) < 0)) {
+        if (candidate < currentTime || (candidate == currentTime && current != null && Reflect.compare(stationId,
+          cast current) < 0)) {
           current = stationId;
           currentTime = candidate;
         }
@@ -55,10 +51,9 @@ class FacilityRouter {
         if (unavailableLaneIds != null && unavailableLaneIds.indexOf(lane.id) >= 0) continue;
         var laneFrom = facility.station(lane.fromStationId);
         var laneTo = facility.station(lane.toStationId);
-        if (laneFrom == null || laneTo == null || !near(lane.centerline.start(), laneFrom.pose) || !near(
-          lane.centerline.goal(),
-          laneTo.pose
-        )) continue;
+        if (laneFrom == null || laneTo == null || !near(lane.centerline.start(), laneFrom.pose)
+          || !near(lane.centerline.goal(),
+          laneTo.pose)) continue;
         var nextStationId:Null<String> = null;
         var reversed = false;
         if (lane.fromStationId == currentId) nextStationId = lane.toStationId;
@@ -77,8 +72,8 @@ class FacilityRouter {
         }
       }
     }
-    if (!previous
-      .exists(toStationId)) throw 'No directed facility route exists from "$fromStationId" to "$toStationId"';
+    if (!previous.exists(toStationId))
+      throw 'No directed facility route exists from "$fromStationId" to "$toStationId"';
 
     var legs:Array<FacilityRouteLeg> = [];
     var stationId = toStationId;
@@ -112,11 +107,10 @@ class FacilityRouter {
       maximumSpeed = Math.min(maximumSpeed, speed);
     }
     var routePath = new Path(poses, start.frameId);
-    var speedLimits:Array<PathSpeedLimit> = [for (range in legPoseRanges) new PathSpeedLimit(
-      routePath.distanceAtWaypoint(range.startIndex),
+    var speedLimits:Array<PathSpeedLimit> =
+      [for (range in legPoseRanges) new PathSpeedLimit(routePath.distanceAtWaypoint(range.startIndex),
       routePath.distanceAtWaypoint(range.endIndex),
-      range.maximumSpeed
-    )];
+      range.maximumSpeed)];
     return new FacilityRoute(facility.id, fromStationId, toStationId, legs, routePath, speedLimits, maximumSpeed);
   }
 

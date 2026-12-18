@@ -18,7 +18,8 @@ class EngineeringMetadata implements ComponentFacet {
   }
   /** Ratings and errors both assumed, with what the assumption rests on (or what is still unqualified). */
   public static function assumed(source:String):EngineeringMetadata
-    return new EngineeringMetadata(new ComponentValues().setToken("ratingsBasis", "Assumed").setToken("errorsBasis", "Assumed")
+    return new EngineeringMetadata(new ComponentValues().setToken("ratingsBasis", "Assumed").setToken("errorsBasis",
+      "Assumed")
       .setToken("source", source));
 
   public static function parameters():Array<ComponentParameter> return [
@@ -38,23 +39,19 @@ class EngineeringMetadata implements ComponentFacet {
     default:
       throw "invalid value basis";
   };
-  public function check(component:MachineComponent):Void {
-  }
+  public function check(component:MachineComponent):Void {}
   public function describe():String return 'ratings: $ratingsBasis; errors: $errorsBasis; source: $source';
   public static function of(component:MachineComponent):Null<EngineeringMetadata> {
     for (f in component.facets()) if (Std.isOfType(f, EngineeringMetadata)) return cast f;
     return null;
   }
   /** An unverified reference row carries its source instead of implying catalogue verification. */
-  public static function assumedCatalog(
-    name:String,
-    designation:String,
-    parameters:Array<ComponentParameter>,
-    source:String
-  ):Catalog<ComponentValues> {
+  public static function assumedCatalog(name:String,
+      designation:String,
+      parameters:Array<ComponentParameter>,
+      source:String):Catalog<ComponentValues> {
     var row = P.resolve(parameters);
-    return new Catalog(
-      name,
+    return new Catalog(name,
       _ -> designation,
       [row],
       _ -> ({
@@ -64,7 +61,6 @@ class EngineeringMetadata implements ComponentFacet {
         dimensionKind: Unverified,
         conformance: GenericApproximation,
         verifiedFields: []
-      })
-    );
+      }));
   }
 }

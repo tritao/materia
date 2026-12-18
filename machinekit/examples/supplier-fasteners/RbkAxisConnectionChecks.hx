@@ -23,31 +23,26 @@ class RbkAxisConnectionChecks {
       check(part.valid() && part.solidCount() == 1, "Valid tapped fabrication part " + kind);
       check(part.shape.threadedFaces().length == expected, "Distinct named tap bores on " + kind);
       check(Threads.renderData(part.shape).length == expected, "All tap annotations resolve on " + kind);
-      for (thread in part.shape.threadedFaces()) check(
-        thread.spec.internal,
-        "Fabricated hole carries an internal thread"
-      );
+      for (thread in part.shape.threadedFaces()) check(thread.spec.internal,
+        "Fabricated hole carries an internal thread");
       part.close();
     }
     var oldPlate = new RbkAxisPart("carriage",
-      "v1-clearance").geometry(), plate = new RbkAxisPart("carriage").geometry();
-    check(
-      Math.abs(oldPlate.volume() - plate.volume() - 8 * Math.PI * (3.75 * 3.75 - 2.25 * 2.25) * 2.5) < 0.001,
-      "Only the eight 2.5 mm-deep block counterbores change carriage geometry"
-    );
+      "v1-clearance").geometry(),
+      plate = new RbkAxisPart("carriage").geometry();
+    check(Math.abs(oldPlate.volume() - plate.volume() - 8 * Math.PI * (3.75 * 3.75 - 2.25 * 2.25) * 2.5) < 0.001,
+      "Only the eight 2.5 mm-deep block counterbores change carriage geometry");
     oldPlate.close();
     plate.close();
     var block = LinearRailBlock.metric("HGH15CA",
-      LinearRailBlock.SUPPLIER), reference = block.geometry(), box = LinearRailBlock.metric("HGH15CA").geometry();
-    check(
-      reference.valid() && reference.shape.bounds().get_min().get_y() < -10,
-      "Detailed block retains lower sides missing from the envelope"
-    );
+      LinearRailBlock.SUPPLIER),
+      reference = block.geometry(),
+      box = LinearRailBlock.metric("HGH15CA").geometry();
+    check(reference.valid() && reference.shape.bounds().get_min().get_y() < -10,
+      "Detailed block retains lower sides missing from the envelope");
     check(block.mountThreadDepth() == 5, "HGH15CA uses M4x5 mounting depth");
-    check(
-      block.componentType() != null && block.designation == LinearRailBlock.metric("HGH15CA").designation,
-      "Supplier drawing keeps the carriage's part identity"
-    );
+    check(block.componentType() != null && block.designation == LinearRailBlock.metric("HGH15CA").designation,
+      "Supplier drawing keeps the carriage's part identity");
     reference.close();
     box.close();
     var axis = new RbkSfuAxis(), saved = axis.encode(), loaded = MachineAssembly.decode(saved, RbkSfuAxis.registry());
@@ -57,10 +52,8 @@ class RbkAxisConnectionChecks {
       if (Std.isOfType(entry.component, LinearRailBlock)) {
         blocks++;
         var restored:LinearRailBlock = cast entry.component, p = restored.geometry();
-        check(
-          restored.drawing == LinearRailBlock.SUPPLIER && p.valid() && p.shape.bounds().get_min().get_y() < -10,
-          "Reload retains detailed block geometry"
-        );
+        check(restored.drawing == LinearRailBlock.SUPPLIER && p.valid() && p.shape.bounds().get_min().get_y() < -10,
+          "Reload retains detailed block geometry");
         p.close();
       }
     }
@@ -68,10 +61,8 @@ class RbkAxisConnectionChecks {
     var blockBolts = 0;
     for (h in axis.hardware) if (h.interfacePair == "carriage/block") {
       blockBolts++;
-      check(
-        h.length == 12 && h.grip == 7.5 && h.engagement == 4.5 && h.availableDepth == 5,
-        "Standard M4x12 has 4.5 mm engagement and 0.5 mm bottom clearance"
-      );
+      check(h.length == 12 && h.grip == 7.5 && h.engagement == 4.5 && h.availableDepth == 5,
+        "Standard M4x12 has 4.5 mm engagement and 0.5 mm bottom clearance");
     }
     check(blockBolts == 8, "Eight corrected block screws");
     Sys.println('Axis connection checks passed: $checks');

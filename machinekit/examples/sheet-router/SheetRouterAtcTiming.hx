@@ -26,23 +26,19 @@ class SheetRouterAtcTiming {
     } else ta = (Math.sqrt(tj * tj + 4 * distanceMm / acceleration) - 3 * tj) / 2;
     return 4 * tj + 2 * ta;
   }
-  public function new(
-    start:Array<Float>,
-    target:Array<Float>,
-    feedMmPerS:Float,
-    sampler:String,
-    initialSpeedMmPerS:Float = 0
-  ) {
+  public function new(start:Array<Float>,
+      target:Array<Float>,
+      feedMmPerS:Float,
+      sampler:String,
+      initialSpeedMmPerS:Float = 0) {
     this.start = start.copy();
     this.target = target.copy();
     var length = 0.0;
     for (i in 0...3) length = Math.max(length, Math.abs(target[i] - start[i]));
     pathLengthMm = length;
     var speed = feedMmPerS;
-    for (i in 0...3) if (Math.abs(target[i] - start[i]) > 1e-9) speed = Math.min(
-      speed,
-      (i == 2 ? 10000 / 60 : 40000 / 60) * length / Math.abs(target[i] - start[i])
-    );
+    for (i in 0...3) if (Math.abs(target[i] - start[i]) > 1e-9) speed = Math.min(speed,
+      (i == 2 ? 10000 / 60 : 40000 / 60) * length / Math.abs(target[i] - start[i]));
     pathSpeedMmPerS = speed;
     if (initialSpeedMmPerS == 0) estimatedS = estimate(length, speed);
     else {
@@ -57,8 +53,7 @@ class SheetRouterAtcTiming {
     }
     // The retained sampler has its own native-library RUNPATH. The host's
     // HashLink provider path must not override it with another ABI.
-    var process = new Process(
-      "/usr/bin/env",
+    var process = new Process("/usr/bin/env",
       [
         "-u",
         "LD_LIBRARY_PATH",
@@ -69,9 +64,10 @@ class SheetRouterAtcTiming {
         Std.string(initialSpeedMmPerS / 1000),
         "0",
         "0.005"
-      ]
-    );
-    var output = process.stdout.readAll().toString(), errors = process.stderr.readAll().toString(), code = process.exitCode();
+      ]);
+    var output = process.stdout.readAll().toString(),
+      errors = process.stderr.readAll().toString(),
+      code = process.exitCode();
     process.close();
     if (code != 0) throw 'Native ATC planner failed: $errors';
     var duration = Math.NaN;

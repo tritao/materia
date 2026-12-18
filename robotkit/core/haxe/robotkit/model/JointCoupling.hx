@@ -47,16 +47,17 @@ class JointCoupling {
   public function validateStiffnessLaw(joints:Array<Joint>):Void {
     if (stiffnessLaw == null) return;
     var envelope = stiffnessRange(stiffnessLaw, joints);
-    if (!(stiffness > 0.0) || stiffness > envelope
-      .minimum) throw 'Coupling "$id" stiffness exceeds its travel envelope; reattach its stiffness law after editing joint limits';
+    if (!(stiffness > 0.0) || stiffness > envelope.minimum)
+      throw 'Coupling "$id" stiffness exceeds its travel envelope; reattach its stiffness law after editing joint limits';
   }
 
-  static function stiffnessRange(law:PositionStiffness, joints:Array<Joint>): {minimum: Float, maximum: Float} {
-    return law.range(id -> {for (joint in joints) if (joint.id == id) return {
-      lower: joint.limits.lower - joint.limits.overtravel,
-      upper: joint.limits.upper + joint.limits.overtravel
-    };
-    throw 'Coupling "$id" has an unknown stiffness coordinate';
+  static function stiffnessRange(law:PositionStiffness, joints:Array<Joint>):{minimum:Float, maximum:Float} {
+    return law.range(id -> {
+      for (joint in joints) if (joint.id == id) return {
+        lower: joint.limits.lower - joint.limits.overtravel,
+        upper: joint.limits.upper + joint.limits.overtravel
+      };
+      throw 'Coupling "$id" has an unknown stiffness coordinate';
     });
   }
 

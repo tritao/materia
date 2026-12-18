@@ -37,7 +37,8 @@ class WeldMetal extends MachineComponent {
     for (entry in assembly.components()) if (Std.isOfType(entry.component,
       WeldMetal) && assembly.matedMembers(entry.id).indexOf(weldment.reference) >= 0) carriers.push(entry.id);
     if (carriers.length
-      != 1) throw 'The weldment of "${weldment.reference}" needs exactly one weld metal part mated to its reference member, found ${carriers.length}';
+      != 1)
+      throw 'The weldment of "${weldment.reference}" needs exactly one weld metal part mated to its reference member, found ${carriers.length}';
     return carriers[0];
   }
 

@@ -129,12 +129,10 @@ typedef SceneRecordChange = {
       changes, false, previousSelection), null, null, null, SceneModel.estimateSceneChanges(changes)));
   }
 
-  public function applyObjectChanges(
-    owner:EditorScene,
-    changes:Array<SceneRecordChange>,
-    forward:Bool,
-    selection:String
-  ):Void {
+  public function applyObjectChanges(owner:EditorScene,
+      changes:Array<SceneRecordChange>,
+      forward:Bool,
+      selection:String):Void {
     owner.replaceObjects(SceneModel.applyChanges(records(), changes, forward), selection);
   }
 
@@ -157,28 +155,22 @@ typedef SceneRecordChange = {
       if (old.collisionEnabled != record.collisionEnabled) return true;
       if (old.kind == "human-worker" || record.type == "human-worker") {
         if (old.kind != record.type
-          || old.x != record.x || old.y != record.y || old.z != record.z || !EditorScene.sameRotation(
-            old.rotation,
-            record.rotation
-          ) || !sameWorkerData(
-            old.worker,
-            record.worker
-          )) return true;
+          || old.x != record.x || old.y != record.y || old.z != record.z || !EditorScene.sameRotation(old.rotation,
+          record.rotation) || !sameWorkerData(old.worker,
+          record.worker)) return true;
         continue;
       }
       if (!record.collisionEnabled) {
         if (hasWorker && (old.x != record.x || old.y != record.y || old.z != record.z || old.width != record.width
-          || old.height != record.height || old.depth != record.depth || !EditorScene.sameRotation(
-            old.rotation,
-            record.rotation
-          ))) return true;
+          || old.height != record.height || old.depth != record.depth || !EditorScene.sameRotation(old.rotation,
+          record.rotation))) return true;
         continue;
       }
       if (old.kind != record.type || old.x != record.x || old.y != record.y || old.z != record.z || old.width
-        != record.width || old.height != record.height || old.depth != record.depth || !EditorScene.sameRotation(
-          old.rotation,
-          record.rotation
-        ) || old.cadGraph != record.cadGraph || old.meshSnapshot != record.meshSnapshot || old.dynamicBody
+        != record.width || old.height != record.height || old.depth != record.depth
+        || !EditorScene.sameRotation(old.rotation,
+        record.rotation) || old.cadGraph != record.cadGraph || old.meshSnapshot != record.meshSnapshot
+        || old.dynamicBody
         != record.dynamicBody || old.mass != record.mass || old.materialId != record.materialId) return true;
     }
     for (item in objects) if ((item.collisionEnabled || hasWorker) && !nextIds.exists(item.id)) return true;
@@ -193,8 +185,7 @@ typedef SceneRecordChange = {
   }
 
   public static function copyEditorSceneObject(item:EditorSceneObject):EditorSceneObject {
-    var copy = new EditorSceneObject(
-      item.id,
+    var copy = new EditorSceneObject(item.id,
       item.label,
       item.kind,
       item.width,
@@ -215,8 +206,7 @@ typedef SceneRecordChange = {
       item.rotation,
       item.appearance,
       item.materialId,
-      item.hiddenBy
-    );
+      item.hiddenBy);
     copy.worker = item.worker;
     return copy;
   }
@@ -254,7 +244,7 @@ typedef SceneRecordChange = {
   }
 
   public static function applyChanges(data:Array<SceneObjectData>,
-    changes:Array<SceneRecordChange>, forward:Bool):Array<SceneObjectData> {
+      changes:Array<SceneRecordChange>, forward:Bool):Array<SceneObjectData> {
     var removals:Array<SceneRecordChange> = [];
     for (change in changes) {
       var target = forward ? change.after : change.before;
@@ -262,8 +252,7 @@ typedef SceneRecordChange = {
     }
     removals.sort(function(lhs, rhs) {
       return findRecordIndex(data, rhs.id) - findRecordIndex(data, lhs.id);
-    }
-    );
+    });
     for (change in removals) {
       var index = findRecordIndex(data, change.id);
       if (index >= 0) data.splice(index, 1);
@@ -285,8 +274,7 @@ typedef SceneRecordChange = {
       var left = forward ? lhs.afterIndex : lhs.beforeIndex;
       var right = forward ? rhs.afterIndex : rhs.beforeIndex;
       return left - right;
-    }
-    );
+    });
     for (change in additions) {
       var target = forward ? change.after : change.before;
       var index = forward ? change.afterIndex : change.beforeIndex;
@@ -341,8 +329,9 @@ typedef SceneRecordChange = {
   static function estimateSceneRecord(record:Null<SceneObjectData>):Int {
     if (record == null) return 0;
     var worker = record.worker;
-    return 384 + estimatedStringBytes(record.id) + estimatedStringBytes(record.label) + estimatedStringBytes(record
-      .type) + estimatedStringBytes(record.cadGraph) + estimatedStringBytes(record.sketchDraft)
+    return 384 + estimatedStringBytes(record.id) + estimatedStringBytes(record.label)
+      + estimatedStringBytes(record.type) + estimatedStringBytes(record.cadGraph)
+      + estimatedStringBytes(record.sketchDraft)
       + estimatedMaskBytes(record.hiddenBy) + (worker == null ? 0 : estimatedStringBytes(worker.asset)
       + estimatedStringBytes(worker.job) + worker.zones.length * 32);
   }

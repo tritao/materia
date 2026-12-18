@@ -21,12 +21,10 @@ typedef NominalThreadFinding = {
  * It does not establish physical strength, torque or manufacturing evidence.
  */
 class ThreadedFastenerFit {
-  public static function checkIntervals(
-    target:InsertHole,
-    frame:AssemblyFrame,
-    fastener:NominalThreadedFastener,
-    subject:String
-  ):Array<NominalThreadFinding> {
+  public static function checkIntervals(target:InsertHole,
+      frame:AssemblyFrame,
+      fastener:NominalThreadedFastener,
+      subject:String):Array<NominalThreadFinding> {
     var result:Array<NominalThreadFinding> = [], thread = target.thread, usable = target.threadDepth;
     materia.assembly.AssemblyCodec.validateFrame(frame);
     materia.assembly.AssemblyCodec.validateFrame(fastener.bearingFrame);
@@ -46,11 +44,9 @@ class ThreadedFastenerFit {
       message: message
     });
     // Numerical coincidence of nominal source axes, not a machining tolerance.
-    add(
-      "thread-axis",
+    add("thread-axis",
       radial <= 1e-8 && Math.abs(axis.x) <= 1e-10 && Math.abs(axis.y) <= 1e-10,
-      "Source screw and tapped-hole axes must coincide; radial offset " + radial + " mm."
-    );
+      "Source screw and tapped-hole axes must coincide; radial offset " + radial + " mm.");
     var through = target.extent == InsertHole.HoleExtent.Through;
     var reverse = axis.z < 0, fullThrough = through && usable >= target.depth - 1e-8;
     add("thread-entry", !reverse || fullThrough, "Reverse entry requires a source hole tapped through its full depth.");
@@ -60,26 +56,20 @@ class ThreadedFastenerFit {
     var low = Math.min(first, last), high = Math.max(first, last);
     var screwStart = fastener.shankLength - fastener.threadedLength;
     var overlap = usable <= start ? 0.0 : Math.max(0, Math.min(high, fastener.shankLength) - Math.max(low, screwStart));
-    add(
-      "thread-engagement",
+    add("thread-engagement",
       overlap + 1e-8 >= rules.minEngagement,
-      "Full-thread overlap " + overlap + " mm; source policy requires " + rules.minEngagement + " mm."
-    );
+      "Full-thread overlap " + overlap + " mm; source policy requires " + rules.minEngagement + " mm.");
     var plainOverlap = Math.max(0, Math.min(high, screwStart) - Math.max(low, 0));
-    add(
-      "thread-shank",
+    add("thread-shank",
       plainOverlap <= 1e-8,
-      "Smooth shank must not enter the source full-thread region; overlap " + plainOverlap + " mm."
-    );
+      "Smooth shank must not enter the source full-thread region; overlap " + plainOverlap + " mm.");
     if (!through || !fullThrough) {
       var limit = target.relief == null ? usable : target.depth;
       var penetration = (fastener.shankLength - relative.z) * axis.z;
       var gap = limit - penetration;
-      add(
-        "thread-tip-gap",
+      add("thread-tip-gap",
         !reverse && gap + 1e-8 >= rules.minTipGap,
-        "Screw tip clearance " + gap + " mm; source policy requires " + rules.minTipGap + " mm."
-      );
+        "Screw tip clearance " + gap + " mm; source policy requires " + rules.minTipGap + " mm.");
     }
     return result;
   }

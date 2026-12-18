@@ -11,12 +11,11 @@ class HobberCastingMassChecks {
     var count = 0;
     for (entry in [{label: "bed", casting: machine.bed.body}, {label: "column", casting: machine.column.body}]) {
       // Service differs from the pour only by post-cure receivers; integrating the base twice costs half a minute.
-      var stages = entry.casting.postCureBonds().length > 0 ? [InsertStage.BeforeCasting, InsertStage.Service] : [InsertStage.BeforeCasting];
+      var stages = entry.casting.postCureBonds().length > 0 ? [InsertStage.BeforeCasting,
+        InsertStage.Service] : [InsertStage.BeforeCasting];
       for (stage in stages) {
-        CastingVolumeAgreement.check(
-          new MineralCasting(entry.casting.values().copy().setToken("buildStage", stage)),
-          entry.label + " " + stage
-        );
+        CastingVolumeAgreement.check(new MineralCasting(entry.casting.values().copy().setToken("buildStage", stage)),
+          entry.label + " " + stage);
         count++;
       }
     }

@@ -41,11 +41,9 @@ class PolylineFeature extends Feature {
 
   public function points():Array<Vector> {
     var result:Array<Vector> = [];
-    for (i in 0...pointCount()) result.push(new Vector(
-      coordinate(i, 0).value,
+    for (i in 0...pointCount()) result.push(new Vector(coordinate(i, 0).value,
       coordinate(i, 1).value,
-      coordinate(i, 2).value
-    ));
+      coordinate(i, 2).value));
     return result;
   }
 

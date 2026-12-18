@@ -11,15 +11,13 @@ class TranslationDrag {
   final axes:Array<GizmoVec3>;
   final initial:GizmoVec3;
   final snap:Float;
-  @:allow(nativekit.scene.gizmo.TranslationGizmo) private function new(
-    camera:GizmoCamera,
-    pivot:GizmoVec3,
-    handle:TranslationHandle,
-    x:Float,
-    y:Float,
-    snap:Float,
-    basis:GizmoBasis
-  ) {
+  @:allow(nativekit.scene.gizmo.TranslationGizmo) private function new(camera:GizmoCamera,
+      pivot:GizmoVec3,
+      handle:TranslationHandle,
+      x:Float,
+      y:Float,
+      snap:Float,
+      basis:GizmoBasis) {
     if (!Math.isFinite(snap) || snap < 0) throw "Translation snap must be a finite nonnegative increment";
     this.camera = camera;
     this.pivot = pivot;

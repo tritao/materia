@@ -145,13 +145,11 @@ class PrinterInterpreter {
         placeMarkers();
         depositOff(block.span);
         if (number == 10) ops.push(ToolpathOp.FilamentMove(-settings.retractLength, settings.retractSpeed, block.span));
-        else ops.push(ToolpathOp.FilamentMove(
-          settings.retractLength + settings.unretractExtraLength,
+        else ops.push(ToolpathOp.FilamentMove(settings.retractLength + settings.unretractExtraLength,
           settings.unretractSpeed,
-          block.span
-        ));
+          block.span));
       case 17:
-        // XY is the only plane
+      // XY is the only plane
       case 18, 19:
         fail(line, word.column, 'G$number arcs outside the XY plane are unsupported');
       case 20:
@@ -170,11 +168,9 @@ class PrinterInterpreter {
         var extruder = values.get("E");
         if (extruder != null && !values.exists("X") && !values.exists("Y") && !values.exists("Z"))
           e = extruder.value * unitScale();
-        else fail(
-          line,
+        else fail(line,
           word.column,
-          "G92 can only set the extruder position (E): the axes are referenced by homing"
-        );
+          "G92 can only set the extruder position (E): the axes are referenced by homing");
       case _:
         fail(line, word.column, 'unsupported G$number');
     }
@@ -228,7 +224,7 @@ class PrinterInterpreter {
       case 486:
         object(values, word, block);
       case 17, 18, 73, 75, 76, 77, 84, 108, 117, 118, 155, 300, 413:
-        // Display, beeper and stepper-power commands change nothing the toolpath describes.
+      // Display, beeper and stepper-power commands change nothing the toolpath describes.
       case 92, 201, 202, 203, 204, 205, 206, 207, 208, 209, 211, 290, 420, 500, 501, 502, 851, 900:
         ignored(block, 'M$number', "motion limits, calibration and stored settings belong to the machine");
       case _:
@@ -253,11 +249,9 @@ class PrinterInterpreter {
 
   function motion(mode:Int, values:Map<String, CncWord>, block:CncBlock):Void {
     var line = block.span.line;
-    for (letter in values.keys()) if ("XYZEFIJRKPS".indexOf(letter) < 0) fail(
-      line,
+    for (letter in values.keys()) if ("XYZEFIJRKPS".indexOf(letter) < 0) fail(line,
       columnOf(values.get(letter), 1),
-      'unsupported $letter word'
-    );
+      'unsupported $letter word');
     var f = values.get("F");
     if (f != null) {
       if (!(f.value > 0.0)) fail(line, columnOf(f, 1), "F feed must be positive");
@@ -286,17 +280,13 @@ class PrinterInterpreter {
     if (mode >= 2) geometry = arc(mode, from, to, values, line, block);
     else if (hasAxis && from.distanceTo(to) > 1e-12) geometry = PathGeometry.Line(from, to);
     var length = geometry == null ? 0.0 : GeometryTools.length(geometry);
-    if (geometry == null && mode >= 2) fail(
-      line,
+    if (geometry == null && mode >= 2) fail(line,
       block.words[0].column,
-      "an arc needs an endpoint or a full circle's centre"
-    );
+      "an arc needs an endpoint or a full circle's centre");
     if (geometry != null && !Math.isFinite(speed)) fail(line, block.words[0].column, "moves need an F feed");
-    if (geometry == null && delta != 0.0 && !Math.isFinite(speed)) fail(
-      line,
+    if (geometry == null && delta != 0.0 && !Math.isFinite(speed)) fail(line,
       columnOf(extruder, 1),
-      "an extruder move needs an F feed"
-    );
+      "an extruder move needs an F feed");
     // Everything is checked: commit the block.
     if (f != null) feed = speed;
     e = nextE;
@@ -333,40 +323,32 @@ class PrinterInterpreter {
     if (r != null && (i != null || j != null)) fail(line, columnOf(r, 1), "R and arc-centre offsets conflict");
     if (r == null && i == null && j == null) fail(line, block.words[0].column, "G2/G3 need I and J, or R");
     var scale = unitScale();
-    var center = r == null ? CncInterpreter.centerFromOffsets(
-      from,
+    var center = r == null ? CncInterpreter.centerFromOffsets(from,
       17,
       i == null ? 0.0 : i.value * scale,
-      j == null ? 0.0 : j.value * scale
-    ) : CncInterpreter.radiusCenter(
-      from,
+      j == null ? 0.0 : j.value * scale) : CncInterpreter.radiusCenter(from,
       to,
       r.value * scale,
       mode,
       17,
       line,
-      r.column
-    );
+      r.column);
     var origin = CncInterpreter.coordinates(from, 17), finish = CncInterpreter.coordinates(to, 17);
     var c = CncInterpreter.coordinates(center, 17);
     var radius = Math.sqrt(Math.pow(origin[0] - c[0], 2) + Math.pow(origin[1] - c[1], 2));
     var endRadius = Math.sqrt(Math.pow(finish[0] - c[0], 2) + Math.pow(finish[1] - c[1], 2));
-    if (radius <= 1e-12 || Math.abs(endRadius - radius) > Math.max(1e-8, radius * 1e-5)) fail(
-      line,
+    if (radius <= 1e-12 || Math.abs(endRadius - radius) > Math.max(1e-8, radius * 1e-5)) fail(line,
       block.words[0].column,
-      "arc endpoint is not on its centre circle"
-    );
+      "arc endpoint is not on its centre circle");
     var sweep = CncInterpreter.arcSweep(from, to, center, mode, 17);
     var begin = Math.atan2(origin[1] - c[1], origin[0] - c[0]);
     var rise = finish[2] - origin[2];
-    return Math.abs(rise) <= 1e-12 ? PathGeometry.Arc(center, radius, begin, sweep) : PathGeometry.Circular(
-      center,
+    return Math.abs(rise) <= 1e-12 ? PathGeometry.Arc(center, radius, begin, sweep) : PathGeometry.Circular(center,
       radius,
       begin,
       sweep,
       XY,
-      rise
-    );
+      rise);
   }
 
   // ---- deposition -----------------------------------------------------------------------
@@ -404,14 +386,10 @@ class PrinterInterpreter {
         pending.push(PendingLayer(index, comment.span));
         layerCounter = index + 1;
       }
-    } else if (StringTools.startsWith(upper, "TYPE:")) pending.push(PendingFeature(
-      feature(text.substr(5)),
-      comment.span
-    ));
-    else if (StringTools.startsWith(upper, "FEATURE:")) pending.push(PendingFeature(
-      feature(text.substr(8)),
-      comment.span
-    ));
+    } else if (StringTools.startsWith(upper, "TYPE:")) pending.push(PendingFeature(feature(text.substr(5)),
+      comment.span));
+    else if (StringTools.startsWith(upper, "FEATURE:")) pending.push(PendingFeature(feature(text.substr(8)),
+      comment.span));
     else if (StringTools.startsWith(upper, "MESH:")) {
       var name = StringTools.trim(text.substr(5));
       if (name.length > 0 && name != "NONMESH") startObject(name, comment.span);
@@ -571,28 +549,22 @@ class PrinterInterpreter {
     warn(block, "CNC_PRINTER_IGNORED", '$name ignored: $reason');
   }
 
-  function warn(block:CncBlock, code:String, message:String):Void diagnostics.push(new CncDiagnostic(
-    Warning,
+  function warn(block:CncBlock, code:String, message:String):Void diagnostics.push(new CncDiagnostic(Warning,
     code,
     block.span,
-    message
-  ));
+    message));
 
   static function columnOf(word:Null<CncWord>, fallback:Int):Int return word == null ? fallback : word.column;
 
   static function code(word:CncWord, line:Int):Int {
-    if (word.value < 0.0 || word.value != Math.floor(word.value)) fail(
-      line,
+    if (word.value < 0.0 || word.value != Math.floor(word.value)) fail(line,
       word.column,
-      "code must be a non-negative integer"
-    );
+      "code must be a non-negative integer");
     return Std.int(word.value);
   }
 
-  static function fail(line:Int, column:Int, message:String):Void throw new CncDiagnostic(
-    Error,
+  static function fail(line:Int, column:Int, message:String):Void throw new CncDiagnostic(Error,
     "CNC_INTERPRET",
     new Provenance(line, column, 1),
-    message
-  );
+    message);
 }

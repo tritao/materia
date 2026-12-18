@@ -9,14 +9,12 @@ import materia.assembly.AssemblyFrames as F;
 
 /** One engagement/counterbore/coaxial selection for all mounted elements. */
 class MountServiceScrews {
-  public static function select(
-    id:String,
-    element:MountedElement,
-    seat:AssemblyFrame,
-    hole:machinekit.design.DesignInterfaces.HoleInterface,
-    holePose:AssemblyFrame,
-    preferredLengths:Array<Float>
-  ):SocketHeadCapScrew {
+  public static function select(id:String,
+      element:MountedElement,
+      seat:AssemblyFrame,
+      hole:machinekit.design.DesignInterfaces.HoleInterface,
+      holePose:AssemblyFrame,
+      preferredLengths:Array<Float>):SocketHeadCapScrew {
     var thread = hole.thread;
     if (thread == null) throw "Element mounting needs a source steel thread: " + id;
     var lengths = preferredLengths.copy();
@@ -37,8 +35,7 @@ class MountServiceScrews {
       if (grip <= 0) throw "Element screw has no positive grip: " + id;
       var checks = new Diagnostics();
       DesignChecks.coaxial(checks, id, bearing, holePose, 1e-6);
-      DesignChecks.blindFastener(
-        checks,
+      DesignChecks.blindFastener(checks,
         id,
         length,
         grip,
@@ -49,13 +46,10 @@ class MountServiceScrews {
         thread.minEngagement,
         thread.minTipGap,
         thread.minBack,
-        hole.relief == null ? null : hole.relief.start
-      );
-      if (length - screw.threadLength > grip + 1e-6) checks.error(
-        "design.unthreaded-shank",
+        hole.relief == null ? null : hole.relief.start);
+      if (length - screw.threadLength > grip + 1e-6) checks.error("design.unthreaded-shank",
         id,
-        "Unthreaded shank enters the insert thread"
-      );
+        "Unthreaded shank enters the insert thread");
       if (!checks.hasErrors()) return screw;
     }
     throw "No preferred element screw satisfies source engagement, tip gap and back wall: " + id;

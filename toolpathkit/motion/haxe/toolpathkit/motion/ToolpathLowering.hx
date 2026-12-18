@@ -86,13 +86,11 @@ class ToolpathLowering {
         flush();
       case MachineMove(_, _, _, _, _):
         throw "machine moves must be projected before lowering";
-      case Move(Rapid, geometry, speed, blend, span), Move(Link, geometry, speed, blend, span), Move(
-        Retract,
+      case Move(Rapid, geometry, speed, blend, span), Move(Link, geometry, speed, blend, span), Move(Retract,
         geometry,
         speed,
         blend,
-        span
-      ):
+        span):
         if (machine.rapidsAtFeed) addMove(primitive(geometry), Math.min(speed, machine.rapidSpeed), blend, span);
         else addMove(primitive(geometry), machine.rapidSpeed, 0.0, span);
       case Move(kind, geometry, speed, blend, span):
@@ -100,13 +98,11 @@ class ToolpathLowering {
         var printer = machine.printer;
         if (printer != null && kind == toolpathkit.path.MoveKind.Cut && bead > 0.0) {
           // The hotend melts so much filament a second: a bead is laid no faster than that.
-          addMove(
-            primitive(geometry),
+          addMove(primitive(geometry),
             Math.min(speed, printer.maxFlow / bead),
             blend,
             span,
-            printer.radiansPerMetre(bead)
-          );
+            printer.radiansPerMetre(bead));
         } else addMove(primitive(geometry), speed, blend, span);
       case PositionJoint(joint, position, span):
         flush();
@@ -149,10 +145,8 @@ class ToolpathLowering {
         else gearRatios.remove(follower);
         for (value in robotkit.execution.GearEvents.engage(index, resolved, loopHz)) switch value {
           case Process(command, argument):
-            add(
-              MotionOp.SetOutput(robotkit.execution.GearEvents.channel(index), EventValue.Process(command, argument)),
-              span
-            );
+            add(MotionOp.SetOutput(robotkit.execution.GearEvents.channel(index), EventValue.Process(command, argument)),
+              span);
           case _:
             throw "Unexpected gear event";
         }
@@ -163,10 +157,8 @@ class ToolpathLowering {
         var index = machine.gearJointIds.indexOf(follower);
         if (index < 0
           || machine.gearFollowers.indexOf(follower) < 0) throw 'Unknown electronic gear follower $follower';
-        add(
-          MotionOp.SetOutput(robotkit.execution.GearEvents.channel(index), EventValue.Process("gear.release", 0)),
-          span
-        );
+        add(MotionOp.SetOutput(robotkit.execution.GearEvents.channel(index), EventValue.Process("gear.release", 0)),
+          span);
       case Dwell(seconds, span):
         flush();
         drainQueued();
@@ -183,16 +175,16 @@ class ToolpathLowering {
           case CounterClockwise:
             -1.0;
         };
-        var directionValue = EventValue.Analog(spindleDrive == null ? directionSign : spindleDrive.direction(directionSign));
+        var directionValue = EventValue.Analog(spindleDrive == null
+          ? directionSign : spindleDrive.direction(directionSign));
         if (direction != Off && !spindleOn) {
           flush();
           drainQueued();
           add(MotionOp.SetOutput(machine.channels.spindleDirection, directionValue), span);
           add(MotionOp.SetOutput(machine.channels.spindleSpeed, EventValue.Analog(speedValue)), span);
-          add(
-            MotionOp.WaitInput(machine.channels.spindleAtSpeed, InputPredicate.Equals(EventValue.Digital(true)), null),
-            span
-          );
+          add(MotionOp.WaitInput(machine.channels.spindleAtSpeed, InputPredicate.Equals(EventValue.Digital(true)),
+            null),
+            span);
         } else {
           outputEvent(machine.channels.spindleDirection, directionValue, span);
           outputEvent(machine.channels.spindleSpeed, EventValue.Analog(speedValue), span);
@@ -204,25 +196,21 @@ class ToolpathLowering {
       case ToolChange(number, span):
         flush();
         drainQueued();
-        add(
-          MotionOp.WaitInput(machine.channels.toolChange(number),
+        add(MotionOp.WaitInput(machine.channels.toolChange(number),
           InputPredicate.Equals(EventValue.Digital(true)), null),
-          span
-        );
+          span);
       case ToolLengthOffset(_, _, _):
-        // ToolpathMotion already moved Z to the controlled point.
+      // ToolpathMotion already moved Z to the controlled point.
       case OptionalStop(span), ProgramStop(span):
         flush();
         drainQueued();
-        add(
-          MotionOp.WaitInput(machine.channels.operatorResume, InputPredicate.Equals(EventValue.Digital(true)), null),
-          span
-        );
+        add(MotionOp.WaitInput(machine.channels.operatorResume, InputPredicate.Equals(EventValue.Digital(true)), null),
+          span);
       case End(_):
         flush();
         drainQueued();
       case Layer(_, _, _), Feature(_, _), PrintObject(_, _, _):
-        // Markers for preview, restart and cancel-object: they take no motion.
+      // Markers for preview, restart and cancel-object: they take no motion.
       case Deposit(area, _, _, span):
         if (machine.printer == null) throw 'toolpath line ${span.line}: printing operations need a printer binding';
         bead = area;
@@ -235,14 +223,10 @@ class ToolpathLowering {
         // An extruder-only move: the printer holds still, so the path before it ends and the next begins after.
         flush();
         drainQueued();
-        add(
-          MotionOp.MoveJ(
-            MoveTarget.JointOffset(printer.extruderIndex, printer.radians(length)),
-            new MotionOptions(speed / printer.gearRadius),
-            Blend.ExactStop
-          ),
-          span
-        );
+        add(MotionOp.MoveJ(MoveTarget.JointOffset(printer.extruderIndex, printer.radians(length)),
+          new MotionOptions(speed / printer.gearRadius),
+          Blend.ExactStop),
+          span);
       case Heat(heater, celsius, wait, span):
         if (machine.printer == null) throw 'toolpath line ${span.line}: printing operations need a printer binding';
         var value = EventValue.Analog(celsius);
@@ -251,14 +235,10 @@ class ToolpathLowering {
           flush();
           drainQueued();
           add(MotionOp.SetOutput(machine.channels.heaterTarget(heater), value), span);
-          add(
-            MotionOp.WaitInput(
-              machine.channels.heaterAtTemperature(heater),
-              InputPredicate.Equals(EventValue.Digital(true)),
-              null
-            ),
-            span
-          );
+          add(MotionOp.WaitInput(machine.channels.heaterAtTemperature(heater),
+            InputPredicate.Equals(EventValue.Digital(true)),
+            null),
+            span);
         } else outputEvent(machine.channels.heaterTarget(heater), value, span);
       case Fan(fan, duty, span):
         if (machine.printer == null) throw 'toolpath line ${span.line}: printing operations need a printer binding';
@@ -285,9 +265,8 @@ class ToolpathLowering {
     pendingRates.push(rate);
     if (pending.length == 1 && queuedEvents.length > 0) {
       pendingEvents = [for (event in queuedEvents) {
-        boundary:0, channel:event.channel, value:event.value, span:event.span
-      }
-      ];
+        boundary: 0, channel: event.channel, value: event.value, span: event.span
+      }];
       queuedEvents = [];
     }
     pendingBlend = Math.max(pendingBlend, blend);
@@ -306,10 +285,9 @@ class ToolpathLowering {
     if (rounded) {
       var authored = new GeometricPath(pending);
       // A corner is worth rounding only if the machine can take it at a good share of the slower move's speed.
-      var minRadii = [for (i in 0...corners.length) CornerBlender.minimumRadius(
-        Math.min(pendingSpeeds[i], pendingSpeeds[i + 1]),
-        machine.cornerAcceleration
-      )];
+      var minRadii =
+        [for (i in 0...corners.length) CornerBlender.minimumRadius(Math.min(pendingSpeeds[i], pendingSpeeds[i + 1]),
+        machine.cornerAcceleration)];
       var blended = CornerBlender.blendPerCorner(authored, corners, machine.maxBlendTurnAngleRadians, minRadii);
       var spans = [for (index in blended.sourcePrimitiveIndices) pendingSpans[index]];
       for (warning in 0...blended.diagnostics.length) {
@@ -321,17 +299,14 @@ class ToolpathLowering {
       }
       var indices = blended.sourcePrimitiveIndices;
       // A blend arc is listed just before the move it leads into, under that move's index.
-      var speeds = [for (k in 0...indices.length) k + 1 < indices.length && indices[k + 1] == indices[k] ? Math.min(
-        pendingSpeeds[indices[k] - 1],
-        pendingSpeeds[indices[k]]
-      ) : pendingSpeeds[indices[k]]];
+      var speeds = [for (k in 0...indices.length) k + 1 < indices.length
+        && indices[k + 1] == indices[k] ? Math.min(pendingSpeeds[indices[k] - 1],
+        pendingSpeeds[indices[k]]) : pendingSpeeds[indices[k]]];
       // Rounding a corner shortens the path, and a bead is laid per metre of the path the nozzle takes: the filament
       // the trimmed ends would have fed is fed by the arc that replaces them, so the corner feeds what was authored.
       var own = new Map<Int, Int>();
-      for (k in 0...indices.length) if (!(k + 1 < indices.length && indices[k + 1] == indices[k])) own.set(
-        indices[k],
-        k
-      );
+      for (k in 0...indices.length) if (!(k + 1 < indices.length && indices[k + 1] == indices[k])) own.set(indices[k],
+        k);
       function trimmed(source:Int, atEnd:Bool):Float {
         var at = own.get(source);
         if (at == null) throw "blended corner lost a move";
@@ -341,26 +316,18 @@ class ToolpathLowering {
         return from.distanceTo(to);
       }
       var rates = [for (k in 0...indices.length) k + 1 < indices.length
-        && indices[k + 1] == indices[k] ? (pendingRates[indices[k] - 1] * trimmed(
-          indices[k] - 1,
-          true
-        ) + pendingRates[indices[k]] * trimmed(
-          indices[k],
-          false
-        )) / Math.max(
-          blended.path.primitives[k].length(),
-          1e-12
-        ) : pendingRates[indices[k]]];
+        && indices[k + 1] == indices[k] ? (pendingRates[indices[k] - 1] * trimmed(indices[k] - 1,
+        true) + pendingRates[indices[k]] * trimmed(indices[k],
+        false)) / Math.max(blended.path.primitives[k].length(),
+        1e-12) : pendingRates[indices[k]]];
       emitPath(blended.path.primitives, spans, speeds, authored, pendingBlend, indices, rates);
-    } else emitPath(
-      pending,
+    } else emitPath(pending,
       pendingSpans,
       pendingSpeeds,
       null,
       0.0,
       [for (index in 0...pending.length) index],
-      pendingRates
-    );
+      pendingRates);
     pending = [];
     pendingSpans = [];
     pendingTolerances = [];
@@ -380,21 +347,17 @@ class ToolpathLowering {
     return change > 1e-6;
   }
 
-  function emitPath(
-    geometry:Array<PathPrimitive>,
-    spans:Array<Provenance>,
-    speeds:Array<Float>,
-    ?authored:GeometricPath,
-    ?blend:Float = 0.0,
-    ?sourceIndices:Array<Int>,
-    ?rates:Array<Float>
-  ):Void {
-    var primitives:Array<PosePrimitive> = [for (index in 0...geometry.length) new ToolpathPosePrimitive(
-      geometry[index],
+  function emitPath(geometry:Array<PathPrimitive>,
+      spans:Array<Provenance>,
+      speeds:Array<Float>,
+      ?authored:GeometricPath,
+      ?blend:Float = 0.0,
+      ?sourceIndices:Array<Int>,
+      ?rates:Array<Float>):Void {
+    var primitives:Array<PosePrimitive> = [for (index in 0...geometry.length) new ToolpathPosePrimitive(geometry[index],
       speeds[index],
       machine.positionTolerance,
-      machine.orientationTolerance
-    )];
+      machine.orientationTolerance)];
     // Each primitive holds its own speed; the op's feed only bounds them.
     var speed = 0.0;
     for (value in speeds) speed = Math.max(speed, value);
@@ -415,12 +378,10 @@ class ToolpathLowering {
         if (rates[i] > 0.0) intervals.push({start: at, end: at + length, rate: rates[i]});
         at += length;
       }
-      if (intervals.length > 0) path.withDrive(new DistanceDrive(
-        printer.extruderIndex,
+      if (intervals.length > 0) path.withDrive(new DistanceDrive(printer.extruderIndex,
         intervals,
         path.length(),
-        printer.rampLength
-      ));
+        printer.rampLength));
     }
     var index = motionOps.length, distance = 0.0;
     for (i in 0...geometry.length) {

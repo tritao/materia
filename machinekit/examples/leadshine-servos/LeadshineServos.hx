@@ -43,10 +43,8 @@ class LeadshineServos {
     }
     return result;
   }
-  public static function preview():Bytes return SceneArtifact.encode(AssemblyPreview.scene(
-    assembly(),
-    "leadshine-servos"
-  ));
+  public static function preview():Bytes return SceneArtifact.encode(AssemblyPreview.scene(assembly(),
+    "leadshine-servos"));
   public static function main():Void {
     var scene = SceneArtifact.decode(preview());
     if (scene.assemblyDefinition == null || scene.assemblyDefinition.occurrences.length

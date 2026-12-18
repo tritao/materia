@@ -45,20 +45,18 @@ class AssemblyMateSolveResult {
   public final rootPoses:Array<AssemblyRootPose>;
   public final jointCoordinates:Array<AssemblyJointCoordinate>;
 
-  public function new(
-    status:String,
-    converged:Bool,
-    iterations:Int,
-    unsatisfied:Array<String>,
-    message:String,
-    report:DiagnosisReport,
-    degenerate:Bool,
-    implied:Array<String>,
-    movable:Array<String>,
-    freeRoots:Array<String>,
-    rootPoses:Array<AssemblyRootPose>,
-    jointCoordinates:Array<AssemblyJointCoordinate>
-  ) {
+  public function new(status:String,
+      converged:Bool,
+      iterations:Int,
+      unsatisfied:Array<String>,
+      message:String,
+      report:DiagnosisReport,
+      degenerate:Bool,
+      implied:Array<String>,
+      movable:Array<String>,
+      freeRoots:Array<String>,
+      rootPoses:Array<AssemblyRootPose>,
+      jointCoordinates:Array<AssemblyJointCoordinate>) {
     this.status = status;
     this.converged = converged;
     this.iterations = iterations;
@@ -113,16 +111,14 @@ class AssemblyMateSetup {
   /** The assembly's characteristic length (see `AssemblySolve.scale`). */
   public final scale:Float;
 
-  public function new(
-    flat:AssemblyDefinition,
-    kinematics:AssemblyKinematics,
-    problem:KinematicProblem,
-    dofs:Array<Int>,
-    freeRoots:Array<String>,
-    seed:KinematicState,
-    settings:AssemblySolveSettings,
-    scale:Float
-  ) {
+  public function new(flat:AssemblyDefinition,
+      kinematics:AssemblyKinematics,
+      problem:KinematicProblem,
+      dofs:Array<Int>,
+      freeRoots:Array<String>,
+      seed:KinematicState,
+      settings:AssemblySolveSettings,
+      scale:Float) {
     this.flat = flat;
     this.kinematics = kinematics;
     this.problem = problem;
@@ -134,66 +130,63 @@ class AssemblyMateSetup {
   }
 
   /** The free root poses and movable coordinates of `state`, as a solve reports them. */
-  public function placement(state:KinematicState): {
-    rootPoses: Array<AssemblyRootPose>,
-    jointCoordinates: Array<AssemblyJointCoordinate>
+  public function placement(state:KinematicState):{
+    rootPoses:Array<AssemblyRootPose>,
+    jointCoordinates:Array<AssemblyJointCoordinate>
   } {
     var model = kinematics.model;
-    return {rootPoses: [for (id in freeRoots) {
-      occurrence:id, pose:AssemblyKinematics.toFrame(state.rootPose(kinematics.body(id)))
-    }
-    ], jointCoordinates:[for (dof in dofs) {
-      joint:model.dofId(dof), value:state.q[dof]
-    }
-    ]};
+    return {
+      rootPoses: [for (id in freeRoots) {
+        occurrence: id, pose: AssemblyKinematics.toFrame(state.rootPose(kinematics.body(id)))
+      }],
+      jointCoordinates: [for (dof in dofs) {
+        joint: model.dofId(dof), value: state.q[dof]
+      }]
+    };
   }
 }
 
 class AssemblyMateSolver {
-  public static function solve(
-    definition:AssemblyDefinition,
-    ?state:AssemblyStateRecord,
-    ?options:AssemblyMateSolveOptions
-  ):AssemblyMateSolveResult {
+  public static function solve(definition:AssemblyDefinition,
+      ?state:AssemblyStateRecord,
+      ?options:AssemblyMateSolveOptions):AssemblyMateSolveResult {
     var setup = setup(definition, state, options);
     var problem = setup.problem, kinematics = setup.kinematics, model = kinematics.model;
     var dofs = setup.dofs, freeRoots = setup.freeRoots, scale = setup.scale;
     // Mates are usually under-determined, hence Levenberg's damping. A witness placement: nudge everything the
     // mates move (by a fixed uneven pattern, so the nudges do not cancel) and place the parts again.
     var outcome = AssemblySolve.run(problem,
-      setup.seed, setup.settings, scale, true, (solved, sign) -> {var nudged = solved.copy(), k = 0;
-    for (dof in dofs) {
-      nudged.q[dof] += sign * nudge(k++) * (model.dofIsAngular(dof) ? 1 : scale);
-    }
-    for (id in freeRoots) {
-      var body = kinematics.body(id), pose = AssemblyKinematics.toFrame(nudged.rootPose(body));
-      var hx = sign * nudge(k + 3) / 2, hy = sign * nudge(k + 4) / 2, hz = sign * nudge(k + 5) / 2;
-      var norm = Math.sqrt(1 + hx * hx + hy * hy + hz * hz);
-      var turn = AssemblyFrames.compose(
-        pose,
-        {
-          x: sign * nudge(k) * scale,
-          y: sign * nudge(k + 1) * scale,
-          z: sign * nudge(k + 2) * scale,
-          qx: hx / norm,
-          qy: hy / norm,
-          qz: hz / norm,
-          qw: 1 / norm
+      setup.seed, setup.settings, scale, true, (solved, sign) -> {
+        var nudged = solved.copy(), k = 0;
+        for (dof in dofs) {
+          nudged.q[dof] += sign * nudge(k++) * (model.dofIsAngular(dof) ? 1 : scale);
         }
-      );
-      k += 6;
-      nudged.setRootPose(body, AssemblyKinematics.fromFrame(turn));
-    }
-    return nudged;
-    });
+        for (id in freeRoots) {
+          var body = kinematics.body(id), pose = AssemblyKinematics.toFrame(nudged.rootPose(body));
+          var hx = sign * nudge(k + 3) / 2, hy = sign * nudge(k + 4) / 2, hz = sign * nudge(k + 5) / 2;
+          var norm = Math.sqrt(1 + hx * hx + hy * hy + hz * hz);
+          var turn = AssemblyFrames.compose(pose,
+            {
+              x: sign * nudge(k) * scale,
+              y: sign * nudge(k + 1) * scale,
+              z: sign * nudge(k + 2) * scale,
+              qx: hx / norm,
+              qy: hy / norm,
+              qz: hz / norm,
+              qw: 1 / norm
+            });
+          k += 6;
+          nudged.setRootPose(body, AssemblyKinematics.fromFrame(turn));
+        }
+        return nudged;
+      });
     var solution = outcome.solution, report = outcome.report;
     var redundant = report.redundantOwners();
-    var implied = outcome.status == "converged" && redundant.length > 0 ? AssemblyClosureDiagnosis.impliedOwners(
-      problem,
+    var implied = outcome.status == "converged"
+      && redundant.length > 0 ? AssemblyClosureDiagnosis.impliedOwners(problem,
       solution.state,
       scale,
-      redundant
-    ) : [];
+      redundant) : [];
     var message = switch outcome.status {
       case "converged":
         var free = report.degreesOfFreedom
@@ -206,13 +199,10 @@ class AssemblyMateSolver {
       default:
         "the mate solve ran out of iterations while still improving";
     };
-    var movable = outcome.status == "converged" && report.degreesOfFreedom > 0 ? movableOccurrences(
-      setup,
-      solution.state
-    ) : [];
+    var movable = outcome.status == "converged" && report.degreesOfFreedom > 0 ? movableOccurrences(setup,
+      solution.state) : [];
     var placed = setup.placement(solution.state);
-    return new AssemblyMateSolveResult(
-      outcome.status,
+    return new AssemblyMateSolveResult(outcome.status,
       solution.converged(),
       solution.iterations,
       solution.unsatisfied(),
@@ -223,8 +213,7 @@ class AssemblyMateSolver {
       movable,
       freeRoots,
       placed.rootPoses,
-      placed.jointCoordinates
-    );
+      placed.jointCoordinates);
   }
 
   /**
@@ -232,11 +221,9 @@ class AssemblyMateSolver {
 		grounded, the first root) is a free rigid body; the movable joints between a mated occurrence and its root
 		that are neither driven nor coupled may move too.
 	*/
-  public static function setup(
-    definition:AssemblyDefinition,
-    ?state:AssemblyStateRecord,
-    ?options:AssemblyMateSolveOptions
-  ):AssemblyMateSetup {
+  public static function setup(definition:AssemblyDefinition,
+      ?state:AssemblyStateRecord,
+      ?options:AssemblyMateSolveOptions):AssemblyMateSetup {
     AssemblyDefinitionCodec.validate(definition);
     if (state != null) AssemblyDefinitionCodec.validateState(definition, state);
     var flat = AssemblyDefinitionFlattener.flatten(definition);
@@ -255,19 +242,15 @@ class AssemblyMateSolver {
         var dof = model.dofIndex(coordinate.joint);
         if (dof >= 0) seed.q[dof] = coordinate.value;
       }
-      for (root in flatState.rootPoses) seed.setRootPose(
-        kinematics.body(root.occurrence),
-        AssemblyKinematics.fromFrame(root.pose)
-      );
+      for (root in flatState.rootPoses) seed.setRootPose(kinematics.body(root.occurrence),
+        AssemblyKinematics.fromFrame(root.pose));
     }
     var problem = new KinematicProblem(model).setActiveDofs(dofs);
     for (id in freeRoots) problem.setRootMotion(kinematics.body(id), RootMotion.Floating);
-    for (closure in 0...model.closureCount()) problem.add(new ClosureTask(
-      model,
+    for (closure in 0...model.closureCount()) problem.add(new ClosureTask(model,
       closure,
       settings.positionTolerance,
-      settings.angularTolerance
-    ));
+      settings.angularTolerance));
     return new AssemblyMateSetup(flat, kinematics, problem, dofs, freeRoots, seed, settings, AssemblySolve.scale(flat));
   }
 
@@ -275,16 +258,13 @@ class AssemblyMateSolver {
 		`state` with `rootPoses` and `jointCoordinates` written over it: a solve's or drag's placement as a
 		configuration of `definition` that keeps every coordinate the mates did not move.
 	*/
-  public static function merge(
-    definition:AssemblyDefinition,
-    state:AssemblyStateRecord,
-    rootPoses:Array<AssemblyRootPose>,
-    jointCoordinates:Array<AssemblyJointCoordinate>
-  ):AssemblyStateRecord {
+  public static function merge(definition:AssemblyDefinition,
+      state:AssemblyStateRecord,
+      rootPoses:Array<AssemblyRootPose>,
+      jointCoordinates:Array<AssemblyJointCoordinate>):AssemblyStateRecord {
     var coordinates = [for (coordinate in state.jointCoordinates) {
-      joint:coordinate.joint, value:coordinate.value
-    }
-    ];
+      joint: coordinate.joint, value: coordinate.value
+    }];
     for (solved in jointCoordinates) {
       var found = false;
       for (coordinate in coordinates) if (coordinate.joint == solved.joint) {
@@ -294,9 +274,8 @@ class AssemblyMateSolver {
       if (!found) coordinates.push({joint: solved.joint, value: solved.value});
     }
     var poses = [for (root in state.rootPoses) {
-      occurrence:root.occurrence, pose:root.pose
-    }
-    ];
+      occurrence: root.occurrence, pose: root.pose
+    }];
     for (solved in rootPoses) {
       var found = false;
       for (root in poses) if (root.occurrence == solved.occurrence) {
@@ -351,7 +330,8 @@ class AssemblyMateSolver {
 	*/
   public static function place(definition:AssemblyDefinition, result:AssemblyMateSolveResult):AssemblyDefinition {
     if (definition.assemblies != null && definition.assemblies.length
-      > 0) throw "Placing mates into a definition with nested assemblies is not supported; use the solve's state instead";
+      > 0)
+      throw "Placing mates into a definition with nested assemblies is not supported; use the solve's state instead";
     var copy = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(definition));
     for (root in result.rootPoses) for (occurrence in copy.occurrences) if (occurrence.id
       == root.occurrence) occurrence.initialPose = root.pose;

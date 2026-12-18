@@ -13,11 +13,9 @@ class SheetRouterPartsTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function near(a:Float, b:Float, tol:Float, label:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) <= tol,
-    label + ': ' + a + ' vs ' + b
-  );
-  static function reject(fn:Void -> Void, label:String):Void {
+  static function near(a:Float, b:Float, tol:Float, label:String):Void check(Math.isFinite(a) && Math.abs(a - b) <= tol,
+    label + ': ' + a + ' vs ' + b);
+  static function reject(fn:Void->Void, label:String):Void {
     var failed = false;
     try fn() catch (_:Dynamic) failed = true;
     check(failed, label);
@@ -110,10 +108,8 @@ class SheetRouterPartsTests {
     check(pinion.contactRatio() > 1 && pinion.overlapRatio() > 0, 'continuous tooth contact');
     near(rack.length(), 100, 1e-9, 'rack joins at whole pitch');
     reject(() -> rack.relation(left), 'same-hand mismatch');
-    reject(
-      () -> rack.relation(new HelicalPinion(new ComponentValues().setNumber('normalModule', 2))),
-      'module mismatch'
-    );
+    reject(() -> rack.relation(new HelicalPinion(new ComponentValues().setNumber('normalModule', 2))),
+      'module mismatch');
     reject(() -> new HelicalPinion(new ComponentValues().setNumber('helixAngle', Math.NaN)), 'nonfinite angle');
     reject(() -> new HelicalPinion(new ComponentValues().setNumber('bore', 100)), 'oversize bore');
     var mount = new PreloadedPinionMount();
@@ -126,10 +122,8 @@ class SheetRouterPartsTests {
     near(reducer.outputDeflection(12), 0.001, 1e-12, 'torsional deflection');
     for (profile in ['HGH20CA', 'HGH25CA']) {
       var spec = LinearRailSystem.catalog().get(profile), rating = LinearRailSystem.rating(spec);
-      check(
-        rating.source == 'Vallder' && !rating.original && rating.staticLoad > 0 && spec.ratings.length == 3,
-        'sourced rail ratings ' + profile
-      );
+      check(rating.source == 'Vallder' && !rating.original && rating.staticLoad > 0 && spec.ratings.length == 3,
+        'sourced rail ratings ' + profile);
       var rail = LinearRailSystem.forProfile(profile, 1000, 2);
       check(rail.bom().lines().length == 2, 'rail/block BOM ' + profile);
       for (entry in rail.components()) {
@@ -169,11 +163,9 @@ class SheetRouterPartsTests {
     reject(() -> new CableChain(new ComponentValues().setNumber('fillArea', 1000)), 'chain fill exceeded');
     near(new ToolHolder().connector('fork').frame.z, -8, 1e-9, 'fork supports flange underside');
     var holder = new ToolHolder(), collet = new Collet(), h = holder.geometry(), c = collet.geometry();
-    var placed = c.translated(new cadkit.modeling.Vector(
+    var placed = c.translated(new cadkit.modeling.Vector(0,
       0,
-      0,
-      holder.connector('collet').frame.z - collet.connector('holder').frame.z
-    ));
+      holder.connector('collet').frame.z - collet.connector('holder').frame.z));
     c.close();
     var overlap = h.intersect(placed);
     check(overlap.isEmpty(), 'ER32 collet fits holder seat without interference');
@@ -198,31 +190,23 @@ class SheetRouterPartsTests {
     ];
     for (i in 0...vacuum.zoneCount()) parts.push({id: 'zone' + i, part: vacuum.zoneValve(i)});
     var cabinet = ControlCabinet.forParts(parts);
-    check(
-      cabinet.parameterCount('inputs') == 23
+    check(cabinet.parameterCount('inputs') == 23
       && cabinet.parameterCount('outputs') == 12 && cabinet.parameterCount('analogOutputs') == 1,
-      'cabinet counts each physical I/O owner once'
-    );
+      'cabinet counts each physical I/O owner once');
     var straightPinion = new SpurGear(2, 20, 20), straightRack = new Rack(2, 20, 20);
     near(straightPinion.pitchDiameter, 40, 1e-9, 'existing spur pitch unchanged');
     near(Rack.relation(straightPinion,
       straightRack, 1).ratio, 0.05, 1e-12, 'existing straight-rack relation unchanged');
-    for (profile in ['MGN12C', 'MGN12H', 'MGN9C', 'HGH15CA']) check(
-      LinearRailSystem.catalog().exists(profile),
-      'existing rail row retained ' + profile
-    );
+    for (profile in ['MGN12C', 'MGN12H', 'MGN9C', 'HGH15CA']) check(LinearRailSystem.catalog().exists(profile),
+      'existing rail row retained ' + profile);
     near(new Spoilboard().permeabilityM2(), 1e-12, 1e-20, 'spoilboard SI permeability');
     reject(() -> new AtcSpindle(new ComponentValues().setNumber('releaseBore', 32)), 'undersized release cylinder');
-    reject(
-      () -> new PlanetaryReducer(new ComponentValues().setNumber('efficiency', 1.1)),
-      'reducer efficiency above one'
-    );
+    reject(() -> new PlanetaryReducer(new ComponentValues().setNumber('efficiency', 1.1)),
+      'reducer efficiency above one');
     reject(() -> new VacuumTable(new ComponentValues().setInteger('columns', 0)), 'empty vacuum zone layout');
     reject(() -> new ToolHolder(new ComponentValues().setNumber('colletBore', 50)), 'holder collet bore consumes wall');
-    reject(
-      () -> ControlCabinet.forParts([{id: 'same', part: spindle}, {id: 'same', part: setter}]),
-      'duplicate cabinet ids'
-    );
+    reject(() -> ControlCabinet.forParts([{id: 'same', part: spindle}, {id: 'same', part: setter}]),
+      'duplicate cabinet ids');
     Sys.println('Sheet router SR1 parts: ' + assertions + ' assertions passed');
   }
 }

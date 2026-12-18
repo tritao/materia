@@ -122,12 +122,10 @@ class SheetRouterVacuum {
     }
     return at((low + high) / 2);
   }
-  public function analyze(
-    stock:Stock,
-    forcePerPartN:Float = 300,
-    openMask:Null<Array<Bool>> = null,
-    initialCoverage:Null<Array<Float>> = null
-  ):RouterVacuumReport {
+  public function analyze(stock:Stock,
+      forcePerPartN:Float = 300,
+      openMask:Null<Array<Bool>> = null,
+      initialCoverage:Null<Array<Float>> = null):RouterVacuumReport {
     for (value in [
       spoilThicknessM,
       spoilPermeabilityM2,
@@ -154,14 +152,16 @@ class SheetRouterVacuum {
     var coveredFlow:Array<Float> = [for (i in 0...zoneCount) 0.0], minimumThickness = Math.POSITIVE_INFINITY;
     var boardResistance = viscosityPaS * spoilThicknessM / spoilPermeabilityM2,
       cellArea = stock.grid.spacing * stock.grid.spacing;
-    var components = StockComponents.fromRows(stock.grid, row -> {var rays = stock.rays(0, row, stock.grid.countU, 1);
-    for (i in 0...rays.length) for (interval in rays[i]) if (interval.lo <= 1e-12 && interval.hi > 1e-12) {
-      var r = zone(stock.grid.u(i), stock.grid.v(row)), height = interval.hi;
-      minimumThickness = Math.min(minimumThickness, height);
-      var resistance = sheetPermeabilityM2 == 0 ? Math.POSITIVE_INFINITY : viscosityPaS * height / sheetPermeabilityM2;
-      coveredFlow[r] += cellArea / (boardResistance + resistance);
-    }
-    return rays;
+    var components = StockComponents.fromRows(stock.grid, row -> {
+      var rays = stock.rays(0, row, stock.grid.countU, 1);
+      for (i in 0...rays.length) for (interval in rays[i]) if (interval.lo <= 1e-12 && interval.hi > 1e-12) {
+        var r = zone(stock.grid.u(i), stock.grid.v(row)), height = interval.hi;
+        minimumThickness = Math.min(minimumThickness, height);
+        var resistance = sheetPermeabilityM2 == 0
+          ? Math.POSITIVE_INFINITY : viscosityPaS * height / sheetPermeabilityM2;
+        coveredFlow[r] += cellArea / (boardResistance + resistance);
+      }
+      return rays;
     }, 0, 1e-12, zoneCount, (x, y) -> zone(x, y));
     var covered:Array<Float> = [for (i in 0...zoneCount) 0.0];
     for (component in components) for (i in 0...zoneCount) covered[i] += component.supportByRegion[i];
@@ -171,10 +171,9 @@ class SheetRouterVacuum {
       conductance.push(Math.max(0, zoneAreaM2 - covered[i]) / boardResistance + coveredFlow[i] * scale);
       automatic.push(covered[i] > 1e-12);
     }
-    var open = openMask == null ? automatic : (cast openMask : Array<Bool>).copy(), point = operatingPoint(
-      open,
-      conductance
-    );
+    var open = openMask == null ? automatic : (cast openMask:Array<Bool>).copy(),
+      point = operatingPoint(open,
+        conductance);
     var line = stock.history.length == 0 ? 0 : stock.history[stock.history.length - 1].provenance.line;
     var holds:Array<RouterPartHold> = [], warnings:Array<{line:Int, component:Int, code:String}> = [];
     for (index in 0...components.length) {
@@ -201,7 +200,7 @@ class SheetRouterVacuum {
         line: line,
         component: index,
         code: !resolved
-        ? "stock_resolution_insufficient" : components.length > 1 ? "freed_part_slipping" : "stock_hold_insufficient"
+          ? "stock_resolution_insufficient" : components.length > 1 ? "freed_part_slipping" : "stock_hold_insufficient"
       });
     }
     var kerfArea = 0.0;
@@ -225,10 +224,10 @@ class SheetRouterVacuum {
       conductanceByZoneM3PerSPa: conductance,
       throughKerfAreaM2: kerfArea,
       equivalentThroughKerfLengthM: kerfWidth > 0 ? kerfArea / kerfWidth : 0,
-      minimumSupportThicknessMm : Math.isFinite(minimumThickness) ? minimumThickness * 1000 : 0,
-      retainedWebNeedsForceQualification : thin,
-      programLine : line,
-      warnings : warnings
+      minimumSupportThicknessMm: Math.isFinite(minimumThickness) ? minimumThickness * 1000 : 0,
+      retainedWebNeedsForceQualification: thin,
+      programLine: line,
+      warnings: warnings
     };
   }
 }

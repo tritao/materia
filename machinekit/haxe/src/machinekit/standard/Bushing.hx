@@ -33,7 +33,8 @@ class Bushing extends MachineComponent {
     if (!(len > 0)) throw "Bushing needs a positive length";
     var size = '${Dimension.format(boreDiameter)}x${Dimension.format(od)}x${Dimension.format(len)}';
     super('BUSHING-$size', 'Plain bushing $size', "bronze");
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source", "").setToken("ratingsBasis", "Stated")));
+    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
+      "").setToken("ratingsBasis", "Stated")));
     this.boreDiameter = boreDiameter;
     this.outerDiameter = od;
     this.length = len;
@@ -44,38 +45,34 @@ class Bushing extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
-    return b.label(b.cutAll(b.label(b.cylinderZ(outerDiameter / 2, 0, length), "Body"), [b.cylinderZ(boreDiameter / 2, -0.1, length + 0.1)], ["Bore"]),
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(b.cutAll(b.label(b.cylinderZ(outerDiameter / 2, 0, length), "Body"),
+      [b.cylinderZ(boreDiameter / 2, -0.1, length + 0.1)], ["Bore"]),
       "Bushing");
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.standard.bushing",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.bushing",
       [
         ComponentRecipeSupport.length("boreDiameter", 8),
         ComponentRecipeSupport.length("outerDiameter", 12),
         ComponentRecipeSupport.length("length", 10)
       ],
-      v -> new Bushing(v.number("boreDiameter"), v.number("outerDiameter"), v.number("length"))
-    ).numbered(v -> 'BUSHING-${Dimension.format(v.number("boreDiameter"))}x${Dimension.format(v.number("outerDiameter"))}x${Dimension.format(v.number("length"))}').procured(_ -> Make("turning")));
+      v -> new Bushing(v.number("boreDiameter"), v.number("outerDiameter"), v.number("length")))
+      .numbered(v -> 'BUSHING-${Dimension.format(v.number("boreDiameter"))}x${Dimension.format(v.number("outerDiameter"))}x${Dimension.format(v.number("length"))}')
+      .procured(_ -> Make("turning")));
   }
 
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     Bushing) ? recipeType() : null;
 
   override public function values():ComponentValues {
-    return new ComponentValues().set("boreDiameter", Number(this.boreDiameter)).set(
-      "outerDiameter",
-      Number(this.outerDiameter)
-    ).set(
-      "length",
-      Number(this.length)
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    return new ComponentValues().set("boreDiameter", Number(this.boreDiameter)).set("outerDiameter",
+      Number(this.outerDiameter)).set("length",
+      Number(this.length)).setToken("material",
+      materialSpec());
   }
 
 }

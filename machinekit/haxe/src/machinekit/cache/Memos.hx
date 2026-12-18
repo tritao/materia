@@ -11,11 +11,13 @@ class Memos {
   static var tables:Null<Array<MemoTable>>;
 
   /** Native solids, each caller getting its own deep copy (see `Memo`). */
-  public static function parts(name:String, capacity:Int):machinekit.cache.Memo<Part> return new machinekit.cache.Memo<Part>(name, capacity, part -> new Part(independent(part.shape)),
+  public static function parts(name:String, capacity:Int):machinekit.cache.Memo<Part> return new machinekit.cache
+    .Memo<Part>(name, capacity, part -> new Part(independent(part.shape)),
     part -> part.close());
 
   /** Native shapes, each caller getting its own deep copy (see `Memo`). */
-  public static function shapes(name:String, capacity:Int):machinekit.cache.Memo<Shape> return new machinekit.cache.Memo<Shape>(name, capacity, shape -> independent(shape),
+  public static function shapes(name:String, capacity:Int):machinekit.cache.Memo<Shape> return new machinekit.cache
+    .Memo<Shape>(name, capacity, shape -> independent(shape),
     shape -> shape.close());
 
   /**
@@ -23,7 +25,8 @@ class Memos {
    * moved by nothing with copying asked for (OCCT's transform with `copy`), which rebuilds every vertex, edge and face and drops
    * any triangulation; the coordinates are unchanged to the bit.
    */
-  public static function independent(shape:Shape):Shape return shape.translate(new cadkit.modeling.Vector(0, 0, 0).native());
+  public static function independent(shape:Shape):Shape return shape.translate(new cadkit.modeling.Vector(0, 0,
+    0).native());
 
   public static function register(table:MemoTable):Void {
     var known = tables;
@@ -49,6 +52,7 @@ class Memos {
 
   /** One line per memo: hits, misses, evictions, entries and the time spent computing misses. */
   public static function report():Array<String> return [for (s in all()) s.name + ": " + s.hits + " hits, " + s.misses
-    + " misses, " + s.evictions + " evicted, " + s.size + "/" + s.capacity + " kept, " + Math.round(s.computeSeconds * 1000)
+    + " misses, " + s.evictions + " evicted, " + s.size + "/" + s.capacity + " kept, "
+    + Math.round(s.computeSeconds * 1000)
     + " ms computing"];
 }

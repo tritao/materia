@@ -14,17 +14,15 @@ class GearSpec {
   public final tipFilletRadius:Float;
   public final evaluation:Null<GearEvaluationRange>;
 
-  public function new(
-    module:Float,
-    teeth:Int,
-    faceWidth:Float,
-    form:ToothForm,
-    internal:Bool = false,
-    profileShift:Float = 0,
-    ?cutterTipRadius:Float,
-    ?tipFilletRadius:Float,
-    ?evaluation:GearEvaluationRange
-  ) {
+  public function new(module:Float,
+      teeth:Int,
+      faceWidth:Float,
+      form:ToothForm,
+      internal:Bool = false,
+      profileShift:Float = 0,
+      ?cutterTipRadius:Float,
+      ?tipFilletRadius:Float,
+      ?evaluation:GearEvaluationRange) {
     if (!Math.isFinite(module) || module <= 0) throw "gear module must be finite and positive";
     if (teeth < 3) throw "gear must have at least three teeth";
     if (!Math.isFinite(faceWidth) || faceWidth <= 0) throw "gear face width must be finite and positive";

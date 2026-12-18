@@ -27,10 +27,9 @@ class MachineKitRecipeProjectTests {
     var elements:Array<Dynamic> = cast Reflect.field(root, "elements");
     for (element in elements) if (Reflect.field(element, "kind") == "instance") {
       var properties:Array<Dynamic> = cast Reflect.field(element, "properties");
-      for (property in properties) if (Reflect.field(property, "name") == "machinekit.occurrence" && Reflect.field(
-        property,
-        "value"
-      ) == id) return element;
+      for (property in properties) if (Reflect.field(property, "name") == "machinekit.occurrence"
+        && Reflect.field(property,
+        "value") == id) return element;
     }
     throw 'Recipe occurrence "$id" not found in saved document';
   }
@@ -49,7 +48,7 @@ class MachineKitRecipeProjectTests {
   }
 
   static function changedDefault(text:String,
-    occurrenceId:String, name:String, value:Dynamic, editedByUser:Bool):String {
+      occurrenceId:String, name:String, value:Dynamic, editedByUser:Bool):String {
     var root = json(text);
     var input = inputRecord(definitionRecord(root, occurrenceId), name);
     Reflect.setField(input, "value", value);
@@ -82,10 +81,8 @@ class MachineKitRecipeProjectTests {
     var diagnostics:Array<String> = [];
     var result = MachineKitRecipes.reconcile(changedSource, sourceText, diagnostics);
     var loaded = DocumentCodec.decode(result.text);
-    check(
-      occurrence(loaded, "bearingB").resolvedToken("designation") == "6000",
-      "source default changes replace an untouched saved default"
-    );
+    check(occurrence(loaded, "bearingB").resolvedToken("designation") == "6000",
+      "source default changes replace an untouched saved default");
     loaded.close();
 
     var changedAgain = changedDefault(sourceText, "bearingB", "designation", "6001", false);
@@ -93,10 +90,8 @@ class MachineKitRecipeProjectTests {
     diagnostics = [];
     result = MachineKitRecipes.reconcile(changedAgain, userEdit, diagnostics);
     loaded = DocumentCodec.decode(result.text);
-    check(
-      occurrence(loaded, "bearingB").resolvedToken("designation") == "6000",
-      "an explicitly edited default wins over a later source change"
-    );
+    check(occurrence(loaded, "bearingB").resolvedToken("designation") == "6000",
+      "an explicitly edited default wins over a later source change");
     loaded.close();
 
     var savedDocument = DocumentCodec.decode(sourceText);
@@ -113,11 +108,9 @@ class MachineKitRecipeProjectTests {
     loaded = DocumentCodec.decode(result.text);
     firstScrew = cast occurrence(loaded, "screw1");
     secondScrew = cast occurrence(loaded, "screw2");
-    check(
-      firstScrew.resolved("length") == newLength && secondScrew.resolved("length") == secondLength
+    check(firstScrew.resolved("length") == newLength && secondScrew.resolved("length") == secondLength
       && firstScrew.definitionId.value != secondScrew.definitionId.value,
-      "a makeUnique length edit remains isolated to screw1 after reload"
-    );
+      "a makeUnique length edit remains isolated to screw1 after reload");
     loaded.close();
 
     var newInputSource = json(sourceText);
@@ -185,8 +178,7 @@ class MachineKitRecipeProjectTests {
     var destination = "/tmp/materia-machinekit-recipe-" + Sys.getPid() + ".materia.json";
     var tracePath = destination + ".reconcile-trace";
     try {
-      session.openGeneratedScene(
-        generated.objects,
+      session.openGeneratedScene(generated.objects,
         manifest,
         generated.geometryBySnapshot,
         generated.assemblyDefinition,
@@ -194,8 +186,7 @@ class MachineKitRecipeProjectTests {
         generated.localCentersByDefinition,
         generated.metresPerUnit,
         generated.physical,
-        generated.recipeDocument
-      );
+        generated.recipeDocument);
       var recipe = session.recipeDocument;
       check(recipe != null, "app opens the recipe document");
       var bearing = occurrence(recipe, "bearingB");
@@ -211,10 +202,8 @@ class MachineKitRecipeProjectTests {
       var afterObjectValue:EditorSceneObject = cast afterObject;
       check(afterObjectValue.meshSnapshot != before, "app refreshes geometry after a recipe edit");
       session.save(destination);
-      check(
-        File.getContent(destination).indexOf("recipeDocument") >= 0,
-        "saved project retains the editable recipe document"
-      );
+      check(File.getContent(destination).indexOf("recipeDocument") >= 0,
+        "saved project retains the editable recipe document");
       // Simulate a project saved before typed tool inputs were added. Reconciliation
       // must preserve its existing edits and leave new definition inputs at defaults.
       File.saveContent(destination, removeToolInputs(File.getContent(destination)));
@@ -239,42 +228,32 @@ class MachineKitRecipeProjectTests {
       Reflect.setField(orphan, "id", new ElementId().value);
       Reflect.setField(orphan, "name", "removed-from-source");
       var properties:Array<Dynamic> = cast Reflect.field(orphan, "properties");
-      for (property in properties) if (Reflect.field(property, "name") == "machinekit.occurrence") Reflect.setField(
-        property,
+      for (property in properties) if (Reflect.field(property, "name") == "machinekit.occurrence")
+        Reflect.setField(property,
         "value",
-        "removed-from-source"
-      );
+        "removed-from-source");
       kept.push(orphan);
       Reflect.setField(saved, "elements", kept);
       Reflect.setField(project, "recipeDocument", haxe.Json.stringify(saved));
       File.saveContent(destination, haxe.Json.stringify(project));
       session.open(destination);
       var reconciled = session.recipeDocument;
-      check(
-        occurrence(reconciled, "bearingB").resolvedToken("designation") == "6000",
-        "duplicate names preserve edits through occurrence IDs"
-      );
+      check(occurrence(reconciled, "bearingB").resolvedToken("designation") == "6000",
+        "duplicate names preserve edits through occurrence IDs");
       check(occurrence(reconciled, "ring") != null, "new source part stays editable after loading older saved recipes");
-      check(
-        occurrence(reconciled, "removed-from-source") == null && session.staleEdits().length > 0,
-        "removed source part produces a diagnostic"
-      );
-      check(
-        hasDiagnostic(session.staleEdits(), "no longer exists in source"),
-        "removed from source diagnostic reaches the app"
-      );
+      check(occurrence(reconciled, "removed-from-source") == null && session.staleEdits().length > 0,
+        "removed source part produces a diagnostic");
+      check(hasDiagnostic(session.staleEdits(), "no longer exists in source"),
+        "removed from source diagnostic reaches the app");
       Reflect.setField(project, "recipeDocument", jsonText(saved));
       for (record in kept) if (Reflect.field(record,
         "kind") == "instance" && Reflect.field(record, "name") == "bearingA") {
         var values:Array<Dynamic> = cast Reflect.field(record, "properties");
-        for (property in values) if (Reflect.field(property, "name") == "machinekit.occurrence" && Reflect.field(
-          property,
-          "value"
-        ) == "bearingB") Reflect.setField(
-          property,
+        for (property in values) if (Reflect.field(property, "name") == "machinekit.occurrence"
+          && Reflect.field(property,
+          "value") == "bearingB") Reflect.setField(property,
           "value",
-          "bearingA"
-        );
+          "bearingA");
       }
       Reflect.setField(project, "recipeDocument", haxe.Json.stringify(saved));
       File.saveContent(destination, haxe.Json.stringify(project));

@@ -38,16 +38,14 @@ class GantryWelder extends machinekit.gantry.Gantry {
     // Reorienting the bent torch makes XYZ counter its long lever arm.
     // The 10 mm ball-screw lead and 48 V drivers supply that carriage
     // speed while the wire stays above the welder's stable feed range.
-    var screw = machinekit.gantry.GantrySpec.GantryDrive.Screw(new machinekit.motion.LeadScrewThread(
-      machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball,
+    var screw = machinekit.gantry.GantrySpec.GantryDrive
+      .Screw(new machinekit.motion.LeadScrewThread(machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball,
       16,
       10,
       1,
       machinekit.motion.LeadScrewThread.LeadScrewHand.RightHand,
-      SCREW_RACE_ROOT_DIAMETER
-    ));
-    super(new machinekit.gantry.GantrySpec(
-      1200,
+      SCREW_RACE_ROOT_DIAMETER));
+    super(new machinekit.gantry.GantrySpec(1200,
       1000,
       600,
       screw,
@@ -66,8 +64,7 @@ class GantryWelder extends machinekit.gantry.Gantry {
       200,
       100,
       500,
-      250
-    ), "GWL");
+      250), "GWL");
     var head:machinekit.gantry.RotaryHead = cast this.head;
     tool = new ArmWeldingTool().build(head.flange);
     group("Welding tool");
@@ -99,36 +96,31 @@ class GantryWelder extends machinekit.gantry.Gantry {
     include("work", work);
     addMate("work-mate", "fixed", "table", "weldmentSeat", "work/basePlate", "base");
     // The work clamp sits on the plate's top, in a corner away from the seams; the work lead ends there.
-    addMemberConnector("work/basePlate", "clampSeat", AssemblyFrames.axial(CLAMP_X, CLAMP_Y, WeldingWorkpiece.PLATE_THICKNESS));
+    addMemberConnector("work/basePlate", "clampSeat",
+      AssemblyFrames.axial(CLAMP_X, CLAMP_Y, WeldingWorkpiece.PLATE_THICKNESS));
     addComponent("clamp", clamp);
     addMate("clamp-mate", "fixed", "work/basePlate", "clampSeat", "clamp", "contact");
 
     connectPorts("gas-hose", "cylinder", "gas", "source", "gas", machinekit.welding.WeldingServiceStock.gasHose(3));
-    connectPorts(
-      "weld-cable",
+    connectPorts("weld-cable",
       "source",
       "weldPositive",
       "feeder",
       "power",
-      machinekit.welding.WeldingServiceStock.powerLead(false, 3, 35)
-    );
+      machinekit.welding.WeldingServiceStock.powerLead(false, 3, 35));
     connectPorts("feeder-gas", "source", "gasOut", "feeder", "gas", machinekit.welding.WeldingServiceStock.gasHose(3));
-    connectPorts(
-      "feeder-control",
+    connectPorts("feeder-control",
       "source",
       "feederControl",
       "feeder",
       "control",
-      machinekit.welding.WeldingServiceStock.controlLead(3, 12)
-    );
-    connectPorts(
-      "work-lead",
+      machinekit.welding.WeldingServiceStock.controlLead(3, 12));
+    connectPorts("work-lead",
       "source",
       "weldNegative",
       "clamp",
       "lead",
-      machinekit.welding.WeldingServiceStock.powerLead(true, 3, 35)
-    );
+      machinekit.welding.WeldingServiceStock.powerLead(true, 3, 35));
     connectPorts("torch-power", "feeder", "torchPower", "tool/torch", "power");
     connectPorts("torch-gas", "feeder", "torchGas", "tool/torch", "gas");
     connectPorts("torch-wire", "feeder", "torchWire", "tool/torch", "wire");

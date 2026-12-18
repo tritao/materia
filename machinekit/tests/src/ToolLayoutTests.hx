@@ -27,10 +27,8 @@ class ToolLayoutTests {
       if (CadKit.shapeValidChecked(solid.shape.borrowHandle()) == 0) throw "Standard segment native validity";
       solid.close();
     }
-    var row = new ToolRow(
-      [new ToolSegment(punch, 100), new ToolSegment(punch, 50), new ToolSegment(punch, 20)],
-      [10, 15]
-    );
+    var row = new ToolRow([new ToolSegment(punch, 100), new ToolSegment(punch, 50), new ToolSegment(punch, 20)],
+      [10, 15]);
     if (row.length != 170 || row.span != 195) throw "Segment sum and gap span";
     var positions = row.placements(200);
     if (positions[0].start != 200 || positions[0].end != 300 || positions[1].start != 310 || positions[1].end != 360
@@ -132,14 +130,12 @@ class ToolLayoutTests {
       copy.close();
     }
     var reference = ToolingCatalogue.straight();
-    var spoof = new PunchProfile(
-      reference.id,
+    var spoof = new PunchProfile(reference.id,
       Gooseneck,
       reference.tipRadius,
       reference.includedAngle,
       reference.height,
-      reference.upperSection
-    );
+      reference.upperSection);
     reject(function() {
       var invalid = new ToolRow([new ToolSegment(punch, 100), new ToolSegment(Punch(spoof), 100)], [0]);
     }, "different profile specifications sharing an identity");
@@ -177,7 +173,7 @@ class ToolLayoutTests {
     }
   }
 
-  static function reject(action:Void -> Void, label:String):Void {
+  static function reject(action:Void->Void, label:String):Void {
     var rejected = false;
     try {
       action();

@@ -9,14 +9,12 @@ class MotionLimits {
   public final maxLateralSpeed:Float;
   public final maxLateralAcceleration:Float;
 
-  public function new(
-    maxLinearSpeed:Float,
-    maxAngularSpeed:Float,
-    ?maxLinearAcceleration:Float = 1.0e300,
-    ?maxAngularAcceleration:Float = 1.0e300,
-    ?maxLateralSpeed:Float = -1.0,
-    ?maxLateralAcceleration:Float = -1.0
-  ) {
+  public function new(maxLinearSpeed:Float,
+      maxAngularSpeed:Float,
+      ?maxLinearAcceleration:Float = 1.0e300,
+      ?maxAngularAcceleration:Float = 1.0e300,
+      ?maxLateralSpeed:Float = -1.0,
+      ?maxLateralAcceleration:Float = -1.0) {
     requirePositive(maxLinearSpeed, "maxLinearSpeed");
     requirePositive(maxAngularSpeed, "maxAngularSpeed");
     requirePositive(maxLinearAcceleration, "maxLinearAcceleration");

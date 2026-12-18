@@ -14,10 +14,8 @@ class CadSceneGeometry {
   /** A shape's scene size in metres from its exact bounds; flat axes get MIN_SCENE_SIZE. */
   public static function dimensionsOf(shape:Shape):CadModelDimensions {
     var bounds = shape.bounds(), minimum = bounds.get_min(), maximum = bounds.get_max();
-    inline function size(low:Float, high:Float):Float return Math.max(
-      (high - low) * METRES_PER_MILLIMETRE,
-      MIN_SCENE_SIZE
-    );
+    inline function size(low:Float, high:Float):Float return Math.max((high - low) * METRES_PER_MILLIMETRE,
+      MIN_SCENE_SIZE);
     return {
       width: size(minimum.get_x(), maximum.get_x()),
       height: size(minimum.get_y(), maximum.get_y()),
@@ -25,12 +23,10 @@ class CadSceneGeometry {
     };
   }
 
-  public static function mountingPlate(
-    widthMetres:Float,
-    heightMetres:Float,
-    thicknessMetres:Float,
-    holeDiameterMetres:Float
-  ):GeometryData {
+  public static function mountingPlate(widthMetres:Float,
+      heightMetres:Float,
+      thicknessMetres:Float,
+      holeDiameterMetres:Float):GeometryData {
     var plate = CadPlateModel.create(widthMetres, heightMetres, thicknessMetres, holeDiameterMetres);
     try {
       var result = plate.geometry();
@@ -59,7 +55,7 @@ class CadSceneGeometry {
    * an earlier, smaller shape of it must use the same point), and `scale` converts model units to metres.
    */
   public static function fromMesh(mesh:Mesh,
-    ?source:Shape, ?origin:Array<Float>, scale:Float = METRES_PER_MILLIMETRE):GeometryData {
+      ?source:Shape, ?origin:Array<Float>, scale:Float = METRES_PER_MILLIMETRE):GeometryData {
     var minimum = [1e300, 1e300, 1e300], maximum = [-1e300, -1e300, -1e300];
     if (mesh.vertexCount <= 0
       || mesh.vertices.length != mesh.vertexCount * 24) throw "CadKit returned an inconsistent tessellation";
@@ -78,25 +74,35 @@ class CadSceneGeometry {
         maximum[axis] = Math.max(maximum[axis], sourceMaximum[axis]);
       }
     }
-    var part:materia.project.SceneArtifact.SceneArtifactPart = {threads: source == null
-      ? [] : Threads.renderData(source), details : source == null ? [] : cadkit.threads.Details.renderData(source),
-      closed : source != null && source.hasSolidBoundary(),
-      id : "cad", name : "cad", red : 0.7, green : 0.7, blue : 0.7, vertexCount : mesh.vertexCount,
-      indexCount : mesh.indexCount, vertices : mesh.vertices, normals : mesh.normals, indices : mesh.indices,
-      edgeSegments : mesh.edgeSegments, edgeIds : mesh.edgeIds, faceRanges : [for (range in mesh.faceRanges) {
-      faceIndex:range.faceIndex, firstIndex:range.firstIndex, indexCount:range.indexCount
-    }
-    ]};
+    var part:materia.project.SceneArtifact.SceneArtifactPart = {
+      threads: source == null
+        ? [] : Threads.renderData(source),
+      details: source == null ? [] : cadkit.threads.Details.renderData(source),
+      closed: source != null && source.hasSolidBoundary(),
+      id: "cad",
+      name: "cad",
+      red: 0.7,
+      green: 0.7,
+      blue: 0.7,
+      vertexCount: mesh.vertexCount,
+      indexCount: mesh.indexCount,
+      vertices: mesh.vertices,
+      normals: mesh.normals,
+      indices: mesh.indices,
+      edgeSegments: mesh.edgeSegments,
+      edgeIds: mesh.edgeIds,
+      faceRanges: [for (range in mesh.faceRanges) {
+        faceIndex: range.faceIndex, firstIndex: range.firstIndex, indexCount: range.indexCount
+      }]
+    };
     return origin == null ? CadPreviewGeometry.fromArtifact(part,
-      minimum, maximum, scale, false, true) : CadPreviewGeometry.fromArtifact(
-        part,
-        minimum,
-        maximum,
-        scale,
-        true,
-        false,
-        origin
-      );
+      minimum, maximum, scale, false, true) : CadPreviewGeometry.fromArtifact(part,
+      minimum,
+      maximum,
+      scale,
+      true,
+      false,
+      origin);
   }
 
 }

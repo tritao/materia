@@ -31,8 +31,8 @@ class ManipulatorMotion {
    * as it starts and its elapsed time while it runs.
    */
   public var slip:Null<StepperSlip> = null;
-  final input:String -> Null<EventValue>;
-  final eventSource:Void -> {events: Array<FiredProcessEvent>, overflow: Bool};
+  final input:String->Null<EventValue>;
+  final eventSource:Void-> {events:Array<FiredProcessEvent>, overflow:Bool};
   var executor:PlanExecutor;
   var successorExecutor:PlanExecutor;
   var successorQueued:Bool = false;
@@ -53,11 +53,11 @@ class ManipulatorMotion {
   var releasedNumericIkSolves:Int = 0;
 
   /** Cumulative compilation work across programs; excludes worker lookahead waits. */
-  public function planningMetrics(): {seconds: Float, numericIkSolves: Int} {
+  public function planningMetrics():{seconds:Float, numericIkSolves:Int} {
     var current = planner == null ? {
-      seconds:0.0, numericIkSolves:0
+      seconds: 0.0, numericIkSolves: 0
     }
-    :planner.planningMetrics();
+      : planner.planningMetrics();
     return {
       seconds: releasedPlanningSeconds + current.seconds,
       numericIkSolves: releasedNumericIkSolves + current.numericIkSolves
@@ -72,15 +72,13 @@ class ManipulatorMotion {
   /** Speed of every path, as a fraction of its programmed speed. */
   public var speedOverride(default, null):Float = 1.0;
 
-  public function new(
-    robot:Robot,
-    compiler:ProgramCompiler,
-    input:String -> Null<EventValue>,
-    eventSource:Void -> {events: Array<FiredProcessEvent>, overflow: Bool},
-    ?jointIndices:Array<Int>,
-    ?completionPositionTolerance:Array<Float>,
-    ?springFrequencies:Array<Float>
-  ) {
+  public function new(robot:Robot,
+      compiler:ProgramCompiler,
+      input:String->Null<EventValue>,
+      eventSource:Void-> {events:Array<FiredProcessEvent>, overflow:Bool},
+      ?jointIndices:Array<Int>,
+      ?completionPositionTolerance:Array<Float>,
+      ?springFrequencies:Array<Float>) {
     if (robot == null || compiler == null || input == null
       || eventSource == null) throw "ManipulatorMotion needs a robot, compiler, input and event source";
     this.robot = robot;
@@ -98,13 +96,11 @@ class ManipulatorMotion {
       seen.set(index, true);
     }
     executor = new PlanExecutor(robot, this.jointIndices, session, completionPositionTolerance, springFrequencies);
-    successorExecutor = new PlanExecutor(
-      robot,
+    successorExecutor = new PlanExecutor(robot,
       this.jointIndices,
       session,
       completionPositionTolerance,
-      springFrequencies
-    );
+      springFrequencies);
   }
 
   /** A program started with `run(program, false)` whose first plan is still being made. */
@@ -160,15 +156,13 @@ class ManipulatorMotion {
     startedPlans = 0;
     try {
       var positions = robot.snapshot().setpointPositions;
-      var started = new ProgramPlanner(
-        compiler,
+      var started = new ProgramPlanner(compiler,
         program,
         lastCommandedQ == null ? [for (index in jointIndices) positions.get(index)] : lastCommandedQ.copy(),
         nextPlanId,
         0,
         speedOverride,
-        LOOKAHEAD_SECONDS
-      );
+        LOOKAHEAD_SECONDS);
       planner = started;
       if (!waitForFirstPlan) {
         starting = true;
@@ -235,7 +229,10 @@ class ManipulatorMotion {
       // program block now would make its plan race the pending safety command.
       if (!executor.update()) return;
       if (session.isStopping()) return;
-      if ((switch (session.state) { case Idle: true; default: false; })) {
+      if ((switch (session.state) {
+        case Idle: true;
+        default: false;
+      })) {
         release();
         var next = pendingProgram;
         pendingProgram = null;
@@ -251,7 +248,10 @@ class ManipulatorMotion {
       }
       var carrying = slip;
       if (carrying != null && planStarted) carrying.update(executor.completed ? plansEnd : executor.elapsedSeconds);
-      if (successorQueued && (switch (session.state) { case Running: true; default: false; })) successorExecutor.update();
+      if (successorQueued && (switch (session.state) {
+        case Running: true;
+        default: false;
+      })) successorExecutor.update();
       while (executor.completed && planStarted) {
         if (planning == null || blockIndex >= planning.blocks.blocks.length) throw "Completed plan has no owner";
         var block = planning.blocks.blocks[blockIndex];
@@ -352,7 +352,10 @@ class ManipulatorMotion {
   }
   public function reset():Void {
     executor.reset();
-    if ((switch (session.state) { case Idle: true; default: false; })) {
+    if ((switch (session.state) {
+      case Idle: true;
+      default: false;
+    })) {
       release();
       pendingProgram = null;
       lastCommandedQ = null;
@@ -378,11 +381,10 @@ class ManipulatorMotion {
   }
   public function progress():ManipulatorProgress {
     var planning = planner;
-    if (planning == null || blockIndex >= planning.blocks.blocks.length) return new ManipulatorProgress(
-      completedBlockCount + blockIndex,
+    if (planning == null
+      || blockIndex >= planning.blocks.blocks.length) return new ManipulatorProgress(completedBlockCount + blockIndex,
       -1,
-      0.0
-    );
+      0.0);
     var block = planning.blocks.blocks[blockIndex];
     var op = planIndex < block.opIndices.length ? block.opIndices[planIndex] : -1;
     var distance = 0.0;
@@ -399,20 +401,21 @@ class ManipulatorMotion {
         }
       }
     }
-    return new ManipulatorProgress(
-      completedBlockCount + blockIndex,
+    return new ManipulatorProgress(completedBlockCount + blockIndex,
       op,
       distance,
       planIndex < block.plans.length ? block.plans[planIndex].guarantees() : null,
-      planIndex < block.plans.length ? null : block.barrier
-    );
+      planIndex < block.plans.length ? null : block.barrier);
   }
 
   function advance(dt:Float):Void {
     var planning = planner;
     if (planning == null) return;
     var source = planning.blocks;
-    while ((switch (session.state) { case Running: true; default: false; }) && blockIndex < source.blocks.length) {
+    while ((switch (session.state) {
+      case Running: true;
+      default: false;
+    }) && blockIndex < source.blocks.length) {
       var block = source.blocks[blockIndex];
       if (planIndex < block.plans.length) {
         if (!planStarted) {
@@ -482,7 +485,10 @@ class ManipulatorMotion {
       planIndex = 0;
       barrierElapsed = 0.0;
     }
-    if ((switch (session.state) { case Running: true; default: false; })) {
+    if ((switch (session.state) {
+      case Running: true;
+      default: false;
+    })) {
       var next = source.nextPlanId;
       if (next != null) nextPlanId = next;
       programCompleted = true;
@@ -523,7 +529,10 @@ class ManipulatorMotion {
       pendingProgram = null;
       release();
       executor.clear();
-    } else if ((switch (session.state) { case Idle: true; default: false; })) release();
+    } else if ((switch (session.state) {
+      case Idle: true;
+      default: false;
+    })) release();
   }
   /**
    * Between programs the runtime still records every output change, the controller's own writes

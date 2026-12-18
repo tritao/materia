@@ -23,11 +23,9 @@ class PressBendToolBounds {
   }
   /** Radial and extrusion coordinates are affine; extrema lie at their endpoints. */
   public static function projection(zone:BendZone, placement:Location, axis:Int):Array<Float> {
-    return projectionAlong(
-      zone,
+    return projectionAlong(zone,
       placement,
-      axis == 0 ? new Vector(1, 0, 0) : axis == 1 ? new Vector(0, 1, 0) : new Vector(0, 0, 1)
-    );
+      axis == 0 ? new Vector(1, 0, 0) : axis == 1 ? new Vector(0, 1, 0) : new Vector(0, 0, 1));
   }
   public static function projectionAlong(zone:BendZone, placement:Location, axis:Vector):Array<Float> {
     var fractions = [0.0, 1.0], angle = Math.abs(zone.angle);

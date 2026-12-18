@@ -28,7 +28,8 @@ class CadRollbackTests {
       var block = volume(session);
       check(block > drilled + 1.0, "The base block is larger than the drilled plate: " + block + " / " + drilled);
       check(Math.abs(block - 100 * 50 * 10) < 1e-3, "The base block is the plate before the hole: " + block);
-      check(session.document.rollbackIndex == 0 && session.revision > revision, "Rolling back publishes a new revision");
+      check(session.document.rollbackIndex == 0 && session.revision > revision,
+        "Rolling back publishes a new revision");
       session.rollTo(-1);
       check(Math.abs(volume(session) - drilled) < 1e-3, "Rolling forward restores the drilled plate");
       check(session.document.rollbackIndex == -1, "The marker is cleared");

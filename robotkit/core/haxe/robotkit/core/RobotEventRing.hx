@@ -65,7 +65,7 @@ class RobotEventRing {
         case _:
           true;
       }
-      && Int64.compare(ordinal, afterOrdinal) > 0) {
+        && Int64.compare(ordinal, afterOrdinal) > 0) {
         result.push(RobotEvent.Overflow(Int64.sub(ordinal, Int64.ofInt(1)), Int64.toInt(missing)));
       }
       if (result.length < max && Int64.compare(ordinal, afterOrdinal) > 0) result.push(event);

@@ -34,12 +34,10 @@ class TypedParameterSmoke {
     var upper = document.defineTypedParameter("upperLevel.elevation", 3.5, ParameterKind.Length, "m");
     var width = document.defineTypedParameter("wall.width", 2, ParameterKind.Length, "m");
     var depth = document.defineTypedParameter("wall.depth", 30, ParameterKind.Length, "cm");
-    var height = document.defineExpression(
-      "wall.height",
+    var height = document.defineExpression("wall.height",
       ParameterKind.Length,
       "m",
-      "upperLevel.elevation - baseLevel.elevation"
-    );
+      "upperLevel.elevation - baseLevel.elevation");
     var area = document.defineExpression("wall.area", ParameterKind.Area, "m2", "wall.width * wall.depth");
     var volume = document.defineExpression("wall.volume", ParameterKind.Volume, "m3", "wall.area * wall.height");
     var angle = document.defineTypedParameter("roof.angle", 90, ParameterKind.Angle, "deg");
@@ -139,10 +137,8 @@ class TypedParameterSmoke {
     check(failed, "all expression binding targets are validated");
     near(probe.permissive.value, 10);
     near(probe.restrictive.value, 10);
-    check(
-      sharedLength.expression == null && !validationDocument.undo(),
-      "failed expression change has no history entry"
-    );
+    check(sharedLength.expression == null && !validationDocument.undo(),
+      "failed expression change has no history entry");
 
     var typedCount = validationDocument.defineTypedParameter("validation.count", 2, ParameterKind.Count, "count");
     typedCount.bind(probe.looseCount);
@@ -159,12 +155,10 @@ class TypedParameterSmoke {
     var parserDocument = new Document();
     parserDocument.defineTypedParameter("parser.other", 20, ParameterKind.Length, "mm");
     parserDocument.defineTypedParameter("parser.width", 10, ParameterKind.Length, "mm");
-    var ratio = parserDocument.defineExpression(
-      "parser.ratio",
+    var ratio = parserDocument.defineExpression("parser.ratio",
       ParameterKind.Scalar,
       "1",
-      "parser.other / (parser.other - parser.width)"
-    );
+      "parser.other / (parser.other - parser.width)");
     near(ratio.value, 2);
     failed = false;
     try new ParameterExpression("1.2.3") catch (error:Dynamic) failed = true;

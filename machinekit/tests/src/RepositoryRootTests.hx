@@ -11,10 +11,8 @@ class RepositoryRootTests {
     passed++;
   }
 
-  static function same(a:Null<String>, b:Null<String>, message:String):Void check(
-    a == b,
-    message + ": " + a + " vs " + b
-  );
+  static function same(a:Null<String>, b:Null<String>, message:String):Void check(a == b,
+    message + ": " + a + " vs " + b);
 
   static function directories(path:String):Void {
     var parent = haxe.io.Path.directory(path);
@@ -55,10 +53,8 @@ class RepositoryRootTests {
       Sys.setCwd(deep);
       RepositoryRoot.reset();
       var fromProgram = RepositoryRoot.find();
-      check(
-        fromProgram != null && fromProgram != fake && FileSystem.exists(fromProgram + "/" + RepositoryRoot.marker),
-        "the checkout holding the program wins over the working directory's"
-      );
+      check(fromProgram != null && fromProgram != fake && FileSystem.exists(fromProgram + "/" + RepositoryRoot.marker),
+        "the checkout holding the program wins over the working directory's");
       // the result is cached: moving away does not change it until reset
       Sys.setCwd(outside);
       same(RepositoryRoot.find(), fromProgram, "the search result is kept");
@@ -66,30 +62,23 @@ class RepositoryRootTests {
       // The supplier libraries follow it, and their own overrides still win.
       Sys.putEnv("MATERIA_ROOT", fake);
       RepositoryRoot.reset();
-      same(
-        SupplierLibraries.hzmotion(),
+      same(SupplierLibraries.hzmotion(),
         fake + "/build/suppliers/hzmotion",
-        "hzmotion library inside the root"
-      );
+        "hzmotion library inside the root");
       same(SupplierLibraries.yuheng(), fake + "/build/suppliers/yuheng", "yuheng library too");
       Sys.putEnv("MATERIA_HZMOTION_ROOT", "/data/hz");
       same(SupplierLibraries.hzmotion(), "/data/hz", "the library's own variable wins");
       Sys.putEnv("MATERIA_HZMOTION_ROOT", "");
       Sys.putEnv("MATERIA_ZPP_ROOT", "");
-      same(
-        machinekit.milling.ZppComponent.directory().indexOf("/build/suppliers/zppcnc") > 0 && StringTools.startsWith(
-          machinekit.milling.ZppComponent.directory(),
-          fake
-        ) ? "ok" : machinekit.milling.ZppComponent.directory(),
+      same(machinekit.milling.ZppComponent.directory().indexOf("/build/suppliers/zppcnc") > 0
+        && StringTools.startsWith(machinekit.milling.ZppComponent.directory(),
+        fake) ? "ok" : machinekit.milling.ZppComponent.directory(),
         "ok",
-        "zpp library inside the found root"
-      );
+        "zpp library inside the found root");
       Sys.putEnv("MATERIA_HG_REFERENCE", "");
-      same(
-        machinekit.catalog.SupplierLibraries.hg(),
+      same(machinekit.catalog.SupplierLibraries.hg(),
         fake + "/build/suppliers/vallder/hg-reference",
-        "HG reference inside the found root"
-      );
+        "HG reference inside the found root");
     } catch (error:Dynamic) {
       Sys.setCwd(home);
       Sys.putEnv("MATERIA_ROOT", savedRoot == null ? "" : savedRoot);

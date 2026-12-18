@@ -51,7 +51,8 @@ class ConvexDistance {
         }
       }
       var wx = a[3 * bestA] - b[3 * bestB],
-        wy = a[3 * bestA + 1] - b[3 * bestB + 1], wz = a[3 * bestA + 2] - b[3 * bestB + 2];
+        wy = a[3 * bestA + 1] - b[3 * bestB + 1],
+        wz = a[3 * bestA + 2] - b[3 * bestB + 2];
       var vw = vx * wx + vy * wy + vz * wz;
       // v.w is the least v.p over the difference: when it is positive, the plane through w square to v separates the hulls.
       if (vw > 0.0) {

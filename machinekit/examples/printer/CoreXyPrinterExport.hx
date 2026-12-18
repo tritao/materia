@@ -27,24 +27,20 @@ class CoreXyPrinterExport {
     part.close();
     var diameter = job
       == null ? machinekit.printing.PrintMaterialSpec.assumedPla175().filamentDiameter : job.filamentDiameter;
-    return PrinterWriter.write(
-      sliced.program,
+    return PrinterWriter.write(sliced.program,
       new CncController(Printer, null, new cnckit.PrinterSettings(diameter)),
-      Klipper
-    );
+      Klipper);
   }
 
   /** Writes the config, the pin report and the bracket's G-code into `directory`; returns the paths. */
-  public static function write(
-    directory:String,
-    source:CoreXyPrinter,
-    job:SceneArtifactPrinting,
-    x:PrinterAxisLimit,
-    y:PrinterAxisLimit,
-    z:PrinterAxisLimit,
-    cartesianSpeed:Float,
-    cartesianAcceleration:Float
-  ):Array<String> {
+  public static function write(directory:String,
+      source:CoreXyPrinter,
+      job:SceneArtifactPrinting,
+      x:PrinterAxisLimit,
+      y:PrinterAxisLimit,
+      z:PrinterAxisLimit,
+      cartesianSpeed:Float,
+      cartesianAcceleration:Float):Array<String> {
     if (!FileSystem.exists(directory)) FileSystem.createDirectory(directory);
     var model = CoreXyPrinterKlipper.printer(source, job, x, y, z, cartesianSpeed, cartesianAcceleration);
     var written:Array<String> = [];

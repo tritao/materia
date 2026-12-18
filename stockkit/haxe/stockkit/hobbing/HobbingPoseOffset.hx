@@ -12,8 +12,7 @@ class HobbingPoseOffset {
   public var workTiltX:Float = 0;
   public var workTiltY:Float = 0;
   public var workPivotZ:Float = 0;
-  public function new() {
-  }
+  public function new() {}
   public function copy():HobbingPoseOffset {
     var out = new HobbingPoseOffset();
     out.workX = workX;

@@ -47,10 +47,8 @@ import haxeon.ui.core.UiContext;
       var more = find(root, "More editor actions").globalBounds();
       check(more.x + more.width <= 500.1, "long paths do not push toolbar actions outside the window");
       editor.session.path = "/home/user/saved/machine.materia";
-      check(
-        DocumentPathLabel.documentPath(editor.session) == editor.session.path,
-        "saved document path takes precedence over source path"
-      );
+      check(DocumentPathLabel.documentPath(editor.session) == editor.session.path,
+        "saved document path takes precedence over source path");
       editor.startLoading = app.editor.ExampleCatalog.launchEntry(source);
       editor.startLoadingPhase = "Fingerprinting the project and checking cached build dependencies";
       var statusMessage = editor.statusSelectionLabel();

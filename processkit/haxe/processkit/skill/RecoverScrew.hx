@@ -11,10 +11,10 @@ import processkit.screwdriving.ScrewdriverFrames;
 class RecoverScrew implements Skill {
   final runner:ScrewdrivingRunner;
   final localization:Localization;
-  final reject:Void -> Transform3;
+  final reject:Void->Transform3;
   final frames:ScrewdriverFrames;
   final lifecycle = new SkillLifecycle();
-  public function new(runner:ScrewdrivingRunner, localization:Localization, reject:Void -> Transform3, sensor:String) {
+  public function new(runner:ScrewdrivingRunner, localization:Localization, reject:Void->Transform3, sensor:String) {
     if (runner == null || localization == null
       || reject == null) throw "Screw recovery needs its failed runner, localization and reject pose";
     this.runner = runner;
@@ -54,8 +54,7 @@ class RecoverScrew implements Skill {
   function fail(message:String):Void {
     try {
       if (runner.running()) runner.abort();
-    } catch (_:Dynamic) {
-    }
+    } catch (_:Dynamic) {}
     lifecycle.fail(message);
   }
 }

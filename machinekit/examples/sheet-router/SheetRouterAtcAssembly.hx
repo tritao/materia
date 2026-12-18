@@ -35,26 +35,22 @@ class SheetRouterAtcAssembly {
         var pose = pocket(t.pocket), holder = new ToolHolder();
         machine.attach(root, holder, pose, "toolRack");
         var nose = F.compose(pose, F.translation(0, 0, -holder.n("gaugeLength")));
-        machine.attach(
-          'atcCollet${t.number}',
+        machine.attach('atcCollet${t.number}',
           new Collet(new ComponentValues().setNumber("toolDiameter", t.diameterMm)),
           nose,
-          root
-        );
-        machine.attach(
-          cutter,
+          root);
+        machine.attach(cutter,
           new RouterAtcCutter(t.diameterMm, t.nominalGaugeTipMm - holder.n("gaugeLength")),
           nose,
-          root
-        );
+          root);
       }
       interfaces.push({a: root, b: "spindle"});
       interfaces.push({a: root, b: 'fork${t.pocket}'});
       interfaces.push({a: cutter, b: "setter"});
     }
     if (!roots.exists(1)) throw "The native ATC fixture requires the router's reference T1";
-    definition = materia
-      .assembly.AssemblyDefinitionCodec.decode(materia.assembly.AssemblyDefinitionCodec.encode(machine.definition()));
+    definition = materia.assembly.AssemblyDefinitionCodec
+      .decode(materia.assembly.AssemblyDefinitionCodec.encode(machine.definition()));
     var rootNames = [for (id in roots) id];
     definition.joints = [for (j in definition.joints) if (rootNames.indexOf(j.child) < 0) j];
     if (definition.mates
@@ -62,19 +58,17 @@ class SheetRouterAtcAssembly {
     for (o in definition.occurrences) if (rootNames.indexOf(o.id) >= 0) o.grounded = false;
   }
   public function pocket(number:Int):materia.assembly.AssemblyRecord.AssemblyFrame {
-    var fork = machine.component('fork$number'), p = F.compose(
-      machine.zeroPose('fork$number'),
-      fork.connector("pocket").frame
-    );
+    var fork = machine.component('fork$number'),
+      p = F.compose(machine.zeroPose('fork$number'),
+        fork.connector("pocket").frame);
     return F.translation(p.x, p.y, p.z + 8);
   }
   public function place(state:AssemblyState, atc:SheetRouterAtc):Void {
     state.forwardKinematics();
-    var connector = state.worldConnector("spindle", "gauge"), gauge = F.translation(
-      connector.x,
-      connector.y,
-      connector.z
-    );
+    var connector = state.worldConnector("spindle", "gauge"),
+      gauge = F.translation(connector.x,
+        connector.y,
+        connector.z);
     for (t in tools) state.setRootPose(roots.get(t.number), atc.loaded == t.number ? gauge : pocket(t.pocket));
     state.forwardKinematics();
   }
@@ -88,20 +82,13 @@ class SheetRouterAtcAssembly {
   }
   function forbidden(state:AssemblyState, a:String, b:String):Void {
     var first = special(a), second = special(b);
-    var x = PosedParts.carried(specialBounds.get(a), state.worldPose(a)), y = PosedParts.carried(
-      specialBounds.get(b),
-      state.worldPose(b)
-    );
-    if (Math.min(x.maxX, y.maxX) - Math.max(x.minX, y.minX) <= 1e-7 || Math.min(x.maxY, y.maxY) - Math.max(
-      x.minY,
-      y.minY
-    ) <= 1e-7 || Math.min(
-      x.maxZ,
-      y.maxZ
-    ) - Math.max(
-      x.minZ,
-      y.minZ
-    ) <= 1e-7) return;
+    var x = PosedParts.carried(specialBounds.get(a), state.worldPose(a)),
+      y = PosedParts.carried(specialBounds.get(b),
+        state.worldPose(b));
+    if (Math.min(x.maxX, y.maxX) - Math.max(x.minX, y.minX) <= 1e-7 || Math.min(x.maxY, y.maxY) - Math.max(x.minY,
+      y.minY) <= 1e-7 || Math.min(x.maxZ,
+      y.maxZ) - Math.max(x.minZ,
+      y.minZ) <= 1e-7) return;
     var placedA = PosedParts.moved(first, state.worldPose(a)), placedB = PosedParts.moved(second, state.worldPose(b));
     var common = placedA.intersect(placedB), volume = common.volume();
     common.close();
@@ -116,10 +103,8 @@ class SheetRouterAtcAssembly {
     var spindle = state.worldConnector("spindle", "gauge"), setter = state.worldConnector("setter", "trigger");
     for (t in tools) {
       var root = roots.get(t.number), holder = state.worldPose(root), seat = pocket(t.pocket);
-      var entry = F.compose(
-        machine.zeroPose('fork${t.pocket}'),
-        machine.component('fork${t.pocket}').connector("approach").frame
-      );
+      var entry = F.compose(machine.zeroPose('fork${t.pocket}'),
+        machine.component('fork${t.pocket}').connector("approach").frame);
       var aligned = Math.abs(spindle.x - seat.x) < 1e-5
         && Math.abs(spindle.y - seat.y) < 1e-5 && spindle.z >= seat.z - 1e-5 && spindle.z <= seat.z + 55 + 1e-5;
       if (atc.loaded != t.number && !aligned) forbidden(state, root, "spindle");
@@ -150,9 +135,7 @@ class RouterAtcCutter extends MachineComponent {
     addConnector("tip", Axis, F.translation(0, 0, -length));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.cylinderSpan(
-    diameter / 2,
+  override public function geometry(detail:ComponentDetail = Preview):Part return Part.cylinderSpan(diameter / 2,
     -length,
-    0
-  );
+    0);
 }

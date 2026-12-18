@@ -24,27 +24,32 @@ class SceneOccurrences {
     }
     definition.occurrences = [for (item in definition.occurrences) if (!gone.exists(item.id)) item];
     var joints = new Map<String, Bool>();
-    for (joint in definition.joints) if (gone.exists(joint.parent) || gone.exists(joint.child)) joints.set(joint.id, true);
+    for (joint in definition.joints) if (gone.exists(joint.parent) || gone.exists(joint.child)) joints.set(joint.id,
+      true);
     definition.joints = [for (joint in definition.joints) if (!joints.exists(joint.id)) joint];
     var mates = definition.mates;
-    if (mates != null) definition.mates = [for (mate in mates) if (!gone.exists(mate.first) && !gone.exists(mate.second)) mate];
+    if (mates != null) definition.mates =
+      [for (mate in mates) if (!gone.exists(mate.first) && !gone.exists(mate.second)) mate];
     var exposed = definition.exposedConnectors;
     if (exposed != null) definition.exposedConnectors = [for (item in exposed) if (!gone.exists(item.occurrence)) item];
     var used = new Map<String, Bool>();
     for (item in definition.occurrences) used.set(item.definition, true);
     var assemblies = definition.assemblies;
-    if (assemblies != null) for (assembly in assemblies) for (item in assembly.occurrences) used.set(item.definition, true);
+    if (assemblies != null) for (assembly in assemblies) for (item in assembly.occurrences) used.set(item.definition,
+      true);
     definition.definitions = [for (item in definition.definitions) if (used.exists(item.id)) item];
     scene.parts = [for (part in scene.parts) if (used.exists(part.id)) part];
     var state = scene.assemblyState;
     if (state != null) {
       state.rootPoses = [for (root in state.rootPoses) if (!gone.exists(root.occurrence)) root];
-      state.jointCoordinates = [for (coordinate in state.jointCoordinates) if (!joints.exists(coordinate.joint)) coordinate];
+      state.jointCoordinates =
+        [for (coordinate in state.jointCoordinates) if (!joints.exists(coordinate.joint)) coordinate];
     }
     var project = scene.project;
     if (project == null) return;
     var histories = project.histories;
-    if (histories != null) project.histories = [for (history in histories) if (!gone.exists(history.occurrence)) history];
+    if (histories != null) project.histories =
+      [for (history in histories) if (!gone.exists(history.occurrence)) history];
     var sources = project.sources;
     if (sources != null) project.sources = {
       features: [for (feature in sources.features) if (!gone.exists(feature.occurrence)) feature],

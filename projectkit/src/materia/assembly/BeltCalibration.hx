@@ -37,14 +37,23 @@ class BeltCalibrations {
     }
     if (!seen.exists(value.axis)) throw "Calibration pose omits its measured axis";
   }
-  public static function copy(value:BeltCalibration, map:String -> String):BeltCalibration {
-    return {rigidityPerWidth: value.rigidityPerWidth,
-      dampingRatio: value.dampingRatio, axis: map(value.axis), pose: [for (p in value.pose) {
-      joint:map(p.joint), value:p.value
-    }
-    ], frequencyHz:value.frequencyHz,
-      massKg:value.massKg, spectrumSource:value.spectrumSource, decaySource:value.decaySource,
-      fitError:value.fitError, method:value.method, decayStart:value.decayStart, decayEnd:value.decayEnd};
+  public static function copy(value:BeltCalibration, map:String->String):BeltCalibration {
+    return {
+      rigidityPerWidth: value.rigidityPerWidth,
+      dampingRatio: value.dampingRatio,
+      axis: map(value.axis),
+      pose: [for (p in value.pose) {
+        joint: map(p.joint), value: p.value
+      }],
+      frequencyHz: value.frequencyHz,
+      massKg: value.massKg,
+      spectrumSource: value.spectrumSource,
+      decaySource: value.decaySource,
+      fitError: value.fitError,
+      method: value.method,
+      decayStart: value.decayStart,
+      decayEnd: value.decayEnd
+    };
   }
 }
 

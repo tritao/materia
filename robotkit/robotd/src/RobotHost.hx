@@ -83,25 +83,21 @@ class RobotHost {
         var leftWheel = robot.addLink(new Link("left wheel", "link/left-wheel"));
         var rightWheel = robot.addLink(new Link("right wheel", "link/right-wheel"));
         var carriage = robot.addLink(new Link("fork carriage", "link/carriage"));
-        var leftWheelJoint = robot.addJoint(new Joint(
-          "left wheel joint",
+        var leftWheelJoint = robot.addJoint(new Joint("left wheel joint",
           JointType.Continuous,
           base,
           leftWheel,
-          "joint/left-wheel"
-        ));
+          "joint/left-wheel"));
         leftWheelJoint.axis = [0.0, 1.0, 0.0];
         leftWheelJoint.limits.lower = -100.0;
         leftWheelJoint.limits.upper = 100.0;
         leftWheelJoint.limits.effort = 100.0;
         leftWheelJoint.limits.maxAcceleration = 1.0;
-        var rightWheelJoint = robot.addJoint(new Joint(
-          "right wheel joint",
+        var rightWheelJoint = robot.addJoint(new Joint("right wheel joint",
           JointType.Continuous,
           base,
           rightWheel,
-          "joint/right-wheel"
-        ));
+          "joint/right-wheel"));
         rightWheelJoint.axis = [0.0, 1.0, 0.0];
         rightWheelJoint.limits.lower = -100.0;
         rightWheelJoint.limits.upper = 100.0;
@@ -113,13 +109,12 @@ class RobotHost {
         liftJoint.limits.velocity = 2.0;
         liftJoint.limits.effort = 100.0;
         liftJoint.limits.maxAcceleration = 1.0;
-        profile.mobileBase = new RobotMobileConfiguration(
-          RobotDriveConfiguration.Differential("joint/left-wheel", "joint/right-wheel", 0.1, 0.5),
+        profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+          "joint/right-wheel", 0.1, 0.5),
           0.5,
           1.0,
           1.0,
-          1.0
-        );
+          1.0);
         profile.forkMechanism = new RobotForkConfiguration("joint/lift", 1000.0, 600.0, 1.0);
       } else {
         var tool = robot.addLink(new Link("tool"));
@@ -142,12 +137,10 @@ class RobotHost {
             "camera", 0, "demo/camera-right"));
           secondCamera.frame = mount;
           if (perceptionFixtureModel == null) {
-            var oversizeCamera = robot.addSensor(new robotkit.model.Sensor(
-              "camera-oversize",
+            var oversizeCamera = robot.addSensor(new robotkit.model.Sensor("camera-oversize",
               "camera",
               0,
-              "demo/camera-oversize"
-            ));
+              "demo/camera-oversize"));
             oversizeCamera.frame = mount;
           }
         }
@@ -163,16 +156,14 @@ class RobotHost {
       var serverSimulation:Null<SimulationHarness> = null;
       var serverRuntime:Null<RobotRuntime> = null;
       try {
-        if (serialPath != null) serverRuntime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(
-          blueprint,
+        if (serialPath != null) serverRuntime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(blueprint,
           serialPath,
           controller,
           binding,
           targetError,
           baud,
           linkLossTimeoutNs,
-          clockSyncBoundNs
-        );
+          clockSyncBoundNs);
         else {
           var newServerSimulation = new SimulationHarness();
           serverSimulation = newServerSimulation;
@@ -180,7 +171,7 @@ class RobotHost {
         }
         if (serverRuntime == null) throw "robotd: failed to create runtime";
         var hostedRuntime:RobotRuntime = serverRuntime;
-        var fixtureTick:Null<Void -> Void> = null;
+        var fixtureTick:Null<Void->Void> = null;
         if (cameraFixtureStream) {
           var largeFixture = perceptionFixtureModel == null || args.indexOf("--perception-stall-large") >= 0;
           var fixtureWidth = largeFixture ? 640 : 8;
@@ -188,12 +179,10 @@ class RobotHost {
           var pixels = haxe.io.Bytes.alloc(fixtureWidth * fixtureHeight * 3);
           for (index in 0...pixels.length) pixels.set(index, perceptionFixtureModel == null ? index % 251 : 51);
           var image = new robotkit.streams.CameraImage(fixtureWidth, fixtureHeight, "rgb8", pixels);
-          var oversizeImage = perceptionFixtureModel == null ? new robotkit.streams.CameraImage(
-            1920,
+          var oversizeImage = perceptionFixtureModel == null ? new robotkit.streams.CameraImage(1920,
             1080,
             "rgb8",
-            haxe.io.Bytes.alloc(1920 * 1080 * 3)
-          ) : null;
+            haxe.io.Bytes.alloc(1920 * 1080 * 3)) : null;
           var fixtureSequence = haxe.Int64.ofInt(0);
           var nextFixtureNs = haxe.Int64.ofInt(0);
           fixtureTick = function() {
@@ -201,13 +190,11 @@ class RobotHost {
             if (haxe.Int64.compare(now, nextFixtureNs) < 0) return;
             fixtureSequence = haxe.Int64.add(fixtureSequence, haxe.Int64.ofInt(1));
             if (oversizeImage != null && haxe.Int64.compare(fixtureSequence,
-              haxe.Int64.ofInt(1)) == 0) hostedRuntime.publishCameraFrame(
-                "demo/camera-oversize",
-                oversizeImage,
-                fixtureSequence,
-                now,
-                "camera.fixture"
-              );
+              haxe.Int64.ofInt(1)) == 0) hostedRuntime.publishCameraFrame("demo/camera-oversize",
+              oversizeImage,
+              fixtureSequence,
+              now,
+              "camera.fixture");
             hostedRuntime.publishCameraFrame("demo/camera", image, fixtureSequence, now, "camera.fixture");
             hostedRuntime.publishCameraFrame("demo/camera-right", image, fixtureSequence, now, "camera.fixture");
             nextFixtureNs = haxe.Int64.add(now, haxe.Int64.ofInt(20000000));
@@ -215,16 +202,13 @@ class RobotHost {
         } else if (cameraFixture) {
           var pixels = haxe.io.Bytes.alloc(6);
           for (index in 0...6) pixels.set(index, index + 1);
-          hostedRuntime.publishCameraFrame(
-            "demo/camera",
+          hostedRuntime.publishCameraFrame("demo/camera",
             new robotkit.streams.CameraImage(2, 1, "rgb8", pixels),
             haxe.Int64.ofInt(1),
             haxe.Int64.ofInt(1),
-            "camera.fixture"
-          );
+            "camera.fixture");
         }
-        var server = new RobotServer(
-          robot,
+        var server = new RobotServer(robot,
           blueprint,
           hostedRuntime,
           serverSimulation,
@@ -236,19 +220,16 @@ class RobotHost {
           bulkBudgetBytes,
           fixtureTick,
           deployment != null ? deployment.perception
-          : perceptionFixtureModel == null ? [] : [new robotkit.deployment.PerceptionPipelineConfig(
-            "front_objects",
-            "demo/camera",
-            "object_detector",
-            perceptionFixtureModel,
-            robotkit.inference.InferenceSession.modelDigest(perceptionFixtureModel),
-            "robotd",
-            ["local", "worldd"],
-            0.4,
-            0.0,
-            0.5
-          )]
-        );
+          : perceptionFixtureModel == null ? [] : [new robotkit.deployment.PerceptionPipelineConfig("front_objects",
+          "demo/camera",
+          "object_detector",
+          perceptionFixtureModel,
+          robotkit.inference.InferenceSession.modelDigest(perceptionFixtureModel),
+          "robotd",
+          ["local", "worldd"],
+          0.4,
+          0.0,
+          0.5)]);
         server.run(args.indexOf("--once") >= 0);
         requestedDeployment = server.nextDeployment;
       } catch (error:Dynamic) {
@@ -260,13 +241,9 @@ class RobotHost {
       if (serverSimulation != null) serverSimulation.dispose();
       if (requestedDeployment != null) {
         var restartArgs = [for (arg in args) if (!StringTools.startsWith(arg,
-          "--deployment=") && arg != "--multi-joint" && arg != "--in-memory" && !StringTools.startsWith(
-            arg,
-            "--camera-fixture"
-          ) && !StringTools.startsWith(
-            arg,
-            "--perception-fixture"
-          )) arg];
+          "--deployment=") && arg != "--multi-joint" && arg != "--in-memory" && !StringTools.startsWith(arg,
+          "--camera-fixture") && !StringTools.startsWith(arg,
+          "--perception-fixture")) arg];
         restartArgs.push("--deployment=" + requestedDeployment);
         return restartArgs;
       }
@@ -275,16 +252,14 @@ class RobotHost {
     var inMemory = args.indexOf("--in-memory") >= 0;
     var simulation:Null<SimulationHarness> = null;
     var runtime:RobotRuntime;
-    if (serialPath != null) runtime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(
-      blueprint,
+    if (serialPath != null) runtime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(blueprint,
       serialPath,
       controller,
       binding,
       targetError,
       baud,
       linkLossTimeoutNs,
-      clockSyncBoundNs
-    );
+      clockSyncBoundNs);
     else if (inMemory) runtime = RobotRuntime.create(blueprint);
     else {
       var newSimulation = new SimulationHarness();
@@ -332,8 +307,8 @@ class RobotHost {
     var raw = optionValue("--bulk-budget-bytes=");
     if (raw == null) return 0;
     var value = Std.parseInt(raw);
-    if (value == null || value <= 0 || value > 4 * 1024 * 1024 - OutboundScheduler
-      .MIN_ESSENTIAL_RESERVE) throw "robotd: --bulk-budget-bytes must leave at least 65536 bytes for essential traffic";
+    if (value == null || value <= 0 || value > 4 * 1024 * 1024 - OutboundScheduler.MIN_ESSENTIAL_RESERVE)
+      throw "robotd: --bulk-budget-bytes must leave at least 65536 bytes for essential traffic";
     return value;
   }
 

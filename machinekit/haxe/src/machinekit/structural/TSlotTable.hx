@@ -77,19 +77,17 @@ class TSlotTable extends MachineAssembly {
   final boxes:Array<TableBox> = [];
   final groups:Map<String, MachineAssembly> = [];
 
-  public function new(
-    width:Float,
-    depth:Float,
-    height:Float,
-    profileName:String = "HFS5-4040",
-    topThickness:Float = 10,
-    frontInset:Float = 0,
-    footHeight:Float = 30,
-    lowerRailHeight:Float = 220,
-    ?hardware:TSlotTableHardware,
-    rearBrace:Bool = false,
-    ?footprint:TSlotTableFootprint
-  ) {
+  public function new(width:Float,
+      depth:Float,
+      height:Float,
+      profileName:String = "HFS5-4040",
+      topThickness:Float = 10,
+      frontInset:Float = 0,
+      footHeight:Float = 30,
+      lowerRailHeight:Float = 220,
+      ?hardware:TSlotTableHardware,
+      rearBrace:Bool = false,
+      ?footprint:TSlotTableFootprint) {
     super();
     profile = TSlotExtrusion.forProfile(profileName);
     var s = profile.size;
@@ -163,13 +161,11 @@ class TSlotTable extends MachineAssembly {
       for (ix in [-1, 1]) for (iy in [-1, 1]) for (axis in 0...2) {
         var px = ix * x, py = iy < 0 ? front : back;
         var alongX = axis == 0 ? -ix : 0, alongY = axis == 1 ? -iy : 0;
-        var pose = AxisBuilder.orient(
-          px + alongX * s / 2,
+        var pose = AxisBuilder.orient(px + alongX * s / 2,
           py + alongY * s / 2,
           level.z - s / 2,
           [-alongY, alongX, 0.0],
-          [0.0, 0.0, 1.0]
-        );
+          [0.0, 0.0, 1.0]);
         angle('${level.id}-bracket-$ix-$iy-$axis', pose);
 
       }
@@ -217,10 +213,8 @@ class TSlotTable extends MachineAssembly {
       "foot-locknut-",
       "foot-",
       "leg-"
-    ]) if (StringTools.startsWith(
-      id,
-      prefix
-    )) {
+    ]) if (StringTools.startsWith(id,
+      prefix)) {
       var corner = ~/^(-?1)-(-?1)(.*)$/;
       if (corner.match(id.substr(prefix.length))) return prefix + (corner.matched(1)
         == "-1" ? "left" : "right") + "-" + (corner.matched(2) == "-1" ? "front" : "rear") + corner.matched(3);
@@ -247,10 +241,8 @@ class TSlotTable extends MachineAssembly {
     if (id == "top" || StringTools.startsWith(id, "top-mount-")) return "worktop";
     if (StringTools.startsWith(id, "rear-brace")) return "bracing";
     var group = StringTools.startsWith(id,
-      "base-") || StringTools.startsWith(id, "post-base-") ? "base" : StringTools.startsWith(
-        id,
-        "lower-"
-      ) ? "lower-frame" : "upper-frame";
+      "base-") || StringTools.startsWith(id, "post-base-") ? "base" : StringTools.startsWith(id,
+      "lower-") ? "lower-frame" : "upper-frame";
     var connection = ~/^(.*(?:bracket-.*|joint-.*|post-base-.*?))-(?:leg|rail)-(?:screw|nut)$/;
     if (connection.match(id)) return group + "/connections/" + connection.matched(1);
     if (id.indexOf("bracket-") >= 0 || id.indexOf("joint-") >= 0 || StringTools.startsWith(id,
@@ -284,31 +276,25 @@ class TSlotTable extends MachineAssembly {
   }
 
   function addFoot(ix:Int, iy:Int, x:Float, y:Float, locknut:HexNut):Void {
-    addPart(
-      'foot-$ix-$iy',
-      LevelingFoot.of(Foot(
-        profile.size,
-        8,
-        machinekit.standard.FastenerThreads.metric(hardware.footSpec().diameter, hardware.footSpec().pitch),
-        7,
-        footHeight + hardware.footEngagement,
-        footHeight,
-        ThreadRoot,
-        NoCollar
-      )),
-      AssemblyFrames.translation(x, y, 0)
-    );
+    addPart('foot-$ix-$iy',
+      LevelingFoot.of(Foot(profile.size,
+      8,
+      machinekit.standard.FastenerThreads.metric(hardware.footSpec().diameter, hardware.footSpec().pitch),
+      7,
+      footHeight + hardware.footEngagement,
+      footHeight,
+      ThreadRoot,
+      NoCollar)),
+      AssemblyFrames.translation(x, y, 0));
     box('foot-$ix-$iy', profile.size, profile.size, footHeight + hardware.footEngagement, x, y, 0);
     addPart('foot-locknut-$ix-$iy', locknut, AssemblyFrames.translation(x, y, footHeight - locknut.height));
-    box(
-      'foot-locknut-$ix-$iy',
+    box('foot-locknut-$ix-$iy',
       locknut.acrossFlats / Math.cos(Math.PI / 6),
       locknut.acrossFlats / Math.cos(Math.PI / 6),
       locknut.height,
       x,
       y,
-      footHeight - locknut.height
-    );
+      footHeight - locknut.height);
   }
 
   /** Low frame with independent foot locations; cross members directly support every post row. */
@@ -330,29 +316,23 @@ class TSlotTable extends MachineAssembly {
       for (ix in [-1, 1]) {
         // A normal corner angle rotated into the horizontal plane joins both rails' side slots.
         var dx = -ix, dy = row.id == "end-front" || row.id == "support-front" ? 1 : -1;
-        var pose = AxisBuilder.orient(
-          (ix < 0 ? left : right) + dx * s / 2,
+        var pose = AxisBuilder.orient((ix < 0 ? left : right) + dx * s / 2,
           row.y + dy * s / 2,
           railZ,
           [0.0, 0.0, -1.0 * ix * dy],
-          [0.0, -1.0 * dy, 0.0]
-        );
+          [0.0, -1.0 * dy, 0.0]);
         angle('base-joint-${row.id}-$ix', pose);
       }
     }
     // Post feet bear on the cross rails; inverted angles clamp each post to its rail.
     for (ix in [-1, 1]) for (iy in [-1, 1]) {
       var dx = -ix;
-      angle(
-        'post-base-$ix-$iy',
-        AxisBuilder.orient(
-          ix * postX + dx * s / 2,
-          iy < 0 ? front : back,
-          postBottom,
-          [0.0, -1.0 * dx, 0.0],
-          [0.0, 0.0, -1.0]
-        )
-      );
+      angle('post-base-$ix-$iy',
+        AxisBuilder.orient(ix * postX + dx * s / 2,
+        iy < 0 ? front : back,
+        postBottom,
+        [0.0, -1.0 * dx, 0.0],
+        [0.0, 0.0, -1.0]));
     }
     var length = hardware.topScrewLength(profile, plateThickness);
     var recess = plateThickness + profile.modeledSlotDepth() - TSlotTableHardware.TIP_CLEARANCE - length;
@@ -369,12 +349,10 @@ class TSlotTable extends MachineAssembly {
         depth: plateThickness,
         thread: hardware.footThread
       });
-      for (side in [-1, 1]) fasten(
-        '$id-mount-$side',
+      for (side in [-1, 1]) fasten('$id-mount-$side',
         AxisBuilder.orient(x, y + side * s / 2, footHeight + recess, [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]),
         screw,
-        [0.0, 1.0, 0.0]
-      );
+        [0.0, 1.0, 0.0]);
       addFoot(ix, iy, x, y, locknut);
     }
   }
@@ -384,23 +362,18 @@ class TSlotTable extends MachineAssembly {
     addPart(id, new TableAngle(s, t, w, hardware.screwSpec().clearanceMedium), pose);
     localBox(id + "-horizontal", s, w, t, pose, s / 2, 0, -t);
     localBox(id + "-vertical", t, w, s, pose, t / 2, 0, -s);
-    fasten(
-      id + "-leg",
-      AssemblyFrames.compose(pose, AxisBuilder.orient(t, 0, -s / 2, [0.0, 1.0, 0.0], [1.0, 0.0, 0.0]))
-    );
-    fasten(
-      id + "-rail",
-      AssemblyFrames.compose(pose, AxisBuilder.orient(s / 2, 0, -t, [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]))
-    );
+    fasten(id + "-leg",
+      AssemblyFrames.compose(pose, AxisBuilder.orient(t, 0, -s / 2, [0.0, 1.0, 0.0], [1.0, 0.0, 0.0])));
+    fasten(id + "-rail",
+      AssemblyFrames.compose(pose, AxisBuilder.orient(s / 2, 0, -t, [0.0, -1.0, 0.0], [0.0, 0.0, -1.0])));
   }
 
   public function topMounts():Array<TableTopMount> return [for (m in mounts) {
-    x:m.x, y:m.y, clearance:m.clearance, counterbore:m.counterbore, depth:m.depth
-  }
-  ];
+    x: m.x, y: m.y, clearance: m.clearance, counterbore: m.counterbore, depth: m.depth
+  }];
   /** Available extension about the nominal pose, limited by the drilled bore and 1.5D engagement.
 	 * Changing an assembled foot extension also changes that corner's top height. */
-  public function footAdjustment(): {nominal: Float, minimum: Float, maximum: Float} {
+  public function footAdjustment():{nominal:Float, minimum:Float, maximum:Float} {
     var locknut = HexNut.catalog().get(hardware.footThread);
     return {
       nominal: footHeight,
@@ -410,35 +383,28 @@ class TSlotTable extends MachineAssembly {
   }
 
   public function machining():Array<TableMachining> return [for (m in operations) {
-    member:m.member, operation:m.operation, diameter:m.diameter, depth:m.depth, thread:m.thread
-  }
-  ];
+    member: m.member, operation: m.operation, diameter: m.diameter, depth: m.depth, thread: m.thread
+  }];
 
   /** Driver approach is normal to each bearing face. Slot plates are loaded from open rail ends. */
   function fasten(id:String, bearing:AssemblyFrame, ?screw:SocketHeadCapScrew, ?nutAlong:Array<Float>):Void {
     if (screw == null) screw = bracketScrew;
     addPart(id + "-screw", screw, bearing);
-    localBox(
-      id + "-screw",
+    localBox(id + "-screw",
       screw.spec.headDiameter,
       screw.spec.headDiameter,
       screw.length + screw.spec.headHeight,
       bearing,
       0,
       0,
-      -screw.length
-    );
+      -screw.length);
     // Screw enters the extrusion's face at a depth `length-slotDepth+tipClearance` from the head bearing.
-    var nutPose = AssemblyFrames.compose(
-      bearing,
-      AxisBuilder.orient(
-        0,
-        0,
-        -screw.length + profile.modeledSlotDepth() - TSlotTableHardware.TIP_CLEARANCE - hardware.nutDepth(profile),
-        [0.0, 1.0, 0.0],
-        [0.0, 0.0, -1.0]
-      )
-    );
+    var nutPose = AssemblyFrames.compose(bearing,
+      AxisBuilder.orient(0,
+      0,
+      -screw.length + profile.modeledSlotDepth() - TSlotTableHardware.TIP_CLEARANCE - hardware.nutDepth(profile),
+      [0.0, 1.0, 0.0],
+      [0.0, 0.0, -1.0]));
     if (nutAlong != null) {
       var inward = AssemblyFrames.transformVector(bearing, 0, 0, -1);
       var across = [
@@ -453,41 +419,37 @@ class TSlotTable extends MachineAssembly {
   }
 
   function localBox(id:String,
-    w:Float, d:Float, h:Float, pose:AssemblyFrame, x:Float, y:Float, z:Float):Void boxes.push({
-      id: id,
-      frame: AssemblyFrames.compose(pose, AssemblyFrames.translation(x, y, z)),
-      width: w,
-      depth: d,
-      height: h
-    });
+      w:Float, d:Float, h:Float, pose:AssemblyFrame, x:Float, y:Float, z:Float):Void boxes.push({
+        id: id,
+        frame: AssemblyFrames.compose(pose, AssemblyFrames.translation(x, y, z)),
+        width: w,
+        depth: d,
+        height: h
+      });
 
   public function cutList():Array<CutListLine> return frame.cutList();
   public function memberCuts():Array<{name:String, length:Float}> return [for (name in names) {
-    name:name, length:frame.cutLength(name)
-  }
-  ];
+    name: name, length: frame.cutLength(name)
+  }];
 
   /** Conservative individual envelopes; slot cavities and foot-pad corners are filled. */
   public function collisionPieces():Array<{id:String,
     frame:AssemblyFrame, vertices:Array<Float>}> return [for (b in boxes) {
-    var vertices:Array<Float> = [];
-    for (x in [-b.width / 2, b.width / 2]) for (y in [-b.depth / 2, b.depth / 2]) for (z in [0.0, b.height]) {
-      vertices.push(x);
-      vertices.push(y);
-      vertices.push(z);
-    }
-    {
-      id:collisionPath(b.id),
-        frame:AssemblyFrames.compose(AssemblyFrames.translation(0, 0, 0), b.frame), vertices:vertices
-    };
-  }
-  ];
+      var vertices:Array<Float> = [];
+      for (x in [-b.width / 2, b.width / 2]) for (y in [-b.depth / 2, b.depth / 2]) for (z in [0.0, b.height]) {
+        vertices.push(x);
+        vertices.push(y);
+        vertices.push(z);
+      }
+      {
+        id:collisionPath(b.id),
+          frame:AssemblyFrames.compose(AssemblyFrames.translation(0, 0, 0), b.frame), vertices:vertices
+      };
+    }];
 
   function collisionPath(id:String):String {
-    for (suffix in ["-horizontal", "-vertical"]) if (StringTools.endsWith(id, suffix)) return partPath(id.substr(
-      0,
-      id.length - suffix.length
-    )) + suffix;
+    for (suffix in ["-horizontal", "-vertical"]) if (StringTools.endsWith(id, suffix)) return partPath(id.substr(0,
+      id.length - suffix.length)) + suffix;
     return partPath(id);
   }
 
@@ -498,21 +460,17 @@ class TSlotTable extends MachineAssembly {
     names.push(id);
     var length = frame.length(id);
     var along = [(x1 - x0) / length, (y1 - y0) / length, (z1 - z0) / length];
-    addPart(
-      id,
+    addPart(id,
       new TableExtrusion(profile, length, foot ? hardware : null),
-      AxisBuilder.orient(x0, y0, z0, z0 == z1 ? [0.0, 0.0, 1.0] : [0.0, 1.0, 0.0], along)
-    );
+      AxisBuilder.orient(x0, y0, z0, z0 == z1 ? [0.0, 0.0, 1.0] : [0.0, 1.0, 0.0], along));
     var s = profile.size;
-    box(
-      id,
+    box(id,
       Math.abs(x1 - x0) + (x0 == x1 ? s : 0),
       Math.abs(y1 - y0) + (y0 == y1 ? s : 0),
       Math.abs(z1 - z0) + (z0 == z1 ? s : 0),
       (x0 + x1) / 2,
       (y0 + y1) / 2,
-      Math.min(z0, z1) - (z0 == z1 ? s / 2 : 0)
-    );
+      Math.min(z0, z1) - (z0 == z1 ? s / 2 : 0));
   }
   function box(id:String, w:Float, d:Float, h:Float, x:Float, y:Float, z:Float):Void boxes.push({
     id: id,

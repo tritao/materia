@@ -20,7 +20,7 @@ abstract InstancePath(String) to String {
 
   public function parent():Null<InstancePath> {
     var at = (this:String).lastIndexOf("/");
-    return at < 0 ? null : of((this : String).substr(0, at));
+    return at < 0 ? null : of((this:String).substr(0, at));
   }
 
   public function child(name:String):InstancePath return of((this:String) + "/" + segment(name));

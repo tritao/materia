@@ -18,39 +18,33 @@ import machinekit.component.MachineComponent;
  */
 class LeadScrew extends MachineComponent {
   /** A screw lies along its axis (+Z), whatever its length. */
-  override public function presentationView():Null<machinekit.component.ComponentView
-    > return machinekit.component.ComponentView.lengthAlongZ();
+  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component
+    .ComponentView.lengthAlongZ();
 
   /** The damping of a steel screw drive, as a ratio of critical damping (assumed: a ball screw shaft rings a little). */
   public static inline var ASSUMED_DAMPING_RATIO:Float = 0.03;
 
   /** Resolve the coupling from these parts. */
   public static function relation(screw:LeadScrew,
-    nut:LeadScrewNut, alignment:Float):machinekit.transmission.TransmissionRelation {
-    if (screw.thread.designation != nut.thread.designation) throw new machinekit
-      .transmission.TransmissionDesignError("Lead screw and nut threads differ; update the nut to match the screw");
+      nut:LeadScrewNut, alignment:Float):machinekit.transmission.TransmissionRelation {
+    if (screw.thread.designation != nut.thread.designation) throw new machinekit.transmission
+      .TransmissionDesignError("Lead screw and nut threads differ; update the nut to match the screw");
     // A coupling's stiffness is in the leader's units, the linear axis's: N/m, where the shaft's is stated in N/mm.
-    var result = new machinekit.transmission.TransmissionRelation(
-      2 * Math.PI * alignment / screw.thread.signedLead(),
+    var result = new machinekit.transmission.TransmissionRelation(2 * Math.PI * alignment / screw.thread.signedLead(),
       nut.efficiency(),
       screw.thread.family == Ball ? screw.supportedStiffness(nut) * 1000 : null,
       nut.backlash(),
-      nut.drag()
-    );
-    result.setBasis(
-      "stiffness",
+      nut.drag());
+    result.setBasis("stiffness",
       machinekit.transmission.ValueBasis.Assumed,
-      screw.thread.family == Ball ? "ball screw drive stiffness (shaft, nut and support bearings in series)" : "rigid"
-    );
+      screw.thread.family == Ball ? "ball screw drive stiffness (shaft, nut and support bearings in series)" : "rigid");
     if (screw.thread.family == Ball) {
       result.dampingRatio = ASSUMED_DAMPING_RATIO;
       result.setBasis("dampingRatio", machinekit.transmission.ValueBasis.Assumed, "steel screw damping");
     }
-    result.setBasis(
-      "efficiency",
+    result.setBasis("efficiency",
       machinekit.transmission.ValueBasis.Assumed,
-      screw.thread.family == Ball ? "ball screw efficiency" : "nut friction"
-    );
+      screw.thread.family == Ball ? "ball screw efficiency" : "nut friction");
     result.setBasis("backlash", machinekit.transmission.ValueBasis.Assumed, "nut backlash");
     result.setBasis("drag", machinekit.transmission.ValueBasis.Assumed, "nut drag");
     return result;
@@ -100,16 +94,15 @@ class LeadScrew extends MachineComponent {
   public function new(thread:LeadScrewThread, length:Float, ?designation:String) {
     if (thread == null) throw "Lead screw needs a thread specification";
     if (!(length > 0) || !Math.isFinite(length)) throw "Lead screw needs a positive length";
-    super(
-      designation ?? 'LEADSCREW-${thread.designation}-L${Dimension.format(length)}',
+    super(designation ?? 'LEADSCREW-${thread.designation}-L${Dimension.format(length)}',
       'Lead screw ${thread.designation}, ${Dimension.format(length)} mm long',
-      "steel"
-    );
+      "steel");
     if (Std.isExactType(this, LeadScrew)) {
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
       if (designation != null) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
         machinekit.component.Procurement.ProcurementCodec.choice("family", Std.string(thread.family)),
-        machinekit.component.Procurement.ProcurementCodec.requirement("diameter", "mm", null, null, thread.screwDiameter),
+        machinekit.component.Procurement.ProcurementCodec.requirement("diameter", "mm", null, null,
+          thread.screwDiameter),
         machinekit.component.Procurement.ProcurementCodec.requirement("pitch", "mm", null, null, thread.pitch),
         machinekit.component.Procurement.ProcurementCodec.requirement("starts", "1", null, null, thread.starts),
         machinekit.component.Procurement.ProcurementCodec.choice("hand", Std.string(thread.hand)),
@@ -163,15 +156,18 @@ class LeadScrew extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** A plain threaded rod: one section, the race, threaded over its length. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return threadedRace(b, turnedSections([{r: thread.screwDiameter / 2, z1: totalLength, name: "race"}]).turned(b), detail);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    return threadedRace(b, turnedSections([{r: thread.screwDiameter / 2, z1: totalLength, name: "race"}]).turned(b),
+      detail);
   }
 
   /**
    * A screw's half-section from the axis at z = 0: one edge per section `{r, z1, name}` (to z1), with a step between sections of
    * different radii, then back to the axis.
    */
-  public static function turnedSections(sections:Array<{r:Float, z1:Float, name:String}>):cadkit.parametric.recording.Outline {
+  public static function turnedSections(sections:Array<{r:Float, z1:Float,
+    name:String}>):cadkit.parametric.recording.Outline {
     var outline = new cadkit.parametric.recording.Outline(0, 0), r = 0.0, z = 0.0;
     for (section in sections) {
       if (section.r != r) outline.line(section.r, z);
@@ -183,21 +179,22 @@ class LeadScrew extends MachineComponent {
   }
 
   /** The turned screw, with the cosmetic thread over its `race` edge's face except in the envelope. */
-  function threadedRace(b:cadkit.parametric.recording.DocumentBuilder, turned:cadkit.parametric.Feature, detail:ComponentDetail):cadkit.parametric.Feature {
+  function threadedRace(b:cadkit.parametric.recording.DocumentBuilder, turned:cadkit.parametric.Feature,
+      detail:ComponentDetail):cadkit.parametric.Feature {
     var body = b.label(turned, "Turned screw");
     if (detail == Envelope) return body;
-    return b.label(b.thread(body, cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "race"), thread.threadSpec(), AxisMinimum),
+    return b.label(b.thread(body, cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "race"),
+      thread.threadSpec(), AxisMinimum),
       "Race thread");
   }
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.motion.lead-screw",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.lead-screw",
       ComponentRecipeSupport.threadParameters().concat([ComponentRecipeSupport.length("length", 100)]),
-      v -> new LeadScrew(ComponentRecipeSupport.thread(v), v.number("length"))
-    ).numbered(v -> 'SCREW-${ComponentRecipeSupport.threadPartNumber(v)}-L${Dimension.format(v.number("length"))}')
+      v -> new LeadScrew(ComponentRecipeSupport.thread(v), v.number("length")))
+      .numbered(v -> 'SCREW-${ComponentRecipeSupport.threadPartNumber(v)}-L${Dimension.format(v.number("length"))}')
       .procured(_ -> Buy(null, null, null))
       .requiringInputs(["family", "screwDiameter", "pitch", "starts", "hand", "length"]));
   }
@@ -206,10 +203,8 @@ class LeadScrew extends MachineComponent {
     LeadScrew) && !hasCustomDesignation ? recipeType() : null;
 
   override public function values():ComponentValues {
-    return ComponentRecipeSupport.threadValues(this.thread).setNumber("length", this.totalLength).setToken(
-      "material",
-      materialSpec()
-    );
+    return ComponentRecipeSupport.threadValues(this.thread).setNumber("length", this.totalLength).setToken("material",
+      materialSpec());
   }
 
 }

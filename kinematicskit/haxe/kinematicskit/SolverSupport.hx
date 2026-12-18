@@ -9,7 +9,7 @@ class SolverSupport {
    * moving root.
    */
   public static function applyStep(problem:KinematicProblem,
-    state:KinematicState, delta:Array<Float>, factor:Float):Void {
+      state:KinematicState, delta:Array<Float>, factor:Float):Void {
     var layout = problem.layout();
     for (i in 0...layout.dofs.length) state.q[layout.dofs[i]] += factor * delta[i];
     for (block in 0...layout.rootBodies.length) {
@@ -39,10 +39,8 @@ class SolverSupport {
       var qz = rw * pose.qz + rx * pose.qy - ry * pose.qx + rz * pose.qw;
       var qw = rw * pose.qw - rx * pose.qx - ry * pose.qy - rz * pose.qz;
       var norm = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
-      state.setRootPose(
-        body,
-        new Transform(pose.x + vx, pose.y + vy, pose.z + vz, qx / norm, qy / norm, qz / norm, qw / norm)
-      );
+      state.setRootPose(body,
+        new Transform(pose.x + vx, pose.y + vy, pose.z + vz, qx / norm, qy / norm, qz / norm, qw / norm));
     }
   }
 
@@ -62,15 +60,13 @@ class SolverSupport {
    * (allocates; once per solve). `scales` multiplies each Jacobian column
    * for the rank test, as the solver saw it.
    */
-  public static function finish(
-    problem:KinematicProblem,
-    state:KinematicState,
-    workspace:SolverWorkspace,
-    status:KinematicStatus,
-    iterations:Int,
-    rankTolerance:Float,
-    useScales:Bool
-  ):KinematicSolution {
+  public static function finish(problem:KinematicProblem,
+      state:KinematicState,
+      workspace:SolverWorkspace,
+      status:KinematicStatus,
+      iterations:Int,
+      rankTolerance:Float,
+      useScales:Bool):KinematicSolution {
     var snapshot = workspace.snapshot;
     problem.evaluate(state, snapshot, workspace.residual, workspace.jacobian);
     var rows = problem.rowCount();
@@ -80,15 +76,13 @@ class SolverSupport {
     for (row in hard) for (c in 0...width) matrix.push(workspace.jacobian[row * width + c] * (useScales
       ? workspace.scales[c] : 1.0));
     var rank = LinearAlgebra.rank(matrix, hard.length, width, rankTolerance);
-    return new KinematicSolution(
-      status,
+    return new KinematicSolution(status,
       state,
       iterations,
       LinearAlgebra.norm(workspace.residual, rows),
       [for (task in problem.tasks) new TaskResult(task)],
       rank,
       width - rank,
-      problem.limitHits(state.q)
-    );
+      problem.limitHits(state.q));
   }
 }

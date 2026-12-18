@@ -14,7 +14,12 @@ class UniversalSweepTests {
     var began = Sys.time();
     var failures:Array<String> = [], report:Array<String> = [], runs = 0;
     var tilt = 0.0,
-      footJerk = 0.0, skate = 0.0, margin = Math.POSITIVE_INFINITY, pelvisJerk = 0.0, wristJerk = 0.0, floor = 0.0;
+      footJerk = 0.0,
+      skate = 0.0,
+      margin = Math.POSITIVE_INFINITY,
+      pelvisJerk = 0.0,
+      wristJerk = 0.0,
+      floor = 0.0;
     for (hand in ["right", "left", "both"]) for (half in [0.2, 0.4]) for (surface in [
       0.3,
       0.4,
@@ -62,13 +67,13 @@ class UniversalSweepTests {
       for (_ in 0...150) rest = scenario.tick();
       var miss = Math.sqrt(Math.pow(rest[0] - scenario.placePoint[0],
         2) + Math.pow(rest[1] - scenario.placePoint[1], 2));
-      if (miss > 0.05 || Math.abs(rest[2] - scenario.placePoint[2]) > 0.03) failures
-        .push('$label: the part came to rest ${Math.round(miss * 1000) / 1000} m off the place point, at height ${rest[2]}');
+      if (miss > 0.05 || Math.abs(rest[2] - scenario.placePoint[2]) > 0.03)
+        failures.push('$label: the part came to rest ${Math.round(miss * 1000) / 1000} m off the place point, at height ${rest[2]}');
       gate.check(label, failures);
       if (surface <= 0.6 && Math.max(deepest, kneeled)
         < 0.4) failures.push('$label: the worker only crouched ${Math.round(deepest * 100) / 100} for a low surface');
-      if (surface >= 1.0 && deepest > 0.35) failures
-        .push('$label: the worker crouched ${Math.round(deepest * 100) / 100} for a surface at standing height');
+      if (surface >= 1.0 && deepest > 0.35)
+        failures.push('$label: the worker crouched ${Math.round(deepest * 100) / 100} for a surface at standing height');
       skate = Math.max(skate, gate.naturalness.maxSlide);
       margin = Math.min(margin, gate.naturalness.minSupportMargin);
       pelvisJerk = Math.max(pelvisJerk, gate.naturalness.maxPelvisJerk);
@@ -78,15 +83,13 @@ class UniversalSweepTests {
       tilt = Math.max(tilt, gate.naturalness.maxFootTilt);
       if (gate.naturalness.maxSlide > 0.055) Sys.println('SLIDE $label: ${gate.slideReport()}');
       var worst = gate.worst();
-      report
-        .push('$label clearance ${Math.round(gate.clearance * 100) / 100} lean ${Math.round(gate.lean * 100) / 100} crouch ${Math.round(deepest * 100) / 100} kneel ${Math.round(kneeled * 100) / 100} hinge ${Math.round(hinged * 100) / 100} turn ${Math.round(worst.turn * 100) / 100} speed ${Math.round(worst.speed * 100) / 100}');
+      report.push('$label clearance ${Math.round(gate.clearance * 100) / 100} lean ${Math.round(gate.lean * 100) / 100} crouch ${Math.round(deepest * 100) / 100} kneel ${Math.round(kneeled * 100) / 100} hinge ${Math.round(hinged * 100) / 100} turn ${Math.round(worst.turn * 100) / 100} speed ${Math.round(worst.speed * 100) / 100}');
       runs++;
     }
     Sys.println(report.join("\n"));
     if (failures.length > 0) throw "Universal sweep failures:\n" + failures.join("\n");
     Sys.println('universal sweep took ${Math.round((Sys.time() - began) * 10) / 10} s for $runs jobs');
-    Sys
-      .println('universal sweep naturalness (worst of $runs): slide ${Math.round(skate * 100) / 100} m, support margin ${Math.round(margin * 100) / 100} m, floor ${Math.round(floor * 100) / 100} m, jerk pelvis ${Math.round(pelvisJerk)} wrist ${Math.round(wristJerk)} foot ${Math.round(footJerk)} m/s3, foot tilt ${Math.round(tilt)} deg');
+    Sys.println('universal sweep naturalness (worst of $runs): slide ${Math.round(skate * 100) / 100} m, support margin ${Math.round(margin * 100) / 100} m, floor ${Math.round(floor * 100) / 100} m, jerk pelvis ${Math.round(pelvisJerk)} wrist ${Math.round(wristJerk)} foot ${Math.round(footJerk)} m/s3, foot tilt ${Math.round(tilt)} deg');
     Sys.println('universal sweep: $runs layouts within the gates');
   }
 }

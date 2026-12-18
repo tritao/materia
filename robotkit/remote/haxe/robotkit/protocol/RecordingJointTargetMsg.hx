@@ -10,6 +10,5 @@ package robotkit.protocol;
   @:id(6) public var damping:Float;
   @:id(7) public var feedforward:Float;
 
-  public function new() {
-  }
+  public function new() {}
 }

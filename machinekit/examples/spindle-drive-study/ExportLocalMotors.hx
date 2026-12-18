@@ -39,21 +39,19 @@ class ExportLocalMotors {
         continuous_torque_curve_verified: false
       });
     }
-    var text = Json.stringify(
-      {
-        schema_version: 1,
-        source_models: ["machinekit.motion.LeadshineServo", "machinekit.milling.Bt30SpindleMotor"],
-        baseline: {
-          designation: baseline.designation,
-          rating: baseline.rating,
-          envelope: bounds(baseline.geometry(Envelope)),
-          basis: baseline.basisToken()
-        },
-        motors: rows
+    var text = Json.stringify({
+      schema_version: 1,
+      source_models: ["machinekit.motion.LeadshineServo", "machinekit.milling.Bt30SpindleMotor"],
+      baseline: {
+        designation: baseline.designation,
+        rating: baseline.rating,
+        envelope: bounds(baseline.geometry(Envelope)),
+        basis: baseline.basisToken()
       },
+      motors: rows
+    },
       null,
-      "  "
-    ) + "\n";
+      "  ") + "\n";
     if (Sys.getEnv("LOCAL_MOTOR_CATALOG_CHECK") == "1") {
       // Compare values rather than object-field serialization order.
       if (!sys.FileSystem.exists(path) || Json.stringify(Json.parse(sys.io.File.getContent(path)))

@@ -29,8 +29,7 @@ class GantryWelderPreview {
       wire: new Vector(wire.x, wire.y, wire.z)
     };
     var feeder = cell.feeder;
-    var mission = WeldingMission.generate(
-      weldment,
+    var mission = WeldingMission.generate(weldment,
       found,
       {
         diameterMm: feeder.wireDiameterMm,
@@ -39,8 +38,7 @@ class GantryWelderPreview {
       },
       WeldMetal.carrierOf(cell, weldment),
       scene.metresPerUnit,
-      home
-    );
+      home);
     scene.missions = [{steps: mission.require()}];
     return SceneArtifact.encode(scene);
   }

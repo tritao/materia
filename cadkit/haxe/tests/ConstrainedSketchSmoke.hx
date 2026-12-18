@@ -44,11 +44,9 @@ class ConstrainedSketchSmoke {
       sketch.addPoint(new SketchPoint("rectangle.point" + index, coordinates[index][0], coordinates[index][1]));
       sketch.addConstraint(SketchConstraint.fixed("rectangle.fixed" + index, "rectangle.point" + index));
     }
-    for (index in 0...4) sketch.addEntity(SketchEntity.line(
-      "rectangle.edge" + index,
+    for (index in 0...4) sketch.addEntity(SketchEntity.line("rectangle.edge" + index,
       "rectangle.point" + index,
-      "rectangle.point" + ((index + 1) % 4)
-    ));
+      "rectangle.point" + ((index + 1) % 4)));
     return sketch;
   }
   static function sketchInUnits(source:ConstrainedSketch, units:String):ConstrainedSketch {
@@ -62,48 +60,28 @@ class ConstrainedSketchSmoke {
   public static function run():Void {
     var sketch = new ConstrainedSketch();
     sketch.addPoint(new SketchPoint("p0",
-      0.2, -0.1)).addPoint(new SketchPoint("p1", 9.7, 0.3)).addPoint(new SketchPoint(
-        "p2",
-        10.4,
-        5.1
-      )).addPoint(new SketchPoint(
-        "p3",
-        -0.3,
-        4.8
-      ));
+      0.2, -0.1)).addPoint(new SketchPoint("p1", 9.7, 0.3)).addPoint(new SketchPoint("p2",
+      10.4,
+      5.1)).addPoint(new SketchPoint("p3",
+      -0.3,
+      4.8));
     sketch.addEntity(SketchEntity.line("bottom",
-      "p0", "p1")).addEntity(SketchEntity.line("right", "p1", "p2")).addEntity(SketchEntity.line(
-        "top",
-        "p2",
-        "p3"
-      )).addEntity(SketchEntity.line(
-        "left",
-        "p3",
-        "p0"
-      ));
-    sketch.addConstraint(SketchConstraint.fixed("origin", "p0")).addConstraint(SketchConstraint.horizontal(
-      "h0",
-      "bottom"
-    )).addConstraint(SketchConstraint.horizontal(
-      "h1",
-      "top"
-    )).addConstraint(SketchConstraint.vertical(
-      "v0",
-      "right"
-    )).addConstraint(SketchConstraint.vertical(
-      "v1",
-      "left"
-    )).addConstraint(SketchConstraint.distance(
-      "width",
+      "p0", "p1")).addEntity(SketchEntity.line("right", "p1", "p2")).addEntity(SketchEntity.line("top",
+      "p2",
+      "p3")).addEntity(SketchEntity.line("left",
+      "p3",
+      "p0"));
+    sketch.addConstraint(SketchConstraint.fixed("origin", "p0")).addConstraint(SketchConstraint.horizontal("h0",
+      "bottom")).addConstraint(SketchConstraint.horizontal("h1",
+      "top")).addConstraint(SketchConstraint.vertical("v0",
+      "right")).addConstraint(SketchConstraint.vertical("v1",
+      "left")).addConstraint(SketchConstraint.distance("width",
       "p0",
       "p1",
-      10
-    )).addConstraint(SketchConstraint.distance(
-      "height",
+      10)).addConstraint(SketchConstraint.distance("height",
       "p1",
       "p2",
-      5
-    ));
+      5));
     var solved = sketch.solve();
     near(solved.x("p1") - solved.x("p0"), 10);
     near(solved.y("p2") - solved.y("p1"), 5);
@@ -116,11 +94,9 @@ class ConstrainedSketchSmoke {
     near(circle.solve().radius("circle"), 4);
 
     var loose = new ConstrainedSketch();
-    loose.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 2, 1)).addEntity(SketchEntity.line(
-      "l",
+    loose.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 2, 1)).addEntity(SketchEntity.line("l",
       "a",
-      "b"
-    ));
+      "b"));
     loose.addConstraint(SketchConstraint.horizontal("horizontal", "l"));
     check(loose.solve().diagnostic.status == "under-constrained", "local degrees of freedom");
     loose.addConstraint(SketchConstraint.horizontal("duplicate", "l"));
@@ -131,51 +107,38 @@ class ConstrainedSketchSmoke {
     openSketch.addEntity(SketchEntity.line("draft.edge", "draft.a", "draft.b"));
     var sketchSession = new SketchSession(openSketch);
     var underconstrainedSolution:cadkit.sketch.SolvedSketch = cast sketchSession.solution;
-    check(
-      sketchSession.isSolved
+    check(sketchSession.isSolved
       && sketchSession.degreesOfFreedom == 4 && underconstrainedSolution.diagnostic.status == "under-constrained",
-      "unfinished open sketches expose a solved state and remaining freedom"
-    );
+      "unfinished open sketches expose a solved state and remaining freedom");
     var openProfileRejected = false;
     try sketchSession.buildProfile() catch (error:ProfileError) openProfileRejected = error.kind == "open";
     check(openProfileRejected, "profile construction remains a separate closed-boundary requirement");
     check(sketchSession.edit(function(draft) {
       draft.addConstraint(SketchConstraint.fixed("draft.lock-a", "draft.a"));
       draft.addConstraint(SketchConstraint.fixed("draft.lock-b", "draft.b"));
-    }
-    ), "draft accepts a solvable edit");
+    }), "draft accepts a solvable edit");
     var previousDraftSolution = sketchSession.lastValidSolution;
-    check(
-      !sketchSession.edit(function(draft) draft.addConstraint(SketchConstraint.distance(
-        "draft.conflict",
-        "draft.a",
-        "draft.b",
-        10
-      ))),
-      "conflicting draft edit is reported without discarding the authored draft"
-    );
+    check(!sketchSession.edit(function(draft) draft.addConstraint(SketchConstraint.distance("draft.conflict",
+      "draft.a",
+      "draft.b",
+      10))),
+      "conflicting draft edit is reported without discarding the authored draft");
     var conflictDiagnostic:cadkit.sketch.SolveDiagnostic = cast sketchSession.diagnostic;
-    check(
-      !sketchSession.isSolved && conflictDiagnostic.status == "conflicting"
+    check(!sketchSession.isSolved && conflictDiagnostic.status == "conflicting"
       && sketchSession.conflictingConstraintIds.indexOf("draft.conflict") >= 0
       && sketchSession.lastValidSolution == previousDraftSolution,
-      "draft conflict exposes implicated constraints and retains the previous valid solution"
-    );
-    check(
-      sketchSession.edit(function(draft) draft.removeConstraint("draft.conflict"))
+      "draft conflict exposes implicated constraints and retains the previous valid solution");
+    check(sketchSession.edit(function(draft) draft.removeConstraint("draft.conflict"))
       && sketchSession.isSolved && sketchSession.degreesOfFreedom == 0,
-      "draft can recover after a conflicting constraint is removed"
-    );
+      "draft can recover after a conflicting constraint is removed");
 
     var conflict = new ConstrainedSketch();
     conflict.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 1, 0));
     conflict.addConstraint(SketchConstraint.fixed("fa",
-      "a")).addConstraint(SketchConstraint.fixed("fb", "b")).addConstraint(SketchConstraint.distance(
-        "impossible",
-        "a",
-        "b",
-        2
-      ));
+      "a")).addConstraint(SketchConstraint.fixed("fb", "b")).addConstraint(SketchConstraint.distance("impossible",
+      "a",
+      "b",
+      2));
     var failed = false;
     try conflict.solve() catch (error:SketchSolveError) {
       failed = error.diagnostic.status == "conflicting" && error.diagnostic.constraintIds.length > 0;
@@ -184,12 +147,10 @@ class ConstrainedSketchSmoke {
 
     var limited = new ConstrainedSketch(null, "mm", new SolverSettings(1e-12, 1e-7, 1, 1e-3));
     limited.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 100, 50));
-    limited.addConstraint(SketchConstraint.fixed("fixed", "a")).addConstraint(SketchConstraint.distance(
-      "target",
+    limited.addConstraint(SketchConstraint.fixed("fixed", "a")).addConstraint(SketchConstraint.distance("target",
       "a",
       "b",
-      2
-    ));
+      2));
     failed = false;
     try limited.solve() catch (error:SketchSolveError) failed = error.diagnostic.status == "nonconvergent";
     check(failed, "iteration exhaustion is nonconvergence");
@@ -202,52 +163,32 @@ class ConstrainedSketchSmoke {
     check(failed, "non-finite authored input is invalid");
 
     var translated = new ConstrainedSketch();
-    translated.addPoint(new SketchPoint("translated.a", 1e9, 1e9)).addPoint(new SketchPoint(
-      "translated.b",
+    translated.addPoint(new SketchPoint("translated.a", 1e9, 1e9)).addPoint(new SketchPoint("translated.b",
       1e9 + 10,
-      1e9
-    )).addConstraint(SketchConstraint.fixed(
-      "translated.fixed",
-      "translated.a"
-    )).addConstraint(SketchConstraint.distance(
-      "translated.distance",
+      1e9)).addConstraint(SketchConstraint.fixed("translated.fixed",
+      "translated.a")).addConstraint(SketchConstraint.distance("translated.distance",
       "translated.a",
       "translated.b",
-      12
-    ));
+      12));
     var translatedResult = translated.solve();
     near(translatedResult.x("translated.b") - translatedResult.x("translated.a"), 12);
     check(translatedResult.diagnostic.iterations > 0, "translation does not relax linear tolerance");
     var translatedAngle = new ConstrainedSketch();
     translatedAngle.addPoint(new SketchPoint("angle.a",
-      1e9, 1e9)).addPoint(new SketchPoint("angle.b", 1e9 + 10, 1e9)).addPoint(new SketchPoint(
-        "angle.c",
-        1e9 + 1,
-        1e9 + 5
-      )).addEntity(SketchEntity.line(
-        "angle.horizontal",
-        "angle.a",
-        "angle.b"
-      )).addEntity(SketchEntity.line(
-        "angle.vertical",
-        "angle.a",
-        "angle.c"
-      )).addConstraint(SketchConstraint.fixed(
-        "angle.fixedA",
-        "angle.a"
-      )).addConstraint(SketchConstraint.fixed(
-        "angle.fixedB",
-        "angle.b"
-      )).addConstraint(SketchConstraint.distance(
-        "angle.length",
-        "angle.a",
-        "angle.c",
-        5
-      )).addConstraint(SketchConstraint.perpendicular(
-        "angle.perpendicular",
-        "angle.horizontal",
-        "angle.vertical"
-      ));
+      1e9, 1e9)).addPoint(new SketchPoint("angle.b", 1e9 + 10, 1e9)).addPoint(new SketchPoint("angle.c",
+      1e9 + 1,
+      1e9 + 5)).addEntity(SketchEntity.line("angle.horizontal",
+      "angle.a",
+      "angle.b")).addEntity(SketchEntity.line("angle.vertical",
+      "angle.a",
+      "angle.c")).addConstraint(SketchConstraint.fixed("angle.fixedA",
+      "angle.a")).addConstraint(SketchConstraint.fixed("angle.fixedB",
+      "angle.b")).addConstraint(SketchConstraint.distance("angle.length",
+      "angle.a",
+      "angle.c",
+      5)).addConstraint(SketchConstraint.perpendicular("angle.perpendicular",
+      "angle.horizontal",
+      "angle.vertical"));
     var translatedAngleResult = translatedAngle.solve();
     near(translatedAngleResult.x("angle.c") - translatedAngleResult.x("angle.a"), 0);
 
@@ -264,99 +205,66 @@ class ConstrainedSketchSmoke {
       new SketchPoint("ms1", 1, 2)
     ]) mixed.addPoint(p);
     mixed.addEntity(SketchEntity.line("ml1",
-      "m0", "m1")).addEntity(SketchEntity.line("ml2", "m2", "m3")).addEntity(SketchEntity.line(
-        "ml3",
-        "m0",
-        "m4"
-      )).addEntity(SketchEntity.circle(
-        "mcircle1",
-        "mc1",
-        1
-      )).addEntity(SketchEntity.circle(
-        "mcircle2",
-        "mc2",
-        1
-      )).addEntity(SketchEntity.circle(
-        "mcircle3",
-        "mc1",
-        1
-      )).addEntity(SketchEntity.arc(
-        "marc",
-        "mc1",
-        1,
-        0,
-        Math.PI,
-        false,
-        true
-      ));
-    mixed.addConstraint(SketchConstraint.equal("equal.lines", "ml1", "ml2")).addConstraint(SketchConstraint.parallel(
-      "parallel",
+      "m0", "m1")).addEntity(SketchEntity.line("ml2", "m2", "m3")).addEntity(SketchEntity.line("ml3",
+      "m0",
+      "m4")).addEntity(SketchEntity.circle("mcircle1",
+      "mc1",
+      1)).addEntity(SketchEntity.circle("mcircle2",
+      "mc2",
+      1)).addEntity(SketchEntity.circle("mcircle3",
+      "mc1",
+      1)).addEntity(SketchEntity.arc("marc",
+      "mc1",
+      1,
+      0,
+      Math.PI,
+      false,
+      true));
+    mixed.addConstraint(SketchConstraint.equal("equal.lines", "ml1",
+      "ml2")).addConstraint(SketchConstraint.parallel("parallel",
       "ml1",
-      "ml2"
-    )).addConstraint(SketchConstraint.perpendicular(
-      "perpendicular",
+      "ml2")).addConstraint(SketchConstraint.perpendicular("perpendicular",
       "ml1",
-      "ml3"
-    )).addConstraint(SketchConstraint.angle(
-      "angle",
+      "ml3")).addConstraint(SketchConstraint.angle("angle",
       "ml1",
       "ml3",
-      Math.PI / 2
-    )).addConstraint(SketchConstraint.concentric(
-      "concentric",
+      Math.PI / 2)).addConstraint(SketchConstraint.concentric("concentric",
       "mcircle1",
-      "mcircle3"
-    )).addConstraint(SketchConstraint.pointOn(
-      "point.on",
+      "mcircle3")).addConstraint(SketchConstraint.pointOn("point.on",
       "m1",
-      "ml1"
-    )).addConstraint(SketchConstraint.tangent(
-      "tangent.circles",
+      "ml1")).addConstraint(SketchConstraint.tangent("tangent.circles",
       "mcircle1",
-      "mcircle2"
-    )).addConstraint(SketchConstraint.symmetric(
-      "symmetric",
+      "mcircle2")).addConstraint(SketchConstraint.symmetric("symmetric",
       "ms0",
       "ms1",
-      "ml3"
-    )).addConstraint(SketchConstraint.equal(
-      "equal.radii",
+      "ml3")).addConstraint(SketchConstraint.equal("equal.radii",
       "mcircle1",
-      "marc"
-    ));
+      "marc"));
     check(mixed.solve().diagnostic.converged, "expanded constraint set");
 
     var open = new ConstrainedSketch();
-    open.addPoint(new SketchPoint("o0", 0, 0)).addPoint(new SketchPoint("o1", 1, 0)).addEntity(SketchEntity.line(
-      "open.line",
+    open.addPoint(new SketchPoint("o0", 0, 0)).addPoint(new SketchPoint("o1", 1,
+      0)).addEntity(SketchEntity.line("open.line",
       "o0",
-      "o1"
-    ));
+      "o1"));
     failed = false;
     try SketchProfile.build(open,
       open.solve()) catch (error:ProfileError) failed = error.kind == "open" && error.entityIds.length > 0;
     check(failed, "open profiles identify entities");
 
     var profile = new ConstrainedSketch();
-    profile.addPoint(new SketchPoint("q0", -10, -5)).addPoint(new SketchPoint("q1", 10, -5)).addPoint(new SketchPoint(
-      "q2",
+    profile.addPoint(new SketchPoint("q0", -10, -5)).addPoint(new SketchPoint("q1", 10,
+      -5)).addPoint(new SketchPoint("q2",
       10,
-      5
-    )).addPoint(new SketchPoint(
-      "q3",
+      5)).addPoint(new SketchPoint("q3",
       -10,
-      5
-    ));
+      5));
     profile.addEntity(SketchEntity.line("qb",
-      "q0", "q1")).addEntity(SketchEntity.line("qr", "q1", "q2")).addEntity(SketchEntity.line(
-        "qt",
-        "q2",
-        "q3"
-      )).addEntity(SketchEntity.line(
-        "ql",
-        "q3",
-        "q0"
-      ));
+      "q0", "q1")).addEntity(SketchEntity.line("qr", "q1", "q2")).addEntity(SketchEntity.line("qt",
+      "q2",
+      "q3")).addEntity(SketchEntity.line("ql",
+      "q3",
+      "q0"));
     for (i in 0...4) {
       var id = "hc" + i;
       profile.addPoint(new SketchPoint(id, i % 2 == 0 ? -6 : 6, i < 2 ? -2 : 2));
@@ -382,29 +290,20 @@ class ConstrainedSketchSmoke {
       new SketchPoint("cap.hole", 0, 0),
       new SketchPoint("cap.island", 0, 0)
     ]) capsule.addPoint(point);
-    capsule.addEntity(SketchEntity.line("cap.bottom", "cap.bl", "cap.br")).addEntity(SketchEntity.arc(
-      "cap.rightArc",
+    capsule.addEntity(SketchEntity.line("cap.bottom", "cap.bl", "cap.br")).addEntity(SketchEntity.arc("cap.rightArc",
       "cap.right",
       2,
       -Math.PI / 2,
-      Math.PI / 2
-    ))
-    // Authored left-to-right so loop assembly must reverse this edge.
-    .addEntity(SketchEntity.line("cap.top", "cap.tl", "cap.tr")).addEntity(SketchEntity.arc(
-      "cap.leftArc",
+      Math.PI / 2)) // Authored left-to-right so loop assembly must reverse this edge.
+      .addEntity(SketchEntity.line("cap.top", "cap.tl", "cap.tr")).addEntity(SketchEntity.arc("cap.leftArc",
       "cap.left",
       2,
       Math.PI / 2,
-      3 * Math.PI / 2
-    )).addEntity(SketchEntity.circle(
-      "cap.holeCircle",
+      3 * Math.PI / 2)).addEntity(SketchEntity.circle("cap.holeCircle",
       "cap.hole",
-      1
-    )).addEntity(SketchEntity.circle(
-      "cap.islandCircle",
+      1)).addEntity(SketchEntity.circle("cap.islandCircle",
       "cap.island",
-      0.4
-    ));
+      0.4));
     var capsuleFace = SketchProfile.build(capsule, capsule.solve());
     near(capsuleFace.shape.area(), 24 + 4 * Math.PI - Math.PI + 0.16 * Math.PI);
     capsuleFace.close();
@@ -418,17 +317,13 @@ class ConstrainedSketchSmoke {
     millimetreFace.close();
     centimetreFace.close();
     var millimetreCircle = new ConstrainedSketch();
-    millimetreCircle.addPoint(new SketchPoint("mm.circle.center", 0, 0)).addEntity(SketchEntity.circle(
-      "mm.circle",
+    millimetreCircle.addPoint(new SketchPoint("mm.circle.center", 0, 0)).addEntity(SketchEntity.circle("mm.circle",
       "mm.circle.center",
-      5
-    ));
+      5));
     var centimetreCircle = new ConstrainedSketch(null, "cm");
-    centimetreCircle.addPoint(new SketchPoint("cm.circle.center", 0, 0)).addEntity(SketchEntity.circle(
-      "cm.circle",
+    centimetreCircle.addPoint(new SketchPoint("cm.circle.center", 0, 0)).addEntity(SketchEntity.circle("cm.circle",
       "cm.circle.center",
-      0.5
-    ));
+      0.5));
     var millimetreCircleFace = SketchProfile.build(millimetreCircle, millimetreCircle.solve());
     var centimetreCircleFace = SketchProfile.build(centimetreCircle, centimetreCircle.solve());
     near(centimetreCircleFace.shape.area(), millimetreCircleFace.shape.area());
@@ -440,15 +335,11 @@ class ConstrainedSketchSmoke {
 
     var overlap = new ConstrainedSketch();
     overlap.addPoint(new SketchPoint("overlap.a",
-      0, 0)).addPoint(new SketchPoint("overlap.b", 1, 0)).addEntity(SketchEntity.circle(
-        "overlap.first",
-        "overlap.a",
-        2
-      )).addEntity(SketchEntity.circle(
-        "overlap.second",
-        "overlap.b",
-        2
-      ));
+      0, 0)).addPoint(new SketchPoint("overlap.b", 1, 0)).addEntity(SketchEntity.circle("overlap.first",
+      "overlap.a",
+      2)).addEntity(SketchEntity.circle("overlap.second",
+      "overlap.b",
+      2));
     failed = false;
     try SketchProfile.build(overlap,
       overlap.solve()) catch (error:ProfileError) failed = error.kind == "overlapping" && error.entityIds.length == 2;
@@ -538,11 +429,9 @@ class ConstrainedSketchSmoke {
       widthRemovalError = detail == null ? Std.string(error) : cast detail;
       failed = widthRemovalError.indexOf("named parameter width") >= 0;
     }
-    check(
-      failed
+    check(failed
       && feature.sketch().constraints().length == baseConstraintCount && feature.dimension("width") == widthIdentity,
-      "bound dimensional constraint removal explains its dependency; error=" + widthRemovalError
-    );
+      "bound dimensional constraint removal explains its dependency; error=" + widthRemovalError);
     width.unbind(widthIdentity);
     feature.removeConstraint("width");
     document.recompute();
@@ -554,29 +443,21 @@ class ConstrainedSketchSmoke {
     var removedNamedWidth = removedDimensionReload.parameter("width");
     failed = false;
     try removedDimensionFeature.dimension("width") catch (error:Dynamic) failed = true;
-    check(
-      failed && removedNamedWidth.bindings().length == 0 && removedNamedWidth.value == 12,
-      "removed dimensions and their bindings do not persist as stale parameters"
-    );
+    check(failed && removedNamedWidth.bindings().length == 0 && removedNamedWidth.value == 12,
+      "removed dimensions and their bindings do not persist as stale parameters");
     removedDimensionReload.close();
     check(document.undo(), "dimensional constraint removal undo");
-    check(
-      feature.dimension("width") == widthIdentity && feature.dimension("width").value == 12,
-      "dimensional constraint undo preserves identity and value"
-    );
+    check(feature.dimension("width") == widthIdentity && feature.dimension("width").value == 12,
+      "dimensional constraint undo preserves identity and value");
     width.bind(feature.dimension("width"));
     check(document.undo(), "dimension value undo after constraint restore");
-    check(
-      feature.dimension("width") == widthIdentity && feature.dimension("width").value == 10,
-      "parameter history retains restored identity"
-    );
+    check(feature.dimension("width") == widthIdentity && feature.dimension("width").value == 10,
+      "parameter history retains restored identity");
     check(document.redo(), "dimension value redo after constraint restore");
     check(feature.dimension("width").value == 12, "parameter redo uses restored identity");
     feature.replaceConstraint(SketchConstraint.distance("width", "p0", "p1", 20));
-    check(
-      feature.dimension("width") == widthIdentity && feature.dimension("width").value == 20,
-      "dimensional replacement preserves identity and applies its value"
-    );
+    check(feature.dimension("width") == widthIdentity && feature.dimension("width").value == 20,
+      "dimensional replacement preserves identity and applies its value");
     document.recompute();
     near(document.result().volume(), 200);
     check(document.undo(), "dimensional replacement undo");
@@ -585,10 +466,8 @@ class ConstrainedSketchSmoke {
     var anchorBefore = feature.sketch().points()[0];
     feature.replacePoint(new SketchPoint(anchorBefore.id, anchorBefore.x + 2, anchorBefore.y + 3));
     document.recompute();
-    check(
-      feature.sketch().points()[0].x == anchorBefore.x + 2,
-      "authored point replacement moves a constrained profile"
-    );
+    check(feature.sketch().points()[0].x == anchorBefore.x + 2,
+      "authored point replacement moves a constrained profile");
     check(document.undo(), "authored point replacement undo");
     document.recompute();
     check(feature.sketch().points()[0].x == anchorBefore.x, "authored point replacement restores its prior position");
@@ -604,10 +483,9 @@ class ConstrainedSketchSmoke {
     width.set(13);
     feature.replacePoint(new SketchPoint(cancelAnchor.id, cancelAnchor.x + 4, cancelAnchor.y));
     cancelTransaction.cancel();
-    check(
-      width.value == 10 && feature.dimension("width").value == 10 && feature.sketch().points()[0].x == cancelAnchor.x,
-      "cancel restores parameter bindings after authored sketch changes"
-    );
+    check(width.value == 10 && feature.dimension("width").value == 10
+      && feature.sketch().points()[0].x == cancelAnchor.x,
+      "cancel restores parameter bindings after authored sketch changes");
     document.recompute();
 
     var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
@@ -625,19 +503,13 @@ class ConstrainedSketchSmoke {
       new SketchPoint("l2", 10, 5),
       new SketchPoint("l3", 0, 5)
     ]) locked.addPoint(point);
-    locked.addEntity(SketchEntity.line("locked.bottom", "l0", "l1")).addEntity(SketchEntity.line(
-      "locked.right",
+    locked.addEntity(SketchEntity.line("locked.bottom", "l0", "l1")).addEntity(SketchEntity.line("locked.right",
       "l1",
-      "l2"
-    )).addEntity(SketchEntity.line(
-      "locked.top",
+      "l2")).addEntity(SketchEntity.line("locked.top",
       "l2",
-      "l3"
-    )).addEntity(SketchEntity.line(
-      "locked.left",
+      "l3")).addEntity(SketchEntity.line("locked.left",
       "l3",
-      "l0"
-    ));
+      "l0"));
     for (index in 0...4) locked.addConstraint(SketchConstraint.fixed("locked.fixed" + index, "l" + index));
     locked.addConstraint(SketchConstraint.distance("locked.width", "l0", "l1", 10));
     var failureDocument = new Document();
@@ -648,11 +520,9 @@ class ConstrainedSketchSmoke {
     lockedFeature.dimension("locked.width").set(12);
     failed = false;
     try failureDocument.recompute() catch (error:Dynamic) failed = true;
-    check(
-      failed && failureDocument.result() == committedShape && lockedFeature.lastDiagnostic != null
+    check(failed && failureDocument.result() == committedShape && lockedFeature.lastDiagnostic != null
       && lockedFeature.lastAttemptDiagnostic != null && lockedFeature.lastAttemptDiagnostic.status == "conflicting",
-      "failed attempt diagnostics are separate from committed geometry"
-    );
+      "failed attempt diagnostics are separate from committed geometry");
     failureDocument.close();
 
     var stagedDocument = new Document();
@@ -667,11 +537,9 @@ class ConstrainedSketchSmoke {
     stagedExtrude.z.set(0);
     failed = false;
     try stagedDocument.recompute() catch (error:Dynamic) failed = true;
-    check(
-      failed && stagedDocument.result() == committedSolid
+    check(failed && stagedDocument.result() == committedSolid
       && stagedSketch.solvedSketch() == committedSolution && stagedSketch.lastDiagnostic == committedDiagnostic,
-      "downstream failure rolls back staged solver state with geometry"
-    );
+      "downstream failure rolls back staged solver state with geometry");
     stagedExtrude.z.set(2);
     stagedDocument.recompute();
     check(stagedSketch.solvedSketch() != committedSolution, "successful recompute commits staged solver state");
@@ -688,10 +556,8 @@ class ConstrainedSketchSmoke {
     check(failed, "post-recompute observer failures are reported");
     near(observerDocument.result().volume(), 192);
     var publishedShape = observerBox.currentShape();
-    check(
-      publishedShape != null && !publishedShape.isClosed(),
-      "observer failure leaves the newly published shape open"
-    );
+    check(publishedShape != null && !publishedShape.isClosed(),
+      "observer failure leaves the newly published shape open");
     observerDocument.afterRecompute = null;
     observerDocument.close();
 
@@ -701,8 +567,7 @@ class ConstrainedSketchSmoke {
       var amount = builder.dimension("workplane.amount", 5);
       var workplaneProfile = builder.rectangle(width, height, Plane.YZ());
       builder.output(builder.extrude(workplaneProfile, amount));
-    }
-    );
+    });
     near(workplaneDocument.result().volume(), 1000);
     near(workplaneDocument.result().bounds().get_max().get_x(), 5);
     var restoredWorkplane = DocumentCodec.decode(DocumentCodec.encode(workplaneDocument));
@@ -737,36 +602,26 @@ class ConstrainedSketchSmoke {
     symmetricDocument.close();
 
     var attachedModel = new ConstrainedSketch();
-    attachedModel.addPoint(new SketchPoint("attached.center", 0, 0)).addEntity(SketchEntity.circle(
-      "attached.circle",
+    attachedModel.addPoint(new SketchPoint("attached.center", 0, 0)).addEntity(SketchEntity.circle("attached.circle",
       "attached.center",
-      2
-    )).addConstraint(SketchConstraint.fixed(
-      "attached.fixed",
-      "attached.center"
-    )).addConstraint(SketchConstraint.radius(
-      "attached.radius",
+      2)).addConstraint(SketchConstraint.fixed("attached.fixed",
+      "attached.center")).addConstraint(SketchConstraint.radius("attached.radius",
       "attached.circle",
-      2
-    ));
+      2));
     var topSelection = new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1);
     var attachedDocument = new Document();
     var attachedBox = attachedDocument.add(BlockFeature.corner(20, 30, 10));
-    var attachedFeature = attachedDocument.add(new ConstrainedSketchFeature(
-      attachedModel,
+    var attachedFeature = attachedDocument.add(new ConstrainedSketchFeature(attachedModel,
       attachedBox,
       topSelection,
       Vector.X(),
-      2
-    ));
-    var flippedFeature = attachedDocument.add(new ConstrainedSketchFeature(
-      attachedModel,
+      2));
+    var flippedFeature = attachedDocument.add(new ConstrainedSketchFeature(attachedModel,
       attachedBox,
       topSelection,
       Vector.X(),
       2,
-      true
-    ));
+      true));
     attachedDocument.setOutput(attachedFeature);
     attachedDocument.recompute();
     near(attachedDocument.result().center().get_z(), 12);
@@ -785,12 +640,10 @@ class ConstrainedSketchSmoke {
     var ambiguousDocument = new Document();
     var ambiguousBox = ambiguousDocument.add(BlockFeature.corner(20, 30, 10));
     var ambiguousFaces = new SelectionRecipe("face", "plane", Vector.Z(), "all", Vector.Z(), 1);
-    var ambiguousAttached = ambiguousDocument.add(new ConstrainedSketchFeature(
-      attachedModel,
+    var ambiguousAttached = ambiguousDocument.add(new ConstrainedSketchFeature(attachedModel,
       ambiguousBox,
       ambiguousFaces,
-      Vector.X()
-    ));
+      Vector.X()));
     ambiguousDocument.setOutput(ambiguousAttached);
     failed = false;
     try ambiguousDocument.recompute() catch (error:Dynamic) failed = true;
@@ -799,12 +652,10 @@ class ConstrainedSketchSmoke {
 
     var pocketDocument = new Document();
     var pocketBox = pocketDocument.add(BlockFeature.corner(20, 30, 10));
-    var pocketProfile = pocketDocument.add(new ConstrainedSketchFeature(
-      fixedRectangle(8, 6),
+    var pocketProfile = pocketDocument.add(new ConstrainedSketchFeature(fixedRectangle(8, 6),
       pocketBox,
       topSelection,
-      Vector.X()
-    ));
+      Vector.X()));
     var blindPocket = pocketDocument.add(PocketFeature.blind(pocketBox, pocketProfile, 3));
     var pocketDepth = pocketDocument.defineParameter("pocket.depth", 3);
     pocketDepth.bind(blindPocket.depth);
@@ -832,12 +683,10 @@ class ConstrainedSketchSmoke {
 
     var throughDocument = new Document();
     var throughBox = throughDocument.add(BlockFeature.corner(20, 30, 10));
-    var throughProfile = throughDocument.add(new ConstrainedSketchFeature(
-      fixedRectangle(8, 6),
+    var throughProfile = throughDocument.add(new ConstrainedSketchFeature(fixedRectangle(8, 6),
       throughBox,
       topSelection,
-      Vector.X()
-    ));
+      Vector.X()));
     var throughPocket = throughDocument.add(PocketFeature.throughAll(throughBox, throughProfile));
     throughDocument.setOutput(throughPocket);
     throughDocument.recompute();
@@ -867,17 +716,13 @@ class ConstrainedSketchSmoke {
     var selectionBase = selectionFailureDocument.add(BlockFeature.corner(20, 30, 10));
     var selectionCutter = selectionFailureDocument.add(BlockFeature.corner(2, 30, 20));
     var movingCutter = selectionFailureDocument.add(PlaceFeature.offset(selectionCutter, 30, 0, 0));
-    var changingSupport = selectionFailureDocument.add(new BooleanFeature(
-      selectionBase,
+    var changingSupport = selectionFailureDocument.add(new BooleanFeature(selectionBase,
       movingCutter,
-      BooleanOperation.Cut
-    ));
-    var failureProfile = selectionFailureDocument.add(new ConstrainedSketchFeature(
-      fixedRectangle(4, 4),
+      BooleanOperation.Cut));
+    var failureProfile = selectionFailureDocument.add(new ConstrainedSketchFeature(fixedRectangle(4, 4),
       changingSupport,
       topSelection,
-      Vector.X()
-    ));
+      Vector.X()));
     var failurePocket = selectionFailureDocument.add(PocketFeature.blind(changingSupport, failureProfile, 2));
     selectionFailureDocument.setOutput(failurePocket);
     selectionFailureDocument.recompute();
@@ -885,10 +730,8 @@ class ConstrainedSketchSmoke {
     movingCutter.x.set(9);
     failed = false;
     try selectionFailureDocument.recompute() catch (error:Dynamic) failed = true;
-    check(
-      failed && selectionFailureDocument.result() == committedPocket,
-      "failed attached face selection preserves committed pocket geometry"
-    );
+    check(failed && selectionFailureDocument.result() == committedPocket,
+      "failed attached face selection preserves committed pocket geometry");
     selectionFailureDocument.close();
 
     var plate = new ConstrainedMountingPlate();

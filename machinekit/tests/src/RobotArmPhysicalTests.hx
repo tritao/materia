@@ -16,30 +16,21 @@ class RobotArmPhysicalTests {
     var authored = new RobotArm(false, null, cls);
     authored.check().throwIfErrors();
     var mass = authored.massProperties();
-    check(
-      mass.mass > 0 && mass.inertia != null && mass.unaccounted.length == 0 && mass.unaccountedInertia.length == 0,
-      "All industrial parts and BOM extras need mass and inertia"
-    );
+    check(mass.mass > 0 && mass.inertia != null && mass.unaccounted.length == 0 && mass.unaccountedInertia.length == 0,
+      "All industrial parts and BOM extras need mass and inertia");
     var bom = authored.billOfMaterials(), expected = new Map<String, Int>();
     for (entry in authored.components()) {
       var item = entry.component.bom;
-      expected.set(
-        item.partNumber,
-        (expected.exists(item.partNumber) ? expected.get(item.partNumber) : 0) + item.quantity
-      );
+      expected.set(item.partNumber,
+        (expected.exists(item.partNumber) ? expected.get(item.partNumber) : 0) + item.quantity);
     }
-    for (number in expected.keys()) check(
-      bom.quantity(number) == expected.get(number),
-      "BOM must retain every authored component quantity"
-    );
-    var scene = materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(
-      authored,
-      "industrial-physical"
-    )));
-    var converted = AssemblySimulationBridge.toRobotModel(
-      cast scene.assemblyDefinition,
-      AssemblyPhysicalPartView.fromSceneArtifact(scene)
-    );
+    for (number in expected.keys()) check(bom.quantity(number) == expected.get(number),
+      "BOM must retain every authored component quantity");
+    var scene =
+      materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(authored,
+      "industrial-physical")));
+    var converted = AssemblySimulationBridge.toRobotModel(cast scene.assemblyDefinition,
+      AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var model = converted.model,
       flange = [for (frame in model.frames) if (frame.name == "toolFlange robot flange") frame][0];
     var arm = new Manipulator(model, model.links[0].id, flange.id);
@@ -48,13 +39,11 @@ class RobotArmPhysicalTests {
     var collisionOptions = new robotkit.collision.RobotCollision.RobotCollisionOptions("cad-fixture");
     collisionOptions.reference = arm.stateOf(home).q;
     var collisionRobot = cadbridge.CadCollision.describeMechanism(collisionDescription, converted, collisionOptions);
-    var clearance = new CollisionClearance(
-      arm,
+    var clearance = new CollisionClearance(arm,
       collisionDescription,
       home,
       () -> new NativeCollisionWorld(),
-      collisionRobot.bodies
-    );
+      collisionRobot.bodies);
     var continuous:Array<Float> = [];
     for (index in 0...6) {
       var id = arm.jointIds()[index];
@@ -76,24 +65,16 @@ class RobotArmPhysicalTests {
       };
       check(Math.abs(ratio - authored.specs[index].gearbox.ratio) < 1e-9, "Compiled gearbox ratio must match BOM");
       var bound = model.coupledLimits(id);
-      check(
-        bound.velocity != null && bound.velocity > 0 && bound.effort != null && bound.effort > 0,
-        "Compiled industrial drive limits must be positive"
-      );
-      check(
-        Math.abs(cast(bound.velocity, Float) - drive.maxSpeedValue / ratio) < 1e-8,
-        "Joint speed must derive from the servo and gearbox"
-      );
-      check(
-        Math.abs(cast(bound.effort, Float) - drive.peakTorqueValue * ratio * motor.efficiency) < 1e-8,
-        "Joint peak torque must derive from servo, gearbox and efficiency"
-      );
+      check(bound.velocity != null && bound.velocity > 0 && bound.effort != null && bound.effort > 0,
+        "Compiled industrial drive limits must be positive");
+      check(Math.abs(cast(bound.velocity, Float) - drive.maxSpeedValue / ratio) < 1e-8,
+        "Joint speed must derive from the servo and gearbox");
+      check(Math.abs(cast(bound.effort, Float) - drive.peakTorqueValue * ratio * motor.efficiency) < 1e-8,
+        "Joint peak torque must derive from servo, gearbox and efficiency");
       var bounds = arm.group.limitsOf(index);
-      check(
-        Math.abs(bounds.lower + authored.specs[index].initial - authored.specs[index].lower) < 1e-10
+      check(Math.abs(bounds.lower + authored.specs[index].initial - authored.specs[index].lower) < 1e-10
         && Math.abs(bounds.upper + authored.specs[index].initial - authored.specs[index].upper) < 1e-10,
-        "Compiled limits retain absolute mechanical travel"
-      );
+        "Compiled limits retain absolute mechanical travel");
       continuous.push(drive.ratedTorque * ratio * motor.efficiency);
     }
     var links = [for (link in model.links) link.id];
@@ -107,7 +88,7 @@ class RobotArmPhysicalTests {
       return energy;
     }
     var poses:Array<{name:String, q:Array<Float>}> = [{name: "ready", q: home}];
-    var zero = [for (index in 0...6) - authored.specs[index].initial];
+    var zero = [for (index in 0...6) -authored.specs[index].initial];
     poses.push({name: "industrial-zero", q: zero});
     for (index in 0...6) for (side in 0...2) {
       var q = home.copy(), bounds = arm.group.limitsOf(index);
@@ -130,20 +111,19 @@ class RobotArmPhysicalTests {
     var state = new cadkit.modeling.AssemblyState(cadModel.definition("physical"));
     function placed(id:String):cadkit.modeling.Part {
       var component = [for (entry in authored.components()) if (entry.id == id) entry.component][0];
-      var frame = state.worldPose(id), x = materia.assembly.AssemblyFrames.transformVector(frame,
-        1, 0, 0), z = materia.assembly.AssemblyFrames.transformVector(
-          frame,
+      var frame = state.worldPose(id),
+        x = materia.assembly.AssemblyFrames.transformVector(frame,
+          1, 0, 0),
+        z = materia.assembly.AssemblyFrames.transformVector(frame,
           0,
           0,
-          1
-        );
+          1);
       var source = component.geometry();
       try {
-        var result = source.placed(new cadkit.modeling.Location(new cadkit.modeling.Plane(
-          new cadkit.modeling.Vector(frame.x, frame.y, frame.z),
+        var result = source.placed(new cadkit.modeling
+          .Location(new cadkit.modeling.Plane(new cadkit.modeling.Vector(frame.x, frame.y, frame.z),
           new cadkit.modeling.Vector(x.x, x.y, x.z),
-          new cadkit.modeling.Vector(z.x, z.y, z.z)
-        )));
+          new cadkit.modeling.Vector(z.x, z.y, z.z))));
         source.close();
         return result;
       } catch (error:Dynamic) {
@@ -169,8 +149,7 @@ class RobotArmPhysicalTests {
           b.close();
           throw error;
         }
-        violations
-          .push('${pose.name}: ${failure.a}/${failure.b}, ${failure.distance*1000} mm, exact overlap=$overlap mm3');
+        violations.push('${pose.name}: ${failure.a}/${failure.b}, ${failure.distance*1000} mm, exact overlap=$overlap mm3');
       }
       for (index in 0...6) {
         var low = pose.q.copy(), high = pose.q.copy();
@@ -179,16 +158,11 @@ class RobotArmPhysicalTests {
         worst[index] = Math.max(worst[index], Math.abs((potential(high) - potential(low)) / 2e-5));
       }
     }
-    for (index in 0...6) check(
-      Math.isFinite(worst[index]) && worst[index] < continuous[index],
-      'Industrial j${index+1} cannot hold sampled static gravity continuously'
-    );
-    check(
-      violations.length == 0,
-      'Industrial ${authored.reference.designation} limit interference: ${violations.join("; ")}'
-    );
-    Sys
-      .println('physical ${authored.reference.designation}: samples=${poses.length}, mass=${mass.mass}, BOM=${bom.lines().length}, continuous=$continuous, gravity=$worst, collisions=$violations');
+    for (index in 0...6) check(Math.isFinite(worst[index]) && worst[index] < continuous[index],
+      'Industrial j${index+1} cannot hold sampled static gravity continuously');
+    check(violations.length == 0,
+      'Industrial ${authored.reference.designation} limit interference: ${violations.join("; ")}');
+    Sys.println('physical ${authored.reference.designation}: samples=${poses.length}, mass=${mass.mass}, BOM=${bom.lines().length}, continuous=$continuous, gravity=$worst, collisions=$violations');
   }
   public static function main():Void {
     for (cls in [Reach700, Reach900, Reach1300]) run(cls);

@@ -38,17 +38,15 @@ class WeldedFrame extends MachineComponent {
   final revisionInputs:Array<Float>;
   final generatorVersion:Int;
 
-  public function new(
-    drawing:String,
-    name:String,
-    frame:FrameAssembly,
-    members:Array<String>,
-    seats:Array<FrameSeat>,
-    welds:Array<FrameWeld>,
-    revisionInputs:Array<Float>,
-    generatorVersion:Int,
-    material:String = "steel"
-  ) {
+  public function new(drawing:String,
+      name:String,
+      frame:FrameAssembly,
+      members:Array<String>,
+      seats:Array<FrameSeat>,
+      welds:Array<FrameWeld>,
+      revisionInputs:Array<Float>,
+      generatorVersion:Int,
+      material:String = "steel") {
     if (revisionInputs == null || revisionInputs.length == 0 || generatorVersion < 1)
       throw "Welded frame needs its design inputs and generator version";
     if (members.length == 0) throw 'Welded frame "$name" needs members';
@@ -57,7 +55,8 @@ class WeldedFrame extends MachineComponent {
     super('WELDED-FRAME-${name.toUpperCase().split(" ").join("-")}', 'Welded frame: $name', material, true);
     declareDrawingNumber(drawing);
     addFacet(new ProcurementIntent(Make("welding")));
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source", "").setToken("ratingsBasis", "Stated")));
+    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
+      "").setToken("ratingsBasis", "Stated")));
     this.frame = frame;
     this.members = members.copy();
     this.seats = seats.copy();
@@ -91,7 +90,7 @@ class WeldedFrame extends MachineComponent {
   }
 
   /** The box of member `name`, in the frame's coordinates: the part of the frame something is bolted to. */
-  public function memberBounds(name:String): {min: Array<Float>, max: Array<Float>} {
+  public function memberBounds(name:String):{min:Array<Float>, max:Array<Float>} {
     if (members.indexOf(name) < 0) throw 'Welded frame has no member "$name"';
     var part = frame.geometry(name);
     var bounds = part.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
@@ -107,7 +106,8 @@ class WeldedFrame extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var bodies:Array<cadkit.parametric.Feature> = [];
     for (name in members) b.group(name, () -> bodies.push(b.label(frame.recordMember(b, name), "Member")));
     return bodies.length == 1 ? bodies[0] : b.label(b.unionAll(bodies), "Weldment");

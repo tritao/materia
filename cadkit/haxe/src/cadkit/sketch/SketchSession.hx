@@ -32,7 +32,7 @@ class SketchSession {
 	 * Apply one edit to a private copy, then solve it. Solver conflicts remain in
 	 * the draft for repair; malformed edits throw before replacing the current draft.
 	 */
-  public function edit(change:ConstrainedSketch -> Void):Bool {
+  public function edit(change:ConstrainedSketch->Void):Bool {
     if (change == null) throw "sketch edit callback must not be null";
     var candidate = authored.copy();
     change(candidate);
@@ -74,15 +74,13 @@ class SketchSession {
 
   /** Build a profile only when the current draft has a valid current solution. */
   public function buildProfile():Sketch {
-    if (solution == null) throw new SketchSolveError(diagnostic == null ? new SolveDiagnostic(
-      "invalid",
+    if (solution == null) throw new SketchSolveError(diagnostic == null ? new SolveDiagnostic("invalid",
       false,
       0,
       0,
       0,
       [],
-      "sketch has no valid current solution"
-    ) : diagnostic);
+      "sketch has no valid current solution") : diagnostic);
     return SketchProfile.build(authored, solution);
   }
 
@@ -102,8 +100,8 @@ class SketchSession {
 
   function get_degreesOfFreedom():Int return diagnostic == null ? 0 : diagnostic.degreesOfFreedom;
 
-  function get_conflictingConstraintIds():Array<String
-    > return diagnostic == null ? [] : diagnostic.constraintIds.copy();
+  function get_conflictingConstraintIds():Array<String> return diagnostic == null
+    ? [] : diagnostic.constraintIds.copy();
 
   function get_isSolved():Bool return solution != null && solution.diagnostic.converged;
 }

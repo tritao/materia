@@ -35,7 +35,10 @@ class SceneScrewInvocation {
   }
   public static function decode(source:String):ScrewInvocation {
     var preserved = SceneWireJson.preserveNumbers(source);
-    var value:ScrewInvocation = switch std.wire.JsonWire.decode<ScrewInvocation>(preserved) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var value:ScrewInvocation = switch std.wire.JsonWire.decode<ScrewInvocation>(preserved) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     var raw:Dynamic = Reflect.field(haxe.Json.parse(preserved), "value");
     var canonical:Dynamic = Reflect.field(haxe.Json.parse(std.wire.JsonWire.encode(value)), "value");
     var arguments = SceneWireJson.enumArguments(raw, canonical);

@@ -58,7 +58,8 @@ class ToolpathProgram {
   **/
   public function depositedVolume():Float {
     var total = 0.0;
-    walkDeposition((volume, _, _) -> {total += volume;
+    walkDeposition((volume, _, _) -> {
+      total += volume;
     });
     return total;
   }
@@ -66,11 +67,12 @@ class ToolpathProgram {
   /** Deposited volume per layer, in the order the layers first appear. Beads before any `Layer` marker are layer -1. */
   public function layerVolumes():Array<LayerVolume> {
     var layers:Array<LayerVolume> = [];
-    walkDeposition((volume, layer, _) -> {for (entry in layers) if (entry.index == layer.index) {
-      entry.volume += volume;
-      return;
-    }
-    layers.push({index: layer.index, z: layer.z, volume: volume});
+    walkDeposition((volume, layer, _) -> {
+      for (entry in layers) if (entry.index == layer.index) {
+        entry.volume += volume;
+        return;
+      }
+      layers.push({index: layer.index, z: layer.z, volume: volume});
     });
     return layers;
   }
@@ -78,12 +80,13 @@ class ToolpathProgram {
   /** Deposited volume per `PrintObject`, in the order the objects first appear. Beads outside any object are not listed. */
   public function objectVolumes():Array<ObjectVolume> {
     var objects:Array<ObjectVolume> = [];
-    walkDeposition((volume, _, name) -> {if (name == null) return;
-    for (entry in objects) if (entry.name == name) {
-      entry.volume += volume;
-      return;
-    }
-    objects.push({name: name, volume: volume});
+    walkDeposition((volume, _, name) -> {
+      if (name == null) return;
+      for (entry in objects) if (entry.name == name) {
+        entry.volume += volume;
+        return;
+      }
+      objects.push({name: name, volume: volume});
     });
     return objects;
   }

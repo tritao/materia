@@ -7,11 +7,9 @@ class SheetState implements SheetAngles {
     angles = new Map();
   }
   public function set(bend:Int, angle:Float):SheetState {
-    if (!Math.isFinite(angle)) throw new SheetDiagnosis(
-      "sheet.invalid-state",
+    if (!Math.isFinite(angle)) throw new SheetDiagnosis("sheet.invalid-state",
       "State angles must be finite",
-      ["bend:" + bend]
-    );
+      ["bend:" + bend]);
     angles.set(bend, angle);
     return this;
   }

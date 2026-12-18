@@ -44,8 +44,7 @@ class BendSeam {
     var sorted = intervals.copy();
     sorted.sort(function(a:SeamInterval, b:SeamInterval):Int {
       return compare(a.first, b.first);
-    }
-    );
+    });
     var result:Array<SeamInterval> = [];
     for (interval in sorted) {
       if (result.length == 0 || interval.first > result[result.length - 1].last + 1e-10) result.push({

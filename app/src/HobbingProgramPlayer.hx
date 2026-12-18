@@ -76,18 +76,15 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
   var disposed = false;
   final trace:Bool = Sys.getEnv("HOBBER_TRACE") == "1";
   var traceTime = -1.0;
-  public function new(
-    config:SceneArtifactHobbing,
-    robot:AssemblyRobot,
-    simulation:Simulation,
-    session:SimSession,
-    project:ProjectDocumentSession
-  ) {
+  public function new(config:SceneArtifactHobbing,
+      robot:AssemblyRobot,
+      simulation:Simulation,
+      session:SimSession,
+      project:ProjectDocumentSession) {
     var configHandling = config.handling;
-    handling = configHandling == null ? null : new HobbingHandling(
-      configHandling.frontApproachMm == null ? 0 : cast configHandling.frontApproachMm,
-      configHandling.liftMm == null ? 120 : cast configHandling.liftMm
-    );
+    handling = configHandling == null
+      ? null : new HobbingHandling(configHandling.frontApproachMm == null ? 0 : cast configHandling.frontApproachMm,
+      configHandling.liftMm == null ? 120 : cast configHandling.liftMm);
     this.config = config;
     this.robot = robot;
     this.simulation = simulation;
@@ -100,10 +97,8 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
     var placement = new cadkit.modeling.AssemblyState(definition, project.projectAssemblyState);
     offsets = [for (i in 0...6) placement.joint(config.axes[i]) * (i < 3 ? project.assemblyUnitMetres() : 1.0)];
     var frame = placement.worldPose(config.stock);
-    frontDirection = AssemblyRobot.rotate(
-      [frame.qx, frame.qy, frame.qz, frame.qw],
-      [-Math.cos(offsets[5]), Math.sin(offsets[5]), 0]
-    );
+    frontDirection = AssemblyRobot.rotate([frame.qx, frame.qy, frame.qz, frame.qw],
+      [-Math.cos(offsets[5]), Math.sin(offsets[5]), 0]);
     var component = definition.occurrences.filter(o -> o.id == config.stock)[0].definition;
     var c = project.assemblyPreviewCenter(component);
     centerMetres = c == null ? [0.0, 0, 0] : [for (value in c) value * project.assemblyUnitMetres()];
@@ -121,14 +116,12 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
     settings.tableJoint = config.axes[5];
     job = new HobbingJob(spec, hob, config.length, settings);
     var spindleDrive = SpindleDriveBinding.resolve(robot.blueprint, indices[4]);
-    var binding = new MachineBinding(
-      "hobber-axes",
+    var binding = new MachineBinding("hobber-axes",
       config.axes[0],
       config.axes[1],
       config.axes[2],
       0.02,
-      new ToolpathChannels("", spindleDrive.name)
-    );
+      new ToolpathChannels("", spindleDrive.name));
     binding.spindleDrive = spindleDrive;
     spindleAtSpeedChannel = binding.channels.spindleAtSpeed;
     binding.spindleJointId = config.axes[4];
@@ -138,8 +131,7 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
     GearBinding.install(binding, robot.model, config.controllerHz, delays, [config.axes[5]]);
     var axes = [for (i in 0...3) {
       var j = robot.model.joints[indices[i]], l = robot.model.coupledLimits(j.id, new robotkit.model.SteadyLoads());
-      new motionkit.axis.MotionAxisBlueprint(
-        config.axes[i],
+      new motionkit.axis.MotionAxisBlueprint(config.axes[i],
         [j.id],
         j.limits.lower + offsets[i],
         j.limits.upper + offsets[i],
@@ -147,10 +139,8 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
         l.requireAcceleration(),
         offsets[i],
         [1.0],
-        [-offsets[i]]
-      );
-    }
-    ];
+        [-offsets[i]]);
+    }];
     var bp = new MotionSystemBlueprint(robot.model, robot.blueprint, axes, session.fixedTimestep());
     var held = [config.axes[4]];
     var guardConfig = project.machineMotion == null ? null : project.machineMotion.enclosureGuard;
@@ -168,8 +158,7 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
         toolpathkit.path.ToolpathOp.PositionJoint(id, position - (at < 0 ? 0 : offsets[at]), span);
       case _:
         op;
-    }
-    ]);
+    }]);
     if (lowered.program == null) throw "Empty hobbing program";
     program = lowered.program;
     var hc = config.handling;
@@ -275,12 +264,10 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
     default:
       "Ready";
   };
-  function newMotion():ManipulatorMotion return new ManipulatorMotion(
-    robot.robot,
+  function newMotion():ManipulatorMotion return new ManipulatorMotion(robot.robot,
     compiler,
     input,
-    () -> robot.runtime.pollEvents()
-  );
+    () -> robot.runtime.pollEvents());
   function input(channel:String):Null<EventValue> {
     var s = robot.robot.snapshot(), b = s.velocities.get(indices[4]);
     // The cartridge encoder supplies absolute phase to the electronic gear. A velocity drive has no position-zero
@@ -395,14 +382,12 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
       || cutCompleted || completed || failure != null || disposed || guardInterrupted && !motion.running) return;
     try {
       var snapshot = robot.robot.snapshot(), q = snapshot.positions;
-      var axes = new HobbingAxes(
-        (q.get(indices[0]) + offsets[0]) * 1000,
+      var axes = new HobbingAxes((q.get(indices[0]) + offsets[0]) * 1000,
         (q.get(indices[1]) + offsets[1]) * 1000,
         (q.get(indices[2]) + offsets[2]) * 1000,
         q.get(indices[3]) + offsets[3],
         q.get(indices[4]) + offsets[4],
-        q.get(indices[5]) + offsets[5]
-      );
+        q.get(indices[5]) + offsets[5]);
       stock.follow(Int64.toFloat(timestamp) * 1e-9, axes, spindleAtSpeed(snapshot.velocities.get(indices[4])));
       if (trace && session.simulationTime() - traceTime >= 0.25) {
         traceTime = session.simulationTime();
@@ -414,10 +399,9 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
           for (contact in contacts) if (contact.active) pairs.push({
             a: robot.model.links[contact.linkIndex].id,
             b: contact.otherLink < 0 ? "environment" : robot.model.links[contact.otherLink].id,
-            distanceM : contact.distance
+            distanceM: contact.distance
           });
-        } catch (ignored:Dynamic) {
-        }
+        } catch (ignored:Dynamic) {}
         Sys.println("HOBBER_TRACE " + haxe.Json.stringify({
           t: traceTime,
           x: axes.x,
@@ -438,11 +422,11 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
         if (trace && error > Math.max(1e-8, syncError * 1.2)) {
           var force = stock.forces.last;
           Sys.println("HOBBER_SYNC " + haxe.Json.stringify({
-            t:session.simulationTime(), errorArcsec:error * 648000 / Math.PI,
-            x:axes.x, z:axes.z, b:axes.b, c:axes.c,
-            bVelocity:snapshot.velocities.get(indices[4]), cVelocity:snapshot.velocities.get(indices[5]),
-            cSet:snapshot.setpointPositions.get(indices[5]) + offsets[5], cEffort:snapshot.efforts.get(indices[5]),
-            passStart:force == null ? 0 : force.pass.start, passEnd:force == null ? 0 : force.pass.end
+            t: session.simulationTime(), errorArcsec: error * 648000 / Math.PI,
+            x: axes.x, z: axes.z, b: axes.b, c: axes.c,
+            bVelocity: snapshot.velocities.get(indices[4]), cVelocity: snapshot.velocities.get(indices[5]),
+            cSet: snapshot.setpointPositions.get(indices[5]) + offsets[5], cEffort: snapshot.efforts.get(indices[5]),
+            passStart: force == null ? 0 : force.pass.start, passEnd: force == null ? 0 : force.pass.end
           }));
         }
         syncError = Math.max(syncError, error);
@@ -479,17 +463,18 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
     var q = object.rotation, c = robot.robot.snapshot().positions.get(indices[5]) + offsets[5];
     // Sensors are safe to read on the UI owner while physics runs in the background.
     // The cup rotates only about C; paused inspection uses the authored scene frame.
-    var local = physicalPresentation ? [-front * Math.cos(c), front * Math.sin(c), 0.0] : AssemblyRobot.rotate(
-      [-q[0], -q[1], -q[2], q[3]],
-      [for (v in frontDirection) v * front]
-    );
+    var local = physicalPresentation ? [-front * Math.cos(c), front * Math.sin(c), 0.0] : AssemblyRobot.rotate([
+      -q[0],
+      -q[1],
+      -q[2],
+      q[3]
+    ],
+      [for (v in frontDirection) v * front]);
     var stockId = "project:" + config.stock, geometry = stock.geometry(blank);
     if (geometry != null) project.scene.setRuntimeGeometryParts(stockId, 1, [0 => geometry]);
-    project.scene.setRuntimeGeometryPartTransform(
-      stockId,
+    project.scene.setRuntimeGeometryPartTransform(stockId,
       0,
-      nativekit.scene.Transform.identity().translated(local[0] / 1000, local[1] / 1000, lift / 1000)
-    );
+      nativekit.scene.Transform.identity().translated(local[0] / 1000, local[1] / 1000, lift / 1000));
     if (handling != null) {
       var clamp = handling.displayedClamp();
       if (clamp != sleeveDisplay) {
@@ -497,17 +482,15 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
         if (h == null) throw "Handling configuration absent";
         if (!sleeveInstalled) {
           var outer = h.outside / 2, inner = outer - h.wall;
-          var sleeve = CutterGeometry.sectionGeometry(
-            [
-              {r: inner, z: 0.0},
-              {r: outer, z: 0.0},
-              {r: outer, z: h.length},
-              {r: inner, z: h.length},
-              {r: inner, z: 0.0}
-            ],
+          var sleeve = CutterGeometry.sectionGeometry([
+            {r: inner, z: 0.0},
+            {r: outer, z: 0.0},
+            {r: outer, z: h.length},
+            {r: inner, z: h.length},
+            {r: inner, z: 0.0}
+          ],
             (x, y, z) -> [x / 1000 - sleeveCenter[0], y / 1000 - sleeveCenter[1], z / 1000 - sleeveCenter[2]],
-            (x, y, z) -> [x, y, z]
-          );
+            (x, y, z) -> [x, y, z]);
           project.scene.setRuntimeGeometryParts("project:" + h.sleeve, 1, [0 => sleeve]);
           sleeveInstalled = true;
           sleeveMeshUploads++;
@@ -515,15 +498,11 @@ class HobbingProgramPlayer implements SessionMember implements SimulationStepObs
         // Illustrative outer-radius fit take-up, affine radial scaling about the bore axis.
         // This is display-only; hydraulic strain/contact and wall thickness are not qualified.
         var scale = 1 + clamp * h.radialTravel / (h.outside / 2);
-        project.scene.setRuntimeGeometryPartTransform(
-          "project:" + h.sleeve,
+        project.scene.setRuntimeGeometryPartTransform("project:" + h.sleeve,
           0,
-          nativekit.scene.Transform.identity().set(0, scale).set(5, scale).translated(
-            (scale - 1) * sleeveCenter[0],
-            (scale - 1) * sleeveCenter[1],
-            0
-          )
-        );
+          nativekit.scene.Transform.identity().set(0, scale).set(5, scale).translated((scale - 1) * sleeveCenter[0],
+          (scale - 1) * sleeveCenter[1],
+          0));
         sleeveDisplay = clamp;
       }
     }

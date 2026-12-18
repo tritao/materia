@@ -18,7 +18,8 @@ class HobberAccuracyChecks {
     assertions++;
     if (!ok) throw label;
   }
-  static function near(a:Float, b:Float, e:Float, label:String):Void check(Math.abs(a - b) <= e, label + ": " + a + " vs " + b);
+  static function near(a:Float, b:Float, e:Float, label:String):Void check(Math.abs(a - b) <= e,
+    label + ": " + a + " vs " + b);
 
   /** Abbe offset (scale line to hob centre) and the thermal loop lengths of each scale, from the posed machine at the initial joint values. */
   static function axes(machine:FlexsplineHobber):Array<AccuracyAxis> {
@@ -26,10 +27,11 @@ class HobberAccuracyChecks {
     var tool = F.compose(poses.get("hob"), machine.hob.connector("centre").frame);
     var toolWork = F.transformPoint(back, tool.x, tool.y, tool.z);
     for (a in HobberScales.all(HobberSkeleton.reference())) {
-      var housing = poses.get(HobberScales.member(a.id)), head = poses.get(HobberScales.member(a.id,true));
+      var housing = poses.get(HobberScales.member(a.id)), head = poses.get(HobberScales.member(a.id, true));
       if (housing == null || head == null) throw 'axis ${a.id} has no scale members';
       var origin = F.transformPoint(back, housing.x, housing.y, housing.z);
-      var worldAlong = F.transformVector(housing, 0, 0, 1), along = F.transformVector(back, worldAlong.x, worldAlong.y, worldAlong.z);
+      var worldAlong = F.transformVector(housing, 0, 0, 1),
+        along = F.transformVector(back, worldAlong.x, worldAlong.y, worldAlong.z);
       var centre = F.transformPoint(back, head.x, head.y, head.z);
       var u = [along.x, along.y, along.z];
       // The Abbe offset is from the measuring line (the housing's `axis` connector: under the groove floor of the reading face), not the hole line the housing is bolted on.
@@ -43,7 +45,8 @@ class HobberAccuracyChecks {
       item.accuracyUm = a.housing.accuracy;
       item.measuringLengthMm = a.housing.measuringLength;
       item.abbeMm = Math.sqrt(across[0] * across[0] + across[1] * across[1] + across[2] * across[2]);
-      item.steelLoopMm = Math.abs((toolWork.x - centre.x) * u[0] + (toolWork.y - centre.y) * u[1] + (toolWork.z - centre.z) * u[2]);
+      item.steelLoopMm =
+        Math.abs((toolWork.x - centre.x) * u[0] + (toolWork.y - centre.y) * u[1] + (toolWork.z - centre.z) * u[2]);
       item.castLoopMm = Math.abs(origin.x * u[0] + origin.y * u[1] + origin.z * u[2]);
       out.push(item);
     }
@@ -63,9 +66,11 @@ class HobberAccuracyChecks {
     // Stroke and height of the cut: the Z travel and the hob's height above the column sole (work z 280, FRAME_PLAN H1).
     for (t in machine.travel) if (t.id == "Z") i.strokeMm = t.upper - t.lower;
     var poses = machine.solvedPoses(), back = F.inverse(hobber.HobberSkeleton.reference().workFrame());
-    var tool = F.transformPoint(F.compose(back, F.compose(poses.get("hob"), machine.hob.connector("centre").frame)), 0, 0, 0);
+    var tool = F.transformPoint(F.compose(back, F.compose(poses.get("hob"), machine.hob.connector("centre").frame)), 0,
+      0, 0);
     i.hobHeightMm = Math.abs(tool.z - 280.0);
-    i.aLeverMm = Math.sqrt(tool.y * tool.y + Math.pow(tool.z - HobberSkeleton.reference().nativeHobCentreZ, 2)) + i.aEngagementMm;
+    i.aLeverMm = Math.sqrt(tool.y * tool.y + Math.pow(tool.z - HobberSkeleton.reference().nativeHobCentreZ, 2))
+      + i.aEngagementMm;
     for (row in machine.tableSpec.all()) {
       i.table.set(row.name, row.value);
       i.tableBasis.set(row.name, Std.string(row.basis));
@@ -83,7 +88,8 @@ class HobberAccuracyChecks {
       if (StringTools.startsWith(part, "swivel")) {
         if (q == "outputAbsoluteAccuracy") i.aAbsoluteArcsec = e.error.bound;
         if (q == "outputRepeatability") i.aRepeatArcsec = e.error.bound;
-      } else if ((part == "hob" || StringTools.startsWith(part, "spindle") || part == "outboard") && (q == "radialRunout" || q == "axialRunout" || q == "profileError")) {
+      } else if ((part == "hob" || StringTools.startsWith(part, "spindle") || part == "outboard")
+        && (q == "radialRunout" || q == "axialRunout" || q == "profileError")) {
         var u = new AccuracyRunout();
         u.part = part;
         u.quantity = q;
@@ -104,7 +110,8 @@ class HobberAccuracyChecks {
   /** Unit checks on the formulas and mappings, against hand values. */
   static function selfTest(i:HobberAccuracyInputs):Void {
     var s = i.spec;
-    near(gearkit.Iso1328.tolerance(s, "fp", 6, false), 7.3, 0.1, "class 6 fp at d 60 m 0.3 (PLAN.md reference numbers)");
+    near(gearkit.Iso1328.tolerance(s, "fp", 6, false), 7.3, 0.1,
+      "class 6 fp at d 60 m 0.3 (PLAN.md reference numbers)");
     near(gearkit.Iso1328.tolerance(s, "Fp", 6, false), 23.5, 0.5, "class 6 Fp at d 60 m 0.3");
     near(2 * Math.tan(i.pressureAngle), 0.7279, 0.001, "radial error to tooth thickness 2 tan(alpha)");
     check(i.axes.length == 3, "scales X, Y, Z");
@@ -114,13 +121,17 @@ class HobberAccuracyChecks {
     var accuracy:AccuracyContributor = null;
     for (c in rows) if (c.id == "C.accuracy") accuracy = c;
     check(accuracy != null, "C.accuracy row");
-    near(accuracy.impact[1], 2 * s.pitchRadius() * machineTable(i, "absoluteAccuracy") * 1000, 1e-9, "C accuracy Fp = 2 r angle");
+    near(accuracy.impact[1], 2 * s.pitchRadius() * machineTable(i, "absoluteAccuracy") * 1000, 1e-9,
+      "C accuracy Fp = 2 r angle");
     // C loop: low-frequency stiffness is huge, high-frequency stiffness tends to J w^2, the encoder error transmission to 1 and then 0.
-    var kLow = HobberAccuracyBudget.loopStiffness(i, 100, 0.25), kHigh = HobberAccuracyBudget.loopStiffness(i, 100, 5000);
+    var kLow = HobberAccuracyBudget.loopStiffness(i, 100, 0.25),
+      kHigh = HobberAccuracyBudget.loopStiffness(i, 100, 5000);
     check(kLow > 1e5 && kLow < 1e7, "C loop stiffness at the C speed: " + kLow);
-    near(kHigh / (HobberAccuracyBudget.cInertia(i) * Math.pow(2 * Math.PI * 5000, 2)), 1, 0.02, "C loop stiffness at 5 kHz is the inertia");
+    near(kHigh / (HobberAccuracyBudget.cInertia(i) * Math.pow(2 * Math.PI * 5000, 2)), 1, 0.02,
+      "C loop stiffness at 5 kHz is the inertia");
     var terms = HobberAccuracyBudget.trackingTerms(i, 100);
-    for (t in terms) if (t.id == "C.trk.cogging") near(t.angle, t.amplitude / t.stiffness, 1e-15, "cogging position error = torque / stiffness");
+    for (t in terms) if (t.id == "C.trk.cogging") near(t.angle, t.amplitude / t.stiffness, 1e-15,
+      "cogging position error = torque / stiffness");
     check(HobberAccuracyBudget.trackingTerms(i, 200)[0].angle < terms[0].angle, "a faster loop rejects cogging better");
     // The compensated Abbe error is the residual share of the uncompensated one.
     var comp = HobberAccuracyBudget.build(i, true), raw = HobberAccuracyBudget.build(i, false), a = 0.0, b = 0.0;
@@ -129,7 +140,8 @@ class HobberAccuracyChecks {
     near(a, b * i.compensationResidual, 1e-9, "compensation residual");
     // Totals: RSS never exceeds the plain sum.
     var result = HobberAccuracyBudget.summarise(i, comp, true);
-    for (p in 0...HobberAccuracyBudget.PARAMETERS.length) check(result.rss[p] <= result.worst[p] + 1e-9, "rss <= worst");
+    for (p in 0...HobberAccuracyBudget.PARAMETERS.length) check(result.rss[p] <= result.worst[p] + 1e-9,
+      "rss <= worst");
   }
 
   public static function main():Void {
@@ -149,10 +161,12 @@ class HobberAccuracyChecks {
     }
     var result = HobberAccuracyBudget.run(i, true);
     for (line in HobberAccuracyBudget.report(i, result)) Sys.println(line);
-    Sys.println("top limiting contributors (share of the class " + HobberAccuracyBudget.TARGET_CLASS + " limit on the worst parameter):");
+    Sys.println("top limiting contributors (share of the class " + HobberAccuracyBudget.TARGET_CLASS
+      + " limit on the worst parameter):");
     for (line in HobberAccuracyBudget.limiting(result)) Sys.println("  " + line);
     for (line in HobberAccuracyBudget.speedRippleCrossCheck(i)) Sys.println(line);
-    for (line in HobberAccuracyBudget.smoothnessSpec(i, result.contributors, result.limitTarget[1], [50, 100, 200])) Sys.println(line);
+    for (line in HobberAccuracyBudget.smoothnessSpec(i, result.contributors, result.limitTarget[1], [50, 100, 200]))
+      Sys.println(line);
     var failures = HobberAccuracyBudget.failures(result);
     if (failures.length > 0) {
       for (f in failures) Sys.println("GATE FAIL " + f);

@@ -29,9 +29,14 @@ class UnnamedShapeSmoke {
     var c = moved(Shape.box(10, 10, 10), 15), bareC = c.withoutNames();
     var many = bareA.fuseMany([bareB, bareC]), pairs = bareA.fuse(bareB), pairwise = pairs.fuse(bareC);
     check(many.isUnnamed() && strongCount(many) == 0, "a general fuse of unnamed shapes is unnamed");
-    check(Math.abs(many.volume() - pairwise.volume()) < 1e-6 && many.subshapeCount(CadKit.ShapeKind.Solid) == 1, "a general fuse is the pairwise fuse");
+    check(Math.abs(many.volume() - pairwise.volume()) < 1e-6 && many.subshapeCount(CadKit.ShapeKind.Solid) == 1,
+      "a general fuse is the pairwise fuse");
     check(!named.isUnnamed() && bare.isUnnamed(), "shapes report whether they carry names");
-    var namedParts = [new cadkit.modeling.Part(a.cloneShape()), new cadkit.modeling.Part(b.cloneShape()), new cadkit.modeling.Part(c.cloneShape())];
+    var namedParts = [
+      new cadkit.modeling.Part(a.cloneShape()),
+      new cadkit.modeling.Part(b.cloneShape()),
+      new cadkit.modeling.Part(c.cloneShape())
+    ];
     var namedFuse = cadkit.modeling.Part.fuseAll(namedParts);
     check(!namedFuse.shape.isUnnamed() && strongCount(namedFuse.shape) > 0, "fusing named parts keeps their names");
     for (part in namedParts) part.close();
@@ -70,7 +75,22 @@ class UnnamedShapeSmoke {
     check(restored.toBytes().compare(bytes) == 0, "shape bytes keep a shape unnamed");
     check(bytes.length < named.toBytes().length, "an unnamed shape's bytes hold no names");
 
-    for (shape in [a, b, named, bareA, bareB, bare, mixed, tool, bareTool, cut, placed, placedNamed, restored, translatedNamed]) shape.close();
+    for (shape in [
+      a,
+      b,
+      named,
+      bareA,
+      bareB,
+      bare,
+      mixed,
+      tool,
+      bareTool,
+      cut,
+      placed,
+      placedNamed,
+      restored,
+      translatedNamed
+    ]) shape.close();
     for (shape in transforms) shape.close();
     stamped.close();
   }

@@ -12,16 +12,12 @@ class QuinticBlend implements PathPrimitive {
       var width = distances[cell + 1] - distances[cell];
       var a = (cell + (low - distances[cell]) / width) / SAMPLES,
         b = (cell + (high - distances[cell]) / width) / SAMPLES;
-      var left = motionkit.math.QuinticPolynomial.slice(
-        actual,
+      var left = motionkit.math.QuinticPolynomial.slice(actual,
         Math.max(0, Math.min(1, (low - from) / (to - from))),
-        Math.max(0, Math.min(1, (high - from) / (to - from)))
-      );
-      var right = motionkit.math.QuinticPolynomial.slice(
-        reference,
+        Math.max(0, Math.min(1, (high - from) / (to - from))));
+      var right = motionkit.math.QuinticPolynomial.slice(reference,
         Math.max(0, Math.min(1, a)),
-        Math.max(0, Math.min(1, b))
-      );
+        Math.max(0, Math.min(1, b)));
       bound = Math.max(bound, motionkit.math.QuinticPolynomial.differenceBound(left, right));
     }
     return bound;
@@ -33,7 +29,7 @@ class QuinticBlend implements PathPrimitive {
   static inline var SAMPLES = 128;
 
   public function new(before:PathPrimitive,
-    beforeDistance:Float, after:PathPrimitive, afterDistance:Float, scale:Float) {
+      beforeDistance:Float, after:PathPrimitive, afterDistance:Float, scale:Float) {
     var a = before.pointAt(beforeDistance);
     var b = after.pointAt(afterDistance);
     var ta = before.tangentAt(beforeDistance);
@@ -97,29 +93,24 @@ class QuinticBlend implements PathPrimitive {
   }
 
   function derivative(t:Float):PathPoint {
-    var differences = [for (i in 0...5) new PathPoint(
-      5.0 * (controls[i + 1].x - controls[i].x),
+    var differences = [for (i in 0...5) new PathPoint(5.0 * (controls[i + 1].x - controls[i].x),
       5.0 * (controls[i + 1].y - controls[i].y),
-      0.0
-    )];
+      0.0)];
     return bezier(t, differences);
   }
 
   function secondDerivative(t:Float):PathPoint {
-    var differences = [for (i in 0...4) new PathPoint(
-      20.0 * (controls[i + 2].x - 2.0 * controls[i + 1].x + controls[i].x),
+    var differences =
+      [for (i in 0...4) new PathPoint(20.0 * (controls[i + 2].x - 2.0 * controls[i + 1].x + controls[i].x),
       20.0 * (controls[i + 2].y - 2.0 * controls[i + 1].y + controls[i].y),
-      0.0
-    )];
+      0.0)];
     return bezier(t, differences);
   }
 
   static function bezier(t:Float, points:Array<PathPoint>):PathPoint {
     var work = points.copy();
-    for (remaining in 1...points.length) for (i in 0...(points.length - remaining)) work[i] = work[i].lerp(
-      work[i + 1],
-      t
-    );
+    for (remaining in 1...points.length) for (i in 0...(points.length - remaining)) work[i] = work[i].lerp(work[i + 1],
+      t);
     return work[0];
   }
 }

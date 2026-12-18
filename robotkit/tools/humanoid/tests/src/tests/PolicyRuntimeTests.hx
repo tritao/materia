@@ -41,22 +41,14 @@ class PolicyRuntimeTests {
       || spec.defaultPose[3] != 0.3 || spec.actionScale != 0.25) throw "the G1 spec gains or default pose are wrong";
     if (spec.source.get("licence").indexOf("BSD-3-Clause") < 0) throw "the spec must name the policy's licence";
     var text = sys.io.File.getContent(specPath());
-    expectThrow(
-      () -> PolicySpec.parse(StringTools.replace(text, "\"version\": 1", "\"version\": 2")),
-      "an unknown version"
-    );
-    expectThrow(
-      () -> PolicySpec.parse(StringTools.replace(text, "\"jointVelocity\"", "\"jointJerk\"")),
-      "an unknown term"
-    );
-    expectThrow(
-      () -> PolicySpec.parse(StringTools.replace(text, "\"controlPeriod\": 0.02", "\"controlPeriod\": 0")),
-      "a zero period"
-    );
-    expectThrow(
-      () -> PolicySpec.parse(StringTools.replace(text, "\"actionScale\"", "\"actionScaleX\"")),
-      "a missing field"
-    );
+    expectThrow(() -> PolicySpec.parse(StringTools.replace(text, "\"version\": 1", "\"version\": 2")),
+      "an unknown version");
+    expectThrow(() -> PolicySpec.parse(StringTools.replace(text, "\"jointVelocity\"", "\"jointJerk\"")),
+      "an unknown term");
+    expectThrow(() -> PolicySpec.parse(StringTools.replace(text, "\"controlPeriod\": 0.02", "\"controlPeriod\": 0")),
+      "a zero period");
+    expectThrow(() -> PolicySpec.parse(StringTools.replace(text, "\"actionScale\"", "\"actionScaleX\"")),
+      "a missing field");
   }
 
   /** The layout of unitree_rl_gym's deploy_mujoco.py, term by term. */
@@ -194,8 +186,7 @@ class PolicyRuntimeTests {
     var shocked = estimator.update([0.5, 0.0, 0.0], [3.0 * g, g * Math.sin(angle), g * Math.cos(angle)], dt);
     var drift = Math.acos(Math.max(
       -1.0,
-      Math.min(1.0, before[0] * shocked[0] + before[1] * shocked[1] + before[2] * shocked[2])
-    ));
+      Math.min(1.0, before[0] * shocked[0] + before[1] * shocked[1] + before[2] * shocked[2])));
     if (drift > 0.02) throw 'a 3 g shock tilted the estimate by $drift rad';
     var length = Math.sqrt(shocked[0] * shocked[0] + shocked[1] * shocked[1] + shocked[2] * shocked[2]);
     if (!near(length, 1.0, 1e-9)) throw "the estimate must stay a unit vector";
@@ -211,18 +202,16 @@ class PolicyRuntimeTests {
     var moving = new GravityEstimator();
     moving.update([0.0, 0.5, 0.0], [0.0, g * Math.sin(0.3), g * Math.cos(0.3)], 0.0);
     var unmoved = [0.0, 0.0, -1.0];
-    for (step in 0...200) unmoved = moving.update(
-      [0.0, Std.int(step / 25) % 2 == 0 ? 0.5 : -0.5, 0.0],
+    for (step in 0...200) unmoved = moving.update([0.0, Std.int(step / 25) % 2 == 0 ? 0.5 : -0.5, 0.0],
       leaning,
-      0.002 * 5.0
-    ); // swings out and back
+      0.002 * 5.0); // swings out and back
     if (!near(unmoved[1], 0.0, 0.05)) throw 'a turning robot was pulled towards a misread gravity';
   }
 
   static function controllerChecksSpecAgainstModelAndNetwork():Void {
     var spec = g1Spec();
-    var model = RobotModelCodec
-      .decode(sys.io.File.getBytes(Files.robotkit("tests/fixtures/humanoid/unitree-g1-12dof.robot.json")));
+    var model = RobotModelCodec.decode(sys.io.File
+      .getBytes(Files.robotkit("tests/fixtures/humanoid/unitree-g1-12dof.robot.json")));
     var policy = robotkit.policy.OnnxPolicy.load(Files.robotkit("tools/humanoid/policies/unitree-g1/policy.onnx"));
     expectThrow(() -> new PolicyController(spec, policy, model), "a model with no IMU");
     PolicyController.prepareModel(model, spec);
@@ -237,11 +226,9 @@ class PolicyRuntimeTests {
     var text = sys.io.File.getContent(specPath());
     var wrongJoint = PolicySpec.parse(StringTools.replace(text, "joint/left_knee_joint", "joint/no_such_joint"));
     expectThrow(() -> new PolicyController(wrongJoint, policy, model), "a spec joint the model lacks");
-    var wrongTensor = PolicySpec.parse(StringTools.replace(
-      text,
+    var wrongTensor = PolicySpec.parse(StringTools.replace(text,
       "\"observation\": \"obs\"",
-      "\"observation\": \"observations\""
-    ));
+      "\"observation\": \"observations\""));
     expectThrow(() -> new PolicyController(wrongTensor, policy, model), "a spec tensor the network lacks");
     var wrongHistory = PolicySpec.parse(StringTools.replace(text, "\"historyLength\": 1", "\"historyLength\": 2"));
     expectThrow(() -> new PolicyController(wrongHistory, policy, model), "a history the network was not trained with");

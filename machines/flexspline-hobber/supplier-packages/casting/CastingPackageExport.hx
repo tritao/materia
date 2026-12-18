@@ -75,54 +75,53 @@ class CastingPackageExport {
 
   /** Section of the as-cast body, world coordinates, arcs sampled. */
   static function section(body:cadkit.modeling.Part, name:String, axis:String, offset:Float):Dynamic {
-    var direction = axis == "x" ? {x: 1.0, y: 0.0, z: 0.0} : axis == "y" ? {x: 0.0, y: 1.0, z: 0.0} : {x: 0.0, y: 0.0, z: 1.0};
-    var plane = F.compose(
-      F.translation(direction.x * offset, direction.y * offset, direction.z * offset),
-      CastingSectionContours.normalFrame(direction, name)
-    );
+    var direction = axis == "x" ? {x: 1.0, y: 0.0, z: 0.0} : axis == "y" ? {x: 0.0, y: 1.0, z: 0.0} : {
+      x: 0.0,
+      y: 0.0,
+      z: 1.0
+    };
+    var plane = F.compose(F.translation(direction.x * offset, direction.y * offset, direction.z * offset),
+      CastingSectionContours.normalFrame(direction, name));
     var contours = CastingSectionContours.section(body, plane, name);
-    return {
-      id: name,
+    return {id: name,
       axis: axis,
       offset: offset,
-      contours: [for (c in contours) {
-        depth: c.depth,
-        points: {
-          var out:Array<Array<Float>> = [];
-          for (s in c.contour) {
-            var local:Array<{x:Float, y:Float}> = [];
-            if (Std.string(s.kind).toLowerCase() == "line") local = [s.start, s.end];
-            else {
-              var n = Std.int(Math.max(2, Math.ceil(Math.abs(s.sweep) * 180 / Math.PI / SECTION_ARC)));
-              var centre = s.center;
-              if (centre == null) throw "arc without centre";
-              var a0 = Math.atan2(s.start.y - centre.y, s.start.x - centre.x);
-              var r = Math.sqrt(Math.pow(s.start.x - centre.x, 2) + Math.pow(s.start.y - centre.y, 2));
-              for (i in 0...n + 1) local.push({
-                x: centre.x + r * Math.cos(a0 + s.sweep * i / n),
-                y: centre.y + r * Math.sin(a0 + s.sweep * i / n)
-              });
-            }
-            for (p in local) {
-              var w = pt(F.transformPoint(plane, p.x, p.y, 0));
-              if (out.length == 0 || Math.abs(out[out.length - 1][0] - w[0]) + Math.abs(out[out.length - 1][1] - w[1])
-                + Math.abs(out[out.length - 1][2] - w[2]) > 1e-9) out.push(w);
-            }
-          }
-          out;
-        }
-      }]
-    };
+      contours: [for (c in contours) {depth: c.depth,
+      points: {var out: Array<Array<Float>> = [];
+    for (s in c.contour) {
+      var local:Array<{x:Float, y:Float}> = [];
+      if (Std.string(s.kind).toLowerCase() == "line") local = [s.start, s.end];
+      else {
+        var n = Std.int(Math.max(2, Math.ceil(Math.abs(s.sweep) * 180 / Math.PI / SECTION_ARC)));
+        var centre = s.center;
+        if (centre == null) throw "arc without centre";
+        var a0 = Math.atan2(s.start.y - centre.y, s.start.x - centre.x);
+        var r = Math.sqrt(Math.pow(s.start.x - centre.x, 2) + Math.pow(s.start.y - centre.y, 2));
+        for (i in 0...n + 1) local.push({
+          x: centre.x + r * Math.cos(a0 + s.sweep * i / n),
+          y: centre.y + r * Math.sin(a0 + s.sweep * i / n)
+        });
+      }
+      for (p in local) {
+        var w = pt(F.transformPoint(plane, p.x, p.y, 0));
+        if (out.length == 0 || Math.abs(out[out.length - 1][0] - w[0]) + Math.abs(out[out.length - 1][1] - w[1])
+          + Math.abs(out[out.length - 1][2] - w[2]) > 1e-9) out.push(w);
+      }
+    }
+    out;
+    }}]};
   }
 
   static function main() {
     var args = Sys.args();
-    if (args.length != 2 || (args[1] != "bed" && args[1] != "column")) throw "usage: hl main.hl <output dir> bed|column";
+    if (args.length != 2
+      || (args[1] != "bed" && args[1] != "column")) throw "usage: hl main.hl <output dir> bed|column";
     var dir = args[0], kind = args[1];
     sys.FileSystem.createDirectory(dir);
     sys.FileSystem.createDirectory(dir + "/inserts");
     var began = Sys.time();
-    var foundation:MineralFoundation = kind == "bed" ? new MineralCastBed(HobberSkeleton.reference()) : new MineralCastColumn(HobberSkeleton.reference());
+    var foundation:MineralFoundation = kind == "bed"
+      ? new MineralCastBed(HobberSkeleton.reference()) : new MineralCastColumn(HobberSkeleton.reference());
     var sized = Sys.time() - began;
     var body = foundation.body, cache = new PosedParts(), closers:Array<cadkit.modeling.Part> = [];
     var dims = HobberSkeleton.reference().foundationDimensions(kind);
@@ -166,11 +165,10 @@ class CastingPackageExport {
     // Identical steel (same body, holes, origin and stock) shares one STEP file.
     function keyOf(part:CastInsert):String return part.parameterToken("body") + "|" + part.parameterToken("holes") + "|"
       + part.parameterToken("origin") + "|" + part.parameterToken("stockMaterial");
-    function slug(text:String):String return StringTools.replace(StringTools.replace(
-      StringTools.replace(text.toLowerCase(), " ", "-"),
+    function slug(text:String):String return StringTools.replace(StringTools.replace(StringTools.replace(text.toLowerCase(),
+      " ", "-"),
       "hobber-",
-      ""
-    ), kind + "-", "");
+      ""), kind + "-", "");
     var counts:Map<String, Array<Int>> = [];
     for (row in foundation.insertLocations()) {
       var k = keyOf(row.part);
@@ -183,7 +181,9 @@ class CastingPackageExport {
       var key = keyOf(service);
       var local = cache.local(raw);
       if (!files.exists(key)) {
-        var base = counts.get(key)[0] > 1 ? slug(service.parameterToken("label")) : slug(service.parameterToken("partId") == "" ? service.parameterToken("label") : service.parameterToken("partId"));
+        var base = counts.get(key)[0] > 1
+          ? slug(service.parameterToken("label")) : slug(service.parameterToken("partId") == ""
+          ? service.parameterToken("label") : service.parameterToken("partId"));
         var name = base, n = 1;
         while (used.exists(name)) name = base + "-" + (++n);
         used.set(name, true);
@@ -209,7 +209,11 @@ class CastingPackageExport {
       var before = [for (h in materia.casting.InsertStages.holes(spec, STAGE)) h.id];
       var origin:Dynamic = switch spec.origin {
         case Fabricated(m):
-          {kind: "made by us or the foundry from bar", process: Std.string(service.bom.manufacturingProcess), material: Std.string(m.material.grade)};
+          {
+            kind: "made by us or the foundry from bar",
+            process: Std.string(service.bom.manufacturingProcess),
+            material: Std.string(m.material.grade)
+          };
         case Catalogue(p):
           {
             kind: "bought catalogue part",
@@ -222,7 +226,8 @@ class CastingPackageExport {
       var finish = service.parameterToken("finish");
       var topZ = lb.maxZ;
       var datum:Dynamic = null;
-      if (finish == "ground-after-casting" || finish == "machined-after-casting" || finish == "replicated-after-casting")
+      if (finish == "ground-after-casting" || finish == "machined-after-casting"
+        || finish == "replicated-after-casting")
         datum = {
           id: row.id + "/mount",
           normal: pt(F.transformVector(row.pose, 0, 0, 1)),
@@ -311,43 +316,40 @@ class CastingPackageExport {
       plate: [MineralCastBed.FOOT_PLATE_WIDTH, MineralCastBed.FOOT_PLATE_WIDTH, MineralCastBed.FOOT_PLATE_THICKNESS]
     });
     var datumScheme = body.foundationDatumScheme();
-    var data = {
-      source: "materia machinekit/haxe/src/machinekit/hobbing/" + (kind == "bed" ? "MineralCastBed.hx" : "MineralCastColumn.hx")
-        + " (HobberFoundationSizing, FoundationLayout), as FlexsplineHobber installs it",
+    var data = {source: "materia machinekit/haxe/src/machinekit/hobbing/"
+      + (kind == "bed" ? "MineralCastBed.hx" : "MineralCastColumn.hx")
+      + " (HobberFoundationSizing, FoundationLayout), as FlexsplineHobber installs it",
       units: "mm, kg; casting frame: x/y centred on the body, z = 0 at the cast underside, +z up",
       kind: kind,
-      casting: {
-        nominal: dims,
-        bounds: boxJson(bounds),
-        volumeMm3: volume,
-        massKg: mass,
-        centreOfMass: {
-          var com = new machinekit.structural.MineralCasting(body.values().copy().setToken("buildStage", STAGE)).massProperties().centreOfMass;
-          [com.x, com.y, com.z];
-        },
-        density: physical.density,
-        material: byWeight.material,
-        youngsModulusPa: physical.youngsModulusPa,
-        dampingLossFactor: physical.dampingLossFactor,
-        thermalExpansionPerK: physical.thermalExpansionPerK,
-        thermalConductivityWPerMK: physical.thermalConductivityWPerMK,
-        propertiesAssumed: physical.propertiesAssumed,
-        steps: {
-          body: '$kind-casting.step',
-          withInserts: '$kind-casting-with-inserts.step',
-          withInsertsLight: '$kind-casting-with-inserts-light.step'
-        },
-        datumScheme: datumScheme == null ? null : "declared",
-        levellingFootPlates: feet,
-        coolantReservedLitres: kind == "bed" ? 7.92 : null
+      casting: {nominal: dims,
+      bounds: boxJson(bounds),
+      volumeMm3: volume,
+      massKg: mass,
+      centreOfMass: {var com = new machinekit.structural.MineralCasting(body.values().copy().setToken("buildStage",
+      STAGE)).massProperties().centreOfMass;
+    [com.x, com.y, com.z];
+    },
+      density: physical.density,
+      material: byWeight.material,
+      youngsModulusPa: physical.youngsModulusPa,
+      dampingLossFactor: physical.dampingLossFactor,
+      thermalExpansionPerK: physical.thermalExpansionPerK,
+      thermalConductivityWPerMK: physical.thermalConductivityWPerMK,
+      propertiesAssumed: physical.propertiesAssumed,
+      steps: {
+        body: '$kind-casting.step',
+        withInserts: '$kind-casting-with-inserts.step',
+        withInsertsLight: '$kind-casting-with-inserts-light.step'
       },
+      datumScheme: datumScheme == null ? null : "declared",
+      levellingFootPlates: feet,
+      coolantReservedLitres: kind == "bed" ? 7.92 : null},
       cavities: cavities,
       insertRecesses: recesses,
       inserts: inserts,
       insertSteps: steps,
       liftingPoints: lifting,
-      sections: sections
-    };
+      sections: sections};
     sys.io.File.saveContent('$dir/$kind-package.json', haxe.Json.stringify(data, null, " "));
     for (p in closers) p.close();
     cache.close();

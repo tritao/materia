@@ -9,21 +9,17 @@ class PressStrokeCollision {
   final material:PressMaterialQuery;
   final contact:PressContactQuery;
   public function new(press:PressGeometry, prisms:SheetCollisionQuery) {
-    if (press == null) throw new SheetDiagnosis(
-      "press.stroke-collision",
-      "Stroke collision needs installed press geometry"
-    );
+    if (press == null) throw new SheetDiagnosis("press.stroke-collision",
+      "Stroke collision needs installed press geometry");
     this.press = press;
     material = new PressMaterialQuery(prisms);
     contact = new PressContactQuery();
   }
   public function query(sheet:Sheet,
-    setup:BendSetupResult, ?gauge:BackgaugeStroke, maximumError:Float = 0.01):PressStrokeCollisionResult {
+      setup:BendSetupResult, ?gauge:BackgaugeStroke, maximumError:Float = 0.01):PressStrokeCollisionResult {
     var station = press.station(setup.station), stroke = setup.stroke();
-    if (stroke.length < 2) throw new SheetDiagnosis(
-      "press.stroke-collision",
-      "Stroke collision needs both stroke endpoints"
-    );
+    if (stroke.length < 2) throw new SheetDiagnosis("press.stroke-collision",
+      "Stroke collision needs both stroke endpoints");
     var motion = gauge == null ? new BackgaugeStroke(setup.registration, 0) : gauge;
     motion.validate(setup.registration);
     var unresolved:PressStrokeCollisionResult = Clear;
@@ -44,10 +40,8 @@ class PressStrokeCollision {
           var tool = tools[i], overlap = contact.overlap(sheet, pose, body, tool);
           if (overlap == null) {
             if (toolBodies.length == 0) toolBodies = PressCollisionGeometry.tools(press, travel, maximumError);
-            if (toolBodies.length != tools.length) throw new SheetDiagnosis(
-              "press.stroke-collision",
-              "Exact and approximate installed tool rows disagree"
-            );
+            if (toolBodies.length != tools.length) throw new SheetDiagnosis("press.stroke-collision",
+              "Exact and approximate installed tool rows disagree");
             overlap = material.overlap(sheet, pose, body, toolBodies[i]);
           }
           if (overlap == true) return Collision(body.owner, tool.owner, sample, angle);
@@ -77,30 +71,24 @@ class PressStrokeCollision {
       case Collision(stock, obstacle, sample, angle):
         throw diagnosis("press.collision", " intersects ", stock, obstacle, sample, angle);
       case Unresolved(stock, obstacle, sample, angle):
-        throw diagnosis(
-          "press.collision-resolution",
+        throw diagnosis("press.collision-resolution",
           " needs finer material geometry against ",
           stock,
           obstacle,
           sample,
-          angle
-        );
+          angle);
     }
   }
-  static function diagnosis(
-    code:String,
-    reason:String,
-    stock:PressCollisionOwner,
-    obstacle:PressCollisionOwner,
-    sample:Int,
-    angle:Float
-  ):SheetDiagnosis {
+  static function diagnosis(code:String,
+      reason:String,
+      stock:PressCollisionOwner,
+      obstacle:PressCollisionOwner,
+      sample:Int,
+      angle:Float):SheetDiagnosis {
     var a = ownerName(stock), b = ownerName(obstacle);
-    return new SheetDiagnosis(
-      code,
+    return new SheetDiagnosis(code,
       a + reason + b + " at " + angle * 180 / Math.PI + " degrees (sample " + sample + ")",
-      [a, b, "sample:" + sample]
-    );
+      [a, b, "sample:" + sample]);
   }
   public static function ownerName(owner:PressCollisionOwner):String return switch owner {
     case SheetWall(id):

@@ -229,7 +229,8 @@ class ComponentClassification {
     file(registry, "machinekit.structural.linear-mount-cleat", "Brackets and fixings", ComponentKind.MachinePart);
     file(registry, "machinekit.structural.mount-drilled-plate", "Brackets and fixings", ComponentKind.MachinePart);
     file(registry, "machinekit.structural.linear-mount-replication", "Brackets and fixings", ComponentKind.MachinePart);
-    file(registry, "machinekit.structural.linear-mount-nut-cassette", "Brackets and fixings", ComponentKind.MachinePart);
+    file(registry, "machinekit.structural.linear-mount-nut-cassette", "Brackets and fixings",
+      ComponentKind.MachinePart);
     file(registry, "machinekit.structural.mineral-casting", "Castings", ComponentKind.Generic);
     file(registry, "machinekit.structural.cast-in-steel-insert", "Castings", ComponentKind.Generic);
     // tooling
@@ -253,9 +254,7 @@ class ComponentClassification {
   }
 
   static function file(registry:ComponentRegistry,
-    id:String, category:String, kind:ComponentKind):Void registry.classify(
-      id,
-      category,
-      kind
-    );
+      id:String, category:String, kind:ComponentKind):Void registry.classify(id,
+    category,
+    kind);
 }

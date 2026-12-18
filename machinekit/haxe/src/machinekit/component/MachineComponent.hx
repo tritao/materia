@@ -27,13 +27,11 @@ class MachineComponent {
   /** The flange this part bolts to a host with, when it has one; a motor's is its axis motor flange. */
   public function mountingFace():Null<MountingFace> {
     var motor = axisMotor();
-    return motor == null ? null : new MountingFace(
-      motor.flange.face,
+    return motor == null ? null : new MountingFace(motor.flange.face,
       motor.flange.face,
       depth -> motor.mountingHoles(depth),
       null,
-      motor.tappedHostHoles()
-    );
+      motor.tappedHostHoles());
   }
   /**
 	 * The faces where this part is bolted to another, with the holes they know (see `BoltedFace`). `JointFasteners` derives
@@ -77,10 +75,20 @@ class MachineComponent {
     for (hole in machining) for (cut in cadkit.parametric.features.HolesFeature.cuts(hole)) {
       // The hole from its mouth; a recess from where it opens into the hole, out to the far face.
       var mouth = cut.recess ? cut.from : 0.0, depth = cut.recess ? hole.depth - cut.from : hole.depth;
-      var p = materia.assembly.AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, mouth), q = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
+      var p = materia.assembly.AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, mouth),
+        q = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
       var kind = hole.kind == null ? "clearance" : cadkit.parametric.HoleSpec.HoleKinds.name(hole.kind);
-      rows.push({id: "J" + (++n), kind: cut.recess ? "bore" : kind, thread: cut.recess ? null : cadkit.parametric.HoleSpec.HoleKinds.designation(hole.kind),
-        diameter: cut.diameter, nominal: cut.diameter, fit: cut.recess ? null : hole.fit, depth: depth, position: [p.x, p.y, p.z], direction: [q.x, q.y, q.z]});
+      rows.push({
+        id: "J" + (++n),
+        kind: cut.recess ? "bore" : kind,
+        thread: cut.recess ? null : cadkit.parametric.HoleSpec.HoleKinds.designation(hole.kind),
+        diameter: cut.diameter,
+        nominal: cut.diameter,
+        fit: cut.recess ? null : hole.fit,
+        depth: depth,
+        position: [p.x, p.y, p.z],
+        direction: [q.x, q.y, q.z]
+      });
     }
     return rows;
   }
@@ -90,19 +98,36 @@ class MachineComponent {
    * of joint IDs, cut order and sub-picometre rigid-transform roundoff. Recipe
    * input identity remains exact. The1e-12 resolution is below CAD tolerance. */
   function machiningKey(forGeometry:Bool):String {
-    var out:Array<String>=[];
-    for(hole in machining) for(cut in cadkit.parametric.features.HolesFeature.cuts(hole)) {
-      var kind=cut.recess?"counterbore":(hole.kind==null?null:cadkit.parametric.HoleSpec.HoleKinds.name(hole.kind));
-      var screw=cadkit.parametric.HoleSpec.HoleKinds.designation(hole.kind), fit=cut.recess?null:hole.fit, through=cut.recess?null:hole.through;
-      if(forGeometry)out.push([hole.frame.x,hole.frame.y,hole.frame.z,hole.frame.qx,hole.frame.qy,hole.frame.qz,hole.frame.qw,hole.x,hole.y,
-        cut.diameter,cut.from,cut.to].map(v->ComponentNumberKey.encode(v)).join(",")+","+cut.name);
+    var out:Array<String>= [];
+    for (hole in machining) for (cut in cadkit.parametric.features.HolesFeature.cuts(hole)) {
+      var kind = cut.recess
+        ? "counterbore" : (hole.kind == null ? null : cadkit.parametric.HoleSpec.HoleKinds.name(hole.kind));
+      var screw = cadkit.parametric.HoleSpec.HoleKinds.designation(hole.kind),
+        fit = cut.recess ? null : hole.fit,
+        through = cut.recess ? null : hole.through;
+      if (forGeometry) out.push([
+        hole.frame.x,
+        hole.frame.y,
+        hole.frame.z,
+        hole.frame.qx,
+        hole.frame.qy,
+        hole.frame.qz,
+        hole.frame.qw,
+        hole.x,
+        hole.y,
+        cut.diameter,
+        cut.from,
+        cut.to
+      ].map(v -> ComponentNumberKey.encode(v)).join(",") + "," + cut.name);
       else {
-        var p=materia.assembly.AssemblyFrames.transformPoint(hole.frame,hole.x,hole.y,0),axis=materia.assembly.AssemblyFrames.transformVector(hole.frame,0,0,1);
-        var values=[p.x,p.y,p.z,axis.x,axis.y,axis.z,cut.diameter,cut.from,cut.to];
-        out.push(values.map(v->ComponentNumberKey.encode(Math.fround(v*1e12)/1e12)).join(",")+"|"+Std.string(kind)+"|"+Std.string(screw)+"|"+Std.string(fit)+"|"+Std.string(through));
+        var p = materia.assembly.AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, 0),
+          axis = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
+        var values = [p.x, p.y, p.z, axis.x, axis.y, axis.z, cut.diameter, cut.from, cut.to];
+        out.push(values.map(v -> ComponentNumberKey.encode(Math.fround(v * 1e12) / 1e12)).join(",") + "|"
+          + Std.string(kind) + "|" + Std.string(screw) + "|" + Std.string(fit) + "|" + Std.string(through));
       }
     }
-    if(!forGeometry)out.sort(Reflect.compare);
+    if (!forGeometry) out.sort(Reflect.compare);
     return out.join(";");
   }
 
@@ -183,13 +208,11 @@ class MachineComponent {
   final bridgeList:Array<PortBridge> = [];
   final conversionList:Array<PortBridge> = [];
 
-  function new(
-    designation:String,
-    description:String,
-    ?material:String,
-    codeOnly:Bool = false,
-    ?recipeValues:ComponentValues
-  ) {
+  function new(designation:String,
+      description:String,
+      ?material:String,
+      codeOnly:Bool = false,
+      ?recipeValues:ComponentValues) {
     recipeInputs = recipeValues == null ? null : recipeValues.copy();
     instanceIdLock.acquire();
     instanceId = nextInstanceId++;
@@ -244,15 +267,16 @@ class MachineComponent {
     var maturity:Null<String> = basis == null ? null : Std.string(basis);
     var bom:BomItem = {
       partNumber: recipe == null ? (drawingNumber == null ? designation : drawingNumber) : recipe.partNumber(this),
-      description : description,
-      quantity : 1,
-      material : MaterialLibrary.require(materialId).physical.spec,
-      typeId : recipe == null ? null : recipe.id,
-      valuesKey : valuesKey,
-      fingerprint : recipe == null ? machinedRevision(revisionFingerprint()) : BomRevision.fingerprint(recipe.bomKey(values()) + machinedSuffix(), recipe.generatorVersion),
-      procurement : procurement,
-      maturity : maturity,
-      requirements : requirements
+      description: description,
+      quantity: 1,
+      material: MaterialLibrary.require(materialId).physical.spec,
+      typeId: recipe == null ? null : recipe.id,
+      valuesKey: valuesKey,
+      fingerprint: recipe == null ? machinedRevision(revisionFingerprint())
+        : BomRevision.fingerprint(recipe.bomKey(values()) + machinedSuffix(), recipe.generatorVersion),
+      procurement: procurement,
+      maturity: maturity,
+      requirements: requirements
     };
     cachedBom = bom;
     if (recipe != null && recipe.manufacturingFamily != null) {
@@ -294,11 +318,13 @@ class MachineComponent {
    * derived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history
    * from this, so it does not also override `geometry`. Null (the default) means the part does not record yet.
    */
-  public function record(builder:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  public function record(builder:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature>
     return null;
 
   /** The part's recording at `detail`, derived holes included, or null when it does not record; the caller closes it. */
-  public function recording(detail:ComponentDetail = Preview):Null<cadkit.parametric.Document> return PartRecordings.document(this, detail);
+  public function recording(detail:ComponentDetail =
+    Preview):Null<cadkit.parametric.Document> return PartRecordings.document(this, detail);
 
   var recordsGeometry:Null<Bool> = null;
 
@@ -382,15 +408,17 @@ class MachineComponent {
       if (document == null) throw new NoGeometry(designation);
       var steps = [for (row in cadkit.parametric.TimelineModel.of(document)) if (row.parent < 0)
         {id: row.id, label: row.group == "" ? row.label : row.group + " · " + row.label, faces: row.faces}];
-      ({document: PartRecordings.encoded(document), steps: steps} : RecordedHistory);
+      ({document: PartRecordings.encoded(document), steps: steps}:RecordedHistory);
     });
   }
 
   /** The revision with the derived holes in it: the same part drilled differently is another revision. */
-  function machinedRevision(revision:Null<String>):Null<String> return revision == null || machining.length == 0 ? revision : BomRevision.fingerprint(revision
+  function machinedRevision(revision:Null<String>):Null<String> return revision == null
+    || machining.length == 0 ? revision : BomRevision.fingerprint(revision
     + machinedSuffix(), 1);
 
-  function machinedSuffix(forGeometry:Bool=false):String return machining.length == 0 ? "" : "|machined:" + machiningKey(forGeometry);
+  function machinedSuffix(forGeometry:Bool = false):String return machining.length == 0
+    ? "" : "|machined:" + machiningKey(forGeometry);
 
   /**
    * Names the geometry `geometry(detail)` builds, with its material, for a cache of it: for a part that records, what it
@@ -402,7 +430,8 @@ class MachineComponent {
     if (isRecorded()) return "recorded|" + recordingKey(detail) + "|" + materialId;
     var recipe = type, suffix = materialId + "|" + Std.string(detail);
     return recipe
-      == null ? "instance|" + instanceId + "|" + suffix + machinedSuffix(true) : recipe.id + "|" + recipe.key(values()) + "|" + suffix
+      == null ? "instance|" + instanceId + "|" + suffix + machinedSuffix(true) : recipe.id + "|" + recipe.key(values())
+      + "|" + suffix
       + machinedSuffix(true);
   }
 
@@ -474,12 +503,10 @@ class MachineComponent {
     var analytic = effective == null && modelled == null ? analyticVolume() : null;
     if (analytic != null) {
       var density = MaterialLibrary.require(materialId).physical.density;
-      return new MassProperties(
-        analytic.volume * 1e-9 * density,
+      return new MassProperties(analytic.volume * 1e-9 * density,
         analytic.centre,
         Computed(Preview),
-        analytic.inertia.scaled(density * 1e-9)
-      );
+        analytic.inertia.scaled(density * 1e-9));
     }
     var part:Part;
     if (modelled != null) {
@@ -491,12 +518,10 @@ class MachineComponent {
     try {
       var physical = part.massProperties();
       var density = effective == null ? MaterialLibrary.require(materialId).physical.density : effective;
-      result = new MassProperties(
-        physical.volume * 1e-9 * density,
+      result = new MassProperties(physical.volume * 1e-9 * density,
         physical.centerOfMass,
         effective != null ? EffectiveDensity(effective) : modelled != null ? Modelled : Computed(Preview),
-        physical.inertiaAtDensity(density * 1e-9)
-      );
+        physical.inertiaAtDensity(density * 1e-9));
     } catch (error:Dynamic) {
       part.close();
       throw error;

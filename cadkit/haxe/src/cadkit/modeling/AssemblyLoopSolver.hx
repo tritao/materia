@@ -36,19 +36,17 @@ class AssemblyLoopSolveResult {
 	*/
   public final degenerate:Bool;
 
-  public function new(
-    status:String,
-    converged:Bool,
-    residual:Float,
-    positionResidual:Float,
-    angularResidual:Float,
-    degreesOfFreedom:Int,
-    iterations:Int,
-    closureIds:Array<String>,
-    message:String,
-    ?report:DiagnosisReport,
-    degenerate:Bool = false
-  ) {
+  public function new(status:String,
+      converged:Bool,
+      residual:Float,
+      positionResidual:Float,
+      angularResidual:Float,
+      degreesOfFreedom:Int,
+      iterations:Int,
+      closureIds:Array<String>,
+      message:String,
+      ?report:DiagnosisReport,
+      degenerate:Bool = false) {
     this.status = status;
     this.converged = converged;
     this.residual = residual;
@@ -76,7 +74,7 @@ class AssemblyLoopSolver {
 		at its original configuration.
 	*/
   public static function solve(state:AssemblyState,
-    dependentJointIds:Array<String>, ?options:AssemblyLoopSolveOptions):AssemblyLoopSolveResult {
+      dependentJointIds:Array<String>, ?options:AssemblyLoopSolveOptions):AssemblyLoopSolveResult {
     if (state == null) throw "Assembly loop solve needs a state";
     if (dependentJointIds == null
       || dependentJointIds.length == 0) throw "Assembly loop solve needs at least one dependent tree joint";
@@ -100,22 +98,21 @@ class AssemblyLoopSolver {
     }
 
     var problem = new KinematicProblem(model).setActiveDofs(dofs);
-    for (closure in 0...model.closureCount()) problem.add(new ClosureTask(
-      model,
+    for (closure in 0...model.closureCount()) problem.add(new ClosureTask(model,
       closure,
       settings.positionTolerance,
-      settings.angularTolerance
-    ));
+      settings.angularTolerance));
     var scale = AssemblySolve.scale(state.definition);
     // A witness pose of the same mechanism: nudge the inputs (the driven joints), close the loops again.
     var driven = [for (joint in state.definition.joints) if (joint.driven == true
       && model.dofIndex(joint.id) >= 0) model.dofIndex(joint.id)];
     var outcome = AssemblySolve.run(problem,
-      state.kinematicSeed(), settings, scale, false, (solved, sign) -> {if (driven.length == 0) return null;
-    var seed = solved.copy();
-    for (dof in driven) seed.q[dof] += sign * AssemblySolve.WITNESS_STEP * (model.dofIsAngular(dof) ? 1 : scale);
-    return seed;
-    });
+      state.kinematicSeed(), settings, scale, false, (solved, sign) -> {
+        if (driven.length == 0) return null;
+        var seed = solved.copy();
+        for (dof in driven) seed.q[dof] += sign * AssemblySolve.WITNESS_STEP * (model.dofIsAngular(dof) ? 1 : scale);
+        return seed;
+      });
     var solution = outcome.solution;
 
     var positionResidual = 0.0, angularResidual = 0.0;
@@ -125,8 +122,7 @@ class AssemblyLoopSolver {
     }
     if (outcome.status == "converged") {
       for (dof in dofs) state.setJoint(model.dofId(dof), solution.state.q[dof]);
-      return new AssemblyLoopSolveResult(
-        "converged",
+      return new AssemblyLoopSolveResult("converged",
         true,
         solution.residualNorm,
         positionResidual,
@@ -136,8 +132,7 @@ class AssemblyLoopSolver {
         [],
         outcome.degenerate ? "assembly closures converged at a degenerate pose" : "assembly closures converged",
         outcome.report,
-        outcome.degenerate
-      );
+        outcome.degenerate);
     }
     var message = switch outcome.status {
       case "limit-blocked":
@@ -147,8 +142,7 @@ class AssemblyLoopSolver {
       default:
         "assembly loop solve exhausted its iteration limit while a local descent direction remained";
     };
-    return new AssemblyLoopSolveResult(
-      outcome.status,
+    return new AssemblyLoopSolveResult(outcome.status,
       false,
       solution.residualNorm,
       positionResidual,
@@ -157,7 +151,6 @@ class AssemblyLoopSolver {
       solution.iterations,
       solution.unsatisfied(),
       message,
-      outcome.report
-    );
+      outcome.report);
   }
 }

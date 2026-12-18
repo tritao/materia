@@ -113,9 +113,11 @@ class ConvexSolid {
     var slack = 1e-9 * Math.max(scale, 1e-6);
     for (i in 0...count) for (j in i + 1...count) for (k in j + 1...count) {
       var ax = vertices[3 * j] - vertices[3 * i],
-        ay = vertices[3 * j + 1] - vertices[3 * i + 1], az = vertices[3 * j + 2] - vertices[3 * i + 2];
+        ay = vertices[3 * j + 1] - vertices[3 * i + 1],
+        az = vertices[3 * j + 2] - vertices[3 * i + 2];
       var bx = vertices[3 * k] - vertices[3 * i],
-        by = vertices[3 * k + 1] - vertices[3 * i + 1], bz = vertices[3 * k + 2] - vertices[3 * i + 2];
+        by = vertices[3 * k + 1] - vertices[3 * i + 1],
+        bz = vertices[3 * k + 2] - vertices[3 * i + 2];
       var nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
       var length = Math.sqrt(nx * nx + ny * ny + nz * nz);
       if (length < 1e-12 * Math.max(scale * scale, 1e-12)) continue;
@@ -155,7 +157,8 @@ class ConvexSolid {
     if (result <= 0.0) return result;
     // The foot of the perpendicular on the farthest plane: if the solid is there, nothing is nearer.
     var fx = x - normals[3 * farthest] * result,
-      fy = y - normals[3 * farthest + 1] * result, fz = z - normals[3 * farthest + 2] * result;
+      fy = y - normals[3 * farthest + 1] * result,
+      fz = z - normals[3 * farthest + 2] * result;
     var slack = 1e-9 * Math.max(1.0, result);
     var inside = true;
     for (index in 0...offsets.length) if (normals[3

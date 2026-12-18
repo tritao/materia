@@ -17,7 +17,7 @@ typedef ForceSpeedResult = {
     No coarse result is used for grading. Seed stock is identical for every trial. */
 class ForceSpeedChecks {
   static final fine = 0.00005;
-  static function signature(stock:RingStock): {hash: String, values: Array<Float>, sources: Array<Int>} {
+  static function signature(stock:RingStock):{hash:String, values:Array<Float>, sources:Array<Int>} {
     var text = new StringBuf(), values:Array<Float> = [], sources:Array<Int> = [];
     for (z in 0...stock.grid.axialCount) for (r in 0...stock.grid.radialCount) {
       var intervals = stock.circle(r, z);
@@ -31,24 +31,21 @@ class ForceSpeedChecks {
     }
     return {hash: haxe.crypto.Sha256.encode(text.toString()), values: values, sources: sources};
   }
-  static function cut(
-    spec:GearSpec,
-    hob:HobDesign,
-    motion:IdealHobbingJob,
-    passes:Array<GashPass>,
-    tol:Float,
-    threads:Int,
-    ?seed:RingSnapshot
-  ):ForceSpeedResult {
+  static function cut(spec:GearSpec,
+      hob:HobDesign,
+      motion:IdealHobbingJob,
+      passes:Array<GashPass>,
+      tol:Float,
+      threads:Int,
+      ?seed:RingSnapshot):ForceSpeedResult {
     var stock = RingStock.fromGearBlank(spec, 0.6, 0.05, 1);
     stock.setThreads(threads);
     if (seed != null) stock.restore(seed);
-    var sweep = new HobbingSweep(hob, -10, 10, tol), loads = new HobbingForces(
-      stock,
-      spec.pitchRadius(),
-      spec.form.pressureAngle(),
-      1
-    );
+    var sweep = new HobbingSweep(hob, -10, 10, tol),
+      loads = new HobbingForces(stock,
+        spec.pitchRadius(),
+        spec.form.pressureAngle(),
+        1);
     var history = new HobbingForceHistory(), started = Sys.time();
     try {
       for (p in passes) {
@@ -114,12 +111,11 @@ class ForceSpeedChecks {
     return true;
   }
   public static function run(threadsOnly:Bool = false):Void {
-    var spec = new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180)), hob = new HobDesign(
-      ConjugateRack.of(spec.profile()),
-      1,
-      32,
-      12
-    );
+    var spec = new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180)),
+      hob = new HobDesign(ConjugateRack.of(spec.profile()),
+        1,
+        32,
+        12);
     var motion = new IdealHobbingJob(spec, hob, 3000, 1.05, 0.5, 4);
     var warm = RingStock.fromGearBlank(spec, 0.6, 0.05, 1);
     warm.setThreads(4);
@@ -151,16 +147,10 @@ class ForceSpeedChecks {
           at = fixture == "virgin-midface" ? virgin : motion;
         var snapshot = fixture == "virgin-midface" ? null : seed;
         var one = cut(spec, hob, at, passes, fine, 1, snapshot), many = cut(spec, hob, at, passes, fine, 4, snapshot);
-        if (one.stockHash != many.stockHash || one.loadHash != many.loadHash || !sameFloats(
-          one.stockValues,
-          many.stockValues
-        ) || !sameInts(
-          one.stockSources,
-          many.stockSources
-        ) || !sameFloats(
-          one.loadValues,
-          many.loadValues
-        )) throw 'thread count changes stock or per-pass loads: $fixture';
+        if (one.stockHash != many.stockHash || one.loadHash != many.loadHash || !sameFloats(one.stockValues,
+          many.stockValues) || !sameInts(one.stockSources,
+          many.stockSources) || !sameFloats(one.loadValues,
+          many.loadValues)) throw 'thread count changes stock or per-pass loads: $fixture';
         Sys.println('FORCE_THREADS ' + haxe.Json.stringify({
           fixture: fixture,
           one: one.summary,
@@ -201,8 +191,7 @@ class ForceSpeedChecks {
       }
       if (threadsOnly) {
         seed.dispose();
-        Sys
-          .println("FORCE_THREAD_ACCEPTANCE exact endpoints, provenance and every load/energy scalar at 1 and 4 threads");
+        Sys.println("FORCE_THREAD_ACCEPTANCE exact endpoints, provenance and every load/energy scalar at 1 and 4 threads");
         return;
       }
       var selected = fine;

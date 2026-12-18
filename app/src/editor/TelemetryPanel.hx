@@ -39,12 +39,10 @@ class TelemetryPanel {
   }
 
   /** Colours come from the caller on every build; worker and snapshot data is read from observable simulation fields. */
-  public function build(
-    frame:Void->Null<ApplicationPresentationSnapshot>,
-    surface:Color,
-    textSecondary:Color,
-    ?simulation:ApplicationSimulation
-  ):View {
+  public function build(frame:Void->Null<ApplicationPresentationSnapshot>,
+      surface:Color,
+      textSecondary:Color,
+      ?simulation:ApplicationSimulation):View {
     var style = fillStyle();
     style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
     style.background = surface;
@@ -52,7 +50,8 @@ class TelemetryPanel {
     plotStyle.height = LayoutAxis.grow();
     var plot = new PlotView(model, plotStyle, "Frame telemetry");
     var header = new Keyed("heading", new Text("TELEMETRY", null, textSecondary, TextStyleOverride.text(11.0, 0.8)));
-    var caption = new Keyed("caption", new Text(demo ? "Demo frame time · GPU submission" : "Telemetry is available when a runtime is active"));
+    var caption = new Keyed("caption",
+      new Text(demo ? "Demo frame time · GPU submission" : "Telemetry is available when a runtime is active"));
     var physics = new Keyed("physics-revision", new LiveText("physics", () -> {
       var snapshot = frame();
       return snapshot == null ? "Physics snapshot unavailable"
@@ -81,13 +80,14 @@ class TelemetryPanel {
             if (signals.separation.get(robotId) != null) robots.push(robotId);
           var key = [for (robot in robots) robot.length + ":" + robot].join("");
           return new EqualInputs<TelemetryStructure>("rows", new TelemetryStructure(key), _ -> {
-            var rows:Array<Keyed> = [
-              new Keyed("step", new LiveText("step", () -> { frame(); return workerLine(simulation, id); })),
+            var rows:Array<Keyed> = [new Keyed("step", new LiveText("step", () -> {
+              frame();
+              return workerLine(simulation, id);
+            })),
               new Keyed("zones", new LiveText("zones", () -> {
-                var value = workerSignals();
-                return "Zones: " + (value == null ? "—" : value.zones.join(", "));
-              }))
-            ];
+              var value = workerSignals();
+              return "Zones: " + (value == null ? "—" : value.zones.join(", "));
+            }))];
             for (robotId in robots) {
               var robot = robotId;
               rows.push(new Keyed("robot-" + robot, new LiveText("separation", () -> {
@@ -114,7 +114,7 @@ class TelemetryPanel {
     var failure = worker == null ? null : worker.currentJobFailure();
     var warnings = simulation.humanWarnings(id);
     return id + " · step " + (step == null ? "done" : Std.string(step + 1)) + (failure
-    == null ? "" : " · " + failure) + (warnings.length == 0 ? "" : " · " + warnings.join("; "));
+      == null ? "" : " · " + failure) + (warnings.length == 0 ? "" : " · " + warnings.join("; "));
   }
 
   static function fillStyle():LayoutStyle {

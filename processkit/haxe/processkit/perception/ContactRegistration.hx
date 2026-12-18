@@ -28,14 +28,12 @@ class ContactRegistrationResult {
   public final accepted:Bool;
   public final reason:Null<String>;
 
-  public function new(
-    estimate:Transform3,
-    correction:Transform3,
-    rank:Int,
-    maxResidual:Float,
-    accepted:Bool,
-    reason:Null<String>
-  ) {
+  public function new(estimate:Transform3,
+      correction:Transform3,
+      rank:Int,
+      maxResidual:Float,
+      accepted:Bool,
+      reason:Null<String>) {
     this.estimate = estimate;
     this.correction = correction;
     this.rank = rank;
@@ -53,7 +51,7 @@ class ContactRegistrationResult {
 /** Rigid point-to-plane registration. Inputs contain observations, never a live work-body pose. */
 class ContactRegistration {
   /** Symmetric pseudoinverse: update only observable directions, including for provisional fits. */
-  static function solve(matrix:Array<Array<Float>>, rhs:Array<Float>): {step: Array<Float>, rank: Int} {
+  static function solve(matrix:Array<Array<Float>>, rhs:Array<Float>):{step:Array<Float>, rank:Int} {
     var a = [for (row in matrix) row.copy()];
     var vectors = [for (i in 0...6)[for (j in 0...6) i == j ? 1.0 : 0.0]];
     for (_ in 0...128) {
@@ -100,14 +98,12 @@ class ContactRegistration {
     return {step: step, rank: rank};
   }
 
-  public static function fit(
-    contacts:Array<PlaneContact>,
-    nominal:Transform3,
-    maxResidual:Float = 0.0005,
-    maxTranslation:Float = 0.15,
-    maxRotation:Float = 0.1,
-    iterations:Int = 32
-  ):ContactRegistrationResult {
+  public static function fit(contacts:Array<PlaneContact>,
+      nominal:Transform3,
+      maxResidual:Float = 0.0005,
+      maxTranslation:Float = 0.15,
+      maxRotation:Float = 0.1,
+      iterations:Int = 32):ContactRegistrationResult {
     if (contacts == null || contacts.length == 0 || nominal == null || !Math.isFinite(maxResidual) || !(maxResidual > 0)
       || !Math.isFinite(maxTranslation) || !(maxTranslation > 0) || !Math.isFinite(maxRotation) || !(maxRotation > 0)
       || iterations < 1) throw "Contact registration needs observations, a nominal frame and positive finite limits";
@@ -149,10 +145,8 @@ class ContactRegistration {
     }
     var correction = new Transform3(position, rotation);
     var worst = 0.0;
-    for (index in 0...contacts.length) worst = Math.max(
-      worst,
-      Math.abs(rotation.rotate(contacts[index].normal).dot(points[index].sub(position)) - contacts[index].offset)
-    );
+    for (index in 0...contacts.length) worst = Math.max(worst,
+      Math.abs(rotation.rotate(contacts[index].normal).dot(points[index].sub(position)) - contacts[index].offset));
     var angle = 2 * Math.acos(Math.min(1.0, Math.abs(rotation.w)));
     var reason:Null<String> = null;
     if (!converged) reason = "the bounded fit did not converge";

@@ -36,17 +36,13 @@ typedef HardwareDimensions = {
 /** Lists and shop-review drawings from neutral records. No alternative SVG/DXF writers. */
 class ToolingFabricationExport {
   public static function classify(component:machinekit.component.MachineComponent):HardwareDimensions {
-    if (Std.isOfType(component, ToolingPanel) || Std.isOfType(component, ToolingVolume) || Std.isOfType(
-      component,
-      ToolingBlock
-    ) || Std.isOfType(
-      component,
-      machinekit.structural.CastInsert
-    )) return {
-      classification: NonHardware,
-      lengthMm: null,
-      diameterMm: null
-    };
+    if (Std.isOfType(component, ToolingPanel) || Std.isOfType(component, ToolingVolume) || Std.isOfType(component,
+      ToolingBlock) || Std.isOfType(component,
+      machinekit.structural.CastInsert)) return {
+        classification: NonHardware,
+        lengthMm: null,
+        diameterMm: null
+      };
     if (Std.isOfType(component, machinekit.standard.SocketHeadCapScrew)) {
       var screw:machinekit.standard.SocketHeadCapScrew = cast component;
       return {classification: SupportedHardware, lengthMm: screw.length, diameterMm: screw.diameter};
@@ -77,11 +73,9 @@ class ToolingFabricationExport {
 
   static function text(dir:String, name:String, s:String):Void sys.io.File.saveContent(dir + "/" + name, s);
 
-  static function data(dir:String, name:String, v:Dynamic):Void text(
-    dir,
+  static function data(dir:String, name:String, v:Dynamic):Void text(dir,
     name,
-    materia.tooling.ToolingCodec.canonical(v) + "\n"
-  );
+    materia.tooling.ToolingCodec.canonical(v) + "\n");
 
   static function drawing(dir:String, name:String, d:Drawing2D):Void {
     text(dir, name + ".svg", Svg.write(d));
@@ -100,7 +94,7 @@ class ToolingFabricationExport {
   }
 
   static function insertManufacturing(p:CastingMoldPlan,
-    f:FabricationPlan, dir:String):Array<materia.tooling.ToolingValidation> {
+      f:FabricationPlan, dir:String):Array<materia.tooling.ToolingValidation> {
     var checks:Array<materia.tooling.ToolingValidation> = [];
     var jobs:Array<materia.tooling.casting.InsertManufacturingPlan.InsertManufacturingJob> = [];
     var operationRows:Array<Array<String>> = [[
@@ -166,92 +160,90 @@ class ToolingFabricationExport {
       "material_grade",
       "quantity"
     ]];
-    for (insert in p
-      .document.input.inserts.concat([for (row in p.document.input.postCureInserts) row.insert])) switch insert.origin {
-      case Catalogue(_):
-      case Fabricated(_):
-        var job = materia.tooling.casting.InsertManufacturingPlan.build(insert);
-        jobs.push(job);
-        var sheet = InsertDrawing.review(insert);
-        drawing(dir, materia.tooling.ToolingIds.derive("insert-", insert.id), sheet.drawing);
-        checks.push(sheet.validation);
-        var part = ToolingInsertCad.serviceComponent(insert), item = part.bom;
-        if (item.manufacturingProcess == null) throw "Made insert BOM lacks its manufacturing process: " + insert.id;
-        bomRows.push([
-          insert.id,
-          item.partNumber,
-          "Make",
-          item.manufacturingProcess,
-          job.specification.material.grade,
-          "1"
-        ]);
-        for (index in 0...job.operations.length) {
-          var operation = job.operations[index];
-          var stage = operation.stage
-            == materia.tooling.casting.InsertManufacturingPlan.InsertOperationStage.BeforeCasting
-            ? materia.casting.InsertStages.InsertStage.BeforeCasting : materia.casting.InsertStages.InsertStage.Service;
-          var machiningHoles = materia.casting.InsertStages.holes(
-            {
+    for (insert in p.document.input.inserts.concat([for (row in p.document.input.postCureInserts) row.insert]))
+      switch insert.origin {
+        case Catalogue(_):
+        case Fabricated(_):
+          var job = materia.tooling.casting.InsertManufacturingPlan.build(insert);
+          jobs.push(job);
+          var sheet = InsertDrawing.review(insert);
+          drawing(dir, materia.tooling.ToolingIds.derive("insert-", insert.id), sheet.drawing);
+          checks.push(sheet.validation);
+          var part = ToolingInsertCad.serviceComponent(insert), item = part.bom;
+          if (item.manufacturingProcess == null) throw "Made insert BOM lacks its manufacturing process: " + insert.id;
+          bomRows.push([
+            insert.id,
+            item.partNumber,
+            "Make",
+            item.manufacturingProcess,
+            job.specification.material.grade,
+            "1"
+          ]);
+          for (index in 0...job.operations.length) {
+            var operation = job.operations[index];
+            var stage = operation.stage
+              == materia.tooling.casting.InsertManufacturingPlan.InsertOperationStage.BeforeCasting
+              ? materia.casting.InsertStages.InsertStage.BeforeCasting
+              : materia.casting.InsertStages.InsertStage.Service;
+            var machiningHoles = materia.casting.InsertStages.holes({
               body: insert.body,
               holes: insert.holes,
               origin: insert.origin,
               anchorage: insert.anchorage,
               interfaces: insert.interfaces
             },
-            stage
-          ).filter(hole -> operation.sourceIds.indexOf(hole.id) >= 0);
-          operationRows.push([
-            insert.id,
-            Std.string(index + 1),
-            operation.id,
-            operation.stage,
-            operation.kind,
-            operation.sourceIds.join(";"),
-            inputText(job.specification.processReference),
-            haxe.Json.stringify(materia.casting.InsertHole.InsertHoleCodec.snapshot(machiningHoles)),
-            materia.tooling.casting.InsertManufacturingPlan.instructions(operation).join(" ")
-          ]);
-        }
-        for (report in job.holeBudgets) {
-          var requirement = job.specification.mountingRequirements.filter(row -> row.holeId == report.holeId)[0];
-          var budget = requirement.budget;
-          budgetRows.push([
-            insert.id,
-            report.holeId,
-            report.componentPath,
-            report.connectorId,
-            report.route == null ? "" : report.route,
-            report.status,
-            input(budget.clearanceDiameterMm),
-            Std.string(budget.boltDiameterMm),
-            Std.string(budget.distanceFromDatumMm),
-            input(budget.placementOffsetMm),
-            input(budget.placementAngleRad),
-            input(budget.assemblyAdjustmentMm),
-            input(budget.cureBowMm),
-            input(budget.machiningErrorMm),
-            input(budget.pitchAccumulationMm),
-            input(budget.requiredMarginMm),
-            optional(report.beforeCastingMarginMm),
-            optional(report.transferMarginMm),
-            report.missingInputs.join(";"),
-            inputText(requirement.clearanceReference)
-          ]);
-        }
-        for (inspection in job.inspectionRequirements) {
-          inspectionRows.push([
-            insert.id,
-            inspection.kind,
-            inspection.sourceIds.join(";"),
-            inspection.stage,
-            Std.string(inspection.declared),
-            inspection.toleranceMm == null ? "" : Std.string(inspection.toleranceMm),
-            "pending"
-          ]);
-        }
-    }
-    data(
-      dir,
+              stage).filter(hole -> operation.sourceIds.indexOf(hole.id) >= 0);
+            operationRows.push([
+              insert.id,
+              Std.string(index + 1),
+              operation.id,
+              operation.stage,
+              operation.kind,
+              operation.sourceIds.join(";"),
+              inputText(job.specification.processReference),
+              haxe.Json.stringify(materia.casting.InsertHole.InsertHoleCodec.snapshot(machiningHoles)),
+              materia.tooling.casting.InsertManufacturingPlan.instructions(operation).join(" ")
+            ]);
+          }
+          for (report in job.holeBudgets) {
+            var requirement = job.specification.mountingRequirements.filter(row -> row.holeId == report.holeId)[0];
+            var budget = requirement.budget;
+            budgetRows.push([
+              insert.id,
+              report.holeId,
+              report.componentPath,
+              report.connectorId,
+              report.route == null ? "" : report.route,
+              report.status,
+              input(budget.clearanceDiameterMm),
+              Std.string(budget.boltDiameterMm),
+              Std.string(budget.distanceFromDatumMm),
+              input(budget.placementOffsetMm),
+              input(budget.placementAngleRad),
+              input(budget.assemblyAdjustmentMm),
+              input(budget.cureBowMm),
+              input(budget.machiningErrorMm),
+              input(budget.pitchAccumulationMm),
+              input(budget.requiredMarginMm),
+              optional(report.beforeCastingMarginMm),
+              optional(report.transferMarginMm),
+              report.missingInputs.join(";"),
+              inputText(requirement.clearanceReference)
+            ]);
+          }
+          for (inspection in job.inspectionRequirements) {
+            inspectionRows.push([
+              insert.id,
+              inspection.kind,
+              inspection.sourceIds.join(";"),
+              inspection.stage,
+              Std.string(inspection.declared),
+              inspection.toleranceMm == null ? "" : Std.string(inspection.toleranceMm),
+              "pending"
+            ]);
+          }
+      }
+    data(dir,
       "insert-manufacturing.json",
       {
         format: "materia.tooling.insert-manufacturing",
@@ -259,28 +251,31 @@ class ToolingFabricationExport {
         sourceFingerprint: f.sourceFingerprint,
         inputFingerprint: ToolingCodec.inputFingerprint(p.document.input),
         jobs: [for (job in jobs) materia.tooling.casting.InsertManufacturingPlan.record(job)]
-      }
-    );
-    data(dir, "bed-rebate-seals.json", {sourceFingerprint: f.sourceFingerprint, seals: [for (seal in p.seals) {
-      id:seal.volume.id, panelId:seal.panelId, insertId:seal.insertId, materialSpec:seal.materialSpec,
-        geometry:materia.tooling.casting.MoldRegions.MoldVolumeRecords.record(seal.volume), sequence:[
+      });
+    data(dir, "bed-rebate-seals.json", {
+      sourceFingerprint: f.sourceFingerprint,
+      seals: [for (seal in p.seals) {
+        id: seal.volume.id, panelId: seal.panelId, insertId: seal.insertId, materialSpec: seal.materialSpec,
+        geometry: materia.tooling.casting.MoldRegions.MoldVolumeRecords.record(seal.volume), sequence: [
           "Route the receiver rebate and source fixing clearances.",
           "Dry-fit the protected insert or datum; protect screw and pin access, then fill the modeled external clearance and cutter-relief region with the compatible closure compound.",
           "Cure the closure attached to the bed, remove and inspect the receiver fit, then apply the declared release system.",
           "Keep all insert and anchor bonding faces clean. Compatibility and reuse require the declared coupon."
         ]
-    }
-    ]});
+      }]
+    });
     data(dir, "post-cure-bonded-inserts.json",
-      {sourceFingerprint: f.sourceFingerprint, installations: [for (row in p.document.input.postCureInserts) {
-      insertId:row.insert.id, pose:row.insert.pose, receiver:row.bond.receiver,
-        adhesive:materia.casting.CastingInput.CastingInputs.textRecord(row.bond.adhesive), sequence:[
-          "After casting cure, drill the declared flat-bottom blind receiver in the casting datum frame.",
-          "Clean and prepare both bonding surfaces; keep the service thread clean.",
-          "Bond the steel insert at the declared service position; cure the adhesive before loading the hatch."
-        ]
-    }
-    ]});
+      {
+        sourceFingerprint: f.sourceFingerprint,
+        installations: [for (row in p.document.input.postCureInserts) {
+          insertId: row.insert.id, pose: row.insert.pose, receiver: row.bond.receiver,
+          adhesive: materia.casting.CastingInput.CastingInputs.textRecord(row.bond.adhesive), sequence: [
+            "After casting cure, drill the declared flat-bottom blind receiver in the casting datum frame.",
+            "Clean and prepare both bonding surfaces; keep the service thread clean.",
+            "Bond the steel insert at the declared service position; cure the adhesive before loading the hatch."
+          ]
+        }]
+      });
     text(dir, "insert-operations.csv", ToolingFabrication.csv(operationRows));
     text(dir, "insert-hole-budgets.csv", ToolingFabrication.csv(budgetRows));
     text(dir, "insert-inspections.csv", ToolingFabrication.csv(inspectionRows));
@@ -288,16 +283,12 @@ class ToolingFabricationExport {
     return checks;
   }
 
-  public static function insertAnchorageReport(
-    p:CastingMoldPlan,
-    sourceFingerprint:String,
-    spec:materia.tooling.export.FabricationSpec
-  ):Dynamic {
-    var nativeChecks = InsertAnchorGeometry.review(
-      p.document.input,
+  public static function insertAnchorageReport(p:CastingMoldPlan,
+      sourceFingerprint:String,
+      spec:materia.tooling.export.FabricationSpec):Dynamic {
+    var nativeChecks = InsertAnchorGeometry.review(p.document.input,
       spec.mixBearingStressMPa,
-      spec.mixTensileStrengthMPa
-    ).concat(InsertAnchorGeometry.reviewMold(p));
+      spec.mixTensileStrengthMPa).concat(InsertAnchorGeometry.reviewMold(p));
     var checks:Array<materia.tooling.ToolingValidation> = [];
     for (insert in p.document.input.inserts) checks =
       checks.concat(materia.casting.InsertAnchorage.InsertAnchorageChecks.check(insert));
@@ -310,31 +301,32 @@ class ToolingFabricationExport {
       evidence: record.evidence.copy()
     });
     checks.sort((a, b) -> Reflect.compare(a.rule, b.rule));
-    return {format: "materia.tooling.insert-anchorage",
-      version: 4, sourceFingerprint: sourceFingerprint, materialInputs: {
+    return {
+      format: "materia.tooling.insert-anchorage",
+      version: 4,
+      sourceFingerprint: sourceFingerprint,
+      materialInputs: {
         mixBearingStressMPa: spec.mixBearingStressMPa,
         mixTensileStrengthMPa: spec.mixTensileStrengthMPa
-      }, inputFingerprint: ToolingCodec.inputFingerprint(p.document.input),
+      },
+      inputFingerprint: ToolingCodec.inputFingerprint(p.document.input),
       inserts: [for (insert in p.document.input.inserts) {
-      id:insert.id, pose:materia.assembly.AssemblyFrames.compose(
-        materia.assembly.AssemblyFrames.identity(),
-        insert.pose
-      ), spec:materia.casting.InsertSpec.InsertSpecCodec.record({
-        body: insert.body,
-        holes: insert.holes,
-        origin: insert.origin,
-        anchorage: insert.anchorage,
-        interfaces: insert.interfaces
-      })
-    }
-    ], validation:checks};
+        id: insert.id, pose: materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.identity(),
+          insert.pose), spec: materia.casting.InsertSpec.InsertSpecCodec.record({
+            body: insert.body,
+            holes: insert.holes,
+            origin: insert.origin,
+            anchorage: insert.anchorage,
+            interfaces: insert.interfaces
+          })
+      }],
+      validation: checks
+    };
   }
 
   public static function foundationJointReport(p:CastingMoldPlan, sourceFingerprint:String):Dynamic {
-    var checks = materia.tooling.casting.FoundationJointQualification.analyze(
-      p.document.input,
-      p.options.foundationJointProcesses
-    ).concat(FoundationJointCad.review(p.document.input));
+    var checks = materia.tooling.casting.FoundationJointQualification.analyze(p.document.input,
+      p.options.foundationJointProcesses).concat(FoundationJointCad.review(p.document.input));
     var missing = materia.tooling.casting.FoundationJointQualification.missingSource(p.document.input);
     if (missing != null) checks.push(missing);
     checks.sort((a, b) -> Reflect.compare(a.rule, b.rule));
@@ -348,7 +340,7 @@ class ToolingFabricationExport {
     };
   }
   static function foundationJoints(p:CastingMoldPlan,
-    f:FabricationPlan, dir:String):Array<materia.tooling.ToolingValidation> {
+      f:FabricationPlan, dir:String):Array<materia.tooling.ToolingValidation> {
     var report = foundationJointReport(p, f.sourceFingerprint);
     data(dir, "foundation-joints.json", report);
     var rows:Array<Array<String>> = [[
@@ -425,15 +417,13 @@ class ToolingFabricationExport {
       inputFingerprint: ToolingCodec.inputFingerprint(p.document.input),
       jigs: materia.tooling.casting.ReplicationJig.ReplicationJigCodec.records(jigs),
       validation: materia.tooling.casting.ReplicationJigs.analyze(p.document.input,
-      jigs, p.options.precision).concat(ReplicationContactCad.review(
-        p.document.input,
-        jigs
-      ))
+        jigs, p.options.precision).concat(ReplicationContactCad.review(p.document.input,
+        jigs))
     };
   }
 
   static function replication(p:CastingMoldPlan,
-    f:FabricationPlan, dir:String):Array<materia.tooling.ToolingValidation> {
+      f:FabricationPlan, dir:String):Array<materia.tooling.ToolingValidation> {
     var jigs = p.options.replicationJigs, context = p.document.input.interfaceContext;
     var report = replicationReport(p, f.sourceFingerprint);
     var reportChecks:Array<materia.tooling.ToolingValidation> = cast report.validation;
@@ -525,10 +515,8 @@ class ToolingFabricationExport {
   }
 
   /** Manual breakup does not claim an intact removal vector. */
-  public static function coreSupportRecords(
-    cores:Array<CastingMoldCore>,
-    panels:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement>
-  ):Array<Dynamic> {
+  public static function coreSupportRecords(cores:Array<CastingMoldCore>,
+      panels:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement>):Array<Dynamic> {
     var records:Array<Dynamic> = [];
     for (core in cores) {
       var removal = MoldCores.removal(core);
@@ -544,12 +532,10 @@ class ToolingFabricationExport {
     return records;
   }
 
-  public static function write(
-    p:CastingMoldPlan,
-    f:FabricationPlan,
-    dir:String,
-    ?formerReport:FormerShopExport.FormerShopReport
-  ):Array<materia.tooling.ToolingValidation> {
+  public static function write(p:CastingMoldPlan,
+      f:FabricationPlan,
+      dir:String,
+      ?formerReport:FormerShopExport.FormerShopReport):Array<materia.tooling.ToolingValidation> {
     var classificationChecks:Array<materia.tooling.ToolingValidation> = [];
     var unknown:Array<{memberId:String, typeId:Null<String>}> = [];
     if (f.sourceFingerprint
@@ -574,8 +560,7 @@ class ToolingFabricationExport {
     data(dir, "load-estimates.json", f.loads);
     data(dir, "panel-blank-requirements.json", f.panelRequirements);
     data(dir, "sheet-stock.json", f.sheetStock);
-    data(
-      dir,
+    data(dir,
       "blank-layout.json",
       {
         kind: "bounding-blank-shelves",
@@ -584,8 +569,7 @@ class ToolingFabricationExport {
         sheetWidthMm: p.document.recipe.panel.width,
         sheetHeightMm: p.document.recipe.panel.height,
         placements: f.blankPlacements
-      }
-    );
+      });
     var blankRows = [[
       "panel_id",
       "revision",
@@ -648,12 +632,10 @@ class ToolingFabricationExport {
     text(dir, "panel-operations.csv", ToolingFabrication.csv(operations));
     for (panel in [f.coupon.receiver, f.coupon.plug, f.locatorCoupon.fixed, f.locatorCoupon.moving]) {
       var base = PanelDrawing.drawing(panel), entities = base.entities();
-      entities.push(Label(
-        Text,
+      entities.push(Label(Text,
         new Point2(0, -22),
         3,
-        "FIT COUPON: measure stock and fit before using full mold panels"
-      ));
+        "FIT COUPON: measure stock and fit before using full mold panels"));
       drawing(dir, panel.id, new Drawing2D(entities));
       text(dir, panel.id + ".panel.json", PanelCodec.encode(panel));
       var part = ToolingPanel.fromPlan(panel).geometry();
@@ -669,22 +651,19 @@ class ToolingFabricationExport {
     for (sheet in 1...(count + 1)) {
       var entities:Array<DrawingEntity> = [];
       function rectangle(x:Float, y:Float, w:Float, h:Float):Void {
-        for (edge in PanelContours.rectangle(x, y, w, h)) entities.push(Curve(
-          Outline,
-          Segment.line(new Point2(edge.start.x, edge.start.y), new Point2(edge.end.x, edge.end.y))
-        ));
+        for (edge in PanelContours.rectangle(x, y, w, h)) entities.push(Curve(Outline,
+          Segment.line(new Point2(edge.start.x, edge.start.y), new Point2(edge.end.x, edge.end.y))));
       }
       rectangle(0, 0, p.document.recipe.panel.width, p.document.recipe.panel.height);
       for (v in f.blankPlacements) if (v.sheet == sheet) {
         rectangle(v.xMm, v.yMm, v.widthMm, v.heightMm);
         entities.push(Label(Text, new Point2(v.xMm + 3, v.yMm + 6), 3, v.panelId + " R" + v.rotationDegrees));
       }
-      entities.push(Label(
-        Text,
+      entities.push(Label(Text,
         new Point2(0, -12),
         5,
-        "REVIEW ONLY: rectangular blanks, kerf " + f.spec.blankKerfMm + " mm; routing separate; no inventory allocation"
-      ));
+        "REVIEW ONLY: rectangular blanks, kerf " + f.spec.blankKerfMm
+        + " mm; routing separate; no inventory allocation"));
       drawing(dir, "blank-sheet-" + sheet, new Drawing2D(entities));
     }
     var coreRows = [[
@@ -715,26 +694,24 @@ class ToolingFabricationExport {
         ]);
       }
     }
-    for (core in p.cores) for (job in MoldCores.cuttingJobs(core)) data(
-      dir,
+    for (core in p.cores) for (job in MoldCores.cuttingJobs(core)) data(dir,
       job.id + ".cutting.json",
-      MoldCores.cuttingJobRecord(core, job.cutting)
-    );
+      MoldCores.cuttingJobRecord(core, job.cutting));
     text(dir, "eps-layers.csv", ToolingFabrication.csv(coreRows));
     var volumeRows = [["member_id", "material", "piece", "width_mm", "depth_mm", "height_mm", "reusable"]];
-    for (volume in [for (v in p
-      .formers) v.volume].concat(MoldFixtures.allVolumes(p))) for (index in 0...volume.pieces.length) {
-      var b = volume.pieces[index];
-      volumeRows.push([
-        volume.id,
-        (volume.material:String),
-        Std.string(index + 1),
-        Std.string(b.width),
-        Std.string(b.depth),
-        Std.string(b.height),
-        "true"
-      ]);
-    }
+    for (volume in [for (v in p.formers) v.volume].concat(MoldFixtures.allVolumes(p)))
+      for (index in 0...volume.pieces.length) {
+        var b = volume.pieces[index];
+        volumeRows.push([
+          volume.id,
+          (volume.material:String),
+          Std.string(index + 1),
+          Std.string(b.width),
+          Std.string(b.depth),
+          Std.string(b.height),
+          "true"
+        ]);
+      }
     text(dir, "former-fixture-pieces.csv", ToolingFabrication.csv(volumeRows));
 
     var hardwareRows = [[
@@ -756,13 +733,11 @@ class ToolingFabricationExport {
       if (dimensions.classification == UnsupportedHardware) {
         var type = component.componentType();
         unknown.push({memberId: member.id, typeId: type == null ? null : type.id});
-        classificationChecks.push(materia.tooling.export.ToolingLoads.check(
-          "fabrication.hardware." + member.id,
+        classificationChecks.push(materia.tooling.export.ToolingLoads.check("fabrication.hardware." + member.id,
           [member.id],
           materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported,
           "Unclassified hardware type is retained in the BOM; dimensions and procurement require an explicit handler.",
-          []
-        ));
+          []));
       }
       var length = dimensions.lengthMm == null ? "" : Std.string(dimensions.lengthMm),
         diameter = dimensions.diameterMm == null ? "" : Std.string(dimensions.diameterMm);
@@ -865,13 +840,11 @@ class ToolingFabricationExport {
       ""
     ]);
     text(dir, "coupon-trial.csv", ToolingFabrication.csv(trial));
-    text(
-      dir,
+    text(dir,
       "coupon-instructions.md",
       "# Fit and restraint trial\n\nREVIEW ONLY. This record does not qualify the full mold.\n\nFabrication input: "
       + f.fingerprint
-      + "\n\n1. Measure stock thickness at several locations and retain the supplier/tool references.\n2. Cut the receiver and plug from the same stock, face and tools as the planned panels. Slots fit-0 onward correspond to the ordered clearances in fabrication-plan.json.\n3. Record slot/tab dimensions and fit, with repeatable insertion and withdrawal. Record pin alignment separately using the planned round/slot locator pair.\n4. Trial both a glued bed socket and a bridge/carrier where the source cavity permits; record core movement under a measured load at least equal to its reported design uplift. Adhesive, EPS bearing, joint strength and cure exposure need their own evidence.\n5. Enter observations in coupon-trial.csv and revise the recipe explicitly. A successful coupon alone does not release the full mold.\n"
-    );
+      + "\n\n1. Measure stock thickness at several locations and retain the supplier/tool references.\n2. Cut the receiver and plug from the same stock, face and tools as the planned panels. Slots fit-0 onward correspond to the ordered clearances in fabrication-plan.json.\n3. Record slot/tab dimensions and fit, with repeatable insertion and withdrawal. Record pin alignment separately using the planned round/slot locator pair.\n4. Trial both a glued bed socket and a bridge/carrier where the source cavity permits; record core movement under a measured load at least equal to its reported design uplift. Adhesive, EPS bearing, joint strength and cure exposure need their own evidence.\n5. Enter observations in coupon-trial.csv and revise the recipe explicitly. A successful coupon alone does not release the full mold.\n");
     return classificationChecks;
   }
 }

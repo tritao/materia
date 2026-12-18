@@ -47,7 +47,8 @@ class MachineKitRecipes {
    */
   public static function decode(text:String):cadkit.parametric.Document {
     register();
-    for (recipe in DocumentCodec.definitionRecipes(text)) if (!DefinitionEvaluatorRegistry.isRegistered(recipe)) hostInProject(recipe);
+    for (recipe in DocumentCodec.definitionRecipes(text)) if (!DefinitionEvaluatorRegistry.isRegistered(recipe))
+      hostInProject(recipe);
     return DocumentCodec.decode(text);
   }
 
@@ -147,9 +148,9 @@ class MachineKitRecipes {
   }
 
   /** Merge explicit saved edits onto freshly generated recipe definitions. */
-  public static function reconcile(freshText:String, savedText:String, diagnostics:Array<String>): {
-    text: String,
-    changed: Bool
+  public static function reconcile(freshText:String, savedText:String, diagnostics:Array<String>):{
+    text:String,
+    changed:Bool
   } {
     register();
     var fresh = decode(freshText);
@@ -165,11 +166,9 @@ class MachineKitRecipes {
   }
 
   /** Reconcile in place when the caller already owns a fresh generated document. */
-  public static function reconcileDocument(
-    fresh:cadkit.parametric.Document,
-    savedText:String,
-    diagnostics:Array<String>
-  ):Bool {
+  public static function reconcileDocument(fresh:cadkit.parametric.Document,
+      savedText:String,
+      diagnostics:Array<String>):Bool {
     register();
     var tracePath = Sys.getEnv("MATERIA_RECONCILE_TRACE");
     if (tracePath != null && tracePath.length > 0) {
@@ -206,10 +205,8 @@ class MachineKitRecipes {
       var groups:Map<String, Array<RecipeReconcileEntry>> = new Map();
       var groupsByFreshDefinition:Map<String, Array<String>> = new Map();
       var freshOccurrenceCounts:Map<String, Int> = new Map();
-      for (instance in freshInstances) freshOccurrenceCounts.set(
-        instance.definitionId.value,
-        (freshOccurrenceCounts.get(instance.definitionId.value) ?? 0) + 1
-      );
+      for (instance in freshInstances) freshOccurrenceCounts.set(instance.definitionId.value,
+        (freshOccurrenceCounts.get(instance.definitionId.value) ?? 0) + 1);
       for (entry in entries) {
         var groupKey = entry.freshDefinition.id.value + ":" + entry.oldDefinition.id.value;
         var group = groups.get(groupKey);
@@ -268,8 +265,7 @@ class MachineKitRecipes {
           for (input in definition.inputs()) {
             var oldInput = oldInputs.get(input.name);
             if (oldInput == null) {
-              diagnostics
-                .push('Saved recipe definition for "${entry.id}" has new input "${input.name}" in source; using its new default');
+              diagnostics.push('Saved recipe definition for "${entry.id}" has new input "${input.name}" in source; using its new default');
               continue;
             }
             if (oldInput.kind != input.kind) {
@@ -285,8 +281,8 @@ class MachineKitRecipes {
             }
             if (oldInput.editedByUser) definition.setUserEditedTypedDefault(input.name, value);
           }
-          for (oldInput in entry.oldDefinition.inputs()) if (!freshInputs.exists(oldInput
-            .name)) diagnostics.push('Saved input "${oldInput.name}" on "${entry.id}" was removed from source');
+          for (oldInput in entry.oldDefinition.inputs()) if (!freshInputs.exists(oldInput.name))
+            diagnostics.push('Saved input "${oldInput.name}" on "${entry.id}" was removed from source');
         }
 
         for (name in entry.prior.overrideNames()) {
@@ -352,8 +348,7 @@ class MachineKitRecipes {
       for (key in components.keys()) if (StringTools.startsWith(key, prefix)) stale.push(key);
       for (key in stale) components.remove(key);
       watchedDocuments.remove(identity);
-    }
-    );
+    });
   }
 
 }
@@ -395,8 +390,9 @@ private class MachineKitRecipeEvaluator implements DefinitionEvaluator implement
     throw 'Unknown connector "$output" for ${type.id}';
   }
 
-  public function connectorNames(definition:Definition, instance:InstanceElement):Array<String
-    > return [for (connector in MachineKitRecipes.component(instance).connectors()) connector.name];
+  public function connectorNames(definition:Definition,
+      instance:InstanceElement):Array<String> return [for (connector in MachineKitRecipes.component(instance)
+    .connectors()) connector.name];
 
 }
 
@@ -404,7 +400,8 @@ private class MachineKitRecipeEvaluator implements DefinitionEvaluator implement
 private class ProjectHostedRecipe implements DefinitionEvaluator implements DefinitionConnectorEvaluator {
   public function new() {}
 
-  public function evaluate(definition:Definition, instance:InstanceElement, output:String):Shape return Shape.compound([]);
+  public function evaluate(definition:Definition, instance:InstanceElement,
+      output:String):Shape return Shape.compound([]);
 
   public function connectorNames(definition:Definition, instance:InstanceElement):Array<String> return [];
 

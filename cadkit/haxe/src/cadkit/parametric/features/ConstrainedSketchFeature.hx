@@ -52,16 +52,14 @@ class ConstrainedSketchFeature extends Feature {
   private var pendingSupportFace:Null<Shape>;
   private var pendingSupportFaceFingerprint:Null<TopologyFingerprint>;
 
-  public function new(
-    authored:ConstrainedSketch,
-    ?support:Feature,
-    ?supportSelection:SelectionRecipe,
-    ?supportXDirection:Vector,
-    supportOffset:Float = 0,
-    supportFlipped:Bool = false,
-    ?supportFace:Shape,
-    ?savedSupportFaceFingerprint:TopologyFingerprint
-  ) {
+  public function new(authored:ConstrainedSketch,
+      ?support:Feature,
+      ?supportSelection:SelectionRecipe,
+      ?supportXDirection:Vector,
+      supportOffset:Float = 0,
+      supportFlipped:Bool = false,
+      ?supportFace:Shape,
+      ?savedSupportFaceFingerprint:TopologyFingerprint) {
     super();
     this.authored = authored.copy();
     dimensionSlots = new Map();
@@ -94,18 +92,14 @@ class ConstrainedSketchFeature extends Feature {
     pendingSupportFaceFingerprint = savedSupportFaceFingerprint;
     supportFaceReference = null;
     for (constraint in authored.constraints()) if (isDimensional(constraint.kind) && !constraint.reference) {
-      dimensionSlots.set(
-        constraint.id,
-        new Parameter(
-          this,
-          "constraint." + constraint.id,
-          toCanonicalDimension(authored, constraint.kind, constraint.value),
-          SketchConstraint.mustBePositive(constraint.kind) ? 0 : -1e300,
-          false,
-          1e300,
-          constraint.kind == "angle" ? ParameterKind.Angle : ParameterKind.Length
-        )
-      );
+      dimensionSlots.set(constraint.id,
+        new Parameter(this,
+        "constraint." + constraint.id,
+        toCanonicalDimension(authored, constraint.kind, constraint.value),
+        SketchConstraint.mustBePositive(constraint.kind) ? 0 : -1e300,
+        false,
+        1e300,
+        constraint.kind == "angle" ? ParameterKind.Angle : ParameterKind.Length));
       dimensionKinds.set(constraint.id, constraint.kind);
     }
   }
@@ -152,10 +146,9 @@ class ConstrainedSketchFeature extends Feature {
     var source = support.currentShape();
     if (source == null) throw new ParametricError("support feature has no evaluated shape");
     var resolution = TopologyResolver.resolve(source, fingerprint, CadKit.ShapeKind.Face);
-    if (resolution.state != ReferenceState.Resolved) throw new ParametricError(
-      "selected face does not uniquely match a face on the sketch support",
-      resolution.state
-    );
+    if (resolution.state != ReferenceState.Resolved)
+      throw new ParametricError("selected face does not uniquely match a face on the sketch support",
+        resolution.state);
     var face = source.subshape(CadKit.ShapeKind.Face, resolution.index);
     if (face.surfaceKind() != CadKit.SurfaceKind.Plane) {
       face.close();
@@ -176,12 +169,10 @@ class ConstrainedSketchFeature extends Feature {
     try {
       reference.rebind(replacement);
       markDirty();
-      document.recordDocumentChange(new ConstrainedSketchSupportFaceChange(
-        this,
+      document.recordDocumentChange(new ConstrainedSketchSupportFaceChange(this,
         beforeFingerprint,
         beforeState,
-        afterFingerprint
-      ));
+        afterFingerprint));
     } catch (error:Dynamic) {
       replacement.close();
       throw error;
@@ -253,7 +244,7 @@ class ConstrainedSketchFeature extends Feature {
     edit(function(sketch) sketch.removeConstraint(id));
   }
 
-  private function edit(change:ConstrainedSketch -> Void):Void {
+  private function edit(change:ConstrainedSketch->Void):Void {
     if (document == null) throw "constrained sketch edits require an attached document feature";
     var before = authored.copy();
     var after = authored.copy();
@@ -274,27 +265,26 @@ class ConstrainedSketchFeature extends Feature {
   private function reconcileDimensionSlots(next:ConstrainedSketch):Void {
     var required:Map<String, SketchConstraint> = new Map();
     // Reference dimensions are measured, not parameters.
-    for (constraint in next.constraints()) if (isDimensional(constraint.kind) && !constraint.reference) required.set(
-      constraint.id,
-      constraint
-    );
+    for (constraint in next.constraints()) if (isDimensional(constraint.kind)
+      && !constraint.reference) required.set(constraint.id,
+      constraint);
 
     var removedIds:Array<String> = [];
     for (id in dimensionSlots.keys()) {
       if (required.exists(id)) continue;
       var slot = dimensionSlots.get(id);
       removedIds.push(id);
-      if (document != null) for (named in document
-        .namedParameters()) if (named.contains(slot)) throw new ParametricError("cannot remove dimensional constraint "
+      if (document != null) for (named in document.namedParameters()) if (named.contains(slot))
+        throw new ParametricError("cannot remove dimensional constraint "
         + id + " while named parameter " + named.name + " is bound; unbind the parameter first");
     }
     for (id in required.keys()) {
       var constraint = required.get(id);
       var existingKind = dimensionKinds.get(id);
       if (existingKind == null) existingKind = retiredDimensionKinds.get(id);
-      if (existingKind != null && existingKind != constraint
-        .kind) throw new ParametricError("cannot change the kind of a dimensional constraint while preserving its parameter: "
-        + id);
+      if (existingKind != null && existingKind != constraint.kind)
+        throw new ParametricError("cannot change the kind of a dimensional constraint while preserving its parameter: "
+          + id);
     }
 
     for (id in removedIds) {
@@ -316,15 +306,13 @@ class ConstrainedSketchFeature extends Feature {
           registerParameter(slot);
           restoreDimensionValue(slot, toCanonicalDimension(next, constraint.kind, constraint.value));
         } else {
-          slot = new Parameter(
-            this,
+          slot = new Parameter(this,
             "constraint." + id,
             toCanonicalDimension(next, constraint.kind, constraint.value),
             SketchConstraint.mustBePositive(constraint.kind) ? 0 : -1e300,
             false,
             1e300,
-            constraint.kind == "angle" ? ParameterKind.Angle : ParameterKind.Length
-          );
+            constraint.kind == "angle" ? ParameterKind.Angle : ParameterKind.Length);
         }
         dimensionSlots.set(id, slot);
         dimensionKinds.set(id, constraint.kind);
@@ -340,13 +328,11 @@ class ConstrainedSketchFeature extends Feature {
       supportFaceReference = TopologyReference.fromShape(this, pendingSupportFace, support, supportSelection);
       pendingSupportFace = null;
     } else if (pendingSupportFaceFingerprint != null) {
-      supportFaceReference = TopologyReference.fromFingerprint(
-        this,
+      supportFaceReference = TopologyReference.fromFingerprint(this,
         CadKit.ShapeKind.Face,
         pendingSupportFaceFingerprint,
         support,
-        supportSelection
-      );
+        supportSelection);
       pendingSupportFaceFingerprint = null;
     }
   }
@@ -385,11 +371,9 @@ class ConstrainedSketchFeature extends Feature {
       if (dimensionSlots.get(id) != parameter) continue;
       for (constraint in authored.constraints()) {
         if (constraint.id == id) {
-          authored.replaceConstraint(constraint.withValue(fromCanonicalDimension(
-            authored,
+          authored.replaceConstraint(constraint.withValue(fromCanonicalDimension(authored,
             constraint.kind,
-            parameter.value
-          )));
+            parameter.value)));
           return;
         }
       }
@@ -454,13 +438,11 @@ class ConstrainedSketchFeature extends Feature {
           throw error;
         }
       } else if (supportSelection != null) {
-        plane = FaceWorkplane.resolve(
-          context.shape(support),
+        plane = FaceWorkplane.resolve(context.shape(support),
           supportSelection,
           supportXDirection,
           supportOffset,
-          supportFlipped
-        );
+          supportFlipped);
       } else {
         throw new ParametricError("attached sketch has no selected support face");
       }

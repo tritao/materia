@@ -25,7 +25,8 @@ class BissMaster extends MachineComponent {
 
   public function new(channels:Int = 4, clockMHz:Float = 10, width:Float = 100, height:Float = 90, depth:Float = 60) {
     if (channels < 1 || channels > 16) throw "A BiSS master needs 1 to 16 channels";
-    for (value in [clockMHz, width, height, depth]) if (!(value > 0) || !Math.isFinite(value)) throw "A BiSS master needs finite positive ratings and dimensions";
+    for (value in [clockMHz, width, height, depth]) if (!(value > 0)
+      || !Math.isFinite(value)) throw "A BiSS master needs finite positive ratings and dimensions";
     super('BISS-MASTER-$channels', "Controller BiSS-C master module (assumed ratings and envelope)", "device housing");
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.channels = channels;
@@ -34,7 +35,13 @@ class BissMaster extends MachineComponent {
     this.height = height;
     this.depth = depth;
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
-    for (slot in 0...channels) addPort({name: channelName(slot), kind: Signal, role: Consumer, iface: Unspecified, required: false});
+    for (slot in 0...channels) addPort({
+      name: channelName(slot),
+      kind: Signal,
+      role: Consumer,
+      iface: Unspecified,
+      required: false
+    });
   }
 
   /** The port of channel `slot` (0-based). */
@@ -46,8 +53,7 @@ class BissMaster extends MachineComponent {
   public function interfaceName():String return "BiSS-C";
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.control.biss-master",
+    return recipe.get(() -> new ComponentType("machinekit.control.biss-master",
       [
         ComponentRecipeSupport.count("channels", 4),
         ComponentRecipeSupport.scalar("clockMHz", 10, 0.001),
@@ -55,8 +61,9 @@ class BissMaster extends MachineComponent {
         ComponentRecipeSupport.length("height", 90),
         ComponentRecipeSupport.length("depth", 60)
       ],
-      v -> new BissMaster(v.integer("channels"), v.number("clockMHz"), v.number("width"), v.number("height"), v.number("depth"))
-    ).numbered(v -> 'BISS-MASTER-ASSUMED-${v.integer("channels")}CH-${Dimension.format(v.number("clockMHz"))}MHZ')
+      v -> new BissMaster(v.integer("channels"), v.number("clockMHz"), v.number("width"), v.number("height"),
+      v.number("depth")))
+      .numbered(v -> 'BISS-MASTER-ASSUMED-${v.integer("channels")}CH-${Dimension.format(v.number("clockMHz"))}MHZ')
       .procured(_ -> Buy(null, null, null)).requiringInputs(["clockMHz"], ["channels"]));
   }
 
@@ -69,13 +76,18 @@ class BissMaster extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** A rail module with the encoder connectors along its front (`DeviceHousing.panelModule`). */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, height, depth) : machinekit.power.DeviceHousing.panelModule(b, width, height, depth, {vents: true, terminals: Std.int(Math.min(16, channels))});
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, height,
+      depth) : machinekit.power.DeviceHousing.panelModule(b, width, height, depth, {
+        vents: true,
+        terminals: Std.int(Math.min(16, channels))
+      });
   }
 
   override public function massGeometry():Null<Part> return geometry(Envelope);
 
 
-  override public function presentationView():Null<machinekit.component.ComponentView
-    > return machinekit.power.DeviceHousing.panelView();
+  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.power
+    .DeviceHousing.panelView();
 }

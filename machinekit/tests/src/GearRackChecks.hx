@@ -43,11 +43,9 @@ class GearRackChecks {
     }
     near(GearRack.catalogue("29-15-105").publishedFeedForceN(20), 6000, "C-44 HPR rating");
     near(GearRack.catalogue("29-15-055").publishedFeedForceN(20), 3000, "500 mm mounting derating");
-    near(
-      GearRack.catalogue("29-20-105").publishedFeedForceN(15),
+    near(GearRack.catalogue("29-20-105").publishedFeedForceN(15),
       8000,
-      "C-45 HPR standard steel column, not case-hardened column"
-    );
+      "C-45 HPR standard steel column, not case-hardened column");
     var physical = GearRack.catalogue("29-15-105");
     var pinion = new HelicalPinion(new ComponentValues().setToken("hand", "left"));
     var relation = RackGeometry.relation(pinion, physical, 1);

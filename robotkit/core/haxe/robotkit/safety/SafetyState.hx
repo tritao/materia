@@ -19,18 +19,16 @@ class SafetyState {
   public final footprint:Null<Footprint>;
   final values:Array<SafetyRestriction>;
 
-  public function new(
-    phase:SafetyPhase,
-    speedLimitMetersPerSecond:Float,
-    stoppingEnvelope:StoppingEnvelope,
-    restrictions:Array<SafetyRestriction>,
-    sourceTimestampNs:Int64,
-    receivedTimestampNs:Int64,
-    sourceClockId:String,
-    receivedClockId:String,
-    ?effectiveMotionLimits:MotionLimits,
-    ?footprint:Footprint
-  ) {
+  public function new(phase:SafetyPhase,
+      speedLimitMetersPerSecond:Float,
+      stoppingEnvelope:StoppingEnvelope,
+      restrictions:Array<SafetyRestriction>,
+      sourceTimestampNs:Int64,
+      receivedTimestampNs:Int64,
+      sourceClockId:String,
+      receivedClockId:String,
+      ?effectiveMotionLimits:MotionLimits,
+      ?footprint:Footprint) {
     if (phase == null
       || stoppingEnvelope == null || !Math.isFinite(speedLimitMetersPerSecond) || speedLimitMetersPerSecond < 0.0
       || sourceClockId == null || sourceClockId.length == 0 || receivedClockId == null || receivedClockId.length

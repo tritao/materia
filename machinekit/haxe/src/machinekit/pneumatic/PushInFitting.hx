@@ -32,8 +32,7 @@ class PushInFitting extends MachineComponent {
   public final spec:PushInFittingRow;
 
   public static function catalog():Catalog<PushInFittingRow> {
-    return table.get(() -> new Catalog(
-      "push-in fitting",
+    return table.get(() -> new Catalog("push-in fitting",
       row -> row.designation,
       [{
         maker: "Schmalz",
@@ -52,16 +51,16 @@ class PushInFitting extends MachineComponent {
         dimensionKind: Mixed,
         conformance: NominalEnvelope,
         verifiedFields: ["envelopeDiameterMm", "envelopeLengthMm", "tubeOdMm", "thread", "massKg"]
-      })
-    ));
+      })));
   }
 
   public function new(designation:String) {
     var row = catalog().get(designation);
     super(row.designation, '${row.maker} ${row.label} vacuum fitting', "brass");
-    if (Std.isExactType(this, PushInFitting)) addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
-      .setToken("source", catalog().metadata(designation).source)));
+    if (Std.isExactType(this, PushInFitting))
+      addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+        .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
+        .setToken("source", catalog().metadata(designation).source)));
     this.spec = row;
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "hose", kind: Vacuum, role: Consumer, iface: PushIn(row.tubeOdMm), required: true});
@@ -75,30 +74,28 @@ class PushInFitting extends MachineComponent {
   static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.pneumatic.push-in-fitting",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.pneumatic.push-in-fitting",
       [ComponentRecipeSupport.catalog("designation", PushInFitting.catalog(), "10.08.02.00203")],
       v -> new PushInFitting(v.token("designation")),
-      true
-    ).procured(v -> {var row = catalog().get(v.token("designation")); return Buy(row.maker, row.designation, null);}));
+      true).procured(v -> {
+        var row = catalog().get(v.token("designation"));
+        return Buy(row.maker, row.designation, null);
+      }));
   }
 
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     PushInFitting) ? recipeType() : null;
 
-  override public function values():machinekit
-    .component.ComponentValues return new machinekit.component.ComponentValues().setToken(
-      "designation",
-      spec.designation
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+  override public function values():machinekit.component.ComponentValues return new machinekit.component
+    .ComponentValues().setToken("designation",
+    spec.designation).setToken("material",
+    materialSpec());
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     return b.label(b.cylinderZ(spec.envelopeDiameterMm / 2, -spec.envelopeLengthMm, 0), "Envelope");
   }
 }

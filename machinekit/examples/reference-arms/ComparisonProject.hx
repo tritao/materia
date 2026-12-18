@@ -195,8 +195,8 @@ class ComparisonProject {
   }
   public static function withTool(scene:SceneArtifactData):SceneArtifactData {
     var definition:AssemblyDefinition = scene.assemblyDefinition;
-    var terminal = [for (occurrence in definition.occurrences) for (component in definition
-      .definitions) if (component.id == occurrence.definition && component.robotFlangeConnector != null) occurrence];
+    var terminal = [for (occurrence in definition.occurrences) for (component in definition.definitions)
+      if (component.id == occurrence.definition && component.robotFlangeConnector != null) occurrence];
     if (terminal.length != 1) throw "Comparison source needs exactly one flange";
     var flange = terminal[0];
     var component = [for (d in definition.definitions) if (d.id == flange.definition) d][0];
@@ -236,7 +236,7 @@ class ComparisonProject {
     return scene;
   }
   public static function append(target:SceneArtifactData,
-    source:SceneArtifactData, prefix:String, mount:AssemblyFrame):Void {
+      source:SceneArtifactData, prefix:String, mount:AssemblyFrame):Void {
     var definition:AssemblyDefinition = source.assemblyDefinition;
     var out:AssemblyDefinition = target.assemblyDefinition;
     var factor = source.metresPerUnit;

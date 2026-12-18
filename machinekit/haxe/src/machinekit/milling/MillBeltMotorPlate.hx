@@ -9,31 +9,26 @@ import machinekit.component.*;
 class MillBeltMotorPlate extends MachineComponent {
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.milling.belt-motor-plate",
-      [ComponentRecipeSupport.choice(
-        "motor",
-        machinekit.motion.LeadshineServo.catalog().designations(),
-        "ELM2H-0400LA60F"
-      )],
-      v -> new MillBeltMotorPlate(v.token("motor"))
-    ).numbered(v -> 'MILL-X-RETURN-PLATE-${v.token("motor")}'));
+    return recipe.get(() -> new ComponentType("machinekit.milling.belt-motor-plate",
+      [ComponentRecipeSupport.choice("motor",
+      machinekit.motion.LeadshineServo.catalog().designations(),
+      "ELM2H-0400LA60F")],
+      v -> new MillBeltMotorPlate(v.token("motor"))).numbered(v -> 'MILL-X-RETURN-PLATE-${v.token("motor")}'));
   }
   public final motor:String;
   public function new(motor:String = "ELM2H-0400LA60F") {
     this.motor = motor;
-    super(
-      "MILL-X-RETURN-MOTOR-PLATE-" + motor,
+    super("MILL-X-RETURN-MOTOR-PLATE-" + motor,
       'Recessed X motor plate for $motor',
       "steel",
       false,
-      new ComponentValues().setToken("motor", motor)
-    );
+      new ComponentValues().setToken("motor", motor));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     function through(r:Float, y0:Float, y1:Float, x:Float, z:Float, label:String):Void {
       tools.push(b.cylinderAlong(new cadkit.modeling.Vector(x, 0, z), cadkit.modeling.Vector.Y(), r, y0, y1));

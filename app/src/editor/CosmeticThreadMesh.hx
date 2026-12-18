@@ -16,7 +16,8 @@ class CosmeticThreadMesh {
     if (face == null) throw 'Thread ${thread.source.faceName} has no base face triangles';
     var positions = face.stream(NksceneVertexSemantic.Position), normals = face.stream(NksceneVertexSemantic.Normal);
     if (positions == null || normals == null || positions.format != NksceneVertexFormat.Float32x3
-      || normals.format != NksceneVertexFormat.Float32x3) throw 'Thread ${thread.source.faceName} needs Float32 position and normal streams';
+      || normals.format != NksceneVertexFormat.Float32x3)
+      throw 'Thread ${thread.source.faceName} needs Float32 position and normal streams';
     var points:Array<Float> = [], normalValues:Array<Float> = [], triangles:Array<Int> = [];
     var positionStride = positions.stride == 0 ? 12 : positions.stride,
       normalStride = normals.stride == 0 ? 12 : normals.stride;
@@ -27,8 +28,7 @@ class CosmeticThreadMesh {
       normalValues.push(normals.bytes.getFloat(vertex * normalStride + axis * 4));
     }
     for (index in 0...face.triangleCount() * 3) triangles.push(face.indexAt(index));
-    var surface = ThreadSurface.unwrap(
-      thread.source.faceName,
+    var surface = ThreadSurface.unwrap(thread.source.faceName,
       thread.source.spec,
       thread.frame,
       thread.length,
@@ -37,26 +37,22 @@ class CosmeticThreadMesh {
       thread.source.ringAtEnd,
       points,
       normalValues,
-      triangles
-    );
+      triangles);
     var result = new GeometryData();
-    for (triangle in 0...Std.int(surface.triangles.length / 3)) result.addTriangle(
-      surface.triangles[triangle * 3],
+    for (triangle in 0...Std.int(surface.triangles.length / 3)) result.addTriangle(surface.triangles[triangle * 3],
       surface.triangles[triangle * 3 + 1],
-      surface.triangles[triangle * 3 + 2]
-    );
+      surface.triangles[triangle * 3 + 2]);
     var rings = surface.rings;
-    for (segment in 0...Std.int(rings.length / 6)) result.addStrokeSegment(
-      rings[segment * 6],
+    for (segment in 0...Std.int(rings.length / 6)) result.addStrokeSegment(rings[segment * 6],
       rings[segment * 6 + 1],
       rings[segment * 6 + 2],
       rings[segment * 6 + 3],
       rings[segment * 6 + 4],
-      rings[segment * 6 + 5]
-    );
+      rings[segment * 6 + 5]);
     var count = surface.vertexCount;
     var positionBytes = Bytes.alloc(count * 12),
-      normalBytes = Bytes.alloc(count * 12), uvBytes = Bytes.alloc(count * 8);
+      normalBytes = Bytes.alloc(count * 12),
+      uvBytes = Bytes.alloc(count * 8);
     var low = [1e300, 1e300, 1e300], high = [-1e300, -1e300, -1e300];
     for (index in 0...count) {
       for (axis in 0...3) {

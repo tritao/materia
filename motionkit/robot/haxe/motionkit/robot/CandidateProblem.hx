@@ -46,12 +46,10 @@ class CandidateProblem {
     }
   }
 
-  public function new(
-    group:KinematicGroup,
-    request:PathRequest,
-    ?options:CandidateSamplingOptions,
-    boundedConstruction:Bool = false
-  ) {
+  public function new(group:KinematicGroup,
+      request:PathRequest,
+      ?options:CandidateSamplingOptions,
+      boundedConstruction:Bool = false) {
     if (group == null || request == null || request.startQ.length
       != group.group.count()) throw "Candidate problem requires a group and complete path request";
     var planningStart = ExternalAxisGrid.normalizeSeed(group, request.startQ);
@@ -103,39 +101,34 @@ class CandidateProblem {
         case Free:
           // Keep the unconstrained rotation lattice in one frame throughout
           // the path. Authored rotations remain available for state costs.
-          samplingTarget = new Pose3(
-            target.x,
+          samplingTarget = new Pose3(target.x,
             target.y,
             target.z,
             initialPose.qx,
             initialPose.qy,
             initialPose.qz,
-            initialPose.qw
-          );
+            initialPose.qw);
         default:
       }
       var gridTarget = samplingTarget;
       if (index == 0 && settings.pinStart) {
         samplingTarget = initialPose;
-        if (PoseMath.distance(samplingTarget, target) > request.tolerance.position || ToolFreedom.orientationError(
-          samplingTarget,
+        if (PoseMath.distance(samplingTarget, target) > request.tolerance.position
+          || ToolFreedom.orientationError(samplingTarget,
           target,
-          freedom
-        ) > request.tolerance.orientation) throw "Pinned start does not satisfy the first task sample";
+          freedom) > request.tolerance.orientation) throw "Pinned start does not satisfy the first task sample";
         // The start's exact spin must not depend on a discretized cone/roll grid.
         samplingFreedom = OrientationPolicy.Fixed;
       }
       var candidates:Array<LatticeCandidate>;
       if (cart != null) {
         if (ranges.length > 0) throw "Standalone Cartesian candidate group has no external ranges";
-        candidates = cart.sample(
-          samplingTarget,
+        candidates = cart.sample(samplingTarget,
           planningStart,
           samplingFreedom,
           settings.rollCount,
           settings.tiltRings,
-          settings.azimuthCount
-        );
+          settings.azimuthCount);
       } else if (serial != null) {
         var bounds:Null<{lower:Array<Float>, upper:Array<Float>}> = null;
         var pinnedJump = index == 0
@@ -153,8 +146,7 @@ class CandidateProblem {
           }
           bounds = {lower: lower, upper: upper};
         }
-        candidates = serial.sample(
-          samplingTarget,
+        candidates = serial.sample(samplingTarget,
           planningStart,
           samplingFreedom,
           ranges,
@@ -162,37 +154,31 @@ class CandidateProblem {
           settings.tiltRings,
           settings.azimuthCount,
           pinnedJump,
-          bounds
-        );
+          bounds);
       } else {
         candidates = [];
         // Reduced tasks use the same explicit orientation lattice as analytic
         // families. A reduced numeric solve per neighbour would invent new free
         // spins at every layer instead of sampling that declared finite lattice.
-        var orientations = OrientationLattice.sample(
-          samplingTarget,
+        var orientations = OrientationLattice.sample(samplingTarget,
           samplingFreedom,
           settings.rollCount,
           settings.tiltRings,
-          settings.azimuthCount
-        );
+          settings.azimuthCount);
         for (cell in ExternalAxisGrid.sample(group,
-          planningStart, ranges)) for (orientation in orientations) for (branch in fallback.branchesFromNeighbours(
-            orientation.pose,
-            neighbours,
-            cell.q,
-            OrientationPolicy.Fixed
-          )) candidates.push(new LatticeCandidate(
-            branch.q,
-            [for (_ in branch.q) 0],
-            cell.coordinates,
-            orientation.roll,
-            orientation.tilt,
-            orientation.azimuth,
-            branch.branch,
-            0,
-            false
-          ));
+          planningStart, ranges)) for (orientation in orientations)
+          for (branch in fallback.branchesFromNeighbours(orientation.pose,
+          neighbours,
+          cell.q,
+          OrientationPolicy.Fixed)) candidates.push(new LatticeCandidate(branch.q,
+          [for (_ in branch.q) 0],
+          cell.coordinates,
+          orientation.roll,
+          orientation.tilt,
+          orientation.azimuth,
+          branch.branch,
+          0,
+          false));
       }
       var configurationPin = settings.configuration;
       if (configurationPin != null) {
@@ -205,13 +191,11 @@ class CandidateProblem {
         var initialCell:Null<motionkit.robot.OrientationLattice.OrientationCell> = null;
         if (!ToolFreedom.isFull(freedom)) {
           var nearest = Math.POSITIVE_INFINITY;
-          for (cell in OrientationLattice.sample(
-            gridTarget,
+          for (cell in OrientationLattice.sample(gridTarget,
             freedom,
             settings.rollCount,
             settings.tiltRings,
-            settings.azimuthCount
-          )) {
+            settings.azimuthCount)) {
             var angle = PoseMath.angle(samplingTarget, cell.pose);
             if (angle < nearest - 1e-12) {
               nearest = angle;
@@ -223,8 +207,7 @@ class CandidateProblem {
           var same = true;
           for (joint in 0...planningStart.length) if (Math.abs(candidate.q[joint] - planningStart[joint])
             > 1e-7) same = false;
-          if (same && selected.length == 0) selected.push(new LatticeCandidate(
-            planningStart.copy(),
+          if (same && selected.length == 0) selected.push(new LatticeCandidate(planningStart.copy(),
             candidate.wraps.copy(),
             candidate.external.copy(),
             initialCell == null ? candidate.roll : initialCell.roll,
@@ -233,8 +216,7 @@ class CandidateProblem {
             candidate.branch,
             candidate.singular,
             candidate.singularityKnown,
-            candidate.configuration
-          ));
+            candidate.configuration));
         }
         candidates = selected;
       }
@@ -271,15 +253,13 @@ class CandidateSamplingOptions {
   public final externalRanges:Array<ExternalAxisRange>;
   public final externalRule:Null<(Int, Float, Pose3) -> Array<ExternalAxisRange>>;
   public final configuration:Null<SixAxisConfiguration>;
-  public function new(
-    rollCount:Int = 12,
-    tiltRings:Int = 3,
-    azimuthCount:Int = 8,
-    pinStart:Bool = true,
-    ?externalRanges:Array<ExternalAxisRange>,
-    ?externalRule:(Int, Float, Pose3) -> Array<ExternalAxisRange>,
-    ?configuration:SixAxisConfiguration
-  ) {
+  public function new(rollCount:Int = 12,
+      tiltRings:Int = 3,
+      azimuthCount:Int = 8,
+      pinStart:Bool = true,
+      ?externalRanges:Array<ExternalAxisRange>,
+      ?externalRule:(Int, Float, Pose3) -> Array<ExternalAxisRange>,
+      ?configuration:SixAxisConfiguration) {
     if (rollCount <= 0 || tiltRings <= 0 || azimuthCount <= 0) throw "Candidate lattice resolutions must be positive";
     this.rollCount = rollCount;
     this.tiltRings = tiltRings;

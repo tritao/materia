@@ -19,8 +19,7 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
     registered = true;
   }
 
-  public function new() {
-  }
+  public function new() {}
 
   public function evaluate(definition:Definition, instance:InstanceElement, output:String):Shape {
     if (definition.recipe != NESTED_RECIPE) return Shape.box(0.001, 0.001, 0.001);
@@ -62,7 +61,7 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
   }
 
   public function connectorNames(definition:Definition,
-    instance:InstanceElement):Array<String> return [for (connector in connectors(definition)) connector.name];
+      instance:InstanceElement):Array<String> return [for (connector in connectors(definition)) connector.name];
 
   public function connector(definition:Definition, instance:InstanceElement, output:String):Placement {
     for (candidate in connectors(definition)) if (candidate.name
@@ -74,6 +73,9 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
     var property = definition.property("cadkit.assembly.connectors");
     if (property == null) return [];
     var encoded:String = cast property.value;
-    return switch JsonWire.decode<Array<AssemblyConnector>>(encoded) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    return switch JsonWire.decode<Array<AssemblyConnector>>(encoded) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
   }
 }

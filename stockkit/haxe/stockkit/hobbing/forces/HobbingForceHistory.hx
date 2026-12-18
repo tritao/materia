@@ -8,8 +8,7 @@ class HobbingForceHistory {
   var times:Array<Float> = [];
   var radial:Array<Float> = [];
   var prepared = false;
-  public function new() {
-  }
+  public function new() {}
   public function add(sample:HobbingForceSample):Void {
     samples.push(sample);
     prepared = false;
@@ -73,7 +72,12 @@ class HobbingForceHistory {
     min = Math.min(min, f);
     max = Math.max(max, f);
     var mean = integral / (end - start),
-      stepSquare = 0.0, maxStep = 0.0, passMin = 1e300, passMax = 0.0, previous = 0.0, count = 0;
+      stepSquare = 0.0,
+      maxStep = 0.0,
+      passMin = 1e300,
+      passMax = 0.0,
+      previous = 0.0,
+      count = 0;
     for (s in samples) if (s.pass.start >= start && s.pass.start < end) {
       if (count > 0) {
         var delta = s.radialForce - previous;
@@ -94,22 +98,21 @@ class HobbingForceHistory {
       radialPeakDeviationFromMeanN: Math.max(max - mean, mean - min),
       activeSeconds: activeTime,
       activeMeanRadialN: activeTime > 0 ? integral / activeTime : 0,
-      perPassRadialMinN : count > 0 ? passMin : 0,
-      perPassRadialMaxN : passMax,
-      perPassRadialMaxStepN : maxStep,
-      perPassRadialRmsStepN : count > 1 ? Math.sqrt(stepSquare / (count - 1)) : 0,
-      windows : count,
-      startSeconds : start,
-      endSeconds : end,
-      basis
-      : "radial force; time statistics of overlapping rectangular gash-window means, including air; per-pass steps use successive individual gash means; no instantaneous tooth peaks"
+      perPassRadialMinN: count > 0 ? passMin : 0,
+      perPassRadialMaxN: passMax,
+      perPassRadialMaxStepN: maxStep,
+      perPassRadialRmsStepN: count > 1 ? Math.sqrt(stepSquare / (count - 1)) : 0,
+      windows: count,
+      startSeconds: start,
+      endSeconds: end,
+      basis: "radial force; time statistics of overlapping rectangular gash-window means, including air; per-pass steps use successive individual gash means; no instantaneous tooth peaks"
     };
   }
   public function writeCsv(path:String):Void {
     var out = new StringBuf();
     out.add("start_s,end_s,gash,pass,radial_N,tangential_N,removed_mm3\n");
-    for (s in samples) out
-      .add('${s.pass.start},${s.pass.end},${s.pass.gash},${s.pass.pass},${s.radialForce},${s.tangentialForce},${s.removedVolume}\n');
+    for (s in samples)
+      out.add('${s.pass.start},${s.pass.end},${s.pass.gash},${s.pass.pass},${s.radialForce},${s.tangentialForce},${s.removedVolume}\n');
     sys.io.File.saveContent(path, out.toString());
   }
 }

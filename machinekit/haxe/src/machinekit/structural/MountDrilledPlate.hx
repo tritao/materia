@@ -28,45 +28,32 @@ class MountDrilledPlate extends GantryPlate {
     drilling = InsertHoles.records(v.token("holes"));
     for (h in drilling) {
       if (h.thread != null) MountHostThreads.validate(h, v.token("hostMaterial"), height);
-      materia.casting.InsertStages.validateServiceHole(
-        h,
-        {x: -width / 2, y: -depth / 2, z: 0.0, width: width, depth: depth, height: height}
-      );
+      materia.casting.InsertStages.validateServiceHole(h,
+        {x: -width / 2, y: -depth / 2, z: 0.0, width: width, depth: depth, height: height});
     }
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.structural.mount-drilled-plate",
+    return recipe.get(() -> new ComponentType("machinekit.structural.mount-drilled-plate",
       inputs(),
       v -> new MountDrilledPlate(v),
       false,
       false,
       null,
-      false
-    ).numbered(v -> v.token("partId") != "" ? 'HOST-PAD-${v.token("partId").toUpperCase()}'
+      false).numbered(v -> v.token("partId") != "" ? 'HOST-PAD-${v.token("partId").toUpperCase()}'
       : 'HOST-PAD-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}-${materia.project.MaterialLibrary.fromSpec(v.token("hostMaterial")).toUpperCase()}')
       .procured(_ -> Make("CNC machining")));
   }
-  public function holes():Array<materia.casting.InsertHole
-    > return InsertHoles.records(InsertHoles.fromNeutral(drilling));
+  public function holes():Array<materia.casting.InsertHole> return InsertHoles.records(InsertHoles.fromNeutral(drilling));
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber("width", width).setNumber(
-    "depth",
-    depth
-  ).setNumber(
-    "height",
-    height
-  ).setToken(
-    "holes",
-    InsertHoles.fromNeutral(drilling)
-  ).setToken(
-    "hostMaterial",
-    materialSpec()
-  ).setToken(
-    "partId",
-    partId
-  );
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function values():ComponentValues return new ComponentValues().setNumber("width",
+    width).setNumber("depth",
+    depth).setNumber("height",
+    height).setToken("holes",
+    InsertHoles.fromNeutral(drilling)).setToken("hostMaterial",
+    materialSpec()).setToken("partId",
+    partId);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var plate = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate");
     return InsertHoles.recordDrilled(b, plate, drilling, width, depth, height);
   }

@@ -17,27 +17,22 @@ class SheetRouterNewAxesChecks {
     assertions++;
     if (!ok) throw label;
   }
-  static function near(a:Float, b:Float, label:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) < 1e-7,
-    label + ': ' + a + ' vs ' + b
-  );
-  static function reject(fn:Void -> Void, label:String):Void {
+  static function near(a:Float, b:Float, label:String):Void check(Math.isFinite(a) && Math.abs(a - b) < 1e-7,
+    label + ': ' + a + ' vs ' + b);
+  static function reject(fn:Void->Void, label:String):Void {
     var failed = false;
     try fn() catch (_:Dynamic) failed = true;
     check(failed, label);
   }
   static function fixture(?options:GantryOptions, ?x:GantryDrive, ?y:GantryDrive, ?z:GantryDrive):Gantry {
     var rack:GantryDrive = HelicalRack(1.5, 20, 20, Math.acos(3 * Math.PI / 10));
-    var screw:GantryDrive = Screw(new LeadScrewThread(
-      machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball,
+    var screw:GantryDrive = Screw(new LeadScrewThread(machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball,
       16,
       5,
       1,
       machinekit.motion.LeadScrewThread.LeadScrewHand.RightHand,
-      13
-    ));
-    return new Gantry(new GantrySpec(
-      300,
+      13));
+    return new Gantry(new GantrySpec(300,
       200,
       100,
       x == null ? rack : x,
@@ -57,8 +52,7 @@ class SheetRouterNewAxesChecks {
       0,
       0,
       0,
-      options
-    ));
+      options));
   }
   static function options():GantryOptions return {
     motor: Servo("GENERIC-HV-SERVO-750W"),
@@ -100,11 +94,9 @@ class SheetRouterNewAxesChecks {
       }
     }
     check(y == 2, 'both Y motors retain one linear leader for skew grouping');
-    for (joint in definition.joints) if (joint.id == 'y') near(
-      cast joint.limits.rackingTolerance,
+    for (joint in definition.joints) if (joint.id == 'y') near(cast joint.limits.rackingTolerance,
       0.5,
-      'shared Y skew bound'
-    );
+      'shared Y skew bound');
     var state = new AssemblyState(definition);
     var home = state.worldConnector('flange', 'face');
     state.setJoint('x', 300);
@@ -140,11 +132,9 @@ class SheetRouterNewAxesChecks {
     }
     var source:PowerSupply = cast gantry.component('powerSupply');
     check(source.regenerativePower > 0, 'supply regeneration derived from motor curves');
-    var model = cadbridge.AssemblySimulationBridge.toRobotModel(
-      definition,
+    var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition,
       cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene),
-      scene.assemblyState
-    ).model;
+      scene.assemblyState).model;
     check(model.validate().length == 0, 'servo gantry robot model validates');
     near(model.coupledLimits('y').requireVelocity(), 5.0 / 3, '750 W servo speed through 5:1 reducer');
     check(model.coupledLimits('y').requireAcceleration() > 0, 'motor-derived acceleration includes physical mass');
@@ -160,14 +150,12 @@ class SheetRouterNewAxesChecks {
     var screwMachine = fixture(reducedScrew, Screw(screw), Screw(screw));
     screwMachine.check().throwIfErrors();
     check(screwMachine.component('screwXReducer').reducerSpec() != null, 'servo screw reducer stage');
-    var ball = new LeadScrewThread(
-      machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball,
+    var ball = new LeadScrewThread(machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball,
       16,
       5,
       1,
       machinekit.motion.LeadScrewThread.LeadScrewHand.RightHand,
-      13
-    );
+      13);
     var ballMachine = fixture(reducedScrew, Screw(ball), Screw(ball));
     ballMachine.check().throwIfErrors();
     check(ballMachine.component('screwXFixedBracketRiser') != null,
@@ -177,8 +165,9 @@ class SheetRouterNewAxesChecks {
     reject(() -> fixture(bad), 'reducer shaft mismatch rejected');
     var starved = options();
     starved.supplyCurrent = new machinekit.power.DcCurrent(1);
-    reject(() -> {var model = new cadkit.modeling.AssemblyModel('mm');
-    fixture(starved).addTo(model, '');
+    reject(() -> {
+      var model = new cadkit.modeling.AssemblyModel('mm');
+      fixture(starved).addTo(model, '');
     }, 'undersized shared supply rejected');
     var belt = options();
     reject(() -> fixture(belt, Belt(TimingBeltProfile.GT2, 20, 9)), 'unsupported reducer/belt combination rejected');

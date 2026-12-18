@@ -13,14 +13,12 @@ import robotkit.tool.SuctionGrip;
 
 /** Turn a connected MachineKit cup into a RobotKit holding-force check. */
 class SuctionCapacityBridge {
-  public static function toGrip(
-    effector:EndEffector,
-    cupInstanceId:String,
-    minimumCupVacuumKpa:Float,
-    frictionCoefficient:Float,
-    safetyFactor:Float,
-    ?state:AssemblyState
-  ):SuctionGrip {
+  public static function toGrip(effector:EndEffector,
+      cupInstanceId:String,
+      minimumCupVacuumKpa:Float,
+      frictionCoefficient:Float,
+      safetyFactor:Float,
+      ?state:AssemblyState):SuctionGrip {
     if (effector == null || cupInstanceId == null
       || cupInstanceId.length == 0) throw "Suction bridge requires an end effector and cup instance";
     effector.validate();
@@ -56,22 +54,16 @@ class SuctionCapacityBridge {
     var solved = effector.solve(state);
     var memberPose = solved.poses.get(cupInstanceId);
     if (memberPose == null) throw 'Missing solved pose for "$cupInstanceId"';
-    var mountTContact = AssemblyFrames.compose(
-      AssemblyFrames.inverse(solved.mountWorld),
-      AssemblyFrames.compose(memberPose, effector.memberConnectorFrame(cupInstanceId, contactConnector))
-    );
+    var mountTContact = AssemblyFrames.compose(AssemblyFrames.inverse(solved.mountWorld),
+      AssemblyFrames.compose(memberPose, effector.memberConnectorFrame(cupInstanceId, contactConnector)));
     var converted = EndEffectorFrames.toRobotFrame(new machinekit.robotics.ConnectorFrame(mountTContact));
-    var flangeTCup = new Transform3(
-      new Vec3(converted.position.x, converted.position.y, converted.position.z),
-      new Quat(converted.quaternion.x, converted.quaternion.y, converted.quaternion.z, converted.quaternion.w)
-    );
-    return new SuctionGrip(
-      flangeTCup,
+    var flangeTCup = new Transform3(new Vec3(converted.position.x, converted.position.y, converted.position.z),
+      new Quat(converted.quaternion.x, converted.quaternion.y, converted.quaternion.z, converted.quaternion.w));
+    return new SuctionGrip(flangeTCup,
       (cast effectiveArea:Float) * 1e-6,
       minimumCupVacuumKpa,
       frictionCoefficient,
       safetyFactor,
-      ratedMoment
-    );
+      ratedMoment);
   }
 }

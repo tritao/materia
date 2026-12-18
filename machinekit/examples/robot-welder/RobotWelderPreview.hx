@@ -36,40 +36,28 @@ class RobotWelderPreview {
 	 * the whole weldment: `WeldingMission` generates a `weld` step for every run of seams the weldment's declared joints
 	 * have, in an order that spares the torch air travel and turning.
 	 */
-  public static function cell():Bytes return encode(
-    new WeldingCell(),
-    (cell, scene) -> mission(cell, scene.metresPerUnit).require()
-  );
+  public static function cell():Bytes return encode(new WeldingCell(),
+    (cell, scene) -> mission(cell, scene.metresPerUnit).require());
 
   /** The seam the single-seam cell welds by default: the plate's T-joint with the upright, on the upright's +Y side. */
   public static inline var WELD_SEAM:String = "work/basePlate:box.+z|work/upright:box.+y";
 
   /** The cell with a mission of one weld, of the seam `WELD_SEAM`: for tests that look at one bead. */
-  public static function seamCell():Bytes return encode(
-    new WeldingCell(),
-    (cell, scene) -> [weldStep(cell, scene.metresPerUnit)]
-  );
+  public static function seamCell():Bytes return encode(new WeldingCell(),
+    (cell, scene) -> [weldStep(cell, scene.metresPerUnit)]);
 
   /** Process-quality examples over the same CAD-derived plate seam. */
-  public static function wovenCell():Bytes return encode(
-    new WeldingCell(),
-    (cell, scene) -> [weldStep(cell, scene.metresPerUnit, null, 7)]
-  );
-  public static function multipassCell():Bytes return encode(
-    new WeldingCell(),
-    (cell, scene) -> [weldStep(cell, scene.metresPerUnit, null, 10)]
-  );
+  public static function wovenCell():Bytes return encode(new WeldingCell(),
+    (cell, scene) -> [weldStep(cell, scene.metresPerUnit, null, 7)]);
+  public static function multipassCell():Bytes return encode(new WeldingCell(),
+    (cell, scene) -> [weldStep(cell, scene.metresPerUnit, null, 10)]);
 
   /** The cell with a mission that welds the first post's perimeter only. */
-  public static function postCell():Bytes return encode(
-    new WeldingCell(),
-    (cell, scene) -> [postStep(cell, scene.metresPerUnit)]
-  );
+  public static function postCell():Bytes return encode(new WeldingCell(),
+    (cell, scene) -> [postStep(cell, scene.metresPerUnit)]);
 
-  static function encode(
-    cell:WeldingCell,
-    steps:(WeldingCell, SceneArtifactData) -> Array<materia.project.SceneArtifact.SceneArtifactMissionStep>
-  ):Bytes {
+  static function encode(cell:WeldingCell,
+      steps:(WeldingCell, SceneArtifactData) -> Array<materia.project.SceneArtifact.SceneArtifactMissionStep>):Bytes {
     var scene = AssemblyPreview.scene(cell, ASSEMBLY_ID);
     scene.assemblyState = readyState(cell).record();
     scene.robotTools = RobotScene.robotTools(cell.arm.tool, TOOL_PREFIX, cell.equipment());
@@ -95,10 +83,8 @@ class RobotWelderPreview {
 
   /** The cell's seams, found from the members' geometry, in the workpiece's frame (its reference member's). */
   public static function seamsOf(cell:WeldingCell,
-    ?weldment:Weldment):WeldmentSeams return (weldment == null ? cell.weldment() : weldment).findIn(
-      cell,
-      cell.solvedPoses(readyState(cell))
-    );
+      ?weldment:Weldment):WeldmentSeams return (weldment == null ? cell.weldment() : weldment).findIn(cell,
+    cell.solvedPoses(readyState(cell)));
 
   /** Where the torch's wire tip is, pointing where, with the arm at its ready pose: in the workpiece's frame. */
   public static function readyPlace(cell:WeldingCell):TorchPlace {
@@ -117,17 +103,15 @@ class RobotWelderPreview {
 	 * clearance); the preview does not ask for it (it is a check of the design, `RobotWelderChecks`).
 	 */
   public static function mission(cell:WeldingCell,
-    metresPerUnit:Float, ?access:WeldAccess, ?declared:Weldment):WeldingMission {
+      metresPerUnit:Float, ?access:WeldAccess, ?declared:Weldment):WeldingMission {
     var weldment = declared == null ? cell.weldment() : declared;
-    return WeldingMission.generate(
-      weldment,
+    return WeldingMission.generate(weldment,
       seamsOf(cell, weldment),
       wireOf(cell),
       WeldMetal.carrierOf(cell, weldment),
       metresPerUnit,
       readyPlace(cell),
-      access
-    );
+      access);
   }
 
   /**
@@ -136,20 +120,18 @@ class RobotWelderPreview {
 	 * welded with the recipe for the leg the weldment asks for, in the wire the cell's feeder declares.
 	 */
   public static function weldStep(cell:WeldingCell,
-    metresPerUnit:Float, ?name:String, ?leg:Float):materia.project.SceneArtifact.SceneArtifactMissionStep {
+      metresPerUnit:Float, ?name:String, ?leg:Float):materia.project.SceneArtifact.SceneArtifactMissionStep {
     var wanted = name == null ? WELD_SEAM : name;
     var found = [for (item in seamsOf(cell).require()) if (item.name() == wanted) item];
     if (found.length != 1) throw 'The cell has no seam "$wanted"';
     var weldment = cell.weldment();
     var seam = leg == null ? found[0] : found[0].configured(leg);
-    return WeldingRecipe.passStep(
-      seam.legSize,
+    return WeldingRecipe.passStep(seam.legSize,
       wireOf(cell),
       [seam],
       weldment.reference,
       WeldMetal.carrierOf(cell, weldment),
-      metresPerUnit
-    );
+      metresPerUnit);
   }
 
   /**
@@ -158,17 +140,15 @@ class RobotWelderPreview {
 	 * path turns it there. `post` counts the closed chains the weldment has, in the order they are found.
 	 */
   public static function postStep(cell:WeldingCell,
-    metresPerUnit:Float, post:Int = 0):materia.project.SceneArtifact.SceneArtifactMissionStep {
+      metresPerUnit:Float, post:Int = 0):materia.project.SceneArtifact.SceneArtifactMissionStep {
     var loops = [for (chain in WeldSeams.chains(seamsOf(cell).require())) if (chain.closed) chain];
     if (post >= loops.length) throw 'The cell has ${loops.length} posts to weld, not ${post + 1}';
     var seams = loops[post].seams;
     var weldment = cell.weldment();
-    return WeldingRecipe.fillet(seams[0].legSize, wireOf(cell)).step(
-      seams,
+    return WeldingRecipe.fillet(seams[0].legSize, wireOf(cell)).step(seams,
       weldment.reference,
       WeldMetal.carrierOf(cell, weldment),
-      metresPerUnit
-    );
+      metresPerUnit);
   }
 }
 
@@ -196,12 +176,13 @@ class RobotWelderChecks {
   }
 
   public static function run():Void {
-    PosedParts.scope(posed -> {clearance = posed;
-    try runChecks() catch (error:Dynamic) {
+    PosedParts.scope(posed -> {
+      clearance = posed;
+      try runChecks() catch (error:Dynamic) {
+        clearance = null;
+        throw error;
+      }
       clearance = null;
-      throw error;
-    }
-    clearance = null;
     });
   }
 
@@ -247,10 +228,8 @@ class RobotWelderChecks {
       "CABLE-WORK-",
       "WELD-WORK-CLAMP-",
       "HOSEPACK-"
-    ]) if ([for (number in parts) if (StringTools.startsWith(
-      number,
-      prefix
-    )) number].length == 0) throw 'The bill of materials should list $prefix equipment, got $parts';
+    ]) if ([for (number in parts) if (StringTools.startsWith(number,
+      prefix)) number].length == 0) throw 'The bill of materials should list $prefix equipment, got $parts';
     var mass = cell.massProperties().mass;
     Sys.println('robot welder: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
       + '${bom.length} BOM lines, ${Math.round(mass * 10) / 10} kg');
@@ -305,7 +284,8 @@ class RobotWelderChecks {
     if (tool.contact.occurrence != "arm/tool/torch"
       || tool.contact.connector != "tcp") throw 'The torch tool should work at the wire tip, got ${tool.contact}';
     if (tool.channel != "arm/tool/torch.arc" || tool.sensor
-      != "arm/tool/torch.weld") throw 'The torch tool channels are named after the member, got ${tool.channel} and ${tool.sensor}';
+      != "arm/tool/torch.weld")
+      throw 'The torch tool channels are named after the member, got ${tool.channel} and ${tool.sensor}';
     var welder = tool.torch;
     if (welder == null) throw "The torch tool should describe its welder";
     if (welder.wireSpeedChannel != "arm/tool/torch.wire_speed"
@@ -320,8 +300,8 @@ class RobotWelderChecks {
     expected.sort(Reflect.compare);
     var grounded = welder.groundedWork.copy();
     grounded.sort(Reflect.compare);
-    if (grounded.join(",") != expected
-      .join(",")) throw 'The grounded work should be the weldment ${expected.join(",")}, got ${grounded.join(",")}';
+    if (grounded.join(",") != expected.join(","))
+      throw 'The grounded work should be the weldment ${expected.join(",")}, got ${grounded.join(",")}';
     for (other in ["table", "fixtureNear", "fixtureFar",
       "arm/tool/torch"]) if (welder.groundedWork.indexOf(other) >= 0) throw '$other should not be grounded work';
     // An unwelded workpiece is grounded only where the clamp sits, and a cell with no clamp has no circuit.
@@ -348,19 +328,17 @@ class RobotWelderChecks {
     if (mission == null || mission.steps.length != 1 || mission.steps[0].kind != "weld"
       || mission.steps[0].weld == null) throw "The single-seam cell should carry a mission that welds one seam";
     var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast mission.steps[0].weld;
-    if (weld.frame != cell
-      .weldment().reference) throw 'The weld should be placed by the workpiece\'s reference member, got ${weld.frame}';
+    if (weld.frame != cell.weldment().reference)
+      throw 'The weld should be placed by the workpiece\'s reference member, got ${weld.frame}';
     if (weld.path.length != 1 || weld.path[0].seam != RobotWelderPreview.WELD_SEAM || weld.path[0].joint
-      != "fillet") throw 'The mission should weld the plate/upright fillet, got ${[for (segment in weld.path) segment.seam]}';
+      != "fillet")
+      throw 'The mission should weld the plate/upright fillet, got ${[for (segment in weld.path) segment.seam]}';
     var segment = weld.path[0];
     near(weld.legSize, WeldingWorkpiece.LEG_SIZE * 0.001, "the seam's leg", 1e-12);
-    var length = Math.sqrt(Math.pow(segment.stop.position[0] - segment.start.position[0], 2) + Math.pow(
-      segment.stop.position[1] - segment.start.position[1],
-      2
-    ) + Math.pow(
-      segment.stop.position[2] - segment.start.position[2],
-      2
-    ));
+    var length = Math.sqrt(Math.pow(segment.stop.position[0] - segment.start.position[0],
+      2) + Math.pow(segment.stop.position[1] - segment.start.position[1],
+      2) + Math.pow(segment.stop.position[2] - segment.start.position[2],
+      2));
     near(length, WeldingWorkpiece.PLATE_LENGTH * 0.001, "the seam's length", 1e-6);
     var process = weld.passes[0].process;
     // Wire speed times wire area times efficiency over travel speed is the section of an equal-leg fillet of that leg.
@@ -369,14 +347,14 @@ class RobotWelderChecks {
       * cellFeeder.wireDiameterMm / 4 * cellFeeder.depositionEfficiency / (process.travelSpeed * 1000);
     near(Math.sqrt(2 * area), WeldingWorkpiece.LEG_SIZE, "the leg the recipe deposits", 1e-9);
     if (!(process.wireSpeed > 5 && process.wireSpeed < 12 && process.voltage > 20 && process.voltage
-      < 30)) throw 'The recipe for a ${WeldingWorkpiece.LEG_SIZE} mm fillet should run near 8 m/min and 24 V, got ${process.wireSpeed} m/min and ${process.voltage} V';
+      < 30))
+      throw 'The recipe for a ${WeldingWorkpiece.LEG_SIZE} mm fillet should run near 8 m/min and 24 V, got ${process.wireSpeed} m/min and ${process.voltage} V';
     // The wire is on the faces' bisector, tilted back from the plate by the push angle.
     var q = segment.start.rotation;
     var wire = AssemblyFrames.transformVector({x: 0.0,
       y: 0.0, z: 0.0, qx: q[0], qy: q[1], qz: q[2], qw: q[3]}, 0, 0, 1);
     if (!(wire.z < -0.5)) throw 'The seam\'s wire should point down at the plate, got ${wire.z}';
-    Sys
-      .println('robot welder: mission welds ${segment.seam} (${Math.round(length * 1000)} mm) at ${Math.round(process.wireSpeed * 10) / 10} m/min, '
+    Sys.println('robot welder: mission welds ${segment.seam} (${Math.round(length * 1000)} mm) at ${Math.round(process.wireSpeed * 10) / 10} m/min, '
       + '${Math.round(process.voltage * 10) / 10} V, ${Math.round(process.travelSpeed * 10000) / 10} mm/s');
   }
 
@@ -389,42 +367,38 @@ class RobotWelderChecks {
 	 * joint type that is not deposited are errors naming the seam, not skipped.
 	 */
   static function checkWholeMission(cell:WeldingCell,
-    scene:SceneArtifactData, state:AssemblyState, ready:ArmPose):Void {
+      scene:SceneArtifactData, state:AssemblyState, ready:ArmPose):Void {
     var weldment = cell.weldment();
     var found = RobotWelderPreview.seamsOf(cell).require();
     var mission = scene.missions[0];
     var chains = WeldSeams.chains(found);
-    if (mission == null || mission.steps.length != chains
-      .length) throw 'The default mission should weld the weldment\'s ${chains.length} runs, one step each, got ${mission == null ? 0 : mission.steps.length}';
+    if (mission == null || mission.steps.length != chains.length)
+      throw 'The default mission should weld the weldment\'s ${chains.length} runs, one step each, got ${mission == null ? 0 : mission.steps.length}';
     var welded = new Map<String, Int>();
     var length = 0.0;
     var carrier = WeldMetal.carrierOf(cell, weldment);
     for (step in mission.steps) {
       var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast step.weld;
       if (step.kind != "weld" || weld == null) throw "The default mission should only weld";
-      if (weld.frame != weldment
-        .reference) throw 'A weld should be placed by the reference member ${weldment.reference}, got ${weld.frame}';
+      if (weld.frame != weldment.reference)
+        throw 'A weld should be placed by the reference member ${weldment.reference}, got ${weld.frame}';
       if (weld.metal != carrier) throw 'A weld should lay its metal on $carrier, got ${weld.metal}';
       for (index in 0...weld.path.length) {
         var segment = weld.path[index];
         welded.set(segment.seam, (welded.exists(segment.seam) ? welded.get(segment.seam) : 0) + 1);
-        if (index > 0) for (axis in 0...3) near(
-          segment.start.position[axis],
+        if (index > 0) for (axis in 0...3) near(segment.start.position[axis],
           weld.path[index - 1].stop.position[axis],
           "a run's sides run on from one another",
-          1e-9
-        );
-        length += Math.sqrt(Math.pow(segment.stop.position[0] - segment.start.position[0], 2) + Math.pow(
-          segment.stop.position[1] - segment.start.position[1],
-          2
-        ) + Math.pow(
-          segment.stop.position[2] - segment.start.position[2],
-          2
-        ));
+          1e-9);
+        length += Math.sqrt(Math.pow(segment.stop.position[0] - segment.start.position[0],
+          2) + Math.pow(segment.stop.position[1] - segment.start.position[1],
+          2) + Math.pow(segment.stop.position[2] - segment.start.position[2],
+          2));
       }
     }
     for (seam in found) if (welded.get(seam.name())
-      != 1) throw 'Seam ${seam.name()} should be welded once, not ${welded.exists(seam.name()) ? welded.get(seam.name()) : 0} times';
+      != 1)
+      throw 'Seam ${seam.name()} should be welded once, not ${welded.exists(seam.name()) ? welded.get(seam.name()) : 0} times';
     var count = 0;
     for (_ in welded.keys()) count++;
     if (count != found.length) throw 'The mission welds $count seams, the weldment has ${found.length}';
@@ -438,7 +412,7 @@ class RobotWelderChecks {
     var foundOrder = [for (chain in chains) new machinekit.welding.WeldingMission.WeldRun(chain.seams, chain.closed)];
     var baseline = WeldingMission.measure(foundOrder, home);
     var ordered = WeldingMission.measure(generated.runs, home);
-    var cost = function(m: {air: Float, turned: Float}) return m.air + WeldingMission.TURN_COST * m.turned;
+    var cost = function(m:{air:Float, turned:Float}) return m.air + WeldingMission.TURN_COST * m.turned;
     if (!(cost(ordered) <= cost(baseline)
       + 1e-9)) throw 'The order should not be worse than the order found: ${cost(ordered)} against ${cost(baseline)}';
 
@@ -465,8 +439,7 @@ class RobotWelderChecks {
     try missing.require() catch (error:Dynamic) text = Std.string(error);
     if (text.indexOf("work/beam") < 0
       || missing.steps.length != 0) throw 'A joint with no seam should stop the mission, naming the members: $text';
-    Sys
-      .println('robot welder: the default mission welds ${found.length} seams (${Math.round(expected)} mm) in ${generated.runs.length} runs; '
+    Sys.println('robot welder: the default mission welds ${found.length} seams (${Math.round(expected)} mm) in ${generated.runs.length} runs; '
       + 'air travel ${Math.round(ordered.air)} mm and ${Math.round(ordered.turned * 180 / Math.PI)} degrees of turning against ${Math.round(baseline.air)} mm and ${Math.round(baseline.turned * 180 / Math.PI)} in the order found');
   }
 
@@ -483,12 +456,10 @@ class RobotWelderChecks {
     for (index in 0...4) {
       var segment = weld.path[index], next = weld.path[(index + 1) % 4];
       names.set(segment.seam, true);
-      for (axis in 0...3) near(
-        segment.stop.position[axis],
+      for (axis in 0...3) near(segment.stop.position[axis],
         next.start.position[axis],
         "a side ends where the next begins",
-        1e-9
-      );
+        1e-9);
       if (segment.normals[0].join(",") == next.normals[0].join(",") && segment.normals[1].join(",")
         == next.normals[1].join(",")) throw "Adjacent sides of a post should lie between different faces";
     }
@@ -509,25 +480,22 @@ class RobotWelderChecks {
     var standard = WeldingRecipe.fillet(5, {diameterMm: 1.2, depositionEfficiency: 0.95, maxSpeedMPerMin: 20});
     var thin = WeldingRecipe.fillet(5, {diameterMm: 1.0, depositionEfficiency: 0.95, maxSpeedMPerMin: 20});
     near(thin.wireSpeed, standard.wireSpeed, "the wire speed depends on the leg", 1e-12);
-    near(
-      thin.travelSpeed / standard.travelSpeed,
+    near(thin.travelSpeed / standard.travelSpeed,
       1.0 / 1.44,
       "a 1.0 mm wire travels at (1.0 / 1.2)^2 of the 1.2 mm wire's speed",
-      1e-9
-    );
+      1e-9);
     var lossy = WeldingRecipe.fillet(5, {diameterMm: 1.2, depositionEfficiency: 0.8, maxSpeedMPerMin: 20});
     near(lossy.travelSpeed / standard.travelSpeed, 0.8 / 0.95, "a wire that deposits less travels slower", 1e-9);
     var refused = false;
     try WeldingRecipe.fillet(5,
       {diameterMm: 1.2, depositionEfficiency: 0.95, maxSpeedMPerMin: 6}) catch (_:Dynamic) refused = true;
-    if (!refused) throw "A 5 mm fillet needs 8 m/min of wire, which a 6 m/min feeder cannot give: the recipe should be refused";
+    if (!refused)
+      throw "A 5 mm fillet needs 8 m/min of wire, which a 6 m/min feeder cannot give: the recipe should be refused";
     var feeder = new WeldingCell().feeder;
-    near(
-      feeder.depositionEfficiency,
+    near(feeder.depositionEfficiency,
       machinekit.welding.WireFeeder.SOLID_WIRE_EFFICIENCY,
       "the feeder's wire efficiency",
-      0
-    );
+      0);
   }
 
   static function checkReadyPose(cell:WeldingCell, state:AssemblyState):Void {
@@ -537,35 +505,27 @@ class RobotWelderChecks {
     // The wire leaves the torch along the neck's bend, 45 degrees off the flange axis, which points down.
     var flangeAxis = AssemblyFrames.transformVector(flange, 0, 0, 1);
     near(flangeAxis.z, -1, "tool axis points down in the ready pose", 1e-6);
-    near(
-      wire.x * flangeAxis.x + wire.y * flangeAxis.y + wire.z * flangeAxis.z,
+    near(wire.x * flangeAxis.x + wire.y * flangeAxis.y + wire.z * flangeAxis.z,
       Math.cos(Math.PI / 4),
       "the wire leaves the torch 45 degrees off the flange axis",
-      1e-9
-    );
+      1e-9);
     if (!(wire.z
       < -0.7)) throw 'The torch should point down toward the table, its wire is ${wire.x}, ${wire.y}, ${wire.z}';
     // The neck and the nozzle are parts of their own, mated at the bend and on the neck's end: the contact tip ends a stickout short of the wire tip.
     var nozzle = state.worldPose("arm/tool/nozzle");
     var end = AssemblyFrames.transformPoint(nozzle, 0, 0, WeldingTorch.NOZZLE_LENGTH + WeldingTorch.TIP_PROTRUSION);
-    near(
-      end.x,
+    near(end.x,
       tcp.x - wire.x * WeldingTorch.STICKOUT,
       "the contact tip ends a stickout short of the wire tip (x)",
-      1e-6
-    );
-    near(
-      end.y,
+      1e-6);
+    near(end.y,
       tcp.y - wire.y * WeldingTorch.STICKOUT,
       "the contact tip ends a stickout short of the wire tip (y)",
-      1e-6
-    );
-    near(
-      end.z,
+      1e-6);
+    near(end.z,
       tcp.z - wire.z * WeldingTorch.STICKOUT,
       "the contact tip ends a stickout short of the wire tip (z)",
-      1e-6
-    );
+      1e-6);
     // The tip hangs a torch length below the flange, over the table.
     var reach = WeldingTorch.BEND_Z + WeldingTorch.NECK_LENGTH + WeldingTorch.NOZZLE_LENGTH;
     if (!(flange.z - tcp.z > 150 && flange.z - tcp.z
@@ -581,12 +541,11 @@ class RobotWelderChecks {
 	 * middle. Returns the poses found.
 	 */
   static function checkReach(cell:WeldingCell,
-    state:AssemblyState, ready:ArmPose, seams:Array<WeldSeam>):Array<SeamPose> {
+      state:AssemblyState, ready:ArmPose, seams:Array<WeldSeam>):Array<SeamPose> {
     var poses:Array<SeamPose> = [];
     var limits = [for (spec in cell.arm.specs) {
-      lower:spec.lower, upper:spec.upper
-    }
-    ];
+      lower: spec.lower, upper: spec.upper
+    }];
     // Seams are in the workpiece's frame, so the cell places them with the workpiece's pose.
     var workpiece = state.worldPose(cell.weldment().reference);
     for (seam in seams) {
@@ -595,18 +554,17 @@ class RobotWelderChecks {
         var target = {x: frame.position.x, y: frame.position.y, z: frame.position.z};
         var wire = frame.wire();
         var found:Null<Array<Float>> = null;
-        for (seed in seeds(ready)) if (found == null) found = machinekit.robot.ToolAxisReach.solve(
-          state,
+        for (seed in seeds(ready)) if (found == null) found = machinekit.robot.ToolAxisReach.solve(state,
           JOINTS,
           limits,
           target,
           {x: wire.x, y: wire.y, z: wire.z},
           seed,
           "arm/tool/torch",
-          "tcp"
-        );
+          "tcp");
         if (found
-          == null) throw 'The seam ${seam.name()} at ${Math.round(target.x)}, ${Math.round(target.y)}, ${Math.round(target.z)} is out of reach of the torch';
+          == null)
+          throw 'The seam ${seam.name()} at ${Math.round(target.x)}, ${Math.round(target.y)}, ${Math.round(target.z)} is out of reach of the torch';
         poses.push({label: '${seam.name()} at $fraction', angles: found});
       }
     }
@@ -616,9 +574,8 @@ class RobotWelderChecks {
 
   static function reportChainReach(cell:WeldingCell, state:AssemblyState, ready:ArmPose, seams:Array<WeldSeam>):Void {
     var limits = [for (spec in cell.arm.specs) {
-      lower:spec.lower, upper:spec.upper
-    }
-    ];
+      lower: spec.lower, upper: spec.upper
+    }];
     var workpiece = state.worldPose(cell.weldment().reference);
     var chainNumber = 0;
     for (chain in WeldSeams.chains(seams)) if (chain.closed) {
@@ -631,18 +588,15 @@ class RobotWelderChecks {
           z: frame.position.z - wire.z * out
         };
         var found:Null<Array<Float>> = null;
-        for (seed in seeds(ready)) if (found == null) found = machinekit.robot.ToolAxisReach.solve(
-          state,
+        for (seed in seeds(ready)) if (found == null) found = machinekit.robot.ToolAxisReach.solve(state,
           JOINTS,
           limits,
           target,
           {x: wire.x, y: wire.y, z: wire.z},
           seed,
           "arm/tool/torch",
-          "tcp"
-        );
-        Sys
-          .println('chain $chainNumber side $index at $fraction, ${out} mm out: ${found == null ? "UNREACHABLE" : "reached"} (${Math.round(target.x)}, ${Math.round(target.y)}, ${Math.round(target.z)}; wire ${round2(wire.x)}, ${round2(wire.y)}, ${round2(wire.z)})');
+          "tcp");
+        Sys.println('chain $chainNumber side $index at $fraction, ${out} mm out: ${found == null ? "UNREACHABLE" : "reached"} (${Math.round(target.x)}, ${Math.round(target.y)}, ${Math.round(target.z)}; wire ${round2(wire.x)}, ${round2(wire.y)}, ${round2(wire.z)})');
       }
       chainNumber++;
     }
@@ -664,12 +618,10 @@ class RobotWelderChecks {
           // The tool's plate meets the flange it is bolted to, and the arm's own links meet at their joints.
           if (TORCH_PARTS.indexOf(id) < 0) for (other in fixed) checkApart(cell, state, id, other);
           if (TORCH_PARTS.indexOf(id) < 0 && !StringTools.startsWith(id,
-            "arm/tool/")) for (part in TORCH_PARTS) checkApart(
-              cell,
-              state,
-              part,
-              id
-            );
+            "arm/tool/")) for (part in TORCH_PARTS) checkApart(cell,
+            state,
+            part,
+            id);
         }
         for (part in TORCH_PARTS) for (other in fixed) checkApart(cell, state, part, other);
       } catch (error:Dynamic) {
@@ -682,7 +634,8 @@ class RobotWelderChecks {
   public static function checkApart(cell:WeldingCell, state:AssemblyState, a:String, b:String):Void {
     var volume = 0.0;
     if (clearance != null) volume = clearance.volume(cell, state, "Robot welder", a, b);
-    else PosedParts.scope(parts -> {volume = parts.volume(cell, state, "Robot welder", a, b);
+    else PosedParts.scope(parts -> {
+      volume = parts.volume(cell, state, "Robot welder", a, b);
     });
     if (volume > 1e-3) throw '$a hits $b: ${Math.round(volume)} mm³';
   }
@@ -737,9 +690,8 @@ class CellAccess implements WeldAccess {
     this.state = state;
     this.ready = ready;
     limits = [for (spec in cell.arm.specs) {
-      lower:spec.lower, upper:spec.upper
-    }
-    ];
+      lower: spec.lower, upper: spec.upper
+    }];
     moving = [for (entry in cell.components()) if (StringTools.startsWith(entry.id, "arm/")) entry.id];
     moving.push("feeder");
     fixed = ["table", "source", "cylinder", "clamp", "fixtureNear", "fixtureFar"].concat(cell.weldment().members);
@@ -762,16 +714,15 @@ class CellAccess implements WeldAccess {
       var where =
         '${Math.round(fraction * 100)}% along, ${Math.round(out)} mm out, at ${Math.round(target.x)}, ${Math.round(target.y)}, ${Math.round(target.z)}';
       var found:Null<Array<Float>> = null;
-      for (seed in RobotWelderChecks.seeds(ready)) if (found == null) found = machinekit.robot.ToolAxisReach.solve(
-        state,
+      for (seed in RobotWelderChecks.seeds(ready)) if (found == null) found =
+        machinekit.robot.ToolAxisReach.solve(state,
         RobotWelderChecks.JOINTS,
         limits,
         target,
         {x: wire.x, y: wire.y, z: wire.z},
         seed,
         "arm/tool/torch",
-        "tcp"
-      );
+        "tcp");
       if (found == null) {
         result = 'out of reach of the torch ($where)';
         continue;
@@ -782,19 +733,15 @@ class CellAccess implements WeldAccess {
           var tool = RobotWelderChecks.TORCH_PARTS.indexOf(id) >= 0;
           if (!tool) for (other in fixed) RobotWelderChecks.checkApart(cell, state, id, other);
           if (!tool && !StringTools.startsWith(id, RobotWelderPreview.TOOL_PREFIX
-            + "/")) for (part in RobotWelderChecks.TORCH_PARTS) RobotWelderChecks.checkApart(
-              cell,
-              state,
-              part,
-              id
-            );
+            + "/")) for (part in RobotWelderChecks.TORCH_PARTS) RobotWelderChecks.checkApart(cell,
+            state,
+            part,
+            id);
         }
-        for (part in RobotWelderChecks.TORCH_PARTS) for (other in fixed) RobotWelderChecks.checkApart(
-          cell,
+        for (part in RobotWelderChecks.TORCH_PARTS) for (other in fixed) RobotWelderChecks.checkApart(cell,
           state,
           part,
-          other
-        );
+          other);
       } catch (error:Dynamic) {
         result = 'the arm or torch hits the cell ($where): $error';
       }

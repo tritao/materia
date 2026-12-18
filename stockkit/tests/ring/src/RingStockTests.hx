@@ -12,11 +12,10 @@ class RingStockTests {
     assertions++;
     if (!value) throw message;
   }
-  static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) <= tolerance,
-    '$message: $a versus $b'
-  );
-  static function rejects(f:Void -> Void, message:String):Void {
+  static function near(a:Float, b:Float, tolerance:Float,
+      message:String):Void check(Math.isFinite(a) && Math.abs(a - b) <= tolerance,
+    '$message: $a versus $b');
+  static function rejects(f:Void->Void, message:String):Void {
     var failed = false;
     try f() catch (_:Dynamic) failed = true;
     check(failed, message);
@@ -25,11 +24,9 @@ class RingStockTests {
     check(a.length == b.length, "same number of intervals");
     for (i in 0...a.length) {
       check(a[i].lo == b[i].lo && a[i].hi == b[i].hi, "identical angular endpoints");
-      check(
-        a[i].loGash == b[i].loGash
+      check(a[i].loGash == b[i].loGash
         && a[i].hiGash == b[i].hiGash && a[i].loPass == b[i].loPass && a[i].hiPass == b[i].hiPass,
-        "identical provenance"
-      );
+        "identical provenance");
     }
   }
   public static function run():Void {
@@ -60,28 +57,31 @@ class RingStockTests {
     check(mesh.vertexCount > 0 && mesh.triangleCount > 0, "ring contour");
     check(mesh.positions.length == mesh.vertexCount * 12, "position stream");
     check(mesh.indices.length == mesh.triangleCount * 12, "index stream");
-    check(
-      mesh.normals.length == mesh.positions.length && mesh.colors.length == mesh.vertexCount * 4,
-      "normal/color streams"
-    );
+    check(mesh.normals.length == mesh.positions.length && mesh.colors.length == mesh.vertexCount * 4,
+      "normal/color streams");
     stock.dispose();
     peer.restore(shot);
     identical(before, peer.circle(2, 0));
     shot.dispose();
     shot.dispose();
-    rejects(() -> {peer.restore(shot);
+    rejects(() -> {
+      peer.restore(shot);
     }, "closed snapshot rejected");
     var saved = peer.circle(0, 0);
-    rejects(() -> {peer.cutRegion([new RingCut(0, 0, 1, 0, 1, 0, 0), new RingCut(0, 3, 2, 0, 1, 0, 0)]);
+    rejects(() -> {
+      peer.cutRegion([new RingCut(0, 0, 1, 0, 1, 0, 0), new RingCut(0, 3, 2, 0, 1, 0, 0)]);
     }, "invalid batch rejected");
     identical(saved, peer.circle(0, 0));
-    rejects(() -> {peer.cutRegion([new RingCut(-1, 0, 1, 0, 1, 0, 0)]);
+    rejects(() -> {
+      peer.cutRegion([new RingCut(-1, 0, 1, 0, 1, 0, 0)]);
     }, "negative indices rejected");
     peer.dispose();
     peer.dispose();
-    rejects(() -> {peer.circle(0, 0);
+    rejects(() -> {
+      peer.circle(0, 0);
     }, "disposed stock rejected");
-    rejects(() -> {new RingGrid(0, 1, 0, 1, 0.1, 0.1);
+    rejects(() -> {
+      new RingGrid(0, 1, 0, 1, 0.1, 0.1);
     }, "zero inner radius rejected");
     gearChecks();
     Sys.println('RingStockTests: $assertions assertions passed');
@@ -101,12 +101,10 @@ class RingStockTests {
       var atPitch = RingGearTarget.create(g, spec);
       var intervals = atPitch.circle(0, 0), angle = 0.0;
       for (span in intervals) angle += span.hi - span.lo;
-      near(
-        angle * spec.pitchRadius(),
+      near(angle * spec.pitchRadius(),
         spec.teeth * spec.pitchToothThickness(),
         1e-9,
-        "pitch-circle tooth thickness oracle"
-      );
+        "pitch-circle tooth thickness oracle");
       var difference = blank.compare(spec);
       check(difference.leftoverVolume() > 0, "blank has leftover between teeth");
       near(difference.gougeVolume(), 0, 1e-12, "blank contains ideal gear");
@@ -129,10 +127,8 @@ class RingStockTests {
     }
     var faceGrid = new RingGrid(19.99, 20.01, -1, 3, 1, 1);
     var shortGear = RingGearTarget.create(faceGrid, new GearSpec(1, 40, 2, new Involute(alpha)));
-    check(
-      shortGear.circle(0, 0).length == 0 && shortGear.circle(0, 3).length == 0,
-      "target excludes circles outside face"
-    );
+    check(shortGear.circle(0, 0).length == 0 && shortGear.circle(0, 3).length == 0,
+      "target excludes circles outside face");
     check(shortGear.circle(0,
       1).length > 0 && shortGear.circle(0, 2).length > 0, "target includes circles within face");
     shortGear.dispose();

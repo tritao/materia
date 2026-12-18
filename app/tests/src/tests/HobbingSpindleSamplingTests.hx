@@ -18,9 +18,9 @@ class HobbingSpindleSamplingTests {
   public static function run():Void {
     checks = 0;
     var config:SceneArtifactHobbing = {
-      module:1, teeth:40, width:4, pressureAngle:20 * Math.PI / 180, starts:1, gashes:4,
-      outside:32, length:40, wall:0.6, radialStep:0.5, axialStep:1, tolerance:0.001,
-      feed:5, cuttingSpeed:300, axes:["X", "Y", "Z", "A", "B", "C"], stock:"stock", controllerHz:4000
+      module: 1, teeth: 40, width: 4, pressureAngle: 20 * Math.PI / 180, starts: 1, gashes: 4,
+      outside: 32, length: 40, wall: 0.6, radialStep: 0.5, axialStep: 1, tolerance: 0.001,
+      feed: 5, cuttingSpeed: 300, axes: ["X", "Y", "Z", "A", "B", "C"], stock: "stock", controllerHz: 4000
     };
     var stock = new HobbingStock(config, [0.0, 0, 0]);
     try {

@@ -12,13 +12,11 @@ class Relationship implements Observable {
 
   private var propertyValues:Map<String, TypedProperty>;
 
-  public function new(
-    document:Document,
-    id:RelationshipId,
-    typeName:String,
-    source:ElementReference,
-    target:ElementReference
-  ) {
+  public function new(document:Document,
+      id:RelationshipId,
+      typeName:String,
+      source:ElementReference,
+      target:ElementReference) {
     if (typeName == null
       || StringTools.trim(typeName) == "") throw new ParametricError("relationship type name must not be empty");
     if (source == null || target == null) throw new ParametricError("relationship endpoints must not be null");

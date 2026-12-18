@@ -50,47 +50,37 @@ class TendingControllers extends MachineAssembly {
     reach = TendingReachLayout.certified(this.production);
     var infeed = [for (tray in reach.trays) if (tray.id == "infeedTray") tray][0];
     var outfeed = [for (tray in reach.trays) if (tray.id == "outfeedTray") tray][0];
-    infeedTray = new PartTray(
-      this.production.rows,
+    infeedTray = new PartTray(this.production.rows,
       this.production.columns,
       BenchMill.STOCK_WIDTH,
       BenchMill.STOCK_DEPTH,
       infeed.pitchX,
-      infeed.pitchY
-    );
-    outfeedTray = new PartTray(
-      this.production.rows,
+      infeed.pitchY);
+    outfeedTray = new PartTray(this.production.rows,
       this.production.columns,
       BenchMill.STOCK_WIDTH,
       BenchMill.STOCK_DEPTH,
       outfeed.pitchX,
-      outfeed.pitchY
-    );
+      outfeed.pitchY);
     cellTable = new TendingCellTable(reach.tableWidth, reach.tableDepth, reach.tableTop, reach.tableOffset);
     var infeedBlanks = new MachineAssembly();
     infeedBlanks.group("Material handling");
     for (slot in infeed.slots) {
       var local = AssemblyFrames.compose(AssemblyFrames.inverse(infeed.frame), slot.frame);
-      infeedBlanks.addComponent(
-        'blank-${slot.name.substr(5)}',
+      infeedBlanks.addComponent('blank-${slot.name.substr(5)}',
         new TendingBlank(BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, BenchMill.STOCK_HEIGHT),
-        local
-      );
-      infeedBlanks.addComponent(
-        slot.name + "-present",
+        local);
+      infeedBlanks.addComponent(slot.name + "-present",
         new DigitalSensor("presence"),
-        TendingReach.presenceHeadFrame(local)
-      );
+        TendingReach.presenceHeadFrame(local));
     }
     var outfeedSensors = new MachineAssembly();
     outfeedSensors.group("Material handling");
     for (slot in outfeed.slots) {
       var local = AssemblyFrames.compose(AssemblyFrames.inverse(outfeed.frame), slot.frame);
-      outfeedSensors.addComponent(
-        slot.name + "-present",
+      outfeedSensors.addComponent(slot.name + "-present",
         new DigitalSensor("presence"),
-        TendingReach.presenceHeadFrame(local)
-      );
+        TendingReach.presenceHeadFrame(local));
     }
     arm = new CobotArm(reach.cls, TendingReach.tendingTool());
     include("mill", mill);
@@ -106,16 +96,12 @@ class TendingControllers extends MachineAssembly {
     include("arm", arm, reach.armPlacement);
     addMemberConnector("armRiser", "armSeat", TendingCellRiser.armSeatFrame(arm, riserPose, reach.armPlacement));
     addMate("arm-riser", "fixed", "armRiser", "armSeat", "arm/baseFlange", "floor");
-    addComponent(
-      "robotController",
-      new RobotController(
-        arm.modules.length,
-        cncNames.length + fieldSensorCount,
-        robotNames.length,
-        DualArmGripperTool.VALVE_COIL_OUTPUTS
-      ),
-      AssemblyFrames.translation(baseX + 350, baseY, 0)
-    );
+    addComponent("robotController",
+      new RobotController(arm.modules.length,
+      cncNames.length + fieldSensorCount,
+      robotNames.length,
+      DualArmGripperTool.VALVE_COIL_OUTPUTS),
+      AssemblyFrames.translation(baseX + 350, baseY, 0));
     group("Infeed");
     include(infeed.id, infeedTray, infeed.frame);
     include("infeed", infeedBlanks, infeed.frame);
@@ -137,33 +123,27 @@ class TendingControllers extends MachineAssembly {
     }
     group("Cell reference");
     addComponent("floorMarker", new MillPanel(100, 100, 2, "steel"), AssemblyFrames.translation(-1000, -1000, 0));
-    for (index in 0...arm.modules.length) connectPorts(
-      'robot-axis${index + 1}',
+    for (index in 0...arm.modules.length) connectPorts('robot-axis${index + 1}',
       "robotController",
       'axis${index + 1}',
       'arm/driver${index + 1}',
-      "bus"
-    );
+      "bus");
     connectPorts("robot-gripper-a-close-coil", "robotController", "valve1", "arm/tool/valveA", "coilA");
     connectPorts("robot-gripper-a-open-coil", "robotController", "valve2", "arm/tool/valveA", "coilB");
     connectPorts("robot-gripper-b-close-coil", "robotController", "valve3", "arm/tool/valveB", "coilA");
     connectPorts("robot-gripper-b-open-coil", "robotController", "valve4", "arm/tool/valveB", "coilB");
     connectPorts("robot-gripper-air", "mill/airManifold", "out3", "arm", "compressedAir");
     connectPorts(RobotInterfaceChannels.CNC_READY, "mill/cncController", "output1", "robotController", "input1");
-    for (index in 1...cncNames.length) connectPorts(
-      cncNames[index],
+    for (index in 1...cncNames.length) connectPorts(cncNames[index],
       "mill/cncController",
       'output${index + 1}',
       "robotController",
-      'input${index + 1}'
-    );
-    for (index in 0...robotNames.length) connectPorts(
-      robotNames[index],
+      'input${index + 1}');
+    for (index in 0...robotNames.length) connectPorts(robotNames[index],
       "robotController",
       'output${index + 1}',
       "mill/cncController",
-      'input${mill.fieldInputCount + index + 1}'
-    );
+      'input${mill.fieldInputCount + index + 1}');
   }
 
   public static function preview():Bytes {
@@ -210,8 +190,8 @@ class TendingControllerChecks {
     var sceneDefinition = scene.assemblyDefinition;
     if (sceneDefinition == null) throw "Tending cell has no assembly definition";
     if (scene.controllers == null || scene.controllers.length != 2 || scene.signals == null
-      || scene.signals.length != RobotInterfaceChannels.cncOutputs().length + RobotInterfaceChannels
-      .robotRequests().length) throw "Tending cell needs two controllers and every robot-interface signal wire";
+      || scene.signals.length != RobotInterfaceChannels.cncOutputs().length + RobotInterfaceChannels.robotRequests()
+      .length) throw "Tending cell needs two controllers and every robot-interface signal wire";
     if (scene.robotTools == null || scene.robotTools.length != 2) throw "Tending cell must save both mounted grippers";
     for (tool in scene.robotTools) if (tool.kind != "gripper" || tool.gripper == null
       || tool.sensor == null) throw "Each tending gripper needs physical jaw limits and feedback";
@@ -231,11 +211,9 @@ class TendingControllerChecks {
         "mill/vise-open", "mill/vise-clamped", "mill/stock-present"]) if (control.sensors.indexOf(sensor)
         < 0) throw 'Cabinet input wiring did not own sensor "$sensor"';
     }
-    var infeedStockIds = [for (item in materia
-      .assembly.AssemblyDefinitionFlattener.flatten(sceneDefinition).occurrences) if (StringTools.startsWith(
-        item.id,
-        "infeed/blank-"
-      )) item.id];
+    var infeedStockIds = [for (item in materia.assembly.AssemblyDefinitionFlattener.flatten(sceneDefinition)
+      .occurrences) if (StringTools.startsWith(item.id,
+      "infeed/blank-")) item.id];
     var tendingJob = scene.machining;
     var fixedViseStock = [for (item in materia.assembly
       .AssemblyDefinitionFlattener.flatten(sceneDefinition).occurrences) if (item.id == "mill/mill/stock") item.id];
@@ -251,19 +229,14 @@ class TendingControllerChecks {
       "arm/tool/valveA/coilB", "arm/tool/valveB/coilA", "arm/tool/valveB/coilB"]) if (robot.channels.indexOf(channel)
       < 0) throw 'Robot cabinet must own gripper coil "$channel"';
     if (robot.joints.filter(joint -> StringTools.endsWith(joint,
-      "gripperA/jaw-left-slide")).length != 1 || robot.joints.filter(joint -> StringTools.endsWith(
-        joint,
-        "gripperB/jaw-left-slide"
-      )).length != 1) throw "Robot cabinet must own both gripper cylinder joints";
+      "gripperA/jaw-left-slide")).length != 1 || robot.joints.filter(joint -> StringTools.endsWith(joint,
+      "gripperB/jaw-left-slide")).length != 1) throw "Robot cabinet must own both gripper cylinder joints";
     PartTrayChecks.run();
     if (sceneDefinition.occurrences.filter(item -> StringTools.startsWith(item.id,
-      "infeed/blank-")).length != 6 || robot.sensors.filter(sensor -> StringTools.startsWith(
-        sensor,
-        "infeed/"
-      ) || StringTools.startsWith(
-        sensor,
-        "outfeed/"
-      )).length != 12) throw "Tending cell needs six free infeed blank identities and one presence input per tray slot";
+      "infeed/blank-")).length != 6 || robot.sensors.filter(sensor -> StringTools.startsWith(sensor,
+      "infeed/") || StringTools.startsWith(sensor,
+      "outfeed/")).length != 12)
+      throw "Tending cell needs six free infeed blank identities and one presence input per tray slot";
     var sensor = "mill/door-closed";
     mill.sensors.remove(sensor);
     robot.sensors.push(sensor);
@@ -292,27 +265,24 @@ class TendingControllerChecks {
     if (cellDefinition == null) throw "Tending cell layout preview has no assembly definition";
     if (cell.cellTable.bankWidth != layout.tableWidth
       || cell.cellTable.depth != layout.tableDepth || cell.cellTable.topHeight != layout.tableTop
-      || cellDefinition.occurrences.filter(item -> StringTools.startsWith(
-        item.id,
-        "cellTable/"
-      )).length != 378) throw "Both tray banks need complete extrusion tables with tops, rails, brackets and feet";
+      || cellDefinition.occurrences.filter(item -> StringTools.startsWith(item.id,
+      "cellTable/")).length != 378)
+      throw "Both tray banks need complete extrusion tables with tops, rails, brackets and feet";
     var state = new AssemblyState(cellDefinition, cellScene.assemblyState);
     var baseFloor = state.worldConnector("arm/baseFlange", "floor");
     var expectedFloor = TendingCellRiser.armFloorFrame(cell.arm, layout.armPlacement);
     if (!sameFrame(baseFloor,
       expectedFloor)) throw "Tending cell riser seat differs from the reach-study arm placement";
     var baseFlange = state.worldPose("arm/baseFlange");
-    if (!sameFrame(baseFlange, layout
-      .armBaseFlange)) throw "Tending cell base-flange frame differs from the fixed mount used by its reach study";
+    if (!sameFrame(baseFlange, layout.armBaseFlange))
+      throw "Tending cell base-flange frame differs from the fixed mount used by its reach study";
     var model = new AssemblyModel("mm");
     cell.addTo(model, "");
     if (owners.keys().hasNext() == false) throw "Tending cell has no moving joints";
   }
 
-  static function sameFrame(
-    first:materia.assembly.AssemblyRecord.AssemblyFrame,
-    second:materia.assembly.AssemblyRecord.AssemblyFrame
-  ):Bool {
+  static function sameFrame(first:materia.assembly.AssemblyRecord.AssemblyFrame,
+      second:materia.assembly.AssemblyRecord.AssemblyFrame):Bool {
     var dot = first.qx * second.qx + first.qy * second.qy + first.qz * second.qz + first.qw * second.qw;
     return Math.abs(first.x - second.x) <= 1e-6
       && Math.abs(first.y - second.y) <= 1e-6 && Math.abs(first.z - second.z) <= 1e-6 && 1 - Math.abs(dot) <= 1e-9;

@@ -25,19 +25,15 @@ class SceneSession {
   }
 
   /** Creates a session using the headless resource and command executor. */
-  public static function createHeadless():SceneSession return new SceneSession(
-    Scene.create(),
+  public static function createHeadless():SceneSession return new SceneSession(Scene.create(),
     SceneRenderer.createHeadless(),
-    new SceneView()
-  );
+    new SceneView());
 
   /** Creates a session attached to an externally owned GPU renderer. */
-  public static function create(renderer:Renderer):SceneSession return new SceneSession(
-    Scene.create(),
+  public static function create(renderer:Renderer):SceneSession return new SceneSession(Scene.create(),
     SceneRenderer.create(renderer.nativeHandle()),
     new SceneView(),
-    renderer
-  );
+    renderer);
 
   public function scene():Scene {
     ensureLive();
@@ -68,23 +64,19 @@ class SceneSession {
 
   /** Performs a synchronous pixel pick against one immutable frame. */
   public function pickPixel(frame:SceneFrame,
-    width:Int, height:Int, x:Int, y:Int):PickResult return renderer().pickPixel(
-      frame.sceneSnapshot(),
-      width,
-      height,
-      x,
-      y
-    );
+      width:Int, height:Int, x:Int, y:Int):PickResult return renderer().pickPixel(frame.sceneSnapshot(),
+    width,
+    height,
+    x,
+    y);
 
   /** Starts an asynchronous pixel pick against one immutable frame. */
   public function pickPixelAsync(frame:SceneFrame,
-    width:Int, height:Int, x:Int, y:Int):PickRequest return renderer().pickPixelAsync(
-      frame.sceneSnapshot(),
-      width,
-      height,
-      x,
-      y
-    );
+      width:Int, height:Int, x:Int, y:Int):PickRequest return renderer().pickPixelAsync(frame.sceneSnapshot(),
+    width,
+    height,
+    x,
+    y);
 
   public function dispose():Void {
     if (disposed) return;

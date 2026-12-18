@@ -33,11 +33,9 @@ class Pose2 {
   public function integrate(twist:Twist2, durationSeconds:Float):Pose2 {
     if (twist == null || !Math.isFinite(durationSeconds)
       || durationSeconds < 0.0) throw "Pose2 integration requires a finite non-negative duration";
-    return integrateDisplacement(
-      twist.linear * durationSeconds,
+    return integrateDisplacement(twist.linear * durationSeconds,
       twist.angular * durationSeconds,
-      twist.lateral * durationSeconds
-    );
+      twist.lateral * durationSeconds);
   }
 
   /** Integrates body-frame forward/lateral displacement and heading change exactly. */

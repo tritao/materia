@@ -33,10 +33,10 @@ class UnifiedHobberTests {
     if (args.length > 2 && args[2] != "cutting") throw "Expected optional scenario selection: cutting";
     var cuttingOnly = args.length > 2;
 
-    var data = args.length > 0 ? SceneArtifact.decode(sys.io.File.getBytes(args[0])) : {
-      var machine = new FlexsplineHobber(new gearkit.GearSpec(1, 40, 4, new gearkit.Involute(20 * Math.PI / 180)), 4);
-      var fit = HobberCell.build(machine);
-      HobberScenePresentation.build(fit.assembly, machine, fit.shell.layout.stroke, true);
+    var data = args.length > 0 ? SceneArtifact.decode(sys.io.File.getBytes(args[0])) : {var machine =
+      new FlexsplineHobber(new gearkit.GearSpec(1, 40, 4, new gearkit.Involute(20 * Math.PI / 180)), 4);
+    var fit = HobberCell.build(machine);
+    HobberScenePresentation.build(fit.assembly, machine, fit.shell.layout.stroke, true);
     };
     var definition = data.assemblyDefinition, motion = data.machineMotion;
     if (definition == null || motion == null || motion.enclosureGuard == null) throw "Guarded hobber scene required";
@@ -59,19 +59,24 @@ class UnifiedHobberTests {
       var robot = @:privateAccess player.robot;
       var hobJoint = (@:privateAccess player.indices)[4];
       var spindle = toolpathkit.motion.SpindleDriveBinding.resolve(robot.blueprint, hobJoint);
-      check(spindle.drive.joint != hobJoint, "Playback regression uses a belt-coupled spindle, with no velocity drive on B");
+      check(spindle.drive.joint != hobJoint,
+        "Playback regression uses a belt-coupled spindle, with no velocity drive on B");
       Sys.println("HOBBER_SPINDLE_BINDING " + haxe.Json.stringify({
         spindle: robot.model.joints[hobJoint].id,
         drive: robot.model.joints[spindle.drive.joint].id,
         radiansPerSpeedUnit: spindle.radiansPerSpeedUnit
       }));
       Sys.stdout().flush();
-      if (Sys.getEnv("HOBBER_TRACE") == "1") for (index in [hobJoint, spindle.drive.joint, (@:privateAccess player.indices)[5]]) {
+      if (Sys.getEnv("HOBBER_TRACE") == "1") for (index in [
+        hobJoint,
+        spindle.drive.joint,
+        (@:privateAccess player.indices)[5]
+      ]) {
         var joint = robot.blueprint.joints[index];
         Sys.println("HOBBER_DRIVE " + haxe.Json.stringify({
-          id:robot.model.joints[index].id, passive:joint.passive, maxEffort:joint.maxEffort, maxRate:joint.maxRate,
-          stiffness:joint.servoStiffness, damping:joint.servoDamping, inertia:joint.reflectedInertia,
-          positionLoopHz:joint.positionLoopRate
+          id: robot.model.joints[index].id, passive: joint.passive, maxEffort: joint.maxEffort, maxRate: joint.maxRate,
+          stiffness: joint.servoStiffness, damping: joint.servoDamping, inertia: joint.reflectedInertia,
+          positionLoopHz: joint.positionLoopRate
         }));
       }
       var stages:Map<String, Bool> = [];
@@ -83,24 +88,22 @@ class UnifiedHobberTests {
           if (Sys.getEnv("HOBBER_TRACE") == "1" && ticks % 10000 == 0) {
             var observation = robot.robot.snapshot(), status = guard.status();
             Sys.println("HOBBER_SCENARIO " + haxe.Json.stringify({
-              ticks:ticks, stage:player.scenarioStage, initialized:status.initialized,
-              phase:status.phase, axesStill:status.axesStandstill, spindleStill:status.spindleStandstill,
-              positions:[for (i in (@:privateAccess player.indices)) observation.positions.get(i)],
-              velocities:[for (i in (@:privateAccess player.indices)) observation.velocities.get(i)],
-              motorPosition:observation.positions.get(spindle.drive.joint), motorVelocity:observation.velocities.get(spindle.drive.joint),
-              motorEffort:observation.efforts.get(spindle.drive.joint)
+              ticks: ticks, stage: player.scenarioStage, initialized: status.initialized,
+              phase: status.phase, axesStill: status.axesStandstill, spindleStill: status.spindleStandstill,
+              positions: [for (i in (@: privateAccess player.indices)) observation.positions.get(i)],
+              velocities: [for (i in (@: privateAccess player.indices)) observation.velocities.get(i)],
+              motorPosition: observation.positions.get(spindle.drive.joint),
+              motorVelocity: observation.velocities.get(spindle.drive.joint),
+              motorEffort: observation.efforts.get(spindle.drive.joint)
             }));
             Sys.stdout().flush();
           }
           var s = guard.status();
-          if (player.cutStarted && !player.cutCompleted) check(
-            s.closed && s.locked,
-            "Cutting always requires measured closed/locked feedback"
-          );
-          if (player.scenarioStage == "loading" || player.scenarioStage == "unloading") check(
-            s.open && !s.locked && s.axesStandstill && s.spindleStandstill,
-            "Transfer requires measured open/unlocked and standstill"
-          );
+          if (player.cutStarted && !player.cutCompleted) check(s.closed && s.locked,
+            "Cutting always requires measured closed/locked feedback");
+          if (player.scenarioStage == "loading" || player.scenarioStage == "unloading") check(s.open && !s.locked
+            && s.axesStandstill && s.spindleStandstill,
+            "Transfer requires measured open/unlocked and standstill");
         }
         Sys.println(label + " " + haxe.Json.stringify({
           stage: player.scenarioStage,
@@ -112,8 +115,9 @@ class UnifiedHobberTests {
           seconds: player.elapsed,
           syncArcsec: player.syncError * 648000 / Math.PI,
           tangentialForce: player.stock.forces.maxTangential,
-          linearAxesMm: [for (axis in 0...3) (robot.robot.snapshot().positions.get((@:privateAccess player.indices)[axis])
-            + (@:privateAccess player.offsets)[axis]) * 1000],
+          linearAxesMm: [for (axis in 0...3)
+            (robot.robot.snapshot().positions.get((@: privateAccess player.indices)[axis])
+            + (@: privateAccess player.offsets)[axis]) * 1000],
           spindlePosition: robot.robot.snapshot().positions.get(hobJoint),
           spindleVelocity: robot.robot.snapshot().velocities.get(hobJoint)
         }));
@@ -127,10 +131,8 @@ class UnifiedHobberTests {
           && player.syncError <= 2 * tableEncoders[0].resolution(), label + " stays within two table encoder quanta");
       }
       complete("Cutting from initially open doors");
-      check(
-        stages.exists("securing") && stages.exists("cutting"),
-        "Automatic cut closes the initial open door before cutting"
-      );
+      check(stages.exists("securing") && stages.exists("cutting"),
+        "Automatic cut closes the initial open door before cutting");
       if (!cuttingOnly) {
         simulation.selectHobbingScenario(project, "idle");
         for (i in 0...3000) simulation.step();
@@ -139,14 +141,10 @@ class UnifiedHobberTests {
         simulation.selectHobbingScenario(project, "loading");
         stages.clear();
         complete("Load, cut and unload");
-        for (stage in ["parking", "loading", "cutting", "unloading"]) check(
-          stages.exists(stage),
-          "Full cycle includes " + stage
-        );
-        check(
-          player.headRetracted && player.cutCompleted && guard.status().open,
-          "Full cycle retracts and opens before unloading"
-        );
+        for (stage in ["parking", "loading", "cutting", "unloading"]) check(stages.exists(stage),
+          "Full cycle includes " + stage);
+        check(player.headRetracted && player.cutCompleted && guard.status().open,
+          "Full cycle retracts and opens before unloading");
         check(player.sleeveMeshUploads == 1, "Both scenarios share one cached sleeve mesh");
         simulation.selectHobbingScenario(project, "cutting");
         guard.setBoundaryClear(false);
@@ -168,16 +166,26 @@ class UnifiedHobberTests {
     var rows:Array<{key:String, parent:String, label:String, group:Bool}> = [];
     var groups:Array<{key:String, label:String, path:String, count:Int, shown:Int}> = [];
     function visit(key:String, parent:String):Void {
-      rows.push({key:key, parent:parent, label:tree.visibilityLabel(key), group:tree.isGroup(key)});
+      rows.push({key: key, parent: parent, label: tree.visibilityLabel(key), group: tree.isGroup(key)});
       var group = tree.groupInfo(key);
-      if (group != null) groups.push({key:key, label:group.label, path:group.path, count:group.count, shown:group.shown});
+      if (group != null) groups.push({
+        key: key,
+        label: group.label,
+        path: group.path,
+        count: group.count,
+        shown: group.shown
+      });
       for (i in 0...tree.childCount(key)) visit(tree.childKeyAt(key, i), key);
     }
     visit("scene", "");
     var presentation = project.presentation;
-    var views = presentation == null ? [] : [for (view in presentation.views) {id:view.id, label:view.label}];
+    var views = presentation == null ? [] : [for (view in presentation.views) {id: view.id, label: view.label}];
     sys.FileSystem.createDirectory(directory);
-    sys.io.File.saveContent(directory + "/hobber-ui-tree.json", haxe.Json.stringify({tree:rows, groups:groups, views:views}, null, "  "));
+    sys.io.File.saveContent(directory + "/hobber-ui-tree.json", haxe.Json.stringify({
+      tree: rows,
+      groups: groups,
+      views: views
+    }, null, "  "));
     Sys.println('HOBBER_UI_TREE ${rows.length} rows, ${groups.length} groups, ${views.length} views: $directory/hobber-ui-tree.json');
   }
 }

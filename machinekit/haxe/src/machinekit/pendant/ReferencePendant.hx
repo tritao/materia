@@ -29,12 +29,10 @@ class ReferencePendant {
       new PlacedPart("axis", PartPresets.rotarySwitch(12), side * 39.0, 80.0),
       new PlacedPart("step", PartPresets.rotarySwitch(3), side * 8.0, 80.0),
       new PlacedPart("estop", PartPresets.xb2Es542(), side * -32.0, 80.0),
-      new PlacedPart(
-        "display",
+      new PlacedPart("display",
         PartPresets.oled242().driven(PendantDisplaySignals.SOURCE, owner.profile, displayBindings(owner)),
         0.0,
-        37.0
-      ),
+        37.0),
       new PlacedPart("f1", lit(PartPresets.pushButton16(), "f1", owner), side * -40.5, 1.5),
       new PlacedPart("f2", lit(PartPresets.pushButton16(), "f2", owner), side * -13.5, 1.5),
       new PlacedPart("f3", lit(PartPresets.pushButton16(), "f3", owner), side * 13.5, 1.5),
@@ -44,14 +42,12 @@ class ReferencePendant {
       new PlacedPart("stop", lit(PartPresets.pushButton16("red"), "stop", owner), side * 13.5, -25.5),
       new PlacedPart("wheel", PartPresets.yumoIsm6045(), 0.0, -70.0)
     ];
-    return new PanelLayout(
-      dimensions.width,
+    return new PanelLayout(dimensions.width,
       dimensions.height,
       dimensions.thickness,
       dimensions.wall,
       dimensions.depth,
-      controls
-    );
+      controls);
   }
 
   /** The joint of `joint` on the part `part`, as the assembly names it: its group, the part, then the joint. */
@@ -97,22 +93,18 @@ class ReferencePendant {
   public static function assembly(?pendantCase:PendantCase):MachineAssembly {
     if (pendantCase == null) pendantCase = ReferencePendant.pendantCase();
     var made:PendantCase = pendantCase;
-    var assembly = PanelAssemblyBuilder.build(
-      made.face,
+    var assembly = PanelAssemblyBuilder.build(made.face,
       Recorded(b -> PendantCaseDocument.recordPlate(b, made)),
       Recorded(b -> PendantCaseDocument.recordShell(b, made)),
       [new PanelExtra("board", new PendantBoard(made.face, b -> PendantCaseDocument.recordBoard(b, made)))],
       groups(),
-      made.hardware()
-    );
+      made.hardware());
     PendantBoard.wire(assembly, pendantCase.face, groups(), "case/board");
     return assembly;
   }
 
   /** The case for the reference layout, or for the same controls on a case of another size. */
   public static function pendantCase(?size:PendantSize, leftHanded:Bool = false,
-    ?machine:PendantMachine):PendantCase return PendantCase.plan(
-    layout(size, leftHanded, machine),
-    leftHanded
-  );
+      ?machine:PendantMachine):PendantCase return PendantCase.plan(layout(size, leftHanded, machine),
+    leftHanded);
 }

@@ -32,14 +32,12 @@ class GearMeasurement {
 
   public static function fromRings(rings:GearRings, s:GearSpec, ?inspection:GearInspection):GearMeasurement {
     var assumed = inspection == null, p = s.profile();
-    if (inspection == null) inspection = new GearInspection(
-      s,
-      p.rootJoinRadius() + s.sign() * 0.01 * Math.abs(p.tipJoinRadius() - p.rootJoinRadius())
-    );
+    if (inspection == null) inspection = new GearInspection(s,
+      p.rootJoinRadius() + s.sign() * 0.01 * Math.abs(p.tipJoinRadius() - p.rootJoinRadius()));
     if (inspection.spec != s) throw "inspection settings belong to another GearSpec";
     var out = new GearMeasurement(s, inspection), cfg = inspection;
-    if (assumed) out
-      .warnings.push("Profile control radius assumed from geometric root; specify active profile for ISO assessment");
+    if (assumed) out.warnings
+      .push("Profile control radius assumed from geometric root; specify active profile for ISO assessment");
     if (cfg.profileCutoff == 0 || cfg.helixCutoff == 0) out.warnings.push("Unfiltered diagnostic assessment");
     var rs = rings.radii(), zs = rings.axialPositions();
     validateAxis(rs, "radius");
@@ -66,7 +64,9 @@ class GearMeasurement {
       var found:Array<Float> = [], used:Map<Int, Bool> = [], h = half(rs[ri]);
       for (t in 0...s.teeth) for (f in 0...2) {
         var nominal = Math.PI / 2 + t * tau / s.teeth + (f == 0 ? -h : h),
-          best = Math.POSITIVE_INFINITY, index = -1, delta = 0.0;
+          best = Math.POSITIVE_INFINITY,
+          index = -1,
+          delta = 0.0;
         var angle = nominal - tau * Math.floor(nominal / tau), left = 0, right = ends.length;
         while (left < right) {
           var mid = (left + right) >> 1;
@@ -141,7 +141,8 @@ class GearMeasurement {
         }
         for (t in 0...s.teeth) {
           var a = out.ballCentres[t], b = out.ballCentres[(t + Std.int(s.teeth / 2)) % s.teeth];
-          out.dimensionsOverBalls.push(Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2)) + s.sign() * 2 * ball);
+          out.dimensionsOverBalls.push(Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2)) + s.sign() * 2
+            * ball);
         }
         out.values.set("Fr", range(out.radialMeasurements) * 1000);
       } else out.warnings.push("Runout reconstruction (Annex E.5) is defined for involute teeth only; Fr not measured");
@@ -150,10 +151,10 @@ class GearMeasurement {
     if (covers(rs, rlo, rhi) && covers(zs, cfg.profileZ, cfg.profileZ)) {
       var amin = Math.min(cfg.rollStart, cfg.rollEnd), amax = Math.max(cfg.rollStart, cfg.rollEnd);
       for (u in rolls) if (u >= amin && u <= amax) out.profileSourcePoints++;
-      var rtip = p.profileCoordinate(cfg.tipFormRadius), start = Math.min(cfg.rollStart, rtip), end = Math.max(
-        cfg.rollStart,
-        rtip
-      );
+      var rtip = p.profileCoordinate(cfg.tipFormRadius),
+        start = Math.min(cfg.rollStart, rtip),
+        end = Math.max(cfg.rollStart,
+          rtip);
       var count = Std.int(Math.max(151, out.profileSourcePoints + 2));
       var xs = [for (i in 0...count) start + (end - start) * i / (count - 1)];
       var data = [for (u in xs) at(p.radiusAtCoordinate(u), cfg.profileZ)];
@@ -223,7 +224,7 @@ class GearMeasurement {
     return a - tau * Math.floor((a + Math.PI) / tau);
   }
   static function covers(a:Array<Float>,
-    lo:Float, hi:Float):Bool return a[0] <= lo + 1e-10 && a[a.length - 1] >= hi - 1e-10;
+      lo:Float, hi:Float):Bool return a[0] <= lo + 1e-10 && a[a.length - 1] >= hi - 1e-10;
   static function bracket(a:Array<Float>, v:Float):Int {
     if (!covers(a, v, v)) throw "cannot extrapolate an unmeasured ring";
     if (a.length == 1) return 0;

@@ -56,16 +56,13 @@ private class BendCurveBounds {
   function value(fraction:Float):Float {
     var point = segment.point(fraction);
     if (point.x < -1e-8
-      || point.x > zone.allowance + 1e-8 || point.y < -1e-8 || point.y > zone.width + 1e-8) throw new SheetDiagnosis(
-        "sheet.bend-material-domain",
-        "Developed bend boundary lies outside its nominal strip",
-        ["bend:" + zone.id]
-      );
-    return component(zone.point(
-      Math.max(0, Math.min(1, point.x / zone.allowance)),
+      || point.x > zone.allowance + 1e-8 || point.y < -1e-8
+      || point.y > zone.width + 1e-8) throw new SheetDiagnosis("sheet.bend-material-domain",
+      "Developed bend boundary lies outside its nominal strip",
+      ["bend:" + zone.id]);
+    return component(zone.point(Math.max(0, Math.min(1, point.x / zone.allowance)),
       Math.max(0, Math.min(zone.width, point.y)),
-      depth
-    ));
+      depth));
   }
   function visit(first:Float, last:Float, a:Float, b:Float, level:Int):Void {
     var midpoint = (first + last) / 2;
@@ -74,11 +71,9 @@ private class BendCurveBounds {
     maximum = Math.max(maximum, center);
     var error = curvature * (last - first) * (last - first) / 8;
     if (Math.min(a, b) - error >= minimum - EPS && Math.max(a, b) + error <= maximum + EPS) return;
-    if (level >= 50) throw new SheetDiagnosis(
-      "sheet.bend-bounds-precision",
+    if (level >= 50) throw new SheetDiagnosis("sheet.bend-bounds-precision",
       "Could not bound the mapped bend curve at requested precision",
-      ["bend:" + zone.id]
-    );
+      ["bend:" + zone.id]);
     visit(first, midpoint, a, center, level + 1);
     visit(midpoint, last, center, b, level + 1);
   }

@@ -53,22 +53,19 @@ class ValidationReport {
    * distance and required clearance of the named pair, when, and over which
    * segment. Object ids are -1 when the world names bodies only.
    */
-  public function setCollision(
-    status:Int,
-    method:Int,
-    distance:Float,
-    required:Float,
-    timeSeconds:Float,
-    segmentStart:Float,
-    segmentEnd:Float,
-    resolutionNs:Int64,
-    nameA:String,
-    nameB:String,
-    objectA:Int = -1,
-    objectB:Int = -1
-  ):Void {
-    var result = TrajectoryCore.mk_report_set_collision(
-      native,
+  public function setCollision(status:Int,
+      method:Int,
+      distance:Float,
+      required:Float,
+      timeSeconds:Float,
+      segmentStart:Float,
+      segmentEnd:Float,
+      resolutionNs:Int64,
+      nameA:String,
+      nameB:String,
+      objectA:Int = -1,
+      objectB:Int = -1):Void {
+    var result = TrajectoryCore.mk_report_set_collision(native,
       status,
       method,
       distance,
@@ -80,8 +77,7 @@ class ValidationReport {
       objectA,
       objectB,
       utf8(nameA),
-      utf8(nameB)
-    );
+      utf8(nameB));
     if (result
       != TrajectoryCoreConstants.MK_OK) throw 'validationReport.setCollision failed with MotionKit error $result';
     collision = ValidationCheck.fromNative(native.get_collision());
@@ -116,15 +112,13 @@ class ValidationReport {
 
   /** Summarizes each check without treating sampled coverage as a proof. */
   public function guarantees():ValidationGuarantees {
-    return new ValidationGuarantees(
-      guarantee(TrajectoryCoreConstants.MK_CHECK_POSITION),
+    return new ValidationGuarantees(guarantee(TrajectoryCoreConstants.MK_CHECK_POSITION),
       guarantee(TrajectoryCoreConstants.MK_CHECK_VELOCITY),
       guarantee(TrajectoryCoreConstants.MK_CHECK_ACCELERATION),
       guarantee(TrajectoryCoreConstants.MK_CHECK_JERK),
       guarantee(TrajectoryCoreConstants.MK_CHECK_CONTINUITY),
       guarantee(TrajectoryCoreConstants.MK_CHECK_TASK_SPACE),
-      guaranteeOf(collision)
-    );
+      guaranteeOf(collision));
   }
 
   function guarantee(index:Int):ValidationGuarantee return guaranteeOf(checks[index]);
@@ -148,18 +142,16 @@ class ValidationCheck {
   public final tolerance:Float;
   public final resolutionNs:Int64;
 
-  public function new(
-    status:Int,
-    joint:Int,
-    derivativeOrder:Int,
-    method:Int,
-    value:Float,
-    timeSeconds:Float,
-    limit:Float,
-    margin:Float,
-    tolerance:Float,
-    resolutionNs:Int64
-  ) {
+  public function new(status:Int,
+      joint:Int,
+      derivativeOrder:Int,
+      method:Int,
+      value:Float,
+      timeSeconds:Float,
+      limit:Float,
+      margin:Float,
+      tolerance:Float,
+      resolutionNs:Int64) {
     this.status = status;
     this.joint = joint;
     this.derivativeOrder = derivativeOrder;
@@ -172,8 +164,7 @@ class ValidationCheck {
     this.resolutionNs = resolutionNs;
   }
 
-  public static function fromNative(native:mk_validation_check):ValidationCheck return new ValidationCheck(
-    native.get_status(),
+  public static function fromNative(native:mk_validation_check):ValidationCheck return new ValidationCheck(native.get_status(),
     native.get_joint(),
     native.get_derivative_order(),
     native.get_method(),
@@ -182,8 +173,7 @@ class ValidationCheck {
     native.get_limit(),
     native.get_margin(),
     native.get_tolerance(),
-    native.get_resolution_ns()
-  );
+    native.get_resolution_ns());
 }
 
 /** The pair and segment a clearance check names; object ids are -1 when unknown. */
@@ -205,7 +195,7 @@ class CollisionPairRecord {
   }
 
   public static function fromNative(native:mk_collision_pair):CollisionPairRecord {
-    function text(read:Int -> Int):String {
+    function text(read:Int->Int):String {
       var bytes = new haxe.io.BytesBuffer();
       for (index in 0...TrajectoryCoreConstants.MK_ASSUMPTION_LENGTH) {
         var code = read(index);
@@ -215,13 +205,11 @@ class CollisionPairRecord {
       return bytes.getBytes().toString();
     }
     var a:Int = native.get_object_a(), b:Int = native.get_object_b();
-    return new CollisionPairRecord(
-      a == -1 ? -1 : a,
+    return new CollisionPairRecord(a == -1 ? -1 : a,
       b == -1 ? -1 : b,
       native.get_segment_start(),
       native.get_segment_end(),
       text(i -> native.get_name_a(i)),
-      text(i -> native.get_name_b(i))
-    );
+      text(i -> native.get_name_b(i)));
   }
 }

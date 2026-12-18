@@ -17,19 +17,26 @@ class SpindleHousing extends MachineComponent {
   public static inline final CLAMP_TO = Bt30SpindleData.CLAMP_TO;
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hobbing.spindle-housing", parameters(), v -> new SpindleHousing(v))
-      .versioned(2).numbered(_ -> Bt30SpindleData.DESIGNATION)
-      .procured(_ -> Buy("RobotDigg", "2049 option A", "MAS BT30"))
-      // What a replacement cartridge must match: the MAS BT30 taper, the 80 mm housing it clamps in, at least its speed.
-      .requiring(_ -> [machinekit.component.Procurement.ProcurementCodec.choice("taper", "MAS BT30"),
-        machinekit.component.Procurement.ProcurementCodec.requirement("outsideDiameter", "mm", null, null, Bt30SpindleData.OUTSIDE),
-        machinekit.component.Procurement.ProcurementCodec.requirement("maximumSpeed", "rpm", Bt30SpindleData.MAX_RPM)]));
+    return recipe.get(
+      () -> new ComponentType("machinekit.hobbing.spindle-housing", parameters(), v -> new SpindleHousing(v))
+        .versioned(2).numbered(_ -> Bt30SpindleData.DESIGNATION)
+        .procured(_ -> Buy("RobotDigg", "2049 option A",
+        "MAS BT30")) // What a replacement cartridge must match: the MAS BT30 taper, the 80 mm housing it clamps in, at least its speed.
+        .requiring(_ -> [
+          machinekit.component.Procurement.ProcurementCodec.choice("taper", "MAS BT30"),
+          machinekit.component.Procurement.ProcurementCodec.requirement("outsideDiameter", "mm", null, null,
+            Bt30SpindleData.OUTSIDE),
+          machinekit.component.Procurement.ProcurementCodec.requirement("maximumSpeed", "rpm", Bt30SpindleData.MAX_RPM)
+        ])
+    );
   }
   public static function catalog():machinekit.catalog.Catalog<ComponentValues> return Bt30SpindleData.catalog();
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
-    v.setToken("source", Bt30SpindleData.SOURCE + "; verified: D80, BT30, 6000 rpm, HTD5M, 7008+7006. ASSUMED: axial geometry, registers, mass, runout and belt-load allowance; linked NT30 drawing not used.");
-    super(Bt30SpindleData.DESIGNATION, "RobotDigg D80 BT30 belt spindle, 6000 rpm (axial envelope assumed)", "steel", false, v);
+    v.setToken("source", Bt30SpindleData.SOURCE
+      + "; verified: D80, BT30, 6000 rpm, HTD5M, 7008+7006. ASSUMED: axial geometry, registers, mass, runout and belt-load allowance; linked NT30 drawing not used.");
+    super(Bt30SpindleData.DESIGNATION, "RobotDigg D80 BT30 belt spindle, 6000 rpm (axial envelope assumed)", "steel",
+      false, v);
     if (parameterNumber("outside") != Bt30SpindleData.OUTSIDE || parameterNumber("height") != Bt30SpindleData.GAUGE_Z)
       throw "BT30 spindle envelope differs from the selected purchase configuration";
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -48,7 +55,9 @@ class SpindleHousing extends MachineComponent {
     // included bearing interface: an air gap would sever the support graph.
     return Solids.cut(Solids.union([
       Solids.named(Part.cylinderSpan(Bt30SpindleData.OUTSIDE / 2, 0, Bt30SpindleData.GAUGE_Z), "body"),
-      Solids.named(Part.cylinderSpan(Bt30SpindleData.FLANGE_DIAMETER / 2, Bt30SpindleData.FLANGE_FROM, Bt30SpindleData.GAUGE_Z), "flange")
-    ]), [Solids.named(Part.cylinderSpan(Bt30SpindleData.ROTOR_DIAMETER / 2, -1, Bt30SpindleData.GAUGE_Z + 1), "rotor-bore")]);
+      Solids.named(Part.cylinderSpan(Bt30SpindleData.FLANGE_DIAMETER / 2, Bt30SpindleData.FLANGE_FROM,
+        Bt30SpindleData.GAUGE_Z), "flange")
+    ]), [Solids.named(Part.cylinderSpan(Bt30SpindleData.ROTOR_DIAMETER / 2, -1, Bt30SpindleData.GAUGE_Z + 1),
+      "rotor-bore")]);
   }
 }

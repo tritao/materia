@@ -9,14 +9,14 @@ class BoxAlgebra {
   static inline final PLANE_EPSILON = 1e-9;
   public static function intersection(a:Box3, b:Box3):Null<Box3> {
     var x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), z = Math.max(a.z, b.z);
-    var w = Math.min(a.x + a.width, b.x + b.width) - x, d = Math.min(a.y + a.depth, b.y + b.depth) - y, h = Math.min(
-      a.z + a.height,
-      b.z + b.height
-    ) - z;
+    var w = Math.min(a.x + a.width, b.x + b.width) - x,
+      d = Math.min(a.y + a.depth, b.y + b.depth) - y,
+      h = Math.min(a.z + a.height,
+        b.z + b.height) - z;
     return w > PLANE_EPSILON && d > PLANE_EPSILON && h > PLANE_EPSILON ? {
-      x:x, y:y, z:z, width:w, depth:d, height:h
+      x: x, y: y, z: z, width: w, depth: d, height: h
     }
-    :null;
+      : null;
   }
 
   public static function difference(a:Box3, b:Box3):Array<Box3> {
@@ -60,25 +60,20 @@ class BoxAlgebra {
   public static function groups(boxes:Array<Box3>):Array<Array<Box3>> {
     var remaining = boxes.copy(), out:Array<Array<Box3>> = [];
     remaining.sort((a,
-      b) -> a.z != b.z ? Reflect.compare(a.z, b.z) : a.y != b.y ? Reflect.compare(a.y, b.y) : Reflect.compare(
-        a.x,
-        b.x
-      ));
+      b) -> a.z != b.z ? Reflect.compare(a.z, b.z) : a.y != b.y ? Reflect.compare(a.y, b.y) : Reflect.compare(a.x,
+      b.x));
     function connected(a:Box3, b:Box3):Bool {
       var x = Math.min(a.x + a.width,
-        b.x + b.width) - Math.max(a.x, b.x), y = Math.min(a.y + a.depth, b.y + b.depth) - Math.max(
-          a.y,
-          b.y
-        ), z = Math.min(
-          a.z + a.height,
-          b.z + b.height
-        ) - Math.max(
-          a.z,
-          b.z
-        );
+        b.x + b.width) - Math.max(a.x, b.x),
+        y = Math.min(a.y + a.depth, b.y + b.depth) - Math.max(a.y,
+          b.y),
+        z = Math.min(a.z + a.height,
+          b.z + b.height) - Math.max(a.z,
+          b.z);
       return x >= -1e-7
         && y >= -1e-7 && z >= -1e-7 && ((x > 1e-7 ? 1 : 0) + (y > 1e-7 ? 1 : 0) + (z > 1e-7 ? 1 : 0) >= 2);
-    } while (remaining.length > 0) {
+    }
+    while (remaining.length > 0) {
       var first = remaining.shift();
       if (first == null) throw "Cannot group a missing box";
       var group = [first], changed = true;
@@ -170,12 +165,12 @@ class BoxAlgebra {
 
   public static function remove(boxes:Array<Box3>, cut:Box3):Array<Box3> return subtract(boxes, [cut]);
 
-  public static function material(body:Array<CastingPrism>, features:Array<CastingFeature>):Array<Box3> return
-    materialLess(body, CastingCavities.derive(body, features));
+  public static function material(body:Array<CastingPrism>,
+      features:Array<CastingFeature>):Array<Box3> return materialLess(body, CastingCavities.derive(body, features));
 
   /** The envelope less `cavities`, each of which must be a box cavity (`CastingCavities.supportsBoxes`). */
   public static function materialLess(body:Array<CastingPrism>,
-    cavities:Array<CastingCavities.FinishedCastingCavity>):Array<Box3> {
+      cavities:Array<CastingCavities.FinishedCastingCavity>):Array<Box3> {
     // Validate cavities before the envelope, preserving the source feature in diagnostics.
     var cuts = [for (c in cavities) for (b in CastingCavities.boxes(c)) b];
     var region:Array<Box3> = [];
@@ -267,15 +262,11 @@ class BoxAlgebra {
       boxes = [for (b in coalesce([for (v in boxes) fromLimits(v)])) limits(b)];
       if (boxes.length < best.length) best = boxes;
     }
-    if (Math.abs(volume([for (v in best) fromLimits(v)]) - volume([for (v in input) fromLimits(v)])) > Math.max(
-      1e-6,
-      volume([for (v in input) fromLimits(v)]) * 1e-10
-    )) throw "Casting cell compaction changed volume";
+    if (Math.abs(volume([for (v in best) fromLimits(v)]) - volume([for (v in input) fromLimits(v)])) > Math.max(1e-6,
+      volume([for (v in input) fromLimits(v)]) * 1e-10)) throw "Casting cell compaction changed volume";
     return best;
   }
 
-  public static function compact(input:Array<Box3>):Array<Box3> return [for (b in compactLimits([for (v in subtract(
-    input,
-    []
-  )) limits(v)])) fromLimits(b)];
+  public static function compact(input:Array<Box3>):Array<Box3> return [for (b in compactLimits([for (v in subtract(input,
+    [])) limits(v)])) fromLimits(b)];
 }

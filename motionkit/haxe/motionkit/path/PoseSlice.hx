@@ -5,11 +5,9 @@ class PoseSlice implements PosePrimitive implements PosePositionBound {
   public function positionErrorBound(control:Array<Array<Float>>, start:Float, end:Float):Float {
     if (!Std.isOfType(source, PosePositionBound)) return Math.POSITIVE_INFINITY;
     var low = Math.min(to, Math.max(from, from + start)), high = Math.min(to, Math.max(from, from + end));
-    return high <= low ? Math.POSITIVE_INFINITY : (cast source : PosePositionBound).positionErrorBound(
-      control,
+    return high <= low ? Math.POSITIVE_INFINITY : (cast source:PosePositionBound).positionErrorBound(control,
       low,
-      high
-    );
+      high);
   }
   public final source:PosePrimitive;
   public final from:Float;

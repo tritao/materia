@@ -15,8 +15,8 @@ class EnvelopeTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) <= tolerance, '$message: $a versus $b (tol $tolerance)');
+  static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(Math.isFinite(a)
+    && Math.abs(a - b) <= tolerance, '$message: $a versus $b (tol $tolerance)');
 
   public static function run():Void {
     rigid();

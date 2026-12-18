@@ -27,8 +27,8 @@ class RobotOnlyRecoveryTests {
           simulation.step();
           if (mission.failure != null) break;
         }
-        if (mission.failure == null || mission.alarmCode != MissionAlarmCode
-          .EmergencyStop) throw 'Robot-only stop must fail with the emergency alarm: ${mission.failure}, alarm ${mission.alarmCode}';
+        if (mission.failure == null || mission.alarmCode != MissionAlarmCode.EmergencyStop)
+          throw 'Robot-only stop must fail with the emergency alarm: ${mission.failure}, alarm ${mission.alarmCode}';
         var completed = mission.completed, step = mission.stepIndex;
         if (!simulation.retryMission()) throw "Robot-only mission must accept local retry";
         for (_ in 0...20) {

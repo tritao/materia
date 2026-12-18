@@ -16,7 +16,7 @@ import kinematicskit.KinematicSnapshot;
 /** The arm plans the free bit position without commanding the process-owned slide or spindle. */
 class ScrewdriverArmKinematics {
   public static function create(model:RobotModel,
-    root:LinkId, tcp:FrameId, feedId:JointId, spindleId:JointId):Manipulator {
+      root:LinkId, tcp:FrameId, feedId:JointId, spindleId:JointId):Manipulator {
     var feed:Null<Joint> = null, spindle:Null<Joint> = null, tip:Null<Frame> = null;
     for (joint in model.joints) {
       if (joint.id == feedId) feed = joint;
@@ -62,14 +62,12 @@ class ScrewdriverArmKinematics {
   }
 
   /** Rebuild the free-bit planning frame at the measured shaft phase, without commanding either process coordinate. */
-  public static function atSpindle(
-    model:RobotModel,
-    root:LinkId,
-    tcp:FrameId,
-    feedId:JointId,
-    spindleId:JointId,
-    shaft:Float
-  ):Manipulator {
+  public static function atSpindle(model:RobotModel,
+      root:LinkId,
+      tcp:FrameId,
+      feedId:JointId,
+      spindleId:JointId,
+      shaft:Float):Manipulator {
     if (!Math.isFinite(shaft)) throw "Screwdriver planning needs a finite measured spindle position";
     var feeds = [for (joint in model.joints) if (joint.id == feedId) joint];
     var frames = [for (frame in model.frames) if (frame.id == Std.string(tcp) + ":uncompressed") frame];

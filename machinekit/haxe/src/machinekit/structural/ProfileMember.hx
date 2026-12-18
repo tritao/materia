@@ -15,8 +15,8 @@ import machinekit.structural.FrameAssembly.StructuralProfile;
 /** Cut structural stock along local +Z. Hollow sections retain their actual material and mass. */
 class ProfileMember extends MachineComponent {
   /** Cut stock lies along its length (+Z), whatever the cut. */
-  override public function presentationView():Null<machinekit.component.ComponentView
-    > return machinekit.component.ComponentView.lengthAlongZ();
+  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component
+    .ComponentView.lengthAlongZ();
 
   public final profile:StructuralProfile;
   public final length:Float;
@@ -48,16 +48,13 @@ class ProfileMember extends MachineComponent {
       ComponentRecipeSupport.length("height", 40),
       ComponentRecipeSupport.length("length", 100),
       ComponentRecipeSupport.optionalText("section")
-    ], v -> {var section = v.optionalToken("section");
-    return new ProfileMember(
-      TSlotExtrusion.forSystem(
-        v.token("system"),
+    ], v -> {
+      var section = v.optionalToken("section");
+      return new ProfileMember(TSlotExtrusion.forSystem(v.token("system"),
         v.number("width"),
         v.number("height"),
-        section == null ? null : DrawingExtrusionProfile.fromText(section)
-      ),
-      v.number("length")
-    );
+        section == null ? null : DrawingExtrusionProfile.fromText(section)),
+        v.number("length"));
     }).numbered(v -> {
       var section = v.optionalToken("section");
       var prefix = section == null
@@ -69,17 +66,15 @@ class ProfileMember extends MachineComponent {
 
   /** Section-defined members such as slotted plates; exact lines/arcs/holes travel with the assembly. */
   public static function drawingRecipeType():ComponentType {
-    return drawingRecipe.get(() -> new ProfileMemberRecipeType(
-      "machinekit.structural.drawing-profile-member",
+    return drawingRecipe.get(() -> new ProfileMemberRecipeType("machinekit.structural.drawing-profile-member",
       [
         ComponentRecipeSupport.text("section", DrawingExtrusionProfile.defaultSectionText()),
         ComponentRecipeSupport.length("length", 100)
       ],
-      v -> new ProfileMember(DrawingExtrusionProfile.fromText(v.token("section")), v.number("length"))
-    ).numbered(v -> {
-      var section = DrawingExtrusionProfile.fromText(v.token("section"));
-      return 'DRAWN-${section.sectionId}-L${Dimension.format(v.number("length"))}' + materialSuffix(v);
-    }).procured(_ -> Buy(null, null, null)));
+      v -> new ProfileMember(DrawingExtrusionProfile.fromText(v.token("section")), v.number("length"))).numbered(v -> {
+        var section = DrawingExtrusionProfile.fromText(v.token("section"));
+        return 'DRAWN-${section.sectionId}-L${Dimension.format(v.number("length"))}' + materialSuffix(v);
+      }).procured(_ -> Buy(null, null, null)));
   }
 
   static function materialSuffix(v:ComponentValues):String return v.token("material") == "steel" ? ""
@@ -145,7 +140,7 @@ class ProfileMember extends MachineComponent {
 
 /** Saved values retain section geometry; identity keys use a compact digest of that payload. */
 private class ProfileMemberRecipeType extends ComponentType {
-  public function new(id:String, inputs:Array<ComponentParameter>, build:ComponentValues -> MachineComponent) {
+  public function new(id:String, inputs:Array<ComponentParameter>, build:ComponentValues->MachineComponent) {
     super(id, inputs, build, true, true);
   }
   function compact(values:ComponentValues):ComponentValues {

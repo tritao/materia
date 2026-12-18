@@ -3,13 +3,11 @@ package motionkit.path;
 /** Straight TCP move. Rotation-to-length weight is metres per radian. */
 class PoseLine implements PosePrimitive implements PosePositionBound {
   public function positionErrorBound(control:Array<Array<Float>>,
-    from:Float, to:Float):Float return HermitePositionBound.of(
-      this,
-      control,
-      from,
-      to,
-      0.0
-    );
+      from:Float, to:Float):Float return HermitePositionBound.of(this,
+    control,
+    from,
+    to,
+    0.0);
   public final start:PoseWaypoint;
   public final end:PoseWaypoint;
   public final policy:OrientationPolicy;
@@ -18,7 +16,7 @@ class PoseLine implements PosePrimitive implements PosePositionBound {
   final pathLength:Float;
 
   public function new(start:PoseWaypoint,
-    end:PoseWaypoint, policy:OrientationPolicy, rotationWeight:Float, feed:Float) {
+      end:PoseWaypoint, policy:OrientationPolicy, rotationWeight:Float, feed:Float) {
     if (start == null || end == null || policy == null) throw "Pose line needs endpoints and orientation policy";
     if (!Math.isFinite(rotationWeight) || rotationWeight <= 0.0
       || !Math.isFinite(feed) || feed <= 0.0) throw "Pose line requires positive finite rotation weight and feed";
@@ -42,29 +40,25 @@ class PoseLine implements PosePrimitive implements PosePositionBound {
   public function derivativesAt(distance:Float):PoseDerivatives {
     if (!Math.isFinite(distance) || distance < 0 || distance > pathLength) throw "Pose-line distance outside segment";
     var angular = PoseMath.angularRates(start.pose, end.pose, distance / pathLength, policy, pathLength);
-    return new PoseDerivatives(
-      [
-        (end.pose.x - start.pose.x) / pathLength,
-        (end.pose.y - start.pose.y) / pathLength,
-        (end.pose.z - start.pose.z) / pathLength
-      ],
+    return new PoseDerivatives([
+      (end.pose.x - start.pose.x) / pathLength,
+      (end.pose.y - start.pose.y) / pathLength,
+      (end.pose.z - start.pose.z) / pathLength
+    ],
       angular.first,
       [0.0, 0.0, 0.0],
-      angular.second
-    );
+      angular.second);
   }
 
   public function waypointAt(distance:Float):PoseWaypoint {
     if (!Math.isFinite(distance) || distance < 0.0 || distance > pathLength) throw "Pose-line distance outside segment";
     var t = distance / pathLength;
-    return PoseMath.interpolate(
-      start,
+    return PoseMath.interpolate(start,
       end,
       t,
       policy,
       start.pose.x + t * (end.pose.x - start.pose.x),
       start.pose.y + t * (end.pose.y - start.pose.y),
-      start.pose.z + t * (end.pose.z - start.pose.z)
-    );
+      start.pose.z + t * (end.pose.z - start.pose.z));
   }
 }

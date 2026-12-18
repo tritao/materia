@@ -30,16 +30,14 @@ class EncoderFinding {
   public final steps:Float;
   public final timeSeconds:Float;
 
-  public function new(
-    kind:EncoderFindingKind,
-    encoder:String,
-    joint:String,
-    motor:String,
-    error:Float,
-    bound:Float,
-    steps:Float,
-    timeSeconds:Float
-  ) {
+  public function new(kind:EncoderFindingKind,
+      encoder:String,
+      joint:String,
+      motor:String,
+      error:Float,
+      bound:Float,
+      steps:Float,
+      timeSeconds:Float) {
     this.kind = kind;
     this.encoder = encoder;
     this.joint = joint;
@@ -173,16 +171,14 @@ class EncoderMonitor {
         }
         steps = Math.abs(error) * ratio / (2.0 * Math.PI / cast(motor.drive, StepperDrive).fullStepsPerRevolution);
       }
-      findings.push(new EncoderFinding(
-        stepper ? EncoderFindingKind.LostSteps : EncoderFindingKind.FollowingError,
+      findings.push(new EncoderFinding(stepper ? EncoderFindingKind.LostSteps : EncoderFindingKind.FollowingError,
         encoder.id,
         encoder.joint,
         motor.id,
         error,
         bound[index],
         steps,
-        timeSeconds
-      ));
+        timeSeconds));
     }
   }
 
@@ -190,7 +186,7 @@ class EncoderMonitor {
   public function faults():Bool return findings.length > 0;
 
   /** The path error a load-side (or any) encoder has measured so far: its latest, worst and RMS error against the command, in joint units. */
-  public function pathError(encoderId:String): {last: Float, peak: Float, rms: Float} {
+  public function pathError(encoderId:String):{last:Float, peak:Float, rms:Float} {
     for (index in 0...readings.length) if (readings[index].encoder.id == encoderId) return {
       last: lastError[index],
       peak: peakError[index],

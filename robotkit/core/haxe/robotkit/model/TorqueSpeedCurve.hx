@@ -23,10 +23,9 @@ class TorqueSpeedCurve {
   }
 
   /** The same torque up to `maxSpeed`, then nothing: how a drive with only two numbers behaves. */
-  public static function flat(torque:Float, maxSpeed:Float):TorqueSpeedCurve return new TorqueSpeedCurve(
-    [0.0, maxSpeed],
-    [torque, torque]
-  );
+  public static function flat(torque:Float,
+      maxSpeed:Float):TorqueSpeedCurve return new TorqueSpeedCurve([0.0, maxSpeed],
+    [torque, torque]);
 
   /** Torque available at `speed`, in either direction. */
   public function torqueAt(speed:Float):Float {
@@ -65,15 +64,12 @@ class TorqueSpeedCurve {
   public static function unflatten(values:Array<Float>):TorqueSpeedCurve {
     if (values == null || values.length == 0
       || values.length % 2 != 0) throw "A flattened torque-speed curve needs speed and torque pairs";
-    return new TorqueSpeedCurve(
-      [for (index in 0...Std.int(values.length / 2)) values[2 * index]],
-      [for (index in 0...Std.int(values.length / 2)) values[2 * index + 1]]
-    );
+    return new TorqueSpeedCurve([for (index in 0...Std.int(values.length / 2)) values[2 * index]],
+      [for (index in 0...Std.int(values.length / 2)) values[2 * index + 1]]);
   }
 
   /** A copy with every speed multiplied by `factor`, for a change of the coordinate's units. */
-  public function scaledSpeeds(factor:Float):TorqueSpeedCurve return new TorqueSpeedCurve(
-    [for (speed in speeds) speed * factor],
-    torques
-  );
+  public function scaledSpeeds(factor:Float):TorqueSpeedCurve return new TorqueSpeedCurve([for (speed in speeds) speed
+    * factor],
+    torques);
 }

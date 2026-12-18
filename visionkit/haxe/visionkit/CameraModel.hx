@@ -17,20 +17,18 @@ class CameraModel {
   public final p2:Float;
   public final k3:Float;
 
-  public function new(
-    width:Int,
-    height:Int,
-    fx:Float,
-    fy:Float,
-    cx:Float,
-    cy:Float,
-    distortionModel:Int = 0,
-    k1:Float = 0,
-    k2:Float = 0,
-    p1:Float = 0,
-    p2:Float = 0,
-    k3:Float = 0
-  ) {
+  public function new(width:Int,
+      height:Int,
+      fx:Float,
+      fy:Float,
+      cx:Float,
+      cy:Float,
+      distortionModel:Int = 0,
+      k1:Float = 0,
+      k2:Float = 0,
+      p1:Float = 0,
+      p2:Float = 0,
+      k3:Float = 0) {
     if (width <= 0
       || height <= 0 || !Math.isFinite(fx) || !Math.isFinite(fy) || !Math.isFinite(cx) || !Math.isFinite(cy)
       || !Math.isFinite(k1) || !Math.isFinite(k2) || !Math.isFinite(p1) || !Math.isFinite(p2) || !Math.isFinite(k3)
@@ -68,8 +66,7 @@ class CameraModel {
   }
 
   public static function fromNative(n:vk_camera_model):CameraModel {
-    return new CameraModel(
-      n.get_width(),
+    return new CameraModel(n.get_width(),
       n.get_height(),
       n.get_fx(),
       n.get_fy(),
@@ -80,8 +77,7 @@ class CameraModel {
       n.get_k2(),
       n.get_p1(),
       n.get_p2(),
-      n.get_k3()
-    );
+      n.get_k3());
   }
 
   /** Projects metre points in the Materia camera frame into pixels. */
@@ -98,9 +94,8 @@ class CameraModel {
     var result = VisionKitNative.vk_project_points(native(), input);
     if (result.status != VkResult.Ok) throw 'Projection failed with VisionKit error ${result.status}';
     return [for (p in result.out_pixels) {
-      x:p.get_x(), y:p.get_y()
-    }
-    ];
+      x: p.get_x(), y: p.get_y()
+    }];
   }
 
   /** Returns unit rays in the Materia camera frame. */
@@ -116,17 +111,14 @@ class CameraModel {
     var result = VisionKitNative.vk_unproject_points(native(), input);
     if (result.status != VkResult.Ok) throw 'Unprojection failed with VisionKit error ${result.status}';
     return [for (p in result.out_rays) {
-      x:p.get_x(), y:p.get_y(), z:p.get_z()
-    }
-    ];
+      x: p.get_x(), y: p.get_y(), z: p.get_z()
+    }];
   }
 
   /** Object points are metres in the object's Materia frame. */
-  public function solvePnP(
-    objectPoints:Array<{x:Float, y:Float, z:Float}>,
-    pixels:Array<{x:Float, y:Float}>,
-    ippeSquare:Bool = false
-  ):PoseEstimate {
+  public function solvePnP(objectPoints:Array<{x:Float, y:Float, z:Float}>,
+      pixels:Array<{x:Float, y:Float}>,
+      ippeSquare:Bool = false):PoseEstimate {
     if (objectPoints == null || pixels == null
       || objectPoints.length != pixels.length || objectPoints.length < 4) throw "PnP requires matching points";
     var objects:Array<vk_point3> = [];

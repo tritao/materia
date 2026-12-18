@@ -40,7 +40,7 @@ class HumanCrouch {
 	 * for a clip that goes down, does something, and comes back up: its descent is the going-down part.
 	 */
   public static function measure(asset:AnimationAsset,
-    rig:HumanoidRig, clip:Int, toLowest:Bool = false):Null<HumanCrouch> {
+      rig:HumanoidRig, clip:Int, toLowest:Bool = false):Null<HumanCrouch> {
     if (clip < 0 || clip >= asset.clipNames.length) return null;
     var duration = asset.clipDurations[clip];
     var instance = new AnimationInstance(asset);
@@ -76,10 +76,8 @@ class HumanCrouch {
           moment = sample * 1.0;
           if (sample > 0) {
             var before = (heights[0] - heights[sample - 1]) / drop;
-            if (dropped > before + 1e-12) moment = sample - 1 + Math.max(
-              0.0,
-              Math.min(1.0, (depth - before) / (dropped - before))
-            );
+            if (dropped > before + 1e-12) moment = sample - 1 + Math.max(0.0,
+              Math.min(1.0, (depth - before) / (dropped - before)));
           }
           break;
         }

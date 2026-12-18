@@ -7,13 +7,11 @@ class ParameterExpressionChange implements DocumentChange {
   private final oldValue:Float;
   private final newValue:Float;
 
-  public function new(
-    parameter:NamedParameter,
-    oldExpression:Null<ParameterExpression>,
-    newExpression:Null<ParameterExpression>,
-    oldValue:Float,
-    newValue:Float
-  ) {
+  public function new(parameter:NamedParameter,
+      oldExpression:Null<ParameterExpression>,
+      newExpression:Null<ParameterExpression>,
+      oldValue:Float,
+      newValue:Float) {
     this.parameter = parameter;
     this.oldExpression = oldExpression;
     this.newExpression = newExpression;

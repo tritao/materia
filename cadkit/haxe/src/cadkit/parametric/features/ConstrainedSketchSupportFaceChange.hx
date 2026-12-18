@@ -11,12 +11,10 @@ class ConstrainedSketchSupportFaceChange implements DocumentChange {
   final beforeState:ReferenceState;
   final afterFingerprint:TopologyFingerprint;
 
-  public function new(
-    feature:ConstrainedSketchFeature,
-    beforeFingerprint:TopologyFingerprint,
-    beforeState:ReferenceState,
-    afterFingerprint:TopologyFingerprint
-  ) {
+  public function new(feature:ConstrainedSketchFeature,
+      beforeFingerprint:TopologyFingerprint,
+      beforeState:ReferenceState,
+      afterFingerprint:TopologyFingerprint) {
     this.feature = feature;
     this.beforeFingerprint = beforeFingerprint;
     this.beforeState = beforeState;

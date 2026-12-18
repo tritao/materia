@@ -14,10 +14,8 @@ class DhCustomFingers {
 
   public static function contact(left:Bool):Part return machinekit.robotics.OffsetFingerGeometry.contact(left);
   public static function make(left:Bool,
-    variant:String = "cnc-aluminium"):Part return new machinekit.robotics.OffsetGripperFinger(
-      left,
-      variant
-    ).geometry();
+      variant:String = "cnc-aluminium"):Part return new machinekit.robotics.OffsetGripperFinger(left,
+    variant).geometry();
   public static function blank():Part {
     return machinekit.robotics.OffsetFingerGeometry.blank();
   }
@@ -30,13 +28,11 @@ class DhCustomFingers {
         if (volumeOverlap(finger, stock) > 0.001) throw "Reoriented stock penetrates finger";
         if (Math.abs(finger.distance(stock) - (gap - 60) / 2) > 0.001) throw "Reoriented stock clearance changed";
         if (gap == 60) {
-          var area = bearingArea(
-            finger,
+          var area = bearingArea(finger,
             stock,
             new Vector(CENTRE_X + (left ? -30 : 30), 0, 0),
             Vector.X(),
-            left ? -1 : 1
-          );
+            left ? -1 : 1);
           if (Math.abs(area - expectedPatch) > 0.1) throw 'Reoriented stock contact $area != $expectedPatch mm2';
           Sys.println('Reoriented stock contact: $area mm2; no penetration');
         }
@@ -67,13 +63,11 @@ class DhCustomFingers {
     return area;
   }
   /** Verify supplier carriage contact, fastener clearance and stock approach. */
-  public static function check(
-    left:Shape,
-    right:Shape,
-    carriages:Array<Shape>,
-    fasteners:Array<Shape>,
-    variant:String = "cnc-aluminium"
-  ):Void {
+  public static function check(left:Shape,
+      right:Shape,
+      carriages:Array<Shape>,
+      fasteners:Array<Shape>,
+      variant:String = "cnc-aluminium"):Void {
     var sleeves:Array<Part> = [];
     for (side in [true, false]) for (part in new machinekit.robotics.OffsetGripperFinger(side,
       variant).compressionSleeves()) sleeves.push(part);
@@ -130,13 +124,11 @@ class DhCustomFingers {
             if (volumeOverlap(finger, stock.shape) > 0.001) throw 'Finger intrudes into blank at $gap mm gap';
             if (gap == 60) {
               var leftSide = finger == l;
-              var area = bearingArea(
-                finger,
+              var area = bearingArea(finger,
                 stock.shape,
                 new Vector(CENTRE_X + (leftSide ? -30 : 30), 0, 0),
                 Vector.X(),
-                leftSide ? -1 : 1
-              );
+                leftSide ? -1 : 1);
               Sys.println('Blank contact patch $area mm2 (zero penetration)');
               if (Math.abs(area - 400) > 0.1) throw "Wrong blank contact patch";
             }
@@ -158,12 +150,9 @@ class DhCustomFingers {
       var lever = 40 - MOUNT_Y;
       if (commanded * lever / 1000 > 7 || commanded * 13.2 / 1000 > 7
         || requiredPerJaw > commanded) throw "Finger load assumptions exceed the preliminary design budget";
-      Sys
-        .println('Custom fingers: 26–76 mm gap; 60 mm grip at 17 mm/jaw; blank $mass kg; required $requiredPerJaw N/jaw (mu=0.1, a=10 m/s2, factor=3)');
-      Sys
-        .println('Planning only: 80 N/jaw gives ${commanded*lever/1000} Nm at the mount; manufacturer finger-force derating remains unverified');
-      Sys
-        .println("Custom finger checks passed: mount contact, screw bearing seats, driver access, and blank grip/approach at four gaps");
+      Sys.println('Custom fingers: 26–76 mm gap; 60 mm grip at 17 mm/jaw; blank $mass kg; required $requiredPerJaw N/jaw (mu=0.1, a=10 m/s2, factor=3)');
+      Sys.println('Planning only: 80 N/jaw gives ${commanded*lever/1000} Nm at the mount; manufacturer finger-force derating remains unverified');
+      Sys.println("Custom finger checks passed: mount contact, screw bearing seats, driver access, and blank grip/approach at four gaps");
     } catch (error:Dynamic) {
       stock.close();
       throw error;

@@ -24,15 +24,13 @@ class SimulatedToolForceTorque implements SimulationStepObserver {
   final contactSamples:Array<Array<RobotContact>> = [];
   final wrenchSamples:Array<Wrench3> = [];
 
-  public function new(
-    simulation:Simulation,
-    runtime:RobotRuntime,
-    robotIndex:Int,
-    sensorLinkIndex:Int,
-    contactLinks:Array<Int>,
-    sensorId:String,
-    linkFromSensor:Transform3
-  ) {
+  public function new(simulation:Simulation,
+      runtime:RobotRuntime,
+      robotIndex:Int,
+      sensorLinkIndex:Int,
+      contactLinks:Array<Int>,
+      sensorId:String,
+      linkFromSensor:Transform3) {
     if (simulation == null || !simulation.supportsContactWrenches()
       || runtime == null || !simulation.ownsRobot(runtime) || robotIndex < 0 || sensorLinkIndex < 0
       || contactLinks == null || contactLinks.length == 0 || sensorId == null || sensorId.length == 0 || linkFromSensor
@@ -55,10 +53,8 @@ class SimulatedToolForceTorque implements SimulationStepObserver {
     // sampled time so it stays in the same epoch as the joint observation.
     var jointTime = runtime.jointObservation().sourceTimestampNs;
     var link = simulation.linkPose(robotIndex, sensorLinkIndex);
-    var worldLink = new Transform3(
-      new Vec3(link.position[0], link.position[1], link.position[2]),
-      new Quat(link.rotation[0], link.rotation[1], link.rotation[2], link.rotation[3])
-    );
+    var worldLink = new Transform3(new Vec3(link.position[0], link.position[1], link.position[2]),
+      new Quat(link.rotation[0], link.rotation[1], link.rotation[2], link.rotation[3]));
     var worldSensor = worldLink.compose(linkFromSensor);
     var forceWorld = Vec3.zero();
     var torqueWorldOrigin = Vec3.zero();
@@ -87,13 +83,11 @@ class SimulatedToolForceTorque implements SimulationStepObserver {
       contactSamples.shift();
       wrenchSamples.shift();
     }
-    runtime.publishSensorFrame(
-      sensorId,
+    runtime.publishSensorFrame(sensorId,
       [wrench.force.x, wrench.force.y, wrench.force.z, wrench.torque.x, wrench.torque.y, wrench.torque.z],
       nextSequence,
       jointTime,
-      runtime.sourceClockId
-    );
+      runtime.sourceClockId);
   }
 
   /** Contact snapshot that produced one recent force/torque acquisition. */

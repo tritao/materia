@@ -38,12 +38,10 @@ class EndEffectorCollisionOptions {
 
 /** Conservative per-member convex pieces in the robot flange frame. */
 class EndEffectorCollision {
-  public static function pieces(
-    effector:EndEffector,
-    ?state:AssemblyState,
-    ?options:EndEffectorCollisionOptions,
-    ?solved:EndEffectorSolvedContext
-  ):EndEffectorCollisionResult {
+  public static function pieces(effector:EndEffector,
+      ?state:AssemblyState,
+      ?options:EndEffectorCollisionOptions,
+      ?solved:EndEffectorSolvedContext):EndEffectorCollisionResult {
     if (effector == null) throw "End effector is required";
     var settings = options == null ? new EndEffectorCollisionOptions() : options;
     var context = solved == null ? effector.solve(state) : solved;
@@ -66,21 +64,17 @@ class EndEffectorCollision {
         throw error;
       }
       part.close();
-      var hull = ConvexHullVertices.enclosingFromMesh(
-        mesh.vertices,
+      var hull = ConvexHullVertices.enclosingFromMesh(mesh.vertices,
         mesh.vertexCount,
         0.1,
-        mesh.linearDeflection + 0.05
-      );
+        mesh.linearDeflection + 0.05);
       var vertices:Array<Float> = [];
       for (index in 0...Std.int(hull.vertices.length / 3)) {
         var at = index * 3;
-        var point = AssemblyFrames.transformPoint(
-          relative,
+        var point = AssemblyFrames.transformPoint(relative,
           hull.vertices[at],
           hull.vertices[at + 1],
-          hull.vertices[at + 2]
-        );
+          hull.vertices[at + 2]);
         var robot = EndEffectorFrames.pointYToZ(point.x, point.y, point.z);
         vertices.push(robot.x);
         vertices.push(robot.y);
@@ -97,10 +91,9 @@ class EndEffectorCollision {
         var diameter = diagonal(result[index].vertices);
         var shouldMerge = result.length > settings.maxPieces;
         if (!shouldMerge
-          && diameter < settings.minFeature) for (other in 0...result.length) if (other != index && boxDistance(
-            result[index].vertices,
-            result[other].vertices
-          ) <= settings.minFeature) shouldMerge = true;
+          && diameter < settings.minFeature) for (other in 0...result.length) if (other != index
+          && boxDistance(result[index].vertices,
+          result[other].vertices) <= settings.minFeature) shouldMerge = true;
         if (shouldMerge && diameter < size) {
           smallest = index;
           size = diameter;
@@ -146,7 +139,7 @@ class EndEffectorCollision {
     return Math.sqrt(squared);
   }
 
-  static function bounds(points:Array<Float>): {lo: Array<Float>, hi: Array<Float>} {
+  static function bounds(points:Array<Float>):{lo:Array<Float>, hi:Array<Float>} {
     var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var hi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (index in 0...points.length) {
@@ -159,9 +152,8 @@ class EndEffectorCollision {
 
   static function diagonal(points:Array<Float>):Float {
     var box = bounds(points);
-    return Math.sqrt(Math.pow(box.hi[0] - box.lo[0], 2) + Math.pow(box.hi[1] - box.lo[1], 2) + Math.pow(
-      box.hi[2] - box.lo[2],
-      2
-    ));
+    return Math.sqrt(Math.pow(box.hi[0] - box.lo[0], 2) + Math.pow(box.hi[1] - box.lo[1],
+      2) + Math.pow(box.hi[2] - box.lo[2],
+      2));
   }
 }

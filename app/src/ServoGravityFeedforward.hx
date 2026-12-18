@@ -33,16 +33,19 @@ class ServoGravityFeedforward implements SessionMember {
     var identity:Null<RobotRuntimeIdentity> = blueprint.identity;
     if (identity == null || model.floatingBase) return null;
     var driven:Array<Int> = [];
-    for (actuator in model.actuators) if (actuator.drive != null && actuator.drive.servo() != null) switch actuator.transmission {
+    for (actuator in model.actuators) if (actuator.drive != null
+      && actuator.drive.servo() != null) switch actuator.transmission {
       case SimpleTransmission(id, _, _):
         var index = identity.jointIndex(id);
         if (index >= 0 && blueprint.joints[index].servoStiffness > 0 && driven.indexOf(index) < 0) driven.push(index);
       case _:
     }
-    return driven.length == 0 ? null : new ServoGravityFeedforward(simulation, robotIndex, robot, model, blueprint, identity, driven);
+    return driven.length == 0 ? null : new ServoGravityFeedforward(simulation, robotIndex, robot, model, blueprint,
+      identity, driven);
   }
 
-  function new(simulation:Simulation, robotIndex:Int, robot:SimulatedRobot, model:RobotModel, blueprint:RobotRuntimeBlueprint,
+  function new(simulation:Simulation, robotIndex:Int, robot:SimulatedRobot, model:RobotModel,
+      blueprint:RobotRuntimeBlueprint,
       identity:RobotRuntimeIdentity, driven:Array<Int>) {
     this.simulation = simulation;
     this.robotIndex = robotIndex;
@@ -65,7 +68,8 @@ class ServoGravityFeedforward implements SessionMember {
     var positions = robot.snapshot().positions;
     var q = [for (j in 0...jointCount) positions.get(j)];
     var efforts = gravity.actuated(q, driven);
-    for (k in 0...driven.length) simulation.setServoFeedforward(robotIndex, driven[k], Math.max(-ratings[k], Math.min(ratings[k], efforts[driven[k]])));
+    for (k in 0...driven.length) simulation.setServoFeedforward(robotIndex, driven[k],
+      Math.max(-ratings[k], Math.min(ratings[k], efforts[driven[k]])));
   }
 
   public function beforeReset():Void {}

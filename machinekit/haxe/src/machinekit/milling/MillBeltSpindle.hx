@@ -24,9 +24,7 @@ class MillBeltSpindle implements MillSpindlePackage {
 
   public function maximumRpm():Float return MAXIMUM_RPM;
 
-  public function assembly(l:MillZAxisLayout):MachineAssembly return new MillSpindleHead(
-    l,
+  public function assembly(l:MillZAxisLayout):MachineAssembly return new MillSpindleHead(l,
     motorAdjustment,
-    drive == null ? MillSpindleDrivePart.installed(l.headHeight) : drive
-  );
+    drive == null ? MillSpindleDrivePart.installed(l.headHeight) : drive);
 }

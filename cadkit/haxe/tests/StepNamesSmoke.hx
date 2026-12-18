@@ -20,26 +20,35 @@ class StepNamesSmoke {
       for (k in 0...extra) b.boxBetween(100, 101, 0, 1, 0, 1);
       var section = new Outline(0, 0).line(20, 0).to("top", 20, 5).line(0, 5).close();
       var body:Feature = null;
-      b.group("Frame", () -> body = b.label(section.extruded(b, new Plane(new Vector(0, 0, 0), Vector.X(), Vector.Z()), 10), "Side plate"));
+      b.group("Frame", () -> body = b.label(section.extruded(b, new Plane(new Vector(0, 0, 0), Vector.X(), Vector.Z()),
+        10), "Side plate"));
       top = DocumentBuilder.sweptFace(body, "top");
       b.output(body);
     });
-    var result = {names: document.result().elementNames(CadKit.ShapeKind.Face), top: top, saved: DocumentCodec.encode(document)};
+    var result = {
+      names: document.result().elementNames(CadKit.ShapeKind.Face),
+      top: top,
+      saved: DocumentCodec.encode(document)
+    };
     document.close();
     return result;
   }
 
   public static function run():Void {
     var first = plate(0), later = plate(3);
-    check(first.top == "side(frame.side-plate.1:e.top)", "the swept face is named after its step's sketch: " + first.top);
-    check([for (name in first.names) if (StringTools.startsWith(name, "frame.side-plate:")) name].length == first.names.length,
+    check(first.top == "side(frame.side-plate.1:e.top)",
+      "the swept face is named after its step's sketch: " + first.top);
+    check([for (name in first.names) if (StringTools.startsWith(name, "frame.side-plate:")) name].length
+      == first.names.length,
       "every face is tagged with the step's name: " + first.names);
-    check(first.names.join(",") == later.names.join(","), "steps recorded before it leave its face names alone: " + later.names);
+    check(first.names.join(",") == later.names.join(","),
+      "steps recorded before it leave its face names alone: " + later.names);
     check(first.names.indexOf("frame.side-plate:" + first.top) >= 0, "the swept face exists: " + first.names);
 
     var reloaded = DocumentCodec.decode(first.saved);
     reloaded.recompute();
-    check(reloaded.result().elementNames(CadKit.ShapeKind.Face).join(",") == first.names.join(","), "a saved document keeps its step names");
+    check(reloaded.result().elementNames(CadKit.ShapeKind.Face).join(",") == first.names.join(","),
+      "a saved document keeps its step names");
     reloaded.close();
 
     var document = DocumentBuilder.build(b -> {
@@ -53,7 +62,8 @@ class StepNamesSmoke {
       var swept = section.extruded(b, new Plane(new Vector(0, 0, 0), Vector.X(), Vector.Z()), 1);
       var face = DocumentBuilder.sweptFace(swept, "top");
       b.label(swept, "Late");
-      check(DocumentBuilder.sweptFace(swept, "top") == face, "naming a step leaves the tag of an input whose faces were already named");
+      check(DocumentBuilder.sweptFace(swept, "top") == face,
+        "naming a step leaves the tag of an input whose faces were already named");
       var profile = swept.dependencyFeatures()[0];
       var refused = try {
         b.label(profile, "Late profile");

@@ -59,7 +59,8 @@ class HobberLayoutProjectTests {
       generated.assemblyState, generated.localCentersByDefinition, generated.metresPerUnit, generated.physical,
       generated.recipeDocument);
     var carriage = layout(session);
-    check(carriage.resolved("xCarriageThickness") == 20 && carriage.resolved("bedRailCentre") == 220, "the reference layout is the default");
+    check(carriage.resolved("xCarriageThickness") == 20 && carriage.resolved("bedRailCentre") == 220,
+      "the reference layout is the default");
     var plate = snapshot(session, OCCURRENCE), rail = snapshot(session, "machine/railXLeft");
 
     session.applyRecipeEdit("Carriage thickness", () -> carriage.setTypedOverride("xCarriageThickness", 25.0));
@@ -71,7 +72,8 @@ class HobberLayoutProjectTests {
       "moving the bed rails restages the machine");
 
     session.scene.document.undo();
-    check(layout(session).resolved("bedRailCentre") == 220 && snapshot(session, OCCURRENCE) == thicker, "undo restores the rail centre");
+    check(layout(session).resolved("bedRailCentre") == 220 && snapshot(session, OCCURRENCE) == thicker,
+      "undo restores the rail centre");
     session.scene.document.redo();
     check(layout(session).resolved("bedRailCentre") == 230, "redo moves the rails again");
 
@@ -82,7 +84,8 @@ class HobberLayoutProjectTests {
     } catch (error:Dynamic) {
       refused = Std.string(error);
     }
-    check(refused != null && refused.indexOf("bedRailCentre") >= 0, "an input out of range is refused by name: " + refused);
+    check(refused != null && refused.indexOf("bedRailCentre") >= 0,
+      "an input out of range is refused by name: " + refused);
     check(layout(session).resolved("bedRailCentre") == 230 && snapshot(session, OCCURRENCE) == before,
       "a refused edit keeps the layout and the geometry");
 

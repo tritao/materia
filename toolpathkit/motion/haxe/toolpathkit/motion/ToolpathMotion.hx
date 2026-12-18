@@ -18,13 +18,11 @@ class ToolpathMotion {
       frame.advance(op);
       switch op {
         case Move(kind, geometry, feed, tolerance, provenance):
-          machineOps.push(ToolpathOp.Move(
-            kind,
+          machineOps.push(ToolpathOp.Move(kind,
             GeometryOffset.translate(geometry, frame.toMachine()),
             feed,
             tolerance,
-            provenance
-          ));
+            provenance));
         case MachineMove(kind, geometry, feed, tolerance, provenance):
           machineOps.push(ToolpathOp.Move(kind, geometry, feed, tolerance, provenance));
         case _:

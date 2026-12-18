@@ -20,7 +20,7 @@ class SketchPartition {
     var parent = [for (i in 0...count) i];
     references = [for (c in layout.constraintList) referencedVariables(layout, c)];
     for (list in references) for (k in 1...list.length) union(parent, list[0], list[k]);
-    var slot = [for (_ in 0...count) - 1];
+    var slot = [for (_ in 0...count) -1];
     for (index in 0...layout.constraintList.length) {
       if (references[index].length == 0) continue;
       var root = find(parent, references[index][0]);
@@ -38,8 +38,8 @@ class SketchPartition {
       }
       parts[slot[root]].constraints.push(index);
     }
-    variablePart = [for (_ in 0...count) - 1];
-    variableLocal = [for (_ in 0...count) - 1];
+    variablePart = [for (_ in 0...count) -1];
+    variableLocal = [for (_ in 0...count) -1];
     for (variable in 0...count) {
       var id = slot[find(parent, variable)];
       if (id < 0) continue;

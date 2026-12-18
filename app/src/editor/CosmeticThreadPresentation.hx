@@ -63,8 +63,7 @@ private typedef ThreadGroup = {
   var sampler:Null<Sampler>;
   var ensuredContentRevision:Int = -1;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function dispose(owner:EditorScene):Void {
     var ids = [for (id in groups.keys()) id];
@@ -105,23 +104,17 @@ private typedef ThreadGroup = {
           var key =
             '${thread.source.spec.profile}|${thread.source.spec.majorDiameter}|${thread.source.spec.pitch}|${thread.source.spec.starts}';
           var spec = thread.source.spec;
-          var pair = acquire(
-            owner,
+          var pair = acquire(owner,
             key,
             () -> CosmeticThreadTexture.image(spec, false),
-            () -> CosmeticThreadTexture.image(spec, true)
-          );
+            () -> CosmeticThreadTexture.image(spec, true));
           var geometry = owner.scene.createGeometry();
           owner.scene.setGeometryData(geometry, data);
           var material = owner.scene.createMaterial();
-          owner.scene.setMaterialData(
-            material,
+          owner.scene.setMaterialData(material,
             ScenePresentation.materialFor(item.red,
-            item.green, item.blue, item.appearance, item.kind).setBaseColorTexture(
-              pair.color,
-              sampler
-            ).setNormalTexture(pair.normal)
-          );
+            item.green, item.blue, item.appearance, item.kind).setBaseColorTexture(pair.color,
+            sampler).setNormalTexture(pair.normal));
           var transaction = owner.scene.beginTransaction();
           var node = transaction.createNode();
           transaction.setName(node, "Thread " + thread.source.faceName);
@@ -151,23 +144,17 @@ private typedef ThreadGroup = {
           var data = CosmeticDetailMesh.build(cad, detail);
           if (data.triangleCount() == 0) continue;
           var key = CosmeticDetailTexture.key(detail);
-          var pair = acquire(
-            owner,
+          var pair = acquire(owner,
             key,
             () -> CosmeticDetailTexture.image(detail, false),
-            () -> CosmeticDetailTexture.image(detail, true)
-          );
+            () -> CosmeticDetailTexture.image(detail, true));
           var geometry = owner.scene.createGeometry();
           owner.scene.setGeometryData(geometry, data);
           var material = owner.scene.createMaterial();
-          owner.scene.setMaterialData(
-            material,
+          owner.scene.setMaterialData(material,
             ScenePresentation.materialFor(item.red,
-            item.green, item.blue, item.appearance, item.kind).setBaseColorTexture(
-              pair.color,
-              sampler
-            ).setNormalTexture(pair.normal)
-          );
+            item.green, item.blue, item.appearance, item.kind).setBaseColorTexture(pair.color,
+            sampler).setNormalTexture(pair.normal));
           var transaction = owner.scene.beginTransaction();
           var node = transaction.createNode();
           transaction.setName(node, "Detail " + detail.source.faceName);
@@ -210,14 +197,16 @@ private typedef ThreadGroup = {
    * highlight keeps drawing.
    */
   function displayNode(owner:EditorScene,
-    id:String, kind:String, parent:NodeId, detail:CadDetailGeometry):Null<ThreadNode> {
+      id:String, kind:String, parent:NodeId, detail:CadDetailGeometry):Null<ThreadNode> {
     var bindings:Map<String, String> = [];
     for (binding in detail.source.bindings) bindings.set(binding.signal, binding.joint);
-    var source = LiveDisplays.create(new LiveDisplayConfig(detail.source.source, detail.source.profile, bindings, detail.source.channel));
+    var source = LiveDisplays.create(new LiveDisplayConfig(detail.source.source, detail.source.profile, bindings,
+      detail.source.channel));
     if (source == null) return null;
     if (sampler == null) {
       sampler = owner.scene.createSampler();
-      owner.scene.setSamplerData(sampler, new SamplerData().setWrap(NksceneSamplerWrap.Repeat, NksceneSamplerWrap.Repeat).setFilters(NksceneSamplerFilter.Linear, NksceneSamplerFilter.Linear));
+      owner.scene.setSamplerData(sampler, new SamplerData().setWrap(NksceneSamplerWrap.Repeat,
+        NksceneSamplerWrap.Repeat).setFilters(NksceneSamplerFilter.Linear, NksceneSamplerFilter.Linear));
     }
     var image = owner.scene.createImage();
     owner.scene.setImageData(image, black(source));
@@ -250,10 +239,8 @@ private typedef ThreadGroup = {
   /** Dark glass that glows with `texture`; it is also the base-colour texture (see `displayNode`). */
   function displayMaterial(texture:Texture):MaterialData {
     return new MaterialData().setBaseColor(0.0, 0.0, 0.0).setRoughness(0.25).setMetallic(0.0).setEmissive(2.0,
-      2.0, 2.0).setEmissiveTexture(texture).setBaseColorTexture(
-        texture,
-        sampler
-      );
+      2.0, 2.0).setEmissiveTexture(texture).setBaseColorTexture(texture,
+      sampler);
   }
 
   static function picture(source:LiveDisplaySource, rgba:haxe.io.Bytes):ImageData {
@@ -331,7 +318,8 @@ private typedef ThreadGroup = {
     if (pair == null) {
       if (sampler == null) {
         sampler = owner.scene.createSampler();
-        owner.scene.setSamplerData(sampler, new SamplerData().setWrap(NksceneSamplerWrap.Repeat, NksceneSamplerWrap.Repeat).setFilters(NksceneSamplerFilter.Linear, NksceneSamplerFilter.Linear));
+        owner.scene.setSamplerData(sampler, new SamplerData().setWrap(NksceneSamplerWrap.Repeat,
+          NksceneSamplerWrap.Repeat).setFilters(NksceneSamplerFilter.Linear, NksceneSamplerFilter.Linear));
       }
       var colorImage = owner.scene.createImage(), normalImage = owner.scene.createImage();
       owner.scene.setImageData(colorImage, color());

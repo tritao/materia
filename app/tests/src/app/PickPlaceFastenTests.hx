@@ -32,10 +32,8 @@ class PickPlaceFastenTests {
     return [for (stage in MATRIX_STAGES) for (backend in [
       ApplicationSimulation.MUJOCO,
       ApplicationSimulation.DETERMINISTIC
-    ]) matrixCase(
-      stage,
-      backend
-    )];
+    ]) matrixCase(stage,
+      backend)];
   }
 
   static function matrixCase(stage:String, backend:Int):ProjectSourceCase {
@@ -83,10 +81,8 @@ class PickPlaceFastenTests {
         var clock = simulation.activeSession();
         if (handling == null || fastening == null || clock == null) throw "Assembly cell lost its controller programs";
         if (supplyFailure) {
-          var first = materia.project.SceneScrewInvocation.job(
-            fastening.mission.steps[1].screw,
-            fastening.mission.steps
-          );
+          var first = materia.project.SceneScrewInvocation.job(fastening.mission.steps[1].screw,
+            fastening.mission.steps);
           var reserve = first == null ? null : first.recovery;
           if (first == null
             || reserve == null) throw "Supply failure needs its identified primary and replacement screws";
@@ -114,8 +110,8 @@ class PickPlaceFastenTests {
             if (tools == null || tools.screwdrivers.length != 1) throw "Fastening interruption lost its tool observer";
             var measured = tools.screwdrivers[0].reading();
             if (measured.angle > 0.2 && measured.result == 0) {
-              if (!simulation
-                .emergencyStopRobot(fastening.robotId())) throw "Fastening controller rejected targeted stop";
+              if (!simulation.emergencyStopRobot(fastening.robotId()))
+                throw "Fastening controller rejected targeted stop";
               for (_ in 0...20) {
                 simulation.step();
                 if (fastening.failure != null) break;
@@ -143,8 +139,7 @@ class PickPlaceFastenTests {
                 value;
               case _:
                 false;
-            }
-            );
+            });
             // Remove the released, detected plate before the fixture wait consumes that presence.
             if (plate != null && detected) {
               plate.setPoseForNextTick(new nativekit.sim.SimPose(3, 3, 0.3));
@@ -157,7 +152,8 @@ class PickPlaceFastenTests {
             observedFastening = fastening.stepIndex;
             printProgress('Assembly cell transition H=$observedHandling F=$observedFastening at ${clock.simulationTime()}');
             if (Sys.getEnv("PICK_PLACE_TRACE") == "1") for (name in ["work/plate",
-              "work/flange/housing"]) printProgress('Assembly transition body $name: ${haxe.Json.stringify(handling.assemblyParts.get("project:"+name).pose())}');
+              "work/flange/housing"])
+              printProgress('Assembly transition body $name: ${haxe.Json.stringify(handling.assemblyParts.get("project:"+name).pose())}');
           }
           simulation.step();
           var physicalTools = @:privateAccess simulation.tools;
@@ -168,15 +164,17 @@ class PickPlaceFastenTests {
           if (clock.simulationTime() >= nextProgress) {
             printProgress('Assembly cell running H=${handling.stepIndex} F=${fastening.stepIndex} at ${clock.simulationTime()}');
             if (Sys.getEnv("PICK_PLACE_TRACE") == "1") for (name in ["work/plate",
-              "work/flange/housing"]) printProgress('Assembly running body $name: ${haxe.Json.stringify(handling.assemblyParts.get("project:"+name).pose())}');
+              "work/flange/housing"])
+              printProgress('Assembly running body $name: ${haxe.Json.stringify(handling.assemblyParts.get("project:"+name).pose())}');
             var tools = @:privateAccess simulation.tools;
-            if (tools != null) for (driver in tools
-              .screwdrivers) printProgress('Assembly tool feedback: ${haxe.Json.stringify(driver.reading())}');
+            if (tools != null) for (driver in tools.screwdrivers)
+              printProgress('Assembly tool feedback: ${haxe.Json.stringify(driver.reading())}');
             if (Sys.getEnv("PICK_PLACE_TRACE") == "1") {
               var snapshot = handling.robot.runtime.snapshot();
               printProgress('Assembly handling joints: ${haxe.Json.stringify(snapshot.q.toArray())}');
               for (frame in snapshot.sensors.toArray()) if (StringTools.contains(frame.sensorId,
-                "gripper")) printProgress('Assembly handling sensor ${frame.sensorId}: ${[for (i in 0...frame.values.length) frame.values.get(i)]}');
+                "gripper"))
+                printProgress('Assembly handling sensor ${frame.sensorId}: ${[for (i in 0...frame.values.length) frame.values.get(i)]}');
             }
             nextProgress += tracePeriod;
           }
@@ -194,15 +192,15 @@ class PickPlaceFastenTests {
           if (handling.failure != null
             || fastening.failure == null || fastening.stepIndex != 1 || fastening.completed != 1 || handling.finished
             || fastening.finished || [for (report in fastening.screwRuns) if (report.installed() != null) report].length
-            != 0) throw 'Missing screw supply must stop before accepted fastening: H=${handling.failure}, F=${fastening.failure}, step=${fastening.stepIndex}';
+            != 0)
+            throw 'Missing screw supply must stop before accepted fastening: H=${handling.failure}, F=${fastening.failure}, step=${fastening.stepIndex}';
           var fastened = @:privateAccess handling.missionInput("fastened");
           if (fastened == null || !(switch fastened {
             case Digital(value):
               !value;
             case _:
               false;
-          }
-          )) throw "Missing screw supply must never assert the wired fastened output";
+          })) throw "Missing screw supply must never assert the wired fastened output";
           printProgress('Assembly screw-supply failure passed backend $backend');
           simulation.dispose();
           session.dispose();
@@ -210,14 +208,14 @@ class PickPlaceFastenTests {
         }
         if (!handling.finished || !fastening.finished || handling.failure != null || fastening.failure != null) {
           var tools = @:privateAccess simulation.tools;
-          if (tools != null) for (driver in tools
-            .screwdrivers) printProgress('Assembly failure screwdriver: ${haxe.Json.stringify(driver.reading())}');
+          if (tools != null) for (driver in tools.screwdrivers)
+            printProgress('Assembly failure screwdriver: ${haxe.Json.stringify(driver.reading())}');
           for (name in ["work/plate",
-            "work/flange/housing"]) printProgress('Assembly failure body $name: ${haxe.Json.stringify(handling.assemblyParts.get("project:"+name).pose())}');
-          for (frame in handling.robot.runtime.snapshot().sensors.toArray()) if (StringTools.contains(
-            frame.sensorId,
-            "gripper"
-          )) printProgress('Assembly failure sensor ${frame.sensorId}: ${[for (i in 0...frame.values.length) frame.values.get(i)]}');
+            "work/flange/housing"])
+            printProgress('Assembly failure body $name: ${haxe.Json.stringify(handling.assemblyParts.get("project:"+name).pose())}');
+          for (frame in handling.robot.runtime.snapshot().sensors.toArray()) if (StringTools.contains(frame.sensorId,
+            "gripper"))
+            printProgress('Assembly failure sensor ${frame.sensorId}: ${[for (i in 0...frame.values.length) frame.values.get(i)]}');
           printProgress('Assembly failure contacts: ${haxe.Json.stringify(handling.simulation.robotContacts(handling.robot.runtime))}');
           throw 'Assembly cell incomplete on backend $backend at ${clock.simulationTime()}: handling step ${handling.stepIndex} ${handling.failure}; fastening step ${fastening.stepIndex} ${fastening.failure}';
         }
@@ -251,18 +249,16 @@ class PickPlaceFastenTests {
     var actual = handling.assemblyParts.get("project:work/plate").pose();
     var seat = handling.assemblyParts.get("project:outfeedTray/seat-r0-c0-x-1-y-1");
     var frame = seat.pose();
-    var target = AssemblyFrames.compose(
-      {
-        x: frame.position[0],
-        y: frame.position[1],
-        z: frame.position[2],
-        qx: frame.rotation[0],
-        qy: frame.rotation[1],
-        qz: frame.rotation[2],
-        qw: frame.rotation[3]
-      },
-      handling.assemblyParts.connectorFrame(seat.id, "seat")
-    );
+    var target = AssemblyFrames.compose({
+      x: frame.position[0],
+      y: frame.position[1],
+      z: frame.position[2],
+      qx: frame.rotation[0],
+      qy: frame.rotation[1],
+      qz: frame.rotation[2],
+      qw: frame.rotation[3]
+    },
+      handling.assemblyParts.connectorFrame(seat.id, "seat"));
     var dx = actual.position[0] - target.x, dy = actual.position[1] - target.y, dz = actual.position[2] - target.z;
     var error = Math.sqrt(dx * dx + dy * dy + dz * dz);
     printProgress('Outfeed measured error ${error*1000} mm: actual=${haxe.Json.stringify(actual)}, target=${haxe.Json.stringify(target)}');
@@ -276,10 +272,9 @@ class PickPlaceFastenTests {
     var programs = generated.missions;
     var handler = [for (program in programs) if (program.controllerId == "handlingController") program][0];
     var fastener = [for (program in programs) if (program.controllerId == "fasteningController") program][0];
-    var jobs = [for (step in fastener.steps) if (step.screw != null) materia.project.SceneScrewInvocation.job(
-      step.screw,
-      fastener.steps
-    )];
+    var jobs =
+      [for (step in fastener.steps) if (step.screw != null) materia.project.SceneScrewInvocation.job(step.screw,
+      fastener.steps)];
     var unload = -1;
     for (index in 0...handler.steps.length) {
       var step = handler.steps[index];
@@ -299,22 +294,16 @@ class PickPlaceFastenTests {
       var seat = @:privateAccess mission.liveConnectorFrame({occurrence: "table", connector: "plateSeat"});
       var plate = mission.assemblyParts.get("project:work/plate"),
         housing = mission.assemblyParts.get("project:work/flange/housing");
-      function stage(
-        part:SimulationAssemblyParts.SimulationAssemblyPart,
-        origin:materia.assembly.AssemblyRecord.AssemblyFrame
-      ):Void {
-        var body = AssemblyFrames.compose(
-          origin,
-          AssemblyFrames.translation(part.center[0], part.center[1], part.center[2])
-        );
+      function stage(part:SimulationAssemblyParts.SimulationAssemblyPart,
+          origin:materia.assembly.AssemblyRecord.AssemblyFrame):Void {
+        var body = AssemblyFrames.compose(origin,
+          AssemblyFrames.translation(part.center[0], part.center[1], part.center[2]));
         part.freeBody().teleport(new nativekit.sim.SimPose(body.x, body.y, body.z, body.qx, body.qy, body.qz, body.qw));
       }
       stage(plate, seat);
       var housingSeat = mission.assemblyParts.connectorFrame(plate.id, "housingSeat");
-      stage(
-        housing,
-        AssemblyFrames.compose(seat, AssemblyFrames.translation(housingSeat.x, housingSeat.y, housingSeat.z))
-      );
+      stage(housing,
+        AssemblyFrames.compose(seat, AssemblyFrames.translation(housingSeat.x, housingSeat.y, housingSeat.z)));
       plate.retainRigid(housing.freeBody());
       for (job in jobs) {
         if (job == null) throw "Unload diagnostic lost a screw identity";
@@ -327,35 +316,29 @@ class PickPlaceFastenTests {
       var tracing = Sys.getEnv("PICK_PLACE_TRACE") == "1";
       if (tracing) printProgress('Unload plate object ${plate.freeBody().handle.rawValue}');
       var diagnosticTools = @:privateAccess simulation.tools;
-      if (tracing && diagnosticTools != null) for (entry in diagnosticTools
-        .objectsByScene()) printProgress('Unload object ${entry.object.handle.rawValue}: ${entry.id}');
+      if (tracing && diagnosticTools != null) for (entry in diagnosticTools.objectsByScene())
+        printProgress('Unload object ${entry.object.handle.rawValue}: ${entry.id}');
       var nextTrace = 0.25;
       while (!mission.finished && mission.failure == null && clock.simulationTime() < 60) {
         simulation.step();
         if (tracing && clock.simulationTime() >= nextTrace && mission.stepIndex <= 1) {
           var snapshot = mission.robot.runtime.snapshot();
-          var jaw = [for (index in 0...mission.robot.model.joints.length) if (StringTools.contains(
-            mission.robot.model.joints[index].name,
-            "gripperB/jaw"
-          )) {
-            name:mission.robot.model.joints[index].name, q:snapshot.q.get(index)
-          }
-          ];
+          var jaw = [for (index in 0...mission.robot.model.joints.length)
+            if (StringTools.contains(mission.robot.model.joints[index].name,
+            "gripperB/jaw")) {
+              name: mission.robot.model.joints[index].name, q: snapshot.q.get(index)
+            }];
           var bits = [for (frame in snapshot.sensors.toArray()) if (StringTools.contains(frame.sensorId, "gripperB")) {
-            name:frame.sensorId, value:frame.values.length == 0 ? -1.0 : frame.values.get(0)
-          }
-          ];
+            name: frame.sensorId, value: frame.values.length == 0 ? -1.0 : frame.values.get(0)
+          }];
           var tools = @:privateAccess simulation.tools;
-          if (tools != null) for (gripper in tools.grippers) if (StringTools.contains(
-            gripper.commandChannel,
-            "gripperB"
-          )) {
+          if (tools != null) for (gripper in tools.grippers) if (StringTools.contains(gripper.commandChannel,
+            "gripperB")) {
             var contacts = [for (contact in mission.simulation.robotContacts(gripper.runtime)) if (contact.active
               && gripper.contactLinks.indexOf(contact.linkIndex) >= 0) {
-              link:contact.linkIndex,
-                object:contact.otherObject, distance:contact.distance, force:contact.force.toArray()
-            }
-            ];
+                link: contact.linkIndex,
+                object: contact.otherObject, distance: contact.distance, force: contact.force.toArray()
+              }];
             printProgress('Unload trace step=${mission.stepIndex} ${clock.simulationTime()} plate=${haxe.Json.stringify(plate.pose())} jaws=${haxe.Json.stringify(jaw)} sensors=${haxe.Json.stringify(bits)} contacts=${haxe.Json.stringify(contacts)}');
           }
           nextTrace += 0.25;
@@ -364,10 +347,9 @@ class PickPlaceFastenTests {
       if (!mission.finished || mission.failure != null) {
         var tcp = @:privateAccess mission.toolContact("handling/tool/gripperB/body.close");
         printProgress('Unload diagnostic plate=${haxe.Json.stringify(plate.pose())}, TCP=${tcp.toArray()}');
-        for (frame in mission.robot.runtime.snapshot().sensors.toArray()) if (StringTools.contains(
-          frame.sensorId,
-          "gripperB"
-        )) printProgress('Unload diagnostic ${frame.sensorId}: ${[for (i in 0...frame.values.length) frame.values.get(i)]}');
+        for (frame in mission.robot.runtime.snapshot().sensors.toArray()) if (StringTools.contains(frame.sensorId,
+          "gripperB"))
+          printProgress('Unload diagnostic ${frame.sensorId}: ${[for (i in 0...frame.values.length) frame.values.get(i)]}');
         throw 'Unload diagnostic failed at step ${mission.stepIndex}: ${mission.failure}';
       }
       if (!plate.carries(housing.freeBody())) throw "Unload diagnostic detached the housing";
@@ -421,7 +403,8 @@ class PickPlaceFastenTests {
       var until = clock.simulationTime() + 15;
       while (handling.failure == null && clock.simulationTime() < until) simulation.step();
       if (handling.failure == null || handling.stepIndex != 1 || handling.completed != 1 || fastening.completed
-        != 0) throw 'Missing housing must stop at its measured pocket wait: ${handling.failure}, step ${handling.stepIndex}';
+        != 0)
+        throw 'Missing housing must stop at its measured pocket wait: ${handling.failure}, step ${handling.stepIndex}';
       housing.setPoseForNextTick(original);
       if (!simulation.retryMission()) throw "Restocked housing wait must accept retry";
       until = clock.simulationTime() + 2;

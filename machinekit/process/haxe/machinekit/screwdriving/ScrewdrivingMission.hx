@@ -30,12 +30,10 @@ class ScrewdrivingMission {
   }
 
   /** The cell derives each qualified job and binds its actual supply; access failures prevent partial missions. */
-  public static function generate(
-    found:FasteningsResult,
-    job:Fastening -> SceneScrew,
-    ?access:ScrewAccess,
-    ?snugSlot:Fastening -> Int
-  ):ScrewdrivingMission {
+  public static function generate(found:FasteningsResult,
+      job:Fastening->SceneScrew,
+      ?access:ScrewAccess,
+      ?snugSlot:Fastening->Int):ScrewdrivingMission {
     if (found == null || job == null) throw "Screw mission needs current CAD connections and a qualified job author";
     var diagnostics = new Diagnostics();
     for (item in found.diagnostics.items) diagnostics.add(item.severity, item.code, item.subject, item.message);
@@ -49,11 +47,9 @@ class ScrewdrivingMission {
       if (access != null) {
         try {
           var problem = access.problem(fastening);
-          if (problem != null) diagnostics.error(
-            "screw.inaccessible",
+          if (problem != null) diagnostics.error("screw.inaccessible",
             name,
-            'Fastening "$name" cannot be driven: $problem'
-          );
+            'Fastening "$name" cannot be driven: $problem');
         } catch (error:Dynamic) diagnostics.error("screw.access",
           name, 'Fastening "$name" access check failed: $error');
       }
@@ -73,17 +69,13 @@ class ScrewdrivingMission {
           if (slot <= 0 || slot == request.slot) throw "Snug and final need distinct positive program slots";
           steps.push({kind: "screw", screw: Snug(request, slot)});
         }
-      } catch (error:Dynamic) diagnostics.error(
-        "screw.qualification",
+      } catch (error:Dynamic) diagnostics.error("screw.qualification",
         name,
-        'Fastening "$name" has no qualified job: $error'
-      );
+        'Fastening "$name" has no qualified job: $error');
     }
-    if (ordered.length == 0 && !diagnostics.hasErrors()) diagnostics.error(
-      "screw.empty",
+    if (ordered.length == 0 && !diagnostics.hasErrors()) diagnostics.error("screw.empty",
       "assembly",
-      "The assembly has no driven fastenings"
-    );
+      "The assembly has no driven fastenings");
     if (snugSlot != null && !diagnostics.hasErrors()) for (fastening in ordered) steps.push({
       kind: "screw",
       screw: Final(fastening.name())

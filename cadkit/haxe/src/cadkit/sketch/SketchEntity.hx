@@ -12,17 +12,15 @@ class SketchEntity {
   public final clockwise:Bool;
   public final construction:Bool;
 
-  private function new(
-    id:String,
-    kind:String,
-    first:String,
-    second:Null<String>,
-    radius:Float,
-    startAngle:Float,
-    endAngle:Float,
-    clockwise:Bool,
-    construction:Bool
-  ) {
+  private function new(id:String,
+      kind:String,
+      first:String,
+      second:Null<String>,
+      radius:Float,
+      startAngle:Float,
+      endAngle:Float,
+      clockwise:Bool,
+      construction:Bool) {
     this.id = id;
     this.kind = kind;
     this.first = first;
@@ -35,41 +33,34 @@ class SketchEntity {
   }
 
   public static function line(id:String,
-    start:String, end:String, construction:Bool = false):SketchEntity return new SketchEntity(
-      id,
-      "line",
-      start,
-      end,
-      0,
-      0,
-      0,
-      false,
-      construction
-    );
+      start:String, end:String, construction:Bool = false):SketchEntity return new SketchEntity(id,
+    "line",
+    start,
+    end,
+    0,
+    0,
+    0,
+    false,
+    construction);
 
   public static function circle(id:String,
-    center:String, radius:Float, construction:Bool = false):SketchEntity return new SketchEntity(
-      id,
-      "circle",
-      center,
-      null,
-      radius,
-      0,
-      0,
-      false,
-      construction
-    );
+      center:String, radius:Float, construction:Bool = false):SketchEntity return new SketchEntity(id,
+    "circle",
+    center,
+    null,
+    radius,
+    0,
+    0,
+    false,
+    construction);
 
-  public static function arc(
-    id:String,
-    center:String,
-    radius:Float,
-    startAngle:Float,
-    endAngle:Float,
-    clockwise:Bool = false,
-    construction:Bool = false
-  ):SketchEntity return new SketchEntity(
-    id,
+  public static function arc(id:String,
+      center:String,
+      radius:Float,
+      startAngle:Float,
+      endAngle:Float,
+      clockwise:Bool = false,
+      construction:Bool = false):SketchEntity return new SketchEntity(id,
     "arc",
     center,
     null,
@@ -77,6 +68,5 @@ class SketchEntity {
     startAngle,
     endAngle,
     clockwise,
-    construction
-  );
+    construction);
 }

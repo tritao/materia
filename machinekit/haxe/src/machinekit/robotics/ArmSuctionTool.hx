@@ -16,8 +16,7 @@ import machinekit.pneumatic.RoutedHose;
  * ejector's `compressedAir` inlet.
  */
 class ArmSuctionTool implements ArmTool {
-  public function new() {
-  }
+  public function new() {}
 
   public function expose(arm:MachineAssembly):Void {
     arm.exposeConnector("toolContact", "tool/cup", "contact");
@@ -33,19 +32,15 @@ class ArmSuctionTool implements ArmTool {
     result.addComponent("cup", SuctionCup.model("10.01.01.11401"));
     result.addComponent("fitting", new PushInFitting("10.08.02.00203"));
     result.addComponent("sensor", new VacuumPressureSensor(4));
-    result.addComponent(
-      "hose",
-      RoutedHose.stock(
-        "10.07.09.00001",
-        [
-          new Vector(20, 0, 40),
-          new Vector(35, 0, 60),
-          new Vector(35, 0, 100),
-          new Vector(-30, 0, 100),
-          new Vector(0, 0, 90)
-        ]
-      )
-    );
+    result.addComponent("hose",
+      RoutedHose.stock("10.07.09.00001",
+      [
+        new Vector(20, 0, 40),
+        new Vector(35, 0, 60),
+        new Vector(35, 0, 100),
+        new Vector(-30, 0, 100),
+        new Vector(0, 0, 90)
+      ]));
     result.mount("plate", "robot");
     result.addMate("bar-mate", "fixed", "plate", "tool", "bar", "base");
     result.addMemberConnector("bar", "ejector-seat", AssemblyFrames.axial(20, 0, 20));

@@ -48,11 +48,9 @@ class MillMachiningSetup {
     assembly.addMemberConnector("workholding/body", "tableSeat", F.identity());
     assembly.addMate("vise-on-table", "fixed", table, "viseMount", "workholding/body", "tableSeat");
     var stockPose = F.translation(gauge.x, gauge.y, tableTop + vise.seat.z);
-    assembly.addComponent(
-      "machining-stock",
+    assembly.addComponent("machining-stock",
       new MillPanel(block.width, block.depth, block.height, "aluminium 6061"),
-      stockPose
-    );
+      stockPose);
     assembly.addMemberConnector("workholding/body", "blankSeat", F.compose(F.inverse(origin), stockPose));
     assembly.addMemberConnector("machining-stock", "seat", F.identity());
     assembly.addMate("blank-on-parallels", "fixed", "workholding/body", "blankSeat", "machining-stock", "seat");
@@ -60,11 +58,9 @@ class MillMachiningSetup {
   }
 
   public function scene(id:String, notes:Array<String>):haxe.io.Bytes {
-    var data:materia.project.SceneArtifact.SceneArtifactData = SceneArtifact.decode(MillProject.scene(
-      assembly,
+    var data:materia.project.SceneArtifact.SceneArtifactData = SceneArtifact.decode(MillProject.scene(assembly,
       id,
-      notes
-    ));
+      notes));
     var definition = data.assemblyDefinition;
     if (definition == null) throw "Machining setup needs an assembly definition";
     var state = new AssemblyState(definition);
@@ -87,11 +83,12 @@ class MillMachiningSetup {
       var component = row.component;
       var geometry = component.geometry(), bounds = geometry.shape.bounds();
       var lo = bounds.get_min(), hi = bounds.get_max(), pose = F.compose(inverse, state.worldPose(id));
-      var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY], high = [
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY
-      ];
+      var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
+        high = [
+          Math.NEGATIVE_INFINITY,
+          Math.NEGATIVE_INFINITY,
+          Math.NEGATIVE_INFINITY
+        ];
       for (x in [lo.get_x(), hi.get_x()]) for (y in [lo.get_y(), hi.get_y()]) for (z in [lo.get_z(), hi.get_z()]) {
         var p = F.transformPoint(pose, x, y, z), v = [p.x, p.y, p.z];
         for (i in 0...3) {
@@ -100,36 +97,28 @@ class MillMachiningSetup {
         }
       }
       geometry.close();
-      fixtures.push(new Fixture(
-        id,
+      fixtures.push(new Fixture(id,
         low[0] / 1000,
         high[0] / 1000,
         low[1] / 1000,
         high[1] / 1000,
         low[2] / 1000,
-        high[2] / 1000
-      ));
+        high[2] / 1000));
     }
     var reference = new BenchMill(false, false);
     var holder:machinekit.component.MachineComponent = [for (row in assembly.components()) if (row.id
       == "spindle/holder") row.component][0];
     var holderGeometry = holder.geometry(), holderBounds = holderGeometry.shape.bounds();
-    var holderDiameter = 2 * Math.max(
-      Math.abs(holderBounds.get_min().get_x()),
-      Math.abs(holderBounds.get_max().get_x())
-    );
+    var holderDiameter = 2 * Math.max(Math.abs(holderBounds.get_min().get_x()),
+      Math.abs(holderBounds.get_max().get_x()));
     holderGeometry.close();
-    var tool = Tool.shaped(
-      1,
+    var tool = Tool.shaped(1,
       toolLength / 1000,
-      reference.tool.cutter().withHolder(holderDiameter / 1000, (toolLength - reference.tool.stickout) / 1000)
-    );
+      reference.tool.cutter().withHolder(holderDiameter / 1000, (toolLength - reference.tool.stickout) / 1000));
     var target = block.geometry();
-    var program = BearingBlockJob.generate(
-      {tools: [tool], fixtures: fixtures, workOffset: offset, start: [0, 0, 0]},
+    var program = BearingBlockJob.generate({tools: [tool], fixtures: fixtures, workOffset: offset, start: [0, 0, 0]},
       block,
-      target
-    );
+      target);
     data.parts.push(AssemblyPreview.part("machining-target",
       "Finished bearing block", target, block.materialId, 0.002));
     target.close();

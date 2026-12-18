@@ -11,11 +11,9 @@ class TendingEndEffectorPreview {
   public static function preview():Bytes {
     var assembly = new MachineAssembly();
     assembly.group("End effector");
-    assembly.include(
-      "tool",
+    assembly.include("tool",
       TendingReach.tendingTool().build(new RobotFlange(50)),
-      AssemblyFrames.compose(AssemblyFrames.translation(0, 0, 160), AssemblyFrames.turnY(Math.PI))
-    );
+      AssemblyFrames.compose(AssemblyFrames.translation(0, 0, 160), AssemblyFrames.turnY(Math.PI)));
     // Compile the real pneumatic bindings with their regulated pressure. The
     // remote FRL is a service source, not part of the displayed wrist tool.
     assembly.addComponent("air", new AirSupply(), AssemblyFrames.translation(0, 0, -1000));
@@ -25,15 +23,13 @@ class TendingEndEffectorPreview {
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "End-effector preview lost its assembly";
     var presentation = materia.presentation.Presentations.assembled(definition, -1.1, 0.35, "tending-end-effector");
-    presentation.views.push(new materia.presentation.AssemblyPresentation.PresentationView(
-      "tool-services",
+    presentation.views.push(new materia.presentation.AssemblyPresentation.PresentationView("tool-services",
       "Tool services and guides",
       Frame([{occurrence: "tool", subtree: true}], 2.0, 0.45, 1.25),
       [],
       [],
       0,
-      Generated("tending-end-effector")
-    ));
+      Generated("tending-end-effector")));
     scene.presentation = presentation;
     return SceneArtifact.encode(scene);
   }

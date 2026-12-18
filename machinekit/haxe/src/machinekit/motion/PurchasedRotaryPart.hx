@@ -19,28 +19,30 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
     P.length("adapterOutside", 270)
   ]);
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.motion.purchased-rotary-part",
+    return recipe.get(() -> new ComponentType("machinekit.motion.purchased-rotary-part",
       parameters(),
       v -> new PurchasedRotaryPart(v),
-      true
-    ).procured(v -> v.token("variant") == "adapter" ? Make("steel machining") : Buy(null, null, null))
-      .requiringInputs(["faceDiameter", "bore"], ["continuousTorque", "peakTorque", "ratedSpeed", "maxSpeed", "loadCapacity"]));
+      true).procured(v -> v.token("variant") == "adapter" ? Make("steel machining") : Buy(null, null, null))
+      .requiringInputs(["faceDiameter", "bore"], [
+        "continuousTorque",
+        "peakTorque",
+        "ratedSpeed",
+        "maxSpeed",
+        "loadCapacity"
+      ]));
   }
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
     variant = v.token("variant");
     axis = new RotaryAxisSpec(v, "housing", "housing", "housing");
-    super(
-      variant == "body" ? PURCHASE_ID : variant == "rotor" ? "PURCHASED-DD-ROTOR" : "ROTARY-AXIS-SEAT-ADAPTER",
+    super(variant == "body" ? PURCHASE_ID : variant == "rotor" ? "PURCHASED-DD-ROTOR" : "ROTARY-AXIS-SEAT-ADAPTER",
       variant == "body"
       ? "Purchased direct-drive table; specification in STRAIN_WAVE_RESEARCH.md; mounting interface provisional"
       : variant == "rotor" ? "Rotating envelope included in purchased table"
       : "Ground steel table seat adapter, provisional mounting pattern",
       "steel",
       false,
-      v
-    );
+      v);
     var catalogueRatings = true;
     for (name in ["continuousTorque", "peakTorque", "ratedSpeed", "maxSpeed", "loadCapacity"])
       if (v.token(name + "Basis") != "Catalog") catalogueRatings = false;
@@ -58,14 +60,13 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
     if (variant == "rotor") {
       addFacet(new IncludedInPurchase(PURCHASE_ID));
       var j = axis.number("rotorInertia") * 1e6;
-      declareMass(
-        axis.number("rotatingMass"),
+      declareMass(axis.number("rotatingMass"),
         new Vector(0, 0, height / 2),
-        new InertiaTensor(j / 2, 0, 0, j / 2, 0, j)
-      );
+        new InertiaTensor(j / 2, 0, 0, j / 2, 0, j));
     } else if (variant == "body") {
       var mass = axis.number("mass") - axis.number("rotatingMass"),
-        r = axis.number("housingDiameter") / 2, b = axis.number("bore") / 2;
+        r = axis.number("housingDiameter") / 2,
+        b = axis.number("bore") / 2;
       var iz = mass * (r * r + b * b) / 2, ix = mass * (3 * (r * r + b * b) + height * height) / 12;
       declareMass(mass, new Vector(0, 0, height / 2), new InertiaTensor(ix, 0, 0, ix, 0, iz));
       addPort({name: "air", kind: Pneumatic, role: Consumer, iface: Unspecified, required: true});
@@ -85,24 +86,34 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
    * Each envelope turned round the bore: the body's flange and barrel with six bolts through the flange, the rotor's face with its centering
    * recess and six face bolts through it, or the adapter ring. The outside and the bore are named.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var bore = axis.number("bore") / 2;
     if (variant == "body") {
-      var h = axis.number("height") - axis.number("faceThickness"), flange = axis.number("flangeThickness"), r = axis.number("housingDiameter") / 2;
-      var body = new cadkit.parametric.recording.Outline(bore, 0).line(r, 0).to("outside", r, flange).line(axis.number("barrelDiameter") / 2, flange)
+      var h = axis.number("height") - axis.number("faceThickness"),
+        flange = axis.number("flangeThickness"),
+        r = axis.number("housingDiameter") / 2;
+      var body = new cadkit.parametric.recording.Outline(bore, 0).line(r, 0).to("outside", r,
+        flange).line(axis.number("barrelDiameter") / 2, flange)
         .line(axis.number("barrelDiameter") / 2, h).line(bore, h).close("bore").turned(b);
-      return b.label(b.holes(b.label(body, "Flange and barrel"), MountingHoles.clearance(cadkit.parametric.HolePattern.polar(6, axis.number("flangePcd"),
+      return b.label(b.holes(b.label(body, "Flange and barrel"),
+        MountingHoles.clearance(cadkit.parametric.HolePattern.polar(6, axis.number("flangePcd"),
         Math.PI / 6), 11, flange, "flange-bolt")), "Flange bolts");
     }
     if (variant == "rotor") {
-      var h = axis.number("faceThickness"), r = axis.number("faceDiameter") / 2, centering = axis.number("centeringDiameter") / 2;
-      var face = new cadkit.parametric.recording.Outline(bore, 0).line(r, 0).to("outside", r, h).line(centering, h).line(centering, h - 3)
+      var h = axis.number("faceThickness"),
+        r = axis.number("faceDiameter") / 2,
+        centering = axis.number("centeringDiameter") / 2;
+      var face = new cadkit.parametric.recording.Outline(bore, 0).line(r, 0).to("outside", r, h).line(centering,
+        h).line(centering, h - 3)
         .line(bore, h - 3).close("bore").turned(b);
-      return b.label(b.holes(b.label(face, "Face"), MountingHoles.clearance(cadkit.parametric.HolePattern.polar(6, axis.number("facePcd"), Math.PI / 6), 6.8,
+      return b.label(b.holes(b.label(face, "Face"),
+        MountingHoles.clearance(cadkit.parametric.HolePattern.polar(6, axis.number("facePcd"), Math.PI / 6), 6.8,
         h, "face-bolt")), "Face bolts");
     }
     var h = parameterNumber("adapterHeight"), r = parameterNumber("adapterOutside") / 2;
-    return b.label(new cadkit.parametric.recording.Outline(bore, 0).line(r, 0).to("outside", r, h).line(bore, h).close("bore").turned(b), "Adapter");
+    return b.label(new cadkit.parametric.recording.Outline(bore, 0).line(r, 0).to("outside", r, h).line(bore,
+      h).close("bore").turned(b), "Adapter");
   }
   override public function motorDrive():Null<MotorDrive> return variant == "body" ? this : null;
   public function electricalRating():Null<ServoElectricalRating> return {
@@ -112,7 +123,7 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
     mechanicalEfficiency: 0.95
   };
   public function actuator(id:String,
-    joint:String, volts:Float, margin:Float, ?current:Float):materia.assembly.AssemblyDefinition.AssemblyActuator {
+      joint:String, volts:Float, margin:Float, ?current:Float):materia.assembly.AssemblyDefinition.AssemblyActuator {
     return {
       id: id,
       joint: joint,

@@ -10,15 +10,13 @@ class RobotMobileConfiguration {
   public final footprintLength:Null<Float>;
   public final footprintWidth:Null<Float>;
 
-  public function new(
-    drive:RobotDriveConfiguration,
-    maxLinearSpeed:Float,
-    maxAngularSpeed:Float,
-    ?maxLinearAcceleration:Float = 1.0e300,
-    ?maxAngularAcceleration:Float = 1.0e300,
-    ?footprintLength:Float,
-    ?footprintWidth:Float
-  ) {
+  public function new(drive:RobotDriveConfiguration,
+      maxLinearSpeed:Float,
+      maxAngularSpeed:Float,
+      ?maxLinearAcceleration:Float = 1.0e300,
+      ?maxAngularAcceleration:Float = 1.0e300,
+      ?footprintLength:Float,
+      ?footprintWidth:Float) {
     this.drive = drive;
     this.maxLinearSpeed = maxLinearSpeed;
     this.maxAngularSpeed = maxAngularSpeed;

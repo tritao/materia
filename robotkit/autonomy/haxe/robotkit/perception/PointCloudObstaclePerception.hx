@@ -18,18 +18,16 @@ class PointCloudObstaclePerception implements Perception {
   public final maxPointCount:Int;
   public final sensorKind:String;
 
-  public function new(
-    maxRangeMeters:Float,
-    obstacleRadiusMeters:Float,
-    ?minRangeMeters:Float = 0.05,
-    ?minConfidence:Float = 0.85,
-    ?clusterDistanceMeters:Float = 0.25,
-    ?minHeightMeters:Float = -0.25,
-    ?maxHeightMeters:Float = 2.5,
-    ?minClusterPoints:Int = 3,
-    ?maxPointCount:Int = 100000,
-    ?sensorKind:String = "point_cloud"
-  ) {
+  public function new(maxRangeMeters:Float,
+      obstacleRadiusMeters:Float,
+      ?minRangeMeters:Float = 0.05,
+      ?minConfidence:Float = 0.85,
+      ?clusterDistanceMeters:Float = 0.25,
+      ?minHeightMeters:Float = -0.25,
+      ?maxHeightMeters:Float = 2.5,
+      ?minClusterPoints:Int = 3,
+      ?maxPointCount:Int = 100000,
+      ?sensorKind:String = "point_cloud") {
     if (!Math.isFinite(maxRangeMeters) || maxRangeMeters <= 0.0
       || !Math.isFinite(obstacleRadiusMeters) || obstacleRadiusMeters <= 0.0 || !Math.isFinite(minRangeMeters)
       || minRangeMeters < 0.0 || minRangeMeters >= maxRangeMeters || !Math.isFinite(minConfidence)
@@ -133,8 +131,7 @@ class PointCloudObstaclePerception implements Perception {
         }
         var point = new Pose2(centerX, centerY);
         var outputFrame = frame.frameId;
-        var detection = new Detection(
-          '${frame.sensorId}:${Std.string(frame.sequence)}:$firstIndex',
+        var detection = new Detection('${frame.sensorId}:${Std.string(frame.sequence)}:$firstIndex',
           "obstacle",
           minConfidence,
           point,
@@ -143,8 +140,7 @@ class PointCloudObstaclePerception implements Perception {
           frame.sourceTimestampNs,
           frame.receivedTimestampNs,
           frame.sourceClockId,
-          frame.receivedClockId
-        );
+          frame.receivedClockId);
         detections.push(detection);
         obstacles.push(new Obstacle(detection, obstacleRadiusMeters + extent));
       }
@@ -153,7 +149,7 @@ class PointCloudObstaclePerception implements Perception {
   }
 
   static function bucketKey(cellSize:Float,
-    x:Float, y:Float):String return '${Std.int(Math.floor(x / cellSize))},${Std.int(Math.floor(y / cellSize))}';
+      x:Float, y:Float):String return '${Std.int(Math.floor(x / cellSize))},${Std.int(Math.floor(y / cellSize))}';
 }
 
 private class CloudPoint {

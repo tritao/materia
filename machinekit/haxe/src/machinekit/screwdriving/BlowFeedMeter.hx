@@ -25,6 +25,7 @@ class BlowFeedMeter extends MachineComponent {
     addPort({name: "control", kind: Signal, role: Consumer, iface: ScrewFeederInterfaces.control(), required: true});
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature>
     return b.label(b.boxBetween(-15, 15, -15, 15, 0, 20), "Meter");
 }

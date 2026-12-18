@@ -21,25 +21,19 @@ import machinekit.pressbrake.planning.CoalPrismQuery;
 class BendSequenceFailureChecks {
   public static function main():Void run();
   public static function run():Void {
-    var station = new ToolStation(
-      "straight-raised-V12",
-      new ToolRow(
-        [
-          new ToolSegment(Punch(ToolingCatalogue.straight()), 100),
-          new ToolSegment(Punch(ToolingCatalogue.straight()), 50)
-        ],
-        [0]
-      ),
+    var station = new ToolStation("straight-raised-V12",
+      new ToolRow([
+        new ToolSegment(Punch(ToolingCatalogue.straight()), 100),
+        new ToolSegment(Punch(ToolingCatalogue.straight()), 50)
+      ],
+      [0]),
       new ToolRow([new ToolSegment(SingleV(ToolingCatalogue.raisedV12()), 200)], []),
-      700
-    );
+      700);
     var press = new PressBrake(true, new ToolLayout(1600, [station]), null, 30);
-    var stock = new SheetMaterial(
-      "sequence-steel",
+    var stock = new SheetMaterial("sequence-steel",
       1.5,
       BendRule.Process(new ProcessBendRule(station.processTooling())),
-      {uts: 400, yield: 250, youngs: 205000}
-    );
+      {uts: 400, yield: 250, youngs: 205000});
     var sheet = new Sheet(stock), root = sheet.addWall(WallOutline.rectangle(15, 120));
     var radius = stock.defaultRadius(Math.PI / 2);
     var left = SheetDemoParts.flange(sheet, root, 1, 40, Math.PI / 2, radius);
@@ -55,10 +49,8 @@ class BendSequenceFailureChecks {
           trace(failure.completed().join(",") + ": " + failure.diagnosis.toString());
           var completed = failure.completed();
           if (completed.length == 1 && failure.diagnosis.code
-            == "press.collision") for (element in failure.diagnosis.elements) if (StringTools.startsWith(
-              element,
-              "punch:"
-            )) {
+            == "press.collision") for (element in failure.diagnosis.elements) if (StringTools.startsWith(element,
+            "punch:")) {
             if (completed[0] == 1) firstOrder = true;
             if (completed[0] == 2) secondOrder = true;
           }

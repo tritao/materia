@@ -28,10 +28,8 @@ import materia.tooling.panel.PanelContours;
     try {
       var raw = scope.own(CastingMoldCad.unrefinedReconstruction(plan));
       var finished = scope.own(CastingMoldCad.reconstructed(plan));
-      check(
-        raw.shape.subshapeCount(CadKit.ShapeKind.Face) > finished.shape.subshapeCount(CadKit.ShapeKind.Face),
-        "Tangent corner reliefs really create coplanar patches, and reconstruction merges them"
-      );
+      check(raw.shape.subshapeCount(CadKit.ShapeKind.Face) > finished.shape.subshapeCount(CadKit.ShapeKind.Face),
+        "Tangent corner reliefs really create coplanar patches, and reconstruction merges them");
       check(finished.valid() && finished.solidCount() == 1, "Refined resin remains one valid solid");
       var lost = scope.own(raw.subtract(finished)), added = scope.own(finished.subtract(raw));
       check(lost.volume() + added.volume() < 1e-6, "Refinement has zero symmetric difference");

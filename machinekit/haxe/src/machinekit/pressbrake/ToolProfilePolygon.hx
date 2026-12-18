@@ -60,45 +60,28 @@ class ToolProfilePolygon {
   }
 
   static function cross(a:ToolProfilePoint,
-    b:ToolProfilePoint, c:ToolProfilePoint):Float return (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y);
+      b:ToolProfilePoint, c:ToolProfilePoint):Float return (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y);
 
-  static function onSegment(a:ToolProfilePoint, b:ToolProfilePoint, p:ToolProfilePoint):Bool return Math.abs(cross(
-    a,
+  static function onSegment(a:ToolProfilePoint, b:ToolProfilePoint, p:ToolProfilePoint):Bool return Math.abs(cross(a,
     b,
-    p
-  )) <= tolerance && p.y >= Math.min(
-    a.y,
-    b.y
-  ) - tolerance && p.y <= Math.max(
-    a.y,
-    b.y
-  ) + tolerance && p.z >= Math.min(
-    a.z,
-    b.z
-  ) - tolerance && p.z <= Math.max(
-    a.z,
-    b.z
-  ) + tolerance;
+    p)) <= tolerance && p.y >= Math.min(a.y,
+    b.y) - tolerance && p.y <= Math.max(a.y,
+    b.y) + tolerance && p.z >= Math.min(a.z,
+    b.z) - tolerance && p.z <= Math.max(a.z,
+    b.z) + tolerance;
 
   static function intersects(a:ToolProfilePoint, b:ToolProfilePoint, c:ToolProfilePoint, d:ToolProfilePoint):Bool {
     var abC = cross(a, b, c), abD = cross(a, b, d), cdA = cross(c, d, a), cdB = cross(c, d, b);
     return ((abC > tolerance && abD < -tolerance || abC < -tolerance
-      && abD > tolerance) && (cdA > tolerance && cdB < -tolerance || cdA < -tolerance && cdB > tolerance)) || onSegment(
-        a,
-        b,
-        c
-      ) || onSegment(
-        a,
-        b,
-        d
-      ) || onSegment(
-        c,
-        d,
-        a
-      ) || onSegment(
-        c,
-        d,
-        b
-      );
+      && abD > tolerance) && (cdA > tolerance && cdB < -tolerance || cdA < -tolerance && cdB > tolerance))
+      || onSegment(a,
+      b,
+      c) || onSegment(a,
+      b,
+      d) || onSegment(c,
+      d,
+      a) || onSegment(c,
+      d,
+      b);
   }
 }

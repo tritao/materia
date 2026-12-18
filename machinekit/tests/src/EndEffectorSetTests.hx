@@ -94,7 +94,7 @@ private class TestChangerCup extends MachineComponent {
 
 class EndEffectorSetTests {
   static function close(actual:Float, expected:Float,
-    label:String):Void if (Math.abs(actual - expected) > 1e-6) throw '$label: expected $expected, got $actual';
+      label:String):Void if (Math.abs(actual - expected) > 1e-6) throw '$label: expected $expected, got $actual';
 
   static function fails(action:() -> Void, fragment:String):Void {
     try action() catch (e:Dynamic) {
@@ -153,7 +153,8 @@ class EndEffectorSetTests {
     sxtSet.addTool("manual", sxtTool);
     var savedSxt = sxtSet.encode();
     var rebuiltSxt = EndEffectorSet.decode(savedSxt);
-    if (JsonWire.encode(sxtSet.describe()) != JsonWire.encode(rebuiltSxt.describe())) throw "SXT changer description changed after wire round trip";
+    if (JsonWire.encode(sxtSet.describe()) != JsonWire.encode(rebuiltSxt.describe()))
+      throw "SXT changer description changed after wire round trip";
     sxtTool.addComponent("late", new BayonetChangerTool("10.07.13.00018"));
     if (sxtSet.configuration("manual").components().length != 2) throw "Changer retained a mutable tool builder";
     var coupledSxt = sxtSet.configuration("manual");
@@ -168,11 +169,9 @@ class EndEffectorSetTests {
       != 2) throw "Parallel gripper must validate with its mirrored jaws and exposed cylinder ports";
     var body = new ParallelGripperBody(new ParallelGripperSpec(40, 60, 60, 16));
     var preview = body.geometry(Preview), previewBox = preview.shape.bounds();
-    close(
-      previewBox.get_max().get_x() - previewBox.get_min().get_x(),
+    close(previewBox.get_max().get_x() - previewBox.get_min().get_x(),
       gripper.spec.bodyWidth,
-      "gripper housing width derived from its cylinder envelope"
-    );
+      "gripper housing width derived from its cylinder envelope");
     preview.close();
     var set = new EndEffectorSet();
     set.addComponent("master", new TestChangerMaster());

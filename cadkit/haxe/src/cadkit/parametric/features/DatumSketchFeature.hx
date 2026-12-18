@@ -24,28 +24,21 @@ class DatumSketchFeature extends Feature {
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var element = context.owner().resolveElement(datum);
     var plane:Plane;
-    if (element.kind == "level") plane = new Plane(
-      new Vector(0, 0, context.owner().levelElevation(datum) + offset.value),
+    if (element.kind == "level") plane = new Plane(new Vector(0, 0,
+      context.owner().levelElevation(datum) + offset.value),
       Vector.X(),
-      Vector.Z()
-    );
+      Vector.Z());
     else if (element.kind == "reference-plane") {
       var source:ReferencePlaneElement = cast element;
-      plane = new Plane(
-        source.plane.origin.add(source.plane.normal.scale(offset.value)),
+      plane = new Plane(source.plane.origin.add(source.plane.normal.scale(offset.value)),
         source.plane.xDirection,
-        source.plane.normal
-      );
+        source.plane.normal);
     } else throw new ParametricError("datum sketch requires a level or reference-plane");
     var sketch = profile == "rectangle" ? Sketch.rectangle(width.value,
-      height.value, plane) : profile == "circle" ? Sketch.circle(
-        width.value,
-        plane
-      ) : Sketch.slot(
-        width.value,
-        height.value,
-        plane
-      );
+      height.value, plane) : profile == "circle" ? Sketch.circle(width.value,
+      plane) : Sketch.slot(width.value,
+      height.value,
+      plane);
     var result = EvaluationResult.fromShape(sketch.shape.cloneShape());
     sketch.close();
     return result;

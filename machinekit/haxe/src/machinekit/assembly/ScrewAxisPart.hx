@@ -19,11 +19,9 @@ class ScrewAxisPart extends MachineComponent {
     if (layout == null) layout = new ScrewAxisLayout();
     if (kinds().indexOf(kind) < 0) throw "Unknown axis fabrication part";
     if (revision != "v2-tapped") throw "Unknown fabrication revision";
-    super(
-      numberFor(kind, revision, layout),
+    super(numberFor(kind, revision, layout),
       "Twin rail screw axis " + kind,
-      "aluminium 6061"
-    );
+      "aluminium 6061");
     addFacet(new EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.kind = kind;
@@ -57,16 +55,21 @@ class ScrewAxisPart extends MachineComponent {
     return PartNumbers.geometry("TWIN-RAIL-SCREW", kind, key);
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     function box(w:Float, h:Float, l:Float, x:Float, y:Float, z:Float, label:String):cadkit.parametric.Feature
       return b.label(b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, z + l), label);
-    var body:cadkit.parametric.Feature = null, tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [], holes:Array<cadkit.parametric.HoleSpec> = [];
+    var body:cadkit.parametric.Feature = null,
+      tools:Array<cadkit.parametric.Feature> = [],
+      labels:Array<String> = [],
+      holes:Array<cadkit.parametric.HoleSpec> = [];
     function bore(radius:Float, y0:Float, y1:Float, x:Float, z:Float, label:String):Void {
       tools.push(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), radius, y0, y1));
       labels.push(label);
     }
     function tapped(size:String, depth:Float, x:Float, y:Float, z:Float, alongY:Bool = true):Void
-      holes.push(MountingHoles.tappedAt('tap${holes.length + 1}', size, depth, x, y, z, alongY ? Vector.Y() : Vector.Z()));
+      holes.push(MountingHoles.tappedAt('tap${holes.length + 1}', size, depth, x, y, z,
+        alongY ? Vector.Y() : Vector.Z()));
     switch kind {
       case "base":
         body = box(layout.baseWidth(), 12, layout.screwLength + 42, 0, -6, 13, "Base");
@@ -79,14 +82,17 @@ class ScrewAxisPart extends MachineComponent {
         var x = kind == "riserLeft" ? -RISER_BOLT_OFFSET : RISER_BOLT_OFFSET;
         for (k => z in [10.0, layout.railLength - 10]) {
           bore(3.3, -0.1, 37.1, x, z, 'Riser bolt ${k + 1}');
-          bore(SocketHeadCapScrew.catalog().get("M6").counterboreDiameter / 2, riserBoltSeat(), 37.1, x, z, 'Riser counterbore ${k + 1}');
+          bore(SocketHeadCapScrew.catalog().get("M6").counterboreDiameter / 2, riserBoltSeat(), 37.1, x, z,
+            'Riser counterbore ${k + 1}');
         }
         for (z in layout.railHoles) tapped("M4", 12, 0, 37, z);
       case "nutBracket":
-        body = b.label(b.unionAll([box(84, 64, 10, 0, 33, 10, "Plate"), box(84, 10, 40, 0, 60, -20, "Flange")]), "Bracket");
+        body = b.label(b.unionAll([box(84, 64, 10, 0, 33, 10, "Plate"), box(84, 10, 40, 0, 60, -20, "Flange")]),
+          "Bracket");
         tools.push(b.cylinderZ(14.1, 9.9, 20.1, 0, 25));
         labels.push("Nut seat");
-        for (a in [45, 90, 135, 225, 270, 315]) tapped("M5", 10, 19 * Math.cos(a * Math.PI / 180), 25 + 19 * Math.sin(a * Math.PI / 180), 20, false);
+        for (a in [45, 90, 135, 225, 270, 315]) tapped("M5", 10, 19 * Math.cos(a * Math.PI / 180),
+          25 + 19 * Math.sin(a * Math.PI / 180), 20, false);
         for (x in [-30.0, 30]) for (z in [-10.0, 10]) tapped("M6", 10, x, 65, z);
       case "carriage":
         body = box(layout.carriageWidth(), 10, 80, 0, 5, -40, "Carriage");
@@ -102,8 +108,7 @@ class ScrewAxisPart extends MachineComponent {
     return holes.length == 0 ? result : b.label(b.holes(result, holes), "Tapped holes");
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.assembly.twin-rail-screw-part",
+    return recipe.get(() -> new ComponentType("machinekit.assembly.twin-rail-screw-part",
       [
         P.choice("kind", kinds(), "base"),
         P.choice("revision", ["v2-tapped"], "v2-tapped"),
@@ -112,39 +117,23 @@ class ScrewAxisPart extends MachineComponent {
         P.length("railSpacing", 134),
         P.length("travel", 200)
       ],
-      v -> new ScrewAxisPart(
-        v.token("kind"),
-        v.token("revision"),
-        new ScrewAxisLayout(
-          v.number("travel"),
-          v.number("screwLength"),
-          v.number("railLength"),
-          v.number("railSpacing")
-        )
-      ),
-      true
-    ).numbered(v -> numberFor(v.token("kind"), v.token("revision"), new ScrewAxisLayout(
-      v.number("travel"), v.number("screwLength"), v.number("railLength"), v.number("railSpacing"))))
+      v -> new ScrewAxisPart(v.token("kind"),
+      v.token("revision"),
+      new ScrewAxisLayout(v.number("travel"),
+      v.number("screwLength"),
+      v.number("railLength"),
+      v.number("railSpacing"))),
+      true).numbered(v -> numberFor(v.token("kind"), v.token("revision"), new ScrewAxisLayout(v.number("travel"),
+      v.number("screwLength"), v.number("railLength"), v.number("railSpacing"))))
       .procured(_ -> Make("CNC machining")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("kind", kind).setToken(
-    "revision",
-    revision
-  ).setToken(
-    "material",
-    materialSpec()
-  ).setNumber(
-    "screwLength",
-    layout.screwLength
-  ).setNumber(
-    "railLength",
-    layout.railLength
-  ).setNumber(
-    "railSpacing",
-    layout.railSpacing
-  ).setNumber(
-    "travel",
-    layout.travel
-  );
+  override public function values():ComponentValues return new ComponentValues().setToken("kind",
+    kind).setToken("revision",
+    revision).setToken("material",
+    materialSpec()).setNumber("screwLength",
+    layout.screwLength).setNumber("railLength",
+    layout.railLength).setNumber("railSpacing",
+    layout.railSpacing).setNumber("travel",
+    layout.travel);
 }

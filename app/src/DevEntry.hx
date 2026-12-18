@@ -5,8 +5,7 @@ package app;
 class DevEntry {
   static var session:Null<Main.EditorSession>;
 
-  public static function main():Void {
-  }
+  public static function main():Void {}
 
   public static function start(arguments:String):Void {
     if (session != null) throw "Materia development session is already active";

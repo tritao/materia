@@ -24,7 +24,8 @@ class StepperOnline23Geometry {
     var up = Vector.Z(), axis = new Vector(0, 0, 0);
     var housing = b.label(Nema23Outline.prism(b, Nema23Outline.edges(28.5, 4, 23.57, 4), 0, length), "Housing");
     var flange = b.extrude(b.roundedRectangle(57, 57, 4, new Plane(new Vector(0, 0, -5), Vector.X(), up)), 5);
-    var holes:Array<Feature> = [for (x in [-23.57, 23.57]) for (y in [-23.57, 23.57]) b.cylinderAlong(new Vector(x, y, 0), up, 2.55, -5.1, 0.1)];
+    var holes:Array<Feature> =
+      [for (x in [-23.57, 23.57]) for (y in [-23.57, 23.57]) b.cylinderAlong(new Vector(x, y, 0), up, 2.55, -5.1, 0.1)];
     var shaft = b.cylinderAlong(axis, up, 3.175, 0, 21);
     return b.label(b.unionAll([
       housing,

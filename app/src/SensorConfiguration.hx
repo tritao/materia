@@ -106,8 +106,7 @@ class SensorConfiguration implements Observable {
         active = previousDefinition;
         selectedIndex = previousSelection;
         empty = true;
-      }
-      ));
+      }));
       return true;
     }
     captureCurrent();
@@ -127,8 +126,7 @@ class SensorConfiguration implements Observable {
         positions.remove(id);
         rotations.remove(id);
         if (activeId == id) activate(previousId, configurations.get(previousId));
-      }
-      ));
+      }));
       return true;
     }
     activate(id, nextRecord);
@@ -148,16 +146,12 @@ class SensorConfiguration implements Observable {
       var values:Array<Dynamic> = cast value;
       return [for (item in values) withoutNames(item)];
     }
-    if (Std.isOfType(value, String) || Std.isOfType(value, Int) || Std.isOfType(value, Float) || Std.isOfType(
-      value,
-      Bool
-    )) return value;
+    if (Std.isOfType(value, String) || Std.isOfType(value, Int) || Std.isOfType(value, Float) || Std.isOfType(value,
+      Bool)) return value;
     var result:Dynamic = {};
-    for (field in Reflect.fields(value)) if (field != "name") Reflect.setField(
-      result,
+    for (field in Reflect.fields(value)) if (field != "name") Reflect.setField(result,
       field,
-      withoutNames(Reflect.field(value, field))
-    );
+      withoutNames(Reflect.field(value, field)));
     return result;
   }
   public function setReadOnlyRobots(ids:Array<String>):Void {
@@ -168,7 +162,9 @@ class SensorConfiguration implements Observable {
     captureCurrent();
     if (!configurations.exists(id) || configuredRobotIds().length <= 1) return false;
     var record = configurations.get(id),
-      live = liveModels.get(id), selection = selections.get(id), savedNextId = nextIds.get(id);
+      live = liveModels.get(id),
+      selection = selections.get(id),
+      savedNextId = nextIds.get(id);
     var position = robotPosition(id), rotation = robotRotation(id);
     var fallback = [for (candidate in configuredRobotIds()) if (candidate != id) candidate][0];
     document.apply(new EditOperation("Remove robot configuration", function() {
@@ -186,8 +182,7 @@ class SensorConfiguration implements Observable {
       if (savedNextId != null) nextIds.set(id, savedNextId);
       positions.set(id, position.copy());
       rotations.set(id, rotation.copy());
-    }
-    ));
+    }));
     return true;
   }
   public function isEditable():Bool return !readOnlyRobots.exists(robotId);
@@ -214,8 +209,7 @@ class SensorConfiguration implements Observable {
         empty = true;
       }
       if (robotId == ownerId) selectedIndex = previous;
-    }
-    ));
+    }));
     return sensor;
   }
   public function removeSelected():Bool {
@@ -227,15 +221,12 @@ class SensorConfiguration implements Observable {
     var sensor = owner.sensors[index];
     document.apply(new EditOperation("Remove sensor", function() {
       owner.sensors.remove(sensor);
-      if (robotId == ownerId) selectedIndex = owner.sensors.length == 0 ? -1 : Std.int(Math.min(
-        index,
-        owner.sensors.length - 1
-      ));
+      if (robotId == ownerId) selectedIndex = owner.sensors.length == 0 ? -1 : Std.int(Math.min(index,
+        owner.sensors.length - 1));
     }, function() {
       owner.sensors.insert(index, sensor);
       if (robotId == ownerId) selectedIndex = index;
-    }
-    ));
+    }));
     return true;
   }
 
@@ -356,17 +347,15 @@ class SensorConfiguration implements Observable {
     }, function() {
       positions.set(id, beforePosition.copy());
       rotations.set(id, beforeRotation.copy());
-    }
-    ));
+    }));
   }
 
   function loadRobot(data:Dynamic):Void {
     robotId = requiredString(data, "robotId");
     if (Reflect.field(data, "schemaVersion") != 1) throw "Unsupported robot authoring schema version";
-    active = new robotkit.model.RobotDefinition(
-      RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(Reflect.field(data, "model")))),
-      robotkit.profile.RobotProfileCodec.fromRecord(Reflect.field(data, "profile"))
-    );
+    active = new robotkit.model.RobotDefinition(RobotModelCodec.decode(haxe.io.Bytes
+      .ofString(haxe.Json.stringify(Reflect.field(data, "model")))),
+      robotkit.profile.RobotProfileCodec.fromRecord(Reflect.field(data, "profile")));
     var pose:Dynamic = Reflect.field(data, "pose");
     var loadedPosition = vector(pose, "position", 3);
     var loadedRotation = vector(pose, "rotation", 4);
@@ -426,16 +415,13 @@ class SensorConfiguration implements Observable {
     return true;
   }
 
-  public function dispose():Void {
-  }
+  public function dispose():Void {}
   public function context():CommandContext {
     var sensor = selected();
     return new CommandContext(document, sensor == null ? [] : [sensor.id], "sensor-panel", null, "sensor-editor");
   }
-  public function diagnostics():Array<robotkit.runtime.RobotCompileDiagnostic> return RobotRuntimeCompiler.validate(
-    model,
-    profile
-  );
+  public function diagnostics():Array<robotkit.runtime.RobotCompileDiagnostic> return RobotRuntimeCompiler.validate(model,
+    profile);
 
   public function properties():Array<PropertyDescriptor> {
     if (!isEditable()) return [];
@@ -445,8 +431,7 @@ class SensorConfiguration implements Observable {
     var result:Array<PropertyDescriptor> = [];
     result.push(text(sensor, "name", "Name", function() return sensor.name, function(value) sensor.name = value));
     result.push(readonlyText(sensor, "kind", "Kind", sensor.kind));
-    result.push(number(
-      sensor,
+    result.push(number(sensor,
       "rate",
       "Update rate",
       function() return sensor.updateRate,
@@ -454,20 +439,16 @@ class SensorConfiguration implements Observable {
       0.0,
       10000.0,
       "Hz",
-      0.1
-    ));
+      0.1));
     if (sensor.kind == "lidar") {
-      result.push(integer(
-        sensor,
+      result.push(integer(sensor,
         "rays",
         "Ray count",
         function() return sensor.rayCount,
         function(value) sensor.rayCount = value,
         1,
-        360
-      ));
-      result.push(number(
-        sensor,
+        360));
+      result.push(number(sensor,
         "range",
         "Maximum range",
         function() return sensor.maxRange,
@@ -475,10 +456,8 @@ class SensorConfiguration implements Observable {
         0.000001,
         1000000.0,
         "m",
-        0.1
-      ));
-      result.push(number(
-        sensor,
+        0.1));
+      result.push(number(sensor,
         "start-angle",
         "Start angle",
         function() return sensor.startAngleRadians,
@@ -486,10 +465,8 @@ class SensorConfiguration implements Observable {
         -Math.PI * 2.0,
         Math.PI * 2.0,
         "rad",
-        0.01
-      ));
-      result.push(number(
-        sensor,
+        0.01));
+      result.push(number(sensor,
         "field-of-view",
         "Field of view",
         function() return sensor.fieldOfViewRadians,
@@ -497,11 +474,9 @@ class SensorConfiguration implements Observable {
         0.000001,
         Math.PI * 2.0,
         "rad",
-        0.01
-      ));
+        0.01));
     }
-    result.push(number(
-      sensor,
+    result.push(number(sensor,
       "noise",
       "Noise σ",
       function() return sensor.noiseStddev,
@@ -509,51 +484,44 @@ class SensorConfiguration implements Observable {
       0.0,
       1000000.0,
       null,
-      0.001
-    ));
-    result.push(integer(
-      sensor,
+      0.001));
+    result.push(integer(sensor,
       "seed",
       "Noise seed",
       function() return sensor.noiseSeed,
       function(value) sensor.noiseSeed = value,
       0,
-      2147483647
-    ));
-    result.push(choice(
-      sensor,
+      2147483647));
+    result.push(choice(sensor,
       "mount-mode",
       "Mount ownership",
       function() return mountMode(owner, sensor),
       function(value) setMountMode(owner, sensor, value),
       [new PropertyOption("shared", "Shared frame"), new PropertyOption("independent", "Independent frame")],
-      "Mount"
-    ));
-    result.push(choice(
-      sensor,
+      "Mount"));
+    result.push(choice(sensor,
       "link",
       "Mounted link",
       function() return sensorLink(owner, sensor).id,
       function(value) setSensorLink(owner, sensor, value),
       [for (link in owner.links) new PropertyOption(link.id, link.name)],
-      "Mount"
-    ));
+      "Mount"));
     var frame = sensor.frame;
     if (frame != null) {
       for (axis in 0...3) result.push(number(sensor, "position-" + ["x",
         "y", "z"][axis], "Mount " + ["X", "Y", "Z"][axis], function() return frame.position[axis], function(value) {
-        frame.position[axis] = value;
-      }, -1000000.0, 1000000.0, "m", 0.01));
+          frame.position[axis] = value;
+        }, -1000000.0, 1000000.0, "m", 0.01));
       for (axis in 0...4) result.push(number(sensor, "rotation-" + axis,
         "Rotation " + ["X", "Y", "Z", "W"][axis], function() return frame.rotation[axis], function(value) {
-        frame.rotation[axis] = value;
-      }, -1.0, 1.0, null, 0.01));
+          frame.rotation[axis] = value;
+        }, -1.0, 1.0, null, 0.01));
     }
     return result;
   }
 
   function sensorLink(owner:RobotModel,
-    sensor:Sensor):Link return sensor.frame == null ? owner.links[0] : sensor.frame.link;
+      sensor:Sensor):Link return sensor.frame == null ? owner.links[0] : sensor.frame.link;
   function mountMode(owner:RobotModel, sensor:Sensor):String {
     var frame = sensor.frame;
     if (frame == null) return "independent";
@@ -611,7 +579,7 @@ class SensorConfiguration implements Observable {
   }
 
   static function settings(category:String,
-    min:Null<Float>, max:Null<Float>, unit:Null<String>, step:Float):PropertyDescriptorOptions {
+      min:Null<Float>, max:Null<Float>, unit:Null<String>, step:Float):PropertyDescriptorOptions {
     var value = new PropertyDescriptorOptions();
     value.category = category;
     value.minimum = min;
@@ -625,69 +593,57 @@ class SensorConfiguration implements Observable {
     if (readOnlyRobots.exists(id)) throw 'Remote robot "$id" is read-only';
     if (id != robotId && !configurations.exists(id) && !liveModels.exists(id)) throw 'Unknown robot "$id"';
   }
-  static function number(
-    sensor:Sensor,
-    id:String,
-    label:String,
-    read:Void -> Float,
-    write:Float -> Void,
-    min:Float,
-    max:Float,
-    unit:Null<String>,
-    step:Float
-  ):PropertyDescriptor return new PropertyDescriptor(sensor.id + ":" + id,
-    label, PropertyType.Float, function() return PropertyValue.Float(read()), function(
-      _,
-      value
-    ) switch value {
-    case Float(next):
-      write(next);
-    case Int(next):
-      write(next);
-    default:
-      throw "Numeric sensor value required";
-  }, settings(
-    id.indexOf("position") >= 0 || id.indexOf("rotation") >= 0 ? "Mount" : "Acquisition",
-    min,
-    max,
-    unit,
-    step
-  ));
-  static function integer(sensor:Sensor, id:String, label:String, read:Void -> Int,
-    write:Int -> Void, min:Int, max:Int):PropertyDescriptor return new PropertyDescriptor(sensor.id + ":" + id,
-    label, PropertyType.Int, function() return PropertyValue.Int(read()), function(
-      _,
-      value
-    ) switch value {
-    case Int(next):
-      write(next);
-    default:
-      throw "Integer sensor value required";
-  }, settings("Acquisition", min, max, null, 1));
-  static function choice(
-    sensor:Sensor,
-    id:String,
-    label:String,
-    read:Void -> String,
-    write:String -> Void,
-    choices:Array<PropertyOption>,
-    category:String
-  ):PropertyDescriptor {
+  static function number(sensor:Sensor,
+      id:String,
+      label:String,
+      read:Void->Float,
+      write:Float->Void,
+      min:Float,
+      max:Float,
+      unit:Null<String>,
+      step:Float):PropertyDescriptor return new PropertyDescriptor(sensor.id + ":" + id,
+    label, PropertyType.Float, function() return PropertyValue.Float(read()), function(_,
+      value) switch value {
+        case Float(next):
+          write(next);
+        case Int(next):
+          write(next);
+        default:
+          throw "Numeric sensor value required";
+      }, settings(id.indexOf("position") >= 0 || id.indexOf("rotation") >= 0 ? "Mount" : "Acquisition",
+        min,
+        max,
+        unit,
+        step));
+  static function integer(sensor:Sensor, id:String, label:String, read:Void->Int,
+      write:Int->Void, min:Int, max:Int):PropertyDescriptor return new PropertyDescriptor(sensor.id + ":" + id,
+    label, PropertyType.Int, function() return PropertyValue.Int(read()), function(_,
+      value) switch value {
+        case Int(next):
+          write(next);
+        default:
+          throw "Integer sensor value required";
+      }, settings("Acquisition", min, max, null, 1));
+  static function choice(sensor:Sensor,
+      id:String,
+      label:String,
+      read:Void->String,
+      write:String->Void,
+      choices:Array<PropertyOption>,
+      category:String):PropertyDescriptor {
     var options = settings(category, null, null, null, 1);
     options.options = choices;
     return new PropertyDescriptor(sensor.id + ":" + id,
-      label, PropertyType.Enum, function() return PropertyValue.Enum(read()), function(
-        _,
-        value
-      ) switch value {
-      case Enum(next):
-        write(next);
-      default:
-        throw "Sensor option required";
-    }, options);
+      label, PropertyType.Enum, function() return PropertyValue.Enum(read()), function(_,
+        value) switch value {
+          case Enum(next):
+            write(next);
+          default:
+            throw "Sensor option required";
+        }, options);
   }
   static function text(sensor:Sensor,
-    id:String, label:String, read:Void -> String, write:String -> Void):PropertyDescriptor {
+      id:String, label:String, read:Void->String, write:String->Void):PropertyDescriptor {
     var options = settings("Identity", null, null, null, 1);
     options.validator = function(_, value) return switch value {
       case Text(next):
@@ -696,24 +652,19 @@ class SensorConfiguration implements Observable {
         "Text required";
     };
     return new PropertyDescriptor(sensor.id + ":" + id,
-      label, PropertyType.Text, function() return PropertyValue.Text(read()), function(
-        _,
-        value
-      ) switch value {
-      case Text(next):
-        write(next);
-      default:
-        throw "Text required";
-    }, options);
+      label, PropertyType.Text, function() return PropertyValue.Text(read()), function(_,
+        value) switch value {
+          case Text(next):
+            write(next);
+          default:
+            throw "Text required";
+        }, options);
   }
   static function readonlyText(sensor:Sensor, id:String, label:String, value:String):PropertyDescriptor {
     var options = settings("Identity", null, null, null, 1);
     options.readOnly = true;
     return new PropertyDescriptor(sensor.id + ":" + id,
-      label, PropertyType.Text, function() return PropertyValue.Text(value), function(
-        _,
-        _
-      ) {
-    }, options);
+      label, PropertyType.Text, function() return PropertyValue.Text(value), function(_,
+        _) {}, options);
   }
 }

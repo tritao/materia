@@ -5,8 +5,8 @@ import app.ProjectDocumentSession;
 import app.ProjectSceneRecord.ProjectFieldOverride;
 
 /** Generated names and explicit document overrides have one visible value. */
-@:access(app
-  .ProjectDocumentSession) @:access(app.EditorSceneTree) @:access(app.Main.ReferenceEditorApp) class ObjectNameTests {
+@:access(app.ProjectDocumentSession) @:access(app.EditorSceneTree) @:access(app.Main
+  .ReferenceEditorApp) class ObjectNameTests {
   static var assertions = 0;
   static function check(value:Bool, message:String):Void {
     assertions++;
@@ -59,11 +59,17 @@ import app.ProjectSceneRecord.ProjectFieldOverride;
       var numberFields = properties.filter(p -> p.label == "Part number");
       var pathFields = properties.filter(p -> p.label == "Occurrence path");
       check(numberFields.length == 1 && numberFields[0].readOnly
-        && (switch numberFields[0].readValue() {case Text(value): value == "Source steel frame"; default: false;}),
-        "Inspector exposes the source part number as read-only");
+        && (switch numberFields[0].readValue() {
+          case Text(value): value == "Source steel frame";
+          default: false;
+        }),
+          "Inspector exposes the source part number as read-only");
       check(pathFields.length == 1 && pathFields[0].readOnly
-        && (switch pathFields[0].readValue() {case Text(value): value == "internal-frame-id"; default: false;}),
-        "Inspector exposes the occurrence path as read-only");
+        && (switch pathFields[0].readValue() {
+          case Text(value): value == "internal-frame-id";
+          default: false;
+        }),
+          "Inspector exposes the occurrence path as read-only");
       var item = session.scene.object(id);
       if (item == null) throw "Missing test object";
       check(tree.visibilityLabel(id) == item.label, "Visibility and Rename use the same name");
@@ -75,10 +81,8 @@ import app.ProjectSceneRecord.ProjectFieldOverride;
       check(item.id == id, "Rename preserves identity");
       var edits:Array<ProjectFieldOverride> = [];
       ProjectDocumentSession.addDeltas(edits, id, session.scene.records()[0], source, true);
-      check(
-        edits.length == 1 && edits[0].property == "label" && edits[0].value == "My frame",
-        "A rename persists as a label override on the stable ID"
-      );
+      check(edits.length == 1 && edits[0].property == "label" && edits[0].value == "My frame",
+        "A rename persists as a label override on the stable ID");
       var regenerated = session.scene.records()[0];
       regenerated.label = "Updated source frame";
       var diagnostics:Array<String> = [];
@@ -102,12 +106,12 @@ import app.ProjectSceneRecord.ProjectFieldOverride;
       tree.setFilter("internal-frame-id");
       check(tree.childCount("scene") == 1, "Search retains the complete occurrence path");
       artifact.assemblyDefinition = {
-        schemaVersion:materia.assembly.AssemblyDefinitionCodec.VERSION, id:"role-fixture", lengthUnit:"m",
-        definitions:[{id:"internal-frame-id", connectors:[]}],
-        occurrences:[for (role in ["left/bolt", "right/bolt", "third/bolt", "machine/rightHanger1"]) {
-          id:role, definition:"internal-frame-id", initialPose:materia.assembly.AssemblyFrames.identity(),
-          groupPath:role == "third/bolt" ? "separate" : "hardware"
-        }], joints:[]
+        schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION, id: "role-fixture", lengthUnit: "m",
+        definitions: [{id: "internal-frame-id", connectors: []}],
+        occurrences: [for (role in ["left/bolt", "right/bolt", "third/bolt", "machine/rightHanger1"]) {
+          id: role, definition: "internal-frame-id", initialPose: materia.assembly.AssemblyFrames.identity(),
+          groupPath: role == "third/bolt" ? "separate" : "hardware"
+        }], joints: []
       };
       var shared = new app.ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(artifact));
       function roleLabel(role:String):String {

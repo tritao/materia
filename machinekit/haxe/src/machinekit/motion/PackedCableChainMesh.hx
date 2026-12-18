@@ -15,12 +15,11 @@ class PackedCableChainMesh {
   public final minimum = [0.0, 0.0, 0.0];
   public final maximum = [0.0, 0.0, 0.0];
   final rings:Array<Float> = [for (_ in 0...35 * 24) 0.0];
-  final transformed: {x: Float, y: Float, z: Float} = {x: 0.0, y: 0.0, z: 0.0};
+  final transformed:{x:Float, y:Float, z:Float} = {x: 0.0, y: 0.0, z: 0.0};
   var count = 0;
-  public function new() {
-  }
+  public function new() {}
   public function update(chain:CableChain,
-    position:Float, scale:Float, center:Array<Float>, ?frame:AssemblyFrame):Void {
+      position:Float, scale:Float, center:Array<Float>, ?frame:AssemblyFrame):Void {
     chain.movingFrame(position);
     if (!Math.isFinite(scale) || scale <= 0 || center.length != 3) throw "Invalid chain display scale/centre";
     for (v in center) if (!Math.isFinite(v)) throw "Invalid chain display centre";
@@ -52,21 +51,17 @@ class PackedCableChainMesh {
     indexCount = Std.int(vertexCount / 4) * 6;
     if (indices.length != indexCount * 4) {
       indices = Bytes.alloc(indexCount * 4);
-      for (q in 0...Std.int(vertexCount / 4)) for (k in 0...6) indices.setInt32(
-        (q * 6 + k) * 4,
-        q * 4 + ([0, 1, 2, 0, 2, 3][k])
-      );
+      for (q in 0...Std.int(vertexCount / 4)) for (k in 0...6) indices.setInt32((q * 6 + k) * 4,
+        q * 4 + ([0, 1, 2, 0, 2, 3][k]));
     }
   }
-  function section(
-    chain:CableChain,
-    y:Float,
-    z:Float,
-    a:Float,
-    scale:Float,
-    center:Array<Float>,
-    frame:Null<AssemblyFrame>
-  ):Void {
+  function section(chain:CableChain,
+      y:Float,
+      z:Float,
+      a:Float,
+      scale:Float,
+      center:Array<Float>,
+      frame:Null<AssemblyFrame>):Void {
     var w = chain.n("innerWidth"), h = chain.n("innerHeight"), wall = chain.n("wall");
     for (layer in 0...2) for (k in 0...4) {
       var x = (k == 0 || k == 3 ? -1 : 1) * (w + (layer == 0 ? 2 * wall : 0)) / 2;
@@ -96,7 +91,9 @@ class PackedCableChainMesh {
     var ux = rings[b] - rings[a], uy = rings[b + 1] - rings[a + 1], uz = rings[b + 2] - rings[a + 2];
     var vx = rings[c] - rings[a], vy = rings[c + 1] - rings[a + 1], vz = rings[c + 2] - rings[a + 2];
     var nx = uy * vz - uz * vy,
-      ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, length = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      ny = uz * vx - ux * vz,
+      nz = ux * vy - uy * vx,
+      length = Math.sqrt(nx * nx + ny * ny + nz * nz);
     if (length < 1e-20) return;
     for (k in 0...4) {
       var source = switch k {

@@ -47,9 +47,7 @@ class ToolpathPosePrimitive implements PosePrimitive implements motionkit.path.P
   public function derivativesAt(distance:Float):PoseDerivatives return PoseDerivatives.ofGeometry(geometry, distance);
   public function waypointAt(distance:Float):PoseWaypoint return waypoint(geometry.pointAt(distance));
 
-  function waypoint(point:PathPoint):PoseWaypoint return new PoseWaypoint(
-    new Pose3(point.x, point.y, point.z),
+  function waypoint(point:PathPoint):PoseWaypoint return new PoseWaypoint(new Pose3(point.x, point.y, point.z),
     positionTolerance,
-    orientationTolerance
-  );
+    orientationTolerance);
 }

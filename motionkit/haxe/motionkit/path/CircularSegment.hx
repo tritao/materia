@@ -13,14 +13,12 @@ class CircularSegment implements PathPrimitive {
   public final end:PathPoint;
   final segmentLength:Float;
 
-  public function new(
-    center:PathPoint,
-    radius:Float,
-    startAngle:Float,
-    sweepAngle:Float,
-    plane:CircularPlane,
-    ?axialRise:Float = 0.0
-  ) {
+  public function new(center:PathPoint,
+      radius:Float,
+      startAngle:Float,
+      sweepAngle:Float,
+      plane:CircularPlane,
+      ?axialRise:Float = 0.0) {
     if (center == null || plane == null || !Math.isFinite(radius)
       || radius <= 0.0 || !Math.isFinite(startAngle) || !Math.isFinite(sweepAngle) || Math.abs(sweepAngle) <= 1e-12
       || !Math.isFinite(axialRise)) throw "Circular segment needs finite nonzero circle geometry";
@@ -48,8 +46,7 @@ class CircularSegment implements PathPrimitive {
     return axes(
       -radius * sweepAngle * Math.sin(angle) / segmentLength,
       radius * sweepAngle * Math.cos(angle) / segmentLength,
-      axialRise / segmentLength
-    );
+      axialRise / segmentLength);
   }
 
   /** Cartesian second derivative with respect to travelled distance. */
@@ -79,8 +76,7 @@ class CircularSegment implements PathPrimitive {
         var second = axes(
           -radius * sweepAngle * sweepAngle * Math.cos(angle),
           -radius * sweepAngle * sweepAngle * Math.sin(angle),
-          0.0
-        );
+          0.0);
         var delta = [p.x - point.x, p.y - point.y, p.z - point.z];
         var gradient = dot(delta, first);
         var hessian = dot(first, first) + dot(delta, second);

@@ -10,7 +10,7 @@ class ConvexHullVertices {
 
   /** An enclosing 26-DOP built from exact mesh support in fixed directions. */
   public static function enclosingFromMesh(vertices:Bytes,
-    count:Int, minimumThickness:Float, ?offset:Float):CollisionHullResult {
+      count:Int, minimumThickness:Float, ?offset:Float):CollisionHullResult {
     if (vertices == null || count < 1
       || vertices.length < count * 24 || !Math.isFinite(minimumThickness) || minimumThickness <= 0 || (offset != null
       && (!Math.isFinite(offset) || offset < 0))) throw "Collision mesh data or minimum thickness is invalid";
@@ -24,10 +24,9 @@ class ConvexHullVertices {
       minimum[axis] = Math.min(minimum[axis], value);
       maximum[axis] = Math.max(maximum[axis], value);
     }
-    var diagonal = Math.sqrt(Math.pow(maximum[0] - minimum[0], 2) + Math.pow(maximum[1] - minimum[1], 2) + Math.pow(
-      maximum[2] - minimum[2],
-      2
-    ));
+    var diagonal = Math.sqrt(Math.pow(maximum[0] - minimum[0], 2) + Math.pow(maximum[1] - minimum[1],
+      2) + Math.pow(maximum[2] - minimum[2],
+      2));
     var flat = false;
     for (axis in 0...3) if (maximum[axis] - minimum[axis] < minimumThickness) flat = true;
     for (xi in 0...3) for (yi in 0...3) for (zi in 0...3) {
@@ -38,11 +37,9 @@ class ConvexHullVertices {
       var support = Math.NEGATIVE_INFINITY;
       for (index in 0...count) {
         var at = index * 24;
-        support = Math.max(
-          support,
+        support = Math.max(support,
           direction[0] * vertices.getDouble(at)
-          + direction[1] * vertices.getDouble(at + 8) + direction[2] * vertices.getDouble(at + 16)
-        );
+          + direction[1] * vertices.getDouble(at + 8) + direction[2] * vertices.getDouble(at + 16));
       }
       directions.push(direction);
       // A small outward offset also gives oblique planar meshes full volume.
@@ -79,7 +76,7 @@ class ConvexHullVertices {
     return {
       vertices: result,
       warning: flat ? "Thin collision mesh was thickened" : null,
-      errorRatio : supportErrorRatio(vertices, count, result, diagonal)
+      errorRatio: supportErrorRatio(vertices, count, result, diagonal)
     };
   }
 
@@ -103,10 +100,9 @@ class ConvexHullVertices {
       minimum[axis] = Math.min(minimum[axis], value);
       maximum[axis] = Math.max(maximum[axis], value);
     }
-    var diagonal = Math.sqrt(Math.pow(maximum[0] - minimum[0], 2) + Math.pow(maximum[1] - minimum[1], 2) + Math.pow(
-      maximum[2] - minimum[2],
-      2
-    ));
+    var diagonal = Math.sqrt(Math.pow(maximum[0] - minimum[0], 2) + Math.pow(maximum[1] - minimum[1],
+      2) + Math.pow(maximum[2] - minimum[2],
+      2));
     var origin = [for (axis in 0...3) vertices.getDouble(axis * 8)];
     var first = -1, longest = 0.0;
     for (index in 1...count) {
@@ -149,8 +145,7 @@ class ConvexHullVertices {
       try {
         var hull = fromMesh(vertices, count);
         return {vertices: hull, warning: null, errorRatio: supportErrorRatio(vertices, count, hull, diagonal)};
-      } catch (_:Dynamic) {
-      }
+      } catch (_:Dynamic) {}
     }
     for (axis in 0...3) if (maximum[axis] - minimum[axis] < minimumThickness) {
       var center = (minimum[axis] + maximum[axis]) * 0.5;
@@ -163,7 +158,7 @@ class ConvexHullVertices {
       vertices: box,
       errorRatio: supportErrorRatio(vertices, count, box, diagonal),
       warning: flat
-      ? "Flat collision mesh uses a thickened box" : "Collision hull could not be sampled; using a bounding box"
+        ? "Flat collision mesh uses a thickened box" : "Collision hull could not be sampled; using a bounding box"
     };
   }
 
@@ -179,10 +174,8 @@ class ConvexHullVertices {
       var meshSupport = Math.NEGATIVE_INFINITY, hullSupport = Math.NEGATIVE_INFINITY;
       for (index in 0...count) {
         var at = index * 24;
-        meshSupport = Math.max(
-          meshSupport,
-          x * mesh.getDouble(at) + y * mesh.getDouble(at + 8) + z * mesh.getDouble(at + 16)
-        );
+        meshSupport = Math.max(meshSupport,
+          x * mesh.getDouble(at) + y * mesh.getDouble(at + 8) + z * mesh.getDouble(at + 16));
       }
       for (index in 0...Std.int(hull.length / 3)) {
         var at = index * 3;

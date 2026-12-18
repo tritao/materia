@@ -27,8 +27,7 @@ class FacilityWalk {
   }
 
   /** Floor points along a facility route's path, from its origin to its destination station. */
-  public static function routeFromFacilityRoute(route:FacilityRoute):Array<Array<Float
-    >> return routeFromPath(route.path);
+  public static function routeFromFacilityRoute(route:FacilityRoute):Array<Array<Float>> return routeFromPath(route.path);
 
   static function distance(a:Array<Float>, b:Array<Float>):Float {
     var dx = a[0] - b[0], dy = a[1] - b[1];

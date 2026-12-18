@@ -28,10 +28,9 @@ class MoldRegions {
     if (found.length != 1) throw "Unknown tooling feature: " + id;
     // The authoritative cavity already knows whether its planar fragments
     // form exact boxes, including clipping vertices on collinear edges.
-    if (materia.casting.CastingCavities.supportsBoxes(found[0])) return moved(
-      CastingRegion.Union([for (piece in materia.casting.CastingCavities.boxes(found[0])) box(piece)]),
-      document.setup.sourceToMold
-    );
+    if (materia.casting.CastingCavities.supportsBoxes(found[0]))
+      return moved(CastingRegion.Union([for (piece in materia.casting.CastingCavities.boxes(found[0])) box(piece)]),
+        document.setup.sourceToMold);
     return moved(materia.casting.CastingCavities.region(found[0]), document.setup.sourceToMold);
   }
 
@@ -48,10 +47,9 @@ class MoldRegions {
     });
   }
 
-  public static function envelope(document:materia.tooling.ToolingDocument):CastingRegion return moved(
-    materia.casting.CastingCavities.envelopeRegion(document.input.envelope),
-    document.setup.sourceToMold
-  );
+  public static function envelope(document:materia.tooling.ToolingDocument):CastingRegion return moved(materia.casting
+    .CastingCavities.envelopeRegion(document.input.envelope),
+    document.setup.sourceToMold);
 
   /** Single finished tooling expression from the same operation profiles used
 	 * by panel CAD, drawings and CAM. Exact cuts are never replaced by bounds.
@@ -61,16 +59,12 @@ class MoldRegions {
     var terms = [for (piece in v.pieces) box(piece)].concat(v.regions);
     for (part in v.profiles) terms.push(CastingRegion.Difference(profile(part), part.subtract));
     var body = CastingRegion.Union(terms);
-    return CastingRegion.Difference(
-      body,
+    return CastingRegion.Difference(body,
       [for (cut in v.cuts) CastingRegion.Placed({
-        solid: CastingGeometrySolid.Prism(
-          materia.tooling.panel.PanelContours.operation(cut.operation),
-          cut.operation.depth
-        ),
+        solid: CastingGeometrySolid.Prism(materia.tooling.panel.PanelContours.operation(cut.operation),
+          cut.operation.depth),
         pose: cut.pose
-      })]
-    );
+      })]);
   }
 
   public static function profile(part:CastingMoldPlan.MoldVolumeProfile):CastingRegion return CastingRegion.Placed({
@@ -78,11 +72,9 @@ class MoldRegions {
     pose: part.pose
   });
 
-  public static function section(
-    contours:Array<materia.casting.CastingSection.CastingSectionContour>,
-    pose:AssemblyFrame,
-    depth:Float
-  ):CastingRegion {
+  public static function section(contours:Array<materia.casting.CastingSection.CastingSectionContour>,
+      pose:AssemblyFrame,
+      depth:Float):CastingRegion {
     function prism(contour:Array<materia.casting.CastingProfile.CastingSegment>):CastingRegion return Placed({
       solid: Prism(contour, depth),
       pose: pose
@@ -90,11 +82,10 @@ class MoldRegions {
     var pieces:Array<CastingRegion> = [];
     for (outer in contours) if (outer.depth % 2 == 0) {
       var holes:Array<CastingRegion> = [];
-      for (hole in contours) if (hole.depth == outer.depth + 1 && materia.casting.CastingProfileGeometry.inside(
-        outer.contour,
+      for (hole in contours) if (hole.depth == outer.depth + 1
+        && materia.casting.CastingProfileGeometry.inside(outer.contour,
         hole.contour[0].start.x,
-        hole.contour[0].start.y
-      )) holes.push(prism(hole.contour));
+        hole.contour[0].start.y)) holes.push(prism(hole.contour));
       pieces.push(Difference(prism(outer.contour), holes));
     }
     return Union(pieces);
@@ -118,8 +109,7 @@ class MoldRegions {
     pose: F.translation(value.x + value.width / 2, value.y + value.depth / 2, value.z)
   });
 
-  public static function boxes(region:CastingRegion):Null<Array<Box3
-    >> return orthogonal(CastingRegionCodec.copy(region));
+  public static function boxes(region:CastingRegion):Null<Array<Box3>> return orthogonal(CastingRegionCodec.copy(region));
 
   public static function exactBounds(region:CastingRegion, id:String):Box3 {
     var pieces = boxes(region);
@@ -169,7 +159,7 @@ class MoldRegions {
   }
 
   public static function volume(region:CastingRegion,
-    affectedId:String):Float return moments(region, affectedId).volumeMm3;
+      affectedId:String):Float return moments(region, affectedId).volumeMm3;
 
   public static function overlaps(a:CastingRegion, b:CastingRegion, toleranceMm3:Float, affectedId:String):Bool {
     if (!Math.isFinite(toleranceMm3) || toleranceMm3 < 0) throw "Invalid tooling contact tolerance";
@@ -289,8 +279,7 @@ class MoldVolumeRecords {
       };
       if (box.width <= 0 || box.depth <= 0 || box.height <= 0) throw "Invalid mold box dimensions";
       box;
-    }
-    ];
+    }];
   }
 
   static function frame(raw:Dynamic):materia.assembly.AssemblyRecord.AssemblyFrame {
@@ -327,11 +316,12 @@ class MoldVolumeRecords {
     var pieces = boxes(array(r, "pieces", 2048)), profiles:Array<MoldVolumeProfile> = [];
     for (i in 0...pieces.length) for (j in i + 1...pieces.length) if (BoxAlgebra.intersection(pieces[i],
       pieces[j]) != null) throw "Mold volume pieces overlap";
-    pieces.sort((a, b) -> {for (key in ["x", "y", "z", "width", "depth", "height"]) {
-      var compare = Reflect.compare(Reflect.field(a, key), Reflect.field(b, key));
-      if (compare != 0) return compare;
-    }
-    return 0;
+    pieces.sort((a, b) -> {
+      for (key in ["x", "y", "z", "width", "depth", "height"]) {
+        var compare = Reflect.compare(Reflect.field(a, key), Reflect.field(b, key));
+        if (compare != 0) return compare;
+      }
+      return 0;
     });
     var cuts:Array<MoldVolumeCut> = [], cutIds = new Map<String, Bool>();
     for (c in array(r, "cuts", 128)) {

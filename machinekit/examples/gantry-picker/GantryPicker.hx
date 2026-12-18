@@ -30,8 +30,7 @@ class GantryPicker extends Gantry {
     // beyond its vertical sweep, including the guide's homing overtravel.
     // A rotating carton needs its diagonal reach, preserving the original
     // clearance to the Z switch mount during turns at the home height.
-    super(new GantrySpec(
-      1500,
+    super(new GantrySpec(1500,
       1000,
       500,
       belt,
@@ -50,8 +49,7 @@ class GantryPicker extends Gantry {
       200,
       100,
       50,
-      headKind == GantryHead.None ? 60 : 60 + BOX_WIDTH * (Math.sqrt(2) - 1) / 2
-    ), "GPK");
+      headKind == GantryHead.None ? 60 : 60 + BOX_WIDTH * (Math.sqrt(2) - 1) / 2), "GPK");
     var flange:RobotFlange = head == null ? cast component("flange") : head.flange;
     tool = new SuctionTool(flange);
     group("Vacuum grip");
@@ -67,16 +65,12 @@ class GantryPicker extends Gantry {
     var box = new PickerBlock(BOX_WIDTH, BOX_WIDTH, BOX_HEIGHT, "birch plywood", "carton");
     for (index in 0...BOX_COUNT) {
       var column = index % 3, row = Std.int(index / 3);
-      addComponent(
-        "box" + index,
+      addComponent("box" + index,
         box,
-        AssemblyFrames.translation(150 + 100 * column, 150 + 100 * row, TABLE_TOP + PAD_HEIGHT)
-      );
-      addComponent(
-        "infeedSeat" + index,
+        AssemblyFrames.translation(150 + 100 * column, 150 + 100 * row, TABLE_TOP + PAD_HEIGHT));
+      addComponent("infeedSeat" + index,
         pad,
-        AssemblyFrames.translation(150 + 100 * column, 150 + 100 * row, TABLE_TOP)
-      );
+        AssemblyFrames.translation(150 + 100 * column, 150 + 100 * row, TABLE_TOP));
       addComponent("slot" + index, pad, AssemblyFrames.translation(1000 + 100 * column, 600 + 100 * row, TABLE_TOP));
     }
   }
@@ -88,12 +82,10 @@ class PickerTable extends MachineComponent {
   final depth:Float;
   final height:Float;
   public function new(width:Float, depth:Float, height:Float) {
-    super(
-      "PICKER-TABLE-" + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height),
+    super("PICKER-TABLE-" + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height),
       "Gantry picker table",
       "steel",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, width),
       machinekit.component.Procurement.ProcurementCodec.requirement("depth", "mm", null, null, depth),
@@ -112,22 +104,23 @@ class PickerTable extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part {
-    return Solids.building([], owned -> {var parts: Array<Part> = [];
-    var top = Part.box(width, depth, 20);
-    owned.push(top);
-    var slab = top.translated(new Vector(0, 0, height - 20));
-    owned.push(slab);
-    top.close();
-    parts.push(slab);
-    for (sx in [-1, 1]) for (sy in [-1, 1]) {
-      var leg = Part.box(30, 30, height - 20);
-      owned.push(leg);
-      var placed = leg.translated(new Vector(sx * (width / 2 - 30), sy * (depth / 2 - 30), 0));
-      owned.push(placed);
-      leg.close();
-      parts.push(placed);
-    }
-    return Solids.union(parts);
+    return Solids.building([], owned -> {
+      var parts:Array<Part> = [];
+      var top = Part.box(width, depth, 20);
+      owned.push(top);
+      var slab = top.translated(new Vector(0, 0, height - 20));
+      owned.push(slab);
+      top.close();
+      parts.push(slab);
+      for (sx in [-1, 1]) for (sy in [-1, 1]) {
+        var leg = Part.box(30, 30, height - 20);
+        owned.push(leg);
+        var placed = leg.translated(new Vector(sx * (width / 2 - 30), sy * (depth / 2 - 30), 0));
+        owned.push(placed);
+        leg.close();
+        parts.push(placed);
+      }
+      return Solids.union(parts);
     });
   }
 }
@@ -138,12 +131,11 @@ class PickerBlock extends MachineComponent {
   final depth:Float;
   final height:Float;
   public function new(width:Float, depth:Float, height:Float, material:String, name:String) {
-    super(
-      "PICKER-" + name + "-" + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height),
+    super("PICKER-" + name + "-" + Dimension.format(width) + "x" + Dimension.format(depth) + "x"
+      + Dimension.format(height),
       name,
       material,
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
@@ -160,9 +152,12 @@ class PickerBlock extends MachineComponent {
     return item;
   }
   override public function revisionFingerprint():Null<String> {
-    return machinekit.component.BomRevision.fingerprint([materialSpec(),
-      machinekit.component.ComponentNumberKey.encode(width), machinekit.component.ComponentNumberKey.encode(depth),
-      machinekit.component.ComponentNumberKey.encode(height)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([
+      materialSpec(),
+      machinekit.component.ComponentNumberKey.encode(width),
+      machinekit.component.ComponentNumberKey.encode(depth),
+      machinekit.component.ComponentNumberKey.encode(height)
+    ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(width, depth, height);

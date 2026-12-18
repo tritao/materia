@@ -37,14 +37,12 @@ typedef CastingProcessReport = {
 
 /** One source-bound fill, geometric screening and supplier-datasheet pass. */
 class CastingProcessAnalysis {
-  public static function analyze(
-    p:CastingMoldPlan,
-    raw:CastingProcessSpec,
-    gravityMps2:Float,
-    ?fabrication:materia.tooling.export.FabricationSpec,
-    ?exactFill:ExactFillBackend,
-    ?exactAggregate:ExactAggregateBackend
-  ):CastingProcessReport {
+  public static function analyze(p:CastingMoldPlan,
+      raw:CastingProcessSpec,
+      gravityMps2:Float,
+      ?fabrication:materia.tooling.export.FabricationSpec,
+      ?exactFill:ExactFillBackend,
+      ?exactAggregate:ExactAggregateBackend):CastingProcessReport {
     CastingMoldPlanner.validate(p);
     if (fabrication != null) fabrication = materia.tooling.export.FabricationSpec.FabricationSpecs.copy(fabrication);
     var spec = ProcessSpecs.copy(raw);
@@ -60,37 +58,41 @@ class CastingProcessAnalysis {
       for (x in [bounds.x, bounds.x + bounds.width]) for (y in [bounds.y, bounds.y + bounds.height]) for (z in [
         0.0,
         member.panel.stock.measuredThickness
-      ]) bottom = Math.min(
-        bottom,
-        materia.assembly.AssemblyFrames.transformPoint(member.pose, x, y, z).z
-      );
+      ]) bottom = Math.min(bottom,
+        materia.assembly.AssemblyFrames.transformPoint(member.pose, x, y, z).z);
       {
         id:member.panel.id, bottomMm:Math.max(p.envelope.z, bottom)
       };
-    }
-    ];
-    var fillSettings:FillSourceSettings = {sourceFingerprint: sourceFingerprint,
-      processFingerprint: fingerprint, cores: [for (c in p.cores) {
-      id:c.id, geometry:c.cavity
-    }
-    ], densityKgM3:p.document.recipe.mixDensityKgM3, gravityMps2:gravityMps2,
-      pourRateMm3PerSecond:spec.pourRateMm3PerSecond, maximumAirEscapeWidthMm:spec.maximumAirEscapeWidthMm,
-      extraLevels:[], fillObstructions:projection.blockers, panels:panels};
+    }];
+    var fillSettings:FillSourceSettings = {
+      sourceFingerprint: sourceFingerprint,
+      processFingerprint: fingerprint,
+      cores: [for (c in p.cores) {
+        id: c.id, geometry: c.cavity
+      }],
+      densityKgM3: p.document.recipe.mixDensityKgM3,
+      gravityMps2: gravityMps2,
+      pourRateMm3PerSecond: spec.pourRateMm3PerSecond,
+      maximumAirEscapeWidthMm: spec.maximumAirEscapeWidthMm,
+      extraLevels: [],
+      fillObstructions: projection.blockers,
+      panels: panels
+    };
     var geometry = materia.tooling.casting.CastingSourceRegions.derive(p.document);
     var pourGeometry = materia.tooling.casting.CastingSourceRegions.derive(p.document);
     var fillAssessment:FillAssessment;
     if (pourGeometry.regions == null) fillAssessment = exactFill == null ? {
-      report:null, validation:materia.tooling.casting.CastingSourceRegions.checks(pourGeometry, "process.fill.geometry")
+      report: null,
+      validation: materia.tooling.casting.CastingSourceRegions.checks(pourGeometry, "process.fill.geometry")
     }
-    :exactFill(p, fillSettings);
+      : exactFill(p, fillSettings);
     else fillAssessment = FillAnalysis.assessRegions(pourGeometry, p.document.setup.fillHeightMm, fillSettings);
-    if (projection.unsupportedIds.length > 0) fillAssessment.validation.push(FillAnalysis.check(
-      "process.fill.tooling-projection",
-      projection.unsupportedIds,
-      Unsupported,
-      "Exact tooling projection is unavailable for these members.",
-      []
-    ));
+    if (projection.unsupportedIds.length > 0)
+      fillAssessment.validation.push(FillAnalysis.check("process.fill.tooling-projection",
+        projection.unsupportedIds,
+        Unsupported,
+        "Exact tooling projection is unavailable for these members.",
+        []));
     var fill = fillAssessment.report;
     var sectionAssessment = OrthogonalSections.assessRegions(geometry, sourceFingerprint);
     var sections = sectionAssessment.report;
@@ -99,23 +101,19 @@ class CastingProcessAnalysis {
       aggregate = exactAggregate(p, spec.castability);
       if (aggregate.sourceFingerprint != sourceFingerprint || ToolingCodec.canonical(aggregate.limits)
         != ToolingCodec.canonical(spec.castability)) throw "Stale aggregate wall geometry or mix-design limits";
-    } else if (sections != null) aggregate = AggregateGate.fromSections(
-      p.document,
+    } else if (sections != null) aggregate = AggregateGate.fromSections(p.document,
       sourceFingerprint,
       spec.castability,
-      sections
-    );
+      sections);
     if (aggregate != null) aggregate = AggregateGate.withFill(p.document.input.id, aggregate, fill);
-    var castability = CastabilityAnalysis.analyze(
-      p.document,
+    var castability = CastabilityAnalysis.analyze(p.document,
       spec,
       fill,
       sections,
       sourceFingerprint,
       fingerprint,
       p.validation,
-      aggregate
-    );
+      aggregate);
     var pour = fill == null ? null : PourPlanning.analyze(p.document.input.id, fill, spec.mixComposition, spec.mixer);
     var compound = compoundCheck(p.document.input.id, spec, sections, pour, fabrication);
     if (compound.status == Unsupported && sections == null) {
@@ -128,8 +126,8 @@ class CastingProcessAnalysis {
       ids.sort(Reflect.compare);
       compound.affectedIds = ids;
     }
-    var checks = p
-      .validation.concat(fillAssessment.validation).concat(sectionAssessment.validation).concat(castability.validation);
+    var checks = p.validation.concat(fillAssessment.validation).concat(sectionAssessment.validation)
+      .concat(castability.validation);
     if (pour != null) checks = checks.concat(pour.validation);
     checks.push(compound);
     var unique:Map<String, ToolingValidation> = [];
@@ -156,37 +154,33 @@ class CastingProcessAnalysis {
     };
   }
 
-  public static function fingerprint(
-    p:CastingMoldPlan,
-    raw:CastingProcessSpec,
-    gravityMps2:Float,
-    ?fabrication:materia.tooling.export.FabricationSpec
-  ):String {
+  public static function fingerprint(p:CastingMoldPlan,
+      raw:CastingProcessSpec,
+      gravityMps2:Float,
+      ?fabrication:materia.tooling.export.FabricationSpec):String {
     if (!Math.isFinite(gravityMps2) || gravityMps2 <= 0) throw "Invalid process gravity";
     return haxe.crypto.Sha256.encode(ToolingCodec.canonical({
       source: CastingMoldPlanner.fingerprint(p),
       spec: ProcessSpecs.copy(raw),
       gravityMps2: gravityMps2,
       fabrication: fabrication == null ? null : {
-        resinReference : fabrication.resinReference,
-        adhesiveContainsEPS : fabrication.adhesiveContainsEPS
+        resinReference: fabrication.resinReference,
+        adhesiveContainsEPS: fabrication.adhesiveContainsEPS
       }
     }));
   }
 
-  public static function compoundPending(sourceId:String):ToolingValidation return FillAnalysis.check(
-    "process.compound.datasheet",
+  public static function compoundPending(sourceId:String):ToolingValidation return FillAnalysis.check("process.compound.datasheet",
     [sourceId],
     Pending,
     "Declare the production compound datasheet, its section/layer thickness and mass-per-lift limits, and the pour schedule.",
-    []
-  );
+    []);
 
   /** A certified diameter interval is enough to evaluate a section limit.
    * This does not make the box-only section/junction solvers support other geometry. */
-  public static function sectionLimit(lowerMm:Float, upperMm:Float, limit:CompoundThicknessLimit): {
-    status: ToolingCheckStatus,
-    message: String
+  public static function sectionLimit(lowerMm:Float, upperMm:Float, limit:CompoundThicknessLimit):{
+    status:ToolingCheckStatus,
+    message:String
   } {
     if (!Math.isFinite(lowerMm + upperMm)
       || lowerMm < 0 || upperMm < lowerMm || upperMm <= 0) throw "Invalid certified section interval";
@@ -197,26 +191,28 @@ class CastingProcessAnalysis {
         {status: Pending, message: "A layer limit requires the continuous pour/lift schedule, not a section diameter"};
       case Section(maximum):
         if (lowerMm > maximum + 1e-7) {
-          status:Fail, message:"Section exceeds the compound datasheet"
+          status: Fail, message: "Section exceeds the compound datasheet"
         };
         else if (upperMm > maximum + 1e-7) {
-          status:Pending, message:"Section interval refinement at the datasheet threshold"
+          status: Pending, message: "Section interval refinement at the datasheet threshold"
         };
         else {
-          status:Pass, message:"Certified section upper bound meets the declared maximum"
+          status: Pass, message: "Certified section upper bound meets the declared maximum"
         };
     };
   }
 
-  public static function compoundCheck(
-    sourceId:String,
-    raw:CastingProcessSpec,
-    sections:Null<OrthogonalSections.OrthogonalSectionReport>,
-    pour:Null<PourPlanning.PourAssessment>,
-    fabrication:Null<materia.tooling.export.FabricationSpec>
-  ):ToolingValidation {
-    var spec = ProcessSpecs.copy(raw), missing:Array<String> = [], failures:Array<String> = [],
-      unsupported:Array<String> = [], notes:Array<String> = [], evidence:Array<String> = [];
+  public static function compoundCheck(sourceId:String,
+      raw:CastingProcessSpec,
+      sections:Null<OrthogonalSections.OrthogonalSectionReport>,
+      pour:Null<PourPlanning.PourAssessment>,
+      fabrication:Null<materia.tooling.export.FabricationSpec>):ToolingValidation {
+    var spec = ProcessSpecs.copy(raw),
+      missing:Array<String> = [],
+      failures:Array<String> = [],
+      unsupported:Array<String> = [],
+      notes:Array<String> = [],
+      evidence:Array<String> = [];
     var ids = [sourceId];
     var schedule = pour == null ? null : pour.schedule;
     switch spec.compound.reference {
@@ -225,8 +221,8 @@ class CastingProcessAnalysis {
       case Known(reference):
         evidence.push(reference);
         if (fabrication == null) missing.push("Fabrication compound identity");
-        else if (reference != fabrication
-          .resinReference) failures.push("Compound datasheet and fabrication name different resin systems");
+        else if (reference != fabrication.resinReference)
+          failures.push("Compound datasheet and fabrication name different resin systems");
         if (spec.mixComposition != null && reference != spec.mixComposition
           .compoundReference) failures.push("Compound datasheet and weighed mix name different resin systems");
     }
@@ -269,12 +265,10 @@ class CastingProcessAnalysis {
     var status:ToolingCheckStatus = failures.length
       > 0 ? Fail : unsupported.length > 0 ? Unsupported : missing.length > 0 ? Pending : Pass;
     if (missing.length > 0) notes.push("Missing inputs: " + missing.join("; "));
-    return FillAnalysis.check(
-      "process.compound.datasheet",
+    return FillAnalysis.check("process.compound.datasheet",
       ids,
       status,
       failures.concat(unsupported).concat(notes).join(". "),
-      evidence
-    );
+      evidence);
   }
 }

@@ -30,14 +30,12 @@ class CornerBlender {
   }
 
   public static function blend(path:GeometricPath,
-    tolerance:Float, maxTurnAngleRadians:Float, ?minRadius:Float = 0.0):BlendedGeometry {
+      tolerance:Float, maxTurnAngleRadians:Float, ?minRadius:Float = 0.0):BlendedGeometry {
     if (path == null || !Math.isFinite(tolerance) || tolerance < 0.0) throw "Invalid corner blend request";
-    return blendPerCorner(
-      path,
+    return blendPerCorner(path,
       [for (_ in 0...Std.int(Math.max(0, path.primitives.length - 1))) tolerance],
       maxTurnAngleRadians,
-      [for (_ in 0...Std.int(Math.max(0, path.primitives.length - 1))) minRadius]
-    );
+      [for (_ in 0...Std.int(Math.max(0, path.primitives.length - 1))) minRadius]);
   }
 
   /**
@@ -45,12 +43,10 @@ class CornerBlender {
     tightest worthwhile arc (`minimumRadius`); a corner whose arc would come out tighter, and under half of what its
     tolerance wanted, is stopped at.
   **/
-  public static function blendPerCorner(
-    path:GeometricPath,
-    cornerTolerances:Array<Float>,
-    maxTurnAngleRadians:Float,
-    ?minRadii:Array<Float>
-  ):BlendedGeometry {
+  public static function blendPerCorner(path:GeometricPath,
+      cornerTolerances:Array<Float>,
+      maxTurnAngleRadians:Float,
+      ?minRadii:Array<Float>):BlendedGeometry {
     if (path == null || cornerTolerances == null
       || cornerTolerances.length != path.primitives.length - 1 || !Math.isFinite(maxTurnAngleRadians)
       || maxTurnAngleRadians <= 0.0 || maxTurnAngleRadians >= Math.PI) throw "Invalid corner blend request";
@@ -111,10 +107,8 @@ class CornerBlender {
             if (worst + candidate.length() / 512.0 <= tolerance) {
               // Cutting less only tightens the blend, so a blend too tight to follow ends the search.
               var tightest = 0.0;
-              for (sample in 0...65) tightest = Math.max(
-                tightest,
-                Math.abs(candidate.curvatureAt(candidate.length() * sample / 64.0))
-              );
+              for (sample in 0...65) tightest = Math.max(tightest,
+                Math.abs(candidate.curvatureAt(candidate.length() * sample / 64.0)));
               var floor = Math.min(minRadius, 1.2 * tolerance);
               if (floor > 0.0 && tightest > 1.0 / floor) break;
               accepted = candidate;
@@ -195,12 +189,10 @@ class CornerBlender {
       } else if (primitive.kind() == PathPrimitiveKind.Arc) {
         var arc:ArcSegment = cast primitive;
         var direction = arc.sweepAngle < 0.0 ? -1.0 : 1.0;
-        primitives.push(new ArcSegment(
-          arc.center,
+        primitives.push(new ArcSegment(arc.center,
           arc.radius,
           arc.startAngle + direction * startCuts[i] / arc.radius,
-          arc.sweepAngle - direction * (startCuts[i] + endCuts[i]) / arc.radius
-        ));
+          arc.sweepAngle - direction * (startCuts[i] + endCuts[i]) / arc.radius));
       } else primitives.push(primitive);
       sourcePrimitiveIndices.push(i);
       if (arcs[i] != null) {
@@ -242,12 +234,10 @@ class BlendedGeometry {
   public final diagnosticCorners:Array<Int>;
   /** Index of the authored primitive owning each output primitive. */
   public final sourcePrimitiveIndices:Array<Int>;
-  public function new(
-    path:GeometricPath,
-    diagnostics:Array<String>,
-    sourcePrimitiveIndices:Array<Int>,
-    diagnosticCorners:Array<Int>
-  ) {
+  public function new(path:GeometricPath,
+      diagnostics:Array<String>,
+      sourcePrimitiveIndices:Array<Int>,
+      diagnosticCorners:Array<Int>) {
     this.path = path;
     this.diagnostics = diagnostics.copy();
     this.diagnosticCorners = diagnosticCorners.copy();

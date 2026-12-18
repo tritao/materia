@@ -28,7 +28,7 @@ class AssemblyDragSmoke {
       var definition = AssemblyLoopSmoke.definition("slide",
         [AssemblyLoopSmoke.bar("base", 0), AssemblyLoopSmoke.bar("carriage", 0)],
         [AssemblyLoopSmoke.joint("slide", AssemblyJointType.Prismatic, AssemblyJointRole.Tree,
-          "base", "a", "carriage", "a", 0, -scale, scale, true)]);
+        "base", "a", "carriage", "a", 0, -scale, scale, true)]);
       definition.lengthUnit = unit;
       var state = new AssemblyState(definition);
       var drag = new AssemblyDrag(state, "carriage", null, null, false);
@@ -50,22 +50,18 @@ class AssemblyDragSmoke {
         {name: "tool", frame: AssemblyLoopSmoke.frame(200, 0, 0)}
       ]
     };
-    return AssemblyLoopSmoke.definition(
-      "planar-arm",
+    return AssemblyLoopSmoke.definition("planar-arm",
       [AssemblyLoopSmoke.bar("base", 0), AssemblyLoopSmoke.bar("upper", 400), AssemblyLoopSmoke.bar("fore", 300), tip],
       [
-        AssemblyLoopSmoke.joint(
-          "shoulder",
+        AssemblyLoopSmoke.joint("shoulder",
           AssemblyJointType.Revolute,
           AssemblyJointRole.Tree,
           "base",
           "a",
           "upper",
           "a",
-          0.3
-        ),
-        AssemblyLoopSmoke.joint(
-          "elbow",
+          0.3),
+        AssemblyLoopSmoke.joint("elbow",
           AssemblyJointType.Revolute,
           AssemblyJointRole.Tree,
           "upper",
@@ -74,30 +70,24 @@ class AssemblyDragSmoke {
           "a",
           0.6,
           limit == null ? null : -limit,
-          limit
-        ),
-        AssemblyLoopSmoke.joint(
-          "wrist",
+          limit),
+        AssemblyLoopSmoke.joint("wrist",
           AssemblyJointType.Revolute,
           AssemblyJointRole.Tree,
           "fore",
           "b",
           "tip-link",
           "a",
-          -0.4
-        )
-      ]
-    );
+          -0.4)
+      ]);
   }
 
   static function dragsASerialArm():Void {
     var state = new AssemblyState(planarArm());
     var before = state.worldConnector("tip-link", "tool");
     var drag = new AssemblyDrag(state, "tip-link", "tool", null, false);
-    check(
-      drag.movableJoints.join(",") == "shoulder,elbow,wrist",
-      'the grabbed tip moves the joints above it (${drag.movableJoints})'
-    );
+    check(drag.movableJoints.join(",") == "shoulder,elbow,wrist",
+      'the grabbed tip moves the joints above it (${drag.movableJoints})');
     // Drag the tool 60 mm along a straight line in 30 small steps, as a mouse would.
     var previous = [state.joint("shoulder"), state.joint("elbow"), state.joint("wrist")];
     var largestStep = 0.0;
@@ -120,24 +110,20 @@ class AssemblyDragSmoke {
       }
     }
     if (firstPreview == null) throw "No preview was published";
-    near(
-      AssemblyState.fromModel(state.model, firstPreview).worldConnector("tip-link", "tool").x,
+    near(AssemblyState.fromModel(state.model, firstPreview).worldConnector("tip-link", "tool").x,
       firstPreviewX,
       1e-9,
-      "later previews do not mutate an earlier record"
-    );
+      "later previews do not mutate an earlier record");
     check(largestStep < 0.02, 'joints move smoothly along the drag ($largestStep rad per step)');
     var tool = drag.grabbedPose();
     near(tool.x, before.x - 60, 1e-3, "the tool ends on the target (x)");
     near(tool.y, before.y + 30, 1e-3, "the tool ends on the target (y)");
     near(state.worldConnector("tip-link", "tool").x, before.x, 1e-9, "dragging never modifies the state");
     var committed = new AssemblyState(state.definition, drag.commit());
-    near(
-      committed.worldConnector("tip-link", "tool").x,
+    near(committed.worldConnector("tip-link", "tool").x,
       before.x - 60,
       1e-3,
-      "the committed record holds the dragged pose"
-    );
+      "the committed record holds the dragged pose");
     near(drag.previewPose("tip-link").x, committed.worldPose("tip-link").x, 1e-9, "the preview is what gets committed");
   }
 
@@ -145,23 +131,17 @@ class AssemblyDragSmoke {
     var state = new AssemblyState(planarArm());
     var drag = new AssemblyDrag(state, "tip-link", "tool", null, false);
     var far = drag.drag(at(2000, 0, 0));
-    check(
-      far.status == OutOfReach && StringTools.startsWith(far.message, "Out of reach"),
-      'a target beyond 900 mm is out of reach (${far.message})'
-    );
-    check(
-      far.positionError > 1000 && far.positionError < 1200,
-      'the reported miss is the real distance (${far.positionError})'
-    );
+    check(far.status == OutOfReach && StringTools.startsWith(far.message, "Out of reach"),
+      'a target beyond 900 mm is out of reach (${far.message})');
+    check(far.positionError > 1000 && far.positionError < 1200,
+      'the reported miss is the real distance (${far.positionError})');
 
     // With the elbow held within ±0.2 rad the arm cannot fold enough to reach close to its base.
     var limitedState = new AssemblyState(planarArm(0.8));
     var limitedDrag = new AssemblyDrag(limitedState, "tip-link", "tool", null, false);
     var close = limitedDrag.drag(at(150, 200, 0), 200);
-    check(
-      close.status == Limited && close.limitedJoints.indexOf("elbow") >= 0,
-      'a limit in the way names the joint (${close.message})'
-    );
+    check(close.status == Limited && close.limitedJoints.indexOf("elbow") >= 0,
+      'a limit in the way names the joint (${close.message})');
   }
 
   static function keepsALinkageClosed():Void {
@@ -169,10 +149,8 @@ class AssemblyDragSmoke {
     var state = new AssemblyState(AssemblyLoopSmoke.fourBarDefinition(2200, null, null, 1.4));
     check(state.solveClosures(["coupler", "rocker"]).converged, "the four-bar starts closed");
     var drag = new AssemblyDrag(state, "rocker", "b", ["crank", "coupler"], false);
-    check(
-      drag.movableJoints.join(",") == "rocker,crank,coupler",
-      'the rocker path plus the dependent joints move (${drag.movableJoints})'
-    );
+    check(drag.movableJoints.join(",") == "rocker,crank,coupler",
+      'the rocker path plus the dependent joints move (${drag.movableJoints})');
     var start = drag.grabbedPose();
     // Swing the rocker end 10 degrees about its pivot (2000, 0) in small steps.
     var angle0 = Math.atan2(start.y, start.x - 2000);

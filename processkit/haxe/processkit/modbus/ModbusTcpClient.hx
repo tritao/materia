@@ -6,8 +6,8 @@ import haxeon.platform.interop.TransportInterop;
 
 private class Request {
   public final pdu:Bytes;
-  public final complete:Bytes -> Void;
-  public function new(pdu:Bytes, complete:Bytes -> Void) {
+  public final complete:Bytes->Void;
+  public function new(pdu:Bytes, complete:Bytes->Void) {
     this.pdu = pdu;
     this.complete = complete;
   }
@@ -35,37 +35,34 @@ class ModbusTcpClient {
     transport = TransportInterop.connect(host, port);
   }
   public function idle():Bool return pending == null && queue.length == 0;
-  function enqueue(pdu:Bytes, complete:Bytes -> Void):Void {
+  function enqueue(pdu:Bytes, complete:Bytes->Void):Void {
     if (closed || fault != null) throw "Modbus client is disconnected";
     if (queue.length >= 64) throw "Modbus request queue exceeded";
     queue.push(new Request(pdu, complete));
   }
-  public function write(address:Int, value:Int, complete:Void -> Void):Void {
+  public function write(address:Int, value:Int, complete:Void->Void):Void {
     var pdu = ModbusFrame.writeHolding(address, value);
     enqueue(pdu, function(reply:Bytes) {
       if (reply.length != 5) throw "Malformed Modbus write response";
       for (i in 0...5) if (reply.get(i) != pdu.get(i)) throw "Modbus write acknowledgement differs";
       complete();
-    }
-    );
+    });
   }
-  public function writeMultiple(address:Int, values:Array<Int>, complete:Void -> Void):Void {
+  public function writeMultiple(address:Int, values:Array<Int>, complete:Void->Void):Void {
     var pdu = ModbusFrame.writeMultiple(address, values);
     enqueue(pdu, function(reply:Bytes) {
       if (reply.length != 5 || ModbusFrame.word(reply, 1) != address || ModbusFrame.word(reply,
         3) != values.length) throw "Malformed Modbus multiple-write acknowledgement";
       complete();
-    }
-    );
+    });
   }
-  public function read(address:Int, count:Int, complete:Array<Int> -> Void):Void {
+  public function read(address:Int, count:Int, complete:Array<Int>->Void):Void {
     enqueue(ModbusFrame.readHolding(address, count), function(reply:Bytes) {
       if (reply.length != 2 + count * 2 || reply.get(1) != count * 2) throw "Malformed Modbus read response";
       var values:Array<Int> = [];
       for (i in 0...count) values.push(ModbusFrame.word(reply, 2 + i * 2));
       complete(values);
-    }
-    );
+    });
   }
   /** Discard unsent setpoints before a process stop; the in-flight transaction still has an acknowledgement. */
   public function discardQueued():Void queue.splice(0, queue.length);
@@ -109,8 +106,7 @@ class ModbusTcpClient {
       }
     } catch (error:Dynamic) {
       fault = Std.string(error);
-      try close() catch (_:Dynamic) {
-      }
+      try close() catch (_:Dynamic) {}
     }
   }
 }

@@ -14,16 +14,14 @@ class GearTrace {
   public final slope:Float;
   public final gradient:Float;
   public final intercept:Float;
-  public function new(
-    tooth:Int,
-    flank:Int,
-    x:Array<Float>,
-    y:Array<Float>,
-    cutoff:Float,
-    start:Float,
-    end:Float,
-    slopeLength:Float
-  ) {
+  public function new(tooth:Int,
+      flank:Int,
+      x:Array<Float>,
+      y:Array<Float>,
+      cutoff:Float,
+      start:Float,
+      end:Float,
+      slopeLength:Float) {
     if (x.length != y.length || x.length < 2) throw "trace requires at least two samples";
     for (i in 0...x.length) if (!Math.isFinite(x[i])
       || !Math.isFinite(y[i]) || (i > 0 && x[i] <= x[i - 1])) throw "trace samples must be finite and increasing";

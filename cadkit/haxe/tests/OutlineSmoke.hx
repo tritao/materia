@@ -17,21 +17,27 @@ class OutlineSmoke {
     if (!value) throw "outline: " + message;
   }
 
-  static function faces(build:DocumentBuilder->Feature):{names:Array<String>, swept:Feature, volume:Float, saved:String} {
+  static function faces(build:DocumentBuilder->Feature):{names:Array<String>, swept:Feature, volume:Float,
+    saved:String} {
     var swept:Null<Feature> = null;
     var document = DocumentBuilder.build(b -> {
       swept = build(b);
       b.output(swept);
     });
     var shape = document.result();
-    var result = {names: shape.elementNames(CadKit.ShapeKind.Face), swept: (cast swept : Feature), volume: shape.volume(),
-      saved: DocumentCodec.encode(document)};
+    var result = {
+      names: shape.elementNames(CadKit.ShapeKind.Face),
+      swept: (cast swept: Feature),
+      volume: shape.volume(),
+      saved: DocumentCodec.encode(document)
+    };
     document.close();
     return result;
   }
 
   static function profileOf(swept:Feature):ProfileFeature {
-    var source = Std.isOfType(swept, RevolveFeature) ? (cast swept : RevolveFeature).source : (cast swept : ExtrudeFeature).source;
+    var source = Std.isOfType(swept, RevolveFeature)
+      ? (cast swept:RevolveFeature).source : (cast swept:ExtrudeFeature).source;
     return cast source;
   }
 
@@ -44,7 +50,8 @@ class OutlineSmoke {
 
   /** Whether the result names a face that `swept` made from `edge`; a result's names carry the sweep's own tag. */
   static function named(result:{names:Array<String>, swept:Feature, volume:Float, saved:String}, edge:String):Bool
-    return result.names.indexOf(Document.tagOf(result.swept) + ":" + DocumentBuilder.sweptFace(result.swept, edge)) >= 0;
+    return result.names.indexOf(Document.tagOf(result.swept) + ":" + DocumentBuilder.sweptFace(result.swept, edge))
+      >= 0;
 
   public static function run():Void {
     var plain = faces(b -> shaft(b, false)), grooved = faces(b -> shaft(b, true));
@@ -67,8 +74,10 @@ class OutlineSmoke {
     check(Math.abs(plate.volume - 5 * (200 - (9 - Math.PI * 9 / 4))) < 1e-6, "rounded plate volume " + plate.volume);
 
     // Edges nothing refers to are drawn unnamed and named after their points.
-    var unnamed = faces(b -> new Outline(0, 0).line(20, 0).line(20, 10).to("top", 0, 10).close().extruded(b, Plane.XY(), 5));
-    for (edge in ["e0", "e1", "e2", "top"]) check(named(unnamed, edge), 'an unnamed edge is named $edge: ${unnamed.names}');
+    var unnamed = faces(b -> new Outline(0, 0).line(20, 0).line(20, 10).to("top", 0, 10).close().extruded(b, Plane.XY(),
+      5));
+    for (edge in ["e0", "e1", "e2", "top"]) check(named(unnamed, edge),
+      'an unnamed edge is named $edge: ${unnamed.names}');
 
     // The profile shows what code computed, by edge: positions of named square edges and radii of rounds.
     var shown = new Map<String, Float>();
@@ -77,7 +86,8 @@ class OutlineSmoke {
       "the profile shows the journal radius, shoulder height and root round: " + [for (k in shown.keys()) k]);
 
     // Any corner can be rounded: here one between a slanted edge and a horizontal one.
-    var slanted = faces(b -> new Outline(0, 0).to("bottom", 20, 0).to("slope", 10, 10).round("tip", 2).to("top", 0, 10).close("left")
+    var slanted = faces(b -> new Outline(0, 0).to("bottom", 20, 0).to("slope", 10, 10).round("tip", 2).to("top", 0,
+      10).close("left")
       .extruded(b, Plane.XY(), 5));
     check(named(slanted, "tip") && slanted.volume < 5 * 150, "a slanted corner is rounded: " + slanted.volume);
 
@@ -98,16 +108,27 @@ class OutlineSmoke {
     check(rejected == 3, "repeated names, escaped characters and oversized rounds are refused");
 
     // A spline edge sweeps to one named face; a lone arc is a circle; a ball is a turned half-disc.
-    var curved = faces(b -> b.extrude(b.profile([ProfileEdge.Straight(new Vector(0, 0), new Vector(10, 0)),
-      ProfileEdge.Named("crest", ProfileEdge.Spline([new Vector(10, 0), new Vector(8, 4), new Vector(5, 5), new Vector(0, 3)])),
-      ProfileEdge.Straight(new Vector(0, 3), new Vector(0, 0))]), 2));
+    var curved = faces(b -> b.extrude(b.profile([
+      ProfileEdge.Straight(new Vector(0, 0), new Vector(10, 0)),
+      ProfileEdge.Named("crest", ProfileEdge.Spline([
+        new Vector(10, 0),
+        new Vector(8, 4),
+        new Vector(5, 5),
+        new Vector(0, 3)
+      ])),
+      ProfileEdge.Straight(new Vector(0, 3), new Vector(0, 0))
+    ]), 2));
     check(named(curved, "crest"), "a spline edge names its face: " + curved.names);
     var curvedAgain = DocumentCodec.decode(curved.saved);
     curvedAgain.recompute();
-    check(Math.abs(curvedAgain.result().volume() - curved.volume) < 1e-6, "a saved spline profile rebuilds the same solid");
+    check(Math.abs(curvedAgain.result().volume() - curved.volume) < 1e-6,
+      "a saved spline profile rebuilds the same solid");
     curvedAgain.close();
-    var disc = faces(b -> b.extrude(b.profile([ProfileEdge.Named("rim", ProfileEdge.Arc(new Vector(0, 0), 3, 0, 0, false))]), 2));
-    check(Math.abs(disc.volume - Math.PI * 9 * 2) < 1e-3 && named(disc, "rim"), "one arc closing on itself is a circle: " + disc.volume);
+    var disc =
+      faces(b -> b.extrude(b.profile([ProfileEdge.Named("rim", ProfileEdge.Arc(new Vector(0, 0), 3, 0, 0, false))]),
+      2));
+    check(Math.abs(disc.volume - Math.PI * 9 * 2) < 1e-3 && named(disc, "rim"),
+      "one arc closing on itself is a circle: " + disc.volume);
     var ball = faces(b -> b.sphere(new Vector(1, 2, 3), 2));
     check(Math.abs(ball.volume - 4 / 3 * Math.PI * 8) < 1e-3, "a sphere has a ball's volume: " + ball.volume);
     var ballAgain = DocumentCodec.decode(ball.saved);

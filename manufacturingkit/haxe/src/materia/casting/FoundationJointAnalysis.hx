@@ -44,8 +44,8 @@ class FoundationJointAnalysis {
         used.set(jack.bearing.member, true);
       }
       for (anchor in j.anchors) {
-        if (screw(source, anchor.screw).kind != FoundationJointScrewKind
-          .Iso4762Steel88) throw "Foundation joint clamping anchor requires a headed class 8.8 screw: " + anchor.id;
+        if (screw(source, anchor.screw).kind != FoundationJointScrewKind.Iso4762Steel88)
+          throw "Foundation joint clamping anchor requires a headed class 8.8 screw: " + anchor.id;
         hole(source, anchor.target);
         used.set(anchor.screw, true);
         used.set(anchor.target.member, true);
@@ -83,74 +83,60 @@ class FoundationJointAnalysis {
       var dot = normal.x * opposite.x + normal.y * opposite.y + normal.z * opposite.z;
       add("normals", seat.id, dot <= -1 + 1e-10, "Joint seat planes must have opposing nominal normals.");
       var gap = (upper.x - lower.x) * normal.x + (upper.y - lower.y) * normal.y + (upper.z - lower.z) * normal.z;
-      add(
-        "gap",
+      add("gap",
         seat.id,
         Math.abs(gap - joint.gapMm) <= joint.gapToleranceMm + 1e-8,
-        "Source seat separation " + gap + " mm; declared gap " + joint.gapMm + " +/- " + joint.gapToleranceMm + " mm."
-      );
+        "Source seat separation " + gap + " mm; declared gap " + joint.gapMm + " +/- " + joint.gapToleranceMm + " mm.");
     }
     for (jack in joint.jacks) {
       var fastener = screw(source, jack.screw), receiver = hole(source, jack.receiver), thread = receiver.thread;
-      add(
-        "jack-thread",
+      add("jack-thread",
         jack.id,
         thread != null && matches(fastener.thread, thread),
-        "Jack requires a matching source threaded receiver."
-      );
+        "Jack requires a matching source threaded receiver.");
       result = result.concat(threadFit(source, jack.receiver, fastener, "jack-" + jack.id));
       var contact = plane(source, jack.bearing), head = fastener.bearingFrame;
       var tip = F.transformPoint(head, 0, 0, fastener.shankLength), normal = F.transformVector(contact, 0, 0, 1);
       var shaft = F.transformVector(head, 0, 0, 1), dot = shaft.x * normal.x + shaft.y * normal.y + shaft.z * normal.z;
       var distance = (tip.x - contact.x) * normal.x + (tip.y - contact.y) * normal.y + (tip.z - contact.z) * normal.z;
-      add(
-        "jack-contact",
+      add("jack-contact",
         jack.id,
         Math.abs(distance) <= requirement(source, jack.bearing).positionToleranceMm + 1e-8 && dot <= -1 + 1e-10,
-        "Jack tip must meet the source bearing plane along its inward normal; plane distance " + distance + " mm."
-      );
+        "Jack tip must meet the source bearing plane along its inward normal; plane distance " + distance + " mm.");
     }
     for (anchor in joint.anchors) {
       var fastener = screw(source, anchor.screw), target = hole(source, anchor.target), thread = target.thread;
-      add(
-        "anchor-thread",
+      add("anchor-thread",
         anchor.id,
         thread != null && matches(fastener.thread, thread),
-        "Anchor requires a matching source tapped hole."
-      );
+        "Anchor requires a matching source tapped hole.");
       result = result.concat(threadFit(source, anchor.target, fastener, "anchor-" + anchor.id));
       for (reference in anchor.through) {
         var clearance = hole(source, reference);
-        add(
-          "anchor-clearance",
+        add("anchor-clearance",
           anchor.id + "-" + haxe.crypto.Sha256.encode(reference.member + "/" + reference.feature),
           clearance.diameter > fastener.thread.majorDiameter
           && clearance.diameter + 1e-8 >= clearance.clearanceDiameter,
           "Anchor bore must provide the source's declared screw clearance: "
-          + reference.member + "/" + reference.feature
-        );
+          + reference.member + "/" + reference.feature);
       }
     }
     return result;
   }
-  static function threadFit(
-    source:FoundationJointSources,
-    reference:FoundationJointReference,
-    fastener:FoundationJointScrew,
-    subject:String
-  ):Array<FoundationJointFinding> {
+  static function threadFit(source:FoundationJointSources,
+      reference:FoundationJointReference,
+      fastener:FoundationJointScrew,
+      subject:String):Array<FoundationJointFinding> {
     var target = hole(source, reference);
     if (target.thread == null) return []; // The parent reports a missing source tap as a design failure.
     var frame = F.compose(insert(source, reference.member).pose, target.frame);
-    return ThreadedFastenerFit.checkIntervals(
-      target,
+    return ThreadedFastenerFit.checkIntervals(target,
       frame,
       {shankLength: fastener.shankLength, threadedLength: fastener.threadedLength, bearingFrame: fastener.bearingFrame},
-      subject
-    );
+      subject);
   }
   static function matches(a:InsertHole.InsertThread,
-    b:InsertHole.InsertThread):Bool return !a.internal && b.internal && a.profile == b.profile && a.hand == b.hand
+      b:InsertHole.InsertThread):Bool return !a.internal && b.internal && a.profile == b.profile && a.hand == b.hand
     && a.starts == b.starts && Math.abs(a.majorDiameter - b.majorDiameter) < 1e-6 && Math.abs(a.pitch - b.pitch) < 1e-6;
   public static function body(source:FoundationJointSources, id:String):FoundationJointBody {
     var matches = source.bodies.filter(b -> b.member == id);
@@ -173,7 +159,7 @@ class FoundationJointAnalysis {
     return matches[0];
   }
   public static function requirement(source:FoundationJointSources,
-    reference:FoundationJointReference):InterfaceRequirement {
+      reference:FoundationJointReference):InterfaceRequirement {
     var bodies = source.bodies.filter(b -> b.member == reference.member);
     var interfaces = bodies.length == 1 ? bodies[0].interfaces : insert(source, reference.member).spec.interfaces;
     var matches = interfaces.filter(r -> r.id == reference.feature);
@@ -192,14 +178,10 @@ class FoundationJointAnalysis {
     };
   }
   public static function belongs(source:FoundationJointSources,
-    bodyId:String, reference:FoundationJointReference):Bool return reference.member == bodyId || body(
-      source,
-      bodyId
-    ).insertMembers.indexOf(reference.member) >= 0;
+      bodyId:String, reference:FoundationJointReference):Bool return reference.member == bodyId || body(source,
+    bodyId).insertMembers.indexOf(reference.member) >= 0;
   static function owned(source:FoundationJointSources,
-    bodyId:String, reference:FoundationJointReference):Void if (!belongs(
-      source,
-      bodyId,
-      reference
-    )) throw "Foundation joint seat is not owned by casting " + bodyId + ": " + reference.member;
+      bodyId:String, reference:FoundationJointReference):Void if (!belongs(source,
+    bodyId,
+    reference)) throw "Foundation joint seat is not owned by casting " + bodyId + ": " + reference.member;
 }

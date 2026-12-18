@@ -28,15 +28,13 @@ class HexStandoff extends MachineComponent {
   public final boreDepth:Float;
   public final thread:ThreadSpec;
 
-  public function new(
-    name:String,
-    diameter:Float,
-    pitch:Float,
-    acrossFlats:Float,
-    length:Float,
-    studLength:Float,
-    boreDepth:Float
-  ) {
+  public function new(name:String,
+      diameter:Float,
+      pitch:Float,
+      acrossFlats:Float,
+      length:Float,
+      studLength:Float,
+      boreDepth:Float) {
     super('STANDOFF-MF-$name-$length-$studLength', 'hex standoff $name x $length, male $studLength', "brass");
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.name = name;

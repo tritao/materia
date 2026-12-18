@@ -45,14 +45,12 @@ class CollisionSceneBuilder {
   final memberBodies:Map<String, Int> = new Map();
   var sealed = false;
 
-  public function new(
-    arm:KinematicGroup,
-    reference:Array<Float>,
-    owner:String,
-    margin:Float,
-    ?observed:kinematicskit.KinematicState,
-    ?hulls:Array<robotkit.collision.RobotCollision.RobotLinkShape>
-  ) {
+  public function new(arm:KinematicGroup,
+      reference:Array<Float>,
+      owner:String,
+      margin:Float,
+      ?observed:kinematicskit.KinematicState,
+      ?hulls:Array<robotkit.collision.RobotCollision.RobotLinkShape>) {
     if (owner == null || owner.length == 0 || !Math.isFinite(margin)
       || margin < 0) throw "Cell collision scene needs an owner and finite nonnegative margin";
     this.arm = arm;
@@ -76,28 +74,24 @@ class CollisionSceneBuilder {
     // Preserve the source's stable object ids; the adapter owns all geometry and adjacency.
     if (hulls != null) for (i in 0...hulls.length) {
       var index = converted.sourceObjects[i], before = description.objects[index];
-      description.objects[index] = new collisionkit.DescribedObject(
-        hulls[i].name,
+      description.objects[index] = new collisionkit.DescribedObject(hulls[i].name,
         before.body,
         before.offset,
         before.geometry,
         before.inflation,
         before.source,
         before.member,
-        before.tool
-      );
+        before.tool);
     }
     // The other coordinates are held by this snapshot. In particular a
     // stopped mobile wheel is not a moving obstacle to its support floor.
     for (index in bodies.all()) {
       var before = description.bodies[index];
       var fixed = !arm.moves(bodies.model.bodyIds[bodies.carrier(index)]);
-      if (before.fixed != fixed) description.bodies[index] = new collisionkit.DescribedBody(
-        before.name,
+      if (before.fixed != fixed) description.bodies[index] = new collisionkit.DescribedBody(before.name,
         before.group,
         fixed,
-        before.pose
-      );
+        before.pose);
     }
     description.note('Controller "$owner" holds coordinates outside the selected motion at the supplied snapshot');
     for (i in 0...description.objects.length) objects.set(description.objects[i].name, i);
@@ -112,41 +106,35 @@ class CollisionSceneBuilder {
     var index = object(id);
     ownership.set(id, {owner: owner});
     var object = description.objects[index];
-    description.objects[index] = new collisionkit.DescribedObject(
-      object.name,
+    description.objects[index] = new collisionkit.DescribedObject(object.name,
       object.body,
       object.offset,
       object.geometry,
       object.inflation,
       object.source,
       object.member,
-      toolClass(object)
-    );
+      toolClass(object));
     memberBodies.set(description.objects[index].member, description.objects[index].body);
   }
 
-  public function add(
-    id:String,
-    owner:CollisionOwner,
-    vertices:Array<Float>,
-    ?at:Transform3,
-    tool:Bool = false,
-    ?member:String
-  ):Void {
+  public function add(id:String,
+      owner:CollisionOwner,
+      vertices:Array<Float>,
+      ?at:Transform3,
+      tool:Bool = false,
+      ?member:String):Void {
     if (vertices == null || vertices.length < 12 || vertices.length % 3 != 0) throw "Cell hull needs xyz vertices";
     for (value in vertices) if (!Math.isFinite(value)) throw 'Cell hull "$id" has a nonfinite vertex';
     addGeometry(id, owner, CollisionGeometry.Convex(vertices.copy()), at, tool, member);
   }
 
   /** Primitives and CAD hulls share the description's ownership and pair-policy path. */
-  public function addGeometry(
-    id:String,
-    owner:CollisionOwner,
-    geometry:CollisionGeometry,
-    ?at:Transform3,
-    tool:Bool = false,
-    ?member:String
-  ):Void {
+  public function addGeometry(id:String,
+      owner:CollisionOwner,
+      geometry:CollisionGeometry,
+      ?at:Transform3,
+      tool:Bool = false,
+      ?member:String):Void {
     if (sealed) throw "Cell collision scene is already built";
     if (objects.exists(id)) throw 'Duplicate cell collision id "$id"';
     var offset = at == null ? Transform3.identity() : at;
@@ -195,21 +183,17 @@ class CollisionSceneBuilder {
         offset = Transform3.identity();
     }
     memberBodies.set(physical, body);
-    objects.set(
-      id,
-      description.addObject(id, body, pose(offset), geometry, 0, "cell CAD/simulation hull", physical, tool)
-    );
+    objects.set(id,
+      description.addObject(id, body, pose(offset), geometry, 0, "cell CAD/simulation hull", physical, tool));
     ownership.set(id, {owner: owner});
   }
 
-  public function pair(
-    first:String,
-    second:String,
-    rule:CollisionPairRule,
-    reason:CollisionPairStatus,
-    ?margin:Float,
-    ?contactMargin:Float
-  ):Void {
+  public function pair(first:String,
+      second:String,
+      rule:CollisionPairRule,
+      reason:CollisionPairStatus,
+      ?margin:Float,
+      ?contactMargin:Float):Void {
     if (sealed) throw "Cell collision scene is already built";
     var a = object(first), b = object(second);
     description.setObjectRule(a, b, rule, reason);
@@ -217,22 +201,18 @@ class CollisionSceneBuilder {
   }
 
   /** Held parts cannot inherit structural or reference-overlap exemptions. */
-  public function payload(
-    id:String,
-    contacts:Array<String>,
-    rule:CollisionPairRule,
-    reason:CollisionPairStatus,
-    contactMargin:Float
-  ):Void {
+  public function payload(id:String,
+      contacts:Array<String>,
+      rule:CollisionPairRule,
+      reason:CollisionPairStatus,
+      contactMargin:Float):Void {
     var held = object(id);
-    description.setHeldContacts(
-      description.objects[held].body,
+    description.setHeldContacts(description.objects[held].body,
       [for (i in 0...description.objects.length) if (contacts.indexOf(description.objects[i].name) >= 0
       || contacts.indexOf(description.objects[i].member) >= 0) i],
       rule,
       reason,
-      contactMargin
-    );
+      contactMargin);
   }
 
   public function contacts(members:Array<String>):Array<String> {
@@ -269,16 +249,14 @@ class CollisionSceneBuilder {
       if (objects.exists(object.name)) throw 'Duplicate cell collision id "${object.name}"';
       objects.set(object.name, index);
       ownership.set(object.name, {owner: owner});
-      description.objects[index] = new collisionkit.DescribedObject(
-        object.name,
+      description.objects[index] = new collisionkit.DescribedObject(object.name,
         object.body,
         object.offset,
         object.geometry,
         object.inflation,
         object.source,
         object.member,
-        toolClass(object)
-      );
+        toolClass(object));
       memberBodies.set(object.member, object.body);
     }
   }
@@ -294,20 +272,18 @@ class CollisionSceneBuilder {
   }
 
   /** The same geometry and named pair policy through RobotKit's process adapter. */
-  public function clearance(makeWorld:Void -> CollisionWorld):robotkit.collision.CollisionClearance {
+  public function clearance(makeWorld:Void->CollisionWorld):robotkit.collision.CollisionClearance {
     sealed = true;
     var articulation = bodies.declare();
     return new robotkit.collision.CollisionClearance(arm, description, reference, makeWorld, bodies);
   }
 
-  public static function pose(value:Transform3):CollisionPose return new CollisionPose(
-    value.translation.x,
+  public static function pose(value:Transform3):CollisionPose return new CollisionPose(value.translation.x,
     value.translation.y,
     value.translation.z,
     value.rotation.x,
     value.rotation.y,
     value.rotation.z,
-    value.rotation.w
-  );
+    value.rotation.w);
 
 }

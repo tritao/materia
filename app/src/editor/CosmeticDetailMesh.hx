@@ -18,13 +18,15 @@ class CosmeticDetailMesh {
     if (face == null) throw 'Detail ${detail.source.faceName} has no base face triangles';
     var positions = face.stream(NksceneVertexSemantic.Position), normals = face.stream(NksceneVertexSemantic.Normal);
     if (positions == null || normals == null || positions.format != NksceneVertexFormat.Float32x3
-      || normals.format != NksceneVertexFormat.Float32x3) throw 'Detail ${detail.source.faceName} needs Float32 position and normal streams';
+      || normals.format != NksceneVertexFormat.Float32x3)
+      throw 'Detail ${detail.source.faceName} needs Float32 position and normal streams';
     var positionStride = positions.stride == 0 ? 12 : positions.stride,
       normalStride = normals.stride == 0 ? 12 : normals.stride;
     var triangles = face.triangleCount();
     var count = triangles * 3;
     var positionBytes = Bytes.alloc(count * 12),
-      normalBytes = Bytes.alloc(count * 12), uvBytes = Bytes.alloc(count * 8);
+      normalBytes = Bytes.alloc(count * 12),
+      uvBytes = Bytes.alloc(count * 8);
     var low = [1e300, 1e300, 1e300], high = [-1e300, -1e300, -1e300];
     var repeats = detail.source.kind == SurfaceDetailKinds.KNURL ? detail.source.count : 1;
     var result = new GeometryData();

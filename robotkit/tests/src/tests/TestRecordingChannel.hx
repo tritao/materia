@@ -9,8 +9,7 @@ import robotkit.recording.RobotRecordingEvent;
 import robotkit.core.RobotId;
 
 class TestRecordingChannel implements RecordingChannel<TestRecordingPayload> {
-  public function new() {
-  }
+  public function new() {}
   public function name():String return "custom";
   public function wireClass():String return "TestRecordingPayload";
   public function schemaData():String return '{"root":"TestRecordingPayload","declarations":{"TestRecordingPayload":{"kind":"class","fields":[{"id":1,"name":"robotId","type":"String"},{"id":2,"name":"value","type":"Int"}]}}}';
@@ -20,12 +19,13 @@ class TestRecordingChannel implements RecordingChannel<TestRecordingPayload> {
     case _:
       throw "Not a custom recording event";
   };
-  public function fromWire(value:TestRecordingPayload):RobotRecordingEvent return Channel(
-    value.robotId,
+  public function fromWire(value:TestRecordingPayload):RobotRecordingEvent return Channel(value.robotId,
     "custom",
-    value
-  );
+    value);
   public function robotId(value:TestRecordingPayload):RobotId return value.robotId;
   public function encode(value:TestRecordingPayload):Bytes return MessagePack.encode(value);
-  public function decode(bytes:Bytes):TestRecordingPayload return switch MessagePack.decode<TestRecordingPayload>(bytes) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+  public function decode(bytes:Bytes):TestRecordingPayload return switch MessagePack.decode<TestRecordingPayload>(bytes) {
+    case Ok(value): value;
+    case Err(error): throw new WireFailure(error);
+  };
 }

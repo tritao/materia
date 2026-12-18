@@ -43,17 +43,15 @@ class LinearMountDatum {
   /** Cleats, carrier, washers and nuts owned by this mount, excluding the host. */
   public final otherMembers:Array<String>;
 
-  public function new(
-    host:LinearMountHost,
-    plane:AssemblyFrame,
-    sideBar:String,
-    receiver:String,
-    layer:String,
-    pushes:Array<String>,
-    locks:Array<String>,
-    inputs:ReplicationLayerInputs,
-    ?otherMembers:Array<String>
-  ) {
+  public function new(host:LinearMountHost,
+      plane:AssemblyFrame,
+      sideBar:String,
+      receiver:String,
+      layer:String,
+      pushes:Array<String>,
+      locks:Array<String>,
+      inputs:ReplicationLayerInputs,
+      ?otherMembers:Array<String>) {
     machinekit.design.DesignGeometry.validateFrame(plane);
     this.host = host;
     this.plane = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.identity(), plane);
@@ -152,7 +150,8 @@ class LinearMountDatum {
   public function addedMassKg(assembly:MachineAssembly):Float {
     validateMembers(assembly);
     var owned = [sideBar,
-      receiver, layer].concat(pushes).concat(locks).concat(otherMembers), seen:Map<String, Bool> = [];
+      receiver, layer].concat(pushes).concat(locks).concat(otherMembers),
+      seen:Map<String, Bool> = [];
     var mass = 0.0;
     for (id in owned) if (id != hostMember() && !seen.exists(id)) {
       seen.set(id, true);

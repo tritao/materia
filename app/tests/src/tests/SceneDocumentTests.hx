@@ -27,11 +27,9 @@ class SceneDocumentTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
-  static function near(actual:Float, expected:Float, message:String):Void check(
-    Math.abs(actual - expected) < 0.00001,
-    message
-  );
-  static function rejects(action:Void -> Void, message:String):Void {
+  static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 0.00001,
+    message);
+  static function rejects(action:Void->Void, message:String):Void {
     var rejected = false;
     try action() catch (_:Dynamic) rejected = true;
     check(rejected, message);
@@ -85,14 +83,10 @@ class SceneDocumentTests {
       oldRevision = session.scene.revision;
       session.open(second);
       check(session.scene.revision > oldRevision, "opened document invalidates retained viewport and tree caches");
-      check(
-        SceneCodec.encode(session.scene, session.sensors) == encoded,
-        "round trip preserves every serialized property"
-      );
-      check(
-        !session.scene.document.canUndo && !session.scene.document.isDirty,
-        "opened document starts with clean history"
-      );
+      check(SceneCodec.encode(session.scene, session.sensors) == encoded,
+        "round trip preserves every serialized property");
+      check(!session.scene.document.canUndo && !session.scene.document.isDirty,
+        "opened document starts with clean history");
       check(!session.scene.info("tower").visible(), "hidden state is restored");
       check(session.scene.pick(1.1, 0) == "scene", "loaded hidden geometry is excluded from picking");
 
@@ -138,19 +132,15 @@ class SceneDocumentTests {
       var previousScene = session.scene;
       var previousHistory = session.scene.document.history.undoCount;
       rejects(function() session.open(bad), "invalid file fails to open");
-      check(
-        session.scene == previousScene && session.scene.document.history.undoCount == previousHistory,
-        "invalid open preserves scene and history"
-      );
+      check(session.scene == previousScene && session.scene.document.history.undoCount == previousHistory,
+        "invalid open preserves scene and history");
       rejects(function() session.open(directory + "/missing.json"), "missing file fails to open");
 
       var chosen:Null<String> = null;
       var chooserError:Null<String> = null;
       var controller = new SceneDocumentController(session,
-        function(_, _, done) done(chosen, chooserError), function() {
-      }
-      );
-      var answer:Null<String> -> Void = function(_) throw "No native prompt is pending";
+        function(_, _, done) done(chosen, chooserError), function() {});
+      var answer:Null<String>->Void = function(_) throw "No native prompt is pending";
       var confirmations = 0;
       controller.confirmUnsaved = function(label, done) {
         check(label == session.label(), "native prompt identifies the current document");
@@ -182,15 +172,14 @@ class SceneDocumentTests {
       check(session.scene == previousScene && session.scene.document.isDirty, "Cancel preserves document");
       controller.requestNew();
       controller.resolve("discard");
-      check(
-        session.scene != previousScene && session.path == null && !session.scene.document.isDirty,
-        "Discard creates a fresh untitled document"
-      );
+      check(session.scene != previousScene && session.path == null && !session.scene.document.isDirty,
+        "Discard creates a fresh untitled document");
       edit(session, 5);
       controller.confirmUnsaved = function(_, done) done("save");
       var cancelledNativeClose = false;
       controller.requestClose(function() cancelledNativeClose = true);
-      check(!cancelledNativeClose && session.isDirty() && !controller.blocked(), "native Save with a cancelled chooser keeps the document open");
+      check(!cancelledNativeClose && session.isDirty() && !controller.blocked(),
+        "native Save with a cancelled chooser keeps the document open");
       controller.confirmUnsaved = null;
       var closed = false;
       controller.requestClose(function() closed = true);
@@ -216,26 +205,20 @@ class SceneDocumentTests {
       controller.resolve("discard");
       near(session.scene.info("box").localTransform().element(12), 1.25, "Open loads chosen scene");
       check(!controller.blocked() && !session.scene.document.isDirty, "Open resets workflow and dirty state");
-      File.saveContent(
-        codeOwned,
-        '{"project":{"version":1,"reference":"missing-project.py",' + '"overrides":[],"removed":[],"instances":[]}}'
-      );
+      File.saveContent(codeOwned,
+        '{"project":{"version":1,"reference":"missing-project.py",' + '"overrides":[],"removed":[],"instances":[]}}');
       chosen = codeOwned;
       var beforeTrust = session.scene;
       controller.requestOpen();
-      check(
-        controller.needsTrustConfirmation()
+      check(controller.needsTrustConfirmation()
         && controller.trustReference == "missing-project.py" && session.scene == beforeTrust,
-        "project code is not run before trust confirmation"
-      );
+        "project code is not run before trust confirmation");
       controller.resolveTrust(false);
       check(!controller.blocked() && session.scene == beforeTrust, "cancelling project code leaves the document open");
       controller.requestOpen();
       controller.resolveTrust(true);
-      check(
-        controller.error != null && session.scene == beforeTrust,
-        "trust confirmation reaches project loading without replacing on failure"
-      );
+      check(controller.error != null && session.scene == beforeTrust,
+        "trust confirmation reaches project loading without replacing on failure");
       controller.dismissError();
       chosen = first;
 
@@ -247,15 +230,14 @@ class SceneDocumentTests {
       var drag:Null<PerspectiveSceneDrag> = null;
       var commitCount = 0;
       var cancelCount = 0;
-      var boundaryController = new SceneDocumentController(session, function(_, _, done) done(null, null), function() {
-      }, function() {
-        if (drag != null && drag.commit()) commitCount++;
-        drag = null;
-      }, function() {
+      var boundaryController = new SceneDocumentController(session, function(_, _, done) done(null, null),
+        function() {}, function() {
+          if (drag != null && drag.commit()) commitCount++;
+          drag = null;
+        }, function() {
         if (drag != null && drag.cancel()) cancelCount++;
         drag = null;
-      }
-      );
+      });
       drag = PerspectiveSceneDrag.begin(session.scene, camera, "box", 400, 300, 800, 600, false, 0.2);
       check(drag != null, "document-boundary perspective drag begins");
       check(drag.update(camera, 500, 300, 800, 600), "document-boundary drag previews movement");
@@ -263,23 +245,17 @@ class SceneDocumentTests {
       check(!session.scene.document.isDirty, "active drag preview remains outside saved history");
       boundaryController.save();
       check(commitCount == 1 && drag == null, "Save commits the active drag");
-      check(
-        !session.scene.document.isDirty && session.scene.document.history.undoCount == historyBeforeDrag + 1,
-        "Save establishes a savepoint after the committed move"
-      );
+      check(!session.scene.document.isDirty && session.scene.document.history.undoCount == historyBeforeDrag + 1,
+        "Save establishes a savepoint after the committed move");
       session.scene.document.undo();
-      near(
-        session.scene.info("box").localTransform().element(12),
+      near(session.scene.info("box").localTransform().element(12),
         -2.0,
-        "undo after Save restores the pre-drag position"
-      );
+        "undo after Save restores the pre-drag position");
       check(session.scene.document.isDirty, "undo before the drag savepoint is dirty");
       session.scene.document.redo();
-      near(
-        session.scene.info("box").localTransform().element(12),
+      near(session.scene.info("box").localTransform().element(12),
         movedX,
-        "redo after Save restores the persisted drag"
-      );
+        "redo after Save restores the persisted drag");
       check(!session.scene.document.isDirty, "redo returns to the drag savepoint");
 
       edit(session, -2.5);
@@ -290,37 +266,27 @@ class SceneDocumentTests {
       }
       beginDirtyDrag();
       boundaryController.requestNew();
-      check(
-        cancelCount == 1 && drag == null && boundaryController.needsConfirmation(),
-        "New cancels drag before starting the unsaved-change flow"
-      );
-      near(
-        session.scene.info("box").localTransform().element(12),
+      check(cancelCount == 1 && drag == null && boundaryController.needsConfirmation(),
+        "New cancels drag before starting the unsaved-change flow");
+      near(session.scene.info("box").localTransform().element(12),
         -2.5,
-        "New interruption restores the pre-drag position"
-      );
+        "New interruption restores the pre-drag position");
       boundaryController.resolve("cancel");
 
       beginDirtyDrag();
       boundaryController.requestOpen();
-      check(
-        cancelCount == 2 && boundaryController.needsConfirmation(),
-        "Open cancels drag before starting the unsaved-change flow"
-      );
+      check(cancelCount == 2 && boundaryController.needsConfirmation(),
+        "Open cancels drag before starting the unsaved-change flow");
       boundaryController.resolve("cancel");
       var boundaryClosed = false;
       beginDirtyDrag();
       boundaryController.requestClose(function() boundaryClosed = true);
-      check(
-        cancelCount == 3 && boundaryController.needsConfirmation() && !boundaryClosed,
-        "Close cancels drag before starting the unsaved-change flow"
-      );
+      check(cancelCount == 3 && boundaryController.needsConfirmation() && !boundaryClosed,
+        "Close cancels drag before starting the unsaved-change flow");
       boundaryController.resolve("cancel");
 
-      check(
-        SceneFileDialogs.localPath("file:///tmp/a%20b+c.json") == "/tmp/a b+c.json",
-        "file URI decoding preserves plus"
-      );
+      check(SceneFileDialogs.localPath("file:///tmp/a%20b+c.json") == "/tmp/a b+c.json",
+        "file URI decoding preserves plus");
       check(SceneFileDialogs.localPath("file://localhost/tmp/a.json") == "/tmp/a.json", "localhost URI accepted");
       rejects(function() {
         SceneFileDialogs.localPath("file://remote/tmp/a");

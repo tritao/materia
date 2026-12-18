@@ -8,16 +8,13 @@ class ScriptedSetup {
   public var objects(default, null):Array<SceneObjectData> = [];
   public var backend(default, null):Int = ApplicationSimulation.MUJOCO;
   public var timestep(default, null):Float = 0.01;
-  public function new() {
-  }
-  public function define(
-    reference:String,
-    version:Int,
-    sensors:SensorConfiguration,
-    objects:Array<SceneObjectData>,
-    backend:Int,
-    timestep:Float
-  ):Void {
+  public function new() {}
+  public function define(reference:String,
+      version:Int,
+      sensors:SensorConfiguration,
+      objects:Array<SceneObjectData>,
+      backend:Int,
+      timestep:Float):Void {
     if (this.sensors != null) throw "Setup script output was defined more than once";
     this.reference = reference;
     this.version = version;

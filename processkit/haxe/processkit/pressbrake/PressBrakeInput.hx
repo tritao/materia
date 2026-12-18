@@ -22,27 +22,25 @@ class PressBrakeInput {
   public final decompressed:Bool;
   public final ramPositionMm:Float;
 
-  public function new(
-    requestStroke:Bool,
-    requestClampOnly:Bool,
-    requestOpen:Bool,
-    programStep:Int,
-    clear:Bool,
-    holding:Bool,
-    faultReset:Bool,
-    safetyReady:Bool,
-    fingerLeft:Bool,
-    fingerRight:Bool,
-    configuredStep:Int,
-    axesInPosition:Bool,
-    depthStopInPosition:Bool,
-    backgaugeWithdrawn:Bool,
-    atTop:Bool,
-    atClamp:Bool,
-    atBottom:Bool,
-    decompressed:Bool,
-    ramPositionMm:Float
-  ) {
+  public function new(requestStroke:Bool,
+      requestClampOnly:Bool,
+      requestOpen:Bool,
+      programStep:Int,
+      clear:Bool,
+      holding:Bool,
+      faultReset:Bool,
+      safetyReady:Bool,
+      fingerLeft:Bool,
+      fingerRight:Bool,
+      configuredStep:Int,
+      axesInPosition:Bool,
+      depthStopInPosition:Bool,
+      backgaugeWithdrawn:Bool,
+      atTop:Bool,
+      atClamp:Bool,
+      atBottom:Bool,
+      decompressed:Bool,
+      ramPositionMm:Float) {
     this.requestStroke = requestStroke;
     this.requestClampOnly = requestClampOnly;
     this.requestOpen = requestOpen;

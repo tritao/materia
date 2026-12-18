@@ -29,7 +29,7 @@ class TendingElectricPhysicsPlayback {
     var clearanceFirst = Sys.args().indexOf("--clearance-first") >= 0;
     var root = "machinekit/examples/machine-tending/build/",
       review:Dynamic = haxe.Json.parse(sys.io.File.getContent(root + (clearanceFirst
-      ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json")));
+        ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json")));
     var profileRows:Array<Dynamic> = cast review.runtimeProfiles;
     if (review.modelSimulationReady != true || profileRows == null
       || profileRows.length != 28) throw "Playback requires the passing full electric cycle review";
@@ -49,14 +49,12 @@ class TendingElectricPhysicsPlayback {
       if (fileDigest(source.path) != source.sha256) throw "Reviewed process/route source changed";
     }
     // Read only placement metadata in Python; avoid materializing the multi-megabyte collision witnesses twice in the VM.
-    var reader = new sys.io.Process(
-      "python3",
+    var reader = new sys.io.Process("python3",
       [
         "-c",
         "import json,sys; r=json.load(open(sys.argv[1])); p=json.load(open(r['sourceReport'])); print(json.dumps({'path':r['sourceReport'],'sha':r['sourceReportSha256'],'armPlacement':p['armPlacement'],'millLoadPosition':p['millLoadPosition']}))",
         Std.string(sources[0].path)
-      ]
-    );
+      ]);
     var proposalText = reader.stdout.readAll().toString(), readStatus = reader.exitCode();
     reader.close();
     if (readStatus != 0) throw "Cannot read reviewed placement metadata";
@@ -64,11 +62,9 @@ class TendingElectricPhysicsPlayback {
     if (fileDigest(proposal.path) != proposal.sha) throw "Placement proposal changed";
     Sys.println("Input hashes verified; building the physical electric scene");
     Sys.stdout().flush();
-    var scene = new TendingElectricSimScene(
-      SceneArtifact.decode(armBytes),
+    var scene = new TendingElectricSimScene(SceneArtifact.decode(armBytes),
       SceneArtifact.decode(toolBytes),
-      review.provenance.toolSha256
-    );
+      review.provenance.toolSha256);
     var backend = Sys.args().indexOf("--deterministic") >= 0 ? SimulationSpace.DETERMINISTIC : SimulationSpace.MUJOCO;
     var p:Dynamic = proposal.armPlacement;
     var placement:materia.assembly.AssemblyRecord.AssemblyFrame = {
@@ -155,16 +151,14 @@ class TendingElectricPhysicsPlayback {
       if (match.length != 1 || match[0].registration == null) throw "Vise pickup needs reviewed grasp registration";
       seed = cast review.park;
     }
-    var cell = new TendingElectricSimCell(
-      scene,
+    var cell = new TendingElectricSimCell(scene,
       SceneArtifact.decode(fixtureBytes),
       seed,
       placement,
       cast proposal.millLoadPosition,
       backend,
       smoke ? "a" : pickupSide != null ? (pickupSide == "a" ? "b" : "a") : traySide != null ? traySide : locatingSide,
-      locatingSide != null
-    );
+      locatingSide != null);
     if (smoke) cell.progressPath = root + "electric-physics-withdrawal-progress.json";
     if (placementSmoke) cell.progressPath = root + "electric-physics-placement-progress.json";
     var progressOverride = Sys.getEnv("MATERIA_TENDING_PROGRESS_PATH");
@@ -205,13 +199,11 @@ class TendingElectricPhysicsPlayback {
         Sys.stdout().flush();
         var selected:Dynamic = profiles.get("vise-load/a");
         var perturbation:materia.assembly.AssemblyRecord.AssemblyFrame = yawClampCheck ? {
-          x:0.1, y:0.0, z:0.5, qx:0.0, qy:0.0, qz:Math.sin(0.00125), qw:Math.cos(0.00125)
+          x: 0.1, y: 0.0, z: 0.5, qx: 0.0, qy: 0.0, qz: Math.sin(0.00125), qw: Math.cos(0.00125)
         }
-        : {x: 0.0, y: 0.0, z: 0.5, qx: Math.sin(0.0005), qy: 0.0, qz: 0.0, qw: Math.cos(0.0005)};
-        var target = materia.assembly.AssemblyFrames.compose(
-          cell.seatingTarget("vise", 0, "supported-load"),
-          perturbation
-        );
+          : {x: 0.0, y: 0.0, z: 0.5, qx: Math.sin(0.0005), qy: 0.0, qz: 0.0, qw: Math.cos(0.0005)};
+        var target = materia.assembly.AssemblyFrames.compose(cell.seatingTarget("vise", 0, "supported-load"),
+          perturbation);
         events.push({operation: "seed tilted free stock above vise", pose: target});
         cell.harness.stop();
         var object:nativekit.sim.SimObject = cast cell.stock.get(0);
@@ -220,16 +212,13 @@ class TendingElectricPhysicsPlayback {
         events.push({operation: "free stock settling on vise supports",
           time: cell.harness.simulation.simulationTime()});
         if (yawClampCheck) {
-          var freePose = cell.harness.simulation.objectPose(object), seat = cell.seatingTarget(
-            "vise",
-            0,
-            "supported-load"
-          );
-          var freeAngle = TendingSeatPolicy.orientationError(
-            [freePose.qx, freePose.qy, freePose.qz, freePose.qw],
+          var freePose = cell.harness.simulation.objectPose(object),
+            seat = cell.seatingTarget("vise",
+              0,
+              "supported-load");
+          var freeAngle = TendingSeatPolicy.orientationError([freePose.qx, freePose.qy, freePose.qz, freePose.qw],
             [seat.qx, seat.qy, seat.qz, seat.qw],
-            TendingSeatOrientation.FullPose
-          );
+            TendingSeatOrientation.FullPose);
           if (freeAngle <= 0.002) throw "Yaw regression did not exercise an unaligned, level blank";
           events.push({operation: "supported stock still requires jaw alignment", orientationErrorRad: freeAngle});
           part = 0;
@@ -247,7 +236,7 @@ class TendingElectricPhysicsPlayback {
         }
         passed = true;
       } else if (pickupSide != null) {
-        var slot = pickupSide == "a" ? 0 : 1, profile : Dynamic = profiles.get("vise-seat/" + pickupSide);
+        var slot = pickupSide == "a" ? 0 : 1, profile:Dynamic = profiles.get("vise-seat/" + pickupSide);
         var setup = cell.seatingTarget("vise", slot), object:nativekit.sim.SimObject = cast cell.stock.get(slot);
         setup.x += 0.002;
         setup.z += 0.5;
@@ -291,11 +280,14 @@ class TendingElectricPhysicsPlayback {
         passed = true;
       } else if (traySide != null) {
         var slot = traySide == "a" ? 0 : 1,
-          reference = "outfeedTray-0-" + slot + "/" + traySide, profile : Dynamic = profiles.get(reference);
+          reference = "outfeedTray-0-" + slot + "/" + traySide,
+          profile:Dynamic = profiles.get(reference);
         var target = cell.seatingTarget("outfeedTray",
-          slot), rx = -Math.sin(0.00183 / 2), ry = 0.000009, rz = Math.sin(0.00056 / 2);
-        var setup = materia.assembly.AssemblyFrames.compose(
-          target,
+          slot),
+          rx = -Math.sin(0.00183 / 2),
+          ry = 0.000009,
+          rz = Math.sin(0.00056 / 2);
+        var setup = materia.assembly.AssemblyFrames.compose(target,
           {
             x: 0.0,
             y: 0.0,
@@ -304,23 +296,18 @@ class TendingElectricPhysicsPlayback {
             qy: ry,
             qz: rz,
             qw: Math.sqrt(1 - rx * rx - ry * ry - rz * rz)
-          }
-        );
+          });
         var object:nativekit.sim.SimObject = cast cell.stock.get(slot);
         cell.harness.stop();
         object.teleport(TendingElectricSimCell.pose(setup));
-        var under = materia.assembly.AssemblyFrames.compose(
-          setup,
-          {x: 0.0, y: 0.0, z: -0.5, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0}
-        );
-        var pedestal = cell.harness.space.session.createObject(
-          nativekit.sim.MotionType.Static,
+        var under = materia.assembly.AssemblyFrames.compose(setup,
+          {x: 0.0, y: 0.0, z: -0.5, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0});
+        var pedestal = cell.harness.space.session.createObject(nativekit.sim.MotionType.Static,
           nativekit.sim.SimShape.box(0.025, 0.025, 0.0005),
           TendingElectricSimCell.pose(under),
           0,
           null,
-          SimulatedContactSurfaces.environmentPart()
-        );
+          SimulatedContactSurfaces.environmentPart());
         events.push({
           operation: "seeded low, tilted physical grasp at reviewed tray search entry; pickup/transport excluded",
           side: traySide,
@@ -330,11 +317,9 @@ class TendingElectricPhysicsPlayback {
         held.set(traySide, slot);
         var captured = cell.harness.simulation.objectPose(object),
           height = target.z + profile.placing.limits.sampleTravelMm - captured.z * 1000;
-        var angle = TendingSeatPolicy.orientationError(
-          [captured.qx, captured.qy, captured.qz, captured.qw],
+        var angle = TendingSeatPolicy.orientationError([captured.qx, captured.qy, captured.qz, captured.qw],
           [target.qx, target.qy, target.qz, target.qw],
-          TendingSeatOrientation.FullPose
-        );
+          TendingSeatOrientation.FullPose);
         if (height < 0.5 || angle < 0.001) throw "Tray regression lost its nonideal grasp";
         events.push({operation: "confirmed nonideal tray grasp", heightErrorMm: height, orientationErrorRad: angle});
         cell.harness.removeObject(pedestal);
@@ -349,14 +334,13 @@ class TendingElectricPhysicsPlayback {
         cell.route(profile, true, slot);
         passed = true;
       } else if (locatingSide != null) {
-        var slot = locatingSide == "a" ? 0 : 1, profile : Dynamic = profiles.get("vise-load/" + locatingSide);
+        var slot = locatingSide == "a" ? 0 : 1, profile:Dynamic = profiles.get("vise-load/" + locatingSide);
         var load = cell.fixtureState.worldConnector("mill/mill/vise/body", "load");
-        var axis = materia.assembly.AssemblyFrames.transformVector(
-          cell.fixtureState.worldConnector("mill/mill/vise/body", "seat"),
+        var axis = materia.assembly.AssemblyFrames
+          .transformVector(cell.fixtureState.worldConnector("mill/mill/vise/body", "seat"),
           1,
           0,
-          0
-        );
+          0);
         var clearance:Float = profile.locating.limits.clearanceMm;
         if (locatingOffsetCheck) clearance -= 0.45; // Seed at reviewed search sample 9 to isolate contact response.
         var setup:materia.assembly.AssemblyRecord.AssemblyFrame = {
@@ -372,20 +356,17 @@ class TendingElectricPhysicsPlayback {
           // Envelope of the failed transported grasp: about 0.82 mm low,
           // 0.00183 rad roll and 0.00056 rad yaw, not an ideal centred grasp.
           var rx = -Math.sin(0.00183 / 2), ry = 0.000009, rz = Math.sin(0.00056 / 2);
-          setup = materia.assembly.AssemblyFrames.compose(
-            setup,
-            {x: 0.0, y: 0.0, z: -0.82, qx: rx, qy: ry, qz: rz, qw: Math.sqrt(1 - rx * rx - ry * ry - rz * rz)}
-          );
-          if (locatingSide == "a") setup = materia.assembly.AssemblyFrames.compose(
-            {
-              x: load.x + axis.x * clearance,
-              y: load.y + axis.y * clearance,
-              z: load.z + axis.z * clearance,
-              qx: load.qx,
-              qy: load.qy,
-              qz: load.qz,
-              qw: load.qw
-            },
+          setup = materia.assembly.AssemblyFrames.compose(setup,
+            {x: 0.0, y: 0.0, z: -0.82, qx: rx, qy: ry, qz: rz, qw: Math.sqrt(1 - rx * rx - ry * ry - rz * rz)});
+          if (locatingSide == "a") setup = materia.assembly.AssemblyFrames.compose({
+            x: load.x + axis.x * clearance,
+            y: load.y + axis.y * clearance,
+            z: load.z + axis.z * clearance,
+            qx: load.qx,
+            qy: load.qy,
+            qz: load.qz,
+            qw: load.qw
+          },
             {
               x: -0.004,
               y: -0.0217,
@@ -394,24 +375,19 @@ class TendingElectricPhysicsPlayback {
               qy: 0.00072687094,
               qz: 0.00003848764,
               qw: 0.99999972933
-            }
-          );
+            });
         }
         var object:nativekit.sim.SimObject = cast cell.stock.get(slot);
         cell.harness.stop();
         object.teleport(TendingElectricSimCell.pose(setup));
-        var under = materia.assembly.AssemblyFrames.compose(
-          setup,
-          {x: 0.0, y: 0.0, z: -0.5, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0}
-        );
-        var pedestal = cell.harness.space.session.createObject(
-          nativekit.sim.MotionType.Static,
+        var under = materia.assembly.AssemblyFrames.compose(setup,
+          {x: 0.0, y: 0.0, z: -0.5, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0});
+        var pedestal = cell.harness.space.session.createObject(nativekit.sim.MotionType.Static,
           nativekit.sim.SimShape.box(0.025, 0.025, 0.0005),
           TendingElectricSimCell.pose(under),
           0,
           null,
-          SimulatedContactSurfaces.environmentPart()
-        );
+          SimulatedContactSurfaces.environmentPart());
         events.push({
           operation: "seeded test setup on temporary support; pickup and transport are outside this test",
           side: locatingSide,
@@ -421,11 +397,9 @@ class TendingElectricPhysicsPlayback {
         held.set(locatingSide, slot);
         if (locatingOffsetCheck) {
           var captured = cell.harness.simulation.objectPose(object);
-          var angle = TendingSeatPolicy.orientationError(
-            [captured.qx, captured.qy, captured.qz, captured.qw],
+          var angle = TendingSeatPolicy.orientationError([captured.qx, captured.qy, captured.qz, captured.qw],
             [load.qx, load.qy, load.qz, load.qw],
-            TendingSeatOrientation.FullPose
-          );
+            TendingSeatOrientation.FullPose);
           var height = load.z - captured.z * 1000;
           if (height < 0.5 || angle < 0.001) throw "Grasp-offset regression lost its height/tilt perturbation";
           events.push({
@@ -440,8 +414,8 @@ class TendingElectricPhysicsPlayback {
         cell.harness.step();
         cell.driver.checkRetention();
         for (_ in 0...20) cell.tick();
-        if (locatingOffsetCheck) events
-          .push({operation: "contact regression starts at reviewed search sample 9; earlier transport/free search excluded"});
+        if (locatingOffsetCheck)
+          events.push({operation: "contact regression starts at reviewed search sample 9; earlier transport/free search excluded"});
         cell.locate(profile, slot, locatingOffsetCheck ? 9 : 0);
         cell.release(locatingSide, slot);
         held.remove(locatingSide);
@@ -551,11 +525,10 @@ class TendingElectricPhysicsPlayback {
       cell.driver.stopAndHold();
     }
     var faultContacts = [for (contact in cell.harness.simulation.robotContacts(cell.runtime)) {
-      link:(cast scene.blueprint.identity:RobotRuntimeIdentity).linkId(contact.linkIndex),
-        otherKind:contact.otherKind, otherLink:contact.otherLink, otherName:cell.names.get(contact.otherObject),
-        active:contact.active, distanceMm:contact.distance * 1000, forceN:contact.force.norm()
-    }
-    ];
+      link: (cast scene.blueprint.identity: RobotRuntimeIdentity).linkId(contact.linkIndex),
+      otherKind: contact.otherKind, otherLink: contact.otherLink, otherName: cell.names.get(contact.otherObject),
+      active: contact.active, distanceMm: contact.distance * 1000, forceN: contact.force.norm()
+    }];
     var faultWorldContacts = cell.harness.space.session.contacts();
     var faultJoints = cell.driver.joints();
     // Preserve the failure instant: the controlled stop below advances physics.
@@ -570,39 +543,90 @@ class TendingElectricPhysicsPlayback {
             state.angularVelocityZ
           ]
       };
-    }
-    ];
+    }];
     faultFrame.dispose();
     var stopObservation:Dynamic = passed ? null : cell.stopAndObserve();
     var measured = cell.driver.joints();
     var report =
-      {mode: mode, passed: passed, failure: failure, failureStack: failureStack, physicsPlayback: backend == SimulationSpace.MUJOCO, backend: backend == SimulationSpace.MUJOCO ? "MuJoCo" : "deterministic test backend", programReady : false, hardwareReady : false, cuts : cuts, delivered : delivered, events : events, graspObservations : cell.graspObservations, seatObservations : cell.seatObservations, locatingObservations : cell.locatingObservations, placingObservations : cell.placingObservations, registrationObservations : cell.registrationObservations, extractionObservations : cell.extractionObservations, releasedStockReturnChecks : cell.releasedStockReturnChecks, seatingTrace : cell.seatingTrace, faultWorldContacts : faultWorldContacts, faultJoints : faultJoints, measuredJoints : measured, wristFrame : cell.wristFrame(), reviewedPark : review.park, jointTrackingToleranceRad : 0.00001, gravityFeedforward : true, gravityDerivativeChecks : 6, jawFrameChecks : scene.jawFrameChecks, stopObservation : stopObservation, stopped : cell.driver.stopped, heldA : held.get("a"), heldB : held.get("b"), visePart : part, activeOperation : activeOperation, routeObservation : cell.routeObservation, retentionFault : cell.driver.retentionFault, faultStockStates : faultStockStates, collisionPieces : scene.blueprint.linkCollisionShapes.length, collisionApproximation : scene.blueprint.collisionApproximation, provenance : review.provenance, executionHost : "headless SimKit/RobotKit harness; not MissionPlayer UI integration", fullCycleQualified : false, cncHandshakeBound : true, plcAlarm
-      : cell.plcAlarm, fixtureTargets : {viseClosedPositionMm : cell.viseClosedPositionMm}, supportContact : {
-        timeConstantSeconds : SimulatedContactSurfaces.HARD_FIXTURE_TIME_CONSTANT,
-        dampingRatio : 1.0,
-        frictionDimensions : 0
-      }, worldBodies : [for (id in cell.bodyNames.keys()) {
-      id:id, name:cell.bodyNames.get(id)
-    }
-    ], solver:cell.solverOptions, contactTimeConstantSeconds:SimulatedContactSurfaces.HARD_FIXTURE_TIME_CONSTANT,
-      assumedFingerFrictionCoefficient:0.5, maximumJointCommandRateRadPerSecond:0.5, simulationGripperSettings: {
-        perJawEffortCapN: 70,
-        jawSpeedMmPerSecond: 5,
-        minimumContactForceN: 0.1,
-        maximumContactPenetrationMm: 0.1,
-        qualified: false
-      }, stockMassProperties:[for (slot in cell.stockMassProperties.keys()) {
-      slot:slot, properties:cell.stockMassProperties.get(slot)
-    }
-    ], stockPoses:[for (slot in cell.stock.keys()) {
-      slot:slot, pose:cell.harness.simulation.objectPose(cast cell.stock.get(slot))
-    }
-    ], contacts:faultContacts, limitations:[
-      "Simulation mass and drive assumptions are unqualified",
-      "CNC cutting is a process delay, not material removal",
-      "Fixture motion is prescribed; vise clamping force is not modeled",
-      "Hardware force/speed limits remain unqualified"
-    ]};
+      {
+        mode: mode,
+        passed: passed,
+        failure: failure,
+        failureStack: failureStack,
+        physicsPlayback: backend == SimulationSpace.MUJOCO,
+        backend: backend == SimulationSpace.MUJOCO ? "MuJoCo" : "deterministic test backend",
+        programReady: false,
+        hardwareReady: false,
+        cuts: cuts,
+        delivered: delivered,
+        events: events,
+        graspObservations: cell.graspObservations,
+        seatObservations: cell.seatObservations,
+        locatingObservations: cell.locatingObservations,
+        placingObservations: cell.placingObservations,
+        registrationObservations: cell.registrationObservations,
+        extractionObservations: cell.extractionObservations,
+        releasedStockReturnChecks: cell.releasedStockReturnChecks,
+        seatingTrace: cell.seatingTrace,
+        faultWorldContacts: faultWorldContacts,
+        faultJoints: faultJoints,
+        measuredJoints: measured,
+        wristFrame: cell.wristFrame(),
+        reviewedPark: review.park,
+        jointTrackingToleranceRad: 0.00001,
+        gravityFeedforward: true,
+        gravityDerivativeChecks: 6,
+        jawFrameChecks: scene.jawFrameChecks,
+        stopObservation: stopObservation,
+        stopped: cell.driver.stopped,
+        heldA: held.get("a"),
+        heldB: held.get("b"),
+        visePart: part,
+        activeOperation: activeOperation,
+        routeObservation: cell.routeObservation,
+        retentionFault: cell.driver.retentionFault,
+        faultStockStates: faultStockStates,
+        collisionPieces: scene.blueprint.linkCollisionShapes.length,
+        collisionApproximation: scene.blueprint.collisionApproximation,
+        provenance: review.provenance,
+        executionHost: "headless SimKit/RobotKit harness; not MissionPlayer UI integration",
+        fullCycleQualified: false,
+        cncHandshakeBound: true,
+        plcAlarm: cell.plcAlarm,
+        fixtureTargets: {viseClosedPositionMm: cell.viseClosedPositionMm},
+        supportContact: {
+          timeConstantSeconds: SimulatedContactSurfaces.HARD_FIXTURE_TIME_CONSTANT,
+          dampingRatio: 1.0,
+          frictionDimensions: 0
+        },
+        worldBodies: [for (id in cell.bodyNames.keys()) {
+          id: id, name: cell.bodyNames.get(id)
+        }],
+        solver: cell.solverOptions,
+        contactTimeConstantSeconds: SimulatedContactSurfaces.HARD_FIXTURE_TIME_CONSTANT,
+        assumedFingerFrictionCoefficient: 0.5,
+        maximumJointCommandRateRadPerSecond: 0.5,
+        simulationGripperSettings: {
+          perJawEffortCapN: 70,
+          jawSpeedMmPerSecond: 5,
+          minimumContactForceN: 0.1,
+          maximumContactPenetrationMm: 0.1,
+          qualified: false
+        },
+        stockMassProperties: [for (slot in cell.stockMassProperties.keys()) {
+          slot: slot, properties: cell.stockMassProperties.get(slot)
+        }],
+        stockPoses: [for (slot in cell.stock.keys()) {
+          slot: slot, pose: cell.harness.simulation.objectPose(cast cell.stock.get(slot))
+        }],
+        contacts: faultContacts,
+        limitations: [
+          "Simulation mass and drive assumptions are unqualified",
+          "CNC cutting is a process delay, not material removal",
+          "Fixture motion is prescribed; vise clamping force is not modeled",
+          "Hardware force/speed limits remain unqualified"
+        ]
+      };
     sys.io.File.saveContent(root + reportFile, haxe.Json.stringify(report, null, "  "));
     cell.dispose();
     Sys.println(haxe.Json.stringify(report));

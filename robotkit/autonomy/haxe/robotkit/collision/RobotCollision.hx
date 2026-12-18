@@ -76,16 +76,14 @@ class RobotCollisionBodies {
   public final toolBody:Int;
   public final toolObjects:Array<Int>;
 
-  public function new(
-    robot:RobotModel,
-    model:KinematicModel,
-    bodies:ModelBodies,
-    shapes:Array<Array<Int>>,
-    hulls:Array<Int>,
-    toolBody:Int,
-    toolObjects:Array<Int>,
-    sourceObjects:Array<Int>
-  ) {
+  public function new(robot:RobotModel,
+      model:KinematicModel,
+      bodies:ModelBodies,
+      shapes:Array<Array<Int>>,
+      hulls:Array<Int>,
+      toolBody:Int,
+      toolObjects:Array<Int>,
+      sourceObjects:Array<Int>) {
     this.robot = robot;
     this.model = model;
     this.bodies = bodies;
@@ -119,28 +117,24 @@ class RobotCollisionBodies {
  */
 class RobotCollision {
   public static function describe(description:CollisionDescription,
-    robot:RobotModel, options:RobotCollisionOptions):RobotCollisionBodies {
+      robot:RobotModel, options:RobotCollisionOptions):RobotCollisionBodies {
     var model = RobotKinematics.compile(robot);
     var reference = new KinematicState(model, options.reference == null ? zeroWithinLimits(model) : options.reference);
     if (options.rootPose != null) {
       var root = RobotKinematics.toTransform(options.rootPose);
-      for (body in 0...model.bodyCount()) if (model.bodyParentJoint[body] < 0) reference.setRootPose(
-        body,
-        root.compose(model.bodyRootPoses[body])
-      );
+      for (body in 0...model.bodyCount()) if (model.bodyParentJoint[body] < 0) reference.setRootPose(body,
+        root.compose(model.bodyRootPoses[body]));
     }
     var name = options.name;
-    var bodies = ModelBodies.describe(
-      description,
+    var bodies = ModelBodies.describe(description,
       model,
       name,
       options.linkGroup,
       reference,
       options.referenceName,
-      options.fixedBase
-    );
-    if (!options.selfCollision) description
-      .note('Robot "$name": the simulation\'s self-collision opt-out is simulation-only and ignored (CL-D10)');
+      options.fixedBase);
+    if (!options.selfCollision)
+      description.note('Robot "$name": the simulation\'s self-collision opt-out is simulation-only and ignored (CL-D10)');
 
     var shapes:Array<Array<Int>> = [];
     var hulls:Array<Int> = [];
@@ -151,12 +145,11 @@ class RobotCollision {
         var shape = link.collisionShapes[index];
         var object = description.addObject(shape.name == "" ? '$name/${link.id}/shape$index' : '$name/${shape.name}',
           body, offsetOf(shape), shape.geometry, shape.inflation, switch shape.geometry {
-          case Convex(_):
-            "hull";
-          case _:
-            "primitive";
-        }
-        );
+            case Convex(_):
+              "hull";
+            case _:
+              "primitive";
+          });
         objects.push(object);
         switch shape.geometry {
           case Convex(_):
@@ -169,12 +162,12 @@ class RobotCollision {
           case _:
             true;
         }
-        if (simulationOnly) description
-          .note('Robot "$name": the contact setting ${shape.contact} of ${link.id} shape $index is simulation-only and ignored (CL-D10)');
+        if (simulationOnly)
+          description.note('Robot "$name": the contact setting ${shape.contact} of ${link.id} shape $index is simulation-only and ignored (CL-D10)');
       }
       shapes.push(objects);
-      if (link.collisionGeometry != null) description
-        .note('Robot "$name": link ${link.id} references mesh "${link.collisionGeometry}", which is not loaded');
+      if (link.collisionGeometry != null)
+        description.note('Robot "$name": link ${link.id} references mesh "${link.collisionGeometry}", which is not loaded');
     }
     function linkIndex(id:String):Int {
       for (i in 0...robot.links.length) if (robot.links[i].id == id) return i;
@@ -198,23 +191,19 @@ class RobotCollision {
         body = existing == null ? bodies.follow(model.bodyIndex(link.id), hull.member, hull.group) : existing;
         hullBodies.set(hull.member, body);
       }
-      sourceObjects.push(description.addObject(
-        '$name/${hull.name}',
+      sourceObjects.push(description.addObject('$name/${hull.name}',
         body,
-        new CollisionPose(
-          hull.shape.position[0],
-          hull.shape.position[1],
-          hull.shape.position[2],
-          hull.shape.rotation[0],
-          hull.shape.rotation[1],
-          hull.shape.rotation[2],
-          hull.shape.rotation[3]
-        ),
+        new CollisionPose(hull.shape.position[0],
+        hull.shape.position[1],
+        hull.shape.position[2],
+        hull.shape.rotation[0],
+        hull.shape.rotation[1],
+        hull.shape.rotation[2],
+        hull.shape.rotation[3]),
         hull.shape.geometry,
         hull.shape.inflation,
         "source shape",
-        hull.member
-      ));
+        hull.member));
     }
 
     var toolBody = -1;
@@ -240,16 +229,14 @@ class RobotCollision {
       for (i in 0...toolShape.length) {
         var shape = toolShape[i], p = shape.position, q = shape.rotation;
         var local = new Transform(p[0], p[1], p[2], q[0], q[1], q[2], q[3]);
-        toolObjects.push(description.addObject(
-          '$name/tool/piece$i',
+        toolObjects.push(description.addObject('$name/tool/piece$i',
           toolBody,
           at(local),
           shape.geometry,
           shape.inflation,
           "tool shape",
           null,
-          true
-        ));
+          true));
       }
     }
     if (options.declareArticulation) bodies.declare();
@@ -257,11 +244,9 @@ class RobotCollision {
   }
 
   /** Adds another description's carried shapes to this robot's model/tool bodies. */
-  public static function addDescriptionShapes(
-    description:CollisionDescription,
-    robot:RobotCollisionBodies,
-    data:CollisionDescription
-  ):Array<Int> {
+  public static function addDescriptionShapes(description:CollisionDescription,
+      robot:RobotCollisionBodies,
+      data:CollisionDescription):Array<Int> {
     return [for (object in data.objects) {
       var link = CollisionClearance.link(data, object);
       var tool = CollisionClearance.isTool(object);
@@ -276,29 +261,24 @@ class RobotCollision {
         break;
       }
       if (existing >= 0) {
-        description.objects[existing] = new collisionkit.DescribedObject(
-          name,
+        description.objects[existing] = new collisionkit.DescribedObject(name,
           on,
           object.offset,
           object.geometry,
           object.inflation,
           object.source,
           object.member,
-          object.tool
-        );
+          object.tool);
         existing;
-      } else description.addObject(
-        name,
+      } else description.addObject(name,
         on,
         object.offset,
         object.geometry,
         object.inflation,
         object.source,
         object.member,
-        object.tool
-      );
-    }
-    ];
+        object.tool);
+    }];
   }
 
   /**
@@ -311,11 +291,9 @@ class RobotCollision {
    * allowed object pair is excluded whole, so the simulation may exclude
    * more than the clearance world, never fewer (CL-D10).
    */
-  public static function simulationExcludes(
-    description:CollisionDescription,
-    build:collisionkit.CollisionBuild,
-    robot:RobotCollisionBodies
-  ):Array<Int> {
+  public static function simulationExcludes(description:CollisionDescription,
+      build:collisionkit.CollisionBuild,
+      robot:RobotCollisionBodies):Array<Int> {
     var links = robot.model.bodyCount();
     var objectsOf = [for (_ in 0...links) new Array<Int>()];
     for (index in 0...description.objects.length) {
@@ -343,11 +321,9 @@ class RobotCollision {
     return follower >= 0 ? robot.bodies.followed[follower] : -1;
   }
 
-  static function zeroWithinLimits(model:KinematicModel):Array<Float
-    > return [for (dof in 0...model.dofCount()) Math.min(
-      Math.max(0.0, model.dofLower[dof]),
-      model.dofUpper[dof]
-    )];
+  static function zeroWithinLimits(model:KinematicModel):Array<Float> return [for (dof in 0...model.dofCount())
+    Math.min(Math.max(0.0, model.dofLower[dof]),
+    model.dofUpper[dof])];
 
   static function offsetOf(shape:CollisionShape):CollisionPose {
     var p = shape.position == null ? [0.0, 0.0, 0.0] : shape.position;

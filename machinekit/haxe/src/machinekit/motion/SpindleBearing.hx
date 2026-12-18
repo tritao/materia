@@ -20,14 +20,16 @@ class SpindleBearing extends MachineComponent {
     P.quantity("axialRunout", 0.0015, "mm")
   ]);
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.spindle-bearing", parameters(), v -> new SpindleBearing(v), false, false, null, false)
+    return recipe.get(() -> new ComponentType("machinekit.motion.spindle-bearing", parameters(),
+      v -> new SpindleBearing(v), false, false, null, false)
       .numbered(v -> "SKF-" + v.token("model").split(" ").join("-").split("/").join("-"))
       .procured(v -> Buy("SKF", v.token("model"), "P4A; universally matchable GA")));
   }
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
     v.setToken("ratingsBasis", "Catalog").setToken("source", SpindleBearingData.SKF_SOURCE);
-    super("SKF-" + v.token("model"), "SKF universally matchable spindle bearing " + v.token("model"), "bearing steel", false, v);
+    super("SKF-" + v.token("model"), "SKF universally matchable spindle bearing " + v.token("model"), "bearing steel",
+      false, v);
     row = SpindleBearingData.catalog().get(v.token("model"));
     addFacet(new EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v, [{name: "radialRunout", unit: "mm"}, {name: "axialRunout", unit: "mm"}]));
@@ -42,7 +44,9 @@ class SpindleBearing extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function carriesJournal():Bool return true;
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return detail == Envelope ? RingParts.annulus(b, row.outside, row.bore, row.width) : RingParts.bearing(b, row.outside, row.bore, row.width);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    return detail == Envelope ? RingParts.annulus(b, row.outside, row.bore, row.width) : RingParts.bearing(b,
+      row.outside, row.bore, row.width);
   }
 }

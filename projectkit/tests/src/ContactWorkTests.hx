@@ -12,7 +12,7 @@ class ContactWorkTests {
     checks++;
     if (!ok) throw message;
   }
-  static function rejects(action:Void -> Void, message:String):Void {
+  static function rejects(action:Void->Void, message:String):Void {
     var rejected = false;
     try action() catch (_:Dynamic) rejected = true;
     check(rejected, message);
@@ -28,28 +28,29 @@ class ContactWorkTests {
     return [for (i in 0...4)[vertices[i], vertices[(i + 1) % 4]]];
   }
   static function job():SceneContactWork {
-    return {frame: "plate",
-      nominal: AssemblyFrames.translation(1.7, -0.2, 0.6), translation: [0.02, 0.02, 0.0], rotation: [
+    return {
+      frame: "plate",
+      nominal: AssemblyFrames.translation(1.7, -0.2, 0.6),
+      translation: [0.02, 0.02, 0.0],
+      rotation: [
         0.0,
         0.0,
         2 * Math.PI / 180
-      ], measurementError: 0.00001, calibratedError: 0.000002, contactOffset: 0.0005, faces: [for (axis in 0...3) {
-      member:"plate", face:'face$axis', target:true, normal:[for (i in 0...3) i == axis ? 1.0 : 0.0], centre : [
-        0.0,
-        0.0,
-        0.0
-      ], chords : axis == 2 ? square(
-        axis,
-        0.05
-      ).concat(square(
-        axis,
-        0.01
-      )) : square(
-        axis,
-        0.05
-      )
-    }
-    ]};
+      ],
+      measurementError: 0.00001,
+      calibratedError: 0.000002,
+      contactOffset: 0.0005,
+      faces: [for (axis in 0...3) {
+        member: "plate", face: 'face$axis', target: true, normal: [for (i in 0...3) i == axis ? 1.0 : 0.0], centre: [
+          0.0,
+          0.0,
+          0.0
+        ], chords: axis == 2 ? square(axis,
+          0.05).concat(square(axis,
+          0.01)) : square(axis,
+          0.05)
+      }]
+    };
   }
   public static function run(data:SceneArtifactData, torch:SceneArtifactRobotTool):Void {
     data.robotTools = [torch];
@@ -59,26 +60,19 @@ class ContactWorkTests {
     var restored = SceneArtifact.decode(bytes).missions[0];
     if (restored == null || restored.steps[0].contactWork == null) throw "Contact mission lost its job";
     var back:SceneContactWork = cast restored.steps[0].contactWork;
-    check(
-      restored.steps[0].kind == "findWork" && back.frame == "plate" && back.nominal.x == 1.7 && back.nominal.qw == 1,
-      "Contact mission preserves nominal assembly/work frame independently of scene millimetres"
-    );
-    check(
-      back.translation[0] == 0.02
+    check(restored.steps[0].kind == "findWork" && back.frame == "plate" && back.nominal.x == 1.7
+      && back.nominal.qw == 1,
+      "Contact mission preserves nominal assembly/work frame independently of scene millimetres");
+    check(back.translation[0] == 0.02
       && back.rotation[2] == 2 * Math.PI / 180 && back.measurementError == 0.00001 && back.contactOffset == 0.0005,
-      "Parking and contact calibration round trip in metres/radians"
-    );
-    check(
-      back.calibratedError == work.calibratedError,
-      "Contact work retains the commissioned sensor threshold bound separately from total observation error"
-    );
-    check(
-      back.faces.length == 3 && back.faces[2].chords.length == 8 && back.faces[2].chords[4][0][0] == -0.01,
-      "CAD contour edges preserve the hole and target normals"
-    );
+      "Parking and contact calibration round trip in metres/radians");
+    check(back.calibratedError == work.calibratedError,
+      "Contact work retains the commissioned sensor threshold bound separately from total observation error");
+    check(back.faces.length == 3 && back.faces[2].chords.length == 8 && back.faces[2].chords[4][0][0] == -0.01,
+      "CAD contour edges preserve the hole and target normals");
     bytes.setInt32(4, 16);
     rejects(() -> SceneArtifact.decode(bytes), "Previous scene schema is rejected without migration");
-    function bad(change:SceneContactWork -> Void, message:String):Void {
+    function bad(change:SceneContactWork->Void, message:String):Void {
       var candidate = job();
       change(candidate);
       data.missions = [{steps: [{kind: "findWork", at: torch.contact, contactWork: candidate}]}];
@@ -89,41 +83,43 @@ class ContactWorkTests {
     bad(w -> w.translation[0] = -0.02, "Negative parking uncertainty is rejected");
     bad(w -> w.rotation[2] = Math.PI / 2, "Unsupported angular intervals are rejected");
     bad(w -> w.measurementError = 0, "Zero observation tolerance is rejected");
-    bad(
-      w -> w.calibratedError = w.measurementError,
-      "Sensor threshold error cannot consume the entire observation budget"
-    );
+    bad(w -> w.calibratedError = w.measurementError,
+      "Sensor threshold error cannot consume the entire observation budget");
     bad(w -> w.contactOffset = 0.003, "Unbounded contact calibration offset is rejected");
-    bad(w -> {var face: SceneContactFace = w.faces[0];
-    face.member = "missing";
+    bad(w -> {
+      var face:SceneContactFace = w.faces[0];
+      face.member = "missing";
     }, "Unknown face occurrence is rejected");
-    bad(w -> {var face: SceneContactFace = w.faces[1];
-    var first:SceneContactFace = w.faces[0];
-    face.face = first.face;
+    bad(w -> {
+      var face:SceneContactFace = w.faces[1];
+      var first:SceneContactFace = w.faces[0];
+      face.face = first.face;
     }, "Repeated CAD face identity is rejected");
-    bad(w -> {var face: SceneContactFace = w.faces[0];
-    face.normal[0] = 2;
+    bad(w -> {
+      var face:SceneContactFace = w.faces[0];
+      face.normal[0] = 2;
     }, "Non-unit CAD plane normal is rejected");
-    bad(w -> {var face: SceneContactFace = w.faces[0];
-    var edge:Array<Array<Float>> = face.chords[0];
-    var point:Array<Float> = edge[0];
-    point[0] = 0.001;
+    bad(w -> {
+      var face:SceneContactFace = w.faces[0];
+      var edge:Array<Array<Float>> = face.chords[0];
+      var point:Array<Float> = edge[0];
+      point[0] = 0.001;
     }, "Boundary vertices off the CAD plane are rejected");
-    bad(w -> {var face: SceneContactFace = w.faces[0];
-    face.chords.pop();
+    bad(w -> {
+      var face:SceneContactFace = w.faces[0];
+      face.chords.pop();
     }, "Open CAD contour is rejected");
-    bad(w -> {var face: SceneContactFace = w.faces[0];
-    face.target = false;
+    bad(w -> {
+      var face:SceneContactFace = w.faces[0];
+      face.target = false;
     }, "Unobservable target plane basis is rejected");
     data.missions = [{steps: [{kind: "findWork", at: {occurrence: "plate", connector: "tcp"}, contactWork: job()}]}];
     rejects(() -> SceneArtifact.encode(data), "Contact probing needs the actual torch connector");
     var malformed:Dynamic = haxe.Json.parse(haxe.Json.stringify(job()));
     var wrongNumbers:Array<Dynamic> = ["0.02", 0.02, 0.0];
     Reflect.setField(malformed, "translation", wrongNumbers);
-    rejects(
-      () -> SceneContactRegistration.decode(malformed),
-      "Numeric strings are rejected by the saved contact decoder"
-    );
+    rejects(() -> SceneContactRegistration.decode(malformed),
+      "Numeric strings are rejected by the saved contact decoder");
     data.missions = null;
     Sys.println('Contact work saved format: $checks assertions passed');
   }

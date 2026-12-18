@@ -21,10 +21,11 @@ class HzMotionPreview {
   static function scene(assembly:MachineAssembly, id:String):SceneArtifactData {
     var model = new AssemblyModel("mm");
     assembly.addTo(model, "");
-    var parts:Array<SceneArtifactPart> = [], messages:Array<String> = [
-      "HZMotion study: verified BK12-C/BF12/BF15 supplier interfaces; other parts remain drawing geometry.",
-      "Catalog/preview is not a manufacturing release or verified motor/drive selection."
-    ];
+    var parts:Array<SceneArtifactPart> = [],
+      messages:Array<String> = [
+        "HZMotion study: verified BK12-C/BF12/BF15 supplier interfaces; other parts remain drawing geometry.",
+        "Catalog/preview is not a manufacturing release or verified motor/drive selection."
+      ];
     for (m in assembly.components()) {
       var geometry = m.component.geometry(), mass:MassProperties;
       if (Std.isOfType(m.component, MotorMount)) {

@@ -13,21 +13,19 @@ import materia.tooling.ToolingRecipe;
 class MoldCoreLayers {
   static inline var EPS = 1e-7;
 
-  public static function box(
-    cavity:materia.casting.Box3,
-    featureId:String,
-    r:ToolingRecipe,
-    kind:CoreSupport.CoreSupportKind,
-    singleBlock:Bool = false
-  ):CastingMoldCore {
+  public static function box(cavity:materia.casting.Box3,
+      featureId:String,
+      r:ToolingRecipe,
+      kind:CoreSupport.CoreSupportKind,
+      singleBlock:Bool = false):CastingMoldCore {
     var bridge = kind == CoreSupport.CoreSupportKind.Bridge, cover = r.linerThickness, g = r.adhesiveLineThickness;
     var foam:materia.casting.Box3 = {
       x: cavity.x + cover,
       y: cavity.y + cover,
       z: cavity.z + (bridge ? cover : 0),
-      width : cavity.width - 2 * cover,
-      depth : cavity.depth - 2 * cover,
-      height : cavity.height - cover - (bridge ? g : 0)
+      width: cavity.width - 2 * cover,
+      depth: cavity.depth - 2 * cover,
+      height: cavity.height - cover - (bridge ? g : 0)
     };
     if (foam.width <= 0 || foam.depth <= 0 || foam.height <= 0 || foam.width > r.core.width
       || foam.depth > r.core.depth || (singleBlock && foam.height > r.core.height)) throw "EPS block exceeds stock";
@@ -36,17 +34,15 @@ class MoldCoreLayers {
     var layerHeight = (foam.height - g * (count - 1)) / count;
     if (layerHeight <= 0) throw "EPS adhesive consumes layer height";
     var layers:Array<CoreCutting> = [];
-    for (index in 0...count) layers.push(CoreSupports.cutting(
-      {
-        x: foam.x,
-        y: foam.y,
-        z: foam.z + index * (layerHeight + g),
-        width: foam.width,
-        depth: foam.depth,
-        height: layerHeight
-      },
-      r.coreWireAxis
-    ));
+    for (index in 0...count) layers.push(CoreSupports.cutting({
+      x: foam.x,
+      y: foam.y,
+      z: foam.z + index * (layerHeight + g),
+      width: foam.width,
+      depth: foam.depth,
+      height: layerHeight
+    },
+      r.coreWireAxis));
     return {
       id: materia.tooling.ToolingIds.derive("core-", featureId),
       featureId: featureId,
@@ -62,19 +58,17 @@ class MoldCoreLayers {
     var kernel = CastingMoldPlanner.geometry;
     if (kernel == null) return false;
     return MoldCoreDrafts.hasDraft(region,
-      id) ? MoldCoreDrafts.section(region, id, EPS) != null : kernel.prismaticSection(
-        region,
-        {x : 0, y : 0, z : 1},
-        EPS,
-        id
-      ) != null;
+      id) ? MoldCoreDrafts.section(region, id, EPS) != null : kernel.prismaticSection(region,
+      {x: 0, y: 0, z: 1},
+      EPS,
+      id) != null;
   }
 
   static function prism(profile:Array<CastingSegment>,
-    pose:materia.assembly.AssemblyRecord.AssemblyFrame, depth:Float):CastingRegion return CastingRegion.Placed({
-      solid: Prism(profile, depth),
-      pose: pose
-    });
+      pose:materia.assembly.AssemblyRecord.AssemblyFrame, depth:Float):CastingRegion return CastingRegion.Placed({
+        solid: Prism(profile, depth),
+        pose: pose
+      });
 
   public static function build(region:CastingRegion, featureId:String, recipe:ToolingRecipe):Array<CastingMoldCore> {
     try return buildRuled(region,
@@ -84,12 +78,10 @@ class MoldCoreLayers {
   static function buildRuled(region:CastingRegion, featureId:String, r:ToolingRecipe):Array<CastingMoldCore> {
     var kernel = CastingMoldPlanner.geometry;
     if (kernel == null) throw "Exact geometry kernel required";
-    var section = MoldCoreDrafts.hasDraft(region, featureId) ? null : kernel.prismaticSection(
-      region,
-      {x : 0, y : 0, z : 1},
+    var section = MoldCoreDrafts.hasDraft(region, featureId) ? null : kernel.prismaticSection(region,
+      {x: 0, y: 0, z: 1},
       EPS,
-      featureId
-    );
+      featureId);
     if (section == null) {
       var draft = MoldCoreDrafts.section(region, featureId, EPS);
       if (draft == null) throw "Unsupported non-ruled core in fill direction";
@@ -102,21 +94,15 @@ class MoldCoreLayers {
     if (height <= 0) throw "Covering and adhesive consume foam height";
     for (index in 0...outers.length) {
       var outer = outers[index];
-      var holes = section.contours.filter(row -> row.depth == outer.depth + 1 && G.inside(
-        outer.contour,
+      var holes = section.contours.filter(row -> row.depth == outer.depth + 1 && G.inside(outer.contour,
         row.contour[0].start.x,
-        row.contour[0].start.y
-      ));
-      var sourcePiece = CastingRegion.Difference(
-        prism(outer.contour, section.pose, section.depth),
-        [for (hole in holes) prism(hole.contour, section.pose, section.depth)]
-      );
+        row.contour[0].start.y));
+      var sourcePiece = CastingRegion.Difference(prism(outer.contour, section.pose, section.depth),
+        [for (hole in holes) prism(hole.contour, section.pose, section.depth)]);
       var cavity = outers.length == 1 ? region : CastingRegion.Intersection([region, sourcePiece]);
       var pose = F.compose(section.pose, F.translation(0, 0, cover));
-      var foam = CastingRegion.Difference(
-        prism(Offset.inward(outer.contour, cover), pose, height),
-        [for (hole in holes) prism(Offset.outward(hole.contour, cover), pose, height)]
-      );
+      var foam = CastingRegion.Difference(prism(Offset.inward(outer.contour, cover), pose, height),
+        [for (hole in holes) prism(Offset.outward(hole.contour, cover), pose, height)]);
       var id = materia.tooling.ToolingIds.derive("core-", featureId, outers.length == 1 ? "" : "-piece-" + index);
       result.push(core(cavity, foam, featureId, id, r, true));
     }
@@ -128,25 +114,21 @@ class MoldCoreLayers {
 	 * a step, intersect every neighbouring eroded section within covering reach;
 	 * internal stock boundaries therefore receive glue, never spurious lining.
 	 */
-  public static function registeredFlange(
-    region:CastingRegion,
-    featureId:String,
-    id:String,
-    r:ToolingRecipe,
-    frame:materia.assembly.AssemblyRecord.AssemblyFrame,
-    panelId:String
-  ):CastingMoldCore {
+  public static function registeredFlange(region:CastingRegion,
+      featureId:String,
+      id:String,
+      r:ToolingRecipe,
+      frame:materia.assembly.AssemblyRecord.AssemblyFrame,
+      panelId:String):CastingMoldCore {
     return layered(region, featureId, id, r, frame, CoreSupport.CoreSupportKind.RegisteredFlange, [panelId]);
   }
 
   /** A connected source-void unit shares one declared bed or fill access. */
-  public static function network(
-    region:CastingRegion,
-    featureId:String,
-    id:String,
-    r:ToolingRecipe,
-    kind:CoreSupport.CoreSupportKind
-  ):CastingMoldCore {
+  public static function network(region:CastingRegion,
+      featureId:String,
+      id:String,
+      r:ToolingRecipe,
+      kind:CoreSupport.CoreSupportKind):CastingMoldCore {
     if (kind != CoreSupport.CoreSupportKind.Bridge && kind
       != CoreSupport.CoreSupportKind.RoutedSocket) throw "EPS network needs a bed or fill receiver: " + featureId;
     var core = layered(region, featureId, id, r, F.identity(), kind, []);
@@ -155,15 +137,13 @@ class MoldCoreLayers {
     return core;
   }
 
-  static function layered(
-    region:CastingRegion,
-    featureId:String,
-    id:String,
-    r:ToolingRecipe,
-    frame:materia.assembly.AssemblyRecord.AssemblyFrame,
-    kind:CoreSupport.CoreSupportKind,
-    panelIds:Array<String>
-  ):CastingMoldCore {
+  static function layered(region:CastingRegion,
+      featureId:String,
+      id:String,
+      r:ToolingRecipe,
+      frame:materia.assembly.AssemblyRecord.AssemblyFrame,
+      kind:CoreSupport.CoreSupportKind,
+      panelIds:Array<String>):CastingMoldCore {
     var kernel = CastingMoldPlanner.geometry;
     if (kernel == null) throw "Exact geometry kernel required for EPS access former: " + featureId;
     var bounds = kernel.bounds(MoldRegions.moved(region, F.inverse(frame)), featureId);
@@ -193,16 +173,12 @@ class MoldCoreLayers {
       for (band in active) {
         var outers:Array<CastingRegion> = [];
         for (outer in band.contours) if (outer.depth % 2 == 0) {
-          var holes = band.contours.filter(hole -> hole.depth == outer.depth + 1 && G.inside(
-            outer.contour,
+          var holes = band.contours.filter(hole -> hole.depth == outer.depth + 1 && G.inside(outer.contour,
             hole.contour[0].start.x,
-            hole.contour[0].start.y
-          ));
+            hole.contour[0].start.y));
           var pose = F.translation(0, 0, bottom);
-          outers.push(CastingRegion.Difference(
-            prism(Offset.inward(outer.contour, cover), pose, top - bottom),
-            [for (hole in holes) prism(Offset.outward(hole.contour, cover), pose, top - bottom)]
-          ));
+          outers.push(CastingRegion.Difference(prism(Offset.inward(outer.contour, cover), pose, top - bottom),
+            [for (hole in holes) prism(Offset.outward(hole.contour, cover), pose, top - bottom)]));
         }
         sections.push(CastingRegion.Union(outers));
       }
@@ -221,17 +197,14 @@ class MoldCoreLayers {
         var other = kernel.prismaticSection(previous.region, {x: 0, y: 0, z: 1}, EPS, featureId);
         if (other == null) throw "EPS stock interval is not prismatic: " + featureId;
         var old = MoldRegions.section(other.contours, F.identity(), 1);
-        var difference = MoldRegions.volume(CastingRegion.Difference(footprint, [old]), featureId) + MoldRegions.volume(
-          CastingRegion.Difference(old, [footprint]),
-          featureId
-        );
+        var difference = MoldRegions.volume(CastingRegion.Difference(footprint, [old]),
+          featureId) + MoldRegions.volume(CastingRegion.Difference(old, [footprint]),
+          featureId);
         if (difference <= EPS) {
           previous.top = cell.top;
-          previous.region = MoldRegions.section(
-            other.contours,
+          previous.region = MoldRegions.section(other.contours,
             F.translation(0, 0, previous.bottom),
-            previous.top - previous.bottom
-          );
+            previous.top - previous.bottom);
           continue;
         }
       }
@@ -276,14 +249,12 @@ class MoldCoreLayers {
     };
   }
 
-  static function core(
-    cavity:CastingRegion,
-    foam:CastingRegion,
-    featureId:String,
-    id:String,
-    r:ToolingRecipe,
-    allowProfileSplit:Bool
-  ):CastingMoldCore {
+  static function core(cavity:CastingRegion,
+      foam:CastingRegion,
+      featureId:String,
+      id:String,
+      r:ToolingRecipe,
+      allowProfileSplit:Bool):CastingMoldCore {
     if (MoldRegions.volume(foam, featureId) <= EPS) throw "Covering consumes foam section";
     if (MoldRegions.volume(CastingRegion.Difference(foam,
       [cavity]), featureId) > EPS) throw "Lined foam escapes its source cavity";
@@ -344,10 +315,8 @@ class MoldCoreLayers {
       };
       var material = CastingRegion.Intersection([whole.solid, MoldRegions.box(cell)]);
       if (MoldRegions.volume(material, id) <= EPS) continue;
-      var cutting = CoreSupports.cutting(
-        {x: 0, y: 0, z: 0, width: cell.width, depth: cell.depth, height: cell.height},
-        r.coreWireAxis
-      );
+      var cutting = CoreSupports.cutting({x: 0, y: 0, z: 0, width: cell.width, depth: cell.depth, height: cell.height},
+        r.coreWireAxis);
       cutting.solid = MoldRegions.moved(material, F.translation(-cell.x, -cell.y, -cell.z));
       cutting.stockToMold = F.compose(whole.stockToMold, F.translation(cell.x, cell.y, cell.z));
       result.push(cutting);

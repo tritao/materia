@@ -7,7 +7,7 @@ import robotkit.model.SwitchReading;
  * The reader supplies actual joint coordinates, including any simulated slip. */
 class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
   final runtime:RobotRuntime;
-  final readPositionsInto:Array<Float> -> Void;
+  final readPositionsInto:Array<Float>->Void;
   final positions:Array<Float>;
   final counters:Array<Float>;
   final values:Array<Float> = [0.0, 0.0, 0.0, 0.0];
@@ -17,7 +17,7 @@ class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
   final jointCount:Int;
   var sequence:Int64 = Int64.ofInt(0);
 
-  public function new(blueprint:RobotRuntimeBlueprint, runtime:RobotRuntime, readPositionsInto:Array<Float> -> Void) {
+  public function new(blueprint:RobotRuntimeBlueprint, runtime:RobotRuntime, readPositionsInto:Array<Float>->Void) {
     if (blueprint == null || blueprint.identity == null || runtime == null || readPositionsInto
       == null) throw "Switch sensor adapter needs a model, runtime, actual-position reader and clock";
     this.runtime = runtime;

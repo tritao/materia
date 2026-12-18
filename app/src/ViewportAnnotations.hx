@@ -11,7 +11,8 @@ class ViewportAnnotations {
   public final robotId:Null<String>;
   public final sensorId:Null<String>;
 
-  public function new(enabled:Bool = true, sensors:Bool = false, readings:Bool = false, links:Bool = false, throughGeometry:Bool = false, ?robotId:String,
+  public function new(enabled:Bool = true, sensors:Bool = false, readings:Bool = false, links:Bool = false,
+      throughGeometry:Bool = false, ?robotId:String,
       ?sensorId:String, collisions:Bool = false) {
     this.enabled = enabled;
     this.sensors = sensors;

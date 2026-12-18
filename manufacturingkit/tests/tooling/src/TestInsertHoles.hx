@@ -4,9 +4,8 @@ class TestInsertHoles {
     switch insert.origin {
       case Fabricated(manufacturing):
         manufacturing.holeRoutes = [for (hole in insert.holes) {
-          holeId:hole.id, route:materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting
-        }
-        ];
+          holeId: hole.id, route: materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting
+        }];
       case Catalogue(_):
         throw "Fabricated test insert expected";
     }

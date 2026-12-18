@@ -24,7 +24,7 @@ private class EndEffectorTestPart extends MachineComponent {
 
 class EndEffectorTests {
   static function close(actual:Float, expected:Float,
-    label:String):Void if (Math.abs(actual - expected) > 1e-6) throw '$label: expected $expected, got $actual';
+      label:String):Void if (Math.abs(actual - expected) > 1e-6) throw '$label: expected $expected, got $actual';
 
   static function fails(action:() -> Void, fragment:String):Void {
     try action() catch (e:Dynamic) {
@@ -41,11 +41,9 @@ class EndEffectorTests {
     tool.mount("plate", "mount");
     tool.addMate("cup-mate", "fixed", "plate", "tip", "cup", "mount");
     tool.addMemberConnector("cup", "contact", AssemblyFrames.translation(0, 10, 0));
-    tool.addBomItem(
-      {partNumber: "TUBE", description: "Attached tube", quantity: 1, material: "polyurethane"},
+    tool.addBomItem({partNumber: "TUBE", description: "Attached tube", quantity: 1, material: "polyurethane"},
       1,
-      Attached(1, "cup", new Vector(0, 10, 0))
-    );
+      Attached(1, "cup", new Vector(0, 10, 0)));
     tool.workingFrame("contact", "cup", "contact", true);
     tool.validate();
     var tcp = tool.mountTFrame("contact");
@@ -61,10 +59,8 @@ class EndEffectorTests {
 
     var rotated = new EndEffector();
     var half = Math.sqrt(0.5);
-    rotated.addComponent(
-      "plate",
-      new EndEffectorTestPart("ROTATED", 2, {x: 10, y: 0, z: 0, qx: 0, qy: 0, qz: half, qw: half})
-    );
+    rotated.addComponent("plate",
+      new EndEffectorTestPart("ROTATED", 2, {x: 10, y: 0, z: 0, qx: 0, qy: 0, qz: half, qw: half}));
     rotated.mount("plate", "mount");
     rotated.workingFrame("tip", "plate", "tip", true);
     rotated.validate();

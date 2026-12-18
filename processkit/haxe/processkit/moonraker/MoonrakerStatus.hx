@@ -29,18 +29,16 @@ class MoonrakerStatus {
   public final bed:MoonrakerHeater;
   public final message:String;
 
-  public function new(
-    state:String,
-    filename:String,
-    progress:Float,
-    position:Array<Float>,
-    velocity:Float,
-    extruderVelocity:Float,
-    queuedPosition:Array<Float>,
-    extruder:MoonrakerHeater,
-    bed:MoonrakerHeater,
-    message:String
-  ) {
+  public function new(state:String,
+      filename:String,
+      progress:Float,
+      position:Array<Float>,
+      velocity:Float,
+      extruderVelocity:Float,
+      queuedPosition:Array<Float>,
+      extruder:MoonrakerHeater,
+      bed:MoonrakerHeater,
+      message:String) {
     this.state = state;
     this.filename = filename;
     this.progress = progress;
@@ -105,8 +103,7 @@ class MoonrakerStatus {
     var extruder:Dynamic = Reflect.field(status, "extruder"), bed:Dynamic = Reflect.field(status, "heater_bed");
     var stats:Dynamic = Reflect.field(status, "print_stats");
     var p = previous;
-    return new MoonrakerStatus(
-      text(stats, "state", p == null ? "" : p.state),
+    return new MoonrakerStatus(text(stats, "state", p == null ? "" : p.state),
       text(stats, "filename", p == null ? "" : p.filename),
       number(Reflect.field(status, "virtual_sdcard"), "progress", p == null ? 0.0 : p.progress),
       coordinates(report, "live_position", p == null ? null : p.position),
@@ -114,15 +111,14 @@ class MoonrakerStatus {
       number(report, "live_extruder_velocity", p == null ? 0.0 : p.extruderVelocity),
       coordinates(toolhead, "position", p == null ? null : p.queuedPosition),
       {
-        temperature : number(extruder, "temperature", p == null ? 0.0 : p.extruder.temperature),
-        target : number(extruder, "target", p == null ? 0.0 : p.extruder.target)
+        temperature: number(extruder, "temperature", p == null ? 0.0 : p.extruder.temperature),
+        target: number(extruder, "target", p == null ? 0.0 : p.extruder.target)
       },
       {
-        temperature : number(bed, "temperature", p == null ? 0.0 : p.bed.temperature),
-        target : number(bed, "target", p == null ? 0.0 : p.bed.target)
+        temperature: number(bed, "temperature", p == null ? 0.0 : p.bed.temperature),
+        target: number(bed, "target", p == null ? 0.0 : p.bed.target)
       },
-      text(stats, "message", p == null ? "" : p.message)
-    );
+      text(stats, "message", p == null ? "" : p.message));
   }
 
   /** Reads a reply to `QUERY`; a malformed reply is refused. */

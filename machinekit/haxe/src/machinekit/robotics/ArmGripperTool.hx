@@ -10,13 +10,11 @@ class ArmGripperTool implements ArmTool {
   public static inline var TCP_PART:String = "tool/gripper/body";
   public final spec:ParallelGripperSpec;
 
-  public function new(
-    size:Int = 32,
-    expectedPartWidth:Float = 60,
-    fingerLength:Float = 60,
-    openingTravel:Float = 16,
-    supportStep:Bool = false
-  ) {
+  public function new(size:Int = 32,
+      expectedPartWidth:Float = 60,
+      fingerLength:Float = 60,
+      openingTravel:Float = 16,
+      supportStep:Bool = false) {
     this.spec = new ParallelGripperSpec(size, expectedPartWidth, fingerLength, openingTravel, supportStep);
   }
 
@@ -38,7 +36,8 @@ class ArmGripperTool implements ArmTool {
     result.addMate("valve-mount", "fixed", "gripper/body", "valveSeat", "valve", "mount");
     var poses = result.solvedPoses();
     result.withGroup("Pneumatics", () -> {
-      for (outlet in ["A", "B"]) GripperAirRouting.add(result, poses, "gripper", "valve", spec, outlet, "airHose" + outlet);
+      for (outlet in ["A", "B"]) GripperAirRouting.add(result, poses, "gripper", "valve", spec, outlet,
+        "airHose" + outlet);
     });
     result.exposePort("close", "gripper/body", "close");
     result.exposePort("open", "gripper/body", "open");

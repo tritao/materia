@@ -41,7 +41,8 @@ class NativeIdentity {
     }
     if (stamps.length == 0) return off("no OCCT library is loaded");
     stamps.sort(Reflect.compare);
-    return "cadkit:" + cadkit + "|occt:" + [for (stamp in stamps) StringTools.trim(File.getContent(stamp))].join("+") + "|naming:"
+    return "cadkit:" + cadkit + "|occt:" + [for (stamp in stamps) StringTools.trim(File.getContent(stamp))].join("+")
+      + "|naming:"
       + Shape.namingScheme();
   }
 

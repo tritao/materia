@@ -25,12 +25,11 @@ class StudioEnvironment {
     var panels = [for (light in look.lights) {
       var d = light.direction;
       // Toward the light, in world axes.
-      var toward = [for (axis in 0...3) - (d[0] * x[axis] + d[1] * y[axis] + d[2] * z[axis])];
+      var toward = [for (axis in 0...3) -(d[0] * x[axis] + d[1] * y[axis] + d[2] * z[axis])];
       {
         toward:toward, light:light
       };
-    }
-    ];
+    }];
     var header = Bytes.ofString('#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y $HEIGHT +X $WIDTH\n');
     var out = Bytes.alloc(header.length + WIDTH * HEIGHT * 4);
     out.blit(0, header, 0, header.length);

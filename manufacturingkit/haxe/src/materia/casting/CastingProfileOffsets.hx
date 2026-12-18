@@ -38,10 +38,8 @@ class CastingProfileOffsets {
       var candidates = intersections(a, b);
       if (candidates.length == 0) throw "Draft section walls do not meet";
       var corner = source[index].start;
-      candidates.sort((x, y) -> Reflect.compare(
-        CastingProfiles.distance(corner, x),
-        CastingProfiles.distance(corner, y)
-      ));
+      candidates.sort((x, y) -> Reflect.compare(CastingProfiles.distance(corner, x),
+        CastingProfiles.distance(corner, y)));
       joins.push(candidates[0]);
     }
     var result:Array<CastingSegment> = [];
@@ -72,14 +70,17 @@ class CastingProfileOffsets {
     var center = segment.center;
     if (center == null) {
       var dx = segment.end.x - segment.start.x,
-        dy = segment.end.y - segment.start.y, length = Math.sqrt(dx * dx + dy * dy);
-      return CastingProfiles.line(
-        {x: segment.start.x - dy / length * distance, y: segment.start.y + dx / length * distance},
-        {x: segment.end.x - dy / length * distance, y: segment.end.y + dx / length * distance}
-      );
+        dy = segment.end.y - segment.start.y,
+        length = Math.sqrt(dx * dx + dy * dy);
+      return CastingProfiles.line({
+        x: segment.start.x - dy / length * distance,
+        y: segment.start.y + dx / length * distance
+      },
+        {x: segment.end.x - dy / length * distance, y: segment.end.y + dx / length * distance});
     }
     var radius = CastingProfiles.distance(center,
-      segment.start), next = radius - distance * (segment.sweep > 0 ? 1 : -1);
+      segment.start),
+      next = radius - distance * (segment.sweep > 0 ? 1 : -1);
     if (next <= EPS) throw "Draft section arc collapses";
     return {
       kind: CastingCurveKind.Arc,
@@ -112,7 +113,9 @@ class CastingProfileOffsets {
       var center = circle.center;
       if (center == null) throw "Missing draft arc center";
       var dx = line.end.x - line.start.x,
-        dy = line.end.y - line.start.y, fx = line.start.x - center.x, fy = line.start.y - center.y;
+        dy = line.end.y - line.start.y,
+        fx = line.start.x - center.x,
+        fy = line.start.y - center.y;
       var aa = dx * dx + dy * dy, bb = 2 * (fx * dx + fy * dy), radius = CastingProfiles.distance(center, circle.start);
       var discriminant = bb * bb - 4 * aa * (fx * fx + fy * fy - radius * radius);
       if (discriminant < -EPS) return [];
@@ -121,20 +124,18 @@ class CastingProfileOffsets {
         {
           x:line.start.x + t * dx, y:line.start.y + t * dy
         };
-      }
-      ];
+      }];
     }
     var distance = CastingProfiles.distance(ca,
-      cb), r = CastingProfiles.distance(ca, a.start), q = CastingProfiles.distance(
-        cb,
-        b.start
-      );
+      cb),
+      r = CastingProfiles.distance(ca, a.start),
+      q = CastingProfiles.distance(cb,
+        b.start);
     if (distance < EPS || distance > r + q + EPS || distance < Math.abs(r - q) - EPS) return [];
     var x = (r * r - q * q + distance * distance) / (2 * distance), h = Math.sqrt(Math.max(0, r * r - x * x));
     var ux = (cb.x - ca.x) / distance, uy = (cb.y - ca.y) / distance;
     return [for (sign in [-1.0, 1.0]) {
-      x:ca.x + x * ux - sign * h * uy, y:ca.y + x * uy + sign * h * ux
-    }
-    ];
+      x: ca.x + x * ux - sign * h * uy, y: ca.y + x * uy + sign * h * ux
+    }];
   }
 }

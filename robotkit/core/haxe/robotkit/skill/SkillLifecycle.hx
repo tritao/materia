@@ -5,8 +5,7 @@ class SkillLifecycle {
   var currentStatus:SkillStatus = Idle;
   var currentResult:Null<SkillResult> = null;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function begin():Void {
     currentStatus = Running;

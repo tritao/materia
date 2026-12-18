@@ -40,50 +40,42 @@ class CellCollisionSnapshot {
   var observed:Null<kinematicskit.KinematicState> = null;
   final physical = new Map<String, {points:Array<Float>, fixed:Bool}>();
 
-  public static function observation(
-    id:String,
-    owner:CollisionOwner,
-    vertices:Array<Float>,
-    ?pose:Transform3,
-    tool:Bool = false,
-    ?member:String
-  ):CellHullObservation return {
-    id: id,
-    owner: owner,
-    vertices: vertices.copy(),
-    pose: pose == null ? Transform3.identity() : pose,
-    tool : tool,
-    member : member == null ? id : member
-  };
+  public static function observation(id:String,
+      owner:CollisionOwner,
+      vertices:Array<Float>,
+      ?pose:Transform3,
+      tool:Bool = false,
+      ?member:String):CellHullObservation return {
+        id: id,
+        owner: owner,
+        vertices: vertices.copy(),
+        pose: pose == null ? Transform3.identity() : pose,
+        tool: tool,
+        member: member == null ? id : member
+      };
 
-  public function new(
-    controller:String,
-    root:Transform3,
-    ignored:Array<String>,
-    ?observations:Array<CellHullObservation>
-  ) {
+  public function new(controller:String,
+      root:Transform3,
+      ignored:Array<String>,
+      ?observations:Array<CellHullObservation>) {
     this.controller = controller;
     this.root = root;
     this.ignored = ignored.copy();
-    if (observations != null) for (hull in observations) add(observation(
-      hull.id,
+    if (observations != null) for (hull in observations) add(observation(hull.id,
       hull.owner,
       hull.vertices,
       hull.pose,
       hull.tool,
-      hull.member
-    ));
+      hull.member));
   }
 
   /** Other controllers remain independent geometry at their supplied live poses. */
-  public function mechanism(
-    owner:String,
-    model:RobotModel,
-    geometry:Array<RobotRuntimeLinkShape>,
-    poses:Array<Transform3>,
-    ?toolMembers:Array<String>,
-    ?state:kinematicskit.KinematicState
-  ):Void {
+  public function mechanism(owner:String,
+      model:RobotModel,
+      geometry:Array<RobotRuntimeLinkShape>,
+      poses:Array<Transform3>,
+      ?toolMembers:Array<String>,
+      ?state:kinematicskit.KinematicState):Void {
     if (poses.length != model.links.length) throw "Cell mechanism needs one current pose per link";
     var compiled = robotkit.kinematics.RobotKinematics.compile(model);
     if (owner == controller) for (i in 0...poses.length) primaryLinks.set(model.links[i].id, poses[i]);
@@ -124,14 +116,12 @@ class CellCollisionSnapshot {
         for (piece in 0...list.length) {
           var id = list.length == 1 ? member : '$member/piece$piece';
           var world = robotkit.collision.CollisionClearance.placed(list[piece].shape.convexVertices(), poses[link]);
-          for (i in 0...hulls.length) if (hulls[i].id == id) hulls[i] = observation(
-            id,
+          for (i in 0...hulls.length) if (hulls[i].id == id) hulls[i] = observation(id,
             Fixture,
             world,
             root.inverse(),
             false,
-            member
-          );
+            member);
         }
         continue;
       }
@@ -139,14 +129,12 @@ class CellCollisionSnapshot {
       var pose = owner == controller ? Transform3.identity() : root.inverse().compose(poses[link]);
       for (piece in 0...list.length) {
         var id = list.length == 1 ? member : '$member/piece$piece';
-        add(observation(
-          id,
+        add(observation(id,
           Mechanism(owner, model.links[link].id),
           list[piece].shape.convexVertices(),
           pose,
           tool,
-          member
-        ));
+          member));
       }
       ids.set(member, true);
       physical.set(member, {points: points, fixed: fixed});
@@ -154,13 +142,11 @@ class CellCollisionSnapshot {
   }
 
   /** A loose or physically carried object; the caller supplies observed ownership. */
-  public function object(
-    id:String,
-    pieces:Array<Array<Float>>,
-    worldPose:Transform3,
-    ?carrier:String,
-    kind:CollisionOwner = Loose
-  ):Void {
+  public function object(id:String,
+      pieces:Array<Array<Float>>,
+      worldPose:Transform3,
+      ?carrier:String,
+      kind:CollisionOwner = Loose):Void {
     if (ids.exists(id) || ignored.indexOf(id) >= 0) return;
     var owner:CollisionOwner = kind;
     switch kind {
@@ -228,14 +214,12 @@ class CellCollisionSnapshot {
         case Fixture | Loose:
           true;
       };
-      result.add(observation(
-        hull.id,
+      result.add(observation(hull.id,
         hull.owner,
         hull.vertices,
         independent ? root.inverse().compose(this.root).compose(hull.pose) : hull.pose,
         hull.tool,
-        hull.member
-      ));
+        hull.member));
     }
     for (id in physical.keys()) {
       var observation = physical.get(id);
@@ -246,56 +230,50 @@ class CellCollisionSnapshot {
           movesWithPrimary = owner == controller;
         case Fixture | Loose:
       }
-      result.physical.set(
-        id,
+      result.physical.set(id,
         {
           points: movesWithPrimary ? robotkit.collision.CollisionClearance.placed(observation.points,
-        relocation) : observation.points.copy(),
-        fixed : observation.fixed
-      }
-      );
+            relocation) : observation.points.copy(),
+          fixed: observation.fixed
+        });
     }
     return result;
   }
 
   /** CAD assembly parts use their actual posed hulls and exported mechanism ownership. */
-  public static function fromAssembly(
-    controller:String,
-    definition:materia.assembly.AssemblyDefinition,
-    physical:AssemblySimulationBridge.AssemblyPhysicalData,
-    state:cadkit.modeling.AssemblyState,
-    mechanism:AssemblySimulationBridge.AssemblySimulationModel,
-    ignored:Array<String>,
-    ?toolMembers:Array<String>
-  ):CellCollisionSnapshot {
+  public static function fromAssembly(controller:String,
+      definition:materia.assembly.AssemblyDefinition,
+      physical:AssemblySimulationBridge.AssemblyPhysicalData,
+      state:cadkit.modeling.AssemblyState,
+      mechanism:AssemblySimulationBridge.AssemblySimulationModel,
+      ignored:Array<String>,
+      ?toolMembers:Array<String>):CellCollisionSnapshot {
     var result = new CellCollisionSnapshot(controller, Transform3.identity(), ignored);
     var model = robotkit.kinematics.RobotKinematics.compile(mechanism.model);
     var snapshot = new kinematicskit.KinematicSnapshot(model);
     snapshot.evaluate(new kinematicskit.KinematicState(model));
-    result.mechanism(
-      controller,
+    result.mechanism(controller,
       mechanism.model,
       AssemblySimulationBridge.shapes(mechanism.model),
-      [for (link in mechanism
-      .model.links) robotkit.kinematics.RobotKinematics.toTransform3(snapshot.bodyPose(model.bodyIndex(link.id)))],
-      toolMembers
-    );
+      [for (link in mechanism.model.links)
+      robotkit.kinematics.RobotKinematics.toTransform3(snapshot.bodyPose(model.bodyIndex(link.id)))],
+      toolMembers);
     var excluded = ignored.copy();
     for (part in mechanism.partLinks.keys()) if (excluded.indexOf(part) < 0) excluded.push(part);
     var partData = new Map<String, AssemblySimulationBridge.AssemblyPhysicalPart>();
     for (part in physical.parts) partData.set(part.id, part);
-    for (occurrence in materia
-      .assembly.AssemblyDefinitionFlattener.flatten(definition).occurrences) if (excluded.indexOf(occurrence.id) < 0) {
-      var source = partData.get(occurrence.definition);
-      if (source == null
-        || source.collisionHull == null) throw 'Cell part "${occurrence.id}" needs its physical CAD hull';
-      result.part({
-        member: occurrence.id,
-        frame: state.worldPose(occurrence.id),
-        metresPerUnit: physical.metresPerUnit,
-        collision: Hull(source.collisionHull)
-      });
-    }
+    for (occurrence in materia.assembly.AssemblyDefinitionFlattener.flatten(definition).occurrences)
+      if (excluded.indexOf(occurrence.id) < 0) {
+        var source = partData.get(occurrence.definition);
+        if (source == null
+          || source.collisionHull == null) throw 'Cell part "${occurrence.id}" needs its physical CAD hull';
+        result.part({
+          member: occurrence.id,
+          frame: state.worldPose(occurrence.id),
+          metresPerUnit: physical.metresPerUnit,
+          collision: Hull(source.collisionHull)
+        });
+      }
     return result;
   }
 
@@ -304,14 +282,12 @@ class CellCollisionSnapshot {
     var result:Array<{id:String, minimum:Array<Float>, maximum:Array<Float>}> = [];
     for (part in parts) {
       var description = new collisionkit.CollisionDescription();
-      var indices = CadCollision.describePart(
-        description,
+      var indices = CadCollision.describePart(description,
         part.member,
         part.frame,
         part.metresPerUnit,
         part.collision,
-        0
-      );
+        0);
       for (index in indices) {
         var object = description.objects[index], body = description.bodies[object.body];
         var vertices = switch object.geometry {
@@ -320,13 +296,9 @@ class CellCollisionSnapshot {
           case _:
             throw "Fixed CAD bounds need finite convex geometry";
         };
-        var points = robotkit.collision.CollisionClearance.placed(
-          vertices,
-          Transform3.fromArrays(
-            [body.pose.x, body.pose.y, body.pose.z],
-            [body.pose.qx, body.pose.qy, body.pose.qz, body.pose.qw]
-          )
-        );
+        var points = robotkit.collision.CollisionClearance.placed(vertices,
+          Transform3.fromArrays([body.pose.x, body.pose.y, body.pose.z],
+          [body.pose.qx, body.pose.qy, body.pose.qz, body.pose.qw]));
         var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
         var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
         for (i in 0...points.length) {
@@ -366,17 +338,13 @@ class CellCollisionSnapshot {
         var index = -1;
         for (i in 0...arm.robot.links.length) if (arm.robot.links[i].id == link) index = i;
         if (index < 0) throw 'Observed hull "${hull.id}" has unknown link "$link"';
-        mechanismHulls.push(new robotkit.collision.RobotCollision.RobotLinkShape(
-          index,
+        mechanismHulls.push(new robotkit.collision.RobotCollision.RobotLinkShape(index,
           hull.id,
-          new robotkit
-          .model.CollisionShape(collisionkit.CollisionGeometry.Convex(robotkit.collision.CollisionClearance.placed(
-            hull.vertices,
-            hull.pose
-          ))),
+          new robotkit.model.CollisionShape(collisionkit.CollisionGeometry
+          .Convex(robotkit.collision.CollisionClearance.placed(hull.vertices,
+          hull.pose))),
           hull.tool ? collisionkit.CollisionMarginClass.Tool : collisionkit.CollisionMarginClass.Installed,
-          hull.member
-        ));
+          hull.member));
       case _:
     }
     var scene = new CollisionSceneBuilder(arm, reference, controller, margin, observed, mechanismHulls);
@@ -390,10 +358,8 @@ class CellCollisionSnapshot {
     }
     for (part in parts) {
       var scale = part.metresPerUnit, frame = part.frame;
-      var at = root.inverse().compose(Transform3.fromArrays(
-        [frame.x * scale, frame.y * scale, frame.z * scale],
-        [frame.qx, frame.qy, frame.qz, frame.qw]
-      ));
+      var at = root.inverse().compose(Transform3.fromArrays([frame.x * scale, frame.y * scale, frame.z * scale],
+        [frame.qx, frame.qy, frame.qz, frame.qw]));
       var posed:AssemblyFrame = {
         x: at.translation.x / scale,
         y: at.translation.y / scale,

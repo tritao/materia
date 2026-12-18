@@ -45,8 +45,7 @@ class ThreadSurface {
 
   public final outsideNormals:Array<Float> = [];
 
-  function new() {
-  }
+  function new() {}
 
   public var vertexCount(get, never):Int;
 
@@ -64,18 +63,16 @@ class ThreadSurface {
 	 * triangle) for a thread whose axis frame is `frame` (origin on the axis at the thread's start, normal along
 	 * the axis) running `length` along it, with `pitch` in the same units.
 	 */
-  public static function unwrap(
-    faceName:String,
-    spec:ThreadSpecData,
-    frame:Plane,
-    length:Float,
-    pitch:Float,
-    ringAtStart:Bool,
-    ringAtEnd:Bool,
-    points:Array<Float>,
-    normals:Array<Float>,
-    faceTriangles:Array<Int>
-  ):ThreadSurface {
+  public static function unwrap(faceName:String,
+      spec:ThreadSpecData,
+      frame:Plane,
+      length:Float,
+      pitch:Float,
+      ringAtStart:Bool,
+      ringAtEnd:Bool,
+      points:Array<Float>,
+      normals:Array<Float>,
+      faceTriangles:Array<Int>):ThreadSurface {
     var result = new ThreadSurface();
     var vertexMap:Map<Int, Int> = [];
     var phaseOffset = phase(faceName);
@@ -195,11 +192,10 @@ class ThreadSurface {
     var previous = polygon[polygon.length - 1];
     for (current in polygon) {
       if ((previous.depth < depth
-        && current.depth >= depth) || (current.depth < depth && previous.depth >= depth)) crossings.push(interpolate(
-          previous,
-          current,
-          depth
-        ).point);
+        && current.depth >= depth)
+        || (current.depth < depth && previous.depth >= depth)) crossings.push(interpolate(previous,
+        current,
+        depth).point);
       previous = current;
     }
     if (crossings.length == 2 && crossings[0].subtract(crossings[1]).length() > 1e-10) for (point in crossings) {

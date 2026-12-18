@@ -30,10 +30,8 @@ class EnclosureGuardTests {
     i.cutActive = true;
     i.spindleStandstill = false;
     o = g.update(i, 0.01);
-    require(
-      o.phase == Stopping && o.lock && o.stop && !o.allowCut && o.door == Hold,
-      "Opening while cutting requests stop and retains lock"
-    );
+    require(o.phase == Stopping && o.lock && o.stop && !o.allowCut && o.door == Hold,
+      "Opening while cutting requests stop and retains lock");
     i.openRequest = false;
     i.cutActive = false;
     i.spindleStandstill = true;
@@ -46,10 +44,8 @@ class EnclosureGuardTests {
     require(o.lock && o.phase == Stopping, "Axis standstill alone cannot unlock");
     i.spindleStandstill = true;
     o = g.update(i, 0.01);
-    require(
-      !o.lock && o.door == Hold && o.phase == Unlocking,
-      "Both standstill confirmations permit unlock command only"
-    );
+    require(!o.lock && o.door == Hold && o.phase == Unlocking,
+      "Both standstill confirmations permit unlock command only");
     o = g.update(i, 0.01);
     require(o.door == Hold, "Lock command is not lock feedback");
     i.locked = false;
@@ -64,10 +60,8 @@ class EnclosureGuardTests {
     i.setupMode = true;
     i.holdToRun = true;
     o = g.update(i, 0.01);
-    require(
-      o.allowSetupMotion && !o.allowCut && o.setupSpeedLimit == 0.025,
-      "Setup allows held reduced-speed axes, never cutting"
-    );
+    require(o.allowSetupMotion && !o.allowCut && o.setupSpeedLimit == 0.025,
+      "Setup allows held reduced-speed axes, never cutting");
     i.axesStandstill = false;
     i.axisSpeed = 0.02;
     o = g.update(i, 0.01);
@@ -147,10 +141,8 @@ class EnclosureGuardTests {
           i.spindleStandstill = false;
       }
       o = g.update(i, 0.11);
-      require(
-        o.fault != None && o.stop && !o.allowCut && o.door == Hold,
-        'Fault case $kind holds the door and removes motion permission'
-      );
+      require(o.fault != None && o.stop && !o.allowCut && o.door == Hold,
+        'Fault case $kind holds the door and removes motion permission');
     }
     // A cut request issued while open must not become a delayed automatic start.
     g = new EnclosureGuard(0.025, 1);
@@ -219,10 +211,8 @@ class EnclosureGuardTests {
     g.update(i, 0.01);
     i.openRequest = false;
     o = g.update(i, 0.11);
-    require(
-      o.fault == Timeout && o.lock && o.door == Hold,
-      "Missing unlock confirmation times out without moving the leaf"
-    );
+    require(o.fault == Timeout && o.lock && o.door == Hold,
+      "Missing unlock confirmation times out without moving the leaf");
     g = new EnclosureGuard(0.025, 0.1);
     i = ready();
     g.update(i, 0.01);
@@ -245,20 +235,16 @@ class EnclosureGuardTests {
     i.axesStandstill = false;
     for (_ in 0...5) {
       o = g.update(i, 0.01);
-      require(
-        o.phase == Stopping && o.fault == None && o.stop && !o.allowCut && o.door == Hold,
-        "Initially open guard waits for measured standstill without moving"
-      );
+      require(o.phase == Stopping && o.fault == None && o.stop && !o.allowCut && o.door == Hold,
+        "Initially open guard waits for measured standstill without moving");
     }
     i.spindleStandstill = true;
     o = g.update(i, 0.01);
     require(o.phase == Stopping, "Spindle confirmation alone cannot admit initial access");
     i.axesStandstill = true;
     o = g.update(i, 0.01);
-    require(
-      o.phase == Open && o.fault == None && !o.allowCut,
-      "Confirmed initial open pose is accepted without a cut request"
-    );
+    require(o.phase == Open && o.fault == None && !o.allowCut,
+      "Confirmed initial open pose is accepted without a cut request");
     i.axesStandstill = false;
     o = g.update(i, 0.01);
     require(o.fault == StandstillLost, "Actual loss of standstill after initial access still faults");

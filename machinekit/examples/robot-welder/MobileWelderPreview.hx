@@ -44,13 +44,9 @@ class MobileWelderPreview {
       maxLinearSpeed: MobileBase.MAX_LINEAR_SPEED,
       maxAngularSpeed: MobileBase.MAX_ANGULAR_SPEED,
       maxLinearAcceleration: Math.min(MobileBase.MAX_LINEAR_ACCELERATION, acceleration),
-      maxAngularAcceleration: Math.min(
-        MobileBase.MAX_ANGULAR_ACCELERATION,
-        acceleration * 6 * robot.trackWidth() / 1000 / (Math.pow(robot.length / 1000, 2) + Math.pow(
-          robot.width / 1000,
-          2
-        ))
-      ),
+      maxAngularAcceleration: Math.min(MobileBase.MAX_ANGULAR_ACCELERATION,
+        acceleration * 6 * robot.trackWidth() / 1000 / (Math.pow(robot.length / 1000, 2) + Math.pow(robot.width / 1000,
+        2))),
       footprintLength: robot.length / 1000,
       footprintWidth: robot.width / 1000,
       origin: {
@@ -62,10 +58,8 @@ class MobileWelderPreview {
     var storage:BatteryStorage = cast BatteryStorage.of(robot.battery);
     var chargerPose = cell.solvedPoses().get("charger");
     var dock = materia.assembly.AssemblyFrames.compose(chargerPose, cell.charger.dockApproach);
-    var dockYaw = Math.atan2(
-      2 * (dock.qw * dock.qz + dock.qx * dock.qy),
-      1 - 2 * (dock.qy * dock.qy + dock.qz * dock.qz)
-    );
+    var dockYaw = Math.atan2(2 * (dock.qw * dock.qz + dock.qx * dock.qy),
+      1 - 2 * (dock.qy * dock.qy + dock.qz * dock.qz));
     var driveSupply = robot.driveSupply;
     if (driveSupply == null) throw "The mobile welder needs a modeled drive supply";
     mobile.energy = {

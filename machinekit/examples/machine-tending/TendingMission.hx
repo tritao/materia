@@ -43,10 +43,9 @@ class TendingMission {
         timeoutSeconds: MOTION_TIMEOUT
       });
     }
-    function moveToVise(tool:String, station:String = "vise"):Void movePath(
-      TendingReach.transferPositions(cell.reach, station, tool, tool).slice(1),
-      tool
-    );
+    function moveToVise(tool:String,
+        station:String = "vise"):Void movePath(TendingReach.transferPositions(cell.reach, station, tool, tool).slice(1),
+      tool);
     function moveFromVise(tool:String, station:String = "vise"):Void {
       var path = TendingReach.transferPositions(cell.reach, station, tool, tool);
       path.reverse();
@@ -58,25 +57,23 @@ class TendingMission {
       tool: tool,
       timeoutSeconds: MOTION_TIMEOUT,
       approachDistance: cell.production.electricProcess ? 0 : cell.reach.handlingApproachMm / 1000,
-      toolYaw : TendingReach.toolYaw(cell.reach, station, tool)
+      toolYaw: TendingReach.toolYaw(cell.reach, station, tool)
     });
     function place(target:materia.project.SceneArtifact.SceneArtifactPlace,
-      station:String, tool:String):Void result.push({
-        kind: "place",
-        at: target,
-        tool: tool,
-        timeoutSeconds: MOTION_TIMEOUT,
-        approachDistance: cell.production.electricProcess ? 0 : cell.reach.handlingApproachMm / 1000,
-        toolYaw : TendingReach.toolYaw(cell.reach, station, tool)
-      });
+        station:String, tool:String):Void result.push({
+          kind: "place",
+          at: target,
+          tool: tool,
+          timeoutSeconds: MOTION_TIMEOUT,
+          approachDistance: cell.production.electricProcess ? 0 : cell.reach.handlingApproachMm / 1000,
+          toolYaw: TendingReach.toolYaw(cell.reach, station, tool)
+        });
     function rowOf(slot:Int):Int return cell.production.rowOf(slot);
     function columnOf(slot:Int):Int return cell.production.columnOf(slot);
     function blankOf(slot:Int):String return 'infeed/blank-${rowOf(slot)}-${columnOf(slot)}';
-    function waitInfeed(slot:Int):Void wait(
-      'infeed/slot-${rowOf(slot)}-${columnOf(slot)}-present',
+    function waitInfeed(slot:Int):Void wait('infeed/slot-${rowOf(slot)}-${columnOf(slot)}-present',
       true,
-      PRESENCE_TIMEOUT
-    );
+      PRESENCE_TIMEOUT);
     function openDoor():Void {
       var request = signal(RobotInterfaceChannels.REQUEST_DOOR_OPEN, true);
       wait(RobotInterfaceChannels.DOOR_OPEN, true, CNC_SIGNAL_TIMEOUT, request);
@@ -105,12 +102,10 @@ class TendingMission {
       var transport = TendingReach.transferPositions(cell.reach, station, tool, fromTool);
       var approach = TendingReach.transferPositions(cell.reach, TendingCyclePlan.approachRoute(station), tool, tool);
       waitInfeed(slot);
-      var incoming = initial ? TendingReach.transferPositions(
-        cell.reach,
+      var incoming = initial ? TendingReach.transferPositions(cell.reach,
         TendingCyclePlan.startupRoute(station),
         tool,
-        tool
-      ) : transport;
+        tool) : transport;
       movePath(incoming.slice(1).concat(approach.slice(1)), tool);
       pick(blankOf(slot), station, tool);
       approach.reverse();

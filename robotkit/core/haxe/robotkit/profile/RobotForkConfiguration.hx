@@ -11,14 +11,12 @@ class RobotForkConfiguration {
   public final maxLoadMomentKgMeters:Float;
   public final maxLiftHeightMeters:Float;
 
-  public function new(
-    liftJointId:JointId,
-    maxMassKg:Float,
-    maxLoadMomentKgMeters:Float,
-    maxLiftHeightMeters:Float,
-    ?tiltJointId:JointId,
-    ?spreadJointId:JointId
-  ) {
+  public function new(liftJointId:JointId,
+      maxMassKg:Float,
+      maxLoadMomentKgMeters:Float,
+      maxLiftHeightMeters:Float,
+      ?tiltJointId:JointId,
+      ?spreadJointId:JointId) {
     this.liftJointId = liftJointId;
     this.tiltJointId = tiltJointId;
     this.spreadJointId = spreadJointId;

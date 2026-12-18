@@ -64,12 +64,10 @@ class IkOptions {
   public var held:Null<Array<Int>> = null;
   public var heldValues:Null<Array<Float>> = null;
 
-  public function new(
-    ?positionTolerance:Float = 1e-4,
-    ?orientationTolerance:Float = 1e-3,
-    ?maxIterations:Int = 100,
-    ?damping:Float = 0.02
-  ) {
+  public function new(?positionTolerance:Float = 1e-4,
+      ?orientationTolerance:Float = 1e-3,
+      ?maxIterations:Int = 100,
+      ?damping:Float = 0.02) {
     this.positionTolerance = positionTolerance;
     this.orientationTolerance = orientationTolerance;
     this.maxIterations = maxIterations;

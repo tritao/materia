@@ -22,21 +22,19 @@ import haxeon.ui.host.*;
     for (tooth in 0...2) for (flank in 0...2) {
       var x = [for (i in 0...40) i / 4.0], y = [for (i in 0...40) 5 + flank * 2 + Math.sin(i / 6.0) + tooth];
       measured.profiles.push(new GearTrace(tooth, flank, x, y, 0, 0, 9.75, 9.75));
-      measured.helices.push(new GearTrace(
-        tooth,
+      measured.helices.push(new GearTrace(tooth,
         flank,
         x,
         [for (i in 0...40) 12 + flank * 9 - i / 2.0 + Math.cos(i / 3.0)],
         0,
         0,
         9.75,
-        9.75
-      ));
+        9.75));
     }
     measured.warnings.push("Profile source spacing does not resolve filter cutoff");
     measured.warnings.push("Face endpoints not sampled; end excess material unchecked");
-    measured
-      .warnings.push("Coarse app diagnostic: profile inspected from pitch to tip only; full active profile unchecked");
+    measured.warnings
+      .push("Coarse app diagnostic: profile inspected from pitch to tip only; full active profile unchecked");
     measured.extrapolation.push("Outside reference diameter scope");
     data.measurement = measured;
     var telemetry = data.telemetry;
@@ -60,24 +58,27 @@ import haxeon.ui.host.*;
 
   static function find(root:RenderNode, label:String):Null<RenderNode> {
     var result:Null<RenderNode> = null;
-    root.walk(node -> {if (node.semantics != null && node.semantics.label == label) result = node;
+    root.walk(node -> {
+      if (node.semantics != null && node.semantics.label == label) result = node;
     });
     return result;
   }
   static function words(root:RenderNode):String {
     var out = new StringBuf();
-    root.walk(node -> {if (node.text != "") {
-      out.add(node.text);
-      out.add("\n");
-    }
+    root.walk(node -> {
+      if (node.text != "") {
+        out.add(node.text);
+        out.add("\n");
+      }
     });
     return out.toString();
   }
   static function charts(root:RenderNode):Array<RenderNode> {
     var out:Array<RenderNode> = [];
-    root.walk(node -> {var semantics = node.semantics;
-    var label = semantics == null ? null : semantics.label;
-    if (label != null && StringTools.endsWith(label, "filtered deviations")) out.push(node);
+    root.walk(node -> {
+      var semantics = node.semantics;
+      var label = semantics == null ? null : semantics.label;
+      if (label != null && StringTools.endsWith(label, "filtered deviations")) out.push(node);
     });
     return out;
   }
@@ -106,7 +107,8 @@ import haxeon.ui.host.*;
     check(data.quality().indexOf("incomplete or worse than 11") >= 0, "ambiguous grade retains both possible meanings");
     var warnings = data.warnings();
     var sampling = warnings.get("Sampling"),
-      coverage = warnings.get("Coverage"), assessment = warnings.get("Assessment");
+      coverage = warnings.get("Coverage"),
+      assessment = warnings.get("Assessment");
     check(sampling != null && sampling.length == 1, "filter sampling warning classified");
     check(coverage != null && coverage.length == 2, "face endpoints and partial profile classified as coverage");
     check(assessment != null && assessment.length == 1, "scope warning retained");
@@ -124,20 +126,16 @@ import haxeon.ui.host.*;
       check(text.indexOf("effective edge width") < 0, "load assumptions collapsed by default");
       check(text.indexOf("raw ") < 0, "raw table collapsed by default");
       check(plots.length == 2, "profile and lead charts exist");
-      check(
-        plots[0].globalBounds().width > 400 && plots[0].globalBounds().height == 160,
-        "chart has useful nonzero size"
-      );
+      check(plots[0].globalBounds().width > 400 && plots[0].globalBounds().height == 160,
+        "chart has useful nonzero size");
       check(plots[1].globalBounds().y > plots[0].globalBounds().y + 160, "narrow charts stack");
       for (plot in plots) {
         var canvas = new Canvas();
         check(plot.paintContent(canvas), "chart records paint commands");
         var display = DisplayList.create();
         canvas.update(display);
-        check(
-          display.info().commandCount >= 5,
-          "chart paints background, grid and traces: " + display.info().commandCount
-        );
+        check(display.info().commandCount >= 5,
+          "chart paints background, grid and traces: " + display.info().commandCount);
         display.dispose();
         canvas.reset();
       }
@@ -158,17 +156,13 @@ import haxeon.ui.host.*;
       root = ui.submit(new HobbingGearReport(data), frame);
       plots = charts(root);
       check(Math.abs(plots[0].globalBounds().y - plots[1].globalBounds().y) < 1, "wide charts are side by side");
-      check(
-        plots[1].globalBounds().x > plots[0].globalBounds().x + plots[0].globalBounds().width,
-        "wide charts have gap"
-      );
+      check(plots[1].globalBounds().x > plots[0].globalBounds().x + plots[0].globalBounds().width,
+        "wide charts have gap");
       var oldPaint = new PaintMark(plots[0]);
       var replacement = fixture();
       root = ui.submit(new HobbingGearReport(replacement), frame);
-      check(
-        !new PaintMark(charts(root)[0]).same(oldPaint),
-        "replacement inspection invalidates plot paint even with matching local revisions"
-      );
+      check(!new PaintMark(charts(root)[0]).same(oldPaint),
+        "replacement inspection invalidates plot paint even with matching local revisions");
       root = ui.submit(new HobbingGearReport(replacement), frame);
       var stablePaint = new PaintMark(charts(root)[0]);
       root = ui.submit(new HobbingGearReport(replacement), frame);
@@ -178,10 +172,9 @@ import haxeon.ui.host.*;
       root = ui.submit(new HobbingGearReport(data), frame);
       plots = charts(root);
       check(plots[1].globalBounds().y > plots[0].globalBounds().y, "resizing back stacks charts");
-      root.walk(node -> {if (node.hasPaintHandler()) check(
-        node.globalBounds().x + node.globalBounds().width <= 320,
-        "chart fits narrow pane"
-      );
+      root.walk(node -> {
+        if (node.hasPaintHandler()) check(node.globalBounds().x + node.globalBounds().width <= 320,
+          "chart fits narrow pane");
       });
       var headingY = find(root, "Collapse Raw samples");
       if (headingY == null) headingY = find(root, "Expand Raw samples");
@@ -194,10 +187,8 @@ import haxeon.ui.host.*;
       check(afterScroll != null && afterScroll.globalBounds().y < beforeScroll, "short panes scroll to details");
       var empty = new HobbingReportData();
       root = ui.submit(new HobbingGearReport(empty), frame);
-      check(
-        charts(root).length == 0 && words(root).indexOf("Inspection pending") >= 0,
-        "running report has honest pending state"
-      );
+      check(charts(root).length == 0 && words(root).indexOf("Inspection pending") >= 0,
+        "running report has honest pending state");
       var emptyTelemetry = empty.telemetry;
       emptyTelemetry.complete = true;
       emptyTelemetry.inspectionFailure = "Missing tooth flank";
@@ -225,11 +216,9 @@ private class ReportPreview implements UiApplication implements UiDiagnosticsPro
   final ui:UiContext;
   final data:HobbingReportData;
   public function new(fonts:FontCollection, data:HobbingReportData) {
-    ui = new UiContext(
-      null,
+    ui = new UiContext(null,
       fonts,
-      Sys.args().indexOf("--dark") >= 0 ? haxeon.ui.theme.Theme.dark() : haxeon.ui.theme.Theme.light()
-    );
+      Sys.args().indexOf("--dark") >= 0 ? haxeon.ui.theme.Theme.dark() : haxeon.ui.theme.Theme.light());
     this.data = data;
   }
   public function context():UiContext return ui;

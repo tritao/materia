@@ -83,8 +83,7 @@ class MachineDigitalProgramPlayer implements SessionMember {
       var zero = [for (_ in anchor) 0.0];
       var segment = new TrajectorySegment(Int64.ofInt(0), duration, [for (position in anchor)[position]]);
       try {
-        var plan = new ExecutionPlanSubmission(
-          planId,
+        var plan = new ExecutionPlanSubmission(planId,
           snapshot.modelRevision,
           snapshot.calibrationRevision,
           RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
@@ -99,8 +98,7 @@ class MachineDigitalProgramPlayer implements SessionMember {
           null,
           null,
           true,
-          events
-        );
+          events);
         robot.robot.submit(RobotCommand.ExecutionPlan(plan));
       } catch (error:Dynamic) {
         fail('Machine output plan submission failed: ${Std.string(error)}');
@@ -135,10 +133,8 @@ class MachineDigitalProgramPlayer implements SessionMember {
     var complete = !snapshot.trajectoryActive
       && snapshot.trajectoryQueueDepth == 0 && snapshot.sessionState == RobotKitRuntimeConstants.RK_SESSION_IDLE;
     // The native runtime clears activePlanId when its queue completes.
-    if (Int64.compare(snapshot.activePlanId, planId) != 0 && !(complete && Int64.compare(
-      snapshot.activePlanId,
-      Int64.ofInt(0)
-    ) == 0)) {
+    if (Int64.compare(snapshot.activePlanId, planId) != 0 && !(complete && Int64.compare(snapshot.activePlanId,
+      Int64.ofInt(0)) == 0)) {
       fail("Machine output runtime changed plan ownership");
       return;
     }
@@ -172,6 +168,5 @@ class MachineDigitalProgramPlayer implements SessionMember {
     passes = 0;
     failure = null;
   }
-  public function present():Void {
-  }
+  public function present():Void {}
 }

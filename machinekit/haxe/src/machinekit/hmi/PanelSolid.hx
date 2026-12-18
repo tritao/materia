@@ -8,7 +8,7 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 
 /** A panel part's geometry as recorded steps: write them with the builder, return the body. */
-typedef PanelRecording = DocumentBuilder -> Feature;
+typedef PanelRecording = DocumentBuilder->Feature;
 
 /** A fixed solid of a panel (its plate, a shell) as a component, so a panel can be checked as an assembly. */
 class PanelSolid extends MachineComponent {

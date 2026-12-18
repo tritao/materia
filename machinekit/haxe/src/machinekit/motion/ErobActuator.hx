@@ -20,19 +20,20 @@ class ErobActuator extends MachineAssembly {
   public final jointId:String;
 
   /** `acceleration` (rad/s^2, assumed by the application) is the joint's limit; without it none is stated. `range` limits the joint to +-`range` rad (a stop in the application); without it the flange turns without end. */
-  public function new(ratio:Int = 100, encoderBits:Int = 20, brake:Bool = true, joint:String = "A", ?overrides:ComponentValues, ?range:Float, ?acceleration:Float) {
+  public function new(ratio:Int = 100, encoderBits:Int = 20, brake:Bool = true, joint:String = "A",
+      ?overrides:ComponentValues, ?range:Float, ?acceleration:Float) {
     super();
     jointId = joint;
     var values = overrides == null ? new ComponentValues() : overrides.copy();
-    values.setToken("ratio", Std.string(ratio)).setToken("encoderBits", Std.string(encoderBits)).setBoolean("brake", brake);
+    values.setToken("ratio", Std.string(ratio)).setToken("encoderBits", Std.string(encoderBits)).setBoolean("brake",
+      brake);
     housing = new ErobActuatorPart(values.copy().setToken("variant", ErobActuatorPart.HOUSING));
     output = new ErobActuatorPart(values.copy().setToken("variant", ErobActuatorPart.OUTPUT));
     addComponent("housing", housing);
     addComponent("output", output);
     addMemberConnector("housing", "rotation", AssemblyFrames.axial(0, 0, 0));
     var row = housing.ratioRow;
-    addMateOnAxis(
-      joint,
+    addMateOnAxis(joint,
       range == null ? AssemblyJointType.Continuous : AssemblyJointType.Revolute,
       "housing",
       "rotation",
@@ -46,9 +47,12 @@ class ErobActuator extends MachineAssembly {
         velocity: housing.ratedSpeed(),
         effort: row.peakTorque,
         acceleration: acceleration,
-        assumptions: [{quantity: "acceleration limit", label: acceleration == null ? "not published; set by the controller profile" : "not published; stated by the application (assumed)"}]
-      }
-    );
+        assumptions: [{
+          quantity: "acceleration limit",
+          label: acceleration == null
+            ? "not published; set by the controller profile" : "not published; stated by the application (assumed)"
+        }]
+      });
     addEncoder(joint + "-encoder", joint, "housing");
     exposeConnector("seat", "housing", "seat");
     exposeConnector("output", "output", "face");
@@ -57,5 +61,6 @@ class ErobActuator extends MachineAssembly {
   }
 
   /** The actuator record for this joint at `volts` on the bus. */
-  public function actuator(id:String, volts:Float = D.BUS_VOLTS):materia.assembly.AssemblyDefinition.AssemblyActuator return housing.actuator(id, jointId, volts, 1.0);
+  public function actuator(id:String, volts:Float = D.BUS_VOLTS):materia.assembly.AssemblyDefinition
+    .AssemblyActuator return housing.actuator(id, jointId, volts, 1.0);
 }

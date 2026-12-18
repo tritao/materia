@@ -14,19 +14,17 @@ class PressBrakeOutputs {
   public final retractBackgauge:Bool;
   public final ramPositionMm:Float;
 
-  public function new(
-    phase:PressBrakePhase,
-    alarm:PressBrakeAlarm,
-    command:PressBrakeCommand,
-    ready:Bool,
-    backgaugeInPosition:Bool,
-    atTop:Bool,
-    clamping:Bool,
-    atBottom:Bool,
-    decompressed:Bool,
-    retractBackgauge:Bool,
-    ramPositionMm:Float
-  ) {
+  public function new(phase:PressBrakePhase,
+      alarm:PressBrakeAlarm,
+      command:PressBrakeCommand,
+      ready:Bool,
+      backgaugeInPosition:Bool,
+      atTop:Bool,
+      clamping:Bool,
+      atBottom:Bool,
+      decompressed:Bool,
+      retractBackgauge:Bool,
+      ramPositionMm:Float) {
     this.phase = phase;
     this.alarm = alarm;
     this.command = command;

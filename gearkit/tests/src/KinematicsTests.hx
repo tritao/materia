@@ -20,9 +20,9 @@ class KinematicsTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) <= tolerance, '$message: $a versus $b (tol $tolerance)');
-  static function rejects(f:Void -> Void, fragment:String):Void {
+  static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(Math.isFinite(a)
+    && Math.abs(a - b) <= tolerance, '$message: $a versus $b (tol $tolerance)');
+  static function rejects(f:Void->Void, fragment:String):Void {
     var error = "";
     try f() catch (e:Dynamic) error = Std.string(e);
     check(error.indexOf(fragment) >= 0, 'expected "$fragment", got "$error"');
@@ -48,7 +48,12 @@ class KinematicsTests {
     Sys.println('KinematicsTests: $assertions assertions passed; closed form ${worstClosedForm}; inextensibility ${worstInextensible}; closure ${worstClosure}');
   }
 
-  static function cams():Array<Cam> return [new CosineCam(W0), new EllipseCam(RN, W0), new FourRollerCam(RN, W0), new ResalCam(W0)];
+  static function cams():Array<Cam> return [
+    new CosineCam(W0),
+    new EllipseCam(RN, W0),
+    new FourRollerCam(RN, W0),
+    new ResalCam(W0)
+  ];
 
   /** The numerical v and mu of the cosine cam equal the closed form to 1e-12. */
   static function cosine():Void {
@@ -104,7 +109,8 @@ class KinematicsTests {
       var phi = 0.0173 * i + 0.003;
       // The stencil is only valid away from arc joins, where w'' jumps.
       var nearJoin = false;
-      for (b in cam.breakpoints()) for (m in [b, Math.PI - b, Math.PI + b, 2 * Math.PI - b, 2 * Math.PI + b]) if (Math.abs(phi - m) < 4 * h) nearJoin = true;
+      for (b in cam.breakpoints()) for (m in [b, Math.PI - b, Math.PI + b, 2 * Math.PI - b, 2 * Math.PI + b])
+        if (Math.abs(phi - m) < 4 * h) nearJoin = true;
       if (nearJoin) continue;
       var dv = (-d.v(phi + 2 * h) + 8 * d.v(phi + h) - 8 * d.v(phi - h) + d.v(phi - 2 * h)) / (12 * h);
       worstInextensible = Math.max(worstInextensible, Math.abs(cam.w(phi) + dv));
@@ -175,7 +181,8 @@ class KinematicsTests {
       near(major.angle, 0, 1e-15, "no tilt on the major axis");
       near(major.apply(new Point2(0, RN)).y, RN + cam.w(0), 1e-12, "neutral point on the deformed line (major axis)");
       var minor = kin.poseAt(0, Math.PI / 2);
-      near(minor.apply(new Point2(0, RN)).radius(), RN + cam.w(Math.PI / 2), 1e-9, "neutral point on the deformed line (minor axis)");
+      near(minor.apply(new Point2(0, RN)).radius(), RN + cam.w(Math.PI / 2), 1e-9,
+        "neutral point on the deformed line (minor axis)");
     }
     var kin = new StrainWaveKinematics(200, 202, new WaveDeformation(new CosineCam(W0), RN));
     // CS fixed: one wave-generator turn moves the flexspline two teeth the other way (eta = -2 theta / Zf).
@@ -184,6 +191,7 @@ class KinematicsTests {
     near(kin.sectionAngle(1, 0), 2 * Math.PI / 200, 1e-15, "tooth pitch");
     // Tooth positions repeat with the wave-generator half turn only up to a pitch shift of one tooth.
     var p0 = kin.pose(0, 0), p1 = kin.pose(1, 0);
-    near(p1.angle - p0.angle, 2 * Math.PI / 200 + (kin.deformation.mu(2 * Math.PI / 200) - kin.deformation.mu(0)), 1e-12, "tooth angles differ by the pitch plus tilt");
+    near(p1.angle - p0.angle, 2 * Math.PI / 200 + (kin.deformation.mu(2 * Math.PI / 200) - kin.deformation.mu(0)),
+      1e-12, "tooth angles differ by the pitch plus tilt");
   }
 }

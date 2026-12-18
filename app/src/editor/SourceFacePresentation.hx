@@ -16,8 +16,7 @@ private typedef SourceFaceEntry = {id:String, snapshot:String, node:NodeId, face
     return found;
   }
   public var active:Array<String> = [];
-  public function new() {
-  }
+  public function new() {}
   public function prepare(owner:EditorScene):Void {
     var selected = owner.sourceSelection;
     var features = selected == null ? [] : selected();
@@ -60,10 +59,8 @@ private typedef SourceFaceEntry = {id:String, snapshot:String, node:NodeId, face
             edit.setMaterial(node, owner.selectionMaterial);
             edit.setTransform(node, owner.info(id).worldTransform());
             edit.commit();
-            entries.set(
-              key,
-              {id: id, snapshot: item.meshSnapshot, node: node, face: face, owned: face >= 0, geometry: geometry}
-            );
+            entries.set(key,
+              {id: id, snapshot: item.meshSnapshot, node: node, face: face, owned: face >= 0, geometry: geometry});
           } catch (error:Dynamic) {
             edit.dispose();
             throw error;

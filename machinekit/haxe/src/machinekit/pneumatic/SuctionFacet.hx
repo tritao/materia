@@ -12,12 +12,10 @@ class SuctionFacet implements ComponentFacet {
   public final vacuumPort:String;
   public final contactConnector:String;
 
-  public function new(
-    effectiveAreaMm2:Null<Float>,
-    ratedMomentNm:Null<Float>,
-    vacuumPort:String,
-    contactConnector:String
-  ) {
+  public function new(effectiveAreaMm2:Null<Float>,
+      ratedMomentNm:Null<Float>,
+      vacuumPort:String,
+      contactConnector:String) {
     this.effectiveAreaMm2 = effectiveAreaMm2;
     this.ratedMomentNm = ratedMomentNm;
     this.vacuumPort = vacuumPort;

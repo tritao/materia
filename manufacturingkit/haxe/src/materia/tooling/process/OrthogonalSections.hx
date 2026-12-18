@@ -53,24 +53,19 @@ typedef OrthogonalSectionAssessment = {
  * physical faces. Boolean partition sizes are never mistaken for wall thickness.
  */
 class OrthogonalSections {
-  public static function sourceSupport(input:materia.tooling.casting.CastingToolingInput):Array<ToolingValidation
-    > return materia.tooling.casting.CastingBoxSupport.check(
-      input,
-      "process.sections.geometry"
-    );
+  public static function sourceSupport(input:materia.tooling.casting
+    .CastingToolingInput):Array<ToolingValidation> return materia.tooling.casting.CastingBoxSupport.check(input,
+    "process.sections.geometry");
   public static function assessSource(document:materia.tooling.ToolingDocument,
-    sourceFingerprint:String):OrthogonalSectionAssessment return assessRegions(
-      materia.tooling.casting.CastingSourceRegions.derive(document),
-      sourceFingerprint
-    );
+      sourceFingerprint:String):OrthogonalSectionAssessment return assessRegions(materia.tooling.casting
+    .CastingSourceRegions.derive(document),
+    sourceFingerprint);
 
-  public static function assessRegions(
-    geometry:materia.tooling.casting.CastingSourceRegions.CastingBoxRegions,
-    sourceFingerprint:String
-  ):OrthogonalSectionAssessment {
+  public static function assessRegions(geometry:materia.tooling.casting.CastingSourceRegions.CastingBoxRegions,
+      sourceFingerprint:String):OrthogonalSectionAssessment {
     var checks = materia.tooling.casting.CastingSourceRegions.checks(geometry, "process.sections.geometry");
     if (geometry.regions == null) return {report: null, validation: checks};
-    var regions: {resin: Array<MoldBox>, boundaries: Array<FillBoundary>} = cast geometry.regions;
+    var regions:{resin:Array<MoldBox>, boundaries:Array<FillBoundary>} = cast geometry.regions;
     var report = analyze(geometry.sourceId, sourceFingerprint, regions.resin, regions.boundaries);
     report.validation = report.validation.concat(checks);
     return {report: report, validation: report.validation.copy()};
@@ -94,32 +89,25 @@ class OrthogonalSections {
     return out;
   }
 
-  static function owners(
-    boundaries:Array<FillBoundary>,
-    axis:Int,
-    plane:Float,
-    u:Int,
-    v:Int,
-    u0:Float,
-    u1:Float,
-    v0:Float,
-    v1:Float,
-    lower:Bool,
-    sourceId:String
-  ):Array<String> {
+  static function owners(boundaries:Array<FillBoundary>,
+      axis:Int,
+      plane:Float,
+      u:Int,
+      v:Int,
+      u0:Float,
+      u1:Float,
+      v0:Float,
+      v1:Float,
+      lower:Bool,
+      sourceId:String):Array<String> {
     var ids:Array<String> = [];
     for (b in boundaries) {
       var face = lo(b.box, axis) + (lower ? size(b.box, axis) : 0);
-      if (Math.abs(face - plane) > EPS || lo(b.box, u) > u0 + EPS || lo(b.box, u) + size(b.box, u) < u1 - EPS || lo(
-        b.box,
-        v
-      ) > v0 + EPS || lo(
-        b.box,
-        v
-      ) + size(
-        b.box,
-        v
-      ) < v1 - EPS) continue;
+      if (Math.abs(face - plane) > EPS || lo(b.box, u) > u0 + EPS || lo(b.box, u) + size(b.box, u) < u1 - EPS
+        || lo(b.box,
+        v) > v0 + EPS || lo(b.box,
+        v) + size(b.box,
+        v) < v1 - EPS) continue;
       if (ids.indexOf(b.id) < 0) ids.push(b.id);
     }
     if (ids.length == 0) ids.push(sourceId);
@@ -127,12 +115,10 @@ class OrthogonalSections {
     return ids;
   }
 
-  public static function analyze(
-    sourceId:String,
-    sourceFingerprint:String,
-    region:Array<MoldBox>,
-    boundaries:Array<FillBoundary>
-  ):OrthogonalSectionReport {
+  public static function analyze(sourceId:String,
+      sourceFingerprint:String,
+      region:Array<MoldBox>,
+      boundaries:Array<FillBoundary>):OrthogonalSectionReport {
     ToolingIds.validate(sourceId);
     if (region.length == 0 || region.length > 2048 || boundaries.length > 512) throw "Invalid section geometry count";
     var canonical = region.copy();
@@ -142,34 +128,31 @@ class OrthogonalSections {
       for (value in [b.x, b.y, b.z, b.width, b.depth, b.height]) if (!Math.isFinite(value)) throw "Invalid section box";
       if (b.width <= EPS || b.depth <= EPS || b.height <= EPS) throw "Invalid section box";
     }
-    var boxes = BoxAlgebra.subtract(canonical, []), result:Array<PlanarSectionSpan> = [], coverage:Array<{
-      axis:SectionAxis,
-      volumeMm3:Float
-    }> = [];
+    var boxes = BoxAlgebra.subtract(canonical, []),
+      result:Array<PlanarSectionSpan> = [],
+      coverage:Array<{
+        axis:SectionAxis,
+        volumeMm3:Float
+      }> = [];
     var volume = BoxAlgebra.volume(boxes), axes:Array<SectionAxis> = [X, Y, Z];
     for (axis in 0...3) {
-      var u = (axis + 1) % 3, v = (axis + 2) % 3, us = values(
-        boxes.concat([for (boundary in boundaries) boundary.box]),
-        u
-      ), vs = values(
-        boxes.concat([for (boundary in boundaries) boundary.box]),
-        v
-      );
+      var u = (axis + 1) % 3,
+        v = (axis + 2) % 3,
+        us = values(boxes.concat([for (boundary in boundaries) boundary.box]),
+          u),
+        vs = values(boxes.concat([for (boundary in boundaries) boundary.box]),
+          v);
       if ((us.length - 1.0) * (vs.length - 1) * boxes.length > 10000000) throw "Orthogonal section work limit exceeded";
       var spans = new Map<String, PlanarSectionSpan>(), total = 0.0;
       for (i in 0...us.length - 1) for (j in 0...vs.length - 1) {
         var u0 = us[i], u1 = us[i + 1], v0 = vs[j], v1 = vs[j + 1];
         var intervals:Array<{start:Float, end:Float}> = [];
-        for (b in boxes) if (lo(b, u) <= u0 + EPS && lo(b, u) + size(b, u) >= u1 - EPS && lo(b, v) <= v0 + EPS && lo(
-          b,
-          v
-        ) + size(
-          b,
-          v
-        ) >= v1 - EPS) intervals.push({
-          start: lo(b, axis),
-          end: lo(b, axis) + size(b, axis)
-        });
+        for (b in boxes) if (lo(b, u) <= u0 + EPS && lo(b, u) + size(b, u) >= u1 - EPS && lo(b, v) <= v0 + EPS && lo(b,
+          v) + size(b,
+          v) >= v1 - EPS) intervals.push({
+            start: lo(b, axis),
+            end: lo(b, axis) + size(b, axis)
+          });
         intervals.sort((a,
           b) -> a.start == b.start ? Reflect.compare(a.end, b.end) : Reflect.compare(a.start, b.start));
         var runs:Array<{start:Float, end:Float}> = [];
@@ -235,8 +218,7 @@ class OrthogonalSections {
     var minimum = [for (a in 0...3) values(boxes, a)[0]], maximum = [for (a in 0...3) {
       var x = values(boxes, a);
       x[x.length - 1];
-    }
-    ];
+    }];
     var w = maximum[0] - minimum[0], d = maximum[1] - minimum[1], h = maximum[2] - minimum[2];
     var rectangular = Math.abs(w * d * h - volume) <= Math.max(1e-6, volume * 1e-10);
     var junction = JunctionThickness.analyze(sourceId, sourceFingerprint, boxes, boundaries);
@@ -247,24 +229,21 @@ class OrthogonalSections {
       mixVolumeMm3: volume,
       coveredVolumeByAxisMm3: coverage,
       maximumInscribedThicknessMm: rectangular ? Math.min(w, Math.min(d, h)) : null,
-      junction : junction,
-      validation : [
-        FillAnalysis.check(
-          "process.sections.planar-coverage",
+      junction: junction,
+      validation: [
+        FillAnalysis.check("process.sections.planar-coverage",
           [sourceId],
           ToolingCheckStatus.Pass,
           "Opposing-face material intervals cover the exact resin volume independently on all three axes.",
-          [sourceFingerprint]
-        ),
-        FillAnalysis.check(
-          "process.sections.junction-thickness",
+          [sourceFingerprint]),
+        FillAnalysis.check("process.sections.junction-thickness",
           [sourceId],
           junction.converged ? ToolingCheckStatus.Pass : ToolingCheckStatus.Pending,
           "Largest inscribed diameter bounded by exposed-face distance: " + junction.lowerDiameterMm
-      + ".." + junction.upperDiameterMm + " mm. Numerical geometry convergence does not qualify junction heat flow.",
-      [sourceFingerprint]
-    )
-    ]
+          + ".." + junction.upperDiameterMm
+          + " mm. Numerical geometry convergence does not qualify junction heat flow.",
+          [sourceFingerprint])
+      ]
     };
   }
 }

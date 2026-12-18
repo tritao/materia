@@ -28,14 +28,12 @@ class MissionExecutor {
   var currentSkillStarted = false;
   var currentTrafficRoute:Null<FacilityRoute> = null;
 
-  public function new(
-    fleet:Fleet,
-    assignment:FleetAssignment,
-    facility:Facility,
-    skillFactory:TaskSkillFactory,
-    ?trafficManager:TrafficManager,
-    ?trafficPriority:Int = 0
-  ) {
+  public function new(fleet:Fleet,
+      assignment:FleetAssignment,
+      facility:Facility,
+      skillFactory:TaskSkillFactory,
+      ?trafficManager:TrafficManager,
+      ?trafficPriority:Int = 0) {
     if (fleet == null || assignment == null || facility == null
       || skillFactory == null) throw "MissionExecutor requires a fleet assignment, facility, and task skill factory";
     if (fleet.assignmentForMission(assignment.mission.id)
@@ -53,7 +51,10 @@ class MissionExecutor {
   public function start():Void {
     if (hasStarted) throw "MissionExecutor can only be started once";
     hasStarted = true;
-    if (!(switch (assignment.mission.status) { case MissionStatus.Running: true; default: false; })) {
+    if (!(switch (assignment.mission.status) {
+      case MissionStatus.Running: true;
+      default: false;
+    })) {
       fail("assigned mission is not running");
       return;
     }
@@ -63,7 +64,10 @@ class MissionExecutor {
 
   /** Advances the current skill with the latest snapshot from its assigned robot. */
   public function update(durationSeconds:Float):MissionExecutionStatus {
-    if (!(switch (status) { case Running: true; default: false; })) return status;
+    if (!(switch (status) {
+      case Running: true;
+      default: false;
+    })) return status;
     if (!Math.isFinite(durationSeconds)
       || durationSeconds <= 0.0) return fail("mission update duration must be finite and positive");
     var robotValue = assignedRobot();
@@ -72,7 +76,10 @@ class MissionExecutor {
     var robot:Robot = cast robotValue;
     if (!currentSkillStarted) {
       if (!startCurrentSkillIfReserved()) {
-        if (!(switch (status) { case Running: true; default: false; })) return status;
+        if (!(switch (status) {
+          case Running: true;
+          default: false;
+        })) return status;
         return status;
       }
     }
@@ -109,10 +116,12 @@ class MissionExecutor {
   }
 
   public function cancel():Void {
-    if (!(switch (status) { case Running: true; default: false; })) return;
+    if (!(switch (status) {
+      case Running: true;
+      default: false;
+    })) return;
     if (currentSkill != null) {
-      try currentSkill.cancel() catch (_:Dynamic) {
-      }
+      try currentSkill.cancel() catch (_:Dynamic) {}
     }
     releaseCurrentTrafficRoute();
     if (!assignment.mission.isTerminal()) assignment.mission.cancel();
@@ -123,7 +132,10 @@ class MissionExecutor {
   }
 
   function startCurrentTask():Void {
-    if (!(switch (status) { case Running: true; default: false; })) return;
+    if (!(switch (status) {
+      case Running: true;
+      default: false;
+    })) return;
     currentSkillStarted = false;
     currentTrafficRoute = null;
     var taskValue = assignment.mission.currentTask();
@@ -199,8 +211,7 @@ class MissionExecutor {
 
   function fail(message:String):MissionExecutionStatus {
     if (currentSkill != null) {
-      try currentSkill.cancel() catch (_:Dynamic) {
-      }
+      try currentSkill.cancel() catch (_:Dynamic) {}
     }
     releaseCurrentTrafficRoute();
     if (!assignment.mission.isTerminal()) {

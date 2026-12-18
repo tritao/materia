@@ -17,26 +17,21 @@ class ToothOutline {
   var first:Null<Vector>;
   var last:Null<Vector>;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function line(start:Vector, end:Vector):ToothOutline return add(start, end, Curve.line(start, end));
 
   /** A circular arc from `start` through `middle` to `end`. */
-  public function arc(start:Vector, middle:Vector, end:Vector):ToothOutline return add(
-    start,
+  public function arc(start:Vector, middle:Vector, end:Vector):ToothOutline return add(start,
     end,
-    Curve.arc(start, middle, end)
-  );
+    Curve.arc(start, middle, end));
 
   /** An interpolating spline through `points`, in order. */
   public function spline(points:Array<Vector>):ToothOutline {
     if (points.length < 2) throw "A tooth spline needs at least two points";
-    return add(
-      points[0],
+    return add(points[0],
       points[points.length - 1],
-      points.length == 2 ? Curve.line(points[0], points[1]) : Curve.spline(points)
-    );
+      points.length == 2 ? Curve.line(points[0], points[1]) : Curve.spline(points));
   }
 
   /** The closed wire. The pieces are consumed. */
@@ -72,11 +67,9 @@ class ToothOutline {
   }
 
   /** The placement of a section at height `z`, turned by `angle` radians about +Z. */
-  public static function at(z:Float, angle:Float):Location return new Location(new Plane(
-    new Vector(0, 0, z),
+  public static function at(z:Float, angle:Float):Location return new Location(new Plane(new Vector(0, 0, z),
     new Vector(Math.cos(angle), Math.sin(angle), 0),
-    new Vector(0, 0, 1)
-  ));
+    new Vector(0, 0, 1)));
 
   function add(start:Vector, end:Vector, curve:Curve):ToothOutline {
     if (last != null && last.subtract(start).length() > 1e-9) {

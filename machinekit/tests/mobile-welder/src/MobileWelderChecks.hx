@@ -13,8 +13,7 @@ class MobileWelderChecks {
     if (!defaultBase.hasPort("compressedAir")) throw "Suction tool services must still pass through";
     var welding = new RobotArm(false, new ArmWeldingTool());
     welding.replaceComponent("powerSupply", new IsolatedDcConverter(48, 48, 75, 6, 120, 60, 30, 0.95, 2, 2500));
-    var robot = new MobileBase(
-      welding,
+    var robot = new MobileBase(welding,
       48,
       {
         length: 2400,
@@ -22,8 +21,7 @@ class MobileWelderChecks {
         payloadX: 700,
         batteryX: -600,
         battery: new BatteryPack(48, 25000, 1000, 600, 180, 230, 4)
-      }
-    );
+      });
     if (robot.hasPort("compressedAir")
       || !robot.hasPort("torchPower")) throw "Base must expose the actual tool services";
     robot.connectPorts("arm-pack", "battery", "power3", "arm/powerSupply", "dc");
@@ -60,12 +58,10 @@ class MobileWelderChecks {
         if (equipment.box.minX < -carrier.length / 2 - 1e-6 || equipment.box.maxX > carrier.length / 2 + 1e-6
           || equipment.box.minY < -carrier.width / 2 - 1e-6 || equipment.box.maxY
           > carrier.width / 2 + 1e-6) throw 'Equipment ${equipment.id} overhangs the platform footprint';
-        for (other in placed) if (other.id != equipment.id && PosedParts.commonVolume(
-          equipment.part,
+        for (other in placed) if (other.id != equipment.id && PosedParts.commonVolume(equipment.part,
           equipment.box,
           other.part,
-          other.box
-        ) > 1) throw 'Equipment ${equipment.id} intersects ${other.id}';
+          other.box) > 1) throw 'Equipment ${equipment.id} intersects ${other.id}';
       }
     } catch (error:Dynamic) {
       for (entry in placed) entry.part.close();
@@ -86,27 +82,23 @@ class MobileWelderChecks {
     var definition:materia.assembly.AssemblyDefinition = cast scene.assemblyDefinition;
     var count = materia.assembly.AssemblyDefinitionFlattener.flatten(definition).occurrences.length;
     var physical = AssemblyPhysicalPartView.fromSceneArtifact(scene);
-    var converted = AssemblySimulationBridge.toRobotModel(
-      definition,
+    var converted = AssemblySimulationBridge.toRobotModel(definition,
       physical,
       scene.assemblyState,
       null,
       null,
-      scene.mobileBase
-    );
+      scene.mobileBase);
     if (converted.partLinks.exists("work/basePlate") || !converted.partLinks
       .exists("robot/basePlate")) throw "Stationary welded surroundings must stay outside the mobile robot model";
     if (materia.assembly.AssemblyDefinitionFlattener.flatten(definition).occurrences.length
       != count) throw "Robot selection must not mutate the source CAD assembly";
     var rejected = false;
-    try AssemblySimulationBridge.toRobotModel(
-      definition,
+    try AssemblySimulationBridge.toRobotModel(definition,
       physical,
       scene.assemblyState,
       ["work/upright"],
       null,
-      scene.mobileBase
-    ) catch (_:Dynamic) rejected = true;
+      scene.mobileBase) catch (_:Dynamic) rejected = true;
     if (!rejected) throw "A genuinely dynamic part must still reject a fixed joint";
     var wrong:materia.project.SceneArtifact.SceneArtifactMobileBase = cast scene.mobileBase;
     var wanted = wrong.robot;
@@ -119,11 +111,9 @@ class MobileWelderChecks {
     var torch:materia.project.SceneArtifact.SceneArtifactTorch = cast scene.robotTools[0].torch;
     if (torch.groundedWork.indexOf("work/basePlate") < 0 || torch.groundedWork.indexOf("robot/basePlate")
       >= 0) throw "The work clamp must ground the work, not the floating chassis";
-    if (drive.maxLinearAcceleration >= MobileBase
-      .MAX_LINEAR_ACCELERATION) throw "Heavy payload acceleration must follow the available drive effort and carried mass";
-    Sys
-      .println('Mobile scene: ${Math.round(drive.maxLinearAcceleration * 1000) / 1000} m/s2, independently grounded work');
-    Sys
-      .println('Mobile payload layout and tool service checks passed; welding platform ${carrier.length} x ${carrier.width} mm');
+    if (drive.maxLinearAcceleration >= MobileBase.MAX_LINEAR_ACCELERATION)
+      throw "Heavy payload acceleration must follow the available drive effort and carried mass";
+    Sys.println('Mobile scene: ${Math.round(drive.maxLinearAcceleration * 1000) / 1000} m/s2, independently grounded work');
+    Sys.println('Mobile payload layout and tool service checks passed; welding platform ${carrier.length} x ${carrier.width} mm');
   }
 }

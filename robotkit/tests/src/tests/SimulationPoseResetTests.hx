@@ -31,16 +31,14 @@ class SimulationPoseResetTests {
       piece.push((index & 2) == 0 ? -0.01 : 0.01);
       piece.push((index & 4) == 0 ? 0.0 : 0.02);
     }
-    simulation.addRobotAtPose(
-      new RobotRuntimeBlueprint(1, 0, 1),
+    simulation.addRobotAtPose(new RobotRuntimeBlueprint(1, 0, 1),
       position,
       rotation,
       null,
       null,
       null,
       ToolGeometry.convex([piece], 0.005),
-      0
-    );
+      0);
     simulationHarness.teleportRobot(0, [4.0, 5.0, 6.0]);
     simulationHarness.resetRobot(0);
     checkPose(simulation, position, rotation, 'resetRobot on backend $backend');
@@ -51,16 +49,14 @@ class SimulationPoseResetTests {
     var boxSimulationHarness = new SimulationHarness(0.01, 1, backend);
 
     var boxSimulation = boxSimulationHarness.simulation;
-    boxSimulation.addRobotAtPose(
-      new RobotRuntimeBlueprint(2, 0, 1),
+    boxSimulation.addRobotAtPose(new RobotRuntimeBlueprint(2, 0, 1),
       [0, 0, 0],
       [0, 0, 0, 1],
       null,
       null,
       null,
       ToolGeometry.box(new Vec3(0.01, 0.01, 0.02), new Vec3(0, 0, 0.02)),
-      0
-    );
+      0);
     boxSimulationHarness.step(Int64.ofInt(0));
     boxSimulationHarness.dispose();
     if (backend == 1) {
@@ -146,8 +142,9 @@ class SimulationPoseResetTests {
     if (!(rigidPulley.reflectedInertia
       >= 1e-4)) throw 'A rigid load reflects the carriage it carries: ${rigidPulley.reflectedInertia}';
     var compliant = spring.servoStabilityInterval(true);
-    if (!(Math.isFinite(compliant) && Math.abs(compliant - 0.5 * Math.sqrt(2e-5 / 20.0)) < 1e-12 && compliant < rigid
-      .servoStabilityInterval())) throw 'A servo on a spring belt needs the pulley\'s interval: $compliant against ${rigid.servoStabilityInterval()}';
+    if (!(Math.isFinite(compliant) && Math.abs(compliant - 0.5 * Math.sqrt(2e-5 / 20.0)) < 1e-12
+      && compliant < rigid.servoStabilityInterval()))
+      throw 'A servo on a spring belt needs the pulley\'s interval: $compliant against ${rigid.servoStabilityInterval()}';
     if (rigid.servoStabilityInterval(true)
       != Math.POSITIVE_INFINITY) throw "A rigid machine has no compliant servo load";
   }
@@ -214,29 +211,31 @@ class SimulationPoseResetTests {
 
   /** A servo on a motor joint carries the joint coupled to it, which takes no commands of its own. */
   static function servoCoupling():Void {
-    var build = (peak:Float) -> {var model = new RobotModel("servo pair");
-    var base = model.addLink(new Link("base"));
-    var load = model.addLink(new Link("load"));
-    var rotor = model.addLink(new Link("rotor"));
-    load.mass = 1.0;
-    load.inertiaTensor = [0.01, 0.0, 0.0, 0.0, 0.01, 0.0, 0.0, 0.0, 0.01];
-    rotor.mass = 0.1;
-    rotor.inertiaTensor = [1e-4, 0.0, 0.0, 0.0, 1e-4, 0.0, 0.0, 0.0, 1e-4];
-    var arm = model.addJoint(new Joint("arm", JointType.Revolute, base, load));
-    var motor = model.addJoint(new Joint("motor", JointType.Continuous, base, rotor));
-    arm.limits = new JointLimits(-2, 2);
-    motor.limits = new JointLimits(-100, 100);
-    // The arm turns once for five turns of the motor.
-    model.addCoupling(new JointCoupling("gearbox", "arm", "motor", 5.0, 0.0));
-    var actuator = new Actuator("servo", null, null, Transmission.SimpleTransmission("motor", 1.0, 0.0));
-    actuator.drive = new ServoDrive(peak / 2.0, peak, 100.0, 200.0, 1e-4, 4096.0);
-    model.addActuator(actuator);
-    model.materializeLimits();
-    return model;
+    var build = (peak:Float) -> {
+      var model = new RobotModel("servo pair");
+      var base = model.addLink(new Link("base"));
+      var load = model.addLink(new Link("load"));
+      var rotor = model.addLink(new Link("rotor"));
+      load.mass = 1.0;
+      load.inertiaTensor = [0.01, 0.0, 0.0, 0.0, 0.01, 0.0, 0.0, 0.0, 0.01];
+      rotor.mass = 0.1;
+      rotor.inertiaTensor = [1e-4, 0.0, 0.0, 0.0, 1e-4, 0.0, 0.0, 0.0, 1e-4];
+      var arm = model.addJoint(new Joint("arm", JointType.Revolute, base, load));
+      var motor = model.addJoint(new Joint("motor", JointType.Continuous, base, rotor));
+      arm.limits = new JointLimits(-2, 2);
+      motor.limits = new JointLimits(-100, 100);
+      // The arm turns once for five turns of the motor.
+      model.addCoupling(new JointCoupling("gearbox", "arm", "motor", 5.0, 0.0));
+      var actuator = new Actuator("servo", null, null, Transmission.SimpleTransmission("motor", 1.0, 0.0));
+      actuator.drive = new ServoDrive(peak / 2.0, peak, 100.0, 200.0, 1e-4, 4096.0);
+      model.addActuator(actuator);
+      model.materializeLimits();
+      return model;
     };
     var compiled = RobotRuntimeCompiler.compile(build(1.2), new robotkit.profile.RobotProfile());
     if (!(compiled.joints[1].servoStiffness > 0.0) || compiled.joints[0].servoStiffness
-      != 0.0) throw 'only the motor joint is a servo: ${compiled.joints[0].servoStiffness}, ${compiled.joints[1].servoStiffness}';
+      != 0.0)
+      throw 'only the motor joint is a servo: ${compiled.joints[0].servoStiffness}, ${compiled.joints[1].servoStiffness}';
     if (compiled.joints[1].maxEffort
       != 1.2) throw 'the servo limits its joint to its peak torque: ${compiled.joints[1].maxEffort}';
     var harness = new SimulationHarness(0.001, 1, 1);
@@ -268,16 +267,14 @@ class SimulationPoseResetTests {
       cup.push((index & 2) == 0 ? -0.01 : 0.01);
       cup.push((index & 4) == 0 ? 0.0 : 0.02);
     }
-    var runtime = simulation.addRobotAtPose(
-      new RobotRuntimeBlueprint(1, 0, 1),
+    var runtime = simulation.addRobotAtPose(new RobotRuntimeBlueprint(1, 0, 1),
       [0, 0, 0],
       [0, 0, 0, 1],
       null,
       null,
       null,
       ToolGeometry.convex([cup], 0.03),
-      0
-    );
+      0);
     var obstacle = simulationHarness.spawnBox([0, 0, 0.05], [0.01, 0.01, 0.01]);
     simulationHarness.step(Int64.ofInt(0));
     var contacts = runtime.toolProximity();
@@ -289,24 +286,20 @@ class SimulationPoseResetTests {
   static function posedToolShapes():Void {
     var harness = new SimulationHarness(0.01, 2, 1);
     var blueprint = new RobotRuntimeBlueprint(1, 0, 1);
-    blueprint.linkCollisionShapes.push(new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(
-      0,
-      new CollisionShape(collisionkit.CollisionGeometry.Box(0.01, 0.01, 0.01))
-    ));
+    blueprint.linkCollisionShapes.push(new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(0,
+      new CollisionShape(collisionkit.CollisionGeometry.Box(0.01, 0.01, 0.01))));
     var points:Array<Float> = [for (i in 0...8) for (a in 0...3)((i & (1 << a)) == 0 ? -1 : 1) * (a == 0 ? 0.1 : 0.01)];
     var q = Math.sqrt(0.5);
     var rotated = new CollisionShape(collisionkit.CollisionGeometry.Convex(points), [1, 0, 0], [0, 0, q, q]);
     var sphere = new CollisionShape(collisionkit.CollisionGeometry.Sphere(0.02), [-1, 0, 0]);
-    var runtime = harness.simulation.addRobotAtPose(
-      blueprint,
+    var runtime = harness.simulation.addRobotAtPose(blueprint,
       [0, 0, 0],
       [0, 0, 0, 1],
       null,
       null,
       null,
       [sphere, rotated],
-      0
-    );
+      0);
     // Physical contacts need a dynamic participant. Static/kinematic pairs
     // without an explicit proximity shell are excluded by MuJoCo's contract.
     var atTool = harness.spawnBox([1, 0.06, 0], [0.01, 0.01, 0.01], true);
@@ -402,12 +395,10 @@ class SimulationPoseResetTests {
     var screwLead = new JointCoupling("lead", "slide", "screw", Math.PI * 1000, 0.0);
     screwLead.efficiency = 0.4;
     motorModel.addCoupling(screwLead);
-    motorModel.addActuator(new robotkit.model.Actuator(
-      "motor",
+    motorModel.addActuator(new robotkit.model.Actuator("motor",
       0.63,
       137.0,
-      robotkit.model.Transmission.SimpleTransmission("screw", 1.0, 0.0)
-    ));
+      robotkit.model.Transmission.SimpleTransmission("screw", 1.0, 0.0)));
     var driven = motorModel.coupledLimits("slide");
     var scale = Math.PI * 1000;
     if (Math.abs(driven.requireVelocity() - 137.0 / scale)
@@ -415,7 +406,8 @@ class SimulationPoseResetTests {
     // a = eta s T / (m + eta (J_screw + J_rotor) s²), with the screw's own 4e-6 about its axis.
     var expected = 0.4 * scale * 0.63 / (10.0 + 0.4 * (4e-6 + 3e-5) * scale * scale);
     if (Math.abs(driven.requireAcceleration() - expected) > expected
-      * 1e-12) throw 'a motor accelerates its axis by its force over mass and turning inertia: ${driven.requireAcceleration()}, expected $expected';
+      * 1e-12)
+      throw 'a motor accelerates its axis by its force over mass and turning inertia: ${driven.requireAcceleration()}, expected $expected';
     // Two motors, one per screw, as on a gantry's two sides: twice the force and twice the turning inertia.
     var second = motorModel.addLink(new Link("rotor2"));
     second.mass = 0.2;
@@ -426,23 +418,19 @@ class SimulationPoseResetTests {
     var otherLead = new JointCoupling("lead2", "slide", "screw2", -Math.PI * 1000, 0.0);
     otherLead.efficiency = 0.4;
     motorModel.addCoupling(otherLead);
-    motorModel.addActuator(new robotkit.model.Actuator(
-      "motor2",
+    motorModel.addActuator(new robotkit.model.Actuator("motor2",
       0.63,
       137.0,
-      robotkit.model.Transmission.SimpleTransmission("screw2", 1.0, 0.0)
-    ));
+      robotkit.model.Transmission.SimpleTransmission("screw2", 1.0, 0.0)));
     var pair = 2 * 0.4 * scale * 0.63 / (10.0 + 2 * 0.4 * (4e-6 + 3e-5) * scale * scale);
     if (Math.abs(motorModel.coupledLimits("slide").requireAcceleration() - pair)
       > pair * 1e-12) throw "two motors add their force and their screws' turning inertia";
     // A servo with no explicit limits is held to its peak torque and maximum speed: 1.5 N m, 200 rad/s.
     motorModel.actuators.splice(0, motorModel.actuators.length);
-    var servo = new robotkit.model.Actuator(
-      "servo",
+    var servo = new robotkit.model.Actuator("servo",
       null,
       null,
-      robotkit.model.Transmission.SimpleTransmission("screw", 1.0, 0.0)
-    );
+      robotkit.model.Transmission.SimpleTransmission("screw", 1.0, 0.0));
     servo.drive = new robotkit.model.ActuatorDrive.ServoDrive(0.5, 1.5, 100.0, 200.0, 3e-5, 4096.0);
     motorModel.addActuator(servo);
     // Only the first screw is driven now; the second joins the axis as turning inertia all the same.
@@ -451,11 +439,12 @@ class SimulationPoseResetTests {
     if (Math.abs(servoLimits.requireVelocity() - 200.0 / scale)
       > 1e-12) throw 'a servo caps its axis at its maximum speed: ${servoLimits.requireVelocity()}';
     if (Math.abs(servoLimits.requireAcceleration() - servoExpected) > servoExpected
-      * 1e-12) throw 'a servo accelerates its axis at its peak torque: ${servoLimits.requireAcceleration()}, expected $servoExpected';
+      * 1e-12)
+      throw 'a servo accelerates its axis at its peak torque: ${servoLimits.requireAcceleration()}, expected $servoExpected';
   }
 
   static function checkPose(simulation:Simulation,
-    position:Array<Float>, rotation:Array<Float>, operation:String):Void {
+      position:Array<Float>, rotation:Array<Float>, operation:String):Void {
     var actual = simulation.robotPose(0);
     for (axis in 0...3) if (!(Math.abs(actual.position[axis] - position[axis])
       < 1e-6)) throw '$operation did not restore position axis $axis';

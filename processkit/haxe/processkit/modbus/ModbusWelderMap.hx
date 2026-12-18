@@ -19,23 +19,21 @@ class ModbusWelderMap {
   public final leaseAddress:Int;
   public final leaseMs:Int;
 
-  public function new(
-    unit:Int,
-    arcAddress:Int,
-    arcMask:Int,
-    wire:ModbusRegister,
-    voltage:ModbusRegister,
-    statusAddress:Int,
-    establishedMask:Int,
-    touchMask:Int,
-    faultMask:Int,
-    current:ModbusRegister,
-    measuredVoltage:ModbusRegister,
-    power:ModbusRegister,
-    leaseAddress:Int,
-    leaseMs:Int,
-    job:Null<ModbusRegister> = null
-  ) {
+  public function new(unit:Int,
+      arcAddress:Int,
+      arcMask:Int,
+      wire:ModbusRegister,
+      voltage:ModbusRegister,
+      statusAddress:Int,
+      establishedMask:Int,
+      touchMask:Int,
+      faultMask:Int,
+      current:ModbusRegister,
+      measuredVoltage:ModbusRegister,
+      power:ModbusRegister,
+      leaseAddress:Int,
+      leaseMs:Int,
+      job:Null<ModbusRegister> = null) {
     if (unit < 1 || unit > 247 || wire == null || voltage == null
       || current == null || measuredVoltage == null || power == null) throw "Invalid Modbus welder map";
     for (address in [arcAddress,

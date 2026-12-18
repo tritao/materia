@@ -70,11 +70,9 @@ class InterfaceRelationships {
 	 * name existing interfaces and each participating interface must reference it.
 	 * This checks declarations only, never measured alignment or uncertainty.
 	 */
-  public static function validateReferences(
-    relationships:Array<InterfaceRelationship>,
-    interfaces:Array<ScopedInterfaceRequirement>,
-    axisIds:Array<String>
-  ):Void {
+  public static function validateReferences(relationships:Array<InterfaceRelationship>,
+      interfaces:Array<ScopedInterfaceRequirement>,
+      axisIds:Array<String>):Void {
     var sources:Map<String, InterfaceRequirement> = [];
     for (source in interfaces) {
       var requirement = InterfaceRequirement.InterfaceRequirements.copy([source.requirement])[0];
@@ -216,19 +214,17 @@ class InterfaceRelationships {
     return result;
   }
 
-  public static function copy(rows:Array<InterfaceRelationship
-    >):Array<InterfaceRelationship> return snapshot(records(rows));
+  public static function copy(rows:Array<InterfaceRelationship>):Array<InterfaceRelationship> return snapshot(records(rows));
 
   /** Definition ID remains stable in source requirements; only physical member paths move. */
-  public static function remapMembers(relationship:InterfaceRelationship, map:String -> String):InterfaceRelationship {
+  public static function remapMembers(relationship:InterfaceRelationship, map:String->String):InterfaceRelationship {
     var result = copy([relationship])[0];
     result.members = [for (member in result.members) switch member {
       case ComponentInterface(part, face):
         ComponentInterface(map(part), face);
       case MachineAxis(axis):
         MachineAxis(map(axis));
-    }
-    ];
+    }];
     return copy([result])[0];
   }
 

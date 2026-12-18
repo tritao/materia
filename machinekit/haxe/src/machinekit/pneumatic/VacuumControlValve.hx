@@ -27,32 +27,31 @@ class VacuumControlValve extends MachineComponent {
   static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.pneumatic.vacuum-control-valve",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.pneumatic.vacuum-control-valve",
       [ComponentRecipeSupport.length("tubeOdMm", 4)],
       v -> new VacuumControlValve(v.number("tubeOdMm")),
-      true
-    ));
+      true));
   }
 
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     VacuumControlValve) ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit
-    .component.ComponentValues().setNumber("tubeOdMm", switch port("vacuumIn").iface {
-    case PushIn(d):
-      d;
-    case _:
-      0;
-  }
-  ).setToken("material", materialSpec());
+  override public function values():machinekit.component.ComponentValues return new machinekit.component
+    .ComponentValues().setNumber("tubeOdMm", switch port("vacuumIn").iface {
+      case PushIn(d):
+        d;
+      case _:
+        0;
+    }).setToken("material", materialSpec());
 
   override public function hasGeometry():Bool return true;
 
   /** A valve body with its solenoid coil (`PneumaticBodies.valve`). The envelope box is also the mass model. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 18, 16, 26) : machinekit.pneumatic.PneumaticBodies.valve(b, 18, 16, 26, 11, 1, [], 0);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 18, 16,
+      26) : machinekit.pneumatic.PneumaticBodies.valve(b, 18, 16, 26, 11, 1, [], 0);
   }
 
   override public function massGeometry():Null<Part> return geometry(Envelope);

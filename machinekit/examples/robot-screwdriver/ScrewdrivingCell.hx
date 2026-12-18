@@ -25,48 +25,41 @@ class ScrewdrivingCell extends MachineAssembly {
   static inline final DATUM_STOP_WIDTH = 80.0;
   @:allow(ScrewdrivingDatumStop) static inline final DATUM_BEVEL_RUN = 60.0;
   @:allow(ScrewdrivingDatumStop) static inline final DATUM_BEVEL_DROP = 35.0;
-  public function new(
-    ?bit:ScrewdriverBit,
-    workX:Float = 0,
-    ?bearing:DeepGrooveBearing,
-    automaticSupply:Bool = false,
-    blowSupply:Bool = false,
-    plateEdgeMargin:Float = 10,
-    fixtureHeight:Float = 15,
-    presenterX:Float = 180,
-    presenterY:Float = -450,
-    registrationDatums:Bool = false,
-    bearingFitted:Bool = true,
-    fieldHeads:Bool = false
-  ) {
+  public function new(?bit:ScrewdriverBit,
+      workX:Float = 0,
+      ?bearing:DeepGrooveBearing,
+      automaticSupply:Bool = false,
+      blowSupply:Bool = false,
+      plateEdgeMargin:Float = 10,
+      fixtureHeight:Float = 15,
+      presenterX:Float = 180,
+      presenterY:Float = -450,
+      registrationDatums:Bool = false,
+      bearingFitted:Bool = true,
+      fieldHeads:Bool = false) {
     super();
     group("Robot");
     this.fieldHeads = fieldHeads;
-    work = new FlangeBearingMount(
-      bearing == null ? DeepGrooveBearing.metric("608") : bearing,
+    work = new FlangeBearingMount(bearing == null ? DeepGrooveBearing.metric("608") : bearing,
       plateEdgeMargin,
-      bearingFitted
-    );
+      bearingFitted);
     var fitted = bit == null ? new ScrewdriverBit(work.flange.screw.screwDrive()) : bit;
     tool = blowSupply ? new machinekit.screwdriving.BlowFeedTool(fitted,
       work.flange.screw, 14, 18, 200, 2500) : new ArmScrewdrivingTool(fitted);
     arm = new RobotArm(false, tool);
     controller = new TighteningController();
     presenter = automaticSupply
-      || blowSupply ? new machinekit.screwdriving.AutomaticScrewPresenter(work.flange.screw) : new ScrewPresenter(
-        work.flange.screw,
-        fieldHeads
-      );
+      || blowSupply
+      ? new machinekit.screwdriving.AutomaticScrewPresenter(work.flange.screw) : new ScrewPresenter(work.flange.screw,
+      fieldHeads);
     include("arm", arm);
     group("Workholding");
     addComponent("table", new ArmTable(700, 400, RobotArm.TABLE_TOP), AssemblyFrames.translation(0, -520, 0));
     group("Tool services");
     addComponent("controller", controller, AssemblyFrames.translation(-800, 200, 0));
-    addComponent(
-      "vacuum",
+    addComponent("vacuum",
       new VacuumGenerator(60, null, machinekit.screwdriving.ScrewdrivingInterfaces.vacuum()),
-      AssemblyFrames.translation(-800, 350, 0)
-    );
+      AssemblyFrames.translation(-800, 350, 0));
     group("Workholding");
     include("work", work);
     // The table constrains the tapped plate, not any screw or housing inferred from radius.
@@ -80,20 +73,16 @@ class ScrewdrivingCell extends MachineAssembly {
     var stop = work.plate.width / 2 + fixtureWidth / 2 + (registrationDatums ? 10.0 : 0.0);
     for (side in [-1, 1]) {
       var name = side < 0 ? "fixtureLeft" : "fixtureRight";
-      var fixture = registrationDatums ? new ScrewdrivingDatumStop(
-        fixtureWidth,
+      var fixture = registrationDatums ? new ScrewdrivingDatumStop(fixtureWidth,
         work.plate.width,
         fixtureHeight,
         "steel",
         "Fixture",
-        side < 0
-      ) : new ArmBlock(
-        fixtureWidth,
+        side < 0) : new ArmBlock(fixtureWidth,
         work.plate.width,
         fixtureHeight,
         "steel",
-        "Fixture", true
-      );
+        "Fixture", true);
       addComponent(name, fixture);
       addMemberConnector("table", name, AssemblyFrames.axial(workX + side * stop, 20, RobotArm.TABLE_TOP));
       addMate(name + "-mount", "fixed", "table", name, name, "base");
@@ -118,8 +107,7 @@ class ScrewdrivingCell extends MachineAssembly {
     0.0
   ];
   /** Compose cabinet wiring after the optional primary and reserve presenters have been installed. */
-  public function configureSupplies():Void {
-  }
+  public function configureSupplies():Void {}
   public function initializeState(state:cadkit.modeling.AssemblyState):Void {
     var q = readyPose();
     for (i in 0...q.length) state.setJoint('arm/j${i+1}', q[i]);
@@ -131,8 +119,8 @@ private class ScrewdrivingDatumStop extends ArmBlock {
   final innerX:Bool;
   public function new(width:Float, depth:Float, height:Float, material:String, name:String, innerX:Bool) {
     super(width, depth, height, material, name, true);
-    if (width <= ScrewdrivingCell.DATUM_BEVEL_RUN || height <= ScrewdrivingCell
-      .DATUM_BEVEL_DROP) throw "Screwdriver datum stop is too small for its chamfered reference face";
+    if (width <= ScrewdrivingCell.DATUM_BEVEL_RUN || height <= ScrewdrivingCell.DATUM_BEVEL_DROP)
+      throw "Screwdriver datum stop is too small for its chamfered reference face";
     this.innerX = innerX;
   }
   override function get_bom():machinekit.component.BomItem {
@@ -145,17 +133,19 @@ private class ScrewdrivingDatumStop extends ArmBlock {
   override public function revisionFingerprint():Null<String> {
     var parent = super.revisionFingerprint();
     if (parent == null) return null;
-    return machinekit.component.BomRevision.fingerprint([parent, Std.string(innerX),
+    return machinekit.component.BomRevision.fingerprint([
+      parent,
+      Std.string(innerX),
       machinekit.component.ComponentNumberKey.encode(ScrewdrivingCell.DATUM_BEVEL_RUN),
-      machinekit.component.ComponentNumberKey.encode(ScrewdrivingCell.DATUM_BEVEL_DROP)].join("|"), 1);
+      machinekit.component.ComponentNumberKey.encode(ScrewdrivingCell.DATUM_BEVEL_DROP)
+    ].join("|"), 1);
   }
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var block = Part.box(width, depth, height);
-    var plane = innerX ? new Plane(new Vector(0, depth / 2, 0), Vector.X(), new Vector(0, -1, 0)) : new Plane(
-      new Vector(-width / 2, 0, 0),
+    var plane = innerX ? new Plane(new Vector(0, depth / 2, 0), Vector.X(),
+      new Vector(0, -1, 0)) : new Plane(new Vector(-width / 2, 0, 0),
       Vector.Y(),
-      Vector.X()
-    );
+      Vector.X());
     var run = ScrewdrivingCell.DATUM_BEVEL_RUN, drop = ScrewdrivingCell.DATUM_BEVEL_DROP;
     var points = innerX ? [
       new Vector(width / 2, height),

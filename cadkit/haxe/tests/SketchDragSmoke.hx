@@ -29,23 +29,15 @@ class SketchDragSmoke {
 
     // A line of fixed length about a fixed end swings towards the cursor; a loose point goes to it.
     var arm = new ConstrainedSketch();
-    arm.addPoint(new SketchPoint("o", 0, 0)).addPoint(new SketchPoint("tip", 10, 0)).addPoint(new SketchPoint(
-      "loose",
+    arm.addPoint(new SketchPoint("o", 0, 0)).addPoint(new SketchPoint("tip", 10, 0)).addPoint(new SketchPoint("loose",
       30,
-      30
-    )).addEntity(SketchEntity.line(
-      "bar",
+      30)).addEntity(SketchEntity.line("bar",
       "o",
-      "tip"
-    )).addConstraint(SketchConstraint.fixed(
-      "pin",
-      "o"
-    )).addConstraint(SketchConstraint.distance(
-      "length",
+      "tip")).addConstraint(SketchConstraint.fixed("pin",
+      "o")).addConstraint(SketchConstraint.distance("length",
       "o",
       "tip",
-      10
-    ));
+      10));
     arm.solve();
     var swung = arm;
     var step = arm.solve();
@@ -63,43 +55,25 @@ class SketchDragSmoke {
 
   static function rectangle(withHeight:Bool):ConstrainedSketch {
     var sketch = new ConstrainedSketch();
-    sketch.addPoint(new SketchPoint("p0", 0, 0)).addPoint(new SketchPoint("p1", 10, 0)).addPoint(new SketchPoint(
-      "p2",
+    sketch.addPoint(new SketchPoint("p0", 0, 0)).addPoint(new SketchPoint("p1", 10, 0)).addPoint(new SketchPoint("p2",
       10,
-      5
-    )).addPoint(new SketchPoint(
-      "p3",
+      5)).addPoint(new SketchPoint("p3",
       0,
-      5
-    ));
+      5));
     sketch.addEntity(SketchEntity.line("bottom",
-      "p0", "p1")).addEntity(SketchEntity.line("right", "p1", "p2")).addEntity(SketchEntity.line(
-        "top",
-        "p2",
-        "p3"
-      )).addEntity(SketchEntity.line(
-        "left",
-        "p3",
-        "p0"
-      ));
-    sketch.addConstraint(SketchConstraint.fixed("origin", "p0")).addConstraint(SketchConstraint.horizontal(
-      "h0",
-      "bottom"
-    )).addConstraint(SketchConstraint.horizontal(
-      "h1",
-      "top"
-    )).addConstraint(SketchConstraint.vertical(
-      "v0",
-      "right"
-    )).addConstraint(SketchConstraint.vertical(
-      "v1",
-      "left"
-    )).addConstraint(SketchConstraint.distance(
-      "width",
+      "p0", "p1")).addEntity(SketchEntity.line("right", "p1", "p2")).addEntity(SketchEntity.line("top",
+      "p2",
+      "p3")).addEntity(SketchEntity.line("left",
+      "p3",
+      "p0"));
+    sketch.addConstraint(SketchConstraint.fixed("origin", "p0")).addConstraint(SketchConstraint.horizontal("h0",
+      "bottom")).addConstraint(SketchConstraint.horizontal("h1",
+      "top")).addConstraint(SketchConstraint.vertical("v0",
+      "right")).addConstraint(SketchConstraint.vertical("v1",
+      "left")).addConstraint(SketchConstraint.distance("width",
       "p0",
       "p1",
-      10
-    ));
+      10));
     if (withHeight) sketch.addConstraint(SketchConstraint.distance("height", "p1", "p2", 5));
     return sketch;
   }

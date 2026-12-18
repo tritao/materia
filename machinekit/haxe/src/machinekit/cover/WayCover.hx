@@ -63,7 +63,8 @@ class WayCover {
   /** The joint value at which the cover is folded shortest. */
   public final foldedAt:Float;
 
-  function new(id:String, plan:WayCoverPlan, fixedMember:String, movingMember:String, skins:Array<String>, foldedAt:Float) {
+  function new(id:String, plan:WayCoverPlan, fixedMember:String, movingMember:String, skins:Array<String>,
+      foldedAt:Float) {
     this.id = id;
     this.plan = plan;
     this.fixedMember = fixedMember;
@@ -75,7 +76,8 @@ class WayCover {
   /** Every member of the cover, fixed flange first. */
   public function members():Array<String> return [fixedMember].concat(skinMembers).concat([movingMember]);
 
-  public static function install(builder:AxisBuilder, p:WayCoverPlacement):WayCover return installOn(builder, builder, p);
+  public static function install(builder:AxisBuilder, p:WayCoverPlacement):WayCover return installOn(builder, builder,
+    p);
 
   /** `install` on any assembly that places its own members (`CoverMembers`). */
   public static function installOn(builder:MachineAssembly, members:CoverMembers, p:WayCoverPlacement):WayCover {
@@ -83,17 +85,18 @@ class WayCover {
     var plan = new WayCoverPlan(row, p.width, p.height, p.leader.upper - p.leader.lower, p.space, p.shape);
     var axis = members.axisDirection(p.leader.id);
     var sense = axis[0] * p.along[0] + axis[1] * p.along[1] + axis[2] * p.along[2];
-    if (Math.abs(Math.abs(sense) - 1) > 1e-6) throw 'Way cover ${p.id}: the cover must run along the joint ${p.leader.id}, not across it';
+    if (Math.abs(Math.abs(sense) - 1) > 1e-6)
+      throw 'Way cover ${p.id}: the cover must run along the joint ${p.leader.id}, not across it';
     var s:Float = sense > 0 ? 1 : -1;
     // The cover is shortest where the moving member comes nearest the fixed flange.
     var folded = s > 0 ? p.leader.lower : p.leader.upper;
     var extension0 = s * (0 - folded);
     var fixedId = p.id + "-fixed", movingId = p.id + "-moving";
-    function section(role:WayCoverRole, level:Int):WayCoverSection return new WayCoverSection(row, role, level, p.width, p.height, p.leader.upper - p.leader.lower, p.space, p.shape);
-    function pose(distance:Float, flip:Bool) return AxisBuilder.orient(
-      p.origin[0] + p.along[0] * distance, p.origin[1] + p.along[1] * distance, p.origin[2] + p.along[2] * distance,
-      p.up, flip ? [-p.along[0], -p.along[1], -p.along[2]] : p.along
-    );
+    function section(role:WayCoverRole, level:Int):WayCoverSection return new WayCoverSection(row, role, level, p.width,
+      p.height, p.leader.upper - p.leader.lower, p.space, p.shape);
+    function pose(distance:Float, flip:Bool) return AxisBuilder.orient(p.origin[0] + p.along[0] * distance,
+      p.origin[1] + p.along[1] * distance, p.origin[2] + p.along[2] * distance,
+      p.up, flip ? [-p.along[0], -p.along[1], -p.along[2]] : p.along);
     members.attach(fixedId, section(Fixed, plan.fixedLevel()), pose(0, false), p.fixedParent);
     var skins:Array<String> = [];
     var n = plan.levels, tf = row.flangeThickness;
@@ -104,8 +107,13 @@ class WayCover {
       var parent = k == 1 ? fixedId : p.id + "-s" + (k - 1);
       members.hang(id, section(Sleeve, plan.sleeveLevel(k)), pose(start, false), parent);
       var ratio = s / n;
-      var low = Math.min(ratio * p.leader.lower, ratio * p.leader.upper), high = Math.max(ratio * p.leader.lower, ratio * p.leader.upper);
-      builder.addMateOnAxis(id + "-joint", "prismatic", parent, 'to-$id', id, 'attach-$id', {x: p.along[0], y: p.along[1], z: p.along[2]},
+      var low = Math.min(ratio * p.leader.lower, ratio * p.leader.upper),
+        high = Math.max(ratio * p.leader.lower, ratio * p.leader.upper);
+      builder.addMateOnAxis(id + "-joint", "prismatic", parent, 'to-$id', id, 'attach-$id', {
+        x: p.along[0],
+        y: p.along[1],
+        z: p.along[2]
+      },
         ratio * p.leader.initial, {lower: low, upper: high, velocity: null, effort: null});
       builder.addCoupling(id + "-follows", p.leader.id, id + "-joint", ratio);
       skins.push(id);

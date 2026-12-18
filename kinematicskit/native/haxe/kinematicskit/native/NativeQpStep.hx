@@ -43,18 +43,15 @@ class NativeQpStep {
   }
 
   /** `jacobian` is `residual.length` x `width`, row-major; infinite bounds mean unbounded. */
-  public function solve(
-    jacobian:Array<Float>,
-    residual:Array<Float>,
-    lower:Array<Float>,
-    upper:Array<Float>,
-    damping:Float,
-    ?tolerance:Float = 1e-9,
-    ?maxIterations:Int = 1000
-  ):QpStepResult {
+  public function solve(jacobian:Array<Float>,
+      residual:Array<Float>,
+      lower:Array<Float>,
+      upper:Array<Float>,
+      damping:Float,
+      ?tolerance:Float = 1e-9,
+      ?maxIterations:Int = 1000):QpStepResult {
     if (disposed) throw "Native QP step has been disposed";
-    var result = KinematicsKitNative.kk_qp_solve(
-      owner.borrow(),
+    var result = KinematicsKitNative.kk_qp_solve(owner.borrow(),
       jacobian,
       residual,
       lower,
@@ -62,8 +59,7 @@ class NativeQpStep {
       damping,
       tolerance,
       maxIterations,
-      width
-    );
+      width);
     if (result.status != KinematicsKitNativeConstants.KK_OK) throw 'Native QP step failed with error ${result.status}';
     return new QpStepResult(result.out_step, result.out_status, result.out_iterations);
   }
@@ -73,24 +69,21 @@ class NativeQpStep {
    * When they and the bounds admit no step, every row is relaxed by a heavily penalized slack, and
    * `relaxed` lists the rows that needed it.
    */
-  public function solveRows(
-    jacobian:Array<Float>,
-    residual:Array<Float>,
-    lower:Array<Float>,
-    upper:Array<Float>,
-    constraint:Array<Float>,
-    rowLower:Array<Float>,
-    rowUpper:Array<Float>,
-    damping:Float,
-    ?tolerance:Float = 1e-9,
-    ?maxIterations:Int = 1000
-  ):QpStepResult {
+  public function solveRows(jacobian:Array<Float>,
+      residual:Array<Float>,
+      lower:Array<Float>,
+      upper:Array<Float>,
+      constraint:Array<Float>,
+      rowLower:Array<Float>,
+      rowUpper:Array<Float>,
+      damping:Float,
+      ?tolerance:Float = 1e-9,
+      ?maxIterations:Int = 1000):QpStepResult {
     if (disposed) throw "Native QP step has been disposed";
     var set = KinematicsKitNative.kk_qp_set_rows(owner.borrow(), constraint, rowLower, rowUpper);
     if (set != KinematicsKitNativeConstants.KK_OK) throw 'Native QP rows failed with error $set';
     try {
-      var result = KinematicsKitNative.kk_qp_solve(
-        owner.borrow(),
+      var result = KinematicsKitNative.kk_qp_solve(owner.borrow(),
         jacobian,
         residual,
         lower,
@@ -98,8 +91,7 @@ class NativeQpStep {
         damping,
         tolerance,
         maxIterations,
-        width
-      );
+        width);
       if (result.status
         != KinematicsKitNativeConstants.KK_OK) throw 'Native QP step failed with error ${result.status}';
       var flags = KinematicsKitNative.kk_qp_relaxed(owner.borrow(), rowLower.length);
@@ -107,12 +99,10 @@ class NativeQpStep {
         != KinematicsKitNativeConstants.KK_OK) throw 'Native QP relaxation flags failed with error ${flags.status}';
       clearRows();
       var relaxed = flags.out_relaxed;
-      return new QpStepResult(
-        result.out_step,
+      return new QpStepResult(result.out_step,
         result.out_status,
         result.out_iterations,
-        [for (row in 0...rowLower.length) if (relaxed[row] != 0) row]
-      );
+        [for (row in 0...rowLower.length) if (relaxed[row] != 0) row]);
     } catch (error:Dynamic) {
       clearRows();
       throw error;

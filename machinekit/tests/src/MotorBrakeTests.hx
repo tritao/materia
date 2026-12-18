@@ -16,10 +16,8 @@ class MotorBrakeTests {
     assembly.addComponent("base", new RobotFlange(50));
     assembly.addComponent("servo", ServoMotor.model("GENERIC-SERVO-750W"));
     assembly.addComponent("driver", new MotorDriver("GENERIC-AC-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(20)));
-    assembly.addComponent(
-      "supply",
-      new PowerSupply(new machinekit.power.DcVoltage(310), new machinekit.power.DcCurrent(20), 1, 120, 60, 30, 4000)
-    );
+    assembly.addComponent("supply",
+      new PowerSupply(new machinekit.power.DcVoltage(310), new machinekit.power.DcCurrent(20), 1, 120, 60, 30, 4000));
     assembly.addComponent("brake", new ShaftBrakePart(19, "shell"));
     // The shell is bought as part of the brake whose purchase line is its hub.
     assembly.addComponent("brakeHub", new ShaftBrakePart(19, "hub"));

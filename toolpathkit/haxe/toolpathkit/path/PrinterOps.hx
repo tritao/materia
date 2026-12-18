@@ -5,14 +5,10 @@ class PrinterOps {
   /** Does this operation exist only for printing? */
   public static function isPrinter(op:ToolpathOp):Bool return switch op {
     case Deposit(_,
-      _, _, _), DepositOff(_), FilamentMove(_, _, _), Heat(_, _, _, _), Fan(_, _, _), Layer(_, _, _), Feature(
-        _,
-        _
-      ), PrintObject(
-        _,
-        _,
-        _
-      ):
+      _, _, _), DepositOff(_), FilamentMove(_, _, _), Heat(_, _, _, _), Fan(_, _, _), Layer(_, _, _), Feature(_,
+      _), PrintObject(_,
+      _,
+      _):
       true;
     case _:
       false;
@@ -21,18 +17,12 @@ class PrinterOps {
   /** The source of a printing operation. */
   public static function provenance(op:ToolpathOp):Provenance return switch op {
     case Deposit(_,
-      _, _, span), DepositOff(span), FilamentMove(_, _, span), Heat(_, _, _, span), Fan(_, _, span), Layer(
-        _,
-        _,
-        span
-      ), Feature(
-        _,
-        span
-      ), PrintObject(
-        _,
-        _,
-        span
-      ):
+      _, _, span), DepositOff(span), FilamentMove(_, _, span), Heat(_, _, _, span), Fan(_, _, span), Layer(_,
+      _,
+      span), Feature(_,
+      span), PrintObject(_,
+      _,
+      span):
       span;
     case _:
       throw "not a printer operation";

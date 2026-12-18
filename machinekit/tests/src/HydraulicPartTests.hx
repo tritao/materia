@@ -26,11 +26,9 @@ class HydraulicPartTests {
       if (drive.channelA != (reversed ? "valve/coilB" : "valve/coilA")
         || drive.channelB != (reversed ? "valve/coilA" : "valve/coilB")
         || drive.extendSign != 1) throw "Hydraulic hose routing did not map full-bore and annular coils";
-      MachineAssemblyDescriptionTests.roundTrip(
-        assembly,
+      MachineAssemblyDescriptionTests.roundTrip(assembly,
         reversed ? "reversed hydraulic hoses" : "hydraulic service",
-        false
-      );
+        false);
       var rebuilt = MachineAssembly.decode(assembly.encode());
       close(compiled(rebuilt).changePoint, 68.5, "phase profile reconstructed from current schema");
     }
@@ -55,34 +53,25 @@ class HydraulicPartTests {
     close(nested.changePoint, 68.5, "nested flow setup retained");
     MachineAssemblyDescriptionTests.roundTrip(outer, "nested hydraulic service", false);
     var missingPhases = unbound(false, 10000000);
-    refuses(
-      () -> missingPhases.addCylinder("ram-drive", "ram", "cylinder", "valve"),
-      "Hydraulic binding needs explicit phase speeds"
-    );
+    refuses(() -> missingPhases.addCylinder("ram-drive", "ram", "cylinder", "valve"),
+      "Hydraulic binding needs explicit phase speeds");
     var wrongStroke = unbound(false, 10000000);
-    refuses(
-      () -> wrongStroke.addCylinder(
-        "ram-drive",
-        "ram",
-        "cylinder",
-        "valve",
-        new CylinderPhaseSpeeds(120, 80, 8, 70, 68.5)
-      ),
-      "Hydraulic binding needs explicit phase speeds"
-    );
+    refuses(() -> wrongStroke.addCylinder("ram-drive",
+      "ram",
+      "cylinder",
+      "valve",
+      new CylinderPhaseSpeeds(120, 80, 8, 70, 68.5)),
+      "Hydraulic binding needs explicit phase speeds");
     var wrongValve = unbound(false, 10000000);
     wrongValve.addComponent("pneumatic-valve", new machinekit.pneumatic.SolenoidValve());
-    refuses(
-      () -> wrongValve.addCylinder(
-        "ram-drive",
-        "ram",
-        "cylinder",
-        "pneumatic-valve",
-        new CylinderPhaseSpeeds(100, 80, 8, 70, 68.5)
-      ),
-      "Hydraulic cylinder needs a closed-centre hydraulic valve"
-    );
-    refuses(() -> {var invalid = new HydraulicSupply(-1);
+    refuses(() -> wrongValve.addCylinder("ram-drive",
+      "ram",
+      "cylinder",
+      "pneumatic-valve",
+      new CylinderPhaseSpeeds(100, 80, 8, 70, 68.5)),
+      "Hydraulic cylinder needs a closed-centre hydraulic valve");
+    refuses(() -> {
+      var invalid = new HydraulicSupply(-1);
     }, "Hydraulic supply pressure must be finite and nonnegative");
     var cylinder = new HydraulicCylinder(160, 100, 100);
     close(cylinder.extendForce(10000000), 201061.92982974676, "full-bore pressure force");
@@ -112,8 +101,7 @@ class HydraulicPartTests {
     result.addComponent("carriage", new MillPanel(20, 20, 20));
     result.addMemberConnector("base", "guide", AssemblyFrames.identity());
     result.addMemberConnector("carriage", "guide", AssemblyFrames.identity());
-    result.addMateOnAxis(
-      "ram",
+    result.addMateOnAxis("ram",
       "prismatic",
       "base",
       "guide",
@@ -121,14 +109,11 @@ class HydraulicPartTests {
       "guide",
       {x: 0, y: 0, z: 1},
       0,
-      {lower: 0, upper: 100, velocity: null, effort: null, overtravel: 0}
-    );
+      {lower: 0, upper: 100, velocity: null, effort: null, overtravel: 0});
     var cylinder = new HydraulicCylinder(160, 100, 100);
-    result.addComponent(
-      "cylinder",
+    result.addComponent("cylinder",
       cylinder,
-      AssemblyFrames.translation(0, 0, -cylinder.bodyLength - cylinder.stemLength)
-    );
+      AssemblyFrames.translation(0, 0, -cylinder.bodyLength - cylinder.stemLength));
     result.addComponent("supply", new HydraulicSupply(pressurePa));
     result.addComponent("valve", new HydraulicValve());
     result.connectPorts("pressure", "supply", "P", "valve", "P");
@@ -161,7 +146,7 @@ class HydraulicPartTests {
     close(actuator.maxRate, 80, "maximum phase rate");
     return drive;
   }
-  static function refuses(action:Void -> Void, reason:String):Void {
+  static function refuses(action:Void->Void, reason:String):Void {
     var failure:Null<String> = null;
     try action() catch (error:Dynamic) failure = Std.string(error);
     if (failure == null || failure.indexOf(reason) < 0) throw 'Expected refusal "$reason", got "$failure"';

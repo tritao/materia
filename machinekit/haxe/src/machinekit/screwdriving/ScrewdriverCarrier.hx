@@ -23,8 +23,7 @@ class ScrewdriverCarrier extends MachineComponent {
     addConnector("bit", Mount, AssemblyFrames.axial(0, 0, 15));
     addConnector("tcp", Mount, materia.assembly.AssemblyFrames.translation(0, 0, 15 + bit.length));
     addPort({name: "control", kind: Signal, role: Consumer, iface: ScrewdrivingInterfaces.tool(), required: true});
-    addFacet(new ScrewdriverFacet(
-      "tcp",
+    addFacet(new ScrewdriverFacet("tcp",
       "control",
       maxTorque,
       maxSpeed,
@@ -33,11 +32,14 @@ class ScrewdriverCarrier extends MachineComponent {
       bit,
       "feed",
       "spindle",
-      "stroke"
-    ));
+      "stroke"));
   }
   override public function hasGeometry():Bool return true;
-  override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint(
-    ["screwdriver-carrier", materialSpec(), "radius=8", "length=15"].join("|"), 1);
+  override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
+    "screwdriver-carrier",
+    materialSpec(),
+    "radius=8",
+    "length=15"
+  ].join("|"), 1);
   override public function geometry(detail:ComponentDetail = Preview):Part return Part.cylinderSpan(8, 0, 15);
 }

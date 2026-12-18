@@ -67,17 +67,16 @@ class CadTimelineEditorTests {
       var shown = document.displayedFeature();
       check(shown != null && shown.label == "Face plate", "The marked feature is what is shown");
       check(rolledDepth < 0.0035, "The shown plate is the bare base, not the bosses and tongue: " + rolledDepth);
-      check(scene.cadFeatureNameAt("plate", bosses).indexOf("Rolled back · ") == 0, "Later rows are marked rolled back");
+      check(scene.cadFeatureNameAt("plate", bosses).indexOf("Rolled back · ") == 0,
+        "Later rows are marked rolled back");
       check(scene.cadFeatureNameAt("plate", base) == "Plate · Face plate", "The marked row is not rolled back");
       check(scene.document.history.undoCount == undoCount, "Rolling back adds no undo step");
 
       var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
       try {
-        check(
-          reopened.cadSession("plate").document.rollbackIndex == -1
+        check(reopened.cadSession("plate").document.rollbackIndex == -1
           && reopened.cadFeatureCount("plate") == count,
-          "The marker is view state: a saved scene keeps the whole history"
-        );
+          "The marker is view state: a saved scene keeps the whole history");
       } catch (error:Dynamic) {
         reopened.dispose();
         throw error;

@@ -28,10 +28,8 @@ class ElementNames {
   public static function match(reference:String, candidates:Array<String>):Array<ElementMatch> {
     if (candidates.length == 0) return [];
     var bytes = CadKit.elementNameMatchBytesChecked(reference, candidates.join("\n"));
-    return [for (index in 0...candidates.length) new ElementMatch(
-      bytes.getInt32(index * 16),
-      bytes.getDouble(index * 16 + 8)
-    )];
+    return [for (index in 0...candidates.length) new ElementMatch(bytes.getInt32(index * 16),
+      bytes.getDouble(index * 16 + 8))];
   }
 
   /** Whether `name` is strong: an exact match on it needs no geometry to confirm it. */

@@ -45,18 +45,14 @@ class MobileWeldingRobot extends MobileBase {
     group("Welding services");
     addComponent("source", source, AssemblyFrames.translation(equipmentX, -inverter.width / 2 - EQUIPMENT_GAP, top));
     addComponent("inverter", inverter, AssemblyFrames.translation(equipmentX, source.depth / 2 + EQUIPMENT_GAP, top));
-    addComponent(
-      "cylinder",
+    addComponent("cylinder",
       cylinder,
-      AssemblyFrames.translation(equipmentX - source.width / 2 - EQUIPMENT_GAP - GasCylinder.DIAMETER / 2, 0, top)
-    );
+      AssemblyFrames.translation(equipmentX - source.width / 2 - EQUIPMENT_GAP - GasCylinder.DIAMETER / 2, 0, top));
     // All carried equipment is attached to the deck in the robot's mate tree.
     for (name in ["source", "inverter", "cylinder"]) {
       var poses = solvedPoses();
-      var local = AssemblyFrames.compose(
-        AssemblyFrames.inverse(poses.get("deck")),
-        AssemblyFrames.compose(poses.get(name), memberConnectorFrame(name, "base"))
-      );
+      var local = AssemblyFrames.compose(AssemblyFrames.inverse(poses.get("deck")),
+        AssemblyFrames.compose(poses.get(name), memberConnectorFrame(name, "base")));
       addMemberConnector("deck", name, local);
       addMate('$name-mount', "fixed", "deck", name, name, "base");
     }
@@ -88,13 +84,11 @@ class MobileWeldingRobot extends MobileBase {
 
   /** Rear equipment plus the forward arm bay determine the plate, rather than a fixed part name. */
   public static function payloadLayout(pack:BatteryPack,
-    source:WeldingPowerSource, inverter:Inverter):MobileBaseLayout {
+      source:WeldingPowerSource, inverter:Inverter):MobileBaseLayout {
     var gap = EQUIPMENT_GAP;
     var equipmentX = -pack.length / 2 - MobileBase.WHEEL_DIAMETER / 2 - gap;
-    var halfLength = Math.max(
-      pack.length + MobileBase.WHEEL_DIAMETER / 2 + 2 * gap,
-      -equipmentX + source.width / 2 + gap + GasCylinder.DIAMETER + gap
-    );
+    var halfLength = Math.max(pack.length + MobileBase.WHEEL_DIAMETER / 2 + 2 * gap,
+      -equipmentX + source.width / 2 + gap + GasCylinder.DIAMETER + gap);
     halfLength = Math.max(halfLength, -equipmentX + inverter.length / 2 + gap);
     var plateWidth = Math.max(MobileBase.WIDTH,
       Math.max(pack.width + 2 * gap, source.depth + inverter.width + 3 * gap));

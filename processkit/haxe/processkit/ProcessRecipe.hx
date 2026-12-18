@@ -21,21 +21,19 @@ class ProcessRecipe {
   /** How long the device may take to become ready, in seconds, or null to wait for ever. */
   public final prepareTimeout:Null<Float>;
 
-  public function new(
-    minSpeed:Float,
-    maxSpeed:Float,
-    nominalSpeed:Float,
-    standoff:Float,
-    orientationPolicy:OrientationPolicy,
-    passSpacing:Float,
-    quantityPerDistance:Float,
-    triggerLeadSeconds:Float,
-    recoveryBackoff:Float,
-    feedChangePolicy:FeedChangePolicy,
-    ?engagement:ProcessEngagement,
-    ?approachSpeed:Float,
-    ?prepareTimeout:Float
-  ) {
+  public function new(minSpeed:Float,
+      maxSpeed:Float,
+      nominalSpeed:Float,
+      standoff:Float,
+      orientationPolicy:OrientationPolicy,
+      passSpacing:Float,
+      quantityPerDistance:Float,
+      triggerLeadSeconds:Float,
+      recoveryBackoff:Float,
+      feedChangePolicy:FeedChangePolicy,
+      ?engagement:ProcessEngagement,
+      ?approachSpeed:Float,
+      ?prepareTimeout:Float) {
     if (!Math.isFinite(minSpeed) || minSpeed <= 0.0 || !Math.isFinite(maxSpeed) || maxSpeed < minSpeed
       || !Math.isFinite(nominalSpeed) || nominalSpeed < minSpeed || nominalSpeed > maxSpeed || !Math.isFinite(standoff)
       || standoff < 0.0 || orientationPolicy == null || !Math.isFinite(passSpacing) || passSpacing <= 0.0

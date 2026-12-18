@@ -69,37 +69,29 @@ class HumanSimTests {
     // Place puts the part's centre where it rests on the table.
     var partHalf = 0.04, surface = 1.06;
     var partStart = [0.9, -0.2, surface + partHalf];
-    var part = session.createObject(
-      MotionType.Dynamic,
+    var part = session.createObject(MotionType.Dynamic,
       SimShape.box(partHalf, partHalf, partHalf),
       new SimPose(partStart[0], partStart[1], partStart[2]),
-      0.1
-    );
+      0.1);
     var robot = session.createActor([SimShape.sphere(0.05)], [new SimPose(3.0, 0.0, 1.5)]);
     worker.addRobotLink("arm", robot.partBody(0), 0.05);
-    session.createObject(
-      MotionType.Static,
+    session.createObject(MotionType.Static,
       SimShape.box(0.2, 0.2, 0.05),
-      new SimPose(partStart[0], partStart[1], surface - 0.05)
-    );
+      new SimPose(partStart[0], partStart[1], surface - 0.05));
     session.createObject(MotionType.Static, SimShape.box(4.0, 4.0, 0.1), new SimPose(0.0, 0.0, -0.05));
     var placePoint = [partStart[0] + 1.0, partStart[1], surface + partHalf];
-    var table = session.createObject(
-      MotionType.Static,
+    var table = session.createObject(MotionType.Static,
       SimShape.box(0.2, 0.2, 0.05),
-      new SimPose(placePoint[0], placePoint[1], surface - 0.05)
-    );
+      new SimPose(placePoint[0], placePoint[1], surface - 0.05));
     var targets = new JobTargets();
     targets.boxes.set("part", {center: partStart.copy(), halfExtents: [partHalf, partHalf, partHalf], yaw: 0.0});
-    targets.boxes.set(
-      "table",
-      {center: [placePoint[0], placePoint[1], surface - 0.05], halfExtents: [0.2, 0.2, 0.05], yaw: 0.0}
-    );
+    targets.boxes.set("table",
+      {center: [placePoint[0], placePoint[1], surface - 0.05], halfExtents: [0.2, 0.2, 0.05], yaw: 0.0});
     var objectsById:Map<String, nativekit.sim.SimObject> = new Map();
     objectsById.set("part", part);
     objectsById.set("table", table);
-    var spec = HumanJobSpec
-      .parse('{"version":1,"loop":false,"steps":[{"action":"pick","object":"part"},{"action":"place","onto":"table"}]}');
+    var spec =
+      HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"pick","object":"part"},{"action":"place","onto":"table"}]}');
     worker.runSpec(spec, targets, objectsById);
     var noCarrier = session.objectCarrier(part);
     var sawHold = false, sawRelease = false;
@@ -113,30 +105,23 @@ class HumanSimTests {
       var carrier = session.objectCarrier(part);
       // Reaching for the part must not knock it before the hand closes.
       if (!sawHold && Math.sqrt(Math.pow(currentPose.x - partStart[0],
-        2) + Math.pow(currentPose.y - partStart[1], 2) + Math.pow(
-          currentPose.z - partStart[2],
-          2
-        ))
-        > 0.01) throw 'The reach disturbed the part before the grip at tick $tick: ${currentPose.x}, ${currentPose.y}, ${currentPose.z}';
+        2) + Math.pow(currentPose.y - partStart[1], 2) + Math.pow(currentPose.z - partStart[2],
+        2))
+        > 0.01)
+        throw 'The reach disturbed the part before the grip at tick $tick: ${currentPose.x}, ${currentPose.y}, ${currentPose.z}';
       if (carrier != noCarrier) sawHold = true;
       if (sawHold && carrier != noCarrier && beforeRelease != null) {
-        var moving = Math.sqrt(Math.pow(currentPose.x - beforeRelease.x, 2) + Math.pow(
-          currentPose.y - beforeRelease.y,
-          2
-        ) + Math.pow(
-          currentPose.z - beforeRelease.z,
-          2
-        ));
+        var moving = Math.sqrt(Math.pow(currentPose.x - beforeRelease.x, 2) + Math.pow(currentPose.y - beforeRelease.y,
+          2) + Math.pow(currentPose.z - beforeRelease.z,
+          2));
         if (moving > 0.15) throw 'Carried part jumped during Place at tick $tick: $moving';
       }
       if (sawHold && carrier == noCarrier && !sawRelease) {
         sawRelease = true;
         if (beforeRelease == null) throw "Release lacked a previous hand pose";
         var jump = Math.sqrt(Math.pow(currentPose.x - beforeRelease.x,
-          2) + Math.pow(currentPose.y - beforeRelease.y, 2) + Math.pow(
-            currentPose.z - beforeRelease.z,
-            2
-          ));
+          2) + Math.pow(currentPose.y - beforeRelease.y, 2) + Math.pow(currentPose.z - beforeRelease.z,
+          2));
         if (jump > 0.05) throw 'Part jumped away from the hand on release: $jump';
       }
       beforeRelease = currentPose;
@@ -151,10 +136,9 @@ class HumanSimTests {
       var current = frame.objectPose(part);
       frame.dispose();
       if (finalPose != null) {
-        speed = Math.sqrt(Math.pow(current.x - finalPose.x, 2) + Math.pow(current.y - finalPose.y, 2) + Math.pow(
-          current.z - finalPose.z,
-          2
-        )) / session.fixedTimestep();
+        speed = Math.sqrt(Math.pow(current.x - finalPose.x, 2) + Math.pow(current.y - finalPose.y,
+          2) + Math.pow(current.z - finalPose.z,
+          2)) / session.fixedTimestep();
         var horizontalNow = Math.sqrt(Math.pow(current.x - placePoint[0], 2) + Math.pow(current.y - placePoint[1], 2));
         if (settleTick >= 90 && speed < 0.001 && horizontalNow < 0.02 && Math.abs(current.z - placePoint[2]) < 0.01) {
           finalPose = current;
@@ -164,17 +148,18 @@ class HumanSimTests {
       finalPose = current;
     }
     if (!sawHold
-      || !sawRelease || samples == 0 || !seenStart || !leftStart || worker.currentJobFailure() != null || !worker
-      .currentJobDone()) throw 'Worker did not complete job or zone transitions: ${worker.currentJobFailure()} samples=$samples start=$seenStart left=$leftStart';
+      || !sawRelease || samples == 0 || !seenStart || !leftStart || worker.currentJobFailure() != null
+      || !worker.currentJobDone())
+      throw 'Worker did not complete job or zone transitions: ${worker.currentJobFailure()} samples=$samples start=$seenStart left=$leftStart';
     var horizontal = Math.sqrt(Math.pow(finalPose.x - placePoint[0], 2) + Math.pow(finalPose.y - placePoint[1], 2));
     var vertical = Math.abs(finalPose.z - placePoint[2]);
     // Place levels the part in the hand: it rests flat, not tipped on an edge.
     var tilt = 2 * Math.asin(Math.min(1.0, Math.sqrt(finalPose.qx * finalPose.qx + finalPose.qy * finalPose.qy)));
     if (tilt > 0.035) throw 'Placed part rests tilted by $tilt rad';
     if (horizontal > 0.02 || vertical > 0.01 || speed
-      > 0.001) throw 'Placed part missed target: horizontal=$horizontal vertical=$vertical speed=$speed pose=${finalPose.x}, ${finalPose.y}, ${finalPose.z}';
-    Sys
-      .println('human sim placement: pick=${worker.pickError()} horizontal=$horizontal vertical=$vertical speed=$speed residual=${worker.placementError()}');
+      > 0.001)
+      throw 'Placed part missed target: horizontal=$horizontal vertical=$vertical speed=$speed pose=${finalPose.x}, ${finalPose.y}, ${finalPose.z}';
+    Sys.println('human sim placement: pick=${worker.pickError()} horizontal=$horizontal vertical=$vertical speed=$speed residual=${worker.placementError()}');
     var now = session.simulationTime();
     robot.pushKeyframe(now, [new SimPose(3.0, 0.0, 1.5)]);
     robot.pushKeyframe(now + 0.5, [new SimPose(2.0, 0.0, 1.5)]);
@@ -211,12 +196,10 @@ class HumanSimTests {
     human.advance(0.0);
     var proxy = HumanBodyProxy.standard(human.pose, HumanDescription.measure(human.pose, human.height()));
     var worker = new HumanWorker(session, human, proxy, new SimPose(0, 0, 0));
-    var part = session.createObject(
-      MotionType.Dynamic,
+    var part = session.createObject(MotionType.Dynamic,
       SimShape.box(0.18, 0.08, 0.04),
       new SimPose(0.9, 0.0, 1.10),
-      0.2
-    );
+      0.2);
     session.createObject(MotionType.Static, SimShape.box(0.25, 0.25, 0.05), new SimPose(0.9, 0, 1.01));
     var table = session.createObject(MotionType.Static, SimShape.box(0.3, 0.3, 0.05), new SimPose(1.9, 0, 1.01));
     session.createObject(MotionType.Static, SimShape.box(4, 4, 0.1), new SimPose(0, 0, -0.05));
@@ -226,8 +209,8 @@ class HumanSimTests {
     var objects:Map<String, nativekit.sim.SimObject> = new Map();
     objects.set("wide-part", part);
     objects.set("table", table);
-    var spec = HumanJobSpec
-      .parse('{"version":1,"loop":false,"steps":[{"action":"pick","object":"wide-part","hand":"both"},{"action":"place","onto":"table","hand":"both"}]}');
+    var spec =
+      HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"pick","object":"wide-part","hand":"both"},{"action":"place","onto":"table","hand":"both"}]}');
     worker.runSpec(spec, targets, objects);
     var sawTwoHandHold = false;
     var sawRelease = false;
@@ -269,10 +252,9 @@ class HumanSimTests {
     frame = session.capture();
     var nextPose = frame.objectPose(part);
     frame.dispose();
-    var restSpeed = Math.sqrt(Math.pow(nextPose.x - pose.x, 2) + Math.pow(nextPose.y - pose.y, 2) + Math.pow(
-      nextPose.z - pose.z,
-      2
-    )) / session.fixedTimestep();
+    var restSpeed = Math.sqrt(Math.pow(nextPose.x - pose.x, 2) + Math.pow(nextPose.y - pose.y,
+      2) + Math.pow(nextPose.z - pose.z,
+      2)) / session.fixedTimestep();
     var tilt = 2 * Math.asin(Math.min(1.0, Math.sqrt(pose.qx * pose.qx + pose.qy * pose.qy)));
     if (Math.abs(pose.x - 1.9) > 0.02 || Math.abs(pose.y) > 0.02
       || Math.abs(pose.z - 1.10) > 0.01) throw 'Both-hands part missed table: ${pose.x}, ${pose.y}, ${pose.z}';
@@ -285,8 +267,8 @@ class HumanSimTests {
     worker.runSpec(missing, targets, objects);
     if (worker.currentJobFailure() == null
       || worker.currentJobFailure().indexOf("gone") < 0) throw "An unresolved job object did not fail";
-    var loop = HumanJobSpec
-      .parse('{"version":1,"loop":true,"steps":[{"action":"walkTo","target":{"point":[0,0]}},{"action":"walkTo","target":{"point":[1,0]}}]}');
+    var loop =
+      HumanJobSpec.parse('{"version":1,"loop":true,"steps":[{"action":"walkTo","target":{"point":[0,0]}},{"action":"walkTo","target":{"point":[1,0]}}]}');
     worker.runSpec(loop, targets, objects);
     for (tick in 0...400) {
       worker.advance();
@@ -357,24 +339,20 @@ class HumanSimTests {
     var worker = new HumanWorker(session, human, proxy, new SimPose(0, 0, 0));
     var facility = new Facility("short-retreat", "Short retreat");
     facility.addZone(new Zone("floor", "Floor", "map", Footprint.rectangle(8, 8)));
-    var rack = new Rack(
-      "rack",
+    var rack = new Rack("rack",
       "Rack",
       "floor",
       "map",
       new Pose2(0.9, -0.2),
-      [new RackSlot("part", new RackSlotPose(0, 0, 1.15))]
-    );
+      [new RackSlot("part", new RackSlotPose(0, 0, 1.15))]);
     var table = new Station("table", "Table", "floor", "map", new Pose2(1.9, -0.2));
     facility.addRack(rack);
     facility.addStation(table);
     facility.addLane(new Lane("carry", "rack", "table", new Path([rack.pose, table.pose], "map"), 1, 1));
-    var part = session.createObject(
-      MotionType.Dynamic,
+    var part = session.createObject(MotionType.Dynamic,
       SimShape.box(0.04, 0.04, 0.04),
       new SimPose(0.9, -0.2, 1.10),
-      0.1
-    );
+      0.1);
     session.createObject(MotionType.Static, SimShape.box(0.2, 0.2, 0.05), new SimPose(0.9, -0.2, 1.01));
     session.createObject(MotionType.Static, SimShape.box(0.25, 0.25, 0.05), new SimPose(2.55, -0.2, 1.01));
     session.createObject(MotionType.Static, SimShape.box(4, 4, 0.1), new SimPose(0, 0, -0.05));
@@ -421,12 +399,10 @@ class HumanSimTests {
     var proxy = HumanBodyProxy.standard(human.pose, HumanDescription.measure(human.pose, human.height()));
     var worker = new HumanWorker(session, human, proxy, new SimPose(0, 0, 0));
     // A part on a pedestal whose top is at 1.06 m, picked from above.
-    var part = session.createObject(
-      MotionType.Dynamic,
+    var part = session.createObject(MotionType.Dynamic,
       SimShape.box(0.04, 0.04, 0.04),
       new SimPose(0.9, -0.3, 1.10),
-      0.05
-    );
+      0.05);
     session.createObject(MotionType.Static, SimShape.box(0.1, 0.1, 0.05), new SimPose(0.9, -0.3, 1.01));
     var point = [0.9, -0.3, 1.15];
     session.createObject(MotionType.Static, SimShape.box(4, 4, 0.1), new SimPose(0, 0, -0.1));

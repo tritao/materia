@@ -12,15 +12,13 @@ import machinekit.component.Dimension;
  */
 class ThreePhaseRectifier extends PowerSupply {
   public final mains:AcMains;
-  public function new(
-    mains:AcMains,
-    current:DcCurrent,
-    outlets:Int = 1,
-    width:Float = 240,
-    height:Float = 120,
-    depth:Float = 100,
-    regenerativePower:Float = 0
-  ) {
+  public function new(mains:AcMains,
+      current:DcCurrent,
+      outlets:Int = 1,
+      width:Float = 240,
+      height:Float = 120,
+      depth:Float = 100,
+      regenerativePower:Float = 0) {
     if (mains == null || mains.system != ThreePhase) throw "This rectifier needs three-phase mains";
     super(mains.capacitorBus(), current, outlets, width, height, depth, regenerativePower);
     this.mains = mains;
@@ -30,8 +28,7 @@ class ThreePhaseRectifier extends PowerSupply {
   }
   static final rectifierRecipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return rectifierRecipe.get(() -> new ComponentType(
-      "machinekit.power.three-phase-rectifier",
+    return rectifierRecipe.get(() -> new ComponentType("machinekit.power.three-phase-rectifier",
       [
         ComponentRecipeSupport.scalar("lineVoltage", 400, 0.001),
         ComponentRecipeSupport.scalar("frequency", 50, 0.001),
@@ -42,52 +39,36 @@ class ThreePhaseRectifier extends PowerSupply {
         ComponentRecipeSupport.length("depth", 100),
         ComponentRecipeSupport.scalar("regenerativePower", 8000, 0)
       ],
-      v -> new ThreePhaseRectifier(
-        new AcMains(ThreePhase, new AcRmsVoltage(v.number("lineVoltage")), v.number("frequency")),
-        new DcCurrent(v.number("current")),
-        v.integer("outlets"),
-        v.number("width"),
-        v.number("height"),
-        v.number("depth"),
-        v.number("regenerativePower")
-      )
-    ).numbered(v -> 'RECT-ASSUMED-${Dimension.format(v.number("lineVoltage"))}V-'
+      v -> new ThreePhaseRectifier(new AcMains(ThreePhase, new AcRmsVoltage(v.number("lineVoltage")),
+      v.number("frequency")),
+      new DcCurrent(v.number("current")),
+      v.integer("outlets"),
+      v.number("width"),
+      v.number("height"),
+      v.number("depth"),
+      v.number("regenerativePower"))).numbered(v -> 'RECT-ASSUMED-${Dimension.format(v.number("lineVoltage"))}V-'
       + '${Dimension.format(v.number("frequency"))}HZ-${Dimension.format(v.number("current"))}A-'
       + '${v.integer("outlets")}O-${Dimension.format(v.number("regenerativePower"))}W')
       .procured(_ -> Buy(null, null, null)).requiring(v -> {
         var req = machinekit.component.Procurement.ProcurementCodec.requirement;
-        return [req("lineVoltage", "V", null, null, v.number("lineVoltage")),
-          req("frequency", "Hz", null, null, v.number("frequency")), req("current", "A", v.number("current")),
-          req("outlets", "count", v.integer("outlets")), req("regenerativePower", "W", v.number("regenerativePower"))];
+        return [
+          req("lineVoltage", "V", null, null, v.number("lineVoltage")),
+          req("frequency", "Hz", null, null, v.number("frequency")),
+          req("current", "A", v.number("current")),
+          req("outlets", "count", v.integer("outlets")),
+          req("regenerativePower", "W", v.number("regenerativePower"))
+        ];
       }));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber(
-    "lineVoltage",
-    mains.rmsVoltage.volts()
-  ).setNumber(
-    "frequency",
-    mains.frequencyHz
-  ).setNumber(
-    "current",
-    current.amps()
-  ).setInteger(
-    "outlets",
-    outlets
-  ).setNumber(
-    "width",
-    width
-  ).setNumber(
-    "height",
-    height
-  ).setNumber(
-    "depth",
-    depth
-  ).setNumber(
-    "regenerativePower",
-    regenerativePower
-  ).setToken(
-    "material",
-    materialSpec()
-  );
+  override public function values():ComponentValues return new ComponentValues().setNumber("lineVoltage",
+    mains.rmsVoltage.volts()).setNumber("frequency",
+    mains.frequencyHz).setNumber("current",
+    current.amps()).setInteger("outlets",
+    outlets).setNumber("width",
+    width).setNumber("height",
+    height).setNumber("depth",
+    depth).setNumber("regenerativePower",
+    regenerativePower).setToken("material",
+    materialSpec());
 }

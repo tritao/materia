@@ -17,16 +17,14 @@ class TopologyReferenceUpdate {
   public final candidates:Array<TopologyFingerprint>;
   public var published(default, null):Bool;
 
-  public function new(
-    reference:TopologyReference,
-    current:Null<Shape>,
-    fingerprint:TopologyFingerprint,
-    state:ReferenceState,
-    fallbackAmbiguous:Bool,
-    skipped:Bool = false,
-    ?method:ResolutionMethod,
-    ?candidates:Array<TopologyFingerprint>
-  ) {
+  public function new(reference:TopologyReference,
+      current:Null<Shape>,
+      fingerprint:TopologyFingerprint,
+      state:ReferenceState,
+      fallbackAmbiguous:Bool,
+      skipped:Bool = false,
+      ?method:ResolutionMethod,
+      ?candidates:Array<TopologyFingerprint>) {
     this.reference = reference;
     this.current = current;
     this.fingerprint = fingerprint;

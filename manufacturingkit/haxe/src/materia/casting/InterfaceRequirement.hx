@@ -63,8 +63,7 @@ class InterfaceRequirements {
     var result:Array<InterfaceRequirement> = [];
     var seen:Map<String, Bool> = [];
     for (row in rows) {
-      CastingFeatureCodec.fields(
-        row,
+      CastingFeatureCodec.fields(row,
         [
           "id",
           "geometry",
@@ -75,8 +74,7 @@ class InterfaceRequirements {
           "positionToleranceMm",
           "datumReference",
           "relationshipIds"
-        ]
-      );
+        ]);
       var id = CastingRecordCodec.string(row, "id");
       CastingFeatureCodec.identifier(id);
       if (seen.exists(id)) throw "Duplicate interface requirement: " + id;
@@ -142,8 +140,7 @@ class InterfaceRequirements {
     return result;
   }
 
-  public static function records(requirements:Array<InterfaceRequirement
-    >):Array<Dynamic> return rawRecords(copy(requirements));
+  public static function records(requirements:Array<InterfaceRequirement>):Array<Dynamic> return rawRecords(copy(requirements));
 
   static function rawRecords(requirements:Array<InterfaceRequirement>):Array<Dynamic> {
     var result:Array<Dynamic> = [];
@@ -161,8 +158,7 @@ class InterfaceRequirements {
     return result;
   }
 
-  public static function copy(rows:Array<InterfaceRequirement
-    >):Array<InterfaceRequirement> return snapshot(rawRecords(rows));
+  public static function copy(rows:Array<InterfaceRequirement>):Array<InterfaceRequirement> return snapshot(rawRecords(rows));
 
   /** Remaining combined fixture/casting/metrology budget; no geometric use. */
   public static function fixtureBudgetMm(r:InterfaceRequirement):Null<Float> return switch r.finishingProcessErrorMm {

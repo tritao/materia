@@ -10,13 +10,11 @@ class SheetEvaluation {
   final walls:Array<Wall>;
   final bends:Array<Bend>;
   final thickness:Float;
-  public function new(
-    frames:Map<Int, Location>,
-    zones:Map<Int, BendZone>,
-    walls:Array<Wall>,
-    bends:Array<Bend>,
-    thickness:Float
-  ) {
+  public function new(frames:Map<Int, Location>,
+      zones:Map<Int, BendZone>,
+      walls:Array<Wall>,
+      bends:Array<Bend>,
+      thickness:Float) {
     this.frames = frames;
     this.zones = zones;
     this.walls = walls.copy();
@@ -72,11 +70,10 @@ class SheetEvaluation {
           if (candidate > 0 && candidate < Math.abs(zone.angle)) fractions.push(candidate / Math.abs(zone.angle));
         }
       }
-      for (f in fractions) for (y in [0.0, zone.width]) for (depth in [0.0, zone.thickness]) result.include(zone.point(
-        f,
+      for (f in fractions) for (y in [0.0, zone.width]) for (depth in [0.0, zone.thickness])
+        result.include(zone.point(f,
         y,
-        depth
-      ));
+        depth));
     }
     return result;
   }

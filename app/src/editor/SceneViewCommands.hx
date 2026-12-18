@@ -60,8 +60,11 @@ import haxeon.ui.core.UiEvent.UiModifier;
       {id: "scene.toggle-sensors", label: "Sensors", setting: AppSettings.SENSOR_MOUNTS},
       {id: "scene.toggle-sensor-readings", label: "Sensor readings", setting: AppSettings.SENSOR_READINGS},
       {id: "scene.toggle-link-frames", label: "Link frames", setting: AppSettings.LINK_FRAMES},
-      {id: "scene.toggle-annotations-through-geometry", label: "Show annotations through geometry",
-        setting: AppSettings.ANNOTATIONS_THROUGH_GEOMETRY}
+      {
+        id: "scene.toggle-annotations-through-geometry",
+        label: "Show annotations through geometry",
+        setting: AppSettings.ANNOTATIONS_THROUGH_GEOMETRY
+      }
     ]) {
       var setting = entry.setting;
       app.commands.register(new Command(entry.id, entry.label, function() {
@@ -119,15 +122,13 @@ import haxeon.ui.core.UiEvent.UiModifier;
       && app.perspectiveViewport.supportsSamples(samples), function() return app.antialiasing == samples));
   }
 
-  static function registerNudgeCommand(
-    app:ReferenceEditorApp,
-    id:String,
-    label:String,
-    key:UiKey,
-    modifiers:UiModifier,
-    deltaX:Float,
-    deltaY:Float
-  ):Void {
+  static function registerNudgeCommand(app:ReferenceEditorApp,
+      id:String,
+      label:String,
+      key:UiKey,
+      modifiers:UiModifier,
+      deltaX:Float,
+      deltaY:Float):Void {
     app.commands.register(new Command(id, label, function() {
       app.scene.nudgeSelected(deltaX, deltaY);
 

@@ -74,7 +74,7 @@ class DetailTexture {
    * radius at its start and far end and `slant` its length along the surface, all millimetres, so marks keep their size.
    */
   public static function graduation(divisions:Int,
-    every:Int, radius:Float, radiusEnd:Float, slant:Float, normal:Bool):DetailImage {
+      every:Int, radius:Float, radiusEnd:Float, slant:Float, normal:Bool):DetailImage {
     var width = SCALE_WIDTH, height = SCALE_HEIGHT;
     var ink = [for (_ in 0...width * height) 0.0];
     var perMmV = height / slant;
@@ -99,16 +99,14 @@ class DetailTexture {
           if (strokes == null) continue;
           var left = index * (StrokeText.CELL_WIDTH + StrokeText.GAP) * scale - total / 2;
           for (points in strokes) {
-            for (i in 0...Std.int(points.length / 2) - 1) stroke(
-              ink,
+            for (i in 0...Std.int(points.length / 2) - 1) stroke(ink,
               width,
               height,
               centre + (left + points[2 * i] * scale) * u,
               baseV + points[2 * i + 1] * scale * perMmV,
               centre + (left + points[2 * i + 2] * scale) * u,
               baseV + points[2 * i + 3] * scale * perMmV,
-              halfWidth
-            );
+              halfWidth);
           }
         }
         k += every;
@@ -121,7 +119,8 @@ class DetailTexture {
         // Engraved: the surface falls where there is ink, so its slope follows the ink's gradient.
         var left = ink[y * width + (x + width - 1) % width], right = ink[y * width + (x + 1) % width];
         var up = ink[Std.int(Math.max(0,
-          y - 1)) * width + x], down = ink[Std.int(Math.min(height - 1, y + 1)) * width + x];
+          y - 1)) * width + x],
+          down = ink[Std.int(Math.min(height - 1, y + 1)) * width + x];
         var nx = (right - left) * 0.8, ny = (down - up) * 0.8, length = Math.sqrt(nx * nx + ny * ny + 1.0);
         base.set(offset, channel(nx / length));
         base.set(offset + 1, channel(ny / length));
@@ -139,7 +138,7 @@ class DetailTexture {
 
   /** Draws a capsule from (x0, y0) to (x1, y1) of half width `half` texels into `ink`, wrapping round in x. */
   static function stroke(ink:Array<Float>,
-    width:Int, height:Int, x0:Float, y0:Float, x1:Float, y1:Float, half:Float):Void {
+      width:Int, height:Int, x0:Float, y0:Float, x1:Float, y1:Float, half:Float):Void {
     var minX = Std.int(Math.floor(Math.min(x0, x1) - half - 1)), maxX = Std.int(Math.ceil(Math.max(x0, x1) + half + 1));
     var minY = Std.int(Math.max(0, Math.floor(Math.min(y0, y1) - half - 1)));
     var maxY = Std.int(Math.min(height - 1, Math.ceil(Math.max(y0, y1) + half + 1)));
@@ -182,10 +181,8 @@ class DetailTexture {
         }
         var out = target.offset + (y * target.w + x) * 4;
         // The mean vector is kept, with the variance of the finer levels, so the shader can filter roughness from its length.
-        for (axis in 0...3) result.set(
-          out + axis,
-          normal ? channel(value[axis] / samples) : Std.int(Math.round(value[axis] / samples))
-        );
+        for (axis in 0...3) result.set(out + axis,
+          normal ? channel(value[axis] / samples) : Std.int(Math.round(value[axis] / samples)));
         result.set(out + 3, 255);
       }
     }

@@ -42,13 +42,11 @@ class ToolingPackageManifest {
     return hex.toString();
   }
 
-  public static function write(
-    dir:String,
-    f:FabricationPlan,
-    checks:Array<ToolingValidation>,
-    plan:CastingMoldPlan,
-    ?process:CastingProcessSpec
-  ):Void {
+  public static function write(dir:String,
+      f:FabricationPlan,
+      checks:Array<ToolingValidation>,
+      plan:CastingMoldPlan,
+      ?process:CastingProcessSpec):Void {
     var records:Array<ToolingArtifact> = [];
     function visit(relative:String):Void {
       var names = sys.FileSystem.readDirectory(dir + (relative == "" ? "" : "/" + relative));
@@ -114,25 +112,18 @@ class ToolingPackageManifest {
 
   /** Presentation only: collect typed unresolved values and their existing Pending
 	 * dependencies. This does not rerun checks or change their status/readiness. */
-  public static function missingInputs(
-    plan:CastingMoldPlan,
-    f:FabricationPlan,
-    checks:Array<ToolingValidation>,
-    ?process:CastingProcessSpec
-  ):Array<MissingToolingInput> {
+  public static function missingInputs(plan:CastingMoldPlan,
+      f:FabricationPlan,
+      checks:Array<ToolingValidation>,
+      ?process:CastingProcessSpec):Array<MissingToolingInput> {
     var groups:Map<String, MissingToolingInput> = [];
     function add(reason:String, prefixes:Array<String>, artifacts:Array<String>, ?owner:String, ?suffix:String):Void {
       var blocked = checks.filter(check -> check.status == Pending
-        && (owner == null || check.affectedIds.indexOf(owner) >= 0) && (suffix == null || StringTools.endsWith(
-          check.rule,
-          suffix
-        )) && prefixes.filter(prefix -> check.rule == prefix || (StringTools.endsWith(
-          prefix,
-          "."
-        ) && StringTools.startsWith(
-          check.rule,
-          prefix
-        ))).length > 0);
+        && (owner == null || check.affectedIds.indexOf(owner) >= 0)
+        && (suffix == null || StringTools.endsWith(check.rule,
+        suffix)) && prefixes.filter(prefix -> check.rule == prefix || (StringTools.endsWith(prefix,
+        ".") && StringTools.startsWith(check.rule,
+        prefix))).length > 0);
       if (blocked.length == 0) return;
       var group = groups.get(reason);
       if (group == null) {
@@ -158,30 +149,24 @@ class ToolingPackageManifest {
     }
     var insertFiles = ["insert-manufacturing", "insert-", "fixture-", "datum-", "fabrication-validation.json"];
     var input = plan.document.input;
-    for (requirement in input.interfaces) number(
-      requirement.finishingProcessErrorMm,
+    for (requirement in input.interfaces) number(requirement.finishingProcessErrorMm,
       ["tooling.fixture.budget." + input.id + "." + requirement.id],
       insertFiles,
-      input.id
-    );
+      input.id);
     for (insert in input.inserts) {
-      for (requirement in insert.interfaces) number(
-        requirement.finishingProcessErrorMm,
+      for (requirement in insert.interfaces) number(requirement.finishingProcessErrorMm,
         ["tooling.fixture.budget." + insert.id + "." + requirement.id],
         insertFiles,
-        insert.id
-      );
+        insert.id);
       switch insert.origin {
         case Fabricated(manufacturing):
           text(manufacturing.processReference, ["fabrication.insert.plan."], insertFiles, insert.id);
           switch manufacturing.blank {
             case Unselected:
-              add(
-                "Insert blank stock and part-to-stock placement",
+              add("Insert blank stock and part-to-stock placement",
                 ["fabrication.insert.blank."],
                 insertFiles,
-                insert.id
-              );
+                insert.id);
             case Stock(_, _, _):
           }
           for (mount in manufacturing.mountingRequirements) {
@@ -197,31 +182,26 @@ class ToolingPackageManifest {
               b.machiningErrorMm,
               b.pitchAccumulationMm,
               b.requiredMarginMm
-            ]) number(
-              value,
+            ]) number(value,
               rules,
               insertFiles,
-              insert.id
-            );
+              insert.id);
           }
         case Catalogue(product):
-          if (product.geometryBasis == NominalStudy) add(
-            "Verified catalogue insert geometry: " + product.manufacturer + " " + product.reference,
-            ["tooling.insert."],
-            insertFiles,
-            insert.id
-          );
+          if (product.geometryBasis == NominalStudy)
+            add("Verified catalogue insert geometry: " + product.manufacturer + " " + product.reference,
+              ["tooling.insert."],
+              insertFiles,
+              insert.id);
       }
       switch insert.anchorage {
         case Bolted(_, anchors):
           for (anchor in anchors) switch anchor.locking {
             case RetainingCompound(reference):
-              text(
-                reference,
+              text(reference,
                 ["tooling.insert.anchorage." + insert.id + "." + anchor.id + ".locking"],
                 ["insert-anchorage", "fabrication-validation.json"],
-                insert.id
-              );
+                insert.id);
             case Shoulder:
           }
         case Undeclared, CatalogueRetention:
@@ -236,20 +216,16 @@ class ToolingPackageManifest {
         number(metrology.uncertaintyMm, rule, ["replication-", "interface-", "fabrication-validation.json"]);
       }
     }
-    if (f.spec.mixBearingStressMPa == null) add(
-      "Cured mix bearing strength",
+    if (f.spec.mixBearingStressMPa == null) add("Cured mix bearing strength",
       ["tooling.insert.anchorage."],
       ["insert-anchorage", "fabrication-validation.json"],
       null,
-      ".capacity.bearing"
-    );
-    if (f.spec.mixTensileStrengthMPa == null) add(
-      "Cured mix tensile strength",
+      ".capacity.bearing");
+    if (f.spec.mixTensileStrengthMPa == null) add("Cured mix tensile strength",
       ["tooling.insert.anchorage."],
       ["insert-anchorage", "fabrication-validation.json"],
       null,
-      ".capacity.cone"
-    );
+      ".capacity.cone");
     if (process != null) {
       var compoundRules = ["process.compound."];
       var processFiles = ["pour-", "process-", "castability-", "fabrication-validation.json"];
@@ -260,48 +236,33 @@ class ToolingPackageManifest {
           add(reason, compoundRules, processFiles);
         case Section(_), Layer(_):
       }
-      if (process.mixComposition == null) add(
-        "Mix ingredients and weight fractions",
+      if (process.mixComposition == null) add("Mix ingredients and weight fractions",
         ["process.pour.mix-quantities"],
-        processFiles
-      );
-      if (process.mixer == null) add(
-        "Mixer capacity, mixing/transfer times and working time",
+        processFiles);
+      if (process.mixer == null) add("Mixer capacity, mixing/transfer times and working time",
         ["process.pour.batch-schedule"],
-        processFiles
-      );
-      if (process.maximumAirEscapeWidthMm == null) add(
-        "Permitted air-escape width",
+        processFiles);
+      if (process.maximumAirEscapeWidthMm == null) add("Permitted air-escape width",
         ["process.fill.air-escape-width"],
-        ["fill-", "fabrication-validation.json"]
-      );
+        ["fill-", "fabrication-validation.json"]);
     }
     // Existing physical-evidence checks have named dependencies, not guessed
     // values or reflected nullable field names. Source changes stay separate.
-    add(
-      "Machine, measured tools, fixtures and work-coordinate qualification",
+    add("Machine, measured tools, fixtures and work-coordinate qualification",
       ["fabrication.cam.", "fabrication.fixture-machining."],
-      ["cam-", ".ngc", "machining-instructions.md"]
-    );
-    add(
-      "Board/grip, pocket-jig, machining and contact-face sealing trial",
+      ["cam-", ".ngc", "machining-instructions.md"]);
+    add("Board/grip, pocket-jig, machining and contact-face sealing trial",
       ["fabrication.former-machining."],
-      ["former-", "machining-instructions.md"]
-    );
-    add(
-      "Compaction method and measured peak pressure",
+      ["former-", "machining-instructions.md"]);
+    add("Compaction method and measured peak pressure",
       ["fabrication.loads.compaction", "anchorage-compaction"],
-      ["load-", "fabrication-validation.json"]
-    );
-    add(
-      "Insert anchorage pull-out/shear coupon",
+      ["load-", "fabrication-validation.json"]);
+    add("Insert anchorage pull-out/shear coupon",
       ["tooling.insert.anchorage."],
       ["insert-anchorage", "fabrication-validation.json"],
       null,
-      ".capacity"
-    );
-    add(
-      "Closure, brace, restraint and support load-path capacity evidence",
+      ".capacity");
+    add("Closure, brace, restraint and support load-path capacity evidence",
       [
         "fabrication.braces",
         "fabrication.fasteners",
@@ -310,38 +271,25 @@ class ToolingPackageManifest {
         "fabrication.support-loadpath.",
         "closure-loads"
       ],
-      ["load-", "hardware", "fabrication-validation.json"]
-    );
-    add(
-      "Resin, EPS, adhesive and release-system compatibility evidence",
+      ["load-", "hardware", "fabrication-validation.json"]);
+    add("Resin, EPS, adhesive and release-system compatibility evidence",
       ["fabrication.materials.compatibility", "materials-process"],
-      ["material", "fabrication-validation.json"]
-    );
-    add(
-      "Insert inspection results and drawing release",
+      ["material", "fabrication-validation.json"]);
+    add("Insert inspection results and drawing release",
       ["fabrication.insert.inspection.", "fabrication.insert.final-inspection.", "fabrication.insert.drawing."],
-      insertFiles
-    );
-    add(
-      "Datum accuracy, fixing, hole protection and post-cure removal evidence",
+      insertFiles);
+    add("Datum accuracy, fixing, hole protection and post-cure removal evidence",
       ["tooling.fixture.attachment.", "insert-fixtures"],
-      insertFiles
-    );
-    for (unit in plan.coreUnits) add(
-      "EPS breakup and extraction trial",
+      insertFiles);
+    for (unit in plan.coreUnits) add("EPS breakup and extraction trial",
       ["process.castability.release." + unit.featureId],
-      ["core-", "castability-", "fabrication-validation.json"]
-    );
-    add(
-      "Handling equipment, measured mass/CoM and flip procedure",
+      ["core-", "castability-", "fabrication-validation.json"]);
+    add("Handling equipment, measured mass/CoM and flip procedure",
       ["tooling.handling.flip"],
-      ["handling", "fabrication-validation.json"]
-    );
-    add(
-      "Native reconstruction and sequence review",
+      ["handling", "fabrication-validation.json"]);
+    add("Native reconstruction and sequence review",
       ["fabrication.geometry-and-sequence"],
-      ["fabrication-validation.json"]
-    );
+      ["fabrication-validation.json"]);
     var result = [for (group in groups) group];
     for (group in result) {
       group.checks.sort(Reflect.compare);
@@ -389,24 +337,19 @@ class ToolingPackageManifest {
     return result;
   }
 
-  public static function statusText(
-    checks:Array<ToolingValidation>,
-    missing:Array<MissingToolingInput>,
-    files:Array<String>
-  ):String {
+  public static function statusText(checks:Array<ToolingValidation>,
+      missing:Array<MissingToolingInput>,
+      files:Array<String>):String {
     var output = new StringBuf(), covered:Map<String, Bool> = [];
     output.add("## Missing inputs and evidence\n\n");
-    output
-      .add("These inputs block qualification and release of the linked review artifacts. Rule selectors below summarize the instance IDs in [the detailed report](fabrication-validation.json); no instance record or check status is removed.\n\n");
+    output.add("These inputs block qualification and release of the linked review artifacts. Rule selectors below summarize the instance IDs in [the detailed report](fabrication-validation.json); no instance record or check status is removed.\n\n");
     if (missing.length == 0) output.add("No unresolved inputs block the recorded checks.\n\n");
     for (input in missing) {
       output.add("- **" + markdown(input.reason) + "**\n");
       output.add("  Blocks checks: " + selectors(input.checks).join(", ") + ".\n");
       var artifacts = files.filter(file -> input.artifacts.filter(prefix -> StringTools.startsWith(file,
-        prefix) || StringTools.endsWith(
-          file,
-          prefix
-        )).length > 0);
+        prefix) || StringTools.endsWith(file,
+        prefix)).length > 0);
       artifacts.sort(Reflect.compare);
       var links = artifacts.length <= 4 ? [for (file in artifacts) "[" + file + "](" + file + ")"].join(", ")
         : artifacts.length + " files in [the inventory](manifest.json), selected by "
@@ -422,8 +365,7 @@ class ToolingPackageManifest {
       == Unsupported).length + " Unsupported / " + checks.filter(row -> row.status == Fail).length + " Fail.\n\n");
     for (check in checks) if (check.status
       == Fail) output.add("- **Fail** `" + check.rule + "`: " + markdown(check.message) + "\n");
-    output
-      .add("\nSource actions and other unresolved checks remain in [the detailed report](fabrication-validation.json). They are not replaced by the input summary.\n\n");
+    output.add("\nSource actions and other unresolved checks remain in [the detailed report](fabrication-validation.json). They are not replaced by the input summary.\n\n");
     for (status in [Pending, Unsupported]) {
       var ids = [for (check in checks) if (check.status == status && !covered.exists(check.rule)) check.rule];
       if (ids.length > 0) output.add("- " + status + ": " + selectors(ids).join(", ") + ".\n");
@@ -453,43 +395,37 @@ class ToolingPackageManifest {
         if (!Std.isOfType(entry, String)) throw "Invalid tooling validation text";
         var text:String = cast entry;
         text;
-      }
-      ];
+      }];
     }
     for (row in rows) {
-      materia.casting.CastingFeatureCodec.fields(
-        row,
-        ["rule", "affectedIds", "status", "severity", "message", "evidence"]
-      );
+      materia.casting.CastingFeatureCodec.fields(row,
+        ["rule", "affectedIds", "status", "severity", "message", "evidence"]);
       var status:materia.tooling.ToolingDiagnostic.ToolingCheckStatus =
-        switch materia.casting.CastingRecordCodec.string(
-          row,
-          "status"
-        ) {
-        case "pass":
-          materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass;
-        case "pending":
-          materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending;
-        case "fail":
-          materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail;
-        case "unsupported":
-          materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported;
-        default:
-          throw "Invalid tooling validation status";
-      };
-      var severity:materia.tooling.ToolingDiagnostic.ToolingSeverity = switch materia.casting.CastingRecordCodec.string(
-        row,
-        "severity"
-      ) {
-        case "info":
-          materia.tooling.ToolingDiagnostic.ToolingSeverity.Info;
-        case "warning":
-          materia.tooling.ToolingDiagnostic.ToolingSeverity.Warning;
-        case "error":
-          materia.tooling.ToolingDiagnostic.ToolingSeverity.Error;
-        default:
-          throw "Invalid tooling validation severity";
-      };
+        switch materia.casting.CastingRecordCodec.string(row,
+        "status") {
+          case "pass":
+            materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass;
+          case "pending":
+            materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending;
+          case "fail":
+            materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail;
+          case "unsupported":
+            materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported;
+          default:
+            throw "Invalid tooling validation status";
+        };
+      var severity:materia.tooling.ToolingDiagnostic.ToolingSeverity =
+        switch materia.casting.CastingRecordCodec.string(row,
+        "severity") {
+          case "info":
+            materia.tooling.ToolingDiagnostic.ToolingSeverity.Info;
+          case "warning":
+            materia.tooling.ToolingDiagnostic.ToolingSeverity.Warning;
+          case "error":
+            materia.tooling.ToolingDiagnostic.ToolingSeverity.Error;
+          default:
+            throw "Invalid tooling validation severity";
+        };
       var check:ToolingValidation = {
         rule: materia.casting.CastingRecordCodec.string(row, "rule"),
         affectedIds: strings(Reflect.field(row, "affectedIds")),
@@ -526,10 +462,9 @@ class ToolingPackageManifest {
     var files:Array<Dynamic> = cast manifest.files, previous = "";
     for (file in files) {
       var name:String = file.path;
-      if (name == null || name.length == 0 || name.indexOf("\\") >= 0 || name == "manifest.json" || Reflect.compare(
-        previous,
-        name
-      ) >= 0) throw "Invalid tooling manifest path/order";
+      if (name == null || name.length == 0 || name.indexOf("\\") >= 0 || name == "manifest.json"
+        || Reflect.compare(previous,
+        name) >= 0) throw "Invalid tooling manifest path/order";
       for (part in name.split("/")) if (part == ""
         || part == "." || part == "..") throw "Invalid tooling manifest path";
       previous = name;

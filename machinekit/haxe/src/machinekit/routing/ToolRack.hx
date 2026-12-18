@@ -34,7 +34,14 @@ class ToolRack extends AssumedCatalogComponent {
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.routing.tool-rack", inputs(), v -> new ToolRack(v))
-      .numbered(_ -> "ROUTER-TOOL-RACK").procured(_ -> Buy(null, null, null)).requiringInputs(["pitch", "depth", "height"], ["pockets", "coverStroke"], []));
+      .numbered(_ -> "ROUTER-TOOL-RACK").procured(_ -> Buy(null, null, null)).requiringInputs([
+        "pitch",
+        "depth",
+        "height"
+      ], [
+        "pockets",
+        "coverStroke"
+      ], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function geometry(detail:ComponentDetail = Preview):Part {
@@ -45,20 +52,18 @@ class ToolRack extends AssumedCatalogComponent {
     blank.close();
     return Solids.cut(outer, [Solids.named(bore, "hollow-section")]);
   }
-  public function coverCylinder():machinekit
-    .pneumatic.PneumaticCylinder return new machinekit.pneumatic.PneumaticCylinder(
-      "ISO6432",
-      n("coverBore"),
-      n("coverStroke"),
-      200
-    );
+  public function coverCylinder():machinekit.pneumatic.PneumaticCylinder return new machinekit.pneumatic
+    .PneumaticCylinder("ISO6432",
+    n("coverBore"),
+    n("coverStroke"),
+    200);
   public function pocketFrame(index:Int):materia.assembly.AssemblyRecord.AssemblyFrame {
     require(index >= 0 && index < parameterCount("pockets"), "pocket index outside rack");
     return F.axial((index - (parameterCount("pockets") - 1) / 2) * n("pitch"), 0, n("forkHeight"));
   }
   override public function io():MachineIo return {
     inputs: ["cover_open",
-    "cover_closed"].concat([for (i in 0...parameterCount("pockets")) "pocket" + (i + 1) + "_occupied"]),
+      "cover_closed"].concat([for (i in 0...parameterCount("pockets")) "pocket" + (i + 1) + "_occupied"]),
     outputs: ["cover"],
     analogOutputs: []
   };

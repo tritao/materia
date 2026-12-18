@@ -44,18 +44,16 @@ class Navigation {
    */
   var positionReached = false;
   var trajectoryElapsedSeconds:Float = 0.0;
-  var commandFilter:Null<Twist2 -> Twist2> = null;
+  var commandFilter:Null<Twist2->Twist2> = null;
 
-  public function new(
-    base:MobileBase,
-    localization:Localization,
-    ?lookaheadDistance:Float = 0.5,
-    ?cruiseSpeed:Float = 0.5,
-    ?maxAngularSpeed:Float = 1.0,
-    ?allowReverse:Bool = true,
-    ?lookaheadTime:Float = 0.0,
-    ?maxLateralAcceleration:Float = 1.0
-  ) {
+  public function new(base:MobileBase,
+      localization:Localization,
+      ?lookaheadDistance:Float = 0.5,
+      ?cruiseSpeed:Float = 0.5,
+      ?maxAngularSpeed:Float = 1.0,
+      ?allowReverse:Bool = true,
+      ?lookaheadTime:Float = 0.0,
+      ?maxLateralAcceleration:Float = 1.0) {
     if (base == null || localization == null || !Math.isFinite(lookaheadDistance)
       || lookaheadDistance <= 0.0 || !Math.isFinite(cruiseSpeed) || cruiseSpeed <= 0.0
       || !Math.isFinite(maxAngularSpeed) || maxAngularSpeed <= 0.0 || !Math.isFinite(lookaheadTime)
@@ -76,7 +74,7 @@ class Navigation {
    * default goal. Use startDistance to resume on a path after its first pose.
    */
   public function follow(path:Path,
-    ?goal:NavigationGoal, ?speedLimits:Array<PathSpeedLimit>, ?startDistance:Float):Void {
+      ?goal:NavigationGoal, ?speedLimits:Array<PathSpeedLimit>, ?startDistance:Float):Void {
     if (path == null) throw "Navigation.follow requires a path";
     if (startDistance != null && (!Math.isFinite(startDistance) || startDistance < 0.0
       || startDistance > path.length)) throw "Navigation start distance must be finite and lie on the path";
@@ -105,11 +103,10 @@ class Navigation {
     currentGoal = target;
     progressDistance = initialProgress;
     positionReached = false;
-    lastProjectionPose = initialEstimate == null || initialEstimate.referenceFrame != path.frameId ? null : new Pose2(
-      initialEstimate.pose.x,
+    lastProjectionPose = initialEstimate == null
+      || initialEstimate.referenceFrame != path.frameId ? null : new Pose2(initialEstimate.pose.x,
       initialEstimate.pose.y,
-      initialEstimate.pose.yaw
-    );
+      initialEstimate.pose.yaw);
     crossTrackError = 0.0;
     commandedLinearSpeed = 0.0;
     status = Following;
@@ -157,8 +154,7 @@ class Navigation {
         true;
       case _:
         false;
-    }
-    ) return fail("Localization quality is invalid");
+    }) return fail("Localization quality is invalid");
     var goal:NavigationGoal = cast currentGoal;
     var frameId:String;
     if (currentTrajectory != null) frameId = currentTrajectory.frameId;
@@ -193,7 +189,8 @@ class Navigation {
       var trajectory:Trajectory = cast currentTrajectory;
       if (goalDistance <= goal.positionTolerance && trajectoryElapsedSeconds >= trajectory.durationSeconds) {
         if (!base.driveModel
-          .supportsInPlaceRotation()) return fail("Drive model cannot align final heading in place; include a final approach in the path");
+          .supportsInPlaceRotation())
+          return fail("Drive model cannot align final heading in place; include a final approach in the path");
         var angular = headingError * 2.0;
         if (angular > maxAngularSpeed) angular = maxAngularSpeed;
         if (angular < -maxAngularSpeed) angular = -maxAngularSpeed;
@@ -204,7 +201,8 @@ class Navigation {
 
     if (positionReached) {
       if (!base.driveModel
-        .supportsInPlaceRotation()) return fail("Drive model cannot align final heading in place; include a final approach in the path");
+        .supportsInPlaceRotation())
+        return fail("Drive model cannot align final heading in place; include a final approach in the path");
       var angular = headingError * 2.0;
       if (angular > maxAngularSpeed) angular = maxAngularSpeed;
       if (angular < -maxAngularSpeed) angular = -maxAngularSpeed;
@@ -216,10 +214,9 @@ class Navigation {
       var start = path.start();
       var startX = state.pose.x - start.x;
       var startY = state.pose.y - start.y;
-      if (Math.pow(startX * startX + startY * startY, 0.5) > lookaheadDistance) progressDistance = path.project(
-        state.pose,
-        0.0
-      ).distanceAlongPath;
+      if (Math.pow(startX * startX + startY * startY, 0.5) > lookaheadDistance) progressDistance =
+        path.project(state.pose,
+        0.0).distanceAlongPath;
     }
     var maxProgressAdvance = 0.05;
     if (lastProjectionPose != null) {
@@ -236,10 +233,8 @@ class Navigation {
     crossTrackError = projection.crossTrackError;
     var lookahead = Math.max(lookaheadDistance, Math.abs(commandedLinearSpeed) * lookaheadTime);
     var atPathEnd = progressDistance >= path.length - 1e-9;
-    var target = atPathEnd && goalDistance > goal.positionTolerance ? goal.pose : path.poseAt(Math.min(
-      path.length,
-      progressDistance + lookahead
-    ));
+    var target = atPathEnd && goalDistance > goal.positionTolerance ? goal.pose : path.poseAt(Math.min(path.length,
+      progressDistance + lookahead));
     var localTarget = target.relativeTo(state.pose);
     var distanceSquared = localTarget.x * localTarget.x + localTarget.y * localTarget.y;
     if (distanceSquared < 1e-9) return fail("Path lookahead collapsed at the robot pose");
@@ -253,7 +248,8 @@ class Navigation {
       // error that a differential base can close by turning and driving
       // forward. Reserve the overshoot rejection for the final path corridor.
       if (!allowReverse && (Math.abs(crossTrackError) <= goal.positionTolerance || !base.driveModel
-        .supportsInPlaceRotation())) return fail('Navigation passed the path end and reverse motion is disabled; pose=(${state.pose.x}, ${state.pose.y}, ${state.pose.yaw}), goalDistance=$goalDistance, localTarget=(${localTarget.x}, ${localTarget.y}), tangent=${projection.tangentYaw}, crossTrack=$crossTrackError, speed=$commandedLinearSpeed');
+        .supportsInPlaceRotation()))
+        return fail('Navigation passed the path end and reverse motion is disabled; pose=(${state.pose.x}, ${state.pose.y}, ${state.pose.yaw}), goalDistance=$goalDistance, localTarget=(${localTarget.x}, ${localTarget.y}), tangent=${projection.tangentYaw}, crossTrack=$crossTrackError, speed=$commandedLinearSpeed');
       if (allowReverse) direction = -1.0;
     }
     // Brake to stop at the goal itself, not at the edge of its tolerance: the base keeps rolling while
@@ -268,20 +264,16 @@ class Navigation {
       return command(new Twist2(0.0, turn), durationSeconds);
     }
     var remainingDistance = atPathEnd ? goalDistance : Math.min(path.length - progressDistance, goalDistance);
-    var speed = Math.min(
-      Math.min(cruiseSpeed, base.motionLimits.maxLinearSpeed),
-      Math.pow(2.0 * base.motionLimits.maxLinearAcceleration * remainingDistance, 0.5)
-    );
+    var speed = Math.min(Math.min(cruiseSpeed, base.motionLimits.maxLinearSpeed),
+      Math.pow(2.0 * base.motionLimits.maxLinearAcceleration * remainingDistance, 0.5));
     for (limit in currentSpeedLimits) {
       if (progressDistance >= limit.startDistanceMeters - 1e-9 && progressDistance <= limit.endDistanceMeters + 1e-9) {
         speed = Math.min(speed, limit.maximumSpeedMetersPerSecond);
       } else if (progressDistance < limit.startDistanceMeters) {
         var distanceToLimit = limit.startDistanceMeters - progressDistance;
-        var brakingSpeed = Math.pow(
-          limit.maximumSpeedMetersPerSecond
+        var brakingSpeed = Math.pow(limit.maximumSpeedMetersPerSecond
           * limit.maximumSpeedMetersPerSecond + 2.0 * base.motionLimits.maxLinearAcceleration * distanceToLimit,
-          0.5
-        );
+          0.5);
         speed = Math.min(speed, brakingSpeed);
       }
     }
@@ -307,7 +299,7 @@ class Navigation {
   }
 
   /** Installs a final command filter used by operational motion guards. */
-  public function setCommandFilter(filter:Null<Twist2 -> Twist2>):Void {
+  public function setCommandFilter(filter:Null<Twist2->Twist2>):Void {
     commandFilter = filter;
   }
 
@@ -334,14 +326,10 @@ class Navigation {
     var localTarget = target.pose.relativeTo(state.pose);
     var distanceSquared = localTarget.x * localTarget.x + localTarget.y * localTarget.y;
     var linear = target.twist.linear + 1.5 * localTarget.x;
-    if (linear > Math.min(cruiseSpeed, base.motionLimits.maxLinearSpeed)) linear = Math.min(
-      cruiseSpeed,
-      base.motionLimits.maxLinearSpeed
-    );
-    if (linear < -Math.min(cruiseSpeed, base.motionLimits.maxLinearSpeed)) linear = -Math.min(
-      cruiseSpeed,
-      base.motionLimits.maxLinearSpeed
-    );
+    if (linear > Math.min(cruiseSpeed, base.motionLimits.maxLinearSpeed)) linear = Math.min(cruiseSpeed,
+      base.motionLimits.maxLinearSpeed);
+    if (linear < -Math.min(cruiseSpeed, base.motionLimits.maxLinearSpeed)) linear = -Math.min(cruiseSpeed,
+      base.motionLimits.maxLinearSpeed);
     var angular = target.twist.angular + 2.0 * linear * localTarget.y / Math.max(distanceSquared,
       1e-6) + 2.0 * Pose2.wrapAngle(target.pose.yaw - state.pose.yaw);
     if (angular > maxAngularSpeed) angular = maxAngularSpeed;
@@ -362,8 +350,7 @@ class Navigation {
   }
 
   function fail(message:String):NavigationStatus {
-    try base.stop(StopMode.Normal) catch (_:Dynamic) {
-    }
+    try base.stop(StopMode.Normal) catch (_:Dynamic) {}
     commandedLinearSpeed = 0.0;
     status = Failed(message == null || message.length == 0 ? "Navigation failed" : message);
     return status;

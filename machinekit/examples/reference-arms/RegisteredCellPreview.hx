@@ -54,44 +54,45 @@ class RegisteredCellPreview {
     return scene;
   }
   static function pedestal(width:Float, height:Float, base:AssemblyFrame):SceneArtifactData {
-    var points:Array<Float> = [], faces = [
-      0,
-      2,
-      1,
-      0,
-      3,
-      2,
-      4,
-      5,
-      6,
-      4,
-      6,
-      7,
-      0,
-      1,
-      5,
-      0,
-      5,
-      4,
-      1,
-      2,
-      6,
-      1,
-      6,
-      5,
-      2,
-      3,
-      7,
-      2,
-      7,
-      6,
-      3,
-      0,
-      4,
-      3,
-      4,
-      7
-    ];
+    var points:Array<Float> = [],
+      faces = [
+        0,
+        2,
+        1,
+        0,
+        3,
+        2,
+        4,
+        5,
+        6,
+        4,
+        6,
+        7,
+        0,
+        1,
+        5,
+        0,
+        5,
+        4,
+        1,
+        2,
+        6,
+        1,
+        6,
+        5,
+        2,
+        3,
+        7,
+        2,
+        7,
+        6,
+        3,
+        0,
+        4,
+        3,
+        4,
+        7
+      ];
     for (z in [0.0, height]) for (p in [
       [-width / 2, -width / 2],
       [width / 2, -width / 2],
@@ -103,7 +104,8 @@ class RegisteredCellPreview {
       points.push(z);
     }
     var vertices = haxe.io.Bytes.alloc(24 * 8),
-      normals = haxe.io.Bytes.alloc(24 * 8), indices = haxe.io.Bytes.alloc(36 * 4);
+      normals = haxe.io.Bytes.alloc(24 * 8),
+      indices = haxe.io.Bytes.alloc(36 * 4);
     for (i in 0...24) vertices.setDouble(i * 8, points[i]);
     for (i in 0...8) normals.setDouble(i * 24 + 16, points[i * 3 + 2] == 0 ? -1 : 1);
     for (i in 0...36) indices.setInt32(i * 4, faces[i]);
@@ -155,15 +157,13 @@ class RegisteredCellPreview {
       }
     };
   }
-  public static function save(
-    id:String,
-    base:AssemblyFrame,
-    q:Array<Float>,
-    mountZ:AssemblyFrame,
-    tcpA:AssemblyFrame,
-    pedestalWidth:Float,
-    seats:Array<Dynamic>
-  ):Void {
+  public static function save(id:String,
+      base:AssemblyFrame,
+      q:Array<Float>,
+      mountZ:AssemblyFrame,
+      tcpA:AssemblyFrame,
+      pedestalWidth:Float,
+      seats:Array<Dynamic>):Void {
     var output:SceneArtifactData = {
       lengthUnit: "m",
       metresPerUnit: 1,
@@ -205,9 +205,8 @@ class RegisteredCellPreview {
     var tool = frozen("tool-empty.mtrg", true);
     var inverseMount = AssemblyFrames.inverse(scaled(mountZ, 0.001));
     var localPoses = [for (o in (cast tool.assemblyDefinition:AssemblyDefinition).occurrences) {
-      id:"eoat/" + o.id, frame:AssemblyFrames.compose(inverseMount, scaled(o.initialPose, tool.metresPerUnit))
-    }
-    ];
+      id: "eoat/" + o.id, frame: AssemblyFrames.compose(inverseMount, scaled(o.initialPose, tool.metresPerUnit))
+    }];
     ComparisonProject.append(output, tool, "eoat/", AssemblyFrames.compose(worldFlange, inverseMount));
     for (i in 0...localPoses.length) {
       var entry = localPoses[i], name = 'registeredTool$i';

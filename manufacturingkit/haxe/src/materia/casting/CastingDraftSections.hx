@@ -24,13 +24,11 @@ class CastingDraftSections {
     try return build(body,
       feature) catch (error:Dynamic) throw "Casting feature " + feature.id + ": " + Std.string(error);
   }
-  public static function sections(
-    featureId:String,
-    profile:Array<CastingSegment>,
-    pose:AssemblyFrame,
-    depth:Float,
-    degrees:Float
-  ):DraftedCastingSections {
+  public static function sections(featureId:String,
+      profile:Array<CastingSegment>,
+      pose:AssemblyFrame,
+      depth:Float,
+      degrees:Float):DraftedCastingSections {
     CastingFeatureCodec.identifier(featureId);
     if (!Math.isFinite(depth) || depth <= 0
       || !Math.isFinite(degrees) || degrees < 0 || degrees >= 45) throw "Invalid draft section: " + featureId;
@@ -91,14 +89,12 @@ class CastingDraftSections {
           -transverseWidth / 2,
           -transverseDepth / 2,
           transverseWidth,
-          transverseDepth
-        ) : CastingProfiles.roundedRectangle(
+          transverseDepth) : CastingProfiles.roundedRectangle(
           -transverseWidth / 2,
           -transverseDepth / 2,
           transverseWidth,
           transverseDepth,
-          feature.cornerRadius
-        );
+          feature.cornerRadius);
       default:
         if (dimension != 2) throw "Unsupported draft axis transverse to a profile prism";
         length = CastingFeature.CastingGeometrySolids.height(feature.geometry.solid);
@@ -113,18 +109,16 @@ class CastingDraftSections {
               start: {x: segment.end.x, y: -segment.end.y},
               end: {x: segment.start.x, y: -segment.start.y},
               sweep: segment.sweep,
-              center: segment.center == null ? null : {x : segment.center.x, y : -segment.center.y}
+              center: segment.center == null ? null : {x: segment.center.x, y: -segment.center.y}
             });
           }
           profile = reversed;
         }
     }
-    var localPose = F.fromRotationMatrix(
-      center[0] - w[0] * length / 2,
+    var localPose = F.fromRotationMatrix(center[0] - w[0] * length / 2,
       center[1] - w[1] * length / 2,
       center[2] - w[2] * length / 2,
-      [u[0], v[0], w[0], u[1], v[1], w[1], u[2], v[2], w[2]]
-    );
+      [u[0], v[0], w[0], u[1], v[1], w[1], u[2], v[2], w[2]]);
     var pose = F.compose(feature.geometry.pose, localPose), planes:Array<Float> = [];
     for (opening in feature.openings) if (opening.kind == CastingOpeningKind.BodyFace) {
       var normal = CastingCavities.bodyFaceNormal(body, opening.target);

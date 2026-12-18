@@ -105,7 +105,8 @@ class ToolChangeTransaction {
     require(UnlockRequested, "unlock request");
     var observed = currentObservation(timestampNs);
     if (observed.toolId
-      != outgoingToolId) throw 'Tool change cannot unlock with measured tool "${observed.toolId}"; expected "$outgoingToolId"';
+      != outgoingToolId)
+      throw 'Tool change cannot unlock with measured tool "${observed.toolId}"; expected "$outgoingToolId"';
     if (observed.locked) lock.unlock(timestampNs);
   }
 
@@ -188,7 +189,8 @@ class ToolChangeTransaction {
     if (observed.sourceClockId == null
       || observed.sourceClockId.length == 0) throw "Changer feedback has no source clock identity";
     if (observed.sourceClockId
-      != expectedClock) throw 'Changer feedback clock "${observed.sourceClockId}" does not match tool-change clock "$expectedClock"';
+      != expectedClock)
+      throw 'Changer feedback clock "${observed.sourceClockId}" does not match tool-change clock "$expectedClock"';
     if (observed.toolId != null && observed.toolId.length == 0) throw "Changer feedback has an empty tool identity";
     if (Int64.compare(observed.sourceTimestampNs,
       Int64.ofInt(0)) < 0) throw "Changer feedback time must be non-negative";

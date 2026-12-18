@@ -30,13 +30,16 @@ class BrakeServo extends AssumedCatalogComponent {
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.motion.brake-servo", inputs(), v -> new BrakeServo(v))
       .numbered(v -> 'SERVO-BRAKE-ASSUMED-${v.token("power")}W-'
-          + '${Dimension.format(v.number("brakeTorque"))}NM-${Dimension.format(v.number("brakeLength"))}MM').procured(_ -> Buy(null, null, null)).requiring(v -> {
+      + '${Dimension.format(v.number("brakeTorque"))}NM-${Dimension.format(v.number("brakeLength"))}MM')
+      .procured(_ -> Buy(null, null, null)).requiring(v -> {
         var req = machinekit.component.Procurement.ProcurementCodec.requirement;
-        return [req("power", "W", Std.parseFloat(v.token("power"))),
+        return [
+          req("power", "W", Std.parseFloat(v.token("power"))),
           req("brakeLength", "mm", null, null, v.number("brakeLength")),
           req("brakeTorque", "N m", v.number("brakeTorque")),
           req("releaseDelay", "s", null, v.number("releaseDelay")),
-          req("applicationDelay", "s", null, v.number("applicationDelay"))];
+          req("applicationDelay", "s", null, v.number("applicationDelay"))
+        ];
       }));
   }
   override public function componentType():Null<ComponentType> return recipeType();
@@ -48,17 +51,22 @@ class BrakeServo extends AssumedCatalogComponent {
   }
 
   /** Mass of the motor's mass body with the brake, as before the body was drawn in detail. */
-  override public function massGeometry():Null<Part> return PartRecordings.evaluate(b -> withBrake(b, motor.massBody(b)));
+  override public function massGeometry():Null<Part> return PartRecordings.evaluate(b -> withBrake(b,
+    motor.massBody(b)));
 
   function withBrake(b:DocumentBuilder, body:Feature):Feature {
     var back = -motor.rating.bodyLength;
-    return b.label(b.unionAll([body, b.label(b.cylinderZ(motor.rating.bodyDiameter / 2, back - n("brakeLength"), back), "Brake")]),
+    return b.label(b.unionAll([
+      body,
+      b.label(b.cylinderZ(motor.rating.bodyDiameter / 2, back - n("brakeLength"), back), "Brake")
+    ]),
       "Motor and brake");
   }
   public final motor:ServoMotor;
   override public function axisMotor():Null<AxisMotor> {
     var face = AxisMotor.of(motor);
-    return new AxisMotor(this, face.flange, face.shaftDiameter, face.shaftLength, depth -> face.mountingHoles(depth), face.tappedHostHoles());
+    return new AxisMotor(this, face.flange, face.shaftDiameter, face.shaftLength, depth -> face.mountingHoles(depth),
+      face.tappedHostHoles());
   }
   override public function motorDrive():Null<MotorDrive> return motor;
   override public function motorBrakeSpec():Null<MotorBrakeSpec> return new BrakeServoSpec(this);

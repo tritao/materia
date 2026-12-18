@@ -8,7 +8,7 @@ class SourcingChecks {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
-  static function rejected(action:Void -> Void):Bool {
+  static function rejected(action:Void->Void):Bool {
     try action() catch (_:Dynamic) return true;
     return false;
   }
@@ -16,8 +16,10 @@ class SourcingChecks {
   public static function run():Void {
     var fineAssembly = new MachineAssembly();
     fineAssembly.addComponent("retainingNut", new machinekit.standard.FinePitchNut());
-    var fine = BomJson.parse(haxe.Json.stringify(fineAssembly.bomDocument("fine-nut", "test", "2026-01-01T00:00:00Z"))).procurement[0].item;
-    check(fine.maturity == "Assumed" && fine.requirements.length == 5, "Fine-pitch nut exports dimensions and property class");
+    var fine = BomJson.parse(haxe.Json.stringify(fineAssembly.bomDocument("fine-nut", "test", "2026-01-01T00:00:00Z")))
+      .procurement[0].item;
+    check(fine.maturity == "Assumed" && fine.requirements.length == 5,
+      "Fine-pitch nut exports dimensions and property class");
     var assembly = new MachineAssembly();
     var first = new machinekit.standard.Bushing(8, 12, 10);
     var second = new machinekit.standard.Bushing(10, 14, 10);
@@ -53,7 +55,8 @@ class SourcingChecks {
     plan.select(item, candidate.id);
     check(plan.lines(view)[0].status == "unavailable", "Verified out-of-stock offer remains unavailable");
     check(plan.lines(view)[0].offers.length == 2, "Multiple suppliers share one engineering requirement");
-    check(json == haxe.Json.stringify(assembly.bomDocument("sourcing-check", "test", "2026-01-01T00:00:00Z")), "Sourcing preserves engineering BOM");
+    check(json == haxe.Json.stringify(assembly.bomDocument("sourcing-check", "test", "2026-01-01T00:00:00Z")),
+      "Sourcing preserves engineering BOM");
     var changed = BomJson.parse(json).procurement;
     changed[0].item.fingerprint = "different-fingerprint";
     check(rejected(() -> plan.lines(changed)), "Changed fingerprint must orphan the old selection");

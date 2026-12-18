@@ -23,14 +23,12 @@ class NamedParameter {
   private var storedValue:Float;
   private final targets:Array<Parameter>;
 
-  public function new(
-    document:Document,
-    name:String,
-    canonicalValue:Float,
-    kind:String = "scalar",
-    unit:String = "1",
-    ?expression:ParameterExpression
-  ) {
+  public function new(document:Document,
+      name:String,
+      canonicalValue:Float,
+      kind:String = "scalar",
+      unit:String = "1",
+      ?expression:ParameterExpression) {
     this.document = document;
     this.name = name;
     this.kind = ParameterKind.validate(kind);
@@ -55,13 +53,16 @@ class NamedParameter {
   }
 
   /** An input a person may change. */
-  public function editable(basis:String = "", note:String = ""):NamedParameter return describe(ParameterRole.Editable, basis, note);
+  public function editable(basis:String = "", note:String = ""):NamedParameter return describe(ParameterRole.Editable,
+    basis, note);
 
   /** Computed by `rule`; shown with it and never edited directly. */
-  public function derivedBy(rule:String, basis:String = "Derived"):NamedParameter return describe(ParameterRole.Derived, basis, rule);
+  public function derivedBy(rule:String, basis:String = "Derived"):NamedParameter return describe(ParameterRole.Derived,
+    basis, rule);
 
   /** Set from outside the design (`source`: the stock, catalogue row or standard). */
-  public function fixedBy(source:String, basis:String = "Catalog"):NamedParameter return describe(ParameterRole.Fixed, basis, source);
+  public function fixedBy(source:String, basis:String = "Catalog"):NamedParameter return describe(ParameterRole.Fixed,
+    basis, source);
 
   function get_value():Float {
     if (document.isClosed()) throw new ParametricError("document is closed");

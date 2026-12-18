@@ -33,8 +33,7 @@ class MissionPanel implements Observable {
   var lastOffset = 0.0;
   var following = true;
 
-  public function new() {
-  }
+  public function new() {}
 
   /** Run before retained dependencies are checked; building only describes the current presentation. */
   public function update(controller:MissionController):Void {
@@ -60,11 +59,12 @@ class MissionPanel implements Observable {
     lastOffset = scroll.offsetY;
   }
 
-  public function build(controller:MissionController, tokens:ThemeTokens, ?showProgram:Void -> Void):View {
+  public function build(controller:MissionController, tokens:ThemeTokens, ?showProgram:Void->Void):View {
     return new MissionPanelView(this, controller, tokens, showProgram);
   }
 
-  function describe(context:BuildContext, controller:MissionController, tokens:ThemeTokens, showProgram:Null<Void->Void>):View {
+  function describe(context:BuildContext, controller:MissionController, tokens:ThemeTokens,
+      showProgram:Null<Void->Void>):View {
     var state = controller.snapshot();
     var mission = state.mission;
     var style = fill();
@@ -74,24 +74,17 @@ class MissionPanel implements Observable {
     var items = [new Keyed("heading", new Text("MISSION", null, tokens.textSecondary))];
     items.push(new Keyed("status", MissionStatusView.build(controller, tokens)));
     // A cell with several robot controllers runs one program on each; the panel follows one at a time.
-    if (state.programs.length > 1) for (id in state.programs) items.push(new Keyed(
-      "program-" + id,
-      new Button(
-        (id == state.selectedProgram ? "● " : "○ ") + id,
-        null,
-        function() controller.selectProgram(id))
-    ));
+    if (state.programs.length > 1) for (id in state.programs) items.push(new Keyed("program-" + id,
+      new Button((id == state.selectedProgram ? "● " : "○ ") + id,
+      null,
+      function() controller.selectProgram(id))));
     if (state.machining != null) {
       items.push(new Keyed("machining-label", new Text(state.machining.label)));
       items.push(new Keyed("machining-status", new Text(state.machiningStatus)));
-      if (showProgram != null) items.push(new Keyed(
-        "program",
-        new Button("Open CNC program", null, showProgram)
-      ));
-      items.push(new Keyed(
-        "machining-task",
-        new Text("Run the CNC program to completion. Use the CNC panel for feed hold, resume and program details.")
-      ));
+      if (showProgram != null) items.push(new Keyed("program",
+        new Button("Open CNC program", null, showProgram)));
+      items.push(new Keyed("machining-task",
+        new Text("Run the CNC program to completion. Use the CNC panel for feed hold, resume and program details.")));
     }
     if (mission == null || mission.steps.length == 0) {
       if (!state.hasWork) items.push(new Keyed("empty", new Text("This project has no mission.")));
@@ -123,21 +116,15 @@ class MissionPanel implements Observable {
     var detailIndex = selected >= 0 ? selected : active;
     if (detailIndex >= 0 && detailIndex < mission.steps.length) {
       var step = mission.steps[detailIndex];
-      items.push(new Keyed(
-        "detail",
+      items.push(new Keyed("detail",
         new Text((selected
-        >= 0 ? "Selected" : "Current") + " step " + (detailIndex + 1) + " · " + MissionStepPresentation.label(step))
-      ));
+        >= 0 ? "Selected" : "Current") + " step " + (detailIndex + 1) + " · " + MissionStepPresentation.label(step))));
       if (step.at != null) items.push(new Keyed("connector", new Text("Connector: " + step.at.connector)));
       var pose = step.pose;
-      if (pose != null) items.push(new Keyed(
-        "pose",
-        new Text('Target: ${pose.x}, ${pose.y} m · heading ${Math.round(pose.yaw * 180 / Math.PI)}°')
-      ));
-      if (step.joints != null) items.push(new Keyed(
-        "joints",
-        new Text([for (joint in step.joints) joint.joint + ": " + joint.position].join("\n"))
-      ));
+      if (pose != null) items.push(new Keyed("pose",
+        new Text('Target: ${pose.x}, ${pose.y} m · heading ${Math.round(pose.yaw * 180 / Math.PI)}°')));
+      if (step.joints != null) items.push(new Keyed("joints",
+        new Text([for (joint in step.joints) joint.joint + ": " + joint.position].join("\n"))));
     }
     return new Column(items, style);
   }
@@ -155,13 +142,10 @@ private class MissionListModel implements ListViewModel {
   var progress:Null<app.MissionPlayer.MissionProgress>;
   var tokens:ThemeTokens;
   var stateKey = "";
-  public function new() {
-  }
-  public function show(
-    mission:SceneArtifactMission,
-    progress:Null<app.MissionPlayer.MissionProgress>,
-    tokens:ThemeTokens
-  ):Void {
+  public function new() {}
+  public function show(mission:SceneArtifactMission,
+      progress:Null<app.MissionPlayer.MissionProgress>,
+      tokens:ThemeTokens):Void {
     var nextKey = progress
       == null ? "ready" : progress.phase + ":" + progress.stepIndex + ":" + progress.completedInLoop;
     stateKey = nextKey;
@@ -185,11 +169,10 @@ private class MissionListModel implements ListViewModel {
     style.height = LayoutAxis.fixed(MissionPanel.ROW_HEIGHT);
     style.padding = new Insets(6.0, 6.0, 6.0, 6.0);
     if (state == "Current" || state == "Failed") style.background = tokens.surfaceSunken;
-    return new Text(
-      (index + 1) + "  " + MissionStepPresentation.label(mission.steps[index]) + (state == "" ? "" : " · " + state),
+    return new Text((index + 1) + "  " + MissionStepPresentation.label(mission.steps[index])
+      + (state == "" ? "" : " · " + state),
       style,
-      state == "Failed" ? tokens.danger : tokens.textPrimary
-    );
+      state == "Failed" ? tokens.danger : tokens.textPrimary);
   }
 }
 
@@ -198,11 +181,13 @@ private class MissionListModel implements ListViewModel {
   final controller:MissionController;
   final tokens:ThemeTokens;
   final showProgram:Null<Void->Void>;
-  public function new(panel:MissionPanel, controller:MissionController, tokens:ThemeTokens, showProgram:Null<Void->Void>) {
+  public function new(panel:MissionPanel, controller:MissionController, tokens:ThemeTokens,
+      showProgram:Null<Void->Void>) {
     this.panel = panel;
     this.controller = controller;
     this.tokens = tokens;
     this.showProgram = showProgram;
   }
-  public function build(context:BuildContext):ViewRoot return panel.describe(context, controller, tokens, showProgram).build(context);
+  public function build(context:BuildContext):ViewRoot return panel.describe(context, controller, tokens,
+    showProgram).build(context);
 }

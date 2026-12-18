@@ -17,14 +17,12 @@ class FiducialTargetConfig {
    * `targetKind` is `pallet` or `dock`. Dimensions are required for pallets;
    * docks require an approach pose expressed in the detected marker frame.
    */
-  public function new(
-    markerId:Int,
-    targetKind:String,
-    ?lengthMeters:Float = 0.0,
-    ?widthMeters:Float = 0.0,
-    ?heightMeters:Float = 0.0,
-    ?approachOffset:Pose2
-  ) {
+  public function new(markerId:Int,
+      targetKind:String,
+      ?lengthMeters:Float = 0.0,
+      ?widthMeters:Float = 0.0,
+      ?heightMeters:Float = 0.0,
+      ?approachOffset:Pose2) {
     if (markerId < 0 || (targetKind != "pallet"
       && targetKind != "dock")) throw "Fiducial target requires a non-negative marker ID and pallet or dock kind";
     if (targetKind == "pallet" && (!Math.isFinite(lengthMeters)
@@ -36,10 +34,8 @@ class FiducialTargetConfig {
     this.lengthMeters = lengthMeters;
     this.widthMeters = widthMeters;
     this.heightMeters = heightMeters;
-    this.approachOffset = approachOffset == null ? null : new Pose2(
-      approachOffset.x,
+    this.approachOffset = approachOffset == null ? null : new Pose2(approachOffset.x,
       approachOffset.y,
-      approachOffset.yaw
-    );
+      approachOffset.yaw);
   }
 }

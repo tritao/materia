@@ -84,7 +84,7 @@ class ScrewSupportCatalog {
     case _:
       throw 'No fixed-end bearing for a $bore mm journal';
   }
-  :switch Math.round(bore) {
+    : switch Math.round(bore) {
     case 8:
       "608ZZ";
     case 10:
@@ -120,10 +120,9 @@ class ScrewSupportCatalog {
         sources: [hzmotion]
       };
     }
-    var v = VallderSupportData.get(model), fixed = StringTools.startsWith(model, "BK") || StringTools.startsWith(
-      model,
-      "FK"
-    );
+    var v = VallderSupportData.get(model),
+      fixed = StringTools.startsWith(model, "BK") || StringTools.startsWith(model,
+        "FK");
     var sources:Array<ScrewSupportSource> = [{
       maker: "Vallder",
       reference: "https://vallder.com/",
@@ -147,7 +146,7 @@ class ScrewSupportCatalog {
       longitudinalPitch: v.longitudinalPitch,
       counterbore: v.counterbore,
       bearing: hzmotion != null ? HzMotionCatalog.get(model).bearing : bearing(fixed, v.bore),
-      sources : sources
+      sources: sources
     };
   }
 
@@ -168,10 +167,8 @@ class ScrewSupportCatalog {
       var asset = HzMotionCatalog.cadAsset(model), t = asset.translation;
       source.cadSha256 = asset.sha256;
       source.cadLibrary = "hzmotion";
-      source.cadPose = AssemblyFrames.compose(
-        toSupport,
-        AssemblyFrames.fromRotationMatrix(t[0], t[1], t[2], asset.rotation)
-      );
+      source.cadPose = AssemblyFrames.compose(toSupport,
+        AssemblyFrames.fromRotationMatrix(t[0], t[1], t[2], asset.rotation));
       if (asset.interfaces != null && asset.interfaces.boltSeatY != null) source.boltSeat = asset.interfaces.boltSeatY;
       // The DIN 471 ring's groove, measured on the pinned BF STEP files (foot frame z 14 and 14.5). The STEP also
       // models the ring loose, as supplied, as its third solid: the ring is its own part in an assembly.

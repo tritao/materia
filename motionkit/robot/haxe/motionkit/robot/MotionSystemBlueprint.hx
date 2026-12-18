@@ -23,12 +23,10 @@ class MotionSystemBlueprint {
   /** Owner period used for replacement lead; defaults to fixedTimestepSeconds. */
   public var replacementOwnerPeriodSeconds:Float;
 
-  public function new(
-    model:RobotModel,
-    runtime:RobotRuntimeBlueprint,
-    axes:Array<MotionAxisBlueprint>,
-    ?fixedTimestepSeconds:Float = 0.01
-  ) {
+  public function new(model:RobotModel,
+      runtime:RobotRuntimeBlueprint,
+      axes:Array<MotionAxisBlueprint>,
+      ?fixedTimestepSeconds:Float = 0.01) {
     if (model == null || runtime == null) throw "Motion system needs a robot model and runtime blueprint";
     if (axes == null || axes.length == 0) throw "Motion system needs at least one logical axis";
     if (!Math.isFinite(fixedTimestepSeconds)
@@ -50,12 +48,10 @@ class MotionSystemBlueprint {
   public function ownerPeriodSeconds():Float return haxe.Int64.compare(runtime.ownerPeriodNs,
     haxe.Int64.ofInt(0)) > 0 ? haxe.Int64.toFloat(runtime.ownerPeriodNs) / 1e9 : fixedTimestepSeconds;
 
-  public static function fromRobotModel(
-    model:RobotModel,
-    axes:Array<MotionAxisBlueprint>,
-    ?revision:Int = 1,
-    ?fixedTimestepSeconds:Float = 0.01
-  ):MotionSystemBlueprint {
+  public static function fromRobotModel(model:RobotModel,
+      axes:Array<MotionAxisBlueprint>,
+      ?revision:Int = 1,
+      ?fixedTimestepSeconds:Float = 0.01):MotionSystemBlueprint {
     if (model == null || axes == null) throw "Motion system needs a model and axes";
     var mapped:Array<MotionAxisBlueprint> = [];
     for (axis in axes) {
@@ -130,8 +126,7 @@ class MotionSystemBlueprint {
       }
       for (index in 0...resolved
         .length) if (!resolved[index]) throw 'Motion axis "${axis.id}" has an unmapped joint "${axis.jointIds[index]}"';
-      mapped.push(new MotionAxisBlueprint(
-        axis.id,
+      mapped.push(new MotionAxisBlueprint(axis.id,
         axis.jointIds,
         axis.lowerLimit,
         axis.upperLimit,
@@ -139,14 +134,11 @@ class MotionSystemBlueprint {
         axis.maxAcceleration,
         axis.homePosition,
         scales,
-        jointOffsets
-      ));
+        jointOffsets));
     }
-    return new MotionSystemBlueprint(
-      model,
+    return new MotionSystemBlueprint(model,
       RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile(), revision),
       mapped,
-      fixedTimestepSeconds
-    );
+      fixedTimestepSeconds);
   }
 }

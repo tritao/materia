@@ -9,7 +9,7 @@ class PathDriveLimits {
   public final feedGradient:Array<Float>;
   public final fixedFeed:Array<Bool>;
   public function new(acceleration:Array<Float>,
-    feed:Array<Float>, ?feedGradient:Array<Float>, ?fixedFeed:Array<Bool>) {
+      feed:Array<Float>, ?feedGradient:Array<Float>, ?fixedFeed:Array<Bool>) {
     if (acceleration == null || acceleration.length == 0 || feed == null
       || feed.length < 2 || feedGradient != null && feedGradient.length != feed.length || fixedFeed != null
       && fixedFeed.length != feed.length) throw "Drive refinement needs aligned physical limits and feeds";

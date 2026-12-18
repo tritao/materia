@@ -16,10 +16,8 @@ class WristRightAngleCandidate {
     var cropped = shape.common(clipping);
     clipping.close();
     box.close();
-    var normalized = WristPlugCandidate.pose(
-      cropped,
-      {x: 0, y: 0, z: 0, qx: 0, qy: -Math.sqrt(0.5), qz: 0, qw: Math.sqrt(0.5)}
-    );
+    var normalized = WristPlugCandidate.pose(cropped,
+      {x: 0, y: 0, z: 0, qx: 0, qy: -Math.sqrt(0.5), qz: 0, qw: Math.sqrt(0.5)});
     cropped.close();
     var check = new cadkit.modeling.Part(normalized.cloneShape());
     if (!check.valid() || check.solidCount() != 1) throw "Derived right-angle connector must remain one valid solid";
@@ -28,8 +26,7 @@ class WristRightAngleCandidate {
     sys.io.File.saveBytes(directory + "/layout-plug.vertices", mesh.vertices);
     sys.io.File.saveBytes(directory + "/layout-plug.indices", mesh.indices);
     normalized.exportStep(directory + "/connector-with-short-stub.step");
-    WristPlugCandidate.layout(
-      root,
+    WristPlugCandidate.layout(root,
       directory,
       normalized,
       {
@@ -41,8 +38,7 @@ class WristRightAngleCandidate {
         clocksDeg: [0.0, 90.0, 180.0, 270.0],
         separationBoundMm: 5,
         inspectMatingZone: false
-      }
-    );
+      });
     normalized.close();
     shape.close();
     Sys.println("Imported supplier right-angle STEP for reference-frame inspection");

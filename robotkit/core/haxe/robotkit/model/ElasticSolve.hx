@@ -7,7 +7,7 @@ class ElasticSolve {
   public final compliance:Array<Array<Float>>;
   public final backlash:Array<Float>;
 
-  public function new(model:RobotModel, loads:Array<AxisLoad>, ?response:JointCoupling -> Float) {
+  public function new(model:RobotModel, loads:Array<AxisLoad>, ?response:JointCoupling->Float) {
     var ids:Array<String> = [];
     for (load in loads) ids.push(load.axis);
     // A saved model may contain a separate, unactuated mechanism. It cannot
@@ -34,8 +34,8 @@ class ElasticSolve {
         }
       }
     }
-    var networks = [for (network in model.elasticNetworks) if ([for (span in network
-      .spans) for (term in span.terms) if (connected.indexOf(term.joint) >= 0) term].length > 0) network];
+    var networks = [for (network in model.elasticNetworks) if ([for (span in network.spans) for (term in span.terms)
+      if (connected.indexOf(term.joint) >= 0) term].length > 0) network];
     var owned:Array<String> = [];
     for (network in networks) {
       network.validate(model.joints, model.couplings);

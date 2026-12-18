@@ -18,20 +18,17 @@ class RotaryClamp extends MachineComponent implements machinekit.motion.MotorBra
   ]);
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.hobbing.rotary-clamp",
+    return recipe.get(() -> new ComponentType("machinekit.hobbing.rotary-clamp",
       parameters(),
-      v -> new RotaryClamp(v)
-    ).numbered(v -> 'CLAMP-ASSUMED-${Dimension.format(v.number("holdingTorque"))}NM-${Dimension.format(v.number("bore"))}x${Dimension.format(v.number("outside"))}')
+      v -> new RotaryClamp(v))
+      .numbered(v -> 'CLAMP-ASSUMED-${Dimension.format(v.number("holdingTorque"))}NM-${Dimension.format(v.number("bore"))}x${Dimension.format(v.number("outside"))}')
       .procured(_ -> NotSupplied).requiringInputs(["outside", "bore", "height"], ["holdingTorque"], ["releaseTime"]));
   }
-  public static function catalog():machinekit.catalog.Catalog<ComponentValues
-    > return EngineeringMetadata.assumedCatalog(
-      "Static rotary clamp",
-      "ROTARY-CLAMP-100NM",
-      parameters(),
-      "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)"
-    );
+  public static function catalog():machinekit.catalog
+    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Static rotary clamp",
+    "ROTARY-CLAMP-100NM",
+    parameters(),
+    "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
     super("ROTARY-CLAMP-100NM", "Static rotary clamp (reference envelope)", "steel", false, v);

@@ -40,7 +40,7 @@ class ToolProfiles {
   }
 
   public static function sameSpecification(a:ToolProfile,
-    b:ToolProfile):Bool return specificationKey(a) == specificationKey(b);
+      b:ToolProfile):Bool return specificationKey(a) == specificationKey(b);
 
   static function specificationKey(profile:ToolProfile):String return switch profile {
     case Punch(p):
@@ -68,14 +68,14 @@ class ToolProfiles {
   };
 
   public static function collisionSection(profile:ToolProfile,
-    maximumError:Float):ToolProfilePolygon return switch profile {
-    case Punch(p):
-      p.collisionSection(maximumError);
-    case SingleV(p):
-      p.collisionSection(maximumError);
-    case FourV(p, face):
-      p.collisionSection(maximumError, face);
-  };
+      maximumError:Float):ToolProfilePolygon return switch profile {
+        case Punch(p):
+          p.collisionSection(maximumError);
+        case SingleV(p):
+          p.collisionSection(maximumError);
+        case FourV(p, face):
+          p.collisionSection(maximumError, face);
+      };
   public static function contactSection(profile:ToolProfile):WallOutline return switch profile {
     case Punch(p):
       p.contactSection();

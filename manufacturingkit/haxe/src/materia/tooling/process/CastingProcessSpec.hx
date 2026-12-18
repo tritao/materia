@@ -100,16 +100,16 @@ class ProcessSpecs {
       pourRateMm3PerSecond: optional(input.pourRateMm3PerSecond, 1e-12, 1e15),
       maximumAirEscapeWidthMm: optional(input.maximumAirEscapeWidthMm, 1e-9, 1e6),
       mixComposition: input.mixComposition == null ? null : PourPlanning.copyComposition(input.mixComposition),
-      mixer : input.mixer == null ? null : PourPlanning.copyMixer(input.mixer),
-      castability : {
-        maximumAggregateSizeMm : optional(limits.maximumAggregateSizeMm, 1e-9, 1e6),
-        minimumPassageAggregateRatio : optional(limits.minimumPassageAggregateRatio, 1, 1e6),
-        minimumWallAggregateRatio : wallRatio(limits.minimumWallAggregateRatio),
-        steelAggregateMarginMm : positive(limits.steelAggregateMarginMm),
-        steelSpacingAggregateRatio : wallRatio(limits.steelSpacingAggregateRatio),
-        evidence : evidence
+      mixer: input.mixer == null ? null : PourPlanning.copyMixer(input.mixer),
+      castability: {
+        maximumAggregateSizeMm: optional(limits.maximumAggregateSizeMm, 1e-9, 1e6),
+        minimumPassageAggregateRatio: optional(limits.minimumPassageAggregateRatio, 1, 1e6),
+        minimumWallAggregateRatio: wallRatio(limits.minimumWallAggregateRatio),
+        steelAggregateMarginMm: positive(limits.steelAggregateMarginMm),
+        steelSpacingAggregateRatio: wallRatio(limits.steelSpacingAggregateRatio),
+        evidence: evidence
       },
-      compound : {reference : reference, thickness : thickness, maximumMassPerLiftKg : mass}
+      compound: {reference: reference, thickness: thickness, maximumMassPerLiftKg: mass}
     };
   }
   static function inputNumber(raw:Dynamic, key:String):Null<Float> {
@@ -120,8 +120,7 @@ class ProcessSpecs {
     return value;
   }
   public static function fromRecord(raw:Dynamic):CastingProcessSpec {
-    materia.casting.CastingFeatureCodec.fields(
-      raw,
+    materia.casting.CastingFeatureCodec.fields(raw,
       [
         "id",
         "revision",
@@ -132,10 +131,8 @@ class ProcessSpecs {
         "mixer",
         "castability",
         "compound"
-      ]
-    );
-    materia.casting.CastingFeatureCodec.fields(
-      Reflect.field(raw, "castability"),
+      ]);
+    materia.casting.CastingFeatureCodec.fields(Reflect.field(raw, "castability"),
       [
         "maximumAggregateSizeMm",
         "minimumPassageAggregateRatio",
@@ -143,8 +140,7 @@ class ProcessSpecs {
         "steelAggregateMarginMm",
         "steelSpacingAggregateRatio",
         "evidence"
-      ]
-    );
+      ]);
     var c:Dynamic = Reflect.field(raw, "compound");
     materia.casting.CastingFeatureCodec.fields(c, ["reference", "thickness", "maximumMassPerLiftKg"]);
     var t:Dynamic = Reflect.field(c, "thickness");
@@ -174,29 +170,24 @@ class ProcessSpecs {
       recipeFingerprint: materia.casting.CastingRecordCodec.string(raw, "recipeFingerprint"),
       pourRateMm3PerSecond: inputNumber(raw, "pourRateMm3PerSecond"),
       maximumAirEscapeWidthMm: inputNumber(raw, "maximumAirEscapeWidthMm"),
-      mixComposition: Reflect.field(raw, "mixComposition") == null ? null : PourPlanning.copyComposition(Reflect.field(
-        raw,
-        "mixComposition"
-      )),
-      mixer : Reflect.field(raw, "mixer") == null ? null : PourPlanning.copyMixer(Reflect.field(raw, "mixer")),
-      castability : {
-        maximumAggregateSizeMm : inputNumber(limits, "maximumAggregateSizeMm"),
-        minimumWallAggregateRatio : materia.casting.CastingRecordCodec.number(
-          Reflect.field(raw, "castability"),
-          "minimumWallAggregateRatio"
-        ),
-        steelAggregateMarginMm : materia.casting.CastingRecordCodec.number(limits, "steelAggregateMarginMm"),
-        steelSpacingAggregateRatio : materia.casting.CastingRecordCodec.number(limits, "steelSpacingAggregateRatio"),
-        minimumPassageAggregateRatio : inputNumber(limits, "minimumPassageAggregateRatio"),
-        evidence : evidence
+      mixComposition: Reflect.field(raw, "mixComposition") == null
+        ? null : PourPlanning.copyComposition(Reflect.field(raw,
+        "mixComposition")),
+      mixer: Reflect.field(raw, "mixer") == null ? null : PourPlanning.copyMixer(Reflect.field(raw, "mixer")),
+      castability: {
+        maximumAggregateSizeMm: inputNumber(limits, "maximumAggregateSizeMm"),
+        minimumWallAggregateRatio: materia.casting.CastingRecordCodec.number(Reflect.field(raw, "castability"),
+          "minimumWallAggregateRatio"),
+        steelAggregateMarginMm: materia.casting.CastingRecordCodec.number(limits, "steelAggregateMarginMm"),
+        steelSpacingAggregateRatio: materia.casting.CastingRecordCodec.number(limits, "steelSpacingAggregateRatio"),
+        minimumPassageAggregateRatio: inputNumber(limits, "minimumPassageAggregateRatio"),
+        evidence: evidence
       },
-      compound : {
-        reference : materia.casting.CastingInput.CastingInputs.text(Reflect.field(c, "reference")),
-        thickness : thickness,
-        maximumMassPerLiftKg : materia.casting.CastingInput.CastingInputs.number(Reflect.field(
-          c,
-          "maximumMassPerLiftKg"
-        ))
+      compound: {
+        reference: materia.casting.CastingInput.CastingInputs.text(Reflect.field(c, "reference")),
+        thickness: thickness,
+        maximumMassPerLiftKg: materia.casting.CastingInput.CastingInputs.number(Reflect.field(c,
+          "maximumMassPerLiftKg"))
       }
     };
 

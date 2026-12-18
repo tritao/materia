@@ -77,7 +77,8 @@ class HobSpindle extends MachineAssembly {
   public static function centres():Float {
     return centresCache.get(() -> {
       var nominal = NOMINAL_CENTRES, pitch = 5.0;
-      var target = Math.round(TimingBelt.twoPulley(HTD5M, SPINDLE_TEETH, MOTOR_TEETH, nominal, BELT_WIDTH).length / pitch) * pitch;
+      var target = Math.round(TimingBelt.twoPulley(HTD5M, SPINDLE_TEETH, MOTOR_TEETH, nominal,
+        BELT_WIDTH).length / pitch) * pitch;
       var lo = nominal - 5, hi = nominal + 5;
       for (_ in 0...40) {
         var mid = (lo + hi) / 2;
@@ -100,8 +101,10 @@ class HobSpindle extends MachineAssembly {
     this.arbor = arbor == null ? new HobArbor() : arbor;
     var face = this.motor.rating, c = centres(), h = motorHeight(), front = pulleyFront(face.shaftLength);
     // The motor shaft must carry its pulley and the cartridge stub reach past it.
-    if (front > -ENCODER_LENGTH - 1 || front - PULLEY_WIDTH < SHAFT_REAR || face.bodyDiameter > 80 || face.shaftDiameter > 19
-      || this.arbor.parameterNumber("outside") != 16 || this.arbor.parameterNumber("bore") != 0) throw "spindle reference seats do not fit installed parts";
+    if (front > -ENCODER_LENGTH - 1 || front - PULLEY_WIDTH < SHAFT_REAR || face.bodyDiameter > 80
+      || face.shaftDiameter > 19
+      || this.arbor.parameterNumber("outside") != 16
+      || this.arbor.parameterNumber("bore") != 0) throw "spindle reference seats do not fit installed parts";
     encoder = new ShaftEncoder(ENCODER_COUNTS, true, false, ENCODER_DIAMETER, ENCODER_LENGTH, ENCODER_BORE);
     motorEncoder = new ShaftEncoder(this.motor.rating.encoderCounts, true);
     spindlePulley = new TimingPulley(HTD5M, SPINDLE_TEETH, 20, PULLEY_WIDTH);
@@ -113,8 +116,7 @@ class HobSpindle extends MachineAssembly {
     // Internal bearings and drawbar are included in the purchase; the journal
     // joint exposes its rotor without inventing a manufacturer bearing design.
     addMemberConnector("housing", "gaugeLine", F.axial(0, 0, Bt30SpindleData.GAUGE_Z));
-    addMateOnAxis(
-      "B",
+    addMateOnAxis("B",
       Continuous,
       "housing",
       "gaugeLine",
@@ -127,11 +129,14 @@ class HobSpindle extends MachineAssembly {
         upper: null,
         velocity: maxSpeed(),
         effort: jointTorque(this.motor.rating.peakTorque),
-        assumptions: [{quantity : "speed limit", label : "4000 rpm operating cap (design choice), below catalogue 6000 rpm"}].concat(
-          this.motor.ratingsBasis == Assumed ? [{quantity : "effort limit", label : "assumed peak servo torque"}] : []
-        )
-      }
-    );
+        assumptions: [{
+          quantity: "speed limit",
+          label: "4000 rpm operating cap (design choice), below catalogue 6000 rpm"
+        }].concat(this.motor.ratingsBasis == Assumed ? [{
+          quantity: "effort limit",
+          label: "assumed peak servo torque"
+        }] : [])
+      });
     // The spindle encoder stands on the housing rear face (stator), its housing toward -z, and reads the shaft through its bore.
     var back = F.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
     fixed("encoder", encoder, back, "housing");
@@ -146,7 +151,17 @@ class HobSpindle extends MachineAssembly {
     var motorFrame = F.fromRotationMatrix(MOTOR_OFFSET, -h, front, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
     fixed("motorPulley", motorPulley, motorFrame, "motorShaft");
     // The motor's own encoder sits on its rear face.
-    fixed("motorEncoder", motorEncoder, F.compose(motorPose, F.fromRotationMatrix(0, 0, -face.bodyLength, [1.0, 0, 0, 0, -1, 0, 0, 0, -1])), "motor");
+    fixed("motorEncoder", motorEncoder, F.compose(motorPose, F.fromRotationMatrix(0, 0, -face.bodyLength, [
+      1.0,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      -1
+    ])), "motor");
     // The belt's x runs from the cartridge pulley to the servo's, tilted from straight up by the offset; its z is toward the rear.
     var ux = MOTOR_OFFSET / c, uy = -h / c;
     // The closed belt path has a stationary envelope. Its material travels around the pulleys; fixing the whole
@@ -161,10 +176,12 @@ class HobSpindle extends MachineAssembly {
         {instanceId: "motorPulley", connectorName: "beltPlane"}
       ]
     });
-    ratio = addTransmission("hob-belt", "B", "motor-turn", Transmission.BeltReduction("belt", "spindlePulley", "motorPulley"), Same);
+    ratio = addTransmission("hob-belt", "B", "motor-turn",
+      Transmission.BeltReduction("belt", "spindlePulley", "motorPulley"), Same);
     addComponent("arbor", this.arbor);
     addMate("arbor-mount", Fixed, "shaft", "toolFace", "arbor", "gaugeLine");
-    fixed("pullStud", new HobSpindlePart(new ComponentValues().setToken("role", "pullStud")), F.translation(0, 0, 180), "arbor");
+    fixed("pullStud", new HobSpindlePart(new ComponentValues().setToken("role", "pullStud")), F.translation(0, 0, 180),
+      "arbor");
     // The hob is clamped against the arbor shoulder by an M16x1 fine nut.
     // Nut thickness and wrench size are explicit project inputs, not vendor data.
     fixed("hobLocknut", new FinePitchNut(16, 1, 24, 8), F.translation(0, 0, 180 + this.arbor.hobEnd()), "arbor");
@@ -173,7 +190,8 @@ class HobSpindle extends MachineAssembly {
     var flange = this.motor.mounting();
     if (flange == null) flange = ServoMotor.assumedMounting(this.motor.rating.designation);
     for (hole in flange.holes) if (Math.abs(Math.sqrt(hole.x * hole.x + hole.y * hole.y) - 45) > 1e-6
-      || Math.abs(Math.abs(hole.x) - Math.abs(hole.y)) > 1e-6) throw "servo flange holes do not match the cradle pattern";
+      || Math.abs(Math.abs(hole.x) - Math.abs(hole.y)) > 1e-6)
+      throw "servo flange holes do not match the cradle pattern";
     addEncoder("hob-angle", "B", "encoder");
     exposeConnector("mount", "housing", "mount");
     exposeConnector("gaugeLine", "arbor", "gaugeLine");
@@ -188,30 +206,40 @@ class HobSpindle extends MachineAssembly {
     addMate('attach-$id', Fixed, parent, 'to-$id', id, "seat");
   }
   /** `part` at `pose` turning about its own z against `parent` as joint `joint`. */
-  function rotating(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String, joint:String, speed:Float):Void {
+  function rotating(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String, joint:String,
+      speed:Float):Void {
     addComponent(id, part, pose);
     var positions = solvedPoses(), frame = F.translation(pose.x, pose.y, pose.z);
     addMemberConnector(parent, 'to-$id', F.compose(F.inverse(positions.get(parent)), frame));
     addMemberConnector(id, "seat", F.compose(F.inverse(pose), frame));
-    addMateOnAxis(joint, Continuous, parent, 'to-$id', id, "seat", {x: 0, y: 0, z: 1}, 0, {lower: null, upper: null, velocity: speed, effort: null});
+    addMateOnAxis(joint, Continuous, parent, 'to-$id', id, "seat", {x: 0, y: 0, z: 1}, 0, {
+      lower: null,
+      upper: null,
+      velocity: speed,
+      effort: null
+    });
   }
   /** B speed limit: the lower of the servo's maximum seen through the belt and the cartridge rating. */
-  public function maxSpeed():Float return Math.min(motor.rating.maxSpeed * MOTOR_TEETH / SPINDLE_TEETH, MAX_RPM * 2 * Math.PI / 60);
+  public function maxSpeed():Float return Math.min(motor.rating.maxSpeed * MOTOR_TEETH / SPINDLE_TEETH,
+    MAX_RPM * 2 * Math.PI / 60);
   public function interfaceName():String return "BT30";
   /**
    * Belt pretension per strand (N) the drive is set to: the slack side is kept at a quarter of the motor's peak tangential force
    * (assumed rule; belt maker to confirm), i.e. 0.75 of the peak force for the mean of the two spans.
    */
-  public static function pretension(peakTorque:Float, motorPulleyPitchDiameter:Float):Float return 0.75 * peakTorque / (motorPulleyPitchDiameter / 2000);
+  public static function pretension(peakTorque:Float,
+      motorPulleyPitchDiameter:Float):Float return 0.75 * peakTorque / (motorPulleyPitchDiameter / 2000);
 
   /** Natural frequency (Hz) of the free span (the two pulleys are equal, so the span is the centre distance) at tension `t` newtons, as a taut string; `BELT_MASS_PER_M` assumed. */
   public static function spanFrequency(t:Float):Float return Math.sqrt(t / BELT_MASS_PER_M) / (2 * centres() / 1000);
 
   /** Tension (N) of the span from the frequency read with a sonic meter. */
-  public static function tensionAt(frequency:Float):Float return 4 * BELT_MASS_PER_M * Math.pow(centres() / 1000 * frequency, 2);
+  public static function tensionAt(frequency:Float):Float return 4 * BELT_MASS_PER_M
+    * Math.pow(centres() / 1000 * frequency, 2);
 
   /** Centre-distance increase (mm) that stretches the belt to tension `t`: two strands carry `t` over the belt length, cord stiffness `BELT_CORD_RIGIDITY` x width. */
-  public static function tensioningTravel(t:Float, beltLength:Float):Float return t * beltLength / (2 * BELT_CORD_RIGIDITY * BELT_WIDTH);
+  public static function tensioningTravel(t:Float,
+      beltLength:Float):Float return t * beltLength / (2 * BELT_CORD_RIGIDITY * BELT_WIDTH);
 
   /** The belt reduces nothing at 1:1: joint torque is the motor torque times the spindle-to-motor tooth ratio (belt efficiency not applied). */
   public function jointTorque(motorTorque:Float):Float return motorTorque * SPINDLE_TEETH / MOTOR_TEETH;

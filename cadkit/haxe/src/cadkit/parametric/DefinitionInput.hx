@@ -12,14 +12,12 @@ class DefinitionInput implements Observable {
   /** Whether a user explicitly changed this saved default from its generated value. */
   public var editedByUser(default, null):Bool;
 
-  public function new(
-    name:String,
-    kind:String,
-    unit:String,
-    defaultValue:Dynamic,
-    ?allowedValues:Array<String>,
-    editedByUser:Bool = false
-  ) {
+  public function new(name:String,
+      kind:String,
+      unit:String,
+      defaultValue:Dynamic,
+      ?allowedValues:Array<String>,
+      editedByUser:Bool = false) {
     if (name == null
       || StringTools.trim(name) == "") throw new ParametricError("definition input name must not be empty");
     this.name = name;
@@ -49,28 +47,22 @@ class DefinitionInput implements Observable {
     this.editedByUser = editedByUser;
   }
 
-  public static function boolean(name:String, value:Bool):DefinitionInput return new DefinitionInput(
-    name,
+  public static function boolean(name:String, value:Bool):DefinitionInput return new DefinitionInput(name,
     TypedProperty.TypeBoolean,
     "1",
-    value
-  );
+    value);
 
-  public static function integer(name:String, value:Int):DefinitionInput return new DefinitionInput(
-    name,
+  public static function integer(name:String, value:Int):DefinitionInput return new DefinitionInput(name,
     TypedProperty.TypeInteger,
     "count",
-    value
-  );
+    value);
 
   public static function token(name:String,
-    value:String, allowedValues:Array<String>):DefinitionInput return new DefinitionInput(
-      name,
-      TypedProperty.TypeToken,
-      "1",
-      value,
-      allowedValues
-    );
+      value:String, allowedValues:Array<String>):DefinitionInput return new DefinitionInput(name,
+    TypedProperty.TypeToken,
+    "1",
+    value,
+    allowedValues);
 
   public function isNumeric():Bool return kind != TypedProperty.TypeBoolean
     && kind != TypedProperty.TypeInteger && kind != TypedProperty.TypeToken && kind != TypedProperty.TypeText;

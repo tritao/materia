@@ -20,41 +20,33 @@ class ReferenceCartesianReview {
     var directory = ReferenceAssetLocation.DIRECTORY + "/" + id;
     var source = new ReferenceRobot(directory);
     var scene = ReferenceArmsProject.scene(id);
-    var converted = AssemblySimulationBridge.toRobotModel(
-      scene.assemblyDefinition,
-      AssemblyPhysicalPartView.fromSceneArtifact(scene)
-    );
+    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+      AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var tip = [for (f in converted.model.frames) if (f.name == source.tipOccurrence + " robot flange") f][0];
-    var arm = new Manipulator(
-      converted.model,
+    var arm = new Manipulator(converted.model,
       converted.model.links[0].id,
       tip.id,
-      new Transform3(new Vec3(0, 0, 0.15), Quat.identity())
-    );
+      new Transform3(new Vec3(0, 0, 0.15), Quat.identity()));
     var solver = new ReferenceKinematics(arm);
     var tolerance = new IkTolerance(1e-6, 1e-6, 400, 0.005);
     var start = new Pose3(0.45, 0.15, 0.45, 1, 0, 0, 0);
     var initial = solver.solvePose(start, [0.2, -0.8, 1.0, 0.1, -0.6, 0.2], tolerance);
     check(initial != null, '$id cannot reach the common comparison start');
-    var poses = [for (i in 0...21) new Pose3(
-      start.x + 0.001 * i,
+    var poses = [for (i in 0...21) new Pose3(start.x + 0.001 * i,
       start.y,
       start.z,
       start.qx,
       start.qy,
       start.qz,
-      start.qw
-    )];
+      start.qw)];
     var moving = [for (j in source.manifest.joints) if (j.type != "fixed") j];
     var velocity = [for (j in moving)(cast j.limits.velocity:Float)];
-    var request = new PathRequest(
-      [for (i in 0...21) i * 0.001],
+    var request = new PathRequest([for (i in 0...21) i * 0.001],
       poses,
       initial,
       tolerance,
       [for (_ in 0...6) 0.1],
-      velocity
-    );
+      velocity);
     var path = solver.solvePath(request), samples:Array<Array<Float>> = [];
     var positionError = 0.0, angleError = 0.0, maximumJump = 0.0;
     for (i in 0...path.length) {
@@ -113,17 +105,17 @@ class ReferenceCartesianReview {
     scene.assemblyState = state.record();
     var loop = samples.copy();
     for (i in 1...samples.length) loop.push(samples[samples.length - 1 - i].copy());
-    scene.project = {dynamicParts: [], motions: [for (j in 0...6) {
-      joint:moving[j].id, loop:true,
-      // Application runtime coordinates are relative to the saved initial pose.
-      keys:[for (i in 0...loop.length) {
-        time:i * 0.3, position:loop[i][j] - samples[0][j]
-      }
-      ]
-    }
-    ]};
+    scene.project = {
+      dynamicParts: [],
+      motions: [for (j in 0...6) {
+        joint: moving[j].id, loop: true,
+        // Application runtime coordinates are relative to the saved initial pose.
+        keys: [for (i in 0...loop.length) {
+          time: i * 0.3, position: loop[i][j] - samples[0][j]
+        }]
+      }]
+    };
     sys.io.File.saveBytes(directory + "/" + id + "-cartesian.mtrg", SceneArtifact.encode(scene));
-    Sys
-      .println('$id Cartesian review: ${samples.length} samples, position error=$positionError m, orientation error=$angleError rad, ${violations.length} sampled hull violations');
+    Sys.println('$id Cartesian review: ${samples.length} samples, position error=$positionError m, orientation error=$angleError rad, ${violations.length} sampled hull violations');
   }
 }

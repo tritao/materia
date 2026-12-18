@@ -18,30 +18,24 @@ class TendingElectricSimScene {
   public final jawOriginMm:Map<String, Float> = [];
   public final jawFrameChecks:Int;
   public function jawTarget(side:String,
-    openingMm:Float):Float return (openingMm - (cast jawOriginMm.get(side):Float)) * 0.001;
+      openingMm:Float):Float return (openingMm - (cast jawOriginMm.get(side):Float)) * 0.001;
   public function jawOpeningMm(side:String,
-    runtimeM:Float):Float return runtimeM * 1000 + (cast jawOriginMm.get(side):Float);
+      runtimeM:Float):Float return runtimeM * 1000 + (cast jawOriginMm.get(side):Float);
   public final jawLinks:Map<String, Array<Int>> = [];
   public final graspFrames:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = [];
   public final graspManipulator:robotkit.manipulation.Manipulator;
   public final flangeLink:Int;
   public final flangeOffset:materia.assembly.AssemblyRecord.AssemblyFrame;
-  public function new(
-    armScene:SceneArtifactData,
-    toolScene:SceneArtifactData,
-    toolSha256:String,
-    graspProfile:String = "tending-top-entry"
-  ) {
-    arm = AssemblySimulationBridge.toRobotModel(
-      armScene.assemblyDefinition,
-      AssemblyPhysicalPartView.fromSceneArtifact(armScene)
-    );
+  public function new(armScene:SceneArtifactData,
+      toolScene:SceneArtifactData,
+      toolSha256:String,
+      graspProfile:String = "tending-top-entry") {
+    arm = AssemblySimulationBridge.toRobotModel(armScene.assemblyDefinition,
+      AssemblyPhysicalPartView.fromSceneArtifact(armScene));
     // Reference blanks are illustration geometry, not a second copy of the cell stock.
     var definition:materia.assembly.AssemblyDefinition = cast toolScene.assemblyDefinition;
-    var referenceState = new AssemblyState(definition), referenceGrasps:Map<
-      String,
-      materia.assembly.AssemblyRecord.AssemblyFrame
-    > = [];
+    var referenceState = new AssemblyState(definition),
+      referenceGrasps:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = [];
     for (side in ["a", "b"]) referenceGrasps.set(side, referenceState.worldPose(side + "-blank-60"));
     var hidden = ["a-blank-60", "b-blank-60"];
     definition.occurrences = [for (o in definition.occurrences) if (hidden.indexOf(o.id) < 0) o];
@@ -79,8 +73,7 @@ class TendingElectricSimScene {
             points.push(z + offset[2]);
           }
           points;
-        }
-        ];
+        }];
       } else if (d.id.indexOf("cable") >= 0 || d.id.indexOf("lead") >= 0 || d.id.indexOf("branch") >= 0) {
         var rendered = [for (p in toolScene.parts) if (p.id == d.id) p][0];
         var vertices = [for (i in 0...rendered.vertexCount * 3) rendered.vertices.getDouble(i * 8)];
@@ -96,35 +89,33 @@ class TendingElectricSimScene {
           var decomposed = new collisionkit.native.NativeConvexDecomposer().decompose(vertices, indices, 32, 0);
           d.collisionHulls = decomposed.pieces;
           inflation.set(d.id, decomposed.inflation);
-          sys.io.File.saveContent(
-            cache,
-            haxe.Json.stringify({pieces: decomposed.pieces, inflationMm: decomposed.inflation})
-          );
+          sys.io.File.saveContent(cache,
+            haxe.Json.stringify({pieces: decomposed.pieces, inflationMm: decomposed.inflation}));
         }
       } else {
         var rendered = [for (p in toolScene.parts) if (p.id == d.id) p][0];
-        d.collisionHulls = [cadkit.ConvexHullVertices.enclosingFromMesh(
-          rendered.vertices,
+        d.collisionHulls = [cadkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
           rendered.vertexCount,
           0.001,
-          0.151
-        ).vertices];
+          0.151).vertices];
       }
     }
     tool = AssemblySimulationBridge.toRobotModel(definition,
-      physical, null, null, id -> {var occurrence = [for (o in definition.occurrences) if (o.id == id) o][0];
-    var part = [for (p in physical.parts) if (p.id == occurrence.definition) p][0];
-    if (StringTools.endsWith(id, "pgc-140-50")) return 1.0;
-    // Explicit simulation mass estimates; imported reference visuals declare zero mass.
-    return part.volume * (id.indexOf("finger") >= 0
-      || id == "adapter" ? 2700 : id.indexOf("jaw-") >= 0 ? 7800 : 1100) * 1e-9;
-    });
-    for (link in tool.model.links) for (shape in link.collisionShapes) if (inflation
-      .exists(shape.name)) shape.inflation = ((cast inflation.get(shape.name):Float) + 0.151) * 0.001;
+      physical, null, null, id -> {
+        var occurrence = [for (o in definition.occurrences) if (o.id == id) o][0];
+        var part = [for (p in physical.parts) if (p.id == occurrence.definition) p][0];
+        if (StringTools.endsWith(id, "pgc-140-50")) return 1.0;
+        // Explicit simulation mass estimates; imported reference visuals declare zero mass.
+        return part.volume * (id.indexOf("finger") >= 0
+          || id == "adapter" ? 2700 : id.indexOf("jaw-") >= 0 ? 7800 : 1100) * 1e-9;
+      });
+    for (link in tool.model.links) for (shape in link.collisionShapes) if (inflation.exists(shape.name))
+      shape.inflation = ((cast inflation.get(shape.name):Float) + 0.151) * 0.001;
     // The bridge rebases every joint around the CAD default, not around zero.
     var kinematic = robotkit.kinematics.RobotKinematics.compile(tool.model);
     var state = new kinematicskit.KinematicState(kinematic),
-      snapshot = new kinematicskit.KinematicSnapshot(kinematic), checks = 0;
+      snapshot = new kinematicskit.KinematicSnapshot(kinematic),
+      checks = 0;
     for (opening in [0.0, 17.0, 25.0]) {
       for (side in ["a", "b"]) {
         authored.setJoint(side + "-jaw-opening", opening);
@@ -134,10 +125,9 @@ class TendingElectricSimScene {
       for (side in ["a", "b"]) for (member in ["jaw-left", "jaw-right", "finger-left", "finger-right"]) {
         var id = side + "-" + member, part:AssemblySimulationBridge.AssemblyPartLink = cast tool.partLinks.get(id);
         var p = snapshot.bodyPose(kinematic.bodyIndex(tool.model.links[part.link].id));
-        var actual = AssemblyFrames.compose(
-          {x: p.x, y: p.y, z: p.z, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw},
-          part.offset
-        ), expected = authored.worldPose(id);
+        var actual = AssemblyFrames.compose({x: p.x, y: p.y, z: p.z, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw},
+          part.offset),
+          expected = authored.worldPose(id);
         var orientation = actual.qx
           * expected.qx + actual.qy * expected.qy + actual.qz * expected.qz + actual.qw * expected.qw;
         if (Math.abs(Math.abs(orientation) - 1) > 0.0000000001
@@ -193,23 +183,19 @@ class TendingElectricSimScene {
       copy.axis = j.axis.copy();
       model.addJoint(copy);
     }
-    for (c in tool.model.couplings) model.addCoupling(new JointCoupling(
-      "electric/" + c.id,
+    for (c in tool.model.couplings) model.addCoupling(new JointCoupling("electric/" + c.id,
       "electric/" + c.leader,
       "electric/" + c.follower,
       c.ratio,
-      c.offset
-    ));
+      c.offset));
     var carrier:AssemblySimulationBridge.AssemblyPartLink = cast arm.partLinks.get("toolFlange");
     var adapter:AssemblySimulationBridge.AssemblyPartLink = cast tool.partLinks.get("adapter");
     flangeLink = carrier.link;
     flangeOffset = carrier.offset;
-    var mount = new Joint(
-      "electric-mount",
+    var mount = new Joint("electric-mount",
       JointType.Fixed,
       model.links[carrier.link],
-      linkMap.get(tool.model.links[adapter.link].id)
-    );
+      linkMap.get(tool.model.links[adapter.link].id));
     var frame = AssemblyFrames.compose(carrier.offset, AssemblyFrames.inverse(adapter.offset));
     mount.parentFramePosition = [frame.x, frame.y, frame.z];
     mount.parentFrameRotation = [frame.qx, frame.qy, frame.qz, frame.qw];
@@ -219,13 +205,9 @@ class TendingElectricSimScene {
       >= 0 ? SimulatedContactSurfaces.gripperFinger(0.5) : SimulatedContactSurfaces.robotPart();
     for (side in ["a", "b"]) {
       var at = AssemblyFrames.compose(cast referenceGrasps.get(side), TendingStockDatum.local(reference, graspProfile));
-      graspFrames.set(
-        side,
-        AssemblyFrames.compose(
-          carrier.offset,
-          {x: at.x * 0.001, y: at.y * 0.001, z: at.z * 0.001, qx: at.qx, qy: at.qy, qz: at.qz, qw: at.qw}
-        )
-      );
+      graspFrames.set(side,
+        AssemblyFrames.compose(carrier.offset,
+        {x: at.x * 0.001, y: at.y * 0.001, z: at.z * 0.001, qx: at.qx, qy: at.qy, qz: at.qz, qw: at.qw}));
     }
     var graspFrame = model.addFrame(new Frame("observed-grasp-carrier", model.links[carrier.link]));
     var base:AssemblySimulationBridge.AssemblyPartLink = cast arm.partLinks.get("baseFlange");

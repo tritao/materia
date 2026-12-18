@@ -35,8 +35,7 @@ class GantryChecks {
     for (drive in drives) try runDrive(drive) catch (error:Dynamic) failures.push(Std.string(drive)
       + ": " + Std.string(error));
     if (failures.length > 0) throw failures.join("\n");
-    var table = new Gantry(new GantrySpec(
-      200,
+    var table = new Gantry(new GantrySpec(200,
       150,
       100,
       drives[1],
@@ -47,33 +46,22 @@ class GantryChecks {
       17,
       "HFS5-4040",
       "HFS5-4040",
-      true
-    ));
-    for (member in table.components()) check(
-      !StringTools.startsWith(member.id, "post"),
-      "table-mounted variant omits posts"
-    );
+      true));
+    for (member in table.components()) check(!StringTools.startsWith(member.id, "post"),
+      "table-mounted variant omits posts");
     check(table.check().hasErrors() == false, "single-Y table variant is mechanically and electrically valid");
   }
   public static function runBallScrew():Void runDrive(Screw(new LeadScrewThread(Ball, 16, 10, 1, RightHand, 13)));
 
   static function checkGearBore():Void {
     var legacy = new ComponentValues().setNumber("moduleSize",
-      1).setInteger("teeth", 20).setNumber("faceWidth", 8).setNumber(
-        "pressureAngle",
-        SpurGear.STANDARD_PRESSURE_ANGLE
-      ).setNumber(
-        "profileShift",
-        0
-      ).setNumber(
-        "backlash",
-        0
-      );
+      1).setInteger("teeth", 20).setNumber("faceWidth", 8).setNumber("pressureAngle",
+      SpurGear.STANDARD_PRESSURE_ANGLE).setNumber("profileShift",
+      0).setNumber("backlash",
+      0);
     var blank:SpurGear = cast SpurGear.recipeType().create(legacy);
-    check(
-      blank.boreDiameter == 0 && blank.designation == "SPUR-M1-20T",
-      "old gear recipe retains its solid blank and designation"
-    );
+    check(blank.boreDiameter == 0 && blank.designation == "SPUR-M1-20T",
+      "old gear recipe retains its solid blank and designation");
     var bored = new SpurGear(1, 20, 8, SpurGear.STANDARD_PRESSURE_ANGLE, 0, 0, 6.35);
     var rebuilt:SpurGear = cast SpurGear.recipeType().create(bored.values());
     near(rebuilt.boreDiameter, 6.35, "shaft bore survives recipe reconstruction");
@@ -120,16 +108,12 @@ class GantryChecks {
   static function runDrive(drive:GantryDrive):Void {
     var gantry = new Gantry(new GantrySpec(200, 150, 100, drive, drive, drive));
     check(!gantry.check().hasErrors(), "the assembly validates");
-    check(
-      gantry.spec.racking == 0.5 && gantry.spec.rackingBasis == ValueBasis.Assumed,
-      "the default racking tolerance has assumption provenance"
-    );
+    check(gantry.spec.racking == 0.5 && gantry.spec.rackingBasis == ValueBasis.Assumed,
+      "the default racking tolerance has assumption provenance");
     var exported = gantry.connector("toolFlange");
     check(exported.instanceId == "flange" && exported.connectorName == "face", "the standard tool flange is exposed");
-    var scene = materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(
-      gantry,
-      "gantry-check"
-    )));
+    var scene = materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(gantry,
+      "gantry-check")));
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "Gantry scene has no assembly definition";
     var state = new AssemblyState(definition);
@@ -182,10 +166,8 @@ class GantryChecks {
       throw error;
     }
     clearance.close();
-    for (axis in gantry.axes) check(
-      gantry.axisOvertravel(axis.id) > 0,
-      "each guide leaves room beyond both travel ends"
-    );
+    for (axis in gantry.axes) check(gantry.axisOvertravel(axis.id) > 0,
+      "each guide leaves room beyond both travel ends");
     var couplings = definition.couplings;
     if (couplings == null) throw "Gantry has no physical drive couplings";
     if (switch drive {
@@ -193,25 +175,20 @@ class GantryChecks {
         thread.family == Ball;
       case _:
         false;
-    }
-    ) {
+    }) {
       for (id in ["screwX", "screwYLeft", "screwYRight", "screwZ"]) {
         var screw:machinekit.motion.LeadScrew = cast gantry.component(id);
         var support:machinekit.motion.ScrewSupportUnit = cast gantry.component(id + "Fixed");
         var nut:machinekit.motion.LeadScrewNut = cast gantry.component(id + "Nut");
-        check(
-          support.designation == machinekit.motion.ScrewSupportUnit.forScrew(screw.thread.screwDiameter,
+        check(support.designation == machinekit.motion.ScrewSupportUnit.forScrew(screw.thread.screwDiameter,
           true).designation,
-          "fixed bearing is the catalogue BK unit for the screw size"
-        );
+          "fixed bearing is the catalogue BK unit for the screw size");
         check(support.fixed && nut.axialStiffness() != null, "ball screw has a bearing and a ball nut");
         var rebuilt:machinekit.motion.ScrewSupportUnit = cast support.componentType().create(support.values());
         near(rebuilt.boreDiameter, support.boreDiameter, "bearing bore survives the component recipe");
       }
-      for (coupling in couplings) check(
-        coupling.stiffnessLaw != null,
-        "every ball-screw coupling carries its physical position-dependent stiffness"
-      );
+      for (coupling in couplings) check(coupling.stiffnessLaw != null,
+        "every ball-screw coupling carries its physical position-dependent stiffness");
     }
     var expectedMagnitude:Float = switch drive {
       case Screw(thread):
@@ -235,11 +212,9 @@ class GantryChecks {
     var yJoints = 0;
     for (joint in definition.joints) if (joint.id == "y") yJoints++;
     check(yJoints == 1, "the rigid gantry has exactly one Y leader");
-    var converted = AssemblySimulationBridge.toRobotModel(
-      definition,
+    var converted = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
-      scene.assemblyState
-    ).model;
+      scene.assemblyState).model;
     check(converted.validate().length == 0, "the physical robot model validates");
     var flangeFrames = 0;
     for (frame in converted.frames) if (frame.id == "flange robot flange") flangeFrames++;
@@ -247,23 +222,16 @@ class GantryChecks {
     var summaries:Array<String> = [];
     for (axis in gantry.axes) {
       var limits = converted.coupledLimits(axis.id);
-      check(
-        limits.requireVelocity() > 0 && limits.requireAcceleration() > 0,
-        "coupled limits are derived from actual motors and moving mass"
-      );
+      check(limits.requireVelocity() > 0 && limits.requireAcceleration() > 0,
+        "coupled limits are derived from actual motors and moving mass");
       summaries.push(axis.id
         + " " + limits.requireVelocity() * 1000 + " mm/s, " + limits.requireAcceleration() + " m/s²");
     }
-    check(
-      gantry.billOfMaterials().quantity(gantry.component("flange").bom.partNumber) == 1,
-      "BOM includes the ISO-style tool flange"
-    );
-    check(
-      gantry.billOfMaterials().quantity(gantry.component("motorYLeft").bom.partNumber) == 4,
-      "BOM includes all four motor occurrences"
-    );
-    Sys
-      .println('gantry $drive: ${definition.definitions.length} definitions, ${definition.occurrences.length} occurrences; '
+    check(gantry.billOfMaterials().quantity(gantry.component("flange").bom.partNumber) == 1,
+      "BOM includes the ISO-style tool flange");
+    check(gantry.billOfMaterials().quantity(gantry.component("motorYLeft").bom.partNumber) == 4,
+      "BOM includes all four motor occurrences");
+    Sys.println('gantry $drive: ${definition.definitions.length} definitions, ${definition.occurrences.length} occurrences; '
       + summaries.join("; "));
   }
 }

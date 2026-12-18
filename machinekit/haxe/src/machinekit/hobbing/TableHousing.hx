@@ -16,19 +16,15 @@ class TableHousing extends MachineComponent {
   ]);
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.hobbing.table-housing",
+    return recipe.get(() -> new ComponentType("machinekit.hobbing.table-housing",
       parameters(),
-      v -> new TableHousing(v)
-    ).numbered(_ -> "HOBBER-TABLE-HOUSING").procured(_ -> Make("casting and machining")));
+      v -> new TableHousing(v)).numbered(_ -> "HOBBER-TABLE-HOUSING").procured(_ -> Make("casting and machining")));
   }
-  public static function catalog():machinekit.catalog.Catalog<ComponentValues
-    > return EngineeringMetadata.assumedCatalog(
-      "Rotary table housing",
-      "TABLE-HOUSING-180",
-      parameters(),
-      "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)"
-    );
+  public static function catalog():machinekit.catalog
+    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Rotary table housing",
+    "TABLE-HOUSING-180",
+    parameters(),
+    "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
     super("TABLE-HOUSING-180", "Rotary table housing (reference envelope)", "cast iron", false, v);
@@ -42,11 +38,16 @@ class TableHousing extends MachineComponent {
 
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(75, -0.1, 45), b.cylinderZ(parameterNumber("bearingSeat") / 2, 45, 45 + parameterNumber("bearingWidth"))],
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var tools:Array<cadkit.parametric.Feature> = [
+      b.cylinderZ(75, -0.1, 45),
+      b.cylinderZ(parameterNumber("bearingSeat") / 2, 45, 45 + parameterNumber("bearingWidth"))
+    ],
       labels = ["Recess", "Bearing seat"];
     if (parameterNumber("bearingSeat") > 120) {
-      tools.push(b.cylinderZ(parameterNumber("bearingSeat") / 2, 45 + parameterNumber("bearingWidth"), parameterNumber("height") + 0.1));
+      tools.push(b.cylinderZ(parameterNumber("bearingSeat") / 2, 45 + parameterNumber("bearingWidth"),
+        parameterNumber("height") + 0.1));
       labels.push("Upper seat");
     }
     return b.label(b.cutAll(ComponentEnvelopes.recordAnnular(b, values()), tools, labels), "Seats");

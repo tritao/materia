@@ -75,7 +75,10 @@ class InspectorResizeTests {
       }
       Sys.println('Inspector resize width=$width joint_rows=${lines.length} passed');
     }
-    ui.dispose(); app.dispose(); fonts.dispose(); runtime.dispose();
+    ui.dispose();
+    app.dispose();
+    fonts.dispose();
+    runtime.dispose();
     return 0;
   }
 }

@@ -13,12 +13,10 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * Numerical engagement uses the same source policy as fixtures and anchors.
  */
 class MillRailFasteners {
-  public static function install(
-    assembly:MachineAssembly,
-    foundation:MineralFoundation,
-    prefix:String,
-    preferredLengths:Array<Float>
-  ):Void {
+  public static function install(assembly:MachineAssembly,
+      foundation:MineralFoundation,
+      prefix:String,
+      preferredLengths:Array<Float>):Void {
     var poses = assembly.solvedPoses();
     var members:Map<String, machinekit.component.MachineComponent> = [];
     for (member in assembly.components()) members.set(member.id, member.component);
@@ -41,10 +39,8 @@ class MillRailFasteners {
           + target + "/" + requirement.holeId;
         var geometry = rail.mountingHole();
         if (geometry == null) throw "Rail counterbore geometry is unsupported: " + requirement.componentPath;
-        var localSeat = F.compose(
-          rail.connector(requirement.connectorId).frame,
-          F.translation(0, -geometry.counterboreDepth, 0)
-        );
+        var localSeat = F.compose(rail.connector(requirement.connectorId).frame,
+          F.translation(0, -geometry.counterboreDepth, 0));
         var seat = F.compose(poses.get(requirement.componentPath), localSeat);
         var targetPart = members.get(target), facet = targetPart == null ? null : DesignInterfaces.of(targetPart);
         if (facet == null) throw "Source steel interface is absent: " + target;
@@ -55,42 +51,33 @@ class MillRailFasteners {
         assembly.addMemberConnector(requirement.componentPath, seatId, localSeat);
         assembly.addComponent(id, bolt);
         assembly.addMate("fix-" + id, "fixed", requirement.componentPath, seatId, id, "head");
-        assembly.addDesignRequirement(Coaxial(
-          "seat-" + id,
+        assembly.addDesignRequirement(Coaxial("seat-" + id,
           {member: id, feature: "head"},
           {member: target, feature: hole.id},
-          1e-6
-        ));
-        assembly.addDesignRequirement(Coaxial(
-          "rail-" + id,
+          1e-6));
+        assembly.addDesignRequirement(Coaxial("rail-" + id,
           {member: id, feature: "head"},
           {member: requirement.componentPath, feature: requirement.connectorId},
-          1e-6
-        ));
+          1e-6));
       }
     }
   }
 
-  public static function idFor(insertId:String, holeId:String):String return materia.tooling.ToolingIds.derive(
-    "rail-bolt-",
+  public static function idFor(insertId:String,
+      holeId:String):String return materia.tooling.ToolingIds.derive("rail-bolt-",
     insertId,
-    "-" + holeId
-  );
+    "-" + holeId);
 
-  static function select(
-    id:String,
-    rail:LinearRail,
-    seat:AssemblyFrame,
-    hole:machinekit.design.DesignInterfaces.HoleInterface,
-    holePose:AssemblyFrame,
-    preferredLengths:Array<Float>
-  ):SocketHeadCapScrew return machinekit.structural.MountServiceScrews.select(
-    id,
+  static function select(id:String,
+      rail:LinearRail,
+      seat:AssemblyFrame,
+      hole:machinekit.design.DesignInterfaces.HoleInterface,
+      holePose:AssemblyFrame,
+      preferredLengths:Array<Float>):SocketHeadCapScrew return machinekit.structural.MountServiceScrews.select(id,
     machinekit.structural.MountedElement.of(rail),
     seat,
     hole,
     holePose,
-    preferredLengths
-  );
+    preferredLengths);
 
 }

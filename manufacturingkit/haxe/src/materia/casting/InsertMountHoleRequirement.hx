@@ -24,16 +24,14 @@ typedef InsertMountHoleRequirement = {
 class InsertMountHoleRequirements {
   public static function records(rows:Array<InsertMountHoleRequirement>):Array<Dynamic> {
     return [for (row in rows) {
-      holeId:row.holeId, componentPath:row.componentPath,
-        componentFingerprint:row.componentFingerprint, connectorId:row.connectorId, connectorFrame:row.connectorFrame,
-        clearanceReference:CastingInput.CastingInputs.textRecord(row.clearanceReference),
-        permittedRoutes:row.permittedRoutes.copy(), budget:HoleClearanceBudgets.record(row.budget)
-    }
-    ];
+      holeId: row.holeId, componentPath: row.componentPath,
+      componentFingerprint: row.componentFingerprint, connectorId: row.connectorId, connectorFrame: row.connectorFrame,
+      clearanceReference: CastingInput.CastingInputs.textRecord(row.clearanceReference),
+      permittedRoutes: row.permittedRoutes.copy(), budget: HoleClearanceBudgets.record(row.budget)
+    }];
   }
 
-  public static function copy(rows:Array<InsertMountHoleRequirement
-    >):Array<InsertMountHoleRequirement> return snapshot(records(rows));
+  public static function copy(rows:Array<InsertMountHoleRequirement>):Array<InsertMountHoleRequirement> return snapshot(records(rows));
 
   public static function snapshot(raw:Dynamic):Array<InsertMountHoleRequirement> {
     if (!Std.isOfType(raw, Array)) throw "Invalid mounting-hole requirements";
@@ -41,8 +39,7 @@ class InsertMountHoleRequirements {
     if (rows.length > 256) throw "Too many mounting-hole requirements";
     var result:Array<InsertMountHoleRequirement> = [], seen:Map<String, Bool> = [];
     for (row in rows) {
-      CastingFeatureCodec.fields(
-        row,
+      CastingFeatureCodec.fields(row,
         [
           "holeId",
           "componentPath",
@@ -52,8 +49,7 @@ class InsertMountHoleRequirements {
           "clearanceReference",
           "permittedRoutes",
           "budget"
-        ]
-      );
+        ]);
       var id = CastingRecordCodec.string(row, "holeId");
       CastingFeatureCodec.identifier(id);
       if (seen.exists(id)) throw "Duplicate mounting-hole requirement: " + id;

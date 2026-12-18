@@ -27,21 +27,19 @@ class HomingAxis {
   public final lowerTravel:Float;
   public final upperTravel:Float;
 
-  public function new(
-    id:String,
-    joint:Int,
-    switches:Array<JointSwitch>,
-    velocity:Float,
-    acceleration:Float,
-    lower:Float,
-    upper:Float,
-    overtravel:Float,
-    home:Float,
-    timestep:Float,
-    ?dynamics:HomingDynamics,
-    ?maximumCaptureOverrun:Float,
-    ?captureSpeedLimit:Float
-  ) {
+  public function new(id:String,
+      joint:Int,
+      switches:Array<JointSwitch>,
+      velocity:Float,
+      acceleration:Float,
+      lower:Float,
+      upper:Float,
+      overtravel:Float,
+      home:Float,
+      timestep:Float,
+      ?dynamics:HomingDynamics,
+      ?maximumCaptureOverrun:Float,
+      ?captureSpeedLimit:Float) {
     if (id == null || id.length == 0 || joint < 0
       || switches == null || switches.length == 0) throw "Homing axis requires an ID, joint and physical home switches";
     for (value in [velocity, acceleration, overtravel, timestep]) if (!Math.isFinite(value)
@@ -88,10 +86,8 @@ class HomingAxis {
     if (captureSpeedLimit != null && (!Math.isFinite(captureSpeedLimit)
       || captureSpeedLimit <= 0)) throw "Homing capture speed cap must be finite and positive";
     var capturedSpeed = switches.length > 1
-      && maximumCaptureOverrun == null ? latchSpeed : captureRoom > 0 ? this.dynamics.speedForRoom(
-        captureRoom,
-        seekSpeed
-      ) : latchSpeed;
+      && maximumCaptureOverrun == null ? latchSpeed : captureRoom > 0 ? this.dynamics.speedForRoom(captureRoom,
+      seekSpeed) : latchSpeed;
     capturedApproachSpeed = captureSpeedLimit == null ? capturedSpeed : Math.min(capturedSpeed, captureSpeedLimit);
     // A sampled closing observation may already be past the switch by one owner interval.
     releaseSearchDistance = releaseDistance + release + seekSpeed * timestep;

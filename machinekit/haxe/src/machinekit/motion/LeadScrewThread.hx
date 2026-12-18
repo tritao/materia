@@ -32,14 +32,12 @@ class LeadScrewThread {
   /** Explicit catalogue or assumed race root, mm; required for ball screws. */
   public final raceRootDiameter:Null<Float>;
 
-  public function new(
-    family:LeadScrewThreadFamily,
-    screwDiameter:Float,
-    pitch:Float,
-    starts:Int = 1,
-    hand:LeadScrewHand = RightHand,
-    ?raceRootDiameter:Float
-  ) {
+  public function new(family:LeadScrewThreadFamily,
+      screwDiameter:Float,
+      pitch:Float,
+      starts:Int = 1,
+      hand:LeadScrewHand = RightHand,
+      ?raceRootDiameter:Float) {
     if (family == null) throw "Lead screw thread needs a family";
     if (!(screwDiameter > 0)
       || !Math.isFinite(screwDiameter)) throw "Lead screw thread needs a positive screw diameter";
@@ -79,8 +77,7 @@ class LeadScrewThread {
       case Ball:
         materia.project.ThreadSpecData.ThreadProfile.Ball;
     };
-    return new ThreadSpec(
-      designation,
+    return new ThreadSpec(designation,
       screwDiameter,
       pitch,
       starts,
@@ -88,8 +85,7 @@ class LeadScrewThread {
       ? materia.project.ThreadSpecData.ThreadHand.RightHand : materia.project.ThreadSpecData.ThreadHand.LeftHand,
       internal,
       "nominal",
-      profile
-    );
+      profile);
   }
 
   /**

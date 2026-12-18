@@ -25,13 +25,11 @@ class ScrewEscapePlanner implements MotionPlanner {
   final world:CollisionWorld;
   final margins:Array<ScrewEscapeMargin>;
 
-  public function new(
-    escape:PlannerSpace,
-    normal:PlannerSpace,
-    solver:KinematicsSolver,
-    world:CollisionWorld,
-    margins:Array<ScrewEscapeMargin>
-  ) {
+  public function new(escape:PlannerSpace,
+      normal:PlannerSpace,
+      solver:KinematicsSolver,
+      world:CollisionWorld,
+      margins:Array<ScrewEscapeMargin>) {
     this.escape = escape;
     this.normal = normal;
     this.solver = solver.fork();
@@ -66,10 +64,9 @@ class ScrewEscapePlanner implements MotionPlanner {
     }
     var edgesBegan = Sys.time(), checked = escapeEdgesClear(edges, count);
     checkSeconds += Sys.time() - edgesBegan;
-    for (i in 0...checked.length) if (!checked[i]) return failed(
-      'withdrawal edge ${i+1} of $count could not be certified',
-      began
-    );
+    for (i in 0...checked.length) if (!checked[i])
+      return failed('withdrawal edge ${i+1} of $count could not be certified',
+      began);
     var endBegan = Sys.time(), clear = normal.invalid(previous);
     checkSeconds += Sys.time() - endBegan;
     if (clear != null) return failed('withdrawal does not restore normal clearance: $clear', began);
@@ -77,15 +74,13 @@ class ScrewEscapePlanner implements MotionPlanner {
     var tail = finalTravel.waypoints;
     if (tail == null) return failed('orientation after withdrawal: ${finalTravel.failure}', began);
     for (i in 1...tail.length) path.push(tail[i]);
-    return new MotionPlan(
-      path,
+    return new MotionPlan(path,
       "",
       finalTravel.iterations,
       path.length,
       count + finalTravel.edgeChecks,
       checkSeconds + finalTravel.checkSeconds,
-      Sys.time() - began
-    );
+      Sys.time() - began);
   }
 
   function escapeInvalid(q:Array<Float>):Null<String> {
@@ -115,21 +110,17 @@ class ScrewEscapePlanner implements MotionPlanner {
   }
 
   function enableEscapeMargins(enabled:Bool):Void {
-    for (pair in margins) world.setObjectMargins(
-      pair.first,
+    for (pair in margins) world.setObjectMargins(pair.first,
       pair.second,
       enabled ? pair.margin : pair.air,
-      enabled ? pair.margin : pair.contact
-    );
+      enabled ? pair.margin : pair.contact);
   }
 
-  function failed(reason:String, began:Float):MotionPlan return new MotionPlan(
-    null,
+  function failed(reason:String, began:Float):MotionPlan return new MotionPlan(null,
     'lost-screw $reason',
     0,
     0,
     0,
     0,
-    Sys.time() - began
-  );
+    Sys.time() - began);
 }

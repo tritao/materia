@@ -26,10 +26,8 @@ class ComparisonReview {
   static function task(id:String):Void {
     var scene = ComparisonProject.source(id), sourceHash = fingerprint(scene);
     ComparisonProject.withTool(scene);
-    var converted = AssemblySimulationBridge.toRobotModel(
-      scene.assemblyDefinition,
-      AssemblyPhysicalPartView.fromSceneArtifact(scene)
-    );
+    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+      AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var frames = [for (frame in converted.model.frames) if (StringTools.endsWith(frame.name, " robot flange")) frame];
     check(frames.length == 1, "One flange per source arm");
     var windows:Array<String> = [];
@@ -38,12 +36,10 @@ class ComparisonReview {
       joint.limits.upper = Math.PI;
       windows.push(joint.id);
     }
-    var arm = new Manipulator(
-      converted.model,
+    var arm = new Manipulator(converted.model,
       converted.model.links[0].id,
       frames[0].id,
-      new Transform3(new Vec3(0, 0, 0.15), Quat.identity())
-    );
+      new Transform3(new Vec3(0, 0, 0.15), Quat.identity()));
     check(arm.group.count() == 6, "Six joints per comparison arm");
     var solver = new ReferenceKinematics(arm), tolerance = new IkTolerance(1e-6, 1e-6, 500, 0.005);
     var target = new Pose3(0.45, 0.15, 0.45, 1, 0, 0, 0);
@@ -109,10 +105,8 @@ class ComparisonReview {
       task: "Common base-relative TCP (0.45 to 0.47, 0.15, 0.45)m, downward orientation",
       scope: "Sampled source collision hulls plus physical tool envelope; standard articulation exclusions; no fixture or hardware qualification"
     };
-    sys.io.File.saveContent(
-      ComparisonProject.ROOT + "/comparison/" + id + "-task.json",
-      haxe.Json.stringify(output, null, "  ")
-    );
+    sys.io.File.saveContent(ComparisonProject.ROOT + "/comparison/" + id + "-task.json",
+      haxe.Json.stringify(output, null, "  "));
     Sys.println(id
       + " common-tool task: " + samples.length + " samples, " + violations.length + " sampled hull violations");
   }
@@ -177,18 +171,14 @@ class ComparisonReview {
             throw "Unknown mounting";
         };
         var expectedRoot = AssemblyFrames.compose(mount, scaledRoot);
-        check(
-          Math.abs(rootPose.x - expectedRoot.x) < 1e-9
+        check(Math.abs(rootPose.x - expectedRoot.x) < 1e-9
           && Math.abs(rootPose.y - expectedRoot.y) < 1e-9 && Math.abs(rootPose.z - expectedRoot.z) < 1e-9,
-          "Root mounting translation"
-        );
+          "Root mounting translation");
         var tip = AssemblyFrames.transformPoint(state.worldPose(id + "/comparison-tool"), 0, 0, 0.15);
         var wantedTip = AssemblyFrames.transformPoint(mount, 0.45 + 0.001 * sample, 0.15, 0.45);
-        check(
-          Math.abs(tip.x - wantedTip.x) < 1e-6
+        check(Math.abs(tip.x - wantedTip.x) < 1e-6
           && Math.abs(tip.y - wantedTip.y) < 1e-6 && Math.abs(tip.z - wantedTip.z) < 1e-6,
-          "Saved common TCP placement " + id
-        );
+          "Saved common TCP placement " + id);
         for (o in (cast source.assemblyDefinition:AssemblyDefinition).occurrences) {
           var before = original.worldPose(o.id);
           var scaled = {
@@ -201,16 +191,13 @@ class ComparisonReview {
             qw: before.qw
           };
           var expected = AssemblyFrames.compose(mount, scaled), actual = state.worldPose(id + "/" + o.id);
-          var a = AssemblyFrames.transformPoint(actual, 0.017, -0.011, 0.007), b = AssemblyFrames.transformPoint(
-            expected,
-            0.017,
-            -0.011,
-            0.007
-          );
-          check(
-            Math.abs(a.x - b.x) < 1e-8 && Math.abs(a.y - b.y) < 1e-8 && Math.abs(a.z - b.z) < 1e-8,
-            mounting + " merged pose " + o.id
-          );
+          var a = AssemblyFrames.transformPoint(actual, 0.017, -0.011, 0.007),
+            b = AssemblyFrames.transformPoint(expected,
+              0.017,
+              -0.011,
+              0.007);
+          check(Math.abs(a.x - b.x) < 1e-8 && Math.abs(a.y - b.y) < 1e-8 && Math.abs(a.z - b.z) < 1e-8,
+            mounting + " merged pose " + o.id);
           var ar = AssemblyFrames.toRotationMatrix(actual), br = AssemblyFrames.toRotationMatrix(expected);
           for (i in 0...9) check(Math.abs(ar[i] - br[i]) < 1e-8, "Merged orientation differs");
         }
@@ -219,20 +206,15 @@ class ComparisonReview {
         var matches = [for (p in decoded.parts) if (p.id == id + "/" + part.id) p];
         check(matches.length == 1, "Missing saved geometry " + id + "/" + part.id);
         var merged = matches[0];
-        check(
-          part.vertices.length == part.vertexCount * 24 && merged.vertices.length == merged.vertexCount * 24,
-          "Unexpected mesh stream size for " + part.id
-        );
+        check(part.vertices.length == part.vertexCount * 24 && merged.vertices.length == merged.vertexCount * 24,
+          "Unexpected mesh stream size for " + part.id);
         check(part.vertexCount > 0, "Empty source geometry " + part.id);
-        for (vertex in [0, Std.int(part.vertexCount / 2), part.vertexCount - 1]) for (axis in 0...3) check(
-          Math.abs(merged.vertices.getDouble(vertex
+        for (vertex in [0, Std.int(part.vertexCount / 2), part.vertexCount - 1]) for (axis in 0...3)
+          check(Math.abs(merged.vertices.getDouble(vertex
           * 24 + axis * 8) - part.vertices.getDouble(vertex * 24 + axis * 8) * source.metresPerUnit) < 1e-10,
-          "Merged mesh scale"
-        );
-        if (part.physicalMassKg != null) check(
-          merged.physicalMassKg == part.physicalMassKg,
-          "Merged physical mass " + part.id
-        );
+          "Merged mesh scale");
+        if (part.physicalMassKg != null) check(merged.physicalMassKg == part.physicalMassKg,
+          "Merged physical mass " + part.id);
       }
     }
   }
@@ -243,14 +225,11 @@ class ComparisonReview {
     for (mounting in ["floor", "wall", "ceiling"]) {
       var scene = ComparisonProject.scene(mounting);
       var occurrences = (cast scene.assemblyDefinition:AssemblyDefinition).occurrences.length;
-      check(
-        scene.parts.length == 82 && occurrences == 137,
-        'Unexpected combined geometry count: ${scene.parts.length} parts and $occurrences occurrences, expected 82 and 137'
-      );
-      check(
-        [for (j in (cast scene.assemblyDefinition:AssemblyDefinition).joints) if (j.type != "fixed") j].length == 18,
-        "Unexpected combined joint count"
-      );
+      check(scene.parts.length == 82 && occurrences == 137,
+        'Unexpected combined geometry count: ${scene.parts.length} parts and $occurrences occurrences, expected 82 and 137');
+      check([for (j in (cast scene.assemblyDefinition:AssemblyDefinition).joints) if (j.type != "fixed") j].length
+        == 18,
+        "Unexpected combined joint count");
       validate(scene, mounting);
       sys.io.File.saveBytes(directory + "/" + mounting + ".mtrg", SceneArtifact.encode(scene));
       var meshDirectory = directory + "/" + mounting;
@@ -259,28 +238,24 @@ class ComparisonReview {
       Sys.println(mounting + ": saved and checked " + scene.parts.length
         + " geometries, " + (cast scene.assemblyDefinition:AssemblyDefinition).occurrences.length + " occurrences");
     }
-    sys.io.File.saveContent(
-      directory + "/validation.json",
-      haxe.Json.stringify(
-        {
-          status: "passed",
-          mountings: ["floor",
-      "wall", "ceiling"],
-      models: IDS,
-      geometries: 82,
-      occurrences: 137,
-      movingJoints: 18,
-      checks: [
-        "Saved binary reconstruction",
-        "All occurrence positions and rotations versus separate source scenes at both task endpoints",
-        "Independent mounting transforms and common TCP placement",
-        "Mesh metre scaling and declared SI masses"
-      ],
-      scope: "Static geometry and common-task kinematics; sampled hull checks include the tool envelope; no cell or dynamic qualification"
-    },
+    sys.io.File.saveContent(directory + "/validation.json",
+      haxe.Json.stringify({
+        status: "passed",
+        mountings: ["floor",
+          "wall", "ceiling"],
+        models: IDS,
+        geometries: 82,
+        occurrences: 137,
+        movingJoints: 18,
+        checks: [
+          "Saved binary reconstruction",
+          "All occurrence positions and rotations versus separate source scenes at both task endpoints",
+          "Independent mounting transforms and common TCP placement",
+          "Mesh metre scaling and declared SI masses"
+        ],
+        scope: "Static geometry and common-task kinematics; sampled hull checks include the tool envelope; no cell or dynamic qualification"
+      },
       null,
-      "  "
-    )
-    );
+      "  "));
   }
 }

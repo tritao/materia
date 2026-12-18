@@ -15,55 +15,48 @@ class ToolingSourceCasting extends MachineComponent {
   static function parameters():Array<ComponentParameter> return [new ComponentParameter("source", Text, Unset)];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.tooling.source-casting",
+    return recipe.get(() -> new ComponentType("machinekit.tooling.source-casting",
       parameters(),
       v -> new ToolingSourceCasting(v),
       false,
       false,
       null,
       false,
-      new ComponentValues().setToken(
-        "source",
-        ToolingCodec.encodeInput({
-          id: "recipe-unit-sample",
-          revision: 1,
-          lengthUnit: materia.tooling.ToolingEnums.ToolingLengthUnit.Millimetres,
-          datumScheme: null,
-          interfaces: [],
-          interfaceContext: null,
-          postCureInserts: [],
-          liftingPoints: [],
-          envelope: [{
-            id: "body",
-            height: 1,
-            pose: F.identity(),
-            profile: [{x: -0.5, y: -0.5}, {x: 0.5, y: -0.5}, {x: 0.5, y: 0.5}, {x: -0.5, y: 0.5}]
-          }],
-          features: [],
-          inserts: []
-        })
-      )
-    ).numbered(v -> 'CASTING-${ToolingCodec.decodeInput(v.token("source")).id.toUpperCase()}').procured(_ -> Make("casting")));
+      new ComponentValues().setToken("source",
+      ToolingCodec.encodeInput({
+        id: "recipe-unit-sample",
+        revision: 1,
+        lengthUnit: materia.tooling.ToolingEnums.ToolingLengthUnit.Millimetres,
+        datumScheme: null,
+        interfaces: [],
+        interfaceContext: null,
+        postCureInserts: [],
+        liftingPoints: [],
+        envelope: [{
+          id: "body",
+          height: 1,
+          pose: F.identity(),
+          profile: [{x: -0.5, y: -0.5}, {x: 0.5, y: -0.5}, {x: 0.5, y: 0.5}, {x: -0.5, y: 0.5}]
+        }],
+        features: [],
+        inserts: []
+      }))).numbered(v -> 'CASTING-${ToolingCodec.decodeInput(v.token("source")).id.toUpperCase()}')
+      .procured(_ -> Make("casting")));
   }
 
   public static function fromInput(input:CastingToolingInput):ToolingSourceCasting return new ToolingSourceCasting(new ComponentValues()
-    .setToken(
-      "source",
-      ToolingCodec.encodeInput(input)
-    ));
+    .setToken("source",
+    ToolingCodec.encodeInput(input)));
 
   public function new(values:ComponentValues) {
     var v = P.resolve(parameters(), values);
     var input = ToolingCodec.decodeInput(v.token("source"));
     v.setToken("source", ToolingCodec.encodeInput(input));
-    super(
-      "CASTING-" + ToolingCodec.inputFingerprint(input).substr(0, 16),
+    super("CASTING-" + ToolingCodec.inputFingerprint(input).substr(0, 16),
       "Casting from neutral source geometry",
       "mineral cast",
       false,
-      v
-    );
+      v);
     addConnector("mount", Mount, F.identity());
   }
 
@@ -77,14 +70,16 @@ class ToolingSourceCasting extends MachineComponent {
   }
 
   /** The source casting as recorded steps, as a `MineralCasting` records: its envelope, one cavity per feature, and its bolted anchors. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var source = input();
     machinekit.structural.CastingFeatureTypes.register();
-    var body = b.label(b.addFeature(new machinekit.structural.CastingFeatureTypes.CastingBodyFeature(source.envelope, source.features)), "Envelope");
+    var body = b.label(b.addFeature(new machinekit.structural.CastingFeatureTypes.CastingBodyFeature(source.envelope,
+      source.features)), "Envelope");
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     for (f in source.features) {
       tools.push(b.addFeature(new machinekit.structural.CastingFeatureTypes.CastingCavityFeature(body, f.id)));
-      labels.push((f.kind : String) + ": " + f.id);
+      labels.push((f.kind:String) + ": " + f.id);
     }
     var embedded:Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> = [];
     for (insert in source.inserts) switch insert.anchorage {

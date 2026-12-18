@@ -38,8 +38,7 @@ class VisionKitRobotKitTests {
     }
     var model = new CameraModel(width, height, 500, 500, 320, 240);
     var calibration = new CameraCalibration(model, 0.1, "2026-09-29T00:00:00Z", "synthetic marker", "test");
-    var frame = new SensorFrame(
-      "cam",
+    var frame = new SensorFrame("cam",
       "camera",
       "cam-frame",
       Int64.ofInt(1),
@@ -51,8 +50,7 @@ class VisionKitRobotKitTests {
       null,
       "camera.clock",
       "host.clock",
-      new CameraImage(width, height, "rgb8", pixels)
-    );
+      new CameraImage(width, height, "rgb8", pixels));
     var detector = new VisionKitFiducialDetector(calibration, MarkerDetector.ARUCO_4X4_50, 0.24);
     var markers = detector.detect(frame);
     if (markers.length != 1 || markers[0].markerId != 7
@@ -84,8 +82,7 @@ class VisionKitRobotKitTests {
 
   static function testLifting():Void {
     var camera = new CameraModel(16, 12, 8, 8, 8, 6);
-    var rgb = new SensorFrame(
-      "rgb",
+    var rgb = new SensorFrame("rgb",
       "camera",
       "cam",
       Int64.ofInt(7),
@@ -97,12 +94,10 @@ class VisionKitRobotKitTests {
       null,
       "source",
       "host",
-      new CameraImage(16, 12, "rgb8", Bytes.alloc(16 * 12 * 3))
-    );
+      new CameraImage(16, 12, "rgb8", Bytes.alloc(16 * 12 * 3)));
     var depthBytes = Bytes.alloc(16 * 12 * 4);
     for (i in 0...16 * 12) depthBytes.setFloat(i * 4, 2.0);
-    var depth = new SensorFrame(
-      "depth",
+    var depth = new SensorFrame("depth",
       "camera",
       "cam",
       Int64.ofInt(7),
@@ -114,12 +109,10 @@ class VisionKitRobotKitTests {
       null,
       "source",
       "host",
-      new CameraImage(16, 12, "depth32f", depthBytes)
-    );
+      new CameraImage(16, 12, "depth32f", depthBytes));
     var digest = "0000000000000000000000000000000000000000000000000000000000000000";
     var box = new ImageDetection("crate", 0.9, 8, 5, 2, 2);
-    var observation = new ImageDetectionObservation(
-      "test",
+    var observation = new ImageDetectionObservation("test",
       "model",
       "rgb",
       "model",
@@ -133,15 +126,13 @@ class VisionKitRobotKitTests {
       Int64.ofInt(120),
       "host",
       [box],
-      0
-    );
+      0);
     var source = function(_:SensorFrame) return observation;
     var lifter = new ImageDetectionLifter(camera, "rgb", source, "depth");
     var value = lifter.observe([rgb, depth]).detections()[0];
     if (Math.abs(value.pose.x - 2) > 1e-5 || Math.abs(value.pose.y + 0.25) > 1e-5
       || value.frameId != "cam" || value.sourceClockId != "source") throw "Depth lifting position or metadata is wrong";
-    var stale = new SensorFrame(
-      "depth",
+    var stale = new SensorFrame("depth",
       "camera",
       "cam",
       Int64.ofInt(8),
@@ -153,16 +144,14 @@ class VisionKitRobotKitTests {
       null,
       "source",
       "host",
-      depth.image
-    );
+      depth.image);
     try {
       lifter.observe([rgb, stale]);
       throw "Stale depth was accepted";
     } catch (error:Dynamic) {
       if (Std.string(error) == "Stale depth was accepted") throw error;
     }
-    var wrongTime = new SensorFrame(
-      "depth",
+    var wrongTime = new SensorFrame("depth",
       "camera",
       "cam",
       Int64.ofInt(7),
@@ -174,8 +163,7 @@ class VisionKitRobotKitTests {
       null,
       "source",
       "host",
-      depth.image
-    );
+      depth.image);
     try {
       lifter.observe([rgb, wrongTime]);
       throw "Mismatched timestamp was accepted";
@@ -185,8 +173,7 @@ class VisionKitRobotKitTests {
     var pitch = Math.PI / 4;
     var mount = new Pose3(0, 0, 1, 0, Math.sin(pitch / 2), 0, Math.cos(pitch / 2));
     var groundBox = new ImageDetection("crate", 0.9, 7, 5, 2, 1);
-    var groundObservation = new ImageDetectionObservation(
-      "test",
+    var groundObservation = new ImageDetectionObservation("test",
       "model",
       "rgb",
       "model",
@@ -200,8 +187,7 @@ class VisionKitRobotKitTests {
       Int64.ofInt(120),
       "host",
       [groundBox],
-      0
-    );
+      0);
     var ground = new ImageDetectionLifter(camera, "rgb", function(_) return groundObservation, null, "body", mount);
     var floor = ground.observe([rgb]).detections()[0];
     if (Math.abs(floor.pose.x - 1) > 1e-5
@@ -232,10 +218,8 @@ class VisionKitRobotKitTests {
     });
     sys.io.File.saveContent(directory + "/robot.json", Json.stringify(model));
     sys.io.File.saveBytes(directory + "/layout.json", sys.io.File.getBytes(root + "layout.json"));
-    sys.io.File.saveBytes(
-      directory + "/schema.lock.json",
-      sys.io.File.getBytes("../../robotkit/schema/device_wire6.lock.json")
-    );
+    sys.io.File.saveBytes(directory + "/schema.lock.json",
+      sys.io.File.getBytes("../../robotkit/schema/device_wire6.lock.json"));
     var deployment:Dynamic = Json.parse(sys.io.File.getContent(root + "deployment.json"));
     Reflect.setField(deployment, "schemaVersion", 5);
     Reflect.setField(Reflect.field(deployment, "device"), "schema_lock", "schema.lock.json");
@@ -282,13 +266,11 @@ class VisionKitRobotKitTests {
   }
 
   static function calibrationJson():String {
-    return new CameraCalibration(
-      new CameraModel(640, 480, 500, 500, 320, 240),
+    return new CameraCalibration(new CameraModel(640, 480, 500, 500, 320, 240),
       0.1,
       "2026-09-29T00:00:00Z",
       "test",
-      "fixture"
-    ).toJson();
+      "fixture").toJson();
   }
 
   static function expectInvalid(path:String):Void {

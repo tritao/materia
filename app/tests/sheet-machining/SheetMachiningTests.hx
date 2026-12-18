@@ -68,18 +68,15 @@ class SheetMachiningTests {
       }
     };
     var requested = "";
-    var loaded = @:privateAccess ProjectArtifactLoader.machiningJob(artifact, [], 0.001, p -> {requested = p;
-    return source;
+    var loaded = @:privateAccess ProjectArtifactLoader.machiningJob(artifact, [], 0.001, p -> {
+      requested = p;
+      return source;
     });
     if (loaded == null) throw "missing loaded machining job";
-    check(
-      requested == "programs/doors.nc" && loaded.source == source.toString(),
-      "loader resolves the exact hashed program dependency"
-    );
-    check(
-      loaded.workOffsets[0].number == 55 && loaded.workOffsets[0].offset[1] == 0.2 && loaded.stockSpacing == 0.001,
-      "work offsets and stock pitch reach the CNC job"
-    );
+    check(requested == "programs/doors.nc" && loaded.source == source.toString(),
+      "loader resolves the exact hashed program dependency");
+    check(loaded.workOffsets[0].number == 55 && loaded.workOffsets[0].offset[1] == 0.2 && loaded.stockSpacing == 0.001,
+      "work offsets and stock pitch reach the CNC job");
     var target = loaded.targets[0];
     check(target.id == "door" && target.stock == "blank", "per-part identity and stock association survive loading");
     var found = false;
@@ -87,11 +84,9 @@ class SheetMachiningTests {
       && Math.abs(target.positions[i * 3 + 1] - 0.201) < 1e-10
       && Math.abs(target.positions[i * 3 + 2] - 0.3) < 1e-10) found = true;
     check(found, "target rotation acts after CAD-to-SI scaling and before SI translation");
-    check(
-      ProjectScenePreparation.components(artifact).length == 1
+    check(ProjectScenePreparation.components(artifact).length == 1
       && ProjectScenePreparation.components(artifact)[0].id == "raw",
-      "host and browser prepare physical components without target bodies"
-    );
+      "host and browser prepare physical components without target bodies");
     Sys.println('Sheet machining checks passed ($assertions assertions)');
   }
 }

@@ -23,23 +23,21 @@ class SimulationSpace {
   /** Backend selected when this space was created; sensor contracts use it to reject unsupported observations. */
   public final backend:Int;
   final scene:Scene;
-  final releaseWorld:Void -> Void;
+  final releaseWorld:Void->Void;
   final configureWorld:(Int, Int) -> Void;
   var requiredSubsteps:Int;
   var integrator:Int;
   final timestep:Float;
   var disposed:Bool = false;
 
-  function new(
-    scene:Scene,
-    session:SimSession,
-    releaseWorld:Void -> Void,
-    configureWorld:(Int, Int) -> Void,
-    timestep:Float,
-    substeps:Int,
-    backend:Int,
-    integrator:Int
-  ) {
+  function new(scene:Scene,
+      session:SimSession,
+      releaseWorld:Void->Void,
+      configureWorld:(Int, Int) -> Void,
+      timestep:Float,
+      substeps:Int,
+      backend:Int,
+      integrator:Int) {
     this.scene = scene;
     this.session = session;
     this.releaseWorld = releaseWorld;
@@ -56,7 +54,7 @@ class SimulationSpace {
 	 * friction cone, and solver iteration limits (unset keeps backend defaults).
 	 */
   public static function create(backend:Int,
-    timestep:Float, physicsSubsteps:Int = 1, ?solver:SimWorldOptions):SimulationSpace {
+      timestep:Float, physicsSubsteps:Int = 1, ?solver:SimWorldOptions):SimulationSpace {
     var options:SimWorldOptions = {timestep: timestep, physicsSubsteps: physicsSubsteps};
     if (solver != null) {
       options.integrator = solver.integrator;
@@ -73,28 +71,24 @@ class SimulationSpace {
     try {
       if (backend == MUJOCO) {
         var world = MujocoSimWorld.create(scene, options);
-        return new SimulationSpace(
-          scene,
+        return new SimulationSpace(scene,
           new SimSession(scene, world.nativeHandle()),
           world.dispose,
           world.configureIntegration,
           timestep,
           physicsSubsteps,
           backend,
-          integrator
-        );
+          integrator);
       }
       var world = new SimWorld(scene, options);
-      return new SimulationSpace(
-        scene,
+      return new SimulationSpace(scene,
         new SimSession(scene, world.nativeHandle()),
         world.dispose,
         world.configureIntegration,
         timestep,
         physicsSubsteps,
         backend,
-        integrator
-      );
+        integrator);
     } catch (error:Dynamic) {
       scene.dispose();
       throw error;

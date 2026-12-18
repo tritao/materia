@@ -70,7 +70,11 @@ class Details {
         var origin = Vector.fromNative(axis.get_origin()).add(direction.scale(span.minimum));
         var reference = Vector.fromNative(axis.get_reference());
         var kind:Int,
-          count:Int, depth = 0.0, every = 0, surface = span.maximum - span.minimum, radiusEnd = axis.get_radius();
+          count:Int,
+          depth = 0.0,
+          every = 0,
+          surface = span.maximum - span.minimum,
+          radiusEnd = axis.get_radius();
         switch detail {
           case Knurl(teeth, d):
             kind = SurfaceDetailKinds.KNURL;
@@ -127,20 +131,37 @@ class Details {
     var y = z.cross(x);
     var c = Vector.fromNative(face.center());
     var origin = c.add(x.scale(spec.offsetX)).add(y.scale(spec.offsetY));
-    return {faceName: name,
-      faceIndex: index, kind: SurfaceDetailKinds.DISPLAY, origin: [origin.x, origin.y, origin.z], xDirection: [
+    return {
+      faceName: name,
+      faceIndex: index,
+      kind: SurfaceDetailKinds.DISPLAY,
+      origin: [origin.x, origin.y, origin.z],
+      xDirection: [
         x.x,
         x.y,
         x.z
-      ], direction: [
+      ],
+      direction: [
         z.x,
         z.y,
         z.z
-      ], length: spec.height, radius: spec.width / 2,
-      count: 2, depth: 0.0, numberedEvery: 0, surface: spec.height, radiusEnd: spec.width / 2, width: spec.width,
-      height: spec.height, source: spec.source, profile: spec.profile, channel: spec.channel, round: spec.round, bindings: [for (binding in spec.bindings) {
-      signal:binding.signal, joint:binding.joint
-    }
-    ]};
+      ],
+      length: spec.height,
+      radius: spec.width / 2,
+      count: 2,
+      depth: 0.0,
+      numberedEvery: 0,
+      surface: spec.height,
+      radiusEnd: spec.width / 2,
+      width: spec.width,
+      height: spec.height,
+      source: spec.source,
+      profile: spec.profile,
+      channel: spec.channel,
+      round: spec.round,
+      bindings: [for (binding in spec.bindings) {
+        signal: binding.signal, joint: binding.joint
+      }]
+    };
   }
 }

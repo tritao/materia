@@ -29,21 +29,17 @@ class Part extends Model {
     }
   }
 
-  public static function box(
-    width:Float,
-    depth:Float,
-    height:Float,
-    alignX:Align = Center,
-    alignY:Align = Center,
-    alignZ:Align = Min
-  ):Part {
+  public static function box(width:Float,
+      depth:Float,
+      height:Float,
+      alignX:Align = Center,
+      alignY:Align = Center,
+      alignZ:Align = Min):Part {
     var shape = Shape.box(width, depth, height);
     try {
-      var placed = shape.translate(new Vector(
-        Model.alignment(width, alignX),
+      var placed = shape.translate(new Vector(Model.alignment(width, alignX),
         Model.alignment(depth, alignY),
-        Model.alignment(height, alignZ)
-      ).native());
+        Model.alignment(height, alignZ)).native());
       shape.close();
       return new Part(placed);
     } catch (error:Dynamic) {
@@ -142,7 +138,8 @@ class Part extends Model {
     // their names are carried pair by pair, and fusing them at once would rename their faces.
     if (parts.length > 2) {
       var fusable = true;
-      for (part in parts) if (part.shape.key == null || part.shape.threadAttributes.length > 0 || !part.shape.isUnnamed()) fusable = false;
+      for (part in parts) if (part.shape.key == null || part.shape.threadAttributes.length > 0
+        || !part.shape.isUnnamed()) fusable = false;
       if (fusable) return new Part(parts[0].shape.fuseMany([for (index in 1...parts.length) parts[index].shape]));
     }
     return fuseRange(parts, 0, parts.length);
@@ -179,8 +176,7 @@ class Part extends Model {
         a.shape.cut(b.shape);
       case Intersect:
         a.shape.common(b.shape);
-    }
-    );
+    });
     return a.combine(b, mode);
   }
 
@@ -208,12 +204,10 @@ class Part extends Model {
         shapes.push(wire.shape);
       }
       // A loft is a function of its ordered sections and its ruled flag: keyed when every section is.
-      var result = fromOperation(new Operation(
-        CadKit.loftOperationChecked(Model.refs(shapes), 1, ruled ? 1 : 0),
+      var result = fromOperation(new Operation(CadKit.loftOperationChecked(Model.refs(shapes), 1, ruled ? 1 : 0),
         shapes,
         ShapeKey.op("loft", ruled ? "ruled" : "smooth", shapes),
-        "loft"
-      ));
+        "loft"));
       for (wire in wires) wire.close();
       return result;
     } catch (error:Dynamic) {
@@ -267,8 +261,7 @@ class Part extends Model {
         shape.cutOperation(other.shape);
       case Intersect:
         shape.commonOperation(other.shape);
-    }
-    );
+    });
   }
 
   public function subtract(other:Part):Part {
@@ -316,8 +309,10 @@ class Part extends Model {
     var reference = joined(this, fused, Subtract);
     fused.close();
     var a = many.volume(), b = reference.volume();
-    var solids = many.shape.subshapeCount(CadKit.ShapeKind.Solid), referenceSolids = reference.shape.subshapeCount(CadKit.ShapeKind.Solid);
-    var faces = many.shape.subshapeCount(CadKit.ShapeKind.Face), referenceFaces = reference.shape.subshapeCount(CadKit.ShapeKind.Face);
+    var solids = many.shape.subshapeCount(CadKit.ShapeKind.Solid),
+      referenceSolids = reference.shape.subshapeCount(CadKit.ShapeKind.Solid);
+    var faces = many.shape.subshapeCount(CadKit.ShapeKind.Face),
+      referenceFaces = reference.shape.subshapeCount(CadKit.ShapeKind.Face);
     reference.close();
     if (Math.abs(a - b) > 1e-6 * Math.max(1.0, Math.abs(b)) || solids != referenceSolids || faces != referenceFaces)
       throw 'multi-tool cut differs from cutting the fused tools: volume $a vs $b, solids $solids vs $referenceSolids, faces $faces vs $referenceFaces';
@@ -352,12 +347,11 @@ class Part extends Model {
   }
 
   public function shell(faces:Selection, thickness:Float):Part {
-    return fromOperation(new Operation(
-      CadKit.shellOperationChecked(shape.borrowHandle(), Model.refs(faces.borrowShapes()), thickness),
+    return fromOperation(new Operation(CadKit.shellOperationChecked(shape.borrowHandle(),
+      Model.refs(faces.borrowShapes()), thickness),
       [shape],
       null,
-      "shell"
-    ));
+      "shell"));
   }
 
   public function volume():Float {

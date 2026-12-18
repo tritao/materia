@@ -9,15 +9,13 @@ class BendSearchNode {
   public final serial:Int;
   final action:Int;
   final gripIndex:Int;
-  public function new(
-    steps:Array<BendProgramStep>,
-    completed:Array<Int>,
-    seconds:Float,
-    estimate:Float,
-    serial:Int,
-    action:Int = -1,
-    gripIndex:Int = -1
-  ) {
+  public function new(steps:Array<BendProgramStep>,
+      completed:Array<Int>,
+      seconds:Float,
+      estimate:Float,
+      serial:Int,
+      action:Int = -1,
+      gripIndex:Int = -1) {
     this.steps = steps;
     this.completed = completed;
     this.seconds = seconds;
@@ -30,7 +28,7 @@ class BendSearchNode {
   /** Ordinal action/grip keys preserve exact floats and arbitrary authored station names. */
   public function key():String return keyFor(completed.join(","), action, gripIndex);
   public static function keyFor(completed:String,
-    action:Int, gripIndex:Int):String return completed + "/" + action + "/" + gripIndex;
+      action:Int, gripIndex:Int):String return completed + "/" + action + "/" + gripIndex;
   public static function compare(a:BendSearchNode, b:BendSearchNode):Int {
     if (a.estimate != b.estimate) return a.estimate < b.estimate ? -1 : 1;
     if (a.completed.length != b.completed.length) return a.completed.length > b.completed.length ? -1 : 1;

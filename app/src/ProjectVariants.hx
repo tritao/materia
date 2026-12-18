@@ -19,9 +19,8 @@ class ProjectVariants {
   public static function decode(root:Dynamic):Array<ProjectVariant> {
     var raw:Dynamic = Reflect.field(root, "variants");
     if (raw == null) return [for (job in ProjectJobs.decode(root)) {
-      id:job.id, label:job.label, summary:job.summary, entrypoint:job.entrypoint, kind:"job"
-    }
-    ];
+      id: job.id, label: job.label, summary: job.summary, entrypoint: job.entrypoint, kind: "job"
+    }];
     if (Reflect.field(root, "jobs") != null) throw "A project cannot define both variants and legacy jobs";
     if (!Std.isOfType(raw, Array)) throw "Project variants must be a list";
     var result:Array<ProjectVariant> = [], seen:Map<String, Bool> = [];

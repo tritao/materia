@@ -100,34 +100,34 @@ class JobGate {
     var elbowLimit = minElbow == null ? MotionQualityTests.MIN_ELBOW_ANGLE : minElbow;
     for (side in [MotionQuality.RIGHT, MotionQuality.LEFT]) {
       var arm = quality.arm(side), name = side == MotionQuality.RIGHT ? "right" : "left";
-      if (arm.planeTurnRate > MotionQualityTests.MAX_PLANE_TURN) failures
-        .push('$label: the $name elbow turned its bend plane at ${r(arm.planeTurnRate)} rad/s at sample ${arm.planeTurnAt} (${phaseAt(arm.planeTurnAt)})');
-      if (arm.maxHandSpeed > MotionQualityTests.MAX_HAND_SPEED) failures
-        .push('$label: the $name hand moved at ${r(arm.maxHandSpeed)} m/s at sample ${arm.handSpeedAt} (${phaseAt(arm.handSpeedAt)})');
-      if (arm.maxHandAcceleration > MotionQualityTests.MAX_HAND_ACCELERATION) failures
-        .push('$label: the $name hand accelerated at ${r(arm.maxHandAcceleration)} m/s2 at sample ${arm.handAccelerationAt} (${phaseAt(arm.handAccelerationAt)})');
+      if (arm.planeTurnRate > MotionQualityTests.MAX_PLANE_TURN)
+        failures.push('$label: the $name elbow turned its bend plane at ${r(arm.planeTurnRate)} rad/s at sample ${arm.planeTurnAt} (${phaseAt(arm.planeTurnAt)})');
+      if (arm.maxHandSpeed > MotionQualityTests.MAX_HAND_SPEED)
+        failures.push('$label: the $name hand moved at ${r(arm.maxHandSpeed)} m/s at sample ${arm.handSpeedAt} (${phaseAt(arm.handSpeedAt)})');
+      if (arm.maxHandAcceleration > MotionQualityTests.MAX_HAND_ACCELERATION)
+        failures.push('$label: the $name hand accelerated at ${r(arm.maxHandAcceleration)} m/s2 at sample ${arm.handAccelerationAt} (${phaseAt(arm.handAccelerationAt)})');
       if (!posture) continue;
       if (arm.elbowAboveShoulder
         > 0.0) failures.push('$label: the $name elbow rose ${r(arm.elbowAboveShoulder)} m above the shoulder');
-      if (arm.minElbowAngle < elbowLimit) failures
-        .push('$label: the $name elbow bent to ${r(arm.minElbowAngle)} degrees at sample ${arm.minElbowAt} (step ${stepAt(arm.minElbowAt)})');
+      if (arm.minElbowAngle < elbowLimit)
+        failures.push('$label: the $name elbow bent to ${r(arm.minElbowAngle)} degrees at sample ${arm.minElbowAt} (step ${stepAt(arm.minElbowAt)})');
     }
     if (naturalness.maxSlide > slideLimit) failures.push('$label: a planted foot slid ${r(naturalness.maxSlide)} m');
-    if (naturalness.minSupportMargin < supportLimit) failures
-      .push('$label: the centre of mass stood ${r(-naturalness.minSupportMargin)} m outside the feet');
+    if (naturalness.minSupportMargin < supportLimit)
+      failures.push('$label: the centre of mass stood ${r(-naturalness.minSupportMargin)} m outside the feet');
     if (!posture) return;
     var capped = lean >= worker.body.posture.maxLean - 0.01;
     // A stance the planner itself reports as short of clearing an edge may stand that far inside it, and a little more.
     var allowed = Math.min(capped ? CAPPED_CLEARANCE : CLEARANCE, -(worker.approachShortfall() + 0.02));
-    if (clearance < allowed) failures
-      .push('$label: the belly stood ${r(-clearance)} m inside a surface (lean ${r(lean)} rad${capped ? ", at its limit" : ""})');
+    if (clearance < allowed)
+      failures.push('$label: the belly stood ${r(-clearance)} m inside a surface (lean ${r(lean)} rad${capped ? ", at its limit" : ""})');
   }
 
   /** Where the worst foot slide happened, for a report: the phase when the foot was planted and when it slid furthest. */
   public function slideReport():String return 'slide ${r(naturalness.maxSlide)} m, planted at sample ${naturalness.maxSlideFrom} (${phaseAt(naturalness.maxSlideFrom)}), furthest at ${naturalness.maxSlideAt} (${phaseAt(naturalness.maxSlideAt)})';
 
   /** The worst of each arm measure over both arms, for a one-line report. */
-  public function worst(): {turn: Float, speed: Float, accel: Float} {
+  public function worst():{turn:Float, speed:Float, accel:Float} {
     var turn = 0.0, speed = 0.0, accel = 0.0;
     for (side in [MotionQuality.RIGHT, MotionQuality.LEFT]) {
       var arm = quality.arm(side);

@@ -27,16 +27,14 @@ class Grasp {
 	 * the pinch axis. The part's collision hull supplies actual extents and fingertip contact at the
 	 * far-side support plane after insertion; a grasp that does not fit the jaw range or finger length is refused.
 	 */
-  public static function find(
-    faces:Array<GraspPlane>,
-    hull:Array<Vec3>,
-    approach:Vec3,
-    minimumWidthMm:Float,
-    nominalWidthMm:Float,
-    maximumWidthMm:Float,
-    fingerLengthMm:Float,
-    ?preferredWidthAxis:Vec3
-  ):GraspFrame {
+  public static function find(faces:Array<GraspPlane>,
+      hull:Array<Vec3>,
+      approach:Vec3,
+      minimumWidthMm:Float,
+      nominalWidthMm:Float,
+      maximumWidthMm:Float,
+      fingerLengthMm:Float,
+      ?preferredWidthAxis:Vec3):GraspFrame {
     if (faces == null || hull == null
       || hull.length < 4 || approach == null || !(minimumWidthMm > 0) || !(minimumWidthMm <= nominalWidthMm)
       || !(nominalWidthMm <= maximumWidthMm) || !(fingerLengthMm > 0) || !Math.isFinite(minimumWidthMm + nominalWidthMm
@@ -114,7 +112,8 @@ class Grasp {
       selectedAlignment = alignment;
     }
     if (selected
-      == null) throw 'No opposing planar grasp fits ${minimumWidthMm}–${maximumWidthMm} mm jaws and ${fingerLengthMm} mm fingers';
+      == null)
+      throw 'No opposing planar grasp fits ${minimumWidthMm}–${maximumWidthMm} mm jaws and ${fingerLengthMm} mm fingers';
     return selected;
   }
 

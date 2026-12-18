@@ -47,8 +47,7 @@ private class CountingBoxFeature extends BlockFeature {
 }
 
 private class TestBoxDefinitionEvaluator implements DefinitionEvaluator {
-  public function new() {
-  }
+  public function new() {}
 
   public function evaluate(definition:Definition, instance:cadkit.parametric.InstanceElement, output:String):Shape {
     if (output != "body") throw new ParametricError("unsupported test box output: " + output);
@@ -61,10 +60,9 @@ private class TestBoxDefinitionEvaluator implements DefinitionEvaluator {
 }
 
 private class TypedConnectorEvaluator implements DefinitionEvaluator implements DefinitionConnectorEvaluator {
-  public function new() {
-  }
+  public function new() {}
   public function connectorNames(definition:Definition,
-    instance:cadkit.parametric.InstanceElement):Array<String> return ["mount"];
+      instance:cadkit.parametric.InstanceElement):Array<String> return ["mount"];
 
   public function evaluate(definition:Definition, instance:cadkit.parametric.InstanceElement, output:String):Shape {
     if (output != "body") throw new ParametricError("unexpected geometry output");
@@ -72,7 +70,7 @@ private class TypedConnectorEvaluator implements DefinitionEvaluator implements 
   }
 
   public function connector(definition:Definition,
-    instance:cadkit.parametric.InstanceElement, output:String):Placement {
+      instance:cadkit.parametric.InstanceElement, output:String):Placement {
     if (output != "mount") throw new ParametricError("unexpected connector output");
     return new Placement(new Plane(new Vector(0, 0, instance.resolved("width")), Vector.X(), Vector.Z()));
   }
@@ -83,42 +81,34 @@ class ElementSmoke {
     if (!value) throw message;
   }
 
-  static function near(value:Float, expected:Float):Void check(
-    Math.abs(value - expected) < 1e-6 * Math.max(1, Math.abs(expected)),
-    'expected $expected, got $value'
-  );
+  static function near(value:Float,
+      expected:Float):Void check(Math.abs(value - expected) < 1e-6 * Math.max(1, Math.abs(expected)),
+    'expected $expected, got $value');
 
   public static function run():Void {
     typedDefinitions();
     var emptyDocument = new Document();
     var emptyReload = DocumentCodec.decode(DocumentCodec.encode(emptyDocument));
-    check(
-      emptyReload.featureCount() == 0 && emptyReload.elementCount() == 0 && emptyReload.outputFeatureOrNull() == null,
-      "empty documents round-trip without a primary output"
-    );
+    check(emptyReload.featureCount() == 0 && emptyReload.elementCount() == 0
+      && emptyReload.outputFeatureOrNull() == null,
+      "empty documents round-trip without a primary output");
     emptyReload.close();
     emptyDocument.close();
 
     var datumOnlyDocument = new Document();
     var datumOnlyRoot = datumOnlyDocument.createLevel("Root", 500);
-    var datumOnlyChild = datumOnlyDocument.createLevel(
-      "Upper",
+    var datumOnlyChild = datumOnlyDocument.createLevel("Upper",
       750,
       25,
-      new ElementReference(datumOnlyDocument.id, datumOnlyRoot.id)
-    );
+      new ElementReference(datumOnlyDocument.id, datumOnlyRoot.id));
     datumOnlyDocument.createReferencePlane("Grid A", new Plane(new Vector(10, 0, 0), Vector.X(), Vector.Z()));
     var datumOnlyReload = DocumentCodec.decode(DocumentCodec.encode(datumOnlyDocument));
-    check(
-      datumOnlyReload.featureCount() == 0
+    check(datumOnlyReload.featureCount() == 0
       && datumOnlyReload.elementCount() == 3 && datumOnlyReload.elementAt(1).id.value == datumOnlyChild.id.value
       && datumOnlyReload.outputFeatureOrNull() == null,
-      "datum-only documents round-trip without a primary output"
-    );
-    near(
-      datumOnlyReload.levelElevation(new ElementReference(datumOnlyReload.id, datumOnlyReload.elementAt(1).id)),
-      1275
-    );
+      "datum-only documents round-trip without a primary output");
+    near(datumOnlyReload.levelElevation(new ElementReference(datumOnlyReload.id, datumOnlyReload.elementAt(1).id)),
+      1275);
     datumOnlyReload.close();
     datumOnlyDocument.close();
 
@@ -142,21 +132,15 @@ class ElementSmoke {
 
     var reference = new ElementReference(document.id, second.id);
     document.removeElement(second.id);
-    check(
-      reference.state(document) == ElementReference.UnresolvedElement,
-      "removed element references are explicitly unresolved"
-    );
+    check(reference.state(document) == ElementReference.UnresolvedElement,
+      "removed element references are explicitly unresolved");
     var failed = false;
     try document.installElement("Reused identity", box, second.id) catch (error:Dynamic) failed = true;
-    check(
-      failed && reference.state(document) == ElementReference.UnresolvedElement,
-      "removed element identities remain reserved"
-    );
-    check(
-      document.undo()
+    check(failed && reference.state(document) == ElementReference.UnresolvedElement,
+      "removed element identities remain reserved");
+    check(document.undo()
       && reference.state(document) == ElementReference.Resolved && document.element(reference.elementId) == second,
-      "removal undo restores the referenced identity"
-    );
+      "removal undo restores the referenced identity");
 
     var replacement = document.add(BlockFeature.corner(5, 5, 5));
     first.setOutput(replacement);
@@ -200,20 +184,14 @@ class ElementSmoke {
     var encoded = DocumentCodec.encode(persisted);
     var opened = DocumentCodec.decode(encoded);
     check(opened.id.value == persisted.id.value, "opening preserves document identity");
-    check(
-      opened.elementCount() == 3 && opened.elementAt(0).id.value == persistedElement.id.value,
-      "opening preserves element identity"
-    );
+    check(opened.elementCount() == 3 && opened.elementAt(0).id.value == persistedElement.id.value,
+      "opening preserves element identity");
     check(opened.elementAt(0).shape().volume() == persistedElement.shape().volume(), "element output survives reload");
-    check(
-      opened.elementAt(1).kind == "level" && opened.elementAt(2).id.value == plane.id.value,
-      "geometry-free datums survive reload"
-    );
+    check(opened.elementAt(1).kind == "level" && opened.elementAt(2).id.value == plane.id.value,
+      "geometry-free datums survive reload");
     var cloned = DocumentCodec.decode(encoded, true);
-    check(
-      cloned.id.value != persisted.id.value && cloned.elementAt(0).id.value == persistedElement.id.value,
-      "cloning assigns a document identity distinct from opening"
-    );
+    check(cloned.id.value != persisted.id.value && cloned.elementAt(0).id.value == persistedElement.id.value,
+      "cloning assigns a document identity distinct from opening");
 
     var unsupportedVersion:Dynamic = Json.parse(encoded);
     Reflect.setField(unsupportedVersion, "version", 99);
@@ -238,20 +216,16 @@ class ElementSmoke {
     persisted.close();
 
     var building = new PersistentBuildingModel();
-    check(
-      building.walls.length == 4 && building.document.elementCount() == 5,
-      "building example exposes five independent elements"
-    );
+    check(building.walls.length == 4 && building.document.elementCount() == 5,
+      "building example exposes five independent elements");
     var wallIdentity = building.walls[0].id.value;
     building.resizeWall(0, 7500);
     check(building.walls[0].id.value == wallIdentity, "geometry regeneration preserves wall identity");
     var duplicateWall = building.duplicateWall(0, "North wall copy");
     check(duplicateWall.id.value != wallIdentity, "building wall duplication creates a new identity");
     var restoredBuilding = DocumentCodec.decode(DocumentCodec.encode(building.document));
-    check(
-      restoredBuilding.elementCount() == 6 && restoredBuilding.elementAt(0).id.value == wallIdentity,
-      "building identities survive save and reload"
-    );
+    check(restoredBuilding.elementCount() == 6 && restoredBuilding.elementAt(0).id.value == wallIdentity,
+      "building identities survive save and reload");
     restoredBuilding.close();
     building.close();
 
@@ -260,10 +234,8 @@ class ElementSmoke {
     var topLevel = datumDocument.createLevel("Top", 3000);
     var baseRef = new ElementReference(datumDocument.id, baseLevel.id);
     var topRef = new ElementReference(datumDocument.id, topLevel.id);
-    check(
-      baseRef.state(datumDocument, "reference-plane") == ElementReference.IncompatibleKind,
-      "datum kind mismatch is explicit"
-    );
+    check(baseRef.state(datumDocument, "reference-plane") == ElementReference.IncompatibleKind,
+      "datum kind mismatch is explicit");
     var profile = datumDocument.add(new SketchFeature("rectangle", 10, 20));
     var between = datumDocument.add(new LevelExtrudeFeature(profile, baseRef, topRef));
     datumDocument.setOutput(between);
@@ -281,10 +253,8 @@ class ElementSmoke {
     datumDocument.recompute();
     failed = false;
     try datumDocument.removeElement(topLevel.id) catch (e:Dynamic) failed = true;
-    check(
-      failed && topRef.state(datumDocument) == ElementReference.Resolved,
-      "deleting a level referenced by a feature is rejected"
-    );
+    check(failed && topRef.state(datumDocument) == ElementReference.Resolved,
+      "deleting a level referenced by a feature is rejected");
     var datumReload = DocumentCodec.decode(DocumentCodec.encode(datumDocument));
     near(datumReload.result().volume(), 800000);
     datumReload.close();
@@ -292,18 +262,14 @@ class ElementSmoke {
 
     var relativeDocument = new Document();
     var rootLevel = relativeDocument.createLevel("Root", 1000);
-    var relativeLevel = relativeDocument.createLevel(
-      "Relative",
+    var relativeLevel = relativeDocument.createLevel("Relative",
       200,
       0,
-      new ElementReference(relativeDocument.id, rootLevel.id)
-    );
-    var relativeSketch = relativeDocument.add(new DatumSketchFeature(
-      "rectangle",
+      new ElementReference(relativeDocument.id, rootLevel.id));
+    var relativeSketch = relativeDocument.add(new DatumSketchFeature("rectangle",
       10,
       20,
-      new ElementReference(relativeDocument.id, relativeLevel.id)
-    ));
+      new ElementReference(relativeDocument.id, relativeLevel.id)));
     var relativeExtrude = relativeDocument.add(new ExtrudeFeature(relativeSketch, 0, 0, 5));
     var unrelatedFeature = relativeDocument.add(new CountingBoxFeature());
     relativeDocument.setOutput(relativeExtrude);
@@ -311,21 +277,17 @@ class ElementSmoke {
     near(relativeExtrude.currentShape().bounds().get_min().get_z(), 1200);
     check(unrelatedFeature.evaluations == 1, "unrelated feature evaluates once initially");
     rootLevel.setElevation(1500);
-    check(
-      relativeSketch.dirty && relativeExtrude.dirty,
-      "ancestor datum changes invalidate dependent features transitively"
-    );
+    check(relativeSketch.dirty && relativeExtrude.dirty,
+      "ancestor datum changes invalidate dependent features transitively");
     relativeDocument.recompute();
     near(relativeExtrude.currentShape().bounds().get_min().get_z(), 1700);
     check(unrelatedFeature.evaluations == 1, "unrelated feature remains unevaluated after datum change");
     var externalDocument = new Document();
     var externalLevel = externalDocument.createLevel("External", 900);
-    var externalSketch = relativeDocument.add(new DatumSketchFeature(
-      "rectangle",
+    var externalSketch = relativeDocument.add(new DatumSketchFeature("rectangle",
       5,
       5,
-      new ElementReference(externalDocument.id, externalLevel.id)
-    ));
+      new ElementReference(externalDocument.id, externalLevel.id)));
     externalSketch.restoreActive(false);
     var relativeClone = DocumentCodec.decode(DocumentCodec.encode(relativeDocument), true);
     var clonedRoot:LevelElement = cast relativeClone.elementAt(0);
@@ -333,16 +295,12 @@ class ElementSmoke {
     var clonedSketch:DatumSketchFeature = cast relativeClone.featureAt(0);
     var clonedExternalSketch:DatumSketchFeature = cast relativeClone.featureAt(externalSketch.id.toInt() - 1);
     var clonedRelativeParent = clonedRelativeLevel.relativeTo;
-    check(
-      relativeClone.id.value != relativeDocument.id.value
+    check(relativeClone.id.value != relativeDocument.id.value
       && clonedSketch.datum.documentId.value == relativeClone.id.value
       && clonedRelativeParent != null && clonedRelativeParent.documentId.value == relativeClone.id.value,
-      "cloning remaps internal datum references to the clone"
-    );
-    check(
-      clonedExternalSketch.datum.documentId.value == externalDocument.id.value,
-      "cloning preserves external datum reference identities"
-    );
+      "cloning remaps internal datum references to the clone");
+    check(clonedExternalSketch.datum.documentId.value == externalDocument.id.value,
+      "cloning preserves external datum reference identities");
     near(relativeClone.result().bounds().get_min().get_z(), 1700);
     clonedRoot.setElevation(1600);
     relativeClone.recompute();
@@ -356,10 +314,8 @@ class ElementSmoke {
     var wallId = twoLevel.walls[0].id.value;
     var oldRoofZ = twoLevel.roof.shape().bounds().get_max().get_z();
     twoLevel.setUpper(3500);
-    check(
-      twoLevel.walls[0].id.value == wallId && twoLevel.roof.shape().bounds().get_max().get_z() > oldRoofZ,
-      "level edit updates walls and roof placement"
-    );
+    check(twoLevel.walls[0].id.value == wallId && twoLevel.roof.shape().bounds().get_max().get_z() > oldRoofZ,
+      "level edit updates walls and roof placement");
     var loadedTwoLevel = DocumentCodec.decode(DocumentCodec.encode(twoLevel.document));
     check(loadedTwoLevel.elementCount() == 8, "two-level building datums and geometry survive reload");
     loadedTwoLevel.close();
@@ -407,25 +363,21 @@ class ElementSmoke {
 
     DefinitionEvaluatorRegistry.register("cadkit.test.box", new TestBoxDefinitionEvaluator());
     var parts = new Document();
-    var definition = parts.createDefinition(
-      "Box",
+    var definition = parts.createDefinition("Box",
       "cadkit.test.box",
       [
         new DefinitionInput("width", ParameterKind.Length, "mm", 10),
         new DefinitionInput("height", ParameterKind.Length, "mm", 20),
         new DefinitionInput("depth", ParameterKind.Length, "mm", 30)
       ],
-      [new DefinitionOutput("body", DefinitionOutput.Geometry)]
-    );
+      [new DefinitionOutput("body", DefinitionOutput.Geometry)]);
     var firstPart = parts.createInstance("Box A", definition);
     var secondPart = parts.createInstance("Box B", definition);
     check(parts.definitionEvaluationCount == 1, "identical instances share registered recipe evaluation");
     var oldVolume = firstPart.shape().volume();
     definition.setDefault("width", 12);
-    check(
-      firstPart.shape().volume() != oldVolume && firstPart.shape().volume() == secondPart.shape().volume(),
-      "shared definition default edit updates instances"
-    );
+    check(firstPart.shape().volume() != oldVolume && firstPart.shape().volume() == secondPart.shape().volume(),
+      "shared definition default edit updates instances");
     secondPart.setOverride("width", 14);
     check(secondPart.shape().volume() != firstPart.shape().volume(), "instance override is independent");
     var evaluations = parts.definitionEvaluationCount;
@@ -450,10 +402,8 @@ class ElementSmoke {
     try definition.setDefault("width", -1) catch (e:Dynamic) failed = true;
     check(failed && firstPart.shape() == committedPart, "failed definition edit preserves committed instances");
     var loadedParts = DocumentCodec.decode(DocumentCodec.encode(parts));
-    check(
-      loadedParts.allDefinitions().length == 1 && loadedParts.elementAt(0).id.value == firstPart.id.value,
-      "definition and instance identities survive reload"
-    );
+    check(loadedParts.allDefinitions().length == 1 && loadedParts.elementAt(0).id.value == firstPart.id.value,
+      "definition and instance identities survive reload");
     loadedParts.close();
     parts.close();
 
@@ -475,8 +425,7 @@ class ElementSmoke {
     var outputFeatures = new Map<String, Int>();
     outputFeatures.set("frame", graphBody.id.toInt());
     outputFeatures.set("opening", graphOpening.id.toInt());
-    var reusableDefinition = reusable.createSubgraphDefinition(
-      "Reusable part",
+    var reusableDefinition = reusable.createSubgraphDefinition("Reusable part",
       graph,
       [
         new DefinitionInput("width", ParameterKind.Length, "cm", 1),
@@ -488,8 +437,7 @@ class ElementSmoke {
       [new DefinitionOutput("frame",
       DefinitionOutput.Geometry), new DefinitionOutput("opening", DefinitionOutput.Tool)],
       inputBindings,
-      outputFeatures
-    );
+      outputFeatures);
     graph.close();
     var reusableInstance = reusable.createInstance("Part A", reusableDefinition);
     near(reusableInstance.shape().volume(), 6000);
@@ -510,18 +458,12 @@ class ElementSmoke {
     reusableInstance.setPlacement(new Placement(new Plane(new Vector(50, 0, 0), Vector.X(), Vector.Z())));
     var placementBeforeUnique = reusableInstance.localPlacement;
     var uniqueDefinition = reusableInstance.makeUnique();
-    check(
-      uniqueDefinition.id.value != sharedDefinitionId && reusableInstance.id.value == reusableElementId,
-      "make unique changes definition identity while preserving element identity"
-    );
-    check(
-      uniqueDefinition.input("width") != reusableDefinition.input("width"),
-      "make unique copies typed inputs rather than sharing defaults"
-    );
-    check(
-      reusableInstance.localPlacement == placementBeforeUnique,
-      "make unique preserves the instance's local placement"
-    );
+    check(uniqueDefinition.id.value != sharedDefinitionId && reusableInstance.id.value == reusableElementId,
+      "make unique changes definition identity while preserving element identity");
+    check(uniqueDefinition.input("width") != reusableDefinition.input("width"),
+      "make unique copies typed inputs rather than sharing defaults");
+    check(reusableInstance.localPlacement == placementBeforeUnique,
+      "make unique preserves the instance's local placement");
     near(reusableInstance.shape().volume(), 8400);
     near(reusable.definitionOutput(reusableInstance, "opening").volume(), Math.PI * 40);
     uniqueDefinition.setDefault("width", 1.6);
@@ -530,11 +472,9 @@ class ElementSmoke {
     near(sharedInstance.shape().volume(), 7200);
     var reopenedUnique = DocumentCodec.decode(DocumentCodec.encode(reusable));
     var reopenedUniqueInstance:cadkit.parametric.InstanceElement = cast reopenedUnique.elementAt(0);
-    check(
-      reopenedUnique.allDefinitions().length == 2
+    check(reopenedUnique.allDefinitions().length == 2
       && reopenedUniqueInstance.definitionId.value == uniqueDefinition.id.value,
-      "unique definition identity and instance assignment survive save and reopen"
-    );
+      "unique definition identity and instance assignment survive save and reopen");
     near(reopenedUniqueInstance.shape().volume(), 9600);
     near(reopenedUnique.definitionOutput(reopenedUniqueInstance, "opening").volume(), Math.PI * 40);
     reopenedUnique.close();
@@ -542,30 +482,24 @@ class ElementSmoke {
     check(reusable.undo(), "instance override removal can be undone");
     check(reusable.undo(), "make unique can be undone");
     var restoredInstance:cadkit.parametric.InstanceElement = cast reusable.elementAt(0);
-    check(
-      restoredInstance.definitionId.value == sharedDefinitionId,
-      "undo make unique restores the shared definition reference"
-    );
+    check(restoredInstance.definitionId.value == sharedDefinitionId,
+      "undo make unique restores the shared definition reference");
     check(reusable.redo(), "make unique can be redone");
     var redoneInstance:cadkit.parametric.InstanceElement = cast reusable.elementAt(0);
-    check(
-      redoneInstance.definitionId.value == uniqueDefinition.id.value,
-      "redo make unique restores the unique definition reference"
-    );
+    check(redoneInstance.definitionId.value == uniqueDefinition.id.value,
+      "redo make unique restores the unique definition reference");
     reusable.close();
 
     var definitionTransactionDocument = new Document();
     var definitionTransaction = definitionTransactionDocument.beginTransaction();
-    definitionTransactionDocument.createDefinition(
-      "Transient",
+    definitionTransactionDocument.createDefinition("Transient",
       "cadkit.test.box",
       [
         new DefinitionInput("width", ParameterKind.Length, "mm", 100),
         new DefinitionInput("height", ParameterKind.Length, "mm", 100),
         new DefinitionInput("depth", ParameterKind.Length, "mm", 10)
       ],
-      [new DefinitionOutput("body", DefinitionOutput.Geometry)]
-    );
+      [new DefinitionOutput("body", DefinitionOutput.Geometry)]);
     definitionTransaction.cancel();
     check(definitionTransactionDocument.allDefinitions().length == 0, "definition creation is transactional");
     definitionTransactionDocument.close();
@@ -575,17 +509,14 @@ class ElementSmoke {
     var evaluator = new TypedConnectorEvaluator();
     DefinitionEvaluatorRegistry.register("cadkit.test.typed-connector", evaluator, evaluator);
     DefinitionEvaluatorRegistry.register("cadkit.test.typed-connector", evaluator, evaluator);
-    check(
-      DefinitionEvaluatorRegistry.isRegistered("cadkit.test.typed-connector"),
-      "recipe registry reports registration"
-    );
+    check(DefinitionEvaluatorRegistry.isRegistered("cadkit.test.typed-connector"),
+      "recipe registry reports registration");
     var rejected = false;
     try DefinitionEvaluatorRegistry.register("cadkit.test.typed-connector",
       new TypedConnectorEvaluator()) catch (_:Dynamic) rejected = true;
     check(rejected, "different evaluator under the same recipe is rejected");
     var doc = new Document();
-    var definition = doc.createDefinition(
-      "Typed",
+    var definition = doc.createDefinition("Typed",
       "cadkit.test.typed-connector",
       [
         new DefinitionInput("width", ParameterKind.Length, "mm", 10),
@@ -593,21 +524,16 @@ class ElementSmoke {
         DefinitionInput.integer("count", 2),
         DefinitionInput.token("detail", "preview", ["preview", "envelope"])
       ],
-      [new DefinitionOutput("body", DefinitionOutput.Geometry)]
-    );
+      [new DefinitionOutput("body", DefinitionOutput.Geometry)]);
     var instance = doc.createInstance("Part", definition);
-    check(
-      instance.resolvedBoolean("enabled")
+    check(instance.resolvedBoolean("enabled")
       && instance.resolvedInteger("count") == 2 && instance.resolvedToken("detail") == "preview",
-      "typed defaults resolve"
-    );
+      "typed defaults resolve");
     var numericOnly = false;
     try instance.overrideValue("detail") catch (error:ParametricError) numericOnly = true;
     check(numericOnly, "numeric override accessor rejects token input");
-    check(
-      instance.connectorNames().length == 1 && instance.connectorNames()[0] == "mount",
-      "connector names come from the instance evaluator"
-    );
+    check(instance.connectorNames().length == 1 && instance.connectorNames()[0] == "mount",
+      "connector names come from the instance evaluator");
     var transaction = doc.beginTransaction();
     instance.setTypedOverride("detail", "envelope");
     var invalid = false;
@@ -621,18 +547,12 @@ class ElementSmoke {
     check(!instance.resolvedBoolean("enabled") && instance.resolvedInteger("count") == 3, "typed overrides resolve");
     definition.setTypedDefault("detail", "envelope");
     definition.setUserEditedDefault("width", 12);
-    check(
-      definition.input("width").editedByUser && definition.input("width").defaultValue == 12,
-      "user-edited definition default is marked"
-    );
-    check(
-      doc.undo() && !definition.input("width").editedByUser && definition.input("width").defaultValue == 10,
-      "undo restores the user-edited marker with the default"
-    );
-    check(
-      doc.redo() && definition.input("width").editedByUser && definition.input("width").defaultValue == 12,
-      "redo restores the user-edited marker with the default"
-    );
+    check(definition.input("width").editedByUser && definition.input("width").defaultValue == 12,
+      "user-edited definition default is marked");
+    check(doc.undo() && !definition.input("width").editedByUser && definition.input("width").defaultValue == 10,
+      "undo restores the user-edited marker with the default");
+    check(doc.redo() && definition.input("width").editedByUser && definition.input("width").defaultValue == 12,
+      "redo restores the user-edited marker with the default");
     var uniqueTypedDefinition = instance.makeUnique();
     check(uniqueTypedDefinition.input("width").editedByUser, "makeUnique copies the user-edited marker");
     var parent = doc.createObject("Parent");
@@ -645,15 +565,11 @@ class ElementSmoke {
     check(Reflect.field(Json.parse(saved), "version") == DocumentCodec.VERSION, "typed format version is current");
     var loaded = DocumentCodec.decode(saved);
     var loadedInstance:cadkit.parametric.InstanceElement = cast loaded.element(instance.id);
-    check(
-      loadedInstance.resolvedToken("detail") == "envelope"
+    check(loadedInstance.resolvedToken("detail") == "envelope"
       && !loadedInstance.resolvedBoolean("enabled") && loadedInstance.resolvedInteger("count") == 3,
-      "typed values round-trip"
-    );
-    check(
-      loaded.definition(loadedInstance.definitionId).input("width").editedByUser,
-      "user-edited marker survives save and reload"
-    );
+      "typed values round-trip");
+    check(loaded.definition(loadedInstance.definitionId).input("width").editedByUser,
+      "user-edited marker survives save and reload");
     var loadedOrigin = loadedInstance.connector("mount").location.plane.origin;
     check(loadedOrigin.x == 22 && loadedOrigin.z == 12, "connector frame survives reload");
     loaded.close();

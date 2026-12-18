@@ -20,11 +20,10 @@ class HobbingTests {
     assertions++;
     if (!value) throw message;
   }
-  static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) <= tolerance,
-    '$message: $a versus $b'
-  );
-  static function rejects(f:Void -> Void, message:String):Void {
+  static function near(a:Float, b:Float, tolerance:Float,
+      message:String):Void check(Math.isFinite(a) && Math.abs(a - b) <= tolerance,
+    '$message: $a versus $b');
+  static function rejects(f:Void->Void, message:String):Void {
     var failed = false;
     try f() catch (_:Dynamic) failed = true;
     check(failed, message);
@@ -53,30 +52,27 @@ class HobbingTests {
     }
     check(between >= 5, "events are evaluated inside controller ticks");
     var pose = new HobbingAxes(10, 0, 3, 0, 0, 0).pose();
-    near(
-      pose.get_translation(0) + 2 * pose.get_rotation(0) + 4 * pose.get_rotation(1) + 6 * pose.get_rotation(2),
+    near(pose.get_translation(0) + 2 * pose.get_rotation(0) + 4 * pose.get_rotation(1) + 6 * pose.get_rotation(2),
       8,
       0,
-      "chain X"
-    );
-    near(
-      pose.get_translation(1) + 2 * pose.get_rotation(3) + 4 * pose.get_rotation(4) + 6 * pose.get_rotation(5),
+      "chain X");
+    near(pose.get_translation(1) + 2 * pose.get_rotation(3) + 4 * pose.get_rotation(4) + 6 * pose.get_rotation(5),
       -6,
       0,
-      "chain Y"
-    );
-    near(
-      pose.get_translation(2) + 2 * pose.get_rotation(6) + 4 * pose.get_rotation(7) + 6 * pose.get_rotation(8),
+      "chain Y");
+    near(pose.get_translation(2) + 2 * pose.get_rotation(6) + 4 * pose.get_rotation(7) + 6 * pose.get_rotation(8),
       -1,
       0,
-      "chain Z"
-    );
-    rejects(() -> {new HobbingMotion([frames[0], frames[0]]);
+      "chain Z");
+    rejects(() -> {
+      new HobbingMotion([frames[0], frames[0]]);
     }, "duplicate ticks rejected");
-    rejects(() -> {GashPass.constantSpeed(12, Math.POSITIVE_INFINITY, 1, 0.3);
+    rejects(() -> {
+      GashPass.constantSpeed(12, Math.POSITIVE_INFINITY, 1, 0.3);
     }, "invalid speed rejected");
     var reverse = new HobbingMotion([frames[1], new HobbingKeyframe(0.01, frames[0].axes)]);
-    rejects(() -> {GashPass.fromMotion(reverse, 12, 0.3);
+    rejects(() -> {
+      GashPass.fromMotion(reverse, 12, 0.3);
     }, "reversing master is not silently scheduled");
     var accelerating = new HobbingMotion([
       new HobbingKeyframe(0, new HobbingAxes(40, 0, 0, 0, 0, 0)),
@@ -92,22 +88,19 @@ class HobbingTests {
     var hob = new HobDesign(ConjugateRack.of(profile), starts, 32, gashes);
     var rlo = profile.rootJoinRadius() + 0.02, rhi = profile.tipJoinRadius() - 0.02;
     var stock = RingStock.annulus(new RingGrid(rlo, rhi, -0.000001, 0.000001, (rhi - rlo) / 192, 1));
-    var job = new IdealHobbingJob(spec, hob, 3000, 1.1), sweep = new HobbingSweep(
-      hob,
-      starts == 1 ? -4 : -6,
-      starts == 1 ? 4 : 6,
-      0.00002
-    );
+    var job = new IdealHobbingJob(spec, hob, 3000, 1.1),
+      sweep = new HobbingSweep(hob,
+        starts == 1 ? -4 : -6,
+        starts == 1 ? 4 : 6,
+        0.00002);
     var began = Sys.time(), passes = job.schedule(stock.grid);
     for (pass in passes) sweep.cutPass(stock, job.axesAt, pass, 0.000005);
     var min = 1e100, max = -1e100, groups:Array<Array<FacetSample>> = [], previous = -1;
     var period = Std.int(gashes * spec.teeth / starts);
     for (r in 0...stock.grid.radialCount) {
       var radius = stock.grid.radius(r), circle = stock.circle(r, 0);
-      check(
-        circle.length > 0 && circle[0].lo == 0 && circle[0].hi < Math.PI / spec.teeth,
-        "generated tooth crosses the profile circle"
-      );
+      check(circle.length > 0 && circle[0].lo == 0 && circle[0].hi < Math.PI / spec.teeth,
+        "generated tooth crosses the profile circle");
       var p = profile.flankAtRadius(radius), truth = Math.atan2(p.x, p.y);
       var error = (circle[0].hi - truth) * Involute.baseRadius(profile.gearSpec());
       min = Math.min(min, error);
@@ -144,13 +137,10 @@ class HobbingTests {
       return Math.atan2(p.x, p.y) - Math.acos(Involute.baseRadius(spec) / radius);
     }
     var expectedSpan = Math.abs(roll(stock.grid.radius(0)) - roll(stock.grid.radius(stock.grid.radialCount - 1))) / dC;
-    check(
-      groups.length >= Math.floor(expectedSpan) && groups.length <= Math.ceil(expectedSpan) + 2,
-      "facet count follows generating roll span, not gashes times starts"
-    );
+    check(groups.length >= Math.floor(expectedSpan) && groups.length <= Math.ceil(expectedSpan) + 2,
+      "facet count follows generating roll span, not gashes times starts");
     check(max > 0 && max - min > 0, "finite-gash scallops emerge from geometry");
-    Sys
-      .println('profile: starts=$starts gashes=$gashes facets=${groups.length} normal_depth_mm=${max-min} curvature_ratio=$ratio time_s=${Sys.time()-began}');
+    Sys.println('profile: starts=$starts gashes=$gashes facets=${groups.length} normal_depth_mm=${max-min} curvature_ratio=$ratio time_s=${Sys.time()-began}');
     sweep.dispose();
     stock.dispose();
     return {depth: max - min, facets: groups.length, oracleRatio: ratio};
@@ -170,7 +160,9 @@ class HobbingTests {
     var hob = new HobDesign(ConjugateRack.of(spec.profile()), 1, 32, 12);
     var stock = RingStock.annulus(new RingGrid(29.925, 30.075, -0.000001, 0.000001, 0.05, 1));
     var job = new IdealHobbingJob(spec,
-      hob, 3000, 1.1), sweep = new HobbingSweep(hob, -8, 8, 0.00005), began = Sys.time();
+      hob, 3000, 1.1),
+      sweep = new HobbingSweep(hob, -8, 8, 0.00005),
+      began = Sys.time();
     var report = sweep.cut(stock, job.axesAt, job.schedule(stock.grid));
     near(stock.grid.radius(1), 30, 1e-12, "reference measuring circle");
     var maxError = 0.0, sum = 0.0;
@@ -182,13 +174,13 @@ class HobbingTests {
       near(width, spec.pitchToothThickness(), 0.0002, "reference tooth thickness within 0.2 micrometres");
     }
     check(report.refinement >= 1 && report.maxArcChange <= 0.00005, "sweep converges on all reference slice circles");
-    Sys
-      .println('reference: teeth=${spec.teeth} mean_mm=${sum/spec.teeth} max_thickness_error_mm=$maxError convergence_mm=${report.maxArcChange} refinements=${report.refinement} poses=${report.poses} time_s=${Sys.time()-began}');
+    Sys.println('reference: teeth=${spec.teeth} mean_mm=${sum/spec.teeth} max_thickness_error_mm=$maxError convergence_mm=${report.maxArcChange} refinements=${report.refinement} poses=${report.poses} time_s=${Sys.time()-began}');
     // Failure after an actual cutting pass must restore the incoming stock.
     var saved = stock.snapshot(), peer = RingStock.annulus(stock.grid);
     peer.restore(saved);
     var pass = job.schedule(stock.grid)[0];
-    rejects(() -> {sweep.cut(stock, job.axesAt, [pass, new GashPass(hob.gashes, 1, 0, 0, 0.001)]);
+    rejects(() -> {
+      sweep.cut(stock, job.axesAt, [pass, new GashPass(hob.gashes, 1, 0, 0, 0.001)]);
     }, "invalid later pass rejects the job");
     var comparison = stock.compareStock(peer);
     near(comparison.leftoverVolume() + comparison.gougeVolume(), 0, 0, "failed job is transactional");
@@ -202,7 +194,9 @@ class HobbingTests {
     var hob = new HobDesign(ConjugateRack.of(spec.profile()), 1, 32, 12);
     var stock = RingStock.annulus(new RingGrid(19.9999, 20.0001, 0, 2, 1, 0.4));
     var job = new IdealHobbingJob(spec,
-      hob, 3000, 3, 2, -2), sweep = new HobbingSweep(hob, -4, 4, 0.00005), began = Sys.time();
+      hob, 3000, 3, 2, -2),
+      sweep = new HobbingSweep(hob, -4, 4, 0.00005),
+      began = Sys.time();
     for (pass in job.schedule(stock.grid)) sweep.cutPass(stock, job.axesAt, pass, 0.0000125);
     var minimum = 1e100, maximum = -1e100;
     for (z in 0...stock.grid.axialCount) {
@@ -226,26 +220,19 @@ class HobbingTests {
     // Guba, Huesemann, Karpuschewski (2020), Eq.1, doi:10.1016/j.cirpj.2020.06.005.
     // Outside-diameter formula is an approximation; the swept flank cuts at its actual radius.
     var oracle = job.feed * job.feed * Math.sin(spec.form.pressureAngle()) / (4 * hob.outsideDiameter);
-    check(
-      (maximum - minimum) / oracle > 0.8 && (maximum - minimum) / oracle < 1.2,
-      "feed marks agree with outside-diameter oracle"
-    );
-    Sys
-      .println('feed: measured_depth_mm=${maximum-minimum} approximate_depth_mm=$oracle ratio=${(maximum-minimum)/oracle} time_s=${Sys.time()-began}');
+    check((maximum - minimum) / oracle > 0.8 && (maximum - minimum) / oracle < 1.2,
+      "feed marks agree with outside-diameter oracle");
+    Sys.println('feed: measured_depth_mm=${maximum-minimum} approximate_depth_mm=$oracle ratio=${(maximum-minimum)/oracle} time_s=${Sys.time()-began}');
     sweep.dispose();
     stock.dispose();
   }
   public static function run():Void {
     scheduleChecks();
     var coarse = profileCase(4), fine = profileCase(8), twoStart = profileCase(4, 2);
-    check(
-      coarse.depth / fine.depth > 3.2 && coarse.depth / fine.depth < 4.8,
-      "doubling gashes reduces profile scallops about fourfold"
-    );
-    check(
-      fine.facets > coarse.facets && twoStart.facets < coarse.facets,
-      "generating-cut density responds to gashes and starts"
-    );
+    check(coarse.depth / fine.depth > 3.2 && coarse.depth / fine.depth < 4.8,
+      "doubling gashes reduces profile scallops about fourfold");
+    check(fine.facets > coarse.facets && twoStart.facets < coarse.facets,
+      "generating-cut density responds to gashes and starts");
     Sys.println('HobbingTests: $assertions assertions passed');
   }
 

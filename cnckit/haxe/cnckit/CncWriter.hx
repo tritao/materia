@@ -15,8 +15,9 @@ class CncWriter {
     var ops = program.ops;
     var printing = toolpathkit.path.PrinterOps.first(ops);
     if (printing
-      != null) throw 'CNC export line ${toolpathkit.path.PrinterOps.provenance(printing).line}: LinuxCNC has no extruder, heater or fan; '
-      + 'write printing operations with the printer writer';
+      != null)
+      throw 'CNC export line ${toolpathkit.path.PrinterOps.provenance(printing).line}: LinuxCNC has no extruder, heater or fan; '
+        + 'write printing operations with the printer writer';
     var activeSetup = program.setups[0];
     // Each setup is validated alone, so it starts with the tool state in effect.
     var activeTool:Null<ToolpathOp> = null, activeLength:Null<ToolpathOp> = null;
@@ -121,8 +122,7 @@ class CncWriter {
         case ToolChange(number, _):
           lines.push('T$number M6');
           var tool = program.tools.tool(number);
-          lines
-            .push('(T$number D${millimetres(tool.nominalDiameter)} measured ${millimetres(tool.diameter)}, ${tool.cutter == null ? "flat" : "profiled"})');
+          lines.push('(T$number D${millimetres(tool.nominalDiameter)} measured ${millimetres(tool.diameter)}, ${tool.cutter == null ? "flat" : "profiled"})');
           if (tool.length == 0) lines.push("(touch off Z with this tool; no length offset)");
         case ToolLengthOffset(number, length, _):
           if (number > 0 && Math.abs(controller.toolLength(number) - length)
@@ -135,10 +135,8 @@ class CncWriter {
         case End(_):
           lines.push("M2");
         case PositionJoint(_,
-          _, _), WaitSignal(_, _, _, _), FeedPerRevolution(_, _, _, _), ElectronicGear(_, _, _), ReleaseGear(
-            _,
-            _
-          ):
+          _, _), WaitSignal(_, _, _, _), FeedPerRevolution(_, _, _, _), ElectronicGear(_, _, _), ReleaseGear(_,
+          _):
           throw "Controller has no electronic gearbox export binding";
         case Spindle(direction, rpm, _):
           switch direction {
@@ -155,14 +153,10 @@ class CncWriter {
             if (flood) lines.push("M8");
           }
         case Deposit(_,
-          _, _, _), DepositOff(_), FilamentMove(_, _, _), Heat(_, _, _, _), Fan(_, _, _), Layer(_, _, _), Feature(
-            _,
-            _
-          ), PrintObject(
-            _,
-            _,
-            _
-          ):
+          _, _, _), DepositOff(_), FilamentMove(_, _, _), Heat(_, _, _, _), Fan(_, _, _), Layer(_, _, _), Feature(_,
+          _), PrintObject(_,
+          _,
+          _):
           throw "printing operations were refused above";
       }
       index++;

@@ -10,13 +10,11 @@ class Pose {
   final joints:Map<String, Float>;
   final actuatorTargets:Map<String, Float>;
 
-  public function new(
-    name:String,
-    rootPosition:Array<Float>,
-    rootRotation:Array<Float>,
-    joints:Map<String, Float>,
-    actuatorTargets:Map<String, Float>
-  ) {
+  public function new(name:String,
+      rootPosition:Array<Float>,
+      rootRotation:Array<Float>,
+      joints:Map<String, Float>,
+      actuatorTargets:Map<String, Float>) {
     this.name = name;
     this.rootPosition = rootPosition;
     this.rootRotation = rootRotation;
@@ -25,8 +23,8 @@ class Pose {
   }
 
   /** Joint positions in model joint order; joints the pose omits stay at zero. */
-  public function jointPositions(model:RobotModel):Array<Float
-    > return [for (joint in model.joints) joints.exists(joint.id) ? joints.get(joint.id) : 0.0];
+  public function jointPositions(model:RobotModel):Array<Float> return [for (joint in model.joints)
+    joints.exists(joint.id) ? joints.get(joint.id) : 0.0];
 
   /** The pose's control for an actuator: a position servo's target. */
   public function actuatorTarget(actuatorId:String):Float return actuatorTargets.exists(actuatorId)
@@ -37,13 +35,11 @@ class Pose {
     var poses:Array<Dynamic> = cast Reflect.field(root, "poses");
     for (pose in poses) {
       if (Reflect.field(pose, "name") != name) continue;
-      return new Pose(
-        name,
+      return new Pose(name,
         floats(Reflect.field(pose, "rootPosition")),
         floats(Reflect.field(pose, "rootRotation")),
         values(Reflect.field(pose, "joints")),
-        values(Reflect.field(pose, "actuatorTargets"))
-      );
+        values(Reflect.field(pose, "actuatorTargets")));
     }
     throw 'no pose $name in $path';
   }

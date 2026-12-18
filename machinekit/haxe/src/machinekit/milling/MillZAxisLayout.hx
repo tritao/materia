@@ -68,17 +68,15 @@ class MillZAxisLayout {
   public final clearance:Float = 3;
   public final profile:String;
 
-  public function new(
-    frame:MillFrameLayout,
-    headBottom:Float,
-    headHeight:Float,
-    spindleY:Float,
-    lower:Float = -250,
-    profile:String = "HGH15CA",
-    guideBlock:Null<LinearRailBlock> = null,
-    crossDriveZ:Null<Float> = null,
-    ?options:MillZAxisOptions
-  ) {
+  public function new(frame:MillFrameLayout,
+      headBottom:Float,
+      headHeight:Float,
+      spindleY:Float,
+      lower:Float = -250,
+      profile:String = "HGH15CA",
+      guideBlock:Null<LinearRailBlock> = null,
+      crossDriveZ:Null<Float> = null,
+      ?options:MillZAxisOptions) {
     if (options == null) options = {};
     if (frame == null) throw "Z axis needs frame datums";
     for (v in [headBottom, headHeight, spindleY, lower]) if (!Math.isFinite(v)) throw "Z datums must be finite";
@@ -112,28 +110,14 @@ class MillZAxisLayout {
     headBack = carriageBack - carriageThickness;
     headCentre = headBottom + headHeight / 2;
     headValues = new ComponentValues().setNumber("width",
-      180).setNumber("spindleDiameter", spindle.diameter()).setBoolean(
-        "bt30Mounts",
-        true
-      ).setNumber(
-        "height",
-        headHeight
-      ).setNumber(
-        "rootExtension",
-        headRootExtension
-      ).setNumber(
-        "rearWidth",
-        carriageWidth
-      ).setNumber(
-        "boltX",
-        carriageWidth / 2 - 12
-      ).setNumber(
-        "reach",
-        headBack - spindleY + spindle.diameter() / 2 + 10
-      ).setNumber(
-        "spindleReach",
-        headBack - spindleY
-      );
+      180).setNumber("spindleDiameter", spindle.diameter()).setBoolean("bt30Mounts",
+      true).setNumber("height",
+      headHeight).setNumber("rootExtension",
+      headRootExtension).setNumber("rearWidth",
+      carriageWidth).setNumber("boltX",
+      carriageWidth / 2 - 12).setNumber("reach",
+      headBack - spindleY + spindle.diameter() / 2 + 10).setNumber("spindleReach",
+      headBack - spindleY);
     if (options.head != null) for (name in options.head.names()) headValues.set(name, options.head.get(name));
     var resolvedHead = new MillZHead(headValues);
     if (resolvedHead.parameterNumber("height") != headHeight || resolvedHead.parameterNumber("spindleReach")
@@ -165,10 +149,8 @@ class MillZAxisLayout {
     var railLow = frame.columnMountPlane + frame.zRailStart + block.spec.railEndMargin;
     var railHigh = upperBottom - block.spec.railEndMargin;
     var reach = blockSpan + block.spec.blockLength / 2;
-    overtravel = Math.min(
-      Math.min(headCentre + lower - reach - railLow, railHigh - headCentre - reach),
-      options.overtravelLimit ?? Math.POSITIVE_INFINITY
-    );
+    overtravel = Math.min(Math.min(headCentre + lower - reach - railLow, railHigh - headCentre - reach),
+      options.overtravelLimit ?? Math.POSITIVE_INFINITY);
     for (v in [blockSpan, carriageWidth, carriageHeight, carriageThickness,
       headBoltLength, overtravel]) if (!Math.isFinite(v) || v <= 0) throw "Z dimensions must be finite and positive";
     if (carriageWidth <= frame.zRailSpacing + block.spec.blockWidth || carriageHeight

@@ -63,21 +63,17 @@ class StepperOnlineMotorChecks {
       }
       f.close();
     }
-    sys.io.File.saveContent(
-      root + "/build/suppliers/stepperonline/raw-audit.json",
-      haxe.Json.stringify(
-        {
-          solids: solids,
-          planes: planes,
-          cylinders: circles,
-          volume: s.volume(),
-          min: [lo.get_x(), lo.get_y(), lo.get_z()],
-          max: [hi.get_x(), hi.get_y(), hi.get_z()]
-        },
-        null,
-        "  "
-      )
-    );
+    sys.io.File.saveContent(root + "/build/suppliers/stepperonline/raw-audit.json",
+      haxe.Json.stringify({
+        solids: solids,
+        planes: planes,
+        cylinders: circles,
+        volume: s.volume(),
+        min: [lo.get_x(), lo.get_y(), lo.get_z()],
+        max: [hi.get_x(), hi.get_y(), hi.get_z()]
+      },
+      null,
+      "  "));
     var raw = new Part(s), reference = raw.translated(new Vector(0, 0, -56));
     raw.close();
     var motor = NemaStepper.model("23HS22-2804S"), generated = motor.geometry();
@@ -86,14 +82,15 @@ class StepperOnlineMotorChecks {
     check(Math.abs(mn.get_z() + 56) < 1e-5 && Math.abs(mx.get_z() - 21) < 1e-5,
       "Face-normalized body and shaft length");
     check(Math.abs(mx.get_x() - 28.5) < 1e-5 && Math.abs(mn.get_y() + 28.5) < 1e-5, "Measured 57 mm body envelope");
-    check(
-      motor.variant.housingProfile == StepperOnline23Geometry.PROFILE,
-      "Named motor retains its own supplier profile"
-    );
+    check(motor.variant.housingProfile == StepperOnline23Geometry.PROFILE,
+      "Named motor retains its own supplier profile");
     var restored = NemaStepper.namedRecipeType().create(new ComponentValues().setToken("model", "23HS22-2804S"));
     check(restored.geometryKey() == motor.geometryKey(), "Supplier profile survives recipe reconstruction");
     var points = motor.boltPattern(),
-      headClashes = 0.0, washerClashes = 0.0, generatedHeadClashes = 0.0, generatedWasherClashes = 0.0;
+      headClashes = 0.0,
+      washerClashes = 0.0,
+      generatedHeadClashes = 0.0,
+      generatedWasherClashes = 0.0;
     for (p in points) {
       var bore = false, relief = false;
       for (c in circles) {
@@ -108,10 +105,8 @@ class StepperOnlineMotorChecks {
       var hole = Part.cylinderSpan(2.55, -5, 0, p.x, p.y);
       headClashes += overlap(reference, head);
       generatedHeadClashes += overlap(generated, head);
-      check(
-        overlap(reference, hole) < 0.001 && overlap(generated, hole) < 0.001,
-        "Through flange bore clears in source and native motor"
-      );
+      check(overlap(reference, hole) < 0.001 && overlap(generated, hole) < 0.001,
+        "Through flange bore clears in source and native motor");
       var washer = FlatWasher.metric("M4").geometry(), placed = washer.translated(new Vector(p.x, p.y, -5.8));
       washer.close();
       washerClashes += overlap(reference, placed);
@@ -120,40 +115,30 @@ class StepperOnlineMotorChecks {
       hole.close();
       placed.close();
     }
-    check(
-      headClashes < 0.001 && generatedHeadClashes < 0.001,
-      "M4 socket heads clear the actual and generated corner relief"
-    );
-    check(
-      washerClashes > 0.001 && generatedWasherClashes > 0.001,
-      "ISO7089 M4 washers really exceed the R4 corner clearance"
-    );
+    check(headClashes < 0.001 && generatedHeadClashes < 0.001,
+      "M4 socket heads clear the actual and generated corner relief");
+    check(washerClashes > 0.001 && generatedWasherClashes > 0.001,
+      "ISO7089 M4 washers really exceed the R4 corner clearance");
     // Independent broad agreement: the generator simplifies only documented small details.
     var common = overlap(reference, generated), nativeVolume = generated.volume(), sourceVolume = reference.volume();
     var difference = (nativeVolume + sourceVolume - 2 * common) / sourceVolume;
-    check(
-      difference < 0.005,
-      "Native mechanical exterior agrees with pinned CAD within 0.5% symmetric-difference volume including omitted leads/details"
-    );
+    check(difference < 0.005,
+      "Native mechanical exterior agrees with pinned CAD within 0.5% symmetric-difference volume including omitted leads/details");
     generated.shape.exportStep(root + "/build/suppliers/stepperonline/23HS22-2804S-generated.step");
-    sys.io.File.saveContent(
-      root + "/build/suppliers/stepperonline/geometry-checks.json",
-      haxe.Json.stringify(
-        {
-          checks: checks,
-          sourceSha256: hex.toString(),
-          sourceVolumeMm3: sourceVolume,
-          nativeVolumeMm3: nativeVolume,
-          symmetricDifferenceFraction: difference,
-          sourceHeadClashesMm3: headClashes,
-          nativeHeadClashesMm3: generatedHeadClashes,
-          sourceWasherClashesMm3: washerClashes,
-          nativeWasherClashesMm3: generatedWasherClashes
-        },
-        null,
-        "  "
-      )
-    );
+    sys.io.File.saveContent(root + "/build/suppliers/stepperonline/geometry-checks.json",
+      haxe.Json.stringify({
+        checks: checks,
+        sourceSha256: hex.toString(),
+        sourceVolumeMm3: sourceVolume,
+        nativeVolumeMm3: nativeVolume,
+        symmetricDifferenceFraction: difference,
+        sourceHeadClashesMm3: headClashes,
+        nativeHeadClashesMm3: generatedHeadClashes,
+        sourceWasherClashesMm3: washerClashes,
+        nativeWasherClashesMm3: generatedWasherClashes
+      },
+      null,
+      "  "));
     generated.close();
     reference.close();
     Sys.println("StepperOnline motor checks passed: " + checks);

@@ -106,13 +106,14 @@ class ToolingFabrication {
 
   /** Deterministic shelf layout of bounding blanks; not a contour nest or executable sheet inventory plan. */
   public static function layout(parts:Array<SheetPartRequirement>,
-    width:Float, height:Float, kerf:Float):Array<BlankPlacement> {
+      width:Float, height:Float, kerf:Float):Array<BlankPlacement> {
     ToolingLoads.positive(width);
     ToolingLoads.positive(height);
     if (!Math.isFinite(kerf) || kerf < 0) throw "Invalid blank kerf";
     var sorted = parts.copy();
-    sorted.sort((a, b) -> {var h = Reflect.compare(b.blankHeight, a.blankHeight);
-    return h == 0 ? Reflect.compare(a.id, b.id) : h;
+    sorted.sort((a, b) -> {
+      var h = Reflect.compare(b.blankHeight, a.blankHeight);
+      return h == 0 ? Reflect.compare(a.id, b.id) : h;
     });
     var sheet = 1, x = 0.0, y = 0.0, row = 0.0, result:Array<BlankPlacement> = [];
     for (p in sorted) {
@@ -145,67 +146,54 @@ class ToolingFabrication {
     return result;
   }
 
-  public static function plan(
-    p:CastingMoldPlan,
-    authored:FabricationSpec,
-    ?process:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport
-  ):FabricationPlan {
+  public static function plan(p:CastingMoldPlan,
+      authored:FabricationSpec,
+      ?process:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport):FabricationPlan {
     CastingMoldPlanner.validate(p);
     var s = FabricationSpecs.copy(authored), checks = p.validation.copy();
     var eps = p.cores.length > 0;
-    checks.push(ToolingLoads.check(
-      "fabrication.materials.compatibility",
+    checks.push(ToolingLoads.check("fabrication.materials.compatibility",
       [p.document.recipe.id],
       (eps || s.adhesiveContainsEPS != false) && s.solvent == StyreneBearing ? Fail : s.solvent == Unknown
       || s.compatibilityEvidence.length == 0 ? Pending : Pass,
       "Styrene-bearing resin is incompatible with EPS; the actual resin/EPS/adhesive/release combination requires chemical and observed cure-temperature compatibility evidence. When EPS is present, its declared stock limit is "
       + p.document.recipe.core.maximumTemperatureC + " C.",
-      s.compatibilityEvidence
-    ));
+      s.compatibilityEvidence));
     if (process != null && (process.sourceFingerprint != CastingMoldPlanner.fingerprint(p)
-      || process.processFingerprint != materia.tooling.process.CastingProcessAnalysis.fingerprint(
-        p,
-        process.spec,
-        s.gravityMps2,
-        s
-      ))) throw "Stale fabrication process report";
+      || process.processFingerprint != materia.tooling.process.CastingProcessAnalysis.fingerprint(p,
+      process.spec,
+      s.gravityMps2,
+      s))) throw "Stale fabrication process report";
     checks.push(process
       == null ? materia.tooling.process.CastingProcessAnalysis.compoundPending(p.document.input.id) : process.compound);
     var loads = ToolingLoads.report(p, s);
     checks = checks.concat(loads.validation);
-    for (c in p.changeRequests) checks.push(ToolingLoads.check(
-      "fabrication.change." + c.id,
+    for (c in p.changeRequests) checks.push(ToolingLoads.check("fabrication.change." + c.id,
       c.sourceIds,
       Pending,
       c.reason,
-      []
-    ));
-    for (f in p.formers) checks.push(ToolingLoads.check(
-      "fabrication.former-machining." + f.volume.id,
+      []));
+    for (f in p.formers) checks.push(ToolingLoads.check("fabrication.former-machining." + f.volume.id,
       [f.volume.id],
       Pending,
       "Three-dimensional former blanking, setups and fixture access require a manufacturing route; panel CAM does not cover these solids.",
-      []
-    ));
-    for (volume in MoldFixtures.allVolumes(p)) checks.push(ToolingLoads.check(
-      "fabrication.fixture-machining." + volume.id,
-      [volume.id],
-      Pending,
-      "Datum support machining and bore-mask release require qualified shop setups.",
-      []
-    ));
+      []));
+    for (volume in MoldFixtures.allVolumes(p))
+      checks.push(ToolingLoads.check("fabrication.fixture-machining." + volume.id,
+        [volume.id],
+        Pending,
+        "Datum support machining and bore-mask release require qualified shop setups.",
+        []));
     var coupon = PanelCoupon.make(p.document.recipe.panel, s.couponClearancesMm, p.document.recipe.routerDiameter);
     var hardware = p.document.recipe.hardware;
-    var locator = PanelJoints.pinBolt(
-      "locator-coupon",
+    var locator = PanelJoints.pinBolt("locator-coupon",
       p.document.recipe.panel,
       hardware.fixturePinDiameter,
       p.document.recipe.jointClearance,
       hardware.secondaryPinTravel,
       hardware.supportClearanceDiameter,
       hardware.fixtureSlotToolDiameter,
-      p.document.recipe.minimumLigament
-    );
+      p.document.recipe.minimumLigament);
     var panels = [for (m in p.panels.members.concat(p.supportPanels)) m.panel].concat([
       coupon.receiver,
       coupon.plug,
@@ -232,37 +220,37 @@ class ToolingFabrication {
         spec: s,
         process: process == null ? null : process.processFingerprint
       })),
-      spec : s,
-      panelRequirements : requirements,
-      sheetStock : {
-        id : materia.tooling.ToolingIds.derive("", p.document.recipe.id, "-sheet-stock"),
-        revision : p.document.recipe.revision,
-        materialId : s.sheetMaterialId,
-        lengthUnit : "mm",
-        width : p.document.recipe.panel.width,
-        height : p.document.recipe.panel.height,
-        thickness : p.document.recipe.panel.measuredThickness
+      spec: s,
+      panelRequirements: requirements,
+      sheetStock: {
+        id: materia.tooling.ToolingIds.derive("", p.document.recipe.id, "-sheet-stock"),
+        revision: p.document.recipe.revision,
+        materialId: s.sheetMaterialId,
+        lengthUnit: "mm",
+        width: p.document.recipe.panel.width,
+        height: p.document.recipe.panel.height,
+        thickness: p.document.recipe.panel.measuredThickness
       },
-      blankPlacements : placements,
-      coupon : coupon,
-      locatorCoupon : locator,
-      loads : loads,
-      validation : checks,
-      fabrication : ToolingReadiness.evaluate(checks),
-      replacementGroups : [
-        {id : "panels-and-coupons", use : Reusable, memberIds : [for (v in requirements) v.partId]},
-        {id : "formers", use : Reusable, memberIds : [for (v in p.formers) v.volume.id]},
+      blankPlacements: placements,
+      coupon: coupon,
+      locatorCoupon: locator,
+      loads: loads,
+      validation: checks,
+      fabrication: ToolingReadiness.evaluate(checks),
+      replacementGroups: [
+        {id: "panels-and-coupons", use: Reusable, memberIds: [for (v in requirements) v.partId]},
+        {id: "formers", use: Reusable, memberIds: [for (v in p.formers) v.volume.id]},
         {
-          id : "datum-supports",
-          use : Reusable,
-          memberIds : [for (volume in materia.tooling.casting.CastingMoldPlan.MoldFixtures.allVolumes(p)) volume.id]
+          id: "datum-supports",
+          use: Reusable,
+          memberIds: [for (volume in materia.tooling.casting.CastingMoldPlan.MoldFixtures.allVolumes(p)) volume.id]
         },
-        {id : "hardware", use : Reusable, memberIds : [for (v in p.hardware) v.id]},
-        {id : "eps-cores", use : PerCasting, memberIds : [for (v in p.cores) v.id]},
+        {id: "hardware", use: Reusable, memberIds: [for (v in p.hardware) v.id]},
+        {id: "eps-cores", use: PerCasting, memberIds: [for (v in p.cores) v.id]},
         {
-          id : "embedded-inserts",
-          use : PerCasting,
-          memberIds : [for (v in p.document.input.inserts) materia.tooling.ToolingIds.derive("insert-", v.id)]
+          id: "embedded-inserts",
+          use: PerCasting,
+          memberIds: [for (v in p.document.input.inserts) materia.tooling.ToolingIds.derive("insert-", v.id)]
         }
       ]
     };
@@ -281,23 +269,23 @@ class ToolingFabrication {
     var blanks = 0.0, sheets = 0, eps = 0.0;
     for (m in panels) {
       var panel = m.panel;
-      var key = ToolingCodec.canonical({stock: panel.stock,
-        outline: PanelContours.outside(panel), operations: [for (op in panel.operations) {
-        kind:op.kind, contour:op.contour,
-          depth:op.depth, through:op.through, side:op.side, toolDiameter:op.toolDiameter, accessVia:op.accessVia
-      }
-      ]});
+      var key = ToolingCodec.canonical({
+        stock: panel.stock,
+        outline: PanelContours.outside(panel),
+        operations: [for (op in panel.operations) {
+          kind: op.kind, contour: op.contour,
+          depth: op.depth, through: op.through, side: op.side, toolDiameter: op.toolDiameter, accessVia: op.accessVia
+        }]
+      });
       if (unique.indexOf(key) < 0) unique.push(key);
     }
     // Exclude trial coupons from production effort, retain their layouts separately.
     var production = f.panelRequirements.filter(r -> panels.filter(m -> m.panel.id == r.partId).length > 0);
     for (r in production) blanks += r.blankWidth * r.blankHeight;
-    var layout = ToolingFabrication.layout(
-      production,
+    var layout = ToolingFabrication.layout(production,
       p.document.recipe.panel.width,
       p.document.recipe.panel.height,
-      f.spec.blankKerfMm
-    );
+      f.spec.blankKerfMm);
     for (placement in layout) sheets = Std.int(Math.max(sheets, placement.sheet));
     for (c in p.cores) for (job in materia.tooling.casting.MoldCores.cuttingJobs(c)) {
       var blank = job.cutting.block;
@@ -309,15 +297,15 @@ class ToolingFabrication {
       uniquePanels: unique.length,
       sheetCount: sheets,
       blankSheetUtilization: sheets
-      == 0 ? 0 : blanks / (sheets * p.document.recipe.panel.width * p.document.recipe.panel.height),
-      formers : p.formers.length,
-      epsCores : p.cores.length,
-      sacrificialEPSVolumeMm3 : eps,
-      logicalHardwareStacks : p.hardware.length,
-      castingMassKg : p.handling.castingMassKg,
-      mixMassKg : mixVolume * p.document.recipe.mixDensityKgM3 * 1e-9,
-      openChangeRequests : p.changeRequests.length,
-      requiresFlip : p.handling.requiresFlip
+        == 0 ? 0 : blanks / (sheets * p.document.recipe.panel.width * p.document.recipe.panel.height),
+      formers: p.formers.length,
+      epsCores: p.cores.length,
+      sacrificialEPSVolumeMm3: eps,
+      logicalHardwareStacks: p.hardware.length,
+      castingMassKg: p.handling.castingMassKg,
+      mixMassKg: mixVolume * p.document.recipe.mixDensityKgM3 * 1e-9,
+      openChangeRequests: p.changeRequests.length,
+      requiresFlip: p.handling.requiresFlip
     };
   }
 

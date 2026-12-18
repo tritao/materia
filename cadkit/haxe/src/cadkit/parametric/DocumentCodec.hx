@@ -85,10 +85,11 @@ class DocumentCodec {
         kind: parameter.kind,
         unit: parameter.unit,
         expression: parameter.expression == null ? null : parameter.expression.source,
-        bindings : bindings
+        bindings: bindings
       };
       // Role metadata only when it says something: editable is the default, an expression is always derived.
-      if (parameter.expression == null && parameter.role != ParameterRole.Editable) Reflect.setField(encodedParameter, "role", parameter.role);
+      if (parameter.expression == null && parameter.role != ParameterRole.Editable) Reflect.setField(encodedParameter,
+        "role", parameter.role);
       if (parameter.basis != "") Reflect.setField(encodedParameter, "basis", parameter.basis);
       if (parameter.note != "") Reflect.setField(encodedParameter, "note", parameter.note);
       encodedParameters.push(encodedParameter);
@@ -131,9 +132,9 @@ class DocumentCodec {
           elevation: level.elevation,
           offset: level.offset,
           relativeTo: level.relativeTo == null ? null : encodeElementReference(level.relativeTo),
-          placement : placement,
-          parent : parent,
-          properties : encodeProperties(element.properties())
+          placement: placement,
+          parent: parent,
+          properties: encodeProperties(element.properties())
         });
       } else if (element.kind == ElementKind.ReferencePlane) {
         var datum:ReferencePlaneElement = cast element;
@@ -171,9 +172,9 @@ class DocumentCodec {
         kind: input.kind,
         unit: input.unit,
         value: input.isNumeric() ? UnitConversion.fromCanonical(input.defaultValue,
-        input.kind, input.unit) : input.defaultValue,
-        allowedValues : input.allowedValues,
-        editedByUser : input.editedByUser
+          input.kind, input.unit) : input.defaultValue,
+        allowedValues: input.allowedValues,
+        editedByUser: input.editedByUser
       });
       var outputs:Array<Dynamic> = [];
       for (output in definition.outputs()) outputs.push({name: output.name, purpose: output.purpose});
@@ -253,19 +254,17 @@ class DocumentCodec {
 
       var records:Array<Dynamic> = cast requiredField(root, "features");
       var sourceDocumentId = optionalString(root, "documentId");
-      var targetDocument:Document = clone ? new Document(null, implicitOutput, lengthUnit) : new Document(
-        new DocumentId(stringField(root, "documentId")),
+      var targetDocument:Document = clone ? new Document(null, implicitOutput,
+        lengthUnit) : new Document(new DocumentId(stringField(root, "documentId")),
         implicitOutput,
-        lengthUnit
-      );
+        lengthUnit);
       document = targetDocument;
       var decodeElementReferenceInDocument = function(value:Dynamic) {
         var reference = decodeElementReference(value);
         if (clone
-          && sourceDocumentId != null && reference.documentId.value == sourceDocumentId) return new ElementReference(
-            targetDocument.id,
-            reference.elementId
-          );
+          && sourceDocumentId != null
+          && reference.documentId.value == sourceDocumentId) return new ElementReference(targetDocument.id,
+          reference.elementId);
         return reference;
       };
       var remapDocumentId = function(value:String) {
@@ -277,7 +276,8 @@ class DocumentCodec {
         var featureType = stringField(record, "type");
         var codec = FeatureTypeRegistry.codec(featureType);
         if (codec == null) throw new ParametricError("unsupported feature type: " + featureType);
-        var feature = document.add(codec.decode(requiredField(record, "data"), new FeatureCodecContext(document, remapDocumentId)));
+        var feature = document.add(codec.decode(requiredField(record, "data"),
+          new FeatureCodecContext(document, remapDocumentId)));
         if (feature.serializationType() != featureType)
           throw new ParametricError('registered feature decoded as ${feature.serializationType()}, not $featureType');
 
@@ -304,12 +304,10 @@ class DocumentCodec {
       for (record in parameterRecords) {
         var rawKind:Dynamic = Reflect.field(record, "kind");
         if (rawKind == null) document.defineParameter(stringField(record, "name"), numberField(record, "value"));
-        else document.defineTypedParameter(
-          stringField(record, "name"),
+        else document.defineTypedParameter(stringField(record, "name"),
           numberField(record, "value"),
           stringField(record, "kind"),
-          stringField(record, "unit")
-        );
+          stringField(record, "unit"));
       }
       for (record in parameterRecords) {
         var rawExpression:Dynamic = Reflect.field(record, "expression");
@@ -320,10 +318,13 @@ class DocumentCodec {
         }
       }
       for (record in parameterRecords) {
-        var role = optionalString(record, "role"), basis = optionalString(record, "basis"), note = optionalString(record, "note");
+        var role = optionalString(record, "role"),
+          basis = optionalString(record, "basis"),
+          note = optionalString(record, "note");
         if (role != null || basis != null || note != null) {
           var described = document.parameter(stringField(record, "name"));
-          described.describe(role == null ? described.role : role, basis == null ? "" : basis, note == null ? "" : note);
+          described.describe(role == null ? described.role : role, basis == null ? "" : basis,
+            note == null ? "" : note);
         }
       }
       for (record in parameterRecords) {
@@ -344,14 +345,12 @@ class DocumentCodec {
           var kind = stringField(inputRecord, "kind");
           var value:Dynamic = requiredField(inputRecord, "value");
           var rawAllowed:Dynamic = Reflect.field(inputRecord, "allowedValues");
-          inputs.push(new DefinitionInput(
-            stringField(inputRecord, "name"),
+          inputs.push(new DefinitionInput(stringField(inputRecord, "name"),
             kind,
             stringField(inputRecord, "unit"),
             value,
             rawAllowed == null ? null : cast rawAllowed,
-            optionalBool(inputRecord, "editedByUser", false)
-          ));
+            optionalBool(inputRecord, "editedByUser", false)));
         }
         var outputRecords:Array<Dynamic> = cast requiredField(definitionRecord, "outputs");
         var outputs:Array<DefinitionOutput> = [];
@@ -380,14 +379,12 @@ class DocumentCodec {
           }
           subgraph = new DefinitionSubgraph(stringField(rawSubgraph, "graph"), inputBindings, outputFeatures);
         }
-        var definition = document.installDefinition(
-          new DefinitionId(stringField(definitionRecord, "id")),
+        var definition = document.installDefinition(new DefinitionId(stringField(definitionRecord, "id")),
           stringField(definitionRecord, "name"),
           stringField(definitionRecord, "recipe"),
           inputs,
           outputs,
-          subgraph
-        );
+          subgraph);
         definition.restoreRevision(intField(definitionRecord, "revision"));
         for (propertyRecord in optionalPropertyRecords(definitionRecord)) {
           var property = decodeTypedProperty(propertyRecord, remapDocumentId);
@@ -399,39 +396,29 @@ class DocumentCodec {
         var kind = stringField(elementRecord, "kind");
         var eid = new ElementId(stringField(elementRecord, "id"));
         var ename = stringField(elementRecord, "name");
-        if (kind == "geometry") document.installElement(
-          ename,
+        if (kind == "geometry") document.installElement(ename,
           requiredFeature(document, intField(elementRecord, "output")),
-          eid
-        );
+          eid);
         else if (kind == "instance") {
           var overrideRecords:Array<Dynamic> = cast requiredField(elementRecord, "overrides");
           var overrides = new Map<String, Dynamic>();
-          for (overrideRecord in overrideRecords) overrides.set(
-            stringField(overrideRecord, "name"),
-            requiredField(overrideRecord, "value")
-          );
+          for (overrideRecord in overrideRecords) overrides.set(stringField(overrideRecord, "name"),
+            requiredField(overrideRecord, "value"));
           document.installInstance(ename, eid, new DefinitionId(stringField(elementRecord, "definition")), overrides);
         } else if (kind == "level") {
           var relative:Dynamic = Reflect.field(elementRecord, "relativeTo");
-          document.installLevel(
-            ename,
+          document.installLevel(ename,
             eid,
             numberField(elementRecord, "elevation"),
             numberField(elementRecord, "offset"),
-            relative == null ? null : decodeElementReferenceInDocument(relative)
-          );
+            relative == null ? null : decodeElementReferenceInDocument(relative));
         } else if (kind == "reference-plane") {
           var p = requiredField(elementRecord, "plane");
-          document.installReferencePlane(
-            ename,
+          document.installReferencePlane(ename,
             eid,
-            new Plane(
-              decodeVector(requiredField(p, "origin")),
-              decodeVector(requiredField(p, "xDirection")),
-              decodeVector(requiredField(p, "normal"))
-            )
-          );
+            new Plane(decodeVector(requiredField(p, "origin")),
+            decodeVector(requiredField(p, "xDirection")),
+            decodeVector(requiredField(p, "normal"))));
         } else if (kind == ElementKind.Object) {
           document.installObject(ename, eid);
         } else throw new ParametricError("unsupported element kind: " + kind);
@@ -439,11 +426,9 @@ class DocumentCodec {
       for (elementRecord in elementRecords) {
         var loaded = document.element(new ElementId(stringField(elementRecord, "id")));
         var rawParent:Dynamic = Reflect.field(elementRecord, "parent");
-        document.restoreElementPlacement(
-          loaded,
+        document.restoreElementPlacement(loaded,
           decodePlacement(requiredField(elementRecord, "placement")),
-          rawParent == null ? null : decodeElementReferenceInDocument(rawParent)
-        );
+          rawParent == null ? null : decodeElementReferenceInDocument(rawParent));
         for (propertyRecord in optionalPropertyRecords(elementRecord)) {
           var property = decodeTypedProperty(propertyRecord, remapDocumentId);
           loaded.restoreProperty(property.name, property);
@@ -455,12 +440,10 @@ class DocumentCodec {
         Array)) throw new ParametricError("document relationships field is not an array");
       var relationshipRecords:Array<Dynamic> = rawRelationshipRecords == null ? [] : cast rawRelationshipRecords;
       for (relationshipRecord in relationshipRecords) {
-        var relationship = document.installRelationship(
-          new RelationshipId(stringField(relationshipRecord, "id")),
+        var relationship = document.installRelationship(new RelationshipId(stringField(relationshipRecord, "id")),
           stringField(relationshipRecord, "type"),
           decodeElementReferenceInDocument(requiredField(relationshipRecord, "source")),
-          decodeElementReferenceInDocument(requiredField(relationshipRecord, "target"))
-        );
+          decodeElementReferenceInDocument(requiredField(relationshipRecord, "target")));
         for (propertyRecord in optionalPropertyRecords(relationshipRecord)) {
           var property = decodeTypedProperty(propertyRecord, remapDocumentId);
           relationship.restoreProperty(property.name, property);
@@ -505,21 +488,19 @@ class DocumentCodec {
     element: value.elementId.value
   };
 
-  private static function decodeElementReference(value:Dynamic):ElementReference return new ElementReference(
-    new DocumentId(stringField(value, "document")),
-    new ElementId(stringField(value, "element"))
-  );
+  private static function decodeElementReference(value:Dynamic):ElementReference return new ElementReference(new DocumentId(stringField(value,
+    "document")),
+    new ElementId(stringField(value, "element")));
 
   private static function encodePlacement(value:Placement):Dynamic {
     var p = value.location.plane;
     return {origin: encodeVector(p.origin), xDirection: encodeVector(p.xDirection), normal: encodeVector(p.normal)};
   }
 
-  private static function decodePlacement(value:Dynamic):Placement return new Placement(new Plane(
-    decodeVector(requiredField(value, "origin")),
+  private static function decodePlacement(value:Dynamic):Placement return new Placement(new Plane(decodeVector(requiredField(value,
+    "origin")),
     decodeVector(requiredField(value, "xDirection")),
-    decodeVector(requiredField(value, "normal"))
-  ));
+    decodeVector(requiredField(value, "normal"))));
 
   private static function encodeProperties(values:Array<TypedProperty>):Array<Dynamic> {
     var result:Array<Dynamic> = [];
@@ -550,7 +531,7 @@ class DocumentCodec {
     return cast raw;
   }
 
-  private static function decodeTypedProperty(record:Dynamic, remapDocumentId:String -> String):TypedProperty {
+  private static function decodeTypedProperty(record:Dynamic, remapDocumentId:String->String):TypedProperty {
     var name = stringField(record, "name");
     var type = stringField(record, "type");
     var unit = optionalString(record, "unit");
@@ -582,11 +563,9 @@ class DocumentCodec {
         if (stringField(rawValue, "targetType")
           != targetType) throw new ParametricError("property reference target type does not match its property type: "
           + name);
-        new PersistentReference(
-          remapDocumentId(stringField(rawValue, "document")),
+        new PersistentReference(remapDocumentId(stringField(rawValue, "document")),
           targetType,
-          stringField(rawValue, "targetId")
-        );
+          stringField(rawValue, "targetId"));
       case TypedProperty.TypePlacement:
         decodePlacement(rawValue);
       default:
@@ -621,10 +600,10 @@ class DocumentCodec {
       kind: selection.kind,
       geometry: selection.geometry,
       parallel: selection.parallel == null ? null : encodeVector(selection.parallel),
-      position : selection.position,
-      axis : encodeVector(selection.axis),
-      expectedCount : selection.expectedCount,
-      tolerance : selection.tolerance
+      position: selection.position,
+      axis: encodeVector(selection.axis),
+      expectedCount: selection.expectedCount,
+      tolerance: selection.tolerance
     };
   }
 
@@ -635,15 +614,13 @@ class DocumentCodec {
 
   private static function decodeSelection(record:Dynamic):SelectionRecipe {
     var parallel:Dynamic = Reflect.field(record, "parallel");
-    return new SelectionRecipe(
-      stringField(record, "kind"),
+    return new SelectionRecipe(stringField(record, "kind"),
       stringField(record, "geometry"),
       parallel == null ? null : decodeVector(parallel),
       stringField(record, "position"),
       decodeVector(requiredField(record, "axis")),
       intField(record, "expectedCount"),
-      numberField(record, "tolerance")
-    );
+      numberField(record, "tolerance"));
   }
 
   private static function boolField(record:Dynamic, name:String):Bool {
@@ -718,11 +695,9 @@ class DocumentCodec {
       measure: fingerprint.measure
     };
     // Where the edge position was taken.
-    if (fingerprint.kind == CadKit.ShapeKind.Edge) Reflect.setField(
-      record,
+    if (fingerprint.kind == CadKit.ShapeKind.Edge) Reflect.setField(record,
       "anchor",
-      fingerprint.midpoint ? "midpoint" : "start"
-    );
+      fingerprint.midpoint ? "midpoint" : "start");
     // The element's topological name and the naming rules that made it (TN-D13).
     if (fingerprint.name != null) {
       Reflect.setField(record, "name", fingerprint.name);
@@ -732,12 +707,9 @@ class DocumentCodec {
   }
 
   public static function decodeFingerprint(record:Dynamic, kind:CadKit.ShapeKind):TopologyFingerprint {
-    if (kind == CadKit.ShapeKind.Edge && Reflect.field(record, "anchor") != "midpoint" && Reflect.field(
-      record,
-      "anchor"
-    ) != "start") throw new ParametricError("Edge fingerprint requires a stated anchor");
-    return TopologyFingerprint.fromData(
-      kind,
+    if (kind == CadKit.ShapeKind.Edge && Reflect.field(record, "anchor") != "midpoint" && Reflect.field(record,
+      "anchor") != "start") throw new ParametricError("Edge fingerprint requires a stated anchor");
+    return TopologyFingerprint.fromData(kind,
       surfaceKind(stringField(record, "surface")),
       curveKind(stringField(record, "curve")),
       numberField(record, "x"),
@@ -748,8 +720,7 @@ class DocumentCodec {
       numberField(record, "dz"),
       numberField(record, "measure"),
       Reflect.field(record, "anchor") == "midpoint",
-      currentName(record)
-    );
+      currentName(record));
   }
 
   private static function encodeVector(value:Vector):Dynamic {

@@ -6,7 +6,7 @@ import nativekit.scene.Image as SceneImage;
 /** Owns one mutable NativeKit scene and its explicitly created resources. */
 class Scene {
   final owner:Ownednkscene_scene;
-  final resources:Array<Void -> Void> = [];
+  final resources:Array<Void->Void> = [];
   var disposed:Bool = false;
 
   private function new(owner:Ownednkscene_scene) {
@@ -125,18 +125,14 @@ class Scene {
 
   public function setGeometryData(geometry:Geometry, data:GeometryData):Void {
     ensureLive();
-    check(
-      NativeKitScene.nkscene_geometry_set_data(owner.borrow(), geometry.id(), data.nativeValue()),
-      "scene.setGeometryData"
-    );
+    check(NativeKitScene.nkscene_geometry_set_data(owner.borrow(), geometry.id(), data.nativeValue()),
+      "scene.setGeometryData");
   }
 
   public function setMaterialData(material:Material, data:MaterialData):Void {
     ensureLive();
-    check(
-      NativeKitScene.nkscene_material_set_data(owner.borrow(), material.id(), data.nativeValue()),
-      "scene.setMaterialData"
-    );
+    check(NativeKitScene.nkscene_material_set_data(owner.borrow(), material.id(), data.nativeValue()),
+      "scene.setMaterialData");
   }
 
   public function setImageData(image:SceneImage, data:ImageData):Void image.setData(data);
@@ -159,17 +155,21 @@ class Scene {
 
   public function isDisposed():Bool return disposed;
 
-  @:allow(nativekit.scene.Transaction, nativekit.scene.Geometry, nativekit.scene.Material, nativekit.scene.Image, nativekit.scene.Texture, nativekit.scene.Sampler, nativekit.scene.Camera, nativekit.scene.Light) function ensureLive():Void {
+  @:allow(nativekit.scene.Transaction, nativekit.scene.Geometry, nativekit.scene.Material, nativekit.scene.Image,
+    nativekit.scene.Texture, nativekit.scene.Sampler, nativekit.scene.Camera,
+    nativekit.scene.Light) function ensureLive():Void {
     if (disposed) throw "Scene has been disposed";
   }
 
   @:allow(nativekit.scene.Geometry,
-    nativekit.scene.Material, nativekit.scene.Image, nativekit.scene.Texture, nativekit.scene.Sampler, nativekit.scene.Camera, nativekit.scene.Light) function registerResource(release:Void -> Void):Void {
+    nativekit.scene.Material, nativekit.scene.Image, nativekit.scene.Texture, nativekit.scene.Sampler,
+    nativekit.scene.Camera, nativekit.scene.Light) function registerResource(release:Void->Void):Void {
     ensureLive();
     resources.push(release);
   }
 
-  @:allow(nativekit.scene.Camera) @:allow(nativekit.scene.Image) @:allow(nativekit.scene.Light) @:allow(nativekit.scene.Sampler) @:allow(nativekit.scene.Texture) static function check(status:Int, operation:String):Void {
+  @:allow(nativekit.scene.Camera) @:allow(nativekit.scene.Image) @:allow(nativekit.scene.Light) @:allow(nativekit.scene
+    .Sampler) @:allow(nativekit.scene.Texture) static function check(status:Int, operation:String):Void {
     if (status != NativeKitSceneConstants.NKS_OK) throw '$operation failed with NativeKit scene status $status';
   }
 }

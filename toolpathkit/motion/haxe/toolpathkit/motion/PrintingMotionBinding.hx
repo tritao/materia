@@ -17,18 +17,14 @@ class PrintingMotionBinding {
   public final initialPositions:Array<Float>;
 
   /** Fresh parser/writer state using the same filament as physical motion lowering. */
-  public function gcodeController():cnckit.CncController return new cnckit.CncController(
-    Printer,
+  public function gcodeController():cnckit.CncController return new cnckit.CncController(Printer,
     null,
-    new cnckit.PrinterSettings(printer.filamentDiameter)
-  );
+    new cnckit.PrinterSettings(printer.filamentDiameter));
 
-  public function new(
-    job:SceneArtifactPrinting,
-    context:PrintingMotionContext,
-    ?pressureAdvanceOverride:Float,
-    applyShaping:Bool = true
-  ) {
+  public function new(job:SceneArtifactPrinting,
+      context:PrintingMotionContext,
+      ?pressureAdvanceOverride:Float,
+      applyShaping:Bool = true) {
     if (job.axes.length != 3 || context.initialPositions.length != 3 || !Math.isFinite(context.metresPerUnit)
       || context.metresPerUnit <= 0) throw "Printing motion needs three placed axes and a positive assembly unit scale";
     initialPositions = [];
@@ -46,8 +42,7 @@ class PrintingMotionBinding {
       var velocity = limits.requireVelocity(), acceleration = limits.requireAcceleration();
       if (!(velocity > 0) || !(acceleration > 0)) throw 'Print axis "$id" needs positive motor limits';
       rapid = Math.max(rapid, velocity);
-      axes.push(new MotionAxisBlueprint(
-        id,
+      axes.push(new MotionAxisBlueprint(id,
         [id],
         lower * context.metresPerUnit,
         upper * context.metresPerUnit,
@@ -55,21 +50,18 @@ class PrintingMotionBinding {
         acceleration,
         initial,
         [1.0],
-        [-initial]
-      ));
+        [-initial]));
     }
     blueprint = new MotionSystemBlueprint(context.model, context.runtime, axes, context.fixedTimestepSeconds);
     machine = new MachineBinding("machine", job.axes[0], job.axes[1], job.axes[2], rapid, context.channels, 1e-4);
     machine.setRapidsAtFeed(true);
-    printer = new PrinterBinding(
-      job.extruder,
+    printer = new PrinterBinding(job.extruder,
       job.filamentDiameter,
       job.gearRadius,
       job.maxFlow,
       job.rampLength,
       pressureAdvanceOverride == null ? job.pressureAdvance : pressureAdvanceOverride,
-      job.pressureAdvanceWindow
-    );
+      job.pressureAdvanceWindow);
     var shaping = job.shaping;
     if (applyShaping && shaping != null) {
       var soft = robotkit.model.DriveLoads.of(context.model, null, [for (shaper in shaping) shaper.axis]);

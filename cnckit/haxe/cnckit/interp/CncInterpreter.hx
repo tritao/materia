@@ -115,7 +115,7 @@ class CncInterpreter {
         case 49:
           clearToolOffset = true;
         case 94:
-          // Units per minute is the only supported feed mode.
+        // Units per minute is the only supported feed mode.
         case 93:
           fail(line, word.column, "G93 inverse-time feed is unsupported");
         case 95:
@@ -123,7 +123,7 @@ class CncInterpreter {
         case 98, 99:
           retractChange = code;
         case 911:
-          // LinuxCNC incremental I/J centres are already the default.
+        // LinuxCNC incremental I/J centres are already the default.
         case 901:
           fail(line, word.column, "G90.1 absolute arc centres are unsupported");
         case 92:
@@ -148,27 +148,19 @@ class CncInterpreter {
       if (!Math.isFinite(lineBlend) || lineBlend <= 0.0) fail(line, blendP.column, "G64 P tolerance must be positive");
     }
     if (modalMotion >= 0 && dwell) fail(line, gWords[0].column, "G4 cannot share a block with motion");
-    if (cycleChange > 0 && cycleChange != 80 && modalMotion >= 0) fail(
-      line,
+    if (cycleChange > 0 && cycleChange != 80 && modalMotion >= 0) fail(line,
       gWords[0].column,
-      "drilling cycle conflicts with G0-G3"
-    );
+      "drilling cycle conflicts with G0-G3");
     if (cycleChange == 80 && modalMotion >= 0) fail(line, gWords[0].column, "multiple motion G codes");
-    if (homeCode != 0 && (modalMotion >= 0 || cycleChange > 0 || machineCoordinates)) fail(
-      line,
+    if (homeCode != 0 && (modalMotion >= 0 || cycleChange > 0 || machineCoordinates)) fail(line,
       gWords[0].column,
-      "G28/G30 cannot share a block with motion or G53"
-    );
-    if (machineCoordinates && (homeCode != 0 || cycleChange > 0 || dwell)) fail(
-      line,
+      "G28/G30 cannot share a block with motion or G53");
+    if (machineCoordinates && (homeCode != 0 || cycleChange > 0 || dwell)) fail(line,
       gWords[0].column,
-      "G53 requires G0/G1 motion"
-    );
-    if (machineCoordinates && state.cycleCode != 0) fail(
-      line,
+      "G53 requires G0/G1 motion");
+    if (machineCoordinates && state.cycleCode != 0) fail(line,
       gColumn(gWords, 53),
-      "G53 requires G80 before machine-coordinate motion"
-    );
+      "G53 requires G80 before machine-coordinate motion");
     if (setToolOffset && clearToolOffset) fail(line, gWords[0].column, "G43 and G49 conflict");
     var h = values.get("H");
     var d = values.get("D");
@@ -177,38 +169,29 @@ class CncInterpreter {
     if (!setToolOffset && h != null) fail(line, h.column, "H requires G43 in the same block");
     var p = values.get("P");
     var cycleForBlock = cycleChange > 0 && cycleChange != 80 ? cycleChange : cycleChange == 80 ? 0 : state.cycleCode;
-    if (p != null && !dwell && !(setBlend && lineBlend > 0.0) && cycleForBlock != 82) fail(
-      line,
+    if (p != null && !dwell && !(setBlend && lineBlend > 0.0) && cycleForBlock != 82) fail(line,
       p.column,
-      "P requires G4, G64 or G82"
-    );
+      "P requires G4, G64 or G82");
     if (dwell && p == null) fail(line, gWords[0].column, "G4 requires P seconds");
     var r = values.get("R"), q = values.get("Q"), l = values.get("L");
     if (state.cutterSide != 0 && cutterChange != 40) {
       if (homeCode != 0) fail(line, gColumn(gWords, homeCode), "G28/G30 require G40 before cutter-compensated motion");
-      if (cycleChange > 0 && cycleChange != 80) fail(
-        line,
+      if (cycleChange > 0 && cycleChange != 80) fail(line,
         gColumn(gWords, cycleChange),
-        "drilling cycles require G40 before cutter-compensated motion"
-      );
+        "drilling cycles require G40 before cutter-compensated motion");
       if (cycleChange != 80 && state.cycleCode != 0 && (values.exists("X")
-        || values.exists("Y") || values.exists("Z") || r != null || q != null || l != null || p != null)) fail(
-          line,
-          words[0].column,
-          "drilling cycles require G40 before cutter-compensated motion"
-        );
+        || values.exists("Y") || values.exists("Z") || r != null || q != null || l != null || p != null)) fail(line,
+        words[0].column,
+        "drilling cycles require G40 before cutter-compensated motion");
     }
-    if ((cutterChange == 41 || cutterChange == 42) && (homeCode != 0 || (cycleChange > 0 && cycleChange != 80))) fail(
-      line,
+    if ((cutterChange == 41 || cutterChange == 42)
+      && (homeCode != 0 || (cycleChange > 0 && cycleChange != 80))) fail(line,
       gColumn(gWords, homeCode != 0 ? homeCode : cycleChange),
-      "G28/G30 and drilling cycles require G40 before cutter compensation"
-    );
+      "G28/G30 and drilling cycles require G40 before cutter compensation");
     var effectiveMotion = modalMotion >= 0 ? modalMotion : state.motionMode;
-    if (r != null && cycleForBlock == 0 && effectiveMotion != 2 && effectiveMotion != 3) fail(
-      line,
+    if (r != null && cycleForBlock == 0 && effectiveMotion != 2 && effectiveMotion != 3) fail(line,
       r.column,
-      "R requires an arc or drilling cycle"
-    );
+      "R requires an arc or drilling cycle");
     if (q != null && cycleForBlock != 73 && cycleForBlock != 83) fail(line, q.column, "Q requires G73 or G83");
     if (l != null && cycleForBlock == 0) fail(line, l.column, "L requires a drilling cycle");
     // LinuxCNC block order: F/S, T, M6, spindle, coolant, dwell,
@@ -278,11 +261,9 @@ class CncInterpreter {
       state.wcs = nextWcs;
       emit(ToolpathOp.SetSetup(controller.setupId(nextWcs), block.span));
     }
-    if (state.cutterSide != 0 && cutterChange != 40 && planeChange >= 0 && planeChange != state.plane) fail(
-      line,
+    if (state.cutterSide != 0 && cutterChange != 40 && planeChange >= 0 && planeChange != state.plane) fail(line,
       gWords[0].column,
-      "cutter compensation plane cannot change before G40"
-    );
+      "cutter compensation plane cannot change before G40");
     if (planeChange >= 0) state.plane = planeChange;
     if (cutterChange == 40 && state.cutterSide != 0) {
       ops.push(CncInterpOp.CutterCompEnd(block.span));
@@ -295,33 +276,25 @@ class CncInterpreter {
       if (number < 0) fail(line, gWords[0].column, "G41/G42 requires a loaded tool or D number");
       var tool:Tool = null;
       try tool = d
-        == null ? controller.toolLibrary.tool(number) : controller.toolForD(number) catch (error : Dynamic) fail(
-          line,
-          d == null ? gWords[0].column : d.column,
-          Std.string(error)
-        );
-      if (tool.diameter <= 0.0) fail(
-        line,
+        == null ? controller.toolLibrary.tool(number) : controller.toolForD(number) catch (error:Dynamic) fail(line,
         d == null ? gWords[0].column : d.column,
-        "G41/G42 requires a positive tool diameter"
-      );
+        Std.string(error));
+      if (tool.diameter <= 0.0) fail(line,
+        d == null ? gWords[0].column : d.column,
+        "G41/G42 requires a positive tool diameter");
       state.cutterSide = cutterChange == 41 ? 1 : -1;
-      ops.push(CncInterpOp.CutterCompStart(
-        state.cutterSide,
+      ops.push(CncInterpOp.CutterCompStart(state.cutterSide,
         tool.diameter * 0.5,
         state.plane == 17 ? ArcPlane.XY : state.plane == 18 ? ArcPlane.XZ : ArcPlane.YZ,
-        block.span
-      ));
+        block.span));
     }
     if (retractChange >= 0) state.retractToInitial = retractChange == 98;
     if (setToolOffset) {
       var hWord:CncWord = cast h;
       var number = integer(hWord, line);
-      try state.toolLength = controller.toolLength(number) catch (error:Dynamic) fail(
-        line,
+      try state.toolLength = controller.toolLength(number) catch (error:Dynamic) fail(line,
         hWord.column,
-        Std.string(error)
-      );
+        Std.string(error));
       emit(ToolpathOp.ToolLengthOffset(number, state.toolLength, block.span));
     }
     if (clearToolOffset) {
@@ -353,19 +326,15 @@ class CncInterpreter {
     var hasCoordinates = x != null || y != null || z != null || i != null || j != null || k != null || r != null;
     if (dwell && hasCoordinates) fail(line, gWords[0].column, "G4 cannot include axis or arc words");
     if (homeCode != 0) {
-      if (i != null || j != null || k != null || r != null || q != null || l != null) fail(
-        line,
+      if (i != null || j != null || k != null || r != null || q != null || l != null) fail(line,
         words[0].column,
-        "G28/G30 accept only XYZ axes"
-      );
+        "G28/G30 accept only XYZ axes");
       home(homeCode, x, y, z, block.span);
     } else if (state.cycleCode != 0
       && (cycleChange > 0 || x != null || y != null || z != null || r != null || q != null || p != null || l != null)) {
-      if (i != null || j != null || k != null) fail(
-        line,
+      if (i != null || j != null || k != null) fail(line,
         column(i, column(j, column(k, 1))),
-        "I/J/K are unsupported in drilling cycles"
-      );
+        "I/J/K are unsupported in drilling cycles");
       drill(state.cycleCode, x, y, z, r, q, p, l, state.cycleSpan == null ? block.span : state.cycleSpan, line);
     } else if (hasCoordinates) {
       if (state.motionMode < 0) fail(line, words[0].column, "axis words need G0-G3 motion mode");
@@ -393,19 +362,17 @@ class CncInterpreter {
     }
   }
 
-  function move(
-    line:Int,
-    mode:Int,
-    x:Null<CncWord>,
-    y:Null<CncWord>,
-    z:Null<CncWord>,
-    i:Null<CncWord>,
-    j:Null<CncWord>,
-    k:Null<CncWord>,
-    r:Null<CncWord>,
-    machineCoordinates:Bool,
-    span:Provenance
-  ):Void {
+  function move(line:Int,
+      mode:Int,
+      x:Null<CncWord>,
+      y:Null<CncWord>,
+      z:Null<CncWord>,
+      i:Null<CncWord>,
+      j:Null<CncWord>,
+      k:Null<CncWord>,
+      r:Null<CncWord>,
+      machineCoordinates:Bool,
+      span:Provenance):Void {
     var start = new Point3(state.position[0], state.position[1], state.position[2]);
     var offset = controller.workOffset(state.wcs);
     var words = [x, y, z];
@@ -420,19 +387,15 @@ class CncInterpreter {
     var end = new Point3(target[0], target[1], target[2]);
     if (mode < 2) {
       if (machineCoordinates && !state.absolute) fail(line, span.column, "G53 requires G90 absolute mode");
-      if (i != null || j != null || k != null || r != null) fail(
-        line,
+      if (i != null || j != null || k != null || r != null) fail(line,
         column(i, column(j, column(k, column(r, 1)))),
-        "I/J/K/R require G2 or G3"
-      );
+        "I/J/K/R require G2 or G3");
       if (start.distanceTo(end) <= 1e-12) return;
-      if (machineCoordinates) emit(ToolpathOp.MachineMove(
-        mode == 0 ? MoveKind.Rapid : MoveKind.Cut,
+      if (machineCoordinates) emit(ToolpathOp.MachineMove(mode == 0 ? MoveKind.Rapid : MoveKind.Cut,
         PathGeometry.Line(start, end),
         mode == 0 ? 0.0 : feed(line),
         mode == 0 ? 0.0 : state.blendTolerance,
-        span
-      ));
+        span));
       else if (mode == 0) emit(ToolpathOp.Move(MoveKind.Rapid, PathGeometry.Line(start, end), 0.0, 0.0, span));
       else emit(ToolpathOp.Move(MoveKind.Cut, PathGeometry.Line(start, end), feed(line), state.blendTolerance, span));
     } else {
@@ -455,51 +418,41 @@ class CncInterpreter {
           throw "invalid CNC plane";
       };
       var excluded = plane == 17 ? k : plane == 18 ? j : i;
-      if (excluded != null) fail(
-        line,
+      if (excluded != null) fail(line,
         excluded.column,
-        'G$plane arc centre uses ${plane == 17 ? "I/J" : plane == 18 ? "I/K" : "J/K"}'
-      );
+        'G$plane arc centre uses ${plane == 17 ? "I/J" : plane == 18 ? "I/K" : "J/K"}');
       if (r != null && (first != null || second != null)) fail(line, r.column, "R and arc-centre offsets conflict");
       if (r == null && first == null && second == null) fail(line, 1, "G2/G3 require arc-centre offsets or R");
       // G18 uses X,Z coordinate order, whose normal points towards -Y.
       // LinuxCNC defines CW/CCW looking from +Y, so reverse its sweep.
       var orientedMode = plane == 18 ? (mode == 2 ? 3 : 2) : mode;
-      var center = r == null ? centerFromOffsets(
-        start,
+      var center = r == null ? centerFromOffsets(start,
         plane,
         first == null ? 0.0 : first.value * unitScale(),
-        second == null ? 0.0 : second.value * unitScale()
-      ) : radiusCenter(
-        start,
+        second == null ? 0.0 : second.value * unitScale()) : radiusCenter(start,
         end,
         r.value * unitScale(),
         orientedMode,
         plane,
         line,
-        r.column
-      );
+        r.column);
       var origin = coordinates(start, plane), finish = coordinates(end, plane);
       var c = coordinates(center, plane);
       var radius = Math.sqrt(Math.pow(origin[0] - c[0], 2) + Math.pow(origin[1] - c[1], 2));
       var endRadius = Math.sqrt(Math.pow(finish[0] - c[0], 2) + Math.pow(finish[1] - c[1], 2));
-      if (radius <= 1e-12 || Math.abs(endRadius - radius) > Math.max(1e-8, radius * 1e-5)) fail(
-        line,
+      if (radius <= 1e-12 || Math.abs(endRadius - radius) > Math.max(1e-8, radius * 1e-5)) fail(line,
         column(first, column(second, 1)),
-        "arc endpoint is not on its centre circle"
-      );
+        "arc endpoint is not on its centre circle");
       var begin = Math.atan2(origin[1] - c[1], origin[0] - c[0]);
       var sweep = arcSweep(start, end, center, orientedMode, plane);
       var rise = finish[2] - origin[2];
       var geometry = plane == 17 && Math.abs(rise) <= 1e-12 ? PathGeometry.Arc(center,
-        radius, begin, sweep) : PathGeometry.Circular(
-          center,
-          radius,
-          begin,
-          sweep,
-          plane == 17 ? ArcPlane.XY : plane == 18 ? ArcPlane.XZ : ArcPlane.YZ,
-          rise
-        );
+        radius, begin, sweep) : PathGeometry.Circular(center,
+        radius,
+        begin,
+        sweep,
+        plane == 17 ? ArcPlane.XY : plane == 18 ? ArcPlane.XZ : ArcPlane.YZ,
+        rise);
       emit(ToolpathOp.Move(MoveKind.Cut, geometry, feed(line), state.blendTolerance, span));
     }
     state.position = target;
@@ -522,18 +475,16 @@ class CncInterpreter {
     rapidTo(destination, span, MoveKind.Rapid, true);
   }
 
-  function drill(
-    code:Int,
-    x:Null<CncWord>,
-    y:Null<CncWord>,
-    z:Null<CncWord>,
-    r:Null<CncWord>,
-    q:Null<CncWord>,
-    p:Null<CncWord>,
-    l:Null<CncWord>,
-    span:Provenance,
-    line:Int
-  ):Void {
+  function drill(code:Int,
+      x:Null<CncWord>,
+      y:Null<CncWord>,
+      z:Null<CncWord>,
+      r:Null<CncWord>,
+      q:Null<CncWord>,
+      p:Null<CncWord>,
+      l:Null<CncWord>,
+      span:Provenance,
+      line:Int):Void {
     var offset = controller.workOffset(state.wcs), scale = unitScale();
     if (r != null) state.cycleR = state.absolute
       ? r.value * scale + offset[2] + state.toolLength : state.cycleInitialZ + r.value * scale;
@@ -541,37 +492,27 @@ class CncInterpreter {
     if (z != null) state.cycleDepth = state.absolute
       ? z.value * scale + offset[2] + state.toolLength : state.cycleR + z.value * scale;
     if (!Math.isFinite(state.cycleDepth)) fail(line, span.column, 'G$code requires Z depth');
-    if (state.cycleDepth >= state.cycleR - 1e-12) fail(
-      line,
+    if (state.cycleDepth >= state.cycleR - 1e-12) fail(line,
       z == null ? span.column : z.column,
-      'G$code Z depth must be below R plane'
-    );
+      'G$code Z depth must be below R plane');
     if (q != null) state.cycleQ = q.value * scale;
-    if ((code == 73 || code == 83) && (!Math.isFinite(state.cycleQ) || state.cycleQ <= 0.0)) fail(
-      line,
+    if ((code == 73 || code == 83) && (!Math.isFinite(state.cycleQ) || state.cycleQ <= 0.0)) fail(line,
       q == null ? span.column : q.column,
-      'G$code requires positive Q peck distance'
-    );
+      'G$code requires positive Q peck distance');
     if (p != null) state.cycleP = p.value;
-    if (code == 82 && (!Math.isFinite(state.cycleP) || state.cycleP <= 0.0)) fail(
-      line,
+    if (code == 82 && (!Math.isFinite(state.cycleP) || state.cycleP <= 0.0)) fail(line,
       p == null ? span.column : p.column,
-      "G82 requires positive P dwell seconds"
-    );
+      "G82 requires positive P dwell seconds");
     var repeats = l == null ? 1 : integer(l, line);
-    if (repeats < 1 || repeats > 10000) fail(
-      line,
+    if (repeats < 1 || repeats > 10000) fail(line,
       l == null ? span.column : l.column,
-      "L repeat count must be 1..10000"
-    );
+      "L repeat count must be 1..10000");
     var speed = feed(line);
     for (_ in 0...repeats) {
       var plane = state.cycleR;
-      if (state.position[2] < plane - 1e-12) rapidTo(
-        [state.position[0], state.position[1], plane],
+      if (state.position[2] < plane - 1e-12) rapidTo([state.position[0], state.position[1], plane],
         span,
-        MoveKind.Retract
-      );
+        MoveKind.Retract);
       var target = state.position.copy();
       if (x != null) target[0] = state.absolute ? x.value * scale + offset[0] : target[0] + x.value * scale;
       if (y != null) target[1] = state.absolute ? y.value * scale + offset[1] : target[1] + y.value * scale;
@@ -584,7 +525,7 @@ class CncInterpreter {
       } else {
         var lastCut = plane, guard = 0;
         while (lastCut > depth + 1e-12) {
-          if (++ guard > 10000) fail(line, span.column, "drilling cycle exceeds 10000 pecks");
+          if (++guard > 10000) fail(line, span.column, "drilling cycle exceeds 10000 pecks");
           var nextCut = Math.max(depth, lastCut - state.cycleQ);
           if (code == 83 && lastCut < plane - 1e-12) {
             var approach = Math.min(plane, lastCut + 0.000254);
@@ -593,11 +534,9 @@ class CncInterpreter {
           feedTo([state.position[0], state.position[1], nextCut], speed, span, MoveKind.Plunge);
           if (nextCut > depth + 1e-12) {
             if (code == 83) rapidTo([state.position[0], state.position[1], plane], span, MoveKind.Retract);
-            else rapidTo(
-              [state.position[0], state.position[1], Math.min(plane, nextCut + 0.000254)],
+            else rapidTo([state.position[0], state.position[1], Math.min(plane, nextCut + 0.000254)],
               span,
-              MoveKind.Retract
-            );
+              MoveKind.Retract);
           }
           lastCut = nextCut;
         }
@@ -610,19 +549,15 @@ class CncInterpreter {
   function rapidTo(target:Array<Float>, span:Provenance, kind:MoveKind = Rapid, machineCoordinates:Bool = false):Void {
     var start = new Point3(state.position[0], state.position[1], state.position[2]);
     var end = new Point3(target[0], target[1], target[2]);
-    if (start.distanceTo(end) > 1e-12) emit(machineCoordinates ? ToolpathOp.MachineMove(
-      kind,
+    if (start.distanceTo(end) > 1e-12) emit(machineCoordinates ? ToolpathOp.MachineMove(kind,
       PathGeometry.Line(start, end),
       0.0,
       0.0,
-      span
-    ) : ToolpathOp.Move(
-      kind,
+      span) : ToolpathOp.Move(kind,
       PathGeometry.Line(start, end),
       0.0,
       0.0,
-      span
-    ));
+      span));
     state.position = target.copy();
   }
 
@@ -634,15 +569,13 @@ class CncInterpreter {
   }
 
   public static function radiusCenter(start:Point3,
-    end:Point3, radius:Float, mode:Int, plane:Int, line:Int, column:Int):Point3 {
+      end:Point3, radius:Float, mode:Int, plane:Int, line:Int, column:Int):Point3 {
     var a = coordinates(start, plane), b = coordinates(end, plane);
     var dx = b[0] - a[0], dy = b[1] - a[1];
     var chord = Math.sqrt(dx * dx + dy * dy), magnitude = Math.abs(radius);
-    if (!Math.isFinite(radius) || magnitude <= 1e-12 || chord <= 1e-12 || chord > 2.0 * magnitude + 1e-10) fail(
-      line,
+    if (!Math.isFinite(radius) || magnitude <= 1e-12 || chord <= 1e-12 || chord > 2.0 * magnitude + 1e-10) fail(line,
       column,
-      "R arc radius cannot reach its endpoint"
-    );
+      "R arc radius cannot reach its endpoint");
     var height = Math.sqrt(Math.max(0.0, magnitude * magnitude - chord * chord * 0.25));
     var mx = (a[0] + b[0]) * 0.5, my = (a[1] + b[1]) * 0.5;
     var nx = -dy / chord, ny = dx / chord;
@@ -684,25 +617,18 @@ class CncInterpreter {
   ];
 
   public static function fromCoordinates(u:Float,
-    v:Float, axial:Float, plane:Int):Point3 return plane == 17 ? new Point3(
-      u,
-      v,
-      axial
-    ) : plane == 18 ? new Point3(
-      u,
-      axial,
-      v
-    ) : new Point3(
-      axial,
-      u,
-      v
-    );
+      v:Float, axial:Float, plane:Int):Point3 return plane == 17 ? new Point3(u,
+    v,
+    axial) : plane == 18 ? new Point3(u,
+    axial,
+    v) : new Point3(axial,
+    u,
+    v);
 
-  function spindle(span:Provenance):Void emit(ToolpathOp.Spindle(
-    state.spindleDirection == 0 ? Off : state.spindleDirection > 0 ? Clockwise : CounterClockwise,
+  function spindle(span:Provenance):Void emit(ToolpathOp.Spindle(state.spindleDirection == 0
+    ? Off : state.spindleDirection > 0 ? Clockwise : CounterClockwise,
     state.spindleDirection == 0 ? 0.0 : state.spindleSpeed,
-    span
-  ));
+    span));
 
   function coolant(span:Provenance):Void emit(ToolpathOp.Coolant(state.coolantMist, state.coolantFlood, span));
 
@@ -719,11 +645,9 @@ class CncInterpreter {
   function unitScale():Float return state.metric ? 0.001 : 0.0254;
 
   static function integer(word:CncWord, line:Int):Int {
-    if (word == null || word.value < 0.0 || word.value != Math.floor(word.value)) fail(
-      line,
+    if (word == null || word.value < 0.0 || word.value != Math.floor(word.value)) fail(line,
       word == null ? 1 : word.column,
-      "code must be a non-negative integer"
-    );
+      "code must be a non-negative integer");
     return Std.int(word.value);
   }
 
@@ -735,10 +659,8 @@ class CncInterpreter {
 
   static function column(word:Null<CncWord>, fallback:Int):Int return word == null ? fallback : word.column;
 
-  static function fail(line:Int, column:Int, message:String):Void throw new CncDiagnostic(
-    Error,
+  static function fail(line:Int, column:Int, message:String):Void throw new CncDiagnostic(Error,
     "CNC_INTERPRET",
     new Provenance(line, column, 1),
-    message
-  );
+    message);
 }

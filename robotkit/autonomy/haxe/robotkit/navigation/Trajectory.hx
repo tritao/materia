@@ -31,14 +31,12 @@ class Trajectory {
    * Path pose yaw defines body heading between waypoints; reverse segments are
    * selected when that heading faces away from the segment tangent.
    */
-  public static function fromPath(
-    path:Path,
-    base:MobileBase,
-    ?maxSpeed:Float = 1.0e300,
-    ?maxLateralAcceleration:Float = 1.0,
-    ?sampleSpacing:Float = 0.1,
-    ?allowReverse:Bool = true
-  ):Trajectory {
+  public static function fromPath(path:Path,
+      base:MobileBase,
+      ?maxSpeed:Float = 1.0e300,
+      ?maxLateralAcceleration:Float = 1.0,
+      ?sampleSpacing:Float = 0.1,
+      ?allowReverse:Bool = true):Trajectory {
     if (path == null || base == null || !Math.isFinite(maxSpeed) || maxSpeed <= 0.0
       || !Math.isFinite(maxLateralAcceleration) || maxLateralAcceleration <= 0.0 || !Math.isFinite(sampleSpacing)
       || sampleSpacing <= 0.0) throw "Trajectory parameterization requires a path, base, and positive finite limits";
@@ -161,11 +159,9 @@ class Trajectory {
     var samples:Array<TrajectorySample> = [];
     var time = 0.0;
     for (index in 0...poses.length) {
-      samples.push(new TrajectorySample(
-        time,
+      samples.push(new TrajectorySample(time,
         poses[index],
-        new Twist2(direction[index] * speeds[index], curvature[index] * speeds[index])
-      ));
+        new Twist2(direction[index] * speeds[index], curvature[index] * speeds[index])));
       if (index < poses.length - 1) {
         var sum = speeds[index] + speeds[index + 1];
         time += 2.0 * (distances[index + 1] - distances[index]) / sum;
@@ -178,18 +174,14 @@ class Trajectory {
     var speeds = caps.copy();
     for (index in 1...speeds.length) {
       var ds = distances[index] - distances[index - 1];
-      speeds[index] = Math.min(
-        speeds[index],
-        Math.pow(speeds[index - 1] * speeds[index - 1] + 2.0 * maxAcceleration * ds, 0.5)
-      );
+      speeds[index] = Math.min(speeds[index],
+        Math.pow(speeds[index - 1] * speeds[index - 1] + 2.0 * maxAcceleration * ds, 0.5));
     }
     var index = speeds.length - 2;
     while (index >= 0) {
       var ds = distances[index + 1] - distances[index];
-      speeds[index] = Math.min(
-        speeds[index],
-        Math.pow(speeds[index + 1] * speeds[index + 1] + 2.0 * maxAcceleration * ds, 0.5)
-      );
+      speeds[index] = Math.min(speeds[index],
+        Math.pow(speeds[index + 1] * speeds[index + 1] + 2.0 * maxAcceleration * ds, 0.5));
       index--;
     }
     return speeds;
@@ -207,11 +199,10 @@ class Trajectory {
     return new Pose2(pose.x, pose.y, pose.yaw);
   }
 
-  public function samples():Array<TrajectorySample> return [for (sample in values) new TrajectorySample(
-    sample.timeFromStartSeconds,
+  public function samples():Array<TrajectorySample> return [for (sample in values)
+    new TrajectorySample(sample.timeFromStartSeconds,
     sample.pose,
-    sample.twist
-  )];
+    sample.twist)];
 
   /** Linearly interpolates pose and body velocity, clamping outside the time span. */
   public function sampleAt(timeFromStartSeconds:Float):TrajectorySample {
@@ -226,26 +217,18 @@ class Trajectory {
       var alpha = (timeFromStartSeconds
         - from.timeFromStartSeconds) / (to.timeFromStartSeconds - from.timeFromStartSeconds);
       var yawDelta = Pose2.wrapAngle(to.pose.yaw - from.pose.yaw);
-      return new TrajectorySample(
-        timeFromStartSeconds,
-        new Pose2(
-          from.pose.x + (to.pose.x - from.pose.x) * alpha,
-          from.pose.y + (to.pose.y - from.pose.y) * alpha,
-          from.pose.yaw + yawDelta * alpha
-        ),
-        new Twist2(
-          from.twist.linear + (to.twist.linear - from.twist.linear) * alpha,
-          from.twist.angular + (to.twist.angular - from.twist.angular) * alpha,
-          from.twist.lateral + (to.twist.lateral - from.twist.lateral) * alpha
-        )
-      );
+      return new TrajectorySample(timeFromStartSeconds,
+        new Pose2(from.pose.x + (to.pose.x - from.pose.x) * alpha,
+        from.pose.y + (to.pose.y - from.pose.y) * alpha,
+        from.pose.yaw + yawDelta * alpha),
+        new Twist2(from.twist.linear + (to.twist.linear - from.twist.linear) * alpha,
+        from.twist.angular + (to.twist.angular - from.twist.angular) * alpha,
+        from.twist.lateral + (to.twist.lateral - from.twist.lateral) * alpha));
     }
     return copy(last);
   }
 
-  static function copy(sample:TrajectorySample):TrajectorySample return new TrajectorySample(
-    sample.timeFromStartSeconds,
+  static function copy(sample:TrajectorySample):TrajectorySample return new TrajectorySample(sample.timeFromStartSeconds,
     sample.pose,
-    sample.twist
-  );
+    sample.twist);
 }

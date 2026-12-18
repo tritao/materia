@@ -25,8 +25,7 @@ class TransmissionRelation {
         true;
       default:
         false;
-    }
-    ) throw 'Unknown relation field "$field"';
+    }) throw 'Unknown relation field "$field"';
     bases.set(field, basis);
     if (basis == Assumed) labels.set(field, label == null ? field : label);
     else labels.remove(field);
@@ -52,20 +51,18 @@ class TransmissionRelation {
     var result:Array<materia.assembly.AssemblyDefinition.QuantityAssumption> = [];
     for (field in labels.keys()) {
       var label = labels.get(field);
-      if (label != null) result.push({quantity: field == "followerSpeedCap" ? "speed limit" : field, label : label});
+      if (label != null) result.push({quantity: field == "followerSpeedCap" ? "speed limit" : field, label: label});
     }
     result.sort((a, b) -> Reflect.compare(a.quantity + "/" + a.label, b.quantity + "/" + b.label));
     return result;
   }
 
-  public function new(
-    ratio:Float,
-    efficiency:Float,
-    ?stiffness:Float,
-    ?backlash:Float,
-    ?drag:Float,
-    ?followerSpeedCap:Float
-  ) {
+  public function new(ratio:Float,
+      efficiency:Float,
+      ?stiffness:Float,
+      ?backlash:Float,
+      ?drag:Float,
+      ?followerSpeedCap:Float) {
     this.ratio = ratio;
     this.efficiency = efficiency;
     this.stiffness = stiffness;

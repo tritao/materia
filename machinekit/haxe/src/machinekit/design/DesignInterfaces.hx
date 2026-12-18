@@ -59,20 +59,18 @@ class DesignInterfaces implements ComponentFacet {
   public final datums:Array<DesignDatum>;
   public final material:Array<DesignEnvelope>;
   final precision:Array<materia.casting.InterfaceRequirement>;
-  public function new(
-    holes:Array<HoleInterface>,
-    datums:Array<DesignDatum>,
-    material:Array<DesignEnvelope>,
-    ?precision:Array<materia.casting.InterfaceRequirement>
-  ) {
+  public function new(holes:Array<HoleInterface>,
+      datums:Array<DesignDatum>,
+      material:Array<DesignEnvelope>,
+      ?precision:Array<materia.casting.InterfaceRequirement>) {
     this.holes = holes;
     this.datums = datums;
     this.material = material;
     var declarations:Array<materia.casting.InterfaceRequirement> = precision == null ? [] : precision;
     this.precision = materia.casting.InterfaceRequirement.InterfaceRequirements.copy(declarations);
   }
-  public function precisionRequirements():Array<materia.casting.InterfaceRequirement
-    > return materia.casting.InterfaceRequirement.InterfaceRequirements.copy(precision);
+  public function precisionRequirements():Array<materia.casting.InterfaceRequirement> return materia.casting
+    .InterfaceRequirement.InterfaceRequirements.copy(precision);
   public static function of(component:MachineComponent):Null<DesignInterfaces> {
     for (facet in component.facets()) if (Std.isOfType(facet, DesignInterfaces)) return cast facet;
     return null;
@@ -157,9 +155,12 @@ class DesignInterfaces implements ComponentFacet {
   public function drillingTools():Array<Part> {
     var tools:Array<Part> = [];
     try for (h in holes) {
-      tools.push(drillingTool(Part.cylinderSpan(h.radius, -1, h.depth + (h.through == true ? 1 : 0)), h.frame, h.id + "-bore"));
-      if (h.relief != null) tools.push(drillingTool(Part.cylinderSpan(h.relief.diameter / 2, h.relief.start, h.depth), h.frame, h.id + "-relief"));
-      if (h.counterbore != null) tools.push(drillingTool(Part.cylinderSpan(h.counterbore.radius, -1, h.counterbore.depth), h.frame, h.id + "-counterbore"));
+      tools.push(drillingTool(Part.cylinderSpan(h.radius, -1, h.depth + (h.through == true ? 1 : 0)), h.frame,
+        h.id + "-bore"));
+      if (h.relief != null) tools.push(drillingTool(Part.cylinderSpan(h.relief.diameter / 2, h.relief.start, h.depth),
+        h.frame, h.id + "-relief"));
+      if (h.counterbore != null) tools.push(drillingTool(Part.cylinderSpan(h.counterbore.radius, -1,
+        h.counterbore.depth), h.frame, h.id + "-counterbore"));
     } catch (e:Dynamic) {
       for (t in tools) t.close();
       throw e;
@@ -171,11 +172,15 @@ class DesignInterfaces implements ComponentFacet {
    * What `drillingTools` cuts, as features `b` records for a part that records: each hole's bore, relief and counterbore
    * along its frame's +Z, labelled by hole.
    */
-  public function recordDrilling(b:cadkit.parametric.recording.DocumentBuilder):{tools:Array<cadkit.parametric.Feature>, labels:Array<String>} {
+  public function recordDrilling(b:cadkit.parametric.recording.DocumentBuilder):{
+    tools:Array<cadkit.parametric.Feature>,
+    labels:Array<String>
+  } {
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     function drill(frame:AssemblyFrame, radius:Float, from:Float, to:Float, label:String):Void {
       var axis = materia.assembly.AssemblyFrames.transformVector(frame, 0, 0, 1);
-      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(frame.x, frame.y, frame.z), new cadkit.modeling.Vector(axis.x, axis.y, axis.z), radius, from, to));
+      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(frame.x, frame.y, frame.z),
+        new cadkit.modeling.Vector(axis.x, axis.y, axis.z), radius, from, to));
       labels.push(label);
     }
     for (h in holes) {

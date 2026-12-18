@@ -15,10 +15,9 @@ class ConvexPrism {
 
   public function new(id:String, polygon:Array<Vector>, extrusion:Vector) {
     if (id == null
-      || id.length == 0 || polygon == null || polygon.length < 3 || extrusion == null) throw new SheetDiagnosis(
-        "press.convex-prism",
-        "A prism needs an identity, polygon and extrusion"
-      );
+      || id.length == 0 || polygon == null || polygon.length < 3
+      || extrusion == null) throw new SheetDiagnosis("press.convex-prism",
+      "A prism needs an identity, polygon and extrusion");
     this.id = id;
     this.extrusion = extrusion;
     base = polygon.copy();
@@ -80,15 +79,11 @@ class ConvexPrism {
       + 1) % polygon.length].subtract(origin)));
     if (area.length() <= 1e-8) return null;
     var capShift = extrusion.scale(distance / thickness);
-    return new ConvexPrism(
-      id,
+    return new ConvexPrism(id,
       [for (point in polygon) point.add(capShift)],
-      extrusion.scale(1 - 2 * distance / thickness)
-    );
+      extrusion.scale(1 - 2 * distance / thickness));
   }
-  public function placed(location:Location):ConvexPrism return new ConvexPrism(
-    id,
+  public function placed(location:Location):ConvexPrism return new ConvexPrism(id,
     [for (point in base) location.plane.toWorld(point)],
-    location.direction(extrusion)
-  );
+    location.direction(extrusion));
 }

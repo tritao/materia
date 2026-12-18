@@ -16,25 +16,21 @@ class ManufacturedSheetMotion {
   final station:PressStationGeometry;
   final orientation:BendOrientation;
   final inverse:PressDepthInversion;
-  public function new(
-    sheet:Sheet,
-    initial:ManufacturedSheetState,
-    bend:Int,
-    tooling:ProcessTooling,
-    station:PressStationGeometry,
-    orientation:BendOrientation
-  ) {
+  public function new(sheet:Sheet,
+      initial:ManufacturedSheetState,
+      bend:Int,
+      tooling:ProcessTooling,
+      station:PressStationGeometry,
+      orientation:BendOrientation) {
     this.sheet = sheet.copy();
     this.initial = new ManufacturedSheetState(initial);
     this.bend = bend;
     this.tooling = tooling;
     this.station = station;
     this.orientation = orientation;
-    if (sheet.isRipped(bend)) throw new SheetDiagnosis(
-      "sheet.ripped-stroke",
+    if (sheet.isRipped(bend)) throw new SheetDiagnosis("sheet.ripped-stroke",
       "A ripped bend cannot carry a manufacturing stroke",
-      ["bend:" + bend]
-    );
+      ["bend:" + bend]);
     var angle = Math.PI - Math.max(tooling.punchAngle, tooling.dieAngle) - 1e-8;
     if (sheet.bend(bend).angle < 0) angle = -angle;
     inverse = new PressDepthInversion(bend, angle, atAngle);

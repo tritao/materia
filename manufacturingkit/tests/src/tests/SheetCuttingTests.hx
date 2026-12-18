@@ -34,10 +34,8 @@ class SheetCuttingTests {
 
   static function planningWithoutPhysicalStock():Void {
     var record = fixture();
-    check(
-      record.stockPieces.length == 0 && record.executions.length == 0,
-      "planning fixture has no physical inventory or execution history"
-    );
+    check(record.stockPieces.length == 0 && record.executions.length == 0,
+      "planning fixture has no physical inventory or execution history");
     var inventory = new SheetInventory(record, null);
     var nominal = inventory.preview("plan-one");
     check(nominal.valid, "nominal stock dimensions validate without a physical sheet");
@@ -46,14 +44,10 @@ class SheetCuttingTests {
     var requirements = [for (reference in plan.requirements) inventory.requirement(reference.id)];
     var csv = SheetPlanExporter.csv(plan, stock, requirements, nominal);
     var svg = SheetPlanExporter.svg(plan, stock, requirements, nominal);
-    check(
-      csv.indexOf("picking-part") >= 0 && csv.indexOf(",,") >= 0,
-      "nominal-stock cut list exports blanks without a source-piece ID"
-    );
-    check(
-      svg.indexOf("Stock 100 × 100 mm") >= 0 && svg.indexOf("Planning drawing") >= 0,
-      "nominal-stock SVG uses specification dimensions and planning label"
-    );
+    check(csv.indexOf("picking-part") >= 0 && csv.indexOf(",,") >= 0,
+      "nominal-stock cut list exports blanks without a source-piece ID");
+    check(svg.indexOf("Stock 100 × 100 mm") >= 0 && svg.indexOf("Planning drawing") >= 0,
+      "nominal-stock SVG uses specification dimensions and planning label");
 
     inventory.registerSheet("measured-sheet", "small-sheet", 9, 9, 1.8, "cm");
     var measured = inventory.preview("plan-one", "measured-sheet");
@@ -63,10 +57,8 @@ class SheetCuttingTests {
     var measuredRight:Null<materia.sheet.SheetCutRegion> = null;
     for (region in nominal.regions) if (region.id == "right") nominalRight = region;
     for (region in measured.regions) if (region.id == "right") measuredRight = region;
-    check(
-      nominalRight != null && measuredRight != null,
-      "nominal and measured validation expose the same remnant region identity"
-    );
+    check(nominalRight != null && measuredRight != null,
+      "nominal and measured validation expose the same remnant region identity");
     var nominalRegion:materia.sheet.SheetCutRegion = cast nominalRight;
     var measuredRegion:materia.sheet.SheetCutRegion = cast measuredRight;
     near(nominalRegion.widthMm, 58, "nominal remnant geometry follows the stock specification");
@@ -75,10 +67,8 @@ class SheetCuttingTests {
 
   static function codecUnitsAndAreaBalance():Void {
     var record = fixture(), roundTrip = SheetProjectCodec.decode(SheetProjectCodec.encode(record));
-    check(
-      roundTrip.schemaVersion == 1 && roundTrip.plans.length == 2 && roundTrip.requirements.length == 2,
-      "versioned project records roundtrip"
-    );
+    check(roundTrip.schemaVersion == 1 && roundTrip.plans.length == 2 && roundTrip.requirements.length == 2,
+      "versioned project records roundtrip");
     near(SheetPlanValidator.millimetres(1, "in"), 25.4, "inch conversion uses shared project units");
     near(SheetPlanValidator.millimetres(10, "cm"), 100, "centimetres convert to millimetres");
     var plan = record.plans[0], stock = record.stockSpecs[0], requirement = record.requirements[0];
@@ -97,14 +87,10 @@ class SheetCuttingTests {
     near(retainedRight.heightMm, 90, "first remnant height follows the cut tree");
     var csv = SheetPlanExporter.csv(plan, stock, [requirement], result);
     var svg = SheetPlanExporter.svg(plan, stock, [requirement], result);
-    check(
-      csv.indexOf("picking-part") >= 0 && csv.indexOf("cut") >= 0,
-      "cut-list export includes part and cut identities"
-    );
-    check(
-      svg.indexOf("30 × 20 mm") >= 0 && svg.indexOf("not a machine toolpath") >= 0,
-      "SVG labels dimensions and its planning-drawing status"
-    );
+    check(csv.indexOf("picking-part") >= 0 && csv.indexOf("cut") >= 0,
+      "cut-list export includes part and cut identities");
+    check(svg.indexOf("30 × 20 mm") >= 0 && svg.indexOf("not a machine toolpath") >= 0,
+      "SVG labels dimensions and its planning-drawing status");
 
     var inchRecord = fixture();
     inchRecord.stockSpecs[0].lengthUnit = "m";
@@ -112,11 +98,9 @@ class SheetCuttingTests {
     inchRecord.stockSpecs[0].height = 0.1;
     inchRecord.stockSpecs[0].thickness = 0.018;
     inchRecord.plans[0].stockSpecFingerprint = SheetPlanValidator.stockFingerprint(inchRecord.stockSpecs[0]);
-    var inchResult = SheetPlanValidator.validate(
-      inchRecord.plans[0],
+    var inchResult = SheetPlanValidator.validate(inchRecord.plans[0],
       inchRecord.stockSpecs[0],
-      [inchRecord.requirements[0]]
-    );
+      [inchRecord.requirements[0]]);
     check(inchResult.valid, "stock specifications may use a different supported unit");
 
     var customRecord = fixture();
@@ -132,17 +116,13 @@ class SheetCuttingTests {
     customRecord.plans[0].requirements = SheetPlanValidator.captureRequirements([customRecord.requirements[0]]);
     var customRoundTrip = SheetProjectCodec.decode(SheetProjectCodec.encode(customRecord));
     var customMaterials:Array<MaterialDef> = cast customRoundTrip.customMaterials;
-    var customResult = SheetPlanValidator.validate(
-      customRoundTrip.plans[0],
+    var customResult = SheetPlanValidator.validate(customRoundTrip.plans[0],
       customRoundTrip.stockSpecs[0],
       [customRoundTrip.requirements[0]],
       null,
-      customRoundTrip.customMaterials
-    );
-    check(
-      customResult.valid && customMaterials.length == 1,
-      "project-local MaterialDef records survive persistence and resolve requirements"
-    );
+      customRoundTrip.customMaterials);
+    check(customResult.valid && customMaterials.length == 1,
+      "project-local MaterialDef records survive persistence and resolve requirements");
   }
 
   static function invalidPlansAndStaleness():Void {
@@ -190,18 +170,14 @@ class SheetCuttingTests {
     bad = clone(record);
     bad.plans[0].cuts[1].regionId = "left-lower-before-it-is-cut";
     result = validateFirst(bad);
-    check(
-      !result.valid && contains(result.messages, "not available at that step"),
-      "a layout needs a supported ordered cut sequence"
-    );
+    check(!result.valid && contains(result.messages, "not available at that step"),
+      "a layout needs a supported ordered cut sequence");
 
     bad = clone(record);
     bad.requirements[0].blankWidth = 3.1;
     result = validateFirst(bad);
-    check(
-      !result.valid && contains(result.messages, "stale"),
-      "changing part dimensions invalidates the prior requirement fingerprint"
-    );
+    check(!result.valid && contains(result.messages, "stale"),
+      "changing part dimensions invalidates the prior requirement fingerprint");
   }
 
   static function requirementRevisionOwnership():Void {
@@ -210,17 +186,14 @@ class SheetCuttingTests {
     var partRevision = requirement.partRevision, revision = requirement.revision;
     inventory.editRequirement("req-a", function(item) {
       item.blankWidth += 0.1;
-    }
-    );
+    });
     var edited = inventory.requirement("req-a");
     check(edited.revision == revision + 1, "editing a blank requirement advances the requirement revision");
     check(edited.partRevision == partRevision,
       "editing a blank requirement preserves the referenced CAD part revision");
     var result = inventory.preview("plan-one");
-    check(
-      !result.valid && contains(result.messages, "stale"),
-      "requirement edits still invalidate plans based on the previous requirement revision"
-    );
+    check(!result.valid && contains(result.messages, "stale"),
+      "requirement edits still invalidate plans based on the previous requirement revision");
   }
 
   static function inventoryAtomicityAndRemnantReuse():Void {
@@ -232,24 +205,18 @@ class SheetCuttingTests {
       inventory.allocate("sheet-a", "plan-one");
       var savedBeforePreview = SheetProjectCodec.encode(inventory.record);
       var preview = inventory.preview("plan-one", "sheet-a");
-      check(
-        preview.valid && SheetProjectCodec.encode(inventory.record) == savedBeforePreview,
-        "preview validates without changing inventory"
-      );
+      check(preview.valid && SheetProjectCodec.encode(inventory.record) == savedBeforePreview,
+        "preview validates without changing inventory");
       var unchanged = SheetProjectCodec.encode(inventory.record);
       expectThrow(function() inventory.execute("plan-one", "sheet-a", "exec-1", false), "confirmation");
       check(SheetProjectCodec.encode(inventory.record) == unchanged, "unconfirmed cutting leaves inventory unchanged");
       var first:SheetCutExecution = inventory.execute("plan-one", "sheet-a", "exec-1", true);
-      check(
-        first.blanks.length == 1 && first.remnantPieceIds.length == 2,
-        "confirmed cut records one blank and two physical remnants"
-      );
+      check(first.blanks.length == 1 && first.remnantPieceIds.length == 2,
+        "confirmed cut records one blank and two physical remnants");
       check(inventory.piece("sheet-a").state == "consumed", "source sheet is consumed on success");
       var reopened = SheetInventory.open(path);
-      check(
-        reopened.record.executions.length == 1 && reopened.piece("sheet-a").state == "consumed",
-        "input and outputs persist together"
-      );
+      check(reopened.record.executions.length == 1 && reopened.piece("sheet-a").state == "consumed",
+        "input and outputs persist together");
       var replay = reopened.execute("plan-one", "sheet-a", "exec-1", true);
       check(replay.id == "exec-1" && reopened.record.executions.length == 1, "repeating an execution ID is idempotent");
       expectThrow(function() reopened.execute("plan-two", "sheet-a", "exec-1", true), "already used");
@@ -259,21 +226,15 @@ class SheetCuttingTests {
       var secondPreview = reopened.preview("plan-two", remnantId);
       check(secondPreview.valid, "recorded remnant fits a second plan");
       var second = reopened.execute("plan-two", remnantId, "exec-2", true);
-      check(
-        second.blanks.length == 1 && reopened.piece(remnantId).state == "consumed",
-        "remnant can be allocated and consumed by a second plan"
-      );
+      check(second.blanks.length == 1 && reopened.piece(remnantId).state == "consumed",
+        "remnant can be allocated and consumed by a second plan");
       reopened = SheetInventory.open(path);
-      check(
-        reopened.record.executions.length == 2 && reopened.record.stockPieces.length == 5,
-        "reopened project retains the complete two-step stock history"
-      );
+      check(reopened.record.executions.length == 2 && reopened.record.stockPieces.length == 5,
+        "reopened project retains the complete two-step stock history");
       reopened.allocate("exec-2/remnant/right-b", "plan-two");
       reopened.cancelAllocation("exec-2/remnant/right-b", "plan-two");
-      check(
-        reopened.piece("exec-2/remnant/right-b").state == "available",
-        "cancelling an allocation releases the remnant"
-      );
+      check(reopened.piece("exec-2/remnant/right-b").state == "available",
+        "cancelling an allocation releases the remnant");
     } catch (error:Dynamic) {
       if (FileSystem.exists(path)) FileSystem.deleteFile(path);
       throw error;
@@ -284,27 +245,19 @@ class SheetCuttingTests {
     changed.registerSheet("sheet-changed", "small-sheet");
     changed.allocate("sheet-changed", "plan-one");
     changed.piece("sheet-changed").width = 9;
-    expectThrow(
-      function() changed.execute("plan-one", "sheet-changed", "exec-changed", true),
-      "changed after it was allocated"
-    );
-    check(
-      changed.record.executions.length == 0 && changed.piece("sheet-changed").state == "allocated",
-      "a changed allocated source is rejected without creating outputs"
-    );
+    expectThrow(function() changed.execute("plan-one", "sheet-changed", "exec-changed", true),
+      "changed after it was allocated");
+    check(changed.record.executions.length == 0 && changed.piece("sheet-changed").state == "allocated",
+      "a changed allocated source is rejected without creating outputs");
 
     var moved = new SheetInventory(fixture(), null);
     moved.registerSheet("sheet-moved", "small-sheet", null, null, null, null, null, "rack-a");
     moved.allocate("sheet-moved", "plan-one");
     moved.piece("sheet-moved").location = "rack-b";
-    expectThrow(
-      function() moved.execute("plan-one", "sheet-moved", "exec-moved", true),
-      "changed after it was allocated"
-    );
-    check(
-      moved.record.executions.length == 0 && moved.piece("sheet-moved").state == "allocated",
-      "moving stock after allocation also rejects execution atomically"
-    );
+    expectThrow(function() moved.execute("plan-one", "sheet-moved", "exec-moved", true),
+      "changed after it was allocated");
+    check(moved.record.executions.length == 0 && moved.piece("sheet-moved").state == "allocated",
+      "moving stock after allocation also rejects execution atomically");
 
     var invalid = new SheetInventory(fixture(), null);
     invalid.registerSheet("sheet-invalid", "small-sheet");
@@ -312,17 +265,13 @@ class SheetCuttingTests {
     invalid.plan("plan-one").placements[0].x = -1;
     var before = SheetProjectCodec.encode(invalid.record);
     expectThrow(function() invalid.execute("plan-one", "sheet-invalid", "exec-invalid", true), "failed validation");
-    check(
-      SheetProjectCodec.encode(invalid.record) == before,
-      "failed validation leaves the complete inventory record unchanged"
-    );
+    check(SheetProjectCodec.encode(invalid.record) == before,
+      "failed validation leaves the complete inventory record unchanged");
   }
 
-  static function validateFirst(record:SheetProjectRecord):SheetPlanValidation return SheetPlanValidator.validate(
-    record.plans[0],
+  static function validateFirst(record:SheetProjectRecord):SheetPlanValidation return SheetPlanValidator.validate(record.plans[0],
     record.stockSpecs[0],
-    [record.requirements[0]]
-  );
+    [record.requirements[0]]);
 
   static function fixture():SheetProjectRecord {
     var stock:SheetStockSpec = {
@@ -397,16 +346,16 @@ class SheetCuttingTests {
       }],
       cuts: [
         {id: "cut-1",
-      regionId: "stock", axis: "vertical", position: 30, firstRegionId: "left", secondRegionId: "right"},
-      {
-        id: "cut-2",
-        regionId: "left",
-        axis: "horizontal",
-        position: 20,
-        firstRegionId: "part-a",
-        secondRegionId: "drop-a"
-      }
-    ],
+          regionId: "stock", axis: "vertical", position: 30, firstRegionId: "left", secondRegionId: "right"},
+        {
+          id: "cut-2",
+          regionId: "left",
+          axis: "horizontal",
+          position: 20,
+          firstRegionId: "part-a",
+          secondRegionId: "drop-a"
+        }
+      ],
       retainedRegionIds: ["drop-a", "right"]
     };
     var secondPlan:SheetCutPlan = {
@@ -460,21 +409,18 @@ class SheetCuttingTests {
     };
   }
 
-  static function clone(record:SheetProjectRecord):SheetProjectRecord return SheetProjectCodec
-    .decode(SheetProjectCodec.encode(record));
+  static function clone(record:SheetProjectRecord):SheetProjectRecord return SheetProjectCodec.decode(SheetProjectCodec.encode(record));
   static function check(value:Bool, message:String):Void {
     assertions++;
     if (!value) throw message;
   }
-  static function near(value:Float, expected:Float, message:String):Void check(
-    Math.abs(value - expected) < 0.00001,
-    '$message (expected $expected, got $value)'
-  );
+  static function near(value:Float, expected:Float, message:String):Void check(Math.abs(value - expected) < 0.00001,
+    '$message (expected $expected, got $value)');
   static function contains(items:Array<String>, needle:String):Bool {
     for (item in items) if (item.indexOf(needle) >= 0) return true;
     return false;
   }
-  static function expectThrow(action:Void -> Void, text:String):Void {
+  static function expectThrow(action:Void->Void, text:String):Void {
     var thrown = false;
     try {
       action();

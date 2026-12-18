@@ -41,8 +41,7 @@ class SlicerSettings {
   /** Corner rounding allowed to deposited moves. */
   public var pathTolerance:Float = 0.0001;
 
-  public function new() {
-  }
+  public function new() {}
 
   /** The distance between neighbouring beads that fills a layer exactly: a rounded bead of this width and height holds `height * spacing`. */
   public function beadSpacing(height:Float):Float return toolpathkit.path.BeadSection.spacing(lineWidth, height);

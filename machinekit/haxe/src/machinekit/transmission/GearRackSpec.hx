@@ -35,32 +35,31 @@ class GearRackCatalog {
   public static inline var PDF_SHA256 = "b0666c07fd2f0d0ec97c4541138a997e31de71a6871fbc53b117fc7b5cbcae4e";
   static final table = new machinekit.cache.Once<Catalog<GearRackSpec>>();
   static function row(code:String,
-    module:Float, length:Float, teeth:Int, width:Float, pitchHeight:Float, mass:Float):GearRackSpec return {
-      designation: code,
-      normalModule: module,
-      lengthMm: length,
-      teeth: teeth,
-      faceWidthMm: width,
-      faceWidthPlusToleranceMm: 0.4,
-      overallHeightMm: width,
-      pitchHeightMm: pitchHeight,
-      holeHeightMm: 8,
-      holePitchMm: 125,
-      holeEndMm: 62.5,
-      holeCount: Std.int(length / 125),
-      boreMm: 7,
-      counterboreMm: 11,
-      counterboreDepthMm: 7,
-      pinEndMm: 31.7,
-      pinPilotMm: 5.7,
-      massKg: mass,
-      force15N: module == 1.5 ? 4500 : 8000,
-      force20N : module == 1.5 ? 6000 : 11500,
-      sectionForceFactor : length == 500 ? 0.5 : 1
-    };
+      module:Float, length:Float, teeth:Int, width:Float, pitchHeight:Float, mass:Float):GearRackSpec return {
+        designation: code,
+        normalModule: module,
+        lengthMm: length,
+        teeth: teeth,
+        faceWidthMm: width,
+        faceWidthPlusToleranceMm: 0.4,
+        overallHeightMm: width,
+        pitchHeightMm: pitchHeight,
+        holeHeightMm: 8,
+        holePitchMm: 125,
+        holeEndMm: 62.5,
+        holeCount: Std.int(length / 125),
+        boreMm: 7,
+        counterboreMm: 11,
+        counterboreDepthMm: 7,
+        pinEndMm: 31.7,
+        pinPilotMm: 5.7,
+        massKg: mass,
+        force15N: module == 1.5 ? 4500 : 8000,
+        force20N: module == 1.5 ? 6000 : 11500,
+        sectionForceFactor: length == 500 ? 0.5 : 1
+      };
   public static function catalog():Catalog<GearRackSpec> {
-    return table.get(() -> new Catalog(
-      "ATLANTA HPR helical rack",
+    return table.get(() -> new Catalog("ATLANTA HPR helical rack",
       r -> r.designation,
       [
         row("29-15-055", 1.5, 500, 100, 19, 17.5, 1.30),
@@ -98,7 +97,6 @@ class GearRackCatalog {
           "force20N",
           "sectionForceFactor"
         ]
-      })
-    ));
+      })));
   }
 }

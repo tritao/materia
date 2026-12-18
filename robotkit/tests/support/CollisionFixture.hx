@@ -30,13 +30,11 @@ class CollisionFixture {
     for (i in 0...arm.robot.links.length) if (arm.robot.links[i].id == link) index = i;
     if (index < 0) throw 'Fixture hull "$name" has unknown link "$link"';
     hulls.push({
-      hull: new RobotLinkShape(
-        index,
+      hull: new RobotLinkShape(index,
         name,
         new robotkit.model.CollisionShape(CollisionGeometry.Convex(vertices)),
-        tool ? CollisionMarginClass.Tool : CollisionMarginClass.Installed
-      ),
-      tool : tool
+        tool ? CollisionMarginClass.Tool : CollisionMarginClass.Installed),
+      tool: tool
     });
   }
 
@@ -44,27 +42,23 @@ class CollisionFixture {
     name: name,
     vertices: vertices,
     pose: pose == null ? CollisionPose.identity() : pose,
-    work : work
+    work: work
   });
 
   public function layout():CollisionClearanceLayout {
-    var scene = new CollisionSceneBuilder(
-      arm,
+    var scene = new CollisionSceneBuilder(arm,
       reference,
       "fixture",
       margin,
       arm.stateOf(reference),
-      [for (entry in hulls) entry.hull]
-    );
+      [for (entry in hulls) entry.hull]);
     for (entry in hulls) scene.identify(entry.hull.name, Mechanism("fixture", arm.robot.links[entry.hull.link].id));
     for (part in fixtures) {
       var at = part.pose;
-      scene.addGeometry(
-        part.name,
+      scene.addGeometry(part.name,
         part.work ? Loose : Fixture,
         CollisionGeometry.Convex(part.vertices),
-        Transform3.fromArrays([at.x, at.y, at.z], [at.qx, at.qy, at.qz, at.qw])
-      );
+        Transform3.fromArrays([at.x, at.y, at.z], [at.qx, at.qy, at.qz, at.qw]));
     }
     scene.description.setGroupMargins(CollisionMarginClass.Tool, CollisionMarginClass.Work, margin, contactMargin);
     var articulation = scene.bodies.declare();
@@ -73,12 +67,10 @@ class CollisionFixture {
 
   public function clearance():CollisionClearance {
     var layout = layout();
-    return new CollisionClearance(
-      arm,
+    return new CollisionClearance(arm,
       layout.description,
       reference,
       () -> new collisionkit.native.NativeCollisionWorld(),
-      layout.bodies
-    );
+      layout.bodies);
   }
 }

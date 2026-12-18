@@ -90,23 +90,20 @@ class FrameAssembly {
   final points:Map<String, Vector> = new Map();
   final members:Array<FrameMember> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   public function point(name:String, x:Float, y:Float, z:Float):Void {
     if (name == null || name.length == 0 || points.exists(name)) throw 'Duplicate frame point "$name"';
     points.set(name, new Vector(x, y, z));
   }
 
-  public function member(
-    name:String,
-    start:String,
-    end:String,
-    profile:StructuralProfile,
-    ?reference:Vector,
-    ?startCut:FrameEndCut,
-    ?endCut:FrameEndCut
-  ):Void {
+  public function member(name:String,
+      start:String,
+      end:String,
+      profile:StructuralProfile,
+      ?reference:Vector,
+      ?startCut:FrameEndCut,
+      ?endCut:FrameEndCut):Void {
     if (name == null || name.length == 0) throw "Frame member needs a name";
     for (existing in members) if (existing.name == name) throw 'Duplicate frame member "$name"';
     if (!points.exists(start)) throw 'Unknown frame point "$start"';
@@ -189,38 +186,44 @@ class FrameAssembly {
     // Local X = reference x direction makes local Y = direction x X the reference's
     // component perpendicular to the member.
     var sideways = reference.cross(direction);
-    if (!(sideways.length() > 1e-6 * reference
-      .length())) throw 'Member "${m.name}" reference is parallel to its axis; pick a reference across the member';
+    if (!(sideways.length() > 1e-6 * reference.length()))
+      throw 'Member "${m.name}" reference is parallel to its axis; pick a reference across the member';
     sideways = sideways.normalized();
     var startExtension = mitreLongPoint(m.profile, m.startCut);
-    return {length: len, startExtension: startExtension, endExtension: mitreLongPoint(m.profile, m.endCut), section: m.profile.sectionBounds(),
-      plane: new Plane(start.subtract(direction.scale(startExtension)), sideways, direction)};
+    return {
+      length: len,
+      startExtension: startExtension,
+      endExtension: mitreLongPoint(m.profile, m.endCut),
+      section: m.profile.sectionBounds(),
+      plane: new Plane(start.subtract(direction.scale(startExtension)), sideways, direction)
+    };
   }
 
   /** The member's `Part` placed in world space along its endpoints and extended to mitre long points. */
   public function geometry(name:String):Part {
     var ownedParts:Array<Part> = [];
-    return Solids.building(ownedParts, tracked -> {var m = find(name), at = placement(m);
-    var body = m.profile.geometry(at.length + at.startExtension + at.endExtension);
-    tracked.push(body);
-    body = applyEndCut(body, m.startCut, true, at.length, at.startExtension, at.section);
-    tracked.push(body);
-    body = applyEndCut(body, m.endCut, false, at.length, at.startExtension, at.section);
-    tracked.push(body);
-    var placed = body.placed(new Location(at.plane));
-    body.close();
-    body = placed;
-    tracked.push(body);
-    for (atStart in [true, false]) if (isCope(atStart ? m.startCut : m.endCut)) {
-      var c = cope(m, atStart, at.section);
-      var raw = Part.cylinderSpan(c.radius, -c.length / 2, c.length / 2);
-      tracked.push(raw);
-      var tool = raw.placed(new Location(new Plane(c.node, c.xDirection, c.axis)));
-      tracked.push(tool);
-      body = Solids.cut(body, [tool]);
+    return Solids.building(ownedParts, tracked -> {
+      var m = find(name), at = placement(m);
+      var body = m.profile.geometry(at.length + at.startExtension + at.endExtension);
       tracked.push(body);
-    }
-    return body;
+      body = applyEndCut(body, m.startCut, true, at.length, at.startExtension, at.section);
+      tracked.push(body);
+      body = applyEndCut(body, m.endCut, false, at.length, at.startExtension, at.section);
+      tracked.push(body);
+      var placed = body.placed(new Location(at.plane));
+      body.close();
+      body = placed;
+      tracked.push(body);
+      for (atStart in [true, false]) if (isCope(atStart ? m.startCut : m.endCut)) {
+        var c = cope(m, atStart, at.section);
+        var raw = Part.cylinderSpan(c.radius, -c.length / 2, c.length / 2);
+        tracked.push(raw);
+        var tool = raw.placed(new Location(new Plane(c.node, c.xDirection, c.axis)));
+        tracked.push(tool);
+        body = Solids.cut(body, [tool]);
+        tracked.push(body);
+      }
+      return body;
     });
   }
 
@@ -233,13 +236,15 @@ class FrameAssembly {
     for (atStart in [true, false]) switch atStart ? m.startCut : m.endCut {
       case Mitre(setback):
         var tool = mitre(at.length, at.startExtension, at.section, atStart, setback);
-        body = b.label(b.intersect(body, b.extrude(b.polygon(tool.points, tool.plane), tool.depth)), atStart ? "Start mitre" : "End mitre");
+        body = b.label(b.intersect(body, b.extrude(b.polygon(tool.points, tool.plane), tool.depth)),
+          atStart ? "Start mitre" : "End mitre");
       default:
     }
     body = b.placeIn(body, at.plane);
     for (atStart in [true, false]) if (isCope(atStart ? m.startCut : m.endCut)) {
       var c = cope(m, atStart, at.section);
-      body = b.label(b.cutAll(body, [b.cylinderAlong(c.node, c.axis, c.radius, -c.length / 2, c.length / 2)], [atStart ? "Start cope" : "End cope"]),
+      body = b.label(b.cutAll(body, [b.cylinderAlong(c.node, c.axis, c.radius, -c.length / 2, c.length / 2)],
+        [atStart ? "Start cope" : "End cope"]),
         atStart ? "Start coped" : "End coped");
     }
     return body;
@@ -254,10 +259,8 @@ class FrameAssembly {
       var len = cutLength(m.name);
       var line = byDesignation.get(designation);
       if (line == null) {
-        byDesignation.set(
-          designation,
-          {designation: designation, description: m.profile.profileDescription(), quantity: 1, totalLength: len}
-        );
+        byDesignation.set(designation,
+          {designation: designation, description: m.profile.profileDescription(), quantity: 1, totalLength: len});
         order.push(designation);
       } else {
         line.quantity++;
@@ -291,14 +294,12 @@ class FrameAssembly {
     };
   }
 
-  static function applyEndCut(
-    body:Part,
-    cut:FrameEndCut,
-    atStart:Bool,
-    length:Float,
-    startOffset:Float,
-    bounds:SectionBounds
-  ):Part {
+  static function applyEndCut(body:Part,
+      cut:FrameEndCut,
+      atStart:Bool,
+      length:Float,
+      startOffset:Float,
+      bounds:SectionBounds):Part {
     return switch (cut) {
       case Square:
         body;
@@ -324,8 +325,11 @@ class FrameAssembly {
   }
 
   /** The prism a mitre keeps of the stock: a polygon in `plane`, extruded `depth` along its normal. */
-  static function mitre(length:Float, startOffset:Float, bounds:SectionBounds, atStart:Bool, setback:Float):{points:Array<Vector>, plane:Plane,
-      depth:Float} {
+  static function mitre(length:Float, startOffset:Float, bounds:SectionBounds, atStart:Bool, setback:Float):{
+    points:Array<Vector>,
+    plane:Plane,
+    depth:Float
+  } {
     var xSpan = bounds.maxX - bounds.minX;
     var xMargin = Math.max(1, xSpan * 0.1);
     var x0 = bounds.minX - xMargin, x1 = bounds.maxX + xMargin;
@@ -340,12 +344,21 @@ class FrameAssembly {
       new Vector(x0, endNode - (z0 - startOffset))
     ];
     var yMargin = Math.max(1, (bounds.maxY - bounds.minY) * 0.1);
-    return {points: points, plane: new Plane(new Vector(0, bounds.maxY + yMargin, 0), Vector.X(), Vector.Y().scale(-1)),
-      depth: bounds.maxY - bounds.minY + 2 * yMargin};
+    return {
+      points: points,
+      plane: new Plane(new Vector(0, bounds.maxY + yMargin, 0), Vector.X(), Vector.Y().scale(-1)),
+      depth: bounds.maxY - bounds.minY + 2 * yMargin
+    };
   }
 
   /** The cylinder a cope cuts: through the shared node along the mating member, `length` long. */
-  function cope(member:FrameMember, atStart:Bool, bounds:SectionBounds):{node:Vector, axis:Vector, xDirection:Vector, radius:Float, length:Float} {
+  function cope(member:FrameMember, atStart:Bool, bounds:SectionBounds):{
+    node:Vector,
+    axis:Vector,
+    xDirection:Vector,
+    radius:Float,
+    length:Float
+  } {
     var node = atStart ? member.start : member.end;
     var mating:Null<FrameMember> = null;
     for (candidate in members) if (candidate.name != member.name
@@ -367,8 +380,13 @@ class FrameAssembly {
         throw "Expected cope end cut";
     };
     var radius = Math.min(setback, Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY));
-    return {node: points.get(node), axis: mateDirection, xDirection: xDirection, radius: radius,
-      length: 2 * (Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) + radius + 1)};
+    return {
+      node: points.get(node),
+      axis: mateDirection,
+      xDirection: xDirection,
+      radius: radius,
+      length: 2 * (Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) + radius + 1)
+    };
   }
 
   static function isCope(cut:FrameEndCut):Bool return switch cut {

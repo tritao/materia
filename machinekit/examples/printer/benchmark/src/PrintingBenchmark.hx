@@ -50,8 +50,7 @@ class PrinterAxes {
     var model = AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
     var planning = DeviceBinding.planningModel(model, job.controller.stepTickHz);
     var runtime = robotkit.runtime.RobotRuntimeCompiler.compile(planning, new robotkit.profile.RobotProfile());
-    var configured = new toolpathkit.motion.PrintingMotionBinding(
-      job,
+    var configured = new toolpathkit.motion.PrintingMotionBinding(job,
       {
         definition: definition,
         initialPositions: [for (id in job.axes) placement.joint(id)],
@@ -63,8 +62,7 @@ class PrinterAxes {
         steady: new SteadyLoads()
       },
       pressureAdvance,
-      shaped
-    );
+      shaped);
     blueprint = configured.blueprint;
     for (axis in blueprint.axes) {
       speed.push(axis.maxVelocity);
@@ -120,16 +118,15 @@ class TimedSink implements ProgramSink {
   /** How many segments are shorter than 0.1, 0.5, 1, 2 and 4 ms. */
   public final shorter:Array<Int> = [0, 0, 0, 0, 0];
 
-  public function new() {
-  }
+  public function new() {}
 
   public function reset():Void last = Sys.cpuTime();
 
   public function plan(plan:ExecutionPlan, opIndex:Int, length:Float, distances:Array<Float>, times:Array<Float>):Void {
     var now = Sys.cpuTime();
     wall.push(now - last);
-    if (trace) Sys
-      .println('TRACE plan ${run.length} op $opIndex: ${Math.round(plan.durationSeconds * 1000)} ms of motion, path ${Math.round(length * 1e5) / 100} mm, planned in ${Math.round((now - last) * 1000)} ms');
+    if (trace)
+      Sys.println('TRACE plan ${run.length} op $opIndex: ${Math.round(plan.durationSeconds * 1000)} ms of motion, path ${Math.round(length * 1e5) / 100} mm, planned in ${Math.round((now - last) * 1000)} ms');
     last = now;
     run.push(plan.durationSeconds);
     var durations = plan.segmentDurations();
@@ -164,8 +161,7 @@ class StreamClockSink implements ProgramSink {
   public var plans:Int = 0;
   public var peakHeap:Float = 0;
   public var notes:Int = 0;
-  public function new() {
-  }
+  public function new() {}
   public function plan(plan:ExecutionPlan, opIndex:Int, length:Float, distances:Array<Float>, times:Array<Float>):Void {
     var starts = plan.segmentStarts(), durations = plan.segmentDurations(), last = durations.length() - 1;
     nanoseconds = Int64.add(nanoseconds, Int64.add(starts.get(last), durations.get(last)));
@@ -173,14 +169,12 @@ class StreamClockSink implements ProgramSink {
     peakHeap = Math.max(peakHeap, hl.Gc.heapBytes());
     plan.dispose();
   }
-  public function barrier(barrier:ProgramBarrier):Void {
-  }
+  public function barrier(barrier:ProgramBarrier):Void {}
   public function note(text:String):Void {
     notes++;
     Sys.println("STREAM_NOTE " + text);
   }
-  public function finish(nextPlanId:Int64):Void {
-  }
+  public function finish(nextPlanId:Int64):Void {}
 }
 
 /**
@@ -207,7 +201,7 @@ class PrintingBenchmark {
         case Move(_, _, _, _, _), MachineMove(_, _, _, _, _), SetSetup(_, _):
           ops.push(op);
         case Layer(_, _, _):
-          if (layers >= 0 &&++ seen > layers) break;
+          if (layers >= 0 && ++seen > layers) break;
         case _:
       }
     }
@@ -216,7 +210,7 @@ class PrintingBenchmark {
 
   /** What a load came to: the numbers `report` prints. */
   static function report(name:String,
-    machine:PrinterAxes, program:ToolpathProgram, sliceSeconds:Float):BenchmarkResult {
+      machine:PrinterAxes, program:ToolpathProgram, sliceSeconds:Float):BenchmarkResult {
     var moves = motionOnly(program);
     var moveCount = moves.ops.length;
     var estimate = PrintTimeEstimate.estimate(moves, machine.speed, machine.acceleration);
@@ -235,8 +229,7 @@ class PrintingBenchmark {
     var budgetsBefore = machine.binding.compiler.mergeBudgetRefusals;
     var compilation = machine.binding.compiler.begin(motion, machine.start, Int64.ofInt(1), 0, 1.0, sink);
     try {
-      while (compilation.step()) {
-      }
+      while (compilation.step()) {}
     } catch (error:Dynamic) {
       failure = Std.string(error);
       compilation.dispose();
@@ -273,23 +266,19 @@ class PrintingBenchmark {
     stops.sort(Reflect.compare);
     var notes = sink.blocks.notes.length;
     Sys.println('printing benchmark: $name');
-    Sys
-      .println('  slicing: ${Math.round(sliceSeconds * 1000)} ms; $moveCount moves, ${estimate.segments} segments for the estimate');
+    Sys.println('  slicing: ${Math.round(sliceSeconds * 1000)} ms; $moveCount moves, ${estimate.segments} segments for the estimate');
     Sys.println('  lowering: ${Math.round(loweringSeconds * 1000)} ms to ${motion.ops.length} path ops');
-    if (failure != null) Sys
-      .println('  PLANNING FAILED after ${sink.run.length} plans (${Math.round(planned * 10) / 10} s planned): $failure');
-    Sys
-      .println('  planned: ${Math.round(planned * 10) / 10} s in ${sink.run.length} timing sections (plans); estimate lower bound ${Math.round(estimate.seconds * 10) / 10} s, '
+    if (failure != null)
+      Sys.println('  PLANNING FAILED after ${sink.run.length} plans (${Math.round(planned * 10) / 10} s planned): $failure');
+    Sys.println('  planned: ${Math.round(planned * 10) / 10} s in ${sink.run.length} timing sections (plans); estimate lower bound ${Math.round(estimate.seconds * 10) / 10} s, '
       + 'planned is ${Math.round((planned / estimate.seconds - 1.0) * 1000) / 10} % above it');
-    Sys
-      .println('  planning: ${Math.round(compileSeconds * 100) / 100} s of processor time, ${Math.round(planned / compileSeconds * 100) / 100}x real time overall'
+    Sys.println('  planning: ${Math.round(compileSeconds * 100) / 100} s of processor time, ${Math.round(planned / compileSeconds * 100) / 100}x real time overall'
       + (worstRatio < Math.POSITIVE_INFINITY
       ? ', worst 10 s window ${Math.round(worstRatio * 100) / 100}x (from print time ${Math.round(worstAt * 10) / 10} s)'
       : ', print shorter than 10 s'));
     Sys.println('  planning elapsed: ${Math.round(compileElapsed * 1000) / 1000} s');
     Sys.println('  exact stops by reason: ${stops.length == 0 ? "none" : stops.join(", ")}; $notes planner notes');
-    Sys
-      .println('  memory: managed heap peak ${Math.round(sink.peakHeap / 1048576)} MB (${Math.round(heapBefore / 1048576)} MB before planning), '
+    Sys.println('  memory: managed heap peak ${Math.round(sink.peakHeap / 1048576)} MB (${Math.round(heapBefore / 1048576)} MB before planning), '
       + '${Math.round((hl.Gc.totalAllocated() - allocatedBefore) / 1048576)} MB allocated while planning');
     sink.blocks.dispose();
     return {
@@ -327,14 +316,13 @@ class PrintingBenchmark {
     if (result.overall < 2.0) failures.push('planning is ${result.overall}x real time overall, below 2x');
     if (result.worstWindow
       < 2.0) failures.push('planning is ${result.worstWindow}x real time over its worst 10 s, below 2x');
-    if (result.planned > 1.15 * result.reference) failures
-      .push('planned ${result.planned} s is more than 15 % above the reference ${result.reference} s');
+    if (result.planned > 1.15 * result.reference)
+      failures.push('planned ${result.planned} s is more than 15 % above the reference ${result.reference} s');
     // A long smooth path is timed in windows that carry their boundary speeds; lowering those speeds costs time, and
     // lowering them to zero rests the machine where the path was cut. The gate's windows keep their first speeds.
     var timing = Std.downcast(machine.binding.compiler.timing, motionkit.planner.ToppraPathTiming);
     if (timing != null) {
-      Sys
-        .println('  windows: ${timing.windowedPaths} paths timed in windows, boundary speeds lowered ${timing.boundaryLowerings} times');
+      Sys.println('  windows: ${timing.windowedPaths} paths timed in windows, boundary speeds lowered ${timing.boundaryLowerings} times');
       if (timing.boundaryLowerings
         > 0) failures.push('window boundary speeds were lowered ${timing.boundaryLowerings} times');
     }
@@ -351,26 +339,20 @@ class PrintingBenchmark {
   /** Filtering a job for timing must retain its selected work-coordinate frame. */
   static function setupChecks(machine:PrinterAxes):Void {
     var tag = new toolpathkit.path.Provenance(1, 1, 0);
-    var source = new ToolpathProgram(
-      [
-        ToolpathOp.SetSetup("offset", tag),
-        ToolpathOp.Move(
-          Cut,
-          toolpathkit.geometry.PathGeometry.Line(
-            new toolpathkit.geometry.Point3(0.01, 0.01, 0.01),
-            new toolpathkit.geometry.Point3(0.02, 0.01, 0.01)
-          ),
-          0.02,
-          0,
-          tag
-        )
-      ],
+    var source = new ToolpathProgram([
+      ToolpathOp.SetSetup("offset", tag),
+      ToolpathOp.Move(Cut,
+        toolpathkit.geometry.PathGeometry.Line(new toolpathkit.geometry.Point3(0.01, 0.01, 0.01),
+        new toolpathkit.geometry.Point3(0.02, 0.01, 0.01)),
+        0.02,
+        0,
+        tag)
+    ],
       new toolpathkit.tool.ToolLibrary(),
       [
         new toolpathkit.setup.Setup("1", new toolpathkit.geometry.Point3(0, 0, 0)),
         new toolpathkit.setup.Setup("offset", new toolpathkit.geometry.Point3(0.1, 0.1, 0))
-      ]
-    );
+      ]);
     var lowered = ToolpathMotion.lower(motionOnly(source), machine.binding.machine);
     var motion = lowered.program;
     if (motion == null) throw "Offset setup did not lower";
@@ -379,10 +361,8 @@ class PrintingBenchmark {
     for (block in compiled.blocks) for (plan in block.plans) end = plan.evaluate(plan.durationSeconds).positions;
     var pose = machine.binding.solver.forward(end);
     compiled.dispose();
-    check(
-      Math.abs(pose.x - 0.12) < 1e-9 && Math.abs(pose.y - 0.11) < 1e-9 && Math.abs(pose.z - 0.01) < 1e-9,
-      "Timing-only job lost its selected work offset"
-    );
+    check(Math.abs(pose.x - 0.12) < 1e-9 && Math.abs(pose.y - 0.11) < 1e-9 && Math.abs(pose.z - 0.01) < 1e-9,
+      "Timing-only job lost its selected work offset");
     Sys.println("setups: timing-only job preserves its work-coordinate selection");
   }
 
@@ -405,17 +385,13 @@ class PrintingBenchmark {
       var length = Math.sqrt(move.dx * move.dx + move.dy * move.dy);
       var from = new toolpathkit.geometry.Point3(0.11 - 0.05 * move.dx / length, 0.11 - 0.05 * move.dy / length, 0.01);
       var to = new toolpathkit.geometry.Point3(0.11 + 0.05 * move.dx / length, 0.11 + 0.05 * move.dy / length, 0.01);
-      var program = new ToolpathProgram(
-        [ToolpathOp.Move(
-          Cut,
-          toolpathkit.geometry.PathGeometry.Line(from, to),
-          1.0,
-          0.0001,
-          new toolpathkit.path.Provenance(1, 1, 0)
-        )],
+      var program = new ToolpathProgram([ToolpathOp.Move(Cut,
+        toolpathkit.geometry.PathGeometry.Line(from, to),
+        1.0,
+        0.0001,
+        new toolpathkit.path.Provenance(1, 1, 0))],
         new toolpathkit.tool.ToolLibrary(),
-        [new toolpathkit.setup.Setup("1", origin)]
-      );
+        [new toolpathkit.setup.Setup("1", origin)]);
       var lowered = ToolpathMotion.lower(program, machine.binding.machine);
       var motion = lowered.program;
       if (motion == null) throw "the diagonal move lowers to nothing";
@@ -440,14 +416,11 @@ class PrintingBenchmark {
           }
         }
       }
-      for (i in 0...2) check(
-        peak[i] <= rates[i] * 1.001,
-        '${move.name}: ${motors[i]} turns ${peak[i]} rad/s, its limit is ${rates[i]}'
-      );
+      for (i in 0...2) check(peak[i] <= rates[i] * 1.001,
+        '${move.name}: ${motors[i]} turns ${peak[i]} rad/s, its limit is ${rates[i]}');
       check(findings == 0, '${move.name}: the plan check finds ${report.join("; ")}');
       seconds.set(move.name, duration);
-      Sys
-        .println('motors: ${move.name} move ${Math.round(duration * 1000)} ms, motors at most ${Math.round(peak[0])} and ${Math.round(peak[1])} rad/s of ${Math.round(rates[0])}, worst torque ${Math.round(worstTorque * 100)} %');
+      Sys.println('motors: ${move.name} move ${Math.round(duration * 1000)} ms, motors at most ${Math.round(peak[0])} and ${Math.round(peak[1])} rad/s of ${Math.round(rates[0])}, worst torque ${Math.round(worstTorque * 100)} %');
       compiled.dispose();
     }
     machine.binding.compiler.planCheck = null;
@@ -456,7 +429,7 @@ class PrintingBenchmark {
   /**
    * What an axis rings at: the mass it moves on the stiffness of its belts, from the drive model, as a frequency (Hz).
    */
-  static function resonance(machine:PrinterAxes, axis:String): {mass: Float, stiffness: Float, frequency: Float} {
+  static function resonance(machine:PrinterAxes, axis:String):{mass:Float, stiffness:Float, frequency:Float} {
     var load = robotkit.model.DriveLoads.forAxis(machine.planning, axis, new SteadyLoads());
     if (load == null || !(load.stiffness > 0.0)
       || !(load.mass > 0.0)) throw 'axis $axis has no belt stiffness and mass to resonate with';
@@ -505,18 +478,14 @@ class PrintingBenchmark {
       var found = resonance(machine, data.axis);
       resonances.set(data.axis, found);
       var ratio = data.frequency / found.frequency;
-      check(
-        Math.abs(ratio - 1.0) < 0.1,
-        'the ${data.axis} shaper says ${data.frequency} Hz, the model gives ${found.frequency} Hz (${found.mass} kg on ${found.stiffness} N/m)'
-      );
+      check(Math.abs(ratio - 1.0) < 0.1,
+        'the ${data.axis} shaper says ${data.frequency} Hz, the model gives ${found.frequency} Hz (${found.mass} kg on ${found.stiffness} N/m)');
       var upper = [for (load in robotkit.model.DriveLoads.stiffest(machine.planning, null, [data.axis])) load][0];
       var upperHz = Math.sqrt(upper.stiffness / upper.mass) / (2 * Math.PI);
       var shaper = InputShaper.named(data.kind, data.frequency, data.damping);
       check(Math.abs(data.frequency / upperHz - 1.0) < 0.1, "fixed tuning covers the stiffest travel pose too");
-      check(
-        shaper.impulses.residualBound(0.9 * found.frequency, 1.1 * upperHz, data.damping) <= 0.2,
-        "fixed tuning covers the continuous resonance band and uncertainty"
-      );
+      check(shaper.impulses.residualBound(0.9 * found.frequency, 1.1 * upperHz, data.damping) <= 0.2,
+        "fixed tuning covers the continuous resonance band and uncertainty");
       tails.set(data.axis, shaper.impulses.tail());
     }
     var report:Array<String> = [];
@@ -526,24 +495,18 @@ class PrintingBenchmark {
         0.11 - 0.025 * move.dy / length, 0.01);
       var to = new toolpathkit.geometry.Point3(0.11 + 0.025 * move.dx / length, 0.11 + 0.025 * move.dy / length, 0.01);
       function plans(axes:PrinterAxes):ExecutionPlan {
-        var program = new ToolpathProgram(
-          [ToolpathOp.Move(
-            Cut,
-            toolpathkit.geometry.PathGeometry.Line(from, to),
-            1.0,
-            0.0001,
-            new toolpathkit.path.Provenance(1, 1, 0)
-          )],
+        var program = new ToolpathProgram([ToolpathOp.Move(Cut,
+          toolpathkit.geometry.PathGeometry.Line(from, to),
+          1.0,
+          0.0001,
+          new toolpathkit.path.Provenance(1, 1, 0))],
           new toolpathkit.tool.ToolLibrary(),
-          [new toolpathkit.setup.Setup("1", origin)]
-        );
+          [new toolpathkit.setup.Setup("1", origin)]);
         var lowered = ToolpathMotion.lower(program, axes.binding.machine);
         if (lowered.program == null) throw "the step move lowers to nothing";
-        var compiled = axes.binding.compiler.compile(
-          lowered.program,
+        var compiled = axes.binding.compiler.compile(lowered.program,
           axes.stateAt(from.x, from.y, 0.01),
-          Int64.ofInt(1)
-        );
+          Int64.ofInt(1));
         var found:Array<ExecutionPlan> = [];
         for (block in compiled.blocks) for (plan in block.plans) found.push(plan);
         if (found.length != 1) throw 'the ${move.name} step move plans as ${found.length} plans, not one';
@@ -557,24 +520,18 @@ class PrintingBenchmark {
         var tail = tails.get(data.axis);
         if (tail != null) longest = Math.max(longest, tail);
       }
-      check(
-        Math.abs(cut.durationSeconds - plain.durationSeconds - longest) < 0.003,
-        '${move.name}: the shaped plan runs ${cut.durationSeconds - plain.durationSeconds} s longer, the shaper tail is $longest s'
-      );
+      check(Math.abs(cut.durationSeconds - plain.durationSeconds - longest) < 0.003,
+        '${move.name}: the shaped plan runs ${cut.durationSeconds - plain.durationSeconds} s longer, the shaper tail is $longest s');
       // Shaping blends delayed copies of the plan's motion, so it keeps the axes within the limits the plan was timed for
       // (exactly, as `testShapedTrajectoryIsTheWeightedSumOfDelays` shows; the plan's merged segments follow within a tenth of a percent).
       for (step in 0...Math.ceil(cut.durationSeconds / 0.0005) + 1) {
         var state = cut.evaluate(Math.min(cut.durationSeconds, step * 0.0005));
         for (i in 0...2) {
           var id = i == 0 ? "x" : "y";
-          check(
-            Math.abs(state.velocities[ids.indexOf(id)]) <= machine.speed[i] * 1.001,
-            '${move.name}: shaping raised $id velocity to ${state.velocities[ids.indexOf(id)]} over ${machine.speed[i]}'
-          );
-          check(
-            Math.abs(state.accelerations[ids.indexOf(id)]) <= machine.acceleration[i] * 1.001,
-            '${move.name}: shaping raised $id acceleration to ${state.accelerations[ids.indexOf(id)]} over ${machine.acceleration[i]}'
-          );
+          check(Math.abs(state.velocities[ids.indexOf(id)]) <= machine.speed[i] * 1.001,
+            '${move.name}: shaping raised $id velocity to ${state.velocities[ids.indexOf(id)]} over ${machine.speed[i]}');
+          check(Math.abs(state.accelerations[ids.indexOf(id)]) <= machine.acceleration[i] * 1.001,
+            '${move.name}: shaping raised $id acceleration to ${state.accelerations[ids.indexOf(id)]} over ${machine.acceleration[i]}');
         }
       }
       // What the carriage is left shaking with, each axis on its own resonance and at 10 % off it.
@@ -589,14 +546,10 @@ class PrintingBenchmark {
           var stiffness = found.stiffness * (1.0 + error) * (1.0 + error);
           var before = residualVibration(plain, joint, found.mass, stiffness, data.damping);
           var after = residualVibration(cut, joint, found.mass, stiffness, data.damping);
-          check(
-            before > 1e-6,
-            '${move.name}: the unshaped move does not excite the ${data.axis} resonance (${before} m)'
-          );
-          check(
-            after * 5.0 <= before,
-            '${move.name}: ${data.axis} resonance ${Math.round(error * 100)} % off: residual ${after * 1e6} um shaped, ${before * 1e6} um plain, under 5x'
-          );
+          check(before > 1e-6,
+            '${move.name}: the unshaped move does not excite the ${data.axis} resonance (${before} m)');
+          check(after * 5.0 <= before,
+            '${move.name}: ${data.axis} resonance ${Math.round(error * 100)} % off: residual ${after * 1e6} um shaped, ${before * 1e6} um plain, under 5x');
           if (error == 0.0) line +=
             '; ${data.axis} rings ${Math.round(before * 1e6)} -> ${Math.round(after * 1e6)} um (${Math.round(before / Math.max(after, 1e-12) * 10) / 10}x)';
         }
@@ -605,16 +558,13 @@ class PrintingBenchmark {
       plain.dispose();
       cut.dispose();
     }
-    check(
-      machine.binding.compiler.mergeRefusals == 0 && shaped.binding.compiler.mergeRefusals == 0,
-      'the step moves keep their merged form: ${machine.binding.compiler.lastMergeRefusal} ${shaped.binding.compiler.lastMergeRefusal}'
-    );
+    check(machine.binding.compiler.mergeRefusals == 0 && shaped.binding.compiler.mergeRefusals == 0,
+      'the step moves keep their merged form: ${machine.binding.compiler.lastMergeRefusal} ${shaped.binding.compiler.lastMergeRefusal}');
     for (line in report) Sys.println('shaping: $line');
     for (data in machine.shaping) {
       var found = resonances.get(data.axis);
       if (found == null) throw 'no resonance for ${data.axis}';
-      Sys
-        .println('shaping: ${data.axis} ${data.kind} at ${data.frequency} Hz, damping ${data.damping}; the model gives ${Math.round(found.frequency * 10) / 10} Hz '
+      Sys.println('shaping: ${data.axis} ${data.kind} at ${data.frequency} Hz, damping ${data.damping}; the model gives ${Math.round(found.frequency * 10) / 10} Hz '
         + '(${Math.round(found.mass * 1000) / 1000} kg on ${Math.round(found.stiffness)} N/m)');
     }
     // A job pays the tail at every stop: the calibration cube's planned time with and without shaping.
@@ -624,8 +574,7 @@ class PrintingBenchmark {
     var plainResult = report0("cube without shaping", machine, sliced.program);
     var shapedResult = report0("cube shaped", shaped, sliced.program);
     var growth = shapedResult.planned / plainResult.planned - 1.0;
-    Sys
-      .println('shaping: the cube plans in ${Math.round(plainResult.planned * 10) / 10} s plain and ${Math.round(shapedResult.planned * 10) / 10} s shaped in ${shapedResult.sections} sections (${Math.round(growth * 1000) / 10} % longer); '
+    Sys.println('shaping: the cube plans in ${Math.round(plainResult.planned * 10) / 10} s plain and ${Math.round(shapedResult.planned * 10) / 10} s shaped in ${shapedResult.sections} sections (${Math.round(growth * 1000) / 10} % longer); '
       + 'segments: ${plainResult.segments} plain (${Math.round(plainResult.segments / plainResult.planned)} a second), ${shapedResult.segments} shaped (${Math.round(shapedResult.segments / shapedResult.planned)} a second)');
     check(shapedResult.failure == null, "the shaped cube plans: " + shapedResult.failure);
     check(growth < 0.05, 'shaping makes the cube ${growth * 100} % longer, over 5 %');
@@ -642,8 +591,7 @@ class PrintingBenchmark {
         for (bin in 0...3) if (length < [0.0001, 0.00025, 0.0005][bin]) authored[bin]++;
       case _:
     }
-    Sys
-      .println('  $name: authored moves shorter than 0.1 / 0.25 / 0.5 mm: ${authored.join(" / ")} of ${moves.ops.length}');
+    Sys.println('  $name: authored moves shorter than 0.1 / 0.25 / 0.5 mm: ${authored.join(" / ")} of ${moves.ops.length}');
     var lowered = ToolpathMotion.lower(moves, machine.binding.machine);
     var motion = lowered.program;
     if (motion == null) throw '$name has no motion';
@@ -653,8 +601,7 @@ class PrintingBenchmark {
     var cpuBegan = Sys.cpuTime(), elapsedBegan = Sys.time();
     var compilation = machine.binding.compiler.begin(motion, machine.start, Int64.ofInt(1), 0, 1.0, sink);
     try {
-      while (compilation.step()) {
-      }
+      while (compilation.step()) {}
     } catch (error:Dynamic) {
       failure = Std.string(error);
       compilation.dispose();
@@ -663,10 +610,8 @@ class PrintingBenchmark {
     var planned = 0.0;
     for (seconds in sink.run) planned += seconds;
     sink.blocks.dispose();
-    Sys
-      .println('  $name: planning ${Math.round(elapsedSeconds * 1000) / 1000} s elapsed, ${Math.round(cpuSeconds * 1000) / 1000} s processor time');
-    Sys
-      .println('  $name: segments shorter than 0.1 / 0.5 / 1 / 2 / 4 ms: ${sink.shorter.join(" / ")} of ${sink.segments}');
+    Sys.println('  $name: planning ${Math.round(elapsedSeconds * 1000) / 1000} s elapsed, ${Math.round(cpuSeconds * 1000) / 1000} s processor time');
+    Sys.println('  $name: segments shorter than 0.1 / 0.5 / 1 / 2 / 4 ms: ${sink.shorter.join(" / ")} of ${sink.segments}');
     return {
       failure: failure,
       planned: planned,
@@ -706,26 +651,18 @@ class PrintingBenchmark {
         driven++;
       case _:
     }
-    check(
-      targets >= 2 && waits == 2,
-      'the job heats the bed and the hotend and waits for both: $targets targets, $waits waits'
-    );
-    check(
-      offsets >= 2 && driven >= 3,
-      'retractions are extruder moves and beads drive the extruder: $offsets moves, $driven driven paths'
-    );
+    check(targets >= 2 && waits == 2,
+      'the job heats the bed and the hotend and waits for both: $targets targets, $waits waits');
+    check(offsets >= 2 && driven >= 3,
+      'retractions are extruder moves and beads drive the extruder: $offsets moves, $driven driven paths');
     var refusals = machine.binding.compiler.mergeRefusals;
     var budgetRefusals = machine.binding.compiler.mergeBudgetRefusals;
     var compiled = machine.binding.compiler.compile(motion, machine.start, Int64.ofInt(1));
     // Retractions are joint moves, which are never merged: not merging them is not a refusal.
-    check(
-      machine.binding.compiler.mergeRefusals == refusals,
-      'the tab keeps every merged plan: ${machine.binding.compiler.mergeRefusals - refusals} refused (${machine.binding.compiler.lastMergeRefusal})'
-    );
-    check(
-      machine.binding.compiler.mergeBudgetRefusals == budgetRefusals,
-      "Every tab section has a proven remaining merge budget"
-    );
+    check(machine.binding.compiler.mergeRefusals == refusals,
+      'the tab keeps every merged plan: ${machine.binding.compiler.mergeRefusals - refusals} refused (${machine.binding.compiler.lastMergeRefusal})');
+    check(machine.binding.compiler.mergeBudgetRefusals == budgetRefusals,
+      "Every tab section has a proven remaining merge budget");
     var extruder = machine.printer.extruderIndex, taken = 0.0;
     var shortest = 1e9, under = 0, total = 0, seconds = 0.0, plans = 0;
     var all:Array<Float> = [];
@@ -742,8 +679,7 @@ class PrintingBenchmark {
       }
     }
     all.sort(Reflect.compare);
-    Sys
-      .println('segments: $total in $plans plans over ${seconds} s, shortest ${shortest} ms, median ${all[all.length >> 1]} ms, 90th ${all[Std.int(all.length * 0.9)]} ms, $under under 1 ms');
+    Sys.println('segments: $total in $plans plans over ${seconds} s, shortest ${shortest} ms, median ${all[all.length >> 1]} ms, 90th ${all[Std.int(all.length * 0.9)]} ms, $under under 1 ms');
     for (block in compiled.blocks) for (plan in block.plans) {
       taken += plan.evaluate(plan.durationSeconds).positions[extruder] - plan.evaluate(0.0).positions[extruder];
     }
@@ -754,12 +690,9 @@ class PrintingBenchmark {
       case _:
     }
     var expected = machine.printer.radians(filament);
-    Sys
-      .println('extruder: the joint turns ${Math.round(taken * 1000) / 1000} rad for ${Math.round(expected * 1000) / 1000} rad of filament (${Math.round((taken / expected - 1) * 1e5) / 1e3} %)');
-    check(
-      Math.abs(taken / expected - 1.0) < 0.002,
-      'the extruder takes what the program lays: $taken against $expected rad'
-    );
+    Sys.println('extruder: the joint turns ${Math.round(taken * 1000) / 1000} rad for ${Math.round(expected * 1000) / 1000} rad of filament (${Math.round((taken / expected - 1) * 1e5) / 1e3} %)');
+    check(Math.abs(taken / expected - 1.0) < 0.002,
+      'the extruder takes what the program lays: $taken against $expected rad');
     // The app plans on the planner thread, through `forWorker`: a worker plans what the compiler itself plans, pressure
     // advance and shaping included (a worker once planned every print without its pressure advance).
     var workerCompiler = machine.binding.compiler.forWorker();
@@ -767,20 +700,16 @@ class PrintingBenchmark {
     check(workerCompiler.mergeBudgetRefusals == 0, "Worker retains every tab budget proof");
     var workerPlans = [for (block in worker.blocks) for (plan in block.plans) plan];
     var directPlans = [for (block in compiled.blocks) for (plan in block.plans) plan];
-    check(
-      workerPlans.length == directPlans.length,
-      'a worker makes the same plans: ${workerPlans.length} against ${directPlans.length}'
-    );
+    check(workerPlans.length == directPlans.length,
+      'a worker makes the same plans: ${workerPlans.length} against ${directPlans.length}');
     var differs = 0.0;
     for (index in 0...directPlans.length) {
       var direct = directPlans[index], fromWorker = workerPlans[index];
       differs = Math.max(differs, Math.abs(direct.durationSeconds - fromWorker.durationSeconds));
       for (step in 0...9) {
         var at = Math.min(direct.durationSeconds, fromWorker.durationSeconds) * step / 8;
-        differs = Math.max(
-          differs,
-          Math.abs(direct.evaluate(at).positions[extruder] - fromWorker.evaluate(at).positions[extruder])
-        );
+        differs = Math.max(differs,
+          Math.abs(direct.evaluate(at).positions[extruder] - fromWorker.evaluate(at).positions[extruder]));
       }
     }
     check(differs < 1e-9, 'a worker plans the extruder exactly as the compiler does: $differs');
@@ -810,7 +739,7 @@ class PrintingBenchmark {
    * every window without retaining a whole-program plan or timing history.
    */
   static function streamingProgram(machine:PrinterAxes,
-    settings:SlicerSettings, profile:PrinterProfile, scale:Int):motionkit.program.MotionProgram {
+      settings:SlicerSettings, profile:PrinterProfile, scale:Int):motionkit.program.MotionProgram {
     var gear = Sys.getEnv("PRINTING_BENCHMARK_ONLY") == "stream-gear";
     var part = gear ? new SpurGear(1.5, 40, 8).geometry() : TestParts.calibrationCube(20 * scale);
     var sliced = Slicer.slice(part, settings, profile, gear ? "stream-gear" : "stream-cube");
@@ -834,19 +763,15 @@ class PrintingBenchmark {
       var dt = machine.blueprint.fixedTimestepSeconds;
       var harness = new robotkit.runtime.SimulationHarness(dt);
       var runtime = harness.simulation.addRobot(machine.blueprint.runtime);
-      var robot = new robotkit.simulation.SimulatedRobot(
-        "stream-printer",
+      var robot = new robotkit.simulation.SimulatedRobot("stream-printer",
         runtime,
         machine.planning.name,
         [for (link in machine.planning.links) link.name],
-        [for (joint in machine.planning.joints) joint.name]
-      );
-      var motion = new motionkit.robot.ManipulatorMotion(
-        robot,
+        [for (joint in machine.planning.joints) joint.name]);
+      var motion = new motionkit.robot.ManipulatorMotion(robot,
         machine.binding.compiler,
         _ -> null,
-        () -> runtime.pollEvents()
-      );
+        () -> runtime.pollEvents());
       var tick = 0;
       // Match the planner's initial pose through the ordinary command path;
       // teleporting physics does not update the runtime's commanded setpoint.
@@ -854,46 +779,41 @@ class PrintingBenchmark {
       try {
         var homing = new motionkit.robot.MotionSystem(robot, machine.blueprint);
         homing.configureRuntimeHoming(runtime, () -> {}, harness.simulation.homingSides(0));
-        harness.step(Int64.ofInt(++ tick));
+        harness.step(Int64.ofInt(++tick));
         homing.home();
         while (homing.homingStatus() != "Complete" && tick < 60000) {
-          harness.step(Int64.ofInt(++ tick));
+          harness.step(Int64.ofInt(++tick));
           homing.update(dt);
         }
         if (homing.homingStatus() != "Complete") throw "Startup homing failed: " + homing.homingStatus();
         var referenced = runtime.snapshot();
-        var executionBinding = new ToolpathMotionBinding(
-          machine.binding.machine,
+        var executionBinding = new ToolpathMotionBinding(machine.binding.machine,
           machine.blueprint,
           referenced.modelRevision,
-          referenced.calibrationRevision
-        );
+          referenced.calibrationRevision);
         executionBinding.compiler.maximumPathPlanSeconds = machine.binding.compiler.maximumPathPlanSeconds;
-        motion = new motionkit.robot.ManipulatorMotion(
-          robot,
+        motion = new motionkit.robot.ManipulatorMotion(robot,
           executionBinding.compiler,
           _ -> null,
-          () -> runtime.pollEvents()
-        );
+          () -> runtime.pollEvents());
         var positionDeadline = tick + 10000;
-        motion.run(new motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(
-          motionkit.program.MoveTarget.JointTarget(machine.start),
+        motion.run(new motionkit.program
+          .MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(machine.start),
           new motionkit.MotionOptions(),
-          motionkit.program.Blend.ExactStop
-        )]));
+          motionkit.program.Blend.ExactStop)]));
         while (motion.running && tick < positionDeadline) {
           motion.update(dt);
-          harness.step(Int64.ofInt(++ tick));
+          harness.step(Int64.ofInt(++tick));
         }
         if (!motion.completed || motion.failure != null) throw "Startup positioning failed: " + motion.failure;
-        for (_ in 0...100) harness.step(Int64.ofInt(++ tick));
+        for (_ in 0...100) harness.step(Int64.ofInt(++tick));
         began = Sys.time();
         motion.run(program, false);
         while (firstMotion == null && Sys.time() - began < 30) {
           motion.update(dt);
           // Submission is the planning/executor latency; observed movement also includes runtime stepping.
           if (firstCommand == null && (@:privateAccess motion.startedPlans) > 0) firstCommand = Sys.time() - began;
-          harness.step(Int64.ofInt(++ tick));
+          harness.step(Int64.ofInt(++tick));
           if (motion.failure != null) throw motion.failure;
           var snapshot = robot.snapshot(), moved = false;
           if (firstAdmission == null
@@ -907,7 +827,7 @@ class PrintingBenchmark {
         motion.stop();
         while (motion.running && Sys.time() - began < 35) {
           motion.update(dt);
-          harness.step(Int64.ofInt(++ tick));
+          harness.step(Int64.ofInt(++tick));
         }
         if (motion.failure != null || motion.running) throw "Startup probe failed to stop cleanly: " + motion.failure;
         if (motion.shutdownPlanning() != 0) throw "Startup probe retained a planner worker";
@@ -921,8 +841,7 @@ class PrintingBenchmark {
     var sink = new StreamClockSink(), began = Sys.time(), cpu = Sys.cpuTime();
     var work = machine.binding.compiler.begin(program, machine.start, Int64.ofInt(1), 0, 1.0, sink);
     try {
-      while (work.step()) {
-      }
+      while (work.step()) {}
     } catch (error:Dynamic) {
       work.dispose();
       throw error;
@@ -949,8 +868,7 @@ class PrintingBenchmark {
     var machine = new PrinterAxes();
     for (axis in machine.blueprint.axes) Sys.println('  axis ${axis.id}: ${axis.lowerLimit} .. ${axis.upperLimit}');
     Sys.println('  joints: ${[for (joint in machine.planning.joints) joint.id].join(", ")}');
-    Sys
-      .println('printer axes: x ${Math.round(machine.speed[0] * 1e4) / 10} mm/s ${Math.round(machine.acceleration[0] * 100) / 100} m/s2, '
+    Sys.println('printer axes: x ${Math.round(machine.speed[0] * 1e4) / 10} mm/s ${Math.round(machine.acceleration[0] * 100) / 100} m/s2, '
       + 'y ${Math.round(machine.speed[1] * 1e4) / 10} mm/s ${Math.round(machine.acceleration[1] * 100) / 100} m/s2, '
       + 'z ${Math.round(machine.speed[2] * 1e4) / 10} mm/s ${Math.round(machine.acceleration[2] * 100) / 100} m/s2');
     var settings = new SlicerSettings();
@@ -965,16 +883,13 @@ class PrintingBenchmark {
       return;
     }
     if (only == "tab" || only == "cubes") {
-      var sliced = Slicer.slice(
-        only == "tab" ? TestParts.smallTab() : TestParts.calibrationCube(),
+      var sliced = Slicer.slice(only == "tab" ? TestParts.smallTab() : TestParts.calibrationCube(),
         settings,
         profile,
-        "tab"
-      );
+        "tab");
       var shaped = new PrinterAxes(0.04, true), plain = new PrinterAxes(0.04, false);
       var a = report0("tab plain", plain, sliced.program), b = report0("tab shaped", shaped, sliced.program);
-      Sys
-        .println('tab: ${Math.round(a.planned * 1000) / 1000} s plain with ${a.segments} segments (${Math.round(a.segments / a.planned)} a second), '
+      Sys.println('tab: ${Math.round(a.planned * 1000) / 1000} s plain with ${a.segments} segments (${Math.round(a.segments / a.planned)} a second), '
         + '${Math.round(b.planned * 1000) / 1000} s shaped with ${b.segments} (${Math.round(b.segments / b.planned)} a second); merge refusals ${plain.binding.compiler.mergeRefusals} (${plain.binding.compiler.lastMergeRefusal}) and ${shaped.binding.compiler.mergeRefusals} (${shaped.binding.compiler.lastMergeRefusal})');
       return;
     }
@@ -986,21 +901,17 @@ class PrintingBenchmark {
     function sliceNamed(name:String, part:cadkit.modeling.Part):camkit.additive.Slicer.SliceResult {
       var sliced = Slicer.slice(part, settings, profile, name);
       part.close();
-      if (dump != null) sys.io.File.saveContent(
-        '$dump/$name.gcode',
-        PrinterWriter.write(sliced.program, machine.controller, PrinterFlavour.Klipper)
-      );
+      if (dump != null) sys.io.File.saveContent('$dump/$name.gcode',
+        PrinterWriter.write(sliced.program, machine.controller, PrinterFlavour.Klipper));
       return sliced;
     }
     /** G-code written earlier (`PRINTING_BENCHMARK_DUMP`) stands in for slicing: `PRINTING_BENCHMARK_GCODE=file`. */
     var file = Sys.getEnv("PRINTING_BENCHMARK_GCODE");
     if (file != null) {
       var began = Sys.time();
-      var read = CncCompiler.compileDetailed(
-        sys.io.File.getContent(file),
+      var read = CncCompiler.compileDetailed(sys.io.File.getContent(file),
         machine.controller,
-        new toolpathkit.geometry.Point3(0.0, 0.0, 0.01)
-      );
+        new toolpathkit.geometry.Point3(0.0, 0.0, 0.01));
       for (item in read.diagnostics) if (item.severity
         == cnckit.CncDiagnostic.CncSeverity.Error) throw "G-code: " + item.message;
       report(file, machine, read.program, Sys.time() - began);
@@ -1022,8 +933,7 @@ class PrintingBenchmark {
       var read = CncCompiler.compileDetailed(text, machine.controller, new toolpathkit.geometry.Point3(0.0, 0.0, 0.01));
       for (item in read.diagnostics) if (item.severity
         == cnckit.CncDiagnostic.CncSeverity.Error) throw "G-code round trip: " + item.message;
-      Sys
-        .println('  G-code: ${text.split("\n").length} lines, read back in ${Math.round((Sys.time() - began) * 1000)} ms');
+      Sys.println('  G-code: ${text.split("\n").length} lines, read back in ${Math.round((Sys.time() - began) * 1000)} ms');
       report("test tower from G-code", machine, read.program, Sys.time() - began);
     }
   }

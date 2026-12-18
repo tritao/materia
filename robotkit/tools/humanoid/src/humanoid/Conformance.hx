@@ -54,21 +54,17 @@ class Conformance {
     var pose = args.length == 12 ? Pose.load(args[10], args[11]) : null;
 
     var start = reference[0];
-    var harness = new SimulationHarness(
-      period,
+    var harness = new SimulationHarness(period,
       substeps,
       SimulationSpace.MUJOCO,
-      {integrator: integrator, solverIterations: solverIterations, lineSearchIterations: lineSearchIterations}
-    );
+      {integrator: integrator, solverIterations: solverIterations, lineSearchIterations: lineSearchIterations});
     var simulation = harness.simulation;
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     // A leg pressed onto its compliant knee stop passes it slightly.
     blueprint.observedLimitTolerance = 0.05;
-    var runtime = simulation.addRobotAtPose(
-      blueprint,
+    var runtime = simulation.addRobotAtPose(blueprint,
       [start[1], start[2], start[3]],
-      [start[4], start[5], start[6], start[7]]
-    );
+      [start[4], start[5], start[6], start[7]]);
     harness.spawnPlane();
     if (pose != null) simulation.setJointPositions(0, pose.jointPositions(model));
 
@@ -89,14 +85,12 @@ class Conformance {
           // an actuator length of gear q, with ctrl clamped to the joint range.
           var limits = model.joints[joint].limits;
           var position = Math.min(limits.upper, Math.max(limits.lower, control / gear));
-          targets.push(JointTarget.servo(
-            joint,
+          targets.push(JointTarget.servo(joint,
             position,
             0.0,
             gear * gear * actuator.servoStiffness,
             gear * gear * actuator.servoDamping,
-            0.0
-          ));
+            0.0));
         } else {
           targets.push(JointTarget.effort(joint, gear * control));
         }

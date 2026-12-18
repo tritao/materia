@@ -55,17 +55,15 @@ class CamJob {
 		is where the spindle starts, before any tool length applies; it must be
 		clear of the work, since the first tool is loaded there.
 	**/
-  public function new(
-    safeZ:Float,
-    spindleRpm:Float,
-    ?initial:Point3,
-    blendTolerance:Float = 0.0,
-    arcTolerance:Float = 0.0,
-    spindleSpinUpSeconds:Float = 0.0,
-    initialRetract:Bool = false,
-    ?cutDirection:CamCutDirection,
-    approachClearance:Float = 0.001
-  ) {
+  public function new(safeZ:Float,
+      spindleRpm:Float,
+      ?initial:Point3,
+      blendTolerance:Float = 0.0,
+      arcTolerance:Float = 0.0,
+      spindleSpinUpSeconds:Float = 0.0,
+      initialRetract:Bool = false,
+      ?cutDirection:CamCutDirection,
+      approachClearance:Float = 0.001) {
     if (!Math.isFinite(safeZ)
       || !Math.isFinite(spindleRpm) || spindleRpm <= 0.0) throw "CAM needs finite safe Z and positive spindle RPM";
     if (!Math.isFinite(blendTolerance)
@@ -93,13 +91,11 @@ class CamJob {
   }
 
   /** Sheet profile with explicit tabs, optional onion/skin pass, tangent leads and profile ramps. */
-  public function sheetProfile(
-    contour:CamContour,
-    tool:Tool,
-    bottom:Float,
-    feed:Float,
-    settings:camkit.CamSheetProfile.CamSheetProfileSettings
-  ):CamJob {
+  public function sheetProfile(contour:CamContour,
+      tool:Tool,
+      bottom:Float,
+      feed:Float,
+      settings:camkit.CamSheetProfile.CamSheetProfileSettings):CamJob {
     require(contour, tool, bottom, feed);
     if (settings == null) throw "Sheet profile settings are required";
     var plan = CamSheetProfile.plan(contour, tool, settings);
@@ -126,12 +122,10 @@ class CamJob {
       if (leadIn != null) feedGeometry(leadIn, feed, span);
       for (g in pass) sheetGeometry(g, feed, entryFeed, span);
       // A ramp descends over its first run; finish the entire perimeter at this level.
-      if (plan.rampLength > 0) for (g in CamSheetProfile.pass(plan, level, level, bottom, false)) sheetGeometry(
-        g,
+      if (plan.rampLength > 0) for (g in CamSheetProfile.pass(plan, level, level, bottom, false)) sheetGeometry(g,
         feed,
         entryFeed,
-        span
-      );
+        span);
       if (plan.leadRadius > 0) feedGeometry(CamSheetProfile.lead(plan, level, direction, true), feed, span);
       rapid(new Point3(current.x, current.y, safeZ), span);
     }
@@ -147,28 +141,24 @@ class CamJob {
         false;
     };
     var kind = b.z < a.z - 1e-12 ? (vertical ? MoveKind.Plunge : MoveKind.Ramp) : MoveKind.Cut;
-    ops.push(ToolpathOp.Move(
-      kind,
+    ops.push(ToolpathOp.Move(kind,
       g,
       vertical ? plungeFeed : feed,
       Math.abs(a.z - b.z) > 1e-12 ? 0 : blendTolerance,
-      span
-    ));
+      span));
     current = b;
   }
 
   /** Bidirectional raster surfacing of the declared rectangle; cutter centres reach every edge. */
-  public function surface(
-    low:Point3,
-    high:Point3,
-    tool:Tool,
-    depth:Float,
-    feed:Float,
-    stepOver:Float,
-    stepDown:Float = 0.002,
-    ?plungeFeed:Float,
-    ?featureRef:String
-  ):CamJob {
+  public function surface(low:Point3,
+      high:Point3,
+      tool:Tool,
+      depth:Float,
+      feed:Float,
+      stepOver:Float,
+      stepDown:Float = 0.002,
+      ?plungeFeed:Float,
+      ?featureRef:String):CamJob {
     if (low == null || high == null || high.x <= low.x
       || high.y <= low.y || Math.abs(low.z - high.z) > 1e-10 || !Math.isFinite(depth) || depth >= low.z
       || !Math.isFinite(feed) || feed <= 0 || !Math.isFinite(stepOver) || stepOver <= 0 || tool == null
@@ -182,7 +172,9 @@ class CamJob {
     selectTool(tool, span);
     for (i in 0...levels.length) {
       var level = levels[i],
-        prior = i == 0 ? low.z : levels[i - 1], left = low.x - tool.diameter / 2, right = high.x + tool.diameter / 2;
+        prior = i == 0 ? low.z : levels[i - 1],
+        left = low.x - tool.diameter / 2,
+        right = high.x + tool.diameter / 2;
       rapidToSafeXY(left, low.y, span);
       rapid(new Point3(left, low.y, Math.min(safeZ, prior + approachClearance)), span);
       feedTo(new Point3(left, low.y, level), entryFeed, span);
@@ -197,18 +189,16 @@ class CamJob {
   }
 
   /** Offset closed profile; `outside` and `inside` use the cutter radius. */
-  public function profile(
-    contour:CamContour,
-    tool:Tool,
-    depth:Float,
-    feed:Float,
-    ?side:String = "outside",
-    ?stepDown:Float = 0.002,
-    ?plungeFeed:Null<Float>,
-    ?featureRef:String,
-    ?startDepth:Float,
-    ?contactHeight:Float
-  ):CamJob {
+  public function profile(contour:CamContour,
+      tool:Tool,
+      depth:Float,
+      feed:Float,
+      ?side:String = "outside",
+      ?stepDown:Float = 0.002,
+      ?plungeFeed:Null<Float>,
+      ?featureRef:String,
+      ?startDepth:Float,
+      ?contactHeight:Float):CamJob {
     require(contour, tool, depth, feed);
     var radius = tool.diameter * 0.5;
     if (contactHeight != null) {
@@ -230,11 +220,9 @@ class CamJob {
     if (side != "outside" && side != "inside" && side != "on") throw 'Unknown CAM profile side "$side"';
     var levels = depthLevels(startDepth == null ? contour.z : startDepth, depth, stepDown);
     if (side != "on") offsetPath(contour, radius, levels[0], side == "outside");
-    var reliefs = side == "on" ? new Array<Point3>() : CamExactBoundary.reliefCenters(
-      contour,
+    var reliefs = side == "on" ? new Array<Point3>() : CamExactBoundary.reliefCenters(contour,
       radius,
-      side == "outside"
-    );
+      side == "outside");
     var span = nextSpan(featureRef);
     selectTool(tool, span);
     for (index in 0...levels.length) {
@@ -248,16 +236,14 @@ class CamJob {
   }
 
   /** Profile a planar CAD face, completing each hole before releasing its outer edge. */
-  public function profileFace(
-    face:Face,
-    tool:Tool,
-    depth:Float,
-    feed:Float,
-    ?stepDown:Float = 0.002,
-    ?unit:String = "mm",
-    ?chordToleranceMetres:Float = 0.00005,
-    ?plungeFeed:Null<Float>
-  ):CamJob {
+  public function profileFace(face:Face,
+      tool:Tool,
+      depth:Float,
+      feed:Float,
+      ?stepDown:Float = 0.002,
+      ?unit:String = "mm",
+      ?chordToleranceMetres:Float = 0.00005,
+      ?plungeFeed:Null<Float>):CamJob {
     var boundaries = CamContour.fromFaceBoundaries(face, unit, chordToleranceMetres);
     var outer = boundaries[0];
     require(outer, tool, depth, feed);
@@ -269,31 +255,27 @@ class CamJob {
       depthLevels(boundaries[i].z, depth, stepDown);
       offsetPath(boundaries[i], tool.diameter * 0.5, depth, false);
     }
-    for (i in 1...boundaries.length) profile(
-      boundaries[i],
+    for (i in 1...boundaries.length) profile(boundaries[i],
       tool,
       depth,
       feed,
       "inside",
       stepDown,
       plungeFeed,
-      faceRef(face)
-    );
+      faceRef(face));
     profile(outer, tool, depth, feed, "outside", stepDown, plungeFeed, faceRef(face));
     return this;
   }
 
   /** Clear a pocket with a separate plunge feed and ramps where spans allow. */
-  public function pocket(
-    contour:CamContour,
-    tool:Tool,
-    depth:Float,
-    feed:Float,
-    stepOver:Float,
-    ?stepDown:Float = 0.002,
-    ?plungeFeed:Null<Float>,
-    ?featureRef:String
-  ):CamJob {
+  public function pocket(contour:CamContour,
+      tool:Tool,
+      depth:Float,
+      feed:Float,
+      stepOver:Float,
+      ?stepDown:Float = 0.002,
+      ?plungeFeed:Null<Float>,
+      ?featureRef:String):CamJob {
     require(contour, tool, depth, feed);
     if (!Math.isFinite(stepOver) || stepOver <= 0.0
       || stepOver > tool.diameter) throw "CAM pocket step-over must be positive and no larger than tool diameter";
@@ -350,20 +332,17 @@ class CamJob {
   }
 
   /** Clear a face around its internal islands, then finish every boundary. */
-  public function pocketFace(
-    face:Face,
-    tool:Tool,
-    depth:Float,
-    feed:Float,
-    stepOver:Float,
-    ?stepDown:Float = 0.002,
-    ?unit:String = "mm",
-    ?chordToleranceMetres:Float = 0.00005,
-    ?plungeFeed:Null<Float>
-  ):CamJob {
+  public function pocketFace(face:Face,
+      tool:Tool,
+      depth:Float,
+      feed:Float,
+      stepOver:Float,
+      ?stepDown:Float = 0.002,
+      ?unit:String = "mm",
+      ?chordToleranceMetres:Float = 0.00005,
+      ?plungeFeed:Null<Float>):CamJob {
     var boundaries = CamContour.fromFaceBoundaries(face, unit, chordToleranceMetres);
-    return pocketContours(
-      boundaries[0],
+    return pocketContours(boundaries[0],
       boundaries.slice(1),
       tool,
       depth,
@@ -371,24 +350,21 @@ class CamJob {
       stepOver,
       stepDown,
       plungeFeed,
-      faceRef(face)
-    );
+      faceRef(face));
   }
 
   /** Clear explicit contour space while keeping its islands. All coordinates
 	 * are metres in one XY work plane; setup/stock validation remains with Setup.
 	 */
-  public function pocketContours(
-    outer:CamContour,
-    islands:Array<CamContour>,
-    tool:Tool,
-    depth:Float,
-    feed:Float,
-    stepOver:Float,
-    stepDown:Float = 0.002,
-    ?plungeFeed:Null<Float>,
-    ?featureRef:String
-  ):CamJob {
+  public function pocketContours(outer:CamContour,
+      islands:Array<CamContour>,
+      tool:Tool,
+      depth:Float,
+      feed:Float,
+      stepOver:Float,
+      stepDown:Float = 0.002,
+      ?plungeFeed:Null<Float>,
+      ?featureRef:String):CamJob {
     if (islands == null) throw "CAM pocket needs an island contour list";
     if (islands.length == 0) return pocket(outer, tool, depth, feed, stepOver, stepDown, plungeFeed, featureRef);
     require(outer, tool, depth, feed);
@@ -407,12 +383,10 @@ class CamJob {
       GeometryOffset.validateProfile(island.vertices, outerPath, radius, false);
       var islandPath = offsetPath(island, radius, levels[0], true);
       GeometryOffset.validateProfile(outer.vertices, islandPath, radius, true);
-      for (other in islands) if (other != island) GeometryOffset.validateProfile(
-        other.vertices,
+      for (other in islands) if (other != island) GeometryOffset.validateProfile(other.vertices,
         islandPath,
         radius,
-        false
-      );
+        false);
     }
     var span = nextSpan(featureRef);
     selectTool(tool, span);
@@ -426,18 +400,16 @@ class CamJob {
     return this;
   }
 
-  function cutPocketPasses(
-    passes:Array<{y:Float, left:Float, right:Float}>,
-    level:Float,
-    prior:Float,
-    surface:Float,
-    feed:Float,
-    plungeFeed:Float,
-    span:Provenance,
-    contour:CamContour,
-    islands:Array<CamContour>,
-    radius:Float
-  ):Void {
+  function cutPocketPasses(passes:Array<{y:Float, left:Float, right:Float}>,
+      level:Float,
+      prior:Float,
+      surface:Float,
+      feed:Float,
+      plungeFeed:Float,
+      span:Provenance,
+      contour:CamContour,
+      islands:Array<CamContour>,
+      radius:Float):Void {
     var first = true;
     for (pass in passes) {
       var forward = cutDirection != CamCutDirection.Conventional;
@@ -456,15 +428,13 @@ class CamJob {
     rapid(new Point3(current.x, current.y, safeZ), span);
   }
 
-  function cutPocketRing(
-    contour:CamContour,
-    level:Float,
-    prior:Float,
-    surface:Float,
-    feed:Float,
-    plungeFeed:Float,
-    span:Provenance
-  ):Void {
+  function cutPocketRing(contour:CamContour,
+      level:Float,
+      prior:Float,
+      surface:Float,
+      feed:Float,
+      plungeFeed:Float,
+      span:Provenance):Void {
     if (cutDirection != null && ((contour.signedArea > 0) != (cutDirection == CamCutDirection.Climb))) {
       var reversed = contour.vertices.copy();
       reversed.reverse();
@@ -481,16 +451,14 @@ class CamJob {
     rapid(new Point3(start.x, start.y, safeZ), span);
   }
 
-  function cutPocketBoundary(
-    contour:CamContour,
-    radius:Float,
-    level:Float,
-    prior:Float,
-    feed:Float,
-    plungeFeed:Float,
-    span:Provenance,
-    outside:Bool
-  ):Void {
+  function cutPocketBoundary(contour:CamContour,
+      radius:Float,
+      level:Float,
+      prior:Float,
+      feed:Float,
+      plungeFeed:Float,
+      span:Provenance,
+      outside:Bool):Void {
     var path = offsetPath(contour, radius, level, outside);
     var start = GeometryTools.pointAt(path[0], 0.0);
     // A chord across an arc can enter the retained island. Only a straight
@@ -507,16 +475,14 @@ class CamJob {
   }
 
   /** Approach above stock, then ramp and retrace or plunge at its own feed. */
-  function enterPocket(
-    start:Point3,
-    firstEnd:Point3,
-    prior:Float,
-    surface:Float,
-    feed:Float,
-    plungeFeed:Float,
-    span:Provenance,
-    localLink:Bool = false
-  ):Void {
+  function enterPocket(start:Point3,
+      firstEnd:Point3,
+      prior:Float,
+      surface:Float,
+      feed:Float,
+      plungeFeed:Float,
+      span:Provenance,
+      localLink:Bool = false):Void {
     if (!localLink) rapidToSafeXY(start.x, start.y, span);
     rapid(new Point3(start.x, start.y, Math.min(safeZ, prior + approachClearance)), span);
     feedTo(new Point3(start.x, start.y, prior), plungeFeed, span);
@@ -557,15 +523,13 @@ class CamJob {
   }
 
   /** Expand hole centres into safe rapid, feed, and retract moves. */
-  public function drill(
-    holes:Array<Point3>,
-    tool:Tool,
-    depth:Float,
-    retractZ:Float,
-    feed:Float,
-    ?featureRef:String,
-    peckDepth:Float = 0
-  ):CamJob {
+  public function drill(holes:Array<Point3>,
+      tool:Tool,
+      depth:Float,
+      retractZ:Float,
+      feed:Float,
+      ?featureRef:String,
+      peckDepth:Float = 0):CamJob {
     if (holes == null || holes.length == 0 || tool == null || !Math.isFinite(depth) || !Math.isFinite(retractZ)
       || !Math.isFinite(feed) || feed <= 0.0) throw "CAM drill needs holes, tool, depth, retract and feed";
     for (hole in holes) {
@@ -626,16 +590,14 @@ class CamJob {
     rapid(new Point3(first.x, first.y, safeZ), span);
   }
 
-  function cutOffset(
-    contour:CamContour,
-    radius:Float,
-    depth:Float,
-    feed:Float,
-    plungeFeed:Float,
-    span:Provenance,
-    outside:Bool,
-    prior:Float
-  ):Void {
+  function cutOffset(contour:CamContour,
+      radius:Float,
+      depth:Float,
+      feed:Float,
+      plungeFeed:Float,
+      span:Provenance,
+      outside:Bool,
+      prior:Float):Void {
     var path = offsetPath(contour, radius, depth, outside);
     if (path.length == 0) return;
     var first = toolpathkit.geometry.GeometryTools.pointAt(path[0], 0.0);
@@ -648,12 +610,10 @@ class CamJob {
 
   function offsetPath(contour:CamContour, radius:Float, depth:Float, outside:Bool):Array<PathGeometry> {
     var path = contour.exactBoundary == null ? GeometryOffset.profile(contour.vertices,
-      radius, depth, outside) : CamExactBoundary.offset(
-        contour,
-        radius,
-        depth,
-        outside
-      );
+      radius, depth, outside) : CamExactBoundary.offset(contour,
+      radius,
+      depth,
+      outside);
     return orientPath(path, outside);
   }
 
@@ -710,13 +670,11 @@ class CamJob {
       var kind = MoveKind.Cut;
       if (target.z < current.z - 1e-12) kind = Math.abs(target.x - current.x) <= 1e-12
         && Math.abs(target.y - current.y) <= 1e-12 ? MoveKind.Plunge : MoveKind.Ramp;
-      ops.push(ToolpathOp.Move(
-        kind,
+      ops.push(ToolpathOp.Move(kind,
         PathGeometry.Line(current, target),
         speed,
         kind == MoveKind.Cut ? blendTolerance : 0.0,
-        span
-      ));
+        span));
     }
     current = target;
   }
@@ -777,7 +735,7 @@ class CamJob {
 
   static function faceRef(face:Face):Null<String> return face.index < 0 ? null : 'face:${face.index}';
 
-  function nextSpan(?featureRef:String):Provenance return Provenance.cam(++ operationNumber, featureRef);
+  function nextSpan(?featureRef:String):Provenance return Provenance.cam(++operationNumber, featureRef);
 
   function checkReach(tool:Tool, depth:Float):Void {
     if (tool.fluteLength != null && depth > tool.fluteLength + 1e-10) throw "CAM depth exceeds flute length";

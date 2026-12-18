@@ -40,7 +40,8 @@ class WeldSeamChecks {
   }
 
   static function between(seams:Array<WeldSeam>,
-    a:String, b:String):Array<WeldSeam> return [for (seam in seams) if (seam.a.member == a && seam.b.member == b) seam];
+      a:String,
+      b:String):Array<WeldSeam> return [for (seam in seams) if (seam.a.member == a && seam.b.member == b) seam];
 
   /** The plate and upright make two fillet seams along the upright's long sides, whose frames bisect the T at 45 degrees. */
   static function checkTJoint(seams:Array<WeldSeam>):Void {
@@ -192,10 +193,8 @@ class WeldSeamChecks {
     if (lap.length
       != 4) throw 'A plate lying on a plate should have a seam along each of its four edges, got ${lap.length}';
     for (seam in lap) if (seam.joint != JointType.Lap) throw 'Seam ${seam.name()} should be a lap, not ${seam.joint}';
-    var butt = find(
-      Part.box(100, 50, 10).translated(new Vector(-50, 0, 0)),
-      Part.box(100, 50, 10).translated(new Vector(50, 0, 0))
-    );
+    var butt = find(Part.box(100, 50, 10).translated(new Vector(-50, 0, 0)),
+      Part.box(100, 50, 10).translated(new Vector(50, 0, 0)));
     if (butt.length != 4) throw 'Two plates butted edge to edge should have four seams, got ${butt.length}';
     for (seam in butt) {
       if (seam.joint != JointType.Butt) throw 'Seam ${seam.name()} should be a butt, not ${seam.joint}';

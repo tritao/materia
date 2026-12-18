@@ -28,12 +28,10 @@ class AxisKinematics implements KinematicsSolver {
   final couplingRatios:Array<Float> = [];
   final couplingOffsets:Array<Float> = [];
 
-  public function new(
-    blueprint:MotionSystemBlueprint,
-    ?xAxisId:String = "x",
-    ?yAxisId:String = "y",
-    ?zAxisId:String = "z"
-  ) {
+  public function new(blueprint:MotionSystemBlueprint,
+      ?xAxisId:String = "x",
+      ?yAxisId:String = "y",
+      ?zAxisId:String = "z") {
     if (blueprint == null) throw "Axis kinematics needs a motion-system blueprint";
     this.blueprint = blueprint;
     var names = [for (joint in blueprint.model.joints) joint.name];
@@ -102,8 +100,7 @@ class AxisKinematics implements KinematicsSolver {
       along[axis] = 1.0;
       var moved = placed(along);
       [for (joint in 0...count) moved[joint] - origin[joint]];
-    }
-    ];
+    }];
     return affine = new AffineJointMap(origin, columns);
   }
 
@@ -113,14 +110,12 @@ class AxisKinematics implements KinematicsSolver {
   }
 
   public function solvePose(target:Pose3,
-    seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
+      seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     if (target == null || tolerance == null) throw "Axis IK needs a pose and tolerance";
     requireJoints(seed);
-    if (ToolFreedom.orientationError(
-      new Pose3(0, 0, 0),
+    if (ToolFreedom.orientationError(new Pose3(0, 0, 0),
       target,
-      freedom == null ? OrientationPolicy.Interpolated : freedom
-    ) > tolerance.orientation) return null;
+      freedom == null ? OrientationPolicy.Interpolated : freedom) > tolerance.orientation) return null;
     var logical = [target.x, target.y, target.z];
     var axes = [x, y, z];
     var result = seed.copy();
@@ -153,7 +148,7 @@ class AxisKinematics implements KinematicsSolver {
   public function solvePath(request:PathRequest):Array<Null<Array<Float>>> return request.followPointByPoint(this);
 
   public function sampleCandidates(target:Pose3,
-    maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> {
+      maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> {
     if (maxCount < 0) throw "Axis IK candidate count must be non-negative";
     if (maxCount == 0) return [];
     var solution = solvePose(target, home, tolerance, freedom);
@@ -163,12 +158,10 @@ class AxisKinematics implements KinematicsSolver {
   /** Nothing here changes once built. */
   public function fork():KinematicsSolver return this;
 
-  public function solveDifferential(
-    q:Array<Float>,
-    twist:Twist6,
-    ?redundancyRate:Array<Float>,
-    ?freedom:OrientationPolicy
-  ):Null<Array<Float>> {
+  public function solveDifferential(q:Array<Float>,
+      twist:Twist6,
+      ?redundancyRate:Array<Float>,
+      ?freedom:OrientationPolicy):Null<Array<Float>> {
     requireJoints(q);
     if (twist == null) throw "Axis differential IK needs a tool twist";
     var asked = twist.toArray();

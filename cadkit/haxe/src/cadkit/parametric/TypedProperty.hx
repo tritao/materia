@@ -34,28 +34,22 @@ class TypedProperty {
     this.value = validateAndNormalize(type, value, unit, tokenDomain);
   }
 
-  public static function boolean(name:String, value:Bool):TypedProperty return new TypedProperty(
-    name,
+  public static function boolean(name:String, value:Bool):TypedProperty return new TypedProperty(name,
     TypeBoolean,
-    value
-  );
+    value);
 
-  public static function integer(name:String, value:Int):TypedProperty return new TypedProperty(
-    name,
+  public static function integer(name:String, value:Int):TypedProperty return new TypedProperty(name,
     TypeInteger,
-    value
-  );
+    value);
 
   public static function text(name:String, value:String):TypedProperty return new TypedProperty(name, TypeText, value);
 
   /** A token is a string whose allowed values are defined by an optional external domain schema. */
-  public static function token(name:String, value:String, ?domain:String):TypedProperty return new TypedProperty(
-    name,
+  public static function token(name:String, value:String, ?domain:String):TypedProperty return new TypedProperty(name,
     TypeToken,
     value,
     null,
-    domain
-  );
+    domain);
 
   public static function quantity(name:String, kind:String, value:Float, unit:String):TypedProperty {
     QuantityKind.validate(kind);
@@ -64,59 +58,42 @@ class TypedProperty {
   }
 
   public static function elementReference(name:String,
-    reference:ElementReference):TypedProperty return new TypedProperty(
-      name,
-      TypeElementReference,
-      PersistentReference.element(reference)
-    );
+      reference:ElementReference):TypedProperty return new TypedProperty(name,
+    TypeElementReference,
+    PersistentReference.element(reference));
 
   public static function definitionReference(name:String,
-    reference:PersistentReference):TypedProperty return new TypedProperty(
-      name,
-      TypeDefinitionReference,
-      reference
-    );
+      reference:PersistentReference):TypedProperty return new TypedProperty(name,
+    TypeDefinitionReference,
+    reference);
 
   public static function featureReference(name:String,
-    reference:PersistentReference):TypedProperty return new TypedProperty(
-      name,
-      TypeFeatureReference,
-      reference
-    );
+      reference:PersistentReference):TypedProperty return new TypedProperty(name,
+    TypeFeatureReference,
+    reference);
 
-  public static function placement(name:String, value:Placement):TypedProperty return new TypedProperty(
-    name,
+  public static function placement(name:String, value:Placement):TypedProperty return new TypedProperty(name,
     TypePlacement,
-    value
-  );
+    value);
 
   public function sameValue(other:Null<TypedProperty>):Bool {
     if (other == null || name != other.name
-      || type != other.type || unit != other.unit || tokenDomain != other.tokenDomain || !dynamicEquals(
-        metadata,
-        other.metadata
-      )) return false;
+      || type != other.type || unit != other.unit || tokenDomain != other.tokenDomain || !dynamicEquals(metadata,
+      other.metadata)) return false;
     if (Std.isOfType(value, PersistentReference)) return cast(value, PersistentReference).equals(cast other.value);
     if (Std.isOfType(value, Placement)) return placementEquals(cast value, cast other.value);
     if (value == null || other.value == null || Std.isOfType(value,
-      String) || Std.isOfType(value, Bool) || Std.isOfType(
-        value,
-        Int
-      ) || Std.isOfType(
-        value,
-        Float
-      )) return value == other.value;
+      String) || Std.isOfType(value, Bool) || Std.isOfType(value,
+      Int) || Std.isOfType(value,
+      Float)) return value == other.value;
     return haxe.Json.stringify(value) == haxe.Json.stringify(other.value);
   }
 
   private static function dynamicEquals(first:Dynamic, second:Dynamic):Bool {
-    if (first == null || second == null || Std.isOfType(first, String) || Std.isOfType(first, Bool) || Std.isOfType(
-      first,
-      Int
-    ) || Std.isOfType(
-      first,
-      Float
-    )) return first == second;
+    if (first == null || second == null || Std.isOfType(first, String) || Std.isOfType(first, Bool)
+      || Std.isOfType(first,
+      Int) || Std.isOfType(first,
+      Float)) return first == second;
     return haxe.Json.stringify(first) == haxe.Json.stringify(second);
   }
 
@@ -124,17 +101,15 @@ class TypedProperty {
     if (second == null) return false;
     var a = first.location.plane;
     var b = second.location.plane;
-    return vectorEquals(a.origin, b.origin) && vectorEquals(a.xDirection, b.xDirection) && vectorEquals(
-      a.normal,
-      b.normal
-    );
+    return vectorEquals(a.origin, b.origin) && vectorEquals(a.xDirection, b.xDirection) && vectorEquals(a.normal,
+      b.normal);
   }
 
   private static function vectorEquals(first:cadkit.modeling.Vector,
-    second:cadkit.modeling.Vector):Bool return first.x == second.x && first.y == second.y && first.z == second.z;
+      second:cadkit.modeling.Vector):Bool return first.x == second.x && first.y == second.y && first.z == second.z;
 
   private static function validateAndNormalize(type:String,
-    value:Dynamic, unit:Null<String>, tokenDomain:Null<String>):Dynamic {
+      value:Dynamic, unit:Null<String>, tokenDomain:Null<String>):Dynamic {
     return switch type {
       case TypeBoolean:
         if (!Std.isOfType(value, Bool)) throw new ParametricError("boolean property value must be a bool");

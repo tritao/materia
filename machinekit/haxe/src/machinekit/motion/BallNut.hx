@@ -18,28 +18,24 @@ class BallNut extends LeadScrewNut {
   public static inline final GREASE_FITTING_TIP = 27.0;
 
   public function new(preloaded:Bool = true) {
-    super(
-      BallScrew.race(),
+    super(BallScrew.race(),
       6,
       true,
       preloaded ? PreloadedBallNut : BallNut,
       {
-        bodyDiameter : 28,
-        bodyLength : 35,
-        flangeDiameter : 48,
-        flangeThickness : 10,
-        boltCircleDiameter : 38,
-        mountScrew : "M5"
-      }
-    );
+        bodyDiameter: 28,
+        bodyLength: 35,
+        flangeDiameter: 48,
+        flangeThickness: 10,
+        boltCircleDiameter: 38,
+        mountScrew: "M5"
+      });
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.preloaded = preloaded;
     setMaterial("steel");
-    addConnector(
-      "lubricator",
+    addConnector("lubricator",
       Mount,
-      AssemblyFrames.alongY(0, flangeDiameter / 2, bodyLength + flangeThickness / 2, 0, 1, 0)
-    );
+      AssemblyFrames.alongY(0, flangeDiameter / 2, bodyLength + flangeThickness / 2, 0, 1, 0));
     var holes:Array<machinekit.design.DesignInterfaces.HoleInterface> = [], i = 0;
     for (p in boltPattern()) holes.push({
       id: 'flange${i++}',
@@ -52,31 +48,29 @@ class BallNut extends LeadScrewNut {
       counterbore: null,
       approach: null
     });
-    addFacet(new machinekit.design.DesignInterfaces(
-      holes,
+    addFacet(new machinekit.design.DesignInterfaces(holes,
       [{
         id: "grease",
         kind: LubricationPort,
-        frame: AssemblyFrames.fromRotationMatrix(
-          0,
+        frame: AssemblyFrames.fromRotationMatrix(0,
           flangeDiameter / 2,
           bodyLength + flangeThickness / 2,
-          [1, 0, 0, 0, 0, 1, 0, -1, 0]
-        )
+          [1, 0, 0, 0, 0, 1, 0, -1, 0])
       }],
-      []
-    ));
+      []));
   }
 
   /** Assumed exterior details; bore, flange face and bolt pattern retain their catalog datums. */
   /** The nut's furthest reach from the screw axis (mm), on its +Y side: the flange's rim or the grease fitting's tip. */
   public function radialReach():Float return Math.max(flangeDiameter / 2, GREASE_FITTING_TIP);
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var nut = super.record(b, detail), z = bodyLength + flangeThickness / 2;
     if (nut == null) throw "A ball nut records its lead-screw nut";
     var up = Vector.Z(), across = Vector.Y();
-    function post(r:Float, z0:Float, z1:Float):cadkit.parametric.Feature return b.cylinderAlong(new Vector(0, 0, 0), up, r, z0, z1);
+    function post(r:Float, z0:Float, z1:Float):cadkit.parametric.Feature return b.cylinderAlong(new Vector(0, 0, 0), up,
+      r, z0, z1);
     function ring(outer:Float, inner:Float, z0:Float, z1:Float, slack:Float):cadkit.parametric.Feature
       return b.cutAll(post(outer, z0, z1), [post(inner, z0 - slack, z1 + slack)], ["inside"]);
     // Radial fitting on the flange between the two upper mounting holes.
@@ -108,11 +102,10 @@ class BallNut extends LeadScrewNut {
 
   static final ballRecipe = new machinekit.cache.Once<ComponentType>();
   public static function ballRecipeType():ComponentType {
-    return ballRecipe.get(() -> new ComponentType(
-      "machinekit.motion.ball-nut",
+    return ballRecipe.get(() -> new ComponentType("machinekit.motion.ball-nut",
       [ComponentRecipeSupport.flag("preloaded", true)],
-      v -> new BallNut(v.boolean("preloaded"))
-    ).numbered(v -> v.boolean("preloaded") ? "SFU1605-NUT-PRELOAD" : "SFU1605-NUT-NO-PRELOAD")
+      v -> new BallNut(v.boolean("preloaded"))).numbered(v -> v.boolean("preloaded")
+      ? "SFU1605-NUT-PRELOAD" : "SFU1605-NUT-NO-PRELOAD")
       .procured(_ -> Buy(null, null, null)).requiring(v -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("screwDiameter", "mm", null, null, 16),
         machinekit.component.Procurement.ProcurementCodec.requirement("lead", "mm", null, null, 5),
@@ -121,8 +114,6 @@ class BallNut extends LeadScrewNut {
   }
   override public function componentType():Null<ComponentType> return ballRecipeType();
   override public function values():ComponentValues return new ComponentValues().setBoolean("preloaded",
-    preloaded).setToken(
-      "material",
-      materialSpec()
-    );
+    preloaded).setToken("material",
+    materialSpec());
 }

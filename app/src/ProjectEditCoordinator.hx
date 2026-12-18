@@ -13,15 +13,13 @@ class ProjectEditCoordinator {
   }
 
   public function apply(label:String,
-    redo:Void -> Void, undo:Void -> Void, ?estimatedRetainedBytes:Int):Bool return document.apply(new EditOperation(
-      label,
-      redo,
-      undo,
-      null,
-      null,
-      null,
-      estimatedRetainedBytes == null ? 256 : estimatedRetainedBytes
-    ));
+      redo:Void->Void, undo:Void->Void, ?estimatedRetainedBytes:Int):Bool return document.apply(new EditOperation(label,
+    redo,
+    undo,
+    null,
+    null,
+    null,
+    estimatedRetainedBytes == null ? 256 : estimatedRetainedBytes));
 
   /** Runs a sequence as one history entry and compensates if any component fails. */
   public function applyCompound(label:String, steps:Array<EditOperation>):Bool {

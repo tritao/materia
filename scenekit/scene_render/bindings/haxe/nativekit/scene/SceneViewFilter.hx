@@ -13,8 +13,7 @@ class SceneViewFilter {
   final materialValues:Array<Material> = [];
   final isolatedSources:Array<haxe.Int64> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   public function setSourceVisibility(source:haxe.Int64, visible:Bool):SceneViewFilter {
     for (index in 0...visibilitySources.length) {
@@ -88,10 +87,8 @@ class SceneViewFilter {
   /** Applies the source rules directly to a reusable view. */
   public function applyTo(view:SceneView):SceneView {
     view.clearSourceFilter();
-    for (index in 0...visibilitySources.length) view.setSourceVisibility(
-      visibilitySources[index],
-      visibilityValues[index]
-    );
+    for (index in 0...visibilitySources.length) view.setSourceVisibility(visibilitySources[index],
+      visibilityValues[index]);
     for (index in 0...materialSources.length) view.setSourceMaterial(materialSources[index], materialValues[index]);
     for (source in isolatedSources) view.setIsolatedSource(source, true);
     return view;
@@ -99,10 +96,8 @@ class SceneViewFilter {
 
   /** Applies declarative source rules to a view policy. */
   public function apply(snapshot:SceneSnapshot, policy:SceneViewPolicy):SceneViewPolicy {
-    for (index in 0...visibilitySources.length) policy.setSourceVisibility(
-      visibilitySources[index],
-      visibilityValues[index]
-    );
+    for (index in 0...visibilitySources.length) policy.setSourceVisibility(visibilitySources[index],
+      visibilityValues[index]);
     for (index in 0...materialSources.length) policy.setSourceMaterial(materialSources[index], materialValues[index]);
     policy.isolateSources(isolatedSources);
     return policy;

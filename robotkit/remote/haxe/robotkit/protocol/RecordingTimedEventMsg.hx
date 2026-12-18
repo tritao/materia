@@ -7,6 +7,5 @@ package robotkit.protocol;
   @:id(3) public var value:RecordingProcessValueMsg;
   @:id(4) public var holdPolicy:Int;
 
-  public function new() {
-  }
+  public function new() {}
 }

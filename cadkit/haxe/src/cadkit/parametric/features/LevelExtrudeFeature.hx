@@ -13,24 +13,20 @@ class LevelExtrudeFeature extends Feature {
     this.source = source;
     this.base = base;
     this.top = top;
-    this.baseOffset = new Parameter(
-      this,
+    this.baseOffset = new Parameter(this,
       "level-extrude.baseOffset",
       baseOffset,
       -1e300,
       false,
       1e300,
-      ParameterKind.Length
-    );
-    this.topOffset = new Parameter(
-      this,
+      ParameterKind.Length);
+    this.topOffset = new Parameter(this,
       "level-extrude.topOffset",
       topOffset,
       -1e300,
       false,
       1e300,
-      ParameterKind.Length
-    );
+      ParameterKind.Length);
   }
   override public function serializationType():String return "level-extrude";
   override public function dependencies():Array<FeatureId> return [source.id];

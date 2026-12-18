@@ -31,13 +31,11 @@ class ProcessRun {
   var pausedForFeed:Bool = false;
   var preparing:Float = 0.0;
 
-  public function new(
-    recipe:ProcessRecipe,
-    path:PosePath,
-    device:ProcessDevice,
-    channel:String,
-    motionSession:MotionSession
-  ) {
+  public function new(recipe:ProcessRecipe,
+      path:PosePath,
+      device:ProcessDevice,
+      channel:String,
+      motionSession:MotionSession) {
     if (recipe == null || path == null
       || path.length() <= 0.0 || device == null || channel == null || StringTools.trim(channel).length == 0
       || motionSession == null) throw "Process run needs a recipe, path, device, channel and motion session";
@@ -103,13 +101,11 @@ class ProcessRun {
     var events = processEvents(startDistance, currentFeed);
     var approach = recipe.approachSpeed;
     var engagement = recipe.engagement;
-    var ops:Array<MotionOp> = [MotionOp.MoveL(
-      continuation.waypointAt(0.0).pose,
+    var ops:Array<MotionOp> = [MotionOp.MoveL(continuation.waypointAt(0.0).pose,
       path.frameId,
       approach == null ? currentFeed : approach,
       Blend.ExactStop,
-      recipe.orientationPolicy
-    )];
+      recipe.orientationPolicy)];
     if (engagement != null) {
       var entry = state == ProcessRunState.Recovery ? engagement.recoveryEntry : engagement.entry;
       for (op in entry) ops.push(op);
@@ -179,8 +175,14 @@ class ProcessRun {
     return engagement != null && engagement.exit.length > 0;
   }
 
-  function canRecover():Bool return (switch (motionSession.state) { case SessionState.Held: true; default: false; })
-    || (switch (motionSession.state) { case SessionState.Idle: true; default: false; });
+  function canRecover():Bool return (switch (motionSession.state) {
+    case SessionState.Held: true;
+    default: false;
+  })
+    || (switch (motionSession.state) {
+    case SessionState.Idle: true;
+    default: false;
+  });
 
   /** Apply runtime-fired process records to the bound simulation device. */
   public function applyRecords(records:Array<FiredProcessEvent>):Void device.apply(records);
@@ -228,24 +230,20 @@ class ProcessRun {
       active = enabled(event.value);
     }
     var remaining = path.length() - startDistance;
-    var events = [new PathEvent(
-      0.0,
+    var events = [new PathEvent(0.0,
       channel,
       EventValue.Analog(active ? recipe.rateForSpeed(feed) : 0.0),
       active ? recipe.triggerLeadSeconds : 0.0,
-      HoldPolicy.RestoreOnResume
-    )];
+      HoldPolicy.RestoreOnResume)];
     for (event in path.events) {
       if (event.distance <= startDistance || event.distance >= path.length()) continue;
       if (event.channel != channel) continue;
       active = enabled(event.value);
-      events.push(new PathEvent(
-        event.distance - startDistance,
+      events.push(new PathEvent(event.distance - startDistance,
         channel,
         EventValue.Analog(active ? recipe.rateForSpeed(feed) : 0.0),
         active ? recipe.triggerLeadSeconds : 0.0,
-        HoldPolicy.RestoreOnResume
-      ));
+        HoldPolicy.RestoreOnResume));
     }
     if (!disengages()) events.push(new PathEvent(remaining, channel, EventValue.Analog(0.0)));
     return events;

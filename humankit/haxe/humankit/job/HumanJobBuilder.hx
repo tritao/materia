@@ -30,10 +30,8 @@ class HumanJobBuilder {
           var via:Null<Array<Array<Float>>> = Reflect.field(step, "via");
           if (id != null) {
             var destination = box(targets, id);
-            if (via == null || via.length == 0) job.add(WalkTo.deferred(
-              function() return stopAt(destination, body),
-              1.0
-            ));
+            if (via == null || via.length == 0) job.add(WalkTo.deferred(function() return stopAt(destination, body),
+              1.0));
             else job.add(WalkTo.along(via.copy(), 1.0, function() return stopAt(destination, body)));
           } else if (via == null || via.length == 0) job.add(new WalkTo(point, 1.0));
           else job.add(WalkTo.along(via.concat([point]), 1.0));
@@ -118,7 +116,8 @@ class HumanJobBuilder {
           job.add(new Wait(Reflect.field(step, "seconds")));
         case "playClip":
           job.add(new PlayClip(Reflect.field(step, "clip"), Reflect.field(step, "seconds")));
-      } while (actionSteps.length < job.orderedActions().length) actionSteps.push(stepIndex);
+      }
+      while (actionSteps.length < job.orderedActions().length) actionSteps.push(stepIndex);
     }
     return {job: job, holds: holds, actionSteps: actionSteps};
   }

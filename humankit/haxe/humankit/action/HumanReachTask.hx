@@ -32,18 +32,16 @@ class HumanReachTask {
 	 * The legacy target remains in model space. The composed job's walk uses
 	 * floor-world points; its reach uses Reach.inModelSpace.
 	 */
-  public function new(
-    walker:HumanWalker,
-    route:Array<Array<Float>>,
-    metresPerSecond:Float,
-    limb:HumanLimb,
-    target:Array<Float>,
-    rampSeconds:Float = 0.4,
-    holdSeconds:Float = 0.6,
-    ?pole:Array<Float>,
-    ?clip:String,
-    fadeSeconds:Float = 0.2
-  ) {
+  public function new(walker:HumanWalker,
+      route:Array<Array<Float>>,
+      metresPerSecond:Float,
+      limb:HumanLimb,
+      target:Array<Float>,
+      rampSeconds:Float = 0.4,
+      holdSeconds:Float = 0.6,
+      ?pole:Array<Float>,
+      ?clip:String,
+      fadeSeconds:Float = 0.2) {
     if (!(rampSeconds > 0.0) || holdSeconds < 0.0) throw "A reach task needs a positive ramp and a non-negative hold";
     this.walker = walker;
     this.limb = limb;

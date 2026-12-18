@@ -123,8 +123,7 @@ class FasteningTests {
       if (a.y < b.y) return -1;
       if (a.y > b.y) return 1;
       return 0;
-    }
-    );
+    });
     var lower:Array<Vector> = [];
     for (point in sorted) {
       while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], point) <= 1e-10) lower.pop();
@@ -175,7 +174,7 @@ class FasteningTests {
     check(result.fastenings.length == validCount, "a failed connection never yields a fastening");
   }
   static function fixture(screw:SocketHeadCapScrew,
-    tap:MachineComponent = null, clamp:MachineComponent = null):FastenedAssembly {
+      tap:MachineComponent = null, clamp:MachineComponent = null):FastenedAssembly {
     var assembly = new FastenedAssembly();
     assembly.addComponent("clamp", clamp == null ? new FasteningClamp() : clamp);
     assembly.addComponent("screw", screw);
@@ -202,8 +201,7 @@ class FasteningTests {
         bounds[axis + 3] = Math.max(bounds[axis + 3], hull[i * 3 + axis]);
       }
       bounds;
-    }
-    ];
+    }];
     var volume = 0.0, disjoint = true, footprint = true;
     for (i in 0...boxes.length) {
       var a = boxes[i];
@@ -230,11 +228,9 @@ class FasteningTests {
     var found = flange.fastenings().require();
     check(found.length == 4, "flange gives four fastenings");
     var unfitted = new FlangeBearingMount(DeepGrooveBearing.metric("608"), 10, false);
-    check(
-      flange.components().filter(item -> item.id == "flange/bearing").length == 1
+    check(flange.components().filter(item -> item.id == "flange/bearing").length == 1
       && unfitted.components().filter(item -> item.id == "flange/bearing").length == 0,
-      "An unfitted housing omits the bearing while the default assembly retains it"
-    );
+      "An unfitted housing omits the bearing while the default assembly retains it");
     var unfittedFastenings = unfitted.fastenings().require();
     check(unfittedFastenings.length == found.length, "Unfitted housing retains all CAD fastenings");
     for (i in 0...found.length) {
@@ -244,38 +240,26 @@ class FasteningTests {
     var housingCollision = CollisionHullFacet.of(flange.flange.housing),
       plateCollision = CollisionHullFacet.of(flange.plate);
     if (housingCollision == null || plateCollision == null) throw "Flange fixture needs authored collision pieces";
-    check(
-      housingCollision.hulls.length < 128 && plateCollision.hulls.length < 128,
-      'Flange collision decomposition stays compact: housing ${housingCollision.hulls.length}, plate ${plateCollision.hulls.length}'
-    );
-    check(
-      !hullsContainAt(housingCollision.hulls, 0, 0, flange.flange.housing.depth / 2),
-      "Flange collision pieces preserve the bearing bore"
-    );
+    check(housingCollision.hulls.length < 128 && plateCollision.hulls.length < 128,
+      'Flange collision decomposition stays compact: housing ${housingCollision.hulls.length}, plate ${plateCollision.hulls.length}');
+    check(!hullsContainAt(housingCollision.hulls, 0, 0, flange.flange.housing.depth / 2),
+      "Flange collision pieces preserve the bearing bore");
     for (point in flange.flange.housing.boltPattern()) {
-      check(
-        !hullsContainAt(housingCollision.hulls, point.x, point.y, flange.flange.housing.depth / 2),
-        "Flange collision pieces preserve a mounting clearance"
-      );
-      check(
-        !hullsContainAt(plateCollision.hulls, point.x, point.y, flange.plate.thickness - 1),
-        "Plate collision pieces preserve each tapped entrance"
-      );
+      check(!hullsContainAt(housingCollision.hulls, point.x, point.y, flange.flange.housing.depth / 2),
+        "Flange collision pieces preserve a mounting clearance");
+      check(!hullsContainAt(plateCollision.hulls, point.x, point.y, flange.plate.thickness - 1),
+        "Plate collision pieces preserve each tapped entrance");
     }
     for (fastening in found) {
       near(fastening.engagementLength, flange.flange.screw.length - flange.flange.housing.depth);
       near(fastening.minimumEngagement, 1.5 * flange.flange.screw.diameter);
-      check(
-        fastening.threaded.member == "plate" && fastening.screw.member.indexOf("flange/screw") == 0,
-        "occurrence identities survive flattening"
-      );
+      check(fastening.threaded.member == "plate" && fastening.screw.member.indexOf("flange/screw") == 0,
+        "occurrence identities survive flattening");
       check(fastening.angleWindow == null, "CAD does not invent qualified angle limits");
     }
     var shortened = new FlangeBearingAssembly(DeepGrooveBearing.metric("608"));
-    shortened.replaceComponent(
-      "screw1",
-      SocketHeadCapScrew.metric(shortened.screw.spec.size, shortened.housing.depth + 0.5 * shortened.screw.diameter)
-    );
+    shortened.replaceComponent("screw1",
+      SocketHeadCapScrew.metric(shortened.screw.spec.size, shortened.housing.depth + 0.5 * shortened.screw.diameter));
     shortened.addMemberConnector("housing", "mount", AssemblyFrames.axial(0, 0, 0));
     shortened.exposeConnector("mount", "housing", "mount");
     var shortMount = new FastenedAssembly();
@@ -296,21 +280,17 @@ class FasteningTests {
     var screwCollision = machinekit.component.CollisionHullFacet.of(six);
     if (screwCollision == null) throw "M6 screw has no authored collision envelope";
     var threadedHull = screwCollision.hulls[0];
-    near(
-      2 * Math.sqrt(threadedHull[0] * threadedHull[0] + threadedHull[1] * threadedHull[1]),
-      six.thread.externalMinorDiameter()
-    );
+    near(2 * Math.sqrt(threadedHull[0] * threadedHull[0] + threadedHull[1] * threadedHull[1]),
+      six.thread.externalMinorDiameter());
     var basic = fixture(six);
     var one = basic.fastenings().require()[0];
     near(one.engagementLength, 7);
     near(one.minimumEngagement, 6);
     near(one.tightening.torqueNm, six.tightening().torqueNm);
     var rotated = new FastenedAssembly();
-    rotated.include(
-      "work",
+    rotated.include("work",
       basic,
-      AssemblyFrames.fromRotationMatrix(40, 30, 20, [0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0])
-    );
+      AssemblyFrames.fromRotationMatrix(40, 30, 20, [0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0]));
     var turned = rotated.fastenings().require()[0];
     near(turned.engagementLength, 7);
     near(turned.frame.normal.x, -1);
@@ -322,10 +302,8 @@ class FasteningTests {
     bolt.addMate("seat", "fixed", "screw", "head", "clamp", "head");
     near(bolt.fastenings().require()[0].engagementLength, 7);
     near(fixture(six, new FasteningConicalTap(six.thread.mating())).fastenings().require()[0].engagementLength, 7);
-    error(
-      fixture(SocketHeadCapScrew.metric("M6", 25), new FasteningConicalTap(six.thread.mating())).fastenings(),
-      "fastening.blind-bottom"
-    );
+    error(fixture(SocketHeadCapScrew.metric("M6", 25), new FasteningConicalTap(six.thread.mating())).fastenings(),
+      "fastening.blind-bottom");
     for (bored in [false, true]) {
       var blocked = new FastenedAssembly();
       blocked.addComponent("clamp", new FasteningClamp());
@@ -349,51 +327,39 @@ class FasteningTests {
     var missing = unseated.declareFastening("missing");
     error(missing.fastenings(), "fastening.missing-seat");
     error(fixture(six, null, new FasteningClamp(5.5)).fastenings(), "fastening.clearance-small");
-    error(
-      fixture(six, new FasteningTap(new ThreadSpec("M6x0.75", 6, 0.75, 1, RightHand, true))).fastenings(),
-      "fastening.thread-mismatch"
-    );
-    error(
-      fixture(six, new FasteningTap(new ThreadSpec("M6", 6, 1, 1, LeftHand, true))).fastenings(),
-      "fastening.thread-mismatch"
-    );
-    error(
-      fixture(six, new FasteningTap(new ThreadSpec("M6", 6, 1, 2, RightHand, true))).fastenings(),
-      "fastening.thread-mismatch"
-    );
-    error(
-      fixture(six, new FasteningTap(new ThreadSpec("M5", 5, 0.8, 1, RightHand, true))).fastenings(),
-      "fastening.thread-mismatch"
-    );
-    error(
-      fixture(six,
+    error(fixture(six, new FasteningTap(new ThreadSpec("M6x0.75", 6, 0.75, 1, RightHand, true))).fastenings(),
+      "fastening.thread-mismatch");
+    error(fixture(six, new FasteningTap(new ThreadSpec("M6", 6, 1, 1, LeftHand, true))).fastenings(),
+      "fastening.thread-mismatch");
+    error(fixture(six, new FasteningTap(new ThreadSpec("M6", 6, 1, 2, RightHand, true))).fastenings(),
+      "fastening.thread-mismatch");
+    error(fixture(six, new FasteningTap(new ThreadSpec("M5", 5, 0.8, 1, RightHand, true))).fastenings(),
+      "fastening.thread-mismatch");
+    error(fixture(six,
       new FasteningTap(new ThreadSpec("M6", 6, 1, 1, RightHand, true, "nominal", Trapezoidal))).fastenings(),
-      "fastening.thread-mismatch"
-    );
+      "fastening.thread-mismatch");
     var aluminium = fixture(six, new FasteningTap(six.thread.mating(), "aluminium 6061"));
     error(aluminium.fastenings(), "fastening.under-engagement");
     var ambiguous = fixture(six);
     ambiguous.addComponent("other", new FasteningTap(six.thread.mating()));
     error(ambiguous.fastenings(), "fastening.ambiguous-thread");
-    var fine = SocketHeadCapScrew.custom(
-      {
-        size: "M6x0.75",
-        diameter: 6,
-        pitch: 0.75,
-        headDiameter: 10,
-        headHeight: 6,
-        socketSize: 5,
-        socketDepth: 3,
-        threadLength: 18,
-        tapDrill: 5.2,
-        clearanceFine: 6.4,
-        clearanceMedium: 6.6,
-        clearanceCoarse: 7,
-        counterboreDiameter: 11,
-        counterboreDepth: 6.5
-      },
-      12
-    );
+    var fine = SocketHeadCapScrew.custom({
+      size: "M6x0.75",
+      diameter: 6,
+      pitch: 0.75,
+      headDiameter: 10,
+      headHeight: 6,
+      socketSize: 5,
+      socketDepth: 3,
+      threadLength: 18,
+      tapDrill: 5.2,
+      clearanceFine: 6.4,
+      clearanceMedium: 6.6,
+      clearanceCoarse: 7,
+      counterboreDiameter: 11,
+      counterboreDepth: 6.5
+    },
+      12);
     error(fixture(fine).fastenings(), "fastening.tightening-data");
 
     var nut = HexNut.metric("M6");

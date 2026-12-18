@@ -45,13 +45,11 @@ class MillMotorStudyChecks {
       near(drive.motorPulley().boreDiameter, drive.motor().rating.shaftDiameter, "selected shaft defines pulley bore");
       if (Math.abs(drive.centres() - drive.parameterNumber("centres")) > 5) throw "Whole-tooth fit exceeds slots";
       for (hole in drive.mountingHoles()) {
-        var probe = Part.cylinderSpan(
-          drive.holeDiameter() * 0.4,
+        var probe = Part.cylinderSpan(drive.holeDiameter() * 0.4,
           drive.face() - 11,
           drive.face() - 1,
           -hole.x,
-          drive.centres() + hole.y
-        );
+          drive.centres() + hole.y);
         var intersection = plate.intersect(probe);
         near(intersection.volume(), 0, "plate bores match actual bolt centres");
         intersection.close();
@@ -59,11 +57,9 @@ class MillMotorStudyChecks {
       }
       var cache = new PosedParts();
       var housing = parts.filter(m -> m.id == "motor")[0].component;
-      near(
-        cache.overlap(housing, poses.get("motor"), drive, poses.get("motorCarrier")),
+      near(cache.overlap(housing, poses.get("motor"), drive, poses.get("motorCarrier")),
         0,
-        "motor pilot seats in adapter recess"
-      );
+        "motor pilot seats in adapter recess");
       var shaft = parts.filter(m -> m.id == "motorShaft")[0].component;
       near(cache.overlap(shaft, poses.get("motorShaft"), drive, poses.get("motorCarrier")), 0, "shaft clears adapter");
       cache.close();

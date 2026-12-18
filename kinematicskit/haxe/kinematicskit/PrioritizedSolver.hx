@@ -21,17 +21,15 @@ package kinematicskit;
  * `IterationLimit`. `maxStep` caps each step as in `DampedLeastSquares`.
  */
 class PrioritizedSolver {
-  public static function solve(
-    problem:KinematicProblem,
-    seed:KinematicState,
-    ?maxIterations:Int = 100,
-    ?damping:Float = 0.02,
-    ?rankTolerance:Float = 1e-8,
-    ?workspace:SolverWorkspace,
-    ?maxStep:Float = Math.POSITIVE_INFINITY,
-    ?translationScale:Float = 1.0,
-    ?stepTolerance:Float = 1e-10
-  ):KinematicSolution {
+  public static function solve(problem:KinematicProblem,
+      seed:KinematicState,
+      ?maxIterations:Int = 100,
+      ?damping:Float = 0.02,
+      ?rankTolerance:Float = 1e-8,
+      ?workspace:SolverWorkspace,
+      ?maxStep:Float = Math.POSITIVE_INFINITY,
+      ?translationScale:Float = 1.0,
+      ?stepTolerance:Float = 1e-10):KinematicSolution {
     if (problem == null || seed == null
       || seed.model != problem.model) throw "Prioritized solver requires a problem and a seed state of its model";
     if (maxIterations < 0 || !Math.isFinite(damping) || !(damping > 0.0) || !(maxStep > 0.0) || !(translationScale
@@ -58,15 +56,13 @@ class PrioritizedSolver {
     for (iteration in 0...maxIterations) {
       problem.evaluate(state, snapshot, work.residual, work.jacobian);
       var met = problem.satisfied();
-      if (met && (!hasSoft || lastStep <= stepTolerance)) return SolverSupport.finish(
-        problem,
+      if (met && (!hasSoft || lastStep <= stepTolerance)) return SolverSupport.finish(problem,
         state,
         work,
         KinematicStatus.Converged,
         iteration,
         rankTolerance,
-        false
-      );
+        false);
       var jacobian = work.jacobian, residual = work.residual;
       for (i in 0...width * width) normal[i] = 0.0;
       for (i in 0...width) gradient[i] = 0.0;
@@ -84,8 +80,7 @@ class PrioritizedSolver {
         pinned[i] = false;
         delta[i] = 0.0;
       }
-      if (!stepWithin(
-        problem,
+      if (!stepWithin(problem,
         state,
         layout,
         normal,
@@ -97,22 +92,17 @@ class PrioritizedSolver {
         dofCount,
         m,
         delta,
-        pinned
-      )) return SolverSupport.finish(
-        problem,
+        pinned)) return SolverSupport.finish(problem,
         state,
         work,
         KinematicStatus.NumericalFailure,
         iteration,
         rankTolerance,
-        false
-      );
+        false);
       if (maxStep != Math.POSITIVE_INFINITY) {
         var ratio = 0.0;
-        for (i in 0...width) ratio = Math.max(
-          ratio,
-          Math.abs(delta[i]) / (maxStep * DampedLeastSquares.columnScale(problem, i, translationScale))
-        );
+        for (i in 0...width) ratio = Math.max(ratio,
+          Math.abs(delta[i]) / (maxStep * DampedLeastSquares.columnScale(problem, i, translationScale)));
         if (ratio > 1.0) for (i in 0...width) delta[i] /= ratio;
       }
       lastStep = 0.0;
@@ -130,21 +120,19 @@ class PrioritizedSolver {
    * range and re-solving the rest, at most once per column. False when the
    * KKT system cannot be solved.
    */
-  static function stepWithin(
-    problem:KinematicProblem,
-    state:KinematicState,
-    layout:JacobianLayout,
-    normal:Array<Float>,
-    gradient:Array<Float>,
-    jacobian:Array<Float>,
-    residual:Array<Float>,
-    hard:Array<Int>,
-    width:Int,
-    dofCount:Int,
-    m:Int,
-    delta:Array<Float>,
-    pinned:Array<Bool>
-  ):Bool {
+  static function stepWithin(problem:KinematicProblem,
+      state:KinematicState,
+      layout:JacobianLayout,
+      normal:Array<Float>,
+      gradient:Array<Float>,
+      jacobian:Array<Float>,
+      residual:Array<Float>,
+      hard:Array<Int>,
+      width:Int,
+      dofCount:Int,
+      m:Int,
+      delta:Array<Float>,
+      pinned:Array<Bool>):Bool {
     // A small regularization of the constraint block: rank-deficient hard rows still solve, as a
     // least-squares fit of the constraint at weight 1/ε.
     var epsilon = 1e-10;

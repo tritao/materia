@@ -22,5 +22,5 @@ class ToolProfileClip {
   }
 
   static function same(a:ToolProfilePoint,
-    b:ToolProfilePoint):Bool return Math.abs(a.y - b.y) <= 1e-9 && Math.abs(a.z - b.z) <= 1e-9;
+      b:ToolProfilePoint):Bool return Math.abs(a.y - b.y) <= 1e-9 && Math.abs(a.z - b.z) <= 1e-9;
 }

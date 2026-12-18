@@ -32,12 +32,10 @@ class CobotWristLink extends MachineComponent {
     var gap = length - output.diameter / 2;
     if (gap < HUB_DEPTH
       + CLEARANCE + 2 * WALL) throw "Wrist elbow needs room for its hub, clearance and two structural walls";
-    super(
-      'COBOT-WRIST-${Dimension.format(d)}-${Dimension.format(alpha)}-${input.size}-${output.size}',
+    super('COBOT-WRIST-${Dimension.format(d)}-${Dimension.format(alpha)}-${input.size}-${output.size}',
       "Hollow wrist elbow with relieved saddle and locating hubs",
       "aluminium 6061",
-      true
-    );
+      true);
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining"), [
       machinekit.component.Procurement.ProcurementCodec.requirement("offset", "mm", null, null, d),
@@ -56,17 +54,13 @@ class CobotWristLink extends MachineComponent {
     addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.compose(seat, AssemblyFrames.axial(0, 0, 0)));
     var index = 1;
-    for (point in CobotWristMount.points(input)) addConnector(
-      'inputBolt${index++}',
+    for (point in CobotWristMount.points(input)) addConnector('inputBolt${index++}',
       Mount,
-      AssemblyFrames.axial(point.x, point.y, HUB_DEPTH)
-    );
+      AssemblyFrames.axial(point.x, point.y, HUB_DEPTH));
     index = 1;
-    for (point in CobotWristMount.points(output)) addConnector(
-      'outputBolt${index++}',
+    for (point in CobotWristMount.points(output)) addConnector('outputBolt${index++}',
       Mount,
-      AssemblyFrames.compose(seat, AssemblyFrames.alongY(point.x, point.y, -HUB_DEPTH, 0, 0, -1))
-    );
+      AssemblyFrames.compose(seat, AssemblyFrames.alongY(point.x, point.y, -HUB_DEPTH, 0, 0, -1)));
     var reach = HUB_DEPTH + radius / 2;
     route = [
       new Vector(0, 0, reach),
@@ -78,13 +72,19 @@ class CobotWristLink extends MachineComponent {
   override public function revisionFingerprint():Null<String> {
     var inputRevision = input.bom.fingerprint, outputRevision = output.bom.fingerprint;
     if (inputRevision == null || outputRevision == null) return null;
-    return machinekit.component.BomRevision.fingerprint([drawingNumber, materialSpec(), inputRevision, outputRevision,
-      machinekit.gantry.GantryParts.GantryPlate.frameKey(seat)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([
+      drawingNumber,
+      materialSpec(),
+      inputRevision,
+      outputRevision,
+      machinekit.gantry.GantryParts.GantryPlate.frameKey(seat)
+    ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
 
   /** Broad elbow before the saddle is relieved. The end caps remain solid. */
-  function envelope(b:cadkit.parametric.recording.DocumentBuilder, section:Float, inset:Float):cadkit.parametric.Feature {
+  function envelope(b:cadkit.parametric.recording.DocumentBuilder, section:Float,
+      inset:Float):cadkit.parametric.Feature {
     var pieces:Array<cadkit.parametric.Feature> = [b.cylinderZ(section, inset, route[0].z)];
     for (i in 0...route.length) {
       pieces.push(b.sphere(route[i], section));
@@ -109,7 +109,8 @@ class CobotWristLink extends MachineComponent {
 
   function seat3():Vector return new Vector(seat.x, seat.y, seat.z);
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var body = b.cutAll(envelope(b, radius, 0), [relief(b, 0)], ["Relief"]);
     if (detail != Envelope) {
       // Expanding the exclusion as well as shrinking the cavity leaves a wall
@@ -141,17 +142,20 @@ class CobotWristLink extends MachineComponent {
   }
 
   /** A hub `HUB_DEPTH` deep from `z`, its edges broken by a turned bevel. */
-  static function softenedHub(b:cadkit.parametric.recording.DocumentBuilder, radius:Float, z:Float):cadkit.parametric.Feature {
+  static function softenedHub(b:cadkit.parametric.recording.DocumentBuilder, radius:Float,
+      z:Float):cadkit.parametric.Feature {
     // A turned edge break remains well conditioned where the shell and
     // screw pockets join the hub; a toroidal fillet there creates sliver faces.
     var bevel = 1.0;
-    return new cadkit.parametric.recording.Outline(0, z).line(radius - bevel, z).line(radius, z + bevel).to("hub", radius, z + HUB_DEPTH - bevel)
+    return new cadkit.parametric.recording.Outline(0, z).line(radius - bevel, z).line(radius, z + bevel).to("hub",
+      radius, z + HUB_DEPTH - bevel)
       .line(radius - bevel, z + HUB_DEPTH).line(0, z + HUB_DEPTH).close().turned(b);
   }
 
 
   /** `feature`, authored in the next module's frame, placed there. */
-  function atOutput(b:cadkit.parametric.recording.DocumentBuilder, feature:cadkit.parametric.Feature):cadkit.parametric.Feature {
+  function atOutput(b:cadkit.parametric.recording.DocumentBuilder,
+      feature:cadkit.parametric.Feature):cadkit.parametric.Feature {
     var x = AssemblyFrames.transformVector(seat, 1, 0, 0);
     return b.placeIn(feature, new Plane(seat3(), new Vector(x.x, x.y, x.z), axis));
   }

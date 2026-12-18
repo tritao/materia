@@ -22,21 +22,17 @@ class CadSceneSmoke {
       scene.setGeometryData(geometry, CadSceneGeometry.mountingPlate(0.08, 0.05, 0.006, 0.012));
       var editor = new EditorScene();
       if (!editor.createMountingPlate() || editor.pick(0.0,
-        0.0) != "scene" || editor.pick(0.03, 0.0) == "scene" || editor.pickRay(
-          0.0,
-          0.0,
-          1.0,
-          0.0,
-          0.0,
-          -1.0
-        ) != "scene" || editor.pickRay(
-          0.03,
-          0.0,
-          1.0,
-          0.0,
-          0.0,
-          -1.0
-        ) != editor.selectedId) throw "CAD mesh picking does not match the through-hole";
+        0.0) != "scene" || editor.pick(0.03, 0.0) == "scene" || editor.pickRay(0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        -1.0) != "scene" || editor.pickRay(0.03,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        -1.0) != editor.selectedId) throw "CAD mesh picking does not match the through-hole";
       var plate = editor.object(editor.selectedId);
       var hole:Null<PropertyDescriptor> = null;
       if (plate == null || plate.cadGraph == null) throw "CAD plate did not retain its feature graph";
@@ -86,10 +82,8 @@ class CadSceneSmoke {
         0)) || editor.selectedId != plateId) throw "CAD hierarchy did not expose selectable feature nodes";
       editor.selectAtRay(0.025, 0.0, 1.0, 0.0, 0.0, -1.0);
       if (!editor.addHoleOnSelectedFace(0.008)
-        || editor.cadFeatureNames(plateId).length != featureCount + 2 || editor.pick(
-          0.025,
-          0.0
-        ) != "scene") throw "Face operation did not cut the selected location";
+        || editor.cadFeatureNames(plateId).length != featureCount + 2 || editor.pick(0.025,
+        0.0) != "scene") throw "Face operation did not cut the selected location";
       if (editor.selectedCadFaceIndex < 0) throw "Selected face did not remap after recompute";
       if (!editor.document.undo() || editor.pick(0.025,
         0.0) != plateId) throw "Undo did not restore the plate before the face operation";

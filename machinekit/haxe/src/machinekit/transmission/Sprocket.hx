@@ -35,13 +35,11 @@ class Sprocket extends MachineComponent {
 
   /** Resolve the coupling from these parts. */
   public static function relation(sprocket:Sprocket, alignment:Float):TransmissionRelation {
-    var result = new TransmissionRelation(
-      alignment * 2 / sprocket.pitchDiameter,
+    var result = new TransmissionRelation(alignment * 2 / sprocket.pitchDiameter,
       DEFAULT_EFFICIENCY,
       null,
       null,
-      DEFAULT_DRAG
-    );
+      DEFAULT_DRAG);
     result.setBasis("efficiency", ValueBasis.Assumed, "chain efficiency");
     result.setBasis("drag", ValueBasis.Assumed, "chain drag");
     result.setBasis("stiffness", machinekit.transmission.ValueBasis.Assumed, "rigid");
@@ -52,8 +50,7 @@ class Sprocket extends MachineComponent {
   public final chain:Null<String>;
 
   public static function chainCatalog():Catalog<RollerChainSpec> {
-    return chainTable.get(() -> new Catalog(
-      "roller chain",
+    return chainTable.get(() -> new Catalog("roller chain",
       spec -> spec.designation,
       [
         {designation: "ANSI25", pitch: 6.35, rollerDiameter: 3.30},
@@ -67,8 +64,7 @@ class Sprocket extends MachineComponent {
         standardEdition: null,
         dimensionKind: Nominal,
         conformance: GenericApproximation
-      })
-    ));
+      })));
   }
 
   public static function forChain(chain:String, teeth:Int, boreDiameter:Float, thickness:Float):Sprocket {
@@ -86,7 +82,7 @@ class Sprocket extends MachineComponent {
   public final rootDiameter:Float;
 
   public function new(pitch:Float,
-    teeth:Int, boreDiameter:Float, thickness:Float, ?rollerDiameter:Float, ?chain:String) {
+      teeth:Int, boreDiameter:Float, thickness:Float, ?rollerDiameter:Float, ?chain:String) {
     if (chain != null) {
       var spec = chainCatalog().get(chain);
       if (pitch != spec.pitch || rollerDiameter
@@ -106,11 +102,9 @@ class Sprocket extends MachineComponent {
     if (!(maxBore
       > boreDiameter)) throw "Sprocket bore must clear the tooth-root land; use more teeth or a smaller bore";
     var pitchText = Dimension.format(pitch);
-    super(
-      chain == null ? 'GENERIC-SPROCKET-P$pitchText-${teeth}T' : 'SPROCKET-${chain}-${teeth}T',
+    super(chain == null ? 'GENERIC-SPROCKET-P$pitchText-${teeth}T' : 'SPROCKET-${chain}-${teeth}T',
       chain == null ? 'Generic sprocket, $pitchText mm pitch, ${teeth} teeth' : '$chain sprocket, ${teeth} teeth',
-      "steel"
-    );
+      "steel");
     this.chain = chain;
     this.pitch = pitch;
     this.rollerDiameter = roller;
@@ -141,19 +135,16 @@ class Sprocket extends MachineComponent {
     var result = new ToothOutline(), first = polar(rf, -halfRoot);
     for (i in 0...teeth) {
       var center = i * angleStep;
-      var rootStart = i == 0 ? first : polar(rf, center - halfRoot), next = i == teeth - 1 ? first : polar(
-        rf,
-        center + angleStep - halfRoot
-      );
-      var tipStart = polar(ra, center - halfTip), tipEnd = polar(ra, center + halfTip), rootEnd = polar(
-        rf,
-        center + halfRoot
-      );
-      result.line(rootStart, tipStart).arc(tipStart, polar(ra, center), tipEnd).line(tipEnd, rootEnd).arc(
-        rootEnd,
+      var rootStart = i == 0 ? first : polar(rf, center - halfRoot),
+        next = i == teeth - 1 ? first : polar(rf,
+          center + angleStep - halfRoot);
+      var tipStart = polar(ra, center - halfTip),
+        tipEnd = polar(ra, center + halfTip),
+        rootEnd = polar(rf,
+          center + halfRoot);
+      result.line(rootStart, tipStart).arc(tipStart, polar(ra, center), tipEnd).line(tipEnd, rootEnd).arc(rootEnd,
         polar(rf, center + angleStep / 2),
-        next
-      );
+        next);
     }
     return result;
   }
@@ -161,24 +152,22 @@ class Sprocket extends MachineComponent {
   private static final chainRecipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function chainRecipeType():ComponentType {
-    return chainRecipeTypeCache.get(() -> new ComponentType(
-      "machinekit.transmission.sprocket",
+    return chainRecipeTypeCache.get(() -> new ComponentType("machinekit.transmission.sprocket",
       [
         ComponentRecipeSupport.count("teeth", 20),
         ComponentRecipeSupport.length("boreDiameter", 8),
         ComponentRecipeSupport.length("thickness", 5),
         ComponentRecipeSupport.catalog("chain", Sprocket.chainCatalog(), "ANSI25")
       ],
-      v -> Sprocket.forChain(v.token("chain"), v.integer("teeth"), v.number("boreDiameter"), v.number("thickness"))
-    ).numbered(v -> 'SPROCKET-${v.token("chain")}-${v.integer("teeth")}T-B${Dimension.format(v.number("boreDiameter"))}-W${Dimension.format(v.number("thickness"))}')
+      v -> Sprocket.forChain(v.token("chain"), v.integer("teeth"), v.number("boreDiameter"), v.number("thickness")))
+      .numbered(v -> 'SPROCKET-${v.token("chain")}-${v.integer("teeth")}T-B${Dimension.format(v.number("boreDiameter"))}-W${Dimension.format(v.number("thickness"))}')
       .procured(_ -> Buy(null, null, "ANSI B29.1")));
   }
 
   private static final genericRecipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function genericRecipeType():ComponentType {
-    return genericRecipeTypeCache.get(() -> new ComponentType(
-      "machinekit.transmission.generic-sprocket",
+    return genericRecipeTypeCache.get(() -> new ComponentType("machinekit.transmission.generic-sprocket",
       [
         ComponentRecipeSupport.length("pitch", 6.35),
         ComponentRecipeSupport.count("teeth", 20),
@@ -186,46 +175,31 @@ class Sprocket extends MachineComponent {
         ComponentRecipeSupport.length("thickness", 5),
         ComponentRecipeSupport.length("rollerDiameter", 3.96875)
       ],
-      v -> new Sprocket(
-        v.number("pitch"),
-        v.integer("teeth"),
-        v.number("boreDiameter"),
-        v.number("thickness"),
-        v.number("rollerDiameter")
-      )
-    ).numbered(v -> 'SPROCKET-ASSUMED-P${Dimension.format(v.number("pitch"))}-${v.integer("teeth")}T-'
+      v -> new Sprocket(v.number("pitch"),
+      v.integer("teeth"),
+      v.number("boreDiameter"),
+      v.number("thickness"),
+      v.number("rollerDiameter")))
+      .numbered(v -> 'SPROCKET-ASSUMED-P${Dimension.format(v.number("pitch"))}-${v.integer("teeth")}T-'
       + 'B${Dimension.format(v.number("boreDiameter"))}-W${Dimension.format(v.number("thickness"))}-R${Dimension.format(v.number("rollerDiameter"))}')
       .procured(_ -> Buy(null, null, null)));
   }
 
-  override public function componentType():Null<ComponentType
-    > return chain == null ? genericRecipeType() : chainRecipeType();
+  override public function componentType():Null<ComponentType> return chain == null
+    ? genericRecipeType() : chainRecipeType();
 
   override public function values():ComponentValues {
     if (chain == null) return new ComponentValues().setNumber("pitch",
-      this.pitch).setInteger("teeth", this.teeth).setNumber(
-        "boreDiameter",
-        this.boreDiameter
-      ).setNumber(
-        "thickness",
-        this.thickness
-      ).setNumber(
-        "rollerDiameter",
-        this.rollerDiameter
-      ).setToken(
-        "material",
-        materialSpec()
-      );
-    return new ComponentValues().setInteger("teeth", this.teeth).setNumber("boreDiameter", this.boreDiameter).setNumber(
-      "thickness",
-      this.thickness
-    ).setToken(
-      "chain",
-      this.chain
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+      this.pitch).setInteger("teeth", this.teeth).setNumber("boreDiameter",
+      this.boreDiameter).setNumber("thickness",
+      this.thickness).setNumber("rollerDiameter",
+      this.rollerDiameter).setToken("material",
+      materialSpec());
+    return new ComponentValues().setInteger("teeth", this.teeth).setNumber("boreDiameter",
+      this.boreDiameter).setNumber("thickness",
+      this.thickness).setToken("chain",
+      this.chain).setToken("material",
+      materialSpec());
   }
 
 }

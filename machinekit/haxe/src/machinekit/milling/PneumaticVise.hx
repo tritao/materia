@@ -71,8 +71,7 @@ class PneumaticVise extends MachineAssembly {
     addMemberConnector("body", "jawGuide", jawPose);
     addMemberConnector(MOVING_JAW, "guide", AssemblyFrames.identity());
     var jawDefault = grippedPosition;
-    addMateOnAxis(
-      "jaw",
+    addMateOnAxis("jaw",
       "prismatic",
       "body",
       "jawGuide",
@@ -80,8 +79,7 @@ class PneumaticVise extends MachineAssembly {
       "guide",
       {x: 0, y: -1, z: 0},
       jawDefault,
-      {lower: 0, upper: stroke, velocity: null, effort: null, overtravel: cylinder.endStopCompliance}
-    );
+      {lower: 0, upper: stroke, velocity: null, effort: null, overtravel: cylinder.endStopCompliance});
     // The piston rod is fixed to the moving jaw and reaches back into the cylinder body.
     var rodFrame:AssemblyFrame = {x: 0, y: 0, z: 0, qx: Math.sin(Math.PI / 4), qy: 0, qz: 0, qw: Math.cos(Math.PI / 4)};
     addComponent("clampRod", cylinder.movingRod(), AssemblyFrames.compose(jawPose, rodFrame));
@@ -106,14 +104,11 @@ class PneumaticVise extends MachineAssembly {
     var stopPose = AssemblyFrames.translation(
       -blankLength / 2 - endStop.width / 2,
       -(blankWidth - endStop.depth) / 2,
-      body.height
-    );
+      body.height);
     fixed(END_STOP, endStop, stopPose);
-    datum = AssemblyFrames.translation(
-      stopPose.x + endStop.width / 2,
+    datum = AssemblyFrames.translation(stopPose.x + endStop.width / 2,
       fixedPose.y + fixedJaw.depth / 2,
-      parallelPose.z + parallels.height
-    );
+      parallelPose.z + parallels.height);
     addMemberConnector("body", "datum", datum);
     exposeConnector("datum", "body", "datum");
     seat = AssemblyFrames.compose(datum, AssemblyFrames.translation(blankLength / 2, blankWidth / 2, 0));

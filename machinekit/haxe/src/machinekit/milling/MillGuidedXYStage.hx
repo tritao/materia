@@ -71,141 +71,90 @@ class MillGuidedXYStage extends AxisBuilder {
     var saddleBottom = l.yRailPlane + g.blockHeight;
     var xRailPlane = saddleBottom + l.saddleHeight;
     var tableBottom = xRailPlane + g.blockHeight + l.riserHeight;
-    function horizontal(x:Float, y:Float, z:Float, alongX:Bool):AssemblyFrame return alongX ? machinekit.assembly.AxisBuilder.orient(
-      x,
+    function horizontal(x:Float, y:Float, z:Float, alongX:Bool):AssemblyFrame return alongX
+      ? machinekit.assembly.AxisBuilder.orient(x,
       y,
       z,
       [0, 0, 1],
-      [1, 0, 0]
-    ) : machinekit.assembly.AxisBuilder.orient(
-      x,
+      [1, 0, 0]) : machinekit.assembly.AxisBuilder.orient(x,
       y,
       z,
       [0, 0, 1],
-      [0, 1, 0]
-    );
+      [0, 1, 0]);
     var yp:Array<AssemblyFrame> = [], xp:Array<AssemblyFrame> = [];
     for (placed in MillRailPlacement.y(l)) {
       if (placed.memberId == "railYLeft") place(placed.memberId, placed.rail, placed.pose);
       else attach(placed.memberId, placed.rail, placed.pose, "railYLeft");
     }
-    for (side in [-1, 1]) for (span in [-l.yBlockSpan, l.yBlockSpan]) yp.push(horizontal(
-      side * l.yRailSpacing / 2,
+    for (side in [-1, 1]) for (span in [-l.yBlockSpan, l.yBlockSpan]) yp.push(horizontal(side * l.yRailSpacing / 2,
       l.centreY + span,
       l.yRailPlane + g.railHeight,
-      false
-    ));
-    slide(
-      {id: "y", lower: -l.yHalfTravel, upper: l.yHalfTravel, initial: 0},
+      false));
+    slide({id: "y", lower: -l.yHalfTravel, upper: l.yHalfTravel, initial: 0},
       "railYLeft",
       "blockY0",
       l.block,
       yp[0],
       {x: 0, y: -1, z: 0},
       yp.slice(1),
-      l.yOvertravel
-    );
+      l.yOvertravel);
     var mountingSize = g.blockMountThread;
     var screw = SocketHeadCapScrew.metric(mountingSize, 16), clearance = screw.clearanceDiameter();
-    saddle = new MillCrossSaddle(new ComponentValues().setNumber("width", l.saddleWidth).setNumber(
-      "depth",
-      l.saddleDepth
-    ).setNumber(
-      "height",
-      l.saddleHeight
-    ).setNumber(
-      "bore",
-      l.driveInterfaces ? 58 : 0
-    ).setNumber(
-      "boreZ",
-      0
-    ).setBoolean(
-      "ribbed",
-      true
-    ).setBoolean(
-      "blockAccess",
-      true
-    ).setBoolean(
-      "motorPocket",
-      l.driveInterfaces
-    ).setBoolean(
-      "nutBoss",
-      l.driveInterfaces
-    ).setBoolean(
-      "nutServiceAccess",
-      l.driveInterfaces
-    ).setNumber(
-      "crossRailSpacing",
-      l.xRailSpacing
-    ).setNumber(
-      "crossRailLength",
-      l.xRail.length
-    ).setNumber(
-      "crossRailWidth",
-      g.railWidth
-    ).setNumber(
-      "guideSpacing",
-      l.yRailSpacing
-    ).setNumber(
-      "blockSpan",
-      l.yBlockSpan
-    ).setNumber(
-      "blockHolePitchB",
-      g.blockHoleSpacingAlong
-    ).setNumber(
-      "blockHolePitchC",
-      g.blockHoleSpacingAcross
-    ).setNumber(
-      "blockClearance",
-      clearance
-    ));
+    saddle = new MillCrossSaddle(new ComponentValues().setNumber("width", l.saddleWidth).setNumber("depth",
+      l.saddleDepth).setNumber("height",
+      l.saddleHeight).setNumber("bore",
+      l.driveInterfaces ? 58 : 0).setNumber("boreZ",
+      0).setBoolean("ribbed",
+      true).setBoolean("blockAccess",
+      true).setBoolean("motorPocket",
+      l.driveInterfaces).setBoolean("nutBoss",
+      l.driveInterfaces).setBoolean("nutServiceAccess",
+      l.driveInterfaces).setNumber("crossRailSpacing",
+      l.xRailSpacing).setNumber("crossRailLength",
+      l.xRail.length).setNumber("crossRailWidth",
+      g.railWidth).setNumber("guideSpacing",
+      l.yRailSpacing).setNumber("blockSpan",
+      l.yBlockSpan).setNumber("blockHolePitchB",
+      g.blockHoleSpacingAlong).setNumber("blockHolePitchC",
+      g.blockHoleSpacingAcross).setNumber("blockClearance",
+      clearance));
     attach("saddle", saddle, F.translation(0, l.centreY, saddleBottom), "blockY0");
     for (i in 1...4) attach('blockY$i', l.block, yp[i], "saddle");
     // 12 mm retained sole, with one nominal diameter of thread engagement.
     var boltLength = MillCrossSaddle.BLOCK_SEAT + screw.diameter;
     for (i in 0...4) for (hole in 1...5) {
       var p = F.compose(yp[i], l.block.connector('mount$hole').frame);
-      attach(
-        'blockYBolt$i-$hole',
+      attach('blockYBolt$i-$hole',
         SocketHeadCapScrew.metric(mountingSize, boltLength),
         F.translation(p.x, p.y, saddleBottom + MillCrossSaddle.BLOCK_SEAT),
-        "saddle"
-      );
+        "saddle");
     }
     group("X axis");
     for (side in [-1, 1]) {
-      attach(
-        side < 0 ? "railXFront" : "railXRear",
+      attach(side < 0 ? "railXFront" : "railXRear",
         l.xRail,
         horizontal(-l.xRail.length / 2, l.centreY + side * l.xRailSpacing / 2, xRailPlane + g.railHeight, true),
-        "saddle"
-      );
-      for (span in [-l.xBlockSpan, l.xBlockSpan]) xp.push(horizontal(
-        span,
+        "saddle");
+      for (span in [-l.xBlockSpan, l.xBlockSpan]) xp.push(horizontal(span,
         l.centreY + side * l.xRailSpacing / 2,
         xRailPlane + g.railHeight,
-        true
-      ));
+        true));
     }
-    slide(
-      {id: "x", lower: -l.xHalfTravel, upper: l.xHalfTravel, initial: 0},
+    slide({id: "x", lower: -l.xHalfTravel, upper: l.xHalfTravel, initial: 0},
       "railXFront",
       "blockX0",
       l.block,
       xp[0],
       {x: -1, y: 0, z: 0},
       xp.slice(1),
-      l.xOvertravel
-    );
-    table = new MillCrossTable(
-      l.tableDepth,
+      l.xOvertravel);
+    table = new MillCrossTable(l.tableDepth,
       l.xRailSpacing,
       l.tableWidth,
       l.tableThickness,
       l.riserHeight,
       l.driveInterfaces ? 34 : Math.max(34, g.blockHoleSpacingAcross + 24),
-      l.driveInterfaces
-    );
+      l.driveInterfaces);
     attach("table", table, F.translation(0, l.centreY, tableBottom), "blockX0");
     for (i in 1...4) attach('blockX$i', l.block, xp[i], "table");
     exposeConnector("table", "table", "top");

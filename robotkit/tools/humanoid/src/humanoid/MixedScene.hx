@@ -90,10 +90,8 @@ class MixedScene {
       var mid = 0.5 * (joint.lowerLimit + joint.upperLimit);
       var rate = joint.maxRate, acceleration = joint.maxAcceleration;
       if (rate == null || acceleration == null) throw "Mixed-scene gantry needs physical drive limits";
-      var span = Math.min(
-        0.3 * (joint.upperLimit - joint.lowerLimit),
-        Math.min(rate * 0.5 / frequency, acceleration * 0.5 / (frequency * frequency))
-      );
+      var span = Math.min(0.3 * (joint.upperLimit - joint.lowerLimit),
+        Math.min(rate * 0.5 / frequency, acceleration * 0.5 / (frequency * frequency)));
       positions[i] = mid + span * Math.sin(frequency * t);
     }
     for (_ in blueprint.couplings) for (coupling in blueprint.couplings) positions[coupling.follower] = coupling.ratio
@@ -126,12 +124,12 @@ class MixedScene {
   }
 
   /** Runs the job; with `humanoid`, the G1 falls 10 m away and is commanded every tick. */
-  static function job(humanoid:Null<RobotModel>): {
-    trace: Array<Float>,
-    failedSteps: Int,
-    safeties: Array<Int>,
-    humanoidSafety: Int,
-    record: Int
+  static function job(humanoid:Null<RobotModel>):{
+    trace:Array<Float>,
+    failedSteps:Int,
+    safeties:Array<Int>,
+    humanoidSafety:Int,
+    record:Int
   } {
     var harness = new SimulationHarness(TIMESTEP, SUBSTEPS, SimulationSpace.MUJOCO);
     var simulation = harness.simulation;
@@ -158,8 +156,7 @@ class MixedScene {
       armRuntime.submitPositions(armTargets(tick), sequence);
       gantryRuntime.submitPositions(gantryTargets(gantryBlueprint, tick), sequence);
       // A policy-like client: a fresh batch every tick, also after the fall.
-      if (g1 != null) try g1.submitPositions(g1Zero, sequence) catch (error:Dynamic) {
-      }
+      if (g1 != null) try g1.submitPositions(g1Zero, sequence) catch (error:Dynamic) {}
       sequence++;
       try harness.step(Int64.ofInt(tick)) catch (error:Dynamic) failed++;
       trace = trace.concat(robotsTrace(simulation, present, counts));
@@ -169,8 +166,8 @@ class MixedScene {
       failedSteps: failed,
       safeties: [for (runtime in present) runtime.snapshot().safety],
       humanoidSafety: g1 == null ? -1 : g1.snapshot().safety,
-      record : armBlueprint.jointCount
-      * 3 + armBlueprint.linkCount * 7 + gantryBlueprint.jointCount * 3 + gantryBlueprint.linkCount * 7
+      record: armBlueprint.jointCount
+        * 3 + armBlueprint.linkCount * 7 + gantryBlueprint.jointCount * 3 + gantryBlueprint.linkCount * 7
     };
     harness.dispose();
     return result;
@@ -231,18 +228,15 @@ class MixedScene {
       + 'arm and gantry safety ${mixed.safeties}; trace difference: arm $armWorst, gantry $gantryWorst');
     check(mixed.humanoidSafety == RobotKitRuntimeConstants.RK_SAFETY_FAULT, "the G1 should have faulted");
     check(mixed.failedSteps == 0, 'a G1 fault failed ${mixed.failedSteps} session steps');
-    check(
-      mixed.safeties[0] != RobotKitRuntimeConstants.RK_SAFETY_FAULT
+    check(mixed.safeties[0] != RobotKitRuntimeConstants.RK_SAFETY_FAULT
       && mixed.safeties[1] != RobotKitRuntimeConstants.RK_SAFETY_FAULT,
-      "the arm or the gantry faulted"
-    );
+      "the arm or the gantry faulted");
     check(gantryWorst < 1e-9, 'the gantry trajectory changed by $gantryWorst with the G1 in the session');
     check(armWorst < 1e-9, 'the arm trajectory changed by $armWorst with the G1 in the session');
 
     for (name in ["gantry bed", "arm base"]) {
       var height = dropOnto(g1, name, 0.55, 0.5);
-      Sys
-        .println('G1 dropped onto the $name: base height ${height} after 0.5 s (0.55 + 0.79 = 1.34 on it, 0.79 through it)');
+      Sys.println('G1 dropped onto the $name: base height ${height} after 0.5 s (0.55 + 0.79 = 1.34 on it, 0.79 through it)');
       check(height > 1.2, 'the G1 fell through the $name (height $height)');
     }
     if (failures > 0) {

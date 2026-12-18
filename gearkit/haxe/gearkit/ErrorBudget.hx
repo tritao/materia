@@ -16,12 +16,10 @@ class ErrorBudget {
   public var additive(default, null):Bool = true;
   public final relativeTolerance:Float;
   public final absoluteTolerance:Float;
-  public function new(
-    sources:Array<BudgetSource>,
-    run:Array<String> -> GearMeasurement,
-    relativeTolerance:Float = 0.25,
-    absoluteTolerance:Float = 0.1
-  ) {
+  public function new(sources:Array<BudgetSource>,
+      run:Array<String>->GearMeasurement,
+      relativeTolerance:Float = 0.25,
+      absoluteTolerance:Float = 0.1) {
     if (!Math.isFinite(relativeTolerance) || relativeTolerance < 0
       || !Math.isFinite(absoluteTolerance) || absoluteTolerance < 0) throw "invalid error-budget tolerance";
     this.relativeTolerance = relativeTolerance;
@@ -55,10 +53,10 @@ class ErrorBudget {
       dominant.set(key, id);
     }
     for (channel in ["profile", "lead", "pitch", "runout"]) {
-      var b = trace(baseline, channel), all = trace(combined, channel), individual = [for (row in contributions) trace(
-        row.measurement,
-        channel
-      )];
+      var b = trace(baseline, channel),
+        all = trace(combined, channel),
+        individual = [for (row in contributions) trace(row.measurement,
+          channel)];
       if (all.length != b.length || b.length == 0) throw 'incomplete budget channel $channel';
       for (values in individual) if (values.length != b.length) throw 'inconsistent budget sampling $channel';
       var residual = 0.0, scale = 0.0;
@@ -107,8 +105,8 @@ class ErrorBudget {
       var id = dominant.get(key), part = "none";
       for (row in contributions) if (row.source.id == id) part = row.source.part;
       lines.push('$key: baseline ${baseline.value(key)} um; all ${combined.value(key)} um; dominant $part ($id)');
-      for (row in contributions) lines
-        .push('  ${row.source.id}: delta ${row.delta.get(key)} um; ${row.source.part}; ${row.source.basis}');
+      for (row in contributions)
+        lines.push('  ${row.source.id}: delta ${row.delta.get(key)} um; ${row.source.part}; ${row.source.basis}');
     }
     return lines.concat(warnings).join("\n");
   }

@@ -71,7 +71,7 @@ class FinishSurface implements Skill {
   public final map_T_surface:Transform3;
   public final surface:WorkSurface;
   public final spec:FinishSpec;
-  public final observePerception:RobotSnapshot -> PerceptionSnapshot;
+  public final observePerception:RobotSnapshot->PerceptionSnapshot;
   public final runner:SurfacePlanRunner;
   public final toolAdapter:ChannelToolAdapter;
   public final processChannel:String;
@@ -90,21 +90,19 @@ class FinishSurface implements Skill {
   var eventIndex:Int = 0;
   var toolOn:Bool = false;
 
-  public function new(
-    navigator:Navigator,
-    manipulator:Manipulator,
-    robot:Robot,
-    map_T_surface:Transform3,
-    surface:WorkSurface,
-    spec:FinishSpec,
-    observePerception:RobotSnapshot -> PerceptionSnapshot,
-    runner:SurfacePlanRunner,
-    toolAdapter:ChannelToolAdapter,
-    processChannel:String,
-    seed:Array<Float>,
-    ?obstacles:CollisionDescription,
-    ?toolPlanning:ToolPlanningContext
-  ) {
+  public function new(navigator:Navigator,
+      manipulator:Manipulator,
+      robot:Robot,
+      map_T_surface:Transform3,
+      surface:WorkSurface,
+      spec:FinishSpec,
+      observePerception:RobotSnapshot->PerceptionSnapshot,
+      runner:SurfacePlanRunner,
+      toolAdapter:ChannelToolAdapter,
+      processChannel:String,
+      seed:Array<Float>,
+      ?obstacles:CollisionDescription,
+      ?toolPlanning:ToolPlanningContext) {
     if (navigator == null || manipulator == null || robot == null || map_T_surface == null || surface == null
       || spec == null || observePerception == null || runner == null || toolAdapter == null || processChannel == null
       || seed == null) throw "FinishSurface requires navigation, a manipulator, a robot, a surface, a spec, and a seed";
@@ -129,8 +127,7 @@ class FinishSurface implements Skill {
   public function start():Void {
     lifecycle.begin();
     try {
-      var result = WorkPatchPlanner.plan(
-        surface,
+      var result = WorkPatchPlanner.plan(surface,
         map_T_surface,
         manipulator,
         spec.maxPatchWidth,
@@ -153,8 +150,7 @@ class FinishSurface implements Skill {
         toolPlanning == null ? 0.0 : toolPlanning.clearance,
         toolPlanning == null ? null : toolPlanning.maxJointStep,
         toolPlanning == null ? 0.005 : toolPlanning.maxToolStep,
-        toolPlanning == null ? null : toolPlanning.makeWorld
-      );
+        toolPlanning == null ? null : toolPlanning.makeWorld);
       if (result.patches.length == 0) {
         lifecycle.fail("work patch planner produced no patches");
         return;
@@ -210,8 +206,7 @@ class FinishSurface implements Skill {
   public function cancel():Void {
     if (!lifecycle.isRunning()) return;
     if (currentGoTo != null) currentGoTo.cancel();
-    try runner.abort() catch (_:Dynamic) {
-    }
+    try runner.abort() catch (_:Dynamic) {}
     lifecycle.cancel();
   }
 

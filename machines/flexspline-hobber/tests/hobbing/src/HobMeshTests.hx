@@ -10,10 +10,9 @@ class HobMeshTests {
     if (!ok) throw message;
   }
   public static function validate(mesh:ComponentDisplayMeshData):Float {
-    check(
-      mesh.normals.length == mesh.positions.length && mesh.positions.length % 3 == 0 && mesh.indices.length % 3 == 0,
-      "invalid mesh stream lengths"
-    );
+    check(mesh.normals.length == mesh.positions.length && mesh.positions.length % 3 == 0
+      && mesh.indices.length % 3 == 0,
+      "invalid mesh stream lengths");
     // OCCT duplicates vertices at face/normal seams. Weld positions for topology
     // checks only, preserving the actual render normals and all triangles.
     var vertices:Map<String, Int> = [], ids:Array<Int> = [], next = 0;
@@ -21,10 +20,9 @@ class HobMeshTests {
       var p = i * 3, x = mesh.positions[p], y = mesh.positions[p + 1], z = mesh.positions[p + 2];
       check(Math.isFinite(x) && Math.isFinite(y) && Math.isFinite(z), "nonfinite mesh position");
       var nx = mesh.normals[p], ny = mesh.normals[p + 1], nz = mesh.normals[p + 2];
-      check(
-        Math.isFinite(nx) && Math.isFinite(ny) && Math.isFinite(nz) && Math.abs(nx * nx + ny * ny + nz * nz - 1) < 1e-5,
-        "invalid mesh normal"
-      );
+      check(Math.isFinite(nx) && Math.isFinite(ny) && Math.isFinite(nz)
+        && Math.abs(nx * nx + ny * ny + nz * nz - 1) < 1e-5,
+        "invalid mesh normal");
       var key = Math.round(x * 1e6) + ":" + Math.round(y * 1e6) + ":" + Math.round(z * 1e6);
       if (!vertices.exists(key)) vertices.set(key, next++);
       ids.push(vertices.get(key));
@@ -69,13 +67,10 @@ class HobMeshTests {
       for (n in neighbours.get(v)) if (!seen.exists(n)) stack.push(n);
     }
     check(seen.keys().hasNext() && [for (k in seen.keys()) k].length == next, "disconnected mesh shells");
-    check(
-      next - [for (k in edges.keys()) k].length + [for (k in faces.keys()) k].length == 0,
-      "bored hob must have genus-one topology"
-    );
+    check(next - [for (k in edges.keys()) k].length + [for (k in faces.keys()) k].length == 0,
+      "bored hob must have genus-one topology");
     check(volume > 0, "mesh must be outward oriented");
-    Sys
-      .println('Hob mesh topology: vertices=$next triangles=${Std.int(mesh.indices.length/3)} signedVolumeMm3=$volume');
+    Sys.println('Hob mesh topology: vertices=$next triangles=${Std.int(mesh.indices.length/3)} signedVolumeMm3=$volume');
     return volume;
   }
   public static function run():Void {
@@ -91,10 +86,10 @@ class HobMeshTests {
       return;
     }
     var reference = Sys.args().indexOf("reference") >= 0;
-    var cases = reference ? [{gashes : 12, rake : 0.0, starts : 1}] : [
-      {gashes : 4, rake : 0.0, starts : 2},
-      {gashes : 4, rake : 0.12, starts : 2},
-      {gashes : 4, rake : -0.12, starts : 2}
+    var cases = reference ? [{gashes: 12, rake: 0.0, starts: 1}] : [
+      {gashes: 4, rake: 0.0, starts: 2},
+      {gashes: 4, rake: 0.12, starts: 2},
+      {gashes: 4, rake: -0.12, starts: 2}
     ];
     for (item in cases) {
       var spec = new GearSpec(reference ? 0.3 : 1, reference ? 200 : 40, 8, new Involute(20 * Math.PI / 180));
@@ -107,14 +102,11 @@ class HobMeshTests {
       try {
         check(shape.solidCount() == 1, "mesh source must be a single fused solid");
         var mesh = HobMesh.fromShape(shape.shape, hob.parameterNumber("surfaceTolerance")), volume = validate(mesh);
-        check(
-          Math.abs(volume - shape.volume()) / shape.volume() < 0.005,
-          "mesh volume differs from CAD by more than 0.5 percent"
-        );
-        for (i in 0...Std.int(mesh.positions.length / 3)) check(
-          mesh.positions[i * 3 + 2] >= -1e-7 && mesh.positions[i * 3 + 2] <= 4 + 1e-7,
-          "mesh crosses an end face"
-        );
+        check(Math.abs(volume - shape.volume()) / shape.volume() < 0.005,
+          "mesh volume differs from CAD by more than 0.5 percent");
+        for (i in 0...Std.int(mesh.positions.length / 3)) check(mesh.positions[i * 3 + 2] >= -1e-7
+          && mesh.positions[i * 3 + 2] <= 4 + 1e-7,
+          "mesh crosses an end face");
       } catch (error:Dynamic) {
         shape.close();
         throw error;
@@ -125,12 +117,14 @@ class HobMeshTests {
       // A fine hob's teeth are a run of alike faces, each bounded by the next; naming tells them apart without folding one
       // tooth's name into the next, so the names stay short however many teeth there are.
       var fine = new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180));
-      var fineTool = Hob.fromDesign(new HobDesign(ConjugateRack.of(fine.profile()), 1, 32, 12), fine, 2, 16, false, false);
+      var fineTool = Hob.fromDesign(new HobDesign(ConjugateRack.of(fine.profile()), 1, 32, 12), fine, 2, 16, false,
+        false);
       Sys.println("Hob naming: fine hob, 12 gashes");
       Sys.stdout().flush();
       var fineSolid = HobSolid.build(new Hob(fineTool.values()));
       var longest = 0;
-      for (name in fineSolid.shape.elementNames(CadKit.ShapeKind.Face)) if (name.length > longest) longest = name.length;
+      for (name in fineSolid.shape.elementNames(CadKit.ShapeKind.Face)) if (name.length > longest) longest =
+        name.length;
       fineSolid.close();
       check(longest < 4000, 'fine hob face names grew to $longest characters');
     }

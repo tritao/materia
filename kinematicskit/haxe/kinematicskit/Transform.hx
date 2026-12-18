@@ -27,15 +27,13 @@ class Transform {
 
   public static function identity():Transform return new Transform(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0);
 
-  public static function translation(x:Float, y:Float, z:Float):Transform return new Transform(
-    x,
+  public static function translation(x:Float, y:Float, z:Float):Transform return new Transform(x,
     y,
     z,
     0.0,
     0.0,
     0.0,
-    1.0
-  );
+    1.0);
 
   /** Rotation of `angle` radians about a unit `axis`. */
   public static function axisAngle(ax:Float, ay:Float, az:Float, angle:Float):Transform {
@@ -63,15 +61,13 @@ class Transform {
     var tx = 2.0 * (qy * child.z - qz * child.y);
     var ty = 2.0 * (qz * child.x - qx * child.z);
     var tz = 2.0 * (qx * child.y - qy * child.x);
-    return new Transform(
-      child.x + qw * tx + qy * tz - qz * ty + x,
+    return new Transform(child.x + qw * tx + qy * tz - qz * ty + x,
       child.y + qw * ty + qz * tx - qx * tz + y,
       child.z + qw * tz + qx * ty - qy * tx + z,
       qw * child.qx + qx * child.qw + qy * child.qz - qz * child.qy,
       qw * child.qy - qx * child.qz + qy * child.qw + qz * child.qx,
       qw * child.qz + qx * child.qy - qy * child.qx + qz * child.qw,
-      qw * child.qw - qx * child.qx - qy * child.qy - qz * child.qz
-    );
+      qw * child.qw - qx * child.qx - qy * child.qy - qz * child.qz);
   }
 
   public function inverse():Transform {
@@ -80,15 +76,13 @@ class Transform {
     var tx = 2.0 * (iy * pz - iz * py);
     var ty = 2.0 * (iz * px - ix * pz);
     var tz = 2.0 * (ix * py - iy * px);
-    return new Transform(
-      px + qw * tx + iy * tz - iz * ty,
+    return new Transform(px + qw * tx + iy * tz - iz * ty,
       py + qw * ty + iz * tx - ix * tz,
       pz + qw * tz + ix * ty - iy * tx,
       ix,
       iy,
       iz,
-      qw
-    );
+      qw);
   }
 
   /** Maps a point in this frame into the parent frame. */
@@ -96,11 +90,9 @@ class Transform {
     var tx = 2.0 * (qy * pz - qz * py);
     var ty = 2.0 * (qz * px - qx * pz);
     var tz = 2.0 * (qx * py - qy * px);
-    return new Vector3(
-      px + qw * tx + qy * tz - qz * ty + x,
+    return new Vector3(px + qw * tx + qy * tz - qz * ty + x,
       py + qw * ty + qz * tx - qx * tz + y,
-      pz + qw * tz + qx * ty - qy * tx + z
-    );
+      pz + qw * tz + qx * ty - qy * tx + z);
   }
 
   /** Rotates a free vector (no translation) into the parent frame. */
@@ -108,10 +100,8 @@ class Transform {
     var tx = 2.0 * (qy * vz - qz * vy);
     var ty = 2.0 * (qz * vx - qx * vz);
     var tz = 2.0 * (qx * vy - qy * vx);
-    return new Vector3(
-      vx + qw * tx + qy * tz - qz * ty,
+    return new Vector3(vx + qw * tx + qy * tz - qz * ty,
       vy + qw * ty + qz * tx - qx * tz,
-      vz + qw * tz + qx * ty - qy * tx
-    );
+      vz + qw * tz + qx * ty - qy * tx);
   }
 }

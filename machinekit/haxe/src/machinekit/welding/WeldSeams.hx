@@ -93,12 +93,10 @@ class SeamSolid {
         var f = shape.subshape(CadKit.ShapeKind.Face, j);
         faceShapes.push(f);
         var planar = f.surfaceKind() == CadKit.SurfaceKind.Plane;
-        var face = new SeamSurface(
-          names[j],
+        var face = new SeamSurface(names[j],
           planar,
           planar ? Vector.fromNative(f.faceNormal()) : new Vector(),
-          planar ? Vector.fromNative(f.center()) : new Vector()
-        );
+          planar ? Vector.fromNative(f.center()) : new Vector());
         for (w in 0...f.subshapeCount(CadKit.ShapeKind.Wire)) {
           var wire = f.subshape(CadKit.ShapeKind.Wire, w);
           var loop:Array<Int> = [];
@@ -205,14 +203,12 @@ class WeldSeams {
 	 * The seams between members `a` and `b`, in the frame their parts are in. Each carries the leg size, passes and
 	 * angles given. A pair that doesn't touch has none, so the result is empty.
 	 */
-  public static function find(
-    a:SeamMember,
-    b:SeamMember,
-    legSize:Float = 0,
-    passes:Int = 1,
-    travelAngle:Float = WeldSeam.PUSH_ANGLE,
-    workAngle:Float = 0
-  ):Array<WeldSeam> {
+  public static function find(a:SeamMember,
+      b:SeamMember,
+      legSize:Float = 0,
+      passes:Int = 1,
+      travelAngle:Float = WeldSeam.PUSH_ANGLE,
+      workAngle:Float = 0):Array<WeldSeam> {
     var solidA = SeamSolid.of(a), solidB = SeamSolid.of(b);
     var found:Array<SeamCandidate> = [];
     onFaces(solidA, solidB, true, found);
@@ -288,21 +284,19 @@ class WeldSeams {
     }
   }
 
-  static function candidate(
-    x:SeamSolid,
-    y:SeamSolid,
-    xFirst:Bool,
-    side:SeamSurface,
-    plane:SeamSurface,
-    p0:Vector,
-    p1:Vector,
-    joint:JointType
-  ):SeamCandidate {
+  static function candidate(x:SeamSolid,
+      y:SeamSolid,
+      xFirst:Bool,
+      side:SeamSurface,
+      plane:SeamSurface,
+      p0:Vector,
+      p1:Vector,
+      joint:JointType):SeamCandidate {
     var own:SeamFace = {member: x.member, face: side.name}, other:SeamFace = {member: y.member, face: plane.name};
     return xFirst ? {
-      a:own, b:other, normalA:side.normal, normalB:plane.normal, p0:p0, p1:p1, joint:joint
+      a: own, b: other, normalA: side.normal, normalB: plane.normal, p0: p0, p1: p1, joint: joint
     }
-    : {a: other, b: own, normalA: plane.normal, normalB: side.normal, p0: p0, p1: p1, joint: joint};
+      : {a: other, b: own, normalA: plane.normal, normalB: side.normal, p0: p0, p1: p1, joint: joint};
   }
 
   /** `v` projected into the plane with unit normal `normal`, as a unit vector, or null when it is square to the plane. */
@@ -328,7 +322,7 @@ class WeldSeams {
   }> {
     var breaks:Array<Float> = [0, length];
     var u = perpendicular(plane.normal), v = plane.normal.cross(u);
-    function flat(p:Vector): {x: Float, y: Float} return {x: p.dot(u), y: p.dot(v)};
+    function flat(p:Vector):{x:Float, y:Float} return {x: p.dot(u), y: p.dot(v)};
     var o = flat(origin), r = {x: direction.dot(u) * length, y: direction.dot(v) * length};
     for (chord in plane.chords) {
       var q0 = flat(chord[0]), q1 = flat(chord[1]);
@@ -399,18 +393,18 @@ class WeldSeams {
 
   /** Builds the seams: faces ordered by name, the direction of travel from the faces, pieces numbered along their pair. */
   static function named(found:Array<SeamCandidate>,
-    legSize:Float, passes:Int, travelAngle:Float, workAngle:Float):Array<WeldSeam> {
+      legSize:Float, passes:Int, travelAngle:Float, workAngle:Float):Array<WeldSeam> {
     var oriented:Array<SeamCandidate> = [];
     for (c in found) {
       var first = '${c.a.member}:${c.a.face}', second = '${c.b.member}:${c.b.face}';
       oriented.push(Reflect.compare(first, second) <= 0 ? c : {
-        a : c.b,
-        b : c.a,
-        normalA : c.normalB,
-        normalB : c.normalA,
-        p0 : c.p0,
-        p1 : c.p1,
-        joint : c.joint
+        a: c.b,
+        b: c.a,
+        normalA: c.normalB,
+        normalB: c.normalA,
+        p0: c.p0,
+        p1: c.p1,
+        joint: c.joint
       });
     }
     var result:Array<WeldSeam> = [];
@@ -434,8 +428,7 @@ class WeldSeams {
         piece = known == null ? 1 : known + 1;
         seen.set(key(c), piece);
       }
-      result.push(new WeldSeam(
-        c.a,
+      result.push(new WeldSeam(c.a,
         c.b,
         c.joint,
         forward ? c.p0 : c.p1,
@@ -446,8 +439,7 @@ class WeldSeams {
         passes,
         travelAngle,
         workAngle,
-        piece
-      ));
+        piece));
     }
     return result;
   }

@@ -14,8 +14,7 @@ import robotkit.runtime.SimulationStepObserver;
 
 private class TickRecorder implements SimulationStepObserver {
   public final times:Array<Int64> = [];
-  public function new() {
-  }
+  public function new() {}
   public function afterSimulationStep(sourceTimestampNs:Int64):Void times.push(sourceTimestampNs);
 }
 
@@ -44,29 +43,25 @@ class SharedSessionTests {
     if (compoundShape.convexVertices()[0] != -0.4
       || compoundShape.convexPieceCounts()[0] != 24) throw "Compound shape lost ownership of its piece geometry";
     var compound = session.createObject(MotionType.Dynamic, compoundShape, new SimPose(5, 0, 2), 0.8);
-    if (compound.overlapsVolume(new SimPose(5, 0, 2), [0.02, 0.02, 0.02]) || !compound.overlapsVolume(
-      new SimPose(5.3, 0, 2),
-      [0.02, 0.02, 0.02]
-    )) throw "Compound object's query filled its empty gap or lost its material";
-    if (Math.abs(session.raycast(new SimPose(5, 0, 3), 0, 0, -1, 3) - 3) > 1e-9 || Math.abs(session.raycast(
-      new SimPose(5.3, 0, 3),
+    if (compound.overlapsVolume(new SimPose(5, 0, 2), [0.02, 0.02, 0.02])
+      || !compound.overlapsVolume(new SimPose(5.3, 0, 2),
+      [0.02, 0.02, 0.02])) throw "Compound object's query filled its empty gap or lost its material";
+    if (Math.abs(session.raycast(new SimPose(5, 0, 3), 0, 0, -1, 3) - 3) > 1e-9
+      || Math.abs(session.raycast(new SimPose(5.3, 0, 3),
       0,
       0,
       -1,
-      3
-    ) - 0.95) > 1e-9) throw "Compound object's ray query did not preserve its empty gap";
+      3) - 0.95) > 1e-9) throw "Compound object's ray query did not preserve its empty gap";
     compound.dispose();
     var simulation = Simulation.inSession(session);
     var runtime = simulation.addRobotAtPose(new RobotRuntimeBlueprint(1, 0, 1), [0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]);
     var ticks = new TickRecorder();
     simulation.addStepObserver(ticks);
     var crate = session.createObject(MotionType.Dynamic, SimShape.box(0.2, 0.2, 0.2), new SimPose(3.0, 0.0, 2.0), 1.0);
-    var connected = session.createObject(
-      MotionType.Dynamic,
+    var connected = session.createObject(MotionType.Dynamic,
       SimShape.box(0.1, 0.1, 0.1),
       new SimPose(3.6, 0.0, 2.0),
-      1.0
-    );
+      1.0);
     var rigid = session.createFixedJoint(crate, connected);
     var person = session.createActor([SimShape.capsule(0.2, 1.2)], [new SimPose(-2.0, 0.0, 0.8)]);
     var held = session.createObject(MotionType.Dynamic, SimShape.box(0.1, 0.1, 0.1), new SimPose(-1.5, 0.0, 1.0), 1.0);

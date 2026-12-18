@@ -17,7 +17,7 @@ class PrinterLink {
   /** The port Moonraker listens on unless the endpoint names another. */
   public static inline var DEFAULT_PORT:Int = 7125;
 
-  public var onStatus:Null<MoonrakerStatus -> Void> = null;
+  public var onStatus:Null<MoonrakerStatus->Void> = null;
   public var endpoint(default, null):String = "";
   /** The latest state the machine reported, and when (the clock `poll` is given). */
   public var status(default, null):Null<MoonrakerStatus> = null;
@@ -42,7 +42,7 @@ class PrinterLink {
    * The host and port of an endpoint, `host` or `host:port`. An IPv6 literal is written in brackets with an optional port
    * (`[fe80::1]:7125`), or bare when it has no port (`::1`); the host comes back without its brackets.
    */
-  public static function parse(endpoint:String): {host: String, port: Int} {
+  public static function parse(endpoint:String):{host:String, port:Int} {
     var text = StringTools.trim(endpoint);
     if (text.length == 0) throw "The printer's address is empty";
     if (text.charAt(0) == "[") {
@@ -131,15 +131,13 @@ class PrinterLink {
   }
 
   /** Import explicitly published measurement artifacts. The caller reviews and applies the returned model proposal. */
-  public function readResonance(
-    root:String,
-    spectrum:String,
-    decay:String,
-    axis:String,
-    start:Float,
-    end:Float,
-    complete:materia.assembly.BeltCalibration.ResonanceMeasurement -> Void
-  ):Void {
+  public function readResonance(root:String,
+      spectrum:String,
+      decay:String,
+      axis:String,
+      start:Float,
+      end:Float,
+      complete:materia.assembly.BeltCalibration.ResonanceMeasurement->Void):Void {
     if (installer != null
       && !installer.done) throw "Wait for the configuration install before importing resonance data";
     processkit.moonraker.ResonanceImport.read(live(), root, spectrum, decay, axis, start, end, complete);

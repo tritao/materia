@@ -15,15 +15,13 @@ import machinekit.assembly.PosedParts;
  * contact only: stability, strength, tightening and measured fit remain separate.
  */
 class FoundationJointCad {
-  public static function contacts(
-    source:FoundationJointSources,
-    joint:FoundationJoint,
-    local:String -> Part,
-    pose:String -> AssemblyFrame
-  ):Array<{
-    id:String,
-    report:PlanarContactCad.PlanarCoverage
-  }> {
+  public static function contacts(source:FoundationJointSources,
+      joint:FoundationJoint,
+      local:String->Part,
+      pose:String->AssemblyFrame):Array<{
+        id:String,
+        report:PlanarContactCad.PlanarCoverage
+      }> {
     var result:Array<{id:String, report:PlanarContactCad.PlanarCoverage}> = [];
     var locals:Map<String, Part> = [];
     function at(id:String):Part {
@@ -71,20 +69,17 @@ class FoundationJointCad {
       var thread:cadkit.threads.ThreadSpec, threadedLength:Float;
       switch row.kind {
         case Iso4762Steel88:
-          var selected = machinekit.standard.SocketHeadCapScrew.metric(
-            row.thread.designation,
+          var selected = machinekit.standard.SocketHeadCapScrew.metric(row.thread.designation,
             row.shankLength,
-            machinekit.standard.PropertyClass.Steel88
-          );
+            machinekit.standard.PropertyClass.Steel88);
           screw = selected;
           bearing = selected.bearingFrame();
           thread = selected.threadSpec();
           threadedLength = selected.threadedLength();
         case Iso4026NominalSteel:
-          var selected = machinekit.standard.SocketSetScrew.forThread(
-            machinekit.structural.InsertHoles.threadSpec(row.thread),
-            row.shankLength
-          );
+          var selected =
+            machinekit.standard.SocketSetScrew.forThread(machinekit.structural.InsertHoles.threadSpec(row.thread),
+            row.shankLength);
           screw = selected;
           bearing = machinekit.standard.SocketSetScrew.boreSeat();
           thread = selected.thread;
@@ -101,21 +96,19 @@ class FoundationJointCad {
     }
     for (instance in context.foundationJoints) {
       var prefix = "tooling.foundation-joint.cad." + haxe.crypto.Sha256.encode(instance.id);
-      for (contact in contacts(source, instance.joint, id -> {var screw = screws.get(id);
-      if (screw != null) return screw.geometry();
-      return machinekit.structural.InsertGeometry.part(
-        J.insert(source, id).spec,
-        materia.casting.InsertStages.InsertStage.Service
-      );
-      }, id -> {var pose = poses.get(id);
-      if (pose == null) throw "Missing source joint pose: " + id;
-      return pose;
-      })) result.push(check(
-        prefix + ".jack-contact." + contact.id,
+      for (contact in contacts(source, instance.joint, id -> {
+        var screw = screws.get(id);
+        if (screw != null) return screw.geometry();
+        return machinekit.structural.InsertGeometry.part(J.insert(source, id).spec,
+          materia.casting.InsertStages.InsertStage.Service);
+      }, id -> {
+        var pose = poses.get(id);
+        if (pose == null) throw "Missing source joint pose: " + id;
+        return pose;
+      })) result.push(check(prefix + ".jack-contact." + contact.id,
         input.id,
         contact.report.status,
-        instance.id + "/" + contact.id + ": " + contact.report.message
-      ));
+        instance.id + "/" + contact.id + ": " + contact.report.message));
     }
     result.sort((a, b) -> Reflect.compare(a.rule, b.rule));
     return result;
@@ -126,7 +119,7 @@ class FoundationJointCad {
     affectedIds: [id],
     status: status,
     severity: status == ToolingCheckStatus.Pass ? ToolingSeverity.Info : ToolingSeverity.Error,
-    message : message,
-    evidence : []
+    message: message,
+    evidence: []
   };
 }

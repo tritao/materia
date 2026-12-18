@@ -12,8 +12,7 @@ import robotkit.model.Link;
 /** Example used by Materia and the headless scripted-setup runner. */
 class TwoRobotSetupScript implements SetupScript {
   public static inline var REFERENCE = "materia.examples.two-robot";
-  public function new() {
-  }
+  public function new() {}
   public function reference():String return REFERENCE;
   public function version():Int return 1;
   public function evaluate(output:ScriptedSetup):Void {
@@ -25,8 +24,7 @@ class TwoRobotSetupScript implements SetupScript {
     configuration.setRobotPose("materia/robot-b", [1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]);
     configuration.selectRobot("materia/robot");
     configuration.document.markSaved();
-    output.define(
-      reference(),
+    output.define(reference(),
       version(),
       configuration,
       [{
@@ -48,8 +46,7 @@ class TwoRobotSetupScript implements SetupScript {
         visible: true
       }],
       ApplicationSimulation.MUJOCO,
-      0.01
-    );
+      0.01);
   }
   static function configureRobot(configuration:SensorConfiguration, mountX:Float):Void {
     var model = configuration.model, base = model.links[0], arm = model.addLink(new Link("Arm", "arm"));

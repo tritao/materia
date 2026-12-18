@@ -107,17 +107,14 @@ class RobotModel {
     if (own == null) own = joint[0].limits;
     var limits = new JointLimits(own.lower, own.upper, own.velocity, own.effort, own.maxAcceleration);
     limits.assumptions = [for (value in own.assumptions) {
-      quantity:value.quantity, label:value.label
-    }
-    ];
+      quantity: value.quantity, label: value.label
+    }];
     limits.overtravel = own.overtravel;
     limits.rackingTolerance = own.rackingTolerance;
     limits.velocityLimiter = own.velocityLimiter;
     function tighten(current:Null<Float>,
-      bound:Null<Float>):Null<Float> return bound == null ? current : current == null ? bound : Math.min(
-        current,
-        bound
-      );
+        bound:Null<Float>):Null<Float> return bound == null ? current : current == null ? bound : Math.min(current,
+      bound);
     // Each joint reached so far, how far it moves per unit of joint `id`, and the efficiency of
     // the couplings between them.
     var reached:Array<String> = [id];
@@ -150,11 +147,9 @@ class RobotModel {
           if (velocity != null) {
             if (limits.velocity == null
               || velocity / velocityScale <= limits.velocity) for (value in mechanical.assumptions) if (value.quantity
-              == "speed limit") EngineeringAssumptions.add(
-                limits.assumptions,
-                value.quantity,
-                value.label
-              );
+              == "speed limit") EngineeringAssumptions.add(limits.assumptions,
+              value.quantity,
+              value.label);
             limits.velocity = tighten(limits.velocity, velocity / velocityScale);
           }
           if (acceleration != null) limits.maxAcceleration = tighten(limits.maxAcceleration, acceleration / box);
@@ -172,11 +167,10 @@ class RobotModel {
         if (motorRate != null) {
           var rate = motorRate / (Math.abs(ratio) * (motorSpaceVelocity ? scales[index] : boxes[index]));
           if (limits.velocity == null || rate <= limits.velocity) {
-            for (value in actuator.assumptions) if (value.quantity == "speed limit") EngineeringAssumptions.add(
-              limits.assumptions,
+            for (value in actuator.assumptions) if (value.quantity == "speed limit")
+              EngineeringAssumptions.add(limits.assumptions,
               value.quantity,
-              value.label
-            );
+              value.label);
             var limiter = actuator.rateLimiter();
             if (limiter != "") limits.velocityLimiter = limiter;
           }
@@ -284,8 +278,8 @@ class RobotModel {
   /** Neutral-configuration inertia of the whole carried subtree about this joint.
       Every descendant contributes its rotated tensor and parallel-axis term.
       Simulation uses the live articulated mass matrix for acceleration feedforward. */
-  @:allow(robotkit
-    .model.DriveLoads) @:allow(robotkit.device.DeviceBinding) @:allow(robotkit.runtime.RobotRuntimeCompiler)
+  @:allow(robotkit.model.DriveLoads) @:allow(robotkit.device.DeviceBinding) @:allow(robotkit.runtime
+    .RobotRuntimeCompiler)
   /**
    * What accelerating `joint` moves, in its own units: for a revolute joint the moment of inertia of everything it
    * carries about its axis (kg m^2), for a prismatic joint the carried mass (kg); armature included.
@@ -311,20 +305,18 @@ class RobotModel {
       inertia += entry.link.mass * Math.max(0.0, offset.dot(offset) - along * along);
       for (next in joints) if (next.parent == entry.link) frontier.push({
         link: next.child,
-        pose: entry.pose.compose(jointFrame(next.parentFramePosition, next.parentFrameRotation)).compose(jointFrame(
-          next.childFramePosition,
-          next.childFrameRotation
-        ).inverse())
+        pose: entry.pose.compose(jointFrame(next.parentFramePosition,
+          next.parentFrameRotation)).compose(jointFrame(next.childFramePosition,
+          next.childFrameRotation).inverse())
       });
     }
     return inertia;
   }
 
   static function jointFrame(position:Array<Float>,
-    rotation:Array<Float>):robotkit.spatial.Transform3 return new robotkit.spatial.Transform3(
-      new robotkit.spatial.Vec3(position[0], position[1], position[2]),
-      new robotkit.spatial.Quat(rotation[0], rotation[1], rotation[2], rotation[3])
-    );
+      rotation:Array<Float>):robotkit.spatial.Transform3 return new robotkit.spatial
+    .Transform3(new robotkit.spatial.Vec3(position[0], position[1], position[2]),
+    new robotkit.spatial.Quat(rotation[0], rotation[1], rotation[2], rotation[3]));
 
   public function addSensor(sensor:Sensor):Sensor {
     sensors.push(sensor);
@@ -403,8 +395,8 @@ class RobotModel {
       for (joint in joints) if (joint.id == encoder.joint) onJoint = true;
       if (!onJoint) errors.push('encoder ${encoder.id} references unknown joint ${encoder.joint}');
     }
-    for (actuator in actuators) if (actuator != null && actuator.encoder != "" && !encoderIds
-      .exists(actuator.encoder)) errors.push('actuator ${actuator.id} references unknown encoder ${actuator.encoder}');
+    for (actuator in actuators) if (actuator != null && actuator.encoder != "" && !encoderIds.exists(actuator.encoder))
+      errors.push('actuator ${actuator.id} references unknown encoder ${actuator.encoder}');
     var couplingIds = new Map<String, Bool>();
     var pairs = new Map<String, Bool>();
     for (coupling in couplings) {
@@ -446,8 +438,8 @@ class RobotModel {
     if (cycle != null) errors.push('joint $cycle depends on itself through its couplings');
     if (errors.length == 0) {
       var uncontrolled = DriveLoads.uncontrolledModelAxes(this);
-      if (uncontrolled.length > 0) errors
-        .push('under-actuated coupled axes: ${uncontrolled.join(", ")}; bind independent motors before solving shared stiffness');
+      if (uncontrolled.length > 0)
+        errors.push('under-actuated coupled axes: ${uncontrolled.join(", ")}; bind independent motors before solving shared stiffness');
     }
     return errors;
   }

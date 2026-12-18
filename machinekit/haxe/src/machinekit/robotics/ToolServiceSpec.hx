@@ -9,14 +9,12 @@ class ToolServiceSpec {
   public final connectorKey:String;
   public final pins:Int;
   public final pinoutVerified:Bool;
-  public function new(
-    voltage:Float = 24,
-    totalCurrent:Float = 5,
-    branchCurrent:Float = 2,
-    protocol:String = "Modbus RTU / RS485",
-    connectorKey:String = "provisional-tool-service-v1",
-    pins:Int = 8
-  ) {
+  public function new(voltage:Float = 24,
+      totalCurrent:Float = 5,
+      branchCurrent:Float = 2,
+      protocol:String = "Modbus RTU / RS485",
+      connectorKey:String = "provisional-tool-service-v1",
+      pins:Int = 8) {
     for (v in [voltage, totalCurrent,
       branchCurrent]) if (!Math.isFinite(v) || v <= 0) throw "Tool service needs positive finite electrical ratings";
     if (branchCurrent > totalCurrent || protocol == null || protocol.length == 0
@@ -53,10 +51,9 @@ class ToolServiceSpec {
     return total;
   }
   public static function pgcPair():Array<ToolServiceLoad> return [for (i in 0...2) {
-    id:i == 0 ? "gripper-a" : "gripper-b",
-      voltage : 24.0, peakCurrent : 1.2, protocol : "Modbus RTU / RS485", address : i + 1
-  }
-  ];
+    id: i == 0 ? "gripper-a" : "gripper-b",
+    voltage: 24.0, peakCurrent: 1.2, protocol: "Modbus RTU / RS485", address: i + 1
+  }];
 }
 typedef ToolServiceLoad = {
   var id:String;

@@ -28,10 +28,8 @@ class HybridMillPreview {
       count++;
     }
     if (count != 12) throw 'Expected twelve supplier carriages, got $count';
-    sys.io.File.saveBytes(
-      output + "mill-hybrid.mtrg",
-      SceneArtifact.encode(AssemblyPreview.scene(assembly, "mill-hybrid-rail-reference"))
-    );
+    sys.io.File.saveBytes(output + "mill-hybrid.mtrg",
+      SceneArtifact.encode(AssemblyPreview.scene(assembly, "mill-hybrid-rail-reference")));
     Sys.println('Exported hybrid mill with $count supplier carriages: ' + output + "mill-hybrid.mtrg");
   }
 }

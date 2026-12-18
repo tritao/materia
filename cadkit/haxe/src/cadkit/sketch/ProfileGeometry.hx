@@ -69,10 +69,8 @@ class ProfileGeometry {
         else if (curve.center == null) part = Curve.line(plane.toWorld(curve.start), plane.toWorld(curve.end));
         else {
           var center = curve.arcCenter();
-          if (Math.abs(curve.sweep) == 2 * Math.PI) part = Curve.circle(
-            curve.radius,
-            new Plane(plane.toWorld(center), plane.xDirection, plane.normal)
-          );
+          if (Math.abs(curve.sweep) == 2 * Math.PI) part = Curve.circle(curve.radius,
+            new Plane(plane.toWorld(center), plane.xDirection, plane.normal));
           else {
             var a = curve.startAngle + curve.sweep / 2;
             var middle = new Vector(center.x + curve.radius * Math.cos(a), center.y + curve.radius * Math.sin(a));

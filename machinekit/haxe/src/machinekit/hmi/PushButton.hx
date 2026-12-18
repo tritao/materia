@@ -37,13 +37,11 @@ class PushButton extends HmiPart {
   ];
 
   public function new(?v:ComponentValues) {
-    super(
-      "hmi-push-button",
+    super("hmi-push-button",
       "16 mm push button",
       "ABS " + (v == null || v.get("colour") == null ? "white" : v.token("colour")),
       inputs(),
-      v
-    );
+      v);
     positive([
       "bezelDiameter",
       "bezelHeight",
@@ -59,16 +57,12 @@ class PushButton extends HmiPart {
       "pressTravel",
       "massGrams"
     ]);
-    require(
-      n("capDiameter") < n("bezelDiameter") && n("bezelDiameter") <= n("keepOutDiameter"),
-      "the cap is smaller than the bezel and the bezel fits its keep-out"
-    );
+    require(n("capDiameter") < n("bezelDiameter") && n("bezelDiameter") <= n("keepOutDiameter"),
+      "the cap is smaller than the bezel and the bezel fits its keep-out");
     require(n("capHeight") > n("bezelHeight"), "the cap stands above the bezel");
     require(n("pressTravel") < n("bezelHeight"), "the cap stays in its bezel through its travel");
-    require(
-      n("barrelDiameter") < n("bezelDiameter") && n("barrelDiameter") < n("nutDiameter"),
-      "the barrel passes through bezel and nut"
-    );
+    require(n("barrelDiameter") < n("bezelDiameter") && n("barrelDiameter") < n("nutDiameter"),
+      "the barrel passes through bezel and nut");
     require(n("behindDepth") > n("panelThickness") + n("nutThickness"), "the body has room behind the nut");
     addConnector("panel", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("terminals", Terminal, AssemblyFrames.rearward(0, 0, -n("behindDepth")));
@@ -119,8 +113,14 @@ class PushButton extends HmiPart {
    */
   override public function joints():Array<DeviceJointSpec> {
     var travel = n("pressTravel");
-    var limits:AssemblyJointLimits = {lower: -travel,
-      upper: 0.0, velocity: null, effort: null, detents: [-travel, 0.0], rest: 0.0};
+    var limits:AssemblyJointLimits = {
+      lower: -travel,
+      upper: 0.0,
+      velocity: null,
+      effort: null,
+      detents: [-travel, 0.0],
+      rest: 0.0
+    };
     return [new DeviceJointSpec("press", Prismatic, "bezel", "cap", limits, 0.0)];
   }
 
@@ -144,21 +144,25 @@ class PushButton extends HmiPart {
       b.label(HmiPart.post(b, n("barrelDiameter") / 2, -t - nut, 0.0), "Barrel"),
       b.label(HmiPart.post(b, n("nutDiameter") / 2, -t - nut, -t), "Nut")
     ]), "Barrel and nut")),
-      new DeviceBodySpec("body", "push button rear body", "ABS grey", b -> b.label(HmiPart.post(b, n("bodyDiameter") / 2, -n("behindDepth"), -t - nut),
-        "Rear body"), terminalPorts()),
+      new DeviceBodySpec("body", "push button rear body", "ABS grey",
+      b -> b.label(HmiPart.post(b, n("bodyDiameter") / 2, -n("behindDepth"), -t - nut),
+      "Rear body"), terminalPorts()),
       new DeviceBodySpec("bezel", "push button bezel", materialSpec(), b -> {
         var r = n("bezelDiameter") / 2, hole = n("capDiameter") / 2, bh = n("bezelHeight");
-        b.label(new cadkit.parametric.recording.Outline(hole, 0.0).to("base", r, 0.0).to("rim", r, bh).to("face", hole, bh).close("bore").turned(b), "Bezel");
+        b.label(new cadkit.parametric.recording.Outline(hole, 0.0).to("base", r, 0.0).to("rim", r, bh).to("face", hole,
+          bh).close("bore").turned(b), "Bezel");
       }),
-      new DeviceBodySpec("cap", "push button cap", materialSpec(), b -> {
-        // The cap stands clear of the barrel by its travel (no more than the bezel is deep, so it stays in the bezel), and sinks as it
-        // is pressed. Lit, its top carries the light.
-        var c = n("capDiameter") / 2, top = n("capHeight"), rest = n("pressTravel");
-        var cap = b.label(new cadkit.parametric.recording.Outline(0.0, rest).to("base", c, rest).to("side", c, top - 1.2).to("chamfer", c - 1.2, top).to("top", 0.0, top)
-          .close("axis").turned(b), "Cap");
-        var spec = light;
-        spec == null ? cap : b.label(b.surfaceDetail(cap, cadkit.parametric.recording.DocumentBuilder.sweptFace(cap, "top"), Display(spec)), "Light");
-      })];
+        new DeviceBodySpec("cap", "push button cap", materialSpec(), b -> {
+      // The cap stands clear of the barrel by its travel (no more than the bezel is deep, so it stays in the bezel), and sinks as it
+      // is pressed. Lit, its top carries the light.
+      var c = n("capDiameter") / 2, top = n("capHeight"), rest = n("pressTravel");
+      var cap = b.label(new cadkit.parametric.recording.Outline(0.0, rest).to("base", c, rest).to("side", c,
+        top - 1.2).to("chamfer", c - 1.2, top).to("top", 0.0, top)
+        .close("axis").turned(b), "Cap");
+      var spec = light;
+      spec == null ? cap : b.label(b.surfaceDetail(cap,
+        cadkit.parametric.recording.DocumentBuilder.sweptFace(cap, "top"), Display(spec)), "Light");
+    })];
   }
 
 }

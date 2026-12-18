@@ -23,7 +23,7 @@ class MillFemExport {
     return path;
   }
 
-  public static function build(?casting:MillCastingDetails): {assembly: MachineAssembly, frame: BenchMillFrame} {
+  public static function build(?casting:MillCastingDetails):{assembly:MachineAssembly, frame:BenchMillFrame} {
     var reference = new BenchMill(false, false);
     var frame = MillProject.smallFrame(casting);
     return {assembly: MillFramePreview.concept(reference, frame), frame: frame};
@@ -123,10 +123,8 @@ class MillFemExport {
     }
     var runtime = folder + "/provenance/runtime.json", file = folder + "/provenance/source-build.json";
     File.saveContent(runtime, haxe.Json.stringify(paths));
-    var process = new sys.io.Process(
-      "python3",
-      [repository + "/" + DIRECTORY + "/fem/provenance.py", repository, runtime, file]
-    );
+    var process = new sys.io.Process("python3",
+      [repository + "/" + DIRECTORY + "/fem/provenance.py", repository, runtime, file]);
     var output = process.stdout.readAll().toString(), code = process.exitCode();
     process.close();
     if (code != 0) throw 'Cannot capture source/build provenance: $output';
@@ -134,14 +132,12 @@ class MillFemExport {
   }
 
 
-  public static function write(
-    assembly:MachineAssembly,
-    frame:BenchMillFrame,
-    state:AssemblyState,
-    folder:String,
-    ?capturedProvenance:Dynamic,
-    ?conceptPath:String
-  ):Dynamic {
+  public static function write(assembly:MachineAssembly,
+      frame:BenchMillFrame,
+      state:AssemblyState,
+      folder:String,
+      ?capturedProvenance:Dynamic,
+      ?conceptPath:String):Dynamic {
     var zLayout:MillZAxisLayout = frame.zAxis;
     var referencePath = conceptPath == null ? root() + "/" + DIRECTORY + "/build/mill-frame-concept.json" : conceptPath;
     var referenceText = File.getContent(referencePath);
@@ -152,24 +148,29 @@ class MillFemExport {
     if (FileSystem.exists(manifestPath)) FileSystem.deleteFile(manifestPath);
     var exported = machinekit.structural.fem.AssemblyFemExport.bodies(assembly, state, folder, exportSolid);
     var parts = exported.parts,
-      materials = exported.materials, totalMass = exported.totalMassKg, solidMass = exported.solidMassKg;
+      materials = exported.materials,
+      totalMass = exported.totalMassKg,
+      solidMass = exported.solidMassKg;
     var poses = assembly.solvedPoses(state),
-      members = assembly.components(), interfaces:Array<Dynamic> = [], supports:Array<Dynamic> = [];
-    PosedParts.scope(cache -> {for (foundation in [{id: "base",
-      value: frame.base}, {id: "column", value: frame.column}]) for (insert in foundation.value.insertLocations()) {
-      var casting = 'frame/${foundation.id}/casting', steel = 'frame/${foundation.id}/${insert.id}';
-      var a = members.filter(m -> m.id == casting)[0], b = members.filter(m -> m.id == steel)[0];
-      var overlap = cache.overlap(a.component, poses.get(casting), b.component, poses.get(steel));
-      if (overlap > 1e-3) throw 'FEM casting/insert overlap at $steel: $overlap mm3';
-      interfaces.push({
-        kind: "cast-in",
-        first: casting,
-        second: steel,
-        overlapMm3: overlap,
-        connection: "unassigned",
-        datumMm: state.worldConnector(steel, "top")
-      });
-    }
+      members = assembly.components(),
+      interfaces:Array<Dynamic> = [],
+      supports:Array<Dynamic> = [];
+    PosedParts.scope(cache -> {
+      for (foundation in [{id: "base",
+        value: frame.base}, {id: "column", value: frame.column}]) for (insert in foundation.value.insertLocations()) {
+        var casting = 'frame/${foundation.id}/casting', steel = 'frame/${foundation.id}/${insert.id}';
+        var a = members.filter(m -> m.id == casting)[0], b = members.filter(m -> m.id == steel)[0];
+        var overlap = cache.overlap(a.component, poses.get(casting), b.component, poses.get(steel));
+        if (overlap > 1e-3) throw 'FEM casting/insert overlap at $steel: $overlap mm3';
+        interfaces.push({
+          kind: "cast-in",
+          first: casting,
+          second: steel,
+          overlapMm3: overlap,
+          connection: "unassigned",
+          datumMm: state.worldConnector(steel, "top")
+        });
+      }
     });
     for (side in ["Left", "Right"]) for (end in ["Front", "Rear"]) {
       var corner = side + end, base = 'frame/base/column$corner', column = 'frame/column/foot$corner';
@@ -212,10 +213,8 @@ class MillFemExport {
     var identity:Dynamic = capturedProvenance;
     if (identity == null) identity = {
       revision: StringTools.trim(command(repository, ["rev-parse", "HEAD"])),
-      trackedDiffSha256: Sha256.encode(command(
-        repository,
-        ["diff", "--binary", "HEAD", "--", "machinekit", "cadkit", "projectkit", "haxeon"]
-      )),
+      trackedDiffSha256: Sha256.encode(command(repository,
+        ["diff", "--binary", "HEAD", "--", "machinekit", "cadkit", "projectkit", "haxeon"])),
       exporterSha256: Sha256.encode(File.getContent(repository + "/" + DIRECTORY + "/MillFemExport.hx")),
       sourceBuild: sourceBuildProvenance(repository, folder)
     };
@@ -287,12 +286,10 @@ class MillFemExport {
     frame.column.addTo(model, "");
     var state = new AssemblyState(model.definition("column-torsion"));
     state.forwardKinematics();
-    var exported = machinekit.structural.fem.AssemblyFemExport.bodies(
-      frame.column,
+    var exported = machinekit.structural.fem.AssemblyFemExport.bodies(frame.column,
       state,
       folder,
-      id -> id == "casting"
-    );
+      id -> id == "casting");
     var part = exported.parts.filter(part -> part.id == "casting")[0];
     var packet = {
       source: part,
@@ -337,12 +334,10 @@ class MillFemExport {
       frame.column.addTo(model, "");
       var state = new AssemblyState(model.definition("column-foot-corners"));
       state.forwardKinematics();
-      var exported = machinekit.structural.fem.AssemblyFemExport.bodies(
-        frame.column,
+      var exported = machinekit.structural.fem.AssemblyFemExport.bodies(frame.column,
         state,
         folder,
-        id -> id == "casting" || padIds.indexOf(id) >= 0
-      );
+        id -> id == "casting" || padIds.indexOf(id) >= 0);
       var source = exported.parts.filter(part -> part.id == "casting")[0];
       var clamps:Array<Dynamic> = [];
       var head = machinekit.standard.SocketHeadCapScrew.catalog().get(details.columnAnchorThread.thread.designation);
@@ -428,21 +423,19 @@ class MillFemExport {
       var entries:Array<Dynamic> = [{id: "center", x: 0.0, y: 0.0, z: zLayout.lower / 2}];
       for (px in [-125.0, 125.0]) for (py in [-80.0, 80.0]) for (pz in [zLayout.lower, 0.0]) entries.push({
         id: "x" + (px
-        < 0 ? "minus" : "plus") + "_y" + (py < 0 ? "minus" : "plus") + "_z" + (pz < 0 ? "lower" : "upper"),
-        x : px,
-        y : py,
-        z : pz
+          < 0 ? "minus" : "plus") + "_y" + (py < 0 ? "minus" : "plus") + "_z" + (pz < 0 ? "lower" : "upper"),
+        x: px,
+        y: py,
+        z: pz
       });
       for (entry in entries) {
         var target = folder + "/" + entry.id;
-        var record = write(
-          mill.assembly,
+        var record = write(mill.assembly,
           mill.frame,
           state(mill.assembly, entry.x, entry.y, entry.z),
           target,
           null,
-          folder + "/mill-frame-concept.json"
-        );
+          folder + "/mill-frame-concept.json");
         Sys.println('FEM pose packet: $target/manifest.json');
       }
       File.saveContent(folder + "/poses.json", haxe.Json.stringify(entries, null, "  ") + "\n");
@@ -463,21 +456,17 @@ class MillFemExport {
       result = write(mill.assembly, mill.frame, pose, folder, result.provenance, conceptPath);
       var after = File.getContent(folder + "/manifest.json");
       if (before
-        != after) throw "Repeat export changed: inspect source/build provenance and geometry before qualifying the packet";
-      File.saveContent(
-        repeatPath,
-        haxe.Json.stringify(
-          {
-            passed: true,
-            manifestSha256: Sha256
-        .encode(after),
-        sourceRevision: result.provenance.revision,
-        method: "Two exports from the same loaded build and posed assembly; complete manifest and STEP hashes identical"
-      },
+        != after)
+        throw "Repeat export changed: inspect source/build provenance and geometry before qualifying the packet";
+      File.saveContent(repeatPath,
+        haxe.Json.stringify({
+          passed: true,
+          manifestSha256: Sha256.encode(after),
+          sourceRevision: result.provenance.revision,
+          method: "Two exports from the same loaded build and posed assembly; complete manifest and STEP hashes identical"
+        },
         null,
-        "  "
-      ) + "\n"
-      );
+        "  ") + "\n");
       Sys.println("Complete manifest and STEP hash repeat verification passed");
     }
     var parts:Array<Dynamic> = result.parts;

@@ -9,7 +9,7 @@ class UIKitGizmoTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
-  static function rejects(action:Void -> Void):Void {
+  static function rejects(action:Void->Void):Void {
     var failed = false;
     try action() catch (_:Dynamic) failed = true;
     check(failed, "Expected adapter rejection");
@@ -35,36 +35,30 @@ class UIKitGizmoTests {
       overlay.invalidateSize(801, 600);
       check(!overlay.valid(key + "new") && overlay.shapes().length == 0, "Resize retained stale geometry");
     }
-    var capture = new GizmoPointerCapture(), event = new UiEvent(
-      UiEventKind.PointerDown,
-      new NodeId(1),
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      haxeon.ui.core.UiEvent.UiModifier.empty(),
-      null,
-      null,
-      0,
-      7
-    );
+    var capture = new GizmoPointerCapture(),
+      event = new UiEvent(UiEventKind.PointerDown,
+        new NodeId(1),
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        haxeon.ui.core.UiEvent.UiModifier.empty(),
+        null,
+        null,
+        0,
+        7);
     capture.begin(event, "selected/revision/camera", 800, 600);
-    check(
-      capture.pointer == 7 && event.pointerCaptureTarget != null && event.pointerNativeCaptureRequested,
-      "Capture did not use UIKit event routing"
-    );
+    check(capture.pointer == 7 && event.pointerCaptureTarget != null && event.pointerNativeCaptureRequested,
+      "Capture did not use UIKit event routing");
     check(capture.matches("selected/revision/camera", 800.25, 600.25), "Capture rejected layout noise");
-    check(
-      !capture.matches("new-selection",
-      800, 600) && !capture.matches("selected/revision/camera", 801, 600) && !capture.matches(
-        "selected/revision/camera",
-        Math.NaN,
-        600
-      ),
-      "Capture admitted stale/invalid context"
-    );
+    check(!capture.matches("new-selection",
+      800, 600) && !capture.matches("selected/revision/camera", 801, 600)
+      && !capture.matches("selected/revision/camera",
+      Math.NaN,
+      600),
+      "Capture admitted stale/invalid context");
     rejects(() -> capture.begin(event, "other", 800, 600));
     capture.clear();
     check(capture.pointer == null, "Capture did not clear");

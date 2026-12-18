@@ -15,16 +15,13 @@ class TendingCellRiser extends MillPanel {
     var poses = arm.solvedPoses();
     var baseFlange = poses.get("baseFlange");
     if (baseFlange == null) throw "Cobot arm has no solved base flange";
-    return AssemblyFrames.compose(
-      placement,
-      AssemblyFrames.compose(baseFlange, arm.memberConnectorFrame("baseFlange", "floor"))
-    );
+    return AssemblyFrames.compose(placement,
+      AssemblyFrames.compose(baseFlange, arm.memberConnectorFrame("baseFlange", "floor")));
   }
 
   /** Riser-local seat frame that leaves the arm subassembly at its selected placement. */
   public static function armSeatFrame(arm:CobotArm,
-    riserPose:AssemblyFrame, placement:AssemblyFrame):AssemblyFrame return AssemblyFrames.compose(
-      AssemblyFrames.inverse(riserPose),
-      armFloorFrame(arm, placement)
-    );
+      riserPose:AssemblyFrame,
+      placement:AssemblyFrame):AssemblyFrame return AssemblyFrames.compose(AssemblyFrames.inverse(riserPose),
+    armFloorFrame(arm, placement));
 }

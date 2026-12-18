@@ -11,17 +11,14 @@ class MotionAxisCouplings {
    * train) stays where it is and is not in it, unless it mixes those with driven joints, which needs coordinated planning.
    * A cycle among the couplings is an error.
    */
-  public static function derived(
-    axes:Array<MotionAxisBlueprint>,
-    runtime:RobotRuntimeBlueprint,
-    jointNames:Array<String>
-  ):CouplingProjection {
+  public static function derived(axes:Array<MotionAxisBlueprint>,
+      runtime:RobotRuntimeBlueprint,
+      jointNames:Array<String>):CouplingProjection {
     var owned = [for (_ in jointNames) false];
     for (axis in axes) for (id in axis.jointIds) owned[jointNames.indexOf(id)] = true;
     var termsOf = [for (joint in 0...runtime.jointCount)[for (term in runtime.couplings) if (term.follower == joint) {
-      leader:term.leader, follower:joint, ratio:term.ratio, offset:term.offset
-    }
-    ]];
+      leader: term.leader, follower: joint, ratio: term.ratio, offset: term.offset
+    }]];
     var included = owned.copy();
     var remaining = [for (joint in 0...runtime.jointCount) if (!owned[joint] && termsOf[joint].length > 0) joint];
     var progress = true;
@@ -36,24 +33,21 @@ class MotionAxisCouplings {
         progress = true;
       }
     }
-    for (joint in remaining) for (term in termsOf[joint]) if (included[term
-      .leader]) throw "A partially mapped follower requires coordinated polynomial planning";
+    for (joint in remaining) for (term in termsOf[joint]) if (included[term.leader])
+      throw "A partially mapped follower requires coordinated polynomial planning";
     // The joints left follow only joints nothing drives: they stay put, but a cycle among them is still an error.
     CouplingProjection.of([for (joint in remaining) for (term in termsOf[joint]) term], runtime.jointCount);
-    return CouplingProjection.of(
-      [for (joint in 0...runtime.jointCount) if (!owned[joint] && included[joint]) for (term in termsOf[joint]) term],
-      runtime.jointCount
-    );
+    return CouplingProjection.of([for (joint in 0...runtime.jointCount) if (!owned[joint]
+      && included[joint]) for (term in termsOf[joint]) term],
+      runtime.jointCount);
   }
 
-  public static function expand(
-    axes:Array<MotionAxisBlueprint>,
-    runtime:RobotRuntimeBlueprint,
-    jointNames:Array<String>
-  ):Array<MotionAxisBlueprint> {
+  public static function expand(axes:Array<MotionAxisBlueprint>,
+      runtime:RobotRuntimeBlueprint,
+      jointNames:Array<String>):Array<MotionAxisBlueprint> {
     if (axes == null || runtime == null || jointNames == null
       || jointNames.length != runtime.jointCount) throw "Coupled motion mapping requires full runtime joint names";
-    var owners = [for (_ in jointNames) - 1];
+    var owners = [for (_ in jointNames) -1];
     var scales = [for (_ in jointNames) 0.0], offsets = [for (_ in jointNames) 0.0];
     var ids:Array<Array<String>> = [], ratios:Array<Array<Float>> = [], zeros:Array<Array<Float>> = [];
     for (i in 0...axes.length) {
@@ -109,8 +103,7 @@ class MotionAxisCouplings {
       }
       if (!changed) break;
     }
-    return [for (i in 0...axes.length) new MotionAxisBlueprint(
-      axes[i].id,
+    return [for (i in 0...axes.length) new MotionAxisBlueprint(axes[i].id,
       ids[i],
       axes[i].lowerLimit,
       axes[i].upperLimit,
@@ -118,7 +111,6 @@ class MotionAxisCouplings {
       axes[i].maxAcceleration,
       axes[i].homePosition,
       ratios[i],
-      zeros[i]
-    )];
+      zeros[i])];
   }
 }

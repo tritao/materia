@@ -10,7 +10,8 @@ class SelectionReferenceTests {
     if (!ok) throw message;
   }
 
-  static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 1e-9, message + ": " + a + " vs " + b);
+  static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 1e-9,
+    message + ": " + a + " vs " + b);
 
   public static function main():Int {
     var reference = "Scene: Hobber\nPath: X axis / Xbridge\nKey: project:Xbridge";
@@ -19,16 +20,20 @@ class SelectionReferenceTests {
     check(SelectionReference.copyText(reference, null) == reference, "no face copies the reference as is");
     // A picked scene-part face.
     var face = new PickedFace(12, [1.5, -2.0, 260.0]);
-    check(SelectionReference.statusText("Xbridge selected", face) == "Xbridge selected · face 12", "status names the face");
+    check(SelectionReference.statusText("Xbridge selected", face) == "Xbridge selected · face 12",
+      "status names the face");
     var text = SelectionReference.copyText(reference, face);
-    check(text == reference + "\nFace: 12\nPoint: 1.5 -2 260 (part frame, mm)", "object, face and point lines: " + text);
+    check(text == reference + "\nFace: 12\nPoint: 1.5 -2 260 (part frame, mm)",
+      "object, face and point lines: " + text);
     // A CAD-document face also carries its persistent name, on one line.
     var named = SelectionReference.copyText(reference, new PickedFace(3, null, "Face:a\nb"));
     check(named == reference + "\nFace: 3\nFace name: Face:a\\nb", "name line, no point line: " + named);
     check(SelectionReference.copyText(reference, new PickedFace(0)).split("\n").length == 4, "face 0 is a face");
-    check(SelectionReference.copyText(reference, new PickedFace(5, [1.0, 2.0])).indexOf("Point") < 0, "a malformed point is left out");
+    check(SelectionReference.copyText(reference, new PickedFace(5, [1.0, 2.0])).indexOf("Point") < 0,
+      "a malformed point is left out");
     // Number formatting.
-    check(new PickedFace(1, [1.0, 2.0, 3.0]).same(new PickedFace(1, [1.0, 2.0, 3.0])) && !new PickedFace(1).same(new PickedFace(2)) && !new PickedFace(1).same(null), "faces compare by value");
+    check(new PickedFace(1, [1.0, 2.0, 3.0]).same(new PickedFace(1, [1.0, 2.0, 3.0]))
+      && !new PickedFace(1).same(new PickedFace(2)) && !new PickedFace(1).same(null), "faces compare by value");
     check(SelectionReference.number(0.0004) == "0", "rounds to a millimetre thousandth");
     check(SelectionReference.number(-0.0001) == "0", "no negative zero");
     check(SelectionReference.number(12.3456) == "12.346", "three decimals");

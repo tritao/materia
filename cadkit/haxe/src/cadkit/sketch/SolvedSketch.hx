@@ -15,16 +15,14 @@ class SolvedSketch {
   /** Each reference dimension's measured value (length unit, or radians for an angle). */
   final referenceValues:Map<String, Float>;
 
-  public function new(
-    coordinates:Map<String, Array<Float>>,
-    radii:Map<String, Float>,
-    diagnostic:SolveDiagnostic,
-    ?partCache:Map<String, CachedPart>,
-    ?structures:Map<String, PartStructure>,
-    ?freePoints:Array<String>,
-    ?freeEntities:Array<String>,
-    ?referenceValues:Map<String, Float>
-  ) {
+  public function new(coordinates:Map<String, Array<Float>>,
+      radii:Map<String, Float>,
+      diagnostic:SolveDiagnostic,
+      ?partCache:Map<String, CachedPart>,
+      ?structures:Map<String, PartStructure>,
+      ?freePoints:Array<String>,
+      ?freeEntities:Array<String>,
+      ?referenceValues:Map<String, Float>) {
     this.coordinates = coordinates;
     this.radii = radii;
     this.diagnostic = diagnostic;

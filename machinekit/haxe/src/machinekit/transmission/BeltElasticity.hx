@@ -11,15 +11,13 @@ import machinekit.component.MachineComponent;
 
 /** Compile one shaft belt's physical spans, regardless of how many motion records refer to it. */
 class BeltElasticity {
-  public static function build(
-    belt:TimingBelt,
-    path:BeltPathRecord,
-    records:Array<TransmissionRecord>,
-    mechanical:AssemblyDefinition,
-    member:String -> MachineComponent,
-    actuators:Array<materia.assembly.AssemblyDefinition.AssemblyActuator>,
-    ?context:BeltPoseContext
-  ):AssemblyElasticNetwork {
+  public static function build(belt:TimingBelt,
+      path:BeltPathRecord,
+      records:Array<TransmissionRecord>,
+      mechanical:AssemblyDefinition,
+      member:String->MachineComponent,
+      actuators:Array<materia.assembly.AssemblyDefinition.AssemblyActuator>,
+      ?context:BeltPoseContext):AssemblyElasticNetwork {
     if (context == null) context = new BeltPoseContext(mechanical);
     context.reset();
     var definition = context.definition;
@@ -44,7 +42,8 @@ class BeltElasticity {
         owners.push(record.coupling);
         if (record.stiffness != null) {
           if (stated
-            != null) throw new TransmissionDesignError("State one stiffness for a two-terminal belt, not one per output");
+            != null)
+            throw new TransmissionDesignError("State one stiffness for a two-terminal belt, not one per output");
           stated = record.stiffness;
           statedCoupling = record.coupling;
         }
@@ -75,7 +74,8 @@ class BeltElasticity {
     if (indexes.length
       < 2) throw new TransmissionDesignError("A shaft belt needs at least two loaded rotary attachments");
     if (stated != null && indexes.length
-      != 2) throw new TransmissionDesignError("Pairwise stiffness overrides cannot replace a shared multi-output belt; clear the override");
+      != 2)
+      throw new TransmissionDesignError("Pairwise stiffness overrides cannot replace a shared multi-output belt; clear the override");
     var ea = belt.cordRigidityPerWidth() * belt.width;
     var spans:Array<AssemblyElasticSpan> = [];
     for (at in 0...indexes.length) {
@@ -95,7 +95,8 @@ class BeltElasticity {
         for (at in 0...indexes.length) {
           var next = (at + 1) % indexes.length;
           if (Math.abs(moved.freePaths(indexes[at], indexes[next])[0] - posed.freePaths(indexes[at], indexes[next])[0])
-            > 1e-5) throw new TransmissionDesignError("Shaft belt has moving free-path geometry; fix its centres or model the tensioner before solving its elasticity");
+            > 1e-5)
+            throw new TransmissionDesignError("Shaft belt has moving free-path geometry; fix its centres or model the tensioner before solving its elasticity");
         }
       }
       state.setJoint(sample.joint, sample.zero);

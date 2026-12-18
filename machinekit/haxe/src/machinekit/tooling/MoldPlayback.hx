@@ -46,7 +46,7 @@ typedef MoldPlaybackFrame = {
 /** Static snapshots of checked steps, never a new motion/adhesion/flip simulation. */
 class MoldPlayback {
   public static function frames(p:CastingMoldPlan,
-    review:CastingMoldReview, memberIds:Array<String>):Array<MoldPlaybackFrame> {
+      review:CastingMoldReview, memberIds:Array<String>):Array<MoldPlaybackFrame> {
     if (review.fingerprint != CastingMoldPlanner.fingerprint(p)) throw "Stale playback review";
     var ids = memberIds.copy();
     ids.sort(Reflect.compare);
@@ -83,13 +83,11 @@ class MoldPlayback {
     }
     var visible = new Map<String, Bool>(), result:Array<MoldPlaybackFrame> = [];
     var pose = F.identity();
-    function snapshot(
-      phase:MoldPlaybackPhase,
-      step:String,
-      action:MoldPlaybackAction,
-      active:Array<String>,
-      status:ToolingCheckStatus
-    ):Void {
+    function snapshot(phase:MoldPlaybackPhase,
+        step:String,
+        action:MoldPlaybackAction,
+        active:Array<String>,
+        status:ToolingCheckStatus):Void {
       var present = [for (id in visible.keys()) id];
       present.sort(Reflect.compare);
       active = active.copy();
@@ -115,13 +113,11 @@ class MoldPlayback {
         == materia.tooling.casting.MoldAssemblyPlanner.MoldAssemblyEvidenceKind.CheckedSweep;
       var action = active.length
         == 0 ? MoldPlaybackAction.Confirm : checked ? MoldPlaybackAction.Install : MoldPlaybackAction.FitLooseHardware;
-      snapshot(
-        MoldPlaybackPhase.Assembly,
+      snapshot(MoldPlaybackPhase.Assembly,
         step.id,
         action,
         active,
-        checked ? ToolingCheckStatus.Pass : ToolingCheckStatus.Pending
-      );
+        checked ? ToolingCheckStatus.Pass : ToolingCheckStatus.Pending);
     }
     for (id in ids) if (!visible.exists(id)) throw "Assembly playback has no installation step for " + id;
     // Steel is now represented by the single cured resin/steel solid.
@@ -162,38 +158,44 @@ class MoldPlayback {
 
   static function cured(p:CastingMoldPlan, pose:AssemblyFrame):Part {
     var owned:Array<Part> = [];
-    return Solids.building(owned, parts -> {parts.push(CastingMoldCad.source(p));
-    for (i in p.document.input.inserts) parts.push(CastingMoldCad.steel(p, i.id));
-    var body = Solids.union(parts);
-    parts.push(body);
-    var world = PosedParts.moved(body, pose);
-    body.close();
-    return world;
+    return Solids.building(owned, parts -> {
+      parts.push(CastingMoldCad.source(p));
+      for (i in p.document.input.inserts) parts.push(CastingMoldCad.steel(p, i.id));
+      var body = Solids.union(parts);
+      parts.push(body);
+      var world = PosedParts.moved(body, pose);
+      body.close();
+      return world;
     });
   }
 
   /** Static presentation scenes have no collision proxies or dynamics. Exact validation
 	 * lives in the fingerprint-bound CAD review, not approximate viewer boxes.
 	 */
-  public static function scene(
-    parts:Array<SceneArtifactPart>,
-    id:String,
-    frame:MoldPlaybackFrame,
-    liftedEPS:Array<String>
-  ):materia.project.SceneArtifact.SceneArtifactData {
-    return {lengthUnit: "mm", metresPerUnit: 0.001,
-      parts: parts, assemblyDefinition: {schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
-      id: id, lengthUnit: "mm", definitions: [for (part in parts) {
-      id:part.id, connectors:[], collisionHulls:[]
-    }
-    ], occurrences:[for (part in parts) {
-      id:part.id,
-        definition:part.id, initialPose:frame.phase == Demolding && liftedEPS.indexOf(part.id) >= 0 ? F.compose(
-          F.identity(),
-          frame.castingPose
-        ) : F.identity(), grounded : true
-    }
-    ], joints:[]}};
+  public static function scene(parts:Array<SceneArtifactPart>,
+      id:String,
+      frame:MoldPlaybackFrame,
+      liftedEPS:Array<String>):materia.project.SceneArtifact.SceneArtifactData {
+    return {
+      lengthUnit: "mm",
+      metresPerUnit: 0.001,
+      parts: parts,
+      assemblyDefinition: {
+        schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
+        id: id,
+        lengthUnit: "mm",
+        definitions: [for (part in parts) {
+          id: part.id, connectors: [], collisionHulls: []
+        }],
+        occurrences: [for (part in parts) {
+          id: part.id,
+          definition: part.id,
+          initialPose: frame.phase == Demolding && liftedEPS.indexOf(part.id) >= 0 ? F.compose(F.identity(),
+            frame.castingPose) : F.identity(), grounded: true
+        }],
+        joints: []
+      }
+    };
   }
 
   public static function write(p:CastingMoldPlan, review:CastingMoldReview, dir:String):Array<MoldPlaybackFrame> {
@@ -209,8 +211,8 @@ class MoldPlayback {
       local.close();
       cache.set(m.id, AssemblyPreview.part(m.id, m.component.designation, world, m.component.materialId));
     }
-    var liftedEPS = [for (core in p.cores) if (core
-      .support.breakoutAfterLift) for (id in materia.tooling.casting.MoldCores.assemblyMembers(core)) id];
+    var liftedEPS = [for (core in p.cores) if (core.support.breakoutAfterLift)
+      for (id in materia.tooling.casting.MoldCores.assemblyMembers(core)) id];
     var castCache = new Map<String, SceneArtifactPart>(), folder = dir + "/sequence";
     ToolingFiles.directory(folder);
     var records:Array<Dynamic> = [], index = 0;
@@ -232,19 +234,15 @@ class MoldPlayback {
         if (part == null) {
           var center = p.handling.centerOfMassMoldMm;
           var worldCenter = F.transformPoint(frame.castingPose, center.x, center.y, center.z);
-          var mass = new machinekit.component.MassProperties(
-            p.handling.castingMassKg,
+          var mass = new machinekit.component.MassProperties(p.handling.castingMassKg,
             new cadkit.modeling.Vector(worldCenter.x, worldCenter.y, worldCenter.z),
-            machinekit.component.MassProperties.MassSource.Declared
-          );
-          part = AssemblyPreview.part(
-            id,
+            machinekit.component.MassProperties.MassSource.Declared);
+          part = AssemblyPreview.part(id,
             "Cured casting and embedded steel",
             cured(p, frame.castingPose),
             "mineral-cast",
             null,
-            mass
-          );
+            mass);
           // Composite inertia is not inferred from uniform-density display geometry.
           part.inertia = null;
           part.physicalInertiaKgM2 = null;
@@ -252,24 +250,19 @@ class MoldPlayback {
         }
         parts.push(part);
       }
-      var filename = (frame.phase:String) + "-" + StringTools.lpad(Std.string(++ index), "0", 3) + ".mtrg";
-      sys.io.File.saveBytes(
-        folder + "/" + filename,
-        SceneArtifact.encode(scene(parts, "playback-" + index, frame, liftedEPS))
-      );
+      var filename = (frame.phase:String) + "-" + StringTools.lpad(Std.string(++index), "0", 3) + ".mtrg";
+      sys.io.File.saveBytes(folder + "/" + filename,
+        SceneArtifact.encode(scene(parts, "playback-" + index, frame, liftedEPS)));
       records.push({file: "sequence/" + filename, frame: frame});
       instructions.push("- [" + filename + "](" + filename + "): " + frame.stepId + " (" + frame.status + ")");
     }
-    sys.io.File.saveContent(
-      dir + "/sequence-playback.json",
+    sys.io.File.saveContent(dir + "/sequence-playback.json",
       ToolingCodec.canonical({
         version: 1,
-        sourceFingerprint: review
-      .fingerprint,
-      limitation: "Static checked-order snapshots. Loose hardware, bond release, EPS breakup and lifting/flip qualification remain manual/pending. No new trajectory simulation.",
-      frames: records
-    }) + "\n"
-    );
+        sourceFingerprint: review.fingerprint,
+        limitation: "Static checked-order snapshots. Loose hardware, bond release, EPS breakup and lifting/flip qualification remain manual/pending. No new trajectory simulation.",
+        frames: records
+      }) + "\n");
     sys.io.File.saveContent(folder + "/README.md", instructions.join("\n") + "\n");
     return sequence;
   }

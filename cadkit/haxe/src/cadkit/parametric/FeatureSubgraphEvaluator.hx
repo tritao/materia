@@ -4,8 +4,7 @@ import cadkit.Shape;
 
 /** Evaluates a reusable definition from its authored feature graph and named ports. */
 class FeatureSubgraphEvaluator implements DefinitionEvaluator {
-  public function new() {
-  }
+  public function new() {}
 
   public function evaluate(definition:Definition, instance:InstanceElement, output:String):Shape {
     var subgraph = definition.subgraph;
@@ -16,8 +15,8 @@ class FeatureSubgraphEvaluator implements DefinitionEvaluator {
     try {
       for (input in definition.inputs()) {
         var parameter = graph.parameter(subgraph.parameterName(input.name));
-        if (parameter.kind != input
-          .kind) throw new ParametricError("definition input type no longer matches subgraph parameter: " + input.name);
+        if (parameter.kind != input.kind)
+          throw new ParametricError("definition input type no longer matches subgraph parameter: " + input.name);
         var value = UnitConversion.fromCanonical(instance.resolved(input.name), parameter.kind, parameter.unit);
         parameter.set(value, parameter.unit);
       }

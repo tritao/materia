@@ -44,10 +44,8 @@ class AppPreferences implements Observable {
 
   public static function besideWorkspace(workspacePath:String):AppPreferences {
     var directory = PreferencesPath.directory(workspacePath);
-    return new AppPreferences(
-      PreferencesPath.join([directory, "settings.json"]),
-      PreferencesPath.join([directory, "preferences.json"])
-    );
+    return new AppPreferences(PreferencesPath.join([directory, "settings.json"]),
+      PreferencesPath.join([directory, "preferences.json"]));
   }
 
   function get_antialiasing():Int return store.getInt(AppSettings.ANTIALIASING);
@@ -126,8 +124,7 @@ class AppPreferences implements Observable {
       var paths:Array<String> = [];
       readRecent(data.field("recent"), paths);
       if (paths.length > 0) store.setState(RECENT_STATE, recentState(paths));
-    }
-    );
+    });
   }
 }
 

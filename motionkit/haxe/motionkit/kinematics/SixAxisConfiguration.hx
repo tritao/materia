@@ -40,12 +40,10 @@ class SixAxisConfiguration {
       if (turn < -2147483647 || turn > 2147483647) throw "Configuration turn count exceeds integer range";
       turns.push(Std.int(turn));
     }
-    return new SixAxisConfiguration(
-      (branch & shoulderBit) == 0 ? "front" : "back",
+    return new SixAxisConfiguration((branch & shoulderBit) == 0 ? "front" : "back",
       (branch & 1) == 0 ? "up" : "down",
       (branch & wristBit) == 0 ? "no-flip" : "flip",
-      turns
-    );
+      turns);
   }
 
   public function accepts(actual:Null<SixAxisConfiguration>):Bool {

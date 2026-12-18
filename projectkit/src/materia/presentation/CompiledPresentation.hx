@@ -22,6 +22,6 @@ class CompiledPresentation {
   }
 
   public function evaluate(solved:Map<String, AssemblyFrame>, cursor:PresentationCursor,
-    fingerprint:String, playing:Bool = false):PresentationFrame
+      fingerprint:String, playing:Bool = false):PresentationFrame
     return PresentationEvaluator.evaluateValidated(definition, solved, record, cursor, fingerprint, playing);
 }

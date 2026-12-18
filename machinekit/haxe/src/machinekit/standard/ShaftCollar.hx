@@ -41,8 +41,7 @@ class ShaftCollar extends MachineComponent {
   ];
 
   public static function catalog():Catalog<ShaftCollarSpec> {
-    return table.get(() -> new Catalog(
-      "shaft collar bore diameter",
+    return table.get(() -> new Catalog("shaft collar bore diameter",
       spec -> Dimension.format(spec.boreDiameter),
       rows(),
       _ -> ({
@@ -51,8 +50,7 @@ class ShaftCollar extends MachineComponent {
         standardEdition: null,
         dimensionKind: Unverified,
         conformance: GenericApproximation
-      })
-    ));
+      })));
   }
 
   /** Collar for exactly `boreDiameter`; throws when the catalog has no such size. */
@@ -66,12 +64,10 @@ class ShaftCollar extends MachineComponent {
       > 0)) throw 'Shaft collar for ${Dimension.format(spec.boreDiameter)} mm shaft has inconsistent dimensions';
     var bore = Dimension.format(spec.boreDiameter);
     var designation = 'COLLAR-$bore';
-    super(
-      codeOnly ? machinekit.component.MachineComponent.customDesignation("SHAFT-COLLAR", spec) : designation,
+    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("SHAFT-COLLAR", spec) : designation,
       'Shaft collar for $bore mm shaft, ${spec.setScrew} set screw',
       "steel",
-      codeOnly
-    );
+      codeOnly);
     this.spec = spec;
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, spec.width / 2));
@@ -80,10 +76,9 @@ class ShaftCollar extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.cut(
-    Solids.named(Part.cylinderSpan(spec.outerDiameter / 2, 0, spec.width), "body"),
-    [Solids.named(Part.cylinderSpan(spec.boreDiameter / 2, -0.1, spec.width + 0.1), "bore")]
-  );
+  override public function geometry(detail:ComponentDetail =
+    Preview):Part return Solids.cut(Solids.named(Part.cylinderSpan(spec.outerDiameter / 2, 0, spec.width), "body"),
+    [Solids.named(Part.cylinderSpan(spec.boreDiameter / 2, -0.1, spec.width + 0.1), "bore")]);
 
   function get_boreDiameter():Float return spec.boreDiameter;
   function get_width():Float return spec.width;
@@ -91,21 +86,17 @@ class ShaftCollar extends MachineComponent {
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.standard.shaft-collar",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.shaft-collar",
       [ComponentRecipeSupport.catalog("bore", ShaftCollar.catalog(), "8")],
       v -> ShaftCollar.forShaft(Std.parseFloat(v.token("bore"))),
-      true
-    ).procured(_ -> Buy(null, null, null)));
+      true).procured(_ -> Buy(null, null, null)));
   }
 
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().set("bore", Token(Dimension.format(this.spec.boreDiameter))).setToken(
-      "material",
-      materialSpec()
-    );
+    return new ComponentValues().set("bore", Token(Dimension.format(this.spec.boreDiameter))).setToken("material",
+      materialSpec());
   }
 
 }

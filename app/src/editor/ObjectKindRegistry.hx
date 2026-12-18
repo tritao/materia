@@ -92,37 +92,35 @@ class ObjectKindRegistry {
     }
   }
 
-  function record(
-    id:String,
-    name:String,
-    width:Float,
-    height:Float,
-    depth:Float,
-    collision:Bool,
-    red:Float,
-    green:Float,
-    blue:Float
-  ):SceneObjectData return {
-    id: id,
-    label: name,
-    type: kind,
-    x: 0.0,
-    y: 0.0,
-    z: 0.0,
-    width: width,
-    height: height,
-    depth: depth,
-    collisionEnabled: collision,
-    dynamicBody: false,
-    mass: 1.0,
-    red: red,
-    green: green,
-    blue: blue,
-    visible: true
-  };
+  function record(id:String,
+      name:String,
+      width:Float,
+      height:Float,
+      depth:Float,
+      collision:Bool,
+      red:Float,
+      green:Float,
+      blue:Float):SceneObjectData return {
+        id: id,
+        label: name,
+        type: kind,
+        x: 0.0,
+        y: 0.0,
+        z: 0.0,
+        width: width,
+        height: height,
+        depth: depth,
+        collisionEnabled: collision,
+        dynamicBody: false,
+        mass: 1.0,
+        red: red,
+        green: green,
+        blue: blue,
+        visible: true
+      };
 
   public function createCadSession(graph:Null<String>,
-    width:Float, height:Float, depth:Float):Null<CadDocumentSession> {
+      width:Float, height:Float, depth:Float):Null<CadDocumentSession> {
     if (!cad) return null;
     var model:CadSessionModel = switch (kind) {
       case "cad-step":
@@ -154,22 +152,18 @@ class ObjectKindRegistry {
         result.push(scene.cadProperty(id, CadPlateModel.HOLE_X, "Hole X", true, prefix));
         result.push(scene.cadProperty(id, CadPlateModel.HOLE_Y, "Hole Y", true, prefix));
       case "cad-bracket":
-        result.push(scene.bracketProperty(
-          id,
+        result.push(scene.bracketProperty(id,
           "wall",
           "Wall thickness",
           function(model) return model.wallThickness(),
           function(value) scene.setBracketWallThickness(id, value),
-          prefix
-        ));
-        result.push(scene.bracketProperty(
-          id,
+          prefix));
+        result.push(scene.bracketProperty(id,
           "hole-radius",
           "Hole radius",
           function(model) return model.holeRadius(),
           function(value) scene.setBracketHoleRadius(id, value),
-          prefix
-        ));
+          prefix));
       default:
     }
     return ScenePropertyProvider.common(scene, id, prefix, result);

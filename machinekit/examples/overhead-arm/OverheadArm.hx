@@ -19,8 +19,7 @@ class OverheadArm extends Gantry {
 
   public function new() {
     var rack:GantryDrive = Rack(2, 20, 20);
-    super(new GantrySpec(
-      TRAVEL_X,
+    super(new GantrySpec(TRAVEL_X,
       TRAVEL_Y,
       300,
       rack,
@@ -39,25 +38,20 @@ class OverheadArm extends Gantry {
       800,
       200,
       1400,
-      650
-    ), "OHA");
+      650), "OHA");
     arm = new RobotArm(false, null, machinekit.robotics.IndustrialArmClass.Reach900, true);
     var flange:machinekit.robotics.RobotFlange = cast component("flange");
     group("Robot");
-    attach(
-      "armAdapter",
-      new GantryBoredBracket(
-        "OHA-ARM-ADAPTER",
-        "overhead arm adapter",
-        360,
-        360,
-        30,
-        AssemblyFrames.identity(),
-        flange.pilotDiameter + 0.5
-      ),
+    attach("armAdapter",
+      new GantryBoredBracket("OHA-ARM-ADAPTER",
+      "overhead arm adapter",
+      360,
+      360,
+      30,
+      AssemblyFrames.identity(),
+      flange.pilotDiameter + 0.5),
       flangeZero,
-      "flange"
-    );
+      "flange");
     addMemberConnector("armAdapter", "arm", AssemblyFrames.axial(0, 0, 30));
     include("arm", arm);
     var floor = arm.connector("floor");
@@ -69,24 +63,18 @@ class OverheadArm extends Gantry {
     ready = [for (joint in arm.specs) joint.initial];
     workY = flangeZero.y - 550;
     group("Workholding");
-    addComponent(
-      "table",
+    addComponent("table",
       new ArmTable(TRAVEL_X + 200, TRAVEL_Y + 200, TABLE_TOP),
-      AssemblyFrames.translation(TRAVEL_X / 2, workY + TRAVEL_Y / 2, 0)
-    );
+      AssemblyFrames.translation(TRAVEL_X / 2, workY + TRAVEL_Y / 2, 0));
     var pad = new ArmBlock(80, 80, RobotArm.PAD_HEIGHT, "rubber", "overhead station", true);
     addComponent("padPick", pad, AssemblyFrames.translation(200, workY, TABLE_TOP));
     addComponent("padPlace", pad, AssemblyFrames.translation(2800, workY + TRAVEL_Y, TABLE_TOP));
-    addComponent(
-      "workpiece",
-      new ArmBlock(
-        RobotArm.WORKPIECE_WIDTH,
-        RobotArm.WORKPIECE_WIDTH,
-        RobotArm.WORKPIECE_HEIGHT,
-        "birch plywood",
-        "overhead workpiece", true
-      ),
-      AssemblyFrames.translation(200, workY, TABLE_TOP + RobotArm.PAD_HEIGHT)
-    );
+    addComponent("workpiece",
+      new ArmBlock(RobotArm.WORKPIECE_WIDTH,
+      RobotArm.WORKPIECE_WIDTH,
+      RobotArm.WORKPIECE_HEIGHT,
+      "birch plywood",
+      "overhead workpiece", true),
+      AssemblyFrames.translation(200, workY, TABLE_TOP + RobotArm.PAD_HEIGHT));
   }
 }

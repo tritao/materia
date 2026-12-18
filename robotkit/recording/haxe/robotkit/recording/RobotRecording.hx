@@ -26,8 +26,7 @@ class RobotRecording implements RobotRecordingSink {
   public final entries:Array<RobotRecordingEntry> = [];
   var nextOrdinal:Int64 = Int64.ofInt(0);
 
-  public function new() {
-  }
+  public function new() {}
 
   public function recordCommand(command:RobotCommand, ?robotId:RobotId = ""):Void {
     switch command {
@@ -68,13 +67,11 @@ class RobotRecording implements RobotRecordingSink {
       var robot = snapshot.robot(id);
       if (robot != null) source.set(id, robot);
     }
-    var copy = new WorldSnapshot(
-      snapshot.sequence,
+    var copy = new WorldSnapshot(snapshot.sequence,
       snapshot.topologyRevision,
       snapshot.sourceTimestampNs,
       source,
-      snapshot.receivedTimestampNs
-    );
+      snapshot.receivedTimestampNs);
     worlds.push(copy);
     events.push(RobotRecordingEvent.World(copy));
     append(RobotRecordingEvent.World(copy), "");
@@ -126,8 +123,7 @@ class RobotRecording implements RobotRecordingSink {
     return world.subscribe(recordEvent);
   }
 
-  public static function copyRobotSnapshot(value:RobotSnapshot):RobotSnapshot return new RobotSnapshot(
-    value.id,
+  public static function copyRobotSnapshot(value:RobotSnapshot):RobotSnapshot return new RobotSnapshot(value.id,
     value.sourceSequence,
     value.sourceTimestampNs,
     value.positions.toArray(),
@@ -151,8 +147,7 @@ class RobotRecording implements RobotRecordingSink {
     value.committedUntilNs,
     value.queueEndTimeNs,
     value.setpointPositions.toArray(),
-    value.streamSequences
-  );
+    value.streamSequences);
 
   function pushWorldEvent(event:RobotWorldEvent, robotId:RobotId):Void {
     events.push(RobotRecordingEvent.WorldEvent(event));

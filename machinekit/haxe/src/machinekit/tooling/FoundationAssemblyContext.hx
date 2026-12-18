@@ -16,11 +16,9 @@ import materia.assembly.AssemblyFrames as F;
  * This copies declared interface/axis facts, not casting strategies or tolerances.
  */
 class FoundationAssemblyContext {
-  public static function snapshot(
-    assembly:MachineAssembly,
-    bodyMember:String,
-    inserts:Array<{id:String, member:String}>
-  ):CastingInterfaceContext {
+  public static function snapshot(assembly:MachineAssembly,
+      bodyMember:String,
+      inserts:Array<{id:String, member:String}>):CastingInterfaceContext {
     materia.casting.CastingRecordCodec.referencePath(bodyMember);
     if (inserts == null) throw "Interface context needs explicit insert bindings";
     var parts:Map<String, MachineComponent> = [];
@@ -46,11 +44,9 @@ class FoundationAssemblyContext {
     for (partId in local.keys()) {
       var interfaces = DesignInterfaces.of(parts.get(partId));
       if (interfaces != null) for (requirement in interfaces.precisionRequirements()) {
-        var source:InterfaceContextSource = Precision(
-          partId,
+        var source:InterfaceContextSource = Precision(partId,
           requirement,
-          F.compose(worldToFoundation, state.worldPose(partId))
-        );
+          F.compose(worldToFoundation, state.worldPose(partId)));
         sources.set(CastingInterfaceContexts.sourceKey(source), source);
       }
     }
@@ -72,18 +68,14 @@ class FoundationAssemblyContext {
         for (member in copy.members) {
           var source:InterfaceContextSource = switch member {
             case ComponentInterface(part, face):
-              Precision(
-                part,
+              Precision(part,
                 InterfaceSourceSupport.precision(parts, part, face, copy.id),
-                F.compose(worldToFoundation, state.worldPose(part))
-              );
+                F.compose(worldToFoundation, state.worldPose(part)));
             case MachineAxis(axis):
               var joint = InterfaceSourceSupport.axis(definition, axis);
-              Axis(
-                axis,
+              Axis(axis,
                 F.compose(worldToFoundation, state.worldConnector(joint.parent, joint.parentConnector)),
-                {x: joint.axis.x, y: joint.axis.y, z: joint.axis.z}
-              );
+                {x: joint.axis.x, y: joint.axis.y, z: joint.axis.z});
           };
           sources.set(CastingInterfaceContexts.sourceKey(source), source);
         }

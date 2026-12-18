@@ -14,9 +14,8 @@ typedef PostCureBond = {
 
 class PostCureBonds {
   public static function records(bonds:Array<PostCureBond>):Array<Dynamic> return [for (bond in bonds) {
-    insertId:bond.insertId, receiver:bond.receiver, adhesive:CastingInput.CastingInputs.textRecord(bond.adhesive)
-  }
-  ];
+    insertId: bond.insertId, receiver: bond.receiver, adhesive: CastingInput.CastingInputs.textRecord(bond.adhesive)
+  }];
 
   public static function snapshot(raw:Dynamic):Array<PostCureBond> {
     if (!Std.isOfType(raw, Array)) throw "Invalid post-cure bond list";

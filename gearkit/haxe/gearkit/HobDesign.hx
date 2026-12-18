@@ -17,14 +17,12 @@ class HobDesign {
   public final rootHeight:Float;
   final normalRegion:Array<Point2>;
 
-  public function new(
-    rack:ConjugateRack,
-    starts:Int,
-    outsideDiameter:Float,
-    gashes:Int,
-    rake:Float = 0,
-    ?rootHeight:Float
-  ) {
+  public function new(rack:ConjugateRack,
+      starts:Int,
+      outsideDiameter:Float,
+      gashes:Int,
+      rake:Float = 0,
+      ?rootHeight:Float) {
     if (starts < 1 || gashes < 2) throw "hob needs positive starts and at least two gashes";
     if (!Math.isFinite(outsideDiameter)
       || outsideDiameter <= 0) throw "hob outside diameter must be finite and positive";

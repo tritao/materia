@@ -7,10 +7,9 @@ class SheetBlank {
   public static function requirement(flat:FlatPattern, order:SheetBlankOrder):SheetPartRequirement {
     if (order.id == null
       || StringTools.trim(order.id).length == 0 || order.partId == null || StringTools.trim(order.partId).length == 0
-      || order.revision < 1 || order.partRevision < 1 || order.quantity < 1) throw new SheetDiagnosis(
-        "sheet.blank-order",
-        "A blank needs explicit requirement/part identities, positive revisions and quantity"
-      );
+      || order.revision < 1 || order.partRevision < 1
+      || order.quantity < 1) throw new SheetDiagnosis("sheet.blank-order",
+      "A blank needs explicit requirement/part identities, positive revisions and quantity");
     var bounds = flat.bounds();
     var width = bounds.maxX - bounds.minX;
     var height = bounds.maxY - bounds.minY;
@@ -36,7 +35,7 @@ class SheetBlank {
       heightToleranceMinus: order.heightTolerance.minus,
       heightTolerancePlus: order.heightTolerance.plus,
       allowedRotations: grained ? [0] : [0, 90],
-      directionConstraint : grained ? "width-aligned" : "free"
+      directionConstraint: grained ? "width-aligned" : "free"
     };
   }
 }

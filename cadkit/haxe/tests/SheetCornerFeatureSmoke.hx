@@ -47,8 +47,7 @@ class SheetCornerFeatureSmoke {
         var selected = SheetEdgeSelection.identify(graph, face);
         if (selected.wall == wall && graph.wall(wall).outline.identity(selected.edge.loop,
           selected.edge.segment) == identity) return face;
-      } catch (failure:SheetDiagnosis) {
-      }
+      } catch (failure:SheetDiagnosis) {}
       face.close();
     }
     throw "Missing corner test side " + identity;
@@ -100,15 +99,11 @@ class SheetCornerFeatureSmoke {
         try {
           var restored = Std.downcast(loaded.featureById(corner.id.toInt()), SheetCornerFeature);
           if (restored == null) throw "Wrong restored corner feature type";
-          check(
-            restored.join == join && restored.relief == relief,
-            "wire enums retain corner arrangement and relief shape"
-          );
-          check(
-            restored.first.wall == targetA.wall && restored.first.identity == targetA.identity
+          check(restored.join == join && restored.relief == relief,
+            "wire enums retain corner arrangement and relief shape");
+          check(restored.first.wall == targetA.wall && restored.first.identity == targetA.identity
             && restored.second.wall == targetB.wall && restored.second.identity == targetB.identity,
-            "saved corner picks retain authored identities"
-          );
+            "saved corner picks retain authored identities");
           near(FlatPattern.of(restored.sheet()).area(), originalArea, "saved corner derives the same developed blank");
           check(names(restored) == savedNames, "saved corner derives the same native face names");
           check(DocumentCodec.encode(loaded) == saved, "current corner document round trip is byte identical");
@@ -129,10 +124,8 @@ class SheetCornerFeatureSmoke {
         near(corner.gap.value, 0.75, "redo restores corner gap");
         leg.set(26);
         document.recompute();
-        check(
-          corner.sheet().walls().length == 3 && corner.sheet().bends().length == 2,
-          "upstream flange edit retains corner graph identities"
-        );
+        check(corner.sheet().walls().length == 3 && corner.sheet().bends().length == 2,
+          "upstream flange edit retains corner graph identities");
         check(names(corner) == savedNames, "upstream flange edit retains corner native names");
         var published = corner.currentShape();
         var beforeArea = FlatPattern.of(corner.sheet()).area();

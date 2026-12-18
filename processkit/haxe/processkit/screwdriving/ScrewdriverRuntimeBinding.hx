@@ -16,15 +16,13 @@ class ScrewdriverRuntimeBinding implements processkit.ProcessDevice {
   final channels:ScrewdriverChannelNames;
   var sequence:Int64 = Int64.ofInt(0);
 
-  public function new(
-    runtime:RobotRuntime,
-    controller:PolledScrewdriverDevice,
-    clock:Void -> Float,
-    sensor:String,
-    channels:ScrewdriverChannelNames,
-    slot:Int,
-    period:Float = 0.005
-  ) {
+  public function new(runtime:RobotRuntime,
+      controller:PolledScrewdriverDevice,
+      clock:Void->Float,
+      sensor:String,
+      channels:ScrewdriverChannelNames,
+      slot:Int,
+      period:Float = 0.005) {
     if (runtime == null || controller == null || clock == null || sensor == null || sensor.length == 0 || channels
       == null || slot <= 0) throw "Screwdriver binding needs its runtime, controller, sensor, channels and slot";
     if (!runtime.hasExternalSensor(sensor,
@@ -72,7 +70,8 @@ class ScrewdriverRuntimeBinding implements processkit.ProcessDevice {
     if (Int64.compare(acquired.sequence, sequence) == 0) return;
     var ns = acquired.acquiredAt * 1e9;
     if (!Math.isFinite(ns) || ns < 0 || ns
-      >= 9223372036854775808.0) throw 'Screwdriver sensor "$sensor" acquisition time cannot be represented in nanoseconds';
+      >= 9223372036854775808.0)
+      throw 'Screwdriver sensor "$sensor" acquisition time cannot be represented in nanoseconds';
     runtime.publishSensorFrame(sensor, acquired.values, acquired.sequence, Int64.fromFloat(ns), acquired.clockId);
     sequence = acquired.sequence;
   }

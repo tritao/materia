@@ -14,13 +14,11 @@ class SimulatedPresenceInputAdapter implements SimulationStepObserver {
   final objects:Array<SimObject>;
   var sequence:Int64 = Int64.ofInt(0);
 
-  public function new(
-    simulation:Simulation,
-    runtime:RobotRuntime,
-    blueprint:RobotRuntimeBlueprint,
-    robotIndex:Int,
-    objects:Array<SimObject>
-  ) {
+  public function new(simulation:Simulation,
+      runtime:RobotRuntime,
+      blueprint:RobotRuntimeBlueprint,
+      robotIndex:Int,
+      objects:Array<SimObject>) {
     if (simulation == null || runtime == null || blueprint == null || robotIndex < 0 || objects
       == null) throw "Simulated presence inputs need a simulation, runtime, blueprint, robot and scene objects";
     this.simulation = simulation;
@@ -41,36 +39,30 @@ class SimulatedPresenceInputAdapter implements SimulationStepObserver {
     sequence = Int64.add(sequence, Int64.ofInt(1));
     for (sensor in sensors) {
       var link = simulation.linkPose(robotIndex, sensor.link);
-      var parent = new Pose3(
-        link.position[0],
+      var parent = new Pose3(link.position[0],
         link.position[1],
         link.position[2],
         link.rotation[0],
         link.rotation[1],
         link.rotation[2],
-        link.rotation[3]
-      );
-      var local = new Pose3(
-        sensor.position.get(0),
+        link.rotation[3]);
+      var local = new Pose3(sensor.position.get(0),
         sensor.position.get(1),
         sensor.position.get(2),
         sensor.rotation.get(0),
         sensor.rotation.get(1),
         sensor.rotation.get(2),
-        sensor.rotation.get(3)
-      );
+        sensor.rotation.get(3));
       var mount = parent.compose(local);
       var direction = mount.rotate(0.0, 0.0, 1.0);
       var range = sensor.maxRange;
-      var volume = new SimPose(
-        mount.x + direction.x * range * 0.5,
+      var volume = new SimPose(mount.x + direction.x * range * 0.5,
         mount.y + direction.y * range * 0.5,
         mount.z + direction.z * range * 0.5,
         mount.qx,
         mount.qy,
         mount.qz,
-        mount.qw
-      );
+        mount.qw);
       var halfExtents = [range, range, range * 0.5];
       var present = false;
       for (object in objects) if (object.overlapsVolume(volume, halfExtents)) {

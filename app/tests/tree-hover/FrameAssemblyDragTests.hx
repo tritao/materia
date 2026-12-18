@@ -8,13 +8,19 @@ private class DragProbe implements SceneAssemblyDrag {
   public var free = false;
   var point:Array<Float> = [0, 0, 0];
   public function new() {}
-  public function update(x:Float, y:Float, z:Float):Void { updates++; point = [x, y, z]; }
+  public function update(x:Float, y:Float, z:Float):Void {
+    updates++;
+    point = [x, y, z];
+  }
   public function grabbedPoint():Array<Float> return point.copy();
   public function target():Array<Float> return point.copy();
   public function following():Bool return true;
   public function message():String return "Following";
   public function setFreeDetents(value:Bool):Void free = value;
-  public function commit():Bool { commits++; return updates > 0; }
+  public function commit():Bool {
+    commits++;
+    return updates > 0;
+  }
   public function cancel():Void cancels++;
 }
 
@@ -31,13 +37,21 @@ class FrameAssemblyDragTests {
     drag.update(-3, 2, 1);
     check(drag.commit() && probe.updates == 2 && probe.grabbedPoint()[0] == -3 && probe.commits == 1,
       "release between frames flushes the final target before committing");
-    drag.update(5, 0, 0); drag.flush(); drag.commit(); drag.cancel();
+    drag.update(5, 0, 0);
+    drag.flush();
+    drag.commit();
+    drag.cancel();
     check(probe.updates == 2 && probe.commits == 1 && probe.cancels == 0, "finished drags ignore further input");
-    probe = new DragProbe(); drag = new FrameAssemblyDrag(probe);
-    drag.update(2, 0, 0); drag.cancel();
+    probe = new DragProbe();
+    drag = new FrameAssemblyDrag(probe);
+    drag.update(2, 0, 0);
+    drag.cancel();
     check(!drag.flush() && probe.updates == 0 && probe.cancels == 1, "cancel discards an unpainted target");
-    probe = new DragProbe(); drag = new FrameAssemblyDrag(probe);
-    drag.update(2, 0, 0); drag.update(Math.NaN, 0, 0); drag.flush();
+    probe = new DragProbe();
+    drag = new FrameAssemblyDrag(probe);
+    drag.update(2, 0, 0);
+    drag.update(Math.NaN, 0, 0);
+    drag.flush();
     check(probe.updates == 1 && probe.grabbedPoint()[0] == 2, "invalid input cannot replace a valid pending target");
   }
 }

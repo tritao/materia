@@ -11,8 +11,7 @@ class SketchRowWriter {
   var base:Int = 0;
   var scale:Float = 1;
 
-  public function new() {
-  }
+  public function new() {}
 
   /** Starts `count` empty rows, reusing storage. */
   public function reset(count:Int):Void {

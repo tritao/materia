@@ -46,31 +46,25 @@ class TrackWelder extends machinekit.gantry.LinearTrack {
     addComponent("feeder", feeder, AssemblyFrames.translation(-700, 300, 0));
     addComponent("cylinder", cylinder, AssemblyFrames.translation(-800, 500, 0));
     connectPorts("gas-hose", "cylinder", "gas", "source", "gas", machinekit.welding.WeldingServiceStock.gasHose(6));
-    connectPorts(
-      "weld-cable",
+    connectPorts("weld-cable",
       "source",
       "weldPositive",
       "feeder",
       "power",
-      machinekit.welding.WeldingServiceStock.powerLead(false, 6, 35)
-    );
+      machinekit.welding.WeldingServiceStock.powerLead(false, 6, 35));
     connectPorts("feeder-gas", "source", "gasOut", "feeder", "gas", machinekit.welding.WeldingServiceStock.gasHose(6));
-    connectPorts(
-      "feeder-control",
+    connectPorts("feeder-control",
       "source",
       "feederControl",
       "feeder",
       "control",
-      machinekit.welding.WeldingServiceStock.controlLead(6, 12)
-    );
-    connectPorts(
-      "work-lead",
+      machinekit.welding.WeldingServiceStock.controlLead(6, 12));
+    connectPorts("work-lead",
       "source",
       "weldNegative",
       "clamp",
       "lead",
-      machinekit.welding.WeldingServiceStock.powerLead(true, 6, 35)
-    );
+      machinekit.welding.WeldingServiceStock.powerLead(true, 6, 35));
     connectPorts("torch-power", "feeder", "torchPower", "arm/tool/torch", "power");
     connectPorts("torch-gas", "feeder", "torchGas", "arm/tool/torch", "gas");
     connectPorts("torch-wire", "feeder", "torchWire", "arm/tool/torch", "wire");
@@ -80,11 +74,10 @@ class TrackWelder extends machinekit.gantry.LinearTrack {
     exposePort("mains", "source", "mains");
     exposePort("control", "source", "control");
   }
-  public function weldment():Weldment return new Weldment("work/basePlate", ["work/basePlate", "work/upright"]).join(
-    "work/basePlate",
+  public function weldment():Weldment return new Weldment("work/basePlate",
+    ["work/basePlate", "work/upright"]).join("work/basePlate",
     "work/upright",
     5,
-    1
-  );
+    1);
   public function equipment():WeldingEquipmentData return WeldingEquipment.of(this, [weldment()]);
 }

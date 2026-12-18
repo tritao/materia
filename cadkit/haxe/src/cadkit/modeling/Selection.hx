@@ -31,7 +31,7 @@ class Selection {
   }
 
   public static function history(operation:Null<Operation>,
-    kind:CadKit.ShapeKind, relation:CadKit.HistoryRelation):Selection {
+      kind:CadKit.ShapeKind, relation:CadKit.HistoryRelation):Selection {
     var result = new Selection([]);
     if (operation == null) return result;
     try {
@@ -97,10 +97,8 @@ class Selection {
   public function unique():Shape {
     check();
     if (values.length == 0) throw new SelectionError(SelectionErrorKind.Empty, "selection matched no topology");
-    if (values.length != 1) throw new SelectionError(
-      SelectionErrorKind.Ambiguous,
-      "selection matched multiple topology elements"
-    );
+    if (values.length != 1) throw new SelectionError(SelectionErrorKind.Ambiguous,
+      "selection matched multiple topology elements");
     return values[0].cloneShape();
   }
 
@@ -110,7 +108,7 @@ class Selection {
     return values[index].cloneShape();
   }
 
-  public function filter(predicate:Shape -> Bool):Selection {
+  public function filter(predicate:Shape->Bool):Selection {
     check();
     var keep:Array<Shape> = [];
     var reject:Array<Shape> = [];
@@ -127,15 +125,13 @@ class Selection {
   public function curve(kind:CadKit.CurveKind):Selection {
     return filter(function(s) {
       return s.kind() == CadKit.ShapeKind.Edge && s.curveKind() == kind;
-    }
-    );
+    });
   }
 
   public function surface(kind:CadKit.SurfaceKind):Selection {
     return filter(function(s) {
       return s.kind() == CadKit.ShapeKind.Face && s.surfaceKind() == kind;
-    }
-    );
+    });
   }
 
   /** Parallel linear edges or planar face normals, never a curved shape's midpoint tangent. */
@@ -149,8 +145,7 @@ class Selection {
         && s.surfaceKind() == CadKit.SurfaceKind.Plane) direction = Vector.fromNative(s.faceNormal());
       else return false;
       return 1 - Math.abs(direction.normalized().dot(axis.direction)) <= tolerance;
-    }
-    );
+    });
   }
 
   /** Faces use area centroid; other topology uses its bounding-box center. */
@@ -168,7 +163,7 @@ class Selection {
     throw "measure requires edges, faces, or solids";
   }
 
-  public function sortBy(key:Shape -> Float):Selection {
+  public function sortBy(key:Shape->Float):Selection {
     check();
     var records:Array<{shape:Shape, key:Float, index:Int}> = [];
     for (i in 0...values.length) {
@@ -178,8 +173,7 @@ class Selection {
     }
     records.sort(function(a, b) {
       return a.key < b.key ? -1 : (a.key > b.key ? 1 : a.index - b.index);
-    }
-    );
+    });
     values = [];
     for (record in records) values.push(record.shape);
     return this;
@@ -188,8 +182,7 @@ class Selection {
   public function sortByAxis(axis:Axis):Selection {
     return sortBy(function(s) {
       return center(s).subtract(axis.origin).dot(axis.direction);
-    }
-    );
+    });
   }
 
   public function sortBySize():Selection {
@@ -204,11 +197,10 @@ class Selection {
     var target = center(values[maximum ? values.length - 1 : 0]).subtract(axis.origin).dot(axis.direction);
     return filter(function(s) {
       return Math.abs(center(s).subtract(axis.origin).dot(axis.direction) - target) <= tolerance;
-    }
-    );
+    });
   }
 
-  public function groupBy(key:Shape -> Float, tolerance:Float = 0.000001):Array<Selection> {
+  public function groupBy(key:Shape->Float, tolerance:Float = 0.000001):Array<Selection> {
     if (!Math.isFinite(tolerance) || tolerance < 0) throw "invalid grouping tolerance";
     sortBy(key);
     var groups:Array<Selection> = [];

@@ -27,15 +27,13 @@ class PrinterBinding {
   /** The extruder joint's index in the machine, set by the `ToolpathMotionBinding` that finds it. */
   public var extruderIndex(default, null):Int = -1;
 
-  public function new(
-    extruderJoint:String,
-    filamentDiameter:Float,
-    gearRadius:Float,
-    maxFlow:Float,
-    ?rampLength:Float = 0.0005,
-    ?pressureAdvance:Float = 0.0,
-    ?pressureAdvanceWindow:Float = 0.04
-  ) {
+  public function new(extruderJoint:String,
+      filamentDiameter:Float,
+      gearRadius:Float,
+      maxFlow:Float,
+      ?rampLength:Float = 0.0005,
+      ?pressureAdvance:Float = 0.0,
+      ?pressureAdvanceWindow:Float = 0.04) {
     if (extruderJoint == null || extruderJoint.length == 0) throw "A printer binding names its extruder joint";
     for (value in [filamentDiameter, gearRadius, maxFlow, rampLength]) if (!Math.isFinite(value)
       || value <= 0.0) throw "A printer binding needs positive filament, gear, flow and ramp sizes";

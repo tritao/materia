@@ -16,18 +16,12 @@ class PendantTests {
 
   public static function run():Void {
     var layout = ReferencePendant.layout();
-    check(
-      layout.problems().length == 0,
-      "The reference layout must pass its own checks: " + layout.problems().join(" | ")
-    );
-    check(
-      layout.controls.length == 12 && layout.width == 114.0 && layout.height == 210.0,
-      "Twelve parts on a 114 x 210 mm face"
-    );
-    check(
-      layout.requiredInnerDepth() == 43.0 && layout.overallHeight() == 48.0 + 3.0 + 38.0,
-      "Depth 43, overall " + layout.overallHeight()
-    );
+    check(layout.problems().length == 0,
+      "The reference layout must pass its own checks: " + layout.problems().join(" | "));
+    check(layout.controls.length == 12 && layout.width == 114.0 && layout.height == 210.0,
+      "Twelve parts on a 114 x 210 mm face");
+    check(layout.requiredInnerDepth() == 43.0 && layout.overallHeight() == 48.0 + 3.0 + 38.0,
+      "Depth 43, overall " + layout.overallHeight());
     check(Math.abs(layout.partsMassGrams() - 438.4) < 1e-9, "Parts mass " + layout.partsMassGrams());
 
     // The shell: six posts clear of every part and body, a cable hole, and parts that do not intersect.
@@ -36,30 +30,22 @@ class PendantTests {
     for (post in pendantCase.posts) for (c in layout.controls) {
       check(FootprintGeometry.distanceTo(c.keepOut(),
         c.x, c.y, post.x, post.y) >= 6.0, 'A screw head lands on ${c.id}');
-      check(
-        FootprintGeometry.distanceTo(c.body(), c.x, c.y, post.x, post.y) >= 4.0 + 1.5 - 1e-9,
-        'A post hits the body of ${c.id}'
-      );
+      check(FootprintGeometry.distanceTo(c.body(), c.x, c.y, post.x, post.y) >= 4.0 + 1.5 - 1e-9,
+        'A post hits the body of ${c.id}');
     }
-    check(
-      Math.abs(pendantCase.connectorX) < layout.width / 2 - layout.wall - 15.0,
-      "Receptacle hole inside the bottom wall"
-    );
+    check(Math.abs(pendantCase.connectorX) < layout.width / 2 - layout.wall - 15.0,
+      "Receptacle hole inside the bottom wall");
     var shellDocument = PendantCaseDocument.shell(pendantCase), shell = shellDocument.part();
     shellDocument.document.close();
     var plateDocument = PendantCaseDocument.plate(pendantCase), plate = plateDocument.part();
     plateDocument.document.close();
     check(shell.solidCount() == 1 && plate.solidCount() == 1, "Shell and plate are each one solid");
     var bounds = shell.shape.bounds();
-    check(
-      Math.abs(bounds.get_min().get_z() + (48.0 + PendantCase.BACK_WALL)) < 1e-6
+    check(Math.abs(bounds.get_min().get_z() + (48.0 + PendantCase.BACK_WALL)) < 1e-6
       && Math.abs(bounds.get_max().get_z()) < 1e-6,
-      "Shell depth"
-    );
-    check(
-      Math.abs(bounds.get_max().get_x() - 57.0) < 1e-6 && Math.abs(bounds.get_max().get_y() - 105.0) < 1e-6,
-      "Shell outline"
-    );
+      "Shell depth");
+    check(Math.abs(bounds.get_max().get_x() - 57.0) < 1e-6 && Math.abs(bounds.get_max().get_y() - 105.0) < 1e-6,
+      "Shell outline");
     var touching = plate.intersect(shell);
     check(touching.volume() < 1e-3, "The plate must only rest on the shell: " + touching.volume());
     touching.close();
@@ -72,10 +58,8 @@ class PendantTests {
     // Ribs add material above the floor; posts that run into a wall and ribs that run into a tower overlap it, so the estimate is loose.
     var ribHeight = 48.0 + (pendantCase.boardTop - PendantCase.BOARD_THICKNESS - 1.0);
     for (rib in pendantCase.ribs) shellExpected += rib.w * rib.h * ribHeight;
-    check(
-      Math.abs(shell.volume() - shellExpected) / shellExpected < 0.03,
-      "Shell volume " + shell.volume() + " vs " + shellExpected
-    );
+    check(Math.abs(shell.volume() - shellExpected) / shellExpected < 0.03,
+      "Shell volume " + shell.volume() + " vs " + shellExpected);
 
     // Every post is part of the surrounding structure: it touches a wall, or a rib ties it to one.
     var towers:Array<{x:Float, y:Float, r:Float, name:String}> = [];
@@ -88,11 +72,9 @@ class PendantTests {
         rib.h), rib.x, rib.y, t.x, t.y) <= t.r + 0.3) tied = true;
       check(tied, "A free-standing " + t.name + " at " + t.x + ", " + t.y);
     }
-    for (p in pendantCase.posts) check(
-      Math.min(Math.min(p.x + innerX,
+    for (p in pendantCase.posts) check(Math.min(Math.min(p.x + innerX,
       innerX - p.x), Math.min(p.y + innerY, innerY - p.y)) - PendantCase.POST_DIAMETER / 2 <= 0.25,
-      "A post stands off its wall at " + p.x + ", " + p.y + " and relies on a rib"
-    );
+      "A post stands off its wall at " + p.x + ", " + p.y + " and relies on a rib");
 
     // Handedness: the reference holds in the left hand and turns with the right, so the selectors are on the right and the E-stop on
     // the left; a left-handed pendant is the mirror image, with its enabling switch on the right wall.
@@ -100,58 +82,42 @@ class PendantTests {
       for (c in l.controls) if (c.id == id) return c.x;
       throw "No control " + id;
     }
-    check(
-      xOf(layout, "axis") > 0 && xOf(layout, "step") > 0 && xOf(layout, "estop") < 0,
-      "Selectors on the right, E-stop on the left"
-    );
+    check(xOf(layout, "axis") > 0 && xOf(layout, "step") > 0 && xOf(layout, "estop") < 0,
+      "Selectors on the right, E-stop on the left");
     var mirrored = ReferencePendant.layout(null, true);
     var mirroredCase = ReferencePendant.pendantCase(null, true);
-    check(
-      mirrored.problems().length == 0 && xOf(mirrored, "axis") < 0 && xOf(mirrored, "estop") > 0,
-      "The left-handed layout passes its checks, mirrored: " + mirrored.problems().join(" | ")
-    );
+    check(mirrored.problems().length == 0 && xOf(mirrored, "axis") < 0 && xOf(mirrored, "estop") > 0,
+      "The left-handed layout passes its checks, mirrored: " + mirrored.problems().join(" | "));
     var mirroredEnabling = mirroredCase.enabling;
-    check(
-      mirroredEnabling != null && mirroredEnabling.x > 0 && mirroredCase.notes.length == 0,
-      "A left-handed pendant's enabling switch is on the right wall: " + mirroredCase.notes.join(" | ")
-    );
+    check(mirroredEnabling != null && mirroredEnabling.x > 0 && mirroredCase.notes.length == 0,
+      "A left-handed pendant's enabling switch is on the right wall: " + mirroredCase.notes.join(" | "));
 
     // What the plan added: standoffs, strap slots, a board behind the shallow parts, the enabling switch and a tongue.
     check(pendantCase.standoffs.length == 4 && pendantCase.strapSlots.length == 2,
       "Four standoffs and two strap slots");
-    for (slot in pendantCase.strapSlots) for (c in layout.controls) if (c.behind() > 40.0) check(
-      FootprintGeometry.gap(
-        c.body(),
-        c.x,
-        c.y,
-        Rect(PendantCase.STRAP_SLOT_WIDTH, PendantCase.STRAP_SLOT_HEIGHT),
-        slot.x,
-        slot.y
-      ) >= 1.5 - 1e-9,
-      "A strap slot behind the deep " + c.id
-    );
-    check(
-      Math.abs(pendantCase.boardTop + (PendantCase.BOSS_HEIGHT + 25.0)) < 1e-9 && pendantCase.standoffLength == 25.0,
-      "The board hangs on 25 mm standoffs behind the 25 mm parts: " + pendantCase.boardTop
-    );
+    for (slot in pendantCase.strapSlots) for (c in layout.controls) if (c.behind() > 40.0)
+      check(FootprintGeometry.gap(c.body(),
+      c.x,
+      c.y,
+      Rect(PendantCase.STRAP_SLOT_WIDTH, PendantCase.STRAP_SLOT_HEIGHT),
+      slot.x,
+      slot.y) >= 1.5 - 1e-9,
+      "A strap slot behind the deep " + c.id);
+    check(Math.abs(pendantCase.boardTop + (PendantCase.BOSS_HEIGHT + 25.0)) < 1e-9
+      && pendantCase.standoffLength == 25.0,
+      "The board hangs on 25 mm standoffs behind the 25 mm parts: " + pendantCase.boardTop);
     // The enabling switch lies against the back wall on the left side, where only the E-stop (on the right) is deep.
     var pocket = pendantCase.enabling;
-    check(
-      pocket != null && pocket.x < 0 && pendantCase.notes.length == 0,
-      "The enabling switch fits on the left: " + pendantCase.notes.join(" | ")
-    );
+    check(pocket != null && pocket.x < 0 && pendantCase.notes.length == 0,
+      "The enabling switch fits on the left: " + pendantCase.notes.join(" | "));
     var boardDocument = PendantCaseDocument.board(pendantCase), board = boardDocument.part();
     boardDocument.document.close();
-    check(
-      board.solidCount() == 1 && board.volume() > 0.5 * 104.0 * 200.0 * 1.6 && board.volume() < 104.0 * 200.0 * 1.6,
-      "Board envelope " + board.volume() + " solids " + board.solidCount()
-    );
+    check(board.solidCount() == 1 && board.volume() > 0.5 * 104.0 * 200.0 * 1.6 && board.volume() < 104.0 * 200.0 * 1.6,
+      "Board envelope " + board.volume() + " solids " + board.solidCount());
     board.close();
     var plain = PanelFacePlate.part(layout, pendantCase.posts);
-    check(
-      plate.volume() > plain.volume() + 100.0 && plate.volume() < plain.volume() + 4000.0,
-      "The tongue adds material: " + (plate.volume() - plain.volume())
-    );
+    check(plate.volume() > plain.volume() + 100.0 && plate.volume() < plain.volume() + 4000.0,
+      "The tongue adds material: " + (plate.volume() - plain.volume()));
     plain.close();
 
     // Every part's solid is clear of the others, the plate and the shell.
@@ -173,10 +139,8 @@ class PendantTests {
     check(!Lambda.exists(links, link -> link.control == "estop"), "The E-stop's contacts stay off the board");
     check(assembly.upstream("display/pins",
       "header").port.instanceId == "case/board", "The board supplies the display");
-    check(
-      assembly.upstream("jog/wheel/terminals", "VCC").port.instanceId == "case/board",
-      "The board supplies the wheel"
-    );
+    check(assembly.upstream("jog/wheel/terminals", "VCC").port.instanceId == "case/board",
+      "The board supplies the wheel");
     // The hierarchy reads case, jog, selectors, function and cycle keys, with the E-stop and display on their own, and each device is its bodies.
     var ids = [for (c in assembly.components()) c.id];
     for (id in [
@@ -195,38 +159,26 @@ class PendantTests {
       "estop/head",
       "display/glass",
       "display/pcb"
-    ]) check(
-      ids.indexOf(id) >= 0,
-      "Missing member " + id + " in " + ids.join(", ")
-    );
+    ]) check(ids.indexOf(id) >= 0,
+      "Missing member " + id + " in " + ids.join(", "));
     check(ids.length == 95, "Ninety-five members, thirty-three of them hardware: " + ids.length);
-    check(
-      ids.indexOf("fasteners/display-frame") >= 0 && ids.indexOf("fasteners/display-screw-4") >= 0,
-      "The display's frame hardware"
-    );
+    check(ids.indexOf("fasteners/display-frame") >= 0 && ids.indexOf("fasteners/display-screw-4") >= 0,
+      "The display's frame hardware");
     // Hardware: an insert and a screw in each post and standoff, sized from the pilot holes the shell is cut with.
-    check(
-      ids.indexOf("fasteners/insert-6") >= 0 && ids.indexOf("fasteners/screw-6") >= 0
+    check(ids.indexOf("fasteners/insert-6") >= 0 && ids.indexOf("fasteners/screw-6") >= 0
       && ids.indexOf("fasteners/board-insert-4") >= 0 && ids.indexOf("fasteners/board-screw-4") >= 0,
-      "Hardware members"
-    );
+      "Hardware members");
     var m3 = ThreadedInsert.m3(), m25 = ThreadedInsert.m2_5Short();
-    check(
-      m3.pilotDiameter == PendantCase.PILOT_DIAMETER && m3.pilotDepth == PendantCase.PILOT_DEPTH,
-      "Post pilot matches the M3 insert"
-    );
-    check(
-      m25.pilotDiameter == PendantCase.STANDOFF_PILOT && m25.pilotDepth == PendantCase.STANDOFF_PILOT_DEPTH,
-      "Boss pilot matches the short M2.5 insert"
-    );
+    check(m3.pilotDiameter == PendantCase.PILOT_DIAMETER && m3.pilotDepth == PendantCase.PILOT_DEPTH,
+      "Post pilot matches the M3 insert");
+    check(m25.pilotDiameter == PendantCase.STANDOFF_PILOT && m25.pilotDepth == PendantCase.STANDOFF_PILOT_DEPTH,
+      "Boss pilot matches the short M2.5 insert");
     // The wheel turns on its housing and each knob on its switch: three joints, the wheel's named for its encoder.
     var joints = assembly.derived().definition.joints;
     var encoders = [for (j in joints) if (j.id == "jog/wheel/encoder") j];
-    check(
-      joints.length == 13 && encoders.length == 1,
+    check(joints.length == 13 && encoders.length == 1,
       "Thirteen joints: the wheel's free encoder, two clicking knobs and a fixed pointer on each knob, a press on each of the seven keys and the E-stop's latching head: "
-      + [for (j in joints) j.id].join(", ")
-    );
+      + [for (j in joints) j.id].join(", "));
     // The switches click: each knob joint is limited between end stops and has a detent at every position, 30 degrees apart.
     var detentCounts:Map<String, Int> = [];
     for (j in joints) {
@@ -234,85 +186,64 @@ class PendantTests {
       if (detents != null && StringTools.endsWith(j.id, "/position")) {
         detentCounts.set(j.id, detents.length);
         var upper = j.limits.upper, lower = j.limits.lower;
-        check(
-          upper != null && lower != null && materia.assembly.JointDetents.valid(detents,
+        check(upper != null && lower != null && materia.assembly.JointDetents.valid(detents,
           lower, upper) && Math.abs(detents[1] - detents[0] - Math.PI / 6) < 1e-9
           && lower == 0.0 && Math.abs(upper - detents[detents.length - 1]) < 1e-9,
-          "Knob detents: " + j.id
-        );
+          "Knob detents: " + j.id);
       }
     }
-    check(
-      detentCounts.get("selectors/axis/position") == 12 && detentCounts.get("selectors/step/position") == 3,
-      "Twelve axis and three step positions: " + [for (k in detentCounts.keys()) k].join(", ")
-    );
+    check(detentCounts.get("selectors/axis/position") == 12 && detentCounts.get("selectors/step/position") == 3,
+      "Twelve axis and three step positions: " + [for (k in detentCounts.keys()) k].join(", "));
     check(encoders.length == 1 && encoders[0].limits.detents == null, "The hand wheel's encoder stays free");
     // Each key's cap slides along its axis between released (0) and pressed (the end of its travel), clicking at both.
     var presses = [for (j in joints) if (StringTools.endsWith(j.id, "/press") && j.id != "estop/press") j];
     check(presses.length == 7, "A press joint on each of the seven keys: " + presses.length);
     for (j in presses) {
       var list:Array<Float> = j.limits.detents == null ? [] : cast j.limits.detents;
-      check(
-        j.type == "prismatic" && list.length == 2 && j.limits.upper == 0.0 && j.limits.lower != null
+      check(j.type == "prismatic" && list.length == 2 && j.limits.upper == 0.0 && j.limits.lower != null
         && Math.abs(list[0] - j.limits.lower) < 1e-9 && list[1] == 0.0 && j.limits.lower < 0.0,
-        "Key press travel and detents: " + j.id
-      );
+        "Key press travel and detents: " + j.id);
       check(j.limits.rest == 0.0, "A key is momentary: its spring returns it to released: " + j.id);
     }
     // The E-stop's head latches: pushed in at the end of its travel, with no spring, and it is the joint the display's chain read-back follows.
     var stops = [for (j in joints) if (j.id == "estop/press") j];
-    check(
-      stops.length == 1 && stops[0].limits.rest == null && stops[0].limits.detents != null && stops[0].limits.detents.length == 2,
-      "The E-stop's head latches in two positions"
-    );
-    check(
-      [for (b in ReferencePendant.displayBindings()) if (b.signal == machinekit.operator.PendantDisplaySignals.ESTOP) b.joint].join(",") == "estop/press",
-      "The display reads the chain from the E-stop's head"
-    );
+    check(stops.length == 1 && stops[0].limits.rest == null && stops[0].limits.detents != null
+      && stops[0].limits.detents.length == 2,
+      "The E-stop's head latches in two positions");
+    check([for (b in ReferencePendant.displayBindings()) if (b.signal
+      == machinekit.operator.PendantDisplaySignals.ESTOP) b.joint].join(",") == "estop/press",
+      "The display reads the chain from the E-stop's head");
     var knobLimits = [for (j in joints) if (j.id == "selectors/axis/position") j.limits][0];
     // The pitch and the first position are the part's: ten positions 10 degrees apart starting at -45 leave 90 degrees of travel.
-    var narrow = new RotarySwitch(new machinekit.component.ComponentValues().setInteger("positions", 10).setNumber(
-      "detentDegrees",
-      10.0
-    ).setNumber(
-      "startDegrees",
-      -45.0
-    ));
+    var narrow = new RotarySwitch(new machinekit.component.ComponentValues().setInteger("positions",
+      10).setNumber("detentDegrees",
+      10.0).setNumber("startDegrees",
+      -45.0));
     var narrowLimits = narrow.joints()[0].limits;
     var narrowDetents:Array<Float> = narrowLimits == null
       || narrowLimits.detents == null ? [] : cast narrowLimits.detents;
-    check(
-      narrowLimits != null && narrowDetents.length == 10 && Math.abs(narrowDetents[0] + Math.PI / 4) < 1e-9
+    check(narrowLimits != null && narrowDetents.length == 10 && Math.abs(narrowDetents[0] + Math.PI / 4) < 1e-9
       && Math.abs(narrowDetents[1] - narrowDetents[0] - Math.PI / 18) < 1e-9
       && Math.abs(narrowDetents[9] - narrowDetents[0] - 9 * Math.PI / 18) < 1e-9,
-      "A narrow pitch and an offset start come from the part"
-    );
+      "A narrow pitch and an offset start come from the part");
     var off = Math.PI / 6 * 3 + 0.12;
-    check(
-      Math.abs(materia.assembly.JointDetents.snap(knobLimits,
-      off) - Math.PI / 6 * 3) < 1e-9 && materia.assembly.JointDetents.snap(
-        null,
-        1.234
-      ) == 1.234,
-      "Snapping goes to the nearest detent and leaves a free joint alone"
-    );
+    check(Math.abs(materia.assembly.JointDetents.snap(knobLimits,
+      off) - Math.PI / 6 * 3) < 1e-9 && materia.assembly.JointDetents.snap(null,
+      1.234) == 1.234,
+      "Snapping goes to the nearest detent and leaves a free joint alone");
     // The exploded view validates against the assembly and moves every member except the shell.
     var scene = machinekit.assembly.AssemblyPreview.scene(assembly, "pendant");
     var presentation = PendantPresentation.build(scene.assemblyDefinition);
-    check(
-      presentation.views.length == 2 && presentation.explode.length == ids.length - 1,
-      "Exploded view covers all but the shell: " + presentation.explode.length
-    );
+    check(presentation.views.length == 2 && presentation.explode.length == ids.length - 1,
+      "Exploded view covers all but the shell: " + presentation.explode.length);
     // Splitting a device does not change the bill of materials: one line per purchase, the bodies included in it.
     var bom = new machinekit.component.Bom();
     for (c in assembly.components()) bom.addComponent(c.component);
     var purchases = 0;
     for (line in bom.lines()) purchases += line.quantity;
-    check(
-      purchases == 48,
+    check(purchases == 48,
       "Forty-eight purchases (plate, shell, board, twelve controls, twelve case inserts and screws, twelve standoff sets, the display frame and its fixings): "
-      + purchases + " " + [for (l in bom.lines()) l.partNumber + " x" + l.quantity].join(", ")
-    );
+      + purchases + " " + [for (l in bom.lines()) l.partNumber + " x" + l.quantity].join(", "));
 
     // The OLED module against the vendor's 3D model (Waveshare SKU 25742): board 61.5 x 39.5 x 1.6, 4.0 mm from glass front to
     // board back, the connector 3.4 mm further back, the glass 60.5 x 37.
@@ -322,18 +253,14 @@ class PendantTests {
     if (oledBodies != null) {
       var board = oledBodies[0].solid();
       var b = board.shape.bounds();
-      check(
-        Math.abs(b.get_max().get_x() - b.get_min().get_x() - 61.5) < 1e-6 && Math.abs(b.get_max().get_y()
+      check(Math.abs(b.get_max().get_x() - b.get_min().get_x() - 61.5) < 1e-6 && Math.abs(b.get_max().get_y()
         - b.get_min().get_y() - 39.5) < 1e-6 && Math.abs(b.get_max().get_z() - b.get_min().get_z() - 1.6) < 1e-6,
-        "OLED board is 61.5 x 39.5 x 1.6"
-      );
+        "OLED board is 61.5 x 39.5 x 1.6");
       board.close();
       var whole = oledPart.geometry();
       var w = whole.shape.bounds();
-      check(
-        Math.abs(w.get_max().get_z() - -3.0) < 1e-6 && Math.abs(w.get_min().get_z() - -(3.0 + 4.0 + 3.4)) < 1e-6,
-        "OLED is 4.0 + 3.4 mm behind the plate: " + w.get_min().get_z()
-      );
+      check(Math.abs(w.get_max().get_z() - -3.0) < 1e-6 && Math.abs(w.get_min().get_z() - -(3.0 + 4.0 + 3.4)) < 1e-6,
+        "OLED is 4.0 + 3.4 mm behind the plate: " + w.get_min().get_z());
       whole.close();
     }
 
@@ -344,21 +271,16 @@ class PendantTests {
       var wheelSpec = [for (b in wheelBodies) if (b.id == "wheel") b][0];
       var wheelSolid = wheelSpec.solid();
       var wheelDetails = cadkit.threads.Details.renderData(wheelSolid.shape);
-      check(
-        wheelDetails.length == 2 && wheelSolid.shape.threadedFaces().length == 0,
+      check(wheelDetails.length == 2 && wheelSolid.shape.threadedFaces().length == 0,
         "A textured wheel carries a knurl and a scale, and no threads: "
-        + wheelDetails.length + " details, " + wheelSolid.shape.threadedFaces().length + " threads"
-      );
+        + wheelDetails.length + " details, " + wheelSolid.shape.threadedFaces().length + " threads");
       var kinds = [for (d in wheelDetails) d.kind];
-      check(
-        kinds.indexOf(materia.project.SurfaceDetailRenderData.SurfaceDetailKinds.KNURL) >= 0
+      check(kinds.indexOf(materia.project.SurfaceDetailRenderData.SurfaceDetailKinds.KNURL) >= 0
         && kinds.indexOf(materia.project.SurfaceDetailRenderData.SurfaceDetailKinds.GRADUATION) >= 0,
-        "The wheel's details are a knurl and a graduation"
-      );
-      for (d in wheelDetails) if (d.kind == materia.project.SurfaceDetailRenderData.SurfaceDetailKinds.KNURL) check(
-        d.count == 120 && Math.abs(d.radius - 24.5) < 1e-6 && Math.abs(d.depth - 0.5) < 1e-9,
-        "The knurl is 120 teeth 0.5 deep on the 49 mm grip"
-      );
+        "The wheel's details are a knurl and a graduation");
+      for (d in wheelDetails) if (d.kind == materia.project.SurfaceDetailRenderData.SurfaceDetailKinds.KNURL)
+        check(d.count == 120 && Math.abs(d.radius - 24.5) < 1e-6 && Math.abs(d.depth - 0.5) < 1e-9,
+        "The knurl is 120 teeth 0.5 deep on the 49 mm grip");
       // A detail follows its face through placement.
       var moved = wheelSolid.translated(new cadkit.modeling.Vector(5.0, 0.0, 0.0));
       check(cadkit.threads.Details.renderData(moved.shape).length == 2, "Details survive placement");
@@ -369,25 +291,19 @@ class PendantTests {
     var modelledBodies = modelled.bodies();
     if (modelledBodies != null) {
       var modelledSolid = [for (b in modelledBodies) if (b.id == "wheel") b][0].solid();
-      check(
-        cadkit.threads.Details.renderData(modelledSolid.shape).length == 0
+      check(cadkit.threads.Details.renderData(modelledSolid.shape).length == 0
         && modelledSolid.shape.subshapeCount(CadKit.ShapeKind.Face) > 400,
-        "A modelled wheel is geometry, with no details"
-      );
+        "A modelled wheel is geometry, with no details");
       modelledSolid.close();
     }
     // The detail textures: a knurl tooth and the 100-division scale, with every mip level down to one texel.
     var knurlImage = cadkit.threads.DetailTexture.knurl(120, 0.5, 24.5, true);
     var scaleImage = cadkit.threads.DetailTexture.graduation(100, 10, 30.0, 24.5, 12.3, false);
-    check(
-      knurlImage.width == 64
+    check(knurlImage.width == 64
       && knurlImage.mips == 7 && scaleImage.width == 2048 && scaleImage.height == 128 && scaleImage.mips == 12,
-      "Detail texture sizes and mip counts"
-    );
-    check(
-      scaleImage.pixels.length > 2048 * 128 * 4 && scaleImage.pixels.length < 2048 * 128 * 4 * 2,
-      "A scale texture carries its mip chain"
-    );
+      "Detail texture sizes and mip counts");
+    check(scaleImage.pixels.length > 2048 * 128 * 4 && scaleImage.pixels.length < 2048 * 128 * 4 * 2,
+      "A scale texture carries its mip chain");
     var inked = 0;
     for (i in 0...2048 * 128) if (scaleImage.pixels.get(i * 4) < 128) inked++;
     check(inked > 500, "The scale texture has ink: " + inked);
@@ -400,24 +316,17 @@ class PendantTests {
       var sum = 0.0;
       for (c in stopBodies.components()) sum += c.component.massProperties().mass;
       check(Math.abs(sum - stop.n("massGrams") / 1000.0) < 1e-9, "Body masses add up to the device: " + sum);
-      for (c in stopBodies.components()) check(
-        c.id != "head" || c.component.materialId == "abs-red",
-        "The E-stop head is red"
-      );
-      for (c in stopBodies.components()) check(
-        c.id != "operator" || c.component.materialId == "abs-grey",
-        "The E-stop operator is grey"
-      );
+      for (c in stopBodies.components()) check(c.id != "head" || c.component.materialId == "abs-red",
+        "The E-stop head is red");
+      for (c in stopBodies.components()) check(c.id != "operator" || c.component.materialId == "abs-grey",
+        "The E-stop operator is grey");
       // The NC contacts are in the blocks, so the ports sit on that body and not on the base or head.
       var withPorts = [for (c in stopBodies.components()) if (c.component.ports().length > 0) c.id];
-      check(
-        withPorts.length == 1 && withPorts[0] == "blocks",
-        "The contact ports are on the blocks: " + withPorts.join(", ")
-      );
-      for (c in stopBodies.components()) if (c.id == "blocks") check(
-        c.component.ports().length == 1 && c.component.ports()[0].name == "nc1" && c.component.ports()[0].required,
-        "One required NC contact port per block"
-      );
+      check(withPorts.length == 1 && withPorts[0] == "blocks",
+        "The contact ports are on the blocks: " + withPorts.join(", "));
+      for (c in stopBodies.components()) if (c.id == "blocks") check(c.component.ports().length == 1
+        && c.component.ports()[0].name == "nc1" && c.component.ports()[0].required,
+        "One required NC contact port per block");
     }
 
     var stepDir = Sys.getEnv("PENDANT_CASE_STEP_DIR");
@@ -428,26 +337,20 @@ class PendantTests {
     shell.close();
     plate.close();
     var drawing = Sys.getEnv("PENDANT_SVG");
-    if (drawing != null && drawing != "") File.saveContent(
-      drawing,
-      PanelLayoutSvg.render(layout, 4.0, pendantCase.marks())
-    );
+    if (drawing != null && drawing != "") File.saveContent(drawing,
+      PanelLayoutSvg.render(layout, 4.0, pendantCase.marks()));
 
-    rejects(
-      "no room for posts",
-      () -> PendantCase.plan(new PanelLayout(
-        60.0,
-        40.0,
-        3.0,
-        3.0,
-        30.0,
-        [
-          new PlacedPart("a", PartPresets.pushButton16(), 0.0, 0.0),
-          new PlacedPart("b", PartPresets.pushButton16(), 18.0, 0.0),
-          new PlacedPart("c", PartPresets.pushButton16(), -18.0, 0.0)
-        ]
-      ))
-    );
+    rejects("no room for posts",
+      () -> PendantCase.plan(new PanelLayout(60.0,
+      40.0,
+      3.0,
+      3.0,
+      30.0,
+      [
+        new PlacedPart("a", PartPresets.pushButton16(), 0.0, 0.0),
+        new PlacedPart("b", PartPresets.pushButton16(), 18.0, 0.0),
+        new PlacedPart("c", PartPresets.pushButton16(), -18.0, 0.0)
+      ])));
     trace("pendant tests passed");
   }
 

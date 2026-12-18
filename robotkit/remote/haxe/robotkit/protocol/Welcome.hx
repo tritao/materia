@@ -13,18 +13,16 @@ package robotkit.protocol;
   @:id(9) public var identity:String;
   @:id(10) public var permissions:Array<String>;
 
-  public function new(
-    ?protocolVersion:Int = RobotFrame.VERSION,
-    ?serverName:String = "robotd",
-    ?sessionId:haxe.Int64 = null,
-    ?robotId:haxe.Int64 = null,
-    ?controlGranted:Bool = false,
-    ?leaseId:haxe.Int64 = null,
-    ?leaseTimeoutMs:Int = 0,
-    ?capabilities:Array<String>,
-    ?identity:String = "",
-    ?permissions:Array<String>
-  ) {
+  public function new(?protocolVersion:Int = RobotFrame.VERSION,
+      ?serverName:String = "robotd",
+      ?sessionId:haxe.Int64 = null,
+      ?robotId:haxe.Int64 = null,
+      ?controlGranted:Bool = false,
+      ?leaseId:haxe.Int64 = null,
+      ?leaseTimeoutMs:Int = 0,
+      ?capabilities:Array<String>,
+      ?identity:String = "",
+      ?permissions:Array<String>) {
     this.identity = identity;
     this.permissions = permissions == null ? [] : permissions.copy();
     this.protocolVersion = protocolVersion;

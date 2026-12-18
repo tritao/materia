@@ -43,7 +43,7 @@ class WebExampleExport {
           files.push(record);
           source = record.path;
         case Script(_):
-          // This setup is already compiled into the guest and needs no downloads.
+        // This setup is already compiled into the guest and needs no downloads.
         case WorkerRackToTable | WorkerGallery:
           var path = entry.id
             == "worker-gallery" ? "app/examples/worker-gallery.materia" : "app/examples/worker-rack-to-table.materia";
@@ -68,20 +68,17 @@ class WebExampleExport {
 
   static function collectAssets(value:Dynamic, assets:Map<String, Bool>):Void {
     if (value == null || Std.isOfType(value,
-      String) || Std.isOfType(value, Float) || Std.isOfType(value, Int) || Std.isOfType(
-        value,
-        Bool
-      )) return;
+      String) || Std.isOfType(value, Float) || Std.isOfType(value, Int) || Std.isOfType(value,
+      Bool)) return;
     if (Std.isOfType(value, Array)) {
       for (item in (cast value:Array<Dynamic>)) collectAssets(item, assets);
       return;
     }
     for (name in Reflect.fields(value)) {
       var item:Dynamic = Reflect.field(value, name);
-      if (name == "asset" && Std.isOfType(item, String) && StringTools.startsWith(item, "animkit/assets/")) assets.set(
-        item,
-        true
-      );
+      if (name == "asset" && Std.isOfType(item, String)
+        && StringTools.startsWith(item, "animkit/assets/")) assets.set(item,
+        true);
       else collectAssets(item, assets);
     }
   }

@@ -17,18 +17,17 @@ class PanelAssemblyBuilder {
 	 * extras the plate, shell and extras sit in a `case` group; each of `groups` gathers controls by id, and a control in
 	 * no group stays at the top level. `hardware` (inserts, screws) goes in a `fasteners` group.
 	 */
-  public static function build(
-    layout:PanelLayout,
-    plate:PanelPartSource,
-    ?shell:PanelPartSource,
-    ?extras:Array<PanelExtra>,
-    ?groups:Array<PanelGroup>,
-    ?hardware:Array<PanelHardware>
-  ):MachineAssembly {
+  public static function build(layout:PanelLayout,
+      plate:PanelPartSource,
+      ?shell:PanelPartSource,
+      ?extras:Array<PanelExtra>,
+      ?groups:Array<PanelGroup>,
+      ?hardware:Array<PanelHardware>):MachineAssembly {
     var assembly = new MachineAssembly();
     var housing = shell != null || (extras != null && extras.length > 0) ? new MachineAssembly() : assembly;
     housing.addComponent("plate", PanelPartSources.solid("PANEL-PLATE", "panel plate", plate, "PA12 nylon"));
-    if (shell != null) housing.addComponent("shell", PanelPartSources.solid("PANEL-SHELL", "case shell", shell, "PA12 nylon"));
+    if (shell != null) housing.addComponent("shell",
+      PanelPartSources.solid("PANEL-SHELL", "case shell", shell, "PA12 nylon"));
     if (extras != null) for (e in extras) housing.addComponent(e.id, e.component);
     if (housing != assembly) assembly.include("case", housing);
     // An included assembly is copied when it is included, so fill each group before including it.
@@ -46,12 +45,10 @@ class PanelAssemblyBuilder {
       // A device made of several finished bodies goes in as a subassembly of them; a one-solid part goes in as itself.
       var device:Null<HmiPart> = Std.isOfType(c.part, HmiPart) ? cast c.part : null;
       var expanded = device == null ? null : device.expand();
-      if (device != null) for (h in device.hardware()) partHardware.push(h.placed(
-        c.id + "-" + h.id,
+      if (device != null) for (h in device.hardware()) partHardware.push(h.placed(c.id + "-" + h.id,
         c.x,
         c.y,
-        layout.thickness
-      ));
+        layout.thickness));
       if (expanded == null) target.addComponent(c.id, c.part, pose);
       else target.include(c.id, expanded, pose);
     }

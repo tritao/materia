@@ -48,15 +48,14 @@ class MeshFeatureEdges {
    * planar faces form steps. `triangleFaces` gives each triangle's B-rep face (-1 when unknown). Segments of one
    * B-rep edge (`edgeIds`) share one value, a corner if any of them is.
    */
-  public static function steps(
-    vertices:Bytes,
-    indices:Bytes,
-    vertexCount:Int,
-    indexCount:Int,
-    triangleFaces:Array<Int>,
-    edgeSegments:Null<Bytes>,
-    edgeIds:Null<Bytes>
-  ):Array<Float> return analyse(vertices, indices, vertexCount, indexCount, triangleFaces, edgeSegments, edgeIds, false);
+  public static function steps(vertices:Bytes,
+      indices:Bytes,
+      vertexCount:Int,
+      indexCount:Int,
+      triangleFaces:Array<Int>,
+      edgeSegments:Null<Bytes>,
+      edgeIds:Null<Bytes>):Array<Float> return analyse(vertices, indices, vertexCount, indexCount, triangleFaces,
+    edgeSegments, edgeIds, false);
 
   /** Within a run of repeated detail, the wider of an edge's two faces is at most this many times the narrower. */
   static inline var RUN_RATIO = 4.0;
@@ -78,37 +77,32 @@ class MeshFeatureEdges {
    * is neither a step nor in a run draws fully. `faces`, when given, receives each segment's two faces (as
    * `triangleFaces` numbers them, -1 where fewer): what the renderer matches against the face each pixel shows.
    */
-  public static function sizes(
-    vertices:Bytes,
-    indices:Bytes,
-    vertexCount:Int,
-    indexCount:Int,
-    triangleFaces:Array<Int>,
-    edgeSegments:Null<Bytes>,
-    edgeIds:Null<Bytes>,
-    ?faces:Array<Int>
-  ):Array<Float> return analyse(vertices, indices, vertexCount, indexCount, triangleFaces, edgeSegments, edgeIds, true, faces);
+  public static function sizes(vertices:Bytes,
+      indices:Bytes,
+      vertexCount:Int,
+      indexCount:Int,
+      triangleFaces:Array<Int>,
+      edgeSegments:Null<Bytes>,
+      edgeIds:Null<Bytes>,
+      ?faces:Array<Int>):Array<Float> return analyse(vertices, indices, vertexCount, indexCount, triangleFaces,
+    edgeSegments, edgeIds, true, faces);
 
-  static function analyse(
-    vertices:Bytes,
-    indices:Bytes,
-    vertexCount:Int,
-    indexCount:Int,
-    triangleFaces:Array<Int>,
-    edgeSegments:Null<Bytes>,
-    edgeIds:Null<Bytes>,
-    spacing:Bool,
-    ?strokeFaces:Array<Int>
-  ):Array<Float> {
+  static function analyse(vertices:Bytes,
+      indices:Bytes,
+      vertexCount:Int,
+      indexCount:Int,
+      triangleFaces:Array<Int>,
+      edgeSegments:Null<Bytes>,
+      edgeIds:Null<Bytes>,
+      spacing:Bool,
+      ?strokeFaces:Array<Int>):Array<Float> {
     var strokes = edgeSegments;
     if (strokes == null) return [];
     var count = Std.int(strokes.length / 48), triangleCount = Std.int(indexCount / 3);
     if (triangleFaces.length != triangleCount) throw "Step analysis needs one face per triangle";
-    var points:Array<String> = [for (i in 0...vertexCount) pointKey(
-      vertices.getDouble(i * 24),
+    var points:Array<String> = [for (i in 0...vertexCount) pointKey(vertices.getDouble(i * 24),
       vertices.getDouble(i * 24 + 8),
-      vertices.getDouble(i * 24 + 16)
-    )];
+      vertices.getDouble(i * 24 + 16))];
     function vertex(index:Int, axis:Int):Float return vertices.getDouble(index * 24 + axis * 8);
     // Mesh edges to their triangles, and B-rep faces to their triangles and neighbours.
     var edgeTriangles:Map<String, Array<Int>> = [], faces:Map<Int, StepFace> = [];
@@ -145,11 +139,13 @@ class MeshFeatureEdges {
       for (x in list) for (y in list) {
         var f = triangleFaces[x], g = triangleFaces[y];
         var entry = f >= 0 && g >= 0 && f != g ? faces.get(f) : null;
-        if (entry != null) entry.boundary.push(new StepBoundary(
-          [vertex(ends[0], 0), vertex(ends[0], 1), vertex(ends[0], 2)],
+        if (entry != null) entry.boundary.push(new StepBoundary([
+          vertex(ends[0], 0),
+          vertex(ends[0], 1),
+          vertex(ends[0], 2)
+        ],
           [vertex(ends[1], 0), vertex(ends[1], 1), vertex(ends[1], 2)],
-          g
-        ));
+          g));
       }
     }
     // A face is planar when every vertex lies on the plane of its area-weighted normal.
@@ -173,7 +169,8 @@ class MeshFeatureEdges {
       var planar = true, tolerance = Math.max(1e-7, scale * 1e-6);
       for (t in face.triangles) for (j in 0...3) {
         var v = indices.getInt32((t * 3 + j) * 4);
-        if (Math.abs(n[0] * vertex(v, 0) + n[1] * vertex(v, 1) + n[2] * vertex(v, 2) - offset) > tolerance) planar = false;
+        if (Math.abs(n[0] * vertex(v, 0) + n[1] * vertex(v, 1) + n[2] * vertex(v, 2) - offset) > tolerance) planar =
+          false;
       }
       face.planar = planar;
       face.normal = n;
@@ -194,7 +191,11 @@ class MeshFeatureEdges {
       if (!(length > 0.0)) return 0.0;
       for (axis in 0...3) d[axis] /= length;
       // Across the edge within `narrow`'s plane; its sign is fixed by which side the face lies on.
-      var u = [n.normal[1] * d[2] - n.normal[2] * d[1], n.normal[2] * d[0] - n.normal[0] * d[2], n.normal[0] * d[1] - n.normal[1] * d[0]];
+      var u = [
+        n.normal[1] * d[2] - n.normal[2] * d[1],
+        n.normal[2] * d[0] - n.normal[0] * d[2],
+        n.normal[0] * d[1] - n.normal[1] * d[0]
+      ];
       var nearest = Math.POSITIVE_INFINITY, nearestFace = -1, scale = length;
       // Into `narrow` is the side its triangle at this edge lies on, not where the rest of the face is: a ring's
       // far side lies opposite its near side.
@@ -249,7 +250,11 @@ class MeshFeatureEdges {
         var s0 = (edge.start[0] - p0[0]) * d[0] + (edge.start[1] - p0[1]) * d[1] + (edge.start[2] - p0[2]) * d[2];
         var s1 = (edge.end[0] - p0[0]) * d[0] + (edge.end[1] - p0[1]) * d[1] + (edge.end[2] - p0[2]) * d[2];
         if (Math.max(s0, s1) <= tolerance || Math.min(s0, s1) >= length - tolerance) continue;
-        var r = [edge.start[0] - p0[0] - s0 * d[0], edge.start[1] - p0[1] - s0 * d[1], edge.start[2] - p0[2] - s0 * d[2]];
+        var r = [
+          edge.start[0] - p0[0] - s0 * d[0],
+          edge.start[1] - p0[1] - s0 * d[1],
+          edge.start[2] - p0[2] - s0 * d[2]
+        ];
         var distance = Math.sqrt(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]);
         var overlap = Math.min(Math.max(s0, s1), length) - Math.max(Math.min(s0, s1), 0.0);
         if (distance > tolerance && overlap > 0.0) candidates.push({distance: distance, overlap: overlap});
@@ -270,10 +275,8 @@ class MeshFeatureEdges {
     var result:Array<Float> = [];
     for (i in 0...count) {
       var o = i * 48;
-      var key = pairKey(
-        pointKey(strokes.getDouble(o), strokes.getDouble(o + 8), strokes.getDouble(o + 16)),
-        pointKey(strokes.getDouble(o + 24), strokes.getDouble(o + 32), strokes.getDouble(o + 40))
-      );
+      var key = pairKey(pointKey(strokes.getDouble(o), strokes.getDouble(o + 8), strokes.getDouble(o + 16)),
+        pointKey(strokes.getDouble(o + 24), strokes.getDouble(o + 32), strokes.getDouble(o + 40)));
       var beside:Array<Int> = [];
       var list = edgeTriangles.get(key);
       if (list != null) for (t in list) {
@@ -304,7 +307,8 @@ class MeshFeatureEdges {
       var byEdge:Map<Int, Float> = [];
       for (i in 0...count) {
         var id = edgeIds.getInt32(i * 4), known = byEdge.get(id);
-        byEdge.set(id, known == null ? result[i] : (known == 0.0 || result[i] == 0.0 ? 0.0 : Math.min(known, result[i])));
+        byEdge.set(id,
+          known == null ? result[i] : (known == 0.0 || result[i] == 0.0 ? 0.0 : Math.min(known, result[i])));
       }
       for (i in 0...count) {
         var shared = byEdge.get(edgeIds.getInt32(i * 4));
@@ -342,8 +346,9 @@ class MeshFeatureEdges {
   public static function triangleFaces(indexCount:Int, faceIndices:Array<Int>, firstIndices:Array<Int>,
       indexCounts:Array<Int>):Array<Int> {
     var result = [for (_ in 0...Std.int(indexCount / 3)) -1];
-    for (r in 0...faceIndices.length) for (t in Std.int(firstIndices[r] / 3)...Std.int((firstIndices[r] + indexCounts[r]) / 3))
-      if (t >= 0 && t < result.length) result[t] = faceIndices[r];
+    for (r in 0...faceIndices.length)
+      for (t in Std.int(firstIndices[r] / 3)...Std.int((firstIndices[r] + indexCounts[r]) / 3))
+        if (t >= 0 && t < result.length) result[t] = faceIndices[r];
     return result;
   }
 
@@ -353,26 +358,22 @@ class MeshFeatureEdges {
       + Std.string(Math.ffloor(z / 1e-7 + 0.5));
 
   static function pairKey(a:String, b:String):String return a < b ? a + "/" + b : b + "/" + a;
-  public static function ofMesh(mesh:Mesh):Array<Bool> return classify(
-    mesh.vertices,
+  public static function ofMesh(mesh:Mesh):Array<Bool> return classify(mesh.vertices,
     mesh.normals,
     mesh.indices,
     mesh.vertexCount,
     mesh.indexCount,
     mesh.edgeSegments,
-    mesh.edgeIds
-  );
+    mesh.edgeIds);
 
   /** One flag per segment of `edgeSegments` (pairs of double 3D points, 48 bytes each): true when it is a feature. */
-  public static function classify(
-    vertices:Bytes,
-    normals:Bytes,
-    indices:Bytes,
-    vertexCount:Int,
-    indexCount:Int,
-    edgeSegments:Null<Bytes>,
-    edgeIds:Null<Bytes>
-  ):Array<Bool> {
+  public static function classify(vertices:Bytes,
+      normals:Bytes,
+      indices:Bytes,
+      vertexCount:Int,
+      indexCount:Int,
+      edgeSegments:Null<Bytes>,
+      edgeIds:Null<Bytes>):Array<Bool> {
     var strokes = edgeSegments;
     if (strokes == null) return [];
     var count = Std.int(strokes.length / 48), keys:Array<String> = [], requested:Map<String, EdgeSides> = [];
@@ -383,19 +384,16 @@ class MeshFeatureEdges {
     }
     function pair(a:String, b:String):String return a < b ? a + "/" + b : b + "/" + a;
     for (i in 0...count) {
-      var o = i * 48, key = pair(
-        point(strokes.getDouble(o), strokes.getDouble(o + 8), strokes.getDouble(o + 16)),
-        point(strokes.getDouble(o + 24), strokes.getDouble(o + 32), strokes.getDouble(o + 40))
-      );
+      var o = i * 48,
+        key = pair(point(strokes.getDouble(o), strokes.getDouble(o + 8), strokes.getDouble(o + 16)),
+          point(strokes.getDouble(o + 24), strokes.getDouble(o + 32), strokes.getDouble(o + 40)));
       keys.push(key);
       requested.set(key, {normals: []});
     }
     var points:Array<String> = [];
-    for (i in 0...vertexCount) points.push(point(
-      vertices.getDouble(i * 24),
+    for (i in 0...vertexCount) points.push(point(vertices.getDouble(i * 24),
       vertices.getDouble(i * 24 + 8),
-      vertices.getDouble(i * 24 + 16)
-    ));
+      vertices.getDouble(i * 24 + 16)));
     for (i in 0...Std.int(indexCount / 3)) {
       var triangle = [indices.getInt32(i * 12), indices.getInt32(i * 12 + 4), indices.getInt32(i * 12 + 8)];
       for (j in 0...3) {

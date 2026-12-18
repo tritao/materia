@@ -13,12 +13,10 @@ class ToolingFastenerFit {
 	 * measured from its tip. Nut CAD runs from local Z=0 to Z=height; screw CAD
 	 * runs toward -Z from its head bearing face. Reversed nut placement is valid.
 	 */
-  public static function nutOverlap(
-    screw:SocketHeadCapScrew,
-    screwPose:AssemblyFrame,
-    nut:HexNut,
-    nutPose:AssemblyFrame
-  ):Float {
+  public static function nutOverlap(screw:SocketHeadCapScrew,
+      screwPose:AssemblyFrame,
+      nut:HexNut,
+      nutPose:AssemblyFrame):Float {
     materia.assembly.AssemblyCodec.validateFrame(screwPose);
     materia.assembly.AssemblyCodec.validateFrame(nutPose);
     if (!screw.thread.matches(nut.thread)
@@ -38,13 +36,11 @@ class ToolingFastenerFit {
 	 * This deliberately does not use the insert-steel engagement policy: the
 	 * selected standard nut is a different component and its strength is separate.
 	 */
-  public static function requireNut(
-    screw:SocketHeadCapScrew,
-    screwPose:AssemblyFrame,
-    nut:HexNut,
-    nutPose:AssemblyFrame,
-    id:String
-  ):Void {
+  public static function requireNut(screw:SocketHeadCapScrew,
+      screwPose:AssemblyFrame,
+      nut:HexNut,
+      nutPose:AssemblyFrame,
+      id:String):Void {
     var overlap = nutOverlap(screw, screwPose, nut, nutPose);
     if (overlap + 1e-8 < nut.height) throw "Tooling nut is not fully on screw thread: "
       + id + " (" + overlap + " of " + nut.height + " mm)";

@@ -1,9 +1,19 @@
 package machinekit.bomschema;
 
 /** Version-one wire types shared by the document reader and downstream consumers. */
-typedef Quantity = { var value:Float; var unit:String; }
-typedef Use = { var kind:String; var path:String; var quantity:Quantity; }
-typedef Cut = { var length:Float; var count:Int; }
+typedef Quantity = {
+  var value:Float;
+  var unit:String;
+}
+typedef Use = {
+  var kind:String;
+  var path:String;
+  var quantity:Quantity;
+}
+typedef Cut = {
+  var length:Float;
+  var count:Int;
+}
 typedef Procurement = {
   var kind:String;
   var process:Null<String>;
@@ -38,7 +48,10 @@ typedef Item = {
   var releasedRevision:Null<String>;
   var releaseCurrent:Null<Bool>;
 }
-typedef Line = { var item:Item; var uses:Array<Use>; }
+typedef Line = {
+  var item:Item;
+  var uses:Array<Use>;
+}
 typedef Document = {
   var schema:String;
   var version:Int;

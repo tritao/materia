@@ -11,7 +11,7 @@ class DeviceChannel {
   public final skewBound:Float;
 
   public function new(index:Int,
-    actuator:String, direction:Int = 1, directionSetupTicks:Int = 0, skewBound:Float = 0.0) {
+      actuator:String, direction:Int = 1, directionSetupTicks:Int = 0, skewBound:Float = 0.0) {
     this.index = index;
     this.actuator = actuator;
     this.direction = direction;

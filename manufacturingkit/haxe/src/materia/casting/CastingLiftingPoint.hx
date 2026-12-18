@@ -11,9 +11,8 @@ typedef CastingLiftingPoint = {
 
 class CastingLiftingPoints {
   public static function records(points:Array<CastingLiftingPoint>):Array<Dynamic> return [for (point in points) {
-    id:point.id, insertId:point.insertId, holeId:point.holeId
-  }
-  ];
+    id: point.id, insertId: point.insertId, holeId: point.holeId
+  }];
 
   public static function snapshot(raw:Dynamic):Array<CastingLiftingPoint> {
     if (!Std.isOfType(raw, Array)) throw "Invalid source lifting-point list";
@@ -35,10 +34,8 @@ class CastingLiftingPoints {
     return result;
   }
 
-  public static function validate(
-    points:Array<CastingLiftingPoint>,
-    inserts:Array<{id:String, role:InsertSpec.InsertRole, spec:InsertSpec}>
-  ):Void {
+  public static function validate(points:Array<CastingLiftingPoint>,
+      inserts:Array<{id:String, role:InsertSpec.InsertRole, spec:InsertSpec}>):Void {
     for (point in points) {
       var rows = inserts.filter(insert -> insert.id == point.insertId);
       if (rows.length != 1 || rows[0].role

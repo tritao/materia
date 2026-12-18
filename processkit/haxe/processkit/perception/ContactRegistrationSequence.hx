@@ -13,17 +13,15 @@ class ContactRegistrationStage {
   /** Checked entry posture for this stage; null uses the saved registration start. */
   public var entryJoints(get, never):Null<Array<Float>>;
   final checkpoint:Null<Array<Float>>;
-  public function new(
-    normal:Vec3,
-    offset:Float,
-    probes:Array<ContactProbeRequest>,
-    entryJoints:Null<Array<Float>> = null
-  ) {
+  public function new(normal:Vec3,
+      offset:Float,
+      probes:Array<ContactProbeRequest>,
+      entryJoints:Null<Array<Float>> = null) {
     if (normal == null || !Math.isFinite(normal.norm()) || normal.norm() < 1e-12 || !Math.isFinite(offset)
       || probes == null || probes.length == 0) throw "Contact registration stage needs a plane and prepared probes";
     for (probe in probes) if (probe == null) throw "Contact registration stage has a missing probe";
-    if (entryJoints != null) for (joint in entryJoints) if (!Math
-      .isFinite(joint)) throw "Contact registration entry has a non-finite joint";
+    if (entryJoints != null) for (joint in entryJoints) if (!Math.isFinite(joint))
+      throw "Contact registration entry has a non-finite joint";
     this.normal = normal.normalized();
     this.offset = offset / normal.norm();
     this.probes = probes.copy();
@@ -38,7 +36,7 @@ class ContactRegistrationSequence {
   /** Typed source observations retained with the accepted pose for downstream uncertainty checks. */
   public var measurements(get, never):Array<ContactMeasurement>;
   public var result(default, null):Null<ContactRegistrationResult> = null;
-  final select:Int -> Array<Vec3> -> ContactPoseEnvelope -> ContactRegistrationStage;
+  final select:Int->Array<Vec3>->ContactPoseEnvelope->ContactRegistrationStage;
   final contacts:Array<PlaneContact> = [];
   final observedMeasurements:Array<ContactMeasurement> = [];
   final normals:Array<Vec3> = [];
@@ -51,10 +49,8 @@ class ContactRegistrationSequence {
   public function activeStage():Null<ContactRegistrationStage> return stage;
   function get_measurements():Array<ContactMeasurement> return observedMeasurements.copy();
 
-  public function new(
-    envelope:ContactPoseEnvelope,
-    select:Int -> Array<Vec3> -> ContactPoseEnvelope -> ContactRegistrationStage
-  ) {
+  public function new(envelope:ContactPoseEnvelope,
+      select:Int->Array<Vec3>->ContactPoseEnvelope->ContactRegistrationStage) {
     if (envelope == null
       || select == null) throw "Contact registration needs bounded uncertainty and a CAD probe selector";
     this.envelope = envelope;
@@ -94,16 +90,17 @@ class ContactRegistrationSequence {
       || result != null || measurement == null) throw "Contact registration has no pending typed observation";
     if (measurement.unit != "m"
       || measurement.coordinateFrame.length == 0 || (measurement.sensorKind != processkit.tool.WeldSensor.KIND
-      && measurement.sensorKind != "tool_contact") || measurement.uncertaintyMeters > envelope
-      .measurementError) throw 'Contact registration measurement "${measurement.sensorId}" has unsupported units, frame or uncertainty';
+      && measurement.sensorKind != "tool_contact") || measurement.uncertaintyMeters > envelope.measurementError)
+      throw 'Contact registration measurement "${measurement.sensorId}" has unsupported units, frame or uncertainty';
     if (observedMeasurements.length > 0) {
       var previous = observedMeasurements[observedMeasurements.length - 1];
       if (measurement.sensorId != previous.sensorId || measurement.sensorKind != previous.sensorKind
         || measurement.sensorFrame != previous.sensorFrame || measurement.coordinateFrame != previous.coordinateFrame
         || measurement.sourceClockId != previous.sourceClockId
         || measurement.unit != previous.unit || measurement.sequence <= previous.sequence
-        || measurement.sourceTimestampNs <= previous.sourceTimestampNs || measurement.jointTimestampNs <= previous
-        .jointTimestampNs) throw 'Contact registration measurement "${measurement.sensorId}" is ambiguous or inconsistent with the accepted source stream';
+        || measurement.sourceTimestampNs <= previous.sourceTimestampNs
+        || measurement.jointTimestampNs <= previous.jointTimestampNs)
+        throw 'Contact registration measurement "${measurement.sensorId}" is ambiguous or inconsistent with the accepted source stream';
     }
     observedMeasurements.push(measurement);
     return observePoint(measurement.point);
@@ -123,23 +120,17 @@ class ContactRegistrationSequence {
       return null;
     }
     var rotation = envelope.rotationBound;
-    var rotationLimit = Math.max(
-      1e-12,
-      Math.min(Math.PI, Math.abs(rotation.x) + Math.abs(rotation.y) + Math.abs(rotation.z))
-    );
+    var rotationLimit = Math.max(1e-12,
+      Math.min(Math.PI, Math.abs(rotation.x) + Math.abs(rotation.y) + Math.abs(rotation.z)));
     // Fit translation is expressed at the work origin, while saved bounds are
     // chassis-origin motion. Include the rotation lever arm about that origin.
-    var translationLimit = Math.max(
-      1e-12,
-      envelope.translationBound.norm() + 2 * envelope.nominalWork.translation.norm() * Math.sin(rotationLimit * 0.5)
-    );
-    var fitted = ContactRegistration.fit(
-      contacts,
+    var translationLimit = Math.max(1e-12,
+      envelope.translationBound.norm() + 2 * envelope.nominalWork.translation.norm() * Math.sin(rotationLimit * 0.5));
+    var fitted = ContactRegistration.fit(contacts,
       envelope.nominalWork,
       envelope.measurementError,
       translationLimit,
-      rotationLimit
-    );
+      rotationLimit);
     fitted.require();
     var bounded = envelope.constrainWorkFrame(fitted.estimate);
     if (bounded == null) {
@@ -147,14 +138,12 @@ class ContactRegistrationSequence {
         + '(${envelope.describeWorkFrame(fitted.estimate)}; fit residual ${fitted.maxResidual} m)';
     }
     var correction = envelope.nominalWork.inverse().compose(bounded);
-    result = new ContactRegistrationResult(
-      bounded,
+    result = new ContactRegistrationResult(bounded,
       correction,
       fitted.rank,
       envelope.maximumPlaneResidual(bounded),
       true,
-      null
-    );
+      null);
     return null;
   }
 }

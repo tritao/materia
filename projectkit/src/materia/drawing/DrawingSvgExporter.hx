@@ -20,11 +20,9 @@ class DrawingSvgExporter {
     var originY = margin + titleHeight + (availableHeight - drawnHeight) / 2;
     var out = new StringBuf();
     out.add('<?xml version="1.0" encoding="UTF-8"?>\n');
-    out
-      .add('<svg xmlns="http://www.w3.org/2000/svg" width="${fmt(widthMm)}mm" height="${fmt(heightMm)}mm" viewBox="0 0 ${fmt(widthMm)} ${fmt(heightMm)}">\n');
+    out.add('<svg xmlns="http://www.w3.org/2000/svg" width="${fmt(widthMm)}mm" height="${fmt(heightMm)}mm" viewBox="0 0 ${fmt(widthMm)} ${fmt(heightMm)}">\n');
     out.add('<rect width="100%" height="100%" fill="#fff"/>\n');
-    out
-      .add('<text x="${fmt(margin)}" y="${fmt(margin + 4)}" font-family="sans-serif" font-size="3.5" font-weight="bold">${xml(drawing.partId)} · ${xml(drawing.viewId)}</text>\n');
+    out.add('<text x="${fmt(margin)}" y="${fmt(margin + 4)}" font-family="sans-serif" font-size="3.5" font-weight="bold">${xml(drawing.partId)} · ${xml(drawing.viewId)}</text>\n');
     for (line in drawing.lines) {
       var x1 = originX + (line.x1 - bounds.minX) * scale;
       var y1 = originY + drawnHeight - (line.y1 - bounds.minY) * scale;
@@ -46,8 +44,7 @@ class DrawingSvgExporter {
       };
       var dash = line.style == "hidden" ? ' stroke-dasharray="1.5 1.0"' : "";
       var id = line.faceName == null ? "" : ' data-face-name="${xml(cast line.faceName)}"';
-      out
-        .add('<line x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(x2)}" y2="${fmt(y2)}" stroke="#17202a" stroke-width="$width" stroke-linecap="round"$dash data-style="${xml(line.style)}"$id/>\n');
+      out.add('<line x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(x2)}" y2="${fmt(y2)}" stroke="#17202a" stroke-width="$width" stroke-linecap="round"$dash data-style="${xml(line.style)}"$id/>\n');
     }
     for (callout in drawing.callouts) {
       var x = originX + (callout.x - bounds.minX) * scale;
@@ -55,24 +52,19 @@ class DrawingSvgExporter {
       var leaderX = originX + (callout.leaderX - bounds.minX) * scale;
       var leaderY = originY + drawnHeight - (callout.leaderY - bounds.minY) * scale;
       var elbowX = x - 2.0;
-      out
-        .add('<polyline points="${fmt(leaderX)},${fmt(leaderY)} ${fmt(elbowX)},${fmt(leaderY)} ${fmt(x - 0.8)},${fmt(y)}" fill="none" stroke="#59636e" stroke-width="0.18" data-style="callout-leader" data-face-name="${xml(callout.faceName)}"/>\n');
-      out
-        .add('<text x="${fmt(x)}" y="${fmt(y)}" font-family="sans-serif" font-size="2.6" fill="#17202a" data-face-name="${xml(callout.faceName)}">${xml(callout.text)}</text>\n');
+      out.add('<polyline points="${fmt(leaderX)},${fmt(leaderY)} ${fmt(elbowX)},${fmt(leaderY)} ${fmt(x - 0.8)},${fmt(y)}" fill="none" stroke="#59636e" stroke-width="0.18" data-style="callout-leader" data-face-name="${xml(callout.faceName)}"/>\n');
+      out.add('<text x="${fmt(x)}" y="${fmt(y)}" font-family="sans-serif" font-size="2.6" fill="#17202a" data-face-name="${xml(callout.faceName)}">${xml(callout.text)}</text>\n');
     }
     var scaleLabel = Math.abs(scale - 1) < 0.0005 ? "1:1" : scale > 1 ? fmt(scale) + ":1" : "1:" + fmt(1 / scale);
-    out
-      .add('<text x="${fmt(margin)}" y="${fmt(heightMm - margin / 2)}" font-family="sans-serif" font-size="2.2" fill="#59636e">ISO 6410-1 conventional thread representation · ${xml(drawing.lengthUnit)} · Scale ${scaleLabel}</text>\n');
+    out.add('<text x="${fmt(margin)}" y="${fmt(heightMm - margin / 2)}" font-family="sans-serif" font-size="2.2" fill="#59636e">ISO 6410-1 conventional thread representation · ${xml(drawing.lengthUnit)} · Scale ${scaleLabel}</text>\n');
     out.add('</svg>\n');
     return out.toString();
   }
 
   static function xml(value:String):String {
-    var escaped = StringTools.replace(
-      StringTools.replace(StringTools.replace(value, "&", "&amp;"), "<", "&lt;"),
+    var escaped = StringTools.replace(StringTools.replace(StringTools.replace(value, "&", "&amp;"), "<", "&lt;"),
       ">",
-      "&gt;"
-    );
+      "&gt;");
     return StringTools.replace(escaped, '"', "&quot;");
   }
   static function fmt(value:Float):String return Std.string(Math.round(value * 1000) / 1000);

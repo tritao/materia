@@ -42,12 +42,10 @@ class SupportedSfu20Axis extends MachineAssembly {
     addMemberConnector("base", "screwSeat", F.axial(0, 28, 40));
     addMemberConnector("screw", "installation", F.axial(0, 0, 0));
     addMate("screwTurn", "continuous", "base", "screwSeat", "screw", "installation");
-    attach(
-      "coupling",
+    attach("coupling",
       new ShaftCoupling(6.35, 12, 25, 40, [{z: 6.0, angle: Math.PI / 2}, {z: 34.0, angle: Math.PI / 2}]),
       "screw",
-      F.translation(0, 0, -31)
-    );
+      F.translation(0, 0, -31));
     attach("retainingNut", new FinePitchNut(), "screw", F.translation(0, 0, 20));
     attach("outputRing", RetainingRing.forShaft(15), "screw", F.translation(0, 0, screw.grooveStart + 0.075));
     for (side in ["Left", "Right"]) {
@@ -58,8 +56,7 @@ class SupportedSfu20Axis extends MachineAssembly {
     addComponent("carriage", new Sfu20AxisPart("carriage", l));
     addMemberConnector("base", "travelSeat", F.axial(0, 50, 200));
     addMemberConnector("carriage", "slide", F.axial(0, 0, 0));
-    addMateOnAxis(
-      "travel",
+    addMateOnAxis("travel",
       "prismatic",
       "base",
       "travelSeat",
@@ -67,8 +64,7 @@ class SupportedSfu20Axis extends MachineAssembly {
       "slide",
       {x: 0, y: 1, z: 0},
       0,
-      {lower: 0, upper: l.travel, velocity: null, effort: null}
-    );
+      {lower: 0, upper: l.travel, velocity: null, effort: null});
     attach("housing", housing, "carriage", {x: 0, y: 0, z: -20, qx: 0, qy: 0, qz: 1, qw: 0});
     attach("nut", nut, "carriage", {x: 0, y: -22, z: -40, qx: 0, qy: 0, qz: -Math.sqrt(0.5), qw: Math.sqrt(0.5)});
     for (side in ["Left", "Right"]) {
@@ -77,90 +73,74 @@ class SupportedSfu20Axis extends MachineAssembly {
       addConstraint("guide" + side, "prismatic", "rail" + side, "axis", "block" + side, "rail");
     }
     addCoupling("lead", "travel", "screwTurn", 2 * Math.PI / screw.thread.signedLead());
-    for (z in [-7.5, 7.5]) for (x in [-27.0, 27]) bolt(
-      'bk-$x-$z',
+    for (z in [-7.5, 7.5]) for (x in [-27.0, 27]) bolt('bk-$x-$z',
       "M6",
       45,
       "base",
       F.alongY(x, 31.5, l.fixedCentreZ() + z, 0, 1, 0),
       "base",
       31.5,
-      14
-    );
-    for (x in [-27.0, 27]) bolt(
-      'bf-$x',
+      14);
+    for (x in [-27.0, 27]) bolt('bf-$x',
       "M6",
       45,
       "base",
       F.alongY(x, 31.5, l.floatingCentreZ(), 0, 1, 0),
       "base",
       31.5,
-      14
-    );
+      14);
     for (x in [-38.0, 38]) bolt('motorFoot-$x', "M6", 20, "base", F.alongY(x, 8, 30, 0, 1, 0), "base", 8, 14);
-    for (side in [-1, 1]) for (z in [150.0, 140 + l.railLength - 10]) bolt(
-      'riser-$side-$z',
+    for (side in [-1, 1]) for (z in [150.0, 140 + l.railLength - 10]) bolt('riser-$side-$z',
       "M6",
       25,
       "base",
       F.alongY(side * (l.railSpacing / 2 + 16), 13.5, z, 0, 1, 0),
       "base",
       13.5,
-      14
-    );
+      14);
     for (side in ["Left", "Right"]) {
       var x = side == "Left" ? -l.railSpacing / 2 : l.railSpacing / 2;
-      for (z in rail.holePositions) bolt(
-        'rail-$side-$z',
+      for (z in rail.holePositions) bolt('rail-$side-$z',
         "M5",
         20,
         "base",
         F.alongY(x, 29, 140 + z, 0, 1, 0),
         "riser" + side,
         9,
-        12
-      );
-      for (dx in [-16.0, 16]) for (z in [-18.0, 18]) bolt(
-        'block-$side-$dx-$z',
+        12);
+      for (dx in [-16.0, 16]) for (z in [-18.0, 18]) bolt('block-$side-$dx-$z',
         "M5",
         12,
         "carriage",
         F.alongY(x + dx, 6, z, 0, 1, 0),
         "block" + side,
         6,
-        6
-      );
+        6);
     }
-    for (x in [-24.0, 24]) for (z in [-12.0, 12]) bolt(
-      'housing-$x-$z',
+    for (x in [-24.0, 24]) for (z in [-12.0, 12]) bolt('housing-$x-$z',
       "M6",
       25,
       "carriage",
       F.alongY(x, 14, z, 0, 1, 0),
       "housing",
       14,
-      12
-    );
-    for (p in housing.flangePattern()) bolt(
-      'nut-${hardware.length}',
+      12);
+    for (p in housing.flangePattern()) bolt('nut-${hardware.length}',
       "M6",
       20,
       "carriage",
       F.alongY(-p.x, -22 - p.y, -30, 0, 0, -1),
       "housing",
       10,
-      10
-    );
-    for (x in [-23.57, 23.57]) for (y in [-23.57, 23.57]) bolt(
-      'motor-$x-$y',
+      10);
+    for (x in [-23.57, 23.57]) for (y in [-23.57, 23.57]) bolt('motor-$x-$y',
       "M4",
       10,
       "base",
       F.alongY(x, 28 + y, -5, 0, 0, -1),
       "motorBracket",
       5,
-      6
-    );
+      6);
     // Radial screws deliberately contact shaft envelopes; only their shaft-contact pairs are exempted.
     attach("clampMotor", SocketHeadCapScrew.metric("M4", 10), "coupling", fastenerPose(F.alongY(0, 12.5, 6, 0, 1, 0)));
     attach("clampScrew", SocketHeadCapScrew.metric("M4", 8), "coupling", fastenerPose(F.alongY(0, 12.5, 34, 0, 1, 0)));
@@ -170,10 +150,8 @@ class SupportedSfu20Axis extends MachineAssembly {
     threadedPairs.push(pair("clampScrew", "screw"));
   }
   // Connector joint axes are +Y; fastener CAD axes are +Z.
-  static function fastenerPose(seat:AssemblyFrame):AssemblyFrame return F.compose(
-    seat,
-    F.inverse(F.axial(0, 0, 0))
-  );
+  static function fastenerPose(seat:AssemblyFrame):AssemblyFrame return F.compose(seat,
+    F.inverse(F.axial(0, 0, 0)));
   static function pair(a:String, b:String):String return Reflect.compare(a, b) < 0 ? a + "/" + b : b + "/" + a;
   function attach(id:String, component:MachineComponent, parent:String, pose:AssemblyFrame):Void {
     addComponent(id, component);
@@ -181,16 +159,14 @@ class SupportedSfu20Axis extends MachineAssembly {
     addMemberConnector(id, "installation", F.identity());
     addMate(id + "Fixed", "fixed", parent, id + "Seat", id, "installation");
   }
-  function bolt(
-    id:String,
-    size:String,
-    length:Float,
-    parent:String,
-    seat:AssemblyFrame,
-    host:String,
-    grip:Float,
-    depth:Float
-  ):Void {
+  function bolt(id:String,
+      size:String,
+      length:Float,
+      parent:String,
+      seat:AssemblyFrame,
+      host:String,
+      grip:Float,
+      depth:Float):Void {
     var p = SocketHeadCapScrew.metric(size, length), engagement = length - grip;
     if (engagement < p.diameter || engagement > depth + 1e-9) throw "Invalid SFU20 hardware engagement: " + id;
     attach(id, p, parent, fastenerPose(seat));
@@ -206,7 +182,10 @@ class SupportedSfu20Axis extends MachineAssembly {
   */
   public function installationClearances():Array<{travel:Float, a:String, b:String, intersectionMm3:Float}> {
     var parts = components(),
-      state = new AssemblyState(definition()), cache = new PosedParts(), memo:Map<String, Float> = [], rows:Array<{
+      state = new AssemblyState(definition()),
+      cache = new PosedParts(),
+      memo:Map<String, Float> = [],
+      rows:Array<{
         travel:Float,
         a:String,
         b:String,
@@ -235,7 +214,9 @@ class SupportedSfu20Axis extends MachineAssembly {
           var pa = poses.get(a.id), pb = poses.get(b.id);
           if (pa == null || pb == null) throw "Missing SFU20 pose";
           var relative = F.compose(F.inverse(pa),
-            pb), key = pair(a.id, b.id) + ":" + rounded(relative), volume = memo.get(key);
+            pb),
+            key = pair(a.id, b.id) + ":" + rounded(relative),
+            volume = memo.get(key);
           if (volume == null) {
             volume = cache.overlap(a.component, pa, b.component, pb);
             memo.set(key, volume);

@@ -43,8 +43,7 @@ class Hotend extends MachineComponent {
   public final spec:HotendSpec;
 
   public static function catalog():Catalog<HotendSpec> {
-    return table.get(() -> new Catalog(
-      "hotend",
+    return table.get(() -> new Catalog("hotend",
       s -> s.designation,
       [{
         designation: "GENERIC-V6-STYLE",
@@ -66,8 +65,7 @@ class Hotend extends MachineComponent {
         dimensionKind: Unverified,
         conformance: GenericApproximation,
         verifiedFields: []
-      })
-    ));
+      })));
   }
 
   public function new(designation:String = "GENERIC-V6-STYLE") {
@@ -86,7 +84,7 @@ class Hotend extends MachineComponent {
 
   /** Heat leaving the block at `celsius` above `ambient` with the part-cooling fan at `fanDuty` (0 to 1), watts. */
   public function loss(celsius:Float, ambient:Float,
-    fanDuty:Float):Float return (spec.lossCoefficient + spec.fanLossCoefficient * fanDuty) * (celsius - ambient);
+      fanDuty:Float):Float return (spec.lossCoefficient + spec.fanLossCoefficient * fanDuty) * (celsius - ambient);
 
   /** The fastest filament speed the melt zone delivers through a bead of `area` m^2, m/s of travel: flow over area. */
   public function maxSpeed(area:Float):Float {
@@ -95,37 +93,39 @@ class Hotend extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.printing.hotend",
+    return recipe.get(() -> new ComponentType("machinekit.printing.hotend",
       [ComponentRecipeSupport.catalog("designation", catalog(), "GENERIC-V6-STYLE")],
-      v -> new Hotend(v.token("designation"))
-    ).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null, null)).requiring(v -> {
-      var row = catalog().get(v.token("designation"));
-      return [machinekit.component.Procurement.ProcurementCodec.requirement("heatsinkDiameter", "mm", null, null, row.heatsinkDiameter),
-        machinekit.component.Procurement.ProcurementCodec.requirement("maxTemperature", "C", row.maxTemperature),
-        machinekit.component.Procurement.ProcurementCodec.requirement("volumetricFlow", "mm3/s", row.maxVolumetricFlow)];
-    }));
+      v -> new Hotend(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null,
+      null)).requiring(v -> {
+        var row = catalog().get(v.token("designation"));
+        return [
+          machinekit.component.Procurement.ProcurementCodec.requirement("heatsinkDiameter", "mm", null, null,
+            row.heatsinkDiameter),
+          machinekit.component.Procurement.ProcurementCodec.requirement("maxTemperature", "C", row.maxTemperature),
+          machinekit.component.Procurement.ProcurementCodec.requirement("volumetricFlow", "mm3/s",
+            row.maxVolumetricFlow)
+        ];
+      }));
   }
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     Hotend) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
-    designation).setToken(
-      "material",
-      materialSpec()
-    );
+    designation).setToken("material",
+    materialSpec());
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var block = Solids.named(Part.box(spec.blockWidth, spec.blockDepth, spec.blockHeight), "block");
-    var sink = Solids.named(
-      Part.cylinderSpan(spec.heatsinkDiameter / 2, spec.blockHeight, spec.blockHeight + spec.heatsinkLength),
-      "heatsink"
-    );
+    var sink = Solids.named(Part.cylinderSpan(spec.heatsinkDiameter / 2, spec.blockHeight,
+      spec.blockHeight + spec.heatsinkLength),
+      "heatsink");
     if (detail == Envelope) return Solids.union([block, sink]);
     var breakNeck = Solids.named(Part.cylinderSpan(3.5, spec.blockHeight - 0.5, spec.blockHeight + 3), "neck");
     // The heatsink's fins: a core with a fin every 2.5 mm below a solid mounting collar at its top.
     sink.close();
     var r = spec.heatsinkDiameter / 2,
-      base = spec.blockHeight + 3, top = spec.blockHeight + spec.heatsinkLength, collar = top - 8;
+      base = spec.blockHeight + 3,
+      top = spec.blockHeight + spec.heatsinkLength,
+      collar = top - 8;
     var profile:Array<{r:Float, z:Float}> = [{r: 0.0, z: base}, {r: 0.4 * r, z: base}];
     var z = base;
     while (z + 2.5 <= collar) {
@@ -143,10 +143,9 @@ class Hotend extends MachineComponent {
   /** The turned heatsink without its fins, as before they were drawn. */
   override public function massGeometry():Null<Part> {
     var block = Solids.named(Part.box(spec.blockWidth, spec.blockDepth, spec.blockHeight), "block");
-    var sink = Solids.named(
-      Part.cylinderSpan(spec.heatsinkDiameter / 2, spec.blockHeight, spec.blockHeight + spec.heatsinkLength),
-      "heatsink"
-    );
+    var sink = Solids.named(Part.cylinderSpan(spec.heatsinkDiameter / 2, spec.blockHeight,
+      spec.blockHeight + spec.heatsinkLength),
+      "heatsink");
     return Solids.union([
       block,
       Solids.named(Part.cylinderSpan(3.5, spec.blockHeight - 0.5, spec.blockHeight + 3), "neck"),

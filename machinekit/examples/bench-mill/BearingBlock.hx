@@ -29,12 +29,10 @@ class BearingBlock extends MachineComponent {
 
   public function new(width:Float, depth:Float, height:Float) {
     if (width < 60 || depth < 60 || height <= SEAT_DEPTH) throw "Bearing-block stock is too small for its recesses";
-    super(
-      'BEARING-BLOCK-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}',
+    super('BEARING-BLOCK-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}',
       "608 bearing block, single-tool pocket exercise",
       "aluminium 6061",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
     this.width = width;
     this.depth = depth;
@@ -52,32 +50,24 @@ class BearingBlock extends MachineComponent {
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var block = Solids.named(Part.box(width, depth, height), "blank");
     if (detail == Envelope) return block;
-    var tools = [Solids.named(
-      Part.cylinderSpan(SEAT_DIAMETER / 2, height - SEAT_DEPTH, height + 1, 0, seatY),
-      "bearing-seat"
-    )];
-    for (side in [-1, 1]) tools.push(Solids.named(
-      Part.cylinderSpan(
-        COUNTERBORE_DIAMETER / 2,
-        height - COUNTERBORE_DEPTH,
-        height + 1,
-        side * counterboreX,
-        counterboreY
-      ),
-      side < 0 ? "counterbore-left" : "counterbore-right"
-    ));
+    var tools = [Solids.named(Part.cylinderSpan(SEAT_DIAMETER / 2, height - SEAT_DEPTH, height + 1, 0, seatY),
+      "bearing-seat")];
+    for (side in [-1, 1]) tools.push(Solids.named(Part.cylinderSpan(COUNTERBORE_DIAMETER / 2,
+      height - COUNTERBORE_DEPTH,
+      height + 1,
+      side * counterboreX,
+      counterboreY),
+      side < 0 ? "counterbore-left" : "counterbore-right"));
     var bottom = height - POCKET_DEPTH, cutHeight = POCKET_DEPTH + 1;
     var pieces = [
       Part.box(pocketWidth - 2 * POCKET_RADIUS, pocketDepth, cutHeight).translated(new Vector(0, pocketY, bottom)),
       Part.box(pocketWidth, pocketDepth - 2 * POCKET_RADIUS, cutHeight).translated(new Vector(0, pocketY, bottom))
     ];
-    for (sx in [-1, 1]) for (sy in [-1, 1]) pieces.push(Part.cylinderSpan(
-      POCKET_RADIUS,
+    for (sx in [-1, 1]) for (sy in [-1, 1]) pieces.push(Part.cylinderSpan(POCKET_RADIUS,
       bottom,
       height + 1,
       sx * (pocketWidth / 2 - POCKET_RADIUS),
-      pocketY + sy * (pocketDepth / 2 - POCKET_RADIUS)
-    ));
+      pocketY + sy * (pocketDepth / 2 - POCKET_RADIUS)));
     tools.push(Solids.named(Solids.union(pieces), "contour-pocket"));
     return Solids.cut(block, tools);
   }

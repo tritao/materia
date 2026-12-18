@@ -50,16 +50,14 @@ class PlanDiagnostic {
   /** Assumed model inputs behind this finding. */
   public var assumed:Array<String> = [];
 
-  public function new(
-    kind:PlanDiagnosticKind,
-    opIndex:Int,
-    subject:String,
-    axis:String,
-    timeSeconds:Float,
-    value:Float,
-    limit:Float,
-    samples:Int
-  ) {
+  public function new(kind:PlanDiagnosticKind,
+      opIndex:Int,
+      subject:String,
+      axis:String,
+      timeSeconds:Float,
+      value:Float,
+      limit:Float,
+      samples:Int) {
     this.kind = kind;
     this.opIndex = opIndex;
     this.subject = subject;
@@ -150,14 +148,12 @@ class PlanCheckResult {
   /** Where steppers over their curve would lose sync, for a simulation to carry out; empty when none would. */
   public final slips:Array<PlanSlip>;
 
-  public function new(
-    diagnostics:Array<PlanDiagnostic>,
-    worstTorqueRatio:Float,
-    worstMotor:String,
-    worstDeviation:Float,
-    worstAxis:String,
-    ?slips:Array<PlanSlip>
-  ) {
+  public function new(diagnostics:Array<PlanDiagnostic>,
+      worstTorqueRatio:Float,
+      worstMotor:String,
+      worstDeviation:Float,
+      worstAxis:String,
+      ?slips:Array<PlanSlip>) {
     this.slips = slips == null ? [] : slips;
     this.diagnostics = diagnostics;
     this.worstTorqueRatio = worstTorqueRatio;

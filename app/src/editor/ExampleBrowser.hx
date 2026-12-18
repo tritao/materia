@@ -26,8 +26,7 @@ class ExampleBrowser implements Observable {
   public var query:String = "";
   public var category:String = "All";
 
-  public function new() {
-  }
+  public function new() {}
 
   public function selectCategory(value:String):Void {
     category = value;

@@ -128,7 +128,7 @@ private class ElectricContractDriver implements TendingElectricEdgeDriver {
       arrived: fault != "timeout",
       contacts: contacts,
       travelMm: fault == "cumulative travel" ? 0.6 : 0,
-      penetrationMm : fault == "excess penetration" ? 0.002 : 0
+      penetrationMm: fault == "excess penetration" ? 0.002 : 0
     };
   }
 }

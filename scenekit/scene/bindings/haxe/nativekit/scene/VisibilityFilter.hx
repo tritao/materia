@@ -4,8 +4,7 @@ package nativekit.scene;
 class VisibilityFilter {
   final entries:Array<{node:NodeId, visible:Bool}> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   public function set(node:NodeId, visible:Bool):VisibilityFilter {
     var stable = node.stableValue();

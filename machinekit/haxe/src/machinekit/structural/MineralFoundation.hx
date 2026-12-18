@@ -36,18 +36,16 @@ class MineralFoundation extends MachineAssembly {
   // added later (such as removable levelling plates) belong to service assembly.
   final pouredMembers:Array<String> = ["casting"];
 
-  public function new(
-    bodyValues:ComponentValues,
-    placements:Array<CastInsertPlacement>,
-    ?rootInsert:String,
-    ?postCure:Array<PostCureInsertPlacement>,
-    ?liftingPoints:Array<materia.casting.CastingLiftingPoint>
-  ) {
+  public function new(bodyValues:ComponentValues,
+      placements:Array<CastInsertPlacement>,
+      ?rootInsert:String,
+      ?postCure:Array<PostCureInsertPlacement>,
+      ?liftingPoints:Array<materia.casting.CastingLiftingPoint>) {
     super();
     if (placements == null) throw "Foundation needs an insert list";
     inserts = [];
-    declaredLifting = materia.casting.CastingLiftingPoint.CastingLiftingPoints.snapshot(materia
-      .casting.CastingLiftingPoint.CastingLiftingPoints.records(liftingPoints == null ? [] : liftingPoints));
+    declaredLifting = materia.casting.CastingLiftingPoint.CastingLiftingPoints.snapshot(materia.casting
+      .CastingLiftingPoint.CastingLiftingPoints.records(liftingPoints == null ? [] : liftingPoints));
     var v = machinekit.component.ComponentRecipeSupport.resolve(MineralCasting.parameters(), bodyValues);
     var features = CastingPatterns.decode(v.token("features"));
     var ids:Map<String, Bool> = ["casting" => true];
@@ -56,22 +54,30 @@ class MineralFoundation extends MachineAssembly {
         || ids.exists(row.id) || row.part == null) throw "Foundation inserts need unique ids and steel parts";
       ids.set(row.id, true);
       if (row.openings == null) throw "Foundation insert requires declared recess openings: " + row.id;
-      var recess:CastingFeature = {id: 'insert-${row.id}', kind: InsertRecess, geometry: {
-        solid: materia.casting.CastingFeature.CastingGeometrySolid.Insert(row.part.bodySpec()),
-        pose: F.compose(F.identity(), row.pose)
-      }, openings: [for (opening in row.openings) {
-        kind:opening.kind, target:opening.target
-      }
-      ], draft: {degrees: 0, axis: {x: 0, y: 0, z: 1}}, cornerRadius:0, owner:row.id, adjustable:[]};
+      var recess:CastingFeature = {
+        id: 'insert-${row.id}',
+        kind: InsertRecess,
+        geometry: {
+          solid: materia.casting.CastingFeature.CastingGeometrySolid.Insert(row.part.bodySpec()),
+          pose: F.compose(F.identity(), row.pose)
+        },
+        openings: [for (opening in row.openings) {
+          kind: opening.kind, target: opening.target
+        }],
+        draft: {degrees: 0, axis: {x: 0, y: 0, z: 1}},
+        cornerRadius: 0,
+        owner: row.id,
+        adjustable: []
+      };
       // Validate references with the complete feature set, including caller features.
       var copy = recess;
       features.push(copy);
-      inserts.push({id: row.id, purpose:row.purpose, part: row.part, pose: copy.geometry.pose, openings: copy.openings});
+      inserts.push({id: row.id, purpose: row.purpose, part: row.part, pose: copy.geometry.pose,
+        openings: copy.openings});
     }
     materia.casting.CastingLiftingPoint.CastingLiftingPoints.validate(declaredLifting, [for (row in inserts) {
-      id:row.id, role:cast row.part.parameterToken("role"), spec:row.part.insertSpec()
-    }
-    ]);
+      id: row.id, role: cast row.part.parameterToken("role"), spec: row.part.insertSpec()
+    }]);
     if (rootInsert != null
       && (rootInsert == "casting" || !ids.exists(rootInsert))) throw "Unknown foundation root insert";
     var embedded:Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> = [];
@@ -85,10 +91,8 @@ class MineralFoundation extends MachineAssembly {
     }
     if (materia.casting.InsertAnchorage.EmbeddedAnchors.snapshot(haxe.Json.parse(v.token("embeddedAnchors"))).length
       > 0) throw "Foundation anchor occupancy is derived from its source inserts, not authored twice";
-    v.setToken(
-      "embeddedAnchors",
-      haxe.Json.stringify(materia.casting.InsertAnchorage.EmbeddedAnchors.records(embedded))
-    );
+    v.setToken("embeddedAnchors",
+      haxe.Json.stringify(materia.casting.InsertAnchorage.EmbeddedAnchors.records(embedded)));
     v.setToken("features", CastingPatterns.encode(features));
     body = new MineralCasting(v);
     validateDatums();
@@ -130,7 +134,7 @@ class MineralFoundation extends MachineAssembly {
       var matches = bonds.filter(bond -> bond.insertId == row.id);
       if (matches.length != 1) throw "Missing post-cure receiver: " + row.id;
       validateBond(row, matches[0]);
-      bonded.push({id: row.id, purpose:row.purpose, part: row.part, pose: F.compose(F.identity(), row.pose)});
+      bonded.push({id: row.id, purpose: row.purpose, part: row.part, pose: F.compose(F.identity(), row.pose)});
       withGroup(purposeGroup(row.purpose), () -> addComponent(row.id, row.part, row.pose));
       addMemberConnector("casting", row.id + "Bond", row.pose);
       addMate(row.id + "-bonded-after-cure", "fixed", "casting", row.id + "Bond", row.id, "mount");
@@ -179,10 +183,8 @@ class MineralFoundation extends MachineAssembly {
       || diameter >= hole.diameter) throw "Bonded insert does not fit its declared receiver: " + row.id;
     var scope = new cadkit.modeling.Scope();
     try {
-      var raw = new MineralCasting(body.values().copy().setToken(
-        "buildStage",
-        materia.casting.InsertStages.InsertStage.BeforeCasting
-      ));
+      var raw = new MineralCasting(body.values().copy().setToken("buildStage",
+        materia.casting.InsertStages.InsertStage.BeforeCasting));
       var casting = scope.own(raw.geometry());
       var tool = scope.own(CastingCavityCad.receiver(hole));
       var common = scope.own(casting.intersect(tool));
@@ -209,34 +211,29 @@ class MineralFoundation extends MachineAssembly {
   }
 
   public function postCureLocations():Array<PostCureInsertPlacement> return [for (row in bonded) {
-    id:row.id, purpose:row.purpose, part:row.part, pose:F.compose(F.identity(), row.pose)
-  }
-  ];
+    id: row.id, purpose: row.purpose, part: row.part, pose: F.compose(F.identity(), row.pose)
+  }];
 
   function validateDatums():Void {
     var scheme = body.foundationDatumScheme(), interfaces = body.precisionRequirements();
     if (scheme == null) {
       if (interfaces.length > 0
-        || inserts.filter(insert -> insert.part.insertSpec().interfaces.length > 0).length > 0) diagnostics.warning(
-          "casting.datum.missing",
+        || inserts.filter(insert -> insert.part.insertSpec().interfaces.length > 0).length > 0)
+        diagnostics.warning("casting.datum.missing",
           "casting",
-          "Precision interfaces have no source datum scheme."
-        );
+          "Precision interfaces have no source datum scheme.");
       return;
     }
     var unresolved = materia.casting.FoundationDatumScheme.FoundationDatums.validateSource(scheme,
       body.castingEnvelope(), body.castingFeatures(), [for (insert in inserts) {
-      var specification = insert.part.insertSpec();
-      {
-        id:insert.id, pose:insert.pose, holes:specification.holes, interfaces:specification.interfaces
-      };
-    }
-    ], interfaces);
-    for (datum in unresolved) diagnostics.warning(
-      "casting.datum.unsupported",
+        var specification = insert.part.insertSpec();
+        {
+          id:insert.id, pose:insert.pose, holes:specification.holes, interfaces:specification.interfaces
+        };
+      }], interfaces);
+    for (datum in unresolved) diagnostics.warning("casting.datum.unsupported",
       datum.datumId,
-      datum.reason + ": " + datum.featureId
-    );
+      datum.reason + ": " + datum.featureId);
   }
 
   /** A through thread needs an accessible exit, never a closure buried in resin.
@@ -247,10 +244,8 @@ class MineralFoundation extends MachineAssembly {
     var cavities = body.finishedCavities();
     for (row in inserts) {
       var specification = row.part.insertSpec();
-      var before = materia.casting.InsertStages.holes(
-        specification,
-        materia.casting.InsertStages.InsertStage.BeforeCasting
-      );
+      var before = materia.casting.InsertStages.holes(specification,
+        materia.casting.InsertStages.InsertStage.BeforeCasting);
       for (source in specification.holes) {
         var physical = before.filter(hole -> hole.id == source.id);
         var hole = physical.length == 1 ? physical[0] : source;
@@ -258,14 +253,12 @@ class MineralFoundation extends MachineAssembly {
         var frame = F.compose(row.pose, hole.frame);
         var exit = F.compose(frame, F.translation(0, 0, hole.depth));
         var thread:materia.casting.InsertHole.InsertThread = cast hole.thread;
-        if (materia.casting.CastingHoleExits.intersectsMaterial(
-          body.castingEnvelope(),
+        if (materia.casting.CastingHoleExits.intersectsMaterial(body.castingEnvelope(),
           cavities,
           body.castingFeatures(),
           exit,
           thread.majorDiameter / 2,
-          row.id
-        )) throw "Through insert thread exits into casting material: " + row.id + "/" + hole.id;
+          row.id)) throw "Through insert thread exits into casting material: " + row.id + "/" + hole.id;
       }
     }
   }
@@ -276,45 +269,40 @@ class MineralFoundation extends MachineAssembly {
 	 */
   public function asCastCompositeGeometry():cadkit.modeling.Part {
     var poses = solvedPoses(), members = components(), ids = pouredMembers.copy();
-    return machinekit.component.Solids.building([], owned -> {for (member in members) if (ids.indexOf(member.id) >= 0) {
-      var part = member.component;
-      if (Std.isOfType(part, MineralCasting)) part = new MineralCasting(part.values().copy().setToken(
-        "buildStage",
-        materia.casting.InsertStages.InsertStage.BeforeCasting
-      ));
-      else if (Std.isOfType(part, CastInsert)) part = new CastInsert(part.values().copy().setToken(
-        "buildStage",
-        materia.casting.InsertStages.InsertStage.BeforeCasting
-      ));
-      var local = part.geometry();
-      var placed:cadkit.modeling.Part;
-      try placed = machinekit.assembly.PosedParts.moved(local, poses.get(member.id)) catch (error:Dynamic) {
+    return machinekit.component.Solids.building([], owned -> {
+      for (member in members) if (ids.indexOf(member.id) >= 0) {
+        var part = member.component;
+        if (Std.isOfType(part, MineralCasting)) part = new MineralCasting(part.values().copy().setToken("buildStage",
+          materia.casting.InsertStages.InsertStage.BeforeCasting));
+        else if (Std.isOfType(part, CastInsert)) part = new CastInsert(part.values().copy().setToken("buildStage",
+          materia.casting.InsertStages.InsertStage.BeforeCasting));
+        var local = part.geometry();
+        var placed:cadkit.modeling.Part;
+        try placed = machinekit.assembly.PosedParts.moved(local, poses.get(member.id)) catch (error:Dynamic) {
+          local.close();
+          throw error;
+        }
         local.close();
-        throw error;
+        owned.push(placed);
+        placed.shape.setThreadedFaces([]);
       }
-      local.close();
-      owned.push(placed);
-      placed.shape.setThreadedFaces([]);
-    }
-    return machinekit.component.Solids.union(owned);
+      return machinekit.component.Solids.union(owned);
     });
   }
 
   public function castingMemberIds():Array<String> return pouredMembers.copy();
 
   public function insertLocations():Array<CastInsertPlacement> return [for (row in inserts) {
-    id:row.id, purpose:row.purpose, part:row.part, pose:F.compose(F.identity(), row.pose), openings:[for (opening in row.openings) {
-      kind:opening.kind, target:opening.target
-    }
-    ]
-  }
-  ];
+    id: row.id, purpose: row.purpose, part: row.part, pose: F.compose(F.identity(), row.pose),
+    openings: [for (opening in row.openings) {
+      kind: opening.kind, target: opening.target
+    }]
+  }];
 
   public function insertRecessLinks():Array<{recessId:String,
     insertId:String}> return [for (feature in body.castingFeatures()) if (feature.kind == InsertRecess) {
-    recessId:feature.id, insertId:feature.owner
-  }
-  ];
+      recessId: feature.id, insertId: feature.owner
+    }];
 
-  public function castingByWeight(): {material: String, kg: Float} return body.castingByWeight();
+  public function castingByWeight():{material:String, kg:Float} return body.castingByWeight();
 }

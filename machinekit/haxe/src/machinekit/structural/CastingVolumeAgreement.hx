@@ -16,7 +16,8 @@ class CastingVolumeAgreement {
     var part = casting.geometry(), solid = part.massProperties();
     part.close();
     var c = solid.centerOfMass, i = solid.inertia, a = analytic.inertia;
-    if (Math.abs(analytic.volume - solid.volume) > RELATIVE * solid.volume) throw 'Analytic casting volume differs: $label: ${analytic.volume} vs ${solid.volume}';
+    if (Math.abs(analytic.volume - solid.volume) > RELATIVE * solid.volume)
+      throw 'Analytic casting volume differs: $label: ${analytic.volume} vs ${solid.volume}';
     var dc = Math.sqrt(Math.pow(c.x - analytic.centre.x, 2) + Math.pow(c.y - analytic.centre.y, 2)
       + Math.pow(c.z - analytic.centre.z, 2));
     if (dc > CENTRE_MM) throw 'Analytic casting centre differs by $dc mm: $label';

@@ -5,15 +5,12 @@ import cadkit.sheetmetal.Segment;
 /** Millimetre SVG drawing with the same manufacturing layers and exact circular curves as DXF. */
 class Svg {
   static function escape(value:String):String {
-    return StringTools.replace(
-      StringTools.replace(
-        StringTools.replace(StringTools.replace(StringTools.replace(value, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"),
-        "\"",
-        "&quot;"
-      ),
+    return StringTools.replace(StringTools.replace(StringTools.replace(StringTools.replace(StringTools.replace(value,
+      "&", "&amp;"), "<", "&lt;"), ">", "&gt;"),
+      "\"",
+      "&quot;"),
       "'",
-      "&apos;"
-    );
+      "&apos;");
   }
   static function curve(segment:Segment):String {
     if (segment.isLine()) return '<line x1="'

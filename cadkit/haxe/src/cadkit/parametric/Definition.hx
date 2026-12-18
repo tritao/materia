@@ -18,15 +18,13 @@ class Definition implements Observable {
   private final orderedOutputs:Array<DefinitionOutput>;
   private var propertyValues:Map<String, TypedProperty>;
 
-  public function new(
-    document:Document,
-    id:DefinitionId,
-    name:String,
-    recipe:String,
-    inputs:Array<DefinitionInput>,
-    outputs:Array<DefinitionOutput>,
-    ?subgraph:DefinitionSubgraph
-  ) {
+  public function new(document:Document,
+      id:DefinitionId,
+      name:String,
+      recipe:String,
+      inputs:Array<DefinitionInput>,
+      outputs:Array<DefinitionOutput>,
+      ?subgraph:DefinitionSubgraph) {
     if (name == null || StringTools.trim(name) == "") throw new ParametricError("definition name must not be empty");
     this.document = document;
     this.id = id;
@@ -92,31 +90,25 @@ class Definition implements Observable {
     throw new ParametricError("definition has no geometry output: " + name);
   }
 
-  public function setDefault(name:String, value:Float, ?unit:String):Void document.setDefinitionDefault(
-    this,
+  public function setDefault(name:String, value:Float, ?unit:String):Void document.setDefinitionDefault(this,
     name,
     value,
-    unit
-  );
+    unit);
 
   public function setTypedDefault(name:String,
-    value:Dynamic):Void document.setDefinitionDefaultTyped(this, name, value);
+      value:Dynamic):Void document.setDefinitionDefaultTyped(this, name, value);
 
   /** Set a default through a user edit so saved recipe reconciliation can retain it. */
   public function setUserEditedDefault(name:String,
-    value:Float, ?unit:String):Void document.setUserEditedDefinitionDefault(
-      this,
-      name,
-      value,
-      unit
-    );
+      value:Float, ?unit:String):Void document.setUserEditedDefinitionDefault(this,
+    name,
+    value,
+    unit);
 
   public function setUserEditedTypedDefault(name:String,
-    value:Dynamic):Void document.setUserEditedDefinitionDefaultTyped(
-      this,
-      name,
-      value
-    );
+      value:Dynamic):Void document.setUserEditedDefinitionDefaultTyped(this,
+    name,
+    value);
 
   public function restoreEditedMarker(name:String, editedByUser:Bool):Void {
     var value = input(name);

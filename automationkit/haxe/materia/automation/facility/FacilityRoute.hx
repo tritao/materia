@@ -13,15 +13,13 @@ class FacilityRoute {
   final legValues:Array<FacilityRouteLeg>;
   final speedLimitValues:Array<PathSpeedLimit>;
 
-  public function new(
-    facilityId:String,
-    fromStationId:String,
-    toStationId:String,
-    legs:Array<FacilityRouteLeg>,
-    path:Path,
-    speedLimits:Array<PathSpeedLimit>,
-    maximumSpeedMetersPerSecond:Float
-  ) {
+  public function new(facilityId:String,
+      fromStationId:String,
+      toStationId:String,
+      legs:Array<FacilityRouteLeg>,
+      path:Path,
+      speedLimits:Array<PathSpeedLimit>,
+      maximumSpeedMetersPerSecond:Float) {
     if (facilityId == null
       || facilityId.length == 0 || fromStationId == null || fromStationId.length == 0 || toStationId == null
       || toStationId.length == 0 || fromStationId == toStationId || legs == null || legs.length == 0 || path == null

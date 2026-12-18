@@ -55,27 +55,21 @@ class InstanceElement extends Element {
     return cast resolvedValue(name);
   }
 
-  public function setOverride(name:String, value:Float, ?unit:String):Void document.setInstanceOverride(
-    this,
+  public function setOverride(name:String, value:Float, ?unit:String):Void document.setInstanceOverride(this,
     name,
     value,
-    unit
-  );
+    unit);
 
   public function setTypedOverride(name:String,
-    value:Dynamic):Void document.setInstanceOverrideTyped(this, name, value);
+      value:Dynamic):Void document.setInstanceOverrideTyped(this, name, value);
 
-  public function connector(name:String):Placement return document
-    .worldPlacement(this).compose(DefinitionEvaluatorRegistry.connector(
-      document.definition(definitionId),
-      this,
-      name
-    ));
+  public function connector(name:String):Placement return document.worldPlacement(this)
+    .compose(DefinitionEvaluatorRegistry.connector(document.definition(definitionId),
+    this,
+    name));
 
-  public function connectorNames():Array<String> return DefinitionEvaluatorRegistry.connectorNames(
-    document.definition(definitionId),
-    this
-  );
+  public function connectorNames():Array<String> return DefinitionEvaluatorRegistry.connectorNames(document.definition(definitionId),
+    this);
 
   /** Give this instance its own editable definition while preserving its identity and placement. */
   public function makeUnique(?definitionName:String):Definition return document.makeInstanceUnique(this,

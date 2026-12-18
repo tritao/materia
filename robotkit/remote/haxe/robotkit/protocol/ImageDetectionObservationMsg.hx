@@ -23,25 +23,23 @@ import robotkit.streams.ImageDetectionObservation;
   @:id(17) public var droppedFrames:Int;
   @:id(18) public var logicalRobotId:String;
 
-  public function new(
-    ?robotId:Int64,
-    ?ordinal:Int64,
-    ?producerId:String = "",
-    ?pipelineId:String = "",
-    ?sensorId:String = "",
-    ?modelId:String = "",
-    ?modelDigest:String = "",
-    ?sourceFrameId:String = "",
-    ?sequence:Int64,
-    ?sourceTimestampNs:Int64,
-    ?receivedTimestampNs:Int64,
-    ?sourceClockId:String = "",
-    ?receivedClockId:String = "",
-    ?completedTimestampNs:Int64,
-    ?completedClockId:String = "",
-    ?detections:Array<ImageDetectionMsg>,
-    ?droppedFrames:Int = 0
-  ) {
+  public function new(?robotId:Int64,
+      ?ordinal:Int64,
+      ?producerId:String = "",
+      ?pipelineId:String = "",
+      ?sensorId:String = "",
+      ?modelId:String = "",
+      ?modelDigest:String = "",
+      ?sourceFrameId:String = "",
+      ?sequence:Int64,
+      ?sourceTimestampNs:Int64,
+      ?receivedTimestampNs:Int64,
+      ?sourceClockId:String = "",
+      ?receivedClockId:String = "",
+      ?completedTimestampNs:Int64,
+      ?completedClockId:String = "",
+      ?detections:Array<ImageDetectionMsg>,
+      ?droppedFrames:Int = 0) {
     this.robotId = robotId == null ? Int64.ofInt(0) : robotId;
     this.ordinal = ordinal == null ? Int64.ofInt(0) : ordinal;
     this.producerId = producerId;
@@ -63,28 +61,25 @@ import robotkit.streams.ImageDetectionObservation;
   }
 
   public static function fromObservation(robotId:Int64, ordinal:Int64,
-    value:ImageDetectionObservation):ImageDetectionObservationMsg return new ImageDetectionObservationMsg(
-      robotId,
-      ordinal,
-      value.producerId,
-      value.pipelineId,
-      value.sensorId,
-      value.modelId,
-      value.modelDigest,
-      value.sourceFrameId,
-      value.sequence,
-      value.sourceTimestampNs,
-      value.receivedTimestampNs,
-      value.sourceClockId,
-      value.receivedClockId,
-      value.completedTimestampNs,
-      value.completedClockId,
-      [for (detection in value.detections) ImageDetectionMsg.fromDetection(detection)],
-      value.droppedFrames
-    );
+      value:ImageDetectionObservation):ImageDetectionObservationMsg return new ImageDetectionObservationMsg(robotId,
+    ordinal,
+    value.producerId,
+    value.pipelineId,
+    value.sensorId,
+    value.modelId,
+    value.modelDigest,
+    value.sourceFrameId,
+    value.sequence,
+    value.sourceTimestampNs,
+    value.receivedTimestampNs,
+    value.sourceClockId,
+    value.receivedClockId,
+    value.completedTimestampNs,
+    value.completedClockId,
+    [for (detection in value.detections) ImageDetectionMsg.fromDetection(detection)],
+    value.droppedFrames);
 
-  public function toObservation():ImageDetectionObservation return new ImageDetectionObservation(
-    producerId,
+  public function toObservation():ImageDetectionObservation return new ImageDetectionObservation(producerId,
     pipelineId,
     sensorId,
     modelId,
@@ -98,6 +93,5 @@ import robotkit.streams.ImageDetectionObservation;
     completedTimestampNs,
     completedClockId,
     [for (detection in detections) detection.toDetection()],
-    droppedFrames
-  );
+    droppedFrames);
 }

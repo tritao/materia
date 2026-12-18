@@ -19,7 +19,10 @@ class PreparedSceneCaches {
     // Prepared scenes are kept per build of the editor: another build may prepare them differently.
     var identity = std.process.ProgramIdentity.current(), cache = std.process.Environment.cacheDirectory();
     if (identity == null || cache == null) return null;
-    return {store: new FilePreparedSceneStore(cache.join("materia/prepared-scenes").toString()), buildIdentity: identity};
+    return {
+      store: new FilePreparedSceneStore(cache.join("materia/prepared-scenes").toString()),
+      buildIdentity: identity
+    };
     #end
   }
 }

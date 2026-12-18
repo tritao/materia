@@ -10,14 +10,12 @@ class TendingGuardedAction {
   public var complete(default, null):Bool = false;
   public var failure(default, null):Null<String> = null;
   var elapsed:Float = 0;
-  public function new(
-    expected:Array<String>,
-    maxTravelMm:Float,
-    timeoutSeconds:Float,
-    ?forceLimitN:Float,
-    ?speedLimitMmPerSecond:Float,
-    requireContactAtArrival:Bool = true
-  ) {
+  public function new(expected:Array<String>,
+      maxTravelMm:Float,
+      timeoutSeconds:Float,
+      ?forceLimitN:Float,
+      ?speedLimitMmPerSecond:Float,
+      requireContactAtArrival:Bool = true) {
     if (expected.length == 0 || !Math.isFinite(maxTravelMm) || maxTravelMm <= 0 || !Math.isFinite(timeoutSeconds)
       || timeoutSeconds <= 0) throw "Guarded action needs contact identities and finite bounds";
     for (v in [forceLimitN, speedLimitMmPerSecond]) if (v != null
@@ -30,16 +28,14 @@ class TendingGuardedAction {
     this.requireContactAtArrival = requireContactAtArrival;
   }
   public function hasForceAndSpeedLimits():Bool return forceLimitN != null && speedLimitMmPerSecond != null;
-  public function observe(
-    dt:Float,
-    travelMm:Float,
-    contacts:Array<String>,
-    penetrationMm:Float,
-    arrived:Bool,
-    separating:Bool,
-    ?forceN:Float,
-    ?speedMmPerSecond:Float
-  ):Void {
+  public function observe(dt:Float,
+      travelMm:Float,
+      contacts:Array<String>,
+      penetrationMm:Float,
+      arrived:Bool,
+      separating:Bool,
+      ?forceN:Float,
+      ?speedMmPerSecond:Float):Void {
     if (stopped || complete) return;
     elapsed += dt;
     if (!Math.isFinite(dt) || dt <= 0 || !Math.isFinite(travelMm)
@@ -87,23 +83,19 @@ class TendingGuardedAction {
     if (!separated.complete) throw "Guarded separation did not complete";
     for (mode in 0...10) {
       // Force/speed values are fault-test fixtures, never a hardware configuration.
-      var guard = new TendingGuardedAction(
-        ["stock/seat"],
+      var guard = new TendingGuardedAction(["stock/seat"],
         10,
         5,
         mode >= 5 ? 10 : null,
-        mode == 6 || mode == 8 ? 2 : null
-      );
-      guard.observe(
-        mode == 0 ? 6 : 0.01,
+        mode == 6 || mode == 8 ? 2 : null);
+      guard.observe(mode == 0 ? 6 : 0.01,
         mode == 1 ? 11 : 10,
         mode == 2 ? ["robot/fixture"] : mode == 3 ? [] : ["stock/seat"],
         mode == 4 ? 0.002 : mode == 9 ? -0.001 : 0,
         true,
         false,
         mode == 7 ? null : mode == 5 ? 11 : 0,
-        mode == 8 ? null : mode == 6 ? 3 : 0
-      );
+        mode == 8 ? null : mode == 6 ? 3 : 0);
       if (!guard.stopped || guard.complete) throw "Guarded fault did not latch";
       guard.observe(0.01, 0, ["stock/seat"], 0, true, false, 0, 0);
       if (!guard.stopped) throw "Guarded failure retried itself";

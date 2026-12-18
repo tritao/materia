@@ -36,10 +36,8 @@ class ContactRegistrationPrecision {
         var v = gv.dot(delta), w = gw.dot(delta), u = 1 - v - w;
         // Barycentric interpolation bounds plane displacement. Its gradient also
         // bounds the lateral displacement of points above or below that plane.
-        gain = Math.max(
-          gain,
-          Math.abs(u) + Math.abs(v) + Math.abs(w) + Math.abs(n.dot(delta)) * (gu.norm() + gv.norm() + gw.norm())
-        );
+        gain = Math.max(gain,
+          Math.abs(u) + Math.abs(v) + Math.abs(w) + Math.abs(n.dot(delta)) * (gu.norm() + gv.norm() + gw.norm()));
       }
     } else if (points.length == 2) {
       var cross = previous[0].normalized().cross(n);

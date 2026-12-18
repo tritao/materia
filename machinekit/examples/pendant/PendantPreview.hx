@@ -11,7 +11,8 @@ class PendantPreview {
    * The scene's plate, shell and board come from their recorded steps, which the source map lists. `savedDocument` is
    * the editor's saved recipe: the case's dimensions, editable on the plate.
    */
-  public static function preview(?savedDocument:String):haxe.io.Bytes return SceneArtifact.encode(PendantScene.build(savedDocument));
+  public static function preview(?savedDocument:String):haxe.io
+    .Bytes return SceneArtifact.encode(PendantScene.build(savedDocument));
 
   public static function main():Void {
     var bytes = preview();

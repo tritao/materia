@@ -9,8 +9,7 @@ class SimulatedSprayer implements Sprayer {
   var flowState = 0.0;
   var pressureState = 0.0;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function setFlow(litersPerMinute:Float, timestampNs:Int64):Void {
     if (!Math.isFinite(litersPerMinute) || litersPerMinute < 0.0) throw "Sprayer flow must be finite and non-negative";

@@ -35,12 +35,10 @@ class ArmTable extends MachineComponent {
   public function new(width:Float, depth:Float, height:Float, thickness:Float = 30) {
     if (!(width > 0) || !(depth > 0) || !(thickness > 0) || !(height > thickness)
       || width < 200 || depth < 200) throw "Table needs positive dimensions and legs under its top";
-    super(
-      'TABLE-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}',
+    super('TABLE-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}',
       "Work table",
       "steel",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, width),
       machinekit.component.Procurement.ProcurementCodec.requirement("depth", "mm", null, null, depth),
@@ -66,11 +64,10 @@ class ArmTable extends MachineComponent {
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var parts = [Part.box(width, depth, thickness).translated(new Vector(0, 0, height - thickness))];
     var leg = 40.0, inset = 30.0;
-    for (sx in [-1, 1]) for (sy in [-1, 1]) parts.push(Part.box(leg, leg, height - thickness).translated(new Vector(
-      sx * (width / 2 - inset - leg / 2),
+    for (sx in [-1, 1]) for (sy in [-1, 1]) parts.push(Part.box(leg, leg,
+      height - thickness).translated(new Vector(sx * (width / 2 - inset - leg / 2),
       sy * (depth / 2 - inset - leg / 2),
-      0
-    )));
+      0)));
     return Solids.union(parts);
   }
 }
@@ -83,12 +80,10 @@ class ArmBlock extends MachineComponent {
 
   public function new(width:Float, depth:Float, height:Float, material:String, name:String, notSupplied:Bool = false) {
     if (!(width > 0) || !(depth > 0) || !(height > 0)) throw "Block needs positive dimensions";
-    super(
-      '${name.toUpperCase()}-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}',
+    super('${name.toUpperCase()}-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}',
       name,
       material,
-      true
-    );
+      true);
     if (notSupplied) addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
@@ -106,9 +101,12 @@ class ArmBlock extends MachineComponent {
     return item;
   }
   override public function revisionFingerprint():Null<String> {
-    return machinekit.component.BomRevision.fingerprint([materialSpec(),
-      machinekit.component.ComponentNumberKey.encode(width), machinekit.component.ComponentNumberKey.encode(depth),
-      machinekit.component.ComponentNumberKey.encode(height)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([
+      materialSpec(),
+      machinekit.component.ComponentNumberKey.encode(width),
+      machinekit.component.ComponentNumberKey.encode(depth),
+      machinekit.component.ComponentNumberKey.encode(height)
+    ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
 
@@ -175,12 +173,10 @@ class RobotArm extends MachineAssembly {
     return {id: id, lower: lower, upper: upper, initial: initial, servo: servo, gearbox: gearbox};
   }
 
-  public function new(
-    withCell:Bool = true,
-    ?armTool:ArmTool,
-    cls:IndustrialArmClass = Reach900,
-    invertedMount:Bool = false
-  ) {
+  public function new(withCell:Bool = true,
+      ?armTool:ArmTool,
+      cls:IndustrialArmClass = Reach900,
+      invertedMount:Bool = false) {
     super();
     group("Base and pedestal");
     this.cls = cls;
@@ -200,26 +196,22 @@ class RobotArm extends MachineAssembly {
     // still approaches a workpiece from above. Geometry and limits stay shared.
     if (invertedMount) initial[4] -= pi;
     var ratios = [250.0, 250.0, 220.0, 175.0, 175.0, 130.0];
-    specs = [for (i in 0...6) spec(
-      'j${i + 1}',
+    specs = [for (i in 0...6) spec('j${i + 1}',
       reference.lowerDegrees[i] * pi / 180,
       reference.upperDegrees[i] * pi / 180,
       initial[i],
       i < 3 ? "GENERIC-LV-SERVO-200W" : "GENERIC-LV-SERVO-50W",
-      ratios[i]
-    )];
+      ratios[i])];
     function housing(index:Int, diameter:Float, length:Float, ?flange:RobotFlange):ArmJoint {
       var source = specs[index].gearbox;
       var gear = new Gearbox(source.ratio, source.efficiency, diameter * 0.6, length * 0.5, 8, true);
       specs[index].gearbox = gear;
-      return new GearedArmJoint(
-        diameter,
+      return new GearedArmJoint(diameter,
         length,
         gear.diameter + 1,
         gear.length + 1,
         flange,
-        ServoMotor.model(specs[index].servo)
-      );
+        ServoMotor.model(specs[index].servo));
     }
     var j1 = housing(0, 100, 70), j2 = housing(1, 100, 90), j3 = housing(2, 80, 90);
     var j4 = housing(3, 70, 60), j5 = housing(4, 60, 70), j6 = housing(5, 55, 40, toolFlange);
@@ -247,11 +239,9 @@ class RobotArm extends MachineAssembly {
       var start = "start";
       if (i == 2) {
         start = "industrialStart";
-        addMemberConnector(
-          linkNames[i],
+        addMemberConnector(linkNames[i],
           start,
-          AssemblyFrames.compose(links[i].connector("start").frame, AssemblyFrames.turnY(pi / 2))
-        );
+          AssemblyFrames.compose(links[i].connector("start").frame, AssemblyFrames.turnY(pi / 2)));
       }
       revolute(specs[i], 'joint${i + 1}', "rotor", linkNames[i], start);
       group("Joint " + (i + 2));
@@ -262,10 +252,8 @@ class RobotArm extends MachineAssembly {
     addComponent("toolFlange", toolFlange);
     revolute(specs[5], "joint6", "tool", "toolFlange", "face");
     group("Electrical");
-    addComponent(
-      "powerSupply",
-      new PowerSupply(new machinekit.power.DcVoltage(48), new machinekit.power.DcCurrent(75), 6, 180, 80, 60, 2500)
-    );
+    addComponent("powerSupply",
+      new PowerSupply(new machinekit.power.DcVoltage(48), new machinekit.power.DcCurrent(75), 6, 180, 80, 60, 2500));
     addMemberConnector("pedestal", "powerSupply", AssemblyFrames.axial(-300, 0, 0));
     addMate("powerSupply-mount", "fixed", "pedestal", "powerSupply", "powerSupply", "mount");
     // Each joint's servo, through its gearbox, drives it: the limits above are what the drives deliver.
@@ -303,17 +291,14 @@ class RobotArm extends MachineAssembly {
     var pad = new ArmBlock(WORKPIECE_WIDTH + 20, WORKPIECE_WIDTH + 20, PAD_HEIGHT, "rubber", "Pad", true);
     addComponent("padPick", pad, at(PICK_X, WORK_Y, TABLE_TOP));
     addComponent("padPlace", pad, at(PLACE_X, WORK_Y, TABLE_TOP));
-    addComponent(
-      "workpiece",
+    addComponent("workpiece",
       new ArmBlock(WORKPIECE_WIDTH, WORKPIECE_WIDTH, WORKPIECE_HEIGHT, "birch plywood", "Workpiece", true),
-      at(PICK_X, WORK_Y, TABLE_TOP + PAD_HEIGHT)
-    );
+      at(PICK_X, WORK_Y, TABLE_TOP + PAD_HEIGHT));
   }
 
   function revolute(spec:ArmJointSpec,
-    housing:String, rotorConnector:String, child:String, childConnector:String):Void {
-    addMateOnAxis(
-      spec.id,
+      housing:String, rotorConnector:String, child:String, childConnector:String):Void {
+    addMateOnAxis(spec.id,
       "revolute",
       housing,
       rotorConnector,
@@ -321,7 +306,6 @@ class RobotArm extends MachineAssembly {
       childConnector,
       {x: 0, y: 1, z: 0},
       spec.initial,
-      {lower: spec.lower, upper: spec.upper, velocity: null, effort: null}
-    );
+      {lower: spec.lower, upper: spec.upper, velocity: null, effort: null});
   }
 }

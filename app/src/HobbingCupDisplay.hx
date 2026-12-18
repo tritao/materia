@@ -9,31 +9,34 @@ import haxe.io.Bytes;
     Internal joining faces are omitted; handling offsets never mutate RingStock. */
 class HobbingCupDisplay {
   public static function body(inner:Float,
-    outer:Float, band:Float, height:Float, end:Float, center:Array<Float>):GeometryData {
-    var geometry = CutterGeometry.sectionGeometry(
-      [
-        {r: outer, z: band},
-        {r: outer, z: height},
-        {r: 0.0, z: height},
-        {r: 0.0, z: height - end},
-        {r: inner, z: height - end},
-        {r: inner, z: band}
-      ],
+      outer:Float, band:Float, height:Float, end:Float, center:Array<Float>):GeometryData {
+    var geometry = CutterGeometry.sectionGeometry([
+      {r: outer, z: band},
+      {r: outer, z: height},
+      {r: 0.0, z: height},
+      {r: 0.0, z: height - end},
+      {r: inner, z: height - end},
+      {r: inner, z: band}
+    ],
       (x, y, z) -> [x / 1000 - center[0], y / 1000 - center[1], z / 1000 - center[2]],
       (x, y, z) -> [x, y, z],
-      256
-    );
+      256);
     var colors = geometry.stream(NksceneVertexSemantic.Color0);
     if (colors != null) for (i in 0...colors.bytes.length) colors.bytes.set(i, 255);
     return geometry;
   }
   public static function combine(band:GeometryData,
-    body:GeometryData, center:Array<Float>, root:Float, bandTop:Float):GeometryData {
-    var a = band.vertexCount(), b = body.vertexCount(),
-      positions = Bytes.alloc((a + b) * 12), normals = Bytes.alloc((a + b) * 12), colors = Bytes.alloc((a + b) * 4);
+      body:GeometryData, center:Array<Float>, root:Float, bandTop:Float):GeometryData {
+    var a = band.vertexCount(),
+      b = body.vertexCount(),
+      positions = Bytes.alloc((a + b) * 12),
+      normals = Bytes.alloc((a + b) * 12),
+      colors = Bytes.alloc((a + b) * 4);
     var lo = [1e30, 1e30, 1e30], hi = [-1e30, -1e30, -1e30], at = 0;
     for (source in [band, body]) {
-      var p = source.stream(NksceneVertexSemantic.Position), n = source.stream(NksceneVertexSemantic.Normal), c = source.stream(NksceneVertexSemantic.Color0);
+      var p = source.stream(NksceneVertexSemantic.Position),
+        n = source.stream(NksceneVertexSemantic.Normal),
+        c = source.stream(NksceneVertexSemantic.Color0);
       if (p == null || n == null) throw "Cup mesh requires positions and normals";
       for (i in 0...source.vertexCount()) {
         var x = p.bytes.getFloat(i * 12), y = p.bytes.getFloat(i * 12 + 4), z = p.bytes.getFloat(i * 12 + 8);
@@ -52,10 +55,8 @@ class HobbingCupDisplay {
           lo[axis] = Math.min(lo[axis], point[axis]);
           hi[axis] = Math.max(hi[axis], point[axis]);
         }
-        for (channel in 0...4) colors.set(
-          at * 4 + channel,
-          c == null ? (channel == 3 ? 255 : 200) : c.bytes.get(i * 4 + channel)
-        );
+        for (channel in 0...4) colors.set(at * 4 + channel,
+          c == null ? (channel == 3 ? 255 : 200) : c.bytes.get(i * 4 + channel));
         at++;
       }
     }
@@ -80,22 +81,18 @@ class HobbingCupDisplay {
     }
     var indices = Bytes.alloc(corners.length * 4);
     for (i in 0...corners.length) indices.setInt32(i * 4, corners[i]);
-    return new GeometryData().addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, positions, a + b, 12).addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, normals, a + b, 12).addStream(
-      NksceneVertexSemantic.Color0,
+    return new GeometryData().addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, positions, a + b,
+      12).addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, normals, a + b,
+      12).addStream(NksceneVertexSemantic.Color0,
       NksceneVertexFormat.Unorm8x4,
       colors,
       a + b,
-      4
-    ).setIndexBuffer(
-      indices,
-      corners.length
-    ).setBounds(
-      lo[0],
+      4).setIndexBuffer(indices,
+      corners.length).setBounds(lo[0],
       lo[1],
       lo[2],
       hi[0],
       hi[1],
-      hi[2]
-    );
+      hi[2]);
   }
 }

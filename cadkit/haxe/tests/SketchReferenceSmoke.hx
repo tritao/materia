@@ -16,36 +16,24 @@ class SketchReferenceSmoke {
   public static function run():Void {
     var sketch = rectangle();
     sketch.addConstraint(SketchConstraint.distance("diagonal",
-      "p0", "p2", 1).asReference()).addConstraint(SketchConstraint.angle(
-        "corner",
-        "bottom",
-        "right",
-        0
-      ).asReference());
+      "p0", "p2", 1).asReference()).addConstraint(SketchConstraint.angle("corner",
+      "bottom",
+      "right",
+      0).asReference());
     sketch.addPoint(new SketchPoint("c",
-      30, 0)).addEntity(SketchEntity.circle("ring", "c", 2.5)).addConstraint(SketchConstraint.fixed(
-        "pin-c",
-        "c"
-      )).addConstraint(SketchConstraint.radius(
-        "ring-r",
-        "ring",
-        3
-      )).addConstraint(SketchConstraint.radius(
-        "ring-measured",
-        "ring",
-        1
-      ).asReference());
+      30, 0)).addEntity(SketchEntity.circle("ring", "c", 2.5)).addConstraint(SketchConstraint.fixed("pin-c",
+      "c")).addConstraint(SketchConstraint.radius("ring-r",
+      "ring",
+      3)).addConstraint(SketchConstraint.radius("ring-measured",
+      "ring",
+      1).asReference());
     var solved = sketch.solve();
-    check(
-      solved.diagnostic.status == "fully-constrained",
-      'a reference diagonal does not over-constrain: ${solved.diagnostic.status}'
-    );
+    check(solved.diagnostic.status == "fully-constrained",
+      'a reference diagonal does not over-constrain: ${solved.diagnostic.status}');
     near(solved.measured("diagonal"), Math.sqrt(125), "the diagonal is measured");
-    near(
-      solved.measured("corner"),
+    near(solved.measured("corner"),
       Math.PI / 2,
-      "the corner angle is measured, signed from the first line to the second"
-    );
+      "the corner angle is measured, signed from the first line to the second");
     near(solved.measured("ring-measured"), 3, "a reference radius reads the solved radius");
 
     sketch.replaceConstraint(SketchConstraint.distance("width", "p0", "p1", 12));
@@ -76,48 +64,29 @@ class SketchReferenceSmoke {
 
   static function rectangle():ConstrainedSketch {
     var sketch = new ConstrainedSketch();
-    sketch.addPoint(new SketchPoint("p0", 0, 0)).addPoint(new SketchPoint("p1", 10.3, 0.2)).addPoint(new SketchPoint(
-      "p2",
+    sketch.addPoint(new SketchPoint("p0", 0, 0)).addPoint(new SketchPoint("p1", 10.3,
+      0.2)).addPoint(new SketchPoint("p2",
       9.8,
-      5.1
-    )).addPoint(new SketchPoint(
-      "p3",
+      5.1)).addPoint(new SketchPoint("p3",
       0.1,
-      4.8
-    ));
+      4.8));
     sketch.addEntity(SketchEntity.line("bottom",
-      "p0", "p1")).addEntity(SketchEntity.line("right", "p1", "p2")).addEntity(SketchEntity.line(
-        "top",
-        "p2",
-        "p3"
-      )).addEntity(SketchEntity.line(
-        "left",
-        "p3",
-        "p0"
-      ));
-    sketch.addConstraint(SketchConstraint.fixed("origin", "p0")).addConstraint(SketchConstraint.horizontal(
-      "h0",
-      "bottom"
-    )).addConstraint(SketchConstraint.horizontal(
-      "h1",
-      "top"
-    )).addConstraint(SketchConstraint.vertical(
-      "v0",
-      "right"
-    )).addConstraint(SketchConstraint.vertical(
-      "v1",
-      "left"
-    )).addConstraint(SketchConstraint.distance(
-      "width",
+      "p0", "p1")).addEntity(SketchEntity.line("right", "p1", "p2")).addEntity(SketchEntity.line("top",
+      "p2",
+      "p3")).addEntity(SketchEntity.line("left",
+      "p3",
+      "p0"));
+    sketch.addConstraint(SketchConstraint.fixed("origin", "p0")).addConstraint(SketchConstraint.horizontal("h0",
+      "bottom")).addConstraint(SketchConstraint.horizontal("h1",
+      "top")).addConstraint(SketchConstraint.vertical("v0",
+      "right")).addConstraint(SketchConstraint.vertical("v1",
+      "left")).addConstraint(SketchConstraint.distance("width",
       "p0",
       "p1",
-      10
-    )).addConstraint(SketchConstraint.distance(
-      "height",
+      10)).addConstraint(SketchConstraint.distance("height",
       "p1",
       "p2",
-      5
-    ));
+      5));
     return sketch;
   }
 

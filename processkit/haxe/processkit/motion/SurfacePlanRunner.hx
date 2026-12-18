@@ -29,23 +29,20 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
   public final channel:String;
   public final feed:Float;
 
-  public static function create(
-    robot:Robot,
-    manipulator:KinematicGroup,
-    eventSource:Void -> {events: Array<FiredProcessEvent>, overflow: Bool},
-    feed:Float,
-    planning:PlanningLimits,
-    maxJointJump:Float,
-    ?modelRevision:Int64,
-    ?calibrationRevision:Int64,
-    ?cartesianResolution:Float = 0.01
-  ):SurfacePlanRunner {
+  public static function create(robot:Robot,
+      manipulator:KinematicGroup,
+      eventSource:Void-> {events:Array<FiredProcessEvent>, overflow:Bool},
+      feed:Float,
+      planning:PlanningLimits,
+      maxJointJump:Float,
+      ?modelRevision:Int64,
+      ?calibrationRevision:Int64,
+      ?cartesianResolution:Float = 0.01):SurfacePlanRunner {
     var count = manipulator.group.count();
     planning.requireGroup(manipulator);
     var limits = planning.validation(modelRevision, calibrationRevision);
     var solver = new ManipulatorKinematics(manipulator, 1e-8);
-    var compiler = new ProgramCompiler(
-      solver,
+    var compiler = new ProgramCompiler(solver,
       limits,
       "arm-base",
       planning.velocity,
@@ -58,8 +55,7 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
       0.005,
       0.02,
       new IkTolerance(2e-3, 5e-3, 300, 0.03),
-      new StructuredJointPathPlanner(manipulator)
-    );
+      new StructuredJointPathPlanner(manipulator));
     compiler.planningAssumptions = planning.assumptions.copy();
     compiler.planCheck = planning.check();
     var indices = [for (target in manipulator.toJointTargets([for (_ in 0...count) 0.0])) target.joint];
@@ -84,23 +80,19 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
     if (patch == null
       || base_T_work == null || patch.toolpath.points.length < 2) throw "Surface patch needs a path and base transform";
     var points:Array<ToolpathPoint> = [];
-    for (point in patch.toolpath.points) points.push(new ToolpathPoint(
-      base_T_work.compose(point.work_T_tcp),
+    for (point in patch.toolpath.points) points.push(new ToolpathPoint(base_T_work.compose(point.work_T_tcp),
       point.feedRate,
       point.processOn,
       null,
       null,
       0.005,
-      0.02
-    ));
+      0.02));
     var path = ToolpathPosePath.convert(new Toolpath("arm-base", points), channel);
-    var events = [for (event in path.events) new PathEvent(
-      event.distance,
+    var events = [for (event in path.events) new PathEvent(event.distance,
       event.channel,
       event.value,
       event.leadSeconds,
-      HoldPolicy.RestoreOnResume
-    )];
+      HoldPolicy.RestoreOnResume)];
     var start = points[0].work_T_tcp;
     var end = points[points.length - 1].work_T_tcp;
     var approach = approachConfiguration(start, seed);
@@ -119,8 +111,8 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
     var backend = BranchIk.of(manipulator);
     if (backend.family() == "numeric-fallback") {
       var ik = ReachabilityChecker.solveApproach(manipulator, target, seed, 1e-8, 1e-8, 300, 0.03);
-      if (!ik
-        .converged) throw 'Surface patch approach pose is unreachable (position=${ik.positionError}, orientation=${ik.orientationError}, status=${ik.status})';
+      if (!ik.converged)
+        throw 'Surface patch approach pose is unreachable (position=${ik.positionError}, orientation=${ik.orientationError}, status=${ik.status})';
       return ik.q;
     }
     // The approach is the pinned start of the process curve. Use an exact

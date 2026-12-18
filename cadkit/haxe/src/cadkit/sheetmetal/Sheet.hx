@@ -50,15 +50,11 @@ class Sheet {
   }
   /** Restore a feature-owned identity while deriving a fresh graph; allocation belongs to the authoring ledger. */
   public function insertWall(id:Int, outline:WallOutline):Wall {
-    if (id <= 0 || id == 2147483647) throw new SheetDiagnosis(
-      "sheet.invalid-wall-identity",
-      "Wall identity is outside the supported range"
-    );
-    for (wall in wallData) if (wall.id == id) throw new SheetDiagnosis(
-      "sheet.duplicate-wall-identity",
+    if (id <= 0 || id == 2147483647) throw new SheetDiagnosis("sheet.invalid-wall-identity",
+      "Wall identity is outside the supported range");
+    for (wall in wallData) if (wall.id == id) throw new SheetDiagnosis("sheet.duplicate-wall-identity",
       "Wall identity already belongs to this sheet",
-      ["wall:" + id]
-    );
+      ["wall:" + id]);
     var result = new Wall(id, outline);
     if (id >= nextWall) nextWall = id + 1;
     wallData.push(result);
@@ -77,32 +73,25 @@ class Sheet {
   }
   /** Restore one feature-owned bend identity without deriving it from upstream output count. */
   public function insertBend(id:Int,
-    wallA:Int, edgeA:WallEdge, wallB:Int, edgeB:WallEdge, angle:Float, radius:Float):Bend {
-    if (id <= 0 || id == 2147483647) throw new SheetDiagnosis(
-      "sheet.invalid-bend-identity",
-      "Bend identity is outside the supported range"
-    );
-    for (bend in bendData) if (bend.id == id) throw new SheetDiagnosis(
-      "sheet.duplicate-bend-identity",
+      wallA:Int, edgeA:WallEdge, wallB:Int, edgeB:WallEdge, angle:Float, radius:Float):Bend {
+    if (id <= 0 || id == 2147483647) throw new SheetDiagnosis("sheet.invalid-bend-identity",
+      "Bend identity is outside the supported range");
+    for (bend in bendData) if (bend.id == id) throw new SheetDiagnosis("sheet.duplicate-bend-identity",
       "Bend identity already belongs to this sheet",
-      ["bend:" + id]
-    );
-    var result = new Bend(
-      id,
+      ["bend:" + id]);
+    var result = new Bend(id,
       wallA,
       BendAttachment.fromOutline(wall(wallA).outline, edgeA),
       wallB,
       BendAttachment.fromOutline(wall(wallB).outline, edgeB),
       angle,
-      radius
-    );
+      radius);
     validateBend(result);
     for (b in bendData) if (uses(b,
-      wallA, result.edgeA.identity) || uses(b, wallB, result.edgeB.identity)) throw new SheetDiagnosis(
-        "sheet.bend-edge-in-use",
-        "A boundary segment can belong to only one bend",
-        ["bend:" + b.id]
-      );
+      wallA, result.edgeA.identity)
+      || uses(b, wallB, result.edgeB.identity)) throw new SheetDiagnosis("sheet.bend-edge-in-use",
+      "A boundary segment can belong to only one bend",
+      ["bend:" + b.id]);
     if (id >= nextBend) nextBend = id + 1;
     bendData.push(result);
     return result;
@@ -112,20 +101,17 @@ class Sheet {
   }
   function validateBend(b:Bend):Void {
     BendDimensions.validate(thickness(), b.radius, b.angle);
-    if (b.wallA == b.wallB || b.angle == 0) throw new SheetDiagnosis(
-      "sheet.bend-edge-mismatch",
+    if (b.wallA == b.wallB || b.angle == 0) throw new SheetDiagnosis("sheet.bend-edge-mismatch",
       "A bend needs different walls and a nonzero target angle",
-      ["bend:" + b.id]
-    );
+      ["bend:" + b.id]);
     var ownerA = wall(b.wallA);
     var ownerB = wall(b.wallB);
     var a = b.edgeA.span;
     var c = b.edgeB.span;
-    if (!a.isLine() || !c.isLine() || Math.abs(a.length() - c.length()) > 1e-8) throw new SheetDiagnosis(
-      "sheet.bend-edge-mismatch",
+    if (!a.isLine() || !c.isLine()
+      || Math.abs(a.length() - c.length()) > 1e-8) throw new SheetDiagnosis("sheet.bend-edge-mismatch",
       "Bend edges must be straight and of equal length",
-      ["bend:" + b.id]
-    );
+      ["bend:" + b.id]);
   }
   function validateMaterial(b:Bend):Void {
     var a = BendSeam.intervals(wall(b.wallA).outline, b.edgeA.span, true);
@@ -144,11 +130,10 @@ class Sheet {
       for (region in b.materialRegions(allowance)) {
         var partA = BendSeam.intervals(region, seamA, false);
         var partB = BendSeam.intervals(region, seamB, false);
-        if (partA.length == 0 && (isRipped(b.id) || partB.length == 0)) throw new SheetDiagnosis(
-          "sheet.cut-isolated-bend-patch",
+        if (partA.length == 0
+          && (isRipped(b.id) || partB.length == 0)) throw new SheetDiagnosis("sheet.cut-isolated-bend-patch",
           "Cut leaves bend material detached from its walls",
-          ["bend:" + b.id, region.identity(0, 0)]
-        );
+          ["bend:" + b.id, region.identity(0, 0)]);
         if (partA.length > 0 && partB.length > 0) bridge = true;
         for (interval in partA) regionA.push(interval);
         for (interval in partB) regionB.push(interval);
@@ -157,21 +142,17 @@ class Sheet {
       regionB = BendSeam.union(regionB);
     }
     if (a.length == 0
-      || regionA.length == 0 || (!isRipped(b.id) && (c.length == 0 || regionB.length == 0))) throw new SheetDiagnosis(
-        "sheet.cut-seam-disconnected",
+      || regionA.length == 0 || (!isRipped(b.id) && (c.length == 0 || regionB.length == 0)))
+      throw new SheetDiagnosis("sheet.cut-seam-disconnected",
         "Bend material has no connection at its nominal seam",
-        ["bend:" + b.id]
-      );
-    if (!isRipped(b.id) && !bridge) throw new SheetDiagnosis(
-      "sheet.cut-bend-disconnected",
+        ["bend:" + b.id]);
+    if (!isRipped(b.id) && !bridge) throw new SheetDiagnosis("sheet.cut-bend-disconnected",
       "Cut removes every material bridge across an active bend",
-      ["bend:" + b.id]
-    );
-    if (!BendSeam.matches(a, regionA) || (!isRipped(b.id) && !BendSeam.matches(c, regionB))) throw new SheetDiagnosis(
-      "sheet.cut-seam-mismatch",
+      ["bend:" + b.id]);
+    if (!BendSeam.matches(a, regionA)
+      || (!isRipped(b.id) && !BendSeam.matches(c, regionB))) throw new SheetDiagnosis("sheet.cut-seam-mismatch",
       "Wall and bend material intervals differ at their shared seam",
-      ["bend:" + b.id]
-    );
+      ["bend:" + b.id]);
   }
   public function updateWall(id:Int, outline:WallOutline):Wall {
     var previous = wall(id);
@@ -197,7 +178,7 @@ class Sheet {
     return result;
   }
   static function remappedEdge(previous:WallOutline,
-    next:WallOutline, attachment:BendAttachment, bend:Int):BendAttachment {
+      next:WallOutline, attachment:BendAttachment, bend:Int):BendAttachment {
     var before = previous.identities();
     var intact = false;
     for (i in 0...before.length) for (j in 0...before[i].length) if (before[i][j] == attachment.identity) {
@@ -209,15 +190,11 @@ class Sheet {
     if (!intact) return attachment;
     var identities = next.identities();
     for (i in 0...identities.length) for (j in 0...identities[i].length) if (identities[i][j]
-      == attachment.identity) return new BendAttachment(
-        attachment.identity,
-        next.segment(i, j)
-      );
-    throw new SheetDiagnosis(
-      "sheet.bend-edge-removed",
+      == attachment.identity) return new BendAttachment(attachment.identity,
+      next.segment(i, j));
+    throw new SheetDiagnosis("sheet.bend-edge-removed",
       "Wall edit removed an edge belonging to a bend",
-      ["bend:" + bend, attachment.identity]
-    );
+      ["bend:" + bend, attachment.identity]);
   }
   /** Change only material contours; attachment datums remain owned by their bends. */
   public function updateWallMaterial(id:Int, outline:WallOutline):Wall {
@@ -228,16 +205,14 @@ class Sheet {
   }
   public function updateBend(id:Int, angle:Float, radius:Float):Bend {
     var previous = bend(id);
-    var result = new Bend(
-      id,
+    var result = new Bend(id,
       previous.wallA,
       previous.edgeA,
       previous.wallB,
       previous.edgeB,
       angle,
       radius,
-      previous.cutTools()
-    );
+      previous.cutTools());
     validateBend(result);
     bendData[bendData.indexOf(previous)] = result;
     return result;
@@ -247,16 +222,14 @@ class Sheet {
     var previous = bend(id);
     var cuts = previous.cutTools();
     cuts.push(new BendCut(region, owner, origin));
-    var result = new Bend(
-      id,
+    var result = new Bend(id,
       previous.wallA,
       previous.edgeA,
       previous.wallB,
       previous.edgeB,
       previous.angle,
       previous.radius,
-      cuts
-    );
+      cuts);
     bendData[bendData.indexOf(previous)] = result;
     return result;
   }
@@ -317,19 +290,15 @@ class Sheet {
   }
 
   /** Evaluate one manufacturing stroke without changing the authored target or developed blank. */
-  public function evaluateStroke(
-    state:SheetState,
-    activeBend:Int,
-    process:BendProcessResult,
-    root:Int = 0,
-    tolerance:Float = 1e-8
-  ):SheetEvaluation {
+  public function evaluateStroke(state:SheetState,
+      activeBend:Int,
+      process:BendProcessResult,
+      root:Int = 0,
+      tolerance:Float = 1e-8):SheetEvaluation {
     var active = bend(activeBend);
-    if (isRipped(activeBend)) throw new SheetDiagnosis(
-      "sheet.ripped-stroke",
+    if (isRipped(activeBend)) throw new SheetDiagnosis("sheet.ripped-stroke",
       "A ripped bend cannot carry a manufacturing stroke",
-      ["bend:" + activeBend]
-    );
+      ["bend:" + activeBend]);
     var allowance = bendAllowance(active);
     var neutralOffset = allowance / Math.abs(active.angle) - active.radius;
     if (!Math.isFinite(process.targetAngle) || !Math.isFinite(process.loadedAngle)
@@ -338,36 +307,29 @@ class Sheet {
       || process.loadedAngle * active.angle <= 0 || Math.abs(process.loadedAngle) < Math.abs(active.angle)
       || Math.abs(process.loadedAngle) >= 2 * Math.PI || process.loadedRadius < 0 || Math.abs(process.innerRadius
       - active.radius) > 1e-8 || Math.abs(process.bendAllowance - allowance) > 1e-8 || Math.abs(allowance
-      / Math.abs(process.loadedAngle) - neutralOffset - process.loadedRadius) > 1e-8) throw new SheetDiagnosis(
-        "sheet.stroke-process-mismatch",
+      / Math.abs(process.loadedAngle) - neutralOffset - process.loadedRadius) > 1e-8)
+      throw new SheetDiagnosis("sheet.stroke-process-mismatch",
         "Loaded process geometry must conserve this bend's authored neutral length and radii",
-        ["bend:" + activeBend]
-      );
+        ["bend:" + activeBend]);
     return evaluateAngles(state, root, tolerance, activeBend, process.loadedAngle);
   }
 
   /** Evaluate actual angles without changing design limits, material or developed lengths. */
   public function evaluateManufactured(state:ManufacturedSheetState,
-    root:Int = 0, tolerance:Float = 1e-8):SheetEvaluation {
+      root:Int = 0, tolerance:Float = 1e-8):SheetEvaluation {
     return evaluateAngles(state, root, tolerance, 0, 0, true);
   }
 
-  function evaluateAngles(
-    state:SheetAngles,
-    root:Int,
-    tolerance:Float,
-    activeBend:Int,
-    loadedAngle:Float,
-    manufactured:Bool = false
-  ):SheetEvaluation {
-    if (!Math.isFinite(tolerance) || tolerance <= 0) throw new SheetDiagnosis(
-      "sheet.invalid-tolerance",
-      "Closure tolerance must be finite and positive"
-    );
-    if (material.bendRule == null) throw new SheetDiagnosis(
-      "sheet.no-bend-rule",
-      "Choose a bend rule before evaluating a sheet"
-    );
+  function evaluateAngles(state:SheetAngles,
+      root:Int,
+      tolerance:Float,
+      activeBend:Int,
+      loadedAngle:Float,
+      manufactured:Bool = false):SheetEvaluation {
+    if (!Math.isFinite(tolerance) || tolerance <= 0) throw new SheetDiagnosis("sheet.invalid-tolerance",
+      "Closure tolerance must be finite and positive");
+    if (material.bendRule == null) throw new SheetDiagnosis("sheet.no-bend-rule",
+      "Choose a bend rule before evaluating a sheet");
     if (wallData.length == 0) throw new SheetDiagnosis("sheet.empty", "A sheet needs a root wall");
     if (root == 0) root = wallData[0].id;
     var rootWall = wall(root);
@@ -379,24 +341,19 @@ class Sheet {
       validateMaterial(b);
       var a = state.angle(b.id);
       var limit = b.id == activeBend ? loadedAngle : b.angle;
-      if (!Math.isFinite(a)) throw new SheetDiagnosis(
-        "sheet.invalid-state",
+      if (!Math.isFinite(a)) throw new SheetDiagnosis("sheet.invalid-state",
         "State angles must be finite",
-        ["bend:" + b.id]
-      );
+        ["bend:" + b.id]);
       if (manufactured) {
         var allowance = bendAllowance(b);
         var neutralOffset = allowance / Math.abs(b.angle) - b.radius;
-        if (Math.abs(a) >= 2 * Math.PI || (a != 0 && allowance / Math.abs(a) < neutralOffset)) throw new SheetDiagnosis(
-          "sheet.invalid-manufactured-angle",
-          "Actual angle requires a complete turn or a negative inner radius",
-          ["bend:" + b.id]
-        );
-      } else if (a * limit < 0 || Math.abs(a) > Math.abs(limit)) throw new SheetDiagnosis(
-        "sheet.invalid-state",
+        if (Math.abs(a) >= 2 * Math.PI || (a != 0 && allowance / Math.abs(a) < neutralOffset))
+          throw new SheetDiagnosis("sheet.invalid-manufactured-angle",
+            "Actual angle requires a complete turn or a negative inner radius",
+            ["bend:" + b.id]);
+      } else if (a * limit < 0 || Math.abs(a) > Math.abs(limit)) throw new SheetDiagnosis("sheet.invalid-state",
         "State angle must lie between zero and its permitted target",
-        ["bend:" + b.id]
-      );
+        ["bend:" + b.id]);
     }
     var frames:Map<Int, Location> = new Map();
     var tree:Map<Int, Bool> = new Map();
@@ -416,11 +373,9 @@ class Sheet {
         queue.push(other);
       }
     }
-    for (w in wallData) if (!frames.exists(w.id)) throw new SheetDiagnosis(
-      "sheet.disconnected",
+    for (w in wallData) if (!frames.exists(w.id)) throw new SheetDiagnosis("sheet.disconnected",
       "Wall is not connected to the root after rips",
-      ["wall:" + w.id]
-    );
+      ["wall:" + w.id]);
     var zones:Map<Int, BendZone> = new Map();
     for (b in bendData) {
       var frameA = wallFrame(frames, b.wallA);
@@ -428,29 +383,21 @@ class Sheet {
       var expected = frameA.compose(relative(b, state.angle(b.id)));
       if (!isRipped(b.id) && !tree.exists(b.id)) {
         var gap = expected.plane.origin.subtract(actual.plane.origin).length();
-        var directionGap = Math.max(
-          expected.plane.xDirection.subtract(actual.plane.xDirection).length(),
-          expected.plane.normal.subtract(actual.plane.normal).length()
-        );
-        if (gap > tolerance || directionGap > tolerance) throw new SheetDiagnosis(
-          "sheet.closure-gap",
+        var directionGap = Math.max(expected.plane.xDirection.subtract(actual.plane.xDirection).length(),
+          expected.plane.normal.subtract(actual.plane.normal).length());
+        if (gap > tolerance || directionGap > tolerance) throw new SheetDiagnosis("sheet.closure-gap",
           "Closure gap " + gap + " mm; frame direction gap " + directionGap,
-          ["bend:" + b.id, "wall:" + b.wallA, "wall:" + b.wallB]
-        );
+          ["bend:" + b.id, "wall:" + b.wallA, "wall:" + b.wallB]);
       }
       var local = localZone(b, state.angle(b.id));
-      zones.set(
-        b.id,
-        new BendZone(
-          b.id,
-          frameA.compose(local.frame),
-          local.angle,
-          local.allowance,
-          local.width,
-          thickness(),
-          local.allowance / Math.abs(b.angle) - b.radius
-        )
-      );
+      zones.set(b.id,
+        new BendZone(b.id,
+        frameA.compose(local.frame),
+        local.angle,
+        local.allowance,
+        local.width,
+        thickness(),
+        local.allowance / Math.abs(b.angle) - b.radius));
     }
     return new SheetEvaluation(frames, zones, wallData, bendData, thickness());
   }

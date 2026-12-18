@@ -40,22 +40,18 @@ class HumanBodyView {
     var boneMaterial = scene.createMaterial();
     scene.setMaterialData(boneMaterial, MaterialData.opaque(0.2, 0.75, 0.95).setRoughness(0.5));
     var shapes = [for (capsule in proxy.capsules) capsuleMesh(capsule.radius,
-      capsule.length)].concat([for (pair in bones) GeometryData.box(
-        BONE_THICKNESS,
-        BONE_THICKNESS,
-        Math.max(distance(rest, pair[0], pair[1]), 1e-3)
-      )]);
+      capsule.length)].concat([for (pair in bones) GeometryData.box(BONE_THICKNESS,
+      BONE_THICKNESS,
+      Math.max(distance(rest, pair[0], pair[1]), 1e-3))]);
     var geometries = scene.createGeometryBatch(shapes);
     var transaction = scene.beginTransaction();
     for (index in 0...geometries.length) {
       var node = transaction.createNode();
       var isCapsule = index < proxy.capsules.length;
       transaction.setParent(node, parent);
-      transaction.setName(
-        node,
+      transaction.setName(node,
         isCapsule
-        ? 'Capsule (${proxy.capsules[index].name})' : 'Bone (${bones[index - proxy.capsules.length].join(" to ")})'
-      );
+        ? 'Capsule (${proxy.capsules[index].name})' : 'Bone (${bones[index - proxy.capsules.length].join(" to ")})');
       transaction.setGeometry(node, geometries[index]);
       transaction.setMaterial(node, isCapsule ? capsuleMaterial : boneMaterial);
       transaction.setVisibility(node, false);
@@ -78,18 +74,14 @@ class HumanBodyView {
   public function update(pose:HumanPose):Void {
     var transaction = scene.beginTransaction();
     var placements = proxy.place(pose);
-    for (index in 0...capsuleNodes.length) transaction.setTransform(
-      capsuleNodes[index],
-      transform(placements[index].center, placements[index].rotation)
-    );
+    for (index in 0...capsuleNodes.length) transaction.setTransform(capsuleNodes[index],
+      transform(placements[index].center, placements[index].rotation));
     for (index in 0...boneNodes.length) {
       var from = pose.bonePosition(bones[index][0]), to = pose.bonePosition(bones[index][1]);
       if (from == null || to == null) continue;
       var center = [(from[0] + to[0]) * 0.5, (from[1] + to[1]) * 0.5, (from[2] + to[2]) * 0.5];
-      transaction.setTransform(
-        boneNodes[index],
-        transform(center, HumanBodyProxy.rotationFromZ(Mat4.normalize(Mat4.subtract(to, from))))
-      );
+      transaction.setTransform(boneNodes[index],
+        transform(center, HumanBodyProxy.rotationFromZ(Mat4.normalize(Mat4.subtract(to, from)))));
     }
     transaction.commit();
   }
@@ -160,7 +152,8 @@ class HumanBodyView {
       for (column in 0...columns) {
         var longitude = column * (Math.PI * 2.0 / SEGMENTS);
         var nx = Math.cos(latitude) * Math.cos(longitude),
-          ny = Math.cos(latitude) * Math.sin(longitude), nz = Math.sin(latitude);
+          ny = Math.cos(latitude) * Math.sin(longitude),
+          nz = Math.sin(latitude);
         positions.setFloat(vertex * 12, nx * radius);
         positions.setFloat(vertex * 12 + 4, ny * radius);
         positions.setFloat(vertex * 12 + 8, nz * radius + offset);
@@ -181,16 +174,14 @@ class HumanBodyView {
     }
     var half = length * 0.5 + radius;
     return new GeometryData().addStream(NksceneVertexSemantic.Position,
-      NksceneVertexFormat.Float32x3, positions, vertex, 12).addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, normals, vertex, 12).setIndexBuffer(
-        indices,
-        index
-      ).setBounds(
-        -radius,
-        -radius,
-        -half,
-        radius,
-        radius,
-        half
-      );
+      NksceneVertexFormat.Float32x3, positions, vertex, 12).addStream(NksceneVertexSemantic.Normal,
+      NksceneVertexFormat.Float32x3, normals, vertex, 12).setIndexBuffer(indices,
+      index).setBounds(
+      -radius,
+      -radius,
+      -half,
+      radius,
+      radius,
+      half);
   }
 }

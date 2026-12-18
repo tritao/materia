@@ -22,15 +22,13 @@ class ResolvedThread {
   public final ringAtStart:Bool;
   public final ringAtEnd:Bool;
 
-  public function new(
-    attribute:ThreadedFace,
-    faceIndex:Int,
-    frame:Plane,
-    length:Float,
-    radius:Float,
-    ringAtStart:Bool,
-    ringAtEnd:Bool
-  ) {
+  public function new(attribute:ThreadedFace,
+      faceIndex:Int,
+      frame:Plane,
+      length:Float,
+      radius:Float,
+      ringAtStart:Bool,
+      ringAtEnd:Bool) {
     this.attribute = attribute;
     this.faceIndex = faceIndex;
     this.frame = frame;
@@ -66,7 +64,7 @@ class Threads {
   }
 
   /** Bounds along the actual surface axis, independent of world placement and tessellation. */
-  public static function extent(face:Shape): {minimum: Float, maximum: Float} {
+  public static function extent(face:Shape):{minimum:Float, maximum:Float} {
     var kind = face.surfaceKind();
     if (kind != CadKit.SurfaceKind.Cylinder
       && kind != CadKit.SurfaceKind.Cone) throw "Thread needs a cylindrical or conical face";
@@ -110,14 +108,12 @@ class Threads {
    * Bind once at creation. Cuts later clip this interval without moving its start. A face that was split takes the thread on
    * each piece, over the one interval from the end of the whole face, so the pieces read as one thread with gaps.
    */
-  public static function attach(
-    shape:Shape,
-    name:String,
-    spec:ThreadSpec,
-    start:ThreadStart,
-    length:Null<Float> = null,
-    offset:Float = 0
-  ):Shape {
+  public static function attach(shape:Shape,
+      name:String,
+      spec:ThreadSpec,
+      start:ThreadStart,
+      length:Null<Float> = null,
+      offset:Float = 0):Shape {
     if (!Math.isFinite(offset) || offset < 0) throw 'Invalid thread offset on $name';
     var indices = boundFaces(shape, name);
     if (indices.length == 0) throw 'Thread face $name is missing';
@@ -145,7 +141,8 @@ class Threads {
     for (piece in pieces) {
       var along = piece.direction.dot(axis.direction), shift = piece.origin.subtract(axis.origin);
       var across = shift.subtract(axis.direction.scale(shift.dot(axis.direction)));
-      if (Math.abs(Math.abs(along) - 1) > 1e-9 || across.length() > 1e-6) throw 'Thread face $name was split into pieces that are not coaxial';
+      if (Math.abs(Math.abs(along) - 1) > 1e-9
+        || across.length() > 1e-6) throw 'Thread face $name was split into pieces that are not coaxial';
       for (end in [piece.minimum, piece.maximum]) {
         var at = shift.dot(axis.direction) + along * end;
         low = Math.min(low, at);
@@ -158,7 +155,8 @@ class Threads {
     for (piece in pieces) {
       // The interval in the piece's own axial parameter: the same start point and the same sense along the bore.
       var sense = piece.direction.dot(axis.direction) > 0 ? 1 : -1;
-      attributes.push(new ThreadedFace(piece.name, spec, mouth.subtract(piece.origin).dot(piece.direction), direction * sense, length));
+      attributes.push(new ThreadedFace(piece.name, spec, mouth.subtract(piece.origin).dot(piece.direction),
+        direction * sense, length));
     }
     var copy = shape.cloneShape();
     copy.setThreadedFaces(attributes);
@@ -186,21 +184,20 @@ class Threads {
   /** Portable display data is derived on every mesh rebuild, alongside its face ranges. */
   public static function renderData(shape:Shape):Array<ThreadRenderData> {
     return [for (thread in ofShape(shape)) {
-      faceName:thread.attribute.faceName, faceIndex:thread.faceIndex, spec:thread.attribute.spec.data(), origin:[
+      faceName: thread.attribute.faceName, faceIndex: thread.faceIndex, spec: thread.attribute.spec.data(), origin: [
         thread.frame.origin.x,
         thread.frame.origin.y,
         thread.frame.origin.z
-      ], xDirection:[
+      ], xDirection: [
         thread.frame.xDirection.x,
         thread.frame.xDirection.y,
         thread.frame.xDirection.z
-      ], direction:[
+      ], direction: [
         thread.frame.normal.x,
         thread.frame.normal.y,
         thread.frame.normal.z
-      ], length:thread.length, ringAtStart:thread.ringAtStart, ringAtEnd:thread.ringAtEnd
-    }
-    ];
+      ], length: thread.length, ringAtStart: thread.ringAtStart, ringAtEnd: thread.ringAtEnd
+    }];
   }
 
   public static function of(part:Model):Array<ResolvedThread> return ofShape(part.shape);
@@ -221,15 +218,13 @@ class Threads {
           var direction = Vector.fromNative(axis.get_direction());
           var origin = Vector.fromNative(axis.get_origin()).add(direction.scale(start));
           var frame = new Plane(origin, Vector.fromNative(axis.get_reference()), direction.scale(attribute.direction));
-          result.push(new ResolvedThread(
-            attribute,
+          result.push(new ResolvedThread(attribute,
             index,
             frame,
             maximum - minimum,
             axis.get_radius(),
             attribute.direction == 1 ? minimum > span.minimum + 1e-7 : maximum < span.maximum - 1e-7,
-            attribute.direction == 1 ? maximum < span.maximum - 1e-7 : minimum > span.minimum + 1e-7
-          ));
+            attribute.direction == 1 ? maximum < span.maximum - 1e-7 : minimum > span.minimum + 1e-7));
         }
         face.close();
       } catch (error:Dynamic) {

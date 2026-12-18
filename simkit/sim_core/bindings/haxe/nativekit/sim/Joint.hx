@@ -48,13 +48,11 @@ class Joint {
   /** Configures passive spring-applied friction and physical contact delays, in SI units. */
   public function configureBrake(holdingEffort:Float, releaseDelay:Float, applicationDelay:Float):Void {
     ensureLive();
-    var result = NativeKitSim.nksim_joint_configure_brake(
-      world.nativeHandle(),
+    var result = NativeKitSim.nksim_joint_configure_brake(world.nativeHandle(),
       value,
       holdingEffort,
       releaseDelay,
-      applicationDelay
-    );
+      applicationDelay);
     SimWorld.check(result, "joint.configureBrake");
   }
 

@@ -13,8 +13,7 @@ class SimulatedGripper implements Gripper {
   var openState = true;
   var graspedState = false;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function open(timestampNs:Int64):Void {
     openState = true;

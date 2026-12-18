@@ -7,6 +7,5 @@ package robotkit.protocol;
   @:id(3) public var encoding:String;
   @:id(4) public var pixels:haxe.io.Bytes;
 
-  public function new() {
-  }
+  public function new() {}
 }

@@ -16,7 +16,7 @@ private enum PlaceStage {
 /** Plans to a placement pose, lowers the forks, and waits for empty-load confirmation. */
 class PlacePallet implements Skill {
   public final navigator:Navigator;
-  public final observePerception:RobotSnapshot -> PerceptionSnapshot;
+  public final observePerception:RobotSnapshot->PerceptionSnapshot;
   public final forks:Forks;
   public final payload:Payload;
   public final approachPose:Pose2;
@@ -32,19 +32,17 @@ class PlacePallet implements Skill {
   var stage:PlaceStage = Approach;
   var approach:Null<GoTo> = null;
 
-  public function new(
-    navigator:Navigator,
-    observePerception:RobotSnapshot -> PerceptionSnapshot,
-    forks:Forks,
-    payload:Payload,
-    approachPose:Pose2,
-    liftHeightMeters:Float,
-    ?tiltRadians:Float,
-    ?spreadMeters:Float,
-    ?positionTolerance:Float = 0.08,
-    ?headingTolerance:Float = 0.08,
-    ?blockedTimeoutSeconds:Float = 10.0
-  ) {
+  public function new(navigator:Navigator,
+      observePerception:RobotSnapshot->PerceptionSnapshot,
+      forks:Forks,
+      payload:Payload,
+      approachPose:Pose2,
+      liftHeightMeters:Float,
+      ?tiltRadians:Float,
+      ?spreadMeters:Float,
+      ?positionTolerance:Float = 0.08,
+      ?headingTolerance:Float = 0.08,
+      ?blockedTimeoutSeconds:Float = 10.0) {
     if (navigator == null || observePerception == null || forks == null || payload == null
       || approachPose == null || !Math.isFinite(liftHeightMeters) || !Math.isFinite(positionTolerance)
       || positionTolerance <= 0.0 || !Math.isFinite(headingTolerance) || headingTolerance
@@ -71,12 +69,10 @@ class PlacePallet implements Skill {
     if (estimate == null) return lifecycle.fail("PlacePallet has no localization state");
     var violation = forks.config.loadLimits.violation(payload, liftHeightMeters);
     if (violation != null) return lifecycle.fail(violation);
-    var value = new GoTo(
-      navigator,
+    var value = new GoTo(navigator,
       new NavigationGoal(approachPose, estimate.referenceFrame, positionTolerance, headingTolerance),
       observePerception,
-      blockedTimeoutSeconds
-    );
+      blockedTimeoutSeconds);
     approach = value;
     value.start();
     syncApproach(value.status());
@@ -103,8 +99,7 @@ class PlacePallet implements Skill {
     if (!lifecycle.isRunning()) return;
     var value:Null<GoTo> = approach;
     if (value != null) value.cancel();
-    try forks.robot.stop(robotkit.core.StopMode.Normal) catch (_:Dynamic) {
-    }
+    try forks.robot.stop(robotkit.core.StopMode.Normal) catch (_:Dynamic) {}
     lifecycle.cancel();
   }
 

@@ -26,22 +26,18 @@ class MillPowerDrawbarPart extends MachineComponent {
   ];
   public static function parameters():Array<ComponentParameter> return [P.text("role", "drawbar")];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.milling.power-drawbar-study-part",
+    return recipe.get(() -> new ComponentType("machinekit.milling.power-drawbar-study-part",
       parameters(),
-      v -> new MillPowerDrawbarPart(v)
-    ).numbered(v -> 'BT30-STUDY-${v.token("role").toUpperCase()}'));
+      v -> new MillPowerDrawbarPart(v)).numbered(v -> 'BT30-STUDY-${v.token("role").toUpperCase()}'));
   }
   public function new(?values:ComponentValues) {
     var v = P.resolve(parameters(), values);
     if (roles.indexOf(v.token("role")) < 0) throw "Unknown drawbar study part";
-    super(
-      'BT30-STUDY-${v.token("role")}',
+    super('BT30-STUDY-${v.token("role")}',
       'BT30 ${v.token("role")} — design assumption',
       v.token("role") == "cylinder" ? "aluminium 6061" : "steel",
       false,
-      v
-    );
+      v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     if (v.token("role") == "holder") addConnector("tool", Axis, AssemblyFrames.axial(0, 0, -35));
   }
@@ -54,7 +50,8 @@ class MillPowerDrawbarPart extends MachineComponent {
 
   /** A tube of outer radius `r` and bore `bore` on the Z axis, from z = lo to hi. */
   static function ring(b:DocumentBuilder, r:Float, bore:Float, lo:Float, hi:Float, name:String):Feature
-    return b.label(b.cutAll(b.label(post(b, r, lo, hi), name), [post(b, bore, lo - 1, hi + 1)], [name + " bore"]), name);
+    return b.label(b.cutAll(b.label(post(b, r, lo, hi), name), [post(b, bore, lo - 1, hi + 1)], [name + " bore"]),
+      name);
 
   /** A plate `w` x `d` centred on the Z axis, from z = lo to hi. */
   static function plate(b:DocumentBuilder, w:Float, d:Float, lo:Float, hi:Float):Feature
@@ -62,12 +59,21 @@ class MillPowerDrawbarPart extends MachineComponent {
 
   /** A cone about Z from radius `r0` at z0 to `r1` at z1: its `small-end`, `taper` and `large-end`. */
   static function cone(b:DocumentBuilder, r0:Float, z0:Float, r1:Float, z1:Float, name:String):Feature
-    return b.label(new cadkit.parametric.recording.Outline(0, z0).to("large-end", r0, z0).to("taper", r1, z1).to("small-end", 0, z1).close("axis").turned(b), name);
+    return b.label(new cadkit.parametric.recording.Outline(0, z0).to("large-end", r0, z0).to("taper", r1,
+      z1).to("small-end", 0, z1).close("axis").turned(b), name);
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var bottom = MillDrawbarLayout.CYLINDER_BOTTOM, top = bottom + MillDrawbarLayout.HEIGHT, cap = MillDrawbarLayout.CAP;
+    var bottom = MillDrawbarLayout.CYLINDER_BOTTOM,
+      top = bottom + MillDrawbarLayout.HEIGHT,
+      cap = MillDrawbarLayout.CAP;
     var bridge = MillDrawbarLayout.BRIDGE_BOTTOM, piston = MillDrawbarLayout.PISTON_BOTTOM;
-    var mounts = [for (x in [-MillDrawbarLayout.MOUNT_X, MillDrawbarLayout.MOUNT_X]) for (y in [-MillDrawbarLayout.MOUNT_Y, MillDrawbarLayout.MOUNT_Y]) [x, y]];
+    var mounts = [for (x in [-MillDrawbarLayout.MOUNT_X, MillDrawbarLayout.MOUNT_X]) for (y in [
+      -MillDrawbarLayout.MOUNT_Y,
+      MillDrawbarLayout.MOUNT_Y
+    ])[
+      x,
+      y
+    ]];
     function corner(p:Array<Float>):String return (p[1] < 0 ? "front " : "back ") + (p[0] < 0 ? "left" : "right");
     return switch values().token("role") {
       case "drawbar":
@@ -77,7 +83,8 @@ class MillPowerDrawbarPart extends MachineComponent {
           b.label(post(b, 7, 68, 71), "Gripper collar")
         ]), "Drawbar");
       case "springs":
-        b.label(b.unionAll([for (i in 0...16) ring(b, 12.5, 5.5, 181 + i * 2.6, 183 + i * 2.6, 'Disc ${i + 1}')]), "Disc spring stack");
+        b.label(b.unionAll([for (i in 0...16) ring(b, 12.5, 5.5, 181 + i * 2.6, 183 + i * 2.6, 'Disc ${i + 1}')]),
+          "Disc spring stack");
       case "gripper":
         b.label(b.unionAll([ring(b, 9, 4.2, 48, 51, "Jaw lip"), ring(b, 9, 5.5, 51, 68, "Collet")]), "Gripper");
       case "pullStud":
@@ -92,10 +99,21 @@ class MillPowerDrawbarPart extends MachineComponent {
           post(b, 3, -36, -5),
           b.boxBetween(18, 28, -4, 4, -10, 1),
           b.boxBetween(-28, -18, -4, 4, -10, 1)
-        ], ["tool bore", "drive slot right", "drive slot left"]), "Tool bore and drive slots");
+        ], [
+          "tool bore",
+          "drive slot right",
+          "drive slot left"
+        ]), "Tool bore and drive slots");
       case "reactionFrame":
-        var parts = [ring(b, 70, 22, 242, 250, "Collar flange"), b.label(plate(b, 140, 100, bridge, bridge + MillDrawbarLayout.BRIDGE_THICKNESS), "Bridge")];
-        for (x in [-60.0, 60.0]) for (y in [-35.0, 35.0]) parts.push(b.label(post(b, 6, 249, bridge + 1, x, y), "Pillar " + corner([x, y])));
+        var parts = [
+          ring(b, 70, 22, 242, 250, "Collar flange"),
+          b.label(plate(b, 140, 100, bridge, bridge + MillDrawbarLayout.BRIDGE_THICKNESS), "Bridge")
+        ];
+        for (x in [-60.0, 60.0]) for (y in [-35.0, 35.0]) parts.push(b.label(post(b, 6, 249, bridge + 1, x, y),
+          "Pillar " + corner([
+            x,
+            y
+          ])));
         var tools = [post(b, 12, bridge - 1, bottom + 1)], labels = ["rod bore"];
         for (p in mounts) {
           tools.push(post(b, 3.3, bridge - 1, bottom + 1, p[0], p[1]));
@@ -116,7 +134,11 @@ class MillPowerDrawbarPart extends MachineComponent {
           b.label(plate(b, width, width, top - cap, top), "Upper cap"),
           ring(b, MillDrawbarLayout.BORE / 2 + 5, MillDrawbarLayout.BORE / 2, bottom + cap, top - cap, "Barrel")
         ];
-        for (x in [-34.0, 34.0]) for (y in [-34.0, 34.0]) parts.push(b.label(post(b, 3, bottom + cap - 1, top - cap + 1, x, y), "Tie rod " + corner([x, y])));
+        for (x in [-34.0, 34.0]) for (y in [-34.0, 34.0])
+          parts.push(b.label(post(b, 3, bottom + cap - 1, top - cap + 1, x, y), "Tie rod " + corner([
+            x,
+            y
+          ])));
         var tools = [post(b, 10.5, bottom - 1, bottom + cap + 1)], labels = ["rod bore"];
         for (p in mounts) {
           tools.push(post(b, 2.5, bottom - 1, bottom + cap + 1, p[0], p[1]));
@@ -132,11 +154,15 @@ class MillPowerDrawbarPart extends MachineComponent {
       case "pistonRod":
         b.label(post(b, 10, MillDrawbarLayout.ROD_TIP, piston + MillDrawbarLayout.PISTON_THICKNESS), "Piston rod");
       case "rotor":
-        var blank = b.label(b.unionAll([b.label(post(b, 30, 0, 39), "Nose"), b.label(post(b, 25, 38, 242), "Shaft")]), "Rotor blank");
+        var blank = b.label(b.unionAll([b.label(post(b, 30, 0, 39), "Nose"), b.label(post(b, 25, 38, 242), "Shaft")]),
+          "Rotor blank");
         var tube = b.label(b.cutAll(blank, [
           cone(b, 16.041, -1, 9.479, 44, "Taper socket"),
           post(b, 13, 43, 243)
-        ], ["taper socket", "drawbar bore"]), "Taper socket and drawbar bore");
+        ], [
+          "taper socket",
+          "drawbar bore"
+        ]), "Taper socket and drawbar bore");
         b.label(b.unionAll([
           tube,
           ring(b, 25, 5.5, 178, 181, "Spring seat"),

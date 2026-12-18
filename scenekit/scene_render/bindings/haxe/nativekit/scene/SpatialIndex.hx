@@ -19,10 +19,8 @@ class SpatialIndex {
       check(made.status, "spatialIndex.create");
       owner = made.out_index;
     } else {
-      var made = NativeKitSceneRender.nkscene_render_spatial_index_create_with_view(
-        snapshot.nativeHandle(),
-        view.nativeValue()
-      );
+      var made = NativeKitSceneRender.nkscene_render_spatial_index_create_with_view(snapshot.nativeHandle(),
+        view.nativeValue());
       check(made.status, "spatialIndex.create");
       owner = made.out_index;
     }
@@ -39,11 +37,9 @@ class SpatialIndex {
   /** Refit this index after a transform-only update to one existing node. */
   public function updateNode(snapshot:SceneSnapshot, node:NodeId):Bool {
     ensureLive();
-    var result = NativeKitSceneRender.nkscene_render_spatial_index_update_node(
-      owner.borrow(),
+    var result = NativeKitSceneRender.nkscene_render_spatial_index_update_node(owner.borrow(),
       snapshot.nativeHandle(),
-      node.nativeValue()
-    );
+      node.nativeValue());
     check(result.status, "spatialIndex.updateNode");
     return result.out_updated != 0;
   }
@@ -53,11 +49,9 @@ class SpatialIndex {
     ensureLive();
     var values:Array<nkscene_node_id> = [];
     for (node in nodes) values.push(node.nativeValue());
-    var result = NativeKitSceneRender.nkscene_render_spatial_index_update_nodes(
-      owner.borrow(),
+    var result = NativeKitSceneRender.nkscene_render_spatial_index_update_nodes(owner.borrow(),
       snapshot.nativeHandle(),
-      values
-    );
+      values);
     check(result.status, "spatialIndex.updateNodes");
     return result.out_updated != 0;
   }
@@ -79,82 +73,70 @@ class SpatialIndex {
   }
 
   /** Returns nodes whose snapshot bounds intersect the supplied ray. */
-  public function queryRay(
-    originX:Float,
-    originY:Float,
-    originZ:Float,
-    directionX:Float,
-    directionY:Float,
-    directionZ:Float
-  ):Array<NodeId> {
+  public function queryRay(originX:Float,
+      originY:Float,
+      originZ:Float,
+      directionX:Float,
+      directionY:Float,
+      directionZ:Float):Array<NodeId> {
     ensureLive();
     var ray = makeRay(originX, originY, originZ,
-      directionX, directionY, directionZ), result = NativeKitSceneRender.nkscene_render_spatial_index_query_ray(
-        owner.borrow(),
-        ray
-      );
+      directionX, directionY, directionZ),
+      result = NativeKitSceneRender.nkscene_render_spatial_index_query_ray(owner.borrow(),
+        ray);
     check(result.status, "spatialIndex.queryRay");
     return readNodes(result.out_count);
   }
 
   /** Returns the nearest visible triangle hit, including source and subelement identity. */
-  public function pickRay(
-    originX:Float,
-    originY:Float,
-    originZ:Float,
-    directionX:Float,
-    directionY:Float,
-    directionZ:Float
-  ):PickResult {
+  public function pickRay(originX:Float,
+      originY:Float,
+      originZ:Float,
+      directionX:Float,
+      directionY:Float,
+      directionZ:Float):PickResult {
     ensureLive();
     var ray = makeRay(originX, originY,
-      originZ, directionX, directionY, directionZ), result = NativeKitSceneRender.nkscene_render_spatial_index_pick_ray(
-        owner.borrow(),
-        ray
-      );
+      originZ, directionX, directionY, directionZ),
+      result = NativeKitSceneRender.nkscene_render_spatial_index_pick_ray(owner.borrow(),
+        ray);
     check(result.status, "spatialIndex.pickRay");
     return new PickResult(result.out_result);
   }
 
   /** Picks the presented view using this retained scene index and its current pose overrides. */
-  public function pickRayWithView(
-    view:SceneView,
-    originX:Float,
-    originY:Float,
-    originZ:Float,
-    directionX:Float,
-    directionY:Float,
-    directionZ:Float
-  ):PickResult {
+  public function pickRayWithView(view:SceneView,
+      originX:Float,
+      originY:Float,
+      originZ:Float,
+      directionX:Float,
+      directionY:Float,
+      directionZ:Float):PickResult {
     ensureLive();
     var ray = makeRay(originX, originY, originZ, directionX,
-      directionY, directionZ), result = NativeKitSceneRender.nkscene_render_spatial_index_pick_ray_with_view(
-        owner.borrow(),
+      directionY, directionZ),
+      result = NativeKitSceneRender.nkscene_render_spatial_index_pick_ray_with_view(owner.borrow(),
         view.nativeValue(),
-        ray
-      );
+        ray);
     check(result.status, "spatialIndex.pickRayWithView");
     return new PickResult(result.out_result);
   }
 
-  public function pickRayWithViewEdges(
-    view:SceneView,
-    originX:Float,
-    originY:Float,
-    originZ:Float,
-    directionX:Float,
-    directionY:Float,
-    directionZ:Float,
-    angularTolerance:Float
-  ):PickResult {
+  public function pickRayWithViewEdges(view:SceneView,
+      originX:Float,
+      originY:Float,
+      originZ:Float,
+      directionX:Float,
+      directionY:Float,
+      directionZ:Float,
+      angularTolerance:Float):PickResult {
     ensureLive();
     var ray = makeRay(originX, originY, originZ, directionX,
-      directionY, directionZ), result = NativeKitSceneRender.nkscene_render_spatial_index_pick_ray_with_view_edges(
-        owner.borrow(),
+      directionY, directionZ),
+      result = NativeKitSceneRender.nkscene_render_spatial_index_pick_ray_with_view_edges(owner.borrow(),
         view.nativeValue(),
         ray,
-        angularTolerance
-      );
+        angularTolerance);
     check(result.status, "spatialIndex.pickRayWithViewEdges");
     return new PickResult(result.out_result);
   }
@@ -177,14 +159,12 @@ class SpatialIndex {
     return result;
   }
 
-  static function makeRay(
-    originX:Float,
-    originY:Float,
-    originZ:Float,
-    directionX:Float,
-    directionY:Float,
-    directionZ:Float
-  ):nkscene_render_ray {
+  static function makeRay(originX:Float,
+      originY:Float,
+      originZ:Float,
+      directionX:Float,
+      directionY:Float,
+      directionZ:Float):nkscene_render_ray {
     var ray = new nkscene_render_ray();
     ray.set_origin(0, originX);
     ray.set_origin(1, originY);

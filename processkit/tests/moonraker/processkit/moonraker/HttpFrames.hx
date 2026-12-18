@@ -7,7 +7,7 @@ import haxe.io.BytesBuffer;
 class HttpRequest {
   /** The `Host` header's authority for a host and port: an IPv6 literal (it has a colon) goes in brackets. */
   public static function authority(host:String,
-    port:Int):String return (host.indexOf(":") >= 0 ? "[" + host + "]" : host) + ":" + port;
+      port:Int):String return (host.indexOf(":") >= 0 ? "[" + host + "]" : host) + ":" + port;
 
   public final method:String;
   public final target:String;
@@ -81,8 +81,7 @@ class HttpFrameStream {
 
   var buffer:Bytes = Bytes.alloc(0);
 
-  public function new() {
-  }
+  public function new() {}
 
   public function feed(bytes:Bytes):Void {
     if (bytes.length == 0) return;

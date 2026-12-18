@@ -33,7 +33,14 @@ class CableChain extends AssumedCatalogComponent {
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.motion.cable-chain", inputs(), v -> new CableChain(v))
-      .numbered(partNumber).procured(_ -> Buy(null, null, null)).requiringInputs(["bendRadius", "innerWidth", "innerHeight"], ["travel", "fillArea"], []));
+      .numbered(partNumber).procured(_ -> Buy(null, null, null)).requiringInputs([
+        "bendRadius",
+        "innerWidth",
+        "innerHeight"
+      ], [
+        "travel",
+        "fillArea"
+      ], []));
   }
   public static function partNumber(v:ComponentValues):String
     return 'CHAIN-ASSUMED-${Dimension.format(v.number("innerWidth"))}x${Dimension.format(v.number("innerHeight"))}-'
@@ -58,16 +65,20 @@ class CableChain extends AssumedCatalogComponent {
   function drawingAt(b:DocumentBuilder, position:Float, detail:ComponentDetail):Feature {
     movingFrame(position);
     var h = n("innerHeight") + 2 * n("wall"), w = n("innerWidth") + 2 * n("wall"), r = n("bendRadius");
-    if (detail == Envelope) return b.label(b.boxBetween(-w / 2, w / 2, -n("travel") / 2, n("travel") / 2 + r + h / 2, -h / 2, 2 * r + h / 2),
+    if (detail == Envelope) return b.label(b.boxBetween(-w / 2, w / 2, -n("travel") / 2, n("travel") / 2 + r + h / 2,
+      -h / 2, 2 * r + h / 2),
       "Travel envelope");
     var delta = position - n("travel") / 2, lower = position / 2;
     function run(width:Float, height:Float):Feature {
-      var section = new Outline(-width / 2, -height / 2).line(width / 2, -height / 2).line(width / 2, height / 2).line(-width / 2, height / 2)
+      var section = new Outline(-width / 2, -height / 2).line(width / 2, -height / 2).line(width / 2,
+        height / 2).line(-width / 2, height / 2)
         .close();
-      var pieces:Array<Feature> = [b.revolve(section.profile(b, new Plane(new Vector(0, lower, 0), Vector.X(), Vector.Y())), new Vector(0, lower, r), Vector.X(),
+      var pieces:Array<Feature> = [b.revolve(section.profile(b,
+        new Plane(new Vector(0, lower, 0), Vector.X(), Vector.Y())), new Vector(0, lower, r), Vector.X(),
         Math.PI)];
       if (lower > 1e-9) pieces.push(section.extruded(b, new Plane(new Vector(0, 0, 0), Vector.X(), Vector.Y()), lower));
-      if (lower - delta > 1e-9) pieces.push(section.extruded(b, new Plane(new Vector(0, lower, 2 * r), Vector.X(), Vector.Y().scale(-1)),
+      if (lower - delta > 1e-9) pieces.push(section.extruded(b,
+        new Plane(new Vector(0, lower, 2 * r), Vector.X(), Vector.Y().scale(-1)),
         lower - delta));
       return b.unionAll(pieces);
     }

@@ -71,7 +71,7 @@ typedef InsertHole = {
 
 class InsertHoleCodec {
   /** Thread-only design rules are absent on plain bores, never unknown on taps. */
-  public static function threadLimits(hole:InsertHole): {minEngagement: Float, minTipGap: Float} {
+  public static function threadLimits(hole:InsertHole):{minEngagement:Float, minTipGap:Float} {
     if (hole.thread == null
       || hole.limits.threaded == null) throw "Threaded hole requires resolved engagement and tip gap: " + hole.id;
     return cast hole.limits.threaded;
@@ -83,8 +83,7 @@ class InsertHoleCodec {
     if (rows.length > 256) throw "Too many insert holes";
     var result:Array<InsertHole> = [], ids = new Map<String, Bool>();
     for (row in rows) {
-      CastingFeatureCodec.fields(
-        row,
+      CastingFeatureCodec.fields(row,
         [
           "id",
           "frame",
@@ -98,8 +97,7 @@ class InsertHoleCodec {
           "counterbore",
           "relief",
           "limits"
-        ]
-      );
+        ]);
       var t:Dynamic = Reflect.field(row, "thread"), cb:Dynamic = Reflect.field(row, "counterbore");
       var thread:Null<InsertThread> = t == null ? null : InsertThreadCodec.snapshot(t);
       var counterbore:Null<InsertCounterbore> = null;
@@ -118,16 +116,15 @@ class InsertHoleCodec {
         extent: cast CastingRecordCodec.string(row, "extent"),
         thread: thread,
         tapDrill: Reflect.field(row, "tapDrill") == null ? null : CastingRecordCodec.number(row, "tapDrill"),
-        clearanceDiameter : CastingRecordCodec.number(row, "clearanceDiameter"),
-        threadDepth : Reflect.field(row, "threadDepth") == null ? null : CastingRecordCodec.number(row, "threadDepth"),
-        counterbore : counterbore,
-        relief : relief(Reflect.field(row, "relief")),
-        limits : limits(Reflect.field(row, "limits"), thread != null)
+        clearanceDiameter: CastingRecordCodec.number(row, "clearanceDiameter"),
+        threadDepth: Reflect.field(row, "threadDepth") == null ? null : CastingRecordCodec.number(row, "threadDepth"),
+        counterbore: counterbore,
+        relief: relief(Reflect.field(row, "relief")),
+        limits: limits(Reflect.field(row, "limits"), thread != null)
       });
     }
     for (h in result) {
-      CastingFeatureCodec.fields(
-        h,
+      CastingFeatureCodec.fields(h,
         [
           "id",
           "frame",
@@ -141,8 +138,7 @@ class InsertHoleCodec {
           "counterbore",
           "relief",
           "limits"
-        ]
-      );
+        ]);
       CastingFeatureCodec.identifier(h.id);
       if (ids.exists(h.id)) throw "Duplicate insert hole";
       ids.set(h.id, true);
@@ -202,10 +198,9 @@ class InsertHoleCodec {
     if (threaded) {
       var rules:Dynamic = Reflect.field(raw, "threaded");
       CastingFeatureCodec.fields(rules, ["minEngagement", "minTipGap"]);
-      var engagement = CastingRecordCodec.number(rules, "minEngagement"), tip = CastingRecordCodec.number(
-        rules,
-        "minTipGap"
-      );
+      var engagement = CastingRecordCodec.number(rules, "minEngagement"),
+        tip = CastingRecordCodec.number(rules,
+          "minTipGap");
       if (engagement <= 0 || tip <= 0) throw "Invalid threaded insert limits";
       result.threaded = {minEngagement: engagement, minTipGap: tip};
     } else if (Reflect.field(raw, "threaded") != null) throw "Plain insert bore cannot carry thread limits";
@@ -223,10 +218,9 @@ class InsertHoleCodec {
         "minBack",
         "minWall",
         "minClearance"
-      ]).indexOf(name) < 0 || seen.exists(name) || value != Reflect.field(
-        name == "minEngagement" || name == "minTipGap" ? result.threaded : result,
-        name
-      )) throw "Inconsistent insert hole limit override: " + name;
+      ]).indexOf(name) < 0 || seen.exists(name)
+        || value != Reflect.field(name == "minEngagement" || name == "minTipGap" ? result.threaded : result,
+        name)) throw "Inconsistent insert hole limit override: " + name;
       seen.set(name, true);
       result.overrides.push({name: name, value: value});
     }

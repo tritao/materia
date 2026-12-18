@@ -71,15 +71,13 @@ class KlipperResonance {
   /** `start` and `end` are capture timestamps after excitation stopped, while motors hold position.
    * Shaping must be disabled during acquisition. The caller supplies this experimental fact; it is not guessed from a sweep.
    * Klipper's PSD CSV may be TEST_RESONANCES or SHAPER_CALIBRATE output (extra shaper columns are ignored). */
-  public static function measure(
-    axis:String,
-    spectrum:String,
-    decay:String,
-    start:Float,
-    end:Float,
-    spectrumPath:String,
-    decayPath:String
-  ):ResonanceMeasurement {
+  public static function measure(axis:String,
+      spectrum:String,
+      decay:String,
+      start:Float,
+      end:Float,
+      spectrumPath:String,
+      decayPath:String):ResonanceMeasurement {
     if (axis != "x" && axis != "y") throw "Belt calibration measures Cartesian x or y";
     if (!Math.isFinite(start)
       || !Math.isFinite(end) || end <= start) throw "Free-decay interval must be finite and ordered";
@@ -90,7 +88,8 @@ class KlipperResonance {
     var samples = [for (row in raw.rows) if (row[0] >= start && row[0] <= end) row];
     if (samples.length < 40) throw "Free decay needs at least forty samples";
     var origin = samples[0][0],
-      duration = samples[samples.length - 1][0] - origin, dt = duration / (samples.length - 1);
+      duration = samples[samples.length - 1][0] - origin,
+      dt = duration / (samples.length - 1);
     for (i in 1...samples.length) if (Math.abs((samples[i][0] - samples[i - 1][0]) / dt - 1)
       > 0.02) throw "Free-decay sample clock is irregular or has gaps";
     var centre = 0.0, scale = 0.0;
@@ -122,8 +121,7 @@ class KlipperResonance {
       var basis = [for (row in samples) {
         var time = row[0] - origin, envelope = Math.exp(-alpha * time);
         [envelope * Math.cos(omegaD * time), envelope * Math.sin(omegaD * time), 1.0];
-      }
-      ];
+      }];
       var wave = solve(basis, y), squared = 0.0;
       for (i in 0...y.length) {
         var predicted = 0.0;
@@ -165,7 +163,8 @@ class KlipperResonance {
     }
     var omega = 2 * Math.PI * frequency, omegaD = omega * Math.sqrt(1 - damping * damping);
     if (duration * omegaD / (2 * Math.PI) < 4 || omegaD * dt > Math.PI / 4 || damping * omega * duration
-      < 0.4) throw "Free decay needs four resolved cycles, eight samples per cycle and an identifiable amplitude decrease";
+      < 0.4)
+      throw "Free decay needs four resolved cycles, eight samples per cycle and an identifiable amplitude decrease";
     if (!(error <= 0.05)) throw 'Free decay is not explained by one mode (relative RMS $error)';
     return {
       axis: axis,

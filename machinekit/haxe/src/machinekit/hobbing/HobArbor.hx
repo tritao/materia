@@ -26,15 +26,19 @@ class HobArbor extends MachineComponent {
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.hobbing.hob-arbor", parameters(), v -> new HobArbor(v))
-      .numbered(_ -> "HOB-ARBOR-BT30").procured(_ -> Make("turning and grinding")).requiringInputs(["outside", "bore", "height", "hobSeatLength", "supportDiameter"]));
+      .numbered(_ -> "HOB-ARBOR-BT30").procured(_ -> Make("turning and grinding")).requiringInputs([
+        "outside",
+        "bore",
+        "height",
+        "hobSeatLength",
+        "supportDiameter"
+      ]));
   }
-  public static function catalog():machinekit.catalog.Catalog<ComponentValues
-    > return EngineeringMetadata.assumedCatalog(
-      "BT30 hob arbor",
-      "HOB-ARBOR-BT30",
-      parameters(),
-      "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)"
-    );
+  public static function catalog():machinekit.catalog
+    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("BT30 hob arbor",
+    "HOB-ARBOR-BT30",
+    parameters(),
+    "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
     super("HOB-ARBOR-BT30", "BT30 hob arbor (reference envelope)", "steel", false, v);
@@ -46,7 +50,11 @@ class HobArbor extends MachineComponent {
     addFacet(new EngineeringMetadata(v));
     addFacet(ManufacturingRoute.turned(2, "tight", [
       {name: "BT30 taper, AT3; gauge diameter 31.75, 7/24 (grind)", tolerance: 0.002, roughnessRa: 0.2},
-      {name: "hob seat and D15 journal; D20 shoulder, fillet <=0.2; M15x1 at rear (grind)", tolerance: 0.002, roughnessRa: 0.2},
+      {
+        name: "hob seat and D15 journal; D20 shoulder, fillet <=0.2; M15x1 at rear (grind)",
+        tolerance: 0.002,
+        roughnessRa: 0.2
+      },
       {name: "hob shoulder perpendicular to taper; M16x1 nut thread beyond seat", tolerance: 0.002, roughnessRa: 0.4},
       {name: "integral face key 5 wide x 3 radial x 2 axial (mill at second setup)", tolerance: 0.02, roughnessRa: 1.6}
     ]));
@@ -64,7 +72,8 @@ class HobArbor extends MachineComponent {
       > parameterNumber("height") - parameterNumber("supportLength")) throw "hob seat exceeds usable arbor span";
     addConnector("hobCentre", Axis, AssemblyFrames.axial(0, 0, centre));
     if (hobStart() <= Bt30SpindleData.HOLDER_GAP + Bt30SpindleData.HOLDER_LENGTH
-      || hobEnd() + 8 > parameterNumber("height") - parameterNumber("supportLength")) throw "BT30 arbor shoulder or retaining nut leaves no usable span";
+      || hobEnd() + 8 > parameterNumber("height") - parameterNumber("supportLength"))
+      throw "BT30 arbor shoulder or retaining nut leaves no usable span";
     addConnector("support", Axis, AssemblyFrames.axial(0, 0, parameterNumber("height")));
   }
   public function interfaceName():String return "BT30";
@@ -75,7 +84,8 @@ class HobArbor extends MachineComponent {
 
 
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var length = parameterNumber("supportLength"), height = parameterNumber("height"), start = hobStart();
     var holderEnd = Bt30SpindleData.HOLDER_GAP + Bt30SpindleData.HOLDER_LENGTH;
     var sections:Array<cadkit.parametric.Feature> = [
@@ -92,7 +102,9 @@ class HobArbor extends MachineComponent {
       sections.push(b.label(b.cylinderZ(10, height - length - 5, height - length), "Support neck"));
       sections.push(b.label(b.cylinderZ(parameterNumber("supportDiameter") / 2, height - length, height), "Support"));
     }
-    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(6, -Bt30SpindleData.TAPER_LENGTH - 0.1, -Bt30SpindleData.TAPER_LENGTH + 20)], labels = ["Stud bore"];
+    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(6, -Bt30SpindleData.TAPER_LENGTH - 0.1,
+      -Bt30SpindleData.TAPER_LENGTH + 20)],
+      labels = ["Stud bore"];
     // MAS drive-key slots: 16.1 wide, floor 16.3 from axis. Axial
     // engagement depth is an assumed envelope matched to the bought dogs.
     for (k => side in [-1, 1]) {

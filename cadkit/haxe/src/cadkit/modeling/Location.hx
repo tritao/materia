@@ -39,11 +39,9 @@ class Location {
   }
 
   public function compose(child:Location):Location {
-    return new Location(new Plane(
-      plane.toWorld(child.plane.origin),
+    return new Location(new Plane(plane.toWorld(child.plane.origin),
       direction(child.plane.xDirection),
-      direction(child.plane.normal)
-    ));
+      direction(child.plane.normal)));
   }
 
   public function inverse():Location {
@@ -51,25 +49,19 @@ class Location {
     var y = plane.yDirection;
     var z = plane.normal;
     var o = plane.origin;
-    return new Location(new Plane(
-      new Vector(-o.dot(x), -o.dot(y), -o.dot(z)),
+    return new Location(new Plane(new Vector(-o.dot(x), -o.dot(y), -o.dot(z)),
       new Vector(x.x, y.x, z.x),
-      new Vector(x.z, y.z, z.z)
-    ));
+      new Vector(x.z, y.z, z.z)));
   }
 
   public function applyOperation(shape:Shape):Operation {
-    return new Operation(
-      CadKit.shapePlaceOperationChecked(
-        shape.borrowHandle(),
-        plane.origin.native(),
-        plane.xDirection.native(),
-        plane.normal.native()
-      ),
+    return new Operation(CadKit.shapePlaceOperationChecked(shape.borrowHandle(),
+      plane.origin.native(),
+      plane.xDirection.native(),
+      plane.normal.native()),
       [shape],
       ShapeKey.op("place-op", placeParams(), [shape]),
-      "place"
-    );
+      "place");
   }
 
   /** The placement as key text: exact bits of the plane the shape is carried to. */
@@ -90,12 +82,10 @@ class Location {
         throw error;
       }
     }
-    var result = Shape.fromOwnedHandle(CadKit.shapePlaceChecked(
-      shape.borrowHandle(),
+    var result = Shape.fromOwnedHandle(CadKit.shapePlaceChecked(shape.borrowHandle(),
       plane.origin.native(),
       plane.xDirection.native(),
-      plane.normal.native()
-    ));
+      plane.normal.native()));
     var key = ShapeKey.op("place", placeParams(), [shape]);
     result.key = key;
     result.gap = key == null ? ShapeKey.gapOf("place", [shape]) : null;

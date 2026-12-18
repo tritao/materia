@@ -32,29 +32,24 @@ class ToolpathTestSupport extends MotionKitTestSupport {
     return lowered.program;
   }
 
-  public static function compileCnc(
-    binding:ToolpathMotionBinding,
-    cnc:MotionCncRig,
-    source:String,
-    joints:Array<Float>,
-    planId:Int64
-  ):motionkit.robot.CompiledProgram {
+  public static function compileCnc(binding:ToolpathMotionBinding,
+      cnc:MotionCncRig,
+      source:String,
+      joints:Array<Float>,
+      planId:Int64):motionkit.robot.CompiledProgram {
     var parsed = CncCompiler.compileDetailed(source, cnc.controller, cnc.start, cnc.binding.travel);
     for (diagnostic in parsed.diagnostics) if (diagnostic.severity
       == cnckit.CncDiagnostic.CncSeverity.Error) throw diagnostic.toString();
     return binding.compile(parsed.program, joints, planId);
   }
   public function cncTrial(virtualDevice:Bool, ?linkLoss:Bool = false):Array<Float> {
-    var blueprint = MachineKitRobotCompiler.compileGantry(
-      new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
+    var blueprint = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
+      .Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
       0.01,
-      0.04
-    );
+      0.04);
     for (channel in ["spindle.speed",
-      "spindle.direction"]) blueprint.runtime.channels.push(new ProcessChannelDeclaration(
-        channel,
-        ProcessEventValue.Analog(0.0)
-      ));
+      "spindle.direction"]) blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
+      ProcessEventValue.Analog(0.0)));
     var options:Null<VirtualDeviceOptions> = null;
     var wired:Null<DeviceBinding> = null;
     if (virtualDevice) {
@@ -70,11 +65,9 @@ class ToolpathTestSupport extends MotionKitTestSupport {
         if (drives.length != 1) throw "CNC switch needs one physical drive side: " + contact.id;
         inputs.push(new robotkit.device.DeviceInput(inputs.length, contact.id, drives[0].id, false));
       }
-      wired = DeviceBinding.bind(
-        blueprint.model,
+      wired = DeviceBinding.bind(blueprint.model,
         new DeviceLayout(DeviceLayout.forActuators(blueprint.model, 2).channels, inputs),
-        options.stepTickHz
-      );
+        options.stepTickHz);
       options.actuators = wired.virtualActuators();
       options.inputs = wired.virtualInputs();
     }
@@ -82,13 +75,11 @@ class ToolpathTestSupport extends MotionKitTestSupport {
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint.runtime, null, options);
     if (virtualDevice) for (tick in 1...21) simulationHarness.step(Int64.ofInt(tick));
-    var robot = new SimulatedRobot(
-      "cnc-gantry",
+    var robot = new SimulatedRobot("cnc-gantry",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
-      [for (joint in blueprint.model.joints) joint.name]
-    );
+      [for (joint in blueprint.model.joints) joint.name]);
     if (virtualDevice) {
       var sides = robotkit.device.DeviceHomingSides.install(runtime, blueprint.runtime, cast wired, 0.01);
       var homing = new motionkit.robot.MotionSystem(robot, blueprint);
@@ -105,29 +96,23 @@ class ToolpathTestSupport extends MotionKitTestSupport {
         var index = -1;
         for (jointIndex in 0...blueprint.model.joints.length) if (blueprint.model.joints[jointIndex].id
           == axis.id) index = jointIndex;
-        check(
-          index >= 0 && homed[index] >= axis.lowerLimit && homed[index] <= axis.upperLimit,
-          'CNC home on ${axis.id} stays within its soft travel: ${index < 0 ? "missing axis" : homed[index]}'
-        );
+        check(index >= 0 && homed[index] >= axis.lowerLimit && homed[index] <= axis.upperLimit,
+          'CNC home on ${axis.id} stays within its soft travel: ${index < 0 ? "missing axis" : homed[index]}');
       }
     } else homeGantryFixture(blueprint, runtime, simulationHarness, robot);
     var cnc = new MotionCncRig("work", "x", "y", "z", 0.01, null, 0.001);
     var state = runtime.snapshot();
     var binding = new ToolpathMotionBinding(cnc.binding, blueprint, state.modelRevision, state.calibrationRevision);
     var program = cncProgram(cnc, "G21 G90 G17\nS12000 M3\nG0 X10 Y10\nF600 G3 X20 Y20 I0 J10\nM5\nM2\n");
-    var motion = new ManipulatorMotion(
-      robot,
+    var motion = new ManipulatorMotion(robot,
       binding.compiler,
       function(channel) return channel == "spindle.at_speed" ? EventValue.Digital(true) : null,
-      function() return runtime.pollEvents()
-    );
+      function() return runtime.pollEvents());
     motion.run(program);
     var afterHome = robot.snapshot();
-    check(
-      motion.running,
+    check(motion.running,
       'CNC program starts: ${motion.failure}; observed=${afterHome.positions.toArray()}, '
-      + 'setpoints=${afterHome.setpointPositions.toArray()}'
-    );
+      + 'setpoints=${afterHome.setpointPositions.toArray()}');
     var trace:Array<Float> = [];
     var holdIssued = false, holdTicks = 0, linkCut = false;
     for (tick in 0...3000) {
@@ -140,14 +125,11 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       var lineError = Math.sqrt((q[0]
         - projection * 0.01) * (q[0] - projection * 0.01) + (q[1] - projection * 0.01) * (q[1] - projection * 0.01));
       var radius = Math.sqrt((q[0] - 0.01) * (q[0] - 0.01) + (q[1] - 0.02) * (q[1] - 0.02));
-      var arcError = q[0] >= 0.01 && q[1] <= 0.02 ? Math.abs(radius - 0.01) : Math.min(
-        Math.sqrt((q[0] - 0.01) * (q[0] - 0.01) + (q[1] - 0.01) * (q[1] - 0.01)),
-        Math.sqrt((q[0] - 0.02) * (q[0] - 0.02) + (q[1] - 0.02) * (q[1] - 0.02))
-      );
-      check(
-        Math.min(lineError, arcError) <= cnc.binding.positionTolerance + 1e-5,
-        "CNC recorded position stays on the authored rapid or arc"
-      );
+      var arcError = q[0] >= 0.01 && q[1] <= 0.02
+        ? Math.abs(radius - 0.01) : Math.min(Math.sqrt((q[0] - 0.01) * (q[0] - 0.01) + (q[1] - 0.01) * (q[1] - 0.01)),
+        Math.sqrt((q[0] - 0.02) * (q[0] - 0.02) + (q[1] - 0.02) * (q[1] - 0.02)));
+      check(Math.min(lineError, arcError) <= cnc.binding.positionTolerance + 1e-5,
+        "CNC recorded position stays on the authored rapid or arc");
       if (!holdIssued && !linkCut && q[0] > 0.0105 && q[1] > 0.0101) {
         if (linkLoss) {
           simulation.cutVirtualDeviceLink(0, true);
@@ -179,10 +161,8 @@ class ToolpathTestSupport extends MotionKitTestSupport {
         if (quiet >= 20) break;
       }
       check(quiet >= 20, "CNC link loss reaches a controlled stop");
-      check(
-        previous[0] <= 0.02 + cnc.binding.positionTolerance && previous[1] <= 0.02 + cnc.binding.positionTolerance,
-        "CNC link-loss stop stays within the programmed axis bounds"
-      );
+      check(previous[0] <= 0.02 + cnc.binding.positionTolerance && previous[1] <= 0.02 + cnc.binding.positionTolerance,
+        "CNC link-loss stop stays within the programmed axis bounds");
       simulationHarness.dispose();
       return trace;
     }
@@ -197,15 +177,13 @@ class ToolpathTestSupport extends MotionKitTestSupport {
         value == 12000.0;
       case _:
         false;
-    }
-    ), "CNC spindle start fires");
+    }), "CNC spindle start fires");
     check(Lambda.exists(events, function(event) return event.channel == "spindle.speed" && switch event.value {
       case ProcessEventValue.Analog(value):
         value == 0.0;
       case _:
         false;
-    }
-    ), "CNC spindle stop fires");
+    }), "CNC spindle stop fires");
     simulationHarness.dispose();
     return trace;
   }

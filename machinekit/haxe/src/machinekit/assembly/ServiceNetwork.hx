@@ -21,8 +21,7 @@ class ServiceNetwork {
   public final connections:Array<PortConnectionRecord> = [];
   public final exposures:Array<PortExposureRecord> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   public static function requirePort(flat:FlatAssembly, reference:PortRef):ComponentPort {
     var component = flat.member(reference.instanceId);
@@ -41,29 +40,22 @@ class ServiceNetwork {
       var first = requirePort(flat, from), second = requirePort(flat, to);
       var fromKey = portKey(from), toKey = portKey(to);
       if (fromKey == toKey) result.error("port.self-connection", id, 'Port connection "$id" joins a port to itself');
-      if (connected.exists(fromKey) || connected.exists(toKey)) result.error(
-        "port.reused",
+      if (connected.exists(fromKey) || connected.exists(toKey)) result.error("port.reused",
         id,
-        'Port connection "$id" uses a port more than once'
-      );
+        'Port connection "$id" uses a port more than once');
       connected.set(fromKey, true);
       connected.set(toKey, true);
-      if (first.kind != second.kind) result.error(
-        "port.kind-mismatch",
+      if (first.kind != second.kind) result.error("port.kind-mismatch",
         id,
-        'Port connection "$id" has mismatched kinds'
-      );
+        'Port connection "$id" has mismatched kinds');
       if ((first.role == Supply
-        && second.role == Supply) || (first.role == Consumer && second.role == Consumer)) result.error(
-          "port.role-mismatch",
-          id,
-          'Port connection "$id" has incompatible roles'
-        );
-      if (!PortInterfaces.compatible(first.iface, second.iface)) result.error(
-        "port.interface-mismatch",
+        && second.role == Supply)
+        || (first.role == Consumer && second.role == Consumer)) result.error("port.role-mismatch",
         id,
-        'Port connection "$id" has mismatched interfaces: ${Std.string(first.iface)} and ${Std.string(second.iface)}'
-      );
+        'Port connection "$id" has incompatible roles');
+      if (!PortInterfaces.compatible(first.iface, second.iface)) result.error("port.interface-mismatch",
+        id,
+        'Port connection "$id" has mismatched interfaces: ${Std.string(first.iface)} and ${Std.string(second.iface)}');
     }
     if (required) for (member in flat.members) for (port in member.component.ports()) if (port.required
       && port.role == Consumer) {
@@ -74,20 +66,16 @@ class ServiceNetwork {
           var found = trace(flat, reference);
           if (!found.supplied) result.error("port.unsupplied", subject, unsuppliedMessage(found.chain));
         } catch (error:String) result.error("port.service-cycle", subject, error);
-      } else if (!isExposed(flat, member.id, port.name)) result.error(
-        "port.required-unconnected",
+      } else if (!isExposed(flat, member.id, port.name)) result.error("port.required-unconnected",
         subject,
-        'Required consumer port "$subject" is unconnected'
-      );
+        'Required consumer port "$subject" is unconnected');
     }
   }
 
   /** Follow a service upstream through connections, bridges and a single-input converter. */
-  public static function trace(
-    flat:FlatAssembly,
-    start:PortRef,
-    ?stopAt:(machinekit.component.MachineComponent, ComponentPort) -> Bool
-  ):ServiceTrace {
+  public static function trace(flat:FlatAssembly,
+      start:PortRef,
+      ?stopAt:(machinekit.component.MachineComponent, ComponentPort) -> Bool):ServiceTrace {
     var current = start;
     var seen:Map<String, Bool> = [];
     var chain:Array<String> = [];
@@ -106,18 +94,13 @@ class ServiceNetwork {
       };
       var previous:Array<PortRef> = [];
       for (connection in flat.connections) if (connection.toInstance == current.instanceId
-        && connection.toPort == current.portName) previous.push(portRef(
-          connection.fromInstance,
-          connection.fromPort
-        ));
-      for (bridge in component.bridges()) if (bridge.to == current.portName) previous.push(portRef(
-        current.instanceId,
-        bridge.from
-      ));
-      for (conversion in component.conversions()) if (conversion.to == current.portName) previous.push(portRef(
-        current.instanceId,
-        conversion.from
-      ));
+        && connection.toPort == current.portName) previous.push(portRef(connection.fromInstance,
+        connection.fromPort));
+      for (bridge in component.bridges()) if (bridge.to == current.portName) previous.push(portRef(current.instanceId,
+        bridge.from));
+      for (conversion in component.conversions()) if (conversion.to == current.portName)
+        previous.push(portRef(current.instanceId,
+        conversion.from));
       if (previous.length == 0) {
         if (currentPort.role == Supply) return {port: current, external: false, supplied: true, chain: chain};
         if (isExposed(flat, current.instanceId, current.portName)) return {
@@ -133,8 +116,7 @@ class ServiceNetwork {
     }
   }
 
-  public static function unsuppliedMessage(chain:Array<String
-    >):String return 'Service chain ${chain.join(" ← ")} is not supplied';
+  public static function unsuppliedMessage(chain:Array<String>):String return 'Service chain ${chain.join(" ← ")} is not supplied';
 
   static function isExposed(flat:FlatAssembly, instanceId:String, portName:String):Bool {
     for (entry in flat.portExposures) if (entry.instanceId == instanceId && entry.portName == portName) return true;

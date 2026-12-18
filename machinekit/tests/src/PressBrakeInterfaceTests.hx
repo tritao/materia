@@ -14,15 +14,11 @@ class PressBrakeInterfaceTests {
     if (!value) throw message;
   }
   static function fresh():PressBrakeInterface return new PressBrakeInterface(0.05);
-  static function tick(fsm:PressBrakeInterface, image:PressImage):PressBrakeOutputs return fsm.update(
-    image.sample(),
-    0.01
-  );
+  static function tick(fsm:PressBrakeInterface, image:PressImage):PressBrakeOutputs return fsm.update(image.sample(),
+    0.01);
   static function fault(output:PressBrakeOutputs, expected:PressBrakeAlarm, message:String):Void {
-    check(
-      output.alarm == expected && output.phase == Fault && output.command == Hold && !output.ready,
-      message + ': ${output.alarm}'
-    );
+    check(output.alarm == expected && output.phase == Fault && output.command == Hold && !output.ready,
+      message + ': ${output.alarm}');
   }
   static function clamp(fsm:PressBrakeInterface, image:PressImage, only:Bool = false):PressBrakeOutputs {
     image.requestStroke = !only;
@@ -34,10 +30,8 @@ class PressBrakeInterfaceTests {
     image.decompressed = false;
     image.ramPositionMm = 78.5;
     output = tick(fsm, image);
-    check(
-      output.clamping && output.retractBackgauge && output.command == Hold,
-      "measured pinch point holds while requesting backgauge withdrawal"
-    );
+    check(output.clamping && output.retractBackgauge && output.command == Hold,
+      "measured pinch point holds while requesting backgauge withdrawal");
     return output;
   }
   static function bottom(fsm:PressBrakeInterface, image:PressImage):PressBrakeOutputs {
@@ -49,10 +43,8 @@ class PressBrakeInterfaceTests {
     image.fingerRight = false;
     image.holding = false;
     output = tick(fsm, image);
-    check(
-      output.command == CloseToDepth && output.phase == Working,
-      "working stroke waits for measured gauge withdrawal"
-    );
+    check(output.command == CloseToDepth && output.phase == Working,
+      "working stroke waits for measured gauge withdrawal");
     image.atClamp = false;
     image.atBottom = true;
     image.ramPositionMm = 83;
@@ -70,10 +62,8 @@ class PressBrakeInterfaceTests {
     assertions = 0;
     var image = new PressImage(), fsm = fresh();
     var output = tick(fsm, image);
-    check(
-      output.ready && output.atTop && output.backgaugeInPosition && output.ramPositionMm == 0,
-      "idle publishes the complete observed image"
-    );
+    check(output.ready && output.atTop && output.backgaugeInPosition && output.ramPositionMm == 0,
+      "idle publishes the complete observed image");
     for (condition in 0...9) {
       image = new PressImage();
       fsm = fresh();
@@ -149,10 +139,8 @@ class PressBrakeInterfaceTests {
     check(output.phase == Decompressing && output.command == Decompress, "open first requests decompression");
     image.decompressed = true;
     output = tick(fsm, image);
-    check(
-      output.phase == Opening && output.command == Open && output.retractBackgauge,
-      "observed decompression permits opening"
-    );
+    check(output.phase == Opening && output.command == Open && output.retractBackgauge,
+      "observed decompression permits opening");
     image.atBottom = false;
     image.atTop = true;
     output = tick(fsm, image);
@@ -337,10 +325,8 @@ class PressBrakeInterfaceTests {
     fsm = fresh();
     image.programStep = 1;
     output = tick(fsm, image);
-    check(
-      output.phase == Positioning && !output.ready && output.command == Hold,
-      "program selection waits for the positioned step without moving the ram"
-    );
+    check(output.phase == Positioning && !output.ready && output.command == Hold,
+      "program selection waits for the positioned step without moving the ram");
     image.configuredStep = 1;
     image.axesInPosition = false;
     output = tick(fsm, image);
@@ -414,10 +400,8 @@ private class PressImage {
   public var atBottom = false;
   public var decompressed = true;
   public var ramPositionMm = 0.0;
-  public function new() {
-  }
-  public function sample():PressBrakeInput return new PressBrakeInput(
-    requestStroke,
+  public function new() {}
+  public function sample():PressBrakeInput return new PressBrakeInput(requestStroke,
     requestClampOnly,
     requestOpen,
     programStep,
@@ -435,6 +419,5 @@ private class PressImage {
     atClamp,
     atBottom,
     decompressed,
-    ramPositionMm
-  );
+    ramPositionMm);
 }

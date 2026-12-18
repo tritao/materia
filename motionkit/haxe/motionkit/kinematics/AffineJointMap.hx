@@ -26,5 +26,6 @@ class AffineJointMap {
 
   /** The rate of joint `joint` for a tool velocity. */
   public function rate(joint:Int,
-    vx:Float, vy:Float, vz:Float):Float return columns[0][joint] * vx + columns[1][joint] * vy + columns[2][joint] * vz;
+      vx:Float, vy:Float,
+      vz:Float):Float return columns[0][joint] * vx + columns[1][joint] * vy + columns[2][joint] * vz;
 }

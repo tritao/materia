@@ -66,111 +66,84 @@ class HobbingGearReport implements Stateful<HobbingReportState> {
     for (group in groups) warningCount += group.length;
     var rows:Array<Keyed> = [];
     rows.push(text("heading", "HOBBING · GEAR REPORT", tokens.textSecondary));
-    rows.push(text("status", data.telemetry.status, data.telemetry.failure == null ? tokens.textPrimary : tokens.danger));
+    rows.push(text("status", data.telemetry.status,
+      data.telemetry.failure == null ? tokens.textPrimary : tokens.danger));
     if (data.telemetry.failure != null) rows.push(text("failure", data.telemetry.failure, tokens.danger));
     var summary:Array<Keyed> = [
       text("cycle", 'Cycle  ${n(data.telemetry.seconds)} s', tokens.textPrimary),
       text("sync", 'Sync error  ${n(data.telemetry.syncArcsec)} arcsec', tokens.textPrimary),
-      text("contacts", 'Fixture contacts  ${data.telemetry.contacts}', data.telemetry.contacts > 0 ? tokens.danger : tokens.textPrimary),
-      text(
-        "load",
+      text("contacts", 'Fixture contacts  ${data.telemetry.contacts}',
+        data.telemetry.contacts > 0 ? tokens.danger : tokens.textPrimary),
+      text("load",
         'Estimated cutting load  ${Math.round(data.telemetry.cutting)} N · ${Math.round(data.telemetry.power)} W',
-        tokens.textSecondary
-      )
+        tokens.textSecondary)
     ];
     rows.push(new Keyed("summary", new Column(summary, card(tokens))));
-    rows.push(new Keyed(
-      "quality",
-      new Column(
-        [
-          text("qualification", data.quality(), tokens.textPrimary),
-          text(
-            "reason",
-            data.measurement == null ? (data.telemetry.inspectionFailure != null ? data.telemetry.inspectionFailure
-      : data.telemetry.complete ? "No inspection traces available." : "Profile and lead inspection runs when the cycle finishes.")
-      : '$warningCount inspection warnings · qualification depends on sampling, coverage and assessment scope.',
-      tokens.textSecondary
-    )
-    ],
-      card(tokens)
-    )
-    ));
+    rows.push(new Keyed("quality",
+      new Column([
+        text("qualification", data.quality(), tokens.textPrimary),
+        text("reason",
+          data.measurement == null ? (data.telemetry.inspectionFailure != null ? data.telemetry.inspectionFailure
+          : data.telemetry.complete
+          ? "No inspection traces available." : "Profile and lead inspection runs when the cycle finishes.")
+          : '$warningCount inspection warnings · qualification depends on sampling, coverage and assessment scope.',
+          tokens.textSecondary)
+      ],
+      card(tokens))));
     var measured = data.measurement;
     if (measured != null) {
       var plots = [
-        new Keyed(
-          "profile",
-          plot("Profile", "Roll [mm]", measured.profiles, tokens)
-        ),
-        new Keyed(
-          "lead",
-          plot("Lead", "Axial position [mm]", measured.helices, tokens)
-        )
+        new Keyed("profile",
+          plot("Profile", "Roll [mm]", measured.profiles, tokens)),
+        new Keyed("lead",
+          plot("Lead", "Axial position [mm]", measured.helices, tokens))
       ];
       var plotsStyle = flow();
       plotsStyle.childGap = 12;
-      rows.push(new Keyed(
-        "plots",
-        state.wide ? new Row(plots, plotsStyle) : new Column(plots, plotsStyle)
-      ));
-      rows.push(text(
-        "warning-count",
+      rows.push(new Keyed("plots",
+        state.wide ? new Row(plots, plotsStyle) : new Column(plots, plotsStyle)));
+      rows.push(text("warning-count",
         warningCount == 0 ? "No inspection warnings" : '$warningCount inspection warnings',
-        tokens.textSecondary
-      ));
+        tokens.textSecondary));
       for (name in ["Sampling", "Coverage", "Assessment"]) {
         var warnings:Array<String> = groups.get(name);
-        if (warnings.length > 0) disclosure(
-          state,
+        if (warnings.length > 0) disclosure(state,
           rows,
           name,
           '$name (${warnings.length})',
           [for (i in 0...warnings.length) text('warning-$i', "• " + warnings[i], tokens.textPrimary)],
-          tokens
-        );
+          tokens);
       }
     }
-    disclosure(
-      state,
+    disclosure(state,
       rows,
       "loads",
       "Load assumptions · estimated",
       [
-        text(
-          "forces",
+        text("forces",
           '${Math.round(data.telemetry.cutting)} N cutting · ${Math.round(data.telemetry.radial)} N radial · ${Math.round(data.telemetry.power)} W',
-          tokens.textPrimary
-        ),
-        text(
-          "torques",
+          tokens.textPrimary),
+        text("torques",
           'B torque ${n(data.telemetry.hobTorque)} Nm · C torque bound ${n(data.telemetry.tableTorque)} Nm',
-          tokens.textPrimary
-        ),
+          tokens.textPrimary),
         text("basis",
-      data.telemetry.materialBasis, tokens.textSecondary),
-      text(
-        "limits",
-        "Kienzle window estimates; effective edge width 1 mm assumed. Overlap summed; instantaneous peaks unresolved. Requires cutting-test calibration at the stated hardness.",
-        tokens.textSecondary
-      )
-    ],
-      tokens
-    );
-    disclosure(
-      state,
+          data.telemetry.materialBasis, tokens.textSecondary),
+        text("limits",
+          "Kienzle window estimates; effective edge width 1 mm assumed. Overlap summed; instantaneous peaks unresolved. Requires cutting-test calibration at the stated hardness.",
+          tokens.textSecondary)
+      ],
+      tokens);
+    disclosure(state,
       rows,
       "run-details",
       "Run details",
       [
         text("windows", '${data.telemetry.windows} gash windows · ${data.telemetry.poses} poses', tokens.textPrimary),
-        text(
-          "memory",
+        text("memory",
           'Peak ${data.telemetry.buffered} buffered samples · ${data.telemetry.stockKiB} KiB retained stock and force data',
-          tokens.textSecondary
-        )
+          tokens.textSecondary)
       ],
-      tokens
-    );
+      tokens);
     if (measured != null) samples(context, state, rows, tokens);
     var content = flow();
     content.padding = new Insets(12, 12, 28, 12);
@@ -186,68 +159,54 @@ class HobbingGearReport implements Stateful<HobbingReportState> {
     }).modify(new ScrollView(new Column(rows, content), viewport)).build(context);
   }
 
-  function disclosure(
-    state:HobbingReportState,
-    rows:Array<Keyed>,
-    id:String,
-    label:String,
-    children:Array<Keyed>,
-    tokens:ThemeTokens
-  ):Void {
+  function disclosure(state:HobbingReportState,
+      rows:Array<Keyed>,
+      id:String,
+      label:String,
+      children:Array<Keyed>,
+      tokens:ThemeTokens):Void {
     var expanded = state.isExpanded(id);
-    var toggle = new ReportDisclosure(
-      label,
+    var toggle = new ReportDisclosure(label,
       expanded,
       flow(),
-      () -> state.toggle(id)
-    );
+      () -> state.toggle(id));
     rows.push(new Keyed("toggle-" + id, toggle));
     if (expanded) rows.push(new Keyed("details-" + id, new Column(children, card(tokens))));
   }
 
   function samples(context:BuildContext, state:HobbingReportState, rows:Array<Keyed>, tokens:ThemeTokens):Void {
-    rows.push(new Keyed(
-      "toggle-samples",
-      new ReportDisclosure(
-        "Raw samples",
-        state.samplesExpanded,
-        flow(),
-        () -> state.samplesExpanded = !state.samplesExpanded
-      )
-    ));
+    rows.push(new Keyed("toggle-samples",
+      new ReportDisclosure("Raw samples",
+      state.samplesExpanded,
+      flow(),
+      () -> state.samplesExpanded = !state.samplesExpanded)));
     if (!state.samplesExpanded) return;
     var children:Array<Keyed> = [];
     children.push(new Keyed("copy", new Button(state.copied ? "Copied CSV" : "Copy all samples as CSV",
-      flow(), () -> {context.clipboard.writeText(data.csv());
-    state.copied = true;
-    })));
-    children.push(text(
-      "scope",
+      flow(), () -> {
+        context.clipboard.writeText(data.csv());
+        state.copied = true;
+      })));
+    children.push(text("scope",
       "Preview: first tooth, both flanks. CSV includes all inspected teeth. Positions in mm; deviations in µm.",
-      tokens.textSecondary
-    ));
+      tokens.textSecondary));
     var measured = data.measurement;
     if (measured == null) return;
     var records:Array<{kind:String, trace:GearTrace, index:Int}> = [];
-    for (kind in ["Profile", "Lead"]) for (trace in (kind == "Profile" ? measured.profiles : measured.helices).slice(
-      0,
-      2
-    )) for (i in 0...trace.x.length) records.push({
-      kind : kind,
-      trace : trace,
-      index : i
-    });
+    for (kind in ["Profile", "Lead"]) for (trace in (kind == "Profile" ? measured.profiles : measured.helices).slice(0,
+      2)) for (i in 0...trace.x.length) records.push({
+        kind: kind,
+        trace: trace,
+        index: i
+      });
     var pages = Std.int(Math.max(1,
-      Math.ceil(records.length / 24))), current = Std.int(Math.min(state.page, pages - 1));
-    children.push(text(
-      "page-label",
+      Math.ceil(records.length / 24))),
+      current = Std.int(Math.min(state.page, pages - 1));
+    children.push(text("page-label",
       'Page ${current+1} / $pages · ${records.length} preview samples',
-      tokens.textSecondary
-    ));
-    children.push(new Keyed(
-      "table-header",
-      sampleRow(["x [mm]", "Raw [µm]", "Filtered [µm]"], tokens.textSecondary)
-    ));
+      tokens.textSecondary));
+    children.push(new Keyed("table-header",
+      sampleRow(["x [mm]", "Raw [µm]", "Filtered [µm]"], tokens.textSecondary)));
     var lastTrace = "";
     for (r in records.slice(current * 24, (current + 1) * 24)) {
       var t = r.trace, i = r.index, traceLabel = '${r.kind} · tooth ${t.tooth} · flank ${t.flank}';
@@ -255,19 +214,13 @@ class HobbingGearReport implements Stateful<HobbingReportState> {
         children.push(text('trace-${r.kind}-${t.tooth}-${t.flank}', traceLabel, flankColor(t.flank, tokens)));
         lastTrace = traceLabel;
       }
-      children.push(new Keyed(
-        'sample-${r.kind}-${t.tooth}-${t.flank}-$i',
-        sampleRow([n(t.x[i]), n(t.raw[i]), n(t.filtered[i])], tokens.textPrimary)
-      ));
+      children.push(new Keyed('sample-${r.kind}-${t.tooth}-${t.flank}-$i',
+        sampleRow([n(t.x[i]), n(t.raw[i]), n(t.filtered[i])], tokens.textPrimary)));
     }
-    var previous = new Button("Previous", null, () -> state.page = current - 1, current > 0
-    );
-    var next = new Button("Next", null, () -> state.page = current + 1, current < pages - 1
-    );
-    children.push(new Keyed(
-      "pagination",
-      new Row([new Keyed("previous", previous), new Keyed("next", next)], flow())
-    ));
+    var previous = new Button("Previous", null, () -> state.page = current - 1, current > 0);
+    var next = new Button("Next", null, () -> state.page = current + 1, current < pages - 1);
+    children.push(new Keyed("pagination",
+      new Row([new Keyed("previous", previous), new Keyed("next", next)], flow())));
     rows.push(new Keyed("samples", new Column(children, card(tokens))));
   }
 
@@ -275,12 +228,10 @@ class HobbingGearReport implements Stateful<HobbingReportState> {
     return new Row([for (i in 0...cells.length) text('cell-$i', cells[i], color)], flow());
   }
 
-  static function plot(
-    title:String,
-    xLabel:String,
-    traces:Array<GearTrace>,
-    tokens:ThemeTokens
-  ):View {
+  static function plot(title:String,
+      xLabel:String,
+      traces:Array<GearTrace>,
+      tokens:ThemeTokens):View {
     var children = [text("title", title, tokens.textPrimary)];
     var selected = traces.slice(0, 2);
     if (selected.length == 0) {
@@ -289,21 +240,17 @@ class HobbingGearReport implements Stateful<HobbingReportState> {
     }
     var range = traceRange(selected);
     var pad = Math.max(0.5, (range.maximumY - range.minimumY) * 0.08);
-    children.push(text(
-      "y-range",
+    children.push(text("y-range",
       'Deviation [µm] · ${n(range.minimumY-pad)} … ${n(range.maximumY+pad)}',
-      tokens.textSecondary
-    ));
+      tokens.textSecondary));
     var plotStyle = flow();
     plotStyle.height = LayoutAxis.fixed(160);
     children.push(new Keyed("chart", new ReportPlot(selected, range.minimumY - pad, range.maximumY + pad,
       plotStyle, title + " filtered deviations", tokens)));
     children.push(text("x-range", '$xLabel · ${n(range.minimumX)} … ${n(range.maximumX)}', tokens.textSecondary));
-    for (t in selected) children.push(text(
-      'legend-${t.tooth}-${t.flank}',
+    for (t in selected) children.push(text('legend-${t.tooth}-${t.flank}',
       'Tooth ${t.tooth} · flank ${t.flank} · total ${n(t.total)} µm',
-      flankColor(t.flank, tokens)
-    ));
+      flankColor(t.flank, tokens)));
     return new Column(children, card(tokens));
   }
 
@@ -322,12 +269,10 @@ class HobbingGearReport implements Stateful<HobbingReportState> {
   }
 
   @:allow(app.editor) static function flankColor(flank:Int,
-    tokens:ThemeTokens):Color return flank == 0 ? tokens.accent : tokens.surface.red > 0.5 ? Color.rgba(
-      0.05,
-      0.42,
-      0.27,
-      1
-    ) : tokens.success;
+      tokens:ThemeTokens):Color return flank == 0 ? tokens.accent : tokens.surface.red > 0.5 ? Color.rgba(0.05,
+    0.42,
+    0.27,
+    1) : tokens.success;
   static function n(value:Float):String return HobbingReportData.number(value);
   static function text(key:String, value:String, color:Color):Keyed {
     var style = flow();
@@ -363,7 +308,7 @@ private struct ReportPlot implements Component implements Equatable {
   final tokens:ThemeTokens;
 
   public function new(traces:Array<GearTrace>, minimumY:Float, maximumY:Float, style:LayoutStyle, label:String,
-    tokens:ThemeTokens) {
+      tokens:ThemeTokens) {
     this.traces = traces;
     this.minimumY = minimumY;
     this.maximumY = maximumY;
@@ -400,13 +345,13 @@ private struct ReportPlot implements Component implements Equatable {
 /** Native accessibility announces disclosure state along with its action. */
 private class ReportDisclosure implements View {
   final button:Button;
-  public function new(label:String, expanded:Bool, style:LayoutStyle, onClick:Void -> Void) {
+  public function new(label:String, expanded:Bool, style:LayoutStyle, onClick:Void->Void) {
     var semantics = new haxeon.ui.semantics.Semantics(haxeon.ui.semantics.Semantics.AccessibilityRole.Button,
       (expanded ? "Collapse " : "Expand ") + label);
     semantics.actions = haxeon.ui.semantics.Semantics.AccessibilityAction.Activate;
     if (expanded) semantics.states |= haxeon.ui.semantics.Semantics.AccessibilityState.Expanded;
-    button = new Button(label, style, onClick, null, null, null, null, expanded ? haxeon.ui.icons.IconName.ChevronDown : haxeon.ui.icons.IconName.ChevronRight, null, null, null, null, null, null, null, null, semantics
-    );
+    button = new Button(label, style, onClick, null, null, null, null, expanded ? haxeon.ui.icons.IconName.ChevronDown
+      : haxeon.ui.icons.IconName.ChevronRight, null, null, null, null, null, null, null, null, semantics);
   }
   public function build(context:BuildContext):ViewRoot return button.build(context);
 }

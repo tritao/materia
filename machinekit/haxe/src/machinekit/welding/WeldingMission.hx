@@ -83,13 +83,11 @@ class WeldingMission {
   public final airTravel:Float;
   public final turned:Float;
 
-  function new(
-    steps:Array<SceneArtifactMissionStep>,
-    runs:Array<WeldRun>,
-    diagnostics:Diagnostics,
-    airTravel:Float,
-    turned:Float
-  ) {
+  function new(steps:Array<SceneArtifactMissionStep>,
+      runs:Array<WeldRun>,
+      diagnostics:Diagnostics,
+      airTravel:Float,
+      turned:Float) {
     this.steps = steps;
     this.runs = runs;
     this.diagnostics = diagnostics;
@@ -108,26 +106,22 @@ class WeldingMission {
 	 * by the occurrence `metal`, lengths in the scene's unit (`metresPerUnit` metres to one). `home` is where the torch starts;
 	 * `access`, when given, judges every seam.
 	 */
-  public static function generate(
-    weldment:Weldment,
-    found:WeldmentSeams,
-    wire:RecipeWire,
-    metal:String,
-    metresPerUnit:Float,
-    ?home:TorchPlace,
-    ?access:WeldAccess
-  ):WeldingMission {
+  public static function generate(weldment:Weldment,
+      found:WeldmentSeams,
+      wire:RecipeWire,
+      metal:String,
+      metresPerUnit:Float,
+      ?home:TorchPlace,
+      ?access:WeldAccess):WeldingMission {
     var diagnostics = new Diagnostics();
     for (item in found.diagnostics.items) diagnostics.add(item.severity, item.code, item.subject, item.message);
     var seams = found.seams;
     var deposited:Array<WeldSeam> = [];
     for (seam in seams) {
       if (isFillet(seam)) deposited.push(seam);
-      else diagnostics.error(
-        "weld.joint-unsupported",
+      else diagnostics.error("weld.joint-unsupported",
         seam.name(),
-        'Seam ${seam.name()} is a ${seam.joint} joint; only fillet joints are welded so far'
-      );
+        'Seam ${seam.name()} is a ${seam.joint} joint; only fillet joints are welded so far');
     }
     var verdicts = new Map<String, Null<String>>();
     function problem(seam:WeldSeam):Null<String> {
@@ -139,11 +133,9 @@ class WeldingMission {
     // A seam is weldable when it is in at least one of the two directions.
     for (seam in deposited) {
       var forward = problem(seam), backward = forward == null ? null : problem(seam.reversed());
-      if (forward != null && backward != null) diagnostics.error(
-        "weld.unweldable",
+      if (forward != null && backward != null) diagnostics.error("weld.unweldable",
         seam.name(),
-        'Seam ${seam.name()} cannot be welded: $forward' + (backward == forward ? "" : '; the other way: $backward')
-      );
+        'Seam ${seam.name()} cannot be welded: $forward' + (backward == forward ? "" : '; the other way: $backward'));
     }
     if (diagnostics.hasErrors()) return new WeldingMission([], [], diagnostics, 0.0, 0.0);
     // Runs, each as the ways it can be welded.
@@ -151,11 +143,9 @@ class WeldingMission {
     var left:Array<Array<Array<WeldSeam>>> = [];
     for (chain in chains) {
       var ways = [for (way in ways(chain)) if (usable(way, problem)) way];
-      if (ways.length == 0) diagnostics.error(
-        "weld.unweldable",
+      if (ways.length == 0) diagnostics.error("weld.unweldable",
         chain.seams[0].name(),
-        'The seams ${[for (seam in chain.seams) seam.name()].join(", ")} meet end to end but cannot be welded as one run in either direction from any corner'
-      );
+        'The seams ${[for (seam in chain.seams) seam.name()].join(", ")} meet end to end but cannot be welded as one run in either direction from any corner');
       else left.push(ways);
     }
     if (diagnostics.hasErrors()) return new WeldingMission([], [], diagnostics, 0.0, 0.0);
@@ -187,9 +177,9 @@ class WeldingMission {
       steps.push(WeldingRecipe.passStep(leg, wire, run.seams, weldment.reference, metal, metresPerUnit));
     }
     var totals = home == null ? {
-      air:0.0, turned:0.0
+      air: 0.0, turned: 0.0
     }
-    :measure(runs, home);
+      : measure(runs, home);
     return new WeldingMission(steps, runs, diagnostics, totals.air, totals.turned);
   }
 
@@ -201,7 +191,7 @@ class WeldingMission {
   };
 
   /** The air travel between runs from `home`, in millimetres, and the angle the wire turns over those moves, in radians. */
-  public static function measure(runs:Array<WeldRun>, home:TorchPlace): {air: Float, turned: Float} {
+  public static function measure(runs:Array<WeldRun>, home:TorchPlace):{air:Float, turned:Float} {
     var at = home;
     var air = 0.0, turn = 0.0;
     for (run in runs) {
@@ -215,15 +205,13 @@ class WeldingMission {
 
   /** The cost of moving the torch from where it is to where the next run starts. */
   static function travel(from:TorchPlace,
-    to:TorchPlace):Float return to.position.subtract(from.position).length() + TURN_COST * angle(
-      from.wire,
-      to.wire
-    );
+      to:TorchPlace):Float return to.position.subtract(from.position).length() + TURN_COST * angle(from.wire,
+    to.wire);
 
   static function angle(a:Vector, b:Vector):Float return Math.atan2(a.cross(b).length(), a.dot(b));
 
   /** Whether every seam of `way` can be welded in the direction the way has it. */
-  static function usable(way:Array<WeldSeam>, problem:WeldSeam -> Null<String>):Bool {
+  static function usable(way:Array<WeldSeam>, problem:WeldSeam->Null<String>):Bool {
     for (seam in way) if (problem(seam) != null) return false;
     return true;
   }

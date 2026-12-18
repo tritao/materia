@@ -20,14 +20,12 @@ class PressBrakeSimulationChecks {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
-  static function pressTravelTime(
-    start:Float,
-    end:Float,
-    velocity:Float,
-    drive:robotkit.runtime.RobotRuntimeCylinderDriveBlueprint,
-    closing:Bool,
-    dt:Float
-  ):Float {
+  static function pressTravelTime(start:Float,
+      end:Float,
+      velocity:Float,
+      drive:robotkit.runtime.RobotRuntimeCylinderDriveBlueprint,
+      closing:Bool,
+      dt:Float):Float {
     var rate = nativekit.sim.MujocoSimWorld.velocityResponseRate();
     var decay = Math.exp(-rate * dt);
     var position = start, elapsed = 0.0;
@@ -92,10 +90,8 @@ class PressBrakeSimulationChecks {
         simulation.step();
         Sys.sleep(0.001);
       }
-      check(
-        player.failure == null && player.outputs != null && player.outputs.ready,
-        'press positions before readiness: ${player.failure}; ticks=$ticks'
-      );
+      check(player.failure == null && player.outputs != null && player.outputs.ready,
+        'press positions before readiness: ${player.failure}; ticks=$ticks');
       var stock = simulation.environmentObject("registration-sheet");
       if (stock == null) throw "Controlled press lost its registration fixture";
       for (advance in 0...20) {
@@ -109,18 +105,14 @@ class PressBrakeSimulationChecks {
       for (_ in 0...100) {
         var measured = robot.robot.snapshot();
         simulation.stop();
-        stock.teleport(new nativekit.sim.SimPose(
-          0,
+        stock.teleport(new nativekit.sim.SimPose(0,
           gaugeFace + measured.positions.get(gaugeX) - 0.050,
-          stockHeight + measured.positions.get(gaugeR) + 0.00075
-        ));
+          stockHeight + measured.positions.get(gaugeR) + 0.00075));
         simulation.step();
       }
       var touching = robot.robot.snapshot();
-      check(
-        pressSignal(touching, "fingerLeft-contact") == 1 && pressSignal(touching, "fingerRight-contact") == 1,
-        'scripted fixture closes both measured registration switches: left=${pressSignal(touching, "fingerLeft-contact")} right=${pressSignal(touching, "fingerRight-contact")} X=${touching.positions.get(gaugeX)} R=${touching.positions.get(gaugeR)}'
-      );
+      check(pressSignal(touching, "fingerLeft-contact") == 1 && pressSignal(touching, "fingerRight-contact") == 1,
+        'scripted fixture closes both measured registration switches: left=${pressSignal(touching, "fingerLeft-contact")} right=${pressSignal(touching, "fingerRight-contact")} X=${touching.positions.get(gaugeX)} R=${touching.positions.get(gaugeR)}');
       player.setRobotInput(new processkit.pressbrake.PressBrakeRobotRequest(true, false, false, 0, false, true));
       var phases:Array<processkit.pressbrake.PressBrakePhase> = [];
       var phaseTimes:Array<Float> = [], phasePositions:Array<Float> = [], phaseVelocities:Array<Float> = [];
@@ -129,15 +121,12 @@ class PressBrakeSimulationChecks {
       var press = new PressBrake(), geometry = PressGeometry.of(press);
       var installed = geometry.stations()[0], tooling = geometry.installedStation(installed.id).processTooling();
       var referenceStock = SheetDemoParts.materialA();
-      var stockMaterial = new SheetMaterial(
-        referenceStock.id,
+      var stockMaterial = new SheetMaterial(referenceStock.id,
         referenceStock.thickness,
         BendRule.Process(new ProcessBendRule(tooling)),
-        referenceStock.mechanical
-      );
+        referenceStock.mechanical);
       var blank = SheetDemoParts.p1(stockMaterial), bend = blank.bends()[0];
-      var part = withSheet ? SimulatedSheet.atContact(
-        clock,
+      var part = withSheet ? SimulatedSheet.atContact(clock,
         blank,
         new ManufacturedSheetState(blank.flat()),
         bend.id,
@@ -145,8 +134,7 @@ class PressBrakeSimulationChecks {
         installed,
         new BendOrientation(true, false, 0),
         Transform3.identity(),
-        7850
-      ) : null;
+        7850) : null;
       var nativeSimulation:robotkit.runtime.Simulation = @:privateAccess simulation.simulation;
       var bedId = press.pressGeometryDatums().bed;
       var bed = robot.part("project:" + bedId);
@@ -166,45 +154,35 @@ class PressBrakeSimulationChecks {
           || phase == processkit.pressbrake.PressBrakePhase.Working;
         if (part != null && closing && measuredDepth >= -blank.thickness()) {
           if (!activeSheet) {
-            part.beginStroke(
-              bend.id,
+            part.beginStroke(bend.id,
               tooling,
               installed,
               new BendOrientation(true, false, 0),
               Transform3.identity(),
-              carrier
-            );
+              carrier);
             activeSheet = true;
           }
           part.driveAtDepth(measuredDepth);
           physicalSamples++;
-          if (physicalSamples % 100 == 0) Sys
-            .println('Physical press sampled depth=$measuredDepth angle=${part.state().angle(bend.id)} phase=$phase');
+          if (physicalSamples % 100 == 0)
+            Sys.println('Physical press sampled depth=$measuredDepth angle=${part.state().angle(bend.id)} phase=$phase');
         }
         simulation.step();
         Sys.sleep(0.001);
         if (part != null && activeSheet) {
-          var contact = PressSheetPose.manufactured(
-            blank,
+          var contact = PressSheetPose.manufactured(blank,
             part.state(),
             bend.id,
             tooling,
             installed,
-            new BendOrientation(true, false, 0)
-          );
-          check(
-            Math.abs(part.measuredAngle(bend.id) - contact.evaluation.bend(bend.id).angle) <= Math.PI / 1800,
-            "Physical sheet follows the measured hydraulic depth within 0.1 degrees"
-          );
+            new BendOrientation(true, false, 0));
+          check(Math.abs(part.measuredAngle(bend.id) - contact.evaluation.bend(bend.id).angle) <= Math.PI / 1800,
+            "Physical sheet follows the measured hydraulic depth within 0.1 degrees");
           var expected = contact.wall(bend.wallA).plane.origin;
-          check(
-            part.wallFrame(bend.wallA).translation.sub(new Vec3(
-              expected.x * 0.001,
-              expected.y * 0.001,
-              expected.z * 0.001
-            )).norm() < 0.00005,
-            "Physical wall remains at its die contact placement"
-          );
+          check(part.wallFrame(bend.wallA).translation.sub(new Vec3(expected.x * 0.001,
+            expected.y * 0.001,
+            expected.z * 0.001)).norm() < 0.00005,
+            "Physical wall remains at its die contact placement");
         }
         var image = player.outputs;
         if (image == null) throw "Press lost its output image";
@@ -217,14 +195,10 @@ class PressBrakeSimulationChecks {
           if (image.phase == processkit.pressbrake.PressBrakePhase.Working) {
             var step:materia.project.SceneArtifact.SceneArtifactPressBrakeStep =
               @:privateAccess player.authored.steps[0];
-            check(
-              Math.abs(before.positions.get(gaugeX) * 1000 - step.gaugeXmm - step.withdrawalMm) <= 0.05,
-              "working waits for measured backgauge withdrawal"
-            );
-            check(
-              pressSignal(before, "fingerLeft-contact") == 0 && pressSignal(before, "fingerRight-contact") == 0,
-              "physical withdrawal releases both registration switches"
-            );
+            check(Math.abs(before.positions.get(gaugeX) * 1000 - step.gaugeXmm - step.withdrawalMm) <= 0.05,
+              "working waits for measured backgauge withdrawal");
+            check(pressSignal(before, "fingerLeft-contact") == 0 && pressSignal(before, "fingerRight-contact") == 0,
+              "physical withdrawal releases both registration switches");
           }
         }
         switch robot.runtime.channelValue(processkit.pressbrake.PressBrakeChannels.RAM_POSITION_MM) {
@@ -233,62 +207,44 @@ class PressBrakeSimulationChecks {
           case _:
             throw "Press ram output lost its analog type";
         }
-        check(
-          image.alarm == processkit.pressbrake.PressBrakeAlarm.None,
-          'working stroke has no interlock alarm: ${image.alarm}, phase=${image.phase}, ram=${image.ramPositionMm}; ${player.failure}'
-        );
+        check(image.alarm == processkit.pressbrake.PressBrakeAlarm.None,
+          'working stroke has no interlock alarm: ${image.alarm}, phase=${image.phase}, ram=${image.ramPositionMm}; ${player.failure}');
         if (image.phase == processkit.pressbrake
-          .PressBrakePhase.Withdrawing) player.setRobotInput(new processkit.pressbrake.PressBrakeRobotRequest(
-            true,
-            false,
-            false,
-            0,
-            true,
-            false
-          ));
+          .PressBrakePhase.Withdrawing) player.setRobotInput(new processkit.pressbrake.PressBrakeRobotRequest(true,
+          false,
+          false,
+          0,
+          true,
+          false));
         if (image.phase == processkit.pressbrake.PressBrakePhase.Bottom) break;
       }
-      check(
-        player.failure == null
+      check(player.failure == null
         && player.outputs != null && player.outputs.phase == processkit.pressbrake.PressBrakePhase.Bottom,
-        'working stroke reaches measured depth: ${player.failure}; phases=$phases'
-      );
-      check(
-        phases.length == 4 && phases[0] == processkit.pressbrake.PressBrakePhase.ClosingToClamp
+        'working stroke reaches measured depth: ${player.failure}; phases=$phases');
+      check(phases.length == 4 && phases[0] == processkit.pressbrake.PressBrakePhase.ClosingToClamp
         && phases[1] == processkit.pressbrake.PressBrakePhase.Withdrawing && phases[2]
         == processkit.pressbrake.PressBrakePhase.Working && phases[3] == processkit.pressbrake.PressBrakePhase.Bottom,
-        "measured closing signal sequence"
-      );
-      var approachExpected = pressTravelTime(
-        phasePositions[0],
+        "measured closing signal sequence");
+      var approachExpected = pressTravelTime(phasePositions[0],
         phasePositions[1],
         phaseVelocities[0],
         hydraulic,
         true,
-        clock.fixedTimestep()
-      );
+        clock.fixedTimestep());
       var approachActual = phaseTimes[1] - phaseTimes[0];
-      var workingExpected = pressTravelTime(
-        phasePositions[2],
+      var workingExpected = pressTravelTime(phasePositions[2],
         phasePositions[3],
         phaseVelocities[2],
         hydraulic,
         true,
-        clock.fixedTimestep()
-      );
+        clock.fixedTimestep());
       var workingActual = phaseTimes[3] - phaseTimes[2];
-      check(
-        Math.abs(approachActual / approachExpected - 1) <= 0.05,
-        'approach timing agrees with hydraulic phases within 5%: measured=$approachActual reference=$approachExpected'
-      );
-      check(
-        Math.abs(workingActual / workingExpected - 1) <= 0.05,
-        'working timing agrees with hydraulic speed within 5%: measured=$workingActual reference=$workingExpected'
-      );
-      if (part != null) check(
-        activeSheet && physicalSamples > 10,
-        "Measured hydraulic working stroke must drive the physical sheet"
-      );
+      check(Math.abs(approachActual / approachExpected - 1) <= 0.05,
+        'approach timing agrees with hydraulic phases within 5%: measured=$approachActual reference=$approachExpected');
+      check(Math.abs(workingActual / workingExpected - 1) <= 0.05,
+        'working timing agrees with hydraulic speed within 5%: measured=$workingActual reference=$workingExpected');
+      if (part != null) check(activeSheet && physicalSamples > 10,
+        "Measured hydraulic working stroke must drive the physical sheet");
       if (part != null) for (_ in 0...16) {
         var settledDepth = robot.robot.snapshot().positions.get(ramIndex) * 1000 - gap;
         part.driveAtDepth(settledDepth);
@@ -315,19 +271,15 @@ class PressBrakeSimulationChecks {
         if (firstHomeSwitchAt == null && image.atTop) firstHomeSwitchAt = returnElapsed;
         if (firstUnloadedAt == null && image.decompressed) firstUnloadedAt = returnElapsed;
         if (part != null && released != null && !checkedReleased) {
-          check(
-            Math.abs(part.measuredAngle(bend.id) - released) <= Math.PI / 1800,
-            "Native springback agrees with the released process angle"
-          );
+          check(Math.abs(part.measuredAngle(bend.id) - released) <= Math.PI / 1800,
+            "Native springback agrees with the released process angle");
           Sys.println('Physical hydraulic sheet: samples=$physicalSamples released=$released');
           part.dispose();
           checkedReleased = true;
         }
         if (part != null && released == null && image.decompressed) released = part.release();
-        check(
-          image.alarm == processkit.pressbrake.PressBrakeAlarm.None,
-          'return has no alarm: ${image.alarm}; ram=${image.ramPositionMm}, top=${image.atTop}, unloaded=${image.decompressed}; ${player.failure}'
-        );
+        check(image.alarm == processkit.pressbrake.PressBrakeAlarm.None,
+          'return has no alarm: ${image.alarm}; ram=${image.ramPositionMm}, top=${image.atTop}, unloaded=${image.decompressed}; ${player.failure}');
         if (returnTime == null
           && image.ramPositionMm <= 0) returnTime = clock.simulationTime() - clock.fixedTimestep() - returnStarted;
         if (homeAcknowledgedAt == null && image.atTop
@@ -336,32 +288,23 @@ class PressBrakeSimulationChecks {
         if (image.ready) break;
       }
       if (part != null) check(checkedReleased, "The physical sheet releases after measured unloading");
-      check(
-        player.failure == null && player.outputs != null && player.outputs.ready && player.outputs.atTop,
-        'press returns home and restores gauge readiness: ${player.failure}'
-      );
-      var returnExpected = pressTravelTime(
-        returnPosition,
+      check(player.failure == null && player.outputs != null && player.outputs.ready && player.outputs.atTop,
+        'press returns home and restores gauge readiness: ${player.failure}');
+      var returnExpected = pressTravelTime(returnPosition,
         0,
         returnSnapshot.velocities.get(ramIndex),
         hydraulic,
         false,
-        clock.fixedTimestep()
-      );
-      check(
-        returnTime != null && Math.abs(returnTime / returnExpected - 1) <= 0.05,
-        'decompression and return timing agrees with hydraulic speed within 5%: measured=$returnTime reference=$returnExpected'
-      );
-      Sys
-        .println('press return feedback: home switch=$firstHomeSwitchAt s, unloaded=$firstUnloadedAt s, minimum ram=$minimumReturnMm mm');
+        clock.fixedTimestep());
+      check(returnTime != null && Math.abs(returnTime / returnExpected - 1) <= 0.05,
+        'decompression and return timing agrees with hydraulic speed within 5%: measured=$returnTime reference=$returnExpected');
+      Sys.println('press return feedback: home switch=$firstHomeSwitchAt s, unloaded=$firstUnloadedAt s, minimum ram=$minimumReturnMm mm');
       robot.robot.stop(robotkit.core.StopMode.Emergency);
       simulation.step();
       simulation.step();
-      check(
-        player.failure != null && player.outputs != null
+      check(player.failure != null && player.outputs != null
         && player.outputs.alarm == processkit.pressbrake.PressBrakeAlarm.RuntimeFailure && !player.outputs.ready,
-        "native fault publishes a named press alarm and removes readiness"
-      );
+        "native fault publishes a named press alarm and removes readiness");
       // Teleport establishes the object's reset pose as well as its current pose.
       // Return the scripted fixture off the gauge before resetting the machine.
       simulation.stop();
@@ -372,35 +315,26 @@ class PressBrakeSimulationChecks {
         simulation.step();
         Sys.sleep(0.001);
       }
-      check(
-        player.outputs != null && player.outputs.ready,
-        'reset repositions the press before a fresh request: ${player.failure}; image=${player.outputs == null ? "missing" : Std.string(player.outputs.phase)}, alarm=${player.outputs == null ? "missing" : Std.string(player.outputs.alarm)}; ticks=$ticks'
-      );
+      check(player.outputs != null && player.outputs.ready,
+        'reset repositions the press before a fresh request: ${player.failure}; image=${player.outputs == null ? "missing" : Std.string(player.outputs.phase)}, alarm=${player.outputs == null ? "missing" : Std.string(player.outputs.alarm)}; ticks=$ticks');
       player.setRobotInput(new processkit.pressbrake.PressBrakeRobotRequest(true));
       simulation.step();
-      check(
-        player.outputs != null && player.outputs.alarm == processkit.pressbrake.PressBrakeAlarm.StrokeInterlock,
-        "an unregistered request latches its interlock cause"
-      );
+      check(player.outputs != null && player.outputs.alarm == processkit.pressbrake.PressBrakeAlarm.StrokeInterlock,
+        "an unregistered request latches its interlock cause");
       robot.robot.stop(robotkit.core.StopMode.Emergency);
       simulation.step();
-      check(
-        player.failure != null
+      check(player.failure != null
         && player.outputs != null && player.outputs.alarm == processkit.pressbrake.PressBrakeAlarm.StrokeInterlock,
-        "native safety failure preserves the first PLC diagnosis"
-      );
+        "native safety failure preserves the first PLC diagnosis");
       switch robot.runtime.channelValue(processkit.pressbrake.PressBrakeChannels.ALARM_CODE) {
         case Analog(value):
-          check(
-            value
+          check(value
             == processkit.pressbrake.PressBrakeChannels.alarmCode(processkit.pressbrake.PressBrakeAlarm.RuntimeFailure),
-            "native fault forces the declared runtime-alarm wire image"
-          );
+            "native fault forces the declared runtime-alarm wire image");
         case _:
           throw "Press alarm code lost its analog type";
       }
-      Sys
-        .println('press controller: measured registration, clamp, withdrawal, depth, return and fault passed; phases=$phases; approach=$approachActual/$approachExpected, working=$workingActual/$workingExpected, return=$returnTime/$returnExpected; home switch=$homeAcknowledgedAt s');
+      Sys.println('press controller: measured registration, clamp, withdrawal, depth, return and fault passed; phases=$phases; approach=$approachActual/$approachExpected, working=$workingActual/$workingExpected, return=$returnTime/$returnExpected; home switch=$homeAcknowledgedAt s');
       simulation.dispose();
       session.dispose();
     } catch (error:Dynamic) {
@@ -411,8 +345,8 @@ class PressBrakeSimulationChecks {
   }
 
   static function pressSignal(snapshot:robotkit.core.RobotSnapshot, id:String):Float {
-    if (snapshot.faultCode != 0 || snapshot.safety != RobotKitRuntimeConstants
-      .RK_SAFETY_READY) throw 'Press runtime failed while observing "$id": fault ${snapshot.faultCode}, safety ${snapshot.safety}';
+    if (snapshot.faultCode != 0 || snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY)
+      throw 'Press runtime failed while observing "$id": fault ${snapshot.faultCode}, safety ${snapshot.safety}';
     for (index in 0...snapshot.sensors.length) {
       var sensor = snapshot.sensors.get(index);
       if (sensor.sensorId == id) return sensor.values.get(0);

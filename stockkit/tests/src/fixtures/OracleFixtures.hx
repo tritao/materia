@@ -33,22 +33,18 @@ class OracleFixtures {
     var d = 0.002;
     var flat = removal(CutterProfile.flat(2 * r, 0.02), [slot(d)], "flat slot");
     relative(flat.removed, (2 * r * length + Math.PI * r * r) * d, "flat slot removes a stadium prism");
-    rays(
-      flat.stock,
+    rays(flat.stock,
       new Vector(0.02, 0.01, 0.05),
       new Vector(0, 0, -1),
       0.1,
       [{enter: 0.05 + d, exit: 0.05 + STOCK_Z}],
-      "flat slot floor"
-    );
-    rays(
-      flat.stock,
+      "flat slot floor");
+    rays(flat.stock,
       new Vector(-0.01, 0.01, -0.001),
       new Vector(1, 0, 0),
       0.06,
       [{enter: 0.01, exit: 0.01 + a.x - r}, {enter: 0.01 + b.x + r, exit: 0.05}],
-      "flat slot walls"
-    );
+      "flat slot walls");
     flat.stock.close();
 
     // Ball end mill slot deeper than its radius.
@@ -58,14 +54,12 @@ class OracleFixtures {
     var ball = removal(CutterProfile.ball(2 * r, 0.02), [slot(d)], "ball slot");
     relative(ball.removed, ballSection * length + ballTool, "ball slot removes its section swept plus the tool");
     var offset = 0.002;
-    rays(
-      ball.stock,
+    rays(ball.stock,
       new Vector(0.02, 0.01 + offset, 0.05),
       new Vector(0, 0, -1),
       0.1,
       [{enter: 0.05 + d - r + Math.sqrt(r * r - offset * offset), exit: 0.05 + STOCK_Z}],
-      "ball slot floor follows the ball"
-    );
+      "ball slot floor follows the ball");
     ball.stock.close();
 
     // 90 degree V-bit engraving shallower than its cone.
@@ -81,54 +75,42 @@ class OracleFixtures {
     var bullSectionArea = integrate(h -> 2 * bullRadius(h), 0, d);
     var bullToolVolume = integrate(h -> Math.PI * bullRadius(h) * bullRadius(h), 0, d);
     var bull = removal(CutterProfile.bullNose(2 * r, corner, 0.02), [slot(d)], "bull-nose slot");
-    relative(
-      bull.removed,
+    relative(bull.removed,
       bullSectionArea * length + bullToolVolume,
-      "bull-nose slot removes its section swept plus the tool"
-    );
+      "bull-nose slot removes its section swept plus the tool");
     bull.stock.close();
 
     // Plunge from above the stock: only the part below the top is removed.
-    var plunge = removal(
-      CutterProfile.flat(2 * r, 0.02),
+    var plunge = removal(CutterProfile.flat(2 * r, 0.02),
       [Line(new Point3(0.02, 0.01, 0.001), new Point3(0.02, 0.01, -0.003))],
-      "plunge"
-    );
+      "plunge");
     relative(plunge.removed, Math.PI * r * r * 0.003, "plunge removes a cylinder");
     plunge.stock.close();
 
     // Half-circle arc with a ball mill: Pappus for the swept section.
     d = 0.004;
     var rho = 0.005;
-    var arc = removal(
-      CutterProfile.ball(2 * r, 0.02),
+    var arc = removal(CutterProfile.ball(2 * r, 0.02),
       [Arc(new Point3(0.02, 0.01, -d), rho, 0, Math.PI)],
-      "ball half arc"
-    );
+      "ball half arc");
     relative(arc.removed,
       ballSection * rho * Math.PI + ballTool, "ball arc removes its section revolved plus the tool");
-    rays(
-      arc.stock,
+    rays(arc.stock,
       new Vector(0.02, 0.01 + rho, 0.05),
       new Vector(0, 0, -1),
       0.1,
       [{enter: 0.05 + d, exit: 0.05 + STOCK_Z}],
-      "ball arc floor at its apex"
-    );
+      "ball arc floor at its apex");
     arc.stock.close();
 
     // Full circle: the section revolved all the way round, with no caps.
-    var circle = removal(
-      CutterProfile.ball(2 * r, 0.02),
+    var circle = removal(CutterProfile.ball(2 * r, 0.02),
       [Arc(new Point3(0.02, 0.01, -d), rho, Math.PI / 2, -2 * Math.PI)],
-      "ball full circle"
-    );
-    Assert.near(
-      circle.removed / (ballSection * rho * 2 * Math.PI),
+      "ball full circle");
+    Assert.near(circle.removed / (ballSection * rho * 2 * Math.PI),
       1.0,
       "full-circle arc removes its section revolved once",
-      VOLUME_TOLERANCE
-    );
+      VOLUME_TOLERANCE);
     circle.stock.close();
 
     // Caps reaching round into the sweep are refused, not mis-checked.
@@ -161,33 +143,26 @@ class OracleFixtures {
     var moves = [for (move in CutMoves.fromProgram(program)) if (switch move.motion {
       case Path(geometry):
         lowestPoint(geometry) < 0.0;
-    }
-    ) move];
+    }) move];
     Assert.check(moves.length > 5, "CAM pocket produces cutting moves");
     var result = removalOf(moves, "CAM pocket");
     // A round cutter leaves a tool-radius fillet in each inside corner.
     var cornerRadius = 0.001;
-    relative(
-      result.removed,
+    relative(result.removed,
       (0.02 * 0.01 - (4 - Math.PI) * cornerRadius * cornerRadius) * 0.002,
-      "pocket clears its contour to depth apart from corner fillets"
-    );
-    rays(
-      result.stock,
+      "pocket clears its contour to depth apart from corner fillets");
+    rays(result.stock,
       new Vector(0.02, 0.01, 0.05),
       new Vector(0, 0, -1),
       0.1,
       [{enter: 0.052, exit: 0.06}],
-      "pocket floor at depth"
-    );
-    rays(
-      result.stock,
+      "pocket floor at depth");
+    rays(result.stock,
       new Vector(0.02, -0.01, -0.001),
       new Vector(0, 1, 0),
       0.04,
       [{enter: 0.01, exit: 0.015}, {enter: 0.025, exit: 0.03}],
-      "pocket walls on the contour"
-    );
+      "pocket walls on the contour");
     result.stock.close();
   }
 
@@ -201,13 +176,12 @@ class OracleFixtures {
   };
 
   static function removal(profile:CutterProfile,
-    moves:Array<PathGeometry>, label:String): {stock: Part, removed: Float} return removalOf(
-      ExactOracle.pathMoves(profile, moves),
-      label
-    );
+      moves:Array<PathGeometry>, label:String):{stock:Part,
+    removed:Float} return removalOf(ExactOracle.pathMoves(profile, moves),
+    label);
 
   /** Cuts `moves` exactly, and checks StockKit core's stock against the result ray by ray. */
-  static function removalOf(moves:Array<CutMove>, label:String): {stock: Part, removed: Float} {
+  static function removalOf(moves:Array<CutMove>, label:String):{stock:Part, removed:Float} {
     var blank = Part.box(STOCK_X, STOCK_Y, STOCK_Z, Min, Min, Max);
     try {
       var stock = ExactOracle.cut(blank, moves);
@@ -221,21 +195,17 @@ class OracleFixtures {
     }
   }
 
-  static function relative(actual:Float, expected:Float, message:String):Void Assert.near(
-    actual,
+  static function relative(actual:Float, expected:Float, message:String):Void Assert.near(actual,
     expected,
     message,
-    Math.abs(expected) * VOLUME_TOLERANCE
-  );
+    Math.abs(expected) * VOLUME_TOLERANCE);
 
-  static function rays(
-    stock:Part,
-    origin:Vector,
-    direction:Vector,
-    length:Float,
-    expected:Array<{enter:Float, exit:Float}>,
-    message:String
-  ):Void {
+  static function rays(stock:Part,
+      origin:Vector,
+      direction:Vector,
+      length:Float,
+      expected:Array<{enter:Float, exit:Float}>,
+      message:String):Void {
     var actual = ExactOracle.rayIntervals(stock, origin, direction, length);
     Assert.near(actual.length, expected.length, '$message: interval count', 0);
     for (i in 0...expected.length) {
@@ -245,7 +215,7 @@ class OracleFixtures {
   }
 
   /** Composite Simpson's rule; the integrands here are smooth per piece. */
-  static function integrate(f:Float -> Float, a:Float, b:Float):Float {
+  static function integrate(f:Float->Float, a:Float, b:Float):Float {
     var n = 20000;
     var h = (b - a) / n, sum = f(a) + f(b);
     for (i in 1...n) sum += f(a + i * h) * (i % 2 == 1 ? 4 : 2);

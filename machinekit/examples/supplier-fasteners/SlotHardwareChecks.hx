@@ -56,11 +56,9 @@ class SlotHardwareChecks {
       shape.close();
     }
     var saved = assembly.encode(), reloaded = MachineAssembly.decode(saved);
-    check(
-      haxe.Json.stringify(assembly.billOfMaterials().lines())
+    check(haxe.Json.stringify(assembly.billOfMaterials().lines())
       == haxe.Json.stringify(reloaded.billOfMaterials().lines()),
-      "Saved nut assembly preserves BOM identities"
-    );
+      "Saved nut assembly preserves BOM identities");
     check(saved.indexOf("vallder") < 0, "Nut assembly geometry has no supplier dependency");
     sys.io.File.saveContent(dir + "slot-nuts.assembly.json", saved);
     var procurement = SourcingDocuments.procurement(assembly);
@@ -93,25 +91,19 @@ class SlotHardwareChecks {
         // Coarse search is only for a static clearance candidate, never a seating proof.
         for (i in 0...21) {
           var depth = i * 0.25;
-          var normal = face == 0 ? Vector.X() : face == 1 ? Vector.Y() : face == 2 ? new Vector(-1, 0, 0) : new Vector(
-            0,
+          var normal = face == 0 ? Vector.X() : face == 1 ? Vector.Y() : face == 2 ? new Vector(-1, 0,
+            0) : new Vector(0,
             -1,
-            0
-          );
+            0);
           var tangent = (face == 0 || face == 2) ? Vector.Y() : Vector.X();
-          var origin = face == 0 ? new Vector(dims[0] / 2 - depth, offset, 20) : face == 1 ? new Vector(
-            offset,
+          var origin = face == 0 ? new Vector(dims[0] / 2 - depth, offset, 20) : face == 1 ? new Vector(offset,
             dims[1] / 2 - depth,
-            20
-          ) : face == 2 ? new Vector(
+            20) : face == 2 ? new Vector(
             -dims[0] / 2 + depth,
             offset,
-            20
-          ) : new Vector(
-            offset,
+            20) : new Vector(offset,
             -dims[1] / 2 + depth,
-            20
-          );
+            20);
           var placed = envelope.placed(new Location(new Plane(origin, tangent, normal)));
           var common = stock.intersect(placed), volume = common.volume();
           common.close();
@@ -132,7 +124,7 @@ class SlotHardwareChecks {
           ridge_top_depth_mm: bestDepth,
           intersection_mm3: best,
           status: best < 0.000001 ? "static_clearance_candidate" : "envelope_interference",
-          compatibility_verified : false
+          compatibility_verified: false
         });
       }
       envelope.close();

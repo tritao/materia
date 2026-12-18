@@ -6,8 +6,7 @@ import haxe.Int64;
 class IntentBuffer {
   var latest:Null<JointTargetIntent> = null;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function publish(intent:JointTargetIntent):Void {
     if (intent == null) throw "RobotKit intent buffer cannot publish null";

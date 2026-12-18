@@ -27,17 +27,16 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
   public function reading():Null<ScrewFeederReading> {
     var value = latest;
     return value == null ? null : {
-      sequence : value.sequence,
-      acquiredAt : value.acquiredAt,
-      clockId : value.clockId,
-      ready : enabled && !pending
-      && fault == null && value.ready && !value.present && value.empty != true && value.jammed != true && Int64.compare(
-        value.sequence,
-        enabledAfter
-      ) > 0,
-      present : value.present,
-      empty : value.empty,
-      jammed : value.jammed
+      sequence: value.sequence,
+      acquiredAt: value.acquiredAt,
+      clockId: value.clockId,
+      ready: enabled && !pending
+        && fault == null && value.ready && !value.present && value.empty != true && value.jammed != true
+        && Int64.compare(value.sequence,
+        enabledAfter) > 0,
+      present: value.present,
+      empty: value.empty,
+      jammed: value.jammed
     };
   }
   public function enable(on:Bool):Void {
@@ -91,10 +90,10 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
       var sample = io.sample();
       if (sample != null) {
         if (sample.clockId != profile.clockId
-          || !Math.isFinite(sample.acquiredAt) || sample.acquiredAt < 0 || sample.acquiredAt > time || Int64.compare(
-            sample.sequence,
-            Int64.ofInt(0)
-          ) <= 0 || sample.inputs == null) throw "Screw feeder acquisition has invalid source clock, time or sequence";
+          || !Math.isFinite(sample.acquiredAt) || sample.acquiredAt < 0 || sample.acquiredAt > time
+          || Int64.compare(sample.sequence,
+          Int64.ofInt(0)) <= 0
+          || sample.inputs == null) throw "Screw feeder acquisition has invalid source clock, time or sequence";
         var pins = [profile.readyPin, profile.presentPin];
         var emptyPin = profile.emptyPin, jamPin = profile.jamPin;
         if (emptyPin != null) pins.push(emptyPin);
@@ -115,7 +114,7 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
             ready: inputs[profile.readyPin],
             present: inputs[profile.presentPin],
             empty: emptyPin == null ? null : inputs[emptyPin],
-            jammed : jamPin == null ? null : inputs[jamPin]
+            jammed: jamPin == null ? null : inputs[jamPin]
           };
         } else {
           if (sample.acquiredAt != prior.acquiredAt

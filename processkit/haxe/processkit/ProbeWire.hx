@@ -29,17 +29,15 @@ class ProbeWire {
   }
 
   /** The welder cuts a flat end; cylinder length and diameter equal the declared CAD wire. */
-  public static function describe(
-    scene:CollisionSceneBuilder,
-    arm:Manipulator,
-    link:LinkId,
-    tip:Transform3,
-    diameter:Float,
-    stickout:Float,
-    toolObjects:Array<Int>,
-    workObjects:Array<Int>,
-    airMargin:Float = WeldPathPlanner.AIR_MARGIN
-  ):ProbeWire {
+  public static function describe(scene:CollisionSceneBuilder,
+      arm:Manipulator,
+      link:LinkId,
+      tip:Transform3,
+      diameter:Float,
+      stickout:Float,
+      toolObjects:Array<Int>,
+      workObjects:Array<Int>,
+      airMargin:Float = WeldPathPlanner.AIR_MARGIN):ProbeWire {
     if (arm == null || scene.arm != arm || tip == null || !Math.isFinite(diameter)
       || diameter <= 0 || !Math.isFinite(stickout) || stickout <= 0 || !Math.isFinite(airMargin)
       || airMargin <= 0) throw "Probe wire needs a matching description, CAD dimensions and its link-local tip";
@@ -48,20 +46,16 @@ class ProbeWire {
     var name = NAME;
     scene.addGeometry(name, Mechanism(scene.owner, link), CollisionGeometry.Cylinder(radius, halfLength), offset, true);
     var index = scene.object(name);
-    for (tool in toolObjects) scene.pair(
-      name,
+    for (tool in toolObjects) scene.pair(name,
       scene.description.objects[tool].name,
       CollisionPairRule.Allow,
-      CollisionPairStatus.Rigid
-    );
-    for (work in workObjects) scene.pair(
-      name,
+      CollisionPairStatus.Rigid);
+    for (work in workObjects) scene.pair(name,
       scene.description.objects[work].name,
       CollisionPairRule.Touch,
       CollisionPairStatus.Checked,
       airMargin,
-      0.0
-    );
+      0.0);
     scene.description
       .note("Contact sensing wire: exact flat-ended cylinder matches the cut wire diameter and stickout, including the distal rim; no rounded-end assumption or box approximation");
     return new ProbeWire(arm, link, offset.translation, radius, halfLength, index);

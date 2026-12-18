@@ -82,61 +82,65 @@ class MachineAssemblyCodec {
   }
 
   public static function checkSavable(machine:MachineLevelRecord,
-    prefix:String, problems:Diagnostics):Void for (member in machine.members) switch member.source {
+      prefix:String, problems:Diagnostics):Void for (member in machine.members) switch member.source {
     case Code(designation):
-      problems.error(
-        "assembly.code-member",
+      problems.error("assembly.code-member",
         prefix + member.occurrence,
-        'Code-only member "$designation" has no rebuild recipe'
-      );
+        'Code-only member "$designation" has no rebuild recipe');
     case _:
   }
 
   public static function decode(text:String):MachineAssemblyDescription {
-    var version:DescriptionVersion = switch JsonWire.decode<DescriptionVersion>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var version:DescriptionVersion = switch JsonWire.decode<DescriptionVersion>(text) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     requireVersion(version.schemaVersion);
-    return switch JsonWire.decode<MachineAssemblyDescription>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    return switch JsonWire.decode<MachineAssemblyDescription>(text) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
   }
 
-  public static function requireVersion(version:Null<Int>):Void if (version != MachineAssembly
-    .SCHEMA_VERSION) throw 'schema v$version is unsupported; expected v${MachineAssembly.SCHEMA_VERSION}';
+  public static function requireVersion(version:Null<Int>):Void if (version != MachineAssembly.SCHEMA_VERSION)
+    throw 'schema v$version is unsupported; expected v${MachineAssembly.SCHEMA_VERSION}';
 
-  static function describeLevel(
-    assembly:MachineAssembly,
-    path:String,
-    extraConnectors:Map<String, Array<MemberConnectorRecord>>,
-    table:Array<AssemblySubdefinition>,
-    records:Array<SubassemblyRecord>
-  ): {
-    mechanical: LevelMechanical,
-    machine: MachineLevelRecord
-  } {
+  static function describeLevel(assembly:MachineAssembly,
+      path:String,
+      extraConnectors:Map<String, Array<MemberConnectorRecord>>,
+      table:Array<AssemblySubdefinition>,
+      records:Array<SubassemblyRecord>):{
+        mechanical:LevelMechanical,
+        machine:MachineLevelRecord
+      } {
     var mechanical = assembly.mechanical;
     var flat = assembly.derived();
     var level:LevelMechanical = {definitions: [], occurrences: [], joints: [], couplings: [], exposedConnectors: []};
     var entries = new Map<String, AssemblySubdefinition>();
     // Connectors added on a subassembly's members, by subassembly and the path below it.
     var nestedConnectors = new Map<String, Map<String, Array<MemberConnectorRecord>>>();
-    var below = (instanceId:String) -> {var slash = instanceId.indexOf("/");
-    return slash > 0 && mechanical.subassembly(instanceId.substr(0, slash)) != null ? {
-      head:instanceId.substr(0, slash), tail:instanceId.substr(slash + 1)
-    }
-    :null;
+    var below = (instanceId:String) -> {
+      var slash = instanceId.indexOf("/");
+      return slash > 0 && mechanical.subassembly(instanceId.substr(0, slash)) != null ? {
+        head: instanceId.substr(0, slash), tail: instanceId.substr(slash + 1)
+      }
+        : null;
     };
-    var addNested = (record:MemberConnectorRecord) -> {var split = below(record.instanceId);
-    if (split == null) return false;
-    var byPath = nestedConnectors.get(split.head);
-    if (byPath == null) {
-      byPath = new Map();
-      nestedConnectors.set(split.head, byPath);
-    }
-    var list = byPath.get(split.tail);
-    if (list == null) {
-      list = [];
-      byPath.set(split.tail, list);
-    }
-    list.push({instanceId: split.tail, name: record.name, frame: record.frame});
-    return true;
+    var addNested = (record:MemberConnectorRecord) -> {
+      var split = below(record.instanceId);
+      if (split == null) return false;
+      var byPath = nestedConnectors.get(split.head);
+      if (byPath == null) {
+        byPath = new Map();
+        nestedConnectors.set(split.head, byPath);
+      }
+      var list = byPath.get(split.tail);
+      if (list == null) {
+        list = [];
+        byPath.set(split.tail, list);
+      }
+      list.push({instanceId: split.tail, name: record.name, frame: record.frame});
+      return true;
     };
     var ownExtra = new Map<String, Array<MemberConnectorRecord>>();
     var added:Array<MemberConnectorRecord> = [];
@@ -185,11 +189,10 @@ class MachineAssemblyCodec {
         level.occurrences.push(occurrence);
         continue;
       }
-      var connectors:Array<materia.assembly.AssemblyRecord.AssemblyConnector
-        > = [for (connector in member.component.connectors()) {
-        name:connector.name, frame:MachineAssembly.copyFrame(connector.frame)
-      }
-      ];
+      var connectors:Array<materia.assembly.AssemblyRecord.AssemblyConnector> =
+        [for (connector in member.component.connectors()) {
+          name: connector.name, frame: MachineAssembly.copyFrame(connector.frame)
+        }];
       var added = ownExtra.get(id);
       if (added != null) for (record in added) connectors.push({
         name: record.name,
@@ -215,14 +218,20 @@ class MachineAssemblyCodec {
         }
         candidates.push(definition);
       }
-      level.occurrences.push({id: id, definition: definition.id, initialPose: MachineAssembly.copyFrame(member.pose),
-        groupPath: assembly.memberGroups.get(id), selectionKinds: AssemblySets.kinds(member.component)});
+      level.occurrences.push({
+        id: id,
+        definition: definition.id,
+        initialPose: MachineAssembly.copyFrame(member.pose),
+        groupPath: assembly.memberGroups.get(id),
+        selectionKinds: AssemblySets.kinds(member.component)
+      });
     }
-    var endpoint = (instanceId:String, connector:String) -> {var split = below(instanceId);
-    return split == null ? {
-      occurrence:instanceId, connector:connector
-    }
-    : {occurrence: split.head, connector: expose(entries.get(split.head), table, split.tail, connector)};
+    var endpoint = (instanceId:String, connector:String) -> {
+      var split = below(instanceId);
+      return split == null ? {
+        occurrence: instanceId, connector: connector
+      }
+        : {occurrence: split.head, connector: expose(entries.get(split.head), table, split.tail, connector)};
     };
     for (joint in mechanical.joints) {
       var saved = MechanicalAssembly.copyJoint(derivedJoint(flat, joint), id -> id);
@@ -235,10 +244,9 @@ class MachineAssemblyCodec {
       level.joints.push(saved);
     }
     MechanicalAssembly.groundPlaced(level.occurrences, level.joints);
-    for (coupling in mechanical.couplings) level.couplings.push(MechanicalAssembly.copyCoupling(
-      derivedCoupling(flat, coupling),
-      id -> id
-    ));
+    for (coupling in mechanical.couplings)
+      level.couplings.push(MechanicalAssembly.copyCoupling(derivedCoupling(flat, coupling),
+        id -> id));
     for (exposure in mechanical.connectorExposures) {
       var target = endpoint(exposure.instanceId, exposure.connectorName);
       level.exposedConnectors.push({name: exposure.name, occurrence: target.occurrence, connector: target.connector});
@@ -248,7 +256,7 @@ class MachineAssemblyCodec {
 
   /** The name subassembly `entry` exposes member connector `path/connector` under, adding it if needed. */
   static function expose(entry:AssemblySubdefinition,
-    table:Array<AssemblySubdefinition>, path:String, connector:String):String {
+      table:Array<AssemblySubdefinition>, path:String, connector:String):String {
     var direct = false;
     for (occurrence in entry.occurrences) if (occurrence.id == path && occurrence.assembly == null) direct = true;
     var occurrence = path, inner = connector;
@@ -283,18 +291,16 @@ class MachineAssemblyCodec {
 
   static function levelRecord(assembly:MachineAssembly):MachineLevelRecord {
     var members:Array<MemberRecord> = [for (member in assembly.mechanical.members) {
-      var record:MemberRecord = {occurrence:member.id, source:memberSource(member.component)};
+      var record:MemberRecord = {occurrence: member.id, source: memberSource(member.component)};
       var machining = member.component.machinedCuts();
       if (machining.length > 0) record.machining = machining;
       record;
-    }
-    ];
+    }];
     members.sort((a, b) -> Reflect.compare(a.occurrence, b.occurrence));
     var connections = [for (entry in assembly.services.connections) {
-      id:entry.id,
-        fromInstance:entry.fromInstance, fromPort:entry.fromPort, toInstance:entry.toInstance, toPort:entry.toPort
-    }
-    ];
+      id: entry.id,
+      fromInstance: entry.fromInstance, fromPort: entry.fromPort, toInstance: entry.toInstance, toPort: entry.toPort
+    }];
     connections.sort((a, b) -> Reflect.compare(a.id, b.id));
     var transmissions = [for (entry in assembly.drives.transmissions) DriveSystem.copyTransmission(entry, id -> id)];
     transmissions.sort((a, b) -> Reflect.compare(a.coupling, b.coupling));
@@ -303,34 +309,26 @@ class MachineAssemblyCodec {
     var encoders = [for (entry in assembly.drives.encoders) DriveSystem.copyEncoder(entry, id -> id)];
     encoders.sort((a, b) -> Reflect.compare(a.encoder, b.encoder));
     return {members: members,
-      designRequirements: [for (r in assembly.designRequirementList) machinekit.design.DesignRequirements.copy(
-        r,
-        id -> id
-      )], memberConnectors: [for (entry in assembly.mechanical.memberConnectors) {
-      instanceId:entry.instanceId, name:entry.name, frame:MachineAssembly.copyFrame(entry.frame)
-    }
-    ], connectorExposures:[for (entry in assembly.mechanical.connectorExposures) {
-      name:entry.name, instanceId:entry.instanceId, connectorName:entry.connectorName
-    }
-    ], portConnections:connections, portExposures:[for (entry in assembly.services.exposures) {
-      name:entry.name, instanceId:entry.instanceId, portName:entry.portName
-    }
-    ], transmissions:transmissions, beltPaths:[for (entry in assembly.drives.beltPaths) DriveSystem.copyBeltPath(
-      entry,
-      id -> id
-    )], motors:motors,
-      encoders:encoders, cylinders: {var saved = [for (entry in assembly.drives.cylinders) DriveSystem.copyCylinder(
-        entry,
-        id -> id
-      )];
+      designRequirements: [for (r in assembly.designRequirementList) machinekit.design.DesignRequirements.copy(r,
+      id -> id)], memberConnectors: [for (entry in assembly.mechanical.memberConnectors) {
+        instanceId: entry.instanceId, name: entry.name, frame: MachineAssembly.copyFrame(entry.frame)
+      }], connectorExposures: [for (entry in assembly.mechanical.connectorExposures) {
+        name: entry.name, instanceId: entry.instanceId, connectorName: entry.connectorName
+      }], portConnections: connections, portExposures: [for (entry in assembly.services.exposures) {
+        name: entry.name, instanceId: entry.instanceId, portName: entry.portName
+      }], transmissions: transmissions,
+      beltPaths: [for (entry in assembly.drives.beltPaths) DriveSystem.copyBeltPath(entry,
+      id -> id)], motors: motors,
+      encoders: encoders,
+      cylinders: {var saved = [for (entry in assembly.drives.cylinders) DriveSystem.copyCylinder(entry,
+      id -> id)];
     saved.sort((a, b) -> Reflect.compare(a.actuator, b.actuator));
     saved;
     }, sensors: {var saved = [for (entry in assembly.drives.sensors) DriveSystem.copySensor(entry, id -> id)];
     saved.sort((a, b) -> Reflect.compare(a.id, b.id));
     saved;
-    }, switches:[for (entry in assembly.drives.switches) DriveSystem.copySwitch(entry,
-      id -> id)], bomExtras:[for (entry in assembly.inventory.items) {
-      item: {
+    }, switches: [for (entry in assembly.drives.switches) DriveSystem.copySwitch(entry,
+      id -> id)], bomExtras: [for (entry in assembly.inventory.items) {item: {
         partNumber: entry.item.partNumber,
         description: entry.item.description,
         quantity: entry.item.quantity,
@@ -346,7 +344,7 @@ class MachineAssemblyCodec {
         requirements: machinekit.component.Procurement.ProcurementCodec.copyRequirements(entry.item.requirements),
         properties: entry.item.properties,
         measure: entry.item.measure, cuts: entry.item.cuts
-      }, quantity:entry.quantity, mass:switch entry.mass {
+      }, quantity: entry.quantity, mass: switch entry.mass {
         case Unknown:
           SavedBomMass.Unknown;
         case Point(kg, centre):
@@ -354,8 +352,7 @@ class MachineAssemblyCodec {
         case Attached(kg, id, centre):
           SavedBomMass.Attached(kg, id, centre.x, centre.y, centre.z);
       }
-    }
-    ]};
+    }]};
   }
 
   public static function memberSource(component:MachineComponent):MemberSource {
@@ -365,9 +362,8 @@ class MachineAssemblyCodec {
     var names = values.names();
     names.sort(Reflect.compare);
     return MemberSource.Typed(recipe.id, [for (name in names) {
-      name:name, value:savedValue(name, values.get(name))
-    }
-    ]);
+      name: name, value: savedValue(name, values.get(name))
+    }]);
   }
 
   public static function savedValue(name:String, value:Null<ComponentValue>):SavedValue return switch value {
@@ -413,11 +409,9 @@ class MachineAssemblyCodec {
     return component;
   }
 
-  public static function read(
-    description:MachineAssemblyDescription,
-    target:MachineAssembly,
-    ?registry:ComponentRegistry
-  ):Void {
+  public static function read(description:MachineAssemblyDescription,
+      target:MachineAssembly,
+      ?registry:ComponentRegistry):Void {
     if (description == null || description.machine == null) throw "Missing machine assembly description";
     requireVersion(description.schemaVersion);
     if (registry == null) registry = MachineKitComponents.defaultRegistry();
@@ -435,20 +429,18 @@ class MachineAssemblyCodec {
       occurrences: mechanical.occurrences,
       joints: mechanical.joints,
       couplings: mechanical.couplings == null ? [] : mechanical.couplings,
-      exposedConnectors : mechanical.exposedConnectors == null ? [] : mechanical.exposedConnectors
+      exposedConnectors: mechanical.exposedConnectors == null ? [] : mechanical.exposedConnectors
     };
     readLevel(target, "", root, description.machine, table, records, registry);
   }
 
-  static function readLevel(
-    target:MachineAssembly,
-    path:String,
-    level:LevelMechanical,
-    machine:MachineLevelRecord,
-    table:Map<String, AssemblySubdefinition>,
-    records:Map<String, SubassemblyRecord>,
-    registry:ComponentRegistry
-  ):Void {
+  static function readLevel(target:MachineAssembly,
+      path:String,
+      level:LevelMechanical,
+      machine:MachineLevelRecord,
+      table:Map<String, AssemblySubdefinition>,
+      records:Map<String, SubassemblyRecord>,
+      registry:ComponentRegistry):Void {
     if (machine == null || machine.designRequirements == null) throw "Missing machine design requirements: " + path;
     var sources = new Map<String, MemberRecord>();
     for (member in machine.members) {
@@ -466,21 +458,19 @@ class MachineAssemblyCodec {
         var record = records.get(childPath);
         if (entry == null || record == null || record.definition != entry.id) throw 'Missing subassembly "$childPath"';
         var child = new MachineAssembly();
-        readLevel(
-          child,
+        readLevel(child,
           childPath,
           {
             definitions: entry.definitions,
             occurrences: entry.occurrences,
             joints: entry.joints,
             couplings: entry.couplings == null ? [] : entry.couplings,
-            exposedConnectors : entry.exposedConnectors == null ? [] : entry.exposedConnectors
+            exposedConnectors: entry.exposedConnectors == null ? [] : entry.exposedConnectors
           },
           record.machine,
           table,
           records,
-          registry
-        );
+          registry);
         subassemblies.set(occurrence.id, entry);
         target.mechanical.addSubassembly({
           id: occurrence.id,
@@ -497,8 +487,8 @@ class MachineAssemblyCodec {
       var definition = [for (entry in level.definitions) if (entry.id == occurrence.definition) entry][0];
       if (definition.collisionHulls != null) {
         var collision = machinekit.component.CollisionHullFacet.of(component);
-        if (collision == null) @:privateAccess component
-          .addFacet(new machinekit.component.CollisionHullFacet(definition.collisionHulls));
+        if (collision == null)
+          @:privateAccess component.addFacet(new machinekit.component.CollisionHullFacet(definition.collisionHulls));
         else if (!sameHulls(collision.hulls,
           definition.collisionHulls)) throw 'Collision hulls disagree with recipe for "${occurrence.id}"';
       }
@@ -506,22 +496,20 @@ class MachineAssemblyCodec {
       var memberGroup:Null<String> = occurrence.groupPath;
       if (memberGroup != null) target.assignGroup(occurrence.id, memberGroup);
     }
-    for (connector in machine.memberConnectors) target.addMemberConnector(
-      connector.instanceId,
+    for (connector in machine.memberConnectors) target.addMemberConnector(connector.instanceId,
       connector.name,
-      connector.frame
-    );
+      connector.frame);
     // A joint end on a subassembly goes through the connector it exposes; follow it to the member.
-    var resolve = (occurrence:String, connector:String) -> {var entry = subassemblies.get(occurrence);
-    if (entry == null) return {instanceId: occurrence, connectorName: connector};
-    var inner = exposedMember(entry, table, connector);
-    return {instanceId: occurrence + "/" + inner.instanceId, connectorName: inner.connectorName};
+    var resolve = (occurrence:String, connector:String) -> {
+      var entry = subassemblies.get(occurrence);
+      if (entry == null) return {instanceId: occurrence, connectorName: connector};
+      var inner = exposedMember(entry, table, connector);
+      return {instanceId: occurrence + "/" + inner.instanceId, connectorName: inner.connectorName};
     };
     for (joint in level.joints) {
       var parent = resolve(joint.parent, joint.parentConnector);
       var child = resolve(joint.child, joint.childConnector);
-      if (joint.role == AssemblyJointRole.Tree) target.addMateOnAxis(
-        joint.id,
+      if (joint.role == AssemblyJointRole.Tree) target.addMateOnAxis(joint.id,
         joint.type,
         parent.instanceId,
         parent.connectorName,
@@ -529,10 +517,8 @@ class MachineAssemblyCodec {
         child.connectorName,
         joint.axis,
         joint.defaultValue,
-        joint.limits
-      );
-      else target.addConstraintOnAxis(
-        joint.id,
+        joint.limits);
+      else target.addConstraintOnAxis(joint.id,
         joint.type,
         parent.instanceId,
         parent.connectorName,
@@ -540,13 +526,11 @@ class MachineAssemblyCodec {
         child.connectorName,
         joint.axis,
         joint.closureTolerance,
-        joint.limits
-      );
+        joint.limits);
       if (joint.passive == true) target.setPassive(joint.id);
       if (joint.stop != null) target.setJointStop(joint.id, joint.stop);
     }
-    for (coupling in level.couplings) target.addCoupling(
-      coupling.id,
+    for (coupling in level.couplings) target.addCoupling(coupling.id,
       coupling.source,
       coupling.target,
       coupling.ratio,
@@ -559,17 +543,14 @@ class MachineAssemblyCodec {
       coupling.assumptions,
       coupling.dampingRatio,
       coupling.stiffnessLaw,
-      coupling.calibration
-    );
+      coupling.calibration);
     for (r in machine.designRequirements) target.addDesignRequirement(r);
     for (path in machine.beltPaths) target.addBeltPath(path);
     // A transmission whose coupling is gone goes too. The rest take their ratios from their parts as
     // they are now, not as they were saved; a change is reported.
     for (transmission in machine.transmissions) if (target.mechanical.coupling(transmission.coupling)
-      != null) target.drives.transmissions.push(DriveSystem.copyTransmission(
-        transmission,
-        id -> id
-      ));
+      != null) target.drives.transmissions.push(DriveSystem.copyTransmission(transmission,
+      id -> id));
     target.changed();
     if (target.drives.transmissions.length > 0) {
       var flat = target.derived();
@@ -580,39 +561,32 @@ class MachineAssemblyCodec {
         if (!sameNumbers(couplingValues(saved), couplingValues(current))
           || !sameSprings(saved.stiffnessLaw, current.stiffnessLaw)
           || !sameCalibration(saved.calibration, current.calibration)
-          || !sameLabels(saved.assumed, current.assumed)) target.diagnostics.warning(
-          "transmission.snapshot",
+          || !sameLabels(saved.assumed, current.assumed)) target.diagnostics.warning("transmission.snapshot",
           transmission.coupling,
-          'Transmission "${transmission.coupling}" changed; its current parts replace the stored coupling'
-        );
+          'Transmission "${transmission.coupling}" changed; its current parts replace the stored coupling');
       }
     }
-    for (connection in machine.portConnections) target.connectPorts(
-      connection.id,
+    for (connection in machine.portConnections) target.connectPorts(connection.id,
       connection.fromInstance,
       connection.fromPort,
       connection.toInstance,
-      connection.toPort
-    );
+      connection.toPort);
     for (entry in machine.portExposures) target.exposePort(entry.name, entry.instanceId, entry.portName);
     // Motors too: their actuators follow the motor parts as they are now.
     for (motor in machine.motors) target.addMotorRecord(motor);
     for (cylinder in machine.cylinders) target.addCylinderRecord(cylinder);
     for (sensor in machine.sensors) target.addSensorRecord(sensor);
-    for (contact in machine.switches) target.addTripSwitch(
-      contact.id,
+    for (contact in machine.switches) target.addTripSwitch(contact.id,
       contact.joint,
       contact.part,
       {instanceId: contact.trigger, connectorName: contact.triggerConnector},
       contact.side,
       contact.role,
       contact.seed,
-      contact.driveJoint
-    );
-    for (contact in machine.switches) if (contact.homeAfter != null && contact.homeAfter.length > 0) target.homeAfter(
-      contact.joint,
-      contact.homeAfter
-    );
+      contact.driveJoint);
+    for (contact in machine.switches) if (contact.homeAfter != null
+      && contact.homeAfter.length > 0) target.homeAfter(contact.joint,
+      contact.homeAfter);
     // Encoders after the motors they read, whose actuators they point at.
     for (encoder in machine.encoders) target.addEncoderRecord(encoder);
     for (entry in machine.connectorExposures) target.exposeConnector(entry.name, entry.instanceId, entry.connectorName);
@@ -640,9 +614,9 @@ class MachineAssemblyCodec {
   ];
 
   /** The member path and connector behind exposed connector `name` of a table entry. */
-  static function exposedMember(entry:AssemblySubdefinition, table:Map<String, AssemblySubdefinition>, name:String): {
-    instanceId: String,
-    connectorName: String
+  static function exposedMember(entry:AssemblySubdefinition, table:Map<String, AssemblySubdefinition>, name:String):{
+    instanceId:String,
+    connectorName:String
   } {
     if (entry.exposedConnectors != null) for (exposed in entry.exposedConnectors) if (exposed.name == name) {
       for (occurrence in entry.occurrences) if (occurrence.id == exposed.occurrence && occurrence.assembly != null) {
@@ -662,10 +636,8 @@ class MachineAssemblyCodec {
     definition.occurrences.sort((a, b) -> Reflect.compare(a.id, b.id));
     definition.joints.sort((a, b) -> Reflect.compare(a.id, b.id));
     if (definition.couplings != null) definition.couplings.sort((a, b) -> Reflect.compare(a.id, b.id));
-    if (definition.exposedConnectors != null) definition.exposedConnectors.sort((a, b) -> Reflect.compare(
-      a.name,
-      b.name
-    ));
+    if (definition.exposedConnectors != null) definition.exposedConnectors.sort((a, b) -> Reflect.compare(a.name,
+      b.name));
     if (definition.assemblies != null) for (nested in definition.assemblies) {
       nested.definitions.sort((a, b) -> Reflect.compare(a.id, b.id));
       for (component in nested.definitions) component.connectors.sort((a, b) -> Reflect.compare(a.name, b.name));
@@ -677,7 +649,8 @@ class MachineAssemblyCodec {
   }
 
   /** Whether two connector lists hold the same connectors, compared one by one (lists are reference types). */
-  static function sameConnectors(a:Array<materia.assembly.AssemblyRecord.AssemblyConnector>, b:Array<materia.assembly.AssemblyRecord.AssemblyConnector>):Bool {
+  static function sameConnectors(a:Array<materia.assembly.AssemblyRecord.AssemblyConnector>,
+      b:Array<materia.assembly.AssemblyRecord.AssemblyConnector>):Bool {
     if (a.length != b.length) return false;
     for (i in 0...a.length) if (a[i].name != b[i].name || a[i].reference != b[i].reference
       || !Same.frame(a[i].frame, b[i].frame)) return false;
@@ -690,7 +663,8 @@ class MachineAssemblyCodec {
     return JsonWire.encode(a) == JsonWire.encode(b);
   }
 
-  static function sameCalibration(a:Null<materia.assembly.BeltCalibration>, b:Null<materia.assembly.BeltCalibration>):Bool {
+  static function sameCalibration(a:Null<materia.assembly.BeltCalibration>,
+      b:Null<materia.assembly.BeltCalibration>):Bool {
     if (a == null || b == null) return a == null && b == null;
     return JsonWire.encode(a) == JsonWire.encode(b);
   }

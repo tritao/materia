@@ -51,8 +51,7 @@ typedef FoundationJointReference = materia.assembly.AssemblyFeatureReference;
 
 class FoundationJoints {
   public static function snapshot(raw:Dynamic):FoundationJoint {
-    CastingFeatureCodec.fields(
-      raw,
+    CastingFeatureCodec.fields(raw,
       [
         "id",
         "lowerBody",
@@ -64,8 +63,7 @@ class FoundationJoints {
         "jacks",
         "anchors",
         "cureBeforeTorque"
-      ]
-    );
+      ]);
     var route:FoundationJointRoute = switch CastingRecordCodec.string(raw, "route") {
       case "grouted":
         FoundationJointRoute.Grouted;
@@ -150,7 +148,7 @@ class FoundationJoints {
   }
 
   /** Definition IDs remain local. Every assembly-member reference is remapped. */
-  public static function remap(authored:FoundationJoint, map:String -> String):FoundationJoint {
+  public static function remap(authored:FoundationJoint, map:String->String):FoundationJoint {
     var joint = snapshot(authored);
     joint.lowerBody = map(joint.lowerBody);
     joint.upperBody = map(joint.upperBody);

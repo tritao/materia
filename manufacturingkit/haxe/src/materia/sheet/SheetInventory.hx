@@ -20,10 +20,8 @@ class SheetInventory {
     this.path = path == null ? null : absolutePath(path);
   }
 
-  public static function open(path:String):SheetInventory return new SheetInventory(
-    SheetProjectCodec.decode(File.getContent(path)),
-    path
-  );
+  public static function open(path:String):SheetInventory return new SheetInventory(SheetProjectCodec.decode(File.getContent(path)),
+    path);
 
   public function save(?destination:String):Void {
     var target = destination == null ? path : absolutePath(destination);
@@ -53,16 +51,14 @@ class SheetInventory {
   }
 
   /** Registration changes inventory only after the complete candidate record validates. */
-  public function registerSheet(
-    id:String,
-    stockSpecId:String,
-    ?width:Float,
-    ?height:Float,
-    ?thickness:Float,
-    ?lengthUnit:String,
-    ?batch:String,
-    ?location:String
-  ):StockPiece {
+  public function registerSheet(id:String,
+      stockSpecId:String,
+      ?width:Float,
+      ?height:Float,
+      ?thickness:Float,
+      ?lengthUnit:String,
+      ?batch:String,
+      ?location:String):StockPiece {
     var spec = stockSpec(stockSpecId);
     for (item in record.stockPieces) if (item.id == id) throw 'Duplicate physical stock ID "$id"';
     var created:StockPiece = {
@@ -70,12 +66,12 @@ class SheetInventory {
       stockSpecId: spec.id,
       materialId: spec.materialId,
       lengthUnit: lengthUnit == null ? spec.lengthUnit : lengthUnit,
-      width : width == null ? spec.width : width,
-      height : height == null ? spec.height : height,
-      thickness : thickness == null ? spec.thickness : thickness,
-      state : "available",
-      batch : batch,
-      location : location
+      width: width == null ? spec.width : width,
+      height: height == null ? spec.height : height,
+      thickness: thickness == null ? spec.thickness : thickness,
+      state: "available",
+      batch: batch,
+      location: location
     };
     var next = cloneRecord(record);
     next.stockPieces.push(created);
@@ -107,7 +103,7 @@ class SheetInventory {
   }
 
   /** Persist a manual layout edit and advance its plan revision. */
-  public function editPlan(planId:String, edit:SheetCutPlan -> Void):Void {
+  public function editPlan(planId:String, edit:SheetCutPlan->Void):Void {
     var next = cloneRecord(record), target:Null<SheetCutPlan> = null;
     for (item in next.plans) if (item.id == planId) target = item;
     if (target == null) throw 'Unknown sheet cut plan "$planId"';
@@ -118,7 +114,7 @@ class SheetInventory {
   }
 
   /** Persist changed part requirements. Existing plan fingerprints then report as stale. */
-  public function editRequirement(requirementId:String, edit:SheetPartRequirement -> Void):Void {
+  public function editRequirement(requirementId:String, edit:SheetPartRequirement->Void):Void {
     var next = cloneRecord(record), target:Null<SheetPartRequirement> = null;
     for (item in next.requirements) if (item.id == requirementId) target = item;
     if (target == null) throw 'Unknown sheet part requirement "$requirementId"';
@@ -137,8 +133,7 @@ class SheetInventory {
       var current:Array<SheetPartRequirement> = [];
       for (reference in target.requirements) current.push(requirement(reference.id));
       target.requirements = SheetPlanValidator.captureRequirements(current);
-    }
-    );
+    });
   }
 
   /** Preview is side-effect free and recomputes every material, dimension, and cut check. */
@@ -242,8 +237,7 @@ class SheetInventory {
     record = next;
   }
 
-  static function cloneRecord(value:SheetProjectRecord):SheetProjectRecord return SheetProjectCodec
-    .decode(SheetProjectCodec.encode(value));
+  static function cloneRecord(value:SheetProjectRecord):SheetProjectRecord return SheetProjectCodec.decode(SheetProjectCodec.encode(value));
 
   static function absolutePath(value:String):String return InventoryPath.normalize(InventoryPath.isAbsolute(value)
     ? value : InventoryPath.join([
@@ -257,7 +251,7 @@ class SheetInventory {
   }
 
   static function executionFingerprint(plan:SheetCutPlan,
-    source:StockPiece, requirements:Array<SheetPartRequirement>):String {
+      source:StockPiece, requirements:Array<SheetPartRequirement>):String {
     var requirementFingerprints:Array<String> = [];
     for (item in requirements) requirementFingerprints.push(SheetPlanValidator.requirementFingerprint(item));
     var stableSource = sourceFingerprint(source);

@@ -26,17 +26,15 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
   public var outerDiameter(get, never):Float;
 
   public function new(bore:Float,
-    rod:Float, stroke:Float, wall:Float = 20, capLength:Float = 40, stemLength:Float = 50) {
+      rod:Float, stroke:Float, wall:Float = 20, capLength:Float = 40, stemLength:Float = 50) {
     if (!Math.isFinite(bore)
       || !Math.isFinite(rod) || !Math.isFinite(stroke) || !Math.isFinite(wall) || !Math.isFinite(capLength)
       || !Math.isFinite(stemLength) || !(bore > rod && rod > 0 && stroke > 0 && wall > 0 && capLength > 0
       && stemLength > 0)) throw "Hydraulic cylinder needs positive finite dimensions and a rod smaller than its bore";
-    super(
-      'HYDRAULIC-${Dimension.format(bore)}-${Dimension.format(rod)}x${Dimension.format(stroke)}',
+    super('HYDRAULIC-${Dimension.format(bore)}-${Dimension.format(rod)}x${Dimension.format(stroke)}',
       "Assumed double-acting press-brake cylinder body",
       "steel",
-      true
-    );
+      true);
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.bore = bore;
     this.rod = rod;
@@ -78,17 +76,19 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
   }
   override public function hasGeometry():Bool return true;
   /** The barrel between its two end caps, bored for the piston and the rod bearing. Envelope detail keeps a plain barrel, which also sets the mass. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var r = outerDiameter / 2, neck = r - wall / 2, cap = capLength, top = bodyLength;
-    var barrel:cadkit.parametric.Feature = detail == Envelope ? b.cylinderZ(r, 0, top) : new cadkit.parametric.recording.Outline(0, 0).line(r, 0).line(r, cap)
+    var barrel:cadkit.parametric.Feature = detail == Envelope ? b.cylinderZ(r, 0,
+      top) : new cadkit.parametric.recording.Outline(0, 0).line(r, 0).line(r, cap)
       .line(neck, cap).line(neck, top - cap).line(r, top - cap).line(r, top).line(0, top).close().turned(b);
-    return b.label(b.cutAll(b.label(barrel, "Barrel"), [machinekit.pneumatic.CylinderBores.record(b, bore, rod, cap, top, 1)]), "Bores");
+    return b.label(b.cutAll(b.label(barrel, "Barrel"),
+      [machinekit.pneumatic.CylinderBores.record(b, bore, rod, cap, top, 1)]), "Bores");
   }
 
   override public function massGeometry():Null<Part> return geometry(Envelope);
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.pressbrake.hydraulic-cylinder",
+    return recipe.get(() -> new ComponentType("machinekit.pressbrake.hydraulic-cylinder",
       [
         ComponentRecipeSupport.length("bore", 160),
         ComponentRecipeSupport.length("rod", 100),
@@ -97,36 +97,23 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
         ComponentRecipeSupport.length("capLength", 40),
         ComponentRecipeSupport.length("stemLength", 50)
       ],
-      v -> new HydraulicCylinder(
-        v.number("bore"),
-        v.number("rod"),
-        v.number("stroke"),
-        v.number("wall"),
-        v.number("capLength"),
-        v.number("stemLength")
-      )
-    ).numbered(v -> 'HYD-CYL-ASSUMED-${machinekit.component.Dimension.format(v.number("bore"))}x${machinekit.component.Dimension.format(v.number("rod"))}x${machinekit.component.Dimension.format(v.number("stroke"))}')
+      v -> new HydraulicCylinder(v.number("bore"),
+      v.number("rod"),
+      v.number("stroke"),
+      v.number("wall"),
+      v.number("capLength"),
+      v.number("stemLength")))
+      .numbered(v -> 'HYD-CYL-ASSUMED-${machinekit.component.Dimension.format(v.number("bore"))}x${machinekit.component.Dimension.format(v.number("rod"))}x${machinekit.component.Dimension.format(v.number("stroke"))}')
       .procured(_ -> Buy(null, null, null)).requiringInputs(["bore", "rod", "stroke"]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber("bore", bore).setNumber(
-    "rod",
-    rod
-  ).setNumber(
-    "stroke",
-    stroke
-  ).setNumber(
-    "wall",
-    wall
-  ).setNumber(
-    "capLength",
-    capLength
-  ).setNumber(
-    "stemLength",
-    stemLength
-  ).setToken(
-    "material",
-    materialSpec()
-  );
+  override public function values():ComponentValues return new ComponentValues().setNumber("bore",
+    bore).setNumber("rod",
+    rod).setNumber("stroke",
+    stroke).setNumber("wall",
+    wall).setNumber("capLength",
+    capLength).setNumber("stemLength",
+    stemLength).setToken("material",
+    materialSpec());
 
 }

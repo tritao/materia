@@ -16,8 +16,7 @@ typedef Diagnostic = {
 class Diagnostics {
   public final items:Array<Diagnostic> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   public function add(severity:DiagnosticSeverity, code:String, subject:String, message:String):Void items.push({
     severity: severity,

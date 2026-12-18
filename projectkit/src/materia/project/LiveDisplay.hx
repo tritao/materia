@@ -75,7 +75,7 @@ class LiveDisplays {
   static final drivers:Map<String, LiveDisplayConfig -> LiveDisplaySource> = [];
 
   /** Makes `source` available; a package that knows how to drive a kind of display calls this once. */
-  public static function register(source:String, make:LiveDisplayConfig -> LiveDisplaySource):Void {
+  public static function register(source:String, make:LiveDisplayConfig->LiveDisplaySource):Void {
     drivers.set(source, make);
   }
 

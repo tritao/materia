@@ -48,8 +48,8 @@ typedef InsertPlatePlan = {
   var assembly:materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord;
   var sites:Array<InsertPlateSite>;
   var penetrations:Array<CastingMoldPlan.PenetrationPlan>;
-  var primary: {x: Float, y: Float};
-  var secondary: {x: Float, y: Float};
+  var primary:{x:Float, y:Float};
+  var secondary:{x:Float, y:Float};
   var clampPoints:Array<{x:Float, y:Float}>;
   var validation:Array<materia.tooling.ToolingValidation>;
   var changeRequests:Array<materia.tooling.casting.CastingMoldPlan.DesignChangeRequest>;
@@ -69,10 +69,8 @@ class InsertFixturePlanner {
         for (hole in availableHoles(insert)) {
           var fixing = select(hole, insert.pose, face, h);
           if (fixing == null) continue;
-          var spacing = Math.max(
-            h.fixturePinSpacing,
-            fixing.clearanceDiameter + pin + h.secondaryPinTravel + 2 * recipe.minimumLigament
-          );
+          var spacing = Math.max(h.fixturePinSpacing,
+            fixing.clearanceDiameter + pin + h.secondaryPinTravel + 2 * recipe.minimumLigament);
           width = Math.max(width, spacing + pin + h.secondaryPinTravel + 2 * recipe.minimumLigament);
         }
       }
@@ -83,14 +81,13 @@ class InsertFixturePlanner {
   /** Reuse only source threads. Prefer an actual panel receiver, then a
 	 * bed-facing end; equal choices keep the authored positive-end convention.
 	 * An unresolved hole route may nominate a face but never becomes a fixing. */
-  public static function mountingFace(
-    insert:CastingToolingInput.CastingToolingInsert,
-    sourceToMold:AssemblyFrame,
-    hardware:ToolingHardware,
-    ?panels:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement>
-  ):AssemblyFrame {
+  public static function mountingFace(insert:CastingToolingInput.CastingToolingInsert,
+      sourceToMold:AssemblyFrame,
+      hardware:ToolingHardware,
+      ?panels:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement>):AssemblyFrame {
     var stock = F.compose(sourceToMold,
-      insert.pose), ends = materia.casting.InsertSpec.InsertBodyCodec.planarEndFrames(insert.body);
+      insert.pose),
+      ends = materia.casting.InsertSpec.InsertBodyCodec.planarEndFrames(insert.body);
     var selected = F.compose(stock, ends[0]), best = Math.NEGATIVE_INFINITY;
     var available = availableHoles(insert);
     for (end in ends) {
@@ -108,43 +105,36 @@ class InsertFixturePlanner {
     return selected;
   }
 
-  public static function physicalEnd(
-    insert:CastingToolingInput.CastingToolingInsert,
-    sourceToMold:AssemblyFrame,
-    face:AssemblyFrame
-  ):Bool {
+  public static function physicalEnd(insert:CastingToolingInput.CastingToolingInsert,
+      sourceToMold:AssemblyFrame,
+      face:AssemblyFrame):Bool {
     var stock = F.compose(sourceToMold, insert.pose);
     return materia.casting.InsertSpec
-      .InsertBodyCodec.planarEndFrames(insert.body).filter(end -> materia.tooling.ToolingCodec.canonical(F.compose(
-        stock,
-        end
-      )) == materia.tooling.ToolingCodec.canonical(face)).length == 1;
+      .InsertBodyCodec.planarEndFrames(insert.body)
+      .filter(end -> materia.tooling.ToolingCodec.canonical(F.compose(stock,
+      end)) == materia.tooling.ToolingCodec.canonical(face)).length == 1;
   }
 
-  public static function holes(insert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert):Array<InsertHole
-    > return materia.casting.InsertStages.holes(
-      {
-        body: insert.body,
-        holes: insert.holes,
-        origin: insert.origin,
-        anchorage: insert.anchorage,
-        interfaces: insert.interfaces
-      },
-      materia.casting.InsertStages.InsertStage.BeforeCasting
-    );
+  public static function holes(insert:materia.tooling.casting.CastingToolingInput
+    .CastingToolingInsert):Array<InsertHole> return materia.casting.InsertStages.holes({
+      body: insert.body,
+      holes: insert.holes,
+      origin: insert.origin,
+      anchorage: insert.anchorage,
+      interfaces: insert.interfaces
+    },
+    materia.casting.InsertStages.InsertStage.BeforeCasting);
 
-  public static function availableHoles(insert:materia
-    .tooling.casting.CastingToolingInput.CastingToolingInsert):Array<InsertHole> {
+  public static function availableHoles(insert:materia.tooling.casting.CastingToolingInput
+    .CastingToolingInsert):Array<InsertHole> {
     var occupied = materia.casting.InsertAnchorage.InsertAnchorageCodec.occupiedHoleIds(insert.anchorage);
     return holes(insert).filter(hole -> occupied.indexOf(hole.id) < 0);
   }
 
-  public static function unresolvedFixing(
-    insert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert,
-    pose:AssemblyFrame,
-    face:AssemblyFrame,
-    hardware:ToolingHardware
-  ):Bool {
+  public static function unresolvedFixing(insert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert,
+      pose:AssemblyFrame,
+      face:AssemblyFrame,
+      hardware:ToolingHardware):Bool {
     switch insert.origin {
       case Catalogue(_):
         return false;
@@ -152,14 +142,13 @@ class InsertFixturePlanner {
         for (hole in insert.holes) if (hole.thread != null
           && manufacturing.holeRoutes.filter(route -> route.holeId == hole.id).length == 0) {
           var requirements = manufacturing.mountingRequirements.filter(requirement -> requirement.holeId == hole.id);
-          if (requirements.length > 0) switch materia.casting.HoleClearanceBudget.HoleClearanceBudgets.choose(
-            requirements[0].budget,
-            requirements[0].permittedRoutes
-          ) {
-            case AwaitInputs(_):
-            case UsePreCast(_), UseTransfer(_), ProposeTransfer(_), ChangeDesign(_):
-              continue;
-          }
+          if (requirements.length > 0)
+            switch materia.casting.HoleClearanceBudget.HoleClearanceBudgets.choose(requirements[0].budget,
+              requirements[0].permittedRoutes) {
+              case AwaitInputs(_):
+              case UsePreCast(_), UseTransfer(_), ProposeTransfer(_), ChangeDesign(_):
+                continue;
+            }
           // Inspect only an existing hole's physical raw-stock geometry.
           // The source route and clearance budget remain untouched.
           var spec:materia.casting.InsertSpec = {
@@ -169,33 +158,28 @@ class InsertFixturePlanner {
             anchorage: insert.anchorage,
             interfaces: insert.interfaces
           };
-          for (candidate in materia.casting.InsertStages.rawGeometryForServiceHoles(spec, [hole.id])) if (select(
-            candidate,
-            pose,
-            face,
-            hardware
-          ) != null) return true;
+          for (candidate in materia.casting.InsertStages.rawGeometryForServiceHoles(spec, [hole.id]))
+            if (select(candidate,
+              pose,
+              face,
+              hardware) != null) return true;
         }
     }
     return false;
   }
 
-  public static function missingFixing(
-    insert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert,
-    pose:AssemblyFrame,
-    face:AssemblyFrame,
-    hardware:ToolingHardware
-  ): {
-    change: Null<materia.tooling.casting.CastingMoldPlan.DesignChangeRequest>,
-    check: materia.tooling.ToolingValidation
-  } {
+  public static function missingFixing(insert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert,
+      pose:AssemblyFrame,
+      face:AssemblyFrame,
+      hardware:ToolingHardware):{
+        change:Null<materia.tooling.casting.CastingMoldPlan.DesignChangeRequest>,
+        check:materia.tooling.ToolingValidation
+      } {
     if (unresolvedFixing(insert, pose, face, hardware)) return {
       change: null,
-      check: materia.tooling.ToolingValidation.ToolingReadiness.pending(
-        "tooling.fixture.hole-stage." + insert.id,
+      check: materia.tooling.ToolingValidation.ToolingReadiness.pending("tooling.fixture.hole-stage." + insert.id,
         [insert.id],
-        "Fixture blocked until the source declares whether its fixing thread exists before casting."
-      )
+        "Fixture blocked until the source declares whether its fixing thread exists before casting.")
     };
     var rule = "tooling.fixture.source-hole." + insert.id;
     return {
@@ -206,30 +190,26 @@ class InsertFixturePlanner {
         reason: "Declare an accessible pre-cast steel thread facing the fixture; tooling creates no source hole.",
         blockingChecks: [rule]
       },
-      check: materia.tooling.ToolingValidation.ToolingReadiness.pending(
-        rule,
+      check: materia.tooling.ToolingValidation.ToolingReadiness.pending(rule,
         [insert.id],
-        "Fixture blocked: no usable source thread declared before casting."
-      )
+        "Fixture blocked: no usable source thread declared before casting.")
     };
   }
 
-  public static function validateMissingFixing(
-    insert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert,
-    pose:AssemblyFrame,
-    face:AssemblyFrame,
-    hardware:ToolingHardware,
-    validation:Array<materia.tooling.ToolingValidation>,
-    changes:Array<materia.tooling.casting.CastingMoldPlan.DesignChangeRequest>
-  ):Void {
+  public static function validateMissingFixing(insert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert,
+      pose:AssemblyFrame,
+      face:AssemblyFrame,
+      hardware:ToolingHardware,
+      validation:Array<materia.tooling.ToolingValidation>,
+      changes:Array<materia.tooling.casting.CastingMoldPlan.DesignChangeRequest>):Void {
     var decision = missingFixing(insert,
-      pose, face, hardware), matches = validation.filter(row -> row.rule == decision.check.rule);
+      pose, face, hardware),
+      matches = validation.filter(row -> row.rule == decision.check.rule);
     if (matches.length != 1 || materia.tooling.ToolingCodec.canonical(matches[0]) != materia.tooling.ToolingCodec
       .canonical(decision.check)) throw "Missing fixing decision differs from source hole stages: " + insert.id;
-    var change = decision.change, requests = changes.filter(row -> row.id == materia.tooling.ToolingIds.derive(
-      "fixture-hole-",
-      insert.id
-    ));
+    var change = decision.change,
+      requests = changes.filter(row -> row.id == materia.tooling.ToolingIds.derive("fixture-hole-",
+        insert.id));
     if (change == null ? requests.length != 0 : requests.length != 1
       || materia.tooling.ToolingCodec.canonical(requests[0]) != materia.tooling.ToolingCodec
       .canonical(change)) throw "Missing fixing change request differs from source hole stages: " + insert.id;
@@ -259,10 +239,8 @@ class InsertFixturePlanner {
       for (i in 0...choice.lengths.length) if (!Math.isFinite(choice.lengths[i]) || choice.lengths[i] <= 0 || i > 0
         && choice.lengths[i] == choice.lengths[i - 1]) throw "Fixture screw stock lengths must be positive and unique";
     }
-    options.screwStock.sort((a, b) -> Reflect.compare(
-      materia.tooling.ToolingCodec.canonical(a.thread),
-      materia.tooling.ToolingCodec.canonical(b.thread)
-    ));
+    options.screwStock.sort((a, b) -> Reflect.compare(materia.tooling.ToolingCodec.canonical(a.thread),
+      materia.tooling.ToolingCodec.canonical(b.thread)));
     for (i in 0...ids.length) if (i > 0 && ids[i] == ids[i - 1]) throw "Duplicate fixture insert: " + ids[i];
     var xs:Array<Float> = [], ys:Array<Float> = [], zs:Array<Float> = [];
     for (prism in d.input.envelope) {
@@ -289,8 +267,7 @@ class InsertFixturePlanner {
       {x: secondary.x, y: depth - options.locatorSideInset}
     ];
     var recipe = d.recipe, hardware = recipe.hardware, thickness = recipe.panel.measuredThickness;
-    var pair = materia.tooling.panel.PanelJoints.pinBolt(
-      options.id,
+    var pair = materia.tooling.panel.PanelJoints.pinBolt(options.id,
       recipe.panel,
       hardware.fixturePinDiameter,
       recipe.jointClearance,
@@ -298,18 +275,15 @@ class InsertFixturePlanner {
       hardware.supportClearanceDiameter,
       hardware.fixtureSlotToolDiameter,
       recipe.minimumLigament,
-      {width: width, height: depth, primary: primary, secondary: secondary, bolt: clamps[0]}
-    );
+      {width: width, height: depth, primary: primary, secondary: secondary, bolt: clamps[0]});
     pair.joint.liningAllowance = recipe.jointLiningAllowance;
     pair.joint.machiningAllowance = recipe.jointMachiningAllowance;
     for (panel in [pair.fixed, pair.moving]) {
-      var closure = materia.tooling.panel.PanelJoints.operation(
-        "second-closure",
+      var closure = materia.tooling.panel.PanelJoints.operation("second-closure",
         Drill,
         materia.tooling.panel.PanelContours.circle(clamps[1].x, clamps[1].y, hardware.supportClearanceDiameter / 2),
         thickness,
-        hardware.supportClearanceDiameter
-      );
+        hardware.supportClearanceDiameter);
       closure.through = true;
       panel.operations.push(closure);
     }
@@ -318,17 +292,15 @@ class InsertFixturePlanner {
     var masks:Array<{insertId:String, protection:materia.tooling.casting.CastingMoldPlan.BoreMaskProtection}> = [];
     var validation = InsertQualifications.check(d.input.inserts.filter(row -> ids.indexOf(row.id) >= 0));
     var onFormFace = Math.abs(options.contactZ - zs[0]) <= 1e-7;
-    if (!onFormFace) validation.push(materia.tooling.ToolingValidation.ToolingReadiness.pending(
-      "tooling.fixture.integration." + options.id,
+    if (!onFormFace) validation.push(materia.tooling.ToolingValidation.ToolingReadiness
+      .pending("tooling.fixture.integration." + options.id,
       ids,
-      "Carrier is not on the casting envelope's lower form face; integrate the separate bed, support and sealing paths"
-    ));
+      "Carrier is not on the casting envelope's lower form face; integrate the separate bed, support and sealing paths"));
     var outsideScope = d.input.inserts.filter(row -> ids.indexOf(row.id) < 0);
-    if (outsideScope.length > 0) validation.push(materia.tooling.ToolingValidation.ToolingReadiness.pending(
-      "tooling.fixture.coverage." + options.id,
+    if (outsideScope.length > 0) validation.push(materia.tooling.ToolingValidation.ToolingReadiness
+      .pending("tooling.fixture.coverage." + options.id,
       [for (row in outsideScope) row.id],
-      "Inserts outside this carrier's declared scope require their own fixture and hole protection"
-    ));
+      "Inserts outside this carrier's declared scope require their own fixture and hole protection"));
     for (id in ids) {
       var matches = d.input.inserts.filter(row -> row.id == id);
       if (matches.length != 1) throw "Unknown fixture insert: " + id;
@@ -359,46 +331,39 @@ class InsertFixturePlanner {
         lengths.sort(Reflect.compare);
         var length:Null<Float> = null;
         var limits = InsertHoleCodec.threadLimits(hole);
-        var tipDepth = hole.relief == null ? (cast hole.threadDepth : Float) : hole.depth;
+        var tipDepth = hole.relief == null ? (cast hole.threadDepth:Float) : hole.depth;
         if (fixing.plug != null) tipDepth = Math.min(tipDepth, hole.depth - fixing.plug.length);
         for (candidate in lengths) {
           if (!Math.isFinite(candidate) || candidate <= 0) throw "Fixture screw stock lengths must be positive";
           var insertion = candidate - thickness - choice.washerThickness;
           var bearing = F.compose(fixing.entry, F.translation(0, 0, -thickness - choice.washerThickness));
-          var fit = materia.casting.ThreadedFastenerFit.checkIntervals(
-            hole,
+          var fit = materia.casting.ThreadedFastenerFit.checkIntervals(hole,
             fixing.entry,
             {shankLength: candidate, threadedLength: Math.min(candidate, choice.threadedLength), bearingFrame: bearing},
-            id + "/" + hole.id
-          );
+            id + "/" + hole.id);
           if (length == null && fit.filter(check -> !check.passed).length == 0
             && insertion + limits.minTipGap <= tipDepth + 1e-7) length = candidate;
         }
         if (length
           == null) throw "No stock fixture screw satisfies source thread engagement and tip gap: " + id + "/" + hole.id;
         var x = fixing.entry.x - minX, y = fixing.entry.y - minY;
-        var siteId = materia.tooling.ToolingIds.derive(
-          "fixture-",
+        var siteId = materia.tooling.ToolingIds.derive("fixture-",
           id,
-          "-" + haxe.crypto.Sha256.encode(hole.id).substr(0, 12)
-        );
-        var clearance = materia.tooling.panel.PanelJoints.operation(
-          siteId,
+          "-" + haxe.crypto.Sha256.encode(hole.id).substr(0, 12));
+        var clearance = materia.tooling.panel.PanelJoints.operation(siteId,
           Drill,
           materia.tooling.panel.PanelContours.circle(x, y, fixing.clearanceDiameter / 2),
           thickness,
-          fixing.clearanceDiameter
-        );
+          fixing.clearanceDiameter);
         clearance.through = true;
         pair.moving.operations.push(clearance);
         pair.moving.contactOpenings.push(siteId);
-        var access = materia.tooling.panel.PanelJoints.operation(
-          materia.tooling.ToolingIds.derive("", siteId, "-access"),
+        var access = materia.tooling.panel.PanelJoints.operation(materia.tooling.ToolingIds.derive("", siteId,
+          "-access"),
           InsideProfile,
           materia.tooling.panel.PanelContours.circle(x, y, choice.driverDiameter / 2),
           thickness,
-          choice.driverToolDiameter
-        );
+          choice.driverToolDiameter);
         access.through = true;
         pair.fixed.operations.push(access);
         sites.push({
@@ -418,11 +383,9 @@ class InsertFixturePlanner {
       }
       for (hole in availableHoles(insert)) {
         if (sites.filter(site -> site.insertId == id && site.sourceHoleId == hole.id).length > 0) continue;
-        var maskId = materia.tooling.ToolingIds.derive(
-          "mask-",
+        var maskId = materia.tooling.ToolingIds.derive("mask-",
           id,
-          "-" + haxe.crypto.Sha256.encode(hole.id).substr(0, 12)
-        );
+          "-" + haxe.crypto.Sha256.encode(hole.id).substr(0, 12));
         var entry = F.compose(pose, hole.frame), axis = F.transformVector(entry, 0, 0, -1);
         masks.push({insertId: id, protection: mask(hole, maskId, hardware.plugDepth, axis)});
       }
@@ -441,31 +404,25 @@ class InsertFixturePlanner {
         panelId: panel.id,
         operationId: operation.id,
         kind: site == null ? OutsideCasting : InsertSealed,
-        insertId : site == null ? null : site.insertId,
-        sourceHoleId : site == null ? null : site.sourceHoleId,
-        coreId : null,
-        sealMargin : hardware.sealMargin,
-        sealMaterial : hardware.sealMaterial,
-        sealingFace : site == null ? null : site.entry,
-        plug : site == null ? null : site.plug
+        insertId: site == null ? null : site.insertId,
+        sourceHoleId: site == null ? null : site.sourceHoleId,
+        coreId: null,
+        sealMargin: hardware.sealMargin,
+        sealMaterial: hardware.sealMaterial,
+        sealingFace: site == null ? null : site.entry,
+        plug: site == null ? null : site.plug
       });
     }
-    var assembly = materia.tooling.panel.PanelAssemblyPlan.pair(
-      pair,
-      F.translation(minX, minY, options.contactZ - 2 * thickness)
-    );
+    var assembly = materia.tooling.panel.PanelAssemblyPlan.pair(pair,
+      F.translation(minX, minY, options.contactZ - 2 * thickness));
     for (member in assembly.members) member.withdrawal = {x: 0, y: 0, z: -1};
     materia.tooling.panel.PanelAssemblyPlan.validate(assembly);
-    validation.push(materia.tooling.ToolingValidation.ToolingReadiness.pending(
-      "tooling.fixture.accuracy." + options.id,
+    validation.push(materia.tooling.ToolingValidation.ToolingReadiness.pending("tooling.fixture.accuracy." + options.id,
       ids,
-      "Locator fit and six-DOF fixture accuracy require an allocated tolerance budget and physical evidence"
-    ));
-    validation.push(materia.tooling.ToolingValidation.ToolingReadiness.pending(
-      "tooling.fixture.seal." + options.id,
+      "Locator fit and six-DOF fixture accuracy require an allocated tolerance budget and physical evidence"));
+    validation.push(materia.tooling.ToolingValidation.ToolingReadiness.pending("tooling.fixture.seal." + options.id,
       ids,
-      "Source thread fixing has no bore mask; qualify the mouth-face seal and release before casting"
-    ));
+      "Source thread fixing has no bore mask; qualify the mouth-face seal and release before casting"));
     return {
       document: d,
       options: options,
@@ -484,16 +441,12 @@ class InsertFixturePlanner {
   static function copyOptions(options:InsertPlateOptions):InsertPlateOptions {
     if (options == null || options.insertIds == null
       || options.screwStock == null) throw "Fixture plate needs selected inserts and declared screw stock";
-    materia.casting.CastingFeatureCodec.fields(
-      options,
-      ["id", "insertIds", "contactZ", "edgeMargin", "locatorEndInset", "locatorSideInset", "screwStock"]
-    );
+    materia.casting.CastingFeatureCodec.fields(options,
+      ["id", "insertIds", "contactZ", "edgeMargin", "locatorEndInset", "locatorSideInset", "screwStock"]);
     var stock:Array<FixtureScrewStock> = [];
     for (row in options.screwStock) {
-      materia.casting.CastingFeatureCodec.fields(
-        row,
-        ["thread", "lengths", "threadedLength", "washerThickness", "driverDiameter", "driverToolDiameter"]
-      );
+      materia.casting.CastingFeatureCodec.fields(row,
+        ["thread", "lengths", "threadedLength", "washerThickness", "driverDiameter", "driverToolDiameter"]);
       if (row.thread == null || row.lengths == null) throw "Fixture screw stock needs a source thread and lengths";
       var t = row.thread;
       stock.push({
@@ -527,12 +480,12 @@ class InsertFixturePlanner {
 
   public static function validatePlate(plan:InsertPlatePlan):Void {
     var rebuilt = plate(plan.document, plan.options);
-    if (materia.tooling.ToolingCodec.canonical(rebuilt) != materia
-      .tooling.ToolingCodec.canonical(plan)) throw "Insert fixture plan differs from source holes and declared setup";
+    if (materia.tooling.ToolingCodec.canonical(rebuilt) != materia.tooling.ToolingCodec.canonical(plan))
+      throw "Insert fixture plan differs from source holes and declared setup";
   }
 
-  public static function protectionValidation(insert:materia
-    .tooling.casting.CastingToolingInput.CastingToolingInsert):Array<materia.tooling.ToolingValidation> {
+  public static function protectionValidation(insert:materia.tooling.casting.CastingToolingInput
+    .CastingToolingInsert):Array<materia.tooling.ToolingValidation> {
     var result:Array<materia.tooling.ToolingValidation> = [];
     for (hole in availableHoles(insert)) {
       var thread = hole.thread;
@@ -553,7 +506,7 @@ class InsertFixturePlanner {
   }
 
   public static function mask(hole:InsertHole, id:String, plugLength:Float,
-    withdrawal: {x: Float, y: Float, z: Float}):materia.tooling.casting.CastingMoldPlan.BoreMaskProtection {
+      withdrawal:{x:Float, y:Float, z:Float}):materia.tooling.casting.CastingMoldPlan.BoreMaskProtection {
     var threaded = hole.thread != null;
     if (threaded
       && plugLength > (cast hole.threadDepth:Float)) throw "Threaded plug exceeds usable source thread: " + hole.id;
@@ -563,8 +516,8 @@ class InsertFixturePlanner {
       sourceHoleId: hole.id,
       hardwareId: id,
       plugLength: threaded ? plugLength : null,
-      farEndId : threaded && hole.extent == Through ? materia.tooling.ToolingIds.derive("far-end-", id) : null,
-      withdrawal : withdrawal
+      farEndId: threaded && hole.extent == Through ? materia.tooling.ToolingIds.derive("far-end-", id) : null,
+      withdrawal: withdrawal
     };
   }
 
@@ -584,31 +537,29 @@ class InsertFixturePlanner {
     return alignment <= -1 + 1e-8 && Math.abs(distance) <= 1e-7;
   }
 
-  public static function select(
-    hole:InsertHole,
-    insertToMold:AssemblyFrame,
-    supportFace:AssemblyFrame,
-    hardware:ToolingHardware
-  ):Null<{
-    entry:AssemblyFrame,
-    engagement:Float,
-    insertion:Float,
-    clearanceDiameter:Float,
-    plug:Null<{diameter:Float, length:Float, materialSpec:String}>
-  }> {
+  public static function select(hole:InsertHole,
+      insertToMold:AssemblyFrame,
+      supportFace:AssemblyFrame,
+      hardware:ToolingHardware):Null<{
+        entry:AssemblyFrame,
+        engagement:Float,
+        insertion:Float,
+        clearanceDiameter:Float,
+        plug:Null<{diameter:Float, length:Float, materialSpec:String}>
+      }> {
     var entry = F.compose(insertToMold, hole.frame);
     if (hole.thread == null || !facing(entry, supportFace)) return null;
     var thread:InsertThread = cast hole.thread;
     if (hole.extent == Through
       && hardware.plugMaterial != "steel") throw "Unsupported threaded fixing plug material: " + hardware.plugMaterial;
     var plug = hole.extent == Through ? {
-      diameter:thread.majorDiameter, length:hardware.plugDepth, materialSpec:hardware.plugMaterial
+      diameter: thread.majorDiameter, length: hardware.plugDepth, materialSpec: hardware.plugMaterial
     }
-    :null;
+      : null;
     var limits = InsertHoleCodec.threadLimits(hole);
     var insertion = minimumInsertion(hole);
     var occupied = insertion + limits.minTipGap + (plug == null ? 0 : plug.length);
-    var tipDepth = hole.relief == null ? (cast hole.threadDepth : Float) : hole.depth;
+    var tipDepth = hole.relief == null ? (cast hole.threadDepth:Float) : hole.depth;
     if (occupied > hole.depth + 1e-7 || insertion > (cast hole.threadDepth:Float) + 1e-7
       || insertion + limits.minTipGap > tipDepth + 1e-7) return null;
     return {

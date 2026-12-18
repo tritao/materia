@@ -8,13 +8,11 @@ class SheetFinding {
   public final assumed:Bool;
   public final measure:SheetCheckMeasure;
   final geometryData:Array<SheetCheckGeometry>;
-  public function new(
-    kind:SheetCheckKind,
-    message:String,
-    assumed:Bool,
-    measure:SheetCheckMeasure,
-    geometry:Array<SheetCheckGeometry>
-  ) {
+  public function new(kind:SheetCheckKind,
+      message:String,
+      assumed:Bool,
+      measure:SheetCheckMeasure,
+      geometry:Array<SheetCheckGeometry>) {
     this.kind = kind;
     this.message = message;
     this.assumed = assumed;

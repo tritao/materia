@@ -26,10 +26,9 @@ class CncKitTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function near(actual:Float, expected:Float, message:String, ?tolerance:Float = 1e-9):Void check(
-    Math.abs(actual - expected) <= tolerance,
-    '$message: expected $expected, got $actual'
-  );
+  static function near(actual:Float, expected:Float, message:String,
+      ?tolerance:Float = 1e-9):Void check(Math.abs(actual - expected) <= tolerance,
+    '$message: expected $expected, got $actual');
   /** Every lowered path primitive, in program order: moves between barriers share one path. */
   static function primitives(program:MotionProgram):Array<PosePrimitive> {
     var result:Array<PosePrimitive> = [];
@@ -60,10 +59,8 @@ class CncKitTests {
     var source = "G21 G90 G54 G17\nS12000 M3\nG0 X0 Y0 Z10\nF600 G1 Z0\n"
       + "G1 X20\nG1 Y20\nG2 X0 Y20 I-10 J0\nG1 Y0\nM5 M9\nM2\n";
     var program = new CncTestCompiler(machine).compile(source);
-    check(
-      program.ops.length == 4 && primitives(program).length == 6,
-      "pocket emits the spindle start and one path of its six moves"
-    );
+    check(program.ops.length == 4 && primitives(program).length == 6,
+      "pocket emits the spindle start and one path of its six moves");
     check(switch program.ops[0] {
       case MotionOp.SetOutput("spindle.direction", _):
         true;
@@ -134,10 +131,8 @@ class CncKitTests {
     check(blended.authoredGeometry != null, "G64 retains authored geometry for task-space validation");
     near(blended.blendTolerance, 0.001, "G64 P converts to metres");
     var exactLine = blended.primitives[blended.primitives.length - 1];
-    check(
-      blend.ops.length == 1 && Math.abs(exactLine.length() - 0.01) < 1e-9,
-      "G61 leaves its corner sharp, where the plan stops"
-    );
+    check(blend.ops.length == 1 && Math.abs(exactLine.length() - 0.01) < 1e-9,
+      "G61 leaves its corner sharp, where the plan stops");
     var inchBlend = new CncTestCompiler(machine).compile("G64 P0.1 G20 F60 G1 X1\nG1 Y1\nM2");
     var inchPath = switch inchBlend.ops[0] {
       case MotionOp.FollowPath(path, _, _, _):
@@ -259,31 +254,22 @@ class CncKitTests {
         '$number:$length:${span.line}';
       case _:
         null;
-    }
-    ].filter(entry -> entry != null);
-    check(
-      offsets.length == 2 && offsets[0] == '2:${machine.controller.toolLength(2)}:1' && offsets[1] == "0:0:3",
-      "G43 and G49 record the tool length they apply"
-    );
+    }].filter(entry -> entry != null);
+    check(offsets.length == 2 && offsets[0] == '2:${machine.controller.toolLength(2)}:1' && offsets[1] == "0:0:3",
+      "G43 and G49 record the tool length they apply");
     var lowercase = new CncTestCompiler(machine).compile("g21 g90 (comment) f600 g1 x1 ; tail\nm30");
     check(lowercase.ops.length == 1, "lowercase and comments parse");
     rejects(machine, "M30\nG0 X1", "code after M2/M30");
     var detailed = new CncTestCompiler(arcMachine)
       .compileDetailed("G21 G90 G64 P1 F600 G1 X10\nG1 Y10\nG1 Xoops\nG2 X0 Y0 I0 J0\n" + "G1 X20\nM2\nG1 X30");
     check(detailed.diagnostics.length == 3, "lexer, interpreter, and program-end errors are all reported");
-    check(
-      detailed.diagnostics[0].span.line == 3
+    check(detailed.diagnostics[0].span.line == 3
       && detailed.diagnostics[1].span.line == 4 && detailed.diagnostics[2].span.line == 7,
-      "diagnostics retain source order after line recovery"
-    );
-    check(
-      detailed.diagnostics[0].severity == CncSeverity.Error && detailed.diagnostics[0].code == "CNC_LEX",
-      "diagnostics carry severity and stable code"
-    );
-    check(
-      detailed.program != null && detailed.ops.length >= 4,
-      "valid lines still produce preview and executable program"
-    );
+      "diagnostics retain source order after line recovery");
+    check(detailed.diagnostics[0].severity == CncSeverity.Error && detailed.diagnostics[0].code == "CNC_LEX",
+      "diagnostics carry severity and stable code");
+    check(detailed.program != null && detailed.ops.length >= 4,
+      "valid lines still produce preview and executable program");
     var feedGeometry = switch detailed.ops[0] {
       case ToolpathOp.Move(Cut, geometry, _, _, span):
         check(span.line == 1, "IR feed keeps its source span");
@@ -300,28 +286,20 @@ class CncKitTests {
       case _:
         throw "recovered move missing";
     };
-    near(
-      GeometryTools.pointAt(recoveredGeometry, 0.0).y,
+    near(GeometryTools.pointAt(recoveredGeometry, 0.0).y,
       0.01,
-      "failed arc leaves the modal position at the previous valid line"
-    );
+      "failed arc leaves the modal position at the previous valid line");
     var firstMap = detailed.sourceMap.provenanceAt(0, 0.002);
     var secondMap = detailed.sourceMap.provenanceAt(0, 0.014);
-    check(
-      firstMap != null && firstMap.line == 1 && secondMap != null && secondMap.line == 2,
-      "distance along a blended MotionOp maps to the authored lines"
-    );
+    check(firstMap != null && firstMap.line == 1 && secondMap != null && secondMap.line == 2,
+      "distance along a blended MotionOp maps to the authored lines");
     check(detailed.sourceMap.provenanceAt(0, 1.0) == null, "source map rejects distance outside the path");
     var empty = new CncTestCompiler(arcMachine).compileDetailed("(nothing)\n");
-    check(
-      empty.program == null && empty.diagnostics.length == 1 && empty.diagnostics[0].code == "CNC_EMPTY",
-      "empty source has a structured diagnostic"
-    );
+    check(empty.program == null && empty.diagnostics.length == 1 && empty.diagnostics[0].code == "CNC_EMPTY",
+      "empty source has a structured diagnostic");
     var rollback = new CncTestCompiler(arcMachine).compileDetailed("G21 G90 F600 G1 X10\nF1 G2 X20 I0 J0\nG1 X20");
-    check(
-      rollback.diagnostics.length == 1 && rollback.ops.length == 2,
-      "failed block is skipped without discarding later motion"
-    );
+    check(rollback.diagnostics.length == 1 && rollback.ops.length == 2,
+      "failed block is skipped without discarding later motion");
     var recoveredFeed = switch rollback.ops[1] {
       case ToolpathOp.Move(Cut, _, speed, _, _):
         speed;
@@ -335,10 +313,8 @@ class CncKitTests {
     fixture("freecad-pocket.ngc", fixtureMachine);
     fixture("fusion-drill.ngc", fixtureMachine);
     var compatibility = new CncTestCompiler(fixtureMachine).compileDetailed("%\nN10 O100\n/ G0 X1\nG40 G94\nM30\n%");
-    check(
-      compatibility.diagnostics.length == 1 && compatibility.diagnostics[0].code == "CNC_BLOCK_DELETE_IGNORED",
-      "program delimiters, line numbers, and block delete parse"
-    );
+    check(compatibility.diagnostics.length == 1 && compatibility.diagnostics[0].code == "CNC_BLOCK_DELETE_IGNORED",
+      "program delimiters, line numbers, and block delete parse");
     rejects(fixtureMachine, "G93 M2", "G93 inverse-time");
     rejects(fixtureMachine, "G95 M2", "G95 units-per-revolution");
     rejects(fixtureMachine, "G92 X1 M2", "G92 persistent offsets");
@@ -413,10 +389,8 @@ class CncKitTests {
       case _:
         throw "G18 CCW arc missing";
     };
-    check(
-      xzCwSweep > Math.PI && xzCcwSweep < 0.0 && Math.abs(xzCcwSweep) < Math.PI,
-      "G18 direction uses LinuxCNC positive-Y viewpoint"
-    );
+    check(xzCwSweep > Math.PI && xzCcwSweep < 0.0 && Math.abs(xzCcwSweep) < Math.PI,
+      "G18 direction uses LinuxCNC positive-Y viewpoint");
     var xzHelix = new CncTestCompiler(fixtureMachine).compileDetailed("G21 G91 G18 F600 G3 X5 Y10 Z5 I5 K0\nM2");
     var xzGeometry = switch xzHelix.ops[0] {
       case ToolpathOp.Move(Cut, g, _, _, _):
@@ -521,10 +495,8 @@ class CncKitTests {
     var compUnsupported = new CncTestCompiler(compensatedMachine)
       .compileDetailed("G21 G90 F600 T2 M6\nG0 X0 Y0\nG41 D2 G1 X5\nG1 Y5\n" + "G28\nG81 X5 Y5 Z-1 R2\nG40 G1 X10\nM2");
     check(hasError(compUnsupported, 5, "G28/G30 require G40"), "G28 under cutter compensation reports its own line");
-    check(
-      hasError(compUnsupported, 6, "drilling cycles require G40"),
-      "drilling cycle under cutter compensation reports its own line"
-    );
+    check(hasError(compUnsupported, 6, "drilling cycles require G40"),
+      "drilling cycle under cutter compensation reports its own line");
     near(compensatedMachine.controller.toolLength(2), 0.012, "tool table supplies G43 length");
     near(compensatedMachine.toolLibrary.tool(2).diameter, 0.002, "tool table stores cutter diameter");
     compensatedMachine.controller.setToolLength(2, 0.013);
@@ -571,10 +543,8 @@ class CncKitTests {
     check(loadedComp.diagnostics.length == 0, "G41 uses the declared loaded tool without D");
     var withControls = new CncTestCompiler(compensatedMachine)
       .compileDetailed("G21 F600 G41 D2 G1 X10\nM8\nG1 X20\nG40\nM9\nG1 X30\nM2");
-    check(
-      withControls.diagnostics.length == 0 && withControls.ops.length == 6,
-      "coolant operations remain ordered around compensated motion"
-    );
+    check(withControls.diagnostics.length == 0 && withControls.ops.length == 6,
+      "coolant operations remain ordered around compensated motion");
     var arcComp = new CncTestCompiler(compensatedMachine).compileDetailed(File.getContent("fixtures/comp-arc.ngc"));
     check(arcComp.diagnostics.length == 0, "arc compensation fixture compiles");
     var arcRadius = switch arcComp.ops[1] {
@@ -611,26 +581,20 @@ class CncKitTests {
     };
     near(xzCompRadius, 0.004, "G18 G41 follows positive-Y side convention");
     rejects(compensatedMachine, "G19 G41 D2", "unsupported in G19 YZ plane");
-    rejects(
-      compensatedMachine,
+    rejects(compensatedMachine,
       "G21 F600 G41 D2 G1 X0.5\nG1 X10\nG40 G1 X20\nM2",
-      "lead-in is shorter than tool radius"
-    );
-    rejects(
-      compensatedMachine,
+      "lead-in is shorter than tool radius");
+    rejects(compensatedMachine,
       "G21 F600 G41 D2 G1 X10\nG3 X20 Y10 I0 J10\nG40 G1 X21 Y10\nM2",
-      "lead-out is shorter than tool diameter"
-    );
+      "lead-out is shorter than tool diameter");
     compensatedMachine.toolLibrary.set(new Tool(3, 0.0, 0.022));
     rejects(compensatedMachine, "G21 F600 G41 D3 G1 X30\nG3 X40 Y10 I0 J10\nG40 G1 X40 Y40\nM2", "gouges arc radius");
     var travelMachine = new CncTestRig("work", "x", "y", "z", 0.2);
     travelMachine.setTravelEnvelope([0.0, 0.0, 0.0], [0.02, 0.02, 0.02]);
     var travelResult = new CncTestCompiler(travelMachine).compileDetailed("G21 G0 X25\nG0 X10\nM2");
-    check(
-      travelResult.diagnostics.length >= 1
+    check(travelResult.diagnostics.length >= 1
       && travelResult.diagnostics[0].code == "CNC_TRAVEL" && travelResult.diagnostics[0].span.line == 1,
-      "travel error identifies the G-code line"
-    );
+      "travel error identifies the G-code line");
     rejects(travelMachine, "G21 F600 G3 X10 Y0 I5 J0", "Y travel");
     writerRoundTrip();
     assertions += PrinterGcodeTests.run();
@@ -650,44 +614,34 @@ class CncKitTests {
       ToolpathOp.Coolant(true, false, p),
       ToolpathOp.Move(Rapid, PathGeometry.Line(new Point3(-0.1, 0.0, 0.01), new Point3(0.01, 0.0, 0.01)), 0.0, 0.0, p),
       ToolpathOp.Move(Cut,
-      PathGeometry.Line(new Point3(0.01, 0.0, 0.01), new Point3(0.02, 0.0, 0.01)), 0.01, 0.0002, p),
-      ToolpathOp.Move(
-        Cut,
+        PathGeometry.Line(new Point3(0.01, 0.0, 0.01), new Point3(0.02, 0.0, 0.01)), 0.01, 0.0002, p),
+      ToolpathOp.Move(Cut,
         PathGeometry.Arc(new Point3(0.02, 0.005, 0.01), 0.005, -Math.PI / 2, Math.PI / 2),
         0.01,
         0.0002,
-        p
-      ),
-      ToolpathOp.Move(
-        Cut,
+        p),
+      ToolpathOp.Move(Cut,
         PathGeometry.Line(new Point3(0.025, 0.005, 0.01), new Point3(0.03, 0.005, 0.01)),
         0.01,
         0.0,
-        p
-      ),
+        p),
       ToolpathOp.SetSetup("2", p),
-      ToolpathOp.Move(
-        Rapid,
+      ToolpathOp.Move(Rapid,
         PathGeometry.Line(new Point3(-0.07, 0.005, 0.01), new Point3(0.01, 0.005, 0.01)),
         0.0,
         0.0,
-        p
-      ),
+        p),
       ToolpathOp.Coolant(false, false, p),
       ToolpathOp.Spindle(Off, 0.0, p),
       ToolpathOp.End(p)
     ];
     var setup = new Setup("1", new Point3(0.1, 0, 0), new SetupStock(-0.2, 0.2, -0.1, 0.1, 0.0, -0.01, 0.005));
     var secondSetup = new Setup("2", new Point3(0.2, 0, 0));
-    var gcode = CncWriter.write(
-      new ToolpathProgram(authored, machine.toolLibrary, [setup, secondSetup]),
-      machine.controller
-    );
-    check(
-      gcode.indexOf("G54") >= 0
+    var gcode = CncWriter.write(new ToolpathProgram(authored, machine.toolLibrary, [setup, secondSetup]),
+      machine.controller);
+    check(gcode.indexOf("G54") >= 0
       && gcode.indexOf("G55") >= 0 && gcode.indexOf("G64 P0.2") >= 0 && gcode.split("G61").length == 3,
-      "writer maps setups and per-move tolerance to LinuxCNC"
-    );
+      "writer maps setups and per-move tolerance to LinuxCNC");
     var back = machine.compileDetailed(gcode);
     check(back.diagnostics.length == 0, 'hand-built toolpath recompiles: ${back.diagnostics}');
     check(back.program.ops.length == authored.length, "hand-built round trip keeps operation count");
@@ -732,10 +686,8 @@ class CncKitTests {
     near(programmedZ[1], -0.002, "G43 feed holds the programmed tip Z", 1e-12);
     near(programmedZ[2], 0.06, "G49 moves hold the programmed gauge Z", 1e-12);
     var rewritten = CncWriter.write(measured.program, machine.controller);
-    check(
-      rewritten.indexOf("Z-2") >= 0 && rewritten.indexOf("Z10") >= 0,
-      'writer emits programmed Z under G43: $rewritten'
-    );
+    check(rewritten.indexOf("Z-2") >= 0 && rewritten.indexOf("Z10") >= 0,
+      'writer emits programmed Z under G43: $rewritten');
     var reread = machine.compileDetailed(rewritten);
     var rereadZ:Array<Float> = [];
     for (op in reread.program.ops) switch op {
@@ -746,36 +698,24 @@ class CncKitTests {
     check(rereadZ.length == 3, "G43 round trip keeps three moves");
     for (index in 0...3) near(rereadZ[index], programmedZ[index], 'G43 round trip Z $index', 1e-12);
     var rejected = false;
-    try CncWriter.write(
-      new ToolpathProgram(
-        [ToolpathOp.SetSetup("fixture-only", p)],
-        machine.toolLibrary,
-        [new Setup("fixture-only", new Point3(0, 0, 0))]
-      ),
-      machine.controller
-    ) catch (error:Dynamic) rejected = Std.string(error).indexOf("cannot map setup") >= 0;
+    try CncWriter.write(new ToolpathProgram([ToolpathOp.SetSetup("fixture-only", p)],
+      machine.toolLibrary,
+      [new Setup("fixture-only", new Point3(0, 0, 0))]),
+      machine.controller) catch (error:Dynamic) rejected = Std.string(error).indexOf("cannot map setup") >= 0;
     check(rejected, "writer rejects setups without a controller mapping");
     rejected = false;
-    try CncWriter.write(
-      new ToolpathProgram(
-        [ToolpathOp.MachineMove(
-          Cut,
-          PathGeometry.Arc(new Point3(0.02, 0.005, 0.01), 0.005, -Math.PI / 2, Math.PI / 2),
-          0.01,
-          0.0,
-          p
-        )],
-        machine.toolLibrary,
-        [setup]
-      ),
-      machine.controller
-    ) catch (error:Dynamic) rejected = Std.string(error).indexOf("line for machine move") >= 0;
+    try CncWriter.write(new ToolpathProgram([ToolpathOp.MachineMove(Cut,
+      PathGeometry.Arc(new Point3(0.02, 0.005, 0.01), 0.005, -Math.PI / 2, Math.PI / 2),
+      0.01,
+      0.0,
+      p)],
+      machine.toolLibrary,
+      [setup]),
+      machine.controller) catch (error:Dynamic) rejected = Std.string(error).indexOf("line for machine move") >= 0;
     check(rejected, "writer rejects machine arcs it cannot express");
     rejected = false;
-    try CncWriter.write(
-      new ToolpathProgram([ToolpathOp.ToolLengthOffset(1, 0.001, p)], machine.toolLibrary, [setup]),
-      machine.controller
-    ) catch (error:Dynamic) rejected = Std.string(error).indexOf("disagrees") >= 0;
+    try CncWriter.write(new ToolpathProgram([ToolpathOp.ToolLengthOffset(1, 0.001, p)], machine.toolLibrary, [setup]),
+      machine.controller) catch (error:Dynamic) rejected = Std.string(error).indexOf("disagrees") >= 0;
     check(rejected, "writer rejects a mismatched H tool length");
     // LinuxCNC has no extruder, heater or fan: any printing operation is refused with its line.
     var printing:Array<ToolpathOp> = [
@@ -792,10 +732,8 @@ class CncKitTests {
       var message = "";
       try CncWriter.write(new ToolpathProgram([op],
         machine.toolLibrary, [setup]), machine.controller) catch (error:Dynamic) message = Std.string(error);
-      check(
-        message.indexOf("no extruder, heater or fan") >= 0 && message.indexOf("line " + p.line) >= 0,
-        "writer refuses a printing operation: " + message
-      );
+      check(message.indexOf("no extruder, heater or fan") >= 0 && message.indexOf("line " + p.line) >= 0,
+        "writer refuses a printing operation: " + message);
     }
   }
 
@@ -850,11 +788,9 @@ class CncKitTests {
       for (fraction in [0.0, 0.5, 1.0]) {
         var authored = GeometryTools.pointAt(geometry, distance * fraction);
         var lowered = primitive.waypointAt(primitive.length() * fraction).pose;
-        check(
-          Math.abs(authored.x - lowered.x) < 1e-8
+        check(Math.abs(authored.x - lowered.x) < 1e-8
           && Math.abs(authored.y - lowered.y) < 1e-8 && Math.abs(authored.z - lowered.z) < 1e-8,
-          '$name lowered path stays on authored geometry'
-        );
+          '$name lowered path stays on authored geometry');
       }
     }
   }

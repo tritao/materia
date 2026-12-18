@@ -10,14 +10,14 @@ import toolpathkit.path.ToolpathOp;
 
 /** CAD fixtures authored locally so CamKit tests have no example-project dependency. */
 class CamGeneratedFixtures {
-  public static function run(check:Bool -> String -> Void):Void {
+  public static function run(check:Bool->String->Void):Void {
     roundedPlate(check);
     plateWithHole(check);
     concavePlate(check);
     concavePockets(check);
   }
 
-  static function concavePockets(check:Bool -> String -> Void):Void {
+  static function concavePockets(check:Bool->String->Void):Void {
     var l = new CamContour([
       new toolpathkit.geometry.Point3(0, 0, 0),
       new toolpathkit.geometry.Point3(0.03, 0, 0),
@@ -76,10 +76,8 @@ class CamGeneratedFixtures {
     for (program in [lProgram, uProgram]) {
       check(CamTestLowering.lower(program, machine).diagnostics.length == 0, "concave pocket lowers through MotionKit");
       var imported = machine.compileDetailed(machine.export(program, CamTestSetup.standard()));
-      check(
-        imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,
-        "concave pocket G-code preserves operation count"
-      );
+      check(imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,
+        "concave pocket G-code preserves operation count");
       for (index in 0...program.ops.length) switch [program.ops[index], imported.program.ops[index]] {
         case [Move(Cut, a, _, _, _), Move(Cut, b, _, _, _)], [Move(_, a, _, _, _), Move(_, b, _, _, _)]:
           for (fraction in [0.0, 0.5, 1.0]) {
@@ -92,26 +90,20 @@ class CamGeneratedFixtures {
     }
   }
 
-  static function checkPocketCoverage(
-    contour:CamContour,
-    program:toolpathkit.path.ToolpathProgram,
-    depth:Float,
-    check:Bool -> String -> Void
-  ):Void {
+  static function checkPocketCoverage(contour:CamContour,
+      program:toolpathkit.path.ToolpathProgram,
+      depth:Float,
+      check:Bool->String->Void):Void {
     for (op in program.ops) switch op {
       case Move(Cut, Line(a, b), _, _, _) if (Math.abs(a.z - depth) < 1e-9 && Math.abs(b.z - depth) < 1e-9):
         for (fraction in [0.0, 0.5, 1.0]) {
           var point = new toolpathkit.geometry.Point3(a.x + (b.x - a.x) * fraction,
             a.y + (b.y - a.y) * fraction, depth);
           var clearance = Math.POSITIVE_INFINITY;
-          for (i in 0...contour.vertices.length) clearance = Math.min(
-            clearance,
-            segmentDistance(point, contour.vertices[i], contour.vertices[(i + 1) % contour.vertices.length])
-          );
-          check(
-            inside(point, contour.vertices) && clearance >= 0.001 - 1e-8,
-            "concave pocket centreline stays inside with cutter clearance"
-          );
+          for (i in 0...contour.vertices.length) clearance = Math.min(clearance,
+            segmentDistance(point, contour.vertices[i], contour.vertices[(i + 1) % contour.vertices.length]));
+          check(inside(point, contour.vertices) && clearance >= 0.001 - 1e-8,
+            "concave pocket centreline stays inside with cutter clearance");
         }
       case _:
     }
@@ -149,7 +141,7 @@ class CamGeneratedFixtures {
     return hit;
   }
 
-  static function concavePlate(check:Bool -> String -> Void):Void {
+  static function concavePlate(check:Bool->String->Void):Void {
     var contour = new CamContour([
       new toolpathkit.geometry.Point3(0, 0, 0),
       new toolpathkit.geometry.Point3(0.03, 0, 0),
@@ -174,10 +166,8 @@ class CamGeneratedFixtures {
         for (fraction in [0.0, 0.25, 0.5, 0.75, 1.0]) {
           var point = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * fraction);
           var clearance = Math.POSITIVE_INFINITY;
-          for (i in 0...contour.vertices.length) clearance = Math.min(
-            clearance,
-            segmentDistance(point, contour.vertices[i], contour.vertices[(i + 1) % contour.vertices.length])
-          );
+          for (i in 0...contour.vertices.length) clearance = Math.min(clearance,
+            segmentDistance(point, contour.vertices[i], contour.vertices[(i + 1) % contour.vertices.length]));
           check(clearance >= 0.001 - 1e-8, "concave outside cutter path clears its authored contour");
         }
         if (Math.abs(end.x - 0.011) < 1e-8 && Math.abs(end.y - 0.011) < 1e-8) cornerMeeting++;
@@ -190,11 +180,9 @@ class CamGeneratedFixtures {
     for (op in inside.ops) switch op {
       case Move(Cut, Arc(center, radius, _, sweep), _, _, _):
         insideArcs++;
-        check(
-          Math.abs(center.x - 0.01) < 1e-9
+        check(Math.abs(center.x - 0.01) < 1e-9
           && Math.abs(center.y - 0.01) < 1e-9 && Math.abs(radius - 0.001) < 1e-9 && sweep < 0.0,
-          "inside L profile rounds its reflex corner into the hole"
-        );
+          "inside L profile rounds its reflex corner into the hole");
       case _:
     }
     check(insideArcs == 1, "inside L profile has one rounded inward corner");
@@ -214,15 +202,11 @@ class CamGeneratedFixtures {
     var machine = new CamTestRig();
     machine.toolLibrary.set(tool);
     check(CamTestLowering.lower(program, machine).diagnostics.length == 0, "concave profile lowers through MotionKit");
-    check(
-      CamTestLowering.lower(inside, machine).diagnostics.length == 0,
-      "concave inside profile lowers through MotionKit"
-    );
+    check(CamTestLowering.lower(inside, machine).diagnostics.length == 0,
+      "concave inside profile lowers through MotionKit");
     var imported = machine.compileDetailed(machine.export(program, CamTestSetup.standard()));
-    check(
-      imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,
-      "concave profile G-code recompiles with the same operations"
-    );
+    check(imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,
+      "concave profile G-code recompiles with the same operations");
     for (index in 0...program.ops.length) switch [program.ops[index], imported.program.ops[index]] {
       case [Move(Cut, a, _, _, _), Move(Cut, b, _, _, _)], [Move(_, a, _, _, _), Move(_, b, _, _, _)]:
         for (fraction in [0.0, 0.5, 1.0]) {
@@ -233,10 +217,8 @@ class CamGeneratedFixtures {
       case _:
     }
     var insideImported = machine.compileDetailed(machine.export(inside, CamTestSetup.standard()));
-    check(
-      insideImported.diagnostics.length == 0 && insideImported.program.ops.length == inside.ops.length,
-      "concave inside G-code recompiles with the same operations"
-    );
+    check(insideImported.diagnostics.length == 0 && insideImported.program.ops.length == inside.ops.length,
+      "concave inside G-code recompiles with the same operations");
     for (index in 0...inside.ops.length) switch [inside.ops[index], insideImported.program.ops[index]] {
       case [Move(Cut, a, _, _, _), Move(Cut, b, _, _, _)], [Move(_, a, _, _, _), Move(_, b, _, _, _)]:
         for (fraction in [0.0, 0.5, 1.0]) {
@@ -266,17 +248,15 @@ class CamGeneratedFixtures {
     check(rejected, "outside cutter wider than a U notch is rejected");
   }
 
-  static function segmentDistance(
-    point:toolpathkit.geometry.Point3,
-    a:toolpathkit.geometry.Point3,
-    b:toolpathkit.geometry.Point3
-  ):Float {
+  static function segmentDistance(point:toolpathkit.geometry.Point3,
+      a:toolpathkit.geometry.Point3,
+      b:toolpathkit.geometry.Point3):Float {
     var dx = b.x - a.x, dy = b.y - a.y;
     var t = Math.max(0.0, Math.min(1.0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy)));
     return Math.sqrt(Math.pow(point.x - a.x - t * dx, 2) + Math.pow(point.y - a.y - t * dy, 2));
   }
 
-  static function roundedPlate(check:Bool -> String -> Void):Void {
+  static function roundedPlate(check:Bool->String->Void):Void {
     var r = 5.0, diagonal = r / Math.sqrt(2.0);
     var pieces = [
       Curve.line(new Vector(5, 0), new Vector(35, 0)),
@@ -312,7 +292,7 @@ class CamGeneratedFixtures {
     for (piece in pieces) piece.close();
   }
 
-  static function plateWithHole(check:Bool -> String -> Void):Void {
+  static function plateWithHole(check:Bool->String->Void):Void {
     var outer = Curve.polyline([new Vector(0, 0), new Vector(40, 0), new Vector(40, 30), new Vector(0, 30)], true);
     var hole = Curve.circle(5.0, new Plane(new Vector(20, 15), Vector.X(), Vector.Z()));
     var smallerHole = Curve.circle(3.0, new Plane(new Vector(8, 15), Vector.X(), Vector.Z()));
@@ -321,14 +301,10 @@ class CamGeneratedFixtures {
     var boundaries = CamContour.fromFaceBoundaries(face, "mm", 0.000001);
     check(boundaries.length == 3, "CAD face exposes outer and both hole contours");
     check(Math.abs(Math.abs(boundaries[0].signedArea) - 0.0012) < 1e-8, "outer face boundary is first");
-    check(
-      Math.abs(Math.abs(boundaries[1].signedArea) - Math.PI * 0.005 * 0.005) < 1e-8,
-      'inner face boundary follows the authored five-millimetre radius: ${boundaries[1].signedArea}'
-    );
-    check(
-      Math.abs(Math.abs(boundaries[2].signedArea) - Math.PI * 0.003 * 0.003) < 2e-8,
-      'second inner boundary follows the authored three-millimetre radius: ${boundaries[2].signedArea}'
-    );
+    check(Math.abs(Math.abs(boundaries[1].signedArea) - Math.PI * 0.005 * 0.005) < 1e-8,
+      'inner face boundary follows the authored five-millimetre radius: ${boundaries[1].signedArea}');
+    check(Math.abs(Math.abs(boundaries[2].signedArea) - Math.PI * 0.003 * 0.003) < 2e-8,
+      'second inner boundary follows the authored three-millimetre radius: ${boundaries[2].signedArea}');
     var rejected = false;
     try CamContour.fromFace(face) catch (_:Dynamic) rejected = true;
     check(rejected, "single-contour face adapter rejects a face with holes");
@@ -364,18 +340,14 @@ class CamGeneratedFixtures {
       case _:
     }
     check(holeFeeds > 16, "both holes get separate inside profiles");
-    check(
-      lastHoleIndex < firstOutsideIndex && firstOutsideIndex < program.ops.length,
-      "face operation finishes both holes before its outer profile"
-    );
+    check(lastHoleIndex < firstOutsideIndex && firstOutsideIndex < program.ops.length,
+      "face operation finishes both holes before its outer profile");
     var machine = new CamTestRig();
     machine.toolLibrary.set(tool);
     check(CamTestLowering.lower(program, machine).diagnostics.length == 0, "holed plate lowers to MotionKit");
     var imported = machine.compileDetailed(machine.export(program, CamTestSetup.standard()));
-    check(
-      imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,
-      "holed plate G-code round trips through CncKit"
-    );
+    check(imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,
+      "holed plate G-code round trips through CncKit");
     for (index in 0...program.ops.length) switch [program.ops[index], imported.program.ops[index]] {
       case [Move(Cut, a, _, _, _), Move(Cut, b, _, _, _)], [Move(_, a, _, _, _), Move(_, b, _, _, _)]:
         for (fraction in [0.0, 0.5, 1.0]) {

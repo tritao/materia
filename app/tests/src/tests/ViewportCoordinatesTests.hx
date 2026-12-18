@@ -22,10 +22,8 @@ import haxeon.ui.widgets.layout.Spacer;
     assertions++;
     if (!ok) throw message;
   }
-  static function near(actual:Float, expected:Float, message:String):Void check(
-    Math.abs(actual - expected) < 0.01,
-    message + ': $actual != $expected'
-  );
+  static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 0.01,
+    message + ': $actual != $expected');
   static function viewportNode(root:RenderNode):Null<RenderNode> {
     if (root.semantics != null && root.semantics.label == "Scene perspective GPU view") return root;
     for (child in root.children) {
@@ -71,11 +69,12 @@ import haxeon.ui.widgets.layout.Spacer;
     var record = materia.presentation.Presentations.assembled(definition);
     viewport.setPresentation(record, definition, null, 1);
     viewport.preparePresentationFrame();
-    viewport.onSectionEdit = planes -> {var next: materia.presentation.AssemblyPresentation =
-      std.wire.JsonWire.decode<materia.presentation.AssemblyPresentation>(std.wire.JsonWire.encode(record)).unwrap();
-    next.views[0].sections = planes;
-    record = next;
-    viewport.setPresentation(record, definition, null, 1);
+    viewport.onSectionEdit = planes -> {
+      var next:materia.presentation.AssemblyPresentation =
+        std.wire.JsonWire.decode<materia.presentation.AssemblyPresentation>(std.wire.JsonWire.encode(record)).unwrap();
+      next.views[0].sections = planes;
+      record = next;
+      viewport.setPresentation(record, definition, null, 1);
     };
     function section():Array<Float> {
       var frame = viewport.presentationFrame();
@@ -92,26 +91,20 @@ import haxeon.ui.widgets.layout.Spacer;
       check(viewport.sectionActive(), "inspection opens a section plane");
       check(viewport.presentationKey() != key, "inspection invalidates retained viewport");
       var plane = section();
-      check(
-        viewport.sectionView(new SceneView()).clipPlaneCount() == 1,
-        "section plane reaches rendering and picking views"
-      );
+      check(viewport.sectionView(new SceneView()).clipPlaneCount() == 1,
+        "section plane reaches rendering and picking views");
       var ray = viewport.camera.screenRay(400, 300, 800, 600);
       var view = viewport.prepareRenderView(viewport.camera.viewProjection(800 / 600));
-      var hit = scene.pickHitRayWithView(
-        view,
+      var hit = scene.pickHitRayWithView(view,
         ray.originX,
         ray.originY,
         ray.originZ,
         ray.directionX,
         ray.directionY,
-        ray.directionZ
-      );
+        ray.directionZ);
       check(hit.id == "part", "section picking reaches retained geometry");
-      check(
-        plane[0] * hit.x + plane[1] * hit.y + plane[2] * hit.z + plane[3] >= -1e-6,
-        "section picking excludes clipped front faces"
-      );
+      check(plane[0] * hit.x + plane[1] * hit.y + plane[2] * hit.z + plane[3] >= -1e-6,
+        "section picking excludes clipped front faces");
       viewport.updateHover(400, 300);
       check(viewport.hoveredId() == "part", "section hover follows the clipped view");
       key = viewport.presentationKey();
@@ -164,21 +157,17 @@ import haxeon.ui.widgets.layout.Spacer;
     }]);
     var host = UiHostContext.detached(TestPaths.hostFonts(), events);
     var viewport = new EditorPerspectiveViewport("coordinate-test", scene, host, fill()), ui = new UiContext();
-    var row = new Row(
-      [
-        new Keyed("left", new Spacer(LayoutAxis.fixed(300), LayoutAxis.grow())),
-        new Keyed("viewport", viewport),
-        new Keyed("right", new Spacer(LayoutAxis.fixed(200), LayoutAxis.grow()))
-      ],
-      fill()
-    );
-    var layout = new Column(
-      [
-        new Keyed("toolbar", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(80))),
-        new Keyed("body", row)
-      ],
-      fill()
-    );
+    var row = new Row([
+      new Keyed("left", new Spacer(LayoutAxis.fixed(300), LayoutAxis.grow())),
+      new Keyed("viewport", viewport),
+      new Keyed("right", new Spacer(LayoutAxis.fixed(200), LayoutAxis.grow()))
+    ],
+      fill());
+    var layout = new Column([
+      new Keyed("toolbar", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(80))),
+      new Keyed("body", row)
+    ],
+      fill());
     try {
       // Wide, tall, both capped, fractional layout, and resizing back below the cap.
       for (size in [[3840.0, 2160.0], [1700.0, 3000.0], [3600.0, 2800.0], [3100.5, 1700.25], [1400.0, 900.0]]) {
@@ -199,17 +188,13 @@ import haxeon.ui.widgets.layout.Spacer;
         var point = viewport.camera.project(0.3, -0.2, 0, width, height);
         if (point == null) throw "Target is behind the camera";
         check(viewport.pick(point.x, point.y) == "target", "pick matches the displayed object after resize");
-        if (width > 2048 || height > 2048) check(
-          EditorPerspectiveViewport.pickScene(
-            scene,
-            viewport.camera,
-            viewport.renderedWidth,
-            viewport.renderedHeight,
-            point.x,
-            point.y
-          ) != "target",
-          "fixture reproduces the old texture-coordinate miss"
-        );
+        if (width > 2048 || height > 2048) check(EditorPerspectiveViewport.pickScene(scene,
+          viewport.camera,
+          viewport.renderedWidth,
+          viewport.renderedHeight,
+          point.x,
+          point.y) != "target",
+          "fixture reproduces the old texture-coordinate miss");
         var x = bounds.x + point.x, y = bounds.y + point.y;
         ui.pointerMove(x, y);
         check(viewport.hoveredId() == "target", "hover uses viewport-local layout coordinates");
@@ -225,15 +210,13 @@ import haxeon.ui.widgets.layout.Spacer;
         near(moved.y, point.y - 18, "drag follows the cursor vertically");
         var ray = viewport.camera.screenRay(moved.x, moved.y, width, height);
         var view = scene.configureRenderView(new SceneView(), viewport.camera.viewProjection(width / height));
-        var hit = scene.pickHitRayWithView(
-          view,
+        var hit = scene.pickHitRayWithView(view,
           ray.originX,
           ray.originY,
           ray.originZ,
           ray.directionX,
           ray.directionY,
-          ray.directionZ
-        );
+          ray.directionZ);
         check(hit.id == "target", "zoom has a visible surface anchor");
         var distance = viewport.camera.distance;
         ui.scroll(bounds.x + moved.x, bounds.y + moved.y, 0, -120);
@@ -243,11 +226,12 @@ import haxeon.ui.widgets.layout.Spacer;
         near(anchor.x, moved.x, "zoom preserves the cursor's surface anchor horizontally");
         near(anchor.y, moved.y, "zoom preserves the cursor's surface anchor vertically");
         // Starting orbit chooses the visible surface without moving the camera.
-        var eye = viewport.camera.eyePosition(), focus = [
-          viewport.camera.targetX,
-          viewport.camera.targetY,
-          viewport.camera.targetZ
-        ];
+        var eye = viewport.camera.eyePosition(),
+          focus = [
+            viewport.camera.targetX,
+            viewport.camera.targetY,
+            viewport.camera.targetZ
+          ];
         distance = viewport.camera.distance;
         ui.pointerMove(bounds.x + anchor.x, bounds.y + anchor.y);
         check(viewport.hoveredObjectId == "target", "surface hover is active before orbit");

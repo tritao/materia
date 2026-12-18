@@ -57,15 +57,13 @@ class WorkspaceSaveWorkerTests {
 
 private class CountingWorkspaceStorage implements DockWorkspacePersistence {
   public var writes(default, null):Int = 0;
-  public function new() {
-  }
+  public function new() {}
   public function load(key:String):Null<String> return null;
   public function save(key:String, value:String):Void writes++;
 }
 
 private class FailingWorkspaceStorage implements DockWorkspacePersistence {
-  public function new() {
-  }
+  public function new() {}
   public function load(key:String):Null<String> return null;
   public function save(key:String, value:String):Void throw "disk full";
 }
@@ -76,8 +74,7 @@ private class BlockingWorkspaceStorage implements DockWorkspacePersistence {
   var writesReleased = false;
   public final writes:Array<String> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   public function load(key:String):Null<String> return null;
 

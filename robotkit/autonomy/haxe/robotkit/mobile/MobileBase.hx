@@ -26,10 +26,8 @@ class MobileBase {
 
   /** Builds the mobile view from roles and dimensions authored on a RobotProfile, resolved against a RobotModel. */
   public static function fromRobot(robot:Robot,
-    model:RobotModel, profile:robotkit.profile.RobotProfile):MobileBase return fromBlueprint(
-      robot,
-      RobotRuntimeCompiler.compile(model, profile)
-    );
+      model:RobotModel, profile:robotkit.profile.RobotProfile):MobileBase return fromBlueprint(robot,
+    RobotRuntimeCompiler.compile(model, profile));
 
   /** Builds the mobile view from a previously compiled robot blueprint. */
   public static function fromBlueprint(robot:Robot, blueprint:RobotRuntimeBlueprint):MobileBase {
@@ -40,28 +38,24 @@ class MobileBase {
     if (maybeConfig == null) throw "Robot blueprint has no mobile-base configuration";
     var config:RobotRuntimeMobileConfiguration = cast maybeConfig;
     var drive:DriveModel = switch config.drive {
-      case RobotRuntimeDriveConfiguration.Differential(
-        leftIndex,
+      case RobotRuntimeDriveConfiguration.Differential(leftIndex,
         leftName,
         rightIndex,
         rightName,
         wheelRadius,
         trackWidth,
         leftDirection,
-        rightDirection
-      ):
+        rightDirection):
         requireJoint(robot, leftIndex, leftName);
         requireJoint(robot, rightIndex, rightName);
         new DifferentialDrive(leftIndex, rightIndex, wheelRadius, trackWidth, leftDirection, rightDirection);
-      case RobotRuntimeDriveConfiguration.Ackermann(
-        steeringIndex,
+      case RobotRuntimeDriveConfiguration.Ackermann(steeringIndex,
         steeringName,
         driveIndex,
         driveName,
         wheelBase,
         wheelRadius,
-        maxSteeringAngle
-      ):
+        maxSteeringAngle):
         requireJoint(robot, steeringIndex, steeringName);
         requireJoint(robot, driveIndex, driveName);
         new AckermannDrive(steeringIndex, driveIndex, wheelBase, wheelRadius, maxSteeringAngle);
@@ -69,30 +63,23 @@ class MobileBase {
         for (index in 0...wheelIndices.length) requireJoint(robot, wheelIndices[index], wheelNames[index]);
         new HolonomicDrive(wheelIndices, wheelRadius, baseRadius);
     };
-    var footprint = config.footprintLength == null ? null : Footprint.rectangle(
-      config.footprintLength,
-      cast config.footprintWidth
-    );
-    var result = new MobileBase(
-      robot,
+    var footprint = config.footprintLength == null ? null : Footprint.rectangle(config.footprintLength,
+      cast config.footprintWidth);
+    var result = new MobileBase(robot,
       drive,
-      new MotionLimits(
-        config.maxLinearSpeed,
-        config.maxAngularSpeed,
-        config.maxLinearAcceleration,
-        config.maxAngularAcceleration
-      ),
-      footprint
-    );
+      new MotionLimits(config.maxLinearSpeed,
+      config.maxAngularSpeed,
+      config.maxLinearAcceleration,
+      config.maxAngularAcceleration),
+      footprint);
     if (Std.isOfType(drive, DifferentialDrive)) {
       var differential:DifferentialDrive = cast drive;
       var left = blueprint.joints[differential.leftWheelJoint].maxRate;
       var right = blueprint.joints[differential.rightWheelJoint].maxRate;
-      if (left != null || right != null) result.velocityEnvelope = new UnicycleEnvelope(
-        Math.min(left == null ? Math.POSITIVE_INFINITY : left,
+      if (left != null || right != null) result.velocityEnvelope =
+        new UnicycleEnvelope(Math.min(left == null ? Math.POSITIVE_INFINITY : left,
         right == null ? Math.POSITIVE_INFINITY : right) * differential.wheelRadius,
-        differential.trackWidth
-      );
+        differential.trackWidth);
     }
     return result;
   }
@@ -119,8 +106,9 @@ class MobileBase {
     if (limits.maxLinearSpeed > nominalMotionLimits.maxLinearSpeed || limits.maxAngularSpeed
       > nominalMotionLimits.maxAngularSpeed || limits.maxLinearAcceleration > nominalMotionLimits.maxLinearAcceleration
       || limits.maxAngularAcceleration > nominalMotionLimits.maxAngularAcceleration || limits.maxLateralSpeed
-      > nominalMotionLimits.maxLateralSpeed || limits.maxLateralAcceleration > nominalMotionLimits
-      .maxLateralAcceleration) throw "Safety motion limits cannot exceed the authored mobile-base limits";
+      > nominalMotionLimits.maxLateralSpeed
+      || limits.maxLateralAcceleration > nominalMotionLimits.maxLateralAcceleration)
+      throw "Safety motion limits cannot exceed the authored mobile-base limits";
     motionLimits = limits;
   }
 
@@ -131,16 +119,12 @@ class MobileBase {
 
   /** Maximum translation speed for a path curvature, including simultaneous wheel motion. */
   public function pathSpeed(curvature:Float):Float return velocityEnvelope
-    == null ? motionLimits.maxLinearSpeed : Math.min(
-      motionLimits.maxLinearSpeed,
-      velocityEnvelope.pathSpeed(curvature)
-    );
+    == null ? motionLimits.maxLinearSpeed : Math.min(motionLimits.maxLinearSpeed,
+    velocityEnvelope.pathSpeed(curvature));
 
-  public function currentCommand():Twist2 return new Twist2(
-    previousCommand.linear,
+  public function currentCommand():Twist2 return new Twist2(previousCommand.linear,
     previousCommand.angular,
-    previousCommand.lateral
-  );
+    previousCommand.lateral);
 
   /** Limits a body command and submits all drive joints as one RobotCommand. */
   public function command(twist:Twist2, ?durationSeconds:Float):Twist2 {
@@ -166,11 +150,9 @@ class MobileBase {
             if (Math.abs(linear) + Math.abs(angular) * envelope.trackWidth / 2 <= envelope.groundSpeed) low = middle;
             else high = middle;
           }
-          bounded = new Twist2(
-            previousCommand.linear + low * (bounded.linear - previousCommand.linear),
+          bounded = new Twist2(previousCommand.linear + low * (bounded.linear - previousCommand.linear),
             previousCommand.angular + low * (bounded.angular - previousCommand.angular),
-            previousCommand.lateral + low * (bounded.lateral - previousCommand.lateral)
-          );
+            previousCommand.lateral + low * (bounded.lateral - previousCommand.lateral));
         }
       }
     }
@@ -179,8 +161,8 @@ class MobileBase {
     var capabilities = robot.capabilities();
     if (capabilities.jointCount > 0) {
       for (target in targets) {
-        if (target.joint >= capabilities
-          .jointCount) throw 'Drive model targets joint ${target.joint}, but robot has ${capabilities.jointCount} joints';
+        if (target.joint >= capabilities.jointCount)
+          throw 'Drive model targets joint ${target.joint}, but robot has ${capabilities.jointCount} joints';
         var supported = capabilities.accepts(target.mode);
         if (!supported) throw 'Robot does not support ${Std.string(target.mode)} joint targets';
       }

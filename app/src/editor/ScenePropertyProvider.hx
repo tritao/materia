@@ -25,24 +25,22 @@ import haxeon.ui.properties.PropertyValue;
 
   /** Shared fields stay ordered around the kind-specific fields supplied by each provider. */
   public static function common(scene:EditorScene,
-    id:String, prefix:String, kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor> {
+      id:String, prefix:String, kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor> {
     var result:Array<PropertyDescriptor> = [];
     if (!scene.kinematicOccurrences.exists(id)) for (axis in 0...2) result.push(scene.positionProperty(id,
       axis, prefix));
     var visibility = new PropertyDescriptorOptions();
     visibility.category = "Rendering";
     result.push(new PropertyDescriptor(prefix + "visible",
-      "Visible", PropertyType.Bool, function() return PropertyValue.Bool(scene.requiredObject(id).visible), function(
-        _,
-        value
-      ) {
-      switch (value) {
-        case PropertyValue.Bool(next):
-          scene.setVisible(id, next);
-        default:
-          throw "Visibility requires a boolean";
-      }
-    }, visibility));
+      "Visible", PropertyType.Bool, function() return PropertyValue.Bool(scene.requiredObject(id).visible), function(_,
+        value) {
+          switch (value) {
+            case PropertyValue.Bool(next):
+              scene.setVisible(id, next);
+            default:
+              throw "Visibility requires a boolean";
+          }
+        }, visibility));
     var name = new PropertyDescriptorOptions();
     name.category = "Object";
     name.validator = function(_, value) return switch (value) {
@@ -66,8 +64,10 @@ import haxeon.ui.properties.PropertyValue;
     }, name));
     var partNumber = scene.partNumbers.get(id);
     if (partNumber != null) {
-      for (field in [{key:"partNumber", label:"Part number", value:partNumber},
-        {key:"occurrencePath", label:"Occurrence path", value:id.substr(8)}]) {
+      for (field in [
+        {key: "partNumber", label: "Part number", value: partNumber},
+        {key: "occurrencePath", label: "Occurrence path", value: id.substr(8)}
+      ]) {
         var identity = new PropertyDescriptorOptions();
         identity.category = "Identity";
         identity.readOnly = true;
@@ -95,10 +95,8 @@ import haxeon.ui.properties.PropertyValue;
     // undoing a hex edit restores values loaded from a document without quantizing them.
     var colourSnapshots:Map<String, Array<Float>> = new Map();
     var initialColour = scene.requiredObject(id);
-    colourSnapshots.set(
-      EditorScene.encodeColour(initialColour.red, initialColour.green, initialColour.blue),
-      [initialColour.red, initialColour.green, initialColour.blue]
-    );
+    colourSnapshots.set(EditorScene.encodeColour(initialColour.red, initialColour.green, initialColour.blue),
+      [initialColour.red, initialColour.green, initialColour.blue]);
     result.push(new PropertyDescriptor(prefix + "colour", "Colour", PropertyType.Text, function() {
       var item = scene.requiredObject(id);
       return PropertyValue.Text(EditorScene.encodeColour(item.red, item.green, item.blue));
@@ -110,10 +108,8 @@ import haxeon.ui.properties.PropertyValue;
           if (channels == null) channels = EditorScene.decodeColour(key);
           if (channels == null) throw "Colour requires #RRGGBB";
           var current = scene.requiredObject(id);
-          colourSnapshots.set(
-            EditorScene.encodeColour(current.red, current.green, current.blue),
-            [current.red, current.green, current.blue]
-          );
+          colourSnapshots.set(EditorScene.encodeColour(current.red, current.green, current.blue),
+            [current.red, current.green, current.blue]);
           scene.setColour(id, channels[0], channels[1], channels[2]);
         default:
           throw "Colour requires #RRGGBB";
@@ -176,10 +172,10 @@ import haxeon.ui.properties.PropertyValue;
       };
       result.push(new PropertyDescriptor(prefix + field,
         field == "metallic" ? "Metallic" : "Roughness", PropertyType.Float, function() {
-        var current = scene.requiredObject(id).appearance;
-        if (current == null) current = Appearances.neutral();
-        return PropertyValue.Float(field == "metallic" ? current.metallic : current.roughness);
-      }, function(_, value) {
+          var current = scene.requiredObject(id).appearance;
+          if (current == null) current = Appearances.neutral();
+          return PropertyValue.Float(field == "metallic" ? current.metallic : current.roughness);
+        }, function(_, value) {
         var number:Float = switch (value) {
           case PropertyValue.Float(next):
             next;
@@ -190,14 +186,12 @@ import haxeon.ui.properties.PropertyValue;
         };
         var current = scene.requiredObject(id).appearance;
         if (current == null) current = Appearances.neutral();
-        scene.setFinish(
-          id,
+        scene.setFinish(id,
           {
             finish: current.finish,
             metallic: field == "metallic" ? number : current.metallic,
-            roughness : field == "roughness" ? number : current.roughness
-          }
-        );
+            roughness: field == "roughness" ? number : current.roughness
+          });
       }, settings));
     }
     if (!importedShape && !genericPart) result.push(scene.dimensionProperty(id, 2, prefix));
@@ -209,36 +203,27 @@ import haxeon.ui.properties.PropertyValue;
       if (extrusion.amount != null) result.push(scene.extrusionDepthProperty(id, extrusion.id.toInt(), prefix));
     }
     if (selectedFeature != null && selectedFeature.active && Std.isOfType(selectedFeature,
-      FilletFeature)) result.push(scene.filletRadiusProperty(
-        id,
-        selectedFeature.id.toInt(),
-        prefix
-      ));
-    if (scene.activeSketchEdit != null && scene.activeSketchObjectId == id) scene.appendSketchDraftProperties(
-      result,
+      FilletFeature)) result.push(scene.filletRadiusProperty(id,
+      selectedFeature.id.toInt(),
+      prefix));
+    if (scene.activeSketchEdit != null && scene.activeSketchObjectId == id) scene.appendSketchDraftProperties(result,
       scene.activeSketchEdit,
-      prefix
-    );
+      prefix);
     var assemblyProperties = scene.assemblyPropertyProvider;
     if (assemblyProperties != null) for (property in assemblyProperties(id)) result.push(property);
-    result.push(scene.boolProperty(
-      id,
+    result.push(scene.boolProperty(id,
       "collision",
       "Collision",
       function(item) return item.collisionEnabled,
       "Physics",
-      prefix
-    ));
-    result.push(scene.boolProperty(
-      id,
+      prefix));
+    result.push(scene.boolProperty(id,
       "dynamic",
       "Dynamic body",
       function(item) return item.dynamicBody,
       "Physics",
-      prefix
-    ));
-    result.push(scene.numberProperty(
-      id,
+      prefix));
+    result.push(scene.numberProperty(id,
       "mass",
       "Mass",
       function(item) return item.mass,
@@ -246,8 +231,7 @@ import haxeon.ui.properties.PropertyValue;
       1000000.0,
       "kg",
       "Physics",
-      prefix
-    ));
+      prefix));
     return result;
   }
 

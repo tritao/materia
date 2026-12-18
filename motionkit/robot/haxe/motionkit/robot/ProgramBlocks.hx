@@ -15,17 +15,14 @@ class ProgramBlocks implements ProgramSink {
   /** The next unused plan id, once `done`. */
   public var nextPlanId(default, null):Null<Int64> = null;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function plan(plan:ExecutionPlan,
-    opIndex:Int, length:Float, distances:Array<Float>, times:Array<Float>):Void blocks[blocks.length - 1].add(
-      plan,
-      opIndex,
-      length,
-      distances,
-      times
-    );
+      opIndex:Int, length:Float, distances:Array<Float>, times:Array<Float>):Void blocks[blocks.length - 1].add(plan,
+    opIndex,
+    length,
+    distances,
+    times);
 
   public function barrier(barrier:ProgramBarrier):Void {
     blocks[blocks.length - 1].close(barrier);

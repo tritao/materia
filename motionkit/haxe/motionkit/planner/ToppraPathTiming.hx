@@ -22,12 +22,13 @@ class ToppraPathTiming implements PathTimingBackend {
   }
 
   public function prepareStream(path:JointPathSamples,
-    limits:PathTimingLimits, maxPendingWindows:Int):PathTimingStream {
+      limits:PathTimingLimits, maxPendingWindows:Int):PathTimingStream {
     validate(path, limits);
     var nativePath = new NativeJointPath(path);
     try {
       var stream = nativePath.prepareTimingStream(limits, loweringTolerance, maxPendingWindows);
-      stream.windowObserver = windows -> {if (windows > 1) windowedPaths++;
+      stream.windowObserver = windows -> {
+        if (windows > 1) windowedPaths++;
       };
       nativePath.dispose();
       return stream;
@@ -38,15 +39,13 @@ class ToppraPathTiming implements PathTimingBackend {
   }
 
   @:allow(motionkit.planner.PathTimingStream) static function ownResult(law:PathTimeLaw,
-    trajectory:Trajectory):TimedPath {
-    try return new TimedPath(
-      trajectory,
+      trajectory:Trajectory):TimedPath {
+    try return new TimedPath(trajectory,
       distance -> law.distanceToTime(distance),
       [],
       () -> law.dispose(),
       seconds -> law.timesToDistances(seconds),
-      () -> law.bindingConstraints()
-    );
+      () -> law.bindingConstraints());
     catch (error:Dynamic) {
       trajectory.dispose();
       law.dispose();

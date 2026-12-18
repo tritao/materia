@@ -113,14 +113,16 @@ class FoundationJointSourceCodec {
 
   public static function record(source:FoundationJointSources):Dynamic {
     var s = source;
-    return {bodies: [for (body in s.bodies) {
-      member:body.member,
-        pose:body.pose, interfaces:InterfaceRequirements.records(body.interfaces), insertMembers:body.insertMembers
-    }
-    ], inserts:[for (insert in s.inserts) {
-      member:insert.member, pose:insert.pose, spec:InsertSpecCodec.record(insert.spec)
-    }
-    ], screws:s.screws};
+    return {
+      bodies: [for (body in s.bodies) {
+        member: body.member,
+        pose: body.pose, interfaces: InterfaceRequirements.records(body.interfaces), insertMembers: body.insertMembers
+      }],
+      inserts: [for (insert in s.inserts) {
+        member: insert.member, pose: insert.pose, spec: InsertSpecCodec.record(insert.spec)
+      }],
+      screws: s.screws
+    };
   }
   public static function occurrences(raw:Dynamic):Array<FoundationJointOccurrence> {
     if (!Std.isOfType(raw, Array)) throw "Invalid foundation joint occurrence list";

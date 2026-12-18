@@ -115,12 +115,12 @@ class InsertManufacturingPlan {
     if (spec.material.grade != insert.material.grade) throw "Insert manufacturing grade differs from source stock";
     var operations:Array<InsertOperationRecord> = [], missing:Array<String> = [];
     function add(suffix:String,
-      kind:InsertOperationKind, stage:InsertOperationStage, ids:Array<String>):Void operations.push({
-        id: materia.tooling.ToolingIds.derive("make-", insert.id, "-" + suffix),
-        kind: kind,
-        stage: stage,
-        sourceIds: ids
-      });
+        kind:InsertOperationKind, stage:InsertOperationStage, ids:Array<String>):Void operations.push({
+          id: materia.tooling.ToolingIds.derive("make-", insert.id, "-" + suffix),
+          kind: kind,
+          stage: stage,
+          sourceIds: ids
+        });
     add("cut", CutStock, InsertOperationStage.BeforeCasting, [insert.id]);
     add("blank", MachineBlank, InsertOperationStage.BeforeCasting, [insert.id]);
     switch spec.processReference {
@@ -159,24 +159,20 @@ class InsertManufacturingPlan {
         default:
           throw "Unknown source finishing route";
       };
-      if (kind != null) add(
-        "finish-" + haxe.crypto.Sha256.encode(requirement.id).substr(0, 12),
+      if (kind != null) add("finish-" + haxe.crypto.Sha256.encode(requirement.id).substr(0, 12),
         kind,
         InsertOperationStage.AfterCasting,
-        [requirement.id]
-      );
+        [requirement.id]);
     }
     add("deburr", Deburr, InsertOperationStage.BeforeCasting, [insert.id]);
     add("clean", Clean, InsertOperationStage.BeforeCasting, [insert.id]);
     add("bond", PrepareBondSurface, InsertOperationStage.BeforeCasting, [insert.id]);
     switch insert.anchorage {
       case Bolted(_, anchors):
-        for (anchor in anchors) add(
-          "anchor-" + haxe.crypto.Sha256.encode(anchor.id).substr(0, 12),
+        for (anchor in anchors) add("anchor-" + haxe.crypto.Sha256.encode(anchor.id).substr(0, 12),
           FitAnchors,
           InsertOperationStage.BeforeCasting,
-          [anchor.id, anchor.holeId]
-        );
+          [anchor.id, anchor.holeId]);
       case Undeclared, CatalogueRetention:
     }
     add("inspect", Inspect, InsertOperationStage.BeforeCasting, [insert.id]);
@@ -198,71 +194,55 @@ class InsertManufacturingPlan {
     var holeBudgets = mountingHoleReports(spec);
     for (report in holeBudgets) {
       var rule = mountingRule(insert.id, report.holeId);
-      validation.push(report.status == ToolingCheckStatus.Pending ? ToolingReadiness.pending(
-        rule,
+      validation.push(report.status == ToolingCheckStatus.Pending ? ToolingReadiness.pending(rule,
         [insert.id],
-        report.message
-      ) : check(
-        rule,
+        report.message) : check(rule,
         insert.id,
         report.status,
-        report.message
-      ));
+        report.message));
     }
     var fit = materia.casting.InsertBlankFit.assess(insert.body,
-      spec.blank), blankRule = "fabrication.insert.blank." + insert.id;
+      spec.blank),
+      blankRule = "fabrication.insert.blank." + insert.id;
     switch fit {
       case Unselected:
-        validation.push(ToolingReadiness.pending(
-          blankRule,
+        validation.push(ToolingReadiness.pending(blankRule,
           [insert.id],
-          "Select the insert's actual blank stock and its part-to-stock frame."
-        ));
+          "Select the insert's actual blank stock and its part-to-stock frame."));
       case Fits:
-        validation.push(check(
-          blankRule,
+        validation.push(check(blankRule,
           insert.id,
           ToolingCheckStatus.Pass,
-          "Nominal blank contains the raw insert; stock receipt and inspection remain separate."
-        ));
+          "Nominal blank contains the raw insert; stock receipt and inspection remain separate."));
       case Invalid(reason):
         validation.push(check(blankRule, insert.id, ToolingCheckStatus.Fail, reason));
       case Unsupported(reason):
         validation.push(check(blankRule, insert.id, ToolingCheckStatus.Unsupported, reason));
     }
     var planRule = "fabrication.insert.plan." + insert.id;
-    validation.push(missing.length == 0 ? check(
-      planRule,
+    validation.push(missing.length == 0 ? check(planRule,
       insert.id,
       ToolingCheckStatus.Pass,
-      "Manufacturing routes, process reference and inspection limits are declared."
-    ) : ToolingReadiness.pending(
-      planRule,
+      "Manufacturing routes, process reference and inspection limits are declared.")
+      : ToolingReadiness.pending(planRule,
       [insert.id],
-      "Declare " + missing.join("; ") + "."
-    ));
-    validation.push(ToolingReadiness.pending(
-      "fabrication.insert.inspection." + insert.id,
+      "Declare " + missing.join("; ") + "."));
+    validation.push(ToolingReadiness.pending("fabrication.insert.inspection." + insert.id,
       [insert.id],
-      "Execute and record the pre-cast inspections before the insert enters the mold; a planned checklist is not a result."
-    ));
-    if (hasPostCastOperations) validation.push(ToolingReadiness.pending(
-      "fabrication.insert.final-inspection." + insert.id,
-      [insert.id],
-      "Execute and record inspection after post-cast finishing and drilling before service assembly."
-    ));
+      "Execute and record the pre-cast inspections before the insert enters the mold; a planned checklist is not a result."));
+    if (hasPostCastOperations)
+      validation.push(ToolingReadiness.pending("fabrication.insert.final-inspection." + insert.id,
+        [insert.id],
+        "Execute and record inspection after post-cast finishing and drilling before service assembly."));
     var unresolved = holes.filter(hole -> spec.holeRoutes.filter(choice -> choice.holeId == hole.id).length == 0);
     var geometryRule = "fabrication.insert.hole-geometry." + insert.id;
-    validation.push(unresolved.length > 0 ? ToolingReadiness.pending(
-      geometryRule,
+    validation.push(unresolved.length > 0 ? ToolingReadiness.pending(geometryRule,
       [insert.id],
-      "Declare the manufacturing stage of source holes before qualifying pre-cast insert geometry."
-    ) : check(
-      geometryRule,
+      "Declare the manufacturing stage of source holes before qualifying pre-cast insert geometry.")
+      : check(geometryRule,
       insert.id,
       ToolingCheckStatus.Pass,
-      "Pre-cast geometry uses only the holes declared before casting; service geometry includes the final hole set."
-    ));
+      "Pre-cast geometry uses only the holes declared before casting; service geometry includes the final hole set."));
     validation.push(finishGeometry(insert));
     return {
       insertId: insert.id,
@@ -275,7 +255,7 @@ class InsertManufacturingPlan {
   }
 
   public static function mountingRule(insertId:String,
-    holeId:String):String return "fabrication.insert.mounting-hole." + insertId + "." + holeId;
+      holeId:String):String return "fabrication.insert.mounting-hole." + insertId + "." + holeId;
 
   public static function mountingHoleReports(spec:InsertManufacturing):Array<InsertMountHoleReport> {
     var reports:Array<InsertMountHoleReport> = [];
@@ -345,55 +325,43 @@ class InsertManufacturingPlan {
   static function finishGeometry(insert:CastingToolingInsert):ToolingValidation {
     var rule = "fabrication.insert.finish-geometry." + insert.id;
     if (insert.interfaces.length == 0 && insert.finish != materia.casting.InsertSpec.InsertFinish.AsSupplied
-      && insert.finish != materia.casting.InsertSpec.InsertFinish.SourceAsCast) return ToolingReadiness.pending(
-        rule,
-        [insert.id],
-        "Declare finished interfaces before qualifying service body geometry."
-      );
+      && insert.finish != materia.casting.InsertSpec.InsertFinish.SourceAsCast) return ToolingReadiness.pending(rule,
+      [insert.id],
+      "Declare finished interfaces before qualifying service body geometry.");
     return switch materia.casting.InsertFinishing.assess(insert.body, insert.interfaces) {
       case Invalid(issues):
-        check(
-          rule,
+        check(rule,
           insert.id,
           ToolingCheckStatus.Fail,
-          [for (issue in issues) issue.interfaceIds.join(", ") + ": " + issue.message].join("; ")
-        );
+          [for (issue in issues) issue.interfaceIds.join(", ") + ": " + issue.message].join("; "));
       case Unsupported(issues):
-        check(
-          rule,
+        check(rule,
           insert.id,
           ToolingCheckStatus.Unsupported,
-          [for (issue in issues) issue.interfaceIds.join(", ") + ": " + issue.message].join("; ")
-        );
+          [for (issue in issues) issue.interfaceIds.join(", ") + ": " + issue.message].join("; "));
       case Resolved(steel):
         var error:Null<String> = null, box = materia.casting.InsertFinishing.box(steel);
         try {
           if (box != null && steel.removedSteel.length
-            > 0) for (hole in insert.holes) materia.casting.InsertStages.validateServiceHole(
-              hole,
-              box
-            );
+            > 0) for (hole in insert.holes) materia.casting.InsertStages.validateServiceHole(hole,
+            box);
           InsertFixturePlanner.holes(insert);
         } catch (failure:Dynamic) error = Std.string(failure);
         if (error != null) check(rule, insert.id, ToolingCheckStatus.Fail, error);
-        else if (steel.replicatedLayers.length > 0) check(
-          rule,
+        else if (steel.replicatedLayers.length > 0) check(rule,
           insert.id,
           ToolingCheckStatus.Unsupported,
           [for (layer in steel.replicatedLayers) layer.interfaceId].join(", ")
-          + ": replicated service surface still needs its material-layer realization"
-        );
-        else check(
-          rule,
+          + ": replicated service surface still needs its material-layer realization");
+        else check(rule,
           insert.id,
           ToolingCheckStatus.Pass,
-          "Finished steel and drilling derive from the declared stock and source interfaces; process and inspection remain separate."
-        );
+          "Finished steel and drilling derive from the declared stock and source interfaces; process and inspection remain separate.");
     };
   }
 
   static function inspectionRequirements(spec:InsertManufacturing,
-    insert:CastingToolingInsert):Array<InsertInspectionRequirement> {
+      insert:CastingToolingInsert):Array<InsertInspectionRequirement> {
     var result:Array<InsertInspectionRequirement> = [];
     function add(kind:InsertInspectionKind, ids:Array<String>, stage:InsertInspectionStage):Void {
       var key = (kind:String) + (ids.length == 0 ? "" : "/" + ids[0]);
@@ -419,11 +387,9 @@ class InsertManufacturingPlan {
       InsertInspectionKind.MaterialIdentity,
       InsertInspectionKind.BlankDimensions,
       InsertInspectionKind.BondSurface
-    ]) add(
-      kind,
+    ]) add(kind,
       [],
-      InsertInspectionStage.BeforeCasting
-    );
+      InsertInspectionStage.BeforeCasting);
     var holes = insert.holes.copy();
     holes.sort((a, b) -> Reflect.compare(a.id, b.id));
     for (hole in holes) {
@@ -448,7 +414,7 @@ class InsertManufacturingPlan {
     affectedIds: [id],
     status: status,
     severity: status == ToolingCheckStatus.Pass ? ToolingSeverity.Info : ToolingSeverity.Error,
-    message : message,
-    evidence : []
+    message: message,
+    evidence: []
   };
 }

@@ -37,12 +37,10 @@ class CasterWheel extends MachineComponent {
       || !(wheelWidth > 0) || !(trail >= 0) || !(plateSize >= forkWidth) || !(height - wheelDiameter >= PLATE_THICKNESS
       + SWIVEL_HEIGHT + 6)) throw "Caster needs room above its wheel for the plate, swivel and fork crown";
     var text = 'D${Dimension.format(wheelDiameter)}x${Dimension.format(wheelWidth)}-H${Dimension.format(height)}';
-    super(
-      'CASTER-$text-T${Dimension.format(trail)}-P${Dimension.format(plateSize)}',
+    super('CASTER-$text-T${Dimension.format(trail)}-P${Dimension.format(plateSize)}',
       'Swivel caster, ${Dimension.format(wheelDiameter)} mm wheel, ${Dimension.format(height)} mm high',
       "painted steel",
-      true
-    );
+      true);
     if (Std.isExactType(this, CasterWheel)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.wheelDiameter = wheelDiameter;
     this.wheelWidth = wheelWidth;
@@ -62,8 +60,7 @@ class CasterWheel extends MachineComponent {
   static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.motion.caster-wheel",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.caster-wheel",
       [
         ComponentRecipeSupport.length("wheelDiameter", 75),
         ComponentRecipeSupport.length("wheelWidth", 25),
@@ -71,45 +68,31 @@ class CasterWheel extends MachineComponent {
         ComponentRecipeSupport.length("trail", 30),
         ComponentRecipeSupport.length("plateSize", 60)
       ],
-      v -> new CasterWheel(
-        v.number("wheelDiameter"),
-        v.number("wheelWidth"),
-        v.number("height"),
-        v.number("trail"),
-        v.number("plateSize")
-      ),
-      true
-    ).procured(_ -> Buy(null, null, null))
+      v -> new CasterWheel(v.number("wheelDiameter"),
+      v.number("wheelWidth"),
+      v.number("height"),
+      v.number("trail"),
+      v.number("plateSize")),
+      true).procured(_ -> Buy(null, null, null))
       .requiringInputs(["wheelDiameter", "wheelWidth", "height", "trail", "plateSize"]));
   }
 
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     CasterWheel) ? recipeType() : null;
 
-  override public function values():ComponentValues return new ComponentValues().setNumber(
-    "wheelDiameter",
-    wheelDiameter
-  ).setNumber(
-    "wheelWidth",
-    wheelWidth
-  ).setNumber(
-    "height",
-    height
-  ).setNumber(
-    "trail",
-    trail
-  ).setNumber(
-    "plateSize",
-    plateSize
-  ).setToken(
-    "material",
-    materialSpec()
-  );
+  override public function values():ComponentValues return new ComponentValues().setNumber("wheelDiameter",
+    wheelDiameter).setNumber("wheelWidth",
+    wheelWidth).setNumber("height",
+    height).setNumber("trail",
+    trail).setNumber("plateSize",
+    plateSize).setToken("material",
+    materialSpec());
 
   override public function hasGeometry():Bool return true;
 
   /** The top plate, swivel, crown and two legs, the wheel on its axle; the axle holds the wheel to the fork, so the envelope keeps it too. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var axleZ = wheelDiameter / 2 - height, crownTop = -PLATE_THICKNESS - SWIVEL_HEIGHT, crownBottom = crownTop - 4;
     var halfFork = wheelWidth / 2 + LEG_GAP + LEG_THICKNESS, half = plateSize / 2;
     var pieces:Array<cadkit.parametric.Feature> = [
@@ -121,7 +104,8 @@ class CasterWheel extends MachineComponent {
     ];
     for (side in [-1, 1]) {
       var y = side * (halfFork - LEG_THICKNESS / 2);
-      pieces.push(b.boxBetween(-trail - 8, -trail + 8, y - LEG_THICKNESS / 2, y + LEG_THICKNESS / 2, axleZ - 8, crownBottom));
+      pieces.push(b.boxBetween(-trail - 8, -trail + 8, y - LEG_THICKNESS / 2, y + LEG_THICKNESS / 2, axleZ - 8,
+        crownBottom));
     }
     return b.label(b.unionAll(pieces), "Caster");
   }

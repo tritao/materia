@@ -25,14 +25,12 @@ class CollisionHullFacet implements ComponentFacet {
     return new CollisionHullFacet(hulls);
   }
   /** Rectangular collision proxy with circumscribed square cutouts around round openings. */
-  public static function aroundCircularOpenings(
-    width:Float,
-    height:Float,
-    lower:Float,
-    upper:Float,
-    centers:Array<Vector>,
-    radius:Float
-  ):CollisionHullFacet {
+  public static function aroundCircularOpenings(width:Float,
+      height:Float,
+      lower:Float,
+      upper:Float,
+      centers:Array<Vector>,
+      radius:Float):CollisionHullFacet {
     if (!Math.isFinite(width) || !Math.isFinite(height) || width <= 0 || height <= 0 || !Math.isFinite(lower)
       || !Math.isFinite(upper) || lower >= upper || !Math.isFinite(radius) || radius <= 0 || centers == null
       || centers.length == 0) throw "Collision plate needs positive dimensions, depth, and round openings";
@@ -109,20 +107,17 @@ class CollisionHullFacet implements ComponentFacet {
   /** Inscribed cylinder proxy, retaining the exact axial limits and cardinal radii. */
   public static function cylinder(radius:Float, lower:Float, upper:Float):Array<Float> {
     if (!Math.isFinite(radius) || radius <= 0) throw "Collision cylinder needs a positive radius";
-    return prism(
-      [for (i in 0...32) new Vector(radius * Math.cos(i * 2 * Math.PI / 32), radius * Math.sin(i * 2 * Math.PI / 32))],
+    return prism([for (i in 0...32) new Vector(radius * Math.cos(i * 2 * Math.PI / 32),
+      radius * Math.sin(i * 2 * Math.PI / 32))],
       lower,
-      upper
-    );
+      upper);
   }
   /** Extrude an authored constant section from its actual top cap, retaining every hole. */
-  public static function fromExtrusion(
-    part:Part,
-    lower:Float,
-    upper:Float,
-    linearDeflection:Float = 0.1,
-    angularDeflection:Float = 0.5
-  ):CollisionHullFacet {
+  public static function fromExtrusion(part:Part,
+      lower:Float,
+      upper:Float,
+      linearDeflection:Float = 0.1,
+      angularDeflection:Float = 0.5):CollisionHullFacet {
     if (!Math.isFinite(linearDeflection) || linearDeflection <= 0 || !Math.isFinite(angularDeflection)
       || angularDeflection <= 0) throw "Collision extrusion needs positive finite tessellation deflections";
     var mesh = part.shape.tessellate(linearDeflection, angularDeflection), hulls:Array<Array<Float>> = [];
@@ -132,11 +127,9 @@ class CollisionHullFacet implements ComponentFacet {
       var triangle:Array<Vector> = [];
       for (j in 0...3) {
         var offset = mesh.indices.getInt32((i * 3 + j) * 4) * 24;
-        triangle.push(new Vector(
-          mesh.vertices.getDouble(offset),
+        triangle.push(new Vector(mesh.vertices.getDouble(offset),
           mesh.vertices.getDouble(offset + 8),
-          mesh.vertices.getDouble(offset + 16)
-        ));
+          mesh.vertices.getDouble(offset + 16)));
       }
       if (Math.abs(triangle[0].z - upper) > 1e-6
         || Math.abs(triangle[1].z - upper) > 1e-6 || Math.abs(triangle[2].z - upper) > 1e-6) continue;
@@ -221,27 +214,22 @@ class CollisionHullFacet implements ComponentFacet {
       if (a.y < b.y) return -1;
       if (a.y > b.y) return 1;
       return 0;
-    }
-    );
+    });
     if (sorted.length <= 2) return sorted;
     var lower:Array<Int> = [];
     for (index in sorted) {
-      while (lower.length >= 2 && cross(
-        vertices[lower[lower.length - 2]],
+      while (lower.length >= 2 && cross(vertices[lower[lower.length - 2]],
         vertices[lower[lower.length - 1]],
-        vertices[index]
-      ) <= 1e-10) lower.pop();
+        vertices[index]) <= 1e-10) lower.pop();
       lower.push(index);
     }
     var upper:Array<Int> = [];
     var cursor = sorted.length - 1;
     while (cursor >= 0) {
       var index = sorted[cursor];
-      while (upper.length >= 2 && cross(
-        vertices[upper[upper.length - 2]],
+      while (upper.length >= 2 && cross(vertices[upper[upper.length - 2]],
         vertices[upper[upper.length - 1]],
-        vertices[index]
-      ) <= 1e-10) upper.pop();
+        vertices[index]) <= 1e-10) upper.pop();
       upper.push(index);
       cursor--;
     }

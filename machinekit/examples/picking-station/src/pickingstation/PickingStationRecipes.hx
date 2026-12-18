@@ -13,16 +13,13 @@ import machinekit.component.MachineKitComponents;
 class PickingStationRecipes {
   static var types:Null<Array<ComponentType>>;
   static function length(name:String,
-    value:Float):machinekit.component.ComponentParameter return ComponentRecipeSupport.length(
-      name,
-      value
-    );
+      value:Float):machinekit.component.ComponentParameter return ComponentRecipeSupport.length(name,
+    value);
 
   public static function all():Array<ComponentType> {
     if (types == null) {
       types = [
-        new ComponentType(
-          "pickingstation.rack-frame",
+        new ComponentType("pickingstation.rack-frame",
           [
             length("width", 900),
             length("depth", 600),
@@ -31,55 +28,53 @@ class PickingStationRecipes {
             ComponentRecipeSupport.count("shelfCount", 2),
             length("shelfSpacing", 300)
           ],
-          v -> new RackFrame(
-            v.number("width"),
-            v.number("depth"),
-            v.number("height"),
-            v.number("footHeight"),
-            v.integer("shelfCount"),
-            v.number("shelfSpacing")
-          ),
-          true
-        ).procured(_ -> Make("extrusion cutting and assembly")),
-        new ComponentType(
-          "pickingstation.shelf",
+          v -> new RackFrame(v.number("width"),
+          v.number("depth"),
+          v.number("height"),
+          v.number("footHeight"),
+          v.integer("shelfCount"),
+          v.number("shelfSpacing")),
+          true).procured(_ -> Make("extrusion cutting and assembly")),
+        new ComponentType("pickingstation.shelf",
           [
             length("width", 800),
             length("depth", 400),
             length("thickness", 18),
             ComponentRecipeSupport.scalar("inclinationDegrees", 0, -30, 30)
           ],
-          v -> new ShelfAssembly(
-            v.number("width"),
-            v.number("depth"),
-            v.number("thickness"),
-            v.number("inclinationDegrees")
-          ),
-          true
-        ).procured(_ -> Make("wood cutting and assembly")),
-        new ComponentType(
-          "pickingstation.bin",
+          v -> new ShelfAssembly(v.number("width"),
+          v.number("depth"),
+          v.number("thickness"),
+          v.number("inclinationDegrees")),
+          true).procured(_ -> Make("wood cutting and assembly")),
+        new ComponentType("pickingstation.bin",
           [length("width", 220), length("depth", 300), length("height", 180), length("wallThickness", 3)],
           v -> new StorageBin(v.number("width"), v.number("depth"), v.number("height"), v.number("wallThickness")),
-          true
-        ).procured(_ -> Buy(null, null, null)).requiringInputs(["width", "depth", "height", "wallThickness"]),
-        new ComponentType(
-          "pickingstation.indicator",
+          true).procured(_ -> Buy(null, null, null)).requiringInputs([
+            "width",
+            "depth",
+            "height",
+            "wallThickness"
+          ]),
+        new ComponentType("pickingstation.indicator",
           [length("width", 70), length("depth", 24), length("height", 48), length("confirmationDiameter", 18)],
-          v -> new PickIndicator(
-            v.number("width"),
-            v.number("depth"),
-            v.number("height"),
-            v.number("confirmationDiameter")
-          ),
-          true
-        ).procured(_ -> Buy(null, null, null)).requiringInputs(["width", "depth", "height", "confirmationDiameter"]),
-        new ComponentType(
-          "pickingstation.adjustable-foot",
+          v -> new PickIndicator(v.number("width"),
+          v.number("depth"),
+          v.number("height"),
+          v.number("confirmationDiameter")),
+          true).procured(_ -> Buy(null, null, null)).requiringInputs([
+            "width",
+            "depth",
+            "height",
+            "confirmationDiameter"
+          ]),
+        new ComponentType("pickingstation.adjustable-foot",
           [length("diameter", 35), length("height", 25)],
           v -> new AdjustableFoot(v.number("diameter"), v.number("height")),
-          true
-        ).procured(_ -> Buy(null, null, null)).requiringInputs(["diameter", "height"])
+          true).procured(_ -> Buy(null, null, null)).requiringInputs([
+            "diameter",
+            "height"
+          ])
       ];
     }
     return types.copy();
@@ -105,35 +100,27 @@ class PickingStationRecipes {
     var result = new ComponentValues();
     if (Std.isOfType(component, RackFrame)) {
       var part:RackFrame = cast component;
-      result.setNumber("width", part.width).setNumber("depth", part.depth).setNumber("height", part.height).setNumber(
-        "footHeight",
-        part.footHeight
-      ).setInteger(
-        "shelfCount",
-        part.shelfCount
-      ).setNumber(
-        "shelfSpacing",
-        part.shelfSpacing
-      );
+      result.setNumber("width", part.width).setNumber("depth", part.depth).setNumber("height",
+        part.height).setNumber("footHeight",
+        part.footHeight).setInteger("shelfCount",
+        part.shelfCount).setNumber("shelfSpacing",
+        part.shelfSpacing);
     } else if (Std.isOfType(component, ShelfAssembly)) {
       var part:ShelfAssembly = cast component;
       result.setNumber("width",
-        part.width).setNumber("depth", part.depth).setNumber("thickness", part.thickness).setNumber(
-          "inclinationDegrees",
-          part.inclinationDegrees
-        );
+        part.width).setNumber("depth", part.depth).setNumber("thickness",
+        part.thickness).setNumber("inclinationDegrees",
+        part.inclinationDegrees);
     } else if (Std.isOfType(component, StorageBin)) {
       var part:StorageBin = cast component;
-      result.setNumber("width", part.width).setNumber("depth", part.depth).setNumber("height", part.height).setNumber(
-        "wallThickness",
-        part.wallThickness
-      );
+      result.setNumber("width", part.width).setNumber("depth", part.depth).setNumber("height",
+        part.height).setNumber("wallThickness",
+        part.wallThickness);
     } else if (Std.isOfType(component, PickIndicator)) {
       var part:PickIndicator = cast component;
-      result.setNumber("width", part.width).setNumber("depth", part.depth).setNumber("height", part.height).setNumber(
-        "confirmationDiameter",
-        part.confirmationDiameter
-      );
+      result.setNumber("width", part.width).setNumber("depth", part.depth).setNumber("height",
+        part.height).setNumber("confirmationDiameter",
+        part.confirmationDiameter);
     } else if (Std.isOfType(component, AdjustableFoot)) {
       var part:AdjustableFoot = cast component;
       result.setNumber("diameter", part.diameter).setNumber("height", part.height);

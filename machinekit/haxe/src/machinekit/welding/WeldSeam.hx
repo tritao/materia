@@ -53,12 +53,10 @@ class SeamFrame {
     var z = wire();
     var x = tangent.subtract(z.scale(tangent.dot(z))).normalized();
     var y = z.cross(x);
-    return AssemblyFrames.fromRotationMatrix(
-      position.x,
+    return AssemblyFrames.fromRotationMatrix(position.x,
       position.y,
       position.z,
-      [x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z]
-    );
+      [x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z]);
   }
 
   /** This frame in the parent of the frame it is in now, with `frame` its pose there. */
@@ -107,20 +105,18 @@ class WeldSeam {
   /** Which of several seams between the same two faces this is, in order along the faces; 0 when there is one. */
   public final piece:Int;
 
-  public function new(
-    a:SeamFace,
-    b:SeamFace,
-    joint:JointType,
-    start:Vector,
-    stop:Vector,
-    normalA:Vector,
-    normalB:Vector,
-    legSize:Float,
-    passes:Int,
-    travelAngle:Float,
-    workAngle:Float,
-    piece:Int = 0
-  ) {
+  public function new(a:SeamFace,
+      b:SeamFace,
+      joint:JointType,
+      start:Vector,
+      stop:Vector,
+      normalA:Vector,
+      normalB:Vector,
+      legSize:Float,
+      passes:Int,
+      travelAngle:Float,
+      workAngle:Float,
+      piece:Int = 0) {
     if (!(stop.subtract(start).length() > 1e-6)) throw "A weld seam needs a start and a stop apart";
     if (!(legSize >= 0) || passes < 1) throw "A weld seam needs a leg size and at least one pass";
     this.a = a;
@@ -159,8 +155,7 @@ class WeldSeam {
   }
 
   /** The seam welded the other way: from its stop to its start. The name is the same. */
-  public function reversed():WeldSeam return new WeldSeam(
-    a,
+  public function reversed():WeldSeam return new WeldSeam(a,
     b,
     joint,
     stop,
@@ -171,12 +166,10 @@ class WeldSeam {
     passes,
     travelAngle,
     workAngle,
-    piece
-  );
+    piece);
 
   /** The same seam with other process settings; an argument left out keeps its value. */
-  public function configured(?leg:Float, ?passCount:Int, ?travel:Float, ?work:Float):WeldSeam return new WeldSeam(
-    a,
+  public function configured(?leg:Float, ?passCount:Int, ?travel:Float, ?work:Float):WeldSeam return new WeldSeam(a,
     b,
     joint,
     start,
@@ -187,14 +180,11 @@ class WeldSeam {
     passCount == null ? passes : passCount,
     travel == null ? travelAngle : travel,
     work == null ? workAngle : work,
-    piece
-  );
+    piece);
 
   /** The torch frame `distance` along the seam from its start, clamped to the seam. */
-  public function frameAt(distance:Float):SeamFrame return frameAtParameter(Math.max(
-    0,
-    Math.min(1, distance / length())
-  ));
+  public function frameAt(distance:Float):SeamFrame return frameAtParameter(Math.max(0,
+    Math.min(1, distance / length())));
 
   /** The torch frame at `fraction` of the way along the seam, 0 at the start and 1 at the stop. */
   public function frameAtParameter(fraction:Float):SeamFrame {
@@ -223,8 +213,7 @@ class WeldSeam {
       var d = AssemblyFrames.transformVector(frame, v.x, v.y, v.z);
       return new Vector(d.x, d.y, d.z);
     }
-    return new WeldSeam(
-      a,
+    return new WeldSeam(a,
       b,
       joint,
       point(start),
@@ -235,7 +224,6 @@ class WeldSeam {
       passes,
       travelAngle,
       workAngle,
-      piece
-    );
+      piece);
   }
 }

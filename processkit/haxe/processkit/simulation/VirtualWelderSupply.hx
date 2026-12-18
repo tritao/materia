@@ -28,13 +28,11 @@ class VirtualWelderSupply implements SimulationWelderSupply {
     this.slot = slot;
   }
 
-  public static function configure(
-    options:VirtualDeviceOptions,
-    blueprint:RobotRuntimeBlueprint,
-    channels:WelderChannels,
-    efficiency:Float,
-    slot:Int = 0
-  ):Void {
+  public static function configure(options:VirtualDeviceOptions,
+      blueprint:RobotRuntimeBlueprint,
+      channels:WelderChannels,
+      efficiency:Float,
+      slot:Int = 0):Void {
     var indices:Array<Float> = [];
     for (name in [channels.arc, channels.wireSpeed, channels.voltage]) {
       var found = -1;
@@ -58,13 +56,11 @@ class VirtualWelderSupply implements SimulationWelderSupply {
       // RKD6 joint and peripheral records carry ticks from the same board oscillator.
       // Observe the runtime first so an endpoint reset has advanced its clock epoch.
       runtime.snapshot();
-      runtime.publishSensorFrame(
-        sensorId,
+      runtime.publishSensorFrame(sensorId,
         values,
         publicationSequence,
         sample.get_source_timestamp_ns(),
-        runtime.endpoint.sourceClockId()
-      );
+        runtime.endpoint.sourceClockId());
       sequence = sample.get_sequence();
       latest = WeldSensor.reading(values);
     }

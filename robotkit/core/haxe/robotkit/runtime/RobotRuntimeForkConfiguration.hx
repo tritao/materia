@@ -9,14 +9,12 @@ class RobotRuntimeForkConfiguration {
   public final maxLoadMomentKgMeters:Float;
   public final maxLiftHeightMeters:Float;
 
-  public function new(
-    lift:RobotRuntimeForkAxisConfiguration,
-    tilt:Null<RobotRuntimeForkAxisConfiguration>,
-    spread:Null<RobotRuntimeForkAxisConfiguration>,
-    maxMassKg:Float,
-    maxLoadMomentKgMeters:Float,
-    maxLiftHeightMeters:Float
-  ) {
+  public function new(lift:RobotRuntimeForkAxisConfiguration,
+      tilt:Null<RobotRuntimeForkAxisConfiguration>,
+      spread:Null<RobotRuntimeForkAxisConfiguration>,
+      maxMassKg:Float,
+      maxLoadMomentKgMeters:Float,
+      maxLiftHeightMeters:Float) {
     this.lift = lift;
     this.tilt = tilt;
     this.spread = spread;

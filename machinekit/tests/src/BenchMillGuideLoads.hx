@@ -110,12 +110,10 @@ class BenchMillGuideLoads {
         }
         var screw = state.worldPose(prefix + "screw" + study.axis.toUpperCase());
         var drive = AssemblyFrames.transformPoint(inverse, screw.x, screw.y, screw.z);
-        var support = new GuideSupport(
-          (maxX - minX) * lengthScale,
+        var support = new GuideSupport((maxX - minX) * lengthScale,
           (maxZ - minZ) * lengthScale,
           (drive.x - centre.x) * lengthScale,
-          (drive.y - centre.y) * lengthScale
-        );
+          (drive.y - centre.y) * lengthScale);
         var masses:Array<{mass:Float, x:Float, y:Float, z:Float, mask:Int}> = [];
         for (entry in mill.components()) if (descends(entry.id, study.root, parents)) {
           var definition = definitions.get(prefix + entry.id);
@@ -136,10 +134,10 @@ class BenchMillGuideLoads {
           });
         }
         var toolFrame = state.worldConnector(prefix + "tool", "tip");
-        var cutting: {x: Float, y: Float, z: Float} = study.axis == "z" ? {
-          x:toolFrame.x, y:toolFrame.y, z:toolFrame.z
+        var cutting:{x:Float, y:Float, z:Float} = study.axis == "z" ? {
+          x: toolFrame.x, y: toolFrame.y, z: toolFrame.z
         }
-        :AssemblyFrames.transformPoint(state.worldPose(prefix + "stock"), 0, 0, stockTop);
+          : AssemblyFrames.transformPoint(state.worldPose(prefix + "stock"), 0, 0, stockTop);
         var tip = AssemblyFrames.transformPoint(inverse, cutting.x, cutting.y, cutting.z);
         for (accelerationCase in 0...8) for (cuttingCase in 0...8) {
           var wrench:GuideSupportWrench = {fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0};
@@ -151,34 +149,26 @@ class BenchMillGuideLoads {
               ay += sign * accelerations[i].y;
               az += sign * accelerations[i].z;
             }
-            var force = AssemblyFrames.transformVector(
-              inverse,
+            var force = AssemblyFrames.transformVector(inverse,
               -mass.mass * ax,
               -mass.mass * ay,
-              mass.mass * (-robotkit.model.DriveLoads.GRAVITY - az)
-            );
+              mass.mass * (-robotkit.model.DriveLoads.GRAVITY - az));
             add(wrench, force.x, force.y, force.z, mass.x, mass.y, mass.z);
           }
-          var force = AssemblyFrames.transformVector(
-            inverse,
+          var force = AssemblyFrames.transformVector(inverse,
             (cuttingCase & 1) == 0 ? -CUTTING_FORCE : CUTTING_FORCE,
             (cuttingCase & 2) == 0 ? -CUTTING_FORCE : CUTTING_FORCE,
-            (cuttingCase & 4) == 0 ? -CUTTING_FORCE : CUTTING_FORCE
-          );
-          add(
-            wrench,
+            (cuttingCase & 4) == 0 ? -CUTTING_FORCE : CUTTING_FORCE);
+          add(wrench,
             force.x,
             force.y,
             force.z,
             (tip.x - centre.x) * lengthScale,
             (tip.y - centre.y) * lengthScale,
-            (tip.z - centre.z) * lengthScale
-          );
-          var used = support.requireCapacity(
-            wrench,
+            (tip.z - centre.z) * lengthScale);
+          var used = support.requireCapacity(wrench,
             machinekit.motion.LinearRailSystem.rating(mill.guideBlock.spec).staticLoad,
-            SAFETY_FACTOR
-          );
+            SAFETY_FACTOR);
           var previous = worst.get(study.axis);
           worst.set(study.axis, previous == null ? used : Math.max(previous, used));
           if (!overloadRejected) {
@@ -190,7 +180,8 @@ class BenchMillGuideLoads {
       }
     }
     if (!overloadRejected) throw "Guide admission accepted a one-newton bearing under the actual assembled load";
-    for (study in studies) trace('Mill ${study.axis} guide static utilization: ${worst.get(study.axis)} (assumed capacity, cutting envelope and safety factor)');
+    for (study in studies)
+      trace('Mill ${study.axis} guide static utilization: ${worst.get(study.axis)} (assumed capacity, cutting envelope and safety factor)');
   }
 
   static function descends(id:String, root:String, parents:Map<String, String>):Bool {

@@ -17,16 +17,14 @@ class PathsVsTrajectories {
 
   public static function compute():Dynamic {
     var path = new ToppraPathTiming().time(arc(), new PathTimingLimits(MAX_VELOCITY, MAX_ACCELERATION));
-    var free = Trajectory.generateStateToState(
-      [RADIUS, 0.0],
+    var free = Trajectory.generateStateToState([RADIUS, 0.0],
       [0.0, 0.0],
       [0.0, 0.0],
       [0.0, RADIUS],
       MAX_VELOCITY,
       MAX_ACCELERATION,
       MAX_JERK,
-      true
-    );
+      true);
     var result = {
       figure: "paths-vs-trajectories",
       generator: "docs/figures/src/PathsVsTrajectories.hx",
@@ -35,12 +33,10 @@ class PathsVsTrajectories {
       start: [RADIUS, 0.0],
       end: [0.0, RADIUS],
       methods: [
-        method(
-          "toppra",
+        method("toppra",
           "Path timing (TOPP-RA)",
           "Follows the fixed arc; fastest timing within velocity and acceleration limits.",
-          path.trajectory
-        ),
+          path.trajectory),
         method("ruckig", "Free move (Ruckig)", "Chooses its own straight route; jerk-limited.", free)
       ]
     };

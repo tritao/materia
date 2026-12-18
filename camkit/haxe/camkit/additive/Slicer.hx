@@ -28,8 +28,7 @@ class SliceReport {
   public var seconds:Float = 0.0;
   public var depositedVolume:Float = 0.0;
 
-  public function new() {
-  }
+  public function new() {}
 }
 
 class SliceResult {
@@ -52,7 +51,7 @@ class SliceResult {
  */
 class Slicer {
   public static function slice(part:Part,
-    settings:SlicerSettings, ?profile:PrinterProfile, ?objectName:String = "part"):SliceResult {
+      settings:SlicerSettings, ?profile:PrinterProfile, ?objectName:String = "part"):SliceResult {
     if (part == null || settings == null) throw "slicing needs a part and settings";
     settings.validate();
     var began = Sys.time();
@@ -127,11 +126,9 @@ private class SliceRun {
     var bounds = part.shape.bounds();
     var low = bounds.get_min(), high = bounds.get_max();
     var millimetres = 1000.0;
-    placed = part.shape.translate(Geometry.vec3(
-      profile.bedCenterX * millimetres - (low.get_x() + high.get_x()) * 0.5,
+    placed = part.shape.translate(Geometry.vec3(profile.bedCenterX * millimetres - (low.get_x() + high.get_x()) * 0.5,
       profile.bedCenterY * millimetres - (low.get_y() + high.get_y()) * 0.5,
-      -low.get_z()
-    ));
+      -low.get_z()));
     var height = (high.get_z() - low.get_z()) / millimetres;
     var layers = Std.int(Math.max(1, Math.round((height - settings.firstLayerHeight) / settings.layerHeight) + 1));
     report.layers = layers;
@@ -173,11 +170,9 @@ private class SliceRun {
     var from = profile.purgeStart, to = profile.purgeEnd;
     travelTo(from.x, from.y, from.z, start);
     unretract(start);
-    if (profile.purgePrimeLength > 0.0) ops.push(ToolpathOp.FilamentMove(
-      profile.purgePrimeLength,
+    if (profile.purgePrimeLength > 0.0) ops.push(ToolpathOp.FilamentMove(profile.purgePrimeLength,
       settings.retractSpeed,
-      start
-    ));
+      start));
     var purgeWidth = profile.purgeWidth, purgeHeight = profile.purgeHeight;
     var area = toolpathkit.path.BeadSection.area(purgeWidth, purgeHeight);
     ops.push(ToolpathOp.Deposit(area, purgeWidth, purgeHeight, start));
@@ -205,13 +200,11 @@ private class SliceRun {
     ops.push(ToolpathOp.Heat("bed", 0.0, false, end));
     var lifted = new Point3(x, y, z + profile.parkLift);
     ops.push(ToolpathOp.Move(Rapid, PathGeometry.Line(new Point3(x, y, z), lifted), settings.travelSpeed, 0.0, end));
-    ops.push(ToolpathOp.Move(
-      Rapid,
+    ops.push(ToolpathOp.Move(Rapid,
       PathGeometry.Line(lifted, new Point3(profile.home.x, profile.home.y, lifted.z)),
       settings.travelSpeed,
       0.0,
-      end
-    ));
+      end));
     ops.push(ToolpathOp.End(end));
     report.moves += 2;
   }
@@ -253,15 +246,13 @@ private class SliceRun {
       var offset = s.lineWidth / 2.0 + k * spacing;
       var ring = keep(section.offset(-offset * millimetres));
       if (ring.isEmpty()) break;
-      printLoops(
-        ring.loops(),
+      printLoops(ring.loops(),
         top,
         thickness,
         k == 0 ? PrintFeature.ExternalPerimeter : PrintFeature.Perimeter,
         layer,
         k == 0 ? "external-perimeter" : "perimeter",
-        layer == 0 ? s.firstLayerSpeed : (k == 0 ? s.externalPerimeterSpeed : s.perimeterSpeed)
-      );
+        layer == 0 ? s.firstLayerSpeed : (k == 0 ? s.externalPerimeterSpeed : s.perimeterSpeed));
     }
 
     // What is inside the perimeters: solid where the layers above or below do not cover it, sparse elsewhere.
@@ -276,8 +267,7 @@ private class SliceRun {
     var angle = s.infillAngles[layer % s.infillAngles.length];
     if (!solid.isEmpty()) {
       var topmost = isTop(layer, cores);
-      printFill(
-        solid,
+      printFill(solid,
         angle,
         spacing,
         top,
@@ -285,11 +275,9 @@ private class SliceRun {
         topmost ? PrintFeature.TopSolidInfill : PrintFeature.SolidInfill,
         layer,
         "solid-infill",
-        layer == 0 ? s.firstLayerSpeed : (topmost ? s.topSolidInfillSpeed : s.solidInfillSpeed)
-      );
+        layer == 0 ? s.firstLayerSpeed : (topmost ? s.topSolidInfillSpeed : s.solidInfillSpeed));
     }
-    if (sparse != null && !sparse.isEmpty()) printFill(
-      sparse,
+    if (sparse != null && !sparse.isEmpty()) printFill(sparse,
       angle,
       s.lineWidth / s.infillDensity,
       top,
@@ -297,13 +285,12 @@ private class SliceRun {
       PrintFeature.Infill,
       layer,
       "infill",
-      layer == 0 ? s.firstLayerSpeed : s.infillSpeed
-    );
+      layer == 0 ? s.firstLayerSpeed : s.infillSpeed);
   }
 
   /** Is layer `layer` the last of its stack, with nothing above it? */
   function isTop(layer:Int,
-    cores:Array<PlanarRegion>):Bool return layer + 1 >= cores.length || cores[layer + 1].isEmpty();
+      cores:Array<PlanarRegion>):Bool return layer + 1 >= cores.length || cores[layer + 1].isEmpty();
 
   /** The part of the core that the `topLayers` above and the `bottomLayers` below all cover; null when none of it is. */
   function coveredByNeighbours(layer:Int, cores:Array<PlanarRegion>):Null<PlanarRegion> {
@@ -321,15 +308,13 @@ private class SliceRun {
 
   // ---- printing paths --------------------------------------------------------------------------
 
-  function printLoops(
-    loops:Array<PlanarLoop>,
-    top:Float,
-    thickness:Float,
-    feature:PrintFeature,
-    layer:Int,
-    name:String,
-    speed:Float
-  ):Void {
+  function printLoops(loops:Array<PlanarLoop>,
+      top:Float,
+      thickness:Float,
+      feature:PrintFeature,
+      layer:Int,
+      name:String,
+      speed:Float):Void {
     if (loops.length == 0) return;
     var pending = loops.copy();
     var scale = 0.001;
@@ -357,17 +342,15 @@ private class SliceRun {
     }
   }
 
-  function printFill(
-    region:PlanarRegion,
-    angle:Float,
-    spacing:Float,
-    top:Float,
-    thickness:Float,
-    feature:PrintFeature,
-    layer:Int,
-    name:String,
-    speed:Float
-  ):Void {
+  function printFill(region:PlanarRegion,
+      angle:Float,
+      spacing:Float,
+      top:Float,
+      thickness:Float,
+      feature:PrintFeature,
+      layer:Int,
+      name:String,
+      speed:Float):Void {
     var scale = 0.001;
     var tag = Provenance.cam(layer + 1, name);
     var lines = fillLines(region, angle, spacing, top);
@@ -416,11 +399,9 @@ private class SliceRun {
       var outer:Null<CamContour> = null, holes:Array<CamContour> = [];
       for (loop in faces.get(face)) {
         // Rotate so the scanlines run along x: x' = x cos + y sin, y' = -x sin + y cos.
-        var points = [for (point in sample(loop, 0.00001)) new Point3(
-          point[0] * cosine + point[1] * sine,
+        var points = [for (point in sample(loop, 0.00001)) new Point3(point[0] * cosine + point[1] * sine,
           -point[0] * sine + point[1] * cosine,
-          0.0
-        )];
+          0.0)];
         var contour = new CamContour(points, true);
         if (loop.outer) outer = contour;
         else holes.push(contour);
@@ -447,11 +428,9 @@ private class SliceRun {
     for (segment in loop.segments) {
       points.push([segment.x0 * scale, segment.y0 * scale]);
       if (!segment.arc) continue;
-      var steps = Std.int(Math.max(
-        2,
+      var steps = Std.int(Math.max(2,
         Math.ceil(Math.abs(segment.sweep) / (2.0 * Math.acos(Math.max(0.0,
-        1.0 - tolerance / (segment.radius * scale)))))
-      ));
+        1.0 - tolerance / (segment.radius * scale)))))));
       for (step in 1...steps) {
         var angle = segment.startAngle + segment.sweep * step / steps;
         points.push([
@@ -511,13 +490,11 @@ private class SliceRun {
         PathGeometry.Line(across, new Point3(tx, ty, tz)), settings.travelSpeed, 0.0, tag));
       report.moves += 3;
     } else {
-      ops.push(ToolpathOp.Move(
-        Rapid,
+      ops.push(ToolpathOp.Move(Rapid,
         PathGeometry.Line(from, new Point3(tx, ty, tz)),
         settings.travelSpeed,
         settings.pathTolerance,
-        tag
-      ));
+        tag));
       report.moves += 1;
     }
     report.travelLength += length;
@@ -553,7 +530,7 @@ private class SliceRun {
   }
 
   function extrude(segments:Array<PlanarSegment>,
-    top:Float, thickness:Float, speed:Float, tag:Provenance, scale:Float):Void {
+      top:Float, thickness:Float, speed:Float, tag:Provenance, scale:Float):Void {
     unretract(tag);
     var width = settings.lineWidth;
     if (beadWidth != width || beadHeight != thickness) {
@@ -564,15 +541,11 @@ private class SliceRun {
     for (segment in segments) {
       var a = new Point3(segment.x0 * scale, segment.y0 * scale, top);
       var b = new Point3(segment.x1 * scale, segment.y1 * scale, top);
-      var geometry = segment.arc ? PathGeometry.Arc(
-        new Point3(segment.cx * scale, segment.cy * scale, top),
+      var geometry = segment.arc ? PathGeometry.Arc(new Point3(segment.cx * scale, segment.cy * scale, top),
         segment.radius * scale,
         segment.startAngle,
-        segment.sweep
-      ) : PathGeometry.Line(
-        a,
-        b
-      );
+        segment.sweep) : PathGeometry.Line(a,
+        b);
       var length = segment.length() * scale;
       if (length < 1e-9) continue;
       ops.push(ToolpathOp.Move(Cut, geometry, speed, settings.pathTolerance, tag));

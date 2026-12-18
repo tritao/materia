@@ -10,17 +10,15 @@ import motionkit.robot.CompiledProgram;
 /** Constant quantity per authored metre, scheduled against the validated motion's clock. */
 class ProcessRateSchedule {
   /** Schedule one final compiler section without compiling its motion again. */
-  public static function timedSection(
-    channel:String,
-    quantity:Float,
-    distances:Array<Float>,
-    times:Array<Float>,
-    authored:Array<PathEvent>,
-    last:Bool,
-    endRate:Float,
-    coveredPrefix:Float = 0.0,
-    maintenanceRate:Float = 0.0
-  ):Array<PathEvent> {
+  public static function timedSection(channel:String,
+      quantity:Float,
+      distances:Array<Float>,
+      times:Array<Float>,
+      authored:Array<PathEvent>,
+      last:Bool,
+      endRate:Float,
+      coveredPrefix:Float = 0.0,
+      maintenanceRate:Float = 0.0):Array<PathEvent> {
     var scheduled = section(channel, quantity, distances, times);
     var start = distances[0], end = distances[distances.length - 1];
     if (!Math.isFinite(coveredPrefix)
@@ -44,13 +42,11 @@ class ProcessRateSchedule {
    * Distances belong to the whole FollowPath operation; times belong to one native section.
    * Coalescing intervals bounds the event count while preserving their total quantity.
    */
-  public static function section(
-    channel:String,
-    quantity:Float,
-    distances:Array<Float>,
-    times:Array<Float>,
-    ?budget:Int = 240
-  ):Array<PathEvent> {
+  public static function section(channel:String,
+      quantity:Float,
+      distances:Array<Float>,
+      times:Array<Float>,
+      ?budget:Int = 240):Array<PathEvent> {
     if (!(quantity > 0.0) || !Math.isFinite(quantity)
       || budget < 1 || distances == null || times == null || distances.length != times.length
       || distances.length < 2) throw "A process rate schedule needs quantity and a timed path section";
@@ -73,24 +69,20 @@ class ProcessRateSchedule {
   }
 
   /** Schedule a continuously active process; other channels and the engagement stay intact. */
-  public static function apply(
-    program:MotionProgram,
-    compiled:CompiledProgram,
-    op:Int,
-    channel:String,
-    quantity:Float,
-    endRate:Float,
-    ?coveredPrefix:Float = 0.0,
-    ?maintenanceRate:Float = 0.0
-  ):MotionProgram {
+  public static function apply(program:MotionProgram,
+      compiled:CompiledProgram,
+      op:Int,
+      channel:String,
+      quantity:Float,
+      endRate:Float,
+      ?coveredPrefix:Float = 0.0,
+      ?maintenanceRate:Float = 0.0):MotionProgram {
     var scheduled:Array<PathEvent> = [];
     for (block in compiled.blocks) for (i in 0...block.plans.length) if (block.opIndices[i]
-      == op) scheduled = scheduled.concat(section(
-        channel,
-        quantity,
-        block.pathDistances[i],
-        block.pathTimes[i]
-      ));
+      == op) scheduled = scheduled.concat(section(channel,
+      quantity,
+      block.pathDistances[i],
+      block.pathTimes[i]));
     if (scheduled.length == 0) throw "The process path has no validated timing";
     var ops = program.ops.copy();
     switch ops[op] {
@@ -122,21 +114,17 @@ class ProcessRateSchedule {
     for (event in events) {
       if (event.distance < until) {
         normal = event;
-        result.push(new PathEvent(
-          event.distance,
+        result.push(new PathEvent(event.distance,
           event.channel,
           EventValue.Analog(maintenanceRate),
           event.leadSeconds,
-          event.holdPolicy
-        ));
+          event.holdPolicy));
       } else {
-        if (!restored && event.distance > until) result.push(new PathEvent(
-          until,
+        if (!restored && event.distance > until) result.push(new PathEvent(until,
           normal.channel,
           normal.value,
           0.0,
-          normal.holdPolicy
-        ));
+          normal.holdPolicy));
         restored = true;
         result.push(event);
       }

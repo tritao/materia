@@ -24,12 +24,10 @@ class NativeKinematics {
   /** World poses of every body, seven floats each, for DOF values `q` (and optional root poses, seven per body). */
   public function forward(q:Array<Float>, ?rootPoses:Array<Float>):Array<Float> {
     requireLive();
-    var result = KinematicsKitNative.kk_forward(
-      owner.borrow(),
+    var result = KinematicsKitNative.kk_forward(owner.borrow(),
       q,
       rootPoses == null ? [] : rootPoses,
-      model.bodyCount() * 7
-    );
+      model.bodyCount() * 7);
     check(result.status, "forward");
     return result.out_poses;
   }

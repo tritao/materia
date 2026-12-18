@@ -16,8 +16,7 @@ class MillPedestal extends MineralFoundation {
     var d = details == null ? new MillPedestalDetails() : details;
     if (!Math.isFinite(width + depth + height) || width < d.minimumDimension || depth < d.minimumDimension || height
       < d.minimumDimension) throw "Mill pedestal needs finite dimensions of at least " + d.minimumDimension + " mm";
-    var features = CastingPatterns.grid(
-      width,
+    var features = CastingPatterns.grid(width,
       depth,
       height,
       d.wall,
@@ -25,10 +24,8 @@ class MillPedestal extends MineralFoundation {
       d.roof,
       d.rib,
       d.chamberColumns,
-      d.chamberRows
-    );
-    features.push(CastingFeaturePatterns.box(
-      "service-opening",
+      d.chamberRows);
+    features.push(CastingFeaturePatterns.box("service-opening",
       ServiceOpening,
       [CastingPatterns.face("body.y-min")],
       d.serviceWidth,
@@ -36,10 +33,8 @@ class MillPedestal extends MineralFoundation {
       d.serviceHeight,
       0,
       -depth / 2 + d.serviceCentreInset,
-      d.serviceFloor
-    ));
-    features.push(CastingFeaturePatterns.box(
-      "rib-passage",
+      d.serviceFloor));
+    features.push(CastingFeaturePatterns.box("rib-passage",
       Clearance,
       [],
       d.serviceWidth,
@@ -47,28 +42,18 @@ class MillPedestal extends MineralFoundation {
       d.serviceHeight,
       0,
       0,
-      d.serviceFloor
-    ));
+      d.serviceFloor));
     var v = new ComponentValues().setNumber("width",
-      width).setNumber("depth", depth).setNumber("height", height).setNumber(
-        "cornerChamfer",
-        d.cornerChamfer
-      ).setToken(
-        "features",
-        CastingPatterns.encode(features)
-      );
-    var cap = new CastInsert(CastInsert.boxValues(width, depth, d.capThickness).setToken(
-      "role",
-      InsertRole.GenericMount
-    ).setToken(
-      "label",
-      "mill support cap"
-    ));
-    super(
-      v,
+      width).setNumber("depth", depth).setNumber("height", height).setNumber("cornerChamfer",
+      d.cornerChamfer).setToken("features",
+      CastingPatterns.encode(features));
+    var cap = new CastInsert(CastInsert.boxValues(width, depth, d.capThickness).setToken("role",
+      InsertRole.GenericMount).setToken("label",
+      "mill support cap"));
+    super(v,
       [{
         id: "cap",
-        purpose:InsertRole.GenericMount,
+        purpose: InsertRole.GenericMount,
         part: cap,
         openings: [
           CastingPatterns.face("body.z-max"),
@@ -82,7 +67,6 @@ class MillPedestal extends MineralFoundation {
           CastingPatterns.face("body.side-7")
         ],
         pose: AssemblyFrames.translation(0, 0, height - d.capEmbedment)
-      }]
-    );
+      }]);
   }
 }

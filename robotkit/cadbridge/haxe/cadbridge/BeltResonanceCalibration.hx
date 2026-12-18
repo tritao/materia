@@ -27,13 +27,11 @@ class BeltResonanceCalibration {
 
   static function identity(assembly:MachineAssembly):String return Sha256.encode(JsonWire.encode(assembly.describe()));
 
-  public function new(
-    assembly:MachineAssembly,
-    model:RobotModel,
-    belts:Array<String>,
-    measurement:ResonanceMeasurement,
-    pose:Map<String, Float>
-  ) {
+  public function new(assembly:MachineAssembly,
+      model:RobotModel,
+      belts:Array<String>,
+      measurement:ResonanceMeasurement,
+      pose:Map<String, Float>) {
     original = assembly;
     originalModel = model;
     fingerprint = identity(assembly);
@@ -58,10 +56,8 @@ class BeltResonanceCalibration {
     for (belt in belts) {
       if (parts.exists(belt)) throw "Calibration belt group contains duplicates";
       for (member in assembly.components()) if (member.id == belt && Std.isOfType(member.component,
-        TimingBelt)) parts.set(
-          belt,
-          cast member.component
-        );
+        TimingBelt)) parts.set(belt,
+        cast member.component);
       if (!parts.exists(belt)) throw 'Unknown local timing belt "$belt"';
       for (coupling in model.couplings) {
         var relation = assembly.transmissionFor(coupling.id);
@@ -115,13 +111,22 @@ class BeltResonanceCalibration {
         found = true;
       }
       if (!found) throw 'Selected belt "$belt" has no elastic motion relation';
-      var value:BeltCalibration = {rigidityPerWidth: reference * rigidityFactor,
-        dampingRatio: measurement.dampingRatio, axis: measurement.axis, pose: [for (id in pose.keys()) {
-        joint:id, value:position(id)
-      }
-      ], frequencyHz:measurement.frequencyHz, massKg:load.mass,
-        spectrumSource:measurement.spectrumSource, decaySource:measurement.decaySource, fitError:measurement.fitError,
-        method:BeltCalibrations.METHOD, decayStart:measurement.decayStart, decayEnd:measurement.decayEnd};
+      var value:BeltCalibration = {
+        rigidityPerWidth: reference * rigidityFactor,
+        dampingRatio: measurement.dampingRatio,
+        axis: measurement.axis,
+        pose: [for (id in pose.keys()) {
+          joint: id, value: position(id)
+        }],
+        frequencyHz: measurement.frequencyHz,
+        massKg: load.mass,
+        spectrumSource: measurement.spectrumSource,
+        decaySource: measurement.decaySource,
+        fitError: measurement.fitError,
+        method: BeltCalibrations.METHOD,
+        decayStart: measurement.decayStart,
+        decayEnd: measurement.decayEnd
+      };
       value.pose.sort((a, b) -> Reflect.compare(a.joint, b.joint));
       BeltCalibrations.validate(value);
       updates.set(belt, value);
@@ -153,17 +158,24 @@ class BeltResonanceCalibration {
   public function encode():String {
     var ids = [for (id in updates.keys()) id];
     ids.sort(Reflect.compare);
-    var data:materia.assembly.BeltCalibration.BeltCalibrationSet = {schemaVersion: 1,
-      assemblyHash: fingerprint, modelHash: modelHash, belts: [for (id in ids) {
-      belt:id, calibration:BeltCalibrations.copy(updates.get(id), joint -> joint)
-    }
-    ]};
+    var data:materia.assembly.BeltCalibration.BeltCalibrationSet = {
+      schemaVersion: 1,
+      assemblyHash: fingerprint,
+      modelHash: modelHash,
+      belts: [for (id in ids) {
+        belt: id, calibration: BeltCalibrations.copy(updates.get(id), joint -> joint)
+      }]
+    };
     return JsonWire.encode(data);
   }
 
   /** Replay only against the assembly AND physical model used for the fit, including its mass assumptions. */
   public static function applySaved(assembly:MachineAssembly, model:RobotModel, text:String):Void {
-    var data:materia.assembly.BeltCalibration.BeltCalibrationSet = switch JsonWire.decode<materia.assembly.BeltCalibration.BeltCalibrationSet>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var data:materia.assembly.BeltCalibration.BeltCalibrationSet =
+      switch JsonWire.decode<materia.assembly.BeltCalibration.BeltCalibrationSet>(text) {
+        case Ok(value): value;
+        case Err(error): throw new WireFailure(error);
+      };
     if (data.schemaVersion != 1
       || data.assemblyHash != identity(assembly) || data.modelHash != Sha256.encode(robotkit.model.RobotModelCodec
       .encode(model).toString())) throw "Saved calibration does not match this source assembly and physical model";
@@ -180,7 +192,8 @@ class BeltResonanceCalibration {
   public function apply():Void {
     if (identity(original) != fingerprint
       || Sha256.encode(robotkit.model.RobotModelCodec.encode(originalModel).toString())
-      != modelHash) throw "Assembly or physical model changed after resonance fitting; rebuild the calibration proposal";
+      != modelHash)
+      throw "Assembly or physical model changed after resonance fitting; rebuild the calibration proposal";
     original.calibrateBelts(updates);
   }
 }

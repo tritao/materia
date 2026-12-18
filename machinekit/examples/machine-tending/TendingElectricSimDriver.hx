@@ -23,18 +23,19 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver {
   var previous:Array<Float> = [];
   var travel = 0.0;
   final planMemory = new NativeArena(4096);
-  final payloads:Map<
-    String,
-    {object:nativekit.sim.SimObject, grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties}
-  > = [];
+  final payloads:Map<String, {
+    object:nativekit.sim.SimObject,
+    grip:SimulatedElectricGripper,
+    mass:robotkit.tool.MassProperties
+  }> = [];
   public var retentionFault(default, null):Dynamic = null;
   public function carrying(side:String):Bool return payloads.exists(side);
   public function carriedObjects():Array<nativekit.sim.SimObject> return [for (payload in payloads) payload.object];
   public function carriedGrasps():Array<{side:String, object:nativekit.sim.SimObject}> {
     var result:Array<{side:String, object:nativekit.sim.SimObject}> = [];
     for (side in payloads.keys()) {
-      var payload: {object: nativekit.sim.SimObject,
-        grip: SimulatedElectricGripper, mass: robotkit.tool.MassProperties} = cast payloads.get(side);
+      var payload:{object:nativekit.sim.SimObject,
+        grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties} = cast payloads.get(side);
       result.push({side: side, object: payload.object});
     }
     return result;
@@ -43,12 +44,10 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver {
     for (payload in payloads) if (payload.object.handle.rawValue == object.handle.rawValue) return true;
     return false;
   }
-  public function expectPayload(
-    side:String,
-    object:nativekit.sim.SimObject,
-    grip:SimulatedElectricGripper,
-    mass:robotkit.tool.MassProperties
-  ):Void {
+  public function expectPayload(side:String,
+      object:nativekit.sim.SimObject,
+      grip:SimulatedElectricGripper,
+      mass:robotkit.tool.MassProperties):Void {
     if (mass == null || mass.massKg <= 0) throw "Carried stock needs its resolved CAD mass properties";
     payloads.set(side, {object: object, grip: grip, mass: mass});
     admitted = true; // Confirmed grasp observations establish a live physics frame, including seeded contact tests.
@@ -57,18 +56,21 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver {
   public function checkRetention(?releasing:String):Void {
     var contacts = harness.simulation.robotContacts(runtime);
     for (side in payloads.keys()) if (side != releasing) {
-      var payload: {object: nativekit.sim.SimObject,
-        grip: SimulatedElectricGripper, mass: robotkit.tool.MassProperties} = cast payloads.get(side);
+      var payload:{object:nativekit.sim.SimObject,
+        grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties} = cast payloads.get(side);
       if (payload.grip.grippedObjects(contacts).indexOf(payload.object.handle.rawValue) < 0) {
-        retentionFault = {side: side,
-          object: contactNames.get(payload.object.handle.rawValue), time: harness.simulation.simulationTime(),
-          openingM: payload.grip.opening(), pose: harness.simulation.objectPose(payload.object),
+        retentionFault = {
+          side: side,
+          object: contactNames.get(payload.object.handle.rawValue),
+          time: harness.simulation.simulationTime(),
+          openingM: payload.grip.opening(),
+          pose: harness.simulation.objectPose(payload.object),
           contacts: [for (contact in contacts) if (contact.otherKind == RobotContactOtherKind.Object
-          && contact.otherObject == payload.object.handle.rawValue) {
-          link:contact.linkIndex, jaw:payload.grip.jawContact(contact.linkIndex), active:contact.active,
-            wrenchValid:contact.wrenchValid, forceN:contact.force.norm(), distanceMm:contact.distance * 1000
-        }
-        ]};
+            && contact.otherObject == payload.object.handle.rawValue) {
+              link: contact.linkIndex, jaw: payload.grip.jawContact(contact.linkIndex), active: contact.active,
+              wrenchValid: contact.wrenchValid, forceN: contact.force.norm(), distanceMm: contact.distance * 1000
+            }]
+        };
         stopAndHold();
         throw "Lost bilateral grasp on gripper " + side + ": " + contactNames.get(payload.object.handle.rawValue);
       }
@@ -85,13 +87,11 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver {
     observeTargetSupport = edge.kind == "guardedJointEdge" && edge.separating != true;
   }
   public var stopped(default, null) = false;
-  public function new(
-    harness:SimulationHarness,
-    runtime:RobotRuntime,
-    scene:TendingElectricSimScene,
-    names:Map<Int, String>,
-    grips:Array<SimulatedElectricGripper>
-  ) {
+  public function new(harness:SimulationHarness,
+      runtime:RobotRuntime,
+      scene:TendingElectricSimScene,
+      names:Map<Int, String>,
+      grips:Array<SimulatedElectricGripper>) {
     this.harness = harness;
     this.runtime = runtime;
     this.scene = scene;
@@ -102,18 +102,16 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver {
     j).get_position()];
   function tip():Array<Float> {
     var p = harness.simulation.linkPose(0, scene.flangeLink);
-    var f = materia.assembly.AssemblyFrames.compose(
-      {
-        x: p.position[0],
-        y: p.position[1],
-        z: p.position[2],
-        qx: p.rotation[0],
-        qy: p.rotation[1],
-        qz: p.rotation[2],
-        qw: p.rotation[3]
-      },
-      scene.flangeOffset
-    );
+    var f = materia.assembly.AssemblyFrames.compose({
+      x: p.position[0],
+      y: p.position[1],
+      z: p.position[2],
+      qx: p.rotation[0],
+      qy: p.rotation[1],
+      qz: p.rotation[2],
+      qw: p.rotation[3]
+    },
+      scene.flangeOffset);
     return [f.x, f.y, f.z];
   }
   public function start(target:Array<Float>):Void {
@@ -145,54 +143,47 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver {
     durations.store(nanos);
     degrees.store(5);
     for (j in 0...6) {
-      var delta = target[j] - from[j], row = [
-        from[j],
-        0,
-        0,
-        10 * delta / Math.pow(duration, 3),
-        -15 * delta / Math.pow(duration, 4),
-        6 * delta / Math.pow(duration, 5)
-      ];
+      var delta = target[j] - from[j],
+        row = [
+          from[j],
+          0,
+          0,
+          10 * delta / Math.pow(duration, 3),
+          -15 * delta / Math.pow(duration, 4),
+          6 * delta / Math.pow(duration, 5)
+        ];
       for (power in 0...6) coefficients.offset(j * 6 + power).store(row[power]);
     }
-    var couplings = [for (c in scene.blueprint.couplings) new robotkit.core.CoupledJoint(
-      c.follower,
+    var couplings = [for (c in scene.blueprint.couplings) new robotkit.core.CoupledJoint(c.follower,
       c.leader,
       c.ratio,
-      c.offset
-    )];
-    var arrays = new robotkit.execution.SegmentArrays(
-      new NativeSpan<Int64>(starts, 1),
+      c.offset)];
+    var arrays = new robotkit.execution.SegmentArrays(new NativeSpan<Int64>(starts, 1),
       new NativeSpan<Int64>(durations, 1),
       new NativeSpan<Int>(degrees, 1),
       new NativeSpan<Float>(coefficients, 36),
       scene.armJoints,
       measured,
-      couplings
-    );
+      couplings);
     // Metadata for independently controlled process axes must obey the ideal mechanical coupling.
     // This projects only the uncommanded reference metadata, never the measured physics state.
     var planStart = [for (j in 0...measured.length) arrays.coefficient(0, j, 0)];
     var zeros = [for (_ in measured) 0.0];
-    runtime.submitPlan(
-      robotkit.execution.ExecutionPlanSubmission.ofArrays(
-        Int64.ofInt(sequence),
-        Int64.ofInt(scene.blueprint.revision),
-        Int64.ofInt(scene.blueprint.calibrationRevision),
-        RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-        planStart,
-        zeros,
-        zeros,
-        arrays,
-        [for (_ in measured) 0.00001],
-        [for (_ in measured) 0.0001],
-        [for (_ in measured) 0.01],
-        true,
-        [],
-        true
-      ),
-      sequence++
-    );
+    runtime.submitPlan(robotkit.execution.ExecutionPlanSubmission.ofArrays(Int64.ofInt(sequence),
+      Int64.ofInt(scene.blueprint.revision),
+      Int64.ofInt(scene.blueprint.calibrationRevision),
+      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
+      planStart,
+      zeros,
+      zeros,
+      arrays,
+      [for (_ in measured) 0.00001],
+      [for (_ in measured) 0.0001],
+      [for (_ in measured) 0.01],
+      true,
+      [],
+      true),
+      sequence++);
   }
   public function dispose():Void planMemory.dispose();
   public function advance(dt:Float):Void {
@@ -203,12 +194,18 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver {
     for (payload in payloads) {
       var p = harness.simulation.objectPose(payload.object);
       var c = payload.mass.centerOfMass;
-      var point = materia.assembly.AssemblyFrames.transformPoint(
-        {x: p.x, y: p.y, z: p.z, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw},
+      var point = materia.assembly.AssemblyFrames.transformPoint({
+        x: p.x,
+        y: p.y,
+        z: p.z,
+        qx: p.qx,
+        qy: p.qy,
+        qz: p.qz,
+        qw: p.qw
+      },
         c.x,
         c.y,
-        c.z
-      );
+        c.z);
       loads.push({link: scene.flangeLink, point: [point.x, point.y, point.z], mass: payload.mass.massKg});
     }
     var gravity = scene.gravity.torques(measured, loads);
@@ -218,10 +215,8 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver {
     checkRetention();
     var q = joints(), arrived = target.length == 6 && elapsed >= duration;
     if (target.length == 6) for (j in 0...6) if (Math.abs(q[j] - target[j]) > 0.000005
-      || Math.abs(harness.simulation.jointSample(
-        0,
-        scene.armJoints[j]
-      ).get_velocity()) > 0.00005) arrived = false;
+      || Math.abs(harness.simulation.jointSample(0,
+      scene.armJoints[j]).get_velocity()) > 0.00005) arrived = false;
     if (arrived) settledSamples++;
     else settledSamples = 0;
     arrived = settledSamples >= 5;

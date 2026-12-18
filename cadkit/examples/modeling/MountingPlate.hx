@@ -13,14 +13,12 @@ class MountingPlate {
       var sketch = scope.own(BuildSketch.build(function(b) {
         b.rectangle(80, 50);
         b.circles(3, Locations.grid(2, 2, 60, 30), Subtract);
-      }
-      ));
+      }));
       return BuildPart.build(function(b) {
         b.extrude(sketch, 6);
         var corners = b.edges().parallel(Axis.Z()).filter(function(edge) {
           return Math.abs(Selection.center(edge).x) > 39;
-        }
-        );
+        });
         try {
           b.fillet(corners, 2);
           corners.close();
@@ -28,10 +26,8 @@ class MountingPlate {
           corners.close();
           throw error;
         }
-      }
-      );
-    }
-    );
+      });
+    });
   }
 
   static function main():Int {

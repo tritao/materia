@@ -47,7 +47,7 @@ class FaceDetailFeature extends Feature {
   /** The face's full name in `source`'s result: a detail makes no faces, so the maker is the first source that is not a detail. */
   public function faceName():String {
     var maker = source;
-    while (Std.isOfType(maker, FaceDetailFeature)) maker = (cast maker : FaceDetailFeature).source;
+    while (Std.isOfType(maker, FaceDetailFeature)) maker = (cast maker:FaceDetailFeature).source;
     return Document.tagOf(maker) + ":" + face;
   }
 

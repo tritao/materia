@@ -7,10 +7,9 @@ class PlanarRegionSmoke {
     if (!ok) throw message;
   }
 
-  static function near(actual:Float, expected:Float, message:String, ?tolerance:Float = 1e-6):Void check(
-    Math.abs(actual - expected) < tolerance,
-    '$message: $actual against $expected'
-  );
+  static function near(actual:Float, expected:Float, message:String,
+      ?tolerance:Float = 1e-6):Void check(Math.abs(actual - expected) < tolerance,
+    '$message: $actual against $expected');
 
   static function main():Int {
     run();

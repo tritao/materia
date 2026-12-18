@@ -22,10 +22,8 @@ class BeltDisplayTests {
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
-      check(
-        simulation.rebuild(project.sensors, project.scene, project),
-        "gantry simulation builds: " + simulation.error
-      );
+      check(simulation.rebuild(project.sensors, project.scene, project),
+        "gantry simulation builds: " + simulation.error);
       simulation.capturePresentationSnapshot();
       var initial = simulation.beltDisplayUpdates();
       var motion = generated.machineMotion;
@@ -33,10 +31,8 @@ class BeltDisplayTests {
       check(initial == motion.belts.length, "the first presentation initializes every belt");
       var revision = project.scene.revision, visualRevision = project.scene.visualRevision;
       simulation.capturePresentationSnapshot();
-      check(
-        simulation.beltDisplayUpdates() == initial && project.scene.revision == revision,
-        "a repeated paused presentation does not rebuild any belts or publish geometry"
-      );
+      check(simulation.beltDisplayUpdates() == initial && project.scene.revision == revision,
+        "a repeated paused presentation does not rebuild any belts or publish geometry");
       simulation.start();
       var retained = simulation.capturePresentationSnapshot();
       var retainedPositions = [for (pose in retained.environment) pose.position.copy()];
@@ -46,18 +42,12 @@ class BeltDisplayTests {
       check(advanced.environment.length == retained.environment.length, "presentation keeps the same assembly parts");
       for (index in 0...retained.environment.length) {
         var old = retained.environment[index], current = advanced.environment[index];
-        check(
-          old.id == current.id && old.position != current.position && old.rotation != current.rotation,
-          "each published part pose owns its arrays"
-        );
-        for (axis in 0...3) check(
-          old.position[axis] == retainedPositions[index][axis],
-          "advancing simulation preserves retained snapshot positions"
-        );
-        for (axis in 0...4) check(
-          old.rotation[axis] == retainedRotations[index][axis],
-          "advancing simulation preserves retained snapshot rotations"
-        );
+        check(old.id == current.id && old.position != current.position && old.rotation != current.rotation,
+          "each published part pose owns its arrays");
+        for (axis in 0...3) check(old.position[axis] == retainedPositions[index][axis],
+          "advancing simulation preserves retained snapshot positions");
+        for (axis in 0...4) check(old.rotation[axis] == retainedRotations[index][axis],
+          "advancing simulation preserves retained snapshot rotations");
       }
       var settled = simulation.beltDisplayUpdates();
       var partial = false;
@@ -68,14 +58,10 @@ class BeltDisplayTests {
         var count = simulation.beltDisplayUpdates() - before;
         if (count > 0 && count < initial) partial = true;
       }
-      check(
-        simulation.beltDisplayUpdates() > settled && partial,
-        "homing animates the moving belt without rebuilding all the stationary belts"
-      );
-      check(
-        project.scene.revision == revision && project.scene.visualRevision > visualRevision,
-        "belt animation refreshes the viewport without invalidating document-backed panels"
-      );
+      check(simulation.beltDisplayUpdates() > settled && partial,
+        "homing animates the moving belt without rebuilding all the stationary belts");
+      check(project.scene.revision == revision && project.scene.visualRevision > visualRevision,
+        "belt animation refreshes the viewport without invalidating document-backed panels");
       simulation.stop();
       var stopped = simulation.beltDisplayUpdates();
       simulation.capturePresentationSnapshot();

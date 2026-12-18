@@ -27,8 +27,8 @@ typedef LeadshineTorqueCurve = {
 class LeadshineTorqueCurves {
   /** Fresh records so callers cannot mutate shared qualification state. */
   public static function all():Array<LeadshineTorqueCurve> return LeadshineTorqueCurveData.rows();
-  public static function evidenceFor(designation:String):Array<LeadshineTorqueCurve
-    > return [for (curve in all()) if (curve.baseDesignation == designation
+  public static function evidenceFor(designation:String):Array<LeadshineTorqueCurve> return [for (curve in all())
+    if (curve.baseDesignation == designation
     || curve.matchedDesignation == designation) curve];
 
   /** Only identified variants are eligible for an explicitly conditional study. */
@@ -46,17 +46,14 @@ class LeadshineTorqueCurves {
     var points = intermittent ? curve.intermittent : curve.continuous;
     if (points.length < 2 || rpm < points[0].rpm || rpm > points[points.length - 1].rpm) return null;
     var slope = 0.0;
-    for (i in 1...points.length) slope = Math.max(
-      slope,
-      Math.abs((points[i].torqueNm - points[i - 1].torqueNm) / (points[i].rpm - points[i - 1].rpm))
-    );
+    for (i in 1...points.length) slope = Math.max(slope,
+      Math.abs((points[i].torqueNm - points[i - 1].torqueNm) / (points[i].rpm - points[i - 1].rpm)));
     for (i in 1...points.length) if (rpm <= points[i].rpm) {
       var a = points[i - 1], b = points[i];
-      return Math.max(
-        0,
+      return Math.max(0,
         a.torqueNm + (b.torqueNm - a.torqueNm)
-        * (rpm - a.rpm) / (b.rpm - a.rpm) - curve.torqueReadingUncertaintyNm - slope * curve.speedReadingUncertaintyRpm
-      );
+        * (rpm - a.rpm) / (b.rpm - a.rpm) - curve.torqueReadingUncertaintyNm - slope
+        * curve.speedReadingUncertaintyRpm);
     }
     return null;
   }

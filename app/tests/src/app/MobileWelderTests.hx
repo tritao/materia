@@ -7,10 +7,10 @@ import robotkit.skill.Skill;
 import robotkit.skill.SkillStatus;
 
 /** The CAD mobile welding carrier loads and moves unchanged on both native backends. */
-@:access(app.ApplicationSimulation) @:access(app
-  .MissionPlayer) @:access(processkit.skill.FindContactWork) @:access(processkit.ProbePosePlanner) @:access(processkit
-  .ContactProbeRunner) @:access(processkit.perception.ContactRegistrationSequence) @:access(processkit
-  .simulation.SimulatedWelder) @:access(machinekit.power.BatterySimulator) class MobileWelderTests {
+@:access(app.ApplicationSimulation) @:access(app.MissionPlayer) @:access(processkit.skill
+  .FindContactWork) @:access(processkit.ProbePosePlanner) @:access(processkit.ContactProbeRunner) @:access(processkit.perception
+  .ContactRegistrationSequence) @:access(processkit.simulation.SimulatedWelder) @:access(machinekit.power
+  .BatterySimulator) class MobileWelderTests {
   /** Derive a physical normal contact from authored CAD without running the expensive probe selector. */
   public static function runWireClearance(root:String):Void {
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-welder/materia.mobilemission.project.json");
@@ -31,14 +31,10 @@ import robotkit.skill.SkillStatus;
       simulation.activeSession().stop();
       var physics:robotkit.runtime.Simulation = cast simulation.simulation;
       var base = physics.linkPose(mission.robotIndex, 0);
-      var before = new robotkit.spatial.Transform3(
-        robotkit.spatial.Vec3.fromArray(base.position),
-        robotkit.spatial.Quat.fromArray(base.rotation)
-      );
-      var shifted = before.compose(new robotkit.spatial.Transform3(
-        new robotkit.spatial.Vec3(0.012, -0.009, 0),
-        robotkit.spatial.Quat.fromRollPitchYaw(0, 0, 0.025)
-      ));
+      var before = new robotkit.spatial.Transform3(robotkit.spatial.Vec3.fromArray(base.position),
+        robotkit.spatial.Quat.fromArray(base.rotation));
+      var shifted = before.compose(new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(0.012, -0.009, 0),
+        robotkit.spatial.Quat.fromRollPitchYaw(0, 0, 0.025)));
       physics.placeRobotBase(mission.robotIndex, shifted.translation.toArray(), shifted.rotation.toArray());
       mission.robot.robot.stop(robotkit.core.StopMode.Normal);
       var job:materia.project.SceneContactRegistration.SceneContactWork = cast authored.steps[1].contactWork;
@@ -57,10 +53,8 @@ import robotkit.skill.SkillStatus;
       ];
       var seedPose = planner.arm.tcpPose(seed);
       var nominal = job.nominal;
-      var workPose = new robotkit.spatial.Transform3(
-        new robotkit.spatial.Vec3(nominal.x, nominal.y, nominal.z),
-        new robotkit.spatial.Quat(nominal.qx, nominal.qy, nominal.qz, nominal.qw)
-      );
+      var workPose = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(nominal.x, nominal.y, nominal.z),
+        new robotkit.spatial.Quat(nominal.qx, nominal.qy, nominal.qz, nominal.qw));
       var rootInverse = shifted.inverse();
       var selected:Null<Array<Float>> = null, nearest = Math.POSITIVE_INFINITY;
       var selectedMember:Null<String> = null;
@@ -68,16 +62,14 @@ import robotkit.skill.SkillStatus;
       // The old posture is only an IK seed; the contact point follows current CAD and the moved base.
       for (face in job.faces) if (face.target) {
         var outward = workPose.rotation.rotate(robotkit.spatial.Vec3.fromArray(face.normal));
-        var worldPoint = workPose
-          .transformPoint(robotkit.spatial.Vec3.fromArray(face.centre)).sub(outward.scale(job.measurementError));
+        var worldPoint = workPose.transformPoint(robotkit.spatial.Vec3.fromArray(face.centre))
+          .sub(outward.scale(job.measurementError));
         var point = rootInverse.transformPoint(worldPoint);
         var normal = rootInverse.rotation.rotate(outward);
         var rotation = processkit.ProbePosePlanner.orientations(normal, seedPose.rotation, 1)[0];
-        var candidate = analytic.solvePose(
-          motionkit.kinematics.Pose3.fromArrays(point.toArray(), rotation.toArray()),
+        var candidate = analytic.solvePose(motionkit.kinematics.Pose3.fromArrays(point.toArray(), rotation.toArray()),
           seed,
-          new motionkit.kinematics.IkTolerance(job.measurementError / 2, 1e-5)
-        );
+          new motionkit.kinematics.IkTolerance(job.measurementError / 2, 1e-5));
         var distance = point.sub(seedPose.translation).norm();
         if (candidate != null && distance < nearest) {
           selected = candidate;
@@ -93,10 +85,9 @@ import robotkit.skill.SkillStatus;
       var positions = [for (index in 0...snapshot.positions.length) snapshot.positions.get(index)];
       for (index in 0...indices.length) positions[indices[index]] = q[index];
       physics.setJointPositions(mission.robotIndex, positions);
-      mission.robot.robot.submit(robotkit.core.RobotCommand.JointTargets(
-        [for (index in 0...indices.length) robotkit.core.JointTarget.position(indices[index], q[index])],
-        null
-      ));
+      mission.robot.robot.submit(robotkit.core.RobotCommand
+        .JointTargets([for (index in 0...indices.length) robotkit.core.JointTarget.position(indices[index], q[index])],
+        null));
       // Step physics and its sensor observers directly; do not start the pending findWork skill.
       for (_ in 0...200) simulation.activeSession().step();
       var wire = planner.wire;
@@ -104,15 +95,12 @@ import robotkit.skill.SkillStatus;
       var tip = planner.arm.tcpPose(q).translation;
       var welder:processkit.simulation.SimulatedWelder = cast simulation.welder();
       var tool = physics.linkPose(mission.robotIndex, welder.linkIndex);
-      var actualWorld = new robotkit.spatial.Transform3(
-        robotkit.spatial.Vec3.fromArray(tool.position),
-        robotkit.spatial.Quat.fromArray(tool.rotation)
-      ).transformPoint(robotkit.spatial.Vec3.fromArray(welder.tipPosition));
+      var actualWorld = new robotkit.spatial.Transform3(robotkit.spatial.Vec3.fromArray(tool.position),
+        robotkit.spatial.Quat.fromArray(tool.rotation))
+        .transformPoint(robotkit.spatial.Vec3.fromArray(welder.tipPosition));
       var rootBody = physics.linkPose(mission.robotIndex, 0);
-      var rootPose = new robotkit.spatial.Transform3(
-        robotkit.spatial.Vec3.fromArray(rootBody.position),
-        robotkit.spatial.Quat.fromArray(rootBody.rotation)
-      );
+      var rootPose = new robotkit.spatial.Transform3(robotkit.spatial.Vec3.fromArray(rootBody.position),
+        robotkit.spatial.Quat.fromArray(rootBody.rotation));
       var actual = rootPose.inverse().transformPoint(actualWorld);
       var clearance = planner.clearance;
       if (clearance == null) throw "The wire fixture lost its shared clearance world";
@@ -131,9 +119,9 @@ import robotkit.skill.SkillStatus;
       };
       sys.io.File.saveContent(root + "/app/build/p3-wire-posture.json", haxe.Json.stringify(diagnostic));
       if (!welder.reading().touch || tip.sub(actual).norm() > 0.0001 || wireGap >= 0 || planner.violation(q)
-        == null) throw "The CAD-derived physical wire-contact posture must be rejected by the matching CAD wire envelope";
-      Sys
-        .println('mobile wire-clearance posture: ${tip.sub(actual).norm()} m sensor/FK error; wire gap $wireGap m; physical touch rejected');
+        == null)
+        throw "The CAD-derived physical wire-contact posture must be rejected by the matching CAD wire envelope";
+      Sys.println('mobile wire-clearance posture: ${tip.sub(actual).norm()} m sensor/FK error; wire gap $wireGap m; physical touch rejected');
     } catch (error:Dynamic) {
       simulation.clear();
       session.dispose();
@@ -143,12 +131,10 @@ import robotkit.skill.SkillStatus;
     session.dispose();
   }
   /** Contacts must recover a parked work frame while wheel odometry retains its pre-jump estimate. */
-  public static function runRegistration(
-    root:String,
-    boundary:Bool = false,
-    voltageCutoff:Bool = false,
-    ?onlyBackend:Int
-  ):Void {
+  public static function runRegistration(root:String,
+      boundary:Bool = false,
+      voltageCutoff:Bool = false,
+      ?onlyBackend:Int):Void {
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-welder/materia.mobilemission.project.json");
     var generated = MateriaProjectRunner.loadProject(manifest);
     var authored:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
@@ -180,29 +166,22 @@ import robotkit.skill.SkillStatus;
           && (!cutoffInjected || simulation.activeSession().simulationTime() < cutoffAt + 60)) {
           if (mission.stepIndex == 1 && !injected) {
             var base = physics.linkPose(mission.robotIndex, 0);
-            var old = new robotkit.spatial.Transform3(
-              new robotkit.spatial.Vec3(base.position[0], base.position[1], base.position[2]),
-              robotkit.spatial.Quat.fromArray(base.rotation)
-            );
-            var error = new robotkit.spatial.Transform3(
-              new robotkit.spatial.Vec3(
-                boundary ? 0.020 : voltageCutoff ? 0.006 : 0.012,
-                boundary ? -0.020 : voltageCutoff ? -0.007 : -0.009,
-                0
-              ),
-              robotkit.spatial.Quat.fromRollPitchYaw(
-                0,
-                0,
-                boundary ? 2 * Math.PI / 180 : voltageCutoff ? 0.75 * Math.PI / 180 : 0.025
-              )
-            );
+            var old = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(base.position[0], base.position[1],
+              base.position[2]),
+              robotkit.spatial.Quat.fromArray(base.rotation));
+            var error = new robotkit.spatial
+              .Transform3(new robotkit.spatial.Vec3(boundary ? 0.020 : voltageCutoff ? 0.006 : 0.012,
+              boundary ? -0.020 : voltageCutoff ? -0.007 : -0.009,
+              0),
+              robotkit.spatial.Quat.fromRollPitchYaw(0,
+              0,
+              boundary ? 2 * Math.PI / 180 : voltageCutoff ? 0.75 * Math.PI / 180 : 0.025));
             var shifted = old.compose(error);
             physics.placeRobotBase(mission.robotIndex, shifted.translation.toArray(), shifted.rotation.toArray());
             // placeRobotBase applies on the next owner tick. Publish the displaced plant before planning its clearance world.
             simulation.activeSession().step();
             injected = true;
-            Sys
-              .println('mobile contact registration ($backend): injected ${boundary ? "20 mm/2 degree boundary" : "parking error"}');
+            Sys.println('mobile contact registration ($backend): injected ${boundary ? "20 mm/2 degree boundary" : "parking error"}');
           }
           simulation.step();
           var failure = mission.failure;
@@ -225,10 +204,8 @@ import robotkit.skill.SkillStatus;
             }
             var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast authored.steps[weldStep].weld;
             var live = mission.assemblyParts.get("project:" + job.frame).pose();
-            var work = new robotkit.spatial.Transform3(
-              robotkit.spatial.Vec3.fromArray(live.position),
-              robotkit.spatial.Quat.fromArray(live.rotation)
-            );
+            var work = new robotkit.spatial.Transform3(robotkit.spatial.Vec3.fromArray(live.position),
+              robotkit.spatial.Quat.fromArray(live.rotation));
             var tip = mission.toolContact(torchChannel);
             var nearest = Math.POSITIVE_INFINITY;
             for (segment in weld.path) {
@@ -251,25 +228,19 @@ import robotkit.skill.SkillStatus;
                 probeProgress = progress;
                 var search = registration.probe.search;
                 var speed = search == null ? "" : ' at ${search.search.speed} m/s';
-                Sys
-                  .println('mobile contact registration ($backend): probe $progress at ${simulation.activeSession().simulationTime()} s$speed');
+                Sys.println('mobile contact registration ($backend): probe $progress at ${simulation.activeSession().simulationTime()} s$speed');
                 if (boundary && registration.probe.contact != null && sequence.activeStage() != null) {
                   var stage:processkit.perception.ContactRegistrationSequence.ContactRegistrationStage =
                     cast sequence.activeStage();
                   var body = physics.linkPose(mission.robotIndex, 0);
-                  var observedRoot = new robotkit.spatial.Transform3(
-                    robotkit.spatial.Vec3.fromArray(body.position),
-                    robotkit.spatial.Quat.fromArray(body.rotation)
-                  );
+                  var observedRoot = new robotkit.spatial.Transform3(robotkit.spatial.Vec3.fromArray(body.position),
+                    robotkit.spatial.Quat.fromArray(body.rotation));
                   var live = mission.assemblyParts.get("project:" + job.frame).pose();
-                  var actualWork = new robotkit.spatial.Transform3(
-                    robotkit.spatial.Vec3.fromArray(live.position),
-                    robotkit.spatial.Quat.fromArray(live.rotation)
-                  );
+                  var actualWork = new robotkit.spatial.Transform3(robotkit.spatial.Vec3.fromArray(live.position),
+                    robotkit.spatial.Quat.fromArray(live.rotation));
                   var point =
                     actualWork.inverse().transformPoint(observedRoot.transformPoint(cast registration.probe.contact));
-                  Sys
-                    .println('mobile boundary contact: ${point.toArray().join(",")}; plane residual ${stage.normal.dot(point) - stage.offset} m');
+                  Sys.println('mobile boundary contact: ${point.toArray().join(",")}; plane residual ${stage.normal.dot(point) - stage.offset} m');
                 }
               }
             }
@@ -280,18 +251,15 @@ import robotkit.skill.SkillStatus;
               var planner = registration.probe.planner;
               var joints = [for (index in planner.arm.jointIndices()) snapshot.positions.get(index)];
               var body = physics.linkPose(mission.robotIndex, 0);
-              var rootPose = new robotkit.spatial.Transform3(
-                robotkit.spatial.Vec3.fromArray(body.position),
-                robotkit.spatial.Quat.fromArray(body.rotation)
-              );
+              var rootPose = new robotkit.spatial.Transform3(robotkit.spatial.Vec3.fromArray(body.position),
+                robotkit.spatial.Quat.fromArray(body.rotation));
               var expectedTip = rootPose.transformPoint(planner.arm.tcpPose(joints).translation);
               var error = expectedTip.sub(mission.toolContact(torchChannel)).norm();
               throw 'Unexpected wire touch during checked air approach: FK error $error m, clearance ${haxe.Json.stringify(planner.violation(joints))}, joints ${joints.join(",")}';
             }
             if (reading.touch && !touching) {
               touchEpisodes++;
-              Sys
-                .println('mobile contact registration ($backend): touch $touchEpisodes at ${simulation.activeSession().simulationTime()} s');
+              Sys.println('mobile contact registration ($backend): touch $touchEpisodes at ${simulation.activeSession().simulationTime()} s');
             }
             touching = reading.touch;
           }
@@ -305,7 +273,8 @@ import robotkit.skill.SkillStatus;
             || state.voltageVolts >= power.profile.cutoffVoltage
             || state.remainingEnergyWattHours == null || state.remainingEnergyWattHours <= 0
             || power.battery.supplyAvailable || welder.supplyReady || welder.reading().arc || welder.reading().powerW
-            > 0) throw 'Mobile voltage cutoff ($backend) did not shut down the established arc and report its restart failure';
+            > 0)
+            throw 'Mobile voltage cutoff ($backend) did not shut down the established arc and report its restart failure';
           Sys.println('mobile voltage cutoff ($backend): ${state.voltageVolts} V, '
             + '${state.remainingEnergyWattHours} Wh remaining; arc off, restart failure observed');
           simulation.clear();
@@ -315,23 +284,18 @@ import robotkit.skill.SkillStatus;
         var registration = mission.registeredWork.get(job.frame);
         var measuredWorld:Null<robotkit.spatial.Transform3> = registration == null ? null : registration.world;
         if (!injected || !mission.finished || measuredWorld == null || registration == null
-          || registration.measurements.length != 6 || !registration.envelope.containsWorkFrame(registration
-          .rootWork)) throw "Mobile contact registration did not retain its accepted pose, bounds and six typed observations";
+          || registration.measurements.length != 6 || !registration.envelope.containsWorkFrame(registration.rootWork))
+          throw "Mobile contact registration did not retain its accepted pose, bounds and six typed observations";
         var base = physics.linkPose(mission.robotIndex, 0);
-        var root = new robotkit.spatial.Transform3(
-          robotkit.spatial.Vec3.fromArray(base.position),
-          robotkit.spatial.Quat.fromArray(base.rotation)
-        );
+        var root = new robotkit.spatial.Transform3(robotkit.spatial.Vec3.fromArray(base.position),
+          robotkit.spatial.Quat.fromArray(base.rotation));
         var live = mission.assemblyParts.get("project:" + job.frame).pose();
-        var actualWorld = new robotkit.spatial.Transform3(
-          robotkit.spatial.Vec3.fromArray(live.position),
-          robotkit.spatial.Quat.fromArray(live.rotation)
-        );
+        var actualWorld = new robotkit.spatial.Transform3(robotkit.spatial.Vec3.fromArray(live.position),
+          robotkit.spatial.Quat.fromArray(live.rotation));
         var estimated = cast(mission.wheels, robotkit.localization.WheelOdometryLocalization).state();
-        if (estimated == null || Math.sqrt(Math.pow(estimated.pose.x - root.translation.x, 2) + Math.pow(
-          estimated.pose.y - root.translation.y,
-          2
-        )) < 0.008) throw "Injected parking error was handed to wheel localization";
+        if (estimated == null || Math.sqrt(Math.pow(estimated.pose.x - root.translation.x,
+          2) + Math.pow(estimated.pose.y - root.translation.y,
+          2)) < 0.008) throw "Injected parking error was handed to wheel localization";
         if (touchEpisodes
           != 12) throw 'Registration needs six coarse/fine contact pairs, saw $touchEpisodes touch episodes';
         var error = 0.0;
@@ -359,11 +323,17 @@ import robotkit.skill.SkillStatus;
   static function execute(simulation:ApplicationSimulation, mission:MissionPlayer, skill:Skill):Void {
     skill.start();
     var limit = simulation.activeSession().simulationTime() + 20;
-    while ((switch (skill.status()) { case Running: true; default: false; }) && simulation.activeSession().simulationTime() < limit) {
+    while ((switch (skill.status()) {
+      case Running: true;
+      default: false;
+    }) && simulation.activeSession().simulationTime() < limit) {
       simulation.step();
       var outcome = skill.update(mission.robot.robot.snapshot(), simulation.timestep);
     }
-    if (!(switch (skill.status()) { case Succeeded: true; default: false; })) throw 'Joint owner handoff failed: ${skill.status()}';
+    if (!(switch (skill.status()) {
+      case Succeeded: true;
+      default: false;
+    })) throw 'Joint owner handoff failed: ${skill.status()}';
   }
 
   /** A cached joint runner must reacquire its start after another motion owner moves the arm. */
@@ -387,7 +357,8 @@ import robotkit.skill.SkillStatus;
         && part.physicalMassKg != null && Math.abs(part.physicalMassKg - 230.0) < 1e-9
         && part.physicalInertiaKgM2 != null && part.physicalInertiaKgM2.length == 9 && part.physicalInertiaKgM2[0] > 0
         && part.physicalInertiaKgM2[4] > 0 && part.physicalInertiaKgM2[8] > 0) declaredPack = true;
-      if (!declaredPack) throw "The mobile scene did not carry the pack's declared mass and CAD inertia into runtime physics";
+      if (!declaredPack)
+        throw "The mobile scene did not carry the pack's declared mass and CAD inertia into runtime physics";
       var simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       try {
@@ -400,38 +371,28 @@ import robotkit.skill.SkillStatus;
         var measured = mission.robot.robot.snapshot().positions;
         if (Math.abs(measured.get(indices[0]) - 0.2) > 0.005) throw "First joint owner missed its target";
         var planning = processkit.WeldingPlanRunner.planning(arm, MissionPlayer.ARM_ACCELERATION);
-        var independent = new motionkit.robot.ManipulatorMotion(
-          mission.robot.robot,
+        var independent = new motionkit.robot.ManipulatorMotion(mission.robot.robot,
           planning.compiler,
           (_) -> null,
           () -> mission.robot.runtime.pollEvents(),
-          indices
-        );
+          indices);
         var target = [for (index in indices) measured.get(index)];
         target[0] = 0.4;
-        execute(
-          simulation,
+        execute(simulation,
           mission,
-          new motionkit.robot.MotionProgramSkill(
-            independent,
-            new motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(
-              motionkit.program.MoveTarget.JointTarget(target),
-              new motionkit.MotionOptions(),
-              motionkit.program.Blend.ExactStop
-            )])
-          )
-        );
+          new motionkit.robot.MotionProgramSkill(independent,
+          new motionkit.program
+          .MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(target),
+          new motionkit.MotionOptions(),
+          motionkit.program.Blend.ExactStop)])));
         if (Math.abs(mission.robot.robot.snapshot().positions.get(indices[0]) - 0.4)
           > 0.005) throw "Independent joint owner missed its target";
-        execute(
-          simulation,
+        execute(simulation,
           mission,
-          mission.jointMove({kind: "moveJoints", at: tool.contact, joints: [{joint: "robot/arm/j1", position: 0.0}]})
-        );
+          mission.jointMove({kind: "moveJoints", at: tool.contact, joints: [{joint: "robot/arm/j1", position: 0.0}]}));
         if (Math.abs(mission.robot.robot.snapshot().positions.get(indices[0]))
           > 0.005) throw "Reacquired joint owner missed its target";
-        Sys
-          .println('mobile joint handoff ($backend): cached owner 0.2 rad, independent owner 0.4 rad, reacquired owner 0 rad');
+        Sys.println('mobile joint handoff ($backend): cached owner 0.2 rad, independent owner 0.4 rad, reacquired owner 0 rad');
       } catch (error:Dynamic) {
         simulation.clear();
         session.dispose();
@@ -522,8 +483,7 @@ import robotkit.skill.SkillStatus;
             var newTrips = mission.energyDockTrips - reportedDockTrips;
             reportedDockTrips = mission.energyDockTrips;
             limit += 1200 * newTrips;
-            Sys
-              .println('mobile welding ($backend): energy dock trip $reportedDockTrips; mission allowance extended to $limit s');
+            Sys.println('mobile welding ($backend): energy dock trip $reportedDockTrips; mission allowance extended to $limit s');
           }
           var energyPhase = mission.energyTransferPhase();
           var chargeMinute = Std.int(mission.energyChargeSeconds / 60);
@@ -537,8 +497,7 @@ import robotkit.skill.SkillStatus;
             || (energyPhase == "charging" && chargeMinute != reportedChargeMinute))) {
             reportedEnergyPhase = energyPhase;
             reportedChargeMinute = chargeMinute;
-            Sys
-              .println('mobile welding ($backend): energy phase $energyPhase at ${simulation.activeSession().simulationTime()} s; '
+            Sys.println('mobile welding ($backend): energy phase $energyPhase at ${simulation.activeSession().simulationTime()} s; '
               + '${mission.energyChargedWattHours} Wh charged in ${mission.energyChargeSeconds} s');
           }
           var energyProgressAt = simulation.activeSession().simulationTime();
@@ -557,8 +516,7 @@ import robotkit.skill.SkillStatus;
             stepStartedAt = simulation.activeSession().simulationTime();
             stepDockTrips = mission.energyDockTrips;
             var kind = reportedStep < authored.steps.length ? authored.steps[reportedStep].kind : "done";
-            Sys
-              .println('mobile welding ($backend): step $reportedStep $kind at ${simulation.activeSession().simulationTime()} s');
+            Sys.println('mobile welding ($backend): step $reportedStep $kind at ${simulation.activeSession().simulationTime()} s');
             if (kind == "findWork") {
               registrationStart = [for (joint in armJoints) mission.robot.robot.snapshot().positions.get(joint)];
               if (previousStep >= 0 && authored.steps[previousStep].kind == "goTo") {
@@ -567,21 +525,18 @@ import robotkit.skill.SkillStatus;
                 var target = MissionPlayer.floorPose(authored.steps[previousStep]);
                 var localized = mission.localization.state();
                 if (localized == null) throw 'Station ${reportedStep} has no measured pose after goTo';
-                var positionError = Math.sqrt(Math.pow(localized.pose.x - target.x, 2) + Math.pow(
-                  localized.pose.y - target.y,
-                  2
-                ));
-                var headingError = Math.abs(Math.atan2(
-                  Math.sin(localized.pose.yaw - target.yaw),
-                  Math.cos(localized.pose.yaw - target.yaw)
-                ));
+                var positionError = Math.sqrt(Math.pow(localized.pose.x - target.x,
+                  2) + Math.pow(localized.pose.y - target.y,
+                  2));
+                var headingError = Math.abs(Math.atan2(Math.sin(localized.pose.yaw - target.yaw),
+                  Math.cos(localized.pose.yaw - target.yaw)));
                 var positionLimit = Math.min(job.translation[0], job.translation[1]) * 0.5 + 1e-6;
                 var headingLimit = job.rotation[2] * 0.5 + 1e-6;
                 if (positionError > positionLimit || headingError
-                  > headingLimit) throw 'Station ${reportedStep} parked ${positionError} m / ${headingError} rad from its contact-work envelope '
-                  + '(${positionLimit} m / ${headingLimit} rad)';
-                Sys
-                  .println('mobile welding ($backend): station ${reportedStep} parked within ${positionError} m / ${headingError} rad');
+                  > headingLimit)
+                  throw 'Station ${reportedStep} parked ${positionError} m / ${headingError} rad from its contact-work envelope '
+                    + '(${positionLimit} m / ${headingLimit} rad)';
+                Sys.println('mobile welding ($backend): station ${reportedStep} parked within ${positionError} m / ${headingError} rad');
               }
             } else if (kind == "weld" && previousStep >= 0 && authored.steps[previousStep].kind == "findWork") {
               var start:Array<Float> = cast registrationStart;
@@ -601,8 +556,7 @@ import robotkit.skill.SkillStatus;
                 '${mission.stepIndex}: ${active.sequence.normals.length + 1}/${active.sequence.index + 1} ${active.probe.phase}';
               if (progress != reportedProbe) {
                 reportedProbe = progress;
-                Sys
-                  .println('mobile welding ($backend): probe $progress at ${simulation.activeSession().simulationTime()} s');
+                Sys.println('mobile welding ($backend): probe $progress at ${simulation.activeSession().simulationTime()} s');
               }
             }
           }
@@ -678,14 +632,10 @@ import robotkit.skill.SkillStatus;
             if (stowing != index) {
               stowing = index;
               var tool = session.robotTools[0];
-              stowClearance = mission.weldClearance(
-                mission.toolArm(tool),
+              stowClearance = mission.weldClearance(mission.toolArm(tool),
                 tool.contact.occurrence,
-                [for (step in authored.steps) if (step.kind == "weld") cast(
-                  step.weld,
-                  materia.project.SceneArtifact.SceneArtifactWeld
-                ).metal]
-              );
+                [for (step in authored.steps) if (step.kind == "weld") cast(step.weld,
+                materia.project.SceneArtifact.SceneArtifactWeld).metal]);
             }
             if (tick % 5 == 0) {
               var clear:robotkit.collision.CollisionClearance = cast stowClearance;
@@ -693,7 +643,8 @@ import robotkit.skill.SkillStatus;
               var q = [for (joint in mission.clearanceJoints) positions.get(joint)];
               var hit = clear.violation(q);
               if (hit
-                != null) throw 'Mobile stow clearance: ${hit.a}/${hit.b}, ${hit.distance} m < ${hit.required} m; joints=${q.join(",")}; time=${simulation.activeSession().simulationTime()} s';
+                != null)
+                throw 'Mobile stow clearance: ${hit.a}/${hit.b}, ${hit.distance} m < ${hit.required} m; joints=${q.join(",")}; time=${simulation.activeSession().simulationTime()} s';
             }
           }
           if (index < authored.steps.length && authored.steps[index].kind != "weld"
@@ -730,12 +681,12 @@ import robotkit.skill.SkillStatus;
           var bead = entry.bead, leg = bead.meanLeg(0.3, 0.7);
           if (Math.abs(leg - entry.weld.legSize) > 0.0005
             || Math.abs(bead.extent() - bead.length) > 0.002 || bead.gaps()
-            > 0) throw 'Mobile bead ${entry.step}/${entry.segment}: leg ${leg * 1000} mm, extent ${bead.extent() * 1000} mm';
+            > 0)
+            throw 'Mobile bead ${entry.step}/${entry.segment}: leg ${leg * 1000} mm, extent ${bead.extent() * 1000} mm';
           legs.push(Std.string(Math.round(leg * 10000) / 10));
           lengths.push(Std.string(Math.round(bead.extent() * 10000) / 10));
         }
-        Sys
-          .println('mobile welding ($backend): $stations stations, $seamCount seams, ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s; legs ${legs.join("/")} mm, lengths ${lengths.join("/")} mm, clear stow; energy ${mission.energyDockTrips} dock trips, ${Math.round(mission.energyChargedWattHours * 10) / 10} Wh in ${Math.round(mission.energyChargeSeconds * 10) / 10} s');
+        Sys.println('mobile welding ($backend): $stations stations, $seamCount seams, ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s; legs ${legs.join("/")} mm, lengths ${lengths.join("/")} mm, clear stow; energy ${mission.energyDockTrips} dock trips, ${Math.round(mission.energyChargedWattHours * 10) / 10} Wh in ${Math.round(mission.energyChargeSeconds * 10) / 10} s');
       } catch (error:Dynamic) {
         simulation.clear();
         session.dispose();
@@ -781,8 +732,7 @@ import robotkit.skill.SkillStatus;
             > 1e-3) throw 'Carried welding equipment ${item.id} does not follow the chassis';
         }
         base.stop();
-        Sys
-          .println('mobile welder ($backend): ${Math.round(dx * 1000)} mm in $travel s; battery and source follow chassis');
+        Sys.println('mobile welder ($backend): ${Math.round(dx * 1000)} mm in $travel s; battery and source follow chassis');
       } catch (error:Dynamic) {
         simulation.clear();
         session.dispose();
@@ -810,10 +760,8 @@ import robotkit.skill.SkillStatus;
         var mission = simulation.missionPlayer();
         var beads = simulation.weldBeads();
         if (mission == null || beads == null) throw "External mobile weld has no mission or bead host";
-        var step:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(
-          generated.missions[0],
-          materia.project.SceneArtifact.SceneArtifactMission
-        ).steps[0].weld;
+        var step:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(generated.missions[0],
+          materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;
         var frame = mission.assemblyParts.get("project:" + step.frame);
         var host = mission.assemblyParts.get("project:" + step.metal);
         if (frame.pieces.length == 0
@@ -826,15 +774,13 @@ import robotkit.skill.SkillStatus;
         var object = [for (entry in simulation.simulatedObjects) if (entry.id == frame.id) entry.object][0];
         var physics:robotkit.runtime.Simulation = cast simulation.simulation;
         var body = physics.objectPose(object);
-        object.teleport(new nativekit.sim.SimPose(
-          body.x + 0.012,
+        object.teleport(new nativekit.sim.SimPose(body.x + 0.012,
           body.y - 0.008,
           body.z,
           body.qx,
           body.qy,
           body.qz,
-          body.qw
-        ));
+          body.qw));
         var after = frame.pose();
         var reference = mission.referenceFrame(step);
         var deposited = beads.referenceOf(0);
@@ -861,8 +807,7 @@ import robotkit.skill.SkillStatus;
         var workpiece = step.frame;
         if (blocked == null || (blocked.a != workpiece && blocked.b != workpiece))
           throw "External workpiece collision is missing from the weld planner";
-        Sys
-          .println('mobile weld frames ($backend): CAD centre restored, 12/-8 mm live displacement follows motion and bead');
+        Sys.println('mobile weld frames ($backend): CAD centre restored, 12/-8 mm live displacement follows motion and bead');
       } catch (error:Dynamic) {
         simulation.clear();
         session.dispose();

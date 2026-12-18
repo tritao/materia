@@ -28,8 +28,7 @@ class NumericBranchIk implements AnalyticIk {
       var limits = group.group.limitsOf(i);
       Math.isFinite(limits.lower)
         && Math.isFinite(limits.upper) && limits.lower < limits.upper ? (limits.lower + limits.upper) * 0.5 : 0.0;
-    }
-    ];
+    }];
     fixedSeeds = [centre];
     for (i in 0...jointCount()) if (!group.external[i]) for (fraction in [0.2, 0.8]) {
       var q = centre.copy(), limits = group.group.limitsOf(i);
@@ -45,22 +44,18 @@ class NumericBranchIk implements AnalyticIk {
     return new Pose3(p.x, p.y, p.z, r.x, r.y, r.z, r.w);
   }
   public function branches(target:Pose3,
-    seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch> return branchesFromNeighbours(
-      target,
-      [seed],
-      seed,
-      freedom
-    );
+      seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch> return branchesFromNeighbours(target,
+    [seed],
+    seed,
+    freedom);
 
   /** Neighbour seeds precede the deterministic fixed set; external coordinates stay held. */
-  public function branchesFromNeighbours(
-    target:Pose3,
-    neighbours:Array<Array<Float>>,
-    cell:Array<Float>,
-    ?freedom:OrientationPolicy,
-    includeFixedSeeds:Bool = true,
-    ?heldJoints:Array<Int>
-  ):Array<AnalyticBranch> {
+  public function branchesFromNeighbours(target:Pose3,
+      neighbours:Array<Array<Float>>,
+      cell:Array<Float>,
+      ?freedom:OrientationPolicy,
+      includeFixedSeeds:Bool = true,
+      ?heldJoints:Array<Int>):Array<AnalyticBranch> {
     if (target == null || cell == null || cell.length != jointCount()
       || neighbours == null) throw "Numeric fallback requires a target, neighbours and complete lattice cell";
     var held = [for (i in 0...jointCount()) if (group.external[i]) i];
@@ -100,14 +95,10 @@ class NumericBranchIk implements AnalyticIk {
       var options = task.options(tolerance);
       options.held = held;
       options.heldValues = [for (i in held) cell[i]];
-      var solved = group.solve(
-        new Transform3(
-          new Vec3(task.target.x, task.target.y, task.target.z),
-          new Quat(task.target.qx, task.target.qy, task.target.qz, task.target.qw)
-        ),
+      var solved = group.solve(new Transform3(new Vec3(task.target.x, task.target.y, task.target.z),
+        new Quat(task.target.qx, task.target.qy, task.target.qz, task.target.qw)),
         q,
-        options
-      );
+        options);
       if (!solved.converged) continue;
       var duplicate = false;
       for (answer in answers) {

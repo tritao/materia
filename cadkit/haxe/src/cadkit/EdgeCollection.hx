@@ -18,7 +18,7 @@ class EdgeCollection {
     return new Edge(owner.subshape(CadKit.ShapeKind.Edge, index));
   }
 
-  public function first(predicate:Edge -> Bool):Null<Edge> {
+  public function first(predicate:Edge->Bool):Null<Edge> {
     var index = 0;
     var total = count();
     while (index < total) {

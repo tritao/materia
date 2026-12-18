@@ -21,23 +21,21 @@ class ImageDetectionObservation {
   final values:Array<ImageDetection>;
   public var detections(get, never):Array<ImageDetection>;
 
-  public function new(
-    producerId:String,
-    pipelineId:String,
-    sensorId:String,
-    modelId:String,
-    modelDigest:String,
-    sourceFrameId:String,
-    sequence:Int64,
-    sourceTimestampNs:Int64,
-    receivedTimestampNs:Int64,
-    sourceClockId:String,
-    receivedClockId:String,
-    completedTimestampNs:Int64,
-    completedClockId:String,
-    detections:Array<ImageDetection>,
-    droppedFrames:Int
-  ) {
+  public function new(producerId:String,
+      pipelineId:String,
+      sensorId:String,
+      modelId:String,
+      modelDigest:String,
+      sourceFrameId:String,
+      sequence:Int64,
+      sourceTimestampNs:Int64,
+      receivedTimestampNs:Int64,
+      sourceClockId:String,
+      receivedClockId:String,
+      completedTimestampNs:Int64,
+      completedClockId:String,
+      detections:Array<ImageDetection>,
+      droppedFrames:Int) {
     if (producerId == null || producerId.length == 0
       || pipelineId == null || pipelineId.length == 0 || sensorId == null || sensorId.length == 0 || modelId == null
       || modelId.length == 0 || modelDigest == null || !~/^[0-9a-f]{64}$/.match(modelDigest) || sourceFrameId == null

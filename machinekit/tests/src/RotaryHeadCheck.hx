@@ -15,32 +15,26 @@ import materia.assembly.AssemblyDefinitionCodec;
 
 class RotaryHeadCheck {
   static function near(value:Float, expected:Float,
-    message:String):Void if (Math.abs(value - expected) > 1e-7) throw '$message: $value, expected $expected';
+      message:String):Void if (Math.abs(value - expected) > 1e-7) throw '$message: $value, expected $expected';
 
   static function powered(head:RotaryHead):MachineAssembly {
     var machine = new MachineAssembly();
-    machine.addComponent(
-      "supply",
-      new PowerSupply(
-        machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS,
-        new machinekit.power.DcCurrent(20),
-        head.rotaryJoints.length,
-        120,
-        60,
-        30,
-        head.regenerativePower
-      ),
-      AssemblyFrames.translation(-300, 0, 0)
-    );
+    machine.addComponent("supply",
+      new PowerSupply(machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS,
+      new machinekit.power.DcCurrent(20),
+      head.rotaryJoints.length,
+      120,
+      60,
+      30,
+      head.regenerativePower),
+      AssemblyFrames.translation(-300, 0, 0));
     machine.include("head", head);
     var drivers:Array<String> = [];
     for (index in 0...head.rotaryJoints.length) {
       var id = 'driver$index';
-      machine.addComponent(
-        id,
+      machine.addComponent(id,
         new MotorDriver("GENERIC-SERVO-AMP", head.driverPhaseCurrent),
-        AssemblyFrames.translation(-250, index * 80, 0)
-      );
+        AssemblyFrames.translation(-250, index * 80, 0));
       machine.connectPorts('power$index', "supply", 'power${index + 1}', id, "power");
       drivers.push(id);
     }
@@ -89,8 +83,7 @@ class RotaryHeadCheck {
   static function integratedHeads():Void {
     var plain = new Gantry(new GantrySpec(300, 300, 150));
     for (selection in [GantryHead.C, GantryHead.CA]) {
-      var gantry = new Gantry(new GantrySpec(
-        300,
+      var gantry = new Gantry(new GantrySpec(300,
         300,
         150,
         null,
@@ -104,8 +97,7 @@ class RotaryHeadCheck {
         false,
         selection,
         0.5,
-        machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS
-      ));
+        machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS));
       var head = gantry.head;
       if (head == null || head.hasTilt != (selection == GantryHead.CA)) throw "GantrySpec selects its rotary head";
       var flange = gantry.connector("toolFlange");
@@ -128,11 +120,9 @@ class RotaryHeadCheck {
         state.setJoint("head/c", Math.PI / 2);
         if (head.hasTilt) state.setJoint("head/a", Math.PI / 4);
         var face = state.worldConnector("head/outputFlange", "face");
-        near(
-          face.z,
+        near(face.z,
           zero.z - z + (head.hasTilt ? RotaryHead.A_REACH * (1 - 1 / Math.sqrt(2)) : 0),
-          "XYZ carries the rotating tool in Z"
-        );
+          "XYZ carries the rotating tool in Z");
         var origin = state.worldPose("head/mount");
         near(origin.x, x, "X carries the complete head");
         near(origin.y, gantry.flangeZero.y + y, "Y carries the complete head");
@@ -169,12 +159,10 @@ class RotaryHeadCheck {
           state.setJoint("head/c", c);
           if (head.hasTilt) state.setJoint("head/a", a);
           for (member in moving) for (id in carriers) {
-            var overlap = parts.overlap(
-              member.component,
+            var overlap = parts.overlap(member.component,
               state.worldPose(member.id),
               gantry.component(id),
-              state.worldPose(id)
-            );
+              state.worldPose(id));
             if (overlap > 1e-3) throw 'Head collision ${member.id}/$id at $x,$y,$z C=$c A=$a: $overlap mm³';
           }
         }

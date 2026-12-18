@@ -48,7 +48,8 @@ class Parallel {
   static function cores():Int {
     try {
       var count = 0;
-      for (line in sys.io.File.getContent("/proc/cpuinfo").split("\n")) if (StringTools.startsWith(line, "processor")) count++;
+      for (line in sys.io.File.getContent("/proc/cpuinfo").split("\n")) if (StringTools.startsWith(line, "processor"))
+        count++;
       return count < 1 ? 1 : count;
     } catch (_:Dynamic) {
       return 1;
@@ -131,7 +132,7 @@ class Parallel {
    * have skipped (its result is discarded); an attempt that throws stops the scan with that error, if no earlier index gave a
    * value, as the serial scan would.
    */
-  public static function first<T>(count:Int, attempt:Int -> Null<T>):Null<ParallelFound<T>> {
+  public static function first<T>(count:Int, attempt:Int->Null<T>):Null<ParallelFound<T>> {
     var batch = threads(), start = 0;
     if (batch <= 1) {
       for (index in 0...count) {
@@ -144,7 +145,8 @@ class Parallel {
       var end = Std.int(Math.min(count, start + batch));
       var tasks:Array<() -> ParallelAttempt<T>> = [];
       for (index in start...end) tasks.push(() -> {
-        try return new ParallelAttempt<T>(attempt(index), null, false) catch (error:Dynamic) return new ParallelAttempt<T>(null, error, true);
+        try return new ParallelAttempt<T>(attempt(index), null,
+          false) catch (error:Dynamic) return new ParallelAttempt<T>(null, error, true);
       });
       var outcomes = all(tasks);
       for (offset in 0...outcomes.length) {

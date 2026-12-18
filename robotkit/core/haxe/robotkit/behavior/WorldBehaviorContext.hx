@@ -13,12 +13,10 @@ class WorldBehaviorContext {
   public final events:Array<RobotEvent>;
   final commands:Array<RobotCommand>;
 
-  @:allow(robotkit.behavior.WorldBehaviorRunner) function new(
-    snapshot:RobotSnapshot,
-    events:Array<RobotEvent>,
-    commands:Array<RobotCommand>,
-    sensorFrames:Array<SensorFrame>
-  ) {
+  @:allow(robotkit.behavior.WorldBehaviorRunner) function new(snapshot:RobotSnapshot,
+      events:Array<RobotEvent>,
+      commands:Array<RobotCommand>,
+      sensorFrames:Array<SensorFrame>) {
     this.snapshot = snapshot;
     this.sensors = sensorFrames.copy();
     this.events = events.copy();

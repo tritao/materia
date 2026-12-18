@@ -27,8 +27,7 @@ class ProximitySwitch extends MachineComponent implements SwitchPart {
   public final spec:ProximitySwitchSpec;
 
   public static function catalog():Catalog<ProximitySwitchSpec> {
-    return table.get(() -> new Catalog(
-      "assumed inductive switch",
+    return table.get(() -> new Catalog("assumed inductive switch",
       s -> s.designation,
       [
         {
@@ -55,8 +54,7 @@ class ProximitySwitch extends MachineComponent implements SwitchPart {
         dimensionKind: Unverified,
         conformance: GenericApproximation,
         verifiedFields: []
-      })
-    ));
+      })));
   }
 
   public function new(designation:String = "GENERIC-INDUCTIVE-M8") {
@@ -74,41 +72,46 @@ class ProximitySwitch extends MachineComponent implements SwitchPart {
   public function switchHysteresis():Float return spec.hysteresis;
   public function switchRepeatability():Float return spec.repeatability;
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.motion.proximity-switch",
+    return recipe.get(() -> new ComponentType("machinekit.motion.proximity-switch",
       [ComponentRecipeSupport.catalog("designation", catalog(), "GENERIC-INDUCTIVE-M8")],
-      v -> new ProximitySwitch(v.token("designation"))
-    ).numbered(v -> StringTools.startsWith(v.token("designation"), "GENERIC-")
+      v -> new ProximitySwitch(v.token("designation"))).numbered(v -> StringTools.startsWith(v.token("designation"),
+      "GENERIC-")
       ? "SWITCH-ASSUMED-" + v.token("designation").substr("GENERIC-".length) : v.token("designation"))
       .procured(_ -> Buy(null, null, null)).requiring(v -> {
         var row = catalog().get(v.token("designation"));
-        return [machinekit.component.Procurement.ProcurementCodec.requirement("diameter", "mm", null, null, row.diameter),
+        return [
+          machinekit.component.Procurement.ProcurementCodec.requirement("diameter", "mm", null, null, row.diameter),
           machinekit.component.Procurement.ProcurementCodec.requirement("sensingDistance", "mm", row.sensingDistance),
           machinekit.component.Procurement.ProcurementCodec.requirement("hysteresis", "mm", null, row.hysteresis),
-          machinekit.component.Procurement.ProcurementCodec.requirement("repeatability", "mm", null, row.repeatability)];
+          machinekit.component.Procurement.ProcurementCodec.requirement("repeatability", "mm", null, row.repeatability)
+        ];
       }));
   }
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     ProximitySwitch) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
-    designation).setToken(
-      "material",
-      materialSpec()
-    );
+    designation).setToken("material",
+    materialSpec());
   override public function hasGeometry():Bool return true;
   /**
    * The envelope is the barrel's cylinder. The preview has a connector end at the mount (z = 0), a fine-pitch
    * metric threaded barrel (a cosmetic thread, M8x1 or M12x1) and the sensing cap at the face (z = length).
    */
   /** Turned: the connector plug and collar, the threaded barrel and the sensing face; the envelope is the barrel's cylinder. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var d = spec.diameter, l = spec.length, connector = l * 0.22, cap = l * 0.08;
     if (detail == Envelope) return machinekit.motion.RingParts.annulus(b, d, 0, l);
-    var turned = new cadkit.parametric.recording.Outline(0, 0).line(d * 0.4, 0).line(d * 0.4, connector * 0.6).line(d * 0.46, connector * 0.6)
-      .line(d * 0.46, connector).line(d / 2, connector).to("barrel", d / 2, l - cap).line(d * 0.45, l - cap).line(d * 0.45, l).line(0, l).close().turned(b);
-    return b.label(b.thread(b.label(turned, "Body"), cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "barrel"),
-      machinekit.standard.FastenerThreads.metric(d, 1), cadkit.threads.ThreadedFace.ThreadStart.AxisMinimum, l - cap - connector), "Barrel thread");
+    var turned = new cadkit.parametric.recording.Outline(0, 0).line(d * 0.4, 0).line(d * 0.4,
+      connector * 0.6).line(d * 0.46, connector * 0.6)
+      .line(d * 0.46, connector).line(d / 2, connector).to("barrel", d / 2, l - cap).line(d * 0.45,
+      l - cap).line(d * 0.45, l).line(0, l).close().turned(b);
+    return b.label(b.thread(b.label(turned, "Body"),
+      cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "barrel"),
+      machinekit.standard.FastenerThreads.metric(d, 1), cadkit.threads.ThreadedFace.ThreadStart.AxisMinimum,
+      l - cap - connector), "Barrel thread");
   }
   override public function massGeometry():Null<Part>
-    return machinekit.component.PartRecordings.evaluate(b -> machinekit.motion.RingParts.annulus(b, spec.diameter, 0, spec.length));
+    return machinekit.component.PartRecordings.evaluate(b -> machinekit.motion.RingParts.annulus(b, spec.diameter, 0,
+      spec.length));
 }

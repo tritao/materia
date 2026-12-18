@@ -2,16 +2,14 @@ package cadkit.sheetmetal;
 
 /** Exact slots into the parent material at either end of a flange attachment. */
 class ReliefGeometry {
-  public static function cut(
-    outline:WallOutline,
-    boundary:Segment,
-    gap1:Float,
-    gap2:Float,
-    type:ReliefType,
-    width:Float,
-    depth:Float,
-    owner:String
-  ):WallOutline {
+  public static function cut(outline:WallOutline,
+      boundary:Segment,
+      gap1:Float,
+      gap2:Float,
+      type:ReliefType,
+      width:Float,
+      depth:Float,
+      owner:String):WallOutline {
     if (type == None) return outline;
     validate(boundary, gap1, gap2, type, width, depth);
     var result = outline;
@@ -21,31 +19,25 @@ class ReliefGeometry {
       var dx = (boundary.end.x - boundary.start.x) / boundary.length();
       var dy = (boundary.end.y - boundary.start.y) / boundary.length();
       var tool = slot(type, width, depth, origin, dx, dy);
-      result = OutlineBoolean.subtract(
-        result,
+      result = OutlineBoolean.subtract(result,
         tool,
         owner + ":relief:" + end,
-        BoundaryOrigin.Relief(owner + ":relief:" + end)
-      );
+        BoundaryOrigin.Relief(owner + ":relief:" + end));
     }
     return result;
   }
   public static function validate(boundary:Segment,
-    gap1:Float, gap2:Float, type:ReliefType, width:Float, depth:Float):Void {
+      gap1:Float, gap2:Float, type:ReliefType, width:Float, depth:Float):Void {
     if (type == None) return;
-    if (!Math.isFinite(width) || !Math.isFinite(depth) || width <= 0 || depth <= 0) throw new SheetDiagnosis(
-      "sheet.invalid-relief",
-      "Relief width and depth must be finite and positive"
-    );
-    if (type == Obround && depth < width / 2) throw new SheetDiagnosis(
-      "sheet.invalid-relief",
-      "An obround relief must contain its semicircular cap"
-    );
+    if (!Math.isFinite(width) || !Math.isFinite(depth) || width <= 0
+      || depth <= 0) throw new SheetDiagnosis("sheet.invalid-relief",
+      "Relief width and depth must be finite and positive");
+    if (type == Obround && depth < width / 2) throw new SheetDiagnosis("sheet.invalid-relief",
+      "An obround relief must contain its semicircular cap");
     if (!boundary.isLine() || !Math.isFinite(gap1) || !Math.isFinite(gap2)
-      || gap1 < 0 || gap2 < 0 || gap1 + gap2 + 2 * width >= boundary.length() - 1e-9) throw new SheetDiagnosis(
-        "sheet.invalid-relief",
-        "Reliefs and end gaps must leave a straight bend attachment"
-      );
+      || gap1 < 0 || gap2 < 0
+      || gap1 + gap2 + 2 * width >= boundary.length() - 1e-9) throw new SheetDiagnosis("sheet.invalid-relief",
+      "Reliefs and end gaps must leave a straight bend attachment");
   }
   static function slot(type:ReliefType, width:Float, depth:Float, origin:Point2, dx:Float, dy:Float):WallOutline {
     var reach = Math.max(width, depth) + 1;
@@ -67,16 +59,12 @@ class ReliefGeometry {
     }
     var transformed:Array<Segment> = [];
     for (segment in local) {
-      if (segment.isLine()) transformed.push(Segment.line(
-        point(segment.start, origin, dx, dy),
-        point(segment.end, origin, dx, dy)
-      ));
-      else transformed.push(Segment.arc(
-        point(segment.arcCenter(), origin, dx, dy),
+      if (segment.isLine()) transformed.push(Segment.line(point(segment.start, origin, dx, dy),
+        point(segment.end, origin, dx, dy)));
+      else transformed.push(Segment.arc(point(segment.arcCenter(), origin, dx, dy),
         segment.radius,
         segment.startAngle + Math.atan2(dy, dx),
-        segment.sweep
-      ));
+        segment.sweep));
     }
     return new WallOutline(transformed);
   }

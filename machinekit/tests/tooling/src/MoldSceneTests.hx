@@ -33,41 +33,30 @@ class MoldSceneTests {
         var definition:materia.assembly.AssemblyDefinition = cast data.assemblyDefinition;
         check(map.members.length == definition.occurrences.length, "Exactly one provenance record per occurrence");
         for (occurrence in definition.occurrences) {
-          check(
-            occurrence.includePath != null && occurrence.includePath != "",
-            "Every member has exactly one role group"
-          );
+          check(occurrence.includePath != null && occurrence.includePath != "",
+            "Every member has exactly one role group");
           var member = map.members.filter(member -> member.occurrence == occurrence.id);
           check(member.length == 1, "Role ownership does not duplicate physical occurrences");
           check(member[0].shared || member[0].sources.length > 0, "Every member names sources or shared hardware");
-          for (id in member[0].sources) check(
-            SceneSourceMaps.tooling(map, id).indexOf(occurrence.id) >= 0,
-            "Source to tooling round trip: " + id
-          );
+          for (id in member[0].sources) check(SceneSourceMaps.tooling(map, id).indexOf(occurrence.id) >= 0,
+            "Source to tooling round trip: " + id);
         }
         for (feature in document.input.features) {
           var source = map.features.filter(source -> source.id == feature.id);
           check(source.length == 1, "Every source feature survives the scene: " + feature.id);
-          check(
-            SceneSourceMaps.tooling(map, feature.id).length > 0,
-            "Every source feature resolves its forming tooling: " + feature.id
-          );
+          check(SceneSourceMaps.tooling(map, feature.id).length > 0,
+            "Every source feature resolves its forming tooling: " + feature.id);
           check(source[0].faces.length > 0, "Actual cavity faces are highlightable: " + feature.id);
         }
-        for (former in plan.formers) for (id in former.featureIds) check(
-          SceneSourceMaps.tooling(map, id).indexOf(former.volume.id) >= 0,
-          "Former names its source intent"
-        );
-        for (unit in plan.coreUnits) check(
-          SceneSourceMaps.tooling(map, unit.featureId).length > 0,
-          "Every EPS source feature has forming tooling"
-        );
+        for (former in plan.formers) for (id in former.featureIds) check(SceneSourceMaps.tooling(map,
+          id).indexOf(former.volume.id) >= 0,
+          "Former names its source intent");
+        for (unit in plan.coreUnits) check(SceneSourceMaps.tooling(map, unit.featureId).length > 0,
+          "Every EPS source feature has forming tooling");
         var again = SceneArtifact.decode(SceneArtifact.encode(data));
         var againProject:materia.project.SceneArtifact.SceneArtifactProject = cast again.project;
-        check(
-          haxe.Json.stringify(againProject.sources) == haxe.Json.stringify(map),
-          "Source map survives a second round trip"
-        );
+        check(haxe.Json.stringify(againProject.sources) == haxe.Json.stringify(map),
+          "Source map survives a second round trip");
       }
     }
     Sys.println("MoldSceneTests: " + assertions + " assertions passed");

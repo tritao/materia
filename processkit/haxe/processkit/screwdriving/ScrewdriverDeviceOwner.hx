@@ -16,9 +16,9 @@ private enum ScrewdriverRequest {
     A stop discards pending drive requests. Faults require a new owner, never replay. */
 class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements ScrewdriverFeedback implements ScrewdriverDeviceControl implements ScrewdriverAcquisitionSource {
   final device:PolledScrewdriverDevice;
-  final clock:Void -> Float;
+  final clock:Void->Float;
   final period:Float;
-  final publish:Null<ScrewdriverAcquisition -> Void>;
+  final publish:Null<ScrewdriverAcquisition->Void>;
   final mutex = new Mutex();
   final ended = new Lock();
   final requests:Array<ScrewdriverRequest> = [];
@@ -31,12 +31,10 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
   var closed = false;
   var failure:Null<String> = null;
 
-  public function new(
-    device:PolledScrewdriverDevice,
-    clock:Void -> Float,
-    period:Float = 0.005,
-    publish:Null<ScrewdriverAcquisition -> Void> = null
-  ) {
+  public function new(device:PolledScrewdriverDevice,
+      clock:Void->Float,
+      period:Float = 0.005,
+      publish:Null<ScrewdriverAcquisition->Void> = null) {
     if (device == null || clock == null || !Math.isFinite(period) || period <= 0
       || period > 0.05) throw "Screwdriver owner needs a device, monotonic clock and bounded polling period";
     this.device = device;
@@ -154,8 +152,8 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
           }
           device.poll(now);
           latest = copy(device.feedback().reading());
-          if (!ScrewdriverSensor
-            .valid(ScrewdriverSensor.values(latest))) throw "Screwdriver owner received malformed feedback";
+          if (!ScrewdriverSensor.valid(ScrewdriverSensor.values(latest)))
+            throw "Screwdriver owner received malformed feedback";
           var detail = device.faultDetail();
           if (detail != null) throw detail;
           var acquired = device.acquisition();
@@ -180,11 +178,9 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
       failure = Std.string(error);
       inhibit();
       mutex.release();
-      try device.safe() catch (_:Dynamic) {
-      }
+      try device.safe() catch (_:Dynamic) {}
     }
-    try device.close() catch (_:Dynamic) {
-    }
+    try device.close() catch (_:Dynamic) {}
     mutex.acquire();
     closed = true;
     available = false;

@@ -10,14 +10,12 @@ import robotkit.tool.WorkpieceLoad;
 class PayloadChecker {
   public static inline var GRAVITY:Float = 9.80665;
 
-  public static function checkPath(
-    manipulator:Manipulator,
-    tool:Tool,
-    workpiece:Null<WorkpieceLoad>,
-    chart:RobotLoadChart,
-    waypoints:Array<Array<Float>>,
-    ?maxJointStep:Float = 0.02
-  ):PayloadCheckResult {
+  public static function checkPath(manipulator:Manipulator,
+      tool:Tool,
+      workpiece:Null<WorkpieceLoad>,
+      chart:RobotLoadChart,
+      waypoints:Array<Array<Float>>,
+      ?maxJointStep:Float = 0.02):PayloadCheckResult {
     if (manipulator == null
       || tool == null || chart == null || waypoints == null || waypoints.length == 0 || !Math.isFinite(maxJointStep)
       || maxJointStep <= 0) throw "Payload check requires a manipulator, tool, chart, path and positive joint step";
@@ -37,10 +35,8 @@ class PayloadChecker {
       var from = segment == 0 ? waypoints[0] : waypoints[segment - 1];
       var to = waypoints[segment];
       var steps = 1;
-      if (segment > 0) for (i in 0...dof) steps = Std.int(Math.max(
-        steps,
-        Math.ceil(Math.abs(to[i] - from[i]) / maxJointStep)
-      ));
+      if (segment > 0) for (i in 0...dof) steps = Std.int(Math.max(steps,
+        Math.ceil(Math.abs(to[i] - from[i]) / maxJointStep)));
       var firstStep = segment == 0 ? 0 : 1;
       var lastStep = segment == 0 ? 0 : steps;
       for (step in firstStep...(lastStep + 1)) {
@@ -49,30 +45,24 @@ class PayloadChecker {
         var pose = manipulator.forwardKinematics(q);
         var limit = chart.limitsAt(q, pose);
         checked++;
-        if (limit == null) return new PayloadCheckResult(
-          false,
+        if (limit == null) return new PayloadCheckResult(false,
           segment,
           fraction,
           "Flange pose is outside the robot load chart",
-          checked
-        );
-        if (load.massKg > limit.maxMassKg + 1e-9) return new PayloadCheckResult(
-          false,
+          checked);
+        if (load.massKg > limit.maxMassKg + 1e-9) return new PayloadCheckResult(false,
           segment,
           fraction,
           'Carried mass ${load.massKg} kg exceeds ${limit.maxMassKg} kg',
-          checked
-        );
+          checked);
         var offset = pose.transformVector(load.centerOfMass);
         var gravity = new Vec3(0, 0, -GRAVITY * load.massKg);
         var moment = offset.cross(gravity).norm();
-        if (moment > limit.maxFlangeMomentNm + 1e-9) return new PayloadCheckResult(
-          false,
+        if (moment > limit.maxFlangeMomentNm + 1e-9) return new PayloadCheckResult(false,
           segment,
           fraction,
           'Flange gravity moment $moment Nm exceeds ${limit.maxFlangeMomentNm} Nm',
-          checked
-        );
+          checked);
       }
     }
     return new PayloadCheckResult(true, -1, 1.0, null, checked);

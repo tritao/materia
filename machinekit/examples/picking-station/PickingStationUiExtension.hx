@@ -30,10 +30,8 @@ class PickingStationUiExtension {
           requestedSelection = null;
           if (id != null && StringTools.startsWith(id, "project:")) {
             var positionId = id.substr("project:".length);
-            if (StringTools.endsWith(positionId, "/indicator")) positionId = positionId.substr(
-              0,
-              positionId.length - "/indicator".length
-            );
+            if (StringTools.endsWith(positionId, "/indicator")) positionId = positionId.substr(0,
+              positionId.length - "/indicator".length);
             for (position in scenario.station.storagePositions()) if (position.id == positionId) {
               scenario.selectBin(positionId);
               requestedSelection = "scene";
@@ -47,18 +45,18 @@ class PickingStationUiExtension {
     var rows:Array<Dynamic> = [
       {key: "status", text: "Status: " + Std.string(state.status)},
       {key: "sku", text: state.currentSku == null ? "No active pick" : 'SKU: ${state.currentSku}'},
-      {key : "quantity", text : state.currentSku == null ? "" : 'Pick quantity: ${state.requestedQuantity}'},
-      {key : "source", text : state.sourcePositionId == null ? "" : 'Source: ${state.sourcePositionId}'},
+      {key: "quantity", text: state.currentSku == null ? "" : 'Pick quantity: ${state.requestedQuantity}'},
+      {key: "source", text: state.sourcePositionId == null ? "" : 'Source: ${state.sourcePositionId}'},
       {
-        key : "progress",
-        text : 'Progress: ${state.completedLines}/${state.totalLines} lines · ${scenario.totalPickedQuantity()} units'
+        key: "progress",
+        text: 'Progress: ${state.completedLines}/${state.totalLines} lines · ${scenario.totalPickedQuantity()} units'
       },
-      {key : "feedback", text : shortFeedback(state.status, state.feedback)},
+      {key: "feedback", text: shortFeedback(state.status, state.feedback)},
       {
-        key : "selected",
-        text : state.selectedPositionId
-      == null ? "Select the highlighted bin." : "Selected: " + compactPosition(state.selectedPositionId)
-    }
+        key: "selected",
+        text: state.selectedPositionId
+          == null ? "Select the highlighted bin." : "Selected: " + compactPosition(state.selectedPositionId)
+      }
     ];
     for (position in scenario.station.storagePositions()) rows.push({
       key: "stock-" + position.id,
@@ -72,14 +70,14 @@ class PickingStationUiExtension {
       colours.push({
         id: "project:" + position.id,
         r: active ? 1.0 : 0.24,
-        g : active ? 0.70 : 0.34,
-        b : active ? 0.16 : 0.43
+        g: active ? 0.70 : 0.34,
+        b: active ? 0.16 : 0.43
       });
       colours.push({
         id: "project:" + position.indicatorId,
         r: active ? (shortage ? 0.96 : 0.16) : 0.24,
-        g : active ? (shortage ? 0.20 : 0.92) : 0.34,
-        b : active ? (shortage ? 0.15 : 0.26) : 0.43
+        g: active ? (shortage ? 0.20 : 0.92) : 0.34,
+        b: active ? (shortage ? 0.15 : 0.26) : 0.43
       });
     }
     return {

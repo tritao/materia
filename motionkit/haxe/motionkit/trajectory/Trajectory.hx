@@ -5,8 +5,8 @@ import MotionKitNative;
 import haxe.Int64;
 
 /** Owns a native piecewise-polynomial joint trajectory. */
-@:allow(motionkit
-  .trajectory.ExecutionPlan) @:allow(motionkit.path.NativeJointPath) class Trajectory implements TimedJointTrajectory {
+@:allow(motionkit.trajectory.ExecutionPlan) @:allow(motionkit.path
+  .NativeJointPath) class Trajectory implements TimedJointTrajectory {
   final owner:Ownedmk_trajectory_handle;
   var disposed:Bool = false;
   /** Requested joint acceleration for controlled stops; independent of physical ratings. */
@@ -98,10 +98,8 @@ import haxe.Int64;
     check(made.status, "trajectory.concatenate.create");
     var result = new Trajectory(made.out_trajectory);
     try {
-      for (part in parts) check(
-        TrajectoryCore.mk_trajectory_append_copy(result.owner.borrow(), part.owner.borrow()),
-        "trajectory.concatenate.append"
-      );
+      for (part in parts) check(TrajectoryCore.mk_trajectory_append_copy(result.owner.borrow(), part.owner.borrow()),
+        "trajectory.concatenate.append");
       // Preserve every explicit stop policy conservatively across the joined range.
       for (part in parts) {
         var policy = part.controlAcceleration;
@@ -160,17 +158,15 @@ import haxe.Int64;
    * rest to rest is a straight line in joint space (a planned edge).
    * `targetVelocity` (default rest) lets the motion pass its target moving.
    */
-  public static function generateStateToState(
-    currentPosition:Array<Float>,
-    currentVelocity:Array<Float>,
-    currentAcceleration:Array<Float>,
-    targetPosition:Array<Float>,
-    maximumVelocity:Array<Float>,
-    maximumAcceleration:Array<Float>,
-    maximumJerk:Array<Float>,
-    ?phase:Bool = false,
-    ?targetVelocity:Array<Float>
-  ):Trajectory {
+  public static function generateStateToState(currentPosition:Array<Float>,
+      currentVelocity:Array<Float>,
+      currentAcceleration:Array<Float>,
+      targetPosition:Array<Float>,
+      maximumVelocity:Array<Float>,
+      maximumAcceleration:Array<Float>,
+      maximumJerk:Array<Float>,
+      ?phase:Bool = false,
+      ?targetVelocity:Array<Float>):Trajectory {
     if (currentPosition == null || currentPosition.length < 1 || currentPosition.length
       > TrajectoryCoreConstants.MK_MAX_JOINTS) throw "Invalid generated trajectory joint count";
     var count = currentPosition.length;
@@ -235,7 +231,7 @@ import haxe.Int64;
     follower after the joints it follows. Done in native memory: a long trajectory has millions of coefficients.
   **/
   public function projectCouplings(followers:Array<Int>,
-    leaders:Array<Int>, ratios:Array<Float>, offsets:Array<Float>):Trajectory {
+      leaders:Array<Int>, ratios:Array<Float>, offsets:Array<Float>):Trajectory {
     ensureLive();
     if (followers.length != leaders.length || followers.length != ratios.length
       || followers.length != offsets.length) throw "Coupling terms must list a follower, leader, ratio and offset each";
@@ -249,23 +245,21 @@ import haxe.Int64;
     what it replaces (see `mk_merge_segments`): a path lowered to hundreds of short segments a second becomes a few
     hundred, which fit a robot's queue and a device's link. Joints that follow others are to be projected again after.
   **/
-  public function mergeSegments(
-    positionTolerance:Array<Float>,
-    velocityTolerance:Array<Float>,
-    accelerationTolerance:Array<Float>,
-    velocityLimit:Array<Float>,
-    accelerationLimit:Array<Float>,
-    positionLower:Array<Float>,
-    positionUpper:Array<Float>,
-    maxSeconds:Float
-  ):Trajectory {
+  public function mergeSegments(positionTolerance:Array<Float>,
+      velocityTolerance:Array<Float>,
+      accelerationTolerance:Array<Float>,
+      velocityLimit:Array<Float>,
+      accelerationLimit:Array<Float>,
+      positionLower:Array<Float>,
+      positionUpper:Array<Float>,
+      maxSeconds:Float):Trajectory {
     ensureLive();
     var count = positionTolerance.length;
     if (velocityTolerance.length != count || accelerationTolerance.length != count || velocityLimit.length != count
       || accelerationLimit.length != count || positionLower.length != count || positionUpper.length
-      != count) throw "Merging segments needs a position, velocity and acceleration tolerance and limit and position bounds for each joint";
-    var created = MotionKitNative.mk_merge_segments(
-      owner.borrow(),
+      != count)
+      throw "Merging segments needs a position, velocity and acceleration tolerance and limit and position bounds for each joint";
+    var created = MotionKitNative.mk_merge_segments(owner.borrow(),
       positionTolerance,
       velocityTolerance,
       accelerationTolerance,
@@ -273,34 +267,29 @@ import haxe.Int64;
       accelerationLimit,
       positionLower,
       positionUpper,
-      maxSeconds
-    );
+      maxSeconds);
     check(created.status, "trajectory.mergeSegments");
     return new Trajectory(created.out_trajectory);
   }
 
   /** Merge within joint-position allowances; derivative error bounds use each candidate's actual duration. */
-  public function mergePositionBudget(
-    positionTolerance:Array<Float>,
-    velocityLimit:Array<Float>,
-    accelerationLimit:Array<Float>,
-    positionLower:Array<Float>,
-    positionUpper:Array<Float>,
-    maxSeconds:Float
-  ):Trajectory {
+  public function mergePositionBudget(positionTolerance:Array<Float>,
+      velocityLimit:Array<Float>,
+      accelerationLimit:Array<Float>,
+      positionLower:Array<Float>,
+      positionUpper:Array<Float>,
+      maxSeconds:Float):Trajectory {
     ensureLive();
     var count = positionTolerance.length;
     if (velocityLimit.length != count || accelerationLimit.length != count || positionLower.length != count
       || positionUpper.length != count) throw "Position-budget merging needs matching joint arrays";
-    var created = MotionKitNative.mk_merge_segments_position_budget(
-      owner.borrow(),
+    var created = MotionKitNative.mk_merge_segments_position_budget(owner.borrow(),
       positionTolerance,
       velocityLimit,
       accelerationLimit,
       positionLower,
       positionUpper,
-      maxSeconds
-    );
+      maxSeconds);
     check(created.status, "trajectory.mergePositionBudget");
     return new Trajectory(created.out_trajectory);
   }
@@ -349,22 +338,18 @@ import haxe.Int64;
   /** Pressure advance with the true continuous-motion origin and end flag.
    * The caller retains filter context and crops artificial context edges.
    */
-  public function advanceJointContext(
-    joint:Int,
-    leadSeconds:Float,
-    windowSeconds:Float,
-    origin:Int64,
-    finalContext:Bool
-  ):Trajectory {
+  public function advanceJointContext(joint:Int,
+      leadSeconds:Float,
+      windowSeconds:Float,
+      origin:Int64,
+      finalContext:Bool):Trajectory {
     ensureLive();
-    var created = MotionKitNative.mk_advance_joint_context(
-      owner.borrow(),
+    var created = MotionKitNative.mk_advance_joint_context(owner.borrow(),
       joint,
       leadSeconds,
       windowSeconds,
       origin,
-      finalContext ? 1 : 0
-    );
+      finalContext ? 1 : 0);
     check(created.status, "trajectory.advanceJointContext");
     return new Trajectory(created.out_trajectory);
   }
@@ -373,10 +358,8 @@ import haxe.Int64;
     ensureLive();
     var state = TrajectoryStateBuffer.acquire();
     try {
-      check(
-        TrajectoryCore.mk_trajectory_evaluate(owner.borrow(), nanoseconds(timeSeconds), state),
-        "trajectory.evaluate"
-      );
+      check(TrajectoryCore.mk_trajectory_evaluate(owner.borrow(), nanoseconds(timeSeconds), state),
+        "trajectory.evaluate");
       var result = TrajectoryStateBuffer.copyOut();
       TrajectoryStateBuffer.release();
       return result;
@@ -391,15 +374,11 @@ import haxe.Int64;
     ensureLive();
     var estimate = new mk_path_derivative_estimate();
     estimate.set_struct_size(mk_path_derivative_estimate.byteSize());
-    check(
-      TrajectoryCore.mk_trajectory_estimate_path_derivatives(
-        owner.borrow(),
-        nanoseconds(timeSeconds),
-        nanoseconds(windowSeconds),
-        estimate
-      ),
-      "trajectory.estimatePathDerivatives"
-    );
+    check(TrajectoryCore.mk_trajectory_estimate_path_derivatives(owner.borrow(),
+      nanoseconds(timeSeconds),
+      nanoseconds(windowSeconds),
+      estimate),
+      "trajectory.estimatePathDerivatives");
     return new PathDerivativeEstimate(estimate);
   }
 

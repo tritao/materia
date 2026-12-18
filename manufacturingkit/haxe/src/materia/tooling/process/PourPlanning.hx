@@ -82,12 +82,10 @@ class PourPlanning {
   public static inline final MAX_BATCHES = 10000;
   static inline final RELATIVE_TOLERANCE = 1e-10;
 
-  public static function analyze(
-    sourceId:String,
-    fill:FillReport,
-    composition:Null<MixComposition>,
-    mixer:Null<PourMixerSpec>
-  ):PourAssessment {
+  public static function analyze(sourceId:String,
+      fill:FillReport,
+      composition:Null<MixComposition>,
+      mixer:Null<PourMixerSpec>):PourAssessment {
     materia.tooling.ToolingIds.validate(sourceId);
     var mass = validateCurve(fill);
     var recipe = composition == null ? null : copyComposition(composition);
@@ -104,41 +102,33 @@ class PourPlanning {
       schedule: null,
       validation: []
     };
-    result.validation.push(check(
-      sourceId,
+    result.validation.push(check(sourceId,
       "mix-quantities",
       recipe == null ? ToolingCheckStatus.Pending : ToolingCheckStatus.Pass,
       recipe == null ? "Declare the mix ingredients and fractions by weight."
-      : "Material quantities use the declared fractions by weight."
-    ));
+      : "Material quantities use the declared fractions by weight."));
     if (equipment == null) {
-      result.validation.push(check(
-        sourceId,
+      result.validation.push(check(sourceId,
         "batch-schedule",
         ToolingCheckStatus.Pending,
-        "Declare usable mixer capacity, mixing/transfer times and working time."
-      ));
+        "Declare usable mixer capacity, mixing/transfer times and working time."));
       return result;
     }
     var declaredMixer:PourMixerSpec = equipment;
     if (fill.model != FillModel.Orthogonal) {
-      result.validation.push(check(
-        sourceId,
+      result.validation.push(check(sourceId,
         "batch-schedule",
         ToolingCheckStatus.Unsupported,
-        "Batch level inversion requires an exact volume evaluator for this fill model; no linear approximation is used."
-      ));
+        "Batch level inversion requires an exact volume evaluator for this fill model; no linear approximation is used."));
       return result;
     }
     var end = fill.levels[fill.levels.length - 1];
     var duration = end.timeSeconds;
     if (duration == null) {
-      result.validation.push(check(
-        sourceId,
+      result.validation.push(check(sourceId,
         "batch-schedule",
         ToolingCheckStatus.Pending,
-        "Declare a pour rate to budget batch working time."
-      ));
+        "Declare a pour rate to budget batch working time."));
       return result;
     }
     if (duration <= 0 || !Math.isFinite(duration)) throw "Invalid fill duration for batch planning";
@@ -153,12 +143,10 @@ class PourPlanning {
     var dead = declaredMixer.mixingSeconds + declaredMixer.transferSeconds;
     var finalCapacity = Math.min(declaredMixer.capacityKg, flow * (declaredMixer.workingTimeSeconds - dead));
     if (finalCapacity <= 0) {
-      result.validation.push(check(
-        sourceId,
+      result.validation.push(check(sourceId,
         "batch-schedule",
         ToolingCheckStatus.Fail,
-        "Mixing and transfer consume the declared working time."
-      ));
+        "Mixing and transfer consume the declared working time."));
       return result;
     }
     var regularCapacity = finalCapacity;
@@ -166,12 +154,10 @@ class PourPlanning {
       // The next fresh batch must arrive before the previous batch's deadline.
       regularCapacity = Math.min(declaredMixer.capacityKg, flow * (declaredMixer.workingTimeSeconds - 2 * dead));
       if (regularCapacity <= 0) {
-        result.validation.push(check(
-          sourceId,
+        result.validation.push(check(sourceId,
           "batch-schedule",
           ToolingCheckStatus.Fail,
-          "A sequential mixer cannot bring the next batch to the interface within the declared working time."
-        ));
+          "A sequential mixer cannot bring the next batch to the interface within the declared working time."));
         return result;
       }
     }
@@ -179,12 +165,10 @@ class PourPlanning {
       <= finalCapacity + RELATIVE_TOLERANCE * mass ? 0.0 : (mass - finalCapacity) / regularCapacity;
     // Math.ceil returns Int in Haxe: bound the ratio before that conversion.
     if (!Math.isFinite(nonfinalRatio) || nonfinalRatio > MAX_BATCHES - 1 + RELATIVE_TOLERANCE) {
-      result.validation.push(check(
-        sourceId,
+      result.validation.push(check(sourceId,
         "batch-schedule",
         ToolingCheckStatus.Unsupported,
-        "Batch count exceeds the supported planning limit."
-      ));
+        "Batch count exceeds the supported planning limit."));
       return result;
     }
     var count = 1 + Math.ceil(Math.max(0, nonfinalRatio - RELATIVE_TOLERANCE));
@@ -195,10 +179,8 @@ class PourPlanning {
       if (amount <= 0
         || amount > declaredMixer.capacityKg + RELATIVE_TOLERANCE * mass) throw "Invalid computed batch mass";
       margin = Math.min(margin, declaredMixer.workingTimeSeconds - (endTime - elapsed));
-      if (i > 0) margin = Math.min(
-        margin,
-        declaredMixer.workingTimeSeconds - (start - batches[i - 1].mixingStartSeconds)
-      );
+      if (i > 0) margin = Math.min(margin,
+        declaredMixer.workingTimeSeconds - (start - batches[i - 1].mixingStartSeconds));
       batches.push({
         index: i + 1,
         massKg: amount,
@@ -219,12 +201,10 @@ class PourPlanning {
       totalElapsedSeconds: elapsed,
       minimumWorkingTimeMarginSeconds: Math.max(0, margin)
     };
-    result.validation.push(check(
-      sourceId,
+    result.validation.push(check(sourceId,
       "batch-schedule",
       ToolingCheckStatus.Pass,
-      "Batch masses and sequential arrival times fit the declared capacity and working time; thermal/gel and physical qualification remain separate."
-    ));
+      "Batch masses and sequential arrival times fit the declared capacity and working time; thermal/gel and physical qualification remain separate."));
     return result;
   }
 
@@ -237,11 +217,10 @@ class PourPlanning {
     var previousHeight = fill.levels[0].heightMm - 1, previousMass = 0.0;
     for (level in fill.levels) {
       if (!Math.isFinite(level.heightMm) || level.heightMm <= previousHeight || !Math.isFinite(level.mixMassKg)
-        || level.mixMassKg < previousMass || !Math.isFinite(level.mixVolumeMm3) || level.mixVolumeMm3 < 0 || !near(
-          level.mixMassKg,
-          mass * level.mixVolumeMm3 / fill.totalMixVolumeMm3,
-          mass
-        )) throw "Invalid monotone fill mass curve";
+        || level.mixMassKg < previousMass || !Math.isFinite(level.mixVolumeMm3) || level.mixVolumeMm3 < 0
+        || !near(level.mixMassKg,
+        mass * level.mixVolumeMm3 / fill.totalMixVolumeMm3,
+        mass)) throw "Invalid monotone fill mass curve";
       previousHeight = level.heightMm;
       previousMass = level.mixMassKg;
     }
@@ -264,10 +243,9 @@ class PourPlanning {
   }
 
   static function quantities(composition:Null<MixComposition>,
-    mass:Float):Array<PourQuantity> return composition == null ? [] : [for (i in composition.ingredients) {
-    ingredientId:i.id, materialReference:i.materialReference, massKg:mass * i.massFraction
-  }
-  ];
+      mass:Float):Array<PourQuantity> return composition == null ? [] : [for (i in composition.ingredients) {
+        ingredientId: i.id, materialReference: i.materialReference, massKg: mass * i.massFraction
+      }];
 
   public static function copyComposition(raw:Dynamic):MixComposition {
     CastingFeatureCodec.fields(raw, ["reference", "compoundReference", "ingredients"]);
@@ -305,10 +283,8 @@ class PourPlanning {
   }
 
   public static function copyMixer(raw:Dynamic):PourMixerSpec {
-    CastingFeatureCodec.fields(
-      raw,
-      ["reference", "capacityKg", "mixingSeconds", "transferSeconds", "workingTimeSeconds", "workingTimeReference"]
-    );
+    CastingFeatureCodec.fields(raw,
+      ["reference", "capacityKg", "mixingSeconds", "transferSeconds", "workingTimeSeconds", "workingTimeReference"]);
     var result:PourMixerSpec = {
       reference: text(raw, "reference"),
       capacityKg: CastingRecordCodec.number(raw, "capacityKg"),
@@ -327,17 +303,15 @@ class PourPlanning {
       || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid pour specification reference";
     return value;
   }
-  static function near(a:Float, b:Float, scale:Float):Bool return Math.abs(a - b) <= RELATIVE_TOLERANCE * Math.max(
-    1,
-    scale
-  );
+  static function near(a:Float, b:Float, scale:Float):Bool return Math.abs(a - b) <= RELATIVE_TOLERANCE * Math.max(1,
+    scale);
   static function check(id:String, suffix:String, status:ToolingCheckStatus, message:String):ToolingValidation return {
     rule: "process.pour." + suffix,
     affectedIds: [id],
     status: status,
     severity: status == ToolingCheckStatus.Pass
-    ? ToolingSeverity.Info : status == ToolingCheckStatus.Pending ? ToolingSeverity.Warning : ToolingSeverity.Error,
-    message : message,
-    evidence : []
+      ? ToolingSeverity.Info : status == ToolingCheckStatus.Pending ? ToolingSeverity.Warning : ToolingSeverity.Error,
+    message: message,
+    evidence: []
   };
 }

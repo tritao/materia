@@ -34,14 +34,12 @@ class RotarySwitch extends HmiPart {
   ];
 
   public function new(?v:ComponentValues) {
-    super(
-      "hmi-rotary-switch",
+    super("hmi-rotary-switch",
       "rotary switch with knob, " + (v == null
       || v.get("positions") == null ? 12 : v.integer("positions")) + " positions",
       "ABS black",
       inputs(),
-      v
-    );
+      v);
     positive([
       "knobDiameter",
       "knobHeight",
@@ -56,10 +54,8 @@ class RotarySwitch extends HmiPart {
     ]);
     require(count("positions") >= 2 && count("positions") <= 24, "two to 24 positions");
     require((count("positions") - 1) * n("detentDegrees") < 360.0, "the positions fit round the switch");
-    require(
-      n("bushDiameter") < n("nutDiameter") && n("nutDiameter") < n("knobDiameter"),
-      "the nut is wider than the bush and narrower than the knob"
-    );
+    require(n("bushDiameter") < n("nutDiameter") && n("nutDiameter") < n("knobDiameter"),
+      "the nut is wider than the bush and narrower than the knob");
     require(n("behindDepth") > n("panelThickness") + n("nutThickness"), "the body has room behind the nut");
     addConnector("panel", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("terminals", Terminal, AssemblyFrames.rearward(0, 0, -n("behindDepth")));
@@ -97,16 +93,18 @@ class RotarySwitch extends HmiPart {
       b.label(HmiPart.post(b, n("bushDiameter") / 2, -t - nut, 0.0), "Bush"),
       b.label(HmiPart.post(b, n("nutDiameter") / 2, -t - nut, -t), "Nut")
     ]), "Bush and nut")),
-      new DeviceBodySpec("body", "rotary switch body", "ABS grey", b -> b.label(HmiPart.post(b, n("bodyDiameter") / 2, -n("behindDepth"), -t - nut),
-        "Body"), [contactsPort()]),
+      new DeviceBodySpec("body", "rotary switch body", "ABS grey",
+      b -> b.label(HmiPart.post(b, n("bodyDiameter") / 2, -n("behindDepth"), -t - nut),
+      "Body"), [contactsPort()]),
       new DeviceBodySpec("knob", "rotary switch knob", materialSpec(), b -> {
         var r = n("knobDiameter") / 2, k = n("knobHeight");
-        var knob = b.label(new cadkit.parametric.recording.Outline(0.0, 0.0).to("base", r - 1.0, 0.0).to("base-chamfer", r, 1.0).to("side", r, k - 2.0)
+        var knob = b.label(new cadkit.parametric.recording.Outline(0.0, 0.0).to("base", r - 1.0, 0.0).to("base-chamfer",
+          r, 1.0).to("side", r, k - 2.0)
           .to("top-chamfer", r - 2.0, k).to("top", 0.0, k).close("axis").turned(b), "Knob blank");
         // The pointer's groove, filled flush by the white pointer body.
         b.label(b.cutAll(knob, [pointerGroove(b)], ["pointer groove"]), "Pointer groove");
       }),
-      new DeviceBodySpec("pointer", "rotary switch pointer", "ABS white", b -> b.label(pointerGroove(b), "Pointer"))];
+        new DeviceBodySpec("pointer", "rotary switch pointer", "ABS white", b -> b.label(pointerGroove(b), "Pointer"))];
   }
 
 

@@ -36,23 +36,19 @@ class Encoder {
 
   /** An encoder of `counts` per revolution (quadrature counts, so four times the line count) on a turning joint. */
   public static function perRevolution(id:String,
-    joint:JointId, kind:EncoderKind, counts:Float, index:Bool = false):Encoder return new Encoder(
-      id,
-      joint,
-      kind,
-      counts / (2.0 * Math.PI),
-      index
-    );
+      joint:JointId, kind:EncoderKind, counts:Float, index:Bool = false):Encoder return new Encoder(id,
+    joint,
+    kind,
+    counts / (2.0 * Math.PI),
+    index);
 
   /** A linear scale of `counts` per millimetre on a sliding joint. */
   public static function perMillimetre(id:String,
-    joint:JointId, kind:EncoderKind, counts:Float, index:Bool = false):Encoder return new Encoder(
-      id,
-      joint,
-      kind,
-      counts * 1000.0,
-      index
-    );
+      joint:JointId, kind:EncoderKind, counts:Float, index:Bool = false):Encoder return new Encoder(id,
+    joint,
+    kind,
+    counts * 1000.0,
+    index);
 
   /** The size of one count, in joint units. */
   public function resolution():Float return 1.0 / countsPerUnit;

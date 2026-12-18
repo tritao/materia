@@ -41,7 +41,13 @@ class Outline {
   final points:Array<OutlinePoint> = [];
   var closed = false;
 
-  public function new(x:Float, y:Float) points.push({at: new Vector(x, y, 0), edge: "", named: false, round: 0, roundName: ""});
+  public function new(x:Float, y:Float) points.push({
+    at: new Vector(x, y, 0),
+    edge: "",
+    named: false,
+    round: 0,
+    roundName: ""
+  });
 
   /** A straight edge called `name` from the last point to (x, y); an edge of no length is left out. */
   public function to(name:String, x:Float, y:Float):Outline return add(checkedName(name), true, x, y);
@@ -88,7 +94,8 @@ class Outline {
       if (to.subtract(from).length() > 1e-9) result.push(Named(points[i].edge, Straight(from, to)));
       var corner = corners[i], centre = corner.centre;
       if (centre != null)
-        result.push(Named(points[i].roundName, Arc(centre, points[i].round, corner.startAngle, corner.endAngle, corner.clockwise)));
+        result.push(Named(points[i].roundName,
+          Arc(centre, points[i].round, corner.startAngle, corner.endAngle, corner.clockwise)));
     }
     return result;
   }
@@ -140,18 +147,26 @@ class Outline {
       var before = points[(i + n - 1) % n].at, after = points[(i + 1) % n].at;
       var d1 = before.subtract(corner).normalized(), d2 = after.subtract(corner).normalized();
       var angle = Math.acos(Math.max(-1, Math.min(1, d1.dot(d2))));
-      if (angle < 1e-6 || Math.PI - angle < 1e-6) throw new ParametricError('corner "${point.roundName}" is not a corner');
+      if (angle < 1e-6
+        || Math.PI - angle < 1e-6) throw new ParametricError('corner "${point.roundName}" is not a corner');
       var reach = point.round / Math.tan(angle / 2);
       var into = corner.add(d1.scale(reach)), out = corner.add(d2.scale(reach));
       var centre = corner.add(d1.add(d2).normalized().scale(point.round / Math.sin(angle / 2)));
       var turn = (corner.x - before.x) * (after.y - corner.y) - (corner.y - before.y) * (after.x - corner.x);
-      corners.push({enter: into, leave: out, centre: centre, startAngle: Math.atan2(into.y - centre.y, into.x - centre.x),
-        endAngle: Math.atan2(out.y - centre.y, out.x - centre.x), clockwise: turn < 0});
+      corners.push({
+        enter: into,
+        leave: out,
+        centre: centre,
+        startAngle: Math.atan2(into.y - centre.y, into.x - centre.x),
+        endAngle: Math.atan2(out.y - centre.y, out.x - centre.x),
+        clockwise: turn < 0
+      });
     }
     for (i in 0...n) {
       var before = points[(i + n - 1) % n].at, at = points[i].at;
       var from = corners[(i + n - 1) % n].leave, to = corners[i].enter;
-      if (to.subtract(from).length() > at.subtract(before).length() + 1e-9 || to.subtract(from).dot(at.subtract(before)) < -1e-12)
+      if (to.subtract(from).length() > at.subtract(before).length() + 1e-9
+        || to.subtract(from).dot(at.subtract(before)) < -1e-12)
         throw new ParametricError('the rounded corners either side of edge "${points[i].edge}" overlap');
     }
     return corners;
@@ -163,7 +178,8 @@ class Outline {
     for (i in 0...name.length) {
       var c = name.charCodeAt(i);
       if (!((c >= "a".code && c <= "z".code) || (c >= "A".code && c <= "Z".code) || (c >= "0".code && c <= "9".code)
-        || c == "-".code || c == "_".code || c == ".".code)) throw new ParametricError('outline edge name "$name" has a character a face name escapes');
+        || c == "-".code || c == "_".code || c == ".".code))
+        throw new ParametricError('outline edge name "$name" has a character a face name escapes');
     }
     return name;
   }

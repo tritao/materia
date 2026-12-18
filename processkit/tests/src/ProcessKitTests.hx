@@ -47,8 +47,7 @@ class ProcessKitTests {
     adapter.bindSprayerFlow("paint.flow", sprayer, 1.0);
     var clock = Int64.ofInt(100);
     var device = new ChannelProcessDevice(adapter, "paint.flow", function() return clock);
-    var recipe = new ProcessRecipe(
-      0.05,
+    var recipe = new ProcessRecipe(0.05,
       0.2,
       0.1,
       0.03,
@@ -57,8 +56,7 @@ class ProcessKitTests {
       2.0,
       0.02,
       0.05,
-      FeedChangePolicy.Adapt
-    );
+      FeedChangePolicy.Adapt);
     var session = new MotionSession();
     var run = new ProcessRun(recipe, straightPath(), device, "paint.flow", session);
     run.start();
@@ -67,31 +65,25 @@ class ProcessKitTests {
     var first = run.takeProgram();
     check(first.ops.length == 2, "Paint compiles approach and process operations");
     check(firstRate(first) == 0.2, "Paint flow matches quantity per distance");
-    run.applyRecords([new FiredProcessEvent(
-      Int64.ofInt(1),
+    run.applyRecords([new FiredProcessEvent(Int64.ofInt(1),
       "paint.flow",
       ProcessEventValue.Analog(0.2),
       Int64.ofInt(100),
       Int64.ofInt(100),
-      1
-    )]);
+      1)]);
     check(sprayer.flow() == 0.2, "Channel adapter applies the scheduled paint flow");
     device.setFault("nozzle blocked");
     run.update(0.6);
-    check(
-      run.state == ProcessRunState.ControlledInterruption && sprayer.flow() == 0.0,
-      "Fault makes the tool safe and interrupts the process"
-    );
+    check(run.state == ProcessRunState.ControlledInterruption && sprayer.flow() == 0.0,
+      "Fault makes the tool safe and interrupts the process");
     device.setFault(null);
     session.begin();
     run.update(0.6);
     check(run.state == ProcessRunState.ControlledInterruption, "Process recovery waits while the arm is running");
     session.hold();
     run.update(0.6);
-    check(
-      run.state == ProcessRunState.ControlledInterruption,
-      "Process recovery waits while the arm is slowing to a hold"
-    );
+    check(run.state == ProcessRunState.ControlledInterruption,
+      "Process recovery waits while the arm is slowing to a hold");
     session.rest();
     run.update(0.6);
     check(run.state == ProcessRunState.Recovery, "Cleared fault enters recovery");
@@ -107,10 +99,8 @@ class ProcessKitTests {
     session.reset();
     var resumed = run.takeProgram();
     check(Math.abs(run.lastProgramStart - 0.55) < 1e-9, "Recovery backs off from the interrupted path distance");
-    check(
-      firstX(resumed) >= 0.55 - 1e-9 && firstX(resumed) <= 0.55 + 1e-9,
-      "Recovery reapproaches the backed-off path pose"
-    );
+    check(firstX(resumed) >= 0.55 - 1e-9 && firstX(resumed) <= 0.55 + 1e-9,
+      "Recovery reapproaches the backed-off path pose");
     var overlap = 0;
     for (cell in 0...1000) {
       var x = (cell + 0.5) / 1000.0;
@@ -119,16 +109,13 @@ class ProcessKitTests {
     check(Math.abs(overlap / 1000.0 - 0.05) <= 0.001, "Recovery overlaps only the configured backoff span");
     run.update(1.0);
     check(run.state == ProcessRunState.Completion, "Recovered paint pass completes");
-    check(
-      run.transitions.length == 7,
-      "Preparation, ready, active, interruption, recovery, active and completion are logged"
-    );
+    check(run.transitions.length == 7,
+      "Preparation, ready, active, interruption, recovery, active and completion are logged");
   }
 
   static function dispenseAdapt():Void {
     var device = simulatedDevice("dispense.rate");
-    var recipe = new ProcessRecipe(
-      0.05,
+    var recipe = new ProcessRecipe(0.05,
       0.2,
       0.1,
       0.01,
@@ -137,8 +124,7 @@ class ProcessKitTests {
       0.4,
       0.0,
       0.03,
-      FeedChangePolicy.Adapt
-    );
+      FeedChangePolicy.Adapt);
     var run = new ProcessRun(recipe, straightPath(), device, "dispense.rate", new MotionSession());
     run.start();
     run.update(0.0);
@@ -153,8 +139,7 @@ class ProcessKitTests {
   }
 
   static function rejectOverride():Void {
-    var recipe = new ProcessRecipe(
-      0.05,
+    var recipe = new ProcessRecipe(0.05,
       0.2,
       0.1,
       0.01,
@@ -163,8 +148,7 @@ class ProcessKitTests {
       0.4,
       0.0,
       0.03,
-      FeedChangePolicy.Reject
-    );
+      FeedChangePolicy.Reject);
     var run = new ProcessRun(recipe,
       straightPath(), simulatedDevice("reject.rate"), "reject.rate", new MotionSession());
     run.start();
@@ -172,15 +156,12 @@ class ProcessKitTests {
     run.takeProgram();
     var rejected = false;
     try run.requestFeed(0.15, 0.2) catch (_:Dynamic) rejected = true;
-    check(
-      rejected && run.state == ProcessRunState.Active,
-      "Reject refuses a feed override without changing the active run"
-    );
+    check(rejected && run.state == ProcessRunState.Active,
+      "Reject refuses a feed override without changing the active run");
   }
 
   static function pauseOverride():Void {
-    var recipe = new ProcessRecipe(
-      0.05,
+    var recipe = new ProcessRecipe(0.05,
       0.2,
       0.1,
       0.01,
@@ -189,8 +170,7 @@ class ProcessKitTests {
       0.4,
       0.0,
       0.03,
-      FeedChangePolicy.Pause
-    );
+      FeedChangePolicy.Pause);
     var run = new ProcessRun(recipe, straightPath(), simulatedDevice("pause.rate"), "pause.rate", new MotionSession());
     run.start();
     run.update(0.0);
@@ -202,10 +182,8 @@ class ProcessKitTests {
     run.takeProgram();
     run.requestFeed(0.15, 0.2);
     run.update(0.2);
-    check(
-      run.state == ProcessRunState.ControlledInterruption,
-      "Pause holds the process while feed differs from nominal"
-    );
+    check(run.state == ProcessRunState.ControlledInterruption,
+      "Pause holds the process while feed differs from nominal");
     run.requestFeed(0.1, 0.2);
     run.update(0.2);
     check(run.state == ProcessRunState.Recovery, "Pause recovers when nominal feed returns");
@@ -220,9 +198,7 @@ class ProcessKitTests {
 
   static function simulatedDevice(channel:String):ChannelProcessDevice {
     var adapter = new ChannelToolAdapter();
-    adapter.bind(channel, function(_) {
-    }
-    );
+    adapter.bind(channel, function(_) {});
     return new ChannelProcessDevice(adapter, channel, function() return Int64.ofInt(0));
   }
 

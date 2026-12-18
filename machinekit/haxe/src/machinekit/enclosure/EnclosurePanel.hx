@@ -22,12 +22,10 @@ class EnclosurePanel extends MachineComponent {
     if (!(width > 0)
       || !(height > 0) || !Math.isFinite(width + height)) throw "Enclosure panel needs finite positive dimensions";
     var panel = PanelCatalogue.require(constructionId);
-    super(
-      numberFor(new ComponentValues().setToken("construction", constructionId)
-        .setNumber("width", width).setNumber("height", height)),
+    super(numberFor(new ComponentValues().setToken("construction", constructionId)
+      .setNumber("width", width).setNumber("height", height)),
       "Enclosure infill panel",
-      MaterialLibrary.require(panel.layers[0].materialId).physical.spec
-    );
+      MaterialLibrary.require(panel.layers[0].materialId).physical.spec);
     this.width = width;
     this.height = height;
     construction = panel;
@@ -37,10 +35,8 @@ class EnclosurePanel extends MachineComponent {
       moment += mass * (cursor + layer.thicknessMm / 2);
       cursor += layer.thicknessMm;
     }
-    declareMass(
-      width * height * 1e-6 * panel.arealMassKgM2(),
-      new Vector(0, moment / panel.arealMassKgM2(), height / 2)
-    );
+    declareMass(width * height * 1e-6 * panel.arealMassKgM2(),
+      new Vector(0, moment / panel.arealMassKgM2(), height / 2));
     addFacet(machinekit.component.CollisionHullFacet.fromBoxes([[
       -width / 2,
       -thickness / 2,
@@ -57,7 +53,8 @@ class EnclosurePanel extends MachineComponent {
     if (spec != materialSpec()) throw "Select a panel construction to change its material stack";
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var t = construction.thicknessMm() / 2;
     return b.label(b.boxBetween(-width / 2, width / 2, -t, t, 0, height), "Panel");
   }
@@ -75,8 +72,7 @@ class EnclosurePanel extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.enclosure.panel",
+    return recipe.get(() -> new ComponentType("machinekit.enclosure.panel",
       [
         ComponentRecipeSupport.length("width", 600),
         ComponentRecipeSupport.length("height", 800),
@@ -86,8 +82,7 @@ class EnclosurePanel extends MachineComponent {
       false,
       false,
       null,
-      false
-    ).numbered(numberFor).procured(_ -> Make("panel cutting")));
+      false).numbered(numberFor).procured(_ -> Make("panel cutting")));
   }
   public static function numberFor(v:ComponentValues):String {
     var width = v.number("width");
@@ -102,11 +97,8 @@ class EnclosurePanel extends MachineComponent {
     return machinekit.component.PartNumbers.geometry("P", v.token("construction"), key);
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber("width", width).setNumber(
-    "height",
-    height
-  ).setToken(
-    "construction",
-    construction.id
-  );
+  override public function values():ComponentValues return new ComponentValues().setNumber("width",
+    width).setNumber("height",
+    height).setToken("construction",
+    construction.id);
 }

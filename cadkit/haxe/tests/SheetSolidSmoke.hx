@@ -20,10 +20,8 @@ class SheetSolidSmoke {
     if (!value) throw label;
   }
   static function near(actual:Float, expected:Float, label:String, tolerance:Float = 1e-6):Void {
-    check(
-      Math.isFinite(actual) && Math.abs(actual - expected) <= tolerance,
-      label + ": expected " + expected + ", got " + actual
-    );
+    check(Math.isFinite(actual) && Math.abs(actual - expected) <= tolerance,
+      label + ": expected " + expected + ", got " + actual);
   }
   public static function run():Int {
     var parts = [
@@ -87,10 +85,8 @@ class SheetSolidSmoke {
   }
   static function curvesAndNeutralMidplane():Void {
     var sheet = new Sheet(SheetDemoParts.materialA());
-    var outline = new WallOutline(
-      [Segment.arc(new Point2(0, 0), 10, 0, 2 * Math.PI)],
-      [[Segment.arc(new Point2(2, 1), 2, 0, -2 * Math.PI)]]
-    );
+    var outline = new WallOutline([Segment.arc(new Point2(0, 0), 10, 0, 2 * Math.PI)],
+      [[Segment.arc(new Point2(2, 1), 2, 0, -2 * Math.PI)]]);
     var wall = sheet.addWall(outline);
     var curved = SheetSolid.build(sheet, sheet.flat());
     near(curved.volume(), 96 * Math.PI * 1.5, "circular outline and hole volume");
@@ -119,8 +115,7 @@ class SheetSolidSmoke {
     var names = shape.elementNames(CadKit.ShapeKind.Face).copy();
     names.sort(function(a:String, b:String) {
       return Reflect.compare(a, b);
-    }
-    );
+    });
     return names.join("\n");
   }
   static function names(shape:Shape):Void {

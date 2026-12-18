@@ -64,19 +64,12 @@ class SceneContactRegistration {
       if (!Std.isOfType(target, Bool)) fail();
       {
         member:text(Reflect.field(face,
-          "member")), face:text(Reflect.field(face, "face")), target:cast target, normal:vector(Reflect.field(
-            face,
-            "normal"
-          )), centre:vector(Reflect.field(
-            face,
-            "centre"
-          )), chords:[for (edge in array(Reflect.field(
-            face,
-            "chords"
-          )))[for (point in array(edge)) vector(point)]]
+          "member")), face:text(Reflect.field(face, "face")), target:cast target, normal:vector(Reflect.field(face,
+          "normal")), centre:vector(Reflect.field(face,
+          "centre")), chords:[for (edge in array(Reflect.field(face,
+          "chords")))[for (point in array(edge)) vector(point)]]
       };
-    }
-    ];
+    }];
     return {
       frame: text(Reflect.field(raw, "frame")),
       nominal: nominal,
@@ -93,8 +86,8 @@ class SceneContactRegistration {
     for (item in value) if (!Math.isFinite(item)) return false;
     return true;
   }
-  static function square(value:Array<Float
-    >):Float return value[0] * value[0] + value[1] * value[1] + value[2] * value[2];
+  static function square(value:Array<Float>):Float return value[0] * value[0] + value[1] * value[1] + value[2]
+    * value[2];
   public static function validate(work:SceneContactWork, occurrences:Array<String>):Void {
     if (work == null || occurrences == null || occurrences.indexOf(work.frame) < 0 || work.nominal == null
       || !finiteVector(work.translation) || !finiteVector(work.rotation) || !Math.isFinite(work.measurementError)

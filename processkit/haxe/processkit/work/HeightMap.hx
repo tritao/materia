@@ -21,15 +21,13 @@ class HeightMap {
 
   final elevation:Array<Float>;
 
-  public function new(
-    frameId:String,
-    originX:Float,
-    originY:Float,
-    cellSize:Float,
-    columns:Int,
-    rows:Int,
-    ?elevation:Array<Float>
-  ) {
+  public function new(frameId:String,
+      originX:Float,
+      originY:Float,
+      cellSize:Float,
+      columns:Int,
+      rows:Int,
+      ?elevation:Array<Float>) {
     if (frameId == null || frameId.length == 0) throw "Height map requires a non-empty frame id";
     if (!Math.isFinite(originX) || !Math.isFinite(originY)) throw "Height map origin must be finite";
     if (!Math.isFinite(cellSize) || cellSize <= 0.0) throw "Height map cell size must be positive and finite";
@@ -111,7 +109,7 @@ class HeightMap {
    * vertex indices), e.g. for `EarthworkRegion` exclusions.
    */
   public static function volumeBetween(existing:HeightMap,
-    design:HeightMap, ?skipCell:(col:Int, row:Int) -> Bool):VolumeResult {
+      design:HeightMap, ?skipCell:(col:Int, row:Int) -> Bool):VolumeResult {
     ensureSameGrid(existing, design);
     var area = existing.cellSize * existing.cellSize;
     var cut = 0.0, fill = 0.0;

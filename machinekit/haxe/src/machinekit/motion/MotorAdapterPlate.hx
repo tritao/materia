@@ -15,8 +15,8 @@ import machinekit.component.MachineComponent;
  * plate from z = 0 (motor side) to its thickness, centred on the shaft at the origin.
  */
 class MotorAdapterPlate extends MachineComponent {
-  public static function models():Array<String
-    > return [for (model in HzMotionCatalog.models()) if (HzMotionCatalog.get(model).kind == "adapter") model];
+  public static function models():Array<String> return [for (model in HzMotionCatalog.models())
+    if (HzMotionCatalog.get(model).kind == "adapter") model];
 
   public final model:String;
   public final face:Float;
@@ -39,20 +39,25 @@ class MotorAdapterPlate extends MachineComponent {
     addConnector("shaftAxis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("body", Mount, AssemblyFrames.axial(0, 0, s.length));
     var half = pcd / (2 * Math.sqrt(2)), index = 1;
-    for (x in [-half, half]) for (y in [-half, half]) addConnector('motorBolt${index++}', Face, AssemblyFrames.axial(x, y, 0));
+    for (x in [-half, half]) for (y in [-half, half]) addConnector('motorBolt${index++}', Face,
+      AssemblyFrames.axial(x, y, 0));
   }
 
   /** Whether `flange` fits the plate's motor face nominally; empty when it does. */
   public function findings(flange:Null<MotorFlange>):Array<String> {
     var half = pcd / (2 * Math.sqrt(2)), spec = HzMotionCatalog.get(model);
-    var out = MotorFlanges.findings({pilot: pilot,
-      pilotDepth: spec.pilotDepth, bolts: [for (x in [-half, half]) for (y in [
+    var out = MotorFlanges.findings({
+      pilot: pilot,
+      pilotDepth: spec.pilotDepth,
+      bolts: [for (x in [-half, half]) for (y in [
         -half,
         half
       ]) {
-      x:x, y:y
-    }
-    ], thread:thread, threadDepth:spec.threadDepth}, flange);
+        x: x, y: y
+      }],
+      thread: thread,
+      threadDepth: spec.threadDepth
+    }, flange);
     // Its drawing's M5 screws pass 6.5 mm servo holes: the joint is not qualified by the interface match.
     out.push("M5 motor fasteners in 6.5 mm motor holes need washer, bearing-stress and joint qualification");
     return out;
@@ -62,32 +67,37 @@ class MotorAdapterPlate extends MachineComponent {
 
   /** Undimensioned recess depth is a visual approximation from the drawing. */
   /** The square plate with its spigot; the preview bores it, recesses the motor's pilot and taps the four bolts as one holes step. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var body = b.label(b.unionAll([b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, 0, thickness), "Plate"),
-      b.label(b.cylinderAlong(new Vector(0, 0, 0), Vector.Z(), 25, 0, thickness + 3.5), "Spigot")]), "Plate and spigot");
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var body = b.label(b.unionAll([
+      b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, 0, thickness), "Plate"),
+      b.label(b.cylinderAlong(new Vector(0, 0, 0), Vector.Z(), 25, 0, thickness + 3.5), "Spigot")
+    ]), "Plate and spigot");
     if (detail == Envelope) return body;
     var half = pcd / (2 * Math.sqrt(2));
-    var holes = [machinekit.component.MountingHoles.bore("bore", 46, thickness + 3.5),
-      machinekit.component.MountingHoles.bore("pilot", pilot, 6, false)].concat(machinekit.component.MountingHoles.tapped([for (x in [-half, half])
-        for (y in [-half, half]) {x: x, y: y}], thread, thickness));
+    var holes = [
+      machinekit.component.MountingHoles.bore("bore", 46, thickness + 3.5),
+      machinekit.component.MountingHoles.bore("pilot", pilot, 6, false)
+    ].concat(machinekit.component.MountingHoles.tapped([for (x in [
+      -half,
+      half
+    ])
+      for (y in [-half, half]) {x: x, y: y}], thread, thickness));
     return b.label(b.holes(body, holes), "Bore, pilot and bolts");
   }
 
   static final recipe = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.motion.motor-adapter-plate",
+    return recipe.get(() -> new ComponentType("machinekit.motion.motor-adapter-plate",
       [P.choice("model", models(), "KK86-80EP-adapter")],
       v -> new MotorAdapterPlate(v.token("model")),
-      true
-    ).numbered(v -> 'HZMOTION-${v.token("model").toUpperCase()}'));
+      true).numbered(v -> 'HZMOTION-${v.token("model").toUpperCase()}'));
   }
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function values():ComponentValues return new ComponentValues().setToken("model", model).setToken(
-    "material",
-    materialSpec()
-  );
+  override public function values():ComponentValues return new ComponentValues().setToken("model",
+    model).setToken("material",
+    materialSpec());
 }

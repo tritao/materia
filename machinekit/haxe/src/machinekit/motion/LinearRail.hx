@@ -25,8 +25,8 @@ class LinearRail extends MachineComponent {
   public static inline var MEASURED = "measured";
 
   /** Runs along +Z with its top (+Y) up, whatever its cut length. */
-  override public function presentationView():Null<machinekit.component.ComponentView
-    > return machinekit.component.ComponentView.lengthAlongZ();
+  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component
+    .ComponentView.lengthAlongZ();
 
   public final spec:LinearRailProfileSpec;
   public final length:Float;
@@ -43,15 +43,13 @@ class LinearRail extends MachineComponent {
     return new LinearRail(spec, length, drawing == null ? (hasMeasuredSection(spec) ? MEASURED : NOMINAL) : drawing);
   }
 
-  public static function custom(spec:LinearRailProfileSpec, length:Float):LinearRail return new LinearRail(
-    spec,
+  public static function custom(spec:LinearRailProfileSpec, length:Float):LinearRail return new LinearRail(spec,
     length,
     NOMINAL,
-    true
-  );
+    true);
 
-  public static function hasMeasuredSection(spec:LinearRailProfileSpec):Bool return HgReferenceData
-    .rails().indexOf(spec.rail) >= 0;
+  public static function hasMeasuredSection(spec:LinearRailProfileSpec):Bool return HgReferenceData.rails()
+    .indexOf(spec.rail) >= 0;
 
   function new(spec:LinearRailProfileSpec, length:Float, drawing:String, codeOnly:Bool = false) {
     if (!(length > 2 * spec.railEndMargin)) throw 'Linear rail length must exceed twice the end margin';
@@ -60,17 +58,17 @@ class LinearRail extends MachineComponent {
     if (drawing != NOMINAL && drawing != MEASURED) throw 'Unknown linear rail drawing "$drawing"';
     if (drawing == MEASURED && !hasMeasuredSection(spec)) throw 'No measured section for rail ${spec.rail}';
     var lengthText = Dimension.format(length);
-    super(
-      codeOnly ? machinekit.component.MachineComponent.customDesignation("LINEAR-RAIL", {spec:spec, length:length}) : '${spec.family}-${spec.rail}-L$lengthText',
+    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("LINEAR-RAIL",
+      {spec: spec, length: length}) : '${spec.family}-${spec.rail}-L$lengthText',
       '${spec.family} ${spec.rail} profile rail, $lengthText mm long',
       "steel",
-      codeOnly
-    );
+      codeOnly);
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    if (spec.ratings.length > 0 && spec.ratings[0].source != null && StringTools.trim(spec.ratings[0].source).length > 0)
+    if (spec.ratings.length > 0 && spec.ratings[0].source != null
+      && StringTools.trim(spec.ratings[0].source).length > 0)
       addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
-      .setToken("source", spec.ratings[0].source)));
+        .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
+        .setToken("source", spec.ratings[0].source)));
     this.spec = spec;
     this.length = length;
     this.drawing = drawing;
@@ -85,33 +83,27 @@ class LinearRail extends MachineComponent {
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     // The face the rail is bolted down by, at its start: +Y (a connector's axis) up into the rail, +Z along it.
     addConnector("base", Mount, AssemblyFrames.translation(0, -spec.railHeight, 0));
-    for (i in 0...holePositions.length) addConnector(
-      'mount${i + 1}',
+    for (i in 0...holePositions.length) addConnector('mount${i + 1}',
       Mount,
-      AssemblyFrames.alongY(0, 0, holePositions[i], 0, 1, 0)
-    );
+      AssemblyFrames.alongY(0, 0, holePositions[i], 0, 1, 0));
     // Datasheet mass per metre, centred on the section's bounding box.
     var kg = spec.railMassKgPerMetre * length / 1000, w = spec.railWidth, h = spec.railHeight;
-    declareMass(
-      kg,
+    declareMass(kg,
       new Vector(0, -h / 2, length / 2),
-      new InertiaTensor(
-        kg * (h * h + length * length) / 12,
-        0,
-        0,
-        kg * (w * w + length * length) / 12,
-        0,
-        kg * (w * w + h * h) / 12
-      )
-    );
+      new InertiaTensor(kg * (h * h + length * length) / 12,
+      0,
+      0,
+      kg * (w * w + length * length) / 12,
+      0,
+      kg * (w * w + h * h) / 12));
   }
 
   /** The rail table's counterbored mounting hole. */
-  public function mountingHole(): {
-    diameter: Float,
-    counterboreDiameter: Float,
-    counterboreDepth: Float,
-    reference: String
+  public function mountingHole():{
+    diameter:Float,
+    counterboreDiameter:Float,
+    counterboreDepth:Float,
+    reference:String
   } return {
     diameter: spec.railBore.through,
     counterboreDiameter: spec.railBore.counterbore,
@@ -119,8 +111,8 @@ class LinearRail extends MachineComponent {
     reference: LinearRailSystem.catalog().metadata(spec.designation).source
   };
 
-  public function mountingConnectors():Array<machinekit.component.Connector
-    > return [for (index in 0...holePositions.length) connector('mount${index+1}')];
+  public function mountingConnectors():Array<machinekit.component.Connector> return [for (index in 0...holePositions
+    .length) connector('mount${index+1}')];
 
   /**
 	 * The bottom face the rail is bolted down by: the counterbored holes along it, for the catalogue screw. The screw bears
@@ -130,17 +122,19 @@ class LinearRail extends MachineComponent {
     var mounting = spec.railMountScrew;
     if (mounting == null || mounting.size == null) throw "Invalid rail mounting screw";
     var bore = spec.railBore;
-    var frame = machinekit.component.BoltedFace.frameOf({x: 0, y: -spec.railHeight, z: 0}, {x: 0, y: 1, z: 0}, {x: 1, y: 0, z: 0});
+    var frame = machinekit.component.BoltedFace.frameOf({x: 0, y: -spec.railHeight, z: 0}, {x: 0, y: 1, z: 0}, {
+      x: 1,
+      y: 0,
+      z: 0
+    });
     // The face's y axis runs along -Z of the rail.
-    return [machinekit.component.BoltedFace.clamped(
-      "base",
+    return [machinekit.component.BoltedFace.clamped("base",
       frame,
       [for (z in holePositions) {x: 0.0, y: -z}],
       bore.through,
       spec.railHeight - bore.depth,
       mounting.size,
-      {diameter: bore.counterbore, depth: bore.depth}
-    )];
+      {diameter: bore.counterbore, depth: bore.depth})];
   }
 
   public function mountingThread():cadkit.threads.ThreadSpec {
@@ -154,10 +148,13 @@ class LinearRail extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** The envelope is the plain section; each drawing is drilled with the counterbored mounting holes. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    if (detail == Envelope) return ProfileRailShapes.envelope(b, spec.railWidth, -spec.railHeight, spec.railHeight, 0, length, "base", "top");
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    if (detail == Envelope) return ProfileRailShapes.envelope(b, spec.railWidth, -spec.railHeight, spec.railHeight, 0,
+      length, "base", "top");
     if (drawing == NOMINAL) return ProfileRailShapes.rail(b, spec, length, holePositions);
-    return b.label(b.holes(measuredRail(b, spec.rail, length), ProfileRailShapes.railHoles(spec, holePositions)), "Mounting holes");
+    return b.label(b.holes(measuredRail(b, spec.rail, length), ProfileRailShapes.railHoles(spec, holePositions)),
+      "Mounting holes");
   }
 
   /**
@@ -165,7 +162,8 @@ class LinearRail extends MachineComponent {
    * differ by up to 0.00000024 mm (HGR45R): each edge starts where the one before ends, so segments weld within that
    * tolerance, never across a gap.
    */
-  public static function measuredRail(b:cadkit.parametric.recording.DocumentBuilder, rail:String, length:Float):cadkit.parametric.Feature {
+  public static function measuredRail(b:cadkit.parametric.recording.DocumentBuilder, rail:String,
+      length:Float):cadkit.parametric.Feature {
     if (!Math.isFinite(length) || !(length > 0)) throw 'Rail $rail needs a finite positive length';
     var section = HgReferenceData.section(rail), first = new Vector(section[0][0], section[0][1]), current = first;
     var edges:Array<cadkit.parametric.features.ProfileFeature.ProfileEdge> = [];
@@ -183,23 +181,25 @@ class LinearRail extends MachineComponent {
     return machinekit.component.PartRecordings.evaluate(b -> measuredRail(b, rail, length));
 
   /** The arc from `start` through `middle` to `end`, about the centre of the circle through all three. */
-  static function arcThrough(start:Vector, middle:Vector, end:Vector):cadkit.parametric.features.ProfileFeature.ProfileEdge {
+  static function arcThrough(start:Vector, middle:Vector,
+      end:Vector):cadkit.parametric.features.ProfileFeature.ProfileEdge {
     var ax = start.x, ay = start.y, bx = middle.x, by = middle.y, cx = end.x, cy = end.y;
     var d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
     if (Math.abs(d) < 1e-12) return Straight(start, end);
     var a2 = ax * ax + ay * ay, b2 = bx * bx + by * by, c2 = cx * cx + cy * cy;
-    var ox = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d, oy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
+    var ox = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d,
+      oy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
     // Counter-clockwise when the end lies to the left of the line from start through middle.
     var clockwise = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) < 0;
-    return Arc(new Vector(ox, oy), Math.sqrt((ax - ox) * (ax - ox) + (ay - oy) * (ay - oy)), Math.atan2(ay - oy, ax - ox), Math.atan2(cy - oy,
+    return Arc(new Vector(ox, oy), Math.sqrt((ax - ox) * (ax - ox) + (ay - oy) * (ay - oy)),
+      Math.atan2(ay - oy, ax - ox), Math.atan2(cy - oy,
       cx - ox), clockwise);
   }
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.motion.linear-rail",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.linear-rail",
       [
         ComponentRecipeSupport.catalog("profile", LinearRailSystem.catalog(), "MGN12C"),
         ComponentRecipeSupport.length("length", 100),
@@ -208,24 +208,20 @@ class LinearRail extends MachineComponent {
       v -> new LinearRail(LinearRailSystem.catalog().get(v.token("profile")), v.number("length"), v.token("geometry")),
       false,
       false,
-      ["geometry"]
-    ).numbered(v -> {
-      var profile = v.token("profile");
-      var rail = LinearRailSystem.catalog().get(profile).rail;
-      return rail + "-" + Dimension.format(v.number("length")) + "-" + profile;
-    }).procured(_ -> Buy(null, null, null)));
+      ["geometry"]).numbered(v -> {
+        var profile = v.token("profile");
+        var rail = LinearRailSystem.catalog().get(profile).rail;
+        return rail + "-" + Dimension.format(v.number("length")) + "-" + profile;
+      }).procured(_ -> Buy(null, null, null)));
   }
 
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().setToken("profile", this.spec.designation).setNumber("length", this.length).setToken(
-      "geometry",
-      drawing
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    return new ComponentValues().setToken("profile", this.spec.designation).setNumber("length",
+      this.length).setToken("geometry",
+      drawing).setToken("material",
+      materialSpec());
   }
 
 }

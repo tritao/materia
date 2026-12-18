@@ -30,22 +30,18 @@ class WireFeeder extends MachineComponent {
   public final depositionEfficiency:Float;
   public static inline var SOLID_WIRE_EFFICIENCY:Float = 0.95;
 
-  public function new(
-    width:Float = 160,
-    length:Float = 400,
-    height:Float = 250,
-    wireDiameterMm:Float = 1.2,
-    maxSpeedMPerMin:Float = 20,
-    depositionEfficiency:Float = SOLID_WIRE_EFFICIENCY
-  ) {
+  public function new(width:Float = 160,
+      length:Float = 400,
+      height:Float = 250,
+      wireDiameterMm:Float = 1.2,
+      maxSpeedMPerMin:Float = 20,
+      depositionEfficiency:Float = SOLID_WIRE_EFFICIENCY) {
     if (!(width > 0) || !(length > 0) || !(height > 0)) throw "Wire feeder needs positive dimensions";
     if (!(wireDiameterMm > 0) || !(maxSpeedMPerMin > 0)) throw "Wire feeder needs a positive wire diameter and speed";
-    super(
-      'WIRE-FEEDER-${Dimension.format(width)}x${Dimension.format(length)}x${Dimension.format(height)}',
+    super('WIRE-FEEDER-${Dimension.format(width)}x${Dimension.format(length)}x${Dimension.format(height)}',
       "Wire feeder for robot MIG torch, 4-roll drive",
       "painted steel",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("wireDiameter", "mm", null, null, wireDiameterMm),
       machinekit.component.Procurement.ProcurementCodec.requirement("wireSpeed", "m/min", maxSpeedMPerMin),
@@ -82,7 +78,16 @@ class WireFeeder extends MachineComponent {
 
   override public function revisionFingerprint():Null<String> {
     var number = machinekit.component.ComponentNumberKey.encode;
-    var inputs = ["WireFeeder", materialSpec(), number(width), number(length), number(height), number(wireDiameterMm), number(maxSpeedMPerMin), number(depositionEfficiency)];
+    var inputs = [
+      "WireFeeder",
+      materialSpec(),
+      number(width),
+      number(length),
+      number(height),
+      number(wireDiameterMm),
+      number(maxSpeedMPerMin),
+      number(depositionEfficiency)
+    ];
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;

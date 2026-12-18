@@ -21,52 +21,37 @@ class ParallelGripperBody extends MachineComponent {
 
   public function new(spec:ParallelGripperSpec) {
     if (spec == null) throw "Parallel gripper body needs its assumed size row";
-    super(
-      'GRIPPER-${spec.size}-${spec.expectedPartWidth}',
+    super('GRIPPER-${spec.size}-${spec.expectedPartWidth}',
       "Reference pneumatic parallel-gripper housing",
-      "aluminium 6061"
-    );
+      "aluminium 6061");
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.spec = spec;
     var centre = spec.openJawCentre();
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
-    addConnector(
-      "leftGuide",
+    addConnector("leftGuide",
       Axis,
-      AssemblyFrames.alongY(-centre - spec.jawWidth / 2, 0, spec.cylinderAxisZ(), 1, 0, 0)
-    );
-    addConnector(
-      "rightGuide",
+      AssemblyFrames.alongY(-centre - spec.jawWidth / 2, 0, spec.cylinderAxisZ(), 1, 0, 0));
+    addConnector("rightGuide",
       Axis,
-      AssemblyFrames.alongY(centre - spec.jawWidth / 2, 0, spec.cylinderAxisZ(), 1, 0, 0)
-    );
+      AssemblyFrames.alongY(centre - spec.jawWidth / 2, 0, spec.cylinderAxisZ(), 1, 0, 0));
     var cylinder = spec.cylinder();
     var cylinderAxis = AssemblyFrames.compose(AssemblyFrames.turnY(Math.PI / 2.0), cylinder.connector("mount").frame);
-    addConnector(
-      "cylinderMount",
+    addConnector("cylinderMount",
       Mount,
-      AssemblyFrames.compose(AssemblyFrames.translation(spec.cylinderStartX(), 0, spec.cylinderAxisZ()), cylinderAxis)
-    );
+      AssemblyFrames.compose(AssemblyFrames.translation(spec.cylinderStartX(), 0, spec.cylinderAxisZ()), cylinderAxis));
     // Mount the valve flush on the outside -Y face, with its ports pointing away
     // from the housing. The former internal seat buried most of the valve in solid material.
-    addConnector(
-      "valveSeat",
+    addConnector("valveSeat",
       Mount,
-      AssemblyFrames.compose(
-        AssemblyFrames.translation(spec.valveSeatX(), -spec.bodyDepth / 2, spec.bodyLength * 0.25),
-        AssemblyFrames.compose(
-          {x: 0, y: 0, z: 0, qx: Math.sin(Math.PI / 4), qy: 0, qz: 0, qw: Math.cos(Math.PI / 4)},
-          AssemblyFrames.axial(0, 0, 0)
-        )
-      )
-    );
+      AssemblyFrames.compose(AssemblyFrames.translation(spec.valveSeatX(), -spec.bodyDepth / 2, spec.bodyLength * 0.25),
+      AssemblyFrames.compose({x: 0, y: 0, z: 0, qx: Math.sin(Math.PI / 4), qy: 0, qz: 0, qw: Math.cos(Math.PI / 4)},
+      AssemblyFrames.axial(0, 0, 0))));
     // Grasp planning uses tool +X for jaw travel and +Z for finger insertion.
     // The mechanism's guide axes are already body +X, with fingers along +Z.
     addConnector("tcp", Face, {x: 0, y: 0, z: spec.bodyLength + spec.fingerLength, qx: 0, qy: 0, qz: 0, qw: 1});
     addPort({name: "open", kind: Signal, role: Consumer, iface: Plug("24V-input", 2), required: false});
     addPort({name: "close", kind: Signal, role: Consumer, iface: Plug("24V-input", 2), required: false});
-    addFacet(new GripFacet(
-      spec.totalJawTravel,
+    addFacet(new GripFacet(spec.totalJawTravel,
       spec.ratedGripForce,
       "open",
       "close",
@@ -78,14 +63,12 @@ class ParallelGripperBody extends MachineComponent {
       spec.fingerLength,
       spec.fingerPadFrictionCoefficient,
       [ParallelGripper.FINGER_LEFT, ParallelGripper.FINGER_RIGHT],
-      spec.supportStep
-    ));
+      spec.supportStep));
     addFacet(CollisionHullFacet.fromBoxes(housingCollisionBoxes(spec)));
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.robotics.parallel-gripper-body",
+    return recipe.get(() -> new ComponentType("machinekit.robotics.parallel-gripper-body",
       [
         ComponentRecipeSupport.count("size", 32),
         ComponentRecipeSupport.length("expectedPartWidth", 60),
@@ -93,37 +76,24 @@ class ParallelGripperBody extends MachineComponent {
         ComponentRecipeSupport.length("openingTravel", 16),
         ComponentRecipeSupport.flag("supportStep", false)
       ],
-      v -> new ParallelGripperBody(new ParallelGripperSpec(
-        v.integer("size"),
-        v.number("expectedPartWidth"),
-        v.number("fingerLength"),
-        v.number("openingTravel"),
-        v.boolean("supportStep")
-      )),
-      true
-    ));
+      v -> new ParallelGripperBody(new ParallelGripperSpec(v.integer("size"),
+      v.number("expectedPartWidth"),
+      v.number("fingerLength"),
+      v.number("openingTravel"),
+      v.boolean("supportStep"))),
+      true));
   }
 
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     ParallelGripperBody) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setInteger("size",
-    spec.size).setNumber(
-      "expectedPartWidth",
-      spec.expectedPartWidth
-    ).setNumber(
-      "fingerLength",
-      spec.fingerLength
-    ).setNumber(
-      "openingTravel",
-      spec.openingTravel
-    ).setBoolean(
-      "supportStep",
-      spec.supportStep
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    spec.size).setNumber("expectedPartWidth",
+    spec.expectedPartWidth).setNumber("fingerLength",
+    spec.fingerLength).setNumber("openingTravel",
+    spec.openingTravel).setBoolean("supportStep",
+    spec.supportStep).setToken("material",
+    materialSpec());
 
   /** The two carriages slide through the front of the housing. Keep their full
 	 * swept envelope open in both the CAD solid and the collision pieces; one box
@@ -157,27 +127,18 @@ class ParallelGripperBody extends MachineComponent {
     // Give each boolean operand its design role before cutting. The housing's
     // broad faces split around the two reliefs; unique feature tags keep those
     // resulting names strong instead of relying on boolean input ordinals.
-    return Solids.building(
-      [
-        body,
-        Solids.named(
-          Part.box(leftMax - leftMin, notchDepth, notchHeight).translated(new Vector(
-            (leftMin + leftMax) / 2,
-            0,
-            reliefZ
-          )),
-          "left-jaw-relief"
-        ),
-        Solids.named(
-          Part.box(rightMax - rightMin, notchDepth, notchHeight).translated(new Vector(
-            (rightMin + rightMax) / 2,
-            0,
-            reliefZ
-          )),
-          "right-jaw-relief"
-        )
-      ],
-      parts -> Solids.cut(parts[0], [parts[1], parts[2]])
-    );
+    return Solids.building([
+      body,
+      Solids.named(Part.box(leftMax - leftMin, notchDepth, notchHeight).translated(new Vector((leftMin + leftMax) / 2,
+        0,
+        reliefZ)),
+        "left-jaw-relief"),
+      Solids.named(Part.box(rightMax - rightMin, notchDepth,
+        notchHeight).translated(new Vector((rightMin + rightMax) / 2,
+        0,
+        reliefZ)),
+        "right-jaw-relief")
+    ],
+      parts -> Solids.cut(parts[0], [parts[1], parts[2]]));
   }
 }

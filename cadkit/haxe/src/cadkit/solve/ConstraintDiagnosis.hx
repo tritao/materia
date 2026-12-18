@@ -47,15 +47,13 @@ class DiagnosisReport {
   /** A repair suggestion, not part of the diagnosis: owners whose removal leaves no dependency. */
   public final suggestedRemovals:Array<String>;
 
-  public function new(
-    variables:Int,
-    rank:Int,
-    subsystems:Array<DiagnosisSubsystem>,
-    dependencyGroups:Array<DependencyGroup>,
-    unsatisfied:Array<String>,
-    nearDegenerate:Bool,
-    suggestedRemovals:Array<String>
-  ) {
+  public function new(variables:Int,
+      rank:Int,
+      subsystems:Array<DiagnosisSubsystem>,
+      dependencyGroups:Array<DependencyGroup>,
+      unsatisfied:Array<String>,
+      nearDegenerate:Bool,
+      suggestedRemovals:Array<String>) {
     this.variables = variables;
     this.rank = rank;
     this.degreesOfFreedom = variables - rank;
@@ -172,26 +170,22 @@ class ConstraintDiagnosis {
       rank += result.rank;
       nearDegenerate = nearDegenerate || result.nearDegenerate;
       for (circuit in result.circuits) circuits.push(circuit);
-      subsystems.push(new DiagnosisSubsystem(
-        uniqueOwners(input.owners, component.rows),
+      subsystems.push(new DiagnosisSubsystem(uniqueOwners(input.owners, component.rows),
         component.columns.length,
-        result.rank
-      ));
+        result.rank));
     }
     subsystems.sort((a, b) -> Reflect.compare(a.owners.join(","), b.owners.join(",")));
 
     var groups = mergeCircuits(input.owners, circuits, unsatisfiedRow);
     var unsatisfied = uniqueOwners(input.owners, [for (row in 0...rows) if (unsatisfiedRow[row]) row]);
     var protectedOwners = input.protectedOwners == null ? [] : input.protectedOwners;
-    return new DiagnosisReport(
-      columns,
+    return new DiagnosisReport(columns,
       rank,
       subsystems,
       groups,
       unsatisfied,
       nearDegenerate,
-      suggestRemovals(input.owners, groups, protectedOwners)
-    );
+      suggestRemovals(input.owners, groups, protectedOwners));
   }
 
   /**
@@ -205,32 +199,28 @@ class ConstraintDiagnosis {
 		With a smaller t the sparse path can only prove clear independence
 		(pivot ≥ `INDEPENDENT_PIVOT`); anything else goes to the dense QR.
 	*/
-  public static function diagnoseSparse(
-    rows:Array<{index:Array<Int>, value:Array<Float>}>,
-    variables:Int,
-    owners:Array<String>,
-    residuals:Array<Float>,
-    ?rankTolerance:Float,
-    ?protectedOwners:Array<String>,
-    ?structure:RowStructure
-  ):DiagnosisReport {
-    if (rows.length != owners.length || rows.length != residuals
-      .length) throw 'Diagnosis has ${rows.length} rows, ${owners.length} owners and ${residuals.length} residuals';
+  public static function diagnoseSparse(rows:Array<{index:Array<Int>, value:Array<Float>}>,
+      variables:Int,
+      owners:Array<String>,
+      residuals:Array<Float>,
+      ?rankTolerance:Float,
+      ?protectedOwners:Array<String>,
+      ?structure:RowStructure):DiagnosisReport {
+    if (rows.length != owners.length || rows.length != residuals.length)
+      throw 'Diagnosis has ${rows.length} rows, ${owners.length} owners and ${residuals.length} residuals';
     var tolerance = rankTolerance == null ? DEFAULT_RANK_TOLERANCE : rankTolerance;
     var factored = sparseFactor(rows, tolerance, structure);
     if (factored != null) {
       var unsatisfiedRow = [for (row in 0...rows.length) !(Math.abs(residuals[row]) <= 1)];
       var groups = mergeCircuits(owners, factored.circuits, unsatisfiedRow);
       var unsatisfied = uniqueOwners(owners, [for (row in 0...rows.length) if (unsatisfiedRow[row]) row]);
-      return new DiagnosisReport(
-        variables,
+      return new DiagnosisReport(variables,
         rows.length - factored.circuits.length,
         sparseSubsystems(rows, owners, variables, factored.dropped),
         groups,
         unsatisfied,
         factored.nearDegenerate,
-        suggestRemovals(owners, groups, protectedOwners == null ? [] : protectedOwners)
-      );
+        suggestRemovals(owners, groups, protectedOwners == null ? [] : protectedOwners));
     }
     var dense = [for (_ in 0...rows.length * variables) 0.0];
     for (row in 0...rows.length) for (e in 0...rows[row].index.length) dense[row
@@ -257,11 +247,9 @@ class ConstraintDiagnosis {
 		fundamental circuit (the row and the kept rows its coefficients reach)
 		and which rows were dropped; null when a pivot is ambiguous.
 	*/
-  static function sparseFactor(
-    source:Array<{index:Array<Int>, value:Array<Float>}>,
-    tolerance:Float,
-    ?structure:RowStructure
-  ):Null<SparseFactor> {
+  static function sparseFactor(source:Array<{index:Array<Int>, value:Array<Float>}>,
+      tolerance:Float,
+      ?structure:RowStructure):Null<SparseFactor> {
     // Dependent at or below t², independent above `AMBIGUOUS_BAND` t² (a Gram pivot carries rounding of order
     // ε·κ², so a dependent row's can land just above t²; between the two the dense QR decides); near-degenerate
     // below (1e3 t)², as the dense flag.
@@ -362,12 +350,10 @@ class ConstraintDiagnosis {
 		entry lies in the factor's envelope, where Takahashi's equations give G⁻¹ (a selected inversion) in
 		O(rows · envelope width²): the cost of the factor, not of a solve per variable.
 	*/
-  public static function freedom(
-    rows:Array<{index:Array<Int>, value:Array<Float>}>,
-    variables:Int,
-    ?rankTolerance:Float,
-    ?structure:RowStructure
-  ):Array<Float> {
+  public static function freedom(rows:Array<{index:Array<Int>, value:Array<Float>}>,
+      variables:Int,
+      ?rankTolerance:Float,
+      ?structure:RowStructure):Array<Float> {
     var tolerance = rankTolerance == null ? DEFAULT_RANK_TOLERANCE : rankTolerance;
     if (rows.length == 0) return [for (_ in 0...variables) 1.0];
     var factored = sparseFactor(rows, Math.max(tolerance, SPARSE_TOLERANCE), structure);
@@ -417,7 +403,7 @@ class ConstraintDiagnosis {
 		k > i whose envelope reaches i, and Z_ii = 1/Δ_i² − Σ_{q>i} L̃_qi Z_qi. A dropped row is an identity row.
 	*/
   static function selectedInverse(envelope:Array<Array<Float>>,
-    first:Array<Int>, dropped:Array<Bool>):Array<Array<Float>> {
+      first:Array<Int>, dropped:Array<Bool>):Array<Array<Float>> {
     var m = envelope.length;
     var z = [for (p in 0...m)[for (_ in first[p]...p + 1) 0.0]];
     // The rows below each column inside the envelope, and L̃ there.
@@ -479,22 +465,20 @@ class ConstraintDiagnosis {
       var projected = 0.0;
       for (b in basis) projected += b[i] * b[i];
       Math.max(0, 1 - projected);
-    }
-    ];
+    }];
   }
 
   /**
 		The rows equilibrated as `factor` does (rows, columns, rows), so a variable in small units is not a
 		dependency; `scale` is each row's norm before the last normalization (0 for an empty row).
 	*/
-  static function equilibrate(source:Array<{index:Array<Int>, value:Array<Float>}>): {
-    rows: Array<{index:Array<Int>, value:Array<Float>}>,
-    scale: Array<Float>
+  static function equilibrate(source:Array<{index:Array<Int>, value:Array<Float>}>):{
+    rows:Array<{index:Array<Int>, value:Array<Float>}>,
+    scale:Array<Float>
   } {
     var rows = [for (row in source) {
-      index:row.index, value:row.value.copy()
-    }
-    ];
+      index: row.index, value: row.value.copy()
+    }];
     normalizeRows(rows);
     var columnNorm = new Map<Int, Float>();
     for (row in rows) for (e in 0...row.index.length) {
@@ -534,11 +518,10 @@ class ConstraintDiagnosis {
       var norm = Math.sqrt(sum);
       if (norm > 0) for (e in 0...row.value.length) row.value[e] /= norm;
       norm;
-    }
-    ];
+    }];
   }
 
-  static function dot(a: {index: Array<Int>, value: Array<Float>}, b: {index: Array<Int>, value: Array<Float>}):Float {
+  static function dot(a:{index:Array<Int>, value:Array<Float>}, b:{index:Array<Int>, value:Array<Float>}):Float {
     var sum = 0.0;
     for (i in 0...a.index.length) for (j in 0...b.index.length) if (a.index[i]
       == b.index[j]) sum += a.value[i] * b.value[j];
@@ -546,14 +529,12 @@ class ConstraintDiagnosis {
   }
 
   /** Subsystems as `components` finds them (shared nonzero variable or owner), from sparse rows. */
-  static function sparseSubsystems(
-    rows:Array<{index:Array<Int>, value:Array<Float>}>,
-    owners:Array<String>,
-    variables:Int,
-    dropped:Array<Bool>
-  ):Array<DiagnosisSubsystem> {
+  static function sparseSubsystems(rows:Array<{index:Array<Int>, value:Array<Float>}>,
+      owners:Array<String>,
+      variables:Int,
+      dropped:Array<Bool>):Array<DiagnosisSubsystem> {
     var m = rows.length, parent = [for (i in 0...m) i];
-    var firstRowOfColumn = [for (_ in 0...variables) - 1], firstRowOfOwner = new Map<String, Int>();
+    var firstRowOfColumn = [for (_ in 0...variables) -1], firstRowOfOwner = new Map<String, Int>();
     for (row in 0...m) {
       var seen = firstRowOfOwner.get(owners[row]);
       if (seen == null) firstRowOfOwner.set(owners[row], row);
@@ -564,7 +545,7 @@ class ConstraintDiagnosis {
         else join(parent, row, firstRowOfColumn[column]);
       }
     }
-    var slot = [for (_ in 0...m) - 1];
+    var slot = [for (_ in 0...m) -1];
     var members:Array<Array<Int>> = [], columnCounts:Array<Int> = [];
     for (row in 0...m) {
       var root = find(parent, row);
@@ -575,15 +556,11 @@ class ConstraintDiagnosis {
       }
       members[slot[root]].push(row);
     }
-    for (column in 0...variables) if (firstRowOfColumn[column] >= 0) columnCounts[slot[find(
-      parent,
-      firstRowOfColumn[column]
-    )]]++;
-    var result = [for (i in 0...members.length) new DiagnosisSubsystem(
-      uniqueOwners(owners, members[i]),
+    for (column in 0...variables) if (firstRowOfColumn[column] >= 0) columnCounts[slot[find(parent,
+      firstRowOfColumn[column])]]++;
+    var result = [for (i in 0...members.length) new DiagnosisSubsystem(uniqueOwners(owners, members[i]),
       columnCounts[i],
-      [for (row in members[i]) if (!dropped[row]) row].length
-    )];
+      [for (row in members[i]) if (!dropped[row]) row].length)];
     result.sort((a, b) -> Reflect.compare(a.owners.join(","), b.owners.join(",")));
     return result;
   }
@@ -607,15 +584,13 @@ class ConstraintDiagnosis {
     }
     // Sort by precomputed keys: joining owner lists inside the comparator dominated merging many parts.
     var subsystemKeys = [for (subsystem in subsystems) {
-      key:subsystem.owners.join(","), value:subsystem
-    }
-    ];
+      key: subsystem.owners.join(","), value: subsystem
+    }];
     subsystemKeys.sort((a, b) -> Reflect.compare(a.key, b.key));
     subsystems = [for (entry in subsystemKeys) entry.value];
     var groupKeys = [for (group in groups) {
-      key:group.owners.join(","), value:group
-    }
-    ];
+      key: group.owners.join(","), value: group
+    }];
     groupKeys.sort((a, b) -> Reflect.compare(a.key, b.key));
     groups = [for (entry in groupKeys) entry.value];
     unsatisfied.sort(Reflect.compare);
@@ -626,7 +601,7 @@ class ConstraintDiagnosis {
   /** Rows joined through shared variables and shared owners; columns no row touches are left out (free). */
   static function components(input:DiagnosisInput, rows:Int, columns:Int):Array<{rows:Array<Int>, columns:Array<Int>}> {
     var parent = [for (i in 0...rows) i];
-    var firstRowOfColumn = [for (_ in 0...columns) - 1];
+    var firstRowOfColumn = [for (_ in 0...columns) -1];
     var firstRowOfOwner = new Map<String, Int>();
     for (row in 0...rows) {
       var owner = input.owners[row];
@@ -638,7 +613,7 @@ class ConstraintDiagnosis {
       }
     }
     // Roots are row indices; `slot[root]` is the root's component in order of first appearance.
-    var slot = [for (_ in 0...rows) - 1];
+    var slot = [for (_ in 0...rows) -1];
     var result:Array<{rows:Array<Int>, columns:Array<Int>}> = [];
     for (row in 0...rows) {
       var root = find(parent, row);
@@ -657,10 +632,10 @@ class ConstraintDiagnosis {
 		Rank and fundamental circuits of one component. Works on A = Jᵀ
 		(variables × rows), so a column pivot is a constraint row.
 	*/
-  static function factor(input:DiagnosisInput, rowIds:Array<Int>, columnIds:Array<Int>, tolerance:Float): {
-    rank: Int,
-    circuits: Array<Array<Int>>,
-    nearDegenerate: Bool
+  static function factor(input:DiagnosisInput, rowIds:Array<Int>, columnIds:Array<Int>, tolerance:Float):{
+    rank:Int,
+    circuits:Array<Array<Int>>,
+    nearDegenerate:Bool
   } {
     var m = columnIds.length, n = rowIds.length;
     if (m == 0 || n == 0) return {rank: 0, circuits: [], nearDegenerate: false};
@@ -753,7 +728,7 @@ class ConstraintDiagnosis {
 
   /** Circuits sharing an owner merge; a group's deficiency is its number of circuits. */
   static function mergeCircuits(owners:Array<String>,
-    circuits:Array<Array<Int>>, unsatisfiedRow:Array<Bool>):Array<DependencyGroup> {
+      circuits:Array<Array<Int>>, unsatisfiedRow:Array<Bool>):Array<DependencyGroup> {
     var parent = [for (i in 0...circuits.length) i];
     var circuitOfOwner = new Map<String, Int>();
     for (index in 0...circuits.length) for (row in circuits[index]) {
@@ -762,7 +737,7 @@ class ConstraintDiagnosis {
       else join(parent, index, seen);
     }
     // Roots are circuit indices; `slot[root]` is the root's group in order of first appearance.
-    var slot = [for (_ in 0...circuits.length) - 1];
+    var slot = [for (_ in 0...circuits.length) -1];
     var members:Array<Array<String>> = [], counts:Array<Int> = [], satisfied:Array<Bool> = [];
     for (index in 0...circuits.length) {
       var root = find(parent, index);
@@ -782,8 +757,7 @@ class ConstraintDiagnosis {
     var groups = [for (group in 0...members.length) {
       members[group].sort(Reflect.compare);
       new DependencyGroup(members[group], counts[group], satisfied[group]);
-    }
-    ];
+    }];
     groups.sort((a, b) -> Reflect.compare(a.owners.join(","), b.owners.join(",")));
     return groups;
   }
@@ -799,7 +773,7 @@ class ConstraintDiagnosis {
 		then the one declared last, until the group's deficiency is used up.
 	*/
   static function suggestRemovals(owners:Array<String>,
-    groups:Array<DependencyGroup>, protectedOwners:Array<String>):Array<String> {
+      groups:Array<DependencyGroup>, protectedOwners:Array<String>):Array<String> {
     var rowCount = new Map<String, Int>(), lastIndex = new Map<String, Int>(), groupCount = new Map<String, Int>();
     for (index in 0...owners.length) {
       rowCount.set(owners[index], count(rowCount, owners[index]) + 1);
@@ -810,12 +784,11 @@ class ConstraintDiagnosis {
     for (group in groups) {
       var candidates = [for (owner in group.owners) if (protectedOwners.indexOf(owner) < 0
         && result.indexOf(owner) < 0) owner];
-      candidates.sort((a, b) -> {if (count(groupCount, a) != count(groupCount, b)) return count(groupCount, b) - count(
-        groupCount,
-        a
-      );
-      if (count(rowCount, a) != count(rowCount, b)) return count(rowCount, a) - count(rowCount, b);
-      return count(lastIndex, b) - count(lastIndex, a);
+      candidates.sort((a, b) -> {
+        if (count(groupCount, a) != count(groupCount, b)) return count(groupCount, b) - count(groupCount,
+          a);
+        if (count(rowCount, a) != count(rowCount, b)) return count(rowCount, a) - count(rowCount, b);
+        return count(lastIndex, b) - count(lastIndex, a);
       });
       var needed = group.deficiency;
       for (owner in group.owners) if (result.indexOf(owner) >= 0) needed -= count(rowCount, owner);

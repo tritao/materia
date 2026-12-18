@@ -51,26 +51,23 @@ class AxisServoMotor extends ServoMotor {
     var t = face.flangeThickness, w = face.face / 2;
     var front = AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
     var flange = b.label(b.holes(b.label(b.boxBetween(-w, w, -w, w, -t, 0), "Mounting flange"),
-      MountingHoles.placed(MountingHoles.clearance([for (hole in face.holes) {x: hole.x, y: -hole.y}], face.holeDiameter, t, "mount"), front)),
+      MountingHoles.placed(MountingHoles.clearance([for (hole in face.holes) {x: hole.x, y: -hole.y}],
+      face.holeDiameter, t, "mount"), front)),
       "Mounting flange holes");
     var pilot = b.label(new Outline((rating.shaftDiameter + 0.2) / 2, 0).line(face.pilotDiameter / 2, 0)
-      .line(face.pilotDiameter / 2, face.pilotHeight).line((rating.shaftDiameter + 0.2) / 2, face.pilotHeight).close().turned(b), "Pilot");
+      .line(face.pilotDiameter / 2, face.pilotHeight).line((rating.shaftDiameter + 0.2) / 2,
+      face.pilotHeight).close().turned(b), "Pilot");
     return b.label(b.unionAll([body, flange, pilot]), "Motor with mounting interface");
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.motion.axis-servo-motor",
+    return recipe.get(() -> new ComponentType("machinekit.motion.axis-servo-motor",
       [P.choice("designation", [for (row in ServoMotor.ratings()) row.designation], "GENERIC-HV-SERVO-750W")],
-      v -> new AxisServoMotor(v.token("designation"))
-    ).numbered(ServoMotor.partNumberFor).procured(ServoMotor.procurementFor).requiring(ServoMotor.requirementsFor));
+      v -> new AxisServoMotor(v.token("designation"))).numbered(ServoMotor.partNumberFor)
+      .procured(ServoMotor.procurementFor).requiring(ServoMotor.requirementsFor));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken(
-    "designation",
-    source.rating.designation
-  ).setToken(
-    "material",
-    materialSpec()
-  );
+  override public function values():ComponentValues return new ComponentValues().setToken("designation",
+    source.rating.designation).setToken("material",
+    materialSpec());
 }

@@ -26,47 +26,55 @@ class PressBrakePreview {
     if (motion == null) throw "Press preview lost its machine metadata";
     var station = press.toolLayout.stations()[0];
     var stock = cadkit.sheetmetal.SheetDemoParts.materialA();
-    var prediction = new cadkit.sheetmetal.process.AirBending().predict(
-      stock,
+    var prediction = new cadkit.sheetmetal.process.AirBending().predict(stock,
       station.processTooling(),
       Math.PI / 2,
-      100
-    );
+      100);
     var installed = geometry.stations()[0];
     var gap = installed.openTipHeight - installed.dieTopHeight;
-    motion.pressBrake = {ramJoint: "Y1",
-      depthAxis: "depth", gaugeX: "X", gaugeR: "R", topSwitch: "ram-top", fingerSwitches: [
+    motion.pressBrake = {
+      ramJoint: "Y1",
+      depthAxis: "depth",
+      gaugeX: "X",
+      gaugeR: "R",
+      topSwitch: "ram-top",
+      fingerSwitches: [
         "fingerLeft-contact",
         "fingerRight-contact"
       ],
-    // Registration fixture stays behind the tool line; deforming stock belongs to SM12.
-    steps:[{
-      gaugeXmm: 150,
-      gaugeRmm: 0,
-      clampTravelMm: gap - stock.thickness,
-      depthTravelMm: gap + prediction.depth,
-      withdrawalMm: 20
-    }], positionToleranceMm:0.05, requestTimeoutSeconds:20,
-    // Assumed simulation unloading limits, independent of real hydraulic safety feedback.
-    releaseTravelMm:0.5, releaseClosingForceN:5000};
+      // Registration fixture stays behind the tool line; deforming stock belongs to SM12.
+      steps: [{
+        gaugeXmm: 150,
+        gaugeRmm: 0,
+        clampTravelMm: gap - stock.thickness,
+        depthTravelMm: gap + prediction.depth,
+        withdrawalMm: 20
+      }],
+      positionToleranceMm: 0.05,
+      requestTimeoutSeconds: 20,
+      // Assumed simulation unloading limits, independent of real hydraulic safety feedback.
+      releaseTravelMm: 0.5,
+      releaseClosingForceN: 5000
+    };
     return SceneArtifact.encode(scene);
   }
 
   public static function presentation(press:PressBrake,
-    definition:materia.assembly.AssemblyDefinition):materia.presentation.AssemblyPresentation {
+      definition:materia.assembly.AssemblyDefinition):materia.presentation.AssemblyPresentation {
     if (definition == null) throw "Press presentation requires its assembly";
     var result = materia.presentation.Presentations.assembled(definition,
-      -1.1, 0.35, "press-brake"), datums = press.pressGeometryDatums();
+      -1.1, 0.35, "press-brake"),
+      datums = press.pressGeometryDatums();
     var tools:Array<materia.presentation.AssemblyPresentation.PartSelector> = [];
     for (station in datums.tools) {
       tools.push({occurrence: station.punch, subtree: false});
       tools.push({occurrence: station.die, subtree: false});
     }
-    result.views.push(new PresentationView("tooling", "Installed tooling", Frame(tools, -1.4, 0.2, 1.5), [], [], 0, Generated("press-brake")));
+    result.views.push(new PresentationView("tooling", "Installed tooling", Frame(tools, -1.4, 0.2, 1.5), [], [], 0,
+      Generated("press-brake")));
     result.views.push(new PresentationView("backgauge", "Backgauge registration", Frame([for (id in datums.fingers) {
-      occurrence:id, subtree:false
-    }
-    ], 1.1, 0.35, 1.5), [], [], 0, Generated("press-brake")));
+      occurrence: id, subtree: false
+    }], 1.1, 0.35, 1.5), [], [], 0, Generated("press-brake")));
     result.procedures = [{
       id: "setup-review",
       label: "Review the installed setup",

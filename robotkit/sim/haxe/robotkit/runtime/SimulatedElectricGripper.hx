@@ -17,17 +17,15 @@ class SimulatedElectricGripper implements SimulationStepObserver {
   final observer:Int;
   public var closed(default, null) = false;
   public var stopped(default, null) = false;
-  public function new(
-    simulation:Simulation,
-    robot:Int,
-    joint:Int,
-    jaws:Array<Int>,
-    openPosition:Float,
-    graspPosition:Float,
-    effort:Float,
-    maxSpeed:Float = 0.005,
-    ?initialPosition:Float
-  ) {
+  public function new(simulation:Simulation,
+      robot:Int,
+      joint:Int,
+      jaws:Array<Int>,
+      openPosition:Float,
+      graspPosition:Float,
+      effort:Float,
+      maxSpeed:Float = 0.005,
+      ?initialPosition:Float) {
     if (simulation == null || joint < 0
       || jaws.length != 2 || jaws[0] == jaws[1] || !Math.isFinite(openPosition) || !Math.isFinite(graspPosition)
       || openPosition == graspPosition || !Math.isFinite(effort) || effort <= 0 || !Math.isFinite(maxSpeed)
@@ -53,10 +51,8 @@ class SimulatedElectricGripper implements SimulationStepObserver {
   /** Position an empty gripper without claiming a grasp. */
   public function position(target:Float):Void {
     if (stopped) throw "Electric gripper is stopped";
-    if (!Math.isFinite(target) || target < Math.min(openPosition, graspPosition) || target > Math.max(
-      openPosition,
-      graspPosition
-    )) throw "Invalid empty-gripper position";
+    if (!Math.isFinite(target) || target < Math.min(openPosition, graspPosition) || target > Math.max(openPosition,
+      graspPosition)) throw "Invalid empty-gripper position";
     closed = false;
     desired = target;
     simulation.driveProcessJoint(robot, joint, commanded, 0, effort);
@@ -67,21 +63,17 @@ class SimulatedElectricGripper implements SimulationStepObserver {
     desired = commanded;
   }
   public function afterSimulationStep(sourceTimestampNs:haxe.Int64):Void {
-    var dt = lastTime == null ? simulation.fixedTimestepSeconds : haxe.Int64.toFloat(haxe.Int64.sub(
-      sourceTimestampNs,
-      cast lastTime
-    )) * 1e-9;
+    var dt = lastTime == null ? simulation.fixedTimestepSeconds : haxe.Int64.toFloat(haxe.Int64.sub(sourceTimestampNs,
+      cast lastTime)) * 1e-9;
     lastTime = sourceTimestampNs;
     if (stopped || !(dt > 0) || desired == commanded) return;
     var delta = desired - commanded, step = Math.min(Math.abs(delta), maxSpeed * dt);
     commanded += delta < 0 ? -step : step;
-    simulation.driveProcessJoint(
-      robot,
+    simulation.driveProcessJoint(robot,
       joint,
       commanded,
       step == Math.abs(delta) ? 0 : delta < 0 ? -maxSpeed : maxSpeed,
-      effort
-    );
+      effort);
   }
   /** Command-ramp completion is an admission condition, never evidence of possession. */
   public function commandComplete():Bool return commanded == desired;

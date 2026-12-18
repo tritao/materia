@@ -61,8 +61,9 @@ class CoreXyPlotterChecks {
   ];
 
   public static function run():Void {
-    PosedParts.scope(posed -> {clearance = posed;
-    runChecks();
+    PosedParts.scope(posed -> {
+      clearance = posed;
+      runChecks();
     });
   }
 
@@ -101,16 +102,13 @@ class CoreXyPlotterChecks {
           pulley + "-turn" == coupling.target;
         default:
           false;
-      }
-      ) throw 'coupling ${coupling.id} should be the belt drive of its pulley';
+      }) throw 'coupling ${coupling.id} should be the belt drive of its pulley';
       near(Math.abs(coupling.ratio), 1 / radius, '${coupling.id} turns one pitch radius per radian', 1e-12);
     }
     // Only the motors' pulleys have two leaders.
     var leaders = new Map<String, Int>();
-    for (coupling in couplings) leaders.set(
-      coupling.target,
-      (leaders.exists(coupling.target) ? leaders.get(coupling.target) : 0) + 1
-    );
+    for (coupling in couplings) leaders.set(coupling.target,
+      (leaders.exists(coupling.target) ? leaders.get(coupling.target) : 0) + 1);
     for (term in TERMS) {
       var count = leaders.get(term.id + "-turn");
       var wanted = (term.x != 0 ? 1 : 0) + (term.y != 0 ? 1 : 0);
@@ -132,20 +130,16 @@ class CoreXyPlotterChecks {
       near(tip.x, at[0], '$label, x', 1e-6);
       near(tip.y - at[1], -13, '$label, y (the pen sits 13 mm in front of the middle line of the gantry)', 1e-6);
       near(tip.z, CoreXyPlotter.PEN_BASE, '$label, height', 1e-6);
-      for (term in TERMS) near(
-        state.joint(term.id + "-turn"),
+      for (term in TERMS) near(state.joint(term.id + "-turn"),
         (term.x * at[0] + term.y * at[1]) / radius,
         '$label: ${term.id}',
-        1e-9
-      );
+        1e-9);
       near(state.joint("pulleyA-turn"), (at[0] - at[1]) / radius, '$label: motor A', 1e-9);
       near(state.joint("pulleyB-turn"), (at[0] + at[1]) / radius, '$label: motor B', 1e-9);
-      near(
-        state.worldPose("base").x + state.worldPose("base").y + state.worldPose("base").z,
+      near(state.worldPose("base").x + state.worldPose("base").y + state.worldPose("base").z,
         baseSum,
         "the base stays put",
-        1e-9
-      );
+        1e-9);
     }
     state.setJoint("x", 0);
     state.setJoint("y", 0);
@@ -160,12 +154,10 @@ class CoreXyPlotterChecks {
     state.forwardKinematics();
     near(state.joint("pulleyA-turn"), a, "motor A turned alone, motor A", 1e-9);
     near(state.joint("pulleyB-turn"), 0, "motor A turned alone leaves motor B still", 1e-9);
-    near(
-      state.worldConnector("pen", "tip").x - home.x,
+    near(state.worldConnector("pen", "tip").x - home.x,
       -(state.worldConnector("pen", "tip").y - home.y),
       "so the head moves along a diagonal",
-      1e-9
-    );
+      1e-9);
 
     // The belts' geometry: a belt is as long as it was while the gantry moves (the strands that
     // shorten make up for those that lengthen), whole teeth, and the strand clamped to the
@@ -199,12 +191,10 @@ class CoreXyPlotterChecks {
         state.setJoint("x", at[0]);
         state.setJoint("y", at[1]);
         state.forwardKinematics();
-        near(
-          state.joint("pulley" + letter + "-turn"),
+        near(state.joint("pulley" + letter + "-turn"),
           turn,
           'belt $letter: motor pulley follows the belt feed at ${at.join(", ")}',
-          1e-9
-        );
+          1e-9);
       }
     }
 
@@ -245,10 +235,8 @@ class CoreXyPlotterChecks {
     }
     // The carriage's blocks stay on their rails and each axis has room past its travel.
     for (pair in [["railYLeft", "blockYLeft"], ["railX", "blockX"]]) {
-      var rail = [for (entry in plotter.components()) if (entry.id == pair[0]) cast(
-        entry.component,
-        machinekit.motion.LinearRail
-      )][0];
+      var rail = [for (entry in plotter.components()) if (entry.id == pair[0]) cast(entry.component,
+        machinekit.motion.LinearRail)][0];
       var reach = rail.spec.railEndMargin + rail.spec.blockLength / 2;
       for (at in [[35.0, 35], [-35.0, -35]]) {
         state.setJoint("x", at[0]);
@@ -266,12 +254,10 @@ class CoreXyPlotterChecks {
     // At home each belt is clamped by the carriage's pad on exactly its one strand, and clear of everything else.
     var clamp = 24.0 * 1.38 * CoreXyPlotter.BELT_WIDTH;
     for (letter in ["A", "B"]) {
-      near(
-        overlap(plotter, state, [0, 0], "belt" + letter, "clamp"),
+      near(overlap(plotter, state, [0, 0], "belt" + letter, "clamp"),
         clamp,
         'the clamp holds belt $letter\'s one strand',
-        0.5
-      );
+        0.5);
       for (other in [
         "base",
         "motorA",
@@ -287,13 +273,11 @@ class CoreXyPlotterChecks {
         "idlerAEndPin",
         "idlerBStartPin",
         "idlerBEndPin"
-      ]) if (overlap(
-        plotter,
+      ]) if (overlap(plotter,
         state,
         [0, 0],
         "belt" + letter,
-        other
-      ) > 1e-3) throw 'belt $letter runs through $other';
+        other) > 1e-3) throw 'belt $letter runs through $other';
     }
     var mass = plotter.massProperties().mass;
     Sys.println('corexy plotter: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
@@ -308,32 +292,26 @@ class CoreXyPlotterChecks {
   /** Belt `letter`'s loop with the gantry's idlers at `y`, the frame's where they are. */
   static function loopAt(plotter:CoreXyPlotter, letter:String, y:Float):TimingBelt {
     var wraps = beltOf(plotter, "belt" + letter).wraps();
-    for (index in 0...2) wraps[index] = new BeltWrap(
-      wraps[index].x,
+    for (index in 0...2) wraps[index] = new BeltWrap(wraps[index].x,
       wraps[index].y + y,
       wraps[index].radius,
-      wraps[index].side
-    );
+      wraps[index].side);
     return new TimingBelt(GT2, CoreXyPlotter.BELT_WIDTH, wraps);
   }
 
   /** No member of `moving` intersects a member of `others` at the pen's position `at`. */
-  static function checkClear(
-    plotter:CoreXyPlotter,
-    state:AssemblyState,
-    at:Array<Float>,
-    moving:Array<String>,
-    others:Array<String>
-  ):Void {
+  static function checkClear(plotter:CoreXyPlotter,
+      state:AssemblyState,
+      at:Array<Float>,
+      moving:Array<String>,
+      others:Array<String>):Void {
     moveTo(state, at);
-    clearance.checkClear(
-      plotter,
+    clearance.checkClear(plotter,
       state,
       "CoreXY plotter",
       moving,
       others,
-      (a, b, volume) -> '$a collides with $b at ${at.join(", ")}: ${Math.round(volume)} mm³'
-    );
+      (a, b, volume) -> '$a collides with $b at ${at.join(", ")}: ${Math.round(volume)} mm³');
   }
 
   static function moveTo(state:AssemblyState, at:Array<Float>):Void {

@@ -20,22 +20,18 @@ class SimShape {
     this.pieceCounts = pieceCounts == null ? [] : pieceCounts.copy();
   }
 
-  public static function box(halfX:Float, halfY:Float, halfZ:Float):SimShape return new SimShape(
-    ShapeType.Box,
+  public static function box(halfX:Float, halfY:Float, halfZ:Float):SimShape return new SimShape(ShapeType.Box,
     halfX,
     halfY,
-    halfZ
-  );
+    halfZ);
 
   public static function sphere(radius:Float):SimShape return new SimShape(ShapeType.Sphere, radius, 0.0, 0.0);
 
   /** A solid cylinder along local +Z, of full height `height`. */
-  public static function cylinder(radius:Float, height:Float):SimShape return new SimShape(
-    ShapeType.Cylinder,
+  public static function cylinder(radius:Float, height:Float):SimShape return new SimShape(ShapeType.Cylinder,
     radius,
     height,
-    0.0
-  );
+    0.0);
 
   /**
      * An infinite plane through the object's origin facing its local +Z, such
@@ -44,12 +40,10 @@ class SimShape {
   public static function plane():SimShape return new SimShape(ShapeType.Plane, 0.0, 0.0, 1.0);
 
   /** A capsule along local +Z; length is between its hemisphere centres. */
-  public static function capsule(radius:Float, length:Float):SimShape return new SimShape(
-    ShapeType.Capsule,
+  public static function capsule(radius:Float, length:Float):SimShape return new SimShape(ShapeType.Capsule,
     radius,
     length,
-    0.0
-  );
+    0.0);
 
   /** Hull coordinates are XYZ triples in metres, in the object's local frame. */
   public static function convex(vertices:Array<Float>):SimShape {

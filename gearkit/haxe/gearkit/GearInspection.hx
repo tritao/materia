@@ -17,16 +17,14 @@ class GearInspection {
   public final axialEnd:Float;
   public final profileCutoff:Float;
   public final helixCutoff:Float;
-  public function new(
-    s:GearSpec,
-    controlRadius:Float,
-    ?measurementRadius:Float,
-    ?pitchZ:Float,
-    ?profileZ:Float,
-    ?tipFormRadius:Float,
-    ?profileCutoff:Float,
-    ?helixCutoff:Float
-  ) {
+  public function new(s:GearSpec,
+      controlRadius:Float,
+      ?measurementRadius:Float,
+      ?pitchZ:Float,
+      ?profileZ:Float,
+      ?tipFormRadius:Float,
+      ?profileCutoff:Float,
+      ?helixCutoff:Float) {
     spec = s;
     var p = s.profile();
     this.controlRadius = controlRadius;

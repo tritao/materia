@@ -32,13 +32,11 @@ class FacilityFetchJob {
    * Without a `placePoint` the part is set down at the middle of the station's surface, resting on it: the point
    * is the surface's top plus half the part's height, so the facility must describe both.
    */
-  public function deliver(
-    stationId:String,
-    ?placePoint:Array<Float>,
-    ?rackSurface:HumanTargetBox,
-    ?stationSurface:HumanTargetBox,
-    ?part:HumanTargetBox
-  ):HumanJob {
+  public function deliver(stationId:String,
+      ?placePoint:Array<Float>,
+      ?rackSurface:HumanTargetBox,
+      ?stationSurface:HumanTargetBox,
+      ?part:HumanTargetBox):HumanJob {
     var slot = targets.rackSlotPoint(rackId, slotId);
     if (rackSurface == null) rackSurface = targets.surfaceBox(rackId);
     if (stationSurface == null) stationSurface = targets.surfaceBox(stationId);
@@ -57,27 +55,17 @@ class FacilityFetchJob {
     var path = FacilityWalk.routeFromFacilityRoute(route);
     var station = path[path.length - 1];
     // After placing, step back to the station so the hands leave the part.
-    return new HumanJob().add(new ApproachFor(slot, ArmR, 1.0, false, null, rackSurface)).add(new Pick(
-      slot,
+    return new HumanJob().add(new ApproachFor(slot, ArmR, 1.0, false, null, rackSurface)).add(new Pick(slot,
       [ArmR],
       0.35,
-      part
-    )).add(WalkTo.along(
-      path,
-      route.maximumSpeedMetersPerSecond
-    )).add(new ApproachFor(
-      placePoint,
+      part)).add(WalkTo.along(path,
+      route.maximumSpeedMetersPerSecond)).add(new ApproachFor(placePoint,
       ArmR,
       1.0,
       false,
       null,
-      stationSurface
-    )).add(new Place(
-      placePoint,
-      [ArmR]
-    )).add(new WalkTo(
-      station,
-      route.maximumSpeedMetersPerSecond
-    )).add(new ReleaseLimb(ArmR));
+      stationSurface)).add(new Place(placePoint,
+      [ArmR])).add(new WalkTo(station,
+      route.maximumSpeedMetersPerSecond)).add(new ReleaseLimb(ArmR));
   }
 }

@@ -51,7 +51,7 @@ class PrintingStock {
   final meshes:StockMeshes;
   final filamentArea:Float;
   /** The feature a G-code line is printed as, as the program labels it. */
-  final featureOfLine:Int -> Null<PrintFeature>;
+  final featureOfLine:Int->Null<PrintFeature>;
   final tools = new Map<String, Tool>();
   var nextTool = 1;
   var last:Null<Point3> = null;
@@ -75,15 +75,13 @@ class PrintingStock {
 	 * `minimum` and `maximum` bound what can be laid in the part's frame and `center` is the part's preview centre,
 	 * in metres. `spacing` is the stock's ray spacing; `filamentDiameter` is the filament's, in metres.
 	 */
-  public function new(
-    minimum:Array<Float>,
-    maximum:Array<Float>,
-    center:Array<Float>,
-    spacing:Float,
-    filamentDiameter:Float,
-    meltLag:Float,
-    featureOfLine:Int -> Null<PrintFeature>
-  ) {
+  public function new(minimum:Array<Float>,
+      maximum:Array<Float>,
+      center:Array<Float>,
+      spacing:Float,
+      filamentDiameter:Float,
+      meltLag:Float,
+      featureOfLine:Int->Null<PrintFeature>) {
     this.filamentArea = toolpathkit.path.BeadSection.filamentArea(filamentDiameter);
     this.meltLag = meltLag;
     this.featureOfLine = featureOfLine;
@@ -124,7 +122,7 @@ class PrintingStock {
 	 * widened by `MIN_ASPECT`. Returns its width and height. Beads laid side by side at the pitch the slicer keeps
 	 * (area / height) tile a solid layer with no gaps; a bead squashed into the layer is what the nozzle lays.
 	 */
-  public static function section(area:Float, height:Float): {width: Float, height: Float} {
+  public static function section(area:Float, height:Float):{width:Float, height:Float} {
     if (area >= height * height * MIN_ASPECT) return {width: area / height, height: height};
     var side = Math.sqrt(area);
     return {width: side * MIN_ASPECT, height: side};
@@ -215,14 +213,12 @@ class PrintingStock {
   function blob(at:Point3, volume:Float, height:Float, opIndex:Int, provenance:Provenance):Void {
     if (volume < 1e-15) return;
     var radius = Math.sqrt(volume / (Math.PI * height));
-    var added = lay(
-      at,
+    var added = lay(at,
       new Point3(at.x + STILL / 2.0, at.y, at.z),
       Math.max(2.0 * radius, height + 2.0 * QUANTUM),
       height,
       opIndex,
-      provenance
-    );
+      provenance);
     shortfall = Math.max(-LIMIT, Math.min(LIMIT, shortfall + volume - added));
   }
 
@@ -231,13 +227,11 @@ class PrintingStock {
     // The bead lies below the tip: the tip is the top of the layer it is laying.
     var start = new Point3(from.x - center[0], from.y - center[1], from.z - height - center[2]);
     var end = new Point3(to.x - center[0], to.y - center[1], to.z - height - center[2]);
-    var added = stock.add([new CutMove(
-      tool,
+    var added = stock.add([new CutMove(tool,
       CutMotion.Path(PathGeometry.Line(start, end)),
       MoveKind.Cut,
       opIndex,
-      provenance
-    )]);
+      provenance)]);
     deposited += added[0];
     beads++;
     meshes.markChanged();

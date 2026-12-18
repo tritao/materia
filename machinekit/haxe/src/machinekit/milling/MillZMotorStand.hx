@@ -24,38 +24,38 @@ class MillZMotorStand extends MachineComponent {
     P.length("boltPitch", 40)
   ];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.milling.z-motor-stand",
+    return recipe.get(() -> new ComponentType("machinekit.milling.z-motor-stand",
       parameters(),
-      v -> new MillZMotorStand(v)
-    ).numbered(_ -> "MILL-Z-MOTOR-STAND"));
+      v -> new MillZMotorStand(v)).numbered(_ -> "MILL-Z-MOTOR-STAND"));
   }
   public function new(?values:ComponentValues) {
     var v = P.resolve(parameters(), values);
     if (v.number("height") <= v.number("plate") || v.number("plate") <= 0 || v.number("leg") <= 0
-      || v.number("width") - 2 * v.number("leg") <= v.number("shaftBore") || v.number("boltPitch") + 12 >= Math.min(
-        v.number("width"),
-        v.number("depth")
-      ) || v.number("boltPitch")
+      || v.number("width") - 2 * v.number("leg") <= v.number("shaftBore")
+      || v.number("boltPitch") + 12 >= Math.min(v.number("width"),
+      v.number("depth")) || v.number("boltPitch")
       <= v.number("shaftBore") + 8) throw "Motor stand cannot fit its shaft and mounting holes";
-    super(
-      "MILL-Z-MOTOR-STAND",
+    super("MILL-Z-MOTOR-STAND",
       "Open steel Z motor and brake stand",
       v.get("material") == null ? "steel" : v.token("material"),
       false,
-      v
-    );
+      v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("motor", Mount, AssemblyFrames.axial(0, 0, v.number("height")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var w = parameterNumber("width"), d = parameterNumber("depth"), h = parameterNumber("height"), t = parameterNumber("plate");
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var w = parameterNumber("width"),
+      d = parameterNumber("depth"),
+      h = parameterNumber("height"),
+      t = parameterNumber("plate");
     var leg = parameterNumber("leg"), anchored = values().boolean("anchored"), up = Vector.Z();
     function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
       return b.cylinderAlong(new Vector(x, y, 0), up, r, z0, z1);
-    var pieces:Array<cadkit.parametric.Feature> = [b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, h - t, h), "Plate")];
+    var pieces:Array<cadkit.parametric.Feature> = [b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, h - t, h),
+      "Plate")];
     for (k => side in [-1, 1]) {
       var x = side * (w - leg) / 2;
       pieces.push(b.label(b.boxBetween(x - leg / 2, x + leg / 2, -d / 2, d / 2, 0, h - t), 'Leg ${k + 1}'));

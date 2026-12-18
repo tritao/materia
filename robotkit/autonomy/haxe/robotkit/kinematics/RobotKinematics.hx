@@ -26,12 +26,10 @@ class RobotKinematics {
     var bodies = new Map<String, Int>();
     for (link in robot.links) if (link != null) bodies.set(link.id, builder.addBody(link.id));
     for (joint in robot.joints) if (joint != null) addJoint(builder, joint, bodies);
-    for (coupling in robot.couplings) builder.couple(
-      coupling.follower,
+    for (coupling in robot.couplings) builder.couple(coupling.follower,
       coupling.leader,
       coupling.ratio,
-      coupling.offset
-    );
+      coupling.offset);
     addFrames(builder, robot, bodies);
     return builder.build();
   }
@@ -50,10 +48,9 @@ class RobotKinematics {
     return new Transform(t.x, t.y, t.z, r.x, r.y, r.z, r.w);
   }
 
-  public static function toTransform3(value:Transform):Transform3 return new Transform3(
-    new Vec3(value.x, value.y, value.z),
-    new Quat(value.qx, value.qy, value.qz, value.qw)
-  );
+  public static function toTransform3(value:Transform):Transform3 return new Transform3(new Vec3(value.x, value.y,
+    value.z),
+    new Quat(value.qx, value.qy, value.qz, value.qw));
 
   static function addJoint(builder:KinematicModelBuilder, joint:Joint, bodies:Map<String, Int>):Void {
     var parent = joint.parent == null ? null : bodies.get(joint.parent.id);
@@ -70,8 +67,7 @@ class RobotKinematics {
         var continuous = joint.type == JointType.Continuous;
         // `lower >= upper` is the model's convention for an unbounded joint (see JointGroup).
         var limited = !continuous && joint.limits != null && joint.limits.lower < joint.limits.upper;
-        builder.addJoint(
-          joint.id,
+        builder.addJoint(joint.id,
           kind,
           parent,
           child,
@@ -81,8 +77,7 @@ class RobotKinematics {
           limited ? joint.limits.lower : null,
           limited ? joint.limits.upper : null,
           0.0,
-          continuous
-        );
+          continuous);
       case other:
         throw 'Joint "${joint.id}" has unsupported kinematic chain type "$other"';
     }
@@ -97,10 +92,8 @@ class RobotKinematics {
 
   /** Same arithmetic as `Transform3.fromArrays`, whose `Quat` normalizes its input. */
   static function transform(position:Array<Float>,
-    rotation:Array<Float>):Transform return toTransform(Transform3.fromArrays(
-      position,
-      rotation
-    ));
+      rotation:Array<Float>):Transform return toTransform(Transform3.fromArrays(position,
+    rotation));
 
   static function unitAxis(joint:Joint):Vector3 {
     if (joint.axis == null || joint.axis.length != 3) throw 'Joint "${joint.id}" has an invalid motion axis';

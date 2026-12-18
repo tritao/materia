@@ -39,13 +39,10 @@ struct PresentationCursor implements Equatable {
 }
 typedef PresentationFrame = {
   var view:String;
-  var poses:Map<String,
-  AssemblyFrame>;
-  var visibility:Map<String,
-  VisibilityMode>;
+  var poses:Map<String, AssemblyFrame>;
+  var visibility:Map<String, VisibilityMode>;
   var highlight:Array<String>;
-  var jointOverrides:Map<String,
-  Float>;
+  var jointOverrides:Map<String, Float>;
   var sections:Array<SectionPlane>;
   var camera:ViewCamera;
   var activeStep:Null<ProcedureStep>;
@@ -65,21 +62,19 @@ class PresentationEvaluator {
     case Checked(_, status, saved, _):
       saved != fingerprint ? "Stale" : status == Failed ? "Failed" : "Checked";
   }
-  public static function evaluate(
-    definition:AssemblyDefinition,
-    solved:Map<String, AssemblyFrame>,
-    value:AssemblyPresentation,
-    cursor:PresentationCursor,
-    fingerprint:String,
-    playing:Bool = false
-  ):PresentationFrame {
+  public static function evaluate(definition:AssemblyDefinition,
+      solved:Map<String, AssemblyFrame>,
+      value:AssemblyPresentation,
+      cursor:PresentationCursor,
+      fingerprint:String,
+      playing:Bool = false):PresentationFrame {
     PresentationCodec.validate(definition, value);
     return evaluateValidated(definition, solved, value, cursor, fingerprint, playing);
   }
 
   @:allow(materia.presentation.CompiledPresentation)
   static function evaluateValidated(definition:AssemblyDefinition, solved:Map<String, AssemblyFrame>,
-    value:AssemblyPresentation, cursor:PresentationCursor, fingerprint:String, playing:Bool):PresentationFrame {
+      value:AssemblyPresentation, cursor:PresentationCursor, fingerprint:String, playing:Bool):PresentationFrame {
     var flat = AssemblyDefinitionFlattener.flattenView(definition);
     if (cursor == null
       || !Math.isFinite(cursor.explode) || cursor.explode < 0 || cursor.explode > 1 || !Math.isFinite(cursor.progress)
@@ -117,10 +112,8 @@ class PresentationEvaluator {
       result.poses.set(part.id, AssemblyFrames.compose(AssemblyFrames.identity(), pose));
       result.visibility.set(part.id, Shown);
     }
-    for (rule in view.visibility) for (id in PresentationCodec.resolve(flat, rule.select)) result.visibility.set(
-      id,
-      rule.mode
-    );
+    for (rule in view.visibility) for (id in PresentationCodec.resolve(flat, rule.select)) result.visibility.set(id,
+      rule.mode);
     // Flattened solves omit subassembly nodes. Recover each scope from an internal root's
     // solved pose and its authored placement within that scope. Supplied scope poses take precedence.
     var scopePoses = new Map<String, AssemblyFrame>();
@@ -130,21 +123,18 @@ class PresentationEvaluator {
     }
     var library = new Map<String, materia.assembly.AssemblyDefinition.AssemblySubdefinition>();
     if (definition.assemblies != null) for (entry in definition.assemblies) library.set(entry.id, entry);
-    function scopes(
-      members:Array<materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence>,
-      prefix:String,
-      authored:AssemblyFrame
-    ):Void {
+    function scopes(members:Array<materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence>,
+        prefix:String,
+        authored:AssemblyFrame):Void {
       for (member in members) if (member.assembly != null) {
         var id = prefix + member.id;
         var initial = AssemblyFrames.compose(authored, member.initialPose);
         if (!scopePoses.exists(id)) {
           for (leaf in flat.occurrences) if (StringTools.startsWith(leaf.id, id + "/")) {
             var internalChild = false;
-            for (joint in flat.joints) if (joint.role == "tree" && joint.child == leaf.id && StringTools.startsWith(
-              joint.parent,
-              id + "/"
-            )) internalChild = true;
+            for (joint in flat.joints) if (joint.role == "tree" && joint.child == leaf.id
+              && StringTools.startsWith(joint.parent,
+              id + "/")) internalChild = true;
             if (internalChild) continue;
             var pose = solved.get(leaf.id);
             if (pose != null) {
@@ -169,12 +159,18 @@ class PresentationEvaluator {
         if (slash >= 0) parent = select.occurrence.substr(0, slash);
       }
       var rotation = parent == null ? null : scopePoses.get(parent);
-      var delta = rotation == null ? direction : AssemblyFrames.transformPoint(
-        {x : 0, y : 0, z : 0, qx : rotation.qx, qy : rotation.qy, qz : rotation.qz, qw : rotation.qw},
+      var delta = rotation == null ? direction : AssemblyFrames.transformPoint({
+        x: 0,
+        y: 0,
+        z: 0,
+        qx: rotation.qx,
+        qy: rotation.qy,
+        qz: rotation.qz,
+        qw: rotation.qw
+      },
         direction.x,
         direction.y,
-        direction.z
-      );
+        direction.z);
       for (id in PresentationCodec.resolve(flat, select)) {
         var pose = result.poses.get(id);
         if (pose == null) throw "Missing display pose";
@@ -186,28 +182,20 @@ class PresentationEvaluator {
     if (!playing) {
       var stages = 1;
       for (offset in value.explode) stages = Std.int(Math.max(stages, offset.stage));
-      for (offset in value.explode) move(
-        offset.select,
+      for (offset in value.explode) move(offset.select,
         offset.direction,
-        offset.distance * Math.max(0, Math.min(1, cursor.explode * stages - offset.stage + 1))
-      );
+        offset.distance * Math.max(0, Math.min(1, cursor.explode * stages - offset.stage + 1)));
       if (procedure != null) {
         var removed = new Map<String, PresentationMotion>();
-        if (procedure.start == Disassembled) for (step in procedure
-          .steps) for (member in StepMotions.members(step.action)) for (id in PresentationCodec.resolve(
-            flat,
-            member.select
-          )) removed.set(
-            id,
-            member.motion
-          );
+        if (procedure.start == Disassembled) for (step in procedure.steps)
+          for (member in StepMotions.members(step.action)) for (id in PresentationCodec.resolve(flat,
+          member.select)) removed.set(id,
+          member.motion);
         for (index in 0...cursor.step) {
           var action = procedure.steps[index].action;
-          if (!StepMotions
-            .failed(action)) for (member in StepMotions.members(action)) for (id in PresentationCodec.resolve(
-              flat,
-              member.select
-            )) {
+          if (!StepMotions.failed(action)) for (member in StepMotions.members(action))
+            for (id in PresentationCodec.resolve(flat,
+            member.select)) {
             if (StepMotions.installing(action)) removed.remove(id);
             else removed.set(id, member.motion);
           }
@@ -244,12 +232,10 @@ class PresentationEvaluator {
       var pose = plane.occurrence == null ? AssemblyFrames.identity() : result.poses.get(plane.occurrence);
       if (pose == null) throw "Missing section frame";
       var point = AssemblyFrames.transformPoint(pose, plane.point.x, plane.point.y, plane.point.z);
-      var normal = AssemblyFrames.transformPoint(
-        {x: 0, y: 0, z: 0, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw},
+      var normal = AssemblyFrames.transformPoint({x: 0, y: 0, z: 0, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw},
         plane.normal.x,
         plane.normal.y,
-        plane.normal.z
-      );
+        plane.normal.z);
       result.sections.push({occurrence: null, point: point, normal: normal});
     }
     var display = view.displayTransform;

@@ -30,13 +30,11 @@ class EPSAccessNetworks {
 
   /** Existing routed-foot construction, sized from the actual receiver section. */
   public static function add(p:CastingMoldPlan, network:EPSAccessNetwork):CastingMoldPlan.CastingMoldCore {
-    var core = MoldCoreLayers.network(
-      network.cavity,
+    var core = MoldCoreLayers.network(network.cavity,
       network.featureIds[0],
       network.id,
       p.document.recipe,
-      network.kind
-    );
+      network.kind);
     if (network.kind == RoutedSocket) {
       // The first certified constant-profile band defines the real foam
       // contact. A protruding insert can put the bed below the body opening;
@@ -50,26 +48,21 @@ class EPSAccessNetworks {
       var contact = bands.filter(band -> Math.abs(band.bottomMm) <= EPS);
       if (contact.length != 1) throw "EPS socket has no certified bed contact band: " + core.id;
       var rows = [for (row in contact[0].contours) {
-        depth:row.depth, contour:materia.tooling.panel.PanelContours.placed(row.contour, 0, foam.x, foam.y)
-      }
-      ];
-      var bounds = contactRectangle(
-        rows,
+        depth: row.depth, contour: materia.tooling.panel.PanelContours.placed(row.contour, 0, foam.x, foam.y)
+      }];
+      var bounds = contactRectangle(rows,
         network.receiver,
         core.id,
-        3 * p.document.recipe.routerDiameter + 2 * p.document.recipe.minimumLigament
-      );
+        3 * p.document.recipe.routerDiameter + 2 * p.document.recipe.minimumLigament);
       var records:Array<CastingMoldPlan.PenetrationPlan> = [];
-      CoreSupports.socketFoot(
-        core,
+      CoreSupports.socketFoot(core,
         {x: bounds.x, y: bounds.y, width: bounds.width, depth: bounds.depth},
         {x: network.receiver.x, y: network.receiver.y, width: network.receiver.width, depth: network.receiver.depth},
         p.cavity.z,
         foam.z,
         p.document.recipe,
         p.panels.members[0],
-        records
-      );
+        records);
       for (record in records) p.openings.push(CastingMoldPlan.MoldOpenings.fromRecord(record));
     }
     p.cores.push(core);
@@ -81,25 +74,19 @@ class EPSAccessNetworks {
   * entire branched section. Grid cells are certified against exact line/arc
   * contours; hole bounds conservatively exclude contact without changing foam.
   */
-  public static function contactRectangle(
-    rows:Array<CastingSectionContour>,
-    receiver:Box3,
-    id:String,
-    minimumSide:Float = 0
-  ):Box3 {
+  public static function contactRectangle(rows:Array<CastingSectionContour>,
+      receiver:Box3,
+      id:String,
+      minimumSide:Float = 0):Box3 {
     var candidates:Array<Box3> = [];
     for (outer in rows) if (outer.depth % 2 == 0) {
       var bounds = G.bounds(outer.contour);
-      var domain = BoxAlgebra.intersection(
-        receiver,
-        {x: bounds.x, y: bounds.y, z: receiver.z, width: bounds.width, depth: bounds.height, height: receiver.height}
-      );
+      var domain = BoxAlgebra.intersection(receiver,
+        {x: bounds.x, y: bounds.y, z: receiver.z, width: bounds.width, depth: bounds.height, height: receiver.height});
       if (domain == null) continue;
-      var holes = rows.filter(row -> row.depth == outer.depth + 1 && G.inside(
-        outer.contour,
+      var holes = rows.filter(row -> row.depth == outer.depth + 1 && G.inside(outer.contour,
         row.contour[0].start.x,
-        row.contour[0].start.y
-      ));
+        row.contour[0].start.y));
       var xs = [domain.x, domain.x + domain.width], ys = [domain.y, domain.y + domain.depth];
       for (row in [outer].concat(holes)) for (edge in row.contour) for (point in G.extrema(edge)) {
         if (point.x > domain.x && point.x < domain.x + domain.width) xs.push(point.x);
@@ -130,57 +117,46 @@ class EPSAccessNetworks {
         {
           x:b.x, y:b.y, z:receiver.z, width:b.width, depth:b.height, height:receiver.height
         };
-      }
-      ];
+      }];
       candidates = candidates.concat(BoxAlgebra.coalesce(BoxAlgebra.subtract(cells, exclusions)));
     }
     candidates = candidates.filter(box -> box.width > minimumSide + EPS && box.depth > minimumSide + EPS);
-    candidates.sort((a, b) -> a.width * a.depth != b.width * b.depth ? Reflect.compare(
-      b.width * b.depth,
-      a.width * a.depth
-    ) : a.x != b.x ? Reflect.compare(
-      a.x,
-      b.x
-    ) : Reflect.compare(
-      a.y,
-      b.y
-    ));
+    candidates.sort((a, b) -> a.width * a.depth != b.width * b.depth ? Reflect.compare(b.width * b.depth,
+      a.width * a.depth) : a.x != b.x ? Reflect.compare(a.x,
+      b.x) : Reflect.compare(a.y,
+      b.y));
     if (candidates.length == 0) throw "EPS socket has no certified rectangular contact: " + id;
     return candidates[0];
   }
 
-  public static function plan(
-    d:ToolingDocument,
-    strategies:Array<ResolvedFeatureStrategy>,
-    excluded:Array<String>,
-    ?reserved:Array<Box3>
-  ):Array<EPSAccessNetwork> {
+  public static function plan(d:ToolingDocument,
+      strategies:Array<ResolvedFeatureStrategy>,
+      excluded:Array<String>,
+      ?reserved:Array<Box3>):Array<EPSAccessNetwork> {
     var ids = [for (strategy in strategies) if (strategy.strategy == SacrificialEPS
       && excluded.indexOf(strategy.featureId) < 0) strategy.featureId];
     // Non-box features keep their exact native allocation path. An unrelated
     // circular or stepped cut must not disable a connected box access network.
     var selected = d.input.features.filter(feature -> ids.indexOf(feature.id) >= 0
-      && MoldRegions.boxes(MoldRegions.feature(
-        d,
-        feature.id
-      )) != null);
-    var seeds = selected.filter(feature -> {var openings = feature.openings.filter(opening -> opening.kind == BodyFace);
-    if (openings.length == 0) return true;
-    // A datum crossing a bed-facing void needs the existing shaped network
-    // and locating foot. A full-width through-bed access would remove its
-    // receiver and the surrounding ligament.
-    if (reserved == null || reserved.length == 0) return false;
-    var bedFacing = openings.filter(opening -> {var normal = materia.casting.CastingCavities.bodyFaceNormal(
-      d.input.envelope,
-      opening.target
-    );
-    return F.transformVector(d.setup.sourceToMold, normal.x, normal.y, normal.z).z < -1 + EPS;
-    });
-    if (bedFacing.length == 0) return false;
-    var boxes = MoldRegions.boxes(MoldRegions.feature(d, feature.id));
-    if (boxes == null) return false;
-    return reserved != null && boxes.filter(box -> reserved.filter(piece -> BoxAlgebra.intersection(box,
-      piece) != null).length > 0).length > 0;
+      && MoldRegions.boxes(MoldRegions.feature(d,
+      feature.id)) != null);
+    var seeds = selected.filter(feature -> {
+      var openings = feature.openings.filter(opening -> opening.kind == BodyFace);
+      if (openings.length == 0) return true;
+      // A datum crossing a bed-facing void needs the existing shaped network
+      // and locating foot. A full-width through-bed access would remove its
+      // receiver and the surrounding ligament.
+      if (reserved == null || reserved.length == 0) return false;
+      var bedFacing = openings.filter(opening -> {
+        var normal = materia.casting.CastingCavities.bodyFaceNormal(d.input.envelope,
+          opening.target);
+        return F.transformVector(d.setup.sourceToMold, normal.x, normal.y, normal.z).z < -1 + EPS;
+      });
+      if (bedFacing.length == 0) return false;
+      var boxes = MoldRegions.boxes(MoldRegions.feature(d, feature.id));
+      if (boxes == null) return false;
+      return reserved != null && boxes.filter(box -> reserved.filter(piece -> BoxAlgebra.intersection(box,
+        piece) != null).length > 0).length > 0;
     });
     if (seeds.length == 0) return [];
     var byFeature = new Map<String, Array<Box3>>(), voids:Array<Box3> = [];
@@ -200,8 +176,9 @@ class EPSAccessNetworks {
     var result:Array<EPSAccessNetwork> = [];
     var bedZ = MoldRegions.exactBounds(MoldRegions.envelope(d), d.input.id).z;
     for (group in BoxAlgebra.groups(BoxAlgebra.subtract(voids, steel))) {
-      var members = selected.filter(feature -> {var boxes = byFeature.get(feature.id);
-      return boxes != null && BoxAlgebra.volume(BoxAlgebra.subtract(boxes, group)) < BoxAlgebra.volume(boxes) - EPS;
+      var members = selected.filter(feature -> {
+        var boxes = byFeature.get(feature.id);
+        return boxes != null && BoxAlgebra.volume(BoxAlgebra.subtract(boxes, group)) < BoxAlgebra.volume(boxes) - EPS;
       });
       if (members.filter(feature -> seeds.indexOf(feature) >= 0).length == 0) continue;
       var portals:Array<{featureId:String, kind:CoreSupportKind, box:Box3, area:Float}> = [];
@@ -217,8 +194,8 @@ class EPSAccessNetworks {
           if (bed || fill) portals.push({
             featureId: feature.id,
             kind: fill ? Bridge : RoutedSocket,
-            box : box,
-            area : box.width * box.depth
+            box: box,
+            area: box.width * box.depth
           });
         }
       }
@@ -237,10 +214,8 @@ class EPSAccessNetworks {
       }
       // Prefer the largest real opening, avoiding a small stem as the load path
       // when the same unit has a full pour-face opening. IDs stabilize equal areas.
-      portals.sort((a, b) -> a.area == b.area ? Reflect.compare(a.featureId, b.featureId) : Reflect.compare(
-        b.area,
-        a.area
-      ));
+      portals.sort((a, b) -> a.area == b.area ? Reflect.compare(a.featureId, b.featureId) : Reflect.compare(b.area,
+        a.area));
       var portal = portals[0], featureIds = [for (feature in members) feature.id];
       featureIds.sort(Reflect.compare);
       var limits = [for (box in group) BoxAlgebra.limits(box)];

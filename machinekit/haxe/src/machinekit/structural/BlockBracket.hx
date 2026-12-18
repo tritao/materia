@@ -29,9 +29,8 @@ class BlockBracket extends MachineComponent {
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.label = name;
     this.blocks = [for (block in blocks) {
-      min:block.min.copy(), max:block.max.copy()
-    }
-    ];
+      min: block.min.copy(), max: block.max.copy()
+    }];
     this.blocks.sort((a, b) -> Reflect.compare(blockKey(a), blockKey(b)));
     // Preserve the space inside an L-shaped support in simulation and planning.
     addFacet(CollisionHullFacet.fromBoxes([for (block in this.blocks)[
@@ -62,39 +61,32 @@ class BlockBracket extends MachineComponent {
       {
         min:[for (v in low) Std.parseFloat(Std.string(v))], max:[for (v in high) Std.parseFloat(Std.string(v))]
       };
-    }
-    ];
+    }];
   }
 
   public static function recipeType():machinekit.component.ComponentType {
-    return recipe.get(() -> new machinekit.component.ComponentType(
-      "machinekit.structural.block-bracket",
+    return recipe.get(() -> new machinekit.component.ComponentType("machinekit.structural.block-bracket",
       [
         machinekit.component.ComponentRecipeSupport.text("label", "bracket"),
         machinekit.component.ComponentRecipeSupport.text("blocks", '[{"min":[0,0,0],"max":[10,10,10]}]')
       ],
       v -> new BlockBracket(v.token("label"), readBlocks(v.token("blocks"))),
-      true
-    ).numbered(v -> numberFor(v.token("label"), readBlocks(v.token("blocks"))))
+      true).numbered(v -> numberFor(v.token("label"), readBlocks(v.token("blocks"))))
       .procured(_ -> Make("CNC machining")));
   }
   override public function componentType():Null<machinekit.component.ComponentType> return recipeType();
-  override public function values():machinekit
-    .component.ComponentValues return new machinekit.component.ComponentValues().setToken(
-      "label",
-      label
-    ).setToken(
-      "blocks",
-      haxe.Json.stringify(blocks)
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+  override public function values():machinekit.component.ComponentValues return new machinekit.component
+    .ComponentValues().setToken("label",
+    label).setToken("blocks",
+    haxe.Json.stringify(blocks)).setToken("material",
+    materialSpec());
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var parts:Array<cadkit.parametric.Feature> = [for (k => block in blocks) b.label(b.boxBetween(block.min[0], block.max[0], block.min[1], block.max[1], block.min[2], block.max[2]),
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var parts:Array<cadkit.parametric.Feature> = [for (k => block in blocks) b.label(b.boxBetween(block.min[0],
+      block.max[0], block.min[1], block.max[1], block.min[2], block.max[2]),
       'Block ${k + 1}')];
     return parts.length == 1 ? parts[0] : b.label(b.unionAll(parts), "Bracket");
   }

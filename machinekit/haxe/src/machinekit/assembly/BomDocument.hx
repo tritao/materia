@@ -18,8 +18,15 @@ enum abstract BomUnit(String) to String {
   var Litre = "l";
 }
 
-typedef BomQuantity = { var value:Float; var unit:BomUnit; }
-typedef BomUse = { var kind:BomUseKind; var path:String; var quantity:BomQuantity; }
+typedef BomQuantity = {
+  var value:Float;
+  var unit:BomUnit;
+}
+typedef BomUse = {
+  var kind:BomUseKind;
+  var path:String;
+  var quantity:BomQuantity;
+}
 typedef BomProcurement = machinekit.component.Procurement.ProcurementData;
 typedef BomRequirement = machinekit.component.Procurement.ProcurementRequirement;
 
@@ -44,7 +51,10 @@ typedef BomDocumentItem = {
   var releaseCurrent:Null<Bool>;
 }
 
-typedef BomDocumentLine = { var item:BomDocumentItem; var uses:Array<BomUse>; }
+typedef BomDocumentLine = {
+  var item:BomDocumentItem;
+  var uses:Array<BomUse>;
+}
 
 class BomAssemblyNode {
   public final path:String;
@@ -64,7 +74,7 @@ class BomDocument {
   public final procurement:Array<BomDocumentLine>;
 
   public function new(machineId:String, sourceCommit:String, generatedAt:String, assembly:BomAssemblyNode,
-    ?releases:machinekit.component.BomReleases) {
+      ?releases:machinekit.component.BomReleases) {
     if (machineId == null || machineId == "" || sourceCommit == null || sourceCommit == ""
       || generatedAt == null || generatedAt == "") throw "BOM provenance is required";
     this.machineId = machineId;
@@ -76,7 +86,7 @@ class BomDocument {
   }
 
   public static function occurrence(item:BomItem, kind:BomUseKind, path:String, count:Int,
-    owner:Null<String>):BomDocumentLine {
+      owner:Null<String>):BomDocumentLine {
     if (item == null || count <= 0 || item.quantity <= 0) throw "BOM occurrence needs positive quantity";
     var properties = Bom.copyPanel(item.properties);
     if (properties != null && item.measure != null) throw "Panel area and explicit measure conflict";
@@ -96,7 +106,7 @@ class BomDocument {
       if (unit != Metre || !Math.isFinite(cut.length) || cut.length <= 0 || cut.count <= 0)
         throw "BOM cuts need positive lengths and counts in metres";
       cutLength += cut.length * cut.count;
-      cuts.push({length:cut.length, count:cut.count * item.quantity * count});
+      cuts.push({length: cut.length, count: cut.count * item.quantity * count});
     }
     if (cutLength > perItem + 0.000000001) throw "BOM cuts exceed the ordered length";
     var requirements = machinekit.component.Procurement.ProcurementCodec.copyRequirements(item.requirements);
@@ -117,14 +127,30 @@ class BomDocument {
       default:
     }
     var quantity:BomQuantity = {value: amount, unit: unit};
-    return {item: {partNumber:item.partNumber, description:item.description, quantity:quantity,
-      material:material, typeId:item.typeId, valuesKey:item.valuesKey, familyId:item.familyId,
-      manufacturingVariant:item.manufacturingVariant, manufacturingProcess:item.manufacturingProcess,
-      properties:properties, cuts:cuts, includedIn:owner,
-      procurement:item.procurement == null ? null : machinekit.component.Procurement.ProcurementCodec.document(item.procurement),
-      maturity:item.maturity, requirements:requirements,
-      fingerprint:item.fingerprint, releasedRevision:null, releaseCurrent:null},
-      uses:[{kind:kind, path:path, quantity:{value:amount, unit:unit}}]};
+    return {
+      item: {
+        partNumber: item.partNumber,
+        description: item.description,
+        quantity: quantity,
+        material: material,
+        typeId: item.typeId,
+        valuesKey: item.valuesKey,
+        familyId: item.familyId,
+        manufacturingVariant: item.manufacturingVariant,
+        manufacturingProcess: item.manufacturingProcess,
+        properties: properties,
+        cuts: cuts,
+        includedIn: owner,
+        procurement: item.procurement == null
+          ? null : machinekit.component.Procurement.ProcurementCodec.document(item.procurement),
+        maturity: item.maturity,
+        requirements: requirements,
+        fingerprint: item.fingerprint,
+        releasedRevision: null,
+        releaseCurrent: null
+      },
+      uses: [{kind: kind, path: path, quantity: {value: amount, unit: unit}}]
+    };
   }
 
   static function applyReleases(node:BomAssemblyNode, releases:machinekit.component.BomReleases):Void {
@@ -151,50 +177,73 @@ class BomDocument {
   static function validatePurchaseOwners(node:BomAssemblyNode):Void {
     var local:Map<String, Bool> = [];
     for (line in node.lines) if (line.item.includedIn == null
-      && line.item.procurement != null && line.item.procurement.kind != "NotSupplied") local.set(line.item.partNumber, true);
+      && line.item.procurement != null && line.item.procurement.kind != "NotSupplied") local.set(line.item.partNumber,
+      true);
     for (line in node.lines) if (line.item.includedIn != null && !local.exists(line.item.includedIn))
       throw 'Included purchase owner missing from assembly "${node.path}": ${line.item.includedIn}';
     for (child in node.children) validatePurchaseOwners(child);
   }
 
   static function collect(node:BomAssemblyNode, order:Array<BomDocumentLine>, byNumber:Map<String, BomDocumentLine>,
-    owners:Array<String>):Void {
+      owners:Array<String>):Void {
     for (line in node.lines) {
       var item = line.item;
-      if (item.includedIn != null) { owners.push(item.includedIn); continue; }
+      if (item.includedIn != null) {
+        owners.push(item.includedIn);
+        continue;
+      }
       if (item.procurement != null && item.procurement.kind == "NotSupplied") continue;
       var existing = byNumber.get(item.partNumber);
       if (existing == null) {
-        var copy:BomDocumentItem = {partNumber:item.partNumber, description:item.description,
-          quantity:{value:item.quantity.value, unit:item.quantity.unit}, material:item.material, typeId:item.typeId,
-          valuesKey:item.valuesKey, familyId:item.familyId, manufacturingVariant:item.manufacturingVariant,
-          manufacturingProcess:item.manufacturingProcess, properties:Bom.copyPanel(item.properties),
-          cuts:[for (cut in item.cuts) {length:cut.length, count:cut.count}],
-          includedIn:null, procurement:item.procurement, maturity:item.maturity, requirements:machinekit.component.Procurement.ProcurementCodec.copyRequirements(item.requirements),
-          fingerprint:item.fingerprint, releasedRevision:item.releasedRevision, releaseCurrent:item.releaseCurrent};
-        var added:BomDocumentLine = {item:copy, uses:[for (use in line.uses) copyUse(use)]};
+        var copy:BomDocumentItem = {
+          partNumber: item.partNumber,
+          description: item.description,
+          quantity: {value: item.quantity.value, unit: item.quantity.unit},
+          material: item.material,
+          typeId: item.typeId,
+          valuesKey: item.valuesKey,
+          familyId: item.familyId,
+          manufacturingVariant: item.manufacturingVariant,
+          manufacturingProcess: item.manufacturingProcess,
+          properties: Bom.copyPanel(item.properties),
+          cuts: [for (cut in item.cuts) {length: cut.length, count: cut.count}],
+          includedIn: null,
+          procurement: item.procurement,
+          maturity: item.maturity,
+          requirements: machinekit.component.Procurement.ProcurementCodec.copyRequirements(item.requirements),
+          fingerprint: item.fingerprint,
+          releasedRevision: item.releasedRevision,
+          releaseCurrent: item.releaseCurrent
+        };
+        var added:BomDocumentLine = {item: copy, uses: [for (use in line.uses) copyUse(use)]};
         byNumber.set(item.partNumber, added);
         order.push(added);
       } else {
         var old = existing.item;
         if (old.description != item.description || old.material != item.material || old.typeId != item.typeId
           || old.valuesKey != item.valuesKey || old.familyId != item.familyId
-          || old.manufacturingVariant != item.manufacturingVariant || old.manufacturingProcess != item.manufacturingProcess
-          || old.quantity.unit != item.quantity.unit || haxe.Json.stringify(old.properties) != haxe.Json.stringify(item.properties)
-          || haxe.Json.stringify(old.procurement) != haxe.Json.stringify(item.procurement) || old.maturity != item.maturity
+          || old.manufacturingVariant != item.manufacturingVariant
+          || old.manufacturingProcess != item.manufacturingProcess
+          || old.quantity.unit != item.quantity.unit
+          || haxe.Json.stringify(old.properties) != haxe.Json.stringify(item.properties)
+          || haxe.Json.stringify(old.procurement) != haxe.Json.stringify(item.procurement)
+          || old.maturity != item.maturity
           || haxe.Json.stringify(old.requirements) != haxe.Json.stringify(item.requirements)
           || old.fingerprint != item.fingerprint || old.releasedRevision != item.releasedRevision
           || old.releaseCurrent != item.releaseCurrent)
           throw 'BOM part number "${item.partNumber}" has conflicting metadata or values';
         old.quantity.value += item.quantity.value;
         for (use in line.uses) existing.uses.push(copyUse(use));
-        for (cut in item.cuts) old.cuts.push({length:cut.length, count:cut.count});
+        for (cut in item.cuts) old.cuts.push({length: cut.length, count: cut.count});
       }
     }
     for (child in node.children) collect(child, order, byNumber, owners);
   }
 
   static function copyUse(use:BomUse):BomUse return {
-    kind:use.kind, path:use.path, quantity:{value:use.quantity.value, unit:use.quantity.unit}
+    kind: use.kind, path: use.path, quantity: {
+      value: use.quantity.value,
+      unit: use.quantity.unit
+    }
   };
 }

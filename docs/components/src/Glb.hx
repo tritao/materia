@@ -21,12 +21,11 @@ class Glb {
 
   public final max = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
 
-  public function new() {
-  }
+  public function new() {}
 
   /** A metallic-roughness material; `color` is linear RGB. Returns its index. */
   public function material(color:Array<Float>,
-    metallic:Float, roughness:Float, ?colorImage:String, ?normalImage:String):Int {
+      metallic:Float, roughness:Float, ?colorImage:String, ?normalImage:String):Int {
     var pbr:Dynamic = {
       baseColorFactor: [color[0], color[1], color[2], 1.0],
       metallicFactor: metallic,
@@ -47,13 +46,11 @@ class Glb {
   }
 
   /** Triangles: flat xyz positions and normals, optional flat uv, three indices per triangle. */
-  public function triangles(
-    positions:Array<Float>,
-    normals:Array<Float>,
-    uvs:Null<Array<Float>>,
-    indices:Array<Int>,
-    material:Int
-  ):Void {
+  public function triangles(positions:Array<Float>,
+      normals:Array<Float>,
+      uvs:Null<Array<Float>>,
+      indices:Array<Int>,
+      material:Int):Void {
     if (indices.length == 0) return;
     var attributes:Dynamic = {POSITION: vectors(positions, true), NORMAL: vectors(normals, false)};
     if (uvs != null) attributes.TEXCOORD_0 = coordinates(uvs);

@@ -49,12 +49,10 @@ typedef MoldAssemblyPlan = {
 
 /** Neutral manufacturing plan. CAD supplies checked sweeps; presentations only adapt this explicit record. */
 class MoldAssemblyPlanner {
-  public static function build(
-    p:CastingMoldPlan,
-    sweep:ToolingSweepReport,
-    motions:Array<{id:String, x:Float, y:Float, z:Float}>,
-    groups:Array<{id:String, members:Array<String>}>
-  ):MoldAssemblyPlan {
+  public static function build(p:CastingMoldPlan,
+      sweep:ToolingSweepReport,
+      motions:Array<{id:String, x:Float, y:Float, z:Float}>,
+      groups:Array<{id:String, members:Array<String>}>):MoldAssemblyPlan {
     var steps:Array<MoldAssemblyStep> = [], owner = new Map<String, MoldAssemblyStep>();
     var groupMap = new Map<String, Array<String>>();
     for (group in groups) {
@@ -77,7 +75,7 @@ class MoldAssemblyPlanner {
       steps.push(step);
     }
     function manual(id:String,
-      kind:MoldAssemblyStepKind, members:Array<String>, title:String, instruction:String):MoldAssemblyStep {
+        kind:MoldAssemblyStepKind, members:Array<String>, title:String, instruction:String):MoldAssemblyStep {
       var step:MoldAssemblyStep = {
         id: id,
         kind: kind,
@@ -135,26 +133,22 @@ class MoldAssemblyPlanner {
     var base = p.panels.members[0].panel.id;
     for (panel in p.panels.members.concat(p.supportPanels)) operation(panel.panel.id).kind = Panel;
     operation(base).kind = Base;
-    var prepare = manual(
-      "prepare-base",
+    var prepare = manual("prepare-base",
       Preparation,
       [],
       "Prepare the mould base",
-      "Prepare the locating tooling and apply the specified release system. Keep insert bonding faces uncoated."
-    );
+      "Prepare the locating tooling and apply the specified release system. Keep insert bonding faces uncoated.");
     requires(prepare, operation(base));
     for (step in steps) if (step != prepare && step != operation(base)) requires(step, prepare);
     // The CAD producer expands these declared fasteners using the same occurrence contract.
     for (hardware in p.hardware) if (!owner.exists(hardware.id)) {
       var protection = hardware.kind == BoreMask || hardware.kind == BorePlug;
-      manual(
-        "fit-" + hardware.id,
+      manual("fit-" + hardware.id,
         protection ? Protection : Fastening,
         ToolingHardwareMembers.of(hardware.id, hardware.kind),
         (protection ? "Protect bore with " : "Fit and secure ") + hardware.id,
         protection ? "Fit the declared bore protection using the tooling instructions. This is a manual operation."
-        : "Fit and secure this fastener set after its joined members are located. This is a manual operation."
-      );
+        : "Fit and secure this fastener set after its joined members are located. This is a manual operation.");
     }
     var attachments = new Map<String, Array<String>>();
     function attach(id:String, parts:Array<String>):Void {
@@ -212,13 +206,11 @@ class MoldAssemblyPlanner {
       for (panel in core.support.panelIds) after(core.id, panel);
       if (core.support.foot != null) {
         var foot = materia.tooling.ToolingIds.derive("", core.id, "-foot");
-        if (!owner.exists(foot)) manual(
-          "bond-" + foot,
+        if (!owner.exists(foot)) manual("bond-" + foot,
           Tooling,
           [foot],
           "Bond the locating foot",
-          "Bond and locate the declared EPS foot before installing its core. This is a manual operation."
-        );
+          "Bond and locate the declared EPS foot before installing its core. This is a manual operation.");
         after(foot, base);
         after(core.id, foot);
       }
@@ -229,13 +221,11 @@ class MoldAssemblyPlanner {
       hardware.kind)) operation(member);
     // Every operation starts from the supported base, rather than a floating initial scene.
     for (step in steps) if (step != prepare && step != operation(base)) requires(step, prepare);
-    var ready = manual(
-      "ready-to-pour",
+    var ready = manual("ready-to-pour",
       Ready,
       [],
       "Confirm tooling readiness",
-      "Verify insert locations, fixings, bore protection and completed box closure before pouring."
-    );
+      "Verify insert locations, fixings, bore protection and completed box closure before pouring.");
     for (step in steps) if (step != ready) requires(ready, step);
     return {steps: order(steps)};
   }
@@ -265,8 +255,9 @@ class MoldAssemblyPlanner {
         throw "Unknown assembly step kind";
     };
     var pending = steps.copy();
-    pending.sort((a, b) -> {var difference = rank(a.kind) - rank(b.kind);
-    return difference == 0 ? Reflect.compare(a.id, b.id) : difference;
+    pending.sort((a, b) -> {
+      var difference = rank(a.kind) - rank(b.kind);
+      return difference == 0 ? Reflect.compare(a.id, b.id) : difference;
     });
     var done = new Map<String, Bool>(), result:Array<MoldAssemblyStep> = [];
     while (result.length < steps.length) {

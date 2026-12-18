@@ -30,19 +30,28 @@ import materia.project.SceneArtifact.SceneArtifactMission;
       width: 0.01, height: 0.01, depth: 0.01, collisionEnabled: false, dynamicBody: false,
       mass: 0.001, red: 0.5, green: 0.5, blue: 0.5, visible: true
     }];
-    var physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData = {metresPerUnit: 1, parts: [{
-      id: "base", materialId: "steel", volume: 0.000001, centerOfMass: [0, 0, 0],
-      inertia: [0.0000000000167, 0, 0, 0, 0.0000000000167, 0, 0, 0, 0.0000000000167], density: 1000
-    }]};
-    editor.session.openGeneratedScene(data, null, null, model.definition("mission-retention"), null, centers, 1, physical);
+    var physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData = {
+      metresPerUnit: 1,
+      parts: [{
+        id: "base", materialId: "steel", volume: 0.000001, centerOfMass: [0, 0, 0],
+        inertia: [0.0000000000167, 0, 0, 0, 0.0000000000167, 0, 0, 0, 0.0000000000167], density: 1000
+      }]
+    };
+    editor.session.openGeneratedScene(data, null, null, model.definition("mission-retention"), null, centers, 1,
+      physical);
     editor.session.missions = [work("alpha")];
     editor.session.controllers = [{id: "alpha", kind: "robot", joints: [], sensors: [], channels: ["pulse"]}];
-    editor.session.signals = [{name: "pulse", from: {controller: "alpha", port: "pulse"}, to: {controller: "alpha", port: "feedback"}}];
+    editor.session.signals = [{
+      name: "pulse",
+      from: {controller: "alpha", port: "pulse"},
+      to: {controller: "alpha", port: "feedback"}
+    }];
     editor.documentChanged();
   }
 
   public static function run(fonts:haxeon.ui.FontCollection, output:String, cycles:Int, frames:Array<String>):Void {
-    var editor = new ReferenceEditorApp(fonts, output + "/mission-workspace.json", null, null, null, null, null, null, true);
+    var editor = new ReferenceEditorApp(fonts, output + "/mission-workspace.json", null, null, null, null, null, null,
+      true);
     var frame = new LayoutFrame(900, 620);
     function step(action:String, cycle:Int):Void {
       editor.invalidateView();
@@ -51,14 +60,17 @@ import materia.project.SceneArtifact.SceneArtifactMission;
     }
     function text(value:String):Null<RenderNode> {
       var root = editor.ui.root, found:Null<RenderNode> = null;
-      if (root != null) root.walk(node -> { if (node.text == value) found = node; });
+      if (root != null) root.walk(node -> {
+        if (node.text == value) found = node;
+      });
       return found;
     }
     function select(index:Int):Void {
       var root = editor.ui.root, found:Null<RenderNode> = null;
       if (root != null) root.walk(node -> {
         var semantics = node.semantics;
-        if (semantics != null && semantics.role == AccessibilityRole.CollectionItem && semantics.positionInSet == index + 1)
+        if (semantics != null && semantics.role == AccessibilityRole.CollectionItem
+          && semantics.positionInSet == index + 1)
           found = node;
       });
       var row = found;
@@ -73,8 +85,8 @@ import materia.project.SceneArtifact.SceneArtifactMission;
     try {
       // A new caller-provided card updates optional actions even when execution state has not changed.
       var called = 0, tokens = editor.appearance.theme.tokens;
-      function card(?action:Void->Void):Void editor.ui.submit(
-        app.editor.MissionStatusView.build(editor.missionController, tokens, action), frame);
+      function card(?action:Void->Void):Void editor.ui
+        .submit(app.editor.MissionStatusView.build(editor.missionController, tokens, action), frame);
       card();
       card(() -> called = 1);
       HeadlessEditorProfile.click(editor, Target.button(["Show mission", "Show steps"]));
@@ -98,7 +110,8 @@ import materia.project.SceneArtifact.SceneArtifactMission;
           throw "Unchanged mission panel rebuilt";
         HeadlessEditorProfile.click(editor, Target.button(["○ beta", "● beta"]));
         step("mission-program", cycle);
-        if (editor.missionController.snapshot().selectedProgram != "beta") throw "Mission program selection did not change";
+        if (editor.missionController.snapshot().selectedProgram != "beta")
+          throw "Mission program selection did not change";
         select(1);
         step("mission-select", cycle);
         if (!HeadlessEditorProfile.showsText(editor, "Selected step 2")) throw "Mission selected detail is stale";
@@ -116,11 +129,13 @@ import materia.project.SceneArtifact.SceneArtifactMission;
           editor.simulation.step();
           step("mission-progress", cycle);
         }
-        if (player.failure != null || player.stepIndex < 14) throw "Mission fixture failed to advance: " + player.failure;
+        if (player.failure != null || player.stepIndex < 14) throw "Mission fixture failed to advance: "
+          + player.failure;
         if (editor.missionPanel.scroll.offsetY <= 0) throw "Mission did not follow the current step";
         var root = editor.ui.root, row:Null<RenderNode> = null;
         if (root != null) root.walk(node -> {
-          if (row == null && node.semantics != null && node.semantics.role == AccessibilityRole.CollectionItem && node.resolved != null) {
+          if (row == null && node.semantics != null && node.semantics.role == AccessibilityRole.CollectionItem
+            && node.resolved != null) {
             var clipped = node.resolved.clippedViewportBounds();
             if (clipped.width > 0 && clipped.height > 4) row = node;
           }
@@ -135,7 +150,8 @@ import materia.project.SceneArtifact.SceneArtifactMission;
         if (text("Follow current step") == null) throw "Mission manual scroll did not pause following";
         HeadlessEditorProfile.click(editor, Target.button(["Follow current step"]));
         step("mission-follow", cycle);
-        if (text("Follow current step") != null || !editor.missionPanel.following) throw "Mission did not resume following";
+        if (text("Follow current step") != null
+          || !editor.missionPanel.following) throw "Mission did not resume following";
         while (!player.finished && player.failure == null && ticks++ < 300) {
           editor.simulation.step();
           step("mission-progress", cycle);

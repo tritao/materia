@@ -7,17 +7,15 @@ import robotkit.manipulation.KinematicGroup;
  * J comes from compiled kinematics. J' is its centred directional difference
  * along q'; joint derivatives themselves are solved from the task relation. */
 class PathDifferential {
-  public static function solve(
-    group:KinematicGroup,
-    q:Array<Float>,
-    velocity:Array<Float>,
-    acceleration:Array<Float>,
-    known:Array<Bool>,
-    knownFirst:Array<Float>,
-    knownSecond:Array<Float>,
-    differenceStep:Float = 1e-6,
-    freeToolAxis:Bool = false
-  ):JointDerivatives {
+  public static function solve(group:KinematicGroup,
+      q:Array<Float>,
+      velocity:Array<Float>,
+      acceleration:Array<Float>,
+      known:Array<Bool>,
+      knownFirst:Array<Float>,
+      knownSecond:Array<Float>,
+      differenceStep:Float = 1e-6,
+      freeToolAxis:Bool = false):JointDerivatives {
     if (group == null || q == null || q.length != group.group.count()
       || velocity == null || velocity.length != 6 || acceleration == null || acceleration.length != 6
       || known == null || knownFirst == null || knownSecond == null || known.length != q.length
@@ -44,15 +42,13 @@ class PathDifferential {
     var rows:Array<Array<Float>> = [];
     if (freeToolAxis) {
       var transform = group.tcpPose(q), rotation = transform.rotation;
-      pose = new motionkit.kinematics.Pose3(
-        transform.translation.x,
+      pose = new motionkit.kinematics.Pose3(transform.translation.x,
         transform.translation.y,
         transform.translation.z,
         rotation.x,
         rotation.y,
         rotation.z,
-        rotation.w
-      );
+        rotation.w);
       rows = ToolFreedom.twistRows(pose, motionkit.path.OrientationPolicy.FreeAboutTool);
       rows.push([0.0, 0, 0, 0, 0, 0]);
     }
@@ -72,8 +68,8 @@ class PathDifferential {
     var jacobian = projectMatrix(originalJacobian), projectedVelocity = projectVector(velocity);
     for (row in 0...6) request.set_task_velocity(row, projectedVelocity[row]);
     var first = MotionKitNative.mk_path_differential(request, jacobian, [for (_ in jacobian) 0.0], n);
-    if (first.status != TrajectoryCoreConstants
-      .MK_OK) throw 'Differential velocity failed: ${first.status}, rank ${first.out_report.get_rank()}, joints $q, task velocity $projectedVelocity';
+    if (first.status != TrajectoryCoreConstants.MK_OK)
+      throw 'Differential velocity failed: ${first.status}, rank ${first.out_report.get_rank()}, joints $q, task velocity $projectedVelocity';
     var scale = 1.0;
     for (value in first.out_first) scale = Math.max(scale, Math.abs(value));
     var step = differenceStep / scale;
@@ -102,8 +98,8 @@ class PathDifferential {
     for (j in 0...n) request.set_known_second(j, knownSecond[j]);
     for (row in 0...6) request.set_task_acceleration(row, projectedAcceleration[row]);
     var result = MotionKitNative.mk_path_differential(request, jacobian, change, n);
-    if (result.status != TrajectoryCoreConstants
-      .MK_OK) throw 'Differential acceleration failed: ${result.status}, rank ${result.out_report.get_rank()}';
+    if (result.status != TrajectoryCoreConstants.MK_OK)
+      throw 'Differential acceleration failed: ${result.status}, rank ${result.out_report.get_rank()}';
     return new JointDerivatives(result.out_first, result.out_second);
   }
 }

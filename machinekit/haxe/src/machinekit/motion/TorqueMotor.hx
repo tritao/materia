@@ -27,29 +27,28 @@ class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDri
   ]);
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.motion.torque-motor",
+    return recipe.get(() -> new ComponentType("machinekit.motion.torque-motor",
       parameters(),
-      v -> new TorqueMotor(v)
-    ).numbered(v -> 'TORQUE-MOTOR-ASSUMED-${Dimension.format(v.number("continuousTorque"))}NM-${Dimension.format(v.number("peakTorque"))}NM')
+      v -> new TorqueMotor(v))
+      .numbered(v -> 'TORQUE-MOTOR-ASSUMED-${Dimension.format(v.number("continuousTorque"))}NM-${Dimension.format(v.number("peakTorque"))}NM')
       .procured(_ -> Buy(null, null, null)).requiring(v -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("outside", "mm", null, null, v.number("outside")),
         machinekit.component.Procurement.ProcurementCodec.requirement("bore", "mm", null, null, v.number("bore")),
         machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, null, v.number("height")),
-        machinekit.component.Procurement.ProcurementCodec.requirement("continuousTorque", "N m", v.number("continuousTorque")),
+        machinekit.component.Procurement.ProcurementCodec.requirement("continuousTorque", "N m",
+          v.number("continuousTorque")),
         machinekit.component.Procurement.ProcurementCodec.requirement("peakTorque", "N m", v.number("peakTorque")),
         machinekit.component.Procurement.ProcurementCodec.requirement("ratedSpeed", "rad/s", v.number("ratedSpeed")),
         machinekit.component.Procurement.ProcurementCodec.requirement("maxSpeed", "rad/s", v.number("maxSpeed")),
-        machinekit.component.Procurement.ProcurementCodec.requirement("coggingTorque", "N mm", null, v.number("coggingTorque") * 1000)
+        machinekit.component.Procurement.ProcurementCodec.requirement("coggingTorque", "N mm", null,
+          v.number("coggingTorque") * 1000)
       ]));
   }
-  public static function catalog():machinekit.catalog.Catalog<ComponentValues
-    > return EngineeringMetadata.assumedCatalog(
-      "Frameless direct-drive torque motor",
-      "TORQUE-MOTOR-10NM",
-      parameters(),
-      "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)"
-    );
+  public static function catalog():machinekit.catalog
+    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Frameless direct-drive torque motor",
+    "TORQUE-MOTOR-10NM",
+    parameters(),
+    "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
     super("TORQUE-MOTOR-10NM", "Frameless direct-drive torque motor (reference envelope)", "aluminium 6061", false, v);
@@ -98,7 +97,7 @@ class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDri
     return motorTorque;
   }
   public function actuator(id:String,
-    joint:String, volts:Float, margin:Float, ?current:Float):materia.assembly.AssemblyDefinition.AssemblyActuator {
+      joint:String, volts:Float, margin:Float, ?current:Float):materia.assembly.AssemblyDefinition.AssemblyActuator {
     return {
       id: id,
       joint: joint,
@@ -116,10 +115,13 @@ class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDri
   }
   override public function hasGeometry():Bool return true;
   /** Stator and rotor across the air gap (`RingParts.framelessMotor`). Envelope detail is the annulus, which also sets the mass. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var outside = parameterNumber("outside"), bore = parameterNumber("bore"), height = parameterNumber("height");
-    return detail == Envelope ? RingParts.annulus(b, outside, bore, height) : RingParts.framelessMotor(b, outside, bore, height);
+    return detail == Envelope ? RingParts.annulus(b, outside, bore, height) : RingParts.framelessMotor(b, outside, bore,
+      height);
   }
   override public function massGeometry():Null<cadkit.modeling.Part>
-    return machinekit.component.PartRecordings.evaluate(b -> RingParts.annulus(b, parameterNumber("outside"), parameterNumber("bore"), parameterNumber("height")));
+    return machinekit.component.PartRecordings.evaluate(b -> RingParts.annulus(b, parameterNumber("outside"),
+      parameterNumber("bore"), parameterNumber("height")));
 }

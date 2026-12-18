@@ -32,44 +32,40 @@ class PickingStationDesign {
     return [
       requirement("bench-worktop", "operator-bench/worktop", 1, value.benchWidth, value.benchDepth),
       requirement("rack-shelf", "rack-01/shelf/panel", value.shelfCount, value.shelfWidth, value.shelfDepth),
-      requirement(
-        "rack-lip",
+      requirement("rack-lip",
         "rack-01/shelf/front-lip",
         value.shelfCount,
         value.shelfWidth,
-        ShelfAssembly.RETAINING_LIP_HEIGHT
-      )
+        ShelfAssembly.RETAINING_LIP_HEIGHT)
     ];
   }
 
   static function requirement(id:String,
-    partId:String, quantity:Int, width:Float, height:Float):SheetPartRequirement return {
-      id: id,
-      revision: 1,
-      partId: partId,
-      partRevision: 1,
-      quantity: quantity,
-      materialId: "plywood-birch",
-      lengthUnit: "mm",
-      thickness: 18,
-      thicknessToleranceMinus: 0.3,
-      thicknessTolerancePlus: 0.3,
-      blankWidth: width,
-      blankHeight: height,
-      widthToleranceMinus: 0.5,
-      widthTolerancePlus: 0.5,
-      heightToleranceMinus: 0.5,
-      heightTolerancePlus: 0.5,
-      allowedRotations: [0, 90],
-      directionConstraint: "free"
-    };
+      partId:String, quantity:Int, width:Float, height:Float):SheetPartRequirement return {
+        id: id,
+        revision: 1,
+        partId: partId,
+        partRevision: 1,
+        quantity: quantity,
+        materialId: "plywood-birch",
+        lengthUnit: "mm",
+        thickness: 18,
+        thicknessToleranceMinus: 0.3,
+        thicknessTolerancePlus: 0.3,
+        blankWidth: width,
+        blankHeight: height,
+        widthToleranceMinus: 0.5,
+        widthTolerancePlus: 0.5,
+        heightToleranceMinus: 0.5,
+        heightTolerancePlus: 0.5,
+        allowedRotations: [0, 90],
+        directionConstraint: "free"
+      };
 
   /** The manual layout is authored for the default two-shelf configuration only. */
-  public static function plans(
-    sheet:SheetStockSpec,
-    requirements:Array<SheetPartRequirement>,
-    ?config:PickingStationConfig
-  ):Array<SheetCutPlan> {
+  public static function plans(sheet:SheetStockSpec,
+      requirements:Array<SheetPartRequirement>,
+      ?config:PickingStationConfig):Array<SheetCutPlan> {
     var value = config == null ? PickingStationConfig.defaults() : config;
     if (value.shelfCount != 2 || value.benchWidth != 900
       || value.benchDepth != 600 || value.shelfWidth != 740 || value.shelfDepth != 340) return [];
@@ -105,33 +101,31 @@ class PickingStationDesign {
     }];
   }
 
-  static function placement(
-    id:String,
-    requirementId:String,
-    x:Float,
-    y:Float,
-    width:Float,
-    height:Float,
-    regionId:String
-  ):SheetPartPlacement return {
-    id: id,
-    requirementId: requirementId,
-    x: x,
-    y: y,
-    width: width,
-    height: height,
-    rotation: 0,
-    regionId: regionId
-  };
+  static function placement(id:String,
+      requirementId:String,
+      x:Float,
+      y:Float,
+      width:Float,
+      height:Float,
+      regionId:String):SheetPartPlacement return {
+        id: id,
+        requirementId: requirementId,
+        x: x,
+        y: y,
+        width: width,
+        height: height,
+        rotation: 0,
+        regionId: regionId
+      };
   static function cut(id:String,
-    regionId:String, axis:String, position:Float, first:String, second:String):SheetCut return {
-      id: id,
-      regionId: regionId,
-      axis: axis,
-      position: position,
-      firstRegionId: first,
-      secondRegionId: second
-    };
+      regionId:String, axis:String, position:Float, first:String, second:String):SheetCut return {
+        id: id,
+        regionId: regionId,
+        axis: axis,
+        position: position,
+        firstRegionId: first,
+        secondRegionId: second
+      };
 
   public static function initialRecord(?config:PickingStationConfig):SheetProjectRecord {
     var value = config == null ? PickingStationConfig.defaults() : config;
@@ -154,12 +148,10 @@ class PickingStationDesign {
   }
 
   public static function panelByPartId(id:String, ?config:PickingStationConfig):PickingStationPanel {
-    for (item in requirements(config)) if (item.partId == id) return new PickingStationPanel(
-      item.partId,
+    for (item in requirements(config)) if (item.partId == id) return new PickingStationPanel(item.partId,
       item.blankWidth,
       item.blankHeight,
-      item.thickness
-    );
+      item.thickness);
     throw 'No sheet panel geometry for part "$id"';
   }
 }

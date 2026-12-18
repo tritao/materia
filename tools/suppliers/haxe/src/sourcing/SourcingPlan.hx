@@ -20,8 +20,7 @@ class SourcingPlan {
   final offerKeys:Map<String, String> = [];
   final selections:Map<String, String> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   public function add(offer:SupplierOffer, item:Item):Void {
     if (offer == null
@@ -40,7 +39,8 @@ class SourcingPlan {
   /** Explicit preference, including a provisional candidate; export still reports review_required. */
   public function select(item:Item, offerId:String):Void {
     var offer = offers.get(offerId);
-    if (offer == null || offer.partNumber != item.partNumber || offerKeys.get(offerId) != key(item)) throw "Supplier offer does not match BOM part";
+    if (offer == null || offer.partNumber != item.partNumber
+      || offerKeys.get(offerId) != key(item)) throw "Supplier offer does not match BOM part";
     selections.set(key(item), offerId);
   }
 
@@ -58,8 +58,8 @@ class SourcingPlan {
         var offer = requireOffer(id);
         if (offerKeys.get(id) == identity) available.push(copy(offer));
       }
-      var selected:Null<SupplierOffer
-        > = selections.exists(identity) ? copy(requireOffer(selections.get(identity))) : null;
+      var selected:Null<SupplierOffer> = selections.exists(identity)
+        ? copy(requireOffer(selections.get(identity))) : null;
       var status = selected == null ? "unselected" : !selected.compatibilityVerified ? "review_required"
         : !selected.inStock ? "unavailable" : selected.unitPriceMinor == null ? "price_missing" : "selected";
       var cost:Null<Int> = null;

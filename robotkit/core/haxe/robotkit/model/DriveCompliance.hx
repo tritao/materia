@@ -6,12 +6,10 @@ import robotkit.model.DriveLoads.AxisLoad;
 class DriveCompliance {
   public final compliance:Array<Array<Float>>;
 
-  public function new(
-    loads:Array<AxisLoad>,
-    ?model:RobotModel,
-    ?matrix:Array<Array<Float>>,
-    ?response:JointCoupling -> Float
-  ) {
+  public function new(loads:Array<AxisLoad>,
+      ?model:RobotModel,
+      ?matrix:Array<Array<Float>>,
+      ?response:JointCoupling->Float) {
     if (matrix != null) {
       compliance = matrix;
       for (load in loads) load.elastic = this;
@@ -20,11 +18,9 @@ class DriveCompliance {
     if (model != null) {
       var count = loads.length;
       compliance = [for (_ in 0...count)[for (_ in 0...count) 0.0]];
-      var touches = [for (network in model.elasticNetworks)[for (load in loads) networkTouches(
-        model,
+      var touches = [for (network in model.elasticNetworks)[for (load in loads) networkTouches(model,
         load.axis,
-        network
-      )]];
+        network)]];
       var assigned = [for (_ in 0...count) false];
       for (start in 0...count) if (!assigned[start]) {
         var group = [start];
@@ -66,10 +62,9 @@ class DriveCompliance {
           for (column in 0...group.length) compliance[axis][group[column]] = matrix[row][column];
           loads[axis].backlash = losses[row];
           for (networkIndex in 0
-            ...model.elasticNetworks.length) if (touches[networkIndex][axis]) EngineeringAssumptions.merge(
-              loads[axis].assumptions,
-              model.elasticNetworks[networkIndex].assumptions
-            );
+            ...model.elasticNetworks.length) if (touches[networkIndex][axis])
+            EngineeringAssumptions.merge(loads[axis].assumptions,
+            model.elasticNetworks[networkIndex].assumptions);
         }
       }
       for (axis in 0...count) {
@@ -131,10 +126,8 @@ class DriveCompliance {
     for (axis in 0...count) {
       loads[axis].elastic = this;
       for (other in loads) for (motor in other.motors) if (rows[ids.indexOf(motor.actuator.id)][axis]
-        != 0.0) EngineeringAssumptions.merge(
-          loads[axis].assumptions,
-          motor.assumptions
-        );
+        != 0.0) EngineeringAssumptions.merge(loads[axis].assumptions,
+        motor.assumptions);
       loads[axis].stiffness = compliance[axis][axis] > 1e-20 ? 1.0 / compliance[axis][axis] : 0.0;
       loads[axis].backlash = 0.0;
       for (motor in 0...rows.length) {
@@ -147,13 +140,11 @@ class DriveCompliance {
 
   /** Omitted axes carry zero external force; their elastic coordinates remain free. */
   public static function project(solved:DriveCompliance,
-    all:Array<AxisLoad>, selected:Array<AxisLoad>):DriveCompliance {
+      all:Array<AxisLoad>, selected:Array<AxisLoad>):DriveCompliance {
     var indices = [for (load in selected) all.indexOf(load)];
-    return new DriveCompliance(
-      selected,
+    return new DriveCompliance(selected,
       null,
-      [for (row in indices)[for (column in indices) solved.compliance[row][column]]]
-    );
+      [for (row in indices)[for (column in indices) solved.compliance[row][column]]]);
   }
 
   public function deflections(forces:Array<Float>):Array<Float> {

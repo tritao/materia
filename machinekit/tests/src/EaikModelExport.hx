@@ -22,14 +22,11 @@ class EaikModelExport {
     value.rotation.w
   ]);
   static function fixture(name:String, authored:MachineAssembly, spherical:Bool):Void {
-    var scene = materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(
-      authored,
-      name
-    )));
-    var converted = AssemblySimulationBridge.toRobotModel(
-      cast scene.assemblyDefinition,
-      AssemblyPhysicalPartView.fromSceneArtifact(scene)
-    );
+    var scene =
+      materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(authored,
+      name)));
+    var converted = AssemblySimulationBridge.toRobotModel(cast scene.assemblyDefinition,
+      AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var model = converted.model;
     var flanges = [for (frame in model.frames) if (frame.name == "toolFlange robot flange") frame];
     if (flanges.length != 1) throw "Expected one compiled flange";
@@ -65,8 +62,7 @@ class EaikModelExport {
         var bounds = arm.group.limitsOf(joint);
         bounds.lower
           + (0.5 + 0.45 * Math.sin((sample + 1) * (joint + 1) * 1.61803398875)) * (bounds.upper - bounds.lower);
-      }
-      ];
+      }];
       numbers(q);
       pose(arm.tcpPose(q));
     }

@@ -16,12 +16,10 @@ class SelectedJointPathPlanner implements JointPathPlanner {
   final solver:KinematicsSolver;
   final checking:JointPathPlanner;
   var records:Array<SelectedPath>;
-  public function new(
-    solver:KinematicsSolver,
-    checking:JointPathPlanner,
-    paths:Array<PosePath>,
-    curves:Array<JointPathSamples>
-  ) {
+  public function new(solver:KinematicsSolver,
+      checking:JointPathPlanner,
+      paths:Array<PosePath>,
+      curves:Array<JointPathSamples>) {
     if (solver == null || checking == null || paths == null || curves == null || paths.length
       != curves.length) throw "Selected path reuse requires kinematics, motion checking and aligned paths/curves";
     this.solver = solver;
@@ -56,31 +54,24 @@ class SelectedJointPathPlanner implements JointPathPlanner {
   }
   public function allowsFreeStart():Bool return false;
   public function retreatTarget():Null<Array<Float>> return null;
-  public function checkPathClearance(path:JointPathSamples, tolerance:Float):Bool return checking.checkPathClearance(
-    path,
-    tolerance
-  );
-  public function checkMotion(trajectory:motionkit.trajectory.Trajectory):Null<ClearanceViolation
-    > return checking.checkMotion(trajectory);
-  public function proveMotion(
-    trajectory:motionkit.trajectory.Trajectory,
-    velocity:Array<Float>,
-    events:Array<ClearanceEvent>,
-    depthLimit:Int
-  ):Null<TrajectoryClearanceProof> return checking.proveMotion(
-    trajectory,
+  public function checkPathClearance(path:JointPathSamples,
+      tolerance:Float):Bool return checking.checkPathClearance(path,
+    tolerance);
+  public function checkMotion(trajectory:motionkit.trajectory
+    .Trajectory):Null<ClearanceViolation> return checking.checkMotion(trajectory);
+  public function proveMotion(trajectory:motionkit.trajectory.Trajectory,
+      velocity:Array<Float>,
+      events:Array<ClearanceEvent>,
+      depthLimit:Int):Null<TrajectoryClearanceProof> return checking.proveMotion(trajectory,
     velocity,
     events,
-    depthLimit
-  );
+    depthLimit);
   public function clearanceWorld():Null<robotkit.manipulation.ClearanceWorld> return checking.clearanceWorld();
-  public function plan(
-    path:PosePath,
-    request:PathRequest,
-    ?pinStart:Bool,
-    ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
-    ?exitCheck:Array<Float> -> Null<ClearanceViolation>
-  ):JointPathSamples {
+  public function plan(path:PosePath,
+      request:PathRequest,
+      ?pinStart:Bool,
+      ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
+      ?exitCheck:Array<Float>->Null<ClearanceViolation>):JointPathSamples {
     if (path == null
       || request == null || pinStart == false) throw "Selected curve reuse requires its pinned execution start";
     for (j in 0...request.startQ.length) if (!Math.isFinite(request.startQ[j])
@@ -93,8 +84,7 @@ class SelectedJointPathPlanner implements JointPathPlanner {
       if (record.frame != path.frameId || record.geometry != geometry) continue;
       if (curve.s.length != request.distances.length
         || curve.jointCount != request.startQ.length || Math.abs(curve.end() - path.length()) > 1e-12) {
-        mismatches
-          .push('grid/count: retained=${curve.s.length}, requested=${request.distances.length}, lengths=${curve.end()}/${path.length()}');
+        mismatches.push('grid/count: retained=${curve.s.length}, requested=${request.distances.length}, lengths=${curve.end()}/${path.length()}');
         continue;
       }
       var matches = true;
@@ -109,24 +99,14 @@ class SelectedJointPathPlanner implements JointPathPlanner {
         }
         var authored = provider.at(Math.min(path.length(), curve.s[i])), stored = record.tasks[i];
         if (!StructuredJointPathPlanner.sameFreedom(authored.freedom,
-          stored.freedom) || !StructuredJointPathPlanner.sameFreedom(
-            authored.freedom,
-            request.freedoms[i]
-          ) || PoseMath.distance(
-            authored.pose,
-            stored.pose
-          ) > 1e-12 || ToolFreedom.orientationError(
-            authored.pose,
-            stored.pose,
-            authored.freedom
-          ) > 1e-10 || PoseMath.distance(
-            authored.pose,
-            request.poses[i]
-          ) > request.tolerance.position || ToolFreedom.orientationError(
-            authored.pose,
-            request.poses[i],
-            authored.freedom
-          ) > request.tolerance.orientation) matches = false;
+          stored.freedom) || !StructuredJointPathPlanner.sameFreedom(authored.freedom,
+          request.freedoms[i]) || PoseMath.distance(authored.pose,
+          stored.pose) > 1e-12 || ToolFreedom.orientationError(authored.pose,
+          stored.pose,
+          authored.freedom) > 1e-10 || PoseMath.distance(authored.pose,
+          request.poses[i]) > request.tolerance.position || ToolFreedom.orientationError(authored.pose,
+          request.poses[i],
+          authored.freedom) > request.tolerance.orientation) matches = false;
         for (axis in 0...6) if (Math.abs(authored.velocity[axis] - stored.velocity[axis]) > 1e-9
           || Math.abs(authored.acceleration[axis] - stored.acceleration[axis]) > 1e-9
           || Math.abs(authored.accelerationBefore[axis] - stored.accelerationBefore[axis]) > 1e-9) matches = false;
@@ -137,21 +117,19 @@ class SelectedJointPathPlanner implements JointPathPlanner {
       }
       for (i in 0...curve.q.length) {
         var actual = solver.forward(curve.q[i]);
-        if (PoseMath.distance(actual, request.poses[i]) > request.tolerance.position || ToolFreedom.orientationError(
-          actual,
+        if (PoseMath.distance(actual, request.poses[i]) > request.tolerance.position
+          || ToolFreedom.orientationError(actual,
           request.poses[i],
-          request.freedoms[i]
-        ) > request.tolerance.orientation) throw "Selected curve no longer satisfies execution kinematics";
+          request.freedoms[i]) > request.tolerance.orientation)
+          throw "Selected curve no longer satisfies execution kinematics";
         if (i > 0) for (j in 0...curve.jointCount) if (Math.abs(curve.q[i][j] - curve.q[i - 1][j])
           > request.maxJump[j] + 1e-12) throw "Selected curve exceeds execution continuity bounds";
       }
-      var result = new JointPathSamples(
-        request.distances,
+      var result = new JointPathSamples(request.distances,
         curve.q,
         curve.qPrime,
         curve.qDoublePrime,
-        curve.qDoublePrimeBefore
-      );
+        curve.qDoublePrimeBefore);
       result.clearanceProof = curve.clearanceProof;
       return result;
     }
@@ -169,11 +147,10 @@ class SelectedJointPathPlanner implements JointPathPlanner {
     }
     return {
       type: Std.isOfType(primitive,
-      motionkit.path.PoseLine) ? "line" : Std.isOfType(primitive, motionkit.path.PoseArc) ? "arc" : Std.isOfType(
-        primitive,
-        motionkit.path.PoseWeave
-      ) ? "weave" : throw "Selected curve reuse requires a known pose primitive",
-      data : primitive
+        motionkit.path.PoseLine) ? "line" : Std.isOfType(primitive, motionkit.path.PoseArc)
+        ? "arc" : Std.isOfType(primitive,
+        motionkit.path.PoseWeave) ? "weave" : throw "Selected curve reuse requires a known pose primitive",
+      data: primitive
     };
   }
   static function snapshot(task:RefinementTarget):RefinementTarget {

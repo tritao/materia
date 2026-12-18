@@ -32,63 +32,54 @@ class MillZAxisIntegrity {
     var poses:Map<String, AssemblyFrame> = axis.solvedPoses();
     // Swept boxes enclose every moving structural part throughout the
     // complete stroke. No discrete sampling is used for the CAD clearance proof.
-    var lower = l.lower - margin, travel = -l.lower + 2 * margin,
+    var lower = l.lower - margin,
+      travel = -l.lower + 2 * margin,
       face = l.headCentre + l.nut.bodyLength / 2 - l.nut.flangeOffset - l.nut.flangeThickness;
     var shelfDepth = l.screwY - l.carriageBack + l.bracketWidth / 2;
     var swept = [
-      box(
-        owned,
+      box(owned,
         l.carriageWidth,
         l.carriageThickness,
         l.carriageHeight + travel,
         0,
         l.carriageBack - l.carriageThickness / 2,
-        l.headCentre - l.carriageHeight / 2 + lower
-      ),
-      box(
-        owned,
+        l.headCentre - l.carriageHeight / 2 + lower),
+      box(owned,
         l.bracketWidth,
         shelfDepth,
         l.nutPlateThickness + MillZCarriage.GUSSET_HEIGHT + travel,
         0,
         l.carriageBack + shelfDepth / 2,
-        face - l.nutPlateThickness - MillZCarriage.GUSSET_HEIGHT + lower
-      ),
-      box(
-        owned,
+        face - l.nutPlateThickness - MillZCarriage.GUSSET_HEIGHT + lower),
+      box(owned,
         l.nut.flangeDiameter,
         l.nut.flangeDiameter,
         l.nut.overallLength + travel,
         0,
         l.screwY,
-        l.headCentre + l.nut.bodyLength / 2 - l.nut.overallLength + lower
-      ),
+        l.headCentre + l.nut.bodyLength / 2 - l.nut.overallLength + lower),
       headSweep(axis, owned, margin)
     ];
-    for (side in [-1, 1]) for (span in [-l.blockSpan, l.blockSpan]) swept.push(box(
-      owned,
+    for (side in [-1, 1]) for (span in [-l.blockSpan, l.blockSpan]) swept.push(box(owned,
       l.block.spec.blockWidth,
       l.block.spec.blockHeight - l.block.spec.railHeight,
       l.block.spec.blockLength + travel,
       side * f.zRailSpacing / 2,
       (l.carriageBack + f.columnFront - l.block.spec.railHeight) / 2,
-      l.headCentre + span - l.block.spec.blockLength / 2 + lower
-    ));
+      l.headCentre + span - l.block.spec.blockLength / 2 + lower));
     for (member in axis.components()) if (StringTools.startsWith(member.id, "headBolt")) {
       var local = member.component.geometry();
       owned.push(local);
       var part = PosedParts.moved(local, poses.get(member.id));
       owned.push(part);
       var b = PosedParts.boxOf(part);
-      swept.push(box(
-        owned,
+      swept.push(box(owned,
         b.maxX - b.minX,
         b.maxY - b.minY,
         b.maxZ - b.minZ + travel,
         (b.minX + b.maxX) / 2,
         (b.minY + b.maxY) / 2,
-        b.minZ + lower
-      ));
+        b.minZ + lower));
     }
     var framePoses:Map<String, AssemblyFrame> = frame.solvedPoses();
     for (member in frame.components()) {
@@ -98,11 +89,10 @@ class MillZAxisIntegrity {
       owned.push(fixed);
       local.close();
       for (sweep in swept) noOverlap(out, sweep, fixed, 'full-stroke clearance to ${member.id}');
-      if (member.id == "column/casting" && swept[1].distance(fixed) < l.clearance - 1e-6) out.error(
-        "mill-z.channel-clearance",
+      if (member.id == "column/casting"
+        && swept[1].distance(fixed) < l.clearance - 1e-6) out.error("mill-z.channel-clearance",
         member.id,
-        "Central nut shelf does not retain its specified casting clearance over full travel"
-      );
+        "Central nut shelf does not retain its specified casting clearance over full travel");
       fixed.close();
     }
     for (id in ["fixedMount", "floatingMount", "motorMount", "floatingBearing", "motor", "railLeft", "railRight"]) {
@@ -116,9 +106,8 @@ class MillZAxisIntegrity {
     }
     var mounts = FoundationIntegrity.checkMounts(frame,
       [for (end in ["Lower", "Upper"]) for (side in ["Left", "Right"]) {
-      name:'Z $end bearing plate $side', parent:'column/railZ$side'
-    }
-    ]);
+        name: 'Z $end bearing plate $side', parent: 'column/railZ$side'
+      }]);
     for (item in mounts.items) out.add(item.severity, item.code, item.subject, item.message);
     return out;
   }
@@ -135,15 +124,13 @@ class MillZAxisIntegrity {
     owned.push(head);
     var bounds = head.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
     var pose = axis.zeroPose("head"), l = axis.layout;
-    return box(
-      owned,
+    return box(owned,
       high.get_x() - low.get_x(),
       high.get_y() - low.get_y(),
       high.get_z() - low.get_z() - l.lower + 2 * margin,
       pose.x + (low.get_x() + high.get_x()) / 2,
       pose.y + (low.get_y() + high.get_y()) / 2,
-      pose.z + low.get_z() + l.lower - margin
-    );
+      pose.z + low.get_z() + l.lower - margin);
   }
   static function close(owned:Array<Part>):Void {
     for (part in owned) if (!part.shape.isClosed()) part.close();
@@ -156,10 +143,8 @@ class MillZAxisIntegrity {
       throw error;
     }
     common.close();
-    if (volume > 1e-5) out.error(
-      "mill-z.full-stroke-collision",
+    if (volume > 1e-5) out.error("mill-z.full-stroke-collision",
       subject,
-      'Swept envelope intersects $subject ($volume mm3)'
-    );
+      'Swept envelope intersects $subject ($volume mm3)');
   }
 }

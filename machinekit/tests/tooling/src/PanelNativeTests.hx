@@ -29,7 +29,7 @@ class PanelNativeTests {
 
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-4, '$label: $a vs $b');
 
-  static function rejects(fn:Void -> Void, expected:String):Void {
+  static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
     try fn() catch (e:Dynamic) message = Std.string(e);
     check(message.indexOf(expected) >= 0 && message.length > 0, 'Expected $expected, got $message');
@@ -56,8 +56,7 @@ class PanelNativeTests {
       keyed,
       PanelJoints.rebate("rebate", stock),
       PanelJoints.pinBolt("pins", stock),
-      PanelJoints.pinBolt(
-        "diagonal",
+      PanelJoints.pinBolt("diagonal",
         stock,
         8,
         0.2,
@@ -65,8 +64,7 @@ class PanelNativeTests {
         7,
         6,
         6,
-        {width: 220, height: 160, primary: {x: 40, y: 40}, secondary: {x: 140, y: 80}, bolt: {x: 90, y: 110}}
-      )
+        {width: 220, height: 160, primary: {x: 40, y: 40}, secondary: {x: 140, y: 80}, bolt: {x: 90, y: 110}})
     ];
     for (pair in pairs) {
       Sys.println("Checking exact panel pair: " + pair.joint.id);
@@ -92,10 +90,9 @@ class PanelNativeTests {
           var layer = (op.kind:String).toUpperCase().split("-").join("_");
           check(svg.indexOf('id="' + layer + '"') >= 0 && dxf.indexOf(layer) >= 0, "SVG/DXF operation layer");
         }
-        if (p.operations.filter(o -> o.contour.filter(s -> s.kind == "arc").length > 0).length > 0) check(
-          svg.indexOf("<path") >= 0 && dxf.indexOf("ARC") >= 0,
-          "exact arcs in both existing writers"
-        );
+        if (p.operations.filter(o -> o.contour.filter(s -> s.kind == "arc").length > 0).length > 0)
+          check(svg.indexOf("<path") >= 0 && dxf.indexOf("ARC") >= 0,
+            "exact arcs in both existing writers");
         var recipe = component.componentType();
         if (recipe == null) throw "Missing panel recipe";
         var rebuilt = MachineKitComponents.standard().byId(recipe.id).create(component.values());
@@ -106,24 +103,18 @@ class PanelNativeTests {
         excess.close();
         source.close();
         restored.close();
-        check(
-          rebuilt.designation == component.designation && rebuilt.materialSpec() == component.materialSpec(),
-          "part identity and material survive recipe"
-        );
+        check(rebuilt.designation == component.designation && rebuilt.materialSpec() == component.materialSpec(),
+          "part identity and material survive recipe");
         for (connector in component.connectors()) {
           var actual = rebuilt.connector(connector.name), delta = F.compose(F.inverse(connector.frame), actual.frame);
-          check(
-            actual.role == connector.role && Math.abs(delta.x) + Math.abs(delta.y)
+          check(actual.role == connector.role && Math.abs(delta.x) + Math.abs(delta.y)
             + Math.abs(delta.z) + Math.abs(delta.qx) + Math.abs(delta.qy) + Math.abs(delta.qz) < 1e-8,
-            "connector frame and role survive recipe"
-          );
+            "connector frame and role survive recipe");
         }
       }
       var plan = PanelAssemblyPlan.pair(pair), report = PanelKit.check(plan);
-      check(
-        report.removalOrder.indexOf(pair.moving.id) < report.removalOrder.indexOf(pair.fixed.id),
-        "geometric blocking order"
-      );
+      check(report.removalOrder.indexOf(pair.moving.id) < report.removalOrder.indexOf(pair.fixed.id),
+        "geometric blocking order");
       var saved = PanelKit.assembly(plan).encode(), restored = MachineAssembly.decode(saved);
       check(restored.components().length == 2, "panel assembly reconstruction");
       var restoredPose = restored.solvedPoses().get(pair.moving.id);
@@ -132,45 +123,37 @@ class PanelNativeTests {
       var definition = machinekit.assembly.AssemblyPreview.scene(restored, "panel-presentation").assemblyDefinition;
       var presentation = PanelKit.presentation(plan, definition);
       var cursor = materia.presentation.PresentationEvaluator.reset(presentation).withExplode(1);
-      var shown = materia.presentation.PresentationEvaluator.evaluate(
-        definition,
+      var shown = materia.presentation.PresentationEvaluator.evaluate(definition,
         restored.solvedPoses(),
         presentation,
         cursor,
-        ""
-      );
+        "");
       check(presentation.explode.length == 2, "Both panels have explode offsets");
       check(restored.encode() == saved, "Presentation evaluation preserves the jointed engineering recipe");
       var first = shown.poses.get(pair.fixed.id), second = shown.poses.get(pair.moving.id);
       if (first == null || second == null) throw "Missing exploded panel poses";
-      check(
-        Math.abs(first.x - plan.members[0].pose.x)
+      check(Math.abs(first.x - plan.members[0].pose.x)
         + Math.abs(first.y - plan.members[0].pose.y) + Math.abs(first.z - plan.members[0].pose.z) > 1,
-        "Explode displaces the fixed panel for review without deleting its joint"
-      );
+        "Explode displaces the fixed panel for review without deleting its joint");
     }
     var floor = PanelJoints.blank("fixture-floor", 120, 120, stock);
-    var seat = PanelJoints.operation(
-      "seat",
+    var seat = PanelJoints.operation("seat",
       Pocket,
       PanelContours.relievedRectangle(50, 50, 40, 40, 3),
       8,
       6,
       MachiningSide.PositiveZ,
       false,
-      6
-    );
+      6);
     var fixing = PanelJoints.operation("fixing", Drill, PanelContours.circle(50, 50, 3.5), stock.measuredThickness, 7);
     fixing.accessVia = seat.id;
     floor.operations.push(seat);
     floor.operations.push(fixing);
     var floorSolid = ToolingPanel.fromPlan(floor).geometry();
-    near(
-      floorSolid.volume(),
+    near(floorSolid.volume(),
       120 * 120 * stock.measuredThickness
       - CastingProfileGeometry.area(seat.contour) * 8 - Math.PI * 3.5 * 3.5 * (stock.measuredThickness - 8),
-      "drill through pocket floor removes shared air once"
-    );
+      "drill through pocket floor removes shared air once");
     floorSolid.close();
     fixing.accessVia = "missing";
     rejects(() -> PanelCodec.encode(floor), "Unknown operation access pocket");
@@ -194,16 +177,12 @@ class PanelNativeTests {
       ];
       var report = SweptRemoval.analyze(members);
       var edges = [for (e in report.blocking) e.movingId + "->" + e.blockerId];
-      check(
-        edges.join(",") == pair.moving.id + "->primary-pin," + pair.moving.id + "->secondary-pin",
-        "physical pin pair exact blocking edges, including sliding contact"
-      );
+      check(edges.join(",") == pair.moving.id + "->primary-pin," + pair.moving.id + "->secondary-pin",
+        "physical pin pair exact blocking edges, including sliding contact");
       members.reverse();
       var permuted = SweptRemoval.analyze(members);
-      check(
-        haxe.Json.stringify(report) == haxe.Json.stringify(permuted),
-        "member permutation preserves complete removal report"
-      );
+      check(haxe.Json.stringify(report) == haxe.Json.stringify(permuted),
+        "member permutation preserves complete removal report");
       localLower.close();
       upper.close();
       primary.close();
@@ -219,21 +198,17 @@ class PanelNativeTests {
       {id: "A", part: a, direction: Vector.X()},
       {id: "B", part: b, direction: Vector.Z()}
     ]);
-    check(
-      report.blocking.filter(e -> e.movingId == "A" && e.blockerId == "B").length == 1,
-      "swept volume catches middle obstacle"
-    );
+    check(report.blocking.filter(e -> e.movingId == "A" && e.blockerId == "B").length == 1,
+      "swept volume catches middle obstacle");
     var endB = b.translated(new Vector(-report.travelMm, 0, 0)), endHit = endB.intersect(a);
     near(endHit.volume(), 0, "both trapped-case endpoints are clear");
     endHit.close();
     endB.close();
-    rejects(
-      () -> SweptRemoval.analyze([
-        {id: "A", part: a, direction: Vector.X()},
-        {id: "B", part: b, direction: Vector.X().scale(-1)}
-      ]),
-      "A, B"
-    );
+    rejects(() -> SweptRemoval.analyze([
+      {id: "A", part: a, direction: Vector.X()},
+      {id: "B", part: b, direction: Vector.X().scale(-1)}
+    ]),
+      "A, B");
     a.close();
     b.close();
     var cylinder = Part.cylinder(5, 8), sweep = SweptRemoval.sweep(cylinder, new Vector(20, 0, 0));
@@ -263,28 +238,25 @@ class PanelNativeTests {
     driver.close();
     var tool = Part.box(20, 20, 10), blocked = tool.translated(new Vector(60, 30, stock.measuredThickness + 2));
     tool.close();
-    rejects(
-      () -> PanelKit.checkToolAccess(pinPlan, [{id: "blocked-driver", clearance: blocked}]),
-      "Blocked tool access"
-    );
+    rejects(() -> PanelKit.checkToolAccess(pinPlan, [{id: "blocked-driver", clearance: blocked}]),
+      "Blocked tool access");
     blocked.close();
     var pocket = PanelJoints.blank("two-sided", 100, 100, stock);
-    pocket.operations.push(PanelJoints.operation(
-      "pocket",
+    pocket.operations.push(PanelJoints.operation("pocket",
       Pocket,
       PanelContours.circle(30, 30, 10),
       4,
       6,
       MachiningSide.PositiveZ,
-      false
-    ));
+      false));
     var shape = ToolingPanel.fromPlan(pocket).geometry();
     near(shape.volume(), 100 * 100 * 17.8 - Math.PI * 100 * 4, "explicit blind pocket depth");
     shape.close();
     pocket.operations[1].side = MachiningSide.NegativeZ;
     pocket.operations[1].setupId = "back";
     var back = ToolingPanel.fromPlan(pocket).geometry(),
-      probe = Part.cylinderSpan(3, 0.1, 3.9, 30, 30), bottom = back.intersect(probe);
+      probe = Part.cylinderSpan(3, 0.1, 3.9, 30, 30),
+      bottom = back.intersect(probe);
     near(bottom.volume(), 0, "negative-side pocket opens on the bottom face");
     bottom.close();
     probe.close();

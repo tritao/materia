@@ -8,12 +8,10 @@ class BendPreparation {
   final previousGrip:Null<SheetGrip>;
   final heldTime:BendTimeBreakdown;
   final changedTime:BendTimeBreakdown;
-  public function new(
-    previous:Null<BendProgramStep>,
-    setup:BendSetupResult,
-    gauge:BackgaugeStroke,
-    timing:BendTimeModel
-  ) {
+  public function new(previous:Null<BendProgramStep>,
+      setup:BendSetupResult,
+      gauge:BackgaugeStroke,
+      timing:BendTimeModel) {
     this.setup = setup;
     this.gauge = gauge;
     flip = previous

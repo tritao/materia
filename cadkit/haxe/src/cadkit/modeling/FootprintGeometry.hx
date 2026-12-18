@@ -3,7 +3,7 @@ package cadkit.modeling;
 /** What can be asked of a Footprint: its extent, distances and gaps, and the solid that cuts it. */
 class FootprintGeometry {
   /** The shape's centre and what it is made of: a `Shifted` footprint unwrapped to its plain shape and total offset. */
-  public static function resolve(f:Footprint): {shape: Footprint, dx: Float, dy: Float} return switch f {
+  public static function resolve(f:Footprint):{shape:Footprint, dx:Float, dy:Float} return switch f {
     case Shifted(inner, dx, dy):
       var r = resolve(inner);
       {
@@ -14,7 +14,7 @@ class FootprintGeometry {
   };
 
   /** Half the width and height of the box about the footprint's origin that contains the shape. */
-  public static function halfExtent(f:Footprint): {x: Float, y: Float} {
+  public static function halfExtent(f:Footprint):{x:Float, y:Float} {
     var r = resolve(f);
     return switch r.shape {
       case Circle(d):
@@ -27,7 +27,7 @@ class FootprintGeometry {
   }
 
   /** The box that exactly contains the shape when its footprint's origin is at (x, y). */
-  public static function extent(f:Footprint, x:Float, y:Float): {x0: Float, x1: Float, y0: Float, y1: Float} {
+  public static function extent(f:Footprint, x:Float, y:Float):{x0:Float, x1:Float, y0:Float, y1:Float} {
     var r = resolve(f);
     var hx = switch r.shape {
       case Circle(d):
@@ -105,19 +105,19 @@ class FootprintGeometry {
   }
 
   static function plainGap(a:Footprint,
-    ax:Float, ay:Float, b:Footprint, bx:Float, by:Float):Float return switch [a, b] {
-    case [Circle(da), Circle(db)]:
-      Math.sqrt(sq(ax - bx) + sq(ay - by)) - da / 2 - db / 2;
-    case [Circle(_), Rect(_, _)]:
-      distanceTo(b, bx, by, ax, ay) - radius(a);
-    case [Rect(_, _), Circle(_)]:
-      distanceTo(a, ax, ay, bx, by) - radius(b);
-    case [Rect(wa, ha), Rect(wb, hb)]:
-      var gx = Math.abs(ax - bx) - (wa + wb) / 2, gy = Math.abs(ay - by) - (ha + hb) / 2;
-      gx > 0 && gy > 0 ? Math.sqrt(gx * gx + gy * gy) : Math.max(gx, gy);
-    case _:
-      throw "Unknown footprint";
-  };
+      ax:Float, ay:Float, b:Footprint, bx:Float, by:Float):Float return switch [a, b] {
+        case [Circle(da), Circle(db)]:
+          Math.sqrt(sq(ax - bx) + sq(ay - by)) - da / 2 - db / 2;
+        case [Circle(_), Rect(_, _)]:
+          distanceTo(b, bx, by, ax, ay) - radius(a);
+        case [Rect(_, _), Circle(_)]:
+          distanceTo(a, ax, ay, bx, by) - radius(b);
+        case [Rect(wa, ha), Rect(wb, hb)]:
+          var gx = Math.abs(ax - bx) - (wa + wb) / 2, gy = Math.abs(ay - by) - (ha + hb) / 2;
+          gx > 0 && gy > 0 ? Math.sqrt(gx * gx + gy * gy) : Math.max(gx, gy);
+        case _:
+          throw "Unknown footprint";
+      };
 
   /** The solid that cuts the shape through z0 to z1, centred at (x, y). */
   public static function solid(f:Footprint, x:Float, y:Float, z0:Float, z1:Float):Part return switch f {

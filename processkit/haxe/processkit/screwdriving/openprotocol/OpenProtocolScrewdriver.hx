@@ -99,8 +99,7 @@ class OpenProtocolScrewdriver implements PolledScrewdriverDevice implements Scre
       }
     } catch (error:Dynamic) {
       failure = Std.string(error);
-      try safe() catch (_:Dynamic) {
-      }
+      try safe() catch (_:Dynamic) {}
     }
   }
 }

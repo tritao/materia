@@ -31,16 +31,15 @@ class TwoHandSweepTests {
       for (_ in 0...200) rest = scenario.tick();
       var miss = Math.sqrt(Math.pow(rest[0] - scenario.placePoint[0],
         2) + Math.pow(rest[1] - scenario.placePoint[1], 2));
-      if (miss > 0.06 || Math.abs(rest[2] - scenario.placePoint[2]) > 0.03) failures
-        .push('$label: the part came to rest ${Math.round(miss * 1000) / 1000} m off the place point, at height ${rest[2]}');
+      if (miss > 0.06 || Math.abs(rest[2] - scenario.placePoint[2]) > 0.03)
+        failures.push('$label: the part came to rest ${Math.round(miss * 1000) / 1000} m off the place point, at height ${rest[2]}');
       // The planner reports whether it found a stance that clears the edge; for these layouts it must.
       var shortfall = worker.approachShortfall();
-      if (shortfall > 0.05) failures
-        .push('$label: the approach fell ${Math.round(shortfall * 100) / 100} m short of clearing the edge');
+      if (shortfall > 0.05)
+        failures.push('$label: the approach fell ${Math.round(shortfall * 100) / 100} m short of clearing the edge');
       gate.check(label, failures);
       var worst = gate.worst();
-      report
-        .push('$label clearance ${Math.round(gate.clearance * 100) / 100} lean ${Math.round(gate.lean * 100) / 100} turn ${Math.round(worst.turn * 100) / 100} speed ${Math.round(worst.speed * 100) / 100}');
+      report.push('$label clearance ${Math.round(gate.clearance * 100) / 100} lean ${Math.round(gate.lean * 100) / 100} turn ${Math.round(worst.turn * 100) / 100} speed ${Math.round(worst.speed * 100) / 100}');
       runs++;
     }
     if (failures.length > 0) throw "Two-hand sweep failures:\n" + failures.join("\n") + "\n" + report.join("\n");

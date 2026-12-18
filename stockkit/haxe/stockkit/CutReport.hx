@@ -18,12 +18,12 @@ class CutReport {
   }
 
   /** Rapid moves that removed more than `tolerance` of material (cubic metres). */
-  public function rapidContacts(tolerance:Float = 0.0):Array<MoveOutcome
-    > return [for (outcome in moves) if (outcome.move.rapid && outcome.removed > tolerance) outcome];
+  public function rapidContacts(tolerance:Float = 0.0):Array<MoveOutcome> return [for (outcome in moves)
+    if (outcome.move.rapid && outcome.removed > tolerance) outcome];
 
   /** Moves whose shank or holder overlapped more than `tolerance` of stock (cubic metres). */
-  public function collisions(tolerance:Float = 0.0):Array<MoveOutcome
-    > return [for (outcome in moves) if (outcome.shankContact > tolerance
+  public function collisions(tolerance:Float = 0.0):Array<MoveOutcome> return [for (outcome in moves)
+    if (outcome.shankContact > tolerance
     || outcome.holderContact > tolerance) outcome];
 
   /** Totals per source operation, in order of first appearance. */

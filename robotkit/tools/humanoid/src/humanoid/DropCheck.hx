@@ -57,8 +57,7 @@ class DropCheck {
           var joint = model.joints[index], position = snapshot.q.get(index);
           if (joint.type == robotkit.model.JointType.Revolute
             && (position < joint.limits.lower + 0.01 || position > joint.limits.upper - 0.01)) joint.name;
-        }
-        ];
+        }];
         fault = '${step * TIMESTEP} s: robot fault ${snapshot.faultCode}; joints at their stops: ${stops.join(", ")}';
         break;
       }

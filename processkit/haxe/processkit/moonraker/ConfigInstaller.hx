@@ -23,14 +23,12 @@ class ConfigInstaller {
   var inFlight = false;
 
   /** `expected` is the file as sections and keys (the caller's own parser reads it). */
-  public function new(
-    client:MoonrakerClient,
-    filename:String,
-    text:String,
-    expected:Map<String, Map<String, String>>,
-    interval:Float = 0.25,
-    readyTimeout:Float = 30.0
-  ) {
+  public function new(client:MoonrakerClient,
+      filename:String,
+      text:String,
+      expected:Map<String, Map<String, String>>,
+      interval:Float = 0.25,
+      readyTimeout:Float = 30.0) {
     this.client = client;
     this.filename = filename;
     this.text = text;
@@ -54,10 +52,8 @@ class ConfigInstaller {
         inFlight = false;
         phase = 2;
         restartedAt = Math.NEGATIVE_INFINITY;
-      }
-      );
-    }
-    );
+      });
+    });
   }
 
   public function poll(now:Float):Void {
@@ -84,12 +80,10 @@ class ConfigInstaller {
         var why:Dynamic = Reflect.field(info, "state_message");
         finish(['Klippy did not start ($state): ${why == null ? "no message" : Std.string(why)}']);
       }
-    }
-    );
+    });
     else client.runningConfig(function(running) {
       inFlight = false;
       finish(ConfigReadback.compare(expected, running.settings, running.warnings));
-    }
-    );
+    });
   }
 }

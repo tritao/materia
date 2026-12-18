@@ -54,10 +54,8 @@ class PlacementTests {
     var seed = [0.3, -0.9, 1.2, -0.3, 0.5, 0.0];
     var target = manipulator.tcpPose([3.0, -1.0, 1.0, 2.0, 1.0, -2.0]);
     var approach = ReachabilityChecker.solveApproach(manipulator, target, seed);
-    check(
-      approach.converged,
-      'The approach solve reaches a pose far from the seed (${approach.status} after ${approach.iterations} iterations)'
-    );
+    check(approach.converged,
+      'The approach solve reaches a pose far from the seed (${approach.status} after ${approach.iterations} iterations)');
     var toolpath = new Toolpath("base", [new ToolpathPoint(target, 0.05, true)]);
     var result = ReachabilityChecker.check(manipulator, toolpath, Transform3.identity(), seed);
     check(result.fullyReachable(), "The reachability check solves the first point of a path the way the runner does");
@@ -70,25 +68,20 @@ class PlacementTests {
     var referencePose = manipulator.tcpPose(referenceQ);
 
     var reachable = new ToolpathPoint(referencePose, 0.05, true);
-    var unreachable = new ToolpathPoint(
-      new Transform3(new Vec3(100.0, 100.0, 100.0), referencePose.rotation),
+    var unreachable = new ToolpathPoint(new Transform3(new Vec3(100.0, 100.0, 100.0), referencePose.rotation),
       0.05,
-      true
-    );
+      true);
     var toolpath = new Toolpath("base", [reachable, unreachable, reachable]);
 
     var result = ReachabilityChecker.check(manipulator, toolpath, Transform3.identity(), referenceQ);
-    check(
-      approx(result.reachableFraction, 2.0 / 3.0, 1e-9),
-      'Reachability checker reports the correct reachable fraction (got ${result.reachableFraction})'
-    );
+    check(approx(result.reachableFraction, 2.0 / 3.0, 1e-9),
+      'Reachability checker reports the correct reachable fraction (got ${result.reachableFraction})');
     check(result.firstFailureIndex == 1, "Reachability checker reports the index of the first unreachable point");
   }
 
   static function testWallSplitIntoReachablePatches():Void {
     var scenario = buildWallScenario();
-    var plan = WorkPatchPlanner.plan(
-      scenario.design,
+    var plan = WorkPatchPlanner.plan(scenario.design,
       scenario.map_T_surface,
       scenario.manipulator,
       0.2,
@@ -102,21 +95,17 @@ class PlacementTests {
       scenario.seed,
       2,
       1,
-      0.05
-    );
+      0.05);
 
     check(plan.patches.length >= 2, 'A 6m wall splits into at least two patches (got ${plan.patches.length})');
     check(plan.fullyPlanned, "Every patch is fully reachable from its chosen base pose");
-    for (patch in plan.patches) check(
-      patch.reachableFraction == 1.0,
-      'Patch reachable fraction is 1.0 (got ${patch.reachableFraction})'
-    );
+    for (patch in plan.patches) check(patch.reachableFraction == 1.0,
+      'Patch reachable fraction is 1.0 (got ${patch.reachableFraction})');
   }
 
   static function testObstacleForcesADifferentBasePose():Void {
     var scenario = buildWallScenario();
-    var withoutObstacle = WorkPatchPlanner.plan(
-      scenario.design,
+    var withoutObstacle = WorkPatchPlanner.plan(scenario.design,
       scenario.map_T_surface,
       scenario.manipulator,
       0.2,
@@ -130,16 +119,12 @@ class PlacementTests {
       scenario.seed,
       2,
       1,
-      0.02
-    );
+      0.02);
     var originalPose = withoutObstacle.patches[0].basePose;
 
-    var obstacles = obstacle(
-      new Transform3(new Vec3(originalPose.x, originalPose.y, 0), Quat.identity()),
-      new Vec3(0.01, 0.01, 1)
-    );
-    var withObstacle = WorkPatchPlanner.plan(
-      scenario.design,
+    var obstacles = obstacle(new Transform3(new Vec3(originalPose.x, originalPose.y, 0), Quat.identity()),
+      new Vec3(0.01, 0.01, 1));
+    var withObstacle = WorkPatchPlanner.plan(scenario.design,
       scenario.map_T_surface,
       scenario.manipulator,
       0.2,
@@ -162,8 +147,7 @@ class PlacementTests {
       0,
       null,
       0.005,
-      () -> new NativeCollisionWorld()
-    );
+      () -> new NativeCollisionWorld());
     var movedPose = withObstacle.patches[0].basePose;
 
     var moved = Math.abs(movedPose.x - originalPose.x) > 1e-6 || Math.abs(movedPose.y - originalPose.y) > 1e-6;
@@ -178,7 +162,7 @@ class PlacementTests {
   }
 
   static function toolClearance(manipulator:Manipulator,
-    shapes:Array<CollisionShape>, pose:Transform3, half:Vec3):CollisionClearance {
+      shapes:Array<CollisionShape>, pose:Transform3, half:Vec3):CollisionClearance {
     var scene = CollisionClearance.shapes(manipulator.flangeLink, shapes, true);
     scene.append(obstacle(pose, half));
     scene.setGroupMargins(collisionkit.CollisionMarginClass.Tool, collisionkit.CollisionMarginClass.Air, 0.0, 0.0);
@@ -186,27 +170,21 @@ class PlacementTests {
   }
 
   static function testConvexToolClearancePreservesEmptyCorner():Void {
-    var shape = ToolGeometry.convex(
-      [
-        boxVertices(new Vec3(0.0, 0.0, 0.5), new Vec3(0.05, 0.05, 0.5)),
-        boxVertices(new Vec3(0.45, 0.0, 0.95), new Vec3(0.45, 0.05, 0.05))
-      ],
-      0.0
-    );
+    var shape = ToolGeometry.convex([
+      boxVertices(new Vec3(0.0, 0.0, 0.5), new Vec3(0.05, 0.05, 0.5)),
+      boxVertices(new Vec3(0.45, 0.0, 0.95), new Vec3(0.45, 0.05, 0.05))
+    ],
+      0.0);
     var manipulator = slidingManipulator();
-    var gap = toolClearance(
-      manipulator,
+    var gap = toolClearance(manipulator,
       shape,
       new Transform3(new Vec3(0.45, 0.0, 0.45), Quat.identity()),
-      new Vec3(0.04, 0.04, 0.04)
-    );
+      new Vec3(0.04, 0.04, 0.04));
     check(gap.violation([0.0]) == null, "Tool hulls leave the L-shaped empty corner clear");
-    var cup = toolClearance(
-      manipulator,
+    var cup = toolClearance(manipulator,
       shape,
       new Transform3(new Vec3(0.85, 0.0, 0.95), Quat.identity()),
-      new Vec3(0.04, 0.04, 0.04)
-    );
+      new Vec3(0.04, 0.04, 0.04));
     check(cup.violation([0.0]) != null, "Tool hull detects an obstacle touching the offset cup");
   }
 
@@ -220,28 +198,21 @@ class PlacementTests {
     joint.limits.upper = 1.0;
     var flange = model.addFrame(new Frame("flange", moving));
     var manipulator = new Manipulator(model, base.id, flange.id);
-    var checker = toolClearance(
-      manipulator,
+    var checker = toolClearance(manipulator,
       ToolGeometry.convex([boxVertices(Vec3.zero(), new Vec3(0.05, 0.05, 0.05))], 0.0),
       Transform3.identity(),
-      new Vec3(0.1, 0.1, 0.1)
-    );
+      new Vec3(0.1, 0.1, 0.1));
     check(checker.violation([-1.0]) == null, "Motion starts clear");
     check(checker.violation([1.0]) == null, "Motion ends clear");
-    check(
-      checker.sweep([-1.0], [1.0], false, checker.jointStep([-1.0], [1.0], 0.005)) != null,
-      "Joint motion checks the obstacle between clear endpoints"
-    );
+    check(checker.sweep([-1.0], [1.0], false, checker.jointStep([-1.0], [1.0], 0.005)) != null,
+      "Joint motion checks the obstacle between clear endpoints");
 
-    var path = new Toolpath(
-      "base",
+    var path = new Toolpath("base",
       [
         new ToolpathPoint(manipulator.tcpPose([-1.0]), 0.05, true),
         new ToolpathPoint(manipulator.tcpPose([1.0]), 0.05, true)
-      ]
-    );
-    var result = ReachabilityChecker.check(
-      manipulator,
+      ]);
+    var result = ReachabilityChecker.check(manipulator,
       path,
       Transform3.identity(),
       [-1.0],
@@ -249,47 +220,40 @@ class PlacementTests {
       1e-3,
       100,
       0.02,
-      checker
-    );
+      checker);
     check(result.firstFailureIndex == 1, "Reachability rejects a collision along the joint segment");
   }
 
   static function testWorkPatchPlannerUsesToolObstacles():Void {
     var scenario = buildWallScenario();
-    var small = new WorkSurface(
-      "small-wall",
+    var small = new WorkSurface("small-wall",
       "map",
       Transform3.identity(),
-      new Polygon2([new Point2(-0.1, 0.0), new Point2(0.1, 0.0), new Point2(0.1, 0.3), new Point2(-0.1, 0.3)])
-    );
+      new Polygon2([new Point2(-0.1, 0.0), new Point2(0.1, 0.0), new Point2(0.1, 0.3), new Point2(-0.1, 0.3)]));
     var shape = ToolGeometry.box(new Vec3(0.05, 0.05, 0.05));
     var obstacles = obstacle(Transform3.identity(), new Vec3(10.0, 10.0, 10.0));
     var worlds = 0;
     var plan = WorkPatchPlanner.plan(small, scenario.map_T_surface, scenario.manipulator, 0.2, 0.08, 0.0, 0.02, 0.05,
-      0.0, 0.46, 0.5, scenario.seed, 1, 1, 0.02, null, 1e-4, 1e-3, shape, obstacles, 0, null, 0.005, () -> {worlds++;
-    return new NativeCollisionWorld();
-    });
+      0.0, 0.46, 0.5, scenario.seed, 1, 1, 0.02, null, 1e-4, 1e-3, shape, obstacles, 0, null, 0.005, () -> {
+        worlds++;
+        return new NativeCollisionWorld();
+      });
     check(!plan.fullyPlanned, "Work patch planner rejects a path blocked by a 3D tool obstacle");
     check(worlds == 1, "Work patch planner builds one collision world for its one candidate");
   }
 
   static function testFirstPointDoesNotCheckSeedApproach():Void {
     var manipulator = slidingManipulator();
-    var checker = toolClearance(
-      manipulator,
+    var checker = toolClearance(manipulator,
       ToolGeometry.box(new Vec3(0.001, 0.001, 0.001)),
       Transform3.identity(),
-      new Vec3(0.01, 0.01, 0.01)
-    );
-    var path = new Toolpath(
-      "base",
+      new Vec3(0.01, 0.01, 0.01));
+    var path = new Toolpath("base",
       [
         new ToolpathPoint(manipulator.tcpPose([0.1]), 0.05, true),
         new ToolpathPoint(manipulator.tcpPose([0.2]), 0.05, true)
-      ]
-    );
-    var result = ReachabilityChecker.check(
-      manipulator,
+      ]);
+    var result = ReachabilityChecker.check(manipulator,
       path,
       Transform3.identity(),
       [-0.1],
@@ -297,11 +261,9 @@ class PlacementTests {
       1e-3,
       100,
       0.02,
-      checker
-    );
+      checker);
     check(result.fullyReachable(), "Seed approach does not count against the first process point");
-    var approach = ReachabilityChecker.check(
-      manipulator,
+    var approach = ReachabilityChecker.check(manipulator,
       path,
       Transform3.identity(),
       [-0.1],
@@ -312,28 +274,22 @@ class PlacementTests {
       checker,
       null,
       0.005,
-      true
-    );
+      true);
     check(approach.firstFailureIndex == 0, "Explicit approach checking catches the seed obstacle");
   }
 
   static function testFiveMillimetreObstacleBetweenPoints():Void {
     var manipulator = slidingManipulator();
-    var checker = toolClearance(
-      manipulator,
+    var checker = toolClearance(manipulator,
       ToolGeometry.box(new Vec3(0.001, 0.001, 0.001)),
       Transform3.identity(),
-      new Vec3(0.0025, 0.0025, 0.0025)
-    );
-    var path = new Toolpath(
-      "base",
+      new Vec3(0.0025, 0.0025, 0.0025));
+    var path = new Toolpath("base",
       [
         new ToolpathPoint(manipulator.tcpPose([-0.01]), 0.05, true),
         new ToolpathPoint(manipulator.tcpPose([0.01]), 0.05, true)
-      ]
-    );
-    var result = ReachabilityChecker.check(
-      manipulator,
+      ]);
+    var result = ReachabilityChecker.check(manipulator,
       path,
       Transform3.identity(),
       [-0.01],
@@ -341,8 +297,7 @@ class PlacementTests {
       1e-3,
       100,
       0.02,
-      checker
-    );
+      checker);
     check(result.firstFailureIndex == 1, "Five millimetre obstacle between process points is detected");
   }
 
@@ -370,11 +325,11 @@ class PlacementTests {
 
   // -- fixtures and helpers ---------------------------------------------
 
-  static function buildWallScenario(): {
-    design: WorkSurface,
-    map_T_surface: Transform3,
-    manipulator: Manipulator,
-    seed: Array<Float>
+  static function buildWallScenario():{
+    design:WorkSurface,
+    map_T_surface:Transform3,
+    manipulator:Manipulator,
+    seed:Array<Float>
   } {
     var boundary = new Polygon2([
       new Point2(-3.0, 0.0),
@@ -395,9 +350,15 @@ class PlacementTests {
     return {design: design, map_T_surface: map_T_surface, manipulator: manipulator, seed: seed};
   }
 
-  static function buildUR5Fixture(): {model: RobotModel, arm: Manipulator} {
-    var d1 = 0.089159, shoulderOffset = 0.13585,
-      elbowOffset = -0.1197, a2 = 0.425, a3 = 0.39225, d4 = 0.10915, d5 = 0.09465, d6 = 0.0823;
+  static function buildUR5Fixture():{model:RobotModel, arm:Manipulator} {
+    var d1 = 0.089159,
+      shoulderOffset = 0.13585,
+      elbowOffset = -0.1197,
+      a2 = 0.425,
+      a3 = 0.39225,
+      d4 = 0.10915,
+      d5 = 0.09465,
+      d6 = 0.0823;
     var model = new RobotModel("ur5-fixture");
     var linkNames = [
       "base_link",

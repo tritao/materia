@@ -28,7 +28,8 @@ class SketchFeature extends Feature {
     this.plane = plane == null ? Plane.XY() : plane;
     width = new Parameter(this, "sketch.width", widthValue, 0, false, 1e300, ParameterKind.Length);
     height = new Parameter(this, "sketch.height", heightValue, 0, false, 1e300, ParameterKind.Length);
-    radius = profile == "rounded-rectangle" ? new Parameter(this, "sketch.radius", radiusValue, 0, false, 1e300, ParameterKind.Length) : null;
+    radius = profile == "rounded-rectangle" ? new Parameter(this, "sketch.radius", radiusValue, 0, false, 1e300,
+      ParameterKind.Length) : null;
   }
 
   override public function serializationType():String {
@@ -43,7 +44,7 @@ class SketchFeature extends Feature {
       if (corner == null) throw new ParametricError("rounded rectangle has no radius");
       sketch = Sketch.roundedRectangle(width.value, height.value, corner.value, plane);
     }
-    else if (profile == "circle") sketch = Sketch.circle(width.value, plane);
+      else if (profile == "circle") sketch = Sketch.circle(width.value, plane);
     else sketch = Sketch.slot(width.value, height.value, plane);
     try {
       var result = EvaluationResult.fromShape(sketch.shape.cloneShape());

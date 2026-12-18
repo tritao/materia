@@ -11,15 +11,13 @@ class ScaleDrag {
   final directionY:Float;
   final span:Float;
   final snap:Float;
-  @:allow(nativekit.scene.gizmo.ScaleGizmo) private function new(
-    handle:ScaleHandle,
-    x:Float,
-    y:Float,
-    dx:Float,
-    dy:Float,
-    span:Float,
-    snap:Float
-  ) {
+  @:allow(nativekit.scene.gizmo.ScaleGizmo) private function new(handle:ScaleHandle,
+      x:Float,
+      y:Float,
+      dx:Float,
+      dy:Float,
+      span:Float,
+      snap:Float) {
     if (!Math.isFinite(snap) || snap < 0 || snap > 1) throw "Invalid scale factor snap";
     this.handle = handle;
     startX = x;

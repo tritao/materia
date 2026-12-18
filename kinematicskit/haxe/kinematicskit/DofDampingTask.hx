@@ -29,14 +29,12 @@ class DofDampingTask implements KinematicTask {
   public function satisfied():Bool return true;
 
   /** Rows for DOFs outside the solve are zero. */
-  public function evaluate(
-    state:KinematicState,
-    snapshot:KinematicSnapshot,
-    layout:JacobianLayout,
-    residual:Array<Float>,
-    jacobian:Array<Float>,
-    row:Int
-  ):Void {
+  public function evaluate(state:KinematicState,
+      snapshot:KinematicSnapshot,
+      layout:JacobianLayout,
+      residual:Array<Float>,
+      jacobian:Array<Float>,
+      row:Int):Void {
     var w = layout.width;
     for (i in 0...dofCount) {
       var column = layout.columnOfDof[i];

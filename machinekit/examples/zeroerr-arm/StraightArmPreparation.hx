@@ -23,11 +23,9 @@ class StraightArmPreparation {
       + "/straight-link.cpp")) || Std.string(record.inputs.preparerSha256)
       != haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY + "/prepare-straight.py"))
       || Std.string(record.inputs.baselineLayoutSha256) != haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY
-      + "/revised-layout.json")) || Std.string(Reflect.field(
-        record.files,
-        "layout.json"
-      )) != haxe.crypto.Sha256.encode(sys
-      .io.File.getContent(result.layoutPath))) throw "Straight variant is stale or changed; rerun prepare-straight.py";
+      + "/revised-layout.json")) || Std.string(Reflect.field(record.files,
+      "layout.json")) != haxe.crypto.Sha256.encode(sys.io.File.getContent(result.layoutPath)))
+      throw "Straight variant is stale or changed; rerun prepare-straight.py";
     return result;
   }
 }

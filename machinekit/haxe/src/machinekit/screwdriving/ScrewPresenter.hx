@@ -15,8 +15,7 @@ class ScrewPresenter extends MachineAssembly {
     this.screw = screw;
     addComponent("nest", new PresenterNest(screw, "SCREW-PRESENTER-NEST"));
     addComponent("escapement", new PresenterGate("SCREW-PRESENTER-GATE"));
-    addMateOnAxis(
-      "escapement-slide",
+    addMateOnAxis("escapement-slide",
       "prismatic",
       "nest",
       "gate",
@@ -24,19 +23,16 @@ class ScrewPresenter extends MachineAssembly {
       "mount",
       {x: 1, y: 0, z: 0},
       0,
-      {lower: 0, upper: 15, velocity: 50, effort: 10}
-    );
+      {lower: 0, upper: 15, velocity: 50, effort: 10});
     addComponent("screw", screw);
     addMate("presented-screw", "fixed", "nest", "seat", "screw", "head");
     exposeConnector("mount", "nest", "mount");
     exposeConnector("pick", "screw", "head");
     addPresence("part-present", "nest/sense", screw.spec.headHeight + 2);
     if (fieldHead) {
-      addComponent(
-        "part-present",
+      addComponent("part-present",
         new machinekit.control.DigitalSensor("presence"),
-        AssemblyFrames.translation(35, 0, screw.length + 5)
-      );
+        AssemblyFrames.translation(35, 0, screw.length + 5));
       exposePort("presence", "part-present", "signal");
     }
     exposePort("escapement", "escapement", "control");
@@ -48,12 +44,10 @@ private class PresenterNest extends MachineComponent {
   final height:Float;
 
   public function new(screw:SocketHeadCapScrew, drawing:String) {
-    super(
-      "CUSTOM-SCREW-PRESENTER-NEST-" + screw.designation,
+    super("CUSTOM-SCREW-PRESENTER-NEST-" + screw.designation,
       "Hand-loaded screw presenter nest",
       "aluminium 6061",
-      true
-    );
+      true);
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
@@ -75,12 +69,17 @@ private class PresenterNest extends MachineComponent {
       [-radius, radius, BORE_FLOOR, radius, 25.0, height]
     ]));
   }
-  override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint(
-    [drawingNumber, materialSpec(), machinekit.component.ComponentNumberKey.encode(screw.diameter),
-      machinekit.component.ComponentNumberKey.encode(screw.length)].join("|"), 1);
+  override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
+    drawingNumber,
+    materialSpec(),
+    machinekit.component.ComponentNumberKey.encode(screw.diameter),
+    machinekit.component.ComponentNumberKey.encode(screw.length)
+  ].join("|"), 1);
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
-    return b.label(b.cutAll(b.label(b.boxBetween(-25, 25, -25, 25, 0, height), "Nest"), [b.cylinderZ(boreRadius(), BORE_FLOOR, height + 0.1)],
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(b.cutAll(b.label(b.boxBetween(-25, 25, -25, 25, 0, height), "Nest"),
+      [b.cylinderZ(boreRadius(), BORE_FLOOR, height + 0.1)],
       ["Screw bore"]), "Bored nest");
   function boreRadius():Float return screw.diameter / 2 + 0.3;
 }
@@ -94,9 +93,13 @@ private class PresenterGate extends MachineComponent {
     addConnector("mount", Mount, AssemblyFrames.translation(0, 0, 0));
     addPort({name: "control", kind: Signal, role: Consumer, iface: ScrewdrivingInterfaces.control(), required: true});
   }
-  override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint(
-    ["screw-presenter-gate", materialSpec(), "10x20x5"].join("|"), 1);
+  override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
+    "screw-presenter-gate",
+    materialSpec(),
+    "10x20x5"
+  ].join("|"), 1);
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature>
     return b.label(b.boxBetween(-5, 5, -10, 10, 0, 5), "Gate");
 }

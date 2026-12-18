@@ -38,11 +38,9 @@ class SketchIncrementalSmoke {
     check(redundant.diagnostic.status == "redundant", "adding an implied length is redundant");
     setValue(sketch, "b.width", 11);
     var reused = sketch.solve(redundant);
-    check(
-      reused.diagnostic.status == "redundant"
+    check(reused.diagnostic.status == "redundant"
       && reused.diagnostic.constraintIds.join(",") == "a.top-length,a.v0,a.v1,a.width",
-      'the redundant part keeps its diagnosis while the other re-solves: ${reused.diagnostic.constraintIds}'
-    );
+      'the redundant part keeps its diagnosis while the other re-solves: ${reused.diagnostic.constraintIds}');
     sameAsCold(sketch, reused, "after editing the other part");
 
     // Dragging solves without diagnosis: geometry is exact, the diagnosis is the last one and says so.
@@ -52,10 +50,8 @@ class SketchIncrementalSmoke {
       dragged = sketch.solve(dragged, null, false);
       near(dragged.y("b.p2") - dragged.y("b.p1"), 5 + 0.1 * (step + 1), 'drag step $step follows the height');
     }
-    check(
-      !dragged.diagnostic.diagnosed && dragged.diagnostic.status == "redundant",
-      "a drag reports the previous diagnosis, flagged"
-    );
+    check(!dragged.diagnostic.diagnosed && dragged.diagnostic.status == "redundant",
+      "a drag reports the previous diagnosis, flagged");
     var released = sketch.solve(dragged);
     check(released.diagnostic.diagnosed, "the solve on release diagnoses again");
     sameAsCold(sketch, released, "after a drag and release");
@@ -70,51 +66,30 @@ class SketchIncrementalSmoke {
   static function rectangle(sketch:ConstrainedSketch, prefix:String, dx:Float, width:Float):Void {
     var p = [for (i in 0...4) prefix + "p" + i];
     sketch.addPoint(new SketchPoint(p[0],
-      dx, 0)).addPoint(new SketchPoint(p[1], dx + width + 0.3, 0.2)).addPoint(new SketchPoint(
-        p[2],
-        dx + width - 0.2,
-        5.1
-      )).addPoint(new SketchPoint(
-        p[3],
-        dx + 0.1,
-        4.8
-      ));
-    sketch.addEntity(SketchEntity.line(prefix + "bottom", p[0], p[1])).addEntity(SketchEntity.line(
-      prefix + "right",
+      dx, 0)).addPoint(new SketchPoint(p[1], dx + width + 0.3, 0.2)).addPoint(new SketchPoint(p[2],
+      dx + width - 0.2,
+      5.1)).addPoint(new SketchPoint(p[3],
+      dx + 0.1,
+      4.8));
+    sketch.addEntity(SketchEntity.line(prefix + "bottom", p[0], p[1])).addEntity(SketchEntity.line(prefix + "right",
       p[1],
-      p[2]
-    )).addEntity(SketchEntity.line(
-      prefix + "top",
+      p[2])).addEntity(SketchEntity.line(prefix + "top",
       p[2],
-      p[3]
-    )).addEntity(SketchEntity.line(
-      prefix + "left",
+      p[3])).addEntity(SketchEntity.line(prefix + "left",
       p[3],
-      p[0]
-    ));
-    sketch.addConstraint(SketchConstraint.fixed(prefix + "origin", p[0])).addConstraint(SketchConstraint.horizontal(
-      prefix + "h0",
-      prefix + "bottom"
-    )).addConstraint(SketchConstraint.horizontal(
-      prefix + "h1",
-      prefix + "top"
-    )).addConstraint(SketchConstraint.vertical(
-      prefix + "v0",
-      prefix + "right"
-    )).addConstraint(SketchConstraint.vertical(
-      prefix + "v1",
-      prefix + "left"
-    )).addConstraint(SketchConstraint.distance(
-      prefix + "width",
+      p[0]));
+    sketch.addConstraint(SketchConstraint.fixed(prefix + "origin",
+      p[0])).addConstraint(SketchConstraint.horizontal(prefix + "h0",
+      prefix + "bottom")).addConstraint(SketchConstraint.horizontal(prefix + "h1",
+      prefix + "top")).addConstraint(SketchConstraint.vertical(prefix + "v0",
+      prefix + "right")).addConstraint(SketchConstraint.vertical(prefix + "v1",
+      prefix + "left")).addConstraint(SketchConstraint.distance(prefix + "width",
       p[0],
       p[1],
-      width
-    )).addConstraint(SketchConstraint.distance(
-      prefix + "height",
+      width)).addConstraint(SketchConstraint.distance(prefix + "height",
       p[1],
       p[2],
-      5
-    ));
+      5));
   }
 
   static function setValue(sketch:ConstrainedSketch, id:String, value:Float):Void {
@@ -128,22 +103,18 @@ class SketchIncrementalSmoke {
   /** Every point and the diagnosis agree with a solve that starts from nothing cached. */
   static function sameAsCold(sketch:ConstrainedSketch, solved:SolvedSketch, label:String):Void {
     var cold = sketch.copy().solve();
-    check(
-      cold.diagnostic.status == solved.diagnostic.status
+    check(cold.diagnostic.status == solved.diagnostic.status
       && cold.diagnostic.degreesOfFreedom == solved.diagnostic.degreesOfFreedom
       && cold.diagnostic.constraintIds.join(",") == solved.diagnostic.constraintIds.join(","),
-      '$label: incremental ${solved.diagnostic.status} ${solved.diagnostic.constraintIds}, cold ${cold.diagnostic.status} ${cold.diagnostic.constraintIds}'
-    );
+      '$label: incremental ${solved.diagnostic.status} ${solved.diagnostic.constraintIds}, cold ${cold.diagnostic.status} ${cold.diagnostic.constraintIds}');
     for (point in sketch.points()) {
       near(solved.x(point.id), cold.x(point.id), '$label: ${point.id}.x');
       near(solved.y(point.id), cold.y(point.id), '$label: ${point.id}.y');
     }
   }
 
-  static function near(value:Float, expected:Float, label:String):Void check(
-    Math.abs(value - expected) < 1e-7,
-    '$label: $value, expected $expected'
-  );
+  static function near(value:Float, expected:Float, label:String):Void check(Math.abs(value - expected) < 1e-7,
+    '$label: $value, expected $expected');
 
   static function check(value:Bool, label:String):Void {
     if (!value) throw label;

@@ -28,7 +28,7 @@ class HmiPart extends MachineComponent {
   final stored:ComponentValues;
 
   function new(id:String,
-    label:String, material:String, parameters:Array<ComponentParameter>, ?inputs:ComponentValues) {
+      label:String, material:String, parameters:Array<ComponentParameter>, ?inputs:ComponentValues) {
     var v = ComponentRecipeSupport.resolve(parameters, inputs);
     if (v.get("material") == null) v.setToken("material", material);
     var tag = v.token("basis");
@@ -65,11 +65,9 @@ class HmiPart extends MachineComponent {
 
   /** The provenance input every part declares. */
   public static function basisParameter(value:String =
-    "assumed"):ComponentParameter return ComponentRecipeSupport.choice(
-      "basis",
-      ["catalog", "stated", "assumed", "measured"],
-      value
-    );
+    "assumed"):ComponentParameter return ComponentRecipeSupport.choice("basis",
+    ["catalog", "stated", "assumed", "measured"],
+    value);
 
   public function n(name:String):Float return parameterNumber(name);
   public function flag(name:String):Bool return stored.boolean(name);
@@ -104,20 +102,25 @@ class HmiPart extends MachineComponent {
       y:Float = 0):cadkit.parametric.Feature return b.cylinderAlong(new Vector(x, y, 0), Vector.Z(), r, z0, z1);
 
   /** A tube of outer radius `r` and bore `bore` up Z, from z0 to z1. */
-  public static function tube(b:cadkit.parametric.recording.DocumentBuilder, r:Float, bore:Float, z0:Float, z1:Float):cadkit.parametric.Feature
+  public static function tube(b:cadkit.parametric.recording.DocumentBuilder, r:Float, bore:Float, z0:Float,
+      z1:Float):cadkit.parametric.Feature
     return b.cutAll(post(b, r, z0, z1), [post(b, bore, z0 - 1, z1 + 1)], ["bore"]);
 
   /** A box `w` x `h` x `d` centred on (x, y), from z0. */
-  public static function block(b:cadkit.parametric.recording.DocumentBuilder, w:Float, h:Float, d:Float, x:Float, y:Float,
+  public static function block(b:cadkit.parametric.recording.DocumentBuilder, w:Float, h:Float, d:Float, x:Float,
+      y:Float,
       z0:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z0, z0 + d);
 
   /** A rounded-corner block `w` x `h`, centred on (x, y), from z0 to z1. */
-  public static function roundedBlock(b:cadkit.parametric.recording.DocumentBuilder, w:Float, h:Float, radius:Float, z0:Float, z1:Float, x:Float = 0,
+  public static function roundedBlock(b:cadkit.parametric.recording.DocumentBuilder, w:Float, h:Float, radius:Float,
+      z0:Float, z1:Float, x:Float = 0,
       y:Float = 0):cadkit.parametric.Feature
-    return b.extrude(b.roundedRectangle(w, h, radius, new cadkit.modeling.Plane(new Vector(x, y, z0), Vector.X(), Vector.Z())), z1 - z0);
+    return b.extrude(b.roundedRectangle(w, h, radius,
+      new cadkit.modeling.Plane(new Vector(x, y, z0), Vector.X(), Vector.Z())), z1 - z0);
 
   /** A device with bodies records them fused, one labelled step each. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var specs = bodies();
     if (specs == null) return null;
     var parts = [for (spec in specs) b.label(spec.record(b), spec.label)];
@@ -148,26 +151,21 @@ class HmiPart extends MachineComponent {
     for (i in 0...specs.length) {
       var spec = specs[i];
       var name = i == 0 ? designation : machinekit.component.PartNumbers.geometry("HMI", spec.id, definingKey);
-      assembly.addComponent(
-        spec.id,
-        new DeviceBody(
-          name,
-          spec.label,
-          spec.material,
-          spec,
-          this,
-          i == 0,
-          n("massGrams") / 1000.0 * volumes[i] / total,
-          centres[i],
-          spec.ports
-        )
-      );
+      assembly.addComponent(spec.id,
+        new DeviceBody(name,
+        spec.label,
+        spec.material,
+        spec,
+        this,
+        i == 0,
+        n("massGrams") / 1000.0 * volumes[i] / total,
+        centres[i],
+        spec.ports));
     }
     for (joint in joints()) {
       assembly.addMemberConnector(joint.parent, joint.id + "-fixed", AssemblyFrames.identity());
       assembly.addMemberConnector(joint.child, joint.id + "-turning", AssemblyFrames.identity());
-      assembly.addMateOnAxis(
-        joint.id,
+      assembly.addMateOnAxis(joint.id,
         joint.kind,
         joint.parent,
         joint.id + "-fixed",
@@ -175,8 +173,7 @@ class HmiPart extends MachineComponent {
         joint.id + "-turning",
         {x: 0, y: 0, z: 1},
         joint.defaultValue,
-        joint.limits
-      );
+        joint.limits);
     }
     return assembly;
   }
@@ -193,17 +190,14 @@ class HmiPart extends MachineComponent {
   };
 
   /** States how the part is fixed to a panel (see PanelMountFacet), from the part's own numbers. */
-  function mount(
-    cutout:Footprint,
-    keepOut:Footprint,
-    holes:Array<{x:Float, y:Float, diameter:Float}>,
-    above:Float,
-    behind:Float,
-    body:Footprint,
-    maxPanelThickness:Float = 1e9,
-    ?bosses:Array<PanelBoss>
-  ):Void addFacet(new PanelMountFacet(
-    cutout,
+  function mount(cutout:Footprint,
+      keepOut:Footprint,
+      holes:Array<{x:Float, y:Float, diameter:Float}>,
+      above:Float,
+      behind:Float,
+      body:Footprint,
+      maxPanelThickness:Float = 1e9,
+      ?bosses:Array<PanelBoss>):Void addFacet(new PanelMountFacet(cutout,
     keepOut,
     holes,
     above,
@@ -211,6 +205,5 @@ class HmiPart extends MachineComponent {
     body,
     maxPanelThickness,
     dataSource(),
-    bosses
-  ));
+    bosses));
 }

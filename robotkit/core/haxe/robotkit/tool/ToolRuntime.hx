@@ -21,16 +21,14 @@ class ToolRuntime {
   final declaredChannels:Array<ProcessChannelDeclaration> = [];
   final channelValues:Map<String, ProcessEventValue> = new Map();
 
-  public function new(
-    tool:Tool,
-    ?gripper:Gripper,
-    ?vacuum:Vacuum,
-    ?surface:SurfaceTool,
-    ?sprayer:Sprayer,
-    ?sander:Sander,
-    ?changerLock:ChangerLock,
-    ?changerToolId:String
-  ) {
+  public function new(tool:Tool,
+      ?gripper:Gripper,
+      ?vacuum:Vacuum,
+      ?surface:SurfaceTool,
+      ?sprayer:Sprayer,
+      ?sander:Sander,
+      ?changerLock:ChangerLock,
+      ?changerToolId:String) {
     if (tool == null) throw "Tool runtime requires a mounted tool";
     if (changerLock != null && (changerToolId == null
       || changerToolId.length == 0)) throw "Changer-backed tool runtime requires its physical tool ID";
@@ -82,17 +80,16 @@ class ToolRuntime {
   }
 
   @:allow(robotkit.tool.ToolRuntimeSelection) function applySafeValues(timestampNs:haxe.Int64):Void {
-    for (channel in declaredChannels) apply(new robotkit.execution.FiredProcessEvent(
-      haxe.Int64.ofInt(0),
+    for (channel in declaredChannels) apply(new robotkit.execution.FiredProcessEvent(haxe.Int64.ofInt(0),
       channel.id,
       channel.safeValue,
       timestampNs,
       timestampNs,
-      0
-    ));
+      0));
   }
 
-  @:allow(robotkit.tool.ToolRuntimeSelection, robotkit.tool.ToolChangeTransaction) function unsafeChannels():Array<String> {
+  @:allow(robotkit.tool.ToolRuntimeSelection,
+    robotkit.tool.ToolChangeTransaction) function unsafeChannels():Array<String> {
     var result:Array<String> = [];
     for (channel in declaredChannels) {
       var value = channelValues.get(channel.id);

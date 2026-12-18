@@ -59,9 +59,8 @@ class DistanceDrive {
   }
 
   function get_intervals():Array<DriveInterval> return [for (interval in nominalIntervals) {
-    start:interval.start, end:interval.end, rate:interval.rate
-  }
-  ];
+    start: interval.start, end: interval.end, rate: interval.rate
+  }];
 
   /** The drive restricted to [from, to] of this path and rebased to start at 0, re-shaped so it starts and ends at rest; null if it drives nothing there. */
   public function slice(from:Float, to:Float):Null<DistanceDrive> {

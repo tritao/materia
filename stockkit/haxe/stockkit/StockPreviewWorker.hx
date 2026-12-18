@@ -123,12 +123,10 @@ class StockPreviewWorker {
           preview = contoured;
         }
         var chunks = contoured.update();
-        update = new StockPreviewUpdate(
-          chunks,
+        update = new StockPreviewUpdate(chunks,
           [for (chunk in chunks) contoured.meshes[chunk]],
           contoured.chunksX,
-          contoured.chunksY
-        );
+          contoured.chunksY);
       } catch (error:Dynamic) {
         problem = Std.string(error);
       }

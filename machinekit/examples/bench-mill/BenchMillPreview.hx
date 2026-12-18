@@ -22,12 +22,23 @@ class BenchMillPreview {
     var part = block.geometry(ComponentDetail.Preview);
     var program = BearingBlockJob.program(mill, block, part);
     scene.parts.push(AssemblyPreview.part(TARGET_PART, "Finished bearing block", part, block.materialId, 0.002));
-    scene.machining = {mission: MillMachiningSetup.MISSION, program: program, axes: ["x", "y", "z"], spindle: "spindle",
-      channelScope: "", workOffset: [for (v in mill.workOffset()) v / 1000], tools: [for (tool in mill.tools()) {
-      number:tool.number, length:tool.length, profile:tool.profile().encode()
-    }
-    ], stocks:["stock"],
-      toolPart:"tool", loadedTool:1, target:TARGET_PART, loop:false, controller: {stepTickHz: BenchMill.STEP_TICK_HZ}};
+    scene.machining = {
+      mission: MillMachiningSetup.MISSION,
+      program: program,
+      axes: ["x", "y", "z"],
+      spindle: "spindle",
+      channelScope: "",
+      workOffset: [for (v in mill.workOffset()) v / 1000],
+      tools: [for (tool in mill.tools()) {
+        number: tool.number, length: tool.length, profile: tool.profile().encode()
+      }],
+      stocks: ["stock"],
+      toolPart: "tool",
+      loadedTool: 1,
+      target: TARGET_PART,
+      loop: false,
+      controller: {stepTickHz: BenchMill.STEP_TICK_HZ}
+    };
     return SceneArtifact.encode(scene);
   }
   /** Enclosed mill with its pressure-clamped vise and bearing-block job. */
@@ -41,13 +52,24 @@ class BenchMillPreview {
     var part = block.geometry(ComponentDetail.Preview);
     var program = BearingBlockJob.program(mill, block, part, cell.loadPosition);
     scene.parts.push(AssemblyPreview.part(TARGET_PART, "Finished bearing block", part, block.materialId, 0.002));
-    scene.machining = {mission: MillMachiningSetup.MISSION,
-      program: program, axes: ["mill/x", "mill/y", "mill/z"], spindle: "mill/spindle",
-      channelScope: "mill", workOffset: [for (v in mill.workOffset()) v / 1000], tools: [for (tool in mill.tools()) {
-      number:tool.number, length:tool.length, profile:tool.profile().encode()
-    }
-    ], stocks:["mill/stock"], toolPart:"mill/tool", loadedTool:1,
-      target:TARGET_PART, loop:false, controller: {stepTickHz: BenchMill.STEP_TICK_HZ}, controllerId:"cncController"};
+    scene.machining = {
+      mission: MillMachiningSetup.MISSION,
+      program: program,
+      axes: ["mill/x", "mill/y", "mill/z"],
+      spindle: "mill/spindle",
+      channelScope: "mill",
+      workOffset: [for (v in mill.workOffset()) v / 1000],
+      tools: [for (tool in mill.tools()) {
+        number: tool.number, length: tool.length, profile: tool.profile().encode()
+      }],
+      stocks: ["mill/stock"],
+      toolPart: "mill/tool",
+      loadedTool: 1,
+      target: TARGET_PART,
+      loop: false,
+      controller: {stepTickHz: BenchMill.STEP_TICK_HZ},
+      controllerId: "cncController"
+    };
     return SceneArtifact.encode(scene);
   }
 
@@ -89,8 +111,8 @@ class BenchMillChecks {
     var model = new AssemblyModel("mm");
     mill.addTo(model, "");
     var definition = model.definition(BenchMillPreview.ASSEMBLY_ID);
-    if (definition.schemaVersion != materia
-      .assembly.AssemblyDefinitionCodec.VERSION) throw "Bench mill did not select the process-velocity assembly schema";
+    if (definition.schemaVersion != materia.assembly.AssemblyDefinitionCodec.VERSION)
+      throw "Bench mill did not select the process-velocity assembly schema";
     var spindleBinding = false, atSpeedSensor = false;
     if (definition.actuators != null) for (actuator in definition.actuators) if (actuator.processVelocity != null
       && actuator.processVelocity.speedChannel == "spindle.speed"
@@ -175,10 +197,8 @@ class BenchMillChecks {
           var block = posed(mill, state, id);
           var bounds = alongBounds(block, inverse);
           block.close();
-          var room = Math.min(
-            bounds.lower - railBounds.lower - railSpec.railEndMargin,
-            railBounds.upper - railSpec.railEndMargin - bounds.upper
-          );
+          var room = Math.min(bounds.lower - railBounds.lower - railSpec.railEndMargin,
+            railBounds.upper - railSpec.railEndMargin - bounds.upper);
           if (room < -1e-6) throw '$id leaves its usable rail at $x,$y,$z';
           var previousRoom = observedRoom.get(guide.axis);
           observedRoom.set(guide.axis, previousRoom == null ? room : Math.min(room, previousRoom));
@@ -244,15 +264,13 @@ class BenchMillChecks {
       if (measured == null || Math.abs(measured - mill.axisOvertravel(spec.id))
         > 1e-5) throw '${spec.id} overtravel disagrees with the actual posed block and rail bounds';
     }
-    for (guide in guides) for (id in guide.blocks) if (mountOverlap(
-      mill,
+    for (guide in guides) for (id in guide.blocks) if (mountOverlap(mill,
       state,
       id,
       guide.carriage,
       guide.dx,
       guide.dy,
-      guide.dz
-    ) < 1) throw '$id lacks finite contact with ${guide.carriage}';
+      guide.dz) < 1) throw '$id lacks finite contact with ${guide.carriage}';
     var saddleSolid = mill.saddle.geometry(), lowerWebProbe = Part.box(10, 10, 5);
     var lowerWeb = saddleSolid.intersect(lowerWebProbe);
     var lowerWebVolume = lowerWeb.volume();
@@ -260,15 +278,13 @@ class BenchMillChecks {
     lowerWebProbe.close();
     saddleSolid.close();
     if (lowerWebVolume < 200) throw "The Y screw bore severed the saddle's lower load web";
-    if (mountOverlap(mill, state, "screwXNutBracket", "table", 0, 0, 0.05) < 1 || mountOverlap(
-      mill,
+    if (mountOverlap(mill, state, "screwXNutBracket", "table", 0, 0, 0.05) < 1 || mountOverlap(mill,
       state,
       "screwYNutBracket",
       "saddle",
       0,
       -0.05,
-      0
-    ) < 1) throw "The X/Y nut brackets lack finite bearing faces on their moving castings";
+      0) < 1) throw "The X/Y nut brackets lack finite bearing faces on their moving castings";
     for (drive in mill.axisDrives) {
       var spec = drive.spec, screw = drive.screw, motor = drive.motor;
       if (!(mill.axisOvertravel(spec.id) > 0)) throw "Mill rail has no overtravel";
@@ -294,30 +310,25 @@ class BenchMillChecks {
         var back = state.worldConnector("motor" + suffix + "Brake-back-0", "end");
         var gap = (face.x - back.x) * axis.x + (face.y - back.y) * axis.y + (face.z - back.z) * axis.z;
         if (gap < 0.5) throw "Installed brake stator touches the rotating coupling";
-        if (mountOverlap(
-          mill,
+        if (mountOverlap(mill,
           state,
           "motor" + suffix + "Brake-front-0",
           "motor" + suffix + "Plate",
           -axis.x * 0.05,
           -axis.y * 0.05,
-          -axis.z * 0.05
-        ) < 1) throw "Brake stator lacks a bearing face on the motor plate";
+          -axis.z * 0.05) < 1) throw "Brake stator lacks a bearing face on the motor plate";
         for (rotor in [hubId, discId]) {
           if (mountOverlap(mill, state, rotor,
             "motor" + suffix + "Plate", 0, 0, 0) > 1e-7) throw "Rotating brake part interferes with the motor plate";
-          for (role in ["front", "shell", "back"]) for (sector in 0...machinekit.motion.ShaftBrakePart.sectorCount(
-            motor.rating.shaftDiameter,
-            role
-          )) if (mountOverlap(
-            mill,
-            state,
-            rotor,
-            "motor" + suffix + 'Brake-$role-$sector',
-            0,
-            0,
-            0
-          ) > 1e-7) throw "Released brake rotor interferes with its stator";
+          for (role in ["front", "shell", "back"])
+            for (sector in 0...machinekit.motion.ShaftBrakePart.sectorCount(motor.rating.shaftDiameter,
+              role)) if (mountOverlap(mill,
+              state,
+              rotor,
+              "motor" + suffix + 'Brake-$role-$sector',
+              0,
+              0,
+              0) > 1e-7) throw "Released brake rotor interferes with its stator";
         }
       }
       var rapid = Math.min(screw.criticalSpeed(Fixed,
@@ -332,15 +343,11 @@ class BenchMillChecks {
     for (tool in mill.tools()) controller.toolLibrary.set(tool);
     var offset = mill.workOffset();
     controller.setWorkOffset(54, offset[0] / 1000, offset[1] / 1000, offset[2] / 1000);
-    var compiled = cnckit.CncCompiler.compileDetailed(
-      job.program,
+    var compiled = cnckit.CncCompiler.compileDetailed(job.program,
       controller,
-      new toolpathkit.geometry.Point3(
-        mill.specs[0].initial / 1000,
-        mill.specs[1].initial / 1000,
-        mill.specs[2].initial / 1000
-      )
-    );
+      new toolpathkit.geometry.Point3(mill.specs[0].initial / 1000,
+      mill.specs[1].initial / 1000,
+      mill.specs[2].initial / 1000));
     if (compiled.diagnostics.length != 0) throw 'Mill exported G-code does not recompile: ${compiled.diagnostics}';
     var block = new BearingBlock(BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, BenchMill.STOCK_HEIGHT);
     var solid = block.geometry();
@@ -364,17 +371,15 @@ class BenchMillChecks {
       var pose = state.worldPose(id);
       var x = AssemblyFrames.transformVector(pose, 1, 0, 0), z = AssemblyFrames.transformVector(pose, 0, 0, 1);
       var local = entry.component.geometry();
-      var part = local.placed(new Location(new Plane(
-        new Vector(pose.x, pose.y, pose.z),
+      var part = local.placed(new Location(new Plane(new Vector(pose.x, pose.y, pose.z),
         new Vector(x.x, x.y, x.z),
-        new Vector(z.x, z.y, z.z)
-      )));
+        new Vector(z.x, z.y, z.z))));
       local.close();
       return part;
     }
     throw 'Mill has no part "$id"';
   }
-  static function alongBounds(part:Part, inverse:AssemblyFrame): {lower: Float, upper: Float} {
+  static function alongBounds(part:Part, inverse:AssemblyFrame):{lower:Float, upper:Float} {
     var box = part.shape.bounds(), lo = box.get_min(), hi = box.get_max();
     // Mechanical connector frames use +Y as their axis, including the rail's axial connector.
     var first = AssemblyFrames.transformPoint(inverse, lo.get_x(), lo.get_y(), lo.get_z()).y;
@@ -386,15 +391,13 @@ class BenchMillChecks {
     }
     return {lower: lower, upper: upper};
   }
-  static function mountOverlap(
-    mill:machinekit.assembly.MachineAssembly,
-    state:AssemblyState,
-    bracket:String,
-    carriage:String,
-    dx:Float,
-    dy:Float,
-    dz:Float
-  ):Float {
+  static function mountOverlap(mill:machinekit.assembly.MachineAssembly,
+      state:AssemblyState,
+      bracket:String,
+      carriage:String,
+      dx:Float,
+      dy:Float,
+      dz:Float):Float {
     var mounted = posed(mill, state, bracket), body = posed(mill, state, carriage);
     var pressed = mounted.translated(new Vector(dx, dy, dz));
     var common = pressed.intersect(body), volume = common.volume();
@@ -506,8 +509,8 @@ class EnclosedMillChecks {
     }
     cabinet.close();
     var processDefinition = state.definition;
-    if (processDefinition.schemaVersion != materia
-      .assembly.AssemblyDefinitionCodec.VERSION) throw "Enclosed mill did not keep the process-velocity schema";
+    if (processDefinition.schemaVersion != materia.assembly.AssemblyDefinitionCodec.VERSION)
+      throw "Enclosed mill did not keep the process-velocity schema";
     if (processDefinition.actuators == null
       || processDefinition.sensors == null) throw "Enclosed mill did not export its typed actuator and sensor tables";
     var doorForce:Null<Float> = null, viseForce:Null<Float> = null;
@@ -573,11 +576,9 @@ class EnclosedMillChecks {
     var offset = cell.mill.workOffset();
     var probeController = new cnckit.CncController();
     probeController.setWorkOffset(54, offset[0] / 1000, offset[1] / 1000, offset[2] / 1000);
-    var probe = cnckit.CncCompiler.compileDetailed(
-      "G21 G90 G54\nG0 X0 Y0 Z0\nM2",
+    var probe = cnckit.CncCompiler.compileDetailed("G21 G90 G54\nG0 X0 Y0 Z0\nM2",
       probeController,
-      new toolpathkit.geometry.Point3(0, 0, 0)
-    );
+      new toolpathkit.geometry.Point3(0, 0, 0));
     if (probe.diagnostics.length != 0) throw "G54 datum probe does not compile";
     var commanded:Null<toolpathkit.geometry.Point3> = null;
     var probeFrame = toolpathkit.path.ToolpathFrame.of(probe.program);
@@ -586,15 +587,11 @@ class EnclosedMillChecks {
       switch op {
         case Move(_, geometry, _, _, _):
           var machineGeometry = toolpathkit.geometry.GeometryOffset.translate(geometry, probeFrame.toMachine());
-          commanded = toolpathkit.geometry.GeometryTools.pointAt(
-            machineGeometry,
-            toolpathkit.geometry.GeometryTools.length(machineGeometry)
-          );
+          commanded = toolpathkit.geometry.GeometryTools.pointAt(machineGeometry,
+            toolpathkit.geometry.GeometryTools.length(machineGeometry));
         case MachineMove(_, geometry, _, _, _):
-          commanded = toolpathkit.geometry.GeometryTools.pointAt(
-            geometry,
-            toolpathkit.geometry.GeometryTools.length(geometry)
-          );
+          commanded = toolpathkit.geometry.GeometryTools.pointAt(geometry,
+            toolpathkit.geometry.GeometryTools.length(geometry));
         case _:
       }
     }
@@ -614,28 +611,21 @@ class EnclosedMillChecks {
     var controller = new cnckit.CncController();
     for (tool in cell.mill.tools()) controller.toolLibrary.set(tool);
     controller.setWorkOffset(54, offset[0] / 1000, offset[1] / 1000, offset[2] / 1000);
-    var compiled = cnckit.CncCompiler.compileDetailed(
-      job.program,
+    var compiled = cnckit.CncCompiler.compileDetailed(job.program,
       controller,
-      new toolpathkit.geometry.Point3(
-        cell.mill.specs[0].initial / 1000,
-        cell.mill.specs[1].initial / 1000,
-        cell.mill.specs[2].initial / 1000
-      )
-    );
+      new toolpathkit.geometry.Point3(cell.mill.specs[0].initial / 1000,
+      cell.mill.specs[1].initial / 1000,
+      cell.mill.specs[2].initial / 1000));
     if (compiled.diagnostics.length != 0) throw "Enclosed CNC program does not compile";
     var machineMoves = [for (op in compiled.program.ops) switch op {
       case MachineMove(_, geometry, _, _, _):
         geometry;
       case _:
         null;
-    }
-    ];
+    }];
     var end:Null<toolpathkit.geometry.Point3> = null;
-    for (geometry in machineMoves) if (geometry != null) end = toolpathkit.geometry.GeometryTools.pointAt(
-      geometry,
-      toolpathkit.geometry.GeometryTools.length(geometry)
-    );
+    for (geometry in machineMoves) if (geometry != null) end = toolpathkit.geometry.GeometryTools.pointAt(geometry,
+      toolpathkit.geometry.GeometryTools.length(geometry));
     if (end == null || Math.abs(end.x - cell.loadPosition[0] / 1000) > 1e-9
       || Math.abs(end.y - cell.loadPosition[1] / 1000) > 1e-9 || Math.abs(end.z - cell.loadPosition[2] / 1000)
       > 1e-9) throw "Final G53 does not command the geometry-derived load position";

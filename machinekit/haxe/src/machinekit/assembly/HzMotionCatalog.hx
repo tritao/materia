@@ -52,7 +52,7 @@ typedef HzMotionCadAsset = {
   var sha256:String;
   var translation:Array<Float>;
   var rotation:Array<Float>;
-  var ?interfaces: {var width: Float;
+  var ?interfaces:{var width:Float;
   var baseHoles:Array<HzMotionHole>;
   var ?bearingCentreZ:Float;
   var ?boltSeatY:Float;

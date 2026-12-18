@@ -13,8 +13,7 @@ class MillCrossTable extends MachineComponent {
   static final recipe = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.milling.cross-table",
+    return recipe.get(() -> new ComponentType("machinekit.milling.cross-table",
       [
         P.length("depth", 200),
         P.length("ribSpacing", 124),
@@ -24,62 +23,51 @@ class MillCrossTable extends MachineComponent {
         P.length("ribWidth", 34),
         P.flag("nutSeat", true)
       ],
-      v -> new MillCrossTable(
-        v.number("depth"),
-        v.number("ribSpacing"),
-        v.number("width"),
-        v.number("thickness"),
-        v.number("ribHeight"),
-        v.number("ribWidth"),
-        v.boolean("nutSeat")
-      )
-    ).numbered(_ -> "MILL-CROSS-TABLE"));
+      v -> new MillCrossTable(v.number("depth"),
+      v.number("ribSpacing"),
+      v.number("width"),
+      v.number("thickness"),
+      v.number("ribHeight"),
+      v.number("ribWidth"),
+      v.boolean("nutSeat"))).numbered(_ -> "MILL-CROSS-TABLE"));
   }
 
-  public function new(
-    depth:Float = 200,
-    ribSpacing:Float = 124,
-    width:Float = 400,
-    thickness:Float = 40,
-    ribHeight:Float = 48,
-    ribWidth:Float = 34,
-    nutSeat:Bool = true
-  ) {
+  public function new(depth:Float = 200,
+      ribSpacing:Float = 124,
+      width:Float = 400,
+      thickness:Float = 40,
+      ribHeight:Float = 48,
+      ribWidth:Float = 34,
+      nutSeat:Bool = true) {
     for (v in [width, thickness,
       ribHeight, ribWidth]) if (!Math.isFinite(v) || v <= 0) throw "Table dimensions must be finite and positive";
     if (width < 400 || thickness < 40 || ribWidth < 34 || ribSpacing + ribWidth > depth - 12
       || (nutSeat && ribSpacing - ribWidth < 86)) throw "Table ribs and slots need retained edge margins";
     if (!Math.isFinite(depth) || !Math.isFinite(ribSpacing)
       || depth < 200 || ribSpacing < 124) throw "Table must retain its slots, drive corridor and rib edge margins";
-    super(
-      "MILL-CROSS-TABLE",
+    super("MILL-CROSS-TABLE",
       "Ribbed T-slot table",
       "cast iron",
       false,
       new ComponentValues().setNumber("depth",
-      depth).setNumber("ribSpacing", ribSpacing).setNumber("width", width).setNumber(
-        "thickness",
-        thickness
-      ).setNumber(
-        "ribHeight",
-        ribHeight
-      ).setNumber(
-        "ribWidth",
-        ribWidth
-      ).setBoolean(
-        "nutSeat",
-        nutSeat
-      )
-    );
+      depth).setNumber("ribSpacing", ribSpacing).setNumber("width", width).setNumber("thickness",
+      thickness).setNumber("ribHeight",
+      ribHeight).setNumber("ribWidth",
+      ribWidth).setBoolean("nutSeat",
+      nutSeat));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Face, AssemblyFrames.axial(0, 0, thickness));
   }
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function fasteningFaces():Array<BoltedFace> return [for (side in [-1, 1]) BoltedFace.drilledToSuit(
-    'coverEnd$side', BoltedFace.frameOf({x: side * parameterNumber("width") / 2, y: 0, z: 18},
-      {x: -side, y: 0, z: 0}, {x: 0, y: 1, z: 0}), parameterNumber("depth"), 16, 12, 30, CastIron)];
+  override public function fasteningFaces():Array<BoltedFace> return [for (side in [-1, 1])
+    BoltedFace.drilledToSuit('coverEnd$side', BoltedFace.frameOf({
+      x: side * parameterNumber("width") / 2,
+      y: 0,
+      z: 18
+    },
+    {x: -side, y: 0, z: 0}, {x: 0, y: 1, z: 0}), parameterNumber("depth"), 16, 12, 30, CastIron)];
   override public function machinable():Bool return true;
   override public function hasGeometry():Bool return true;
 
@@ -89,7 +77,8 @@ class MillCrossTable extends MachineComponent {
     var parts:Array<Feature> = [b.label(b.boxBetween(-x, x, -depth / 2, depth / 2, 0, thickness), "Deck")];
     for (side in [-1, 1]) {
       var y = side * parameterNumber("ribSpacing") / 2;
-      parts.push(b.label(b.boxBetween(-x, x, y - ribWidth / 2, y + ribWidth / 2, -ribHeight, 0), side < 0 ? "Front rib" : "Rear rib"));
+      parts.push(b.label(b.boxBetween(-x, x, y - ribWidth / 2, y + ribWidth / 2, -ribHeight, 0),
+        side < 0 ? "Front rib" : "Rear rib"));
     }
     var body = b.label(b.unionAll(parts), "Table casting");
     var tools:Array<Feature> = [], labels:Array<String> = [];

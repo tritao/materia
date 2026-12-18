@@ -17,7 +17,7 @@ class SheetCornerGeometrySmoke {
   static function near(actual:Float, expected:Float, label:String):Void {
     check(Math.isFinite(actual) && Math.abs(actual - expected) < 1e-8, label + ": " + actual + " != " + expected);
   }
-  static function diagnosis(code:String, action:Void -> Void):Void {
+  static function diagnosis(code:String, action:Void->Void):Void {
     checks++;
     try {
       action();
@@ -48,11 +48,9 @@ class SheetCornerGeometrySmoke {
     near(outline.area(), 800, "derived corner geometry leaves source untouched");
     // At an oblique corner, check every depth endpoint against the mate slab independently.
     for (angle in [Math.PI / 6, Math.PI / 3, 2 * Math.PI / 3, 5 * Math.PI / 6]) {
-      var mate = new Plane(
-        new Vector(35, 0, 8),
+      var mate = new Plane(new Vector(35, 0, 8),
         new Vector(Math.cos(angle), 0, -Math.sin(angle)),
-        new Vector(Math.sin(angle), 0, Math.cos(angle))
-      );
+        new Vector(Math.sin(angle), 0, Math.cos(angle)));
       var offsets = CornerGeometry.of(outline, edge, first, outline, edge, mate, 2, Gap, 0.75);
       var signed:Array<Float> = [];
       for (depth in [0.0, -2.0]) signed.push(first.toWorld(new Vector(20 + offsets.first,
@@ -72,24 +70,19 @@ class SheetCornerGeometrySmoke {
     }
     diagnosis("sheet.corner-planes", function() {
       var invalid = CornerGeometry.of(outline, edge, first, outline, edge, first, 2, Gap, 0);
-    }
-    );
+    });
     diagnosis("sheet.corner-boundary", function() {
       var invalid = CornerGeometry.of(outline, new WallEdge(0), first, outline, edge, second, 2, Gap, 0);
-    }
-    );
+    });
     diagnosis("sheet.invalid-corner-dimension", function() {
       var invalid = CornerGeometry.of(outline, edge, first, outline, edge, second, 2, Gap, -1);
-    }
-    );
+    });
     diagnosis("sheet.invalid-corner-dimension", function() {
       var invalid = CornerGeometry.of(outline, edge, first, outline, edge, second, 2, Gap, 0, 1);
-    }
-    );
+    });
     diagnosis("sheet.invalid-corner-dimension", function() {
       var invalid = CornerGeometry.of(outline, edge, first, outline, edge, second, 2, OverlapFirst, 0);
-    }
-    );
+    });
     return checks;
   }
   static function main():Void {

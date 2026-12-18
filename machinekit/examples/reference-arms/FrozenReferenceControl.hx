@@ -23,31 +23,24 @@ class FrozenReferenceControl {
     stub.configure(6);
     stub.command(0.0, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
     var rejected = false;
-    try stub.command(
-      0.0,
+    try stub.command(0.0,
       [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
       [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-      [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-    ) catch (_:Dynamic) rejected = true;
+      [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]) catch (_:Dynamic) rejected = true;
     check(rejected, "Stub accepted stale command");
     stub.close();
     if (Sys.args().indexOf("--replay-approved") >= 0) {
       var approved = read(build + "/approved-commands.json");
       check(approved.simulationOnly == true && approved.passed == true, "Missing approved simulation trajectory");
-      check(
-        approved.profileSha256
+      check(approved.profileSha256
         == haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY + "/reference-control-profile.json")),
-        "Changed drive profile"
-      );
-      check(
-        approved.timedSourceSha256 == haxe.crypto.Sha256.encode(sys.io.File.getContent(build + "/timed-paths.json")),
-        "Changed timed trajectory"
-      );
-      for (name in Reflect.fields(approved.inputs)) check(
-        Reflect.field(approved.inputs,
+        "Changed drive profile");
+      check(approved.timedSourceSha256
+        == haxe.crypto.Sha256.encode(sys.io.File.getContent(build + "/timed-paths.json")),
+        "Changed timed trajectory");
+      for (name in Reflect.fields(approved.inputs)) check(Reflect.field(approved.inputs,
         name) == haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY + "/" + name)),
-        "Changed approved dynamics/curve dependency: " + name
-      );
+        "Changed approved dynamics/curve dependency: " + name);
       var runs:Array<Dynamic> = approved.runs, feedbacks:Array<Dynamic> = [], total = 0;
       for (run in runs) {
         stub = new ERobDriveStub();
@@ -58,18 +51,14 @@ class FrozenReferenceControl {
         total += samples.length;
         stub.close();
       }
-      sys.io.File.saveContent(
-        build + "/replay.json",
-        haxe.Json.stringify({commands: total, runs: feedbacks, hardwareConnected: false, stubOnly: true})
-      );
+      sys.io.File.saveContent(build + "/replay.json",
+        haxe.Json.stringify({commands: total, runs: feedbacks, hardwareConnected: false, stubOnly: true}));
       Sys.println('Replayed $total approved timed SI commands through eRob stub in four independent runs');
       return;
     }
     var scene = ComparisonProject.source("zeroerr-original");
-    var converted = AssemblySimulationBridge.toRobotModel(
-      scene.assemblyDefinition,
-      AssemblyPhysicalPartView.fromSceneArtifact(scene)
-    );
+    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+      AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var joints = [for (j in converted.model.joints) if (j.type != JointType.Fixed) j];
     check(joints.length == 6, "Frozen reference requires six joints");
     var maxima:Array<Float> = profile.maximumVelocityDegS;
@@ -112,19 +101,17 @@ class FrozenReferenceControl {
       });
       trajectory.dispose();
     }
-    sys.io.File.saveContent(
-      build + "/timed-paths.json",
+    sys.io.File.saveContent(build + "/timed-paths.json",
       haxe.Json.stringify({
         simulationOnly: true,
         profileSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY + "/reference-control-profile.json")),
         sourceSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY
-      + "/arm-design/zeroerr-original-native.json")),
-      timingProducerSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY
-      + "/../FrozenReferenceControl.hx")),
-      paths: output,
-      hardwareConnected: false
-    })
-    );
+          + "/arm-design/zeroerr-original-native.json")),
+        timingProducerSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY
+          + "/../FrozenReferenceControl.hx")),
+        paths: output,
+        hardwareConnected: false
+      }));
     Sys.println("Timed four original-arm paths using JointPathTiming; hardware remains unavailable");
   }
 }

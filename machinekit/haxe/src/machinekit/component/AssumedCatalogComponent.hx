@@ -8,7 +8,7 @@ class AssumedCatalogComponent extends MachineComponent {
   final assumedInputs:ComponentValues;
   public final ratingsBasis:ValueBasis = Assumed;
   function new(id:String,
-    label:String, material:String, parameters:Array<ComponentParameter>, ?inputs:ComponentValues) {
+      label:String, material:String, parameters:Array<ComponentParameter>, ?inputs:ComponentValues) {
     var v = ComponentRecipeSupport.resolve(parameters, inputs);
     if (v.get("material") == null) v.setToken("material", material);
     super(ComponentRecipeSupport.designationFor(id, "assumed", v), "Assumed " + label, v.token("material"), false, v);

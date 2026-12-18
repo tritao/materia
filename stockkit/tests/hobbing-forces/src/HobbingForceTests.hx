@@ -9,10 +9,8 @@ class HobbingForceTests {
     checks++;
     if (!ok) throw label;
   }
-  static function near(a:Float, b:Float, label:String):Void check(
-    Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b)),
-    label
-  );
+  static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b)),
+    label);
   static function forceThreads():Int {
     var raw = Sys.getEnv("HOBBER_FORCE_THREADS"), value = raw == null ? 4 : Std.parseInt(raw);
     if (value == null || value < 1 || value > 128) throw "HOBBER_FORCE_THREADS must be 1..128";
@@ -40,8 +38,7 @@ class HobbingForceTests {
         sweep.cutPass(stock, job.axesAt, pass, sweep.tolerance / 16);
         history.add(load.afterPass(pass, job.axesAt(pass.start), job.axesAt(pass.end), 16));
         if (full && load.passes % 100 == 0) {
-          Sys
-            .println('REFERENCE_PROGRESS ${load.passes}/${passes.length} windows; Fc_peak=${load.maxTangential} N; Fr_peak=${load.maxRadial} N');
+          Sys.println('REFERENCE_PROGRESS ${load.passes}/${passes.length} windows; Fc_peak=${load.maxTangential} N; Fr_peak=${load.maxRadial} N');
           Sys.stdout().flush();
         }
       }
@@ -49,11 +46,9 @@ class HobbingForceTests {
         initial.compareStock(stock).leftoverVolume(), "gash chip volumes telescope to stock difference");
       check(load.volume > 0 && load.maxTangential > 0, "physical reference rake sweep gives nonzero loads");
       var stats = history.statistics(0, job.duration);
-      near(
-        stats.radialMeanN,
+      near(stats.radialMeanN,
         load.energy / (cam.rpm * 2 * Math.PI / 60 * 0.016 * job.duration) * Math.tan(spec.form.pressureAngle()),
-        "radial time integral agrees with chip energy at constant cutting speed"
-      );
+        "radial time integral agrees with chip energy at constant cutting speed");
       var historyPath = full ? Sys.getEnv("HOBBER_FORCE_HISTORY") : null;
       if (full
         && historyPath == null) historyPath = "stockkit/tests/hobbing-forces/build/host/reference-force-passes.csv";
@@ -89,7 +84,7 @@ class HobbingForceTests {
         powerW: load.maxPower,
         windows: load.passes,
         scope: full ? "complete ideal HB8 reference feed stroke, coarse ring grid"
-        : "short mid-face initial engagement; not a full reference cycle"
+          : "short mid-face initial engagement; not a full reference cycle"
       };
       if (historyPath != null) {
         history.writeCsv(historyPath);
@@ -98,18 +93,12 @@ class HobbingForceTests {
       Sys.println('REFERENCE_FORCE ' + haxe.Json.stringify(report));
       Sys.stdout().flush();
       if (full) {
-        check(
-          load.maxTangential >= 10 && load.maxTangential < 100,
-          "full reference overlapping-window loads in tens of N"
-        );
-        check(
-          load.maxPower < 1500 * 0.8 && load.maxHobTorque < (1500 / (4000 * 2 * Math.PI / 60)) * 0.8,
-          "full reference spindle 20% reserve"
-        );
-      } else check(
-        load.maxPower > 1500 * 0.8 || load.maxHobTorque > (1500 / (4000 * 2 * Math.PI / 60)) * 0.8,
-        "mid-face plunge correctly exposes overload"
-      );
+        check(load.maxTangential >= 10 && load.maxTangential < 100,
+          "full reference overlapping-window loads in tens of N");
+        check(load.maxPower < 1500 * 0.8 && load.maxHobTorque < (1500 / (4000 * 2 * Math.PI / 60)) * 0.8,
+          "full reference spindle 20% reserve");
+      } else check(load.maxPower > 1500 * 0.8 || load.maxHobTorque > (1500 / (4000 * 2 * Math.PI / 60)) * 0.8,
+        "mid-face plunge correctly exposes overload");
       check(load.peakActiveWindows < 32, "overlap accumulator bounded");
     } catch (e:Dynamic) {
       initial.dispose();
@@ -124,12 +113,11 @@ class HobbingForceTests {
     stock.dispose();
   }
   static function quickCut():Void {
-    var spec = new GearSpec(0.3, 40, 1, new Involute(20 * Math.PI / 180)), hob = new HobDesign(
-      ConjugateRack.of(spec.profile()),
-      1,
-      32,
-      4
-    );
+    var spec = new GearSpec(0.3, 40, 1, new Involute(20 * Math.PI / 180)),
+      hob = new HobDesign(ConjugateRack.of(spec.profile()),
+        1,
+        32,
+        4);
     var settings = new camkit.HobbingSettings();
     settings.feedPerRevolution = 5;
     var cam = new camkit.HobbingJob(spec, hob, 40, settings), path = cam.passes[0];
@@ -159,10 +147,8 @@ class HobbingForceTests {
       }));
       check(loads.volume > 0 && Math.isFinite(loads.maxPower), "complete quick cut gives finite nonzero loads");
       near(loads.volume, initial.compareStock(stock).leftoverVolume(), "quick cut chip volume conservation");
-      check(
-        loads.maxPower < 1200 && loads.maxHobTorque < 1500 / (4000 * 2 * Math.PI / 60) * 0.8,
-        "quick cut 20% spindle reserve"
-      );
+      check(loads.maxPower < 1200 && loads.maxHobTorque < 1500 / (4000 * 2 * Math.PI / 60) * 0.8,
+        "quick cut 20% spindle reserve");
     } catch (e:Dynamic) {
       loads.dispose();
       sweep.dispose();
@@ -195,11 +181,9 @@ class HobbingForceTests {
     }
     var material = KienzleMaterial.referenceSteel();
     near(material.force(0, 1), 0, "air cut is zero");
-    near(
-      material.force(0.02, 1) / material.force(0.01, 1),
+    near(material.force(0.02, 1) / material.force(0.01, 1),
       Math.pow(2, 1 - material.mc),
-      "feed exponent at fixed edge width/travel"
-    );
+      "feed exponent at fixed edge width/travel");
     var p = new GashPass(0, 0, 0, 0.5, 1);
     var sample = new HobbingForceSample(p, 0.1, 10, 16, 30, 1, 20 * Math.PI / 180, material);
     near(sample.chipArea, 0.01, "volume / travel");
@@ -207,16 +191,14 @@ class HobbingForceTests {
     near(sample.radialForce, sample.tangentialForce * Math.tan(20 * Math.PI / 180), "separating force assumption");
     var history = new HobbingForceHistory();
     history.add(sample);
-    history.add(new HobbingForceSample(
-      new GashPass(1, 1, 0.5, 1, 1.5),
+    history.add(new HobbingForceSample(new GashPass(1, 1, 0.5, 1, 1.5),
       0.1,
       10,
       16,
       30,
       1,
       20 * Math.PI / 180,
-      material
-    ));
+      material));
     history.add(new HobbingForceSample(new GashPass(0,
       2, 1.5, 1.75, 2), 0, 10, 16, 30, 1, 20 * Math.PI / 180, material));
     var stats = history.statistics(0, 2), f = sample.radialForce;

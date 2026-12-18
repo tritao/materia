@@ -76,22 +76,22 @@ class SupplierCadCheck {
       for (i in 0...3) if (!Math.isFinite(low[i]) || !Math.isFinite(high[i]) || high[i] <= low[i]) usable = false;
       var result:Dynamic = {
         status: usable ? "valid_solid_geometry" : "geometry_review_required",
-        lengthUnit : "mm",
-        low : low,
-        high : high,
-        dimensions : [for (i in 0...3) high[i] - low[i]],
-        solidGeometry : solidGeometry,
-        solids : solidCount,
-        invalidSolids : invalidSolids,
-        faces : faceCount,
-        shells : shape.subshapeCount(CadKit.ShapeKind.Shell),
-        valid : valid,
-        volumeMm3 : volume,
-        cylinders : cylinders,
-        planes : planes,
-        analyticSurfacesComplete : faceCount <= 2000,
-        mountingFrameStatus : "unverified",
-        massPropertiesStatus : "material_and_density_unverified"
+        lengthUnit: "mm",
+        low: low,
+        high: high,
+        dimensions: [for (i in 0...3) high[i] - low[i]],
+        solidGeometry: solidGeometry,
+        solids: solidCount,
+        invalidSolids: invalidSolids,
+        faces: faceCount,
+        shells: shape.subshapeCount(CadKit.ShapeKind.Shell),
+        valid: valid,
+        volumeMm3: volume,
+        cylinders: cylinders,
+        planes: planes,
+        analyticSurfacesComplete: faceCount <= 2000,
+        mountingFrameStatus: "unverified",
+        massPropertiesStatus: "material_and_density_unverified"
       };
       sys.io.File.saveContent(resultPath, haxe.Json.stringify(result, null, "  ") + "\n");
     } catch (error:Dynamic) {

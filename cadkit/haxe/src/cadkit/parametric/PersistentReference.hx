@@ -27,24 +27,20 @@ class PersistentReference {
     this.targetId = targetId;
   }
 
-  public static function element(reference:ElementReference):PersistentReference return new PersistentReference(
-    reference.documentId.value,
+  public static function element(reference:ElementReference):PersistentReference return new PersistentReference(reference.documentId
+    .value,
     ElementTarget,
-    reference.elementId.value
-  );
+    reference.elementId.value);
 
   public static function definition(document:Document,
-    id:DefinitionId):PersistentReference return new PersistentReference(
-      document.id.value,
-      DefinitionTarget,
-      id.value
-    );
+      id:DefinitionId):PersistentReference return new PersistentReference(document.id.value,
+    DefinitionTarget,
+    id.value);
 
-  public static function feature(document:Document, id:FeatureId):PersistentReference return new PersistentReference(
-    document.id.value,
+  public static function feature(document:Document,
+      id:FeatureId):PersistentReference return new PersistentReference(document.id.value,
     FeatureTarget,
-    Std.string(id.toInt())
-  );
+    Std.string(id.toInt()));
 
   public function equals(other:PersistentReference):Bool return other != null
     && documentId == other.documentId && targetType == other.targetType && targetId == other.targetId;

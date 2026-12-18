@@ -7,10 +7,8 @@ import materia.casting.InsertHole.InsertThreadProfile;
 /** Shared nominal thread encoding for source bores and real external screws. */
 class InsertThreadCodec {
   public static function snapshot(t:Dynamic):InsertThread {
-    CastingFeatureCodec.fields(
-      t,
-      ["designation", "majorDiameter", "pitch", "starts", "hand", "internal", "toleranceClass", "profile"]
-    );
+    CastingFeatureCodec.fields(t,
+      ["designation", "majorDiameter", "pitch", "starts", "hand", "internal", "toleranceClass", "profile"]);
     var hand = switch CastingRecordCodec.string(t, "hand") {
       case "right":
         Right;

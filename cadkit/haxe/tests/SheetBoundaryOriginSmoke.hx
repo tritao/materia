@@ -66,26 +66,21 @@ class SheetBoundaryOriginSmoke {
     check(key(marked.origin(0, 1)) == "cut selected", "outline owns supplied origin arrays");
     var spanned = FlangeGeometry.span(marked, new WallEdge(1), 2, 3);
     check(count(spanned.outline, true) == 3, "all authored-edge fragments retain cut purpose");
-    check(
-      count(WallOutlineEditor.offset(marked, new WallEdge(1), 1), true) == 1,
-      "supporting-edge edits retain purpose"
-    );
+    check(count(WallOutlineEditor.offset(marked, new WallEdge(1), 1), true) == 1,
+      "supporting-edge edits retain purpose");
     var reflected = SheetProfile.transform(notch,
       Plane.XY(), new Plane(new Vector(), Vector.X(), Vector.Z().scale(-1)));
     var originals:Map<String, String> = [];
     var ids = notch.identities();
     for (i in 0...ids.length) for (j in 0...ids[i].length) originals.set(ids[i][j], key(notch.origin(i, j)));
     var reflectedIds = reflected.identities();
-    for (i in 0...reflectedIds.length) for (j in 0...reflectedIds[i].length) check(
-      originals.get(reflectedIds[i][j]) == key(reflected.origin(i, j)),
-      "normal reversal maps identities and purposes together"
-    );
+    for (i in 0...reflectedIds.length) for (j in 0...reflectedIds[i].length) check(originals.get(reflectedIds[i][j])
+      == key(reflected.origin(i, j)),
+      "normal reversal maps identities and purposes together");
     var sheet = new Sheet(SheetDemoParts.materialA());
     var wall = sheet.addWall(relief);
-    check(
-      count(FlatPattern.of(sheet).regions()[0], false) == count(relief, false),
-      "developed drawing retains relief purpose"
-    );
+    check(count(FlatPattern.of(sheet).regions()[0], false) == count(relief, false),
+      "developed drawing retains relief purpose");
     var adjacent = SheetProfile.transform(stock, new Plane(new Vector(40, 0), Vector.X(), Vector.Z()), Plane.XY());
     adjacent = new WallOutline(adjacent.loops()[0], [], [["next:0", "next:1", "next:2", "next:3"]], adjacent.origins());
     var united = OutlineBoolean.union(notch, adjacent);

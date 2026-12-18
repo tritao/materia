@@ -36,21 +36,26 @@ class HydraulicValve extends MachineComponent implements ValveSpec {
   override public function valveSpec():Null<ValveSpec> return this;
   override public function hasGeometry():Bool return true;
   /** A double-solenoid spool valve on its block. Envelope detail is the block, which also sets the mass. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 120, 60, 60) : machinekit.pneumatic.PneumaticBodies.valve(b, 120, 60, 60, 70, 2, [-22, 0, 22], 7);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 120, 60,
+      60) : machinekit.pneumatic.PneumaticBodies.valve(b, 120, 60, 60, 70, 2, [
+        -22,
+        0,
+        22
+      ], 7);
   }
 
   override public function massGeometry():Null<Part> return geometry(Envelope);
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.pressbrake.hydraulic-valve",
+    return recipe.get(() -> new ComponentType("machinekit.pressbrake.hydraulic-valve",
       [],
-      _ -> new HydraulicValve()
-    ).numbered(_ -> "HYD-VALVE-ASSUMED-4/3-CLOSED").procured(_ -> Buy(null, null, null)).requiring(_ -> [
-      machinekit.component.Procurement.ProcurementCodec.choice("configuration", "4/3 closed centre"),
-      machinekit.component.Procurement.ProcurementCodec.choice("portThread", "G1/2"),
-      machinekit.component.Procurement.ProcurementCodec.requirement("coilVoltage", "V", null, null, 24)
-    ]));
+      _ -> new HydraulicValve()).numbered(_ -> "HYD-VALVE-ASSUMED-4/3-CLOSED").procured(_ -> Buy(null, null,
+      null)).requiring(_ -> [
+        machinekit.component.Procurement.ProcurementCodec.choice("configuration", "4/3 closed centre"),
+        machinekit.component.Procurement.ProcurementCodec.choice("portThread", "G1/2"),
+        machinekit.component.Procurement.ProcurementCodec.requirement("coilVoltage", "V", null, null, 24)
+      ]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setToken("material", materialSpec());

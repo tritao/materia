@@ -30,14 +30,11 @@ class SpatialTests {
     var a = new Vec3(1.0, 2.0, 3.0);
     var b = new Vec3(4.0, -1.0, 0.5);
     var cross = a.cross(b);
-    check(
-      approx(cross.x, 2.0 * 0.5 - 3.0 * -1.0, 1e-9) && approx(cross.y, 3.0 * 4.0 - 1.0 * 0.5, 1e-9) && approx(
-        cross.z,
-        1.0 * -1.0 - 2.0 * 4.0,
-        1e-9
-      ),
-      "Vec3 cross product matches the determinant formula"
-    );
+    check(approx(cross.x, 2.0 * 0.5 - 3.0 * -1.0, 1e-9) && approx(cross.y, 3.0 * 4.0 - 1.0 * 0.5, 1e-9)
+      && approx(cross.z,
+      1.0 * -1.0 - 2.0 * 4.0,
+      1e-9),
+      "Vec3 cross product matches the determinant formula");
     check(approx(a.dot(a), a.norm() * a.norm(), 1e-9), "Vec3 dot with itself equals squared norm");
     var unit = a.normalized();
     check(approx(unit.norm(), 1.0, 1e-9), "Vec3 normalized has unit length");
@@ -63,10 +60,8 @@ class SpatialTests {
     }
 
     var identity = Quat.identity();
-    check(
-      approx(identity.angularDistance(identity), 0.0, 1e-12),
-      "Identity quaternion has zero angular distance from itself"
-    );
+    check(approx(identity.angularDistance(identity), 0.0, 1e-12),
+      "Identity quaternion has zero angular distance from itself");
   }
 
   static function testQuatSlerp():Void {
@@ -83,16 +78,13 @@ class SpatialTests {
     var samples = sampleTransforms();
     for (t in samples) {
       var roundTrip = t.compose(t.inverse());
-      check(
-        approxVec(roundTrip.translation,
+      check(approxVec(roundTrip.translation,
         Vec3.zero(), 1e-9) && roundTrip.rotation.angularDistance(Quat.identity()) < 1e-9,
-        "Transform3 composed with its inverse is the identity"
-      );
+        "Transform3 composed with its inverse is the identity");
       var otherWay = t.inverse().compose(t);
-      check(
-        approxVec(otherWay.translation, Vec3.zero(), 1e-9) && otherWay.rotation.angularDistance(Quat.identity()) < 1e-9,
-        "Transform3 inverse composed with the transform is the identity"
-      );
+      check(approxVec(otherWay.translation, Vec3.zero(), 1e-9)
+        && otherWay.rotation.angularDistance(Quat.identity()) < 1e-9,
+        "Transform3 inverse composed with the transform is the identity");
     }
   }
 
@@ -101,10 +93,8 @@ class SpatialTests {
     var a = samples[0], b = samples[1], c = samples[2];
     var left = a.compose(b).compose(c);
     var right = a.compose(b.compose(c));
-    check(
-      approxVec(left.translation, right.translation, 1e-9) && left.rotation.angularDistance(right.rotation) < 1e-9,
-      "Transform3 composition is associative"
-    );
+    check(approxVec(left.translation, right.translation, 1e-9) && left.rotation.angularDistance(right.rotation) < 1e-9,
+      "Transform3 composition is associative");
   }
 
   static function testPose2Bridge():Void {
@@ -113,14 +103,10 @@ class SpatialTests {
       var t = Transform3.fromPose2(pose, 0.6);
       check(approx(t.translation.z, 0.6, 1e-12), "fromPose2 places the transform at the requested height");
       var back = t.toPose2();
-      check(
-        approx(back.x, pose.x, 1e-9) && approx(back.y, pose.y, 1e-9) && approx(
-          Pose2.wrapAngle(back.yaw - pose.yaw),
-          0.0,
-          1e-9
-        ),
-        "Transform3 <-> Pose2 round-trips position and yaw"
-      );
+      check(approx(back.x, pose.x, 1e-9) && approx(back.y, pose.y, 1e-9) && approx(Pose2.wrapAngle(back.yaw - pose.yaw),
+        0.0,
+        1e-9),
+        "Transform3 <-> Pose2 round-trips position and yaw");
     }
   }
 
@@ -141,14 +127,10 @@ class SpatialTests {
     var worldTAViaTwistA = worldTA0.integrate(twistA, dt);
 
     var tolerance = 1e-9;
-    check(
-      approxVec(worldTADirect.translation, worldTAViaTwistA.translation, tolerance),
-      "Adjoint-transformed twist integrates to the same translation as transforming then integrating"
-    );
-    check(
-      worldTADirect.rotation.angularDistance(worldTAViaTwistA.rotation) < tolerance,
-      "Adjoint-transformed twist integrates to the same rotation as transforming then integrating"
-    );
+    check(approxVec(worldTADirect.translation, worldTAViaTwistA.translation, tolerance),
+      "Adjoint-transformed twist integrates to the same translation as transforming then integrating");
+    check(worldTADirect.rotation.angularDistance(worldTAViaTwistA.rotation) < tolerance,
+      "Adjoint-transformed twist integrates to the same rotation as transforming then integrating");
   }
 
   static function testFrameTree3TwoBranches():Void {
@@ -156,71 +138,49 @@ class SpatialTests {
     tree.add(new FrameTransform3("project", "building", new Transform3(new Vec3(1.0, 0.0, 0.0), Quat.identity())));
     tree.add(new FrameTransform3("building", "storey", new Transform3(new Vec3(0.0, 1.0, 0.0), Quat.identity())));
     tree.add(new FrameTransform3("storey", "room", new Transform3(new Vec3(0.0, 0.0, 1.0), Quat.identity())));
-    tree.add(new FrameTransform3(
-      "room",
+    tree.add(new FrameTransform3("room",
       "wall",
-      new Transform3(new Vec3(2.0, 0.0, 0.0), Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI * 0.5))
-    ));
+      new Transform3(new Vec3(2.0, 0.0, 0.0), Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI * 0.5))));
 
-    var projectTMap = new Transform3(
-      new Vec3(5.0, 5.0, 0.0),
-      Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), Math.PI * 0.5)
-    );
+    var projectTMap = new Transform3(new Vec3(5.0, 5.0, 0.0),
+      Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), Math.PI * 0.5));
     tree.add(new FrameTransform3("project", "map", projectTMap));
     tree.add(new FrameTransform3("map", "base", new Transform3(new Vec3(0.0, 0.0, 0.5), Quat.identity())));
     tree.add(new FrameTransform3("base", "arm_base", new Transform3(new Vec3(0.0, 0.0, 0.3), Quat.identity())));
-    tree.add(new FrameTransform3(
-      "arm_base",
+    tree.add(new FrameTransform3("arm_base",
       "flange",
-      new Transform3(new Vec3(0.5, 0.0, 0.0), Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.3))
-    ));
+      new Transform3(new Vec3(0.5, 0.0, 0.0), Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.3))));
     tree.add(new FrameTransform3("flange", "tcp", new Transform3(new Vec3(0.0, 0.0, 0.1), Quat.identity())));
 
     check(tree.count() == 9, "Frame tree retains every registered edge");
 
     // Independently hand-compose the same two chains as a reference, exercising
     // the tree's cross-branch traversal against known-good Transform3 math.
-    var projectTWall = new Transform3(new Vec3(1, 0, 0), Quat.identity()).compose(new Transform3(
-      new Vec3(0, 1, 0),
-      Quat.identity()
-    )).compose(new Transform3(
-      new Vec3(0, 0, 1),
-      Quat.identity()
-    )).compose(new Transform3(
-      new Vec3(2, 0, 0),
-      Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI * 0.5)
-    ));
-    var projectTTcp = projectTMap.compose(new Transform3(new Vec3(0, 0, 0.5), Quat.identity())).compose(new Transform3(
-      new Vec3(0, 0, 0.3),
-      Quat.identity()
-    )).compose(new Transform3(
-      new Vec3(0.5, 0, 0),
-      Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.3)
-    )).compose(new Transform3(
-      new Vec3(0, 0, 0.1),
-      Quat.identity()
-    ));
+    var projectTWall = new Transform3(new Vec3(1, 0, 0), Quat.identity()).compose(new Transform3(new Vec3(0, 1, 0),
+      Quat.identity())).compose(new Transform3(new Vec3(0, 0, 1),
+      Quat.identity())).compose(new Transform3(new Vec3(2, 0, 0),
+      Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI * 0.5)));
+    var projectTTcp = projectTMap.compose(new Transform3(new Vec3(0, 0, 0.5),
+      Quat.identity())).compose(new Transform3(new Vec3(0, 0, 0.3),
+      Quat.identity())).compose(new Transform3(new Vec3(0.5, 0, 0),
+      Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.3))).compose(new Transform3(new Vec3(0, 0, 0.1),
+      Quat.identity()));
     var expectedWallTTcp = projectTWall.inverse().compose(projectTTcp);
 
     var wallTTcp = tree.lookup("wall", "tcp");
-    check(
-      approxVec(wallTTcp.translation,
+    check(approxVec(wallTTcp.translation,
       expectedWallTTcp.translation, 1e-9) && wallTTcp.rotation.angularDistance(expectedWallTTcp.rotation) < 1e-9,
-      "FrameTree3 crosses the registration edge from the robot branch to the BIM branch"
-    );
+      "FrameTree3 crosses the registration edge from the robot branch to the BIM branch");
 
     var tcpTWall = tree.lookup("tcp", "wall");
     var roundTrip = wallTTcp.compose(tcpTWall);
-    check(
-      approxVec(roundTrip.translation, Vec3.zero(), 1e-9) && roundTrip.rotation.angularDistance(Quat.identity()) < 1e-9,
-      "FrameTree3 lookups in opposite directions are inverses"
-    );
+    check(approxVec(roundTrip.translation, Vec3.zero(), 1e-9)
+      && roundTrip.rotation.angularDistance(Quat.identity()) < 1e-9,
+      "FrameTree3 lookups in opposite directions are inverses");
 
     throws(function() tree.lookup("wall", "nowhere"), "FrameTree3 rejects an unknown frame");
-    throws(
-      function() tree.add(new FrameTransform3("tcp", "wall", Transform3.identity())),
-      "FrameTree3 rejects an edge that would create a cycle"
-    );
+    throws(function() tree.add(new FrameTransform3("tcp", "wall", Transform3.identity())),
+      "FrameTree3 rejects an edge that would create a cycle");
   }
 
   static function sampleTransforms():Array<Transform3> {
@@ -234,22 +194,18 @@ class SpatialTests {
 
   static function approx(a:Float, b:Float, tolerance:Float):Bool return Math.abs(a - b) <= tolerance;
 
-  static function approxVec(a:Vec3, b:Vec3, tolerance:Float):Bool return approx(a.x, b.x, tolerance) && approx(
-    a.y,
+  static function approxVec(a:Vec3, b:Vec3, tolerance:Float):Bool return approx(a.x, b.x, tolerance) && approx(a.y,
     b.y,
-    tolerance
-  ) && approx(
-    a.z,
+    tolerance) && approx(a.z,
     b.z,
-    tolerance
-  );
+    tolerance);
 
   static function check(value:Bool, message:String):Void {
     assertions++;
     if (!value) throw 'assertion failed: $message';
   }
 
-  static function throws(action:Void -> Void, message:String):Void {
+  static function throws(action:Void->Void, message:String):Void {
     var didThrow = false;
     try action() catch (_:Dynamic) didThrow = true;
     check(didThrow, message);

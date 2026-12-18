@@ -20,12 +20,10 @@ class WeldingTorchNeck extends MachineComponent {
   public final bendDegrees:Float;
 
   public function new(bendDegrees:Float = 45) {
-    super(
-      'WELD-TORCH-NECK-${Dimension.format(bendDegrees)}DEG',
+    super('WELD-TORCH-NECK-${Dimension.format(bendDegrees)}DEG',
       'Robot MIG torch swan neck, ${Dimension.format(bendDegrees)} degrees',
       "brass",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("process", "MIG"),
       machinekit.component.Procurement.ProcurementCodec.requirement("neckBend", "deg", null, null, bendDegrees)
@@ -39,7 +37,8 @@ class WeldingTorchNeck extends MachineComponent {
 
   override public function revisionFingerprint():Null<String> {
     var number = machinekit.component.ComponentNumberKey.encode;
-    return machinekit.component.BomRevision.fingerprint(["WeldingTorchNeck", materialSpec(), number(bendDegrees)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint(["WeldingTorchNeck", materialSpec(),
+      number(bendDegrees)].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
 

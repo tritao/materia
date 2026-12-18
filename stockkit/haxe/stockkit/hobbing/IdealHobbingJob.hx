@@ -16,15 +16,13 @@ class IdealHobbingJob {
   public final shift:Float;
   public final centerDistance:Float;
   public final tablePhase:Float;
-  public function new(
-    spec:GearSpec,
-    hob:HobDesign,
-    rpm:Float = 3000,
-    workTurns:Float = 2,
-    feed:Float = 0,
-    zStart:Float = 0,
-    shift:Float = 0
-  ) {
+  public function new(spec:GearSpec,
+      hob:HobDesign,
+      rpm:Float = 3000,
+      workTurns:Float = 2,
+      feed:Float = 0,
+      zStart:Float = 0,
+      shift:Float = 0) {
     if (spec.internal) throw "ideal hobbing driver supports external spur gears";
     if (Math.abs(spec.module - hob.rack.module) > 1e-12
       || Math.abs(spec.form.pressureAngle() - hob.rack.pressureAngle) > 1e-12) throw "hob and gear rack must match";

@@ -1,4 +1,3 @@
-
 import materia.assembly.AssemblyFrames;
 import machinekit.assembly.AssemblyPreview;
 import haxe.io.Bytes;
@@ -79,20 +78,16 @@ class MotorShaftBearingsPreview {
         definitionId = entry.id;
         definitionByIdentity.set(identity, definitionId);
         if (instance == null) {
-          parts.push(AssemblyPreview.part(
-            definitionId,
+          parts.push(AssemblyPreview.part(definitionId,
             entry.component.designation,
             entry.component.geometry(ComponentDetail.Preview),
-            entry.component.materialId
-          ));
+            entry.component.materialId));
         } else {
           var component = MachineKitRecipes.component(instance);
-          parts.push(AssemblyPreview.part(
-            definitionId,
+          parts.push(AssemblyPreview.part(definitionId,
             component.designation,
             new Part(editable.definitionOutput(instance, "body").cloneShape()),
-            component.materialId
-          ));
+            component.materialId));
         }
       }
       definitionByOccurrence.set(entry.id, definitionId);
@@ -103,12 +98,10 @@ class MotorShaftBearingsPreview {
       model.connector(shieldId, "front", AssemblyFrames.axial(0, 0, 0));
       model.mate(shieldId + "-seat", "fixed", bearingId, "front", shieldId, "front");
       definitionByOccurrence.set(shieldId, "bearingA-shields");
-      if (bearingId == "bearingA") parts.push(AssemblyPreview.part(
-        shieldId,
+      if (bearingId == "bearingA") parts.push(AssemblyPreview.part(shieldId,
         example.bearing.designation + " shields",
         example.bearing.shieldGeometry(),
-        "black-oxide"
-      ));
+        "black-oxide"));
     }
     var definition = model.definition("motor-shaft-bearings");
     var state = model.initialState("motor-shaft-bearings").record();

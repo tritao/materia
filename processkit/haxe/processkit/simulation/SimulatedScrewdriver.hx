@@ -31,7 +31,7 @@ typedef ScrewdriverSetup = {
   var program:TighteningProgram;
   var joint:TighteningJoint;
   var screw:Null<SimObject>;
-  var work:Void -> ScrewdriverWorkState;
+  var work:Void->ScrewdriverWorkState;
   /** +1 for right-hand tightening, -1 for left-hand. */
   var hand:Float;
   /** On successful release, retain the actual seated body on its identified threaded member. */
@@ -39,7 +39,7 @@ typedef ScrewdriverSetup = {
   /** CAD member under this head, when it is a free dynamic part. Final preload retains it on the fixture. */
   @:optional var clamped:SimObject;
   /** Exact CAD connection; required when a released joint can be continued. */
-  @:optional var connection: {fastening: String, member: String, face: String};
+  @:optional var connection:{fastening:String, member:String, face:String};
   @:optional var retightening:Bool;
   /** Selects the solver-coupled screw body instead of the process-model pose. */
   @:optional var physicalThread:Bool;
@@ -50,7 +50,7 @@ typedef ScrewdriverSetup = {
   /** Axial stiffness of the engaged thread, in N/m. */
   @:optional var physicalThreadStiffnessNPerM:Float;
   /** The arm owns axial search, engagement or recovery motion; lock the compliant feed slide. */
-  @:optional var armOwnsAxialMotion:Null<Void -> Bool>;
+  @:optional var armOwnsAxialMotion:Null<Void->Bool>;
 };
 
 /**
@@ -132,25 +132,23 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
   var pendingEngagement:Null<RetainedEngagement> = null;
   var carriage:ScrewCarriage = Empty;
 
-  public function new(
-    simulation:Simulation,
-    runtime:RobotRuntime,
-    robotIndex:Int,
-    linkIndex:Int,
-    feedJoint:Int,
-    spindleJoint:Int,
-    tipPosition:Array<Float>,
-    axis:Array<Float>,
-    channels:ScrewdriverChannelNames,
-    sensorId:String,
-    strokeLimitMm:Float,
-    maxSpeed:Float,
-    maxTorque:Float,
-    springRate:Float,
-    spindleAxisAlignment:Float,
-    spindleInertia:Float,
-    feedMass:Float
-  ) {
+  public function new(simulation:Simulation,
+      runtime:RobotRuntime,
+      robotIndex:Int,
+      linkIndex:Int,
+      feedJoint:Int,
+      spindleJoint:Int,
+      tipPosition:Array<Float>,
+      axis:Array<Float>,
+      channels:ScrewdriverChannelNames,
+      sensorId:String,
+      strokeLimitMm:Float,
+      maxSpeed:Float,
+      maxTorque:Float,
+      springRate:Float,
+      spindleAxisAlignment:Float,
+      spindleInertia:Float,
+      feedMass:Float) {
     if (simulation == null
       || runtime == null || channels == null || sensorId == null || robotIndex < 0 || linkIndex < 0 || feedJoint < 0
       || spindleJoint < 0 || feedJoint == spindleJoint || tipPosition == null || tipPosition.length != 3 || axis == null
@@ -182,7 +180,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     observed = ScrewdriverSensor.idle();
   }
   public function configure(slot:Int,
-    setup:ScrewdriverSetup):Null<processkit.screwdriving.ScrewPlan.ScrewFinalContact> {
+      setup:ScrewdriverSetup):Null<processkit.screwdriving.ScrewPlan.ScrewFinalContact> {
     if (slot <= 0 || setup == null || setup.program == null || setup.joint == null || setup.work == null || (setup.hand
       != 1 && setup.hand != -1)) throw "Screwdriver slot needs an identified screw, live frame and qualified program";
     if (lastStart) throw "Cannot configure a screwdriver while its start output is on";
@@ -196,18 +194,14 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     if (carried() != null && carried() != setup.screw) throw "Qualified slot does not describe the held screw";
     var connection = setup.connection;
     if (setup.clamped != null
-      && (setup.fixture == null || setup.clamped == setup.screw || setup.clamped.motion != nativekit
-      .sim.MotionType.Dynamic)) throw "A clamped member needs its own dynamic body and identified threaded fixture";
+      && (setup.fixture == null || setup.clamped == setup.screw || setup.clamped.motion != nativekit.sim.MotionType
+      .Dynamic)) throw "A clamped member needs its own dynamic body and identified threaded fixture";
     if (setup.physicalThread == true) {
       requiredPositive(setup.threadLeadMm, "Physical screw engagement needs a positive CAD thread lead");
-      requiredPositive(
-        setup.physicalThreadMaxForceN,
-        "Physical screw engagement needs an explicit positive axial force cap"
-      );
-      requiredPositive(
-        setup.physicalThreadStiffnessNPerM,
-        "Physical screw engagement needs an explicit positive thread stiffness"
-      );
+      requiredPositive(setup.physicalThreadMaxForceN,
+        "Physical screw engagement needs an explicit positive axial force cap");
+      requiredPositive(setup.physicalThreadStiffnessNPerM,
+        "Physical screw engagement needs an explicit positive thread stiffness");
       if (setup.screw == null || setup.fixture == null
         || connection == null) throw "Physical screw engagement needs its identified screw and retained fixture";
     }
@@ -256,8 +250,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         throw 'Fastening "${connection.fastening}" is no longer retained by its named threaded member "${connection.member}"';
       }
       var fixture = setup.fixture;
-      if (fixture == null || fixture != engagement.fixture || !fixture.carries(engagement
-        .screw)) throw 'Fastening "${connection.fastening}" final setup does not identify its original release fixture for member "${connection.member}"';
+      if (fixture == null || fixture != engagement.fixture || !fixture.carries(engagement.screw))
+        throw 'Fastening "${connection.fastening}" final setup does not identify its original release fixture for member "${connection.member}"';
       return engagement;
     }
     throw 'Fastening "${connection.fastening}" has no retained successful engagement for its exact screw, member and face';
@@ -373,7 +367,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
    */
   public function prepareCarriage():Void {
     var setup = selected;
-    var axialOwner:Null<Void -> Bool> = setup == null ? null : cast setup.armOwnsAxialMotion;
+    var axialOwner:Null<Void->Bool> = setup == null ? null : cast setup.armOwnsAxialMotion;
     var armOwnsAxialMotion = axialOwner != null && axialOwner();
     var held = suctionScrew();
     // Once the thread start holds the screw (anchored), the bit no longer carries it.
@@ -398,10 +392,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     var along = leadError.dot(holeAxis);
     var radial = Math.sqrt(Math.max(0, leadError.dot(leadError) - along * along)) * 1000;
     var link = simulation.linkPose(robotIndex, linkIndex);
-    var linkFrame = new Transform3(
-      Vec3.fromArray(link.position),
-      new Quat(link.rotation[0], link.rotation[1], link.rotation[2], link.rotation[3])
-    );
+    var linkFrame = new Transform3(Vec3.fromArray(link.position),
+      new Quat(link.rotation[0], link.rotation[1], link.rotation[2], link.rotation[3]));
     var toolAxis = linkFrame.transformVector(Vec3.fromArray(axis)).normalized();
     var headAxis = actualHead.transformVector(new Vec3(0, 0, 1)).normalized();
     var pickAlignment = Math.acos(Math.max(-1, Math.min(1, headAxis.dot(toolAxis))));
@@ -410,13 +402,11 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     // The thread engages where the process model's would: the screw's lead-in point within the qualified lead-in of
     // the hole's entry, on axis. Earlier, the screw is still carried by the bit.
     if (radial <= setup.joint.leadInMm && Math.abs(along) * 1000 <= setup.joint.leadInMm
-      && alignment <= setup.joint.maximumAxisAngle) attachPhysicalThread(
-        setup,
-        referenceHead,
-        actualBody,
-        lead,
-        holeAxis
-      );
+      && alignment <= setup.joint.maximumAxisAngle) attachPhysicalThread(setup,
+      referenceHead,
+      actualBody,
+      lead,
+      holeAxis);
   }
   /** Holds the identified screw by vacuum at `worldPose`. */
   function grip(screw:SimObject, worldPose:SimPose):Void {
@@ -475,13 +465,11 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
    * Threads the screw into its member: a helical joint along the hole axis through the screw's own lead-in point,
    * turned by the spindle through the socket. The thread's axial reaction stays between the screw and the member.
    */
-  function attachPhysicalThread(
-    setup:ScrewdriverSetup,
-    referenceHead:Transform3,
-    actualBody:Transform3,
-    leadPoint:Vec3,
-    holeAxis:Vec3
-  ):Void {
+  function attachPhysicalThread(setup:ScrewdriverSetup,
+      referenceHead:Transform3,
+      actualBody:Transform3,
+      leadPoint:Vec3,
+      holeAxis:Vec3):Void {
     var screw = setup.screw, fixture = setup.fixture;
     if (threadedScrew() != null || screw == null || fixture == null || carried() != screw || setup.physicalThread
       != true) throw "Physical thread attachment needs the qualified screw held at the screwdriver over its fixture";
@@ -497,24 +485,20 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     holding.release();
     carriage = Empty;
     try {
-      carriage = Threaded(
+      carriage = Threaded(screw,
+        simulation.createObjectScrewJoint(robotIndex,
+        spindleJoint,
+        member,
         screw,
-        simulation.createObjectScrewJoint(
-          robotIndex,
-          spindleJoint,
-          member,
-          screw,
-          leadPoint.toArray(),
-          holeAxis.toArray(),
-          lead,
-          -span,
-          span,
-          spindleAxisAlignment < 0 ? -1 : 1,
-          stiffness,
-          1.0,
-          threadArmature(lead / (2 * Math.PI))
-        )
-      );
+        leadPoint.toArray(),
+        holeAxis.toArray(),
+        lead,
+        -span,
+        span,
+        spindleAxisAlignment < 0 ? -1 : 1,
+        stiffness,
+        1.0,
+        threadArmature(lead / (2 * Math.PI))));
       anchoredBody = referenceHead.inverse().compose(actualBody);
     } catch (error:Dynamic) {
       grip(screw, pose(actualBody));
@@ -590,8 +574,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         if (releasedPose == null || anchor == null || state == null
           || connection == null) throw "Successful physical thread release lost its qualified engagement";
         fixture.retainRigid(threaded);
-        if (!fixture
-          .carries(threaded)) throw "Successful physical thread release did not retain its screw on the named fixture";
+        if (!fixture.carries(threaded))
+          throw "Successful physical thread release did not retain its screw on the named fixture";
         retainClamped(oldSetup);
         var head = transform(state.head);
         retained.push({
@@ -642,7 +626,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     lastStart = start;
     var setup = selected, process = model;
     var state = setup == null ? null : setup.work();
-    var axialOwner:Null<Void -> Bool> = setup == null ? null : cast setup.armOwnsAxialMotion;
+    var axialOwner:Null<Void->Bool> = setup == null ? null : cast setup.armOwnsAxialMotion;
     var armOwnsAxialMotion = axialOwner != null && axialOwner();
     if (state != null && (state.hole == null || state.hole.length != 3 || state.direction == null
       || state.direction.length != 3 || state.head == null || state.screwPose == null || state.engagementPoint == null
@@ -688,12 +672,10 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     if (setup != null && process != null) {
       if (state == null) throw "Screwdriver lost its sampled live work";
       var link = simulation.linkPose(robotIndex, linkIndex);
-      var orientation = new robotkit.spatial.Quat(
-        link.rotation[0],
+      var orientation = new robotkit.spatial.Quat(link.rotation[0],
         link.rotation[1],
         link.rotation[2],
-        link.rotation[3]
-      );
+        link.rotation[3]);
       var localTip = orientation.rotate(new robotkit.spatial.Vec3(tipPosition[0], tipPosition[1], tipPosition[2]));
       var tip = [link.position[0] + localTip.x, link.position[1] + localTip.y, link.position[2] + localTip.z];
       var rotatedAxis = orientation.rotate(new robotkit.spatial.Vec3(axis[0], axis[1], axis[2]));
@@ -718,8 +700,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       var pickError = actualHead.translation.sub(Vec3.fromArray(tip));
       var pickAlignment = Math.acos(Math.max(
         -1,
-        Math.min(1, headAxis.x * direction[0] + headAxis.y * direction[1] + headAxis.z * direction[2])
-      ));
+        Math.min(1, headAxis.x * direction[0] + headAxis.y * direction[1] + headAxis.z * direction[2])));
       // The named socket is calibrated against the body's collision origin. Only the
       // identified body can seal; another screw near the bit is never substituted.
       if (vacuum && screw != null && carried() == null
@@ -736,35 +717,30 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         || (pickError.norm() <= SimulatedSuctionTool.REACH && pickAlignment <= setup.joint.maximumAxisAngle));
       var screwAlignment = Math.acos(Math.max(
         -1,
-        Math.min(1, headAxis.x * holeAxis[0] + headAxis.y * holeAxis[1] + headAxis.z * holeAxis[2])
-      ));
+        Math.min(1, headAxis.x * holeAxis[0] + headAxis.y * holeAxis[1] + headAxis.z * holeAxis[2])));
       var alignment = Math.max(pickAlignment, screwAlignment);
-      var linkFrame = new Transform3(
-        Vec3.fromArray(link.position),
-        new Quat(link.rotation[0], link.rotation[1], link.rotation[2], link.rotation[3])
-      );
+      var linkFrame = new Transform3(Vec3.fromArray(link.position),
+        new Quat(link.rotation[0], link.rotation[1], link.rotation[2], link.rotation[3]));
       var anchor = anchoredBody;
       var pending = pendingEngagement;
       if (anchor == null && pending != null && suctionScrew() != null) {
         if (suctionScrew() != pending.screw
-          || bodyToHead.translation.sub(pending.bodyToHead.translation).norm() > 1e-9 || Math.abs(quaternionDot(
-            bodyToHead.rotation,
-            pending.bodyToHead.rotation
-          )) < 1 - 1e-12 || leadInHead.sub(pending.leadInHead).norm()
-          > 1e-9) throw 'Fastening "${pending.fastening}" on "${pending.member}" face "${pending.face}": final recontact changed its retained socket or thread-entry geometry';
+          || bodyToHead.translation.sub(pending.bodyToHead.translation).norm() > 1e-9
+          || Math.abs(quaternionDot(bodyToHead.rotation,
+          pending.bodyToHead.rotation)) < 1 - 1e-12 || leadInHead.sub(pending.leadInHead).norm()
+          > 1e-9)
+          throw 'Fastening "${pending.fastening}" on "${pending.member}" face "${pending.face}": final recontact changed its retained socket or thread-entry geometry';
         var initial = referenceHead.compose(pending.anchor);
-        var expected = transform(turnedPose(
-          initial,
+        var expected = transform(turnedPose(initial,
           initial.compose(bodyToHead).translation,
           holeAxis,
           setup.hand * angle,
-          process.advanceAtAngle(angle) / 1000
-        ));
-        if (actualBody.translation.sub(expected.translation).norm() > 1e-6 || Math.abs(quaternionDot(
-          actualBody.rotation,
-          expected.rotation
-        )) < 1
-          - 1e-8) throw 'Fastening "${pending.fastening}" on "${pending.member}" face "${pending.face}": final recontact no longer describes the actual retained seated screw';
+          process.advanceAtAngle(angle) / 1000));
+        if (actualBody.translation.sub(expected.translation).norm() > 1e-6
+          || Math.abs(quaternionDot(actualBody.rotation,
+          expected.rotation)) < 1
+          - 1e-8)
+          throw 'Fastening "${pending.fastening}" on "${pending.member}" face "${pending.face}": final recontact no longer describes the actual retained seated screw';
         anchor = pending.anchor;
         anchoredBody = anchor;
         pendingEngagement = null;
@@ -828,10 +804,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         observed.strokeMm = stroke;
         observed.vacuum = sealed;
       } else if (!reversed) {
-        if (start) angle = Math.max(
-          angle,
-          setup.hand * ((joints == null ? q.get(spindleJoint) : joints.spindlePosition) - origin)
-        );
+        if (start) angle = Math.max(angle,
+          setup.hand * ((joints == null ? q.get(spindleJoint) : joints.spindlePosition) - origin));
         var screwRetained = setup.screw != null && carried() == setup.screw;
         observed = process.step({
           screwPresent: setup.screw != null && screwRetained,
@@ -854,13 +828,11 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         // Keep the corrected pose as the anchor for subsequent tightening passes.
         if (seatedPhase && anchoredBody != null && setup.physicalThread != true) {
           var axis = Vec3.fromArray(holeAxis);
-          startingBody = seatedOnPlane(
-            startingBody,
+          startingBody = seatedOnPlane(startingBody,
             bodyToHead,
             axis,
             referenceHead.translation.add(axis.scale(setup.joint.runDownMm / 1000)),
-            process.advanceAtAngle(angle) / 1000
-          );
+            process.advanceAtAngle(angle) / 1000);
           head = startingBody.compose(bodyToHead).translation;
           anchoredBody = referenceHead.inverse().compose(startingBody);
         }
@@ -875,13 +847,11 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       if (armOwnsAxialMotion) springFeed();
       else simulation.driveProcessJoint(robotIndex, feedJoint, -Math.min(strokeLimitMm, stroke) / 1000, 0);
       var targetAngle = start && reverse ? reverseTargetAngle : angle + driveSpeed * dt;
-      simulation.driveProcessJoint(
-        robotIndex,
+      simulation.driveProcessJoint(robotIndex,
         spindleJoint,
         origin + setup.hand * targetAngle,
         setup.hand * driveSpeed,
-        threadedScrew() != null ? threadTorqueLimit(setup) : 0
-      );
+        threadedScrew() != null ? threadTorqueLimit(setup) : 0);
       observed.speed = setup.hand * (joints == null ? measured.dq.get(spindleJoint) : joints.spindleSpeed);
       var anchoredScrew = suctionScrew() != null ? suctionScrew() : engagedScrew();
       if (anchoredScrew != null && anchor != null) {
@@ -898,19 +868,15 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       observed.speed = joints == null ? measured.dq.get(spindleJoint) : joints.spindleSpeed;
       observed.vacuum = vacuum && carried() != null;
       simulation.driveProcessJoint(robotIndex, feedJoint, 0, 0);
-      simulation.driveProcessJoint(
-        robotIndex,
+      simulation.driveProcessJoint(robotIndex,
         spindleJoint,
         joints == null ? measured.q.get(spindleJoint) : joints.spindlePosition,
-        0
-      );
+        0);
     }
     // The process result retains its final angle. Live feedback follows the
     // measured shaft through stopping and reversal, including physical coast.
-    var measuredAngle = selected == null ? observed.angle : Math.max(
-      0,
-      selected.hand * ((joints == null ? runtime.snapshot().q.get(spindleJoint) : joints.spindlePosition) - origin)
-    );
+    var measuredAngle = selected == null ? observed.angle : Math.max(0,
+      selected.hand * ((joints == null ? runtime.snapshot().q.get(spindleJoint) : joints.spindlePosition) - origin));
     observed = {
       torqueNm: observed.torqueNm,
       angle: measuredAngle,
@@ -921,13 +887,11 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       vacuum: observed.vacuum
     };
     if (supply != null) supply.publish(observed);
-    else runtime.publishSensorFrame(
-      sensorId,
+    else runtime.publishSensorFrame(sensorId,
       ScrewdriverSensor.values(observed),
-      Int64.ofInt(++ sequence),
+      Int64.ofInt(++sequence),
       runtime.snapshot().sourceTimestampNs,
-      runtime.endpoint.sourceClockId()
-    );
+      runtime.endpoint.sourceClockId());
   }
   static function dot(a:Array<Float>, b:Array<Float>):Float return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   /** `body` turned about its head point so the head's +Z lies on `holeAxis`; null when it already does. */
@@ -942,7 +906,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
   }
   /** Align a seated head and constrain its advanced bearing point to its seat, preserving lateral offset. */
   static function seatedOnPlane(body:Transform3,
-    bodyToHead:Transform3, axis:Vec3, seatPlane:Vec3, advance:Float):Transform3 {
+      bodyToHead:Transform3, axis:Vec3, seatPlane:Vec3, advance:Float):Transform3 {
     var aligned = seatedOnAxis(body, bodyToHead, axis);
     var seated = aligned == null ? body : aligned;
     var reached = seated.compose(bodyToHead).translation.add(axis.scale(advance));
@@ -951,37 +915,29 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
   }
   static function quaternionDot(a:Quat, b:Quat):Float return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
   static function turnedPose(startingBody:Transform3,
-    head:Vec3, holeAxis:Array<Float>, angle:Float, advance:Float):SimPose {
+      head:Vec3, holeAxis:Array<Float>, angle:Float, advance:Float):SimPose {
     var rotation = Quat.fromAxisAngle(new Vec3(holeAxis[0], holeAxis[1], holeAxis[2]), angle);
     var turned = rotation.multiply(startingBody.rotation);
-    var offset = rotation.rotate(new Vec3(
-      startingBody.translation.x - head.x,
+    var offset = rotation.rotate(new Vec3(startingBody.translation.x - head.x,
       startingBody.translation.y - head.y,
-      startingBody.translation.z - head.z
-    ));
-    return new SimPose(
-      head.x + offset.x + holeAxis[0] * advance,
+      startingBody.translation.z - head.z));
+    return new SimPose(head.x + offset.x + holeAxis[0] * advance,
       head.y + offset.y + holeAxis[1] * advance,
       head.z + offset.z + holeAxis[2] * advance,
       turned.x,
       turned.y,
       turned.z,
-      turned.w
-    );
+      turned.w);
   }
-  static function transform(value:SimPose):Transform3 return new Transform3(
-    new Vec3(value.x, value.y, value.z),
-    new Quat(value.qx, value.qy, value.qz, value.qw)
-  );
-  static function pose(value:Transform3):SimPose return new SimPose(
-    value.translation.x,
+  static function transform(value:SimPose):Transform3 return new Transform3(new Vec3(value.x, value.y, value.z),
+    new Quat(value.qx, value.qy, value.qz, value.qw));
+  static function pose(value:Transform3):SimPose return new SimPose(value.translation.x,
     value.translation.y,
     value.translation.z,
     value.rotation.x,
     value.rotation.y,
     value.rotation.z,
-    value.rotation.w
-  );
+    value.rotation.w);
   function digital(channel:String):Bool return switch runtime.channelValue(channel) {
     case Digital(on):
       on;

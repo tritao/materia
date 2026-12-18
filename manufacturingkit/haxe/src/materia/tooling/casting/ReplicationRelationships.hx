@@ -33,14 +33,12 @@ private typedef MasterReference = {
 class ReplicationRelationships {
   static inline var DIRECTION_ROUNDOFF = 1e-10;
   public static function ruleId(instanceId:String,
-    jigId:String):String return "tooling.replication.relationship-geometry."
+      jigId:String):String return "tooling.replication.relationship-geometry."
     + haxe.crypto.Sha256.encode(instanceId + "/" + jigId);
-  public static function check(
-    jig:ReplicationJig,
-    instanceId:String,
-    authored:InterfaceRelationship,
-    context:CastingInterfaceContext
-  ):ToolingValidation {
+  public static function check(jig:ReplicationJig,
+      instanceId:String,
+      authored:InterfaceRelationship,
+      context:CastingInterfaceContext):ToolingValidation {
     var relationship = R.copy([authored])[0];
     var rule = ruleId(instanceId, jig.id);
     var ids = [jig.id], references:Array<MasterReference> = [];
@@ -48,12 +46,10 @@ class ReplicationRelationships {
       var key = R.memberKey(member),
         masters = jig.masters.filter(master -> master.members.filter(m -> R.memberKey(m) == key).length == 1);
       var sources = context.sources.filter(source -> CastingInterfaceContexts.sourceKey(source) == key);
-      if (masters.length != 1 || sources.length != 1) return result(
-        rule,
+      if (masters.length != 1 || sources.length != 1) return result(rule,
         ids,
         ToolingCheckStatus.Fail,
-        "Relationship requires one master and source reference for " + key
-      );
+        "Relationship requires one master and source reference for " + key);
       var master = masters[0], frame = F.compose(F.compose(jig.pose, master.pose), master.reference);
       if (ids.indexOf(master.id) < 0) ids.push(master.id);
       var kind = switch sources[0] {
@@ -90,31 +86,26 @@ class ReplicationRelationships {
     var limit = R.maxDeviation(relationship.tolerance), worst = 0.0;
     switch relationship.kind {
       case Straightness:
-        return result(
-          rule,
+        return result(rule,
           ids,
           ToolingCheckStatus.Unsupported,
-          "Straightness needs a finite profile or measured trace; an ideal reference line is not evidence."
-        );
+          "Straightness needs a finite profile or measured trace; an ideal reference line is not evidence.");
       case InPlaneParallelism, InPlaneSquareness:
-        return result(
-          rule,
+        return result(rule,
           ids,
           ToolingCheckStatus.Unsupported,
-          "In-plane geometry requires an explicit common reference-plane contract; it is not inferred from arbitrary line/axis frames."
-        );
+          "In-plane geometry requires an explicit common reference-plane contract; it is not inferred from arbitrary line/axis frames.");
       case Coplanar:
-        for (reference in references) if (reference.kind != PlaneReference) return result(
-          rule,
+        for (reference in references) if (reference.kind != PlaneReference) return result(rule,
           ids,
           ToolingCheckStatus.Unsupported,
-          "Coplanarity requires plane interfaces, not a substituted axis or edge."
-        );
+          "Coplanarity requires plane interfaces, not a substituted axis or edge.");
         for (i in 0...references.length) for (j in i + 1...references.length) {
-          var a = references[i], b = references[j], delta = subtract(b.point, a.point), sine = length(cross(
-            a.direction,
-            b.direction
-          ));
+          var a = references[i],
+            b = references[j],
+            delta = subtract(b.point, a.point),
+            sine = length(cross(a.direction,
+              b.direction));
           var ab = Math.abs(dot(delta, a.direction)) + b.radius * sine;
           var ba = Math.abs(dot(delta, b.direction)) + a.radius * sine;
           worst = Math.max(worst, Math.max(ab, ba));
@@ -131,7 +122,10 @@ class ReplicationRelationships {
           var cosine = Math.abs(dot(references[i].direction, references[j].direction));
           var mixed = references[i].kind != references[j].kind;
           // Plane-line parallelism means a perpendicular normal and line direction.
-          var parallelDirections = (switch (relationship.kind) { case Parallel: true; default: false; }) ? !mixed : mixed;
+          var parallelDirections = (switch (relationship.kind) {
+            case Parallel: true;
+            default: false;
+          }) ? !mixed : mixed;
           var rise = parallelDirections ? (cosine == 0 ? Math.POSITIVE_INFINITY
             : span * sine / cosine) : (sine == 0 ? Math.POSITIVE_INFINITY : span * cosine / sine);
           worst = Math.max(worst, rise);
@@ -140,38 +134,28 @@ class ReplicationRelationships {
         var a = references[0], b = references[1], delta = subtract(b.point, a.point);
         if (a.kind == PlaneReference && b.kind == PlaneReference) {
           var sine = length(cross(a.direction, b.direction));
-          worst = Math.max(
-            Math.abs(Math.abs(dot(delta, a.direction)) - separation) + b.radius * sine,
-            Math.abs(Math.abs(dot(delta, b.direction)) - separation) + a.radius * sine
-          );
+          worst = Math.max(Math.abs(Math.abs(dot(delta, a.direction)) - separation) + b.radius * sine,
+            Math.abs(Math.abs(dot(delta, b.direction)) - separation) + a.radius * sine);
         } else if (a.kind == LineReference && b.kind == LineReference) {
-          if (length(cross(a.direction, b.direction)) > DIRECTION_ROUNDOFF) return result(
-            rule,
+          if (length(cross(a.direction, b.direction)) > DIRECTION_ROUNDOFF) return result(rule,
             ids,
             ToolingCheckStatus.Unsupported,
-            "Nonparallel axis/edge distance needs an explicit projection or gage-plane definition."
-          );
+            "Nonparallel axis/edge distance needs an explicit projection or gage-plane definition.");
           worst = Math.abs(length(cross(delta, a.direction)) - separation);
-        } else return result(
-          rule,
+        } else return result(rule,
           ids,
           ToolingCheckStatus.Unsupported,
-          "Mixed plane/axis distance needs an explicit projection or contact definition."
-        );
+          "Mixed plane/axis distance needs an explicit projection or contact definition.");
     }
-    if (Math.isNaN(worst)) return result(
-      rule,
+    if (Math.isNaN(worst)) return result(rule,
       ids,
       ToolingCheckStatus.Unsupported,
-      "Nominal relationship bound is not numerically representable."
-    );
-    return result(
-      rule,
+      "Nominal relationship bound is not numerically representable.");
+    return result(rule,
       ids,
       worst <= limit ? ToolingCheckStatus.Pass : ToolingCheckStatus.Fail,
       instanceId + ": nominal pairwise relationship bound " + worst + " mm; source limit "
-      + limit + " mm. Finite contact coverage, uncertainty and measured alignment remain separate."
-    );
+      + limit + " mm. Finite contact coverage, uncertainty and measured alignment remain separate.");
   }
 
   static function dot(a:Point3, b:Point3):Float return a.x * b.x + a.y * b.y + a.z * b.z;
@@ -187,12 +171,12 @@ class ReplicationRelationships {
     return {x: p.x / n, y: p.y / n, z: p.z / n};
   }
   static function result(rule:String,
-    ids:Array<String>, status:ToolingCheckStatus, message:String):ToolingValidation return {
-      rule: rule,
-      affectedIds: ids,
-      status: status,
-      severity: status == ToolingCheckStatus.Pass ? ToolingSeverity.Info : ToolingSeverity.Error,
-      message : message,
-      evidence : []
-    };
+      ids:Array<String>, status:ToolingCheckStatus, message:String):ToolingValidation return {
+        rule: rule,
+        affectedIds: ids,
+        status: status,
+        severity: status == ToolingCheckStatus.Pass ? ToolingSeverity.Info : ToolingSeverity.Error,
+        message: message,
+        evidence: []
+      };
 }

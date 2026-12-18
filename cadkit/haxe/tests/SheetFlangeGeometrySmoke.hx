@@ -37,8 +37,7 @@ class SheetFlangeGeometrySmoke {
     ];
     var outside = [80.0, 81.5, 82.5, 85.5];
     for (i in 0...positions.length) {
-      var graph = SheetFlange.add(
-        source,
+      var graph = SheetFlange.add(source,
         1,
         new WallEdge(1),
         40,
@@ -46,8 +45,7 @@ class SheetFlangeGeometrySmoke {
         1,
         LengthSpec.OuterSharp,
         positions[i],
-        3
-      );
+        3);
       near(graph.evaluate(graph.folded()).bounds().maxX, outside[i], "outside face follows the chosen alignment");
       near(graph.wall(2).outline.segment(0, 0).length(), 37.5, "drawing dimension derives the straight leg");
       check(graph.wall(2).id == 2 && graph.bend(1).id == 1, "fixed flange outputs have permanent monotonic identities");
@@ -70,26 +68,22 @@ class SheetFlangeGeometrySmoke {
         near(x, 80, "virtual sharp faces intersect at the authored edge for either bend direction");
       }
     }
-    var channel = SheetFlange.add(
-      base(60, 120),
+    var channel = SheetFlange.add(base(60, 120),
       1,
       new WallEdge(1),
       40,
       Math.PI / 2,
       1,
       LengthSpec.OuterSharp,
-      FlangePosition.MaterialInside
-    );
-    channel = SheetFlange.add(
-      channel,
+      FlangePosition.MaterialInside);
+    channel = SheetFlange.add(channel,
       1,
       new WallEdge(3),
       40,
       Math.PI / 2,
       1,
       LengthSpec.OuterSharp,
-      FlangePosition.MaterialInside
-    );
+      FlangePosition.MaterialInside);
     var bounds = channel.evaluate(channel.folded()).bounds();
     var reference = SheetDemoParts.p2().evaluate(SheetDemoParts.p2().folded()).bounds();
     near(bounds.maxX - bounds.minX, reference.maxX - reference.minX, "positioned P2 outside width");
@@ -98,14 +92,10 @@ class SheetFlangeGeometrySmoke {
     var previous = channel.wall(1).outline;
     var loop = previous.loops()[0];
     var ids = previous.identities()[0];
-    var changed = channel.updateWall(
-      1,
-      new WallOutline([loop[2], loop[3], loop[0], loop[1]], [], [[ids[2], ids[3], ids[0], ids[1]]])
-    );
-    check(
-      channel.bend(1).edgeA.identity == ids[1] && channel.bend(2).edgeA.identity == ids[3],
-      "existing bend attachments follow authored identities after contour rotation"
-    );
+    var changed = channel.updateWall(1,
+      new WallOutline([loop[2], loop[3], loop[0], loop[1]], [], [[ids[2], ids[3], ids[0], ids[1]]]));
+    check(channel.bend(1).edgeA.identity == ids[1] && channel.bend(2).edgeA.identity == ids[3],
+      "existing bend attachments follow authored identities after contour rotation");
     near(channel.evaluate(channel.folded()).bounds().maxZ,
       bounds.maxZ, "remapped attachments preserve folded geometry");
     var failed = false;
@@ -121,10 +111,8 @@ class SheetFlangeGeometrySmoke {
       }
     }
     check(failed, "removing a consumed edge names the failed bend attachment");
-    check(
-      channel.wall(1).outline == before && channel.bend(1) == first,
-      "failed wall edits restore walls and bend attachments"
-    );
+    check(channel.wall(1).outline == before && channel.bend(1) == first,
+      "failed wall edits restore walls and bend attachments");
     var arc = Segment.arc(new Point2(0, 0), 10, 0, Math.PI);
     var diameter = Segment.line(new Point2(-10, 0), new Point2(10, 0));
     var curved = new WallOutline([arc, diameter]);

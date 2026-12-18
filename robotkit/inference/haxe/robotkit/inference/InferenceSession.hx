@@ -18,18 +18,16 @@ class InferenceResult {
   public final imageScale:Float;
   public final padX:Float;
   public final padY:Float;
-  public function new(
-    status:Int,
-    sequence:Int64,
-    dropped:Int64,
-    completedTimestampNs:Int64,
-    output:Bytes,
-    sourceWidth:Int,
-    sourceHeight:Int,
-    imageScale:Float,
-    padX:Float,
-    padY:Float
-  ) {
+  public function new(status:Int,
+      sequence:Int64,
+      dropped:Int64,
+      completedTimestampNs:Int64,
+      output:Bytes,
+      sourceWidth:Int,
+      sourceHeight:Int,
+      imageScale:Float,
+      padX:Float,
+      padY:Float) {
     this.status = status;
     this.sequence = sequence;
     this.dropped = dropped;
@@ -52,13 +50,11 @@ class InferenceSession {
   public final outputs:Array<InferenceTensor> = [];
   var closed = false;
 
-  public function new(
-    path:String,
-    ?threads:Int = 1,
-    ?dynamicWidth:Int = 0,
-    ?dynamicHeight:Int = 0,
-    ?expectedDigest:String
-  ) {
+  public function new(path:String,
+      ?threads:Int = 1,
+      ?dynamicWidth:Int = 0,
+      ?dynamicHeight:Int = 0,
+      ?expectedDigest:String) {
     var options = new rk_inference_options();
     options.set_struct_size(rk_inference_options.byteSize());
     options.set_intra_op_threads(threads);
@@ -81,10 +77,8 @@ class InferenceSession {
     inputBytes = Int64.toInt(info.get_input_bytes());
     outputBytes = Int64.toInt(info.get_output_bytes());
     for (index in 0...info.get_input_count()) inputs.push(tensor(RobotKitInferenceConstants.RK_INFERENCE_INPUT, index));
-    for (index in 0...info.get_output_count()) outputs.push(tensor(
-      RobotKitInferenceConstants.RK_INFERENCE_OUTPUT,
-      index
-    ));
+    for (index in 0...info.get_output_count()) outputs.push(tensor(RobotKitInferenceConstants.RK_INFERENCE_OUTPUT,
+      index));
   }
 
   function tensor(direction:Int, index:Int):InferenceTensor {
@@ -125,20 +119,18 @@ class InferenceSession {
     check(RobotKitInference.rk_inference_submit(owner.borrow(), sequence, input), "inference.submit");
   }
 
-  public function submitRgb8(
-    sequence:Int64,
-    width:Int,
-    height:Int,
-    pixels:Bytes,
-    targetWidth:Int,
-    targetHeight:Int,
-    ?layout:Int = 1,
-    ?padding:Float = 0.0,
-    ?scale:Float = 1.0 / 255.0,
-    ?mean:Array<Float>,
-    ?std:Array<Float>,
-    ?stride:Int = 0
-  ):Void {
+  public function submitRgb8(sequence:Int64,
+      width:Int,
+      height:Int,
+      pixels:Bytes,
+      targetWidth:Int,
+      targetHeight:Int,
+      ?layout:Int = 1,
+      ?padding:Float = 0.0,
+      ?scale:Float = 1.0 / 255.0,
+      ?mean:Array<Float>,
+      ?std:Array<Float>,
+      ?stride:Int = 0):Void {
     ensureOpen();
     var options = new rk_inference_image_options();
     options.set_struct_size(rk_inference_image_options.byteSize());
@@ -154,18 +146,14 @@ class InferenceSession {
       options.set_mean(i, m[i]);
       options.set_std(i, s[i]);
     }
-    check(
-      RobotKitInference.rk_inference_submit_rgb8(
-        owner.borrow(),
-        sequence,
-        width,
-        height,
-        stride == 0 ? width * 3 : stride,
-        pixels,
-        options
-      ),
-      "inference.submitRgb8"
-    );
+    check(RobotKitInference.rk_inference_submit_rgb8(owner.borrow(),
+      sequence,
+      width,
+      height,
+      stride == 0 ? width * 3 : stride,
+      pixels,
+      options),
+      "inference.submitRgb8");
   }
 
   public function poll():Null<InferenceResult> {
@@ -175,8 +163,7 @@ class InferenceSession {
     var found = RobotKitInference.rk_inference_poll_result(owner.borrow(), meta);
     if (found.status == RobotKitRuntimeConstants.RK_ERROR_STALE_STATE) return null;
     check(found.status, "inference.poll");
-    return new InferenceResult(
-      meta.get_status(),
+    return new InferenceResult(meta.get_status(),
       meta.get_sequence(),
       meta.get_dropped(),
       meta.get_completed_timestamp_ns(),
@@ -185,8 +172,7 @@ class InferenceSession {
       meta.get_source_height(),
       meta.get_image_scale(),
       meta.get_pad_x(),
-      meta.get_pad_y()
-    );
+      meta.get_pad_y());
   }
 
   public function dispose():Void {

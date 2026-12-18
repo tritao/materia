@@ -28,7 +28,7 @@ class LinearTrack extends AxisBuilder {
   public final mountZero:AssemblyFrame;
   public final railMargin:Float;
   /** Unoccupied longitudinal strip beside the carriage for the moving service chain. */
-  public final cableChainRoom: {minY: Float, maxY: Float, minZ: Float, maxZ: Float} = {
+  public final cableChainRoom:{minY:Float, maxY:Float, minZ:Float, maxZ:Float} = {
     minY: 360.0,
     maxY: 480.0,
     minZ: 0.0,
@@ -64,61 +64,47 @@ class LinearTrack extends AxisBuilder {
     place("frameLeft", new GantryExtrusion(frame, length), AxisBuilder.orient(start, -170, 40, up, along));
     attach("frameRight",
       new GantryExtrusion(frame, length), AxisBuilder.orient(start, 170, 40, up, along), "frameLeft");
-    for (end in [0, 1]) attach(
-      'frameEnd$end',
+    for (end in [0, 1]) attach('frameEnd$end',
       new GantryPlate(drawing("frameEnd"), "track end", 80, 420, 40),
       AssemblyFrames.translation(end == 0 ? start - 40 : start + length + 40, 0, 0),
-      "frameLeft"
-    );
+      "frameLeft");
     var railTop = 80 + guide.railHeight;
-    for (side in ["Left", "Right"]) attach(
-      'rail$side',
+    for (side in ["Left", "Right"]) attach('rail$side',
       LinearRail.metric("HGH15CA", length),
       AxisBuilder.orient(start, side == "Left" ? -170 : 170, railTop, up, along),
-      'frame$side'
-    );
-    slide(
-      axis,
+      'frame$side');
+    slide(axis,
       "railLeft",
       "blockLeftRear",
       LinearRailBlock.metric("HGH15CA"),
       AxisBuilder.orient(-blockOffset, -170, railTop, up, along),
-      {x: 1.0, y: 0.0, z: 0.0}
-    );
+      {x: 1.0, y: 0.0, z: 0.0});
     var carriageBottom = railTop + guide.blockHeight - guide.railHeight;
-    attach(
-      "carriage",
+    attach("carriage",
       new GantryPlate(drawing("carriage"), "track carriage", 520, 560, 25),
       AssemblyFrames.translation(0, 0, carriageBottom),
-      "blockLeftRear"
-    );
+      "blockLeftRear");
     for (side in ["Left", "Right"]) for (end in ["Rear", "Front"]) {
       var id = 'block$side$end';
       if (id == "blockLeftRear") continue;
-      attach(
-        id,
+      attach(id,
         LinearRailBlock.metric("HGH15CA"),
         AxisBuilder.orient(end == "Rear" ? -blockOffset : blockOffset, side == "Left" ? -170 : 170, railTop, up, along),
-        "carriage"
-      );
+        "carriage");
     }
     var flangeZero = AssemblyFrames.translation(0, 0, carriageBottom + 25 + flange.thickness);
     attach("armMount", flange, flangeZero, "carriage");
     var adapterHeight = flange.pilotHeight + 3;
-    attach(
-      "armAdapter",
-      new GantryBoredBracket(
-        drawing("armAdapter"),
-        "track arm adapter",
-        280,
-        280,
-        adapterHeight,
-        AssemblyFrames.identity(),
-        flange.pilotDiameter + 0.5
-      ),
+    attach("armAdapter",
+      new GantryBoredBracket(drawing("armAdapter"),
+      "track arm adapter",
+      280,
+      280,
+      adapterHeight,
+      AssemblyFrames.identity(),
+      flange.pilotDiameter + 0.5),
       flangeZero,
-      "armMount"
-    );
+      "armMount");
     addMemberConnector("armAdapter", "floor", AssemblyFrames.axial(0, 0, adapterHeight));
     exposeConnector("armMount", "armAdapter", "floor");
     mountZero = AssemblyFrames.translation(0, 0, flangeZero.z + adapterHeight);
@@ -129,50 +115,39 @@ class LinearTrack extends AxisBuilder {
     var driverCurrent = Math.min(rating.ratedCurrent, 3.0);
     var motorFace = AxisBuilder.orient(0, -310, 98, up, [0.0, 1, 0]);
     // Two side struts leave the pinion's complete swept disc clear.
-    for (side in [-1, 1]) attach(
-      side < 0 ? "motorSupportLeft" : "motorSupportRight",
+    for (side in [-1, 1]) attach(side < 0 ? "motorSupportLeft" : "motorSupportRight",
       new GantryPlate(drawing("motorSupport"), "track motor strut", 20, 36, 12),
       AssemblyFrames.translation(side * 38, -292, carriageBottom - 12),
-      "carriage"
-    );
-    attach(
-      "motorPlate",
-      new GantryPlate(
-        drawing("motorPlate"),
-        "track motor mount",
-        motor.spec.face + 12,
-        motor.spec.face + 12,
-        6,
-        motor,
-        AssemblyFrames.identity()
-      ),
+      "carriage");
+    attach("motorPlate",
+      new GantryPlate(drawing("motorPlate"),
+      "track motor mount",
+      motor.spec.face + 12,
+      motor.spec.face + 12,
+      6,
+      motor,
+      AssemblyFrames.identity()),
       motorFace,
-      "motorSupportLeft"
-    );
+      "motorSupportLeft");
     attach("motor", motor, motorFace, "motorPlate");
     var moduleSize = 2.0, width = 20.0;
-    var pinion = new SpurGear(
-      moduleSize,
+    var pinion = new SpurGear(moduleSize,
       20,
       width,
       SpurGear.STANDARD_PRESSURE_ANGLE,
       0,
       0,
-      motor.variant.shaftDiameter
-    );
+      motor.variant.shaftDiameter);
     var pinionY = motorFace.y + motor.variant.shaftLength - width;
     var rackPitch = Math.PI * moduleSize;
     var rackMargin = Math.ceil((railMargin + blockOffset) / rackPitch) * rackPitch;
-    var rack = new Rack(
-      moduleSize,
+    var rack = new Rack(moduleSize,
       Std.int(Math.ceil((travel + 2 * rackMargin) / rackPitch)),
       width,
       SpurGear.STANDARD_PRESSURE_ANGLE,
-      12
-    );
+      12);
     var pinionPose = AxisBuilder.orient(0, pinionY, motorFace.z, up, [0.0, 1, 0]);
-    var rackMount = machinekit.structural.SimpleRackMount.build(
-      this,
+    var rackMount = machinekit.structural.SimpleRackMount.build(this,
       "rackSupport",
       axis,
       along,
@@ -181,22 +156,18 @@ class LinearTrack extends AxisBuilder {
       rack,
       "frameLeft",
       80,
-      80
-    );
-    attach(
-      "powerSupply",
+      80);
+    attach("powerSupply",
       new PowerSupply(new machinekit.power.DcVoltage(48), new machinekit.power.DcCurrent(10), 1),
       AssemblyFrames.translation(start, 550, 0),
-      "frameLeft"
-    );
-    driveRack(axis, "pinion", "motor", pinion, pinionPose, rackMount, "rack", rack, _ -> {attach(
-      "driver",
-      new MotorDriver("GENERIC-DM542", new machinekit.power.PhaseRmsCurrent(driverCurrent), 16),
-      AssemblyFrames.translation(start + 150, 550, 0),
-      "frameLeft"
-    );
-    connectPorts("driver-power", "powerSupply", "power1", "driver", "power");
-    return "driver";
+      "frameLeft");
+    driveRack(axis, "pinion", "motor", pinion, pinionPose, rackMount, "rack", rack, _ -> {
+      attach("driver",
+        new MotorDriver("GENERIC-DM542", new machinekit.power.PhaseRmsCurrent(driverCurrent), 16),
+        AssemblyFrames.translation(start + 150, 550, 0),
+        "frameLeft");
+      connectPorts("driver-power", "powerSupply", "power1", "driver", "power");
+      return "driver";
     });
   }
 
@@ -209,13 +180,11 @@ class LinearTrack extends AxisBuilder {
       exposePort(id + "/" + name, port.instanceId, port.portName);
     }
     var mount = connector("armMount");
-    addMate(
-      id + "-mount",
+    addMate(id + "-mount",
       "fixed",
       mount.instanceId,
       mount.connectorName,
       id + "/" + floor.instanceId,
-      floor.connectorName
-    );
+      floor.connectorName);
   }
 }

@@ -23,7 +23,8 @@ class SamplerData {
     return this;
   }
 
-  public function setWrap(wrapU:NksceneSamplerWrap, wrapV:NksceneSamplerWrap, wrapW:NksceneSamplerWrap = NksceneSamplerWrap.Repeat):SamplerData {
+  public function setWrap(wrapU:NksceneSamplerWrap, wrapV:NksceneSamplerWrap,
+      wrapW:NksceneSamplerWrap = NksceneSamplerWrap.Repeat):SamplerData {
     value.set_wrap_u(wrapU);
     value.set_wrap_v(wrapV);
     value.set_wrap_w(wrapW);

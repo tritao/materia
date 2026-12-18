@@ -18,12 +18,10 @@ import machinekit.component.Solids;
 class WeldingTorchNozzle extends MachineComponent {
   final bendDegrees:Float;
   public function new(bendDegrees:Float = 45) {
-    super(
-      'WELD-TORCH-NOZZLE-${Dimension.format(bendDegrees)}DEG',
+    super('WELD-TORCH-NOZZLE-${Dimension.format(bendDegrees)}DEG',
       'Robot MIG torch gas nozzle and contact tip',
       "brass",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("process", "MIG"),
       machinekit.component.Procurement.ProcurementCodec.requirement("neckBend", "deg", null, null, bendDegrees)
@@ -34,8 +32,11 @@ class WeldingTorchNozzle extends MachineComponent {
     declareMass(WeldingTorch.NOZZLE_MASS, new Vector(0, 0, 0.5 * WeldingTorch.NOZZLE_LENGTH));
   }
 
-  override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint(
-    ["WeldingTorchNozzle", materialSpec(), machinekit.component.ComponentNumberKey.encode(bendDegrees)].join("|"), 1);
+  override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
+    "WeldingTorchNozzle",
+    materialSpec(),
+    machinekit.component.ComponentNumberKey.encode(bendDegrees)
+  ].join("|"), 1);
 
   override public function hasGeometry():Bool return true;
 

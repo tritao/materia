@@ -21,18 +21,16 @@ class SolveDiagnostic {
 	*/
   public final diagnosed:Bool;
 
-  public function new(
-    status:String,
-    converged:Bool,
-    residual:Float,
-    degreesOfFreedom:Int,
-    iterations:Int,
-    constraintIds:Array<String>,
-    message:String,
-    ?report:DiagnosisReport,
-    degenerate:Bool = false,
-    diagnosed:Bool = true
-  ) {
+  public function new(status:String,
+      converged:Bool,
+      residual:Float,
+      degreesOfFreedom:Int,
+      iterations:Int,
+      constraintIds:Array<String>,
+      message:String,
+      ?report:DiagnosisReport,
+      degenerate:Bool = false,
+      diagnosed:Bool = true) {
     this.status = status;
     this.converged = converged;
     this.residual = residual;

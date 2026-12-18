@@ -22,17 +22,23 @@ class OperatorProfileCodec {
 
   public static function toRecord(p:OperatorProfile):Dynamic {
     if (p == null) throw "Operator profile is required";
-    return {schemaVersion: OperatorProfile.CURRENT_VERSION, name: p.name, axes: [for (a in p.axes) {
-      id:a.id, label:a.label
-    }
-    ], pendantAxes:p.pendantAxes.copy(), keys:[for (k in p.keys) {
-      action:actionName(k.action), label:k.label
-    }
-    ], modes:[for (m in p.modes) modeName(m)],
-      hasSpindle:p.hasSpindle, hasDoor:p.hasDoor, jogRules:[for (r in p.jogRules) {
-      axis:r.axis, blockedWhen:conditionName(r.blockedWhen), reason:r.reason
-    }
-    ]};
+    return {
+      schemaVersion: OperatorProfile.CURRENT_VERSION,
+      name: p.name,
+      axes: [for (a in p.axes) {
+        id: a.id, label: a.label
+      }],
+      pendantAxes: p.pendantAxes.copy(),
+      keys: [for (k in p.keys) {
+        action: actionName(k.action), label: k.label
+      }],
+      modes: [for (m in p.modes) modeName(m)],
+      hasSpindle: p.hasSpindle,
+      hasDoor: p.hasDoor,
+      jogRules: [for (r in p.jogRules) {
+        axis: r.axis, blockedWhen: conditionName(r.blockedWhen), reason: r.reason
+      }]
+    };
   }
 
   public static function fromRecord(value:Dynamic):OperatorProfile {
@@ -45,20 +51,16 @@ class OperatorProfileCodec {
       if (item != null && !Std.isOfType(item, String)) throw "Invalid OperatorProfile pendant axis";
       pendant.push(item);
     }
-    return new OperatorProfile(
-      text(value, "name"),
+    return new OperatorProfile(text(value, "name"),
       [for (a in list(value, "axes")) new OperatorAxis(text(a, "id"), text(a, "label"))],
       pendant,
       [for (k in list(value, "keys")) new OperatorKey(readAction(text2(k, "action")), text2(k, "label"))],
       [for (m in list(value, "modes")) readMode(name(m))],
       flag(value, "hasSpindle"),
       flag(value, "hasDoor"),
-      [for (r in list(value, "jogRules")) new JogRule(
-        text(r, "axis"),
-        readCondition(text(r, "blockedWhen")),
-        text(r, "reason")
-      )]
-    );
+      [for (r in list(value, "jogRules")) new JogRule(text(r, "axis"),
+      readCondition(text(r, "blockedWhen")),
+      text(r, "reason"))]);
   }
 
   static function actionName(a:KeyAction):String return switch a {

@@ -19,15 +19,13 @@ class HumanCapsule {
   /** Distance between the hemisphere centres, fixed at the rest pose. */
   public final length:Float;
 
-  public function new(
-    name:String,
-    from:HumanBone,
-    to:HumanBone,
-    extension:Float,
-    trim:Float,
-    radius:Float,
-    length:Float
-  ) {
+  public function new(name:String,
+      from:HumanBone,
+      to:HumanBone,
+      extension:Float,
+      trim:Float,
+      radius:Float,
+      length:Float) {
     this.name = name;
     this.from = from;
     this.to = to;

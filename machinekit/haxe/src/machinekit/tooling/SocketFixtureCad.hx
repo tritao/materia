@@ -20,18 +20,15 @@ class SocketFixtureCad {
   /** This review enclosure deliberately accepts one exact rectangular casting envelope. */
   public static function cavity(plan:InsertPlatePlan):MoldBox {
     var boxes = BoxAlgebra.material([for (prism in plan.document.input.envelope) {
-      id:prism.id, profile:prism.profile, height:prism.height, pose:F.compose(
-        plan.document.setup.sourceToMold,
-        prism.pose
-      )
-    }
-    ], []);
+      id: prism.id, profile: prism.profile, height: prism.height, pose: F.compose(plan.document.setup.sourceToMold,
+        prism.pose)
+    }], []);
     if (boxes.length != 1) throw "Socket coupon walls require one rectangular casting envelope";
     return boxes[0];
   }
 
   static function add(assembly:MachineAssembly,
-    root:String, id:String, part:MachineComponent, pose:AssemblyFrame):Void {
+      root:String, id:String, part:MachineComponent, pose:AssemblyFrame):Void {
     var local = F.compose(F.inverse(assembly.solvedPoses().get(root)), pose);
     assembly.addComponent(id, part, pose);
     assembly.addMemberConnector(root, id + "-seat", local);
@@ -40,96 +37,89 @@ class SocketFixtureCad {
   }
 
   public static function check(plan:InsertPlatePlan):InsertFixtureCad.InsertFixtureReview {
-    return InsertFixtureCad.checkAssembly(
-      plan,
+    return InsertFixtureCad.checkAssembly(plan,
       assembly(plan, true),
       [
         {id: "south-wall", direction: new cadkit.modeling.Vector(0, -1, 0)},
         {id: "north-wall", direction: new cadkit.modeling.Vector(0, 1, 0)},
         {id: "west-wall", direction: new cadkit.modeling.Vector(-1, 0, 0)},
         {id: "east-wall", direction: new cadkit.modeling.Vector(1, 0, 0)}
-      ]
-    );
+      ]);
   }
 
   /** Views refer to the single engineering assembly, in its length unit. */
   public static function presentation(plan:InsertPlatePlan, definition:AssemblyDefinition):AssemblyPresentation {
     var result = Presentations.assembled(definition, -1.1, 0.35, "socket-fixture");
     var plates = [for (member in plan.assembly.members) {
-      occurrence:member.panel.id, subtree:false
-    }
-    ];
+      occurrence: member.panel.id, subtree: false
+    }];
     var inserts = plan.document.input.inserts;
     if (inserts.length < 2) throw "Socket fixture section needs two socket axes";
     var first = F.compose(plan.document.setup.sourceToMold, inserts[0].pose);
     var second = F.compose(plan.document.setup.sourceToMold, inserts[1].pose);
     var axis = F.transformVector(first,
-      0, 0, 1), dx = second.x - first.x, dy = second.y - first.y, dz = second.z - first.z;
+      0, 0, 1),
+      dx = second.x - first.x,
+      dy = second.y - first.y,
+      dz = second.z - first.z;
     var normal = {x: dy * axis.z - dz * axis.y, y: dz * axis.x - dx * axis.z, z: dx * axis.y - dy * axis.x};
     var length = Math.sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
     if (length < 1e-9) throw "Socket axes must be distinct for the section view";
     normal = {x: normal.x / length, y: normal.y / length, z: normal.z / length};
     var sockets:Array<PartSelector> = [for (insert in inserts) {
-      occurrence:materia.tooling.ToolingIds.derive("insert-", insert.id), subtree:false
-    }
-    ];
+      occurrence: materia.tooling.ToolingIds.derive("insert-", insert.id), subtree: false
+    }];
     // Oblique elevation separates the hatched side-wall ends from the uncut north wall.
-    result.views.push(new PresentationView(
-      "see-inside",
+    result.views.push(new PresentationView("see-inside",
       "See inside",
       Frame(sockets, -1.25, 0.65, 2.0),
       [for (select in plates) {
-      select:select, mode:Transparent
-    }
-    ].concat(definition.occurrences.filter(part -> part.id == "cured-casting").map(part -> ({
-      select: {occurrence: part.id, subtree: false},
-      mode: Transparent
-    }))),
+        select: select, mode: Transparent
+      }].concat(definition.occurrences.filter(part -> part.id == "cured-casting").map(part -> ({
+        select: {occurrence: part.id, subtree: false},
+        mode: Transparent
+      }))),
       [{
-      occurrence: null,
-      point: {x: first.x, y: first.y, z: first.z},
-      normal: normal
-    }],
+        occurrence: null,
+        point: {x: first.x, y: first.y, z: first.z},
+        normal: normal
+      }],
       0,
-      Generated("socket-fixture")
-    ));
+      Generated("socket-fixture")));
     var mounting:Array<PartSelector> = [];
     for (site in plan.sites.slice(0, 1)) {
       mounting.push({occurrence: site.id, subtree: false});
       mounting.push({occurrence: materia.tooling.ToolingIds.derive("", site.id, "-washer"), subtree: false});
     }
-    result.views.push(new PresentationView(
-      "socket-mounting",
+    result.views.push(new PresentationView("socket-mounting",
       "Socket mounting",
       Frame(mounting, 0.6, -0.65, 2),
       [{select: plates[0], mode: Hidden}],
       [],
       0,
-      Generated("socket-fixture")
-    ));
+      Generated("socket-fixture")));
     var offsets = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>(), c = cavity(plan);
     var flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
     for (row in flat.occurrences) offsets.set(row.id, if (row.id == plan.assembly.members[0].panel.id) {
-      x:0.0, y:0.0, z:-75.0
+      x: 0.0, y: 0.0, z: -75.0
     } else if (row.id == plan.assembly.members[1].panel.id) {
-      x:0.0, y:0.0, z:-35.0
+      x: 0.0, y: 0.0, z: -35.0
     } else if (row.id == "cured-casting") {
-      x:c.width + 150, y:0.0, z:80.0
+      x: c.width + 150, y: 0.0, z: 80.0
     } else if (row.id == "south-wall") {
-      x:0.0, y:-100.0, z:0.0
+      x: 0.0, y: -100.0, z: 0.0
     } else if (row.id == "north-wall") {
-      x:0.0, y:100.0, z:0.0
+      x: 0.0, y: 100.0, z: 0.0
     } else if (row.id == "west-wall") {
-      x:-100.0, y:0.0, z:0.0
+      x: -100.0, y: 0.0, z: 0.0
     } else if (row.id == "east-wall") {
-      x:100.0, y:0.0, z:0.0
+      x: 100.0, y: 0.0, z: 0.0
     } else if (inserts.filter(insert -> row.id == materia.tooling.ToolingIds.derive("insert-",
       insert.id)).length == 1) {
-      x:0.0, y:0.0, z:60.0
-    } else {
-      x:0.0, y:0.0, z:-70.0
-    }
-    );
+        x: 0.0, y: 0.0, z: 60.0
+      } else {
+        x: 0.0, y: 0.0, z: -70.0
+      });
     result.explode = ToolingExplode.presentation(definition, "socket-fixture", offsets).explode;
     materia.presentation.PresentationCodec.validate(definition, result);
     return result;
@@ -165,20 +155,16 @@ class SocketFixtureCad {
       }
     ];
     assembly.group("Walls");
-    for (wall in walls) add(
-      assembly,
+    for (wall in walls) add(assembly,
       root,
       wall.id,
-      ToolingPanel.fromPlan(PanelJoints.blank(
-        wall.id,
-        wall.width,
-        wall.height,
-        stock,
-        plan.document.recipe.routerDiameter,
-        plan.document.recipe.minimumLigament
-      )),
-      wall.pose
-    );
+      ToolingPanel.fromPlan(PanelJoints.blank(wall.id,
+      wall.width,
+      wall.height,
+      stock,
+      plan.document.recipe.routerDiameter,
+      plan.document.recipe.minimumLigament)),
+      wall.pose);
     return assembly;
   }
 }

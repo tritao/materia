@@ -32,37 +32,30 @@ class TendingElectricRuntimeChecksMain {
             incoming[incoming.length - 1].to)) throw "Vise locating must start at the insertion endpoint";
         }
       }
-      if (report.placementStrategy == "clearance-first and guarded locating" && StringTools.startsWith(
-        Std.string(profile.caseReference),
-        "outfeedTray-"
-      )) {
+      if (report.placementStrategy == "clearance-first and guarded locating"
+        && StringTools.startsWith(Std.string(profile.caseReference),
+        "outfeedTray-")) {
         if (profile.placing == null || profile.seating.orientationConstraint
           != "full-pose") throw "Tray placement needs guarded support search and full final orientation";
         var samples:Array<Array<Float>> = cast profile.placing.samples,
-          entry:Array<Dynamic> = cast profile.placing.incoming, exit:Array<Dynamic> = cast profile.placing.outgoing;
-        var original:Dynamic = incoming[incoming.length - 1], a:Array<Float> = cast original.from,
-          b:Array<Float> = cast original.to, t:Float = profile.placing.limits.entryFraction;
+          entry:Array<Dynamic> = cast profile.placing.incoming,
+          exit:Array<Dynamic> = cast profile.placing.outgoing;
+        var original:Dynamic = incoming[incoming.length - 1],
+          a:Array<Float> = cast original.from,
+          b:Array<Float> = cast original.to,
+          t:Float = profile.placing.limits.entryFraction;
         var subset = [for (j in 0...6) a[j] + t * (b[j] - a[j])];
         if (samples.length != 2 || !TendingElectricRuntimeProfile.same(samples[0],
-          subset) || !TendingElectricRuntimeProfile.same(
-            samples[1],
-            b
-          ) || !TendingElectricRuntimeProfile.same(
-            entry[entry.length - 1].to,
-            samples[0]
-          ) || !TendingElectricRuntimeProfile.same(
-            exit[0].from,
-            samples[0]
-          ) || !TendingElectricRuntimeProfile.same(
-            exit[0].to,
-            outgoing[0].to
-          )) throw "Support search/return left its reviewed segment subsets";
+          subset) || !TendingElectricRuntimeProfile.same(samples[1],
+          b) || !TendingElectricRuntimeProfile.same(entry[entry.length - 1].to,
+          samples[0]) || !TendingElectricRuntimeProfile.same(exit[0].from,
+          samples[0]) || !TendingElectricRuntimeProfile.same(exit[0].to,
+          outgoing[0].to)) throw "Support search/return left its reviewed segment subsets";
         supportProfiles++;
       }
-      if (report.placementStrategy == "clearance-first and guarded locating" && StringTools.startsWith(
-        Std.string(profile.caseReference),
-        "vise-seat/"
-      )) {
+      if (report.placementStrategy == "clearance-first and guarded locating"
+        && StringTools.startsWith(Std.string(profile.caseReference),
+        "vise-seat/")) {
         if (profile.registration == null
           || profile.registration.maximumPointMotionMm != 0.12 || profile.registration.hardwareQualified != false
           || profile.registration.extraction == null || profile.registration.extraction.numericalPenetrationLimitMm
@@ -79,14 +72,15 @@ class TendingElectricRuntimeChecksMain {
     Reflect.setField(checks, "locatingChecks", TendingContactSearchAction.checks());
     Reflect.setField(checks, "stockDatumChecks", TendingStockDatum.checks());
     Reflect.setField(checks, "seatingConstraintChecks", TendingSeatPolicy.checks());
-    sys.io.File.saveContent(
-      haxe.io.Path.directory(file) + "/electric-runtime-checks.json",
-      haxe.Json.stringify(
-        {checks: checks, reviewSha256: haxe.crypto.Sha256.encode(text), hardwareReady: false, physicsPlayback: false},
-        null,
-        "  "
-      )
-    );
+    sys.io.File.saveContent(haxe.io.Path.directory(file) + "/electric-runtime-checks.json",
+      haxe.Json.stringify({
+        checks: checks,
+        reviewSha256: haxe.crypto.Sha256.encode(text),
+        hardwareReady: false,
+        physicsPlayback: false
+      },
+      null,
+      "  "));
     Sys.println(haxe.Json.stringify(checks));
   }
 }

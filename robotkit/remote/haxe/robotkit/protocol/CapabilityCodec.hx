@@ -16,8 +16,7 @@ class CapabilityCodec {
         "effort";
       case Servo:
         "servo";
-    }
-    ];
+    }];
     result.streams = value.streams;
     var source = value.execution;
     var execution = new ExecutionCapabilitiesMsg();
@@ -53,28 +52,23 @@ class CapabilityCodec {
         Servo;
       case _:
         throw "Invalid robot capabilities";
-    }
-    ];
+    }];
     var e = value.execution;
     var t = value.timing;
-    return new robotkit.core.RobotCapabilities(
-      id,
+    return new robotkit.core.RobotCapabilities(id,
       value.jointCount,
       modes,
-      new robotkit.core.ExecutionCapabilities(
-        e.plans,
-        e.maximumPolynomialDegree,
-        e.maximumJoints,
-        e.maximumSegments,
-        e.timedEvents,
-        e.replacementBoundaries,
-        e.holdResume,
-        guarantee(e.polynomialLimits, e.samplingResolutionNs)
-      ),
+      new robotkit.core.ExecutionCapabilities(e.plans,
+      e.maximumPolynomialDegree,
+      e.maximumJoints,
+      e.maximumSegments,
+      e.timedEvents,
+      e.replacementBoundaries,
+      e.holdResume,
+      guarantee(e.polynomialLimits, e.samplingResolutionNs)),
       new robotkit.core.TimingCapabilities(t.deadlines,
       t.clockMapping, guarantee(t.prediction, t.samplingResolutionNs)),
-      value.streams
-    );
+      value.streams);
   }
   static function label(value:ValidationGuarantee):String return switch value {
     case Proven:

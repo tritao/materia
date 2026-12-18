@@ -23,17 +23,15 @@ typedef MissionViewState = {
 class MissionController implements Observable {
   final session:ProjectDocumentSession;
   final simulation:ApplicationSimulation;
-  final inspect:String -> Void;
-  final changed:Void -> Void;
+  final inspect:String->Void;
+  final changed:Void->Void;
   /** The robot controller whose program the views follow; null follows the first. */
   var program:Null<String> = null;
 
-  public function new(
-    session:ProjectDocumentSession,
-    simulation:ApplicationSimulation,
-    changed:Void -> Void,
-    inspect:String -> Void
-  ) {
+  public function new(session:ProjectDocumentSession,
+      simulation:ApplicationSimulation,
+      changed:Void->Void,
+      inspect:String->Void) {
     this.session = session;
     this.simulation = simulation;
     this.changed = changed;
@@ -70,7 +68,8 @@ class MissionController implements Observable {
     return phase == "startup" || phase == "complete" ? -1 : player.stepIndex;
   }
 
-  public function hasWork():Bool return currentMission() != null || session.cncJob != null && session.cncJob.mission != null;
+  public function hasWork():Bool return currentMission() != null || session.cncJob != null
+    && session.cncJob.mission != null;
 
   /** Request a frame for view-local choices without changing execution. */
   public function requestRefresh():Void changed();

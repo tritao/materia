@@ -53,9 +53,8 @@ class VisionKitSmokeTests {
       {x: 0.0, y: half, z: -half}
     ];
     var cameraPoints = [for (p in objectPoints) {
-      x:p.x + 1.0, y:p.y, z:p.z
-    }
-    ];
+      x: p.x + 1.0, y: p.y, z: p.z
+    }];
     var imagePoints = model.project(cameraPoints);
     var estimate = model.solvePnP(objectPoints, imagePoints, true);
     if (estimate.camera_T_object.x < 0.999 || estimate.camera_T_object.x > 1.001) throw "PnP failed";

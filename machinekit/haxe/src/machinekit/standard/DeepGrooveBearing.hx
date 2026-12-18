@@ -68,8 +68,7 @@ class DeepGrooveBearing extends MachineComponent {
   ];
 
   public static function catalog():Catalog<DeepGrooveBearingSpec> {
-    return table.get(() -> new Catalog(
-      "deep groove bearing",
+    return table.get(() -> new Catalog("deep groove bearing",
       spec -> spec.designation,
       rows(),
       _ -> ({
@@ -79,40 +78,35 @@ class DeepGrooveBearing extends MachineComponent {
         dimensionKind: Nominal,
         conformance: NominalEnvelope,
         verifiedFields: ["bore", "outside", "width", "chamfer"]
-      })
-    ));
+      })));
   }
 
   /** `designation` is the basic series number; shielded bearings add the "-2Z" suffix. */
   public static function metric(designation:String,
-    shielded:Bool = true):DeepGrooveBearing return new DeepGrooveBearing(
-      catalog().get(designation),
-      shielded
-    );
+      shielded:Bool = true):DeepGrooveBearing return new DeepGrooveBearing(catalog().get(designation),
+    shielded);
 
   /** Build a bearing from explicit, unverified dimensions without assigning a catalog recipe. */
   public static function custom(spec:DeepGrooveBearingSpec,
-    shielded:Bool = true):DeepGrooveBearing return new DeepGrooveBearing(
-      spec,
-      shielded,
-      true
-    );
+      shielded:Bool = true):DeepGrooveBearing return new DeepGrooveBearing(spec,
+    shielded,
+    true);
 
   private function new(spec:DeepGrooveBearingSpec, shielded:Bool = true, codeOnly:Bool = false) {
     var section = (spec.outside - spec.bore) / 2;
     if (!(spec.bore > 0) || !(spec.outside > spec.bore)
-      || !(spec.width > 0) || !(spec.chamfer >= 0) || spec.chamfer >= 0.3 * section || 2 * spec.chamfer >= Math.min(
-        spec.width,
-        section
-      )) throw 'Invalid deep groove bearing "${spec.designation}"';
+      || !(spec.width > 0) || !(spec.chamfer >= 0) || spec.chamfer >= 0.3 * section
+      || 2 * spec.chamfer >= Math.min(spec.width,
+      section)) throw 'Invalid deep groove bearing "${spec.designation}"';
     var designation = spec.designation + (shielded ? "-2Z" : "");
-    super(
-      codeOnly ? machinekit.component.MachineComponent.customDesignation("BEARING-" + spec.designation, {spec:spec, shielded:shielded}) : designation,
+    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("BEARING-" + spec.designation, {
+      spec: spec,
+      shielded: shielded
+    }) : designation,
       'Deep groove ball bearing ${spec.designation}${shielded ? " shielded" : ""} '
       + '${Dimension.format(spec.bore)}x${Dimension.format(spec.outside)}x${Dimension.format(spec.width)}',
       "bearing steel",
-      codeOnly
-    );
+      codeOnly);
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
@@ -127,8 +121,8 @@ class DeepGrooveBearing extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Dimensioned from the standard and datasheets cited above. */
-  override public function geometryFidelity():machinekit
-    .component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
+    .GeometryFidelity.Datasheet;
 
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var ri = bore / 2, ro = outside / 2, b = width;
@@ -137,35 +131,36 @@ class DeepGrooveBearing extends MachineComponent {
     var c = spec.chamfer, section = ro - ri;
     var a = ri + 0.3 * section, o = ro - 0.3 * section;
     var e = shielded ? Math.min(0.5, 0.06 * b) : 0.2 * b;
-    var rings = Solids.named(
-      Part.revolve([
-        {r: ri + c, z: 0},
-        {r: a, z: 0},
-        {r: a, z: e},
-        {r: o, z: e},
-        {r: o, z: 0},
-        {r: ro - c, z: 0},
-        {r: ro, z: c},
-        {r: ro, z: b - c},
-        {r: ro - c, z: b},
-        {r: o, z: b},
-        {r: o, z: b - e},
-        {r: a, z: b - e},
-        {r: a, z: b},
-        {r: ri + c, z: b},
-        {r: ri, z: b - c},
-        {r: ri, z: c},
-      ]),
-      "rings"
-    );
+    var rings = Solids.named(Part.revolve([
+      {r: ri + c, z: 0},
+      {r: a, z: 0},
+      {r: a, z: e},
+      {r: o, z: e},
+      {r: o, z: 0},
+      {r: ro - c, z: 0},
+      {r: ro, z: c},
+      {r: ro, z: b - c},
+      {r: ro - c, z: b},
+      {r: o, z: b},
+      {r: o, z: b - e},
+      {r: a, z: b - e},
+      {r: a, z: b},
+      {r: ri + c, z: b},
+      {r: ri, z: b - c},
+      {r: ri, z: c},
+    ]),
+      "rings");
     if (!shielded) return rings;
     // The enclosed raceway approximates the unmodelled ball and cage space while
     // retaining one connected solid for preview and downstream shape consumers.
     var start = Math.max(e + 0.1, 0.15 * b);
-    var cavity = Solids.named(
-      Part.revolve([{r: a, z: start}, {r: o, z: start}, {r: o, z: b - start}, {r: a, z: b - start}]),
-      "cavity"
-    );
+    var cavity = Solids.named(Part.revolve([
+      {r: a, z: start},
+      {r: o, z: start},
+      {r: o, z: b - start},
+      {r: a, z: b - start}
+    ]),
+      "cavity");
     return Solids.cut(rings, [cavity]);
   }
 
@@ -209,10 +204,8 @@ class DeepGrooveBearing extends MachineComponent {
 
   /** Shaft journal diameter for a named fit; allowance is diametral. */
   public function journalDiameter(fit:BearingShaftFit =
-    Slip):Float return journalDiameterAllowance(BearingFit.shaftAllowance(
-      fit,
-      bore
-    ));
+    Slip):Float return journalDiameterAllowance(BearingFit.shaftAllowance(fit,
+    bore));
 
   /** Shaft journal diameter with an explicit diametral allowance. */
   public function journalDiameterAllowance(allowance:Float):Float {
@@ -224,46 +217,36 @@ class DeepGrooveBearing extends MachineComponent {
   function get_outside():Float return spec.outside;
   function get_width():Float return spec.width;
 
-  override public function toolSpecs():Array<ToolSpec> return [new ToolSpec(
-    "bearingSeat",
+  override public function toolSpecs():Array<ToolSpec> return [new ToolSpec("bearingSeat",
     [
       ComponentRecipeSupport.toolDepth(width),
       ComponentRecipeSupport.choice("fit", ["Slip", "Transition", "Interference"], "Slip")
-    ]
-  )];
+    ])];
 
   override function buildTool(name:String, values:ComponentValues):Part {
-    if (name == "bearingSeat") return housingSeat(
-      values.number("depth"),
-      ComponentRecipeSupport.fit(values.token("fit"))
-    );
+    if (name == "bearingSeat") return housingSeat(values.number("depth"),
+      ComponentRecipeSupport.fit(values.token("fit")));
     return super.buildTool(name, values);
   }
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.standard.deep-groove-bearing",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.deep-groove-bearing",
       [
         ComponentRecipeSupport.catalog("designation", DeepGrooveBearing.catalog(), "608"),
         ComponentRecipeSupport.flag("shielded", true)
       ],
       v -> DeepGrooveBearing.metric(v.token("designation"), v.boolean("shielded")),
-      true
-    ).procured(_ -> Buy(null, null, "ISO 15")));
+      true).procured(_ -> Buy(null, null, "ISO 15")));
   }
 
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().set("designation", Token(this.spec.designation)).set(
-      "shielded",
-      Boolean(this.shielded)
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    return new ComponentValues().set("designation", Token(this.spec.designation)).set("shielded",
+      Boolean(this.shielded)).setToken("material",
+      materialSpec());
   }
 
 }

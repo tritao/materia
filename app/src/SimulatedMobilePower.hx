@@ -26,15 +26,13 @@ class SimulatedMobilePower implements SessionMember implements Power {
   final welder:SimulatedWelder;
   var latest:BatteryState;
 
-  public function new(
-    profile:SceneArtifactMobileEnergy,
-    mobileBase:SceneArtifactMobileBase,
-    robot:AssemblyRobot,
-    simulation:robotkit.runtime.Simulation,
-    robotIndex:Int,
-    timestep:Float,
-    welder:SimulatedWelder
-  ) {
+  public function new(profile:SceneArtifactMobileEnergy,
+      mobileBase:SceneArtifactMobileBase,
+      robot:AssemblyRobot,
+      simulation:robotkit.runtime.Simulation,
+      robotIndex:Int,
+      timestep:Float,
+      welder:SimulatedWelder) {
     if (profile == null || mobileBase == null
       || robot == null || simulation == null || robotIndex < 0 || !Math.isFinite(timestep) || timestep <= 0
       || welder == null) throw "Mobile power simulation needs its CAD profile, robot, timestep and welder";
@@ -45,8 +43,7 @@ class SimulatedMobilePower implements SessionMember implements Power {
     this.robotIndex = robotIndex;
     this.timestep = timestep;
     this.welder = welder;
-    var storage = new BatteryStorage(
-      profile.nominalVolts,
+    var storage = new BatteryStorage(profile.nominalVolts,
       profile.capacityWh,
       profile.fullVoltage,
       profile.emptyVoltage,
@@ -54,12 +51,10 @@ class SimulatedMobilePower implements SessionMember implements Power {
       profile.internalResistanceOhms,
       profile.maxDischargeCurrentA,
       profile.maxChargePowerW,
-      profile.chargeEfficiency
-    );
+      profile.chargeEfficiency);
     battery = new BatterySimulator(profile.batteryOccurrence, storage, profile.initialChargeFraction);
     var initial = battery.reading();
-    latest = new BatteryState(
-      initial.batteryId,
+    latest = new BatteryState(initial.batteryId,
       initial.chargeFraction,
       initial.voltageVolts,
       initial.currentAmps,
@@ -68,8 +63,7 @@ class SimulatedMobilePower implements SessionMember implements Power {
       initial.sourceTimestampNs,
       "simulation",
       "simulation",
-      initial.remainingEnergyWattHours
-    );
+      initial.remainingEnergyWattHours);
   }
 
   public function batteryState():Null<BatteryState> return latest;
@@ -82,10 +76,8 @@ class SimulatedMobilePower implements SessionMember implements Power {
     var base = simulation.linkPose(robotIndex, 0);
     var dx = base.position[0] - profile.dockPose.x;
     var dy = base.position[1] - profile.dockPose.y;
-    var yaw = Math.atan2(
-      2 * (base.rotation[3] * base.rotation[2] + base.rotation[0] * base.rotation[1]),
-      1 - 2 * (base.rotation[1] * base.rotation[1] + base.rotation[2] * base.rotation[2])
-    );
+    var yaw = Math.atan2(2 * (base.rotation[3] * base.rotation[2] + base.rotation[0] * base.rotation[1]),
+      1 - 2 * (base.rotation[1] * base.rotation[1] + base.rotation[2] * base.rotation[2]));
     var difference = Math.atan2(Math.sin(yaw - profile.dockPose.yaw), Math.cos(yaw - profile.dockPose.yaw));
     return dx * dx + dy * dy <= profile.dockPositionToleranceMeters * profile.dockPositionToleranceMeters
       && Math.abs(difference) <= profile.dockHeadingToleranceRadians;
@@ -117,8 +109,7 @@ class SimulatedMobilePower implements SessionMember implements Power {
     packLoadWatts = armDc + driveDc + computerDc + weldDc;
     var chargerWatts = charging && atDock() ? profile.chargerPowerWatts : 0.0;
     var result = battery.advance(packLoadWatts, chargerWatts, timestep, snapshot.sourceTimestampNs);
-    latest = new BatteryState(
-      result.batteryId,
+    latest = new BatteryState(result.batteryId,
       result.chargeFraction,
       result.voltageVolts,
       result.currentAmps,
@@ -127,8 +118,7 @@ class SimulatedMobilePower implements SessionMember implements Power {
       snapshot.receivedTimestampNs,
       snapshot.sourceClockId,
       snapshot.receivedClockId,
-      result.remainingEnergyWattHours
-    );
+      result.remainingEnergyWattHours);
     welder.supplyReady = battery.supplyAvailable && reading.powerW <= profile.inverterContinuousWatts;
   }
 
@@ -145,8 +135,7 @@ class SimulatedMobilePower implements SessionMember implements Power {
     charging = false;
     battery.reset();
     var initial = battery.reading();
-    latest = new BatteryState(
-      initial.batteryId,
+    latest = new BatteryState(initial.batteryId,
       initial.chargeFraction,
       initial.voltageVolts,
       initial.currentAmps,
@@ -155,12 +144,10 @@ class SimulatedMobilePower implements SessionMember implements Power {
       initial.sourceTimestampNs,
       "simulation",
       "simulation",
-      initial.remainingEnergyWattHours
-    );
+      initial.remainingEnergyWattHours);
     armMechanicalWatts = driveMechanicalWatts = weldAcWatts = packLoadWatts = 0;
     welder.supplyReady = battery.supplyAvailable;
   }
 
-  public function present():Void {
-  }
+  public function present():Void {}
 }

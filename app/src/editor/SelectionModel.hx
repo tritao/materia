@@ -21,8 +21,7 @@ import app.editor.SelectionReference.PickedFace;
   public var pickedFace:Null<PickedFace> = null;
   public var revision:Int = 1;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function changed(scene:EditorScene):Void {
     revision++;

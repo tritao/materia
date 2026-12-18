@@ -20,12 +20,15 @@ typedef SheetServiceProbe = {
 class SheetRouterServiceChecks {
   public static function routes(machine:SheetRouter):Array<SheetServiceRoute> {
     var result:Array<SheetServiceRoute> = [],
-      table = machine.zeroPose("vacuumTable"), left = machine.zeroPose("frameLeft").x,
-      right = machine.zeroPose("frameRight").x, back = machine.zeroPose("frameBack").y;
+      table = machine.zeroPose("vacuumTable"),
+      left = machine.zeroPose("frameLeft").x,
+      right = machine.zeroPose("frameRight").x,
+      back = machine.zeroPose("frameBack").y;
     for (i in 0...6) {
       var row = Std.int(i / 2), side = i % 2 == 0 ? -1 : 1, port = F.compose(table, machine.table.zoneFrame(i));
       var y = port.y + SheetRouterServiceTable.portOffsetY,
-        valve = machine.zeroPose('zoneValve${i+1}'), crossZ = row == 1 ? 400.0 : 300.0;
+        valve = machine.zeroPose('zoneValve${i+1}'),
+        crossZ = row == 1 ? 400.0 : 300.0;
       var inner = side < 0 ? left + 125 : right - 125, outside = valve.x + side * 150;
       result.push({
         id: 'zone${i+1}',
@@ -56,10 +59,8 @@ class SheetRouterServiceChecks {
       });
     }
     var h = F.compose(machine.zeroPose("vacuumHeader"), machine.component("vacuumHeader").connector("out1").frame);
-    var l = F.compose(
-      machine.zeroPose("leftVacuumHeader"),
-      machine.component("leftVacuumHeader").connector("input").frame
-    );
+    var l = F.compose(machine.zeroPose("leftVacuumHeader"),
+      machine.component("leftVacuumHeader").connector("input").frame);
     result.push({
       id: "leftTrunk",
       diameterMm: 90,
@@ -122,11 +123,11 @@ class SheetRouterServiceChecks {
     out.push([last.x, last.y, last.z]);
     return out;
   }
-  static function bounds(p:Part): {lo: Array<Float>, hi: Array<Float>} {
+  static function bounds(p:Part):{lo:Array<Float>, hi:Array<Float>} {
     var box = p.shape.bounds(), a = box.get_min(), b = box.get_max();
     return {lo: [a.get_x(), a.get_y(), a.get_z()], hi: [b.get_x(), b.get_y(), b.get_z()]};
   }
-  static function overlaps(a:SheetServiceProbe, b: {lo: Array<Float>, hi: Array<Float>}):Bool {
+  static function overlaps(a:SheetServiceProbe, b:{lo:Array<Float>, hi:Array<Float>}):Bool {
     for (i in 0...3) if (a.lo[i] > b.hi[i] || a.hi[i] < b.lo[i]) return false;
     return true;
   }
@@ -136,15 +137,14 @@ class SheetRouterServiceChecks {
       var points = rounded(path.points, path.diameterMm == 60 ? 75 : 100, path.id), r = path.diameterMm / 2 + 5;
       for (i in 1...points.length) {
         var a = points[i - 1],
-          b = points[i], lo = [for (k in 0...3) Math.min(a[k], b[k]) - r], hi = [for (k in 0...3) Math.max(
-            a[k],
-            b[k]
-          ) + r];
-        var blank = Part.box(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), part = blank.translated(new Vector(
-          (lo[0] + hi[0]) / 2,
-          (lo[1] + hi[1]) / 2,
-          lo[2]
-        ));
+          b = points[i],
+          lo = [for (k in 0...3) Math.min(a[k], b[k]) - r],
+          hi = [for (k in 0...3) Math.max(a[k],
+            b[k]) + r];
+        var blank = Part.box(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]),
+          part = blank.translated(new Vector((lo[0] + hi[0]) / 2,
+            (lo[1] + hi[1]) / 2,
+            lo[2]));
         blank.close();
         probes.push({id: path.id + "/" + i, part: part, lo: lo, hi: hi});
       }
@@ -161,20 +161,22 @@ class SheetRouterServiceChecks {
     for (stock in prep.stocks) clear(stock.id, stock.raw, probes);
     var removal:Array<SheetServiceProbe> = [];
     for (i in 0...6) {
-      var p = machine.zeroPose('zoneValve${i+1}'), side = i % 2 == 0 ? -1 : 1, lo = [
-        side < 0 ? p.x - 450 : p.x - 55,
-        p.y - 60,
-        p.z - 10
-      ], hi = [
-        side < 0 ? p.x + 55 : p.x + 450,
-        p.y + 60,
-        p.z + 135
-      ];
-      var box = Part.box(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), part = box.translated(new Vector(
-        (lo[0] + hi[0]) / 2,
-        p.y,
-        lo[2]
-      ));
+      var p = machine.zeroPose('zoneValve${i+1}'),
+        side = i % 2 == 0 ? -1 : 1,
+        lo = [
+          side < 0 ? p.x - 450 : p.x - 55,
+          p.y - 60,
+          p.z - 10
+        ],
+        hi = [
+          side < 0 ? p.x + 55 : p.x + 450,
+          p.y + 60,
+          p.z + 135
+        ];
+      var box = Part.box(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]),
+        part = box.translated(new Vector((lo[0] + hi[0]) / 2,
+          p.y,
+          lo[2]));
       box.close();
       removal.push({id: 'valveWithdrawal${i+1}', part: part, lo: lo, hi: hi});
     }
@@ -194,22 +196,12 @@ class SheetRouterServiceChecks {
       raw.close();
       // Hoses intentionally enter their own pump/header ports; test other routes.
       var selected = [for (p in probes) if (!(id == "vacuumBlower" && StringTools.startsWith(p.id,
-        "pumpFeed/")) && !(id == "vacuumHeader" && (StringTools.startsWith(
-          p.id,
-          "feed"
-        ) || StringTools.startsWith(
-          p.id,
-          "leftTrunk/"
-        ) || StringTools.startsWith(
-          p.id,
-          "pumpFeed/"
-        ))) && !(id == "leftVacuumHeader" && (StringTools.startsWith(
-          p.id,
-          "feed"
-        ) || StringTools.startsWith(
-          p.id,
-          "leftTrunk/"
-        )))) p];
+        "pumpFeed/")) && !(id == "vacuumHeader" && (StringTools.startsWith(p.id,
+        "feed") || StringTools.startsWith(p.id,
+        "leftTrunk/") || StringTools.startsWith(p.id,
+        "pumpFeed/"))) && !(id == "leftVacuumHeader" && (StringTools.startsWith(p.id,
+        "feed") || StringTools.startsWith(p.id,
+        "leftTrunk/")))) p];
       clear(id, placed, selected);
       clear(id, placed, removal);
       placed.close();
@@ -217,10 +209,8 @@ class SheetRouterServiceChecks {
     var state = new AssemblyState(machine.definition());
     var moving:Map<String, Part> = new Map();
     for (id in ["beam",
-      "beamFootLeft", "beamFootRight", "xCarriage", "zCarriage", "spindleMount", "spindle", "shoe"]) moving.set(
-        id,
-        machine.component(id).geometry()
-      );
+      "beamFootLeft", "beamFootRight", "xCarriage", "zCarriage", "spindleMount", "spindle", "shoe"]) moving.set(id,
+      machine.component(id).geometry());
     for (y in [0.0, machine.routerSpec.workY / 2, machine.spec.travelY]) for (x in [0.0, 800.0, 1600.0]) for (z in [
       0.0,
       200.0
@@ -249,9 +239,12 @@ class SheetRouterServiceChecks {
     tablePart.close();
     for (i in 0...6) {
       var f = F.compose(machine.zeroPose("vacuumTable"),
-        machine.table.zoneFrame(i)), bottom = machine.zeroPose("vacuumTable").z + 16;
+        machine.table.zoneFrame(i)),
+        bottom = machine.zeroPose("vacuumTable").z + 16;
       var lance = Part.cylinderSpan(20, bottom,
-        machine.boardTop + 200, f.x, f.y), common = lance.shape.common(placedTable.shape), volume = common.volume();
+        machine.boardTop + 200, f.x, f.y),
+        common = lance.shape.common(placedTable.shape),
+        volume = common.volume();
       common.close();
       lance.close();
       assertions++;
@@ -263,12 +256,11 @@ class SheetRouterServiceChecks {
     for (p in removal) p.part.close();
     return {
       status: errors.length == 0 ? "service access checks pass" : "service access checks fail",
-      assertions : assertions,
-      errors : errors,
-      routes : paths,
-      basis
-      : "DN50 branches (60 mm envelope), DN75 trunk (90 mm); R75/R100 elbows; 5 mm inflated clearance; 18 gantry poses per bed; external valve withdrawal; top D40 inspection lance",
-      valveReachMm : 450
+      assertions: assertions,
+      errors: errors,
+      routes: paths,
+      basis: "DN50 branches (60 mm envelope), DN75 trunk (90 mm); R75/R100 elbows; 5 mm inflated clearance; 18 gantry poses per bed; external valve withdrawal; top D40 inspection lance",
+      valveReachMm: 450
     };
   }
 }

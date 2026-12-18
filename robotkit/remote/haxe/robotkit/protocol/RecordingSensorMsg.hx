@@ -17,6 +17,5 @@ package robotkit.protocol;
   @:id(13) public var image:Null<RecordingImageMsg>;
   @:id(14) public var robotId:String;
 
-  public function new() {
-  }
+  public function new() {}
 }

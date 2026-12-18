@@ -41,59 +41,48 @@ class SimulatedSheet {
   var disposed:Bool = false;
 
   /** Prepare stock at first tool contact using the canonical CAD-to-physics placement. */
-  public static function atContact(
-    session:SimSession,
-    sheet:Sheet,
-    initial:ManufacturedSheetState,
-    bend:Int,
-    tooling:ProcessTooling,
-    station:PressStationGeometry,
-    orientation:BendOrientation,
-    pressFrame:Transform3,
-    density:Float,
-    maximumError:Float = 0.05,
-    ?actualMechanical:MaterialMechanical
-  ):SimulatedSheet {
+  public static function atContact(session:SimSession,
+      sheet:Sheet,
+      initial:ManufacturedSheetState,
+      bend:Int,
+      tooling:ProcessTooling,
+      station:PressStationGeometry,
+      orientation:BendOrientation,
+      pressFrame:Transform3,
+      density:Float,
+      maximumError:Float = 0.05,
+      ?actualMechanical:MaterialMechanical):SimulatedSheet {
     var pose = PressSheetPose.manufactured(sheet, initial, bend, tooling, station, orientation);
-    return new SimulatedSheet(
-      session,
+    return new SimulatedSheet(session,
       sheet,
       initial,
       pressFrame.compose(transform(pose.placement)),
       density,
       maximumError,
-      actualMechanical
-    );
+      actualMechanical);
   }
 
   /** Density is explicit kg/m³. The optional actual lot changes recovery, never the authored blank. */
-  public function new(
-    session:SimSession,
-    sheet:Sheet,
-    initial:SheetAngles,
-    placement:Transform3,
-    density:Float,
-    maximumError:Float = 0.05,
-    ?actualMechanical:MaterialMechanical
-  ) {
-    if (!Math.isFinite(density) || density <= 0) throw new SheetDiagnosis(
-      "press.stock-density",
-      "Physical stock needs positive density in kg/m³"
-    );
+  public function new(session:SimSession,
+      sheet:Sheet,
+      initial:SheetAngles,
+      placement:Transform3,
+      density:Float,
+      maximumError:Float = 0.05,
+      ?actualMechanical:MaterialMechanical) {
+    if (!Math.isFinite(density) || density <= 0) throw new SheetDiagnosis("press.stock-density",
+      "Physical stock needs positive density in kg/m³");
     this.session = session;
     this.sheet = sheet.copy();
     this.density = density;
     var selected = actualMechanical == null ? sheet.material.mechanical : actualMechanical;
-    if (selected == null) throw new SheetDiagnosis(
-      "sheet.no-mechanical-data",
-      "Physical stock needs strength and elastic modulus"
-    );
+    if (selected == null) throw new SheetDiagnosis("sheet.no-mechanical-data",
+      "Physical stock needs strength and elastic modulus");
     if (!Math.isFinite(selected.uts)
       || !Math.isFinite(selected.yield) || !Math.isFinite(selected.youngs) || selected.yield <= 0
-      || selected.uts < selected.yield || selected.youngs <= selected.yield) throw new SheetDiagnosis(
-        "sheet.invalid-mechanical-data",
-        "Actual stock needs positive yield, tensile strength above yield and modulus above yield"
-      );
+      || selected.uts < selected.yield
+      || selected.youngs <= selected.yield) throw new SheetDiagnosis("sheet.invalid-mechanical-data",
+      "Actual stock needs positive yield, tensile strength above yield and modulus above yield");
     mechanical = {uts: selected.uts, yield: selected.yield, youngs: selected.youngs};
     actual = new ManufacturedSheetState(initial);
     var evaluation = this.sheet.evaluateManufactured(actual);
@@ -102,10 +91,11 @@ class SimulatedSheet {
     var geometry = SheetBodyGeometry.of(this.sheet, Math.PI, maximumError);
     var placements = [for (part in geometry) placement.compose(transform(part.frame(evaluation)))];
     session.stop();
-    editTopology(() -> {for (i in 0...geometry.length) {
-      var part = geometry[i], object = createBody(part, placements[i]);
-      bodies.push(new SheetBody(part, object));
-    }
+    editTopology(() -> {
+      for (i in 0...geometry.length) {
+        var part = geometry[i], object = createBody(part, placements[i]);
+        bodies.push(new SheetBody(part, object));
+      }
     });
     for (part in geometry) total += part.properties.mass(density * 1e-9);
     root = bodies[0].object;
@@ -124,30 +114,25 @@ class SimulatedSheet {
     ensureLive();
     for (body in bodies) if (body.geometry.wall == id) {
       var center = body.geometry.properties.centerOfMass;
-      return observed(body.object).compose(new Transform3(
-        new Vec3(-center.x * 0.001, -center.y * 0.001, -center.z * 0.001),
-        Quat.identity()
-      ));
+      return observed(body.object)
+        .compose(new Transform3(new Vec3(-center.x * 0.001, -center.y * 0.001, -center.z * 0.001),
+        Quat.identity()));
     }
     throw new SheetDiagnosis("sheet.missing-wall", "Physical sheet has no wall frame", ["wall:" + id]);
   }
 
   /** The caller owns the clock and reads ram depth; this transfers motion ownership to the press carrier. */
-  public function beginStroke(
-    bend:Int,
-    tooling:ProcessTooling,
-    station:PressStationGeometry,
-    orientation:BendOrientation,
-    pressFrame:Transform3,
-    carrier:nksim_body
-  ):Void {
+  public function beginStroke(bend:Int,
+      tooling:ProcessTooling,
+      station:PressStationGeometry,
+      orientation:BendOrientation,
+      pressFrame:Transform3,
+      carrier:nksim_body):Void {
     ensureLive();
     if (stroke != null) throw new SheetDiagnosis("press.sheet-stroke", "Sheet already has an active stroke");
-    if (actual.angle(bend) != 0) throw new SheetDiagnosis(
-      "press.sheet-rebend",
+    if (actual.angle(bend) != 0) throw new SheetDiagnosis("press.sheet-rebend",
       "A new stroke requires an unbent active strip",
-      ["bend:" + bend]
-    );
+      ["bend:" + bend]);
     var motion = new ManufacturedSheetMotion(sheet, actual, bend, tooling, station, orientation);
     var first = motion.atDepth(motion.contactDepth);
     session.stop();
@@ -168,15 +153,13 @@ class SimulatedSheet {
     var active = stroke;
     if (active == null) throw new SheetDiagnosis("press.sheet-stroke", "Sheet has no active stroke");
     var desired:Array<Transform3> = [];
-    for (body in bodies) desired
-      .push(active.pressFrame.compose(transform(pose.placement.compose(body.geometry.frame(pose.evaluation)))));
+    for (body in bodies)
+      desired.push(active.pressFrame.compose(transform(pose.placement.compose(body.geometry.frame(pose.evaluation)))));
     var rootPose = desired[0], carrierPose = fromPose(session.bodyPose(active.carrier));
     session.holdObject(root, active.carrier, toPose(carrierPose.inverse().compose(rootPose)));
-    for (i in 1...bodies.length) session.holdObjectFromObject(
-      bodies[i].object,
+    for (i in 1...bodies.length) session.holdObjectFromObject(bodies[i].object,
       root,
-      toPose(rootPose.inverse().compose(desired[i]))
-    );
+      toPose(rootPose.inverse().compose(desired[i])));
     actual.set(active.motion.bend, pose.evaluation.bend(active.motion.bend).angle);
   }
 
@@ -212,14 +195,15 @@ class SimulatedSheet {
     var evaluation = sheet.evaluateManufactured(next);
     var rootFrame = transform(bodies[0].geometry.frame(evaluation));
     session.stop();
-    editTopology(() -> {for (i in 1...bodies.length) {
-      var body = bodies[i];
-      if (session.objectCarrier(body.object).rawValue != 0) session.releaseObject(body.object);
-      body.remove();
-      var local = rootFrame.inverse().compose(transform(body.geometry.frame(evaluation)));
-      body.object = createBody(body.geometry, reference.compose(local));
-      joints.push(session.createFixedJoint(root, body.object));
-    }
+    editTopology(() -> {
+      for (i in 1...bodies.length) {
+        var body = bodies[i];
+        if (session.objectCarrier(body.object).rawValue != 0) session.releaseObject(body.object);
+        body.remove();
+        var local = rootFrame.inverse().compose(transform(body.geometry.frame(evaluation)));
+        body.object = createBody(body.geometry, reference.compose(local));
+        joints.push(session.createFixedJoint(root, body.object));
+      }
     });
     session.releaseObject(root);
     actual = next;
@@ -233,21 +217,24 @@ class SimulatedSheet {
     disconnect();
     for (body in bodies) if (body.present()
       && session.objectCarrier(body.object).rawValue != 0) session.releaseObject(body.object);
-    editTopology(() -> {for (body in bodies) body.remove();
+    editTopology(() -> {
+      for (body in bodies) body.remove();
     });
     disposed = true;
   }
 
   function connect():Void {
-    editTopology(() -> {for (i in 1...bodies.length) joints.push(session.createFixedJoint(root, bodies[i].object));
+    editTopology(() -> {
+      for (i in 1...bodies.length) joints.push(session.createFixedJoint(root, bodies[i].object));
     });
   }
   function disconnect():Void {
-    editTopology(() -> {for (joint in joints) joint.dispose();
-    joints.truncate(0);
+    editTopology(() -> {
+      for (joint in joints) joint.dispose();
+      joints.truncate(0);
     });
   }
-  function editTopology(edit:Void -> Void):Void {
+  function editTopology(edit:Void->Void):Void {
     session.beginTopologyUpdate();
     try {
       edit();
@@ -255,10 +242,8 @@ class SimulatedSheet {
       try {
         session.endTopologyUpdate();
       } catch (cleanup:Dynamic) {
-        throw new SheetDiagnosis(
-          "press.sheet-topology",
-          "Topology edit failed: " + Std.string(failure) + "; closing the batch also failed: " + Std.string(cleanup)
-        );
+        throw new SheetDiagnosis("press.sheet-topology",
+          "Topology edit failed: " + Std.string(failure) + "; closing the batch also failed: " + Std.string(cleanup));
       }
       throw failure;
     }
@@ -271,19 +256,15 @@ class SimulatedSheet {
       point.z
     ]) coordinate * 0.001]];
     var tensor = geometry.properties.inertia.scaled(density * 1e-15);
-    var inertial = new SimInertialProperties(
-      [0, 0, 0],
-      [tensor.xx, tensor.xy, tensor.xz, tensor.xy, tensor.yy, tensor.yz, tensor.xz, tensor.yz, tensor.zz]
-    );
-    return session.createObject(
-      MotionType.Dynamic,
+    var inertial = new SimInertialProperties([0, 0, 0],
+      [tensor.xx, tensor.xy, tensor.xz, tensor.xy, tensor.yy, tensor.yz, tensor.xz, tensor.yz, tensor.zz]);
+    return session.createObject(MotionType.Dynamic,
       SimShape.compoundConvex(vertices),
       toPose(placement),
       geometry.properties.mass(density * 1e-9),
       null,
       null,
-      inertial
-    );
+      inertial);
   }
   function observed(object:SimObject):Transform3 return fromPose(session.objectPose(object));
   function ensureLive():Void {
@@ -291,19 +272,15 @@ class SimulatedSheet {
   }
   static function transform(location:Location):Transform3 {
     var p = location.plane, x = p.xDirection, y = p.yDirection, z = p.normal;
-    return new Transform3(
-      new Vec3(p.origin.x * 0.001, p.origin.y * 0.001, p.origin.z * 0.001),
-      Quat.fromRotationMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z])
-    );
+    return new Transform3(new Vec3(p.origin.x * 0.001, p.origin.y * 0.001, p.origin.z * 0.001),
+      Quat.fromRotationMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]));
   }
   static function toPose(value:Transform3):SimPose {
     var p = value.translation, q = value.rotation;
     return new SimPose(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
   }
-  static function fromPose(value:SimPose):Transform3 return new Transform3(
-    new Vec3(value.x, value.y, value.z),
-    new Quat(value.qx, value.qy, value.qz, value.qw)
-  );
+  static function fromPose(value:SimPose):Transform3 return new Transform3(new Vec3(value.x, value.y, value.z),
+    new Quat(value.qx, value.qy, value.qz, value.qw));
 }
 
 private class SheetBody {

@@ -37,18 +37,15 @@ class Main {
         var port = Std.parseInt(remoteAddress.substr(separator + 1));
         if (port == null || port <= 0 || port > 65535) throw "worldd: --remote port is invalid";
         runtime = Runtime.start();
-        var remote = host.addRemoteRobot(
-          "remote",
+        var remote = host.addRemoteRobot("remote",
           false,
           new SerialDeployment(deploymentPath),
-          new robotkit.auth.ClientCredentials(Sys.getEnv("ROBOTKIT_IDENTITY"), Sys.getEnv("ROBOTKIT_TOKEN"))
-        );
+          new robotkit.auth.ClientCredentials(Sys.getEnv("ROBOTKIT_IDENTITY"), Sys.getEnv("ROBOTKIT_TOKEN")));
         remote.connect(remoteAddress.substr(0, separator), port, runtime.events);
       }
       var snapshot:Null<WorldSnapshot> = null;
       for (tick in 0...tickCount) {
-        if (runtime != null) while (runtime.events.poll()) {
-        }
+        if (runtime != null) while (runtime.events.poll()) {}
         snapshot = host.step(Int64.ofInt((tick + 1) * 10_000_000));
       }
       if (snapshot == null) snapshot = host.world.snapshot();

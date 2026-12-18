@@ -52,14 +52,10 @@ class MultiVDieProfile {
         try {
           die = new DieProfile(id + '-face-$face', faces[face], size, size).geometry(start, end);
           cutter = blank.subtract(die);
-          var placement = Location.translation(new Vector(0, 0, -size / 2)).compose(Location.rotation(
-            Axis.X(),
-            (face - activeFace) * Math.PI / 2
-          )).compose(Location.translation(new Vector(
+          var placement = Location.translation(new Vector(0, 0, -size / 2)).compose(Location.rotation(Axis.X(),
+            (face - activeFace) * Math.PI / 2)).compose(Location.translation(new Vector(0,
             0,
-            0,
-            size / 2
-          )));
+            size / 2)));
           placed = Solids.named(cutter.placed(placement), 'groove.$face');
           var next = block.subtract(placed);
           block.close();
@@ -92,10 +88,8 @@ class MultiVDieProfile {
       var angle = side * Math.PI / 2;
       for (i in 2...points.length - 1) {
         var p = points[i], z = p.z + size / 2;
-        result.push(new ToolProfilePoint(
-          p.y * Math.cos(angle) - z * Math.sin(angle),
-          p.y * Math.sin(angle) + z * Math.cos(angle) - size / 2
-        ));
+        result.push(new ToolProfilePoint(p.y * Math.cos(angle) - z * Math.sin(angle),
+          p.y * Math.sin(angle) + z * Math.cos(angle) - size / 2));
       }
     }
     return new ToolProfilePolygon(result);
@@ -108,21 +102,18 @@ class MultiVDieProfile {
       var edges = new DieProfile(id + '-face-$face', faces[face], size, size).contactSection().loops()[0];
       for (i in 2...(edges.length - 1)) {
         var edge = edges[i];
-        result.push(edge.isLine() ? Segment.line(rotated(edge.start, angle), rotated(edge.end, angle)) : Segment.arc(
-          rotated(edge.arcCenter(), angle),
+        result.push(edge.isLine() ? Segment.line(rotated(edge.start, angle),
+          rotated(edge.end, angle)) : Segment.arc(rotated(edge.arcCenter(), angle),
           edge.radius,
           edge.startAngle + angle,
-          edge.sweep
-        ));
+          edge.sweep));
       }
     }
     return new WallOutline(result);
   }
   function rotated(point:Point2, angle:Float):Point2 {
     var z = point.y + size / 2;
-    return new Point2(
-      point.x * Math.cos(angle) - z * Math.sin(angle),
-      point.x * Math.sin(angle) + z * Math.cos(angle) - size / 2
-    );
+    return new Point2(point.x * Math.cos(angle) - z * Math.sin(angle),
+      point.x * Math.sin(angle) + z * Math.cos(angle) - size / 2);
   }
 }

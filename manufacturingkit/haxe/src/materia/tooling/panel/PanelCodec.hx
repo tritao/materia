@@ -77,8 +77,7 @@ class PanelCodec {
   };
 
   static function read(r:Dynamic):PanelPlan {
-    obj(
-      r,
+    obj(r,
       [
         "id",
         "revision",
@@ -90,8 +89,7 @@ class PanelCodec {
         "labelSide",
         "labelX",
         "labelY"
-      ]
-    );
+      ]);
     var openings:Array<String> = [];
     for (v in arr(r, "contactOpenings", 128)) {
       if (!Std.isOfType(v, String)) throw "Invalid contact opening";
@@ -102,8 +100,7 @@ class PanelCodec {
     }
     openings.sort(Reflect.compare);
     var raw = Reflect.field(r, "stock");
-    obj(
-      raw,
+    obj(raw,
       [
         "materialSpec",
         "nominalThickness",
@@ -114,8 +111,7 @@ class PanelCodec {
         "coatedFace",
         "allowedRotations",
         "directionConstraint"
-      ]
-    );
+      ]);
     var rotations:Array<Int> = [];
     for (v in arr(raw, "allowedRotations", 2)) {
       var a = n({v: v}, "v");
@@ -125,10 +121,9 @@ class PanelCodec {
     }
     rotations.sort(Reflect.compare);
     var t = pos(raw, "measuredThickness"), variation = nonneg(raw, "thicknessVariation");
-    var coating = ToolingCodec.coatedFace(s(raw, "coatedFace")), direction = ToolingCodec.stockDirection(s(
-      raw,
-      "directionConstraint"
-    ));
+    var coating = ToolingCodec.coatedFace(s(raw, "coatedFace")),
+      direction = ToolingCodec.stockDirection(s(raw,
+        "directionConstraint"));
     if (variation >= t || rotations.length == 0
       || (direction == StockDirection.WidthAligned && rotations.indexOf(90) >= 0)) throw "Invalid panel stock";
     var revision = pos(r, "revision");
@@ -185,13 +180,12 @@ class PanelCodec {
       if (parents.length != 1) throw "Unknown operation access pocket";
       var parent = parents[0], bounds = CastingProfileGeometry.bounds(op.contour);
       if ((parent.kind != Pocket && parent.kind != Rebate)
-        || parent.through || parent.side != op.side || op.depth <= parent.depth || !CastingProfileGeometry.containsRect(
-          parent.contour,
-          bounds.x,
-          bounds.y,
-          bounds.width,
-          bounds.height
-        )) throw "Invalid operation access pocket";
+        || parent.through || parent.side != op.side || op.depth <= parent.depth
+        || !CastingProfileGeometry.containsRect(parent.contour,
+        bounds.x,
+        bounds.y,
+        bounds.width,
+        bounds.height)) throw "Invalid operation access pocket";
     }
     for (id in openings) if (!ids.exists(id)
       || p.operations.filter(o -> o.id == id && o.kind != OutsideProfile).length != 1) throw "Unknown contact opening";
@@ -212,10 +206,9 @@ class PanelCodec {
         q.x - m, q.y - m, q.width + 2 * m, q.height + 2 * m)) throw "Insufficient panel edge ligament";
       for (other in p.operations) if (other.id < op.id
         && other.kind != OutsideProfile && op.accessVia != other.id && other.accessVia != op.id) {
-        var a = CastingProfileGeometry.bounds(other.contour), dx = Math.max(
-          0,
-          Math.max(a.x - q.x - q.width, q.x - a.x - a.width)
-        );
+        var a = CastingProfileGeometry.bounds(other.contour),
+          dx = Math.max(0,
+            Math.max(a.x - q.x - q.width, q.x - a.x - a.width));
         var dy = Math.max(0, Math.max(a.y - q.y - q.height, q.y - a.y - a.height));
         if (Math.sqrt(dx * dx + dy * dy) < m && CastingProfileGeometry.distanceBetween(op.contour, other.contour)
           < m - 1e-7) throw "Insufficient ligament between cuts: " + p.id + "/" + other.id + ", " + op.id;
@@ -223,13 +216,11 @@ class PanelCodec {
     }
     if (p.contactFace != ContactFace.None
       && (p.contactFace:String) == (p.labelSide:String)) throw "Label zone on contact face";
-    if (!CastingProfileGeometry.containsRect(
-      outline,
+    if (!CastingProfileGeometry.containsRect(outline,
       p.labelX - LABEL_WIDTH_MM / 2,
       p.labelY - LABEL_HEIGHT_MM / 2,
       LABEL_WIDTH_MM,
-      LABEL_HEIGHT_MM
-    )) throw "Label zone outside panel";
+      LABEL_HEIGHT_MM)) throw "Label zone outside panel";
     for (op in p.operations) if (op.kind != OutsideProfile) {
       var q = CastingProfileGeometry.bounds(op.contour);
       if (q.x < p.labelX + LABEL_WIDTH_MM / 2 && q.x + q.width > p.labelX - LABEL_WIDTH_MM / 2 && q.y < p.labelY
@@ -264,8 +255,7 @@ class PanelCodec {
   }
 
   public static function operationSnapshot(o:Dynamic):PanelOperation {
-    obj(
-      o,
+    obj(o,
       [
         "id",
         "kind",
@@ -277,8 +267,7 @@ class PanelCodec {
         "toolDiameter",
         "reliefToolDiameter",
         "accessVia"
-      ]
-    );
+      ]);
     var contour = contourSnapshot(Reflect.field(o, "contour"));
     var relief = Reflect.field(o, "reliefToolDiameter");
     var op:PanelOperation = {
@@ -291,7 +280,7 @@ class PanelCodec {
       through: flag(o, "through"),
       toolDiameter: pos(o, "toolDiameter"),
       reliefToolDiameter: relief == null ? null : pos(o, "reliefToolDiameter"),
-      accessVia : Reflect.field(o, "accessVia") == null ? null : s(o, "accessVia")
+      accessVia: Reflect.field(o, "accessVia") == null ? null : s(o, "accessVia")
     };
     identifier(op.id);
     identifier(op.setupId);
@@ -316,10 +305,8 @@ class PanelCodec {
       var diameter = 2 * PanelContours.distance(c, first.start);
       for (seg in contour) {
         var center = seg.center;
-        if (center == null || PanelContours.distance(center, c) > 1e-7 || Math.abs(2 * PanelContours.distance(
-          center,
-          seg.start
-        ) - diameter) > 1e-7) throw "Drill needs an exact circle";
+        if (center == null || PanelContours.distance(center, c) > 1e-7 || Math.abs(2 * PanelContours.distance(center,
+          seg.start) - diameter) > 1e-7) throw "Drill needs an exact circle";
       }
       if (Math.abs(op.toolDiameter - diameter) > 1e-7 || Math.abs(CastingProfileGeometry.area(contour)
         - Math.PI * diameter * diameter / 4) > 1e-6) throw "Drill tool does not match circle";
@@ -344,7 +331,7 @@ class PanelCodec {
         start: point(Reflect.field(seg, "start")),
         end: point(Reflect.field(seg, "end")),
         center: c == null ? null : point(c),
-        sweep : n(seg, "sweep")
+        sweep: n(seg, "sweep")
       });
     }
     CastingProfileGeometry.validate(result);

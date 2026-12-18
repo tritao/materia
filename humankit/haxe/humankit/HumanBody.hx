@@ -27,7 +27,7 @@ class HumanBody {
 
   /** The four limbs, indexed by HumanLimb. */
   final limbs:Array<LimbControl>;
-  final heldPoints:Array<Null<Void -> Array<Float>>> = [null, null, null, null];
+  final heldPoints:Array<Null<Void->Array<Float>>> = [null, null, null, null];
   /** What each hand's fingers close to around what it holds, per finger; null for the plain grip. */
   final grasps:Array<Null<Array<Float>>> = [null, null, null, null];
   /** Whether each hand was holding something last step, so a grasp is dropped once what it held is let go. */
@@ -51,17 +51,14 @@ class HumanBody {
     description = HumanDescription.measure(character.pose, character.height());
     var wristAt = character.pose.bonePosition(HandL), knuckleAt = character.pose.bonePosition(MiddleL);
     palmReach = wristAt == null || knuckleAt == null ? 0.0 : 0.5 * Math.sqrt(Math.pow(knuckleAt[0] - wristAt[0],
-      2) + Math.pow(
-        knuckleAt[1] - wristAt[1],
-        2
-      ) + Math.pow(
-        knuckleAt[2] - wristAt[2],
-        2
-      ));
+      2) + Math.pow(knuckleAt[1] - wristAt[1],
+      2) + Math.pow(knuckleAt[2] - wristAt[2],
+      2));
     this.posture = posture == null ? HumanPosture.forStature(description.stature) : posture;
     state = new PostureState(character, this.posture);
     feet = new FootHold(this);
-    limbs = [for (limb in [HumanLimb.ArmL, HumanLimb.ArmR, HumanLimb.LegL, HumanLimb.LegR]) new LimbControl(limb, this.posture.relaxedCurl)];
+    limbs = [for (limb in [HumanLimb.ArmL, HumanLimb.ArmR, HumanLimb.LegL, HumanLimb.LegR]) new LimbControl(limb,
+      this.posture.relaxedCurl)];
     for (hand in [HumanLimb.ArmL, HumanLimb.ArmR]) character.setHandCurl(hand, this.posture.relaxedCurl);
     // Standing at rest is the idle pose: its shoulder line is what a turn is measured from.
     character.probe();
@@ -188,10 +185,8 @@ class HumanBody {
         : found == 0 ? 0.0 : (found - 1 + (depth - reached[found - 1]) / (reached[found] - reached[found - 1])) / steps;
     }
     if (depth < posture.pinchBelow) for (kind in [HumanHand.MIDDLE,
-      HumanHand.RING, HumanHand.PINKY]) curls[kind] = Math.min(
-        curls[kind],
-        posture.relaxedCurl
-      );
+      HumanHand.RING, HumanHand.PINKY]) curls[kind] = Math.min(curls[kind],
+      posture.relaxedCurl);
     curls[HumanHand.THUMB] = posture.thumbShare * curls[HumanHand.INDEX];
     return curls;
   }
@@ -280,63 +275,59 @@ class HumanBody {
 	 * the skeleton a test amount, so it holds for any rig; the pose is left as it was. `crouch` is the
 	 * depth the body is planned to be at, since a crouched torso carries the shoulder differently.
 	 */
-  public function leanFor(hand:HumanLimb, shift:Float, crouch:Float = 0.0, kneel:Float = 0.0, ?belly:HumanBone): {
-    angle: Float,
-    shift: Float,
-    drop: Float,
-    belly: Float
-  } return pitchFor(
-    hand,
+  public function leanFor(hand:HumanLimb, shift:Float, crouch:Float = 0.0, kneel:Float = 0.0, ?belly:HumanBone):{
+    angle:Float,
+    shift:Float,
+    drop:Float,
+    belly:Float
+  } return pitchFor(hand,
     shift,
     crouch,
     kneel,
     false,
     0.0,
-    belly
-  );
+    belly);
 
   /**
 	 * The same for bending at the hips, on top of a lean already planned (`lean`): the hinge that carries the shoulder `shift`
 	 * metres further forward than that lean does, and the shift and drop it delivers, up to the posture's maximum hinge.
 	 */
-  public function hingeFor(hand:HumanLimb, shift:Float, crouch:Float, kneel:Float, lean:Float, ?belly:HumanBone): {
-    angle: Float,
-    shift: Float,
-    drop: Float,
-    belly: Float
-  } return pitchFor(
-    hand,
+  public function hingeFor(hand:HumanLimb, shift:Float, crouch:Float, kneel:Float, lean:Float, ?belly:HumanBone):{
+    angle:Float,
+    shift:Float,
+    drop:Float,
+    belly:Float
+  } return pitchFor(hand,
     shift,
     crouch,
     kneel,
     true,
     lean,
-    belly
-  );
+    belly);
 
   /**
 	 * `belly` also reports how far that bone is carried forward by the same pitch: the lean takes the belly toward a
 	 * surface along with the shoulder, and a worker who stands back from an edge for the belly has to allow for it.
 	 */
-  function pitchFor(
-    hand:HumanLimb,
-    shift:Float,
-    crouch:Float,
-    kneel:Float,
-    hinging:Bool,
-    base:Float,
-    ?bellyBone:HumanBone
-  ): {
-    angle: Float,
-    shift: Float,
-    drop: Float,
-    belly: Float
-  } {
+  function pitchFor(hand:HumanLimb,
+      shift:Float,
+      crouch:Float,
+      kneel:Float,
+      hinging:Bool,
+      base:Float,
+      ?bellyBone:HumanBone):{
+        angle:Float,
+        shift:Float,
+        drop:Float,
+        belly:Float
+      } {
     var none = {angle: 0.0, shift: 0.0, drop: 0.0, belly: 0.0};
     if (!(shift > 1e-4)) return none;
     var bone = hand == ArmL ? HumanBone.UpperArmL : HumanBone.UpperArmR;
     var saved = character.spineLean(),
-      savedHinge = character.spineHinge(), savedCrouch = character.crouch(), savedKneel = character.kneel();
+      savedHinge = character.spineHinge(),
+      savedCrouch = character.crouch(),
+      savedKneel = character.kneel();
     var limit = hinging ? posture.maxHinge : posture.maxLean;
     character.setDown(crouch, kneel);
     character.setSpineLean(hinging ? base : 0.0);
@@ -405,21 +396,17 @@ class HumanBody {
   ];
 
   public function setReachWorld(limb:HumanLimb,
-    target:Array<Float>, weight:Float, ?pole:Array<Float>):Void limbs[limb].reach(
-      target,
-      ReachSpace.World,
-      weight,
-      pole
-    );
+      target:Array<Float>, weight:Float, ?pole:Array<Float>):Void limbs[limb].reach(target,
+    ReachSpace.World,
+    weight,
+    pole);
 
   /** Legacy model-space reach target used by HumanReachTask. */
   public function setReachModel(limb:HumanLimb,
-    target:Array<Float>, weight:Float, ?pole:Array<Float>):Void limbs[limb].reach(
-      target,
-      ReachSpace.Model,
-      weight,
-      pole
-    );
+      target:Array<Float>, weight:Float, ?pole:Array<Float>):Void limbs[limb].reach(target,
+    ReachSpace.Model,
+    weight,
+    pole);
 
   /**
 	 * Reaches for a point given as an offset from the limb's shoulder (model-space axes), so the target moves with the
@@ -427,12 +414,10 @@ class HumanBody {
 	 * with the torso turns it itself, by the change in `torsoPitch`.
 	 */
   public function setReachShoulder(limb:HumanLimb,
-    offset:Array<Float>, weight:Float, ?pole:Array<Float>):Void limbs[limb].reach(
-      offset,
-      ReachSpace.Shoulder,
-      weight,
-      pole
-    );
+      offset:Array<Float>, weight:Float, ?pole:Array<Float>):Void limbs[limb].reach(offset,
+    ReachSpace.Shoulder,
+    weight,
+    pole);
 
   /** Where a limb's shoulder is, in model space. */
   public function shoulderPosition(limb:HumanLimb):Array<Float> {
@@ -466,7 +451,7 @@ class HumanBody {
   public function reachWeight(limb:HumanLimb):Float return limbs[limb].weight;
 
   /** Predicted world position of the object reference point held by a hand. */
-  public function setHeldPoint(hand:HumanLimb, provider:Null<Void -> Array<Float>>):Void {
+  public function setHeldPoint(hand:HumanLimb, provider:Null<Void->Array<Float>>):Void {
     if (hand != ArmL && hand != ArmR) throw "A held point needs an arm";
     heldPoints[hand] = provider;
   }
@@ -508,17 +493,15 @@ class HumanBody {
 	 * reaching for the returned goal. failure is set only when the guess itself
 	 * is out of reach; steps beyond reach are treated as overshoots.
 	 */
-  public function solveReach(
-    hand:HumanLimb,
-    target:Array<Float>,
-    point:Void -> Array<Float>,
-    guess:Array<Float>,
-    cap:Float
-  ): {
-    goal: Array<Float>,
-    error: Float,
-    failure: Null<String>
-  } {
+  public function solveReach(hand:HumanLimb,
+      target:Array<Float>,
+      point:Void->Array<Float>,
+      guess:Array<Float>,
+      cap:Float):{
+        goal:Array<Float>,
+        error:Float,
+        failure:Null<String>
+      } {
     // The guess is the point to be held at; the wrist, which the arm has to bring there, starts a palm's depth short of it.
     var shoulderAt = character.pose.bonePosition(hand == ArmL ? UpperArmL : UpperArmR);
     if (shoulderAt != null && palmReach > 0.0) {
@@ -555,13 +538,10 @@ class HumanBody {
     return {goal: best, error: bestError, failure: null};
   }
 
-  static function distance(a:Array<Float>, b:Array<Float>):Float return Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(
-    a[1] - b[1],
-    2
-  ) + Math.pow(
-    a[2] - b[2],
-    2
-  ));
+  static function distance(a:Array<Float>,
+      b:Array<Float>):Float return Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1],
+    2) + Math.pow(a[2] - b[2],
+    2));
 
   /**
 	 * How far a limb's wrist would travel, in metres, if its reach were let go now: the distance from where
@@ -592,10 +572,8 @@ class HumanBody {
 	 * least `minimum`, and longer when the distance would otherwise push the wrist past the posture's blend speed.
 	 * Easing peaks at half as much again as the average speed, hence the factor.
 	 */
-  public function blendSeconds(distance:Float, minimum:Float):Float return Math.max(
-    minimum,
-    1.5 * distance / posture.blendSpeed
-  );
+  public function blendSeconds(distance:Float, minimum:Float):Float return Math.max(minimum,
+    1.5 * distance / posture.blendSpeed);
 
   public function reachPole(limb:HumanLimb):Null<Array<Float>> return limbs[limb].pole;
 
@@ -688,12 +666,10 @@ class HumanBody {
   /** Advances gait once, then reapplies current world targets over that pose. */
   public function advance(seconds:Float):Void {
     // A lean swings an unused arm back with the torso, so while the body leans a free arm is held hanging.
-    for (control in limbs) control.advance(
-      seconds,
+    for (control in limbs) control.advance(seconds,
       posture.carryEaseSeconds,
       state.isBent() || armsDown,
-      posture.hangSeconds
-    );
+      posture.hangSeconds);
     moveFingers(seconds);
     state.advance(seconds);
     walker.advance(seconds);

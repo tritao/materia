@@ -26,11 +26,23 @@ class SpindleBearingData {
   public static function catalog():Catalog<SpindleBearingRow> {
     return table.get(() -> new Catalog("super-precision spindle bearing", r -> r.model, [{
       model: SKF_MODEL, bore: 15.0, outside: 32.0, width: 9.0,
-      contactAngle: Math.PI / 12, mass: 0.03, dynamicLoad: 5200.0, staticLoad: 2450.0, preloadClass: "GA", pairPreload: 20.0, pairAxialStiffness: 17000000.0
+      contactAngle: Math.PI / 12, mass: 0.03, dynamicLoad: 5200.0, staticLoad: 2450.0, preloadClass: "GA",
+      pairPreload: 20.0, pairAxialStiffness: 17000000.0
     }], _ -> ({
       source: SKF_SOURCE, standard: null, standardEdition: null,
       dimensionKind: Nominal, conformance: NominalEnvelope,
-      verifiedFields: ["bore", "outside", "width", "contactAngle", "mass", "dynamicLoad", "staticLoad", "preloadClass", "pairPreload", "pairAxialStiffness"]
+      verifiedFields: [
+        "bore",
+        "outside",
+        "width",
+        "contactAngle",
+        "mass",
+        "dynamicLoad",
+        "staticLoad",
+        "preloadClass",
+        "pairPreload",
+        "pairAxialStiffness"
+      ]
     })));
   }
 }

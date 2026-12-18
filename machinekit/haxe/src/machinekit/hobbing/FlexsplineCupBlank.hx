@@ -36,11 +36,9 @@ class FlexsplineCupBlank extends MachineComponent {
   ]);
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.hobbing.flexspline-cup-blank",
+    return recipe.get(() -> new ComponentType("machinekit.hobbing.flexspline-cup-blank",
       parameters(),
-      v -> new FlexsplineCupBlank(v)
-    ).numbered(_ -> "FLEXSPLINE-CUP-BLANK").procured(_ -> NotSupplied)
+      v -> new FlexsplineCupBlank(v)).numbered(_ -> "FLEXSPLINE-CUP-BLANK").procured(_ -> NotSupplied)
       .requiringInputs(["outside", "bore", "bodyOutside", "bandWidth", "height", "endThickness"]));
   }
   public function new(?overrides:ComponentValues) {
@@ -54,7 +52,8 @@ class FlexsplineCupBlank extends MachineComponent {
       || parameterNumber("boreToleranceUpper") <= 0 || parameterNumber("boreRoundness") <= 0
       || parameterNumber("boreCylindricity") < parameterNumber("boreRoundness")
       || parameterNumber("wallVariation") <= 0
-      || parameterNumber("wallVariation") >= parameterNumber("bodyOutside") / 2 - parameterNumber("bore") / 2) throw "invalid flexspline cup dimensions";
+      || parameterNumber("wallVariation") >= parameterNumber("bodyOutside") / 2 - parameterNumber("bore") / 2)
+      throw "invalid flexspline cup dimensions";
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addFacet(new EngineeringMetadata(v));
     addFacet(machinekit.motion.PrecisionErrors.fromValues(v, []));
@@ -63,8 +62,11 @@ class FlexsplineCupBlank extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var tip = parameterNumber("outside") / 2,
-      body = parameterNumber("bodyOutside") / 2, inner = parameterNumber("bore") / 2,
-      band = parameterNumber("bandWidth"), height = parameterNumber("height"), end = parameterNumber("endThickness");
+      body = parameterNumber("bodyOutside") / 2,
+      inner = parameterNumber("bore") / 2,
+      band = parameterNumber("bandWidth"),
+      height = parameterNumber("height"),
+      end = parameterNumber("endThickness");
     return Part.revolve([
       {r: inner, z: 0.0},
       {r: tip, z: 0.0},

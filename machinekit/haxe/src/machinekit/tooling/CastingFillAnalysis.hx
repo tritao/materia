@@ -23,7 +23,7 @@ typedef NativeFillPart = {
 class CastingFillAnalysis {
   static inline var EPS = 1e-7;
 
-  static function own < T:Model > (resources:Array<Model>, value:T):T {
+  static function own<T:Model>(resources:Array<Model>, value:T):T {
     resources.push(value);
     return value;
   }
@@ -63,10 +63,9 @@ class CastingFillAnalysis {
       function faces(part:Model):Model {
         var shapes:Array<cadkit.Shape> = [];
         for (index in 0
-          ...part.shape.subshapeCount(CadKit.ShapeKind.Face)) shapes.push(scope.own(new Model(part.shape.subshape(
-            CadKit.ShapeKind.Face,
-            index
-          ))).shape);
+          ...part.shape.subshapeCount(CadKit.ShapeKind.Face))
+          shapes.push(scope.own(new Model(part.shape.subshape(CadKit.ShapeKind.Face,
+            index))).shape);
         return scope.own(new Model(cadkit.Shape.compound(shapes)));
       }
       var left = faces(a), right = faces(b);
@@ -95,7 +94,7 @@ class CastingFillAnalysis {
 
   /** Bridge actual source and actual mold members into the one process pipeline. */
   public static function fromPlan(plan:materia.tooling.casting.CastingMoldPlan,
-    settings:FillSourceSettings):FillAssessment {
+      settings:FillSourceSettings):FillAssessment {
     materia.tooling.casting.CastingMoldPlanner.validate(plan);
     var resources:Array<Model> = [];
     try {
@@ -132,24 +131,21 @@ class CastingFillAnalysis {
         id: core.id,
         part: own(resources, machinekit.structural.CastingRegionCad.part(core.cavity))
       });
-      var report = analyze(
-        plan.document.input.id,
+      var report = analyze(plan.document.input.id,
         source,
         plan.document.setup.fillHeightMm,
         settings,
         boundaries,
         blockers,
-        cores
-      );
+        cores);
       for (resource in resources) resource.close();
       return {report: report, validation: report.validation.copy()};
     } catch (error:Dynamic) {
       for (resource in resources) resource.close();
       var message = Std.string(error);
-      if (!StringTools.startsWith(message, "Unsupported fill critical-height curve:") && !StringTools.startsWith(
-        message,
-        "Unsupported exact fill ceiling point:"
-      ) && message != "Unsupported removal boundary surface") throw error;
+      if (!StringTools.startsWith(message, "Unsupported fill critical-height curve:")
+        && !StringTools.startsWith(message,
+        "Unsupported exact fill ceiling point:") && message != "Unsupported removal boundary surface") throw error;
       var ids = [plan.document.input.id];
       for (feature in plan.document.input.features) ids.push(feature.id);
       for (insert in plan.document.input.inserts) ids.push(insert.id);
@@ -158,15 +154,13 @@ class CastingFillAnalysis {
     }
   }
 
-  public static function analyze(
-    sourceId:String,
-    source:Part,
-    fillHeight:Float,
-    settings:FillSourceSettings,
-    ?boundaries:Array<NativeFillPart>,
-    ?blockers:Array<NativeFillPart>,
-    ?coreParts:Array<NativeFillPart>
-  ):FillReport {
+  public static function analyze(sourceId:String,
+      source:Part,
+      fillHeight:Float,
+      settings:FillSourceSettings,
+      ?boundaries:Array<NativeFillPart>,
+      ?blockers:Array<NativeFillPart>,
+      ?coreParts:Array<NativeFillPart>):FillReport {
     ToolingIds.validate(sourceId);
     if (!Math.isFinite(fillHeight) || !Math.isFinite(settings.densityKgM3)
       || settings.densityKgM3 <= 0 || !Math.isFinite(settings.gravityMps2) || settings.gravityMps2 <= 0
@@ -190,10 +184,9 @@ class CastingFillAnalysis {
           var box = footprints[index];
           actualBlockers.push({
             id: "fill-blocker-" + index,
-            part: own(
-              resources,
-              ToolingBlock.placedBox({x: box.x, y: box.y, z: fillHeight, width: box.width, depth: box.depth, height: 1})
-            )
+            part: own(resources,
+              ToolingBlock.placedBox({x: box.x, y: box.y, z: fillHeight, width: box.width, depth: box.depth,
+              height: 1}))
           });
         }
       }
@@ -238,10 +231,8 @@ class CastingFillAnalysis {
           var point = ceiling.highestPoint(), ids = boundaryIds(part, boundaries, sourceId);
           pockets.push({
             id: "air-" + haxe.crypto.Sha256.encode(ToolingCodec.canonical({heightMm: height,
-            componentKey: key})).substr(
-              0,
-              16
-            ),
+              componentKey: key})).substr(0,
+              16),
             sealedAtMm: height,
             volumeMm3: part.volume(),
             geometry: CadAirAbove(height, key),
@@ -293,44 +284,40 @@ class CastingFillAnalysis {
             grossUpliftN: displaced * settings.densityKgM3 * settings.gravityMps2 * 1e-9
           });
         }
-        levels.push({heightMm: height, mixVolumeMm3: volume, mixMassKg: volume * settings.densityKgM3 * 1e-9,
+        levels.push({
+          heightMm: height,
+          mixVolumeMm3: volume,
+          mixMassKg: volume * settings.densityKgM3 * 1e-9,
           timeSeconds: settings.pourRateMm3PerSecond == null ? null : volume / settings.pourRateMm3PerSecond,
-          maximumHeadPa : Math.max(
-            0,
-            height - floor
-          ) * settings.densityKgM3 * settings.gravityMps2 * 0.001, panelHeads : [for (panel in panels) {
-          id:panel.id, headPa:Math.max(0, height - panel.bottomMm) * settings.densityKgM3 * settings.gravityMps2 * 0.001
-        }
-        ], cores:cores});
+          maximumHeadPa: Math.max(0,
+            height - floor) * settings.densityKgM3 * settings.gravityMps2 * 0.001,
+          panelHeads: [for (panel in panels) {
+            id: panel.id,
+            headPa: Math.max(0, height - panel.bottomMm) * settings.densityKgM3 * settings.gravityMps2 * 0.001
+          }],
+          cores: cores
+        });
       }
-      var checks:Array<ToolingValidation> = [FillAnalysis.check(
-        "process.fill.geometry",
+      var checks:Array<ToolingValidation> = [FillAnalysis.check("process.fill.geometry",
         [sourceId],
         Pass,
         "Exact BREP sections and connected solids at critical levels; no box approximation.",
-        [settings.sourceFingerprint]
-      )];
-      if (pockets.length == 0) checks.push(FillAnalysis.check(
-        "process.fill.connected-air",
+        [settings.sourceFingerprint])];
+      if (pockets.length == 0) checks.push(FillAnalysis.check("process.fill.connected-air",
         [sourceId],
         Pass,
         "Every air component reaches the open fill plane at every critical height.",
-        [settings.sourceFingerprint]
-      ));
-      for (pocket in pockets) checks.push(FillAnalysis.check(
-        "process.fill.trap." + pocket.id,
+        [settings.sourceFingerprint]));
+      for (pocket in pockets) checks.push(FillAnalysis.check("process.fill.trap." + pocket.id,
         pocket.sourceIds,
         Fail,
         "Air pocket closes at Z=" + pocket.sealedAtMm + " mm; limiting trapped volume=" + pocket.volumeMm3 + " mm3.",
-        [settings.sourceFingerprint]
-      ));
-      if (settings.maximumAirEscapeWidthMm == null) checks.push(FillAnalysis.check(
-        "process.fill.air-escape-width",
+        [settings.sourceFingerprint]));
+      if (settings.maximumAirEscapeWidthMm == null) checks.push(FillAnalysis.check("process.fill.air-escape-width",
         [sourceId],
         Pending,
         "No recipe air-escape-width limit declared.",
-        []
-      ));
+        []));
       else {
         var widthLimit:Float = cast settings.maximumAirEscapeWidthMm;
         try {
@@ -341,13 +328,11 @@ class CastingFillAnalysis {
             for (id in ids) if (offending.indexOf(id) < 0) offending.push(id);
           }
           offending.sort(Reflect.compare);
-          checks.push(FillAnalysis.check(
-            "process.fill.air-escape-width",
+          checks.push(FillAnalysis.check("process.fill.air-escape-width",
             offending.length == 0 ? [sourceId] : offending,
             offending.length == 0 ? Pass : Fail,
             "Conservative projected ceiling widths compared with the declared limit after same-domain face merging; non-axial curved patches use their full projection.",
-            [settings.processFingerprint]
-          ));
+            [settings.processFingerprint]));
         } catch (error:Dynamic) {
           var message = Std.string(error);
           if (!StringTools.startsWith(message, "Unsupported fill ceiling surface:")) throw error;

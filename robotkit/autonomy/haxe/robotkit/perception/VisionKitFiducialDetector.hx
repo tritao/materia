@@ -33,13 +33,10 @@ class VisionKitFiducialDetector implements FiducialDetector {
     var view = new ImageView(image.width, image.height, image.width * 3, 1, image.bytes());
     return [for (marker in detector.detect(view, calibration.model, markerSizeMetres)) {
       var p = marker.camera_T_marker;
-      FiducialMarkerObservation.fromPose3(
-        marker.id,
+      FiducialMarkerObservation.fromPose3(marker.id,
         new Pose3(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw),
-        marker.confidence
-      );
-    }
-    ];
+        marker.confidence);
+    }];
   }
 
   public function dispose():Void {

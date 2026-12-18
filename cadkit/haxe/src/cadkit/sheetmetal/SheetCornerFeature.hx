@@ -16,16 +16,14 @@ class SheetCornerFeature extends SheetFeature {
   public final gap:Parameter;
   public final overlap:Parameter;
   public final reliefSize:Parameter;
-  public function new(
-    source:SheetFeature,
-    first:SheetCornerEdge,
-    second:SheetCornerEdge,
-    join:CornerJoin,
-    gapValue:Float,
-    overlapValue:Float,
-    relief:CornerRelief,
-    reliefSizeValue:Float
-  ) {
+  public function new(source:SheetFeature,
+      first:SheetCornerEdge,
+      second:SheetCornerEdge,
+      join:CornerJoin,
+      gapValue:Float,
+      overlapValue:Float,
+      relief:CornerRelief,
+      reliefSizeValue:Float) {
     super();
     this.source = source;
     this.first = first;
@@ -34,15 +32,13 @@ class SheetCornerFeature extends SheetFeature {
     this.relief = relief;
     gap = new Parameter(this, "sheet.corner.gap", gapValue, -1e300, false, 1e300, ParameterKind.Length);
     overlap = new Parameter(this, "sheet.corner.overlap", overlapValue, -1e300, false, 1e300, ParameterKind.Length);
-    reliefSize = new Parameter(
-      this,
+    reliefSize = new Parameter(this,
       "sheet.corner.relief-size",
       reliefSizeValue,
       -1e300,
       false,
       1e300,
-      ParameterKind.Length
-    );
+      ParameterKind.Length);
   }
   override public function identityLedger():SheetIdentityLedger {
     return source.identityLedger();
@@ -57,8 +53,7 @@ class SheetCornerFeature extends SheetFeature {
     return "sheet-corner";
   }
   override public function buildSheet(context:EvaluationContext):Sheet {
-    return SheetCorner.apply(
-      source.sheetForEvaluation(context),
+    return SheetCorner.apply(source.sheetForEvaluation(context),
       first,
       second,
       join,
@@ -66,7 +61,6 @@ class SheetCornerFeature extends SheetFeature {
       overlap.value,
       relief,
       reliefSize.value,
-      "feature:" + id.toInt() + ":corner"
-    );
+      "feature:" + id.toInt() + ":corner");
   }
 }

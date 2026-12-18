@@ -14,7 +14,16 @@ package gearkit;
 class DoubleCircularArc implements ToothForm {
   /** Liu 2025 Table 2 optimum (m 0.5), with c2 and e2 un-swapped (Table 2 lists them the wrong way round). */
   public static final LIU_MODULE = 0.5;
-  public static final LIU = [0.68517449, 0.33183981, 0.15535155, 0.78482551, 0.32994565, 0.13439061, 0.29316387, 0.35425825];
+  public static final LIU = [
+    0.68517449,
+    0.33183981,
+    0.15535155,
+    0.78482551,
+    0.32994565,
+    0.13439061,
+    0.29316387,
+    0.35425825
+  ];
 
   public final referenceModule:Float;
   public final r1:Float;
@@ -44,8 +53,10 @@ class DoubleCircularArc implements ToothForm {
   /** Longitudinal (y) length of the tangent BC. */
   public final h1:Float;
 
-  public function new(referenceModule:Float, r1:Float, c1:Float, e1:Float, r2:Float, c2:Float, e2:Float, ha:Float, hf:Float) {
-    for (v in [referenceModule, r1, c1, e1, r2, c2, e2, ha, hf]) if (!Math.isFinite(v)) throw "double-circular-arc parameters must be finite";
+  public function new(referenceModule:Float, r1:Float, c1:Float, e1:Float, r2:Float, c2:Float, e2:Float, ha:Float,
+      hf:Float) {
+    for (v in [referenceModule, r1, c1, e1, r2, c2, e2, ha, hf]) if (!Math.isFinite(v))
+      throw "double-circular-arc parameters must be finite";
     if (referenceModule <= 0) throw "double-circular-arc module must be positive";
     if (r1 <= 0) throw "double-circular-arc parameter r1 must be positive";
     if (r2 <= 0) throw "double-circular-arc parameter r2 must be positive";
@@ -65,12 +76,15 @@ class DoubleCircularArc implements ToothForm {
     o2x = referenceModule * Math.PI / 2 + c2;
     o2y = e2;
     var sa = (ha + e1) / r1, sd = (e2 + hf) / r2;
-    if (sa >= 1) throw 'double-circular-arc parameter ha: addendum line is above the convex arc (ha + e1 = ${ha + e1} must be below r1 = $r1)';
-    if (sd >= 1) throw 'double-circular-arc parameter hf: dedendum line is below the concave arc (e2 + hf = ${e2 + hf} must be below r2 = $r2)';
+    if (sa >= 1)
+      throw 'double-circular-arc parameter ha: addendum line is above the convex arc (ha + e1 = ${ha + e1} must be below r1 = $r1)';
+    if (sd >= 1)
+      throw 'double-circular-arc parameter hf: dedendum line is below the concave arc (e2 + hf = ${e2 + hf} must be below r2 = $r2)';
     alpha = Math.asin(sa);
     beta = Math.asin(sd);
     var gx = o2x - o1x, gy = o2y - o1y, d = Math.sqrt(gx * gx + gy * gy);
-    if (d <= r1 + r2) throw 'double-circular-arc parameters r1, r2, c1, c2, e1, e2: the arcs overlap (centre distance $d <= r1 + r2 = ${r1 + r2}), no common internal tangent exists';
+    if (d <= r1 + r2)
+      throw 'double-circular-arc parameters r1, r2, c1, c2, e1, e2: the arcs overlap (centre distance $d <= r1 + r2 = ${r1 + r2}), no common internal tangent exists';
     // Internal tangent. With n the outward normal at B, (O2 - O1).n = r1 + r2, so n is the direction of
     // O1->O2 turned by +-acos((r1+r2)/d). n = (cos delta, sin delta); the tangent line runs (sin delta, -cos delta).
     // Only the +eps root has B above C (checked below); the -eps root is the crossing tangent.
@@ -81,20 +95,27 @@ class DoubleCircularArc implements ToothForm {
     cx = o2x - r2 * nx;
     cy = o2y - r2 * ny;
     h1 = by - cy;
-    if (h1 <= 0) throw 'double-circular-arc parameters r1, r2, e1, e2: tangent BC does not run downward from B to C (h1 = $h1)';
-    if (delta <= 0 || delta >= Math.PI / 2) throw 'double-circular-arc parameters: tangent inclination delta = $delta rad is outside (0, pi/2)';
-    if (ha <= by) throw 'double-circular-arc parameter ha: addendum $ha does not reach above B (y = $by); the convex arc has no length';
-    if (-hf >= cy) throw 'double-circular-arc parameter hf: dedendum $hf does not reach below C (y = $cy); the concave arc has no length';
+    if (h1 <= 0)
+      throw 'double-circular-arc parameters r1, r2, e1, e2: tangent BC does not run downward from B to C (h1 = $h1)';
+    if (delta <= 0 || delta >= Math.PI / 2)
+      throw 'double-circular-arc parameters: tangent inclination delta = $delta rad is outside (0, pi/2)';
+    if (ha <= by)
+      throw 'double-circular-arc parameter ha: addendum $ha does not reach above B (y = $by); the convex arc has no length';
+    if (-hf >= cy)
+      throw 'double-circular-arc parameter hf: dedendum $hf does not reach below C (y = $cy); the concave arc has no length';
     ax = o1x + r1 * Math.cos(alpha);
     dx = o2x - r2 * Math.cos(beta);
-    if (ax <= 0) throw 'double-circular-arc parameters c1, r1, e1, ha: the tooth is pointed or inverted at A (half thickness $ax)';
-    if (dx >= referenceModule * Math.PI / 2) throw 'double-circular-arc parameters c2, r2, e2, hf: point D (x = $dx) reaches the middle of the tooth space ${referenceModule * Math.PI / 2}; teeth overlap';
+    if (ax <= 0)
+      throw 'double-circular-arc parameters c1, r1, e1, ha: the tooth is pointed or inverted at A (half thickness $ax)';
+    if (dx >= referenceModule * Math.PI / 2)
+      throw 'double-circular-arc parameters c2, r2, e2, hf: point D (x = $dx) reaches the middle of the tooth space ${referenceModule * Math.PI / 2}; teeth overlap';
   }
 
   /** The Liu 2025 optimum scaled by `module / 0.5`; every length scales, the shape does not change. */
   public static function liu(module:Float):DoubleCircularArc {
     var k = module / LIU_MODULE, p = LIU;
-    return new DoubleCircularArc(module, p[0] * k, p[1] * k, p[2] * k, p[3] * k, p[4] * k, p[5] * k, p[6] * k, p[7] * k);
+    return new DoubleCircularArc(module, p[0] * k, p[1] * k, p[2] * k, p[3] * k, p[4] * k, p[5] * k, p[6] * k,
+      p[7] * k);
   }
 
   public function name():String return "double-circular-arc";
@@ -104,7 +125,8 @@ class DoubleCircularArc implements ToothForm {
   public function pitchToothThickness(spec:GearSpec):Float return 2 * xAt(0);
 
   public function validate(spec:GearSpec):Void {
-    if (Math.abs(spec.module - referenceModule) > 1e-12 * referenceModule) throw 'double-circular-arc parameters are for module $referenceModule, not ${spec.module}; scale them (DoubleCircularArc.liu)';
+    if (Math.abs(spec.module - referenceModule) > 1e-12 * referenceModule)
+      throw 'double-circular-arc parameters are for module $referenceModule, not ${spec.module}; scale them (DoubleCircularArc.liu)';
     if (spec.internal) throw "double-circular-arc is a flexspline (external) form; internal gears are not supported";
     if (spec.profileShift != 0) throw "double-circular-arc has no profile shift; profile shift must be 0";
   }
@@ -113,7 +135,8 @@ class DoubleCircularArc implements ToothForm {
 
   /** Height of C and B (y), the segment boundaries: arc 2 below `cy`, tangent between, arc 1 above `by`. */
   function checkY(y:Float):Void {
-    if (!Math.isFinite(y) || y < -hf - 1e-12 || y > ha + 1e-12) throw "flank height is outside the dedendum..addendum range";
+    if (!Math.isFinite(y) || y < -hf - 1e-12
+      || y > ha + 1e-12) throw "flank height is outside the dedendum..addendum range";
   }
 
   /** Right-flank x at height y (from the pitch line), dedendum to addendum. */

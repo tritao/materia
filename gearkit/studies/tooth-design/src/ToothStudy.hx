@@ -20,13 +20,14 @@ import gearkit.ToothProfile;
 class ToothStudy {
   static final DEG = Math.PI / 180;
 
-  static function d2Scaled(kappa:Float):StrainWaveInput return new StrainWaveInput(
-    "D2s", "double-circular-arc", 0.3, 200, 202, kappa, "cosine");
+  static function d2Scaled(kappa:Float):StrainWaveInput return new StrainWaveInput("D2s", "double-circular-arc", 0.3,
+    200, 202, kappa, "cosine");
 
-  static function d3(kappa:Float):StrainWaveInput return new StrainWaveInput("D3", "involute", 0.3, 200, 202, kappa, "cosine", 30 * DEG);
+  static function d3(kappa:Float):StrainWaveInput return new StrainWaveInput("D3", "involute", 0.3, 200, 202, kappa,
+    "cosine", 30 * DEG);
 
   /** Largest cutter tip radius (mm) for which the profile still has a cutter land, by bisection on whether the profile builds. */
-  static function maxCutterTipRadius(make:Float -> ToothProfile, module:Float):Float {
+  static function maxCutterTipRadius(make:Float->ToothProfile, module:Float):Float {
     var lo = 0.0, hi = 0.99 * module;
     for (_ in 0...40) {
       var mid = (lo + hi) / 2, ok = true;
@@ -119,7 +120,10 @@ class ToothStudy {
   }
 
   static function rackReport(label:String, spec:GearSpec):Void {
-    var m = spec.module, rack = ConjugateRack.of(spec.profile(), 256), fl = rack.flankSamples(), corner = rack.cornerSamples();
+    var m = spec.module,
+      rack = ConjugateRack.of(spec.profile(), 256),
+      fl = rack.flankSamples(),
+      corner = rack.cornerSamples();
     var yLo = fl[0].y, yHi = fl[fl.length - 1].y;
     var slope20 = -Math.tan(20 * DEG), best = bestSlope(fl);
     // Flank angle (from the tooth axis) at the ends and at the pitch datum.
@@ -144,7 +148,8 @@ class ToothStudy {
     rackReport("D1 20deg corner 0.38m", d1);
     rackReport("D3 30deg corner 0.10m", d3);
     rackReport("D2s DCA root fillet 0.38m", d2);
-    var maxFillet = maxCutterTipRadius(r -> new GearSpec(m, 200, 8, DoubleCircularArc.liu(m), false, 0, r).profile(), m);
+    var maxFillet = maxCutterTipRadius(r -> new GearSpec(m, 200, 8, DoubleCircularArc.liu(m), false, 0, r).profile(),
+      m);
     Sys.println('  D2s largest circular root fillet that fits: ${f(maxFillet)} mm (${f(maxFillet / m)} m); D1 trochoid 0.472 m, D3 0.110 m (same test)');
     for (rf in [0.1, 0.2, 0.38, 0.6, 0.7]) {
       var spec = new GearSpec(m, 200, 8, DoubleCircularArc.liu(m), false, 0, rf * m);
@@ -174,7 +179,8 @@ class ToothStudy {
   static function camStudy():Void {
     var deg = DEG;
     for (base in ["D1", "D2s"]) for (cam in ["cosine", "ellipse", "four-roller", "resal"]) {
-      var input = base == "D1" ? new StrainWaveInput("D1", "involute", 0.3, 200, 202, 1.0, cam, 20 * deg) : new StrainWaveInput("D2s", "double-circular-arc", 0.3, 200, 202, 1.0, cam);
+      var input = base == "D1" ? new StrainWaveInput("D1", "involute", 0.3, 200, 202, 1.0, cam,
+        20 * deg) : new StrainWaveInput("D2s", "double-circular-arc", 0.3, 200, 202, 1.0, cam);
       var pair = new StrainWavePair(input);
       var r = MeshingAnalysis.run(pair, 0.005, 24), r20 = MeshingAnalysis.run(pair, 0.02, 24);
       var worstW = 0.0, worstDw = 0.0, ref = new gearkit.CosineCam(input.w0());
@@ -239,15 +245,18 @@ class ToothStudy {
         : new StrainWaveInput("D2s", "double-circular-arc", 0.3, 200, 202, kappa, "cosine");
       for (kd in [0.9, 1.0, 1.1, 1.2]) {
         var spline:Null<CircularSpline> = null;
-        try spline = CircularSpline.derived('$base kd $kd', new StrainWavePair(make(kd))) catch (e:Dynamic) Sys.println('  SWEEP $base kd $kd: not derivable: ${Std.string(e)}');
+        try spline = CircularSpline.derived('$base kd $kd', new StrainWavePair(make(kd))) catch (e:Dynamic)
+          Sys.println('  SWEEP $base kd $kd: not derivable: ${Std.string(e)}');
         if (spline == null) continue;
         for (dk in [0.1, 0.05, 0.0]) for (amp in [-0.002, 0.0, 0.002]) {
-          try sweepRow('$base kd $kd', spline, make(kd - dk), amp, samples) catch (e:Dynamic) Sys.println('  SWEEP $base kd $kd flexK ${kd - dk}: ${Std.string(e)}');
+          try sweepRow('$base kd $kd', spline, make(kd - dk), amp,
+            samples) catch (e:Dynamic) Sys.println('  SWEEP $base kd $kd flexK ${kd - dk}: ${Std.string(e)}');
         }
       }
     }
     var nominal = CircularSpline.involute("nominal involute 202", 0.3, 202, 20 * deg);
-    for (k in [0.9, 1.0, 1.1]) for (amp in [-0.002, 0.0, 0.002]) sweepRow("nominal", nominal, new StrainWaveInput("D1", "involute", 0.3, 200, 202, k, "cosine", 20 * deg), amp, samples);
+    for (k in [0.9, 1.0, 1.1]) for (amp in [-0.002, 0.0, 0.002]) sweepRow("nominal", nominal,
+      new StrainWaveInput("D1", "involute", 0.3, 200, 202, k, "cosine", 20 * deg), amp, samples);
   }
 
   public static function main():Void {
@@ -274,10 +283,22 @@ class ToothStudy {
     Sys.println('  largest hob corner radius that leaves a cutter land (m 0.3, Z 200, full depth): 20 deg ${f(max20)} mm (${f(max20 / m)} m), 30 deg ${f(max30)} mm (${f(max30 / m)} m)');
     var rho30 = 0.9 * max30;
     var cases:Array<{label:String, input:StrainWaveInput, rho:Null<Float>}> = [];
-    for (k in [0.8, 1.0, 1.1, 1.2]) cases.push({label: "D1 20deg rho 0.38m", input: new StrainWaveInput("D1", "involute", m, 200, 202, k, "cosine", 20 * deg), rho: null});
-    for (k in [0.8, 0.9, 1.0, 1.1, 1.2]) cases.push({label: 'D3 30deg rho ${f(rho30 / m, 2)}m', input: d3(k), rho: rho30});
+    for (k in [0.8, 1.0, 1.1, 1.2]) cases.push({
+      label: "D1 20deg rho 0.38m",
+      input: new StrainWaveInput("D1", "involute", m, 200, 202, k, "cosine", 20 * deg),
+      rho: null
+    });
+    for (k in [0.8, 0.9, 1.0, 1.1, 1.2]) cases.push({
+      label: 'D3 30deg rho ${f(rho30 / m, 2)}m',
+      input: d3(k),
+      rho: rho30
+    });
     // Same hob corner radius on both angles, so the angle is the only difference.
-    for (k in [1.0, 1.1]) cases.push({label: 'D1 20deg rho ${f(rho30 / m, 2)}m', input: new StrainWaveInput("D1", "involute", m, 200, 202, k, "cosine", 20 * deg), rho: rho30});
+    for (k in [1.0, 1.1]) cases.push({
+      label: 'D1 20deg rho ${f(rho30 / m, 2)}m',
+      input: new StrainWaveInput("D1", "involute", m, 200, 202, k, "cosine", 20 * deg),
+      rho: rho30
+    });
     // The default 0.38 m hob corner radius (the reference hob's) cannot cut 30 deg at full depth.
     try {
       new StrainWavePair(d3(1.0));
@@ -287,7 +308,11 @@ class ToothStudy {
     }
     // D2, double-circular-arc (Liu 2025 optimum). "D2s" is the shape scaled to m 0.3 / 200 teeth; "D2" is the unscaled paper case.
     for (k in [0.8, 1.0, 1.1, 1.2]) cases.push({label: "D2s DCA rho 0.38m", input: d2Scaled(k), rho: null});
-    for (k in [0.8, 1.0, 1.2]) cases.push({label: "D2 DCA(paper m 0.5) rho 0.38m", input: new StrainWaveInput("D2", "double-circular-arc", 0.5, 100, 102, k, "cosine"), rho: null});
+    for (k in [0.8, 1.0, 1.2]) cases.push({
+      label: "D2 DCA(paper m 0.5) rho 0.38m",
+      input: new StrainWaveInput("D2", "double-circular-arc", 0.5, 100, 102, k, "cosine"),
+      rho: null
+    });
     hobStudy();
     camStudy();
     fixedStudy();

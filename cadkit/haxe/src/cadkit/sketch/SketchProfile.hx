@@ -27,13 +27,11 @@ private class ProfileBoundary {
   public var parent:Int;
   public var depth:Int;
 
-  public function new(
-    segments:Null<Array<ProfileSegment>>,
-    circle:Null<SketchEntity>,
-    polyline:Array<Array<Float>>,
-    area:Float,
-    entityIds:Array<String>
-  ) {
+  public function new(segments:Null<Array<ProfileSegment>>,
+      circle:Null<SketchEntity>,
+      polyline:Array<Array<Float>>,
+      area:Float,
+      entityIds:Array<String>) {
     this.segments = segments;
     this.circle = circle;
     this.polyline = polyline;
@@ -68,18 +66,14 @@ class SketchProfile {
       } else if (entity.kind == "arc") {
         var center = canonical.point(entity.first);
         var radius = canonical.radius(entity.id);
-        segments.push(new ProfileSegment(
-          entity,
+        segments.push(new ProfileSegment(entity,
           arcPoint(center, radius, entity.startAngle),
-          arcPoint(center, radius, entity.endAngle)
-        ));
+          arcPoint(center, radius, entity.endAngle)));
       }
     }
-    if (segments.length == 0 && circles.length == 0) throw new ProfileError(
-      "empty",
+    if (segments.length == 0 && circles.length == 0) throw new ProfileError("empty",
       [],
-      "sketch has no profile geometry"
-    );
+      "sketch has no profile geometry");
 
     var boundaries:Array<ProfileBoundary> = [];
     for (loop in connectedLoops(segments, tolerance)) boundaries.push(loopBoundary(loop, canonical, tolerance));
@@ -91,10 +85,8 @@ class SketchProfile {
       if (boundaries[index].depth % 2 != 0) continue;
       var holes:Array<Array<ProfileCurve>> = [];
       for (candidate in 0...boundaries.length) if (boundaries[candidate].parent == index
-        && boundaries[candidate].depth % 2 == 1) holes.push(curveData(
-          boundaries[candidate],
-          canonical
-        ));
+        && boundaries[candidate].depth % 2 == 1) holes.push(curveData(boundaries[candidate],
+        canonical));
       var ids = boundaries[index].entityIds.copy();
       ids.sort(Reflect.compare);
       regions.push(new ProfileRegion("r." + ids.join("+"), curveData(boundaries[index], canonical), holes));
@@ -118,15 +110,13 @@ class SketchProfile {
       if (entity.kind == "line") result.push(new ProfileCurve(entity.id, start, end));
       else {
         var center = solved.point(entity.first);
-        result.push(new ProfileCurve(
-          entity.id,
+        result.push(new ProfileCurve(entity.id,
           start,
           end,
           new Vector(center[0], center[1]),
           solved.radius(entity.id),
           segment.reversed ? entity.endAngle : entity.startAngle,
-          segment.reversed ? -arcDelta(entity) : arcDelta(entity)
-        ));
+          segment.reversed ? -arcDelta(entity) : arcDelta(entity)));
       }
     }
     return result;
@@ -139,15 +129,13 @@ class SketchProfile {
       coordinates.set(point.id, [value[0] * factor, value[1] * factor]);
     }
     var radii:Map<String, Float> = new Map();
-    for (entity in authored.entities()) if (entity.kind == "circle" || entity.kind == "arc") radii.set(
-      entity.id,
-      solved.radius(entity.id) * factor
-    );
+    for (entity in authored.entities()) if (entity.kind == "circle" || entity.kind == "arc") radii.set(entity.id,
+      solved.radius(entity.id) * factor);
     return new SolvedSketch(coordinates, radii, solved.diagnostic);
   }
 
   private static function loopBoundary(loop:Array<ProfileSegment>,
-    solved:SolvedSketch, tolerance:Float):ProfileBoundary {
+      solved:SolvedSketch, tolerance:Float):ProfileBoundary {
     var polyline:Array<Array<Float>> = [];
     var signedArea = 0.0;
     for (segment in loop) {
@@ -166,11 +154,9 @@ class SketchProfile {
         delta = -delta;
       }
       var steps = arcSteps(radius, Math.abs(delta), tolerance);
-      for (index in 0...steps) appendPoint(
-        polyline,
+      for (index in 0...steps) appendPoint(polyline,
         arcPoint(center, radius, startAngle + delta * index / steps),
-        tolerance
-      );
+        tolerance);
       signedArea += (center[0] * (segment.end[1]
         - segment.start[1]) - center[1] * (segment.end[0] - segment.start[0]) + radius * radius * delta) / 2;
     }
@@ -213,11 +199,9 @@ class SketchProfile {
         depth++;
         parent = boundaries[parent].parent;
         guard++;
-        if (guard > boundaries.length) throw new ProfileError(
-          "ambiguous",
+        if (guard > boundaries.length) throw new ProfileError("ambiguous",
           boundaries[index].entityIds,
-          "cyclic profile nesting"
-        );
+          "cyclic profile nesting");
       }
       boundaries[index].depth = depth;
     }
@@ -227,11 +211,9 @@ class SketchProfile {
     for (first in 0...boundaries.length) {
       for (second in (first + 1)...boundaries.length) {
         if (polylinesIntersect(boundaries[first].polyline,
-          boundaries[second].polyline, tolerance)) throw new ProfileError(
-            "overlapping",
-            boundaries[first].entityIds.concat(boundaries[second].entityIds),
-            "profile boundaries overlap or touch"
-          );
+          boundaries[second].polyline, tolerance)) throw new ProfileError("overlapping",
+          boundaries[first].entityIds.concat(boundaries[second].entityIds),
+          "profile boundaries overlap or touch");
       }
     }
   }
@@ -265,16 +247,12 @@ class SketchProfile {
             count++;
           }
         }
-        if (count == 0) throw new ProfileError(
-          "open",
+        if (count == 0) throw new ProfileError("open",
           ids(loop),
-          "open boundary near entity " + segments[current].entity.id
-        );
-        if (count > 1) throw new ProfileError(
-          "branching",
+          "open boundary near entity " + segments[current].entity.id);
+        if (count > 1) throw new ProfileError("branching",
           ids(loop),
-          "branching boundary near entity " + segments[current].entity.id
-        );
+          "branching boundary near entity " + segments[current].entity.id);
         current = found;
         if (reversed) {
           var old = segments[current];
@@ -288,40 +266,35 @@ class SketchProfile {
   }
 
   private static function rejectSelfIntersection(polyline:Array<Array<Float>>,
-    entityIds:Array<String>, tolerance:Float):Void {
+      entityIds:Array<String>, tolerance:Float):Void {
     var count = polyline.length - 1;
     for (first in 0...count) {
       for (second in (first + 1)...count) {
         if (second == first + 1 || (first == 0 && second == count - 1)) continue;
         if (segmentsIntersect(polyline[first],
-          polyline[first + 1], polyline[second], polyline[second + 1], tolerance)) throw new ProfileError(
-            "self-intersecting",
+          polyline[first + 1], polyline[second], polyline[second + 1], tolerance))
+          throw new ProfileError("self-intersecting",
             entityIds,
-            "self-intersecting profile boundary"
-          );
+            "self-intersecting profile boundary");
       }
     }
   }
 
   private static function polylinesIntersect(first:Array<Array<Float>>,
-    second:Array<Array<Float>>, tolerance:Float):Bool {
-    for (a in 0...(first.length - 1)) for (b in 0...(second.length - 1)) if (segmentsIntersect(
-      first[a],
+      second:Array<Array<Float>>, tolerance:Float):Bool {
+    for (a in 0...(first.length - 1)) for (b in 0...(second.length - 1)) if (segmentsIntersect(first[a],
       first[a + 1],
       second[b],
       second[b + 1],
-      tolerance
-    )) return true;
+      tolerance)) return true;
     return false;
   }
 
-  private static function segmentsIntersect(
-    a:Array<Float>,
-    b:Array<Float>,
-    c:Array<Float>,
-    d:Array<Float>,
-    tolerance:Float
-  ):Bool {
+  private static function segmentsIntersect(a:Array<Float>,
+      b:Array<Float>,
+      c:Array<Float>,
+      d:Array<Float>,
+      tolerance:Float):Bool {
     // Most pairs in a discretized profile are spatially separate. Reject those
     // before building vectors or doing the more expensive intersection math.
     // The normalized crossing tolerance can extend a segment by tolerance *
@@ -331,42 +304,25 @@ class SketchProfile {
     var abY = b[1] - a[1];
     var cdX = d[0] - c[0];
     var cdY = d[1] - c[1];
-    var padding = Math.max(
-      tolerance,
-      tolerance * Math.max(Math.max(Math.abs(abX), Math.abs(abY)), Math.max(Math.abs(cdX), Math.abs(cdY)))
-    );
-    if (Math.max(a[0], b[0]) + padding < Math.min(c[0], d[0]) - padding || Math.max(c[0], d[0]) + padding < Math.min(
-      a[0],
-      b[0]
-    ) - padding || Math.max(
-      a[1],
-      b[1]
-    ) + padding < Math.min(
-      c[1],
-      d[1]
-    ) - padding || Math.max(
-      c[1],
-      d[1]
-    ) + padding < Math.min(
-      a[1],
-      b[1]
-    ) - padding) return false;
+    var padding = Math.max(tolerance,
+      tolerance * Math.max(Math.max(Math.abs(abX), Math.abs(abY)), Math.max(Math.abs(cdX), Math.abs(cdY))));
+    if (Math.max(a[0], b[0]) + padding < Math.min(c[0], d[0]) - padding
+      || Math.max(c[0], d[0]) + padding < Math.min(a[0],
+      b[0]) - padding || Math.max(a[1],
+      b[1]) + padding < Math.min(c[1],
+      d[1]) - padding || Math.max(c[1],
+      d[1]) + padding < Math.min(a[1],
+      b[1]) - padding) return false;
     var ab = [b[0] - a[0], b[1] - a[1]];
     var cd = [d[0] - c[0], d[1] - c[1]];
     var denominator = cross(ab, cd);
-    if (Math.abs(denominator) <= tolerance) return pointSegmentDistance(a, c, d) <= tolerance || pointSegmentDistance(
-      b,
+    if (Math.abs(denominator) <= tolerance) return pointSegmentDistance(a, c, d) <= tolerance || pointSegmentDistance(b,
       c,
-      d
-    ) <= tolerance || pointSegmentDistance(
-      c,
+      d) <= tolerance || pointSegmentDistance(c,
       a,
-      b
-    ) <= tolerance || pointSegmentDistance(
-      d,
+      b) <= tolerance || pointSegmentDistance(d,
       a,
-      b
-    ) <= tolerance;
+      b) <= tolerance;
     var ac = [c[0] - a[0], c[1] - a[1]];
     var u = cross(ac, cd) / denominator;
     var v = cross(ac, ab) / denominator;
@@ -421,10 +377,8 @@ class SketchProfile {
       var value = solved.point(point.id);
       scale = Math.max(scale, Math.max(Math.abs(value[0]), Math.abs(value[1])));
     }
-    for (entity in authored.entities()) if (entity.kind == "circle" || entity.kind == "arc") scale = Math.max(
-      scale,
-      solved.radius(entity.id)
-    );
+    for (entity in authored.entities()) if (entity.kind == "circle" || entity.kind == "arc") scale = Math.max(scale,
+      solved.radius(entity.id));
     return scale;
   }
 

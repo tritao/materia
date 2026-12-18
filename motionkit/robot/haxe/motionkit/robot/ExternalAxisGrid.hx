@@ -12,18 +12,14 @@ class ExternalAxisGrid {
   static function withinLimits(value:Float, joint:Int, limits:robotkit.model.JointLimits):Float {
     if (limits.lower >= limits.upper) return value;
     if (Math.isFinite(limits.lower) && value < limits.lower) {
-      var tolerance = Math.max(
-        STOP_ROUNDOFF_ABSOLUTE,
-        1e-12 * Math.max(1.0, Math.max(Math.abs(value), Math.abs(limits.lower)))
-      );
+      var tolerance = Math.max(STOP_ROUNDOFF_ABSOLUTE,
+        1e-12 * Math.max(1.0, Math.max(Math.abs(value), Math.abs(limits.lower))));
       if (limits.lower - value <= tolerance) return limits.lower;
       throw 'External joint $joint value $value is below planning limit ${limits.lower}';
     }
     if (Math.isFinite(limits.upper) && value > limits.upper) {
-      var tolerance = Math.max(
-        STOP_ROUNDOFF_ABSOLUTE,
-        1e-12 * Math.max(1.0, Math.max(Math.abs(value), Math.abs(limits.upper)))
-      );
+      var tolerance = Math.max(STOP_ROUNDOFF_ABSOLUTE,
+        1e-12 * Math.max(1.0, Math.max(Math.abs(value), Math.abs(limits.upper))));
       if (value - limits.upper <= tolerance) return limits.upper;
       throw 'External joint $joint value $value is above planning limit ${limits.upper}';
     }
@@ -43,7 +39,7 @@ class ExternalAxisGrid {
   }
 
   public static function describe(group:KinematicGroup,
-    seed:Array<Float>, ranges:Array<ExternalAxisRange>):mk_external_lattice {
+      seed:Array<Float>, ranges:Array<ExternalAxisRange>):mk_external_lattice {
     if (group == null || seed == null || seed.length != group.group.count()
       || ranges == null) throw "External grid requires a group, complete seed and ranges";
     var planningSeed = normalizeSeed(group, seed);
@@ -77,7 +73,7 @@ class ExternalAxisGrid {
     return native;
   }
   public static function sample(group:KinematicGroup,
-    seed:Array<Float>, ranges:Array<ExternalAxisRange>):Array<ExternalCell> {
+      seed:Array<Float>, ranges:Array<ExternalAxisRange>):Array<ExternalCell> {
     var planningSeed = normalizeSeed(group, seed);
     var native = describe(group, planningSeed, ranges);
     var indices = [for (i in 0...group.group.count()) if (group.external[i]) i];
@@ -87,12 +83,9 @@ class ExternalAxisGrid {
     if (result.status != TrajectoryCoreConstants.MK_OK) throw 'External grid sampling failed: ${result.status}';
     return [for (i in 0...result.out_count) {
       var cell = result.out_cells[i];
-      new ExternalCell(
-        [for (j in 0...seed.length) cell.get_joints(j)],
-        [for (j in 0...indices.length) cell.get_coordinates(j)]
-      );
-    }
-    ];
+      new ExternalCell([for (j in 0...seed.length) cell.get_joints(j)],
+        [for (j in 0...indices.length) cell.get_coordinates(j)]);
+    }];
   }
 }
 class ExternalAxisRange {

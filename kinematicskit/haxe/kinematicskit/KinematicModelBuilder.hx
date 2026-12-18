@@ -17,8 +17,7 @@ class KinematicModelBuilder {
   final frameIndexById = new Map<String, Int>();
   final closureIndexById = new Map<String, Int>();
 
-  public function new() {
-  }
+  public function new() {}
 
   public function addBody(id:String):Int {
     requireId(id, "Kinematic body");
@@ -40,19 +39,17 @@ class KinematicModelBuilder {
    * `axis` is expressed in the joint frame and normalized here. Limits default
    * to unbounded; `continuous` marks a revolute joint whose value may wrap.
    */
-  public function addJoint(
-    id:String,
-    kind:JointKind,
-    parent:Int,
-    child:Int,
-    parentTJoint:Transform,
-    jointTChild:Transform,
-    ?axis:Vector3,
-    ?lower:Float,
-    ?upper:Float,
-    ?defaultValue:Float = 0.0,
-    ?continuous:Bool = false
-  ):Int {
+  public function addJoint(id:String,
+      kind:JointKind,
+      parent:Int,
+      child:Int,
+      parentTJoint:Transform,
+      jointTChild:Transform,
+      ?axis:Vector3,
+      ?lower:Float,
+      ?upper:Float,
+      ?defaultValue:Float = 0.0,
+      ?continuous:Bool = false):Int {
     requireId(id, "Kinematic joint");
     if (jointIndexById.exists(id)) throw 'Kinematic joint "$id" is declared more than once';
     requireBody(parent);
@@ -77,8 +74,7 @@ class KinematicModelBuilder {
     if (Math.isNaN(lo) || Math.isNaN(hi) || lo > hi) throw 'Kinematic joint "$id" has invalid limits';
     if (!Math.isFinite(defaultValue)) throw 'Kinematic joint "$id" default value must be finite';
     jointIndexById.set(id, joints.length);
-    joints.push(new JointSpec(
-      id,
+    joints.push(new JointSpec(id,
       kind,
       parent,
       child,
@@ -90,8 +86,7 @@ class KinematicModelBuilder {
       lo,
       hi,
       defaultValue,
-      continuous && kind == JointKind.Revolute
-    ));
+      continuous && kind == JointKind.Revolute));
     return joints.length - 1;
   }
 
@@ -100,8 +95,8 @@ class KinematicModelBuilder {
    * Coupling a target to several sources sums their terms: `Σ ratioᵢ * value(sourceᵢ) + Σ offsetᵢ`.
    */
   public function couple(target:String, source:String, ratio:Float, offset:Float):Void {
-    if (!Math.isFinite(ratio) || ratio == 0.0 || !Math
-      .isFinite(offset)) throw 'Kinematic coupling of "$target" needs a finite non-zero ratio and finite offset';
+    if (!Math.isFinite(ratio) || ratio == 0.0 || !Math.isFinite(offset))
+      throw 'Kinematic coupling of "$target" needs a finite non-zero ratio and finite offset';
     couplings.push(new CouplingSpec(target, source, ratio, offset));
   }
 
@@ -127,15 +122,13 @@ class KinematicModelBuilder {
    * authored position tolerance, if any; `value` is the planar offset,
    * distance or angle the kind needs.
    */
-  public function addClosure(
-    id:String,
-    kind:ClosureKind,
-    frameA:Int,
-    frameB:Int,
-    ?axis:Vector3,
-    ?tolerance:Float,
-    value:Float = 0
-  ):Int {
+  public function addClosure(id:String,
+      kind:ClosureKind,
+      frameA:Int,
+      frameB:Int,
+      ?axis:Vector3,
+      ?tolerance:Float,
+      value:Float = 0):Int {
     requireId(id, "Kinematic closure");
     if (closureIndexById.exists(id)) throw 'Kinematic closure "$id" is declared more than once';
     if (frameA < 0 || frameA >= frames.length
@@ -162,7 +155,7 @@ class KinematicModelBuilder {
     var jointCount = joints.length;
 
     // Tree structure: at most one incoming joint per body, no cycles.
-    var parentJoint = [for (_ in 0...bodyCount) - 1];
+    var parentJoint = [for (_ in 0...bodyCount) -1];
     for (index in 0...jointCount) {
       var joint = joints[index];
       if (parentJoint[joint.child] >= 0) throw 'Kinematic body "${bodyIds[joint.child]}" has two parent joints '
@@ -198,8 +191,8 @@ class KinematicModelBuilder {
       if (target == null || source
         == null) throw 'Kinematic coupling "${coupling.target}" <- "${coupling.source}" references an unknown joint';
       if (target == source) throw 'Kinematic joint "${coupling.target}" cannot drive itself';
-      if (joints[target].kind == JointKind.Fixed || joints[source].kind == JointKind
-        .Fixed) throw 'Kinematic coupling "${coupling.target}" <- "${coupling.source}" needs two movable joints';
+      if (joints[target].kind == JointKind.Fixed || joints[source].kind == JointKind.Fixed)
+        throw 'Kinematic coupling "${coupling.target}" <- "${coupling.source}" needs two movable joints';
       var terms = couplingsOf.get(target);
       if (terms == null) {
         terms = [];
@@ -210,8 +203,8 @@ class KinematicModelBuilder {
       terms.push(coupling);
     }
 
-    var jointDof = [for (_ in 0...jointCount) - 1];
-    var jointSource = [for (_ in 0...jointCount) - 1];
+    var jointDof = [for (_ in 0...jointCount) -1];
+    var jointSource = [for (_ in 0...jointCount) -1];
     var jointRatio = [for (_ in 0...jointCount) 1.0];
     var jointOffset = [for (_ in 0...jointCount) 0.0];
     var jointScale = [for (_ in 0...jointCount) 0.0];
@@ -306,7 +299,8 @@ class KinematicModelBuilder {
       if (!Math.isNaN(lo) && lo > dofLower[dof]) dofLower[dof] = lo;
       if (!Math.isNaN(hi) && hi < dofUpper[dof]) dofUpper[dof] = hi;
       if (dofLower[dof]
-        > dofUpper[dof]) throw 'Coupled joint "${joints[index].id}" leaves joint "${joints[dofJoint[dof]].id}" no valid range';
+        > dofUpper[dof])
+        throw 'Coupled joint "${joints[index].id}" leaves joint "${joints[dofJoint[dof]].id}" no valid range';
     }
 
     // Movable joints on the path from each body's root, for Jacobians.
@@ -445,21 +439,19 @@ private class JointSpec {
   public final defaultValue:Float;
   public final continuous:Bool;
 
-  public function new(
-    id:String,
-    kind:JointKind,
-    parent:Int,
-    child:Int,
-    parentTJoint:Transform,
-    jointTChild:Transform,
-    ax:Float,
-    ay:Float,
-    az:Float,
-    lower:Float,
-    upper:Float,
-    defaultValue:Float,
-    continuous:Bool
-  ) {
+  public function new(id:String,
+      kind:JointKind,
+      parent:Int,
+      child:Int,
+      parentTJoint:Transform,
+      jointTChild:Transform,
+      ax:Float,
+      ay:Float,
+      az:Float,
+      lower:Float,
+      upper:Float,
+      defaultValue:Float,
+      continuous:Bool) {
     this.id = id;
     this.kind = kind;
     this.parent = parent;
@@ -513,17 +505,15 @@ private class ClosureSpec {
   public final tolerance:Null<Float>;
   public final value:Float;
 
-  public function new(
-    id:String,
-    kind:ClosureKind,
-    frameA:Int,
-    frameB:Int,
-    ax:Float,
-    ay:Float,
-    az:Float,
-    tolerance:Null<Float>,
-    value:Float
-  ) {
+  public function new(id:String,
+      kind:ClosureKind,
+      frameA:Int,
+      frameB:Int,
+      ax:Float,
+      ay:Float,
+      az:Float,
+      tolerance:Null<Float>,
+      value:Float) {
     this.value = value;
     this.id = id;
     this.kind = kind;

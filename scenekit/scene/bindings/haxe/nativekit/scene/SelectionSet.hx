@@ -4,8 +4,7 @@ package nativekit.scene;
 class SelectionSet {
   var entries:Array<{node:NodeId, material:Null<Material>}> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   public function add(node:NodeId, ?material:Material):SelectionSet {
     for (entry in entries) if (entry.node.equals(node)) {

@@ -32,8 +32,7 @@ class Thermistor extends MachineComponent {
   public final spec:ThermistorSpec;
 
   public static function catalog():Catalog<ThermistorSpec> {
-    return table.get(() -> new Catalog(
-      "thermistor",
+    return table.get(() -> new Catalog("thermistor",
       s -> s.designation,
       [{
         designation: "NTC-100K-B3950",
@@ -50,17 +49,14 @@ class Thermistor extends MachineComponent {
         dimensionKind: Unverified,
         conformance: GenericApproximation,
         verifiedFields: []
-      })
-    ));
+      })));
   }
 
   public function new(designation:String = "NTC-100K-B3950") {
     var row = catalog().get(designation);
-    super(
-      designation,
+    super(designation,
       'NTC thermistor, ${Std.string(Math.round(row.ohmsAt25 / 1000))}k beta ${Std.string(Math.round(row.beta))}',
-      "plastic"
-    );
+      "plastic");
     if (Std.isExactType(this, Thermistor)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -81,27 +77,26 @@ class Thermistor extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.printing.thermistor",
+    return recipe.get(() -> new ComponentType("machinekit.printing.thermistor",
       [ComponentRecipeSupport.catalog("designation", catalog(), "NTC-100K-B3950")],
-      v -> new Thermistor(v.token("designation"))
-    ).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null, null)).requiring(v -> {
-      var row = catalog().get(v.token("designation"));
-      return [machinekit.component.Procurement.ProcurementCodec.requirement("resistanceAt25C", "ohm", null, null, row.ohmsAt25),
-        machinekit.component.Procurement.ProcurementCodec.requirement("beta", "K", null, null, row.beta),
-        machinekit.component.Procurement.ProcurementCodec.requirement("maxTemperature", "C", row.maxTemperature)];
-    }));
+      v -> new Thermistor(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null,
+      null)).requiring(v -> {
+        var row = catalog().get(v.token("designation"));
+        return [
+          machinekit.component.Procurement.ProcurementCodec.requirement("resistanceAt25C", "ohm", null, null,
+            row.ohmsAt25),
+          machinekit.component.Procurement.ProcurementCodec.requirement("beta", "K", null, null, row.beta),
+          machinekit.component.Procurement.ProcurementCodec.requirement("maxTemperature", "C", row.maxTemperature)
+        ];
+      }));
   }
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     Thermistor) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
-    designation).setToken(
-      "material",
-      materialSpec()
-    );
+    designation).setToken("material",
+    materialSpec());
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.named(
-    Part.cylinderSpan(spec.beadDiameter / 2, 0, spec.length),
-    "bead"
-  );
+  override public function geometry(detail:ComponentDetail =
+    Preview):Part return Solids.named(Part.cylinderSpan(spec.beadDiameter / 2, 0, spec.length),
+    "bead");
 }

@@ -63,20 +63,18 @@ class Pedestal extends MachineComponent {
   /** Depth of the top mounting cutout: the pilot recess plus two screw diameters of thread. */
   public final topCutDepth:Float;
 
-  public function new(
-    flange:RobotFlange,
-    height:Float,
-    ?columnDiameter:Float,
-    floorBoltCount:Int = 4,
-    ?detail:PedestalDetail
-  ) {
+  public function new(flange:RobotFlange,
+      height:Float,
+      ?columnDiameter:Float,
+      floorBoltCount:Int = 4,
+      ?detail:PedestalDetail) {
     var flangeScrew = flange.mountScrewPart(10);
     var cutDepth = flange.pilotRecessDepth() + 2 * flangeScrew.diameter;
     if (!(height > cutDepth)) throw "Pedestal height must clear the flange's pilot boss and bolt holes";
     if (floorBoltCount < 3) throw "Pedestal needs at least 3 floor bolts";
     var column:Float = columnDiameter == null ? flange.flangeDiameter : columnDiameter;
-    if (!(column >= flange.boltCircleDiameter + flangeScrew
-      .spec.headDiameter)) throw "Pedestal column must be wider than the flange bolt circle plus a screw head";
+    if (!(column >= flange.boltCircleDiameter + flangeScrew.spec.headDiameter))
+      throw "Pedestal column must be wider than the flange bolt circle plus a screw head";
     var floorScrew = column <= 60 ? "M8" : column <= 120 ? "M10" : "M12";
     var floorPart = SocketHeadCapScrew.metric(floorScrew, 10);
     var head = floorPart.spec.headDiameter;
@@ -114,16 +112,14 @@ class Pedestal extends MachineComponent {
       gussetCount: actualGussetCount,
       levelingFootDiameter: actualFootDiameter,
       levelingFootHeight: actualFootDiameter > 0 ? actualFootHeight : 0,
-      cablePathDiameter : actualCablePath
+      cablePathDiameter: actualCablePath
     });
     var hasDetails = actualBaseThickness != Math.max(10, column * 0.2) || actualAnchorCircle != column + 2 * head
       || actualGussetHeight > 0 || actualFootDiameter > 0 || actualCablePath > 0;
-    super(
-      'PEDESTAL-${Dimension.format(flange.boltCircleDiameter)}-D${Dimension.format(column)}x${Dimension.format(height)}$detailSuffix',
+    super('PEDESTAL-${Dimension.format(flange.boltCircleDiameter)}-D${Dimension.format(column)}x${Dimension.format(height)}$detailSuffix',
       'Pedestal for ${flange.designation}, ${Dimension.format(column)} mm column, ${Dimension.format(height)} mm tall'
       + (hasDetails ? ", detailed base and services" : ""),
-      "steel"
-    );
+      "steel");
     if (Std.isExactType(this, Pedestal)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.flange = flange;
     this.height = height;
@@ -144,14 +140,10 @@ class Pedestal extends MachineComponent {
     var floorZ = -levelingFootHeight;
     addConnector("floor", Face, AssemblyFrames.axial(0, 0, floorZ));
     // Match the flange's locating-pin datum while facing its boss downward.
-    addConnector(
-      "top",
+    addConnector("top",
       Mount,
-      AssemblyFrames.compose(
-        AssemblyFrames.alongY(0, 0, this.height, 0, 0, -1),
-        AssemblyFrames.turnY(Math.PI / flange.boltCount)
-      )
-    );
+      AssemblyFrames.compose(AssemblyFrames.alongY(0, 0, this.height, 0, 0, -1),
+      AssemblyFrames.turnY(Math.PI / flange.boltCount)));
     var i = 1;
     for (point in floorBoltPattern()) {
       var frame = AssemblyFrames.axial(point.x, point.y, floorZ);
@@ -170,15 +162,12 @@ class Pedestal extends MachineComponent {
       {
         x:r * Math.cos(angle), y:r * Math.sin(angle)
       };
-    }
-    ];
+    }];
   }
 
   /** Screw that fits the pedestal's floor bolt circle. */
-  public function floorMountScrewPart(length:Float):SocketHeadCapScrew return SocketHeadCapScrew.metric(
-    floorMountScrew,
-    length
-  );
+  public function floorMountScrewPart(length:Float):SocketHeadCapScrew return SocketHeadCapScrew.metric(floorMountScrew,
+    length);
 
   /** Pedestal BOM, including one semantic floor anchor screw for each anchor hole. */
   public function billOfMaterials(floorScrewLength:Float = 40):Bom {
@@ -195,9 +184,13 @@ class Pedestal extends MachineComponent {
    * column); the preview drills the floor anchors through foot and base, the cable path up the column, and the robot
    * flange's holes into the top face, all as one holes step.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var parts:Array<cadkit.parametric.Feature> = [b.label(b.cylinderZ(baseDiameter / 2, 0, baseThickness), "Base"), b.label(b.cylinderZ(columnDiameter / 2, 0, height),
-      "Column")];
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var parts:Array<cadkit.parametric.Feature> = [
+      b.label(b.cylinderZ(baseDiameter / 2, 0, baseThickness), "Base"),
+      b.label(b.cylinderZ(columnDiameter / 2, 0, height),
+        "Column")
+    ];
     if (levelingFootDiameter > 0) for (k => p in floorBoltPattern())
       parts.push(b.label(b.cylinderZ(levelingFootDiameter / 2, -levelingFootHeight, 0, p.x, p.y), 'Foot ${k + 1}'));
     if (gussetHeight > 0) {
@@ -205,21 +198,34 @@ class Pedestal extends MachineComponent {
       for (i in 0...gussetCount) {
         var web = new cadkit.parametric.recording.Outline(root, 0).line(outer, 0).line(root, gussetHeight).close()
           .extruded(b, Plane.XZ().offset(-gussetThickness / 2), gussetThickness);
-        parts.push(b.label(b.rotate(web, new Vector(0, 0, 0), Vector.Z(), 2 * Math.PI * (i + 0.5) / gussetCount), 'Gusset ${i + 1}'));
+        parts.push(b.label(b.rotate(web, new Vector(0, 0, 0), Vector.Z(), 2 * Math.PI * (i + 0.5) / gussetCount),
+          'Gusset ${i + 1}'));
       }
     }
     var body = b.label(b.unionAll(parts), "Pedestal");
     if (detail == Envelope) return body;
     var floor = AssemblyFrames.translation(0, 0, -levelingFootHeight);
-    var holes = [for (hole in machinekit.component.MountingHoles.clearance(floorBoltPattern(), floorMountScrewPart(10).clearanceDiameter(Medium), levelingFootHeight + baseThickness,
+    var holes = [for (hole in machinekit.component.MountingHoles.clearance(floorBoltPattern(),
+      floorMountScrewPart(10).clearanceDiameter(Medium), levelingFootHeight + baseThickness,
       "anchor")) {
-      hole.frame = floor;
-      hole;
-    }];
+        hole.frame = floor;
+        hole;
+      }];
     if (cablePathDiameter > 0) holes.push(machinekit.component.MountingHoles.bore("cable", cablePathDiameter, height));
     // The flange's holes are drawn in the mated part's frame (face at z = 0, material toward +Z); the `top` connector turns
     // them over (x kept, y and z reversed) onto the top face.
-    holes = holes.concat(machinekit.component.MountingHoles.placed(flange.hostHoles(topCutDepth), AssemblyFrames.fromRotationMatrix(0, 0, height, [1, 0, 0, 0, -1, 0, 0, 0, -1])));
+    holes = holes.concat(machinekit.component.MountingHoles.placed(flange.hostHoles(topCutDepth),
+      AssemblyFrames.fromRotationMatrix(0, 0, height, [
+        1,
+        0,
+        0,
+        0,
+        -1,
+        0,
+        0,
+        0,
+        -1
+      ])));
     return b.label(b.holes(body, holes), "Anchors, cable path and flange seat");
   }
 
@@ -246,8 +252,7 @@ class Pedestal extends MachineComponent {
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.robotics.pedestal",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.robotics.pedestal",
       [
         ComponentRecipeSupport.length("flangePitchCircle", 40),
         ComponentRecipeSupport.count("flangeBoltCount", 4),
@@ -263,71 +268,52 @@ class Pedestal extends MachineComponent {
         ComponentRecipeSupport.length("levelingFootHeight", 4),
         ComponentRecipeSupport.length("cablePathDiameter", 0)
       ],
-      v -> new Pedestal(
-        new RobotFlange(v.number("flangePitchCircle"), v.integer("flangeBoltCount")),
-        v.number("height"),
-        v.number("columnDiameter"),
-        v.integer("floorBoltCount"),
-        {
-          baseThickness: v.number("baseThickness"),
-          anchorCircleDiameter: v.number("anchorCircleDiameter"),
-          gussetHeight: v.number("gussetHeight"),
-          gussetThickness: v.number("gussetThickness"),
-          gussetCount: v.integer("gussetCount"),
-          levelingFootDiameter: v.number("levelingFootDiameter"),
-          levelingFootHeight: v.number("levelingFootHeight"),
-          cablePathDiameter: v.number("cablePathDiameter")
-        }
-      )
-    ).numbered(v -> 'PEDESTAL-F${Dimension.format(v.number("flangePitchCircle"))}-D${Dimension.format(v.number("columnDiameter"))}-L${Dimension.format(v.number("height"))}')
+      v -> new Pedestal(new RobotFlange(v.number("flangePitchCircle"), v.integer("flangeBoltCount")),
+      v.number("height"),
+      v.number("columnDiameter"),
+      v.integer("floorBoltCount"),
+      {
+        baseThickness: v.number("baseThickness"),
+        anchorCircleDiameter: v.number("anchorCircleDiameter"),
+        gussetHeight: v.number("gussetHeight"),
+        gussetThickness: v.number("gussetThickness"),
+        gussetCount: v.integer("gussetCount"),
+        levelingFootDiameter: v.number("levelingFootDiameter"),
+        levelingFootHeight: v.number("levelingFootHeight"),
+        cablePathDiameter: v.number("cablePathDiameter")
+      }))
+      .numbered(v -> 'PEDESTAL-F${Dimension.format(v.number("flangePitchCircle"))}-D${Dimension.format(v.number("columnDiameter"))}-L${Dimension.format(v.number("height"))}')
       .procured(_ -> Make("steel fabrication and machining"))
-      .requiringInputs(["flangePitchCircle", "flangeBoltCount", "height", "columnDiameter", "floorBoltCount", "baseThickness", "anchorCircleDiameter"]));
+      .requiringInputs([
+        "flangePitchCircle",
+        "flangeBoltCount",
+        "height",
+        "columnDiameter",
+        "floorBoltCount",
+        "baseThickness",
+        "anchorCircleDiameter"
+      ]));
   }
 
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     Pedestal) ? recipeType() : null;
 
   override public function values():ComponentValues {
-    return new ComponentValues().setNumber("flangePitchCircle", this.flange.spec.pitchCircle).setInteger(
-      "flangeBoltCount",
-      this.flange.boltCount
-    ).setNumber(
-      "height",
-      this.height
-    ).setNumber(
-      "columnDiameter",
-      this.columnDiameter
-    ).setInteger(
-      "floorBoltCount",
-      this.floorBoltCount
-    ).setNumber(
-      "baseThickness",
-      this.baseThickness
-    ).setNumber(
-      "anchorCircleDiameter",
-      this.floorBoltCircleDiameter
-    ).setNumber(
-      "gussetHeight",
-      this.gussetHeight
-    ).setNumber(
-      "gussetThickness",
-      this.gussetThickness
-    ).setInteger(
-      "gussetCount",
-      this.gussetCount
-    ).setNumber(
-      "levelingFootDiameter",
-      this.levelingFootDiameter
-    ).setNumber(
-      "levelingFootHeight",
-      this.levelingFootHeight
-    ).setNumber(
-      "cablePathDiameter",
-      this.cablePathDiameter
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    return new ComponentValues().setNumber("flangePitchCircle",
+      this.flange.spec.pitchCircle).setInteger("flangeBoltCount",
+      this.flange.boltCount).setNumber("height",
+      this.height).setNumber("columnDiameter",
+      this.columnDiameter).setInteger("floorBoltCount",
+      this.floorBoltCount).setNumber("baseThickness",
+      this.baseThickness).setNumber("anchorCircleDiameter",
+      this.floorBoltCircleDiameter).setNumber("gussetHeight",
+      this.gussetHeight).setNumber("gussetThickness",
+      this.gussetThickness).setInteger("gussetCount",
+      this.gussetCount).setNumber("levelingFootDiameter",
+      this.levelingFootDiameter).setNumber("levelingFootHeight",
+      this.levelingFootHeight).setNumber("cablePathDiameter",
+      this.cablePathDiameter).setToken("material",
+      materialSpec());
   }
 
 }

@@ -23,12 +23,10 @@ class ServoPlanOptions {
    */
   public final accelerationLimits:Null<Array<Float>>;
 
-  public function new(
-    modelRevision:Int64,
-    calibrationRevision:Int64,
-    ?leadSeconds:Float = 0.04,
-    ?accelerationLimits:Array<Float>
-  ) {
+  public function new(modelRevision:Int64,
+      calibrationRevision:Int64,
+      ?leadSeconds:Float = 0.04,
+      ?accelerationLimits:Array<Float>) {
     if (!(leadSeconds > 0.0) || !Math.isFinite(leadSeconds)) throw "Servo plan lead must be positive";
     if (accelerationLimits != null) for (limit in accelerationLimits) if (!(limit > 0.0)
       || !Math.isFinite(limit)) throw "Servo plan acceleration limits must be positive";
@@ -122,8 +120,7 @@ class ServoPlan {
       * coefficients[j][2] - endAcceleration[j]) + 1e-5];
     var tight = [for (_ in 0...jointCount) 1e-6];
     nextId = nextId + Int64.ofInt(1);
-    return new ExecutionPlanSubmission(
-      nextId,
+    return new ExecutionPlanSubmission(nextId,
       options.modelRevision,
       options.calibrationRevision,
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
@@ -138,8 +135,7 @@ class ServoPlan {
       accelerationTolerance,
       endsAtRest,
       null,
-      true
-    );
+      true);
   }
 
   /** Records a chunk the robot accepted: the queue now ends where it does. */

@@ -14,11 +14,9 @@ class PourPlanningTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function near(a:Float, b:Float, message:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) < 1e-9,
-    message + ': $a vs $b'
-  );
-  static function rejects(fn:Void -> Void, expected:String):Void {
+  static function near(a:Float, b:Float, message:String):Void check(Math.isFinite(a) && Math.abs(a - b) < 1e-9,
+    message + ': $a vs $b');
+  static function rejects(fn:Void->Void, expected:String):Void {
     var error = "";
     try fn() catch (e:Dynamic) error = Std.string(e);
     check(error.indexOf(expected) >= 0, 'Expected "$expected", got "$error"');
@@ -40,8 +38,7 @@ class PourPlanningTests {
     workingTimeSeconds: 20,
     workingTimeReference: "synthetic working-time input"
   };
-  static function cube(rate:Null<Float>, ?extra:Array<Float>):FillReport return FillAnalysis.analyze(
-    "cast",
+  static function cube(rate:Null<Float>, ?extra:Array<Float>):FillReport return FillAnalysis.analyze("cast",
     "source",
     "fill-spec",
     [{x: 0.0, y: 0, z: 0, width: 100.0, depth: 100.0, height: 100.0}],
@@ -52,8 +49,7 @@ class PourPlanningTests {
     9.80665,
     rate,
     null,
-    extra
-  );
+    extra);
   static function schedule(report:PourAssessment):PourSchedule {
     var result = report.schedule;
     if (result == null) throw "Expected a computed pour schedule";
@@ -92,48 +88,36 @@ class PourPlanningTests {
     var limited = schedule(PourPlanning.analyze("cast", fill, recipe, equipment));
     check(limited.batches.length == 8, "working time and following-batch arrival constrain capacity");
     near(limited.totalElapsedSeconds, 26, "working-time-constrained sequential timeline");
-    check(
-      limited.minimumWorkingTimeMarginSeconds >= 0,
-      "both transfer and first interface contact meet the declared deadline"
-    );
-    for (i in 1...limited.batches.length) check(
-      limited.batches[i].pourStartSeconds - limited.batches[i - 1].mixingStartSeconds <= 5 + 1e-9,
-      "every incoming batch reaches the prior batch before its deadline"
-    );
+    check(limited.minimumWorkingTimeMarginSeconds >= 0,
+      "both transfer and first interface contact meet the declared deadline");
+    for (i in 1...limited.batches.length)
+      check(limited.batches[i].pourStartSeconds - limited.batches[i - 1].mixingStartSeconds <= 5 + 1e-9,
+        "every incoming batch reaches the prior batch before its deadline");
     equipment.workingTimeSeconds = 12;
-    check(
-      schedule(PourPlanning.analyze("cast", fill, recipe, equipment)).batches.length == 1,
-      "one batch does not reserve an unnecessary following-batch mixing cycle"
-    );
+    check(schedule(PourPlanning.analyze("cast", fill, recipe, equipment)).batches.length == 1,
+      "one batch does not reserve an unnecessary following-batch mixing cycle");
     equipment.workingTimeSeconds = 3;
     var impossible = PourPlanning.analyze("cast", fill, recipe, equipment);
-    check(
-      impossible.schedule == null && impossible.validation.filter(v -> v.status == ToolingCheckStatus.Fail).length == 1,
-      "impossible sequential handover fails explicitly"
-    );
+    check(impossible.schedule == null
+      && impossible.validation.filter(v -> v.status == ToolingCheckStatus.Fail).length == 1,
+      "impossible sequential handover fails explicitly");
     var missing = PourPlanning.analyze("cast", fill, null, null);
-    check(
-      missing.schedule == null && missing.quantities.length == 0
+    check(missing.schedule == null && missing.quantities.length == 0
       && missing.validation.filter(v -> v.status == ToolingCheckStatus.Pending).length == 2,
-      "undeclared inputs stay pending without invented ratios"
-    );
+      "undeclared inputs stay pending without invented ratios");
     missing = PourPlanning.analyze("cast", fill, recipe, null);
     check(missing.quantities.length == 3 && missing.schedule == null, "known quantities survive missing equipment");
     missing = PourPlanning.analyze("cast", cube(null), recipe, mixer());
-    check(
-      missing.schedule == null && missing.validation.filter(v -> v.status == ToolingCheckStatus.Pending).length == 1,
-      "unknown pour rate stays pending"
-    );
+    check(missing.schedule == null
+      && missing.validation.filter(v -> v.status == ToolingCheckStatus.Pending).length == 1,
+      "unknown pour rate stays pending");
     var unknown = cube(100000);
     unknown.model = materia.tooling.process.FillAnalysis.FillModel.Brep;
     var unsupported = PourPlanning.analyze("cast", unknown, recipe, mixer());
-    check(
-      unsupported.schedule == null
+    check(unsupported.schedule == null
       && unsupported.validation.filter(v -> v.status == ToolingCheckStatus.Unsupported).length == 1,
-      "non-box level inversion is never approximated by a line"
-    );
-    var stepped = FillAnalysis.analyze(
-      "cast",
+      "non-box level inversion is never approximated by a line");
+    var stepped = FillAnalysis.analyze("cast",
       "source",
       "fill-spec",
       [
@@ -146,8 +130,7 @@ class PourPlanningTests {
       2000,
       9.80665,
       1000,
-      null
-    );
+      null);
     var small = mixer();
     small.capacityKg = 0.0012;
     small.mixingSeconds = 0.01;
@@ -155,8 +138,7 @@ class PourPlanningTests {
     var stepPlan = schedule(PourPlanning.analyze("cast", stepped, recipe, small));
     near(stepPlan.batches[0].upperHeightMm, 5.5, "batch level inversion spans a real section-area event");
     near(stepPlan.batches[1].upperHeightMm, 8.5, "subsequent batch follows the larger area");
-    var trapped = FillAnalysis.analyze(
-      "cast",
+    var trapped = FillAnalysis.analyze("cast",
       "source",
       "fill-spec",
       [
@@ -170,43 +152,32 @@ class PourPlanningTests {
       2400,
       9.80665,
       2,
-      null
-    );
+      null);
     var trapMixer = mixer();
     trapMixer.capacityKg = 0.00004;
     trapMixer.mixingSeconds = 0.1;
     trapMixer.transferSeconds = 0.1;
     var trapPlan = PourPlanning.analyze("cast", trapped, recipe, trapMixer);
     near(trapPlan.totalMixMassKg, 64 * 2400 / 1e9, "weighed quantities exclude the sealed air volume");
-    near(
-      schedule(trapPlan).batches[1].upperHeightMm,
+    near(schedule(trapPlan).batches[1].upperHeightMm,
       7.0 / 3,
-      "batch heights follow the corrected curve past neck closure"
-    );
-    check(
-      !materia
-      .tooling.ToolingValidation.ToolingReadiness.evaluate(trapped.validation.concat(trapPlan.validation)).ready,
-      "a calculable batch proposal does not qualify a trapped casting"
-    );
+      "batch heights follow the corrected curve past neck closure");
+    check(!materia.tooling.ToolingValidation.ToolingReadiness.evaluate(trapped.validation.concat(trapPlan.validation))
+      .ready,
+      "a calculable batch proposal does not qualify a trapped casting");
     var tooSmall = mixer();
     tooSmall.capacityKg = 1e-12;
     var bounded = PourPlanning.analyze("cast", fill, recipe, tooSmall);
-    check(
-      bounded.schedule == null
+    check(bounded.schedule == null
       && bounded.validation.filter(v -> v.status == ToolingCheckStatus.Unsupported).length == 1,
-      "huge batch counts are bounded before integer conversion or allocation"
-    );
+      "huge batch counts are bounded before integer conversion or allocation");
     recipe.ingredients.reverse();
-    check(
-      PourPlanning.analyze("cast", fill, recipe, mixer()).mixingFingerprint == result.mixingFingerprint,
-      "ingredient order does not change fingerprint"
-    );
+    check(PourPlanning.analyze("cast", fill, recipe, mixer()).mixingFingerprint == result.mixingFingerprint,
+      "ingredient order does not change fingerprint");
     equipment = mixer();
     equipment.capacityKg = 0.6;
-    check(
-      PourPlanning.analyze("cast", fill, recipe, equipment).mixingFingerprint != result.mixingFingerprint,
-      "equipment choices enter fingerprint"
-    );
+    check(PourPlanning.analyze("cast", fill, recipe, equipment).mixingFingerprint != result.mixingFingerprint,
+      "equipment choices enter fingerprint");
     var bad = composition();
     bad.ingredients[0].massFraction = 0.5;
     rejects(() -> PourPlanning.copyComposition(bad), "fractions must sum to one");

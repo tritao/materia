@@ -113,19 +113,17 @@ class PendantCase {
 
   public final notes:Array<String>;
 
-  function new(
-    face:PanelLayout,
-    posts:Array<{x:Float, y:Float}>,
-    connectorX:Float,
-    connectorZ:Float,
-    boardTop:Float,
-    standoffs:Array<{x:Float, y:Float}>,
-    standoffLength:Float,
-    strapSlots:Array<{x:Float, y:Float}>,
-    enabling:Null<{x:Float, y:Float}>,
-    ribs:Array<{x:Float, y:Float, w:Float, h:Float}>,
-    notes:Array<String>
-  ) {
+  function new(face:PanelLayout,
+      posts:Array<{x:Float, y:Float}>,
+      connectorX:Float,
+      connectorZ:Float,
+      boardTop:Float,
+      standoffs:Array<{x:Float, y:Float}>,
+      standoffLength:Float,
+      strapSlots:Array<{x:Float, y:Float}>,
+      enabling:Null<{x:Float, y:Float}>,
+      ribs:Array<{x:Float, y:Float, w:Float, h:Float}>,
+      notes:Array<String>) {
     this.face = face;
     this.posts = posts;
     this.connectorX = connectorX;
@@ -169,8 +167,7 @@ class PendantCase {
     var standoffs = placeStandoffs(face, posts, connectorX, wallY, enabling);
     var ribs = placeRibs(face, posts, [], connectorX, wallY, enabling, boardTop);
     var strapSlots = placeStrapSlots(face, posts, [], enabling, ribs);
-    return new PendantCase(
-      face,
+    return new PendantCase(face,
       posts,
       connectorX,
       connectorZ,
@@ -180,8 +177,7 @@ class PendantCase {
       strapSlots,
       enabling,
       ribs,
-      notes
-    );
+      notes);
   }
 
   static function placePosts(face:PanelLayout):Array<{x:Float, y:Float}> {
@@ -241,17 +237,15 @@ class PendantCase {
   public static function enablingZ(face:PanelLayout):Float return -(face.caseInnerDepth - ENABLING_BODY / 2 - 1.0);
 
   /** The enabling switch lies against a side wall at the back, its button through the wall: left wall first, then right. */
-  static function placeEnabling(
-    face:PanelLayout,
-    posts:Array<{x:Float, y:Float}>,
-    connectorX:Float,
-    wallY:Float,
-    notes:Array<String>,
-    preferRight:Bool = false
-  ):Null<{
-    x:Float,
-    y:Float
-  }> {
+  static function placeEnabling(face:PanelLayout,
+      posts:Array<{x:Float, y:Float}>,
+      connectorX:Float,
+      wallY:Float,
+      notes:Array<String>,
+      preferRight:Bool = false):Null<{
+        x:Float,
+        y:Float
+      }> {
     var limit = face.caseInnerDepth - ENABLING_BODY - 1.0;
     var hh = face.height / 2 - face.wall - ENABLING_BODY / 2 - 2.0;
     var sides = preferRight ? [1.0, -1.0] : [-1.0, 1.0];
@@ -278,34 +272,30 @@ class PendantCase {
     return null;
   }
 
-  static function enablingFree(
-    face:PanelLayout,
-    x:Float,
-    y:Float,
-    limit:Float,
-    posts:Array<{x:Float, y:Float}>,
-    connectorX:Float,
-    wallY:Float
-  ):Bool {
+  static function enablingFree(face:PanelLayout,
+      x:Float,
+      y:Float,
+      limit:Float,
+      posts:Array<{x:Float, y:Float}>,
+      connectorX:Float,
+      wallY:Float):Bool {
     for (c in face.controls) {
       if (c.behind() <= limit) continue;
       if (FootprintGeometry.gap(c.body(), c.x, c.y, enablingFootprint(), x, y) < BODY_CLEARANCE) return false;
     }
     for (p in posts) if (FootprintGeometry.distanceTo(enablingFootprint(),
       x, y, p.x, p.y) < POST_DIAMETER / 2 + 2.0) return false;
-    if (FootprintGeometry.gap(
-      receptacleFootprint(),
+    if (FootprintGeometry.gap(receptacleFootprint(),
       connectorX,
       receptacleCentreY(face, wallY),
       enablingFootprint(),
       x,
-      y
-    ) < 2.0) return false;
+      y) < 2.0) return false;
     return true;
   }
 
   /** The board outline's half extents. */
-  public static function boardHalf(face:PanelLayout): {x: Float, y: Float} return {
+  public static function boardHalf(face:PanelLayout):{x:Float, y:Float} return {
     x: face.width / 2 - face.wall - BOARD_MARGIN,
     y: face.height / 2 - face.wall - BOARD_MARGIN
   };
@@ -341,10 +331,10 @@ class PendantCase {
     return result;
   }
 
-  static function union(a: {f: Footprint, x: Float, y: Float}, b: {f: Footprint, x: Float, y: Float}): {
-    f: Footprint,
-    x: Float,
-    y: Float
+  static function union(a:{f:Footprint, x:Float, y:Float}, b:{f:Footprint, x:Float, y:Float}):{
+    f:Footprint,
+    x:Float,
+    y:Float
   } {
     var ea = FootprintGeometry.extent(a.f, a.x, a.y), eb = FootprintGeometry.extent(b.f, b.x, b.y);
     var x0 = Math.min(ea.x0, eb.x0), x1 = Math.max(ea.x1, eb.x1);
@@ -353,7 +343,7 @@ class PendantCase {
   }
 
   /** A notch that would leave a sliver of board between itself and the outline is widened to the outline. */
-  function reachEdges(f:Footprint, x:Float, y:Float): {f: Footprint, x: Float, y: Float} {
+  function reachEdges(f:Footprint, x:Float, y:Float):{f:Footprint, x:Float, y:Float} {
     var board = boardHalf(face), box = FootprintGeometry.extent(f, x, y);
     var x0 = box.x0, x1 = box.x1, y0 = box.y0, y1 = box.y1;
     var changed = false;
@@ -374,21 +364,19 @@ class PendantCase {
       changed = true;
     }
     return changed ? {
-      f:Rect(x1 - x0, y1 - y0), x:(x0 + x1) / 2, y:(y0 + y1) / 2
+      f: Rect(x1 - x0, y1 - y0), x: (x0 + x1) / 2, y: (y0 + y1) / 2
     }
-    : {f: f, x: x, y: y};
+      : {f: f, x: x, y: y};
   }
 
-  static function placeStandoffs(
-    face:PanelLayout,
-    posts:Array<{x:Float, y:Float}>,
-    connectorX:Float,
-    wallY:Float,
-    enabling:Null<{x:Float, y:Float}>
-  ):Array<{
-    x:Float,
-    y:Float
-  }> {
+  static function placeStandoffs(face:PanelLayout,
+      posts:Array<{x:Float, y:Float}>,
+      connectorX:Float,
+      wallY:Float,
+      enabling:Null<{x:Float, y:Float}>):Array<{
+        x:Float,
+        y:Float
+      }> {
     var half = boardHalf(face);
     var wanted = [
       [-half.x + 6, half.y - 6],
@@ -418,16 +406,14 @@ class PendantCase {
     return result;
   }
 
-  static function standoffFree(
-    face:PanelLayout,
-    x:Float,
-    y:Float,
-    posts:Array<{x:Float, y:Float}>,
-    connectorX:Float,
-    wallY:Float,
-    enabling:Null<{x:Float, y:Float}>,
-    taken:Array<{x:Float, y:Float}>
-  ):Bool {
+  static function standoffFree(face:PanelLayout,
+      x:Float,
+      y:Float,
+      posts:Array<{x:Float, y:Float}>,
+      connectorX:Float,
+      wallY:Float,
+      enabling:Null<{x:Float, y:Float}>,
+      taken:Array<{x:Float, y:Float}>):Bool {
     var need = STANDOFF_DIAMETER / 2 + 3.0;
     // The standoffs run from the plate down past the shallow parts, so they clear every control's body.
     for (c in face.controls) if (FootprintGeometry.distanceTo(c.body(), c.x, c.y, x, y) < need) return false;
@@ -448,20 +434,18 @@ class PendantCase {
 	 * that touches a wall is already joined to it, any other gets a thin rib to the nearest wall that is clear of the
 	 * deep parts, the receptacle, the enabling switch and the other towers.
 	 */
-  static function placeRibs(
-    face:PanelLayout,
-    posts:Array<{x:Float, y:Float}>,
-    standoffs:Array<{x:Float, y:Float}>,
-    connectorX:Float,
-    wallY:Float,
-    enabling:Null<{x:Float, y:Float}>,
-    boardTop:Float
-  ):Array<{
-    x:Float,
-    y:Float,
-    w:Float,
-    h:Float
-  }> {
+  static function placeRibs(face:PanelLayout,
+      posts:Array<{x:Float, y:Float}>,
+      standoffs:Array<{x:Float, y:Float}>,
+      connectorX:Float,
+      wallY:Float,
+      enabling:Null<{x:Float, y:Float}>,
+      boardTop:Float):Array<{
+        x:Float,
+        y:Float,
+        w:Float,
+        h:Float
+      }> {
     var result:Array<{x:Float, y:Float, w:Float, h:Float}> = [];
     var towers:Array<{x:Float, y:Float, r:Float}> = [];
     for (p in posts) towers.push({x: p.x, y: p.y, r: POST_DIAMETER / 2});
@@ -512,9 +496,9 @@ class PendantCase {
         var sign = horizontal ? (dx > 0 ? 1.0 : -1.0) : (dy > 0 ? 1.0 : -1.0);
         var reach = tower.r - RIB_OVERLAP + length / 2;
         var rib = horizontal ? {
-          x:tower.x + sign * reach, y:tower.y, w:length, h:RIB_THICKNESS
+          x: tower.x + sign * reach, y: tower.y, w: length, h: RIB_THICKNESS
         }
-        : {x: tower.x, y: tower.y + sign * reach, w: RIB_THICKNESS, h: length};
+          : {x: tower.x, y: tower.y + sign * reach, w: RIB_THICKNESS, h: length};
         var others = [for (t in towers) if (!(t.x == p.x && t.y == p.y)) t];
         if (ribFree(face, rib, tower, others, connectorX, wallY, enabling, boardTop)) {
           result.push(rib);
@@ -527,28 +511,24 @@ class PendantCase {
     return result;
   }
 
-  static function ribFree(
-    face:PanelLayout,
-    rib: {x: Float, y: Float, w: Float, h: Float},
-    own: {x: Float, y: Float, r: Float},
-    towers:Array<{x:Float, y:Float, r:Float}>,
-    connectorX:Float,
-    wallY:Float,
-    enabling:Null<{x:Float, y:Float}>,
-    boardTop:Float
-  ):Bool {
+  static function ribFree(face:PanelLayout,
+      rib:{x:Float, y:Float, w:Float, h:Float},
+      own:{x:Float, y:Float, r:Float},
+      towers:Array<{x:Float, y:Float, r:Float}>,
+      connectorX:Float,
+      wallY:Float,
+      enabling:Null<{x:Float, y:Float}>,
+      boardTop:Float):Bool {
     var footprint = Rect(rib.w, rib.h);
     var top = -ribTop(boardTop);
     for (c in face.controls) if (c.behind() > top && FootprintGeometry.gap(c.body(),
       c.x, c.y, footprint, rib.x, rib.y) < BODY_CLEARANCE) return false;
-    if (FootprintGeometry.gap(
-      receptacleFootprint(),
+    if (FootprintGeometry.gap(receptacleFootprint(),
       connectorX,
       receptacleCentreY(face, wallY),
       footprint,
       rib.x,
-      rib.y
-    ) < 1.0) return false;
+      rib.y) < 1.0) return false;
     if (enabling != null && FootprintGeometry.gap(enablingFootprint(),
       enabling.x, enabling.y, footprint, rib.x, rib.y) < 1.0) return false;
     for (t in towers) if (t != own && FootprintGeometry.distanceTo(footprint,
@@ -556,16 +536,14 @@ class PendantCase {
     return true;
   }
 
-  static function placeStrapSlots(
-    face:PanelLayout,
-    posts:Array<{x:Float, y:Float}>,
-    standoffs:Array<{x:Float, y:Float}>,
-    enabling:Null<{x:Float, y:Float}>,
-    ribs:Array<{x:Float, y:Float, w:Float, h:Float}>
-  ):Array<{
-    x:Float,
-    y:Float
-  }> {
+  static function placeStrapSlots(face:PanelLayout,
+      posts:Array<{x:Float, y:Float}>,
+      standoffs:Array<{x:Float, y:Float}>,
+      enabling:Null<{x:Float, y:Float}>,
+      ribs:Array<{x:Float, y:Float, w:Float, h:Float}>):Array<{
+        x:Float,
+        y:Float
+      }> {
     var result:Array<{x:Float, y:Float}> = [];
     var halfX = face.width / 2 - face.wall - STRAP_SLOT_WIDTH / 2 - 8.0, halfY = face.height / 2 - face.wall - 10.0;
     for (target in [[0.0, 20.0], [0.0, -20.0]]) {
@@ -589,26 +567,22 @@ class PendantCase {
     return result;
   }
 
-  static function slotFree(
-    face:PanelLayout,
-    x:Float,
-    y:Float,
-    posts:Array<{x:Float, y:Float}>,
-    standoffs:Array<{x:Float, y:Float}>,
-    enabling:Null<{x:Float, y:Float}>,
-    ribs:Array<{x:Float, y:Float, w:Float, h:Float}>,
-    taken:Array<{x:Float, y:Float}>
-  ):Bool {
+  static function slotFree(face:PanelLayout,
+      x:Float,
+      y:Float,
+      posts:Array<{x:Float, y:Float}>,
+      standoffs:Array<{x:Float, y:Float}>,
+      enabling:Null<{x:Float, y:Float}>,
+      ribs:Array<{x:Float, y:Float, w:Float, h:Float}>,
+      taken:Array<{x:Float, y:Float}>):Bool {
     var slot = Rect(STRAP_SLOT_WIDTH, STRAP_SLOT_HEIGHT);
     // A strap passes behind the parts: keep clear of any that leave less than 8 mm to the back wall.
-    for (c in face.controls) if (c.behind() > face.caseInnerDepth - 8.0 && FootprintGeometry.gap(
-      c.body(),
+    for (c in face.controls) if (c.behind() > face.caseInnerDepth - 8.0 && FootprintGeometry.gap(c.body(),
       c.x,
       c.y,
       slot,
       x,
-      y
-    ) < BODY_CLEARANCE) return false;
+      y) < BODY_CLEARANCE) return false;
     for (p in posts) if (FootprintGeometry.distanceTo(slot, x, y, p.x, p.y) < POST_DIAMETER / 2 + 3.0) return false;
     for (s in standoffs) if (FootprintGeometry.distanceTo(slot,
       x, y, s.x, s.y) < STANDOFF_DIAMETER / 2 + 3.0) return false;
@@ -620,7 +594,7 @@ class PendantCase {
   }
 
   static function dist(ax:Float,
-    ay:Float, bx:Float, by:Float):Float return Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
+      ay:Float, bx:Float, by:Float):Float return Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
 
   /**
 	 * The inserts and screws the plan implies: an M3 insert in each post with a button head screw through the plate's
@@ -680,60 +654,48 @@ class PendantCase {
     spec.topFaces = "the back wall, where the board's parts stand";
     spec.bottomFaces = "the face plate and the controls' rear bodies";
     spec.thicknessSource = EnvelopeSource.document(source + "pendant/PendantCase.hx", "PendantCase.BOARD_THICKNESS");
-    spec.geometrySource = EnvelopeSource
-      .assumed("the pendant case model: its controls, receptacle and enabling switch are assumed parts until measured");
+    spec.geometrySource =
+      EnvelopeSource.assumed("the pendant case model: its controls, receptacle and enabling switch are assumed parts until measured");
     var screw = ButtonHeadScrew.m2_5(4.0), standoff = HexStandoff.m2_5(standoffLength);
-    var screwSource = EnvelopeSource.document(
-      source + "hmi/ButtonHeadScrew.hx",
-      "ButtonHeadScrew.m2_5: head diameter and height, 0.5 mm clearance around"
-    );
-    var standoffSource = EnvelopeSource.document(
-      source + "hmi/HexStandoff.hx",
-      "HexStandoff.m2_5: the hexagon's corner diameter, 0.5 mm clearance around"
-    );
+    var screwSource = EnvelopeSource.document(source + "hmi/ButtonHeadScrew.hx",
+      "ButtonHeadScrew.m2_5: head diameter and height, 0.5 mm clearance around");
+    var standoffSource = EnvelopeSource.document(source + "hmi/HexStandoff.hx",
+      "HexStandoff.m2_5: the hexagon's corner diameter, 0.5 mm clearance around");
     var i = 0;
     for (s in standoffs) {
       i++;
-      spec.holes.push(new EnvelopeHole(
-        'h$i',
+      spec.holes.push(new EnvelopeHole('h$i',
         s.x,
         s.y,
         BOARD_HOLE,
         false,
         true,
         new EnvelopeHardware("M2.5 button head screw", screw.headDiameter + 1.0, screw.headHeight, screwSource),
-        new EnvelopeHardware(
-          'M2.5 hex standoff, ${standoff.acrossFlats} mm across flats',
-          standoff.acrossFlats / Math.cos(Math.PI / 6) + 1.0,
-          standoffLength,
-          standoffSource
-        ),
-        EnvelopeSource.document(source + "pendant/PendantCase.hx", "PendantCase.standoffs, BOARD_HOLE")
-      ));
+        new EnvelopeHardware('M2.5 hex standoff, ${standoff.acrossFlats} mm across flats',
+        standoff.acrossFlats / Math.cos(Math.PI / 6) + 1.0,
+        standoffLength,
+        standoffSource),
+        EnvelopeSource.document(source + "pendant/PendantCase.hx", "PendantCase.standoffs, BOARD_HOLE")));
     }
     spec.mounting = [for (k in 1...standoffs.length + 1) for (what in ["standoff",
       "board-screw", "board-insert"]) 'fasteners/$what-$k'];
     var assumed = EnvelopeSource.assumed("a case opening, not a modelled part yet: where its wires reach the board");
     var wallY = -face.height / 2 + face.wall;
-    spec.openings.push(new EnvelopeOpening(
-      "cable",
+    spec.openings.push(new EnvelopeOpening("cable",
       connectorX,
       wallY + RECEPTACLE_LENGTH,
       8,
       ["case:receptacle"],
-      assumed
-    ));
-    if (enabling != null) spec.openings.push(new EnvelopeOpening(
-      "enabling",
+      assumed));
+    if (enabling != null) spec.openings.push(new EnvelopeOpening("enabling",
       enabling.x,
       enabling.y,
       5,
       ["case:enabling-switch"],
-      assumed
-    ));
+      assumed));
     spec.connectionDistance = 40.0;
-    spec.connectionSource = EnvelopeSource
-      .assumed("harness slack from a control's terminals to its header; a budget until the harness is drawn");
+    spec.connectionSource =
+      EnvelopeSource.assumed("harness slack from a control's terminals to its header; a budget until the harness is drawn");
     return spec;
   }
 
@@ -770,9 +732,8 @@ class PendantCase {
   /** The face plate with the screw holes that match the posts and a perimeter tongue that fits inside the walls. */
   /** The bosses on the plate's back that the board's standoffs screw into, in panel coordinates. */
   public function bosses():Array<PanelBoss> return [for (s in standoffs) {
-    x:s.x, y:s.y,
-      diameter:STANDOFF_DIAMETER, height:BOSS_HEIGHT, pilotDiameter:STANDOFF_PILOT, pilotDepth:STANDOFF_PILOT_DEPTH
-  }
-  ];
+    x: s.x, y: s.y,
+    diameter: STANDOFF_DIAMETER, height: BOSS_HEIGHT, pilotDiameter: STANDOFF_PILOT, pilotDepth: STANDOFF_PILOT_DEPTH
+  }];
 
 }

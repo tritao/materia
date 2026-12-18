@@ -102,10 +102,10 @@ typedef CubeRun = {
 }
 
 /** Save and reopen a generated project without persisting its mesh buffers. */
-@:access(app
-  .MissionPlayer) @:access(motionkit.robot.ManipulatorMotion) @:access(motionkit.robot.PlanExecutor) @:access(processkit
-  .WeldingPlanRunner) @:access(app.ApplicationSimulation) @:access(app.Main.ReferenceEditorApp) @:access(app
-  .CellSignals) @:access(robotkit.runtime.RuntimeRobotAdapter) class ProjectSourceTests {
+@:access(app.MissionPlayer) @:access(motionkit.robot.ManipulatorMotion) @:access(motionkit.robot
+  .PlanExecutor) @:access(processkit.WeldingPlanRunner) @:access(app.ApplicationSimulation) @:access(app.Main
+  .ReferenceEditorApp) @:access(app.CellSignals) @:access(robotkit.runtime
+  .RuntimeRobotAdapter) class ProjectSourceTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
@@ -117,72 +117,48 @@ typedef CubeRun = {
     }
     var pick:SceneArtifactMissionStep = {kind: "pick"};
     var place:SceneArtifactMissionStep = {kind: "place"};
-    check(
-      MissionAlarmClassifier.classify(pick,
-      "Joint path selection failed", false) == MissionAlarmCode.MotionFailure && MissionAlarmClassifier.classify(
-        place,
-        "Joint path selection failed",
-        false
-      ) == MissionAlarmCode.MotionFailure,
-      "planning failures are motion alarms even during a pick or a loaded carry"
-    );
-    check(
-      MissionAlarmClassifier.classify(pick, "the tool did not confirm a grasp", false) == MissionAlarmCode.MissedGrasp,
-      "unconfirmed grasp feedback retains the missed-grasp alarm"
-    );
-    check(
-      timeoutAlarm(RobotInterfaceChannels.DOOR_OPEN) == MissionAlarmCode.DoorJam
+    check(MissionAlarmClassifier.classify(pick,
+      "Joint path selection failed", false) == MissionAlarmCode.MotionFailure && MissionAlarmClassifier.classify(place,
+      "Joint path selection failed",
+      false) == MissionAlarmCode.MotionFailure,
+      "planning failures are motion alarms even during a pick or a loaded carry");
+    check(MissionAlarmClassifier.classify(pick, "the tool did not confirm a grasp", false)
+      == MissionAlarmCode.MissedGrasp,
+      "unconfirmed grasp feedback retains the missed-grasp alarm");
+    check(timeoutAlarm(RobotInterfaceChannels.DOOR_OPEN) == MissionAlarmCode.DoorJam
       && timeoutAlarm(RobotInterfaceChannels.DOOR_CLOSED) == MissionAlarmCode.DoorJam,
-      "door switch timeouts map to the stable door-jam alarm"
-    );
-    check(
-      timeoutAlarm(RobotInterfaceChannels.CLAMPED) == MissionAlarmCode.ViseFailure
+      "door switch timeouts map to the stable door-jam alarm");
+    check(timeoutAlarm(RobotInterfaceChannels.CLAMPED) == MissionAlarmCode.ViseFailure
       && timeoutAlarm(RobotInterfaceChannels.PART_PRESENT) == MissionAlarmCode.ClampWithoutPart,
-      "vise-actuator and stock-presence timeouts map to distinct stable alarms"
-    );
-    check(
-      timeoutAlarm(RobotInterfaceChannels.CNC_READY) == MissionAlarmCode.CncAlarm
+      "vise-actuator and stock-presence timeouts map to distinct stable alarms");
+    check(timeoutAlarm(RobotInterfaceChannels.CNC_READY) == MissionAlarmCode.CncAlarm
       && timeoutAlarm(RobotInterfaceChannels.IN_CYCLE) == MissionAlarmCode.CncAlarm
       && timeoutAlarm(RobotInterfaceChannels.CYCLE_COMPLETE) == MissionAlarmCode.CncAlarm
       && timeoutAlarm(RobotInterfaceChannels.ALARM) == MissionAlarmCode.CncAlarm,
-      "cycle and CNC alarm timeouts map to the stable CNC alarm"
-    );
-    check(
-      MissionAlarmClassifier.fromInterfaceAlarm(RobotInterfaceAlarm.DoorOpenTimeout,
-      true) == MissionAlarmCode.DoorJam && MissionAlarmClassifier.fromInterfaceAlarm(
-        RobotInterfaceAlarm.DoorCloseTimeout,
-        true
-      ) == MissionAlarmCode.DoorJam && MissionAlarmClassifier.fromInterfaceAlarm(
-        RobotInterfaceAlarm.DoorOpenedDuringCycle,
-        true
-      ) == MissionAlarmCode.DoorJam,
-      "physical door interlock alarm codes map to the stable door-jam alarm"
-    );
-    check(
-      MissionAlarmClassifier.fromInterfaceAlarm(RobotInterfaceAlarm.ClampInterlock,
-      false) == MissionAlarmCode.ClampWithoutPart && MissionAlarmClassifier.fromInterfaceAlarm(
-        RobotInterfaceAlarm.ClampTimeout,
-        false
-      ) == MissionAlarmCode.ClampWithoutPart && MissionAlarmClassifier.fromInterfaceAlarm(
-        RobotInterfaceAlarm.ClampTimeout,
-        true
-      ) == MissionAlarmCode.ViseFailure && MissionAlarmClassifier.fromInterfaceAlarm(
-        RobotInterfaceAlarm.UnclampTimeout,
-        true
-      ) == MissionAlarmCode.ViseFailure,
-      "physical vise alarm codes distinguish missing stock from actuator faults"
-    );
-    check(
-      MissionAlarmClassifier.fromInterfaceAlarm(RobotInterfaceAlarm.CycleInterlock,
-      false) == MissionAlarmCode.CncAlarm && MissionAlarmClassifier.fromInterfaceAlarm(
-        RobotInterfaceAlarm.DoorOpenInterlock,
-        false
-      ) == MissionAlarmCode.CncAlarm && MissionAlarmClassifier.fromInterfaceAlarm(
-        RobotInterfaceAlarm.ToolChangeRequired,
-        false
-      ) == MissionAlarmCode.CncAlarm,
-      "cycle and tool-change alarms map to the stable CNC alarm"
-    );
+      "cycle and CNC alarm timeouts map to the stable CNC alarm");
+    check(MissionAlarmClassifier.fromInterfaceAlarm(RobotInterfaceAlarm.DoorOpenTimeout,
+      true) == MissionAlarmCode.DoorJam
+      && MissionAlarmClassifier.fromInterfaceAlarm(RobotInterfaceAlarm.DoorCloseTimeout,
+      true) == MissionAlarmCode.DoorJam
+      && MissionAlarmClassifier.fromInterfaceAlarm(RobotInterfaceAlarm.DoorOpenedDuringCycle,
+      true) == MissionAlarmCode.DoorJam,
+      "physical door interlock alarm codes map to the stable door-jam alarm");
+    check(MissionAlarmClassifier.fromInterfaceAlarm(RobotInterfaceAlarm.ClampInterlock,
+      false) == MissionAlarmCode.ClampWithoutPart
+      && MissionAlarmClassifier.fromInterfaceAlarm(RobotInterfaceAlarm.ClampTimeout,
+      false) == MissionAlarmCode.ClampWithoutPart
+      && MissionAlarmClassifier.fromInterfaceAlarm(RobotInterfaceAlarm.ClampTimeout,
+      true) == MissionAlarmCode.ViseFailure
+      && MissionAlarmClassifier.fromInterfaceAlarm(RobotInterfaceAlarm.UnclampTimeout,
+      true) == MissionAlarmCode.ViseFailure,
+      "physical vise alarm codes distinguish missing stock from actuator faults");
+    check(MissionAlarmClassifier.fromInterfaceAlarm(RobotInterfaceAlarm.CycleInterlock,
+      false) == MissionAlarmCode.CncAlarm
+      && MissionAlarmClassifier.fromInterfaceAlarm(RobotInterfaceAlarm.DoorOpenInterlock,
+      false) == MissionAlarmCode.CncAlarm
+      && MissionAlarmClassifier.fromInterfaceAlarm(RobotInterfaceAlarm.ToolChangeRequired,
+      false) == MissionAlarmCode.CncAlarm,
+      "cycle and tool-change alarms map to the stable CNC alarm");
   }
 
   static function singleHandlingChannel(mission:MissionPlayer):String {
@@ -215,10 +191,8 @@ typedef CubeRun = {
     runtime.submitPosition(0, 0.3, 1);
     for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
     var q = runtime.snapshot().q;
-    check(
-      Math.abs(q.get(0)) > 0.1 && Math.abs(q.get(1) + 2.0 * q.get(0)) < (backend == 0 ? 1e-9 : 0.02),
-      'joint coupling tracks on backend $backend: ${q.get(0)}, ${q.get(1)}'
-    );
+    check(Math.abs(q.get(0)) > 0.1 && Math.abs(q.get(1) + 2.0 * q.get(0)) < (backend == 0 ? 1e-9 : 0.02),
+      'joint coupling tracks on backend $backend: ${q.get(0)}, ${q.get(1)}');
     simulationHarness.dispose();
   }
 
@@ -229,20 +203,16 @@ typedef CubeRun = {
     var simulationHarness = new SimulationHarness(0.01, 1, backend);
 
     var simulation = simulationHarness.simulation;
-    simulation.addRobotAtPose(
-      RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()),
+    simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()),
       [0.0, 0.0, 0.0],
       [0.0, 0.0, 0.0, 1.0],
       null,
-      [enabled ? [0.5, 0.5, 0.5] : null]
-    );
+      [enabled ? [0.5, 0.5, 0.5] : null]);
     var box = simulationHarness.spawnBox([0.0, 0.0, 1.25], [0.1, 0.1, 0.1], true, 1.0);
     for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
     var height = simulationHarness.objectPose(box).position[2];
-    check(
-      enabled ? height > 0.5 : (backend == 1 ? height < 0.25 : height < -1.0),
-      'link collision ${enabled ? "on" : "off"} on backend $backend: $height'
-    );
+    check(enabled ? height > 0.5 : (backend == 1 ? height < 0.25 : height < -1.0),
+      'link collision ${enabled ? "on" : "off"} on backend $backend: $height');
     simulationHarness.dispose();
   }
 
@@ -261,18 +231,14 @@ typedef CubeRun = {
     var simulationHarness = new SimulationHarness(0.01, 1, backend);
 
     var simulation = simulationHarness.simulation;
-    simulation.addRobotAtPose(
-      RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()),
+    simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()),
       [0.0, 0.0, 0.0],
-      [0.0, 0.0, 0.0, 1.0]
-    );
+      [0.0, 0.0, 0.0, 1.0]);
     var box = simulationHarness.spawnBox([0.0, 0.0, 1.25], [0.1, 0.1, 0.1], true, 1.0);
     for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
     var height = simulationHarness.objectPose(box).position[2];
-    check(
-      enabled ? height > 0.5 : (backend == 1 ? height < 0.25 : height < -1.0),
-      'hull link collision ${enabled ? "on" : "off"} on backend $backend: $height'
-    );
+    check(enabled ? height > 0.5 : (backend == 1 ? height < 0.25 : height < -1.0),
+      'hull link collision ${enabled ? "on" : "off"} on backend $backend: $height');
     simulationHarness.dispose();
   }
 
@@ -281,33 +247,27 @@ typedef CubeRun = {
     model.addLink(new Link("wedge"));
     model.collisionApproximation = robotkit.model.CollisionApproximation.None;
     var wedge = [-0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5];
-    model
-      .links[0].collisionShapes.push(new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(wedge)));
+    model.links[0].collisionShapes
+      .push(new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(wedge)));
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       var simulationHarness = new SimulationHarness(0.01, 1, backend);
 
       var simulation = simulationHarness.simulation;
-      simulation.addRobotAtPose(
-        RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()),
+      simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()),
         [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.0, 1.0]
-      );
+        [0.0, 0.0, 0.0, 1.0]);
       var box = simulationHarness.spawnBox([0.35, 0.0, 1.25], [0.1, 0.1, 0.1], true, 1.0);
       for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
       var height = simulationHarness.objectPose(box).position[2];
-      check(
-        backend == ApplicationSimulation.DETERMINISTIC ? height > 0.5 : height < 0.5,
-        'wedge contact differs from its bounding box on backend $backend: $height'
-      );
+      check(backend == ApplicationSimulation.DETERMINISTIC ? height > 0.5 : height < 0.5,
+        'wedge contact differs from its bounding box on backend $backend: $height');
       simulationHarness.dispose();
     }
   }
 
   static function checkMachinePartHullCollision(vertices:Array<Float>, scale:Float):Void {
-    check(
-      vertices != null && vertices.length >= 12 && vertices.length % 3 == 0,
-      "MachineKit part provides a collision hull"
-    );
+    check(vertices != null && vertices.length >= 12 && vertices.length % 3 == 0,
+      "MachineKit part provides a collision hull");
     var count = Std.int(vertices.length / 3);
     var centerX = 0.0, centerY = 0.0, bottom = Math.POSITIVE_INFINITY;
     for (index in 0...count) {
@@ -336,18 +296,14 @@ typedef CubeRun = {
       var simulationHarness = new SimulationHarness(0.01, 1, backend);
 
       var simulation = simulationHarness.simulation;
-      simulation.addRobotAtPose(
-        RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()),
+      simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()),
         [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.0, 1.0]
-      );
+        [0.0, 0.0, 0.0, 1.0]);
       var box = simulationHarness.spawnBox([0.0, 0.0, top + 0.5], [0.05, 0.05, 0.05], true, 1.0);
       for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
       var height = simulationHarness.objectPose(box).position[2];
-      check(
-        enabled ? height > 0.8 : (backend == ApplicationSimulation.MUJOCO ? height < 0.25 : height < 0.0),
-        'MachineKit part collision ${enabled ? "on" : "off"} on backend $backend: $height'
-      );
+      check(enabled ? height > 0.8 : (backend == ApplicationSimulation.MUJOCO ? height < 0.25 : height < 0.0),
+        'MachineKit part collision ${enabled ? "on" : "off"} on backend $backend: $height');
       simulationHarness.dispose();
     }
   }
@@ -369,33 +325,40 @@ typedef CubeRun = {
    */
   static function checkArmHierarchy(session:ProjectDocumentSession):Void {
     var tree = new EditorSceneTree(session.scene, session.projectAssemblyDefinition);
-    function children(key:String):Array<String> return [for (index in 0...tree.childCount(key)) tree.childKeyAt(key, index)];
+    function children(key:String):Array<String> return [for (index in 0...tree.childCount(key)) tree.childKeyAt(key,
+      index)];
     var top = children("scene");
-    check(top.join(",") == "assembly:robot-arm,set:robot-arm:all", "the hierarchy starts at the arm's assembly and its sets (" + top.join(",") + ")");
+    check(top.join(",") == "assembly:robot-arm,set:robot-arm:all",
+      "the hierarchy starts at the arm's assembly and its sets (" + top.join(",") + ")");
     var group = "assembly:robot-arm:";
-    var groups = ["Base and pedestal", "Joint 1", "Joint 2", "Joint 3", "Joint 4", "Joint 5", "Joint 6", "Tool interface",
-      "Electrical", "Tool", "Workholding"];
-    check(
-      children("assembly:robot-arm").join(",") == [for (name in groups) group + name].join(","),
-      "the arm's functional groups, base to tool (" + children("assembly:robot-arm").join(",") + ")"
-    );
-    function members(name:String, ids:Array<String>):Void check(
-      children(group + name).join(",") == [for (id in ids) "project:" + id].join(","),
-      '$name holds ${ids.join(", ")} (' + children(group + name).join(",") + ")"
-    );
+    var groups = [
+      "Base and pedestal",
+      "Joint 1",
+      "Joint 2",
+      "Joint 3",
+      "Joint 4",
+      "Joint 5",
+      "Joint 6",
+      "Tool interface",
+      "Electrical",
+      "Tool",
+      "Workholding"
+    ];
+    check(children("assembly:robot-arm").join(",") == [for (name in groups) group + name].join(","),
+      "the arm's functional groups, base to tool (" + children("assembly:robot-arm").join(",") + ")");
+    function members(name:String,
+        ids:Array<String>):Void check(children(group + name).join(",") == [for (id in ids) "project:" + id].join(","),
+      '$name holds ${ids.join(", ")} (' + children(group + name).join(",") + ")");
     members("Base and pedestal", ["pedestal", "baseFlange"]);
     members("Joint 1", ["joint1", "turret", "gearbox1"]);
     members("Workholding", ["table", "padPick", "padPlace", "workpiece"]);
     var sets = children("set:robot-arm:all");
-    for (name in ["kind:Electrical", "kind:Made", "kind:Purchased", "moves:j1", "moves:j6"]) check(
-      sets.indexOf("set:robot-arm:" + name) >= 0,
-      'the derived sets include $name (' + sets.join(",") + ")"
-    );
+    for (name in ["kind:Electrical", "kind:Made", "kind:Purchased", "moves:j1", "moves:j6"])
+      check(sets.indexOf("set:robot-arm:" + name) >= 0,
+        'the derived sets include $name (' + sets.join(",") + ")");
     check(tree.isGroup(group + "Joint 1") && !tree.isGroup("project:turret"), "groups are not selectable objects");
-    check(
-      tree.initiallyExpanded(group + "Base and pedestal") && !tree.initiallyExpanded(group + "Joint 1"),
-      "the base group starts open and the joint groups collapsed"
-    );
+    check(tree.initiallyExpanded(group + "Base and pedestal") && !tree.initiallyExpanded(group + "Joint 1"),
+      "the base group starts open and the joint groups collapsed");
     session.scene.select("project:turret");
     check(tree.initiallyExpanded(group + "Joint 1"), "selecting a part opens the group that holds it");
     session.scene.select("project:pedestal");
@@ -420,11 +383,9 @@ typedef CubeRun = {
       check(drag.following(), 'the cup follows each small pull (${drag.message()})');
     }
     var held = drag.grabbedPoint();
-    check(
-      Math.abs(held[0] - (start[0] + 0.03)) < 1e-5
+    check(Math.abs(held[0] - (start[0] + 0.03)) < 1e-5
       && Math.abs(held[1] - start[1]) < 1e-5 && Math.abs(held[2] - start[2]) < 1e-5,
-      'the cup ends 3 cm along x ($held)'
-    );
+      'the cup ends 3 cm along x ($held)');
     check(drag.commit(), "releasing records the dragged pose");
     var moved = new AssemblyState(definition, session.projectAssemblyState).worldPose("tool/cup");
     check(Math.abs(moved.x * metresPerUnit - (start[0] + 0.03)) < 1e-5, "the committed state holds the dragged pose");
@@ -441,10 +402,8 @@ typedef CubeRun = {
 
     var driven = new Map<String, Bool>();
     for (joint in definition.joints) if (joint.role
-      == materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) driven.set(
-        joint.child,
-        true
-      );
+      == materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) driven.set(joint.child,
+      true);
     var root = [for (occurrence in definition.occurrences) if (!driven.exists(occurrence.id)) occurrence.id][0];
     check(session.beginAssemblyDrag("project:" + root, start) == null, 'the fixed root part "$root" cannot be dragged');
   }
@@ -454,11 +413,9 @@ typedef CubeRun = {
     // A free part is not simulated as part of the assembly; a part that is joined cannot be freed.
     var whole = AssemblySimulationBridge.toRobotModel(definition, physical);
     var freed = AssemblySimulationBridge.toRobotModel(definition, physical, null, ["workpiece"]);
-    check(
-      whole.partLinks.exists("workpiece") && !freed.partLinks.exists("workpiece") && freed.model.links[0].mass
+    check(whole.partLinks.exists("workpiece") && !freed.partLinks.exists("workpiece") && freed.model.links[0].mass
       < whole.model.links[0].mass && freed.model.joints.length == whole.model.joints.length,
-      "a free part leaves the assembly robot without its mass or its link"
-    );
+      "a free part leaves the assembly robot without its mass or its link");
     var message = "";
     try AssemblySimulationBridge.toRobotModel(definition,
       physical, null, ["turret"]) catch (error:Dynamic) message = Std.string(error);
@@ -474,19 +431,16 @@ typedef CubeRun = {
    * the joint: the motor's maximum speed over the gearbox ratio, and its peak torque through the gearbox at its
    * efficiency. Returns what each joint compiled to, as speed then torque.
    */
-  static function checkLimitsFromDrives(session:ProjectDocumentSession, driven:Array<String>, label:String):Map<
-    String,
-    Array<Float>> {
+  static function checkLimitsFromDrives(session:ProjectDocumentSession, driven:Array<String>,
+      label:String):Map<String, Array<Float>> {
     var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
     if (definition == null || physical == null) throw '$label has no assembly to build a robot from';
-    var model = AssemblySimulationBridge.toRobotModel(
-      definition,
+    var model = AssemblySimulationBridge.toRobotModel(definition,
       physical,
       session.projectAssemblyState,
       null,
       null,
-      session.mobileBase
-    ).model;
+      session.mobileBase).model;
     var compiled = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     var found = new Map<String, Array<Float>>();
     for (id in driven) {
@@ -505,16 +459,12 @@ typedef CubeRun = {
       };
       var speed = motor.requireRate() / ratio, torque = motor.requireEffort() * ratio * motor.efficiency;
       var effective = model.joints[index].limits;
-      check(
-        effective.velocity != null && effective.effort != null && Math.abs(effective.requireVelocity() - speed)
+      check(effective.velocity != null && effective.effort != null && Math.abs(effective.requireVelocity() - speed)
         <= 1e-9 * speed && Math.abs(effective.requireEffort() - torque) <= 1e-9 * torque,
-        '$label compiled model preserves the drive limits used by mission planning and jogging on $id'
-      );
-      check(
-        Math.abs(compiled.joints[index].requireRate() - speed) <= 1e-9 * speed
+        '$label compiled model preserves the drive limits used by mission planning and jogging on $id');
+      check(Math.abs(compiled.joints[index].requireRate() - speed) <= 1e-9 * speed
         && Math.abs(compiled.joints[index].requireEffort() - torque) <= 1e-9 * torque,
-        '$label joint $id is limited to ${compiled.joints[index].requireRate()} rad/s and ${compiled.joints[index].requireEffort()} N m, its drive gives $speed and $torque'
-      );
+        '$label joint $id is limited to ${compiled.joints[index].requireRate()} rad/s and ${compiled.joints[index].requireEffort()} N m, its drive gives $speed and $torque');
       check(motor.drive != null && ratio > 1.0, '$label joint $id has a drive and a gearbox');
       found.set(id, [compiled.joints[index].requireRate(), compiled.joints[index].requireEffort()]);
     }
@@ -534,11 +484,9 @@ typedef CubeRun = {
   static function checkPrinterStiffness(root:String):Void {
     var generated = MateriaProjectRunner.loadProject(FileSystem.fullPath(root
       + "/machinekit/examples/printer/materia.project.json"));
-    var model = AssemblySimulationBridge.toRobotModel(
-      generated.assemblyDefinition,
+    var model = AssemblySimulationBridge.toRobotModel(generated.assemblyDefinition,
       generated.physical,
-      generated.assemblyState
-    ).model;
+      generated.assemblyState).model;
     var laws = [for (coupling in model.couplings) if (coupling.stiffnessLaw != null) coupling];
     check(laws.length >= 4, "the printer's moving belt paths reach the physical model as constitutive laws");
     var soft = robotkit.model.DriveLoads.of(model, null, ["x", "y"]);
@@ -550,10 +498,8 @@ typedef CubeRun = {
       var frequencies:Array<Float> = [];
       for (position in [joint.limits.lower, (joint.limits.lower + joint.limits.upper) * 0.5, joint.limits.upper]) {
         var at = robotkit.model.DriveLoads.atPosition(model, id -> id == axis ? position : 0.0, null, [axis])[0];
-        check(
-          at.stiffness >= low.stiffness * (1 - 1e-8) && at.stiffness <= high.stiffness * (1 + 1e-8),
-          "physical pose stiffness is inside the certified planning envelope"
-        );
+        check(at.stiffness >= low.stiffness * (1 - 1e-8) && at.stiffness <= high.stiffness * (1 + 1e-8),
+          "physical pose stiffness is inside the certified planning envelope");
         frequencies.push(Math.sqrt(at.stiffness / at.mass) / (2 * Math.PI));
       }
       check(high.stiffness > low.stiffness * 1.001, "moving belt spans must change stiffness over travel");
@@ -561,14 +507,11 @@ typedef CubeRun = {
       if (job == null || job.shaping == null) throw "The printer needs its derived fixed band tuning";
       var tune = [for (shaper in job.shaping) if (shaper.axis == axis) shaper][0];
       var fixed = motionkit.trajectory.InputShaper.named(tune.kind, tune.frequency, tune.damping);
-      var band = fixed.impulses.residualBound(
-        0.9 * Math.sqrt(low.stiffness / low.mass) / (2 * Math.PI),
+      var band = fixed.impulses.residualBound(0.9 * Math.sqrt(low.stiffness / low.mass) / (2 * Math.PI),
         1.1 * Math.sqrt(high.stiffness / high.mass) / (2 * Math.PI),
-        tune.damping
-      );
+        tune.damping);
       check(band <= 0.2, "the fixed shaper covers the full physical stiffness range plus ten percent uncertainty");
-      Sys
-        .println('printer $axis stiffness: ${low.stiffness}..${high.stiffness} N/m, frequency ${Math.sqrt(low.stiffness/low.mass)/(2*Math.PI)}..${Math.sqrt(high.stiffness/high.mass)/(2*Math.PI)} Hz; ends/middle $frequencies');
+      Sys.println('printer $axis stiffness: ${low.stiffness}..${high.stiffness} N/m, frequency ${Math.sqrt(low.stiffness/low.mass)/(2*Math.PI)}..${Math.sqrt(high.stiffness/high.mass)/(2*Math.PI)} Hz; ends/middle $frequencies');
     }
   }
 
@@ -582,14 +525,10 @@ typedef CubeRun = {
     var model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
     check(model.actuators.length == 6, 'the printer has six steppers, got ${model.actuators.length}');
     var leaders = new Map<String, Int>();
-    for (coupling in model.couplings) leaders.set(
-      coupling.follower,
-      (leaders.exists(coupling.follower) ? leaders.get(coupling.follower) : 0) + 1
-    );
-    check(
-      leaders.get("pulleyA-turn") == 2 && leaders.get("pulleyB-turn") == 2 && leaders.get("idlerAStart-turn") == 1,
-      "each belt motor's pulley follows two axes, a gantry idler one"
-    );
+    for (coupling in model.couplings) leaders.set(coupling.follower,
+      (leaders.exists(coupling.follower) ? leaders.get(coupling.follower) : 0) + 1);
+    check(leaders.get("pulleyA-turn") == 2 && leaders.get("pulleyB-turn") == 2 && leaders.get("idlerAStart-turn") == 1,
+      "each belt motor's pulley follows two axes, a gantry idler one");
     var homes = [for (contact in model.switches) if (contact.role == "home") contact.joint];
     homes.sort(Reflect.compare);
     check(homes.join(",") == "x,y,z", 'the printer has home switches on x, y and z, got $homes');
@@ -601,60 +540,49 @@ typedef CubeRun = {
     // steps that way, so a cold push faults and a retraction does not.
     var deviceModel = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
     deviceModel.switches.truncate(0);
-    var extruder = PrintProgramPlayer.extruderOnDevice(
-      DeviceBinding.bind(deviceModel, robotkit.device.DeviceLayout.forActuators(deviceModel), 40000),
-      "e"
-    );
+    var extruder = PrintProgramPlayer.extruderOnDevice(DeviceBinding.bind(deviceModel,
+      robotkit.device.DeviceLayout.forActuators(deviceModel), 40000),
+      "e");
     check(extruder.feed == -1, 'the extruder motor steps down as it pushes filament: feed ${extruder.feed}');
     // The axes at the motors' full rate (AM5b item 7), as the print player plans them.
     var xLimits = planning.coupledLimits("x",
-      null, true), yLimits = planning.coupledLimits("y", null, true), zLimits = planning.coupledLimits(
-        "z",
+      null, true),
+      yLimits = planning.coupledLimits("y", null, true),
+      zLimits = planning.coupledLimits("z",
         null,
-        true
-      );
-    check(
-      xLimits.requireAcceleration() > yLimits.requireAcceleration() && yLimits.requireAcceleration() > 5,
-      'the carriage accelerates harder than the gantry it rides: ${xLimits.requireAcceleration()} against ${yLimits.requireAcceleration()}'
-    );
-    Sys
-      .println('printer: axes x ${Math.round(xLimits.requireVelocity() * 1e4) / 10} mm/s ${Math.round(xLimits.requireAcceleration() * 100) / 100} m/s², '
+        true);
+    check(xLimits.requireAcceleration() > yLimits.requireAcceleration() && yLimits.requireAcceleration() > 5,
+      'the carriage accelerates harder than the gantry it rides: ${xLimits.requireAcceleration()} against ${yLimits.requireAcceleration()}');
+    Sys.println('printer: axes x ${Math.round(xLimits.requireVelocity() * 1e4) / 10} mm/s ${Math.round(xLimits.requireAcceleration() * 100) / 100} m/s², '
       + 'y ${Math.round(yLimits.requireVelocity() * 1e4) / 10} mm/s ${Math.round(yLimits.requireAcceleration() * 100) / 100} m/s², '
       + 'z ${Math.round(zLimits.requireVelocity() * 1e4) / 10} mm/s ${Math.round(zLimits.requireAcceleration() * 100) / 100} m/s²');
     var world = new RobotWorld();
     var simulation = new ApplicationSimulation(world);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(
-      simulation.rebuild(session.sensors, session.scene, session),
-      "the printer builds in the shared simulation: " + simulation.error
-    );
+    check(simulation.rebuild(session.sensors, session.scene, session),
+      "the printer builds in the shared simulation: " + simulation.error);
     simulation.step();
 
     // Homing on the deterministic simulation (MuJoCo joins in AM8): every axis finds its switch and is referenced, the bed first.
     var axes = [for (joint in planning.joints) if (joint.type == JointType.Prismatic) {
       var limits = planning.coupledLimits(joint.id, new SteadyLoads());
-      new motionkit.axis.MotionAxisBlueprint(
-        joint.id,
+      new motionkit.axis.MotionAxisBlueprint(joint.id,
         [joint.id],
         joint.limits.lower,
         joint.limits.upper,
         limits.requireVelocity(),
         limits.requireAcceleration(),
-        joint.id == "z" ? joint.limits.upper : joint.limits.lower
-      );
-    }
-    ];
+        joint.id == "z" ? joint.limits.upper : joint.limits.lower);
+    }];
     var blueprint = motionkit.robot.MotionSystemBlueprint.fromRobotModel(planning, axes);
     var harness = new SimulationHarness(0.01, 1, SimulationSpace.DETERMINISTIC);
     try {
       var runtime = harness.simulation.addRobot(blueprint.runtime);
-      var robot = new robotkit.simulation.SimulatedRobot(
-        "printer",
+      var robot = new robotkit.simulation.SimulatedRobot("printer",
         runtime,
         planning.name,
         [for (link in planning.links) link.name],
-        [for (joint in planning.joints) joint.name]
-      );
+        [for (joint in planning.joints) joint.name]);
       var motion = new motionkit.robot.MotionSystem(robot, blueprint);
       motion.configureRuntimeHoming(runtime, () -> {}, harness.simulation.homingSides(0));
       harness.step(Int64.ofInt(1));
@@ -673,11 +601,9 @@ typedef CubeRun = {
         check(runtime.isReferenced(index), 'printer axis ${planning.joints[index].id} is referenced');
         var home = planning.joints[index].id
           == "z" ? planning.joints[index].limits.upper : planning.joints[index].limits.lower;
-        check(
-          Math.abs(snapshot.q.get(index) - home) < 0.0002,
+        check(Math.abs(snapshot.q.get(index) - home) < 0.0002,
           'printer axis ${planning.joints[index].id} returns to its reference, '
-          + 'at ${snapshot.q.get(index)} against ${home}'
-        );
+          + 'at ${snapshot.q.get(index)} against ${home}');
       }
       Sys.println('printer: homed in ${ticks * 0.01} s');
       harness.dispose();
@@ -732,43 +658,30 @@ typedef CubeRun = {
       var authored = 0.0, authoredTurn = 0.0;
       for (item in members) {
         var wanted = item.initialPose, got = placement.worldPose(item.id);
-        authored = Math.max(
-          authored,
-          Math.max(Math.abs(got.x - wanted.x), Math.max(Math.abs(got.y - wanted.y), Math.abs(got.z - wanted.z)))
-        );
-        authoredTurn = Math.max(
-          authoredTurn,
-          new robotkit.spatial.Quat(got.qx, got.qy, got.qz, got.qw).angularDistance(new robotkit.spatial.Quat(
-            wanted.qx,
-            wanted.qy,
-            wanted.qz,
-            wanted.qw
-          ))
-        );
+        authored = Math.max(authored,
+          Math.max(Math.abs(got.x - wanted.x), Math.max(Math.abs(got.y - wanted.y), Math.abs(got.z - wanted.z))));
+        authoredTurn = Math.max(authoredTurn,
+          new robotkit.spatial.Quat(got.qx, got.qy, got.qz, got.qw).angularDistance(new robotkit.spatial.Quat(wanted.qx,
+          wanted.qy,
+          wanted.qz,
+          wanted.qw)));
       }
-      Sys
-        .println('printer frame: the assembly places the members ${authored * scale * 1e6} um and ${authoredTurn * 1e6} urad from their authored initial poses');
+      Sys.println('printer frame: the assembly places the members ${authored * scale * 1e6} um and ${authoredTurn * 1e6} urad from their authored initial poses');
       check(authored * scale < 1e-6 && authoredTurn < 1e-6,
         "the assembly keeps the frame where the printer authors it");
       var floating = [for (item in members) if (item.grounded != true) item.id];
-      check(
-        floating.length == 0,
-        'every frame member is grounded, so mates never move it: ${floating.join(", ")} are not'
-      );
+      check(floating.length == 0,
+        'every frame member is grounded, so mates never move it: ${floating.join(", ")} are not');
       var opened = new Map<String, {position:Array<Float>, rotation:Array<Float>}>();
-      for (record in session.scene.records()) opened.set(
-        record.id,
-        {position: [record.x, record.y, record.z], rotation: record.rotation == null ? [0.0, 0, 0, 1] : record.rotation}
-      );
+      for (record in session.scene.records()) opened.set(record.id,
+        {position: [record.x, record.y, record.z],
+        rotation: record.rotation == null ? [0.0, 0, 0, 1] : record.rotation});
       var structure = printerFrameDeparture(opened);
-      Sys
-        .println('printer frame as opened: the worst member is ${Math.round(structure.distance * 1e9) / 1e3} um (${structure.distanceMember}) and '
+      Sys.println('printer frame as opened: the worst member is ${Math.round(structure.distance * 1e9) / 1e3} um (${structure.distanceMember}) and '
         + '${Math.round(structure.angle * 1e6)} urad (${structure.angleMember}) from where the structure of the frame puts it');
-      check(
-        structure.distance < 1e-6 && structure.angle < 1e-6,
+      check(structure.distance < 1e-6 && structure.angle < 1e-6,
         'the editor opens the frame square and closed: ${structure.distanceMember} '
-        + '${structure.distance * 1e6} um, ${structure.angleMember} ${structure.angle * 1e6} urad'
-      );
+        + '${structure.distance * 1e6} um, ${structure.angleMember} ${structure.angle * 1e6} urad');
       var label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
       for (seconds in (backend == ApplicationSimulation.MUJOCO ? [0.0, 0.5, 2.0, 20.0, 60.0, 105.0, 125.0, 160.0] : [
         0.0,
@@ -785,7 +698,7 @@ typedef CubeRun = {
         }
         var worst = 0.0, worstTurn = 0.0, worstId = "";
         for (item in members) {
-          var visual: {id: String, position: Array<Float>, rotation: Array<Float>} = shown.get("project:" + item.id);
+          var visual:{id:String, position:Array<Float>, rotation:Array<Float>} = shown.get("project:" + item.id);
           if (visual == null) throw 'the frame member "${item.id}" is not rendered';
           var pose = placement.worldPose(item.id);
           var center = session.assemblyPreviewCenter(item.definition);
@@ -794,34 +707,25 @@ typedef CubeRun = {
           var expected = turn.rotate(new robotkit.spatial.Vec3(center[0], center[1], center[2]));
           var want = [(pose.x + expected.x) * scale, (pose.y + expected.y) * scale, (pose.z + expected.z) * scale];
           var distance = Math.sqrt(Math.pow(visual.position[0] - want[0],
-            2) + Math.pow(visual.position[1] - want[1], 2) + Math.pow(
-              visual.position[2] - want[2],
-              2
-            ));
-          var angle = new robotkit.spatial.Quat(
-            visual.rotation[0],
+            2) + Math.pow(visual.position[1] - want[1], 2) + Math.pow(visual.position[2] - want[2],
+            2));
+          var angle = new robotkit.spatial.Quat(visual.rotation[0],
             visual.rotation[1],
             visual.rotation[2],
-            visual.rotation[3]
-          ).angularDistance(turn);
+            visual.rotation[3]).angularDistance(turn);
           if (distance > worst) {
             worst = distance;
             worstId = item.id;
           }
           worstTurn = Math.max(worstTurn, angle);
         }
-        Sys
-          .println('printer frame on $label at $seconds s: the worst member ($worstId) is ${Math.round(worst * 1e9) / 1e3} um and ${Math.round(worstTurn * 1e6)} urad from its authored pose');
-        check(
-          worst < 1e-6 && worstTurn < 1e-6,
-          'the frame stays at its authored pose on $label at $seconds s: $worstId ${worst * 1e6} um, ${worstTurn * 1e6} urad'
-        );
+        Sys.println('printer frame on $label at $seconds s: the worst member ($worstId) is ${Math.round(worst * 1e9) / 1e3} um and ${Math.round(worstTurn * 1e6)} urad from its authored pose');
+        check(worst < 1e-6 && worstTurn < 1e-6,
+          'the frame stays at its authored pose on $label at $seconds s: $worstId ${worst * 1e6} um, ${worstTurn * 1e6} urad');
         var drawn = printerFrameDeparture(rendered);
-        check(
-          drawn.distance < 1e-6 && drawn.angle < 1e-6,
+        check(drawn.distance < 1e-6 && drawn.angle < 1e-6,
           'the rendered frame is square and closed on $label at $seconds s: '
-          + '${drawn.distanceMember} ${drawn.distance * 1e6} um, ${drawn.angleMember} ${drawn.angle * 1e6} urad'
-        );
+          + '${drawn.distanceMember} ${drawn.distance * 1e6} um, ${drawn.angleMember} ${drawn.angle * 1e6} urad');
       }
       simulation.dispose();
       session.dispose();
@@ -835,11 +739,11 @@ typedef CubeRun = {
    * stand vertical at the corners where a side and a cross meet, halfway between the rings; the base plate lies flat at the bottom
    * ring's centre. An extrusion's length is its local z (`AxisBuilder.orient`'s `along`), as is the plate's normal.
    */
-  static function printerFrameDeparture(shown:Map<String, {position:Array<Float>, rotation:Array<Float>}>): {
-    distance: Float,
-    distanceMember: String,
-    angle: Float,
-    angleMember: String
+  static function printerFrameDeparture(shown:Map<String, {position:Array<Float>, rotation:Array<Float>}>):{
+    distance:Float,
+    distanceMember:String,
+    angle:Float,
+    angleMember:String
   } {
     var result = {distance: 0.0, distanceMember: "", angle: 0.0, angleMember: ""};
     function part(id:String) {
@@ -857,11 +761,9 @@ typedef CubeRun = {
     }
     function turned(id:String, local:Int):robotkit.spatial.Vec3 {
       var r = part(id).rotation;
-      return new robotkit.spatial.Quat(r[0], r[1], r[2], r[3]).rotate(new robotkit.spatial.Vec3(
-        local == 0 ? 1 : 0,
+      return new robotkit.spatial.Quat(r[0], r[1], r[2], r[3]).rotate(new robotkit.spatial.Vec3(local == 0 ? 1 : 0,
         local == 1 ? 1 : 0,
-        local == 2 ? 1 : 0
-      ));
+        local == 2 ? 1 : 0));
     }
     function angled(id:String, angle:Float):Void if (angle > result.angle) {
       result.angle = angle;
@@ -878,7 +780,9 @@ typedef CubeRun = {
     }
     for (level in ["Bottom", "Top"]) {
       var left = 'side${level}Left',
-        right = 'side${level}Right', front = 'cross${level}Front', rear = 'cross${level}Rear';
+        right = 'side${level}Right',
+        front = 'cross${level}Front',
+        rear = 'cross${level}Rear';
       var z = centre(front, 2);
       for (id in [left, right]) {
         square(id);
@@ -944,8 +848,7 @@ typedef CubeRun = {
       Sys.println('printer sag: step ${dt * 1000} ms: the bed is, against its height at 1 s, ' + [for (k in 0
         ...marks.length) '${marks[k]} s: ${Math.round((heights[k] - heights[1]) * 1e7) / 10} um'].join(", "));
       var load = robotkit.model.DriveLoads.forAxis(DeviceBinding.planningModel(model, 40000), "z", new SteadyLoads());
-      Sys
-        .println('printer sag: step ${dt * 1000} ms: sags ${Math.round(sag * 1e7) / 10} um between 1 s and 100 s (bed axis ${load == null ? 0 : Math.round(load.mass * 1000) / 1000} kg, stiffness ${load == null ? 0 : load.stiffness} N/m)');
+      Sys.println('printer sag: step ${dt * 1000} ms: sags ${Math.round(sag * 1e7) / 10} um between 1 s and 100 s (bed axis ${load == null ? 0 : Math.round(load.mass * 1000) / 1000} kg, stiffness ${load == null ? 0 : load.stiffness} N/m)');
       simulation.dispose();
       session.dispose();
     }
@@ -990,34 +893,24 @@ typedef CubeRun = {
       stretch: stretchModel(model).bound
     };
     var label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
-    Sys
-      .println('printer tab on $label: printed in ${Math.round(run.printSeconds * 10) / 10} s (${Math.round(run.wallSeconds * 10) / 10} s wall, ${Math.round(run.printSeconds / run.wallSeconds * 10) / 10}x real time), '
+    Sys.println('printer tab on $label: printed in ${Math.round(run.printSeconds * 10) / 10} s (${Math.round(run.wallSeconds * 10) / 10} s wall, ${Math.round(run.printSeconds / run.wallSeconds * 10) / 10}x real time), '
       + '${Math.round(run.volume * 1e10) / 10} mm^3, spans ${[for (a in 0...3) Math.round(run.low[a] * 1e6)]}..${[for (a in 0...3) Math.round(run.high[a] * 1e6)]} um, '
       + 'nozzle at most ${Math.round(run.deviation * 1e6)} um from where its pulleys put it (the drive stretch) at ${Math.round(run.deviationAt * 10) / 10} s');
     if (reference != null) {
       var bound = run.stretch, raster = laid.stock.lattice.spacing, wallArea = 40.0 * 1.2 * 1e-6, mm = 1000.0;
       var dVolume = run.volume - reference.volume;
-      Sys
-        .println('printer tab physical against ideal: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), '
+      Sys.println('printer tab physical against ideal: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), '
         + 'box low ${[for (a in 0...3) Math.round((run.low[a] - reference.low[a]) * 1e6)]} high ${[for (a in 0...3) Math.round((run.high[a] - reference.high[a]) * 1e6)]} um; '
         + 'nozzle ${Math.round(run.deviation * 1e6)} um at G-code line ${player.nozzleDeviationLine} (${player.nozzleDeviationDetail}) (derived bound ${Math.round(bound * 1e6)} um from ${stretchModel(model).text})');
-      check(
-        run.deviation <= bound,
-        'the physical nozzle stays within the belt stretch of where its pulleys put it: ${run.deviation * mm} mm against ${bound * mm}'
-      );
-      check(
-        Math.abs((run.low[2] - reference.low[2]) - (run.high[2] - reference.high[2])) <= raster,
-        'the bed stands off by the same amount at the bottom and top of the part (a constant offset of the position loop, not a drift): ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm'
-      );
-      check(
-        Math.abs(dVolume) <= wallArea * bound,
-        'the physical tab holds ${run.volume * 1e9} mm^3 against the ideal ${reference.volume * 1e9}, within the wall area times the stretch'
-      );
-      for (axis in 0...3) check(
-        Math.abs(run.low[axis] - reference.low[axis]) <= bound + raster
+      check(run.deviation <= bound,
+        'the physical nozzle stays within the belt stretch of where its pulleys put it: ${run.deviation * mm} mm against ${bound * mm}');
+      check(Math.abs((run.low[2] - reference.low[2]) - (run.high[2] - reference.high[2])) <= raster,
+        'the bed stands off by the same amount at the bottom and top of the part (a constant offset of the position loop, not a drift): ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm');
+      check(Math.abs(dVolume) <= wallArea * bound,
+        'the physical tab holds ${run.volume * 1e9} mm^3 against the ideal ${reference.volume * 1e9}, within the wall area times the stretch');
+      for (axis in 0...3) check(Math.abs(run.low[axis] - reference.low[axis]) <= bound + raster
         && Math.abs(run.high[axis] - reference.high[axis]) <= bound + raster,
-        'the physical tab spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the ideal ${reference.low[axis] * mm}..${reference.high[axis] * mm}'
-      );
+        'the physical tab spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the ideal ${reference.low[axis] * mm}..${reference.high[axis] * mm}');
     }
     simulation.dispose();
     session.dispose();
@@ -1040,7 +933,7 @@ typedef CubeRun = {
    * times its static deflection (1.73 at the belts' 0.1), the most a plan's acceleration changes can ask. The bound is that
    * times `STRETCH_MARGIN`. The pieces are in `text`.
    */
-  static function stretchModel(model:RobotModel): {sum: Float, amplification: Float, bound: Float, text: String} {
+  static function stretchModel(model:RobotModel):{sum:Float, amplification:Float, bound:Float, text:String} {
     var planning = DeviceBinding.planningModel(model, 40000);
     var sum = 0.0, parts:Array<String> = [];
     for (load in robotkit.model.DriveLoads.of(model)) {
@@ -1048,8 +941,7 @@ typedef CubeRun = {
       var limits = planning.coupledLimits(load.axis, new SteadyLoads(), true);
       var deflection = load.mass * limits.requireAcceleration() / load.stiffness;
       sum += deflection;
-      parts
-        .push('${load.axis} ${Math.round(load.mass * 100) / 100} kg x ${Math.round(limits.requireAcceleration() * 100) / 100} m/s^2 / ${Math.round(load.stiffness)} N/m = ${Math.round(deflection * 1e6)} um');
+      parts.push('${load.axis} ${Math.round(load.mass * 100) / 100} kg x ${Math.round(limits.requireAcceleration() * 100) / 100} m/s^2 / ${Math.round(load.stiffness)} N/m = ${Math.round(deflection * 1e6)} um');
     }
     var damping = Math.POSITIVE_INFINITY;
     for (coupling in model.couplings) if (coupling.stiffness > 0.0) damping = Math.min(damping, coupling.dampingRatio);
@@ -1059,7 +951,7 @@ typedef CubeRun = {
       amplification: amplification,
       bound: sum * amplification * STRETCH_MARGIN,
       text: parts.join(" + ")
-      + ' = ${Math.round(sum * 1e6)} um, x ${Math.round(amplification * 100) / 100} for overshoot (damping ${damping}), x $STRETCH_MARGIN'
+        + ' = ${Math.round(sum * 1e6)} um, x ${Math.round(amplification * 100) / 100} for overshoot (damping ${damping}), x $STRETCH_MARGIN'
     };
   }
 
@@ -1069,20 +961,18 @@ typedef CubeRun = {
    * outside (where only the skirt may be). Metres, in the stock's frame shifted to its preview centre: the stock's
    * lattice and the box are both given in the frame of machine coordinates, so the shift is added back.
    */
-  static function measurePrinted(
-    stock:stockkit.Stock,
-    x0:Float,
-    x1:Float,
-    y0:Float,
-    y1:Float,
-    margin:Float,
-    ?shift:Array<Float>
-  ): {
-    volume: Float,
-    low: Array<Float>,
-    high: Array<Float>,
-    outside: Float
-  } {
+  static function measurePrinted(stock:stockkit.Stock,
+      x0:Float,
+      x1:Float,
+      y0:Float,
+      y1:Float,
+      margin:Float,
+      ?shift:Array<Float>):{
+        volume:Float,
+        low:Array<Float>,
+        high:Array<Float>,
+        outside:Float
+      } {
     var lattice = stock.lattice;
     var offset = shift == null ? [0.0, 0.0, 0.0] : shift;
     var volume = 0.0, outside = 0.0, area = lattice.spacing * lattice.spacing;
@@ -1138,14 +1028,12 @@ typedef CubeRun = {
    * slicer's default infill, slow; `cube-short`: 4 mm, solid, the regular check), `height` its height in millimetres.
    * Runs on the deterministic backend and by itself (`PROJECT_SOURCE_ONLY=printer-cube-short` or `printer-cube`).
    */
-  static function checkPrinterCube(
-    root:String,
-    project:String,
-    height:Float,
-    solid:Bool,
-    backend:Int = ApplicationSimulation.DETERMINISTIC,
-    ?reference:CubeRun
-  ):CubeRun {
+  static function checkPrinterCube(root:String,
+      project:String,
+      height:Float,
+      solid:Bool,
+      backend:Int = ApplicationSimulation.DETERMINISTIC,
+      ?reference:CubeRun):CubeRun {
     var absolute = reference == null;
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/printer/" + project + "/materia.project.json");
     var generated = MateriaProjectRunner.loadProject(manifest);
@@ -1175,46 +1063,34 @@ typedef CubeRun = {
         carriageLow = Math.min(carriageLow, at);
         carriageHigh = Math.max(carriageHigh, at);
       }
-      if (ticks % 10000 == 0) Sys
-        .println('printer $project: ${ticks * dt} s, layer ${player.layer} of ${player.layerCount}, ${Math.round((Sys.time() - wall) * 10) / 10} s wall');
+      if (ticks % 10000 == 0)
+        Sys.println('printer $project: ${ticks * dt} s, layer ${player.layer} of ${player.layerCount}, ${Math.round((Sys.time() - wall) * 10) / 10} s wall');
     }
     check(player.failure == null, "the printer prints the cube: " + player.failure);
     check(player.passes == 1, 'the cube is done in ${ticks * dt} s (limit ${limit * dt} s)');
     // A device drives the motor pulleys; on a backend whose couplings are ideal it drives the carriage too (with springs
     // the belts carry it), so the physical carriage crosses the cube, not only the device's reconstruction of it.
-    check(
-      carriageHigh - carriageLow > 0.015,
-      'the physical carriage crosses the cube: ${(carriageHigh - carriageLow) * 1000} mm'
-    );
+    check(carriageHigh - carriageLow > 0.015,
+      'the physical carriage crosses the cube: ${(carriageHigh - carriageLow) * 1000} mm');
     var laid = player.stock;
     if (laid == null) throw "the cube print laid no material";
     var cube = measurePrinted(laid.stock, 0.100, 0.120, 0.100, 0.120, 0.0005, laid.center);
     var tall = height * 1e-3;
     var fed = programFilament(job.source) * 1e-3 * Math.PI * job.filamentDiameter * job.filamentDiameter / 4.0;
     var cad = (20.0 * 20.0 * height - Math.PI * 3.0 * 3.0 * height) * 1e-9;
-    check(
-      Math.abs(laid.deposited - fed) <= 0.02 * fed,
-      'the print laid ${laid.deposited * 1e9} mm^3 in ${laid.beads} beads for ${fed * 1e9} mm^3 of filament'
-    );
-    check(
-      cube.volume <= laid.deposited && cube.volume >= 0.9 * laid.deposited,
-      'the cube holds ${cube.volume * 1e9} mm^3 of the ${laid.deposited * 1e9} laid'
-    );
+    check(Math.abs(laid.deposited - fed) <= 0.02 * fed,
+      'the print laid ${laid.deposited * 1e9} mm^3 in ${laid.beads} beads for ${fed * 1e9} mm^3 of filament');
+    check(cube.volume <= laid.deposited && cube.volume >= 0.9 * laid.deposited,
+      'the cube holds ${cube.volume * 1e9} mm^3 of the ${laid.deposited * 1e9} laid');
     if (absolute) {
-      if (solid) check(
-        Math.abs(cube.volume - cad) <= 0.03 * cad,
-        'the solid cube holds ${cube.volume * 1e9} mm^3, its CAD volume is ${cad * 1e9}'
-      );
-      else check(
-        cube.volume < cad && cube.volume > 0.25 * cad,
-        'the sparse cube holds ${cube.volume * 1e9} mm^3 of its solid CAD volume ${cad * 1e9}'
-      );
+      if (solid) check(Math.abs(cube.volume - cad) <= 0.03 * cad,
+        'the solid cube holds ${cube.volume * 1e9} mm^3, its CAD volume is ${cad * 1e9}');
+      else check(cube.volume < cad && cube.volume > 0.25 * cad,
+        'the sparse cube holds ${cube.volume * 1e9} mm^3 of its solid CAD volume ${cad * 1e9}');
       for (axis in 0...3) {
         var wanted = [[0.100, 0.120], [0.100, 0.120], [0.0, tall]][axis];
-        check(
-          Math.abs(cube.low[axis] - wanted[0]) <= 0.0002 && Math.abs(cube.high[axis] - wanted[1]) <= 0.0002,
-          'the cube spans ${cube.low[axis] * 1000}..${cube.high[axis] * 1000} mm on axis $axis, CAD ${wanted[0] * 1000}..${wanted[1] * 1000}'
-        );
+        check(Math.abs(cube.low[axis] - wanted[0]) <= 0.0002 && Math.abs(cube.high[axis] - wanted[1]) <= 0.0002,
+          'the cube spans ${cube.low[axis] * 1000}..${cube.high[axis] * 1000} mm on axis $axis, CAD ${wanted[0] * 1000}..${wanted[1] * 1000}');
       }
       check(cube.outside <= 1e-12, 'nothing is laid next to the cube but the skirt: ${cube.outside * 1e9} mm^3');
     }
@@ -1267,8 +1143,7 @@ typedef CubeRun = {
       check(Math.abs(holeDiameter - 0.006) <= 0.0003, 'the hole measures ${holeDiameter * 1000} mm across, CAD 6');
       check(holeOffCentre <= 0.0002, 'the hole is ${holeOffCentre * 1e6} um from where CAD has it');
     }
-    Sys
-      .println('printer $project${absolute ? "" : " on MuJoCo"}: printed in ${Math.round(ticks * dt * 10) / 10} s (${Math.round((Sys.time() - wall) * 10) / 10} s wall), '
+    Sys.println('printer $project${absolute ? "" : " on MuJoCo"}: printed in ${Math.round(ticks * dt * 10) / 10} s (${Math.round((Sys.time() - wall) * 10) / 10} s wall), '
       + '${Math.round(cube.volume * 1e10) / 10} mm^3 in the cube of ${Math.round(laid.deposited * 1e10) / 10} laid for ${Math.round(fed * 1e10) / 10} fed (CAD ${Math.round(cad * 1e10) / 10}, '
       + '${Math.round((cube.volume / cad - 1.0) * 1000) / 10} %), spans '
       + '${Math.round(cube.low[0] * 1e4) / 10}..${Math.round(cube.high[0] * 1e4) / 10} x ${Math.round(cube.low[1] * 1e4) / 10}..${Math.round(cube.high[1] * 1e4) / 10} x '
@@ -1294,34 +1169,23 @@ typedef CubeRun = {
       var dVolume = run.volume - reference.volume;
       var wallArea = (80.0 + Math.PI * 6.0) * height * 1e-6;
       var mm = 1000.0;
-      Sys
-        .println('printer $project physical against ideal: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), '
+      Sys.println('printer $project physical against ideal: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), '
         + 'box low ${[for (a in 0...3) Math.round((run.low[a] - reference.low[a]) * 1e6)]} high ${[for (a in 0...3) Math.round((run.high[a] - reference.high[a]) * 1e6)]} um, '
         + 'hole ${Math.round((run.holeDiameter - reference.holeDiameter) * 1e6)} um wider and ${Math.round((run.holeOffCentre - reference.holeOffCentre) * 1e6)} um further off centre, '
         + 'nozzle ${Math.round(run.deviation * 1e6)} um from where its pulleys put it at ${Math.round(run.deviationAt * 10) / 10} s, G-code line ${player.nozzleDeviationLine} (${player.nozzleDeviationDetail}) (derived bound ${Math.round(bound * 1e6)} um from ${stretchModel(model).text}); '
         + '${Math.round(run.printSeconds * 10) / 10} s printed in ${Math.round(run.wallSeconds * 10) / 10} s wall, ${Math.round(run.printSeconds / run.wallSeconds * 10) / 10}x real time (ideal: ${Math.round(reference.printSeconds / reference.wallSeconds * 10) / 10}x)');
-      check(
-        run.deviation <= bound,
-        'the physical nozzle stays within the belt stretch of where its pulleys put it: ${run.deviation * mm} mm against ${bound * mm}'
-      );
-      check(
-        Math.abs((run.low[2] - reference.low[2]) - (run.high[2] - reference.high[2])) <= raster,
-        'the bed stands off by the same amount at the bottom and top of the part (a constant offset of the position loop, not a drift): ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm'
-      );
-      check(
-        Math.abs(dVolume) <= wallArea * bound,
-        'the physical cube holds ${run.volume * 1e9} mm^3 against the ideal ${reference.volume * 1e9}, within the wall area times the stretch'
-      );
-      for (axis in 0...3) check(
-        Math.abs(run.low[axis] - reference.low[axis]) <= bound + raster
+      check(run.deviation <= bound,
+        'the physical nozzle stays within the belt stretch of where its pulleys put it: ${run.deviation * mm} mm against ${bound * mm}');
+      check(Math.abs((run.low[2] - reference.low[2]) - (run.high[2] - reference.high[2])) <= raster,
+        'the bed stands off by the same amount at the bottom and top of the part (a constant offset of the position loop, not a drift): ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm');
+      check(Math.abs(dVolume) <= wallArea * bound,
+        'the physical cube holds ${run.volume * 1e9} mm^3 against the ideal ${reference.volume * 1e9}, within the wall area times the stretch');
+      for (axis in 0...3) check(Math.abs(run.low[axis] - reference.low[axis]) <= bound + raster
         && Math.abs(run.high[axis] - reference.high[axis]) <= bound + raster,
-        'the physical cube spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the ideal ${reference.low[axis] * mm}..${reference.high[axis] * mm}'
-      );
-      check(
-        Math.abs(run.holeDiameter - reference.holeDiameter) <= bound
+        'the physical cube spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the ideal ${reference.low[axis] * mm}..${reference.high[axis] * mm}');
+      check(Math.abs(run.holeDiameter - reference.holeDiameter) <= bound
         && Math.abs(run.holeOffCentre - reference.holeOffCentre) <= bound,
-        'the physical hole measures ${run.holeDiameter * mm} mm, ${run.holeOffCentre * mm} mm off centre; the ideal ${reference.holeDiameter * mm}, ${reference.holeOffCentre * mm}'
-      );
+        'the physical hole measures ${run.holeDiameter * mm} mm, ${run.holeOffCentre * mm} mm off centre; the ideal ${reference.holeDiameter * mm}, ${reference.holeOffCentre * mm}');
     }
     simulation.dispose();
     session.dispose();
@@ -1379,15 +1243,16 @@ typedef CubeRun = {
       // bed's middle in the assembly, 110 mm less than the machine's), and for 0.3 s after.
       var carriageLink = model.links.indexOf(model.joints[x].child);
       var carriage:Array<Float> = [],
-        pathPoints:Array<Array<Float>> = [], arrived = false, origin:Null<Array<Float>> = null;
+        pathPoints:Array<Array<Float>> = [],
+        arrived = false,
+        origin:Null<Array<Float>> = null;
       while (ticks++ < limit && player.failure == null && finished < 0) {
         simulation.step();
         var frame = world.snapshot().robots()[0];
         if (origin == null
-          && Math.abs(frame.setpointPositions.get(x) + 0.110 - start) < 1e-9) origin = simulation.physicalLinkPosition(
-            0,
-            carriageLink
-          );
+          && Math.abs(frame.setpointPositions.get(x) + 0.110 - start) < 1e-9) origin =
+          simulation.physicalLinkPosition(0,
+          carriageLink);
         if (!arrived && Math.abs(frame.setpointPositions.get(x) + 0.110 - (start + 0.05)) < 1e-9) arrived = true;
         if (arrived) {
           carriage.push(frame.positions.get(x) + 0.110);
@@ -1412,10 +1277,9 @@ typedef CubeRun = {
       var direction = [for (axis in 0...3) last[axis] - origin[axis]];
       var length = Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
       var along = [for (point in pathPoints)(direction[0]
-        * (point[0] - last[0]) + direction[1] * (point[1] - last[1]) + direction[2] * (point[2] - last[2])) / Math.max(
-          length,
-          1e-9
-        )];
+        * (point[0] - last[0]) + direction[1] * (point[1] - last[1]) + direction[2] * (point[2] - last[2]))
+        / Math.max(length,
+        1e-9)];
       var tail = Math.round(0.05 / dt), settled = 0.0, ringing = 0.0;
       for (index in along.length - tail...along.length) settled += along[index] / tail;
       for (index in 0...Math.round(0.15 / dt)) ringing = Math.max(ringing, Math.abs(along[index] - settled));
@@ -1428,32 +1292,23 @@ typedef CubeRun = {
       simulation.dispose();
       session.dispose();
     }
-    for (end in ends) check(
-      Math.abs(end - (start + 0.05)) <= 20e-6,
-      'every move ends at X ${(start+0.05)*1000} mm: ${[for (value in ends) value * 1000].join(", ")} mm'
-    );
+    for (end in ends) check(Math.abs(end - (start + 0.05)) <= 20e-6,
+      'every move ends at X ${(start+0.05)*1000} mm: ${[for (value in ends) value * 1000].join(", ")} mm');
     // The belts' damping ratio rides into the simulation (the printer's states 0.1): the carriage, which the device leaves to
     // the belts, swings through its rest position instead of creeping to it, at the belts' frequency (the gate's analytic
     // check and the simulation agree on the plant). A shaper at that frequency, and one ten percent either side of it,
     // leave at least five times less of that swing.
-    check(
-      rings[0] > 100e-6 && swings[0] >= 2,
-      'the plain move leaves the carriage swinging in MuJoCo: ${rings[0] * 1e6} um, ${swings[0]} crossings'
-    );
-    for (index in 1...variants.length) check(
-      rings[index] * 5.0 <= rings[0],
+    check(rings[0] > 100e-6 && swings[0] >= 2,
+      'the plain move leaves the carriage swinging in MuJoCo: ${rings[0] * 1e6} um, ${swings[0]} crossings');
+    for (index in 1...variants.length) check(rings[index] * 5.0 <= rings[0],
       'shaped at ${Math.round(variants[index].detune * 100)} % of the belts\' frequency the carriage swings '
-      + '${rings[index] * 1e6} um, the plain move ${rings[0] * 1e6} um: under 5x less'
-    );
+      + '${rings[index] * 1e6} um, the plain move ${rings[0] * 1e6} um: under 5x less');
     var later = (finishes[1] - finishes[0]) * step;
     // Kernel timing is checked exactly by the trajectory tests. This completion time also includes
     // two controller admissions and settling; it is not just one impulse kernel's tail.
-    check(
-      later > 0.0,
-      'the shaped move completes ${later * 1000} ms after the plain one (the shapers\' delay and tail)'
-    );
-    Sys
-      .println('printer shaping: the moves end within ${Math.round(Math.max(Math.max(Math.abs(ends[0] - (start+0.05)), Math.abs(ends[1] - (start+0.05))), Math.max(Math.abs(ends[2] - (start+0.05)), Math.abs(ends[3] - (start+0.05)))) * 1e7) / 10} um of X ${(start+0.05)*1000} mm in MuJoCo; '
+    check(later > 0.0,
+      'the shaped move completes ${later * 1000} ms after the plain one (the shapers\' delay and tail)');
+    Sys.println('printer shaping: the moves end within ${Math.round(Math.max(Math.max(Math.abs(ends[0] - (start+0.05)), Math.abs(ends[1] - (start+0.05))), Math.max(Math.abs(ends[2] - (start+0.05)), Math.abs(ends[3] - (start+0.05)))) * 1e7) / 10} um of X ${(start+0.05)*1000} mm in MuJoCo; '
       + 'the shaped one completes ${Math.round(later * 1000)} ms later; the carriage swings ${Math.round(rings[0] * 1e6)} um plain and ${Math.round(rings[1] * 1e6)} um shaped '
       + '(${Math.round(rings[0] / Math.max(rings[1], 1e-9))}x less; ${Math.round(rings[2] * 1e6)} um at -10 %, ${Math.round(rings[3] * 1e6)} um at +10 %), ${swings[0]} crossings plain');
   }
@@ -1480,35 +1335,26 @@ typedef CubeRun = {
       seen.push(status);
       PrinterMirror.follow(session, status);
     };
-    check(
-      PrinterLink.parse("printer.local").port == 7125 && PrinterLink.parse("10.0.0.5:80").port == 80,
-      "an address is host or host:port"
-    );
-    check(
-      PrinterLink.parse("[fe80::1]:80").host == "fe80::1"
+    check(PrinterLink.parse("printer.local").port == 7125 && PrinterLink.parse("10.0.0.5:80").port == 80,
+      "an address is host or host:port");
+    check(PrinterLink.parse("[fe80::1]:80").host == "fe80::1"
       && PrinterLink.parse("[fe80::1]:80").port == 80 && PrinterLink.parse("[::1]").port == 7125
       && PrinterLink.parse("::1").host == "::1" && PrinterLink.parse("::1").port == 7125,
-      "an IPv6 literal is bracketed with a port, or bare without one"
-    );
-    check(
-      processkit.moonraker.HttpFrames.HttpRequest.authority("fe80::1",
-      80) == "[fe80::1]:80" && processkit.moonraker.HttpFrames.HttpRequest.authority(
-        "a.b",
-        80
-      ) == "a.b:80",
-      "the Host header brackets an IPv6 literal"
-    );
+      "an IPv6 literal is bracketed with a port, or bare without one");
+    check(processkit.moonraker.HttpFrames.HttpRequest.authority("fe80::1",
+      80) == "[fe80::1]:80" && processkit.moonraker.HttpFrames.HttpRequest.authority("a.b",
+      80) == "a.b:80",
+      "the Host header brackets an IPv6 literal");
     var refused = false;
     try PrinterLink.parse("host:port") catch (_:Dynamic) refused = true;
     check(refused, "an address with a bad port is refused");
     fake.route = [[10.0, 10.0, 0.2, 0.0], [60.0, 10.0, 0.2, 5.0], [60.0, 60.0, 0.2, 10.0]];
     fake.speed = 30.0;
     link.connect("127.0.0.1:36292");
-    function pump(until:Void -> Bool, what:String):Void {
+    function pump(until:Void->Bool, what:String):Void {
       var limit = Sys.time() + 5.0;
       while (!until() && Sys.time() < limit && link.error == null) {
-        while (runtime.events.poll()) {
-        }
+        while (runtime.events.poll()) {}
         fake.poll();
         link.poll(Sys.time());
         runtime.events.wait(0.001);
@@ -1536,19 +1382,15 @@ typedef CubeRun = {
       check(seen.length == before + 1, "one advance of the machine is one update");
       var status = seen[seen.length - 1];
       for (axis in 0...3) worstOff = Math.max(worstOff, Math.abs(modelAt(job.axes[axis]) - fake.position[axis] * unit));
-      worstExtruder = Math.max(
-        worstExtruder,
-        Math.abs(modelAt(job.extruder) * job.gearRadius * 1000.0 - fake.position[3])
-      );
+      worstExtruder = Math.max(worstExtruder,
+        Math.abs(modelAt(job.extruder) * job.gearRadius * 1000.0 - fake.position[3]));
       ahead = Math.max(ahead, Math.abs(modelAt(job.axes[0]) - status.queuedPosition[0] * unit));
     }
     check(worstOff < 1e-9, 'the model is where the nozzle is after each update (off by ${worstOff})');
     check(ahead > 1.0, 'and not where the queued moves end, which is ahead of it (${ahead} units)');
     check(worstExtruder < 1e-6, 'the extruder follows the filament position to ${worstExtruder} mm');
-    check(
-      fake.position[0] > 40.0 && fake.state == "printing" && modelAt(job.axes[0]) / unit > 10.0,
-      "the toolhead went somewhere and the model with it"
-    );
+    check(fake.position[0] > 40.0 && fake.state == "printing" && modelAt(job.axes[0]) / unit > 10.0,
+      "the toolhead went somewhere and the model with it");
     link.pause();
     pump(function() return fake.state == "paused", "pause");
     link.resume();
@@ -1563,25 +1405,20 @@ typedef CubeRun = {
     pump(function() return link.configMismatches != null, "installing the config");
     var first = link.configMismatches;
     if (first == null) throw "the install did not finish";
-    check(
-      first.length == 0 && fake.configFiles.get("printer.cfg") == text && fake.restarts == 1,
-      'Klipper runs the config that was sent ($first)'
-    );
+    check(first.length == 0 && fake.configFiles.get("printer.cfg") == text && fake.restarts == 1,
+      'Klipper runs the config that was sent ($first)');
     fake.deviations.set("extruder/rotation_distance", "23.5");
     link.installConfig("printer.cfg", text, KlipperConfig.parse(text));
     pump(function() return link.configMismatches != null, "installing it again");
     var second = link.configMismatches;
     if (second == null) throw "the second install did not finish";
-    check(
-      second.length == 1 && second[0].indexOf("rotation_distance") >= 0,
-      'a value Klipper changed is reported ($second)'
-    );
+    check(second.length == 1 && second[0].indexOf("rotation_distance") >= 0,
+      'a value Klipper changed is reported ($second)');
     check(link.summary().indexOf("differs") >= 0, "and the link says so");
     link.disconnect();
     fake.stop();
     runtime.dispose();
-    Sys
-      .println('printer link: ${seen.length} updates mirrored, the model exactly at the nozzle, ${Math.round(ahead * 10) / 10} units behind the queue end; config install checked');
+    Sys.println('printer link: ${seen.length} updates mirrored, the model exactly at the nozzle, ${Math.round(ahead * 10) / 10} units behind the queue end; config install checked');
     session.dispose();
   }
 
@@ -1608,12 +1445,10 @@ typedef CubeRun = {
    * or failure, the extruder feeds the filament the program asks for, and slowing the print down keeps the filament
    * per millimetre of path.
    */
-  static function printSmallTab(
-    session:ProjectDocumentSession,
-    simulation:ApplicationSimulation,
-    world:RobotWorld,
-    model:RobotModel
-  ):Void {
+  static function printSmallTab(session:ProjectDocumentSession,
+      simulation:ApplicationSimulation,
+      world:RobotWorld,
+      model:RobotModel):Void {
     var player = simulation.printPlayer(), job = session.printJob;
     if (player == null || job == null) throw "the printer has no print player";
     function joint(id:String):Int {
@@ -1671,22 +1506,16 @@ typedef CubeRun = {
     var end = robot();
     var fedMillimetres = (end.positions.get(e) - e0) * job.gearRadius * 1000.0;
     var asked = programFilament(job.source);
-    check(
-      Math.abs(fedMillimetres - asked) <= 0.01 * asked,
-      'the extruder feeds ${fedMillimetres} mm of filament, the program asks for ${asked} mm'
-    );
+    check(Math.abs(fedMillimetres - asked) <= 0.01 * asked,
+      'the extruder feeds ${fedMillimetres} mm of filament, the program asks for ${asked} mm');
     var slow = fedByLayer[4], fast = fedByLayer[2];
     check(fast > 0.001, 'layer 2 takes filament: ${fast * 1000.0} mm');
-    check(
-      Math.abs(slow - fast) <= 0.02 * fast,
-      'the layer printed at half speed takes ${slow * 1000.0} mm of filament, the same layer at full speed ${fast * 1000.0} mm'
-    );
+    check(Math.abs(slow - fast) <= 0.02 * fast,
+      'the layer printed at half speed takes ${slow * 1000.0} mm of filament, the same layer at full speed ${fast * 1000.0} mm');
     // The panel shows the print: its layer and temperatures in the status, and the controls a CNC program has.
-    check(
-      detail.indexOf('layer 2/${player.layerCount}') >= 0
+    check(detail.indexOf('layer 2/${player.layerCount}') >= 0
       && detail.indexOf("hotend 2") >= 0 && detail.indexOf("bed 6") >= 0,
-      'the print status names the layer and the temperatures: $detail'
-    );
+      'the print status names the layer and the temperatures: $detail');
     var fonts = FontCollection.create();
     fonts.add(tests.TestPaths.font());
     var theme = Theme.dark();
@@ -1694,50 +1523,38 @@ typedef CubeRun = {
     var printPanel = new app.editor.CncPanel();
     printPanel.update(simulation);
     var shown = ui.submit(printPanel.build(simulation, theme.tokens), new LayoutFrame(480.0, 720.0));
-    check(
-      tests.UiQuery.find(shown, "Hold", AccessibilityRole.Button) != null
+    check(tests.UiQuery.find(shown, "Hold", AccessibilityRole.Button) != null
       && tests.UiQuery.find(shown, "Speed override", AccessibilityRole.Slider) != null,
-      "the panel offers hold and a speed override for a print"
-    );
+      "the panel offers hold and a speed override for a print");
     // What the nozzle laid, measured on the printed material: the tab's volume, its box, and nothing beyond its footprint
     // and a bead (the skirt and the purge line are away from it).
     var laid = player.stock;
     if (laid == null) throw "the print laid no material";
     var tab = measurePrinted(laid.stock, 0.105, 0.115, 0.105, 0.115, 0.0005, laid.center);
     var cad = 10.0 * 10.0 * 1.2 * 1e-9;
-    check(
-      Math.abs(tab.volume - cad) <= 0.03 * cad,
-      'the tab holds ${tab.volume * 1e9} mm^3 of material, its CAD volume is ${cad * 1e9}'
-    );
+    check(Math.abs(tab.volume - cad) <= 0.03 * cad,
+      'the tab holds ${tab.volume * 1e9} mm^3 of material, its CAD volume is ${cad * 1e9}');
     for (axis in 0...3) {
       var wanted = [[0.105, 0.115], [0.105, 0.115], [0.0, 0.0012]][axis];
-      check(
-        Math.abs(tab.low[axis] - wanted[0]) <= 0.0002 && Math.abs(tab.high[axis] - wanted[1]) <= 0.0002,
-        'the tab spans ${tab.low[axis] * 1000}..${tab.high[axis] * 1000} mm on axis $axis, CAD ${wanted[0] * 1000}..${wanted[1] * 1000}'
-      );
+      check(Math.abs(tab.low[axis] - wanted[0]) <= 0.0002 && Math.abs(tab.high[axis] - wanted[1]) <= 0.0002,
+        'the tab spans ${tab.low[axis] * 1000}..${tab.high[axis] * 1000} mm on axis $axis, CAD ${wanted[0] * 1000}..${wanted[1] * 1000}');
     }
     check(tab.outside <= 1e-12, 'nothing is laid next to the tab but the skirt: ${tab.outside * 1e9} mm^3');
     var skirt = laid.deposited - tab.volume;
-    check(
-      skirt > 0 && laid.beads > 100,
-      'the skirt and the purge line were laid too ($skirt m^3 in ${laid.beads} beads)'
-    );
+    check(skirt > 0 && laid.beads > 100,
+      'the skirt and the purge line were laid too ($skirt m^3 in ${laid.beads} beads)');
     var checks = player.planChecks();
-    check(
-      checks.count(PlanDiagnosticKind.StepperStall) == 0,
-      'no plan of the print stalls a stepper (${checks.count(PlanDiagnosticKind.StepperStall)} findings)'
-    );
+    check(checks.count(PlanDiagnosticKind.StepperStall) == 0,
+      'no plan of the print stalls a stepper (${checks.count(PlanDiagnosticKind.StepperStall)} findings)');
     check(end.safety == 0 && end.faultCode == 0, "the print ends with the runtime ready and no fault");
-    Sys
-      .println('printer: SmallTab printed in ${Math.round(ticks * dt * 10) / 10} s (heat-up: hotend ${Math.round(hotendAt * 10) / 10} s, bed ${Math.round(bedAt * 10) / 10} s), '
+    Sys.println('printer: SmallTab printed in ${Math.round(ticks * dt * 10) / 10} s (heat-up: hotend ${Math.round(hotendAt * 10) / 10} s, bed ${Math.round(bedAt * 10) / 10} s), '
       + '${player.layerCount} layers, filament ${Math.round(fedMillimetres * 100) / 100} of ${Math.round(asked * 100) / 100} mm, '
       + 'a layer takes ${Math.round(fast * 1e5) / 100} mm of filament at full speed and ${Math.round(slow * 1e5) / 100} mm at half; '
       + 'plan checks: ${checks.plans} plans, ${checks.flagged} flagged, worst torque ${Math.round(checks.worstTorqueRatio * 100)} % (${checks.worstMotor}), '
       + 'worst deviation ${Math.round(checks.worstDeviation * 1e6)} um (${checks.worstAxis}); '
       + 'motion cost ${Math.round(player.motionSeconds * 10) / 10} s of ${Math.round(wallSeconds * 10) / 10} s wall, slowest tick ${Math.round(player.slowestUpdate * 1000)} ms, '
       + 'the program started in ${Math.round(player.runSeconds * 1000)} ms; the slowest simulated tick took ${Math.round(slowestStep * 1000)} ms, at ${Math.round(slowestAt * 10) / 10} s');
-    Sys
-      .println('printer: the print laid ${Math.round(laid.deposited * 1e10) / 10} mm^3 in ${laid.beads} beads for ${Math.round(asked * 2.405 * 10) / 10} mm^3 of filament; the tab holds '
+    Sys.println('printer: the print laid ${Math.round(laid.deposited * 1e10) / 10} mm^3 in ${laid.beads} beads for ${Math.round(asked * 2.405 * 10) / 10} mm^3 of filament; the tab holds '
       + '${Math.round(tab.volume * 1e10) / 10} mm^3 of its CAD ${Math.round(cad * 1e10) / 10} (${Math.round((tab.volume / cad - 1.0) * 1000) / 10} %), spans '
       + '${Math.round(tab.low[0] * 1e4) / 10}..${Math.round(tab.high[0] * 1e4) / 10} x ${Math.round(tab.low[1] * 1e4) / 10}..${Math.round(tab.high[1] * 1e4) / 10} x '
       + '${Math.round(tab.low[2] * 1e4) / 10}..${Math.round(tab.high[2] * 1e4) / 10} mm, ${Math.round(tab.outside * 1e12) / 1000} mm^3 beside it; '
@@ -1752,47 +1569,32 @@ typedef CubeRun = {
     var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
     if (definition == null || physical == null) throw "the plotter has no assembly to build a robot from";
     var model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
-    check(
-      model.couplings.length == 16 && model.actuators.length == 2,
-      'the plotter has 16 belt couplings and two motors, got ${model.couplings.length} and ${model.actuators.length}'
-    );
+    check(model.couplings.length == 16 && model.actuators.length == 2,
+      'the plotter has 16 belt couplings and two motors, got ${model.couplings.length} and ${model.actuators.length}');
     var leaders = new Map<String, Int>();
-    for (coupling in model.couplings) leaders.set(
-      coupling.follower,
-      (leaders.exists(coupling.follower) ? leaders.get(coupling.follower) : 0) + 1
-    );
-    check(
-      leaders.get("pulleyA-turn") == 2 && leaders.get("pulleyB-turn") == 2 && leaders.get("idlerAStart-turn") == 1,
-      "each motor's pulley follows two axes, a gantry idler one"
-    );
+    for (coupling in model.couplings) leaders.set(coupling.follower,
+      (leaders.exists(coupling.follower) ? leaders.get(coupling.follower) : 0) + 1);
+    check(leaders.get("pulleyA-turn") == 2 && leaders.get("pulleyB-turn") == 2 && leaders.get("idlerAStart-turn") == 1,
+      "each motor's pulley follows two axes, a gantry idler one");
     var compiled = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     check(compiled.couplings.length == 16, "the runtime blueprint carries a coupling for each term");
     var xLimits = model.coupledLimits("x"), yLimits = model.coupledLimits("y");
-    check(
-      Math.abs(xLimits.requireVelocity() - 0.6496) < 1e-3
+    check(Math.abs(xLimits.requireVelocity() - 0.6496) < 1e-3
       && Math.abs(xLimits.requireVelocity() - yLimits.requireVelocity()) < 1e-12,
-      'both axes get 650 mm/s from the two motors, got ${xLimits.requireVelocity()} and ${yLimits.requireVelocity()}'
-    );
-    check(
-      xLimits.requireAcceleration() > yLimits.requireAcceleration() && yLimits.requireAcceleration() > 20,
-      'the carriage accelerates harder than the gantry it rides: ${xLimits.requireAcceleration()} against ${yLimits.requireAcceleration()}'
-    );
-    Sys
-      .println('corexy plotter: axes to ${Math.round(xLimits.requireVelocity() * 1e4) / 10} mm/s and ${Math.round(xLimits.requireAcceleration() * 1e3) / 1e3} m/s²');
+      'both axes get 650 mm/s from the two motors, got ${xLimits.requireVelocity()} and ${yLimits.requireVelocity()}');
+    check(xLimits.requireAcceleration() > yLimits.requireAcceleration() && yLimits.requireAcceleration() > 20,
+      'the carriage accelerates harder than the gantry it rides: ${xLimits.requireAcceleration()} against ${yLimits.requireAcceleration()}');
+    Sys.println('corexy plotter: axes to ${Math.round(xLimits.requireVelocity() * 1e4) / 10} mm/s and ${Math.round(xLimits.requireAcceleration() * 1e3) / 1e3} m/s²');
     var world = new RobotWorld();
     var simulation = new ApplicationSimulation(world);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(
-      simulation.rebuild(session.sensors, session.scene, session),
-      "the plotter builds in the shared simulation: " + simulation.error
-    );
+    check(simulation.rebuild(session.sensors, session.scene, session),
+      "the plotter builds in the shared simulation: " + simulation.error);
     var player = simulation.programPlayer();
     if (player == null) throw "the generated plotter has no app program player";
-    check(
-      generated.machineMotion != null
+    check(generated.machineMotion != null
       && generated.machineMotion.virtualDevice == true && generated.machineMotion.belts.length == 2,
-      "the plotter artifact carries its two physical belt routes"
-    );
+      "the plotter artifact carries its two physical belt routes");
     simulation.capturePresentationSnapshot();
     var initialDisplays = simulation.beltDisplayUpdates();
     var moving = false;
@@ -1804,10 +1606,8 @@ typedef CubeRun = {
         && Math.abs(seen.positions.get(joint)) > 0.01) moving = true;
       if (tick % 40 == 0) simulation.capturePresentationSnapshot();
     }
-    check(
-      player.failure == null && player.passes > 0 && moving,
-      'the plotter plays its square and diagonals in the app (${player.failure}, $tick ticks)'
-    );
+    check(player.failure == null && player.passes > 0 && moving,
+      'the plotter plays its square and diagonals in the app (${player.failure}, $tick ticks)');
     check(simulation.beltDisplayUpdates() > initialDisplays, "belt geometry follows the presented moving pose");
     check(simulation.reset(), "the plotter simulation resets");
     check(player.passes == 0, "reset clears the program's pass count");
@@ -1829,17 +1629,13 @@ typedef CubeRun = {
     limitSession.openGeneratedProject(generated, manifest);
     var wheelSection = limitSession.mobileBase;
     if (wheelSection == null) throw "the mobile base project should declare its drive";
-    var wheels = checkLimitsFromDrives(
-      limitSession,
+    var wheels = checkLimitsFromDrives(limitSession,
       [wheelSection.leftWheel, wheelSection.rightWheel],
-      "the mobile base"
-    );
+      "the mobile base");
     var wheelLimits = wheels.get(wheelSection.leftWheel);
     // A NEMA 23 on 24 V turns 137 rad/s with half its holding torque (0.63 N m); the 10:1 gearhead at 90% makes that 13.7 rad/s and 5.7 N m.
-    check(
-      wheelLimits != null && Math.abs(wheelLimits[0] - 13.71) < 0.02 && Math.abs(wheelLimits[1] - 5.67) < 0.01,
-      'the wheels run to ${wheelLimits == null ? 0 : wheelLimits[0]} rad/s and ${wheelLimits == null ? 0 : wheelLimits[1]} N m'
-    );
+    check(wheelLimits != null && Math.abs(wheelLimits[0] - 13.71) < 0.02 && Math.abs(wheelLimits[1] - 5.67) < 0.01,
+      'the wheels run to ${wheelLimits == null ? 0 : wheelLimits[0]} rad/s and ${wheelLimits == null ? 0 : wheelLimits[1]} N m');
     limitSession.dispose();
     var drive = generated.mobileBase;
     if (drive == null) throw "the mobile base project should declare its drive";
@@ -1848,17 +1644,16 @@ typedef CubeRun = {
     // Driven by hand here: without its mission the robot waits for commands.
     check(generated.missions != null, "the mobile base cell ships a mission");
     generated.missions = null;
-    function pose(simulation:ApplicationSimulation, id:String): {position: Array<Float>, rotation: Array<Float>} {
+    function pose(simulation:ApplicationSimulation, id:String):{position:Array<Float>, rotation:Array<Float>} {
       for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id == id) return {
         position: entry.position,
         rotation: entry.rotation
       };
       throw 'mobile base has no simulated pose for $id';
     }
-    function yaw(rotation:Array<Float>):Float return Math.atan2(
-      2 * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
-      1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2])
-    );
+    function yaw(rotation:Array<Float>):Float return Math.atan2(2
+      * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
+      1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]));
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       var label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
       var session = new ProjectDocumentSession(null, false);
@@ -1867,10 +1662,8 @@ typedef CubeRun = {
       var world = new RobotWorld();
       var simulation = new ApplicationSimulation(world);
       simulation.setBackend(backend);
-      check(
-        simulation.rebuild(session.sensors, session.scene, session),
-        'mobile base builds on the $label backend: ${simulation.error}'
-      );
+      check(simulation.rebuild(session.sensors, session.scene, session),
+        'mobile base builds on the $label backend: ${simulation.error}');
       var base = simulation.mobileBase();
       if (base == null) throw 'mobile base has no drive on the $label backend';
       var id = "assembly:" + (cast generated.assemblyDefinition:AssemblyDefinition).id;
@@ -1886,7 +1679,8 @@ typedef CubeRun = {
       }
       step(0.1);
       var startPlate = pose(simulation,
-        "project:robot/basePlate"), startLidar = pose(simulation, "project:robot/lidar");
+        "project:robot/basePlate"),
+        startLidar = pose(simulation, "project:robot/lidar");
       // One second straight ahead at 0.4 m/s.
       base.command(new robotkit.mobile.Twist2(0.4, 0.0));
       var t0 = simulation.activeSession().simulationTime();
@@ -1894,30 +1688,22 @@ typedef CubeRun = {
       var travelled = simulation.activeSession().simulationTime() - t0;
       var plate = pose(simulation, "project:robot/basePlate"), lidar = pose(simulation, "project:robot/lidar");
       var dx = plate.position[0] - startPlate.position[0];
-      check(
-        Math.abs(dx - 0.4 * travelled) < 0.02 && Math.abs(plate.position[1] - startPlate.position[1]) < 1e-3
+      check(Math.abs(dx - 0.4 * travelled) < 0.02 && Math.abs(plate.position[1] - startPlate.position[1]) < 1e-3
         && Math.abs(plate.position[2] - startPlate.position[2]) < 1e-3,
-        '$label: the chassis rolls 0.4 m/s straight ahead, moved ${dx} m in ${travelled} s'
-      );
-      check(
-        Math.abs(lidar.position[0] - startLidar.position[0] - dx) < 1e-3
+        '$label: the chassis rolls 0.4 m/s straight ahead, moved ${dx} m in ${travelled} s');
+      check(Math.abs(lidar.position[0] - startLidar.position[0] - dx) < 1e-3
         && Math.abs(lidar.position[2] - startLidar.position[2]) < 1e-3,
-        '$label: the lidar rides the chassis'
-      );
+        '$label: the lidar rides the chassis');
       var observed = world.snapshot().robot(id);
       if (observed == null) throw "mobile base is missing from the world snapshot";
       var wheelRate = 0.4 / wheelRadius;
       var leftRate = observed.velocities.get(odometry.leftWheelJoint);
       var rightRate = observed.velocities.get(odometry.rightWheelJoint);
-      check(
-        odometry.leftDirection == 1 && odometry.rightDirection == -1,
-        '$label: the authored wheel shafts point outward'
-      );
-      check(
-        Math.abs(leftRate - wheelRate) < 0.05 * wheelRate && Math.abs(rightRate + wheelRate) < 0.05 * wheelRate,
+      check(odometry.leftDirection == 1 && odometry.rightDirection == -1,
+        '$label: the authored wheel shafts point outward');
+      check(Math.abs(leftRate - wheelRate) < 0.05 * wheelRate && Math.abs(rightRate + wheelRate) < 0.05 * wheelRate,
         '$label: the wheels spin at v / r, the right one negative (${leftRate}, ${rightRate}; '
-        + 'CAD joint indices ${odometry.leftWheelJoint}, ${odometry.rightWheelJoint})'
-      );
+        + 'CAD joint indices ${odometry.leftWheelJoint}, ${odometry.rightWheelJoint})');
       // Half a second turning in place at 1 rad/s.
       var startYaw = yaw(plate.rotation);
       base.command(new robotkit.mobile.Twist2(0.0, 1.0));
@@ -1925,18 +1711,14 @@ typedef CubeRun = {
       step(0.5);
       var turned = simulation.activeSession().simulationTime() - t0;
       var spun = pose(simulation, "project:robot/basePlate");
-      check(
-        Math.abs(yaw(spun.rotation) - startYaw - turned) < 0.05
+      check(Math.abs(yaw(spun.rotation) - startYaw - turned) < 0.05
         && Math.abs(spun.position[0] - plate.position[0]) < 1e-3,
-        '$label: the chassis turns in place counter-clockwise, ${yaw(spun.rotation) - startYaw} rad in ${turned} s'
-      );
+        '$label: the chassis turns in place counter-clockwise, ${yaw(spun.rotation) - startYaw} rad in ${turned} s');
       base.stop();
       step(0.1);
       var estimate = odometry.current();
-      check(
-        Math.abs(estimate.x - dx) < 0.02 && Math.abs(estimate.yaw - (yaw(spun.rotation) - startYaw)) < 0.05,
-        '$label: wheel odometry follows the chassis (${estimate.x} m, ${estimate.yaw} rad)'
-      );
+      check(Math.abs(estimate.x - dx) < 0.02 && Math.abs(estimate.yaw - (yaw(spun.rotation) - startYaw)) < 0.05,
+        '$label: wheel odometry follows the chassis (${estimate.x} m, ${estimate.yaw} rad)');
       Sys.println('mobile base ($label): ${Math.round(dx * 1000)} mm in ${Math.round(travelled * 100) / 100} s, '
         + 'turned ${Math.round((yaw(spun.rotation) - startYaw) * 1000) / 1000} rad, odometry ${Math.round(estimate.x * 1000)} mm');
       simulation.clear();
@@ -1961,23 +1743,20 @@ typedef CubeRun = {
     var halfLength:Float = cast section.footprintLength, halfWidth:Float = cast section.footprintWidth;
     halfLength /= 2;
     halfWidth /= 2;
-    function yaw(rotation:Array<Float>):Float return Math.atan2(
-      2 * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
-      1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2])
-    );
+    function yaw(rotation:Array<Float>):Float return Math.atan2(2
+      * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
+      1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]));
     /** Separating-axis test of two rectangles on the floor: centre, half extents and heading. */
-    function overlap(
-      ax:Float,
-      ay:Float,
-      ahx:Float,
-      ahy:Float,
-      ayaw:Float,
-      bx:Float,
-      by:Float,
-      bhx:Float,
-      bhy:Float,
-      byaw:Float
-    ):Bool {
+    function overlap(ax:Float,
+        ay:Float,
+        ahx:Float,
+        ahy:Float,
+        ayaw:Float,
+        bx:Float,
+        by:Float,
+        bhx:Float,
+        bhy:Float,
+        byaw:Float):Bool {
       for (angle in [ayaw, ayaw + Math.PI / 2, byaw, byaw + Math.PI / 2]) {
         var ux = Math.cos(angle), uy = Math.sin(angle);
         function reach(hx:Float, hy:Float, heading:Float):Float return hx * Math.abs(Math.cos(heading)
@@ -1993,10 +1772,8 @@ typedef CubeRun = {
       session.openGeneratedProject(generated, manifest);
       var simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
-      check(
-        simulation.rebuild(session.sensors, session.scene, session),
-        'mobile base cell builds on the $label backend: ${simulation.error}'
-      );
+      check(simulation.rebuild(session.sensors, session.scene, session),
+        'mobile base cell builds on the $label backend: ${simulation.error}');
       var mission = simulation.missionPlayer();
       if (mission == null) throw 'mobile base cell has no mission on the $label backend';
       check(mission.obstacles.length == 8, '$label: the map has the four walls, two tables, pillar and dock');
@@ -2015,8 +1792,7 @@ typedef CubeRun = {
           + '${Math.round(plate.position[0] * 1000)}, ${Math.round(plate.position[1] * 1000)} mm, '
           + '${Math.round(heading * 1000) / 1000} rad, step ${mission.stepIndex}');
         if (trail.length > 150) trail.shift();
-        for (box in mission.obstacles) if (overlap(
-          plate.position[0],
+        for (box in mission.obstacles) if (overlap(plate.position[0],
           plate.position[1],
           halfLength,
           halfWidth,
@@ -2025,8 +1801,7 @@ typedef CubeRun = {
           box.y,
           box.halfX,
           box.halfY,
-          box.yaw
-        )) throw '$label: the chassis hits ${box.id} at ${plate.position[0]}, ${plate.position[1]}\n'
+          box.yaw)) throw '$label: the chassis hits ${box.id} at ${plate.position[0]}, ${plate.position[1]}\n'
           + [for (index in 0...trail.length) if (index % 5 == 0) trail[index]].join("\n");
         if (mission.completed == lastDone) continue;
         var step = steps[lastDone];
@@ -2038,10 +1813,8 @@ typedef CubeRun = {
             var turn = Math.abs(Math.atan2(Math.sin(heading - goal.yaw), Math.cos(heading - goal.yaw)));
             check(error < 0.08 && turn < 0.08, '$label: step $lastDone (goTo) ends ${error} m and ${turn} rad off');
           case "pick":
-            check(
-              simulation.heldObjectIds().join(",") == "project:workpiece",
-              '$label: step $lastDone picks the workpiece up'
-            );
+            check(simulation.heldObjectIds().join(",") == "project:workpiece",
+              '$label: step $lastDone picks the workpiece up');
           case "place":
             check(simulation.heldObjectIds().length == 0, '$label: step $lastDone lets the workpiece go');
             // Let it settle, then it should rest centred on the seat.
@@ -2051,27 +1824,20 @@ typedef CubeRun = {
             var metres = generated.metresPerUnit;
             var piece = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id
               == "project:workpiece") entry][0];
-            var off = Math.sqrt(Math.pow(piece.position[0] - seat.x * metres, 2) + Math.pow(
-              piece.position[1] - seat.y * metres,
-              2
-            ));
-            check(
-              off < 0.02,
-              '$label: step $lastDone sets the workpiece ${off} m from the centre of ${at.occurrence}\'s seat'
-            );
-            check(
-              piece.position[2] > seat.z * metres && piece.position[2] < seat.z * metres + 0.05,
-              '$label: step $lastDone leaves the workpiece standing on ${at.occurrence} (centre at ${piece.position[2]} m)'
-            );
+            var off = Math.sqrt(Math.pow(piece.position[0] - seat.x * metres,
+              2) + Math.pow(piece.position[1] - seat.y * metres,
+              2));
+            check(off < 0.02,
+              '$label: step $lastDone sets the workpiece ${off} m from the centre of ${at.occurrence}\'s seat');
+            check(piece.position[2] > seat.z * metres && piece.position[2] < seat.z * metres + 0.05,
+              '$label: step $lastDone leaves the workpiece standing on ${at.occurrence} (centre at ${piece.position[2]} m)');
           default:
         }
         log.push('${step.kind} ${now}');
         lastDone = mission.completed;
       }
-      check(
-        mission.completed >= steps.length,
-        '$label: the robot runs its whole round in five minutes, finished ${mission.completed} of ${steps.length} steps'
-      );
+      check(mission.completed >= steps.length,
+        '$label: the robot runs its whole round in five minutes, finished ${mission.completed} of ${steps.length} steps');
       Sys.println('mobile mission ($label): ${log.join(", ")} s');
       simulation.clear();
     }
@@ -2093,10 +1859,8 @@ typedef CubeRun = {
     halfWidth /= 2;
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
-    check(
-      session.robotSensors.length == 1 && session.robotSensors[0].kind == "lidar",
-      "the mobile base cell mounts one lidar on the robot"
-    );
+    check(session.robotSensors.length == 1 && session.robotSensors[0].kind == "lidar",
+      "the mobile base cell mounts one lidar on the robot");
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), 'mobile base cell builds: ${simulation.error}');
@@ -2106,10 +1870,9 @@ typedef CubeRun = {
     var active = simulation.activeSession();
     if (active == null) throw "mobile base cell has no session";
     var dt = simulation.timestep;
-    function yaw(rotation:Array<Float>):Float return Math.atan2(
-      2 * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
-      1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2])
-    );
+    function yaw(rotation:Array<Float>):Float return Math.atan2(2
+      * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
+      1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]));
     /** The chassis' pose on the floor: x, y, heading. */
     function chassis():Array<Float> {
       var plate = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id
@@ -2123,11 +1886,9 @@ typedef CubeRun = {
         var ux = Math.cos(angle), uy = Math.sin(angle);
         function reach(hx:Float, hy:Float, heading:Float):Float return hx * Math.abs(Math.cos(heading)
           * ux + Math.sin(heading) * uy) + hy * Math.abs(-Math.sin(heading) * ux + Math.cos(heading) * uy);
-        var separation = Math.abs((b[0] - a[0]) * ux + (b[1] - a[1]) * uy) - reach(ahx, ahy, a[2]) - reach(
-          bhx,
+        var separation = Math.abs((b[0] - a[0]) * ux + (b[1] - a[1]) * uy) - reach(ahx, ahy, a[2]) - reach(bhx,
           bhy,
-          b[2]
-        );
+          b[2]);
         if (separation > worst) worst = separation;
       }
       return worst;
@@ -2161,22 +1922,19 @@ typedef CubeRun = {
     }
     var travelled = 0.0, spot = route[nearest];
     for (index in nearest + 1...route.length) {
-      travelled += Math.sqrt(Math.pow(route[index].x - route[index - 1].x, 2) + Math.pow(
-        route[index].y - route[index - 1].y,
-        2
-      ));
+      travelled += Math.sqrt(Math.pow(route[index].x - route[index - 1].x,
+        2) + Math.pow(route[index].y - route[index - 1].y,
+        2));
       spot = route[index];
       if (travelled >= DROP_AHEAD) break;
     }
     // The box falls onto the cell's floor slab.
     var half = [0.2, 0.2, 0.25];
     active.stop();
-    var box = active.createObject(
-      nativekit.sim.MotionType.Dynamic,
+    var box = active.createObject(nativekit.sim.MotionType.Dynamic,
       nativekit.sim.SimShape.box(half[0], half[1], half[2]),
       new nativekit.sim.SimPose(spot.x, spot.y, half[2] + 0.05, 0, 0, 0, 1),
-      2.0
-    );
+      2.0);
     var dropped = active.simulationTime();
     function boxFloorPose():Array<Float> {
       var frame = active.capture();
@@ -2216,16 +1974,13 @@ typedef CubeRun = {
           }
         }
       }
-      trail
-        .push('${Math.round(active.simulationTime() * 100) / 100} s: ${Math.round(now[0] * 1000)}, ${Math.round(now[1] * 1000)} mm, '
+      trail.push('${Math.round(active.simulationTime() * 100) / 100} s: ${Math.round(now[0] * 1000)}, ${Math.round(now[1] * 1000)} mm, '
         + '${Math.round(speed * 100) / 100} m/s, step ${mission.stepIndex}, replans ${mission.replans()}, ${Std.string(mission.guard == null ? null : mission.guard.state)}, ${mission.sensed.obstacles().length} sensed');
       if (trail.length > 400) trail.shift();
     }
-    check(
-      mission.completed >= steps,
+    check(mission.completed >= steps,
       'the robot still runs its whole round in five minutes, finished ${mission.completed} of ${steps} steps (${mission.navigating()})\n'
-      + [for (index in 0...trail.length) if (index % 8 == 0) trail[index]].join("\n")
-    );
+      + [for (index in 0...trail.length) if (index % 8 == 0) trail[index]].join("\n"));
     check(approached && slowest < cruise * 0.5, 'the base slows for the box (${cruise} m/s down to ${slowest} m/s)');
     check(stopped, 'the base stops short of the box (slowest ${slowest} m/s)');
     check(replans > 0, 'the base replans round the box (${replans} replans)');
@@ -2235,31 +1990,24 @@ typedef CubeRun = {
       || ghost.odometry == null || ghost.outline.length < 3) throw "the overlay carries the odometry ghost";
     // Odometry from the wheel joints follows the base's drive to within a few centimetres over the round.
     var believed:robotkit.mobile.Pose2 = cast ghost.odometry, truth = chassis();
-    check(
-      Math.sqrt(Math.pow(believed.x - truth[0], 2) + Math.pow(believed.y - truth[1], 2)) < 0.05,
-      'the odometry ghost follows the base (${Math.round(Math.sqrt(Math.pow(believed.x - truth[0], 2) + Math.pow(believed.y - truth[1], 2)) * 1000)} mm off)'
-    );
+    check(Math.sqrt(Math.pow(believed.x - truth[0], 2) + Math.pow(believed.y - truth[1], 2)) < 0.05,
+      'the odometry ghost follows the base (${Math.round(Math.sqrt(Math.pow(believed.x - truth[0], 2) + Math.pow(believed.y - truth[1], 2)) * 1000)} mm off)');
     var rest = boxFloorPose(), settled:Array<Float> = cast landed;
-    check(
-      Math.abs(rest[0] - settled[0]) < 0.03 && Math.abs(rest[1] - settled[1]) < 0.03,
-      'the base never pushes the box (${Math.round(Math.sqrt(Math.pow(rest[0] - settled[0], 2) + Math.pow(rest[1] - settled[1], 2)) * 1000)} mm)'
-    );
-    Sys
-      .println('mobile obstacle: cruise ${Math.round(cruise * 100) / 100} m/s, slowest ${Math.round(slowest * 1000) / 1000} m/s, '
+    check(Math.abs(rest[0] - settled[0]) < 0.03 && Math.abs(rest[1] - settled[1]) < 0.03,
+      'the base never pushes the box (${Math.round(Math.sqrt(Math.pow(rest[0] - settled[0], 2) + Math.pow(rest[1] - settled[1], 2)) * 1000)} mm)');
+    Sys.println('mobile obstacle: cruise ${Math.round(cruise * 100) / 100} m/s, slowest ${Math.round(slowest * 1000) / 1000} m/s, '
       + 'closest ${Math.round(closest * 1000)} mm, ${replans} replans, round done at ${Math.round(active.simulationTime())} s');
     simulation.clear();
   }
 
   /** The overlay outlines the costmap's blocked area as runs: a 2 x 2 block, a cell of margin all round, is four sides of 2 m. */
   static function checkMissionOverlayEdge():Void {
-    var grid = new robotkit.navigation.OccupancyGrid2(
-      0.5,
+    var grid = new robotkit.navigation.OccupancyGrid2(0.5,
       new robotkit.mobile.Pose2(1.0, 2.0),
       6,
       5,
       "map",
-      robotkit.navigation.OccupancyCell.Free
-    );
+      robotkit.navigation.OccupancyCell.Free);
     for (x in 2...4) for (y in 1...3) grid.setCell(x, y, robotkit.navigation.OccupancyCell.Occupied);
     var edge = MissionOverlayView.blockedEdge(new robotkit.navigation.Costmap2(grid, 0.0, false, 0.0, 0.0));
     check(edge.length == 16, 'the blocked area has four edge runs (${edge.length / 4})');
@@ -2270,10 +2018,8 @@ typedef CubeRun = {
       low = Math.min(low, Math.min(edge[run * 4], edge[run * 4 + 2]));
       high = Math.max(high, Math.max(edge[run * 4], edge[run * 4 + 2]));
     }
-    check(
-      Math.abs(total - 8.0) < 1e-9 && Math.abs(low - 1.5) < 1e-9 && Math.abs(high - 3.5) < 1e-9,
-      'the edge runs round the blocked area in map coordinates (length ${total}, x ${low} to ${high})'
-    );
+    check(Math.abs(total - 8.0) < 1e-9 && Math.abs(low - 1.5) < 1e-9 && Math.abs(high - 3.5) < 1e-9,
+      'the edge runs round the blocked area in map coordinates (length ${total}, x ${low} to ${high})');
   }
 
   /** How far along its route (m) the base has the box dropped ahead of it. */
@@ -2289,10 +2035,8 @@ typedef CubeRun = {
       var filename = size == 850 ? "materia.project.json" : 'materia.reach$size.project.json';
       var manifest = FileSystem.fullPath(root + "/machinekit/examples/cobot-arm/" + filename);
       var generated = MateriaProjectRunner.loadProject(manifest);
-      check(
-        generated.robotMotions == null || generated.robotMotions.length == 0,
-        "the cobot runs its declared mission through the planner"
-      );
+      check(generated.robotMotions == null || generated.robotMotions.length == 0,
+        "the cobot runs its declared mission through the planner");
       var session = new ProjectDocumentSession(null, false);
       session.openGeneratedProject(generated, manifest);
       var joints = ["j1", "j2", "j3", "j4", "j5", "j6"];
@@ -2326,13 +2070,13 @@ typedef CubeRun = {
         }
         for (contact in mission.simulation.robotContacts(mission.robot.runtime)) if (contact.active
           && contact.distance < -1e-5 && contact.otherKind == robotkit.runtime.RobotContactOtherKind
-          .RobotLink) throw 'Cobot $size self collision: links ${contact.linkIndex}, ${contact.otherLink}, ${contact.distance} m';
+          .RobotLink)
+          throw 'Cobot $size self collision: links ${contact.linkIndex}, ${contact.otherLink}, ${contact.distance} m';
       }
       check(mission.completed >= 3, 'cobot $size completes its motion: ${mission.completed} steps');
       Sys.println('cobot $size peaks rad: $peak');
       check(worst < 0.001, 'cobot $size joint tracking below 1 mrad, got $worst rad');
-      Sys
-        .println('cobot $size: ${simulation.activeSession().simulationTime()} s, peak joint tracking ${worst * 1000} mrad, $ticks ticks');
+      Sys.println('cobot $size: ${simulation.activeSession().simulationTime()} s, peak joint tracking ${worst * 1000} mrad, $ticks ticks');
       simulation.dispose();
       session.dispose();
     }
@@ -2340,7 +2084,7 @@ typedef CubeRun = {
 
   /** Runs the actual Cartesian picker mission and measures its placement and drive budget. */
   static function checkGantryPicker(root:String,
-    yaw:Bool = false, paced:Bool = false, startup:Null<String> = null):Void {
+      yaw:Bool = false, paced:Bool = false, startup:Null<String> = null):Void {
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/gantry-picker/" + (yaw
       ? "materia.yaw.project.json" : "materia.project.json"));
     var generated = MateriaProjectRunner.loadProject(manifest);
@@ -2376,32 +2120,24 @@ typedef CubeRun = {
       var restoredModel = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(model));
       for (contact in model.switches) if (contact.role == "home") {
         var restored = [for (candidate in restoredModel.switches) if (candidate.id == contact.id) candidate][0];
-        check(
-          restored.homeAfter.join("/") == contact.homeAfter.join("/"),
-          "RobotModel codec preserves home dependencies"
-        );
+        check(restored.homeAfter.join("/") == contact.homeAfter.join("/"),
+          "RobotModel codec preserves home dependencies");
         var name = contact.joint.split("/").pop();
-        if (name == "x" || name == "y") check(
-          contact.homeAfter.length == 1 && contact.homeAfter[0].split("/").pop() == "z",
-          "picker retains machine-authored Z clearance dependencies through serialization and runtime compilation"
-        );
+        if (name == "x" || name == "y") check(contact.homeAfter.length == 1
+          && contact.homeAfter[0].split("/").pop() == "z",
+          "picker retains machine-authored Z clearance dependencies through serialization and runtime compilation");
       }
       for (index in 0...motion.jointIndices.length) {
         var joint = model.joints[motion.jointIndices[index]];
         var coupled = model.coupledLimits(joint.id, new SteadyLoads());
-        check(
-          motion.compiler.maxVelocity[index] <= coupled.requireVelocity() + 1e-9,
-          "picker planner respects coupled speed on " + joint.id
-        );
-        if (coupled.maxAcceleration != null) check(
-          motion.compiler.maxAcceleration[index] <= coupled.requireAcceleration() + 1e-9,
-          "picker planner respects coupled acceleration on " + joint.id
-        );
-        else check(
-          [for (assumption in motion.compiler.planningAssumptions) if (assumption
-          .indexOf('joint "${joint.id}" acceleration') >= 0) assumption].length == 1,
-          "picker states the assumed acceleration for a servo without a derived cap"
-        );
+        check(motion.compiler.maxVelocity[index] <= coupled.requireVelocity() + 1e-9,
+          "picker planner respects coupled speed on " + joint.id);
+        if (coupled.maxAcceleration != null) check(motion.compiler.maxAcceleration[index]
+          <= coupled.requireAcceleration() + 1e-9,
+          "picker planner respects coupled acceleration on " + joint.id);
+        else check([for (assumption in motion.compiler.planningAssumptions)
+          if (assumption.indexOf('joint "${joint.id}" acceleration') >= 0) assumption].length == 1,
+          "picker states the assumed acceleration for a servo without a derived cap");
       }
       function pose(id:String):app.ApplicationSimulation.SimulationPoseVisual {
         var found = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id == id) entry];
@@ -2429,7 +2165,8 @@ typedef CubeRun = {
             z: seat.z * generated.metresPerUnit
           });
         }
-      } while (!mission.finished && simulation.activeSession().simulationTime() < 600) {
+      }
+      while (!mission.finished && simulation.activeSession().simulationTime() < 600) {
         var homeView = @:privateAccess mission.homing;
         if (homeView != null && homeView.homingStatus() != "Complete") {
           var key = homeView.homingAxis() + ":" + homeView.homingStatus();
@@ -2442,8 +2179,7 @@ typedef CubeRun = {
           Sys.sleep(simulation.timestep);
           if (Sys.time() - lastReport >= 5) {
             lastReport = Sys.time();
-            Sys
-              .println('picker realtime: t=${simulation.activeSession().simulationTime()} completed=${mission.completed} homing=${mission.homingSeconds} status=${mission.statusLabel(true)} failure=${mission.failure}');
+            Sys.println('picker realtime: t=${simulation.activeSession().simulationTime()} completed=${mission.completed} homing=${mission.homingSeconds} status=${mission.statusLabel(true)} failure=${mission.failure}');
           }
         } else simulation.step();
         var currentHandling = handlingRunner(mission, handlingChannel);
@@ -2453,10 +2189,8 @@ typedef CubeRun = {
         if (mission.failure != null) {
           var failed = mission.robot.runtime.snapshot();
           if (startup == "unreferenced") {
-            check(
-              mission.failure.indexOf("search reached its travel boundary without a switch") >= 0,
-              "Unknown-origin startup outside the coordinate search window faults safely: " + mission.failure
-            );
+            check(mission.failure.indexOf("search reached its travel boundary without a switch") >= 0,
+              "Unknown-origin startup outside the coordinate search window faults safely: " + mission.failure);
             simulation.clear();
             session.dispose();
             Sys.println("picker unreferenced startup: bounded search refusal passed");
@@ -2476,10 +2210,9 @@ typedef CubeRun = {
           check(plan.checked != null, "every picker plan has a drive check");
           for (sample in 0...101) {
             var state = plan.evaluate(plan.durationSeconds * sample / 100);
-            for (axis in 0...state.velocities.length) check(
-              Math.abs(state.velocities[axis]) <= motion.compiler.maxVelocity[axis] * 1.000001 + 1e-9,
-              "picker planned speed remains within its coupled limit"
-            );
+            for (axis in 0...state.velocities.length) check(Math.abs(state.velocities[axis])
+              <= motion.compiler.maxVelocity[axis] * 1.000001 + 1e-9,
+              "picker planned speed remains within its coupled limit");
           }
         }
         for (contact in mission.simulation.robotContacts(mission.robot.runtime)) {
@@ -2507,12 +2240,10 @@ typedef CubeRun = {
               var hi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
               var points = hull.shape.convexVertices();
               for (vertex in 0...Std.int(points.length / 3)) {
-                var point = rotateVector(
-                  points[vertex * 3],
+                var point = rotateVector(points[vertex * 3],
                   points[vertex * 3 + 1],
                   points[vertex * 3 + 2],
-                  body.rotation
-                );
+                  body.rotation);
                 for (axis in 0...3) {
                   lo[axis] = Math.min(lo[axis], point[axis] + body.position[axis]);
                   hi[axis] = Math.max(hi[axis], point[axis] + body.position[axis]);
@@ -2526,15 +2257,13 @@ typedef CubeRun = {
             }
           }
           // The compliant cup deliberately presses at most 3 mm into its intended grasp surface.
-          check(
-            contact.linkIndex == toolLink
+          check(contact.linkIndex == toolLink
             && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object && contact.distance >= -0.004,
             "picker has no unintended robot contact: link="
             + contact.linkIndex + " (" + model.links[contact.linkIndex].id + "), otherKind="
             + contact.otherKind + ", otherLink=" + contact.otherLink + ", object=" + contact.otherObject + ", distance="
             + contact.distance + ", point=" + contact.position.x + "," + contact.position.y + "," + contact.position.z
-            + "; time=" + simulation.activeSession().simulationTime() + "; completed=" + mission.completed
-          );
+            + "; time=" + simulation.activeSession().simulationTime() + "; completed=" + mission.completed);
         }
         var held = simulation.heldObjectIds();
         check(held.length <= 1, "picker holds at most one carton");
@@ -2558,42 +2287,32 @@ typedef CubeRun = {
           var seat = placement.worldConnector(at.occurrence, at.connector);
           var box = pose("project:box" + placed);
           var scale = generated.metresPerUnit;
-          var error = Math.sqrt(Math.pow(box.position[0] - seat.x * scale, 2) + Math.pow(
-            box.position[1] - seat.y * scale,
-            2
-          ) + Math.pow(
-            box.position[2] - (seat.z * scale + 0.025),
-            2
-          ));
+          var error = Math.sqrt(Math.pow(box.position[0] - seat.x * scale,
+            2) + Math.pow(box.position[1] - seat.y * scale,
+            2) + Math.pow(box.position[2] - (seat.z * scale + 0.025),
+            2));
           check(error <= 0.002, "picker carton is within 2 mm of its slot: " + error);
           var targetYaw:Float = step.yaw == null ? 0.0 : step.yaw;
           var angle = new robotkit.spatial.Quat(box.rotation[0],
-            box.rotation[1], box.rotation[2], box.rotation[3]).angularDistance(robotkit.spatial.Quat.fromAxisAngle(
-              new robotkit.spatial.Vec3(0, 0, 1),
-              targetYaw
-            ));
+            box.rotation[1], box.rotation[2],
+            box.rotation[3]).angularDistance(robotkit.spatial.Quat.fromAxisAngle(new robotkit.spatial.Vec3(0, 0, 1),
+            targetYaw));
           check(angle <= 2 * Math.PI / 180, "picker carton is within 2 degrees of its slot");
           placed++;
         }
         lastDone = mission.completed;
       }
-      check(
-        mission.finished && mission.completed == 12 && placed == 6,
+      check(mission.finished && mission.completed == 12 && placed == 6,
         "picker places all six cartons: completed=" + mission.completed + ", placed=" + placed + ", plans="
         + planned + ", homing=" + mission.homingSeconds + ", time=" + simulation.activeSession().simulationTime()
-        + ", motion=" + motion.sessionState() + ", q=" + mission.robot.runtime.snapshot().q.toArray().join(",")
-      );
+        + ", motion=" + motion.sessionState() + ", q=" + mission.robot.runtime.snapshot().q.toArray().join(","));
       check(mission.statusLabel() == "Mission complete", "picker reports mission completion");
-      check(
-        mission.homingSeconds > 0 && mission.homingSeconds < (startup == "far" ? 100 : 15),
-        "picker homes within its startup simulation budget without long backoff overruns: " + mission.homingSeconds
-      );
+      check(mission.homingSeconds > 0 && mission.homingSeconds < (startup == "far" ? 100 : 15),
+        "picker homes within its startup simulation budget without long backoff overruns: " + mission.homingSeconds);
       check(planned > 0 && motion.checks.plans > 0, "picker executes physically checked plans");
       check(motion.checks.count(PlanDiagnosticKind.StepperStall) == 0, "picker drive checks report no stall");
-      check(
-        measuredTicks > 0 && bytes / measuredTicks < 200000,
-        "picker allocates below its assumed 200 KB execution-tick budget"
-      );
+      check(measuredTicks > 0 && bytes / measuredTicks < 200000,
+        "picker allocates below its assumed 200 KB execution-tick budget");
       var phaseNames = [for (key in homingPhases.keys()) key];
       phaseNames.sort(Reflect.compare);
       for (key in phaseNames) Sys.println("picker homing " + key + ": " + homingPhases.get(key) + " s");
@@ -2610,13 +2329,11 @@ typedef CubeRun = {
   }
 
   /** PP1: model extraction and all legal branches on the authored gantry examples. */
-  static function checkNativeCandidateSet(
-    numeric:motionkit.robot.ManipulatorKinematics,
-    target:motionkit.kinematics.Pose3,
-    q:Array<Float>,
-    policy:motionkit.path.OrientationPolicy,
-    candidates:Array<motionkit.robot.CartesianCandidateSampler.LatticeCandidate>
-  ):Void {
+  static function checkNativeCandidateSet(numeric:motionkit.robot.ManipulatorKinematics,
+      target:motionkit.kinematics.Pose3,
+      q:Array<Float>,
+      policy:motionkit.path.OrientationPolicy,
+      candidates:Array<motionkit.robot.CartesianCandidateSampler.LatticeCandidate>):Void {
     check(candidates.length > 0, 'authored native sampler returns candidates for $policy at q=$q');
     var found = false;
     for (candidate in candidates) {
@@ -2624,20 +2341,14 @@ typedef CubeRun = {
       for (joint in 0...q.length) if (Math.abs(candidate.q[joint] - q[joint]) > 1e-5) same = false;
       found = found || same;
       var actual = numeric.forward(candidate.q);
-      check(
-        motionkit.path.PoseMath.distance(actual, target) < 1e-6,
-        "authored native candidate preserves mounted TCP position"
-      );
-      check(
-        motionkit.robot.ToolFreedom.orientationError(actual, target, policy) < 1e-6,
-        "authored native candidate satisfies orientation freedom"
-      );
+      check(motionkit.path.PoseMath.distance(actual, target) < 1e-6,
+        "authored native candidate preserves mounted TCP position");
+      check(motionkit.robot.ToolFreedom.orientationError(actual, target, policy) < 1e-6,
+        "authored native candidate satisfies orientation freedom");
       for (joint in 0...q.length) {
         var bound = numeric.manipulator.group.limitsOf(joint);
-        check(
-          candidate.q[joint] >= bound.lower - 1e-9 && candidate.q[joint] <= bound.upper + 1e-9,
-          "authored native candidate respects compiled bounds"
-        );
+        check(candidate.q[joint] >= bound.lower - 1e-9 && candidate.q[joint] <= bound.upper + 1e-9,
+          "authored native candidate respects compiled bounds");
       }
     }
     switch policy {
@@ -2659,10 +2370,8 @@ typedef CubeRun = {
       session.openGeneratedProject(generated, manifest);
       var simulation = new ApplicationSimulation(new RobotWorld());
       try {
-        check(
-          simulation.rebuild(session.sensors, session.scene, session),
-          "analytic gantry model builds: " + simulation.error
-        );
+        check(simulation.rebuild(session.sensors, session.scene, session),
+          "analytic gantry model builds: " + simulation.error);
         var mission = simulation.missionPlayer();
         if (mission == null) throw "analytic gantry has no mission group";
         var motion:motionkit.robot.ManipulatorMotion;
@@ -2684,8 +2393,7 @@ typedef CubeRun = {
             var bounds = group.group.limitsOf(joint);
             var fraction = 0.5 + 0.45 * Math.sin((sample + 1) * (joint + 1) * 1.61803398875);
             bounds.lower + fraction * (bounds.upper - bounds.lower);
-          }
-          ];
+          }];
           var target = numeric.forward(q);
           if (sample % 10 == 0) {
             var axis = group.tcpPose(q).transformVector(new robotkit.spatial.Vec3(0, 0, 1)).toArray();
@@ -2693,13 +2401,11 @@ typedef CubeRun = {
               motionkit.path.OrientationPolicy.Fixed,
               motionkit.path.OrientationPolicy.FreeAboutTool,
               motionkit.path.OrientationPolicy.Cone(motionkit.path.Direction3.of(axis), 0.1)
-            ]) checkNativeCandidateSet(
-              numeric,
+            ]) checkNativeCandidateSet(numeric,
               target,
               q,
               policy,
-              sampler.sample(target, q, policy, 4, 1, 4)
-            );
+              sampler.sample(target, q, policy, 4, 1, 4));
           }
 
           for (freedom in [motionkit.path.OrientationPolicy.Fixed, motionkit.path.OrientationPolicy.FreeAboutTool]) {
@@ -2709,21 +2415,16 @@ typedef CubeRun = {
               for (joint in 0...q.length) same = same && Math.abs(answer.q[joint] - q[joint]) < 1e-6;
               original = original || same;
               var actual = numeric.forward(answer.q);
-              check(
-                motionkit.path.PoseMath.distance(actual, target) < 1e-6,
-                "authored gantry branch preserves the mounted TCP position"
-              );
-              check(
-                motionkit.robot.ToolFreedom.orientationError(actual, target, freedom) < 1e-6,
-                "authored gantry branch preserves the permitted tool orientation"
-              );
+              check(motionkit.path.PoseMath.distance(actual, target) < 1e-6,
+                "authored gantry branch preserves the mounted TCP position");
+              check(motionkit.robot.ToolFreedom.orientationError(actual, target, freedom) < 1e-6,
+                "authored gantry branch preserves the permitted tool orientation");
             }
             check(original, "authored gantry analytic branches contain the original configuration");
           }
         }
         check(group.numericSolveCount() == before, "Cartesian analytic branches use no numeric pose solves");
-        Sys
-          .println('Authored ${fixture.example}/${fixture.file}: ${analytic.family()} 200 round trips and 30 combined native sets passed');
+        Sys.println('Authored ${fixture.example}/${fixture.file}: ${analytic.family()} 200 round trips and 30 combined native sets passed');
       } catch (error:Dynamic) {
         simulation.dispose();
         session.dispose();
@@ -2750,11 +2451,9 @@ typedef CubeRun = {
         if (mission == null) throw "analytic cobot has no mission";
         var arm:Null<robotkit.manipulation.Manipulator> = null;
         for (frame in mission.robot.missionFrames) {
-          var candidate = new robotkit.manipulation.Manipulator(
-            mission.robot.model,
+          var candidate = new robotkit.manipulation.Manipulator(mission.robot.model,
             mission.robot.model.links[0].id,
-            frame.id
-          );
+            frame.id);
           if (candidate.group.count() == 6) {
             arm = candidate;
             break;
@@ -2771,8 +2470,7 @@ typedef CubeRun = {
             var bounds = arm.group.limitsOf(joint);
             var fraction = 0.5 + 0.45 * Math.sin((sample + 1) * (joint + 1) * 1.61803398875);
             bounds.lower + fraction * (bounds.upper - bounds.lower);
-          }
-          ];
+          }];
           var target = numeric.forward(q), predicted = analytic.forward(q);
           if (sample % 10 == 0) {
             var axis = group.tcpPose(q).transformVector(new robotkit.spatial.Vec3(0, 0, 1)).toArray();
@@ -2780,22 +2478,17 @@ typedef CubeRun = {
               motionkit.path.OrientationPolicy.Fixed,
               motionkit.path.OrientationPolicy.FreeAboutTool,
               motionkit.path.OrientationPolicy.Cone(motionkit.path.Direction3.of(axis), 0.1)
-            ]) checkNativeCandidateSet(
-              numeric,
+            ]) checkNativeCandidateSet(numeric,
               target,
               q,
               policy,
-              sampler.sample(target, q, policy, [], 4, 1, 4)
-            );
+              sampler.sample(target, q, policy, [], 4, 1, 4));
           }
 
-          check(
-            Math.sqrt(Math.pow(target.x - predicted.x, 2) + Math.pow(target.y - predicted.y, 2) + Math.pow(
-              target.z - predicted.z,
-              2
-            )) < 1e-6,
-            'authored Cobot $size analytic FK'
-          );
+          check(Math.sqrt(Math.pow(target.x - predicted.x, 2) + Math.pow(target.y - predicted.y,
+            2) + Math.pow(target.z - predicted.z,
+            2)) < 1e-6,
+            'authored Cobot $size analytic FK');
           var found = false;
           for (branch in analytic.branches(target, q)) {
             var same = true;
@@ -2823,31 +2516,25 @@ typedef CubeRun = {
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     try {
-      check(
-        simulation.rebuild(session.sensors, session.scene, session),
-        "analytic arm model builds: " + simulation.error
-      );
+      check(simulation.rebuild(session.sensors, session.scene, session),
+        "analytic arm model builds: " + simulation.error);
       var mission = simulation.missionPlayer();
       if (mission == null) throw "analytic arm fixture has no mission group";
       var handling = handlingRunner(mission, singleHandlingChannel(mission));
       var numeric:motionkit.robot.ManipulatorKinematics = cast handling.motion.compiler.solver;
       var group = numeric.manipulator;
-      var arm = new robotkit.manipulation.Manipulator(
-        group.robot,
+      var arm = new robotkit.manipulation.Manipulator(group.robot,
         group.rootLink,
         group.flangeFrame,
         group.flangeTTcp,
         group.model,
         null,
-        group.profile
-      );
+        group.profile);
       var at = robotkit.spatial.Transform3.identity();
       var geometry:Array<Dynamic> = [];
       for (joint in arm.pathJoints()) {
-        var frame = at.compose(robotkit.spatial.Transform3.fromArrays(
-          joint.parentFramePosition,
-          joint.parentFrameRotation
-        ));
+        var frame = at.compose(robotkit.spatial.Transform3.fromArrays(joint.parentFramePosition,
+          joint.parentFrameRotation));
         if (joint.type != robotkit.model.JointType.Fixed) geometry.push({
           id: joint.id,
           origin: frame.translation.toArray(),
@@ -2864,24 +2551,18 @@ typedef CubeRun = {
           var bounds = arm.group.limitsOf(joint);
           var fraction = 0.5 + 0.45 * Math.sin((sample + 1) * (joint + 1) * 1.61803398875);
           bounds.lower + fraction * (bounds.upper - bounds.lower);
-        }
-        ];
+        }];
         var target = numeric.forward(q);
         var solved = analytic.solvePose(target, q, tolerance);
         if (solved == null) throw 'authored RobotArm has no analytic branch at sample $sample';
         var answer:Array<Float> = cast solved;
-        for (joint in 0...6) check(
-          Math.abs(answer[joint] - q[joint]) < 1e-5,
-          'authored RobotArm analytic branch contains original joint $joint at sample $sample'
-        );
+        for (joint in 0...6) check(Math.abs(answer[joint] - q[joint]) < 1e-5,
+          'authored RobotArm analytic branch contains original joint $joint at sample $sample');
         var predicted = analytic.forward(q);
-        check(
-          Math.sqrt(Math.pow(predicted.x - target.x, 2) + Math.pow(predicted.y - target.y, 2) + Math.pow(
-            predicted.z - target.z,
-            2
-          )) < 1e-6,
-          "authored RobotArm analytic FK matches model FK"
-        );
+        check(Math.sqrt(Math.pow(predicted.x - target.x, 2) + Math.pow(predicted.y - target.y,
+          2) + Math.pow(predicted.z - target.z,
+          2)) < 1e-6,
+          "authored RobotArm analytic FK matches model FK");
       }
       Sys.println("Authored MachineKit RobotArm: 100 analytic round trips passed");
     } catch (error:Dynamic) {
@@ -2922,10 +2603,8 @@ typedef CubeRun = {
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(
-      simulation.rebuild(session.sensors, session.scene, session),
-      "scene-clearance fixture builds: " + simulation.error
-    );
+    check(simulation.rebuild(session.sensors, session.scene, session),
+      "scene-clearance fixture builds: " + simulation.error);
     var mission = simulation.missionPlayer();
     if (mission == null) throw "Scene-clearance fixture needs its joint mission";
     var ticks = 0;
@@ -2934,10 +2613,8 @@ typedef CubeRun = {
       ticks++;
     }
     var failure = mission.failure;
-    check(
-      failure != null && failure.indexOf("joint-plan-obstacle") >= 0,
-      "an independently owned scene obstacle rejects the joint plan: " + failure
-    );
+    check(failure != null && failure.indexOf("joint-plan-obstacle") >= 0,
+      "an independently owned scene obstacle rejects the joint plan: " + failure);
     check(mission.completed == 0, "the blocked joint plan is never completed");
     simulation.dispose();
     session.dispose();
@@ -2957,33 +2634,29 @@ typedef CubeRun = {
     for (target in targets) ending.setJoint(target.joint, target.position);
     task.loop = false;
     task.steps = [task.steps[0]];
-    var start = materia.assembly.AssemblyFrames.compose(
-      initial.worldPose("toolFlange"),
-      materia.assembly.AssemblyFrames.translation(0, 0, 150)
-    );
-    var finish = materia.assembly.AssemblyFrames.compose(
-      ending.worldPose("toolFlange"),
-      materia.assembly.AssemblyFrames.translation(0, 0, 150)
-    );
+    var start = materia.assembly.AssemblyFrames.compose(initial.worldPose("toolFlange"),
+      materia.assembly.AssemblyFrames.translation(0, 0, 150));
+    var finish = materia.assembly.AssemblyFrames.compose(ending.worldPose("toolFlange"),
+      materia.assembly.AssemblyFrames.translation(0, 0, 150));
     for (held in [true, false]) {
       var point = held ? start : finish;
       generated.objects.push({
         id: held ? "held-clearance-probe" : "held-plan-obstacle",
-        label : "Held clearance fixture",
-        type : "rectangle",
-        x : point.x * 0.001,
-        y : point.y * 0.001,
-        z : point.z * 0.001,
-        width : 0.01,
-        height : 0.01,
-        depth : 0.01,
-        collisionEnabled : true,
-        dynamicBody : held,
-        mass : held ? 0.001 : 0.0,
-        red : 1.0,
-        green : 0.0,
-        blue : 0.0,
-        visible : true
+        label: "Held clearance fixture",
+        type: "rectangle",
+        x: point.x * 0.001,
+        y: point.y * 0.001,
+        z: point.z * 0.001,
+        width: 0.01,
+        height: 0.01,
+        depth: 0.01,
+        collisionEnabled: true,
+        dynamicBody: held,
+        mass: held ? 0.001 : 0.0,
+        red: 1.0,
+        green: 0.0,
+        blue: 0.0,
+        visible: true
       });
     }
     if (nested) generated.objects.push({
@@ -3008,23 +2681,19 @@ typedef CubeRun = {
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(
-      simulation.rebuild(session.sensors, session.scene, session),
-      "held-clearance fixture builds: " + simulation.error
-    );
+    check(simulation.rebuild(session.sensors, session.scene, session),
+      "held-clearance fixture builds: " + simulation.error);
     var mission = simulation.missionPlayer(), object = simulation.environmentObject("held-clearance-probe");
     if (mission == null || object == null) throw "Held-clearance fixture needs its robot and loose object";
     var flange = [for (hull in mission.robot.shapes) if (hull.shape.name == "toolFlange") hull];
     if (flange.length != 1) throw "Held-clearance fixture needs one flange hull";
     var link = flange[0].link, pose = mission.simulation.linkPose(mission.robotIndex, link);
-    var carrier = new robotkit.spatial.Transform3(
-      new robotkit.spatial.Vec3(pose.position[0], pose.position[1], pose.position[2]),
-      new robotkit.spatial.Quat(pose.rotation[0], pose.rotation[1], pose.rotation[2], pose.rotation[3])
-    );
-    var relative = carrier.inverse().compose(new robotkit.spatial.Transform3(
-      new robotkit.spatial.Vec3(start.x * 0.001, start.y * 0.001, start.z * 0.001),
-      robotkit.spatial.Quat.identity()
-    ));
+    var carrier = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(pose.position[0], pose.position[1],
+      pose.position[2]),
+      new robotkit.spatial.Quat(pose.rotation[0], pose.rotation[1], pose.rotation[2], pose.rotation[3]));
+    var relative = carrier.inverse().compose(new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(start.x * 0.001,
+      start.y * 0.001, start.z * 0.001),
+      robotkit.spatial.Quat.identity()));
     if (nested) {
       var parent = simulation.environmentObject("held-clearance-carrier");
       if (parent == null) throw "Retained clearance fixture lost its independent carrier";
@@ -3042,48 +2711,35 @@ typedef CubeRun = {
         }, "Retained child collision ownership reaches the plate's actual or planned robot link");
       }
       checkLeaf(mission.cellCollisionSnapshot([], forced));
-      var parentRelative = carrier.inverse().compose(new robotkit.spatial.Transform3(
-        new robotkit.spatial.Vec3(start.x * 0.001 - 0.08, start.y * 0.001, start.z * 0.001),
-        robotkit.spatial.Quat.identity()
-      ));
-      mission.simulation.holdObjectOnLink(
-        parent,
+      var parentRelative = carrier.inverse().compose(new robotkit.spatial
+        .Transform3(new robotkit.spatial.Vec3(start.x * 0.001 - 0.08, start.y * 0.001, start.z * 0.001),
+        robotkit.spatial.Quat.identity()));
+      mission.simulation.holdObjectOnLink(parent,
         mission.robotIndex,
         link,
-        new nativekit.sim.SimPose(
-          parentRelative.translation.x,
-          parentRelative.translation.y,
-          parentRelative.translation.z,
-          parentRelative.rotation.x,
-          parentRelative.rotation.y,
-          parentRelative.rotation.z,
-          parentRelative.rotation.w
-        )
-      );
-      check(
-        mission.simulation.objectCarrier(object) == mission.simulation.objectBody(parent),
-        "The child retains its physical parent instead of being rebound directly to the robot"
-      );
+        new nativekit.sim.SimPose(parentRelative.translation.x,
+        parentRelative.translation.y,
+        parentRelative.translation.z,
+        parentRelative.rotation.x,
+        parentRelative.rotation.y,
+        parentRelative.rotation.z,
+        parentRelative.rotation.w));
+      check(mission.simulation.objectCarrier(object) == mission.simulation.objectBody(parent),
+        "The child retains its physical parent instead of being rebound directly to the robot");
       checkLeaf(mission.cellCollisionSnapshot([]));
     } else {
-      mission.simulation.holdObjectOnLink(
-        object,
+      mission.simulation.holdObjectOnLink(object,
         mission.robotIndex,
         link,
-        new nativekit.sim.SimPose(
-          relative.translation.x,
-          relative.translation.y,
-          relative.translation.z,
-          relative.rotation.x,
-          relative.rotation.y,
-          relative.rotation.z,
-          relative.rotation.w
-        )
-      );
-      check(
-        mission.simulation.objectCarrier(object) == mission.simulation.linkBody(mission.robotIndex, link),
-        "the probe has its physical robot carrier"
-      );
+        new nativekit.sim.SimPose(relative.translation.x,
+        relative.translation.y,
+        relative.translation.z,
+        relative.rotation.x,
+        relative.rotation.y,
+        relative.rotation.z,
+        relative.rotation.w));
+      check(mission.simulation.objectCarrier(object) == mission.simulation.linkBody(mission.robotIndex, link),
+        "the probe has its physical robot carrier");
     }
     var ticks = 0;
     while (mission.failure == null && ticks < 300) {
@@ -3091,10 +2747,8 @@ typedef CubeRun = {
       ticks++;
     }
     var failure = mission.failure;
-    check(
-      failure != null && failure.indexOf("held-clearance-probe") >= 0 && failure.indexOf("held-plan-obstacle") >= 0,
-      "the carried object's future collision rejects the joint plan: " + failure
-    );
+    check(failure != null && failure.indexOf("held-clearance-probe") >= 0 && failure.indexOf("held-plan-obstacle") >= 0,
+      "the carried object's future collision rejects the joint plan: " + failure);
     check(mission.completed == 0, "the blocked carried-object plan is never completed");
     simulation.dispose();
     session.dispose();
@@ -3116,10 +2770,8 @@ typedef CubeRun = {
         var simulation = new ApplicationSimulation(new RobotWorld());
         simulation.setBackend(backend);
         try {
-          check(
-            simulation.rebuild(session.sensors, session.scene, session),
-            'Screwdriver equipment builds on backend $backend: ${simulation.error}'
-          );
+          check(simulation.rebuild(session.sensors, session.scene, session),
+            'Screwdriver equipment builds on backend $backend: ${simulation.error}');
           check(simulation.missionPlayer() == null, "The equipment has no driving mission before SD6");
           simulation.step();
           var driverFrame = false;
@@ -3155,10 +2807,8 @@ typedef CubeRun = {
       simulation.setBackend(backend);
       try {
         session.openGeneratedProject(generated, manifest);
-        check(
-          simulation.rebuild(session.sensors, session.scene, session),
-          'Transport-loss cell builds: ${simulation.error}'
-        );
+        check(simulation.rebuild(session.sensors, session.scene, session),
+          'Transport-loss cell builds: ${simulation.error}');
         var mission = simulation.missionPlayer(), clock = simulation.activeSession();
         var original = simulation.environmentObject("project:" + job.screw);
         if (mission == null || clock == null || original == null) throw "Transport-loss cell lost its original body";
@@ -3191,36 +2841,26 @@ typedef CubeRun = {
             previousPhase = phase;
           }
         }
-        check(
-          injected && observedStop,
-          'Actual arm motion loses vacuum and enters the controlled-stop phase (injected $injected, stopped $observedStop, failure ${mission.failure})'
-        );
-        check(
-          mission.finished && mission.failure == null && mission.completed == 1,
-          'Transport loss recovers and installs its reserve: ${mission.failure}, time ${clock.simulationTime()}'
-        );
+        check(injected && observedStop,
+          'Actual arm motion loses vacuum and enters the controlled-stop phase (injected $injected, stopped $observedStop, failure ${mission.failure})');
+        check(mission.finished && mission.failure == null && mission.completed == 1,
+          'Transport loss recovers and installs its reserve: ${mission.failure}, time ${clock.simulationTime()}');
         check(mission.screwRuns.length == 1, "Transport loss retains one named fastening report");
         var report = mission.screwRuns[0];
-        check(
-          report.finished && !report.failed
+        check(report.finished && !report.failed
           && report.fault == null && report.attempts.length == 2 && report.attempts[0].screw == job.screw
           && report.attempts[0].result.outcome == robotkit.tool.ScrewdriverContract.SCREW_LOST
           && report.attempts[0].disposition == processkit.screwdriving.FasteningRunReport.ScrewDisposition.Lost,
-          "The original body is reported lost, with no fabricated rejection or arm fault"
-        );
+          "The original body is reported lost, with no fabricated rejection or arm fault");
         var installed = report.installed();
         if (installed == null) throw "Transport-loss replacement has no installed identity";
         var body = simulation.environmentObject("project:" + installed);
-        check(
-          installed != job.screw && body != null
+        check(installed != job.screw && body != null
           && mission.assemblyParts.get("project:" + job.frame).carries(body) && simulation.heldObjectIds().length == 0,
-          "The exact replacement is installed after the controlled stop"
-        );
+          "The exact replacement is installed after the controlled stop");
         var robot = @:privateAccess mission.robot;
-        check(
-          robot.runtime.snapshot().faultCode == 0,
-          "Transport loss does not dismiss or fabricate a runtime safety fault"
-        );
+        check(robot.runtime.snapshot().faultCode == 0,
+          "Transport loss does not dismiss or fabricate a runtime safety fault");
         simulation.clear();
         session.dispose();
       } catch (error:Dynamic) {
@@ -3249,19 +2889,15 @@ typedef CubeRun = {
         if (job == null) throw "Whole cell lost a fastening";
         jobs.push(job);
       }
-      check(
-        [for (job in jobs) job.screw].join(",")
+      check([for (job in jobs) job.screw].join(",")
         == "work/flange/screw1,work/flange/screw3,work/flange/screw2,work/flange/screw4",
-        "Whole flange uses CAD cross order"
-      );
+        "Whole flange uses CAD cross order");
       var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       try {
         session.openGeneratedProject(generated, manifest);
-        check(
-          simulation.rebuild(session.sensors, session.scene, session),
-          'Whole screw cell builds: ${simulation.error}'
-        );
+        check(simulation.rebuild(session.sensors, session.scene, session),
+          'Whole screw cell builds: ${simulation.error}');
         var mission = simulation.missionPlayer(), clock = simulation.activeSession();
         var original = simulation.environmentObject("project:" + jobs[0].screw);
         if (mission == null || clock == null || original == null) throw "Whole cell lost its identified first screw";
@@ -3280,38 +2916,31 @@ typedef CubeRun = {
             var setup = @:privateAccess driver.setups.get(jobs[0].slot);
             if (setup != null && setup.screw == original) {
               var priorWork = setup.work;
-              setup.work = () -> {var state = priorWork();
-              state.damagedLeadIn = true;
-              return state;
+              setup.work = () -> {
+                var state = priorWork();
+                state.damagedLeadIn = true;
+                return state;
               };
               injected = true;
             }
           }
         }
         var currentScrew = @:privateAccess mission.screwing;
-        var currentPhase = currentScrew == null ? "none" : Std.string(@ : privateAccess currentScrew.phase);
-        check(
-          mission.finished && mission.failure == null && mission.completed == 4,
-          'Whole screw sequence completes: ${mission.failure}, time ${clock.simulationTime()}, step ${mission.stepIndex}, phase ${currentPhase}, q ${(@:privateAccess mission.robot).runtime.snapshot().q.toArray()}'
-        );
+        var currentPhase = currentScrew == null ? "none" : Std.string(@:privateAccess currentScrew.phase);
+        check(mission.finished && mission.failure == null && mission.completed == 4,
+          'Whole screw sequence completes: ${mission.failure}, time ${clock.simulationTime()}, step ${mission.stepIndex}, phase ${currentPhase}, q ${(@:privateAccess mission.robot).runtime.snapshot().q.toArray()}');
         check(!damaged || injected, "Cross-thread injection targets the original body rather than its replacement");
         check(mission.screwRuns.length == 4, "Every fastening has a run report");
         for (index in 0...jobs.length) {
           var job = jobs[index], report = mission.screwRuns[index];
-          check(
-            report.fastening == job.fastening && report.finished && !report.failed && report.fault == null,
-            "Each named fastening finishes with a measured OK"
-          );
-          check(
-            report.attempts.length == (damaged && index == 0 ? 2 : 1),
-            "Only the damaged screw consumes its one replacement"
-          );
+          check(report.fastening == job.fastening && report.finished && !report.failed && report.fault == null,
+            "Each named fastening finishes with a measured OK");
+          check(report.attempts.length == (damaged && index == 0 ? 2 : 1),
+            "Only the damaged screw consumes its one replacement");
           var last = report.attempts[report.attempts.length - 1];
-          check(
-            last.result.outcome == robotkit.tool.ScrewdriverContract.OK
+          check(last.result.outcome == robotkit.tool.ScrewdriverContract.OK
             && Math.abs(last.result.torqueNm - job.program.targetTorque) < 1e-8,
-            "Final torque comes from the actual qualified cycle"
-          );
+            "Final torque comes from the actual qualified cycle");
           var installed = report.installed();
           if (installed == null) throw "Completed fastening has no installed body";
           var body = simulation.environmentObject("project:" + installed);
@@ -3319,53 +2948,43 @@ typedef CubeRun = {
           var fixture = mission.assemblyParts.get("project:" + job.frame);
           check(fixture.carries(body), "The exact threaded fixture carries the actual installed body");
           var actual = mission.assemblyParts.get("project:" + installed).pose(), live = fixture.pose();
-          var socket = AssemblyFrames.compose(
-            {
-              x: actual.position[0],
-              y: actual.position[1],
-              z: actual.position[2],
-              qx: actual.rotation[0],
-              qy: actual.rotation[1],
-              qz: actual.rotation[2],
-              qw: actual.rotation[3]
-            },
-            job.socket
-          );
-          var seat = AssemblyFrames.compose(
-            {
-              x: live.position[0],
-              y: live.position[1],
-              z: live.position[2],
-              qx: live.rotation[0],
-              qy: live.rotation[1],
-              qz: live.rotation[2],
-              qw: live.rotation[3]
-            },
-            job.seat
-          );
+          var socket = AssemblyFrames.compose({
+            x: actual.position[0],
+            y: actual.position[1],
+            z: actual.position[2],
+            qx: actual.rotation[0],
+            qy: actual.rotation[1],
+            qz: actual.rotation[2],
+            qw: actual.rotation[3]
+          },
+            job.socket);
+          var seat = AssemblyFrames.compose({
+            x: live.position[0],
+            y: live.position[1],
+            z: live.position[2],
+            qx: live.rotation[0],
+            qy: live.rotation[1],
+            qz: live.rotation[2],
+            qw: live.rotation[3]
+          },
+            job.seat);
           var offset = AssemblyFrames.compose(AssemblyFrames.inverse(seat), socket);
-          check(
-            Math.sqrt(offset.x * offset.x + offset.y * offset.y) <= job.simulation.leadInMm / 1000
+          check(Math.sqrt(offset.x * offset.x + offset.y * offset.y) <= job.simulation.leadInMm / 1000
             && Math.abs(offset.z) < 0.00015,
-            'Installed screw "$installed" remains on its actual CAD seat: ${haxe.Json.stringify(offset)}'
-          );
+            'Installed screw "$installed" remains on its actual CAD seat: ${haxe.Json.stringify(offset)}');
         }
         if (damaged) {
           var first = mission.screwRuns[0];
-          check(
-            first.attempts[0].result.outcome == robotkit.tool.ScrewdriverContract.CROSS_THREAD
+          check(first.attempts[0].result.outcome == robotkit.tool.ScrewdriverContract.CROSS_THREAD
             && first.attempts[0].result.angle > 0,
-            "Recovery retains the measured cross-thread result and driven angle"
-          );
+            "Recovery retains the measured cross-thread result and driven angle");
           check(first.installed() != jobs[0].screw, "Recovery installs a distinct identified replacement");
           for (_ in 0...100) simulation.step();
           var bin = mission.assemblyParts.get("project:reject/floor").pose(),
             dropped = mission.simulation.objectPose(original);
-          check(
-            Math.abs(dropped.x - bin.position[0]) < 0.036 && Math.abs(dropped.y - bin.position[1]) < 0.036
+          check(Math.abs(dropped.x - bin.position[0]) < 0.036 && Math.abs(dropped.y - bin.position[1]) < 0.036
             && dropped.z > bin.position[2] && dropped.z < bin.position[2] + 0.06,
-            'The actual failed screw rests inside the physical reject bin: ${haxe.Json.stringify(dropped)}'
-          );
+            'The actual failed screw rests inside the physical reject bin: ${haxe.Json.stringify(dropped)}');
         }
         check(simulation.heldObjectIds().length == 0, "Whole assembly leaves no body on the bit");
         simulation.clear();
@@ -3380,20 +2999,17 @@ typedef CubeRun = {
     Sys.println("Screwdriving CAD: begin whole portable export");
     var portable = materia.project.SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
     var flags = portable.project, mission = portable.missions[0];
-    check(
-      flags != null && flags.dynamicParts.length == 8 && mission != null && mission.steps.length == 4,
-      "Portable assembly retains all eight identified screw supplies and four CAD fastenings"
-    );
+    check(flags != null && flags.dynamicParts.length == 8 && mission != null && mission.steps.length == 4,
+      "Portable assembly retains all eight identified screw supplies and four CAD fastenings");
     if (mission == null) throw "Portable assembly lost its mission";
     for (step in mission.steps) {
       var job = materia.project.SceneScrewInvocation.job(step.screw, mission.steps);
       check(job != null && job.recovery != null, "Portable assembly preserves each exact replacement and reject frame");
     }
     Sys.println("Screwdriving CAD: end whole portable export");
-    if (selectedBackend == null && selectedDamaged == null) Sys
-      .println("Screwdriving whole assembly passed on both backends with cross-thread replacement recovery");
-    else Sys
-      .println('Screwdriving whole assembly focused check passed: backend $selectedBackend, damaged $selectedDamaged');
+    if (selectedBackend == null && selectedDamaged == null)
+      Sys.println("Screwdriving whole assembly passed on both backends with cross-thread replacement recovery");
+    else Sys.println('Screwdriving whole assembly focused check passed: backend $selectedBackend, damaged $selectedDamaged');
   }
 
   /**
@@ -3414,10 +3030,8 @@ typedef CubeRun = {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
       session.openGeneratedProject(generated, manifest);
-      check(
-        simulation.rebuild(session.sensors, session.scene, session),
-        'Physical-thread screw cell builds: ${simulation.error}'
-      );
+      check(simulation.rebuild(session.sensors, session.scene, session),
+        'Physical-thread screw cell builds: ${simulation.error}');
       var mission = simulation.missionPlayer(), clock = simulation.activeSession();
       if (mission == null || clock == null) throw "Physical-thread cell lost its mission or session";
       var engaged = 0, wasAttached = false, traceAt = 0.0;
@@ -3431,64 +3045,53 @@ typedef CubeRun = {
           && tools != null && tools.screwdrivers.length == 1 && clock.simulationTime() >= traceAt) {
           traceAt = clock.simulationTime() + 0.25;
           var driver = tools.screwdrivers[0], body = driver.carried();
-          var pose = body == null ? null : @ : privateAccess driver.simulation.objectPose(body);
+          var pose = body == null ? null : @:privateAccess driver.simulation.objectPose(body);
           var entry = screwEntryError(driver, pose);
-          Sys
-            .println('Physical thread trace ${Math.round(clock.simulationTime()*100)/100} s step ${mission.stepIndex}: '
+          Sys.println('Physical thread trace ${Math.round(clock.simulationTime()*100)/100} s step ${mission.stepIndex}: '
             + '${haxe.Json.stringify(driver.reading())}, carriage ${Std.string(@:privateAccess driver.carriage)}, '
             + 'spindle ${driver.spindlePosition()}, screw ${pose == null ? "none" : '${pose.x},${pose.y},${pose.z}'}, '
             + 'entry $entry');
         }
         wasAttached = attached;
       }
-      check(
-        mission.finished && mission.failure == null && mission.completed == 4,
-        'Physical-thread sequence completes: ${mission.failure}, time ${clock.simulationTime()}, step ${mission.stepIndex}'
-      );
+      check(mission.finished && mission.failure == null && mission.completed == 4,
+        'Physical-thread sequence completes: ${mission.failure}, time ${clock.simulationTime()}, step ${mission.stepIndex}');
       check(engaged == 4, 'Every fastening is driven through the physical thread: $engaged engagements');
       for (index in 0...jobs.length) {
         var job = jobs[index], report = mission.screwRuns[index];
         if (job == null) throw "Physical-thread cell lost a fastening";
         var last = report.attempts[report.attempts.length - 1];
-        check(
-          report.finished && !report.failed && last.result.outcome == robotkit.tool.ScrewdriverContract.OK
+        check(report.finished && !report.failed && last.result.outcome == robotkit.tool.ScrewdriverContract.OK
           && Math.abs(last.result.torqueNm - job.program.targetTorque) < 1e-8,
-          'Physical thread keeps the qualified outcome of "${job.fastening}": ${last.result.outcome}, ${last.result.torqueNm} N m'
-        );
+          'Physical thread keeps the qualified outcome of "${job.fastening}": ${last.result.outcome}, ${last.result.torqueNm} N m');
         var installed = report.installed();
         if (installed == null) throw "Completed fastening has no installed body";
         var actual = mission.assemblyParts.get("project:" + installed).pose(),
           live = mission.assemblyParts.get("project:" + job.frame).pose();
-        var socket = AssemblyFrames.compose(
-          {
-            x: actual.position[0],
-            y: actual.position[1],
-            z: actual.position[2],
-            qx: actual.rotation[0],
-            qy: actual.rotation[1],
-            qz: actual.rotation[2],
-            qw: actual.rotation[3]
-          },
-          job.socket
-        );
-        var seat = AssemblyFrames.compose(
-          {
-            x: live.position[0],
-            y: live.position[1],
-            z: live.position[2],
-            qx: live.rotation[0],
-            qy: live.rotation[1],
-            qz: live.rotation[2],
-            qw: live.rotation[3]
-          },
-          job.seat
-        );
+        var socket = AssemblyFrames.compose({
+          x: actual.position[0],
+          y: actual.position[1],
+          z: actual.position[2],
+          qx: actual.rotation[0],
+          qy: actual.rotation[1],
+          qz: actual.rotation[2],
+          qw: actual.rotation[3]
+        },
+          job.socket);
+        var seat = AssemblyFrames.compose({
+          x: live.position[0],
+          y: live.position[1],
+          z: live.position[2],
+          qx: live.rotation[0],
+          qy: live.rotation[1],
+          qz: live.rotation[2],
+          qw: live.rotation[3]
+        },
+          job.seat);
         var offset = AssemblyFrames.compose(AssemblyFrames.inverse(seat), socket);
-        check(
-          Math.sqrt(offset.x * offset.x + offset.y * offset.y) <= job.simulation.leadInMm / 1000
+        check(Math.sqrt(offset.x * offset.x + offset.y * offset.y) <= job.simulation.leadInMm / 1000
           && Math.abs(offset.z) < 0.00015,
-          'Physically threaded screw "$installed" seats on its CAD seat: ${haxe.Json.stringify(offset)}'
-        );
+          'Physically threaded screw "$installed" seats on its CAD seat: ${haxe.Json.stringify(offset)}');
       }
       simulation.clear();
       session.dispose();
@@ -3528,8 +3131,8 @@ typedef CubeRun = {
       var joints = flat.joints;
       var released = ["work-mount", "fixtureLeft-mount", "fixtureRight-mount"];
       if (joints == null || [for (id in released) if ([for (joint in joints) if (joint.id
-        == id) joint].length == 1) id].length != released
-        .length) throw "Touch-registration test cannot release the fixture and side stops from their authored table mates";
+        == id) joint].length == 1) id].length != released.length)
+        throw "Touch-registration test cannot release the fixture and side stops from their authored table mates";
       flat.joints = [for (joint in joints) if (released.indexOf(joint.id) < 0) joint];
       generated.assemblyDefinition = flat;
       var displaced = new AssemblyState(flat);
@@ -3539,8 +3142,8 @@ typedef CubeRun = {
       var rotation = turn.multiply(new robotkit.spatial.Quat(nominal.qx, nominal.qy, nominal.qz, nominal.qw));
       var roots = materia.assembly.AssemblyDefinitionCodec.rootOccurrences(flat);
       var fixtureRoots = ["work/plate", "fixtureLeft", "fixtureRight"];
-      for (rootId in fixtureRoots) if (!roots
-        .exists(rootId)) throw 'Touch-registration test cannot identify movable fixture root "$rootId"';
+      for (rootId in fixtureRoots) if (!roots.exists(rootId))
+        throw 'Touch-registration test cannot identify movable fixture root "$rootId"';
       var movedFrame = {
         x: nominal.x - 10,
         y: nominal.y + 7,
@@ -3551,25 +3154,20 @@ typedef CubeRun = {
         qw: rotation.w
       };
       var delta = AssemblyFrames.compose(movedFrame, AssemblyFrames.inverse(nominal));
-      for (rootId in fixtureRoots) displaced.setRootPose(
-        rootId,
-        AssemblyFrames.compose(delta, original.worldPose(rootId))
-      );
+      for (rootId in fixtureRoots) displaced.setRootPose(rootId,
+        AssemblyFrames.compose(delta, original.worldPose(rootId)));
       generated.assemblyState = displaced.record();
       var knownPose = displaced.worldPose(job.frame), scale = generated.metresPerUnit;
-      var knownWork = new robotkit.spatial.Transform3(
-        new robotkit.spatial.Vec3(knownPose.x * scale, knownPose.y * scale, knownPose.z * scale),
-        new robotkit.spatial.Quat(knownPose.qx, knownPose.qy, knownPose.qz, knownPose.qw)
-      );
+      var knownWork = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(knownPose.x * scale,
+        knownPose.y * scale, knownPose.z * scale),
+        new robotkit.spatial.Quat(knownPose.qx, knownPose.qy, knownPose.qz, knownPose.qw));
 
       var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       try {
         session.openGeneratedProject(generated, manifest);
-        check(
-          simulation.rebuild(session.sensors, session.scene, session),
-          'Displaced touch-registration cell builds on backend $backend: ${simulation.error}'
-        );
+        check(simulation.rebuild(session.sensors, session.scene, session),
+          'Displaced touch-registration cell builds on backend $backend: ${simulation.error}');
         var mission = simulation.missionPlayer(), clock = simulation.activeSession();
         if (mission == null || clock == null) throw "Touch-registration cell has no live mission";
         var touched = false;
@@ -3583,35 +3181,24 @@ typedef CubeRun = {
           }
         }
         var evidence = mission.registeredWork.get(job.frame);
-        check(
-          mission.finished && mission.failure == null && mission.completed == 5 && touched && evidence != null,
-          'Touch registration and named fastening complete on backend $backend: ${mission.failure}, time ${clock.simulationTime()}'
-        );
+        check(mission.finished && mission.failure == null && mission.completed == 5 && touched && evidence != null,
+          'Touch registration and named fastening complete on backend $backend: ${mission.failure}, time ${clock.simulationTime()}');
         if (evidence == null) throw "Touch-registration mission lost its accepted evidence";
-        check(
-          evidence.measurements.length == 6 && evidence.envelope.containsWorkFrame(evidence.rootWork),
-          "Six typed observations and their remaining pose bounds authorize the measured work frame"
-        );
-        for (measurement in evidence.measurements) check(
-          measurement.sensorId == sensors[0].id && measurement.sensorKind == "tool_contact"
+        check(evidence.measurements.length == 6 && evidence.envelope.containsWorkFrame(evidence.rootWork),
+          "Six typed observations and their remaining pose bounds authorize the measured work frame");
+        for (measurement in evidence.measurements) check(measurement.sensorId == sensors[0].id
+          && measurement.sensorKind == "tool_contact"
           && measurement.coordinateFrame == mission.robot.rootLink && measurement.unit == "m"
           && measurement.sourceClockId != "unspecified" && measurement.uncertaintyMeters <= job.measurementError,
-          "Accepted screwdriver touch retains its identified, fresh metric source record"
-        );
-        check(
-          evidence.world.translation.sub(knownWork.translation).norm() < 0.0005
+          "Accepted screwdriver touch retains its identified, fresh metric source record");
+        check(evidence.world.translation.sub(knownWork.translation).norm() < 0.0005
           && evidence.world.rotation.angularDistance(knownWork.rotation) < 0.002,
-          "Registration follows the known translated and rotated fixture without editing nominal CAD"
-        );
-        var firstJob = materia.project.SceneScrewInvocation.job(
-          missionDefinition.steps[1].screw,
-          missionDefinition.steps
-        );
+          "Registration follows the known translated and rotated fixture without editing nominal CAD");
+        var firstJob = materia.project.SceneScrewInvocation.job(missionDefinition.steps[1].screw,
+          missionDefinition.steps);
         if (firstJob == null) throw "Touch-registration mission lost its first canonical fastening";
-        check(
-          mission.screwRuns.length == 4 && mission.screwRuns[0].fastening == firstJob.fastening,
-          "The first physical screw report preserves its named CAD fastening identity"
-        );
+        check(mission.screwRuns.length == 4 && mission.screwRuns[0].fastening == firstJob.fastening,
+          "The first physical screw report preserves its named CAD fastening identity");
       } catch (error:Dynamic) {
         simulation.clear();
         session.dispose();
@@ -3645,18 +3232,17 @@ typedef CubeRun = {
         if (job == null) throw "Fed flange lost its CAD fastening";
         jobs.push(job);
       }
-      check(
-        jobs.length == 4
+      check(jobs.length == 4
         && [for (job in jobs) job.presenter].join(",") == "presenter/nest,presenter/nest,presenter/nest,presenter/nest",
-        "All four CAD screws use the same replenished pickup nest"
-      );
+        "All four CAD screws use the same replenished pickup nest");
       var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       try {
         session.openGeneratedProject(generated, manifest);
         check(simulation.rebuild(session.sensors, session.scene, session), 'Fed flange builds: ${simulation.error}');
         var mission = simulation.missionPlayer(),
-          clock = simulation.activeSession(), tools = @:privateAccess simulation.tools;
+          clock = simulation.activeSession(),
+          tools = @:privateAccess simulation.tools;
         if (mission == null
           || clock == null || tools == null || tools.screwFeeders.length != 1) throw "Fed flange lost its live device";
         var feeder = tools.screwFeeders[0];
@@ -3676,36 +3262,26 @@ typedef CubeRun = {
             injected = true;
           }
         }
-        if (jam) check(
-          injected && mission.failure != null && mission.failure.indexOf("jam") >= 0 && feeder.model.deliveries == 1,
-          "A physical pickup followed by a jam stops the next delivery with its diagnostic"
-        );
+        if (jam) check(injected && mission.failure != null && mission.failure.indexOf("jam") >= 0
+          && feeder.model.deliveries == 1,
+          "A physical pickup followed by a jam stops the next delivery with its diagnostic");
         else {
-          check(
-            mission.finished && mission.failure == null && feeder.model.deliveries == 4,
-            "One buffered delivery supplies each fastening"
-          );
+          check(mission.finished && mission.failure == null && feeder.model.deliveries == 4,
+            "One buffered delivery supplies each fastening");
           var results = mission.screwResults;
           check(results.length == 4, "Fed flange records all four results");
-          for (job in jobs) check(
-            witnessed.exists(job.screw),
-            "Each identified screw is sensed at the nest before pickup"
-          );
-          for (result in results) check(
-            result.outcome == robotkit.tool.ScrewdriverContract.OK && Math.abs(result.torqueNm - 16.5) < 1e-8,
-            "Feeding preserves the published M6 tightening target"
-          );
+          for (job in jobs) check(witnessed.exists(job.screw),
+            "Each identified screw is sensed at the nest before pickup");
+          for (result in results) check(result.outcome == robotkit.tool.ScrewdriverContract.OK
+            && Math.abs(result.torqueNm - 16.5) < 1e-8,
+            "Feeding preserves the published M6 tightening target");
           check(simulation.heldObjectIds().length == 0, "Fed flange releases the final screw");
-          check(
-            simulation.reset() && feeder.model.deliveries == 0 && feeder.model.bulk() == 4,
-            "Reset restores physical stock and its authored feeder inventory"
-          );
+          check(simulation.reset() && feeder.model.deliveries == 0 && feeder.model.bulk() == 4,
+            "Reset restores physical stock and its authored feeder inventory");
           for (_ in 0...10) simulation.step();
           var resetReading = feeder.model.reading();
-          check(
-            feeder.model.deliveries == 0 && resetReading != null && !resetReading.present,
-            "Reset has no latent release and the sensed pickup nest is physically empty"
-          );
+          check(feeder.model.deliveries == 0 && resetReading != null && !resetReading.present,
+            "Reset has no latent release and the sensed pickup nest is physically empty");
         }
         simulation.clear();
         session.dispose();
@@ -3718,11 +3294,9 @@ typedef CubeRun = {
     }
     var portable = materia.project.SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
     var work = portable.missions[0];
-    check(
-      work != null
+    check(work != null
       && work.screwFeeders != null && work.screwFeeders.length == 1 && work.screwFeeders[0].inventory.length == 4,
-      "Portable fed flange retains one material path and all four inventory identities"
-    );
+      "Portable fed flange retains one material path and all four inventory identities");
     if (backendFilter == null && failureFilter
       == null) Sys.println("Screw feeder CAD passed on both backends with physical replenishment and jam diagnostics");
     else Sys.println("Selected screw feeder CAD cases passed");
@@ -3745,10 +3319,8 @@ typedef CubeRun = {
         || work.blowFeeds == null || work.blowFeeds.length != 1) throw "Blown flange lost its receiving path";
       for (step in work.steps) {
         var job = materia.project.SceneScrewInvocation.job(step.screw, work.steps);
-        check(
-          job != null && job.presenter == null && job.pickup == null,
-          "Blown CAD jobs contain no remote presenter pose"
-        );
+        check(job != null && job.presenter == null && job.pickup == null,
+          "Blown CAD jobs contain no remote presenter pose");
       }
       var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
@@ -3756,7 +3328,8 @@ typedef CubeRun = {
         session.openGeneratedProject(generated, manifest);
         check(simulation.rebuild(session.sensors, session.scene, session), 'Blown flange builds: ${simulation.error}');
         var mission = simulation.missionPlayer(),
-          clock = simulation.activeSession(), tools = @:privateAccess simulation.tools;
+          clock = simulation.activeSession(),
+          tools = @:privateAccess simulation.tools;
         if (mission == null
           || clock == null || tools == null || tools.blowFeeds.length != 1) throw "Blown flange lost its live device";
         var feeder = tools.blowFeeds[0];
@@ -3782,9 +3355,10 @@ typedef CubeRun = {
             var setup = @:privateAccess driver.setups.get(firstJob.slot);
             if (setup != null && setup.screw == original) {
               var priorWork = setup.work;
-              setup.work = () -> {var state = priorWork();
-              state.damagedLeadIn = true;
-              return state;
+              setup.work = () -> {
+                var state = priorWork();
+                state.damagedLeadIn = true;
+                return state;
               };
               damaged = true;
             }
@@ -3794,59 +3368,44 @@ typedef CubeRun = {
             feeder.safe();
             stopped = true;
             for (_ in 0...100) feeder.poll(clock.simulationTime());
-            check(
-              !feeder.model.airOn && feeder.model.transport.deliveries == 0,
-              "Stop during air delivery cancels release and retains stock"
-            );
+            check(!feeder.model.airOn && feeder.model.transport.deliveries == 0,
+              "Stop during air delivery cancels release and retains stock");
             check(simulation.reset(), "Explicit cell reset recovers interrupted delivery");
             break;
           }
         }
         var currentScrew = @:privateAccess mission.screwing;
-        var currentPhase = currentScrew == null ? "none" : Std.string(@ : privateAccess currentScrew.phase);
+        var currentPhase = currentScrew == null ? "none" : Std.string(@:privateAccess currentScrew.phase);
         var currentResult = currentScrew == null ? null : currentScrew.tighteningResult;
         var screwDetail = currentResult == null ? "none"
           : 'outcome ${currentResult.outcome}, torque ${currentResult.torqueNm}, angle ${currentResult.angle}, cause ${currentScrew.failure()}';
         if (failure == "none") {
-          check(
-            mission.finished && mission.failure == null && feeder.model.transport.deliveries == 4,
-            'Blown flange tightens four delivered screws: ${mission.failure}, time ${clock.simulationTime()}, step ${mission.stepIndex}, phase ${currentPhase}, screw ${screwDetail}, deliveries ${feeder.model.transport.deliveries}, joints ${(@:privateAccess mission.robot).robot.description().joints.join(",")}, q ${(@:privateAccess mission.robot).runtime.snapshot().q.toArray()}'
-          );
+          check(mission.finished && mission.failure == null && feeder.model.transport.deliveries == 4,
+            'Blown flange tightens four delivered screws: ${mission.failure}, time ${clock.simulationTime()}, step ${mission.stepIndex}, phase ${currentPhase}, screw ${screwDetail}, deliveries ${feeder.model.transport.deliveries}, joints ${(@:privateAccess mission.robot).robot.description().joints.join(",")}, q ${(@:privateAccess mission.robot).runtime.snapshot().q.toArray()}');
           check(mission.screwResults.length == 4, "Blown flange records the unchanged qualified controller outcomes");
-          for (result in mission.screwResults) check(
-            result.outcome == robotkit.tool.ScrewdriverContract.OK && Math.abs(result.torqueNm - 16.5) < 1e-8,
-            "Blow feed preserves the published M6 tightening target"
-          );
+          for (result in mission.screwResults) check(result.outcome == robotkit.tool.ScrewdriverContract.OK
+            && Math.abs(result.torqueNm - 16.5) < 1e-8,
+            "Blow feed preserves the published M6 tightening target");
           check([for (id in witnessed.keys()) id].length == 4, "Every actual received body is witnessed at the tool");
-          check(
-            simulation.heldObjectIds().length == 0 && simulation.reset() && feeder.model.transport.bulk() == 4,
-            "Blown inventory and physical poses reset together"
-          );
+          check(simulation.heldObjectIds().length == 0 && simulation.reset() && feeder.model.transport.bulk() == 4,
+            "Blown inventory and physical poses reset together");
         } else if (failure == "damaged") {
-          check(
-            damaged && mission.finished
+          check(damaged && mission.finished
             && mission.failure == null && mission.completed == 4 && feeder.model.transport.deliveries == 4,
-            'Rejected blow-fed screw is physically accounted before the next delivery: ${mission.failure}'
-          );
-          check(
-            mission.screwRuns.length == 4 && mission.screwRuns[0].attempts.length == 2
+            'Rejected blow-fed screw is physically accounted before the next delivery: ${mission.failure}');
+          check(mission.screwRuns.length == 4 && mission.screwRuns[0].attempts.length == 2
             && mission.screwRuns[0].attempts[0].result.outcome == robotkit.tool.ScrewdriverContract.CROSS_THREAD
             && mission.screwRuns[0].attempts[0].disposition
             == processkit.screwdriving.FasteningRunReport.ScrewDisposition.Rejected
             && mission.screwRuns[0].installed() != firstJob.screw,
-            "CAD reject-bin confirmation releases the exact delivered identity and installs its declared reserve"
-          );
-          check(
-            [for (id in witnessed.keys()) id].length == 4 && simulation.heldObjectIds().length == 0,
-            "All four primary screws have measured receipt and the recovered cell releases the tool"
-          );
+            "CAD reject-bin confirmation releases the exact delivered identity and installs its declared reserve");
+          check([for (id in witnessed.keys()) id].length == 4 && simulation.heldObjectIds().length == 0,
+            "All four primary screws have measured receipt and the recovered cell releases the tool");
         } else if (failure == "stop") check(stopped, "Stop case reaches actual metering before explicit recovery");
-        else check(
-          mission.failure != null
+        else check(mission.failure != null
           && (failure == "missing" ? mission.failure.indexOf("receipt") >= 0 : failure == "blocked"
           ? mission.failure.indexOf("blocked") >= 0 : mission.failure.indexOf("nosepiece") >= 0) && !feeder.model.airOn,
-          "Missing receipt, tube block and receiver jam stop with their own diagnosis"
-        );
+          "Missing receipt, tube block and receiver jam stop with their own diagnosis");
         simulation.clear();
         session.dispose();
       } catch (error:Dynamic) {
@@ -3857,31 +3416,25 @@ typedef CubeRun = {
       Sys.println('Blow-feed CAD: end backend $backend, $failure');
     }
     var portable = materia.project.SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
-    check(
-      portable.missions != null && portable.missions[0].blowFeeds != null && portable.missions[0].blowFeeds.length == 1,
-      "Portable CAD retains the receiving path"
-    );
+    check(portable.missions != null && portable.missions[0].blowFeeds != null
+      && portable.missions[0].blowFeeds.length == 1,
+      "Portable CAD retains the receiving path");
     Sys.println("Blow-feed CAD passed on both backends with measured receipt, faults and explicit stop recovery");
   }
 
   /** The held screw's lead-in point against the live hole entry, as the screwdriver's engagement test sees it. */
   static function screwEntryError(driver:processkit.simulation.SimulatedScrewdriver,
-    pose:Null<nativekit.sim.SimPose>):String {
+      pose:Null<nativekit.sim.SimPose>):String {
     var setup:Null<processkit.simulation.SimulatedScrewdriver.ScrewdriverSetup> = @:privateAccess driver.selected;
     if (setup == null || pose == null) return "none";
     var state = setup.work();
-    var reference = new robotkit.spatial.Transform3(
-      new robotkit.spatial.Vec3(state.head.x, state.head.y, state.head.z),
-      new robotkit.spatial.Quat(state.head.qx, state.head.qy, state.head.qz, state.head.qw)
-    );
-    var screwPose = new robotkit.spatial.Transform3(
-      new robotkit.spatial.Vec3(state.screwPose.x, state.screwPose.y, state.screwPose.z),
-      new robotkit.spatial.Quat(state.screwPose.qx, state.screwPose.qy, state.screwPose.qz, state.screwPose.qw)
-    );
-    var actual = new robotkit.spatial.Transform3(
-      new robotkit.spatial.Vec3(pose.x, pose.y, pose.z),
-      new robotkit.spatial.Quat(pose.qx, pose.qy, pose.qz, pose.qw)
-    );
+    var reference = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(state.head.x, state.head.y, state.head.z),
+      new robotkit.spatial.Quat(state.head.qx, state.head.qy, state.head.qz, state.head.qw));
+    var screwPose = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(state.screwPose.x, state.screwPose.y,
+      state.screwPose.z),
+      new robotkit.spatial.Quat(state.screwPose.qx, state.screwPose.qy, state.screwPose.qz, state.screwPose.qw));
+    var actual = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(pose.x, pose.y, pose.z),
+      new robotkit.spatial.Quat(pose.qx, pose.qy, pose.qz, pose.qw));
     var lead = actual.compose(screwPose.inverse().compose(reference))
       .transformPoint(reference.inverse().transformPoint(robotkit.spatial.Vec3.fromArray(state.engagementPoint)));
     var error = lead.sub(robotkit.spatial.Vec3.fromArray(state.hole));
@@ -3932,16 +3485,15 @@ typedef CubeRun = {
         && sensor.kind == "force_torque") sensor];
       if (registeredForceSensors.length == 0) generated.robotSensors.push(forceSensors[0]);
       else if (registeredForceSensors.length
-        != 1) throw 'Registered force-search cell has ${registeredForceSensors.length} copies of sensor "${profile.sensor}"';
+        != 1)
+        throw 'Registered force-search cell has ${registeredForceSensors.length} copies of sensor "${profile.sensor}"';
 
       var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       try {
         session.openGeneratedProject(generated, registrationManifest);
-        check(
-          simulation.rebuild(session.sensors, session.scene, session),
-          'Registered force-search CAD builds with touch and wrench observers: ${simulation.error}'
-        );
+        check(simulation.rebuild(session.sensors, session.scene, session),
+          'Registered force-search CAD builds with touch and wrench observers: ${simulation.error}');
         var mission = simulation.missionPlayer(), clock = simulation.activeSession();
         if (mission == null || clock == null) throw "Force-search cell lost its live mission or session";
         var shifted = offsetMeters == 0.0, searchPrepared = false;
@@ -3955,29 +3507,24 @@ typedef CubeRun = {
             var searchWorld = registration.world;
             if (offsetMeters > 0) {
               var workU = registration.world.transformVector(new robotkit.spatial.Vec3(1, 0, 0)).normalized();
-              searchWorld = new robotkit.spatial.Transform3(
-                registration.world.translation.add(workU.scale(offsetMeters)),
-                registration.world.rotation
-              );
+              searchWorld =
+                new robotkit.spatial.Transform3(registration.world.translation.add(workU.scale(offsetMeters)),
+                registration.world.rotation);
               shifted = true;
             }
             // Preserve the saved uncertainty budget for spiral planning after
             // registration; the offset case injects a residual inside that bound.
-            var searchEnvelope = new processkit.perception.ContactPoseEnvelope(
-              registration.envelope.nominalWork,
+            var searchEnvelope = new processkit.perception.ContactPoseEnvelope(registration.envelope.nominalWork,
               registration.envelope.translationBound,
               registration.envelope.rotationBound,
-              registration.envelope.measurementError
-            );
-            @:privateAccess mission.registeredWork.set(
-              "work/plate",
+              registration.envelope.measurementError);
+            @:privateAccess mission.registeredWork.set("work/plate",
               {
                 world: searchWorld,
                 rootWork: registration.rootWork,
                 envelope: searchEnvelope,
                 measurements: registration.measurements
-              }
-            );
+              });
             searchPrepared = true;
           }
           try simulation.step() catch (error:Dynamic) {
@@ -4031,8 +3578,7 @@ typedef CubeRun = {
                 var tcp = search.servo.manipulator
                   .tcpPose([for (index in search.servo.manipulator.jointIndices()) snapshot.positions.get(index)]);
                 var moved = tcp.translation.sub(origin.translation);
-                Sys
-                  .println('Force-search ${control.phase} at ${Math.round((clock.simulationTime() - startedAt) * 100) / 100} s: '
+                Sys.println('Force-search ${control.phase} at ${Math.round((clock.simulationTime() - startedAt) * 100) / 100} s: '
                   + 'depth ${moved.dot(control.axisN) * 1000} mm of ${control.entryDepth * 1000}, lateral '
                   + '${moved.dot(control.axisU) * 1000}, ${moved.dot(control.axisV) * 1000} mm, '
                   + '${control.compressionN} N, peak ${search.peakForceN} N');
@@ -4051,10 +3597,8 @@ typedef CubeRun = {
                 var slide = search.feed;
                 var feedJoint = slide == null ? 0.0 : snapshot.positions.get(slide.joint) * 1000;
                 var armSpeed = 0.0;
-                for (index in search.servo.manipulator.jointIndices()) armSpeed = Math.max(
-                  armSpeed,
-                  Math.abs(snapshot.velocities.get(index))
-                );
+                for (index in search.servo.manipulator.jointIndices()) armSpeed = Math.max(armSpeed,
+                  Math.abs(snapshot.velocities.get(index)));
                 if (driver != null) {
                   welded = driver.welded();
                   screwText = 'reading ${haxe.Json.stringify(driver.reading())} ';
@@ -4074,8 +3618,8 @@ typedef CubeRun = {
                 if (control.compressionN > 0.1) {
                   var live:robotkit.runtime.Simulation = @:privateAccess simulation.simulation;
                   var missionRobot:AssemblyRobot = @:privateAccess mission.robot;
-                  for (contact in live.robotContacts(missionRobot.runtime)) if (contact
-                    .active) Sys.println('  contact link=${contact.linkIndex} toolPiece=${contact.toolPieceIndex} '
+                  for (contact in live.robotContacts(missionRobot.runtime)) if (contact.active)
+                    Sys.println('  contact link=${contact.linkIndex} toolPiece=${contact.toolPieceIndex} '
                     + 'otherKind=${contact.otherKind} otherLink=${contact.otherLink} object=${contact.otherObject} '
                     + 'distance=${contact.distance} force=${contact.force.x},${contact.force.y},${contact.force.z}');
                 }
@@ -4088,45 +3632,35 @@ typedef CubeRun = {
         if (observed == null) throw 'Force-search mission never started its entry search: ${mission.failure}';
         var search:processkit.screwdriving.ForceGuidedScrewEntry = observed;
         var control = search.controller, origin = search.origin, entry = search.measuredEntry;
-        check(
-          search.complete && search.failure == null && control != null && origin != null && entry != null,
+        check(search.complete && search.failure == null && control != null && origin != null && entry != null,
           'Force search seats the screw within its commissioned bounds: ${search.failure}; phases ${phases.join(" > ")}, '
-          + 'peak ${search.peakForceN} N, mission ${mission.failure}'
-        );
+          + 'peak ${search.peakForceN} N, mission ${mission.failure}');
         var seconds = (settledAt == null ? clock.simulationTime() : settledAt) - startedAt;
         var touched:processkit.screwdriving.ScrewEntryController = cast control;
         // On the nominal axis the screw passes the clearance bore untouched; offset, it lands on the flange face and
         // must find the bore by searching it, under its commissioned force bound.
-        check(
-          search.peakForceN <= profile.maximumForceN
+        check(search.peakForceN <= profile.maximumForceN
           && (offsetMeters == 0 || (touched.searches >= 1 && search.peakForceN >= profile.contactThresholdN)),
           'MuJoCo contact stays inside its commissioned force range: peak ${search.peakForceN} N, '
-          + '${touched.searches} searched surfaces'
-        );
-        check(
-          mission.finished
+          + '${touched.searches} searched surfaces');
+        check(mission.finished
           && mission.failure == null && mission.screwRuns.length == 1 && mission.screwResults.length >= 1,
           'Force search hands the first CAD fastening to the qualified driver: ${mission.failure}, finished '
           + '${mission.finished}, step ${mission.stepIndex}, runs ${mission.screwRuns.length}, results '
-          + '${mission.screwResults.length}, time ${clock.simulationTime()}'
-        );
-        for (result in mission.screwResults) check(
-          result.outcome == robotkit.tool.ScrewdriverContract.OK && Math.abs(result.torqueNm - 16.5) < 1e-8,
+          + '${mission.screwResults.length}, time ${clock.simulationTime()}');
+        for (result in mission.screwResults) check(result.outcome == robotkit.tool.ScrewdriverContract.OK
+          && Math.abs(result.torqueNm - 16.5) < 1e-8,
           'Force-search entry preserves the unchanged qualified tightening program: ${result.fastening}, '
-          + 'outcome ${result.outcome}, torque ${result.torqueNm}'
-        );
+          + 'outcome ${result.outcome}, torque ${result.torqueNm}');
         var seated:robotkit.spatial.Transform3 = entry, start:robotkit.spatial.Transform3 = origin;
         var axes:processkit.screwdriving.ScrewEntryController = control;
         var delta = seated.translation.sub(start.translation);
         var lateral = Math.sqrt(Math.pow(delta.dot(axes.axisU), 2) + Math.pow(delta.dot(axes.axisV), 2));
         // The screw seats on the true hole axis, `offsetMeters` from where registration aimed, within the bore's play.
-        check(
-          Math.abs(lateral - offsetMeters) <= 0.0005,
+        check(Math.abs(lateral - offsetMeters) <= 0.0005,
           'The seated screw sits on the physical hole axis: ${lateral * 1000} mm from the aim, hole offset '
-          + '${offsetMeters * 1000} mm'
-        );
-        Sys
-          .println('Force-search CAD: offset ${offsetMeters * 1000} mm seated in ${Math.round(seconds * 100) / 100} s, '
+          + '${offsetMeters * 1000} mm');
+        Sys.println('Force-search CAD: offset ${offsetMeters * 1000} mm seated in ${Math.round(seconds * 100) / 100} s, '
           + 'peak ${search.peakForceN} N, ${axes.searches} searched surfaces');
         simulation.clear();
         session.dispose();
@@ -4156,11 +3690,9 @@ typedef CubeRun = {
         if (job == null) throw "Staged CAD cell lost a canonical job";
         jobs.push(job);
       }
-      check(
-        [for (job in jobs) job.screw].join(",")
+      check([for (job in jobs) job.screw].join(",")
         == "work/flange/screw1,work/flange/screw3,work/flange/screw2,work/flange/screw4",
-        "Snug follows the same CAD cross order as final"
-      );
+        "Snug follows the same CAD cross order as final");
       var first = jobs[0], recovery = first.recovery;
       if (recovery == null) throw "Staged CAD cell lost its reserve supply";
       // The same explicitly weak test joint is qualified before both passes.
@@ -4172,10 +3704,8 @@ typedef CubeRun = {
       simulation.setBackend(backend);
       try {
         session.openGeneratedProject(generated, manifest);
-        check(
-          simulation.rebuild(session.sensors, session.scene, session),
-          'Staged CAD cell builds: ${simulation.error}'
-        );
+        check(simulation.rebuild(session.sensors, session.scene, session),
+          'Staged CAD cell builds: ${simulation.error}');
         var mission = simulation.missionPlayer(), clock = simulation.activeSession();
         if (mission == null || clock == null) throw "Staged CAD cell lost its live mission";
         var injected:Array<String> = [], observedStep = -1;
@@ -4183,10 +3713,8 @@ typedef CubeRun = {
           if (mission.stepIndex != observedStep) {
             observedStep = mission.stepIndex;
             Sys.println('Staged screw transition $observedStep at ${clock.simulationTime()}');
-            if (observedStep == count) check(
-              mission.screwRuns.length == count,
-              "Every snug report is complete before the first final begins"
-            );
+            if (observedStep == count) check(mission.screwRuns.length == count,
+              "Every snug report is complete before the first final begins");
           }
           simulation.step();
           if (scenario == 1 || scenario == 3 || scenario == 4) {
@@ -4197,111 +3725,85 @@ typedef CubeRun = {
             for (identity in identities) if (setup != null
               && setup.screw == simulation.environmentObject("project:" + identity) && injected.indexOf(identity) < 0) {
               var originalWork = setup.work;
-              setup.work = () -> {var state = originalWork();
-              state.damagedLeadIn = true;
-              return state;
+              setup.work = () -> {
+                var state = originalWork();
+                state.damagedLeadIn = true;
+                return state;
               };
               injected.push(identity);
             }
           }
         }
-        check(
-          mission.finished && mission.failure == null && mission.completed == 2 * count,
-          'Staged mission completes backend $backend scenario $scenario: ${mission.failure}, step ${mission.stepIndex}, time ${clock.simulationTime()}'
-        );
+        check(mission.finished && mission.failure == null && mission.completed == 2 * count,
+          'Staged mission completes backend $backend scenario $scenario: ${mission.failure}, step ${mission.stepIndex}, time ${clock.simulationTime()}');
         check(mission.screwRuns.length == 2 * count, "Both stages retain their own reports");
-        check(
-          injected.length == (scenario == 4 ? 2 : scenario == 1 || scenario == 3 ? 1 : 0),
-          "Snug damage targets only the exact intended bodies"
-        );
+        check(injected.length == (scenario == 4 ? 2 : scenario == 1 || scenario == 3 ? 1 : 0),
+          "Snug damage targets only the exact intended bodies");
         for (index in 0...count) {
           var job = jobs[index], snug = mission.screwRuns[index], finalPass = mission.screwRuns[index + count];
-          check(
-            snug.fastening == job.fastening && finalPass.fastening == job.fastening
+          check(snug.fastening == job.fastening && finalPass.fastening == job.fastening
             && snug.pass == processkit.screwdriving.FasteningRunReport.FasteningPass.SnugPass
             && finalPass.pass == processkit.screwdriving.FasteningRunReport.FasteningPass.FinalPass
             && snug.finished && finalPass.finished && snug.fault == null && finalPass.fault == null,
-            "Reports identify each CAD connection and distinguish snug from final"
-          );
+            "Reports identify each CAD connection and distinguish snug from final");
           if (scenario == 4) {
-            check(
-              snug.failed && snug.attempts.length == 2 && snug.installed() == null && finalPass.failed
+            check(snug.failed && snug.attempts.length == 2 && snug.installed() == null && finalPass.failed
               && finalPass.skipped != null && finalPass.attempts.length == 0 && finalPass.installed() == null,
-              "Exhausted snug explicitly skips final without invented measurements or another body"
-            );
+              "Exhausted snug explicitly skips final without invented measurements or another body");
           } else {
             var seated = snug.attempts[snug.attempts.length - 1];
-            check(
-              !snug.failed && seated.result.outcome == robotkit.tool.ScrewdriverContract.OK
+            check(!snug.failed && seated.result.outcome == robotkit.tool.ScrewdriverContract.OK
               && seated.result.torqueNm == job.simulation.prevailingTorque,
-              "Snug stops at the actual head seat with prevailing torque"
-            );
+              "Snug stops at the actual head seat with prevailing torque");
             var continued = finalPass.attempts[0];
-            check(
-              continued.screw == snug.installed() && continued.result.angle > seated.result.angle,
-              "Final recontacts the actual installed body and retains cumulative angle from snug"
-            );
-            check(
-              snug.attempts.length == (index == 0 && (scenario == 1 || scenario == 3) ? 2 : 1),
-              "Only the intended snug failure consumes its reserve"
-            );
+            check(continued.screw == snug.installed() && continued.result.angle > seated.result.angle,
+              "Final recontacts the actual installed body and retains cumulative angle from snug");
+            check(snug.attempts.length == (index == 0 && (scenario == 1 || scenario == 3) ? 2 : 1),
+              "Only the intended snug failure consumes its reserve");
             if (scenario == 2 || scenario == 3) {
-              check(
-                finalPass.failed
+              check(finalPass.failed
                 && finalPass.attempts.length == (scenario == 2 ? 2 : 1) && finalPass.installed() == null,
-                "Final shares the one reserve across passes and reports exhaustion without a third supply"
-              );
-              for (attempt in finalPass.attempts) check(
-                attempt.result.outcome == robotkit.tool.ScrewdriverContract.STRIPPED
+                "Final shares the one reserve across passes and reports exhaustion without a third supply");
+              for (attempt in finalPass.attempts) check(attempt.result.outcome
+                == robotkit.tool.ScrewdriverContract.STRIPPED
                 && attempt.disposition == processkit.screwdriving.FasteningRunReport.ScrewDisposition.Rejected,
-                "Every final NOK is measured and its actual body is rejected"
-              );
+                "Every final NOK is measured and its actual body is rejected");
             } else {
-              check(
-                !finalPass.failed
+              check(!finalPass.failed
                 && finalPass.attempts.length == 1 && continued.result.outcome == robotkit.tool.ScrewdriverContract.OK
                 && Math.abs(continued.result.torqueNm - job.program.targetTorque) < 1e-8,
-                "Final reaches the unchanged published torque using its retained joint"
-              );
+                "Final reaches the unchanged published torque using its retained joint");
               var installed = finalPass.installed();
               if (installed == null) throw "Final report lost its installed body";
               var body = simulation.environmentObject("project:" + installed);
-              check(
-                body != null && mission.assemblyParts.get("project:" + job.frame).carries(body),
-                "The exact threaded fixture owns the final installed body"
-              );
+              check(body != null && mission.assemblyParts.get("project:" + job.frame).carries(body),
+                "The exact threaded fixture owns the final installed body");
               var actual = mission.assemblyParts.get("project:" + installed).pose();
               var live = mission.assemblyParts.get("project:" + job.frame).pose();
-              var socket = AssemblyFrames.compose(
-                {
-                  x: actual.position[0],
-                  y: actual.position[1],
-                  z: actual.position[2],
-                  qx: actual.rotation[0],
-                  qy: actual.rotation[1],
-                  qz: actual.rotation[2],
-                  qw: actual.rotation[3]
-                },
-                job.socket
-              );
-              var seat = AssemblyFrames.compose(
-                {
-                  x: live.position[0],
-                  y: live.position[1],
-                  z: live.position[2],
-                  qx: live.rotation[0],
-                  qy: live.rotation[1],
-                  qz: live.rotation[2],
-                  qw: live.rotation[3]
-                },
-                job.seat
-              );
+              var socket = AssemblyFrames.compose({
+                x: actual.position[0],
+                y: actual.position[1],
+                z: actual.position[2],
+                qx: actual.rotation[0],
+                qy: actual.rotation[1],
+                qz: actual.rotation[2],
+                qw: actual.rotation[3]
+              },
+                job.socket);
+              var seat = AssemblyFrames.compose({
+                x: live.position[0],
+                y: live.position[1],
+                z: live.position[2],
+                qx: live.rotation[0],
+                qy: live.rotation[1],
+                qz: live.rotation[2],
+                qw: live.rotation[3]
+              },
+                job.seat);
               var offset = AssemblyFrames.compose(AssemblyFrames.inverse(seat), socket);
-              check(
-                Math.sqrt(offset.x * offset.x + offset.y * offset.y) <= job.simulation.leadInMm / 1000
+              check(Math.sqrt(offset.x * offset.x + offset.y * offset.y) <= job.simulation.leadInMm / 1000
                 && Math.abs(offset.z) < 0.00015,
-                'Final installed screw "$installed" remains on its actual CAD seat: ${haxe.Json.stringify(offset)}'
-              );
+                'Final installed screw "$installed" remains on its actual CAD seat: ${haxe.Json.stringify(offset)}');
             }
           }
         }
@@ -4314,11 +3816,9 @@ typedef CubeRun = {
             var rejectedBody = simulation.environmentObject("project:" + attempt.screw);
             if (rejectedBody == null) throw "Rejected staged screw lost its actual body";
             var dropped = mission.simulation.objectPose(rejectedBody);
-            check(
-              Math.abs(dropped.x - bin.position[0]) < 0.036 && Math.abs(dropped.y - bin.position[1]) < 0.036
+            check(Math.abs(dropped.x - bin.position[0]) < 0.036 && Math.abs(dropped.y - bin.position[1]) < 0.036
               && dropped.z > bin.position[2] && dropped.z < bin.position[2] + 0.06,
-              'Actual rejected staged screw "${attempt.screw}" rests inside the physical bin: ${haxe.Json.stringify(dropped)}'
-            );
+              'Actual rejected staged screw "${attempt.screw}" rests inside the physical bin: ${haxe.Json.stringify(dropped)}');
           }
         }
         simulation.clear();
@@ -4332,12 +3832,9 @@ typedef CubeRun = {
     }
     var portable = materia.project.SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
     var mission = portable.missions[0], flags = portable.project;
-    check(
-      mission != null && mission.steps.length == 8 && flags != null && flags.dynamicParts.length == 8,
-      "Portable staged CAD keeps eight passes and exactly eight distinct supplies"
-    );
-    Sys
-      .println("Screwdriving staged assembly passed on both backends with retained engagement and shared replacement recovery");
+    check(mission != null && mission.steps.length == 8 && flags != null && flags.dynamicParts.length == 8,
+      "Portable staged CAD keeps eight passes and exactly eight distinct supplies");
+    Sys.println("Screwdriving staged assembly passed on both backends with retained engagement and shared replacement recovery");
   }
 
   static function checkScrewdrivingOne(root:String, virtualNutrunner:Bool = false):Void {
@@ -4357,16 +3854,12 @@ typedef CubeRun = {
       var screwComponents = [for (item in assembly.definitions) if (item.id == screws[0].definition) item];
       if (screwComponents.length != 1) throw "Drive-one CAD lost its screw component";
       var screwPieces = screwComponents[0].collisionHulls;
-      check(
-        screwPieces != null && screwPieces.length > 1,
-        "The CAD screw retains separate head, socket and shank collision pieces"
-      );
+      check(screwPieces != null && screwPieces.length > 1,
+        "The CAD screw retains separate head, socket and shank collision pieces");
       if (Sys.getEnv("SCREWDRIVING_TRACE") == "1") Sys.println("Screwdriving CAD job: " + haxe.Json.stringify(job));
-      check(
-        step.kind == "screw" && job.screw == "work/flange/screw1"
+      check(step.kind == "screw" && job.screw == "work/flange/screw1"
         && job.frame == "work/plate" && job.leadMm == 1 && job.program.targetTorque == 16.5,
-        "The actual M6 12.9 fastening supplies its lead and published target"
-      );
+        "The actual M6 12.9 fastening supplies its lead and published target");
       var session = new ProjectDocumentSession(null, false);
       var simulation = new ApplicationSimulation(new RobotWorld());
       simulation.virtualNutrunner = virtualNutrunner;
@@ -4380,15 +3873,13 @@ typedef CubeRun = {
           || clock == null || body == null) throw "Drive-one CAD lost its mission or identified free screw";
         if (absent) {
           var before = mission.simulation.objectPose(body);
-          body.setPoseForNextTick(new nativekit.sim.SimPose(
-            before.x + 0.1,
+          body.setPoseForNextTick(new nativekit.sim.SimPose(before.x + 0.1,
             before.y,
             before.z,
             before.qx,
             before.qy,
             before.qz,
-            before.qw
-          ));
+            before.qw));
         }
         var traceAt = 0.0;
         while (!mission.finished && mission.failure == null && clock.simulationTime() < 180) {
@@ -4398,23 +3889,25 @@ typedef CubeRun = {
               .toArray()) if (frame.kind == robotkit.tool.ScrewdriverContract.SENSOR_KIND) frame.values.toArray()];
             var arm = @:privateAccess mission.robot;
             var contacts = [for (contact in mission.simulation.robotContacts(arm.runtime)) if (contact.active) contact];
-            Sys.println("Screwdriving CAD trace: " + haxe.Json.stringify({time: clock.simulationTime(),
-              body: mission.simulation.objectPose(body), readings: readings, contacts: contacts,
+            Sys.println("Screwdriving CAD trace: " + haxe.Json.stringify({
+              time: clock.simulationTime(),
+              body: mission.simulation.objectPose(body),
+              readings: readings,
+              contacts: contacts,
               joints: [for (i in 0...arm.model.joints.length) arm.robot.snapshot().positions.get(i)],
               physical: [for (i in 0...arm.model.joints.length) {
-              id:arm.model.joints[i].id,
-                position:mission.simulation.jointSample(arm.parts[0].robotIndex, i).get_position()
-            }
-            ]}));
+                id: arm.model.joints[i].id,
+                position: mission.simulation.jointSample(arm.parts[0].robotIndex, i).get_position()
+              }]
+            }));
             traceAt += 0.5;
           }
         }
         if (mission.failure != null && !absent) {
-          var frames = [for (robot in simulation.snapshot().robots()) for (frame in robot.sensors.toArray()) if (frame
-            .sensorId == job.presentSensor || frame.kind == robotkit.tool.ScrewdriverContract.SENSOR_KIND) {
-            id:frame.sensorId, values:frame.values.toArray()
-          }
-          ];
+          var frames = [for (robot in simulation.snapshot().robots()) for (frame in robot.sensors.toArray())
+            if (frame.sensorId == job.presentSensor || frame.kind == robotkit.tool.ScrewdriverContract.SENSOR_KIND) {
+              id: frame.sensorId, values: frame.values.toArray()
+            }];
           Sys.println("Screwdriving CAD diagnostic: " + haxe.Json.stringify({
             body: mission.simulation.objectPose(body),
             presenter: mission.assemblyParts.get("project:" + job.presenter).pose(),
@@ -4424,22 +3917,16 @@ typedef CubeRun = {
         }
         var results = mission.screwResults;
         if (virtualNutrunner) {
-          check(
-            haxe.Json.stringify(work) == authoredMission,
-            "The RKD6 nutrunner executes the unchanged authored SD6 mission"
-          );
+          check(haxe.Json.stringify(work) == authoredMission,
+            "The RKD6 nutrunner executes the unchanged authored SD6 mission");
           var tools = @:privateAccess simulation.tools;
           if (tools == null || tools.screwdrivers.length != 1) throw "Virtual nutrunner lost its mounted tool";
           var driver = tools.screwdrivers[0];
-          check(
-            Std.isOfType(driver.supply, processkit.simulation.VirtualNutrunnerSupply),
-            "The CAD spindle uses the actual RKD6 supply"
-          );
+          check(Std.isOfType(driver.supply, processkit.simulation.VirtualNutrunnerSupply),
+            "The CAD spindle uses the actual RKD6 supply");
           var supply = cast(driver.supply, processkit.simulation.VirtualNutrunnerSupply);
-          check(
-            haxe.Int64.compare(@:privateAccess supply.sequence, haxe.Int64.ofInt(0)) > 0,
-            "The unchanged mission receives real seven-value SENSOR6 acquisitions"
-          );
+          check(haxe.Int64.compare(@:privateAccess supply.sequence, haxe.Int64.ofInt(0)) > 0,
+            "The unchanged mission receives real seven-value SENSOR6 acquisitions");
           var toolIndex = @:privateAccess supply.robotIndex;
           var acquired = mission.simulation.virtualDeviceSensor(toolIndex, 0).get_sample();
           var physical = mission.simulation.jointSample(toolIndex, @:privateAccess driver.spindleJoint);
@@ -4447,82 +3934,65 @@ typedef CubeRun = {
           var phaseNs = haxe.Int64.toFloat(defaults.offsetTicks) * 1e9 / haxe.Int64.toFloat(defaults.tickHz);
           var acquisitionNs = haxe.Int64.toFloat(acquired.get_sequence())
             * mission.simulation.fixedTimestepSeconds * 1e9;
-          check(
-            acquired.get_value_count() == 7
+          check(acquired.get_value_count() == 7
             && Math.abs(haxe.Int64.toFloat(acquired.get_source_timestamp_ns()) - phaseNs - acquisitionNs) < 1.0,
-            "SENSOR6 retains the physical acquisition tick and the actual board oscillator phase"
-          );
-          check(
-            haxe.Int64.compare(acquired.get_sequence(),
+            "SENSOR6 retains the physical acquisition tick and the actual board oscillator phase");
+          check(haxe.Int64.compare(acquired.get_sequence(),
             physical.get_step_index()) <= 0 && physical.get_simulation_time() - acquisitionNs * 1e-9
             < processkit.screwdriving.ScrewdriverFrames.MAXIMUM_SILENCE,
-            "UART feedback is a completed fresh physical acquisition, not a restamped host value"
-          );
+            "UART feedback is a completed fresh physical acquisition, not a restamped host value");
           var arm = @:privateAccess mission.robot;
           var rejected = false;
           try mission.simulation.jointSample(toolIndex, arm.blueprint.jointCount) catch (_:Dynamic) rejected = true;
           check(rejected, "Physical joint queries reject an undeclared joint");
         }
-        check(
-          results.length == 1 && results[0].fastening == job.fastening,
-          'The measured result names the actual fastening: ${mission.failure}'
-        );
+        check(results.length == 1 && results[0].fastening == job.fastening,
+          'The measured result names the actual fastening: ${mission.failure}');
         if (absent) {
-          check(
-            mission.failure != null && results[0].outcome == robotkit.tool.ScrewdriverContract.NO_SCREW,
-            'The emptied physical nest reports no screw: ${mission.failure}'
-          );
+          check(mission.failure != null && results[0].outcome == robotkit.tool.ScrewdriverContract.NO_SCREW,
+            'The emptied physical nest reports no screw: ${mission.failure}');
         } else {
-          check(
-            mission.finished && mission.failure == null && results[0].outcome == robotkit.tool.ScrewdriverContract.OK
+          check(mission.finished && mission.failure == null
+            && results[0].outcome == robotkit.tool.ScrewdriverContract.OK
             && Math.abs(results[0].torqueNm - job.program.targetTorque) < 1e-8 && results[0].angle > 2 * Math.PI,
-            'The real M6 reaches its target and completes retract on backend $backend: ${mission.failure}'
-          );
+            'The real M6 reaches its target and completes retract on backend $backend: ${mission.failure}');
           for (_ in 0...50) simulation.step();
           var screw = mission.assemblyParts.get("project:" + job.screw),
             fixture = mission.assemblyParts.get("project:" + job.frame);
           var actual = screw.pose(), live = fixture.pose();
-          var socket = AssemblyFrames.compose(
-            {
-              x: actual.position[0],
-              y: actual.position[1],
-              z: actual.position[2],
-              qx: actual.rotation[0],
-              qy: actual.rotation[1],
-              qz: actual.rotation[2],
-              qw: actual.rotation[3]
-            },
-            job.socket
-          );
-          var seat = AssemblyFrames.compose(
-            {
-              x: live.position[0],
-              y: live.position[1],
-              z: live.position[2],
-              qx: live.rotation[0],
-              qy: live.rotation[1],
-              qz: live.rotation[2],
-              qw: live.rotation[3]
-            },
-            job.seat
-          );
+          var socket = AssemblyFrames.compose({
+            x: actual.position[0],
+            y: actual.position[1],
+            z: actual.position[2],
+            qx: actual.rotation[0],
+            qy: actual.rotation[1],
+            qz: actual.rotation[2],
+            qw: actual.rotation[3]
+          },
+            job.socket);
+          var seat = AssemblyFrames.compose({
+            x: live.position[0],
+            y: live.position[1],
+            z: live.position[2],
+            qx: live.rotation[0],
+            qy: live.rotation[1],
+            qz: live.rotation[2],
+            qw: live.rotation[3]
+          },
+            job.seat);
           var offsetX = socket.x - seat.x, offsetY = socket.y - seat.y;
-          check(
-            Math.sqrt(offsetX * offsetX + offsetY * offsetY) <= job.simulation.leadInMm / 1000
+          check(Math.sqrt(offsetX * offsetX + offsetY * offsetY) <= job.simulation.leadInMm / 1000
             && Math.abs(socket.z - seat.z) < 0.00015 && fixture.carries(body) && simulation.heldObjectIds().length == 0,
-            'The M6 remains on its CAD seat after vacuum release, retraction and gravity: socket ${haxe.Json.stringify(socket)}, seat ${haxe.Json.stringify(seat)}'
-          );
+            'The M6 remains on its CAD seat after vacuum release, retraction and gravity: socket ${haxe.Json.stringify(socket)}, seat ${haxe.Json.stringify(seat)}');
           var visible = [for (pose in simulation.capturePresentationSnapshot().environment) if (pose.id
             == "project:" + job.screw) pose];
           var physical = mission.simulation.objectPose(body);
-          check(
-            visible.length == 1 && Math.abs(visible[0].position[0] - physical.x) < 1e-9
+          check(visible.length == 1 && Math.abs(visible[0].position[0] - physical.x) < 1e-9
             && Math.abs(visible[0].position[1] - physical.y) < 1e-9 && Math.abs(visible[0].position[2] - physical.z)
             < 1e-9 && Math.abs(visible[0].rotation[0] - physical.qx) < 1e-9
             && Math.abs(visible[0].rotation[1] - physical.qy) < 1e-9 && Math.abs(visible[0].rotation[2] - physical.qz)
             < 1e-9 && Math.abs(visible[0].rotation[3] - physical.qw) < 1e-9,
-            "The screw's runtime presentation carries the actual rotated body pose for its cosmetic-thread children"
-          );
+            "The screw's runtime presentation carries the actual rotated body pose for its cosmetic-thread children");
         }
         if (virtualNutrunner) {
           var tools = @:privateAccess simulation.tools;
@@ -4530,34 +4000,27 @@ typedef CubeRun = {
           var driver = tools.screwdrivers[0];
           var supply = cast(driver.supply, processkit.simulation.VirtualNutrunnerSupply);
           var vacuum = supply.controls().vacuum;
-          var common = new processkit.screwdriving.ScrewdriverProcessDevice(
-            new processkit.screwdriving.ChannelScrewdriverOutputs(driver.runtime, driver.channels),
+          var common = new processkit.screwdriving.ScrewdriverProcessDevice(new processkit.screwdriving
+            .ChannelScrewdriverOutputs(driver.runtime, driver.channels),
             driver,
             driver.channels,
-            job.slot
-          );
+            job.slot);
           var actualFault = processkit.screwdriving.ScrewdriverSensor.faultMessage(driver.reading().result);
           common.prepare();
-          check(
-            common.ready() == (actualFault == null) && common.fault() == actualFault,
-            "The shared process boundary retains measured controller feedback without fabricating a presenter-failure NOK"
-          );
-          common.apply([new robotkit.execution.FiredProcessEvent(
-            Int64.ofInt(0),
+          check(common.ready() == (actualFault == null) && common.fault() == actualFault,
+            "The shared process boundary retains measured controller feedback without fabricating a presenter-failure NOK");
+          common.apply([new robotkit.execution.FiredProcessEvent(Int64.ofInt(0),
             driver.channels.start,
             ProcessEventValue.Digital(false),
             Int64.ofInt(0),
             Int64.ofInt(0),
-            0
-          )]);
+            0)]);
           common.safe();
           for (_ in 0...50) simulation.step();
           var controls = supply.controls();
-          check(
-            !common.ready()
+          check(!common.ready()
             && !controls.start && !controls.reverse && controls.program == job.slot && controls.vacuum == vacuum,
-            "Shared named process channels execute on RKD6 and controlled safe retains vacuum"
-          );
+            "Shared named process channels execute on RKD6 and controlled safe retains vacuum");
         }
       } catch (error:Dynamic) {
         simulation.clear();
@@ -4573,11 +4036,9 @@ typedef CubeRun = {
     else Sys.println("Screwdriving CAD: begin portable export");
     var portable = materia.project.SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
     var flags = portable.project, task = portable.missions[0];
-    check(
-      flags != null && flags.dynamicParts.length == 1 && flags.dynamicParts[0] == "work/flange/screw1"
+    check(flags != null && flags.dynamicParts.length == 1 && flags.dynamicParts[0] == "work/flange/screw1"
       && task != null && task.steps.length == 1 && task.steps[0].screw != null,
-      "The portable artifact retains the identified free screw and its CAD mission"
-    );
+      "The portable artifact retains the identified free screw and its CAD mission");
     if (virtualNutrunner) Sys.println("Virtual nutrunner CAD: end portable export");
     else Sys.println("Screwdriving CAD: end portable export");
     Sys.println("Screwdriving CAD mission passed on MuJoCo and the test backend, including the empty presenter");
@@ -4591,15 +4052,12 @@ typedef CubeRun = {
     check(generated.robotMotions == null || generated.robotMotions.length == 0,
       "the arm project ships no joint tracks");
     var tools = generated.robotTools;
-    check(
-      tools != null && tools.length == 1 && tools[0].sensor != null,
-      "the arm's suction tool reports on a vacuum sensor"
-    );
+    check(tools != null && tools.length == 1 && tools[0].sensor != null,
+      "the arm's suction tool reports on a vacuum sensor");
     var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
-    check(
-      work != null && work.loop == true && [for (step in work.steps) step.kind].join(",") == "pick,place,pick,place",
-      "the arm project carries the workpiece to the other pad and back, on repeat"
-    );
+    check(work != null && work.loop == true
+      && [for (step in work.steps) step.kind].join(",") == "pick,place,pick,place",
+      "the arm project carries the workpiece to the other pad and back, on repeat");
     var steps = work.steps;
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -4607,19 +4065,15 @@ typedef CubeRun = {
     var armLimits = checkLimitsFromDrives(session, ["j1", "j2", "j3", "j4", "j5", "j6"], "the arm");
     var j1 = armLimits.get("j1"), j6 = armLimits.get("j6");
     // The 200 W servo (1.91 N m peak, 5000 rpm) through a 250:1 gearbox at 0.85; the 50 W one through 130:1.
-    check(
-      j1 != null && j6 != null && Math.abs(j1[0] - 2.094) < 0.001
+    check(j1 != null && j6 != null && Math.abs(j1[0] - 2.094) < 0.001
       && Math.abs(j1[1] - 405.9) < 0.5 && Math.abs(j6[0] - 4.028) < 0.001 && Math.abs(j6[1] - 52.7) < 0.2,
-      'the arm joints run to ${j1} and ${j6}'
-    );
+      'the arm joints run to ${j1} and ${j6}');
     checkArmDrag(session, generated.metresPerUnit);
     checkFreeParts(definition, generated.physical);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(
-      simulation.rebuild(session.sensors, session.scene, session),
-      "robot arm builds in the shared simulation: " + simulation.error
-    );
+    check(simulation.rebuild(session.sensors, session.scene, session),
+      "robot arm builds in the shared simulation: " + simulation.error);
     var mission = simulation.missionPlayer();
     if (mission == null) throw "the robot arm has no mission";
     simulation.step();
@@ -4629,11 +4083,9 @@ typedef CubeRun = {
       return found[0];
     }
     var startPoses = simulation.capturePresentationSnapshot().environment;
-    check(
-      [for (entry in startPoses) if (StringTools.startsWith(entry.id,
+    check([for (entry in startPoses) if (StringTools.startsWith(entry.id,
       "project:")) entry].length == definition.occurrences.length,
-      "robot arm publishes a pose for every part, tool and free workpiece included"
-    );
+      "robot arm publishes a pose for every part, tool and free workpiece included");
     var startWork = pose("project:workpiece").position.copy();
     var lift = 0.0, lastDone = 0, log:Array<String> = [];
     var previousPlanningSeconds = 0.0, previousIkSolves = 0;
@@ -4642,10 +4094,8 @@ typedef CubeRun = {
       var failure = mission.failure;
       if (failure != null) throw 'the arm mission failed after ${mission.completed} steps: $failure';
       var held = simulation.heldObjectIds();
-      check(
-        held.length == 0 || held.join(",") == "project:workpiece",
-        "only the workpiece is ever held (" + held.join(",") + ")"
-      );
+      check(held.length == 0 || held.join(",") == "project:workpiece",
+        "only the workpiece is ever held (" + held.join(",") + ")");
       lift = Math.max(lift, pose("project:workpiece").position[2] - startWork[2]);
       if (mission.completed == lastDone) continue;
       var step = steps[lastDone];
@@ -4673,18 +4123,14 @@ typedef CubeRun = {
         var piece = pose("project:workpiece").position;
         var off = Math.sqrt(Math.pow(piece[0] - seat.x * metres, 2) + Math.pow(piece[1] - seat.y * metres, 2));
         check(off < 0.01, 'step $lastDone sets the workpiece ${off} m from the centre of ${at.occurrence}');
-        check(
-          piece[2] > seat.z * metres && piece[2] < seat.z * metres + 0.05,
-          'step $lastDone leaves the workpiece standing on ${at.occurrence} (centre at ${piece[2]} m)'
-        );
+        check(piece[2] > seat.z * metres && piece[2] < seat.z * metres + 0.05,
+          'step $lastDone leaves the workpiece standing on ${at.occurrence} (centre at ${piece[2]} m)');
       }
       log.push('${step.kind} ${Math.round(simulation.activeSession().simulationTime() * 10) / 10}');
       lastDone = mission.completed;
     }
-    check(
-      mission.completed >= steps.length,
-      'the arm runs its whole round in two minutes, finished ${mission.completed} steps'
-    );
+    check(mission.completed >= steps.length,
+      'the arm runs its whole round in two minutes, finished ${mission.completed} steps');
     check(lift > 0.05, 'the workpiece is lifted off its pad (rose at most $lift m)');
     if (Sys.getEnv("PROCESS_PATH_BENCHMARK") == "1") Sys.println("PROCESS_PATH_QUALITY " + haxe.Json.stringify({
       example: "handling",
@@ -4698,10 +4144,8 @@ typedef CubeRun = {
     check(simulation.heldObjectIds().length == 0, "a reset holds nothing");
     simulation.step();
     var restored = pose("project:workpiece").position;
-    check(
-      Math.abs(restored[0] - startWork[0]) < 0.002 && Math.abs(restored[2] - startWork[2]) < 0.002,
-      "a reset puts the workpiece back on its pad"
-    );
+    check(Math.abs(restored[0] - startWork[0]) < 0.002 && Math.abs(restored[2] - startWork[2]) < 0.002,
+      "a reset puts the workpiece back on its pad");
     var again = false;
     var until = simulation.activeSession().simulationTime() + 30;
     while (!again && simulation.activeSession().simulationTime() < until) {
@@ -4713,10 +4157,8 @@ typedef CubeRun = {
     // mission starts over without a fault.
     check(simulation.heldObjectIds().length > 0, "the workpiece is held when the reset comes");
     check(simulation.reset(), "the arm simulation resets with a step running");
-    check(
-      mission.failure == null && mission.stepIndex == 0 && mission.completed == 0,
-      'a reset mid-step starts the mission over without a failure (${mission.failure})'
-    );
+    check(mission.failure == null && mission.stepIndex == 0 && mission.completed == 0,
+      'a reset mid-step starts the mission over without a failure (${mission.failure})');
     var thrice = false;
     until = simulation.activeSession().simulationTime() + 30;
     while (!thrice && simulation.activeSession().simulationTime() < until) {
@@ -4747,10 +4189,8 @@ typedef CubeRun = {
       if (mission == null) throw "Track arm has no mission";
       var handlingChannel = singleHandlingChannel(mission);
       var indices = handlingRunner(mission, handlingChannel).motion.jointIndices;
-      check(
-        indices.length == 7 && mission.robot.model.joints[indices[0]].name == "track",
-        "track leads six logical arm joints"
-      );
+      check(indices.length == 7 && mission.robot.model.joints[indices[0]].name == "track",
+        "track leads six logical arm joints");
       var travel = 0.0, lastDone = 0;
       while (!mission.finished && simulation.activeSession().simulationTime() < 180) {
         simulation.step();
@@ -4758,8 +4198,7 @@ typedef CubeRun = {
         var positions = mission.robot.robot.snapshot().positions;
         travel = Math.max(travel, positions.get(indices[0]));
         if (mission.completed > lastDone) {
-          Sys
-            .println('track arm positioning step ${mission.completed}: ${simulation.activeSession().simulationTime()} s, track ${positions.get(indices[0])} m');
+          Sys.println('track arm positioning step ${mission.completed}: ${simulation.activeSession().simulationTime()} s, track ${positions.get(indices[0])} m');
           lastDone = mission.completed;
         }
       }
@@ -4783,19 +4222,16 @@ typedef CubeRun = {
     checkWholeWeldment(root, ApplicationSimulation.MUJOCO, "track MuJoCo", "track-arm");
   }
 
-  static function checkTrackArmPath(
-    simulation:ApplicationSimulation,
-    mission:MissionPlayer,
-    motion:motionkit.robot.ManipulatorMotion
-  ):Void {
+  static function checkTrackArmPath(simulation:ApplicationSimulation,
+      mission:MissionPlayer,
+      motion:motionkit.robot.ManipulatorMotion):Void {
     var handlingChannel = singleHandlingChannel(mission);
     var solver = motion.compiler.solver;
     var entry = [0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
-    motion.run(new motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(
-      motionkit.program.MoveTarget.JointTarget(entry),
+    motion.run(new motionkit.program
+      .MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(entry),
       new motionkit.MotionOptions(),
-      motionkit.program.Blend.ExactStop
-    )]));
+      motionkit.program.Blend.ExactStop)]));
     var limit = simulation.activeSession().simulationTime() + 60;
     while (!motion.completed && motion.failure == null && simulation.activeSession().simulationTime() < limit) {
       motion.update(simulation.timestep);
@@ -4804,37 +4240,29 @@ typedef CubeRun = {
     check(motion.completed && motion.failure == null, "track coordinated entry: " + motion.failure);
     var start = solver.forward(entry);
     var stop = new motionkit.kinematics.Pose3(start.x + 2.6, start.y, start.z, start.qx, start.qy, start.qz, start.qw);
-    var path = new motionkit.path.PosePath(
-      motionkit.robot.HandlingPlanRunner.FRAME,
-      [new motionkit.path.PoseLine(
-        new motionkit.path.PoseWaypoint(start, 0.002, 0.02),
-        new motionkit.path.PoseWaypoint(stop, 0.002, 0.02),
-        motionkit.path.OrientationPolicy.FreeAboutTool,
-        0.1,
-        0.08
-      )]
-    );
+    var path = new motionkit.path.PosePath(motionkit.robot.HandlingPlanRunner.FRAME,
+      [new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(start, 0.002, 0.02),
+      new motionkit.path.PoseWaypoint(stop, 0.002, 0.02),
+      motionkit.path.OrientationPolicy.FreeAboutTool,
+      0.1,
+      0.08)]);
     // 1.2 m conservatively bounds this arm's links, joint housings and tool reach.
     check(path.length() > 2 * 1.2, "coordinated path exceeds twice the arm's reach");
     var kinematics:motionkit.robot.ManipulatorKinematics = cast solver;
     kinematics.preferredPosture = entry;
-    check(
-      kinematics.manipulator.external[0] && kinematics.manipulator.swivel == null,
-      "coordinated planning derives the track without inventing a swivel"
-    );
+    check(kinematics.manipulator.external[0] && kinematics.manipulator.swivel == null,
+      "coordinated planning derives the track without inventing a swivel");
     // Coordinated travel explicitly searches the rail. The handling runner's
     // default holds station axes while it picks and places at each station.
     var rail = kinematics.manipulator.group.limitsOf(0);
     var cells = Std.int(Math.ceil((rail.upper - rail.lower) / (motion.compiler.perJointMaxJump[0] * 0.5))) + 1;
-    var sampling = new motionkit.robot.CandidateProblem.CandidateSamplingOptions(
-      8,
+    var sampling = new motionkit.robot.CandidateProblem.CandidateSamplingOptions(8,
       3,
       8,
       true,
-      [new motionkit.robot.ExternalAxisGrid.ExternalAxisRange(0, rail.lower, rail.upper, cells)]
-    );
-    var coordinated = motion.compiler.withJointPathPlanner(new motionkit.robot.StructuredJointPathPlanner(
-      kinematics.manipulator,
+      [new motionkit.robot.ExternalAxisGrid.ExternalAxisRange(0, rail.lower, rail.upper, cells)]);
+    var coordinated =
+      motion.compiler.withJointPathPlanner(new motionkit.robot.StructuredJointPathPlanner(kinematics.manipulator,
       sampling,
       null,
       null,
@@ -4844,21 +4272,16 @@ typedef CubeRun = {
       null,
       null,
       0,
-      kinematics
-    ));
-    motion = new motionkit.robot.ManipulatorMotion(
-      motion.robot,
+      kinematics));
+    motion = new motionkit.robot.ManipulatorMotion(motion.robot,
       coordinated,
       _ -> null,
       () -> ({events: [], overflow: false}),
-      motion.jointIndices
-    );
-    motion.run(new motionkit.program.MotionProgram([motionkit.program.MotionOp.FollowPath(
-      path,
+      motion.jointIndices);
+    motion.run(new motionkit.program.MotionProgram([motionkit.program.MotionOp.FollowPath(path,
       motionkit.robot.HandlingPlanRunner.FRAME,
       0.08,
-      []
-    )]));
+      [])]));
     var worst = 0.0, margin = Math.POSITIVE_INFINITY, jump = 0.0, previous = entry.copy(), last = entry.copy();
     limit = simulation.activeSession().simulationTime() + 120;
     while (!motion.completed && motion.failure == null && simulation.activeSession().simulationTime() < limit) {
@@ -4868,10 +4291,8 @@ typedef CubeRun = {
       last = [for (index in motion.jointIndices) feedback.get(index)];
       var tip = mission.toolContact(handlingChannel);
       var along = Math.max(0.0, Math.min(2.6, tip.x - start.x));
-      worst = Math.max(
-        worst,
-        Math.sqrt(Math.pow(tip.x - start.x - along, 2) + Math.pow(tip.y - start.y, 2) + Math.pow(tip.z - start.z, 2))
-      );
+      worst = Math.max(worst,
+        Math.sqrt(Math.pow(tip.x - start.x - along, 2) + Math.pow(tip.y - start.y, 2) + Math.pow(tip.z - start.z, 2)));
       for (index in 1...7) {
         var bound = kinematics.manipulator.group.limitsOf(index);
         margin = Math.min(margin, Math.min(last[index] - bound.lower, bound.upper - last[index]));
@@ -4883,18 +4304,13 @@ typedef CubeRun = {
     }
     check(motion.completed && motion.failure == null, "track coordinated path: " + motion.failure);
     var end = mission.toolContact(handlingChannel);
-    check(
-      Math.sqrt(Math.pow(end.x - stop.x, 2) + Math.pow(end.y - stop.y, 2) + Math.pow(end.z - stop.z, 2)) < 0.002,
-      "coordinated TCP reaches its endpoint within 2 mm"
-    );
+    check(Math.sqrt(Math.pow(end.x - stop.x, 2) + Math.pow(end.y - stop.y, 2) + Math.pow(end.z - stop.z, 2)) < 0.002,
+      "coordinated TCP reaches its endpoint within 2 mm");
     check(worst < 0.002, 'track path error stays within 2 mm ($worst m)');
     check(last[0] - entry[0] > 0.8 * 2.6, "track supplies most of the coordinated travel");
-    check(
-      margin > 0.15 && jump < 0.05,
-      'arm retains 0.15 rad posture margin without branch jumps ($margin margin, $jump jump)'
-    );
-    Sys
-      .println('track arm coordinated: 2.6 m path, ${last[0] - entry[0]} m track travel, ${worst * 1000} mm error, $margin rad posture margin, $jump rad maximum joint step');
+    check(margin > 0.15 && jump < 0.05,
+      'arm retains 0.15 rad posture margin without branch jumps ($margin margin, $jump jump)');
+    Sys.println('track arm coordinated: 2.6 m path, ${last[0] - entry[0]} m track travel, ${worst * 1000} mm error, $margin rad posture margin, $jump rad maximum joint step');
   }
 
   static function checkRobotWelder(root:String):Void {
@@ -4910,12 +4326,10 @@ typedef CubeRun = {
   }
 
   static function checkWeldQuality(root:String, legMm:Float, backend:Int, label:String):Void {
-    var cell = openWelder(
-      root,
+    var cell = openWelder(root,
       legMm == 7 ? "materia.weave.project.json" : "materia.multipass.project.json",
       null,
-      backend
-    );
+      backend);
     var mission = cell.mission, welder = cell.welder, simulation = cell.simulation;
     var bead = cell.beads.beadOf(0).beads[0];
     var strikes = 0, previousArc = false, tick = 0;
@@ -4944,10 +4358,8 @@ typedef CubeRun = {
         var nearest = bead.pointAt(Math.max(0, Math.min(bead.length, along))), distance = 0.0;
         for (axis in 0...3) distance += Math.pow(local[axis] - nearest[axis], 2);
         var violation = mission.clearanceViolation(Math.sqrt(distance) <= processkit.WeldPathPlanner.CONTACT_ZONE);
-        check(
-          violation == null,
-          violation == null ? "weld remains clear" : '$legMm mm clearance: ${violation.a}/${violation.b}'
-        );
+        check(violation == null,
+          violation == null ? "weld remains clear" : '$legMm mm clearance: ${violation.a}/${violation.b}');
       }
     }
     check(mission.finished && mission.completed == 1, "quality weld finishes");
@@ -4995,10 +4407,8 @@ typedef CubeRun = {
     check(bead.gaps() == 0, "the far plate seam has no bead gap");
     var leg = bead.beads[0].meanLeg(0.3, 0.7);
     check(Math.abs(leg - 0.005) <= 0.0005, 'the far plate seam leg is within 0.5 mm of 5 mm: ${leg * 1000} mm');
-    check(
-      Math.abs(bead.beads[0].extent() - bead.beads[0].length) <= 0.002,
-      "the far plate bead covers its CAD seam within 2 mm"
-    );
+    check(Math.abs(bead.beads[0].extent() - bead.beads[0].length) <= 0.002,
+      "the far plate bead covers its CAD seam within 2 mm");
     Sys.println('robot welder: far plate seam, ${simulation.activeSession().simulationTime()} s, leg ${leg * 1000} mm, '
       + mission.planReport());
     simulation.clear();
@@ -5015,24 +4425,20 @@ typedef CubeRun = {
     var onlyStep = example == "gantry-welder" ? Sys.getEnv("GANTRY_WELD_ONLY_STEP") : null;
     var cell = openWelder(root, example == "track-arm" ? "materia.welder.project.json" : "materia.project.json",
       onlyStep == null ? null : function(generated) {
-      var mission:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
-      var index = Std.parseInt(onlyStep);
-      if (index == null || index < 0 || index >= mission.steps.length) throw "Invalid gantry weld step filter";
-      mission.steps = [mission.steps[index]];
-    }, backend, example);
+        var mission:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
+        var index = Std.parseInt(onlyStep);
+        if (index == null || index < 0 || index >= mission.steps.length) throw "Invalid gantry weld step filter";
+        mission.steps = [mission.steps[index]];
+      }, backend, example);
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
     var steps = mission.mission.steps;
     var expectedRuns = onlyStep == null && example != "track-arm" ? 4 : 1;
     check(steps.length == expectedRuns, 'the weld mission has $expectedRuns runs, got ${steps.length}');
     var seams = 0;
     for (step in steps) seams += cast(step.weld, materia.project.SceneArtifact.SceneArtifactWeld).path.length;
-    check(
-      seams == (onlyStep == null && example != "track-arm" ? 10 : cast(
-        steps[0].weld,
-        materia.project.SceneArtifact.SceneArtifactWeld
-      ).path.length),
-      'the runs hold the requested CAD seams, got $seams'
-    );
+    check(seams == (onlyStep == null && example != "track-arm" ? 10 : cast(steps[0].weld,
+      materia.project.SceneArtifact.SceneArtifactWeld).path.length),
+      'the runs hold the requested CAD seams, got $seams');
     var strayed = 0.0, nearest = 1e9, wireError = 0.0;
     var violation:Null<String> = null;
     var trackStart:Null<Float> = null, trackLast = 0.0;
@@ -5045,7 +4451,8 @@ typedef CubeRun = {
       simulation.step();
       tick++;
       if (mission.failure
-        != null) throw '$label: the weldment weld failed after ${simulation.activeSession().simulationTime()} s: ${mission.failure}; reading=${haxe.Json.stringify(welder.reading())}, tip=${welder.tip()}, max seam error=$strayed, wire angle=$wireError';
+        != null)
+        throw '$label: the weldment weld failed after ${simulation.activeSession().simulationTime()} s: ${mission.failure}; reading=${haxe.Json.stringify(welder.reading())}, tip=${welder.tip()}, max seam error=$strayed, wire angle=$wireError';
       if (mission.completed > done) {
         // The runner's restarts still belong to the weld that just finished.
         restarts += mission.weldRestarts();
@@ -5074,16 +4481,11 @@ typedef CubeRun = {
           var relative = [for (axis in 0...3) tip[axis] - bead.start[axis]];
           var along = relative[0] * bead.tangent[0] + relative[1] * bead.tangent[1] + relative[2] * bead.tangent[2];
           var clamped = Math.min(bead.length, Math.max(0.0, along));
-          best = Math.min(
-            best,
-            Math.sqrt(Math.pow(relative[0] - bead.tangent[0] * clamped, 2) + Math.pow(
-              relative[1] - bead.tangent[1] * clamped,
-              2
-            ) + Math.pow(
-              relative[2] - bead.tangent[2] * clamped,
-              2
-            ))
-          );
+          best = Math.min(best,
+            Math.sqrt(Math.pow(relative[0] - bead.tangent[0] * clamped,
+            2) + Math.pow(relative[1] - bead.tangent[1] * clamped,
+            2) + Math.pow(relative[2] - bead.tangent[2] * clamped,
+            2)));
         }
         nearest = Math.min(nearest, best);
         if (welder.reading().arc) {
@@ -5094,10 +4496,8 @@ typedef CubeRun = {
             var observed = mission.robot.robot.snapshot();
             if (example == "track-arm") {
               var solver:motionkit.robot.ManipulatorKinematics = cast motion.compiler.solver;
-              check(
-                solver.manipulator.external[0] && solver.manipulator.swivel == null,
-                "track welding derives one external axis without a swivel"
-              );
+              check(solver.manipulator.external[0] && solver.manipulator.swivel == null,
+                "track welding derives one external axis without a swivel");
               var q = [for (index in motion.jointIndices) observed.positions.get(index)];
               if (trackStart == null) trackStart = q[0];
               trackLast = q[0];
@@ -5126,35 +4526,24 @@ typedef CubeRun = {
       }
     }
     var time = Math.round(simulation.activeSession().simulationTime() * 10) / 10;
-    check(
-      mission.finished && mission.failure == null,
-      '$label: the whole weldment is welded within $time s: ${mission.failure}'
-    );
+    check(mission.finished && mission.failure == null,
+      '$label: the whole weldment is welded within $time s: ${mission.failure}');
     check(done == expectedRuns, '$label: $expectedRuns welds finished, got $done');
     check(violation == null, '$label: no clearance violation along the way: $violation');
-    if (example == "gantry-welder" || example == "track-arm") check(
-      wireError <= 2 * Math.PI / 180,
-      '$label: work/travel directions stay within 2 degrees of the authored process wire axis ($wireError rad)'
-    );
+    if (example == "gantry-welder" || example == "track-arm") check(wireError <= 2 * Math.PI / 180,
+      '$label: work/travel directions stay within 2 degrees of the authored process wire axis ($wireError rad)');
     check(restarts == 0, '$label: the weldment is welded without losing the arc ($restarts restarts)');
     Sys.println('$example seam tracking: ${strayed*1000} mm');
     check(strayed < 0.0015,
       '$label: the wire tip stayed within ${strayed * 1000} mm of the seams while the arc burned');
     if (example == "track-arm") {
-      Sys
-        .println('track weld: ${Math.abs(trackLast - (trackStart == null ? 0.0 : trackStart))} m track travel, $armMargin rad posture margin, $armJump rad maximum joint step');
-      check(
-        trackStart != null && Math.abs(trackLast - (trackStart == null ? 0.0 : trackStart)) > 0.7 * 2.6,
-        'track carries at least 70% of the 2.6 m weld ($trackStart to $trackLast m)'
-      );
-      check(
-        armMargin > 0.15 && armJump < 0.05,
-        'track welding keeps 0.15 rad arm margin without IK branch jumps ($armMargin margin, $armJump jump)'
-      );
-      check(
-        beads.beads.length == 1 && beads.beads[0].bead.length > 2 * 1.2,
-        "CAD weld seam exceeds twice the conservative 1.2 m arm reach"
-      );
+      Sys.println('track weld: ${Math.abs(trackLast - (trackStart == null ? 0.0 : trackStart))} m track travel, $armMargin rad posture margin, $armJump rad maximum joint step');
+      check(trackStart != null && Math.abs(trackLast - (trackStart == null ? 0.0 : trackStart)) > 0.7 * 2.6,
+        'track carries at least 70% of the 2.6 m weld ($trackStart to $trackLast m)');
+      check(armMargin > 0.15 && armJump < 0.05,
+        'track welding keeps 0.15 rad arm margin without IK branch jumps ($armMargin margin, $armJump jump)');
+      check(beads.beads.length == 1 && beads.beads[0].bead.length > 2 * 1.2,
+        "CAD weld seam exceeds twice the conservative 1.2 m arm reach");
     }
     var legs:Array<String> = [];
     var lengths:Array<String> = [];
@@ -5164,24 +4553,17 @@ typedef CubeRun = {
       var leg = bead.meanLeg(0.3, 0.7);
       legs.push(Std.string(Math.round(leg * 10000) / 10));
       lengths.push(Std.string(Math.round(bead.extent() * 10000) / 10));
-      check(
-        Math.abs(leg - weld.legSize) <= 0.0005,
-        '$label: step ${entry.step} segment ${entry.segment}: the bead leg ${leg * 1000} mm is within 0.5 mm of the ${weld.legSize * 1000} mm asked for'
-      );
-      check(
-        Math.abs(bead.extent() - bead.length) <= 0.002,
-        '$label: step ${entry.step} segment ${entry.segment}: the bead is as long as the seam (${bead.extent() * 1000} mm of ${bead.length * 1000})'
-      );
+      check(Math.abs(leg - weld.legSize) <= 0.0005,
+        '$label: step ${entry.step} segment ${entry.segment}: the bead leg ${leg * 1000} mm is within 0.5 mm of the ${weld.legSize * 1000} mm asked for');
+      check(Math.abs(bead.extent() - bead.length) <= 0.002,
+        '$label: step ${entry.step} segment ${entry.segment}: the bead is as long as the seam (${bead.extent() * 1000} mm of ${bead.length * 1000})');
     }
     for (step in 0...steps.length) {
       var path = beads.beadOf(step);
-      check(
-        path.gaps() == 0 && path.stray < 0.1 * path.deposited,
-        '$label: step $step: the bead has no gap and little missed the seams'
-      );
+      check(path.gaps() == 0 && path.stray < 0.1 * path.deposited,
+        '$label: step $step: the bead has no gap and little missed the seams');
     }
-    Sys
-      .println('welder ($label): whole weldment, ${steps.length} runs and $seams seams, cycle ${time} s (runs done at ${finished.join(", ")} s), '
+    Sys.println('welder ($label): whole weldment, ${steps.length} runs and $seams seams, cycle ${time} s (runs done at ${finished.join(", ")} s), '
       + 'tip within ${Math.round(strayed * 10000) / 10} mm of the seams, legs ${legs.join("/")} mm, bead lengths ${lengths.join("/")} mm, no clearance violation');
     if (Sys.getEnv("PROCESS_PATH_BENCHMARK") == "1") Sys.println("PROCESS_PATH_QUALITY " + haxe.Json.stringify({
       example: example,
@@ -5191,38 +4573,34 @@ typedef CubeRun = {
       cycleSeconds: time,
       clearanceViolation: violation,
       trackTravelMetres: example == "track-arm" ? Math.abs(trackLast - (trackStart == null ? 0.0 : trackStart)) : null,
-      armMarginRadians : example == "track-arm" ? armMargin : null,
-      maxArmStepRadians : example == "track-arm" ? armJump : null,
-      seamErrorMetres : strayed,
-      wireErrorRadians : wireError,
-      legsMillimetres : [for (entry in beads.beads) entry.bead.meanLeg(0.3, 0.7) * 1000],
-      lengthsMillimetres : [for (entry in beads.beads) entry.bead.extent() * 1000]
+      armMarginRadians: example == "track-arm" ? armMargin : null,
+      maxArmStepRadians: example == "track-arm" ? armJump : null,
+      seamErrorMetres: strayed,
+      wireErrorRadians: wireError,
+      legsMillimetres: [for (entry in beads.beads) entry.bead.meanLeg(0.3, 0.7) * 1000],
+      lengthsMillimetres: [for (entry in beads.beads) entry.bead.extent() * 1000]
     }));
     simulation.clear();
     cell.session.dispose();
   }
 
-  static function checkGantryWelder(root:String):Void checkWholeWeldment(
-    root,
+  static function checkGantryWelder(root:String):Void checkWholeWeldment(root,
     ApplicationSimulation.MUJOCO,
     "gantry MuJoCo",
-    "gantry-welder"
-  );
+    "gantry-welder");
 
   /** A welder cell open in the simulation on MuJoCo, from one of the example's manifests. */
-  static function openWelder(
-    root:String,
-    manifestName:String,
-    ?adjust:app.GeneratedAssemblyScene -> Void,
-    ?backend:Int,
-    example:String = "robot-welder"
-  ): {
-    session: ProjectDocumentSession,
-    simulation: ApplicationSimulation,
-    mission: MissionPlayer,
-    welder: processkit.simulation.SimulatedWelder,
-    beads: WeldBeads
-  } {
+  static function openWelder(root:String,
+      manifestName:String,
+      ?adjust:app.GeneratedAssemblyScene->Void,
+      ?backend:Int,
+      example:String = "robot-welder"):{
+        session:ProjectDocumentSession,
+        simulation:ApplicationSimulation,
+        mission:MissionPlayer,
+        welder:processkit.simulation.SimulatedWelder,
+        beads:WeldBeads
+      } {
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/" + example + "/" + manifestName);
     var generated = MateriaProjectRunner.loadProject(manifest);
     if (adjust != null) adjust(generated);
@@ -5239,10 +4617,8 @@ typedef CubeRun = {
       var motion = welding.motion;
       check(motion.compiler.solver.jointCount() == 5, "the gantry welds with XYZ and CA");
       var solver:motionkit.robot.ManipulatorKinematics = cast motion.compiler.solver;
-      check(
-        processkit.WeldingPlanRunner.wristJointIndices(solver.manipulator).length == 2,
-        "the gantry welding wrist derives its two rotary limits"
-      );
+      check(processkit.WeldingPlanRunner.wristJointIndices(solver.manipulator).length == 2,
+        "the gantry welding wrist derives its two rotary limits");
     }
     return {session: session, simulation: simulation, mission: mission, welder: welder, beads: beads};
   }
@@ -5273,24 +4649,17 @@ typedef CubeRun = {
       }
     }
     check(dropped, "the crater fill was reached");
-    check(
-      mission.completed >= 1 && mission.failure == null,
-      "the weld finishes in spite of the dropout in the crater: " + mission.failure
-    );
+    check(mission.completed >= 1 && mission.failure == null,
+      "the weld finishes in spite of the dropout in the crater: " + mission.failure);
     var overlap = 0;
     for (station in 0...bead.count) if (bead.runs(station) >= 2) overlap++;
-    check(
-      mission.weldRestarts() == 0 && overlap == 0,
-      'a fault after the seam is travelled does not weld it again (${mission.weldRestarts()} restarts, $overlap mm overlap)'
-    );
-    check(
-      Math.abs(bead.extent() - bead.length) <= 0.004 && bead.gaps() == 0,
-      "and the bead is the seam's length, whole"
-    );
+    check(mission.weldRestarts() == 0 && overlap == 0,
+      'a fault after the seam is travelled does not weld it again (${mission.weldRestarts()} restarts, $overlap mm overlap)');
+    check(Math.abs(bead.extent() - bead.length) <= 0.004 && bead.gaps() == 0,
+      "and the bead is the seam's length, whole");
     for (_ in 0...15) simulation.step();
     check(!welder.reading().arc && welder.reading().fault == 0, "the arc is out and the welder clear afterwards");
-    Sys
-      .println('robot welder: a dropout in the crater: finished in ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, no restart');
+    Sys.println('robot welder: a dropout in the crater: finished in ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, no restart');
     simulation.clear();
     cell.session.dispose();
   }
@@ -5316,23 +4685,19 @@ typedef CubeRun = {
       pose.qw = r[3] * q[3] - r[0] * q[0] - r[1] * q[1] - r[2] * q[2];
       pose.x += shiftX;
       pose.y += shiftY;
-    }
-    );
+    });
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
     var generated = MateriaProjectRunner.loadProject(FileSystem.fullPath(root
       + "/machinekit/examples/robot-welder/materia.seam.project.json"));
-    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(
-      generated.missions[0],
-      materia.project.SceneArtifact.SceneArtifactMission
-    ).steps[0].weld;
+    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(generated.missions[0],
+      materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;
     var live = beads.referenceOf(0);
     // Where the plate stood as designed: the seam's start in the world is the start in the plate's frame placed by the plate's pose.
     var designed = new cadkit.modeling.AssemblyState(cast generated.assemblyDefinition,
       generated.assemblyState).worldPose("work/basePlate");
-    var moved = Math.sqrt(Math.pow(live.position[0] - designed.x * 0.001, 2) + Math.pow(
-      live.position[1] - designed.y * 0.001,
-      2
-    ));
+    var moved = Math.sqrt(Math.pow(live.position[0] - designed.x * 0.001,
+      2) + Math.pow(live.position[1] - designed.y * 0.001,
+      2));
     check(moved > 0.005, 'the workpiece stands ${moved * 1000} mm from where it was designed');
     // The seam in the world as the plate really stands: the path's ends turned and placed by the plate's live pose.
     function world(point:Array<Float>):Array<Float> {
@@ -5354,10 +4719,8 @@ typedef CubeRun = {
         var tip = welder.tip();
         var relative = [for (axis in 0...3) tip[axis] - from[axis]];
         var s = relative[0] * unit[0] + relative[1] * unit[1] + relative[2] * unit[2];
-        var off = Math.sqrt(Math.max(
-          0.0,
-          relative[0] * relative[0] + relative[1] * relative[1] + relative[2] * relative[2] - s * s
-        ));
+        var off = Math.sqrt(Math.max(0.0,
+          relative[0] * relative[0] + relative[1] * relative[1] + relative[2] * relative[2] - s * s));
         strayed = Math.max(strayed, off);
       }
     }
@@ -5366,17 +4729,12 @@ typedef CubeRun = {
     check(strayed < 0.0008,
       'the wire tip stayed within ${strayed * 1000} mm of the seam where the workpiece really is');
     var achieved = bead.meanLeg(0.15, 0.85);
-    check(
-      Math.abs(achieved - weld.legSize) <= 0.0005,
-      'the bead leg ${achieved * 1000} mm is within 0.5 mm of the ${weld.legSize * 1000} mm asked for'
-    );
-    check(
-      Math.abs(bead.extent() - bead.length) <= 0.004
+    check(Math.abs(achieved - weld.legSize) <= 0.0005,
+      'the bead leg ${achieved * 1000} mm is within 0.5 mm of the ${weld.legSize * 1000} mm asked for');
+    check(Math.abs(bead.extent() - bead.length) <= 0.004
       && bead.gaps() == 0 && beads.beadOf(0).stray < 0.1 * beads.beadOf(0).deposited,
-      "the bead is the seam's length, whole, and on the seam"
-    );
-    Sys
-      .println('robot welder: workpiece ${Math.round(moved * 10000) / 10} mm off its design: tip within ${Math.round(strayed * 10000) / 10} mm of the seam, leg ${Math.round(achieved * 10000) / 10} mm');
+      "the bead is the seam's length, whole, and on the seam");
+    Sys.println('robot welder: workpiece ${Math.round(moved * 10000) / 10} mm off its design: tip within ${Math.round(strayed * 10000) / 10} mm of the seam, leg ${Math.round(achieved * 10000) / 10} mm');
     simulation.clear();
     cell.session.dispose();
   }
@@ -5390,10 +4748,8 @@ typedef CubeRun = {
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
     var generated = MateriaProjectRunner.loadProject(FileSystem.fullPath(root
       + "/machinekit/examples/robot-welder/materia.post.project.json"));
-    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(
-      generated.missions[0],
-      materia.project.SceneArtifact.SceneArtifactMission
-    ).steps[0].weld;
+    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(generated.missions[0],
+      materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;
     check(weld.path.length == 4, "the post's step is a path of four sides");
     var path = beads.beadOf(0);
     var strayed = 0.0;
@@ -5402,7 +4758,8 @@ typedef CubeRun = {
     while (mission.completed < 1 && simulation.activeSession().simulationTime() < limit) {
       simulation.step();
       if (mission.failure
-        != null) throw 'the post weld failed after ${simulation.activeSession().simulationTime()} s: ${mission.failure}';
+        != null)
+        throw 'the post weld failed after ${simulation.activeSession().simulationTime()} s: ${mission.failure}';
       if (welder.reading().arc) {
         // The tip is over some side (the bead decides which); how far from its line is the smallest distance to any side.
         var tip = beads.toFrame(0, welder.tip());
@@ -5411,13 +4768,10 @@ typedef CubeRun = {
           var relative = [for (axis in 0...3) tip[axis] - bead.start[axis]];
           var along = relative[0] * bead.tangent[0] + relative[1] * bead.tangent[1] + relative[2] * bead.tangent[2];
           var clamped = Math.min(bead.length, Math.max(0.0, along));
-          var off = Math.sqrt(Math.pow(relative[0] - bead.tangent[0] * clamped, 2) + Math.pow(
-            relative[1] - bead.tangent[1] * clamped,
-            2
-          ) + Math.pow(
-            relative[2] - bead.tangent[2] * clamped,
-            2
-          ));
+          var off = Math.sqrt(Math.pow(relative[0] - bead.tangent[0] * clamped,
+            2) + Math.pow(relative[1] - bead.tangent[1] * clamped,
+            2) + Math.pow(relative[2] - bead.tangent[2] * clamped,
+            2));
           best = Math.min(best, off);
         }
         strayed = Math.max(strayed, best);
@@ -5431,21 +4785,14 @@ typedef CubeRun = {
     for (bead in path.beads) {
       var leg = bead.meanLeg(0.3, 0.7);
       legs.push(Math.round(leg * 10000) / 10);
-      check(
-        Math.abs(leg - weld.legSize) <= 0.0006,
-        'a side\'s bead leg ${leg * 1000} mm is within 0.6 mm of the ${weld.legSize * 1000} mm asked for'
-      );
-      check(
-        bead.extent() > bead.length - 0.004,
-        'a side is welded from corner to corner (${bead.extent() * 1000} mm of ${bead.length * 1000})'
-      );
+      check(Math.abs(leg - weld.legSize) <= 0.0006,
+        'a side\'s bead leg ${leg * 1000} mm is within 0.6 mm of the ${weld.legSize * 1000} mm asked for');
+      check(bead.extent() > bead.length - 0.004,
+        'a side is welded from corner to corner (${bead.extent() * 1000} mm of ${bead.length * 1000})');
     }
-    check(
-      path.gaps() == 0 && path.stray < 0.1 * path.deposited,
-      "the post's bead has no gap and little missed the seams"
-    );
-    Sys
-      .println('robot welder: post of four sides in one step: ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, tip within ${Math.round(strayed * 10000) / 10} mm, legs ${legs.join("/")} mm');
+    check(path.gaps() == 0 && path.stray < 0.1 * path.deposited,
+      "the post's bead has no gap and little missed the seams");
+    Sys.println('robot welder: post of four sides in one step: ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, tip within ${Math.round(strayed * 10000) / 10} mm, legs ${legs.join("/")} mm');
     simulation.clear();
     cell.session.dispose();
   }
@@ -5482,14 +4829,11 @@ typedef CubeRun = {
       previous = fault;
     }
     var failure = mission.failure;
-    check(
-      failure != null && failure.indexOf("restarts") >= 0,
-      "a weld in the air gives up after its restarts: " + failure
-    );
+    check(failure != null && failure.indexOf("restarts") >= 0,
+      "a weld in the air gives up after its restarts: " + failure);
     check(faults >= 3, "the supply faulted for want of an arc each time ($faults)");
     check(!welder.reading().arc && beads.beadOf(0).deposited == 0.0, "no arc burned and no metal was laid");
-    Sys
-      .println('robot welder: a seam in the air: ${failure} after ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, $faults no-arc faults');
+    Sys.println('robot welder: a seam in the air: ${failure} after ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, $faults no-arc faults');
     simulation.clear();
     session.dispose();
   }
@@ -5498,10 +4842,8 @@ typedef CubeRun = {
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-welder/materia.seam.project.json");
     var generated = MateriaProjectRunner.loadProject(manifest);
     var tools = generated.robotTools;
-    check(
-      tools != null && tools.length == 1 && tools[0].kind == "torch" && tools[0].torch != null,
-      "the cell carries a torch tool"
-    );
+    check(tools != null && tools.length == 1 && tools[0].kind == "torch" && tools[0].torch != null,
+      "the cell carries a torch tool");
     var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
     check(work != null && work.steps.length == 1 && work.steps[0].kind == "weld", "the cell's mission welds one seam");
     var seam:materia.project.SceneArtifact.SceneArtifactWeld = cast work.steps[0].weld;
@@ -5509,19 +4851,15 @@ typedef CubeRun = {
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(backend);
-    check(
-      simulation.rebuild(session.sensors, session.scene, session),
-      "the welding cell builds in the simulation: " + simulation.error
-    );
+    check(simulation.rebuild(session.sensors, session.scene, session),
+      "the welding cell builds in the simulation: " + simulation.error);
     var mission = simulation.missionPlayer(), welder = simulation.welder(), beads = simulation.weldBeads();
     if (mission == null
       || welder == null || beads == null) throw "the welding cell has no mission, welder or weld metal";
     simulation.step();
     var restPose = welder.reading();
-    check(
-      !restPose.arc && restPose.fault == 0 && !restPose.touch,
-      "the torch rests with its arc out, no fault and no touch"
-    );
+    check(!restPose.arc && restPose.fault == 0 && !restPose.touch,
+      "the torch rests with its arc out, no fault and no touch");
     var path = beads.beadOf(0);
     var bead = path.beads[0];
     var target = seam.path.length == 1 ? seam.legSize : seam.legSize;
@@ -5530,14 +4868,18 @@ typedef CubeRun = {
       if (run == 1) {
         check(simulation.reset(), "the welding cell resets");
         check(path.covered() == 0 && path.deposited == 0, "a reset leaves the workpiece bare");
-        check(
-          session.scene.runtimePartNodes("project:" + seam.metal).length == 0,
-          "a reset takes the bead off the weld metal part"
-        );
+        check(session.scene.runtimePartNodes("project:" + seam.metal).length == 0,
+          "a reset takes the bead off the weld metal part");
         simulation.step();
       }
       var lost = false,
-        established = 0, current = 0.0, peak = 0.0, lowest = 1e9, previousArc = false, ignited = 0.0, strayed = 0.0;
+        established = 0,
+        current = 0.0,
+        peak = 0.0,
+        lowest = 1e9,
+        previousArc = false,
+        ignited = 0.0,
+        strayed = 0.0;
       var startDwellTicks = 0, craterDwellTicks = 0;
       var limit = simulation.activeSession().simulationTime() + 90;
       while (mission.completed < 1 && simulation.activeSession().simulationTime() < limit) {
@@ -5562,10 +4904,8 @@ typedef CubeRun = {
           var tip = beads.toFrame(0, welder.tip());
           var relative = [for (axis in 0...3) tip[axis] - bead.start[axis]];
           var along = relative[0] * bead.tangent[0] + relative[1] * bead.tangent[1] + relative[2] * bead.tangent[2];
-          var off = Math.sqrt(Math.max(
-            0.0,
-            relative[0] * relative[0] + relative[1] * relative[1] + relative[2] * relative[2] - along * along
-          ));
+          var off = Math.sqrt(Math.max(0.0,
+            relative[0] * relative[0] + relative[1] * relative[1] + relative[2] * relative[2] - along * along));
           strayed = Math.max(strayed, off);
           established++;
           current = reading.currentA;
@@ -5582,10 +4922,8 @@ typedef CubeRun = {
           lost = true;
         }
       }
-      check(
-        mission.completed >= 1,
-        'run $run: the weld finishes within 90 s (${mission.stepIndex}, ${simulation.activeSession().simulationTime()} s)'
-      );
+      check(mission.completed >= 1,
+        'run $run: the weld finishes within 90 s (${mission.stepIndex}, ${simulation.activeSession().simulationTime()} s)');
       // The bead is shown on the weld metal part, one mesh chunk per 20 mm of seam, once the last growth is meshed.
       for (_ in 0...15) simulation.step();
       var shown = session.scene.runtimePartNodes("project:" + seam.metal).length;
@@ -5594,44 +4932,31 @@ typedef CubeRun = {
       check(!reading.arc && reading.fault == 0, 'run $run: the arc is out and the welder is clear afterwards');
       check(established > 100, 'run $run: the arc was established for ${established} ticks');
       check(peak > 200 && peak < 300, 'run $run: the arc ran near 250 A, peaking at $peak A');
-      check(
-        strayed < 0.002,
-        'run $run: the wire tip stayed within ${strayed * 1000} mm of the seam while the arc burned'
-      );
+      check(strayed < 0.002,
+        'run $run: the wire tip stayed within ${strayed * 1000} mm of the seam while the arc burned');
       // The bead: the leg reached is a result, compared with the leg asked for; the bead runs the seam's length.
       var achieved = bead.meanLeg(0.15, 0.85);
       var range = bead.legRange(0.15, 0.85);
-      check(
-        Math.abs(achieved - target) <= 0.0005,
-        'run $run: the bead leg ${achieved * 1000} mm is within 0.5 mm of the ${target * 1000} mm asked for'
-      );
+      check(Math.abs(achieved - target) <= 0.0005,
+        'run $run: the bead leg ${achieved * 1000} mm is within 0.5 mm of the ${target * 1000} mm asked for');
       check(bead.gaps() == 0, 'run $run: the bead has no gap (${bead.gaps()} stations bare)');
-      check(
-        Math.abs(bead.extent() - bead.length) <= 0.004,
-        'run $run: the bead is ${bead.extent() * 1000} mm long on a ${bead.length * 1000} mm seam'
-      );
-      check(
-        path.stray < 0.1 * path.deposited,
-        'run $run: little metal missed the seam (${path.stray / path.deposited})'
-      );
+      check(Math.abs(bead.extent() - bead.length) <= 0.004,
+        'run $run: the bead is ${bead.extent() * 1000} mm long on a ${bead.length * 1000} mm seam');
+      check(path.stray < 0.1 * path.deposited,
+        'run $run: little metal missed the seam (${path.stray / path.deposited})');
       var overlap = 0;
       for (station in 0...bead.count) if (bead.runs(station) >= 2) overlap++;
-      if (run == 0) check(
-        overlap == 0 && mission.weldRestarts() == 0,
-        'run 0: an undisturbed weld has no restart and no overlap'
-      );
+      if (run == 0) check(overlap == 0 && mission.weldRestarts() == 0,
+        'run 0: an undisturbed weld has no restart and no overlap');
       else {
         check(mission.weldRestarts() == 1, 'run 1: the weld restarted once (${mission.weldRestarts()})');
         check(overlap >= 1 && overlap <= 5, 'run 1: the restart overlaps the bead by $overlap mm');
         check(range.max <= target + 0.001,
           'run 1: restart peak ${range.max * 1000} mm stays within 1 mm of the target');
       }
-      if (run == 0) check(
-        startDwellTicks >= 14 && craterDwellTicks >= 14,
-        'both 0.15 s dwells execute: start $startDwellTicks ticks, crater $craterDwellTicks ticks'
-      );
-      log
-        .push('run $run: ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, leg ${Math.round(achieved * 10000) / 10} mm '
+      if (run == 0) check(startDwellTicks >= 14 && craterDwellTicks >= 14,
+        'both 0.15 s dwells execute: start $startDwellTicks ticks, crater $craterDwellTicks ticks');
+      log.push('run $run: ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, leg ${Math.round(achieved * 10000) / 10} mm '
         + '(${Math.round(range.min * 10000) / 10}..${Math.round(range.max * 10000) / 10}), bead ${Math.round(bead.extent() * 1000)} mm, '
         + '${established} ticks of arc up to ${Math.round(peak)} A, tip within ${Math.round(strayed * 10000) / 10} mm of the seam, ${overlap} mm overlap, ${mission.weldRestarts()} restarts, stray '
         + '${Math.round(100 * path.stray / path.deposited)}%, dwells $startDwellTicks/$craterDwellTicks ticks');
@@ -5653,10 +4978,8 @@ typedef CubeRun = {
 
   /** Exercise the generated mill's complete masses, screw relation and installed brake. */
   static function checkMillBrake(model:RobotModel):Void {
-    check(
-      model.brakes.length == 1,
-      'mill has one installed Z brake, has ${model.brakes.length} (actuators ${[for (a in model.actuators) a.id].join(", ")})'
-    );
+    check(model.brakes.length == 1,
+      'mill has one installed Z brake, has ${model.brakes.length} (actuators ${[for (a in model.actuators) a.id].join(", ")})');
     var brake = model.brakes[0];
     var motorIndex = -1, zIndex = -1;
     for (i in 0...model.joints.length) {
@@ -5673,94 +4996,83 @@ typedef CubeRun = {
     check(screwTerms == 1, "mill brake check uses the installed Z screw relation");
     for (jammed in [false, true]) {
       var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-      if (jammed) blueprint.brakePhysics[0] = new robotkit.runtime.RobotRuntimeBrakePhysicsBlueprint(
-        motorIndex,
+      if (jammed) blueprint.brakePhysics[0] = new robotkit.runtime.RobotRuntimeBrakePhysicsBlueprint(motorIndex,
         brake.holdingEffort,
         1.0,
-        brake.applicationDelay
-      );
+        brake.applicationDelay);
       var physical = new SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
       try {
         var runtime = physical.simulation.addRobot(blueprint);
-        runtime.submitTargets(
-          [
-            robotkit.core.JointTarget.position(zIndex, requestedZ),
-            robotkit.core.JointTarget.position(motorIndex, motorTarget)
-          ],
-          1
-        );
+        runtime.submitTargets([
+          robotkit.core.JointTarget.position(zIndex, requestedZ),
+          robotkit.core.JointTarget.position(motorIndex, motorTarget)
+        ],
+          1);
         for (tick in 0...4) physical.step();
         var waiting = runtime.snapshot();
         var contacts = [for (sensor in waiting.sensors.toArray()) if (sensor.sensorId == brake.releasedSensor) sensor];
-        check(
-          contacts.length == 1 && contacts[0].values.get(0) == 0 && Math.abs(waiting.q.get(zIndex)) < 0.0001,
-          "actual mill waits for physical released contact before moving its Z load"
-        );
-        check(
-          (switch (runtime.channelValue(brake.releaseChannel)) { case ProcessEventValue.Digital(true): true; default: false; }),
-          "actual mill energizes release while waiting for physical contact"
-        );
+        check(contacts.length == 1 && contacts[0].values.get(0) == 0 && Math.abs(waiting.q.get(zIndex)) < 0.0001,
+          "actual mill waits for physical released contact before moving its Z load");
+        check((switch (runtime.channelValue(brake.releaseChannel)) {
+          case ProcessEventValue.Digital(true): true;
+          default: false;
+        }),
+          "actual mill energizes release while waiting for physical contact");
         for (tick in 0...100) physical.step();
         var moving = runtime.snapshot();
         if (jammed) {
-          check(
-            moving.faultCode == RobotKitRuntime.RobotKitRuntimeConstants.RK_FAULT_BRAKE_RELEASE_TIMEOUT,
-            "actual mill faults when the brake cannot release within the controller timeout"
-          );
-          check(
-            Math.abs(moving.q.get(zIndex)) < 0.0001 && Math.abs(moving.effort.get(motorIndex)) < 1e-6,
-            'release fault removes motor effort while the applied brake holds the actual Z load: q=${moving.q.get(zIndex)}, effort=${moving.effort.get(motorIndex)}, motor=${moving.q.get(motorIndex)}'
-          );
-          check(
-            (switch (runtime.channelValue(brake.releaseChannel)) { case ProcessEventValue.Digital(false): true; default: false; }),
-            "release fault de-energizes the device coil"
-          );
+          check(moving.faultCode == RobotKitRuntime.RobotKitRuntimeConstants.RK_FAULT_BRAKE_RELEASE_TIMEOUT,
+            "actual mill faults when the brake cannot release within the controller timeout");
+          check(Math.abs(moving.q.get(zIndex)) < 0.0001 && Math.abs(moving.effort.get(motorIndex)) < 1e-6,
+            'release fault removes motor effort while the applied brake holds the actual Z load: q=${moving.q.get(zIndex)}, effort=${moving.effort.get(motorIndex)}, motor=${moving.q.get(motorIndex)}');
+          check((switch (runtime.channelValue(brake.releaseChannel)) {
+            case ProcessEventValue.Digital(false): true;
+            default: false;
+          }),
+            "release fault de-energizes the device coil");
         } else {
-          check(
-            moving.q.get(zIndex) < -0.02,
+          check(moving.q.get(zIndex) < -0.02,
             'actual Z load moves after release: q=${moving.q.get(zIndex)}, motor=${moving.q.get(motorIndex)}, '
             + 'setpoint=${moving.setpoint.get(zIndex)}, safety=${moving.safety}, fault=${moving.faultCode}, '
             + 'coil=${runtime.channelValue(brake.releaseChannel)}, jammed=$jammed, '
-            + 'delay=${blueprint.brakePhysics[0].releaseDelay}, sourceNs=${moving.sourceTimestampNs}'
-          );
+            + 'delay=${blueprint.brakePhysics[0].releaseDelay}, sourceNs=${moving.sourceTimestampNs}');
           runtime.submitStop(2, false);
           for (tick in 0...30) physical.step();
           var stopped = runtime.snapshot();
-          check(
-            (switch (runtime.channelValue(brake.releaseChannel)) { case ProcessEventValue.Digital(true): true; default: false; })
+          check((switch (runtime.channelValue(brake.releaseChannel)) {
+            case ProcessEventValue.Digital(true): true;
+            default: false;
+          })
             && Math.abs(stopped.q.get(zIndex) - moving.q.get(zIndex)) < 0.0001,
-            "ordinary stop retains released brake and powered Z hold"
-          );
+            "ordinary stop retains released brake and powered Z hold");
           runtime.submitStop(3, true);
           for (tick in 0...50) physical.step();
           var applied = runtime.snapshot();
-          check(
-            (switch (runtime.channelValue(brake.releaseChannel)) { case ProcessEventValue.Digital(false): true; default: false; })
+          check((switch (runtime.channelValue(brake.releaseChannel)) {
+            case ProcessEventValue.Digital(false): true;
+            default: false;
+          })
             && Math.abs(applied.effort.get(motorIndex)) < 1e-6 && Math.abs(applied.effort.get(zIndex)) < 1e-6,
-            "emergency stop de-energizes the brake and disables motor and follower effort"
-          );
+            "emergency stop de-energizes the brake and disables motor and follower effort");
           var appliedContacts = [for (sensor in applied.sensors.toArray()) if (sensor.sensorId
             == brake.releasedSensor) sensor];
-          check(
-            appliedContacts.length == 1 && appliedContacts[0].values.get(0) == 0,
-            "actual mill reports applied physical brake contact after emergency stop"
-          );
+          check(appliedContacts.length == 1 && appliedContacts[0].values.get(0) == 0,
+            "actual mill reports applied physical brake contact after emergency stop");
           for (tick in 0...50) physical.step();
           var held = runtime.snapshot();
           var drift = held.q.get(zIndex) - applied.q.get(zIndex);
           var sag = applied.q.get(zIndex) - stopped.q.get(zIndex);
-          check(
-            Math.abs(drift) < 0.00001 && Math.abs(sag) < 0.0002,
-            'installed brake holds the actual mill Z load: sag=$sag m, settled drift=$drift m'
-          );
+          check(Math.abs(drift) < 0.00001 && Math.abs(sag) < 0.0002,
+            'installed brake holds the actual mill Z load: sag=$sag m, settled drift=$drift m');
           runtime.resetSafety(4);
           for (tick in 0...50) physical.step();
           var reset = runtime.snapshot();
-          check(
-            reset.faultCode == 0 && Math.abs(reset.q.get(zIndex) - held.q.get(zIndex)) < 0.0001
-            && (switch (runtime.channelValue(brake.releaseChannel)) { case ProcessEventValue.Digital(true): true; default: false; }),
-            "mill reset releases afresh while holding the actual stopped Z pose"
-          );
+          check(reset.faultCode == 0 && Math.abs(reset.q.get(zIndex) - held.q.get(zIndex)) < 0.0001
+            && (switch (runtime.channelValue(brake.releaseChannel)) {
+              case ProcessEventValue.Digital(true): true;
+              default: false;
+            }),
+              "mill reset releases afresh while holding the actual stopped Z pose");
           Sys.println('actual mill Z brake: ${brake.holdingEffort} N m; e-stop sag ${sag * 1000} mm, '
             + 'settled drift ${drift * 1000} mm over 0.5 s');
         }
@@ -5818,16 +5130,15 @@ typedef CubeRun = {
         completed: player.completed,
         failure: player.failure,
         phase: player.handling == null ? "cut-only" : player.handling.phase,
-        elapsed : player.elapsed,
-        windows : player.stock.stream.passes
+        elapsed: player.elapsed,
+        windows: player.stock.stream.passes
       }));
       check(player.failure == null, "Desktop hobbing failure: " + player.failure);
       check(original.valid && visible.valid, "Stock display has valid bounds");
       var lift = loading ? 0.035 : 0;
-      check(
-        Math.abs(original.minZ + lift - visible.minZ) < 1e-5 && Math.abs(original.maxZ + lift - visible.maxZ) < 1e-5,
-        'Runtime stock stays at fixture height: original ${original.minZ}..${original.maxZ}, visible ${visible.minZ}..${visible.maxZ}'
-      );
+      check(Math.abs(original.minZ + lift - visible.minZ) < 1e-5
+        && Math.abs(original.maxZ + lift - visible.maxZ) < 1e-5,
+        'Runtime stock stays at fixture height: original ${original.minZ}..${original.maxZ}, visible ${visible.minZ}..${visible.maxZ}');
       check(editor.simulation.timestep == 1.0 / 4000, "Prepared playback retains the hobbing controller timestep");
       Sys.println("HOBBER_INTERACTIVE " + haxe.Json.stringify({
         completed: player.completed,
@@ -5849,35 +5160,27 @@ typedef CubeRun = {
         var item = editor.scene.object("project:machine/blank");
         if (item == null || item.rotation == null) throw "Cup display frame absent";
         var q = item.rotation;
-        var local = app.AssemblyRobot.rotate(
-          [-q[0], -q[1], -q[2], q[3]],
+        var local = app.AssemblyRobot.rotate([-q[0], -q[1], -q[2], q[3]],
           [
             (visible.minX + visible.maxX) / 2 - item.x,
             (visible.minY + visible.maxY) / 2 - item.y,
             (visible.minZ + visible.maxZ) / 2 - item.z
-          ]
-        );
+          ]);
         var live = [for (p in editor.simulation.capturePresentationSnapshot().environment) if (p.id
           == "project:machine/blank") p][0];
         check(live != null, "Live cup presentation exists");
         var displacement = app.AssemblyRobot.rotate(live.rotation, local);
-        check(
-          Math.abs(live.position[0] + displacement[0]) < 0.0001
+        check(Math.abs(live.position[0] + displacement[0]) < 0.0001
           && Math.abs(live.position[1] + displacement[1] + 0.250) < 0.0001,
-          "Front transfer stays on machine -Y after C rotates"
-        );
+          "Front transfer stays on machine -Y after C rotates");
         editor.simulation.stop();
         editor.tick();
         player.present();
         var paused = cupBounds();
-        check(
-          Math.abs((paused.minY + paused.maxY - original.minY - original.maxY) / 2 + 0.250) < 0.0001,
-          "Paused cup retains the fixed front approach"
-        );
-        check(
-          handling.clamp == 0 && handling.liftMm == 35 && handling.frontMm == 250,
-          "Finished cup lifted after release"
-        );
+        check(Math.abs((paused.minY + paused.maxY - original.minY - original.maxY) / 2 + 0.250) < 0.0001,
+          "Paused cup retains the fixed front approach");
+        check(handling.clamp == 0 && handling.liftMm == 35 && handling.frontMm == 250,
+          "Finished cup lifted after release");
         var intervals = player.stock.stock.intervalCount();
         var uploads = player.stock.displayMeshUpdates;
         for (t in 0...120) {
@@ -5888,19 +5191,15 @@ typedef CubeRun = {
         handling.unload(4);
         player.inspectCup("clamped");
         var clamped = cupBounds();
-        check(
-          Math.abs(clamped.minZ - original.minZ) < 1e-5 && Math.abs(clamped.maxZ - original.maxZ) < 1e-5,
-          "Clamped inspection shows complete cup at fixture"
-        );
+        check(Math.abs(clamped.minZ - original.minZ) < 1e-5 && Math.abs(clamped.maxZ - original.maxZ) < 1e-5,
+          "Clamped inspection shows complete cup at fixture");
         player.inspectCup("blank");
         player.inspectCup("finished");
         check(player.stock.stock.intervalCount() == intervals, "Inspection preserves actual cut stock");
         check(editor.simulation.reset(), "Loading demo resets");
-        check(
-          !player.completed
+        check(!player.completed
           && !player.cutStarted && handling.clamp == 0 && handling.liftMm == 35 && handling.frontMm == 250,
-          "Reset restores handling timeline"
-        );
+          "Reset restores handling timeline");
       }
       editor.simulation.stop();
     } catch (e:Dynamic) {
@@ -5921,35 +5220,29 @@ typedef CubeRun = {
     // The external electrical rack: the panel, its supply and every drive's driver.
     var drivers = [for (o in definition.occurrences) if (StringTools.startsWith(o.id, "machine/")
       && StringTools.endsWith(o.id, "-driver")) o.id.substr("machine/".length)];
-    for (axis in ["Xdrive-driver", "Ydrive-driver", "Zdrive-driver"]) check(
-      drivers.indexOf(axis) >= 0,
-      'hobber has the $axis driver (${drivers.join(", ")})'
-    );
+    for (axis in ["Xdrive-driver", "Ydrive-driver", "Zdrive-driver"]) check(drivers.indexOf(axis) >= 0,
+      'hobber has the $axis driver (${drivers.join(", ")})');
     for (id in ["electricalPanel", "powerSupply"].concat(drivers)) {
       // The external electrical rack keeps its geometry but every view of the machine hides it.
       var occurrence = "machine/" + id, presentation = generated.presentation;
-      check(definition.occurrences.filter(o -> o.id == occurrence).length == 1, "hobber keeps its electrical occurrence: " + id);
+      check(definition.occurrences.filter(o -> o.id == occurrence).length == 1,
+        "hobber keeps its electrical occurrence: " + id);
       if (presentation == null) throw "hobber has no presentation views";
       check(presentation.views.length > 0, "hobber has presentation views");
-      for (view in presentation.views) check(
-        view.visibility.filter(rule -> rule.select.occurrence == occurrence && rule.mode.match(materia.presentation.AssemblyPresentation.VisibilityMode.Hidden)).length > 0,
-        'hobber view ${view.id} hides its electrical occurrence $id'
-      );
+      for (view in presentation.views) check(view.visibility.filter(rule -> rule.select.occurrence == occurrence
+        && rule.mode.match(materia.presentation.AssemblyPresentation.VisibilityMode.Hidden)).length > 0,
+        'hobber view ${view.id} hides its electrical occurrence $id');
     }
     var model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
     // The guarded door moves as a guard-owned process joint; its actuator hardware is not modelled.
-    check(
-      model.actuators.length == 6,
-      'hobber exports its six machine drives: ${[for (a in model.actuators) a.id].join(", ")}'
-    );
+    check(model.actuators.length == 6,
+      'hobber exports its six machine drives: ${[for (a in model.actuators) a.id].join(", ")}');
     // The linear axes; Y is the travel of its linear module.
     for (joint in ["machine/X", "machine/Ymodule/travel", "machine/Z"]) {
       var limits = model.coupledLimits(joint, new SteadyLoads());
       var velocity = limits.velocity, acceleration = limits.maxAcceleration;
-      check(
-        velocity != null && velocity > 0 && acceleration != null && acceleration > 0,
-        'hobber $joint limits derive from screw/motor/load (velocity $velocity, acceleration $acceleration)'
-      );
+      check(velocity != null && velocity > 0 && acceleration != null && acceleration > 0,
+        'hobber $joint limits derive from screw/motor/load (velocity $velocity, acceleration $acceleration)');
     }
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     var process = blueprint.processJoints();
@@ -5979,20 +5272,15 @@ typedef CubeRun = {
       check(player.failure == null, "hobber cut failed: " + player.failure);
       check(player.completed, "hobber cut did not complete in 60 simulated seconds");
       check(player.stock.stream.passes > 0, "measured gash windows cut the stock");
-      check(
-        player.stock.stock.intervalCount() > player.stock.stock.grid.radialCount * player.stock.stock.grid.axialCount,
-        "actual teeth emerge from the annular stock"
-      );
+      check(player.stock.stock.intervalCount()
+        > player.stock.stock.grid.radialCount * player.stock.stock.grid.axialCount,
+        "actual teeth emerge from the annular stock");
       check(player.stock.collisions == 0, "hob cutter clears mandrel and table fixture envelopes");
-      check(
-        player.stock.maxBytes < 128 * 1024 * 1024 && player.stock.stream.peakFrames < 4096,
-        "hobber stock/window allocation budget"
-      );
+      check(player.stock.maxBytes < 128 * 1024 * 1024 && player.stock.stream.peakFrames < 4096,
+        "hobber stock/window allocation budget");
       check(player.stock.measurement != null, "HB4 inspection completed: " + player.stock.measurementFailure);
-      check(
-        player.elapsed > player.job.cuttingSeconds && Math.isFinite(player.syncError),
-        "measured total cycle and synchronization are reported"
-      );
+      check(player.elapsed > player.job.cuttingSeconds && Math.isFinite(player.syncError),
+        "measured total cycle and synchronization are reported");
       // Clock-alignment regression: two table encoder quanta, with no owner-tick allowance.
       // The precision error budget has its own much tighter acceptance.
       var syncBudget = 2 * 2 * Math.PI / 8388608;
@@ -6002,11 +5290,11 @@ typedef CubeRun = {
         cuttingSeconds: player.job.cuttingSeconds,
         syncArcsec: player.syncError * 648000 / Math.PI,
         grade: player.stock.measurement == null ? null : player.stock.measurement.overallGrade,
-        isoClass : player.stock.measurement == null ? null : player.stock.measurement.isoClass,
-        collisions : player.stock.collisions,
-        stockBytes : player.stock.maxBytes,
-        bufferedSamples : player.stock.stream.peakFrames,
-        gashWindows : player.stock.stream.passes
+        isoClass: player.stock.measurement == null ? null : player.stock.measurement.isoClass,
+        collisions: player.stock.collisions,
+        stockBytes: player.stock.maxBytes,
+        bufferedSamples: player.stock.stream.peakFrames,
+        gashWindows: player.stock.stream.passes
       }));
     } catch (e:Dynamic) {
       simulation.dispose();
@@ -6036,14 +5324,10 @@ typedef CubeRun = {
     var processNames =
       [for (index in 0...model.joints.length) if (processOwned[index]) Std.string(model.joints[index].id)];
     processNames.sort(Reflect.compare);
-    check(
-      processNames.join(",") == "spindle-motor-turn,spindle-turn",
-      "the spindle motor and belt-coupled cartridge both reject controller position targets"
-    );
-    check(
-      blueprint.servoStabilityInterval() > 0 && Math.isFinite(blueprint.servoStabilityInterval()),
-      "mill servo stability bound comes from its reflected inertia"
-    );
+    check(processNames.join(",") == "spindle-motor-turn,spindle-turn",
+      "the spindle motor and belt-coupled cartridge both reject controller position targets");
+    check(blueprint.servoStabilityInterval() > 0 && Math.isFinite(blueprint.servoStabilityInterval()),
+      "mill servo stability bound comes from its reflected inertia");
     var limits:Array<String> = [];
     for (joint in axes) {
       var rate = model.coupledLimits(joint.id, new SteadyLoads());
@@ -6055,8 +5339,7 @@ typedef CubeRun = {
     Sys.println('bench mill derived limits: ${limits.join("; ")}');
     var session = new ProjectDocumentSession(null, false);
     var simulation = new ApplicationSimulation(new RobotWorld());
-    session.openGeneratedScene(
-      generated.objects,
+    session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
       generated.assemblyDefinition,
@@ -6075,8 +5358,7 @@ typedef CubeRun = {
       generated.machineMotion,
       generated.assemblyModel,
       generated.controllers,
-      generated.signals
-    );
+      generated.signals);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     simulation.setTimestep(dt);
     try {
@@ -6096,26 +5378,21 @@ typedef CubeRun = {
       }
       var bytes = (hl.Gc.totalAllocated() - allocated) / ticks;
       var finishedState = simulation.snapshot().robots()[0];
-      check(
-        player.passes == 1,
+      check(player.passes == 1,
         'mill completes one pass at ${simulation.activeSession().simulationTime()} s; velocities ' + [for (i in 0
         ...model.joints.length) '${model.joints[i].id}=${finishedState.velocities.get(i)}'].join(", ") + "; sensors "
-        + [for (sensor in finishedState.sensors.toArray()) '${sensor.sensorId}=${sensor.values.toArray()}'].join(", ")
-      );
+        + [for (sensor in finishedState.sensors.toArray()) '${sensor.sensorId}=${sensor.values.toArray()}'].join(", "));
       var stock = simulation.machiningStock();
       if (stock == null) throw "Mill has no stock";
       var removal = (Math.PI * (121 * 7 + 2 * 25 * 5) + (144 - (4 - Math.PI) * 12.25) * 3) / 1e9;
       var deviation = stock.deviation();
       check(player.atSpeedSensorId != null, "mill waits for physical spindle readiness feedback");
       check(player.axisTrackingPeak.length == 3, "mill reports all three tracking errors");
-      for (error in player.axisTrackingPeak) check(
-        Math.isFinite(error) && error < 0.00015,
-        "mill servo peak tracking stays below 0.15 mm through the complete job"
-      );
+      for (error in player.axisTrackingPeak) check(Math.isFinite(error) && error < 0.00015,
+        "mill servo peak tracking stays below 0.15 mm through the complete job");
       Sys.println('bench mill tracking at ${dt*1000} ms (axis order x,y,z), peak mm: '
         + [for (error in player.axisTrackingPeak) error * 1000].join(", "));
-      Sys
-        .println('bench mill measurement: ${simulation.activeSession().simulationTime()} s, ${stock.removed * 1e9}/${removal * 1e9} mm³, '
+      Sys.println('bench mill measurement: ${simulation.activeSession().simulationTime()} s, ${stock.removed * 1e9}/${removal * 1e9} mm³, '
         + 'leftover ${deviation.leftover * 1e9}, gouge ${deviation.gouge * 1e9}, rapid ${stock.rapidContacts}, collisions ${stock.collisions}, '
         + '${player.planChecks().plans} plans, $ticks ticks, $bytes bytes/tick');
       check(Math.abs(stock.removed - removal) < removal * 0.02, "mill removal matches the bearing block closed form");
@@ -6126,14 +5403,10 @@ typedef CubeRun = {
       var floorArea = (Math.PI * (121 + 2 * 25) + 144 - (4 - Math.PI) * 12.25) * 1e-6;
       var wallArea = (2 * Math.PI * (11 * 7 + 2 * 5 * 5) + (20 + 7 * Math.PI) * 3) * 1e-6;
       var gougeBudget = (floorArea + wallArea) * MachiningStock.TOLERANCE;
-      check(
-        deviation.gouge < gougeBudget + 1e-9,
-        'mill missing-target volume ${deviation.gouge} exceeds its surface-tolerance budget $gougeBudget'
-      );
-      check(
-        stock.rapidContacts == 0 && stock.collisions == 0,
-        'mill rapids and holder clear stock: ${stock.rapidContacts}, ${stock.collisions}'
-      );
+      check(deviation.gouge < gougeBudget + 1e-9,
+        'mill missing-target volume ${deviation.gouge} exceeds its surface-tolerance budget $gougeBudget');
+      check(stock.rapidContacts == 0 && stock.collisions == 0,
+        'mill rapids and holder clear stock: ${stock.rapidContacts}, ${stock.collisions}');
       var checks = player.planChecks();
       Sys.println('mill drive findings: ${checks.count(PlanDiagnosticKind.ServoPeakTorque)} peak torque, '
         + '${checks.count(PlanDiagnosticKind.ServoRatedTorque)} rated RMS torque; physics interval required by the drive: '
@@ -6159,36 +5432,28 @@ typedef CubeRun = {
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/bench-mill/materia.bench.project.json");
     var generated = MateriaProjectRunner.loadProject(manifest, null, null, "enclosed");
     check(generated.projectVariant == "enclosed", "enclosed bench mill loads from its own project");
-    check(
-      generated.controllers != null
+    check(generated.controllers != null
       && generated.controllers.length == 1 && generated.controllers[0].id == "cncController",
-      "enclosed mill exports its wired CNC controller"
-    );
+      "enclosed mill exports its wired CNC controller");
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
     var doorActuator:Null<Actuator> = null;
     for (actuator in model.actuators) if (actuator.id == "door-cylinder") doorActuator = actuator;
     var doorEffort:Float = doorActuator == null || doorActuator.maxEffort == null ? 0.0 : doorActuator.maxEffort;
-    check(
-      Math.abs(doorEffort - 294.524311274) < 0.01,
-      'assembly bridge keeps the 25 mm door cylinder force in newtons, got $doorEffort'
-    );
+    check(Math.abs(doorEffort - 294.524311274) < 0.01,
+      'assembly bridge keeps the 25 mm door cylinder force in newtons, got $doorEffort');
     var viseActuator:Null<Actuator> = null;
     for (actuator in model.actuators) if (actuator.id == "vise-cylinder") viseActuator = actuator;
     var viseEffort:Float = viseActuator == null || viseActuator.maxEffort == null ? 0.0 : viseActuator.maxEffort;
-    check(
-      Math.abs(viseEffort - 482.54863159) < 0.01,
-      'assembly bridge keeps the 32 mm vise cylinder force in newtons, got $viseEffort'
-    );
+    check(Math.abs(viseEffort - 482.54863159) < 0.01,
+      'assembly bridge keeps the 32 mm vise cylinder force in newtons, got $viseEffort');
     // The telescopic way covers' segments slide too; they follow the axes and are not counted.
     var prismatic = [for (joint in model.joints) if (joint.type == JointType.Prismatic
       && Std.string(joint.id).indexOf("/cover") < 0) Std.string(joint.id)];
     check(prismatic.length == 5, "enclosed project retains three mill axes, door and jaw: " + prismatic.join(", "));
-    check(
-      generated.cncJob != null
+    check(generated.cncJob != null
       && generated.cncJob.mission != null && generated.cncJob.mission.id == "bearing-block" && !generated.cncJob.loop,
-      "enclosed mill exports a named, finite bearing-block mission"
-    );
+      "enclosed mill exports a named, finite bearing-block mission");
     var state = new AssemblyState(definition);
     var opening = state.worldConnector("chipTray", "doorOpening");
     var datum = state.worldConnector("mill/vise/body", "datum");
@@ -6199,8 +5464,7 @@ typedef CubeRun = {
     checkPneumaticDynamics(model, doorActuator, viseActuator, Math.ceil(enclosedRate * 0.01));
     var session = new ProjectDocumentSession(null, false);
     var simulation = new ApplicationSimulation(new RobotWorld());
-    session.openGeneratedScene(
-      generated.objects,
+    session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
       generated.assemblyDefinition,
@@ -6219,8 +5483,7 @@ typedef CubeRun = {
       generated.machineMotion,
       generated.assemblyModel,
       generated.controllers,
-      generated.signals
-    );
+      generated.signals);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
       check(simulation.rebuild(session.sensors, session.scene, session), "enclosed mill builds: " + simulation.error);
@@ -6237,12 +5500,9 @@ typedef CubeRun = {
       var stock = simulation.machiningStock();
       if (stock == null) throw "Enclosed mill lost its machining stock";
       var removal = (Math.PI * (121 * 7 + 2 * 25 * 5) + (144 - (4 - Math.PI) * 12.25) * 3) / 1e9;
-      check(
-        Math.abs(stock.removed - removal) < removal * 0.02 && stock.rapidContacts == 0 && stock.collisions == 0,
-        "enclosed mill cuts the bearing block without rapid or holder contact"
-      );
-      Sys
-        .println('enclosed mill bearing block: ${simulation.activeSession().simulationTime()} s, ${stock.removed * 1e9} mm³ removed');
+      check(Math.abs(stock.removed - removal) < removal * 0.02 && stock.rapidContacts == 0 && stock.collisions == 0,
+        "enclosed mill cuts the bearing block without rapid or holder contact");
+      Sys.println('enclosed mill bearing block: ${simulation.activeSession().simulationTime()} s, ${stock.removed * 1e9} mm³ removed');
     } catch (error:Dynamic) {
       simulation.dispose();
       session.dispose();
@@ -6257,10 +5517,8 @@ typedef CubeRun = {
   static function checkSingleCabinetMotion(generated:GeneratedAssemblyScene, manifest:String):Void {
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
-    check(
-      generated.controllers != null && generated.controllers.length == 1,
-      "the enclosed mill is a single-cabinet assembly"
-    );
+    check(generated.controllers != null && generated.controllers.length == 1,
+      "the enclosed mill is a single-cabinet assembly");
     var identity = "assembly:" + definition.id;
     var relations = [for (term in model.couplings) if (term.leader == "mill/x"
       && term.follower == "mill/screwX-turn") term];
@@ -6268,37 +5526,29 @@ typedef CubeRun = {
     var relation = relations[0];
     generated.cncJob = null;
     generated.robotMotions = [
-      new RobotMotionTrack(
-        identity,
+      new RobotMotionTrack(identity,
         0,
         false,
         [{time: 0.0, position: 0.0}, {time: 0.5, position: 10.0}],
-        "mill/screwX-turn"
-      ),
-      new RobotMotionTrack(
-        identity,
+        "mill/screwX-turn"),
+      new RobotMotionTrack(identity,
         0,
         false,
         [
           {time: 0.0, position: -relation.offset / relation.ratio},
           {time: 0.5, position: (10.0 - relation.offset) / relation.ratio}
         ],
-        "mill/x"
-      )
+        "mill/x")
     ];
     var trackedSession = new ProjectDocumentSession(null, false);
     trackedSession.openGeneratedProject(generated, manifest);
     var tracked = new ApplicationSimulation(new RobotWorld());
     tracked.setBackend(ApplicationSimulation.MUJOCO);
     try {
-      check(
-        tracked.rebuild(trackedSession.sensors, trackedSession.scene, trackedSession),
-        "single-cabinet saved motion retains its robot id: " + tracked.error
-      );
-      check(
-        tracked.simulatedRobotIds().join(",") == identity,
-        "adding one cabinet preserves the assembly robot identity"
-      );
+      check(tracked.rebuild(trackedSession.sensors, trackedSession.scene, trackedSession),
+        "single-cabinet saved motion retains its robot id: " + tracked.error);
+      check(tracked.simulatedRobotIds().join(",") == identity,
+        "adding one cabinet preserves the assembly robot identity");
       var robot = tracked.world.robot(identity);
       if (robot == null) throw "Tracked single-cabinet robot is missing";
       var motor = robot.description().joints.indexOf("mill/screwX-turn");
@@ -6306,11 +5556,9 @@ typedef CubeRun = {
       if (motor < 0 || axis < 0) throw "Tracked mill has no X motor and slide";
       var start = robot.snapshot().positions.get(axis);
       for (_ in 0...100) tracked.step();
-      check(
-        Math.abs(robot.snapshot().positions.get(motor) - 10.0) < 0.01
+      check(Math.abs(robot.snapshot().positions.get(motor) - 10.0) < 0.01
         && Math.abs(robot.snapshot().positions.get(axis) - start) > 0.001,
-        "a motion track with the original assembly robot id drives its motor and coupled slide"
-      );
+        "a motion track with the original assembly robot id drives its motor and coupled slide");
     } catch (error:Dynamic) {
       tracked.dispose();
       trackedSession.dispose();
@@ -6324,33 +5572,28 @@ typedef CubeRun = {
   static function checkTendingControllers(root:String):Void {
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/machine-tending/materia.controllers.project.json");
     var generated = MateriaProjectRunner.loadProject(manifest);
-    check(
-      generated.controllers != null
+    check(generated.controllers != null
       && generated.controllers.length == 2 && generated.signals != null && generated.signals.length
       == RobotInterfaceChannels.cncOutputs().length + RobotInterfaceChannels.robotRequests().length,
-      "tending cell exports two wired controllers and all robot-interface signals"
-    );
+      "tending cell exports two wired controllers and all robot-interface signals");
     var wires = generated.signals;
     if (wires == null) throw "Tending cell lost its signal wires";
     var robotSignals = [for (wire in wires) if (wire.from.controller == "robotController") wire];
-    check(
-      robotSignals.length == RobotInterfaceChannels.robotRequests().length,
-      "the robot cabinet owns every robot request output"
-    );
+    check(robotSignals.length == RobotInterfaceChannels.robotRequests().length,
+      "the robot cabinet owns every robot request output");
     var first = robotSignals[0], output = false, published = false, now = 0.0;
     var publishedSequence = Int64.ofInt(0);
-    var bus = new CellSignals(wires, () -> now, (controller, channel) -> channel == first.name && output, (
-      controller,
+    var bus = new CellSignals(wires, () -> now, (controller, channel) -> channel == first.name && output, (controller,
       channel,
       on,
       sequence,
-      stamp
-    ) -> {if (channel == first.name) {
-      check(Int64.compare(sequence, publishedSequence) > 0, "Cell signal samples remain monotonic across Reset");
-      publishedSequence = sequence;
-      published = on;
-    }
-    });
+      stamp) -> {
+        if (channel == first.name) {
+          check(Int64.compare(sequence, publishedSequence) > 0, "Cell signal samples remain monotonic across Reset");
+          publishedSequence = sequence;
+          published = on;
+        }
+      });
     bus.feed();
     var initial = bus.input(first.to.controller, first.name);
     check(initial != null && switch initial {
@@ -6376,7 +5619,7 @@ typedef CubeRun = {
       case _:
         false;
     }
-    && published, "the wired digital output reaches the next controller tick and its sensor");
+      && published, "the wired digital output reaches the next controller tick and its sensor");
     bus.reset();
     var resetInput = bus.input(first.to.controller, first.name);
     check(resetInput != null && switch resetInput {
@@ -6390,12 +5633,10 @@ typedef CubeRun = {
     var alarmWire = [for (wire in wires) if (wire.name == alarmBit) wire];
     check(alarmWire.length == 1, "the CNC alarm code has a declared cell output");
     var alarmOutput = false;
-    var alarmBus = new CellSignals(
-      wires,
+    var alarmBus = new CellSignals(wires,
       () -> now,
       (controller, channel) -> channel == alarmBit && alarmOutput,
-      (_controller, _channel, _on, _sequence, _stamp) -> {}
-    );
+      (_controller, _channel, _on, _sequence, _stamp) -> {});
     alarmBus.feed();
     alarmOutput = true;
     var alarmSameTick = alarmBus.input(alarmWire[0].to.controller, alarmBit);
@@ -6415,26 +5656,21 @@ typedef CubeRun = {
         false;
     }, "the declared alarm-code wire publishes its digital input on the next signal image");
     var writtenController:Null<String> = null, writtenName:Null<String> = null, writtenValue = false;
-    var writerBus = new CellSignals(wires, () -> now, (_controller, _channel) -> false, (
-      _controller,
+    var writerBus = new CellSignals(wires, () -> now, (_controller, _channel) -> false, (_controller,
       _channel,
       _on,
       _sequence,
-      _stamp
-    ) -> {}, (
-      controller,
+      _stamp) -> {}, (controller,
       channel,
-      on
-    ) -> {writtenController = controller;
-    writtenName = channel;
-    writtenValue = on;
-    });
+      on) -> {
+        writtenController = controller;
+        writtenName = channel;
+        writtenValue = on;
+      });
     var writeRobotOutput = writerBus.outputFor(first.from.controller);
     writeRobotOutput(first.name, true);
-    check(
-      writtenController == first.from.controller && writtenName == first.name && writtenValue,
-      "a mission's typed output callback writes through its owning controller"
-    );
+    check(writtenController == first.from.controller && writtenName == first.name && writtenValue,
+      "a mission's typed output callback writes through its owning controller");
     var crossControllerWriteRejected = false;
     try writerBus.writeControllerSignal(first.to.controller,
       first.name, true) catch (_:Dynamic) crossControllerWriteRejected = true;
@@ -6447,10 +5683,8 @@ typedef CubeRun = {
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
-      check(
-        simulation.rebuild(session.sensors, session.scene, session),
-        "tending cell builds two runtimes: " + simulation.error
-      );
+      check(simulation.rebuild(session.sensors, session.scene, session),
+        "tending cell builds two runtimes: " + simulation.error);
       var ids = simulation.simulatedRobotIds();
       check(ids.length == 2, "tending cell has two simulated robots");
       var joints = new Map<String, String>();
@@ -6462,11 +5696,9 @@ typedef CubeRun = {
           joints.set(jointId, id);
         }
       }
-      check(
-        joints.get("mill/mill/x") == "assembly:tending-controllers:mill/cncController"
+      check(joints.get("mill/mill/x") == "assembly:tending-controllers:mill/cncController"
         && joints.get("arm/j1") == "assembly:tending-controllers:robotController",
-        "CNC and arm joints follow their wired controllers"
-      );
+        "CNC and arm joints follow their wired controllers");
       simulation.step();
       check(simulation.simulatedRobotIds().length == 2, "both robots advance one shared MuJoCo world");
       var arm = simulation.world.robot("assembly:tending-controllers:robotController");
@@ -6507,10 +5739,8 @@ typedef CubeRun = {
         for (_ in 0...100) {
           simulation.step();
           var snapshot = armRuntime.snapshot();
-          closedEmpty = snapshot.q.get(gripper.jawIndex) > jawStart + 0.01 && sensed(
-            snapshot,
-            gripper.sensor + "jaw-closed-empty"
-          ) > 0.5;
+          closedEmpty = snapshot.q.get(gripper.jawIndex) > jawStart + 0.01 && sensed(snapshot,
+            gripper.sensor + "jaw-closed-empty") > 0.5;
           closeCoilOff = switch armRuntime.channelValue(gripper.valve + "coilA") {
             case Digital(on):
               !on;
@@ -6529,10 +5759,8 @@ typedef CubeRun = {
         for (_ in 0...100) {
           simulation.step();
           var snapshot = armRuntime.snapshot();
-          reopened = snapshot.q.get(gripper.jawIndex) < jawStart + 0.001 && sensed(
-            snapshot,
-            gripper.sensor + "jaw-open"
-          ) > 0.5;
+          reopened = snapshot.q.get(gripper.jawIndex) < jawStart + 0.001 && sensed(snapshot,
+            gripper.sensor + "jaw-open") > 0.5;
           openCoilOff = switch armRuntime.channelValue(gripper.valve + "coilB") {
             case Digital(on):
               !on;
@@ -6544,12 +5772,10 @@ typedef CubeRun = {
         check(reopened, 'gripper ${gripper.name} open command returns its jaws to the reed switch');
         check(openCoilOff, 'gripper ${gripper.name} open coil de-energizes after its pulse');
       }
-      check(
-        simulation.environmentObject("project:floorMarker") != null
+      check(simulation.environmentObject("project:floorMarker") != null
         && simulation.environmentObject("project:mill/mill/base") == null
         && simulation.environmentObject("project:arm/baseFlange") == null,
-        "uncontrolled parts are environment while both machine roots remain with their robots"
-      );
+        "uncontrolled parts are environment while both machine roots remain with their robots");
       var target = simulation.world.robot("assembly:tending-controllers:" + first.to.controller);
       if (target == null) throw "Tending signal has no target runtime";
       var frames = target.snapshot().sensors;
@@ -6567,8 +5793,7 @@ typedef CubeRun = {
       var zero = [for (_ in pose) 0.0];
       var hold = new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(200000000), [for (position in pose)[position, 0.0]]);
       var outputEvent = new ProcessTimedEvent(Int64.ofInt(10000000), first.name, ProcessEventValue.Digital(true));
-      source.submit(robotkit.core.RobotCommand.ExecutionPlan(new ExecutionPlanSubmission(
-        Int64.ofInt(1801),
+      source.submit(robotkit.core.RobotCommand.ExecutionPlan(new ExecutionPlanSubmission(Int64.ofInt(1801),
         Int64.ofInt(simulation.appliedRevision),
         Int64.ofInt(0),
         RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
@@ -6583,8 +5808,7 @@ typedef CubeRun = {
         null,
         null,
         true,
-        [outputEvent]
-      )));
+        [outputEvent])));
       var fired = false;
       for (_ in 0...100) {
         simulation.step();
@@ -6620,10 +5844,9 @@ typedef CubeRun = {
       simulation.capturePresentationSnapshot();
       var beltUpdates = simulation.beltDisplayUpdates();
       var spindleChannels = new toolpathkit.motion.ToolpathChannels("mill/mill");
-      for (name in [spindleChannels.spindleDirection, spindleChannels.spindleSpeed]) check(
-        [for (channel in target.description().channels) if (channel.id == name) channel].length == 1,
-        "the mill controller owns spindle output " + name
-      );
+      for (name in [spindleChannels.spindleDirection, spindleChannels.spindleSpeed])
+        check([for (channel in target.description().channels) if (channel.id == name) channel].length == 1,
+          "the mill controller owns spindle output " + name);
       // Spindle speed is a cabinet process output, independently owned from
       // joint motion. Exercise it without inventing a full-axis hold plan.
       var spindleRuntime = runtimes[ids.indexOf(target.id())];
@@ -6634,22 +5857,16 @@ typedef CubeRun = {
       var spindleStart = target.snapshot().positions.get(spindleIndex);
       for (_ in 0...100) simulation.step();
       simulation.capturePresentationSnapshot();
-      check(
-        Math.abs(target.snapshot().positions.get(spindleIndex) - spindleStart) > 0.1,
-        "cell spindle outputs rotate its physical motor without a CNC player"
-      );
-      check(
-        simulation.beltDisplayUpdates() > beltUpdates,
-        "cell spindle belt animates on its owning controller without a CNC job"
-      );
+      check(Math.abs(target.snapshot().positions.get(spindleIndex) - spindleStart) > 0.1,
+        "cell spindle outputs rotate its physical motor without a CNC player");
+      check(simulation.beltDisplayUpdates() > beltUpdates,
+        "cell spindle belt animates on its owning controller without a CNC job");
       var spindleSpeed = Math.abs(target.snapshot().velocities.get(spindleIndex));
       check(spindleSpeed > 1.0, "the spindle is rotating before emergency stop");
       target.stop(robotkit.core.StopMode.Emergency);
       simulation.step();
-      check(
-        Math.abs(target.snapshot().velocities.get(spindleIndex)) > 0.9 * spindleSpeed,
-        "an emergency-stopped spindle coasts instead of applying full braking torque"
-      );
+      check(Math.abs(target.snapshot().velocities.get(spindleIndex)) > 0.9 * spindleSpeed,
+        "an emergency-stopped spindle coasts instead of applying full braking torque");
       Sys.println('tending controllers: ${ids.length} robots, ${[for (_ in joints.keys()) _].length} disjoint joints');
     } catch (error:Dynamic) {
       simulation.dispose();
@@ -6689,10 +5906,8 @@ typedef CubeRun = {
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
-      check(
-        simulation.rebuild(session.sensors, session.scene, session),
-        "physical-gripper fixture builds: " + simulation.error
-      );
+      check(simulation.rebuild(session.sensors, session.scene, session),
+        "physical-gripper fixture builds: " + simulation.error);
       var mission = simulation.missionPlayer();
       var blank = simulation.environmentObject("project:arm/workpiece");
       if (mission == null || blank == null) throw "Physical-gripper mission lost its player or dynamic blank";
@@ -6703,15 +5918,12 @@ typedef CubeRun = {
       for (index in 0...mission.robot.model.joints.length) if (mission.robot.model.joints[index].id
         == "arm/tool/gripper/jaw-left-slide") jawIndex = index;
       if (jawIndex < 0) throw "Physical-gripper mission has no driven jaw joint";
-      var armJointIndices = [for (index in 0...mission.robot.model.joints.length) if (StringTools.startsWith(
-        mission.robot.model.joints[index].id,
-        "arm/j"
-      )) index];
+      var armJointIndices = [for (index in 0...mission.robot.model.joints.length)
+        if (StringTools.startsWith(mission.robot.model.joints[index].id,
+        "arm/j")) index];
       if (armJointIndices.length != 6) throw "Physical-gripper fixture needs all six arm joints";
-      check(
-        blank.motion == nativekit.sim.MotionType.Dynamic,
-        "the workpiece remains a dynamic body throughout physical handling"
-      );
+      check(blank.motion == nativekit.sim.MotionType.Dynamic,
+        "the workpiece remains a dynamic body throughout physical handling");
       var workpiece = blank;
       var gripStart:Null<robotkit.spatial.Transform3> = null;
       var carryStart:Null<robotkit.spatial.Transform3> = null;
@@ -6720,11 +5932,9 @@ typedef CubeRun = {
         mission.robot.part("project:arm/tool/gripper/fingerRight").linkIndex
       ];
       var blankCorners = [for (x in [-0.03,
-        0.03]) for (y in [-0.03, 0.03]) for (z in [-0.025, 0.025]) new robotkit.spatial.Vec3(
-          x,
-          y,
-          z
-        )];
+        0.03]) for (y in [-0.03, 0.03]) for (z in [-0.025, 0.025]) new robotkit.spatial.Vec3(x,
+        y,
+        z)];
       // Bound seating while the support toes take the blank's load off the table. Start the
       // transport measurement at the stopped end of the planned pickup lift, before the arm
       // accelerates into its carry motion.
@@ -6783,20 +5993,15 @@ typedef CubeRun = {
             && mission.simulation.objectCarrier(workpiece).rawValue == 0;
           var link = mission.simulation.linkPose(mission.robotIndex, toolKinematics.link);
           var toolTip = toolKinematics.tip;
-          var world_T_link = new robotkit.spatial.Transform3(
-            robotkit.spatial.Vec3.fromArray(link.position),
-            robotkit.spatial.Quat.fromArray(link.rotation)
-          );
-          var link_T_tcp = new robotkit.spatial.Transform3(
-            new robotkit.spatial.Vec3(toolTip.x, toolTip.y, toolTip.z),
-            new robotkit.spatial.Quat(toolTip.qx, toolTip.qy, toolTip.qz, toolTip.qw)
-          );
+          var world_T_link = new robotkit.spatial.Transform3(robotkit.spatial.Vec3.fromArray(link.position),
+            robotkit.spatial.Quat.fromArray(link.rotation));
+          var link_T_tcp = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(toolTip.x, toolTip.y, toolTip.z),
+            new robotkit.spatial.Quat(toolTip.qx, toolTip.qy, toolTip.qz, toolTip.qw));
           var tcp = world_T_link.compose(link_T_tcp);
           var objectPose = mission.simulation.objectPose(workpiece);
-          var world_T_object = new robotkit.spatial.Transform3(
-            new robotkit.spatial.Vec3(objectPose.x, objectPose.y, objectPose.z),
-            new robotkit.spatial.Quat(objectPose.qx, objectPose.qy, objectPose.qz, objectPose.qw)
-          );
+          var world_T_object = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(objectPose.x, objectPose.y,
+            objectPose.z),
+            new robotkit.spatial.Quat(objectPose.qx, objectPose.qy, objectPose.qz, objectPose.qw));
           var relative = tcp.inverse().compose(world_T_object);
           if (gripStart == null) gripStart = relative;
           if (objectPose.z > freeCarryCenterZ && carryStart == null) {
@@ -6845,10 +6050,8 @@ typedef CubeRun = {
               worstSlip = Math.max(worstSlip, slip);
             }
           }
-          for (jointIndex in armJointIndices) peakArmTorque = Math.max(
-            peakArmTorque,
-            Math.abs(runtimeSnapshot.effort.get(jointIndex))
-          );
+          for (jointIndex in armJointIndices) peakArmTorque = Math.max(peakArmTorque,
+            Math.abs(runtimeSnapshot.effort.get(jointIndex)));
           var leftContactThisStep = false, rightContactThisStep = false;
           for (contact in mission.simulation.robotContacts(mission.robot.runtime)) {
             var fingerIndex = fingerLinks.indexOf(contact.linkIndex);
@@ -6873,52 +6076,36 @@ typedef CubeRun = {
           if (objectPose.z > freeCarryCenterZ
             && (!leftContactThisStep || !rightContactThisStep)) carryContactGapSteps++;
         } else if (carryActive) {
-          check(
-            carryLeftContacts > 0 && carryRightContacts > 0,
-            'each physical carry contacts both pads (left=$carryLeftContacts right=$carryRightContacts)'
-          );
-          check(
-            carryContactGapSteps == 0,
-            'both pads maintain contact throughout free carry (gap steps=$carryContactGapSteps)'
-          );
+          check(carryLeftContacts > 0 && carryRightContacts > 0,
+            'each physical carry contacts both pads (left=$carryLeftContacts right=$carryRightContacts)');
+          check(carryContactGapSteps == 0,
+            'both pads maintain contact throughout free carry (gap steps=$carryContactGapSteps)');
           check(carryMotionObserved, "the gripper slip measurement includes arm motion after the stopped pickup lift");
-          check(
-            carryPickupSeatSlip < 0.001,
-            'the blank seats on the support toes within 1 mm during pickup (${carryPickupSeatSlip * 1000} mm)'
-          );
-          check(
-            carrySlip < 0.0005,
+          check(carryPickupSeatSlip < 0.001,
+            'the blank seats on the support toes within 1 mm during pickup (${carryPickupSeatSlip * 1000} mm)');
+          check(carrySlip < 0.0005,
             'the dynamic blank slips ${carrySlip * 1000} mm relative to the TCP while both pads hold; '
             + 'translation=${carryTranslationSlip * 1000} mm rotation=${carryRotationSlip * 1000} mrad '
             + 'peakAt=${carryPeakTime}s z=${carryPeakZ}m '
             + 'contactGapSteps=$carryContactGapSteps otherContacts=${carryOtherContacts.join(",")} '
-            + 'peakArmTorque=$peakArmTorque N m'
-          );
+            + 'peakArmTorque=$peakArmTorque N m');
           carryActive = false;
           gripStart = null;
           carryStart = null;
           carryStartTool = null;
         }
       }
-      check(
-        mission.completed >= requiredSteps,
-        'physical gripper completes 50 pick/carry/place round trips (${mission.completed} steps)'
-      );
+      check(mission.completed >= requiredSteps,
+        'physical gripper completes 50 pick/carry/place round trips (${mission.completed} steps)');
       check(observedFingerContact, "the workpiece load reaches the arm through real jaw contact");
       check(remainedFreeDynamicBody, "the workpiece remains a free body instead of being kinematically attached");
-      check(
-        worstSlip < 0.0005,
-        'the dynamic blank slips ${worstSlip * 1000} mm relative to the gripper TCP over 50 round trips'
-      );
-      check(
-        worstPickupSeatSlip < 0.001,
-        'the support toes seat the blank within 1 mm during pickup (${worstPickupSeatSlip * 1000} mm worst)'
-      );
+      check(worstSlip < 0.0005,
+        'the dynamic blank slips ${worstSlip * 1000} mm relative to the gripper TCP over 50 round trips');
+      check(worstPickupSeatSlip < 0.001,
+        'the support toes seat the blank within 1 mm during pickup (${worstPickupSeatSlip * 1000} mm worst)');
       check(measuredCarryMotionObserved, "the dynamic grip was measured during actual transport");
-      check(
-        peakArmTorque > 0.01 && Math.isFinite(peakArmTorque),
-        'the arm servos produce a finite torque while carrying the dynamic blank (${peakArmTorque} N m peak)'
-      );
+      check(peakArmTorque > 0.01 && Math.isFinite(peakArmTorque),
+        'the arm servos produce a finite torque while carrying the dynamic blank (${peakArmTorque} N m peak)');
 
       // Let the next pick plan against the blank, then remove it from the target at the next
       // physics step. The real jaws should close empty and the handling skill should report failure.
@@ -6926,10 +6113,8 @@ typedef CubeRun = {
       workpiece.setPoseForNextTick(new nativekit.sim.SimPose(3.0, 3.0, 1.0));
       var missDeadline = simulation.activeSession().simulationTime() + 120;
       while (mission.failure == null && simulation.activeSession().simulationTime() < missDeadline) simulation.step();
-      check(
-        mission.failure != null && mission.failure.indexOf("did not confirm a grasp") >= 0,
-        'a blank removed during the pick is reported as a missed grasp: ${mission.failure}'
-      );
+      check(mission.failure != null && mission.failure.indexOf("did not confirm a grasp") >= 0,
+        'a blank removed during the pick is reported as a missed grasp: ${mission.failure}');
       var emptyClosed = false;
       for (frame in mission.robot.runtime.snapshot().sensors.toArray()) if (frame.sensorId
         == "arm/tool/gripper/jaw-closed-empty" && frame.values.length > 0) emptyClosed = frame.values.get(0) > 0.5;
@@ -7030,7 +6215,8 @@ typedef CubeRun = {
       || sensorConnector == null) throw "Generated tending cell lost its vise presence-sensor connector";
     var sensorPose = generatedState.worldConnector(sensorOccurrence, sensorConnector);
     if (Math.abs(generatedState.joint("mill/mill/y") - (cellState.joint("mill/mill/y")))
-      > 1e-9) throw 'Generated tending CNC project changed Y from ${cellState.joint("mill/mill/y")} to ${generatedState.joint("mill/mill/y")}';
+      > 1e-9)
+      throw 'Generated tending CNC project changed Y from ${cellState.joint("mill/mill/y")} to ${generatedState.joint("mill/mill/y")}';
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/machine-tending/materia.controllers.project.json");
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -7109,12 +6295,11 @@ typedef CubeRun = {
         var liveSensor = "missing live sensor mount";
         var sensorFrame = livePresenceFrame();
         if (sensorFrame != null) {
-          var blankLocal = materia.assembly.AssemblyFrames.transformPoint(
-            materia.assembly.AssemblyFrames.inverse(sensorFrame),
+          var blankLocal =
+            materia.assembly.AssemblyFrames.transformPoint(materia.assembly.AssemblyFrames.inverse(sensorFrame),
             pose.x,
             pose.y,
-            pose.z
-          );
+            pose.z);
           var presentation = simulation.capturePresentationSnapshot();
           var stockVisual = [for (item in presentation.environment) if (item.id == "project:mill/mill/stock") item];
           var stockImage = "missing";
@@ -7166,68 +6351,69 @@ typedef CubeRun = {
         }
         var detail = name
           == RobotInterfaceChannels.PART_PRESENT ? looseBlankImage() : name == RobotInterfaceChannels.CYCLE_COMPLETE ? {
-          var lines = (@:privateAccess player.source).split("\n");
-          var line = player.currentLine > 0
-            && player.currentLine <= lines.length ? StringTools.trim(lines[player.currentLine - 1]) : "<between lines>";
-          var progress = (@:privateAccess player.motion).progress();
-          var playerRobot = @:privateAccess player.robot;
-          var playerChannels = @:privateAccess player.channels;
-          var spindleCommand = switch playerRobot.runtime.channelValue(playerChannels.spindleSpeed) {
-            case Analog(value):
-              Std.string(value);
-            case _:
-              "<no analog command>";
-          };
-          var spindleDirection = switch playerRobot.runtime.channelValue(playerChannels.spindleDirection) {
-            case Analog(value):
-              Std.string(value);
-            case _:
-              "<no analog command>";
-          };
-          var spindleDrive = [for (drive in playerRobot.blueprint.velocityDrives) if (drive.speedChannel
-            == playerChannels
-            .spindleSpeed) 'joint=${drive.joint}, scale=${drive.radiansPerSpeedUnit}, maxRate=${drive.maxRate}, maxEffort=${drive.maxEffort}'];
-          var owner = simulation.world.robot("assembly:tending-controllers:mill/cncController");
-          var state = owner == null ? null : owner.snapshot();
-          var joints = owner == null ? [] : owner.description().joints;
-          var links = owner == null ? [] : owner.description().links;
-          var robotIds = simulation.simulatedRobotIds();
-          var watchedLinks = [for (name in [
-            "mill/mill/spindle",
-            "mill/mill/spindleMotorPulley",
-            "mill/mill/holder",
-            "mill/mill/tool"
-          ]) links.indexOf(name)];
-          var watchedContacts = [for (contact in physicalSimulation.robotContacts(machineRuntime)) if (contact.active
-            && watchedLinks.indexOf(contact.linkIndex) >= 0) {
-            var otherRobotId = contact.otherRobot >= 0
-              && contact.otherRobot < robotIds.length ? robotIds[contact.otherRobot] : "<unmapped robot>";
-            var otherRobot = simulation.world.robot(otherRobotId);
-            var otherLinks = otherRobot == null ? [] : otherRobot.description().links;
-            var otherLink = contact.otherLink >= 0
-              && contact.otherLink < otherLinks.length ? otherLinks[contact.otherLink] : 'link-${contact.otherLink}';
-            '${links[contact.linkIndex]} -> ${contact.otherKind}/$otherRobotId/$otherLink d=${contact.distance}';
+            var lines = (@:privateAccess player.source).split("\n");
+            var line = player.currentLine > 0
+              && player.currentLine <= lines.length
+              ? StringTools.trim(lines[player.currentLine - 1]) : "<between lines>";
+            var progress = (@:privateAccess player.motion).progress();
+            var playerRobot = @:privateAccess player.robot;
+            var playerChannels = @:privateAccess player.channels;
+            var spindleCommand = switch playerRobot.runtime.channelValue(playerChannels.spindleSpeed) {
+              case Analog(value):
+                Std.string(value);
+              case _:
+                "<no analog command>";
+            };
+            var spindleDirection = switch playerRobot.runtime.channelValue(playerChannels.spindleDirection) {
+              case Analog(value):
+                Std.string(value);
+              case _:
+                "<no analog command>";
+            };
+            var spindleDrive = [for (drive in playerRobot.blueprint.velocityDrives) if (drive.speedChannel
+              == playerChannels.spindleSpeed)
+              'joint=${drive.joint}, scale=${drive.radiansPerSpeedUnit}, maxRate=${drive.maxRate}, maxEffort=${drive.maxEffort}'];
+            var owner = simulation.world.robot("assembly:tending-controllers:mill/cncController");
+            var state = owner == null ? null : owner.snapshot();
+            var joints = owner == null ? [] : owner.description().joints;
+            var links = owner == null ? [] : owner.description().links;
+            var robotIds = simulation.simulatedRobotIds();
+            var watchedLinks = [for (name in [
+              "mill/mill/spindle",
+              "mill/mill/spindleMotorPulley",
+              "mill/mill/holder",
+              "mill/mill/tool"
+            ]) links.indexOf(name)];
+            var watchedContacts = [for (contact in physicalSimulation.robotContacts(machineRuntime)) if (contact.active
+              && watchedLinks.indexOf(contact.linkIndex) >= 0) {
+                var otherRobotId = contact.otherRobot >= 0
+                  && contact.otherRobot < robotIds.length ? robotIds[contact.otherRobot] : "<unmapped robot>";
+                var otherRobot = simulation.world.robot(otherRobotId);
+                var otherLinks = otherRobot == null ? [] : otherRobot.description().links;
+                var otherLink = contact.otherLink >= 0
+                  && contact.otherLink < otherLinks.length
+                  ? otherLinks[contact.otherLink] : 'link-${contact.otherLink}';
+                '${links[contact.linkIndex]} -> ${contact.otherKind}/$otherRobotId/$otherLink d=${contact.distance}';
+              }];
+            var motionState:Array<String> = [];
+            if (state != null) for (name in [
+              "mill/mill/x",
+              "mill/mill/y",
+              "mill/mill/z",
+              "mill/mill/spindle-turn",
+              "mill/mill/spindle-motor-turn"
+            ]) {
+              var joint = joints.indexOf(name);
+              if (joint >= 0) motionState.push('$name q=${state.positions.get(joint)}, '
+                + 'target=${state.setpointPositions.get(joint)}, v=${state.velocities.get(joint)}, e=${state.efforts.get(joint)}');
+            }
+            'line=${player.currentLine} "$line", progress=${progress.op}/${progress.pathDistance}, '
+              + 'passes=${player.passes}, CNC failure=${player.failure}, simulation failure=${simulation.cncFailure()}, '
+              + 'spindle-command-rpm=$spindleCommand, direction=$spindleDirection, drive=${spindleDrive.join("; ")}, '
+              + 'signals=${sensorImage()}, spindle-contacts=${watchedContacts.join("; ")}, '
+              + 'joints=${motionState.join("; ")}';
           }
-          ];
-          var motionState:Array<String> = [];
-          if (state != null) for (name in [
-            "mill/mill/x",
-            "mill/mill/y",
-            "mill/mill/z",
-            "mill/mill/spindle-turn",
-            "mill/mill/spindle-motor-turn"
-          ]) {
-            var joint = joints.indexOf(name);
-            if (joint >= 0) motionState.push('$name q=${state.positions.get(joint)}, '
-              + 'target=${state.setpointPositions.get(joint)}, v=${state.velocities.get(joint)}, e=${state.efforts.get(joint)}');
-          }
-          'line=${player.currentLine} "$line", progress=${progress.op}/${progress.pathDistance}, '
-            + 'passes=${player.passes}, CNC failure=${player.failure}, simulation failure=${simulation.cncFailure()}, '
-            + 'spindle-command-rpm=$spindleCommand, direction=$spindleDirection, drive=${spindleDrive.join("; ")}, '
-            + 'signals=${sensorImage()}, spindle-contacts=${watchedContacts.join("; ")}, '
-            + 'joints=${motionState.join("; ")}';
-        }
-        :"";
+            : "";
         throw 'Timed out waiting for $name=$expected at ${simulation.activeSession().simulationTime()} s $detail';
       }
       function request(name:String, response:String, maxTicks:Int):Void {
@@ -7243,11 +6429,9 @@ typedef CubeRun = {
       if (machineRobot == null) throw "Tending CNC controller disappeared after reaching its load position";
       var armContacts = [for (contact in physicalSimulation.robotContacts(machineRuntime)) if (contact.otherKind
         == robotkit.runtime.RobotContactOtherKind.RobotLink && contact.active) contact];
-      check(
-        armContacts.length == 0,
+      check(armContacts.length == 0,
         'the checked ready pose leaves the CNC machine physically clear at its load position; '
-        + 'contacts=${[for (contact in armContacts) "${contact.otherRobot}/${contact.otherLink} on ${contact.linkIndex}"].join("; ")}'
-      );
+        + 'contacts=${[for (contact in armContacts) "${contact.otherRobot}/${contact.otherLink} on ${contact.linkIndex}"].join("; ")}');
       simulation.step();
       request(RobotInterfaceChannels.REQUEST_DOOR_OPEN, RobotInterfaceChannels.DOOR_OPEN, 800);
       var blankObject = simulation.environmentObject("project:interface-test-blank");
@@ -7256,31 +6440,27 @@ typedef CubeRun = {
       if (presenceFrame == null) throw "The vise presence sensor has no live simulation frame";
       // Place the free physics blank at the geometry-derived vise seat. Its environmental contact
       // with the moving jaw is what should stop the clamp at the preset blank width.
-      var blankCentre = materia.assembly.AssemblyFrames.transformPoint(
-        presenceFrame,
+      var blankCentre = materia.assembly.AssemblyFrames.transformPoint(presenceFrame,
         BenchMill.STOCK_WIDTH * generated.metresPerUnit / 2,
         BenchMill.STOCK_DEPTH * generated.metresPerUnit / 2,
-        BenchMill.STOCK_HEIGHT * generated.metresPerUnit / 2
-      );
-      blankObject.setPoseForNextTick(new nativekit.sim.SimPose(
-        blankCentre.x,
+        BenchMill.STOCK_HEIGHT * generated.metresPerUnit / 2);
+      blankObject.setPoseForNextTick(new nativekit.sim.SimPose(blankCentre.x,
         blankCentre.y,
         blankCentre.z,
         presenceFrame.qx,
         presenceFrame.qy,
         presenceFrame.qz,
-        presenceFrame.qw
-      ));
+        presenceFrame.qw));
       awaitSignal(RobotInterfaceChannels.PART_PRESENT, true, 20);
       request(RobotInterfaceChannels.REQUEST_UNCLAMP, RobotInterfaceChannels.UNCLAMPED, 800);
       request(RobotInterfaceChannels.REQUEST_CLAMP, RobotInterfaceChannels.CLAMPED, 800);
-      if (!signal(RobotInterfaceChannels
-        .CLAMPED)) throw 'Vise lost its clamped switch before door close (${sensorImage()}; ${looseBlankImage()})';
+      if (!signal(RobotInterfaceChannels.CLAMPED))
+        throw 'Vise lost its clamped switch before door close (${sensorImage()}; ${looseBlankImage()})';
       request(RobotInterfaceChannels.REQUEST_DOOR_CLOSE, RobotInterfaceChannels.DOOR_CLOSED, 800);
-      if (!signal(RobotInterfaceChannels
-        .CLAMPED)) throw 'Vise lost its clamped switch during door close (${sensorImage()}; ${looseBlankImage()})';
-      if (!signal(RobotInterfaceChannels
-        .PART_PRESENT)) throw 'The seated blank left the vise before machining (${sensorImage()}; ${looseBlankImage()})';
+      if (!signal(RobotInterfaceChannels.CLAMPED))
+        throw 'Vise lost its clamped switch during door close (${sensorImage()}; ${looseBlankImage()})';
+      if (!signal(RobotInterfaceChannels.PART_PRESENT))
+        throw 'The seated blank left the vise before machining (${sensorImage()}; ${looseBlankImage()})';
       function blankPosition():Array<Float> {
         var active = simulation.activeSession();
         var body = simulation.environmentObject("project:interface-test-blank");
@@ -7301,41 +6481,29 @@ typedef CubeRun = {
         blankTravelSquared += difference * difference;
       }
       var blankTravel = Math.sqrt(blankTravelSquared);
-      check(
-        blankTravel < 0.00005,
-        'the vise holds the free blank within 0.05 mm through real CNC accelerations, moved ${blankTravel * 1000} mm'
-      );
-      check(
-        player.completedStocks.length == 1 && player.completedStocks[0].occurrence == "interface-test-blank",
-        "the presence input selects and finishes the loose blank occurrence"
-      );
+      check(blankTravel < 0.00005,
+        'the vise holds the free blank within 0.05 mm through real CNC accelerations, moved ${blankTravel * 1000} mm');
+      check(player.completedStocks.length == 1 && player.completedStocks[0].occurrence == "interface-test-blank",
+        "the presence input selects and finishes the loose blank occurrence");
       var finished = player.completedStocks[0];
       var expectedRemoval = expectedBearingBlockRemoval();
-      check(
-        Math.abs(finished.removedVolume - expectedRemoval) < expectedRemoval * 0.02,
-        'the free blank removes the bearing-block volume within 2%, got ${finished.removedVolume * 1e9} mm³'
-      );
-      check(
-        finished.targetMass > 0 && finished.massError < 0.02,
-        'the machined blank mass matches the CAD target within 2%, got ${finished.finishedMass} kg vs ${finished.targetMass} kg'
-      );
-      check(
-        finished.rapidContacts == 0 && finished.collisions == 0,
-        'the free-blank cutting path has no rapid contacts or holder collisions'
-      );
+      check(Math.abs(finished.removedVolume - expectedRemoval) < expectedRemoval * 0.02,
+        'the free blank removes the bearing-block volume within 2%, got ${finished.removedVolume * 1e9} mm³');
+      check(finished.targetMass > 0 && finished.massError < 0.02,
+        'the machined blank mass matches the CAD target within 2%, got ${finished.finishedMass} kg vs ${finished.targetMass} kg');
+      check(finished.rapidContacts == 0 && finished.collisions == 0,
+        'the free-blank cutting path has no rapid contacts or holder collisions');
       check(signal(RobotInterfaceChannels.DOOR_CLOSED), "the enclosure remains closed immediately after the CNC cycle");
-      check(
-        !signal(RobotInterfaceChannels.CNC_READY),
-        "the CNC interface stays not-ready while the spindle coasts down"
-      );
+      check(!signal(RobotInterfaceChannels.CNC_READY),
+        "the CNC interface stays not-ready while the spindle coasts down");
       var coastTicks = 0;
       while (!signal(RobotInterfaceChannels.CNC_READY) && coastTicks < 11000) {
         simulation.step();
         coastTicks++;
-        if (!signal(RobotInterfaceChannels
-          .DOOR_CLOSED)) throw "The enclosure unlocked before the spindle reached standstill";
-        if (player.interfaceAlarm != RobotInterfaceAlarm
-          .None) throw 'Robot interface alarm ${player.interfaceAlarm} while waiting for spindle coast-down';
+        if (!signal(RobotInterfaceChannels.DOOR_CLOSED))
+          throw "The enclosure unlocked before the spindle reached standstill";
+        if (player.interfaceAlarm != RobotInterfaceAlarm.None)
+          throw 'Robot interface alarm ${player.interfaceAlarm} while waiting for spindle coast-down';
       }
       if (!signal(RobotInterfaceChannels.CNC_READY)) {
         var spindleIndex = machineRobot.description().joints.indexOf("mill/mill/spindle-turn");
@@ -7345,10 +6513,8 @@ typedef CubeRun = {
       }
       request(RobotInterfaceChannels.REQUEST_DOOR_OPEN, RobotInterfaceChannels.DOOR_OPEN, 800);
       request(RobotInterfaceChannels.REQUEST_UNCLAMP, RobotInterfaceChannels.UNCLAMPED, 800);
-      check(
-        simulation.activeSession().simulationTime() < 120,
-        "the scripted load/cut/unload sequence stays within two minutes"
-      );
+      check(simulation.activeSession().simulationTime() < 120,
+        "the scripted load/cut/unload sequence stays within two minutes");
       Sys.println('tending MT9 stock: ${finished.occurrence}, ${finished.removedVolume * 1e9} mm³ removed, '
         + '${finished.finishedMass} kg / ${finished.targetMass} kg, held ${blankTravel * 1000} mm');
       Sys.println('tending robot interface: one physical CNC pass, ${coastTicks * 0.01} s spindle coast-down, '
@@ -7380,10 +6546,8 @@ typedef CubeRun = {
           case _:
             false;
         };
-        check(
-          carrier,
-          "Machining stock keeps its typed controller and gripper carrier despite its editor collision flag"
-        );
+        check(carrier,
+          "Machining stock keeps its typed controller and gripper carrier despite its editor collision flag");
       }
       checked++;
     }
@@ -7425,15 +6589,13 @@ typedef CubeRun = {
       var rotation =
         MissionPlayer.yawRotation(yaw).multiply(mission.placementRotation(at.occurrence).multiply(grasp.toolRotation));
       var pose = new motionkit.robot.ManipulatorKinematics(group, 1e-8).forward(q);
-      var desired = new motionkit.kinematics.Pose3(
-        pose.x,
+      var desired = new motionkit.kinematics.Pose3(pose.x,
         pose.y,
         pose.z,
         rotation.x,
         rotation.y,
         rotation.z,
-        rotation.w
-      );
+        rotation.w);
       var error = motionkit.path.PoseMath.angle(pose, desired);
       check(error <= 0.0002, 'Tending placement $index approach disagrees with its insertion heading by $error rad');
     }
@@ -7466,10 +6628,8 @@ typedef CubeRun = {
         editor.tick();
         Sys.sleep(0.001);
       }
-      check(
-        editor.simulationBuild == null && !editor.simulation.isActive(),
-        "Cancelled preparation installs no partial simulation"
-      );
+      check(editor.simulationBuild == null && !editor.simulation.isActive(),
+        "Cancelled preparation installs no partial simulation");
       editor.commands.execute("sim.play");
       var frames = 0, slowestFrame = 0.0;
       deadline = Sys.time() + 60.0;
@@ -7481,11 +6641,9 @@ typedef CubeRun = {
         frames++;
         Sys.sleep(0.005);
       }
-      check(
-        editor.simulationBuild == null && editor.simulation.isRunning(),
+      check(editor.simulationBuild == null && editor.simulation.isRunning(),
         "Completed preparation starts background playback: "
-        + editor.logLines.join(" | ") + "; simulation error=" + editor.simulation.error
-      );
+        + editor.logLines.join(" | ") + "; simulation error=" + editor.simulation.error);
       check(frames > 0, "The editor renders while simulation preparation is pending");
       var simulation = editor.simulation;
       deadline = Sys.time() + 15.0;
@@ -7494,10 +6652,8 @@ typedef CubeRun = {
         editor.submit(new LayoutFrame(1320.0, 900.0));
         Sys.sleep(0.005);
       }
-      check(
-        simulation.capturePresentationSnapshot().simulationTime >= 0.2 && simulation.error == null,
-        "Background playback advances and publishes complete presentation snapshots"
-      );
+      check(simulation.capturePresentationSnapshot().simulationTime >= 0.2 && simulation.error == null,
+        "Background playback advances and publishes complete presentation snapshots");
       editor.commands.execute("sim.pause");
       var paused = simulation.activeSession().simulationTime();
       Sys.sleep(0.02);
@@ -7515,8 +6671,7 @@ typedef CubeRun = {
       simulation.playbackCommands.push(function() {
         entered.release();
         gate.wait(10.0);
-      }
-      );
+      });
       simulation.playbackMutex.release();
       editor.commands.execute("sim.play");
       deadline = Sys.time() + 60.0;
@@ -7525,13 +6680,11 @@ typedef CubeRun = {
         Sys.sleep(0.001);
       }
       check(simulation.isRunning(), "Playback starts before the delayed Stop check: " + editor.logLines.join(" | "));
-      check(
-        entered.wait(5.0),
+      check(entered.wait(5.0),
         "The controlled playback delay starts: "
         + editor.logLines.join(" | ") + "; error=" + simulation.error + "; playback="
         + simulation.playbackFailure + "; active=" + @:privateAccess simulation.playbackActive + "; queued="
-        + @:privateAccess simulation.playbackCommands.length + "; time=" + simulation.activeSession().simulationTime()
-      );
+        + @:privateAccess simulation.playbackCommands.length + "; time=" + simulation.activeSession().simulationTime());
       var stopStarted = Sys.time();
       editor.commands.execute("sim.stop");
       var stopMilliseconds = (Sys.time() - stopStarted) * 1000;
@@ -7542,10 +6695,8 @@ typedef CubeRun = {
       editor.commands.execute("sim.reset");
       editor.commands.execute("sim.step");
       editor.commands.execute("sim.stop");
-      check(
-        editor.simulationStop == shutdown && editor.simulationBuild == null,
-        "Transport commands cannot replace or restart an in-flight shutdown"
-      );
+      check(editor.simulationStop == shutdown && editor.simulationBuild == null,
+        "Transport commands cannot replace or restart an in-flight shutdown");
       var stopFrames = 0, slowestStopFrame = 0.0;
       for (_ in 0...5) {
         var frameStarted = Sys.time();
@@ -7566,14 +6717,10 @@ typedef CubeRun = {
         stopFrames++;
         Sys.sleep(0.001);
       }
-      check(
-        editor.simulationStop == null && !simulation.isActive() && !simulation.isRunning(),
-        "Async Stop retires playback and native worlds: " + editor.logLines.join(" | ")
-      );
-      check(
-        editor.logLines.indexOf("Returned to design mode") >= 0,
-        "Stop returns to design after all retirement workers finish"
-      );
+      check(editor.simulationStop == null && !simulation.isActive() && !simulation.isRunning(),
+        "Async Stop retires playback and native worlds: " + editor.logLines.join(" | "));
+      check(editor.logLines.indexOf("Returned to design mode") >= 0,
+        "Stop returns to design after all retirement workers finish");
       // A second build must not overlap the process-wide planner shutdown, and app close drains retirement.
       editor.commands.execute("sim.play");
       deadline = Sys.time() + 60.0;
@@ -7614,20 +6761,17 @@ typedef CubeRun = {
     if (savedMission == null
       || savedMission.steps.length == 0) throw "The playable tending project does not save its robot mission";
     TendingMissionChecks.check(savedMission);
-    for (step in savedMission.steps) if (step.kind == "pick" || step.kind == "place") check(
-      step.yaw == null && step.toolYaw != null && Math.isFinite(step.toolYaw),
-      "each reach-certified tending grasp saves its tool roll separately from part heading"
-    );
+    for (step in savedMission.steps) if (step.kind == "pick" || step.kind == "place") check(step.yaw == null
+      && step.toolYaw != null && Math.isFinite(step.toolYaw),
+      "each reach-certified tending grasp saves its tool roll separately from part heading");
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
       var buildStarted = Sys.time();
-      check(
-        simulation.rebuild(session.sensors, session.scene, session),
-        "the playable tending cell builds: " + simulation.error
-      );
+      check(simulation.rebuild(session.sensors, session.scene, session),
+        "the playable tending cell builds: " + simulation.error);
       var buildSeconds = Sys.time() - buildStarted;
       var mission = simulation.missionPlayer(), cnc = simulation.cncPlayer();
       if (mission == null || cnc == null) throw "Playable tending project lost its mission or CNC player";
@@ -7685,15 +6829,13 @@ typedef CubeRun = {
         var blankPart = mission.assemblyParts.get("project:infeed/blank-0-0");
         var center = blankPart.center;
         var at = AssemblyFrames.transformPoint(seat, center[0], center[1], center[2]);
-        freeBlank.setPoseForNextTick(new nativekit.sim.SimPose(
-          at.x,
+        freeBlank.setPoseForNextTick(new nativekit.sim.SimPose(at.x,
           at.y,
           at.z + 0.001,
           seat.qx,
           seat.qy,
           seat.qz,
-          seat.qw
-        ));
+          seat.qw));
         for (_ in 0...100) nativeSession.step();
         var before = mission.partFrame("infeed/blank-0-0");
         cnc.robot.runtime.writeDigitalOutput(retract, false);
@@ -7702,19 +6844,14 @@ typedef CubeRun = {
         var after = mission.partFrame("infeed/blank-0-0");
         var jawTravel = cnc.robot.runtime.snapshot().q.get(drive.joint) - openJaw;
         var normal = new robotkit.spatial.Quat(after.qx,
-          after.qy, after.qz, after.qw).conjugate().rotate(new robotkit.spatial.Vec3(
-            0,
-            0,
-            1
-          ));
-        Sys
-          .println('vise contact seating: before=${[before.x,before.y,before.z,before.qx,before.qy,before.qz,before.qw]} '
+          after.qy, after.qz, after.qw).conjugate().rotate(new robotkit.spatial.Vec3(0,
+          0,
+          1));
+        Sys.println('vise contact seating: before=${[before.x,before.y,before.z,before.qx,before.qy,before.qz,before.qw]} '
           + 'after=${[after.x,after.y,after.z,after.qx,after.qy,after.qz,after.qw]} normal=${normal.toArray()}');
         check(normal.z >= 1 - 1e-6, "The real pneumatic vise keeps a seated free blank aligned for machining");
-        check(
-          jawTravel > 0.0025 && jawTravel < 0.0035,
-          'The real clamp closes onto the preset blank rather than an empty stroke ($jawTravel m)'
-        );
+        check(jawTravel > 0.0025 && jawTravel < 0.0035,
+          'The real clamp closes onto the preset blank rather than an empty stroke ($jawTravel m)');
         simulation.dispose();
         session.dispose();
         return;
@@ -7728,15 +6865,13 @@ typedef CubeRun = {
       var blankVisuals = simulation.capturePresentationSnapshot().environment;
       var blankPose = [for (entry in blankVisuals) if (entry.id == "project:infeed/blank-0-0") entry];
       if (blankPose.length != 1) throw "Tending cell could not capture its initial blank pose";
-      var originalBlank = new nativekit.sim.SimPose(
-        blankPose[0].position[0],
+      var originalBlank = new nativekit.sim.SimPose(blankPose[0].position[0],
         blankPose[0].position[1],
         blankPose[0].position[2],
         blankPose[0].rotation[0],
         blankPose[0].rotation[1],
         blankPose[0].rotation[2],
-        blankPose[0].rotation[3]
-      );
+        blankPose[0].rotation[3]);
       if (scope == TendingCheck.Route || scope == TendingCheck.RealtimeRoute) {
         var realtime = scope == TendingCheck.RealtimeRoute;
         if (realtime) simulation.start();
@@ -7789,14 +6924,12 @@ typedef CubeRun = {
           case _:
             false;
         };
-        check(
-          mission.stepIndex > clampConfirmed && mission.failure == null && doorOpen && clamped,
+        check(mission.stepIndex > clampConfirmed && mission.failure == null && doorOpen && clamped,
           'the robot stages outside, enters after confirmed opening, seats the blank and confirms physical clamping '
           + '(failure=${mission.failure}, step=${mission.stepIndex}/$clampCommand, ticks=$routeTicks/$routeTickBudget, '
           + 'time=${simulation.activeSession().simulationTime()} s, '
           + 'doorOpen=$doorOpen, cncAlarm=${cnc.interfaceAlarm}, cncFailure=${cnc.failure}, '
-          + 'runner=${mission.runner.status()})'
-        );
+          + 'runner=${mission.runner.status()})');
         check(checkedPayloadCarrier, "The startup route checks its confirmed payload carrier before placement");
         var cycleCommand = -1;
         for (index in clampConfirmed...mission.mission.steps.length) {
@@ -7817,46 +6950,35 @@ typedef CubeRun = {
         }
         var doorClosed = signals != null && switch signals.input("robotController",
           RobotInterfaceChannels.DOOR_CLOSED) {
-          case Digital(value):
-            value;
-          case _:
-            false;
-        };
-        check(
-          mission.stepIndex == cycleCommand && mission.failure == null
+            case Digital(value):
+              value;
+            case _:
+              false;
+          };
+        check(mission.stepIndex == cycleCommand && mission.failure == null
           && doorClosed && simulation.heldObjectIds().length == 0 && cnc.completedStocks.length == 0,
-          "The startup route reaches machining readiness with the door closed and the gripper empty"
-        );
+          "The startup route reaches machining readiness with the door closed and the gripper empty");
         var placed = mission.partFrame("infeed/blank-0-0");
         var stockAxis = new robotkit.spatial.Quat(placed.qx,
-          placed.qy, placed.qz, placed.qw).conjugate().rotate(new robotkit.spatial.Vec3(
-            0,
-            0,
-            1
-          ));
-        check(
-          stockAxis.z >= 1 - 1e-6,
-          'The robot seats and clamps its blank within the machining alignment bound (${stockAxis.toArray()})'
-        );
-        Sys
-          .println('tending startup route: blank seated and clamped at ${simulation.activeSession().simulationTime()} s');
+          placed.qy, placed.qz, placed.qw).conjugate().rotate(new robotkit.spatial.Vec3(0,
+          0,
+          1));
+        check(stockAxis.z >= 1 - 1e-6,
+          'The robot seats and clamps its blank within the machining alignment bound (${stockAxis.toArray()})');
+        Sys.println('tending startup route: blank seated and clamped at ${simulation.activeSession().simulationTime()} s');
         simulation.dispose();
         session.dispose();
         return;
       }
       blank.setPoseForNextTick(new nativekit.sim.SimPose(3.0, 3.0, 3.0));
-      check(
-        simulation.emergencyStopRobot(mission.robotId()),
-        "the tending cell accepts a targeted emergency stop for its robot"
-      );
+      check(simulation.emergencyStopRobot(mission.robotId()),
+        "the tending cell accepts a targeted emergency stop for its robot");
       for (_ in 0...5) {
         if (mission.failure != null) break;
         simulation.step();
       }
-      check(
-        mission.failure != null && mission.alarmCode == MissionAlarmCode.EmergencyStop,
-        "an emergency stop fails the active mission with the stable emergency alarm code"
-      );
+      check(mission.failure != null && mission.alarmCode == MissionAlarmCode.EmergencyStop,
+        "an emergency stop fails the active mission with the stable emergency alarm code");
       var completedBeforeRecovery = mission.completed;
       check(simulation.retryMission(),
         "after the stop is acknowledged, the mission can request safety reset and retry");
@@ -7864,19 +6986,15 @@ typedef CubeRun = {
         if (mission.failure == null) break;
         simulation.step();
       }
-      check(
-        mission.failure == null && mission.completed == completedBeforeRecovery,
-        "emergency-stop recovery resumes the failed mission step and preserves its completed-step count"
-      );
+      check(mission.failure == null && mission.completed == completedBeforeRecovery,
+        "emergency-stop recovery resumes the failed mission step and preserves its completed-step count");
       for (_ in 0...600) {
         if (mission.failure != null) break;
         simulation.step();
       }
-      check(
-        mission.failure != null
+      check(mission.failure != null
         && mission.alarmCode == MissionAlarmCode.EmptyInfeed && mission.completed == completedBeforeRecovery,
-        "an empty infeed pocket stops before grasp with the stable empty-infeed alarm"
-      );
+        "an empty infeed pocket stops before grasp with the stable empty-infeed alarm");
       blank.setPoseForNextTick(originalBlank);
       check(simulation.retryMission(), "restocking the empty pocket makes its failed presence wait recoverable");
       // Restocking reaches physics at the next step; the presence adapter samples
@@ -7885,13 +7003,11 @@ typedef CubeRun = {
       var infeedPresence = "missing";
       for (frame in mission.robot.runtime.snapshot().sensors.toArray()) if (frame.sensorId == "infeed/slot-0-0-present"
         && frame.values.length > 0) infeedPresence = Std.string(frame.values.get(0));
-      check(
-        mission.failure == null && mission.completed > completedBeforeRecovery,
+      check(mission.failure == null && mission.completed > completedBeforeRecovery,
         'restocking clears the fault and resumes at the infeed-presence check '
         + '(failure=${mission.failure}, alarm=${mission.alarmCode}, completed=${mission.completed}, '
         + 'before=$completedBeforeRecovery, step=${mission.stepIndex}, presence=$infeedPresence, '
-        + 'runner=${mission.runner.status()})'
-      );
+        + 'runner=${mission.runner.status()})');
       var firstPick = -1;
       for (index in 0...mission.mission.steps.length) {
         var step = mission.mission.steps[index];
@@ -7909,12 +7025,10 @@ typedef CubeRun = {
         simulation.step();
         approachTicks++;
       }
-      check(
-        mission.stepIndex == firstPick && mission.failure == null,
+      check(mission.stepIndex == firstPick && mission.failure == null,
         'the mission confirms infeed presence and reaches its first pick after empty-slot recovery '
         + '(failure=${mission.failure}, step=${mission.stepIndex}, completed=${mission.completed}, '
-        + 'ticks=$approachTicks/$approachLimit, runner=${mission.runner.status()})'
-      );
+        + 'ticks=$approachTicks/$approachLimit, runner=${mission.runner.status()})');
       var firstPickStep = mission.mission.steps[firstPick];
       var originalPickTimeout = firstPickStep.timeoutSeconds;
       var retryLimit = originalPickTimeout == null ? 2000 : Std.int(originalPickTimeout / simulation.timestep) + 1;
@@ -7930,26 +7044,20 @@ typedef CubeRun = {
             throw "The first gripper coil is not a digital output";
         };
       }
-      check(
-        closeRequested && mission.stepIndex == firstPick && mission.failure == null,
+      check(closeRequested && mission.stepIndex == firstPick && mission.failure == null,
         'the missing-grasp injection waits for the real close command after planning '
-        + '(failure=${mission.failure}, ticks=$closeTicks/$retryLimit)'
-      );
+        + '(failure=${mission.failure}, ticks=$closeTicks/$retryLimit)');
       blank.setPoseForNextTick(new nativekit.sim.SimPose(3.0, 3.0, 3.0));
       for (_ in 0...retryLimit) {
         if (mission.failure != null) break;
         simulation.step();
       }
-      check(
-        mission.failure != null && mission.alarmCode == MissionAlarmCode.MissedGrasp,
+      check(mission.failure != null && mission.alarmCode == MissionAlarmCode.MissedGrasp,
         'a blank lost at physical closure faults the pick with the stable missed-grasp alarm '
-        + '(failure=${mission.failure}, alarm=${mission.alarmCode})'
-      );
+        + '(failure=${mission.failure}, alarm=${mission.alarmCode})');
       blank.setPoseForNextTick(originalBlank);
-      check(
-        simulation.retryMission(),
-        "restoring the missing workpiece makes the failed pick recoverable without clearing other controllers"
-      );
+      check(simulation.retryMission(),
+        "restoring the missing workpiece makes the failed pick recoverable without clearing other controllers");
       var retryTicks = 0, retryOpened = false;
       while ((mission.failure != null || mission.stepIndex <= firstPick) && retryTicks < retryLimit) {
         simulation.step();
@@ -7958,27 +7066,22 @@ typedef CubeRun = {
           == "arm/tool/gripperA/jaw-open" && frame.values.length > 0 && frame.values.get(0) >= 0.5) retryOpened = true;
         if (mission.failure != null && !mission.recoveryPending) break;
       }
-      check(
-        mission.failure == null && mission.stepIndex > firstPick,
+      check(mission.failure == null && mission.stepIndex > firstPick,
         'the restored blank is physically grasped after retrying the failed pick '
         + '(failure=${mission.failure}, step=${mission.stepIndex}, completed=${mission.completed}, '
-        + 'ticks=$retryTicks/$retryLimit, runner=${mission.runner.status()})'
-      );
+        + 'ticks=$retryTicks/$retryLimit, runner=${mission.runner.status()})');
       check(retryOpened, "Retry opens the empty latched gripper before its new physical grasp");
-      Sys
-        .println('tending recovery: emergency stop, empty infeed and missed grasp passed at ${simulation.activeSession().simulationTime()} s');
+      Sys.println('tending recovery: emergency stop, empty infeed and missed grasp passed at ${simulation.activeSession().simulationTime()} s');
       var carriedVisuals = simulation.capturePresentationSnapshot().environment;
       var carriedPose = [for (entry in carriedVisuals) if (entry.id == "project:infeed/blank-0-0") entry];
       if (carriedPose.length != 1) throw "The first blank disappeared before the part-drop fault check";
-      var beforeDrop = new nativekit.sim.SimPose(
-        carriedPose[0].position[0],
+      var beforeDrop = new nativekit.sim.SimPose(carriedPose[0].position[0],
         carriedPose[0].position[1],
         carriedPose[0].position[2],
         carriedPose[0].rotation[0],
         carriedPose[0].rotation[1],
         carriedPose[0].rotation[2],
-        carriedPose[0].rotation[3]
-      );
+        carriedPose[0].rotation[3]);
       var gripperOccurrence = "arm/" + DualArmGripperTool.GRIPPER_A_BODY;
       var gripperPart = mission.robot.part("project:" + gripperOccurrence);
       var gripperFrame = mission.robot.toolFrames.get(gripperOccurrence);
@@ -7988,54 +7091,40 @@ typedef CubeRun = {
       function gripperTcpPose():robotkit.spatial.Transform3 {
         var link = recoveredPhysics.linkPose(gripperPart.robotIndex, gripperPart.linkIndex);
         return robotkit.spatial.Transform3.fromArrays(link.position,
-          link.rotation).compose(robotkit.spatial.Transform3.fromArrays(
-            gripperFrame.position,
-            gripperFrame.rotation
-          ));
+          link.rotation).compose(robotkit.spatial.Transform3.fromArrays(gripperFrame.position,
+          gripperFrame.rotation));
       }
-      var blankBeforeDrop = robotkit.spatial.Transform3.fromArrays(
-        [beforeDrop.x, beforeDrop.y, beforeDrop.z],
-        [beforeDrop.qx, beforeDrop.qy, beforeDrop.qz, beforeDrop.qw]
-      );
+      var blankBeforeDrop = robotkit.spatial.Transform3.fromArrays([beforeDrop.x, beforeDrop.y, beforeDrop.z],
+        [beforeDrop.qx, beforeDrop.qy, beforeDrop.qz, beforeDrop.qw]);
       var gripperToBlank = gripperTcpPose().inverse().compose(blankBeforeDrop);
       mission.robot.runtime.writeDigitalOutput(DualArmGripperTool.TOOL_CHANNEL_A, false);
       for (_ in 0...150) {
         if (mission.failure != null) break;
         simulation.step();
       }
-      check(
-        mission.failure != null && mission.alarmCode == MissionAlarmCode.PartDropped,
-        "a physical jaw opening while carrying latches the stable part-dropped alarm"
-      );
-      check(
-        simulation.heldObjectIds().indexOf("project:infeed/blank-0-0") < 0,
-        "open jaws do not report the dropped blank as physically held"
-      );
-      check(
-        Std.string(mission.runner.status()) != "Running",
-        "a mission fault cancels the active arm plan instead of leaving motion running"
-      );
+      check(mission.failure != null && mission.alarmCode == MissionAlarmCode.PartDropped,
+        "a physical jaw opening while carrying latches the stable part-dropped alarm");
+      check(simulation.heldObjectIds().indexOf("project:infeed/blank-0-0") < 0,
+        "open jaws do not report the dropped blank as physically held");
+      check(Std.string(mission.runner.status()) != "Running",
+        "a mission fault cancels the active arm plan instead of leaving motion running");
       var stopTicks = 0;
       while (mission.robot.runtime.snapshot().safety != RobotKitRuntimeConstants.RK_SAFETY_READY && stopTicks < 1000) {
         simulation.step();
         stopTicks++;
       }
-      check(
-        mission.robot.runtime.snapshot().safety == RobotKitRuntimeConstants.RK_SAFETY_READY,
-        'the arm completes its controlled stop before the operator closes the gripper (ticks=$stopTicks)'
-      );
+      check(mission.robot.runtime.snapshot().safety == RobotKitRuntimeConstants.RK_SAFETY_READY,
+        'the arm completes its controlled stop before the operator closes the gripper (ticks=$stopTicks)');
       // A stopped arm has moved during its controlled stop. Reseat the operator-
       // recovered blank at the current TCP using its measured grasp transform.
       var restoredBlank = gripperTcpPose().compose(gripperToBlank);
-      blank.setPoseForNextTick(new nativekit.sim.SimPose(
-        restoredBlank.translation.x,
+      blank.setPoseForNextTick(new nativekit.sim.SimPose(restoredBlank.translation.x,
         restoredBlank.translation.y,
         restoredBlank.translation.z,
         restoredBlank.rotation.x,
         restoredBlank.rotation.y,
         restoredBlank.rotation.z,
-        restoredBlank.rotation.w
-      ));
+        restoredBlank.rotation.w));
       mission.robot.runtime.writeDigitalOutput(DualArmGripperTool.TOOL_CHANNEL_A, true);
       var gripRestored = false;
       var settledGripSeconds = 0.0;
@@ -8050,15 +7139,13 @@ typedef CubeRun = {
       for (_ in 0...150) {
         // The operator supports the recovered blank while closing the jaws.
         // Entering the width switch's band alone does not establish a grasp.
-        if (settledGripSeconds == 0.0) blank.setPoseForNextTick(new nativekit.sim.SimPose(
-          restoredBlank.translation.x,
+        if (settledGripSeconds == 0.0) blank.setPoseForNextTick(new nativekit.sim.SimPose(restoredBlank.translation.x,
           restoredBlank.translation.y,
           restoredBlank.translation.z,
           restoredBlank.rotation.x,
           restoredBlank.rotation.y,
           restoredBlank.rotation.z,
-          restoredBlank.rotation.w
-        ));
+          restoredBlank.rotation.w));
         simulation.step();
         var recoverySnapshot = mission.robot.runtime.snapshot();
         var widthConfirmed = false;
@@ -8077,19 +7164,15 @@ typedef CubeRun = {
         if (gripRestored) break;
       }
       check(gripRestored, "the recovered blank is supported by both settled physical jaws after operator support ends");
-      check(
-        simulation.heldObjectIds().indexOf("project:infeed/blank-0-0") >= 0,
-        "both jaw contacts report the recovered dynamic blank as physically held"
-      );
+      check(simulation.heldObjectIds().indexOf("project:infeed/blank-0-0") >= 0,
+        "both jaw contacts report the recovered dynamic blank as physically held");
       check(simulation.retryMission(), "the recovered jaw and blank allow the failed carry to resume");
       for (_ in 0...8) {
         simulation.step();
         if (mission.failure == null) break;
       }
-      check(
-        mission.failure == null && mission.stepIndex > firstPick,
-        "part-drop recovery preserves the held part and resumes the interrupted carry step"
-      );
+      check(mission.failure == null && mission.stepIndex > firstPick,
+        "part-drop recovery preserves the held part and resumes the interrupted carry step");
       Sys.println('tending recovery: dropped-part regrasp passed at ${simulation.activeSession().simulationTime()} s');
       function cellSignal(name:String):Bool {
         var bus = simulation.cellSignals;
@@ -8125,12 +7208,10 @@ typedef CubeRun = {
         simulation.step();
         doorApproachTicks++;
       }
-      check(
-        mission.stepIndex == doorCommand && mission.failure == null,
+      check(mission.stepIndex == doorCommand && mission.failure == null,
         'the first door-open command is ready for a blocked-switch fault '
         + '(failure=${mission.failure}, step=${mission.stepIndex}/$doorCommand, completed=${mission.completed}, '
-        + 'ticks=$doorApproachTicks/$routeTickBudget, runner=${mission.runner.status()})'
-      );
+        + 'ticks=$doorApproachTicks/$routeTickBudget, runner=${mission.runner.status()})');
       var cncRobotIndex = -1;
       var robotIds = simulation.simulatedRobotIds();
       for (index in 0...robotIds.length) if (StringTools.endsWith(robotIds[index],
@@ -8151,42 +7232,32 @@ typedef CubeRun = {
       jammedSession.stop();
       // A fixed stop sits 0.2 mm beyond the closed door's right edge. The powered
       // cylinder must meet real contact and fail to reach the open limit switch.
-      var doorStop = jammedSession.createObject(
-        nativekit.sim.MotionType.Static,
+      var doorStop = jammedSession.createObject(nativekit.sim.MotionType.Static,
         nativekit.sim.SimShape.box(stopHalf[0], stopHalf[1], stopHalf[2]),
-        new nativekit.sim.SimPose(
-          stopCenter[0],
-          stopCenter[1],
-          stopCenter[2],
-          doorFrame.rotation[0],
-          doorFrame.rotation[1],
-          doorFrame.rotation[2],
-          doorFrame.rotation[3]
-        )
-      );
+        new nativekit.sim.SimPose(stopCenter[0],
+        stopCenter[1],
+        stopCenter[2],
+        doorFrame.rotation[0],
+        doorFrame.rotation[1],
+        doorFrame.rotation[2],
+        doorFrame.rotation[3]));
       for (_ in 0...800) {
         if (mission.failure != null) break;
         simulation.step();
       }
-      check(
-        mission.failure != null && mission.alarmCode == MissionAlarmCode.DoorJam,
-        "a door that cannot reach its physical switch raises the stable door-jam alarm"
-      );
+      check(mission.failure != null && mission.alarmCode == MissionAlarmCode.DoorJam,
+        "a door that cannot reach its physical switch raises the stable door-jam alarm");
       jammedSession.stop();
       doorStop.dispose();
       var beforeDoorRetry = mission.completed;
       check(simulation.retryMission(), "removing the door jam makes its timed-out request recoverable");
       simulation.step();
       simulation.step();
-      check(
-        cncRequest(RobotInterfaceChannels.FAULT_RESET),
-        "the CNC receives one complete sampled image with the mission fault-reset pulse high"
-      );
+      check(cncRequest(RobotInterfaceChannels.FAULT_RESET),
+        "the CNC receives one complete sampled image with the mission fault-reset pulse high");
       simulation.step();
-      check(
-        !cncRequest(RobotInterfaceChannels.FAULT_RESET),
-        "the mission lowers fault reset after that controller image, independent of render frames"
-      );
+      check(!cncRequest(RobotInterfaceChannels.FAULT_RESET),
+        "the mission lowers fault reset after that controller image, independent of render frames");
       var doorRetryTicks = 0;
       while ((mission.failure != null || mission.stepIndex <= doorWait) && doorRetryTicks < 1000) {
         simulation.step();
@@ -8214,8 +7285,7 @@ typedef CubeRun = {
         }
         doorContacts.push('$other (${contact.distance * 1000} mm)');
       }
-      check(
-        mission.failure == null && mission.stepIndex > doorWait
+      check(mission.failure == null && mission.stepIndex > doorWait
         && mission.completed > beforeDoorRetry && cellSignal(RobotInterfaceChannels.DOOR_OPEN),
         'door-jam recovery resets the PLC, opens the door and resumes its failed wait '
         + '(failure=${mission.failure}, alarm=${mission.alarmCode}, step=${mission.stepIndex}/$doorWait, '
@@ -8223,12 +7293,10 @@ typedef CubeRun = {
         + 'request=${cncRequest(RobotInterfaceChannels.REQUEST_DOOR_OPEN)}, '
         + 'faultReset=${cncRequest(RobotInterfaceChannels.FAULT_RESET)}, cncAlarm=${cnc.interfaceAlarm}, '
         + 'door=${cnc.robot.robot.snapshot().positions.get(doorJoint)}, '
-        + 'doorContacts=${doorContacts.join("; ")}, ' + 'runner=${mission.runner.status()}, ticks=$doorRetryTicks/1000)'
-      );
-      check(
-        cellSignal(RobotInterfaceChannels.DOOR_OPEN) && mission.failure == null,
-        "the first physical door request reaches its open switch before injected cycle interlock"
-      );
+        + 'doorContacts=${doorContacts.join("; ")}, '
+        + 'runner=${mission.runner.status()}, ticks=$doorRetryTicks/1000)');
+      check(cellSignal(RobotInterfaceChannels.DOOR_OPEN) && mission.failure == null,
+        "the first physical door request reaches its open switch before injected cycle interlock");
       // Request a cycle with the door open. This exercises the CNC alarm-code outputs and
       // robot-side classification through the same one-tick cell wiring as a physical PLC.
       mission.robot.runtime.writeDigitalOutput(RobotInterfaceChannels.CYCLE_START, true);
@@ -8238,22 +7306,17 @@ typedef CubeRun = {
         if (mission.failure != null) break;
         simulation.step();
       }
-      check(
-        mission.failure != null && mission.alarmCode == MissionAlarmCode.CncAlarm,
-        "a physical cycle interlock arrives as a coded CNC alarm at the robot mission"
-      );
+      check(mission.failure != null && mission.alarmCode == MissionAlarmCode.CncAlarm,
+        "a physical cycle interlock arrives as a coded CNC alarm at the robot mission");
       var beforeCycleRetry = mission.completed;
       check(simulation.retryMission(), "clearing the invalid cycle request makes the failed step recoverable");
       for (_ in 0...20) {
         simulation.step();
         if (mission.failure == null) break;
       }
-      check(
-        mission.failure == null && mission.completed == beforeCycleRetry,
-        "cycle-interlock recovery clears the PLC alarm and resumes the same mission step"
-      );
-      Sys
-        .println('tending recovery: physical door jam and CNC interlock passed at ${simulation.activeSession().simulationTime()} s');
+      check(mission.failure == null && mission.completed == beforeCycleRetry,
+        "cycle-interlock recovery clears the PLC alarm and resumes the same mission step");
+      Sys.println('tending recovery: physical door jam and CNC interlock passed at ${simulation.activeSession().simulationTime()} s');
 
       var clampCommand = -1, clampWait = -1;
       for (index in 0...mission.mission.steps.length) {
@@ -8287,41 +7350,33 @@ typedef CubeRun = {
           + 'authored=${[authored.x, authored.y, authored.z]}, goal=${goal.toArray()}, tcp=${tcp.toArray()}, '
           + 'graspRotation=$rotationImage, ' + 'q=${mission.robot.runtime.snapshot().q.toArray()}';
       }
-      check(
-        mission.stepIndex == clampCommand && mission.failure == null,
+      check(mission.stepIndex == clampCommand && mission.failure == null,
         'the physical blank reaches the first seated-clamp command '
         + '(failure=${mission.failure}, alarm=${mission.alarmCode}, step=${mission.stepIndex}/$clampCommand, '
         + 'completed=${mission.completed}, cncAlarm=${cnc.interfaceAlarm}, '
         + 'doorOpen=${cellSignal(RobotInterfaceChannels.DOOR_OPEN)}, '
         + 'doorClosed=${cellSignal(RobotInterfaceChannels.DOOR_CLOSED)}, '
         + 'requestCycle=${cncRequest(RobotInterfaceChannels.CYCLE_START)}, '
-        + 'runner=${mission.runner.status()}, ticks=$clampTicks/$routeTickBudget, $placementDiagnostic)'
-      );
-      check(
-        cellSignal(RobotInterfaceChannels.PART_PRESENT),
-        "the placed blank reaches the live vise's physical presence volume before fault removal"
-      );
+        + 'runner=${mission.runner.status()}, ticks=$clampTicks/$routeTickBudget, $placementDiagnostic)');
+      check(cellSignal(RobotInterfaceChannels.PART_PRESENT),
+        "the placed blank reaches the live vise's physical presence volume before fault removal");
       var seatedImages = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id
         == "project:infeed/blank-0-0") entry];
       if (seatedImages.length != 1) throw "The first blank has no physical vise pose for clamp recovery";
-      var seatedPose = new nativekit.sim.SimPose(
-        seatedImages[0].position[0],
+      var seatedPose = new nativekit.sim.SimPose(seatedImages[0].position[0],
         seatedImages[0].position[1],
         seatedImages[0].position[2],
         seatedImages[0].rotation[0],
         seatedImages[0].rotation[1],
         seatedImages[0].rotation[2],
-        seatedImages[0].rotation[3]
-      );
+        seatedImages[0].rotation[3]);
       blank.setPoseForNextTick(new nativekit.sim.SimPose(3.0, 3.0, 3.0));
       for (_ in 0...30) {
         if (mission.failure != null) break;
         simulation.step();
       }
-      check(
-        mission.failure != null && mission.alarmCode == MissionAlarmCode.ClampWithoutPart,
-        "a physical clamp request without a sensed blank raises the stable clamp alarm"
-      );
+      check(mission.failure != null && mission.alarmCode == MissionAlarmCode.ClampWithoutPart,
+        "a physical clamp request without a sensed blank raises the stable clamp alarm");
       blank.setPoseForNextTick(seatedPose);
       var beforeClampRetry = mission.completed;
       check(simulation.retryMission(), "reseating the missing blank makes the clamp alarm recoverable");
@@ -8334,8 +7389,7 @@ typedef CubeRun = {
       var seatPlace = mission.mission.steps[clampCommand - 1].at;
       if (seatPlace == null) throw "Clamp recovery has no preceding placement station";
       var retryVise = mission.liveConnectorFrame(seatPlace);
-      check(
-        mission.failure == null && mission.stepIndex > clampWait && mission.completed > beforeClampRetry,
+      check(mission.failure == null && mission.stepIndex > clampWait && mission.completed > beforeClampRetry,
         'clamp-alarm recovery reseats the same blank, clamps it and resumes the mission '
         + '(failure=${mission.failure}, alarm=${mission.alarmCode}, step=${mission.stepIndex}/$clampWait, '
         + 'completed=${mission.completed}/$beforeClampRetry, present=${cellSignal(RobotInterfaceChannels.PART_PRESENT)}, '
@@ -8343,8 +7397,7 @@ typedef CubeRun = {
         + 'request=${cncRequest(RobotInterfaceChannels.REQUEST_CLAMP)}, cncAlarm=${cnc.interfaceAlarm}, '
         + 'q=${cnc.robot.runtime.snapshot().q.toArray()}, ticks=$clampRetryTicks/500, '
         + 'blank=${[retrySeat.x,retrySeat.y,retrySeat.z,retrySeat.qx,retrySeat.qy,retrySeat.qz,retrySeat.qw]}, '
-        + 'seat=${[retryVise.x,retryVise.y,retryVise.z]}, original=${[seatedPose.x,seatedPose.y,seatedPose.z]})'
-      );
+        + 'seat=${[retryVise.x,retryVise.y,retryVise.z]}, original=${[seatedPose.x,seatedPose.y,seatedPose.z]})');
       // Start at the first seated-and-clamped blank; exclude earlier recovery fault injections.
       Sys.println('tending recovery: missing-part clamp passed at ${simulation.activeSession().simulationTime()} s');
       var productionStart = simulation.activeSession().simulationTime();
@@ -8353,10 +7406,8 @@ typedef CubeRun = {
       var fourthOutfeedTime = 0.0;
       function sensedOutfeeds():Int {
         var count = 0;
-        for (frame in mission.robot.runtime.snapshot().sensors.toArray()) if (StringTools.startsWith(
-          frame.sensorId,
-          "outfeed/slot-"
-        ) && frame.values.length > 0 && frame.values.get(0) >= 0.5) count++;
+        for (frame in mission.robot.runtime.snapshot().sensors.toArray()) if (StringTools.startsWith(frame.sensorId,
+          "outfeed/slot-") && frame.values.length > 0 && frame.values.get(0) >= 0.5) count++;
         return count;
       }
       // MT14 C1: at every cycle start the blank sits on the vise seat within 0.1 mm / 2 mrad, and both
@@ -8372,10 +7423,9 @@ typedef CubeRun = {
         var nearest = "", offset = Math.POSITIVE_INFINITY;
         for (name in blankNames) {
           var frame = mission.partFrame(name);
-          var distance = Math.sqrt(Math.pow(frame.x - seat.x, 2) + Math.pow(frame.y - seat.y, 2) + Math.pow(
-            frame.z - seat.z,
-            2
-          ));
+          var distance = Math.sqrt(Math.pow(frame.x - seat.x, 2) + Math.pow(frame.y - seat.y,
+            2) + Math.pow(frame.z - seat.z,
+            2));
           if (distance < offset) {
             offset = distance;
             nearest = name;
@@ -8393,14 +7443,10 @@ typedef CubeRun = {
         var opposed = moving.length > 0 && [for (contact in touching) if (contact.linkIndex != movingJaw
           && Math.abs(contact.normal.dot(moving[0].normal)) > 0.9) contact].length > 0;
         seatChecks++;
-        check(
-          offset <= 1e-4 && tilt <= 2e-3,
-          'cycle start $seatChecks: $nearest sits on the vise seat within 0.1 mm / 2 mrad (${offset * 1000} mm, ${tilt * 1000} mrad)'
-        );
-        check(
-          moving.length > 0 && opposed,
-          'cycle start $seatChecks: both vise jaws touch $nearest (${moving.length} moving-jaw contacts, opposed=$opposed)'
-        );
+        check(offset <= 1e-4 && tilt <= 2e-3,
+          'cycle start $seatChecks: $nearest sits on the vise seat within 0.1 mm / 2 mrad (${offset * 1000} mm, ${tilt * 1000} mrad)');
+        check(moving.length > 0 && opposed,
+          'cycle start $seatChecks: both vise jaws touch $nearest (${moving.length} moving-jaw contacts, opposed=$opposed)');
         Sys.println('tending seat at cycle start $seatChecks: $nearest ${offset * 1000} mm, ${tilt * 1000} mrad, '
           + '${moving.length} moving-jaw / ${touching.length} vise contacts');
       }
@@ -8417,9 +7463,10 @@ typedef CubeRun = {
         var timeout = step.timeoutSeconds;
         var condition = step.waitFor;
         productionDeadline += timeout != null ? timeout : condition != null ? condition.timeout : 1.0;
-      } while (!mission.finished && simulation.activeSession().simulationTime() < productionDeadline) {
-        try simulation
-          .step() catch (error:Dynamic) throw 'Tending production step ${mission.stepIndex}/${mission.mission.steps.length}: $error';
+      }
+      while (!mission.finished && simulation.activeSession().simulationTime() < productionDeadline) {
+        try simulation.step() catch (error:Dynamic)
+          throw 'Tending production step ${mission.stepIndex}/${mission.mission.steps.length}: $error';
         var heldNow = simulation.heldObjectIds().length;
         if (heldNow > maxSimultaneousHeld) maxSimultaneousHeld = heldNow;
         var signalBus = simulation.cellSignals;
@@ -8463,27 +7510,19 @@ typedef CubeRun = {
         wasCycleActive = cycleActive;
         if (cycleActive) ticks++;
         if (cycleActive && spindleRunning) spindleTicks++;
-        if (cnc.interfaceAlarm != RobotInterfaceAlarm
-          .None) throw 'Tending CNC interface alarm ${cnc.interfaceAlarm} after ${simulation.activeSession().simulationTime()} s';
+        if (cnc.interfaceAlarm != RobotInterfaceAlarm.None)
+          throw 'Tending CNC interface alarm ${cnc.interfaceAlarm} after ${simulation.activeSession().simulationTime()} s';
         var finished = cnc.completedStocks;
         while (observedStocks < finished.length) {
           var stock = finished[observedStocks++];
-          check(
-            Math.abs(stock.removedVolume - expectedRemoval) < expectedRemoval * 0.02,
-            'tending blank ${stock.occurrence} removes the bearing-block volume within 2%, got ${stock.removedVolume * 1e9} mm³'
-          );
-          check(
-            stock.targetMass > 0 && stock.massError <= 0.02,
-            'finished blank mass is within 2% of its CAD target (${stock.massError * 100}%)'
-          );
-          check(
-            stock.leftover + stock.gouge < expectedRemoval * 0.02,
-            'finished blank agrees with the CAD cut shape: leftover ${stock.leftover * 1e9} mm³, gouge ${stock.gouge * 1e9} mm³'
-          );
-          check(
-            stock.rapidContacts == 0 && stock.collisions == 0,
-            'finished blank ${stock.occurrence} has no cutter rapid contacts or collisions'
-          );
+          check(Math.abs(stock.removedVolume - expectedRemoval) < expectedRemoval * 0.02,
+            'tending blank ${stock.occurrence} removes the bearing-block volume within 2%, got ${stock.removedVolume * 1e9} mm³');
+          check(stock.targetMass > 0 && stock.massError <= 0.02,
+            'finished blank mass is within 2% of its CAD target (${stock.massError * 100}%)');
+          check(stock.leftover + stock.gouge < expectedRemoval * 0.02,
+            'finished blank agrees with the CAD cut shape: leftover ${stock.leftover * 1e9} mm³, gouge ${stock.gouge * 1e9} mm³');
+          check(stock.rapidContacts == 0 && stock.collisions == 0,
+            'finished blank ${stock.occurrence} has no cutter rapid contacts or collisions');
           var now = simulation.activeSession().simulationTime();
           if (lastCycleStart <= 0) throw 'CNC cycle start was not observed before finishing ${stock.occurrence}';
           lastCycleTime = now - lastCycleStart;
@@ -8501,47 +7540,31 @@ typedef CubeRun = {
         }
       }
       // Successful replayed requests also increment the cumulative counter.
-      check(
-        mission.finished
+      check(mission.finished
         && mission.stepIndex == mission.mission.steps.length - 1 && mission.completed >= mission.mission.steps.length,
         'the unattended tending mission finishes every declared step (${mission.completed}/${mission.mission.steps.length}, '
-        + '${mission.statusLabel(true)}, time=${simulation.activeSession().simulationTime()}, deadline=$productionDeadline)'
-      );
-      check(
-        cnc.completedStocks.length == 4,
-        'four loose infeed blanks are machined and reported, got ${cnc.completedStocks.length}'
-      );
-      check(
-        cnc.interfaceAlarm == RobotInterfaceAlarm.None && simulation.cncFailure() == null,
-        'four tending cycles finish without an interlock or CNC alarm'
-      );
+        + '${mission.statusLabel(true)}, time=${simulation.activeSession().simulationTime()}, deadline=$productionDeadline)');
+      check(cnc.completedStocks.length == 4,
+        'four loose infeed blanks are machined and reported, got ${cnc.completedStocks.length}');
+      check(cnc.interfaceAlarm == RobotInterfaceAlarm.None && simulation.cncFailure() == null,
+        'four tending cycles finish without an interlock or CNC alarm');
       var outfeedCount = sensedOutfeeds();
       check(outfeedCount == 4, 'four finished blanks occupy their sensed outfeed seats, got $outfeedCount');
-      check(
-        maxSimultaneousHeld == 2,
-        'the MT12 exchange retains both independently gripped workpieces, max $maxSimultaneousHeld'
-      );
-      check(
-        cycleTimes.length == 4 && lastCycleTime > 0 && ticks > 0 && spindleTicks > 0,
-        'the tending run reports all four CNC cycle intervals and spindle time'
-      );
-      check(
-        fourthOutfeedTime > productionStart && fourthOutfeedTime <= simulation.activeSession().simulationTime(),
-        "whole-cell measurement ends at the fourth sensed outfeed with every physical gripper empty"
-      );
+      check(maxSimultaneousHeld == 2,
+        'the MT12 exchange retains both independently gripped workpieces, max $maxSimultaneousHeld');
+      check(cycleTimes.length == 4 && lastCycleTime > 0 && ticks > 0 && spindleTicks > 0,
+        'the tending run reports all four CNC cycle intervals and spindle time');
+      check(fourthOutfeedTime > productionStart && fourthOutfeedTime <= simulation.activeSession().simulationTime(),
+        "whole-cell measurement ends at the fourth sensed outfeed with every physical gripper empty");
       var productionSeconds = fourthOutfeedTime - productionStart;
       var spindleUse = spindleTicks / ticks;
       var cellSpindleUse = cellSpindleTicks / cellTicks;
-      check(
-        Math.abs(cnc.spindleUtilization - spindleUse) < 0.01,
-        'CNC-panel spindle utilization agrees with encoder sampling, got ${cnc.spindleUtilization * 100}% vs ${spindleUse * 100}%'
-      );
+      check(Math.abs(cnc.spindleUtilization - spindleUse) < 0.01,
+        'CNC-panel spindle utilization agrees with encoder sampling, got ${cnc.spindleUtilization * 100}% vs ${spindleUse * 100}%');
       var measuredUse = cnc.spindleUtilization;
       for (_ in 0...20) simulation.step();
-      check(
-        Math.abs(cnc.spindleUtilization - measuredUse) < 1e-12,
-        "spindle utilization holds its completed-cycle measurement while the cell is idle"
-      );
+      check(Math.abs(cnc.spindleUtilization - measuredUse) < 1e-12,
+        "spindle utilization holds its completed-cycle measurement while the cell is idle");
       // MT14 C6: the 75% target is cutting utilisation, the CNC's in-cycle time over the whole cell window.
       // Spindle-on use also counts run-up and coast-down, so it is reported but not the target.
       var cuttingSeconds = 0.0;
@@ -8552,10 +7575,8 @@ typedef CubeRun = {
         + 'spindle-on use ${Math.round(cellSpindleUse * 1000) / 10}%, '
         + 'spindle active within cuts ${Math.round(cnc.spindleUtilization * 1000) / 10}%, cycle intervals ${cycleTimes.join(", ")} s');
       check(cuttingUse >= 0.75, 'MT12 needs at least 75% cutting utilisation, got ${cuttingUse * 100}%');
-      check(
-        productionSeconds <= TENDING_FOURTH_OUTFEED_SECONDS * 1.05,
-        'four parts reach the outfeed within 5% of the measured ${TENDING_FOURTH_OUTFEED_SECONDS} s, took $productionSeconds s'
-      );
+      check(productionSeconds <= TENDING_FOURTH_OUTFEED_SECONDS * 1.05,
+        'four parts reach the outfeed within 5% of the measured ${TENDING_FOURTH_OUTFEED_SECONDS} s, took $productionSeconds s');
     } catch (error:Dynamic) {
       var cleanupError:Null<String> = null;
       try simulation.dispose() catch (disposeError:Dynamic) cleanupError = Std.string(disposeError);
@@ -8575,12 +7596,10 @@ typedef CubeRun = {
     * (121 * 7 + 2 * 25 * 5) + (144 - (4 - Math.PI) * 12.25) * 3) / 1e9;
 
   /** Run the assembled cylinders' real pressure and flow limits in MuJoCo. */
-  static function checkPneumaticDynamics(
-    model:RobotModel,
-    doorActuator:Actuator,
-    viseActuator:Actuator,
-    physicsSubsteps:Int
-  ):Void {
+  static function checkPneumaticDynamics(model:RobotModel,
+      doorActuator:Actuator,
+      viseActuator:Actuator,
+      physicsSubsteps:Int):Void {
     var doorMotor = doorActuator.drive, viseMotor = viseActuator.drive;
     var doorDrive = doorMotor == null ? null : doorMotor.pneumatic();
     var viseDrive = viseMotor == null ? null : viseMotor.pneumatic();
@@ -8613,8 +7632,7 @@ typedef CubeRun = {
     doorJoint.axis = [0.0, 1.0, 0.0];
     doorJoint.limits = doorDrive.extendSign > 0.0 ? new JointLimits(0.0, doorDrive.stroke) : new JointLimits(
       -doorDrive.stroke,
-      0.0
-    );
+      0.0);
     doorJoint.limits.overtravel = doorCompliance;
     doorJoint.limitTimeConstant = doorDrive.limitTimeConstant(doorLink.mass, doorCompliance);
     doorJoint.limitDampingRatio = 1.0;
@@ -8633,17 +7651,13 @@ typedef CubeRun = {
     // The assembly bridge centres joint coordinates at the placed jaw (the
     // seated blank). Its switch must be true there and false at empty closure.
     var emptyTravel = viseDrive.stroke - gripTravel;
-    check(
-      clampSwitch.length == 1 && clampSwitch[0].windowLower < 0.0
+    check(clampSwitch.length == 1 && clampSwitch[0].windowLower < 0.0
       && 0.0 < clampSwitch[0].windowUpper && clampSwitch[0].windowUpper < emptyTravel,
-      "clamped switch sees the seated blank and excludes the empty full stroke"
-    );
-    var fixtureSwitch = new robotkit.model.Sensor(
-      clampSwitch[0].name,
+      "clamped switch sees the seated blank and excludes the empty full stroke");
+    var fixtureSwitch = new robotkit.model.Sensor(clampSwitch[0].name,
       clampSwitch[0].kind,
       clampSwitch[0].updateRate,
-      clampSwitch[0].id
-    );
+      clampSwitch[0].id);
     fixtureSwitch.joint = clampSwitch[0].joint;
     fixtureSwitch.windowLower = clampSwitch[0].windowLower + gripTravel;
     fixtureSwitch.windowUpper = clampSwitch[0].windowUpper + gripTravel;
@@ -8659,41 +7673,33 @@ typedef CubeRun = {
     var physical = new SimulationHarness(0.01, physicsSubsteps, SimulationSpace.MUJOCO);
     try {
       var runtime = physical.simulation.addRobot(blueprint);
-      var stroke = new TrajectorySegment(
-        Int64.ofInt(0),
+      var stroke = new TrajectorySegment(Int64.ofInt(0),
         Int64.fromFloat(finalTick * 10000000.0),
-        [[0.0, 0.0], [0.0, 0.0]]
-      );
+        [[0.0, 0.0], [0.0, 0.0]]);
       var events = [
         new ProcessTimedEvent(Int64.ofInt(10000000), doorDrive.channelA, ProcessEventValue.Digital(true)),
         new ProcessTimedEvent(Int64.ofInt(10000000), viseDrive.channelA, ProcessEventValue.Digital(true)),
-        new ProcessTimedEvent(
-          Int64.fromFloat(reverseTick * 10000000.0),
+        new ProcessTimedEvent(Int64.fromFloat(reverseTick * 10000000.0),
           doorDrive.channelA,
-          ProcessEventValue.Digital(false)
-        ),
+          ProcessEventValue.Digital(false)),
         new ProcessTimedEvent(Int64.fromFloat(reverseTick * 10000000.0), doorChannelB, ProcessEventValue.Digital(true))
       ];
-      runtime.submitPlan(
-        new ExecutionPlanSubmission(
-          Int64.ofInt(1202),
-          Int64.ofInt(blueprint.revision),
-          Int64.ofInt(blueprint.calibrationRevision),
-          RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-          [0.0, 0.0],
-          [0.0, 0.0],
-          [0.0, 0.0],
-          [stroke],
-          null,
-          null,
-          null,
-          null,
-          null,
-          true,
-          events
-        ),
-        1
-      );
+      runtime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(1202),
+        Int64.ofInt(blueprint.revision),
+        Int64.ofInt(blueprint.calibrationRevision),
+        RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
+        [0.0, 0.0],
+        [0.0, 0.0],
+        [0.0, 0.0],
+        [stroke],
+        null,
+        null,
+        null,
+        null,
+        null,
+        true,
+        events),
+        1);
       var doorOpenStart = -1, doorOpenReached = -1;
       var doorCloseStart = -1, doorCloseReached = -1;
       var viseClampStart = -1, viseClampReached = -1;
@@ -8703,8 +7709,9 @@ typedef CubeRun = {
       for (tick in 1...finalTick + 1) {
         physical.step(Int64.fromFloat(tick * 10000000.0));
         var snapshot = runtime.snapshot();
-        if (snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY && snapshot.safety != RobotKitRuntimeConstants
-          .RK_SAFETY_STOPPING) throw 'Pneumatic runtime fault at tick $tick: safety=${snapshot.safety}, fault=${snapshot.faultCode}, q=${snapshot.q.get(0)},${snapshot.q.get(1)}, effort=${snapshot.effort.get(0)},${snapshot.effort.get(1)}';
+        if (snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY
+          && snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_STOPPING)
+          throw 'Pneumatic runtime fault at tick $tick: safety=${snapshot.safety}, fault=${snapshot.faultCode}, q=${snapshot.q.get(0)},${snapshot.q.get(1)}, effort=${snapshot.effort.get(0)},${snapshot.effort.get(1)}';
         var doorPosition = snapshot.q.get(0) * doorDrive.extendSign;
         var visePosition = snapshot.q.get(1) * viseDrive.extendSign;
         lastDoorPosition = doorPosition;
@@ -8744,31 +7751,21 @@ typedef CubeRun = {
       var doorCloseSeconds = (doorCloseReached - doorCloseStart) * 0.01;
       var viseClampSeconds = (viseClampReached - viseClampStart) * 0.01;
       var expectedViseSeconds = gripTravel * 0.98 / viseDrive.ratedSpeed;
-      check(
-        doorOpenStart > 0
+      check(doorOpenStart > 0
         && doorOpenReached > doorOpenStart && Math.abs(doorOpenSeconds / expectedDoorSeconds - 1.0) <= 0.1,
-        'MuJoCo door extension takes stroke / rated speed within 10%, measured $doorOpenSeconds s; start=$doorOpenStart reached=$doorOpenReached position=$lastDoorPosition peak=$peakDoorPosition effort=$peakDoorEffort stroke=${doorDrive.stroke} speed=${doorDrive.ratedSpeed} sign=${doorDrive.extendSign} drives=${blueprint.cylinderDrives.length}, trajectory=${runtime.snapshot().trajectoryTimeNs}, active=${runtime.snapshot().trajectoryActive}, safety=${runtime.snapshot().safety}'
-      );
-      check(
-        doorCloseStart > 0
+        'MuJoCo door extension takes stroke / rated speed within 10%, measured $doorOpenSeconds s; start=$doorOpenStart reached=$doorOpenReached position=$lastDoorPosition peak=$peakDoorPosition effort=$peakDoorEffort stroke=${doorDrive.stroke} speed=${doorDrive.ratedSpeed} sign=${doorDrive.extendSign} drives=${blueprint.cylinderDrives.length}, trajectory=${runtime.snapshot().trajectoryTimeNs}, active=${runtime.snapshot().trajectoryActive}, safety=${runtime.snapshot().safety}');
+      check(doorCloseStart > 0
         && doorCloseReached > doorCloseStart && Math.abs(doorCloseSeconds / expectedDoorCloseSeconds - 1.0) <= 0.1,
-        'MuJoCo door retraction takes stroke / rated speed within 10%, measured $doorCloseSeconds s'
-      );
-      check(
-        viseClampStart > 0
+        'MuJoCo door retraction takes stroke / rated speed within 10%, measured $doorCloseSeconds s');
+      check(viseClampStart > 0
         && viseClampReached > viseClampStart && Math.abs(viseClampSeconds - expectedViseSeconds) <= 0.03,
-        'MuJoCo seated-blank clamp takes grip travel / rated speed within three controller ticks, measured $viseClampSeconds s'
-      );
-      check(
-        Math.abs(viseClampEffort - viseDrive.extensionForce()) <= viseDrive.extensionForce() * 0.05,
-        'MuJoCo vise joint reports clamp force within 5% of p·A, measured $viseClampEffort N'
-      );
+        'MuJoCo seated-blank clamp takes grip travel / rated speed within three controller ticks, measured $viseClampSeconds s');
+      check(Math.abs(viseClampEffort - viseDrive.extensionForce()) <= viseDrive.extensionForce() * 0.05,
+        'MuJoCo vise joint reports clamp force within 5% of p·A, measured $viseClampEffort N');
       var clampFrames = [for (frame in runtime.snapshot().sensors.toArray()) if (frame.sensorId
         == clampSwitch[0].id) frame];
-      check(
-        clampFrames.length == 1 && clampFrames[0].values.get(0) == 1.0,
-        "clamped switch closes against the seated-blank stop"
-      );
+      check(clampFrames.length == 1 && clampFrames[0].values.get(0) == 1.0,
+        "clamped switch closes against the seated-blank stop");
       Sys.println('pneumatic mill: door open $doorOpenSeconds s, close $doorCloseSeconds s, '
         + 'vise clamp against seated blank $viseClampSeconds s at $viseClampEffort N');
     } catch (error:Dynamic) {
@@ -8805,17 +7802,14 @@ typedef CubeRun = {
     var binding = routerDeviceBinding(model, 40000);
     var axes = [for (joint in binding.model.joints) if (joint.type == JointType.Prismatic) {
       var limits = binding.model.coupledLimits(joint.id, new SteadyLoads());
-      new motionkit.axis.MotionAxisBlueprint(
-        joint.id,
+      new motionkit.axis.MotionAxisBlueprint(joint.id,
         [joint.id],
         joint.limits.lower,
         joint.limits.upper,
         limits.requireVelocity(),
         limits.requireAcceleration(),
-        joint.id == "z" ? joint.limits.upper : joint.limits.lower
-      );
-    }
-    ];
+        joint.id == "z" ? joint.limits.upper : joint.limits.lower);
+    }];
     var blueprint = motionkit.robot.MotionSystemBlueprint.fromRobotModel(binding.model, axes);
     var options = new robotkit.runtime.VirtualDeviceOptions();
     // Four motors' short home ramps require more than the default 921600-baud link.
@@ -8827,13 +7821,11 @@ typedef CubeRun = {
     try {
       var runtime = harness.simulation.addRobot(blueprint.runtime, null, options);
       for (_ in 0...30) harness.step();
-      var robot = new robotkit.simulation.SimulatedRobot(
-        "virtual-router",
+      var robot = new robotkit.simulation.SimulatedRobot("virtual-router",
         runtime,
         binding.model.name,
         [for (link in binding.model.links) link.name],
-        [for (joint in binding.model.joints) joint.name]
-      );
+        [for (joint in binding.model.joints) joint.name]);
       var sides = robotkit.device.DeviceHomingSides.install(runtime, blueprint.runtime, binding, 0.01);
       var motion = new motionkit.robot.MotionSystem(robot, blueprint);
       motion.configureRuntimeHoming(runtime, () -> {}, sides);
@@ -8847,11 +7839,9 @@ typedef CubeRun = {
       var snapshot = runtime.snapshot();
       for (index in 0...binding.model.joints.length) if (binding.model.joints[index].type == JointType.Prismatic) {
         check(runtime.isReferenced(index), "Device-homed router axis is referenced");
-        check(
-          Math.abs(snapshot.q.get(index) - (binding.model.joints[index].id
+        check(Math.abs(snapshot.q.get(index) - (binding.model.joints[index].id
           == "z" ? binding.model.joints[index].limits.upper : binding.model.joints[index].limits.lower)) < 0.00005,
-          "Device-homed router returns to its reference within 50 micrometres"
-        );
+          "Device-homed router returns to its reference within 50 micrometres");
       }
       harness.dispose();
     } catch (error:Dynamic) {
@@ -8870,15 +7860,13 @@ typedef CubeRun = {
     var axes:Array<motionkit.axis.MotionAxisBlueprint> = [];
     for (id in ["z", "x", "y"]) for (joint in model.joints) if (joint.id == id) {
       var limits = model.coupledLimits(id, new SteadyLoads());
-      axes.push(new motionkit.axis.MotionAxisBlueprint(
-        id,
+      axes.push(new motionkit.axis.MotionAxisBlueprint(id,
         [id],
         joint.limits.lower,
         joint.limits.upper,
         Math.min(0.1, limits.requireVelocity()),
         Math.min(0.5, limits.requireAcceleration()),
-        joint.limits.lower
-      ));
+        joint.limits.lower));
     }
     check(axes.length == 3, "Sheet router selects three machining leaders");
     var blueprint = motionkit.robot.MotionSystemBlueprint.fromRobotModel(model, axes);
@@ -8887,24 +7875,20 @@ typedef CubeRun = {
     var harness = new SimulationHarness(0.01, 1, robotkit.runtime.SimulationSpace.MUJOCO);
     try {
       var runtime = harness.simulation.addRobot(blueprint.runtime);
-      var robot = new robotkit.simulation.SimulatedRobot(
-        "sheet-router",
+      var robot = new robotkit.simulation.SimulatedRobot("sheet-router",
         runtime,
         model.name,
         [for (link in model.links) link.name],
-        [for (joint in model.joints) joint.name]
-      );
+        [for (joint in model.joints) joint.name]);
       var motion = new motionkit.robot.MotionSystem(robot, blueprint);
       motion.configureRuntimeHoming(runtime, () -> {}, harness.simulation.homingSides(0));
       var before = runtime.snapshot();
       for (tick in 0...100) {
         harness.step();
         var sample = runtime.snapshot();
-        check(
-          sample.faultCode == 0,
+        check(sample.faultCode == 0,
           "Sheet router hold fault " + sample.faultCode + " at tick " + tick + ", joints "
-          + [for (index in 0...model.joints.length) model.joints[index].id + ":" + sample.q.get(index)].join(",")
-        );
+          + [for (index in 0...model.joints.length) model.joints[index].id + ":" + sample.q.get(index)].join(","));
         motion.update(0.01);
       }
       var held = runtime.snapshot();
@@ -8916,10 +7900,9 @@ typedef CubeRun = {
           == term.leader) expected += term.ratio * held.setpoint.get(leader) + term.offset;
         check(Math.abs(held.setpoint.get(index) - expected) < 1e-6, "Brake startup retains coupled command anchors");
       }
-      for (index in 0...model.joints.length) if (["x", "y", "z"].indexOf(model.joints[index].id) >= 0) check(
-        Math.abs(held.q.get(index) - before.q.get(index)) < 0.0002,
-        "Sheet router MuJoCo holds " + model.joints[index].id
-      );
+      for (index in 0...model.joints.length) if (["x", "y", "z"].indexOf(model.joints[index].id) >= 0)
+        check(Math.abs(held.q.get(index) - before.q.get(index)) < 0.0002,
+        "Sheet router MuJoCo holds " + model.joints[index].id);
       motion.home();
       var ticks = 0;
       while (motion.homingStatus() != "Complete" && ticks++ < 60000) {
@@ -8933,10 +7916,9 @@ typedef CubeRun = {
         }
       }
       check(motion.homingStatus() == "Complete", "Sheet router homes: " + motion.homingStatus());
-      for (index in 0...model.joints.length) if (["x", "y", "z"].indexOf(model.joints[index].id) >= 0) check(
-        runtime.isReferenced(index),
-        "Sheet router homes " + model.joints[index].id
-      );
+      for (index in 0...model.joints.length) if (["x", "y", "z"].indexOf(model.joints[index].id) >= 0)
+        check(runtime.isReferenced(index),
+        "Sheet router homes " + model.joints[index].id);
       harness.dispose();
     } catch (error:Dynamic) {
       harness.dispose();
@@ -8958,26 +7940,20 @@ typedef CubeRun = {
     leads.sort(Reflect.compare);
     if (belts) {
       // Pulley and idler on x, a pair on each Y belt, and the Z screw; 1 / 6.366 mm is 157 rad per metre.
-      check(
-        leads.join(",") == "x:157,x:157,y:157,y:157,y:157,y:157,z:3142",
-        'belt axes turn by their pulleys, got $leads'
-      );
+      check(leads.join(",") == "x:157,x:157,y:157,y:157,y:157,y:157,z:3142",
+        'belt axes turn by their pulleys, got $leads');
     } else {
       // Four rigid bodies and four lead screws, each screw turning with its coupling on the motor shaft.
-      check(
-        model.joints.length == 7 && model.links.length == 8,
+      check(model.joints.length == 7 && model.links.length == 8,
         'the router simulates as four rigid bodies, four screws, three axes and four screw joints, got '
-        + '${model.links.length} links and ${model.joints.length} joints'
-      );
+        + '${model.links.length} links and ${model.joints.length} joints');
       // A 2 mm lead turns its screw pi radians per millimetre: 3142 per metre.
       check(leads.join(",") == "x:3142,y:3142,y:3142,z:3142", 'each axis turns its screws by their lead, got $leads');
     }
     for (joint in axes) {
       var travel = joint.limits.upper - joint.limits.lower;
-      check(
-        Math.abs(travel - (Std.string(joint.id) == "z" ? 0.08 : 0.3)) < 1e-9,
-        '$kind axis ${joint.id} travel is in metres, got $travel'
-      );
+      check(Math.abs(travel - (Std.string(joint.id) == "z" ? 0.08 : 0.3)) < 1e-9,
+        '$kind axis ${joint.id} travel is in metres, got $travel');
       check(joint.limits.overtravel > 0, '$kind axis ${joint.id} carries its overtravel');
     }
     var job = generated.cncJob;
@@ -9014,47 +7990,34 @@ typedef CubeRun = {
       }
       check(channels > 0, '$kind axis ${joint.id} has its own deployed pulse channels');
       var limits = wired.coupledLimits(joint.id, steady);
-      check(
-        limits.requireVelocity() > 0 && limits.requireVelocity() <= ceiling + 1e-9,
-        '$kind axis ${joint.id} respects its motor, controller and screw ceilings: ${limits.requireVelocity()} m/s, ceiling $ceiling'
-      );
-      check(
-        limits.requireVelocity() <= wired.coupledLimits(joint.id).requireVelocity() + 1e-9,
-        '$kind axis ${joint.id} steady loads cannot raise its unloaded speed limit'
-      );
-      check(
-        limits.requireAcceleration() > 0.5 && limits.requireAcceleration() < 50,
-        '$kind axis ${joint.id} accelerates as its motors move it: ${limits.requireAcceleration()} m/s²'
-      );
-      derived
-        .push('${joint.id} ${Math.round(limits.requireVelocity() * 1e4) / 10} mm/s, ${Math.round(limits.requireAcceleration() * 100) / 100} m/s²'
+      check(limits.requireVelocity() > 0 && limits.requireVelocity() <= ceiling + 1e-9,
+        '$kind axis ${joint.id} respects its motor, controller and screw ceilings: ${limits.requireVelocity()} m/s, ceiling $ceiling');
+      check(limits.requireVelocity() <= wired.coupledLimits(joint.id).requireVelocity() + 1e-9,
+        '$kind axis ${joint.id} steady loads cannot raise its unloaded speed limit');
+      check(limits.requireAcceleration() > 0.5 && limits.requireAcceleration() < 50,
+        '$kind axis ${joint.id} accelerates as its motors move it: ${limits.requireAcceleration()} m/s²');
+      derived.push('${joint.id} ${Math.round(limits.requireVelocity() * 1e4) / 10} mm/s, ${Math.round(limits.requireAcceleration() * 100) / 100} m/s²'
         + (critical < Math.POSITIVE_INFINITY
         ? ' (screw held to ${Math.round(critical * (Math.abs(leadRatio) > 0 ? leadRatio : 1) * 60 / (2 * Math.PI))} rpm)'
         : ''));
       var bare = model.coupledLimits(joint.id);
-      free
-        .push('${joint.id} ${Math.round(bare.requireVelocity() * 1e4) / 10} mm/s, ${Math.round(bare.requireAcceleration() * 100) / 100} m/s²');
+      free.push('${joint.id} ${Math.round(bare.requireVelocity() * 1e4) / 10} mm/s, ${Math.round(bare.requireAcceleration() * 100) / 100} m/s²');
     }
     Sys.println('cnc $kind axes with the controller and steady loads: ${derived.join("; ")}');
     Sys.println('cnc $kind axes from their motors and screws alone: ${free.join("; ")}');
-    check(
-      job != null && job.loop && job.stocks.length == 1 && job.stocks[0] == "stock" && job.spindle == "spindle"
+    check(job != null && job.loop && job.stocks.length == 1 && job.stocks[0] == "stock" && job.spindle == "spindle"
       && job.target != null && job.loadedTool == 1 && [for (tool in job.tools) tool.number].join(",") == "1,2",
-      "the router generates a looping job that machines its stock to a target part with an end mill and a drill"
-    );
+      "the router generates a looping job that machines its stock to a target part with an end mill and a drill");
     if (job != null) {
       var originalScope = job.channelScope;
       job.channelScope = "other-cabinet/process";
-      check(
-        app.CncProgramPlayer.channelsFor(job).spindleSpeed == "other-cabinet/process/spindle.speed",
-        "CNC process scope is explicit and independent of the spindle part path"
-      );
+      check(app.CncProgramPlayer.channelsFor(job).spindleSpeed == "other-cabinet/process/spindle.speed",
+        "CNC process scope is explicit and independent of the spindle part path");
       job.channelScope = originalScope;
     }
     var session = new ProjectDocumentSession(null, false);
     var simulation = new ApplicationSimulation(new RobotWorld());
-    session.openGeneratedScene(
-      generated.objects,
+    session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
       generated.assemblyDefinition,
@@ -9065,13 +8028,10 @@ typedef CubeRun = {
       generated.recipeDocument,
       generated.robotMotions,
       null,
-      generated.cncJob
-    );
+      generated.cncJob);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(
-      simulation.rebuild(session.sensors, session.scene, session),
-      "the router builds in the shared simulation: " + simulation.error
-    );
+    check(simulation.rebuild(session.sensors, session.scene, session),
+      "the router builds in the shared simulation: " + simulation.error);
     var player = simulation.cncPlayer();
     if (player == null) throw "the router has no CNC player";
     function toolPosition():Array<Float> {
@@ -9117,31 +8077,23 @@ typedef CubeRun = {
           var before = screwStart[axis == 0 ? 0 : 1], after = partRotation(screwParts[axis == 0 ? 0 : 1]);
           var dot = Math.abs(before[0] * after[0] + before[1] * after[1] + before[2] * after[2] + before[3] * after[3]);
           var turned = Math.PI * 1000 * (now[axis] - start[axis]);
-          check(
-            Math.abs(dot - Math.abs(Math.cos(turned / 2))) < 0.02,
-            'the ${axis == 0 ? "X" : "Z"} screw turns with its axis: ${2 * Math.acos(Math.min(1.0, dot))} rad for $turned'
-          );
+          check(Math.abs(dot - Math.abs(Math.cos(turned / 2))) < 0.02,
+            'the ${axis == 0 ? "X" : "Z"} screw turns with its axis: ${2 * Math.acos(Math.min(1.0, dot))} rad for $turned');
         }
       }
       lastHomingSeconds = player.homingSeconds;
     }
-    check(
-      player.passes == 1,
-      'the $kind finishes its program: total=${simulation.activeSession().simulationTime()} s, homing=${player.homingSeconds} s, line=${player.currentLine}, homingStatus=${@:privateAccess player.homing.homingStatus()}'
-    );
+    check(player.passes == 1,
+      'the $kind finishes its program: total=${simulation.activeSession().simulationTime()} s, homing=${player.homingSeconds} s, line=${player.currentLine}, homingStatus=${@:privateAccess player.homing.homingStatus()}');
     var allocatedPerTick = (hl.Gc.totalAllocated() - allocatedBefore) / steps;
     var collections = hl.Gc.collections() - collectionsBefore;
     // About 46 KB a tick when measured (2026-10-02, sensor values pooled per snapshot): mostly robot snapshots, then the stock's cut moves.
-    check(
-      allocatedPerTick < 80000,
-      'the router allocates under 80 KB a simulated tick, got ${Math.round(allocatedPerTick)} bytes'
-    );
+    check(allocatedPerTick < 80000,
+      'the router allocates under 80 KB a simulated tick, got ${Math.round(allocatedPerTick)} bytes');
     // The pass ends with the drill; the next pass, started as this one is counted, loads the end mill again.
     var changes = tools.join(",");
-    check(
-      changes == "1,2" || changes == "1,2,1",
-      'the router starts with the end mill and changes to the drill, got $tools'
-    );
+    check(changes == "1,2" || changes == "1,2,1",
+      'the router starts with the end mill and changes to the drill, got $tools');
     var totalSeconds = simulation.activeSession().simulationTime();
     var homingSeconds = player.homingSeconds;
     var seconds = totalSeconds - homingSeconds;
@@ -9168,17 +8120,12 @@ typedef CubeRun = {
     // under them four 5.5 mm clearance holes through the rest of the 20 mm plate.
     var recesses = Math.PI
       * (0.01915 * 0.01915 * 0.006 + 4 * 0.005 * 0.005 * 0.0054 + 4 * 0.00275 * 0.00275 * (0.020 - 0.0054));
-    check(
-      Math.abs(stock.removed - recesses) < recesses * 0.02,
-      'the stock loses the plate\'s recesses, ${stock.removed} m³ removed against $recesses'
-    );
+    check(Math.abs(stock.removed - recesses) < recesses * 0.02,
+      'the stock loses the plate\'s recesses, ${stock.removed} m³ removed against $recesses');
     // Rapids reserve their cutter envelope plus modeled drive displacement; close approaches run explicitly at feed.
-    check(
-      stock.rapidContacts == 0 && stock.collisions == 0,
-      'no rapid runs through the stock and the holder never touches it (${stock.rapidContacts} ticks, ${stock.rapidVolume * 1e9} mm³, ${stock.collisions})'
-    );
-    Sys
-      .println('cnc $kind rapid drive clearance: ${[for (value in player.rapidDisplacement) Math.round(value*1e6)]} um');
+    check(stock.rapidContacts == 0 && stock.collisions == 0,
+      'no rapid runs through the stock and the holder never touches it (${stock.rapidContacts} ticks, ${stock.rapidVolume * 1e9} mm³, ${stock.collisions})');
+    Sys.println('cnc $kind rapid drive clearance: ${[for (value in player.rapidDisplacement) Math.round(value*1e6)]} um');
     var deviation = stock.deviation();
     // Homing has finite repeatability. Bound missing target volume by the
     // machined wall/floor area swept through the stated positional tolerance.
@@ -9186,14 +8133,10 @@ typedef CubeRun = {
     var wallArea = Math.PI * (0.0383 * 0.006 + 4 * 0.010 * 0.0054 + 4 * 0.0055 * (0.020 - 0.0054));
     var floorArea = Math.PI * (0.01915 * 0.01915 + 4 * (0.005 * 0.005 - 0.00275 * 0.00275));
     var gougeAllowance = (wallArea + floorArea) * MachiningStock.TOLERANCE;
-    check(
-      deviation.gouge < gougeAllowance + 1e-9,
-      'the homed plate stays within its machining tolerance: gouge ${deviation.gouge} m³, surface-volume bound $gougeAllowance m³'
-    );
-    check(
-      deviation.leftover < recesses * 0.02,
-      'only slivers of stock are left on the plate, leftover ${deviation.leftover} m³'
-    );
+    check(deviation.gouge < gougeAllowance + 1e-9,
+      'the homed plate stays within its machining tolerance: gouge ${deviation.gouge} m³, surface-volume bound $gougeAllowance m³');
+    check(deviation.leftover < recesses * 0.02,
+      'only slivers of stock are left on the plate, leftover ${deviation.leftover} m³');
     check(stock.geometry().triangleCount() > 12, "the machined stock meshes");
     // The program ends away from where it started; the next pass runs from there.
     var secondPass = simulation.activeSession().simulationTime() + 5.0;
@@ -9202,13 +8145,11 @@ typedef CubeRun = {
       check(simulation.cncFailure() == null, 'the looping program starts its next pass: ${simulation.cncFailure()}');
     }
     session.dispose();
-    Sys
-      .println('cnc $kind milled the motor plate in ${Math.round(seconds * 10) / 10} s of machining (homing ${Math.round(homingSeconds * 10) / 10} s, total ${Math.round(totalSeconds * 10) / 10} s): removed '
+    Sys.println('cnc $kind milled the motor plate in ${Math.round(seconds * 10) / 10} s of machining (homing ${Math.round(homingSeconds * 10) / 10} s, total ${Math.round(totalSeconds * 10) / 10} s): removed '
       + '${Math.round(stock.removed * 1e10) / 10} mm³ of ${Math.round(recesses * 1e10) / 10}, leftover '
       + '${Math.round(deviation.leftover * 1e10) / 10} mm³, gouge ${Math.round(deviation.gouge * 1e10) / 10} mm³; '
       + '${Math.round(stepping / steps * 1e5) / 100} ms per simulated tick; ${stock.rapidContacts} ticks of rapid label cut');
-    Sys
-      .println('cnc $kind plan check: $checkedPlans plans, $flaggedPlans flagged, $stalls stepper stalls, $inaccurate over the '
+    Sys.println('cnc $kind plan check: $checkedPlans plans, $flaggedPlans flagged, $stalls stepper stalls, $inaccurate over the '
       + '${Math.round(player.checkOptions.tolerance * 1e6) / 1000} mm tolerance; worst torque ${Math.round(worstRatio * 1000) / 10}% of what '
       + '$worstMotor can give; worst deviation ${Math.round(worstDeviation * 1e5) / 100} mm on $worstAxis'
       + (accuracyExample == "" ? "" : "; e.g. " + accuracyExample));
@@ -9216,30 +8157,21 @@ typedef CubeRun = {
       + '${Math.round(player.cuttingSeconds / steps * 1e5) / 100} ms, meshing ${Math.round(player.meshingSeconds / steps * 1e5) / 100} ms; '
       + 'compile ${Math.round(player.runSeconds * 1000)} ms, slowest update ${Math.round(player.slowestUpdate * 1000)} ms; '
       + '${Math.round(allocatedPerTick / 100) / 10} KB allocated a tick, $collections collections');
-    check(
-      stalls == 0,
+    check(stalls == 0,
       'the planner\'s limits keep every stepper under its pull-out curve, got $stalls findings, e.g. '
-      + stallExamples.slice(
-        0,
-        3
-      ).join("; ")
-    );
+      + stallExamples.slice(0,
+      3).join("; "));
     if (belts) {
-      Sys
-        .println('cnc belt router against the screw router: ${Math.round(seconds * 10) / 10} s against ${Math.round(screwRouterSeconds * 10) / 10} s, '
+      Sys.println('cnc belt router against the screw router: ${Math.round(seconds * 10) / 10} s against ${Math.round(screwRouterSeconds * 10) / 10} s, '
         + 'worst drive deviation ${Math.round(worstDeviation * 1e5) / 100} mm against ${Math.round(screwRouterDeviation * 1e5) / 100} mm, '
         + '$inaccurate plans over the tolerance against none');
-      check(
-        worstDeviation > 5 * screwRouterDeviation && inaccurate > 0,
-        "belts stretch much further than screws turn loose: the belt router has plans over the tolerance, the screw router none"
-      );
+      check(worstDeviation > 5 * screwRouterDeviation && inaccurate > 0,
+        "belts stretch much further than screws turn loose: the belt router has plans over the tolerance, the screw router none");
     } else {
       screwRouterSeconds = seconds;
       screwRouterDeviation = worstDeviation;
-      check(
-        inaccurate == 0,
-        'the screw router stays within its tolerance: $inaccurate plans over, e.g. $accuracyExample'
-      );
+      check(inaccurate == 0,
+        'the screw router stays within its tolerance: $inaccurate plans over, e.g. $accuracyExample');
     }
   }
 
@@ -9264,8 +8196,7 @@ typedef CubeRun = {
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     var simulation = new ApplicationSimulation(new RobotWorld());
-    session.openGeneratedScene(
-      generated.objects,
+    session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
       generated.assemblyDefinition,
@@ -9276,13 +8207,12 @@ typedef CubeRun = {
       generated.recipeDocument,
       generated.robotMotions,
       null,
-      generated.cncJob
-    );
+      generated.cncJob);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), "the router builds: " + simulation.error);
     var player = simulation.cncPlayer();
     if (player == null) throw "the router has no CNC player";
-    function run(seconds:Float, ?until:Void -> Bool):Bool {
+    function run(seconds:Float, ?until:Void->Bool):Bool {
       var end = simulation.activeSession().simulationTime() + seconds;
       while (simulation.activeSession().simulationTime() < end) {
         simulation.step();
@@ -9292,10 +8222,8 @@ typedef CubeRun = {
       return until == null;
     }
     var lines = player.sourceLines();
-    check(
-      run(600.0, () -> @:privateAccess player.homingComplete),
-      "the router completes physical homing before machining controls"
-    );
+    check(run(600.0, () -> @:privateAccess player.homingComplete),
+      "the router completes physical homing before machining controls");
     check(run(20.0, () -> player.currentLine > 0), "the player reports the line it runs");
     check(StringTools.trim(lines[player.currentLine - 1]).length > 0, "the running line is a line of the program");
     // The CNC panel, laid out on its own and operated by pointer.
@@ -9343,19 +8271,15 @@ typedef CubeRun = {
     var picked = panel.selectedLine;
     check(picked > heldLine, 'clicking a line picks it to restart at, line $picked');
     press(button(submit(), "Restart at line"), "its restart button");
-    check(
-      run(30.0, () -> player.currentLine >= picked),
-      'the panel restarts the program at the picked line, now line ${player.currentLine}, held=${player.held()}, failure=${player.failure}, sim=${simulation.cncFailure()}'
-    );
+    check(run(30.0, () -> player.currentLine >= picked),
+      'the panel restarts the program at the picked line, now line ${player.currentLine}, held=${player.held()}, failure=${player.failure}, sim=${simulation.cncFailure()}');
     // Restart where the drill starts work: the first motion after the drill is loaded.
     var drillChange = -1;
     for (index in 0...lines.length) if (lines[index].indexOf("T2 M6") >= 0) drillChange = index + 1;
     check(drillChange > 0, "the program loads the drill");
     check(player.restartFromLine(drillChange), "the drilling has a line to restart at");
-    check(
-      run(60.0, () -> player.loadedTool == 2 && player.currentLine > drillChange),
-      'a restart at the drilling loads the drill and runs from there, line ${player.currentLine}, tool ${player.loadedTool}'
-    );
+    check(run(60.0, () -> player.loadedTool == 2 && player.currentLine > drillChange),
+      'a restart at the drilling loads the drill and runs from there, line ${player.currentLine}, tool ${player.loadedTool}');
     fonts.dispose();
     session.dispose();
     Sys.println('cnc controls: held at line $heldLine, restarted at line $picked from the panel, '
@@ -9372,13 +8296,10 @@ typedef CubeRun = {
     var manifest = FileSystem.fullPath(root + "/app/tests/fixtures/pin-plate/materia.project.json");
     var generated = MateriaProjectRunner.loadProject(manifest);
     var descriptors = generated.faceDescriptorsByDefinition;
-    check(
-      descriptors != null && descriptors.exists("plate") && descriptors.exists("pin"),
-      "the project describes its faces"
-    );
+    check(descriptors != null && descriptors.exists("plate") && descriptors.exists("pin"),
+      "the project describes its faces");
     var session = new ProjectDocumentSession(null, false);
-    session.openGeneratedScene(
-      generated.objects,
+    session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
       generated.assemblyDefinition,
@@ -9388,34 +8309,25 @@ typedef CubeRun = {
       generated.physical,
       generated.recipeDocument,
       generated.robotMotions,
-      descriptors
-    );
+      descriptors);
     check(session.assemblyMateStatus() == null, "a project without mates shows no mate status");
     var top = describedFace(descriptors, "plate", "plane", 1), bore = describedFace(descriptors, "plate", "axis", 0);
     var base = describedFace(descriptors, "pin", "plane", -1), side = describedFace(descriptors, "pin", "axis", 0);
 
     var seat = session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
     var seated = session.assemblyMateResult;
-    check(
-      seated != null && seated.converged && seated.report.degreesOfFreedom == 3,
-      'a planar mate leaves the pin three freedoms: ${session.assemblyMateStatus()}'
-    );
+    check(seated != null && seated.converged && seated.report.degreesOfFreedom == 3,
+      'a planar mate leaves the pin three freedoms: ${session.assemblyMateStatus()}');
     var shaft = session.addAssemblyFaceMate(AssemblyMateKind.Coaxial, "project:plate", bore, "project:pin", side);
-    check(
-      session.assemblyMateStatus() == "Mates: 1 degrees of freedom free (pin)",
-      'the pin may only turn: ${session.assemblyMateStatus()}'
-    );
-    check(
-      session.assemblyPartStillFree("project:pin") && !session.assemblyPartStillFree("project:plate"),
-      "the pin is still free to move, the grounded plate is not"
-    );
+    check(session.assemblyMateStatus() == "Mates: 1 degrees of freedom free (pin)",
+      'the pin may only turn: ${session.assemblyMateStatus()}');
+    check(session.assemblyPartStillFree("project:pin") && !session.assemblyPartStillFree("project:plate"),
+      "the pin is still free to move, the grounded plate is not");
     expectPin(session, 30, 20, 10, "the pin stands in the bore");
 
     check(session.document.undo(), "the coaxial mate undoes");
-    check(
-      session.assemblyMates.mates.length == 1 && session.assemblyMates.connectors.length == 2,
-      "undo removes the mate and its face connectors"
-    );
+    check(session.assemblyMates.mates.length == 1 && session.assemblyMates.connectors.length == 2,
+      "undo removes the mate and its face connectors");
     check(session.document.redo(), "and redoes");
     expectPin(session, 30, 20, 10, "redo seats the pin again");
     checkMateDrag(session, generated.metresPerUnit);
@@ -9425,25 +8337,19 @@ typedef CubeRun = {
     var reopened = new ProjectDocumentSession(null, false);
     reopened.open(output);
     check(reopened.assemblyMates.mates.length == 2, "the mates survive a save and reopen");
-    check(
-      reopened.assemblyMateStatus() == "Mates: 1 degrees of freedom free (pin)",
-      'and place the pin again: ${reopened.assemblyMateStatus()}'
-    );
+    check(reopened.assemblyMateStatus() == "Mates: 1 degrees of freedom free (pin)",
+      'and place the pin again: ${reopened.assemblyMateStatus()}');
     expectPin(reopened, 30, 20, 10, "the reopened pin stands in the bore");
     FileSystem.deleteFile(output);
 
     var lift = session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base, 5);
     var status = session.assemblyMateStatus();
-    check(
-      status != null && StringTools.startsWith(status, "Mates conflict"),
-      'a contradicting mate is a conflict: $status'
-    );
+    check(status != null && StringTools.startsWith(status, "Mates conflict"),
+      'a contradicting mate is a conflict: $status');
     expectPin(session, 30, 20, 10, "a conflicting mate leaves the placement");
     check(session.removeAssemblyMate(lift), "the conflicting mate can be removed");
-    check(
-      session.assemblyMateStatus() == "Mates: 1 degrees of freedom free (pin)",
-      'removing it settles the mates: ${session.assemblyMateStatus()}'
-    );
+    check(session.assemblyMateStatus() == "Mates: 1 degrees of freedom free (pin)",
+      'removing it settles the mates: ${session.assemblyMateStatus()}');
     check(seat != shaft, "mates get distinct ids");
     checkMatePick(manifest, generated);
     checkMateJoint(manifest, generated);
@@ -9457,8 +8363,7 @@ typedef CubeRun = {
   static function checkMateJoint(manifest:String, generated:app.GeneratedAssemblyScene):Void {
     var descriptors = generated.faceDescriptorsByDefinition;
     var session = new ProjectDocumentSession(null, false);
-    session.openGeneratedScene(
-      generated.objects,
+    session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
       generated.assemblyDefinition,
@@ -9468,8 +8373,7 @@ typedef CubeRun = {
       generated.physical,
       generated.recipeDocument,
       generated.robotMotions,
-      descriptors
-    );
+      descriptors);
     var top = describedFace(descriptors, "plate", "plane", 1), bore = describedFace(descriptors, "plate", "axis", 0);
     var base = describedFace(descriptors, "pin", "plane", -1), side = describedFace(descriptors, "pin", "axis", 0);
     session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
@@ -9477,22 +8381,16 @@ typedef CubeRun = {
     check(single != null && single.type == null, "one planar mate is not a joint");
     session.addAssemblyFaceMate(AssemblyMateKind.Coaxial, "project:plate", bore, "project:pin", side);
     var inferred = session.assemblyMateJoint("project:pin");
-    check(
-      inferred != null && inferred.type == materia.assembly.AssemblyDefinition.AssemblyJointType.Revolute,
-      'planar + coaxial make a revolute joint: ${inferred == null ? "none" : inferred.reason}'
-    );
+    check(inferred != null && inferred.type == materia.assembly.AssemblyDefinition.AssemblyJointType.Revolute,
+      'planar + coaxial make a revolute joint: ${inferred == null ? "none" : inferred.reason}');
     var generationBefore = session.generation;
     var jointId = session.convertMatesToJoint("project:pin");
     var definition = session.projectAssemblyDefinition;
-    check(
-      definition != null && [for (joint in definition.joints) if (joint.id == jointId
+    check(definition != null && [for (joint in definition.joints) if (joint.id == jointId
       && joint.parent == "plate" && joint.child == "pin") joint].length == 1,
-      "the joint joins the plate and the pin"
-    );
-    check(
-      session.assemblyMates.mates.length == 0 && session.assemblyMates.joints.length == 1,
-      "the joint replaces the mates"
-    );
+      "the joint joins the plate and the pin");
+    check(session.assemblyMates.mates.length == 0 && session.assemblyMates.joints.length == 1,
+      "the joint replaces the mates");
     check(session.generation != generationBefore, "the assembly's structure changed");
     expectPin(session, 30, 20, 10, "the jointed pin keeps its place");
     check(session.setAssemblyJointCoordinate(jointId, 0.5), "the joint turns");
@@ -9505,26 +8403,18 @@ typedef CubeRun = {
     FileSystem.deleteFile(output);
     var reopenedDefinition = reopened.projectAssemblyDefinition, reopenedState = reopened.projectAssemblyState;
     if (reopenedDefinition == null || reopenedState == null) throw "the reopened project has no assembly";
-    check(
-      [for (joint in reopenedDefinition.joints) if (joint.id == jointId) joint].length == 1,
-      "the joint survives a save and reopen"
-    );
+    check([for (joint in reopenedDefinition.joints) if (joint.id == jointId) joint].length == 1,
+      "the joint survives a save and reopen");
     var coordinate = [for (value in reopenedState.jointCoordinates) if (value.joint == jointId) value.value];
-    check(
-      coordinate.length == 1 && Math.abs(coordinate[0]) < 1e-9,
-      'saved joint keeps its initial coordinate rather than the travel preview: $coordinate'
-    );
+    check(coordinate.length == 1 && Math.abs(coordinate[0]) < 1e-9,
+      'saved joint keeps its initial coordinate rather than the travel preview: $coordinate');
 
     check(session.document.undo() && session.document.undo(), "the turn and the conversion undo");
-    check(
-      session.assemblyMates.mates.length == 2 && session.assemblyMates.joints.length == 0,
-      "undo brings the mates back"
-    );
+    check(session.assemblyMates.mates.length == 2 && session.assemblyMates.joints.length == 0,
+      "undo brings the mates back");
     var restored = session.projectAssemblyDefinition;
-    check(
-      restored != null && [for (joint in restored.joints) if (joint.id == jointId) joint].length == 0,
-      "and removes the joint"
-    );
+    check(restored != null && [for (joint in restored.joints) if (joint.id == jointId) joint].length == 0,
+      "and removes the joint");
     expectPin(session, 30, 20, 10, "the pin is where the mates put it");
   }
 
@@ -9536,8 +8426,7 @@ typedef CubeRun = {
   static function checkMatePick(manifest:String, generated:app.GeneratedAssemblyScene):Void {
     var descriptors = generated.faceDescriptorsByDefinition;
     var session = new ProjectDocumentSession(null, false);
-    session.openGeneratedScene(
-      generated.objects,
+    session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
       generated.assemblyDefinition,
@@ -9547,12 +8436,12 @@ typedef CubeRun = {
       generated.physical,
       generated.recipeDocument,
       generated.robotMotions,
-      descriptors
-    );
+      descriptors);
     check(session.canMateFaces(), "a project with described faces can be mated");
     var top = describedFace(descriptors, "plate", "plane", 1), side = describedFace(descriptors, "pin", "axis", 0);
     var base = describedFace(descriptors,
-      "pin", "plane", -1), bottom = describedFace(descriptors, "plate", "plane", -1);
+      "pin", "plane", -1),
+      bottom = describedFace(descriptors, "plate", "plane", -1);
     var tool = new MatePickTool(session, AssemblyMateKind.Planar);
     tool.pick("project:pin", side);
     check(tool.message.indexOf("cannot use") >= 0, 'a cylinder is refused for a planar mate: ${tool.message}');
@@ -9560,16 +8449,12 @@ typedef CubeRun = {
     check(tool.message == "Pick a face of an assembly part", 'a click on nothing asks again: ${tool.message}');
     tool.pick("project:plate", top);
     tool.pick("project:plate", bottom);
-    check(
-      tool.message == "Pick a face of another part" && !tool.finished,
-      'a second face on the same part is refused: ${tool.message}'
-    );
+    check(tool.message == "Pick a face of another part" && !tool.finished,
+      'a second face on the same part is refused: ${tool.message}');
     tool.pick("project:pin", base);
     var mateId = tool.mateId;
-    check(
-      tool.finished && mateId != null && session.assemblyMates.mates.length == 1,
-      'the second face adds the mate: ${tool.message}'
-    );
+    check(tool.finished && mateId != null && session.assemblyMates.mates.length == 1,
+      'the second face adds the mate: ${tool.message}');
     check(tool.message == "Mates: 3 degrees of freedom free (pin)", 'the tool reports the result: ${tool.message}');
 
     session.scene.select("project:pin");
@@ -9590,10 +8475,8 @@ typedef CubeRun = {
     check(definition != null && record != null, "the mated assembly has a state");
     var pose = new AssemblyState(definition, record).worldPose("pin");
     var grab = materia.assembly.AssemblyFrames.transformPoint(pose, 5, 0, 15);
-    var drag = session.beginAssemblyDrag(
-      "project:pin",
-      [grab.x * metresPerUnit, grab.y * metresPerUnit, grab.z * metresPerUnit]
-    );
+    var drag = session.beginAssemblyDrag("project:pin",
+      [grab.x * metresPerUnit, grab.y * metresPerUnit, grab.z * metresPerUnit]);
     check(drag != null, "a mated pin can be dragged");
     var dx = grab.x - 30, dy = grab.y - 20, turn = 0.8;
     var target = [
@@ -9604,21 +8487,17 @@ typedef CubeRun = {
     var steps = 4;
     for (step in 1...steps + 1) {
       var angle = turn * step / steps;
-      drag.update(
-        (30 + dx * Math.cos(angle) - dy * Math.sin(angle)) * metresPerUnit,
+      drag.update((30 + dx * Math.cos(angle) - dy * Math.sin(angle)) * metresPerUnit,
         (20 + dx * Math.sin(angle) + dy * Math.cos(angle)) * metresPerUnit,
-        grab.z * metresPerUnit
-      );
+        grab.z * metresPerUnit);
     }
     check(drag.following(), 'pulled around the bore, the pin follows: ${drag.message()}');
     check(drag.commit(), "the drag commits");
     expectPin(session, 30, 20, 10, "the dragged pin stays in the bore");
     var turned = new AssemblyState(definition, session.projectAssemblyState).worldPose("pin");
     var moved = materia.assembly.AssemblyFrames.transformPoint(turned, 5, 0, 15);
-    check(
-      Math.abs(moved.x - target[0]) < 0.5 && Math.abs(moved.y - target[1]) < 0.5,
-      'the grabbed point went round to the cursor: ${moved.x}, ${moved.y} for ${target[0]}, ${target[1]}'
-    );
+    check(Math.abs(moved.x - target[0]) < 0.5 && Math.abs(moved.y - target[1]) < 0.5,
+      'the grabbed point went round to the cursor: ${moved.x}, ${moved.y} for ${target[0]}, ${target[1]}');
     check(session.document.undo(), "the drag undoes");
     var back = new AssemblyState(definition, session.projectAssemblyState).worldPose("pin");
     check(Math.abs(back.qz - pose.qz) < 1e-9 && Math.abs(back.qw - pose.qw) < 1e-9, "undo turns the pin back");
@@ -9632,10 +8511,8 @@ typedef CubeRun = {
     for (record in records) {
       var direction:Array<Float> = Reflect.field(record, "direction");
       if (Reflect.field(record,
-        "feature") == feature && (normalZ == 0 || direction[2] * normalZ > 0.5)) return Reflect.field(
-          record,
-          "index"
-        );
+        "feature") == feature && (normalZ == 0 || direction[2] * normalZ > 0.5)) return Reflect.field(record,
+        "index");
     }
     throw 'No $feature face on $component';
   }
@@ -9644,23 +8521,20 @@ typedef CubeRun = {
     var definition = session.projectAssemblyDefinition, record = session.projectAssemblyState;
     check(definition != null && record != null, label + ": the assembly has a state");
     var pose = new AssemblyState(definition, record).worldPose("pin");
-    check(
-      Math.abs(pose.x - x) < 1e-3 && Math.abs(pose.y - y) < 1e-3 && Math.abs(pose.z - z) < 1e-3,
-      '$label: pin at ${pose.x}, ${pose.y}, ${pose.z}'
-    );
+    check(Math.abs(pose.x - x) < 1e-3 && Math.abs(pose.y - y) < 1e-3 && Math.abs(pose.z - z) < 1e-3,
+      '$label: pin at ${pose.x}, ${pose.y}, ${pose.z}');
   }
 
   static function checkBackgroundLaunch(root:String):Void {
     var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-arm/materia.project.json");
     // Each editor keeps its layout in a file of its own: the user's saved workspace neither shapes the test nor is changed by it.
-    var workspace = std.process.Environment.temporaryDirectory().join("materia-background-launch-" + Sys.getPid()).toString();
+    var workspace =
+      std.process.Environment.temporaryDirectory().join("materia-background-launch-" + Sys.getPid()).toString();
     var editor = new ReferenceEditorApp(null, workspace + "-1.json");
     check(!editor.openingProject() && editor.scene.items().length == 0, "an editor starts with an empty scene");
     editor.openProjectInBackground(manifest);
-    check(
-      editor.openingProject() && editor.scene.items().length == 0,
-      "a launch project is queued and nothing is built before the first frame"
-    );
+    check(editor.openingProject() && editor.scene.items().length == 0,
+      "a launch project is queued and nothing is built before the first frame");
     // A launch with a project goes straight to the model; the Start page (transient) stays closed.
     check(!editor.workspace.isOpen("start"), "a launch project does not open the Start page");
     var deadline = Sys.time() + 600.0;
@@ -9669,10 +8543,8 @@ typedef CubeRun = {
       Sys.sleep(0.01);
     }
     check(!editor.openingProject(), "the launch project finishes building");
-    check(
-      editor.session.projectReference != null && editor.scene.items().length > 0,
-      "tick() opens the launch project once its build ends"
-    );
+    check(editor.session.projectReference != null && editor.scene.items().length > 0,
+      "tick() opens the launch project once its build ends");
     check(editor.session.missions != null, "the launch project brings its mission");
     editor.dispose();
     var missing = new ReferenceEditorApp(null, workspace + "-2.json");
@@ -9682,14 +8554,10 @@ typedef CubeRun = {
       missing.tick();
       Sys.sleep(0.01);
     }
-    check(
-      !missing.openingProject() && missing.scene.items().length == 0,
-      "a launch project that cannot build ends the wait and leaves the empty scene"
-    );
-    check(
-      Lambda.exists(missing.logLines, line -> line.indexOf("Could not open") >= 0),
-      "a failed launch says why in the log"
-    );
+    check(!missing.openingProject() && missing.scene.items().length == 0,
+      "a launch project that cannot build ends the wait and leaves the empty scene");
+    check(Lambda.exists(missing.logLines, line -> line.indexOf("Could not open") >= 0),
+      "a failed launch says why in the log");
     missing.dispose();
     for (editorIndex in 1...3) _ = std.fs.Files.remove(std.fs.Path.of(workspace + "-" + editorIndex + ".json"));
   }
@@ -9709,8 +8577,7 @@ typedef CubeRun = {
     for (part in generated.objects) check(part.mass > 0, 'press part ${part.id} has material-derived mass');
     var session = new ProjectDocumentSession(null, false);
     try {
-      session.openGeneratedScene(
-        generated.objects,
+      session.openGeneratedScene(generated.objects,
         manifest,
         generated.geometryBySnapshot,
         definition,
@@ -9718,8 +8585,7 @@ typedef CubeRun = {
         generated.localCentersByDefinition,
         generated.metresPerUnit,
         generated.physical,
-        generated.recipeDocument
-      );
+        generated.recipeDocument);
       var initial = new AssemblyState(definition, session.projectAssemblyState);
       var ramZ = initial.worldConnector("ram", "tool-mount").z;
       check(session.setAssemblyJointCoordinate("Y1", 25), "press ram can move through the editor");
@@ -9727,19 +8593,13 @@ typedef CubeRun = {
       check(session.setAssemblyJointCoordinate("R", 20), "press R backgauge can move through the editor");
       check(session.setAssemblyJointCoordinate("depth", 30), "press depth stop can move independently");
       var moved = new AssemblyState(definition, session.projectAssemblyState);
-      check(
-        Math.abs(moved.worldConnector("ram", "tool-mount").z - (ramZ - 25)) < 1e-6,
-        "editor ram coordinate moves its installed tool stack"
-      );
-      check(
-        Math.abs(moved.worldPose("guideLeft").z - moved.worldPose("guideRight").z) < 1e-6,
-        "editor keeps the torsion-bar ram guides together"
-      );
+      check(Math.abs(moved.worldConnector("ram", "tool-mount").z - (ramZ - 25)) < 1e-6,
+        "editor ram coordinate moves its installed tool stack");
+      check(Math.abs(moved.worldPose("guideLeft").z - moved.worldPose("guideRight").z) < 1e-6,
+        "editor keeps the torsion-bar ram guides together");
       var finger = moved.worldConnector("fingerLeft", "contact");
-      check(
-        Math.abs(finger.y - 125) < 1e-6 && Math.abs(finger.z - 850) < 1e-6,
-        "editor X/R coordinates move the physical finger contact"
-      );
+      check(Math.abs(finger.y - 125) < 1e-6 && Math.abs(finger.z - 850) < 1e-6,
+        "editor X/R coordinates move the physical finger contact");
     } catch (error:Dynamic) {
       session.dispose();
       throw error;
@@ -9759,14 +8619,11 @@ typedef CubeRun = {
     var gaugeFace = nominalContact.y * generated.metresPerUnit;
     var punchTip = Math.POSITIVE_INFINITY, dieTop = Math.NEGATIVE_INFINITY;
     for (occurrence in definition.occurrences) {
-      if (occurrence.id.indexOf("-punch-") >= 0 && !StringTools.endsWith(occurrence.id, "-clamp")) punchTip = Math.min(
-        punchTip,
-        initial.worldConnector(occurrence.id, "contact").z
-      );
-      if (occurrence.id.indexOf("-die-") >= 0) dieTop = Math.max(
-        dieTop,
-        initial.worldConnector(occurrence.id, "contact").z
-      );
+      if (occurrence.id.indexOf("-punch-") >= 0
+        && !StringTools.endsWith(occurrence.id, "-clamp")) punchTip = Math.min(punchTip,
+        initial.worldConnector(occurrence.id, "contact").z);
+      if (occurrence.id.indexOf("-die-") >= 0) dieTop = Math.max(dieTop,
+        initial.worldConnector(occurrence.id, "contact").z);
     }
     var toolGap = (punchTip - dieTop) * generated.metresPerUnit;
     check(Math.isFinite(toolGap) && toolGap > 0, "press test has installed tool contact datums");
@@ -9814,38 +8671,38 @@ typedef CubeRun = {
         loop: false,
         events: [{timeSec: 0, channel: "absent", value: false}]
       };
-      rejectDigital(() -> {var invalid = new MachineDigitalProgramPlayer(unknown, robot);
+      rejectDigital(() -> {
+        var invalid = new MachineDigitalProgramPlayer(unknown, robot);
       }, "unknown output channel");
       var unsafe:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
         durationSec: 1,
         loop: false,
         events: [{timeSec: 0, channel: "ramValve/coilA", value: true}]
       };
-      rejectDigital(() -> {var invalid = new MachineDigitalProgramPlayer(unsafe, robot);
+      rejectDigital(() -> {
+        var invalid = new MachineDigitalProgramPlayer(unsafe, robot);
       }, "unsafe terminal coil output");
-      robot.blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration(
-        "test-analog",
-        ProcessEventValue.Analog(0)
-      ));
+      robot.blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration("test-analog",
+        ProcessEventValue.Analog(0)));
       var analog:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
         durationSec: 1,
         loop: false,
         events: [{timeSec: 0, channel: "test-analog", value: false}]
       };
-      rejectDigital(() -> {var invalid = new MachineDigitalProgramPlayer(analog, robot);
+      rejectDigital(() -> {
+        var invalid = new MachineDigitalProgramPlayer(analog, robot);
       }, "non-digital output channel");
       robot.blueprint.channels.pop();
-      robot.blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration(
-        "test-held",
+      robot.blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration("test-held",
         ProcessEventValue.Digital(false),
-        true
-      ));
+        true));
       var held:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
         durationSec: 1,
         loop: false,
         events: [{timeSec: 0, channel: "test-held", value: false}]
       };
-      rejectDigital(() -> {var invalid = new MachineDigitalProgramPlayer(held, robot);
+      rejectDigital(() -> {
+        var invalid = new MachineDigitalProgramPlayer(held, robot);
       }, "output retained on stop");
       robot.blueprint.channels.pop();
       var stock = simulation.environmentObject("contact-sheet");
@@ -9858,16 +8715,10 @@ typedef CubeRun = {
         if (pressSignal(observed, "ram-speed-change") == 1) changed = true;
       }
       var resting = world.snapshot().robots()[0];
-      check(
-        resting.positions.get(left) < -0.006 && resting.positions.get(right) < -0.006 && pressSignal(
-          resting,
-          "fingerLeft-contact"
-        ) == 0 && pressSignal(
-          resting,
-          "fingerRight-contact"
-        ) == 0,
-        "both CAD gauge fingers drop under gravity and open their measured switches"
-      );
+      check(resting.positions.get(left) < -0.006 && resting.positions.get(right) < -0.006 && pressSignal(resting,
+        "fingerLeft-contact") == 0 && pressSignal(resting,
+        "fingerRight-contact") == 0,
+        "both CAD gauge fingers drop under gravity and open their measured switches");
       for (advance in 0...20) {
         var measured = world.snapshot().robots()[0];
         // Place stock against the measured carrier; the passive finger's angle is never prescribed.
@@ -9885,39 +8736,28 @@ typedef CubeRun = {
       for (_ in 0...100) {
         var measured = world.snapshot().robots()[0];
         simulation.stop();
-        stock.teleport(new nativekit.sim.SimPose(
-          0,
+        stock.teleport(new nativekit.sim.SimPose(0,
           gaugeFace + measured.positions.get(gaugeX) - 0.050,
-          stockHeight + measured.positions.get(gaugeR) + 0.00075
-        ));
+          stockHeight + measured.positions.get(gaugeR) + 0.00075));
         simulation.step();
       }
       check(player.failure == null, 'press program remains healthy while stock settles: ${player.failure}');
       var touching = world.snapshot().robots()[0];
-      var leftContact = pressSignal(touching, "fingerLeft-contact"), rightContact = pressSignal(
-        touching,
-        "fingerRight-contact"
-      );
+      var leftContact = pressSignal(touching, "fingerLeft-contact"),
+        rightContact = pressSignal(touching,
+          "fingerRight-contact");
       var contactDatum = initial.worldConnector("fingerLeft", "contact");
-      check(
-        touching.positions.get(left) > -0.001
+      check(touching.positions.get(left) > -0.001
         && touching.positions.get(right) > -0.001 && leftContact == 1 && rightContact == 1,
-        'stock contact closes both measured CAD finger switches: q=${touching.positions.get(left)}, ${touching.positions.get(right)}; signals=$leftContact, $rightContact; X=${touching.positions.get(gaugeX)} R=${touching.positions.get(gaugeR)}; initial contact=${contactDatum.x}, ${contactDatum.y}, ${contactDatum.z}'
-      );
+        'stock contact closes both measured CAD finger switches: q=${touching.positions.get(left)}, ${touching.positions.get(right)}; signals=$leftContact, $rightContact; X=${touching.positions.get(gaugeX)} R=${touching.positions.get(gaugeR)}; initial contact=${contactDatum.x}, ${contactDatum.y}, ${contactDatum.z}');
       simulation.stop();
       stock.teleport(new nativekit.sim.SimPose(0, -1, stockHeight + 0.00075));
       for (_ in 0...100) simulation.step();
       var released = world.snapshot().robots()[0];
-      check(
-        released.positions.get(left) < -0.006 && released.positions.get(right) < -0.006 && pressSignal(
-          released,
-          "fingerLeft-contact"
-        ) == 0 && pressSignal(
-          released,
-          "fingerRight-contact"
-        ) == 0,
-        "removing stock lets both CAD contact fingers reset by gravity"
-      );
+      check(released.positions.get(left) < -0.006 && released.positions.get(right) < -0.006 && pressSignal(released,
+        "fingerLeft-contact") == 0 && pressSignal(released,
+        "fingerRight-contact") == 0,
+        "removing stock lets both CAD contact fingers reset by gravity");
       check(simulation.reset(), "press resets after independent stock contact checks");
       peak = 0;
       changed = false;
@@ -9927,40 +8767,26 @@ typedef CubeRun = {
         var observed = world.snapshot().robots()[0];
         peak = Math.max(peak, observed.positions.get(ram));
         if (pressSignal(observed, "ram-speed-change") == 1) changed = true;
-        check(
-          Math.abs(observed.positions.get(ram) - observed.positions.get(follower)) < 0.0005,
-          "both hydraulic ram guides remain coupled"
-        );
-        check(
-          pressSignal(observed, "ram-bottom") == 0,
-          "empty tooling stroke stays away from nominal mechanical bottom"
-        );
+        check(Math.abs(observed.positions.get(ram) - observed.positions.get(follower)) < 0.0005,
+          "both hydraulic ram guides remain coupled");
+        check(pressSignal(observed, "ram-bottom") == 0,
+          "empty tooling stroke stays away from nominal mechanical bottom");
       }
-      check(
-        player.failure == null && player.passes == 1,
-        'press completes its native timed valve plan: ${player.failure}'
-      );
-      check(
-        peak > 0 && peak < toolGap && changed,
-        'press crosses its speed-change switch with installed tooling still clear: peak=$peak gap=$toolGap'
-      );
+      check(player.failure == null && player.passes == 1,
+        'press completes its native timed valve plan: ${player.failure}');
+      check(peak > 0 && peak < toolGap && changed,
+        'press crosses its speed-change switch with installed tooling still clear: peak=$peak gap=$toolGap');
       var returned = world.snapshot().robots()[0];
-      check(
-        Math.abs(returned.positions.get(ram)) < 0.0002 && pressSignal(returned, "ram-top") == 1,
-        'ram returns to its measured top switch: q=${returned.positions.get(ram)} m, switch=${pressSignal(returned, "ram-top")}'
-      );
+      check(Math.abs(returned.positions.get(ram)) < 0.0002 && pressSignal(returned, "ram-top") == 1,
+        'ram returns to its measured top switch: q=${returned.positions.get(ram)} m, switch=${pressSignal(returned, "ram-top")}');
       var homeDeflection = Math.abs(returned.positions.get(ram));
-      check(
-        homeDeflection <= PressBrake.RAM_STOP_DEFLECTION_MM * 0.001,
-        'settled ram home is within its declared cap deflection allowance: $homeDeflection m'
-      );
+      check(homeDeflection <= PressBrake.RAM_STOP_DEFLECTION_MM * 0.001,
+        'settled ram home is within its declared cap deflection allowance: $homeDeflection m');
       Sys.println('press ram home: $homeDeflection m cap deflection');
       check(simulation.reset() && player.passes == 0, "press reset clears its timed program completion");
       for (_ in 0...25) simulation.step();
-      check(
-        player.failure == null && world.snapshot().robots()[0].trajectoryActive,
-        "press timed valve program restarts after reset"
-      );
+      check(player.failure == null && world.snapshot().robots()[0].trajectoryActive,
+        "press timed valve program restarts after reset");
       robot.robot.stop(robotkit.core.StopMode.Emergency);
       simulation.step();
       simulation.step();
@@ -9978,15 +8804,15 @@ typedef CubeRun = {
     }
   }
 
-  static function rejectDigital(action:Void -> Void, label:String):Void {
+  static function rejectDigital(action:Void->Void, label:String):Void {
     var refused = false;
     try action() catch (_:Dynamic) refused = true;
     check(refused, 'Machine digital program rejects $label');
   }
 
   static function pressSignal(snapshot:robotkit.core.RobotSnapshot, id:String):Float {
-    if (snapshot.faultCode != 0 || snapshot.safety != RobotKitRuntimeConstants
-      .RK_SAFETY_READY) throw 'Press runtime failed while observing "$id": fault ${snapshot.faultCode}, safety ${snapshot.safety}';
+    if (snapshot.faultCode != 0 || snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY)
+      throw 'Press runtime failed while observing "$id": fault ${snapshot.faultCode}, safety ${snapshot.safety}';
     for (index in 0...snapshot.sensors.length) {
       var sensor = snapshot.sensors.get(index);
       if (sensor.sensorId == id) return sensor.values.get(0);
@@ -10014,10 +8840,9 @@ typedef CubeRun = {
       || rotary.acceleration != 0.2 || rotary.jerk != 12.0 || linear.acceleration != 0.2 || linear.jerk
       != 1.5) throw "Joint-motion policy must respect hardware caps and distinguish angular from linear rates";
     var withoutAcceleration = new JointLimits(-1.0, 1.0, 0.7);
-    if (policy.rates(JointType.Revolute, withoutAcceleration).acceleration != 3.0 || policy.rates(
-      JointType.Prismatic,
-      withoutAcceleration
-    ).acceleration != 0.4) throw "Unrated acceleration must use the explicit requested motion policy";
+    if (policy.rates(JointType.Revolute, withoutAcceleration).acceleration != 3.0 || policy.rates(JointType.Prismatic,
+      withoutAcceleration).acceleration != 0.4)
+      throw "Unrated acceleration must use the explicit requested motion policy";
     var zeroRejected = false;
     try {
       var invalid = policy.rates(JointType.Revolute, new JointLimits(-1.0, 1.0, 0.7, 10.0, 0.0));
@@ -10048,301 +8873,143 @@ typedef CubeRun = {
   /** Every project-source case: the default suite in order, then focused variants and groups. */
   static function cases():Array<ProjectSourceCase> {
     var suite = ProjectSourceCase.suite, focused = ProjectSourceCase.focused, group = ProjectSourceCase.group;
-    return [suite("core", checkCore), suite("press-brake", checkPressBrake), suite(
-      "press-controller",
-      checkPressController
-    ), suite(
-      "sheet-press",
-      root -> PressBrakeSimulationChecks.run(root, true)
-    ), suite(
-      "screwdriver-simulation",
-      _ -> ScrewdriverSimulationTests.run()
-    ), suite(
-      "screwdriver-equipment",
-      checkScrewdrivingEquipment
-    ), suite(
-      "screwdriver-cad",
-      root -> checkScrewdrivingOne(root)
-    ), suite(
-      "screwdriver-virtual",
-      root -> checkScrewdrivingOne(root, true)
-    ), suite(
-      "screwdriver-assembly",
-      root -> checkScrewdrivingAssembly(root)
-    ), focused(
-      "screwdriver-assembly-deterministic-damaged",
-      root -> checkScrewdrivingAssembly(root, ApplicationSimulation.DETERMINISTIC, true)
-    ), suite(
-      "screwdriver-required",
-      RequiredFasteningTests.run
-    ), suite(
-      "robot-recovery",
-      RobotOnlyRecoveryTests.run
-    ), focused(
-      "screwdriver-pick-place",
-      PickPlaceFastenTests.run
-    ), suite(
-      "screwdriver-registration",
-      checkScrewdriverTouchRegistration
-    ), suite(
-      "screwdriver-feeder",
-      checkScrewFeeder
-    ), suite(
-      "screwdriver-blow-feed",
-      checkBlowFeed
-    ), suite(
-      "screwdriver-force-search",
-      checkScrewEntrySearch
-    ), suite(
-      "screwdriver-physical-thread",
-      checkScrewPhysicalThread
-    ), suite(
-      "screwdriver-staged",
-      checkScrewdrivingStaged
-    ), suite(
-      "screwdriver-loss",
-      checkScrewdrivingLoss
-    ), suite(
-      "arm",
-      checkRobotArm
-    ), suite(
-      "gripper",
-      checkParallelGripperMission
-    ), suite(
-      "cobot",
-      root -> checkCobotArms(root)
-    ), suite(
-      "gantry",
-      root -> checkGantryPicker(root)
-    ), suite(
-      "gantry-yaw",
-      root -> checkGantryPicker(root, true)
-    ), suite(
-      "gantry-welder",
-      checkGantryWelder
-    ), suite(
-      "track-arm",
-      checkTrackArm
-    ), suite(
-      "overhead-arm",
-      OverheadArmTests.run
-    ), suite("clearance", root -> {checkJointSceneClearance(root);
-    checkHeldJointSceneClearance(root);
-    checkHeldJointSceneClearance(root, true);
-    }), suite("welder",
-      checkRobotWelder), suite("mates", checkMates), suite("flexspline-hobber", checkFlexsplineHobber), suite(
-        "flexspline-hobber-interactive",
-        root -> checkHobberInteractive(root)
-      ), suite(
-        "flexspline-hobber-loading",
-        root -> checkHobberInteractive(root, true)
-      ), suite(
-        "bench-mill",
-        root -> checkBenchMill(root)
-      ), focused(
-        "bench-mill-fine",
-        root -> checkBenchMill(root, 0.005)
-      ), suite(
-        "enclosed-mill",
-        checkEnclosedMillProject
-      ), suite(
-        "router-device-home",
-        checkVirtualRouterHoming
-      ), suite(
-        "cell",
-        checkTendingControllers
-      ), suite(
-        "interface",
-        checkTendingRobotInterface
-      ), suite(
-        "tending",
-        root -> checkMachineTending(root, TendingCheck.Production)
-      ), suite(
-        "sheet-router",
-        checkSheetRouter
-      ), suite(
-        "cnc-router",
-        root -> checkCncRouter(root)
-      ), suite(
-        "belts",
-        checkBeltRouter
-      ), suite(
-        "corexy",
-        checkCoreXyPlotter
-      ), suite(
-        "printer-project",
-        checkPrinter
-      ), suite(
-        "printer-stiffness",
-        checkPrinterStiffness
-      ),
-    // The short cube's ideal print, then SmallTab and the short cube on MuJoCo against their ideal prints (RF3).
-    suite(
-      "printer-cube-short-physical",
-      root -> checkPrinterPhysical(root, checkPrinterCube(root, "cube-short", 4.0, true))
-    ), suite(
-      "printer-shaping",
-      checkPrinterShaping
-    ), suite(
-      "printer-mirror",
-      checkPrinterMirror
-    ), suite(
-      "printer-frame",
-      checkPrinterFrame
-    ), suite(
-      "mobile-base",
-      checkMobileBase
-    ), suite(
-      "mobile-mission",
-      checkMobileMission
-    ), suite(
-      "mobile-obstacle",
-      checkMobileObstacle
-    ), suite(
-      "overlay-edge",
-      _ -> checkMissionOverlayEdge()
-    ), suite(
-      "controls",
-      checkCncControls
-    ), suite(
-      "background",
-      checkBackgroundLaunch
-    ), focused(
-      "mobile-welder-registration-boundary",
-      root -> MobileWelderTests.runRegistration(root, true)
-    ), focused(
-      "mobile-welder-registration-boundary-mujoco",
-      root -> MobileWelderTests.runRegistration(root, true, false, ApplicationSimulation.MUJOCO)
-    ), focused(
-      "mobile-welder-registration",
-      root -> MobileWelderTests.runRegistration(root)
-    ), focused(
-      "mobile-welder-voltage-cutoff",
-      root -> MobileWelderTests.runRegistration(root, false, true)
-    ), focused(
-      "mobile-welder-wire-clearance",
-      MobileWelderTests.runWireClearance
-    ), focused(
-      "mobile-welder-frames",
-      MobileWelderTests.runFrames
-    ), focused(
-      "mobile-welder-mission",
-      root -> MobileWelderTests.runMission(root)
-    ), focused(
-      "mobile-welder-mission-mujoco",
-      root -> MobileWelderTests.runMission(root, ApplicationSimulation.MUJOCO)
-    ), focused(
-      "mobile-welder-energy",
-      root -> MobileWelderTests.runMission(root, ApplicationSimulation.MUJOCO, true)
-    ), focused(
-      "mobile-welder-energy-test-backend",
-      root -> MobileWelderTests.runMission(root, ApplicationSimulation.DETERMINISTIC, true)
-    ), focused(
-      "mobile-welder-joint-handoff",
-      MobileWelderTests.runJointHandoff
-    ), focused(
-      "mobile-welder",
-      MobileWelderTests.run
-    ), focused(
-      "printer-cube",
-      root -> checkPrinterCube(root, "cube", 20.0, false)
-    ), focused(
-      "printer-cube-short",
-      root -> checkPrinterCube(root, "cube-short", 4.0, true)
-    ), focused(
-      "printer-sag",
-      checkPrinterSag
-    ), focused(
-      "printer-physical",
-      root -> checkPrinterTab(
-        root,
+    return [suite("core", checkCore), suite("press-brake", checkPressBrake), suite("press-controller",
+      checkPressController), suite("sheet-press",
+      root -> PressBrakeSimulationChecks.run(root, true)), suite("screwdriver-simulation",
+      _ -> ScrewdriverSimulationTests.run()), suite("screwdriver-equipment",
+      checkScrewdrivingEquipment), suite("screwdriver-cad",
+      root -> checkScrewdrivingOne(root)), suite("screwdriver-virtual",
+      root -> checkScrewdrivingOne(root, true)), suite("screwdriver-assembly",
+      root -> checkScrewdrivingAssembly(root)), focused("screwdriver-assembly-deterministic-damaged",
+      root -> checkScrewdrivingAssembly(root, ApplicationSimulation.DETERMINISTIC, true)), suite("screwdriver-required",
+      RequiredFasteningTests.run), suite("robot-recovery",
+      RobotOnlyRecoveryTests.run), focused("screwdriver-pick-place",
+      PickPlaceFastenTests.run), suite("screwdriver-registration",
+      checkScrewdriverTouchRegistration), suite("screwdriver-feeder",
+      checkScrewFeeder), suite("screwdriver-blow-feed",
+      checkBlowFeed), suite("screwdriver-force-search",
+      checkScrewEntrySearch), suite("screwdriver-physical-thread",
+      checkScrewPhysicalThread), suite("screwdriver-staged",
+      checkScrewdrivingStaged), suite("screwdriver-loss",
+      checkScrewdrivingLoss), suite("arm",
+      checkRobotArm), suite("gripper",
+      checkParallelGripperMission), suite("cobot",
+      root -> checkCobotArms(root)), suite("gantry",
+      root -> checkGantryPicker(root)), suite("gantry-yaw",
+      root -> checkGantryPicker(root, true)), suite("gantry-welder",
+      checkGantryWelder), suite("track-arm",
+      checkTrackArm), suite("overhead-arm",
+      OverheadArmTests.run), suite("clearance", root -> {
+        checkJointSceneClearance(root);
+        checkHeldJointSceneClearance(root);
+        checkHeldJointSceneClearance(root, true);
+      }), suite("welder",
+        checkRobotWelder), suite("mates", checkMates), suite("flexspline-hobber", checkFlexsplineHobber),
+        suite("flexspline-hobber-interactive",
+        root -> checkHobberInteractive(root)), suite("flexspline-hobber-loading",
+        root -> checkHobberInteractive(root, true)), suite("bench-mill",
+        root -> checkBenchMill(root)), focused("bench-mill-fine",
+        root -> checkBenchMill(root, 0.005)), suite("enclosed-mill",
+        checkEnclosedMillProject), suite("router-device-home",
+        checkVirtualRouterHoming), suite("cell",
+        checkTendingControllers), suite("interface",
+        checkTendingRobotInterface), suite("tending",
+        root -> checkMachineTending(root, TendingCheck.Production)), suite("sheet-router",
+        checkSheetRouter), suite("cnc-router",
+        root -> checkCncRouter(root)), suite("belts",
+        checkBeltRouter), suite("corexy",
+        checkCoreXyPlotter), suite("printer-project",
+        checkPrinter), suite("printer-stiffness",
+        checkPrinterStiffness),
+        // The short cube's ideal print, then SmallTab and the short cube on MuJoCo against their ideal prints (RF3).
+        suite("printer-cube-short-physical",
+        root -> checkPrinterPhysical(root, checkPrinterCube(root, "cube-short", 4.0, true))), suite("printer-shaping",
+        checkPrinterShaping), suite("printer-mirror",
+        checkPrinterMirror), suite("printer-frame",
+        checkPrinterFrame), suite("mobile-base",
+        checkMobileBase), suite("mobile-mission",
+        checkMobileMission), suite("mobile-obstacle",
+        checkMobileObstacle), suite("overlay-edge",
+        _ -> checkMissionOverlayEdge()), suite("controls",
+        checkCncControls), suite("background",
+        checkBackgroundLaunch), focused("mobile-welder-registration-boundary",
+        root -> MobileWelderTests.runRegistration(root, true)), focused("mobile-welder-registration-boundary-mujoco",
+        root -> MobileWelderTests.runRegistration(root, true, false, ApplicationSimulation.MUJOCO)),
+        focused("mobile-welder-registration",
+        root -> MobileWelderTests.runRegistration(root)), focused("mobile-welder-voltage-cutoff",
+        root -> MobileWelderTests.runRegistration(root, false, true)), focused("mobile-welder-wire-clearance",
+        MobileWelderTests.runWireClearance), focused("mobile-welder-frames",
+        MobileWelderTests.runFrames), focused("mobile-welder-mission",
+        root -> MobileWelderTests.runMission(root)), focused("mobile-welder-mission-mujoco",
+        root -> MobileWelderTests.runMission(root, ApplicationSimulation.MUJOCO)), focused("mobile-welder-energy",
+        root -> MobileWelderTests.runMission(root, ApplicationSimulation.MUJOCO, true)),
+        focused("mobile-welder-energy-test-backend",
+        root -> MobileWelderTests.runMission(root, ApplicationSimulation.DETERMINISTIC, true)),
+        focused("mobile-welder-joint-handoff",
+        MobileWelderTests.runJointHandoff), focused("mobile-welder",
+        MobileWelderTests.run), focused("printer-cube",
+        root -> checkPrinterCube(root, "cube", 20.0, false)), focused("printer-cube-short",
+        root -> checkPrinterCube(root, "cube-short", 4.0, true)), focused("printer-sag",
+        checkPrinterSag), focused("printer-physical",
+        root -> checkPrinterTab(root,
         ApplicationSimulation.MUJOCO,
-        checkPrinterTab(root, ApplicationSimulation.DETERMINISTIC)
-      )
-    ), focused(
-      "track-weld",
-      root -> checkWholeWeldment(root, ApplicationSimulation.MUJOCO, "track MuJoCo", "track-arm")
-    ), focused("gantry-starts", root -> {checkGantryPicker(
-      root,
-      false,
-      false,
-      "far"
-    );
-    checkGantryPicker(root, false, false, "unreferenced");
-    }), focused("gantry-realtime", root -> checkGantryPicker(root, false, true)), focused(
-      "cobot-analytic",
-      checkCobotAnalytic
-    ), focused(
-      "arm-analytic",
-      checkRobotArmAnalytic
-    ), focused(
-      "gantry-analytic",
-      checkCartesianAnalyticExamples
-    ), focused("welder-whole", root -> {checkWholeWeldment(
-      root,
-      ApplicationSimulation.MUJOCO,
-      "MuJoCo"
-    );
-    checkWholeWeldment(root, ApplicationSimulation.DETERMINISTIC, "test backend");
-    }), focused("cobot850", root -> checkCobotArms(root, [850])), focused("brake", checkMillBrakeProject), focused(
-      "tending-plan",
-      _ -> TendingCyclePlan.TendingCyclePlanChecks.run()
-    ), focused(
-      "tending-route",
-      root -> checkMachineTending(root, TendingCheck.Route)
-    ), focused(
-      "tending-realtime-route",
-      root -> checkMachineTending(root, TendingCheck.RealtimeRoute)
-    ), focused(
-      "tending-performance",
-      root -> checkMachineTending(root, TendingCheck.Performance)
-    ), focused(
-      "tending-interactive",
-      checkTendingInteractive
-    ), focused(
-      "tending-reach",
-      root -> checkMachineTending(root, TendingCheck.Reach)
-    ), focused(
-      "tending-vise",
-      root -> checkMachineTending(root, TendingCheck.Vise)
-    ), focused(
-      "tending-exchange",
-      root -> checkMachineTending(root, TendingCheck.Exchange)
-    ), focused(
-      "identity",
-      checkEnclosedCabinetIdentity
-    ), focused(
-      "clearance-retained",
-      root -> checkHeldJointSceneClearance(root, true)
-    ), focused(
-      "welder-plate",
-      checkFarPlateWeld
-    ), focused(
-      "welder-air",
-      checkWeldInTheAir
-    ), focused(
-      "welder-quality",
-      checkWeldQualities
-    ), focused("welder-seam", root -> {checkRobotWelderOn(
-      root,
-      ApplicationSimulation.MUJOCO,
-      "MuJoCo"
-    );
-    checkRobotWelderOn(root, ApplicationSimulation.DETERMINISTIC, "test backend");
-    }), group("mill", ["bench-mill", "enclosed-mill", "interface"]), group(
-      "printer",
-      ["printer-stiffness", "printer-project", "printer-shaping", "printer-mirror", "printer-frame"]
-    ), group(
-      "mobile",
-      ["mobile-base", "mobile-mission", "mobile-obstacle", "overlay-edge"]
-    ), group(
-      "router",
-      ["cnc-router", "belts"]
-    ), group(
-      "screwdriver-process",
-      ["screwdriver-simulation", "screwdriver-equipment"]
-    ), group(
-      "screwdriver",
+        checkPrinterTab(root, ApplicationSimulation.DETERMINISTIC))), focused("track-weld",
+        root -> checkWholeWeldment(root, ApplicationSimulation.MUJOCO, "track MuJoCo", "track-arm")),
+        focused("gantry-starts", root -> {
+      checkGantryPicker(root,
+        false,
+        false,
+        "far");
+      checkGantryPicker(root, false, false, "unreferenced");
+    }), focused("gantry-realtime", root -> checkGantryPicker(root, false, true)), focused("cobot-analytic",
+      checkCobotAnalytic), focused("arm-analytic",
+      checkRobotArmAnalytic), focused("gantry-analytic",
+      checkCartesianAnalyticExamples), focused("welder-whole", root -> {
+      checkWholeWeldment(root,
+        ApplicationSimulation.MUJOCO,
+        "MuJoCo");
+      checkWholeWeldment(root, ApplicationSimulation.DETERMINISTIC, "test backend");
+    }), focused("cobot850", root -> checkCobotArms(root, [850])), focused("brake", checkMillBrakeProject),
+      focused("tending-plan",
+      _ -> TendingCyclePlan.TendingCyclePlanChecks.run()), focused("tending-route",
+      root -> checkMachineTending(root, TendingCheck.Route)), focused("tending-realtime-route",
+      root -> checkMachineTending(root, TendingCheck.RealtimeRoute)), focused("tending-performance",
+      root -> checkMachineTending(root, TendingCheck.Performance)), focused("tending-interactive",
+      checkTendingInteractive), focused("tending-reach",
+      root -> checkMachineTending(root, TendingCheck.Reach)), focused("tending-vise",
+      root -> checkMachineTending(root, TendingCheck.Vise)), focused("tending-exchange",
+      root -> checkMachineTending(root, TendingCheck.Exchange)), focused("identity",
+      checkEnclosedCabinetIdentity), focused("clearance-retained",
+      root -> checkHeldJointSceneClearance(root, true)), focused("welder-plate",
+      checkFarPlateWeld), focused("welder-air",
+      checkWeldInTheAir), focused("welder-quality",
+      checkWeldQualities), focused("welder-seam", root -> {
+      checkRobotWelderOn(root,
+        ApplicationSimulation.MUJOCO,
+        "MuJoCo");
+      checkRobotWelderOn(root, ApplicationSimulation.DETERMINISTIC, "test backend");
+    }), group("mill", ["bench-mill", "enclosed-mill", "interface"]), group("printer",
+      [
+        "printer-stiffness",
+        "printer-project",
+        "printer-shaping",
+        "printer-mirror",
+        "printer-frame"
+      ]), group("mobile",
+      [
+        "mobile-base",
+        "mobile-mission",
+        "mobile-obstacle",
+        "overlay-edge"
+      ]), group("router",
+      [
+        "cnc-router",
+        "belts"
+      ]), group("screwdriver-process",
+      [
+        "screwdriver-simulation",
+        "screwdriver-equipment"
+      ]), group("screwdriver",
       [
         "screwdriver-simulation",
         "screwdriver-equipment",
@@ -10358,8 +9025,7 @@ typedef CubeRun = {
         "screwdriver-physical-thread",
         "screwdriver-staged",
         "screwdriver-loss"
-      ]
-    )].concat(PickPlaceFastenTests.matrixCases());
+      ])].concat(PickPlaceFastenTests.matrixCases());
   }
 
   /** The kit-level checks and the generated-project editor session round trip. */
@@ -10368,27 +9034,20 @@ typedef CubeRun = {
     // Four joints and two segments distinguish per-joint stopping limits from
     // per-segment storage, including the constructor's default path.
     var stationary = [0.0, 0.0, 0.0, 0.0];
-    var shortPlan = [for (i in 0...2) new TrajectorySegment(
-      Int64.ofInt(i * 100000000),
+    var shortPlan = [for (i in 0...2) new TrajectorySegment(Int64.ofInt(i * 100000000),
       Int64.ofInt(100000000),
-      [for (_ in stationary)[0.0]]
-    )];
-    var defaultStops = new ExecutionPlanSubmission(
-      Int64.ofInt(1),
+      [for (_ in stationary)[0.0]])];
+    var defaultStops = new ExecutionPlanSubmission(Int64.ofInt(1),
       Int64.ofInt(1),
       Int64.ofInt(0),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
       stationary,
       stationary,
       stationary,
-      shortPlan
-    );
-    check(
-      defaultStops.controlAcceleration.length == 4,
-      "default stopping acceleration has one entry per joint, independent of segment count"
-    );
-    var explicitStops = new ExecutionPlanSubmission(
-      Int64.ofInt(2),
+      shortPlan);
+    check(defaultStops.controlAcceleration.length == 4,
+      "default stopping acceleration has one entry per joint, independent of segment count");
+    var explicitStops = new ExecutionPlanSubmission(Int64.ofInt(2),
       Int64.ofInt(1),
       Int64.ofInt(0),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
@@ -10405,12 +9064,9 @@ typedef CubeRun = {
       null,
       false,
       null,
-      [1.0, 2.0, 3.0, 4.0]
-    );
-    check(
-      explicitStops.controlAcceleration.get(3) == 4.0,
-      "explicit stopping acceleration accepts all four joints in a two-segment plan"
-    );
+      [1.0, 2.0, 3.0, 4.0]);
+    check(explicitStops.controlAcceleration.get(3) == 4.0,
+      "explicit stopping acceleration accepts all four joints in a two-segment plan");
     var flat = Bytes.alloc(4 * 24);
     for (index in 0...4) {
       flat.setDouble(index * 24, (index & 1) == 0 ? 0.0 : 2.0);
@@ -10418,11 +9074,9 @@ typedef CubeRun = {
       flat.setDouble(index * 24 + 16, 0.0);
     }
     var flatHull = cadkit.ConvexHullVertices.safeFromMesh(flat, 4, 0.5);
-    check(
-      flatHull.warning != null
+    check(flatHull.warning != null
       && flatHull.vertices.length == 24 && flatHull.vertices[2] == -0.25 && flatHull.vertices[14] == 0.25,
-      "flat collision part uses a 0.5-unit thickened box with a warning"
-    );
+      "flat collision part uses a 0.5-unit thickened box with a warning");
     checkCoupling(0);
     checkCoupling(1);
     checkLinkCollision(0, true);
@@ -10437,30 +9091,23 @@ typedef CubeRun = {
     var manifest = FileSystem.fullPath(root + "/cadkit/examples/modeling/materia.project.json");
     var machineManifest = FileSystem.fullPath(root + "/machinekit/examples/materia.project.json");
     var requirement = MateriaProjectRunner.executionRequirement(machineManifest);
-    check(
-      requirement.kind == "requires-project-code"
+    check(requirement.kind == "requires-project-code"
       && requirement.projectPath == FileSystem.fullPath(machineManifest) && requirement.module.length > 0,
-      "project inspection identifies executable generator code without running it"
-    );
+      "project inspection identifies executable generator code without running it");
     var machineScene = MateriaProjectRunner.loadProject(machineManifest);
     var hasAluminium = false, hasSteel = false;
     for (part in machineScene.objects) {
-      check(
-        part.mass > 0.000001 && Math.abs(part.mass - 1.0) > 0.000001,
-        "generated part mass comes from volume and material density"
-      );
+      check(part.mass > 0.000001 && Math.abs(part.mass - 1.0) > 0.000001,
+        "generated part mass comes from volume and material density");
       if (part.materialId == "aluminium") hasAluminium = true;
       if (part.materialId == "steel-c45") hasSteel = true;
     }
     check(hasAluminium && hasSteel, "machine preview carries distinct physical materials");
-    check(
-      machineScene.physical.parts.length > 0 && machineScene.assemblyDefinition != null,
-      "machine preview keeps assembly mass properties without retaining mesh streams"
-    );
-    for (part in machineScene.physical.parts) check(
-      part.collisionErrorRatio != null && part.collisionErrorRatio <= 0.02,
-      'part ${part.id} hull support error exceeds 2% of its diagonal: ${part.collisionErrorRatio}'
-    );
+    check(machineScene.physical.parts.length > 0 && machineScene.assemblyDefinition != null,
+      "machine preview keeps assembly mass properties without retaining mesh streams");
+    for (part in machineScene.physical.parts) check(part.collisionErrorRatio != null
+      && part.collisionErrorRatio <= 0.02,
+      'part ${part.id} hull support error exceeds 2% of its diagonal: ${part.collisionErrorRatio}');
     checkMachinePartHullCollision(machineScene.physical.parts[0].collisionHull, machineScene.physical.metresPerUnit);
     var machineDefinition:AssemblyDefinition = cast(machineScene.assemblyDefinition, AssemblyDefinition);
     if (machineDefinition != null) {
@@ -10473,16 +9120,13 @@ typedef CubeRun = {
         parts += record.mass;
       }
       for (link in translated.model.links) links += link.mass;
-      check(
-        Math.abs(links - 0.001 - parts) < 1e-6,
-        'assembly links keep the parts\' material-derived mass ($links, $parts)'
-      );
+      check(Math.abs(links - 0.001 - parts) < 1e-6,
+        'assembly links keep the parts\' material-derived mass ($links, $parts)');
     }
     var machineSession = new ProjectDocumentSession(null, false);
     var machineWorld = new RobotWorld();
     var machineSimulation = new ApplicationSimulation(machineWorld);
-    machineSession.openGeneratedScene(
-      machineScene.objects,
+    machineSession.openGeneratedScene(machineScene.objects,
       machineManifest,
       machineScene.geometryBySnapshot,
       machineScene.assemblyDefinition,
@@ -10490,76 +9134,53 @@ typedef CubeRun = {
       machineScene.localCentersByDefinition,
       machineScene.metresPerUnit,
       machineScene.physical,
-      machineScene.recipeDocument
-    );
-    check(
-      machineSession.sensors.robotModels().length == 0,
-      "generated assembly starts without an unrelated sensor robot"
-    );
-    check(
-      machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
-      "generated assembly builds in the shared simulation: " + machineSimulation.error
-    );
+      machineScene.recipeDocument);
+    check(machineSession.sensors.robotModels().length == 0,
+      "generated assembly starts without an unrelated sensor robot");
+    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
+      "generated assembly builds in the shared simulation: " + machineSimulation.error);
     var machineAssemblyId = machineDefinition.id;
-    check(
-      machineSimulation.simulatedRobotIds().length == 1
+    check(machineSimulation.simulatedRobotIds().length == 1
       && machineSimulation.simulatedRobotIds()[0] == "assembly:" + machineAssemblyId,
-      "assembly-only document attaches its simulated robot"
-    );
+      "assembly-only document attaches its simulated robot");
     machineSession.scene.setName(machineScene.objects[0].id, "Renamed generated part");
     machineSession.scene.setVisible(machineScene.objects[0].id, false);
-    check(
-      !machineSimulation.pending(machineSession.sensors, machineSession.scene),
-      "generated part name and visibility leave the physics configuration current"
-    );
+    check(!machineSimulation.pending(machineSession.sensors, machineSession.scene),
+      "generated part name and visibility leave the physics configuration current");
     machineSession.scene.select(machineScene.objects[0].id);
     var massProperty = [for (item in machineSession.scene.properties()) if (StringTools.endsWith(item.id,
       ":mass")) item][0];
     var massEdit = new PropertyBinding(massProperty,
       machineSession.scene.context()).apply(PropertyValue.Float(machineScene.objects[0].mass * 1.1));
     check(massEdit.isApplied(), "generated part mass edit applies: " + massEdit);
-    check(
-      machineSimulation.pending(machineSession.sensors, machineSession.scene),
-      "generated part mass requires a physics rebuild"
-    );
-    check(
-      machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
-      "material mass change rebuilds: " + machineSimulation.error
-    );
-    check(
-      machineSession.setAssemblyJointCoordinate("coupling", 0.2) && machineSimulation.pending(
-        machineSession.sensors,
-        machineSession.scene
-      ),
-      "assembly joint placement requires a physics rebuild"
-    );
-    check(
-      machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
-      "updated assembly placement rebuilds: " + machineSimulation.error
-    );
+    check(machineSimulation.pending(machineSession.sensors, machineSession.scene),
+      "generated part mass requires a physics rebuild");
+    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
+      "material mass change rebuilds: " + machineSimulation.error);
+    check(machineSession.setAssemblyJointCoordinate("coupling", 0.2)
+      && machineSimulation.pending(machineSession.sensors,
+      machineSession.scene),
+      "assembly joint placement requires a physics rebuild");
+    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
+      "updated assembly placement rebuilds: " + machineSimulation.error);
     machineSimulation.step();
     var runningFrame = machineSimulation.capturePresentationSnapshot();
-    check(
-      [for (pose in runningFrame.environment) if (pose.id == machineScene.objects[0].id) pose].length == 1,
-      "stepped assembly publishes generated-part poses for the viewport"
-    );
+    check([for (pose in runningFrame.environment) if (pose.id == machineScene.objects[0].id) pose].length == 1,
+      "stepped assembly publishes generated-part poses for the viewport");
     check(machineSimulation.reset(), "assembly simulation resets");
     var resetFrame = machineSimulation.capturePresentationSnapshot();
-    check(
-      [for (pose in resetFrame.environment) if (pose.id == machineScene.objects[0].id) pose].length == 0,
-      "reset returns generated parts to the saved editor pose"
-    );
+    check([for (pose in resetFrame.environment) if (pose.id == machineScene.objects[0].id) pose].length == 0,
+      "reset returns generated parts to the saved editor pose");
     machineSimulation.start();
     var applied = machineSimulation.appliedRevision;
     machineScene.physical.parts[0].volume = -1;
-    check(
-      !machineSimulation.rebuild(machineSession.sensors, machineSession.scene,
+    check(!machineSimulation.rebuild(machineSession.sensors, machineSession.scene,
       machineSession) && machineSimulation.appliedRevision == applied && machineSimulation.isRunning(),
-      "failed assembly bridge preserves the running simulation"
-    );
+      "failed assembly bridge preserves the running simulation");
     machineScene.physical.parts[0].volume = Math.abs(machineScene.physical.parts[0].volume);
     // A moving joint, so its copy is a real closure: a fixed one inside one rigid body is redundant and dropped.
-    var edge = machineDefinition.joints.filter(joint -> joint.type != materia.assembly.AssemblyDefinition.AssemblyJointType.Fixed)[0];
+    var edge = machineDefinition.joints.filter(joint -> joint.type
+      != materia.assembly.AssemblyDefinition.AssemblyJointType.Fixed)[0];
     machineDefinition.joints.push({
       id: "test-closure",
       type: edge.type,
@@ -10573,19 +9194,15 @@ typedef CubeRun = {
       defaultValue: edge.defaultValue
     });
     var closureRebuilt = machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession);
-    check(
-      !closureRebuilt && machineSimulation.error != null && machineSimulation.error.indexOf("closures") >= 0
+    check(!closureRebuilt && machineSimulation.error != null && machineSimulation.error.indexOf("closures") >= 0
       && machineSimulation.isRunning(),
       'unsupported closure reports a simulation diagnostic (rebuilt $closureRebuilt, running ${machineSimulation.isRunning()}, '
-      + 'error ${machineSimulation.error})'
-    );
+      + 'error ${machineSimulation.error})');
     machineDefinition.joints.pop();
     machineSimulation.stop();
     machineSimulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(
-      machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
-      "MachineKit assembly rebuilds on MuJoCo: " + machineSimulation.error
-    );
+    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
+      "MachineKit assembly rebuilds on MuJoCo: " + machineSimulation.error);
     machineSimulation.step();
     var restBefore = [for (pose in machineSimulation.capturePresentationSnapshot().environment) if (pose.id
       == machineScene.objects[0].id) pose][0];
@@ -10596,10 +9213,8 @@ typedef CubeRun = {
     for (axis in 0...3) restShift += Math.pow(restAfter.position[axis] - restBefore.position[axis], 2);
     check(Math.sqrt(restShift) < 0.01, 'MachineKit assembly stays stable at rest: ${Math.sqrt(restShift)} metres');
     machineSimulation.start();
-    check(
-      machineSimulation.isRunning() && machineSimulation.error == null,
-      "MachineKit assembly starts without a Simulation panel error"
-    );
+    check(machineSimulation.isRunning() && machineSimulation.error == null,
+      "MachineKit assembly starts without a Simulation panel error");
     machineSimulation.capturePresentationSnapshot();
     machineSimulation.stop();
     var target = machineScene.objects[0];
@@ -10618,12 +9233,10 @@ typedef CubeRun = {
       var top = Math.NEGATIVE_INFINITY;
       var count = Std.int(hull.length / 3);
       for (index in 0...count) {
-        var point = rotateVector(
-          hull[index * 3] * machineScene.physical.metresPerUnit,
+        var point = rotateVector(hull[index * 3] * machineScene.physical.metresPerUnit,
           hull[index * 3 + 1] * machineScene.physical.metresPerUnit,
           hull[index * 3 + 2] * machineScene.physical.metresPerUnit,
-          linkPose.rotation
-        );
+          linkPose.rotation);
         centroidX += point[0];
         centroidY += point[1];
         top = Math.max(top, linkPose.position[2] + point[2]);
@@ -10643,27 +9256,21 @@ typedef CubeRun = {
     machineSession.scene.setPositionXY(probeId, dropX, dropY);
     probe.z = dropTop + 0.5;
     probe.dynamicBody = true;
-    check(
-      machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
-      "MachineKit assembly rebuilds with a falling box: " + machineSimulation.error
-    );
+    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
+      "MachineKit assembly rebuilds with a falling box: " + machineSimulation.error);
     for (index in 0...200) machineSimulation.step();
     var onPose = [for (pose in machineSimulation.capturePresentationSnapshot().environment) if (pose.id
       == probeId) pose][0];
     var targetObject = machineSession.scene.object(target.id);
     check(targetObject != null, "target MachineKit part remains in the scene");
     targetObject.collisionEnabled = false;
-    check(
-      machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
-      "MachineKit assembly rebuilds with one part collision disabled: " + machineSimulation.error
-    );
+    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
+      "MachineKit assembly rebuilds with one part collision disabled: " + machineSimulation.error);
     for (index in 0...200) machineSimulation.step();
     var offPose = [for (pose in machineSimulation.capturePresentationSnapshot().environment) if (pose.id
       == probeId) pose][0];
-    check(
-      onPose.position[2] > offPose.position[2] + 0.001,
-      'falling box passes through disabled MachineKit part: on=${onPose.position[2]}, off=${offPose.position[2]}'
-    );
+    check(onPose.position[2] > offPose.position[2] + 0.001,
+      'falling box passes through disabled MachineKit part: on=${onPose.position[2]}, off=${offPose.position[2]}');
     for (part in machineScene.objects) if (part.id != target.id) {
       var unchanged = machineSession.scene.object(part.id);
       check(unchanged != null && unchanged.collisionEnabled, 'disabling ${target.id} preserves ${part.id} collision');
@@ -10675,19 +9282,14 @@ typedef CubeRun = {
     var generated = generatedScene.objects;
     check(generated.length == 13, "project generates all excavator parts");
     var base = generated[0];
-    check(
-      generatedScene.geometryBySnapshot.exists(base.meshSnapshot) && StringTools.startsWith(
-        base.meshSnapshot,
-        "materia.artifact-part/1:"
-      ),
-      "generated parts carry direct runtime geometry and a compact source identity"
-    );
+    check(generatedScene.geometryBySnapshot.exists(base.meshSnapshot) && StringTools.startsWith(base.meshSnapshot,
+      "materia.artifact-part/1:"),
+      "generated parts carry direct runtime geometry and a compact source identity");
     var session = new ProjectDocumentSession();
     var output = "/tmp/materia-project-source-" + Sys.getPid() + ".materia.json";
     var stage = "open generated scene";
     try {
-      session.openGeneratedScene(
-        generated,
+      session.openGeneratedScene(generated,
         manifest,
         generatedScene.geometryBySnapshot,
         generatedScene.assemblyDefinition,
@@ -10695,8 +9297,7 @@ typedef CubeRun = {
         generatedScene.localCentersByDefinition,
         generatedScene.metresPerUnit,
         generatedScene.physical,
-        generatedScene.recipeDocument
-      );
+        generatedScene.recipeDocument);
       session.scene.select(base.id);
       check(!session.scene.canMoveObject(base.id), "assembly-owned part moves through its joints");
       session.scene.setName(base.id, "Edited generated base");
@@ -10705,36 +9306,27 @@ typedef CubeRun = {
       stage = "transfer unsaved scene";
       var live = session.liveState();
       stage = "restore unsaved scene";
-      check(
-        live.indexOf(base.meshSnapshot) < 0,
-        "live state retains the project reference instead of embedding generated geometry"
-      );
+      check(live.indexOf(base.meshSnapshot) < 0,
+        "live state retains the project reference instead of embedding generated geometry");
       var restored = new ProjectDocumentSession();
       try {
         restored.restoreLiveState(live);
         check(restored.isDirty() && restored.path == null, "unsaved project stays untitled and dirty after reload");
-        check(
-          restored.projectReference == manifest && restored.projectAssemblyDefinition != null,
-          "reload keeps the generated project and assembly"
-        );
-        check(
-          restored.sensors.robotModels().length == 0,
-          "reload keeps a generated assembly free of an implicit sensor robot"
-        );
+        check(restored.projectReference == manifest && restored.projectAssemblyDefinition != null,
+          "reload keeps the generated project and assembly");
+        check(restored.sensors.robotModels().length == 0,
+          "reload keeps a generated assembly free of an implicit sensor robot");
         var restoredBase = [for (item in restored.scene.records()) if (item.id == base.id) item][0];
-        check(
-          restored.scene.items().length == 14 && restoredBase.label == "Edited generated base" && !restoredBase.visible,
-          "reload keeps generated field edits and authored objects"
-        );
+        check(restored.scene.items().length == 14 && restoredBase.label == "Edited generated base"
+          && !restoredBase.visible,
+          "reload keeps generated field edits and authored objects");
         var previousScene = restored.scene;
         var invalid:Dynamic = Json.parse(live);
         Reflect.setField(invalid, "content", "invalid scene document");
         var failed = false;
         try restored.restoreLiveState(Json.stringify(invalid)) catch (_:Dynamic) failed = true;
-        check(
-          failed && restored.scene == previousScene && restored.isDirty(),
-          "failed restore leaves the current document intact"
-        );
+        check(failed && restored.scene == previousScene && restored.isDirty(),
+          "failed restore leaves the current document intact");
       } catch (error:Dynamic) {
         restored.dispose();
         throw error;
@@ -10749,13 +9341,10 @@ typedef CubeRun = {
       check(saved.indexOf(base.meshSnapshot) < 0, "saved project excludes generated mesh buffers");
       var savedEdits:Array<Dynamic> = cast Reflect.field(project, "overrides");
       check(Reflect.field(project, "version") == 1 && savedEdits.length > 0, "project saves typed sparse edits");
-      for (edit in savedEdits) check(
-        Reflect.field(edit, "property") != "width" && Reflect.field(edit, "property") != "height" && Reflect.field(
-          edit,
-          "property"
-        ) != "depth",
-        "generated bounds are never saved as overrides"
-      );
+      for (edit in savedEdits) check(Reflect.field(edit, "property") != "width"
+        && Reflect.field(edit, "property") != "height" && Reflect.field(edit,
+        "property") != "depth",
+        "generated bounds are never saved as overrides");
       var authored:Array<Dynamic> = cast Reflect.field(document, "objects");
       check(authored.length == 1, "saved scene keeps authored objects separately");
       stage = "reopen scene";
@@ -10764,10 +9353,8 @@ typedef CubeRun = {
       check(session.projectReference == manifest, "reopen restores the source manifest");
       check(session.scene.items().length == 14, "reopen restores generated and authored membership");
       var reopenedBase = [for (item in session.scene.records()) if (item.id == base.id) item][0];
-      check(
-        reopenedBase.label == "Edited generated base" && !reopenedBase.visible,
-        "reopen restores generated field edits"
-      );
+      check(reopenedBase.label == "Edited generated base" && !reopenedBase.visible,
+        "reopen restores generated field edits");
       check(!session.isDirty(), "reopened project starts clean");
       session.save(output);
       check(File.getContent(output) == saved, "open-save-open-save is byte identical");
@@ -10778,10 +9365,8 @@ typedef CubeRun = {
       File.saveContent(output, Json.stringify(stale));
       session.open(output);
       check(session.staleEdits().length == 1, "missing removed part is diagnostic");
-      check(
-        session.discardStaleEdits() && session.staleEdits().length == 0,
-        "stale edit can be discarded through history"
-      );
+      check(session.discardStaleEdits() && session.staleEdits().length == 0,
+        "stale edit can be discarded through history");
       check(session.document.undo() && session.staleEdits().length == 1, "discarding stale edits is undoable");
     } catch (error:Dynamic) {
       session.dispose();

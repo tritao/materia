@@ -63,17 +63,15 @@ class EnvelopeHole {
   public final bottom:EnvelopeHardware;
   public final source:EnvelopeSource;
 
-  public function new(
-    name:String,
-    x:Float,
-    y:Float,
-    drill:Float,
-    plated:Bool,
-    conductive:Bool,
-    top:EnvelopeHardware,
-    bottom:EnvelopeHardware,
-    source:EnvelopeSource
-  ) {
+  public function new(name:String,
+      x:Float,
+      y:Float,
+      drill:Float,
+      plated:Bool,
+      conductive:Bool,
+      top:EnvelopeHardware,
+      bottom:EnvelopeHardware,
+      source:EnvelopeSource) {
     this.name = name;
     this.x = x;
     this.y = y;
@@ -146,8 +144,7 @@ class BoardEnvelopeSpec {
   public var reach:Float = 40.0;
   public var chord:Float = 0.05;
 
-  public function new() {
-  }
+  public function new() {}
 }
 
 /**
@@ -173,83 +170,79 @@ class BoardEnvelope {
     var poses = assembly.solvedPoses();
     var toBoard = AssemblyFrames.inverse(need(poses, spec.member));
     var result:Null<JsonValue> = null;
-    PosedParts.scope(posed -> {var solid = posed.local(boardComponent);
-    var box = PosedParts.boxOf(solid);
-    var outline = outlinePoints(solid, (box.minZ + box.maxZ) / 2, spec);
-    var sx = spec.topUp ? 1.0 : -1.0;
-    var ox = 1e18, oy = -1e18;
-    for (p in outline) {
-      ox = Math.min(ox, sx * p.x);
-      oy = Math.max(oy, p.y);
-    }
-    ox = -ox;
-    function bx(x:Float):Float return sx * x + ox;
-    function by(y:Float):Float return -y + oy;
-    function rect(x0:Float, y0:Float, x1:Float, y1:Float):JsonValue {
-      var a = bx(x0), b = bx(x1), c = by(y0), d = by(y1);
-      return JArray([JNumber(Math.min(a,
-        b)), JNumber(Math.min(c, d)), JNumber(Math.max(a, b)), JNumber(Math.max(c, d))]);
-    }
-    var fields = new Map<String, JsonValue>();
-    fields.set("schema", JNumber(1));
-    fields.set("board", JString(spec.board));
-    fields.set(
-      "product",
-      obj(["name" => JString(spec.productName), "model" => JString(spec.model), "revision" => JString(spec.revision)])
-    );
-    fields.set(
-      "frame",
-      obj([
-        "note" => JString("the board member's own plan (x right, y up, seen from +z); the board's top side faces "
-      + (spec.topUp ? "+z" : "-z, so the plan is seen mirrored")),
-      "matrix" => JArray([JArray([JNumber(sx), JNumber(0)]), JArray([JNumber(0), JNumber(-1)])]),
-      "offset_mm" => JArray([JNumber(ox), JNumber(oy)])
-    ])
-    );
-    fields.set("thickness_mm", sourced(box.maxZ - box.minZ, spec.thicknessSource));
-    fields.set(
-      "sides",
-      obj(["top" => obj(["faces" => JString(spec.topFaces)]), "bottom" => obj(["faces" => JString(spec.bottomFaces)])])
-    );
-    fields.set(
-      "outline",
-      obj([
-        "polygon_mm" => JArray([for (p in outline) JArray([JNumber(bx(p.x)), JNumber(by(p.y))])]),
-        "source" => spec.geometrySource.json()
-      ])
-    );
-    var holes = new Map<String, JsonValue>();
-    for (h in spec.holes) holes.set(
-      h.name,
-      obj([
-        "pos_mm" => JArray([JNumber(bx(h.x)), JNumber(by(h.y))]),
-        "drill_mm" => sourced(h.drill, h.source),
-        "plated" => JBool(h.plated),
-        "conductive" => JBool(h.conductive),
-        "hardware" => obj(["top" => hardware(h.top), "bottom" => hardware(h.bottom)]),
-        "source" => h.source.json()
-      ])
-    );
-    fields.set("holes", JObject(holes));
-    var footprint = PlanarRegion.section(solid.shape, (box.minZ + box.maxZ) / 2);
-    try fields.set("zones",
-      zones(posed, components, poses, toBoard, box, footprint, spec, rect)) catch (error:Dynamic) {
+    PosedParts.scope(posed -> {
+      var solid = posed.local(boardComponent);
+      var box = PosedParts.boxOf(solid);
+      var outline = outlinePoints(solid, (box.minZ + box.maxZ) / 2, spec);
+      var sx = spec.topUp ? 1.0 : -1.0;
+      var ox = 1e18, oy = -1e18;
+      for (p in outline) {
+        ox = Math.min(ox, sx * p.x);
+        oy = Math.max(oy, p.y);
+      }
+      ox = -ox;
+      function bx(x:Float):Float return sx * x + ox;
+      function by(y:Float):Float return -y + oy;
+      function rect(x0:Float, y0:Float, x1:Float, y1:Float):JsonValue {
+        var a = bx(x0), b = bx(x1), c = by(y0), d = by(y1);
+        return JArray([
+          JNumber(Math.min(a,
+            b)),
+          JNumber(Math.min(c, d)),
+          JNumber(Math.max(a, b)),
+          JNumber(Math.max(c, d))
+        ]);
+      }
+      var fields = new Map<String, JsonValue>();
+      fields.set("schema", JNumber(1));
+      fields.set("board", JString(spec.board));
+      fields.set("product",
+        obj(["name" => JString(spec.productName), "model" => JString(spec.model),
+        "revision" => JString(spec.revision)]));
+      fields.set("frame",
+        obj([
+          "note" => JString("the board member's own plan (x right, y up, seen from +z); the board's top side faces "
+            + (spec.topUp ? "+z" : "-z, so the plan is seen mirrored")),
+          "matrix" => JArray([JArray([JNumber(sx), JNumber(0)]), JArray([JNumber(0), JNumber(-1)])]),
+          "offset_mm" => JArray([JNumber(ox), JNumber(oy)])
+        ]));
+      fields.set("thickness_mm", sourced(box.maxZ - box.minZ, spec.thicknessSource));
+      fields.set("sides",
+        obj(["top" => obj(["faces" => JString(spec.topFaces)]),
+        "bottom" => obj(["faces" => JString(spec.bottomFaces)])]));
+      fields.set("outline",
+        obj([
+          "polygon_mm" => JArray([for (p in outline) JArray([JNumber(bx(p.x)), JNumber(by(p.y))])]),
+          "source" => spec.geometrySource.json()
+        ]));
+      var holes = new Map<String, JsonValue>();
+      for (h in spec.holes) holes.set(h.name,
+        obj([
+          "pos_mm" => JArray([JNumber(bx(h.x)), JNumber(by(h.y))]),
+          "drill_mm" => sourced(h.drill, h.source),
+          "plated" => JBool(h.plated),
+          "conductive" => JBool(h.conductive),
+          "hardware" => obj(["top" => hardware(h.top), "bottom" => hardware(h.bottom)]),
+          "source" => h.source.json()
+        ]));
+      fields.set("holes", JObject(holes));
+      var footprint = PlanarRegion.section(solid.shape, (box.minZ + box.maxZ) / 2);
+      try fields.set("zones",
+        zones(posed, components, poses, toBoard, box, footprint, spec, rect)) catch (error:Dynamic) {
+        footprint.shape.close();
+        throw error;
+      }
       footprint.shape.close();
-      throw error;
-    }
-    footprint.shape.close();
-    fields.set("connections", connections(assembly, components, poses, toBoard, spec, bx, by));
-    result = JObject(fields);
+      fields.set("connections", connections(assembly, components, poses, toBoard, spec, bx, by));
+      result = JObject(fields);
     });
     return result;
   }
 
   /** The record as pcbkit reads it: canonical JSON. */
   public static function write(assembly:MachineAssembly,
-    spec:BoardEnvelopeSpec):String return CanonicalJson.write(derive(
-      assembly,
-      spec
-    ));
+      spec:BoardEnvelopeSpec):String return CanonicalJson.write(derive(assembly,
+    spec));
 
   static function outlinePoints(solid:Part, z:Float, spec:BoardEnvelopeSpec):Array<{x:Float, y:Float}> {
     var region = PlanarRegion.section(solid.shape, z);
@@ -296,16 +289,14 @@ class BoardEnvelope {
     return false;
   }
 
-  static function zones(
-    posed:PosedParts,
-    components:Map<String, MachineComponent>,
-    poses:Map<String, AssemblyFrame>,
-    toBoard:AssemblyFrame,
-    board:machinekit.assembly.PosedParts.PartBox,
-    footprint:PlanarRegion,
-    spec:BoardEnvelopeSpec,
-    rect:(Float, Float, Float, Float) -> JsonValue
-  ):JsonValue {
+  static function zones(posed:PosedParts,
+      components:Map<String, MachineComponent>,
+      poses:Map<String, AssemblyFrame>,
+      toBoard:AssemblyFrame,
+      board:machinekit.assembly.PosedParts.PartBox,
+      footprint:PlanarRegion,
+      spec:BoardEnvelopeSpec,
+      rect:(Float, Float, Float, Float) -> JsonValue):JsonValue {
     // Every rectangle of material over the board, with the room under it; then the ones a lower one already covers go.
     var found:Array<{side:String, id:String, level:Int, x0:Float, y0:Float, x1:Float, y1:Float}> = [];
     var ids = [for (id in components.keys()) id];
@@ -364,38 +355,34 @@ class BoardEnvelope {
       groups.get(key).rects.push(rect(k.x0, k.y0, k.x1, k.y1));
     }
     var result = new Map<String, JsonValue>();
-    for (key => g in groups) result.set(
-      key,
+    for (key => g in groups) result.set(key,
       obj([
         "side" => JString(g.side),
         "rects_mm" => JArray(g.rects),
         "max_height_mm" => sourced(g.level * spec.step, spec.geometrySource),
         "note"
-      => JString('the room to ${g.id} (${need(components, g.id).designation}), read from its solid in ${spec.step} mm steps')
-    ])
-    );
+          => JString('the room to ${g.id} (${need(components, g.id).designation}), read from its solid in ${spec.step} mm steps')
+      ]));
     return JObject(result);
   }
 
-  static function connections(
-    assembly:MachineAssembly,
-    components:Map<String, MachineComponent>,
-    poses:Map<String, AssemblyFrame>,
-    toBoard:AssemblyFrame,
-    spec:BoardEnvelopeSpec,
-    bx:Float -> Float,
-    by:Float -> Float
-  ):JsonValue {
+  static function connections(assembly:MachineAssembly,
+      components:Map<String, MachineComponent>,
+      poses:Map<String, AssemblyFrame>,
+      toBoard:AssemblyFrame,
+      spec:BoardEnvelopeSpec,
+      bx:Float->Float,
+      by:Float->Float):JsonValue {
     // Group the board's connections by the other end's connector: one place where a set of wires arrives.
     var groups = new Map<String, {instance:String, connector:Null<String>, ports:Array<String>, wires:Int}>();
     for (c in assembly.portConnections()) {
       var other = c.fromInstance == spec.member ? {
-        instance:c.toInstance, port:c.toPort
+        instance: c.toInstance, port: c.toPort
       }
-      :c.toInstance == spec.member ? {
-        instance:c.fromInstance, port:c.fromPort
-      }
-      :null;
+        : c.toInstance == spec.member ? {
+          instance: c.fromInstance, port: c.fromPort
+        }
+        : null;
       if (other == null) continue;
       var component = need(components, other.instance);
       var found:Null<machinekit.component.ComponentPort> = null;
@@ -403,10 +390,8 @@ class BoardEnvelope {
       if (found == null) throw 'BoardEnvelope: ${other.instance} has no port ${other.port}';
       var port:machinekit.component.ComponentPort = found;
       var key = other.instance + "|" + (port.connector == null ? "" : port.connector);
-      if (!groups.exists(key)) groups.set(
-        key,
-        {instance: other.instance, connector: port.connector, ports: [], wires: 0}
-      );
+      if (!groups.exists(key)) groups.set(key,
+        {instance: other.instance, connector: port.connector, ports: [], wires: 0});
       var g = groups.get(key);
       g.ports.push(other.instance + ":" + other.port);
       g.wires += switch port.iface {
@@ -436,23 +421,21 @@ class BoardEnvelope {
     return JObject(result);
   }
 
-  static function connection(
-    x:Float,
-    y:Float,
-    wires:Int,
-    ports:Array<String>,
-    spec:BoardEnvelopeSpec,
-    source:EnvelopeSource
-  ):JsonValue return obj([
-    "point_mm" => JArray([JNumber(x), JNumber(y)]),
-    "max_distance_mm" => sourced(spec.connectionDistance, spec.connectionSource),
-    "wires" => JNumber(wires),
-    "ports" => JArray([for (p in ports) JString(p)]),
-    "interface" => JNull,
-    "side" => JString(spec.connectionSide),
-    "entry" => JString(spec.connectionEntry),
-    "source" => source.json()
-  ]);
+  static function connection(x:Float,
+      y:Float,
+      wires:Int,
+      ports:Array<String>,
+      spec:BoardEnvelopeSpec,
+      source:EnvelopeSource):JsonValue return obj([
+        "point_mm" => JArray([JNumber(x), JNumber(y)]),
+        "max_distance_mm" => sourced(spec.connectionDistance, spec.connectionSource),
+        "wires" => JNumber(wires),
+        "ports" => JArray([for (p in ports) JString(p)]),
+        "interface" => JNull,
+        "side" => JString(spec.connectionSide),
+        "entry" => JString(spec.connectionEntry),
+        "source" => source.json()
+      ]);
 
   static function hardware(h:EnvelopeHardware):JsonValue return obj([
     "what" => JString(h.what),
@@ -478,7 +461,7 @@ class BoardEnvelope {
   }
 
   /** The bounding rectangle of a loop; an arc counts with its whole circle, which only makes the rectangle larger. */
-  static function extent(loop:cadkit.PlanarRegion.PlanarLoop): {x0: Float, y0: Float, x1: Float, y1: Float} {
+  static function extent(loop:cadkit.PlanarRegion.PlanarLoop):{x0:Float, y0:Float, x1:Float, y1:Float} {
     var x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
     for (s in loop.segments) {
       if (s.arc) {

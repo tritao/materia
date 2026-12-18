@@ -24,11 +24,10 @@ class SketchJacobianSmoke {
       var x = [for (value in probe.variables) {
         seed = (seed * 1103515245 + 12345) & 0x7fffffff;
         trial == 0 ? value : value + (seed / 0x7fffffff - 0.5) * 0.04 * size;
-      }
-      ];
+      }];
       var result = JacobianCheck.compare(probe.residuals, probe.jacobian, x, 1e-5);
-      if (!result
-        .passed) throw '$label, pose $trial: $result (row ${result.row} is constraint ${rowOwner(sketch, result.row)})';
+      if (!result.passed)
+        throw '$label, pose $trial: $result (row ${result.row} is constraint ${rowOwner(sketch, result.row)})';
     }
   }
 
@@ -48,149 +47,87 @@ class SketchJacobianSmoke {
     ];
     for (i in 0...coordinates.length) sketch.addPoint(new SketchPoint('p$i', coordinates[i][0], coordinates[i][1]));
     sketch.addEntity(SketchEntity.line("l0",
-      "p0", "p1")).addEntity(SketchEntity.line("l1", "p1", "p2")).addEntity(SketchEntity.line(
-        "l2",
-        "p2",
-        "p3"
-      )).addEntity(SketchEntity.line(
-        "l3",
-        "p3",
-        "p0"
-      )).addEntity(SketchEntity.line(
-        "l4",
-        "p4",
-        "p5"
-      ));
-    sketch.addConstraint(SketchConstraint.fixed("fixed", "p0")).addConstraint(SketchConstraint.coincident(
-      "coincident",
+      "p0", "p1")).addEntity(SketchEntity.line("l1", "p1", "p2")).addEntity(SketchEntity.line("l2",
+      "p2",
+      "p3")).addEntity(SketchEntity.line("l3",
+      "p3",
+      "p0")).addEntity(SketchEntity.line("l4",
       "p4",
-      "p8"
-    )).addConstraint(SketchConstraint.horizontal(
-      "horizontal",
-      "l0"
-    )).addConstraint(SketchConstraint.vertical(
-      "vertical",
-      "l1"
-    )).addConstraint(SketchConstraint.distance(
-      "distance",
+      "p5"));
+    sketch.addConstraint(SketchConstraint.fixed("fixed", "p0")).addConstraint(SketchConstraint.coincident("coincident",
+      "p4",
+      "p8")).addConstraint(SketchConstraint.horizontal("horizontal",
+      "l0")).addConstraint(SketchConstraint.vertical("vertical",
+      "l1")).addConstraint(SketchConstraint.distance("distance",
       "p0",
       "p2",
-      11
-    )).addConstraint(SketchConstraint.equal(
-      "equal",
+      11)).addConstraint(SketchConstraint.equal("equal",
       "l0",
-      "l2"
-    )).addConstraint(SketchConstraint.parallel(
-      "parallel",
+      "l2")).addConstraint(SketchConstraint.parallel("parallel",
       "l0",
-      "l2"
-    )).addConstraint(SketchConstraint.perpendicular(
-      "perpendicular",
+      "l2")).addConstraint(SketchConstraint.perpendicular("perpendicular",
       "l1",
-      "l2"
-    )).addConstraint(SketchConstraint.angle(
-      "angle",
+      "l2")).addConstraint(SketchConstraint.angle("angle",
       "l3",
       "l4",
-      0.9
-    )).addConstraint(SketchConstraint.pointOn(
-      "pointOn",
+      0.9)).addConstraint(SketchConstraint.pointOn("pointOn",
       "p6",
-      "l3"
-    )).addConstraint(SketchConstraint.symmetric(
-      "symmetric",
+      "l3")).addConstraint(SketchConstraint.symmetric("symmetric",
       "p6",
       "p7",
-      "l4"
-    ));
+      "l4"));
     return sketch;
   }
 
   /** Circle kinds: radius, equal (circle-circle, line-circle), concentric, pointOn a circle, and every tangency form. */
   static function circles():ConstrainedSketch {
     var sketch = new ConstrainedSketch();
-    sketch.addPoint(new SketchPoint("c0", 0, 0)).addPoint(new SketchPoint("c1", 2.9, 0.1)).addPoint(new SketchPoint(
-      "c2",
+    sketch.addPoint(new SketchPoint("c0", 0, 0)).addPoint(new SketchPoint("c1", 2.9,
+      0.1)).addPoint(new SketchPoint("c2",
       12.1,
-      0.3
-    )).addPoint(new SketchPoint(
-      "c3",
+      0.3)).addPoint(new SketchPoint("c3",
       0.2,
-      -0.1
-    )).addPoint(new SketchPoint(
-      "q0",
+      -0.1)).addPoint(new SketchPoint("q0",
       -8,
-      5.3
-    )).addPoint(new SketchPoint(
-      "q1",
+      5.3)).addPoint(new SketchPoint("q1",
       15,
-      5.1
-    )).addPoint(new SketchPoint(
-      "q2",
+      5.1)).addPoint(new SketchPoint("q2",
       4.1,
-      3.2
-    )).addPoint(new SketchPoint(
-      "q3",
+      3.2)).addPoint(new SketchPoint("q3",
       9,
-      -4.4
-    )).addPoint(new SketchPoint(
-      "q4",
+      -4.4)).addPoint(new SketchPoint("q4",
       3.5,
-      0.9
-    ));
+      0.9));
     sketch.addEntity(SketchEntity.circle("big",
-      "c0", 5)).addEntity(SketchEntity.circle("inner", "c1", 2)).addEntity(SketchEntity.arc(
-        "outer",
-        "c2",
-        4,
-        0.2,
-        2.4
-      )).addEntity(SketchEntity.circle(
-        "ring",
-        "c3",
-        7
-      )).addEntity(SketchEntity.line(
-        "top",
-        "q0",
-        "q1"
-      )).addEntity(SketchEntity.line(
-        "side",
-        "q3",
-        "q4"
-      ));
-    sketch.addConstraint(SketchConstraint.radius("radius", "big", 5)).addConstraint(SketchConstraint.equal(
-      "equal-circles",
+      "c0", 5)).addEntity(SketchEntity.circle("inner", "c1", 2)).addEntity(SketchEntity.arc("outer",
+      "c2",
+      4,
+      0.2,
+      2.4)).addEntity(SketchEntity.circle("ring",
+      "c3",
+      7)).addEntity(SketchEntity.line("top",
+      "q0",
+      "q1")).addEntity(SketchEntity.line("side",
+      "q3",
+      "q4"));
+    sketch.addConstraint(SketchConstraint.radius("radius", "big",
+      5)).addConstraint(SketchConstraint.equal("equal-circles",
       "inner",
-      "outer"
-    )).addConstraint(SketchConstraint.equal(
-      "equal-line-circle",
+      "outer")).addConstraint(SketchConstraint.equal("equal-line-circle",
       "side",
-      "ring"
-    )).addConstraint(SketchConstraint.concentric(
-      "concentric",
+      "ring")).addConstraint(SketchConstraint.concentric("concentric",
       "big",
-      "ring"
-    )).addConstraint(SketchConstraint.pointOn(
-      "pointOn-circle",
+      "ring")).addConstraint(SketchConstraint.pointOn("pointOn-circle",
       "q2",
-      "big"
-    )).addConstraint(SketchConstraint.tangent(
-      "tangent-line-circle",
+      "big")).addConstraint(SketchConstraint.tangent("tangent-line-circle",
       "top",
-      "big"
-    )).addConstraint(SketchConstraint.tangent(
-      "tangent-circle-line",
+      "big")).addConstraint(SketchConstraint.tangent("tangent-circle-line",
       "outer",
-      "top"
-    )).addConstraint(SketchConstraint.tangent(
-      "tangent-internal",
+      "top")).addConstraint(SketchConstraint.tangent("tangent-internal",
       "big",
-      "inner"
-    )).addConstraint(SketchConstraint.tangent(
-      "tangent-external",
+      "inner")).addConstraint(SketchConstraint.tangent("tangent-external",
       "big",
-      "outer"
-    ));
+      "outer"));
     return sketch;
   }
 
@@ -204,17 +141,14 @@ class SketchJacobianSmoke {
         SketchEntity.arc(entity.id, entity.first, entity.radius * factor, entity.startAngle, entity.endAngle);
       default:
         entity;
-    }
-    );
+    });
     for (constraint in source.constraints()) result.addConstraint(constraint.kind == "distance"
-      || constraint.kind == "radius" ? SketchConstraint.raw(
-        constraint.id,
-        constraint.kind,
-        constraint.first,
-        constraint.second,
-        constraint.third,
-        constraint.value * factor
-      ) : constraint);
+      || constraint.kind == "radius" ? SketchConstraint.raw(constraint.id,
+      constraint.kind,
+      constraint.first,
+      constraint.second,
+      constraint.third,
+      constraint.value * factor) : constraint);
     return result;
   }
 

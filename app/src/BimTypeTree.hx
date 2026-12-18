@@ -32,10 +32,8 @@ class BimTypeTree implements TreeViewModel {
     var values = definitions();
     var first = start < 0 ? 0 : start;
     var last = Std.int(Math.min(values.length, first + count));
-    for (index in first...last) result.push(new TreeRootMetadata(
-      definitionKey(values[index]),
-      instanceCount(values[index]) > 0
-    ));
+    for (index in first...last) result.push(new TreeRootMetadata(definitionKey(values[index]),
+      instanceCount(values[index]) > 0));
     return result;
   }
 

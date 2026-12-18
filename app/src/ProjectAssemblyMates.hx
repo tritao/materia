@@ -41,11 +41,9 @@ class ProjectAssemblyMates {
   public final mates:Array<AssemblyMate>;
   public final joints:Array<KinematicJoint>;
 
-  public function new(
-    ?connectors:Array<AssemblyOverlayConnector>,
-    ?mates:Array<AssemblyMate>,
-    ?joints:Array<KinematicJoint>
-  ) {
+  public function new(?connectors:Array<AssemblyOverlayConnector>,
+      ?mates:Array<AssemblyMate>,
+      ?joints:Array<KinematicJoint>) {
     this.connectors = connectors == null ? [] : connectors.copy();
     this.mates = mates == null ? [] : mates.copy();
     this.joints = joints == null ? [] : joints.copy();
@@ -55,7 +53,10 @@ class ProjectAssemblyMates {
 
   public static function decode(text:Null<String>):ProjectAssemblyMates {
     if (text == null || text.length == 0) return empty();
-    var record:AssemblyMateOverlayRecord = switch JsonWire.decode<AssemblyMateOverlayRecord>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var record:AssemblyMateOverlayRecord = switch JsonWire.decode<AssemblyMateOverlayRecord>(text) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     return new ProjectAssemblyMates(record.connectors, record.mates, record.joints);
   }
 
@@ -98,9 +99,10 @@ class ProjectAssemblyMates {
   public function reframe(generated:AssemblyDefinition, faceDescriptors:Map<String, String>):ProjectAssemblyMates {
     if (connectors.length == 0) return this;
     var framed = GeometricConnectors.reframe(effective(generated),
-      (scope, component) -> {var descriptors = scope == "" ? faceDescriptors.get(component) : null;
-    return descriptors == null ? [] : [GeometricCandidates.ofDescriptors(descriptors)];
-    });
+      (scope, component) -> {
+        var descriptors = scope == "" ? faceDescriptors.get(component) : null;
+        return descriptors == null ? [] : [GeometricCandidates.ofDescriptors(descriptors)];
+      });
     var next:Array<AssemblyOverlayConnector> = [];
     for (added in connectors) for (component in framed.definitions) if (component.id
       == added.component) for (connector in component.connectors) if (connector.name
@@ -115,9 +117,9 @@ class ProjectAssemblyMates {
 		The name of the connector on face `faceIndex` of `component`, and the overlay that has it: an existing
 		connector on that face is reused, else one is captured from `descriptors` as "face<index>".
 	*/
-  public function faceConnector(component:String, faceIndex:Int, descriptors:Null<String>): {
-    name: String,
-    overlay: ProjectAssemblyMates
+  public function faceConnector(component:String, faceIndex:Int, descriptors:Null<String>):{
+    name:String,
+    overlay:ProjectAssemblyMates
   } {
     var name = "face" + faceIndex;
     for (added in connectors) if (added.component == component && added.connector.name == name) return {
@@ -174,8 +176,8 @@ class ProjectAssemblyMates {
 		This overlay with `conversion`'s joint (and the connectors it needs) in place of the mates it replaces; the
 		face connectors only those mates named go too.
 	*/
-  public function withJoint(conversion:cadkit
-    .modeling.AssemblyMateJoints.AssemblyMateJointConversion):ProjectAssemblyMates {
+  public function withJoint(conversion:cadkit.modeling.AssemblyMateJoints
+    .AssemblyMateJointConversion):ProjectAssemblyMates {
     var remaining = [for (mate in mates) if (conversion.mates.indexOf(mate.id) < 0) mate];
     var nextJoints = joints.copy();
     nextJoints.push(conversion.joint);
@@ -201,9 +203,9 @@ class ProjectAssemblyMates {
 		Places the parts by the generated assembly's mates and this overlay's, starting from `state` (a configuration of
 		`effective(generated)`); the result keeps every coordinate the mates did not move.
 	*/
-  public function solve(generated:AssemblyDefinition, state:AssemblyStateRecord): {
-    result: AssemblyMateSolveResult,
-    state: AssemblyStateRecord
+  public function solve(generated:AssemblyDefinition, state:AssemblyStateRecord):{
+    result:AssemblyMateSolveResult,
+    state:AssemblyStateRecord
   } {
     var definition = effective(generated);
     var result = AssemblyMateSolver.solve(definition, state);
@@ -215,7 +217,7 @@ class ProjectAssemblyMates {
 
   /** Whether a remaining mate or joint names `added` (on any occurrence of its component). */
   static function usedBy(added:AssemblyOverlayConnector,
-    remaining:Array<AssemblyMate>, joints:Array<KinematicJoint>):Bool {
+      remaining:Array<AssemblyMate>, joints:Array<KinematicJoint>):Bool {
     var name = added.connector.name;
     for (mate in remaining) if (mate.firstConnector == name || mate.secondConnector == name) return true;
     for (joint in joints) if (joint.parentConnector == name || joint.childConnector == name) return true;

@@ -25,25 +25,21 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
   public final height:Float;
   public final depth:Float;
 
-  public function new(
-    voltage:machinekit.power.DcVoltage,
-    current:machinekit.power.DcCurrent,
-    outlets:Int = 1,
-    width:Float = 120,
-    height:Float = 60,
-    depth:Float = 30,
-    regenerativePower:Float = 0
-  ) {
+  public function new(voltage:machinekit.power.DcVoltage,
+      current:machinekit.power.DcCurrent,
+      outlets:Int = 1,
+      width:Float = 120,
+      height:Float = 60,
+      depth:Float = 30,
+      regenerativePower:Float = 0) {
     if (outlets < 1 || outlets > 64) throw "A power supply needs from 1 to 64 output ports";
     for (value in [voltage.volts(), current.amps(), width, height, depth]) if (!(value > 0)
       || !Math.isFinite(value)) throw "A power supply needs finite positive ratings and dimensions";
     if (!(regenerativePower >= 0)
       || !Math.isFinite(regenerativePower)) throw "Regenerative capacity must be finite and nonnegative";
-    super(
-      numberFor(voltage.volts(), current.amps(), width, height, depth, outlets, regenerativePower),
+    super(numberFor(voltage.volts(), current.amps(), width, height, depth, outlets, regenerativePower),
       'DC supply, ${Dimension.format(voltage.volts())} V, ${Dimension.format(current.amps())} A',
-      "aluminium 6061"
-    );
+      "aluminium 6061");
     addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.voltage = voltage;
@@ -71,7 +67,7 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
   }
 
   static function numberFor(voltage:Float, current:Float, width:Float, height:Float, depth:Float,
-    outlets:Int, regenerativePower:Float):String {
+      outlets:Int, regenerativePower:Float):String {
     var readable = 'PSU-ASSUMED-${Dimension.format(voltage)}V${Dimension.format(current)}A-'
       + '${Dimension.format(width)}x${Dimension.format(height)}x${Dimension.format(depth)}-'
       + '${outlets}O-${Dimension.format(regenerativePower)}';
@@ -82,8 +78,7 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.motion.power-supply",
+    return recipe.get(() -> new ComponentType("machinekit.motion.power-supply",
       [
         new ComponentParameter("voltage", ComponentParameterType.Scalar, ComponentValue.Number(24), "V", 0.001),
         new ComponentParameter("current", ComponentParameterType.Scalar, ComponentValue.Number(10), "A DC", 0.001),
@@ -93,58 +88,51 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
         ComponentRecipeSupport.length("depth", 30),
         ComponentRecipeSupport.scalar("regenerativePower", 0, 0)
       ],
-      v -> new PowerSupply(
-        new machinekit.power.DcVoltage(v.number("voltage")),
-        new machinekit.power.DcCurrent(v.number("current")),
-        v.integer("outlets"),
-        v.number("width"),
-        v.number("height"),
-        v.number("depth"),
-        v.number("regenerativePower")
-      )
-    ).numbered(v -> numberFor(v.number("voltage"), v.number("current"), v.number("width"),
+      v -> new PowerSupply(new machinekit.power.DcVoltage(v.number("voltage")),
+      new machinekit.power.DcCurrent(v.number("current")),
+      v.integer("outlets"),
+      v.number("width"),
+      v.number("height"),
+      v.number("depth"),
+      v.number("regenerativePower"))).numbered(v -> numberFor(v.number("voltage"), v.number("current"),
+      v.number("width"),
       v.number("height"), v.number("depth"), v.integer("outlets"), v.number("regenerativePower")))
       .procured(_ -> Buy(null, null, null)).requiring(v -> {
         var req = machinekit.component.Procurement.ProcurementCodec.requirement;
-        return [req("voltage", "V", null, null, v.number("voltage")), req("current", "A", v.number("current")),
-          req("outlets", "count", v.integer("outlets")), req("regenerativePower", "W", v.number("regenerativePower"))];
+        return [
+          req("voltage", "V", null, null, v.number("voltage")),
+          req("current", "A", v.number("current")),
+          req("outlets", "count", v.integer("outlets")),
+          req("regenerativePower", "W", v.number("regenerativePower"))
+        ];
       }));
   }
 
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     PowerSupply) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setNumber("voltage",
-    voltage.volts()).setNumber(
-      "current",
-      current.amps()
-    ).setInteger(
-      "outlets",
-      outlets
-    ).setNumber(
-      "width",
-      width
-    ).setNumber(
-      "height",
-      height
-    ).setNumber(
-      "depth",
-      depth
-    ).setNumber(
-      "regenerativePower",
-      regenerativePower
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    voltage.volts()).setNumber("current",
+    current.amps()).setInteger("outlets",
+    outlets).setNumber("width",
+    width).setNumber("height",
+    height).setNumber("depth",
+    depth).setNumber("regenerativePower",
+    regenerativePower).setToken("material",
+    materialSpec());
   override public function hasGeometry():Bool return true;
   /** A housing, not a solid block: mass from the envelope at an assumed effective density. */
   override function effectiveDensity():Null<Float> return machinekit.component.EffectiveDensities.PowerSupply;
 
   /** A vented cover with the screw-terminal strip along its top (`DeviceHousing.panelModule`). */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, height, depth) : machinekit.power.DeviceHousing.panelModule(b, width, height, depth, {vents: true, terminals: Std.int(Math.min(12, 3 + 2 * outlets))});
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, height,
+      depth) : machinekit.power.DeviceHousing.panelModule(b, width, height, depth, {
+        vents: true,
+        terminals: Std.int(Math.min(12, 3 + 2 * outlets))
+      });
   }
 
-  override public function presentationView():Null<machinekit.component.ComponentView
-    > return machinekit.power.DeviceHousing.panelView();
+  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.power
+    .DeviceHousing.panelView();
 }

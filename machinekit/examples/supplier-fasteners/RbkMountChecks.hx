@@ -83,27 +83,22 @@ class RbkMountChecks {
       check(Math.abs(bounds.get_min().get_y() + mount.underhang) < 0.001, "Flange underhang is explicit");
       var holes = meta.baseHoles;
       for (i in 0...holes.length) {
-        var hole = holes[i], volume = overlap(
-          shape,
-          vertical(hole.diameter / 2 - 0.15, hole.x, hole.z, bounds.get_max().get_y() + 1)
-        );
-        check(
-          circleAt(verticalCircles, hole.x, hole.z, hole.diameter / 2),
-          "Base datum matches an actual CAD bore edge"
-        );
-        if (hole.counterboreDiameter != null) check(
-          circleAt(verticalCircles, hole.x, hole.z, hole.counterboreDiameter / 2),
-          "Counterbore diameter matches CAD"
-        );
+        var hole = holes[i],
+          volume = overlap(shape,
+            vertical(hole.diameter / 2 - 0.15, hole.x, hole.z, bounds.get_max().get_y() + 1));
+        check(circleAt(verticalCircles, hole.x, hole.z, hole.diameter / 2),
+          "Base datum matches an actual CAD bore edge");
+        if (hole.counterboreDiameter != null) check(circleAt(verticalCircles, hole.x, hole.z,
+          hole.counterboreDiameter / 2),
+          "Counterbore diameter matches CAD");
         report.push({model: model, feature: "baseBolt" + (i + 1), intersection_mm3: volume, x: hole.x, z: hole.z});
         if (volume > 0.0001) failures++;
       }
       var extra = meta.auxiliaryHoles;
       for (i in 0...extra.length) {
-        var h = extra[i], volume = overlap(
-          shape,
-          vertical(h.diameter / 2 - 0.15, h.x, h.z, bounds.get_max().get_y() + 1)
-        );
+        var h = extra[i],
+          volume = overlap(shape,
+            vertical(h.diameter / 2 - 0.15, h.x, h.z, bounds.get_max().get_y() + 1));
         check(circleAt(verticalCircles, h.x, h.z, h.diameter / 2), "Auxiliary datum matches an actual CAD bore edge");
         report.push({model: model, feature: "baseAux" + (i + 1), intersection_mm3: volume, x: h.x, z: h.z});
         if (volume > 0.0001) failures++;
@@ -111,13 +106,11 @@ class RbkMountChecks {
       var positions = meta.motorBolts;
       for (i in 0...positions.length) {
         var p = positions[i];
-        var bore = Part.cylinderSpan(
-          (meta.threadRootRadius ?? 0) - 0.1,
+        var bore = Part.cylinderSpan((meta.threadRootRadius ?? 0) - 0.1,
           0.1,
           Math.min(8, meta.flange - 0.1),
           p.x,
-          meta.shaftHeight + p.y
-        );
+          meta.shaftHeight + p.y);
         var volume = overlap(shape, bore);
         report.push({model: model, feature: "motorBolt" + (i + 1), intersection_mm3: volume});
         if (volume > 0.0001) failures++;
@@ -142,52 +135,39 @@ class RbkMountChecks {
       assembly.addMate("motor-mate-" + model, "fixed", "mount-" + model, "motor", "motor-" + model, "mountFace");
       var geometry = shape.volume(),
         roundtrip = registry.byId(MotorMount.recipeType().id).create(mount.values()).geometry();
-      check(
-        roundtrip.valid() && Math.abs(roundtrip.volume() - geometry) < 0.001,
-        "Pinned recipe recreates normalized geometry"
-      );
+      check(roundtrip.valid() && Math.abs(roundtrip.volume() - geometry) < 0.001,
+        "Pinned recipe recreates normalized geometry");
       roundtrip.close();
       shape.close();
       index++;
-      sys.io.File.saveContent(
-        dir + "rbk-interface-checks.json",
-        haxe.Json.stringify({schema_version: 1, checks: report, failures: failures}, null, "  ")
-      );
+      sys.io.File.saveContent(dir + "rbk-interface-checks.json",
+        haxe.Json.stringify({schema_version: 1, checks: report, failures: failures}, null, "  "));
       trace('Measured interfaces checked: $model; accumulated failures: $failures');
     }
-    if (!persistenceOnly) sys.io.File.saveContent(
-      dir + "rbk-interface-checks.json",
-      haxe.Json.stringify({schema_version: 1, checks: report, failures: failures}, null, "  ")
-    );
+    if (!persistenceOnly) sys.io.File.saveContent(dir + "rbk-interface-checks.json",
+      haxe.Json.stringify({schema_version: 1, checks: report, failures: failures}, null, "  "));
     check(failures == 0, "RBK hole/pilot/motor/base checks need review; see rbk-interface-checks.json");
     var saved = assembly.encode(), loaded = MachineAssembly.decode(saved), poses = loaded.solvedPoses();
     for (model in MotorMount.rbkModels()) {
       var mountPose = poses.get("mount-" + model), motorPose = poses.get("motor-" + model);
-      check(
-        mountPose != null && motorPose != null && Math.abs(motorPose.z - mountPose.z) < 0.000001
+      check(mountPose != null && motorPose != null && Math.abs(motorPose.z - mountPose.z) < 0.000001
         && Math.abs(motorPose.y - mountPose.y - MotorMount.of(model).shaftHeight) < 0.000001,
-        "Named motor connector solves at the face plane and correct shaft height"
-      );
+        "Named motor connector solves at the face plane and correct shaft height");
     }
-    for (entry in loaded.components()) if (StringTools.startsWith(entry.id, "mount-")) check(
-      entry.component.connectors().length == 13,
-      "All mounting datums survive assembly reload"
-    );
+    for (entry in loaded.components()) if (StringTools.startsWith(entry.id, "mount-"))
+      check(entry.component.connectors().length == 13,
+      "All mounting datums survive assembly reload");
     check(saved.indexOf(dir) < 0, "Saved RBK recipe has no absolute cache path");
     var document = new Document(), original = MotorMount.of("RBK12-57", null, "vallder");
-    var instance = document.createInstance(
-      "RBK",
-      MachineKitDocuments.define(document, MotorMount.recipeType(), original.values())
-    );
+    var instance = document.createInstance("RBK",
+      MachineKitDocuments.define(document, MotorMount.recipeType(), original.values()));
     var volume = instance.shape().volume(), reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
     var editable:cadkit.parametric.InstanceElement = cast reloaded.element(instance.id);
     check(Math.abs(editable.shape().volume() - volume) < 0.001, "RBK document reload preserves geometry");
     editable.setTypedOverride("model", "RBK15-57");
-    check(
-      Math.abs(editable.connector("motor").location.plane.origin.y - 28) < 0.000001
+    check(Math.abs(editable.connector("motor").location.plane.origin.y - 28) < 0.000001
       && Math.abs(editable.shape().volume() - volume) > 1,
-      "Changing model refreshes CAD and connector datums together"
-    );
+      "Changing model refreshes CAD and connector datums together");
     MachineKitRecipes.forget(document);
     MachineKitRecipes.forget(reloaded);
     document.close();

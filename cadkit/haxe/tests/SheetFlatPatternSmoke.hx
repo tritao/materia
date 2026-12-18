@@ -81,52 +81,40 @@ class SheetFlatPatternSmoke {
       new Point2(-depth, 2),
       new Point2(2, 2)
     ]);
-    near(
-      OutlineBoolean.regions(tray.regions()[0], expectedTray, "expected-tray").length,
+    near(OutlineBoolean.regions(tray.regions()[0], expectedTray, "expected-tray").length,
       0,
-      "P5 has no material outside the hand-computed outline"
-    );
-    near(
-      OutlineBoolean.regions(expectedTray, tray.regions()[0], "actual-tray").length,
+      "P5 has no material outside the hand-computed outline");
+    near(OutlineBoolean.regions(expectedTray, tray.regions()[0], "actual-tray").length,
       0,
-      "P5 fills the hand-computed outline"
-    );
+      "P5 fills the hand-computed outline");
     var source = SheetDemoParts.p1();
     var bend = source.bends()[0];
     var ba = source.bendAllowance(bend);
     var circle = new WallOutline([Segment.arc(new Point2(57.5 + ba / 2, 50), 2, 0, 2 * Math.PI)], [], [["circle"]]);
     var cut = SheetCutGeometry.apply(source, 1, circle, "flat-hole");
     var pattern = FlatPattern.of(cut);
-    near(
-      pattern.area(),
+    near(pattern.area(),
       FlatPattern.of(source).area() - 4 * Math.PI,
-      "one exact circle crosses three developed domains"
-    );
+      "one exact circle crosses three developed domains");
     near(pattern.regions()[0].loops().length, 2, "cross-bend cut becomes one exact blank hole");
     near(pattern.bends()[0].lines().length, 2, "fold marking avoids the cut hole");
     near(pattern.bends()[0].length(), 96, "effective material bend length");
     var marker = pattern.bends()[0].lines();
     marker.pop();
     near(pattern.bends()[0].lines().length, 2, "pattern owns marker arrays");
-    var ring = new WallOutline(
-      [Segment.arc(new Point2(0, 0), 5, 0, 2 * Math.PI)],
-      [[Segment.arc(new Point2(0, 0), 4, 0, -2 * Math.PI)]]
-    );
-    var innerRing = new WallOutline(
-      [Segment.arc(new Point2(0, 0), 2, 0, 2 * Math.PI)],
-      [[Segment.arc(new Point2(0, 0), 1, 0, -2 * Math.PI)]]
-    );
+    var ring = new WallOutline([Segment.arc(new Point2(0, 0), 5, 0, 2 * Math.PI)],
+      [[Segment.arc(new Point2(0, 0), 4, 0, -2 * Math.PI)]]);
+    var innerRing = new WallOutline([Segment.arc(new Point2(0, 0), 2, 0, 2 * Math.PI)],
+      [[Segment.arc(new Point2(0, 0), 1, 0, -2 * Math.PI)]]);
     near(OutlineBoolean.union(ring, innerRing).length, 2, "nested disconnected rings retain the nearest hole owner");
     var stock = SheetDemoParts.materialA();
-    var grained = new SheetMaterial(
-      stock.id,
+    var grained = new SheetMaterial(stock.id,
       stock.thickness,
       stock.bendRule,
       stock.mechanical,
       stock.defaultRadiusRatio,
       stock.minRadiusRatio,
-      Math.PI / 2
-    );
+      Math.PI / 2);
     var document = new Document();
     var profile = document.add(new ConstrainedSketchFeature(rectangle(20, 10)));
     var base = document.add(new SheetBaseFeature(profile, grained));
@@ -142,15 +130,13 @@ class SheetFlatPatternSmoke {
     var angle = restored.stock().grainAngle;
     if (angle == null) throw "lost authored grain";
     near(angle, Math.PI / 2, "typed grain snapshot round trip");
-    var diagonalStock = new SheetMaterial(
-      stock.id,
+    var diagonalStock = new SheetMaterial(stock.id,
       stock.thickness,
       stock.bendRule,
       stock.mechanical,
       stock.defaultRadiusRatio,
       stock.minRadiusRatio,
-      -Math.PI / 4
-    );
+      -Math.PI / 4);
     var diagonal = diagonalStock.grainAngle;
     if (diagonal == null) throw "missing diagonal grain";
     near(diagonal, 3 * Math.PI / 4, "undirected grain normalizes modulo pi");

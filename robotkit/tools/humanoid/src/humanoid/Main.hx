@@ -17,8 +17,7 @@ class Main {
       case "walk":
         WalkCommand.run(args);
       case _:
-        Sys
-          .println("usage: drop <robot.json> [drop-height] | stand <robot.json> <poses.json> <pose> ... | conformance <robot.json> <reference.csv> ... | mixed <robot.json>");
+        Sys.println("usage: drop <robot.json> [drop-height] | stand <robot.json> <poses.json> <pose> ... | conformance <robot.json> <reference.csv> ... | mixed <robot.json>");
         Sys.exit(2);
     }
   }

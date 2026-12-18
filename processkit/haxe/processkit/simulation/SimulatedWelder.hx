@@ -51,20 +51,18 @@ class SimulatedWelder implements SimulationStepObserver {
   var sequence:Int = 0;
   var lastTimestampNs:Null<Int64> = null;
 
-  public function new(
-    simulation:Simulation,
-    runtime:RobotRuntime,
-    robotIndex:Int,
-    linkIndex:Int,
-    tipPosition:Array<Float>,
-    wireDirection:Array<Float>,
-    work:WeldWork,
-    arcChannel:String,
-    wireSpeedChannel:String,
-    voltageChannel:String,
-    sensorId:String,
-    config:WeldArcConfig
-  ) {
+  public function new(simulation:Simulation,
+      runtime:RobotRuntime,
+      robotIndex:Int,
+      linkIndex:Int,
+      tipPosition:Array<Float>,
+      wireDirection:Array<Float>,
+      work:WeldWork,
+      arcChannel:String,
+      wireSpeedChannel:String,
+      voltageChannel:String,
+      sensorId:String,
+      config:WeldArcConfig) {
     if (simulation == null || runtime == null || robotIndex < 0 || linkIndex < 0 || work == null
       || tipPosition == null || tipPosition.length != 3 || wireDirection == null || wireDirection.length != 3
       || arcChannel == null || wireSpeedChannel == null || voltageChannel == null || sensorId
@@ -112,15 +110,12 @@ class SimulatedWelder implements SimulationStepObserver {
     if (supply != null) {
       var touching = work.distance(tip[0], tip[1], tip[2]) <= WeldArcModel.STRIKE_REACH;
       var ahead = work.ray(tip[0], tip[1], tip[2], wire[0], wire[1], wire[2], WeldArcModel.STRIKE_REACH);
-      deviceReading = supply.observe(
-        dt,
+      deviceReading = supply.observe(dt,
         sourceTimestampNs,
-        supplyReady && (touching || ahead <= WeldArcModel.STRIKE_REACH)
-      );
+        supplyReady && (touching || ahead <= WeldArcModel.STRIKE_REACH));
       return;
     }
-    var reading = model.step(
-      dt,
+    var reading = model.step(dt,
       {
         arcCommanded: digital(arcChannel),
         wireSpeed: Math.max(0.0, analog(wireSpeedChannel)),
@@ -128,18 +123,15 @@ class SimulatedWelder implements SimulationStepObserver {
         supplyReady: supplyReady,
         tipDistance: work.distance(tip[0], tip[1], tip[2]),
         wireDistance: work.ray(tip[0], tip[1], tip[2], wire[0], wire[1], wire[2], WeldArcModel.STRIKE_REACH)
-      }
-    );
+      });
     // Geometry above comes from this completed physics tick. Observer time controls the
     // process integration, but the observation timestamp belongs to the sampled physics clock.
     var snapshot = runtime.snapshot();
-    runtime.publishSensorFrame(
-      sensorId,
+    runtime.publishSensorFrame(sensorId,
       WeldSensor.values(reading),
-      Int64.ofInt(++ sequence),
+      Int64.ofInt(++sequence),
       snapshot.sourceTimestampNs,
-      runtime.endpoint.sourceClockId()
-    );
+      runtime.endpoint.sourceClockId());
   }
 
   /** The session reset restored the robot's channels: forget the arc and any fault. */

@@ -51,7 +51,7 @@ class SceneScrewTests {
       simulation: {leadInMm: 0.5, maximumAxisAngle: 0.1, prevailingTorque: 0.1, stiffnessNmPerRad: 20, stripTorque: 15}
     };
   }
-  static function bad(change:SceneScrew -> Void, diagnostic:String):Void {
+  static function bad(change:SceneScrew->Void, diagnostic:String):Void {
     var candidate = job();
     change(candidate);
     var error = "";
@@ -60,16 +60,22 @@ class SceneScrewTests {
     check(error.indexOf(diagnostic) >= 0, 'Expected "$diagnostic", got "$error"');
   }
   public static function namedFace(data:SceneArtifactData, thread:ThreadRenderData):Void {
-    var flat:AssemblyDefinition = {schemaVersion: AssemblyDefinitionCodec.VERSION,
-      id: "screw-test", lengthUnit: "mm", definitions: [], joints: [], occurrences: [for (id in [
+    var flat:AssemblyDefinition = {
+      schemaVersion: AssemblyDefinitionCodec.VERSION,
+      id: "screw-test",
+      lengthUnit: "mm",
+      definitions: [],
+      joints: [],
+      occurrences: [for (id in [
         "screw1",
         "work",
         "clamp",
         "nest"
       ]) {
-      id:id, definition:"part", initialPose:AssemblyFrames.identity()
-    }
-    ], sensors:[{id: "nest/present", kind: "presence", occurrence: "nest", connector: "sense", range: 8}]};
+        id: id, definition: "part", initialPose: AssemblyFrames.identity()
+      }],
+      sensors: [{id: "nest/present", kind: "presence", occurrence: "nest", connector: "sense", range: 8}]
+    };
     var candidate = job();
     candidate.hole = {x: 0.004, y: 0.005, z: 0.006, qx: 1, qy: 0, qz: 0, qw: 0};
     candidate.seat = AssemblyFrames.compose(candidate.hole, AssemblyFrames.translation(0, 0, 0.01));
@@ -135,18 +141,12 @@ class SceneScrewTests {
     var source = job();
     var restored = SceneScrewDefinition.decode(std.wire.JsonWire.encode(source));
     SceneScrewDefinition.validate(restored, ["screw1", "work", "clamp", "nest"]);
-    check(
-      restored.screw == "screw1" && restored.clamped == "clamp" && restored.threadFace == "bore:cyl.side",
-      "Named screw, clamped member and face survive decoding"
-    );
-    check(
-      SceneScrewDefinition.runDownMm(restored) == 10 && restored.approach == 0.04,
-      "Run-down converts metre frames to mm without changing approach units"
-    );
-    check(
-      restored.program.targetTorque == 10 && restored.simulation.stiffnessNmPerRad == 20,
-      "Qualified program and simulation response remain independent"
-    );
+    check(restored.screw == "screw1" && restored.clamped == "clamp" && restored.threadFace == "bore:cyl.side",
+      "Named screw, clamped member and face survive decoding");
+    check(SceneScrewDefinition.runDownMm(restored) == 10 && restored.approach == 0.04,
+      "Run-down converts metre frames to mm without changing approach units");
+    check(restored.program.targetTorque == 10 && restored.simulation.stiffnessNmPerRad == 20,
+      "Qualified program and simulation response remain independent");
     bad(s -> s.screw = "missing", 'occurrence "missing"');
     bad(s -> s.threadFace = "", "topological face names");
     bad(s -> s.screw = "work", "own occurrence");
@@ -185,11 +185,9 @@ class SceneScrewTests {
     var restoredRecovery = SceneScrewDefinition.decode(std.wire.JsonWire.encode(recovering));
     SceneScrewDefinition.validate(restoredRecovery, ["screw1", "work", "clamp", "nest", "spare", "reserve", "bin"]);
     var replacement = SceneScrewDefinition.replacement(restoredRecovery);
-    check(
-      replacement.screw == "spare" && replacement.fastening == recovering.fastening
+    check(replacement.screw == "spare" && replacement.fastening == recovering.fastening
       && replacement.threadFace == recovering.threadFace && replacement.clamped == recovering.clamped,
-      "A replacement changes only supply identity while preserving the exact CAD connection"
-    );
+      "A replacement changes only supply identity while preserving the exact CAD connection");
     var same = recovering.recovery;
     if (same == null) throw "Recovery fixture lost its supply";
     same.replacement.screw = "screw1";
@@ -220,17 +218,16 @@ class SceneScrewTests {
     ];
     SceneScrewInvocation.validate(staged);
     var invocation:ScrewInvocation = Snug(qualified, 2);
-    var restored:ScrewInvocation = std.wire.JsonWire.decode<ScrewInvocation>(std.wire.JsonWire.encode(invocation)).unwrap();
+    var restored:ScrewInvocation =
+      std.wire.JsonWire.decode<ScrewInvocation>(std.wire.JsonWire.encode(invocation)).unwrap();
     check(switch restored {
       case Snug(job, slot):
         slot == 2 && job.slot == 1 && job.recovery != null;
       case _:
         false;
     }, "Wire IDs retain distinct snug/final slots and one replacement definition");
-    check(
-      SceneScrewInvocation.job(staged[1].screw, staged) == qualified,
-      "Final resolves the exact canonical snug job without another geometry or supply copy"
-    );
+    check(SceneScrewInvocation.job(staged[1].screw, staged) == qualified,
+      "Final resolves the exact canonical snug job without another geometry or supply copy");
     var required:ScrewInvocation = Required(qualified);
     restored = SceneScrewInvocation.decode(std.wire.JsonWire.encode(required));
     check(switch restored {
@@ -241,10 +238,8 @@ class SceneScrewTests {
     }, "Required fastening success has its own wire constructor and retains the exact recovery supply");
     var requiredSteps:Array<SceneArtifactMissionStep> = [{kind: "screw", screw: required}];
     SceneScrewInvocation.validate(requiredSteps);
-    check(
-      SceneScrewInvocation.job(required, requiredSteps) == qualified,
-      "A required single pass resolves its original CAD job"
-    );
+    check(SceneScrewInvocation.job(required, requiredSteps) == qualified,
+      "A required single pass resolves its original CAD job");
     function refused(steps:Array<SceneArtifactMissionStep>):Void {
       var failed = false;
       try SceneScrewInvocation.validate(steps) catch (_:Dynamic) failed = true;
@@ -286,10 +281,8 @@ class SceneScrewTests {
     try {
       var ignored = SceneScrewDefinition.decode(badId);
     } catch (_:Dynamic) failed = true;
-    check(
-      badId != encoded && failed,
-      "Nested program field IDs cannot wrap into a valid field through annotated-string parsing"
-    );
+    check(badId != encoded && failed,
+      "Nested program field IDs cannot wrap into a valid field through annotated-string parsing");
     var invocation:ScrewInvocation = Snug(qualified, 2);
     var staged = std.wire.JsonWire.encode(invocation);
     for (value in ["2147483648", "-2147483649", "1.5", '"2"']) {
@@ -313,29 +306,23 @@ class SceneScrewTests {
     var text = '{"coordinate":2147483648,"minimum":-2147483648,"label":"2147483648 \\\"quoted\\\""}';
     var preserved = SceneWireJson.preserveNumbers(text);
     var raw:Dynamic = haxe.Json.parse(preserved);
-    check(
-      Reflect.field(raw, "coordinate") == 2147483648.0 && Reflect.field(raw, "minimum") == -2147483648.0,
-      "Large Float coordinates retain their value while the signed Int32 boundary remains valid"
-    );
-    check(
-      Reflect.field(raw, "label") == '2147483648 "quoted"',
-      "Numeric preservation leaves quoted and escaped text unchanged"
-    );
+    check(Reflect.field(raw, "coordinate") == 2147483648.0 && Reflect.field(raw, "minimum") == -2147483648.0,
+      "Large Float coordinates retain their value while the signed Int32 boundary remains valid");
+    check(Reflect.field(raw, "label") == '2147483648 "quoted"',
+      "Numeric preservation leaves quoted and escaped text unchanged");
     var large = job(), largePickup = large.pickup;
     if (largePickup == null) throw "Fixture lost its presented pickup";
     largePickup.x = 2147483648.0;
     var mission:materia.project.SceneArtifact.SceneArtifactMission = {steps: [{kind: "screw", screw: Single(large)}]};
     var encodedMission = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
-    var decodedMission = @:privateAccess materia
-      .project.SceneArtifact.decodeMission(haxe.Json.parse(SceneWireJson.preserveNumbers(encodedMission)));
+    var decodedMission = @:privateAccess materia.project.SceneArtifact
+      .decodeMission(haxe.Json.parse(SceneWireJson.preserveNumbers(encodedMission)));
     var decodedJob = SceneScrewInvocation.job(decodedMission.steps[0].screw, decodedMission.steps);
     if (decodedJob == null) throw "Decoded mission lost its fastening";
     var decodedPickup = decodedJob.pickup;
     if (decodedPickup == null) throw "Decoded presenter lost its pickup frame";
-    check(
-      decodedPickup.x == largePickup.x,
-      "Mission envelope encoding preserves large Float coordinates through its intermediate JSON parse"
-    );
+    check(decodedPickup.x == largePickup.x,
+      "Mission envelope encoding preserves large Float coordinates through its intermediate JSON parse");
     Sys.println('Scene wire numbers: $checks checks passed');
   }
 }

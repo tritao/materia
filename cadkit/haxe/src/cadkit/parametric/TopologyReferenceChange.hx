@@ -10,12 +10,10 @@ class TopologyReferenceChange implements DocumentChange {
   final beforeState:ReferenceState;
   final afterFingerprint:TopologyFingerprint;
 
-  public function new(
-    reference:TopologyReference,
-    beforeFingerprint:TopologyFingerprint,
-    beforeState:ReferenceState,
-    afterFingerprint:TopologyFingerprint
-  ) {
+  public function new(reference:TopologyReference,
+      beforeFingerprint:TopologyFingerprint,
+      beforeState:ReferenceState,
+      afterFingerprint:TopologyFingerprint) {
     this.reference = reference;
     this.beforeFingerprint = beforeFingerprint;
     this.beforeState = beforeState;
@@ -31,16 +29,14 @@ class TopologyReferenceChange implements DocumentChange {
 		shape; when that is gone the reference is left unresolved, for the next recompute to report.
 	*/
   public static function apply(reference:TopologyReference,
-    fingerprint:TopologyFingerprint, state:ReferenceState):Void {
+      fingerprint:TopologyFingerprint, state:ReferenceState):Void {
     var topology:Null<cadkit.Shape> = null;
     var target = state;
     if (state == ReferenceState.Resolved || state == ReferenceState.Remapped) {
       var shape = reference.remapTargetFeature().currentShape();
       var resolution = shape == null ? null : TopologyResolver.resolve(shape, fingerprint, reference.kind);
-      if (resolution != null && resolution.state == ReferenceState.Resolved) topology = shape.subshape(
-        reference.kind,
-        resolution.index
-      );
+      if (resolution != null && resolution.state == ReferenceState.Resolved) topology = shape.subshape(reference.kind,
+        resolution.index);
       else target = ReferenceState.Unresolved;
     }
     try {

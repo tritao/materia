@@ -16,10 +16,9 @@ class ToolGeometry {
       var shape = new CollisionShape(Convex(points));
       shape.inflation = inflation;
       shape;
-    }
-    ];
+    }];
   }
-  public static function bounds(shapes:Array<CollisionShape>): {centre: Vec3, halfExtents: Vec3} {
+  public static function bounds(shapes:Array<CollisionShape>):{centre:Vec3, halfExtents:Vec3} {
     if (shapes == null || shapes.length == 0) throw "Tool has no collision geometry";
     var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var hi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
@@ -27,11 +26,9 @@ class ToolGeometry {
       var invalid = shape.validate();
       if (invalid != null) throw invalid;
       var p = shape.position, q = shape.rotation;
-      var b = CollisionBounds.of(
-        shape.geometry,
+      var b = CollisionBounds.of(shape.geometry,
         new CollisionPose(p[0], p[1], p[2], q[0], q[1], q[2], q[3]),
-        shape.inflation
-      );
+        shape.inflation);
       var c = [b.centre.x, b.centre.y, b.centre.z], h = [b.halfExtents.x, b.halfExtents.y, b.halfExtents.z];
       for (a in 0...3) {
         lo[a] = Math.min(lo[a], c[a] - h[a]);

@@ -56,12 +56,10 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
   /** Halvings run for the edges checked so far (diagnostics). */
   public var queries(default, null):Int = 0;
 
-  public function new(
-    description:CollisionDescription,
-    build:CollisionBuild,
-    bodies:ModelBodies,
-    margins:CollisionMargins
-  ) {
+  public function new(description:CollisionDescription,
+      build:CollisionBuild,
+      bodies:ModelBodies,
+      margins:CollisionMargins) {
     this.description = description;
     this.build = build;
     this.bodies = bodies;
@@ -87,7 +85,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
 
   /** A selected chain cannot move other DOFs; their observed positions still set its reach bounds. */
   @:allow(motionkit.robot.ManipulatorPlannerSpace) function holdOtherDofs(reference:Array<Float>,
-    active:Array<Int>):Void {
+      active:Array<Int>):Void {
     if (reference.length != dimension()) throw "Held collision state has the wrong model dimension";
     for (i in 0...reference.length) {
       if (!Math.isFinite(reference[i])) throw "Held collision state must be finite";
@@ -148,11 +146,9 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
         appendWorld(middle, poses);
         var offset = inflation.length;
         for (_ in 0...worldBodies) inflation.push(0.0);
-        for (i in 0...all.length) inflation[offset + build.bodies[all[i]]] = reach.bound(
-          modelBody[i],
+        for (i in 0...all.length) inflation[offset + build.bodies[all[i]]] = reach.bound(modelBody[i],
           radius[i],
-          travel
-        );
+          travel);
       }
       queries += live.length;
       var inflated = build.world.violations(poses, margins, inflation);
@@ -190,8 +186,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
         if (!(half >= 0.0)
           || !Math.isFinite(half)) throw "Collision planner box half widths must be finite and nonnegative";
         half * (1 + 1e-9) + 1e-12;
-      }
-      ];
+      }];
       appendWorld(centres.slice(box * n, (box + 1) * n), poses);
       var offset = inflation.length;
       for (_ in 0...worldBodies) inflation.push(0.0);

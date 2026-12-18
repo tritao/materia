@@ -50,9 +50,7 @@ class ArcSegment implements PathPrimitive {
     return sweepAngle < 0.0 ? -1.0 / radius : 1.0 / radius;
   }
 
-  function pointAtAngle(angle:Float):PathPoint return new PathPoint(
-    center.x + radius * Math.cos(angle),
+  function pointAtAngle(angle:Float):PathPoint return new PathPoint(center.x + radius * Math.cos(angle),
     center.y + radius * Math.sin(angle),
-    center.z
-  );
+    center.z);
 }

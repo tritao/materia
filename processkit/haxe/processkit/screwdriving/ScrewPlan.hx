@@ -24,18 +24,16 @@ class ScrewPlan {
   public final strokeMm:Float;
   public final finalContact:Null<ScrewFinalContact>;
 
-  public function new(
-    fastening:String,
-    slot:Int,
-    program:TighteningProgram,
-    pickup:Null<Transform3>,
-    entry:Transform3,
-    leadMm:Float,
-    runDownMm:Float,
-    approach:Float = 0.04,
-    ?finalContact:ScrewFinalContact,
-    toolFed:Bool = false
-  ) {
+  public function new(fastening:String,
+      slot:Int,
+      program:TighteningProgram,
+      pickup:Null<Transform3>,
+      entry:Transform3,
+      leadMm:Float,
+      runDownMm:Float,
+      approach:Float = 0.04,
+      ?finalContact:ScrewFinalContact,
+      toolFed:Bool = false) {
     if (fastening == null || fastening.length == 0
       || slot <= 0 || program == null || (!toolFed && pickup == null) || (toolFed && pickup != null)
       || entry == null) throw "Screw plan needs a named fastening, qualified slot, pickup and entry frames";
@@ -53,8 +51,8 @@ class ScrewPlan {
     if (finalContact != null
       && (finalContact.socket == null || !Math.isFinite(finalContact.advanceMm) || finalContact.advanceMm
       < 0)) throw 'Fastening "$fastening" needs its installed socket and retained advancement';
-    this.finalContact = finalContact == null ? null : {socket : finalContact.socket,
-      advanceMm : finalContact.advanceMm};
+    this.finalContact = finalContact == null ? null : {socket: finalContact.socket,
+      advanceMm: finalContact.advanceMm};
     this.entry = finalContact == null ? entry : along(finalContact.socket, -finalContact.advanceMm / 1000);
     if (program.settings.minimumStroke
       >= program.settings.maximumStroke) throw 'Fastening "$fastening" needs a feed window with room to follow';
@@ -68,8 +66,7 @@ class ScrewPlan {
   }
   public function transformed(reference:Transform3):ScrewPlan {
     var value = pickup;
-    return new ScrewPlan(
-      fastening,
+    return new ScrewPlan(fastening,
       slot,
       program,
       value == null ? null : reference.compose(value),
@@ -78,15 +75,13 @@ class ScrewPlan {
       runDownMm,
       approach,
       finalContact == null ? null : {
-        socket : reference.compose(finalContact.socket),
-        advanceMm : finalContact.advanceMm
+        socket: reference.compose(finalContact.socket),
+        advanceMm: finalContact.advanceMm
       },
-      toolFed
-    );
+      toolFed);
   }
   /** Offset a socket frame along its +Z without changing its orientation. */
-  public static function along(frame:Transform3, distance:Float):Transform3 return new Transform3(
-    frame.transformPoint(new Vec3(0, 0, distance)),
-    frame.rotation
-  );
+  public static function along(frame:Transform3,
+      distance:Float):Transform3 return new Transform3(frame.transformPoint(new Vec3(0, 0, distance)),
+    frame.rotation);
 }

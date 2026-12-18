@@ -29,16 +29,14 @@ typedef ScrewdrivingDesign = {
 
 /** Every flange fastening has its own supported supply and one physically separate replacement. */
 class ScrewdrivingAssemblyPreview {
-  public static function design(
-    bowlFed:Bool = false,
-    blowFed:Bool = false,
-    registered:Bool = false,
-    forceSearch:Bool = false,
-    ?equipment:ScrewdrivingCell
-  ):ScrewdrivingDesign {
+  public static function design(bowlFed:Bool = false,
+      blowFed:Bool = false,
+      registered:Bool = false,
+      forceSearch:Bool = false,
+      ?equipment:ScrewdrivingCell):ScrewdrivingDesign {
     var bitLength = forceSearch ? 85 : 45;
-    var cell = equipment == null ? new ScrewdrivingCell(
-      new machinekit.screwdriving.ScrewdriverBit(HexSocket(5), bitLength, 6, 0.05),
+    var cell = equipment == null
+      ? new ScrewdrivingCell(new machinekit.screwdriving.ScrewdriverBit(HexSocket(5), bitLength, 6, 0.05),
       0,
       machinekit.standard.DeepGrooveBearing.metric("6003"),
       bowlFed,
@@ -47,8 +45,7 @@ class ScrewdrivingAssemblyPreview {
       registered ? 80 : 15,
       registered ? 300 : 180,
       -450,
-      registered
-    ) : equipment;
+      registered) : equipment;
     var positions = registered ? [
       [-300.0, -360.0],
       [-220.0, -360.0],
@@ -81,11 +78,9 @@ class ScrewdrivingAssemblyPreview {
     var spareNames = ["reserve1", "reserve2", "reserve3", "reserve4"];
     var additional = bowlFed || blowFed ? spareNames.copy() : supplyNames.slice(1).concat(spareNames);
     if (bowlFed || blowFed) {
-      cell.include(
-        "feeder",
+      cell.include("feeder",
         new machinekit.screwdriving.ScrewBowlFeeder(cell.presenter.screw),
-        AssemblyFrames.translation(180, -650, RobotArm.TABLE_TOP)
-      );
+        AssemblyFrames.translation(180, -650, RobotArm.TABLE_TOP));
       cell.exposePort("feederControl", "feeder/drive", "control");
     }
     if (blowFed) {
@@ -100,11 +95,9 @@ class ScrewdrivingAssemblyPreview {
       var name = additional[i];
       var reserve = spareNames.indexOf(name);
       var position = reserve < 0 ? positions[i] : reservePositions[reserve];
-      cell.include(
-        name,
+      cell.include(name,
         new ScrewPresenter(cell.presenter.screw, cell.fieldHeads),
-        AssemblyFrames.translation(position[0], position[1], RobotArm.TABLE_TOP)
-      );
+        AssemblyFrames.translation(position[0], position[1], RobotArm.TABLE_TOP));
       cell.exposePort(name + "Control", name + "/escapement", "control");
     }
     // Keep the reject drop clear of reserve1, whose pickup nest occupies the
@@ -125,15 +118,14 @@ class ScrewdrivingAssemblyPreview {
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "Whole screw cell lost its assembly";
     var flat = AssemblyDefinitionFlattener.flatten(definition), state = new AssemblyState(flat, scene.assemblyState);
-    if (!registered && !bowlFed && !blowFed) for (name in spareNames) Sys
-      .println('Reserve diagnostic $name ${haxe.Json.stringify(state.worldPose(name+"/screw"))}');
+    if (!registered && !bowlFed && !blowFed) for (name in spareNames)
+      Sys.println('Reserve diagnostic $name ${haxe.Json.stringify(state.worldPose(name+"/screw"))}');
     ScrewdrivingExecution.align(cell, state, blowFed ? null : "presenter/screw");
     scene.assemblyState = state.record();
     var jobs:Array<SceneScrew> = [], staging:Array<ScrewdrivingExecution.ScrewStaging> = [];
     for (index in 0...ordered.length) {
       var fastening = ordered[index], supply = supplyNames[index], reserve = spareNames[index];
-      var job = ScrewdrivingScene.fromFastening(
-        cell.work,
+      var job = ScrewdrivingScene.fromFastening(cell.work,
         fastening,
         "work/",
         scene,
@@ -150,12 +142,9 @@ class ScrewdrivingAssemblyPreview {
           minimumStroke: 2,
           maximumStroke: 18
         },
-        {leadInMm: 0.5, maximumAxisAngle: 0.1, prevailingTorque: 0.2, stiffnessNmPerRad: 40, stripTorque: 22}
-      );
-      var pickup = AssemblyFrames.compose(
-        AssemblyFrames.inverse(state.worldPose(reserve + "/nest")),
-        AssemblyFrames.compose(state.worldPose(reserve + "/screw"), cell.presenter.screw.driveFrame())
-      );
+        {leadInMm: 0.5, maximumAxisAngle: 0.1, prevailingTorque: 0.2, stiffnessNmPerRad: 40, stripTorque: 22});
+      var pickup = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(reserve + "/nest")),
+        AssemblyFrames.compose(state.worldPose(reserve + "/screw"), cell.presenter.screw.driveFrame()));
       pickup.x *= scene.metresPerUnit;
       pickup.y *= scene.metresPerUnit;
       pickup.z *= scene.metresPerUnit;
@@ -183,16 +172,17 @@ class ScrewdrivingAssemblyPreview {
     return {cell: cell, scene: scene, state: state, found: found, jobs: jobs, staging: staging};
   }
 
-  public static function scene(
-    twoStage:Bool = false,
-    bowlFed:Bool = false,
-    blowFed:Bool = false,
-    registered:Bool = false,
-    forceSearch:Bool = false,
-    ?equipment:ScrewdrivingCell
-  ):SceneArtifactData {
+  public static function scene(twoStage:Bool = false,
+      bowlFed:Bool = false,
+      blowFed:Bool = false,
+      registered:Bool = false,
+      forceSearch:Bool = false,
+      ?equipment:ScrewdrivingCell):SceneArtifactData {
     var design = design(bowlFed,
-      blowFed, registered, forceSearch, equipment), cell = design.cell, scene = design.scene, state = design.state;
+      blowFed, registered, forceSearch, equipment),
+      cell = design.cell,
+      scene = design.scene,
+      state = design.state;
     var jobs = design.jobs, staging = design.staging, found = design.found;
     var tools = [for (tool in scene.robotTools) if (tool.screwdriver != null) tool];
     if (tools.length != 1) throw "Whole screw access lost its feed capability";
@@ -200,10 +190,11 @@ class ScrewdrivingAssemblyPreview {
     var access = new ScrewdrivingAccess(cell, state, jobs, staging, parts, scene.metresPerUnit, tools[0]);
     var mission:machinekit.screwdriving.ScrewdrivingMission;
     try mission = ScrewdrivingMission.generate(found,
-      (fastening) -> {var candidates = [for (job in jobs) if (job.fastening == fastening.name()) job];
-    if (candidates.length != 1) throw "Whole screw cell lost a qualified connection";
-    return candidates[0];
-    }, access, twoStage ? (_) -> 2 : null) catch (error : Dynamic) {
+      (fastening) -> {
+        var candidates = [for (job in jobs) if (job.fastening == fastening.name()) job];
+        if (candidates.length != 1) throw "Whole screw cell lost a qualified connection";
+        return candidates[0];
+      }, access, twoStage ? (_) -> 2 : null) catch (error:Dynamic) {
       parts.close();
       throw error;
     }
@@ -212,10 +203,8 @@ class ScrewdrivingAssemblyPreview {
     scene.missions = [{steps: mission.require()}];
     if (bowlFed || blowFed) {
       var metres = scene.metresPerUnit;
-      var deposit = AssemblyFrames.compose(
-        AssemblyFrames.inverse(state.worldPose("presenter/nest")),
-        state.worldPose("presenter/screw")
-      );
+      var deposit = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose("presenter/nest")),
+        state.worldPose("presenter/screw"));
       deposit.x *= metres;
       deposit.y *= metres;
       deposit.z *= metres;
@@ -274,10 +263,8 @@ class ScrewdrivingAssemblyPreview {
       var probeTools = [for (tool in scene.robotTools) if (tool.kind == "screwdriver") tool];
       if (probeTools.length != 1
         || scene.missions == null) throw "Registered screw cell needs its one mounted screwdriver and mission";
-      scene.missions[0].steps.insert(
-        0,
-        {kind: "findWork", at: probeTools[0].contact, contactWork: contactWork(cell, state, scene)}
-      );
+      scene.missions[0].steps.insert(0,
+        {kind: "findWork", at: probeTools[0].contact, contactWork: contactWork(cell, state, scene)});
     }
     var controllers = scene.controllers;
     if (controllers != null) {
@@ -303,13 +290,11 @@ class ScrewdrivingAssemblyPreview {
   public static function fed():Bytes return SceneArtifact.encode(scene(false, true));
   public static function blown():Bytes return SceneArtifact.encode(scene(false, false, true));
   public static function registered():Bytes return SceneArtifact.encode(scene(false, false, false, true));
-  public static function registeredForceSearch():Bytes return SceneArtifact.encode(scene(
-    false,
+  public static function registeredForceSearch():Bytes return SceneArtifact.encode(scene(false,
     false,
     false,
     true,
-    true
-  ));
+    true));
   public static function forceSearch():Bytes return SceneArtifact.encode(scene(false, false, false, false, true));
 
   /**
@@ -354,7 +339,7 @@ class ScrewdrivingAssemblyPreview {
 
   /** The side stops move with the plate and provide exposed CAD reference faces. */
   static function contactWork(cell:ScrewdrivingCell,
-    state:AssemblyState, scene:SceneArtifactData):materia.project.SceneContactRegistration.SceneContactWork {
+      state:AssemblyState, scene:SceneArtifactData):materia.project.SceneContactRegistration.SceneContactWork {
     var frame = "work/plate";
     var parts:Map<String, Part> = new Map();
     parts.set(frame, cell.work.plate.geometry(machinekit.component.ComponentDetail.Envelope));
@@ -369,24 +354,22 @@ class ScrewdrivingAssemblyPreview {
       var x = AssemblyFrames.transformVector(relative, 1, 0, 0), z = AssemblyFrames.transformVector(relative, 0, 0, 1);
       var local = matches[0].component.geometry(machinekit.component.ComponentDetail.Envelope);
       var placed:Part;
-      try placed = local.placed(new Location(new Plane(
-        new Vector(relative.x, relative.y, relative.z),
+      try placed = local.placed(new Location(new Plane(new Vector(relative.x, relative.y, relative.z),
         new Vector(x.x, x.y, x.z),
-        new Vector(z.x, z.y, z.z)
-      ))) catch (error:Dynamic) {
-        local.close();
-        for (part in parts) part.close();
-        throw error;
-      }
+        new Vector(z.x, z.y, z.z)))) catch (error:Dynamic) {
+          local.close();
+          for (part in parts) part.close();
+          throw error;
+        }
       local.close();
       parts.set(name, placed);
     }
     var faces:Array<materia.project.SceneContactRegistration.SceneContactFace>;
     try faces = machinekit.welding.WeldProbeGeometry.of(parts,
       ["work/plate", "fixtureLeft", "fixtureRight"]).contactFaces(scene.metresPerUnit) catch (error:Dynamic) {
-      for (part in parts) part.close();
-      throw error;
-    }
+        for (part in parts) part.close();
+        throw error;
+      }
     for (part in parts) part.close();
     var pose = state.worldPose(frame), scale = scene.metresPerUnit;
     var measurementError = 0.00001;
@@ -439,11 +422,9 @@ private class ScrewRejectBin extends MachineAssembly {
       for (axis in ["x", "y"]) {
         var name = axis + label;
         addComponent(name, new ArmBlock(axis == "x" ? 4 : 72, axis == "x" ? 80 : 4, 40, "steel", "Reject bin wall"));
-        addMemberConnector(
-          "floor",
+        addMemberConnector("floor",
           name,
-          AssemblyFrames.translation(axis == "x" ? side * 38 : 0, axis == "y" ? side * 38 : 0, 4)
-        );
+          AssemblyFrames.translation(axis == "x" ? side * 38 : 0, axis == "y" ? side * 38 : 0, 4));
         addMate(name + "-fixed", "fixed", "floor", name, name, "base");
       }
     }

@@ -16,11 +16,9 @@ class GeometryOffset {
     };
   }
 
-  static function point(value:Point3, offset:Array<Float>):Point3 return new Point3(
-    value.x + offset[0],
+  static function point(value:Point3, offset:Array<Float>):Point3 return new Point3(value.x + offset[0],
     value.y + offset[1],
-    value.z + offset[2]
-  );
+    value.z + offset[2]);
   /** Round corners that open toward the cutter and trim the other joins. */
   public static function profile(vertices:Array<Point3>, radius:Float, depth:Float, outside:Bool):Array<PathGeometry> {
     if (vertices == null || vertices.length < 3 || !Math.isFinite(radius) || radius <= 0.0
@@ -103,12 +101,10 @@ class GeometryOffset {
     return result;
   }
 
-  public static function validateProfile(
-    vertices:Array<Point3>,
-    path:Array<PathGeometry>,
-    radius:Float,
-    expectedInside:Bool
-  ):Void {
+  public static function validateProfile(vertices:Array<Point3>,
+      path:Array<PathGeometry>,
+      radius:Float,
+      expectedInside:Bool):Void {
     var points = vertices, count = points.length;
     for (geometry in path) {
       var length = GeometryTools.length(geometry);
@@ -151,10 +147,8 @@ class GeometryOffset {
       var u = ((c.x - a.x) * ay - (c.y - a.y) * ax) / denominator;
       if (t >= 0.0 && t <= 1.0 && u >= 0.0 && u <= 1.0) return 0.0;
     }
-    return Math.min(
-      Math.min(pointSegmentDistance(a, c, d), pointSegmentDistance(b, c, d)),
-      Math.min(pointSegmentDistance(c, a, b), pointSegmentDistance(d, a, b))
-    );
+    return Math.min(Math.min(pointSegmentDistance(a, c, d), pointSegmentDistance(b, c, d)),
+      Math.min(pointSegmentDistance(c, a, b), pointSegmentDistance(d, a, b)));
   }
 
   static function pointSegmentDistance(point:Point3, a:Point3, b:Point3):Float {

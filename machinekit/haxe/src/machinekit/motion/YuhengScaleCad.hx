@@ -39,6 +39,7 @@ class YuhengScaleCad {
   public static function load(ml:Float):Null<SupplierCadComponent> {
     if (!available(ml)) return null;
     PinnedCad.require(path(ml), sha256(ml), "machinekit/scripts/prepare-yuheng-cad");
-    return new SupplierCadComponent(path(ml), sha256(ml), 'JFT-40B-$ml-SUPPLIER-CAD', 'Yuheng JFT-40B ML $ml supplier CAD (housing and head, comparison reference)');
+    return new SupplierCadComponent(path(ml), sha256(ml), 'JFT-40B-$ml-SUPPLIER-CAD',
+      'Yuheng JFT-40B ML $ml supplier CAD (housing and head, comparison reference)');
   }
 }

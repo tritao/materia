@@ -212,7 +212,8 @@ class HumanKitTests {
     if (!(deep.crouch <= 0.1)) throw 'The planner crouched ${deep.crouch} for a deep top at table height';
     if (deepJob.failure() != null) throw 'A deep top at table height was not reachable: ${deepJob.failure()}';
     if (!(deep.hinge
-      > 0.05)) throw 'The planner did not bend at the hips to reach across a deep top: hinge ${deep.hinge}, lean ${deep.lean}';
+      > 0.05))
+      throw 'The planner did not bend at the hips to reach across a deep top: hinge ${deep.hinge}, lean ${deep.lean}';
     body.cancel();
     human.dispose();
     var plain = new HumanCharacter(scene, bundled, bundledRig, null, "Bundled");
@@ -252,16 +253,14 @@ class HumanKitTests {
     var clips:Array<Dynamic> = Reflect.field(manifest, "clips");
     var human = new HumanCharacter(scene, asset, rig, null, "Library");
     var extracted = 0;
-    var standing = function(name:String): {pelvis: Float, foot: Float} {
+    var standing = function(name:String):{pelvis:Float, foot:Float} {
       human.player.restart(asset.clipIndex(name), true);
       human.advance(0.0);
       var low = 9.0, pelvis = 0.0;
       for (step in 0...10) {
         human.advance(step == 0 ? 0.0 : asset.clipDurations[asset.clipIndex(name)] / 10.0);
-        low = Math.min(
-          low,
-          Math.min(human.pose.bonePosition(HumanBone.FootL)[2], human.pose.bonePosition(HumanBone.FootR)[2])
-        );
+        low = Math.min(low,
+          Math.min(human.pose.bonePosition(HumanBone.FootL)[2], human.pose.bonePosition(HumanBone.FootR)[2]));
         pelvis += human.pose.bonePosition(HumanBone.Pelvis)[2] / 10.0;
       }
       return {pelvis: pelvis, foot: low};
@@ -276,13 +275,9 @@ class HumanKitTests {
       var length:Float = Reflect.field(clip, "length_seconds");
       if (Math.abs(asset.clipDurations[index] - length)
         > 0.05) throw 'Clip "$name" is ${asset.clipDurations[index]} s, not the $length s it came with';
-      if (Reflect.field(clip, "license") != "CC0" || Reflect.field(clip, "source") == null || Reflect.field(
-        clip,
-        "sha256"
-      ) == null || Reflect.field(
-        clip,
-        "library"
-      ) == null) throw 'Clip "$name" does not say where it came from';
+      if (Reflect.field(clip, "license") != "CC0" || Reflect.field(clip, "source") == null || Reflect.field(clip,
+        "sha256") == null || Reflect.field(clip,
+        "library") == null) throw 'Clip "$name" does not say where it came from';
       // The upright clips share a pelvis height with the free ones, and a tired slouch (knees bent) keeps its feet down.
       if (name == "Idle_Tired_Loop"
         && Math.abs(standing(name).foot - reference.foot) > 0.05) throw 'The tired idle has its feet off the floor';
@@ -297,7 +292,8 @@ class HumanKitTests {
       ].indexOf(name) >= 0) {
         var measured = standing(name);
         if (Math.abs(measured.pelvis - reference.pelvis) > 0.06 || Math.abs(measured.foot - reference.foot)
-          > 0.05) throw 'Standing clip "$name" has its pelvis at ${measured.pelvis} and a foot at ${measured.foot}, not near ${reference.pelvis} and ${reference.foot}';
+          > 0.05)
+          throw 'Standing clip "$name" has its pelvis at ${measured.pelvis} and a foot at ${measured.foot}, not near ${reference.pelvis} and ${reference.foot}';
       }
     }
     if (extracted < 25) throw 'Only $extracted extracted clips are in the library';
@@ -329,8 +325,8 @@ class HumanKitTests {
     var targets = new JobTargets();
     targets.boxes.set("part", {center: [0.8, 0.0, 1.1], halfExtents: [0.1, 0.1, 0.05], yaw: 0.0});
     targets.boxes.set("table", {center: [2.0, 1.0, 0.65], halfExtents: [0.5, 0.4, 0.4], yaw: Math.PI / 2});
-    var spec = HumanJobSpec
-      .parse('{"version":1,"loop":false,"steps":[{"action":"pick","object":"part"},{"action":"place","onto":"table","offset":[0.2,0.1]}]}');
+    var spec =
+      HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"pick","object":"part"},{"action":"place","onto":"table","offset":[0.2,0.1]}]}');
     if (HumanJobSpec.parse(spec.toJson()).steps.length != 2) throw "Job JSON round trip failed";
     var built = HumanJobBuilder.build(spec, targets, body);
     if (built.holds.length != 2) throw "Pick/place bindings missing";
@@ -345,8 +341,8 @@ class HumanKitTests {
     var press:humankit.action.Press = cast pressJob.orderedActions()[1];
     if (Math.abs(press.point[2] - 1.35) > 1e-6) throw "Explicit press height was lost";
     var pointError = "";
-    try HumanJobSpec
-      .parse('{"version":1,"loop":false,"steps":[{"action":"press","target":{"point":[0.8,0.2]}}]}') catch (error:Dynamic) pointError
+    try HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"press","target":{"point":[0.8,0.2]}}]}')
+    catch (error:Dynamic) pointError
       = Std.string(error);
     if (pointError.indexOf("[x, y, z]") < 0) throw 'Press point error is unclear: $pointError';
     for (bad in [
@@ -365,27 +361,27 @@ class HumanKitTests {
       if (!rejected) throw 'Accepted invalid job: $bad';
     }
     var missingPickError = "";
-    try HumanJobSpec
-      .parse('{"version":1,"loop":false,"steps":[{"action":"pick"}]}') catch (error:Dynamic) missingPickError =
+    try HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"pick"}]}') catch (error:Dynamic)
+      missingPickError =
       Std.string(error);
     if (missingPickError.indexOf("step 0.object")
       < 0) throw 'Missing pick error lost its field path: $missingPickError';
     var unknownStepError = "";
-    try HumanJobSpec
-      .parse('{"version":1,"loop":false,"steps":[{"action":"wait","seconds":1,"unexpected":true}]}') catch (error:Dynamic) unknownStepError
+    try HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"wait","seconds":1,"unexpected":true}]}')
+    catch (error:Dynamic) unknownStepError
       = Std.string(error);
     if (unknownStepError.indexOf('step 0 has unknown field "unexpected"')
       < 0) throw 'Unknown step field error lost its field path: $unknownStepError';
-    var warningSpec = HumanJobSpec
-      .parse('{"version":1,"loop":false,"steps":[{"action":"walkTo","target":{"object":"missing"}},{"action":"playClip","clip":"NoSuchClip","seconds":1}]}');
+    var warningSpec =
+      HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"walkTo","target":{"object":"missing"}},{"action":"playClip","clip":"NoSuchClip","seconds":1}]}');
     var warnings = HumanJobSpec.check(warningSpec, targets, body);
     if (warnings.length != 2 || warnings[0].indexOf('step 0: unknown object "missing"') < 0
       || warnings[1].indexOf('step 1: character lacks clip "NoSuchClip"')
       < 0) throw 'Wrong edit-time warnings: $warnings';
     targets.boxes.set("high", {center: [0.0, 0.0, 3.0], halfExtents: [0.1, 0.1, 0.1], yaw: 0.0});
     targets.boxes.set("low", {center: [0.0, 0.0, 0.1], halfExtents: [0.1, 0.1, 0.1], yaw: 0.0});
-    var heights = HumanJobSpec
-      .parse('{"version":1,"loop":false,"steps":[{"action":"press","target":{"object":"high"}},{"action":"press","target":{"object":"low"}}]}');
+    var heights =
+      HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"press","target":{"object":"high"}},{"action":"press","target":{"object":"low"}}]}');
     if (HumanJobSpec.check(heights, targets, body).length != 2) throw "Missing reach warnings";
     var walkTargets = new JobTargets();
     walkTargets.boxes.set("rack", {center: [2.0, 0.0, 0.5], halfExtents: [0.5, 0.5, 0.5], yaw: 0.0});
@@ -400,8 +396,8 @@ class HumanKitTests {
     walkTargets.boxes.set("table", {center: [2.0, 2.0, 0.5], halfExtents: [0.5, 0.5, 0.5], yaw: 0.0});
     body.walker.place(0.0, 0.0, 0.0);
     body.advance(0.0);
-    var twoStops = HumanJobSpec
-      .parse('{"version":1,"loop":false,"steps":[{"action":"walkTo","target":{"object":"rack"}},{"action":"walkTo","target":{"object":"table"}}]}');
+    var twoStops =
+      HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"walkTo","target":{"object":"rack"}},{"action":"walkTo","target":{"object":"table"}}]}');
     var routed = HumanJobBuilder.build(twoStops, walkTargets, body).job;
     for (tick in 0...800) if (!routed.isDone()) routed.advance(0.02);
     root = body.rootTransform();
@@ -410,13 +406,14 @@ class HumanKitTests {
     body.walker.place(0.0, 0.0, 0.0);
     body.advance(0.0);
     walkTargets.boxes.set("button", {center: [2.0, 0.0, 1.5], halfExtents: [0.2, 0.2, 0.2], yaw: 0.0});
-    var frontSpec = HumanJobSpec
-      .parse('{"version":1,"loop":false,"steps":[{"action":"walkTo","target":{"point":[3,0]}},{"action":"press","target":{"object":"button","anchor":"front"}}]}');
+    var frontSpec =
+      HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"walkTo","target":{"point":[3,0]}},{"action":"press","target":{"object":"button","anchor":"front"}}]}');
     var frontJob = HumanJobBuilder.build(frontSpec, walkTargets, body).job;
     var frontPress:humankit.action.Press = cast frontJob.orderedActions()[2];
     for (tick in 0...900) if (!frontJob.isDone()) frontJob.advance(0.02);
     if (!frontJob.isDone() || frontJob.failure() != null || Math.abs(frontPress.point[0] - 2.2)
-      > 0.01) throw 'Front press used the build-time side: ${frontPress.point} root=${body.rootTransform()} failure=${frontJob.failure()}';
+      > 0.01)
+      throw 'Front press used the build-time side: ${frontPress.point} root=${body.rootTransform()} failure=${frontJob.failure()}';
     body.walker.place(0.0, 0.0, 0.0);
     body.advance(0.0);
     var animationBuilt = HumanJobBuilder.build(spec, targets, body);
@@ -429,7 +426,8 @@ class HumanKitTests {
     }
     if (!animation.isDone() || animation.failure() != null
       || !animationPick.grip || animationPick.pickError > 0.02 || animationPlace.grip || animationPlace.placementError
-      > 0.02) throw 'Built animation failed: ${animation.failure()}, pick miss ${animationPick.pickError}, place miss ${animationPlace.placementError}';
+      > 0.02)
+      throw 'Built animation failed: ${animation.failure()}, pick miss ${animationPick.pickError}, place miss ${animationPlace.placementError}';
     human.dispose();
   }
 
@@ -444,8 +442,7 @@ class HumanKitTests {
       if (withObject) body.setHeldPoint(ArmR, function() {
         var current = body.toWorld(human.pose.bonePosition(HumanBone.HandR));
         return [current[0] + 0.07, current[1], current[2]];
-      }
-      );
+      });
       var place = new Place(target, [ArmR], withObject ? 0.0 : 0.1);
       var job = new HumanJob(body).add(place);
       job.advance(1.0 / 60.0);
@@ -458,7 +455,8 @@ class HumanKitTests {
       var actual = withObject ? body.heldPoint(ArmR) : body.gripPoint(ArmR);
       var error = distance(actual, target);
       if (place.grip || error >= 0.005 || withObject && place.placementError
-        >= 0.005) throw 'Place reference point error: held=$withObject actual=$actual target=$target error=$error residual=${place.placementError}';
+        >= 0.005)
+        throw 'Place reference point error: held=$withObject actual=$actual target=$target error=$error residual=${place.placementError}';
       human.dispose();
     }
     var human = new HumanCharacter(scene, asset, rig, null, "Unreachable place test");
@@ -505,10 +503,8 @@ class HumanKitTests {
     for (name in ["foot.L", "foot.R", "shin.L", "shin.R"]) {
       var index = capsuleIndex(proxy, name);
       var capsule = proxy.capsules[index];
-      var lowest = Math.min(
-        capsuleEnd(capsule, placements[index], -1.0)[2],
-        capsuleEnd(capsule, placements[index], 1.0)[2]
-      ) - capsule.radius;
+      var lowest = Math.min(capsuleEnd(capsule, placements[index], -1.0)[2],
+        capsuleEnd(capsule, placements[index], 1.0)[2]) - capsule.radius;
       if (StringTools.startsWith(name,
         "foot") && lowest > 0.06 || lowest < -0.03) throw '$name sits at $lowest, not on the floor';
     }
@@ -540,8 +536,8 @@ class HumanKitTests {
     var view = new HumanBodyView(scene, human.root, proxy, human.pose);
     if (drawCalls(scene) != base) throw "A new body view draws before it is shown";
     view.show(Capsules);
-    if (drawCalls(scene) != base + proxy
-      .capsules.length) throw 'The capsule view draws ${drawCalls(scene) - base} parts, not ${proxy.capsules.length}';
+    if (drawCalls(scene) != base + proxy.capsules.length)
+      throw 'The capsule view draws ${drawCalls(scene) - base} parts, not ${proxy.capsules.length}';
     view.show(Skeleton);
     var bones = drawCalls(scene) - base;
     if (bones < 15
@@ -660,10 +656,8 @@ class HumanKitTests {
         human.instance.evaluate();
         var matrices = human.instance.readJointMatrices();
         var tip = asset.jointIndex('Middle4.$side') * 64, wrist = asset.jointIndex('Wrist.$side') * 64;
-        return distance(
-          [matrices.getFloat(tip + 48), matrices.getFloat(tip + 52), matrices.getFloat(tip + 56)],
-          [matrices.getFloat(wrist + 48), matrices.getFloat(wrist + 52), matrices.getFloat(wrist + 56)]
-        );
+        return distance([matrices.getFloat(tip + 48), matrices.getFloat(tip + 52), matrices.getFloat(tip + 56)],
+          [matrices.getFloat(wrist + 48), matrices.getFloat(wrist + 52), matrices.getFloat(wrist + 56)]);
       };
       human.setHandCurl(hand, 0.0);
       var open = spread();
@@ -699,23 +693,20 @@ class HumanKitTests {
     for (hand in [ArmR, ArmL]) {
       // Tip depth runs from about 2.3 cm (open) to 6 to 7 cm (curled half way), then falls as the fist closes.
       var shallow = grasped(body, hand, 0.035), medium = grasped(body, hand, 0.05), deep = grasped(body, hand, 0.06);
-      if (!(shallow[HumanHand.INDEX] < medium[HumanHand.INDEX] && medium[HumanHand.INDEX] < deep[HumanHand
-        .INDEX])) throw 'A thicker object did not close the $hand hand further: ${shallow[1]}, ${medium[1]}, ${deep[1]}';
+      if (!(shallow[HumanHand.INDEX] < medium[HumanHand.INDEX] && medium[HumanHand.INDEX] < deep[HumanHand.INDEX]))
+        throw 'A thicker object did not close the $hand hand further: ${shallow[1]}, ${medium[1]}, ${deep[1]}';
       // Each finger's tip ends as deep as the object, to a few millimetres.
       body.setGrasp(hand, 0.05);
       human.setHandCurls(hand, body.grasp(hand));
       human.advance(0.0);
       for (finger in [HumanHand.INDEX,
-        HumanHand.MIDDLE, HumanHand.RING, HumanHand.PINKY]) if (Math.abs(body.fingerDepth(
-          hand,
-          finger
-        ) - 0.05)
+        HumanHand.MIDDLE, HumanHand.RING, HumanHand.PINKY]) if (Math.abs(body.fingerDepth(hand,
+        finger) - 0.05)
         > 0.006) throw 'Finger $finger of the $hand hand is ${body.fingerDepth(hand, finger)} m deep, not 0.05';
       // Fingers of different lengths close by different amounts to the same depth.
-      var spread = Math.max(Math.max(medium[1], medium[2]), Math.max(medium[3], medium[4])) - Math.min(
-        Math.min(medium[1], medium[2]),
-        Math.min(medium[3], medium[4])
-      );
+      var spread = Math.max(Math.max(medium[1], medium[2]),
+        Math.max(medium[3], medium[4])) - Math.min(Math.min(medium[1], medium[2]),
+        Math.min(medium[3], medium[4]));
       if (spread < 0.02) throw 'Every finger of the $hand hand closed alike to one depth: $medium';
       // A thin object is pinched: only the thumb and index close on it.
       var thin = grasped(body, hand, 0.02);
@@ -723,8 +714,8 @@ class HumanKitTests {
         > body.posture.relaxedCurl + 1e-6) throw 'The $hand hand did not pinch a thin object: $thin';
       if (Math.abs(thin[HumanHand.THUMB] - body.posture.thumbShare * thin[HumanHand.INDEX])
         > 1e-6) throw "The thumb does not follow the index finger";
-      if (medium[HumanHand.PINKY] <= thin[HumanHand.PINKY] && medium[HumanHand.MIDDLE] <= thin[HumanHand
-        .MIDDLE]) throw 'A thick object was no more closed on than a thin one by the $hand hand: $medium against $thin';
+      if (medium[HumanHand.PINKY] <= thin[HumanHand.PINKY] && medium[HumanHand.MIDDLE] <= thin[HumanHand.MIDDLE])
+        throw 'A thick object was no more closed on than a thin one by the $hand hand: $medium against $thin';
     }
     // Holding, the fingers settle into the grasp; letting go, they relax and the grasp is forgotten.
     body.setGrasp(ArmR, 0.05);
@@ -832,8 +823,7 @@ class HumanKitTests {
       var radius = 0.75 * (function() {
         var description = HumanDescription.measure(human.pose, human.height());
         return description.upperArm + description.forearm;
-      }
-      )();
+      })();
       for (limb in [ArmL, ArmR]) {
         var shoulder = human.pose.bonePosition(limb == ArmL ? HumanBone.UpperArmL : HumanBone.UpperArmR);
         var elbowBone = limb == ArmL ? HumanBone.ForearmL : HumanBone.ForearmR;
@@ -916,7 +906,7 @@ class HumanKitTests {
 	 * on a whole job are reported by the sim sweeps.
 	 */
   static function naturalness(scene:Scene,
-    asset:AnimationAsset, rig:HumanoidRig, label:String, slideLimit:Float = 0.08):Void {
+      asset:AnimationAsset, rig:HumanoidRig, label:String, slideLimit:Float = 0.08):Void {
     var human = new HumanCharacter(scene, asset, rig, null, "Natural");
     var body = new HumanBody(human);
     var step = 1.0 / 60.0;
@@ -948,7 +938,7 @@ class HumanKitTests {
 	 * does not count as planted.
 	 */
   static function stoppingAndRising(scene:Scene,
-    asset:AnimationAsset, rig:HumanoidRig, label:String, stopLimit:Float):Void {
+      asset:AnimationAsset, rig:HumanoidRig, label:String, stopLimit:Float):Void {
     var step = 1.0 / 60.0;
     var human = new HumanCharacter(scene, asset, rig, null, "Stopper");
     var body = new HumanBody(human);
@@ -967,7 +957,8 @@ class HumanKitTests {
     }
     Sys.println('STOP ${label}: ${stopping.summary()}');
     if (stopping.maxSlide
-      > stopLimit) throw 'Braking to a stop slid a planted foot ${stopping.maxSlide} m ($label), over $stopLimit: ${stopping.summary()}';
+      > stopLimit)
+      throw 'Braking to a stop slid a planted foot ${stopping.maxSlide} m ($label), over $stopLimit: ${stopping.summary()}';
     human.dispose();
     human = new HumanCharacter(scene, asset, rig, null, "Riser");
     body = new HumanBody(human);
@@ -1002,7 +993,8 @@ class HumanKitTests {
     }
     Sys.println('LEAVE ${label}: ${leaving.summary()}');
     if (leaving.maxSlide
-      > 0.04) throw 'Walking off after rising from a crouch slid a planted foot ${leaving.maxSlide} m ($label): ${leaving.summary()}';
+      > 0.04)
+      throw 'Walking off after rising from a crouch slid a planted foot ${leaving.maxSlide} m ($label): ${leaving.summary()}';
     human.dispose();
   }
 
@@ -1011,11 +1003,11 @@ class HumanKitTests {
 	 * facing where it was asked, with its feet moving less than the root-spin the bundled worker makes of the same turn.
 	 */
   static function turning(scene:Scene, bundled:AnimationAsset, bundledRig:HumanoidRig):Void {
-    var turnOf = function(asset:AnimationAsset, rig:HumanoidRig, angle:Float): {
-      seconds: Float,
-      slide: Float,
-      heading: Float,
-      clips: Int
+    var turnOf = function(asset:AnimationAsset, rig:HumanoidRig, angle:Float):{
+      seconds:Float,
+      slide:Float,
+      heading:Float,
+      clips:Int
     } {
       var human = new HumanCharacter(scene, asset, rig, null, "Turner");
       var body = new HumanBody(human);
@@ -1049,11 +1041,11 @@ class HumanKitTests {
     var quarter = turnOf(asset, rig, Math.PI / 2.0);
     var half = turnOf(asset, rig, Math.PI);
     var odd = turnOf(asset, rig, -2.0);
-    Sys
-      .println('TURN bundled 90: ${plain.seconds} s slide ${plain.slide}; library 90: ${quarter.seconds} s slide ${quarter.slide} clips ${quarter.clips}; 180: ${half.seconds} s slide ${half.slide}; -2 rad: ${odd.seconds} s slide ${odd.slide}');
+    Sys.println('TURN bundled 90: ${plain.seconds} s slide ${plain.slide}; library 90: ${quarter.seconds} s slide ${quarter.slide} clips ${quarter.clips}; 180: ${half.seconds} s slide ${half.slide}; -2 rad: ${odd.seconds} s slide ${odd.slide}');
     if (Math.abs(quarter.heading - Math.PI / 2.0) > 0.02 || Math.abs(half.heading - Math.PI) > 0.02
       && Math.abs(half.heading + Math.PI) > 0.02 || Math.abs(odd.heading + 2.0)
-      > 0.02) throw 'A turn clip left the worker facing the wrong way: ${quarter.heading}, ${half.heading}, ${odd.heading}';
+      > 0.02)
+      throw 'A turn clip left the worker facing the wrong way: ${quarter.heading}, ${half.heading}, ${odd.heading}';
     if (quarter.clips < 2) throw "A right-angle turn did not play a turn clip";
     if (quarter.seconds > 3.0) throw 'A right-angle turn took ${quarter.seconds} s';
   }
@@ -1147,7 +1139,8 @@ class HumanKitTests {
     }
     human.dispose();
     if (!(swing[0] > 15.0) || !(swing[1]
-      < 3.0)) throw 'Keeping the foot\'s rotation did not hold its pitch: it swung ${swing[0]} degrees loose and ${swing[1]} kept';
+      < 3.0))
+      throw 'Keeping the foot\'s rotation did not hold its pitch: it swung ${swing[0]} degrees loose and ${swing[1]} kept';
   }
 
   /** On the full library, a top too low for a crouch is taken from a knee; one a crouch reaches is not. */
@@ -1208,29 +1201,25 @@ class HumanKitTests {
     var facility = new Facility("surfaces", "Surfaces");
     facility.addZone(new Zone("floor", "Floor", "map", Footprint.rectangle(12, 12)));
     // A rack turned a quarter turn, its top offset along its own x axis, holding a 10 x 8 x 6 cm item.
-    var rack = new Rack(
-      "rack",
+    var rack = new Rack("rack",
       "Rack",
       "floor",
       "map",
       new Pose2(2, 1, Math.PI / 2),
       [new RackSlot("B3", new RackSlotPose(0.25, 0, 1.2), [0.05, 0.04, 0.03])],
-      new Surface(0.3, 0.2, 1.1, 0.1, 0.0, 0.25)
-    );
+      new Surface(0.3, 0.2, 1.1, 0.1, 0.0, 0.25));
     // A station's table lies ahead of where the worker stands.
     var table = new Station("table", "Table", "floor", "map", new Pose2(4, 1, 0.0), new Surface(0.2, 0.2, 1.0, 0.65));
     var bare = new Station("bare", "Bare", "floor", "map", new Pose2(6, 1));
     facility.addRack(rack);
     facility.addStation(table);
     facility.addStation(bare);
-    facility.addLane(new Lane(
-      "rack-table",
+    facility.addLane(new Lane("rack-table",
       "rack",
       "table",
       new Path([rack.pose, new Pose2(3, 1), table.pose], "map"),
       1,
-      1
-    ));
+      1));
     var targets = new FacilityTargets(facility);
     var top = targets.surfaceBox("rack");
     if (top == null || distance(top.center,
@@ -1262,34 +1251,28 @@ class HumanKitTests {
     var facility = new Facility("fetch", "Fetch facility");
     facility.addZone(new Zone("floor", "Floor", "map", Footprint.rectangle(12, 12)));
     var dock = new Station("dock", "Dock", "floor", "map", new Pose2(0, 0));
-    var rack = new Rack(
-      "rack",
+    var rack = new Rack("rack",
       "Rack",
       "floor",
       "map",
       new Pose2(2, 1, Math.PI / 2),
-      [new RackSlot("B3", new RackSlotPose(0.25, 0, 1.2))]
-    );
+      [new RackSlot("B3", new RackSlotPose(0.25, 0, 1.2))]);
     var table = new Station("table", "Table", "floor", "map", new Pose2(4, 1));
     facility.addStation(dock);
     facility.addRack(rack);
     facility.addStation(table);
-    facility.addLane(new Lane(
-      "dock-rack",
+    facility.addLane(new Lane("dock-rack",
       "dock",
       "rack",
       new Path([dock.pose, new Pose2(2, 0), rack.pose], "map"),
       1,
-      1
-    ));
-    facility.addLane(new Lane(
-      "rack-table",
+      1));
+    facility.addLane(new Lane("rack-table",
       "rack",
       "table",
       new Path([rack.pose, new Pose2(3, 1), table.pose], "map"),
       1,
-      1
-    ));
+      1));
     var targets = new FacilityTargets(facility);
     var slot = targets.rackSlotPoint("rack", "B3");
     if (distance(slot, [2, 1.25, 1.2]) > 1e-9) throw 'Rack slot did not resolve through yaw: $slot';
@@ -1385,25 +1368,18 @@ class HumanKitTests {
     var approach = new ApproachFor(pickPoint, ArmR);
     var pick = new Pick(pickPoint, [ArmR], 0.25);
     var placePoint = [1.7, -0.15, pickPoint[2]];
-    var job = new HumanJob(body).add(approach).add(pick).add(new Carry(HumanCarryPosture.RightHand)).add(new WalkTo(
-      [1.2, 0.0],
-      1.0
-    )).add(new ApproachFor(
-      placePoint,
-      ArmR
-    )).add(new Place(
-      placePoint,
+    var job = new HumanJob(body).add(approach).add(pick).add(new Carry(HumanCarryPosture.RightHand)).add(new WalkTo([
+      1.2,
+      0.0
+    ],
+      1.0)).add(new ApproachFor(placePoint,
+      ArmR)).add(new Place(placePoint,
       [ArmR],
-      0.2
-    )).add(new Press(
-      placePoint,
+      0.2)).add(new Press(placePoint,
       ArmR,
       0.1,
-      0.1
-    )).add(new Wait(0.05)).add(new PlayClip(
-      "wave",
-      0.1
-    ));
+      0.1)).add(new Wait(0.05)).add(new PlayClip("wave",
+      0.1));
     var approached = false, picked = false, carried = false, advanced = false, fullSpeed = false;
     var carriedSteps = 0;
     var step = 1.0 / 60.0;
@@ -1447,8 +1423,9 @@ class HumanKitTests {
       }
       if (job.isDone()) break;
     }
-    if (!approached || !picked || !carried || !advanced || !fullSpeed || !job.isDone() || job.failure() != null || body
-      .grip) throw 'The action job did not finish physically: approach=$approached pick=$picked carry=$carried walk=$advanced failure=${job.failure()}';
+    if (!approached || !picked || !carried || !advanced || !fullSpeed || !job.isDone() || job.failure() != null
+      || body.grip)
+      throw 'The action job did not finish physically: approach=$approached pick=$picked carry=$carried walk=$advanced failure=${job.failure()}';
     // With the job over, the hand relaxes from its grip.
     for (_ in 0...30) body.advance(step);
     if (Math.abs(human.handCurl(ArmR) - 0.25)
@@ -1463,16 +1440,14 @@ class HumanKitTests {
     }
     body.setCarry([ArmL]);
     body.advance(0.0);
-    if (body.isCarrying(ArmR) || body.reachTargetWorld(ArmR) != null || distance(
-      human.pose.bonePosition(HumanBone.HandR),
-      body.carryTargetModel(ArmR)
-    ) < 0.04) throw "Dropped right hand remained locked in its carry pose";
+    if (body.isCarrying(ArmR) || body.reachTargetWorld(ArmR) != null
+      || distance(human.pose.bonePosition(HumanBone.HandR),
+      body.carryTargetModel(ArmR)) < 0.04) throw "Dropped right hand remained locked in its carry pose";
     body.setCarry([]);
     body.advance(0.0);
-    if (body.isCarrying(ArmL) || body.reachTargetWorld(ArmL) != null || distance(
-      human.pose.bonePosition(HumanBone.HandL),
-      body.carryTargetModel(ArmL)
-    ) < 0.04) throw "Dropped left hand remained locked in its carry pose";
+    if (body.isCarrying(ArmL) || body.reachTargetWorld(ArmL) != null
+      || distance(human.pose.bonePosition(HumanBone.HandL),
+      body.carryTargetModel(ArmL)) < 0.04) throw "Dropped left hand remained locked in its carry pose";
     var malformed = new HumanJob(body).add(WalkTo.along([[0.0, 0.0], [1.0]], 1.0));
     malformed.advance(step);
     if (malformed.failure() == null
@@ -1492,10 +1467,8 @@ class HumanKitTests {
     if (lowReason == null || lowReason.indexOf("below standing arm reach")
       < 0) throw 'A low target did not explain its failure: $lowReason';
     var cancel = new HumanJob(unreachableBody).add(new Reach(ArmR,
-      [0.4, -0.2, 1.3], 0.1)).add(new Wait(1.0)).add(new ReleaseLimb(
-        ArmR,
-        0.1
-      ));
+      [0.4, -0.2, 1.3], 0.1)).add(new Wait(1.0)).add(new ReleaseLimb(ArmR,
+      0.1));
     for (_ in 0...10) cancel.advance(step);
     cancel.cancel();
     unreachableBody.advance(0.0);
@@ -1510,7 +1483,7 @@ class HumanKitTests {
   }
 
   static function inRange(value:Float,
-    low:Float, high:Float, label:String):Void if (!(value >= low && value <= high)) throw 'Implausible $label $value';
+      low:Float, high:Float, label:String):Void if (!(value >= low && value <= high)) throw 'Implausible $label $value';
 
   static function capsuleIndex(proxy:HumanBodyProxy, name:String):Int {
     for (index in 0...proxy.capsules.length) if (proxy.capsules[index].name == name) return index;
@@ -1548,10 +1521,9 @@ class HumanKitTests {
   static function checkRigid(m:Array<Float>, label:String):Void {
     var x = [m[0], m[1], m[2]], y = [m[4], m[5], m[6]], z = [m[8], m[9], m[10]];
     if (Math.abs(Mat4.dot(x,
-      x) - 1) > 1e-4 || Math.abs(Mat4.dot(y, y) - 1) > 1e-4 || Math.abs(Mat4.dot(x, y)) > 1e-4 || Mat4.dot(
-        Mat4.cross(x, y),
-        z
-      ) < 0.999) throw '$label is not a rigid right-handed frame';
+      x) - 1) > 1e-4 || Math.abs(Mat4.dot(y, y) - 1) > 1e-4 || Math.abs(Mat4.dot(x, y)) > 1e-4
+      || Mat4.dot(Mat4.cross(x, y),
+      z) < 0.999) throw '$label is not a rigid right-handed frame';
   }
 
   static function assetDir():String {

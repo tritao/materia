@@ -73,14 +73,12 @@ class ManipulatorKinematics implements RedundantPathSolver {
       for (row in 0...projection.length) reduced[row * n + joint] /= norm;
     }
     var normal = [for (_ in 0...n * n) 0.0], rhs = [for (_ in 0...n) 0.0];
-    LinearAlgebra.normalEquationsDense(
-      reduced,
+    LinearAlgebra.normalEquationsDense(reduced,
       projection.length,
       n,
       [for (_ in 0...projection.length) 0.0],
       normal,
-      rhs
-    );
+      rhs);
     return LinearAlgebra.solveInPlace(normal, rhs, n, [for (_ in 0...n) 0.0], 1e-10);
   }
 
@@ -115,7 +113,7 @@ class ManipulatorKinematics implements RedundantPathSolver {
   public function forward(q:Array<Float>):Pose3 return fromTransform(manipulator.tcpPose(q));
 
   public function solvePose(target:Pose3,
-    seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
+      seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     requireTolerance(tolerance);
     lastFailure = null;
     var task = ToolFreedom.of(target, freedom, tolerance.orientation);
@@ -127,27 +125,23 @@ class ManipulatorKinematics implements RedundantPathSolver {
       default:
         false;
     };
-    if (reachBound != null && reachBound.excludes(
-      toTransform(target),
+    if (reachBound != null && reachBound.excludes(toTransform(target),
       tolerance.position,
       tolerance.orientation,
       ToolFreedom.isFull(freedom),
-      toolAxisFixed
-    )) {
+      toolAxisFixed)) {
       lastFailure = "Tool pose is outside the revolute chain reach bound";
       return null;
     }
     var preference = preferredOrientation;
     if (!ToolFreedom.isFull(freedom) && preference != null) {
-      var preferred = PoseMath.angle(target, preference) <= tolerance.orientation ? target : new Pose3(
-        target.x,
+      var preferred = PoseMath.angle(target, preference) <= tolerance.orientation ? target : new Pose3(target.x,
         target.y,
         target.z,
         preference.qx,
         preference.qy,
         preference.qz,
-        preference.qw
-      );
+        preference.qw);
       if (ToolFreedom.orientationError(preferred, target, freedom) <= tolerance.orientation) {
         // Zero preference error is optimal. If it is unreachable, solve only the hard rows.
         var exact = solvePose(preferred, seed, tolerance);
@@ -168,7 +162,7 @@ class ManipulatorKinematics implements RedundantPathSolver {
   }
 
   public function sampleCandidates(target:Pose3,
-    maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> {
+      maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> {
     requireTolerance(tolerance);
     if (target == null) throw "Candidate sampling requires a target pose";
     if (maxCount < 0) throw "Candidate count must be non-negative";
@@ -189,10 +183,8 @@ class ManipulatorKinematics implements RedundantPathSolver {
     // Enumerate small lattices completely. For larger groups, spend seeds in
     // proportion to the useful branch count; a one-branch feasibility screen
     // should stay cheaper than full path preparation.
-    var attemptLimit = combinationCount <= 32 ? combinationCount : Math.min(
-      combinationCount,
-      Math.max(CANDIDATE_SEEDS_PER_RESULT, branchLimit * CANDIDATE_SEEDS_PER_RESULT)
-    );
+    var attemptLimit = combinationCount <= 32 ? combinationCount : Math.min(combinationCount,
+      Math.max(CANDIDATE_SEEDS_PER_RESULT, branchLimit * CANDIDATE_SEEDS_PER_RESULT));
     for (attempt in 0...Std.int(attemptLimit)) {
       var code = attempt;
       var shift = attempt % 3;
@@ -225,8 +217,7 @@ class ManipulatorKinematics implements RedundantPathSolver {
         var limits = manipulator.group.limitsOf(i);
         limits.lower < limits.upper ? limits.lower + (limits.upper - limits.lower) * (i
           == joint ? fraction : 0.5) : (i == joint ? (fraction < 0.5 ? -Math.PI : Math.PI) : 0.0);
-      }
-      ];
+      }];
       var solved = solvePose(target, seed, tolerance, freedom);
       if (solved != null && !containsNear(candidates, solved, tolerance.candidateSeparation)) candidates.push(solved);
     }
@@ -234,13 +225,11 @@ class ManipulatorKinematics implements RedundantPathSolver {
   }
 
   /** Each branch solved at evenly spaced swivel angles, stepping from its own, each solve seeded by the last. */
-  function sweepSwivel(
-    target:Pose3,
-    branches:Array<Array<Float>>,
-    maxCount:Int,
-    tolerance:IkTolerance,
-    ?freedom:OrientationPolicy
-  ):Array<Array<Float>> {
+  function sweepSwivel(target:Pose3,
+      branches:Array<Array<Float>>,
+      maxCount:Int,
+      tolerance:IkTolerance,
+      ?freedom:OrientationPolicy):Array<Array<Float>> {
     var candidates = branches.copy();
     if (branches.length == 0) return candidates;
     var steps = Std.int(Math.max(4, Math.floor(maxCount / branches.length)));
@@ -268,8 +257,8 @@ class ManipulatorKinematics implements RedundantPathSolver {
    * with external axes their values, both through `RedundancyResolver`; a
    * plain arm follows point by point, each sample seeded by the last.
    */
-  public function solvePath(request:PathRequest):Array<Null<Array<Float
-    >>> return solvePathWithRates(request).configurations;
+  public function solvePath(request:PathRequest):Array<Null<Array<Float>>> return solvePathWithRates(request)
+    .configurations;
 
   /** The path and, for a redundant group, the exact rate of its redundancy along it (see `RedundancyResolver`). */
   public function solvePathWithRates(request:PathRequest):PathSolution {
@@ -288,12 +277,10 @@ class ManipulatorKinematics implements RedundantPathSolver {
   public function redundancy():Null<RedundancyParameterization> return parameterization;
 
 
-  public function solveDifferential(
-    q:Array<Float>,
-    twist:Twist6,
-    ?redundancyRate:Array<Float>,
-    ?freedom:OrientationPolicy
-  ):Null<Array<Float>> {
+  public function solveDifferential(q:Array<Float>,
+      twist:Twist6,
+      ?redundancyRate:Array<Float>,
+      ?freedom:OrientationPolicy):Null<Array<Float>> {
     if (q == null || q.length != jointCount()) throw 'Differential IK requires ${jointCount()} joint values';
     if (twist == null) throw "Differential IK requires a tool twist";
     var n = jointCount();
@@ -312,14 +299,12 @@ class ManipulatorKinematics implements RedundantPathSolver {
         var freeRate = 0.0;
         for (axis in 3...6) freeRate = Math.max(freeRate, Math.abs(projected[axis] - asked[axis]));
         if (freeRate <= 1e-12) projected = asked;
-        var preferredTwist = new Twist6(
-          projected[0],
+        var preferredTwist = new Twist6(projected[0],
           projected[1],
           projected[2],
           projected[3],
           projected[4],
-          projected[5]
-        );
+          projected[5]);
         var exact = solveDifferential(q, preferredTwist, redundancyRate);
         if (fitsRows(jacobian, 6, n, projected, exact)) return exact;
       }
@@ -347,13 +332,11 @@ class ManipulatorKinematics implements RedundantPathSolver {
     return LinearAlgebra.dampedRowStep(jacobian, rows, n, columns, target, differentialDamping);
   }
 
-  function reducedDifferential(
-    q:Array<Float>,
-    twist:Twist6,
-    redundancyRate:Null<Array<Float>>,
-    freedom:OrientationPolicy,
-    jacobian:Array<Float>
-  ):Null<Array<Float>> {
+  function reducedDifferential(q:Array<Float>,
+      twist:Twist6,
+      redundancyRate:Null<Array<Float>>,
+      freedom:OrientationPolicy,
+      jacobian:Array<Float>):Null<Array<Float>> {
     var n = jointCount();
     var projection = ToolFreedom.twistRows(forward(q), freedom);
     var asked = twist.toArray();
@@ -387,14 +370,12 @@ class ManipulatorKinematics implements RedundantPathSolver {
     }
     var columns = [for (joint in 0...n) joint];
     var result = rows >= n ? LinearAlgebra.dampedStep(reduced,
-      rows, n, columns, target, differentialDamping) : LinearAlgebra.dampedRowStep(
-        reduced,
-        rows,
-        n,
-        columns,
-        target,
-        differentialDamping
-      );
+      rows, n, columns, target, differentialDamping) : LinearAlgebra.dampedRowStep(reduced,
+      rows,
+      n,
+      columns,
+      target,
+      differentialDamping);
     return fitsRows(reduced, rows, n, target, result) ? result : null;
   }
 
@@ -414,32 +395,24 @@ class ManipulatorKinematics implements RedundantPathSolver {
   }
 
   function options(tolerance:IkTolerance, ?freedom:OrientationPolicy, ?target:Pose3):IkOptions {
-    var result = target == null ? new IkOptions(
-      tolerance.position,
+    var result = target == null ? new IkOptions(tolerance.position,
       tolerance.orientation,
       tolerance.maxIterations,
-      tolerance.damping
-    ) : ToolFreedom.of(
-      target,
+      tolerance.damping) : ToolFreedom.of(target,
       freedom,
-      tolerance.orientation
-    ).options(
-      tolerance,
-      preferredOrientation == null && preferTargetOrientation ? target : preferredOrientation
-    );
+      tolerance.orientation).options(tolerance,
+      preferredOrientation == null && preferTargetOrientation ? target : preferredOrientation);
     var posture = preferredPosture;
     if (posture != null) result.preferring(posture);
     return result;
   }
 
-  function solveAtSwivel(
-    goal:Transform3,
-    seed:Array<Float>,
-    angle:Float,
-    exact:Bool,
-    tolerance:IkTolerance,
-    ?freedom:OrientationPolicy
-  ):IKResult {
+  function solveAtSwivel(goal:Transform3,
+      seed:Array<Float>,
+      angle:Float,
+      exact:Bool,
+      tolerance:IkTolerance,
+      ?freedom:OrientationPolicy):IKResult {
     if (ToolFreedom.isFull(freedom)) return manipulator.solve(goal, seed, options(tolerance).atSwivel(angle, exact));
     var target = fromTransform(goal);
     var task = ToolFreedom.of(target, freedom, tolerance.orientation);
@@ -451,15 +424,13 @@ class ManipulatorKinematics implements RedundantPathSolver {
     if (tolerance == null) throw "IK tolerance is required";
   }
 
-  static function fromTransform(value:Transform3):Pose3 return new Pose3(
-    value.translation.x,
+  static function fromTransform(value:Transform3):Pose3 return new Pose3(value.translation.x,
     value.translation.y,
     value.translation.z,
     value.rotation.x,
     value.rotation.y,
     value.rotation.z,
-    value.rotation.w
-  );
+    value.rotation.w);
 
   static function toTransform(value:Pose3):Transform3 {
     if (value == null) throw "IK target pose is required";

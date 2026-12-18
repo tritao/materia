@@ -37,28 +37,22 @@ class TendingReleasedStockReturnCheck {
     qz: t.qz,
     qw: t.qw
   };
-  public static function run(
-    scene:TendingElectricSimScene,
-    sim:Simulation,
-    stock:SimObject,
-    carried:Array<SimObject>,
-    edges:Array<Dynamic>
-  ):Dynamic return check(
-    scene,
+  public static function run(scene:TendingElectricSimScene,
+      sim:Simulation,
+      stock:SimObject,
+      carried:Array<SimObject>,
+      edges:Array<Dynamic>):Dynamic return check(scene,
     sim,
     stock,
     carried,
     edges,
-    sim.objectPose(stock)
-  );
-  static function check(
-    scene:TendingElectricSimScene,
-    sim:Simulation,
-    stock:SimObject,
-    carried:Array<SimObject>,
-    edges:Array<Dynamic>,
-    released:nativekit.sim.SimPose
-  ):Dynamic {
+    sim.objectPose(stock));
+  static function check(scene:TendingElectricSimScene,
+      sim:Simulation,
+      stock:SimObject,
+      carried:Array<SimObject>,
+      edges:Array<Dynamic>,
+      released:nativekit.sim.SimPose):Dynamic {
     var model = scene.arm.model, kinematic = robotkit.kinematics.RobotKinematics.compile(model);
     var identity:RobotRuntimeIdentity = cast scene.blueprint.identity;
     var reference = new KinematicState(kinematic), armDofs = [for (i in 1...7) kinematic.dofIndex("j" + i)];
@@ -73,22 +67,18 @@ class TendingReleasedStockReturnCheck {
       reference.q[i] = measured;
     }
     var root = physical(sim, identity.linkIndex(model.links[0].id));
-    reference.setRootPose(
-      kinematic.bodyIndex(model.links[0].id),
-      new Transform(root.x, root.y, root.z, root.qx, root.qy, root.qz, root.qw)
-    );
+    reference.setRootPose(kinematic.bodyIndex(model.links[0].id),
+      new Transform(root.x, root.y, root.z, root.qx, root.qy, root.qz, root.qw));
     var snapshot = new KinematicSnapshot(kinematic);
     snapshot.evaluate(reference);
     var description = new CollisionDescription(0.000001);
-    var bodies = ModelBodies.describe(
-      description,
+    var bodies = ModelBodies.describe(description,
       kinematic,
       "observed-return",
       1,
       reference,
       "measured physical state",
-      true
-    );
+      true);
     var flangeId = identity.linkId(scene.flangeLink), flange = kinematic.bodyIndex(flangeId);
     var observedFlange = physical(sim, scene.flangeLink), inverse = AssemblyFrames.inverse(observedFlange);
     var tool = bodies.carry(flange, "observed-tool", 2), maxMismatch = 0.0;
@@ -102,63 +92,51 @@ class TendingReleasedStockReturnCheck {
         predicted = AssemblyFrames.compose(frame(snapshot.bodyPose(flange)), offset);
       }
       var radius = 0.0;
-      for (i in 0...Std.int(vertices.length / 3)) radius = Math.max(
-        radius,
+      for (i in 0...Std.int(vertices.length / 3)) radius = Math.max(radius,
         Math.sqrt(vertices[i
-        * 3] * vertices[i * 3] + vertices[i * 3 + 1] * vertices[i * 3 + 1] + vertices[i * 3 + 2] * vertices[i * 3 + 2])
-      );
+        * 3] * vertices[i * 3] + vertices[i * 3 + 1] * vertices[i * 3 + 1] + vertices[i * 3 + 2]
+        * vertices[i * 3 + 2]));
       var dx = predicted.x - actual.x, dy = predicted.y - actual.y, dz = predicted.z - actual.z;
       var dot = Math.abs(predicted.qx
         * actual.qx + predicted.qy * actual.qy + predicted.qz * actual.qz + predicted.qw * actual.qw);
-      var mismatch = Math.sqrt(dx * dx + dy * dy + dz * dz) + 2 * radius * Math.sqrt(Math.max(
-        0,
-        1 - Math.min(1, dot) * Math.min(1, dot)
-      ));
+      var mismatch = Math.sqrt(dx * dx + dy * dy + dz * dz) + 2 * radius * Math.sqrt(Math.max(0,
+        1 - Math.min(1, dot) * Math.min(1, dot)));
       maxMismatch = Math.max(maxMismatch, mismatch);
       if (mismatch > RESERVE) throw "Physical/FK return geometry differs beyond its explicit reserve: " + id;
-      description.addObject(
-        id,
+      description.addObject(id,
         owner,
         pose(offset),
         Convex(vertices),
         piece.shape.inflation + RESERVE,
-        "physical collision hull"
-      );
+        "physical collision hull");
     }
     for (object in carried) {
       if (object.handle.rawValue == stock.handle.rawValue) throw "Released stock is still marked carried";
-      var p = sim.objectPose(object), local = AssemblyFrames.compose(
-        inverse,
-        {x: p.x, y: p.y, z: p.z, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw}
-      );
+      var p = sim.objectPose(object),
+        local = AssemblyFrames.compose(inverse,
+          {x: p.x, y: p.y, z: p.z, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw});
       var body = bodies.carry(flange, "observed-payload-" + object.handle.rawValue, 2);
-      description.addObject(
-        "retained payload",
+      description.addObject("retained payload",
         body,
         pose(local),
         Convex(object.shape.convexVertices()),
         RESERVE,
-        "observed physical grasp"
-      );
+        "observed physical grasp");
     }
     // Self/environment pairs retain their existing reviewed route policies.
     // This additional query checks every robot/tool/payload shape against the
     // newly observed released stock, including its unconstrained staging yaw.
     var moving = bodies.all();
-    for (i in 0...moving.length) for (j in i + 1...moving.length) description.setBodyRule(
-      moving[i],
+    for (i in 0...moving.length) for (j in i + 1...moving.length) description.setBodyRule(moving[i],
       moving[j],
       Allow,
-      Allowed
-    );
-    description.addFixed(
-      "observed released stock",
+      Allowed);
+    description.addFixed("observed released stock",
       new CollisionPose(released.x, released.y, released.z, released.qx, released.qy, released.qz, released.qw),
       Convex(stock.shape.convexVertices()),
       0,
       0,
-      "physical stock at measured release pose"
-    );
+      "physical stock at measured release pose");
     bodies.declare();
     var world = new NativeCollisionWorld();
     try {
@@ -202,10 +180,9 @@ class TendingReleasedStockReturnCheck {
     next[0] += 0.01;
     var edges:Array<Dynamic> = [{from: q, to: next}], positive = run(scene, sim, stock, [], edges);
     var identity:RobotRuntimeIdentity = cast scene.blueprint.identity;
-    var selected = [for (piece in scene.blueprint.linkCollisionShapes) if (StringTools.startsWith(
-      identity.linkId(piece.link),
-      "electric/"
-    )) piece];
+    var selected =
+      [for (piece in scene.blueprint.linkCollisionShapes) if (StringTools.startsWith(identity.linkId(piece.link),
+      "electric/")) piece];
     if (selected.length == 0) throw "Return query control needs a moving tool hull";
     function centre(points:Array<Float>):Array<Float> {
       var result = [0.0, 0, 0], count = Std.int(points.length / 3);
@@ -213,12 +190,12 @@ class TendingReleasedStockReturnCheck {
       for (i in 0...count) for (j in 0...3) result[j] += points[i * 3 + j] / count;
       return result;
     }
-    var piece = selected[0], c = centre(piece.shape.convexVertices()), world = AssemblyFrames.transformPoint(
-      physical(sim, piece.link),
-      c[0],
-      c[1],
-      c[2]
-    );
+    var piece = selected[0],
+      c = centre(piece.shape.convexVertices()),
+      world = AssemblyFrames.transformPoint(physical(sim, piece.link),
+        c[0],
+        c[1],
+        c[2]);
     var offset = centre(stock.shape.convexVertices());
     var synthetic = new nativekit.sim.SimPose(world.x - offset[0], world.y - offset[1], world.z - offset[2]);
     var rejected = false;

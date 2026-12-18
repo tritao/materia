@@ -51,15 +51,13 @@ class JointRoute {
   }
 
   /** Includes both endpoints. A failed bounded search is explicit, never evidence that no route exists. */
-  public static function plan(
-    from:Array<Float>,
-    to:Array<Float>,
-    lower:Array<Float>,
-    upper:Array<Float>,
-    clear:(Array<Float>, Array<Float>) -> Bool,
-    iterations:Int = 1024,
-    step:Float = 0.08
-  ):Array<Array<Float>> {
+  public static function plan(from:Array<Float>,
+      to:Array<Float>,
+      lower:Array<Float>,
+      upper:Array<Float>,
+      clear:(Array<Float>, Array<Float>) -> Bool,
+      iterations:Int = 1024,
+      step:Float = 0.08):Array<Array<Float>> {
     if (from == null || to == null || lower == null || upper == null || clear == null || from.length == 0 || from.length
       > PRIMES.length || to.length != from.length || lower.length != from.length || upper.length != from.length
       || iterations < 1 || !(step > 0)) throw "Joint route needs matching finite bounds and a positive search budget";

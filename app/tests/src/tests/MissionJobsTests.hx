@@ -18,7 +18,7 @@ import haxeon.ui.widgets.text.Text;
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
-  static function refuses(action:Void -> Void):Void {
+  static function refuses(action:Void->Void):Void {
     var failed = false;
     try action() catch (_:Dynamic) failed = true;
     check(failed, "invalid job metadata is rejected");
@@ -58,10 +58,8 @@ import haxeon.ui.widgets.text.Text;
       };
       check(source == "machinekit/examples/robot-welder/materia.project.json", "presets share one source");
       var requirement = ProjectSourceLoader.executionRequirement(source, entry.jobId);
-      check(
-        requirement.entrypoint == ProjectJobs.entrypoint(root, entry.jobId),
-        "loader selects the requested entrypoint"
-      );
+      check(requirement.entrypoint == ProjectJobs.entrypoint(root, entry.jobId),
+        "loader selects the requested entrypoint");
     }
     refuses(function() ProjectJobs.selected(root, "missing"));
     var duplicate:Dynamic = Json.parse(Json.stringify(root));
@@ -103,38 +101,30 @@ import haxeon.ui.widgets.text.Text;
     var record = SceneCodec.decodeProjectRoot(Json.parse(File.getContent(saved)));
     check(record != null && record.jobId == "single-seam", "saved documents retain job selection");
     var frame = new LayoutFrame(800, 600);
-    var panel = editor.ui.submit(
-      new MissionPanel().build(editor.missionController, editor.appearance.theme.tokens),
-      frame
-    );
+    var panel = editor.ui.submit(new MissionPanel().build(editor.missionController, editor.appearance.theme.tokens),
+      frame);
     check(UiQuery.find(panel, "Scene preset") == null, "mission panel does not select project scenes");
-    var overlay = editor.ui.submit(
-      new ContextView(context -> editor.viewportWithControls(context, new Text("Scene"), 800)),
-      frame
-    );
-    check(
-      UiQuery.find(overlay, "Scene preset") != null && UiQuery.find(overlay, "Show mission", AccessibilityRole.Button) == null
+    var overlay =
+      editor.ui.submit(new ContextView(context -> editor.viewportWithControls(context, new Text("Scene"), 800)),
+      frame);
+    check(UiQuery.find(overlay, "Scene preset") != null
+      && UiQuery.find(overlay, "Show mission", AccessibilityRole.Button) == null
       && UiQuery.find(overlay, "Show steps", AccessibilityRole.Button) == null,
-      "project overlay selects legacy scene presets without inventing a mission"
-    );
+      "project overlay selects legacy scene presets without inventing a mission");
 
     var originalDocument = editor.session.document;
     controller.select("multipass");
     check(controller.isLoading() && !controller.snapshot().switchAllowed, "job preparation locks switching");
-    check(
-      editor.session.document == originalDocument && editor.session.projectJob == "single-seam",
-      "loading retains the installed scene"
-    );
+    check(editor.session.document == originalDocument && editor.session.projectJob == "single-seam",
+      "loading retains the installed scene");
     var deadline = Sys.time() + 10.0;
     while (controller.isLoading() && Sys.time() < deadline) {
       controller.tick();
       Sys.sleep(0.005);
     }
     check(!controller.isLoading() && controller.snapshot().error != null, "failed preparation is reported");
-    check(
-      editor.session.document == originalDocument && editor.session.projectJob == "single-seam",
-      "failed job preserves document and selection"
-    );
+    check(editor.session.document == originalDocument && editor.session.projectJob == "single-seam",
+      "failed job preserves document and selection");
     check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
       "simulation fixture builds: " + editor.simulation.error);
     check(!controller.snapshot().switchAllowed, "paused simulation locks job switching");
@@ -144,10 +134,8 @@ import haxeon.ui.widgets.text.Text;
     controller.select("complete");
     controller.cancel();
     controller.tick();
-    check(
-      !controller.isLoading() && editor.session.document == originalDocument,
-      "cancelled job cannot replace the scene"
-    );
+    check(!controller.isLoading() && editor.session.document == originalDocument,
+      "cancelled job cannot replace the scene");
     editor.dispose();
     fonts.dispose();
     FileSystem.deleteFile(saved);
@@ -170,24 +158,18 @@ import haxeon.ui.widgets.text.Text;
       editor.tick();
       Sys.sleep(0.01);
     }
-    check(
-      !editor.projectVariants.isLoading() && editor.projectVariants.snapshot().error == null,
-      "real job replacement succeeds: " + editor.projectVariants.snapshot().error
-    );
-    check(
-      editor.session.projectJob == "multipass"
+    check(!editor.projectVariants.isLoading() && editor.projectVariants.snapshot().error == null,
+      "real job replacement succeeds: " + editor.projectVariants.snapshot().error);
+    check(editor.session.projectJob == "multipass"
       && editor.session.document != original && Json.stringify(editor.session.missions[0]) != originalMission,
-      "replacement installs selected process and mission"
-    );
+      "replacement installs selected process and mission");
     var file = directory + "/real-job.materia";
     editor.session.save(file);
     editor.session.newDocument();
     editor.session.open(file);
     editor.documentChanged();
-    check(
-      editor.session.projectJob == "multipass" && editor.session.missions != null,
-      "reopening saved document regenerates the selected job"
-    );
+    check(editor.session.projectJob == "multipass" && editor.session.missions != null,
+      "reopening saved document regenerates the selected job");
     editor.dispose();
     FileSystem.deleteFile(file);
     Sys.println("Real welding job switch and saved-document reopen passed");

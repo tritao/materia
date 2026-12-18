@@ -18,7 +18,7 @@ class CastingSolidCodec {
   public static function decode(text:String):CastingSolid return snapshot(haxe.Json.parse(text));
 
   /** Explicit box-only gate; never projects a round body onto a rectangular one. */
-  public static function box(body:CastingSolid, id:String): {width: Float, depth: Float, height: Float} {
+  public static function box(body:CastingSolid, id:String):{width:Float, depth:Float, height:Float} {
     validate(body);
     return switch body {
       case Box(width, depth, height):
@@ -41,11 +41,9 @@ class CastingSolidCodec {
     var body = switch kind {
       case "box":
         CastingFeatureCodec.fields(raw, ["kind", "width", "depth", "height"]);
-        Box(
-          CastingRecordCodec.number(raw, "width"),
+        Box(CastingRecordCodec.number(raw, "width"),
           CastingRecordCodec.number(raw, "depth"),
-          CastingRecordCodec.number(raw, "height")
-        );
+          CastingRecordCodec.number(raw, "height"));
       case "cylinder":
         CastingFeatureCodec.fields(raw, ["kind", "diameter", "height"]);
         Cylinder(CastingRecordCodec.number(raw, "diameter"), CastingRecordCodec.number(raw, "height"));

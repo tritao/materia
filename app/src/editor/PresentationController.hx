@@ -106,11 +106,9 @@ class PresentationController implements Observable {
     cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, step, progress);
     return true;
   }
-  public function evaluate(solved:Map<String,
-    AssemblyFrame>, fingerprint:String, playing:Bool = false):PresentationFrame return compiled.evaluate(
-      solved,
-      cursor,
-      fingerprint,
-      playing
-    );
+  public function evaluate(solved:Map<String, AssemblyFrame>, fingerprint:String,
+      playing:Bool = false):PresentationFrame return compiled.evaluate(solved,
+    cursor,
+    fingerprint,
+    playing);
 }

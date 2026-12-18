@@ -105,7 +105,7 @@ class LinearDriveSizing {
       externalInertiaKgM2: external,
       inertiaRatio: external / rotor,
       peakForcePerMotorN: (input.massKg
-      * input.acceleration + input.gravityForceN + input.cuttingForceN + input.dragForceN) * share,
+        * input.acceleration + input.gravityForceN + input.cuttingForceN + input.dragForceN) * share,
       cycleSeconds: time,
       phases: phases,
       failures: failures

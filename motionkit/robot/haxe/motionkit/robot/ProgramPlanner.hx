@@ -57,7 +57,7 @@ class ProgramPlanner {
   #end
 
   /** Worker CPU-phase wall time, excluding lookahead waits, and numeric pose queries. */
-  public function planningMetrics(): {seconds: Float, numericIkSolves: Int} {
+  public function planningMetrics():{seconds:Float, numericIkSolves:Int} {
     condition.acquire();
     var result = {seconds: planningSeconds, numericIkSolves: numericIkSolves};
     condition.release();
@@ -65,16 +65,14 @@ class ProgramPlanner {
   }
 
   /** Starts planning; an invalid program or start position throws here, on the caller's thread. */
-  public function new(
-    compiler:ProgramCompiler,
-    program:MotionProgram,
-    initialQ:Array<Float>,
-    firstPlanId:Int64,
-    firstOp:Int,
-    speedScale:Float,
-    lookaheadSeconds:Float,
-    ?compiled:CompiledProgram
-  ) {
+  public function new(compiler:ProgramCompiler,
+      program:MotionProgram,
+      initialQ:Array<Float>,
+      firstPlanId:Int64,
+      firstOp:Int,
+      speedScale:Float,
+      lookaheadSeconds:Float,
+      ?compiled:CompiledProgram) {
     if (!Math.isFinite(lookaheadSeconds)
       || lookaheadSeconds <= 0.0) throw "Planning lookahead must be finite and positive";
     this.lookaheadSeconds = lookaheadSeconds;
@@ -353,13 +351,11 @@ private class WorkerSink implements ProgramSink {
   public function new(planner:ProgramPlanner) this.planner = planner;
 
   public function plan(plan:ExecutionPlan,
-    opIndex:Int, length:Float, distances:Array<Float>, times:Array<Float>):Void planner.deliver(Planned(
-      plan,
-      opIndex,
-      length,
-      distances,
-      times
-    ));
+      opIndex:Int, length:Float, distances:Array<Float>, times:Array<Float>):Void planner.deliver(Planned(plan,
+    opIndex,
+    length,
+    distances,
+    times));
 
   public function barrier(barrier:ProgramBarrier):Void planner.deliver(Barrier(barrier));
 

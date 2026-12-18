@@ -106,20 +106,16 @@ class SheetCutSmoke {
       var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
       var restored = Std.downcast(loaded.featureById(cut.id.toInt()), SheetCutFeature);
       if (restored == null) throw "unexpected saved cut type";
-      check(
-        purpose(restored.sheet().wall(1).outline.origin(1, 0)) == purpose(originalPurpose),
-        "cut purpose derives again after codec rebuild"
-      );
+      check(purpose(restored.sheet().wall(1).outline.origin(1, 0)) == purpose(originalPurpose),
+        "cut purpose derives again after codec rebuild");
       check(restored.side == side && restored.wall == 1, "cut wall and side round trip");
       check(names(restored) == originalNames, "cut face names round trip");
       hole.dimension("hole-radius").set(2);
       document.recompute();
       near(cut.sheet().wall(1).outline.area(), 200 - 4 * Math.PI, "cut sees the staged sketch radius");
       check(names(cut) == originalNames, "cut radius edit retains authored boundary names");
-      check(
-        purpose(cut.sheet().wall(1).outline.origin(1, 0)) == purpose(originalPurpose),
-        "radius edits derive cut purpose again"
-      );
+      check(purpose(cut.sheet().wall(1).outline.origin(1, 0)) == purpose(originalPurpose),
+        "radius edits derive cut purpose again");
       check(document.undo(), "undo cut sketch edit");
       document.recompute();
       near(cut.sheet().wall(1).outline.area(), 200 - Math.PI, "undo restores exact cut");
@@ -129,10 +125,8 @@ class SheetCutSmoke {
       document.recompute();
       near(cut.currentShape().volume(), (200 - 4 * Math.PI) * 3, "attached side follows staged stock thickness");
       check(names(cut) == originalNames, "cut names survive thickness edits");
-      check(
-        purpose(cut.sheet().wall(1).outline.origin(1, 0)) == purpose(originalPurpose),
-        "thickness edits retain cut purpose"
-      );
+      check(purpose(cut.sheet().wall(1).outline.origin(1, 0)) == purpose(originalPurpose),
+        "thickness edits retain cut purpose");
       var volume = cut.currentShape().volume();
       hole.dimension("hole-radius").set(100);
       var refused = false;
@@ -155,13 +149,11 @@ class SheetCutSmoke {
     var profile = builder.constrainedSketch(rectangle(Plane.XY()), new Map());
     var base = builder.sheetBase(profile, SheetDemoParts.materialA());
     base.document.recompute();
-    var hole = builder.attachedConstrainedSketch(
-      circle(),
+    var hole = builder.attachedConstrainedSketch(circle(),
       base,
       new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z()),
       Vector.X(),
-      new Map()
-    );
+      new Map());
     var output = builder.sheetCut(base, hole, 1);
     builder.output(output);
     var built = builder.finish();

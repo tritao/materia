@@ -83,15 +83,13 @@ class CartesianAnalyticIk implements AnalyticIk {
     if (result.status
       != TrajectoryCoreConstants.MK_OK) throw 'Cartesian analytic FK failed with MotionKit error ${result.status}';
     var p = result.out_pose;
-    return new Pose3(
-      p.get_position(0),
+    return new Pose3(p.get_position(0),
       p.get_position(1),
       p.get_position(2),
       p.get_quaternion(0),
       p.get_quaternion(1),
       p.get_quaternion(2),
-      p.get_quaternion(3)
-    );
+      p.get_quaternion(3));
   }
 
   public function branches(target:Pose3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch> {
@@ -110,24 +108,20 @@ class CartesianAnalyticIk implements AnalyticIk {
     var xyz = [target.x, target.y, target.z], quat = [target.qx, target.qy, target.qz, target.qw];
     for (i in 0...3) pose.set_position(i, xyz[i]);
     for (i in 0...4) pose.set_quaternion(i, quat[i]);
-    var result = MotionKitNative.mk_analytic_cartesian_inverse(
-      native,
+    var result = MotionKitNative.mk_analytic_cartesian_inverse(native,
       pose,
       axisOnly ? 1 : 0,
       jointCount() > 3 ? seed[3] : 0.0,
-      2
-    );
+      2);
     if (result.status
       != TrajectoryCoreConstants.MK_OK) throw 'Cartesian analytic IK failed with MotionKit error ${result.status}';
     var answers:Array<AnalyticBranch> = [];
     for (i in 0...result.out_count) {
       var raw = result.out_solutions[i];
-      for (lift in lifts
-        .enumerate([for (joint in 0...jointCount()) raw.get_joints(joint)])) answers.push(new AnalyticBranch(
-          lift.q,
+      for (lift in lifts.enumerate([for (joint in 0...jointCount()) raw.get_joints(joint)]))
+        answers.push(new AnalyticBranch(lift.q,
           raw.get_branch(),
-          raw.get_singular() != 0
-        ));
+          raw.get_singular() != 0));
     }
     return answers;
   }

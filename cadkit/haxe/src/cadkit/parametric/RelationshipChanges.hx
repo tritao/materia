@@ -40,14 +40,12 @@ class RelationshipEndpointsChange implements DocumentChange {
   final afterSource:ElementReference;
   final afterTarget:ElementReference;
 
-  public function new(
-    document:Document,
-    relationship:Relationship,
-    beforeSource:ElementReference,
-    beforeTarget:ElementReference,
-    afterSource:ElementReference,
-    afterTarget:ElementReference
-  ) {
+  public function new(document:Document,
+      relationship:Relationship,
+      beforeSource:ElementReference,
+      beforeTarget:ElementReference,
+      afterSource:ElementReference,
+      afterTarget:ElementReference) {
     this.document = document;
     this.relationship = relationship;
     this.beforeSource = beforeSource;
@@ -67,13 +65,11 @@ class RelationshipPropertyChange implements DocumentChange {
   final before:Null<TypedProperty>;
   final after:Null<TypedProperty>;
 
-  public function new(
-    document:Document,
-    relationship:Relationship,
-    name:String,
-    before:Null<TypedProperty>,
-    after:Null<TypedProperty>
-  ) {
+  public function new(document:Document,
+      relationship:Relationship,
+      name:String,
+      before:Null<TypedProperty>,
+      after:Null<TypedProperty>) {
     this.document = document;
     this.relationship = relationship;
     this.name = name;

@@ -25,17 +25,14 @@ class PanelRecorder {
     return b.label(b.translate(b.label(b.cylinder(radius, z1 - z0), text + " cylinder"), x, y, z0), text);
 
   /** A cylinder turned from +Z onto `axis` by `angle`, then placed at (x, y, z). */
-  public function cylinderTurned(
-    text:String,
-    radius:Float,
-    length:Float,
-    axis:Vector,
-    angle:Float,
-    x:Float,
-    y:Float,
-    z:Float
-  ):Feature
-    {
+  public function cylinderTurned(text:String,
+      radius:Float,
+      length:Float,
+      axis:Vector,
+      angle:Float,
+      x:Float,
+      y:Float,
+      z:Float):Feature {
     var solid = b.label(b.cylinder(radius, length), text + " cylinder");
     var turned = b.label(b.rotate(solid, new Vector(), axis, angle), text + " turn");
     return b.label(b.translate(turned, x, y, z), text);
@@ -51,7 +48,8 @@ class PanelRecorder {
     };
 
   /** A rounded rectangle centred on the axis, extruded from z0 to z1. */
-  public function rounded(text:String, width:Dimension, height:Dimension, radius:Dimension, z0:Float, z1:Float):Feature {
+  public function rounded(text:String, width:Dimension, height:Dimension, radius:Dimension, z0:Float,
+      z1:Float):Feature {
     var plane = new Plane(new Vector(0, 0, z0), Vector.X(), Vector.Z());
     var profile = b.label(b.roundedRectangle(width, height, radius, plane), text + " profile");
     return b.label(b.extrude(profile, z1 - z0), text);

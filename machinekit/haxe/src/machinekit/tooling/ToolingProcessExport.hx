@@ -10,51 +10,41 @@ import materia.tooling.process.FillAnalysis;
 
 /** Neutral process results enter the same fabrication manifest/readiness gate. */
 class ToolingProcessExport {
-  public static function write(
-    p:CastingMoldPlan,
-    spec:CastingProcessSpec,
-    gravityMps2:Float,
-    dir:String,
-    review:Null<machinekit.tooling.CastingMoldCad.CastingMoldReview>,
-    ?fabrication:materia.tooling.export.FabricationSpec,
-    ?foundation:machinekit.structural.MineralFoundation,
-    ?existing:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport,
-    ?interfaceContext:materia.casting.CastingInterfaceContext
-  ):Array<ToolingValidation> {
-    var report = existing == null ? CastingProcessAnalysis.analyze(
-      p,
+  public static function write(p:CastingMoldPlan,
+      spec:CastingProcessSpec,
+      gravityMps2:Float,
+      dir:String,
+      review:Null<machinekit.tooling.CastingMoldCad.CastingMoldReview>,
+      ?fabrication:materia.tooling.export.FabricationSpec,
+      ?foundation:machinekit.structural.MineralFoundation,
+      ?existing:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport,
+      ?interfaceContext:materia.casting.CastingInterfaceContext):Array<ToolingValidation> {
+    var report = existing == null ? CastingProcessAnalysis.analyze(p,
       spec,
       gravityMps2,
       fabrication,
       CastingFillAnalysis.fromPlan,
-      CastingWallReview.fromPlan
-    ) : existing;
+      CastingWallReview.fromPlan) : existing;
     if (report.sourceFingerprint != materia.tooling.casting.CastingMoldPlanner.fingerprint(p)
-      || report.processFingerprint != CastingProcessAnalysis.fingerprint(
-        p,
-        spec,
-        gravityMps2,
-        fabrication
-      ) || report.castability.sourceFingerprint != report.sourceFingerprint
+      || report.processFingerprint != CastingProcessAnalysis.fingerprint(p,
+      spec,
+      gravityMps2,
+      fabrication) || report.castability.sourceFingerprint != report.sourceFingerprint
       || report.castability.processFingerprint != report.processFingerprint) throw "Stale process export report";
     var checks = report.validation.filter(v -> StringTools.startsWith(v.rule, "process."));
-    if (report.fill != null) checks = checks.concat(cadVolume(
-      p,
+    if (report.fill != null) checks = checks.concat(cadVolume(p,
       report.fill,
       report.sourceFingerprint,
       dir,
       review,
       foundation,
-      interfaceContext
-    ));
+      interfaceContext));
     else {
-      checks.push(FillAnalysis.check(
-        "process.fill.cad-volume-agreement",
+      checks.push(FillAnalysis.check("process.fill.cad-volume-agreement",
         [p.document.input.id],
         Unsupported,
         "No exact fill region is available for comparison against foundation CAD.",
-        []
-      ));
+        []));
       sys.io.File.saveContent(dir + "/fill-foundation-cad-check.json", "null\n");
     }
     writeCastability(report.castability, report.sections, report.fill, dir);
@@ -62,23 +52,19 @@ class ToolingProcessExport {
     sys.io.File.saveContent(dir + "/fill-analysis.json", ToolingCodec.canonical(report.fill) + "\n");
     sys.io.File.saveContent(dir + "/casting-process-spec.json", ToolingCodec.canonical(report.spec) + "\n");
     sys.io.File.saveContent(dir + "/compound-datasheet-check.json", ToolingCodec.canonical(report.compound) + "\n");
-    sys.io.File.saveContent(
-      dir + "/junction-thickness.json",
-      ToolingCodec.canonical(report.sections == null ? null : report.sections.junction) + "\n"
-    );
+    sys.io.File.saveContent(dir + "/junction-thickness.json",
+      ToolingCodec.canonical(report.sections == null ? null : report.sections.junction) + "\n");
     sys.io.File.saveContent(dir + "/section-geometry.json", ToolingCodec.canonical(report.sections) + "\n");
     writePour(report, dir);
     return checks;
   }
 
-  public static function writeAggregate(
-    p:CastingMoldPlan,
-    report:materia.tooling.process.AggregateGate.AggregateReport,
-    dir:String
-  ): {
-    groups: Array<Array<String>>,
-    witnesses: Array<Array<String>>
-  } {
+  public static function writeAggregate(p:CastingMoldPlan,
+      report:materia.tooling.process.AggregateGate.AggregateReport,
+      dir:String):{
+        groups:Array<Array<String>>,
+        witnesses:Array<Array<String>>
+      } {
     sys.io.File.saveContent(dir + "/aggregate-wall-review.json", ToolingCodec.canonical(report) + "\n");
     var groups:Array<Array<String>> = [[
       "casting",
@@ -123,15 +109,11 @@ class ToolingProcessExport {
     ]];
     var inverse = materia.assembly.AssemblyFrames.inverse(p.document.setup.sourceToMold);
     function location(b:materia.casting.Box3):Array<String> {
-      var region = materia.tooling.casting.CastingMoldPlanner.box(
-        b.width,
+      var region = materia.tooling.casting.CastingMoldPlanner.box(b.width,
         b.depth,
         b.height,
-        materia.assembly.AssemblyFrames.compose(
-          inverse,
-          materia.assembly.AssemblyFrames.translation(b.x + b.width / 2, b.y + b.depth / 2, b.z)
-        )
-      );
+        materia.assembly.AssemblyFrames.compose(inverse,
+        materia.assembly.AssemblyFrames.translation(b.x + b.width / 2, b.y + b.depth / 2, b.z)));
       return [for (value in [
         region.x,
         region.y,
@@ -150,7 +132,7 @@ class ToolingProcessExport {
         Std.string(group.minimumMeasuredMm),
         group.requiredMm == null ? "" : Std.string(group.requiredMm),
         Std.string(group.witnessCount),
-        (group.status : String)
+        (group.status:String)
       ];
       row = row.concat(location(group.region));
       row.push(group.criterion);
@@ -172,7 +154,7 @@ class ToolingProcessExport {
         gap.sourceIds.join(" | "),
         Std.string(gap.measuredMm),
         required == null ? "" : Std.string(required),
-        (status : String)
+        (status:String)
       ];
       row = row.concat(location(gap.region));
       var witness = gap.witness;
@@ -202,12 +184,10 @@ class ToolingProcessExport {
     return {groups: groups, witnesses: witnesses};
   }
 
-  static function writeCastability(
-    castability:materia.tooling.process.CastabilityAnalysis.CastabilityReport,
-    sections:Null<materia.tooling.process.OrthogonalSections.OrthogonalSectionReport>,
-    fill:Null<materia.tooling.process.FillAnalysis.FillReport>,
-    dir:String
-  ):Void {
+  static function writeCastability(castability:materia.tooling.process.CastabilityAnalysis.CastabilityReport,
+      sections:Null<materia.tooling.process.OrthogonalSections.OrthogonalSectionReport>,
+      fill:Null<materia.tooling.process.FillAnalysis.FillReport>,
+      dir:String):Void {
     sys.io.File.saveContent(dir + "/castability-analysis.json", ToolingCodec.canonical(castability) + "\n");
     var text = [
       "# Casting design feedback",
@@ -220,10 +200,10 @@ class ToolingProcessExport {
     if (sections != null) {
       var junction = sections.junction;
       text.push("Largest inscribed diameter: " + junction.lowerDiameterMm + ".." + junction.upperDiameterMm
-        + " mm; numerical tolerance reached: " + junction.converged + ". Witness: " + ToolingCodec
-        .canonical(junction.witness) + "; nearby source faces: " + junction.witnessSourceIds.join(", ") + ".");
-    } else text
-      .push("Orthogonal section and junction measurements are Unsupported; available source, fill and release findings follow.\n");
+        + " mm; numerical tolerance reached: " + junction.converged + ". Witness: "
+        + ToolingCodec.canonical(junction.witness) + "; nearby source faces: " + junction.witnessSourceIds.join(", ")
+        + ".");
+    } else text.push("Orthogonal section and junction measurements are Unsupported; available source, fill and release findings follow.\n");
     if (fill == null) text.push("Exact fill geometry is Unsupported; no air-pocket or vent locations are inferred.\n");
     for (v in castability.validation) text.push("- `"
       + v.rule + "` (" + v.status + ") [" + v.affectedIds.join(", ") + "]: " + v.message);
@@ -238,33 +218,27 @@ class ToolingProcessExport {
     sys.io.File.saveContent(dir + "/castability-review.md", text.join("\n") + "\n");
   }
 
-  static function cadVolume(
-    p:CastingMoldPlan,
-    fill:FillReport,
-    sourceFingerprint:String,
-    dir:String,
-    review:Null<machinekit.tooling.CastingMoldCad.CastingMoldReview>,
-    foundation:Null<machinekit.structural.MineralFoundation>,
-    interfaceContext:Null<materia.casting.CastingInterfaceContext>
-  ):Array<ToolingValidation> {
+  static function cadVolume(p:CastingMoldPlan,
+      fill:FillReport,
+      sourceFingerprint:String,
+      dir:String,
+      review:Null<machinekit.tooling.CastingMoldCad.CastingMoldReview>,
+      foundation:Null<machinekit.structural.MineralFoundation>,
+      interfaceContext:Null<materia.casting.CastingInterfaceContext>):Array<ToolingValidation> {
     var checks:Array<ToolingValidation> = [];
     if (foundation == null) {
-      checks.push(FillAnalysis.check(
-        "process.fill.cad-volume-agreement",
+      checks.push(FillAnalysis.check("process.fill.cad-volume-agreement",
         [p.document.input.id],
         ToolingCheckStatus.Pending,
         "No source foundation geometry was supplied for the independent CAD comparison.",
-        []
-      ));
+        []));
       sys.io.File.saveContent(dir + "/fill-foundation-cad-check.json", "null\n");
     } else {
       if (review != null && review.fingerprint != sourceFingerprint) throw "Stale process CAD review";
-      var actualInput = FoundationToolingAdapter.snapshot(
-        foundation,
+      var actualInput = FoundationToolingAdapter.snapshot(foundation,
         p.document.input.id,
         p.document.input.revision,
-        interfaceContext
-      );
+        interfaceContext);
       if (ToolingCodec.inputFingerprint(actualInput)
         != ToolingCodec.inputFingerprint(p.document.input)) throw "Process CAD foundation differs from source revision";
       var resources:Array<cadkit.modeling.Part> = [];
@@ -290,40 +264,32 @@ class ToolingProcessExport {
         throw error;
       }
       for (part in resources) part.close();
-      sys.io.File.saveContent(
-        dir + "/fill-foundation-cad-check.json",
+      sys.io.File.saveContent(dir + "/fill-foundation-cad-check.json",
         ToolingCodec.canonical({
           sourceFingerprint: sourceFingerprint,
           reference: "foundation.body.asCastGeometry() transformed to mold coordinates",
           symmetricDifferenceMm3: difference
-        }) + "\n"
-      );
-      checks.push(FillAnalysis.check(
-        "process.fill.cad-volume-agreement",
+        }) + "\n");
+      checks.push(FillAnalysis.check("process.fill.cad-volume-agreement",
         [p.document.input.id],
         ToolingCheckStatus.Pass,
         "Symmetric difference against actual foundation.body.asCastGeometry() passed; see fill-foundation-cad-check.json.",
-        [sourceFingerprint, "fill-foundation-cad-check.json"]
-      ));
+        [sourceFingerprint, "fill-foundation-cad-check.json"]));
     }
     return checks;
   }
 
   static function writePour(report:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport,
-    dir:String):Void {
+      dir:String):Void {
     var pour = report.pour;
     if (pour == null) {
       sys.io.File.saveContent(dir + "/pour-plan.json", "null\n");
       sys.io.File.saveContent(dir + "/pour-quantities.csv", "ingredient_id,material_reference,mass_kg\n");
-      sys.io.File.saveContent(
-        dir + "/pour-batches.csv",
-        "batch,mass_kg,from_level_mm,to_level_mm,mixing_start_s,pour_start_s,pour_end_s\n"
-      );
+      sys.io.File.saveContent(dir + "/pour-batches.csv",
+        "batch,mass_kg,from_level_mm,to_level_mm,mixing_start_s,pour_start_s,pour_end_s\n");
       sys.io.File.saveContent(dir + "/pour-batch-quantities.csv", "batch,ingredient_id,material_reference,mass_kg\n");
-      sys.io.File.saveContent(
-        dir + "/pour-plan.md",
-        "# Pour plan\n\nUnsupported until the exact non-box fill curve is available. No material quantities or batch schedule are credited.\n"
-      );
+      sys.io.File.saveContent(dir + "/pour-plan.md",
+        "# Pour plan\n\nUnsupported until the exact non-box fill curve is available. No material quantities or batch schedule are credited.\n");
       return;
     }
     sys.io.File.saveContent(dir + "/pour-plan.json", ToolingCodec.canonical(pour) + "\n");
@@ -379,10 +345,8 @@ class ToolingProcessExport {
     text.push("");
     for (check in pour.validation) text.push("- `" + check.rule + "` (" + check.status + "): " + check.message);
     sys.io.File.saveContent(dir + "/pour-batches.csv", materia.tooling.export.ToolingFabrication.csv(batches));
-    sys.io.File.saveContent(
-      dir + "/pour-batch-quantities.csv",
-      materia.tooling.export.ToolingFabrication.csv(batchQuantities)
-    );
+    sys.io.File.saveContent(dir + "/pour-batch-quantities.csv",
+      materia.tooling.export.ToolingFabrication.csv(batchQuantities));
     sys.io.File.saveContent(dir + "/pour-plan.md", text.join("\n") + "\n");
   }
 }

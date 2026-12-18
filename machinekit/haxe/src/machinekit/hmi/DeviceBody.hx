@@ -14,17 +14,15 @@ class DeviceBody extends MachineComponent {
   final purchase:HmiPart;
   final carriesPurchase:Bool;
 
-  public function new(
-    designation:String,
-    description:String,
-    material:String,
-    spec:DeviceBodySpec,
-    purchase:HmiPart,
-    carriesPurchase:Bool,
-    massKg:Float,
-    centreOfMass:Vector,
-    ?ports:Array<ComponentPort>
-  ) {
+  public function new(designation:String,
+      description:String,
+      material:String,
+      spec:DeviceBodySpec,
+      purchase:HmiPart,
+      carriesPurchase:Bool,
+      massKg:Float,
+      centreOfMass:Vector,
+      ?ports:Array<ComponentPort>) {
     super(designation, description, material, true);
     this.spec = spec;
     this.purchase = purchase;
@@ -43,5 +41,6 @@ class DeviceBody extends MachineComponent {
 
   override function get_bom():BomItem return carriesPurchase ? purchase.bom : super.get_bom();
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> return spec.record(b);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> return spec.record(b);
 }

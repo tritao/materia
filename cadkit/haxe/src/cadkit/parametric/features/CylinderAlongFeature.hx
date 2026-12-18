@@ -33,7 +33,8 @@ class CylinderAlongFeature extends Feature {
   }
 
   /** A cylinder up +Z from the origin to `height`. */
-  public static function upZ(radius:Float, height:Float):CylinderAlongFeature return new CylinderAlongFeature(new Vector(), Vector.Z(), radius, 0, height);
+  public static function upZ(radius:Float,
+      height:Float):CylinderAlongFeature return new CylinderAlongFeature(new Vector(), Vector.Z(), radius, 0, height);
 
   override public function serializationType():String return "cylinder-along";
 
@@ -45,7 +46,8 @@ class CylinderAlongFeature extends Feature {
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var length = to.value - from.value;
-    if (!(radius.value > 0 && length > 0)) throw new ParametricError('cylinder needs a positive radius and to > from: r ${radius.value}, $length');
+    if (!(radius.value > 0 && length > 0))
+      throw new ParametricError('cylinder needs a positive radius and to > from: r ${radius.value}, $length');
     var cylinder = Shape.cylinder(radius.value, length);
     try {
       var start = origin.add(axis.scale(from.value));

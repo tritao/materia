@@ -14,7 +14,7 @@ import machinekit.tooling.SweptRemoval.RemovalMember;
 
 class PanelKit {
   public static function presentation(plan:PanelAssemblyRecord,
-    definition:materia.assembly.AssemblyDefinition):materia.presentation.AssemblyPresentation {
+      definition:materia.assembly.AssemblyDefinition):materia.presentation.AssemblyPresentation {
     PanelAssemblyPlan.validate(plan);
     var low = new Vector(1e30, 1e30, 1e30), high = new Vector(-1e30, -1e30, -1e30);
     for (m in plan.members) {
@@ -35,11 +35,9 @@ class PanelKit {
     return ToolingExplode.presentation(definition, "panel-tooling", offsets);
   }
 
-  public static function assembly(
-    plan:PanelAssemblyRecord,
-    material:String = "birch plywood",
-    ?finishedComponents:Map<String, machinekit.component.MachineComponent>
-  ):MachineAssembly {
+  public static function assembly(plan:PanelAssemblyRecord,
+      material:String = "birch plywood",
+      ?finishedComponents:Map<String, machinekit.component.MachineComponent>):MachineAssembly {
     PanelAssemblyPlan.validate(plan);
     var assembly = new MachineAssembly();
     assembly.group("Panels");
@@ -66,20 +64,18 @@ class PanelKit {
       parented.set(j.movingId, true);
       assembly.addMemberConnector(j.fixedId, materia.tooling.ToolingIds.derive("", j.id, "-fixed"), j.fixedFrame);
       assembly.addMemberConnector(j.movingId, materia.tooling.ToolingIds.derive("", j.id, "-moving"), j.movingFrame);
-      assembly.addMate(
-        j.id,
+      assembly.addMate(j.id,
         "fixed",
         j.fixedId,
         materia.tooling.ToolingIds.derive("", j.id, "-fixed"),
         j.movingId,
-        materia.tooling.ToolingIds.derive("", j.id, "-moving")
-      );
+        materia.tooling.ToolingIds.derive("", j.id, "-moving"));
     }
     return assembly;
   }
 
   static function placedPanel(panel:materia.tooling.panel.PanelPlan,
-    pose:materia.assembly.AssemblyRecord.AssemblyFrame):Part {
+      pose:materia.assembly.AssemblyRecord.AssemblyFrame):Part {
     var local = ToolingPanel.fromPlan(panel).geometry();
     try {
       var world = PosedParts.moved(local, pose);
@@ -114,11 +110,9 @@ class PanelKit {
   }
 
   /** Borrowed free-approach tool envelopes; contact/engagement belongs outside them. */
-  public static function checkToolAccess(
-    plan:PanelAssemblyRecord,
-    accesses:Array<{id:String, clearance:Part}>,
-    contactVolumeToleranceMm3:Float = 1e-5
-  ):Void {
+  public static function checkToolAccess(plan:PanelAssemblyRecord,
+      accesses:Array<{id:String, clearance:Part}>,
+      contactVolumeToleranceMm3:Float = 1e-5):Void {
     PanelAssemblyPlan.validate(plan);
     if (accesses == null || accesses.length > 128 || !Math.isFinite(contactVolumeToleranceMm3)
       || contactVolumeToleranceMm3 < 0) throw "Invalid tool access records";

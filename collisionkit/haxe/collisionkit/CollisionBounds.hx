@@ -2,8 +2,8 @@ package collisionkit;
 
 /** Axis-aligned bounds after a shape pose, with a conservative radius about its origin. */
 class CollisionBounds {
-  public final centre: {x: Float, y: Float, z: Float};
-  public final halfExtents: {x: Float, y: Float, z: Float};
+  public final centre:{x:Float, y:Float, z:Float};
+  public final halfExtents:{x:Float, y:Float, z:Float};
   public final radius:Float;
 
   function new(lo:Array<Float>, hi:Array<Float>, radius:Float) {
@@ -54,7 +54,8 @@ class CollisionBounds {
     function point(x:Float, y:Float, z:Float):Void {
       if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) throw "Collision bounds point must be finite";
       var tx = 2 * (pose.qy * z - pose.qz * y),
-        ty = 2 * (pose.qz * x - pose.qx * z), tz = 2 * (pose.qx * y - pose.qy * x);
+        ty = 2 * (pose.qz * x - pose.qx * z),
+        tz = 2 * (pose.qx * y - pose.qy * x);
       var p = [
         pose.x + x + pose.qw * tx + pose.qy * tz - pose.qz * ty,
         pose.y + y + pose.qw * ty + pose.qz * tx - pose.qx * tz,

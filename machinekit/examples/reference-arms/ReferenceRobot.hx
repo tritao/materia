@@ -83,7 +83,7 @@ class ReferenceRobot {
   public final wristInterfaces:Array<ReferenceWristInterfaces.WristProfile>;
   final linkAnchors:Map<String, {id:String, offset:AssemblyFrame}> = [];
 
-  function anchorOf(id:String): {id: String, offset: AssemblyFrame} {
+  function anchorOf(id:String):{id:String, offset:AssemblyFrame} {
     var result = linkAnchors.get(id);
     if (result == null) throw 'Unknown source link $id';
     return result;
@@ -112,17 +112,16 @@ class ReferenceRobot {
 
   public function new(directory:String) {
     this.directory = directory;
-    manifest = switch std.wire.JsonWire.decode<ReferenceManifest>(sys.io.File.getContent(directory + "/manifest.wire.json")) {
-      case Ok(value): value;
-      case Err(error): throw new std.wire.WireFailure(error);
-    }
+    manifest =
+      switch std.wire.JsonWire.decode<ReferenceManifest>(sys.io.File.getContent(directory + "/manifest.wire.json")) {
+        case Ok(value): value;
+        case Err(error): throw new std.wire.WireFailure(error);
+      }
     if (manifest.schema != 1 || manifest.metresPerUnit != 1 || digest(sys.io.File.getBytes(directory + "/robot.urdf"))
       != manifest.urdfSha256) throw "Changed or unsupported reference description";
-    wristInterfaces = manifest.wristInterfaceCatalogSha256 == null ? [] : ReferenceWristInterfaces.load(
-      directory,
+    wristInterfaces = manifest.wristInterfaceCatalogSha256 == null ? [] : ReferenceWristInterfaces.load(directory,
       manifest.wristInterfaceCatalogSha256,
-      manifest.id
-    );
+      manifest.id);
     var definition:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: manifest.id,
@@ -150,10 +149,8 @@ class ReferenceRobot {
         cursor = incoming[0].parent;
       }
       var parent = [for (candidate in visible) if (candidate.id == cursor) candidate][0];
-      linkAnchors.set(
-        link.id,
-        {id: cursor, offset: AssemblyFrames.compose(AssemblyFrames.inverse(parent.pose), link.pose)}
-      );
+      linkAnchors.set(link.id,
+        {id: cursor, offset: AssemblyFrames.compose(AssemblyFrames.inverse(parent.pose), link.pose)});
       if (link.visuals.length == 0
         && link.massKg != null) throw "Mass-bearing invisible links need explicit geometry support";
     }
@@ -215,15 +212,13 @@ class ReferenceRobot {
           });
         }
         var color = mesh.color, volume:Float = cast mesh.volume;
-        var vertices = stream(mesh, "vertices", mesh.vertexCount * 24), normals = stream(
-          mesh,
-          "normals",
-          mesh.vertexCount * 24
-        ), indices = stream(
-          mesh,
-          "indices",
-          mesh.indexCount * 4
-        );
+        var vertices = stream(mesh, "vertices", mesh.vertexCount * 24),
+          normals = stream(mesh,
+            "normals",
+            mesh.vertexCount * 24),
+          indices = stream(mesh,
+            "indices",
+            mesh.indexCount * 4);
         for (i in 0...mesh.indexCount) if (indices.getInt32(i * 4) < 0
           || indices.getInt32(i * 4) >= mesh.vertexCount) throw "Mesh index out of bounds";
         parts.push({
@@ -235,23 +230,23 @@ class ReferenceRobot {
           appearance: {
             finish: "vendor",
             metallic: mesh.metallic == null ? 0.0 : mesh.metallic,
-            roughness : mesh.roughness == null ? 0.65 : mesh.roughness
+            roughness: mesh.roughness == null ? 0.65 : mesh.roughness
           },
-          materialId : "neutral",
-          materialSpec : "Source URDF mass/inertia, assigned once per link; vendor visual material regions",
-          materialDensity : 1,
-          volume : volume,
-          centerOfMass : link.centerOfMass.copy(),
-          inertia : [for (v in link.inertiaKgM2) v * volume / (cast link.massKg : Float)],
-          physicalMassKg : index == 0 ? link.massKg : 0.0,
-          physicalMassDeclared : true,
-          physicalInertiaKgM2 : index == 0 ? link.inertiaKgM2.copy() : [for (_ in 0...9) 0.0],
-          vertexCount : mesh.vertexCount,
-          indexCount : mesh.indexCount,
-          vertices : vertices,
-          normals : normals,
-          indices : indices,
-          faceRanges : [{faceIndex : 0, firstIndex : 0, indexCount : mesh.indexCount}]
+          materialId: "neutral",
+          materialSpec: "Source URDF mass/inertia, assigned once per link; vendor visual material regions",
+          materialDensity: 1,
+          volume: volume,
+          centerOfMass: link.centerOfMass.copy(),
+          inertia: [for (v in link.inertiaKgM2) v * volume / (cast link.massKg: Float)],
+          physicalMassKg: index == 0 ? link.massKg : 0.0,
+          physicalMassDeclared: true,
+          physicalInertiaKgM2: index == 0 ? link.inertiaKgM2.copy() : [for (_ in 0...9) 0.0],
+          vertexCount: mesh.vertexCount,
+          indexCount: mesh.indexCount,
+          vertices: vertices,
+          normals: normals,
+          indices: indices,
+          faceRanges: [{faceIndex: 0, firstIndex: 0, indexCount: mesh.indexCount}]
         });
       }
     }

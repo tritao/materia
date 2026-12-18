@@ -12,11 +12,9 @@ import machinekit.motion.SfuNut;
 
 /** Check the newly added material at stops and mid-travel, without claiming a full swept-volume audit. */
 class BallScrewDetailChecks {
-  public static function check(
-    assembly:MachineAssembly,
-    xy:machinekit.milling.MillXYStageLayout,
-    zLayout:machinekit.milling.MillZAxisLayout
-  ):Void {
+  public static function check(assembly:MachineAssembly,
+      xy:machinekit.milling.MillXYStageLayout,
+      zLayout:machinekit.milling.MillZAxisLayout):Void {
     var model = new AssemblyModel("mm");
     assembly.addTo(model, "");
     var state = new AssemblyState(model.definition("ball-screw-details"));
@@ -30,11 +28,10 @@ class BallScrewDetailChecks {
           retainers++;
           additions.push(member);
         }
-        else if (Std.isOfType(member.component, BallNut)) {
+          else if (Std.isOfType(member.component, BallNut)) {
           genericNuts++;
           var nut:BallNut = cast member.component;
-          var baseline = new LeadScrewNut(
-            nut.thread,
+          var baseline = new LeadScrewNut(nut.thread,
             6,
             true,
             nut.kind,
@@ -45,8 +42,7 @@ class BallScrewDetailChecks {
               flangeThickness: 10,
               boltCircleDiameter: 38,
               mountScrew: "M5"
-            }
-          ).geometry();
+            }).geometry();
           var detailed = nut.geometry(), added = detailed.subtract(baseline);
           detailed.close();
           baseline.close();
@@ -72,12 +68,10 @@ class BallScrewDetailChecks {
         state.setJoint("zAxis/z", z);
         state.forwardKinematics();
         for (added in additions) for (other in members) if (other.id != added.id) {
-          var volume = cache.overlap(
-            added.component,
+          var volume = cache.overlap(added.component,
             state.worldPose(added.id),
             other.component,
-            state.worldPose(other.id)
-          );
+            state.worldPose(other.id));
           pairs++;
           if (volume > 0.01) throw 'New screw detail ${added.id} overlaps ${other.id}: $volume mm3 at $x/$y/$z';
         }

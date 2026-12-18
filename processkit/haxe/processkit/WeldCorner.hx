@@ -66,10 +66,8 @@ class WeldCorner {
   }
 
   /** What a segment of `segmentLength` metres gives to a corner whose turn is `turn` long on each side. */
-  public static function given(turn:Float, segmentLength:Float):Float return turn <= 0.0 ? 0.0 : Math.min(
-    turn,
-    SHARE * segmentLength
-  );
+  public static function given(turn:Float, segmentLength:Float):Float return turn <= 0.0 ? 0.0 : Math.min(turn,
+    SHARE * segmentLength);
 
   /** Roll about `to`'s wire that carries `from` to the new wire by its shortest swing, without extra wrist twist. */
   public static function continuationRoll(from:Quat, to:Quat):Float {
@@ -110,10 +108,8 @@ class WeldCorner {
           var u1 = p1.normalized(), u2 = p2.normalized();
           var azimuth = Math.atan2(k.dot(u1.cross(u2)), u1.dot(u2));
           var a = a1 + (a2 - a1) * t;
-          wireAt = k.scale(a).add(Quat.fromAxisAngle(k, azimuth * t).rotate(u1).scale(Math.sqrt(Math.max(
-            0.0,
-            1.0 - a * a
-          ))));
+          wireAt = k.scale(a).add(Quat.fromAxisAngle(k, azimuth * t).rotate(u1).scale(Math.sqrt(Math.max(0.0,
+            1.0 - a * a))));
         }
       }
     }

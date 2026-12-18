@@ -7,7 +7,7 @@ class Catalog<T> implements CatalogIndex {
   final metadataEntries:Map<String, CatalogMetadata> = [];
   final order:Array<String> = [];
 
-  public function new(kind:String, designation:T -> String, rows:Array<T>, metadata:T -> CatalogMetadata) {
+  public function new(kind:String, designation:T->String, rows:Array<T>, metadata:T->CatalogMetadata) {
     this.kind = kind;
     for (row in rows) {
       var key = designation(row);

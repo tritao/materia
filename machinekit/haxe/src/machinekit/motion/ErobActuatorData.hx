@@ -38,7 +38,8 @@ typedef ErobEncoderGrade = {
  * Lengths mm, torques N m, motor values at the motor shaft.
  */
 class ErobActuatorData {
-  public static inline final SOURCE = "ZeroErr eRob110I-18EX V6 MC2E.DX drawing (eRob110H x x I-XX-18EX_V6_MC2E.DX.XX.pdf)";
+  public static inline final SOURCE =
+    "ZeroErr eRob110I-18EX V6 MC2E.DX drawing (eRob110H x x I-XX-18EX_V6_MC2E.DX.XX.pdf)";
   /** SHA-256 of the maker's STEP file this data was read beside (`eRob110H x x I-XX-18EX_V6_MC2E.DX.XX.step`). */
   public static inline final STEP_SHA256 = "81eaf3294a6d38ed70cc42d6a0bca8718f3eacf76f7c5adc0edd054ee0c166ad";
 
@@ -75,7 +76,8 @@ class ErobActuatorData {
   public static inline final REAR_SPIGOT_HEIGHT = 4.0;
   public static inline final FIXED_THREAD_DEPTH = 7.0;
   /** Rev D output-flange locking screws sit on the output pitch circle; the drawing neither dimensions nor counts them. */
-  public static inline final LOCKING_SCREW_NOTE = "Rev D output-flange locking screws: position and count not dimensioned on the drawing";
+  public static inline final LOCKING_SCREW_NOTE =
+    "Rev D output-flange locking screws: position and count not dimensioned on the drawing";
 
   public static inline final MASS = 2.57;
   public static inline final MASS_BRAKED = 2.68;
@@ -137,11 +139,20 @@ class ErobActuatorData {
    * its stated reason. Asked from ZeroErr 2026-11-03.
    */
   public static function unpublished():Array<{name:String, unit:String, reason:String}> return [
-    {name: "momentRating", unit: "N m",
-      reason: "Output bearing permissible overturning moment is not on the drawing; asked from ZeroErr"},
-    {name: "bearingStiffness", unit: "N m/rad",
-      reason: "Output bearing tilt stiffness is not on the drawing; asked from ZeroErr"},
-    {name: "brakeHoldingTorque", unit: "N m",
-      reason: "Friction brake holding torque is not on the drawing; asked from ZeroErr"}
+    {
+      name: "momentRating",
+      unit: "N m",
+      reason: "Output bearing permissible overturning moment is not on the drawing; asked from ZeroErr"
+    },
+    {
+      name: "bearingStiffness",
+      unit: "N m/rad",
+      reason: "Output bearing tilt stiffness is not on the drawing; asked from ZeroErr"
+    },
+    {
+      name: "brakeHoldingTorque",
+      unit: "N m",
+      reason: "Friction brake holding torque is not on the drawing; asked from ZeroErr"
+    }
   ];
 }

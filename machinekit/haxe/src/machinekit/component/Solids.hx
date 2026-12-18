@@ -8,12 +8,11 @@ class Solids {
 	 * part in `parts` is closed before the original error is rethrown. Successful callbacks keep
 	 * the same consuming semantics as `union` and `cut`.
 	 */
-  public static function building(parts:Array<Part>, fn:Array<Part> -> Part):Part {
+  public static function building(parts:Array<Part>, fn:Array<Part>->Part):Part {
     try {
       return fn(parts);
     } catch (error:Dynamic) {
-      for (part in parts) if (part != null && !part.shape.isClosed()) try part.close() catch (_:String) {
-      }
+      for (part in parts) if (part != null && !part.shape.isClosed()) try part.close() catch (_:String) {}
       throw error;
     }
   }

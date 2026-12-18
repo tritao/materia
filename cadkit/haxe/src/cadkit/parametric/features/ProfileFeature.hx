@@ -40,7 +40,8 @@ class ProfileFeature extends Feature {
       case Arc(_, _, _, _, _) | Named(_, Arc(_, _, _, _, _)): true;
       default: false;
     }
-    if (edges.length < 2 && !circle) throw new ParametricError("a profile needs at least two edges, or one arc closing on itself");
+    if (edges.length < 2
+      && !circle) throw new ParametricError("a profile needs at least two edges, or one arc closing on itself");
     var names:Map<String, Bool> = new Map();
     this.edges = [for (i in 0...edges.length) {
       var named = switch edges[i] {
@@ -72,7 +73,8 @@ class ProfileFeature extends Feature {
         } else {
           while (sweep <= 0) sweep += 2 * Math.PI;
         }
-        new ProfileCurve(edge.name, point(centre, radius, start), point(centre, radius, end), centre, radius, start, sweep);
+        new ProfileCurve(edge.name, point(centre, radius, start), point(centre, radius, end), centre, radius, start,
+          sweep);
       case Spline(points): ProfileCurve.spline(edge.name, points);
       case Named(_, _): throw new ParametricError('profile edge "${edge.name}" is named twice');
     }];

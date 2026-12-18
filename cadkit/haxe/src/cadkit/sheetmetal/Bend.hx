@@ -10,16 +10,14 @@ class Bend {
   public final angle:Float;
   public final radius:Float;
   final cuts:Array<BendCut>;
-  public function new(
-    id:Int,
-    wallA:Int,
-    edgeA:BendAttachment,
-    wallB:Int,
-    edgeB:BendAttachment,
-    angle:Float,
-    radius:Float,
-    ?cuts:Array<BendCut>
-  ) {
+  public function new(id:Int,
+      wallA:Int,
+      edgeA:BendAttachment,
+      wallB:Int,
+      edgeB:BendAttachment,
+      angle:Float,
+      radius:Float,
+      ?cuts:Array<BendCut>) {
     this.id = id;
     this.wallA = wallA;
     this.edgeA = edgeA;
@@ -37,17 +35,13 @@ class Bend {
   }
   /** Material regions derive from current allowance and authored cuts on every evaluation. */
   public function developedRegion(allowance:Float):WallOutline {
-    if (!Math.isFinite(allowance) || allowance <= 0) throw new SheetDiagnosis(
-      "sheet.zero-bend-allowance",
+    if (!Math.isFinite(allowance) || allowance <= 0) throw new SheetDiagnosis("sheet.zero-bend-allowance",
       "Bend material needs positive developed length",
-      ["bend:" + id]
-    );
+      ["bend:" + id]);
     var width = edgeA.span.length();
-    return new WallOutline(
-      WallOutline.rectangle(allowance, width).loops()[0],
+    return new WallOutline(WallOutline.rectangle(allowance, width).loops()[0],
       [],
-      [["bend:" + id + ":end:0", "bend:" + id + ":join:b", "bend:" + id + ":end:1", "bend:" + id + ":join:a"]]
-    );
+      [["bend:" + id + ":end:0", "bend:" + id + ":join:b", "bend:" + id + ":end:1", "bend:" + id + ":join:a"]]);
   }
   public function materialRegions(allowance:Float):Array<WallOutline> {
     var regions = [developedRegion(allowance)];

@@ -41,45 +41,38 @@ class SceneRenderer {
   public static function createHeadless():SceneRenderer return new SceneRenderer(new nkgpu_renderer());
 
   /** Creates an executor around a caller-owned opaque renderer ID. */
-  public static function createBorrowedId(rendererId:Int):SceneRenderer return new SceneRenderer(
-    new nkgpu_renderer(),
-    rendererId
-  );
+  public static function createBorrowedId(rendererId:Int):SceneRenderer return new SceneRenderer(new nkgpu_renderer(),
+    rendererId);
 
   /** Compiles, refreshes, or incrementally updates the plan, then executes it. */
   public function render(snapshot:SceneSnapshot,
-    view:SceneView, ?changes:Null<ChangeSet>):nkscene_render_execution_stats {
+      view:SceneView, ?changes:Null<ChangeSet>):nkscene_render_execution_stats {
     ensureLive();
     prepare(snapshot, view, changes);
     var snapshotValue = snapshot.nativeHandle();
 
-    var executed = NativeKitSceneRender.nkscene_render_executor_execute(
-      executor.borrow(),
+    var executed = NativeKitSceneRender.nkscene_render_executor_execute(executor.borrow(),
       planOwner.borrow(),
-      snapshotValue
-    );
+      snapshotValue);
     checkScene(executed.status, "sceneRenderer.execute");
     checkGpu(executed.out_stats.get_result(), "sceneRenderer.execute");
     return executed.out_stats;
   }
 
   /** Renders through the GPU into tightly packed RGBA8 pixels. */
-  public function captureRgba8(
-    snapshot:SceneSnapshot,
-    view:SceneView,
-    width:Int,
-    height:Int,
-    clearRed:Float = 0.025,
-    clearGreen:Float = 0.035,
-    clearBlue:Float = 0.055,
-    clearAlpha:Float = 1.0
-  ):Bytes {
+  public function captureRgba8(snapshot:SceneSnapshot,
+      view:SceneView,
+      width:Int,
+      height:Int,
+      clearRed:Float = 0.025,
+      clearGreen:Float = 0.035,
+      clearBlue:Float = 0.055,
+      clearAlpha:Float = 1.0):Bytes {
     ensureLive();
     if (width <= 0 || height <= 0 || width > Std.int(536870911 / height)) throw "Scene capture dimensions are invalid";
     prepare(snapshot, view, null);
     var pixels = Bytes.alloc(width * height * 4);
-    var captured = NativeKitSceneRender.nkscene_render_executor_capture_rgba8(
-      executor.borrow(),
+    var captured = NativeKitSceneRender.nkscene_render_executor_capture_rgba8(executor.borrow(),
       planOwner.borrow(),
       snapshot.nativeHandle(),
       width,
@@ -89,8 +82,7 @@ class SceneRenderer {
       clearBlue,
       clearAlpha,
       pixels,
-      pixels.length
-    );
+      pixels.length);
     if (captured != 0) {
       var last = NativeKitSceneRender.nkscene_render_executor_get_last_result(executor.borrow());
       checkScene(last.status, "sceneRenderer.captureRgba8");
@@ -109,15 +101,13 @@ class SceneRenderer {
     if (width <= 0 || height <= 0 || width > Std.int(536870911 / height)) throw "Depth capture dimensions are invalid";
     prepare(snapshot, view, null);
     var depth = Bytes.alloc(width * height * 4);
-    var captured = NativeKitSceneRender.nkscene_render_executor_capture_depth(
-      executor.borrow(),
+    var captured = NativeKitSceneRender.nkscene_render_executor_capture_depth(executor.borrow(),
       planOwner.borrow(),
       snapshot.nativeHandle(),
       width,
       height,
       depth,
-      depth.length
-    );
+      depth.length);
     if (captured != 0) {
       var last = NativeKitSceneRender.nkscene_render_executor_get_last_result(executor.borrow());
       checkScene(last.status, "sceneRenderer.captureDepth");
@@ -136,11 +126,12 @@ class SceneRenderer {
   public function captureSurfaceIds(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int, objects:Bytes,
       faces:Bytes):Void {
     ensureLive();
-    if (width <= 0 || height <= 0 || width > Std.int(536870911 / height)) throw "Surface capture dimensions are invalid";
-    if (objects.length != width * height * 4 || faces.length != width * height * 4) throw "Surface capture buffers have the wrong size";
+    if (width <= 0 || height <= 0
+      || width > Std.int(536870911 / height)) throw "Surface capture dimensions are invalid";
+    if (objects.length != width * height * 4
+      || faces.length != width * height * 4) throw "Surface capture buffers have the wrong size";
     prepare(snapshot, view, null);
-    var captured = NativeKitSceneRender.nkscene_render_executor_capture_surface_ids(
-      executor.borrow(),
+    var captured = NativeKitSceneRender.nkscene_render_executor_capture_surface_ids(executor.borrow(),
       planOwner.borrow(),
       snapshot.nativeHandle(),
       width,
@@ -148,8 +139,7 @@ class SceneRenderer {
       objects,
       objects.length,
       faces,
-      faces.length
-    );
+      faces.length);
     if (captured != 0) {
       var last = NativeKitSceneRender.nkscene_render_executor_get_last_result(executor.borrow());
       checkScene(last.status, "sceneRenderer.captureSurfaceIds");
@@ -182,22 +172,19 @@ class SceneRenderer {
   }
 
   /** Renders directly into a retained, backend-neutral GPU image. */
-  public function renderImage(
-    snapshot:SceneSnapshot,
-    view:SceneView,
-    width:Int,
-    height:Int,
-    clearRed:Float = 0.025,
-    clearGreen:Float = 0.035,
-    clearBlue:Float = 0.055,
-    clearAlpha:Float = 1.0,
-    ?changes:Null<ChangeSet>
-  ):GraphicsImageRef {
+  public function renderImage(snapshot:SceneSnapshot,
+      view:SceneView,
+      width:Int,
+      height:Int,
+      clearRed:Float = 0.025,
+      clearGreen:Float = 0.035,
+      clearBlue:Float = 0.055,
+      clearAlpha:Float = 1.0,
+      ?changes:Null<ChangeSet>):GraphicsImageRef {
     ensureLive();
     if (width <= 0 || height <= 0) throw "Scene image dimensions are invalid";
     prepare(snapshot, view, changes);
-    var rendered = NativeKitSceneRender.nkscene_render_executor_render_image_id(
-      executor.borrow(),
+    var rendered = NativeKitSceneRender.nkscene_render_executor_render_image_id(executor.borrow(),
       planOwner.borrow(),
       snapshot.nativeHandle(),
       width,
@@ -205,8 +192,7 @@ class SceneRenderer {
       clearRed,
       clearGreen,
       clearBlue,
-      clearAlpha
-    );
+      clearAlpha);
     if (rendered.status != 0) {
       var last = NativeKitSceneRender.nkscene_render_executor_get_last_result(executor.borrow());
       checkScene(last.status, "sceneRenderer.renderImage");
@@ -228,24 +214,20 @@ class SceneRenderer {
       var updated = new nkscene_render_update();
       updated.set_struct_size(nkscene_render_update.byteSize());
       var changeSet = changes.nativeHandle();
-      var updateResult = NativeKitSceneRender.nkscene_render_plan_update(
-        planOwner.borrow(),
+      var updateResult = NativeKitSceneRender.nkscene_render_plan_update(planOwner.borrow(),
         snapshotValue,
         changeSet,
         viewValue,
-        updated
-      );
+        updated);
       checkScene(updateResult.status, "sceneRenderer.update");
       lastUpdateValue = updateResult.out_update;
     } else {
       var refreshed = new nkscene_render_update();
       refreshed.set_struct_size(nkscene_render_update.byteSize());
-      var refreshResult = NativeKitSceneRender.nkscene_render_plan_refresh(
-        planOwner.borrow(),
+      var refreshResult = NativeKitSceneRender.nkscene_render_plan_refresh(planOwner.borrow(),
         snapshotValue,
         viewValue,
-        refreshed
-      );
+        refreshed);
       checkScene(refreshResult.status, "sceneRenderer.refresh");
       lastUpdateValue = refreshResult.out_update;
     }
@@ -253,11 +235,10 @@ class SceneRenderer {
   }
 
   /** Renders one owned frame, including its optional incremental change set. */
-  public function renderFrame(frame:SceneFrame, view:SceneView):nkscene_render_execution_stats return render(
-    frame.sceneSnapshot(),
+  public function renderFrame(frame:SceneFrame,
+      view:SceneView):nkscene_render_execution_stats return render(frame.sceneSnapshot(),
     view,
-    frame.changeSet()
-  );
+    frame.changeSet());
 
   /** Returns the last plan update metrics, or null before the first update. */
   public function lastUpdate():Null<nkscene_render_update> return lastUpdateValue;
@@ -269,15 +250,13 @@ class SceneRenderer {
   public function pickPixel(snapshot:SceneSnapshot, width:Int, height:Int, x:Int, y:Int):PickResult {
     ensureLive();
     if (planOwner == null) throw "sceneRenderer.pickPixel requires a compiled render plan";
-    var picked = NativeKitSceneRender.nkscene_render_executor_pick_pixel(
-      executor.borrow(),
+    var picked = NativeKitSceneRender.nkscene_render_executor_pick_pixel(executor.borrow(),
       planOwner.borrow(),
       snapshot.nativeHandle(),
       width,
       height,
       x,
-      y
-    );
+      y);
     if (picked.status != 0) {
       var last = NativeKitSceneRender.nkscene_render_executor_get_last_result(executor.borrow());
       checkScene(last.status, "sceneRenderer.pickPixel");
@@ -291,15 +270,13 @@ class SceneRenderer {
   public function pickPixelAsync(snapshot:SceneSnapshot, width:Int, height:Int, x:Int, y:Int):PickRequest {
     ensureLive();
     if (planOwner == null) throw "sceneRenderer.pickPixelAsync requires a compiled render plan";
-    var started = NativeKitSceneRender.nkscene_render_executor_pick_pixel_begin(
-      executor.borrow(),
+    var started = NativeKitSceneRender.nkscene_render_executor_pick_pixel_begin(executor.borrow(),
       planOwner.borrow(),
       snapshot.nativeHandle(),
       width,
       height,
       x,
-      y
-    );
+      y);
     checkScene(started.status, "sceneRenderer.pickPixelAsync");
     return new PickRequest(this, started.out_request);
   }
@@ -307,12 +284,10 @@ class SceneRenderer {
   @:allow(nativekit.scene.PickRequest) function pollPick(request:PickRequest, snapshot:SceneSnapshot):PickPollResult {
     ensureLive();
     if (planOwner == null) throw "sceneRenderer.pollPick requires a compiled render plan";
-    var polled = NativeKitSceneRender.nkscene_render_executor_pick_pixel_poll(
-      executor.borrow(),
+    var polled = NativeKitSceneRender.nkscene_render_executor_pick_pixel_poll(executor.borrow(),
       request.nativeHandle(),
       planOwner.borrow(),
-      snapshot.nativeHandle()
-    );
+      snapshot.nativeHandle());
     checkScene(polled.status, "sceneRenderer.pollPick");
     return switch (polled.out_state) {
       case NativeKitSceneRenderConstants.NKS_RENDER_PICK_PENDING:
@@ -358,6 +333,7 @@ class SceneRenderer {
   }
 
   static function checkGpu(status:GpuStatus, operation:String):Void {
-    if (status != GpuStatus.Ok) throw '$operation failed with NativeKit GPU status $status: ${NativeKitGpu.nkgpu_last_error()}';
+    if (status != GpuStatus.Ok)
+      throw '$operation failed with NativeKit GPU status $status: ${NativeKitGpu.nkgpu_last_error()}';
   }
 }

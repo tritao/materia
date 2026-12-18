@@ -50,12 +50,10 @@ class WeldingTorch extends MachineComponent {
 
   public function new(bendDegrees:Float = 45) {
     if (bendDegrees != 22 && bendDegrees != 45) throw "Welding torch neck bends 22 or 45 degrees";
-    super(
-      'WELD-TORCH-MIG-${Dimension.format(bendDegrees)}DEG',
+    super('WELD-TORCH-MIG-${Dimension.format(bendDegrees)}DEG',
       'Robot MIG torch, ${Dimension.format(bendDegrees)} degree swan neck, breakaway mount',
       "brass",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("process", "MIG"),
       machinekit.component.Procurement.ProcurementCodec.requirement("neckBend", "deg", null, null, bendDegrees),
@@ -67,14 +65,10 @@ class WeldingTorch extends MachineComponent {
     var bend = bendRadians(), reach = tipEnd() + STICKOUT;
     // The neck's mount: at the bend, with the joint axis (+Y) along the nozzle, as a part's axial connector has it.
     addConnector("neck", Mount, AssemblyFrames.alongY(0, 0, BEND_Z, Math.sin(bend), 0, Math.cos(bend)));
-    addConnector(
-      "tcp",
+    addConnector("tcp",
       Mount,
-      AssemblyFrames.compose(
-        AssemblyFrames.translation(reach * Math.sin(bend), 0, BEND_Z + reach * Math.cos(bend)),
-        AssemblyFrames.turnY(bend)
-      )
-    );
+      AssemblyFrames.compose(AssemblyFrames.translation(reach * Math.sin(bend), 0, BEND_Z + reach * Math.cos(bend)),
+      AssemblyFrames.turnY(bend)));
     addPort({name: "power",
       kind: ElectricalPower, role: Consumer, iface: WeldingInterfaces.weldCable(), required: true});
     addPort({name: "gas", kind: Gas, role: Consumer, iface: WeldingInterfaces.gas(), required: true});

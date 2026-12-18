@@ -58,41 +58,30 @@ class SceneSourceMaps {
       }
       {
         id:string(Reflect.field(feature,
-          "id")), label:string(Reflect.field(feature, "label")), occurrence:string(Reflect.field(
-            feature,
-            "occurrence"
-          )), faces:faces, whole:(whole:Bool)
+          "id")), label:string(Reflect.field(feature, "label")), occurrence:string(Reflect.field(feature,
+          "occurrence")), faces:faces, whole:(whole:Bool)
       };
-    }
-    ], members:[for (member in array(Reflect.field(raw, "members"))) {
+    }], members: [for (member in array(Reflect.field(raw, "members"))) {
       fields(member, ["occurrence", "sources", "shared"]);
       var shared = Reflect.field(member, "shared");
       if (!Std.isOfType(shared, Bool)) throw "Shared source flag must be boolean";
       {
         occurrence:string(Reflect.field(member,
-          "occurrence")), shared:(shared:Bool), sources:[for (source in array(Reflect.field(
-            member,
-            "sources"
-          ))) string(source)]
+          "occurrence")), shared:(shared:Bool), sources:[for (source in array(Reflect.field(member,
+          "sources"))) string(source)]
       };
-    }
-    ]};
+    }]};
   }
   public static function decodeNavigation(raw:Dynamic):Array<SceneNavigation> {
     return [for (link in array(raw)) {
       fields(link, ["occurrence", "label", "variant", "target"]);
       {
         occurrence:string(Reflect.field(link,
-          "occurrence")), label:string(Reflect.field(link, "label")), variant:string(Reflect.field(
-            link,
-            "variant"
-          )), target:string(Reflect.field(
-            link,
-            "target"
-          ))
+          "occurrence")), label:string(Reflect.field(link, "label")), variant:string(Reflect.field(link,
+          "variant")), target:string(Reflect.field(link,
+          "target"))
       };
-    }
-    ];
+    }];
   }
 
   public static function validate(map:SceneSourceMap, data:SceneArtifactData):Void {
@@ -129,8 +118,8 @@ class SceneSourceMaps {
       }
     }
   }
-  public static function tooling(map:SceneSourceMap, id:String):Array<String
-    > return [for (member in map.members) if (member.sources.indexOf(id) >= 0) member.occurrence];
+  public static function tooling(map:SceneSourceMap, id:String):Array<String> return [for (member in map.members)
+    if (member.sources.indexOf(id) >= 0) member.occurrence];
   public static function sources(map:SceneSourceMap, id:String):Array<String> {
     for (member in map.members) if (member.occurrence == id) return member.sources.copy();
     return [];

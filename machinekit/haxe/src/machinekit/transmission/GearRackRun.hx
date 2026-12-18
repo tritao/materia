@@ -35,31 +35,23 @@ class GearRackRun extends MachineComponent {
     if (finishPinDiameter > 0
       && section.spec.pinPilotMm >= finishPinDiameter) throw "Locating pin needs reaming allowance";
     super("RACK-RUN-" + section.spec.designation + "-" + count, "Joined catalogue rack sections", "steel", false, v);
-    for (i in 0...count) for (c in section.mountingConnectors()) addConnector(
-      'section${i+1}-' + c.name,
+    for (i in 0...count) for (c in section.mountingConnectors()) addConnector('section${i+1}-' + c.name,
       Mount,
-      F.compose(F.translation(0, 0, i * section.spec.lengthMm), c.frame)
-    );
-    for (i in 0...count) for (pin in 1...3) addConnector(
-      'section${i+1}-pinPilot$pin',
+      F.compose(F.translation(0, 0, i * section.spec.lengthMm), c.frame));
+    for (i in 0...count) for (pin in 1...3) addConnector('section${i+1}-pinPilot$pin',
       Mount,
-      F.compose(F.translation(0, 0, i * section.spec.lengthMm), section.connector('pinPilot$pin').frame)
-    );
+      F.compose(F.translation(0, 0, i * section.spec.lengthMm), section.connector('pinPilot$pin').frame));
     var removed = finishPinDiameter == 0 ? 0 : 2 * Math.PI / 4 * (finishPinDiameter
       * finishPinDiameter - section.spec.pinPilotMm * section.spec.pinPilotMm) * section.spec.faceWidthMm * 7.85e-6;
     var m = count * (section.spec.massKg - removed), b = section.spec.faceWidthMm, h = section.spec.overallHeightMm;
-    declareMass(
-      m,
+    declareMass(m,
       new cadkit.modeling.Vector(b / 2, -section.spec.pitchHeightMm + h / 2, length / 2),
-      new cadkit.InertiaTensor(
-        m * (h * h + length * length) / 12,
-        0,
-        0,
-        m * (b * b + length * length) / 12,
-        0,
-        m * (b * b + h * h) / 12
-      )
-    );
+      new cadkit.InertiaTensor(m * (h * h + length * length) / 12,
+      0,
+      0,
+      m * (b * b + length * length) / 12,
+      0,
+      m * (b * b + h * h) / 12));
     addConnector("back", Mount, section.connector("back").frame);
     addConnector("referenceSide", Mount, section.connector("referenceSide").frame);
   }
@@ -109,22 +101,19 @@ class GearRackRun extends MachineComponent {
         var connector = section.connector('pinPilot$pin').frame;
         var axis = F.transformVector(connector, 0, -1, 0);
         var tool = Part.cylinder(finishPinDiameter / 2, section.spec.faceWidthMm + 0.2);
-        tools.push(Solids.named(machinekit.assembly.PosedParts.moved(
-          tool,
-          machinekit.assembly.AxisBuilder.orient(
-            connector.x - axis.x * 0.1,
-            connector.y - axis.y * 0.1,
-            connector.z - axis.z * 0.1,
-            [0.0, 0, 1],
-            [axis.x, axis.y, axis.z]
-          )
-        ), "finish-pin" + pin));
+        tools.push(Solids.named(machinekit.assembly.PosedParts.moved(tool,
+          machinekit.assembly.AxisBuilder.orient(connector.x - axis.x * 0.1,
+          connector.y - axis.y * 0.1,
+          connector.z - axis.z * 0.1,
+          [0.0, 0, 1],
+          [axis.x, axis.y, axis.z])), "finish-pin" + pin));
         tool.close();
       }
       raw = Solids.cut(raw, tools);
     }
     try {
-      for (i in 0...count) parts.push(Solids.named(raw.translated(new cadkit.modeling.Vector(0, 0, i * section.spec.lengthMm)), "section" + (i + 1)));
+      for (i in 0...count) parts.push(Solids.named(raw.translated(new cadkit.modeling.Vector(0, 0,
+        i * section.spec.lengthMm)), "section" + (i + 1)));
       raw.close();
     } catch (e:Dynamic) {
       raw.close();
@@ -142,23 +131,11 @@ class GearRackRun extends MachineComponent {
       throw e;
     }
   }
-  public function nominalRack():HelicalRack return new HelicalRack(new ComponentValues().setNumber(
-    "normalModule",
-    section.spec.normalModule
-  ).setInteger(
-    "teeth",
-    count * section.spec.teeth
-  ).setNumber(
-    "faceWidth",
-    section.spec.faceWidthMm
-  ).setNumber(
-    "helixAngle",
-    section.helixAngle()
-  ).setNumber(
-    "barHeight",
-    section.spec.pitchHeightMm - 1.25 * section.spec.normalModule
-  ).setToken(
-    "hand",
-    "right"
-  ));
+  public function nominalRack():HelicalRack return new HelicalRack(new ComponentValues().setNumber("normalModule",
+    section.spec.normalModule).setInteger("teeth",
+    count * section.spec.teeth).setNumber("faceWidth",
+    section.spec.faceWidthMm).setNumber("helixAngle",
+    section.helixAngle()).setNumber("barHeight",
+    section.spec.pitchHeightMm - 1.25 * section.spec.normalModule).setToken("hand",
+    "right"));
 }

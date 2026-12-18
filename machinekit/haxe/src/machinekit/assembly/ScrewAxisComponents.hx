@@ -19,16 +19,14 @@ class ScrewAxisComponents {
   public final blockThreadDepth:Float;
   /** Optional ISO7089 M4 washers; the selected motor must clear their 9 mm outside diameter. */
   public final motorWasher:Bool;
-  public function new(
-    mount:MotorMount,
-    motor:NemaStepper,
-    screw:LeadScrew,
-    nut:LeadScrewNut,
-    support:ScrewSupportUnit,
-    rail:LinearRail,
-    block:LinearRailBlock,
-    motorWasher:Bool = true
-  ) {
+  public function new(mount:MotorMount,
+      motor:NemaStepper,
+      screw:LeadScrew,
+      nut:LeadScrewNut,
+      support:ScrewSupportUnit,
+      rail:LinearRail,
+      block:LinearRailBlock,
+      motorWasher:Bool = true) {
     this.mount = mount;
     this.motor = motor;
     this.screw = screw;
@@ -102,7 +100,7 @@ class ScrewAxisComponents {
       || b.blockLength > 80 || b.blockWidth > 34) throw "Incompatible axis block mounting envelope";
     if (!Math.isFinite(blockThreadDepth)
       || blockThreadDepth < 5) throw "Axis block needs at least 5 mm known thread depth";
-    for (component in ([mount, motor, screw, nut, support, rail, block]:Array<MachineComponent
-      >)) if (component.componentType() == null) throw "Axis components need saveable engineering recipes";
+    for (component in ([mount, motor, screw, nut, support, rail, block]:Array<MachineComponent>))
+      if (component.componentType() == null) throw "Axis components need saveable engineering recipes";
   }
 }

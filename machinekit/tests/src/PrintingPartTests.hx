@@ -28,49 +28,38 @@ class PrintingPartTests {
     close(frontEnd.voltage(Math.POSITIVE_INFINITY), 3.3, "open NTC reaches the reference");
     for (temperature in [25.0, 60.0, 100.0, 210.0, 285.0]) {
       var resistance = thermistor.resistance(temperature);
-      close(
-        thermistor.temperature(frontEnd.resistance(frontEnd.voltage(resistance))),
+      close(thermistor.temperature(frontEnd.resistance(frontEnd.voltage(resistance))),
         temperature,
         "divider and beta curve invert at temperature",
-        1e-9
-      );
+        1e-9);
     }
     var channelRejected = false;
     try frontEnd.inputName(2) catch (_:Dynamic) channelRejected = true;
     if (!channelRejected) throw "ADC front end accepted an unwired channel";
     var frontEndRecipe = frontEnd.componentType();
     if (frontEndRecipe == null) throw "Controller front end has no recipe";
-    var custom:machinekit.control.ThermistorInput = cast frontEndRecipe.create(frontEnd.values().setNumber(
-      "pullupOhm",
-      2200
-    ).setNumber(
-      "referenceVolts",
-      5.0
-    ));
+    var custom:machinekit.control.ThermistorInput = cast frontEndRecipe.create(frontEnd.values().setNumber("pullupOhm",
+      2200).setNumber("referenceVolts",
+      5.0));
     close(custom.pullupOhm, 2200, "recipe retains custom pull-up");
     close(custom.reference.volts(), 5, "recipe retains custom reference");
     close(custom.voltage(2200), 2.5, "custom divider uses its own circuit");
     close(thermistor.resistance(25), 100000, "100k at 25 C");
-    close(
-      thermistor.resistance(60),
+    close(thermistor.resistance(60),
       100000 * Math.exp(3950 * (1 / 333.15 - 1 / 298.15)),
       "the beta model at 60 C",
-      1e-9
-    );
+      1e-9);
     close(thermistor.resistance(60), 24861.65, "about 24.9k at 60 C", 1e-5);
     close(thermistor.resistance(100), 6975.2, "about 7.0k at 100 C", 1e-4);
-    close(
-      thermistor.resistance(210),
+    close(thermistor.resistance(210),
       6975.2 * Math.exp(3950 * (1 / 483.15 - 1 / 373.15)),
       "the beta model at 210 C",
-      1e-4
-    );
-    for (celsius in [-10.0, 0.0, 25.0, 60.0, 100.0, 210.0, 285.0]) close(
-      thermistor.temperature(thermistor.resistance(celsius)),
-      celsius,
-      'the curve inverts at $celsius C',
-      1e-9
-    );
+      1e-4);
+    for (celsius in [-10.0, 0.0, 25.0, 60.0, 100.0, 210.0, 285.0])
+      close(thermistor.temperature(thermistor.resistance(celsius)),
+        celsius,
+        'the curve inverts at $celsius C',
+        1e-9);
     var rejected = false;
     try thermistor.resistance(-300) catch (_:Dynamic) rejected = true;
     if (!rejected) throw "A temperature below absolute zero has no resistance";
@@ -98,15 +87,14 @@ class PrintingPartTests {
     close(extruder.rotationPerMillimetre(), 2 / 7.3, "radians of hob per millimetre of filament");
     close(extruder.filamentPerRadian() * extruder.rotationPerMillimetre(), 1.0, "and back");
     close(2 * Math.PI * extruder.filamentPerRadian(), Math.PI * 7.3, "one turn feeds pi times the hob diameter");
-    var pinion = new SpurGear(0.5, 18, 6, SpurGear.STANDARD_PRESSURE_ANGLE, 0, 0, 5), gear = new SpurGear(
-      0.5,
-      54,
-      6,
-      SpurGear.STANDARD_PRESSURE_ANGLE,
-      0,
-      0,
-      5
-    );
+    var pinion = new SpurGear(0.5, 18, 6, SpurGear.STANDARD_PRESSURE_ANGLE, 0, 0, 5),
+      gear = new SpurGear(0.5,
+        54,
+        6,
+        SpurGear.STANDARD_PRESSURE_ANGLE,
+        0,
+        0,
+        5);
     close(gear.teeth / pinion.teeth, 3, "a 3:1 reduction");
 
     // The pancake stepper and the nozzle.
@@ -159,12 +147,10 @@ class PrintingPartTests {
         != component.designation) throw '${component.designation} did not rebuild from its recipe';
       if (!registry.has(recipe.id)) throw '${recipe.id} is not registered';
     }
-    close(
-      bed.massProperties().mass,
+    close(bed.massProperties().mass,
       0.235 * 0.235 * 0.004 * 2700 + 0.235 * 0.235 * 0.0015 * 2700,
       "the bed weighs its plate and pad (aluminium density)",
-      0.05
-    );
+      0.05);
     Sys.println("Printing part tests passed");
   }
 }

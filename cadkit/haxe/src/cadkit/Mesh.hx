@@ -19,17 +19,15 @@ class Mesh {
   public final indexCount:Int;
   public final faceRanges:Array<cadkit.MeshFaceRange>;
 
-  private function new(
-    vertices:Bytes,
-    normals:Bytes,
-    indices:Bytes,
-    edgeSegments:Bytes,
-    edgeIds:Bytes,
-    vertexCount:Int,
-    indexCount:Int,
-    faceRanges:Array<cadkit.MeshFaceRange>,
-    linearDeflection:Float
-  ) {
+  private function new(vertices:Bytes,
+      normals:Bytes,
+      indices:Bytes,
+      edgeSegments:Bytes,
+      edgeIds:Bytes,
+      vertexCount:Int,
+      indexCount:Int,
+      faceRanges:Array<cadkit.MeshFaceRange>,
+      linearDeflection:Float) {
     this.vertices = vertices;
     this.normals = normals;
     this.indices = indices;
@@ -55,14 +53,11 @@ class Mesh {
       var faceRanges:Array<cadkit.MeshFaceRange> = [];
       for (index in 0...faceRangeCount) {
         var nativeRange = CadKit.meshFaceRangeAtChecked(native.borrow(), index);
-        faceRanges.push(new cadkit.MeshFaceRange(
-          nativeRange.get_faceIndex(),
+        faceRanges.push(new cadkit.MeshFaceRange(nativeRange.get_faceIndex(),
           nativeRange.get_firstIndex(),
-          nativeRange.get_indexCount()
-        ));
+          nativeRange.get_indexCount()));
       }
-      var result = new Mesh(
-        vertices,
+      var result = new Mesh(vertices,
         normals,
         indices,
         edgeSegments,
@@ -70,8 +65,7 @@ class Mesh {
         vertexCount,
         indexCount,
         faceRanges,
-        linearDeflection
-      );
+        linearDeflection);
       native.close();
       return result;
     } catch (error:Dynamic) {
@@ -124,11 +118,9 @@ class Mesh {
     try {
       input.readByte();
       extra = true;
-    } catch (error:Dynamic) {
-    }
+    } catch (error:Dynamic) {}
     if (extra) throw "stored mesh has trailing bytes";
-    return new Mesh(
-      streams[0],
+    return new Mesh(streams[0],
       streams[1],
       streams[2],
       streams[3],
@@ -136,8 +128,7 @@ class Mesh {
       vertexCount,
       indexCount,
       ranges,
-      linearDeflection
-    );
+      linearDeflection);
   }
 
   /** Return the index range for a face from the tessellated shape snapshot. */

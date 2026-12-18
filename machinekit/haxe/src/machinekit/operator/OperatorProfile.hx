@@ -22,16 +22,14 @@ class OperatorProfile {
   public final hasDoor:Bool;
   public final jogRules:Array<JogRule>;
 
-  public function new(
-    name:String,
-    axes:Array<OperatorAxis>,
-    pendantAxes:Array<Null<String>>,
-    keys:Array<OperatorKey>,
-    modes:Array<OperatorMode>,
-    hasSpindle:Bool,
-    hasDoor:Bool,
-    jogRules:Array<JogRule>
-  ) {
+  public function new(name:String,
+      axes:Array<OperatorAxis>,
+      pendantAxes:Array<Null<String>>,
+      keys:Array<OperatorKey>,
+      modes:Array<OperatorMode>,
+      hasSpindle:Bool,
+      hasDoor:Bool,
+      jogRules:Array<JogRule>) {
     requireId(name, "profile name");
     if (axes == null || axes.length == 0) throw "A profile needs at least one axis";
     var ids:Array<String> = [];

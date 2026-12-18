@@ -50,14 +50,12 @@ class MoldCores {
     return CastingRegion.Union([core.cavity, MoldRegions.box(gross)]);
   }
 
-  public static function withdrawal(
-    core:CastingMoldCore,
-    panels:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement>
-  ): {
-    x: Float,
-    y: Float,
-    z: Float
-  } {
+  public static function withdrawal(core:CastingMoldCore,
+      panels:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement>):{
+        x:Float,
+        y:Float,
+        z:Float
+      } {
     if (core.support.kind == materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge) return {x: 0, y: 0, z: 1};
     var matches = panels.filter(panel -> panel.panel.id == receiverId(core));
     if (matches.length != 1) throw "Core socket references an unknown panel: " + core.id;
@@ -107,9 +105,8 @@ class MoldCores {
   /** All wire-cut stock supplied for a core, including its separate glued foot. */
   public static function cuttingJobs(core:CastingMoldCore):Array<{id:String, cutting:CoreCutting}> {
     var result = [for (index in 0...core.layers.length) {
-      id:layerId(core, index), cutting:core.layers[index]
-    }
-    ];
+      id: layerId(core, index), cutting: core.layers[index]
+    }];
     var foot = core.support.foot;
     if (foot != null) result.push({id: materia.tooling.ToolingIds.derive("", core.id, "-foot"), cutting: foot.cutting});
     return result;
@@ -136,26 +133,19 @@ class MoldCores {
       var boxes = MoldRegions.boxes(MoldRegions.moved(MoldRegions.box(layer.block), layer.stockToMold));
       if (boxes == null || boxes.length != 1) throw "Locating foot needs axis-aligned stock tiles: " + core.id;
       var tile = boxes[0];
-      if (Math.abs(tile.z - level) < 1e-7 && Math.min(tile.x + tile.width, foot.foam.x + foot.foam.width) - Math.max(
-        tile.x,
-        foot.foam.x
-      ) > 1e-7 && Math.min(
-        tile.y + tile.depth,
-        foot.foam.y + foot.foam.depth
-      ) - Math.max(
-        tile.y,
-        foot.foam.y
-      ) > 1e-7) indices.push(index);
+      if (Math.abs(tile.z - level) < 1e-7
+        && Math.min(tile.x + tile.width, foot.foam.x + foot.foam.width) - Math.max(tile.x,
+        foot.foam.x) > 1e-7 && Math.min(tile.y + tile.depth,
+        foot.foam.y + foot.foam.depth) - Math.max(tile.y,
+        foot.foam.y) > 1e-7) indices.push(index);
     }
     if (indices.length == 0) throw "Locating foot has no actual stock contact: " + core.id;
     return indices;
   }
 
-  public static function baseAssemblyMembers(core:CastingMoldCore):Array<String
-    > return [for (index in baseLayerIndices(core)) assemblyLayerId(
-      core,
-      index
-    )];
+  public static function baseAssemblyMembers(core:CastingMoldCore):Array<String> return [for (index in baseLayerIndices(core))
+    assemblyLayerId(core,
+    index)];
 
   /** Keep the logical core ID on its bed-facing or carrier-facing stock piece.
 	 * Other pieces keep their cutting IDs. Thus existing core references remain
@@ -165,8 +155,9 @@ class MoldCores {
     if (core.layers.length == 0) throw "Core has no assembly stock: " + core.id;
     if (core.support.foot != null && core.support.kind
       == materia.tooling.casting.CoreSupport.CoreSupportKind.RoutedSocket) return baseLayerIndices(core)[0];
-    var selected = 0, value = core.support.kind
-      == materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge ? Math.NEGATIVE_INFINITY : Math.POSITIVE_INFINITY;
+    var selected = 0,
+      value = core.support.kind
+        == materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge ? Math.NEGATIVE_INFINITY : Math.POSITIVE_INFINITY;
     for (index in 0...core.layers.length) {
       var bounds = stockBounds(layerRegion(core.layers[index]), core.id);
       var candidate = core.support.kind
@@ -181,10 +172,8 @@ class MoldCores {
   }
 
   public static function assemblyLayerId(core:CastingMoldCore,
-    index:Int):String return index == assemblyAnchor(core) ? core.id : layerId(
-      core,
-      index
-    );
+      index:Int):String return index == assemblyAnchor(core) ? core.id : layerId(core,
+    index);
 
   public static function assemblyMembers(core:CastingMoldCore):Array<String> {
     if (!core.support.assemblyByLayer) return [core.id];
@@ -197,10 +186,8 @@ class MoldCores {
   public static function bridgeAssemblyMembers(core:CastingMoldCore):Array<String> {
     if (!core.support.assemblyByLayer) return [core.id];
     var anchor = stockBounds(layerRegion(core.layers[assemblyAnchor(core)]), core.id), top = anchor.z + anchor.height;
-    return [for (index in 0...core.layers.length) if ({var bounds = stockBounds(
-      layerRegion(core.layers[index]),
-      core.id
-    );
+    return [for (index in 0...core.layers.length) if ({var bounds = stockBounds(layerRegion(core.layers[index]),
+      core.id);
     Math.abs(bounds.z + bounds.height - top) < 1e-7;
     }) assemblyLayerId(core, index)];
   }
@@ -210,23 +197,20 @@ class MoldCores {
     return cuttingJobRecord(core, core.layers[index]);
   }
 
-  public static function layerRegion(layer:CoreCutting):CastingRegion return MoldRegions.moved(
-    layer.solid,
-    layer.stockToMold
-  );
+  public static function layerRegion(layer:CoreCutting):CastingRegion return MoldRegions.moved(layer.solid,
+    layer.stockToMold);
 
-  public static function foam(core:CastingMoldCore):CastingRegion return CastingRegion
-    .Union([for (layer in core.layers) layerRegion(layer)]);
+  public static function foam(core:CastingMoldCore):CastingRegion return CastingRegion.Union([for (layer in core.layers)
+    layerRegion(layer)]);
 
   public static function section(region:CastingRegion,
-    z:Float, id:String):Array<materia.casting.CastingSection.CastingSectionContour> {
+      z:Float, id:String):Array<materia.casting.CastingSection.CastingSectionContour> {
     var material = MoldRegions.boxes(region);
     if (material != null) {
       var active = material.filter(box -> z >= box.z - 1e-7 && z <= box.z + box.height + 1e-7);
       if (active.length <= 1) return [for (box in active) {
-        depth:0, contour:materia.casting.CastingProfiles.rectangle(box.x, box.y, box.width, box.depth)
-      }
-      ];
+        depth: 0, contour: materia.casting.CastingProfiles.rectangle(box.x, box.y, box.width, box.depth)
+      }];
     }
     var kernel = CastingMoldPlanner.geometry;
     if (kernel == null) throw "Exact core section kernel required: " + id;
@@ -244,7 +228,7 @@ class MoldCores {
 	 * openings. Stock bounds position its drawing; they are never its outline.
 	 */
   public static function carrier(core:CastingMoldCore,
-    r:materia.tooling.ToolingRecipe, z:Float):materia.tooling.panel.PanelAssemblyPlan.PanelPlacement {
+      r:materia.tooling.ToolingRecipe, z:Float):materia.tooling.panel.PanelAssemblyPlan.PanelPlacement {
     try {
       var rows = section(core.foamEnvelope, z - core.support.adhesiveThickness, core.id);
       var outers = rows.filter(row -> row.depth == 0);
@@ -262,24 +246,20 @@ class MoldCores {
         originX -= (width - bounds.width) / 2;
         outline = materia.tooling.panel.PanelContours.rectangle(0, 0, width, bounds.height);
       }
-      var panel = materia.tooling.panel.PanelJoints.blank(
-        MoldCores.carrierId(core),
+      var panel = materia.tooling.panel.PanelJoints.blank(MoldCores.carrierId(core),
         width,
         bounds.height,
         r.panel,
         r.routerDiameter,
-        r.minimumLigament
-      );
+        r.minimumLigament);
       panel.operations[0].contour = outline;
       for (index in 0...rows.length) if (rows[index].depth == 1) {
         var hole = materia.tooling.panel.PanelContours.placed(rows[index].contour, 0, -originX, -bounds.y);
-        panel.operations.push(materia.tooling.panel.PanelJoints.operation(
-          "core-opening-" + index,
+        panel.operations.push(materia.tooling.panel.PanelJoints.operation("core-opening-" + index,
           InsideProfile,
           hole,
           r.panel.measuredThickness,
-          r.routerDiameter
-        ));
+          r.routerDiameter));
       }
       return {
         panel: materia.tooling.panel.PanelCodec.copy(panel),

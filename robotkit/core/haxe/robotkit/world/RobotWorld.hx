@@ -26,7 +26,7 @@ class RobotWorld {
   final robotMap:Map<RobotId, Robot>;
   final pendingEvents:Array<RobotWorldEvent> = [];
   final eventMutex = new Mutex();
-  final observers:Array<RobotWorldEvent -> Void> = [];
+  final observers:Array<RobotWorldEvent->Void> = [];
   var pendingEventCountValue:Int = 0;
 
   var sequence:Int = 0;
@@ -92,7 +92,7 @@ class RobotWorld {
   }
 
   /** Observes lifecycle and adapter changes; callbacks run during pump(). */
-  public function subscribe(listener:RobotWorldEvent -> Void):RobotWorldSubscription {
+  public function subscribe(listener:RobotWorldEvent->Void):RobotWorldSubscription {
     ensureOpen();
     ensureOwner();
     if (listener == null) throw "RobotWorld subscription requires a listener";
@@ -100,8 +100,7 @@ class RobotWorld {
     return new RobotWorldSubscription(function() {
       var index = observers.indexOf(listener);
       if (index >= 0) observers.splice(index, 1);
-    }
-    );
+    });
   }
 
   /** Returns descriptions in deterministic logical-ID order. */

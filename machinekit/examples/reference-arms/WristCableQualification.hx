@@ -73,28 +73,23 @@ class WristCableQualification {
     if (!rejected) throw "Unqualified supplier cable must not be automatically placed";
     var directory = root + "/wrist-cable-qualification";
     sys.FileSystem.createDirectory(directory);
-    sys.io.File.saveContent(
-      directory + "/report.json",
-      haxe.Json.stringify(
-        {
-          status: "Awaiting dimensioned mating cable evidence",
-          sourceStepSha256: first.sourceStepSha256,
-          sourceUrdfSha256: robot.manifest.urdfSha256,
-          sourceSolid: first.solidIndex,
-          observations: observations,
-          candidate: profile.cables[0],
-          missingEvidence: gaps,
-          cableGeometryEmitted: false,
-          clearanceStatus: "Not evaluated: no qualified plug envelope, seating transform or cable specification",
-          motionStatus: "No cable route or moving harness has been certified",
-          automaticCablePlacementRejected: rejected
-        },
-        null,
-        "  "
-      )
-    );
-    Sys
-      .println("FR5 exact insert-face audit passed: circular boundaries/contact holes; no insert key geometry. Cable placement rejected with "
+    sys.io.File.saveContent(directory + "/report.json",
+      haxe.Json.stringify({
+        status: "Awaiting dimensioned mating cable evidence",
+        sourceStepSha256: first.sourceStepSha256,
+        sourceUrdfSha256: robot.manifest.urdfSha256,
+        sourceSolid: first.solidIndex,
+        observations: observations,
+        candidate: profile.cables[0],
+        missingEvidence: gaps,
+        cableGeometryEmitted: false,
+        clearanceStatus: "Not evaluated: no qualified plug envelope, seating transform or cable specification",
+        motionStatus: "No cable route or moving harness has been certified",
+        automaticCablePlacementRejected: rejected
+      },
+      null,
+      "  "));
+    Sys.println("FR5 exact insert-face audit passed: circular boundaries/contact holes; no insert key geometry. Cable placement rejected with "
       + gaps.length + " missing evidence items; no clearance claim emitted.");
   }
 }

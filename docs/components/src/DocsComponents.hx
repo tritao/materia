@@ -78,7 +78,7 @@ class DocsComponents {
     for (phi in PHIS) models.set('environment/${environmentName(phi)}', StudioEnvironment.hdr(look(), THETA, phi));
     // The viewers' display mapping, from the same look (docs/site/src/model-view.json has the rest).
     var exposure = look().exposure;
-    var display = {exposure: exposure > 0 ? exposure : 1.0, toneMapping : exposure > 0 ? "neutral" : "none"};
+    var display = {exposure: exposure > 0 ? exposure : 1.0, toneMapping: exposure > 0 ? "neutral" : "none"};
     var text = Json.stringify({display: display,
       categories: registry.categoryNames(), components: entries}, null, " ") + "\n";
     var stale = 0;
@@ -113,27 +113,34 @@ class DocsComponents {
     }
   }
 
-  static function export(type:ComponentType, registry:ComponentRegistry): {entry: Dynamic, model: Null<Bytes>} {
+  static function export(type:ComponentType, registry:ComponentRegistry):{entry:Dynamic, model:Null<Bytes>} {
     var component = type.create();
     var parameters = [for (parameter in type.parameters()) describeParameter(parameter)];
-    var entry:Dynamic = {id: type.id,
-      label: type.label(), family: family(type.id), category: registry.category(type.id),
-      kind: registry.kind(type.id), designation: component.designation, description: component.description,
-      parameters: parameters, connectors: [for (connector in component.connectors()) {
-      name:connector.name, role:Std.string(connector.role)
-    }
-    ], bom: {
-      partNumber: component.bom.partNumber,
-      description: component.bom.description,
-      material: component.bom.material
-    }, material:component.materialId};
+    var entry:Dynamic = {
+      id: type.id,
+      label: type.label(),
+      family: family(type.id),
+      category: registry.category(type.id),
+      kind: registry.kind(type.id),
+      designation: component.designation,
+      description: component.description,
+      parameters: parameters,
+      connectors: [for (connector in component.connectors()) {
+        name: connector.name, role: Std.string(connector.role)
+      }],
+      bom: {
+        partNumber: component.bom.partNumber,
+        description: component.bom.description,
+        material: component.bom.material
+      },
+      material: component.materialId
+    };
     var catalogs = catalogRows(type);
     if (catalogs.length > 0) entry.catalogs = catalogs;
     try {
       var mass = component.massProperties();
       entry.mass = {kg: round(mass.mass), source: Std.string(mass.source)};
-    } catch (_:Dynamic) {
-    }
+    } catch (_:Dynamic) {}
     var model:Null<Bytes> = null;
     if (component.hasGeometry()) {
       var exported = glb(component, threadTextures);
@@ -221,8 +228,7 @@ class DocsComponents {
           if (metadata.standard != null) row.standard = metadata.standard;
           if (metadata.verifiedFields != null) row.verified = metadata.verifiedFields;
           row;
-        }
-        ]});
+        }]});
       default:
     }
     return catalogs;
@@ -270,8 +276,7 @@ class DocsComponents {
     function turn(values:Array<Float>, scale:Float):Array<Float> return [for (index in 0...values.length) {
       var base = index - index % 3, row = axes[index % 3];
       (row[0] * values[base] + row[1] * values[base + 1] + row[2] * values[base + 2]) * scale;
-    }
-    ];
+    }];
     var visual = MaterialLibrary.require(component.materialId).visual;
     // Material colours are sRGB, as the editor's shader reads them; glTF factors are linear. The editor's
     // display roughness floor applies too, so highlights spread the same way.
@@ -282,19 +287,16 @@ class DocsComponents {
     var threaded:Map<Int, Bool> = [];
     for (thread in threads) threaded.set(thread.faceIndex, true);
     var baseIndices:Array<Int> = [], outsidePoints:Array<Float> = [], outsideNormals:Array<Float> = [];
-    for (range in mesh.faceRanges) if (!threaded.exists(range.faceIndex)) for (index in range
-      .firstIndex...range.firstIndex + range.indexCount) baseIndices.push(mesh.indices.getInt32(index * 4));
+    for (range in mesh.faceRanges) if (!threaded.exists(range.faceIndex)) for (index in range.firstIndex...range
+      .firstIndex + range.indexCount) baseIndices.push(mesh.indices.getInt32(index * 4));
     for (thread in threads) {
       var faceTriangles:Array<Int> = [];
-      for (range in mesh.faceRanges) if (range.faceIndex == thread.faceIndex) for (index in range
-        .firstIndex...range.firstIndex + range.indexCount) faceTriangles.push(mesh.indices.getInt32(index * 4));
-      var frame = new Plane(
-        new Vector(thread.origin[0], thread.origin[1], thread.origin[2]),
+      for (range in mesh.faceRanges) if (range.faceIndex == thread.faceIndex) for (index in range.firstIndex...range
+        .firstIndex + range.indexCount) faceTriangles.push(mesh.indices.getInt32(index * 4));
+      var frame = new Plane(new Vector(thread.origin[0], thread.origin[1], thread.origin[2]),
         new Vector(thread.xDirection[0], thread.xDirection[1], thread.xDirection[2]),
-        new Vector(thread.direction[0], thread.direction[1], thread.direction[2])
-      );
-      var unwrapped = ThreadSurface.unwrap(
-        thread.faceName,
+        new Vector(thread.direction[0], thread.direction[1], thread.direction[2]));
+      var unwrapped = ThreadSurface.unwrap(thread.faceName,
         thread.spec,
         frame,
         thread.length,
@@ -303,46 +305,35 @@ class DocsComponents {
         thread.ringAtEnd,
         points,
         normals,
-        faceTriangles
-      );
+        faceTriangles);
       outsidePoints = outsidePoints.concat(unwrapped.outsidePositions);
       outsideNormals = outsideNormals.concat(unwrapped.outsideNormals);
       for (value in unwrapped.rings) edges.push(value);
       var name = threadTextureName(thread.spec);
       for (normal in [false, true]) {
         var file = 'threads/$name-${normal ? "normal" : "shade"}.png';
-        if (!threadTextures.exists(file)) threadTextures.set(
-          file,
-          Png.rgba(
-            ThreadTexture.SIZE,
-            ThreadTexture.SIZE,
-            ThreadTexture.pixels(thread.spec, normal).sub(0, ThreadTexture.SIZE * ThreadTexture.SIZE * 4)
-          )
-        );
+        if (!threadTextures.exists(file)) threadTextures.set(file,
+          Png.rgba(ThreadTexture.SIZE,
+          ThreadTexture.SIZE,
+          ThreadTexture.pixels(thread.spec, normal).sub(0, ThreadTexture.SIZE * ThreadTexture.SIZE * 4)));
       }
-      var material = model.material(
-        color,
+      var material = model.material(color,
         visual.metallic,
         roughness,
         'threads/$name-shade.png',
-        'threads/$name-normal.png'
-      );
-      model.triangles(
-        turn(unwrapped.positions, 0.001),
+        'threads/$name-normal.png');
+      model.triangles(turn(unwrapped.positions, 0.001),
         turn(unwrapped.normals, 1),
         unwrapped.uvs,
         unwrapped.triangles,
-        material
-      );
+        material);
     }
     model.triangles(turn(points, 0.001), turn(normals, 1), null, baseIndices, surface);
-    model.triangles(
-      turn(outsidePoints, 0.001),
+    model.triangles(turn(outsidePoints, 0.001),
       turn(outsideNormals, 1),
       null,
       [for (index in 0...Std.int(outsidePoints.length / 3)) index],
-      surface
-    );
+      surface);
     // Edges contrast with the part, as in the editor: dark on light surfaces, light on dark ones.
     var edge = [for (channel in ViewportLook.edgeColor(visual.baseColor)) srgbToLinear(channel)];
     model.lines(turn(edges, 0.001), model.unlitMaterial([edge[0], edge[1], edge[2], 1.0]));
@@ -363,7 +354,7 @@ class DocsComponents {
 	 * the vertical and its angle down from the vertical, in degrees. Flat parts are seen from higher up, so a plate
 	 * shows its face rather than its edge; tall ones from closer to level.
 	 */
-  static function view(model:Glb): {theta: Float, phi: Float, environment: String} {
+  static function view(model:Glb):{theta:Float, phi:Float, environment:String} {
     var width = model.max[0] - model.min[0], height = model.max[1] - model.min[1], depth = model.max[2] - model.min[2];
     var footprint = Math.max(width, depth);
     var phi = height < 0.35 * footprint ? PHIS[0] : height > 2.5 * footprint ? PHIS[2] : PHIS[1];

@@ -13,7 +13,7 @@ import robotkit.manipulation.ClearanceWorld;
 class JointCurveClearance implements JointPathClearanceProof {
   public final world:ClearanceWorld;
   public final contact:Bool;
-  public final policy:Null<Pose3 -> Bool>;
+  public final policy:Null<Pose3->Bool>;
   final guard:Null<(Pose3, Float) -> Bool>;
   final tolerance:Float;
   final snapshot:JointPathSamples;
@@ -24,14 +24,12 @@ class JointCurveClearance implements JointPathClearanceProof {
   public var maximumDelta(default, null):Float = 0.0;
   public var failedSpan(default, null):Int = -1;
   public var failure(default, null):Null<ClearanceViolation> = null;
-  public function new(
-    world:ClearanceWorld,
-    path:JointPathSamples,
-    tolerance:Float,
-    contact:Bool,
-    ?policy:Pose3 -> Bool,
-    ?guard:(Pose3, Float) -> Bool
-  ) {
+  public function new(world:ClearanceWorld,
+      path:JointPathSamples,
+      tolerance:Float,
+      contact:Bool,
+      ?policy:Pose3->Bool,
+      ?guard:(Pose3, Float) -> Bool) {
     if (world == null || path == null || !Math.isFinite(tolerance)
       || tolerance <= 0) throw "Curve clearance requires a world and finite positive lowering tolerance";
     if (policy != null && guard == null) throw "Contact permission requires a conservative neighborhood guard";
@@ -56,19 +54,14 @@ class JointCurveClearance implements JointPathClearanceProof {
     envelope = world.motionEnvelope(lower, upper);
     loweringDelta = envelope.bounds([for (_ in lower) 1.01 * tolerance]);
   }
-  public function samePolicy(
-    world:ClearanceWorld,
-    contact:Bool,
-    policy:Null<Pose3 -> Bool>,
-    guard:Null<(Pose3, Float) -> Bool>
-  ):Bool return this.world == world
-    && this.contact == contact && (this.policy == null ? policy == null : policy != null && Reflect.compareMethods(
-      this.policy,
-      policy
-    )) && (this.guard == null ? guard == null : guard != null && Reflect.compareMethods(
-      this.guard,
-      guard
-    ));
+  public function samePolicy(world:ClearanceWorld,
+      contact:Bool,
+      policy:Null<Pose3->Bool>,
+      guard:Null<(Pose3, Float) -> Bool>):Bool return this.world == world
+    && this.contact == contact
+    && (this.policy == null ? policy == null : policy != null && Reflect.compareMethods(this.policy,
+    policy)) && (this.guard == null ? guard == null : guard != null && Reflect.compareMethods(this.guard,
+    guard));
   public function covers(path:JointPathSamples, tolerance:Float):Bool {
     if (!checked || failedSpan >= 0 || !Math.isFinite(tolerance) || tolerance <= 0 || tolerance > this.tolerance
       || path.s.length != snapshot.s.length || path.jointCount != snapshot.jointCount) return false;
@@ -99,11 +92,9 @@ class JointCurveClearance implements JointPathClearanceProof {
   }
   /** Phase-gate audit: compare actual lowered motion with the authored quintic
    * at distances from the native time law, and measure hull displacement. */
-  public function auditTrajectory(
-    path:JointPathSamples,
-    trajectory:motionkit.trajectory.Trajectory,
-    distances:Array<Float>
-  ):Void {
+  public function auditTrajectory(path:JointPathSamples,
+      trajectory:motionkit.trajectory.Trajectory,
+      distances:Array<Float>):Void {
     if (!covers(path, tolerance)
       || distances.length < 2) throw "Lowering audit requires the certified curve and exact time-law distances";
     var span = 0, worstError = 0.0, worstRatio = 0.0, samples = 0;
@@ -114,10 +105,8 @@ class JointCurveClearance implements JointPathClearanceProof {
     for (i in indices) {
       var distance = distances[i];
       while (span < path.s.length - 2 && distance > path.s[span + 1]) span++;
-      var q = JointPathPolynomial.at(
-        JointPathPolynomial.coefficients(path, span),
-        (distance - path.s[span]) / (path.s[span + 1] - path.s[span])
-      );
+      var q = JointPathPolynomial.at(JointPathPolynomial.coefficients(path, span),
+        (distance - path.s[span]) / (path.s[span + 1] - path.s[span]));
       var actual = trajectory.evaluate(trajectory.durationSeconds() * i / (distances.length - 1)).positions;
       for (j in 0...q.length) {
         var error = Math.abs(q[j] - actual[j]);
@@ -142,24 +131,19 @@ class JointCurveClearance implements JointPathClearanceProof {
       var e = 0.0;
       for (v in control[j]) e = Math.max(e, Math.abs(v - q[j]));
       e + 1.01 * tolerance;
-    }
-    ];
+    }];
     var delta = envelope.bounds(errors);
     var contactHere = contact;
     if (policy != null) {
       var tcp = world.group().tcpPose(q);
-      contactHere = predicate(
-        new Pose3(
-          tcp.translation.x,
-          tcp.translation.y,
-          tcp.translation.z,
-          tcp.rotation.x,
-          tcp.rotation.y,
-          tcp.rotation.z,
-          tcp.rotation.w
-        ),
-        envelope.tcp(errors)
-      );
+      contactHere = predicate(new Pose3(tcp.translation.x,
+        tcp.translation.y,
+        tcp.translation.z,
+        tcp.rotation.x,
+        tcp.rotation.y,
+        tcp.rotation.z,
+        tcp.rotation.w),
+        envelope.tcp(errors));
     }
     queries++;
     var found = world.violation(q, contactHere, null, delta);

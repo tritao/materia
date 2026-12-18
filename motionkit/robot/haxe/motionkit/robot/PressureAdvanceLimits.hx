@@ -4,10 +4,10 @@ package motionkit.robot;
  * The executed quintic approximation must still pass continuous trajectory validation.
  */
 class PressureAdvanceLimits {
-  public static function planning(velocity:Float, acceleration:Float, lead:Float, window:Float): {
-    velocity: Float,
-    acceleration: Float,
-    jerk: Float
+  public static function planning(velocity:Float, acceleration:Float, lead:Float, window:Float):{
+    velocity:Float,
+    acceleration:Float,
+    jerk:Float
   } {
     if (!Math.isFinite(velocity)
       || velocity <= 0 || !Math.isFinite(acceleration) || acceleration <= 0 || !Math.isFinite(lead)

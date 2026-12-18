@@ -103,25 +103,23 @@ typedef CadReferenceIssue = {
 class PendingReferenceChoice {
   public final id:String;
   public final label:String;
-  public final redo:CadDocumentSession -> Void;
-  public final undo:CadDocumentSession -> Void;
+  public final redo:CadDocumentSession->Void;
+  public final undo:CadDocumentSession->Void;
   public final featureId:Int;
   public final referenceIndex:Int;
   public final before:TopologyFingerprint;
   public final candidates:Array<TopologyFingerprint>;
   public final message:String;
 
-  public function new(
-    id:String,
-    label:String,
-    redo:CadDocumentSession -> Void,
-    undo:CadDocumentSession -> Void,
-    featureId:Int,
-    referenceIndex:Int,
-    before:TopologyFingerprint,
-    candidates:Array<TopologyFingerprint>,
-    message:String
-  ) {
+  public function new(id:String,
+      label:String,
+      redo:CadDocumentSession->Void,
+      undo:CadDocumentSession->Void,
+      featureId:Int,
+      referenceIndex:Int,
+      before:TopologyFingerprint,
+      candidates:Array<TopologyFingerprint>,
+      message:String) {
     this.id = id;
     this.label = label;
     this.redo = redo;
@@ -141,7 +139,7 @@ class EditorScene implements Observable {
   /** Opt-in constructor phase timings used by the headless architecture profile. */
   var loadProfilePhases:Null<Map<String, Float>>;
   /** Test-only synchronous fault injection for scene edit publication boundaries. */
-  @:allow(tests.SceneAtomicityTests) var failureInjection:Null<String -> Void> = null;
+  @:allow(tests.SceneAtomicityTests) var failureInjection:Null<String->Void> = null;
   // Retained UI caches survive document replacement, so revisions must too.
   static var nextRevision:Int = 0;
   static var nextVisualRevision:Int = 0;
@@ -239,10 +237,10 @@ class EditorScene implements Observable {
     var number = partNumbers.get(id);
     return number == null ? id : number + " · " + id.substr(8);
   }
-  var assemblyPropertyProvider:Null<String -> Array<PropertyDescriptor>> = null;
+  var assemblyPropertyProvider:Null<String->Array<PropertyDescriptor>> = null;
   var assemblyDragProvider:Null<(String, Array<Float>) -> Null<SceneAssemblyDrag>> = null;
   /** Optional editor-owned semantic action sink. */
-  public var onSemanticAction:Null<String -> Dynamic -> Void> = null;
+  public var onSemanticAction:Null<String->Dynamic->Void> = null;
   var nextObjectId(get, set):Int;
   function get_nextObjectId():Int return model.nextObjectId;
   function set_nextObjectId(value:Int):Int return model.nextObjectId = value;
@@ -263,8 +261,8 @@ class EditorScene implements Observable {
   function set_spatialFullRebuildCount(value:Int):Int return presentation.spatialFullRebuildCount = value;
   var pendingRenderChanges(get, set):Null<ChangeSet>;
   function get_pendingRenderChanges():Null<ChangeSet> return presentation.pendingRenderChanges;
-  function set_pendingRenderChanges(value:Null<ChangeSet
-    >):Null<ChangeSet> return presentation.pendingRenderChanges = value;
+  function set_pendingRenderChanges(value:Null<ChangeSet>):Null<ChangeSet> return presentation.pendingRenderChanges =
+    value;
   var renderNeedsRefresh(get, set):Bool;
   function get_renderNeedsRefresh():Bool return presentation.renderNeedsRefresh;
   function set_renderNeedsRefresh(value:Bool):Bool return presentation.renderNeedsRefresh = value;
@@ -303,12 +301,12 @@ class EditorScene implements Observable {
   /** The draft point being dragged, or null. */
   var sketchPointDrag:Null<String> = null;
   function get_activeSketchEdit():Null<CadSketchEditSession> return sketchController.activeSketchEdit;
-  function set_activeSketchEdit(value:Null<CadSketchEditSession
-    >):Null<CadSketchEditSession> return sketchController.activeSketchEdit = value;
+  function set_activeSketchEdit(value:Null<CadSketchEditSession>):Null<CadSketchEditSession> return sketchController.activeSketchEdit
+    = value;
   var activeSketchObjectId(get, set):Null<String>;
   function get_activeSketchObjectId():Null<String> return sketchController.activeSketchObjectId;
-  function set_activeSketchObjectId(value:Null<String
-    >):Null<String> return sketchController.activeSketchObjectId = value;
+  function set_activeSketchObjectId(value:Null<String>):Null<String> return sketchController.activeSketchObjectId =
+    value;
   var sketchEditPlaneValue(get, set):Null<Plane>;
   function get_sketchEditPlaneValue():Null<Plane> return sketchController.sketchEditPlaneValue;
   function set_sketchEditPlaneValue(value:Null<Plane>):Null<Plane> return sketchController.sketchEditPlaneValue = value;
@@ -329,13 +327,13 @@ class EditorScene implements Observable {
   public var environmentRevision(default, null):Int;
   public var selectionRevision(get, never):Int;
   function get_selectionRevision():Int return selection.revision;
-  public var onSelectionChanged:Null<Void -> Void> = null;
+  public var onSelectionChanged:Null<Void->Void> = null;
   /** Optional hierarchy selection, including members of a selected assembly group. */
   public var sourceMap:Null<materia.project.SceneSourceMap> = null;
   /** Recorded histories of generated parts; rolling one back swaps that part's geometry and step rows. */
   public final histories:app.editor.PartHistories = new app.editor.PartHistories();
-  public var sourceSelection:Null<Void -> Array<materia.project.SceneSourceMap.SceneSourceFeature>> = null;
-  public var selectionObjects:Null<Void -> Array<String>> = null;
+  public var sourceSelection:Null<Void->Array<materia.project.SceneSourceMap.SceneSourceFeature>> = null;
+  public var selectionObjects:Null<Void->Array<String>> = null;
   var disposed:Bool = false;
 
   function profileLoadStart():Float return loadProfilePhases == null ? -1.0 : Sys.time();
@@ -363,12 +361,10 @@ class EditorScene implements Observable {
     };
   }
 
-  public function new(
-    ?data:Array<SceneObjectData>,
-    ?sharedDocument:EditorDocument,
-    ?loadProfilePhases:Map<String, Float>,
-    ?generatedGeometry:Map<String, GeometryData>
-  ) {
+  public function new(?data:Array<SceneObjectData>,
+      ?sharedDocument:EditorDocument,
+      ?loadProfilePhases:Map<String, Float>,
+      ?generatedGeometry:Map<String, GeometryData>) {
     this.loadProfilePhases = loadProfilePhases;
     this.generatedGeometry = generatedGeometry == null ? new Map() : generatedGeometry;
     nextRevision++;
@@ -399,10 +395,8 @@ class EditorScene implements Observable {
       }
       var phaseStarted = profileLoadStart();
       presentation.translucentViewMaterial = scene.createMaterial();
-      scene.setMaterialData(
-        presentation.translucentViewMaterial,
-        MaterialData.opaque(0.6, 0.68, 0.75).setOpacity(0.15).setOpaque(false).setRoughness(0.6)
-      );
+      scene.setMaterialData(presentation.translucentViewMaterial,
+        MaterialData.opaque(0.6, 0.68, 0.75).setOpacity(0.15).setOpaque(false).setRoughness(0.6));
       selectionMaterial = scene.createMaterial();
       scene.setMaterialData(selectionMaterial, MaterialData.opaque(1.0, 0.88, 0.35).setRoughness(0.7));
       hoverMaterial = scene.createMaterial();
@@ -437,13 +431,11 @@ class EditorScene implements Observable {
     throw "This scene stores CAD preview geometry in a format that is no longer supported";
   }
 
-  function sharedPreviewGeometry(
-    snapshot:Null<String>,
-    entries:Map<String, EditorSceneRuntimeObject>,
-    first:Array<EditorSceneObject>,
-    second:Array<EditorSceneObject>,
-    ?excludeId:String
-  ):Null<Geometry> {
+  function sharedPreviewGeometry(snapshot:Null<String>,
+      entries:Map<String, EditorSceneRuntimeObject>,
+      first:Array<EditorSceneObject>,
+      second:Array<EditorSceneObject>,
+      ?excludeId:String):Null<Geometry> {
     if (snapshot == null) return null;
     for (candidate in first.concat(second)) {
       if (candidate.id == excludeId || !ObjectKindRegistry.require(candidate.kind).hasGeneratedGeometry()
@@ -454,26 +446,24 @@ class EditorScene implements Observable {
     return null;
   }
 
-  function addObject(
-    id:String,
-    label:String,
-    x:Float,
-    y:Float,
-    z:Float,
-    width:Float,
-    height:Float,
-    depth:Float,
-    red:Float,
-    green:Float,
-    blue:Float,
-    visible:Bool = true,
-    collisionEnabled:Bool = true,
-    dynamicBody:Bool = false,
-    mass:Float = 1.0,
-    kind:String = "rectangle",
-    ?cadGraph:String,
-    ?meshSnapshot:String
-  ):Void {
+  function addObject(id:String,
+      label:String,
+      x:Float,
+      y:Float,
+      z:Float,
+      width:Float,
+      height:Float,
+      depth:Float,
+      red:Float,
+      green:Float,
+      blue:Float,
+      visible:Bool = true,
+      collisionEnabled:Bool = true,
+      dynamicBody:Bool = false,
+      mass:Float = 1.0,
+      kind:String = "rectangle",
+      ?cadGraph:String,
+      ?meshSnapshot:String):Void {
     var phaseStarted = profileLoadStart();
     var geometry = scene.createGeometry();
     profileLoadEnd("geometryHandle", phaseStarted);
@@ -515,8 +505,7 @@ class EditorScene implements Observable {
         profileLoadEnd("transactionCommit", phaseStarted);
         phaseStarted = profileLoadStart();
         bridge.attach(id, node, geometry, material);
-        appendObject(new EditorSceneObject(
-          id,
+        appendObject(new EditorSceneObject(id,
           label,
           kind,
           width,
@@ -533,8 +522,7 @@ class EditorScene implements Observable {
           y,
           z,
           visible,
-          meshSnapshot
-        ));
+          meshSnapshot));
         if (session != null) cadSessions.set(id, session);
         profileLoadEnd("applicationBookkeeping", phaseStarted);
       } catch (error:Dynamic) {
@@ -580,8 +568,7 @@ class EditorScene implements Observable {
       if (geometryIndex == null) throw 'No geometry resource was prepared for "${item.id}"';
       geometryIndexes.push(geometryIndex);
       materialData.push(ScenePresentation.materialFor(item.red, item.green, item.blue, item.appearance, item.type));
-      candidates.push(new EditorSceneObject(
-        item.id,
+      candidates.push(new EditorSceneObject(item.id,
         item.label,
         item.type,
         item.width,
@@ -602,8 +589,7 @@ class EditorScene implements Observable {
         item.rotation,
         item.appearance,
         item.materialId,
-        item.hiddenBy
-      ));
+        item.hiddenBy));
       candidates[candidates.length - 1].worker = item.worker;
     }
     profileLoadEnd("geometryData", preparationStarted);
@@ -653,21 +639,17 @@ class EditorScene implements Observable {
 
   public function createRectangle():Bool return model.createDefault(this, "rectangle", "rectangle", "Create rectangle");
 
-  public function createMountingPlate():Bool return model.createDefault(
-    this,
+  public function createMountingPlate():Bool return model.createDefault(this,
     "cad-plate",
     "plate",
-    "Create mounting plate"
-  );
+    "Create mounting plate");
 
   public function createBracket():Bool return model.createDefault(this, "cad-bracket", "bracket", "Create L bracket");
 
-  public function createStockSimulation():Bool return model.createDefault(
-    this,
+  public function createStockSimulation():Bool return model.createDefault(this,
     StockSimulationSession.KIND,
     "stock",
-    "Create stock simulation"
-  );
+    "Create stock simulation");
 
   public function createWorker():Bool return model.createDefault(this, "human-worker", "worker", "Create worker");
 
@@ -688,15 +670,13 @@ class EditorScene implements Observable {
         record.depth = bounds[5] - bounds[2];
       }
     }
-    return document.apply(new EditOperation(
-      "Edit worker",
+    return document.apply(new EditOperation("Edit worker",
       function() replaceObjects(after, id),
       function() replaceObjects(before, id),
       null,
       null,
       null,
-      384 + worker.job.length * 2 + worker.asset.length * 2
-    ));
+      384 + worker.job.length * 2 + worker.asset.length * 2));
   }
 
   /** Sets an authored worker's only editable rotation, about the floor normal. */
@@ -711,15 +691,13 @@ class EditorScene implements Observable {
       record.rotation = rotation;
       record.z = 0.0;
     }
-    return document.apply(new EditOperation(
-      "Rotate worker",
+    return document.apply(new EditOperation("Rotate worker",
       function() replaceObjects(after, id),
       function() replaceObjects(before, id),
       null,
       null,
       null,
-      256
-    ));
+      256));
   }
 
   public function createCadPart():Bool return model.createDefault(this, "cad-part", "part", "Create CAD part");
@@ -794,8 +772,7 @@ class EditorScene implements Observable {
     var best:Null<String> = null, bestDistance = radius;
     for (point in sketch.points()) {
       var at = [point.x, point.y];
-      if (solution != null) try at = solution.point(point.id) catch (_:Dynamic) {
-      }
+      if (solution != null) try at = solution.point(point.id) catch (_:Dynamic) {}
       var d = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
       if (d <= bestDistance) {
         best = point.id;
@@ -806,13 +783,11 @@ class EditorScene implements Observable {
   }
 
   public function addSketchDraftRectangleBetween(startX:Float,
-    startY:Float, endX:Float, endY:Float):Bool return sketchController.addRectangleBetween(
-      this,
-      startX,
-      startY,
-      endX,
-      endY
-    );
+      startY:Float, endX:Float, endY:Float):Bool return sketchController.addRectangleBetween(this,
+    startX,
+    startY,
+    endX,
+    endY);
 
   public function canClearSketchDraft():Bool return sketchController.canClearDraft();
 
@@ -840,15 +815,13 @@ class EditorScene implements Observable {
     var normal = Vector.fromNative(selectedCadFace.faceNormal()).normalized();
     var xDirection = Math.abs(normal.dot(Vector.X())) > 0.99 ? Vector.Y() : Vector.X();
     var fallback = supportSelectionForFace(supportShape, selectedCadFace, normal);
-    var feature = new ConstrainedSketchFeature(
-      starterSketch(6),
+    var feature = new ConstrainedSketchFeature(starterSketch(6),
       support,
       fallback,
       xDirection,
       0,
       false,
-      selectedCadFace
-    );
+      selectedCadFace);
     if (!addCadFeature(id, "Create face sketch", feature, false)) return false;
     var featureIndex = selectCadFeature(id, feature);
     clearSelectedCadFace();
@@ -951,21 +924,19 @@ class EditorScene implements Observable {
       viewSettings.category = "Sheet metal";
       viewSettings.recordHistory = false;
       result.push(new PropertyDescriptor(prefix + "sheet.flat-view", "Flat pattern",
-        PropertyType.Bool, function() return PropertyValue.Bool(requireCadSession(id).sheetFlatView), function(
-          _,
-          value
-        ) {
-        var flat = switch value {
-          case Bool(v):
-            v;
-          default:
-            throw "Flat pattern requires a boolean";
-        };
-        requireCadSession(id).setSheetFlatView(flat);
-        clearSelectedCadFace();
-        syncCadSession(id);
-        refreshSelectionRevision();
-      }, viewSettings));
+        PropertyType.Bool, function() return PropertyValue.Bool(requireCadSession(id).sheetFlatView), function(_,
+          value) {
+            var flat = switch value {
+              case Bool(v):
+                v;
+              default:
+                throw "Flat pattern requires a boolean";
+            };
+            requireCadSession(id).setSheetFlatView(flat);
+            clearSelectedCadFace();
+            syncCadSession(id);
+            refreshSelectionRevision();
+          }, viewSettings));
     }
     for (field in fields) {
       var entry = field;
@@ -1007,10 +978,8 @@ class EditorScene implements Observable {
     var item = object(selectedId);
     if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
     var feature = selectedCadFeature(selectedId);
-    return feature != null && feature.active && feature.currentShape() != null && Std.isOfType(
-      feature,
-      ConstrainedSketchFeature
-    );
+    return feature != null && feature.active && feature.currentShape() != null && Std.isOfType(feature,
+      ConstrainedSketchFeature);
   }
 
   /** Add a default Z extrusion from the selected solved sketch. */
@@ -1045,8 +1014,7 @@ class EditorScene implements Observable {
       if (current.amount == null) throw "extrusion has no editable depth parameter";
       current.amount.set(previous);
       owner.document.recompute();
-    }
-    );
+    });
   }
 
   public function canCreatePocket():Bool {
@@ -1054,10 +1022,8 @@ class EditorScene implements Observable {
     var item = object(selectedId);
     if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
     var feature = selectedCadFeature(selectedId);
-    return feature != null && feature.active && Std.isOfType(feature, ConstrainedSketchFeature) && (cast(
-      feature,
-      ConstrainedSketchFeature
-    )).supportFaceReference != null && feature.currentShape() != null;
+    return feature != null && feature.active && Std.isOfType(feature, ConstrainedSketchFeature) && (cast(feature,
+      ConstrainedSketchFeature)).supportFaceReference != null && feature.currentShape() != null;
   }
 
   /**
@@ -1092,7 +1058,7 @@ class EditorScene implements Observable {
         candidates: candidates,
         broken: broken,
         kind: reference.kind == CadKit.ShapeKind.Edge ? "edge" : "face",
-        pickable : broken && pickedReplacement(index) != null
+        pickable: broken && pickedReplacement(index) != null
       });
     }
     return issues;
@@ -1173,16 +1139,13 @@ class EditorScene implements Observable {
     }, function(owner) {
       // Undo restores the broken identity and leaves the prior result visible, like the support-face repair.
       cadkit.parametric.TopologyReferenceChange.apply(referenceIn(owner), beforeFingerprint, beforeState);
-    }
-    );
+    });
   }
 
   /** A candidate for people: its name in words, then where it is ("box 2 › top (piece) · planar face at …"). */
   function candidateText(id:String,
-    candidate:TopologyFingerprint):String return candidate.name == null ? candidate.describe() : elementLabel(
-      id,
-      candidate.name
-    ) + " \u00B7 " + candidate.describe();
+      candidate:TopologyFingerprint):String return candidate.name == null ? candidate.describe() : elementLabel(id,
+    candidate.name) + " \u00B7 " + candidate.describe();
 
   /** A topological name in words, its feature tags shown as the features: a named step by its label, others as "box 1 › top". */
   public function elementLabel(id:String, name:String):String {
@@ -1211,15 +1174,11 @@ class EditorScene implements Observable {
     var shape = output == null ? null : output.currentShape();
     if (shape == null) return null;
     if (selectedCadEdgeIndex >= 0
-      && selectedCadEdgeIndex < shape.subshapeCount(CadKit.ShapeKind.Edge)) return elementLabel(
-        selectedId,
-        shape.elementName(CadKit.ShapeKind.Edge, selectedCadEdgeIndex)
-      );
+      && selectedCadEdgeIndex < shape.subshapeCount(CadKit.ShapeKind.Edge)) return elementLabel(selectedId,
+      shape.elementName(CadKit.ShapeKind.Edge, selectedCadEdgeIndex));
     if (selectedCadFaceIndex >= 0
-      && selectedCadFaceIndex < shape.subshapeCount(CadKit.ShapeKind.Face)) return elementLabel(
-        selectedId,
-        shape.elementName(CadKit.ShapeKind.Face, selectedCadFaceIndex)
-      );
+      && selectedCadFaceIndex < shape.subshapeCount(CadKit.ShapeKind.Face)) return elementLabel(selectedId,
+      shape.elementName(CadKit.ShapeKind.Face, selectedCadFaceIndex));
     return null;
   }
 
@@ -1258,8 +1217,7 @@ class EditorScene implements Observable {
     try {
       replacement = sketch.resolveSupportFace(fingerprint);
       resolved = true;
-    } catch (_:Dynamic) {
-    }
+    } catch (_:Dynamic) {}
     if (replacement != null) replacement.close();
     return resolved;
   }
@@ -1292,8 +1250,7 @@ class EditorScene implements Observable {
       // Undo may restore an unresolved authored reference. Keep the prior published
       // result visible and leave recomputation to an explicit repair or later edit.
       currentSketch.restoreSupportFaceReference(beforeFingerprint, beforeState);
-    }
-    );
+    });
   }
 
   /** Cut the selected face-supported sketch through its source solid. */
@@ -1351,8 +1308,7 @@ class EditorScene implements Observable {
       var current:FilletFeature = cast owner.document.featureById(featureId);
       current.radius.set(previous);
       owner.document.recompute();
-    }
-    );
+    });
   }
 
   function verticalEdgeCount(shape:Shape):Int {
@@ -1403,8 +1359,7 @@ class EditorScene implements Observable {
         transaction.cancel();
         throw error;
       }
-    }
-    );
+    });
   }
 
   function selectedCadFeature(id:String):Null<Feature> {
@@ -1507,8 +1462,7 @@ class EditorScene implements Observable {
     }, function(session) {
       var target:CadBracketModel = cast session.model;
       target.setHoleRadius(before);
-    }
-    );
+    });
   }
 
   public function setBracketWallThickness(id:String, value:Float):Void {
@@ -1522,8 +1476,7 @@ class EditorScene implements Observable {
       var target:CadBracketModel = cast session.model;
       target.setWallThickness(before);
       target.setHoleRadius(beforeHoleRadius);
-    }
-    );
+    });
   }
 
   public function isCadPart(id:String):Bool {
@@ -1560,64 +1513,58 @@ class EditorScene implements Observable {
       if (edit == null) throw "CAD hole edit was not created";
       var model:CadPlateModel = cast session.model;
       model.setHoleEditActive(edit, false);
-    }
-    );
+    });
   }
 
   public function duplicateSelected():Bool return model.duplicateSelected(this);
 
   public function deleteSelected():Bool return model.deleteSelected(this);
 
-  function changeObjects(label:String, after:Array<SceneObjectData>, selection:String):Bool return model.changeObjects(
-    this,
+  function changeObjects(label:String, after:Array<SceneObjectData>,
+      selection:String):Bool return model.changeObjects(this,
     label,
     after,
-    selection
-  );
+    selection);
 
   function applyCadEdit(id:String,
-    label:String, redo:CadDocumentSession -> Void, undo:CadDocumentSession -> Void):Bool {
+      label:String, redo:CadDocumentSession->Void, undo:CadDocumentSession->Void):Bool {
     pendingChoice = null;
-    return document.apply(new EditOperation(
-      label,
+    return document.apply(new EditOperation(label,
       function() runCadEdit(id, offeringChoice(id, label, redo, undo), undo),
-      function() runCadEdit(id, undo, redo)
-    ));
+      function() runCadEdit(id, undo, redo)));
   }
 
   /** `redo`, which on failure keeps a pending choice when it made a reference newly ambiguous (TN7). */
   function offeringChoice(id:String,
-    label:String, redo:CadDocumentSession -> Void, undo:CadDocumentSession -> Void):CadDocumentSession -> Void {
-    return function(owner:CadDocumentSession) {
-      var brokenBefore = owner.document.brokenReferences();
-      try {
-        redo(owner);
-      } catch (error:Dynamic) {
-        for (reference in owner.document.brokenReferences()) {
-          if (reference.state != ReferenceState.Ambiguous
-            || reference.candidates().length == 0 || brokenBefore.indexOf(reference) >= 0) continue;
-          var feature = reference.feature;
-          var index = -1;
-          for (candidate in 0...feature.topologyReferenceCount()) if (feature.topologyReferenceAt(candidate)
-            == reference) index = candidate;
-          var what = referenceLabel(feature, reference, index);
-          pendingChoice = new PendingReferenceChoice(
-            id,
-            label,
-            redo,
-            undo,
-            feature.id.toInt(),
-            index,
-            reference.fingerprintData(),
-            reference.candidates(),
-            '$label makes ${what.charAt(0).toLowerCase() + what.substr(1)} match ${reference.candidates().length} elements. Choose the one it means.'
-          );
-          break;
-        }
-        throw error;
+      label:String, redo:CadDocumentSession->Void, undo:CadDocumentSession->Void):CadDocumentSession->Void {
+        return function(owner:CadDocumentSession) {
+          var brokenBefore = owner.document.brokenReferences();
+          try {
+            redo(owner);
+          } catch (error:Dynamic) {
+            for (reference in owner.document.brokenReferences()) {
+              if (reference.state != ReferenceState.Ambiguous
+                || reference.candidates().length == 0 || brokenBefore.indexOf(reference) >= 0) continue;
+              var feature = reference.feature;
+              var index = -1;
+              for (candidate in 0...feature.topologyReferenceCount()) if (feature.topologyReferenceAt(candidate)
+                == reference) index = candidate;
+              var what = referenceLabel(feature, reference, index);
+              pendingChoice = new PendingReferenceChoice(id,
+                label,
+                redo,
+                undo,
+                feature.id.toInt(),
+                index,
+                reference.fingerprintData(),
+                reference.candidates(),
+                '$label makes ${what.charAt(0).toLowerCase() + what.substr(1)} match ${reference.candidates().length} elements. Choose the one it means.');
+              break;
+            }
+            throw error;
+          }
+        };
       }
-    };
-  }
 
   /** The edit waiting for the user to say which element a reference means, as a message and candidate descriptions. */
   public function pendingReferenceChoice():Null<{message:String, candidates:Array<String>}> {
@@ -1642,8 +1589,7 @@ class EditorScene implements Observable {
       return feature.topologyReferenceAt(choice.referenceIndex);
     }
     // Clear what the failed attempt left behind, then apply the edit, retargeting the reference where it is ambiguous.
-    try requireCadSession(choice.id).perform(choice.undo) catch (_:Dynamic) {
-    }
+    try requireCadSession(choice.id).perform(choice.undo) catch (_:Dynamic) {}
     return applyCadEdit(choice.id, choice.label, function(owner) {
       try {
         choice.redo(owner);
@@ -1656,8 +1602,7 @@ class EditorScene implements Observable {
     }, function(owner) {
       choice.undo(owner);
       cadkit.parametric.TopologyReferenceChange.apply(referenceIn(owner), choice.before, ReferenceState.Remapped);
-    }
-    );
+    });
   }
 
   /** Drop the pending choice, putting back what the failed edit left behind. */
@@ -1668,8 +1613,7 @@ class EditorScene implements Observable {
     try {
       requireCadSession(choice.id).perform(choice.undo);
       syncCadSession(choice.id);
-    } catch (_:Dynamic) {
-    }
+    } catch (_:Dynamic) {}
   }
 
   /** Set any feature's named parameter (`slot.x`, `block.x`) as one undoable edit. */
@@ -1686,11 +1630,10 @@ class EditorScene implements Observable {
     }, function(owner) {
       owner.document.featureById(featureId).parameter(parameter).set(previous);
       owner.document.recompute();
-    }
-    );
+    });
   }
 
-  function runCadEdit(id:String, edit:CadDocumentSession -> Void, rollback:CadDocumentSession -> Void):Void {
+  function runCadEdit(id:String, edit:CadDocumentSession->Void, rollback:CadDocumentSession->Void):Void {
     sketchController.runCadEdit(requireCadSession(id), function() syncCadSession(id), edit, rollback);
   }
   function applyConstrainedSketchSnapshot(session:CadDocumentSession, featureId:Int, sketch:ConstrainedSketch):Void {
@@ -1745,7 +1688,7 @@ class EditorScene implements Observable {
 
   /** Find the selected face again after a recompute: by its topological name, then its geometry (TopologyResolver). */
   function remapSelectedCadFace(session:CadDocumentSession,
-    priorFace:Null<Shape>, fingerprint:TopologyFingerprint):Int {
+      priorFace:Null<Shape>, fingerprint:TopologyFingerprint):Int {
     if (priorFace == null) return -1;
     var output = session.document.outputFeatureOrNull();
     if (output == null || output.currentShape() == null) return -1;
@@ -1826,11 +1769,9 @@ class EditorScene implements Observable {
     replaceObjects(data, nextSelection);
   }
 
-  function replaceObjects(data:Array<SceneObjectData>, selection:String):Void SceneReconciler.replace(
-    this,
+  function replaceObjects(data:Array<SceneObjectData>, selection:String):Void SceneReconciler.replace(this,
     data,
-    selection
-  );
+    selection);
 
   public function setName(id:String, label:String):Void {
     model.validateLabel(label);
@@ -1852,11 +1793,9 @@ class EditorScene implements Observable {
   public function items():Array<EditorSceneObject> return objects.copy();
 
   /** Marks generated occurrences as pose-driven and supplies their joint properties. */
-  public function configureAssemblyOccurrences(
-    occurrenceIds:Array<String>,
-    propertyProvider:Null<String -> Array<PropertyDescriptor>>,
-    ?dragProvider:(String, Array<Float>) -> Null<SceneAssemblyDrag>
-  ):Void {
+  public function configureAssemblyOccurrences(occurrenceIds:Array<String>,
+      propertyProvider:Null<String->Array<PropertyDescriptor>>,
+      ?dragProvider:(String, Array<Float>) -> Null<SceneAssemblyDrag>):Void {
     assemblyDragProvider = dragProvider;
     kinematicOccurrences.clear();
     if (occurrenceIds != null) for (id in occurrenceIds) {
@@ -1872,25 +1811,22 @@ class EditorScene implements Observable {
    * Starts an IK drag of a joint-driven occurrence from `worldPoint` (metres), or null when the
    * occurrence cannot be dragged (not joint-driven, or no movable joint above it).
    */
-  public function beginAssemblyDrag(id:String, worldPoint:Array<Float>):Null<SceneAssemblyDrag
-    > return assemblyDragProvider == null || !kinematicOccurrences.exists(id) ? null : assemblyDragProvider(
-      id,
-      worldPoint
-    );
+  public function beginAssemblyDrag(id:String,
+      worldPoint:Array<Float>):Null<SceneAssemblyDrag> return assemblyDragProvider == null
+    || !kinematicOccurrences.exists(id) ? null : assemblyDragProvider(id,
+    worldPoint);
 
   /**
    * World point (metres) where a ray first meets any displayed surface, selectable
    * or not (generated children, presentation-only nodes), or null on a miss.
    */
-  public function surfaceHitRayWithView(
-    view:SceneView,
-    originX:Float,
-    originY:Float,
-    originZ:Float,
-    directionX:Float,
-    directionY:Float,
-    directionZ:Float
-  ):Null<Array<Float>> {
+  public function surfaceHitRayWithView(view:SceneView,
+      originX:Float,
+      originY:Float,
+      originZ:Float,
+      directionX:Float,
+      directionY:Float,
+      directionZ:Float):Null<Array<Float>> {
     refreshPresentationIfStale();
     var hit = spatial.pickRayWithView(view, originX, originY, originZ, directionX, directionY, directionZ);
     var x = hit.worldX(), y = hit.worldY(), z = hit.worldZ();
@@ -1899,20 +1835,18 @@ class EditorScene implements Observable {
   }
 
   /** As `pickRayWithView`, with the world point that was hit (metres). */
-  public function pickHitRayWithView(
-    view:SceneView,
-    originX:Float,
-    originY:Float,
-    originZ:Float,
-    directionX:Float,
-    directionY:Float,
-    directionZ:Float
-  ): {
-    id: String,
-    x: Float,
-    y: Float,
-    z: Float
-  } {
+  public function pickHitRayWithView(view:SceneView,
+      originX:Float,
+      originY:Float,
+      originZ:Float,
+      directionX:Float,
+      directionY:Float,
+      directionZ:Float):{
+        id:String,
+        x:Float,
+        y:Float,
+        z:Float
+      } {
     refreshPresentationIfStale();
     var hit = spatial.pickRayWithView(view, originX, originY, originZ, directionX, directionY, directionZ);
     return {id: idForHit(hit), x: hit.worldX(), y: hit.worldY(), z: hit.worldZ()};
@@ -1972,18 +1906,14 @@ class EditorScene implements Observable {
       rotation:Array<Float>
     }> = [];
     for (update in updates) if (update.item.x != update.x
-      || update.item.y != update.y || update.item.z != update.z || !sameRotation(
-        update.item.rotation,
-        update.rotation
-      )) changed.push(update);
+      || update.item.y != update.y || update.item.z != update.z || !sameRotation(update.item.rotation,
+      update.rotation)) changed.push(update);
     if (changed.length == 0) return;
     var transaction = scene.beginTransaction();
     var changes:Null<ChangeSet> = null;
     try {
-      for (update in changed) transaction.setTransform(
-        update.runtime.node,
-        objectTransform(update.x, update.y, update.z, update.rotation)
-      );
+      for (update in changed) transaction.setTransform(update.runtime.node,
+        objectTransform(update.x, update.y, update.z, update.rotation));
       changes = transaction.commitWithChanges();
     } catch (error:Dynamic) {
       transaction.dispose();
@@ -2043,70 +1973,60 @@ class EditorScene implements Observable {
 
   public function translucentViewMaterial():Material return presentation.translucentViewMaterial;
 
-  public function configureRenderView(
-    view:SceneView,
-    viewProjection:Transform,
-    ?poses:Array<SimulationPoseVisual>,
-    ?hoveredId:String,
-    ?hoveredFaceIndex:Int = -1,
-    ?collisions:Array<SceneCollision.SceneCollisionPair>,
-    cosmeticThreads:Bool = true
-  ):SceneView return presentation.configureRenderView(
-    this,
+  public function configureRenderView(view:SceneView,
+      viewProjection:Transform,
+      ?poses:Array<SimulationPoseVisual>,
+      ?hoveredId:String,
+      ?hoveredFaceIndex:Int = -1,
+      ?collisions:Array<SceneCollision.SceneCollisionPair>,
+      cosmeticThreads:Bool = true):SceneView return presentation.configureRenderView(this,
     view,
     viewProjection,
     poses,
     hoveredId,
     hoveredFaceIndex,
     collisions,
-    cosmeticThreads
-  );
+    cosmeticThreads);
 
-  public function selectRayWithView(
-    view:SceneView,
-    originX:Float,
-    originY:Float,
-    originZ:Float,
-    directionX:Float,
-    directionY:Float,
-    directionZ:Float,
-    edgeAngularTolerance:Float = 0.0
-  ):String {
+  public function selectRayWithView(view:SceneView,
+      originX:Float,
+      originY:Float,
+      originZ:Float,
+      directionX:Float,
+      directionY:Float,
+      directionZ:Float,
+      edgeAngularTolerance:Float = 0.0):String {
     refreshPresentationIfStale();
-    return selectHit(edgeAngularTolerance > 0.0 ? spatial.pickRayWithViewEdges(
-      view,
+    return selectHit(edgeAngularTolerance > 0.0 ? spatial.pickRayWithViewEdges(view,
       originX,
       originY,
       originZ,
       directionX,
       directionY,
       directionZ,
-      edgeAngularTolerance
-    ) : spatial.pickRayWithView(
-      view,
+      edgeAngularTolerance) : spatial.pickRayWithView(view,
       originX,
       originY,
       originZ,
       directionX,
       directionY,
-      directionZ
-    ));
+      directionZ));
   }
 
   /** `pickRayWithView` that also selects what it hit and records the picked face (the read-only viewport's click). */
-  public function selectPickedRayWithView(
-    view:SceneView,
-    originX:Float,
-    originY:Float,
-    originZ:Float,
-    directionX:Float,
-    directionY:Float,
-    directionZ:Float,
-    edgeAngularTolerance:Float = 0.0
-  ):String {
+  public function selectPickedRayWithView(view:SceneView,
+      originX:Float,
+      originY:Float,
+      originZ:Float,
+      directionX:Float,
+      directionY:Float,
+      directionZ:Float,
+      edgeAngularTolerance:Float = 0.0):String {
     refreshPresentationIfStale();
-    var hit = edgeAngularTolerance > 0.0 ? spatial.pickRayWithViewEdges(view, originX, originY, originZ, directionX, directionY,
-      directionZ, edgeAngularTolerance) : spatial.pickRayWithView(view, originX, originY, originZ, directionX, directionY, directionZ);
+    var hit = edgeAngularTolerance > 0.0 ? spatial.pickRayWithViewEdges(view, originX, originY, originZ, directionX,
+      directionY,
+      directionZ, edgeAngularTolerance) : spatial.pickRayWithView(view, originX, originY, originZ, directionX,
+      directionY, directionZ);
     var id = idForHit(hit);
     select(id);
     var previous = selection.pickedFace;
@@ -2115,35 +2035,29 @@ class EditorScene implements Observable {
     return id;
   }
 
-  public function pickRayWithView(
-    view:SceneView,
-    originX:Float,
-    originY:Float,
-    originZ:Float,
-    directionX:Float,
-    directionY:Float,
-    directionZ:Float,
-    edgeAngularTolerance:Float = 0.0
-  ):String {
+  public function pickRayWithView(view:SceneView,
+      originX:Float,
+      originY:Float,
+      originZ:Float,
+      directionX:Float,
+      directionY:Float,
+      directionZ:Float,
+      edgeAngularTolerance:Float = 0.0):String {
     refreshPresentationIfStale();
-    return idForHit(edgeAngularTolerance > 0.0 ? spatial.pickRayWithViewEdges(
-      view,
+    return idForHit(edgeAngularTolerance > 0.0 ? spatial.pickRayWithViewEdges(view,
       originX,
       originY,
       originZ,
       directionX,
       directionY,
       directionZ,
-      edgeAngularTolerance
-    ) : spatial.pickRayWithView(
-      view,
+      edgeAngularTolerance) : spatial.pickRayWithView(view,
       originX,
       originY,
       originZ,
       directionX,
       directionY,
-      directionZ
-    ));
+      directionZ));
   }
 
   static function poseTransform(position:Array<Float>, rotation:Array<Float>, ?target:Transform):Transform {
@@ -2151,43 +2065,28 @@ class EditorScene implements Observable {
       || position.length != 3 || rotation == null || rotation.length != 4) throw "Invalid presentation pose";
     var x = rotation[0], y = rotation[1], z = rotation[2], w = rotation[3];
     return (target == null ? Transform.identity() : target).set(0,
-      1 - 2 * (y * y + z * z)).set(1, 2 * (x * y + z * w)).set(
-        2,
-        2 * (x * z - y * w)
-      ).set(
-        4,
-        2 * (x * y - z * w)
-      ).set(
-        5,
-        1 - 2 * (x * x + z * z)
-      ).set(
-        6,
-        2 * (y * z + x * w)
-      ).set(
-        8,
-        2 * (x * z + y * w)
-      ).set(
-        9,
-        2 * (y * z - x * w)
-      ).set(
-        10,
-        1 - 2 * (x * x + y * y)
-      ).translated(
-        position[0],
-        position[1],
-        position[2]
-      );
+      1 - 2 * (y * y + z * z)).set(1, 2 * (x * y + z * w)).set(2,
+      2 * (x * z - y * w)).set(4,
+      2 * (x * y - z * w)).set(5,
+      1 - 2 * (x * x + z * z)).set(6,
+      2 * (y * z + x * w)).set(8,
+      2 * (x * z + y * w)).set(9,
+      2 * (y * z - x * w)).set(10,
+      1 - 2 * (x * x + y * y)).translated(position[0],
+      position[1],
+      position[2]);
   }
 
   static function objectTransform(x:Float,
-    y:Float, z:Float, rotation:Null<Array<Float>>):Transform return rotation == null ? Transform.identity().translated(
+      y:Float, z:Float, rotation:Null<Array<Float>>):Transform return rotation == null
+    ? Transform.identity().translated(x,
+    y,
+    z) : poseTransform([
       x,
       y,
       z
-    ) : poseTransform(
-      [x, y, z],
-      rotation
-    );
+    ],
+    rotation);
 
   static function sameRotation(left:Null<Array<Float>>, right:Null<Array<Float>>):Bool {
     if (left == null || right == null) return left == right;
@@ -2355,8 +2254,8 @@ class EditorScene implements Observable {
     var restored:SketchDraftRecord = SketchDraftCodec.decode(encoded);
     var session = requireCadSession(owner.id);
     if (restored.featureIndex < 0) {
-      if (!ObjectKindRegistry
-        .require(owner.type).supportsSketchEdit()) throw "new sketch drafts require a generic CAD part";
+      if (!ObjectKindRegistry.require(owner.type).supportsSketchEdit())
+        throw "new sketch drafts require a generic CAD part";
       activeSketchEdit = session.beginNewSketchEdit(restored.sketch.plane, restored.sketch.units, restored.sketch);
       sketchEditPlaneValue = restored.sketch.plane;
       selection.selectedFeatureKey = null;
@@ -2427,19 +2326,14 @@ class EditorScene implements Observable {
     var afterSketch = draft.sketch.snapshot();
     var featureId = existingFeature.id.toInt();
     var operation = new EditOperation("Edit constrained sketch", function() {
-      runCadEdit(
-        id,
+      runCadEdit(id,
         function(session) applyConstrainedSketchSnapshot(session, featureId, afterSketch),
-        function(session) applyConstrainedSketchSnapshot(session, featureId, beforeSketch)
-      );
+        function(session) applyConstrainedSketchSnapshot(session, featureId, beforeSketch));
     }, function() {
-      runCadEdit(
-        id,
+      runCadEdit(id,
         function(session) applyConstrainedSketchSnapshot(session, featureId, beforeSketch),
-        function(session) applyConstrainedSketchSnapshot(session, featureId, afterSketch)
-      );
-    }
-    );
+        function(session) applyConstrainedSketchSnapshot(session, featureId, afterSketch));
+    });
     document.apply(operation);
     draft.cancel();
     activeSketchEdit = null;
@@ -2454,14 +2348,12 @@ class EditorScene implements Observable {
     return selectHit(spatial.pickRay(x, y, 1000001.0, 0.0, 0.0, -1.0));
   }
 
-  public function selectAtRay(
-    originX:Float,
-    originY:Float,
-    originZ:Float,
-    directionX:Float,
-    directionY:Float,
-    directionZ:Float
-  ):String {
+  public function selectAtRay(originX:Float,
+      originY:Float,
+      originZ:Float,
+      directionX:Float,
+      directionY:Float,
+      directionZ:Float):String {
     refreshPresentationIfStale();
     return selectHit(spatial.pickRay(originX, originY, originZ, directionX, directionY, directionZ));
   }
@@ -2518,13 +2410,15 @@ class EditorScene implements Observable {
     var point:Null<Array<Float>> = null;
     try {
       var node = info(id).worldTransform();
-      point = SelectionReference.localPointMm([for (i in 0...16) node.element(i)], hit.worldX(), hit.worldY(), hit.worldZ());
+      point = SelectionReference.localPointMm([for (i in 0...16) node.element(i)], hit.worldX(), hit.worldY(),
+        hit.worldZ());
     } catch (error:Dynamic) {}
     var name:Null<String> = null;
     if (isCadKind(item.kind)) try {
       var output = requireCadSession(id).document.outputFeatureOrNull();
       var shape = output == null ? null : output.currentShape();
-      if (shape != null && index < shape.subshapeCount(CadKit.ShapeKind.Face)) name = shape.elementName(CadKit.ShapeKind.Face, index);
+      if (shape != null
+        && index < shape.subshapeCount(CadKit.ShapeKind.Face)) name = shape.elementName(CadKit.ShapeKind.Face, index);
     } catch (error:Dynamic) {}
     return new PickedFace(index, point, name);
   }
@@ -2542,13 +2436,11 @@ class EditorScene implements Observable {
   }
 
   public function context():CommandContext {
-    return new CommandContext(
-      document,
+    return new CommandContext(document,
       selectedId == "scene" ? [] : [selectedId],
       "scene-viewport",
       null,
-      "scene-editor"
-    );
+      "scene-editor");
   }
 
   /** Orthographic world-space picking against the same published geometry. */
@@ -2559,22 +2451,20 @@ class EditorScene implements Observable {
   }
 
   /** Pick the object and CAD face used by the viewport hover presentation. */
-  public function hoverHit(x:Float, y:Float): {id: String, faceIndex: Int} {
+  public function hoverHit(x:Float, y:Float):{id:String, faceIndex:Int} {
     return hoverHitRay(x, y, 1000001.0, 0.0, 0.0, -1.0);
   }
 
   /** Perspective variant of hoverHit, using the same presented geometry. */
-  public function hoverHitRay(
-    originX:Float,
-    originY:Float,
-    originZ:Float,
-    directionX:Float,
-    directionY:Float,
-    directionZ:Float
-  ): {
-    id: String,
-    faceIndex: Int
-  } {
+  public function hoverHitRay(originX:Float,
+      originY:Float,
+      originZ:Float,
+      directionX:Float,
+      directionY:Float,
+      directionZ:Float):{
+        id:String,
+        faceIndex:Int
+      } {
     refreshPresentationIfStale();
     return resolveHover(spatial.pickRay(originX, originY, originZ, directionX, directionY, directionZ));
   }
@@ -2583,23 +2473,21 @@ class EditorScene implements Observable {
    * Hover hit against a presentation view. Use this while a simulation poses the scene: the plain
    * variant tests the authored placement, so the cursor would meet geometry that is no longer there.
    */
-  public function hoverHitRayWithView(
-    view:SceneView,
-    originX:Float,
-    originY:Float,
-    originZ:Float,
-    directionX:Float,
-    directionY:Float,
-    directionZ:Float
-  ): {
-    id: String,
-    faceIndex: Int
-  } {
+  public function hoverHitRayWithView(view:SceneView,
+      originX:Float,
+      originY:Float,
+      originZ:Float,
+      directionX:Float,
+      directionY:Float,
+      directionZ:Float):{
+        id:String,
+        faceIndex:Int
+      } {
     refreshPresentationIfStale();
     return resolveHover(spatial.pickRayWithView(view, originX, originY, originZ, directionX, directionY, directionZ));
   }
 
-  function resolveHover(hit:PickResult): {id: String, faceIndex: Int} {
+  function resolveHover(hit:PickResult):{id:String, faceIndex:Int} {
     var id = idForHit(hit);
     var faceIndex = -1;
     var item = object(id);
@@ -2613,14 +2501,12 @@ class EditorScene implements Observable {
 
   function ensureFaceHoverPresentation(id:String, faceIndex:Int):Void presentation.ensureFaceHover(this, id, faceIndex);
 
-  public function pickRay(
-    originX:Float,
-    originY:Float,
-    originZ:Float,
-    directionX:Float,
-    directionY:Float,
-    directionZ:Float
-  ):String {
+  public function pickRay(originX:Float,
+      originY:Float,
+      originZ:Float,
+      directionX:Float,
+      directionY:Float,
+      directionZ:Float):String {
     refreshPresentationIfStale();
     var hit = spatial.pickRay(originX, originY, originZ, directionX, directionY, directionZ);
     return idForHit(hit);
@@ -2662,11 +2548,9 @@ class EditorScene implements Observable {
     if (object(id) == null) throw "Unknown scene object: " + id;
     if (kinematicOccurrences.exists(id)) return false;
     if (fromX == toX && fromY == toY) return false;
-    var recorded = document.record(new EditOperation(
-      "Move object",
+    var recorded = document.record(new EditOperation("Move object",
       function() setPositionXY(id, toX, toY),
-      function() setPositionXY(id, fromX, fromY)
-    ));
+      function() setPositionXY(id, fromX, fromY)));
     if (recorded) noteSemanticAction("drag.commit", {id: id, from: [fromX, fromY], to: [toX, toY]});
     return recorded;
   }
@@ -2685,11 +2569,9 @@ class EditorScene implements Observable {
     var toX = Math.max(-1000000.0, Math.min(1000000.0, fromX + deltaX));
     var toY = Math.max(-1000000.0, Math.min(1000000.0, fromY + deltaY));
     if (fromX == toX && fromY == toY) return false;
-    return document.apply(new EditOperation(
-      "Nudge object",
+    return document.apply(new EditOperation("Nudge object",
       function() setPositionXY(item.id, toX, toY),
-      function() setPositionXY(item.id, fromX, fromY)
-    ));
+      function() setPositionXY(item.id, fromX, fromY)));
   }
 
   static inline function finiteCoordinate(value:Float):Bool return value == value
@@ -2725,12 +2607,10 @@ class EditorScene implements Observable {
     if (isCadKind(target.kind)) {
       var before = requireCadSession(id).model.sceneDimensions();
       if (before.width == width && before.height == height && before.depth == chosenDepth) return;
-      applyCadEdit(
-        id,
+      applyCadEdit(id,
         "Edit CAD dimensions",
         function(session) session.model.setSceneDimensions(width, height, chosenDepth),
-        function(session) session.model.setSceneDimensions(before.width, before.height, before.depth)
-      );
+        function(session) session.model.setSceneDimensions(before.width, before.height, before.depth));
       return;
     }
     if (ObjectKindRegistry.require(target.kind).isPrimitive()) {
@@ -2800,8 +2680,7 @@ class EditorScene implements Observable {
     }, function(session) {
       var model:CadPlateModel = cast session.model;
       model.setMetreValues(previous);
-    }
-    );
+    });
   }
 
   public function setColour(id:String, red:Float, green:Float, blue:Float):Void {
@@ -2832,7 +2711,7 @@ class EditorScene implements Observable {
   }
 
   function setObjectAppearance(item:EditorSceneObject,
-    red:Float, green:Float, blue:Float, finish:Null<Appearance>):Void {
+      red:Float, green:Float, blue:Float, finish:Null<Appearance>):Void {
     if (item.red == red && item.green == green && item.blue == blue && sameFinish(item.appearance, finish)) return;
     var runtime = runtimeFor(item.id);
     var material:Null<Material> = null;
@@ -2858,7 +2737,8 @@ class EditorScene implements Observable {
     runtime.material.dispose();
   }
 
-  function publish(?updatedNodes:Array<NodeId>, ?physicsChanged:Bool = true, ?changes:Null<ChangeSet>, poseOnly:Bool = false):Void {
+  function publish(?updatedNodes:Array<NodeId>, ?physicsChanged:Bool = true, ?changes:Null<ChangeSet>,
+      poseOnly:Bool = false):Void {
     if (!poseOnly) contentRevision++;
     if (changes == null) requireRenderRefresh();
     else queueRenderChanges(changes);
@@ -2956,24 +2836,22 @@ class EditorScene implements Observable {
   public function properties():Array<PropertyDescriptor> return ScenePropertyProvider.build(this);
 
   function appendSketchDraftProperties(result:Array<PropertyDescriptor>,
-    draft:CadSketchEditSession, prefix:String):Void {
+      draft:CadSketchEditSession, prefix:String):Void {
     var authored = draft.sketch.snapshot();
     for (point in authored.points()) {
       var pointId = point.id;
       result.push(sketchDraftNumberProperty(prefix + "sketch-point-" + pointId + "-x",
         "Point " + pointId + " X", authored.units,
         false, function() return sketchPoint(pointId).x, function(value) editSketchDraft(function(sketch) {
-        var current = sketchPoint(pointId);
-        sketch.replacePoint(new SketchPoint(pointId, value, current.y));
-      }
-      )));
+          var current = sketchPoint(pointId);
+          sketch.replacePoint(new SketchPoint(pointId, value, current.y));
+        })));
       result.push(sketchDraftNumberProperty(prefix + "sketch-point-" + pointId + "-y",
         "Point " + pointId + " Y", authored.units,
         false, function() return sketchPoint(pointId).y, function(value) editSketchDraft(function(sketch) {
-        var current = sketchPoint(pointId);
-        sketch.replacePoint(new SketchPoint(pointId, current.x, value));
-      }
-      )));
+          var current = sketchPoint(pointId);
+          sketch.replacePoint(new SketchPoint(pointId, current.x, value));
+        })));
     }
     for (constraint in authored.constraints()) {
       if (!SketchConstraint.isDimension(constraint.kind)) continue;
@@ -2982,24 +2860,20 @@ class EditorScene implements Observable {
       var positive = constraint.kind != "angle";
       if (constraint.reference) {
         // A reference dimension shows what the solved sketch measures; it cannot be edited.
-        result.push(sketchDraftNumberProperty(
-          prefix + "sketch-dimension-" + constraintId,
+        result.push(sketchDraftNumberProperty(prefix + "sketch-dimension-" + constraintId,
           "Reference " + constraintId,
           unit,
           false,
           function() return measuredDimension(constraintId),
-          null
-        ));
+          null));
       } else {
-        result.push(sketchDraftNumberProperty(
-          prefix + "sketch-dimension-" + constraintId,
+        result.push(sketchDraftNumberProperty(prefix + "sketch-dimension-" + constraintId,
           "Dimension " + constraintId,
           unit,
           positive,
           function() return sketchConstraint(constraintId).value,
-          function(value) editSketchDraft(function(sketch) sketch
-          .replaceConstraint(sketchConstraint(constraintId).withValue(value)))
-        ));
+          function(value) editSketchDraft(function(sketch) sketch.replaceConstraint(sketchConstraint(constraintId)
+          .withValue(value)))));
       }
       result.push(sketchReferenceProperty(prefix + "sketch-dimension-" + constraintId + "-reference", constraintId));
     }
@@ -3008,8 +2882,7 @@ class EditorScene implements Observable {
   /** A reference dimension's measured value in the draft's solution (its stored value until it has one). */
   function measuredDimension(constraintId:String):Float {
     var solution = sketchController.solution();
-    if (solution != null) try return solution.measured(constraintId) catch (_:Dynamic) {
-    }
+    if (solution != null) try return solution.measured(constraintId) catch (_:Dynamic) {}
     return sketchConstraint(constraintId).value;
   }
 
@@ -3022,29 +2895,26 @@ class EditorScene implements Observable {
     options.category = "Sketch draft";
     options.recordHistory = false;
     return new PropertyDescriptor(key, "Reference " + constraintId + " (measured)",
-      PropertyType.Bool, function() return PropertyValue.Bool(sketchConstraint(constraintId).reference), function(
-        _,
-        value
-      ) switch (value) {
-      case PropertyValue.Bool(reference):
-        var current = sketchConstraint(constraintId);
-        if (current.reference == reference) return;
-        var measured = reference ? current.value : measuredDimension(constraintId);
-        editSketchDraft(function(sketch) sketch.replaceConstraint(current.withValue(measured).asReference(reference)));
-      default:
-        throw "A reference setting must be boolean";
-    }, options);
+      PropertyType.Bool, function() return PropertyValue.Bool(sketchConstraint(constraintId).reference), function(_,
+        value) switch (value) {
+          case PropertyValue.Bool(reference):
+            var current = sketchConstraint(constraintId);
+            if (current.reference == reference) return;
+            var measured = reference ? current.value : measuredDimension(constraintId);
+            editSketchDraft(function(sketch) sketch.replaceConstraint(current.withValue(measured)
+              .asReference(reference)));
+          default:
+            throw "A reference setting must be boolean";
+        }, options);
   }
 
   /** A sketch draft number; without `write` it is read-only. */
-  function sketchDraftNumberProperty(
-    key:String,
-    label:String,
-    unit:String,
-    positive:Bool,
-    read:Void -> Float,
-    write:Null<Float -> Void>
-  ):PropertyDescriptor {
+  function sketchDraftNumberProperty(key:String,
+      label:String,
+      unit:String,
+      positive:Bool,
+      read:Void->Float,
+      write:Null<Float->Void>):PropertyDescriptor {
     var options = new PropertyDescriptorOptions();
     options.category = "Sketch draft";
     options.recordHistory = false;
@@ -3065,24 +2935,23 @@ class EditorScene implements Observable {
         || (positive && number <= 0) ? (positive ? "Value must be finite and positive" : "Value must be finite") : null;
     };
     var descriptor = new PropertyDescriptor(key,
-      label, PropertyType.Float, function() return PropertyValue.Float(read()), function(
-        _,
-        value
-      ) {
-      var number:Float = switch (value) {
-        case PropertyValue.Float(next):
-          next;
-        case PropertyValue.Int(next):
-          next;
-        default:
-          throw "Sketch values must be numeric";
-      };
-      if (!Math.isFinite(number)
-        || (positive && number <= 0)) throw (positive ? "Value must be finite and positive" : "Value must be finite");
-      var apply = write;
-      if (apply == null) throw "This value is measured, not edited";
-      apply(number);
-    }, options);
+      label, PropertyType.Float, function() return PropertyValue.Float(read()), function(_,
+        value) {
+          var number:Float = switch (value) {
+            case PropertyValue.Float(next):
+              next;
+            case PropertyValue.Int(next):
+              next;
+            default:
+              throw "Sketch values must be numeric";
+          };
+          if (!Math.isFinite(number)
+            || (positive && number <= 0)) throw (positive
+            ? "Value must be finite and positive" : "Value must be finite");
+          var apply = write;
+          if (apply == null) throw "This value is measured, not edited";
+          apply(number);
+        }, options);
     return descriptor;
   }
 
@@ -3100,7 +2969,7 @@ class EditorScene implements Observable {
     throw "Sketch draft constraint no longer exists: " + id;
   }
 
-  function editSketchDraft(change:ConstrainedSketch -> Void):Void {
+  function editSketchDraft(change:ConstrainedSketch->Void):Void {
     if (activeSketchEdit == null) throw "Sketch draft is no longer active";
     var draft:CadSketchEditSession = cast activeSketchEdit;
     draft.edit(change);
@@ -3141,12 +3010,10 @@ class EditorScene implements Observable {
         default:
           throw "Dimension requires a number";
       };
-      setDimensions(
-        id,
+      setDimensions(id,
         axis == 0 ? number : item.width,
         axis == 1 ? number : item.height,
-        axis == 2 ? number : item.depth
-      );
+        axis == 2 ? number : item.depth);
     }, settings);
   }
 
@@ -3188,14 +3055,12 @@ class EditorScene implements Observable {
     }, options);
   }
 
-  function bracketProperty(
-    id:String,
-    key:String,
-    label:String,
-    read:CadBracketModel -> Float,
-    write:Float -> Void,
-    prefix:String
-  ):PropertyDescriptor {
+  function bracketProperty(id:String,
+      key:String,
+      label:String,
+      read:CadBracketModel->Float,
+      write:Float->Void,
+      prefix:String):PropertyDescriptor {
     var options = new PropertyDescriptorOptions();
     options.recordHistory = false;
     options.category = "Geometry";
@@ -3307,44 +3172,36 @@ class EditorScene implements Observable {
     }, options);
   }
 
-  function boolProperty(
-    id:String,
-    key:String,
-    label:String,
-    read:EditorSceneObject -> Bool,
-    category:String,
-    prefix:String
-  ):PropertyDescriptor {
+  function boolProperty(id:String,
+      key:String,
+      label:String,
+      read:EditorSceneObject->Bool,
+      category:String,
+      prefix:String):PropertyDescriptor {
     var options = new PropertyDescriptorOptions();
     options.category = category;
     return new PropertyDescriptor(prefix + key,
-      label, PropertyType.Bool, function() return PropertyValue.Bool(read(requiredObject(id))), function(
-        _,
-        value
-      ) switch value {
-      case Bool(next):
-        var data = records();
-        for (item in data) if (item.id == id) Reflect.setField(
-          item,
-          key == "collision" ? "collisionEnabled" : "dynamicBody",
-          next
-        );
-        replaceObjects(data, selectedId);
-      default:
-        throw label + " requires a boolean";
-    }, options);
+      label, PropertyType.Bool, function() return PropertyValue.Bool(read(requiredObject(id))), function(_,
+        value) switch value {
+          case Bool(next):
+            var data = records();
+            for (item in data) if (item.id == id) Reflect.setField(item,
+              key == "collision" ? "collisionEnabled" : "dynamicBody",
+              next);
+            replaceObjects(data, selectedId);
+          default:
+            throw label + " requires a boolean";
+        }, options);
   }
-  function numberProperty(
-    id:String,
-    key:String,
-    label:String,
-    read:EditorSceneObject -> Float,
-    min:Float,
-    max:Float,
-    unit:String,
-    category:String,
-    prefix:String
-  ):PropertyDescriptor {
+  function numberProperty(id:String,
+      key:String,
+      label:String,
+      read:EditorSceneObject->Float,
+      min:Float,
+      max:Float,
+      unit:String,
+      category:String,
+      prefix:String):PropertyDescriptor {
     var options = new PropertyDescriptorOptions();
     options.category = category;
     options.minimum = min;
@@ -3352,23 +3209,21 @@ class EditorScene implements Observable {
     options.unit = unit;
     options.step = 0.1;
     return new PropertyDescriptor(prefix + key,
-      label, PropertyType.Float, function() return PropertyValue.Float(read(requiredObject(id))), function(
-        _,
-        value
-      ) {
-      var next:Float = switch value {
-        case Float(v):
-          v;
-        case Int(v):
-          v;
-        default:
-          throw label + " requires a number";
-      };
-      if (!Math.isFinite(next) || next < min || next > max) throw label + " is out of range";
-      var data = records();
-      for (item in data) if (item.id == id) item.mass = next;
-      replaceObjects(data, selectedId);
-    }, options);
+      label, PropertyType.Float, function() return PropertyValue.Float(read(requiredObject(id))), function(_,
+        value) {
+          var next:Float = switch value {
+            case Float(v):
+              v;
+            case Int(v):
+              v;
+            default:
+              throw label + " requires a number";
+          };
+          if (!Math.isFinite(next) || next < min || next > max) throw label + " is out of range";
+          var data = records();
+          for (item in data) if (item.id == id) item.mass = next;
+          replaceObjects(data, selectedId);
+        }, options);
   }
 
   @:allow(app.EditorPerspectiveViewport) function requiredObject(id:String):EditorSceneObject {
@@ -3383,16 +3238,12 @@ class EditorScene implements Observable {
 
   /** Geometry of kinds without CAD or generated sources: a stock simulation's stock, else a box. */
   function plainGeometry(id:String, kind:String, width:Float,
-    height:Float, depth:Float):GeometryData return kind == StockSimulationSession.KIND ? stockSimulationFor(
-      id,
-      width,
-      height,
-      depth
-    ).geometry() : boxGeometry(
-      width,
-      height,
-      depth
-    );
+      height:Float, depth:Float):GeometryData return kind == StockSimulationSession.KIND ? stockSimulationFor(id,
+    width,
+    height,
+    depth).geometry() : boxGeometry(width,
+    height,
+    depth);
 
   function stockSimulationFor(id:String, width:Float, height:Float, depth:Float):StockSimulationSession {
     var existing = stockSimulations.get(id);
@@ -3622,7 +3473,8 @@ class EditorScene implements Observable {
     var parts = runtimeParts.get(id);
     if (parts == null || !parts.nodes.exists(index)) throw 'Runtime geometry part absent: $id/$index';
     var values = [for (i in 0...16) transform.element(i)],
-      previous = parts.transforms.get(index), same = previous != null;
+      previous = parts.transforms.get(index),
+      same = previous != null;
     if (same) for (i in 0...16) if (values[i] != previous[i]) {
       same = false;
       break;
@@ -3670,16 +3522,11 @@ class EditorScene implements Observable {
   static inline function validColour(value:Float):Bool return value == value
     && value - value == 0.0 && value >= 0.0 && value <= 1.0;
 
-  static function encodeColour(red:Float, green:Float, blue:Float):String return "#" + StringTools.hex(
-    Math.round(red * 255),
-    2
-  ) + StringTools.hex(
-    Math.round(green * 255),
-    2
-  ) + StringTools.hex(
-    Math.round(blue * 255),
-    2
-  );
+  static function encodeColour(red:Float, green:Float,
+      blue:Float):String return "#" + StringTools.hex(Math.round(red * 255),
+    2) + StringTools.hex(Math.round(green * 255),
+    2) + StringTools.hex(Math.round(blue * 255),
+    2);
 
   static function decodeColour(value:String):Null<Array<Float>> {
     if (value == null || value.length != 7 || value.charAt(0) != "#") return null;
@@ -3704,19 +3551,17 @@ class EditorScene implements Observable {
     settings.step = 0.1;
     return new PropertyDescriptor(prefix + (axis == 0 ? "position-x" : "position-y"),
       axis == 0 ? "Position X" : "Position Y", PropertyType.Float,
-      function() return PropertyValue.Float(axis == 0 ? requiredObject(id).x : requiredObject(id).y), function(
-        _,
-        value
-      ) {
-      switch (value) {
-        case PropertyValue.Float(next):
-          setPosition(id, axis, next);
-        case PropertyValue.Int(next):
-          setPosition(id, axis, next);
-        default:
-          throw "Position requires a number";
-      }
-    }, settings);
+      function() return PropertyValue.Float(axis == 0 ? requiredObject(id).x : requiredObject(id).y), function(_,
+        value) {
+          switch (value) {
+            case PropertyValue.Float(next):
+              setPosition(id, axis, next);
+            case PropertyValue.Int(next):
+              setPosition(id, axis, next);
+            default:
+              throw "Position requires a number";
+          }
+        }, settings);
   }
 
   public function records():Array<SceneObjectData> return model.records();
@@ -3787,8 +3632,7 @@ class EditorScene implements Observable {
     if (pendingRenderChanges != null) pendingRenderChanges.dispose();
     pendingRenderChanges = null;
     if (activeSketchEdit != null) {
-      try activeSketchEdit.cancel() catch (_:Dynamic) {
-      }
+      try activeSketchEdit.cancel() catch (_:Dynamic) {}
       activeSketchEdit = null;
       activeSketchObjectId = null;
       sketchEditPlaneValue = null;
@@ -3807,7 +3651,7 @@ class EditorScene implements Observable {
   function get_scene():Scene return bridge.scene;
 
   function createCadSession(graph:Null<String>,
-    width:Float, height:Float, depth:Float, kind:String = "cad-plate"):CadDocumentSession {
+      width:Float, height:Float, depth:Float, kind:String = "cad-plate"):CadDocumentSession {
     var result = ObjectKindRegistry.require(kind).createCadSession(graph, width, height, depth);
     if (result == null) throw "Object kind has no CAD session: " + kind;
     return result;
@@ -3859,30 +3703,28 @@ class EditorSceneObject implements Observable {
   public var z:Float;
   public var visible:Bool;
   public var hiddenBy:Array<String>;
-  public function new(
-    id:String,
-    label:String,
-    kind:String,
-    width:Float,
-    height:Float,
-    depth:Float,
-    collisionEnabled:Bool,
-    dynamicBody:Bool,
-    mass:Float,
-    red:Float,
-    green:Float,
-    blue:Float,
-    ?cadGraph:String,
-    x:Float = 0,
-    y:Float = 0,
-    z:Float = 0,
-    visible:Bool = true,
-    ?meshSnapshot:String,
-    ?rotation:Array<Float>,
-    ?appearance:Appearance,
-    ?materialId:String,
-    ?hiddenBy:Array<String>
-  ) {
+  public function new(id:String,
+      label:String,
+      kind:String,
+      width:Float,
+      height:Float,
+      depth:Float,
+      collisionEnabled:Bool,
+      dynamicBody:Bool,
+      mass:Float,
+      red:Float,
+      green:Float,
+      blue:Float,
+      ?cadGraph:String,
+      x:Float = 0,
+      y:Float = 0,
+      z:Float = 0,
+      visible:Bool = true,
+      ?meshSnapshot:String,
+      ?rotation:Array<Float>,
+      ?appearance:Appearance,
+      ?materialId:String,
+      ?hiddenBy:Array<String>) {
     this.id = id;
     this.label = label;
     this.kind = kind;

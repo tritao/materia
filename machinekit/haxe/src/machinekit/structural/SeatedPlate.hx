@@ -27,30 +27,24 @@ class SeatedPlate extends MachineComponent {
   public final slots:Array<{x:Float, y:Float, length:Float, width:Float}>;
   public final seats:Array<PlateSeat>;
 
-  public function new(
-    drawing:String,
-    length:Float,
-    width:Float,
-    thickness:Float,
-    name:String,
-    seats:Array<PlateSeat>,
-    ?slots:Array<{x:Float, y:Float, length:Float, width:Float}>,
-    material:String = "aluminium 6061"
-  ) {
+  public function new(drawing:String,
+      length:Float,
+      width:Float,
+      thickness:Float,
+      name:String,
+      seats:Array<PlateSeat>,
+      ?slots:Array<{x:Float, y:Float, length:Float, width:Float}>,
+      material:String = "aluminium 6061") {
     if (!(length > 0) || !(width > 0) || !(thickness > 0)) throw "A seated plate needs positive dimensions";
     var slotList = slots == null ? [] : slots;
     this.slots = slotList;
     this.seats = seats;
-    super(
-      '${name.toUpperCase()}-${Dimension.format(length)}x${Dimension.format(width)}x${Dimension.format(thickness)}'
-      + layoutTag(
-        seats,
-        slotList
-      ),
+    super('${name.toUpperCase()}-${Dimension.format(length)}x${Dimension.format(width)}x${Dimension.format(thickness)}'
+      + layoutTag(seats,
+      slotList),
       name,
       material,
-      true
-    );
+      true);
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
@@ -95,7 +89,8 @@ class SeatedPlate extends MachineComponent {
   }
 
   /** Seat frame on the top face at (x, y), facing up. */
-  public static function onTop(x:Float, y:Float, thickness:Float):AssemblyFrame return AssemblyFrames.axial(x, y, thickness);
+  public static function onTop(x:Float, y:Float, thickness:Float):AssemblyFrame return AssemblyFrames.axial(x, y,
+    thickness);
 
   /** Seat frame on the underside at (x, y), facing up like the parts hung from it. */
   public static function underneath(x:Float, y:Float):AssemblyFrame return AssemblyFrames.axial(x, y, 0);
@@ -114,15 +109,26 @@ class SeatedPlate extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var plate = b.label(b.boxBetween(-length / 2, length / 2, -width / 2, width / 2, 0, thickness), "Plate");
     if (detail == Envelope) return plate;
     var result:cadkit.parametric.Feature = plate;
-    if (slots.length > 0) result = b.label(b.cutAll(result, [for (slot in slots) b.boxBetween(slot.x - slot.length / 2, slot.x + slot.length / 2,
-      slot.y - slot.width / 2, slot.y + slot.width / 2, -1, thickness + 1)], [for (k in 0...slots.length) 'Slot ${k + 1}']), "Slots");
+    if (slots.length > 0) result = b.label(b.cutAll(result,
+      [for (slot in slots) b.boxBetween(slot.x - slot.length / 2, slot.x + slot.length / 2,
+      slot.y - slot.width / 2, slot.y + slot.width / 2, -1, thickness + 1)],
+      [for (k in 0...slots.length) 'Slot ${k + 1}']), "Slots");
     var holes:Array<cadkit.parametric.HoleSpec> = [];
-    for (seat in seats) for (k => hole in seat.holes) holes.push({frame: AssemblyFrames.identity(), x: hole.x, y: hole.y, diameter: hole.diameter,
-      depth: thickness, through: true, kind: Clearance({}), name: '${seat.name}-${k + 1}'});
+    for (seat in seats) for (k => hole in seat.holes) holes.push({
+      frame: AssemblyFrames.identity(),
+      x: hole.x,
+      y: hole.y,
+      diameter: hole.diameter,
+      depth: thickness,
+      through: true,
+      kind: Clearance({}),
+      name: '${seat.name}-${k + 1}'
+    });
     return holes.length == 0 ? result : b.label(b.holes(result, holes), "Seat holes");
   }
 }

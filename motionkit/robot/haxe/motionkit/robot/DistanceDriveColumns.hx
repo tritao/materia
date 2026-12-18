@@ -12,12 +12,10 @@ class DistanceDriveColumns {
   final projection:Null<CouplingProjection>;
   final affected:Array<Bool>;
 
-  public static function forPath(
-    path:PosePath,
-    start:Array<Float>,
-    solver:KinematicsSolver,
-    projection:Null<CouplingProjection>
-  ):Null<DistanceDriveColumns> {
+  public static function forPath(path:PosePath,
+      start:Array<Float>,
+      solver:KinematicsSolver,
+      projection:Null<CouplingProjection>):Null<DistanceDriveColumns> {
     if (path.drive == null) return null;
     if (Std.isOfType(solver, AxisKinematics)) {
       var axis:AxisKinematics = cast solver;
@@ -43,23 +41,19 @@ class DistanceDriveColumns {
   /** These authored process changes are not inverse-kinematic branch jumps. */
   public function affects(joint:Int):Bool return affected[joint];
 
-  public function position(values:Array<Float>, distance:Float):Void write(
-    values,
+  public function position(values:Array<Float>, distance:Float):Void write(values,
     origin + drive.offsetAt(distance),
-    true
-  );
+    true);
 
   public function velocity(values:Array<Float>, distance:Float):Void write(values, drive.rateAt(distance), false);
 
-  public function acceleration(values:Array<Float>, distance:Float, leaving:Bool):Void write(
-    values,
+  public function acceleration(values:Array<Float>, distance:Float, leaving:Bool):Void write(values,
     drive.curvatureAt(distance, leaving),
-    false
-  );
+    false);
 
   /** A pose entry/retreat holds the process coordinate at its actual current position. */
   public function holdPosition(values:Array<Float>,
-    current:Array<Float>):Void write(values, current[drive.joint], true);
+      current:Array<Float>):Void write(values, current[drive.joint], true);
 
   function write(values:Array<Float>, value:Float, positions:Bool):Void {
     if (values.length != affected.length) throw "Distance drive joint counts do not match";
@@ -71,10 +65,8 @@ class DistanceDriveColumns {
   /** Consumes a caller-owned curve. No proof for its old columns survives, including a failed update. */
   public function applyOwned(curve:JointPathSamples):Void {
     if (curve.jointCount != affected.length
-      || curve.start() != 0 || Math.abs(curve.end() - drive.pathLength) > 1e-9 * Math.max(
-        1.0,
-        drive.pathLength
-      )) throw "Distance drive curve must span its complete section";
+      || curve.start() != 0 || Math.abs(curve.end() - drive.pathLength) > 1e-9 * Math.max(1.0,
+      drive.pathLength)) throw "Distance drive curve must span its complete section";
     curve.clearanceProof = null;
     for (sample in 0...curve.s.length) {
       var distance = curve.s[sample];

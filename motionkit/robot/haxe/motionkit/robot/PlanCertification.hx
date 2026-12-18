@@ -36,7 +36,7 @@ typedef PlanCertificationContext = {
   var shapingTail:Float;
   var shapingDeviation:Float;
   /** Record a rejected merge even if a later certification check fails. */
-  var mergeRefused:String -> Void;
+  var mergeRefused:String->Void;
 }
 
 /** Certifies transformed motion and owns any execution plan until all checks succeed. */
@@ -47,7 +47,7 @@ class PlanCertification {
 
   /** Borrows pending/transformed trajectories; returns the caller-owned certified plan. */
   public function certify(pending:PendingMotion,
-    transforms:TimedMotion, id:Int64, mark:String -> Void, profiling:Bool):ExecutionPlan {
+      transforms:TimedMotion, id:Int64, mark:String->Void, profiling:Bool):ExecutionPlan {
     var timedMotion = transforms.executed, shaped = transforms.shaped;
     var plan:Null<ExecutionPlan> = null;
     try {
@@ -65,13 +65,12 @@ class PlanCertification {
         // What is checked is what is executed: the shaped motion, when there is shaping.
         var failure = context.jointPathPlanner.checkMotion(timedMotion);
         if (failure
-          != null) throw 'compiled trajectory clearance (${failure.a}, ${failure.b}): ${failure.distance} < ${failure.required}';
+          != null)
+          throw 'compiled trajectory clearance (${failure.a}, ${failure.b}): ${failure.distance} < ${failure.required}';
       }
       mark("trajectoryClearance");
-      if (context.configurationConstraint != null) context.configurationConstraint.checkTrajectory(
-        timedMotion,
-        context.controllerPeriodSeconds
-      );
+      if (context.configurationConstraint != null) context.configurationConstraint.checkTrajectory(timedMotion,
+        context.controllerPeriodSeconds);
       mark("configurationCheck");
       var planLimits = pending.path == null ? context.limits : context.limits.withoutJerk();
       var mergedPlan:Null<ExecutionPlan> = null;
@@ -79,8 +78,7 @@ class PlanCertification {
       // refusal, and the path goes unmerged (`transforms.executed`: as lowered, or shaped from the pre-shape merge).
       if (transforms.merged != null) {
         try {
-          mergedPlan = ExecutionPlan.create(
-            transforms.merged,
+          mergedPlan = ExecutionPlan.create(transforms.merged,
             planLimits,
             id,
             pending.startQ,
@@ -89,15 +87,13 @@ class PlanCertification {
             context.startTolerances.position,
             context.startTolerances.velocity,
             context.startTolerances.acceleration,
-            pending.events
-          );
+            pending.events);
         } catch (error:Dynamic) {
           context.mergeRefused(Std.string(error));
           transforms.dropMerged();
         }
       }
-      var completedPlan:ExecutionPlan = mergedPlan != null ? mergedPlan : ExecutionPlan.create(
-        timedMotion,
+      var completedPlan:ExecutionPlan = mergedPlan != null ? mergedPlan : ExecutionPlan.create(timedMotion,
         planLimits,
         id,
         pending.startQ,
@@ -106,17 +102,15 @@ class PlanCertification {
         context.startTolerances.position,
         context.startTolerances.velocity,
         context.startTolerances.acceleration,
-        pending.events
-      );
+        pending.events);
       completedPlan.endsAtRest = !pending.continues;
       plan = completedPlan;
       mark("executionPlanCreation");
       var taskProof:Null<JointCurveTask> = null;
       if (pending.path != null
-        && pending.geometryRefined && pending.geometryCurve != null && pending.authoredPolyline == null && Std.isOfType(
-          context.timing,
-          ToppraPathTiming
-        ) && context.projection == null && context.motorSpace == null) {
+        && pending.geometryRefined && pending.geometryCurve != null && pending.authoredPolyline == null
+        && Std.isOfType(context.timing,
+        ToppraPathTiming) && context.projection == null && context.motorSpace == null) {
         var arm:Null<robotkit.manipulation.KinematicGroup> = null;
         if (Std.isOfType(context.solver,
           ManipulatorKinematics)) arm = cast(context.solver, ManipulatorKinematics).manipulator;
@@ -128,8 +122,7 @@ class PlanCertification {
       }
       mark("taskSpaceCertificate");
       var auditTask = Sys.getEnv("PROCESS_PATH_VERIFY_TASK") == "1";
-      if (pending.path != null && (taskProof == null || auditTask)) checkTaskSpace(
-        completedPlan,
+      if (pending.path != null && (taskProof == null || auditTask)) checkTaskSpace(completedPlan,
         pending.path,
         pending.checkDistances,
         pending.checkTimes,
@@ -140,19 +133,16 @@ class PlanCertification {
         taskProof,
         shaped && !pending.filtered ? context.shapingDelay : 0.0,
         shaped && !pending.filtered ? context.shapingTail : 0.0,
-        shaped ? context.shapingDeviation : 0.0
-      );
-      if (taskProof != null) completedPlan.report.setTaskSpaceBound(
-        taskProof.positionBound,
-        taskProof.positionTolerance
-      );
+        shaped ? context.shapingDeviation : 0.0);
+      if (taskProof != null) completedPlan.report.setTaskSpaceBound(taskProof.positionBound,
+        taskProof.positionTolerance);
       if (profiling && pending.path != null) Sys.println("PROCESS_PATH_TASK_CERTIFICATE " + haxe.Json.stringify({
         op: pending.opIndex,
         certified: taskProof != null,
         audited: auditTask && taskProof != null,
         queries: taskProof == null ? 0 : taskProof.queries,
-        positionBound : taskProof == null ? null : taskProof.positionBound,
-        orientationBound : taskProof == null ? null : taskProof.orientationBound
+        positionBound: taskProof == null ? null : taskProof.positionBound,
+        orientationBound: taskProof == null ? null : taskProof.orientationBound
       }));
       mark("taskSpaceCheck");
       recordClearance(completedPlan, pending, timedMotion);
@@ -203,15 +193,13 @@ class PlanCertification {
           when = t;
         }
       }
-      setClearance(
-        plan,
+      setClearance(plan,
         TrajectoryCoreConstants.MK_CHECK_PASSED,
         TrajectoryCoreConstants.MK_CHECK_METHOD_BOUND,
         closest,
         when,
         0.0,
-        duration
-      );
+        duration);
       return;
     }
     var events = [for (event in context.clearanceEvents) if (event.op == pending.opIndex) event];
@@ -219,52 +207,43 @@ class PlanCertification {
     if (proof == null) return;
     var failure = proof.failure;
     if (failure != null) {
-      setClearance(
-        plan,
+      setClearance(plan,
         TrajectoryCoreConstants.MK_CHECK_FAILED,
         TrajectoryCoreConstants.MK_CHECK_METHOD_BOUND,
         failure,
         proof.failureTime,
         proof.failureTime,
-        proof.failureTime
-      );
+        proof.failureTime);
       throw 'trajectory clearance bound (${failure.a}, ${failure.b}): ${failure.distance} < ${failure.required} at ${proof.failureTime} s';
     }
-    if (proof.closed) setClearance(
-      plan,
+    if (proof.closed) setClearance(plan,
       TrajectoryCoreConstants.MK_CHECK_PASSED,
       TrajectoryCoreConstants.MK_CHECK_METHOD_BOUND,
       proof.closest,
       proof.closestTime,
       0.0,
-      duration
-    );
-    else setClearance(
-      plan,
+      duration);
+    else setClearance(plan,
       TrajectoryCoreConstants.MK_CHECK_PASSED,
       TrajectoryCoreConstants.MK_CHECK_METHOD_SAMPLED,
       proof.closest,
       proof.closestTime,
       proof.openStart,
       proof.openEnd,
-      Int64.ofInt(10000000)
-    );
+      Int64.ofInt(10000000));
   }
 
-  static function setClearance(
-    plan:ExecutionPlan,
-    status:Int,
-    method:Int,
-    pair:Null<robotkit.manipulation.ClearanceViolation>,
-    time:Float,
-    start:Float,
-    end:Float,
-    ?resolutionNs:Int64
-  ):Void {
+  static function setClearance(plan:ExecutionPlan,
+      status:Int,
+      method:Int,
+      pair:Null<robotkit.manipulation.ClearanceViolation>,
+      time:Float,
+      start:Float,
+      end:Float,
+      ?resolutionNs:Int64):Void {
     var resolution = resolutionNs == null ? Int64.ofInt(0) : resolutionNs;
     if (pair == null) plan.report.setCollision(status, method, 0.0, 0.0, time, start, end, resolution, "", "");
-    else plan.report.setCollision(
-      status,
+    else plan.report.setCollision(status,
       method,
       pair.distance,
       pair.required,
@@ -273,8 +252,7 @@ class PlanCertification {
       end,
       resolution,
       pair.a,
-      pair.b
-    );
+      pair.b);
   }
 
   /**
@@ -298,20 +276,18 @@ class PlanCertification {
   }
 
   /** `checkDistances` along the path, each at its exact `checkTimes`, then the trajectory clock at 1 ms. */
-  function checkTaskSpace(
-    plan:ExecutionPlan,
-    path:PosePath,
-    checkDistances:Array<Float>,
-    checkTimes:Array<Float>,
-    index:Int,
-    authoredPolyline:Null<Array<Pose3>>,
-    blendTolerance:Float,
-    taskSampleDistances:Array<Float>,
-    ?certificate:JointCurveTask,
-    ?lag:Float = 0.0,
-    ?tail:Float = 0.0,
-    ?spread:Float = 0.0
-  ):Void {
+  function checkTaskSpace(plan:ExecutionPlan,
+      path:PosePath,
+      checkDistances:Array<Float>,
+      checkTimes:Array<Float>,
+      index:Int,
+      authoredPolyline:Null<Array<Pose3>>,
+      blendTolerance:Float,
+      taskSampleDistances:Array<Float>,
+      ?certificate:JointCurveTask,
+      ?lag:Float = 0.0,
+      ?tail:Float = 0.0,
+      ?spread:Float = 0.0):Void {
     var worst = 0.0, worstTime = 0.0, worstOrientation = 0.0;
     var tolerance = authoredPolyline == null && path.authoredGeometry
       == null ? context.positionTolerance : authoredPolyline == null ? path.blendTolerance : blendTolerance;
@@ -329,22 +305,19 @@ class PlanCertification {
         var bound = PoseMath.distance(actual, desired.pose) + deviation + 64 * 2.220446049250313e-16 * scale;
         if (bound <= path.blendTolerance) authoredBound = bound;
       }
-      var error = authoredBound != null ? authoredBound : authoredPolyline != null ? Math.min(
-        distanceToSegment(actual, authoredPolyline[0], authoredPolyline[1]),
-        distanceToSegment(actual, authoredPolyline[1], authoredPolyline[2])
-      ) : path.authoredGeometry != null ? distanceToGeometry(
-        actual,
-        path.authoredGeometry
-      ) : PoseMath.distance(
-        actual,
-        desired.pose
-      );
+      var error = authoredBound != null ? authoredBound : authoredPolyline != null
+        ? Math.min(distanceToSegment(actual, authoredPolyline[0], authoredPolyline[1]),
+        distanceToSegment(actual, authoredPolyline[1], authoredPolyline[2])) : path.authoredGeometry != null
+        ? distanceToGeometry(actual,
+        path.authoredGeometry) : PoseMath.distance(actual,
+        desired.pose);
       var allowed = spread + (authoredPolyline
         != null ? blendTolerance : path.authoredGeometry != null ? path.blendTolerance : desired.positionTolerance);
       var angle = ToolFreedom.orientationError(actual, desired.pose, path.orientationPolicyAt(distance));
       worstOrientation = Math.max(worstOrientation, angle);
       if (certificate != null && (error > certificate.positionBound + 1e-9 || angle > certificate.orientationBound
-        + 1e-9)) throw 'Task certificate audit exceeded its continuous bound at op $index: $error / ${certificate.positionBound}, $angle / ${certificate.orientationBound}';
+        + 1e-9))
+        throw 'Task certificate audit exceeded its continuous bound at op $index: $error / ${certificate.positionBound}, $angle / ${certificate.orientationBound}';
       if (error > worst) {
         worst = error;
         worstTime = time;
@@ -361,13 +334,12 @@ class PlanCertification {
       var time = lag + (plan.durationSeconds - tail) * sample / timeSteps;
       inspect(taskSampleDistances[sample], time);
     }
-    plan.report.setTaskSpace(
-      failure == null ? TrajectoryCoreConstants.MK_CHECK_PASSED : TrajectoryCoreConstants.MK_CHECK_FAILED,
+    plan.report.setTaskSpace(failure == null
+      ? TrajectoryCoreConstants.MK_CHECK_PASSED : TrajectoryCoreConstants.MK_CHECK_FAILED,
       worst,
       worstTime,
       tolerance,
-      Trajectory.nanoseconds(plan.durationSeconds / timeSteps)
-    );
+      Trajectory.nanoseconds(plan.durationSeconds / timeSteps));
     if (certificate != null) Sys.println("PROCESS_PATH_TASK_AUDIT " + haxe.Json.stringify({
       op: index,
       samples: checkDistances.length + timeSteps + 1,
@@ -379,8 +351,7 @@ class PlanCertification {
     if (failure != null) throw failure;
   }
 
-  static function distanceToSegment(point:Pose3, start:Pose3, end:Pose3):Float return pointToSegmentDistance(
-    point.x,
+  static function distanceToSegment(point:Pose3, start:Pose3, end:Pose3):Float return pointToSegmentDistance(point.x,
     point.y,
     point.z,
     start.x,
@@ -388,27 +359,22 @@ class PlanCertification {
     start.z,
     end.x,
     end.y,
-    end.z
-  );
+    end.z);
 
   /** Distance uses coordinates directly; authored polylines are checked at every trajectory sample. */
-  static function pointToSegmentDistance(
-    px:Float,
-    py:Float,
-    pz:Float,
-    sx:Float,
-    sy:Float,
-    sz:Float,
-    ex:Float,
-    ey:Float,
-    ez:Float
-  ):Float {
+  static function pointToSegmentDistance(px:Float,
+      py:Float,
+      pz:Float,
+      sx:Float,
+      sy:Float,
+      sz:Float,
+      ex:Float,
+      ey:Float,
+      ez:Float):Float {
     var dx = ex - sx, dy = ey - sy, dz = ez - sz;
     var lengthSquared = dx * dx + dy * dy + dz * dz;
-    var fraction = lengthSquared <= 0.0 ? 0.0 : Math.max(
-      0.0,
-      Math.min(1.0, ((px - sx) * dx + (py - sy) * dy + (pz - sz) * dz) / lengthSquared)
-    );
+    var fraction = lengthSquared <= 0.0 ? 0.0 : Math.max(0.0,
+      Math.min(1.0, ((px - sx) * dx + (py - sy) * dy + (pz - sz) * dz) / lengthSquared));
     var x = px - sx - fraction * dx;
     var y = py - sy - fraction * dy;
     var z = pz - sz - fraction * dz;
@@ -416,11 +382,9 @@ class PlanCertification {
   }
 
   static function distanceToGeometry(point:Pose3,
-    geometry:GeometricPath):Float return geometry.distanceTo(new motionkit.path.PathPoint(
-      point.x,
-      point.y,
-      point.z
-    ));
+      geometry:GeometricPath):Float return geometry.distanceTo(new motionkit.path.PathPoint(point.x,
+    point.y,
+    point.z));
 
   function zeros():Array<Float> return [for (_ in 0...context.solver.jointCount()) 0.0];
 }

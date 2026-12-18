@@ -39,14 +39,13 @@ class HB4ConvergenceProbe {
       stock.setThreads(4);
       stocks.push(stock);
     }
-    var hob = new HobDesign(ConjugateRack.of(profile), 1, 32, 12), motion = new IdealHobbingJob(
-      spec,
-      hob,
-      3000,
-      1.1,
-      0,
-      4
-    );
+    var hob = new HobDesign(ConjugateRack.of(profile), 1, 32, 12),
+      motion = new IdealHobbingJob(spec,
+        hob,
+        3000,
+        1.1,
+        0,
+        4);
     var sweep = new HobbingSweep(hob, -28, 28, 0.00005), passes = motion.schedule(grid), began = Sys.time();
     var output = Sys.getEnv("HB4_PROBE_EVIDENCE");
     if (output == null) throw "HB4_PROBE_EVIDENCE required";
@@ -93,7 +92,7 @@ class HB4ConvergenceProbe {
               sumEndpointShiftsMm: total,
               worstInterval: worst,
               previousWorst: worst < 0 ? null : a[worst],
-              currentWorst : worst < 0 ? null : b[worst]
+              currentWorst: worst < 0 ? null : b[worst]
             });
           }
           save({phase: "endpoints", level: event.level, changes: changes, poses: event.poses, seconds: event.seconds});
@@ -101,8 +100,7 @@ class HB4ConvergenceProbe {
           previous = current;
         }
         if (event.phase == "comparison") save(event);
-      }
-      );
+      });
       save({
         phase: "result",
         converged: true,

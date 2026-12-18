@@ -47,12 +47,10 @@ class BimEditorProjectionTests {
     var building = model.createBuilding("Building", site.id);
     var base = model.cad.createLevel("Base", 0);
     var top = model.cad.createLevel("Top", 3000);
-    var storey = model.createStorey(
-      "Ground",
+    var storey = model.createStorey("Ground",
       building.id,
       new ElementReference(model.cad.id, base.id),
-      new ElementReference(model.cad.id, top.id)
-    );
+      new ElementReference(model.cad.id, top.id));
     var space = model.createSpace("Lobby", storey.id);
     var wall = model.createWall("Wall", 5000, 200, 3000);
     model.addToStorey(storey.id, wall.id);
@@ -68,21 +66,16 @@ class BimEditorProjectionTests {
     model.hostOpening(second, wall.id, 3000, 900);
 
     var tree = new BimSpatialTree(model);
-    check(
-      tree.rootCount() == 1 && tree.childCount(tree.rootRange(0, 1)[0].key) == 1,
-      "spatial tree projects Project → Site from aggregate relationships"
-    );
+    check(tree.rootCount() == 1 && tree.childCount(tree.rootRange(0, 1)[0].key) == 1,
+      "spatial tree projects Project → Site from aggregate relationships");
     var siteKey = tree.childKeyAt(tree.rootRange(0, 1)[0].key, 0);
     var buildingKey = tree.childKeyAt(siteKey, 0);
     var storeyKey = tree.childKeyAt(buildingKey, 0);
-    check(
-      tree.childCount(storeyKey) == 2
-      && tree.childCount(BimSpatialTree.ElementPrefix + wall.id.value) == 2 && tree.elementIdForKey(tree.childKeyAt(
-        BimSpatialTree.ElementPrefix + wall.id.value,
-        0
-      )) != null && tree.buildItem(storeyKey) != null,
-      "spatial tree nests hosted openings under Walls while keeping containment in the Storey"
-    );
+    check(tree.childCount(storeyKey) == 2
+      && tree.childCount(BimSpatialTree.ElementPrefix + wall.id.value) == 2
+      && tree.elementIdForKey(tree.childKeyAt(BimSpatialTree.ElementPrefix + wall.id.value,
+      0)) != null && tree.buildItem(storeyKey) != null,
+      "spatial tree nests hosted openings under Walls while keeping containment in the Storey");
     var elementDependencies = new Dependencies();
     ReactiveRuntime.withTracking(elementDependencies, function() {
       tree.rootCount();
@@ -103,11 +96,10 @@ class BimEditorProjectionTests {
     membershipDocument.close();
 
     var typeTree = new BimTypeTree(model);
-    check(
-      typeTree.rootCount() == 1
-      && typeTree.childCount(typeTree.rootRange(0, 1)[0].key) == 2 && typeTree.buildItem(typeTree.rootRange(0, 1)[0].key) != null,
-      "type tree projects one reusable Window Type to its CadKit instances"
-    );
+    check(typeTree.rootCount() == 1
+      && typeTree.childCount(typeTree.rootRange(0, 1)[0].key) == 2
+      && typeTree.buildItem(typeTree.rootRange(0, 1)[0].key) != null,
+      "type tree projects one reusable Window Type to its CadKit instances");
     var editor = new BimModelEditor("bim-editor", model);
     check(!editor.showingTypes, "BIM editor starts with its spatial tree");
     editor.showTypeTree();
@@ -119,11 +111,9 @@ class BimEditorProjectionTests {
     var thickness = descriptor(properties, ":property:bim.designThickness");
     var material = descriptor(properties, ":property:bim.material");
     var levelReference = descriptor(BimInspectorDescriptors.forElement(storey), ":property:bim.baseLevel");
-    check(
-      loadBearing.type == PropertyType.Bool && thickness.type == PropertyType.Float
+    check(loadBearing.type == PropertyType.Bool && thickness.type == PropertyType.Float
       && thickness.unit == "mm" && material.type == PropertyType.Text && levelReference.readOnly,
-      "generic property inspector maps typed values and persistent references to suitable editors"
-    );
+      "generic property inspector maps typed values and persistent references to suitable editors");
     var editorDocument = new EditorDocument("bim-inspector-test");
     var binding = new PropertyBinding(loadBearing, new CommandContext(editorDocument));
     switch binding.apply(PropertyValue.Bool(false)) {
@@ -132,50 +122,38 @@ class BimEditorProjectionTests {
         throw "boolean BIM property edit was rejected";
     }
     check(propertyValue(wall, "bim.loadBearing") == false, "inspector descriptor writes a typed BIM property");
-    check(
-      model.undo() && propertyValue(wall, "bim.loadBearing") == true,
-      "inspector property edits remain in CadKit's persistent undo history"
-    );
+    check(model.undo() && propertyValue(wall, "bim.loadBearing") == true,
+      "inspector property edits remain in CadKit's persistent undo history");
     check(model.redo() && propertyValue(wall, "bim.loadBearing") == false, "inspector property edits remain redoable");
     var definitionProperties = BimInspectorDescriptors.forDefinition(windowType);
     var widthInput = descriptor(definitionProperties, ":input:width");
-    check(
-      widthInput.type == PropertyType.Float && widthInput.unit == "mm",
-      "type inspector exposes CAD definition inputs alongside persistent BIM properties"
-    );
-    var typedDefinition = model.cad.createDefinition(
-      "Typed controls",
+    check(widthInput.type == PropertyType.Float && widthInput.unit == "mm",
+      "type inspector exposes CAD definition inputs alongside persistent BIM properties");
+    var typedDefinition = model.cad.createDefinition("Typed controls",
       "app.test.controls",
       [
         DefinitionInput.boolean("enabled", true),
         DefinitionInput.integer("count", 2),
         DefinitionInput.token("detail", "preview", ["preview", "envelope"])
       ],
-      [new DefinitionOutput("body", DefinitionOutput.Geometry)]
-    );
+      [new DefinitionOutput("body", DefinitionOutput.Geometry)]);
     var typedDescriptors = BimInspectorDescriptors.forDefinition(typedDefinition);
     var boolInput = descriptor(typedDescriptors, ":input:enabled");
     var countInput = descriptor(typedDescriptors, ":input:count");
     var tokenInput = descriptor(typedDescriptors, ":input:detail");
-    check(
-      boolInput.type == PropertyType.Bool
+    check(boolInput.type == PropertyType.Bool
       && countInput.type == PropertyType.Int && tokenInput.type == PropertyType.Enum && tokenInput.options.length == 2,
-      "typed inputs select checkbox, integer, and dropdown editors"
-    );
+      "typed inputs select checkbox, integer, and dropdown editors");
     new PropertyBinding(boolInput, new CommandContext(editorDocument)).apply(PropertyValue.Bool(false));
     new PropertyBinding(countInput, new CommandContext(editorDocument)).apply(PropertyValue.Int(3));
     new PropertyBinding(tokenInput, new CommandContext(editorDocument)).apply(PropertyValue.Enum("envelope"));
-    check(
-      typedDefinition.input("enabled").defaultValue == false
+    check(typedDefinition.input("enabled").defaultValue == false
       && typedDefinition.input("count").defaultValue == 3 && typedDefinition.input("detail").defaultValue == "envelope",
-      "typed inspector edits definition inputs"
-    );
+      "typed inspector edits definition inputs");
     model.close();
     var demo = BimEditorDemo.create();
-    check(
-      demo.cad.allRelationships().length >= 10 && demo.cad.outputFeatureOrNull() == null,
-      "app BIM panel starts with a populated relationship-based building model"
-    );
+    check(demo.cad.allRelationships().length >= 10 && demo.cad.outputFeatureOrNull() == null,
+      "app BIM panel starts with a populated relationship-based building model");
     demo.close();
     return 0;
   }

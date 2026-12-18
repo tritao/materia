@@ -35,23 +35,19 @@ class CastingSourceRegions {
       F.transformVector(d.setup.sourceToMold, 0, 1, 0),
       F.transformVector(d.setup.sourceToMold, 0, 0, 1)
     ]) if (materia.casting.CastingBounds.axis(axis) == null) {
-      result.validation = [FillAnalysis.check(
-        RULE + "." + d.input.id,
+      result.validation = [FillAnalysis.check(RULE + "." + d.input.id,
         [d.input.id],
         Unsupported,
         "Unsupported non-axial setup for box analysis: " + d.input.id,
-        []
-      )];
+        [])];
       return result;
     }
 
     function placed(box:MoldBox):MoldBox {
-      return CastingMoldPlanner.box(
-        box.width,
+      return CastingMoldPlanner.box(box.width,
         box.depth,
         box.height,
-        F.compose(d.setup.sourceToMold, F.translation(box.x + box.width / 2, box.y + box.depth / 2, box.z))
-      );
+        F.compose(d.setup.sourceToMold, F.translation(box.x + box.width / 2, box.y + box.depth / 2, box.z)));
     }
     var envelope:CastingCavities.FinishedCastingCavity = {
       featureId: d.input.id,
@@ -73,9 +69,8 @@ class CastingSourceRegions {
   }
 
   public static function checks(geometry:CastingBoxRegions,
-    prefix:String):Array<ToolingValidation> return [for (check in geometry.validation) {
-    rule:prefix + check.rule.substr(RULE.length), affectedIds:check.affectedIds.copy(),
-      status:check.status, severity:check.severity, message:check.message, evidence:check.evidence.copy()
-  }
-  ];
+      prefix:String):Array<ToolingValidation> return [for (check in geometry.validation) {
+        rule: prefix + check.rule.substr(RULE.length), affectedIds: check.affectedIds.copy(),
+        status: check.status, severity: check.severity, message: check.message, evidence: check.evidence.copy()
+      }];
 }

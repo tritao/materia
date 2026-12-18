@@ -25,34 +25,24 @@ class HomingTests {
       cycle.update(0.01);
     }
     check(cycle.status() == "Approach", "Home must release and stop before slow approach");
-    check(
-      driver.moves.length > 0 && driver.speeds.length == 2 && driver.speeds[1] <= driver.speeds[0],
-      "Cycle uses finite backoff plans between search and capture-aware approach"
-    );
+    check(driver.moves.length > 0 && driver.speeds.length == 2 && driver.speeds[1] <= driver.speeds[0],
+      "Cycle uses finite backoff plans between search and capture-aware approach");
     driver.events = [];
   }
   public static function run():Void {
     // Fast switch release must not create a long precision-speed return.
     var contact = new JointSwitch("home", "z", "frame", "home", -1, -0.001, 0.0002, 0.00002, 1);
     var axis = new HomingAxis("z", 0, [contact], 1.0, 2.0, 0.0, 0.5, 0.01, 0.0, 0.02);
-    check(
-      axis.positionTolerance == 0.00002 && axis.home == 0.0,
-      "A homed axis rests at its authored home, the one coordinate the motion system knows as its home"
-    );
-    check(
-      axis.dynamics.stoppingDistance(axis.seekSpeed) <= 0.009 + 1e-12,
-      "Search speed accounts for latency, acceleration and jerk before the end stop"
-    );
-    check(
-      axis.capturedApproachSpeed > axis.latchSpeed,
-      "Captured edges permit a faster approach than sampled positions"
-    );
+    check(axis.positionTolerance == 0.00002 && axis.home == 0.0,
+      "A homed axis rests at its authored home, the one coordinate the motion system knows as its home");
+    check(axis.dynamics.stoppingDistance(axis.seekSpeed) <= 0.009 + 1e-12,
+      "Search speed accounts for latency, acceleration and jerk before the end stop");
+    check(axis.capturedApproachSpeed > axis.latchSpeed,
+      "Captured edges permit a faster approach than sampled positions");
     var capped = new HomingAxis("z", 0, [contact], 1.0, 2.0, 0.0, 0.5, 0.01, 0.0, 0.02, null, null, 0.0001);
-    check(
-      capped.capturedApproachSpeed == 0.0001
+    check(capped.capturedApproachSpeed == 0.0001
       && capped.seekSpeed == axis.seekSpeed && capped.positionTolerance == axis.positionTolerance,
-      "Commissioned capture cap slows only the final pass and retains physical precision"
-    );
+      "Commissioned capture cap slows only the final pass and retains physical precision");
     for (limit in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       var rejected = false;
       try new HomingAxis("z",
@@ -60,13 +50,10 @@ class HomingTests {
       check(rejected, "Invalid homing capture caps are rejected");
     }
     var slow = new motionkit.robot.HomingDynamics(2.0, 20.0, 0.1, 0.02);
-    check(
-      slow.speedForRoom(0.001, 1.0) < axis.dynamics.speedForRoom(0.001, 1.0),
-      "A longer response and tighter jerk limit reduce safe switch approach speed"
-    );
+    check(slow.speedForRoom(0.001, 1.0) < axis.dynamics.speedForRoom(0.001, 1.0),
+      "A longer response and tighter jerk limit reduce safe switch approach speed");
     function home(id:String, after:Array<String>):HomingAxis {
-      return new HomingAxis(
-        "axis-" + id,
+      return new HomingAxis("axis-" + id,
         id == "lift" ? 0 : id == "rail" ? 1 : 2,
         [new JointSwitch("switch-" + id, id, "frame", "home", -1, -0.001, 0.0002, 0.00002, 1, null, after)],
         0.1,
@@ -75,8 +62,7 @@ class HomingTests {
         0.5,
         0.01,
         0.0,
-        0.01
-      );
+        0.01);
     }
     var ordered = motionkit.robot.HomingSequence.order([home("rail", ["lift"]), home("lift", [])]);
     check(ordered[0].id == "axis-lift", "Authored dependencies determine order without XYZ naming");
@@ -88,18 +74,14 @@ class HomingTests {
     var active = new HomingFixture();
     active.next(-0.001, true, true, 1, 1);
     active.cycle().start();
-    check(
-      active.moves.length == 1 && active.speeds.length == 0,
-      "An already-active switch starts with a finite release plan"
-    );
+    check(active.moves.length == 1 && active.speeds.length == 0,
+      "An already-active switch starts with a finite release plan");
     var sampled = new HomingFixture();
     sampled.captured = false;
     var sampledCycle = sampled.cycle();
     approach(sampled, sampledCycle);
-    check(
-      sampled.speeds[1] <= 0.00001 / 0.01 * 0.25 + 1e-12,
-      "Digital-only switches retain their sampled-position precision budget"
-    );
+    check(sampled.speeds[1] <= 0.00001 / 0.01 * 0.25 + 1e-12,
+      "Digital-only switches retain their sampled-position precision budget");
     sampled.next(-0.002, true, true, 2, 1);
     sampledCycle.update(0.01);
     check(sampledCycle.status() == "StopAfterLatch", "Sampled switches still latch from a fresh observed position");
@@ -109,19 +91,15 @@ class HomingTests {
     omitted.next(-0.002, true, true, 2, 1);
     var rejectedCapture = false;
     try omittedCycle.update(0.01) catch (_:Dynamic) rejectedCapture = true;
-    check(
-      rejectedCapture && omittedCycle.status() == "Fault",
-      "A captured-edge source cannot silently fall back to sampled positions"
-    );
+    check(rejectedCapture && omittedCycle.status() == "Fault",
+      "A captured-edge source cannot silently fall back to sampled positions");
     var missing = new HomingFixture(), missingCycle = missing.cycle();
     missingCycle.start();
     missing.next(-0.01, false, false, 0, 0, true);
     var missingRejected = false;
     try missingCycle.update(0.01) catch (_:Dynamic) missingRejected = true;
-    check(
-      missingRejected && missingCycle.status() == "Fault",
-      "A search ending without a switch faults instead of waiting forever"
-    );
+    check(missingRejected && missingCycle.status() == "Fault",
+      "A search ending without a switch faults instead of waiting forever");
     var stuck = new HomingFixture();
     stuck.next(-0.001, true, true, 1, 1);
     var stuckCycle = stuck.cycle();
@@ -129,13 +107,10 @@ class HomingTests {
     for (_ in 0...2000) {
       if (!stuckCycle.isActive()) break;
       stuck.next(stuck.moves[stuck.moves.length - 1], true, true, 1, 1);
-      try stuckCycle.update(0.01) catch (_:Dynamic) {
-      }
+      try stuckCycle.update(0.01) catch (_:Dynamic) {}
     }
-    check(
-      stuckCycle.status() == "Fault" && stuck.events.indexOf("end") >= 0,
-      "A switch stuck active faults at bounded release travel and closes the squaring scope"
-    );
+    check(stuckCycle.status() == "Fault" && stuck.events.indexOf("end") >= 0,
+      "A switch stuck active faults at bounded release travel and closes the squaring scope");
     var changed = new HomingFixture(), changedCycle = changed.cycle();
     approach(changed, changedCycle);
     changed.captured = false;
@@ -149,29 +124,21 @@ class HomingTests {
     delayed.next(-0.001, true, false, 2, 0);
     delayedCycle.update(0.01);
     delayedCycle.update(0.01);
-    check(
-      delayedCycle.status() == "Approach",
-      "A pending control must wait without consuming the same cached capture twice"
-    );
+    check(delayedCycle.status() == "Approach",
+      "A pending control must wait without consuming the same cached capture twice");
     delayed.next(-0.0015, true, false, 2, 0);
     delayedCycle.update(0.01);
-    check(
-      delayed.holdPolls > 0 && delayedCycle.status() == "Approach",
-      "First-side hold acknowledgment must progress while the second switch is open"
-    );
+    check(delayed.holdPolls > 0 && delayedCycle.status() == "Approach",
+      "First-side hold acknowledgment must progress while the second switch is open");
     delayed.next(-0.002, true, true, 2, 1);
     delayedCycle.update(0.01);
-    check(
-      delayedCycle.status() == "AwaitSideHolds" && delayed.events.indexOf("stop") < 0,
-      "Slow approach must await both side hold acknowledgments before stopping"
-    );
+    check(delayedCycle.status() == "AwaitSideHolds" && delayed.events.indexOf("stop") < 0,
+      "Slow approach must await both side hold acknowledgments before stopping");
     delayed.delayHolds = false;
     delayed.next(-0.002, true, true, 2, 1);
     delayedCycle.update(0.01);
-    check(
-      delayedCycle.status() == "StopAfterLatch" && delayed.events.indexOf("stop") >= 0,
-      "Accepted side holds must allow the latch stop"
-    );
+    check(delayedCycle.status() == "StopAfterLatch" && delayed.events.indexOf("stop") >= 0,
+      "Accepted side holds must allow the latch stop");
 
     var driver = new HomingFixture(), cycle = driver.cycle();
     approach(driver, cycle);
@@ -183,17 +150,13 @@ class HomingTests {
     driver.calibrationReady = false;
     driver.next(-0.002, true, true, 2, 1);
     cycle.update(0.01);
-    check(
-      driver.events.join(",") == "hold:left,hold:right,stop",
-      "Home must keep side holds until the whole endpoint is ready for calibration"
-    );
+    check(driver.events.join(",") == "hold:left,hold:right,stop",
+      "Home must keep side holds until the whole endpoint is ready for calibration");
     driver.calibrationReady = true;
     driver.next(-0.002, true, true, 2, 1);
     cycle.update(0.01);
-    check(
-      driver.events.join(",") == "hold:left,hold:right,stop,release,latch:left,latch:right,calibrate,end,return",
-      "Home must stop, release, latch and calibrate all sides before returning"
-    );
+    check(driver.events.join(",") == "hold:left,hold:right,stop,release,latch:left,latch:right,calibrate,end,return",
+      "Home must stop, release, latch and calibrate all sides before returning");
     check(driver.leaderCaptureSeen == -0.002, "Leader latch must include travel after first side held");
     driver.calibrationReady = false;
     driver.next(0.0, false, false, 2, 1);
@@ -210,21 +173,16 @@ class HomingTests {
     driver.next(-0.001, true, false, 1, 0);
     var rejected = false;
     try cycle.update(0.01) catch (_:Dynamic) rejected = true;
-    check(
-      rejected && cycle.status() == "Fault" && driver.events.indexOf("end") >= 0,
-      "An old edge capture must fault and close squaring"
-    );
+    check(rejected && cycle.status() == "Fault" && driver.events.indexOf("end") >= 0,
+      "An old edge capture must fault and close squaring");
 
     driver = new HomingFixture();
     cycle = driver.cycle();
     cycle.start();
     driver.failStop = true;
-    try cycle.cancel() catch (_:Dynamic) {
-    }
-    check(
-      cycle.status() == "Fault" && driver.events.indexOf("end") >= 0,
-      "Cancellation must close squaring even when stopping fails"
-    );
+    try cycle.cancel() catch (_:Dynamic) {}
+    check(cycle.status() == "Fault" && driver.events.indexOf("end") >= 0,
+      "Cancellation must close squaring even when stopping fails");
     Sys.println("homing: side hold order, compensated capture, stale edge and cancellation cleanup");
   }
 }
@@ -245,8 +203,7 @@ class HomingFixture implements HomingDriver implements HomingSideControl {
   var right:Bool = false;
   var leftEdges:Int = 0;
   var rightEdges:Int = 0;
-  public function new() {
-  }
+  public function new() {}
   public function cycle():HomingCycle {
     var contacts = [
       new JointSwitch("left", "y", "leftFrame", "home", -1, -0.001, 0.0002, 0.00001, 1, "leftMotor"),
@@ -265,35 +222,29 @@ class HomingFixture implements HomingDriver implements HomingSideControl {
   }
   public function observe(joint:Int):HomingObservation {
     var sequence = Int64.ofInt(tick), time = Int64.ofInt(tick * 10000000);
-    return new HomingObservation(
-      position,
+    return new HomingObservation(position,
       0.0,
       [
-        new HomingSwitchObservation(
-          "left",
+        new HomingSwitchObservation("left",
           left,
           sequence,
           time,
           "fixture",
           captured && !omitCapture && leftEdges > 0 ? -0.001 : null,
           captured ? leftEdges : null,
-          captured
-        ),
-        new HomingSwitchObservation(
-          "right",
+          captured),
+        new HomingSwitchObservation("right",
           right,
           sequence,
           time,
           "fixture",
           captured && !omitCapture && rightEdges > 0 ? -0.002 : null,
           captured ? rightEdges : null,
-          captured
-        )
+          captured)
       ],
       time,
       "fixture",
-      calibrationReady && !moving
-    );
+      calibrationReady && !moving);
   }
   public function velocity(joint:Int, velocity:Float, acceleration:Float):Void {
     moving = true;
@@ -320,7 +271,7 @@ class HomingFixture implements HomingDriver implements HomingSideControl {
   public function releaseAll():Void events.push("release");
   public function calibrate(ids:Array<String>):Void events.push("calibrate");
   public function leaderCapture(id:String,
-    sideCapture:Float):Float return id == "left" ? sideCapture - 0.001 : sideCapture;
+      sideCapture:Float):Float return id == "left" ? sideCapture - 0.001 : sideCapture;
 }
 
 class DelayedHomingFixture extends HomingFixture implements HomingControlReadiness {

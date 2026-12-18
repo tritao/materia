@@ -30,21 +30,18 @@ class CountersunkFlange {
       var span = builder.dimension("holes.angular-span", 2 * Math.PI);
 
       flange = builder.cylinder(radius, thickness);
-      hole = builder.throughCountersink(
-        flange,
+      hole = builder.throughCountersink(flange,
         new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
         Vector.X(),
         localX,
         localY,
         boreDiameter,
         mouthDiameter,
-        includedAngle
-      );
+        includedAngle);
       holes = builder.polarPattern(hole, count, circleRadius, span, new Vector(), Vector.Z(), Vector.X(), false);
       finish = builder.subtract(flange, holes);
       builder.output(finish);
-    }
-    );
+    });
   }
 
   public function resize(flangeRadius:Float, thickness:Float, holeCount:Int, circleRadius:Float):Void {

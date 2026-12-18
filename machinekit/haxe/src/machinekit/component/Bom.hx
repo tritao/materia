@@ -9,16 +9,14 @@ class Bom {
   final order:Array<String> = [];
   final includedOwners:Array<String> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   public function add(item:BomItem, quantity:Int = 1):Void {
     if (item.partNumber == null || item.partNumber.length == 0) throw "BOM item needs a part number";
     if (quantity <= 0) throw 'BOM quantity for "${item.partNumber}" must be positive';
     var existing = byPartNumber.get(item.partNumber);
     if (existing == null) {
-      byPartNumber.set(
-        item.partNumber,
+      byPartNumber.set(item.partNumber,
         {
           partNumber: item.partNumber,
           description: item.description,
@@ -35,14 +33,15 @@ class Bom {
           requirements: machinekit.component.Procurement.ProcurementCodec.copyRequirements(item.requirements),
           properties: copyPanel(item.properties),
           measure: copyMeasure(item.measure), cuts: copyCuts(item.cuts)
-        }
-      );
+        });
       order.push(item.partNumber);
     } else {
       if (existing.description != item.description
-        || existing.material != item.material || existing.typeId != item.typeId || existing.valuesKey != item.valuesKey || existing.fingerprint != item.fingerprint || existing.maturity != item.maturity
+        || existing.material != item.material || existing.typeId != item.typeId || existing.valuesKey != item.valuesKey
+        || existing.fingerprint != item.fingerprint || existing.maturity != item.maturity
         || haxe.Json.stringify(existing.procurement) != haxe.Json.stringify(item.procurement)
-        || haxe.Json.stringify(existing.requirements) != haxe.Json.stringify(machinekit.component.Procurement.ProcurementCodec.copyRequirements(item.requirements))
+        || haxe.Json.stringify(existing.requirements)
+        != haxe.Json.stringify(machinekit.component.Procurement.ProcurementCodec.copyRequirements(item.requirements))
         || haxe.Json.stringify(existing.properties) != haxe.Json.stringify(item.properties)
         || haxe.Json.stringify(existing.measure) != haxe.Json.stringify(item.measure)
         || haxe.Json.stringify(existing.cuts) != haxe.Json.stringify(item.cuts) || existing.familyId
@@ -61,8 +60,8 @@ class Bom {
 
   /** Lines in first-added order. */
   public function lines():Array<BomItem> {
-    for (owner in includedOwners) if (!byPartNumber
-      .exists(owner)) throw 'Included purchase owner missing from BOM: $owner';
+    for (owner in includedOwners) if (!byPartNumber.exists(owner))
+      throw 'Included purchase owner missing from BOM: $owner';
     var result:Array<BomItem> = [];
     for (partNumber in order) {
       var item = byPartNumber.get(partNumber);
@@ -93,10 +92,10 @@ class Bom {
   }
 
   public static function copyMeasure(measure:Null<machinekit.component.BomItem.BomMeasure>):Null<machinekit.component.BomItem.BomMeasure>
-    return measure == null ? null : {value:measure.value, unit:measure.unit};
+    return measure == null ? null : {value: measure.value, unit: measure.unit};
 
   public static function copyCuts(cuts:Null<Array<machinekit.component.BomItem.BomCut>>):Null<Array<machinekit.component.BomItem.BomCut>>
-    return cuts == null ? null : [for (cut in cuts) {length:cut.length, count:cut.count}];
+    return cuts == null ? null : [for (cut in cuts) {length: cut.length, count: cut.count}];
 
   /** Copy nested panel data when inventory and BOM snapshots cross ownership boundaries. */
   public static function copyPanel(panel:Null<BomProperties>):Null<BomProperties> {

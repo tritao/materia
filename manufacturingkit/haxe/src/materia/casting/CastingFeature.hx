@@ -110,14 +110,14 @@ class CastingGeometrySolids {
       };
   };
   public static function box(value:CastingGeometrySolid,
-    id:String): {width: Float, depth: Float, height: Float} return switch value {
-    case Cut(solid):
-      CastingSolid.CastingSolidCodec.box(solid, id);
-    case Prism(_, _):
-      throw "Unsupported non-box solid: " + id;
-    case Insert(body):
-      InsertSpec.InsertBodyCodec.box(body, id);
-  };
+      id:String):{width:Float, depth:Float, height:Float} return switch value {
+        case Cut(solid):
+          CastingSolid.CastingSolidCodec.box(solid, id);
+        case Prism(_, _):
+          throw "Unsupported non-box solid: " + id;
+        case Insert(body):
+          InsertSpec.InsertBodyCodec.box(body, id);
+      };
   public static function height(value:CastingGeometrySolid):Float return switch value {
     case Cut(solid):
       CastingSolid.CastingSolidCodec.height(solid);
@@ -143,7 +143,7 @@ typedef CastingGeometry = {
 
 typedef CastingDraft = {
   var degrees:Float;
-  var axis: {x: Float, y: Float, z: Float};
+  var axis:{x:Float, y:Float, z:Float};
 }
 
 /** Design cut plus declared openings; derive the finished cavity through CastingCavities. */

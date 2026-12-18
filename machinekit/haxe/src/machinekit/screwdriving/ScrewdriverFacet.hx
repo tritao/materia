@@ -17,18 +17,16 @@ class ScrewdriverFacet implements ComponentFacet {
   public final spindleJoint:String;
   public final strokeEncoder:String;
 
-  public function new(
-    tcpConnector:String,
-    controlPort:String,
-    maxTorque:Float,
-    maxSpeed:Float,
-    strokeMm:Float,
-    springRate:Float,
-    bit:ScrewdriverBit,
-    feedJoint:String,
-    spindleJoint:String,
-    strokeEncoder:String
-  ) {
+  public function new(tcpConnector:String,
+      controlPort:String,
+      maxTorque:Float,
+      maxSpeed:Float,
+      strokeMm:Float,
+      springRate:Float,
+      bit:ScrewdriverBit,
+      feedJoint:String,
+      spindleJoint:String,
+      strokeEncoder:String) {
     this.tcpConnector = tcpConnector;
     this.controlPort = controlPort;
     this.bit = bit;

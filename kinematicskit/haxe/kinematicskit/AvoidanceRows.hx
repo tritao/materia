@@ -32,13 +32,11 @@ class AvoidanceRows {
   public function count():Int return pairs.length;
 
   /** Rows for the pairs within their influence distance, at the evaluated `snapshot`. */
-  public static function build(
-    layout:JacobianLayout,
-    snapshot:KinematicSnapshot,
-    pairs:Array<AvoidancePair>,
-    xi:Float,
-    dt:Float
-  ):AvoidanceRows {
+  public static function build(layout:JacobianLayout,
+      snapshot:KinematicSnapshot,
+      pairs:Array<AvoidancePair>,
+      xi:Float,
+      dt:Float):AvoidanceRows {
     if (!(xi > 0)
       || !Math.isFinite(xi) || !(dt > 0) || !Math.isFinite(dt)) throw "Avoidance rows need a speed xi > 0 and dt > 0";
     var w = layout.width;

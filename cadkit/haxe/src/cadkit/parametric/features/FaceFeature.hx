@@ -58,8 +58,8 @@ class FaceFeature extends Feature {
 
     var resolution = TopologyResolver.resolve(sourceShape, fingerprint, CadKit.ShapeKind.Face);
     if (resolution.state == ReferenceState.Ambiguous) throw new ParametricError("face profile remap is ambiguous");
-    if (resolution.state != ReferenceState
-      .Resolved) throw new ParametricError("face profile could not be remapped with sufficient confidence");
+    if (resolution.state != ReferenceState.Resolved)
+      throw new ParametricError("face profile could not be remapped with sufficient confidence");
     return sourceShape.subshape(CadKit.ShapeKind.Face, resolution.index);
   }
 }

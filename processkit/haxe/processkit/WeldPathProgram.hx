@@ -36,20 +36,17 @@ class WeldPathProgram {
   final coveredPrefix:Float;
   public final ignitionOp:Int;
 
-  public function new(
-    problem:WeldPathProblem,
-    curves:Array<JointPathSamples>,
-    channels:WelderChannels,
-    ?interruptedAt:Float
-  ) {
+  public function new(problem:WeldPathProblem,
+      curves:Array<JointPathSamples>,
+      channels:WelderChannels,
+      ?interruptedAt:Float) {
     if (problem == null || curves == null || curves.length != problem.sections.length
       || channels == null) throw "Weld execution requires aligned globally selected sections and channels";
     var recovering = interruptedAt != null;
     if (!recovering && problem.startDistance != 0) throw "A sliced weld requires explicit recovery engagement";
-    if (recovering && (!Math.isFinite(cast interruptedAt) || cast(interruptedAt, Float) < problem.startDistance || cast(
-      interruptedAt,
-      Float
-    ) >= problem.fullSeamLength)) throw "Weld recovery interruption lies outside the remaining seam";
+    if (recovering && (!Math.isFinite(cast interruptedAt) || cast(interruptedAt, Float) < problem.startDistance
+      || cast(interruptedAt,
+      Float) >= problem.fullSeamLength)) throw "Weld recovery interruption lies outside the remaining seam";
     coveredPrefix = recovering ? cast(interruptedAt, Float) - problem.startDistance : 0.0;
     this.problem = problem;
     this.channels = {arc: channels.arc, wireSpeed: channels.wireSpeed, voltage: channels.voltage};
@@ -57,8 +54,7 @@ class WeldPathProgram {
       var copy = new JointPathSamples(curve.s, curve.q, curve.qPrime, curve.qDoublePrime, curve.qDoublePrimeBefore);
       copy.clearanceProof = curve.clearanceProof;
       copy;
-    }
-    ];
+    }];
     var parameters = problem.plan.parameters;
     phases = problem.phases.copy();
     quantity = parameters.wireSpeed / parameters.travelSpeed;
@@ -81,17 +77,13 @@ class WeldPathProgram {
     for (i in 0...problem.sections.length) {
       var phase = phases[i], path = problem.sections[i];
       if (phase == Weld && !engaged) {
-        ops.push(MotionOp.SetOutput(
-          channels.wireSpeed,
-          EventValue.Analog(recovering ? processkit.tool.WeldArcModel.MIN_WIRE_SPEED : parameters.wireSpeed)
-        ));
+        ops.push(MotionOp.SetOutput(channels.wireSpeed,
+          EventValue.Analog(recovering ? processkit.tool.WeldArcModel.MIN_WIRE_SPEED : parameters.wireSpeed)));
         ops.push(MotionOp.SetOutput(channels.arc, EventValue.Digital(true)));
         ignition = ops.length;
-        ops.push(MotionOp.WaitInput(
-          WeldingPlanRunner.ARC_ESTABLISHED,
+        ops.push(MotionOp.WaitInput(WeldingPlanRunner.ARC_ESTABLISHED,
           InputPredicate.Equals(EventValue.Digital(true)),
-          WeldingPlanRunner.IGNITION_TIMEOUT
-        ));
+          WeldingPlanRunner.IGNITION_TIMEOUT));
         if (!recovering && parameters.startDwell > 0) ops.push(MotionOp.Dwell(parameters.startDwell));
         engaged = true;
       }
@@ -102,10 +94,9 @@ class WeldPathProgram {
       sectionOps.push(ops.length);
       if (phase == Weld) finalWeld = ops.length;
       var events = phase == Burnback ? [new PathEvent(path.length(), channels.arc, EventValue.Digital(false))] : [];
-      var feed = phase == Weld ? parameters.travelSpeed : phase == Burnback ? Math.max(
-        WeldPathPlanner.LIFT / parameters.burnback,
-        0.01
-      ) : path.primitives[0].speedLimit();
+      var feed = phase == Weld ? parameters.travelSpeed : phase == Burnback
+        ? Math.max(WeldPathPlanner.LIFT / parameters.burnback,
+        0.01) : path.primitives[0].speedLimit();
       ops.push(MotionOp.FollowPath(path, path.frameId, feed, events));
     }
     ignitionOp = ignition;
@@ -115,11 +106,9 @@ class WeldPathProgram {
 
   /** Pure progress mapping; barriers use the adopted compilation's block
    * metadata. Air/lift travel never counts toward deposited seam distance. */
-  public function progress(
-    compiled:CompiledProgram,
-    current:motionkit.robot.ManipulatorProgress,
-    completed:Bool = false
-  ):WeldPathProgress {
+  public function progress(compiled:CompiledProgram,
+      current:motionkit.robot.ManipulatorProgress,
+      completed:Bool = false):WeldPathProgress {
     if (compiled == null || current == null) throw "Weld progress requires its compilation and motion cursor";
     var end = problem.fullSeamLength, start = problem.startDistance;
     if (completed) return new WeldPathProgress(Complete, end);
@@ -149,10 +138,9 @@ class WeldPathProgram {
         }
         new WeldPathProgress(welded ? FillingCrater : Pooling, welded ? end : start);
     };
-    if (current.op >= ignitionOp && current.op < firstWeldOp()) return new WeldPathProgress(
-      current.op == ignitionOp ? WaitingForArc : Pooling,
-      start
-    );
+    if (current.op >= ignitionOp
+      && current.op < firstWeldOp()) return new WeldPathProgress(current.op == ignitionOp ? WaitingForArc : Pooling,
+      start);
     if (current.op > lastWeldOp) return new WeldPathProgress(FillingCrater, end);
     return new WeldPathProgress(Approaching, start);
   }
@@ -163,16 +151,13 @@ class WeldPathProgram {
 
   /** One compiler pass, including generated entry, drive/task/clearance checks
    * and rates derived from the final timed deposition sections. */
-  public function compile(
-    compiler:ProgramCompiler,
-    group:KinematicGroup,
-    start:Array<Float>,
-    planId:Int64,
-    ?clearance:ClearanceWorld,
-    ?configuration:motionkit.kinematics.SixAxisConfiguration
-  ):CompiledProgram {
-    var checking = new StructuredJointPathPlanner(
-      group,
+  public function compile(compiler:ProgramCompiler,
+      group:KinematicGroup,
+      start:Array<Float>,
+      planId:Int64,
+      ?clearance:ClearanceWorld,
+      ?configuration:motionkit.kinematics.SixAxisConfiguration):CompiledProgram {
+    var checking = new StructuredJointPathPlanner(group,
       null,
       null,
       clearance,
@@ -184,38 +169,35 @@ class WeldPathProgram {
       0,
       null,
       problem.contact,
-      problem.contactNeighborhood
-    );
+      problem.contactNeighborhood);
     var selected = new SelectedJointPathPlanner(compiler.solver, checking, problem.sections, curves);
     var execution = compiler.withJointPathPlanner(selected), quantity = this.quantity;
     var sectionOps = this.sectionOps.copy(), phases = this.phases.copy(), channel = channels.wireSpeed;
     // Cartesian corner paths retain drive-limited timing; redundant serial
     // paths must already sustain the process feed after drive-aware refinement.
     var fixedProcessFeed = !Std.isOfType(motionkit.robot.BranchIk.of(group), motionkit.robot.CartesianAnalyticIk);
-    execution.requireFeasiblePath = op -> {var section = sectionOps.indexOf(op);
-    return fixedProcessFeed && section >= 0 && phases[section] == Weld;
+    execution.requireFeasiblePath = op -> {
+      var section = sectionOps.indexOf(op);
+      return fixedProcessFeed && section >= 0 && phases[section] == Weld;
     };
     var lastOp = lastWeldOp, endRate = this.endRate;
     var overlap = this.coveredPrefix, seamOffsets = this.seamOffsets.copy();
-    execution.pathEventSchedule = (op, offset, last, distances, times, events) -> {var section = sectionOps.indexOf(op);
-    return section < 0 || phases[section] != Weld ? events : ProcessRateSchedule.timedSection(
-      channel,
-      quantity,
-      distances,
-      times,
-      events,
-      op == lastOp && last,
-      endRate,
-      Math.max(0.0, Math.min(lengths[section], overlap - seamOffsets[section])),
-      processkit.tool.WeldArcModel.MIN_WIRE_SPEED
-    );
+    execution.pathEventSchedule = (op, offset, last, distances, times, events) -> {
+      var section = sectionOps.indexOf(op);
+      return section < 0 || phases[section] != Weld ? events : ProcessRateSchedule.timedSection(channel,
+        quantity,
+        distances,
+        times,
+        events,
+        op == lastOp && last,
+        endRate,
+        Math.max(0.0, Math.min(lengths[section], overlap - seamOffsets[section])),
+        processkit.tool.WeldArcModel.MIN_WIRE_SPEED);
     };
     var began = Sys.time();
-    var compiled = execution.compile(
-      configuration == null ? program : new MotionProgram(program.ops, configuration),
+    var compiled = execution.compile(configuration == null ? program : new MotionProgram(program.ops, configuration),
       start,
-      planId
-    );
+      planId);
     if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") {
       var rows:Array<Dynamic> = [];
       for (block in compiled.blocks) for (i in 0...block.plans.length) {
@@ -223,8 +205,8 @@ class WeldPathProgram {
         rows.push({
           op: block.opIndices[i],
           phase: section < 0 ? "entry/dwell" : Std.string(phases[section]),
-          lengthMetres : block.pathLengths[i],
-          durationSeconds : block.plans[i].durationSeconds
+          lengthMetres: block.pathLengths[i],
+          durationSeconds: block.plans[i].durationSeconds
         });
       }
       Sys.println("PROCESS_PATH_WELD_CLOCK " + haxe.Json.stringify({

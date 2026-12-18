@@ -19,7 +19,7 @@ class TorsoClearanceTests {
   }
 
   /** The shallowest the belly front came while reaching, and the deepest lean, over a whole job. */
-  static function measure(restingOn:Bool): {clearance: Float, lean: Float} {
+  static function measure(restingOn:Bool):{clearance:Float, lean:Float} {
     var scenario = RackScenario.build(restingOn);
     var body = scenario.worker.body;
     var clearance = Math.POSITIVE_INFINITY, lean = 0.0, ticks = 0;
@@ -45,8 +45,7 @@ class TorsoClearanceTests {
   public static function run():Void {
     var without = measure(false);
     var planned = measure(true);
-    Sys
-      .println('belly clearance: ${Math.round(planned.clearance * 1000) / 1000} m with the surface known (lean ${Math.round(planned.lean * 100) / 100} rad), ${Math.round(without.clearance * 1000) / 1000} m without');
+    Sys.println('belly clearance: ${Math.round(planned.clearance * 1000) / 1000} m with the surface known (lean ${Math.round(planned.lean * 100) / 100} rad), ${Math.round(without.clearance * 1000) / 1000} m without');
     if (planned.clearance
       < JobGate.CLEARANCE) throw 'The belly front stood ${-planned.clearance} m inside the surface it reached over';
     if (planned.lean < 0.03) throw "The worker did not lean to make up the reach";

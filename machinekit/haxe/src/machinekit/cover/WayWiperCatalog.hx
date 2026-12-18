@@ -35,22 +35,26 @@ class WayWiperCatalog {
   public static function rows():Array<WayWiperRow> {
     if (cached == null) cached = [
       {
-        id: "WIPER-HG15-SCRAPER", kind: MetalScraper, description: "Metal scraper plate with felt wiper for an HG15 carriage, one per block end",
+        id: "WIPER-HG15-SCRAPER", kind: MetalScraper,
+        description: "Metal scraper plate with felt wiper for an HG15 carriage, one per block end",
         profile: "HGH15CA", added: 2.5,
         basis: "HIWIN HG accessory family (end seal, double seal, metal scraper); added length assumed, check against the HIWIN catalogue before buying"
       },
       {
-        id: "WIPER-HG25-SCRAPER", kind: MetalScraper, description: "Metal scraper plate with felt wiper for an HG25 carriage, one per block end",
+        id: "WIPER-HG25-SCRAPER", kind: MetalScraper,
+        description: "Metal scraper plate with felt wiper for an HG25 carriage, one per block end",
         profile: "HGH25CA", added: 3.0,
         basis: "HIWIN HG accessory family (end seal, double seal, metal scraper); added length assumed, check against the HIWIN catalogue before buying"
       },
       {
-        id: "WIPER-HG25-DOUBLE-SEAL", kind: EndSeal, description: "Double-lip end seal for an HG25 carriage, one per block end",
+        id: "WIPER-HG25-DOUBLE-SEAL", kind: EndSeal,
+        description: "Double-lip end seal for an HG25 carriage, one per block end",
         profile: "HGH25CA", added: 3.5,
         basis: "HIWIN HG accessory family (double seal DD); added length assumed, check against the HIWIN catalogue before buying"
       },
       {
-        id: "WIPER-HG15-DOUBLE-SEAL", kind: EndSeal, description: "Double-lip end seal for an HG15 carriage, one per block end",
+        id: "WIPER-HG15-DOUBLE-SEAL", kind: EndSeal,
+        description: "Double-lip end seal for an HG15 carriage, one per block end",
         profile: "HGH15CA", added: 3.0,
         basis: "HIWIN HG accessory family (double seal DD); added length assumed, check against the HIWIN catalogue before buying"
       }
@@ -72,7 +76,10 @@ class WayWiperCatalog {
       partNumber: row.id, description: row.description, quantity: ends, material: null,
       fingerprint: BomRevision.fingerprint('way-wiper|${row.id}|${row.profile}', 1),
       procurement: Buy(null, null, null), maturity: "Assumed",
-      requirements: [ProcurementCodec.choice("profile", row.profile), ProcurementCodec.choice("kind", Std.string(row.kind))]
+      requirements: [
+        ProcurementCodec.choice("profile", row.profile),
+        ProcurementCodec.choice("kind", Std.string(row.kind))
+      ]
     };
   }
 }

@@ -39,9 +39,11 @@ class HolesFeature extends Feature {
   }
 
   public static function validate(hole:HoleSpec):Void {
-    if (!(hole.diameter > 0) || !(hole.depth > 0)) throw new ParametricError('hole ${hole.name ?? "?"} needs a positive diameter and depth');
+    if (!(hole.diameter > 0)
+      || !(hole.depth > 0)) throw new ParametricError('hole ${hole.name ?? "?"} needs a positive diameter and depth');
     var recess = hole.recess;
-    if (recess != null && (hole.through != true || !(recess.diameter > hole.diameter) || !(recess.depth > 0) || recess.depth >= hole.depth))
+    if (recess != null && (hole.through != true || !(recess.diameter > hole.diameter) || !(recess.depth > 0)
+      || recess.depth >= hole.depth))
       throw new ParametricError('hole ${hole.name ?? "?"}: a recess needs a through hole and a wider, shallower counterbore');
   }
 
@@ -57,7 +59,13 @@ class HolesFeature extends Feature {
     var exit = hole.through == true ? hole.depth + LEAD : hole.depth;
     var result:Array<HoleCut> = [{name: hole.name, diameter: hole.diameter, from: -LEAD, to: exit, recess: false}];
     var recess = hole.recess;
-    if (recess != null) result.push({name: recess.name, diameter: recess.diameter, from: hole.depth - recess.depth, to: exit, recess: true});
+    if (recess != null) result.push({
+      name: recess.name,
+      diameter: recess.diameter,
+      from: hole.depth - recess.depth,
+      to: exit,
+      recess: true
+    });
     return result;
   }
 
@@ -88,7 +96,8 @@ class HolesFeature extends Feature {
     return spec;
   }
 
-  static function tool(pose:materia.assembly.AssemblyRecord.AssemblyFrame, x:Float, y:Float, cut:HoleCut, name:String):Part {
+  static function tool(pose:materia.assembly.AssemblyRecord.AssemblyFrame, x:Float, y:Float, cut:HoleCut,
+      name:String):Part {
     var cylinder = Part.cylinderSpan(cut.diameter / 2, cut.from, cut.to, x, y);
     var named = cylinder.named(name);
     cylinder.close();
@@ -116,10 +125,11 @@ class HolesFeature extends Feature {
         var spec = threadOf(hole), thread = HoleKinds.thread(hole.kind);
         if (spec == null || thread == null) continue;
         var face = name + ":cyl.side";
-        var threaded = try cadkit.threads.Threads.attach(shape, face, spec, AxisMinimum, thread.length) catch (error:Dynamic) {
-          shape.close();
-          throw error;
-        }
+        var threaded = try cadkit.threads.Threads.attach(shape, face, spec, AxisMinimum,
+          thread.length) catch (error:Dynamic) {
+            shape.close();
+            throw error;
+          }
         shape.close();
         shape = threaded;
         var needed = thread.engagement;

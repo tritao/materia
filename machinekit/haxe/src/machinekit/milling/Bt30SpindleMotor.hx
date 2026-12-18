@@ -12,31 +12,27 @@ import machinekit.motion.ServoMotor;
 class Bt30SpindleMotor extends ServoMotor {
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.milling.bt30-spindle-motor-study",
+    return recipe.get(() -> new ComponentType("machinekit.milling.bt30-spindle-motor-study",
       [],
-      v -> new Bt30SpindleMotor()
-    ).numbered(_ -> "BT30-MOTOR-ASSUMED-2200W-8000RPM"));
+      v -> new Bt30SpindleMotor()).numbered(_ -> "BT30-MOTOR-ASSUMED-2200W-8000RPM"));
   }
   public function new() {
     var speed = 8000 * 2 * Math.PI / 60, torque = 2200 / speed;
-    super(
-      {
-        designation: "ASSUMED-BT30-MOTOR-2200W",
-        ratedTorque: torque,
-        peakTorque: 2 * torque,
-        ratedSpeed: speed,
-        maxSpeed: speed,
-        rotorInertia: 0.002,
-        encoderCounts: 4096,
-        bodyDiameter: 90,
-        bodyLength: 160,
-        shaftDiameter: 20,
-        shaftLength: 30,
-        electrical: ServoMotor.acWinding(torque, speed)
-      },
-      Assumed
-    );
+    super({
+      designation: "ASSUMED-BT30-MOTOR-2200W",
+      ratedTorque: torque,
+      peakTorque: 2 * torque,
+      ratedSpeed: speed,
+      maxSpeed: speed,
+      rotorInertia: 0.002,
+      encoderCounts: 4096,
+      bodyDiameter: 90,
+      bodyLength: 160,
+      shaftDiameter: 20,
+      shaftLength: 30,
+      electrical: ServoMotor.acWinding(torque, speed)
+    },
+      Assumed);
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setToken("material", materialSpec());
@@ -76,7 +72,9 @@ class Bt30SpindleMotor extends ServoMotor {
     var boss = b.label(b.cylinderAlong(origin, axis, pilot, 0, flange.pilotHeight), "Pilot");
     var motor = b.label(b.unionAll([body, plate, boss]), "Motor");
     if (detail == Envelope) return motor;
-    var tools:Array<Feature> = [b.cylinderAlong(origin, axis, rating.shaftDiameter / 2 + 0.5, -1, flange.pilotHeight + 1)], labels = ["shaft bore"];
+    var tools:Array<Feature> = [b.cylinderAlong(origin, axis, rating.shaftDiameter / 2 + 0.5, -1,
+      flange.pilotHeight + 1)],
+      labels = ["shaft bore"];
     for (h in flange.holes) {
       tools.push(b.cylinderAlong(new Vector(h.x, h.y, 0), axis, flange.holeDiameter / 2, -t - 1, 1));
       labels.push("flange hole " + (h.y < 0 ? "front " : "back ") + (h.x < 0 ? "left" : "right"));

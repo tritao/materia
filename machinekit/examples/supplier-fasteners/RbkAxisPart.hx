@@ -17,11 +17,9 @@ class RbkAxisPart extends MachineComponent {
   public function new(kind:String = "base", revision:String = "v2-tapped") {
     if (kinds().indexOf(kind) < 0) throw "Unknown axis fabrication part";
     if (revision != "v1-clearance" && revision != "v2-tapped") throw "Unknown fabrication revision";
-    super(
-      "RBK-SFU1605-STUDY-" + kind + (revision == "v1-clearance" ? "" : "-v2-tapped"),
+    super("RBK-SFU1605-STUDY-" + kind + (revision == "v1-clearance" ? "" : "-v2-tapped"),
       "Worked axis " + kind,
-      "aluminium 6061"
-    );
+      "aluminium 6061");
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     this.kind = kind;
     this.revision = revision;
@@ -48,42 +46,55 @@ class RbkAxisPart extends MachineComponent {
     }
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     function box(w:Float, h:Float, l:Float, x:Float, y:Float, z:Float, label:String):cadkit.parametric.Feature
       return b.label(b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, z + l), label);
     var tappedRevision = revision == "v2-tapped";
-    var body:cadkit.parametric.Feature = null, tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [], holes:Array<cadkit.parametric.HoleSpec> = [];
+    var body:cadkit.parametric.Feature = null,
+      tools:Array<cadkit.parametric.Feature> = [],
+      labels:Array<String> = [],
+      holes:Array<cadkit.parametric.HoleSpec> = [];
     function bore(radius:Float, y0:Float, y1:Float, x:Float, z:Float, label:String):Void {
       tools.push(b.cylinderAlong(new cadkit.modeling.Vector(x, 0, z), cadkit.modeling.Vector.Y(), radius, y0, y1));
       labels.push(label);
     }
     function tapped(size:String, depth:Float, x:Float, y:Float, z:Float, alongY:Bool = true):Void
-      holes.push(machinekit.component.MountingHoles.tappedAt('tap${holes.length + 1}', size, depth, x, y, z, alongY ? cadkit.modeling.Vector.Y() : cadkit.modeling.Vector.Z()));
+      holes.push(machinekit.component.MountingHoles.tappedAt('tap${holes.length + 1}', size, depth, x, y, z,
+        alongY ? cadkit.modeling.Vector.Y() : cadkit.modeling.Vector.Z()));
     switch kind {
       case "base":
         body = box(200, 12, 442, 0, -6, 13, "Base");
-        for (z in [40.0, 70, 83]) for (x in [-23.0, 23]) if (tappedRevision) tapped("M6", 12, x, 0, z) else bore(3.35, -12.1, 0.1, x, z, 'Bearing bolt ${labels.length + 1}');
-        for (x in [-23.0, 23]) if (tappedRevision) tapped("M6", 12, x, 0, 433.5) else bore(3.15, -12.1, 0.1, x, 433.5, 'Floating bolt ${labels.length + 1}');
+        for (z in [40.0, 70, 83]) for (x in [-23.0, 23]) if (tappedRevision) tapped("M6", 12, x, 0, z) else bore(3.35,
+          -12.1, 0.1, x, z, 'Bearing bolt ${labels.length + 1}');
+        for (x in [-23.0, 23]) if (tappedRevision) tapped("M6", 12, x, 0, 433.5) else bore(3.15, -12.1, 0.1, x, 433.5,
+          'Floating bolt ${labels.length + 1}');
         var outer = 67 + (tappedRevision ? RISER_BOLT_OFFSET : 16);
-        for (x in [-outer, outer]) for (z in [110.0, 390]) if (tappedRevision) tapped("M6", 12, x, 0, z) else bore(3.3, -12.1, 0.1, x, z, 'Riser bolt ${labels.length + 1}');
+        for (x in [-outer, outer]) for (z in [110.0, 390]) if (tappedRevision) tapped("M6", 12, x, 0, z) else bore(3.3,
+          -12.1, 0.1, x, z, 'Riser bolt ${labels.length + 1}');
       case "riserLeft", "riserRight":
         body = box(44, 37, 300, 0, 18.5, 0, "Riser");
         var offset = tappedRevision ? RISER_BOLT_OFFSET : 16.0;
         var x = kind == "riserLeft" ? -offset : offset;
         for (k => z in [10.0, 290]) {
           bore(3.3, -0.1, 37.1, x, z, 'Riser bolt ${k + 1}');
-          if (tappedRevision) bore(SocketHeadCapScrew.catalog().get("M6").counterboreDiameter / 2, riserBoltSeat(), 37.1, x, z, 'Riser counterbore ${k + 1}');
+          if (tappedRevision) bore(SocketHeadCapScrew.catalog().get("M6").counterboreDiameter / 2, riserBoltSeat(),
+            37.1, x, z, 'Riser counterbore ${k + 1}');
         }
-        for (z in [20.0, 80, 140, 200, 260]) if (tappedRevision) tapped("M4", 12, 0, 37, z) else bore(1.65, 25, 37.1, 0, z, 'Rail hole ${labels.length + 1}');
+        for (z in [20.0, 80, 140, 200, 260]) if (tappedRevision) tapped("M4", 12, 0, 37, z) else bore(1.65, 25, 37.1, 0,
+          z, 'Rail hole ${labels.length + 1}');
       case "nutBracket":
-        body = b.label(b.unionAll([box(84, 64, 10, 0, 33, 10, "Plate"), box(84, 10, 40, 0, 60, -20, "Flange")]), "Bracket");
+        body = b.label(b.unionAll([box(84, 64, 10, 0, 33, 10, "Plate"), box(84, 10, 40, 0, 60, -20, "Flange")]),
+          "Bracket");
         tools.push(b.cylinderZ(14.1, 9.9, 20.1, 0, 25));
         labels.push("Nut seat");
-        for (p in new SfuNut("SFU1605", BallScrew.RACE_ROOT_DIAMETER).boltPattern()) if (tappedRevision) tapped("M5", 10, p.x, 25 + p.y, 20, false) else {
+        for (p in new SfuNut("SFU1605", BallScrew.RACE_ROOT_DIAMETER).boltPattern()) if (tappedRevision) tapped("M5",
+          10, p.x, 25 + p.y, 20, false) else {
           tools.push(b.cylinderZ(2.75, 9.9, 20.1, p.x, 25 + p.y));
           labels.push('Nut bolt ${labels.length}');
         }
-        for (x in [-30.0, 30]) for (z in [-10.0, 10]) if (tappedRevision) tapped("M6", 10, x, 65, z) else bore(3.3, 54.9, 65.1, x, z, 'Flange bolt ${labels.length + 1}');
+        for (x in [-30.0, 30]) for (z in [-10.0, 10]) if (tappedRevision) tapped("M6", 10, x, 65, z) else bore(3.3,
+          54.9, 65.1, x, z, 'Flange bolt ${labels.length + 1}');
       case "carriage":
         body = box(180, 10, 80, 0, 5, -40, "Carriage");
         for (x in [-30.0, 30]) for (z in [-10.0, 10]) bore(3.3, -0.1, 10.1, x, z, 'Bracket bolt ${labels.length + 1}');
@@ -98,20 +109,15 @@ class RbkAxisPart extends MachineComponent {
     return holes.length == 0 ? result : b.label(b.holes(result, holes), "Tapped holes");
   }
   public static function recipeType():ComponentType {
-    if (recipe == null) recipe = new ComponentType(
-      "example.rbk-axis.fabricated-part",
+    if (recipe == null) recipe = new ComponentType("example.rbk-axis.fabricated-part",
       [P.choice("kind", kinds(), "base"), P.choice("revision", ["v1-clearance", "v2-tapped"], "v1-clearance")],
       v -> new RbkAxisPart(v.token("kind"), v.token("revision")),
-      true
-    );
+      true);
     return recipe;
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("kind", kind).setToken(
-    "revision",
-    revision
-  ).setToken(
-    "material",
-    materialSpec()
-  );
+  override public function values():ComponentValues return new ComponentValues().setToken("kind",
+    kind).setToken("revision",
+    revision).setToken("material",
+    materialSpec());
 }

@@ -71,17 +71,15 @@ class EaikChain {
     var r = zero.rotation.toRotationMatrix();
     for (i in 0...9) descriptor.set_terminal_rotation(i, r[i]);
     var made = MotionKitNative.mk_eaik_create(descriptor);
-    if (made.status != TrajectoryCoreConstants
-      .MK_OK) throw 'EAIK has no supported decomposition for this compiled 6R chain (${made.status})';
+    if (made.status != TrajectoryCoreConstants.MK_OK)
+      throw 'EAIK has no supported decomposition for this compiled 6R chain (${made.status})';
     owner = made.out_solver;
   }
   public function localTarget(target:Pose3, seed:Array<Float>):mk_analytic_pose {
     if (seed == null
       || seed.length != group.group.count() || target == null) throw "EAIK target requires a complete lattice cell";
-    var requested = new Transform3(
-      new Vec3(target.x, target.y, target.z),
-      new Quat(target.qx, target.qy, target.qz, target.qw)
-    );
+    var requested = new Transform3(new Vec3(target.x, target.y, target.z),
+      new Quat(target.qx, target.qy, target.qz, target.qw));
     var local = group.linkPoses(seed, [armRoot])[0].inverse().compose(requested).compose(chain.flangeTTcp.inverse());
     var record = new mk_analytic_pose();
     record.set_struct_size(mk_analytic_pose.byteSize());

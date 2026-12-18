@@ -9,8 +9,7 @@ class PendantOutput {
   public var lease:Int = 0;
   public var text:Array<Int> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   public var reserved:Int = 0;
-  public function new() {
-  }
+  public function new() {}
 
   /** Constraints declared in the schema; checked on encode and decode. */
   public function check():Void {

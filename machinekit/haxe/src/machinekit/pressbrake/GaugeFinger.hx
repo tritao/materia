@@ -37,19 +37,20 @@ class GaugeFinger extends MachineComponent {
   }
 
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return b.label(b.boxBetween(-WIDTH_MM / 2, WIDTH_MM / 2, 0, DEPTH_MM, -DATUM_HEIGHT_MM, HEIGHT_MM - DATUM_HEIGHT_MM), "Finger");
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    return b.label(b.boxBetween(-WIDTH_MM / 2, WIDTH_MM / 2, 0, DEPTH_MM, -DATUM_HEIGHT_MM,
+      HEIGHT_MM - DATUM_HEIGHT_MM), "Finger");
   }
 
-  override public function simulationContact():Null<SceneContactSurface>
-  // Zero selects backend defaults; one explicitly disables tangential friction.
-  return {
-    friction: [0, 0, 0],
-    frictionDimensions: 1,
-    contactTimeConstant: stopResponse().timeConstantSec,
-    contactDampingRatio: 1,
-    filter: SceneContactFilter.PairsAndEnvironment
-  };
+  override public function simulationContact():Null<SceneContactSurface> // Zero selects backend defaults; one explicitly disables tangential friction.
+    return {
+      friction: [0, 0, 0],
+      frictionDimensions: 1,
+      contactTimeConstant: stopResponse().timeConstantSec,
+      contactDampingRatio: 1,
+      filter: SceneContactFilter.PairsAndEnvironment
+    };
 
   /** Assumed elastic contact absorbs the complete gravity-drop energy within the declared compression. */
   public static function stopResponse():materia.assembly.AssemblyJointStop {

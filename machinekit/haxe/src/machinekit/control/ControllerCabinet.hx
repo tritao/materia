@@ -15,11 +15,9 @@ class ControllerCabinet extends MachineComponent {
   function new(kind:String, axes:Int, inputs:Int, outputs:Int, valves:Int) {
     if (axes < 0 || axes > 16 || inputs < 0 || inputs > 64
       || outputs < 0 || outputs > 64 || valves < 0 || valves > 32) throw "Controller I/O counts are out of range";
-    super(
-      "CONTROLLER-" + kind.toUpperCase() + '-$axes-$inputs-$outputs-$valves',
+    super("CONTROLLER-" + kind.toUpperCase() + '-$axes-$inputs-$outputs-$valves',
       '$kind controller cabinet',
-      "device housing"
-    );
+      "device housing");
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.kind = kind;
     this.axes = axes;
@@ -57,7 +55,12 @@ class ControllerCabinet extends MachineComponent {
   override function effectiveDensity():Null<Float> return machinekit.component.EffectiveDensities.ControlCabinet;
 
   /** A door with its seam and handle, and louvred sides (`DeviceHousing.enclosure`). */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 180, 180, 280) : machinekit.power.DeviceHousing.enclosure(b, 180, 180, 280, {door: true, louvres: true});
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 180, 180,
+      280) : machinekit.power.DeviceHousing.enclosure(b, 180, 180, 280, {
+        door: true,
+        louvres: true
+      });
   }
 }

@@ -21,11 +21,10 @@ private class RouterFrameMassView extends MachineAssembly {
     this.source = source;
     this.excluded = excluded;
   }
-  override public function components():Array<MachineAssemblyComponent
-    > return [for (row in source.components()) if (excluded.indexOf(row.id) < 0) row];
+  override public function components():Array<MachineAssemblyComponent> return [for (row in source.components())
+    if (excluded.indexOf(row.id) < 0) row];
   override public function mateParents():Map<String, String> return source.mateParents();
-  override public function solvedPoses(?state:AssemblyState):Map<String,
-    AssemblyFrame> return source.solvedPoses(state);
+  override public function solvedPoses(?state:AssemblyState):Map<String, AssemblyFrame> return source.solvedPoses(state);
 }
 
 /** Geometry/material ownership for the local mount solve. No STEP/mesh packet is
@@ -77,7 +76,11 @@ class SheetRouterRackMountExport {
       "mainContactor",
       "safetyRelay",
       "emergencyStop"
-    ], parents = machine.mateParents(), floorIds:Array<String> = [], floorParts:Array<Dynamic> = [], floorMass = 0.0;
+    ],
+      parents = machine.mateParents(),
+      floorIds:Array<String> = [],
+      floorParts:Array<Dynamic> = [],
+      floorMass = 0.0;
     for (member in machine.components()) {
       var cursor:Null<String> = member.id, seen:Map<String, Bool> = [], independent = false;
       while (cursor != null && !seen.exists(cursor)) {
@@ -90,12 +93,12 @@ class SheetRouterRackMountExport {
       }
       if (!independent) continue;
       var mass = member.component.massProperties(),
-        pose = state.worldPose(member.id), c = mass.centreOfMass, centre = F.transformPoint(
-          pose,
+        pose = state.worldPose(member.id),
+        c = mass.centreOfMass,
+        centre = F.transformPoint(pose,
           c.x,
           c.y,
-          c.z
-        );
+          c.z);
       floorIds.push(member.id);
       floorMass += mass.mass;
       floorParts.push({
@@ -105,19 +108,18 @@ class SheetRouterRackMountExport {
         centreOfMassMm: centre,
         poseMm: pose,
         materialId: member.component.materialId,
-        centroidalInertiaKgMm2World: mass.inertia == null ? null : mass.inertia.rotated(
-          pose.qx,
+        centroidalInertiaKgMm2World: mass.inertia == null ? null : mass.inertia.rotated(pose.qx,
           pose.qy,
           pose.qz,
-          pose.qw
-        ),
-        inertiaSource : mass.inertia == null ? "not declared; excluded from frame model" : "component tensor",
-        representation : "independent-floor-mass",
-        massSource : Std.string(mass.source)
+          pose.qw),
+        inertiaSource: mass.inertia == null ? "not declared; excluded from frame model" : "component tensor",
+        representation: "independent-floor-mass",
+        massSource: Std.string(mass.source)
       });
     }
     var bodies = AssemblyFemExport.bodies(new RouterFrameMassView(machine,
-      floorIds), state, folder, _ -> false), inputs:Array<Dynamic> = [];
+      floorIds), state, folder, _ -> false),
+      inputs:Array<Dynamic> = [];
     for (binding in machine.cableChainBindings) {
       var rows = [for (row in bodies.parts) if (row.id == binding.member) row];
       if (rows.length != 1) throw "Missing chain mass owner";
@@ -135,16 +137,10 @@ class SheetRouterRackMountExport {
     for (member in machine.components()) {
       var part = member.component;
       if (!StringTools.startsWith(member.id,
-        "rackMount") && !StringTools.startsWith(member.id, "pinion") && !Std.isOfType(
-          part,
-          RectTubeMember
-        ) && !Std.isOfType(
-          part,
-          MountDrilledPlate
-        ) && !Std.isOfType(
-          part,
-          GearRackRun
-        )) continue;
+        "rackMount") && !StringTools.startsWith(member.id, "pinion") && !Std.isOfType(part,
+        RectTubeMember) && !Std.isOfType(part,
+        MountDrilledPlate) && !Std.isOfType(part,
+        GearRackRun)) continue;
       var row:Dynamic = {
         id: member.id,
         designation: part.designation,
@@ -155,64 +151,71 @@ class SheetRouterRackMountExport {
       };
       if (Std.isOfType(part, PinionPivotAnchor)) {
         var anchor:PinionPivotAnchor = cast part;
-        Reflect.setField(
-          row,
+        Reflect.setField(row,
           "pivotAnchor",
-          {hostZMm: anchor.hostZ, topMount: anchor.topMount, stockBoxBounds: anchor.stockRegions(), bores: anchor.bores}
-        );
+          {hostZMm: anchor.hostZ, topMount: anchor.topMount, stockBoxBounds: anchor.stockRegions(),
+          bores: anchor.bores});
       }
       if (Std.isOfType(part, LinearMountCleat)) {
         var cleat:LinearMountCleat = cast part;
-        Reflect.setField(
-          row,
+        Reflect.setField(row,
           "cleat",
           {
             stockBoxBounds: cleat.stockRegions(),
             cutBores: cleat.cutBores(),
             connectionEnvelopeN: {tangential: 1000, radial: 400, axial: 400},
             connection: cleat.connection(1000, 400, 400)
-          }
-        );
+          });
       }
       if (Std.isOfType(part, RadialPinionCarrier)) {
         var carrier:RadialPinionCarrier = cast part;
         Reflect.setField(row, "carrierMotorFlange", machinekit.motion.AxisMotor.of(carrier.motor).flange);
-        Reflect.setField(
-          row,
+        Reflect.setField(row,
           "carrierStock",
-          {stockBoxBounds: carrier.stockRegions(), bossRadiusMm: 14, boreRadiusMm: 7, thicknessMm: 15}
-        );
+          {stockBoxBounds: carrier.stockRegions(), bossRadiusMm: 14, boreRadiusMm: 7, thicknessMm: 15});
       }
       inputs.push(row);
     }
-    var result = {status: "local-model input; no SR5/SR6 acceptance", bedMm: machine.routerSpec.workY, poseMm: {
-      x: 0.0,
-      y: machine.routerSpec.workY / 2,
-      z: machine.routerSpec.travelZ
-    }, stockBoundsOrder: [
-      "x0",
-      "x1",
-      "y0",
-      "y1",
-      "z0",
-      "z1"
-    ], parts: bodies.parts, totalMassKg: bodies.totalMassKg + floorMass,
-      structuralBodyMassKg: bodies.totalMassKg, independentFloorMassKg: floorMass,
-      independentFloorParts: floorParts, materials: bodies.materials, mountInputs: inputs, moving: [for (axis in [
+    var result = {
+      status: "local-model input; no SR5/SR6 acceptance",
+      bedMm: machine.routerSpec.workY,
+      poseMm: {
+        x: 0.0,
+        y: machine.routerSpec.workY / 2,
+        z: machine.routerSpec.travelZ
+      },
+      stockBoundsOrder: [
+        "x0",
+        "x1",
+        "y0",
+        "y1",
+        "z0",
+        "z1"
+      ],
+      parts: bodies.parts,
+      totalMassKg: bodies.totalMassKg + floorMass,
+      structuralBodyMassKg: bodies.totalMassKg,
+      independentFloorMassKg: floorMass,
+      independentFloorParts: floorParts,
+      materials: bodies.materials,
+      mountInputs: inputs,
+      moving: [for (axis in [
         "x",
         "y",
         "z"
       ]) {
-      axis:axis, mass:SheetRouterSizing.moving(machine, axis)
-    }
-    ], joints:machine.definition().joints, assumptions:[
-      "Declared rack/motor masses retain their catalogue or assumed distribution basis",
-      "Moving cable-chain mass is the whole-chain upper bound; routed inertia is evaluated at the exported pose",
-      "Local solid sections, drilling, fastener grips and pivot geometry are inputs, not stiffness ratings",
-      "Independent floor services follow the frozen model's exclusion; their declared masses remain in a separate ledger and missing inertia is not fabricated",
-      "Preload/contact, bearing clearances, compound creep and actual material properties require explicit bounds",
-      "Replay existing J6 histories with nominal stop only; final executed reduced-stop SR5/SR6 campaign remains held"
-    ]};
+        axis: axis, mass: SheetRouterSizing.moving(machine, axis)
+      }],
+      joints: machine.definition().joints,
+      assumptions: [
+        "Declared rack/motor masses retain their catalogue or assumed distribution basis",
+        "Moving cable-chain mass is the whole-chain upper bound; routed inertia is evaluated at the exported pose",
+        "Local solid sections, drilling, fastener grips and pivot geometry are inputs, not stiffness ratings",
+        "Independent floor services follow the frozen model's exclusion; their declared masses remain in a separate ledger and missing inertia is not fabricated",
+        "Preload/contact, bearing clearances, compound creep and actual material properties require explicit bounds",
+        "Replay existing J6 histories with nominal stop only; final executed reduced-stop SR5/SR6 campaign remains held"
+      ]
+    };
     File.saveContent(folder + "/mount-input.json", haxe.Json.stringify(result, null, "  ") + "\n");
     Sys.println('Built rack mount inputs ' + machine.routerSpec.workY
       + ': ' + bodies.totalMassKg + ' kg carried-body ledger; ' + floorMass + ' kg independent floor equipment');

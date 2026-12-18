@@ -27,7 +27,8 @@ class MachinedPackageExport {
     return Math.round(v * f) / f;
   }
 
-  static function cylinderAlong(position:Array<Float>, direction:Array<Float>, radius:Float, from:Float, to:Float):Part {
+  static function cylinderAlong(position:Array<Float>, direction:Array<Float>, radius:Float, from:Float,
+      to:Float):Part {
     var cylinder = Part.cylinderSpan(radius, from, to);
     var d = new Vector(direction[0], direction[1], direction[2]);
     var up = Math.abs(direction[2]) < 0.9 ? new Vector(0, 0, 1) : new Vector(1, 0, 0);
@@ -48,10 +49,15 @@ class MachinedPackageExport {
       lo[i] = Math.min(lo[i], v);
       hi[i] = Math.max(hi[i], v);
     }
-    var raw = Part.box(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), middle = raw.translated(new Vector((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]));
+    var raw = Part.box(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]),
+      middle = raw.translated(new Vector((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]));
     raw.close();
     var parts = [middle];
-    for (s in [-1.0, 1.0]) parts.push(cylinderAlong([p[0] + s * half * a[0], p[1] + s * half * a[1], p[2] + s * half * a[2]], d, radius, from, to));
+    for (s in [-1.0, 1.0]) parts.push(cylinderAlong([
+      p[0] + s * half * a[0],
+      p[1] + s * half * a[1],
+      p[2] + s * half * a[2]
+    ], d, radius, from, to));
     var joined = machinekit.component.Solids.union(parts);
     for (q in parts) q.close();
     return joined;
@@ -60,16 +66,21 @@ class MachinedPackageExport {
   /** Volume of the solid inside a probe cylinder (a stadium for a slot) along a hole's axis between `from` and `to` (mm from the mouth). */
   static function probe(body:Part, hole:RouteHole, radius:Float, from:Float, to:Float):{inside:Float, whole:Float} {
     var slot = hole.slotLength != null && hole.slotLength > 0;
-    var tool = slot ? stadiumAlong(hole, radius, from, to) : cylinderAlong(hole.position, hole.direction, radius, from, to);
+    var tool = slot ? stadiumAlong(hole, radius, from, to) : cylinderAlong(hole.position, hole.direction, radius, from,
+      to);
     var common = body.intersect(tool);
-    var inside = common.volume(), whole = (Math.PI * radius * radius + (slot ? 2 * radius * (hole.slotLength ?? 0.0) : 0)) * (to - from);
+    var inside = common.volume(),
+      whole = (Math.PI * radius * radius + (slot ? 2 * radius * (hole.slotLength ?? 0.0) : 0)) * (to - from);
     common.close();
     tool.close();
     return {inside: inside, whole: whole};
   }
 
   static function holeJson(body:Part, hole:RouteHole):Dynamic {
-    var depth = hole.depth, r0 = hole.diameter / 2, k = 1.02, slotExtra = hole.slotLength != null && hole.slotLength > 0 ? 2 * r0 * (hole.slotLength ?? 0.0) : 0.0;
+    var depth = hole.depth,
+      r0 = hole.diameter / 2,
+      k = 1.02,
+      slotExtra = hole.slotLength != null && hole.slotLength > 0 ? 2 * r0 * (hole.slotLength ?? 0.0) : 0.0;
     // Empty bore at 0.98 r; the material in a 1.02 r probe is the wall ring, so its volume gives the length of wall the hole runs
     // through: L = V / (pi r^2 (k^2 - 1)). A hole that is missing gives 25 times that, a wider one gives none.
     var inner = probe(body, hole, r0 * 0.98, 0.05, depth - 0.05), outer = probe(body, hole, r0 * k, 0, depth);
@@ -122,10 +133,12 @@ class MachinedPackageExport {
     faces: [for (f in route.machinedFaces()) {name: f.name, tolerance: f.tolerance, roughnessRa: f.roughnessRa}]
   };
 
-  static function floats(bytes:haxe.io.Bytes, count:Int, digits:Int):Array<Float> return [for (i in 0...count) r(bytes.getDouble(i * 8), digits)];
+  static function floats(bytes:haxe.io.Bytes, count:Int,
+      digits:Int):Array<Float> return [for (i in 0...count) r(bytes.getDouble(i * 8), digits)];
 
   /** One part: STEP, JSON entry. `holes` are in the authored frame; both are moved into the part's drawing frame. */
-  static function exportPart(dir:String, component:MachineComponent, holes:Array<RouteHole>, quantity:Int, title:String):Dynamic {
+  static function exportPart(dir:String, component:MachineComponent, holes:Array<RouteHole>, quantity:Int,
+      title:String):Dynamic {
     var route = ManufacturingRoute.of(component);
     if (route == null) throw 'No manufacturing route on ${component.designation}';
     var authored = component.geometry();
@@ -141,8 +154,10 @@ class MachinedPackageExport {
     var inversions = 0;
     for (i in 0...3) for (j in i + 1...3) if (order[i] > order[j]) inversions++;
     images[order[2]][2] = inversions % 2 == 0 ? 1 : -1;
-    function image(p:Array<Float>):Array<Float> return [for (k in 0...3) p[0] * images[0][k] + p[1] * images[1][k] + p[2] * images[2][k]];
-    var rotated = authored.placed(new Location(new Plane(new Vector(0, 0, 0), new Vector(images[0][0], images[0][1], images[0][2]),
+    function image(p:Array<Float>):Array<Float> return [for (k in 0...3) p[0] * images[0][k] + p[1] * images[1][k]
+      + p[2] * images[2][k]];
+    var rotated =
+      authored.placed(new Location(new Plane(new Vector(0, 0, 0), new Vector(images[0][0], images[0][1], images[0][2]),
       new Vector(images[2][0], images[2][1], images[2][2]))));
     authored.close();
     var rb = PosedParts.boxOf(rotated), shift = [-rb.minX, -rb.minY, -rb.minZ];
@@ -156,7 +171,8 @@ class MachinedPackageExport {
     var size = PosedParts.boxOf(part);
     var moved:Array<RouteHole> = [for (h in holes) {
       id: h.id, kind: h.kind, thread: h.thread, diameter: h.diameter, nominal: h.nominal, fit: h.fit, depth: h.depth,
-      position: local(h.position), direction: turn(h.direction), slotLength: h.slotLength, slotAxis: h.slotAxis == null ? null : turn(h.slotAxis)
+      position: local(h.position), direction: turn(h.direction), slotLength: h.slotLength,
+      slotAxis: h.slotAxis == null ? null : turn(h.slotAxis)
     }];
     var id = component.designation, volume = part.volume();
     var physical = materia.project.MaterialLibrary.require(component.materialId).physical;
@@ -172,7 +188,8 @@ class MachinedPackageExport {
     var vertices = [for (i in 0...vertexCount * 3) r(mesh.vertices.getDouble(i * 8), 3)];
     var triangles = [for (i in 0...indexCount) mesh.indices.getInt32(i * 4)];
     var flags = MeshFeatureEdges.ofMesh(mesh), edges:Array<Float> = [];
-    for (i in 0...flags.length) if (flags[i]) for (k in 0...6) edges.push(r(mesh.edgeSegments.getDouble(i * 48 + k * 8), 3));
+    for (i in 0...flags.length) if (flags[i]) for (k in 0...6) edges.push(r(mesh.edgeSegments.getDouble(i * 48 + k * 8),
+      3));
     part.close();
     return {
       id: id,
@@ -188,7 +205,11 @@ class MachinedPackageExport {
       mass: mass,
       size: [r(size.maxX - size.minX), r(size.maxY - size.minY), r(size.maxZ - size.minZ)],
       authoredSize: dims,
-      frame: {images: images, shift: shift, note: "own frame = image(authored) + shift; images[i] is where authored axis i goes"},
+      frame: {
+        images: images,
+        shift: shift,
+        note: "own frame = image(authored) + shift; images[i] is where authored axis i goes"
+      },
       route: routeJson(route),
       holes: holeData,
       mesh: {vertices: vertices, triangles: triangles, edges: edges}
@@ -204,34 +225,69 @@ class MachinedPackageExport {
     var parts:Array<Dynamic> = [];
     // The parts of the built machine: the holes its bolted joints derive (BOM_PLAN F1) are cut into them.
     var machine = new FlexsplineHobber();
-    HobberAssemblyTooling.writeCsv(dir+"/assembly-tooling.csv",machine);
+    HobberAssemblyTooling.writeCsv(dir + "/assembly-tooling.csv", machine);
     // The installed assembly is the inventory. A new routed member cannot be
     // forgotten by a second hand-maintained design list. BOM revision checking
     // also prevents two different finished parts sharing one drawing number.
     machine.billOfMaterials();
-    var grouped=new Map<String,{component:MachineComponent,quantity:Int,instance:String}>(),order:Array<String>=[];
-    for(entry in machine.components())if(ManufacturingRoute.of(entry.component)!=null) {
-      var key=entry.component.bom.partNumber,existing=grouped.get(key);
-      if(existing==null){grouped.set(key,{component:entry.component,quantity:1,instance:entry.id});order.push(key);}else existing.quantity++;
+    var grouped = new Map<String, {component:MachineComponent, quantity:Int, instance:String}>(),
+      order:Array<String>= [];
+    for (entry in machine.components()) if (ManufacturingRoute.of(entry.component) != null) {
+      var key = entry.component.bom.partNumber, existing = grouped.get(key);
+      if (existing == null) {
+        grouped.set(key, {component: entry.component, quantity: 1, instance: entry.id});
+        order.push(key);
+      } else existing.quantity++;
     }
-    for(key in order) {
-      var item=grouped.get(key);if(item==null)throw "Missing routed part: "+key;
-      var part=item.component,holes=part.derivedRouteHoles();
-      if(Std.isOfType(part,HobberMadePart))holes=cast(part,HobberMadePart).holes();
-      else if(Std.isOfType(part,NutBlock))holes=cast(part,NutBlock).holes();
-      else if(Std.isOfType(part,hobber.HobberChipCover))holes=holes.concat(cast(part,hobber.HobberChipCover).toolHoles());
-      else if(Std.isOfType(part,machinekit.motion.ScrewLinearModulePart)) {
-        var modulePart=cast(part,machinekit.motion.ScrewLinearModulePart),s=modulePart.spec;
-        if(modulePart.role=="nutCarrier") {
-          var diameter=new BallNut().screwDiameter+2*(machinekit.motion.ScrewLinearModuleSpec.GAP+0.2);
-          holes.push({id:"screw-clearance",kind:"bore",thread:null,diameter:diameter,nominal:diameter,fit:null,depth:s.carrierThickness,
-            position:[s.centre-s.carrierThickness/2,0.0,s.axisHeight()],direction:[1.0,0,0]});
+    for (key in order) {
+      var item = grouped.get(key);
+      if (item == null) throw "Missing routed part: " + key;
+      var part = item.component, holes = part.derivedRouteHoles();
+      if (Std.isOfType(part, HobberMadePart)) holes = cast(part, HobberMadePart).holes();
+      else if (Std.isOfType(part, NutBlock)) holes = cast(part, NutBlock).holes();
+      else if (Std.isOfType(part, hobber.HobberChipCover)) holes = holes.concat(cast(part,
+        hobber.HobberChipCover).toolHoles());
+      else if (Std.isOfType(part, machinekit.motion.ScrewLinearModulePart)) {
+        var modulePart = cast(part, machinekit.motion.ScrewLinearModulePart), s = modulePart.spec;
+        if (modulePart.role == "nutCarrier") {
+          var diameter = new BallNut().screwDiameter + 2 * (machinekit.motion.ScrewLinearModuleSpec.GAP + 0.2);
+          holes.push({
+            id: "screw-clearance",
+            kind: "bore",
+            thread: null,
+            diameter: diameter,
+            nominal: diameter,
+            fit: null,
+            depth: s.carrierThickness,
+            position: [s.centre - s.carrierThickness / 2, 0.0, s.axisHeight()],
+            direction: [1.0, 0, 0]
+          });
         }
       }
-      if(part==machine.spindle.arbor)holes.push({id:"pull-stud-thread",kind:"tapped",thread:"M12",diameter:12.0,nominal:12.0,fit:null,depth:20.0,position:[0.0,0,-48.4],direction:[0.0,0,1]});
-      if(item.instance=="outboardGland")for(x in [-16.0,16.0])holes.push({id:x<0?"spanner1":"spanner2",kind:"bore",thread:null,diameter:2.0,nominal:2.0,fit:null,depth:2.0,position:[x,0,27],direction:[0.0,0,-1]});
-      parts.push(exportPart(dir+"/step",part,holes,item.quantity,part.description));
-      Sys.println("exported "+part.designation+" x"+item.quantity);
+      if (part == machine.spindle.arbor) holes.push({
+        id: "pull-stud-thread",
+        kind: "tapped",
+        thread: "M12",
+        diameter: 12.0,
+        nominal: 12.0,
+        fit: null,
+        depth: 20.0,
+        position: [0.0, 0, -48.4],
+        direction: [0.0, 0, 1]
+      });
+      if (item.instance == "outboardGland") for (x in [-16.0, 16.0]) holes.push({
+        id: x < 0 ? "spanner1" : "spanner2",
+        kind: "bore",
+        thread: null,
+        diameter: 2.0,
+        nominal: 2.0,
+        fit: null,
+        depth: 2.0,
+        position: [x, 0, 27],
+        direction: [0.0, 0, -1]
+      });
+      parts.push(exportPart(dir + "/step", part, holes, item.quantity, part.description));
+      Sys.println("exported " + part.designation + " x" + item.quantity);
     }
     var data = {
       machine: "FlexsplineHobber",

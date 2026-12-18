@@ -33,12 +33,10 @@ class JacobianCheckResult {
 class JacobianCheck {
   public static inline var DEFAULT_TOLERANCE:Float = 1e-6;
 
-  public static function compare(
-    residual:Array<Float> -> Array<Float>,
-    jacobian:Array<Float> -> Array<Float>,
-    x:Array<Float>,
-    tolerance:Float = DEFAULT_TOLERANCE
-  ):JacobianCheckResult {
+  public static function compare(residual:Array<Float>->Array<Float>,
+      jacobian:Array<Float>->Array<Float>,
+      x:Array<Float>,
+      tolerance:Float = DEFAULT_TOLERANCE):JacobianCheckResult {
     if (x == null || x.length == 0) throw "Jacobian check needs at least one variable";
     if (!(tolerance > 0)) throw "Jacobian check tolerance must be positive";
     var base = residual(x.copy());
@@ -65,22 +63,18 @@ class JacobianCheck {
     var worst:Null<JacobianCheckResult> = null;
     for (row in 0...rows) {
       var rowScale = 0.0;
-      for (column in 0...columns) rowScale = Math.max(
-        rowScale,
-        Math.max(Math.abs(numeric[row * columns + column]), Math.abs(analytic[row * columns + column]))
-      );
+      for (column in 0...columns) rowScale = Math.max(rowScale,
+        Math.max(Math.abs(numeric[row * columns + column]), Math.abs(analytic[row * columns + column])));
       for (column in 0...columns) {
         var value = analytic[row * columns + column], expected = numeric[row * columns + column];
         var error = rowScale == 0 ? 0 : Math.abs(value - expected) / rowScale;
         if (!Math.isFinite(error)) error = Math.POSITIVE_INFINITY;
-        if (worst == null || error > worst.error) worst = new JacobianCheckResult(
-          error <= tolerance,
+        if (worst == null || error > worst.error) worst = new JacobianCheckResult(error <= tolerance,
           row,
           column,
           value,
           expected,
-          error
-        );
+          error);
       }
     }
     if (worst == null) return new JacobianCheckResult(true, -1, -1, 0, 0, 0);

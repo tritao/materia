@@ -12,13 +12,12 @@ class CastingFeatureCodec {
   public static inline var VERSION = 5;
 
   public static function records(features:Array<CastingFeature>):Array<Dynamic> return [for (feature in features) {
-    id:feature.id, kind:feature.kind, geometry: {
+    id: feature.id, kind: feature.kind, geometry: {
       solid: CastingFeature.CastingGeometrySolids.record(feature.geometry.solid),
       pose: feature.geometry.pose
-    }, openings:feature.openings,
-      draft:feature.draft, cornerRadius:feature.cornerRadius, owner:feature.owner, adjustable:feature.adjustable
-  }
-  ];
+    }, openings: feature.openings,
+    draft: feature.draft, cornerRadius: feature.cornerRadius, owner: feature.owner, adjustable: feature.adjustable
+  }];
 
   public static function copy(features:Array<CastingFeature>):Array<CastingFeature> return snapshot(records(features));
 
@@ -42,10 +41,10 @@ class CastingFeatureCodec {
     for (row in rows) {
       fields(row, ["id", "kind", "geometry", "openings", "draft", "cornerRadius", "owner", "adjustable"]);
       var g:Dynamic = Reflect.field(row,
-        "geometry"), d:Dynamic = Reflect.field(row, "draft"), axis:Dynamic = Reflect.field(
-          d,
-          "axis"
-        );
+        "geometry"),
+        d:Dynamic = Reflect.field(row, "draft"),
+        axis:Dynamic = Reflect.field(d,
+          "axis");
       fields(g, ["solid", "pose"]);
       fields(d, ["degrees", "axis"]);
       fields(axis, ["x", "y", "z"]);
@@ -147,7 +146,7 @@ class CastingFeatureCodec {
 
   /** Openings name an exact source feature ID. */
   public static function openingTargets(features:Array<CastingFeature>,
-    id:String):Array<CastingFeature> return features.filter(feature -> feature.id == id);
+      id:String):Array<CastingFeature> return features.filter(feature -> feature.id == id);
 
   public static function fields(raw:Dynamic, names:Array<String>):Void {
     if (raw == null || Std.isOfType(raw, Array) || Std.isOfType(raw, String)) throw "Invalid casting record";

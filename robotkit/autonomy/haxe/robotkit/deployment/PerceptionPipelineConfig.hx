@@ -16,21 +16,19 @@ class PerceptionPipelineConfig {
   public final dynamicWidth:Int;
   public final dynamicHeight:Int;
 
-  public function new(
-    id:String,
-    input:String,
-    pipeline:String,
-    modelPath:String,
-    modelSha256:String,
-    host:String,
-    consumers:Array<String>,
-    scoreThreshold:Float,
-    maxRateHz:Float,
-    iouThreshold:Float,
-    ?threads:Int = 1,
-    ?dynamicWidth:Int = 0,
-    ?dynamicHeight:Int = 0
-  ) {
+  public function new(id:String,
+      input:String,
+      pipeline:String,
+      modelPath:String,
+      modelSha256:String,
+      host:String,
+      consumers:Array<String>,
+      scoreThreshold:Float,
+      maxRateHz:Float,
+      iouThreshold:Float,
+      ?threads:Int = 1,
+      ?dynamicWidth:Int = 0,
+      ?dynamicHeight:Int = 0) {
     this.id = id;
     this.input = input;
     this.pipeline = pipeline;

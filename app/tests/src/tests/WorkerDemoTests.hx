@@ -72,16 +72,11 @@ class WorkerDemoTests {
       }
       var link = editor.simulation.visualState()[0].links[1].rotation;
       if (firstLink == null) firstLink = link.copy();
-      linkTravel = Math.max(
-        linkTravel,
-        Math.sqrt(Math.pow(link[0] - firstLink[0], 2) + Math.pow(link[1] - firstLink[1], 2) + Math.pow(
-          link[2] - firstLink[2],
-          2
-        ) + Math.pow(
-          link[3] - firstLink[3],
-          2
-        ))
-      );
+      linkTravel = Math.max(linkTravel,
+        Math.sqrt(Math.pow(link[0] - firstLink[0], 2) + Math.pow(link[1] - firstLink[1],
+        2) + Math.pow(link[2] - firstLink[2],
+        2) + Math.pow(link[3] - firstLink[3],
+        2)));
       var part = [for (item in editor.simulation.environmentVisualState()) if (item.id
         == "worker-demo-part") item.position];
       if (part.length != 1) throw "Part is missing during simulation";
@@ -106,18 +101,19 @@ class WorkerDemoTests {
     var pose = [for (item in editor.simulation.environmentVisualState()) if (item.id == "worker-demo-part") item][0];
     var table = [for (item in editor.scene.records()) if (item.id == "worker-demo-table") item][0];
     var part = [for (item in editor.scene.records()) if (item.id == "worker-demo-part") item][0];
-    var horizontal = Math.sqrt(Math.pow(pose.position[0] - (table.x + 0.1), 2) + Math.pow(
-      pose.position[1] - (table.y - 0.05),
-      2
-    ));
+    var horizontal = Math.sqrt(Math.pow(pose.position[0] - (table.x + 0.1),
+      2) + Math.pow(pose.position[1] - (table.y - 0.05),
+      2));
     var vertical = Math.abs(pose.position[2] - (table.z + table.depth / 2 + part.depth / 2));
     var tilt = Math.sqrt(pose.rotation[0] * pose.rotation[0] + pose.rotation[1] * pose.rotation[1]);
     if (!sawRelease || releaseDistance >= 1.0 || !worker.currentJobDone()
       || worker.currentJobFailure() != null || horizontal > 0.02 || vertical > 0.01 || restingSpeed > 0.001 || tilt
-      > 0.02) throw 'Worker missed target: failure=${worker.currentJobFailure()} pose=${pose.position} rotation=${pose.rotation} horizontal=$horizontal vertical=$vertical speed=$restingSpeed tilt=$tilt';
+      > 0.02)
+      throw 'Worker missed target: failure=${worker.currentJobFailure()} pose=${pose.position} rotation=${pose.rotation} horizontal=$horizontal vertical=$vertical speed=$restingSpeed tilt=$tilt';
     if (!sawRack || !leftRack || inRackAtEnd || !sawTable || !checkedJump
       || separationCount < 100 || !Math.isFinite(minSeparation) || linkTravel < 0.1 || maxSeparation - minSeparation
-      < 0.1) throw 'Worker safety stream is incomplete: rack=$sawRack left=$leftRack table=$sawTable count=$separationCount linkTravel=$linkTravel range=${maxSeparation-minSeparation}';
+      < 0.1)
+      throw 'Worker safety stream is incomplete: rack=$sawRack left=$leftRack table=$sawTable count=$separationCount linkTravel=$linkTravel range=${maxSeparation-minSeparation}';
     Sys.println('worker document placement: horizontal=$horizontal vertical=$vertical speed=$restingSpeed');
     resetMidJob();
     stalledRealtime();
@@ -173,10 +169,9 @@ class WorkerDemoTests {
     var cleanedWorker = cleaned == null ? null : cleaned.worker;
     if (cleanedWorker == null
       || cleanedWorker.zones.indexOf("missing-zone") >= 0) throw "Dangling zone remained selected";
-    try editor.scene.setWorkerData(
-      "worker-demo",
-      {asset: "animkit/assets/props/wrench.glb", job: original.job, zones: original.zones}
-    ) catch (error:Dynamic) throw 'Bad asset edit failed: $error';
+    try editor.scene.setWorkerData("worker-demo",
+      {asset: "animkit/assets/props/wrench.glb", job: original.job, zones: original.zones}) catch (error:Dynamic)
+      throw 'Bad asset edit failed: $error';
     var failedPreview = scene.snapshot();
     var failedPreviewNodes = failedPreview.nodeCount();
     failedPreview.dispose();
@@ -196,10 +191,11 @@ class WorkerDemoTests {
   static function legacyHumansRefused():Void {
     var editor = new ReferenceEditorApp();
     var fixture = TestPaths.of("app/tests/fixtures/worker-legacy.materia");
-    if (!FileSystem
-      .exists(fixture)) throw 'Cannot test legacy worker refusal: fixture "$fixture" does not exist (cwd=${Sys.getCwd()})';
+    if (!FileSystem.exists(fixture))
+      throw 'Cannot test legacy worker refusal: fixture "$fixture" does not exist (cwd=${Sys.getCwd()})';
     try sys.io.File
-      .getContent(fixture) catch (error:Dynamic) throw 'Cannot read legacy worker refusal fixture "$fixture": ${Std.string(error)}';
+      .getContent(fixture) catch (error:Dynamic)
+      throw 'Cannot read legacy worker refusal fixture "$fixture": ${Std.string(error)}';
     var refused:Null<String> = null;
     try editor.session.open(fixture) catch (error:Dynamic) refused = Std.string(error);
     if (refused == null) throw "A scene with the retired humans section opened";
@@ -267,9 +263,9 @@ class WorkerDemoTests {
     var horizontal = Math.sqrt(Math.pow(settled[0] - (table.x + 0.1), 2) + Math.pow(settled[1] - (table.y - 0.05), 2));
     var vertical = Math.abs(settled[2] - (table.z + table.depth / 2 + record.depth / 2));
     if (!worker.currentJobDone() || worker.currentJobFailure() != null || horizontal > 0.02 || vertical
-      > 0.01) throw 'The job after a reset missed the table: failure=${worker.currentJobFailure()} horizontal=$horizontal vertical=$vertical';
-    Sys
-      .println('reset mid-job: worker, drawn character and part returned; rerun placed the part horizontal=$horizontal vertical=$vertical');
+      > 0.01)
+      throw 'The job after a reset missed the table: failure=${worker.currentJobFailure()} horizontal=$horizontal vertical=$vertical';
+    Sys.println('reset mid-job: worker, drawn character and part returned; rerun placed the part horizontal=$horizontal vertical=$vertical');
     editor.dispose();
   }
 
@@ -300,10 +296,9 @@ class WorkerDemoTests {
     var pose = [for (item in editor.simulation.environmentVisualState()) if (item.id == "worker-demo-part") item][0];
     var table = [for (item in editor.scene.records()) if (item.id == "worker-demo-table") item][0];
     var part = [for (item in editor.scene.records()) if (item.id == "worker-demo-part") item][0];
-    var horizontal = Math.sqrt(Math.pow(pose.position[0] - (table.x + 0.1), 2) + Math.pow(
-      pose.position[1] - (table.y - 0.05),
-      2
-    ));
+    var horizontal = Math.sqrt(Math.pow(pose.position[0] - (table.x + 0.1),
+      2) + Math.pow(pose.position[1] - (table.y - 0.05),
+      2));
     var vertical = Math.abs(pose.position[2] - (table.z + table.depth / 2 + part.depth / 2));
     if (horizontal > 0.02
       || vertical > 0.01) throw 'Stalled realtime run missed the table: horizontal=$horizontal vertical=$vertical';
@@ -311,13 +306,10 @@ class WorkerDemoTests {
     editor.dispose();
   }
 
-  static function distance(a:Array<Float>, b:Array<Float>):Float return Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(
-    a[1] - b[1],
-    2
-  ) + Math.pow(
-    a[2] - b[2],
-    2
-  ));
+  static function distance(a:Array<Float>,
+      b:Array<Float>):Float return Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1],
+    2) + Math.pow(a[2] - b[2],
+    2));
 
   static function motionCodec():Void {
     var tracks = app.RobotMotionTrack.decode([{

@@ -15,12 +15,10 @@ class ProjectAssemblyDrag implements SceneAssemblyDrag {
   var moved = false;
   var finished = false;
 
-  public function new(
-    session:ProjectDocumentSession,
-    drag:AssemblyDrag,
-    before:AssemblyStateRecord,
-    metresPerUnit:Float
-  ) {
+  public function new(session:ProjectDocumentSession,
+      drag:AssemblyDrag,
+      before:AssemblyStateRecord,
+      metresPerUnit:Float) {
     this.session = session;
     this.drag = drag;
     this.before = before;

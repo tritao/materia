@@ -29,14 +29,14 @@ import haxeon.ui.widgets.text.Text;
     var addButton = new Button("Add", addStyle, function() {
       app.hierarchyAddVisible = true;
       app.invalidateView();
-    }, null, ButtonVariant.Secondary, null, null, IconName.Plus, IconName.ChevronDown, null, null, null, null, null, null, function(event) {
+    }, null, ButtonVariant.Secondary, null, null, IconName.Plus, IconName.ChevronDown, null, null, null, null, null,
+      null, function(event) {
       var bounds = app.menuTriggerBounds(event);
       app.hierarchyAddX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, bounds.x));
       app.hierarchyAddY = bounds.y + bounds.height + 4.0;
       app.hierarchyAddVisible = true;
       app.invalidateView();
-    }
-    );
+    });
     var treeStyle = ReferenceEditorApp.fillStyle();
     treeStyle.padding = new Insets(10.0, 10.0, 10.0, 10.0);
     treeStyle.background = app.appearance.theme.tokens.surface;
@@ -47,10 +47,10 @@ import haxeon.ui.widgets.text.Text;
     var treeController = filtered ? app.treeModel.filteredTreeController : app.treeModel.treeController;
     var tree = new TreeView(app.treeModel,
       treeViewport, app.treeModel.scrollController, 420.0, null, ["scene"], function(id) {
-      app.treeModel.selectKey(id);
-      app.log("Selected " + id);
-      app.invalidateView();
-    }, function(id) {
+        app.treeModel.selectKey(id);
+        app.log("Selected " + id);
+        app.invalidateView();
+      }, function(id) {
       app.treeModel.selectKey(id);
       app.commands.execute("scene.frame-selected");
       app.log("Framed " + id);
@@ -66,30 +66,24 @@ import haxeon.ui.widgets.text.Text;
     app.treeModel.canChangeVisibility = function() return !app.documents.blocked();
     app.treeModel.onVisibilityChanged = app.invalidateView;
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("SCENE"))];
-    if (app.simulation.isActive()) rows.push(new Keyed(
-      "simulation-hint",
-      new Text(SIMULATION_LOCK_HINT, null, app.appearance.theme.tokens.textSecondary, TextStyleOverride.text(12.0))
-    ));
-    return new Column(rows.concat([new Keyed(
-      "actions",
-      new Row(
-        [
-          new Keyed("add", addButton),
-          new Keyed("duplicate", app.sceneAction("scene.duplicate", "", IconName.Copy)),
-          new Keyed("delete", app.sceneAction("scene.delete", "", IconName.Trash))
-        ],
-        ReferenceEditorApp.actionRowStyle()
-      )
-    ), new Keyed("search", new SearchField(search, function(value) {
-      app.hierarchySearch = value;
-      app.treeModel.setFilter(value);
-      app.invalidateView();
-    }, null, "Search objects...")), new Keyed(filtered ? "filtered-tree" : "tree", new HierarchyTreeView(tree, function() {
+    if (app.simulation.isActive()) rows.push(new Keyed("simulation-hint",
+      new Text(SIMULATION_LOCK_HINT, null, app.appearance.theme.tokens.textSecondary, TextStyleOverride.text(12.0))));
+    return new Column(rows.concat([new Keyed("actions",
+      new Row([
+        new Keyed("add", addButton),
+        new Keyed("duplicate", app.sceneAction("scene.duplicate", "", IconName.Copy)),
+        new Keyed("delete", app.sceneAction("scene.delete", "", IconName.Trash))
+      ],
+      ReferenceEditorApp.actionRowStyle())), new Keyed("search", new SearchField(search, function(value) {
+        app.hierarchySearch = value;
+        app.treeModel.setFilter(value);
+        app.invalidateView();
+      }, null, "Search objects...")),
+        new Keyed(filtered ? "filtered-tree" : "tree", new HierarchyTreeView(tree, function() {
       // The scene's selection, which the tree follows: a click has already moved it before the tree builds again.
       var selected = app.treeModel.selectionKey();
       if (selected != "scene" && !app.documents.blocked()) app.treeModel.toggleVisibility(selected);
-    }
-    ))]), treeStyle);
+    }))]), treeStyle);
   }
 
 }

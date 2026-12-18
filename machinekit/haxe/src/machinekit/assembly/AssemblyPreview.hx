@@ -22,7 +22,7 @@ import materia.units.LengthUnit;
 class AssemblyPreview {
   /** Scene of `assembly` in millimetres, with its joints and initial pose; `assemblyId` names the definition. */
   public static function scene(assembly:MachineAssembly,
-    assemblyId:String, maxGeometricFaces:Int = 0):SceneArtifactData {
+      assemblyId:String, maxGeometricFaces:Int = 0):SceneArtifactData {
     if (maxGeometricFaces < 0) throw "Preview geometric-face limit must be nonnegative";
     assembly.validate();
     var model = new AssemblyModel("mm");
@@ -85,10 +85,8 @@ class AssemblyPreview {
         if (owner == null) throw 'Preview lost shared definition "$candidate"';
         var compatible = true;
         for (connector in component.connectors) for (existing in owner.connectors) if (connector.name == existing.name
-          && !sameFrame(
-            connector.frame,
-            existing.frame
-          )) compatible = false;
+          && !sameFrame(connector.frame,
+          existing.frame)) compatible = false;
         if (compatible) {
           definitionId = candidate;
           break;
@@ -105,21 +103,17 @@ class AssemblyPreview {
           Sys.println("Assembly preview mesh: " + entry.id);
           Sys.stdout().flush();
         }
-        var rendered = componentPart(
-          definitionId,
+        var rendered = componentPart(definitionId,
           entry.component.designation,
           entry.component,
           mass,
-          maxGeometricFaces
-        );
+          maxGeometricFaces);
         if (Std.isOfType(entry.component, machinekit.transmission.TimingBelt)) {
           var belt:machinekit.transmission.TimingBelt = cast entry.component;
           var moving = [for (value in machineMotion.belts) if (value.occurrence == entry.id) value];
-          displayBelt(
-            rendered,
+          displayBelt(rendered,
             belt,
-            moving.length == 0 ? belt.wraps()[0].side : moving[0].wraps[moving[0].driverWrap].side
-          );
+            moving.length == 0 ? belt.wraps()[0].side : moving[0].wraps[moving[0].driverWrap].side);
         }
         var display = machinekit.component.ComponentDisplayMesh.of(entry.component);
         if (display != null) displayMesh(rendered, display.build());
@@ -134,7 +128,13 @@ class AssemblyPreview {
       // The history is saved once per definition; every occurrence of it lists the steps, with the faces each made.
       var shared = historyOf.get(definitionId);
       if (shared != null) for (step in shared.steps)
-        steps.push({id: entry.id + "#" + step.id, label: step.label, occurrence: entry.id, faces: step.faces, whole: false});
+        steps.push({
+          id: entry.id + "#" + step.id,
+          label: step.label,
+          occurrence: entry.id,
+          faces: step.faces,
+          whole: false
+        });
       // Accumulate connector names while choosing candidates: a later occurrence must also agree with
       // connectors contributed by an earlier sharer, not just those of the original component.
       var owner = definitions.get(definitionId);
@@ -158,7 +158,12 @@ class AssemblyPreview {
       result.controllers = cell.controllers;
       result.signals = cell.signals;
     }
-    if (histories.length > 0) result.project = {dynamicParts: [], motions: [], sources: {features: steps, members: []}, histories: histories};
+    if (histories.length > 0) result.project = {
+      dynamicParts: [],
+      motions: [],
+      sources: {features: steps, members: []},
+      histories: histories
+    };
     return result;
   }
 
@@ -167,10 +172,8 @@ class AssemblyPreview {
     displayMesh(part, mesh);
   }
 
-  static function displayMesh(
-    part:SceneArtifactPart,
-    mesh:machinekit.component.ComponentDisplayMesh.ComponentDisplayMeshData
-  ):Void {
+  static function displayMesh(part:SceneArtifactPart,
+      mesh:machinekit.component.ComponentDisplayMesh.ComponentDisplayMeshData):Void {
     var vertices = haxe.io.Bytes.alloc(mesh.positions.length * 8),
       normals = haxe.io.Bytes.alloc(mesh.normals.length * 8);
     var indices = haxe.io.Bytes.alloc(mesh.indices.length * 4);
@@ -204,18 +207,23 @@ class AssemblyPreview {
         driverJoint = motor.joint;
       }
       if (driver < 0) continue;
-      belts.push({occurrence: path.belt, pitch: belt.pitch, width: belt.width, thickness: belt.thickness,
-        driverJoint: driverJoint, driverWrap: driver, driverSign: machinekit.transmission.BeltStretch.axisSign(
-          assembly.definition(),
+      belts.push({
+        occurrence: path.belt,
+        pitch: belt.pitch,
+        width: belt.width,
+        thickness: belt.thickness,
+        driverJoint: driverJoint,
+        driverWrap: driver,
+        driverSign: machinekit.transmission.BeltStretch.axisSign(assembly.definition(),
           new cadkit.modeling.AssemblyState(assembly.definition()),
           path.belt,
           driverJoint,
-          path.wraps[driver].instanceId
-        ), wraps: [for (i in 0...path.wraps.length) {
-        occurrence:path.wraps[i].instanceId,
-          connector:path.wraps[i].connectorName, radius:wraps[i].radius, side:wraps[i].side
-      }
-      ]});
+          path.wraps[driver].instanceId),
+        wraps: [for (i in 0...path.wraps.length) {
+          occurrence: path.wraps[i].instanceId,
+          connector: path.wraps[i].connectorName, radius: wraps[i].radius, side: wraps[i].side
+        }]
+      });
     }
     var chains:Array<materia.project.SceneArtifact.SceneArtifactCableChainVisual> = [];
     for (entry in assembly.components()) if (Std.isOfType(entry.component, machinekit.gantry.GantryCableChain)) {
@@ -259,16 +267,14 @@ class AssemblyPreview {
 	 * connector only with the same frame, since the scene holds one frame per name.
 	 */
   public static function shareDefinitions(definition:AssemblyDefinition,
-    definitionByOccurrence:Map<String, String>):Void {
+      definitionByOccurrence:Map<String, String>):Void {
     function sharedId(id:String):String {
       var shared = definitionByOccurrence.get(id);
       return shared == null ? id : shared;
     }
     var kept = new Map<String, AssemblyComponentDefinition>();
-    for (component in definition.definitions) if (sharedId(component.id) == component.id) kept.set(
-      component.id,
-      component
-    );
+    for (component in definition.definitions) if (sharedId(component.id) == component.id) kept.set(component.id,
+      component);
     for (component in definition.definitions) {
       var owner = kept.get(sharedId(component.id));
       if (owner == null) throw 'Shared definition "${sharedId(component.id)}" is not in the assembly';
@@ -276,8 +282,8 @@ class AssemblyPreview {
       for (connector in component.connectors) {
         var existing = [for (candidate in owner.connectors) if (candidate.name == connector.name) candidate];
         if (existing.length == 0) owner.connectors.push(connector);
-        else if (!sameFrame(existing[0].frame, connector
-          .frame)) throw 'Occurrences sharing "${owner.id}" give connector "${connector.name}" different frames';
+        else if (!sameFrame(existing[0].frame, connector.frame))
+          throw 'Occurrences sharing "${owner.id}" give connector "${connector.name}" different frames';
       }
     }
     definition.definitions = [for (component in definition.definitions) if (kept.exists(component.id)) component];
@@ -291,22 +297,20 @@ class AssemblyPreview {
 	 * deviates from the solid by a small fraction of its size, or by at most `deflection` (in the part's
 	 * units) when given, for a mesh that is measured against rather than only looked at.
 	 */
-  public static function part(
-    id:String,
-    name:String,
-    part:Part,
-    materialId:String,
-    ?deflection:Float,
-    ?massProperties:MassProperties,
-    maxGeometricFaces:Int = 0
-  ):SceneArtifactPart {
+  public static function part(id:String,
+      name:String,
+      part:Part,
+      materialId:String,
+      ?deflection:Float,
+      ?massProperties:MassProperties,
+      maxGeometricFaces:Int = 0):SceneArtifactPart {
     var key:Null<String> = null;
-    try key = partKey(part, materialId, deflection, massProperties, maxGeometricFaces) catch (error:Dynamic) {
-    }
+    try key = partKey(part, materialId, deflection, massProperties, maxGeometricFaces) catch (error:Dynamic) {}
     var built = false;
-    var result = parts.get(key, () -> {built = true;
-    // Stored under a fixed id and name: they belong to the caller, not to the geometry.
-    return buildPart("part", "part", part, materialId, deflection, massProperties, maxGeometricFaces);
+    var result = parts.get(key, () -> {
+      built = true;
+      // Stored under a fixed id and name: they belong to the caller, not to the geometry.
+      return buildPart("part", "part", part, materialId, deflection, massProperties, maxGeometricFaces);
     });
     if (!built) part.close();
     result.id = id;
@@ -320,7 +324,7 @@ class AssemblyPreview {
    * that was already meshed writes other bytes: that is a miss, never a wrong hit.
    */
   static function partKey(part:Part,
-    materialId:String, deflection:Null<Float>, mass:Null<MassProperties>, maxFaces:Int):String {
+      materialId:String, deflection:Null<Float>, mass:Null<MassProperties>, maxFaces:Int):String {
     var digest = haxe.crypto.Sha256.make(part.shape.toBytes());
     var hex = new StringBuf();
     for (index in 0...digest.length) hex.add(StringTools.hex(digest.get(index), 2));
@@ -343,69 +347,59 @@ class AssemblyPreview {
     return ComponentNumberKey.encode(mass.mass)
       + "|" + ComponentNumberKey.encode(mass.centreOfMass.x) + "," + ComponentNumberKey.encode(mass.centreOfMass.y)
       + "," + ComponentNumberKey.encode(mass.centreOfMass.z) + "|" + inertia + "|" + switch mass.source {
-      case Declared:
-        "declared";
-      case EffectiveDensity(density):
-        "density:" + ComponentNumberKey.encode(density);
-      case Modelled:
-        "modelled";
-      case Computed(detail):
-        "computed:" + Std.string(detail);
-    };
+        case Declared:
+          "declared";
+        case EffectiveDensity(density):
+          "density:" + ComponentNumberKey.encode(density);
+        case Modelled:
+          "modelled";
+        case Computed(detail):
+          "computed:" + Std.string(detail);
+      };
   }
 
   /**
    * The scene part of a component's preview. When the component is named by its recipe (`geometryKey`), the key is that name, so a
    * component seen before costs nothing, not even building its solid; otherwise the solid is built and the part is keyed on its content (`part`).
    */
-  static function componentPart(
-    id:String,
-    name:String,
-    component:machinekit.component.MachineComponent,
-    mass:MassProperties,
-    maxGeometricFaces:Int
-  ):SceneArtifactPart {
+  static function componentPart(id:String,
+      name:String,
+      component:machinekit.component.MachineComponent,
+      mass:MassProperties,
+      maxGeometricFaces:Int):SceneArtifactPart {
     var geometry = component.geometryKey(ComponentDetail.Preview);
     var key:Null<String> = StringTools.startsWith(geometry,
       "instance|") ? null : geometry + "|" + massKey(mass) + "|" + maxGeometricFaces;
-    var result = componentParts.get(
-      key,
-      () -> part(
-        "part",
-        "part",
-        component.geometry(ComponentDetail.Preview),
-        component.materialId,
-        null,
-        mass,
-        maxGeometricFaces
-      )
-    );
+    var result = componentParts.get(key,
+      () -> part("part",
+      "part",
+      component.geometry(ComponentDetail.Preview),
+      component.materialId,
+      null,
+      mass,
+      maxGeometricFaces));
     result.id = id;
     result.name = name;
     return result;
   }
 
-  static final componentParts:machinekit.cache.Memo<SceneArtifactPart> = new machinekit.cache.Memo<SceneArtifactPart>(
-    "scene-component-part",
+  static final componentParts:machinekit.cache.Memo<SceneArtifactPart> =
+    new machinekit.cache.Memo<SceneArtifactPart>("scene-component-part",
     256,
-    value -> Reflect.copy(value)
-  );
+    value -> Reflect.copy(value));
 
-  static final parts:machinekit.cache.Memo<SceneArtifactPart> = new machinekit.cache.Memo<SceneArtifactPart>(
-    "scene-part",
+  static final parts:machinekit.cache.Memo<SceneArtifactPart> =
+    new machinekit.cache.Memo<SceneArtifactPart>("scene-part",
     256,
-    value -> Reflect.copy(value)
-  );
+    value -> Reflect.copy(value));
 
-  static function buildPart(
-    id:String,
-    name:String,
-    part:Part,
-    materialId:String,
-    deflection:Null<Float>,
-    massProperties:Null<MassProperties>,
-    maxGeometricFaces:Int
-  ):SceneArtifactPart {
+  static function buildPart(id:String,
+      name:String,
+      part:Part,
+      materialId:String,
+      deflection:Null<Float>,
+      massProperties:Null<MassProperties>,
+      maxGeometricFaces:Int):SceneArtifactPart {
     var material = MaterialLibrary.require(materialId);
     var color = material.visual.baseColor;
     try {
@@ -416,13 +410,10 @@ class AssemblyPreview {
       // A declared mass without its own tensor uses the CAD shape's distribution, scaled to
       // that mass. Explicit component inertia is already in kg mm².
       var tensor = massProperties == null
-        || massProperties.inertia == null ? physical.inertia.scaled(mass / physical.volume * Math.pow(
-          LengthUnit.metresPerUnit("mm"),
-          2
-        )) : massProperties.inertia.scaled(Math.pow(
-          LengthUnit.metresPerUnit("mm"),
-          2
-        ));
+        || massProperties.inertia == null
+        ? physical.inertia.scaled(mass / physical.volume * Math.pow(LengthUnit.metresPerUnit("mm"),
+        2)) : massProperties.inertia.scaled(Math.pow(LengthUnit.metresPerUnit("mm"),
+        2));
       var result:SceneArtifactPart = {id: id, name: name, closed: part.shape.hasSolidBoundary(),
         red: color[0], green: color[1], blue: color[2], appearance: MaterialLibrary.appearance(materialId),
         materialId: materialId, materialDensity: material.physical.density, materialSpec: material.physical.spec,
@@ -441,32 +432,32 @@ class AssemblyPreview {
           physical.inertia.yz,
           physical.inertia.zz
         ], physicalMassKg: mass, physicalMassDeclared: massProperties != null && switch massProperties.source {
-        case Declared:
-          true;
-        case EffectiveDensity(_):
-          true;
-        case Modelled:
-          true;
-        case Computed(_):
-          false;
-      }, physicalInertiaKgM2:[
-        tensor.xx,
-        tensor.xy,
-        tensor.xz,
-        tensor.xy,
-        tensor.yy,
-        tensor.yz,
-        tensor.xz,
-        tensor.yz,
-        tensor.zz
-      ], vertices:mesh.vertices, normals:mesh.normals, indices:mesh.indices, edgeSegments:mesh.edgeSegments,
-        edgeIds:mesh.edgeIds, faceDescriptors:maxGeometricFaces > 0 && part.shape.subshapeCount(CadKit.ShapeKind.Face)
-        > maxGeometricFaces ? null : cadkit.parametric.GeometricConnectors.describeFaces(part.shape),
-        threads : Threads.renderData(part.shape),
-        details : cadkit.threads.Details.renderData(part.shape), faceRanges : [for (range in mesh.faceRanges) {
-        faceIndex:range.faceIndex, firstIndex:range.firstIndex, indexCount:range.indexCount
-      }
-      ]};
+          case Declared:
+            true;
+          case EffectiveDensity(_):
+            true;
+          case Modelled:
+            true;
+          case Computed(_):
+            false;
+        }, physicalInertiaKgM2: [
+          tensor.xx,
+          tensor.xy,
+          tensor.xz,
+          tensor.xy,
+          tensor.yy,
+          tensor.yz,
+          tensor.xz,
+          tensor.yz,
+          tensor.zz
+        ], vertices: mesh.vertices, normals: mesh.normals, indices: mesh.indices, edgeSegments: mesh.edgeSegments,
+          edgeIds: mesh.edgeIds,
+          faceDescriptors: maxGeometricFaces > 0 && part.shape.subshapeCount(CadKit.ShapeKind.Face)
+          > maxGeometricFaces ? null : cadkit.parametric.GeometricConnectors.describeFaces(part.shape),
+          threads: Threads.renderData(part.shape),
+          details: cadkit.threads.Details.renderData(part.shape), faceRanges: [for (range in mesh.faceRanges) {
+            faceIndex: range.faceIndex, firstIndex: range.firstIndex, indexCount: range.indexCount
+          }]};
       part.close();
       return result;
     } catch (error:Dynamic) {
@@ -475,10 +466,8 @@ class AssemblyPreview {
     }
   }
 
-  static function sameFrame(
-    a:materia.assembly.AssemblyRecord.AssemblyFrame,
-    b:materia.assembly.AssemblyRecord.AssemblyFrame
-  ):Bool {
+  static function sameFrame(a:materia.assembly.AssemblyRecord.AssemblyFrame,
+      b:materia.assembly.AssemblyRecord.AssemblyFrame):Bool {
     var tolerance = 1e-9;
     return Math.abs(a.x - b.x) <= tolerance
       && Math.abs(a.y - b.y) <= tolerance && Math.abs(a.z - b.z) <= tolerance && Math.abs(a.qx - b.qx) <= tolerance

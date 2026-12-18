@@ -25,13 +25,11 @@ class AssemblyClosureDiagnosis {
 
   public static function diagnose(problem:KinematicProblem, state:KinematicState, scale:Float):DiagnosisReport {
     var system = rows(problem, state, scale);
-    return ConstraintDiagnosis.diagnoseSparse(
-      system.rows,
+    return ConstraintDiagnosis.diagnoseSparse(system.rows,
       system.width,
       system.owners,
       system.residual,
-      ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE
-    );
+      ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE);
   }
 
   /**
@@ -39,31 +37,25 @@ class AssemblyClosureDiagnosis {
 		theirs is implied by the others (a mate repeated, not one that merely overlaps another, as a coaxial mate
 		and a planar mate both holding one axis do).
 	*/
-  public static function impliedOwners(
-    problem:KinematicProblem,
-    state:KinematicState,
-    scale:Float,
-    candidates:Array<String>
-  ):Array<String> {
+  public static function impliedOwners(problem:KinematicProblem,
+      state:KinematicState,
+      scale:Float,
+      candidates:Array<String>):Array<String> {
     var system = rows(problem, state, scale);
-    var full = ConstraintDiagnosis.diagnoseSparse(
-      system.rows,
+    var full = ConstraintDiagnosis.diagnoseSparse(system.rows,
       system.width,
       system.owners,
       system.residual,
-      ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE
-    ).rank;
+      ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE).rank;
     var implied:Array<String> = [];
     for (candidate in candidates) {
       var kept = [for (row in 0...system.rows.length) if (system.owners[row] != candidate) row];
       if (kept.length == system.rows.length) continue;
-      var rank = ConstraintDiagnosis.diagnoseSparse(
-        [for (row in kept) system.rows[row]],
+      var rank = ConstraintDiagnosis.diagnoseSparse([for (row in kept) system.rows[row]],
         system.width,
         [for (row in kept) system.owners[row]],
         [for (row in kept) system.residual[row]],
-        ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE
-      ).rank;
+        ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE).rank;
       if (rank == full) implied.push(candidate);
     }
     return implied;
@@ -79,18 +71,18 @@ class AssemblyClosureDiagnosis {
     return ConstraintDiagnosis.freedom(system.rows, system.width);
   }
 
-  static function rows(problem:KinematicProblem, state:KinematicState, scale:Float): {
-    rows: Array<{index:Array<Int>, value:Array<Float>}>,
-    width: Int,
-    owners: Array<String>,
-    residual: Array<Float>
+  static function rows(problem:KinematicProblem, state:KinematicState, scale:Float):{
+    rows:Array<{index:Array<Int>, value:Array<Float>}>,
+    width:Int,
+    owners:Array<String>,
+    residual:Array<Float>
   } {
     var model = problem.model, layout = problem.layout(), width = layout.width, rows = problem.rowCount();
     var residual = [for (_ in 0...rows) 0.0], jacobian = [for (_ in 0...rows * width) 0.0];
     problem.evaluate(state, new KinematicSnapshot(model), residual, jacobian);
     var owners:Array<String> = [];
     for (task in problem.tasks) {
-      var id = Std.isOfType(task, ClosureTask) ? model.closureIds[(cast task : ClosureTask).closure] : task.label();
+      var id = Std.isOfType(task, ClosureTask) ? model.closureIds[(cast task:ClosureTask).closure] : task.label();
       for (_ in 0...task.rowCount()) owners.push(id);
     }
     var range = [for (column in 0...width) 1.0];
@@ -113,8 +105,7 @@ class AssemblyClosureDiagnosis {
       {
         index:index, value:value
       };
-    }
-    ];
+    }];
     return {rows: sparse, width: width, owners: owners, residual: residual};
   }
 }

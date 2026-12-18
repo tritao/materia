@@ -9,10 +9,8 @@ class RbkSfuAxisPreview {
     if (root == null) root = Sys.getCwd();
     var directory = root + "/build/suppliers/vallder/";
     machinekit.catalog.SupplierLibraries.setVallderDirectory(directory);
-    var assembly = MachineAssembly.decode(
-      sys.io.File.getContent(directory + "rbk-sfu1605-axis.assembly.json"),
-      RbkSfuAxis.registry()
-    );
+    var assembly = MachineAssembly.decode(sys.io.File.getContent(directory + "rbk-sfu1605-axis.assembly.json"),
+      RbkSfuAxis.registry());
     var scene = AssemblyPreview.scene(assembly, "vallder-rbk-sfu1605-axis");
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "Axis preview lost its assembly definition";
@@ -30,12 +28,10 @@ class RbkSfuAxisPreview {
     }
     scene.assemblyState = new cadkit.modeling.AssemblyState(definition).record();
     // Look from the component side (+Y), rather than through the base plate.
-    scene.presentation = materia.presentation.Presentations.assembled(
-      scene.assemblyDefinition,
+    scene.presentation = materia.presentation.Presentations.assembled(scene.assemblyDefinition,
       Math.PI - 0.9652516631899266,
       0.5639426413606289,
-      "supplier-fasteners"
-    );
+      "supplier-fasteners");
     var output = directory + "rbk-sfu1605-axis.mtrg";
     var bytes = SceneArtifact.encode(scene);
     var restored = SceneArtifact.decode(bytes);

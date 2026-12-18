@@ -41,14 +41,10 @@ class CableHarnessCheck {
       try {
         require(shifted.valid() && Math.abs(shifted.volume() - expected) < 1e-5, "Placement changed cable volume");
         var before = part.shape.bounds(), after = shifted.shape.bounds();
-        require(
-          Math.abs(after.get_min().get_z() - before.get_min().get_z() - 20) < 1e-6,
-          "Placement did not move bounds"
-        );
-        require(
-          Math.abs(after.get_max().get_z() - before.get_max().get_z() - 20) < 1e-6,
-          "Placement did not move upper bounds"
-        );
+        require(Math.abs(after.get_min().get_z() - before.get_min().get_z() - 20) < 1e-6,
+          "Placement did not move bounds");
+        require(Math.abs(after.get_max().get_z() - before.get_max().get_z() - 20) < 1e-6,
+          "Placement did not move upper bounds");
       } catch (error:Dynamic) {
         shifted.close();
         throw error;
@@ -64,22 +60,18 @@ class CableHarnessCheck {
         rejected = true;
       }
       require(rejected, "Invalid wire diameter accepted");
-      sys.io.File.saveContent(
-        directory + "cad-checks.json",
-        haxe.Json.stringify(
-          {
-            valid: true,
-            solids: 4,
-            volume_mm3: part.volume(),
-            step_roundtrip: true,
-            placement_check: true,
-            geometry_status: "nominal_envelopes",
-            manufacturing_qualified: false
-          },
-          null,
-          "  "
-        ) + "\n"
-      );
+      sys.io.File.saveContent(directory + "cad-checks.json",
+        haxe.Json.stringify({
+          valid: true,
+          solids: 4,
+          volume_mm3: part.volume(),
+          step_roundtrip: true,
+          placement_check: true,
+          geometry_status: "nominal_envelopes",
+          manufacturing_qualified: false
+        },
+        null,
+        "  ") + "\n");
       Sys.println("Cable reference CAD: 4 valid solids; STEP roundtrip and placement checks passed");
     } catch (error:Dynamic) {
       part.close();

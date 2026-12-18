@@ -20,22 +20,25 @@ class LinearMountReplication extends MachineComponent {
     P.text("reference", "Engineering sensitivity: E=4 GPa, density=1800 kg/m3; product/creep unqualified")
   ];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.structural.linear-mount-replication",
+    return recipe.get(() -> new ComponentType("machinekit.structural.linear-mount-replication",
       inputs(),
       v -> new LinearMountReplication(v),
       false,
       false,
       null,
-      false
-    ).numbered(numberFor).purchaseKeyed(purchaseKey).procured(_ -> Make("casting replication compound"))
+      false).numbered(numberFor).purchaseKeyed(purchaseKey).procured(_ -> Make("casting replication compound"))
       .requiringInputs(["width", "length", "thickness"], [], []));
   }
   static function purchaseKey(v:ComponentValues):String {
     var holes = InsertHoles.records(v.token("holes"));
     for (i in 0...holes.length) holes[i].id = Std.string(i);
-    return [ComponentNumberKey.encode(v.number("width")), ComponentNumberKey.encode(v.number("length")),
-      ComponentNumberKey.encode(v.number("thickness")), InsertHoles.fromNeutral(holes), v.token("reference")].join("|");
+    return [
+      ComponentNumberKey.encode(v.number("width")),
+      ComponentNumberKey.encode(v.number("length")),
+      ComponentNumberKey.encode(v.number("thickness")),
+      InsertHoles.fromNeutral(holes),
+      v.token("reference")
+    ].join("|");
   }
   static function numberFor(v:ComponentValues):String return PartNumbers.geometry("LM", "REPLICATION", purchaseKey(v));
   public function new(?overrides:ComponentValues) {
@@ -71,7 +74,8 @@ class LinearMountReplication extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var layer = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, thickness), "Layer");
     return InsertHoles.recordDrilled(b, layer, holes, width, length, thickness);
   }

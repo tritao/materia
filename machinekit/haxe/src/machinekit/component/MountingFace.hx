@@ -18,13 +18,15 @@ class MountingFace {
   public final height:Float;
   /** The face frame in the part's frame: origin on the flange face, +Z into the host. */
   public final pose:AssemblyFrame;
-  final clearance:Float -> Array<HoleSpec>;
+  final clearance:Float->Array<HoleSpec>;
   /** The holes for a host that threads the flange's bolts (pilot and tap-drill holes), where the flange takes that. */
-  final tapped:Null<Float -> Array<HoleSpec>>;
+  final tapped:Null<Float->Array<HoleSpec>>;
 
-  public function new(width:Float, height:Float, clearance:Float -> Array<HoleSpec>, ?pose:AssemblyFrame, ?tapped:Float -> Array<HoleSpec>) {
+  public function new(width:Float, height:Float, clearance:Float->Array<HoleSpec>, ?pose:AssemblyFrame,
+      ?tapped:Float->Array<HoleSpec>) {
     this.tapped = tapped;
-    if (!(width > 0) || !(height > 0) || !Math.isFinite(width) || !Math.isFinite(height)) throw "A mounting face needs a positive finite footprint";
+    if (!(width > 0) || !(height > 0) || !Math.isFinite(width)
+      || !Math.isFinite(height)) throw "A mounting face needs a positive finite footprint";
     this.width = width;
     this.height = height;
     this.clearance = clearance;
@@ -56,8 +58,14 @@ class MountingFace {
   /** The bolt a catalogue clearance hole of this diameter belongs to: thread name, nominal diameter and tap-drill, mm. */
   public static function boltFor(holeDiameter:Float):{name:String, diameter:Float, tapDrill:Float} {
     var best = "M3", bestDiameter = 3.0, bestGap = Math.POSITIVE_INFINITY;
-    for (row in [{hole: 3.4, name: "M3", diameter: 3.0}, {hole: 4.5, name: "M4", diameter: 4.0}, {hole: 5.5, name: "M5", diameter: 5.0},
-      {hole: 6.6, name: "M6", diameter: 6.0}, {hole: 9.0, name: "M8", diameter: 8.0}, {hole: 11.0, name: "M10", diameter: 10.0}]) {
+    for (row in [
+      {hole: 3.4, name: "M3", diameter: 3.0},
+      {hole: 4.5, name: "M4", diameter: 4.0},
+      {hole: 5.5, name: "M5", diameter: 5.0},
+      {hole: 6.6, name: "M6", diameter: 6.0},
+      {hole: 9.0, name: "M8", diameter: 8.0},
+      {hole: 11.0, name: "M10", diameter: 10.0}
+    ]) {
       var gap = Math.abs(row.hole - holeDiameter);
       if (gap < bestGap) {
         bestGap = gap;
@@ -77,7 +85,10 @@ class MountingFace {
 	 */
   public static function tappedFoot(holes:Array<{x:Float, z:Float, diameter:Float}>, planeY:Float):Null<MountingFace> {
     if (holes.length == 0) return null;
-    var minX = Math.POSITIVE_INFINITY, maxX = Math.NEGATIVE_INFINITY, minZ = Math.POSITIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
+    var minX = Math.POSITIVE_INFINITY,
+      maxX = Math.NEGATIVE_INFINITY,
+      minZ = Math.POSITIVE_INFINITY,
+      maxZ = Math.NEGATIVE_INFINITY;
     var widest = 0.0;
     for (hole in holes) {
       minX = Math.min(minX, hole.x);
@@ -88,15 +99,13 @@ class MountingFace {
     }
     var cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, margin = 2 * widest;
     var local = [for (hole in holes) {x: hole.x - cx, y: hole.z - cz, bolt: boltFor(hole.diameter)}];
-    return new MountingFace(
-      Math.max(maxX - minX, widest) + 2 * margin,
+    return new MountingFace(Math.max(maxX - minX, widest) + 2 * margin,
       Math.max(maxZ - minZ, widest) + 2 * margin,
       depth -> [for (k => hole in local) {
         var spec = MountingHoles.tapped([{x: hole.x, y: hole.y}], hole.bolt.name, depth)[0];
         spec.name = 'bolt${k + 1}';
         spec;
       }],
-      AssemblyFrames.fromRotationMatrix(cx, planeY, cz, [1, 0, 0, 0, 0, -1, 0, 1, 0])
-    );
+        AssemblyFrames.fromRotationMatrix(cx, planeY, cz, [1, 0, 0, 0, 0, -1, 0, 1, 0]));
   }
 }

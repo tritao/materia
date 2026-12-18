@@ -48,11 +48,9 @@ class TimingPulley extends MachineComponent {
     if (!(grooveDia
       > boreDiameter)) throw "Timing pulley groove diameter must clear the bore; use more teeth or a smaller bore";
     var pitchText = Dimension.format(pitch);
-    super(
-      'PULLEY-${dimensions.name}-${teeth}T',
+    super('PULLEY-${dimensions.name}-${teeth}T',
       '${dimensions.name} timing pulley, $pitchText mm pitch, ${teeth} teeth',
-      "aluminium 6061"
-    );
+      "aluminium 6061");
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.beltProfile = beltProfile;
@@ -69,34 +67,38 @@ class TimingPulley extends MachineComponent {
     addConnector("back", Face, AssemblyFrames.axial(0, 0, thickness));
   }
 
-  public static function profileDimensions(profile:TimingBeltProfile): {name: String,
-    pitch: Float, pld: Float} return switch (profile) {
-    case GT2:
-      {name: "GT2", pitch: 2.0, pld: 0.254};
-    case HTD3M:
-      {name: "HTD3M", pitch: 3.0, pld: 0.381};
-    case HTD5M:
-      {name: "HTD5M", pitch: 5.0, pld: 0.5715};
-    case HTD8M:
-      {name: "HTD8M", pitch: 8.0, pld: 0.686};
-    case HTD14M:
-      {name: "HTD14M", pitch: 14.0, pld: 1.397};
-    case T5:
-      {name: "T5", pitch: 5.0, pld: 0.5};
-    case XL:
-      {name: "XL", pitch: 5.08, pld: 0.254};
-    case Custom(family, pitch, pld):
-      if (family != "CUSTOM") throw 'Custom timing belt family must be "CUSTOM"';
-      {
-        name:'CUSTOM-${family}-P${Dimension.format(pitch)}-PLD${Dimension.format(pld)}', pitch:pitch, pld:pld
-      };
-  };
+  public static function profileDimensions(profile:TimingBeltProfile):{name:String,
+    pitch:Float, pld:Float} return switch (profile) {
+      case GT2:
+        {name: "GT2", pitch: 2.0, pld: 0.254};
+      case HTD3M:
+        {name: "HTD3M", pitch: 3.0, pld: 0.381};
+      case HTD5M:
+        {name: "HTD5M", pitch: 5.0, pld: 0.5715};
+      case HTD8M:
+        {name: "HTD8M", pitch: 8.0, pld: 0.686};
+      case HTD14M:
+        {name: "HTD14M", pitch: 14.0, pld: 1.397};
+      case T5:
+        {name: "T5", pitch: 5.0, pld: 0.5};
+      case XL:
+        {name: "XL", pitch: 5.08, pld: 0.254};
+      case Custom(family, pitch, pld):
+        if (family != "CUSTOM") throw 'Custom timing belt family must be "CUSTOM"';
+        {
+          name:'CUSTOM-${family}-P${Dimension.format(pitch)}-PLD${Dimension.format(pld)}', pitch:pitch, pld:pld
+        };
+    };
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var body = b.label(b.extrude(b.profile(edges(), null, [{name: "outsideDiameter", value: outsideDiameter}, {name: "grooveDiameter",
-      value: grooveDiameter}]), thickness), "Pulley");
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var body = b.label(b.extrude(b.profile(edges(), null, [
+      {name: "outsideDiameter", value: outsideDiameter},
+      {name: "grooveDiameter",
+        value: grooveDiameter}
+    ]), thickness), "Pulley");
     return b.label(b.cutAll(body, [b.cylinderZ(boreDiameter / 2, -0.1, thickness + 0.1)], ["Bore"]), "Bored pulley");
   }
 
@@ -124,21 +126,17 @@ class TimingPulley extends MachineComponent {
   private static final standardRecipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function standardRecipeType():ComponentType {
-    return standardRecipeTypeCache.get(() -> new ComponentType(
-      "machinekit.transmission.timing-pulley",
+    return standardRecipeTypeCache.get(() -> new ComponentType("machinekit.transmission.timing-pulley",
       [
         ComponentRecipeSupport.choice("profile", ["GT2", "HTD3M", "HTD5M", "HTD8M", "HTD14M", "T5", "XL"], "GT2"),
         ComponentRecipeSupport.count("teeth", 20),
         ComponentRecipeSupport.length("boreDiameter", 5),
         ComponentRecipeSupport.length("thickness", 6)
       ],
-      v -> new TimingPulley(
-        ComponentRecipeSupport.profile(v.token("profile")),
-        v.integer("teeth"),
-        v.number("boreDiameter"),
-        v.number("thickness")
-      )
-    ).numbered(v -> 'PULLEY-${v.token("profile")}-${v.integer("teeth")}T-'
+      v -> new TimingPulley(ComponentRecipeSupport.profile(v.token("profile")),
+      v.integer("teeth"),
+      v.number("boreDiameter"),
+      v.number("thickness"))).numbered(v -> 'PULLEY-${v.token("profile")}-${v.integer("teeth")}T-'
       + 'B${Dimension.format(v.number("boreDiameter"))}-W${Dimension.format(v.number("thickness"))}')
       .procured(_ -> Buy(null, null, null)));
   }
@@ -146,8 +144,7 @@ class TimingPulley extends MachineComponent {
   private static final customRecipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function customRecipeType():ComponentType {
-    return customRecipeTypeCache.get(() -> new ComponentType(
-      "machinekit.transmission.custom-timing-pulley",
+    return customRecipeTypeCache.get(() -> new ComponentType("machinekit.transmission.custom-timing-pulley",
       [
         ComponentRecipeSupport.choice("family", ["CUSTOM"], "CUSTOM"),
         ComponentRecipeSupport.length("pitch", 2),
@@ -156,13 +153,10 @@ class TimingPulley extends MachineComponent {
         ComponentRecipeSupport.length("boreDiameter", 5),
         ComponentRecipeSupport.length("thickness", 6)
       ],
-      v -> new TimingPulley(
-        Custom(v.token("family"), v.number("pitch"), v.number("pitchLineDifferential")),
-        v.integer("teeth"),
-        v.number("boreDiameter"),
-        v.number("thickness")
-      )
-    ).numbered(v -> 'PULLEY-${v.token("family")}-P${Dimension.format(v.number("pitch"))}-'
+      v -> new TimingPulley(Custom(v.token("family"), v.number("pitch"), v.number("pitchLineDifferential")),
+      v.integer("teeth"),
+      v.number("boreDiameter"),
+      v.number("thickness"))).numbered(v -> 'PULLEY-${v.token("family")}-P${Dimension.format(v.number("pitch"))}-'
       + 'D${Dimension.format(v.number("pitchLineDifferential"))}-${v.integer("teeth")}T-'
       + 'B${Dimension.format(v.number("boreDiameter"))}-W${Dimension.format(v.number("thickness"))}')
       .procured(_ -> Make("CNC machining")));
@@ -174,7 +168,7 @@ class TimingPulley extends MachineComponent {
     default:
       false;
   }
-  ?customRecipeType():standardRecipeType();
+    ? customRecipeType() : standardRecipeType();
 
   override public function values():ComponentValues {
     if (switch beltProfile {
@@ -182,16 +176,11 @@ class TimingPulley extends MachineComponent {
         true;
       default:
         false;
-    }
-    ) {
+    }) {
       var pulley:TimingPulley = this;
-      var values = new ComponentValues().setInteger("teeth", pulley.teeth).setNumber(
-        "boreDiameter",
-        pulley.boreDiameter
-      ).setNumber(
-        "thickness",
-        pulley.thickness
-      );
+      var values = new ComponentValues().setInteger("teeth", pulley.teeth).setNumber("boreDiameter",
+        pulley.boreDiameter).setNumber("thickness",
+        pulley.thickness);
       switch pulley.beltProfile {
         case Custom(family, pitch, differential):
           values.setToken("family", family).setNumber("pitch", pitch).setNumber("pitchLineDifferential", differential);
@@ -201,16 +190,10 @@ class TimingPulley extends MachineComponent {
       return values.setToken("material", materialSpec());
     }
     return new ComponentValues().setToken("profile",
-      Std.string(this.beltProfile)).setInteger("teeth", this.teeth).setNumber(
-        "boreDiameter",
-        this.boreDiameter
-      ).setNumber(
-        "thickness",
-        this.thickness
-      ).setToken(
-        "material",
-        materialSpec()
-      );
+      Std.string(this.beltProfile)).setInteger("teeth", this.teeth).setNumber("boreDiameter",
+      this.boreDiameter).setNumber("thickness",
+      this.thickness).setToken("material",
+      materialSpec());
   }
 
 }

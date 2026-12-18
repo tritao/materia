@@ -11,17 +11,15 @@ class ScrewFeederIoProfile {
   public final clockId:String;
   public final maximumAge:Float;
   public final deliveryTimeout:Float;
-  public function new(
-    enablePin:Int,
-    requestPin:Int,
-    readyPin:Int,
-    presentPin:Int,
-    emptyPin:Null<Int>,
-    jamPin:Null<Int>,
-    clockId:String,
-    maximumAge:Float,
-    deliveryTimeout:Float
-  ) {
+  public function new(enablePin:Int,
+      requestPin:Int,
+      readyPin:Int,
+      presentPin:Int,
+      emptyPin:Null<Int>,
+      jamPin:Null<Int>,
+      clockId:String,
+      maximumAge:Float,
+      deliveryTimeout:Float) {
     if (clockId == null || StringTools.trim(clockId).length == 0
       || !Math.isFinite(maximumAge) || maximumAge <= 0 || !Math.isFinite(deliveryTimeout) || deliveryTimeout
       <= maximumAge) throw "Screw feeder needs a source clock, feedback age and longer delivery timeout";
@@ -46,8 +44,7 @@ class ScrewFeederIoProfile {
       for (j in 0...i) if (pins[i] == pins[j]) throw "Screw feeder pins must be distinct in their direction";
     }
   }
-  public function copy():ScrewFeederIoProfile return new ScrewFeederIoProfile(
-    enablePin,
+  public function copy():ScrewFeederIoProfile return new ScrewFeederIoProfile(enablePin,
     requestPin,
     readyPin,
     presentPin,
@@ -55,6 +52,5 @@ class ScrewFeederIoProfile {
     jamPin,
     clockId,
     maximumAge,
-    deliveryTimeout
-  );
+    deliveryTimeout);
 }

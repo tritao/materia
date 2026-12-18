@@ -26,22 +26,20 @@ import robotkit.runtime.RobotRuntimeCompiler;
 class SerialRobot implements Robot {
   final adapter:RuntimeRobotAdapter;
 
-  public function new(
-    id:RobotId,
-    model:RobotModel,
-    profile:robotkit.profile.RobotProfile,
-    devicePath:String,
-    controllerHex:String,
-    layout:DeviceLayout,
-    maxTargetError:Float,
-    ?baud:Int = 115200,
-    ?ownerPeriodNs:haxe.Int64,
-    ?processingAllowanceNs:haxe.Int64,
-    ?channels:Array<ProcessChannelDeclaration>,
-    ?stepTickHz:Int = 40000,
-    ?linkLossTimeoutNs:haxe.Int64,
-    ?clockSyncBoundNs:haxe.Int64
-  ) {
+  public function new(id:RobotId,
+      model:RobotModel,
+      profile:robotkit.profile.RobotProfile,
+      devicePath:String,
+      controllerHex:String,
+      layout:DeviceLayout,
+      maxTargetError:Float,
+      ?baud:Int = 115200,
+      ?ownerPeriodNs:haxe.Int64,
+      ?processingAllowanceNs:haxe.Int64,
+      ?channels:Array<ProcessChannelDeclaration>,
+      ?stepTickHz:Int = 40000,
+      ?linkLossTimeoutNs:haxe.Int64,
+      ?clockSyncBoundNs:haxe.Int64) {
     if (id == null || id.length == 0) throw "SerialRobot requires a non-empty logical ID";
     if (model == null) throw "SerialRobot requires a robot model";
     if (layout == null) throw "SerialRobot requires a device layout";
@@ -51,26 +49,22 @@ class SerialRobot implements Robot {
     if (channels != null) for (channel in channels) blueprint.channels.push(channel);
     if (ownerPeriodNs != null) blueprint.ownerPeriodNs = ownerPeriodNs;
     if (processingAllowanceNs != null) blueprint.serialProcessingAllowanceNs = processingAllowanceNs;
-    var runtime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(
-      blueprint,
+    var runtime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(blueprint,
       devicePath,
       controllerHex,
       binding,
       maxTargetError,
       baud,
       linkLossTimeoutNs,
-      clockSyncBoundNs
-    );
-    adapter = new RuntimeRobotAdapter(
-      id,
+      clockSyncBoundNs);
+    adapter = new RuntimeRobotAdapter(id,
       runtime,
       model.name,
       [for (link in model.links) link.id],
       [for (joint in model.joints) joint.id],
       true,
       true,
-      "serial endpoint fault"
-    );
+      "serial endpoint fault");
   }
 
   public function id():RobotId return adapter.id();
@@ -84,6 +78,6 @@ class SerialRobot implements Robot {
   public function submit(command:RobotCommand):Void adapter.submit(command);
   public function stop(mode:StopMode):Void adapter.stop(mode);
   public function resetSafety():Void adapter.resetSafety();
-  public function setChangeListener(listener:Null<RobotId -> Void>):Void adapter.setChangeListener(listener);
+  public function setChangeListener(listener:Null<RobotId->Void>):Void adapter.setChangeListener(listener);
   public function close():Void adapter.close();
 }

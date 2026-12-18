@@ -24,22 +24,18 @@ class AxisJointPathPlanner implements JointPathPlanner {
   public function allowsFreeStart():Bool return false;
   public function retreatTarget():Null<Array<Float>> return null;
   public function checkPathClearance(path:JointPathSamples, tolerance:Float):Bool return false;
-  public function checkMotion(trajectory:motionkit.trajectory.Trajectory):Null<robotkit.manipulation.ClearanceViolation
-    > return null;
-  public function proveMotion(
-    trajectory:motionkit.trajectory.Trajectory,
-    velocity:Array<Float>,
-    events:Array<ClearanceEvent>,
-    depthLimit:Int
-  ):Null<TrajectoryClearanceProof> return null;
+  public function checkMotion(trajectory:motionkit.trajectory
+    .Trajectory):Null<robotkit.manipulation.ClearanceViolation> return null;
+  public function proveMotion(trajectory:motionkit.trajectory.Trajectory,
+      velocity:Array<Float>,
+      events:Array<ClearanceEvent>,
+      depthLimit:Int):Null<TrajectoryClearanceProof> return null;
   public function clearanceWorld():Null<robotkit.manipulation.ClearanceWorld> return null;
-  public function plan(
-    path:PosePath,
-    request:PathRequest,
-    ?pinStart:Bool,
-    ?entryCheck:(Array<Float>, Array<Float>) -> Null<robotkit.manipulation.ClearanceViolation>,
-    ?exitCheck:Array<Float> -> Null<robotkit.manipulation.ClearanceViolation>
-  ):JointPathSamples {
+  public function plan(path:PosePath,
+      request:PathRequest,
+      ?pinStart:Bool,
+      ?entryCheck:(Array<Float>, Array<Float>) -> Null<robotkit.manipulation.ClearanceViolation>,
+      ?exitCheck:Array<Float>->Null<robotkit.manipulation.ClearanceViolation>):JointPathSamples {
     if (path == null || request == null
       || request.distances.length < 2 || request.distances[0] != 0 || request.distances[request.distances.length - 1]
       != path.length()) throw "Axis path request must span its complete authored path";
@@ -49,35 +45,25 @@ class AxisJointPathPlanner implements JointPathPlanner {
     var previous = request.startQ;
     for (i in 0...request.distances.length) {
       var task = provider.at(request.distances[i]);
-      if (!StructuredJointPathPlanner.sameFreedom(task.freedom, request.freedoms[i]) || PoseMath.distance(
-        task.pose,
-        request.poses[i]
-      ) > request.tolerance.position || ToolFreedom.orientationError(
-        task.pose,
+      if (!StructuredJointPathPlanner.sameFreedom(task.freedom, request.freedoms[i]) || PoseMath.distance(task.pose,
+        request.poses[i]) > request.tolerance.position || ToolFreedom.orientationError(task.pose,
         request.poses[i],
-        task.freedom
-      ) > request
-        .tolerance.orientation) throw 'Axis path request differs from authored geometry or freedom at sample $i';
+        task.freedom) > request.tolerance.orientation)
+        throw 'Axis path request differs from authored geometry or freedom at sample $i';
       var q = i == 0 ? request.startQ.copy() : solver.solvePose(task.pose, previous, request.tolerance, task.freedom);
       if (q == null || PoseMath.distance(solver.forward(q),
-        task.pose) > request.tolerance.position || ToolFreedom.orientationError(
-          solver.forward(q),
-          task.pose,
-          task.freedom
-        ) > request.tolerance.orientation || solver.solvePose(
-          task.pose,
-          q,
-          request.tolerance,
-          task.freedom
-        ) == null) throw 'Axis path is unreachable at sample $i, distance ${request.distances[i]}';
-      // A measured start may differ from the authored pose within task tolerance.
-      // Validate its own affine mapping in logical metres, including rotary motor scales.
-      var exact = solver.solvePose(
-        solver.forward(q),
+        task.pose) > request.tolerance.position || ToolFreedom.orientationError(solver.forward(q),
+        task.pose,
+        task.freedom) > request.tolerance.orientation || solver.solvePose(task.pose,
         q,
         request.tolerance,
-        motionkit.path.OrientationPolicy.Interpolated
-      );
+        task.freedom) == null) throw 'Axis path is unreachable at sample $i, distance ${request.distances[i]}';
+      // A measured start may differ from the authored pose within task tolerance.
+      // Validate its own affine mapping in logical metres, including rotary motor scales.
+      var exact = solver.solvePose(solver.forward(q),
+        q,
+        request.tolerance,
+        motionkit.path.OrientationPolicy.Interpolated);
       for (axis in [solver.x, solver.y, solver.z]) for (slot in 0...axis.jointIndices.length) {
         var joint = axis.jointIndices[slot];
         if (Math.abs(q[joint] - exact[joint]) / Math.abs(axis.jointScale(slot))
@@ -85,12 +71,10 @@ class AxisJointPathPlanner implements JointPathPlanner {
       }
       // The map is exact and affine: one solution per pose, nothing to jump between, however far the samples are.
       function map(values:Array<Float>):Array<Float> {
-        var mapped = solver.solveDifferential(
-          q,
+        var mapped = solver.solveDifferential(q,
           new Twist6(values[0], values[1], values[2], values[3], values[4], values[5]),
           null,
-          task.freedom
-        );
+          task.freedom);
         if (mapped == null) throw 'Axis path derivatives are unreachable at sample $i';
         return mapped;
       }

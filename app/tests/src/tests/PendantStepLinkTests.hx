@@ -24,11 +24,14 @@ import materia.project.SceneArtifact;
     var before = haxe.Json.stringify(scene.records()), history = scene.document.history.undoCount;
     try {
       var perPart = new Map<String, Int>();
-      for (feature in map.features) perPart.set(feature.occurrence, (perPart.exists(feature.occurrence) ? perPart.get(feature.occurrence) : 0) + 1);
+      for (feature in map.features) perPart.set(feature.occurrence,
+        (perPart.exists(feature.occurrence) ? perPart.get(feature.occurrence) : 0) + 1);
       for (occurrence in perPart.keys()) {
         var rows = 0, key = "project:" + occurrence;
-        for (index in 0...tree.childCount(key)) if (StringTools.startsWith(tree.childKeyAt(key, index), "source:")) rows++;
-        check(rows == perPart.get(occurrence), occurrence + ": " + rows + " step rows for " + perPart.get(occurrence) + " steps");
+        for (index in 0...tree.childCount(key)) if (StringTools.startsWith(tree.childKeyAt(key, index), "source:"))
+          rows++;
+        check(rows == perPart.get(occurrence),
+          occurrence + ": " + rows + " step rows for " + perPart.get(occurrence) + " steps");
       }
       var lit = 0;
       for (feature in map.features) {
@@ -36,17 +39,16 @@ import materia.project.SceneArtifact;
         check(tree.selectionKey() == "source:" + feature.id, "Selecting " + feature.label + " keeps the step selected");
         scene.renderSnapshot();
         var active = scene.presentation.sourceFaces.active.length;
-        check(active == feature.faces.length, feature.label + ": " + active + " faces lit for " + feature.faces.length + " declared");
+        check(active == feature.faces.length,
+          feature.label + ": " + active + " faces lit for " + feature.faces.length + " declared");
         var shown = new Map<Int, Bool>();
         for (entry in scene.presentation.sourceFaces.entries) if (entry.face >= 0) shown.set(entry.face, true);
         for (face in feature.faces) check(shown.exists(face), feature.label + ": face " + face + " is not highlighted");
         lit += active;
       }
       check(lit > 0, "Steps light faces");
-      check(
-        haxe.Json.stringify(scene.records()) == before && scene.document.history.undoCount == history,
-        "Selecting steps leaves engineering and history unchanged"
-      );
+      check(haxe.Json.stringify(scene.records()) == before && scene.document.history.undoCount == history,
+        "Selecting steps leaves engineering and history unchanged");
       Sys.println("Pendant steps: " + map.features.length + " steps, " + lit + " faces lit");
     } catch (error:Dynamic) {
       session.dispose();

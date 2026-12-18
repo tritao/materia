@@ -27,17 +27,15 @@ class PanelMountFacet implements ComponentFacet {
   /** "vendor-drawing", "listing", "measured" or "assumed". */
   public final source:String;
 
-  public function new(
-    cutout:Footprint,
-    keepOut:Footprint,
-    holes:Array<{x:Float, y:Float, diameter:Float}>,
-    above:Float,
-    behind:Float,
-    body:Footprint,
-    maxPanelThickness:Float,
-    source:String,
-    ?bosses:Array<PanelBoss>
-  ) {
+  public function new(cutout:Footprint,
+      keepOut:Footprint,
+      holes:Array<{x:Float, y:Float, diameter:Float}>,
+      above:Float,
+      behind:Float,
+      body:Footprint,
+      maxPanelThickness:Float,
+      source:String,
+      ?bosses:Array<PanelBoss>) {
     this.cutout = cutout;
     this.keepOut = keepOut;
     this.holes = holes.copy();

@@ -104,17 +104,14 @@ class NamingRobustnessSmoke {
     var box = document.add(BlockFeature.corner(10, 20, 30));
     document.recompute();
     var shape = box.currentShape();
-    var edgeIndex = chamfer ? find(shape, CadKit.ShapeKind.Edge, s -> lineAt(s, 5, 20, 30, 1, 0, 0)) : find(
-      shape,
+    var edgeIndex = chamfer ? find(shape, CadKit.ShapeKind.Edge, s -> lineAt(s, 5, 20, 30, 1, 0, 0)) : find(shape,
       CadKit.ShapeKind.Edge,
-      s -> lineAt(s, 10, 10, 30, 0, 1, 0)
-    );
+      s -> lineAt(s, 10, 10, 30, 0, 1, 0));
     var edge = new Edge(shape.subshape(CadKit.ShapeKind.Edge, edgeIndex));
-    var finish:Feature = chamfer ? document.add(new ChamferFeature(box, 1, [edge])) : document.add(new FilletFeature(
-      box,
+    var finish:Feature = chamfer
+      ? document.add(new ChamferFeature(box, 1, [edge])) : document.add(new FilletFeature(box,
       1,
-      [edge]
-    ));
+      [edge]));
     edge.close();
     document.recompute();
     switch edit {
@@ -127,14 +124,12 @@ class NamingRobustnessSmoke {
       case _:
     }
     var reference = chamfer
-      ? (cast finish : ChamferFeature).edgeReferences[0] : (cast finish : FilletFeature).edgeReferences[0];
+      ? (cast finish:ChamferFeature).edgeReferences[0] : (cast finish:FilletFeature).edgeReferences[0];
     var w = box.x.value, d = box.y.value, h = box.z.value;
-    judgeReference(
-      row,
+    judgeReference(row,
       document,
       reference,
-      chamfer ? s -> lineAt(s, w / 2, d, h, 1, 0, 0) : s -> lineAt(s, w, d / 2, h, 0, 1, 0)
-    );
+      chamfer ? s -> lineAt(s, w / 2, d, h, 1, 0, 0) : s -> lineAt(s, w, d / 2, h, 0, 1, 0));
     document.close();
   }
 
@@ -148,10 +143,8 @@ class NamingRobustnessSmoke {
     var drilled = document.add(new BooleanFeature(plate, hole, BooleanOperation.Cut));
     var body = document.add(new BooleanFeature(drilled, slot, BooleanOperation.Cut));
     document.recompute();
-    var top = body.currentShape().subshape(
-      CadKit.ShapeKind.Face,
-      find(body.currentShape(), CadKit.ShapeKind.Face, s -> planeAt(s, 10, 1))
-    );
+    var top = body.currentShape().subshape(CadKit.ShapeKind.Face,
+      find(body.currentShape(), CadKit.ShapeKind.Face, s -> planeAt(s, 10, 1)));
     var sketch = document.add(new ConstrainedSketchFeature(rectangle(8, 6), body, null, Vector.X(), 0, false, top));
     top.close();
     document.recompute();
@@ -183,10 +176,8 @@ class NamingRobustnessSmoke {
     var ring = document.add(new RevolveFeature(profile, 0, 0, 0, 0, 0, 1, Math.PI * 2));
     document.recompute();
     var shape = ring.currentShape();
-    var edge = new Edge(shape.subshape(
-      CadKit.ShapeKind.Edge,
-      find(shape, CadKit.ShapeKind.Edge, s -> circleAt(s, 10, 20))
-    ));
+    var edge = new Edge(shape.subshape(CadKit.ShapeKind.Edge,
+      find(shape, CadKit.ShapeKind.Edge, s -> circleAt(s, 10, 20))));
     var fillet = document.add(new FilletFeature(ring, 1, [edge]));
     edge.close();
     document.recompute();
@@ -212,10 +203,8 @@ class NamingRobustnessSmoke {
     var body = document.add(new BooleanFeature(plate, pattern, BooleanOperation.Fuse));
     document.recompute();
     var shape = body.currentShape();
-    var edge = new Edge(shape.subshape(
-      CadKit.ShapeKind.Edge,
-      find(shape, CadKit.ShapeKind.Edge, s -> circleCenteredAt(s, 40, 15, 15, 3))
-    ));
+    var edge = new Edge(shape.subshape(CadKit.ShapeKind.Edge,
+      find(shape, CadKit.ShapeKind.Edge, s -> circleCenteredAt(s, 40, 15, 15, 3))));
     var fillet = document.add(new FilletFeature(body, 0.5, [edge]));
     edge.close();
     document.recompute();
@@ -237,11 +226,9 @@ class NamingRobustnessSmoke {
     var row = 'part connector on bore B | $edit';
     var started = Sys.time();
     var original = boredPlate(60, 0.75);
-    var bore = find(
-      original,
+    var bore = find(original,
       CadKit.ShapeKind.Face,
-      s -> s.surfaceKind() == CadKit.SurfaceKind.Cylinder && Math.abs(s.center().get_x() - 45) < 0.5
-    );
+      s -> s.surfaceKind() == CadKit.SurfaceKind.Cylinder && Math.abs(s.center().get_x() - 45) < 0.5);
     var connector = GeometricConnectors.capture("bore", original, CadKit.ShapeKind.Face, bore);
     original.close();
     var width = edit == "widen" ? 90.0 : 60.0;
@@ -288,10 +275,8 @@ class NamingRobustnessSmoke {
     var profile = document.add(new ConstrainedSketchFeature(rectangle(20, 10)));
     var block = document.add(ExtrudeFeature.along(profile, 5, Vector.Z()));
     document.recompute();
-    var side = block.currentShape().subshape(
-      CadKit.ShapeKind.Face,
-      find(block.currentShape(), CadKit.ShapeKind.Face, s -> planeNormalX(s, 10))
-    );
+    var side = block.currentShape().subshape(CadKit.ShapeKind.Face,
+      find(block.currentShape(), CadKit.ShapeKind.Face, s -> planeNormalX(s, 10)));
     var sketch = document.add(new ConstrainedSketchFeature(rectangle(2, 2), block, null, Vector.Y(), 0, false, side));
     side.close();
     document.recompute();
@@ -323,7 +308,7 @@ class NamingRobustnessSmoke {
 
   /** Recompute after the edit and class what `reference` resolved to. */
   static function judgeReference(row:String,
-    document:Document, reference:TopologyReference, oracle:Shape -> Bool):Void {
+      document:Document, reference:TopologyReference, oracle:Shape->Bool):Void {
     var started = Sys.time();
     var failure = "";
     try document.recompute() catch (error:Dynamic) failure = Std.string(error);
@@ -347,15 +332,14 @@ class NamingRobustnessSmoke {
       return;
     }
     var candidates = reference.candidates();
-    record(
-      row,
+    record(row,
       REPORTED,
       Std.string(reference.state) + (candidates.length > 0 ? ' between ${candidates.length} candidates' : ""),
-      seconds
-    );
+      seconds);
     // A face split in two is ambiguous between its two pieces, which a repair UI offers.
     if (row.indexOf("slot across") >= 0 && (reference.state != ReferenceState.Ambiguous || candidates.length
-      != 2)) throw 'NamingRobustnessSmoke: "$row" should be ambiguous between two pieces (${reference.state}, $candidates)';
+      != 2))
+      throw 'NamingRobustnessSmoke: "$row" should be ambiguous between two pieces (${reference.state}, $candidates)';
   }
 
   static function record(row:String, outcome:String, detail:String, seconds:Float):Void outcomes.push({
@@ -370,8 +354,7 @@ class NamingRobustnessSmoke {
     var failures:Array<String> = [];
     var total = 0.0;
     for (outcome in outcomes) {
-      Sys
-        .println('naming  ${pad(outcome.outcome, 9)} ${pad(Std.string(Math.round(outcome.seconds * 1000)), 5)} ms  ${outcome.row}  (${outcome.detail})');
+      Sys.println('naming  ${pad(outcome.outcome, 9)} ${pad(Std.string(Math.round(outcome.seconds * 1000)), 5)} ms  ${outcome.row}  (${outcome.detail})');
       var seen:Null<Int> = counts.get(outcome.outcome);
       var previous:Int = seen == null ? 0 : seen;
       counts.set(outcome.outcome, previous + 1);
@@ -392,7 +375,7 @@ class NamingRobustnessSmoke {
   }
 
   /** The one subshape of `kind` that `matches`; throws when none or several do (the cases are set up to be unique). */
-  static function find(shape:Shape, kind:CadKit.ShapeKind, matches:Shape -> Bool):Int {
+  static function find(shape:Shape, kind:CadKit.ShapeKind, matches:Shape->Bool):Int {
     var found = -1;
     for (index in 0...shape.subshapeCount(kind)) {
       var candidate = shape.subshape(kind, index);
@@ -412,10 +395,9 @@ class NamingRobustnessSmoke {
   static function lineAt(shape:Shape, x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float):Bool {
     if (shape.kind() != CadKit.ShapeKind.Edge || shape.curveKind() != CadKit.CurveKind.Line) return false;
     var middle = shape.positionAt(0.5), tangent = shape.tangentAt();
-    return near(middle.get_x(), x) && near(middle.get_y(), y) && near(middle.get_z(), z) && near(
-      Math.abs(tangent.get_x() * dx + tangent.get_y() * dy + tangent.get_z() * dz),
-      1
-    );
+    return near(middle.get_x(), x) && near(middle.get_y(), y) && near(middle.get_z(), z)
+      && near(Math.abs(tangent.get_x() * dx + tangent.get_y() * dy + tangent.get_z() * dz),
+      1);
   }
 
   /** A circular edge about the z axis at height z with the given radius. */
@@ -425,10 +407,8 @@ class NamingRobustnessSmoke {
     if (shape.kind() != CadKit.ShapeKind.Edge || shape.curveKind() != CadKit.CurveKind.Circle) return false;
     var axis = shape.edgeAxis();
     var origin = axis.get_origin();
-    return near(origin.get_x(), x) && near(origin.get_y(), y) && near(origin.get_z(), z) && near(
-      axis.get_radius(),
-      radius
-    );
+    return near(origin.get_x(), x) && near(origin.get_y(), y) && near(origin.get_z(), z) && near(axis.get_radius(),
+      radius);
   }
 
   /** A planar face at height z whose normal is ±z (sign: 1 or -1). */
@@ -456,11 +436,9 @@ class NamingRobustnessSmoke {
       sketch.addPoint(new SketchPoint("rectangle.point" + index, coordinates[index][0], coordinates[index][1]));
       sketch.addConstraint(SketchConstraint.fixed("rectangle.fixed" + index, "rectangle.point" + index));
     }
-    for (index in 0...4) sketch.addEntity(SketchEntity.line(
-      "rectangle.edge" + index,
+    for (index in 0...4) sketch.addEntity(SketchEntity.line("rectangle.edge" + index,
       "rectangle.point" + index,
-      "rectangle.point" + ((index + 1) % 4)
-    ));
+      "rectangle.point" + ((index + 1) % 4)));
     return sketch;
   }
 }

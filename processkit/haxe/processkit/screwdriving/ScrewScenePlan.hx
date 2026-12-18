@@ -13,22 +13,19 @@ import nativekit.sim.SimPose;
 
 /** Interprets a current CAD packet in live occurrence frames; no geometry is guessed. */
 class ScrewScenePlan {
-  public static function frame(value:AssemblyFrame):Transform3 return new Transform3(
-    new Vec3(value.x, value.y, value.z),
-    new Quat(value.qx, value.qy, value.qz, value.qw)
-  );
+  public static function frame(value:AssemblyFrame):Transform3 return new Transform3(new Vec3(value.x, value.y,
+    value.z),
+    new Quat(value.qx, value.qy, value.qz, value.qw));
   public static function pose(value:Transform3):SimPose {
     var p = value.translation, q = value.rotation;
     return new SimPose(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
   }
-  public static function plan(
-    job:SceneScrew,
-    presenter:Null<Transform3>,
-    work:Transform3,
-    ?finalContact:ScrewFinalContact,
-    stopAtSeat:Bool = false,
-    slot:Int = 0
-  ):ScrewPlan {
+  public static function plan(job:SceneScrew,
+      presenter:Null<Transform3>,
+      work:Transform3,
+      ?finalContact:ScrewFinalContact,
+      stopAtSeat:Bool = false,
+      slot:Int = 0):ScrewPlan {
     var pickup:Null<Transform3> = null, toolFed = false;
     switch job.delivery {
       case Presented:
@@ -38,8 +35,7 @@ class ScrewScenePlan {
       case BlowFeed(_):
         toolFed = true;
     }
-    return new ScrewPlan(
-      job.fastening,
+    return new ScrewPlan(job.fastening,
       slot == 0 ? job.slot : slot,
       new TighteningProgram(job.program, stopAtSeat),
       pickup,
@@ -48,8 +44,7 @@ class ScrewScenePlan {
       SceneScrewDefinition.runDownMm(job),
       job.approach,
       finalContact,
-      toolFed
-    );
+      toolFed);
   }
   public static function joint(job:SceneScrew, springRate:Float):TighteningJoint {
     var response = job.simulation;
@@ -66,7 +61,7 @@ class ScrewScenePlan {
   }
   /** Body origins are collision centres, while socket and hole frames are CAD datums. */
   public static function work(job:SceneScrew,
-    live:Transform3, center:Array<Float>, damagedLeadIn:Bool = false):ScrewdriverWorkState {
+      live:Transform3, center:Array<Float>, damagedLeadIn:Bool = false):ScrewdriverWorkState {
     if (center == null || center.length != 3) throw 'Fastening "${job.fastening}" needs the screw collision centre';
     var head = live.compose(frame(job.entry));
     var body = head.compose(frame(job.socket).inverse()).compose(new Transform3(Vec3.fromArray(center),

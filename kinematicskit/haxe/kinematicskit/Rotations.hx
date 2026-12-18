@@ -8,18 +8,16 @@ class Rotations {
    * This is the orientation error RobotKit's DLS IK has always used, with `a`
    * the target and `b` the conjugate of the current orientation.
    */
-  public static function logOfProduct(
-    ax:Float,
-    ay:Float,
-    az:Float,
-    aw:Float,
-    bx:Float,
-    by:Float,
-    bz:Float,
-    bw:Float,
-    out:Array<Float>,
-    oi:Int
-  ):Void {
+  public static function logOfProduct(ax:Float,
+      ay:Float,
+      az:Float,
+      aw:Float,
+      bx:Float,
+      by:Float,
+      bz:Float,
+      bw:Float,
+      out:Array<Float>,
+      oi:Int):Void {
     var x = aw * bx + ax * bw + ay * bz - az * by;
     var y = aw * by - ax * bz + ay * bw + az * bx;
     var z = aw * bz + ax * by - ay * bx + az * bw;
@@ -53,14 +51,12 @@ class Rotations {
    * `fi`/`si`), into `out[oi..oi+2]`: the shortest rotation taking `first`
    * to `second`. Matches CadKit's closure residual.
    */
-  public static function relativeRotationVector(
-    first:Array<Float>,
-    fi:Int,
-    second:Array<Float>,
-    si:Int,
-    out:Array<Float>,
-    oi:Int
-  ):Void {
+  public static function relativeRotationVector(first:Array<Float>,
+      fi:Int,
+      second:Array<Float>,
+      si:Int,
+      out:Array<Float>,
+      oi:Int):Void {
     var ax = first[fi + 3], ay = first[fi + 4], az = first[fi + 5], aw = first[fi + 6];
     var bx = second[si + 3], by = second[si + 4], bz = second[si + 5], bw = second[si + 6];
     var x = aw * bx - ax * bw - ay * bz + az * by;
@@ -120,16 +116,14 @@ class Rotations {
    * `v`, into `out[oi..oi+2]`: how the rotation vector of `R` changes when
    * `R` is perturbed on the left by a small rotation `v`.
    */
-  public static function inverseLeftJacobian(
-    px:Float,
-    py:Float,
-    pz:Float,
-    vx:Float,
-    vy:Float,
-    vz:Float,
-    out:Array<Float>,
-    oi:Int
-  ):Void {
+  public static function inverseLeftJacobian(px:Float,
+      py:Float,
+      pz:Float,
+      vx:Float,
+      vy:Float,
+      vz:Float,
+      out:Array<Float>,
+      oi:Int):Void {
     var theta2 = px * px + py * py + pz * pz;
     // [φ]× v and [φ]×² v.
     var cx = py * vz - pz * vy, cy = pz * vx - px * vz, cz = px * vy - py * vx;

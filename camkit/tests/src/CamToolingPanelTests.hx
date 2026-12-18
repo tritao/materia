@@ -21,7 +21,7 @@ class CamToolingPanelTests {
     if (!ok) throw message;
   }
 
-  static function rejects(fn:Void -> Void, message:String):Void {
+  static function rejects(fn:Void->Void, message:String):Void {
     var actual = "";
     try fn() catch (e:Dynamic) actual = Std.string(e);
     check(actual.indexOf(message) >= 0, 'Expected "$message", got "$actual"');
@@ -77,33 +77,27 @@ class CamToolingPanelTests {
     var drill = PanelJoints.operation("deep-drill", Drill, PanelContours.circle(25, 35, 2), 12, 4, PositiveZ, true);
     drill.accessVia = "access";
     p.operations.push(drill);
-    p.operations.push(PanelJoints.operation(
-      "inside",
+    p.operations.push(PanelJoints.operation("inside",
       InsideProfile,
       PanelContours.circle(50, 60, 5),
       12,
       2,
       PositiveZ,
-      true
-    ));
-    p.operations.push(PanelJoints.operation(
-      "back-pocket",
+      true));
+    p.operations.push(PanelJoints.operation("back-pocket",
       Pocket,
       PanelContours.circle(70, 35, 8),
       2,
       2,
       NegativeZ,
-      false
-    ));
-    p.operations.push(PanelJoints.operation(
-      "edge-rebate",
+      false));
+    p.operations.push(PanelJoints.operation("edge-rebate",
       Rebate,
       PanelContours.rectangle(0, 0, 100, 5),
       2,
       2,
       PositiveZ,
-      false
-    ));
+      false));
     p.labelX = 80;
     p.labelY = 65;
     return p;
@@ -112,10 +106,8 @@ class CamToolingPanelTests {
   public static function run():Int {
     var p = panel(), s = settings();
     var setups = CamToolingPanels.build(p, s);
-    check(
-      setups.length == 2 && setups[0].reflectedX && !setups[1].reflectedX,
-      "underside setup precedes releasing outside profile"
-    );
+    check(setups.length == 2 && setups[0].reflectedX && !setups[1].reflectedX,
+      "underside setup precedes releasing outside profile");
     var ids = [for (setup in setups) for (id in setup.operationIds) id];
     check(ids.length == p.operations.length, "one CAM call per operation, no omitted kind");
     check(ids.indexOf("access") < ids.indexOf("deep-drill"), "access pocket precedes deeper drilling");
@@ -134,27 +126,21 @@ class CamToolingPanelTests {
       check(0.008 - radius <= s.chordTolerance + 1e-12, "arc chord respects sagitta tolerance");
     }
     var mirror = CamToolingPanels.contour(circle, s.chordTolerance, true, 0, 0, 100, 0.01);
-    check(
-      Math.abs(mirror.vertices[0].x - (0.1 - c.vertices[0].x + 0.01)) < 1e-12,
-      "negative-face XY reflection and blank margin"
-    );
+    check(Math.abs(mirror.vertices[0].x - (0.1 - c.vertices[0].x + 0.01)) < 1e-12,
+      "negative-face XY reflection and blank margin");
     check(c.signedArea * mirror.signedArea < 0, "reflection preserves orientation explicitly");
-    var code = CncWriter.write(
-      setups[1].program,
+    var code = CncWriter.write(setups[1].program,
       new CncController(cnckit.CncDialect.LinuxCnc, setups[1].program.tools),
-      s.travel
-    );
+      s.travel);
     var relieved = PanelJoints.blank("matched-relief", 100, 80, p.stock, 2, 2);
-    relieved.operations.push(PanelJoints.operation(
-      "relieved",
+    relieved.operations.push(PanelJoints.operation("relieved",
       InsideProfile,
       PanelContours.relievedRectangle(30, 20, 30, 14, 1),
       12,
       2,
       PositiveZ,
       true,
-      2
-    ));
+      2));
     var reliefSetups = CamToolingPanels.build(relieved, s);
     for (segment in relieved.operations[1].contour) if (segment.center != null) {
       var center = segment.center, min = 1e30;
@@ -162,10 +148,9 @@ class CamToolingPanelTests {
       for (op in reliefSetups[0].program.ops) switch op {
         case Move(Cut, geometry, _, _, span), Move(Plunge, geometry, _, _, span):
           if (span.featureRef == "relieved") {
-            var a = GeometryTools.pointAt(geometry, 0), b = GeometryTools.pointAt(
-              geometry,
-              GeometryTools.length(geometry)
-            );
+            var a = GeometryTools.pointAt(geometry, 0),
+              b = GeometryTools.pointAt(geometry,
+                GeometryTools.length(geometry));
             var dx = b.x - a.x, dy = b.y - a.y, length = dx * dx + dy * dy;
             var t = length == 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / length));
             min = Math.min(min, Math.sqrt(Math.pow(x - a.x - t * dx, 2) + Math.pow(y - a.y - t * dy, 2)));
@@ -175,18 +160,14 @@ class CamToolingPanelTests {
       check(min < 1e-7, "matched-radius relief reaches its tool-centre lobe, without dropping the corner");
     }
     var inside = p.operations.filter(o -> o.id == "inside")[0];
-    var boundary = camkit.CamExactBoundary.offset(
-      CamToolingPanels.contour(inside, s.chordTolerance),
+    var boundary = camkit.CamExactBoundary.offset(CamToolingPanels.contour(inside, s.chordTolerance),
       0.001,
       -0.012,
-      false
-    );
+      false);
     for (edge in boundary) {
       var a = GeometryTools.pointAt(edge, 0);
-      check(
-        Math.abs(Math.sqrt(Math.pow(a.x - 0.05, 2) + Math.pow(a.y - 0.06, 2)) - 0.004) < 1e-7,
-        "inside offset applies actual cutter radius exactly once"
-      );
+      check(Math.abs(Math.sqrt(Math.pow(a.x - 0.05, 2) + Math.pow(a.y - 0.06, 2)) - 0.004) < 1e-7,
+        "inside offset applies actual cutter radius exactly once");
     }
     check(code.indexOf("G21") >= 0 && code.indexOf("G54") >= 0, "LinuxCNC uses mm and explicit setup");
     var lines = code.split("\n");
@@ -196,27 +177,19 @@ class CamToolingPanelTests {
     for (index in 0...lines.length) {
       if (StringTools.endsWith(lines[index], " M6")) {
         changes++;
-        check(
-          StringTools.startsWith(lines[index + 2], "G43 H"),
-          "every measured tool change immediately applies H offset"
-        );
+        check(StringTools.startsWith(lines[index + 2], "G43 H"),
+          "every measured tool change immediately applies H offset");
       }
-      if (StringTools.endsWith(lines[index], " M3")) check(
-        lines[index + 1] == "G4 P2",
-        "spindle starts have declared spin-up dwell"
-      );
+      if (StringTools.endsWith(lines[index], " M3")) check(lines[index + 1] == "G4 P2",
+        "spindle starts have declared spin-up dwell");
     }
     check(changes == 3, "tool grouping preserves access and outside-last with three necessary tool loads");
-    check(
-      code.indexOf("G64 P0.02") >= 0 && code.indexOf("G49\nM2") >= 0,
-      "blended machining and length cancellation are explicit"
-    );
+    check(code.indexOf("G64 P0.02") >= 0 && code.indexOf("G49\nM2") >= 0,
+      "blended machining and length cancellation are explicit");
     for (index in 0...c.vertices.length) {
-      check(
-        Math.abs(mirror.vertices[index].x - (0.1 - c.vertices[index].x + 0.01)) < 1e-12
+      check(Math.abs(mirror.vertices[index].x - (0.1 - c.vertices[index].x + 0.01)) < 1e-12
         && Math.abs(mirror.vertices[index].y - c.vertices[index].y - 0.01) < 1e-12,
-        "full contour reflection includes vertex " + index
-      );
+        "full contour reflection includes vertex " + index);
     }
     function area(program:toolpathkit.path.ToolpathProgram, feature:String):Float {
       var sum = 0.0;
@@ -233,36 +206,26 @@ class CamToolingPanelTests {
       }
       return sum;
     }
-    check(
-      area(setups[1].program, p.operations[0].id) < 0 && area(setups[1].program, "inside") > 0,
-      "climb outside is clockwise and climb inside counterclockwise"
-    );
+    check(area(setups[1].program, p.operations[0].id) < 0 && area(setups[1].program, "inside") > 0,
+      "climb outside is clockwise and climb inside counterclockwise");
     var conventional = settings();
     conventional.cutDirection = Conventional;
     var conventionalPrograms = CamToolingPanels.build(p, conventional);
-    check(
-      area(conventionalPrograms[1].program,
+    check(area(conventionalPrograms[1].program,
       p.operations[0].id) > 0 && area(conventionalPrograms[1].program, "inside") < 0,
-      "conventional cutting reverses both material sides"
-    );
-    var extended = CamToolingPanels.openRebate(
-      p.operations.filter(op -> op.id == "edge-rebate")[0],
+      "conventional cutting reverses both material sides");
+    var extended = CamToolingPanels.openRebate(p.operations.filter(op -> op.id == "edge-rebate")[0],
       PanelContours.outside(p),
-      1
-    );
-    check(
-      materia.casting.CastingProfileGeometry.bounds(extended.contour).x == -1,
-      "square rebate's open side extends one cutter radius outside finished outline"
-    );
+      1);
+    check(materia.casting.CastingProfileGeometry.bounds(extended.contour).x == -1,
+      "square rebate's open side extends one cutter radius outside finished outline");
     for (op in setups[1].program.ops) switch (op) {
       case Move(Cut, g, _, _, span) if (span.featureRef == p.operations[0].id):
         for (fraction in [0.0, 0.5, 1.0]) {
           var q = GeometryTools.pointAt(g, GeometryTools.length(g) * fraction);
           var dx = Math.max(0, Math.max(0.01 - q.x, q.x - 0.11)), dy = Math.max(0, Math.max(0.01 - q.y, q.y - 0.09));
-          check(
-            Math.abs(Math.sqrt(dx * dx + dy * dy) - 0.001) < s.arcTolerance * 2,
-            "outside profile compensates actual cutter radius once"
-          );
+          check(Math.abs(Math.sqrt(dx * dx + dy * dy) - 0.001) < s.arcTolerance * 2,
+            "outside profile compensates actual cutter radius once");
         }
       case _:
     }
@@ -279,22 +242,17 @@ class CamToolingPanelTests {
           if (a.z > -0.002 + 1e-9) continue;
           for (j in 1...33) {
             var b = GeometryTools.pointAt(g, j == 32 ? length : length * j / 32), dx = b.x - a.x, dy = b.y - a.y;
-            var square = dx * dx + dy * dy, t = square == 0 ? 0 : Math.max(
-              0,
-              Math.min(1, ((corner.x - a.x) * dx + (corner.y - a.y) * dy) / square)
-            );
-            closest = Math.min(
-              closest,
-              Math.sqrt(Math.pow(corner.x - a.x - t * dx, 2) + Math.pow(corner.y - a.y - t * dy, 2))
-            );
+            var square = dx * dx + dy * dy,
+              t = square == 0 ? 0 : Math.max(0,
+                Math.min(1, ((corner.x - a.x) * dx + (corner.y - a.y) * dy) / square));
+            closest = Math.min(closest,
+              Math.sqrt(Math.pow(corner.x - a.x - t * dx, 2) + Math.pow(corner.y - a.y - t * dy, 2)));
             a = b;
           }
         case _:
       }
-      check(
-        closest <= 0.001 + s.arcTolerance,
-        "square rebate cutter sweep reaches the original outline corner without a lip"
-      );
+      check(closest <= 0.001 + s.arcTolerance,
+        "square rebate cutter sweep reaches the original outline corner without a lip");
     }
     var measured = settings();
     measured.tools = [new Tool(1, 0.05, 0.00196, null, 0.025, 0.03), new Tool(2, 0.06, 0.004, null, 0.025, 0.03)];
@@ -305,29 +263,25 @@ class CamToolingPanelTests {
         left = Math.min(left, GeometryTools.pointAt(g, 0).x);
       case _:
     }
-    check(
-      Math.abs(left - (0.01 - 0.00196 / 2)) < 1e-8,
-      "actual measured diameter supplies compensation while nominal diameter selects the tool"
-    );
+    check(Math.abs(left - (0.01 - 0.00196 / 2)) < 1e-8,
+      "actual measured diameter supplies compensation while nominal diameter selects the tool");
     measured.tools = [new Tool(1, 0.05, 0.0022, null, 0.025, 0.03), new Tool(2, 0.06, 0.004, null, 0.025, 0.03)];
     rejects(() -> CamToolingPanels.build(measuredBlank, measured), "matching tolerance");
     var machineTravel = settings();
     machineTravel.workOrigin = new Point3(1, 0, 0);
     rejects(() -> CamToolingPanels.build(p, machineTravel), "travel");
     var outsideRelief = PanelJoints.blank("outside-relief", 100, 80, p.stock, 2, 2);
-    outsideRelief.operations[0].contour = PanelContours.relievedPolygon(
-      [
-        {x: 0, y: 0},
-        {x: 100, y: 0},
-        {x: 100, y: 80},
-        {x: 60, y: 80},
-        {x: 60, y: 60},
-        {x: 40, y: 60},
-        {x: 40, y: 80},
-        {x: 0, y: 80}
-      ],
-      1
-    );
+    outsideRelief.operations[0].contour = PanelContours.relievedPolygon([
+      {x: 0, y: 0},
+      {x: 100, y: 0},
+      {x: 100, y: 80},
+      {x: 60, y: 80},
+      {x: 60, y: 60},
+      {x: 40, y: 60},
+      {x: 40, y: 80},
+      {x: 0, y: 80}
+    ],
+      1);
     outsideRelief.labelX = 20;
     outsideRelief.labelY = 60;
     var reliefProgram = CamToolingPanels.build(outsideRelief, s)[0].program;
@@ -344,20 +298,16 @@ class CamToolingPanelTests {
     var negative = setups[1].program.ops.copy();
     for (index in 0...negative.length) switch (negative[index]) {
       case Move(Cut, _, feed, tolerance, span):
-        negative[index] = Move(
-          Cut,
+        negative[index] = Move(Cut,
           Line(new Point3(0.02, 0.02, -0.014), new Point3(0.03, 0.02, -0.014)),
           feed,
           tolerance,
-          span
-        );
+          span);
         break;
       case _:
     }
-    rejects(
-      () -> setups[1].setup.validate(negative, setups[1].program.tools),
-      "below stock bottom/spoilboard allowance"
-    );
+    rejects(() -> setups[1].setup.validate(negative, setups[1].program.tools),
+      "below stock bottom/spoilboard allowance");
     var unknown = settings();
     unknown.tools = [new Tool(1, 0, 0.002, null, 0.025, 0.03), new Tool(2, 0, 0.004, null, 0.025, 0.03)];
     rejects(() -> CamToolingPanels.build(p, unknown), "multi-tool programs require measured");
@@ -369,10 +319,8 @@ class CamToolingPanelTests {
           ids.set(number, true);
         case _:
       }
-      check(
-        [for (id in ids.keys()) id].length == 1 && batch.readinessPending.length > 0,
-        "unmeasured tools are only exported as pending single-tool programs"
-      );
+      check([for (id in ids.keys()) id].length == 1 && batch.readinessPending.length > 0,
+        "unmeasured tools are only exported as pending single-tool programs");
     }
     var touchOff = settings();
     touchOff.singleToolPrograms = true;
@@ -381,15 +329,11 @@ class CamToolingPanelTests {
     var skin = false, removed = false, pecks = 0;
     for (batch in CamToolingPanels.build(p, touchOff)) {
       var text = CncWriter.write(batch.program, new CncController(cnckit.CncDialect.LinuxCnc, batch.program.tools));
-      check(
-        text.indexOf("touch off Z with this tool; no length offset") >= 0
+      check(text.indexOf("touch off Z with this tool; no length offset") >= 0
         && text.indexOf("G43") < 0 && text.indexOf("G49") >= 0,
-        "shipped single-tool touch-off route declares G49 and no length offset"
-      );
-      check(
-        text.indexOf(" measured ") >= 0 && text.indexOf(", flat)") >= 0,
-        "tool changes describe nominal/measured diameter and cutter shape"
-      );
+        "shipped single-tool touch-off route declares G49 and no length offset");
+      check(text.indexOf(" measured ") >= 0 && text.indexOf(", flat)") >= 0,
+        "tool changes describe nominal/measured diameter and cutter shape");
       for (op in batch.program.ops) switch op {
         case Move(Cut, g, _, _, span) if (span.featureRef == "outline"):
           var point = GeometryTools.pointAt(g, GeometryTools.length(g));
@@ -427,30 +371,24 @@ class CamToolingPanelTests {
       new Point3(0, 0.03, 0)
     ]);
     for (direction in [camkit.CamCutDirection.Climb, camkit.CamCutDirection.Conventional]) {
-      var raster = new camkit.CamJob(0.01, 12000, null, 0, 0, 0, false, direction, 0.0005).pocket(
-        l,
+      var raster = new camkit.CamJob(0.01, 12000, null, 0, 0, 0, false, direction, 0.0005).pocket(l,
         new Tool(1, 0, 0.002),
         -0.001,
         0.01,
-        0.0008
-      ).finish();
+        0.0008).finish();
       var localLinks = 0, oriented = 0;
       for (op in raster.ops) switch op {
         case Move(Cut, Line(a, b), _, _, _):
           if (Math.abs(a.z - 0.0005) < 1e-9 && Math.abs(b.z - 0.0005) < 1e-9) localLinks++;
           if (Math.abs(a.z + 0.001) < 1e-9 && Math.abs(b.z + 0.001) < 1e-9 && Math.abs(a.y - b.y) < 1e-9) {
-            if (oriented == 0) check(
-              direction == camkit.CamCutDirection.Climb ? b.x > a.x : b.x < a.x,
-              "first raster clearing pass follows declared direction"
-            );
+            if (oriented == 0) check(direction == camkit.CamCutDirection.Climb ? b.x > a.x : b.x < a.x,
+              "first raster clearing pass follows declared direction");
             oriented++;
           }
         case _:
       }
-      check(
-        localLinks > 0 && oriented > 0,
-        "adjacent raster passes link over the cleared layer without safe-Z retractions"
-      );
+      check(localLinks > 0 && oriented > 0,
+        "adjacent raster passes link over the cleared layer without safe-Z retractions");
     }
     var qualified = settings();
     qualified.fixtures = [new Fixture("declared-vacuum-base", 0.5, 0.51, 0.5, 0.51, -0.02, 0.005)];
@@ -461,35 +399,25 @@ class CamToolingPanelTests {
       cuttingForceN: 50,
       safetyFactor: 2
     };
-    check(
-      CamToolingPanels.build(p, qualified).filter(batch -> batch.readinessPending.length > 0).length == 0,
-      "declared machine coordinates, measured tools, fixtures and vacuum satisfy CAM declaration checks"
-    );
+    check(CamToolingPanels.build(p, qualified).filter(batch -> batch.readinessPending.length > 0).length == 0,
+      "declared machine coordinates, measured tools, fixtures and vacuum satisfy CAM declaration checks");
     qualified.travelSpace = WorkCoordinates;
-    check(
-      CamToolingPanels.build(p, qualified).filter(batch -> batch.readinessPending.length == 0).length == 0,
-      "work-coordinate travel never receives a passing CAM qualification"
-    );
+    check(CamToolingPanels.build(p, qualified).filter(batch -> batch.readinessPending.length == 0).length == 0,
+      "work-coordinate travel never receives a passing CAM qualification");
     var repeated = CamToolingPanels.build(p, s);
-    check(
-      CncWriter.write(
-        repeated[1].program,
-        new CncController(cnckit.CncDialect.LinuxCnc, repeated[1].program.tools),
-        s.travel
-      ) == code,
-      "repeated CAM generation stable"
-    );
+    check(CncWriter.write(repeated[1].program,
+      new CncController(cnckit.CncDialect.LinuxCnc, repeated[1].program.tools),
+      s.travel) == code,
+      "repeated CAM generation stable");
     for (kind in [InsideProfile, Pocket]) {
       var point = PanelJoints.blank("point-centreline", 100, 80, p.stock, 2, 2);
-      point.operations.push(PanelJoints.operation(
-        "point-hole",
+      point.operations.push(PanelJoints.operation("point-hole",
         kind,
         PanelContours.circle(25, 35, 1),
         kind == Pocket ? 3 : 12,
         2,
         PositiveZ,
-        kind != Pocket
-      ));
+        kind != Pocket));
       var built = CamToolingPanels.build(point, s), found = false;
       for (op in built[0].program.ops) switch op {
         case Move(Plunge, geometry, _, _, span):
@@ -506,10 +434,8 @@ class CamToolingPanelTests {
     long.id = StringTools.lpad("panel", "p", 128);
     for (op in long.operations) op.setupId = StringTools.lpad(op.side == PositiveZ ? "front" : "back", "s", 128);
     var bounded = CamToolingPanels.build(long, s);
-    check(
-      bounded[0].id.length <= 128 && bounded[1].id.length <= 128 && bounded[0].id != bounded[1].id,
-      "derived CAM IDs stay bounded and unique"
-    );
+    check(bounded[0].id.length <= 128 && bounded[1].id.length <= 128 && bounded[0].id != bounded[1].id,
+      "derived CAM IDs stay bounded and unique");
     s = settings();
     s.tools = [new Tool(1, 0, 0.002, null, 0.025, 0.03), new Tool(1, 0, 0.004, null, 0.025, 0.03)];
     rejects(() -> CamToolingPanels.build(p, s), "numbers must be unique");
@@ -525,15 +451,11 @@ class CamToolingPanelTests {
     s = settings();
     var bad = panel();
     var shortTool = new Tool(1, 0.05, 0.002, null, 0.003, 0.03);
-    rejects(
-      () -> new camkit.CamJob(0.01, 12000).profile(
-        CamToolingPanels.contour(bad.operations[0], 0.00002),
-        shortTool,
-        -0.012,
-        0.01
-      ),
-      "CAM depth exceeds flute length"
-    );
+    rejects(() -> new camkit.CamJob(0.01, 12000).profile(CamToolingPanels.contour(bad.operations[0], 0.00002),
+      shortTool,
+      -0.012,
+      0.01),
+      "CAM depth exceeds flute length");
     rejects(() -> CamToolingPanels.contour(circle, 0), "positive chord tolerance");
     Sys.println('CamToolingPanelTests: $assertions assertions passed');
     return assertions;

@@ -33,20 +33,18 @@ class TopologyFingerprint {
 	*/
   public final name:Null<String>;
 
-  private function new(
-    kind:CadKit.ShapeKind,
-    surfaceKind:CadKit.SurfaceKind,
-    curveKind:CadKit.CurveKind,
-    x:Float,
-    y:Float,
-    z:Float,
-    dx:Float,
-    dy:Float,
-    dz:Float,
-    measure:Float,
-    midpoint:Bool,
-    ?name:String
-  ) {
+  private function new(kind:CadKit.ShapeKind,
+      surfaceKind:CadKit.SurfaceKind,
+      curveKind:CadKit.CurveKind,
+      x:Float,
+      y:Float,
+      z:Float,
+      dx:Float,
+      dy:Float,
+      dz:Float,
+      measure:Float,
+      midpoint:Bool,
+      ?name:String) {
     this.kind = kind;
     this.surfaceKind = surfaceKind;
     this.curveKind = curveKind;
@@ -61,20 +59,18 @@ class TopologyFingerprint {
     this.name = name;
   }
 
-  public static function fromData(
-    kind:CadKit.ShapeKind,
-    surfaceKind:CadKit.SurfaceKind,
-    curveKind:CadKit.CurveKind,
-    x:Float,
-    y:Float,
-    z:Float,
-    dx:Float,
-    dy:Float,
-    dz:Float,
-    measure:Float,
-    midpoint:Bool = true,
-    ?name:String
-  ):TopologyFingerprint {
+  public static function fromData(kind:CadKit.ShapeKind,
+      surfaceKind:CadKit.SurfaceKind,
+      curveKind:CadKit.CurveKind,
+      x:Float,
+      y:Float,
+      z:Float,
+      dx:Float,
+      dy:Float,
+      dz:Float,
+      measure:Float,
+      midpoint:Bool = true,
+      ?name:String):TopologyFingerprint {
     return new TopologyFingerprint(kind, surfaceKind, curveKind, x, y, z, dx, dy, dz, measure, midpoint, name);
   }
 
@@ -86,8 +82,7 @@ class TopologyFingerprint {
     var measured = geometryOf(shape, midpoint);
     var names = shape.elementNames(measured.kind);
     if (names.length != 1) return measured;
-    return new TopologyFingerprint(
-      measured.kind,
+    return new TopologyFingerprint(measured.kind,
       measured.surfaceKind,
       measured.curveKind,
       measured.x,
@@ -98,8 +93,7 @@ class TopologyFingerprint {
       measured.dz,
       measured.measure,
       measured.midpoint,
-      names[0]
-    );
+      names[0]);
   }
 
   /** A short description for people choosing between elements: "planar face at (30, 20, 10), 1100 mm²". */
@@ -130,8 +124,7 @@ class TopologyFingerprint {
 
   /** `fingerprint`'s geometry alone, for resolution that must not consult names. */
   public static function withoutName(fingerprint:TopologyFingerprint):TopologyFingerprint {
-    return new TopologyFingerprint(
-      fingerprint.kind,
+    return new TopologyFingerprint(fingerprint.kind,
       fingerprint.surfaceKind,
       fingerprint.curveKind,
       fingerprint.x,
@@ -141,8 +134,7 @@ class TopologyFingerprint {
       fingerprint.dy,
       fingerprint.dz,
       fingerprint.measure,
-      fingerprint.midpoint
-    );
+      fingerprint.midpoint);
   }
 
   /** `shape`'s geometry alone. */
@@ -152,8 +144,7 @@ class TopologyFingerprint {
       var surface = shape.surfaceKind();
       var center = shape.center();
       var normal = shape.faceNormal();
-      return new TopologyFingerprint(
-        kind,
+      return new TopologyFingerprint(kind,
         surface,
         CadKit.CurveKind.Unknown,
         center.get_x(),
@@ -163,8 +154,7 @@ class TopologyFingerprint {
         normal.get_y(),
         normal.get_z(),
         shape.faceArea(),
-        false
-      );
+        false);
     } else if (kind == CadKit.ShapeKind.Edge) {
       var tangent = shape.tangentAt();
       var edgeCenter:CadKit.Vec3;
@@ -175,8 +165,7 @@ class TopologyFingerprint {
         edgeCenter = endpoint.position();
         endpoint.close();
       }
-      return new TopologyFingerprint(
-        kind,
+      return new TopologyFingerprint(kind,
         CadKit.SurfaceKind.Unknown,
         shape.curveKind(),
         edgeCenter.get_x(),
@@ -186,12 +175,10 @@ class TopologyFingerprint {
         tangent.get_y(),
         tangent.get_z(),
         shape.edgeLength(),
-        midpoint
-      );
+        midpoint);
     } else if (kind == CadKit.ShapeKind.Vertex) {
       var position = shape.position();
-      return new TopologyFingerprint(
-        kind,
+      return new TopologyFingerprint(kind,
         CadKit.SurfaceKind.Unknown,
         CadKit.CurveKind.Unknown,
         position.get_x(),
@@ -201,8 +188,7 @@ class TopologyFingerprint {
         0.0,
         0.0,
         0.0,
-        false
-      );
+        false);
     } else {
       throw new ParametricError("topology references require faces, edges, or vertices");
     }

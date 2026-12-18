@@ -22,35 +22,37 @@ class ControlCabinet extends AssumedCatalogComponent {
     super("control-cabinet", "control cabinet with DIN rows and derived I/O", "steel", inputs(), v);
     positive(["width", "depth", "height", "wall"]);
     require(parameterCount("dinRows") > 0, "cabinet needs DIN rows");
-    require(
-      n("height") / (parameterCount("dinRows") + 1) > 35
+    require(n("height") / (parameterCount("dinRows") + 1) > 35
       && n("width") > 4 * n("wall") && n("depth") > 2 * n("wall") + 7.5,
-      "DIN rows exceed cabinet interior"
-    );
+      "DIN rows exceed cabinet interior");
     require(2 * n("wall") < Math.min(n("width"), Math.min(n("depth"), n("height"))), "cabinet wall consumes interior");
     addConnector("mount", Mount, F.translation(0, 0, 0));
-    for (i in 0...parameterCount("dinRows")) addConnector(
-      "din" + (i + 1),
+    for (i in 0...parameterCount("dinRows")) addConnector("din" + (i + 1),
       Mount,
-      F.translation(0, -n("depth") / 2 + n("wall") + 7.5, (i + 1) * n("height") / (parameterCount("dinRows") + 1))
-    );
+      F.translation(0, -n("depth") / 2 + n("wall") + 7.5, (i + 1) * n("height") / (parameterCount("dinRows") + 1)));
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.control.control-cabinet",
+    return recipe.get(() -> new ComponentType("machinekit.control.control-cabinet",
       inputs(),
       v -> new ControlCabinet(v),
       false,
       false,
-      ["inputs", "outputs", "analogOutputs"]
-    ).numbered(v -> 'CABINET-ASSUMED-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x'
-      + '${Dimension.format(v.number("height"))}-${v.integer("dinRows")}R').procured(_ -> Buy(null, null, null)).requiringInputs(["width", "depth", "height"], ["dinRows"], []));
+      ["inputs", "outputs", "analogOutputs"])
+      .numbered(v -> 'CABINET-ASSUMED-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x'
+      + '${Dimension.format(v.number("height"))}-${v.integer("dinRows")}R').procured(_ -> Buy(null, null,
+      null)).requiringInputs([
+        "width",
+        "depth",
+        "height"
+      ], ["dinRows"], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var w = n("width"), d = n("depth"), h = n("height"), wall = n("wall"), rows = parameterCount("dinRows");
     // Open at the front (+y): the interior runs out through it.
-    var shell = b.label(b.cutAll(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h), [b.boxBetween(-w / 2 + wall, w / 2 - wall, -d / 2 + wall, d / 2 + wall,
+    var shell = b.label(b.cutAll(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h),
+      [b.boxBetween(-w / 2 + wall, w / 2 - wall, -d / 2 + wall, d / 2 + wall,
       wall, h - wall)]), "Shell");
     var back = -d / 2 + wall;
     var pieces:Array<cadkit.parametric.Feature> = [shell];
@@ -64,10 +66,10 @@ class ControlCabinet extends AssumedCatalogComponent {
   public static function forParts(parts:Array<{id:String,
     part:AssumedCatalogComponent}>, ?dimensions:ComponentValues):ControlCabinet {
     var v = dimensions == null ? new ComponentValues() : dimensions.copy(),
-      inputs = 0, outputs = 0, analog = 0, seen : Map<
-        String,
-        Bool
-    > = [];
+      inputs = 0,
+      outputs = 0,
+      analog = 0,
+      seen:Map<String, Bool> = [];
     for (entry in parts) {
       if (entry.id == null
         || entry.id.length == 0 || seen.exists(entry.id)) throw "Cabinet component ids must be unique and nonempty";
@@ -77,10 +79,8 @@ class ControlCabinet extends AssumedCatalogComponent {
       outputs += channels.outputs.length;
       analog += channels.analogOutputs.length;
     }
-    return new ControlCabinet(v.setInteger("inputs", inputs).setInteger("outputs", outputs).setInteger(
-      "analogOutputs",
-      analog
-    ));
+    return new ControlCabinet(v.setInteger("inputs", inputs).setInteger("outputs", outputs).setInteger("analogOutputs",
+      analog));
   }
 
 }

@@ -30,33 +30,31 @@ import processkit.manipulation.ReachabilityChecker.ReachabilityResult;
  * this planner does no joint base+arm optimization.
  */
 class WorkPatchPlanner {
-  public static function plan(
-    design:WorkSurface,
-    map_T_surface:Transform3,
-    manipulator:Manipulator,
-    maxPatchWidth:Float,
-    toolWidth:Float,
-    overlap:Float,
-    standoff:Float,
-    feedRate:Float,
-    leadInOut:Float,
-    standoffDistanceMin:Float,
-    standoffDistanceMax:Float,
-    seed:Array<Float>,
-    ?standoffSteps:Int = 3,
-    ?lateralSteps:Int = 5,
-    ?clearance:Float = 0.4,
-    ?obstacles:CollisionDescription,
-    ?positionTolerance:Float = 1e-4,
-    ?orientationTolerance:Float = 1e-3,
-    ?toolCollision:Array<CollisionShape>,
-    ?toolObstacles:CollisionDescription,
-    ?toolClearance:Float = 0.0,
-    ?toolJointStep:Null<Float>,
-    ?maxToolStep:Float = 0.005,
-    ?makeWorld:Void -> CollisionWorld,
-    ?checkApproach:Bool = false
-  ):WorkPatchPlanResult {
+  public static function plan(design:WorkSurface,
+      map_T_surface:Transform3,
+      manipulator:Manipulator,
+      maxPatchWidth:Float,
+      toolWidth:Float,
+      overlap:Float,
+      standoff:Float,
+      feedRate:Float,
+      leadInOut:Float,
+      standoffDistanceMin:Float,
+      standoffDistanceMax:Float,
+      seed:Array<Float>,
+      ?standoffSteps:Int = 3,
+      ?lateralSteps:Int = 5,
+      ?clearance:Float = 0.4,
+      ?obstacles:CollisionDescription,
+      ?positionTolerance:Float = 1e-4,
+      ?orientationTolerance:Float = 1e-3,
+      ?toolCollision:Array<CollisionShape>,
+      ?toolObstacles:CollisionDescription,
+      ?toolClearance:Float = 0.0,
+      ?toolJointStep:Null<Float>,
+      ?maxToolStep:Float = 0.005,
+      ?makeWorld:Void->CollisionWorld,
+      ?checkApproach:Bool = false):WorkPatchPlanResult {
     if (design == null) throw "Work patch planning requires a design work surface";
     if (map_T_surface == null) throw "Work patch planning requires a map_T_surface transform";
     if (manipulator == null) throw "Work patch planning requires a manipulator";
@@ -105,8 +103,7 @@ class WorkPatchPlanner {
         ]));
       }
 
-      var patchSurface = new WorkSurface(
-        '${design.id}:patch$col',
+      var patchSurface = new WorkSurface('${design.id}:patch$col',
         design.frameId,
         design.frame_T_surface,
         patchBoundary,
@@ -114,16 +111,13 @@ class WorkPatchPlanner {
         design.tolerance,
         design.materialTag,
         new Provenance(design.provenance.designElementId, SourceKind.Work),
-        '${design.surfaceFrameId}:patch$col'
-      );
-      var patchToolpath = RasterToolpathGenerator.generate(
-        patchSurface,
+        '${design.surfaceFrameId}:patch$col');
+      var patchToolpath = RasterToolpathGenerator.generate(patchSurface,
         toolWidth,
         overlap,
         standoff,
         feedRate,
-        leadInOut
-      );
+        leadInOut);
 
       var midX = (colMinX + colMaxX) * 0.5;
       var patchWidthHalf = (colMaxX - colMinX) * 0.5;
@@ -140,12 +134,10 @@ class WorkPatchPlanner {
           var candidatePosMap = map_T_surface.transformPoint(candidateLocal);
           var wallPointMap = map_T_surface.transformPoint(new Vec3(midX + lateral, patchCenterY, 0.0));
 
-          if (obstacleList.objects.length > 0 && !CollisionClearance.placementClear(
-            obstacleList,
+          if (obstacleList.objects.length > 0 && !CollisionClearance.placementClear(obstacleList,
             candidatePosMap,
             clearance,
-            cast makeWorld
-          )) continue;
+            cast makeWorld)) continue;
 
           var yaw = Math.atan2(wallPointMap.y - candidatePosMap.y, wallPointMap.x - candidatePosMap.x);
           var candidateTransform = new Transform3(candidatePosMap, Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), yaw));
@@ -170,26 +162,22 @@ class WorkPatchPlanner {
             var obstacles = toolObstacleList.copy();
             for (body in obstacles.bodies) {
               var p = body.pose;
-              var at = candidateTransform.inverse().compose(new Transform3(
-                new Vec3(p.x, p.y, p.z),
-                new Quat(p.qx, p.qy, p.qz, p.qw)
-              ));
+              var at = candidateTransform.inverse().compose(new Transform3(new Vec3(p.x, p.y, p.z),
+                new Quat(p.qx, p.qy, p.qz, p.qw)));
               var t = at.translation, r = at.rotation;
               body.pose = new collisionkit.CollisionPose(t.x, t.y, t.z, r.x, r.y, r.z, r.w);
             }
             scene.append(obstacles);
-            for (first in 0...scene.groupCount()) for (second in first...scene.groupCount()) scene.setGroupMargins(
-              first,
+            for (first in 0...scene.groupCount()) for (second in first...scene.groupCount())
+              scene.setGroupMargins(first,
               second,
               toolClearance,
-              toolClearance
-            );
+              toolClearance);
             collisionChecker = new CollisionClearance(manipulator, scene, seed, cast makeWorld);
           }
           var result:ReachabilityChecker.ReachabilityResult;
           try {
-            result = ReachabilityChecker.check(
-              manipulator,
+            result = ReachabilityChecker.check(manipulator,
               patchToolpath,
               base_T_work,
               seed,
@@ -200,8 +188,7 @@ class WorkPatchPlanner {
               collisionChecker,
               toolJointStep,
               maxToolStep,
-              checkApproach
-            );
+              checkApproach);
           } catch (error:Dynamic) {
             if (collisionChecker != null) collisionChecker.world.dispose();
             throw error;
@@ -218,7 +205,8 @@ class WorkPatchPlanner {
       }
 
       if (best
-        == null) throw 'Work patch planner found no viable base candidate for patch $col (all candidates blocked by obstacles)';
+        == null)
+        throw 'Work patch planner found no viable base candidate for patch $col (all candidates blocked by obstacles)';
       if (!best.fullyReachable()) fullyPlanned = false;
       patches.push(new WorkPatch(patchSurface, patchToolpath, bestPose, best.reachableFraction));
     }

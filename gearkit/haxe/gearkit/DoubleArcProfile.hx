@@ -36,14 +36,17 @@ class DoubleArcProfile implements ToothProfile {
     rho = spec.cutterTipRadius;
     rcy = -f.hf + rho;
     var q = (f.r2 - rho) * (f.r2 - rho) - (rcy - f.o2y) * (rcy - f.o2y);
-    if (q < 0) throw 'double-circular-arc cutterTipRadius ($rho): the root fillet does not fit inside the concave arc (r2 = ${f.r2}, e2 = ${f.e2}, hf = ${f.hf})';
+    if (q < 0)
+      throw 'double-circular-arc cutterTipRadius ($rho): the root fillet does not fit inside the concave arc (r2 = ${f.r2}, e2 = ${f.e2}, hf = ${f.hf})';
     rcx = f.o2x - Math.sqrt(q);
     var ux = (rcx - f.o2x) / (f.r2 - rho), uy = (rcy - f.o2y) / (f.r2 - rho);
     var jx = f.o2x + f.r2 * ux, jy = f.o2y + f.r2 * uy;
     // Join must lie between D and C on arc 2.
     var theta = Math.atan2(f.o2y - jy, f.o2x - jx);
-    if (theta < f.delta - 1e-12) throw 'double-circular-arc cutterTipRadius ($rho): the root fillet is tangent to the concave arc above C; use a smaller radius';
-    if (rcx >= f.referenceModule * Math.PI / 2) throw 'double-circular-arc cutterTipRadius ($rho): the root fillet reaches the middle of the tooth space; use a smaller radius';
+    if (theta < f.delta - 1e-12)
+      throw 'double-circular-arc cutterTipRadius ($rho): the root fillet is tangent to the concave arc above C; use a smaller radius';
+    if (rcx >= f.referenceModule * Math.PI / 2)
+      throw 'double-circular-arc cutterTipRadius ($rho): the root fillet reaches the middle of the tooth space; use a smaller radius';
     rootJoinY = jy;
     rStart = Math.atan2(uy, ux);
     var sw = -Math.PI / 2 - rStart;
@@ -54,15 +57,18 @@ class DoubleArcProfile implements ToothProfile {
     if (tau > 0) {
       tcy = f.ha - tau;
       var p = (f.r1 - tau) * (f.r1 - tau) - (tcy - f.o1y) * (tcy - f.o1y);
-      if (p < 0) throw 'double-circular-arc tipFilletRadius ($tau): the tip fillet does not fit inside the convex arc (r1 = ${f.r1}, e1 = ${f.e1}, ha = ${f.ha})';
+      if (p < 0)
+        throw 'double-circular-arc tipFilletRadius ($tau): the tip fillet does not fit inside the convex arc (r1 = ${f.r1}, e1 = ${f.e1}, ha = ${f.ha})';
       tcx = f.o1x + Math.sqrt(p);
       var vx = (tcx - f.o1x) / (f.r1 - tau), vy = (tcy - f.o1y) / (f.r1 - tau);
       tipJoinY = f.o1y + f.r1 * vy;
       tipXJoin = f.o1x + f.r1 * vx;
       tStart = Math.atan2(vy, vx);
       tSweep = Math.PI / 2 - tStart;
-      if (tStart < f.delta - 1e-12) throw 'double-circular-arc tipFilletRadius ($tau): the tip fillet is tangent to the convex arc below B; use a smaller radius';
-      if (tcx <= 0) throw 'double-circular-arc tipFilletRadius ($tau): tip rounding leaves a pointed or overlapping tooth; use a smaller radius';
+      if (tStart < f.delta - 1e-12)
+        throw 'double-circular-arc tipFilletRadius ($tau): the tip fillet is tangent to the convex arc below B; use a smaller radius';
+      if (tcx <= 0)
+        throw 'double-circular-arc tipFilletRadius ($tau): tip rounding leaves a pointed or overlapping tooth; use a smaller radius';
     } else {
       tcx = f.ax;
       tcy = f.ha;
@@ -92,7 +98,8 @@ class DoubleArcProfile implements ToothProfile {
 
   function yAtRadius(radius:Float):Float {
     var lo = rootJoinRadius(), hi = tipJoinRadius();
-    if (!Math.isFinite(radius) || radius < lo - 1e-12 || radius > hi + 1e-12) throw "radius is outside the active double-arc flank";
+    if (!Math.isFinite(radius) || radius < lo - 1e-12
+      || radius > hi + 1e-12) throw "radius is outside the active double-arc flank";
     return Math.min(tipJoinY, Math.max(rootJoinY, radius - rp));
   }
 
@@ -123,7 +130,8 @@ class DoubleArcProfile implements ToothProfile {
   public function rootDerivative(t:Float):Point2 {
     ToothOutline.checkParameter(t);
     var a = rStart + t * rSweep;
-    return wrapD(rcx + rho * Math.cos(a), rcy + rho * Math.sin(a), -rho * rSweep * Math.sin(a), rho * rSweep * Math.cos(a));
+    return wrapD(rcx + rho * Math.cos(a), rcy + rho * Math.sin(a), -rho * rSweep * Math.sin(a),
+      rho * rSweep * Math.cos(a));
   }
 
   /** t=0: join on the convex arc; t=1: addendum circle, both tangent. */
@@ -138,12 +146,14 @@ class DoubleArcProfile implements ToothProfile {
     ToothOutline.checkParameter(t);
     if (tau <= 0) return new Point2(0, 0);
     var a = tStart + t * tSweep;
-    return wrapD(tcx + tau * Math.cos(a), tcy + tau * Math.sin(a), -tau * tSweep * Math.sin(a), tau * tSweep * Math.cos(a));
+    return wrapD(tcx + tau * Math.cos(a), tcy + tau * Math.sin(a), -tau * tSweep * Math.sin(a),
+      tau * tSweep * Math.cos(a));
   }
 
   public function regionAt(radius:Float):ToothRegion return ToothOutline.regionAt(this, radius);
 
-  public function evaluationRange():GearEvaluationRange return ToothOutline.evaluationRange(spec, rootJoinRadius(), tipJoinRadius());
+  public function evaluationRange():GearEvaluationRange return ToothOutline.evaluationRange(spec, rootJoinRadius(),
+    tipJoinRadius());
 
   public function outline(samples:Int):Array<Point2> return ToothOutline.of(this, samples);
 

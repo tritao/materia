@@ -102,18 +102,16 @@ class KinematicGroup {
    * `externalAxes` names further joints on the flange path to treat as
    * external (a rail under the arm); the work path's joints always are.
    */
-  public function new(
-    robot:RobotModel,
-    rootLink:LinkId,
-    flangeFrame:FrameId,
-    ?workFrame:FrameId,
-    ?flangeTTcp:Transform3,
-    ?swivel:ArmSwivel,
-    ?externalAxes:Array<JointId>,
-    ?externalWeight:Float = 0.3,
-    ?compiled:KinematicModel,
-    ?profile:robotkit.profile.RobotProfile
-  ) {
+  public function new(robot:RobotModel,
+      rootLink:LinkId,
+      flangeFrame:FrameId,
+      ?workFrame:FrameId,
+      ?flangeTTcp:Transform3,
+      ?swivel:ArmSwivel,
+      ?externalAxes:Array<JointId>,
+      ?externalWeight:Float = 0.3,
+      ?compiled:KinematicModel,
+      ?profile:robotkit.profile.RobotProfile) {
     if (robot == null) throw "A kinematic group requires a robot model";
     this.profile = profile == null ? new robotkit.profile.RobotProfile() : profile;
     if (!(externalWeight >= 0.0) || !Math.isFinite(externalWeight)) throw "External axis weight must be non-negative";
@@ -168,11 +166,9 @@ class KinematicGroup {
         if (body < 0) throw 'Arm swivel link "$link" is not part of the model';
         swivelBodies.push(body);
       }
-      for (point in [definition.shoulder, definition.elbow, definition.wrist]) swivelPoints.push(new Vector3(
-        point.x,
+      for (point in [definition.shoulder, definition.elbow, definition.wrist]) swivelPoints.push(new Vector3(point.x,
         point.y,
-        point.z
-      ));
+        point.z));
       // The reference is given in the root link's frame, which the arm does not move.
       var initial = new KinematicSnapshot(model);
       initial.evaluate(new KinematicState(model));
@@ -241,10 +237,8 @@ class KinematicGroup {
   }
 
   /** Fresh working data for the group, for a caller that keeps its own (a planner, a hot loop). */
-  public function newData():KinematicGroupData return new KinematicGroupData(
-    this,
-    swivel == null ? null : swivelTask(0.0, 1.0, false)
-  );
+  public function newData():KinematicGroupData return new KinematicGroupData(this,
+    swivel == null ? null : swivelTask(0.0, 1.0, false));
 
   /** The flange's pose in the reference frame. */
   public function forwardKinematics(q:Array<Float>, ?data:KinematicGroupData):Transform3 {
@@ -263,8 +257,7 @@ class KinematicGroup {
       var body = model.bodyIndex(link);
       if (body < 0) throw 'Link "$link" is not part of the model';
       RobotKinematics.toTransform3(inverse.compose(d.snapshot.bodyPose(body)));
-    }
-    ];
+    }];
   }
 
   /** Whether the link moves when one of the group's joints does (it is carried by such a joint, however far out). */
@@ -280,7 +273,7 @@ class KinematicGroup {
 
   /** The tool centre point's pose in the reference frame (the flange composed with `flange_T_tcp`). */
   public function tcpPose(q:Array<Float>,
-    ?data:KinematicGroupData):Transform3 return forwardKinematics(q, data).compose(flangeTTcp);
+      ?data:KinematicGroupData):Transform3 return forwardKinematics(q, data).compose(flangeTTcp);
 
   /** The work frame's pose in the root link's frame (the root link's own pose without a work frame). */
   public function workPose(q:Array<Float>, ?data:KinematicGroupData):Transform3 {
@@ -316,11 +309,9 @@ class KinematicGroup {
     }
     var inverse = new Transform(0.0, 0.0, 0.0, -reference.qx, -reference.qy, -reference.qz, reference.qw);
     for (block in 0...2) for (c in 0...n) {
-      var v = inverse.transformVector(
-        flat[(3 * block) * n + c],
+      var v = inverse.transformVector(flat[(3 * block) * n + c],
         flat[(3 * block + 1) * n + c],
-        flat[(3 * block + 2) * n + c]
-      );
+        flat[(3 * block + 2) * n + c]);
       flat[(3 * block) * n + c] = v.x;
       flat[(3 * block + 1) * n + c] = v.y;
       flat[(3 * block + 2) * n + c] = v.z;
@@ -329,11 +320,9 @@ class KinematicGroup {
   }
 
   /** The Jacobian of the tool centre point: linear rows at the TCP, in the reference frame. */
-  public function tcpJacobian(q:Array<Float>, ?data:KinematicGroupData):Array<Float> return pointJacobian(
-    q,
+  public function tcpJacobian(q:Array<Float>, ?data:KinematicGroupData):Array<Float> return pointJacobian(q,
     flangeTTcp.translation,
-    data
-  );
+    data);
 
   /**
    * The swivel angle at `q` in radians (see `ArmSwivel`), or NaN without a
@@ -422,23 +411,19 @@ class KinematicGroup {
     try {
       var solution = run(problem, state, o, method, d.workspace);
       var tip = solution.tasks[0];
-      return new IKResult(
-        solution.status == KinematicStatus.Converged,
+      return new IKResult(solution.status == KinematicStatus.Converged,
         [for (dof in dofs) solution.state.q[dof]],
         tip.positionError,
         tip.orientationError,
         solution.iterations,
-        solution.status
-      );
+        solution.status);
     } catch (_:Dynamic) {
-      return new IKResult(
-        false,
+      return new IKResult(false,
         start.copy(),
         Math.POSITIVE_INFINITY,
         Math.POSITIVE_INFINITY,
         0,
-        KinematicStatus.NumericalFailure
-      );
+        KinematicStatus.NumericalFailure);
     }
   }
 
@@ -468,21 +453,21 @@ class KinematicGroup {
 
   /** Position targets for every group DOF's driving joint, indexed by its compiled RobotModel position. */
   public function toJointTargets(q:Array<Float>):Array<JointTarget> {
-    if (q == null || q.length != jointModelIndices
-      .length) throw 'Kinematic group requires ${jointModelIndices.length} joint values, got ${q == null ? 0 : q.length}';
+    if (q == null || q.length != jointModelIndices.length)
+      throw 'Kinematic group requires ${jointModelIndices.length} joint values, got ${q == null ? 0 : q.length}';
     return [for (i in 0...q.length) JointTarget.position(jointModelIndices[i], q[i])];
   }
 
   function run(problem:KinematicProblem, seed:KinematicState,
-    o:IkOptions, method:IkMethod, workspace:SolverWorkspace):kinematicskit.KinematicSolution return switch method {
-    case Reaching:
-      LevenbergMarquardt.solve(problem,
-        seed, o.maxIterations, o.damping > 0.0 ? o.damping : 1e-3, 1e-8, 1.0, workspace);
-    case Prioritized:
-      PrioritizedSolver.solve(problem, seed, o.maxIterations, o.damping > 0.0 ? o.damping : 0.02, 1e-8, workspace);
-    default:
-      DampedLeastSquares.solve(problem, seed, o.maxIterations, o.damping, 1e-8, workspace);
-  };
+      o:IkOptions, method:IkMethod, workspace:SolverWorkspace):kinematicskit.KinematicSolution return switch method {
+        case Reaching:
+          LevenbergMarquardt.solve(problem,
+            seed, o.maxIterations, o.damping > 0.0 ? o.damping : 1e-3, 1e-8, 1.0, workspace);
+        case Prioritized:
+          PrioritizedSolver.solve(problem, seed, o.maxIterations, o.damping > 0.0 ? o.damping : 0.02, 1e-8, workspace);
+        default:
+          DampedLeastSquares.solve(problem, seed, o.maxIterations, o.damping, 1e-8, workspace);
+      };
 
   /**
    * The base moves as well as the joints (`baseMotion`); the target is in
@@ -494,16 +479,14 @@ class KinematicGroup {
     var root = model.bodyRoot[rootBody];
     var problem = limitedProblem();
     // The tool task first, so the result reports it.
-    problem.add(FrameTask.atFrame(
-      model,
+    problem.add(FrameTask.atFrame(model,
       flangeFrameIndex,
       RobotKinematics.toTransform(target),
       o.positionTolerance,
       o.orientationTolerance,
       o.atFlange ? null : RobotKinematics.toTransform(flangeTTcp),
       o.positionAxes,
-      o.orientation
-    ));
+      o.orientation));
     if (hasExternal()) problem.add(new DofDampingTask(model, damping));
     var motion = baseMotion();
     if (motion != RootMotion.Fixed) {
@@ -515,32 +498,26 @@ class KinematicGroup {
     seedState.setRootPose(root, RobotKinematics.toTransform(o.rootPose));
     problem.clamp(seedState.q);
     if (o.orientationPreference != null) problem.add(orientationPreferenceTask(target, o, d, true));
-    var solution = o.orientationPreference == null ? LevenbergMarquardt.solve(
-      problem,
+    var solution = o.orientationPreference == null ? LevenbergMarquardt.solve(problem,
       seedState,
       o.maxIterations,
       1e-3,
       1e-8,
       1.0,
-      d.workspace
-    ) : PrioritizedSolver.solve(
-      problem,
+      d.workspace) : PrioritizedSolver.solve(problem,
       seedState,
       o.maxIterations,
       o.damping > 0 ? o.damping : 0.02,
       1e-8,
-      d.workspace
-    );
+      d.workspace);
     var tip = solution.tasks[0];
-    return new IKResult(
-      solution.status == KinematicStatus.Converged,
+    return new IKResult(solution.status == KinematicStatus.Converged,
       [for (dof in dofs) solution.state.q[dof]],
       tip.positionError,
       tip.orientationError,
       solution.iterations,
       solution.status,
-      RobotKinematics.toTransform3(solution.state.rootPose(root))
-    );
+      RobotKinematics.toTransform3(solution.state.rootPose(root)));
   }
 
   /**
@@ -550,50 +527,40 @@ class KinematicGroup {
    */
   function toolTask(target:Transform, o:IkOptions, d:KinematicGroupData):FrameTask {
     var offset = o.atFlange ? null : RobotKinematics.toTransform(flangeTTcp);
-    if (workFrame == null) return FrameTask.atFrame(
-      model,
+    if (workFrame == null) return FrameTask.atFrame(model,
       flangeFrameIndex,
       referencePose(d).compose(target),
       o.positionTolerance,
       o.orientationTolerance,
       offset,
       o.positionAxes,
-      o.orientation
-    );
-    return FrameTask.atFrame(
-      model,
+      o.orientation);
+    return FrameTask.atFrame(model,
       flangeFrameIndex,
       target,
       o.positionTolerance,
       o.orientationTolerance,
       offset,
       o.positionAxes,
-      o.orientation
-    ).relativeTo(
-      model,
+      o.orientation).relativeTo(model,
       referenceBody,
-      referenceOffset
-    );
+      referenceOffset);
   }
 
   function orientationPreferenceTask(target:Transform3,
-    o:IkOptions, d:KinematicGroupData, ?world:Bool = false):FrameTask {
+      o:IkOptions, d:KinematicGroupData, ?world:Bool = false):FrameTask {
     var preferred = new Transform3(target.translation, o.orientationPreference);
     var soft = o.copy().freedom(kinematicskit.FrameOrientation.Full, 0);
-    var task = world ? FrameTask.atFrame(
-      model,
+    var task = world ? FrameTask.atFrame(model,
       flangeFrameIndex,
       RobotKinematics.toTransform(preferred),
       o.positionTolerance,
       o.orientationTolerance,
       o.atFlange ? null : RobotKinematics.toTransform(flangeTTcp),
       0,
-      kinematicskit.FrameOrientation.Full
-    ) : toolTask(
-      RobotKinematics.toTransform(preferred),
+      kinematicskit.FrameOrientation.Full) : toolTask(RobotKinematics.toTransform(preferred),
       soft,
-      d
-    );
+      d);
     task.orientationWeight = o.orientationPreferenceWeight;
     return task.asPreference();
   }
@@ -603,8 +570,7 @@ class KinematicGroup {
     return false;
   }
 
-  function swivelTask(target:Float, tolerance:Float, soft:Bool):SwivelTask return new SwivelTask(
-    model,
+  function swivelTask(target:Float, tolerance:Float, soft:Bool):SwivelTask return new SwivelTask(model,
     swivelBodies[0],
     swivelPoints[0],
     swivelBodies[1],
@@ -615,8 +581,7 @@ class KinematicGroup {
     tolerance,
     swivelReference,
     soft,
-    "swivel"
-  );
+    "swivel");
 
   /** A problem over the group's DOFs (but `excluded` ones) within their limits. */
   function limitedProblem(?excluded:Array<Bool>):KinematicProblem {
@@ -630,8 +595,8 @@ class KinematicGroup {
     return problem;
   }
 
-  function referencePose(d:KinematicGroupData):Transform return d
-    .snapshot.bodyPose(referenceBody).compose(referenceOffset);
+  function referencePose(d:KinematicGroupData):Transform return d.snapshot.bodyPose(referenceBody)
+    .compose(referenceOffset);
 
   function addDof(joint:Joint, isExternal:Bool):Void {
     var dof = model.jointDof[model.jointIndex(joint.id)];

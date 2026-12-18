@@ -142,20 +142,18 @@ class KlipperConfig {
       lines.push("");
     }
     section("mcu", [["serial", "PIN_MCU_SERIAL"]]);
-    section(
-      "printer",
+    section("printer",
       [
         ["kinematics",
-      "corexy"],
-      ["max_velocity", number(printer.maxVelocity)],
-      ["max_accel", number(printer.maxAccel)],
-      ["max_z_velocity", number(printer.maxZVelocity)],
-      ["max_z_accel", number(printer.maxZAccel)],
-      ["# Klipper jumps a corner's velocity by up to this (junction deviation); this model plans corners as blended arcs with"],
-      ["# no jump (AM-D4), so a real machine is slightly harder on its corners than the plan: written out, not left to default."],
-      ["square_corner_velocity", number(printer.squareCornerVelocity)]
-    ]
-    );
+          "corexy"],
+        ["max_velocity", number(printer.maxVelocity)],
+        ["max_accel", number(printer.maxAccel)],
+        ["max_z_velocity", number(printer.maxZVelocity)],
+        ["max_z_accel", number(printer.maxZAccel)],
+        ["# Klipper jumps a corner's velocity by up to this (junction deviation); this model plans corners as blended arcs with"],
+        ["# no jump (AM-D4), so a real machine is slightly harder on its corners than the plan: written out, not left to default."],
+        ["square_corner_velocity", number(printer.squareCornerVelocity)]
+      ]);
     for (stepper in printer.steppers) {
       var upper = stepper.name.toUpperCase();
       var entries = [
@@ -174,14 +172,11 @@ class KlipperConfig {
         if (stepper.homesPositive) entries.push(["homing_positive_dir", "true"]);
       }
       section("stepper_" + stepper.name, entries);
-      section(
-        "tmc2209 stepper_" + stepper.name,
-        [["uart_pin", 'PIN_${upper}_UART'], ["run_current", number(stepper.runCurrent)]]
-      );
+      section("tmc2209 stepper_" + stepper.name,
+        [["uart_pin", 'PIN_${upper}_UART'], ["run_current", number(stepper.runCurrent)]]);
     }
     var extruder = printer.extruder;
-    section(
-      "extruder",
+    section("extruder",
       [
         ["step_pin", "PIN_EXTRUDER_STEP"],
         ["dir_pin", "PIN_EXTRUDER_DIR"],
@@ -204,12 +199,10 @@ class KlipperConfig {
         ["min_extrude_temp", number(extruder.minExtrudeTemp)],
         ["pressure_advance", number(extruder.pressureAdvance)],
         ["pressure_advance_smooth_time", number(extruder.pressureAdvanceSmoothTime)]
-      ]
-    );
+      ]);
     section("tmc2209 extruder", [["uart_pin", "PIN_EXTRUDER_UART"], ["run_current", number(extruder.runCurrent)]]);
     var bed = printer.bed;
-    section(
-      "heater_bed",
+    section("heater_bed",
       [
         ["heater_pin", "PIN_BED_HEATER"],
         ["sensor_type", bed.sensorType],
@@ -221,18 +214,15 @@ class KlipperConfig {
         ["pid_Kd", number(scaled(bed.kd))],
         ["min_temp", number(bed.minTemp)],
         ["max_temp", number(bed.maxTemp)]
-      ]
-    );
+      ]);
     var probe = printer.probe;
-    section(
-      "probe",
+    section("probe",
       [
         ["pin", "PIN_PROBE"],
         ["x_offset", number(probe.xOffset)],
         ["y_offset", number(probe.yOffset)],
         ["z_offset", number(probe.zOffset)]
-      ]
-    );
+      ]);
     section("fan", [["pin", "PIN_PART_FAN"]]);
     section("heater_fan hotend_fan", [["pin", "PIN_HOTEND_FAN"], ["heater", "extruder"], ["heater_temp", "50.0"]]);
     // What Moonraker needs of Klipper to run a print: a place for the files, pause and resume, object exclusion.

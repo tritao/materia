@@ -13,17 +13,15 @@ class Brake {
   public final releaseTimeoutMs:Int;
   public final feedbackMaxAgeMs:Int;
 
-  public function new(
-    id:String,
-    joint:String,
-    releaseChannel:String,
-    releasedSensor:String,
-    holdingEffort:Float,
-    releaseDelay:Float,
-    applicationDelay:Float,
-    releaseTimeoutMs:Int,
-    feedbackMaxAgeMs:Int
-  ) {
+  public function new(id:String,
+      joint:String,
+      releaseChannel:String,
+      releasedSensor:String,
+      holdingEffort:Float,
+      releaseDelay:Float,
+      applicationDelay:Float,
+      releaseTimeoutMs:Int,
+      feedbackMaxAgeMs:Int) {
     if (id == null || id.length == 0 || joint == null
       || joint.length == 0 || releaseChannel == null || releaseChannel.length == 0 || releasedSensor == null
       || releasedSensor.length == 0) throw "Brake needs a joint, release channel and contact sensor";

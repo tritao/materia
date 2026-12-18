@@ -21,22 +21,20 @@ class SensorFrame {
   /** Pixels for camera observations; immutable, so copies share it. */
   public final image:Null<CameraImage>;
 
-  public function new(
-    sensorId:String,
-    kind:String,
-    frameId:String,
-    sequence:Int64,
-    sourceTimestampNs:Int64,
-    values:Array<Float>,
-    ?receivedTimestampNs:Int64,
-    ?linkId:String = "",
-    ?mountPosition:Array<Float>,
-    ?mountRotation:Array<Float>,
-    ?sourceClockId:String = "unspecified",
-    ?receivedClockId:String = "robotkit.monotonic",
-    ?image:CameraImage,
-    ?sharedMount:SensorMount
-  ) {
+  public function new(sensorId:String,
+      kind:String,
+      frameId:String,
+      sequence:Int64,
+      sourceTimestampNs:Int64,
+      values:Array<Float>,
+      ?receivedTimestampNs:Int64,
+      ?linkId:String = "",
+      ?mountPosition:Array<Float>,
+      ?mountRotation:Array<Float>,
+      ?sourceClockId:String = "unspecified",
+      ?receivedClockId:String = "robotkit.monotonic",
+      ?image:CameraImage,
+      ?sharedMount:SensorMount) {
     this.sensorId = sensorId;
     this.kind = kind;
     this.frameId = frameId;

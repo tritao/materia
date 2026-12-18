@@ -16,13 +16,11 @@ class TranslationGizmo {
   public final hitRadius:Float;
   final geometry:Array<TranslationShape> = [];
   final worldGeometry:Array<WorldPrimitive> = [];
-  public function new(
-    camera:GizmoCamera,
-    pivot:GizmoVec3,
-    pixels:Float = 90,
-    hitRadius:Float = 8,
-    basis:Null<GizmoBasis> = null
-  ) {
+  public function new(camera:GizmoCamera,
+      pivot:GizmoVec3,
+      pixels:Float = 90,
+      hitRadius:Float = 8,
+      basis:Null<GizmoBasis> = null) {
     if (camera == null || pivot == null || !Math.isFinite(pixels) || pixels <= 0 || pixels > 512
       || !Math.isFinite(hitRadius) || hitRadius <= 0 || hitRadius > 64) throw "Invalid translation gizmo layout";
     this.basis = basis == null ? GizmoBasis.world() : basis;

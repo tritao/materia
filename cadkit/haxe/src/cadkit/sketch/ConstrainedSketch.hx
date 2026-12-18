@@ -114,7 +114,7 @@ class ConstrainedSketch {
 		(while dragging), parts that re-solve report their previous diagnosis instead of a new one
 		(`SolveDiagnostic.diagnosed` is then false); solve normally on release.
 	*/
-  public function solve(?seed:SolvedSketch, ?cancellationCheck:Void -> Bool, diagnose:Bool = true):SolvedSketch {
+  public function solve(?seed:SolvedSketch, ?cancellationCheck:Void->Bool, diagnose:Bool = true):SolvedSketch {
     var candidate = SketchSolver.solve(this, seed == null ? committed : seed, cancellationCheck, diagnose);
     committed = candidate;
     return candidate;
@@ -126,8 +126,8 @@ class ConstrainedSketch {
 		the last solution by default) and not diagnosed, as a drag should be; solve normally on release. The
 		authored points are unchanged: write the solution back to keep the dragged shape.
 	*/
-  public function drag(targets:Map<String,
-    Array<Float>>, ?seed:SolvedSketch, ?cancellationCheck:Void -> Bool):SolvedSketch {
+  public function drag(targets:Map<String, Array<Float>>, ?seed:SolvedSketch,
+      ?cancellationCheck:Void->Bool):SolvedSketch {
     var candidate = SketchSolver.solve(this, seed == null ? committed : seed, cancellationCheck, false, targets);
     committed = candidate;
     return candidate;

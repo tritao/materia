@@ -9,8 +9,7 @@ class SimulatedSander implements Sander {
   var speedState = 0.0;
   var contactForceState = 0.0;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function setSpeed(rpm:Float, timestampNs:Int64):Void {
     if (!Math.isFinite(rpm) || rpm < 0.0) throw "Sander speed must be finite and non-negative";

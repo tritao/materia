@@ -39,14 +39,13 @@ class HzMotionDrawingScrew extends LeadScrew {
   public function new(length:Float = 400, endProfile:String = "BK12") {
     checked(endProfile);
     if (!Math.isFinite(length) || length < 150) throw "HZMotion screw must contain machined ends and nut travel";
-    super(
-      endProfile == "BK15" ? new LeadScrewThread(Ball, 20, 5, 1, RightHand, 16) : BallScrew.race(),
+    super(endProfile == "BK15" ? new LeadScrewThread(Ball, 20, 5, 1, RightHand, 16) : BallScrew.race(),
       length,
-      'HZMOTION-DRAWING-$endProfile-L${Dimension.format(length)}'
-    );
+      'HZMOTION-DRAWING-$endProfile-L${Dimension.format(length)}');
     this.endProfile = endProfile;
     // Bought ground from the maker's drawing (NJPE/HZMotion machined ends): the thread, length and end profile select the part.
-    if (machinekit.component.EngineeringMetadata.of(this) == null) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if (machinekit.component.EngineeringMetadata.of(this) == null)
+      addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("family", Std.string(thread.family)),
       machinekit.component.Procurement.ProcurementCodec.requirement("diameter", "mm", null, null, thread.screwDiameter),
@@ -60,15 +59,40 @@ class HzMotionDrawingScrew extends LeadScrew {
     addConnector("floatingSeat", Axis, AssemblyFrames.axial(0, 0, length - floatingEnd));
   }
   /** The machined ends turned with the race; the M12x1 (M15x1) lock thread is drawn at its root, with no helical thread. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var l = totalLength;
     // HZMotion p10, BK15: F1=20, E1=44, S1=12, bearing 15, M15x1; its floating end follows the SFU20 standard 13 mm end.
     var sections = endProfile == "BK15" ? [
-      {r: 6.0, z1: 20.0, name: "input"}, {r: 6.9, z1: 32.0, name: "relief"}, {r: 7.5, z1: 64.0, name: "journal"},
-      {r: 10.0, z1: l - 13, name: "race"}, {r: 7.5, z1: l - 4, name: "neck"}, {r: 7.15, z1: l - 2.85, name: "groove"}, {r: 7.5, z1: l, name: "tip"}
+      {r: 6.0, z1: 20.0, name: "input"}, {r: 6.9, z1: 32.0, name: "relief"}, {
+        r: 7.5,
+        z1: 64.0,
+        name: "journal"
+      },
+      {r: 10.0, z1: l - 13, name: "race"}, {r: 7.5, z1: l - 4, name: "neck"}, {r: 7.15, z1: l - 2.85, name: "groove"}, {
+        r: 7.5,
+        z1: l,
+        name: "tip"
+      }
     ] : [
-      {r: 5.0, z1: 15.0, name: "input"}, {r: 5.4, z1: 27.0, name: "relief"}, {r: 6.0, z1: 51.0, name: "journal"},
-      {r: 8.0, z1: l - 11, name: "race"}, {r: 5.0, z1: l - 3, name: "neck"}, {r: 4.8, z1: l - 1.85, name: "groove"}, {r: 5.0, z1: l, name: "tip"}
+      {
+        r: 5.0,
+        z1: 15.0,
+        name: "input"
+      }, {
+        r: 5.4,
+        z1: 27.0,
+        name: "relief"
+      }, {
+        r: 6.0,
+        z1: 51.0,
+        name: "journal"
+      },
+      {r: 8.0, z1: l - 11, name: "race"}, {r: 5.0, z1: l - 3, name: "neck"}, {r: 4.8, z1: l - 1.85, name: "groove"}, {
+        r: 5.0,
+        z1: l,
+        name: "tip"
+      }
     ];
     return threadedRace(b, LeadScrew.turnedSections(sections).turned(b), detail);
   }
@@ -105,7 +129,8 @@ class HzMotionDrawingScrew extends LeadScrew {
       totalLength - 3,
       totalLength - 1.85,
       totalLength
-    ], sum = 0.0;
+    ],
+      sum = 0.0;
     for (i in 0...points.length - 1) {
       var a = Math.max(Math.min(from, to), points[i]), b = Math.min(Math.max(from, to), points[i + 1]);
       if (b > a) sum += (b - a) / axialRigidityAt((a + b) / 2);
@@ -113,19 +138,14 @@ class HzMotionDrawingScrew extends LeadScrew {
     return sum;
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.motion.hzmotion-bk12-screw-end-study",
+    return recipe.get(() -> new ComponentType("machinekit.motion.hzmotion-bk12-screw-end-study",
       [P.length("length", 400), P.choice("endProfile", ["BK12", "BK15"], "BK12")],
-      v -> new HzMotionDrawingScrew(v.number("length"), v.token("endProfile"))
-    ).numbered(v -> 'HZMOTION-DRAWING-${v.token("endProfile")}-L${Dimension.format(v.number("length"))}'));
+      v -> new HzMotionDrawingScrew(v.number("length"), v.token("endProfile")))
+      .numbered(v -> 'HZMOTION-DRAWING-${v.token("endProfile")}-L${Dimension.format(v.number("length"))}'));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setNumber("length",
-    totalLength).setToken(
-      "endProfile",
-      endProfile
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    totalLength).setToken("endProfile",
+    endProfile).setToken("material",
+    materialSpec());
 }

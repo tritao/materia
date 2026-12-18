@@ -34,7 +34,7 @@ class SceneArtifactProgram {
     return result.toString();
   }
 
-  public static function resolve(job:SceneArtifactMachining, ?read:String -> Bytes):String {
+  public static function resolve(job:SceneArtifactMachining, ?read:String->Bytes):String {
     validate(job);
     if (job.program != null) return job.program;
     if (read == null) throw "No reader for external machining program";

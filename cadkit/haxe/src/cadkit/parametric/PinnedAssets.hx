@@ -9,17 +9,18 @@ import cadkit.Shape;
  * copy of the shape.
  */
 class PinnedAssets {
-  static var resolver:Null<String -> String -> String> = null;
+  static var resolver:Null<String->String->String> = null;
   static final loaded:Map<String, Shape> = new Map();
   static final lock = new sys.thread.Mutex();
 
   /** Install how a library and digest become a file path (the host's supplier libraries). */
-  public static function setResolver(resolve:String -> String -> String):Void resolver = resolve;
+  public static function setResolver(resolve:String->String->String):Void resolver = resolve;
 
   /** The file of `sha256` in `library`. */
   public static function path(library:String, sha256:String):String {
     var resolve = resolver;
-    if (resolve == null) throw new ParametricError('no resolver for pinned assets: cannot find "$library" asset $sha256');
+    if (resolve == null)
+      throw new ParametricError('no resolver for pinned assets: cannot find "$library" asset $sha256');
     return resolve(library, sha256);
   }
 

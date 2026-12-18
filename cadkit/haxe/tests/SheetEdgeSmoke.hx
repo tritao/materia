@@ -30,11 +30,9 @@ class SheetEdgeSmoke {
       var fixed = result.addConstraint(SketchConstraint.fixed("fix" + i, "p" + i));
     }
     for (i in order) {
-      var edge = result.addEntity(SketchEntity.line(
-        renamed && i == 1 ? "renamed" : "e" + i,
+      var edge = result.addEntity(SketchEntity.line(renamed && i == 1 ? "renamed" : "e" + i,
         "p" + i,
-        "p" + ((i + 1) % 4)
-      ));
+        "p" + ((i + 1) % 4)));
     }
     if (triangle) {
       var diagonal = result.addEntity(SketchEntity.line("diagonal", "p1", "p3"));
@@ -58,11 +56,9 @@ class SheetEdgeSmoke {
     document.recompute();
     var picked = side(base.currentShape(), 10, 3);
     var selected = SheetEdgeSelection.identify(base.sheet(), picked);
-    check(
-      selected.wall == 1 && base.sheet().wall(1).outline.identity(selected.edge.loop,
+    check(selected.wall == 1 && base.sheet().wall(1).outline.identity(selected.edge.loop,
       selected.edge.segment) == "sketch:e1",
-      "a resolved face maps to its authored graph segment"
-    );
+      "a resolved face maps to its authored graph segment");
     var reference = TopologyReference.fromShape(base, picked, base);
     var oldName = picked.elementName(CadKit.ShapeKind.Face, 0);
     source.replaceSketch(outline([2, 3, 0, 1]));
@@ -70,19 +66,15 @@ class SheetEdgeSmoke {
     var reordered = reference.resolveFor(base.currentShape());
     check(reordered.elementName(CadKit.ShapeKind.Face, 0) == oldName, "contour reordering preserves the edge name");
     var center = Vector.fromNative(reordered.center());
-    check(
-      Math.abs(center.x - 10) < 1e-8 && Math.abs(center.y - 3) < 1e-8,
-      "reordered reference stays on the original side"
-    );
+    check(Math.abs(center.x - 10) < 1e-8 && Math.abs(center.y - 3) < 1e-8,
+      "reordered reference stays on the original side");
     reordered.close();
     source.replaceSketch(outline([2, 3, 0, 1], true));
     document.recompute();
     var renamed = reference.resolveFor(base.currentShape());
     var renamedEdge = SheetEdgeSelection.identify(base.sheet(), renamed);
-    check(
-      base.sheet().wall(1).outline.identity(renamedEdge.edge.loop, renamedEdge.edge.segment) == "sketch:renamed",
-      "a renamed surviving edge resolves through the existing geometric policy"
-    );
+    check(base.sheet().wall(1).outline.identity(renamedEdge.edge.loop, renamedEdge.edge.segment) == "sketch:renamed",
+      "a renamed surviving edge resolves through the existing geometric policy");
     renamed.close();
     source.replaceSketch(outline([0, 3], false, true));
     document.recompute();
@@ -102,10 +94,8 @@ class SheetEdgeSmoke {
         var face = shape.subshape(CadKit.ShapeKind.Face, i);
         try {
           var edge = SheetEdgeSelection.identify(sheet, face);
-          check(
-            sheet.wall(edge.wall).outline.segment(edge.edge.loop, edge.edge.segment).isLine(),
-            "folded side maps to a straight segment"
-          );
+          check(sheet.wall(edge.wall).outline.segment(edge.edge.loop, edge.edge.segment).isLine(),
+            "folded side maps to a straight segment");
           sides++;
         } catch (error:Dynamic) {
           if (!Std.isOfType(error, SheetDiagnosis)) {

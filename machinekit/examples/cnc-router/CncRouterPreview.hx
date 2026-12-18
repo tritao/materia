@@ -32,19 +32,28 @@ class CncRouterPreview {
     var plate = motorPlate();
     var part = plate.geometry(ComponentDetail.Preview);
     var program = MountPlateJob.program(router, plate, part);
-    scene.parts.push(AssemblyPreview.part(
-      TARGET_PART,
+    scene.parts.push(AssemblyPreview.part(TARGET_PART,
       "Finished motor plate",
       part,
       plate.materialId,
-      TARGET_DEFLECTION
-    ));
-    scene.machining = {program: program, axes: ["x", "y", "z"], spindle: "spindle", channelScope: "",
-      workOffset: [for (value in CncRouter.workOffset()) value / 1000], tools: [for (tool in router.tools()) {
-      number:tool.number, length:tool.length, profile:tool.profile().encode()
-    }
-    ], stocks:["stock"], sacrificial:["spoilboard"],
-      toolPart:"tool", loadedTool:1, target:TARGET_PART, loop:true, controller: {stepTickHz: CncRouter.STEP_TICK_HZ}};
+      TARGET_DEFLECTION));
+    scene.machining = {
+      program: program,
+      axes: ["x", "y", "z"],
+      spindle: "spindle",
+      channelScope: "",
+      workOffset: [for (value in CncRouter.workOffset()) value / 1000],
+      tools: [for (tool in router.tools()) {
+        number: tool.number, length: tool.length, profile: tool.profile().encode()
+      }],
+      stocks: ["stock"],
+      sacrificial: ["spoilboard"],
+      toolPart: "tool",
+      loadedTool: 1,
+      target: TARGET_PART,
+      loop: true,
+      controller: {stepTickHz: CncRouter.STEP_TICK_HZ}
+    };
     return SceneArtifact.encode(scene);
   }
 
@@ -55,13 +64,11 @@ class CncRouterPreview {
   public static function foldedZRouter():Bytes return router(false, true);
 
   /** The part the router mills from its stock block. */
-  public static function motorPlate():NemaMountPlate return new NemaMountPlate(
-    NemaStepper.frame(23),
+  public static function motorPlate():NemaMountPlate return new NemaMountPlate(NemaStepper.frame(23),
     CncRouter.STOCK_WIDTH,
     CncRouter.STOCK_DEPTH,
     CncRouter.STOCK_HEIGHT,
-    6
-  );
+    6);
 }
 
 /** Geometry builds, the axes move the tool where machine coordinates say, and nothing collides. */
@@ -73,13 +80,14 @@ class CncRouterChecks {
   public static function run():Void withGeometry(runChecks);
 
   /** Own the geometry cache for checks invoked from either standalone fixture. */
-  public static function withGeometry(check:Void -> Void):Void {
-    PosedParts.scope(posed -> {clearance = posed;
-    try check() catch (error:Dynamic) {
+  public static function withGeometry(check:Void->Void):Void {
+    PosedParts.scope(posed -> {
+      clearance = posed;
+      try check() catch (error:Dynamic) {
+        clearance = null;
+        throw error;
+      }
       clearance = null;
-      throw error;
-    }
-    clearance = null;
     });
   }
 
@@ -135,12 +143,10 @@ class CncRouterChecks {
         {id: "screwYLeft", axis: 1},
         {id: "screwYRight", axis: 1},
         {id: "screwZ", axis: 2}
-      ]) near(
-        state.joint(screw.id + "-turn"),
+      ]) near(state.joint(screw.id + "-turn"),
         Math.PI * position[screw.axis],
         '$label: ${screw.id} turns with its axis',
-        1e-9
-      );
+        1e-9);
     }
 
     // Z reaches through the stock into the spoilboard, and at the top of travel the tool clears the clamps.
@@ -154,8 +160,8 @@ class CncRouterChecks {
       || Math.abs(tools[1].profile().cuttingDiameter() - router.drill.diameter / 1000)
       > 1e-12) throw "the tool table should list the end mill and the drill by their lengths and shapes";
     // Cutting through the stock, the Z slide and spindle stay clear of it, and the flutes span it.
-    if (!(router.tool.fluteLength >= CncRouter
-      .STOCK_HEIGHT)) throw 'the end mill flutes (${router.tool.fluteLength} mm, stickout ${router.tool.stickout}, d ${router.tool.diameter}) should span the ${CncRouter.STOCK_HEIGHT} mm stock';
+    if (!(router.tool.fluteLength >= CncRouter.STOCK_HEIGHT))
+      throw 'the end mill flutes (${router.tool.fluteLength} mm, stickout ${router.tool.stickout}, d ${router.tool.diameter}) should span the ${CncRouter.STOCK_HEIGHT} mm stock';
     var moving = ["zPlate", "spindleClamp", "spindle", "blockZLeft", "blockZRight"];
     checkClear(router, state, [150, 150, throughCut], moving, ["stock", "clampLeft", "clampRight", "spoilboard"]);
     checkClear(router, state, [150, 150, router.specs[2].lower], moving, ["clampLeft", "clampRight", "spoilboard"]);
@@ -191,20 +197,16 @@ class CncRouterChecks {
     var carriage = ["xPlate", "nutBracketX", "motorBracketZ", "motorZ", "zPlate", "blockXUpper", "blockXLower"];
     checkClear(router, state, [0, 0, 0], carriage, ["uprightLeft", "beamUpper", "beamLower", "screwX"]);
     checkClear(router, state, [300, 0, 0], carriage, ["uprightRight", "motorX", "beamUpper", "beamLower"]);
-    checkClear(
-      router,
+    checkClear(router,
       state,
       [150, 150, 0],
       ["zPlate", "spindle", "spindleClamp"],
-      ["motorBracketZ", "motorZ", "xPlate", "screwZ"]
-    );
-    checkClear(
-      router,
+      ["motorBracketZ", "motorZ", "xPlate", "screwZ"]);
+    checkClear(router,
       state,
       [150, 150, -80],
       ["zPlate", "spindle", "spindleClamp"],
-      ["motorBracketZ", "motorZ", "xPlate", "screwZ"]
-    );
+      ["motorBracketZ", "motorZ", "xPlate", "screwZ"]);
 
     // Each screw's turn is a lead-screw drive, so its thread sets the ratio.
     checkClear(router, state, [150, 150, 0], ["screwZNut"], ["xPlate", "zPlate", "motorBracketZ"]);
@@ -216,30 +218,25 @@ class CncRouterChecks {
           id == screw && nut == screw + "Nut";
         default:
           false;
-      }
-      ) throw '$screw should turn through a lead-screw drive';
+      }) throw '$screw should turn through a lead-screw drive';
     }
     // Each shaft coupling turns inside its mount's pilot bore, clear of the motor and the mount.
     checkClear(router, state, [150, 150, 0], ["screwYLeftCoupling"], ["motorPlateYLeft", "motorYLeft"]);
     checkClear(router, state, [150, 150, 0], ["motorYLeft"], ["motorPlateYLeft"]);
     checkClear(router, state, [150, 150, 0], ["motorX"], ["uprightRight"]);
-    checkClear(
-      router,
+    checkClear(router,
       state,
       [150, 150, 0],
       ["motorZ", "screwZCoupling"],
-      ["motorBracketZ", "standoffZ1", "standoffZ2", "standoffZ3", "standoffZ4"]
-    );
+      ["motorBracketZ", "standoffZ1", "standoffZ2", "standoffZ3", "standoffZ4"]);
     checkClear(router, state, [150, 150, 0], ["screwYRightCoupling"], ["motorPlateYRight"]);
     checkClear(router, state, [0, 0, 0], ["screwXCoupling"], ["uprightRight", "xPlate", "nutBracketX"]);
     checkClear(router, state, [300, 0, -80], ["screwXCoupling"], ["uprightRight", "xPlate", "nutBracketX"]);
-    checkClear(
-      router,
+    checkClear(router,
       state,
       [150, 150, 0],
       ["screwZCoupling"],
-      ["motorBracketZ", "zPlate", "blockZLeft", "blockZRight"]
-    );
+      ["motorBracketZ", "zPlate", "blockZLeft", "blockZRight"]);
     checkClear(router, state, [150, 150, -80], ["screwZCoupling"], ["motorBracketZ", "zPlate"]);
     // Every axis has room past its travel before its blocks reach their rail ends.
     near(router.axisOvertravel("x"), 62.65, "x overtravel", 1e-6);
@@ -300,12 +297,10 @@ class CncRouterChecks {
       // Turning by about moves a point straight below the axis by about x (0, 0, -1) = (-about.y, about.x, 0).
       var about = joint.axis;
       var along = -about.y * pulley.direction[0] + about.x * pulley.direction[1];
-      near(
-        machinekit.assembly.Sense.SenseTools.sign(drive.sense),
+      near(machinekit.assembly.Sense.SenseTools.sign(drive.sense),
         along,
         '${pulley.id} turns the way its lower strand moves',
-        1e-9
-      );
+        1e-9);
     }
     var positions = [
       [150.0, 150, 0],
@@ -328,12 +323,10 @@ class CncRouterChecks {
       for (pulley in pulleys) {
         var drive = beltDrive(router, pulley.id);
         var turned = state.joint(pulley.id + "-turn");
-        near(
-          turned,
+        near(turned,
           machinekit.assembly.Sense.SenseTools.sign(drive.sense) * position[pulley.axis] / radius,
           '${pulley.id} turns travel over its pitch radius',
-          1e-9
-        );
+          1e-9);
       }
       near(state.joint("screwZ-turn"), Math.PI * position[2], "Z still turns its screw", 1e-9);
     }
@@ -398,18 +391,14 @@ class CncRouterChecks {
     ];
     for (at in [[150.0, 0, 0], [150.0, 300, 0], [150.0, 150, 0]]) {
       checkClear(router, state, at, ["beltYLeft", "beltYRight"], yFrame);
-      near(
-        overlap(router, state, at, "beltYLeft", "beltBracketYLeft"),
+      near(overlap(router, state, at, "beltYLeft", "beltBracketYLeft"),
         clamp,
         "the left Y bracket clamps one strand",
-        0.5
-      );
-      near(
-        overlap(router, state, at, "beltYRight", "beltBracketYRight"),
+        0.5);
+      near(overlap(router, state, at, "beltYRight", "beltBracketYRight"),
         clamp,
         "the right Y bracket clamps one strand",
-        0.5
-      );
+        0.5);
     }
     // Motors, plates and idlers clear the gantry and carriage at the ends of travel.
     var gantry = [
@@ -429,40 +418,32 @@ class CncRouterChecks {
     ];
     var ends = ["motorPlateYLeft", "motorPlateYRight", "motorYLeft", "motorYRight", "pulleyYLeft", "pulleyYRight"];
     checkClear(router, state, [150, 300, 0], gantry, ends);
-    checkClear(
-      router,
+    checkClear(router,
       state,
       [150, 0, 0],
       gantry,
-      ["idlerPlateYLeft", "idlerPlateYRight", "idlerYLeft", "idlerYRight", "axleYLeft", "axleYRight"]
-    );
-    checkClear(
-      router,
+      ["idlerPlateYLeft", "idlerPlateYRight", "idlerYLeft", "idlerYRight", "axleYLeft", "axleYRight"]);
+    checkClear(router,
       state,
       [300, 300, -80],
       ["motorX", "motorPlateX", "idlerPlateX", "pulleyX", "idlerX"],
-      ["crossBack", "sideLeft", "sideRight", "spoilboard"]
-    );
-    checkClear(
-      router,
+      ["crossBack", "sideLeft", "sideRight", "spoilboard"]);
+    checkClear(router,
       state,
       [300, 0, 0],
       ["xPlate", "beltBracketX", "blockXUpper", "blockXLower"],
-      ["pulleyX", "idlerX", "motorX", "motorPlateX", "idlerPlateX"]
-    );
-    checkClear(
-      router,
+      ["pulleyX", "idlerX", "motorX", "motorPlateX", "idlerPlateX"]);
+    checkClear(router,
       state,
       [0, 0, 0],
       ["xPlate", "beltBracketX", "blockXUpper", "blockXLower"],
-      ["pulleyX", "idlerX", "motorX", "motorPlateX", "idlerPlateX"]
-    );
+      ["pulleyX", "idlerX", "motorX", "motorPlateX", "idlerPlateX"]);
     checkXHomeClearance(router);
     Sys.println('cnc router belts: ${report.join("; ")}');
   }
 
   static function beltDrive(router:CncRouter,
-    pulley:String):machinekit.assembly.MachineAssemblyDescription.TransmissionRecord {
+      pulley:String):machinekit.assembly.MachineAssemblyDescription.TransmissionRecord {
     var drive = router.transmissionFor(pulley + "-belt");
     if (drive == null) throw '$pulley should turn through a belt drive';
     if (!switch drive.source {
@@ -470,8 +451,7 @@ class CncRouterChecks {
         id == pulley;
       default:
         false;
-    }
-    ) throw '$pulley should turn through a belt drive';
+    }) throw '$pulley should turn through a belt drive';
     return drive;
   }
 
@@ -518,54 +498,44 @@ class CncRouterChecks {
       0.0,
       router.axisOvertravel("z")
     ]) {
-      checkClear(
-        router,
+      checkClear(router,
         state,
         [x, 150.0, z],
         ["xPlate", "zPlate", "blockZLeft", "blockZRight", "spindleClamp", "spindle", "tool", "homeTriggerZ"],
-        ["homeX", "homeXMount"]
-      );
+        ["homeX", "homeXMount"]);
       checkClear(router, state, [x, 150.0, z], ["homeTriggerX"], ["beamUpper", "railXUpper"]);
     }
   }
 
   /** `checkClearWith` for this run's members; only for use while `run` is in progress. */
-  public static function checkClear(
-    router:CncRouter,
-    state:AssemblyState,
-    at:Array<Float>,
-    moving:Array<String>,
-    others:Array<String>
-  ):Void checkClearWith(
-    clearance,
+  public static function checkClear(router:CncRouter,
+      state:AssemblyState,
+      at:Array<Float>,
+      moving:Array<String>,
+      others:Array<String>):Void checkClearWith(clearance,
     router,
     state,
     at,
     moving,
-    others
-  );
+    others);
 
   /**
 	 * Throws unless no member of `moving` intersects a member of `others` at machine position `at`. The members are posed
 	 * through `parts`, which the caller owns (see `PosedParts.scope`) and may reuse across calls.
 	 */
-  public static function checkClearWith(
-    parts:PosedParts,
-    router:CncRouter,
-    state:AssemblyState,
-    at:Array<Float>,
-    moving:Array<String>,
-    others:Array<String>
-  ):Void {
+  public static function checkClearWith(parts:PosedParts,
+      router:CncRouter,
+      state:AssemblyState,
+      at:Array<Float>,
+      moving:Array<String>,
+      others:Array<String>):Void {
     moveTo(state, at);
-    parts.checkClear(
-      router,
+    parts.checkClear(router,
       state,
       "CNC router",
       moving,
       others,
-      (a, b, volume) -> '$a collides with $b at machine ${at.join(", ")}: ${Math.round(volume)} mm³'
-    );
+      (a, b, volume) -> '$a collides with $b at machine ${at.join(", ")}: ${Math.round(volume)} mm³');
   }
 
   static function moveTo(state:AssemblyState, at:Array<Float>):Void {

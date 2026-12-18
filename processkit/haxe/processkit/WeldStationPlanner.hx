@@ -53,26 +53,22 @@ class WeldStationPlanner {
    * Failed edges are removed and selection repeats. A successful optimistic minimum cover is
    * also a minimum proven cover: rejecting other provisional edges cannot improve its count/cost.
    */
-  public static function verified(
-    required:Array<String>,
-    candidates:Array<WeldStationCandidate>,
-    start:Pose2,
-    screen:(WeldStationCandidate, String) -> Null<String>,
-    verify:(WeldStationCandidate, String) -> Null<String>,
-    route:(Pose2, Pose2) -> Null<Float>,
-    ?verifyPlan:WeldStationPlan -> Null<WeldStationPlanFailure>
-  ):WeldStationPlan {
+  public static function verified(required:Array<String>,
+      candidates:Array<WeldStationCandidate>,
+      start:Pose2,
+      screen:(WeldStationCandidate, String) -> Null<String>,
+      verify:(WeldStationCandidate, String) -> Null<String>,
+      route:(Pose2, Pose2) -> Null<Float>,
+      ?verifyPlan:WeldStationPlan->Null<WeldStationPlanFailure>):WeldStationPlan {
     if (screen == null || verify == null) throw "Verified station planning requires a screen and full motion check";
     return new StationVerification(screen, verify, verifyPlan).solve(required, candidates, start, route);
   }
 
-  public static function plan(
-    required:Array<String>,
-    candidates:Array<WeldStationCandidate>,
-    start:Pose2,
-    access:(WeldStationCandidate, String) -> Null<String>,
-    route:(Pose2, Pose2) -> Null<Float>
-  ):WeldStationPlan {
+  public static function plan(required:Array<String>,
+      candidates:Array<WeldStationCandidate>,
+      start:Pose2,
+      access:(WeldStationCandidate, String) -> Null<String>,
+      route:(Pose2, Pose2) -> Null<Float>):WeldStationPlan {
     if (required == null || candidates == null || start == null || access == null
       || route == null) throw "Station planning requires seams, candidates, start, access and navigation";
     var names = new Map<String, Bool>();
@@ -93,15 +89,13 @@ class WeldStationPlanner {
 private class StationVerification {
   final screen:(WeldStationCandidate, String) -> Null<String>;
   final verify:(WeldStationCandidate, String) -> Null<String>;
-  final verifyPlan:Null<WeldStationPlan -> Null<WeldStationPlanFailure>>;
+  final verifyPlan:Null<WeldStationPlan->Null<WeldStationPlanFailure>>;
   final screened:Map<String, Map<String, Null<String>>> = new Map();
   final verified:Map<String, Map<String, Null<String>>> = new Map();
 
-  public function new(
-    screen:(WeldStationCandidate, String) -> Null<String>,
-    verify:(WeldStationCandidate, String) -> Null<String>,
-    verifyPlan:Null<WeldStationPlan -> Null<WeldStationPlanFailure>>
-  ) {
+  public function new(screen:(WeldStationCandidate, String) -> Null<String>,
+      verify:(WeldStationCandidate, String) -> Null<String>,
+      verifyPlan:Null<WeldStationPlan->Null<WeldStationPlanFailure>>) {
     this.screen = screen;
     this.verify = verify;
     this.verifyPlan = verifyPlan;
@@ -123,12 +117,10 @@ private class StationVerification {
     return cheap.get(seam);
   }
 
-  public function solve(
-    required:Array<String>,
-    candidates:Array<WeldStationCandidate>,
-    start:Pose2,
-    route:(Pose2, Pose2) -> Null<Float>
-  ):WeldStationPlan {
+  public function solve(required:Array<String>,
+      candidates:Array<WeldStationCandidate>,
+      start:Pose2,
+      route:(Pose2, Pose2) -> Null<Float>):WeldStationPlan {
     while (true) {
       var plan = WeldStationPlanner.plan(required, candidates, start, access, route);
       var complete = true;
@@ -173,13 +165,11 @@ private class StationSearch {
   var best:Array<Int> = [];
   var bestCost:Float = Math.POSITIVE_INFINITY;
 
-  public function new(
-    required:Array<String>,
-    candidates:Array<WeldStationCandidate>,
-    start:Pose2,
-    access:(WeldStationCandidate, String) -> Null<String>,
-    route:(Pose2, Pose2) -> Null<Float>
-  ) {
+  public function new(required:Array<String>,
+      candidates:Array<WeldStationCandidate>,
+      start:Pose2,
+      access:(WeldStationCandidate, String) -> Null<String>,
+      route:(Pose2, Pose2) -> Null<Float>) {
     this.required = required.copy();
     this.candidates = candidates.copy();
     this.start = start;
@@ -209,10 +199,8 @@ private class StationSearch {
 
   function edgeCost(from:Int, to:Int):Null<Float> {
     var key = '$from>$to';
-    if (!costs.exists(key)) costs.set(
-      key,
-      checkedCost(route(from < 0 ? start : candidates[from].pose, candidates[to].pose))
-    );
+    if (!costs.exists(key)) costs.set(key,
+      checkedCost(route(from < 0 ? start : candidates[from].pose, candidates[to].pose)));
     return costs.get(key);
   }
 

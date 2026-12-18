@@ -10,15 +10,13 @@ class Pose3 {
   public final qz:Float;
   public final qw:Float;
 
-  public function new(
-    ?x:Float = 0.0,
-    ?y:Float = 0.0,
-    ?z:Float = 0.0,
-    ?qx:Float = 0.0,
-    ?qy:Float = 0.0,
-    ?qz:Float = 0.0,
-    ?qw:Float = 1.0
-  ) {
+  public function new(?x:Float = 0.0,
+      ?y:Float = 0.0,
+      ?z:Float = 0.0,
+      ?qx:Float = 0.0,
+      ?qy:Float = 0.0,
+      ?qz:Float = 0.0,
+      ?qw:Float = 1.0) {
     for (value in [x, y, z, qx, qy, qz, qw]) if (!Math.isFinite(value)) throw "Pose3 values must be finite";
     var normSquared = qx * qx + qy * qy + qz * qz + qw * qw;
     if (Math.abs(normSquared - 1.0) > 1e-6) throw "Pose3 rotation must be a unit quaternion";

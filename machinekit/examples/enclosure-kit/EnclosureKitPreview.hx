@@ -17,14 +17,10 @@ class EnclosureKitPreview {
     function panel(id:String, width:Float, pose:AssemblyFrame):Void {
       var part = new EnclosurePanel(width, 800);
       result.addComponent(id, part, pose);
-      result.addMemberConnector(
-        "frame/post00",
+      result.addMemberConnector("frame/post00",
         id,
-        AssemblyFrames.compose(
-          AssemblyFrames.inverse(root),
-          AssemblyFrames.compose(pose, part.connector("mount").frame)
-        )
-      );
+        AssemblyFrames.compose(AssemblyFrames.inverse(root),
+        AssemblyFrames.compose(pose, part.connector("mount").frame)));
       result.addMate(id + "-mount", "fixed", "frame/post00", id, id, "mount");
     }
     result.group("Panels");
@@ -40,10 +36,8 @@ class EnclosureKitPreview {
     result.addMate("door-mount", "fixed", "frame/post00", "door", "door/rail", "mount");
     return result;
   }
-  public static function preview():haxe.io.Bytes return SceneArtifact.encode(AssemblyPreview.scene(
-    assembly(),
-    "enclosure-kit"
-  ));
+  public static function preview():haxe.io.Bytes return SceneArtifact.encode(AssemblyPreview.scene(assembly(),
+    "enclosure-kit"));
   public static function main():Void {
     var bytes = preview();
     var root = Sys.getCwd();

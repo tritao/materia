@@ -101,7 +101,8 @@ class DiskStore {
       var meta = FileSystem.exists(path) ? FileSystem.stat(path) : null;
       if (meta == null) return null;
       var stored = File.getBytes(path);
-      if (stored.length < headerBytes || stored.getInt32(0) != magic || stored.getInt32(4) != stored.length - headerBytes) return null;
+      if (stored.length < headerBytes || stored.getInt32(0) != magic
+        || stored.getInt32(4) != stored.length - headerBytes) return null;
       if (Std.int(Sys.time()) - Std.int(meta.mtime.getTime() / 1000.0) > refreshSeconds) publish(path, stored);
       return stored.sub(headerBytes, stored.length - headerBytes);
     } catch (error:Dynamic) {
@@ -136,8 +137,7 @@ class DiskStore {
         written = 0;
         evict();
       }
-    } catch (error:Dynamic) {
-    }
+    } catch (error:Dynamic) {}
   }
 
   /** Drops one entry (a damaged one, for instance). */
@@ -199,7 +199,6 @@ class DiskStore {
   }
 
   static function deleteQuietly(path:String):Void {
-    try FileSystem.deleteFile(path) catch (error:Dynamic) {
-    }
+    try FileSystem.deleteFile(path) catch (error:Dynamic) {}
   }
 }

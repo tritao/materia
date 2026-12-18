@@ -21,6 +21,5 @@ package robotkit.protocol;
 
   @:optional @:id(17) public var controlAcceleration:Null<Array<Float>>;
 
-  public function new() {
-  }
+  public function new() {}
 }

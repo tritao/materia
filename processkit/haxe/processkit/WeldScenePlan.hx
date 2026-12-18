@@ -13,10 +13,9 @@ import robotkit.spatial.Quat;
 /** One current scene pass interpreted identically by CAD planning and mission execution. */
 class WeldScenePlan {
   public static function pass(weld:SceneArtifactWeld, pass:SceneArtifactWeldPass, frame:Transform3):WeldPlan {
-    function pose(torch:SceneArtifactTorchPose):Transform3 return frame.compose(new Transform3(
-      new Vec3(torch.position[0], torch.position[1], torch.position[2]),
-      new Quat(torch.rotation[0], torch.rotation[1], torch.rotation[2], torch.rotation[3])
-    ));
+    function pose(torch:SceneArtifactTorchPose):Transform3 return frame.compose(new Transform3(new Vec3(torch.position[0],
+      torch.position[1], torch.position[2]),
+      new Quat(torch.rotation[0], torch.rotation[1], torch.rotation[2], torch.rotation[3])));
     var process = pass.process;
     // The open side of a corner is the bisector of its two faces' outward normals.
     function open(segment:materia.project.SceneArtifact.SceneArtifactWeldSegment):Vec3 {
@@ -44,25 +43,19 @@ class WeldScenePlan {
         default:
           throw 'Unknown weave pattern "${weave.pattern}"';
       };
-      parameters.weave = new motionkit.path.WeaveProfile(
-        pattern,
+      parameters.weave = new motionkit.path.WeaveProfile(pattern,
         weave.amplitude,
         weave.cyclesPerMetre,
         process.travelSpeed,
-        weave.edgeDwell
-      );
+        weave.edgeDwell);
     }
-    var base = [for (segment in weld.path) new WeldSegment(
-      pose(segment.start),
+    var base = [for (segment in weld.path) new WeldSegment(pose(segment.start),
       pose(segment.stop),
       segment.seam,
-      open(segment)
-    )];
-    var normals = [for (segment in weld.path)[for (normal in segment.normals) frame.transformVector(new Vec3(
-      normal[0],
+      open(segment))];
+    var normals = [for (segment in weld.path)[for (normal in segment.normals) frame.transformVector(new Vec3(normal[0],
       normal[1],
-      normal[2]
-    ))]];
+      normal[2]))]];
     return new WeldPlan(processkit.WeldPassPath.offset(base, normals, pass.offset[0], pass.offset[1]), parameters);
   }
 }

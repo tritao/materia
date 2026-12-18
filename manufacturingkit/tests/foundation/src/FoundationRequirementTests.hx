@@ -11,7 +11,7 @@ class FoundationRequirementTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function rejects(fn:Void -> Void, expected:String):Void {
+  static function rejects(fn:Void->Void, expected:String):Void {
     var error = "";
     try fn() catch (e:Dynamic) error = Std.string(e);
     check(error.indexOf(expected) >= 0, 'Expected "$expected", got "$error"');
@@ -46,10 +46,8 @@ class FoundationRequirementTests {
     check(firstBudget != null && Math.abs(firstBudget - 0.007) < 1e-12, "error share subtracts from tolerance");
     var frameBefore = InterfaceRequirements.geometryFrame(r.geometry);
     r.finishingProcessErrorMm = materia.casting.CastingInput.Known(0.004);
-    check(
-      InterfaceRequirements.geometryFrame(r.geometry).z == frameBefore.z && r.allowanceMm == 1,
-      "error share changes neither source geometry nor finishing stock"
-    );
+    check(InterfaceRequirements.geometryFrame(r.geometry).z == frameBefore.z && r.allowanceMm == 1,
+      "error share changes neither source geometry nor finishing stock");
     r.allowanceMm = 2;
     var secondBudget = InterfaceRequirements.fixtureBudgetMm(r);
     check(secondBudget != null && Math.abs(secondBudget - 0.006) < 1e-12,
@@ -60,11 +58,9 @@ class FoundationRequirementTests {
     r = requirement();
     var record = InterfaceRequirements.records([r]);
     var encoded = haxe.Json.stringify(record);
-    check(
-      haxe.Json.stringify(InterfaceRequirements.records(InterfaceRequirements.snapshot(haxe.Json.parse(encoded))))
+    check(haxe.Json.stringify(InterfaceRequirements.records(InterfaceRequirements.snapshot(haxe.Json.parse(encoded))))
       == encoded,
-      "requirement round trip"
-    );
+      "requirement round trip");
     var copy = InterfaceRequirements.copy([r])[0];
     copy.permittedFinishes.pop();
     copy.relationshipIds.push("other");
@@ -77,10 +73,8 @@ class FoundationRequirementTests {
     }
     check(InterfaceRequirements.geometryFrame(r.geometry).z == 20, "source frame is a defensive copy");
     r.allowanceMm = 0;
-    check(
-      InterfaceRequirements.lacksDeclaredAllowance(InterfaceRequirements.copy([r])[0]),
-      "absent layer remains an unsatisfied design input"
-    );
+    check(InterfaceRequirements.lacksDeclaredAllowance(InterfaceRequirements.copy([r])[0]),
+      "absent layer remains an unsatisfied design input");
     r.allowanceMm = 1;
     check(!InterfaceRequirements.lacksDeclaredAllowance(r), "declared layer is represented numerically");
     rejects(() -> InterfaceRequirements.copy([r, r]), "Duplicate interface requirement");
@@ -105,11 +99,9 @@ class FoundationRequirementTests {
     var rel = relationship(), first = haxe.Json.stringify(InterfaceRelationships.records([rel]));
     rel.members.reverse();
     check(haxe.Json.stringify(InterfaceRelationships.records([rel])) == first, "member order is canonical");
-    check(
-      haxe.Json.stringify(InterfaceRelationships.records(InterfaceRelationships.snapshot(haxe.Json.parse(first))))
+    check(haxe.Json.stringify(InterfaceRelationships.records(InterfaceRelationships.snapshot(haxe.Json.parse(first))))
       == first,
-      "relationship round trip"
-    );
+      "relationship round trip");
     var margin = InterfaceRelationships.uncertaintyMargin(rel);
     if (margin == null) throw "Expected a declared uncertainty margin";
     var numericMargin:Float = margin;
@@ -127,18 +119,15 @@ class FoundationRequirementTests {
     rel.kind = Parallel;
     rel.tolerance = PerLength(0.005, 300);
     var axisRecords = InterfaceRelationships.records([rel]);
-    check(
-      InterfaceRelationships.snapshot(axisRecords).length == 1,
-      "machine axis participates without a fabricated insert reference"
-    );
+    check(InterfaceRelationships.snapshot(axisRecords).length == 1,
+      "machine axis participates without a fabricated insert reference");
     var scoped = InterfaceRelationships.remapMembers(rel, id -> "frame/" + id);
     check(scoped.id == rel.id && scoped.members.filter(member -> switch member {
       case MachineAxis(id):
         id == "frame/C";
       default:
         false;
-    }
-    ).length == 1, "nesting remaps physical axis paths while preserving the source relationship definition");
+    }).length == 1, "nesting remaps physical axis paths while preserving the source relationship definition");
     var badPath = relationship();
     badPath.members[0] = ComponentInterface("../left", "rail-plane");
     rejects(() -> InterfaceRelationships.copy([badPath]), "Invalid casting reference path");
@@ -174,15 +163,11 @@ class FoundationRequirementTests {
     sources[0].requirement.relationshipIds.push("missing");
     rejects(() -> InterfaceRelationships.validateReferences([rel], sources, []), "Unknown interface relationship");
     sources[0].requirement = requirement();
-    rejects(
-      () -> InterfaceRelationships.validateReferences([rel], [sources[0], sources[0]], []),
-      "Duplicate scoped interface"
-    );
+    rejects(() -> InterfaceRelationships.validateReferences([rel], [sources[0], sources[0]], []),
+      "Duplicate scoped interface");
     rel.members = [sources[0].member, MachineAxis("Y")];
-    rejects(
-      () -> InterfaceRelationships.validateReferences([rel], [sources[0]], []),
-      "Unknown relationship machine axis"
-    );
+    rejects(() -> InterfaceRelationships.validateReferences([rel], [sources[0]], []),
+      "Unknown relationship machine axis");
     InterfaceRelationships.validateReferences([rel], [sources[0]], ["Y"]);
     check(true, "axis members resolve against the assembly's declared axes");
     rejects(() -> InterfaceRelationships.validateReferences([rel],

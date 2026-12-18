@@ -71,10 +71,8 @@ class MateRowsSmoke {
     var problem = new KinematicProblem(model).setActiveDofs(dofs).add(new ClosureTask(model, 0, 1e-6, 1e-8));
     var seed = new KinematicState(model);
     var solution = LevenbergMarquardt.solve(problem, seed, 200, 1e-3, 1e-8, 100, null, true);
-    check(
-      solution.converged(),
-      '$kind ${value == null ? "" : Std.string(value)} is satisfiable from a generic pose (${solution.status})'
-    );
+    check(solution.converged(),
+      '$kind ${value == null ? "" : Std.string(value)} is satisfiable from a generic pose (${solution.status})');
     if (kind == AssemblyMateKind.Angle && value != null) {
       // The task reports the miss in radians, the opposite direction included.
       check(solution.tasks[0].orientationError <= 1e-8,
@@ -82,19 +80,18 @@ class MateRowsSmoke {
     }
 
     var snapshot = new KinematicSnapshot(model), rows = problem.rowCount(), width = problem.layout().width;
-    var evaluate = (x:Array<Float>) -> {var trial = solution.state.copy();
-    for (i in 0...dofs.length) trial.q[dofs[i]] = x[i];
-    var residual = [for (_ in 0...rows) 0.0], jacobian = [for (_ in 0...rows * width) 0.0];
-    problem.evaluate(trial, snapshot, residual, jacobian);
-    return {residual: residual, jacobian: jacobian};
+    var evaluate = (x:Array<Float>) -> {
+      var trial = solution.state.copy();
+      for (i in 0...dofs.length) trial.q[dofs[i]] = x[i];
+      var residual = [for (_ in 0...rows) 0.0], jacobian = [for (_ in 0...rows * width) 0.0];
+      problem.evaluate(trial, snapshot, residual, jacobian);
+      return {residual: residual, jacobian: jacobian};
     };
     // Tasks return residual −value with Jacobian ∂value/∂q; checked where the rows are exact (at the solution).
-    var result = JacobianCheck.compare(
-      x -> [for (r in evaluate(x).residual) - r],
+    var result = JacobianCheck.compare(x -> [for (r in evaluate(x).residual) -r],
       x -> evaluate(x).jacobian,
       [for (dof in dofs) solution.state.q[dof]],
-      1e-5
-    );
+      1e-5);
     if (!result.passed) throw '$kind mate rows: $result';
   }
 
@@ -108,12 +105,12 @@ class MateRowsSmoke {
     for (id in links) definitions.push({
       id: id,
       connectors: id == "part" ? [
-        {name : "a", frame : frame(0, 0, 0)},
-        {name : "b", frame : frame(0, 0, 0)},
-        {name : "p", frame : frame(30, 20, 10, -0.3)}
+        {name: "a", frame: frame(0, 0, 0)},
+        {name: "b", frame: frame(0, 0, 0)},
+        {name: "p", frame: frame(30, 20, 10, -0.3)}
       ] : [
-        {name : "a", frame : frame(0, 0, 0)},
-        {name : "b", frame : frame(0, 0, 0)}
+        {name: "a", frame: frame(0, 0, 0)},
+        {name: "b", frame: frame(0, 0, 0)}
       ]
     });
     var axes = [
@@ -127,21 +124,25 @@ class MateRowsSmoke {
     var starts = [5.0, -3.0, 2.0, 0.2, -0.15, 0.3];
     var parents = ["ground", "sx", "sy", "sz", "rz", "ry"];
     var joints:Array<KinematicJoint> = [for (i in 0...links.length) {
-      id:"j" + i, type:i < 3 ? AssemblyJointType.Prismatic : AssemblyJointType.Revolute,
-        role : AssemblyJointRole.Tree, parent : parents[i],
-        parentConnector : i == 0 ? "a" : "b", child : links[i], childConnector : "a", axis : axes[i], limits : {
-          lower : null,
-          upper : null,
-          velocity : null,
-          effort : null
-        }, defaultValue : starts[i]
-    }
-    ];
-    return {schemaVersion: AssemblyDefinitionCodec.VERSION,
-      id: "floating", lengthUnit: "mm", definitions: definitions, occurrences: [for (definition in definitions) {
-      id:definition.id, definition:definition.id, initialPose:frame(0, 0, 0)
-    }
-    ], joints:joints};
+      id: "j" + i, type: i < 3 ? AssemblyJointType.Prismatic : AssemblyJointType.Revolute,
+      role: AssemblyJointRole.Tree, parent: parents[i],
+      parentConnector: i == 0 ? "a" : "b", child: links[i], childConnector: "a", axis: axes[i], limits: {
+        lower: null,
+        upper: null,
+        velocity: null,
+        effort: null
+      }, defaultValue: starts[i]
+    }];
+    return {
+      schemaVersion: AssemblyDefinitionCodec.VERSION,
+      id: "floating",
+      lengthUnit: "mm",
+      definitions: definitions,
+      occurrences: [for (definition in definitions) {
+        id: definition.id, definition: definition.id, initialPose: frame(0, 0, 0)
+      }],
+      joints: joints
+    };
   }
 
   static function checkCodec():Void {
@@ -159,21 +160,33 @@ class MateRowsSmoke {
     definition.occurrences[0].grounded = true;
     var decoded = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(definition));
     var decodedMates = decoded.mates;
-    check(
-      decodedMates != null
+    check(decodedMates != null
       && decodedMates.length == 1 && decodedMates[0].value == 40.0 && decoded.occurrences[0].grounded == true,
-      "mates and grounded occurrences survive the codec"
-    );
+      "mates and grounded occurrences survive the codec");
     var invalid:Array<{label:String,
-      change:AssemblyMate -> Void}> = [{label: "a distance mate without a value", change: m -> {m.value = null;
-    }}, {label: "a negative distance", change: m -> {m.value = -1;
-    }}, {label: "a zero distance", change: m -> {m.value = 0;
-    }}, {label: "an angle beyond π", change: m -> {m.kind = AssemblyMateKind.Angle;
-    m.value = 4;
-    }}, {label: "a missing connector", change: m -> {m.secondConnector = "nowhere";
-    }}, {label: "a mate of a part with itself", change: m -> {m.second = "ground";
-    }}, {label: "a mate id that is also a joint id", change: m -> {m.id = "j0";
-    }},];
+      change:AssemblyMate->Void}> = [{label: "a distance mate without a value", change: m -> {
+        m.value = null;
+      }
+    }, {label: "a negative distance", change: m -> {
+      m.value = -1;
+    }
+    }, {label: "a zero distance", change: m -> {
+      m.value = 0;
+    }
+    }, {label: "an angle beyond π", change: m -> {
+      m.kind = AssemblyMateKind.Angle;
+      m.value = 4;
+    }
+    }, {label: "a missing connector", change: m -> {
+      m.secondConnector = "nowhere";
+    }
+    }, {label: "a mate of a part with itself", change: m -> {
+      m.second = "ground";
+    }
+    }, {label: "a mate id that is also a joint id", change: m -> {
+      m.id = "j0";
+    }
+    },];
     for (entry in invalid) {
       var copy = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(definition));
       var copyMates = copy.mates;
@@ -231,10 +244,8 @@ class MateRowsSmoke {
     var mates = [for (mate in flatMates) mate.id
       + ":" + mate.first + "/" + mate.firstConnector + "-" + mate.second + "/" + mate.secondConnector];
     mates.sort(Reflect.compare);
-    check(
-      mates.join(" ") == "module/flush:module/left/face-module/right/face seat:base/top-module/left/face",
-      'nested mates are scoped and resolved: $mates'
-    );
+    check(mates.join(" ") == "module/flush:module/left/face-module/right/face seat:base/top-module/left/face",
+      'nested mates are scoped and resolved: $mates');
   }
 
   static function frame(x:Float, y:Float, z:Float, ?angle:Float = 0.0):AssemblyFrame return {

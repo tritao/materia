@@ -51,8 +51,10 @@ import sys.FileSystem;
     var scene = new EditorScene(data), model = new EditorSceneTree(scene, SceneVisibilityTests.definition());
     var callbacks = 0, frame = new LayoutFrame(400, 180);
     // The hierarchy keeps a selection and expansion for its tree and one for search results, as the editor does.
-    var trees:Map<String, TreeController> = ["selection-tree" => new TreeController(),
-      "selection-filtered" => new TreeController()];
+    var trees:Map<String, TreeController> = [
+      "selection-tree" => new TreeController(),
+      "selection-filtered" => new TreeController()
+    ];
     var shown = trees.get("selection-tree");
     function make(key:String = "selection-tree"):TreeView {
       var style = new LayoutStyle();
@@ -64,7 +66,7 @@ import sys.FileSystem;
       var tree = new TreeView(model, style, model.scrollController, 180, null, ["scene"], function(id) {
         callbacks++;
         model.selectKey(id);
-        }, treeController: controller, selectedPath: model.selectionPath());
+      }, treeController: controller, selectedPath: model.selectionPath());
       return tree;
     }
     try {
@@ -76,16 +78,12 @@ import sys.FileSystem;
       scene.select("project:tool");
       tree = make();
       root = ui.submit(tree, frame);
-      check(
-        shown.isExpanded("scene")
+      check(shown.isExpanded("scene")
         && shown.isExpanded(model.assemblyKey()) && shown.isExpanded(model.assemblyKey("machine/slide"))
         && shown.isExpanded(model.assemblyKey("machine/slide/tooling")),
-        "3D selection opens all collapsed ancestors"
-      );
-      check(
-        selected(root, "project:tool") && shown.selectedKey == "project:tool",
-        "viewport selection overrides retained tree selection"
-      );
+        "3D selection opens all collapsed ancestors");
+      check(selected(root, "project:tool") && shown.selectedKey == "project:tool",
+        "viewport selection overrides retained tree selection");
       check(model.scrollController.offsetY > 1000, "selected offscreen row is scrolled into the viewport");
       check(callbacks == 0, "programmatic synchronization never fires a user selection callback");
       check(ui.focus.focusedId == null, "reveal does not steal keyboard focus from the viewport");
@@ -96,17 +94,13 @@ import sys.FileSystem;
       shown.setExpanded(model.assemblyKey("machine/slide/tooling"), false);
       tree = make();
       ui.submit(tree, frame);
-      check(
-        !shown.isExpanded(model.assemblyKey("machine/slide/tooling")),
-        "explicit collapse remains closed until a new selection"
-      );
+      check(!shown.isExpanded(model.assemblyKey("machine/slide/tooling")),
+        "explicit collapse remains closed until a new selection");
       scene.select("project:cover");
       tree = make();
       root = ui.submit(tree, frame);
-      check(
-        selected(root, "project:cover") && shown.isExpanded(model.assemblyKey("machine")),
-        "select another part in a different assembly"
-      );
+      check(selected(root, "project:cover") && shown.isExpanded(model.assemblyKey("machine")),
+        "select another part in a different assembly");
       scene.select("project:bracket");
       tree = make();
       root = ui.submit(tree, frame);
@@ -118,17 +112,13 @@ import sys.FileSystem;
       tree = make("selection-filtered");
       root = ui.submit(tree, frame);
       check(selected(root, "project:tool"), "viewport-picked row remains reachable through the active filter");
-      check(
-        model.childCount(model.assemblyKey("machine")) == 2,
-        "selection reveal preserves the search filter for other rows"
-      );
+      check(model.childCount(model.assemblyKey("machine")) == 2,
+        "selection reveal preserves the search filter for other rows");
       model.setFilter("");
       tree = make();
       root = ui.submit(tree, frame);
-      check(
-        selected(root, "project:tool"),
-        "clearing search restores the current selection rather than stale retained state"
-      );
+      check(selected(root, "project:tool"),
+        "clearing search restores the current selection rather than stale retained state");
       scene.select("scene");
       tree = make();
       root = ui.submit(tree, frame);

@@ -34,13 +34,11 @@ class CastingProfiles {
   }
 
   public static function distance(a:CastingPoint2,
-    b:CastingPoint2):Float return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+      b:CastingPoint2):Float return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
 
-  public static function polygon(points:Array<CastingPoint2
-    >):Array<CastingSegment> return [for (i in 0...points.length) line(
-      points[i],
-      points[(i + 1) % points.length]
-    )];
+  public static function polygon(points:Array<CastingPoint2>):Array<CastingSegment> return [for (i in 0...points.length)
+    line(points[i],
+    points[(i + 1) % points.length])];
 
   public static function rectangle(x:Float, y:Float, w:Float, h:Float):Array<CastingSegment> {
     if (!Math.isFinite(w) || !Math.isFinite(h) || w <= 0 || h <= 0) throw "Invalid rectangle dimensions";
@@ -55,13 +53,17 @@ class CastingProfiles {
   public static function obround(x:Float, y:Float, w:Float, h:Float):Array<CastingSegment> {
     if (!Math.isFinite(w + h) || w <= 0 || h <= 0) throw "Invalid obround";
     if (w < h) return [for (segment in obround(y, -x, h, w)) {
-      kind:segment.kind, start: {x: -segment.start.y,
-        y: segment.start.x}, end: {x: -segment.end.y, y: segment.end.x}, center:segment.center == null ? null : {
-          x : -segment.center.y,
-          y : segment.center.x
-        }, sweep : segment.sweep
-    }
-    ];
+      kind: segment.kind, start: {
+        x: -segment.start.y,
+        y: segment.start.x
+      }, end: {
+        x: -segment.end.y,
+        y: segment.end.x
+      }, center: segment.center == null ? null : {
+        x: -segment.center.y,
+        y: segment.center.x
+      }, sweep: segment.sweep
+    }];
     if (w == h) return circle(x, y, h / 2);
     var a = (w - h) / 2, r = h / 2;
     return [
@@ -95,10 +97,9 @@ class CastingProfiles {
       var center = seg.center;
       {
         kind:seg.kind,
-          start:move(seg.start), end:move(seg.end), center:center == null ? null : move(center), sweep : seg.sweep
+          start:move(seg.start), end:move(seg.end), center:center == null ? null : move(center), sweep:seg.sweep
       };
-    }
-    ];
+    }];
   }
 
   /** Circular fillets of a line polygon, including re-entrant corners. Adjacent
@@ -113,10 +114,13 @@ class CastingProfiles {
     var trims:Array<Float> = [];
     for (index in 0...points.length) {
       var a = points[(index + points.length - 1) % points.length],
-        v = points[index], b = points[(index + 1) % points.length];
+        v = points[index],
+        b = points[(index + 1) % points.length];
       var incoming = distance(a, v), outgoing = distance(v, b);
       var ux = (v.x - a.x) / incoming,
-        uy = (v.y - a.y) / incoming, wx = (b.x - v.x) / outgoing, wy = (b.y - v.y) / outgoing;
+        uy = (v.y - a.y) / incoming,
+        wx = (b.x - v.x) / outgoing,
+        wy = (b.y - v.y) / outgoing;
       var turn = Math.atan2(ux * wy - uy * wx, ux * wx + uy * wy);
       var trim = radius * Math.tan(Math.abs(turn) / 2);
       if (!Math.isFinite(trim)) throw "Corner radius does not fit polygon";
@@ -128,7 +132,7 @@ class CastingProfiles {
         continue;
       }
       var start = {x: v.x - ux * trim, y: v.y - uy * trim}, end = {x: v.x + wx * trim, y: v.y + wy * trim};
-      var sign = turn > 0 ? 1.0 : -1.0, center = {x : start.x - uy * radius * sign, y : start.y + ux * radius * sign};
+      var sign = turn > 0 ? 1.0 : -1.0, center = {x: start.x - uy * radius * sign, y: start.y + ux * radius * sign};
       starts.push(start);
       ends.push(end);
       corners.push(arc(center.x, center.y, radius, Math.atan2(start.y - center.y, start.x - center.x), turn));

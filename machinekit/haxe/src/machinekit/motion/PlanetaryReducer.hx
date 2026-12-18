@@ -43,20 +43,29 @@ class PlanetaryReducer extends AssumedCatalogComponent {
     addConnector("output", Axis, AssemblyFrames.axial(0, 0, n("length")));
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.motion.planetary-reducer",
+    return recipe.get(() -> new ComponentType("machinekit.motion.planetary-reducer",
       inputs(),
-      v -> new PlanetaryReducer(v)
-    ).numbered(v -> 'PLANETARY-ASSUMED-${Dimension.format(v.number("ratio"))}R-'
-        + '${Dimension.format(v.number("ratedOutputTorque"))}NM-'
-        + '${Dimension.format(v.number("backlash"))}AM-${Dimension.format(v.number("bore"))}B').procured(_ -> Buy(null, null, null)).requiringInputs(["ratio", "bore"], ["ratedOutputTorque", "peakOutputTorque", "axialLoad", "radialLoad", "torsionalStiffness"], ["backlash"]));
+      v -> new PlanetaryReducer(v)).numbered(v -> 'PLANETARY-ASSUMED-${Dimension.format(v.number("ratio"))}R-'
+      + '${Dimension.format(v.number("ratedOutputTorque"))}NM-'
+      + '${Dimension.format(v.number("backlash"))}AM-${Dimension.format(v.number("bore"))}B').procured(_ -> Buy(null,
+      null, null)).requiringInputs([
+        "ratio",
+        "bore"
+      ], [
+        "ratedOutputTorque",
+        "peakOutputTorque",
+        "axialLoad",
+        "radialLoad",
+        "torsionalStiffness"
+      ], ["backlash"]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   /**
    * The envelope is the bored housing cylinder. The preview has an input adapter at z = 0, the planetary housing
    * and a bolted output flange at the far end, around the bore.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var d = n("diameter"), l = n("length"), adapter = l * 0.25, flange = l * 0.12;
     if (detail == Envelope) return RingParts.annulus(b, d, n("bore"), l);
     return RoundHousing.record(b, [
@@ -68,7 +77,8 @@ class PlanetaryReducer extends AssumedCatalogComponent {
 
   /** Its mass is that of the plain bored housing (the drawn steps and holes do not set it). */
   override public function massGeometry():Null<Part>
-    return machinekit.component.PartRecordings.evaluate(b -> RingParts.annulus(b, n("diameter"), n("bore"), n("length")));
+    return machinekit.component.PartRecordings.evaluate(b -> RingParts.annulus(b, n("diameter"), n("bore"),
+      n("length")));
   override public function reducerSpec():Null<ReducerSpec> return {
     ratio: n("ratio"),
     efficiency: n("efficiency"),

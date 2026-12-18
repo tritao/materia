@@ -29,13 +29,11 @@ class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart
   public final driverCurrent:machinekit.power.PhaseRmsCurrent;
   static final recipe = new machinekit.cache.Once<ComponentType>();
 
-  public function new(
-    size:Int,
-    speedDegrees:Float = 180,
-    inputPilotDepth:Float = 0,
-    wristStator:Bool = false,
-    wristRotor:Bool = false
-  ) {
+  public function new(size:Int,
+      speedDegrees:Float = 180,
+      inputPilotDepth:Float = 0,
+      wristStator:Bool = false,
+      wristRotor:Bool = false) {
     if (size < 0 || size > 4 || !(speedDegrees > 0) || !Math.isFinite(speedDegrees) || inputPilotDepth < 0
       || !Math.isFinite(inputPilotDepth)) throw "Cobot module needs size 0–4 and a positive joint speed";
     var diameters = [75.0, 96, 110, 140, 150];
@@ -45,23 +43,21 @@ class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart
     var torques = [12.0, 28, 56, 150, 330];
     var rate = speedDegrees * Math.PI / 180 * RATIO;
     var torque = torques[size] / (RATIO * EFFICIENCY);
-    var servo = new ServoMotor(
-      {
-        designation: 'COBOT-SERVO-$size-${speedDegrees}-P${inputPilotDepth}',
-        ratedTorque: torque,
-        peakTorque: 2 * torque,
-        ratedSpeed: 0.8 * rate,
-        maxSpeed: rate,
-        rotorInertia: (size + 1) * 1e-5,
-        encoderCounts: 131072,
-        bodyDiameter: pockets[size] - 2,
-        bodyLength: pocketLengths[size] - 2,
-        shaftDiameter: 8,
-        shaftLength: 10,
-        electrical: ServoMotor.lowVoltageWinding(torque, 0.8 * rate, rate)
-      },
-      Assumed
-    );
+    var servo = new ServoMotor({
+      designation: 'COBOT-SERVO-$size-${speedDegrees}-P${inputPilotDepth}',
+      ratedTorque: torque,
+      peakTorque: 2 * torque,
+      ratedSpeed: 0.8 * rate,
+      maxSpeed: rate,
+      rotorInertia: (size + 1) * 1e-5,
+      encoderCounts: 131072,
+      bodyDiameter: pockets[size] - 2,
+      bodyLength: pocketLengths[size] - 2,
+      shaftDiameter: 8,
+      shaftLength: 10,
+      electrical: ServoMotor.lowVoltageWinding(torque, 0.8 * rate, rate)
+    },
+      Assumed);
     super(diameters[size], lengths[size], pockets[size], pocketLengths[size], null, servo);
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     motor = servo;
@@ -104,7 +100,7 @@ class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart
 	 * and the drive loop rate determine integration when the arm is compiled.
 	 */
   override public function actuator(id:String,
-    joint:String, volts:Float, margin:Float, ?current:Float):materia.assembly.AssemblyDefinition.AssemblyActuator {
+      joint:String, volts:Float, margin:Float, ?current:Float):materia.assembly.AssemblyDefinition.AssemblyActuator {
     var result = super.actuator(id, joint, volts, margin, current);
     var stiffness = motor.rating.peakTorque / 0.01;
     result.servoStiffness = stiffness;
@@ -124,8 +120,7 @@ class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart
   };
 
   public static function moduleRecipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.robotics.cobot-joint",
+    return recipe.get(() -> new ComponentType("machinekit.robotics.cobot-joint",
       [
         ComponentRecipeSupport.scalar("size", 2),
         ComponentRecipeSupport.scalar("speedDegrees", 180),
@@ -133,44 +128,38 @@ class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart
         ComponentRecipeSupport.flag("wristStator", false),
         ComponentRecipeSupport.flag("wristRotor", false)
       ],
-      v -> new CobotJoint(
-        Std.int(v.number("size")),
-        v.number("speedDegrees"),
-        v.number("inputPilotDepth"),
-        v.boolean("wristStator"),
-        v.boolean("wristRotor")
-      )
-    ).numbered(v -> 'COBOT-ASSUMED-S${Std.int(v.number("size"))}-${machinekit.component.Dimension.format(v.number("speedDegrees"))}DPS-P${machinekit.component.Dimension.format(v.number("inputPilotDepth"))}-${v.boolean("wristStator") ? "S" : "N"}${v.boolean("wristRotor") ? "R" : "N"}')
+      v -> new CobotJoint(Std.int(v.number("size")),
+      v.number("speedDegrees"),
+      v.number("inputPilotDepth"),
+      v.boolean("wristStator"),
+      v.boolean("wristRotor")))
+      .numbered(v -> 'COBOT-ASSUMED-S${Std.int(v.number("size"))}-${machinekit.component.Dimension.format(v.number("speedDegrees"))}DPS-P${machinekit.component.Dimension.format(v.number("inputPilotDepth"))}-${v.boolean("wristStator") ? "S" : "N"}${v.boolean("wristRotor") ? "R" : "N"}')
       .procured(_ -> Buy(null, null, null)).requiring(v -> {
         var index = Std.int(v.number("size"));
         if (index < 0 || index > 4) throw "Invalid cobot module size";
         var torque = [12.0, 28, 56, 150, 330][index];
-        return [machinekit.component.Procurement.ProcurementCodec.requirement("ratedOutputTorque", "N m", torque),
+        return [
+          machinekit.component.Procurement.ProcurementCodec.requirement("ratedOutputTorque", "N m", torque),
           machinekit.component.Procurement.ProcurementCodec.requirement("peakOutputTorque", "N m", 2 * torque),
-          machinekit.component.Procurement.ProcurementCodec.requirement("maximumOutputSpeed", "deg/s", v.number("speedDegrees")),
+          machinekit.component.Procurement.ProcurementCodec.requirement("maximumOutputSpeed", "deg/s",
+            v.number("speedDegrees")),
           machinekit.component.Procurement.ProcurementCodec.requirement("encoderResolution", "count/rev", 131072),
-          machinekit.component.Procurement.ProcurementCodec.requirement("inputPilotDepth", "mm", null, null, v.number("inputPilotDepth")),
-          machinekit.component.Procurement.ProcurementCodec.choice("wristStator", v.boolean("wristStator") ? "true" : "false"),
-          machinekit.component.Procurement.ProcurementCodec.choice("wristRotor", v.boolean("wristRotor") ? "true" : "false")];
+          machinekit.component.Procurement.ProcurementCodec.requirement("inputPilotDepth", "mm", null, null,
+            v.number("inputPilotDepth")),
+          machinekit.component.Procurement.ProcurementCodec.choice("wristStator",
+            v.boolean("wristStator") ? "true" : "false"),
+          machinekit.component.Procurement.ProcurementCodec.choice("wristRotor",
+            v.boolean("wristRotor") ? "true" : "false")
+        ];
       }));
   }
   override public function componentType():Null<ComponentType> return moduleRecipeType();
   override public function values():ComponentValues {
-    return new ComponentValues().setNumber("size", size).setNumber(
-      "speedDegrees",
-      motor.rating.maxSpeed / RATIO * 180 / Math.PI
-    ).setNumber(
-      "inputPilotDepth",
-      inputPilotDepth
-    ).setBoolean(
-      "wristStator",
-      wristStator
-    ).setBoolean(
-      "wristRotor",
-      wristRotor
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    return new ComponentValues().setNumber("size", size).setNumber("speedDegrees",
+      motor.rating.maxSpeed / RATIO * 180 / Math.PI).setNumber("inputPilotDepth",
+      inputPilotDepth).setBoolean("wristStator",
+      wristStator).setBoolean("wristRotor",
+      wristRotor).setToken("material",
+      materialSpec());
   }
 }

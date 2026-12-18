@@ -46,48 +46,40 @@ class SampledReferenceFixtures {
     // A ball slot below the ball's centre: the section there is a disc of
     // radius sqrt(R² - (R - h)²).
     var h = 0.001, rb = Math.sqrt(R * R - (R - h) * (R - h));
-    bracketsAlong(
-      Y,
+    bracketsAlong(Y,
       ball,
       slot,
       0.02,
       -depth + h,
       [{lo: 0.01 - rb, hi: 0.01 + rb}],
-      "Y ray across a ball slot below its centre"
-    );
+      "Y ray across a ball slot below its centre");
     var wb = Math.sqrt(rb * rb - dy * dy);
-    bracketsAlong(
-      X,
+    bracketsAlong(X,
       ball,
       slot,
       0.01 + dy,
       -depth + h,
       [{lo: 0.01 - wb, hi: 0.03 + wb}],
-      "X ray along a ball slot below its centre"
-    );
+      "X ray along a ball slot below its centre");
 
     // A full circle of radius 5 mm: a ray through its centre crosses the
     // swept ring twice.
     var c = new Point3(0.02, 0.01, -0.001), ring = 0.005;
     var circle:PathGeometry = Arc(c, ring, 0, 2 * Math.PI);
-    bracketsAlong(
-      X,
+    bracketsAlong(X,
       flat,
       circle,
       c.y,
       c.z + 0.002,
       [{lo: c.x - ring - R, hi: c.x - ring + R}, {lo: c.x + ring - R, hi: c.x + ring + R}],
-      "X ray through a flat full circle's centre"
-    );
-    bracketsAlong(
-      Y,
+      "X ray through a flat full circle's centre");
+    bracketsAlong(Y,
       flat,
       circle,
       c.x,
       c.z + 0.002,
       [{lo: c.y - ring - R, hi: c.y - ring + R}, {lo: c.y + ring - R, hi: c.y + ring + R}],
-      "Y ray through a flat full circle's centre"
-    );
+      "Y ray through a flat full circle's centre");
 
     // A descending ramp from (0, 0, 0) to (10, 0, -2) mm: a ray 1 mm down is
     // reached by the tip from halfway on, and the top from 19 mm up only
@@ -100,15 +92,13 @@ class SampledReferenceFixtures {
     // The last half turn of a descending helix reaches a ray 1.5 mm down;
     // the tool's axis sweeps x in [19, 21] mm.
     var helix:PathGeometry = Circular(new Point3(0.02, 0.01, 0.0), 0.001, 0.0, 4 * Math.PI, XY, -0.002);
-    bracketsAlong(
-      X,
+    bracketsAlong(X,
       CutterProfile.flat(2 * R, 0.01),
       helix,
       0.01,
       -0.0015,
       [{lo: 0.02 - 0.001 - R, hi: 0.02 + 0.001 + R}],
-      "X ray through a helix axis"
-    );
+      "X ray through a helix axis");
 
     var refused = false;
     try SampledReference.sweepAlong(X,
@@ -132,14 +122,12 @@ class SampledReferenceFixtures {
     }
     grownAlong(ball, move, a.y, 0.02 + 0.0004, R + Math.sqrt(rho * rho - 0.0004 * 0.0004), "ball grown above its top");
     var flat = CutterProfile.flat(2 * R, 0.02);
-    for (h in [-0.0003, 0.02 + 0.0003]) grownAlong(
-      flat,
+    for (h in [-0.0003, 0.02 + 0.0003]) grownAlong(flat,
       move,
       a.y,
       h,
       R + Math.sqrt(rho * rho - 0.0003 * 0.0003),
-      'flat grown at height $h'
-    );
+      'flat grown at height $h');
     grownAlong(flat, move, a.y, 0.005, R + rho, "flat grown along its side");
     var bounds = SampledReference.sweepAlong(X, flat, move, a.y, -0.0006, 1);
     Assert.check(bounds.outer.length == 0, "grown flat mill does not reach 0.6 mm below its tip");
@@ -153,10 +141,8 @@ class SampledReferenceFixtures {
     if (bounds.outer.length != 1) return;
     Assert.near(bounds.outer[0].lo, from - g, '$message: low end', 1e-11);
     Assert.near(bounds.outer[0].hi, to + g, '$message: high end', 1e-11);
-    Assert.check(
-      SampledReference.contains(bounds.inner, bounds.inner, bounds.outer, SLACK),
-      '$message: inner inside outer'
-    );
+    Assert.check(SampledReference.contains(bounds.inner, bounds.inner, bounds.outer, SLACK),
+      '$message: inner inside outer');
   }
 
   /**
@@ -213,10 +199,8 @@ class SampledReferenceFixtures {
             y = tip.y + Math.abs(r) * Math.sin(azimuth);
             z += tip.z;
           }
-          var distance = Math.min(
-            distanceTo(polygon, x - a.x, y - a.y, z - a.z),
-            distanceTo(polygon, x - b.x, y - b.y, z - b.z)
-          );
+          var distance = Math.min(distanceTo(polygon, x - a.x, y - a.y, z - a.z),
+            distanceTo(polygon, x - b.x, y - b.y, z - b.z));
           var xRay = SampledReference.sweepAlong(X, profile, move, y, z, 1);
           var yRay = SampledReference.sweepAlong(Y, profile, move, x, z, 1);
           var where = 'brute force point ($x, $y, $z) at distance $distance, rho $rho';
@@ -227,10 +211,8 @@ class SampledReferenceFixtures {
             beyond++;
             Assert.check(!onSpans(xRay.outer, x) && !onSpans(yRay.outer, y), '$where is inside the outer set');
           }
-          if (distance > 1e-9) Assert.check(
-            !onSpans(xRay.inner, x) && !onSpans(yRay.inner, y),
-            '$where is inside the inner set'
-          );
+          if (distance > 1e-9) Assert.check(!onSpans(xRay.inner, x) && !onSpans(yRay.inner, y),
+            '$where is inside the inner set');
         }
       }
     }
@@ -238,7 +220,7 @@ class SampledReferenceFixtures {
   }
 
   /** A point on the profile or its flat top: `pick` chooses the piece, `t` the place along it. */
-  static function boundaryPoint(profile:CutterProfile, pick:Float, t:Float): {r: Float, z: Float} {
+  static function boundaryPoint(profile:CutterProfile, pick:Float, t:Float):{r:Float, z:Float} {
     var index = Math.floor(pick * (profile.segments.length + 1));
     if (index >= profile.segments.length) return {r: t * profile.topRadius(), z: profile.height()};
     return switch profile.segments[index] {
@@ -314,10 +296,8 @@ class SampledReferenceFixtures {
         var bounds = SampledReference.sweepAlong(fixture.axis, bull, fixture.move, fixture.u, fixture.v, samples);
         var label = '${fixture.axis} ray at ${fixture.u}, ${fixture.v} with $samples samples';
         Assert.check(bounds.inner.length > 0, '$label is cut');
-        Assert.check(
-          SampledReference.contains(bounds.inner, bounds.inner, bounds.outer, SLACK),
-          '$label: inner inside outer'
-        );
+        Assert.check(SampledReference.contains(bounds.inner, bounds.inner, bounds.outer, SLACK),
+          '$label: inner inside outer');
         var gap = SampledReference.measure(bounds.outer) - SampledReference.measure(bounds.inner);
         Assert.check(gap >= 0 && gap < previous / 4, '$label: bounds tighten to $gap after $previous');
         previous = gap;
@@ -326,24 +306,18 @@ class SampledReferenceFixtures {
   }
 
   /** The reference brackets a known swept set along a horizontal ray. */
-  static function bracketsAlong(
-    axis:ReferenceAxis,
-    profile:CutterProfile,
-    move:PathGeometry,
-    u:Float,
-    v:Float,
-    exact:Array<Span>,
-    message:String
-  ):Void {
+  static function bracketsAlong(axis:ReferenceAxis,
+      profile:CutterProfile,
+      move:PathGeometry,
+      u:Float,
+      v:Float,
+      exact:Array<Span>,
+      message:String):Void {
     var bounds = SampledReference.sweepAlong(axis, profile, move, u, v, 1000);
-    Assert.check(
-      SampledReference.contains(bounds.inner, exact, bounds.outer, SLACK),
-      '$message: exact ${describe(exact)} within ${describe(bounds.inner)} .. ${describe(bounds.outer)}'
-    );
-    Assert.check(
-      SampledReference.measure(bounds.outer) - SampledReference.measure(bounds.inner) < 1e-4,
-      '$message: bounds are tight'
-    );
+    Assert.check(SampledReference.contains(bounds.inner, exact, bounds.outer, SLACK),
+      '$message: exact ${describe(exact)} within ${describe(bounds.inner)} .. ${describe(bounds.outer)}');
+    Assert.check(SampledReference.measure(bounds.outer) - SampledReference.measure(bounds.inner) < 1e-4,
+      '$message: bounds are tight');
   }
 
   static function closedForms():Void {
@@ -360,26 +334,21 @@ class SampledReferenceFixtures {
     // A ray grazing the wall may round to either side: the bounds must still
     // hold, though they cannot be tight there.
     var grazing = SampledReference.sweep(flat, slot, 0.02, 0.01 + R, 1000);
-    Assert.check(
-      SampledReference.contains(grazing.inner, grazing.inner, grazing.outer, SLACK) && SampledReference.contains(
-        [],
-        [{lo: -depth, hi: -depth + 0.02}],
-        grazing.outer,
-        SLACK
-      ),
-      "flat slot grazing its wall"
-    );
+    Assert.check(SampledReference.contains(grazing.inner, grazing.inner, grazing.outer, SLACK)
+      && SampledReference.contains([],
+      [{lo: -depth, hi: -depth + 0.02}],
+      grazing.outer,
+      SLACK),
+      "flat slot grazing its wall");
 
     // Ball slot: the floor follows the ball across the slot.
     var offset = 0.002;
-    brackets(
-      ball,
+    brackets(ball,
       slot,
       0.02,
       0.01 + offset,
       [{lo: -depth + R - Math.sqrt(R * R - offset * offset), hi: -depth + 0.02}],
-      "ball slot floor"
-    );
+      "ball slot floor");
 
     // Plunge: the lowest tip height to the highest top.
     var plunge:PathGeometry = Line(new Point3(0.02, 0.01, 0.001), new Point3(0.02, 0.01, -0.003));
@@ -394,25 +363,17 @@ class SampledReferenceFixtures {
       var lowest = capsuleLowest(a, b, R, ray.x, ray.y);
       var bounds = SampledReference.sweep(hemisphere, ramp, ray.x, ray.y, 2000);
       Assert.check(bounds.inner.length > 0, 'ball ramp at ${ray.x}, ${ray.y} is cut');
-      Assert.check(
-        bounds.outer[0].lo <= lowest + SLACK && lowest <= bounds.inner[0].lo + SLACK,
+      Assert.check(bounds.outer[0].lo <= lowest + SLACK && lowest <= bounds.inner[0].lo + SLACK,
         'ball ramp at ${ray.x}, ${ray.y}: capsule floor $lowest within '
-        + '${bounds.outer[0].lo}..${bounds.inner[0].lo}'
-      );
+        + '${bounds.outer[0].lo}..${bounds.inner[0].lo}');
       // A sampled pose touches the floor to within the sample spacing's sag;
       // the grown tools reach further below it where the ball is steep.
-      Assert.check(
-        bounds.inner[0].lo - lowest < 1e-8,
-        'ball ramp at ${ray.x}, ${ray.y}: inner floor ${bounds.inner[0].lo} is tight'
-      );
-      Assert.check(
-        lowest - bounds.outer[0].lo < 5e-5,
-        'ball ramp at ${ray.x}, ${ray.y}: outer floor ${bounds.outer[0].lo} is tight'
-      );
-      Assert.check(
-        SampledReference.contains(bounds.inner, bounds.inner, bounds.outer, SLACK),
-        'ball ramp at ${ray.x}, ${ray.y}: inner inside outer'
-      );
+      Assert.check(bounds.inner[0].lo - lowest < 1e-8,
+        'ball ramp at ${ray.x}, ${ray.y}: inner floor ${bounds.inner[0].lo} is tight');
+      Assert.check(lowest - bounds.outer[0].lo < 5e-5,
+        'ball ramp at ${ray.x}, ${ray.y}: outer floor ${bounds.outer[0].lo} is tight');
+      Assert.check(SampledReference.contains(bounds.inner, bounds.inner, bounds.outer, SLACK),
+        'ball ramp at ${ray.x}, ${ray.y}: inner inside outer');
     }
   }
 
@@ -425,10 +386,8 @@ class SampledReferenceFixtures {
       var previous = Math.POSITIVE_INFINITY;
       for (samples in [16, 128, 1024]) {
         var bounds = SampledReference.sweep(bull, move, ray.x, ray.y, samples);
-        Assert.check(
-          SampledReference.contains(bounds.inner, bounds.inner, bounds.outer, SLACK),
-          'inner inside outer with $samples samples'
-        );
+        Assert.check(SampledReference.contains(bounds.inner, bounds.inner, bounds.outer, SLACK),
+          'inner inside outer with $samples samples');
         var gap = SampledReference.measure(bounds.outer) - SampledReference.measure(bounds.inner);
         // The gap scales with the sample step, so eight times the samples
         // must shrink it at least fourfold.
@@ -448,14 +407,10 @@ class SampledReferenceFixtures {
     // Off-axis rays: bounds stay nested and tight.
     var bounds = SampledReference.sweep(flat, helix, 0.0235, 0.01, 4000);
     Assert.check(bounds.inner.length == 1, "helix edge ray is cut once");
-    Assert.check(
-      SampledReference.contains(bounds.inner, bounds.inner, bounds.outer, SLACK),
-      "helix edge ray: inner inside outer"
-    );
-    Assert.check(
-      SampledReference.measure(bounds.outer) - SampledReference.measure(bounds.inner) < 1e-5,
-      "helix edge ray: bounds are tight"
-    );
+    Assert.check(SampledReference.contains(bounds.inner, bounds.inner, bounds.outer, SLACK),
+      "helix edge ray: inner inside outer");
+    Assert.check(SampledReference.measure(bounds.outer) - SampledReference.measure(bounds.inner) < 1e-5,
+      "helix edge ray: bounds are tight");
     var refused = false;
     try SampledReference.sweep(flat,
       Circular(new Point3(0, 0, 0), 0.001, 0, 1, XZ, 0), 0, 0, 10) catch (_:Dynamic) refused = true;
@@ -482,46 +437,36 @@ class SampledReferenceFixtures {
       var stock = ExactOracle.cut(blank, ExactOracle.pathMoves(ball, fixture.moves));
       blank.close();
       var moves = [for (geometry in fixture.moves) {
-        profile:ball, geometry:geometry
-      }
-      ];
+        profile: ball, geometry: geometry
+      }];
       for (ray in fixture.rays) {
         var top = 0.05;
         var exact = ExactOracle.rayIntervals(stock, new Vector(ray.x, ray.y, top), new Vector(0, 0, -1), 0.1);
         var candidate = [for (hit in exact) {
-          lo:top - hit.exit, hi:top - hit.enter
-        }
-        ];
+          lo: top - hit.exit, hi: top - hit.enter
+        }];
         var bounds = SampledReference.remaining([{lo: -0.01, hi: 0.0}], moves, ray.x, ray.y, 2000);
         // The oracle is exact only to OCCT's tolerance.
-        Assert.check(
-          SampledReference.contains(bounds.inner, candidate, bounds.outer, 1e-9),
+        Assert.check(SampledReference.contains(bounds.inner, candidate, bounds.outer, 1e-9),
           '${fixture.name} at ${ray.x}, ${ray.y}: oracle ${describe(candidate)} within '
-          + '${describe(bounds.inner)} .. ${describe(bounds.outer)}'
-        );
+          + '${describe(bounds.inner)} .. ${describe(bounds.outer)}');
       }
       stock.close();
     }
   }
 
   /** The reference brackets a known swept set. */
-  static function brackets(
-    profile:CutterProfile,
-    move:PathGeometry,
-    x:Float,
-    y:Float,
-    exact:Array<Span>,
-    message:String
-  ):Void {
+  static function brackets(profile:CutterProfile,
+      move:PathGeometry,
+      x:Float,
+      y:Float,
+      exact:Array<Span>,
+      message:String):Void {
     var bounds = SampledReference.sweep(profile, move, x, y, 1000);
-    Assert.check(
-      SampledReference.contains(bounds.inner, exact, bounds.outer, SLACK),
-      '$message: exact ${describe(exact)} within ${describe(bounds.inner)} .. ${describe(bounds.outer)}'
-    );
-    Assert.check(
-      SampledReference.measure(bounds.outer) - SampledReference.measure(bounds.inner) < 1e-4,
-      '$message: bounds are tight'
-    );
+    Assert.check(SampledReference.contains(bounds.inner, exact, bounds.outer, SLACK),
+      '$message: exact ${describe(exact)} within ${describe(bounds.inner)} .. ${describe(bounds.outer)}');
+    Assert.check(SampledReference.measure(bounds.outer) - SampledReference.measure(bounds.inner) < 1e-4,
+      '$message: bounds are tight');
   }
 
   /**
@@ -556,6 +501,6 @@ class SampledReferenceFixtures {
     return lowest;
   }
 
-  static function describe(spans:Array<Span
-    >):String return '[' + [for (span in spans) '${span.lo}..${span.hi}'].join(', ') + ']';
+  static function describe(spans:Array<Span>):String return '['
+    + [for (span in spans) '${span.lo}..${span.hi}'].join(', ') + ']';
 }

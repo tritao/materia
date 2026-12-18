@@ -25,16 +25,14 @@ class ButtonHeadScrew extends MachineComponent {
   public final socketDepth:Float;
   public final thread:ThreadSpec;
 
-  public function new(
-    name:String,
-    diameter:Float,
-    pitch:Float,
-    length:Float,
-    headDiameter:Float,
-    headHeight:Float,
-    socketAcrossFlats:Float,
-    socketDepth:Float
-  ) {
+  public function new(name:String,
+      diameter:Float,
+      pitch:Float,
+      length:Float,
+      headDiameter:Float,
+      headHeight:Float,
+      socketAcrossFlats:Float,
+      socketDepth:Float) {
     super('ISO7380-$name-$length', 'button head screw $name x $length', "stainless A2-70");
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, "ISO 7380")));
     this.name = name;
@@ -48,45 +46,39 @@ class ButtonHeadScrew extends MachineComponent {
   }
 
   /** M3 x `length`: 5.7 mm head, 1.65 high, 2 mm hex socket. */
-  public static function m3(length:Float):ButtonHeadScrew return new ButtonHeadScrew(
-    "M3",
+  public static function m3(length:Float):ButtonHeadScrew return new ButtonHeadScrew("M3",
     3.0,
     0.5,
     length,
     5.7,
     1.65,
     2.0,
-    1.0
-  );
+    1.0);
 
   /** M2.5 x `length`: 4.7 mm head, 1.4 high, 1.5 mm hex socket. */
-  public static function m2_5(length:Float):ButtonHeadScrew return new ButtonHeadScrew(
-    "M2.5",
+  public static function m2_5(length:Float):ButtonHeadScrew return new ButtonHeadScrew("M2.5",
     2.5,
     0.45,
     length,
     4.7,
     1.4,
     1.5,
-    0.8
-  );
+    0.8);
 
   override public function hasGeometry():Bool return true;
 
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var h = headDiameter / 2, k = headHeight;
-    var head = Solids.named(
-      Part.revolve([
-        {r: 0.0, z: 0.0},
-        {r: h, z: 0.0},
-        {r: h, z: k * 0.45},
-        {r: h * 0.88, z: k * 0.8},
-        {r: h * 0.6, z: k * 0.97},
-        {r: h * 0.3, z: k},
-        {r: 0.0, z: k}
-      ]),
-      "head"
-    );
+    var head = Solids.named(Part.revolve([
+      {r: 0.0, z: 0.0},
+      {r: h, z: 0.0},
+      {r: h, z: k * 0.45},
+      {r: h * 0.88, z: k * 0.8},
+      {r: h * 0.6, z: k * 0.97},
+      {r: h * 0.3, z: k},
+      {r: 0.0, z: k}
+    ]),
+      "head");
     var shank = Solids.named(Part.cylinderSpan(diameter / 2, -length, 0.0), "shank");
     var threaded = new Part(Threads.attach(shank.shape, "shank:cyl.side", thread, AxisMaximum, length));
     shank.close();

@@ -27,17 +27,14 @@ class PassiveDynamicsReview {
       {id: "zero_joint_losses_half_ms", damping: 0.0, dt: 0.0005}
     ]) {
       var scene = SceneArtifact.decode(sys.io.File.getBytes(path));
-      var converted = AssemblySimulationBridge.toRobotModel(
-        scene.assemblyDefinition,
+      var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
         AssemblyPhysicalPartView.fromSceneArtifact(scene),
-        scene.assemblyState
-      );
+        scene.assemblyState);
       var moving = [for (j in converted.model.joints) if (j.type != JointType.Fixed) j];
       if (moving.length != 6) throw "Expected six original joints";
       var original = [for (j in moving) {
-        id:j.id, passive:j.passive, damping:j.damping, frictionLoss:j.frictionLoss, armature:j.armature
-      }
-      ];
+        id: j.id, passive: j.passive, damping: j.damping, frictionLoss: j.frictionLoss, armature: j.armature
+      }];
       for (j in moving) {
         if (!j.passive) throw "Expected passive exported joint";
         j.damping = test.damping;
@@ -96,19 +93,15 @@ class PassiveDynamicsReview {
     }
     var directory = root + "/passive-dynamics";
     if (!sys.FileSystem.exists(directory)) sys.FileSystem.createDirectory(directory);
-    sys.io.File.saveContent(
-      directory + "/review.json",
-      haxe.Json.stringify(
-        {
-          scope: "MuJoCo 60-second contact-free isolation using the loaded original scene state. No floor/self contacts; diagnostic damping values are not vendor data. No saved geometry/scene changes or hardware commands.",
-          sourceSha256: digest(path),
-          producerSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(root + "/../PassiveDynamicsReview.hx")),
-          nativeModuleSha256: digest(Sys.programPath()),
-          cases: reports
-        },
-        null,
-        "  "
-      )
-    );
+    sys.io.File.saveContent(directory + "/review.json",
+      haxe.Json.stringify({
+        scope: "MuJoCo 60-second contact-free isolation using the loaded original scene state. No floor/self contacts; diagnostic damping values are not vendor data. No saved geometry/scene changes or hardware commands.",
+        sourceSha256: digest(path),
+        producerSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(root + "/../PassiveDynamicsReview.hx")),
+        nativeModuleSha256: digest(Sys.programPath()),
+        cases: reports
+      },
+      null,
+      "  "));
   }
 }

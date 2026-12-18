@@ -29,10 +29,8 @@ class Sampler {
 
   @:allow(nativekit.scene.Scene) function setData(data:SamplerData):Void {
     ensureLive();
-    Scene.check(
-      NativeKitScene.nkscene_sampler_set_data(scene.nativeHandle(), value, data.nativeValue()),
-      "scene.setSamplerData"
-    );
+    Scene.check(NativeKitScene.nkscene_sampler_set_data(scene.nativeHandle(), value, data.nativeValue()),
+      "scene.setSamplerData");
   }
 
   function ensureLive():Void {

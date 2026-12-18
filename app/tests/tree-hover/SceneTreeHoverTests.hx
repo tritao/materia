@@ -79,7 +79,8 @@ class SceneTreeHoverTests {
         var end = Sys.time();
         Sys.println('DRAG step=$i update_ms=${(moved-start)*1000} submit_ms=${(end-moved)*1000}');
       }
-      check(dragHost.scene.contentRevision == contentRevision, "pose previews retain hierarchy and cosmetic content caches");
+      check(dragHost.scene.contentRevision == contentRevision,
+        "pose previews retain hierarchy and cosmetic content caches");
       drag.cancel();
       var restored = dragHost.scene.object(item.id);
       check(restored != null && Math.abs(restored.x - origin[0]) < 1e-9, "cancel restores Xbridge");
@@ -117,7 +118,9 @@ class SceneTreeHoverTests {
         && Math.abs(restored.y - held[1]) < 1e-6 && Math.abs(restored.z - held[2]) < 1e-6,
         "redo restores the dragged Xbridge pose");
       Sys.println("DRAG cancel/commit/undo/redo passed");
-      dragHost.dispose(); fonts.dispose(); runtime.dispose();
+      dragHost.dispose();
+      fonts.dispose();
+      runtime.dispose();
       return 0;
     }
     var expansionOnly = Sys.args().indexOf("--expand") >= 0;
@@ -133,7 +136,7 @@ class SceneTreeHoverTests {
           if (row.semantics != null && row.semantics.role == AccessibilityRole.TreeItem && row.semantics.label == key)
             row.walk(node -> {
               if (node.semantics != null && node.semantics.role == AccessibilityRole.Button
-                  && (node.semantics.label == "Expand" || node.semantics.label == "Collapse")) target = node;
+                && (node.semantics.label == "Expand" || node.semantics.label == "Collapse")) target = node;
             });
         });
         var arrow = target;
@@ -151,13 +154,16 @@ class SceneTreeHoverTests {
         Sys.println('EXPANSION cycle=$cycle input_ms=${(clicked-started)*1000} submit_ms=${(ended-clicked)*1000} view_ms=${metrics.viewSeconds*1000} tree_ms=${metrics.treeAndStyleSeconds*1000} layout_ms=${metrics.nativeLayoutSeconds*1000} reconcile_ms=${metrics.reconcileSeconds*1000} nodes=${metrics.nodeCount} styles=${metrics.styleResolutions}');
         for (_ in 0...12) root = submit();
       }
-      host.dispose(); fonts.dispose(); runtime.dispose();
+      host.dispose();
+      fonts.dispose();
+      runtime.dispose();
       return 0;
     }
     var rows:Array<RenderNode> = [];
     root.walk(node -> {
       if (node.semantics != null && node.semantics.role == AccessibilityRole.TreeItem
-          && node.resolved != null && node.globalBounds().y >= 0 && node.globalBounds().y < frame.height - 40) rows.push(node);
+        && node.resolved != null && node.globalBounds().y >= 0
+        && node.globalBounds().y < frame.height - 40) rows.push(node);
     });
     check(rows.length >= 8, "not enough scene rows: " + rows.length);
     var layouts = 0, reused = 0, resolutions = 0;
@@ -175,7 +181,7 @@ class SceneTreeHoverTests {
       if (metrics.reusedSubmission) reused++;
       resolutions += metrics.styleResolutions;
     }
-    samples.sort((a,b) -> a < b ? -1 : a > b ? 1 : 0);
+    samples.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
     var metrics = ui.frameMetrics;
     if (metrics == null) throw "missing frame metrics";
     Sys.println('SCENE HOVER: nodes=${metrics.nodeCount} layout=$layouts reused=$reused styleResolutions=$resolutions p50_ms=${samples[72]} p95_ms=${samples[136]}');
@@ -183,8 +189,10 @@ class SceneTreeHoverTests {
       check(layouts == 0, "hovering scene rows submitted native layout");
       check(reused == samples.length, "hovering scene rows left the paint-only submission path");
     }
-    if (editor != null) editor.dispose(); else ui.dispose();
-    fonts.dispose(); runtime.dispose();
+    if (editor != null) editor.dispose();
+    else ui.dispose();
+    fonts.dispose();
+    runtime.dispose();
     return 0;
   }
 }

@@ -29,28 +29,23 @@ class SocketSetScrew extends MachineComponent {
   ];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.standard.socket-set-screw",
+    return recipe.get(() -> new ComponentType("machinekit.standard.socket-set-screw",
       parameters(),
       v -> new SocketSetScrew(v),
       false,
       false,
       null,
-      false
-    ).numbered(v -> 'ISO4026-${FastenerThreads.metric(v.number("diameter"), v.number("pitch")).designation}x${Dimension.format(v.number("length"))}')
+      false)
+      .numbered(v -> 'ISO4026-${FastenerThreads.metric(v.number("diameter"), v.number("pitch")).designation}x${Dimension.format(v.number("length"))}')
       .procured(_ -> Buy(null, null, "ISO 4026")));
   }
 
   public static function forThread(spec:ThreadSpec, length:Float):SocketSetScrew {
     if (spec.internal || spec.profile != Metric || spec.hand != RightHand
       || spec.starts != 1) throw "ISO 4026 protection needs an external right-hand metric thread";
-    return new SocketSetScrew(new ComponentValues().setNumber("diameter", spec.majorDiameter).setNumber(
-      "pitch",
-      spec.pitch
-    ).setNumber(
-      "length",
-      length
-    ));
+    return new SocketSetScrew(new ComponentValues().setNumber("diameter", spec.majorDiameter).setNumber("pitch",
+      spec.pitch).setNumber("length",
+      length));
   }
 
   public function new(?input:ComponentValues) {
@@ -88,13 +83,11 @@ class SocketSetScrew extends MachineComponent {
     socketDepth = Math.min(socketSize, length - thread.pitch);
     if (!Math.isFinite(length)
       || length <= thread.pitch || socketDepth <= 0) throw "Threaded plug needs a blind socket and a solid end";
-    super(
-      'ISO4026-${thread.designation}x${Dimension.format(length)}',
+    super('ISO4026-${thread.designation}x${Dimension.format(length)}',
       "Flat-point socket set screw; nominal supplier selection",
       "steel",
       false,
-      values
-    );
+      values);
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed").setToken("source", "ISO 4026")));
     addConnector("drive", Face, F.axial(0, 0, 0));
@@ -105,18 +98,16 @@ class SocketSetScrew extends MachineComponent {
 	 * The screw's frame relative to a bore frame whose z = 0 is where the socket faces out and whose +z runs into
 	 * the bore: half a turn about x, so the body fills the bore and the socket stays at the open end.
 	 */
-  public static function boreSeat():materia.assembly.AssemblyRecord.AssemblyFrame return F.fromRotationMatrix(
+  public static function boreSeat():materia.assembly.AssemblyRecord.AssemblyFrame return F.fromRotationMatrix(0,
     0,
     0,
-    0,
-    [1, 0, 0, 0, -1, 0, 0, 0, -1]
-  );
+    [1, 0, 0, 0, -1, 0, 0, 0, -1]);
 
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   /** Dimensioned from the standard and datasheets cited above. */
-  override public function geometryFidelity():machinekit
-    .component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
+    .GeometryFidelity.Datasheet;
 
   override public function geometry(detail:ComponentDetail = Preview):Part {
     // Envelope is the free thread root after unscrewing; it is used only by

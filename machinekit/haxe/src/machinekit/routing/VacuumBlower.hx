@@ -26,12 +26,15 @@ class VacuumBlower extends AssumedCatalogComponent {
     addPort({name: "vacuum", kind: Vacuum, role: Supply, iface: Thread("G2"), required: true, connector: "vacuum"});
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.routing.vacuum-blower",
+    return recipe.get(() -> new ComponentType("machinekit.routing.vacuum-blower",
       inputs(),
-      v -> new VacuumBlower(v)
-    ).numbered(v -> 'VAC-BLOWER-ASSUMED-${Dimension.format(v.number("power"))}W-'
-        + '${Dimension.format(v.number("freeFlow"))}M3H-${Dimension.format(v.number("shutoffPressure"))}PA').procured(_ -> Buy(null, null, null)).requiringInputs(["portDiameter"], ["power", "freeFlow", "shutoffPressure"], []));
+      v -> new VacuumBlower(v)).numbered(v -> 'VAC-BLOWER-ASSUMED-${Dimension.format(v.number("power"))}W-'
+      + '${Dimension.format(v.number("freeFlow"))}M3H-${Dimension.format(v.number("shutoffPressure"))}PA')
+      .procured(_ -> Buy(null, null, null)).requiringInputs(["portDiameter"], [
+        "power",
+        "freeFlow",
+        "shutoffPressure"
+      ], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   /**
@@ -60,16 +63,13 @@ class VacuumBlower extends AssumedCatalogComponent {
       {r: 0.0, z: l}
     ]);
     var body = Solids.named(Part.revolve(profile), "blower");
-    return Solids.cut(
-      body,
-      [for (k => x in [-0.5 * r, 0.5 * r]) Solids.named(Part.cylinderSpan(port, -0.1, 0.12 * l, x, 0), "port" + (k + 1))]
-    );
+    return Solids.cut(body,
+      [for (k => x in [-0.5 * r, 0.5 * r]) Solids.named(Part.cylinderSpan(port, -0.1, 0.12 * l, x, 0),
+      "port" + (k + 1))]);
   }
 
-  override public function massGeometry():Null<Part> return Solids.named(
-    Part.cylinder(n("diameter") / 2, n("length")),
-    "blower-envelope"
-  );
+  override public function massGeometry():Null<Part> return Solids.named(Part.cylinder(n("diameter") / 2, n("length")),
+    "blower-envelope");
   override public function io():MachineIo return {inputs: ["ready", "overload"], outputs: ["run"], analogOutputs: []};
 
 }

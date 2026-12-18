@@ -50,7 +50,8 @@ class MountPlateJob {
     if (outlines.length == 0) throw "The motor plate's top face has no recesses";
     var tools = router.tools(), mill = tools[0], drill = tools[1];
     if (Math.abs(router.drill.diameter - plate.holeDiameter)
-      > 1e-9) throw 'The router\'s ${router.drill.diameter} mm drill does not make the plate\'s ${plate.holeDiameter} mm holes';
+      > 1e-9)
+      throw 'The router\'s ${router.drill.diameter} mm drill does not make the plate\'s ${plate.holeDiameter} mm holes';
     // The drill's point and then its full diameter go through into the spoilboard, which is there to be cut.
     var drillDepth = HEIGHT + TwistDrill.pointHeight(router.drill.diameter) + BREAKTHROUGH;
     // Step clamps hold the stock's left and right edges: bar and bolt, 18 mm above its top.
@@ -58,36 +59,28 @@ class MountPlateJob {
       new Fixture("clamp-left", -0.042, 0.008, 0.0325, 0.0575, 0.0, 0.018),
       new Fixture("clamp-right", 0.112, 0.162, 0.0325, 0.0575, 0.0, 0.018)
     ];
-    var setup = new Setup(
-      "1",
+    var setup = new Setup("1",
       new Point3(0, 0, 0),
-      new SetupStock(0.0, WIDTH / 1000, 0.0, DEPTH / 1000, 0.0, -drillDepth / 1000, 0.02, clamps)
-    );
+      new SetupStock(0.0, WIDTH / 1000, 0.0, DEPTH / 1000, 0.0, -drillDepth / 1000, 0.02, clamps));
     // The machine starts at its initial pose, which in work coordinates is above the stock's middle.
     var offset = CncRouter.workOffset();
     var start = [for (spec in router.specs) spec.initial];
-    var job = new CamJob(
-      0.02,
+    var job = new CamJob(0.02,
       12000,
       new Point3((start[0] - offset[0]) / 1000, (start[1] - offset[1]) / 1000, (start[2] - offset[2]) / 1000),
       BLEND,
-      CHORD
-    );
+      CHORD);
     for (outline in outlines) {
       var floor = floorBelow(upward, outline, top);
       // The outline in work coordinates, and its depth to the floor found in the part.
-      var shifted = new CamContour([for (point in outline.vertices) new Point3(
-        point.x + shiftX / 1000,
+      var shifted = new CamContour([for (point in outline.vertices) new Point3(point.x + shiftX / 1000,
         point.y + shiftY / 1000,
-        0.0
-      )]);
+        0.0)]);
       job.pocket(shifted, mill, (floor - top) / 1000, 0.02, 0.003, 0.002, 0.005);
     }
-    var holes = [for (point in plate.motor.boltPattern()) new Point3(
-      (point.x + shiftX) / 1000,
+    var holes = [for (point in plate.motor.boltPattern()) new Point3((point.x + shiftX) / 1000,
       (point.y + shiftY) / 1000,
-      -plate.counterboreDepth / 1000
-    )];
+      -plate.counterboreDepth / 1000)];
     job.drill(holes, drill, -drillDepth / 1000, 0.002, 0.002);
     var controller = new CncController();
     for (tool in tools) controller.toolLibrary.set(tool);

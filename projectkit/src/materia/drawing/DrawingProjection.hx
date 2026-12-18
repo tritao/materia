@@ -150,8 +150,7 @@ private class DrawingOcclusionNode {
       values.sort(function(a, b) {
         var first = splitX ? a.centreX : a.centreY, second = splitX ? b.centreX : b.centreY;
         return first < second ? -1 : first > second ? 1 : 0;
-      }
-      );
+      });
       var middle = Std.int(values.length / 2);
       left = new DrawingOcclusionNode(values.slice(0, middle));
       right = new DrawingOcclusionNode(values.slice(middle));
@@ -159,7 +158,7 @@ private class DrawingOcclusionNode {
   }
 
   public function collectCandidates(minX:Float,
-    maxX:Float, minY:Float, maxY:Float, output:Array<ProjectedTriangle>):Void {
+      maxX:Float, minY:Float, maxY:Float, output:Array<ProjectedTriangle>):Void {
     if (maxX < this.minX || minX > this.maxX || maxY < this.minY || minY > this.maxY) return;
     var leaf = triangles;
     if (leaf != null) {
@@ -181,7 +180,7 @@ class DrawingProjection {
   static inline var MAX_SECTION_HATCH_LINES:Int = 20000;
 
   public static function project(part:SceneArtifactPart,
-    metresPerUnit:Float, view:DrawingViewSpec):ProjectedDrawingView {
+      metresPerUnit:Float, view:DrawingViewSpec):ProjectedDrawingView {
     if (part == null || view == null
       || part.id == null || part.id.length == 0) throw "Drawing projection needs a named CAD part and view";
     if (!Math.isFinite(metresPerUnit)
@@ -230,7 +229,7 @@ class DrawingProjection {
         || ic >= vertices.length) throw 'Drawing part "${part.id}" has a triangle index outside its vertex stream';
       var a = vertices[ia], b = vertices[ib], c = vertices[ic];
       if (section != null) {
-        var sectionValue: {origin: Point3, normal: Point3, sign: Float} = cast section;
+        var sectionValue:{origin:Point3, normal:Point3, sign:Float} = cast section;
         var onPlaneA = Math.abs(signedSection(a, sectionValue)) <= 1e-10;
         var onPlaneB = Math.abs(signedSection(b, sectionValue)) <= 1e-10;
         var onPlaneC = Math.abs(signedSection(c, sectionValue)) <= 1e-10;
@@ -276,20 +275,18 @@ class DrawingProjection {
       var b:Point3 = {x: edges.getDouble(offset + 24),
         y: edges.getDouble(offset + 32), z: edges.getDouble(offset + 40)};
       var clipped = section == null ? {
-        a:a, b:b
+        a: a, b: b
       }
-      :clipEdge(a, b, cast section);
+        : clipEdge(a, b, cast section);
       if (clipped == null) continue;
-      appendClassifiedEdge(
-        edgeLines,
+      appendClassifiedEdge(edgeLines,
         clipped,
         projectPoint,
         occlusion,
         view.showHiddenLines == true,
         depthEpsilon,
         "visible",
-        null
-      );
+        null);
     }
     var lines:Array<DrawingLine> = [];
     if (section != null) appendSectionHatches(lines, sectionLines, sectionCoplanarTriangles, projectPoint);
@@ -299,8 +296,7 @@ class DrawingProjection {
     var threads = part.threads;
     if (threads != null) for (thread in threads) {
       ThreadRenderDataValues.validate(thread);
-      appendThread(
-        lines,
+      appendThread(lines,
         callouts,
         thread,
         direction,
@@ -309,8 +305,7 @@ class DrawingProjection {
         occlusion,
         view.showHiddenLines == true,
         depthEpsilon,
-        unitScale
-      );
+        unitScale);
     }
     if (lines.length
       == 0) throw 'Drawing view "${view.id}" projected no CAD edges or thread symbols from part "${part.id}"';
@@ -340,12 +335,10 @@ class DrawingProjection {
   }
 
   /** Hatches the section's actual coplanar material mesh or its closed cut loops. */
-  static function appendSectionHatches(
-    output:Array<DrawingLine>,
-    boundaries:Array<Segment3>,
-    coplanarTriangles:Array<Array<Point2>>,
-    project:Point3 -> Point2
-  ):Void {
+  static function appendSectionHatches(output:Array<DrawingLine>,
+      boundaries:Array<Segment3>,
+      coplanarTriangles:Array<Array<Point2>>,
+      project:Point3->Point2):Void {
     if (boundaries.length == 0 && coplanarTriangles.length == 0) return;
     var axis = Math.sqrt(0.5), normalX = -axis, normalY = axis;
     var projectedBoundaries:Array<{a:Point2, b:Point2}> = [];
@@ -373,22 +366,18 @@ class DrawingProjection {
       var offset = first + lineIndex * SECTION_HATCH_SPACING_MM;
       var intervals:Array<{start:Float, end:Float}> = [];
       if (coplanarTriangles.length > 0) {
-        for (triangle in coplanarTriangles) appendHatchIntervals(
-          intervals,
+        for (triangle in coplanarTriangles) appendHatchIntervals(intervals,
           lineHits(triangle, offset, axis, normalX, normalY),
-          offset
-        );
+          offset);
       } else {
         var intersections:Array<Float> = [];
-        for (boundary in projectedBoundaries) appendSegmentHit(
-          intersections,
+        for (boundary in projectedBoundaries) appendSegmentHit(intersections,
           boundary.a,
           boundary.b,
           offset,
           axis,
           normalX,
-          normalY
-        );
+          normalY);
         appendHatchIntervals(intervals, parityHits(intersections), offset);
       }
       intervals.sort(function(a, b) return a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
@@ -410,27 +399,23 @@ class DrawingProjection {
 
   static function lineHits(points:Array<Point2>, offset:Float, axis:Float, normalX:Float, normalY:Float):Array<Float> {
     var intersections:Array<Float> = [];
-    for (index in 0...points.length) appendSegmentHit(
-      intersections,
+    for (index in 0...points.length) appendSegmentHit(intersections,
       points[index],
       points[(index + 1) % points.length],
       offset,
       axis,
       normalX,
-      normalY
-    );
+      normalY);
     return parityHits(intersections);
   }
 
-  static function appendSegmentHit(
-    intersections:Array<Float>,
-    a:Point2,
-    b:Point2,
-    offset:Float,
-    axis:Float,
-    normalX:Float,
-    normalY:Float
-  ):Void {
+  static function appendSegmentHit(intersections:Array<Float>,
+      a:Point2,
+      b:Point2,
+      offset:Float,
+      axis:Float,
+      normalX:Float,
+      normalY:Float):Void {
     var aNormal = a.x * normalX + a.y * normalY, bNormal = b.x * normalX + b.y * normalY;
     // Half-open crossing avoids counting a shared vertex twice.
     if ((aNormal <= offset && offset < bNormal) || (bNormal <= offset && offset < aNormal)) {
@@ -465,15 +450,13 @@ class DrawingProjection {
     });
   }
 
-  static function appendHatch(
-    output:Array<DrawingLine>,
-    start:Float,
-    end:Float,
-    offset:Float,
-    axis:Float,
-    normalX:Float,
-    normalY:Float
-  ):Void {
+  static function appendHatch(output:Array<DrawingLine>,
+      start:Float,
+      end:Float,
+      offset:Float,
+      axis:Float,
+      normalX:Float,
+      normalY:Float):Void {
     output.push({
       x1: start * axis + offset * normalX,
       y1: start * axis + offset * normalY,
@@ -483,36 +466,31 @@ class DrawingProjection {
     });
   }
 
-  static function appendClassifiedEdge(
-    output:Array<DrawingLine>,
-    segment:Segment3,
-    project:Point3 -> Point2,
-    occlusion:Null<DrawingOcclusionNode>,
-    showHidden:Bool,
-    epsilon:Float,
-    visibleStyle:String,
-    faceName:Null<String>
-  ):Void {
+  static function appendClassifiedEdge(output:Array<DrawingLine>,
+      segment:Segment3,
+      project:Point3->Point2,
+      occlusion:Null<DrawingOcclusionNode>,
+      showHidden:Bool,
+      epsilon:Float,
+      visibleStyle:String,
+      faceName:Null<String>):Void {
     var a = project(segment.a), b = project(segment.b);
     var hidden:Array<{start:Float, end:Float}> = [];
     if (occlusion != null) {
       var candidates:Array<ProjectedTriangle> = [];
-      occlusion.collectCandidates(
-        Math.min(a.x, b.x),
+      occlusion.collectCandidates(Math.min(a.x, b.x),
         Math.max(a.x, b.x),
         Math.min(a.y, b.y),
         Math.max(a.y, b.y),
-        candidates
-      );
+        candidates);
       for (triangle in candidates) {
         var overlap = segmentTriangleInterval(a, b, triangle);
         if (overlap == null) continue;
-        var interval: {start: Float, end: Float} = cast overlap;
+        var interval:{start:Float, end:Float} = cast overlap;
         var first = pointAlong(a, b, interval.start), last = pointAlong(a, b, interval.end);
-        var firstTriangleDepth = triangle.depthAt(first.x, first.y), lastTriangleDepth = triangle.depthAt(
-          last.x,
-          last.y
-        );
+        var firstTriangleDepth = triangle.depthAt(first.x, first.y),
+          lastTriangleDepth = triangle.depthAt(last.x,
+            last.y);
         if (firstTriangleDepth == null || lastTriangleDepth == null) continue;
         var firstDifference = cast(firstTriangleDepth, Float) - first.depth - epsilon;
         var lastDifference = cast(lastTriangleDepth, Float) - last.depth - epsilon;
@@ -553,7 +531,7 @@ class DrawingProjection {
   }
 
   static function segmentTriangleInterval(a:Point2,
-    b:Point2, triangle:ProjectedTriangle):Null<{start:Float, end:Float}> {
+      b:Point2, triangle:ProjectedTriangle):Null<{start:Float, end:Float}> {
     var area = (triangle.x1
       - triangle.x0) * (triangle.y2 - triangle.y0) - (triangle.y1 - triangle.y0) * (triangle.x2 - triangle.x0);
     if (Math.abs(area) < 1e-14) return null;
@@ -571,7 +549,7 @@ class DrawingProjection {
       else if (last < -1e-10) upper = Math.min(upper, first / (first - last));
       if (lower > upper) return null;
     }
-    return upper - lower <= 1e-12 ? null : {start : lower, end : upper};
+    return upper - lower <= 1e-12 ? null : {start: lower, end: upper};
   }
 
   static function pointAlong(a:Point2, b:Point2, amount:Float):Point2 return {
@@ -580,72 +558,62 @@ class DrawingProjection {
     depth: a.depth + (b.depth - a.depth) * amount
   };
 
-  static function appendEdgeRange(
-    output:Array<DrawingLine>,
-    a:Point2,
-    b:Point2,
-    start:Float,
-    end:Float,
-    style:String,
-    faceName:Null<String>
-  ):Void {
+  static function appendEdgeRange(output:Array<DrawingLine>,
+      a:Point2,
+      b:Point2,
+      start:Float,
+      end:Float,
+      style:String,
+      faceName:Null<String>):Void {
     if (end - start <= 1e-12) return;
     appendProjectedLine(output, pointAlong(a, b, start), pointAlong(a, b, end), style, faceName);
   }
 
-  static function appendLine(
-    output:Array<DrawingLine>,
-    segment:Segment3,
-    project:Point3 -> Point2,
-    style:String,
-    faceName:Null<String>,
-    section:Null<{origin:Point3, normal:Point3, sign:Float}>
-  ):Void {
+  static function appendLine(output:Array<DrawingLine>,
+      segment:Segment3,
+      project:Point3->Point2,
+      style:String,
+      faceName:Null<String>,
+      section:Null<{origin:Point3, normal:Point3, sign:Float}>):Void {
     var clipped = section == null ? segment : clipEdge(segment.a, segment.b, cast section);
     if (clipped != null) appendProjectedLine(output, project(clipped.a), project(clipped.b), style, faceName);
   }
 
-  static function appendThreadLine(
-    output:Array<DrawingLine>,
-    segment:Segment3,
-    project:Point3 -> Point2,
-    section:Null<{origin:Point3, normal:Point3, sign:Float}>,
-    occlusion:Null<DrawingOcclusionNode>,
-    showHidden:Bool,
-    epsilon:Float,
-    style:String,
-    faceName:String
-  ):Void {
+  static function appendThreadLine(output:Array<DrawingLine>,
+      segment:Segment3,
+      project:Point3->Point2,
+      section:Null<{origin:Point3, normal:Point3, sign:Float}>,
+      occlusion:Null<DrawingOcclusionNode>,
+      showHidden:Bool,
+      epsilon:Float,
+      style:String,
+      faceName:String):Void {
     var clipped = section == null ? segment : clipEdge(segment.a, segment.b, cast section);
     if (clipped != null) appendClassifiedEdge(output,
       clipped, project, occlusion, showHidden, epsilon, style, faceName);
   }
 
-  static function appendProjectedLine(
-    output:Array<DrawingLine>,
-    a:Point2,
-    b:Point2,
-    style:String,
-    faceName:Null<String>
-  ):Void {
+  static function appendProjectedLine(output:Array<DrawingLine>,
+      a:Point2,
+      b:Point2,
+      style:String,
+      faceName:Null<String>):Void {
     if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 1e-9) return;
     var line:DrawingLine = {x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: style};
     if (faceName != null) line.faceName = faceName;
     output.push(line);
   }
 
-  static function appendThread(
-    lines:Array<DrawingLine>,
-    callouts:Array<DrawingCallout>,
-    thread:ThreadRenderData,
-    direction:Point3,
-    project:Point3 -> Point2,
-    section:Null<{origin:Point3, normal:Point3, sign:Float}>,
-    occlusion:Null<DrawingOcclusionNode>,
-    showHidden:Bool,
-    epsilon:Float,
-    unitScale:Float
-  ):Void {
+  static function appendThread(lines:Array<DrawingLine>,
+      callouts:Array<DrawingCallout>,
+      thread:ThreadRenderData,
+      direction:Point3,
+      project:Point3->Point2,
+      section:Null<{origin:Point3, normal:Point3, sign:Float}>,
+      occlusion:Null<DrawingOcclusionNode>,
+      showHidden:Bool,
+      epsilon:Float,
+      unitScale:Float):Void {
     // Ball-race packets are semantic intervals, not screw-thread profiles.
     if (thread.spec.profile == ThreadProfile.Ball) return;
     var start = point(thread.origin, 'Thread "${thread.faceName}" origin');
@@ -668,8 +636,7 @@ class DrawingProjection {
         // ISO conventional end views use a full major-diameter circle outside
         // the part, but a 3/4 circle for internal threads; the minor diameter
         // uses the complementary convention.
-        appendThreadCircle(
-          lines,
+        appendThreadCircle(lines,
           visibleEnd,
           radial,
           transverse,
@@ -681,10 +648,8 @@ class DrawingProjection {
           section,
           occlusion,
           showHidden,
-          epsilon
-        );
-        appendThreadCircle(
-          lines,
+          epsilon);
+        appendThreadCircle(lines,
           visibleEnd,
           radial,
           transverse,
@@ -696,8 +661,7 @@ class DrawingProjection {
           section,
           occlusion,
           showHidden,
-          epsilon
-        );
+          epsilon);
       }
       var callout:DrawingCallout = {
         x: 0,
@@ -714,8 +678,7 @@ class DrawingProjection {
     for (entry in [{radius: major, style: majorStyle}, {radius: minor, style: minorStyle}]) {
       for (sign in [-1.0, 1.0]) {
         var offset = scale(side, entry.radius * sign);
-        appendThreadLine(
-          lines,
+        appendThreadLine(lines,
           {a: add(start, offset), b: add(end, offset)},
           project,
           section,
@@ -723,12 +686,10 @@ class DrawingProjection {
           showHidden,
           epsilon,
           entry.style,
-          face
-        );
+          face);
       }
     }
-    if (thread.ringAtStart) appendThreadLine(
-      lines,
+    if (thread.ringAtStart) appendThreadLine(lines,
       {a: add(start, scale(side, -major)), b: add(start, scale(side, major))},
       project,
       section,
@@ -736,10 +697,8 @@ class DrawingProjection {
       showHidden,
       epsilon,
       majorStyle,
-      face
-    );
-    if (thread.ringAtEnd) appendThreadLine(
-      lines,
+      face);
+    if (thread.ringAtEnd) appendThreadLine(lines,
       {a: add(end, scale(side, -major)), b: add(end, scale(side, major))},
       project,
       section,
@@ -747,8 +706,7 @@ class DrawingProjection {
       showHidden,
       epsilon,
       majorStyle,
-      face
-    );
+      face);
     var midpoint = project(scale(add(start, end), 0.5));
     callouts.push({
       x: 0,
@@ -772,29 +730,26 @@ class DrawingProjection {
     }
   }
 
-  static function appendThreadCircle(
-    lines:Array<DrawingLine>,
-    centre:Point3,
-    axisX:Point3,
-    axisY:Point3,
-    radius:Float,
-    full:Bool,
-    style:String,
-    faceName:String,
-    project:Point3 -> Point2,
-    section:Null<{origin:Point3, normal:Point3, sign:Float}>,
-    occlusion:Null<DrawingOcclusionNode>,
-    showHidden:Bool,
-    epsilon:Float
-  ):Void {
+  static function appendThreadCircle(lines:Array<DrawingLine>,
+      centre:Point3,
+      axisX:Point3,
+      axisY:Point3,
+      radius:Float,
+      full:Bool,
+      style:String,
+      faceName:String,
+      project:Point3->Point2,
+      section:Null<{origin:Point3, normal:Point3, sign:Float}>,
+      occlusion:Null<DrawingOcclusionNode>,
+      showHidden:Bool,
+      epsilon:Float):Void {
     var start = full ? 0 : Math.PI / 4, finish = full ? 2 * Math.PI : start + 1.5 * Math.PI;
     var previous:Null<Point3> = null;
     var segments = full ? THREAD_CIRCLE_SEGMENTS : Std.int(THREAD_CIRCLE_SEGMENTS * 0.75);
     for (step in 0...segments + 1) {
       var angle = start + (finish - start) * step / segments;
       var current = add(centre, add(scale(axisX, radius * Math.cos(angle)), scale(axisY, radius * Math.sin(angle))));
-      if (previous != null) appendThreadLine(
-        lines,
+      if (previous != null) appendThreadLine(lines,
         {a: cast previous, b: current},
         project,
         section,
@@ -802,8 +757,7 @@ class DrawingProjection {
         showHidden,
         epsilon,
         style,
-        faceName
-      );
+        faceName);
       previous = current;
     }
   }
@@ -839,12 +793,10 @@ class DrawingProjection {
   }
 
   static function triangleSection(a:Point3,
-    b:Point3, c:Point3, section: {origin: Point3, normal: Point3, sign: Float}):Null<Segment3> {
+      b:Point3, c:Point3, section:{origin:Point3, normal:Point3, sign:Float}):Null<Segment3> {
     if (Math.abs(signedSection(a,
-      section)) < 1e-10 && Math.abs(signedSection(b, section)) < 1e-10 && Math.abs(signedSection(
-        c,
-        section
-      )) < 1e-10) return null;
+      section)) < 1e-10 && Math.abs(signedSection(b, section)) < 1e-10 && Math.abs(signedSection(c,
+      section)) < 1e-10) return null;
     var points:Array<Point3> = [];
     for (edge in [{a: a, b: b}, {a: b, b: c}, {a: c, b: a}]) {
       var da = signedSection(edge.a, section), db = signedSection(edge.b, section);
@@ -861,22 +813,20 @@ class DrawingProjection {
         farthest = distance;
       }
     }
-    return farthest < 1e-18 ? null : {a : first, b : second};
+    return farthest < 1e-18 ? null : {a: first, b: second};
   }
 
   static function clipTriangle(a:Point3,
-    b:Point3, c:Point3, section: {origin: Point3, normal: Point3, sign: Float}):Array<Point3> {
+      b:Point3, c:Point3, section:{origin:Point3, normal:Point3, sign:Float}):Array<Point3> {
     var input = [a, b, c], output:Array<Point3> = [];
     for (index in 0...input.length) {
       var current = input[index], next = input[(index + 1) % input.length];
       var currentDistance = signedSection(current, section), nextDistance = signedSection(next, section);
       var currentInside = currentDistance >= -1e-10, nextInside = nextDistance >= -1e-10;
       if (currentInside && nextInside) output.push(next);
-      else if (currentInside && !nextInside) output.push(lerp(
-        current,
+      else if (currentInside && !nextInside) output.push(lerp(current,
         next,
-        currentDistance / (currentDistance - nextDistance)
-      ));
+        currentDistance / (currentDistance - nextDistance)));
       else if (!currentInside && nextInside) {
         output.push(lerp(current, next, currentDistance / (currentDistance - nextDistance)));
         output.push(next);
@@ -885,22 +835,21 @@ class DrawingProjection {
     return output;
   }
 
-  static function clipEdge(a:Point3, b:Point3, section: {origin: Point3, normal: Point3, sign: Float}):Null<Segment3> {
+  static function clipEdge(a:Point3, b:Point3, section:{origin:Point3, normal:Point3, sign:Float}):Null<Segment3> {
     var da = signedSection(a, section), db = signedSection(b, section);
     var insideA = da >= -1e-10, insideB = db >= -1e-10;
     if (!insideA && !insideB) return null;
     if (insideA && insideB) return {a: a, b: b};
     var crossing = lerp(a, b, da / (da - db));
     return insideA ? {
-      a:a, b:crossing
+      a: a, b: crossing
     }
-    : {a: crossing, b: b};
+      : {a: crossing, b: b};
   }
 
-  static function signedSection(point:Point3, section: {origin: Point3, normal: Point3, sign: Float}):Float return dot(
-    sub(point, section.origin),
-    section.normal
-  ) * section.sign;
+  static function signedSection(point:Point3,
+      section:{origin:Point3, normal:Point3, sign:Float}):Float return dot(sub(point, section.origin),
+    section.normal) * section.sign;
 
   static function addUnique(points:Array<Point3>, value:Point3, epsilon:Float):Void {
     for (point in points) if (distanceSquared(point, value) <= epsilon * epsilon) return;

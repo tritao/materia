@@ -30,13 +30,11 @@ class AssemblySolveSettings {
   public final initialDamping:Float;
   public final rankTolerance:Float;
 
-  public function new(
-    positionTolerance:Float,
-    angularTolerance:Float,
-    maxIterations:Int,
-    initialDamping:Float,
-    rankTolerance:Float
-  ) {
+  public function new(positionTolerance:Float,
+      angularTolerance:Float,
+      maxIterations:Int,
+      initialDamping:Float,
+      rankTolerance:Float) {
     if (!(positionTolerance > 0)
       || !Math.isFinite(positionTolerance) || !(angularTolerance > 0) || !Math.isFinite(angularTolerance)
       || maxIterations <= 0 || !(initialDamping > 0) || !Math.isFinite(initialDamping) || !(rankTolerance > 0)
@@ -90,7 +88,8 @@ class AssemblySolve {
     var positionTolerance = DEFAULT_POSITION_TOLERANCE_METRES / metresPerUnit,
       angularTolerance = DEFAULT_ANGULAR_TOLERANCE;
     var maxIterations = DEFAULT_MAX_ITERATIONS,
-      initialDamping = DEFAULT_DAMPING, rankTolerance = DEFAULT_RANK_TOLERANCE;
+      initialDamping = DEFAULT_DAMPING,
+      rankTolerance = DEFAULT_RANK_TOLERANCE;
     if (options != null) {
       var position = options.positionTolerance, angular = options.angularTolerance, iterations = options.maxIterations;
       var damping = options.initialDamping, rank = options.rankTolerance;
@@ -142,39 +141,33 @@ class AssemblySolve {
 		re-solves from `witness(solution, sign)` (a nearby seed, or null when there is none) for each sign:
 		if the rows are independent there, the dependency was the pose's, and that pose's report is returned.
 	*/
-  public static function run(
-    problem:KinematicProblem,
-    seed:KinematicState,
-    settings:AssemblySolveSettings,
-    scale:Float,
-    levenberg:Bool,
-    witness:(KinematicState, Float) -> Null<KinematicState>
-  ):AssemblySolveOutcome {
-    var solution = LevenbergMarquardt.solve(
-      problem,
+  public static function run(problem:KinematicProblem,
+      seed:KinematicState,
+      settings:AssemblySolveSettings,
+      scale:Float,
+      levenberg:Bool,
+      witness:(KinematicState, Float) -> Null<KinematicState>):AssemblySolveOutcome {
+    var solution = LevenbergMarquardt.solve(problem,
       seed,
       settings.maxIterations,
       settings.initialDamping,
       settings.rankTolerance,
       scale,
       null,
-      levenberg
-    );
+      levenberg);
     var report = AssemblyClosureDiagnosis.diagnose(problem, solution.state, scale), degenerate = false;
     if (solution.converged() && report.rank < report.variables && report.dependencyGroups.length > 0) {
       for (sign in [1.0, -1.0]) {
         var nearby = witness(solution.state, sign);
         if (nearby == null) break;
-        var generic = LevenbergMarquardt.solve(
-          problem,
+        var generic = LevenbergMarquardt.solve(problem,
           nearby,
           settings.maxIterations,
           settings.initialDamping,
           settings.rankTolerance,
           scale,
           null,
-          levenberg
-        );
+          levenberg);
         if (!generic.converged()) continue;
         var genericReport = AssemblyClosureDiagnosis.diagnose(problem, generic.state, scale);
         if (genericReport.rank > report.rank) {

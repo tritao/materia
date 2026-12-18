@@ -20,14 +20,12 @@ import processkit.path.Toolpath;
  * geometry stays planar.
  */
 class RasterToolpathGenerator {
-  public static function generate(
-    surface:WorkSurface,
-    toolWidth:Float,
-    overlap:Float,
-    standoff:Float,
-    feedRate:Float,
-    leadInOut:Float
-  ):Toolpath {
+  public static function generate(surface:WorkSurface,
+      toolWidth:Float,
+      overlap:Float,
+      standoff:Float,
+      feedRate:Float,
+      leadInOut:Float):Toolpath {
     if (surface == null) throw "Raster toolpath generation requires a work surface";
     if (!Math.isFinite(toolWidth) || toolWidth <= 0.0) throw "Raster tool width must be positive and finite";
     if (!Math.isFinite(overlap) || overlap < 0.0 || overlap >= 1.0) throw "Raster overlap must be in [0, 1)";
@@ -61,11 +59,9 @@ class RasterToolpathGenerator {
       var allowed:Array<Interval1D> = [];
       for (raw in surface.boundary.scanlineIntervals(rowY)) allowed.push(new Interval1D(raw[0], raw[1]));
       var forbidden:Array<Array<Float>> = [];
-      for (exclusion in surface.exclusions) forbidden = forbidden.concat(expandedExclusionIntervals(
-        exclusion,
+      for (exclusion in surface.exclusions) forbidden = forbidden.concat(expandedExclusionIntervals(exclusion,
         rowY,
-        halfWidth
-      ));
+        halfWidth));
       allowed = subtractIntervals(allowed, mergeIntervals(forbidden));
       var kept:Array<Array<Float>> = [];
       for (interval in allowed) {
@@ -94,11 +90,9 @@ class RasterToolpathGenerator {
 
     if (!wroteAny) throw "Raster toolpath generator found no reachable area inside the boundary";
 
-    points.unshift(new ToolpathPoint(
-      surfacePose(firstStart - firstDir * leadInOut, firstRowY, standoff),
+    points.unshift(new ToolpathPoint(surfacePose(firstStart - firstDir * leadInOut, firstRowY, standoff),
       feedRate,
-      false
-    ));
+      false));
     points.push(new ToolpathPoint(surfacePose(lastEnd + lastDir * leadInOut, lastRowY, standoff), feedRate, false));
 
     return new Toolpath(surface.surfaceFrameId, points);
@@ -149,8 +143,7 @@ class RasterToolpathGenerator {
     sorted.sort(function(left, right) {
       if (left[0] != right[0]) return left[0] < right[0] ? -1 : 1;
       return left[1] < right[1] ? -1 : (left[1] > right[1] ? 1 : 0);
-    }
-    );
+    });
     var result:Array<Array<Float>> = [];
     for (interval in sorted) {
       if (result.length == 0 || interval[0] > result[result.length - 1][1] + 1e-10) {

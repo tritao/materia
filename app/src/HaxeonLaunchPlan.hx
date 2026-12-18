@@ -18,7 +18,8 @@ class HaxeonLaunchPlan {
   public final environment:Map<String, String>;
   public final identity:String;
 
-  function new(command:String, arguments:Array<String>, directory:Path, environment:Map<String, String>, identity:String) {
+  function new(command:String, arguments:Array<String>, directory:Path, environment:Map<String, String>,
+      identity:String) {
     this.command = command;
     this.arguments = arguments;
     this.directory = directory;
@@ -33,9 +34,17 @@ class HaxeonLaunchPlan {
    */
   public static function build(project:Path, description:String, ?control:ProjectLoadControl):HaxeonLaunchPlan {
     var haxeon = MateriaProjectRunner.haxeonCommand();
-    var file = Environment.temporaryDirectory().join("materia-launch-plan-" + Environment.id() + "-" + Std.random(1000000000) + ".json");
+    var file = Environment.temporaryDirectory().join("materia-launch-plan-" + Environment.id() + "-"
+      + Std.random(1000000000) + ".json");
     try {
-      MateriaProjectRunner.runCommand(haxeon, ["run", "--project", project.toString(), "--launch-plan", file.toString(), "--quiet"],
+      MateriaProjectRunner.runCommand(haxeon, [
+        "run",
+        "--project",
+        project.toString(),
+        "--launch-plan",
+        file.toString(),
+        "--quiet"
+      ],
         description, control);
       var plan = switch Files.readText(file) {
         case Ok(text): parse(text);
@@ -61,10 +70,12 @@ class HaxeonLaunchPlan {
       return field;
     }
     var arguments:Dynamic = Reflect.field(value, "arguments"), variables:Dynamic = Reflect.field(value, "environment");
-    if (!Std.isOfType(arguments, Array) || variables == null) throw "Haxeon launch plan has no arguments or environment";
+    if (!Std.isOfType(arguments, Array)
+      || variables == null) throw "Haxeon launch plan has no arguments or environment";
     var environment:Map<String, String> = [];
     for (name in Reflect.fields(variables)) environment.set(name, Std.string(Reflect.field(variables, name)));
-    return new HaxeonLaunchPlan(text("command"), [for (argument in (cast arguments:Array<Dynamic>)) Std.string(argument)],
+    return new HaxeonLaunchPlan(text("command"),
+      [for (argument in (cast arguments:Array<Dynamic>)) Std.string(argument)],
       Path.of(text("cwd")), environment, text("identity"));
   }
 
@@ -72,7 +83,8 @@ class HaxeonLaunchPlan {
    * Runs the program with `extra` after its own arguments, in `workingDirectory` (else the plan's); returns what it wrote to
    * its output.
    */
-  public function run(extra:Array<String>, description:String, ?control:ProjectLoadControl, ?workingDirectory:Path):String
+  public function run(extra:Array<String>, description:String, ?control:ProjectLoadControl,
+      ?workingDirectory:Path):String
     return MateriaProjectRunner.runCommand(command, arguments.concat(extra), description, control, environment,
       workingDirectory == null ? directory : workingDirectory);
 }

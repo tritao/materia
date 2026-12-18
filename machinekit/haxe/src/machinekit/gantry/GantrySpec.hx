@@ -123,29 +123,27 @@ class GantrySpec {
   /** Provenance for the authored machine layout and electrical settings. */
   public final assumedFields:Array<String>;
 
-  public function new(
-    travelX:Float = 1500,
-    travelY:Float = 1000,
-    travelZ:Float = 500,
-    ?driveX:GantryDrive,
-    ?driveY:GantryDrive,
-    ?driveZ:GantryDrive,
-    dualY:Bool = true,
-    railProfile:String = "MGN12C",
-    motorFrame:Int = 23,
-    frameProfile:String = "HFS5-4040",
-    beamProfile:String = "HFS5-4040",
-    tableMounted:Bool = false,
-    head:GantryHead = None,
-    racking:Float = 0.5,
-    ?supplyVoltage:machinekit.power.DcVoltage,
-    microsteps:Int = 16,
-    frontExtension:Float = 0,
-    sideExtension:Float = 0,
-    frameLift:Float = 0,
-    toolReach:Float = 0,
-    ?options:GantryOptions
-  ) {
+  public function new(travelX:Float = 1500,
+      travelY:Float = 1000,
+      travelZ:Float = 500,
+      ?driveX:GantryDrive,
+      ?driveY:GantryDrive,
+      ?driveZ:GantryDrive,
+      dualY:Bool = true,
+      railProfile:String = "MGN12C",
+      motorFrame:Int = 23,
+      frameProfile:String = "HFS5-4040",
+      beamProfile:String = "HFS5-4040",
+      tableMounted:Bool = false,
+      head:GantryHead = None,
+      racking:Float = 0.5,
+      ?supplyVoltage:machinekit.power.DcVoltage,
+      microsteps:Int = 16,
+      frontExtension:Float = 0,
+      sideExtension:Float = 0,
+      frameLift:Float = 0,
+      toolReach:Float = 0,
+      ?options:GantryOptions) {
     for (value in [travelX, travelY, travelZ, racking]) if (!Math.isFinite(value)
       || value <= 0) throw "Gantry dimensions and electrical limits must be finite and positive";
     if (microsteps <= 0) throw "Gantry microsteps must be positive";
@@ -155,9 +153,9 @@ class GantrySpec {
       || sideExtension < 0) throw "Gantry side extension must be finite and non-negative";
     if (!Math.isFinite(frameLift) || frameLift < 0) throw "Gantry frame lift must be finite and non-negative";
     var selected:GantryOptions = options == null ? {
-      motor:null
+      motor: null
     }
-    :options;
+      : options;
     beamFootThickness = selected.beamFootThickness == null ? 12 : selected.beamFootThickness;
     beamFootMaterial = selected.beamFootMaterial;
     beamFootWelded = selected.beamFootWelded == true;
@@ -198,13 +196,13 @@ class GantrySpec {
     cableChain = selected.cableChain;
     supplyCurrent = selected.supplyCurrent;
     cableChainOffsetX = selected.cableChainOffsetX == null ? {
-      x:0.0, y:0.0, z:0.0
+      x: 0.0, y: 0.0, z: 0.0
     }
-    :selected.cableChainOffsetX;
+      : selected.cableChainOffsetX;
     cableChainOffsetY = selected.cableChainOffsetY == null ? {
-      x:0.0, y:0.0, z:0.0
+      x: 0.0, y: 0.0, z: 0.0
     }
-    :selected.cableChainOffsetY;
+      : selected.cableChainOffsetY;
     for (offset in [cableChainOffsetX, cableChainOffsetY]) for (value in [offset.x,
       offset.y, offset.z]) if (!Math.isFinite(value)) throw "Cable-chain mounting offsets must be finite";
     if (supplyVoltage == null && (!isStepper(motorX)
@@ -302,8 +300,8 @@ class GantrySpec {
     case BrakedServo(power):
       new machinekit.motion.BrakeServo(new machinekit.component.ComponentValues().setToken("power", power));
   };
-  public function reducerFor(axis:String):Null<machinekit.motion.PlanetaryReducer
-    > return axis == "z" ? reducerZ : axis == "y" ? reducerY : reducerX;
+  public function reducerFor(axis:String):Null<machinekit.motion.PlanetaryReducer> return axis == "z" ? reducerZ : axis
+    == "y" ? reducerY : reducerX;
   public function frameSection(beam:Bool = false):GantrySection return switch structure {
     case Aluminium:
       new GantrySection(machinekit.structural.TSlotExtrusion.forProfile(beam ? beamProfile : frameProfile));
@@ -313,10 +311,9 @@ class GantrySpec {
   public function driveFootprint(axis:String, baseline:Float):Float {
     var stage = reducerFor(axis);
     if (isStepper(motorFor(axis)) && stage == null) return baseline;
-    return Math.max(
-      baseline,
-      Math.max(machinekit.motion.AxisMotor.of(motorPart(axis)).face + 12, stage == null ? 0 : stage.n("diameter") + 12)
-    );
+    return Math.max(baseline,
+      Math.max(machinekit.motion.AxisMotor.of(motorPart(axis)).face + 12,
+      stage == null ? 0 : stage.n("diameter") + 12));
   }
 
 }

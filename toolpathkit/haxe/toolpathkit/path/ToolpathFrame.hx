@@ -32,10 +32,8 @@ class ToolpathFrame {
     setup = setups[0];
   }
 
-  public static function of(program:ToolpathProgram):ToolpathFrame return new ToolpathFrame(
-    program.tools,
-    program.setups
-  );
+  public static function of(program:ToolpathProgram):ToolpathFrame return new ToolpathFrame(program.tools,
+    program.setups);
 
   public function advance(op:ToolpathOp):Void {
     switch op {

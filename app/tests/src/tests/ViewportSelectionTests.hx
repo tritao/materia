@@ -87,19 +87,15 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
         ui.pointerDown(x, y, 0);
         ui.pointerUp(x, y, 0);
         check(tree.selectionKey() == "project:tool", "each completed click selects the hit part directly");
-        check(
-          tree.selectedObjects().length == 1 && tree.selectedObjects()[0] == "project:tool",
-          "viewport selection highlights only the hit occurrence"
-        );
-        var view = scene.configureRenderView(
-          new nativekit.scene.SceneView(),
+        check(tree.selectedObjects().length == 1 && tree.selectedObjects()[0] == "project:tool",
+          "viewport selection highlights only the hit occurrence");
+        var view = scene.configureRenderView(new nativekit.scene.SceneView(),
           viewport.camera.viewProjection(800 / 600),
           null,
           null,
           -1,
           null,
-          false
-        );
+          false);
         check(view.selectionOverrideCount() == 1, "render view highlights only the selected part");
         check(ui.focus.focusedId != null, "click leaves the viewport focused for Space");
       }
@@ -110,10 +106,8 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
       check(scene.document.history.undoCount == history + 1, "Space creates exactly one visibility edit");
       ui.key(UiEventKind.KeyRepeat, UiKey.Space);
       ui.key(UiEventKind.KeyUp, UiKey.Space);
-      check(
-        !scene.isVisible("project:tool") && scene.document.history.undoCount == history + 1,
-        "holding Space does not flicker visibility"
-      );
+      check(!scene.isVisible("project:tool") && scene.document.history.undoCount == history + 1,
+        "holding Space does not flicker visibility");
       ui.key(UiEventKind.KeyDown, UiKey.Space);
       ui.key(UiEventKind.KeyUp, UiKey.Space);
       check(scene.isVisible("project:tool"), "Space shows hidden selection again");
@@ -158,10 +152,8 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
       tree.selectKey(path[1]);
       ui.pointerDown(2, 2, 0);
       ui.pointerUp(2, 2, 0);
-      check(
-        tree.selectionKey() == "scene" && tree.selectedObjects().length == 0,
-        "empty-space click clears a tree-only group selection and highlight"
-      );
+      check(tree.selectionKey() == "scene" && tree.selectedObjects().length == 0,
+        "empty-space click clears a tree-only group selection and highlight");
       ui.pointerDown(x, y, 0);
       ui.pointerUp(x, y, 0);
       check(tree.selectionKey() == "project:tool", "click after empty space selects the hit part");

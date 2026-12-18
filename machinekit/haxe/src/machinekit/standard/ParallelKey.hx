@@ -39,8 +39,7 @@ class ParallelKey extends MachineComponent {
   ];
 
   public static function catalog():Catalog<ParallelKeySpec> {
-    return table.get(() -> new Catalog(
-      "parallel key",
+    return table.get(() -> new Catalog("parallel key",
       spec -> '${spec.width}x${spec.height}',
       rows(),
       _ -> ({
@@ -49,20 +48,15 @@ class ParallelKey extends MachineComponent {
         standardEdition: null,
         dimensionKind: Nominal,
         conformance: NominalEnvelope
-      })
-    ));
+      })));
   }
 
-  public static function metric(size:String, length:Float):ParallelKey return new ParallelKey(
-    catalog().get(size),
-    length
-  );
+  public static function metric(size:String, length:Float):ParallelKey return new ParallelKey(catalog().get(size),
+    length);
 
-  public static function custom(spec:ParallelKeySpec, length:Float):ParallelKey return new ParallelKey(
-    spec,
+  public static function custom(spec:ParallelKeySpec, length:Float):ParallelKey return new ParallelKey(spec,
     length,
-    true
-  );
+    true);
 
   /** Key sized for the smallest DIN 6885-1 range that covers `shaftDiameter`. */
   public static function forShaft(shaftDiameter:Float, length:Float):ParallelKey {
@@ -82,12 +76,13 @@ class ParallelKey extends MachineComponent {
       || !(spec.hubDepth <= spec.height)) throw "Parallel key specification has inconsistent DIN 6885 dimensions";
     var size = '${Dimension.format(spec.width)}x${Dimension.format(spec.height)}';
     var designation = 'DIN6885-B-${size}x${Dimension.format(length)}';
-    super(
-      codeOnly ? machinekit.component.MachineComponent.customDesignation("PARALLEL-KEY", {spec:spec, length:length}) : designation,
+    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("PARALLEL-KEY", {
+      spec: spec,
+      length: length
+    }) : designation,
       'Form B parallel key $size, ${Dimension.format(length)} mm long',
       "steel C45",
-      codeOnly
-    );
+      codeOnly);
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
@@ -100,47 +95,37 @@ class ParallelKey extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Dimensioned from the standard and datasheets cited above. */
-  override public function geometryFidelity():machinekit
-    .component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
+    .GeometryFidelity.Datasheet;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.prism(
-    [
-      new Vector(-spec.width / 2, 0),
-      new Vector(spec.width / 2, 0),
-      new Vector(spec.width / 2, spec.height),
-      new Vector(-spec.width / 2, spec.height),
-    ],
+  override public function geometry(detail:ComponentDetail = Preview):Part return Part.prism([
+    new Vector(-spec.width / 2, 0),
+    new Vector(spec.width / 2, 0),
+    new Vector(spec.width / 2, spec.height),
+    new Vector(-spec.width / 2, spec.height),
+  ],
     0,
-    length
-  );
+    length);
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.standard.parallel-key",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.parallel-key",
       [
         ComponentRecipeSupport.catalog("size", ParallelKey.catalog(), "2x2"),
         ComponentRecipeSupport.length("length", 10)
       ],
       v -> ParallelKey.metric(v.token("size"), v.number("length")),
-      true
-    ).procured(_ -> Buy(null, null, "DIN 6885-1")));
+      true).procured(_ -> Buy(null, null, "DIN 6885-1")));
   }
 
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().set(
-      "size",
-      Token('${Dimension.format(this.spec.width)}x${Dimension.format(this.spec.height)}')
-    ).set(
-      "length",
-      Number(this.length)
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    return new ComponentValues().set("size",
+      Token('${Dimension.format(this.spec.width)}x${Dimension.format(this.spec.height)}')).set("length",
+      Number(this.length)).setToken("material",
+      materialSpec());
   }
 
 }

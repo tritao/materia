@@ -15,9 +15,9 @@ class RingComparison {
   public function leftoverVolume():Float return volume(leftover);
   public function gougeVolume():Float return volume(gouge);
   public function leftoverArc(radialIndex:Int,
-    axialIndex:Int):Float return at(leftover, radialIndex, axialIndex) * grid.radius(radialIndex);
+      axialIndex:Int):Float return at(leftover, radialIndex, axialIndex) * grid.radius(radialIndex);
   public function gougeArc(radialIndex:Int,
-    axialIndex:Int):Float return at(gouge, radialIndex, axialIndex) * grid.radius(radialIndex);
+      axialIndex:Int):Float return at(gouge, radialIndex, axialIndex) * grid.radius(radialIndex);
   function at(values:Array<Float>, r:Int, z:Int):Float {
     grid.radius(r);
     grid.z(z);

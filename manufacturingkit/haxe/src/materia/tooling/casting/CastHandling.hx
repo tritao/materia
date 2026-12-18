@@ -17,10 +17,8 @@ class CastHandling {
 	 * Stock/layout bounds never enter this material calculation.
 	 */
   public static function resinVolume(d:ToolingDocument):Float {
-    var region = materia.casting.CastingRegion.Difference(
-      MoldRegions.envelope(d),
-      [for (feature in d.input.features) MoldRegions.feature(d, feature.id)]
-    );
+    var region = materia.casting.CastingRegion.Difference(MoldRegions.envelope(d),
+      [for (feature in d.input.features) MoldRegions.feature(d, feature.id)]);
     var volume = MoldRegions.volume(region, d.input.id);
     for (insert in d.input.inserts) {
       var spec:materia.casting.InsertSpec = {
@@ -37,8 +35,8 @@ class CastHandling {
   }
 
   /** Existing source mass calculation shared by handling and lifting proposals. */
-  public static function moments(d:ToolingDocument): {massKg: Float,
-    centerOfMassMoldMm: {x: Float, y: Float, z: Float}} {
+  public static function moments(d:ToolingDocument):{massKg:Float,
+    centerOfMassMoldMm:{x:Float, y:Float, z:Float}} {
     var unsupported = CastingBoxSupport.check(d.input, "tooling.handling.geometry",
       false).filter(check -> check.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported);
     if (unsupported.length > 0) {
@@ -64,19 +62,15 @@ class CastHandling {
     }
     for (i in d.input.inserts) {
       var dimensions = InsertBodies.box(i.body, i.id);
-      var steel = materia.casting.InsertHoleGeometry.massProperties(
-        dimensions.width,
+      var steel = materia.casting.InsertHoleGeometry.massProperties(dimensions.width,
         dimensions.depth,
         dimensions.height,
-        InsertFixturePlanner.holes(i)
-      );
+        InsertFixturePlanner.holes(i));
       var kg = steel.volume * d.recipe.steelDensityKgM3 * 1e-9;
-      var center = F.transformPoint(
-        F.compose(d.setup.sourceToMold, i.pose),
+      var center = F.transformPoint(F.compose(d.setup.sourceToMold, i.pose),
         steel.center.x,
         steel.center.y,
-        steel.center.z
-      );
+        steel.center.z);
       mass += kg;
       mx += kg * center.x;
       my += kg * center.y;
@@ -91,12 +85,10 @@ class CastHandling {
       for (exposedOnly in [true, false]) {
         var hardware = materia.casting.InsertAnchorage.EmbeddedAnchors.moments(spec, exposedOnly);
         var delta = hardware.volume * (exposedOnly ? -d.recipe.mixDensityKgM3 : d.recipe.steelDensityKgM3) * 1e-9;
-        var point = F.transformPoint(
-          F.compose(d.setup.sourceToMold, i.pose),
+        var point = F.transformPoint(F.compose(d.setup.sourceToMold, i.pose),
           hardware.center.x,
           hardware.center.y,
-          hardware.center.z
-        );
+          hardware.center.z);
         mass += delta;
         mx += delta * point.x;
         my += delta * point.y;
@@ -114,7 +106,7 @@ class CastHandling {
     var vertical = F.transformVector(relative, 0, 0, 1);
     return {
       liftingPoints: materia.casting.CastingLiftingPoint.CastingLiftingPoints
-      .snapshot(materia.casting.CastingLiftingPoint.CastingLiftingPoints.records(d.input.liftingPoints)),
+        .snapshot(materia.casting.CastingLiftingPoint.CastingLiftingPoints.records(d.input.liftingPoints)),
       requiresFlip: vertical.z < 1 - 1e-8,
       moldToService: relative,
       castingMassKg: source.massKg,
@@ -145,7 +137,9 @@ class CastHandling {
       if (q.capacityKg < p.castingMassKg * d.recipe.handlingLoadFactor
         || q.verifiedMassKg < p.castingMassKg || q.attachmentIds.length == 0) continue;
       var c = p.centerOfMassMoldMm,
-        dx = c.x - q.centerOfMass.x, dy = c.y - q.centerOfMass.y, dz = c.z - q.centerOfMass.z;
+        dx = c.x - q.centerOfMass.x,
+        dy = c.y - q.centerOfMass.y,
+        dz = c.z - q.centerOfMass.z;
       if (Math.sqrt(dx * dx + dy * dy + dz * dz) > q.positionToleranceMm) continue;
       var valid = true, seen = new Map<String, Bool>();
       for (id in q.attachmentIds) {

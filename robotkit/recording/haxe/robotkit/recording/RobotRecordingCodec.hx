@@ -60,10 +60,8 @@ class RobotRecordingCodec {
 
   public static function readCommand(msg:RecordingCommandMsg):RobotCommand return switch msg.kind {
     case 1:
-      JointTargets(
-        [for (target in msg.targets) readJointTarget(target)],
-        Int64.compare(msg.expiryNs, Int64.ofInt(0)) == 0 ? null : msg.expiryNs
-      );
+      JointTargets([for (target in msg.targets) readJointTarget(target)],
+        Int64.compare(msg.expiryNs, Int64.ofInt(0)) == 0 ? null : msg.expiryNs);
     case 3:
       ExecutionPlan(readPlan(msg.plan));
     case 4:
@@ -115,11 +113,9 @@ class RobotRecordingCodec {
     msg.coefficients = [for (row in value.coefficients) row.copy()];
     return msg;
   }
-  static function readSegment(msg:RecordingSegmentMsg):TrajectorySegment return new TrajectorySegment(
-    msg.timeFromStartNs,
+  static function readSegment(msg:RecordingSegmentMsg):TrajectorySegment return new TrajectorySegment(msg.timeFromStartNs,
     msg.durationNs,
-    msg.coefficients
-  );
+    msg.coefficients);
 
   static function planMsg(value:ExecutionPlanSubmission):RecordingPlanMsg {
     var msg = new RecordingPlanMsg();
@@ -149,8 +145,7 @@ class RobotRecordingCodec {
     finiteArray(msg.positionTolerances, "plan position tolerances");
     finiteArray(msg.velocityTolerances, "plan velocity tolerances");
     finiteArray(msg.accelerationTolerances, "plan acceleration tolerances");
-    return new ExecutionPlanSubmission(
-      msg.planId,
+    return new ExecutionPlanSubmission(msg.planId,
       msg.modelRevision,
       msg.calibrationRevision,
       msg.requiredCapabilities,
@@ -167,8 +162,7 @@ class RobotRecordingCodec {
       [for (event in msg.events) readTimedEvent(event)],
       msg.jerkUnchecked,
       null,
-      msg.controlAcceleration
-    );
+      msg.controlAcceleration);
   }
   static function timedEvent(value:ProcessTimedEvent):RecordingTimedEventMsg {
     var msg = new RecordingTimedEventMsg();
@@ -187,16 +181,15 @@ class RobotRecordingCodec {
   }
   static function readTimedEvent(msg:RecordingTimedEventMsg):ProcessTimedEvent return new ProcessTimedEvent(msg.timeNs,
     msg.channel, readProcessValue(msg.value), switch msg.holdPolicy {
-    case 1:
-      Keep;
-    case 2:
-      SafeWhileHeld;
-    case 3:
-      RestoreOnResume;
-    case _:
-      throw "Unsupported recorded process hold policy";
-  }
-  );
+      case 1:
+        Keep;
+      case 2:
+        SafeWhileHeld;
+      case 3:
+        RestoreOnResume;
+      case _:
+        throw "Unsupported recorded process hold policy";
+    });
   static function processValue(value:ProcessEventValue):RecordingProcessValueMsg {
     var msg = new RecordingProcessValueMsg();
     msg.digital = false;
@@ -263,8 +256,7 @@ class RobotRecordingCodec {
     var norm = 0.0;
     for (value in msg.mountRotation) norm += value * value;
     if (Math.abs(norm - 1.0) > 0.000001) throw "Recorded sensor mount rotation is not a unit quaternion";
-    return new SensorFrame(
-      msg.sensorId,
+    return new SensorFrame(msg.sensorId,
       msg.kind,
       msg.frameId,
       msg.sequence,
@@ -276,13 +268,10 @@ class RobotRecordingCodec {
       msg.mountRotation,
       msg.sourceClockId,
       msg.receivedClockId,
-      msg.image == null ? null : new CameraImage(
-        msg.image.width,
-        msg.image.height,
-        msg.image.encoding,
-        msg.image.pixels
-      )
-    );
+      msg.image == null ? null : new CameraImage(msg.image.width,
+      msg.image.height,
+      msg.image.encoding,
+      msg.image.pixels));
   }
 
   public static function snapshot(value:RobotSnapshot):RecordingSnapshotMsg {
@@ -296,12 +285,11 @@ class RobotRecordingCodec {
     msg.positions = value.positions.toArray();
     msg.velocities = value.velocities.toArray();
     msg.efforts = value.efforts.toArray();
-    msg.streamSequences = [for (stream in value.streamSequences) new robotkit.protocol.StreamSequenceMsg(
-      stream.streamId,
+    msg.streamSequences =
+      [for (stream in value.streamSequences) new robotkit.protocol.StreamSequenceMsg(stream.streamId,
       stream.kind,
       stream.sequence,
-      stream.sourceClockId
-    )];
+      stream.sourceClockId)];
     msg.sensors = [for (sensor in value.sensors.toArray()) RobotRecordingCodec.sensor(sensor, value.id)];
     msg.mode = value.mode;
     msg.faultCode = value.faultCode;
@@ -322,8 +310,7 @@ class RobotRecordingCodec {
     finiteArray(msg.positions, "snapshot positions");
     finiteArray(msg.velocities, "snapshot velocities");
     finiteArray(msg.efforts, "snapshot efforts");
-    return new RobotSnapshot(
-      msg.id,
+    return new RobotSnapshot(msg.id,
       msg.sourceSequence,
       msg.sourceTimestampNs,
       msg.positions,
@@ -347,8 +334,7 @@ class RobotRecordingCodec {
       msg.committedUntilNs,
       msg.queueEndTimeNs,
       null,
-      robotkit.protocol.StreamSequenceMsg.values(msg.streamSequences)
-    );
+      robotkit.protocol.StreamSequenceMsg.values(msg.streamSequences));
   }
 
   static function finiteArray(values:Array<Float>, label:String):Void {
@@ -364,12 +350,10 @@ class RobotRecordingCodec {
     msg.fatal = value.fatal;
     return msg;
   }
-  public static function readFault(msg:RecordingFaultMsg):RobotFault return new RobotFault(
-    msg.id,
+  public static function readFault(msg:RecordingFaultMsg):RobotFault return new RobotFault(msg.id,
     msg.code,
     msg.message,
-    msg.fatal
-  );
+    msg.fatal);
 
   public static function world(value:WorldSnapshot):RecordingWorldMsg {
     var msg = new RecordingWorldMsg();
@@ -425,12 +409,10 @@ class RobotRecordingCodec {
     msg.cause = value.cause;
     return msg;
   }
-  public static function readProcessEvent(msg:RecordingProcessEventMsg):FiredProcessEvent return new FiredProcessEvent(
-    msg.planId,
+  public static function readProcessEvent(msg:RecordingProcessEventMsg):FiredProcessEvent return new FiredProcessEvent(msg.planId,
     msg.channel,
     readProcessValue(msg.value),
     msg.scheduledTimeNs,
     msg.appliedOwnerTimeNs,
-    msg.cause
-  );
+    msg.cause);
 }

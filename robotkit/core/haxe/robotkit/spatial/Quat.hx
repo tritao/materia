@@ -35,12 +35,10 @@ class Quat {
   }
 
   /** Hamilton product: applies `other` after this rotation (this * other). */
-  public function multiply(other:Quat):Quat return new Quat(
-    w * other.x + x * other.w + y * other.z - z * other.y,
+  public function multiply(other:Quat):Quat return new Quat(w * other.x + x * other.w + y * other.z - z * other.y,
     w * other.y - x * other.z + y * other.w + z * other.x,
     w * other.z + x * other.y - y * other.x + z * other.w,
-    w * other.w - x * other.x - y * other.y - z * other.z
-  );
+    w * other.w - x * other.x - y * other.y - z * other.z);
 
   public function conjugate():Quat return new Quat(-x, -y, -z, w);
 
@@ -78,12 +76,10 @@ class Quat {
     var sinHalfTheta = Math.sqrt(1.0 - cosHalfTheta * cosHalfTheta);
     var ratioA = Math.sin((1.0 - t) * halfTheta) / sinHalfTheta;
     var ratioB = Math.sin(t * halfTheta) / sinHalfTheta;
-    return new Quat(
-      x * ratioA + target.x * ratioB,
+    return new Quat(x * ratioA + target.x * ratioB,
       y * ratioA + target.y * ratioB,
       z * ratioA + target.z * ratioB,
-      w * ratioA + target.w * ratioB
-    );
+      w * ratioA + target.w * ratioB);
   }
 
   /** Column-major 3x3 rotation matrix (9 values), matching ARCHITECTURE.md storage. */

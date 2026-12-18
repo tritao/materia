@@ -27,26 +27,22 @@ class DualArmGripperTool implements ArmTool {
   public final envelopeWidthMm:Float;
   public final envelopeDepthMm:Float;
 
-  public function new(
-    size:Int = 32,
-    expectedPartWidth:Float = 60,
-    fingerLength:Float = 60,
-    openingTravel:Float = 16,
-    supportStep:Bool = false,
-    ?fingerDepth:Float,
-    ?fingerWidth:Float,
-    ?adapterThicknessMm:Float,
-    ?secondSpec:ParallelGripperSpec
-  ) {
-    spec = new ParallelGripperSpec(
-      size,
+  public function new(size:Int = 32,
+      expectedPartWidth:Float = 60,
+      fingerLength:Float = 60,
+      openingTravel:Float = 16,
+      supportStep:Bool = false,
+      ?fingerDepth:Float,
+      ?fingerWidth:Float,
+      ?adapterThicknessMm:Float,
+      ?secondSpec:ParallelGripperSpec) {
+    spec = new ParallelGripperSpec(size,
       expectedPartWidth,
       fingerLength,
       openingTravel,
       supportStep,
       fingerDepth,
-      fingerWidth
-    );
+      fingerWidth);
     specB = secondSpec == null ? spec : secondSpec;
     this.adapterThicknessMm = adapterThicknessMm == null ? 12.0 : adapterThicknessMm;
     if (!Math.isFinite(this.adapterThicknessMm)
@@ -54,13 +50,9 @@ class DualArmGripperTool implements ArmTool {
     var valve = new SolenoidValve(true, false);
     var inwardReach = 0.0, crossAxisReach = 0.0;
     for (grip in [spec, specB]) {
-      inwardReach = Math.max(
-        inwardReach,
-        Math.max(
-          grip.openJawCentre() + grip.jawWidth / 2,
-          Math.max(grip.bodyWidth / 2, grip.valveSeatX() + valve.bodyWidth / 2)
-        )
-      );
+      inwardReach = Math.max(inwardReach,
+        Math.max(grip.openJawCentre() + grip.jawWidth / 2,
+        Math.max(grip.bodyWidth / 2, grip.valveSeatX() + valve.bodyWidth / 2)));
       crossAxisReach = Math.max(crossAxisReach, grip.supportSideReach());
     }
     // The grippers sit opposite one another on one diameter and turn 90 degrees.
@@ -70,13 +62,9 @@ class DualArmGripperTool implements ArmTool {
     var jawAxisMin = 0.0, jawAxisMax = 0.0;
     for (grip in [spec, specB]) {
       jawAxisMin = Math.min(jawAxisMin, grip.cylinderStartX());
-      jawAxisMax = Math.max(
-        jawAxisMax,
-        Math.max(
-          grip.bodyWidth / 2,
-          Math.max(grip.openJawCentre() + grip.jawWidth / 2, grip.valveSeatX() + valve.bodyWidth / 2)
-        )
-      );
+      jawAxisMax = Math.max(jawAxisMax,
+        Math.max(grip.bodyWidth / 2,
+        Math.max(grip.openJawCentre() + grip.jawWidth / 2, grip.valveSeatX() + valve.bodyWidth / 2)));
     }
     var sideMin = -hoseSideEnvelope;
     var sideMax = Math.max(spec.supportSideReach(), specB.supportSideReach());
@@ -98,10 +86,8 @@ class DualArmGripperTool implements ArmTool {
     var plate = new EndEffectorPlate(flange, adapterThicknessMm, 2 * mountOffsetMm, 4);
     result.addComponent("plate", plate);
     var seatA = plate.connector("toolBolt3").frame;
-    var seatB = AssemblyFrames.compose(
-      plate.connector("toolBolt1").frame,
-      {x: 0, y: 0, z: 0, qx: 0, qy: Math.sin(Math.PI / 4), qz: 0, qw: Math.cos(Math.PI / 4)}
-    );
+    var seatB = AssemblyFrames.compose(plate.connector("toolBolt1").frame,
+      {x: 0, y: 0, z: 0, qx: 0, qy: Math.sin(Math.PI / 4), qz: 0, qw: Math.cos(Math.PI / 4)});
     result.addMemberConnector("plate", "gripperASeat", seatA);
     result.addMemberConnector("plate", "gripperBSeat", seatB);
     result.include("gripperA", new ParallelGripper(spec));
@@ -127,15 +113,13 @@ class DualArmGripperTool implements ArmTool {
     for (name in ["A", "B"]) {
       var valve = name == "A" ? "valveA" : "valveB";
       var gripper = name == "A" ? "gripperA" : "gripperB";
-      for (outlet in ["A", "B"]) GripperAirRouting.add(
-        result,
+      for (outlet in ["A", "B"]) GripperAirRouting.add(result,
         poses,
         gripper,
         valve,
         name == "A" ? spec : specB,
         outlet,
-        'airHose$valve$outlet'
-      );
+        'airHose$valve$outlet');
       result.addCylinder('jaw-cylinder-$name', gripper + "/jaw-left-slide", gripper + "/cylinder", valve);
     }
     result.exposePort("compressedAir", "manifold", "input");

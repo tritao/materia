@@ -20,18 +20,16 @@ class ToolServicePreview {
   static function assert(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function reject(fn:Void -> Void, label:String):Void {
+  static function reject(fn:Void->Void, label:String):Void {
     var caught = false;
     try fn() catch (_:Dynamic) caught = true;
     assert(caught, 'Expected rejection: $label');
   }
   static function posed(part:Part, f:AssemblyFrame):Part {
     var m = AssemblyFrames.toRotationMatrix(f);
-    return new Part(new Location(new Plane(
-      new Vector(f.x, f.y, f.z),
+    return new Part(new Location(new Plane(new Vector(f.x, f.y, f.z),
       new Vector(m[0], m[3], m[6]),
-      new Vector(m[2], m[5], m[8])
-    )).apply(part.shape));
+      new Vector(m[2], m[5], m[8]))).apply(part.shape));
   }
   static function noOverlap(a:Part, b:Part, label:String):Void {
     var common = a.shape.common(b.shape);
@@ -61,18 +59,18 @@ class ToolServicePreview {
           id: o.id,
           name: o.id,
           red: socket ? 0.18 : p.red,
-          green : socket ? 0.4 : p.green,
-          blue : socket ? 0.65 : p.blue,
-          physicalMassKg : 0,
-          physicalMassDeclared : true,
-          vertexCount : p.vertexCount,
-          indexCount : p.indexCount,
-          vertices : p.vertices,
-          normals : p.normals,
-          indices : p.indices,
-          edgeSegments : p.edgeSegments,
-          edgeIds : p.edgeIds,
-          faceRanges : p.faceRanges
+          green: socket ? 0.4 : p.green,
+          blue: socket ? 0.65 : p.blue,
+          physicalMassKg: 0,
+          physicalMassDeclared: true,
+          vertexCount: p.vertexCount,
+          indexCount: p.indexCount,
+          vertices: p.vertices,
+          normals: p.normals,
+          indices: p.indices,
+          edgeSegments: p.edgeSegments,
+          edgeIds: p.edgeIds,
+          faceRanges: p.faceRanges
         });
         model.add(o.id, AssemblyFrames.compose(anchor, state.worldPose(o.id)));
         model.ground(o.id);
@@ -117,17 +115,13 @@ class ToolServicePreview {
     nan[1].peakCurrent = Math.NaN;
     reject(() -> junction.checkLoads(24, 5, nan), "nonfinite load");
     reject(() -> new ToolServiceModule(spec).checkLoads(24, 5, loads), "outlet count");
-    assert(
-      new ToolServiceModule(spec).checkPassThrough(24, 5, loads) == 2.4,
-      "Wrist outlet must carry the combined junction current"
-    );
+    assert(new ToolServiceModule(spec).checkPassThrough(24, 5, loads) == 2.4,
+      "Wrist outlet must carry the combined junction current");
     var restored:ToolServiceModule = cast ToolServiceModule.recipeType().create(junction.values());
-    assert(
-      restored.spec.protocol == spec.protocol
+    assert(restored.spec.protocol == spec.protocol
       && restored.spec.totalCurrent == 5 && restored.spec.branchCurrent == 2 && restored.spec.pins == spec.pins
       && restored.spec.connectorKey == spec.connectorKey && restored.outlets == 2 && !restored.spec.pinoutVerified,
-      "Saved electrical contract changed"
-    );
+      "Saved electrical contract changed");
     for (rating in [
       {voltage: 24.0, current: 5.0, harness: 5.0, ok: true},
       {voltage: 48.0, current: 5.0, harness: 5.0, ok: false},
@@ -136,13 +130,9 @@ class ToolServicePreview {
     ]) {
       var circuit = new MachineAssembly(), wrist = new ToolServiceModule(new ToolServiceSpec(24, rating.harness, 2));
       circuit.group("Tool services");
-      circuit.addComponent(
-        "supply",
-        new machinekit.motion.PowerSupply(
-          new machinekit.power.DcVoltage(rating.voltage),
-          new machinekit.power.DcCurrent(rating.current)
-        )
-      );
+      circuit.addComponent("supply",
+        new machinekit.motion.PowerSupply(new machinekit.power.DcVoltage(rating.voltage),
+        new machinekit.power.DcCurrent(rating.current)));
       circuit.addComponent("wrist", wrist);
       circuit.addComponent("junction", junction);
       circuit.connectPorts("supply", "supply", "power1", "wrist", "powerIn");
@@ -177,10 +167,8 @@ class ToolServicePreview {
     var spec = new ToolServiceSpec(), loads = ToolServiceSpec.pgcPair(), junction = new ToolServiceModule(spec, 2);
     var restored:ToolServiceModule = cast ToolServiceModule.recipeType().create(junction.values());
     var j = junction.geometry(), r = restored.geometry();
-    assert(
-      j.valid() && j.solidCount() == 1 && Math.abs(j.volume() - r.volume()) < 1e-6,
-      "Junction CAD or recipe round trip"
-    );
+    assert(j.valid() && j.solidCount() == 1 && Math.abs(j.volume() - r.volume()) < 1e-6,
+      "Junction CAD or recipe round trip");
     r.close();
     j.exportStep(directory + "/junction.step");
     j.close();
@@ -207,10 +195,9 @@ class ToolServicePreview {
         circuit.connectPorts(id + "-data", "junction", 'signal$channel', id, "signal");
       }
       circuit.validate();
-      for (id in ["gripper-a", "gripper-b"]) for (port in ["power", "signal"]) assert(
-        circuit.upstreamChain(id, port).length >= 5,
-        'Disconnected tool service $id/$port'
-      );
+      for (id in ["gripper-a", "gripper-b"]) for (port in ["power", "signal"]) assert(circuit.upstreamChain(id,
+        port).length >= 5,
+        'Disconnected tool service $id/$port');
       var upstream = circuit.upstreamChain("junction", "powerIn");
       assert(upstream.length >= 3, "Junction power does not trace to arm boundary");
       var model = new AssemblyModel("mm");
@@ -225,11 +212,9 @@ class ToolServicePreview {
         all.push({id: entry.id, part: world});
         mass += entry.component.massProperties().mass;
       }
-      for (i in 0...all.length) for (k in i + 1...all.length) noOverlap(
-        all[i].part,
+      for (i in 0...all.length) for (k in i + 1...all.length) noOverlap(all[i].part,
         all[k].part,
-        all[i].id + " / " + all[k].id
-      );
+        all[i].id + " / " + all[k].id);
       var minGap = 1e30;
       for (id in ["link6", "toolFlange", "joint6", "wristRotor6"]) {
         var component:MachineComponent = null;
@@ -249,10 +234,8 @@ class ToolServicePreview {
       }
       checks.push({cls: Std.string(cls), minHousingGapMm: minGap, serviceMassKg: mass});
       if (cls == Reach1300) {
-        var scene:materia.project.SceneArtifact.SceneArtifactData = AssemblyPreview.scene(
-          arm,
-          "cobot-tool-service-prototype"
-        );
+        var scene:materia.project.SceneArtifact.SceneArtifactData = AssemblyPreview.scene(arm,
+          "cobot-tool-service-prototype");
         var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
         var ss = new AssemblyState(definition);
         var ready = arm.ready();
@@ -264,35 +247,30 @@ class ToolServicePreview {
         sys.io.File.saveBytes(directory + "/wrist-service.mtrg", wristScene(scene));
       }
     }
-    sys.io.File.saveContent(
-      directory + "/report.json",
-      haxe.Json.stringify(
-        {
-          status: "provisional interface and mounting study; not commissioned",
-          supplyVoltageV: 24,
-          sharedDesignCurrentA: 5,
-          branchDesignCurrentA: 2,
-          simultaneousPeakCurrentA: 2.4,
-          protocol: spec
-      .protocol,
-      loads: loads,
-      pinoutVerified: false,
-      connectorEnvelope: "Unselected 8-contact planning interface; no vendor pin assignments",
-      source: "https://en.dh-robotics.com/product/pgc",
-      mountChecks: checks,
-      pending: [
-        "Exact DH cable option, mating connector and verified pinout",
-        "Branch protection, cable sizing, shield/reference and voltage drop",
-        "RS485 topology, termination, bias and configured distinct addresses",
-        "Clamp liner, preload, fasteners and terminal shell strength",
-        "Controller supply and serial master; physical harness across joints and wrist motion limits",
-        "Junction installation on actual dual adapter and gripper-lead rerouting; previous return cable clashes with arm"
-      ]
-    },
+    sys.io.File.saveContent(directory + "/report.json",
+      haxe.Json.stringify({
+        status: "provisional interface and mounting study; not commissioned",
+        supplyVoltageV: 24,
+        sharedDesignCurrentA: 5,
+        branchDesignCurrentA: 2,
+        simultaneousPeakCurrentA: 2.4,
+        protocol: spec.protocol,
+        loads: loads,
+        pinoutVerified: false,
+        connectorEnvelope: "Unselected 8-contact planning interface; no vendor pin assignments",
+        source: "https://en.dh-robotics.com/product/pgc",
+        mountChecks: checks,
+        pending: [
+          "Exact DH cable option, mating connector and verified pinout",
+          "Branch protection, cable sizing, shield/reference and voltage drop",
+          "RS485 topology, termination, bias and configured distinct addresses",
+          "Clamp liner, preload, fasteners and terminal shell strength",
+          "Controller supply and serial master; physical harness across joints and wrist motion limits",
+          "Junction installation on actual dual adapter and gripper-lead rerouting; previous return cable clashes with arm"
+        ]
+      },
       null,
-      "  "
-    )
-    );
+      "  "));
     Sys.println("Tool service: circuit/rejection checks, saved module and four-class local CAD mounting checks passed");
   }
 }

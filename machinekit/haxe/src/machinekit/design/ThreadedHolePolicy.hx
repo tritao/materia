@@ -37,11 +37,9 @@ class ThreadedHolePolicy {
 	 * This is the demand/sizing reference, not measured tightening evidence.
 	 * The table source is Optimas; VDI 2230 is the engagement basis below. */
   public static inline var ASSEMBLY_PRELOAD_REFERENCE = machinekit.standard.FastenerTightening.STEEL_SOURCE;
-  public static function assemblyPreloadN(thread:ThreadSpec):Float return machinekit
-    .standard.FastenerTightening.forThread(
-      thread,
-      machinekit.standard.PropertyClass.Steel88
-    ).preloadN;
+  public static function assemblyPreloadN(thread:ThreadSpec):Float return machinekit.standard.FastenerTightening
+    .forThread(thread,
+    machinekit.standard.PropertyClass.Steel88).preloadN;
   /** VDI 2230 Part 1 theoretical 1.3D for Rm >500 MPa / class 8.8,
 	 * conservatively using that strength band for C45 bright Rm >=580 MPa.
 	 * Bossard, Length of engaged thread, 01-2025, bracketed VDI values:
@@ -93,7 +91,7 @@ class ThreadedHolePolicy {
   }
 
   public static function resolve(spec:ThreadSpec,
-    material:InsertMaterial, ?overrides:HoleLimitOverrides):ResolvedHoleLimits {
+      material:InsertMaterial, ?overrides:HoleLimitOverrides):ResolvedHoleLimits {
     if (material != materia.casting.InsertMaterial.C45Bright && material != materia.casting.InsertMaterial
       .C45Ground) throw "C45 threaded hole policy requires C45 stock; purchased sockets need their own declared policy";
     if (spec == null || !spec.internal || !Math.isFinite(spec.majorDiameter) || !Math.isFinite(spec.pitch)

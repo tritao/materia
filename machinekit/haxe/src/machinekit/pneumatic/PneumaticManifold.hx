@@ -30,35 +30,31 @@ class PneumaticManifold extends MachineComponent {
   static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.pneumatic.manifold",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.pneumatic.manifold",
       [ComponentRecipeSupport.count("outlets", 2)],
       v -> new PneumaticManifold(v.integer("outlets")),
-      true
-    ).procured(_ -> Buy(null, null, null)).requiring(v -> [
-      machinekit.component.Procurement.ProcurementCodec.requirement("outlets", "1", v.integer("outlets")),
-      machinekit.component.Procurement.ProcurementCodec.requirement("tubeOutsideDiameter", "mm", null, null, 6)
-    ]));
+      true).procured(_ -> Buy(null, null, null)).requiring(v -> [
+        machinekit.component.Procurement.ProcurementCodec.requirement("outlets", "1", v.integer("outlets")),
+        machinekit.component.Procurement.ProcurementCodec.requirement("tubeOutsideDiameter", "mm", null, null, 6)
+      ]));
   }
 
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     PneumaticManifold) ? recipeType() : null;
 
-  override public function values():machinekit
-    .component.ComponentValues return new machinekit.component.ComponentValues().setInteger(
-      "outlets",
-      outlets
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+  override public function values():machinekit.component.ComponentValues return new machinekit.component
+    .ComponentValues().setInteger("outlets",
+    outlets).setToken("material",
+    materialSpec());
 
   override public function hasGeometry():Bool return true;
 
   /** A bar with its outlets drilled into the front (`PneumaticBodies.manifold`). The envelope box is also the mass model. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 20, 10, 12 + 8 * outlets) : machinekit.pneumatic.PneumaticBodies.manifold(b, 20, 10, 12 + 8 * outlets, outlets);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 20, 10,
+      12 + 8 * outlets) : machinekit.pneumatic.PneumaticBodies.manifold(b, 20, 10, 12 + 8 * outlets, outlets);
   }
 
   override public function massGeometry():Null<Part> return geometry(Envelope);

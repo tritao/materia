@@ -43,8 +43,7 @@ class PlanCheckOptions {
   /** True to reject a plan the check flags (the compiler throws), false to report it. */
   public var rejects:Bool = false;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function copy():PlanCheckOptions {
     var result = new PlanCheckOptions();
@@ -77,7 +76,7 @@ class PlanCheck {
   /** Process-only spindle rating check. Call for every cutting operation before admitting its plan.
       Ratings must be available mechanical power/torque at the commanded rpm, not input kVA. */
   public static function spindle(operation:String,
-    powerW:Float, torqueNm:Float, availableW:Float, availableNm:Float):Void {
+      powerW:Float, torqueNm:Float, availableW:Float, availableNm:Float):Void {
     for (v in [powerW, torqueNm,
       availableW, availableNm]) if (!Math.isFinite(v) || v < 0) throw operation + ": invalid spindle rating/load";
     if (powerW > availableW || torqueNm
@@ -154,18 +153,15 @@ class PlanCheck {
 
   /** Direct moves and live servo chunks use the same drive and accuracy checks as programs. */
   public function checkTrajectory(trajectory:Trajectory,
-    ?opIndex:Int = -1, ?feed:Float = 0.0):PlanCheckResult return checkSegments(
-      new ArrayStreamSegments(trajectory.segments()),
-      opIndex,
-      feed
-    );
+      ?opIndex:Int = -1,
+      ?feed:Float = 0.0):PlanCheckResult return checkSegments(new ArrayStreamSegments(trajectory.segments()),
+    opIndex,
+    feed);
 
-  public function checkSegments(
-    segments:StreamSegments,
-    ?opIndex:Int = -1,
-    ?feed:Float = 0.0,
-    ?events:Array<motionkit.event.TimedEvent>
-  ):PlanCheckResult {
+  public function checkSegments(segments:StreamSegments,
+      ?opIndex:Int = -1,
+      ?feed:Float = 0.0,
+      ?events:Array<motionkit.event.TimedEvent>):PlanCheckResult {
     if (segments.jointCount() != jointIds.length) throw "Plan check joint count mismatch";
     var ordered = events == null ? [] : events.copy();
     // Stable order is essential for atomic begin/term/engage groups at one timestamp.
@@ -238,7 +234,7 @@ class PlanCheck {
         // remains the additive part; this does not turn a programmable relation into a model coupling.
         var gearV:Map<Int, Float> = new Map(), gearA:Map<Int, Float> = new Map();
         var masterCache:Map<Int, {velocity:Float, acceleration:Float}> = new Map();
-        function masterMotion(joint:Int): {velocity: Float, acceleration: Float} {
+        function masterMotion(joint:Int):{velocity:Float, acceleration:Float} {
           var cached = masterCache.get(joint);
           if (cached != null) return cached;
           var v = 0.0, a = 0.0;
@@ -302,19 +298,15 @@ class PlanCheck {
             var limit = model.coupledLimits(load.axis, options.steady).requireVelocity();
             if (Math.abs(velocity) > limit * (1 + 1e-6)) {
               var previous = gearSpeedWorst.get(load.axis);
-              if (previous == null || Math.abs(velocity) > previous.value) gearSpeedWorst.set(
+              if (previous == null || Math.abs(velocity) > previous.value) gearSpeedWorst.set(load.axis,
+                new PlanDiagnostic(PlanDiagnosticKind.GearSpeed,
+                opIndex,
                 load.axis,
-                new PlanDiagnostic(
-                  PlanDiagnosticKind.GearSpeed,
-                  opIndex,
-                  load.axis,
-                  load.axis,
-                  begin + tau,
-                  Math.abs(velocity),
-                  limit,
-                  1
-                )
-              );
+                load.axis,
+                begin + tau,
+                Math.abs(velocity),
+                limit,
+                1));
             }
           }
           velocities[axis] = velocity;
@@ -349,12 +341,10 @@ class PlanCheck {
           }
           if (slotOver[slot]) over[slot]++;
         }
-        var forces = [for (axis in 0...loads.length) loads[axis].force(
-          velocities[axis],
+        var forces = [for (axis in 0...loads.length) loads[axis].force(velocities[axis],
           accelerations[axis],
           loads[axis].friction + resistingEffort(loads[axis].axis) + (cutting
-          && loads[axis].sliding ? options.cuttingForce : 0.0)
-        )];
+          && loads[axis].sliding ? options.cuttingForce : 0.0))];
         var elastic = loads.length > 0 && loads[0].elastic != null ? loads[0].elastic.deflections(forces) : [];
         for (axis in 0...loads.length) {
           var load = loads[axis];
@@ -402,31 +392,28 @@ class PlanCheck {
       }
       if (over[slot] > 0) {
         var servo = Std.isOfType(actuator.drive, ServoDrive);
-        diagnostics.push(new PlanDiagnostic(
-          servo ? PlanDiagnosticKind.ServoPeakTorque : PlanDiagnosticKind.StepperStall,
+        diagnostics.push(new PlanDiagnostic(servo
+          ? PlanDiagnosticKind.ServoPeakTorque : PlanDiagnosticKind.StepperStall,
           opIndex,
           actuator.id,
           slotAxes[slot],
           worstTime[slot],
           worstTorque[slot],
           worstAvailable[slot],
-          over[slot]
-        ));
+          over[slot]));
       }
       if (Std.isOfType(actuator.drive, ServoDrive) && duration > 0.0) {
         var drive:ServoDrive = cast actuator.drive;
         var rms = Math.sqrt(squares[slot] / duration);
         var rated = options.margin * drive.ratedTorque;
-        if (rms > rated * (1.0 + 1e-6)) diagnostics.push(new PlanDiagnostic(
-          PlanDiagnosticKind.ServoRatedTorque,
+        if (rms > rated * (1.0 + 1e-6)) diagnostics.push(new PlanDiagnostic(PlanDiagnosticKind.ServoRatedTorque,
           opIndex,
           actuator.id,
           slotAxes[slot],
           0.0,
           rms,
           rated,
-          1
-        ));
+          1));
       }
     }
     for (axis in 0...loads.length) {
@@ -435,13 +422,11 @@ class PlanCheck {
         var first = load.motors[0];
         var drive:StepperDrive = cast first.actuator.drive;
         var steps = Math.abs(lostCumulative[axis] * first.ratio) / (2.0 * Math.PI / drive.fullStepsPerRevolution);
-        slips.push(new PlanSlip(
-          load.axis,
+        slips.push(new PlanSlip(load.axis,
           [for (motor in load.motors) motor.actuator.id],
           lostTimes[axis],
           lostValues[axis],
-          steps
-        ));
+          steps));
       }
       if (load.stiffness > 0.0) {
         // A reversal at the start of this plan, against how the axis last moved, or inside it, loses the nut's backlash.
@@ -452,16 +437,14 @@ class PlanCheck {
           overallDeviation = deviation;
           overallAxis = load.axis;
         }
-        if (deviation > options.tolerance) diagnostics.push(new PlanDiagnostic(
-          PlanDiagnosticKind.Accuracy,
+        if (deviation > options.tolerance) diagnostics.push(new PlanDiagnostic(PlanDiagnosticKind.Accuracy,
           opIndex,
           load.axis,
           load.axis,
           worstDeviationTime[axis],
           deviation,
           options.tolerance,
-          1
-        ));
+          1));
       } else if (load.backlash > 0.0) {
         var startsReversed = lastDirection[axis] != 0.0
           && firstDirection[axis] != 0.0 && lastDirection[axis] != firstDirection[axis];
@@ -470,16 +453,14 @@ class PlanCheck {
           overallDeviation = deviation;
           overallAxis = load.axis;
         }
-        if (deviation > options.tolerance) diagnostics.push(new PlanDiagnostic(
-          PlanDiagnosticKind.Accuracy,
+        if (deviation > options.tolerance) diagnostics.push(new PlanDiagnostic(PlanDiagnosticKind.Accuracy,
           opIndex,
           load.axis,
           load.axis,
           0.0,
           deviation,
           options.tolerance,
-          1
-        ));
+          1));
       }
       if (lastSeen[axis] != 0.0) lastDirection[axis] = lastSeen[axis];
     }
@@ -488,15 +469,11 @@ class PlanCheck {
       var labels:Array<String> = [];
       for (load in loads) {
         if (diagnostic.kind == PlanDiagnosticKind.Accuracy) {
-          if (load.axis == diagnostic.axis) for (label in robotkit.model.EngineeringAssumptions.labels(
-            load.assumptions,
-            PlanDiagnostic.quantities(diagnostic.kind)
-          )) if (labels.indexOf(label) < 0) labels.push(label);
+          if (load.axis == diagnostic.axis) for (label in robotkit.model.EngineeringAssumptions.labels(load.assumptions,
+            PlanDiagnostic.quantities(diagnostic.kind))) if (labels.indexOf(label) < 0) labels.push(label);
         } else for (motor in load.motors) if (motor.actuator.id
-          == diagnostic.subject) for (label in robotkit.model.EngineeringAssumptions.labels(
-            motor.assumptions,
-            PlanDiagnostic.quantities(diagnostic.kind)
-          )) if (labels.indexOf(label) < 0) labels.push(label);
+          == diagnostic.subject) for (label in robotkit.model.EngineeringAssumptions.labels(motor.assumptions,
+          PlanDiagnostic.quantities(diagnostic.kind))) if (labels.indexOf(label) < 0) labels.push(label);
       }
       labels.sort(Reflect.compare);
       diagnostic.assumed = labels;

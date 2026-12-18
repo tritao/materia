@@ -53,10 +53,8 @@ class AssemblyState {
     components = model.components;
     joints = model.joints;
     for (joint in this.definition.joints) if (joint.role == AssemblyJointRole.Tree
-      && AssemblyDefinitionCodec.hasCoordinate(joint.type)) coordinates.set(
-        joint.id,
-        joint.defaultValue
-      );
+      && AssemblyDefinitionCodec.hasCoordinate(joint.type)) coordinates.set(joint.id,
+      joint.defaultValue);
     kinematics = model.kinematics;
     kinematicState = new KinematicState(kinematics.model);
     snapshot = new KinematicSnapshot(kinematics.model);
@@ -69,11 +67,9 @@ class AssemblyState {
 
   /** Shares immutable topology and compiled kinematics; owns all mutable configuration and evaluated poses. */
   public static function fromModel(model:CompiledAssembly,
-    ?state:AssemblyStateRecord):AssemblyState return new AssemblyState(
-      model.definition,
-      state,
-      model
-    );
+      ?state:AssemblyStateRecord):AssemblyState return new AssemblyState(model.definition,
+    state,
+    model);
 
   static function copyFrame(pose:AssemblyFrame):AssemblyFrame return {
     x: pose.x,
@@ -150,8 +146,8 @@ class AssemblyState {
   }
 
   public function setRootPose(id:String, pose:AssemblyFrame):Void {
-    if (!AssemblyDefinitionCodec
-      .rootOccurrences(definition).exists(id)) throw 'Occurrence "$id" is not a kinematic root';
+    if (!AssemblyDefinitionCodec.rootOccurrences(definition).exists(id))
+      throw 'Occurrence "$id" is not a kinematic root';
     AssemblyCodec.validateFrame(pose);
     rootPoses.set(id, copyFrame(pose));
     dirty = true;
@@ -170,11 +166,11 @@ class AssemblyState {
   }
 
   /** The compiled model and a copy of this configuration in its terms, for kinematics solvers. */
-  @:allow(cadkit.modeling.AssemblyLoopSolver) @:allow(cadkit
-    .modeling.AssemblyDrag) @:allow(SceneTreeHoverTests) function kinematicModel():AssemblyKinematics return kinematics;
+  @:allow(cadkit.modeling.AssemblyLoopSolver) @:allow(cadkit.modeling
+    .AssemblyDrag) @:allow(SceneTreeHoverTests) function kinematicModel():AssemblyKinematics return kinematics;
 
-  @:allow(cadkit
-    .modeling.AssemblyLoopSolver) @:allow(cadkit.modeling.AssemblyDrag) @:allow(SceneTreeHoverTests) function kinematicSeed():KinematicState {
+  @:allow(cadkit.modeling.AssemblyLoopSolver) @:allow(cadkit.modeling
+    .AssemblyDrag) @:allow(SceneTreeHoverTests) function kinematicSeed():KinematicState {
     syncKinematicState();
     return kinematicState.copy();
   }
@@ -185,10 +181,8 @@ class AssemblyState {
       var value = coordinates.get(model.dofId(dof));
       kinematicState.q[dof] = value == null ? model.jointDefault[model.dofJoint[dof]] : value;
     }
-    for (id in rootPoses.keys()) kinematicState.setRootPose(
-      kinematics.body(id),
-      AssemblyKinematics.fromFrame(rootPoses.get(id))
-    );
+    for (id in rootPoses.keys()) kinematicState.setRootPose(kinematics.body(id),
+      AssemblyKinematics.fromFrame(rootPoses.get(id)));
   }
 
   public function worldPose(id:String):AssemblyFrame {
@@ -207,10 +201,8 @@ class AssemblyState {
     if (occurrence == null) throw 'Missing assembly occurrence "$id"';
     var component = components.get(occurrence.definition);
     if (component == null) throw 'Missing assembly component "${occurrence.definition}"';
-    for (connector in component.connectors) if (connector.name == name) return AssemblyFrames.compose(
-      worldPose(id),
-      connector.frame
-    );
+    for (connector in component.connectors) if (connector.name == name) return AssemblyFrames.compose(worldPose(id),
+      connector.frame);
     throw 'Missing assembly connector "$id/$name"';
   }
 
@@ -264,11 +256,9 @@ class AssemblyState {
 		`dependentJoints()`.
 	*/
   public function solveClosures(?dependentJointIds:Array<String>,
-    ?options:AssemblyLoopSolveOptions):AssemblyLoopSolveResult return AssemblyLoopSolver.solve(
-      this,
-      dependentJointIds == null ? dependentJoints() : dependentJointIds,
-      options
-    );
+      ?options:AssemblyLoopSolveOptions):AssemblyLoopSolveResult return AssemblyLoopSolver.solve(this,
+    dependentJointIds == null ? dependentJoints() : dependentJointIds,
+    options);
 
   /**
 		The coordinates closures depend on: every movable tree joint on the tree path between a closure's two

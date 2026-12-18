@@ -33,8 +33,8 @@ class ConfigReadback {
   }
 
   /** The differences, each a sentence: a section or key the machine does not have, a value that differs, a warning Klipper gave. */
-  public static function compare(expected:Map<String,
-    Map<String, String>>, settings:Dynamic, warnings:Array<Dynamic>):Array<String> {
+  public static function compare(expected:Map<String, Map<String, String>>, settings:Dynamic,
+      warnings:Array<Dynamic>):Array<String> {
     var problems:Array<String> = [];
     if (settings == null) return ["Klipper reports no running configuration"];
     var sections = [for (name in expected.keys()) name];

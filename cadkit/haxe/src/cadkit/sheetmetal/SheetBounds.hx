@@ -10,8 +10,7 @@ class SheetBounds {
   public var maxX(default, null):Float = Math.NEGATIVE_INFINITY;
   public var maxY(default, null):Float = Math.NEGATIVE_INFINITY;
   public var maxZ(default, null):Float = Math.NEGATIVE_INFINITY;
-  public function new() {
-  }
+  public function new() {}
   public function include(point:Vector):Void {
     minX = Math.min(minX, point.x);
     minY = Math.min(minY, point.y);

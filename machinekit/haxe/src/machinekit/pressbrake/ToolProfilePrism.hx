@@ -44,10 +44,9 @@ class ToolProfilePrism {
     try {
       for (i in 0...points.length) {
         var next = points[(i + 1) % points.length];
-        edges.push(Curve.named(
-          Curve.line(plane.toWorld(new Vector(points[i].y, points[i].z)), plane.toWorld(new Vector(next.y, next.z))),
-          'tool-section.edge.$i'
-        ));
+        edges.push(Curve.named(Curve.line(plane.toWorld(new Vector(points[i].y, points[i].z)),
+          plane.toWorld(new Vector(next.y, next.z))),
+          'tool-section.edge.$i'));
       }
       wire = Curve.wire(edges);
       sketch = Sketch.named(Sketch.face(wire, [], plane), "tool-section");

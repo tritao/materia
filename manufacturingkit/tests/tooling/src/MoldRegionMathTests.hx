@@ -9,10 +9,8 @@ class MoldRegionMathTests {
     assertions++;
     if (!value) throw message;
   }
-  static function near(actual:Float, expected:Float, message:String):Void check(
-    Math.abs(actual - expected) < 1e-7,
-    message + ": " + actual + " vs " + expected
-  );
+  static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 1e-7,
+    message + ": " + actual + " vs " + expected);
   public static function main():Void run();
   public static function run():Void {
     var a = R.box({x: 0, y: 0, z: 0, width: 20, depth: 30, height: 40});
@@ -37,19 +35,19 @@ class MoldRegionMathTests {
     });
     near(R.volume(rectangle, "rectangular-prism"), 24000, "exact rectangular profiles retain the algebraic path");
     var triangle = CastingRegion.Placed({
-      solid: CastingGeometrySolid.Prism(
-        materia.casting.CastingProfiles.polygon([{x: 0, y: 0}, {x: 20, y: 0}, {x: 0, y: 20}]),
-        40
-      ),
+      solid: CastingGeometrySolid.Prism(materia.casting.CastingProfiles.polygon([
+        {x: 0, y: 0},
+        {x: 20, y: 0},
+        {x: 0, y: 20}
+      ]),
+        40),
       pose: F.identity()
     });
     check(R.boxes(triangle) == null, "a triangular cavity is never replaced by its bounds");
     var failure = "";
     try R.volume(triangle, "triangle-feature") catch (error:Dynamic) failure = Std.string(error);
-    check(
-      failure.indexOf("Exact tooling geometry kernel required: triangle-feature") >= 0,
-      "missing native geometry identifies the affected feature"
-    );
+    check(failure.indexOf("Exact tooling geometry kernel required: triangle-feature") >= 0,
+      "missing native geometry identifies the affected feature");
     var volume:materia.tooling.casting.CastingMoldPlan.MoldVolume = {
       id: "profile-stock",
       material: FormerStock,
@@ -65,17 +63,13 @@ class MoldRegionMathTests {
         subtract: [R.box({x: 7.5, y: 7.5, z: 0, width: 5, depth: 5, height: 10})]
       }]
     };
-    near(
-      R.volume(R.tooling(volume), volume.id),
+    near(R.volume(R.tooling(volume), volume.id),
       3750,
-      "the shared tooling expression retains exact sealing-profile exclusions"
-    );
+      "the shared tooling expression retains exact sealing-profile exclusions");
     volume.regions.push(R.box({x: 7.5, y: 7.5, z: 0, width: 5, depth: 5, height: 10}));
-    near(
-      R.volume(R.tooling(volume), volume.id),
+    near(R.volume(R.tooling(volume), volume.id),
       4000,
-      "profile and independent solid terms form a union without double counting"
-    );
+      "profile and independent solid terms form a union without double counting");
     Sys.println("MoldRegionMathTests: " + assertions + " assertions passed");
   }
 }

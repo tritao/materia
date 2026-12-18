@@ -34,10 +34,8 @@ class SimplePathTiming implements PathTimingBackend {
     var speeds:Array<Float> = [for (_ in 0...(spanCount + 1)) LARGE_LIMIT];
     speeds[0] = limits.startPathSpeed;
     speeds[spanCount] = limits.endPathSpeed;
-    for (boundary in 1...spanCount) speeds[boundary] = Math.min(
-      spans[boundary - 1].speedLimit,
-      spans[boundary].speedLimit
-    );
+    for (boundary in 1...spanCount) speeds[boundary] = Math.min(spans[boundary - 1].speedLimit,
+      spans[boundary].speedLimit);
 
     for (index in 0...spanCount) {
       var reachable = spans[index].reachableSpeed(speeds[index]);
@@ -104,12 +102,10 @@ class SimplePathTiming implements PathTimingBackend {
     }, bindings);
   }
 
-  static function buildSpan(
-    path:JointPathSamples,
-    limits:PathTimingLimits,
-    index:Int,
-    bindings:Array<BindingConstraint>
-  ):SimpleTimingSpan {
+  static function buildSpan(path:JointPathSamples,
+      limits:PathTimingLimits,
+      index:Int,
+      bindings:Array<BindingConstraint>):SimpleTimingSpan {
     var speedLimit = limits.speedCaps.length == 0
       || limits.speedCaps[index] == 0.0 ? LARGE_LIMIT : limits.speedCaps[index];
     var bindingJoint = -1;
@@ -118,10 +114,8 @@ class SimplePathTiming implements PathTimingBackend {
     var qDoublePrime:Array<Float> = [];
     for (joint in 0...path.jointCount) {
       var first = Math.max(Math.abs(path.qPrime[index][joint]), Math.abs(path.qPrime[index + 1][joint]));
-      var second = Math.max(
-        Math.abs(path.qDoublePrime[index][joint]),
-        Math.abs(path.qDoublePrimeBefore[index + 1][joint])
-      );
+      var second = Math.max(Math.abs(path.qDoublePrime[index][joint]),
+        Math.abs(path.qDoublePrimeBefore[index + 1][joint]));
       qPrime.push(first);
       qDoublePrime.push(second);
       if (first > EPSILON) {
@@ -144,15 +138,13 @@ class SimplePathTiming implements PathTimingBackend {
     if (!Math.isFinite(speedLimit)
       || speedLimit >= LARGE_LIMIT) throw 'Path timing span $index needs motion derivatives or an authored speed cap';
     bindings.push(new BindingConstraint(index, bindingJoint, bindingKind, speedLimit));
-    return new SimpleTimingSpan(
-      index,
+    return new SimpleTimingSpan(index,
       path.s[index],
       path.s[index + 1],
       speedLimit,
       qPrime,
       qDoublePrime,
-      limits.maxAcceleration
-    );
+      limits.maxAcceleration);
   }
 
   static function distanceAtTime(profiles:Array<SimpleTimingProfile>, time:Float, totalDuration:Float):Float {
@@ -175,15 +167,13 @@ private class SimpleTimingSpan {
   public final qDoublePrime:Array<Float>;
   public final maxAcceleration:Array<Float>;
 
-  public function new(
-    index:Int,
-    startS:Float,
-    endS:Float,
-    speedLimit:Float,
-    qPrime:Array<Float>,
-    qDoublePrime:Array<Float>,
-    maxAcceleration:Array<Float>
-  ) {
+  public function new(index:Int,
+      startS:Float,
+      endS:Float,
+      speedLimit:Float,
+      qPrime:Array<Float>,
+      qDoublePrime:Array<Float>,
+      maxAcceleration:Array<Float>) {
     this.index = index;
     this.startS = startS;
     this.endS = endS;
@@ -263,11 +253,10 @@ private class SimpleTimingProfile {
     var decelFromLimit = (span.speedLimit * span.speedLimit - endSpeed * endSpeed) / (2.0 * acceleration);
     var chosenPeak = span.speedLimit;
     if (accelToLimit + decelFromLimit > span.length)
-    // Reachability leaves the faster end speed attainable; this keeps rounding from losing it.
-    chosenPeak = Math.max(
-      Math.max(startSpeed, endSpeed),
-      Math.sqrt(Math.max(0.0, (2.0 * acceleration * span.length + startSpeed * startSpeed + endSpeed * endSpeed) * 0.5))
-    );
+      // Reachability leaves the faster end speed attainable; this keeps rounding from losing it.
+      chosenPeak = Math.max(Math.max(startSpeed, endSpeed),
+        Math.sqrt(Math.max(0.0,
+        (2.0 * acceleration * span.length + startSpeed * startSpeed + endSpeed * endSpeed) * 0.5)));
     peakSpeed = chosenPeak;
     accelerationTime = Math.max(0.0, (peakSpeed - startSpeed) / acceleration);
     decelerationTime = Math.max(0.0, (peakSpeed - endSpeed) / acceleration);
@@ -298,9 +287,7 @@ private class SimpleTimingProfile {
     if (distance
       < accelerationDistance + cruiseDistance) return accelerationTime + (distance - accelerationDistance) / peakSpeed;
     var intoDeceleration = distance - accelerationDistance - cruiseDistance;
-    return accelerationTime + cruiseTime + (peakSpeed - Math.sqrt(Math.max(
-      0.0,
-      peakSpeed * peakSpeed - 2.0 * acceleration * intoDeceleration
-    ))) / acceleration;
+    return accelerationTime + cruiseTime + (peakSpeed - Math.sqrt(Math.max(0.0,
+      peakSpeed * peakSpeed - 2.0 * acceleration * intoDeceleration))) / acceleration;
   }
 }

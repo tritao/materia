@@ -72,6 +72,6 @@ class ObservationBuilder {
     }
   }
 
-  static function scaled(out:Array<Float>, values:Array<Float>, scale:Array<Float
-    >):Void for (i in 0...values.length) out.push(values[i] * (scale.length == 1 ? scale[0] : scale[i]));
+  static function scaled(out:Array<Float>, values:Array<Float>, scale:Array<Float>):Void for (i in 0...values.length)
+    out.push(values[i] * (scale.length == 1 ? scale[0] : scale[i]));
 }

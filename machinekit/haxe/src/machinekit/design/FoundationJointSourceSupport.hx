@@ -13,22 +13,20 @@ import materia.assembly.AssemblyFrames as F;
 
 /** Copy source components, never infer hole patterns or support dimensions. */
 class FoundationJointSourceSupport {
-  public static function capture(
-    instances:Array<FoundationJointOccurrence>,
-    members:Map<String, MachineComponent>,
-    state:AssemblyState,
-    worldToFoundation:AssemblyFrame
-  ):FoundationJointSources {
+  public static function capture(instances:Array<FoundationJointOccurrence>,
+      members:Map<String, MachineComponent>,
+      state:AssemblyState,
+      worldToFoundation:AssemblyFrame):FoundationJointSources {
     var result = FoundationJointSourceCodec.empty(), seen:Map<String, Bool> = [];
     function pose(member:String):AssemblyFrame return F.compose(worldToFoundation, state.worldPose(member));
     function body(member:String):Void {
       if (seen.exists(member)) return;
       var part = members.get(member);
       if (!Std.isOfType(part, MineralCasting)) throw "Foundation joint body is not a source casting: " + member;
-      var casting:MineralCasting = cast part, slash = member.lastIndexOf("/"), prefix = slash < 0 ? "" : member.substr(
-        0,
-        slash + 1
-      );
+      var casting:MineralCasting = cast part,
+        slash = member.lastIndexOf("/"),
+        prefix = slash < 0 ? "" : member.substr(0,
+          slash + 1);
       var owners:Array<String> = [];
       for (feature in casting.castingFeatures()) if (feature.kind
         == materia.casting.CastingFeature.CastingFeatureKind.InsertRecess

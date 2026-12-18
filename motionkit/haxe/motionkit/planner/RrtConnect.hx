@@ -49,18 +49,15 @@ class RrtConnect implements MotionPlanner {
     start = start.copy();
     goal = goal.copy();
     for (q in [start, goal]) for (k in 0...n) if (!(q[k] >= lower[k] && q[k] <= upper[k])) {
-      var tolerance = 1e-12 * Math.max(
-        1.0,
-        Math.max(Math.isFinite(lower[k]) ? Math.abs(lower[k]) : 0.0, Math.isFinite(upper[k]) ? Math.abs(upper[k]) : 0.0)
-      );
+      var tolerance = 1e-12 * Math.max(1.0,
+        Math.max(Math.isFinite(lower[k]) ? Math.abs(lower[k]) : 0.0,
+        Math.isFinite(upper[k]) ? Math.abs(upper[k]) : 0.0));
       if (Math.isFinite(q[k]) && q[k] < lower[k] && lower[k] - q[k] <= tolerance) q[k] = lower[k];
       else if (Math.isFinite(q[k]) && q[k] > upper[k] && q[k] - upper[k] <= tolerance) q[k] = upper[k];
-      else return failed(
-        '${q == start ? "start" : "goal"} outside the joint bounds: joint $k (${q[k]}), ${lower[k]}..${upper[k]}',
+      else return failed('${q == start ? "start" : "goal"} outside the joint bounds: joint $k (${q[k]}), ${lower[k]}..${upper[k]}',
         0,
         0,
-        began
-      );
+        began);
     }
     var startProblem = timed(() -> space.invalid(start));
     if (startProblem != null) return failed('start in collision: $startProblem', 0, 0, began);
@@ -140,7 +137,7 @@ class RrtConnect implements MotionPlanner {
     return flags;
   }
 
-  function timed(check:Void -> Null<String>):Null<String> {
+  function timed(check:Void->Null<String>):Null<String> {
     var began = Sys.time();
     var result = check();
     checkSeconds += Sys.time() - began;
@@ -215,25 +212,21 @@ class RrtConnect implements MotionPlanner {
     return reduced;
   }
 
-  function done(path:Array<Array<Float>>, iterations:Int, nodes:Int, began:Float):MotionPlan return new MotionPlan(
-    path,
+  function done(path:Array<Array<Float>>, iterations:Int, nodes:Int, began:Float):MotionPlan return new MotionPlan(path,
     "",
     iterations,
     nodes,
     edgeChecks,
     checkSeconds,
-    Sys.time() - began
-  );
+    Sys.time() - began);
 
-  function failed(why:String, iterations:Int, nodes:Int, began:Float):MotionPlan return new MotionPlan(
-    null,
+  function failed(why:String, iterations:Int, nodes:Int, began:Float):MotionPlan return new MotionPlan(null,
     why,
     iterations,
     nodes,
     edgeChecks,
     checkSeconds,
-    Sys.time() - began
-  );
+    Sys.time() - began);
 }
 
 /** A seeded generator (xorshift32), so plans repeat exactly. */

@@ -29,11 +29,9 @@ class FairinoDualToolAdapter extends MachineComponent {
   public function new(variant:String = "Standard") {
     if (variant != "Standard" && variant != "Expert") throw "Unknown Fairino adapter variant";
     var expert = variant == "Expert";
-    super(
-      expert ? "ICACX1500GSCEXP" : "ICACX1500GSCSTA",
+    super(expert ? "ICACX1500GSCEXP" : "ICACX1500GSCSTA",
       'Fairino 2-to-1 end-effector adapter $variant (purchased complete; provisional CAD)',
-      "rubber"
-    );
+      "rubber");
     addFacet(new machinekit.component.ProcurementIntent(Buy("Fairino", designation, null)));
     this.variant = variant;
     externalPower = expert;
@@ -42,16 +40,12 @@ class FairinoDualToolAdapter extends MachineComponent {
     sourceUrl = "https://www.welectron.com/Fairino-End-Effector-2-to-1-Adapter-" + variant;
     // Frame origin is estimated splitter centre, NOT a mounting hole or vendor datum.
     addConnector("layout", Mount, AssemblyFrames.identity());
-    addConnector(
-      "robot",
+    addConnector("robot",
       Mount,
-      AssemblyFrames.alongY(0, expert ? -110 : -24, expert ? 34 : 10, 0, expert ? 0 : -1, expert ? 1 : 0)
-    );
-    for (i in 1...3) addConnector(
-      'tool$i',
+      AssemblyFrames.alongY(0, expert ? -110 : -24, expert ? 34 : 10, 0, expert ? 0 : -1, expert ? 1 : 0));
+    for (i in 1...3) addConnector('tool$i',
       Mount,
-      AssemblyFrames.alongY(i == 1 ? -12 : 12, expert ? 140 : 26, 10, 0, 1, 0)
-    );
+      AssemblyFrames.alongY(i == 1 ? -12 : 12, expert ? 140 : 26, 10, 0, 1, 0));
     if (expert) addConnector("externalPower", Mount, AssemblyFrames.alongY(24, 180, 10, 0, 1, 0));
     // Unqualified keys deliberately cannot silently mate with an OEM-qualified port.
     addPort({
@@ -84,26 +78,22 @@ class FairinoDualToolAdapter extends MachineComponent {
   }
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.robotics.fairino-dual-tool-adapter",
+    return recipe.get(() -> new ComponentType("machinekit.robotics.fairino-dual-tool-adapter",
       [ComponentRecipeSupport.choice("variant", ["Standard", "Expert"], "Standard")],
       v -> new FairinoDualToolAdapter(v.token("variant")),
       true,
       false,
       null,
-      false
-    ));
+      false));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setToken("variant", variant);
   override public function hasGeometry():Bool return true;
   static function tube(r:Float,
-    x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float, length:Float):Part return Part.cylinderAlong(
-      r,
-      new Vector(x, y, z),
-      new Vector(dx, dy, dz),
-      length
-    );
+      x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float, length:Float):Part return Part.cylinderAlong(r,
+    new Vector(x, y, z),
+    new Vector(dx, dy, dz),
+    length);
   override public function geometry(detail:ComponentDetail = Preview):Part {
     // Every number below is a planning estimate; no connector pins/threads/key are invented.
     var pieces:Array<Part> = [], bores:Array<Part> = [];

@@ -15,9 +15,9 @@ class DoubleArcTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) <= tolerance, '$message: $a versus $b (tol $tolerance)');
-  static function rejects(f:Void -> Void, fragment:String):Void {
+  static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(Math.isFinite(a)
+    && Math.abs(a - b) <= tolerance, '$message: $a versus $b (tol $tolerance)');
+  static function rejects(f:Void->Void, fragment:String):Void {
     var error = "";
     try f() catch (e:Dynamic) error = Std.string(e);
     check(error.indexOf(fragment) >= 0, 'expected "$fragment", got "$error"');
@@ -26,9 +26,10 @@ class DoubleArcTests {
     var cross = (a.x * b.y - a.y * b.x) / (a.radius() * b.radius()), dot = a.x * b.x + a.y * b.y;
     check(Math.abs(cross) < tolerance && dot != 0, '$message: cross $cross, dot $dot');
   }
-  static function same(a:Point2, b:Point2, tolerance:Float, message:String):Void near(a.distance(b), 0, tolerance, message);
+  static function same(a:Point2, b:Point2, tolerance:Float, message:String):Void near(a.distance(b), 0, tolerance,
+    message);
 
-  public static function liuSet(m:Float, ?edit:Array<Float> -> Void):DoubleCircularArc {
+  public static function liuSet(m:Float, ?edit:Array<Float>->Void):DoubleCircularArc {
     var p = DoubleCircularArc.LIU.copy();
     for (i in 0...p.length) p[i] *= m / 0.5;
     if (edit != null) edit(p);
@@ -54,7 +55,8 @@ class DoubleArcTests {
     near(hyp(f.bx - f.o1x, f.by - f.o1y), f.r1, 1e-12, '$label B on arc 1');
     near(hyp(f.cx - f.o2x, f.cy - f.o2y), f.r2, 1e-12, '$label C on arc 2');
     var tx = Math.sin(f.delta), ty = -Math.cos(f.delta);
-    near((f.cx - f.bx) * tx + (f.cy - f.by) * ty, hyp(f.cx - f.bx, f.cy - f.by), 1e-12, '$label B to C runs along the tangent');
+    near((f.cx - f.bx) * tx + (f.cy - f.by) * ty, hyp(f.cx - f.bx, f.cy - f.by), 1e-12,
+      '$label B to C runs along the tangent');
     near((f.bx - f.o1x) * tx + (f.by - f.o1y) * ty, 0, 1e-12, '$label tangent perpendicular to O1B');
     near((f.cx - f.o2x) * tx + (f.cy - f.o2y) * ty, 0, 1e-12, '$label tangent perpendicular to O2C');
     // Slope continuity (dx/dy) either side of B and C, computed from the circles themselves.
@@ -77,7 +79,8 @@ class DoubleArcTests {
       var y = -f.hf + (f.ha + f.hf) * i / 20;
       near(f.heightAtLength(f.lengthAt(y)), y, 1e-12, '$label length round trip');
     }
-    near(f.lengthAt(f.ha), f.r2 * (f.beta - f.delta) + f.h1 / Math.cos(f.delta) + f.r1 * (f.alpha - f.delta), 1e-12, '$label flank length');
+    near(f.lengthAt(f.ha), f.r2 * (f.beta - f.delta) + f.h1 / Math.cos(f.delta) + f.r1 * (f.alpha - f.delta), 1e-12,
+      '$label flank length');
     // The pitch line crosses the tangent: the pressure angle is delta.
     check(f.cy < 0 && f.by > 0, '$label pitch line crosses BC');
     near(f.pressureAngle(), f.delta, 1e-15, '$label pressure angle is delta');
@@ -149,13 +152,13 @@ class DoubleArcTests {
     near(DoubleCircularArc.liu(0.3).r1, b.r1, 1e-15, "liu(module) scales every length");
 
     // Invalid sets are rejected, naming the parameter.
-    rejects(() -> liuSet(0.5, p -> p[6] = 0.9), "parameter ha");     // ha + e1 > r1
-    rejects(() -> liuSet(0.5, p -> p[7] = 1.2), "parameter hf");     // e2 + hf > r2
+    rejects(() -> liuSet(0.5, p -> p[6] = 0.9), "parameter ha"); // ha + e1 > r1
+    rejects(() -> liuSet(0.5, p -> p[7] = 1.2), "parameter hf"); // e2 + hf > r2
     rejects(() -> liuSet(0.5, p -> p[0] = -1), "parameter r1");
     rejects(() -> liuSet(0.5, p -> p[3] = 0), "parameter r2");
-    rejects(() -> liuSet(0.5, p -> p[3] = 1.6), "arcs overlap");    // r1 + r2 >= d
-    rejects(() -> liuSet(0.5, p -> p[1] = 0.52), "c1");             // pointed tooth at A
-    rejects(() -> liuSet(0.5, p -> p[4] = -0.1), "c2");             // D reaches mid-space
+    rejects(() -> liuSet(0.5, p -> p[3] = 1.6), "arcs overlap"); // r1 + r2 >= d
+    rejects(() -> liuSet(0.5, p -> p[1] = 0.52), "c1"); // pointed tooth at A
+    rejects(() -> liuSet(0.5, p -> p[4] = -0.1), "c2"); // D reaches mid-space
     rejects(() -> new GearSpec(0.4, 100, 8, liuSet(0.5)), "module");
     rejects(() -> new GearSpec(0.5, 100, 8, liuSet(0.5), true), "internal");
     rejects(() -> new GearSpec(0.5, 100, 8, liuSet(0.5), false, 0.1), "profile shift");

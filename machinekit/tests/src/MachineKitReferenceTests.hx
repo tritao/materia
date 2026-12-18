@@ -401,7 +401,8 @@ class MachineKitReferenceTests {
     ]) {
       var variant = NemaStepper.variantCatalog().get(reference.name);
       if (reference.faceIsMaximum) {
-        if (!(variant.bodyFace <= reference.face)) throw '${reference.name} face ${variant.bodyFace} exceeds the drawing maximum ${reference.face}';
+        if (!(variant.bodyFace <= reference.face))
+          throw '${reference.name} face ${variant.bodyFace} exceeds the drawing maximum ${reference.face}';
       } else equal(variant.bodyFace, reference.face, reference.name + " face");
       equal(variant.bodyLength, reference.length, reference.name + " length");
       equal(variant.shaftDiameter, reference.shaft, reference.name + " shaft diameter");

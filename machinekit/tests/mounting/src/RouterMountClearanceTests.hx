@@ -25,10 +25,8 @@ class RouterMountClearanceTests {
       try {
         for (flag in flags) {
           var key = flag.side + "/" + flag.candidate;
-          if (!candidates.exists(key)) candidates.set(
-            key,
-            blank(Reflect.field(Reflect.field(bed.candidateBoxes, flag.side), flag.candidate))
-          );
+          if (!candidates.exists(key)) candidates.set(key,
+            blank(Reflect.field(Reflect.field(bed.candidateBoxes, flag.side), flag.candidate)));
           if (!members.exists(flag.existingMember)) {
             var body = router.component(flag.existingMember).geometry();
             if (!body.valid()) throw 'Invalid existing solid ${flag.existingMember}';
@@ -40,10 +38,8 @@ class RouterMountClearanceTests {
             state.setJoint("y", y);
             state.setJoint("z", z);
             state.forwardKinematics();
-            var placed = machinekit.assembly.PosedParts.moved(
-              members.get(flag.existingMember),
-              state.worldPose(flag.existingMember)
-            );
+            var placed = machinekit.assembly.PosedParts.moved(members.get(flag.existingMember),
+              state.worldPose(flag.existingMember));
             var target = candidates.get(key), common = placed.intersect(target);
             var volume = common.volume(), gap = placed.distance(target);
             common.close();
@@ -66,9 +62,9 @@ class RouterMountClearanceTests {
             maximumIntersectionMm3: maximum,
             governingPoseMm: governing,
             disposition: maximum
-            > 1e-6 ? "BLOCKED: continuous profile intersects native member; redesign proposal required"
-            : (minimum < 1e-5 ? "CONTACT: service/assembly allowance unresolved"
-            : "CLEAR: native solid separates from continuous profile")
+              > 1e-6 ? "BLOCKED: continuous profile intersects native member; redesign proposal required"
+              : (minimum < 1e-5 ? "CONTACT: service/assembly allowance unresolved"
+              : "CLEAR: native solid separates from continuous profile")
           };
           rows.push(result);
           Sys.println(haxe.Json.stringify(result));
@@ -82,23 +78,19 @@ class RouterMountClearanceTests {
       for (p in candidates) p.close();
       for (p in members) p.close();
     }
-    sys.io.File.saveContent(
-      output,
-      haxe.Json.stringify(
-        {
-          status: "Native profile/member check; detailed mount release remains open",
-          sourceScreenSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(input)),
-          rows: rows,
-          limitations: [
-            "Continuous candidate profiles omit detailed drilling and joints",
-            "Frozen router geometry unchanged",
-            "Service wrench and cassette withdrawal paths remain unqualified",
-            "No structural solve or dynamic acceptance"
-          ]
-        },
-        null,
-        "  "
-      )
-    );
+    sys.io.File.saveContent(output,
+      haxe.Json.stringify({
+        status: "Native profile/member check; detailed mount release remains open",
+        sourceScreenSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(input)),
+        rows: rows,
+        limitations: [
+          "Continuous candidate profiles omit detailed drilling and joints",
+          "Frozen router geometry unchanged",
+          "Service wrench and cassette withdrawal paths remain unqualified",
+          "No structural solve or dynamic acceptance"
+        ]
+      },
+      null,
+      "  "));
   }
 }

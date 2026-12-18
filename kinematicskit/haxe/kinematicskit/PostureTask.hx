@@ -35,14 +35,12 @@ class PostureTask implements KinematicTask {
   public function satisfied():Bool return true;
 
   /** Rows for DOFs outside the solve are zero: they cannot move, so they do not count. */
-  public function evaluate(
-    state:KinematicState,
-    snapshot:KinematicSnapshot,
-    layout:JacobianLayout,
-    residual:Array<Float>,
-    jacobian:Array<Float>,
-    row:Int
-  ):Void {
+  public function evaluate(state:KinematicState,
+      snapshot:KinematicSnapshot,
+      layout:JacobianLayout,
+      residual:Array<Float>,
+      jacobian:Array<Float>,
+      row:Int):Void {
     var w = layout.width;
     var squared = 0.0;
     for (i in 0...dofCount) {

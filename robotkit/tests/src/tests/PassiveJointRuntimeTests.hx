@@ -35,8 +35,7 @@ class PassiveJointRuntimeTests {
       var blueprint = RobotRuntimeCompiler.compile(model, new RobotProfile());
       var harness = new SimulationHarness(0.001, 1, backend);
       try {
-        var runtime = harness.simulation.addRobotAtPose(
-          blueprint,
+        var runtime = harness.simulation.addRobotAtPose(blueprint,
           [0, 0, 0],
           [0, 0, 0, 1],
           null,
@@ -46,8 +45,7 @@ class PassiveJointRuntimeTests {
           null,
           null,
           null,
-          true
-        );
+          true);
         if (passive) {
           var rejected = false;
           try runtime.submitTargets([JointTarget.position(0, 0)], 1) catch (_:Dynamic) rejected = true;

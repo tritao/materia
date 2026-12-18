@@ -66,9 +66,9 @@ class HumanJobSpec {
           var hasPoint = Reflect.hasField(target, "point");
           if (hasObject == hasPoint) throw '$label.target needs exactly one of object or point';
           var walkTarget:HumanJobTarget = hasObject ? {
-            object:string(target, "object", '$label.target')
+            object: string(target, "object", '$label.target')
           }
-          : {point: point(target, "point", '$label.target')};
+            : {point: point(target, "point", '$label.target')};
           clean.target = walkTarget;
           if (Reflect.hasField(step, "via")) {
             var via:Dynamic = Reflect.field(step, "via");
@@ -117,9 +117,9 @@ class HumanJobSpec {
             && anchor != "front" && anchor != "center") throw '$label.target.anchor must be top, front, or center';
           if (hasPoint && anchor != null) throw '$label.target.anchor needs an object';
           var resolved:HumanJobTarget = hasObject ? {
-            object:string(target, "object", '$label.target')
+            object: string(target, "object", '$label.target')
           }
-          : {point: point3(target, "point", '$label.target')};
+            : {point: point3(target, "point", '$label.target')};
           if (anchor != null) resolved.anchor = anchor;
           clean.target = resolved;
           Reflect.setField(clean, "hand", hand(step, label));
@@ -149,9 +149,9 @@ class HumanJobSpec {
           var source:Dynamic = Reflect.field(step, "target");
           var object:Null<String> = Reflect.field(source, "object");
           var target:Dynamic = object == null ? {
-            point:Reflect.field(source, "point")
+            point: Reflect.field(source, "point")
           }
-          : {object: object};
+            : {object: object};
           var anchor:Null<String> = Reflect.field(source, "anchor");
           if (anchor != null) Reflect.setField(target, "anchor", anchor);
           Reflect.setField(value, "target", target);
@@ -238,19 +238,13 @@ class HumanJobSpec {
   }
 
   static function object(value:Dynamic,
-    label:String):Void if (value == null || Std.isOfType(value, Array) || Std.isOfType(
-      value,
-      String
-    ) || Std.isOfType(
-      value,
-      Float
-    ) || Std.isOfType(
-      value,
-      Bool
-    )) throw '$label must be an object';
+      label:String):Void if (value == null || Std.isOfType(value, Array) || Std.isOfType(value,
+    String) || Std.isOfType(value,
+    Float) || Std.isOfType(value,
+    Bool)) throw '$label must be an object';
 
   static function fields(value:Dynamic,
-    allowed:Array<String>, label:String):Void for (field in Reflect.fields(value)) if (allowed.indexOf(field)
+      allowed:Array<String>, label:String):Void for (field in Reflect.fields(value)) if (allowed.indexOf(field)
     < 0) throw '$label has unknown field "$field"';
 
   static function string(value:Dynamic, field:String, label:String):String {
@@ -272,10 +266,9 @@ class HumanJobSpec {
     return result;
   }
 
-  static function point(value:Dynamic, field:String, label:String):Array<Float> return pointValue(
-    Reflect.field(value, field),
-    '$label.$field'
-  );
+  static function point(value:Dynamic, field:String,
+      label:String):Array<Float> return pointValue(Reflect.field(value, field),
+    '$label.$field');
 
   static function point3(value:Dynamic, field:String, label:String):Array<Float> {
     var raw:Dynamic = Reflect.field(value, field);

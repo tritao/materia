@@ -8,13 +8,11 @@ package robotkit.protocol;
   @:id(4) public var degree:Int;
   @:id(5) public var coefficients:Array<Float>;
 
-  public function new(
-    ?timeFromStartNs:haxe.Int64,
-    ?durationNs:haxe.Int64,
-    ?jointCount:Int = 0,
-    ?degree:Int = 0,
-    ?coefficients:Array<Float>
-  ) {
+  public function new(?timeFromStartNs:haxe.Int64,
+      ?durationNs:haxe.Int64,
+      ?jointCount:Int = 0,
+      ?degree:Int = 0,
+      ?coefficients:Array<Float>) {
     this.timeFromStartNs = timeFromStartNs == null ? haxe.Int64.ofInt(0) : timeFromStartNs;
     this.durationNs = durationNs == null ? haxe.Int64.ofInt(0) : durationNs;
     this.jointCount = jointCount;

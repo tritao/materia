@@ -28,10 +28,8 @@ class MachineControlModel {
     var positions:Map<String, Float> = [];
     for (coordinate in state.jointCoordinates) positions.set(coordinate.joint, coordinate.value);
     var coupled:Map<String, String> = [];
-    if (definition.couplings != null) for (coupling in definition.couplings) coupled.set(
-      coupling.target,
-      coupling.source
-    );
+    if (definition.couplings != null) for (coupling in definition.couplings) coupled.set(coupling.target,
+      coupling.source);
     var result:Array<MachineControlAxis> = [];
     for (joint in definition.joints) if (joint.role == Tree && AssemblyDefinitionCodec.hasCoordinate(joint.type)) {
       var linear = joint.type == Prismatic;
@@ -40,15 +38,15 @@ class MachineControlModel {
       result.push({
         id: joint.id,
         value: (value == null ? joint.defaultValue : value) * factor,
-        minimum : joint.limits.lower == null ? null : joint.limits.lower * factor,
-        maximum : joint.limits.upper == null ? null : joint.limits.upper * factor,
-        initial : session.initialJointCoordinate(joint.id, joint.defaultValue) * factor,
-        unit : linear ? "mm" : "deg",
-        step : linear ? 0.1 : 1.0,
-        factor : factor,
-        detents : joint.limits.detents == null ? [] : [for (d in joint.limits.detents) d * factor],
-        follows : coupled.exists(joint.id)
-        ? coupled.get(joint.id) : session.assemblyJointIsDependent(joint.id) ? "closure" : null
+        minimum: joint.limits.lower == null ? null : joint.limits.lower * factor,
+        maximum: joint.limits.upper == null ? null : joint.limits.upper * factor,
+        initial: session.initialJointCoordinate(joint.id, joint.defaultValue) * factor,
+        unit: linear ? "mm" : "deg",
+        step: linear ? 0.1 : 1.0,
+        factor: factor,
+        detents: joint.limits.detents == null ? [] : [for (d in joint.limits.detents) d * factor],
+        follows: coupled.exists(joint.id)
+          ? coupled.get(joint.id) : session.assemblyJointIsDependent(joint.id) ? "closure" : null
       });
     }
     return result;
@@ -80,18 +78,14 @@ class MachineControlModel {
 
   /** `free` lets a joint that has detents rest between them; by default it is placed at the nearest one. */
   public static function set(session:ProjectDocumentSession,
-    id:String, value:Float, editable:Bool, free:Bool = false):Bool return session.setAssemblyJointCoordinate(
-      id,
-      nativePosition(session, id, value, editable, free)
-    );
+      id:String, value:Float, editable:Bool, free:Bool = false):Bool return session.setAssemblyJointCoordinate(id,
+    nativePosition(session, id, value, editable, free));
 
-  public static function nativePosition(
-    session:ProjectDocumentSession,
-    id:String,
-    value:Float,
-    editable:Bool,
-    free:Bool = false
-  ):Float {
+  public static function nativePosition(session:ProjectDocumentSession,
+      id:String,
+      value:Float,
+      editable:Bool,
+      free:Bool = false):Float {
     if (!editable || session.scriptOwnership != null) throw "Machine controls are currently locked";
     if (!Math.isFinite(value)) throw "Enter a finite axis position";
     for (axis in axes(session)) if (axis.id == id) {

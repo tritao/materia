@@ -48,8 +48,7 @@ class GeometryData {
       -depth / 2.0,
       width / 2.0,
       height / 2.0,
-      depth / 2.0
-    );
+      depth / 2.0);
   }
 
   public function addVertex(x:Float, y:Float, z:Float):Int {
@@ -81,7 +80,8 @@ class GeometryData {
   }
 
   /** Adds one tightly packed or explicitly strided vertex attribute stream. */
-  public function addStream(semantic:NksceneVertexSemantic, format:NksceneVertexFormat, data:Bytes, count:Int, stride:Int = 0):GeometryData {
+  public function addStream(semantic:NksceneVertexSemantic, format:NksceneVertexFormat, data:Bytes, count:Int,
+      stride:Int = 0):GeometryData {
     if (count < 0 || stride < 0) throw "Geometry stream count and stride must be non-negative";
     var stream = new nkscene_vertex_stream();
     stream.set_struct_size(nkscene_vertex_stream.byteSize());
@@ -129,22 +129,21 @@ class GeometryData {
   }
 
   /** Adds one object-space centerline segment for the analytic GPU stroke pass. */
-  public function addStrokeSegment(
-    startX:Float,
-    startY:Float,
-    startZ:Float,
-    endX:Float,
-    endY:Float,
-    endZ:Float,
-    edgeIndex:Int = -1,
-    step:Float = 0.0,
-    faceA:Int = -1,
-    faceB:Int = -1
-  ):GeometryData {
+  public function addStrokeSegment(startX:Float,
+      startY:Float,
+      startZ:Float,
+      endX:Float,
+      endY:Float,
+      endZ:Float,
+      edgeIndex:Int = -1,
+      step:Float = 0.0,
+      faceA:Int = -1,
+      faceB:Int = -1):GeometryData {
     if (edgeIndex >= 0x3fffffff) throw "CAD edge index exceeds stroke identity range";
     if (!(step >= 0.0) || !Math.isFinite(step)) throw "Stroke step must be finite and not negative";
     // The faces the edge bounds, as the subelement ids `addSubelement` gives their triangles; -1 where unknown.
-    if (faceA < -1 || faceB < -1 || faceA >= 1 << 24 || faceB >= 1 << 24) throw "Stroke faces must be subelement ids below 2^24";
+    if (faceA < -1 || faceB < -1 || faceA >= 1 << 24
+      || faceB >= 1 << 24) throw "Stroke faces must be subelement ids below 2^24";
     var segment = new nkscene_stroke_segment();
     segment.set_start(0, startX);
     segment.set_start(1, startY);
@@ -199,21 +198,17 @@ class GeometryData {
     if (primitiveCount == 0 || (packedIndices == null && indexValues.length == 0)) return null;
 
     var result = new GeometryData();
-    for (index in 0...streams.length) result.addStream(
-      streamSemantics[index],
+    for (index in 0...streams.length) result.addStream(streamSemantics[index],
       streamFormats[index],
       streamData[index],
       streamCounts[index],
-      streamStrides[index]
-    );
-    if (boundsValid) result.setBounds(
-      boundsMinimum[0],
+      streamStrides[index]);
+    if (boundsValid) result.setBounds(boundsMinimum[0],
       boundsMinimum[1],
       boundsMinimum[2],
       boundsMaximum[0],
       boundsMaximum[1],
-      boundsMaximum[2]
-    );
+      boundsMaximum[2]);
 
     var selectedIndices = Bytes.alloc(primitiveCount * 3 * 4);
     var targetIndex = 0;

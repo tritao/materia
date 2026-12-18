@@ -17,7 +17,10 @@ class SceneAddMenuDiagnostics {
     return node.semantics != null && node.semantics.role == AccessibilityRole.Button && node.semantics.label == "Add";
   static function findAdd(root:RenderNode):Null<RenderNode> {
     if (isAdd(root)) return root;
-    for (child in root.children) { var found = findAdd(child); if (found != null) return found; }
+    for (child in root.children) {
+      var found = findAdd(child);
+      if (found != null) return found;
+    }
     return null;
   }
   static function isMenuItem(node:RenderNode):Bool
@@ -29,7 +32,9 @@ class SceneAddMenuDiagnostics {
   }
   static function menuCount(root:RenderNode):Int {
     var count = 0;
-    root.walk(node -> {if (node.semantics != null && node.semantics.label == "Menu") count++;});
+    root.walk(node -> {
+      if (node.semantics != null && node.semantics.label == "Menu") count++;
+    });
     return count;
   }
   /** Capture the real popup in an isolated temporary workspace, in either theme. */
@@ -53,7 +58,10 @@ class SceneAddMenuDiagnostics {
         // The host callback precedes presentation; let the first menu frame
         // reach the window before asking the window system for its pixels.
         menuFrames++;
-        if (menuFrames < 2) {editor.invalidateView(); return;}
+        if (menuFrames < 2) {
+          editor.invalidateView();
+          return;
+        }
         var screenshot = output + "/frame.png";
         if (Sys.command("import", ["-window", options.title, screenshot]) != 0) throw "Menu screenshot failed";
         Sys.println("Menu screenshot: " + screenshot);
@@ -87,12 +95,13 @@ class SceneAddMenuDiagnostics {
     var rootDir = Sys.getCwd();
     while (!FileSystem.exists(rootDir + "/app/src/Main.hx")) rootDir = haxe.io.Path.directory(rootDir);
     var fonts = FontCollection.create();
-    fonts.add(cast (rootDir + "/haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
+    fonts.add(cast(rootDir + "/haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     var output = "/tmp/materia-add-menu-" + Sys.getPid();
     FileSystem.createDirectory(output);
     var rows:Array<Dynamic> = [];
     for (size in [[1320.0, 900.0], [1000.0, 650.0], [1920.0, 1080.0]]) {
-      var editor = new ReferenceEditorApp(fonts, output + '/workspace-${size[0]}.json', null, null, null, null, null, null, true);
+      var editor = new ReferenceEditorApp(fonts, output + '/workspace-${size[0]}.json', null, null, null, null, null,
+        null, true);
       editor.workspace.close("start");
       editor.workspace.activate("hierarchy");
       var frame = new LayoutFrame(size[0], size[1]);
@@ -106,7 +115,10 @@ class SceneAddMenuDiagnostics {
         editor.hierarchyAddVisible = false;
         editor.submit(frame);
         for (index in 0...8) {
-          if (mode == "escape-reopen") {editor.ui.key(UiEventKind.KeyDown, UiKey.Escape); editor.submit(frame);}
+          if (mode == "escape-reopen") {
+            editor.ui.key(UiEventKind.KeyDown, UiKey.Escape);
+            editor.submit(frame);
+          }
           var before = editor.hierarchyAddVisible;
           var path = editor.ui.events.hitTestPath(x, y);
           var hits = [for (node in path) node.semantics == null ? node.styleType : node.semantics.label];
@@ -121,21 +133,42 @@ class SceneAddMenuDiagnostics {
           if (submitted) root = editor.submit(frame);
           var t4 = Sys.time();
           var metrics = editor.ui.frameMetrics;
-          var row = {size: size, mode: mode, index: index, x: x, y: y, hit: hits,
-            before: before, after: editor.hierarchyAddVisible, menuCount: menuCount(root),
+          var row = {
+            size: size,
+            mode: mode,
+            index: index,
+            x: x,
+            y: y,
+            hit: hits,
+            before: before,
+            after: editor.hierarchyAddVisible,
+            menuCount: menuCount(root),
             reused: metrics == null ? false : metrics.reusedSubmission,
-            downMs: (t1-t0)*1000, intermediateFrameMs: (t2-t1)*1000, upMs: (t3-t2)*1000,
-            frameMs: (t4-t3)*1000, inputAndFrameMs: (t4-t0)*1000};
+            downMs: (t1 - t0) * 1000,
+            intermediateFrameMs: (t2 - t1) * 1000,
+            upMs: (t3 - t2) * 1000,
+            frameMs: (t4 - t3) * 1000,
+            inputAndFrameMs: (t4 - t0) * 1000
+          };
           if (submitted) {
             var expectedMenus = editor.hierarchyAddVisible ? 1 : 0;
             if (row.menuCount != expectedMenus) throw 'Popup/state mismatch at ${size[0]} / $mode / $index';
             if (editor.hierarchyAddVisible) {
               var labels:Array<String> = [];
               root.walk(node -> {
-                if (node.semantics != null && node.semantics.role == haxeon.ui.semantics.Semantics.AccessibilityRole.MenuItem)
+                if (node.semantics != null
+                  && node.semantics.role == haxeon.ui.semantics.Semantics.AccessibilityRole.MenuItem)
                   labels.push(node.semantics.label);
               });
-              var expected = ["Rectangle", "Empty part", "Mounting plate", "L bracket", "Stock simulation", "Worker", "Import STEP part…"];
+              var expected = [
+                "Rectangle",
+                "Empty part",
+                "Mounting plate",
+                "L bracket",
+                "Stock simulation",
+                "Worker",
+                "Import STEP part…"
+              ];
               if (labels.join("|") != expected.join("|")) throw "Unexpected creation menu: " + labels.join("|");
               var dividers = 0;
               // A divider is the unlabelled row between two of the menu's items.

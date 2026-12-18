@@ -8,26 +8,26 @@ import cnckit.controller.RobotInterfaceAlarm;
 class MissionAlarmClassifier {
   /** Convert the CNC PLC's discrete fault code into the alarm shown for the failed mission. */
   public static function fromInterfaceAlarm(alarm:RobotInterfaceAlarm,
-    partPresent:Bool):MissionAlarmCode return switch alarm {
-    case RobotInterfaceAlarm.DoorOpenTimeout
-      | RobotInterfaceAlarm.DoorCloseTimeout | RobotInterfaceAlarm.DoorOpenedDuringCycle:
-      MissionAlarmCode.DoorJam;
-    case RobotInterfaceAlarm.ClampInterlock:
-      partPresent ? MissionAlarmCode.CncAlarm : MissionAlarmCode.ClampWithoutPart;
-    case RobotInterfaceAlarm.ClampTimeout:
-      partPresent ? MissionAlarmCode.ViseFailure : MissionAlarmCode.ClampWithoutPart;
-    case RobotInterfaceAlarm.UnclampTimeout:
-      MissionAlarmCode.ViseFailure;
-    case RobotInterfaceAlarm.None | RobotInterfaceAlarm.ConflictingRequests | RobotInterfaceAlarm.DoorOpenInterlock
-      | RobotInterfaceAlarm.DoorCloseInterlock | RobotInterfaceAlarm.UnclampInterlock
-      | RobotInterfaceAlarm.CycleInterlock | RobotInterfaceAlarm.ToolChangeRequired:
-      MissionAlarmCode.CncAlarm;
-    case _:
-      MissionAlarmCode.CncAlarm;
-  };
+      partPresent:Bool):MissionAlarmCode return switch alarm {
+        case RobotInterfaceAlarm.DoorOpenTimeout
+          | RobotInterfaceAlarm.DoorCloseTimeout | RobotInterfaceAlarm.DoorOpenedDuringCycle:
+          MissionAlarmCode.DoorJam;
+        case RobotInterfaceAlarm.ClampInterlock:
+          partPresent ? MissionAlarmCode.CncAlarm : MissionAlarmCode.ClampWithoutPart;
+        case RobotInterfaceAlarm.ClampTimeout:
+          partPresent ? MissionAlarmCode.ViseFailure : MissionAlarmCode.ClampWithoutPart;
+        case RobotInterfaceAlarm.UnclampTimeout:
+          MissionAlarmCode.ViseFailure;
+        case RobotInterfaceAlarm.None | RobotInterfaceAlarm.ConflictingRequests | RobotInterfaceAlarm.DoorOpenInterlock
+          | RobotInterfaceAlarm.DoorCloseInterlock | RobotInterfaceAlarm.UnclampInterlock
+          | RobotInterfaceAlarm.CycleInterlock | RobotInterfaceAlarm.ToolChangeRequired:
+          MissionAlarmCode.CncAlarm;
+        case _:
+          MissionAlarmCode.CncAlarm;
+      };
 
   public static function classify(step:SceneArtifactMissionStep,
-    message:String, emergencyStopped:Bool):MissionAlarmCode {
+      message:String, emergencyStopped:Bool):MissionAlarmCode {
     if (emergencyStopped) return MissionAlarmCode.EmergencyStop;
     if (step.kind == "waitFor" && step.waitFor != null) {
       var name = step.waitFor.name;

@@ -12,13 +12,11 @@ class SupplierCadComponent extends MachineComponent {
   var closed = false;
   public final sha256:String;
 
-  public function new(
-    path:String,
-    expectedSha256:String,
-    partNumber:String,
-    description:String,
-    material:String = "unspecified"
-  ) {
+  public function new(path:String,
+      expectedSha256:String,
+      partNumber:String,
+      description:String,
+      material:String = "unspecified") {
     super(partNumber, description, material, true);
     addFacet(new ProcurementIntent(Buy(null, null, null)));
     sha256 = expectedSha256;

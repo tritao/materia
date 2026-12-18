@@ -66,7 +66,7 @@ class AssemblyModel {
     return solvedState().worldPose(id);
   }
 
-  public function worldPoint(id:String, connectorName:String): {x: Float, y: Float, z: Float} {
+  public function worldPoint(id:String, connectorName:String):{x:Float, y:Float, z:Float} {
     var frame = requireConnector(id, connectorName);
     return AssemblyFrames.transformPoint(pose(id), frame.x, frame.y, frame.z);
   }
@@ -92,15 +92,13 @@ class AssemblyModel {
 		The child pose makes its named connector coincide with the parent joint frame. A joint that closes a loop
 		becomes a closure instead (see `mateOnAxis`).
 	*/
-  public function mate(
-    id:String,
-    kind:String,
-    parent:String,
-    parentConnector:String,
-    child:String,
-    childConnector:String,
-    value:Float = 0
-  ):Void {
+  public function mate(id:String,
+      kind:String,
+      parent:String,
+      parentConnector:String,
+      child:String,
+      childConnector:String,
+      value:Float = 0):Void {
     mateOnAxis(id, kind, parent, parentConnector, child, childConnector, {x: 0, y: 1, z: 0}, value);
   }
 
@@ -109,17 +107,15 @@ class AssemblyModel {
 		the child already hangs from a joint or is an ancestor of the parent (the joint closes a loop). A closure
 		has no coordinate of its own, so its value must be 0.
 	*/
-  public function mateOnAxis(
-    id:String,
-    kind:String,
-    parent:String,
-    parentConnector:String,
-    child:String,
-    childConnector:String,
-    axis:AssemblyVector,
-    value:Float = 0,
-    ?limits:AssemblyJointLimits
-  ):Void {
+  public function mateOnAxis(id:String,
+      kind:String,
+      parent:String,
+      parentConnector:String,
+      child:String,
+      childConnector:String,
+      axis:AssemblyVector,
+      value:Float = 0,
+      ?limits:AssemblyJointLimits):Void {
     require(parent);
     require(child);
     if (attached.exists(child) || isAncestor(child, parent) || AssemblyDefinitionCodec.closureOnlyType(cast kind)) {
@@ -157,8 +153,8 @@ class AssemblyModel {
 	*/
   public function drive(jointId:String, driven:Bool = true):Void {
     for (joint in data.joints) if (joint.id == jointId) {
-      if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec
-        .hasCoordinate(joint.type)) throw 'Assembly joint "$jointId" is not a movable tree joint';
+      if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type))
+        throw 'Assembly joint "$jointId" is not a movable tree joint';
       if (driven && joint.passive == true) throw 'Passive assembly joint "$jointId" cannot be driven';
       if (driven) joint.driven = true;
       else Reflect.deleteField(joint, "driven");
@@ -196,30 +192,26 @@ class AssemblyModel {
   }
 
   /** Records a closure; its residual is checked against solved poses on read. */
-  public function constrain(
-    id:String,
-    kind:String,
-    parent:String,
-    parentConnector:String,
-    child:String,
-    childConnector:String,
-    ?tolerance:Float
-  ):Void {
+  public function constrain(id:String,
+      kind:String,
+      parent:String,
+      parentConnector:String,
+      child:String,
+      childConnector:String,
+      ?tolerance:Float):Void {
     constrainOnAxis(id, kind, parent, parentConnector, child, childConnector, {x: 0, y: 1, z: 0}, tolerance);
   }
 
   /** Records a closure using its explicit unit axis in the parent connector frame. */
-  public function constrainOnAxis(
-    id:String,
-    kind:String,
-    parent:String,
-    parentConnector:String,
-    child:String,
-    childConnector:String,
-    axis:AssemblyVector,
-    ?tolerance:Float,
-    ?limits:AssemblyJointLimits
-  ):Void {
+  public function constrainOnAxis(id:String,
+      kind:String,
+      parent:String,
+      parentConnector:String,
+      child:String,
+      childConnector:String,
+      axis:AssemblyVector,
+      ?tolerance:Float,
+      ?limits:AssemblyJointLimits):Void {
     if (!validJointKind(kind)) throw 'Unsupported assembly joint "$kind"';
     validateAxis(axis);
     if (tolerance != null
@@ -252,22 +244,20 @@ class AssemblyModel {
 	 * and `drag` (constant resisting effort at the target) describe a compliant or loose drive; null
 	 * means rigid, tight and free-running.
 	 */
-  public function couple(
-    id:String,
-    source:String,
-    target:String,
-    ratio:Float,
-    offset:Float = 0,
-    ?efficiency:Float,
-    ?stiffness:Float,
-    ?backlash:Float,
-    ?drag:Float,
-    ?assumed:ReadOnlyArray<String>,
-    ?assumptions:ReadOnlyArray<materia.assembly.AssemblyDefinition.QuantityAssumption>,
-    ?dampingRatio:Float,
-    ?stiffnessLaw:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring>,
-    ?calibration:materia.assembly.BeltCalibration
-  ):Void {
+  public function couple(id:String,
+      source:String,
+      target:String,
+      ratio:Float,
+      offset:Float = 0,
+      ?efficiency:Float,
+      ?stiffness:Float,
+      ?backlash:Float,
+      ?drag:Float,
+      ?assumed:ReadOnlyArray<String>,
+      ?assumptions:ReadOnlyArray<materia.assembly.AssemblyDefinition.QuantityAssumption>,
+      ?dampingRatio:Float,
+      ?stiffnessLaw:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring>,
+      ?calibration:materia.assembly.BeltCalibration):Void {
     var coupling:materia.assembly.AssemblyDefinition.AssemblyJointCoupling = {
       id: id,
       source: source,
@@ -277,35 +267,29 @@ class AssemblyModel {
     };
     if (efficiency != null) coupling.efficiency = efficiency;
     if (stiffness != null) coupling.stiffness = stiffness;
-    if (calibration != null) coupling.calibration = materia.assembly.BeltCalibration.BeltCalibrations.copy(
-      calibration,
-      id -> id
-    );
-    if (stiffnessLaw != null) coupling.stiffnessLaw = materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(
-      stiffnessLaw,
-      id -> id
-    );
+    if (calibration != null) coupling.calibration = materia.assembly.BeltCalibration.BeltCalibrations.copy(calibration,
+      id -> id);
+    if (stiffnessLaw != null) coupling.stiffnessLaw =
+      materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(stiffnessLaw,
+      id -> id);
     if (dampingRatio != null) coupling.dampingRatio = dampingRatio;
     if (backlash != null) coupling.backlash = backlash;
     if (drag != null) coupling.drag = drag;
     if (assumed != null && assumed.length > 0) coupling.assumed = [for (label in assumed) label];
     if (assumptions != null && assumptions.length > 0) coupling.assumptions = [for (entry in assumptions) {
-      quantity:entry.quantity, label:entry.label
-    }
-    ];
+      quantity: entry.quantity, label: entry.label
+    }];
     data.couplings.push(coupling);
     solved = null;
   }
 
   /** Puts a motor on joint `joint`: its usable effort and rate, in the joint's units, and rotor inertia. */
-  public function actuate(
-    id:String,
-    joint:String,
-    maxEffort:Float,
-    maxRate:Float,
-    ?rotorInertia:Float,
-    ?fullStepsPerRevolution:Float
-  ):Void {
+  public function actuate(id:String,
+      joint:String,
+      maxEffort:Float,
+      maxRate:Float,
+      ?rotorInertia:Float,
+      ?fullStepsPerRevolution:Float):Void {
     if (data.actuators == null) data.actuators = [];
     var actuator:materia.assembly.AssemblyDefinition.AssemblyActuator = {
       id: id,
@@ -324,12 +308,10 @@ class AssemblyModel {
 	 */
   public function actuateDrive(actuator:materia.assembly.AssemblyDefinition.AssemblyActuator):Void {
     if (data.actuators == null) data.actuators = [];
-    data.actuators.push(materia.assembly.AssemblyDefinitionFlattener.copyActuator(
-      actuator,
+    data.actuators.push(materia.assembly.AssemblyDefinitionFlattener.copyActuator(actuator,
       actuator.id,
       actuator.joint,
-      ""
-    ));
+      ""));
   }
 
   /**
@@ -351,7 +333,8 @@ class AssemblyModel {
   /** Add a geometry-derived switch record; the definition codec validates its references. */
   public function addSwitch(contact:materia.assembly.AssemblyDefinition.AssemblySwitch):Void {
     if (data.switches == null) data.switches = [];
-    data.switches.push(std.wire.JsonWire.decode<materia.assembly.AssemblyDefinition.AssemblySwitch>(std.wire.JsonWire.encode(contact)).unwrap());
+    data.switches.push(std.wire.JsonWire
+      .decode<materia.assembly.AssemblyDefinition.AssemblySwitch>(std.wire.JsonWire.encode(contact)).unwrap());
   }
 
   /** Add derived span energies separately from nominal motion couplings. */
@@ -432,11 +415,9 @@ class AssemblyModel {
       && (!Math.isFinite(limits.overtravel) || limits.overtravel < 0)) || (limits.acceleration != null
       && (!Math.isFinite(limits.acceleration) || limits.acceleration < 0)) || (limits.lower != null
       && limits.upper != null && limits.lower > limits.upper) || (limits.lower != null && value < limits.lower)
-      || (limits.upper != null && value > limits.upper) || !materia.assembly.JointDetents.valid(
-        limits.detents,
-        limits.lower,
-        limits.upper
-      )) throw "Assembly joint limits or default value are invalid";
+      || (limits.upper != null && value > limits.upper) || !materia.assembly.JointDetents.valid(limits.detents,
+      limits.lower,
+      limits.upper)) throw "Assembly joint limits or default value are invalid";
   }
 
   static function noLimits():AssemblyJointLimits return {lower: null, upper: null, velocity: null, effort: null};

@@ -26,9 +26,8 @@ typedef ToolingSectionReviewResult = {
 class ToolingSectionReview {
   public static function build(plan:CastingMoldPlan):ToolingSectionReviewResult {
     var items = [for (former in plan.formers) {
-      volume:former.volume, direction:former.withdrawal, ids:[former.volume.id].concat(former.featureIds)
-    }
-    ];
+      volume: former.volume, direction: former.withdrawal, ids: [former.volume.id].concat(former.featureIds)
+    }];
     for (fixture in plan.fixtures) for (volume in MoldFixtures.volumes(fixture)) items.push({
       volume: volume,
       direction: MoldFixtures.withdrawal(fixture),

@@ -116,7 +116,9 @@ class SampledInternalProfile implements ToothProfile {
 
   /** Distance from the centre to the flank normal at `radius`. */
   public function normalLever(radius:Float):Float {
-    var r = Math.max(tipR, Math.min(reachR, radius)), p = flankAtRadius(r), t = flankDerivative(1 - (r - tipR) / (reachR - tipR));
+    var r = Math.max(tipR, Math.min(reachR, radius)),
+      p = flankAtRadius(r),
+      t = flankDerivative(1 - (r - tipR) / (reachR - tipR));
     return Math.abs(p.x * t.x + p.y * t.y) / Math.sqrt(t.x * t.x + t.y * t.y);
   }
 }

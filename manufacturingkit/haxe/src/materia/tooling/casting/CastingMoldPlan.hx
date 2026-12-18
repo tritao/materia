@@ -115,7 +115,7 @@ typedef CastingCoreUnit = {
 typedef MoldFormer = {
   var volume:MoldVolume;
   var featureIds:Array<String>;
-  var withdrawal: {x: Float, y: Float, z: Float};
+  var withdrawal:{x:Float, y:Float, z:Float};
   var draftDegrees:Float;
 }
 
@@ -198,7 +198,7 @@ typedef LiftingQualification = {
   var equipmentReference:String;
   var capacityKg:Float;
   var verifiedMassKg:Float;
-  var centerOfMass: {x: Float, y: Float, z: Float};
+  var centerOfMass:{x:Float, y:Float, z:Float};
   var positionToleranceMm:Float;
   var attachmentIds:Array<String>;
   var verificationReference:String;
@@ -209,7 +209,7 @@ typedef HandlingPlan = {
   var requiresFlip:Bool;
   var moldToService:AssemblyFrame;
   var castingMassKg:Float;
-  var centerOfMassMoldMm: {x: Float, y: Float, z: Float};
+  var centerOfMassMoldMm:{x:Float, y:Float, z:Float};
 }
 
 typedef CastingMoldOptions = {
@@ -227,7 +227,7 @@ typedef BoreMaskProtection = {
   var hardwareId:String;
   var plugLength:Null<Float>;
   var farEndId:Null<String>;
-  var withdrawal: {x: Float, y: Float, z: Float};
+  var withdrawal:{x:Float, y:Float, z:Float};
 }
 
 typedef InsertFixtureFixing = {
@@ -243,11 +243,9 @@ typedef InsertFixtureFixing = {
 
 enum MoldFixtureSupport {
   OnPanel(panelId:String);
-  OnDatum(
-    volume:MoldVolume,
-    withdrawal: {x: Float, y: Float, z: Float},
-    lateralLocation: {primaryId: String, secondaryId: String, baselineMm: Float}
-  );
+  OnDatum(volume:MoldVolume,
+    withdrawal:{x:Float, y:Float, z:Float},
+    lateralLocation:{primaryId:String, secondaryId:String, baselineMm:Float});
 }
 
 typedef MoldInsertFixture = {
@@ -258,7 +256,7 @@ typedef MoldInsertFixture = {
   var attachmentEvidence:Array<String>;
   var fixings:Array<InsertFixtureFixing>;
   var boreMasks:Array<BoreMaskProtection>;
-  var assemblyClearance: {x: Float, y: Float, z: Float};
+  var assemblyClearance:{x:Float, y:Float, z:Float};
 }
 
 /** Cured closure material remains attached to its receiver panel. */
@@ -307,20 +305,20 @@ class MoldFixtures {
     case OnPanel(_):
       throw "Panel fixture has no separate datum volume: " + fixture.insertId;
   };
-  public static function withdrawal(fixture:MoldInsertFixture): {x: Float,
-    y: Float, z: Float} return switch fixture.support {
-    case OnDatum(_, direction, _):
-      direction;
-    case OnPanel(_):
-      materia.assembly.AssemblyFrames.transformVector(fixture.mountingFace, 0, 0, 1);
-  };
-  public static function lateral(fixture:MoldInsertFixture): {primaryId: String,
-    secondaryId: String, baselineMm: Float} return switch fixture.support {
-    case OnDatum(_, _, location):
-      location;
-    case OnPanel(_):
-      throw "Panel fixture has no separate datum locating pins: " + fixture.insertId;
-  };
+  public static function withdrawal(fixture:MoldInsertFixture):{x:Float,
+    y:Float, z:Float} return switch fixture.support {
+      case OnDatum(_, direction, _):
+        direction;
+      case OnPanel(_):
+        materia.assembly.AssemblyFrames.transformVector(fixture.mountingFace, 0, 0, 1);
+    };
+  public static function lateral(fixture:MoldInsertFixture):{primaryId:String,
+    secondaryId:String, baselineMm:Float} return switch fixture.support {
+      case OnDatum(_, _, location):
+        location;
+      case OnPanel(_):
+        throw "Panel fixture has no separate datum locating pins: " + fixture.insertId;
+    };
   public static function panelId(fixture:MoldInsertFixture):String return switch fixture.support {
     case OnPanel(panelId):
       panelId;
@@ -341,17 +339,17 @@ class MoldOpenings {
     panelId: record.panelId,
     operationId: record.operationId,
     kind: record.kind
-    == PenetrationClass.OutsideCasting ? MoldOpeningKind.ExteriorOpening : MoldOpeningKind.ToolingOpening,
-    sealingIds : record.insertId != null ? [record.insertId] : record.coreId != null ? [record.coreId] : [],
-    sealSpec : record.sealMaterial,
-    protection : record.kind == PenetrationClass.OutsideCasting ? null : {
-      kind : record.kind,
-      insertId : record.insertId,
-      sourceHoleId : record.sourceHoleId,
-      coreId : record.coreId,
-      sealMargin : record.sealMargin,
-      sealingFace : record.sealingFace,
-      plug : record.plug
+      == PenetrationClass.OutsideCasting ? MoldOpeningKind.ExteriorOpening : MoldOpeningKind.ToolingOpening,
+    sealingIds: record.insertId != null ? [record.insertId] : record.coreId != null ? [record.coreId] : [],
+    sealSpec: record.sealMaterial,
+    protection: record.kind == PenetrationClass.OutsideCasting ? null : {
+      kind: record.kind,
+      insertId: record.insertId,
+      sourceHoleId: record.sourceHoleId,
+      coreId: record.coreId,
+      sealMargin: record.sealMargin,
+      sealingFace: record.sealingFace,
+      plug: record.plug
     }
   };
   public static function attach(plan:CastingMoldPlan, record:PenetrationPlan):Void {
@@ -411,8 +409,7 @@ class MoldOptions {
   }
 
   public static function read(o:Dynamic):CastingMoldOptions {
-    obj(
-      o,
+    obj(o,
       [
         "foundationJointProcesses",
         "replicationJigs",
@@ -421,8 +418,7 @@ class MoldOptions {
         "serviceOrientation",
         "overlapRule",
         "liftingEvidence"
-      ]
-    );
+      ]);
     var joints:Array<FoundationJointProcess> = [];
     for (j in arr(o, "foundationJointProcesses")) {
       obj(j, ["jointId", "materialReference", "cureEvidence"]);
@@ -434,8 +430,7 @@ class MoldOptions {
     }
     var precision:Array<PrecisionInterface> = [];
     for (p in arr(o, "precision")) {
-      obj(
-        p,
+      obj(p,
         [
           "insertId",
           "masterReference",
@@ -444,8 +439,7 @@ class MoldOptions {
           "releaseSpec",
           "holeProtectionReference",
           "evidence"
-        ]
-      );
+        ]);
       precision.push({
         insertId: text(p, "insertId"),
         masterReference: nullableText(p, "masterReference"),
@@ -496,8 +490,7 @@ class MoldOptions {
       * orientation.qz + orientation.qw * orientation.qw - 1) > 1e-8) throw "Service orientation needs unit rotation";
     var lifting:Array<LiftingQualification> = [];
     for (item in arr(o, "liftingEvidence")) {
-      obj(
-        item,
+      obj(item,
         [
           "method",
           "equipmentReference",
@@ -507,8 +500,7 @@ class MoldOptions {
           "positionToleranceMm",
           "attachmentIds",
           "verificationReference"
-        ]
-      );
+        ]);
       var method:LiftingMethod = switch text(item, "method") {
         case "cast-in-points":
           CastInPoints;
@@ -519,10 +511,10 @@ class MoldOptions {
       };
       var com = Reflect.field(item, "centerOfMass");
       obj(com, ["x", "y", "z"]);
-      var capacity = number(item, "capacityKg"), mass = number(item, "verifiedMassKg"), tolerance = number(
-        item,
-        "positionToleranceMm"
-      );
+      var capacity = number(item, "capacityKg"),
+        mass = number(item, "verifiedMassKg"),
+        tolerance = number(item,
+          "positionToleranceMm");
       if (capacity <= 0 || mass <= 0 || tolerance < 0) throw "Invalid lifting qualification capacity/mass/tolerance";
       lifting.push({
         method: method,

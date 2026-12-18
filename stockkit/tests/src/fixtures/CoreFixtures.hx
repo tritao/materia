@@ -77,10 +77,8 @@ class CoreFixtures {
     }
     var timeline = new StockTimeline(Stock.box(lattice, 0, 0, -STOCK_Z, STOCK_X, STOCK_Y, 0), moves, 7);
     var stock = timeline.stock;
-    Assert.check(
-      timeline.position == moves.length && stock.history.length == moves.length,
-      "timeline starts at the program's end"
-    );
+    Assert.check(timeline.position == moves.length && stock.history.length == moves.length,
+      "timeline starts at the program's end");
     var opColor = (move:CutMove) -> 0x10000000 * (move.opIndex % 7) + 0x80FF;
     var preview = new StockPreview(stock, BySource(opColor, 0xC0C0C0FF), 2);
     var all = preview.update();
@@ -96,10 +94,8 @@ class CoreFixtures {
     var before = preview.update().length;
     timeline.seek(15);
     var changed = preview.update();
-    Assert.check(
-      changed.length > 0 && changed.length < preview.chunksX * preview.chunksY,
-      'one move rebuilds only the chunks it touched (${changed.length} of ${preview.chunksX * preview.chunksY}, $before before)'
-    );
+    Assert.check(changed.length > 0 && changed.length < preview.chunksX * preview.chunksY,
+      'one move rebuilds only the chunks it touched (${changed.length} of ${preview.chunksX * preview.chunksY}, $before before)');
     // Picking a cut surface leads back to its move and source line.
     var picked:Null<CutMove> = null;
     for (chunk in 0...preview.meshes.length) {
@@ -111,10 +107,8 @@ class CoreFixtures {
       }
       if (picked != null) break;
     }
-    Assert.check(
-      picked != null && moves.indexOf(picked) >= 0 && picked.provenance != null,
-      "a picked cut surface names its move and source span"
-    );
+    Assert.check(picked != null && moves.indexOf(picked) >= 0 && picked.provenance != null,
+      "a picked cut surface names its move and source span");
     // Surfaces are coloured by their move's operation.
     var mesh = preview.meshes[changed[0]];
     if (mesh == null) throw "rebuilt chunk has a mesh";
@@ -141,19 +135,16 @@ class CoreFixtures {
     Assert.check(worker.refresh() && !worker.refresh(), "a worker runs one refresh at a time");
     worker.wait();
     var first = worker.take();
-    Assert.check(
-      first.length == 1 && first[0].chunks.length == preview.chunksX * preview.chunksY && sameMeshes(first[0]),
-      "the worker's first refresh meshes every chunk as the preview does"
-    );
+    Assert.check(first.length == 1 && first[0].chunks.length == preview.chunksX * preview.chunksY
+      && sameMeshes(first[0]),
+      "the worker's first refresh meshes every chunk as the preview does");
     timeline.seek(moves.length - 1);
     var expected = preview.update();
     Assert.check(worker.refresh(), "an idle worker starts the next refresh");
     worker.wait();
     var second = worker.take();
-    Assert.check(
-      second.length == 1 && second[0].chunks.join(",") == expected.join(",") && sameMeshes(second[0]),
-      'the worker rebuilds only the chunks that changed (${second.length == 1 ? second[0].chunks.length : -1} of ${expected.length})'
-    );
+    Assert.check(second.length == 1 && second[0].chunks.join(",") == expected.join(",") && sameMeshes(second[0]),
+      'the worker rebuilds only the chunks that changed (${second.length == 1 ? second[0].chunks.length : -1} of ${expected.length})');
     worker.dispose();
     timeline.dispose();
     stock.dispose();
@@ -195,14 +186,12 @@ class CoreFixtures {
     Assert.check(rubbed > 0, "operation totals carry the shank contact");
     // Cut 2 mm deeper with a short holder reach: now the holder hits.
     var short = Tool.shaped(4, 0.0, CutterProfile.flat(0.004, 0.003).withHolder(0.02, 0.03));
-    var deeper = [for (move in CutMoves.fromProgram(new CamJob(0.02, 12000, new Point3(0, 0, 0.02)).pocket(
-      contour,
+    var deeper = [for (move in CutMoves.fromProgram(new CamJob(0.02, 12000, new Point3(0, 0, 0.02)).pocket(contour,
       short,
       -0.006,
       0.01,
       0.003,
-      0.002
-    ).finish())) move];
+      0.002).finish())) move];
     var fresh = Stock.box(lattice, 0, 0, -STOCK_Z, STOCK_X, STOCK_Y, 0);
     var hits = [for (outcome in fresh.cut(deeper).moves) if (outcome.holderContact > 0) outcome];
     Assert.check(hits.length > 0, "a holder 3 mm above the tip hits a 6 mm pocket");
@@ -237,57 +226,45 @@ class CoreFixtures {
     Assert.near(comparison.gougeVolume(), 0, "CamKit's pocket does not gouge its part", 1e-15);
     // A round tool leaves a fillet of its radius in each inside corner.
     var r = 0.001;
-    Assert.near(
-      comparison.leftoverVolume(),
+    Assert.near(comparison.leftoverVolume(),
       (4 - Math.PI) * r * r * 0.002,
       "leftover is the corner fillets",
-      0.25 * (4 - Math.PI) * r * r * 0.002
-    );
+      0.25 * (4 - Math.PI) * r * r * 0.002);
     Assert.near(comparison.thickestLeftover(), 0.002, "corner leftover is the pocket's full depth", 1e-12);
     // A stray move 0.1 mm below the floor gouges, and is named.
     var span = new Provenance(99, 1, 0);
-    var stray = new CutMove(
-      tool,
+    var stray = new CutMove(tool,
       Path(Line(new Point3(0.015, 0.008, -0.0021), new Point3(0.025, 0.008, -0.0021))),
       Cut,
       99,
-      span
-    );
+      span);
     stock.cut([stray]);
     var gouged = stock.compare(target);
     Assert.near(gouged.deepestGouge(), 0.0001, "the dip is 0.1 mm deep", 1e-12);
     var culprits = gouged.gougingMoves(1e-6);
-    Assert.check(
-      culprits.length == 1 && stock.history[culprits[0]] == stray,
-      "the gouge is attributed to the stray move"
-    );
+    Assert.check(culprits.length == 1 && stock.history[culprits[0]] == stray,
+      "the gouge is attributed to the stray move");
     // A pass 0.1 mm into the pocket's -y wall, between Z rays: only the Y
     // grid sees it, and a contoured mesh coloured by deviation marks the wall.
-    var sideways = new CutMove(
-      tool,
+    var sideways = new CutMove(tool,
       Path(Line(new Point3(0.015, 0.0059, -0.001), new Point3(0.025, 0.0059, -0.001))),
       Cut,
       100,
-      span
-    );
+      span);
     stock.cut([sideways]);
     Assert.near(stock.compare(target).deepestGouge(), 0.0001, "Z rays still see only the dip", 1e-12);
     var along = stock.compareAll(target);
     Assert.check(along.length == 3 && along[1].grid.axis == Y, "tri-dexel stock compares along X, Y and Z");
     Assert.near(along[1].deepestGouge(), 0.0001, "Y rays see the wall 0.1 mm too far", 1e-9);
     var wallCulprits = along[1].gougingMoves(1e-6);
-    Assert.check(
-      wallCulprits.length == 1 && stock.history[wallCulprits[0]] == sideways,
-      "the wall gouge is attributed to the sideways pass"
-    );
+    Assert.check(wallCulprits.length == 1 && stock.history[wallCulprits[0]] == sideways,
+      "the wall gouge is attributed to the sideways pass");
     var gougeColor = 0xFF0000FF;
-    var surface = stock.contour(
-      0,
+    var surface = stock.contour(0,
       0,
       stock.tilesX(),
       stock.tilesY(),
-      ByDeviation(target, 0.00005, 0x00FF00FF, 0xFFFF00FF, gougeColor)
-    );
+      ByDeviation(target, 0.00005, 0x00FF00FF, 0xFFFF00FF, gougeColor));
     var wall = 0, floor = 0;
     for (v in 0...surface.vertexCount) {
       var red = surface.colors.get(4 * v) == 0xFF && surface.colors.get(4 * v + 1) == 0;
@@ -319,29 +296,23 @@ class CoreFixtures {
       {name: "bull-nose", profile: CutterProfile.bullNose(2 * r, 0.001, 0.02)},
       {name: "V-bit", profile: CutterProfile.vee(2 * r, Math.PI / 2, 0.02)},
       {name: "tapered ball", profile: CutterProfile.taperedBall(0.002, 10 * Math.PI / 180, 2 * r, 0.02)}
-    ]) sampled(
-      tool.profile,
+    ]) sampled(tool.profile,
       [ramp],
-      '${tool.name} ramp'
-    );
+      '${tool.name} ramp');
     // A ramp whose floor rises: the tool climbs out of the stock.
-    sampled(
-      CutterProfile.ball(2 * r, 0.02),
+    sampled(CutterProfile.ball(2 * r, 0.02),
       [Line(new Point3(0.03, 0.012, -0.005), new Point3(0.012, 0.008, 0.002))],
-      "ball climbing ramp"
-    );
+      "ball climbing ramp");
   }
 
   static function helices():Void {
     var r = 0.003;
-    function helix(radius:Float, turns:Float):PathGeometry return Circular(
-      new Point3(0.02, 0.01, 0.001),
+    function helix(radius:Float, turns:Float):PathGeometry return Circular(new Point3(0.02, 0.01, 0.001),
       radius,
       0.3,
       -2 * Math.PI * turns,
       XY,
-      -0.004
-    );
+      -0.004);
     sampled(CutterProfile.flat(2 * r, 0.02), [helix(0.002, 2)], "flat helix inside its radius");
     sampled(CutterProfile.ball(2 * r, 0.02), [helix(0.004, 1.5)], "ball helix wider than its radius");
     sampled(CutterProfile.bullNose(2 * r, 0.001, 0.02), [helix(0.0025, 3)], "bull-nose helix");
@@ -384,11 +355,9 @@ class CoreFixtures {
     Assert.near(fromMesh.intervalCount(), box.intervalCount(), "box mesh covers the box's rays", 0);
     Assert.near(fromMesh.volume(), box.volume(), "box mesh volume matches the box", 1e-15);
     var inside = fromMesh.ray(40, 20);
-    Assert.check(
-      inside.length == 1 && inside[0].lo == 0
+    Assert.check(inside.length == 1 && inside[0].lo == 0
       && inside[0].hi == 0.01 && inside[0].hiNormal[2] == 1 && inside[0].loSource == Stock.ORIGINAL,
-      "box mesh ray keeps exact faces, normals and source"
-    );
+      "box mesh ray keeps exact faces, normals and source");
     fromMesh.dispose();
     box.dispose();
 
@@ -428,21 +397,15 @@ class CoreFixtures {
     var removed = report.removed();
     Assert.check(removed.length == 2 && removed[0] > 0 && removed[1] > 0, "both moves remove material");
     var rapids = report.rapidContacts();
-    Assert.check(
-      rapids.length == 1 && rapids[0].source == 1 && rapids[0].move == moves[1],
-      "the rapid through stock is reported"
-    );
+    Assert.check(rapids.length == 1 && rapids[0].source == 1 && rapids[0].move == moves[1],
+      "the rapid through stock is reported");
     var floor = stock.ray(40, 20); // (0.02, 0.01): the slot, then the rapid above it
-    Assert.check(
-      floor.length == 1
+    Assert.check(floor.length == 1
       && floor[0].hi == -0.002 && floor[0].hiSource == 0 && stock.history[floor[0].hiSource] == moves[0],
-      "slot floor points back at its move"
-    );
+      "slot floor points back at its move");
     var crossing = stock.ray(40, 8); // (0.02, 0.004): only the rapid
-    Assert.check(
-      crossing.length == 1 && crossing[0].hi == -0.001 && crossing[0].hiSource == 1,
-      "rapid's cut points back at the rapid"
-    );
+    Assert.check(crossing.length == 1 && crossing[0].hi == -0.001 && crossing[0].hiSource == 1,
+      "rapid's cut points back at the rapid");
     var untouched = stock.ray(2, 2);
     Assert.check(untouched[0].hiSource == Stock.ORIGINAL, "untouched stock keeps its original surface");
     // The same moves on one thread give the same stock.
@@ -460,8 +423,7 @@ class CoreFixtures {
 
   /** Cuts `geometry` and checks the stock, then sweeps each move along X and Y rays. */
   static function sampled(profile:CutterProfile, geometry:Array<PathGeometry>, label:String):Void {
-    CoreComparison.againstSampled(
-      ExactOracle.pathMoves(profile, geometry),
+    CoreComparison.againstSampled(ExactOracle.pathMoves(profile, geometry),
       0,
       0,
       -STOCK_Z,
@@ -469,24 +431,21 @@ class CoreFixtures {
       STOCK_Y,
       0,
       SAMPLES,
-      label
-    );
+      label);
     horizontal(profile, geometry, label);
   }
 
   static function horizontal(profile:CutterProfile,
-    geometry:Array<PathGeometry>, label:String):Void for (g in geometry) CoreComparison.sweepAgainstSampled(
-      profile,
-      g,
-      0,
-      0,
-      -STOCK_Z,
-      STOCK_X,
-      STOCK_Y,
-      0.004,
-      SAMPLES,
-      '$label (horizontal rays)'
-    );
+      geometry:Array<PathGeometry>, label:String):Void for (g in geometry) CoreComparison.sweepAgainstSampled(profile,
+    g,
+    0,
+    0,
+    -STOCK_Z,
+    STOCK_X,
+    STOCK_Y,
+    0.004,
+    SAMPLES,
+    '$label (horizontal rays)');
 
   /**
     Level lines, arcs and plunges along X and Y rays. Once X and Y grids exist
@@ -505,10 +464,8 @@ class CoreFixtures {
       {name: "ball", profile: CutterProfile.ball(2 * r, 0.02)},
       {name: "bull-nose", profile: CutterProfile.bullNose(2 * r, 0.001, 0.02)},
       {name: "V-bit", profile: CutterProfile.vee(2 * r, 60 * Math.PI / 180, 0.02)}
-    ]) horizontal(
-      tool.profile,
+    ]) horizontal(tool.profile,
       moves,
-      '${tool.name} level moves'
-    );
+      '${tool.name} level moves');
   }
 }

@@ -52,15 +52,13 @@ class InsertManufacturingCodec {
     holeRoutes: [],
     mountingRequirements: [],
     inspections: [],
-    processReference: CastingInput
-    .CastingTextInput.Unresolved("shop process, including workholding and surface preparation")
+    processReference: CastingInput.CastingTextInput
+      .Unresolved("shop process, including workholding and surface preparation")
   };
 
   public static function snapshot(raw:Dynamic):InsertManufacturing {
-    CastingFeatureCodec.fields(
-      raw,
-      ["material", "blank", "holeRoutes", "mountingRequirements", "inspections", "processReference"]
-    );
+    CastingFeatureCodec.fields(raw,
+      ["material", "blank", "holeRoutes", "mountingRequirements", "inspections", "processReference"]);
     var blankRaw:Dynamic = Reflect.field(raw, "blank");
     var blank:InsertBlank = switch CastingRecordCodec.string(blankRaw, "kind") {
       case "unselected":
@@ -68,11 +66,9 @@ class InsertManufacturingCodec {
         Unselected;
       case "stock":
         CastingFeatureCodec.fields(blankRaw, ["kind", "reference", "solid", "partToStock"]);
-        Stock(
-          text(blankRaw, "reference"),
+        Stock(text(blankRaw, "reference"),
           CastingSolid.CastingSolidCodec.snapshot(Reflect.field(blankRaw, "solid")),
-          CastingRecordCodec.frame(Reflect.field(blankRaw, "partToStock"))
-        );
+          CastingRecordCodec.frame(Reflect.field(blankRaw, "partToStock")));
       default:
         throw "Unknown insert blank kind";
     };
@@ -135,10 +131,8 @@ class InsertManufacturingCodec {
       material: InsertMaterial.InsertMaterials.snapshot(Reflect.field(raw, "material")),
       blank: blank,
       holeRoutes: routes,
-      mountingRequirements: InsertMountHoleRequirement.InsertMountHoleRequirements.snapshot(Reflect.field(
-        raw,
-        "mountingRequirements"
-      )),
+      mountingRequirements: InsertMountHoleRequirement.InsertMountHoleRequirements.snapshot(Reflect.field(raw,
+        "mountingRequirements")),
       inspections: inspections,
       processReference: reference
     };
@@ -166,25 +160,21 @@ class InsertManufacturingCodec {
     };
   }
 
-  public static function references(
-    plan:InsertManufacturing,
-    holes:Array<InsertHole>,
-    interfaces:Array<InterfaceRequirement>
-  ):Void {
+  public static function references(plan:InsertManufacturing,
+      holes:Array<InsertHole>,
+      interfaces:Array<InterfaceRequirement>):Void {
     var holeIds = [for (hole in holes) hole.id], interfaceIds = [for (requirement in interfaces) requirement.id];
     InsertMountHoleRequirement.InsertMountHoleRequirements.references(plan.mountingRequirements, holes);
     for (requirement in plan.mountingRequirements) {
-      var expected:Null<InsertHoleRoute> = switch HoleClearanceBudget.HoleClearanceBudgets.choose(
-        requirement.budget,
-        requirement.permittedRoutes
-      ) {
-        case UsePreCast(_):
-          InsertHoleRoute.BeforeCasting;
-        case UseTransfer(_), ProposeTransfer(_):
-          InsertHoleRoute.TransferAfterCasting;
-        case AwaitInputs(_), ChangeDesign(_):
-          null;
-      };
+      var expected:Null<InsertHoleRoute> = switch HoleClearanceBudget.HoleClearanceBudgets.choose(requirement.budget,
+        requirement.permittedRoutes) {
+          case UsePreCast(_):
+            InsertHoleRoute.BeforeCasting;
+          case UseTransfer(_), ProposeTransfer(_):
+            InsertHoleRoute.TransferAfterCasting;
+          case AwaitInputs(_), ChangeDesign(_):
+            null;
+        };
       var choices = plan.holeRoutes.filter(choice -> choice.holeId == requirement.holeId);
       if (expected == null ? choices.length != 0 : choices.length != 1 || choices[0].route
         != expected) throw "Manufacturing hole route differs from clearance budget: " + requirement.holeId;

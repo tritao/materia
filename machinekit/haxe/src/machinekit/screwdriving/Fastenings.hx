@@ -96,11 +96,9 @@ class Fastenings {
         var screw:ScrewFastener = cast components.get(id);
         var screwThreads = threads.get(id), clampPart = parts.get(clamp);
         if (screwThreads == null || screwThreads.length != 1 || clampPart == null) {
-          diagnostics.error(
-            "fastening.missing-geometry",
+          diagnostics.error("fastening.missing-geometry",
             id,
-            '$id or its clamped member $clamp has no unique thread geometry'
-          );
+            '$id or its clamped member $clamp has no unique thread geometry');
           continue;
         }
         var external = screwThreads[0];
@@ -114,20 +112,16 @@ class Fastenings {
             index)) clearances.push(bore);
         }
         if (clearances.length != 1) {
-          diagnostics.error(
-            "fastening.clearance",
+          diagnostics.error("fastening.clearance",
             id,
-            '$id seat on $clamp has ${clearances.length} clearance faces on its axis'
-          );
+            '$id seat on $clamp has ${clearances.length} clearance faces on its axis');
           continue;
         }
         var clearance = clearances[0];
         if (2 * clearance.radius + TOLERANCE < screw.threadSpec().majorDiameter) {
-          diagnostics.error(
-            "fastening.clearance-small",
+          diagnostics.error("fastening.clearance-small",
             id,
-            '$id clearance $clamp/${clearance.name} is ${2 * clearance.radius} mm, below ${screw.threadSpec().majorDiameter} mm'
-          );
+            '$id clearance $clamp/${clearance.name} is ${2 * clearance.radius} mm, below ${screw.threadSpec().majorDiameter} mm');
           continue;
         }
         var candidates:Array<ThreadCandidate> = [];
@@ -149,37 +143,28 @@ class Fastenings {
           }
         }
         candidates.sort((a, b) -> a.bore.minimum
-          < b.bore.minimum ? -1 : a.bore.minimum > b.bore.minimum ? 1 : (a.member != b.member ? Reflect.compare(
-            a.member,
-            b.member
-          ) : Reflect.compare(
-            a.thread.attribute.faceName,
-            b.thread.attribute.faceName
-          )));
+          < b.bore.minimum ? -1 : a.bore.minimum > b.bore.minimum
+          ? 1 : (a.member != b.member ? Reflect.compare(a.member,
+          b.member) : Reflect.compare(a.thread.attribute.faceName,
+          b.thread.attribute.faceName)));
         if (candidates.length == 0) {
-          diagnostics.error(
-            "fastening.no-thread",
+          diagnostics.error("fastening.no-thread",
             id,
-            '$id through $clamp/${clearance.name} has no named internal thread on its axis'
-          );
+            '$id through $clamp/${clearance.name} has no named internal thread on its axis');
           continue;
         }
         var target = candidates[0];
         if (candidates.length > 1 && Math.abs(candidates[1].bore.minimum - target.bore.minimum) < TOLERANCE) {
-          diagnostics.error(
-            "fastening.ambiguous-thread",
+          diagnostics.error("fastening.ambiguous-thread",
             id,
-            '$id has ambiguous threads ${target.member}/${target.thread.attribute.faceName} and ${candidates[1].member}/${candidates[1].thread.attribute.faceName}'
-          );
+            '$id has ambiguous threads ${target.member}/${target.thread.attribute.faceName} and ${candidates[1].member}/${candidates[1].thread.attribute.faceName}');
           continue;
         }
         var subject = '$id -> ${target.member}/${target.thread.attribute.faceName}';
         if (!external.attribute.spec.matches(target.thread.attribute.spec)) {
-          diagnostics.error(
-            "fastening.thread-mismatch",
+          diagnostics.error("fastening.thread-mismatch",
             id,
-            '$subject: ${external.attribute.spec.designation} does not match ${target.thread.attribute.spec.designation} (diameter, pitch, starts, hand or profile)'
-          );
+            '$subject: ${external.attribute.spec.designation} does not match ${target.thread.attribute.spec.designation} (diameter, pitch, starts, hand or profile)');
           continue;
         }
         var start = projection(external.frame.origin, origin, axis), end = start + external.length;
@@ -187,61 +172,48 @@ class Fastenings {
         var tip = axialEnd(actualScrew, origin, external.frame.xDirection, axis);
         var intervening = false;
         for (member in memberIds) {
-          if (member == id || member == clamp || member == target.member || Std.isOfType(
-            components.get(member),
-            ScrewFastener
-          )) continue;
+          if (member == id || member == clamp || member == target.member || Std.isOfType(components.get(member),
+            ScrewFastener)) continue;
           var other = parts.get(member);
           if (other == null) continue;
           for (index in 0...other.shape.subshapeCount(CadKit.ShapeKind.Face)) {
             var bore = boreOnAxis(other.shape, index, origin, axis, false, true);
             if (bore != null && bore.minimum >= clearance.maximum - TOLERANCE
-              && bore.minimum < target.bore.minimum - TOLERANCE && inward(
-                other.shape,
-                index
-              )) {
-              diagnostics.error(
-                "fastening.no-thread",
+              && bore.minimum < target.bore.minimum - TOLERANCE && inward(other.shape,
+              index)) {
+              diagnostics.error("fastening.no-thread",
                 id,
-                '$id meets ${member}/${bore.name} before $subject; the next part has no matching named coaxial thread'
-              );
+                '$id meets ${member}/${bore.name} before $subject; the next part has no matching named coaxial thread');
               intervening = true;
               break;
             }
           }
-          if (occupied(
-            other,
+          if (occupied(other,
             origin,
             axis,
             clearance.maximum,
             Math.min(tip, target.bore.minimum),
-            Math.min(clearance.radius, target.bore.radius)
-          )) {
-            diagnostics.error(
-              "fastening.blocked-path",
+            Math.min(clearance.radius, target.bore.radius))) {
+            diagnostics.error("fastening.blocked-path",
               id,
-              '$id path from $clamp/${clearance.name} to $subject crosses solid member $member'
-            );
+              '$id path from $clamp/${clearance.name} to $subject crosses solid member $member');
             intervening = true;
           }
         }
         if (intervening) continue;
         var engagement = Math.max(0, Math.min(end, target.maximum) - Math.max(start, target.minimum));
         var policy = policies == null ? null : policies.get(id);
-        var diameters = policy != null && policy.minimumDiameters != null ? policy.minimumDiameters : defaultMinimum(
-          components.get(target.member),
+        var diameters = policy != null
+          && policy.minimumDiameters != null ? policy.minimumDiameters : defaultMinimum(components.get(target.member),
           diagnostics,
-          id
-        );
+          id);
         if (diameters == null) continue;
         var minimum:Float = screw.threadSpec().majorDiameter * diameters;
         var valid = true;
         if (engagement + TOLERANCE < minimum) {
-          diagnostics.error(
-            "fastening.under-engagement",
+          diagnostics.error("fastening.under-engagement",
             id,
-            '$subject: engagement $engagement mm is below $minimum mm'
-          );
+            '$subject: engagement $engagement mm is below $minimum mm');
           valid = false;
         }
         if (start > target.bore.minimum + TOLERANCE) {
@@ -249,11 +221,9 @@ class Fastenings {
           valid = false;
         }
         if (bottoms(parts.get(target.member), target.bore, origin, axis, tip)) {
-          diagnostics.error(
-            "fastening.blind-bottom",
+          diagnostics.error("fastening.blind-bottom",
             id,
-            '$subject: screw tip at $tip mm exceeds blind bore end ${target.bore.maximum} mm'
-          );
+            '$subject: screw tip at $tip mm exceeds blind bore end ${target.bore.maximum} mm');
           valid = false;
         }
         var tightening:Null<TighteningTableRow> = null;
@@ -261,8 +231,7 @@ class Fastenings {
           diagnostics.error("fastening.tightening-data", id, '$subject: $error');
           valid = false;
         }
-        if (valid) fastenings.push(new Fastening(
-          {member: id, faceName: external.attribute.faceName},
+        if (valid) fastenings.push(new Fastening({member: id, faceName: external.attribute.faceName},
           {member: clamp, faceName: clearance.name},
           {member: target.member, faceName: target.thread.attribute.faceName},
           new Plane(origin.add(axis.scale(target.bore.minimum)), external.frame.xDirection, axis),
@@ -271,14 +240,12 @@ class Fastenings {
           minimum,
           external.attribute.spec,
           cast tightening,
-          policy == null ? null : policy.angleWindow
-        ));
+          policy == null ? null : policy.angleWindow));
       }
-      if (policies != null) for (id in policies.keys()) if (!visited.exists(id)) diagnostics.error(
-        "fastening.missing-seat",
+      if (policies != null) for (id in policies.keys()) if (!visited.exists(id))
+        diagnostics.error("fastening.missing-seat",
         id,
-        'Declared fastening $id has no fixed head seat'
-      );
+        'Declared fastening $id has no fixed head seat');
       for (part in parts) part.close();
       fastenings = [for (fastening in fastenings) if (!ambiguousSeats.exists(fastening.screw.member)) fastening];
       fastenings.sort((a, b) -> Reflect.compare(a.name(), b.name()));
@@ -293,11 +260,9 @@ class Fastenings {
     var material = component.materialSpec();
     if (material.indexOf("aluminium") >= 0) return 1.5;
     if (material.indexOf("steel") >= 0) return 1;
-    diagnostics.error(
-      "fastening.engagement-material",
+    diagnostics.error("fastening.engagement-material",
       id,
-      '$id needs an explicit engagement minimum for threaded material $material'
-    );
+      '$id needs an explicit engagement minimum for threaded material $material');
     return null;
   }
   static function projection(point:Vector, origin:Vector, axis:Vector):Float return point.subtract(origin).dot(axis);
@@ -306,14 +271,12 @@ class Fastenings {
     return Math.abs(direction.dot(axis)) > 1 - 1e-6
       && delta.subtract(axis.scale(delta.dot(axis))).length() <= TOLERANCE;
   }
-  static function boreOnAxis(
-    shape:Shape,
-    index:Int,
-    origin:Vector,
-    axis:Vector,
-    namedThread:Bool = false,
-    containsAxis:Bool = false
-  ):Null<Bore> {
+  static function boreOnAxis(shape:Shape,
+      index:Int,
+      origin:Vector,
+      axis:Vector,
+      namedThread:Bool = false,
+      containsAxis:Bool = false):Null<Bore> {
     var face = shape.subshape(CadKit.ShapeKind.Face, index);
     try {
       var kind = face.surfaceKind();
@@ -348,7 +311,8 @@ class Fastenings {
           }
         }
         if (radius == 1e300 || radius
-          <= 0) throw 'Named conical thread ${shape.elementName(CadKit.ShapeKind.Face, index)} has no circular bore boundary';
+          <= 0)
+          throw 'Named conical thread ${shape.elementName(CadKit.ShapeKind.Face, index)} has no circular bore boundary';
       }
       var extent = Threads.extent(face);
       var first = projection(point.add(direction.scale(extent.minimum)), origin, axis);
@@ -402,11 +366,9 @@ class Fastenings {
   static function occupied(part:Part, origin:Vector, axis:Vector, start:Float, end:Float, radius:Float):Bool {
     if (end <= start + TOLERANCE) return false;
     var probe = Part.cylinder(radius - Math.min(TOLERANCE, radius * 1e-4), end - start - TOLERANCE);
-    var placed = probe.placed(new Location(new Plane(
-      origin.add(axis.scale(start + TOLERANCE)),
+    var placed = probe.placed(new Location(new Plane(origin.add(axis.scale(start + TOLERANCE)),
       Math.abs(axis.x) < 0.9 ? axis.cross(Vector.X()).normalized() : axis.cross(Vector.Y()).normalized(),
-      axis
-    )));
+      axis)));
     probe.close();
     var solid = part.shape.cloneShape();
     solid.setThreadedFaces([]);
@@ -426,11 +388,9 @@ class Fastenings {
   static function posed(local:Part, pose:AssemblyFrame):Part {
     try {
       var x = AssemblyFrames.transformVector(pose, 1, 0, 0), z = AssemblyFrames.transformVector(pose, 0, 0, 1);
-      var result = local.placed(new Location(new Plane(
-        new Vector(pose.x, pose.y, pose.z),
+      var result = local.placed(new Location(new Plane(new Vector(pose.x, pose.y, pose.z),
         new Vector(x.x, x.y, x.z),
-        new Vector(z.x, z.y, z.z)
-      )));
+        new Vector(z.x, z.y, z.z))));
       local.close();
       return result;
     } catch (error:Dynamic) {

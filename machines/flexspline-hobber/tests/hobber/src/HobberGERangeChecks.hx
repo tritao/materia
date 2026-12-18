@@ -8,7 +8,10 @@ import materia.assembly.AssemblyFrames as F;
 class HobberGERangeChecks {
   public static function run():Void {
     var count = 0;
-    for (spec in [new GearSpec(0.5, 48, 20, new Involute(20 * Math.PI / 180)), new GearSpec(0.5, 278, 20, new Involute(20 * Math.PI / 180))]) {
+    for (spec in [
+      new GearSpec(0.5, 48, 20, new Involute(20 * Math.PI / 180)),
+      new GearSpec(0.5, 278, 20, new Involute(20 * Math.PI / 180))
+    ]) {
       var machine = new FlexsplineHobber(spec), model = new cadkit.modeling.AssemblyModel("mm");
       machine.addTo(model, "");
       var state = model.initialState();
@@ -21,7 +24,7 @@ class HobberGERangeChecks {
         for (id in ["X", "Y", "Z"]) {
           // The supplier-drawing screw (the HZMotion BK12/BF12 ends) the supported drives are made for.
           var screw:machinekit.motion.HzMotionDrawingScrew = cast machine.components().filter(m -> m.id
-            == HobberDrives.member(id,"screw"))[0].component;
+            == HobberDrives.member(id, "screw"))[0].component;
           if (screw.endProfile != "BK12") throw "supported drive screw must have the BK12 end";
           count++;
         }
@@ -46,7 +49,6 @@ class HobberGERangeChecks {
         throw error;
       }
     }
-    Sys
-      .println('GE_RANGE_PASS checks=$count; OD25/140, face20, front X retract110, 35 mm seating stroke; guide margins >=5 mm');
+    Sys.println('GE_RANGE_PASS checks=$count; OD25/140, face20, front X retract110, 35 mm seating stroke; guide margins >=5 mm');
   }
 }

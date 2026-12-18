@@ -26,20 +26,16 @@ class ReplicationContactCad {
       var prefix = "tooling.replication.cad." + jig.id + "." + master.id;
       var ids = [input.id, jig.id, master.id];
       if (master.kind == ReplicationMasterKind.AxisMaster) {
-        checks.push(result(
-          prefix + ".axis-contact",
+        checks.push(result(prefix + ".axis-contact",
           ids,
           ToolingCheckStatus.Unsupported,
-          "Axis reference placement is checked separately; source shaft/connector contact geometry and arbor fixing are not recorded."
-        ));
+          "Axis reference placement is checked separately; source shaft/connector contact geometry and arbor fixing are not recorded."));
         continue;
       }
       if (context == null) {
-        checks.push(ToolingReadiness.pending(
-          prefix + ".context",
+        checks.push(ToolingReadiness.pending(prefix + ".context",
           ids,
-          "Source assembly context is required for finite contact coverage."
-        ));
+          "Source assembly context is required for finite contact coverage."));
         continue;
       }
       for (member in master.members) {
@@ -58,37 +54,29 @@ class ReplicationContactCad {
         try {
           switch sources[0] {
             case Axis(_, _, _):
-              checks.push(result(
-                rule,
+              checks.push(result(rule,
                 ids,
                 ToolingCheckStatus.Unsupported,
-                "A plane master has no finite source-axis contact boundary."
-              ));
+                "A plane master has no finite source-axis contact boundary."));
             case Precision(owner, requirement, pose):
               switch requirement.geometry {
                 case Line(_):
-                  checks.push(result(
-                    rule,
+                  checks.push(result(rule,
                     ids,
                     ToolingCheckStatus.Unsupported,
-                    "Native reference-edge contact geometry is not implemented: " + key
-                  ));
+                    "Native reference-edge contact geometry is not implemented: " + key));
                 case Plane(_):
                   switch target(input, owner, requirement, parts) {
                     case ContactUnsupported(reason):
                       checks.push(result(rule, ids, ToolingCheckStatus.Unsupported, key + ": " + reason));
                     case RealizedContact(contact):
                       var masterPose = F.compose(jig.pose, master.pose);
-                      var body = own(PosedParts.moved(
-                        own(machinekit.structural.CastingSolids.part(master.body)),
-                        masterPose
-                      ));
-                      var report = PlanarContactCad.coverage(
-                        body,
+                      var body = own(PosedParts.moved(own(machinekit.structural.CastingSolids.part(master.body)),
+                        masterPose));
+                      var report = PlanarContactCad.coverage(body,
                         F.compose(masterPose, master.reference),
                         contact,
-                        F.compose(pose, InterfaceRequirements.geometryFrame(requirement.geometry))
-                      );
+                        F.compose(pose, InterfaceRequirements.geometryFrame(requirement.geometry)));
                       checks.push(result(rule, ids, report.status, key + ": " + report.message));
                   }
               }
@@ -105,7 +93,7 @@ class ReplicationContactCad {
   }
 
   static function target(input:CastingToolingInput,
-    owner:String, requirement:InterfaceRequirement, parts:Array<Part>):ContactTarget {
+      owner:String, requirement:InterfaceRequirement, parts:Array<Part>):ContactTarget {
     function own(part:Part):Part {
       parts.push(part);
       return part;
@@ -113,8 +101,8 @@ class ReplicationContactCad {
     var context = input.interfaceContext;
     if (context == null) return ContactUnsupported("Source assembly context is absent.");
     if (owner == context.bodyMember) {
-      if (requirement.route == InterfaceRoute
-        .Replicated) return ContactUnsupported("Foundation replication-layer geometry is not yet realized.");
+      if (requirement.route == InterfaceRoute.Replicated)
+        return ContactUnsupported("Foundation replication-layer geometry is not yet realized.");
       return RealizedContact(own(ToolingSourceCasting.fromInput(input).geometry()));
     }
     var bindings = context.inserts.filter(binding -> binding.member == owner);
@@ -129,10 +117,9 @@ class ReplicationContactCad {
       case Resolved(result):
         result;
     };
-    if (requirement.route != InterfaceRoute.Replicated) return RealizedContact(own(PosedParts.moved(
-      own(ToolingInsertCad.serviceComponent(insert).geometry()),
-      insert.pose
-    )));
+    if (requirement.route != InterfaceRoute.Replicated)
+      return RealizedContact(own(PosedParts.moved(own(ToolingInsertCad.serviceComponent(insert).geometry()),
+        insert.pose)));
     var layers = steel.replicatedLayers.filter(layer -> layer.interfaceId == requirement.id);
     if (layers.length != 1) return ContactUnsupported("Source interface has no unique realized replication layer.");
     var b = layers[0].region, local = own(Part.box(b.width, b.depth, b.height));
@@ -147,12 +134,10 @@ class ReplicationContactCad {
 	 * Entry protection extends outward; through drilling is checked in both
 	 * directions. These are protection envelopes, never substituted design cuts.
 	 */
-  static function layerProtection(
-    insert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert,
-    box:materia.casting.Box3,
-    layer:Part,
-    parts:Array<Part>
-  ):Null<String> {
+  static function layerProtection(insert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert,
+      box:materia.casting.Box3,
+      layer:Part,
+      parts:Array<Part>):Null<String> {
     function own(part:Part):Part {
       parts.push(part);
       return part;
@@ -177,11 +162,9 @@ class ReplicationContactCad {
         farthest = Math.max(farthest, Math.sqrt(dx * dx + dy * dy + dz * dz));
       }
       var travel = farthest + Math.sqrt(box.width * box.width + box.depth * box.depth + box.height * box.height);
-      var ray = own(Part.cylinderSpan(
-        radius,
+      var ray = own(Part.cylinderSpan(radius,
         -travel,
-        hole.extent == materia.casting.InsertHole.HoleExtent.Through ? travel : 0
-      ));
+        hole.extent == materia.casting.InsertHole.HoleExtent.Through ? travel : 0));
       var placed = own(PosedParts.moved(ray, hole.frame)), common = placed.shape.common(layer.shape);
       var intersects:Bool;
       try intersects = common.subshapeCount(CadKit.ShapeKind.Solid) > 0 catch (error:Dynamic) {
@@ -195,12 +178,12 @@ class ReplicationContactCad {
   }
 
   static function result(rule:String,
-    ids:Array<String>, status:ToolingCheckStatus, message:String):ToolingValidation return {
-      rule: rule,
-      affectedIds: ids,
-      status: status,
-      severity: status == ToolingCheckStatus.Pass ? ToolingSeverity.Info : ToolingSeverity.Error,
-      message : message,
-      evidence : []
-    };
+      ids:Array<String>, status:ToolingCheckStatus, message:String):ToolingValidation return {
+        rule: rule,
+        affectedIds: ids,
+        status: status,
+        severity: status == ToolingCheckStatus.Pass ? ToolingSeverity.Info : ToolingSeverity.Error,
+        message: message,
+        evidence: []
+      };
 }

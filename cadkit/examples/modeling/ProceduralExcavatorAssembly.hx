@@ -16,10 +16,8 @@ class ProceduralExcavatorAssembly {
     // The three hinges are driven; the links and cylinders on their loops are dependent. Start near the
     // authored pose to choose the same linkage branch, then let the closure solver restore pin
     // coincidence and cylinder lengths.
-    for (joint in state.dependentJoints()) state.setJoint(
-      joint,
-      state.joint(joint) + (StringTools.endsWith(joint, "-slide") ? 0.1 : 0.002)
-    );
+    for (joint in state.dependentJoints()) state.setJoint(joint,
+      state.joint(joint) + (StringTools.endsWith(joint, "-slide") ? 0.1 : 0.002));
     var result = state.solveClosures();
     if (!result.converged) throw 'Excavator closure solve failed: ${result.message} (${result.closureIds.join(", ")})';
     return state.record();
@@ -78,8 +76,7 @@ class ProceduralExcavatorAssembly {
     var length1 = distance(link1Root.x, link1Root.z, link1Tip.x, link1Tip.z);
     var length2 = distance(link2Root.x, link2Root.z, link2Tip.x, link2Tip.z);
     var middle = circleIntersection(start.x, start.z, end.x, end.z, length1, length2);
-    mateAimed(
-      model,
+    mateAimed(model,
       "link-one-hinge",
       id("Stick"),
       "link",
@@ -90,10 +87,8 @@ class ProceduralExcavatorAssembly {
       link1Tip.x,
       link1Tip.z,
       middle.x,
-      middle.z
-    );
-    mateAimed(
-      model,
+      middle.z);
+    mateAimed(model,
       "link-two-hinge",
       id("BucketLink1"),
       "tip",
@@ -104,12 +99,10 @@ class ProceduralExcavatorAssembly {
       link2Tip.x,
       link2Tip.z,
       end.x,
-      end.z
-    );
+      end.z);
     model.constrain("bucket-link-closure", "revolute", id("Bucket"), "link", id("BucketLink2"), "tip");
 
-    cylinder(
-      model,
+    cylinder(model,
       "Boom",
       "Base",
       "boomCylinder",
@@ -124,10 +117,8 @@ class ProceduralExcavatorAssembly {
       11,
       128,
       77,
-      295
-    );
-    cylinder(
-      model,
+      295);
+    cylinder(model,
       "Stick",
       "Boom",
       "stickCylinder",
@@ -142,10 +133,8 @@ class ProceduralExcavatorAssembly {
       84,
       132,
       257,
-      92
-    );
-    cylinder(
-      model,
+      92);
+    cylinder(model,
       "Bucket",
       "Stick",
       "bucketCylinder",
@@ -160,36 +149,31 @@ class ProceduralExcavatorAssembly {
       128,
       119,
       291,
-      52
-    );
+      52);
 
     return model;
   }
 
-  static function point(model:AssemblyModel, part:String, name:String, x:Float, z:Float):Void model.connector(
-    id(part),
+  static function point(model:AssemblyModel, part:String, name:String, x:Float, z:Float):Void model.connector(id(part),
     name,
-    AssemblyFrames.translation(x, 0, z)
-  );
+    AssemblyFrames.translation(x, 0, z));
 
-  static function cylinder(
-    model:AssemblyModel,
-    label:String,
-    support:String,
-    supportPin:String,
-    target:String,
-    targetPin:String,
-    outer:String,
-    inner:String,
-    outerX:Float,
-    outerZ:Float,
-    outerEndX:Float,
-    outerEndZ:Float,
-    innerX:Float,
-    innerZ:Float,
-    innerEndX:Float,
-    innerEndZ:Float
-  ):Void {
+  static function cylinder(model:AssemblyModel,
+      label:String,
+      support:String,
+      supportPin:String,
+      target:String,
+      targetPin:String,
+      outer:String,
+      inner:String,
+      outerX:Float,
+      outerZ:Float,
+      outerEndX:Float,
+      outerEndZ:Float,
+      innerX:Float,
+      innerZ:Float,
+      innerEndX:Float,
+      innerEndZ:Float):Void {
     var outerId = id(outer), innerId = id(inner);
     point(model, outer, "hinge", outerX, outerZ);
     var outerSlide = planarSlide(outerX, outerZ, outerEndX - outerX, outerEndZ - outerZ);
@@ -197,8 +181,7 @@ class ProceduralExcavatorAssembly {
     model.connector(innerId, "slide", planarSlide(innerEndX, innerEndZ, innerEndX - innerX, innerEndZ - innerZ));
     point(model, inner, "eye", innerEndX, innerEndZ);
     var end = model.worldPoint(id(target), targetPin);
-    mateAimed(
-      model,
+    mateAimed(model,
       label + "-cylinder-hinge",
       id(support),
       supportPin,
@@ -209,8 +192,7 @@ class ProceduralExcavatorAssembly {
       outerEndX,
       outerEndZ,
       end.x,
-      end.z
-    );
+      end.z);
     var slideWorld = AssemblyFrames.compose(model.pose(outerId), outerSlide);
     var slideAxis = AssemblyFrames.transformPoint(slideWorld, 0, 1, 0);
     var travel = (end.x
@@ -227,20 +209,18 @@ class ProceduralExcavatorAssembly {
     return AssemblyFrames.compose(AssemblyFrames.translation(x, 0, z), rotation);
   }
 
-  static function mateAimed(
-    model:AssemblyModel,
-    joint:String,
-    parent:String,
-    parentConnector:String,
-    child:String,
-    childConnector:String,
-    localX:Float,
-    localZ:Float,
-    localEndX:Float,
-    localEndZ:Float,
-    targetX:Float,
-    targetZ:Float
-  ):Void {
+  static function mateAimed(model:AssemblyModel,
+      joint:String,
+      parent:String,
+      parentConnector:String,
+      child:String,
+      childConnector:String,
+      localX:Float,
+      localZ:Float,
+      localEndX:Float,
+      localEndZ:Float,
+      targetX:Float,
+      targetZ:Float):Void {
     var start = model.worldPoint(parent, parentConnector);
     var localAngle = Math.atan2(localEndZ - localZ, localEndX - localX);
     var worldAngle = Math.atan2(targetZ - start.z, targetX - start.x);
@@ -249,9 +229,9 @@ class ProceduralExcavatorAssembly {
     model.mate(joint, "revolute", parent, parentConnector, child, childConnector, localAngle - worldAngle - parentYaw);
   }
 
-  static function circleIntersection(ax:Float, az:Float, bx:Float, bz:Float, firstRadius:Float, secondRadius:Float): {
-    x: Float,
-    z: Float
+  static function circleIntersection(ax:Float, az:Float, bx:Float, bz:Float, firstRadius:Float, secondRadius:Float):{
+    x:Float,
+    z:Float
   } {
     var dx = bx - ax, dz = bz - az, length = Math.sqrt(dx * dx + dz * dz);
     if (length < 1e-9 || length > firstRadius + secondRadius

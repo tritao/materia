@@ -10,6 +10,5 @@ package robotkit.protocol;
   @:id(6) public var cause:Int;
   @:id(7) public var robotId:String;
 
-  public function new() {
-  }
+  public function new() {}
 }

@@ -18,18 +18,16 @@ class MillCapacityStudy {
     if (!ok) throw label;
   }
   static function near(a:Float,
-    b:Float, label:String):Void check(Math.abs(a - b) < 1e-5, label + ": " + a + " vs " + b);
+      b:Float, label:String):Void check(Math.abs(a - b) < 1e-5, label + ": " + a + " vs " + b);
 
   public static function build(l:MillCapacityLayout, fixtureEnvelope:Bool = true):MachineAssembly {
     var z = l.zLayout(), frame = BenchMillFrame.create(l.frame, z), xy = new MillGuidedXYStage(l.guidedXY());
     var a = MillFramePreview.assemble(new BenchMill(false, false), frame, xy);
     if (fixtureEnvelope) {
       a.group("Workholding");
-      a.addComponent(
-        "fixture-envelope",
+      a.addComponent("fixture-envelope",
         new MillPanel(200, 150, l.fixtureHeight),
-        F.translation(0, l.spindleY, l.tableTop)
-      );
+        F.translation(0, l.spindleY, l.tableTop));
       a.addMemberConnector("xyStage/table", "fixtureSeat", F.translation(0, 0, l.tableThickness));
       a.addMemberConnector("fixture-envelope", "seat", F.identity());
       a.addMate("fixture-on-table", "fixed", "xyStage/table", "fixtureSeat", "fixture-envelope", "seat");
@@ -37,30 +35,22 @@ class MillCapacityStudy {
     return a;
   }
 
-  static function scene(a:MachineAssembly):haxe.io.Bytes return MillProject.scene(
-    a,
+  static function scene(a:MachineAssembly):haxe.io.Bytes return MillProject.scene(a,
     "mill-large",
     [
       "400 x 300 x 380 mm layout; Shared ribbed saddle and T-slot table; XY drives are not fitted.",
       "Shared full Z and spindle assemblies, including pneumatic release. Motor/screw sizing and structural performance remain provisional."
-    ]
-  );
+    ]);
   public static function preview():haxe.io.Bytes return scene(build(new MillCapacityLayout()));
 
-  static function zMoving(id:String):Bool return StringTools.startsWith(id, "spindle/") || (StringTools.startsWith(
-    id,
-    "zAxis/"
-  ) && MillZAxis.isTranslating(id.substr(6)));
+  static function zMoving(id:String):Bool return StringTools.startsWith(id, "spindle/") || (StringTools.startsWith(id,
+    "zAxis/") && MillZAxis.isTranslating(id.substr(6)));
   static function xyMoving(id:String):Bool return id == "fixture-envelope" || (StringTools.startsWith(id,
-    "xyStage/") && !StringTools.startsWith(
-      id,
-      "xyStage/railY"
-    ));
+    "xyStage/") && !StringTools.startsWith(id,
+    "xyStage/railY"));
   static function xMoving(id:String):Bool return id == "fixture-envelope"
-    || id == "xyStage/table" || StringTools.startsWith(
-      id,
-      "xyStage/blockX"
-    );
+    || id == "xyStage/table" || StringTools.startsWith(id,
+    "xyStage/blockX");
 
   static function sweep(b:PartBox, id:String, l:MillCapacityLayout):PartBox {
     var dx = xMoving(id) ? l.xTravel / 2 + l.overtravel : 0.0;
@@ -72,15 +62,13 @@ class MillCapacityStudy {
       minY: b.minY - dy,
       maxY: b.maxY + dy,
       minZ: b.minZ - (zMoving(id) ? l.overtravel : 0),
-      maxZ : b.maxZ + dz
+      maxZ: b.maxZ + dz
     };
   }
   static function boxPart(b:PartBox):Part return Part.box(b.maxX - b.minX,
-    b.maxY - b.minY, b.maxZ - b.minZ).translated(new Vector(
-      (b.minX + b.maxX) / 2,
-      (b.minY + b.maxY) / 2,
-      b.minZ
-    ));
+    b.maxY - b.minY, b.maxZ - b.minZ).translated(new Vector((b.minX + b.maxX) / 2,
+    (b.minY + b.maxY) / 2,
+    b.minZ));
 
   // The undrilled measured profile: a superset of the running rail at every
   // carriage station, including every drilled section.
@@ -99,13 +87,11 @@ class MillCapacityStudy {
     function rect(x:Float, y:Float, w:Float, h:Float, c:String):Void svg.push('<rect class="'
       + c + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/>');
     // Top view: front is at the bottom. Machine X runs left/right.
-    function top(x:Float, y:Float, w:Float, d:Float, c:String):Void rect(
-      topX + (x - w / 2) * s,
+    function top(x:Float, y:Float, w:Float, d:Float, c:String):Void rect(topX + (x - w / 2) * s,
       topY - (y + d / 2) * s,
       w * s,
       d * s,
-      c
-    );
+      c);
     top(0, l.frame.baseCentreY, l.frame.baseWidth, l.frame.baseDepth, "base");
     top(0, l.frame.columnCentreY, l.frame.columnWidth, l.frame.columnDepth, "column");
     top(0, l.spindleY, l.saddleWidth, l.saddleDepth, "head");
@@ -119,13 +105,11 @@ class MillCapacityStudy {
     label(35, 645, 'Spindle reach from column face: ' + l.spindleReach + ' mm');
     label(35, 670, 'Table-edge margins: X 150 / Y 50 mm');
     // Side view: horizontal coordinate is machine Y; Z is vertical.
-    function side(y:Float, z:Float, d:Float, h:Float, c:String):Void rect(
-      sideX + (y - l.frame.front) * s,
+    function side(y:Float, z:Float, d:Float, h:Float, c:String):Void rect(sideX + (y - l.frame.front) * s,
       sideY - (z + h) * s,
       d * s,
       h * s,
-      c
-    );
+      c);
     side(l.frame.front, 0, l.frame.baseDepth, l.frame.baseHeight, "base");
     side(l.frame.columnFront + 4, l.frame.railPlane, l.frame.columnDepth, l.frame.columnHeight, "column");
     side(l.spindleY - l.saddleDepth / 2, l.saddleBottom, l.saddleDepth, l.saddleHeight, "head");
@@ -145,16 +129,12 @@ class MillCapacityStudy {
     label(610, 95, "SIDE / head at lower stop");
     label(610, 750, 'Table top: ' + l.tableTop + ' mm above casting bottom');
     label(610, 775, 'Gauge to table: ' + l.noseMin + ' to ' + l.noseMax + ' mm');
-    label(
-      610,
+    label(610,
       800,
-      'Column: ' + l.frame.columnWidth + ' x ' + l.frame.columnDepth + ' x ' + l.frame.columnHeight + ' mm'
-    );
-    label(
-      35,
+      'Column: ' + l.frame.columnWidth + ' x ' + l.frame.columnDepth + ' x ' + l.frame.columnHeight + ' mm');
+    label(35,
       760,
-      "HG25 rails: X " + l.xRailLength + " / Y " + l.frame.yRailLength + " / Z " + l.frame.zRailLength + " mm"
-    );
+      "HG25 rails: X " + l.xRailLength + " / Y " + l.frame.yRailLength + " / Z " + l.frame.zRailLength + " mm");
     label(35, 785, "5 mm overtravel included in clearance checks.");
     label(35, 810, "150 kg payload is a design target; not a verified capacity.");
     svg.push('</svg>');
@@ -179,8 +159,10 @@ class MillCapacityStudy {
       state.setJoint("xyStage/y", y);
       state.setJoint("zAxis/z", z);
       state.forwardKinematics();
-      var table = state.worldPose("xyStage/table"), saddle = state.worldPose("xyStage/saddle"),
-        head = state.worldPose("zAxis/head"), spindle = state.worldPose("spindle/spindle");
+      var table = state.worldPose("xyStage/table"),
+        saddle = state.worldPose("xyStage/saddle"),
+        head = state.worldPose("zAxis/head"),
+        spindle = state.worldPose("spindle/spindle");
       near(table.x, -x, "table X");
       near(table.y, l.spindleY - y, "table Y");
       near(saddle.x, 0, "saddle independent of X");
@@ -206,11 +188,9 @@ class MillCapacityStudy {
     var releasedBar:AssemblyFrame = state.worldPose("spindle/drawbar"),
       extendedRod:AssemblyFrame = state.worldPose("spindle/pistonRod");
     near(releasedBar.z - clampedBar.z, -4.5, "Shared drawbar inspection stroke");
-    near(
-      extendedRod.z - retractedRod.z,
+    near(extendedRod.z - retractedRod.z,
       -MillDrawbarLayout.RELEASE_STROKE,
-      "Shared pneumatic release inspection stroke"
-    );
+      "Shared pneumatic release inspection stroke");
     state.setJoint("spindle/drawbar-release", 0);
     state.setJoint("spindle/pistonRod-release", 0);
     state.forwardKinematics();
@@ -268,43 +248,33 @@ class MillCapacityStudy {
     for (row in rows) if (zMoving(row.id)) for (other in rows) if (xyMoving(other.id)) clear(row.id, other.id);
     // Guide support includes the overtravel and the full imported axial envelopes.
     var guide = LinearRailSystem.catalog().get("HGH25CA"),
-      lo = HgReferenceData.low("HGH25CA"), hi = HgReferenceData.high("HGH25CA");
-    check(
-      l.xRailLength / 2 - l.xTravel / 2 - l.overtravel - l.xBlockSpan - Math.max(-lo[2], hi[2]) >= guide.railEndMargin,
-      "X guide end margins"
-    );
-    check(
-      l.spindleY - l.yTravel / 2 - l.overtravel - l.yBlockSpan + lo[2] - l.frame.yRailStart >= guide.railEndMargin,
-      "Y front guide end margin"
-    );
-    check(
-      l.frame.yRailStart + l.frame.yRailLength - (l.spindleY + l.yTravel / 2 + l.overtravel + l.yBlockSpan + hi[2])
+      lo = HgReferenceData.low("HGH25CA"),
+      hi = HgReferenceData.high("HGH25CA");
+    check(l.xRailLength / 2 - l.xTravel / 2 - l.overtravel - l.xBlockSpan - Math.max(-lo[2], hi[2])
       >= guide.railEndMargin,
-      "Y rear guide end margin"
-    );
-    check(
-      l.carriageCentreZ - l.overtravel - l.zBlockSpan + lo[2] - (l.frame.railPlane + l.frame.zRailStart)
+      "X guide end margins");
+    check(l.spindleY - l.yTravel / 2 - l.overtravel - l.yBlockSpan + lo[2] - l.frame.yRailStart >= guide.railEndMargin,
+      "Y front guide end margin");
+    check(l.frame.yRailStart + l.frame.yRailLength - (l.spindleY + l.yTravel / 2 + l.overtravel + l.yBlockSpan + hi[2])
       >= guide.railEndMargin,
-      "Z lower guide end margin"
-    );
-    check(
-      l.frame.railPlane + l.frame.zRailStart + l.frame.zRailLength
+      "Y rear guide end margin");
+    check(l.carriageCentreZ - l.overtravel - l.zBlockSpan + lo[2] - (l.frame.railPlane + l.frame.zRailStart)
+      >= guide.railEndMargin,
+      "Z lower guide end margin");
+    check(l.frame.railPlane + l.frame.zRailStart + l.frame.zRailLength
       - (l.carriageCentreZ + l.zTravel + l.overtravel + l.zBlockSpan + hi[2]) >= guide.railEndMargin,
-      "Z upper guide end margin"
-    );
+      "Z upper guide end margin");
     // Straight front approaches to the head flange bolts, with the tool
     // entering the counterbore and no installed receiving bolt in the tool volume.
     var axisPoses:Map<String, AssemblyFrame> = zAxis.solvedPoses();
     var headPart = cache.posed(zAxis.head, axisPoses.get("head"));
     for (row in zAxis.components()) if (StringTools.startsWith(row.id, "headBolt")) {
       var p:AssemblyFrame = axisPoses.get(row.id);
-      var tool = Part.cylinderAlongY(
-        5.5,
+      var tool = Part.cylinderAlongY(5.5,
         zLayout.headBack - zAxis.head.parameterNumber("reach") - 20,
         zLayout.headBack - zAxis.head.parameterNumber("rearPlate") + MillZHead.COUNTERBORE_DEPTH,
         p.x,
-        p.z
-      );
+        p.z);
       var hit = tool.intersect(headPart);
       check(hit.volume() < 1e-5, "Larger head bolt retains straight tool access");
       hit.close();
@@ -335,8 +305,7 @@ class MillCapacityStudy {
     var restored = MachineAssembly.decode(a.encode(), MachineKitComponents.standard());
     restored.validate();
     check(restored.components().length == a.components().length, "capacity assembly persists");
-    MillSpindleIntegrity.checkPayload(
-      a,
+    MillSpindleIntegrity.checkPayload(a,
       zLayout,
       {
         xHalfTravel: l.xTravel / 2,
@@ -345,23 +314,18 @@ class MillCapacityStudy {
         table: xMoving,
         fixed: id -> !xyMoving(id),
         cuttingTarget: "fixture-envelope"
-      }
-    ).throwIfErrors();
+      }).throwIfErrors();
     MillSpindleIntegrity.checkMotorRemoval(a).throwIfErrors();
     check(true, "Shared full spindle payload and motor removal clearances");
     var previewBytes = scene(a), decoded = SceneArtifact.decode(previewBytes);
-    for (id in ["carriage", "head", "screw", "nut", "motor", "motorMount", "floatingBearing", "coupling"]) check(
-      decoded.parts.filter(part -> part.id == "zAxis/" + id).length == 1,
-      "Preview retains shared Z member: " + id
-    );
-    for (id in ["motor", "belt", "drawbar", "pistonRod", "cylinder", "reactionFrame", "holder"]) check(
-      decoded.parts.filter(part -> part.id == "spindle/" + id).length == 1,
-      "Preview retains complete spindle: " + id
-    );
-    check(
-      decoded.parts.filter(part -> part.id == "carriage" || part.id == "head").length == 0,
-      "No duplicate placeholder Z members"
-    );
+    for (id in ["carriage", "head", "screw", "nut", "motor", "motorMount", "floatingBearing", "coupling"])
+      check(decoded.parts.filter(part -> part.id == "zAxis/" + id).length == 1,
+        "Preview retains shared Z member: " + id);
+    for (id in ["motor", "belt", "drawbar", "pistonRod", "cylinder", "reactionFrame", "holder"])
+      check(decoded.parts.filter(part -> part.id == "spindle/" + id).length == 1,
+        "Preview retains complete spindle: " + id);
+    check(decoded.parts.filter(part -> part.id == "carriage" || part.id == "head").length == 0,
+      "No duplicate placeholder Z members");
     var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/capacity";
     sys.FileSystem.createDirectory(dir);
     var report = {

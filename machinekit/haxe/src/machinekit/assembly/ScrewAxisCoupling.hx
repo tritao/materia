@@ -19,19 +19,13 @@ class ScrewAxisCoupling extends ShaftCoupling {
     addConnector("screwEnd", Axis, AssemblyFrames.axial(0, 0, 28.5));
   }
   public static function axisRecipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.assembly.screw-axis-coupling",
+    return recipe.get(() -> new ComponentType("machinekit.assembly.screw-axis-coupling",
       [ComponentRecipeSupport.length("motorShaftLength", 20.6)],
       v -> new ScrewAxisCoupling(v.number("motorShaftLength")),
-      true
-    ).procured(_ -> Buy(null, null, null)));
+      true).procured(_ -> Buy(null, null, null)));
   }
   override public function componentType():Null<ComponentType> return axisRecipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber(
-    "motorShaftLength",
-    motorShaftLength
-  ).setToken(
-    "material",
-    materialSpec()
-  );
+  override public function values():ComponentValues return new ComponentValues().setNumber("motorShaftLength",
+    motorShaftLength).setToken("material",
+    materialSpec());
 }

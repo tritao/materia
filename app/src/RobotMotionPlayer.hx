@@ -31,7 +31,7 @@ class RobotMotionPlayer implements SessionMember {
 	 * exist, or a key outside the joint's limits.
 	 */
   public static function resolve(tracks:Array<RobotMotionTrack>,
-    robotIds:Array<String>, models:Array<RobotModel>):Array<RobotMotionTrack> {
+      robotIds:Array<String>, models:Array<RobotModel>):Array<RobotMotionTrack> {
     var resolved:Array<RobotMotionTrack> = [];
     for (track in tracks) {
       var index = robotIds.indexOf(track.robotId);
@@ -50,13 +50,11 @@ class RobotMotionPlayer implements SessionMember {
       var limits = joints[jointIndex].limits;
       if (limits.lower < limits.upper) for (key in track.keys) if (key.position < limits.lower
         || key.position > limits.upper) throw 'Robot motion exceeds joint $jointIndex limits';
-      resolved.push(jointIndex == track.joint ? track : new RobotMotionTrack(
-        track.robotId,
+      resolved.push(jointIndex == track.joint ? track : new RobotMotionTrack(track.robotId,
         jointIndex,
         track.loop,
         track.keys,
-        track.jointId
-      ));
+        track.jointId));
     }
     return resolved;
   }
@@ -77,12 +75,9 @@ class RobotMotionPlayer implements SessionMember {
     }
   }
 
-  public function beforeReset():Void {
-  }
+  public function beforeReset():Void {}
 
-  public function reset():Void {
-  }
+  public function reset():Void {}
 
-  public function present():Void {
-  }
+  public function present():Void {}
 }

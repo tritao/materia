@@ -63,10 +63,8 @@ class CubicRedundancyCurve implements RedundancyCurve {
       else lo = mid;
     }
     var x = distance - distances[lo], c = coefficients[lo];
-    return new SplineSample(
-      c[0] + x * (c[1] + x * (c[2] + x * c[3])),
+    return new SplineSample(c[0] + x * (c[1] + x * (c[2] + x * c[3])),
       c[1] + x * (2 * c[2] + 3 * x * c[3]),
-      2 * c[2] + 6 * x * c[3]
-    );
+      2 * c[2] + 6 * x * c[3]);
   }
 }

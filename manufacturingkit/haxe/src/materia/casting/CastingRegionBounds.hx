@@ -13,7 +13,7 @@ class CastingRegionBounds {
   public static function box(region:CastingRegion):Null<Box3> return switch region {
     case Placed(geometry):
       var width = 0.0, depth = 0.0, height = CastingGeometrySolids.height(geometry.solid);
-      var local: {x: Float, y: Float, width: Float, height: Float};
+      var local:{x:Float, y:Float, width:Float, height:Float};
       switch geometry.solid {
         case Prism(profile, _):
           local = CastingProfileGeometry.bounds(profile);
@@ -39,16 +39,14 @@ class CastingRegionBounds {
       var sections = CastingDraftSections.sections(id, opening, pose, depth, degrees);
       var a = CastingProfileGeometry.bounds(sections.opening), b = CastingProfileGeometry.bounds(sections.inner);
       var x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
-      placed(
-        {
-          x: x,
-          y: y,
-          width: Math.max(a.x + a.width, b.x + b.width) - x,
-          height: Math.max(a.y + a.height, b.y + b.height) - y
-        },
+      placed({
+        x: x,
+        y: y,
+        width: Math.max(a.x + a.width, b.x + b.width) - x,
+        height: Math.max(a.y + a.height, b.y + b.height) - y
+      },
         depth,
-        pose
-      );
+        pose);
     case Union(regions):
       var result:Null<Box3> = null;
       for (region in regions) {
@@ -82,8 +80,8 @@ class CastingRegionBounds {
     case Difference(body, _):
       box(body);
   };
-  static function placed(local: {x: Float,
-    y: Float, width: Float, height: Float}, height:Float, pose:AssemblyFrame):Box3 {
+  static function placed(local:{x:Float,
+    y:Float, width:Float, height:Float}, height:Float, pose:AssemblyFrame):Box3 {
     var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (x in [local.x, local.x + local.width]) for (y in [local.y, local.y + local.height]) for (z in [0.0, height]) {

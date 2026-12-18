@@ -12,11 +12,9 @@ import machinekit.standard.BearingFit.BearingShaftFit;
 class LinearGuideSystem {
   /** Construct a profile-rail guide as an alternative to the paired round-rod system. */
   public static function forRailProfile(designation:String,
-    railLength:Float, blockCount:Int = 1):LinearRailSystem return LinearRailSystem.forProfile(
-      designation,
-      railLength,
-      blockCount
-    );
+      railLength:Float, blockCount:Int = 1):LinearRailSystem return LinearRailSystem.forProfile(designation,
+    railLength,
+    blockCount);
 
   public final bearingA:LinearBearing;
   public final bearingB:LinearBearing;
@@ -30,13 +28,11 @@ class LinearGuideSystem {
   public final rodFit:BearingShaftFit;
   public final housingFit:BearingHousingFit;
 
-  public function new(
-    designation:String,
-    spacing:Float,
-    rodLength:Float,
-    rodFit:BearingShaftFit = Slip,
-    housingFit:BearingHousingFit = Slip
-  ) {
+  public function new(designation:String,
+      spacing:Float,
+      rodLength:Float,
+      rodFit:BearingShaftFit = Slip,
+      housingFit:BearingHousingFit = Slip) {
     if (!(spacing > 0)) throw "Linear guide spacing must be positive";
     if (!(rodLength > 0)) throw "Linear guide rod length must be positive";
     bearingA = LinearBearing.metric(designation);

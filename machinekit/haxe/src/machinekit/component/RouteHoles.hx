@@ -19,10 +19,20 @@ class RouteHoles {
     var helper = Math.abs(d.z) < 0.9 ? {x: 0.0, y: 0.0, z: 1.0} : {x: 1.0, y: 0.0, z: 0.0};
     var dot = helper.x * d.x + helper.y * d.y + helper.z * d.z;
     var across = {x: helper.x - dot * d.x, y: helper.y - dot * d.y, z: helper.z - dot * d.z};
-    if (hole.slotLength != null && hole.slotLength > 0) throw 'Hole ${hole.id} is a slot, which a hole record does not describe yet';
+    if (hole.slotLength != null
+      && hole.slotLength > 0) throw 'Hole ${hole.id} is a slot, which a hole record does not describe yet';
     var tapped = hole.kind == "tapped";
-    return {frame: BoltedFace.frameOf(p, d, across), x: 0, y: 0, diameter: hole.diameter, depth: hole.depth, kind: kindOf(hole),
-      fit: hole.fit, nominal: tapped ? null : hole.nominal, name: hole.id};
+    return {
+      frame: BoltedFace.frameOf(p, d, across),
+      x: 0,
+      y: 0,
+      diameter: hole.diameter,
+      depth: hole.depth,
+      kind: kindOf(hole),
+      fit: hole.fit,
+      nominal: tapped ? null : hole.nominal,
+      name: hole.id
+    };
   }
 
   /** A table row's kind as a hole record's: a tapped row's thread from the screw catalogue, a clearance row's screw. */
@@ -43,7 +53,16 @@ class RouteHoles {
     var p = F.transformPoint(spec.frame, spec.x, spec.y, 0), d = F.transformVector(spec.frame, 0, 0, 1);
     var thread = HoleKinds.thread(spec.kind);
     var nominal = thread != null ? thread.spec.majorDiameter : spec.nominal ?? spec.diameter;
-    return {id: id, kind: spec.kind == null ? "clearance" : HoleKinds.name(spec.kind), thread: HoleKinds.designation(spec.kind),
-      diameter: spec.diameter, nominal: nominal, fit: spec.fit, depth: spec.depth, position: [p.x, p.y, p.z], direction: [d.x, d.y, d.z]};
+    return {
+      id: id,
+      kind: spec.kind == null ? "clearance" : HoleKinds.name(spec.kind),
+      thread: HoleKinds.designation(spec.kind),
+      diameter: spec.diameter,
+      nominal: nominal,
+      fit: spec.fit,
+      depth: spec.depth,
+      position: [p.x, p.y, p.z],
+      direction: [d.x, d.y, d.z]
+    };
   }
 }

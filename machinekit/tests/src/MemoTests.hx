@@ -14,7 +14,8 @@ class MemoTests {
     passed++;
   }
 
-  static function near(a:Float, b:Float, message:String, tolerance:Float = 1e-9):Void check(Math.abs(a - b) <= tolerance,
+  static function near(a:Float, b:Float, message:String,
+      tolerance:Float = 1e-9):Void check(Math.abs(a - b) <= tolerance,
     '$message: $a vs $b');
 
   static final values = new Memo<Array<Int>>("test-values", 3, list -> list.copy());
@@ -63,7 +64,8 @@ class MemoTests {
     check(nullable.get("none", () -> null) == null && nullable.contains("none"), "a null value is kept");
     values.clear();
     check(values.stats().size == 0 && values.stats().hits == 0, "clear empties the memo and its counters");
-    check(Memos.report().filter(line -> StringTools.startsWith(line, "test-values:")).length == 1, "memos join the registry");
+    check(Memos.report().filter(line -> StringTools.startsWith(line, "test-values:")).length == 1,
+      "memos join the registry");
   }
 
   static function nativeCopies():Void {
@@ -121,7 +123,7 @@ class MemoTests {
     check(onceBuilds == 1, "Once builds exactly once under contention: " + onceBuilds);
     check(counted.stats().size == 64, "the shared memo stays bounded");
     // Native work on every thread: copies of one kept solid, cut and measured concurrently.
-    var volumes = Parallel.all([for (t in 0...8) () -> {
+    var volumes = Parallel.all([for (t in 0...8)() -> {
       var total = 0.0;
       for (i in 0...20) {
         var block = solids.get("block", () -> Part.box(40, 40, 40));
@@ -149,15 +151,16 @@ class MemoTests {
       ran[2] = true;
       throw "third";
     }]) catch (error:Dynamic) message = Std.string(error);
-    check(message == "second" && ran[0] && ran[1] && ran[2], "the first error in task order, after all tasks: " + message);
+    check(message == "second" && ran[0] && ran[1] && ran[2],
+      "the first error in task order, after all tasks: " + message);
     // A speculative search finds the same index as the serial scan.
-    var odd:Int -> Null<String> = index -> index >= 13 && index % 2 == 1 ? "at " + index : null;
+    var odd:Int->Null<String> = index -> index >= 13 && index % 2 == 1 ? "at " + index : null;
     var found = Parallel.first(20, odd);
     check(found != null && found.index == 13 && found.value == "at 13", "first finds the earliest index");
-    var none:Int -> Null<String> = _ -> null;
+    var none:Int->Null<String> = _ -> null;
     check(Parallel.first(5, none) == null, "first finds nothing when nothing does");
     // A step started inside a worker runs serially there.
-    var nested = Parallel.all([for (t in 0...4) () -> Parallel.all([for (i in 0...3) () -> t * 10 + i]).join(",")]);
+    var nested = Parallel.all([for (t in 0...4)() -> Parallel.all([for (i in 0...3)() -> t * 10 + i]).join(",")]);
     check(nested.join(";") == "0,1,2;10,11,12;20,21,22;30,31,32", "nested steps keep their order");
   }
 

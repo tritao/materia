@@ -22,13 +22,11 @@ class ToolpathMotionBinding {
     `heldJoints` are joints the XYZ axes do not move and this binding does not plan (a printer's extruder
     and the motor that turns it): they hold their position.
   **/
-  public function new(
-    machine:MachineBinding,
-    blueprint:MotionSystemBlueprint,
-    ?modelRevision:Int64,
-    ?calibrationRevision:Int64,
-    ?heldJoints:Array<String>
-  ) {
+  public function new(machine:MachineBinding,
+      blueprint:MotionSystemBlueprint,
+      ?modelRevision:Int64,
+      ?calibrationRevision:Int64,
+      ?heldJoints:Array<String>) {
     if (machine == null || blueprint == null) throw "CNC binding needs a machine and motion-system blueprint";
     this.machine = machine;
     this.blueprint = blueprint;
@@ -62,17 +60,13 @@ class ToolpathMotionBinding {
       envelopeLower[axis] = Math.max(envelopeLower[axis], lower[axis]);
       envelopeUpper[axis] = Math.min(envelopeUpper[axis], upper[axis]);
     }
-    machine.setTravel(new TravelEnvelope(
-      new Point3(envelopeLower[0], envelopeLower[1], envelopeLower[2]),
-      new Point3(envelopeUpper[0], envelopeUpper[1], envelopeUpper[2])
-    ));
+    machine.setTravel(new TravelEnvelope(new Point3(envelopeLower[0], envelopeLower[1], envelopeLower[2]),
+      new Point3(envelopeUpper[0], envelopeUpper[1], envelopeUpper[2])));
     // A corner is taken in the XY plane, where the weaker of the two axes bounds the acceleration along any direction.
     machine.setCornerAcceleration(Math.min(solver.x.maxAcceleration, solver.y.maxAcceleration));
-    var limits = new ValidationLimits(
-      count,
+    var limits = new ValidationLimits(count,
       modelRevision == null ? Int64.ofInt(blueprint.runtime.revision) : modelRevision,
-      calibrationRevision == null ? Int64.ofInt(blueprint.runtime.calibrationRevision) : calibrationRevision
-    );
+      calibrationRevision == null ? Int64.ofInt(blueprint.runtime.calibrationRevision) : calibrationRevision);
     var velocity = [for (_ in 0...count) 0.0];
     var acceleration = [for (_ in 0...count) 0.0];
     var jerk = [for (_ in 0...count) 0.0];
@@ -100,18 +94,15 @@ class ToolpathMotionBinding {
       if (extruder < 0) throw 'Printer extruder joint "${printer.extruderJoint}" is not in the machine';
       // A planning model of the axes alone holds the drive's limits on the joint; the full machine derives them.
       var own = blueprint.model.joints[extruder].limits;
-      var drive = own.velocity != null && own.maxAcceleration != null ? own : blueprint.model.coupledLimits(
-        printer.extruderJoint,
-        new robotkit.model.SteadyLoads()
-      );
+      var drive = own.velocity != null
+        && own.maxAcceleration != null ? own : blueprint.model.coupledLimits(printer.extruderJoint,
+        new robotkit.model.SteadyLoads());
       velocity[extruder] = drive.requireVelocity();
       acceleration[extruder] = drive.requireAcceleration();
-      var advance = motionkit.robot.PressureAdvanceLimits.planning(
-        velocity[extruder],
+      var advance = motionkit.robot.PressureAdvanceLimits.planning(velocity[extruder],
         acceleration[extruder],
         printer.pressureAdvance,
-        printer.pressureAdvanceWindow
-      );
+        printer.pressureAdvanceWindow);
       if (printer.pressureAdvance > 0.0) {
         advanceJoint = extruder;
         driveVelocity = velocity[extruder];
@@ -144,10 +135,9 @@ class ToolpathMotionBinding {
     // nothing of the carriage its belt moves.
     var ids = [for (joint in blueprint.model.joints) joint.id];
     var projection = motionkit.robot.CouplingProjection.of([for (coupling in blueprint.model.couplings) {
-      leader:ids.indexOf(coupling.leader),
-        follower:ids.indexOf(coupling.follower), ratio:coupling.ratio, offset:coupling.offset
-    }
-    ], count);
+      leader: ids.indexOf(coupling.leader),
+      follower: ids.indexOf(coupling.follower), ratio: coupling.ratio, offset: coupling.offset
+    }], count);
     var derivedLimits = [for (_ in 0...count) false];
     for (joint in projection.followers) if (velocity[joint] <= 0.0) {
       var terms = projection.termsOf(joint);
@@ -213,13 +203,10 @@ class ToolpathMotionBinding {
       limits.acceleration(joint, certifiedAcceleration[joint]);
       limits.jerk(joint, jerk[joint]);
     }
-    var startTolerances = new StartTolerances(
-      [for (_ in 0...count) machine.positionTolerance],
+    var startTolerances = new StartTolerances([for (_ in 0...count) machine.positionTolerance],
       [for (joint in 0...count) acceleration[joint] * blueprint.fixedTimestepSeconds],
-      [for (joint in 0...count) jerk[joint] * blueprint.fixedTimestepSeconds]
-    );
-    compiler = new ProgramCompiler(
-      solver,
+      [for (joint in 0...count) jerk[joint] * blueprint.fixedTimestepSeconds]);
+    compiler = new ProgramCompiler(solver,
       limits,
       machine.frameId,
       velocity,
@@ -236,8 +223,7 @@ class ToolpathMotionBinding {
       jump,
       [for (joint in blueprint.model.joints) joint.id],
       blueprint.model.couplings,
-      blueprint.fixedTimestepSeconds
-    );
+      blueprint.fixedTimestepSeconds);
     if (printer != null) {
       compiler.pressureAdvance = printer.pressureAdvance;
       compiler.pressureAdvanceWindow = printer.pressureAdvanceWindow;

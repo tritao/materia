@@ -16,10 +16,8 @@ class HobberInstallationChecks {
     var data = materia.project.SceneArtifact.decode(sys.io.File.getBytes(path));
     var definition = data.assemblyDefinition, record = data.assemblyState;
     if (definition == null || record == null) throw "installed scene needs assembly topology and state";
-    var actual = cadkit.modeling.AssemblyState.fromModel(
-      cadkit.modeling.CompiledAssembly.takeOwnership(definition),
-      record
-    );
+    var actual = cadkit.modeling.AssemblyState.fromModel(cadkit.modeling.CompiledAssembly.takeOwnership(definition),
+      record);
     actual.forwardKinematics();
     var machine = new FlexsplineHobber(), expected = FlexsplineHobberPreview.inspectionState(machine);
     check(definition.occurrences.length == machine.components().length, "complete machine occurrences exported");
@@ -30,12 +28,11 @@ class HobberInstallationChecks {
       near(a.y, b.y, "exported " + member.id + " Y");
       near(a.z, b.z, "exported " + member.id + " Z");
       for (i in 0...3) {
-        var u = F.transformVector(a, i == 0 ? 1 : 0, i == 1 ? 1 : 0, i == 2 ? 1 : 0), v = F.transformVector(
-          b,
-          i == 0 ? 1 : 0,
-          i == 1 ? 1 : 0,
-          i == 2 ? 1 : 0
-        );
+        var u = F.transformVector(a, i == 0 ? 1 : 0, i == 1 ? 1 : 0, i == 2 ? 1 : 0),
+          v = F.transformVector(b,
+            i == 0 ? 1 : 0,
+            i == 1 ? 1 : 0,
+            i == 2 ? 1 : 0);
         near(u.x, v.x, "exported axis X");
         near(u.y, v.y, "exported axis Y");
         near(u.z, v.z, "exported axis Z");
@@ -48,14 +45,13 @@ class HobberInstallationChecks {
     var maxRadius = 0.0, minZ = 1e30, maxZ = -1e30;
     for (i in 0...tool.vertexCount) {
       var x = tool.vertices.getDouble(i * 24),
-        y = tool.vertices.getDouble(i * 24 + 8), z = tool.vertices.getDouble(i * 24 + 16);
+        y = tool.vertices.getDouble(i * 24 + 8),
+        z = tool.vertices.getDouble(i * 24 + 16);
       var r = Math.sqrt(x * x + y * y);
       check(Math.isFinite(r) && Math.isFinite(z), "finite installed tool mesh");
-      check(
-        r <= machine.hob.design.outsideDiameter / 2 + 1e-6
+      check(r <= machine.hob.design.outsideDiameter / 2 + 1e-6
         && z >= -1e-6 && z <= machine.hob.parameterNumber("height") + 1e-6,
-        "detailed tool lies inside audited outer envelope"
-      );
+        "detailed tool lies inside audited outer envelope");
       maxRadius = Math.max(maxRadius, r);
       minZ = Math.min(minZ, z);
       maxZ = Math.max(maxZ, z);
@@ -86,10 +82,9 @@ class HobberInstallationChecks {
 
     var rows:Array<Dynamic> = [];
     for (reference in [false, true]) {
-      var machine = reference ? new FlexsplineHobber() : new FlexsplineHobber(
-        new GearSpec(1, 40, 4, new Involute(20 * Math.PI / 180)),
-        4
-      );
+      var machine = reference
+        ? new FlexsplineHobber() : new FlexsplineHobber(new GearSpec(1, 40, 4, new Involute(20 * Math.PI / 180)),
+        4);
       var state = FlexsplineHobberPreview.inspectionState(machine), arbor = machine.spindle.arbor, hob = machine.hob;
       near(hob.parameterNumber("bore"), arbor.parameterNumber("outside"), "nominal bore/arbor diameter");
       near(hob.parameterNumber("height"), arbor.parameterNumber("hobSeatLength"), "tool spans designed seat length");
@@ -121,19 +116,20 @@ class HobberInstallationChecks {
           near(Math.abs(axis.z), 1, "DB support bearing axis");
           near(bearing.row.bore, arbor.parameterNumber("supportDiameter"), "support journal nominal bore fit");
           var end = support.z + axis.z * bearing.row.width;
-          check(Math.min(support.z, end) >= arbor.parameterNumber("height") - arbor.parameterNumber("supportLength") - 1e-8
-            && Math.max(support.z, end) <= arbor.parameterNumber("height") + 1e-8, "bearing width lands on support journal");
+          check(Math.min(support.z, end)
+            >= arbor.parameterNumber("height") - arbor.parameterNumber("supportLength") - 1e-8
+            && Math.max(support.z, end) <= arbor.parameterNumber("height") + 1e-8,
+            "bearing width lands on support journal");
         }
       }
       mounts();
-      var actual = machine.hobToWork(state), expected = new HobbingAxes(
-        state.joint("X"),
-        state.joint(FlexsplineHobber.Y),
-        state.joint("Z"),
-        state.joint(FlexsplineHobber.A),
-        0,
-        state.joint(FlexsplineHobber.C)
-      ).poseValues();
+      var actual = machine.hobToWork(state),
+        expected = new HobbingAxes(state.joint("X"),
+          state.joint(FlexsplineHobber.Y),
+          state.joint("Z"),
+          state.joint(FlexsplineHobber.A),
+          0,
+          state.joint(FlexsplineHobber.C)).poseValues();
       near(actual.x, expected[9], "CAM/setup tool-work X");
       near(actual.y, expected[10], "CAM/setup tool-work Y");
       near(actual.z, expected[11], "CAM/setup tool-work Z");
@@ -159,10 +155,8 @@ class HobberInstallationChecks {
           maxZ = Math.max(maxZ, q.z);
         }
       }
-      check(
-        touches > 0 && minR < machine.spec.tipRadius(),
-        "generating rake edges reach toothed rim at inspection setup"
-      );
+      check(touches > 0 && minR < machine.spec.tipRadius(),
+        "generating rake edges reach toothed rim at inspection setup");
       var tilt = state.joint(FlexsplineHobber.A), phase = state.joint(FlexsplineHobber.C);
       var poses = 0;
       for (x in [

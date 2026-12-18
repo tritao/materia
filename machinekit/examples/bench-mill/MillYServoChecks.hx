@@ -17,10 +17,9 @@ class MillYServoChecks {
   }
   static function checkDetailedBlockSection():Void {
     var block = LinearRailBlock.metric(BenchMill.RAIL,
-      LinearRailBlock.SUPPLIER).geometry(), raw = LinearRail.measuredSection(
-        "HGR15R",
-        200
-      );
+      LinearRailBlock.SUPPLIER).geometry(),
+      raw = LinearRail.measuredSection("HGR15R",
+        200);
     var rail = raw.translated(new Vector(0, 0, -100));
     raw.close();
     var common = block.intersect(rail), clearance = common.volume();
@@ -57,20 +56,19 @@ class MillYServoChecks {
       return;
     }
 
-    var reference = new BenchMill(false, false), f = MillFramePreview.layout(reference), guide = LinearRailBlock.metric(
-      BenchMill.RAIL,
-      LinearRailBlock.SUPPLIER
-    ), z = MillFramePreview.zLayout(
-      reference,
-      f,
-      guide
-    );
-    var l = new MillXYStageLayout(f,
-      z.spindleY, BenchMill.RAIL, guide, SupportedScrewDrive.m60dBk12()), frame = BenchMillFrame.create(
+    var reference = new BenchMill(false, false),
+      f = MillFramePreview.layout(reference),
+      guide = LinearRailBlock.metric(BenchMill.RAIL,
+        LinearRailBlock.SUPPLIER),
+      z = MillFramePreview.zLayout(reference,
         f,
+        guide);
+    var l = new MillXYStageLayout(f,
+      z.spindleY, BenchMill.RAIL, guide, SupportedScrewDrive.m60dBk12()),
+      frame = BenchMillFrame.create(f,
         z,
-        l
-      ), stage = new MillXYStage(l);
+        l),
+      stage = new MillXYStage(l);
     stage.validate();
     var cache = new PosedParts(), rows:Array<Dynamic> = [], poses:Map<String, AssemblyFrame> = stage.solvedPoses();
     var framePoses:Map<String, AssemblyFrame> = frame.solvedPoses();
@@ -93,13 +91,11 @@ class MillYServoChecks {
       "fixedPedestalY",
       "floatingPedestalY"
     ];
-    for (id in drive) for (other in frame.components()) overlap(
-      stage.component(id),
+    for (id in drive) for (other in frame.components()) overlap(stage.component(id),
       poses.get(id),
       other.component,
       framePoses.get(other.id),
-      id + "/frame/" + other.id
-    );
+      id + "/frame/" + other.id);
     for (pair in [
       ["motorMountY", "motorY"],
       ["motorMountY", "screwY"],
@@ -109,13 +105,11 @@ class MillYServoChecks {
       ["floatingBearingY", "floatingPedestalY"],
       ["couplingY", "screwY"],
       ["couplingY", "motorShaftY"]
-    ]) overlap(
-      stage.component(pair[0]),
+    ]) overlap(stage.component(pair[0]),
       poses.get(pair[0]),
       stage.component(pair[1]),
       poses.get(pair[1]),
-      pair[0] + "/" + pair[1]
-    );
+      pair[0] + "/" + pair[1]);
     Sys.println("Selected Y drive/frame and installed interfaces passed");
     // Straight key approaches, with the rear hatch removed for motor access.
     // Nominal receiving threads are intentional engagement, not clearance failures.
@@ -124,32 +118,28 @@ class MillYServoChecks {
       id: "coupling key " + station,
       part: Part.cylinderAlong(2.5, new Vector(0, l.yMotorFace - station, l.yScrewZ + 12.6), Vector.Z(), 30)
     });
-    for (m in stage.components()) if (StringTools.startsWith(m.id, "mountYBolt") || StringTools.startsWith(
-      m.id,
-      "bearingBoltYfloating"
-    ) || StringTools.startsWith(
-      m.id,
-      "seatYAnchor"
-    )) {
+    for (m in stage.components()) if (StringTools.startsWith(m.id, "mountYBolt") || StringTools.startsWith(m.id,
+      "bearingBoltYfloating") || StringTools.startsWith(m.id,
+      "seatYAnchor")) {
       var p:AssemblyFrame = poses.get(m.id);
       access.push({id: m.id, part: Part.cylinderSpan(3.0, p.z + 6.1, p.z + 36.1, p.x, p.y)});
     }
     var mounting:machinekit.motion.MotorFlange = l.yMotor.mounting();
     for (hole in mounting.holes) access.push({
       id: "motor key " + hole.x + "/" + hole.y,
-      part: Part.cylinderAlong(
-        2.5,
+      part: Part.cylinderAlong(2.5,
         new Vector(hole.x, l.yMotorFace + mounting.flangeThickness + 5.1, l.yScrewZ + hole.y),
         Vector.Y(),
-        30
-      )
+        30)
     });
     for (tool in access) {
       var toolBox = PosedParts.boxOf(tool.part);
       for (m in frame.components()) {
         if (PosedParts.apart(toolBox, cache.box(m.component, framePoses.get(m.id)))) continue;
         var fixed = cache.posed(m.component,
-          framePoses.get(m.id)), common = tool.part.intersect(fixed), v = common.volume();
+          framePoses.get(m.id)),
+          common = tool.part.intersect(fixed),
+          v = common.volume();
         common.close();
         fixed.close();
         rows.push({pair: "access " + tool.id + "/frame/" + m.id, intersectionMm3: v});
@@ -159,7 +149,9 @@ class MillYServoChecks {
       for (id in ["motorMountY", "motorY", "floatingBearingY"]) {
         if (PosedParts.apart(toolBox, cache.box(stage.component(id), poses.get(id)))) continue;
         var fixed = cache.posed(stage.component(id),
-          poses.get(id)), common = tool.part.intersect(fixed), v = common.volume();
+          poses.get(id)),
+          common = tool.part.intersect(fixed),
+          v = common.volume();
         common.close();
         fixed.close();
         check(v < 1e-5, "Access blocked " + tool.id + "/" + id + ": " + v);
@@ -174,13 +166,11 @@ class MillYServoChecks {
       state.setJoint("y", travel);
       state.forwardKinematics();
       for (m in stage.components()) if (!MillXYStageIntegrity.yFixed(m.id)) for (id in drive) if (id != "screwY"
-        || m.id != "nutY") overlap(
-          m.component,
-          state.worldPose(m.id),
-          stage.component(id),
-          state.worldPose(id),
-          'Y=$travel ${m.id}/$id'
-        );
+        || m.id != "nutY") overlap(m.component,
+        state.worldPose(m.id),
+        stage.component(id),
+        state.worldPose(id),
+        'Y=$travel ${m.id}/$id');
       check(Math.abs(state.joint("screwY-turn") + travel * 2 * Math.PI / 5) < 1e-6, "Signed 5 mm lead preserved");
       check(Math.abs(state.worldPose("motorY").y - l.yMotorFace) < 1e-6, "Motor remains fixed");
       check(Math.abs(state.worldPose("saddle").y - (l.centreY - travel)) < 1e-6, "Configured Y travel preserved");
@@ -194,43 +184,37 @@ class MillYServoChecks {
     Sys.println("Full-stroke XY/XYZ and motor extraction passed");
     var restored = MachineAssembly.decode(stage.encode(), MachineKitComponents.standard());
     restored.validate();
-    check(
-      restored.components().filter(m -> m.id == "motorY")[0].component.designation == l.yMotor.designation,
-      "Selected motor survives save"
-    );
+    check(restored.components().filter(m -> m.id == "motorY")[0].component.designation == l.yMotor.designation,
+      "Selected motor survives save");
     var root = Sys.getEnv("MATERIA_ROOT"), dir = root + "/machinekit/examples/bench-mill/build/y-servo";
     sys.FileSystem.createDirectory(dir);
-    sys.io.File.saveContent(
-      dir + "/checks.json",
-      haxe.Json.stringify(
-        {
-          status: "nominal CAD integration; not strength or preload qualification",
-          clearances: rows,
-          motor: l.yMotor.designation,
-          travelMm: 2 * l.yHalfTravel,
-          railLengthMm: f.yRailLength,
-          baseDepthMm: f.baseDepth,
-          frontY: f.front,
-          fullStrokeAudit: "passed conservative XY/XYZ sweep and motor extraction",
-          toolApproachMm: 30,
-          yOvertravelMm: l.yOvertravel,
-          bayRoofZ: l.yBayTop,
-          shaftPassageMm: [22, 22],
-          yCompliance: "unspecified; kinematic lead only",
-          motorFaceY: l.yMotorFace,
-          screwLengthMm: l.yDriveScrew.totalLength,
-          clipState: "nominal DIN471 installed envelope; raw supplier clip retained separately",
-          pending: [
-            "supplier coupling SKU",
-            "effective motor thread engagement",
-            "joint loads and preload",
-            "retaining ring elasticity and exact installed form"
-          ]
-        },
-        null,
-        "  "
-      )
-    );
+    sys.io.File.saveContent(dir + "/checks.json",
+      haxe.Json.stringify({
+        status: "nominal CAD integration; not strength or preload qualification",
+        clearances: rows,
+        motor: l.yMotor.designation,
+        travelMm: 2 * l.yHalfTravel,
+        railLengthMm: f.yRailLength,
+        baseDepthMm: f.baseDepth,
+        frontY: f.front,
+        fullStrokeAudit: "passed conservative XY/XYZ sweep and motor extraction",
+        toolApproachMm: 30,
+        yOvertravelMm: l.yOvertravel,
+        bayRoofZ: l.yBayTop,
+        shaftPassageMm: [22, 22],
+        yCompliance: "unspecified; kinematic lead only",
+        motorFaceY: l.yMotorFace,
+        screwLengthMm: l.yDriveScrew.totalLength,
+        clipState: "nominal DIN471 installed envelope; raw supplier clip retained separately",
+        pending: [
+          "supplier coupling SKU",
+          "effective motor thread engagement",
+          "joint loads and preload",
+          "retaining ring elasticity and exact installed form"
+        ]
+      },
+      null,
+      "  "));
     sys.io.File.saveContent(dir + "/xy-stage.assembly.json", stage.encode());
     sys.io.File.saveBytes(dir + "/mill-y-servo.mtrg", preview());
     Sys.println("Selected mill Y servo geometry, travel and persistence checks passed");

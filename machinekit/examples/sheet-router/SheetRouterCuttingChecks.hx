@@ -10,8 +10,7 @@ class SheetRouterCuttingChecks {
     check(Math.abs(c.powerW - 388.8) < 1e-6, "specific energy * removal rate");
     var acrylic = SheetRouterCutting.cut("acrylic", 18, 6, 0.01);
     check(acrylic.meltingRisk, "acrylic under-chip melting risk");
-    var overload = RouterCut.evaluate(
-      "deep acrylic slot",
+    var overload = RouterCut.evaluate("deep acrylic slot",
       SheetRouterCutting.bit(),
       18000,
       0.18,
@@ -21,21 +20,17 @@ class SheetRouterCuttingChecks {
       25,
       6,
       20,
-      24000
-    );
+      24000);
     var refused = false;
-    try PlanCheck.spindle(
-      overload.operation,
+    try PlanCheck.spindle(overload.operation,
       overload.powerW,
       overload.torqueNm,
       4500,
-      6000 / (24000 * 2 * Math.PI / 60)
-    ) catch (e:Dynamic) {
+      6000 / (24000 * 2 * Math.PI / 60)) catch (e:Dynamic) {
       refused = Std.string(e).indexOf("deep acrylic slot") >= 0;
     }
     check(refused, "named spindle overload refused");
-    var clamped = RouterCut.evaluate(
-      "clamped",
+    var clamped = RouterCut.evaluate("clamped",
       SheetRouterCutting.bit(),
       30000,
       0.25,
@@ -45,8 +40,7 @@ class SheetRouterCuttingChecks {
       18,
       6,
       4,
-      24000
-    );
+      24000);
     check(clamped.rpm == 24000 && clamped.feedMPerMinute == 4, "rpm/feed machine clamps");
     var tooHeavy = false;
     try SheetRouterCutting.cut("acrylic", 18, 6) catch (e:Dynamic) {

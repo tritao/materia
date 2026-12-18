@@ -21,7 +21,7 @@ import nativekit.sim.SimSession;
 class MachineProgramPlayer implements SessionMember {
   final robot:AssemblyRobot;
   final session:SimSession;
-  final cellInput:Null<String -> Null<EventValue>>;
+  final cellInput:Null<String->Null<EventValue>>;
   final authored:SceneArtifactAxisProgram;
   final compiler:ProgramCompiler;
   final indices:Array<Int>;
@@ -35,13 +35,11 @@ class MachineProgramPlayer implements SessionMember {
   var started = false;
   var finished = false;
 
-  public function new(
-    authored:SceneArtifactAxisProgram,
-    robot:AssemblyRobot,
-    session:SimSession,
-    virtualDevice:Bool = false,
-    ?cellInput:String -> Null<EventValue>
-  ) {
+  public function new(authored:SceneArtifactAxisProgram,
+      robot:AssemblyRobot,
+      session:SimSession,
+      virtualDevice:Bool = false,
+      ?cellInput:String->Null<EventValue>) {
     this.authored = authored;
     this.robot = robot;
     this.session = session;
@@ -52,11 +50,9 @@ class MachineProgramPlayer implements SessionMember {
     readyAt = session.simulationTime() + synchronizationDelay;
     indices = [];
     var velocities:Array<Float> = [], accelerations:Array<Float> = [], jerks:Array<Float> = [];
-    var limits = new ValidationLimits(
-      authored.axes.length,
+    var limits = new ValidationLimits(authored.axes.length,
       Int64.ofInt(robot.blueprint.revision),
-      Int64.ofInt(robot.blueprint.calibrationRevision)
-    );
+      Int64.ofInt(robot.blueprint.calibrationRevision));
     for (i in 0...authored.axes.length) {
       var found = [for (j in 0...robot.model.joints.length) if (robot.model.joints[j].id == authored.axes[i]) j];
       if (found.length != 1) throw "Machine program axis is missing";
@@ -74,33 +70,27 @@ class MachineProgramPlayer implements SessionMember {
       for (point in authored.waypoints) if (bound.lower < bound.upper
         && (point[i] < bound.lower || point[i] > bound.upper)) throw "Machine program waypoint is outside axis travel";
     }
-    compiler = new ProgramCompiler(
-      new JointKinematics(indices.length),
+    compiler = new ProgramCompiler(new JointKinematics(indices.length),
       limits,
       "machine-axes",
       velocities,
       accelerations,
       jerks,
-      StartTolerances.uniform(indices.length, tolerance, 0.02, 0.02)
-    );
+      StartTolerances.uniform(indices.length, tolerance, 0.02, 0.02));
     compiler.motorSpace = MotorSpaceConstraints.of(robot.model, authored.axes, 0.95);
     compiler.planCheck = new PlanCheck(robot.model, authored.axes);
-    program = new MotionProgram([for (point in authored.waypoints) MotionOp.MoveJ(
-      MoveTarget.JointTarget(point.copy()),
+    program = new MotionProgram([for (point in authored.waypoints) MotionOp.MoveJ(MoveTarget.JointTarget(point.copy()),
       new MotionOptions(),
-      Blend.ExactStop
-    )]);
+      Blend.ExactStop)]);
     motion = newMotion();
   }
 
-  function newMotion():ManipulatorMotion return new ManipulatorMotion(
-    robot.robot,
+  function newMotion():ManipulatorMotion return new ManipulatorMotion(robot.robot,
     compiler,
     channel -> cellInput == null ? null : cellInput(channel),
     () -> robot.runtime.pollEvents(),
     indices,
-    [for (_ in indices) tolerance]
-  );
+    [for (_ in indices) tolerance]);
 
   public function feed():Void {
     if (failure != null || finished || session.simulationTime() < readyAt) return;
@@ -130,6 +120,5 @@ class MachineProgramPlayer implements SessionMember {
     failure = null;
     readyAt = session.simulationTime() + synchronizationDelay;
   }
-  public function present():Void {
-  }
+  public function present():Void {}
 }

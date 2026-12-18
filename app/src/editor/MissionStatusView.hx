@@ -18,42 +18,28 @@ import haxeon.ui.widgets.text.Text;
 /** Runtime mission status in a dock panel or viewport card. */
 class MissionStatusView {
   public static function build(controller:MissionController,
-    tokens:ThemeTokens, ?showSteps:Void -> Void):View {
+      tokens:ThemeTokens, ?showSteps:Void->Void):View {
     return new MissionStatusContent(controller, tokens, showSteps);
   }
 
   static function describe(controller:MissionController, tokens:ThemeTokens, showSteps:Null<Void->Void>):View {
     var state = controller.snapshot();
     var rows:Array<Keyed> = [];
-    rows.push(new Keyed(
-      "status",
-      new Text(
-        state.status,
-        null,
-        (state.progress != null && state.progress.phase == "failed") || StringTools.startsWith(
-          state.machiningStatus,
-          "Failed"
-        ) ? tokens.danger : tokens.textPrimary,
-        TextStyleOverride.paragraph(TextWrap.WordCharacter)
-      )
-    ));
-    if (state.machiningPreview) rows.push(new Keyed(
-      "preview",
-      new Text(
-        "Kinematic preview · motor loads are not qualified.",
-        null,
-        tokens.textSecondary,
-        TextStyleOverride.paragraph(TextWrap.WordCharacter)
-      )
-    ));
-    if (state.mission != null && state.machining != null) rows.push(new Keyed(
-      "machining",
-      new Text(state.machining.label + " · " + state.machiningStatus)
-    ));
-    if (showSteps != null) rows.push(new Keyed(
-      "steps",
-      new Button(state.mission == null ? "Show mission" : "Show steps", null, showSteps)
-    ));
+    rows.push(new Keyed("status",
+      new Text(state.status,
+      null,
+      (state.progress != null && state.progress.phase == "failed") || StringTools.startsWith(state.machiningStatus,
+      "Failed") ? tokens.danger : tokens.textPrimary,
+      TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    if (state.machiningPreview) rows.push(new Keyed("preview",
+      new Text("Kinematic preview · motor loads are not qualified.",
+      null,
+      tokens.textSecondary,
+      TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    if (state.mission != null && state.machining != null) rows.push(new Keyed("machining",
+      new Text(state.machining.label + " · " + state.machiningStatus)));
+    if (showSteps != null) rows.push(new Keyed("steps",
+      new Button(state.mission == null ? "Show mission" : "Show steps", null, showSteps)));
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.childGap = 6.0;

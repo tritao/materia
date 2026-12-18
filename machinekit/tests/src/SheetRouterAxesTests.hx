@@ -10,10 +10,8 @@ class SheetRouterAxesTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function near(a:Float, b:Float, label:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) < 1e-8,
-    label + ': ' + a + ' vs ' + b
-  );
+  static function near(a:Float, b:Float, label:String):Void check(Math.isFinite(a) && Math.abs(a - b) < 1e-8,
+    label + ': ' + a + ' vs ' + b);
   static function baseline():Void {
     var machines:Array<{name:String, machine:MachineAssembly}> = [
       {name: 'desktop-router', machine: new CncRouter()},
@@ -33,9 +31,8 @@ class SheetRouterAxesTests {
     for (entry in machines) {
       var encoded = materia.assembly.AssemblyDefinitionCodec.encode(entry.machine.definition())
         + haxe.Json.stringify([for (member in entry.machine.components()) {
-        id:member.id, designation:member.component.designation, key:member.component.geometryKey(Preview)
-      }
-      ]);
+          id: member.id, designation: member.component.designation, key: member.component.geometryKey(Preview)
+        }]);
       var digest = haxe.crypto.Sha256.encode(encoded);
       Sys.println('SR2 baseline ' + entry.name + ' ' + digest);
       check(digest == expected[index++], entry.name + ' baseline geometry and definition changed');

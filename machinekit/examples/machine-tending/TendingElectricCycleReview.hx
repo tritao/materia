@@ -15,10 +15,8 @@ class TendingElectricCycleReview {
   static function guardLimits(row:Dynamic, raw:Dynamic, clearanceFirst:Bool = false):Dynamic {
     var path:Array<Dynamic> = cast raw.path, approach = 0.0, withdrawal = 0.0;
     if (row.requiresGuardedContact
-      == true) for (i in Std.int(row.failedApproachEdge) + 1...path.length) approach += distance(
-        path[i - 1],
-        path[i]
-      );
+      == true) for (i in Std.int(row.failedApproachEdge) + 1...path.length) approach += distance(path[i - 1],
+      path[i]);
     var edges:Array<Dynamic> = cast row.withdrawal.guardedEdges;
     for (edge in edges) {
       var i = Std.int(edge);
@@ -68,52 +66,64 @@ class TendingElectricCycleReview {
         hardwareQualified: false
       };
     }
-    return {expectedContacts: expected, beforePickup: clearanceFirst && row.station == "vise-seat" ? {
-      maximumPointMotionMm:0.12, positionToleranceMm:1.0, orientationToleranceRad:0.001, extraction: {
-        clearanceXmm: 0.5,
-        maximumStepMm: 0.05,
-        slowSeparationDistanceMm: 0.75,
-        commandSpeedMmPerSecond: 0.05,
-        forceLimitN: 70.0,
-        speedLimitMmPerSecond: 0.5,
-        totalPointSpeedLimitMmPerSecond: 1.0,
-        timeoutSeconds: 90.0,
-        airRejoinClearanceMm: 5.0,
-        numericalPenetrationLimitMm: 0.001,
-        simulationOnly: true,
-        hardwareQualified: false
-      }, simulationOnly:true, hardwareQualified:false
-    }
-    :null, beforeRelease:supportSearch, afterRelease: {
-      supportContacts: supports,
-      positionToleranceMm: 1.0,
-      datum: row.station == "vise-load" ? "supported-load" : "seat",
-      requireSupportLoad : true,
-      orientationConstraint : row.station == "vise-load" ? "support-normal" : "full-pose",
-      orientationToleranceRad : 0.001,
-      stableSamples : 10,
-      timeoutSeconds : 2.0,
-      minimumSupportForceN : 0.01,
-      simulationOnly : true
-    }, afterClamp : {
-      supportContacts : supports,
-      positionToleranceMm : 1.0,
-      datum : "seat",
-      requireSupportLoad : false,
-      orientationConstraint : "full-pose",
-      orientationToleranceRad : 0.001,
-      stableSamples : 10,
-      timeoutSeconds : 2.0,
-      minimumSupportForceN : 0.01,
-      simulationOnly : true
-    }, approach : {
-      maxTravelMm : approach + 0.12,
-      requireContactAtArrival : row.activeStockOwner != "tool",
-      supportConfirmationAfterRelease : row.activeStockOwner == "tool"
-    }, withdrawal : {maxTravelMm : withdrawal + 0.12},
-      pathToleranceReserveMm : 0.12, numericalPenetrationLimitMm : 0.001,
-      timeoutSeconds : 90, forceLimitN : null, speedLimitMmPerSecond : null, hardwareQualified : false, failureResponse
-      : "latched robot stop; hold payload and gripper state; inhibit next operation; no automatic retry or retreat"};
+    return {
+      expectedContacts: expected,
+      beforePickup: clearanceFirst && row.station == "vise-seat" ? {
+        maximumPointMotionMm: 0.12, positionToleranceMm: 1.0, orientationToleranceRad: 0.001, extraction: {
+          clearanceXmm: 0.5,
+          maximumStepMm: 0.05,
+          slowSeparationDistanceMm: 0.75,
+          commandSpeedMmPerSecond: 0.05,
+          forceLimitN: 70.0,
+          speedLimitMmPerSecond: 0.5,
+          totalPointSpeedLimitMmPerSecond: 1.0,
+          timeoutSeconds: 90.0,
+          airRejoinClearanceMm: 5.0,
+          numericalPenetrationLimitMm: 0.001,
+          simulationOnly: true,
+          hardwareQualified: false
+        }, simulationOnly: true, hardwareQualified: false
+      }
+        : null,
+      beforeRelease: supportSearch,
+      afterRelease: {
+        supportContacts: supports,
+        positionToleranceMm: 1.0,
+        datum: row.station == "vise-load" ? "supported-load" : "seat",
+        requireSupportLoad: true,
+        orientationConstraint: row.station == "vise-load" ? "support-normal" : "full-pose",
+        orientationToleranceRad: 0.001,
+        stableSamples: 10,
+        timeoutSeconds: 2.0,
+        minimumSupportForceN: 0.01,
+        simulationOnly: true
+      },
+      afterClamp: {
+        supportContacts: supports,
+        positionToleranceMm: 1.0,
+        datum: "seat",
+        requireSupportLoad: false,
+        orientationConstraint: "full-pose",
+        orientationToleranceRad: 0.001,
+        stableSamples: 10,
+        timeoutSeconds: 2.0,
+        minimumSupportForceN: 0.01,
+        simulationOnly: true
+      },
+      approach: {
+        maxTravelMm: approach + 0.12,
+        requireContactAtArrival: row.activeStockOwner != "tool",
+        supportConfirmationAfterRelease: row.activeStockOwner == "tool"
+      },
+      withdrawal: {maxTravelMm: withdrawal + 0.12},
+      pathToleranceReserveMm: 0.12,
+      numericalPenetrationLimitMm: 0.001,
+      timeoutSeconds: 90,
+      forceLimitN: null,
+      speedLimitMmPerSecond: null,
+      hardwareQualified: false,
+      failureResponse: "latched robot stop; hold payload and gripper state; inhibit next operation; no automatic retry or retreat"
+    };
   }
   public static function main():Void {
     TendingCyclePlan.TendingCyclePlanChecks.run();
@@ -123,8 +133,10 @@ class TendingElectricCycleReview {
       root + "electric-expert-vise-setback-50" + (clearanceFirst ? "-clearance-first" : "") + "/planner-report.json",
       root + "electric-expert-access-setback-50-trays/planner-report.json"
     ];
-    var cases:Map<String,
-      Dynamic> = [], sources:Array<Dynamic> = [], geometry:Null<String> = null, park:Array<Float> = [];
+    var cases:Map<String, Dynamic> = [],
+      sources:Array<Dynamic> = [],
+      geometry:Null<String> = null,
+      park:Array<Float> = [];
     for (file in files) {
       var text = sys.io.File.getContent(file), report:Dynamic = haxe.Json.parse(text);
       var key = haxe.Json.stringify(report.provenance);
@@ -137,15 +149,14 @@ class TendingElectricCycleReview {
       sources.push({path: file, sha256: haxe.crypto.Sha256.encode(text)});
       var raw:Dynamic = haxe.Json.parse(proposal), rawRows:Array<Dynamic> = cast raw.results;
       var processFile = haxe.io.Path.directory(file) + "/process-report.json",
-        processText = sys.io.File.getContent(processFile), process:Dynamic = haxe.Json.parse(processText);
+        processText = sys.io.File.getContent(processFile),
+        process:Dynamic = haxe.Json.parse(processText);
       if (haxe.Json.stringify(process.provenance) != geometry || process.sourceReportSha256
         != report.sourceReportSha256) throw "Process checks and route checks do not share geometry/proposals";
       sources.push({path: processFile, sha256: haxe.crypto.Sha256.encode(processText)});
       var processRows:Array<Dynamic> = cast process.results, processCases:Map<String, Dynamic> = [];
-      for (value in processRows) processCases.set(
-        Std.string(value.station) + "/" + Std.string(value.side),
-        value.jawStroke
-      );
+      for (value in processRows) processCases.set(Std.string(value.station) + "/" + Std.string(value.side),
+        value.jawStroke);
       if (process.doorSweep.clear != true) throw "Door stroke collides with parked robot/tool";
       var rows:Array<Dynamic> = cast report.results;
       for (row in rows) {
@@ -193,7 +204,9 @@ class TendingElectricCycleReview {
     for (station in stations) for (side in ["a",
       "b"]) if (!cases.exists(station + "/" + side)) throw "Full 28-case coverage is required";
     var production = TendingCyclePlan.electricBearingBlocks(),
-      steps:Array<Dynamic> = [], blocked:Array<String> = [], cuts = 0;
+      steps:Array<Dynamic> = [],
+      blocked:Array<String> = [],
+      cuts = 0;
     for (operation in production.operations()) {
       var station:Null<String> = null, tool:Null<String> = null, withdrawal = false;
       switch (operation) {
@@ -247,25 +260,22 @@ class TendingElectricCycleReview {
         operation: Std.string(operation),
         caseReference: reference,
         phase: withdrawal ? "withdrawal" : station == null ? "machine handshake" : "access",
-        guardedContact : row != null && row.requiresGuardedContact == true,
-        guardedWithdrawal : row != null && row.withdrawal != null ? row.withdrawal.guardedEdges : null
+        guardedContact: row != null && row.requiresGuardedContact == true,
+        guardedWithdrawal: row != null && row.withdrawal != null ? row.withdrawal.guardedEdges : null
       });
     }
     if (cuts != 4) throw "Production review lost a machining cycle";
     var fingerEnvelopeChecks = TendingJawStrokeAudit.checkConstruction();
     var simulation:Dynamic = blocked.length == 0 ? new TendingElectricCycleSimulation(cases,
-      true).run() : {passed : false};
+      true).run() : {passed: false};
     var guardedFaultChecks = TendingGuardedAction.checks();
     var faultSimulation:Dynamic = blocked.length == 0 ? new TendingElectricCycleSimulation(cases,
-      true).run(true) : {passed : false};
-    var graspFaultSimulation:Dynamic = blocked.length == 0 ? new TendingElectricCycleSimulation(cases, true).run(
-      false,
-      true
-    ) : {passed : false};
+      true).run(true) : {passed: false};
+    var graspFaultSimulation:Dynamic = blocked.length == 0 ? new TendingElectricCycleSimulation(cases, true).run(false,
+      true) : {passed: false};
     var policies:Array<Dynamic> = [for (key in cases.keys()) {
-      caseReference:key, limits:cases.get(key).guardLimits
-    }
-    ];
+      caseReference: key, limits: cases.get(key).guardLimits
+    }];
     var runtimeProfiles:Array<Dynamic> = [for (key in cases.keys()) cases.get(key).runtimeProfile];
     var runtimeChecks = TendingElectricRuntimeChecks.run(runtimeProfiles);
     var guardedRejections = 0;
@@ -283,39 +293,35 @@ class TendingElectricCycleReview {
     var report = {
       programReady: false,
       placementStrategy: clearanceFirst ? "clearance-first and guarded locating" : "legacy zero-clearance loading",
-      runtimeProfiles : runtimeProfiles,
-      runtimeChecks : runtimeChecks,
-      guardedPlaybackRejections : guardedRejections,
-      modelSimulationReady : blocked.length == 0 && simulation.passed == true,
-      simulation : simulation,
-      fingerEnvelopeChecks : fingerEnvelopeChecks,
-      guardedFaultChecks : guardedFaultChecks,
-      payloadHoldFaultSimulation : faultSimulation,
-      graspConfirmationFaultSimulation : graspFaultSimulation,
-      guardedPolicies : policies,
-      accessAndFreeWithdrawalReady : blocked.length == 0,
-      machiningCycles : cuts,
-      sources : sources,
-      provenance : haxe.Json.parse(geometry),
-      park : park,
-      connectionPolicy
-      : "Reverse the validated transfer after withdrawal to its entry; connect subsequent transfers through the common park, retaining each door-state policy",
-      accessBlockers : blocked,
-      steps : steps,
-      requiredProcessChecks : [
+      runtimeProfiles: runtimeProfiles,
+      runtimeChecks: runtimeChecks,
+      guardedPlaybackRejections: guardedRejections,
+      modelSimulationReady: blocked.length == 0 && simulation.passed == true,
+      simulation: simulation,
+      fingerEnvelopeChecks: fingerEnvelopeChecks,
+      guardedFaultChecks: guardedFaultChecks,
+      payloadHoldFaultSimulation: faultSimulation,
+      graspConfirmationFaultSimulation: graspFaultSimulation,
+      guardedPolicies: policies,
+      accessAndFreeWithdrawalReady: blocked.length == 0,
+      machiningCycles: cuts,
+      sources: sources,
+      provenance: haxe.Json.parse(geometry),
+      park: park,
+      connectionPolicy: "Reverse the validated transfer after withdrawal to its entry; connect subsequent transfers through the common park, retaining each door-state policy",
+      accessBlockers: blocked,
+      steps: steps,
+      requiredProcessChecks: [
         "Hardware-qualified force and speed limits plus contact/gripper feedback bindings are required",
         "Released stock must settle on every named support before withdrawal or clamp",
         "The guarded supervisor is tested in the model; physical contact sensing/compliance must be commissioned",
         "Flexible cable motion, grasp retention, dynamics and supplier robot/connector dimensions remain unqualified"
       ],
-      scope
-      : "Discrete four-part electric sequence, full jaw/door sweeps, stock ownership and real CNC PLC interlocks; no physics playback or hardware I/O"
+      scope: "Discrete four-part electric sequence, full jaw/door sweeps, stock ownership and real CNC PLC interlocks; no physics playback or hardware I/O"
     };
-    sys.io.File.saveContent(
-      root + (clearanceFirst ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json"),
-      haxe.Json.stringify(report, null, "  ")
-    );
-    Sys
-      .println('Reviewed ${steps.length} production operations, $cuts cuts, ${blocked.length} access/withdrawal blockers; model simulation passed=${simulation.passed}; programReady=false');
+    sys.io.File.saveContent(root
+      + (clearanceFirst ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json"),
+      haxe.Json.stringify(report, null, "  "));
+    Sys.println('Reviewed ${steps.length} production operations, $cuts cuts, ${blocked.length} access/withdrawal blockers; model simulation passed=${simulation.passed}; programReady=false');
   }
 }

@@ -123,13 +123,11 @@ class ExactOracle {
   /** Moves of one tool along plain geometry, for fixtures without a program. */
   public static function pathMoves(profile:CutterProfile, geometries:Array<PathGeometry>):Array<CutMove> {
     var tool = Tool.shaped(1, 0.0, profile);
-    return [for (index in 0...geometries.length) new CutMove(
-      tool,
+    return [for (index in 0...geometries.length) new CutMove(tool,
       Path(geometries[index]),
       Cut,
       index,
-      new Provenance(index + 1, 1, 0)
-    )];
+      new Provenance(index + 1, 1, 0))];
   }
 
   /**
@@ -267,10 +265,8 @@ class ExactOracle {
       var section = sectionFace(profile, c, u, radius, false);
       try {
         var full = Math.abs(sweep) >= 2 * Math.PI - 1e-12;
-        parts.push(section.revolve(
-          new Axis(c, sweep > 0 ? Vector.Z() : Vector.Z().scale(-1)),
-          full ? 2 * Math.PI : Math.abs(sweep)
-        ));
+        parts.push(section.revolve(new Axis(c, sweep > 0 ? Vector.Z() : Vector.Z().scale(-1)),
+          full ? 2 * Math.PI : Math.abs(sweep)));
       } catch (error:Dynamic) {
         section.close();
         throw error;
@@ -304,23 +300,18 @@ class ExactOracle {
     function segmentCurve(segment:toolpathkit.tool.CutterSegment, sign:Float, reversed:Bool):Void {
       switch segment {
         case Line(r0, z0, r1, z1, _):
-          if (Math.abs(r1 - r0) > 1e-15 || Math.abs(z1 - z0) > 1e-15) add(reversed ? Curve.line(
-            at(sign * r1, z1),
-            at(sign * r0, z0)
-          ) : Curve.line(
-            at(sign * r0, z0),
-            at(sign * r1, z1)
-          ));
+          if (Math.abs(r1 - r0) > 1e-15 || Math.abs(z1 - z0) > 1e-15) add(reversed ? Curve.line(at(sign * r1, z1),
+            at(sign * r0, z0)) : Curve.line(at(sign * r0, z0),
+            at(sign * r1, z1)));
         case Arc(cr, cz, r0, z0, r1, z1, _):
           var radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
           var mr = (r0 + r1) / 2 - cr, mz = (z0 + z1) / 2 - cz;
           var m = Math.sqrt(mr * mr + mz * mz);
           var midR = cr + radius * mr / m, midZ = cz + radius * mz / m;
-          add(reversed ? Curve.arc(at(sign * r1, z1), at(sign * midR, midZ), at(sign * r0, z0)) : Curve.arc(
-            at(sign * r0, z0),
+          add(reversed ? Curve.arc(at(sign * r1, z1), at(sign * midR, midZ),
+            at(sign * r0, z0)) : Curve.arc(at(sign * r0, z0),
             at(sign * midR, midZ),
-            at(sign * r1, z1)
-          ));
+            at(sign * r1, z1)));
       }
     }
     try {
@@ -332,7 +323,7 @@ class ExactOracle {
       } else {
         add(Curve.line(at(top, height), at(-top, height)));
         var index = profile.segments.length;
-        while (-- index >= 0) segmentCurve(profile.segments[index], -1.0, true);
+        while (--index >= 0) segmentCurve(profile.segments[index], -1.0, true);
       }
       var wire = Curve.wire(curves);
       for (curve in curves) curve.close();

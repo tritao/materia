@@ -23,10 +23,8 @@ class Forks {
 
   /** Builds the fork view from roles and limits authored on a RobotProfile, resolved against a RobotModel. */
   public static function fromRobot(robot:Robot,
-    model:RobotModel, profile:robotkit.profile.RobotProfile):Forks return fromBlueprint(
-      robot,
-      RobotRuntimeCompiler.compile(model, profile)
-    );
+      model:RobotModel, profile:robotkit.profile.RobotProfile):Forks return fromBlueprint(robot,
+    RobotRuntimeCompiler.compile(model, profile));
 
   /** Builds the fork view from a previously compiled robot blueprint. */
   public static function fromBlueprint(robot:Robot, blueprint:RobotRuntimeBlueprint):Forks {
@@ -39,28 +37,22 @@ class Forks {
     requireJoint(robot, config.lift);
     if (config.tilt != null) requireJoint(robot, cast config.tilt);
     if (config.spread != null) requireJoint(robot, cast config.spread);
-    return new Forks(
-      robot,
-      new ForkConfig(
-        axisConfig(config.lift),
-        new LoadLimits(config.maxMassKg, config.maxLoadMomentKgMeters, config.maxLiftHeightMeters),
-        config.tilt == null ? null : axisConfig(cast config.tilt),
-        config.spread == null ? null : axisConfig(cast config.spread)
-      )
-    );
+    return new Forks(robot,
+      new ForkConfig(axisConfig(config.lift),
+      new LoadLimits(config.maxMassKg, config.maxLoadMomentKgMeters, config.maxLiftHeightMeters),
+      config.tilt == null ? null : axisConfig(cast config.tilt),
+      config.spread == null ? null : axisConfig(cast config.spread)));
   }
 
-  static function axisConfig(value:RobotRuntimeForkAxisConfiguration):ForkAxisConfig return new ForkAxisConfig(
-    value.jointName,
+  static function axisConfig(value:RobotRuntimeForkAxisConfiguration):ForkAxisConfig return new ForkAxisConfig(value.jointName,
     value.minimum,
-    value.maximum
-  );
+    value.maximum);
 
   static function requireJoint(robot:Robot, expected:RobotRuntimeForkAxisConfiguration):Void {
     var joints = robot.description().joints;
     if (expected.jointIndex < 0 || expected.jointIndex >= joints.length
-      || joints[expected.jointIndex] != expected.jointName || joints.indexOf(expected.jointName) != expected
-      .jointIndex) throw 'Robot description does not match authored joint "${expected.jointName}" at index ${expected.jointIndex}';
+      || joints[expected.jointIndex] != expected.jointName || joints.indexOf(expected.jointName) != expected.jointIndex)
+      throw 'Robot description does not match authored joint "${expected.jointName}" at index ${expected.jointIndex}';
   }
 
   public function new(robot:Robot, config:ForkConfig) {
@@ -75,16 +67,14 @@ class Forks {
 
   public function state():ForkState {
     var snapshot = robot.snapshot();
-    return new ForkState(
-      robot.id(),
+    return new ForkState(robot.id(),
       readAxis(snapshot, config.lift, liftIndex),
       config.tilt == null ? null : readAxis(snapshot, config.tilt, cast tiltIndex),
       config.spread == null ? null : readAxis(snapshot, config.spread, cast spreadIndex),
       snapshot.sourceTimestampNs,
       snapshot.receivedTimestampNs,
       snapshot.sourceClockId,
-      snapshot.receivedClockId
-    );
+      snapshot.receivedClockId);
   }
 
   public function setLoadState(value:LoadState):Void {
@@ -112,10 +102,10 @@ class Forks {
     if (spread != null) targets.push(JointTarget.position(cast spreadIndex, spread));
     var capabilities = robot.capabilities();
     if (capabilities.jointCount > 0) {
-      if (!capabilities
-        .accepts(robotkit.core.JointTargetMode.Position)) throw "Robot does not support fork position targets";
-      for (target in targets) if (target.joint >= capabilities
-        .jointCount) throw 'Fork target joint ${target.joint} exceeds robot joint count ${capabilities.jointCount}';
+      if (!capabilities.accepts(robotkit.core.JointTargetMode.Position))
+        throw "Robot does not support fork position targets";
+      for (target in targets) if (target.joint >= capabilities.jointCount)
+        throw 'Fork target joint ${target.joint} exceeds robot joint count ${capabilities.jointCount}';
     }
     robot.submit(RobotCommand.JointTargets(JointTarget.copyBatch(targets), null));
   }

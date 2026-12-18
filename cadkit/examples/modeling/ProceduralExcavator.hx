@@ -37,10 +37,9 @@ class ExcavatorComponent {
 class ProceduralExcavator {
   static final SIDE_PLANE_NORMAL:Vector = Vector.Y().scale(-1);
 
-  public static function build(?progress:String -> Void):Array<ExcavatorComponent> {
-    var report = progress == null ? function(message : String) {
-    }
-    :progress;
+  public static function build(?progress:String->Void):Array<ExcavatorComponent> {
+    var report = progress == null ? function(message:String) {}
+      : progress;
     var result:Array<ExcavatorComponent> = [];
     try {
       report("Building Base");
@@ -65,36 +64,22 @@ class ProceduralExcavator {
       result.push(new ExcavatorComponent("BucketLink2", buildBucketLink(false)));
       report("Built BucketLink2");
       report("Building hydraulic cylinders");
-      result.push(new ExcavatorComponent(
-        "BoomCylinderOuter",
-        buildCylinderOuter(
-          new Vector(-14, 0, 53),
-          extendLine(new Vector(-14, 0, 53), new Vector(11, 0, 128), 2.15),
-          10.1,
-          6.2,
-          30
-        )
-      ));
-      result.push(new ExcavatorComponent(
-        "BoomCylinderInner",
-        buildCylinderInner(new Vector(11, 0, 128), new Vector(77, 0, 295), 6.0, 8.5, 15)
-      ));
-      result.push(new ExcavatorComponent(
-        "StickCylinderOuter",
-        buildCylinderOuter(new Vector(39, 0, 174), new Vector(209, 0, 134), 9.8, 5.8, 30)
-      ));
-      result.push(new ExcavatorComponent(
-        "StickCylinderInner",
-        buildCylinderInner(new Vector(84, 0, 132), new Vector(257, 0, 92), 6.1, 7.5, 15)
-      ));
-      result.push(new ExcavatorComponent(
-        "BucketCylinderOuter",
-        buildCylinderOuter(new Vector(87, 0, 150), new Vector(245, 0, 83), 6.2, 3.6, 15)
-      ));
-      result.push(new ExcavatorComponent(
-        "BucketCylinderInner",
-        buildCylinderInner(new Vector(128, 0, 119), new Vector(291, 0, 52), 3.8, 6.0, 15)
-      ));
+      result.push(new ExcavatorComponent("BoomCylinderOuter",
+        buildCylinderOuter(new Vector(-14, 0, 53),
+        extendLine(new Vector(-14, 0, 53), new Vector(11, 0, 128), 2.15),
+        10.1,
+        6.2,
+        30)));
+      result.push(new ExcavatorComponent("BoomCylinderInner",
+        buildCylinderInner(new Vector(11, 0, 128), new Vector(77, 0, 295), 6.0, 8.5, 15)));
+      result.push(new ExcavatorComponent("StickCylinderOuter",
+        buildCylinderOuter(new Vector(39, 0, 174), new Vector(209, 0, 134), 9.8, 5.8, 30)));
+      result.push(new ExcavatorComponent("StickCylinderInner",
+        buildCylinderInner(new Vector(84, 0, 132), new Vector(257, 0, 92), 6.1, 7.5, 15)));
+      result.push(new ExcavatorComponent("BucketCylinderOuter",
+        buildCylinderOuter(new Vector(87, 0, 150), new Vector(245, 0, 83), 6.2, 3.6, 15)));
+      result.push(new ExcavatorComponent("BucketCylinderInner",
+        buildCylinderInner(new Vector(128, 0, 119), new Vector(291, 0, 52), 3.8, 6.0, 15)));
       report("Built hydraulic cylinders");
       if (result.length != 13) throw "procedural excavator component inventory must contain 13 occurrences";
       return result;
@@ -115,11 +100,9 @@ class ProceduralExcavator {
       for (side in [-1, 1]) {
         var y = side * 54.0;
         pieces.push(scope.own(boxAt(88, 12, 10, 0, y, 0)));
-        for (x in [-30.0, 0.0, 30.0]) pieces.push(scope.own(cylinderBetween(
-          new Vector(x, y + 6, 8),
+        for (x in [-30.0, 0.0, 30.0]) pieces.push(scope.own(cylinderBetween(new Vector(x, y + 6, 8),
           new Vector(x, y - 6, 8),
-          6.5
-        )));
+          6.5)));
       }
       var result = fuseAll(scope, pieces);
       scope.release(result);
@@ -140,30 +123,27 @@ class ProceduralExcavator {
     var anchorZ = 85.0;
     var scaleX = 4.28;
     var scaleZ = 1.37;
-    var outline = scaleOutline(
-      [
-        new Vector(-30, 65),
-        new Vector(-18, 61),
-        new Vector(0, 65),
-        new Vector(13, 88),
-        new Vector(25, 112),
-        new Vector(29, 139),
-        new Vector(35, 165),
-        new Vector(46, 181),
-        new Vector(57, 190),
-        new Vector(68, 194),
-        new Vector(72, 203),
-        new Vector(50, 210),
-        new Vector(-15, 100)
-      ],
+    var outline = scaleOutline([
+      new Vector(-30, 65),
+      new Vector(-18, 61),
+      new Vector(0, 65),
+      new Vector(13, 88),
+      new Vector(25, 112),
+      new Vector(29, 139),
+      new Vector(35, 165),
+      new Vector(46, 181),
+      new Vector(57, 190),
+      new Vector(68, 194),
+      new Vector(72, 203),
+      new Vector(50, 210),
+      new Vector(-15, 100)
+    ],
       anchorX,
       anchorZ,
       scaleX,
-      scaleZ
-    );
+      scaleZ);
     var plate = profilePlate(57, outline, []);
-    return addBossPairs(
-      plate,
+    return addBossPairs(plate,
       [
         {x: anchorX, z: anchorZ, radius: 30.0},
         {x: anchorX + (52 - anchorX) * scaleX, z: anchorZ + (190 - anchorZ) * scaleZ, radius: 30.0}
@@ -177,8 +157,7 @@ class ProceduralExcavator {
         hole(anchorX + (26 - anchorX) * scaleX, anchorZ + (132 - anchorZ) * scaleZ, 4.5),
         hole(anchorX + (35 - anchorX) * scaleX, anchorZ + (158 - anchorZ) * scaleZ, 4.5),
         hole(anchorX + (43 - anchorX) * scaleX, anchorZ + (171 - anchorZ) * scaleZ, 4.5)
-      ]
-    );
+      ]);
   }
 
   static function buildStick():Part {
@@ -186,44 +165,36 @@ class ProceduralExcavator {
     var anchorZ = 184.0;
     var scaleX = 3.42;
     var scaleZ = 1.41;
-    var outline = scaleOutline(
-      [
-        new Vector(42, 185),
-        new Vector(53, 196),
-        new Vector(84, 174),
-        new Vector(139, 137),
-        new Vector(153, 124),
-        new Vector(150, 111),
-        new Vector(136, 120),
-        new Vector(79, 155),
-        new Vector(49, 171)
-      ],
+    var outline = scaleOutline([
+      new Vector(42, 185),
+      new Vector(53, 196),
+      new Vector(84, 174),
+      new Vector(139, 137),
+      new Vector(153, 124),
+      new Vector(150, 111),
+      new Vector(136, 120),
+      new Vector(79, 155),
+      new Vector(49, 171)
+    ],
       anchorX,
       anchorZ,
       scaleX,
-      scaleZ
-    );
+      scaleZ);
     var scope = new Scope();
     try {
-      var plate = scope.own(profilePlate(
-        32,
+      var plate = scope.own(profilePlate(32,
         outline,
         [
           hole(anchorX, anchorZ, 9.75),
-          hole(
-            mapProfilePoint(144, 124, anchorX, anchorZ, scaleX, scaleZ).x,
+          hole(mapProfilePoint(144, 124, anchorX, anchorZ, scaleX, scaleZ).x,
             mapProfilePoint(144, 124, anchorX, anchorZ, scaleX, scaleZ).z,
-            9.75
-          ),
-          hole(
-            mapProfilePoint(85, 157, anchorX, anchorZ, scaleX, scaleZ).x,
+            9.75),
+          hole(mapProfilePoint(85, 157, anchorX, anchorZ, scaleX, scaleZ).x,
             mapProfilePoint(85, 157, anchorX, anchorZ, scaleX, scaleZ).z,
-            6.3
-          ),
+            6.3),
           hole(320, 108, 5),
           hole(290, 116, 4)
-        ]
-      ));
+        ]));
       var eye = scope.own(pinEye(anchorX, anchorZ, 16.5, 9.75, 32));
       var result = scope.own(plate.combine(eye));
       scope.release(result);
@@ -240,25 +211,23 @@ class ProceduralExcavator {
     // separated teeth keep the bucket a single detailed solid.
     var anchorX = 137.0;
     var anchorZ = 119.0;
-    var outline = scaleOutline(
-      [
-        new Vector(130, 125),
-        new Vector(145, 117),
-        new Vector(166, 99),
-        new Vector(173, 93),
-        new Vector(178, 81),
-        new Vector(184, 72),
-        new Vector(181, 58),
-        new Vector(169, 68),
-        new Vector(155, 86),
-        new Vector(139, 94),
-        new Vector(126, 106)
-      ],
+    var outline = scaleOutline([
+      new Vector(130, 125),
+      new Vector(145, 117),
+      new Vector(166, 99),
+      new Vector(173, 93),
+      new Vector(178, 81),
+      new Vector(184, 72),
+      new Vector(181, 58),
+      new Vector(169, 68),
+      new Vector(155, 86),
+      new Vector(139, 94),
+      new Vector(126, 106)
+    ],
       anchorX,
       anchorZ,
       1.75,
-      1.46
-    );
+      1.46);
     var scope = new Scope();
     try {
       var leftCheek = scope.own(profilePlate(2, outline, []));
@@ -266,16 +235,12 @@ class ProceduralExcavator {
       var rightCheek = scope.own(profilePlate(2, outline, []));
       var rightPlaced = scope.own(rightCheek.translated(new Vector(0, 48, 0)));
       var pieces:Array<Part> = [leftPlaced, rightPlaced];
-      var barrelOuter = scope.own(cylinderBetween(
-        new Vector(anchorX, 51.7, anchorZ),
+      var barrelOuter = scope.own(cylinderBetween(new Vector(anchorX, 51.7, anchorZ),
         new Vector(anchorX, -51.7, anchorZ),
-        9
-      ));
-      var barrelInner = scope.own(cylinderBetween(
-        new Vector(anchorX, 52.7, anchorZ),
+        9));
+      var barrelInner = scope.own(cylinderBetween(new Vector(anchorX, 52.7, anchorZ),
         new Vector(anchorX, -52.7, anchorZ),
-        6
-      ));
+        6));
       pieces.push(scope.own(barrelOuter.subtract(barrelInner)));
       pieces.push(scope.own(boxAt(18, 100, 9, 202, 0, 29)));
       pieces.push(scope.own(boxAt(18, 98, 2, 198, 0, 42)));
@@ -284,28 +249,20 @@ class ProceduralExcavator {
       // Re-cut the pivot bores after joining the cheek, barrel, shell, and lip.
       var secondPin = mapProfilePoint(165, 91, anchorX, anchorZ, 1.75, 1.46);
       var boreA = scope.own(cylinderBetween(new Vector(anchorX, 51, anchorZ), new Vector(anchorX, -51, anchorZ), 6));
-      var boreB = scope.own(cylinderBetween(
-        new Vector(secondPin.x, 51, secondPin.z),
+      var boreB = scope.own(cylinderBetween(new Vector(secondPin.x, 51, secondPin.z),
         new Vector(secondPin.x, -51, secondPin.z),
-        5.2
-      ));
+        5.2));
       var cutA = scope.own(result.subtract(boreA));
       var cutB = scope.own(cutA.subtract(boreB));
-      var cutC = scope.own(cutB.subtract(scope.own(cylinderBetween(
-        new Vector(165, 51, 68),
+      var cutC = scope.own(cutB.subtract(scope.own(cylinderBetween(new Vector(165, 51, 68),
         new Vector(165, -51, 68),
-        3.2
-      ))));
-      var cutD = scope.own(cutC.subtract(scope.own(cylinderBetween(
-        new Vector(183, 51, 52),
+        3.2))));
+      var cutD = scope.own(cutC.subtract(scope.own(cylinderBetween(new Vector(183, 51, 52),
         new Vector(183, -51, 52),
-        3.2
-      ))));
-      var cutE = scope.own(cutD.subtract(scope.own(cylinderBetween(
-        new Vector(150, 51, 96),
+        3.2))));
+      var cutE = scope.own(cutD.subtract(scope.own(cylinderBetween(new Vector(150, 51, 96),
         new Vector(150, -51, 96),
-        3.2
-      ))));
+        3.2))));
       scope.release(cutE);
       scope.close();
       return cutE;
@@ -345,8 +302,7 @@ class ProceduralExcavator {
       new Vector(112, z1 + 1)
     ];
     var plate = profilePlate(first ? 20 : 5, scaleOutline(sourceOutline, anchorX, anchorZ, scaleX, scaleZ), []);
-    return addBossPairs(
-      plate,
+    return addBossPairs(plate,
       [
         {
           x: mapProfilePoint(116, z1, anchorX, anchorZ, scaleX, scaleZ).x,
@@ -361,22 +317,17 @@ class ProceduralExcavator {
       ],
       bossLength,
       [
-        hole(
-          mapProfilePoint(116, z1, anchorX, anchorZ, scaleX, scaleZ).x,
+        hole(mapProfilePoint(116, z1, anchorX, anchorZ, scaleX, scaleZ).x,
           mapProfilePoint(116, z1, anchorX, anchorZ, scaleX, scaleZ).z,
-          holeRadius
-        ),
-        hole(
-          mapProfilePoint(143, z2, anchorX, anchorZ, scaleX, scaleZ).x,
+          holeRadius),
+        hole(mapProfilePoint(143, z2, anchorX, anchorZ, scaleX, scaleZ).x,
           mapProfilePoint(143, z2, anchorX, anchorZ, scaleX, scaleZ).z,
-          holeRadius
-        )
-      ]
-    );
+          holeRadius)
+      ]);
   }
 
   static function buildCylinderOuter(start:Vector,
-    end:Vector, outerRadius:Float, boreRadius:Float, eyeWidth:Float):Part {
+      end:Vector, outerRadius:Float, boreRadius:Float, eyeWidth:Float):Part {
     var scope = new Scope();
     try {
       var outer = scope.own(cylinderBetween(start, end, outerRadius));
@@ -384,11 +335,9 @@ class ProceduralExcavator {
       var tube = scope.own(outer.subtract(inner));
       var eye = scope.own(pinEye(start.x, start.z, outerRadius * 1.35, Math.min(boreRadius, 4.5), eyeWidth));
       var withEye = scope.own(tube.combine(eye));
-      var bore = scope.own(cylinderBetween(
-        new Vector(start.x, eyeWidth / 2 + 2, start.z),
+      var bore = scope.own(cylinderBetween(new Vector(start.x, eyeWidth / 2 + 2, start.z),
         new Vector(start.x, -eyeWidth / 2 - 2, start.z),
-        Math.min(boreRadius, 4.5)
-      ));
+        Math.min(boreRadius, 4.5)));
       var result = scope.own(withEye.subtract(bore));
       scope.release(result);
       scope.close();
@@ -408,11 +357,9 @@ class ProceduralExcavator {
       var rod = scope.own(cylinderBetween(rodStart, rodEnd, rodRadius));
       var eye = scope.own(pinEye(end.x, end.z, eyeRadius, Math.min(rodRadius * 0.75, 3.2), eyeWidth));
       var withEye = scope.own(rod.combine(eye));
-      var bore = scope.own(cylinderBetween(
-        new Vector(end.x, eyeWidth / 2 + 2, end.z),
+      var bore = scope.own(cylinderBetween(new Vector(end.x, eyeWidth / 2 + 2, end.z),
         new Vector(end.x, -eyeWidth / 2 - 2, end.z),
-        Math.min(rodRadius * 0.75, 3.2)
-      ));
+        Math.min(rodRadius * 0.75, 3.2)));
       var result = scope.own(withEye.subtract(bore));
       scope.release(result);
       scope.close();
@@ -449,11 +396,9 @@ class ProceduralExcavator {
   }
 
   static function scaleOutline(outline:Array<Vector>,
-    anchorX:Float, anchorZ:Float, scaleX:Float, scaleZ:Float):Array<Vector> {
-    return [for (point in outline) new Vector(
-      anchorX + (point.x - anchorX) * scaleX,
-      anchorZ + (point.y - anchorZ) * scaleZ
-    )];
+      anchorX:Float, anchorZ:Float, scaleX:Float, scaleZ:Float):Array<Vector> {
+    return [for (point in outline) new Vector(anchorX + (point.x - anchorX) * scaleX,
+      anchorZ + (point.y - anchorZ) * scaleZ)];
   }
 
   static function mapProfilePoint(x:Float, z:Float, anchorX:Float, anchorZ:Float, scaleX:Float, scaleZ:Float):Vector {
@@ -464,28 +409,22 @@ class ProceduralExcavator {
     return start.add(end.subtract(start).scale(factor));
   }
 
-  static function addBossPairs(
-    plate:Part,
-    bosses:Array<{x:Float, z:Float, radius:Float}>,
-    bossLength:Float,
-    holes:Array<ExcavatorHole>
-  ):Part {
+  static function addBossPairs(plate:Part,
+      bosses:Array<{x:Float, z:Float, radius:Float}>,
+      bossLength:Float,
+      holes:Array<ExcavatorHole>):Part {
     var scope = new Scope();
     try {
       var parts:Array<Part> = [scope.own(plate)];
-      for (boss in bosses) parts.push(scope.own(cylinderBetween(
-        new Vector(boss.x, bossLength / 2, boss.z),
+      for (boss in bosses) parts.push(scope.own(cylinderBetween(new Vector(boss.x, bossLength / 2, boss.z),
         new Vector(boss.x, -bossLength / 2, boss.z),
-        boss.radius
-      )));
+        boss.radius)));
       var withBosses = fuseAll(scope, parts);
       var result = withBosses;
       for (item in holes) {
-        var cutter = scope.own(cylinderBetween(
-          new Vector(item.x, bossLength / 2 + 1, item.z),
+        var cutter = scope.own(cylinderBetween(new Vector(item.x, bossLength / 2 + 1, item.z),
           new Vector(item.x, -bossLength / 2 - 1, item.z),
-          item.radius
-        ));
+          item.radius));
         var cut = scope.own(result.subtract(cutter));
         result = cut;
       }

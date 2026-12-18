@@ -56,8 +56,9 @@ class RobotModelCodec {
     for (pair in model.contactPairs) {
       if (pair == null) throw "Robot contact pair is null";
       if (!linkShapes.exists(pair.linkA) || !linkShapes.exists(pair.linkB) || pair.linkA == pair.linkB || pair.shapeA
-        < 0 || pair.shapeA >= linkShapes.get(pair.linkA) || pair.shapeB < 0 || pair.shapeB >= linkShapes.get(pair
-        .linkB)) throw 'Contact pair ${pair.linkA}/${pair.shapeA} - ${pair.linkB}/${pair.shapeB} references no shape on two links';
+        < 0 || pair.shapeA >= linkShapes.get(pair.linkA) || pair.shapeB < 0
+        || pair.shapeB >= linkShapes.get(pair.linkB))
+        throw 'Contact pair ${pair.linkA}/${pair.shapeA} - ${pair.linkB}/${pair.shapeB} references no shape on two links';
       var error = pair.surface == null ? "contact pair surface is null" : pair.surface.validate();
       if (error != null) throw error;
     }
@@ -120,8 +121,8 @@ class RobotModelCodec {
       if (!joints.exists(encoder.joint)) throw 'Encoder ${encoder.id} references unknown joint ${encoder.joint}';
       finite(encoder.countsPerUnit, "encoder countsPerUnit");
     }
-    for (actuator in model.actuators) if (actuator.encoder != "" && !encoderIds
-      .exists(actuator.encoder)) throw 'Actuator ${actuator.id} references unknown encoder ${actuator.encoder}';
+    for (actuator in model.actuators) if (actuator.encoder != "" && !encoderIds.exists(actuator.encoder))
+      throw 'Actuator ${actuator.id} references unknown encoder ${actuator.encoder}';
     var couplingIds = new Map<String, Bool>();
     var pairs = new Map<String, Bool>();
     for (coupling in model.couplings) {
@@ -184,17 +185,16 @@ class RobotModelCodec {
       if (sensor.kind == "presence"
         && sensor.maxRange <= 0.0) throw 'Sensor ${sensor.id} needs a positive presence range';
       if ((sensor.kind == "zone_input") != (sensor.zoneBoxes != null)
-        || (sensor.zoneBoxes != null && !Sensor.validZoneBoxes(sensor
-        .zoneBoxes))) throw 'Sensor ${sensor.id} needs zone boxes exactly when it is a zone input';
+        || (sensor.zoneBoxes != null && !Sensor.validZoneBoxes(sensor.zoneBoxes)))
+        throw 'Sensor ${sensor.id} needs zone boxes exactly when it is a zone input';
     }
     validateBrakes(model);
     var encodedSensors:Array<Dynamic> = [for (sensor in model.sensors) {
-      id:sensor.id, name:sensor.name,
-        kind:sensor.kind, updateRate:sensor.updateRate, frame:sensor.frame == null ? null : sensor.frame.id,
-        rayCount : sensor.rayCount, maxRange : sensor.maxRange, startAngleRadians : sensor.startAngleRadians,
-        fieldOfViewRadians : sensor.fieldOfViewRadians, noiseStddev : sensor.noiseStddev, noiseSeed : sensor.noiseSeed
-    }
-    ];
+      id: sensor.id, name: sensor.name,
+      kind: sensor.kind, updateRate: sensor.updateRate, frame: sensor.frame == null ? null : sensor.frame.id,
+      rayCount: sensor.rayCount, maxRange: sensor.maxRange, startAngleRadians: sensor.startAngleRadians,
+      fieldOfViewRadians: sensor.fieldOfViewRadians, noiseStddev: sensor.noiseStddev, noiseSeed: sensor.noiseSeed
+    }];
     for (index in 0...model.sensors.length) {
       var sensor = model.sensors[index], record:Dynamic = encodedSensors[index];
       if (sensor.kind == "joint_switch" || sensor.kind == "at_speed" || sensor.kind == "brake_released") {
@@ -209,52 +209,51 @@ class RobotModelCodec {
     var document:Dynamic = {schemaVersion: VERSION,
       name: model.name, collisionApproximation: collisionName(model.collisionApproximation),
       floatingBase: model.floatingBase, links: [for (link in model.links) {
-      id:link.id, name:link.name, mass:link.mass, centerOfMass:link.centerOfMass,
-        inertiaTensor:link.inertiaTensor, visualGeometry:link.visualGeometry, collisionGeometry:link.collisionGeometry,
-        collisionShapes:[for (shape in link.collisionShapes) encodeCollisionShape(shape)]
-    }
-    ], joints:[for (joint in model.joints) {
-      var record:Dynamic = {
-        id: joint.id,
-        name: joint.name,
-        type: jointTypeName(joint.type),
-        parentLink: joint.parent.id,
-        childLink: joint.child.id,
-        includePath: joint.includePath,
-        limits: encodeLimits(joint.limits),
-        parentFramePosition: joint.parentFramePosition,
-        parentFrameRotation: joint.parentFrameRotation,
-        childFramePosition: joint.childFramePosition,
-        childFrameRotation: joint.childFrameRotation,
-        axis: joint.axis,
-        dynamics: {
-          armature: joint.armature,
-          damping: joint.damping,
-          frictionLoss: joint.frictionLoss,
-          limitTimeConstant: joint.limitTimeConstant,
-          limitDampingRatio: joint.limitDampingRatio,
-          limitImpedance: joint.limitImpedance
-        }
-      };
-      if (joint.passive) record.passive = true;
-      var mechanical = joint.mechanicalLimits;
-      if (mechanical != null) record.mechanicalLimits = encodeLimits(mechanical);
-      record;
-    }
-    ], actuators:[for (actuator in model.actuators) encodeActuator(actuator)],
-      couplings:[for (coupling in model.couplings) encodeCoupling(coupling)],
-      elasticNetworks:[for (network in model.elasticNetworks) {
-      id:network.id,
-        couplings:network.couplings, spans:network.spans, assumptions:network.assumptions, clearances:network.clearances
-    }
-    ], frames:[for (frame in model.frames) {
-      id:frame.id, name:frame.name,
-        link:frame.link.id, position:frame.position, rotation:frame.rotation, flangeIncludePath:frame.flangeIncludePath
-    }
-    ], sensors:encodedSensors, contactPairs:[for (pair in model.contactPairs) {
-      linkA:pair.linkA, shapeA:pair.shapeA, linkB:pair.linkB, shapeB:pair.shapeB, surface:encodeSurface(pair.surface)
-    }
-    ]};
+        id: link.id, name: link.name, mass: link.mass, centerOfMass: link.centerOfMass,
+        inertiaTensor: link.inertiaTensor, visualGeometry: link.visualGeometry,
+        collisionGeometry: link.collisionGeometry,
+        collisionShapes: [for (shape in link.collisionShapes) encodeCollisionShape(shape)]
+      }], joints: [for (joint in model.joints) {
+        var record:Dynamic = {
+          id: joint.id,
+          name: joint.name,
+          type: jointTypeName(joint.type),
+          parentLink: joint.parent.id,
+          childLink: joint.child.id,
+          includePath: joint.includePath,
+          limits: encodeLimits(joint.limits),
+          parentFramePosition: joint.parentFramePosition,
+          parentFrameRotation: joint.parentFrameRotation,
+          childFramePosition: joint.childFramePosition,
+          childFrameRotation: joint.childFrameRotation,
+          axis: joint.axis,
+          dynamics: {
+            armature: joint.armature,
+            damping: joint.damping,
+            frictionLoss: joint.frictionLoss,
+            limitTimeConstant: joint.limitTimeConstant,
+            limitDampingRatio: joint.limitDampingRatio,
+            limitImpedance: joint.limitImpedance
+          }
+        };
+        if (joint.passive) record.passive = true;
+        var mechanical = joint.mechanicalLimits;
+        if (mechanical != null) record.mechanicalLimits = encodeLimits(mechanical);
+        record;
+      }], actuators: [for (actuator in model.actuators) encodeActuator(actuator)],
+        couplings: [for (coupling in model.couplings) encodeCoupling(coupling)],
+        elasticNetworks: [for (network in model.elasticNetworks) {
+          id: network.id,
+          couplings: network.couplings, spans: network.spans, assumptions: network.assumptions,
+          clearances: network.clearances
+        }], frames: [for (frame in model.frames) {
+          id: frame.id, name: frame.name,
+          link: frame.link.id, position: frame.position, rotation: frame.rotation,
+          flangeIncludePath: frame.flangeIncludePath
+        }], sensors: encodedSensors, contactPairs: [for (pair in model.contactPairs) {
+          linkA: pair.linkA, shapeA: pair.shapeA, linkB: pair.linkB, shapeB: pair.shapeB,
+          surface: encodeSurface(pair.surface)
+        }]};
     // Written only when there are some, so models without encoders keep their bytes.
     if (model.encoders.length > 0) document.encoders = [for (encoder in model.encoders) encodeEncoder(encoder)];
     // Additive metadata: models without switches retain their existing encoded shape.
@@ -273,14 +272,12 @@ class RobotModelCodec {
       if (contact.driveJoint != null) encoded.driveJoint = contact.driveJoint;
       if (contact.homeAfter.length > 0) encoded.homeAfter = contact.homeAfter;
       encoded;
-    }
-    ];
+    }];
     if (model.brakes.length > 0) document.brakes = [for (brake in model.brakes) {
-      id:brake.id, joint:brake.joint, releaseChannel:brake.releaseChannel, releasedSensor:brake.releasedSensor,
-        holdingEffort:brake.holdingEffort, releaseDelay:brake.releaseDelay, applicationDelay:brake.applicationDelay,
-        releaseTimeoutMs:brake.releaseTimeoutMs, feedbackMaxAgeMs:brake.feedbackMaxAgeMs
-    }
-    ];
+      id: brake.id, joint: brake.joint, releaseChannel: brake.releaseChannel, releasedSensor: brake.releasedSensor,
+      holdingEffort: brake.holdingEffort, releaseDelay: brake.releaseDelay, applicationDelay: brake.applicationDelay,
+      releaseTimeoutMs: brake.releaseTimeoutMs, feedbackMaxAgeMs: brake.feedbackMaxAgeMs
+    }];
     if (model.elasticNetworks.length == 0) Reflect.deleteField(document, "elasticNetworks");
     return Bytes.ofString(Json.stringify(document));
   }
@@ -301,13 +298,11 @@ class RobotModelCodec {
     if (kind != EncoderKind.Incremental && kind != EncoderKind.Absolute) throw 'Unsupported encoder kind $kind';
     var counts = number(record, "countsPerUnit");
     if (!(counts > 0.0)) throw "Encoder countsPerUnit must be positive";
-    return new Encoder(
-      text(record, "id"),
+    return new Encoder(text(record, "id"),
       text(record, "joint"),
       kind,
       counts,
-      Reflect.hasField(record, "index") && Reflect.field(record, "index") == true
-    );
+      Reflect.hasField(record, "index") && Reflect.field(record, "index") == true);
   }
 
   public static function decode(bytes:Bytes):RobotModel {
@@ -354,47 +349,33 @@ class RobotModelCodec {
         "name"), readJointType(text(record, "type")), parent, child, id));
       var limits:Dynamic = required(record, "limits");
       var maxAcceleration = nullableNumber(limits, "maxAcceleration");
-      joint.limits = new JointLimits(
-        number(limits, "lower"),
+      joint.limits = new JointLimits(number(limits, "lower"),
         number(limits, "upper"),
         nullableNumber(limits, "velocity"),
         nullableNumber(limits, "effort"),
-        maxAcceleration
-      );
+        maxAcceleration);
       if (Reflect.hasField(record, "mechanicalLimits")) {
         var mechanical:Dynamic = required(record, "mechanicalLimits");
-        var limits = new JointLimits(
-          number(mechanical, "lower"),
+        var limits = new JointLimits(number(mechanical, "lower"),
           number(mechanical, "upper"),
           nullableNumber(mechanical, "velocity"),
           nullableNumber(mechanical, "effort"),
-          nullableNumber(mechanical, "maxAcceleration")
-        );
+          nullableNumber(mechanical, "maxAcceleration"));
         joint.mechanicalLimits = limits;
-        if (Reflect.hasField(mechanical, "rackingTolerance")) limits.rackingTolerance = number(
-          mechanical,
-          "rackingTolerance"
-        );
-        if (Reflect.hasField(mechanical, "overtravel")) limits.overtravel = number(
-          mechanical,
-          "overtravel"
-        );
-        if (Reflect.hasField(mechanical, "velocityLimiter")) limits.velocityLimiter = text(
-          mechanical,
-          "velocityLimiter"
-        );
+        if (Reflect.hasField(mechanical, "rackingTolerance")) limits.rackingTolerance = number(mechanical,
+          "rackingTolerance");
+        if (Reflect.hasField(mechanical, "overtravel")) limits.overtravel = number(mechanical,
+          "overtravel");
+        if (Reflect.hasField(mechanical, "velocityLimiter")) limits.velocityLimiter = text(mechanical,
+          "velocityLimiter");
       }
       joint.limits.assumptions = readAssumptions(limits);
-      if (joint.mechanicalLimits != null) joint.mechanicalLimits.assumptions = readAssumptions(Reflect.field(
-        record,
-        "mechanicalLimits"
-      ));
+      if (joint.mechanicalLimits != null) joint.mechanicalLimits.assumptions = readAssumptions(Reflect.field(record,
+        "mechanicalLimits"));
       if (Reflect.hasField(limits, "velocityLimiter")) joint.limits.velocityLimiter = text(limits, "velocityLimiter");
       // Written only when a joint has overtravel.
-      if (Reflect.hasField(limits, "rackingTolerance")) joint.limits.rackingTolerance = number(
-        limits,
-        "rackingTolerance"
-      );
+      if (Reflect.hasField(limits, "rackingTolerance")) joint.limits.rackingTolerance = number(limits,
+        "rackingTolerance");
       if (Reflect.hasField(limits, "overtravel")) joint.limits.overtravel = number(limits, "overtravel");
       joint.parentFramePosition = vectorField(record, "parentFramePosition", 3);
       joint.parentFrameRotation = vectorField(record, "parentFrameRotation", 4);
@@ -415,46 +396,38 @@ class RobotModelCodec {
     var couplingIds = new Map<String, Bool>();
     var pairs = new Map<String, Bool>();
     for (record in array(root, "couplings")) {
-      var coupling = new JointCoupling(
-        text(record, "id"),
+      var coupling = new JointCoupling(text(record, "id"),
         text(record, "leader"),
         text(record, "follower"),
         number(record, "ratio"),
-        number(record, "offset")
-      );
+        number(record, "offset"));
       var efficiency = optionalNumber(record, "efficiency");
       if (efficiency != null) {
         if (!(efficiency > 0 && efficiency <= 1)) throw 'Coupling ${coupling.id} has an invalid efficiency';
         coupling.efficiency = efficiency;
       }
-      if (Reflect.hasField(record, "stiffness")) coupling.stiffness = nonNegative(
-        number(record, "stiffness"),
-        "coupling stiffness"
-      );
-      if (Reflect.hasField(record, "dampingRatio")) coupling.dampingRatio = nonNegative(
-        number(record, "dampingRatio"),
-        "coupling damping ratio"
-      );
-      if (Reflect.hasField(record, "backlash")) coupling.backlash = nonNegative(
-        number(record, "backlash"),
-        "coupling backlash"
-      );
+      if (Reflect.hasField(record, "stiffness")) coupling.stiffness = nonNegative(number(record, "stiffness"),
+        "coupling stiffness");
+      if (Reflect.hasField(record, "dampingRatio")) coupling.dampingRatio = nonNegative(number(record, "dampingRatio"),
+        "coupling damping ratio");
+      if (Reflect.hasField(record, "backlash")) coupling.backlash = nonNegative(number(record, "backlash"),
+        "coupling backlash");
       if (Reflect.hasField(record, "drag")) coupling.drag = nonNegative(number(record, "drag"), "coupling drag");
       if (Reflect.hasField(record, "stiffnessLaw")) {
         var law = new PositionStiffness([for (spring in array(record, "stiffnessLaw")) {
-          compliance:number(spring, "compliance"), coordinates:[for (coordinate in array(spring, "coordinates")) {
-            joint:text(coordinate, "joint"), coefficient:number(coordinate, "coefficient")
-          }
-          ]
-        }
-        ]);
+          compliance: number(spring, "compliance"), coordinates: [for (coordinate in array(spring, "coordinates")) {
+            joint: text(coordinate, "joint"), coefficient: number(coordinate, "coefficient")
+          }]
+        }]);
         coupling.setStiffnessLaw(law, model.joints);
       }
       if (Reflect.hasField(record, "calibration")) {
-        var measured:materia.assembly.BeltCalibration = switch JsonWire.decode<materia.assembly.BeltCalibration>(Json.stringify(Reflect.field(
-          record,
-          "calibration"
-        ))) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+        var measured:materia.assembly.BeltCalibration =
+          switch JsonWire.decode<materia.assembly.BeltCalibration>(Json.stringify(Reflect.field(record,
+          "calibration"))) {
+            case Ok(value): value;
+            case Err(error): throw new WireFailure(error);
+          };
         materia.assembly.BeltCalibration.BeltCalibrations.validate(measured);
         coupling.calibration = measured;
       }
@@ -514,16 +487,15 @@ class RobotModelCodec {
         if (!joints.exists(encoder.joint)) throw 'Encoder ${encoder.id} references unknown joint ${encoder.joint}';
         model.addEncoder(encoder);
       }
-      for (actuator in model.actuators) if (actuator.encoder != "" && !encoderIds
-        .exists(actuator.encoder)) throw 'Actuator ${actuator.id} references unknown encoder ${actuator.encoder}';
+      for (actuator in model.actuators) if (actuator.encoder != "" && !encoderIds.exists(actuator.encoder))
+        throw 'Actuator ${actuator.id} references unknown encoder ${actuator.encoder}';
     }
 
     if (Reflect.hasField(root, "brakes")) for (record in array(root, "brakes")) {
       var timeout = number(record, "releaseTimeoutMs"), age = number(record, "feedbackMaxAgeMs");
       if (timeout != Math.floor(timeout) || age != Math.floor(age)
         || timeout > 2147483647 || age > 2147483647) throw "Brake timing policy must use integer milliseconds";
-      model.brakes.push(new Brake(
-        text(record, "id"),
+      model.brakes.push(new Brake(text(record, "id"),
         text(record, "joint"),
         text(record, "releaseChannel"),
         text(record, "releasedSensor"),
@@ -531,8 +503,7 @@ class RobotModelCodec {
         number(record, "releaseDelay"),
         number(record, "applicationDelay"),
         Std.int(timeout),
-        Std.int(age)
-      ));
+        Std.int(age)));
     }
 
     var frames = new Map<String, Frame>();
@@ -554,35 +525,18 @@ class RobotModelCodec {
         var side = number(record, "side"), seed = number(record, "seed");
         if ((side != -1 && side != 1) || seed != Math.floor(seed)
           || seed < -2147483648.0 || seed > 2147483647.0) throw "Switch side/seed must be valid integers";
-        var contact = new JointSwitch(text(record, "id"), text(record, "joint"), text(record, "frame"), text(
-          record,
-          "role"
-        ), Std.int(side), number(
-          record,
-          "trip"
-        ), number(
-          record,
-          "hysteresis"
-        ), number(
-          record,
-          "repeatability"
-        ), Std.int(seed), Reflect.hasField(
-          record,
-          "driveJoint"
-        ) ? text(
-          record,
-          "driveJoint"
-        ) : null, Reflect.hasField(
-          record,
-          "homeAfter"
-        ) ? [for (id in array(
-          record,
-          "homeAfter"
-        )) {
-          if (!Std.isOfType(id, String)) throw "Home dependency must be a coordinate ID";
-          cast(id, String);
-        }
-        ]:null);
+        var contact = new JointSwitch(text(record, "id"), text(record, "joint"), text(record, "frame"), text(record,
+          "role"), Std.int(side), number(record,
+          "trip"), number(record,
+          "hysteresis"), number(record,
+          "repeatability"), Std.int(seed), Reflect.hasField(record,
+          "driveJoint") ? text(record,
+          "driveJoint") : null, Reflect.hasField(record,
+          "homeAfter") ? [for (id in array(record,
+          "homeAfter")) {
+            if (!Std.isOfType(id, String)) throw "Home dependency must be a coordinate ID";
+            cast(id, String);
+          }] : null);
         if (switchIds.exists(contact.id)) throw 'Duplicate robot switch ${contact.id}';
         switchIds.set(contact.id, true);
         if (!joints.exists(contact.joint) || !frames.exists(contact.frameId) || (contact.driveJoint != null
@@ -596,12 +550,10 @@ class RobotModelCodec {
       var id = text(record, "id");
       if (sensors.exists(id)) throw 'Duplicate robot sensor $id';
       sensors.set(id, true);
-      var sensor = model.addSensor(new Sensor(
-        text(record, "name"),
+      var sensor = model.addSensor(new Sensor(text(record, "name"),
         text(record, "kind"),
         number(record, "updateRate"),
-        id
-      ));
+        id));
       var frameId = optionalText(record, "frame");
       if (frameId != null) {
         sensor.frame = frames.get(frameId);
@@ -623,8 +575,9 @@ class RobotModelCodec {
         sensor.zoneBoxes = [for (value in zone) if (Std.isOfType(value,
           Float) || Std.isOfType(value, Int))(value:Float) else throw 'Sensor $id has invalid zone boxes'];
       }
-      if ((sensor.kind == "zone_input") != (sensor.zoneBoxes != null) || (sensor.zoneBoxes != null && !Sensor
-        .validZoneBoxes(sensor.zoneBoxes))) throw 'Sensor $id needs zone boxes exactly when it is a zone input';
+      if ((sensor.kind == "zone_input") != (sensor.zoneBoxes != null)
+        || (sensor.zoneBoxes != null && !Sensor.validZoneBoxes(sensor.zoneBoxes)))
+        throw 'Sensor $id needs zone boxes exactly when it is a zone input';
     }
 
     for (record in array(root, "contactPairs")) {
@@ -632,8 +585,9 @@ class RobotModelCodec {
       var shapeA = fieldInt(record, "shapeA"), shapeB = fieldInt(record, "shapeB");
       var a = links.get(linkA), b = links.get(linkB);
       if (a == null
-        || b == null || linkA == linkB || shapeA < 0 || shapeA >= a.collisionShapes.length || shapeB < 0 || shapeB >= b
-        .collisionShapes.length) throw 'Contact pair $linkA/$shapeA - $linkB/$shapeB references no shape on two links';
+        || b == null || linkA == linkB || shapeA < 0 || shapeA >= a.collisionShapes.length || shapeB < 0
+        || shapeB >= b.collisionShapes.length)
+        throw 'Contact pair $linkA/$shapeA - $linkB/$shapeB references no shape on two links';
       var surface = readSurface(required(record, "surface"));
       var error = surface.validate();
       if (error != null) throw error;
@@ -658,8 +612,8 @@ class RobotModelCodec {
     for (brake in model.brakes) {
       if (brake == null) throw "Robot brake is null";
       if (ids.exists(brake.id)
-        || joints.exists(brake.joint) || outputs.exists(brake.releaseChannel) || contacts.exists(brake
-        .releasedSensor)) throw 'Brake ${brake.id} has duplicate identity, joint, output or contact ownership';
+        || joints.exists(brake.joint) || outputs.exists(brake.releaseChannel) || contacts.exists(brake.releasedSensor))
+        throw 'Brake ${brake.id} has duplicate identity, joint, output or contact ownership';
       ids.set(brake.id, true);
       joints.set(brake.joint, true);
       outputs.set(brake.releaseChannel, true);
@@ -698,14 +652,14 @@ class RobotModelCodec {
     var surface = shape.surface;
     return {kind: kind,
       size: size, name: shape.name, inflation: shape.inflation, position: shape.position, rotation: shape.rotation,
-      surface: surface == null ? null : encodeSurface(surface), contact : switch shape.contact {
-      case Layers:
-        "layers";
-      case PairsOnly:
-        "pairs";
-      case PairsAndEnvironment:
-        "pairs-and-environment";
-    }
+      surface: surface == null ? null : encodeSurface(surface), contact: switch shape.contact {
+        case Layers:
+          "layers";
+        case PairsOnly:
+          "pairs";
+        case PairsAndEnvironment:
+          "pairs-and-environment";
+      }
     };
   }
 
@@ -717,12 +671,10 @@ class RobotModelCodec {
   };
 
   static function readSurface(record:Dynamic):ContactSurface {
-    return new ContactSurface(
-      vectorField(record, "friction", 3),
+    return new ContactSurface(vectorField(record, "friction", 3),
       fieldInt(record, "frictionDimensions"),
       number(record, "contactTimeConstant"),
-      number(record, "contactDampingRatio")
-    );
+      number(record, "contactDampingRatio"));
   }
 
   public static function readCollisionShape(record:Dynamic):CollisionShape {
@@ -789,9 +741,9 @@ class RobotModelCodec {
   static function encodeActuator(value:Actuator):Dynamic {
     var record:Dynamic = {id: value.id, maxEffort: value.maxEffort, maxRate: value.maxRate,
       servoStiffness: value.servoStiffness, servoDamping: value.servoDamping, transmission: switch value.transmission {
-      case SimpleTransmission(jointId, ratio, offset):
-        {kind: "simple", jointId: jointId, ratio: ratio, offset: offset};
-    }
+        case SimpleTransmission(jointId, ratio, offset):
+          {kind: "simple", jointId: jointId, ratio: ratio, offset: offset};
+      }
     };
     if (value.positionLoopRate > 0) record.positionLoopRate = value.positionLoopRate;
     if (value.speedLimiter != "") record.speedLimiter = value.speedLimiter;
@@ -873,9 +825,12 @@ class RobotModelCodec {
 
   static function readActuatorDrive(record:Dynamic):ActuatorDrive {
     if (text(record, "kind") == "hydraulic") {
-      var saved:HydraulicDriveRecord = switch JsonWire.decode<HydraulicDriveRecord>(Json.stringify(Reflect.field(record, "parameters"))) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
-      return new HydraulicDrive(
-        saved.bore,
+      var saved:HydraulicDriveRecord =
+        switch JsonWire.decode<HydraulicDriveRecord>(Json.stringify(Reflect.field(record, "parameters"))) {
+          case Ok(value): value;
+          case Err(error): throw new WireFailure(error);
+        };
+      return new HydraulicDrive(saved.bore,
         saved.rod,
         saved.stroke,
         saved.pressurePa,
@@ -886,11 +841,9 @@ class RobotModelCodec {
         saved.channelA,
         saved.channelB,
         saved.extendSign,
-        saved.retractedPosition
-      );
+        saved.retractedPosition);
     }
-    if (text(record, "kind") == "pneumatic") return new PneumaticDrive(
-      number(record, "bore"),
+    if (text(record, "kind") == "pneumatic") return new PneumaticDrive(number(record, "bore"),
       number(record, "rod"),
       number(record, "stroke"),
       number(record, "ratedSpeed"),
@@ -898,33 +851,27 @@ class RobotModelCodec {
       text(record, "channelA"),
       optionalText(record, "channelB"),
       bool(record, "normallyToA"),
-      number(record, "extendSign")
-    );
+      number(record, "extendSign"));
     var curveValues:Dynamic = required(record, "curve");
     if (!Std.isOfType(curveValues, Array)) throw "Invalid RobotModel field curve";
     var curve = TorqueSpeedCurve.unflatten([for (entry in (cast curveValues:Array<Dynamic>)) {
       if (!Std.isOfType(entry, Int) && !Std.isOfType(entry, Float)) throw "Invalid RobotModel field curve";
       finite(entry, "curve");
-    }
-    ]);
+    }]);
     return switch text(record, "kind") {
       case "stepper":
-        new StepperDrive(
-          number(record, "fullStepsPerRevolution"),
+        new StepperDrive(number(record, "fullStepsPerRevolution"),
           nonNegative(number(record, "rotorInertia"), "drive rotorInertia"),
           nonNegative(number(record, "holdingTorque"), "drive holdingTorque"),
-          curve
-        );
+          curve);
       case "servo":
-        new ServoDrive(
-          number(record, "ratedTorque"),
+        new ServoDrive(number(record, "ratedTorque"),
           number(record, "peakTorque"),
           number(record, "ratedSpeed"),
           number(record, "maxSpeed"),
           nonNegative(number(record, "rotorInertia"), "drive rotorInertia"),
           nonNegative(number(record, "encoderCounts"), "drive encoderCounts"),
-          curve
-        );
+          curve);
       case kind:
         throw 'Unsupported actuator drive kind $kind';
     };
@@ -969,36 +916,27 @@ class RobotModelCodec {
       case kind:
         throw 'Unsupported transmission kind $kind';
     };
-    var actuator = new Actuator(
-      text(value, "id"),
+    var actuator = new Actuator(text(value, "id"),
       nullableNumber(value, "maxEffort"),
       nullableNumber(value, "maxRate"),
-      parsed
-    );
-    if (Reflect.hasField(value, "positionLoopRate")) actuator.positionLoopRate = nonNegative(
-      number(value, "positionLoopRate"),
-      "actuator positionLoopRate"
-    );
+      parsed);
+    if (Reflect.hasField(value, "positionLoopRate")) actuator.positionLoopRate = nonNegative(number(value,
+      "positionLoopRate"),
+      "actuator positionLoopRate");
     if (Reflect.hasField(value, "speedLimiter")) actuator.speedLimiter = text(value, "speedLimiter");
     actuator.servoStiffness = nonNegative(number(value, "servoStiffness"), "actuator servoStiffness");
     actuator.servoDamping = nonNegative(number(value, "servoDamping"), "actuator servoDamping");
     if (Reflect.hasField(value,
-      "drive") && Reflect.field(value, "drive") != null) actuator.drive = readActuatorDrive(Reflect.field(
-        value,
-        "drive"
-      ));
+      "drive") && Reflect.field(value, "drive") != null) actuator.drive = readActuatorDrive(Reflect.field(value,
+      "drive"));
     if (Reflect.hasField(value, "processVelocity") && Reflect.field(value, "processVelocity") != null) {
       var process:Dynamic = Reflect.field(value, "processVelocity");
-      actuator.processVelocity = new ProcessVelocityDrive(
-        text(process, "speedChannel"),
+      actuator.processVelocity = new ProcessVelocityDrive(text(process, "speedChannel"),
         text(process, "directionChannel"),
-        number(process, "radiansPerSpeedUnit")
-      );
+        number(process, "radiansPerSpeedUnit"));
     }
-    if (Reflect.hasField(value, "encoder") && Reflect.field(value, "encoder") != null) actuator.encoder = text(
-      value,
-      "encoder"
-    );
+    if (Reflect.hasField(value, "encoder") && Reflect.field(value, "encoder") != null) actuator.encoder = text(value,
+      "encoder");
     if (Reflect.hasField(value, "efficiency") && Reflect.field(value, "efficiency") != null) {
       actuator.efficiency = number(value, "efficiency");
       if (!(actuator.efficiency > 0.0 && actuator.efficiency <= 1.0)) throw "Actuator efficiency must be in (0, 1]";
@@ -1126,13 +1064,9 @@ class RobotModelCodec {
     return finite(result, name);
   }
 
-  static function fieldNumberDefault(value:Dynamic, name:String, fallback:Float):Float return Reflect.hasField(
-    value,
-    name
-  ) ? number(
-    value,
-    name
-  ) : fallback;
+  static function fieldNumberDefault(value:Dynamic, name:String, fallback:Float):Float return Reflect.hasField(value,
+    name) ? number(value,
+    name) : fallback;
 
   static function optionalNumber(value:Dynamic, name:String):Null<Float> {
     var result:Dynamic = required(value, name);
@@ -1168,15 +1102,13 @@ class RobotModelCodec {
     var values:Dynamic = required(value, name);
     if (!Std.isOfType(values, Array)) throw 'Invalid RobotModel field $name';
     var floatValues:Null<Array<Float>> = null;
-    try floatValues = cast values catch (_:Dynamic) {
-    }
+    try floatValues = cast values catch (_:Dynamic) {}
     if (floatValues != null) {
       if (floatValues.length != length) throw 'RobotModel field $name must contain $length values';
       return [for (item in floatValues) finite(item, name)];
     }
     var intValues:Null<Array<Int>> = null;
-    try intValues = cast values catch (_:Dynamic) {
-    }
+    try intValues = cast values catch (_:Dynamic) {}
     if (intValues != null) {
       if (intValues.length != length) throw 'RobotModel field $name must contain $length values';
       return [for (item in intValues) item];
@@ -1186,8 +1118,7 @@ class RobotModelCodec {
     return [for (item in dynamicValues) {
       if (!Std.isOfType(item, Int) && !Std.isOfType(item, Float)) throw 'Invalid RobotModel field $name';
       finite(item, name);
-    }
-    ];
+    }];
   }
 
   static function vector(values:Array<Float>, length:Int, name:String):Void {
@@ -1220,8 +1151,7 @@ class RobotModelCodec {
       var label:String = cast item;
       requireText(label, "assumed input");
       label;
-    }
-    ];
+    }];
   }
 
   static function requireText(value:String, name:String):Void {

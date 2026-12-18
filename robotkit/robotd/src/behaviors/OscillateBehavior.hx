@@ -7,8 +7,7 @@ import robotkit.behavior.RobotContext;
 class OscillateBehavior implements RobotBehavior {
   var phase:Float = 0.0;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function update(context:RobotContext):Void {
     phase += 0.12;

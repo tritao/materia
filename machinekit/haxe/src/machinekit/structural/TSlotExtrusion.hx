@@ -69,9 +69,11 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
       [0]
     ];
     borePositions = profile != null && profile.bores != null ? [for (p in profile.bores) {
-      x:p.x, y:p.y
-    }
-    ]:[{x: 0, y: 0}];
+      x: p.x, y: p.y
+    }] : [{
+      x: 0,
+      y: 0
+    }];
     if (profile != null) {
       if (!(profile.width > 0) || !(profile.height > 0) || !(profile.slotWidth > 0) || !(profile.slotDepth > 0)
         || !(profile.throatDepth > 0) || !(profile.tWidth > profile.slotWidth) || !(profile.headDepth > 0)
@@ -123,7 +125,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
 	 * use a measured section variant when internal shape matters. Existing catalog rows are unchanged.
 	 */
   public static function forSystem(system:String,
-    width:Float, height:Float, ?section:StructuralProfile):TSlotExtrusion {
+      width:Float, height:Float, ?section:StructuralProfile):TSlotExtrusion {
     var pitch = switch system {
       case "TSLOT-30-SLOT8":
         30.0;
@@ -134,11 +136,9 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
     };
     var xs = centres(width, pitch), ys = centres(height, pitch);
     var bores = [for (x in xs) for (y in ys) {
-      x:x, y:y
-    }
-    ];
-    return new TSlotExtrusion(
-      width,
+      x: x, y: y
+    }];
+    return new TSlotExtrusion(width,
       {
         designation: '$system-${Dimension.format(width)}x${Dimension.format(height)}',
         family: system,
@@ -146,24 +146,23 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
         height: height,
         slotWidth: 8,
         slotDepth: pitch == 30 ? 8 : 10,
-        throatDepth : 2,
-        headDepth : pitch == 30 ? 6 : 8,
-        tWidth : pitch == 30 ? 16.5 : 20,
-        boreDiameter : pitch == 30 ? 6.8 : 8.5,
-        systemId : system,
-        gridPitch : pitch,
-        slots : [ys, xs, ys, xs],
-        bores : bores
+        throatDepth: 2,
+        headDepth: pitch == 30 ? 6 : 8,
+        tWidth: pitch == 30 ? 16.5 : 20,
+        boreDiameter: pitch == 30 ? 6.8 : 8.5,
+        systemId: system,
+        gridPitch: pitch,
+        slots: [ys, xs, ys, xs],
+        bores: bores
       },
-      section
-    );
+      section);
   }
 
   static function centres(span:Float, pitch:Float):Array<Float> {
     var count = Math.round(span / pitch);
     if (!Math.isFinite(span) || span <= 0 || count < 1 || count > 128 || Math.abs(span - count * pitch)
       > 1e-8) throw "Profile dimension must be a positive multiple of the system pitch";
-    return [for (i in 0...count) - span / 2 + pitch / 2 + i * pitch];
+    return [for (i in 0...count) -span / 2 + pitch / 2 + i * pitch];
   }
 
   public function slotPositions(face:Int):Array<Float> {
@@ -171,14 +170,11 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
     return faceSlots[face].copy();
   }
   public function boreCentres():Array<{x:Float, y:Float}> return [for (p in borePositions) {
-    x:p.x, y:p.y
-  }
-  ];
+    x: p.x, y: p.y
+  }];
   /** Portable detailed sections use a self-contained geometry recipe, never a local supplier path. */
-  public function drawingSection():Null<DrawingExtrusionProfile> return Std.isOfType(
-    sectionVariant,
-    DrawingExtrusionProfile
-  ) ? cast sectionVariant : null;
+  public function drawingSection():Null<DrawingExtrusionProfile> return Std.isOfType(sectionVariant,
+    DrawingExtrusionProfile) ? cast sectionVariant : null;
 
   static function rows():Array<TSlotProfileSpec> return [
     {
@@ -233,8 +229,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
 
   /** MISUMI HFS5 profile catalog, with nominal cross-section dimensions in millimetres. */
   public static function catalog():Catalog<TSlotProfileSpec> {
-    return table.get(() -> new Catalog(
-      "T-slot profile",
+    return table.get(() -> new Catalog("T-slot profile",
       spec -> spec.designation,
       rows(),
       _ -> ({
@@ -244,15 +239,13 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
         dimensionKind: Nominal,
         conformance: NominalEnvelope,
         verifiedFields: ["width", "height", "slotWidth", "slotDepth", "tWidth", "boreDiameter"]
-      })
-    ));
+      })));
   }
 
   /** Construct a catalog-backed profile by designation, for example `HFS5-2040`. */
-  public static function forProfile(designation:String):TSlotExtrusion return new TSlotExtrusion(
-    catalog().get(designation).width,
-    catalog().get(designation)
-  );
+  public static function forProfile(designation:String):TSlotExtrusion return new TSlotExtrusion(catalog()
+    .get(designation).width,
+    catalog().get(designation));
 
   public function profileDesignation():String return designation;
 
@@ -270,8 +263,9 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
     if (!(length > 0) || !Math.isFinite(length)) throw "T-slot extrusion needs a positive length";
     var variant = sectionVariant;
     if (variant != null) {
-      if (!Std.isOfType(variant, FrameAssembly.RecordedProfile)) throw 'T-slot section "${variant.profileDesignation()}" cannot be recorded';
-      return (cast variant : FrameAssembly.RecordedProfile).record(b, length);
+      if (!Std.isOfType(variant, FrameAssembly.RecordedProfile))
+        throw 'T-slot section "${variant.profileDesignation()}" cannot be recorded';
+      return (cast variant:FrameAssembly.RecordedProfile).record(b, length);
     }
     var half = size / 2, halfHeight = height / 2;
     var body = b.label(b.boxBetween(-half, half, -halfHeight, halfHeight, 0, length), "Extrusion");
@@ -299,34 +293,35 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
   public function nominalGeometry(length:Float):Part {
     if (!(length > 0) || !Math.isFinite(length)) throw "T-slot extrusion needs a positive length";
     var ownedParts:Array<Part> = [];
-    return Solids.building(ownedParts, tracked -> {var half = size / 2, halfHeight = height / 2;
-    var body = Part.prism(
-      [
+    return Solids.building(ownedParts, tracked -> {
+      var half = size / 2, halfHeight = height / 2;
+      var body = Part.prism([
         new Vector(-half, -halfHeight),
         new Vector(half, -halfHeight),
         new Vector(half, halfHeight),
         new Vector(-half, halfHeight),
       ],
-      0,
-      length
-    );
-    tracked.push(body);
-    var tools:Array<Part> = [];
-    var boreIndex = 0;
-    for (p in borePositions) {
-      var bore = Solids.named(Part.cylinderAlong(boreDiameter / 2, new Vector(p.x, p.y, -0.1), Vector.Z(), length + 0.2), "bore" + (++boreIndex));
-      tracked.push(bore);
-      tools.push(bore);
-    }
-    for (face in 0...4) for (k => offset in faceSlots[face]) {
-      // Slot k of face f (faces rotate from +X): `slot2.1` is the second slot of the +Y face.
-      var tool = Solids.named(Part.prism(slotPoints(face, offset), -0.1, length + 0.1), "slot" + face + "." + (k + 1));
-      tracked.push(tool);
-      tools.push(tool);
-    }
-    var result = Solids.cut(body, tools);
-    tracked.push(result);
-    return result;
+        0,
+        length);
+      tracked.push(body);
+      var tools:Array<Part> = [];
+      var boreIndex = 0;
+      for (p in borePositions) {
+        var bore = Solids.named(Part.cylinderAlong(boreDiameter / 2, new Vector(p.x, p.y, -0.1), Vector.Z(),
+          length + 0.2), "bore" + (++boreIndex));
+        tracked.push(bore);
+        tools.push(bore);
+      }
+      for (face in 0...4) for (k => offset in faceSlots[face]) {
+        // Slot k of face f (faces rotate from +X): `slot2.1` is the second slot of the +Y face.
+        var tool = Solids.named(Part.prism(slotPoints(face, offset), -0.1, length + 0.1),
+          "slot" + face + "." + (k + 1));
+        tracked.push(tool);
+        tools.push(tool);
+      }
+      var result = Solids.cut(body, tools);
+      tracked.push(result);
+      return result;
     });
   }
 

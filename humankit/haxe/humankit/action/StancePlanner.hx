@@ -107,10 +107,8 @@ class StancePlanner {
   function discomfort(stance:Stance):Float {
     var posture = worker.posture;
     return stance.shortfall * 4.0 + (stance.comfortable
-      ? 0.0 : 0.15) + (stance.tight ? posture.tightDiscomfort : 0.0) + Math.max(
-        0.0,
-        stance.lean - posture.comfortLean
-      ) + stance.hinge * posture.hingeDiscomfort;
+      ? 0.0 : 0.15) + (stance.tight ? posture.tightDiscomfort : 0.0) + Math.max(0.0,
+      stance.lean - posture.comfortLean) + stance.hinge * posture.hingeDiscomfort;
   }
 
   /** Whether a stance is one a worker would take without being pushed to it: at the edge, not leaning past comfort, in easy reach. */
@@ -142,16 +140,16 @@ class StancePlanner {
     var stance:Stance = {
       failure: null,
       crouch: kneeling ? 0.0 : depth,
-      kneel : kneeling ? depth : 0.0,
-      lean : 0.0,
-      hinge : 0.0,
-      standDistance : 0.0,
-      shortfall : 0.0,
-      ux : 0.0,
-      uy : 0.0,
-      lateral : 0.0,
-      comfortable : -rise <= comfortable,
-      tight : false
+      kneel: kneeling ? depth : 0.0,
+      lean: 0.0,
+      hinge: 0.0,
+      standDistance: 0.0,
+      shortfall: 0.0,
+      ux: 0.0,
+      uy: 0.0,
+      lateral: 0.0,
+      comfortable: -rise <= comfortable,
+      tight: false
     };
     // A point is out of reach only beyond what the arm will stretch to, not beyond the comfortable reach.
     if (rise >= farthest) {
@@ -224,12 +222,10 @@ class StancePlanner {
     }
     // The belly travels along a line parallel to the facing, a shoulder's width to the side of the target's: where an
     // edge is not square to the facing, that line meets it at a different distance from the target's own.
-    var edge = edgeDistance(
-      surface,
+    var edge = edgeDistance(surface,
       [target[0] + stance.uy * stance.lateral, target[1] - stance.ux * stance.lateral],
       stance.ux,
-      stance.uy
-    );
+      stance.uy);
     var required = edge + (belly == null ? 0.0 : belly[0]) + worker.posture.bellyFront + worker.posture.edgeGap;
     // A belly held above the surface's top (a worker kneeling at a low shelf) overhangs the edge instead of meeting it; the
     // knees and thighs, below, still have to stay behind.
@@ -253,10 +249,8 @@ class StancePlanner {
           var t = part / 6.0, from = chain[segment], to = chain[segment + 1];
           var z = root[14] + from[2] + (to[2] - from[2]) * t;
           if (z > top + worker.posture.slabMargin || z < top - thickness) continue;
-          required = Math.max(
-            required,
-            edge + from[0] + (to[0] - from[0]) * t + worker.posture.legRadius + worker.posture.edgeGap
-          );
+          required = Math.max(required,
+            edge + from[0] + (to[0] - from[0]) * t + worker.posture.legRadius + worker.posture.edgeGap);
         }
       }
     }
@@ -270,24 +264,20 @@ class StancePlanner {
 	 * allows. Sets the stance's lean, hinge, stand-off and shortfall; returns how far the point is above (+) or below (-) the
 	 * shoulder where it ends up.
 	 */
-  function makeUpByPitch(
-    stance:Stance,
-    requiredAtFirst:Float,
-    shoulder:Array<Float>,
-    rise:Float,
-    farthest:Float,
-    depth:Float,
-    kneeling:Bool
-  ):Float {
+  function makeUpByPitch(stance:Stance,
+      requiredAtFirst:Float,
+      shoulder:Array<Float>,
+      rise:Float,
+      farthest:Float,
+      depth:Float,
+      kneeling:Bool):Float {
     var required = requiredAtFirst;
     var lean = function(gap:Float) return kneeling ? worker.leanFor(planLimb,
-      gap, 0.0, depth, bellyBone) : worker.leanFor(
-        planLimb,
-        gap,
-        depth,
-        0.0,
-        bellyBone
-      );
+      gap, 0.0, depth, bellyBone) : worker.leanFor(planLimb,
+      gap,
+      depth,
+      0.0,
+      bellyBone);
     var made = lean(required - stance.standDistance);
     // The lean carries the belly toward the edge along with the shoulder, so the worker stands that much further
     // back, and leans for the larger gap that leaves; the second round is the correction to the first.
@@ -310,14 +300,12 @@ class StancePlanner {
     stance.shortfall = Math.max(0.0, required - stance.standDistance);
     var finalRise = riseAfter;
     if (stance.shortfall > 0.01 && worker.posture.maxHinge > 0.0 && (depth <= 0.0 || worker.posture.hingeWithCrouch)) {
-      var bent = worker.hingeFor(
-        planLimb,
+      var bent = worker.hingeFor(planLimb,
         stance.shortfall,
         kneeling ? 0.0 : depth,
         kneeling ? depth : 0.0,
         made.angle,
-        bellyBone
-      );
+        bellyBone);
       stance.hinge = bent.angle;
       var riseBent = riseAfter - bent.drop;
       if (Math.abs(riseBent) < farthest) {
@@ -348,7 +336,7 @@ class StancePlanner {
 
   /** What is left of a reach of `radius` once `sideways` of it is spent off to one side. */
   static function inPlane(radius:Float,
-    sideways:Float):Float return radius > sideways ? Math.sqrt(radius * radius - sideways * sideways) : 0.0;
+      sideways:Float):Float return radius > sideways ? Math.sqrt(radius * radius - sideways * sideways) : 0.0;
 
   /**
 	 * How far back from `point` along (-ux, -uy) the surface's footprint runs: the walk from the

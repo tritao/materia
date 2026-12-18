@@ -24,13 +24,11 @@ class SimulatedScrewFeeder implements SimulationStepObserver implements ScrewFee
   final parts:SimulationAssemblyParts;
   final driver:SimulatedScrewdriver;
   var selected:Null<String> = null;
-  public function new(
-    definition:SceneScrewFeeder,
-    simulation:Simulation,
-    runtime:RobotRuntime,
-    parts:SimulationAssemblyParts,
-    driver:SimulatedScrewdriver
-  ) {
+  public function new(definition:SceneScrewFeeder,
+      simulation:Simulation,
+      runtime:RobotRuntime,
+      parts:SimulationAssemblyParts,
+      driver:SimulatedScrewdriver) {
     this.definition = definition;
     this.simulation = simulation;
     this.runtime = runtime;
@@ -41,17 +39,15 @@ class SimulatedScrewFeeder implements SimulationStepObserver implements ScrewFee
     }
     model = new ScrewFeederModel(definition.inventory, definition.bufferCapacity,
       definition.trackDelay, definition.deliveryDelay, definition.deliveryTimeout, runtime.sourceClockId, present,
-      (id) -> {var part = parts.get("project:" + id), nest = parts.get("project:" + definition.presenter).pose();
-    var frame = new Transform3(
-      Vec3.fromArray(nest.position),
-      new Quat(nest.rotation[0], nest.rotation[1], nest.rotation[2], nest.rotation[3])
-    );
-    var target = frame.compose(ScrewScenePlan.frame(definition.deposit)).compose(new Transform3(
-      Vec3.fromArray(part.center),
-      Quat.identity()
-    ));
-    part.freeBody().setPoseForNextTick(ScrewScenePlan.pose(target));
-    });
+      (id) -> {
+        var part = parts.get("project:" + id), nest = parts.get("project:" + definition.presenter).pose();
+        var frame = new Transform3(Vec3.fromArray(nest.position),
+          new Quat(nest.rotation[0], nest.rotation[1], nest.rotation[2], nest.rotation[3]));
+        var target =
+          frame.compose(ScrewScenePlan.frame(definition.deposit)).compose(new Transform3(Vec3.fromArray(part.center),
+          Quat.identity()));
+        part.freeBody().setPoseForNextTick(ScrewScenePlan.pose(target));
+      });
   }
   public function select(identity:String):ScrewFeederDevice {
     if (definition.inventory.indexOf(identity) < 0) throw 'Feeder "${definition.id}" does not supply "$identity"';

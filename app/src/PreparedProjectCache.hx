@@ -32,8 +32,7 @@ class PreparedProjectCache {
     if (context == null) return;
     try {
       context.store.write(key, PreparedSceneCodec.encode(parts));
-    } catch (_:Dynamic) {
-    }
+    } catch (_:Dynamic) {}
   }
 
   public static function hex(bytes:Bytes):String {

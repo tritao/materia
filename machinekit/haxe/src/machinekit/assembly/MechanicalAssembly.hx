@@ -28,7 +28,7 @@ class MechanicalAssembly {
 		grounds only the first root and floats every other placed member.
 	*/
   public static function groundPlaced(occurrences:Array<AssemblyComponentOccurrence>,
-    joints:Array<KinematicJoint>):Void {
+      joints:Array<KinematicJoint>):Void {
     var carried = new Map<String, Bool>();
     for (joint in joints) if (joint.role == AssemblyJointRole.Tree) carried.set(joint.child, true);
     for (occurrence in occurrences) if (occurrence.assembly == null
@@ -46,8 +46,7 @@ class MechanicalAssembly {
   final memberById:Map<String, LevelMember> = [];
   final subassemblyById:Map<String, MachineSubassembly> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   public function addMember(id:String, component:MachineComponent, pose:AssemblyFrame):Void {
     requireFreeName(id);
@@ -90,11 +89,9 @@ class MechanicalAssembly {
     var joints:Map<String, Bool> = [];
     for (joint in flat.definition.joints) {
       if (joint.role == AssemblyJointRole.Tree) {
-        if (parents.exists(joint.child)) result.error(
-          "assembly.multiple-parents",
+        if (parents.exists(joint.child)) result.error("assembly.multiple-parents",
           joint.child,
-          'Assembly member "${joint.child}" has two parent joints'
-        );
+          'Assembly member "${joint.child}" has two parent joints');
         else parents.set(joint.child, joint.parent);
       }
       joints.set(joint.id, true);
@@ -116,14 +113,12 @@ class MechanicalAssembly {
     }
     if (flat.definition.couplings
       != null) for (coupling in flat.definition.couplings) if (!joints.exists(coupling.source)
-      || !joints.exists(coupling.target)) result.error(
-        "assembly.missing-coupling-joint",
-        coupling.id,
-        'Assembly coupling "${coupling.id}" refers to a missing joint'
-      );
+      || !joints.exists(coupling.target)) result.error("assembly.missing-coupling-joint",
+      coupling.id,
+      'Assembly coupling "${coupling.id}" refers to a missing joint');
   }
 
-  public static function copyJoint(joint:KinematicJoint, map:String -> String):KinematicJoint {
+  public static function copyJoint(joint:KinematicJoint, map:String->String):KinematicJoint {
     var copy:KinematicJoint = {
       id: map(joint.id),
       type: joint.type,
@@ -148,9 +143,8 @@ class MechanicalAssembly {
     if (joint.limits.rest != null) copy.limits.rest = joint.limits.rest;
     if (joint.limits.assumptions != null
       && joint.limits.assumptions.length > 0) copy.limits.assumptions = [for (value in joint.limits.assumptions) {
-      quantity:value.quantity, label:value.label
-    }
-    ];
+        quantity: value.quantity, label: value.label
+      }];
     if (joint.closureTolerance != null) copy.closureTolerance = joint.closureTolerance;
     if (joint.includePath != null) copy.includePath = joint.includePath;
     if (joint.passive == true) copy.passive = true;
@@ -161,7 +155,7 @@ class MechanicalAssembly {
     return copy;
   }
 
-  public static function copyCoupling(coupling:AssemblyJointCoupling, map:String -> String):AssemblyJointCoupling {
+  public static function copyCoupling(coupling:AssemblyJointCoupling, map:String->String):AssemblyJointCoupling {
     var copy:AssemblyJointCoupling = {
       id: map(coupling.id),
       source: map(coupling.source),
@@ -171,23 +165,19 @@ class MechanicalAssembly {
     };
     if (coupling.efficiency != null) copy.efficiency = coupling.efficiency;
     if (coupling.stiffness != null) copy.stiffness = coupling.stiffness;
-    if (coupling.calibration != null) copy.calibration = materia.assembly.BeltCalibration.BeltCalibrations.copy(
-      coupling.calibration,
-      map
-    );
+    if (coupling.calibration != null) copy.calibration =
+      materia.assembly.BeltCalibration.BeltCalibrations.copy(coupling.calibration,
+      map);
     if (coupling.stiffnessLaw
-      != null) copy.stiffnessLaw = materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(
-        coupling.stiffnessLaw,
-        map
-      );
+      != null) copy.stiffnessLaw = materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(coupling.stiffnessLaw,
+      map);
     if (coupling.dampingRatio != null) copy.dampingRatio = coupling.dampingRatio;
     if (coupling.backlash != null) copy.backlash = coupling.backlash;
     if (coupling.drag != null) copy.drag = coupling.drag;
     if (coupling.assumptions != null
       && coupling.assumptions.length > 0) copy.assumptions = [for (value in coupling.assumptions) {
-      quantity:value.quantity, label:value.label
-    }
-    ];
+        quantity: value.quantity, label: value.label
+      }];
     if (coupling.assumed != null && coupling.assumed.length > 0) copy.assumed = [for (label in coupling.assumed) label];
     return copy;
   }

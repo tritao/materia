@@ -15,10 +15,9 @@ class TendingJawStrokeAudit {
       + "/build/reference-frame.json"));
     var offset:Array<Dynamic> = cast reference.offset;
     for (variant in ["cnc-aluminium", "sls-pa12"]) for (left in [true, false]) {
-      var part = new machinekit.robotics.OffsetGripperFinger(left, variant).geometry(), boxes = machinekit.robotics.OffsetFingerGeometry.collisionBoxes(
-          left,
-          variant
-        );
+      var part = new machinekit.robotics.OffsetGripperFinger(left, variant).geometry(),
+        boxes = machinekit.robotics.OffsetFingerGeometry.collisionBoxes(left,
+          variant);
       var mesh = part.shape.tessellate(0.01);
       for (i in 0...mesh.vertexCount) {
         var inside = false;
@@ -49,9 +48,9 @@ class TendingJawStrokeAudit {
       result.push({
         variant: variant,
         side: left ? "left" : "right",
-        fineVerticesCovered : mesh.vertexCount,
-        tessellationMm : 0.01,
-        cachedStepDifferenceMm3 : variant == "cnc-aluminium" ? difference : null
+        fineVerticesCovered: mesh.vertexCount,
+        tessellationMm: 0.01,
+        cachedStepDifferenceMm3: variant == "cnc-aluminium" ? difference : null
       });
       part.close();
     }
@@ -82,19 +81,17 @@ class TendingJawStrokeAudit {
     }
     return out;
   }
-  public static function run(
-    tool:SceneArtifactData,
-    ts:AssemblyState,
-    wrist:AssemblyFrame,
-    arm:AssemblyState,
-    placement:AssemblyFrame,
-    fixtures:AssemblyState,
-    hulls:Map<String, Array<Array<Float>>>,
-    hidden:Null<String>,
-    side:String,
-    prefix:String,
-    offset:Array<Float>
-  ):Dynamic {
+  public static function run(tool:SceneArtifactData,
+      ts:AssemblyState,
+      wrist:AssemblyFrame,
+      arm:AssemblyState,
+      placement:AssemblyFrame,
+      fixtures:AssemblyState,
+      hulls:Map<String, Array<Array<Float>>>,
+      hidden:Null<String>,
+      side:String,
+      prefix:String,
+      offset:Array<Float>):Dynamic {
     var world = new NativeCollisionWorld(), fixed = world.addBody(0);
     world.setBodyStatic(fixed, true);
     var names:Map<Int, String> = [], obstacles:Array<{object:Int, id:String, kind:String}> = [];
@@ -122,10 +119,8 @@ class TendingJawStrokeAudit {
       if (moving.indexOf(o.id) >= 0) continue;
       var part = [for (p in tool.parts) if (p.id == o.definition) p][0];
       var vertices = [for (i in 0...part.vertexCount * 3) part.vertices.getDouble(i * 8)];
-      var geometry:CollisionGeometry = StringTools.endsWith(o.id, "blank-60") ? Convex(vertices) : Mesh(
-        vertices,
-        [for (i in 0...part.indexCount) part.indices.getInt32(i * 4)]
-      );
+      var geometry:CollisionGeometry = StringTools.endsWith(o.id, "blank-60") ? Convex(vertices) : Mesh(vertices,
+        [for (i in 0...part.indexCount) part.indices.getInt32(i * 4)]);
       var f = AssemblyFrames.compose(wrist, closed.worldPose(o.id)), id = world.add(fixed, pose(f), geometry);
       names.set(id, "tool/" + o.id);
       obstacles.push({object: id, id: o.id, kind: "tool"});
@@ -138,10 +133,9 @@ class TendingJawStrokeAudit {
     for (member in moving) {
       var occurrence = [for (o in closed.definition.occurrences) if (o.id == member) o][0];
       var part = [for (p in tool.parts) if (p.id == occurrence.definition) p][0];
-      var from = AssemblyFrames.compose(wrist, closed.worldPose(member)), to = AssemblyFrames.compose(
-        wrist,
-        opened.worldPose(member)
-      );
+      var from = AssemblyFrames.compose(wrist, closed.worldPose(member)),
+        to = AssemblyFrames.compose(wrist,
+          opened.worldPose(member));
       var delta = AssemblyFrames.compose(AssemblyFrames.inverse(from), to);
       if (Math.abs(delta.qx) + Math.abs(delta.qy) + Math.abs(delta.qz) > 1e-9) throw "Jaw stroke must be a translation";
       var pieces:Array<Array<Float>> = [];
@@ -173,12 +167,10 @@ class TendingJawStrokeAudit {
       world.setBodyPose(body, pose(from));
       var relativeStock = AssemblyFrames.compose(AssemblyFrames.inverse(from), stockPose), stock:Array<Float> = [];
       for (i in 0...Std.int(stockVertices.length / 3)) {
-        var p = AssemblyFrames.transformPoint(
-          relativeStock,
+        var p = AssemblyFrames.transformPoint(relativeStock,
           stockVertices[i * 3],
           stockVertices[i * 3 + 1],
-          stockVertices[i * 3 + 2]
-        );
+          stockVertices[i * 3 + 2]);
         stock.push(p.x);
         stock.push(p.y);
         stock.push(p.z);
@@ -203,10 +195,8 @@ class TendingJawStrokeAudit {
           }
           if (member.indexOf("finger-") >= 0 && o.id == side + "-blank-60") {
             var box = bounds(sweep), separation = Math.NEGATIVE_INFINITY;
-            for (a in 0...3) separation = Math.max(
-              separation,
-              Math.max(stockBox[a * 2] - box[a * 2 + 1], box[a * 2] - stockBox[a * 2 + 1])
-            );
+            for (a in 0...3) separation = Math.max(separation,
+              Math.max(stockBox[a * 2] - box[a * 2 + 1], box[a * 2] - stockBox[a * 2 + 1]));
             if (separation < -1e-6) throw "Finger stroke has no separating plane from stock";
             world.setObjectRule(id, o.object, Allow, DeclaredContact);
             proofs.push({
@@ -223,12 +213,10 @@ class TendingJawStrokeAudit {
     }
     for (i in 0...sweeps.length) for (j in i + 1...sweeps.length) {
       var a = sweeps[i], b = sweeps[j];
-      if (StringTools.endsWith(a.id, "left") == StringTools.endsWith(b.id, "left")) world.setObjectRule(
-        a.object,
+      if (StringTools.endsWith(a.id, "left") == StringTools.endsWith(b.id, "left")) world.setObjectRule(a.object,
         b.object,
         Allow,
-        Rigid
-      );
+        Rigid);
       else world.setObjectMargins(a.object, b.object, 0.5, 0.5);
     }
     var failure = world.violation(CollisionMargins.uniform(5)), message:Null<String> = null;

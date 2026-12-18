@@ -18,7 +18,7 @@ class ProjectScenePreparation {
   }
 
   public static function prepare(components:Array<SceneArtifactPart>,
-    scale:Float, ?control:ProjectLoadControl):Array<PreparedProjectPart> {
+      scale:Float, ?control:ProjectLoadControl):Array<PreparedProjectPart> {
     var prepared:Array<PreparedProjectPart> = [];
     var physicsSeconds = 0.0;
     for (component in components) {
@@ -43,10 +43,10 @@ class ProjectScenePreparation {
         collisionWarning: collision.warning,
         collisionErrorRatio: collision.errorRatio,
         volume: component.volume == null ? properties.volume : component.volume,
-        centerOfMass : component.centerOfMass == null ? properties.centerOfMass : component.centerOfMass.copy(),
-        inertia : component.inertia == null ? properties.inertia : component.inertia.copy(),
-        density : component.materialDensity
-        == null ? MaterialLibrary.require(materialId).physical.density : component.materialDensity
+        centerOfMass: component.centerOfMass == null ? properties.centerOfMass : component.centerOfMass.copy(),
+        inertia: component.inertia == null ? properties.inertia : component.inertia.copy(),
+        density: component.materialDensity
+          == null ? MaterialLibrary.require(materialId).physical.density : component.materialDensity
       };
       physicsSeconds += Sys.time() - physicsStarted;
       prepared.push({id: component.id, geometry: geometry, physical: physical});

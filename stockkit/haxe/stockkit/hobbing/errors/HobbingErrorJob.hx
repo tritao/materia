@@ -13,7 +13,7 @@ class HobbingErrorJob {
   public final sources:Array<HobbingErrorSource>;
   final spec:GearSpec;
   final hob:HobDesign;
-  final at:Float -> HobbingAxes;
+  final at:Float->HobbingAxes;
   final passes:Array<GashPass>;
   final wall:Float;
   final radialStep:Float;
@@ -27,25 +27,23 @@ class HobbingErrorJob {
   final inspectionCross:Bool;
   final faceEndpoints:Bool;
   final stockGrid:Null<RingGrid>;
-  public function new(
-    spec:GearSpec,
-    hob:HobDesign,
-    at:Float -> HobbingAxes,
-    passes:Array<GashPass>,
-    sources:Array<HobbingErrorSource>,
-    wall:Float,
-    radialStep:Float,
-    axialStep:Float,
-    firstTooth:Int,
-    lastTooth:Int,
-    tolerance:Float,
-    ?inspection:GearInspection,
-    ?motionKnots:Array<Float>,
-    threads:Int = 4,
-    inspectionCross:Bool = false,
-    faceEndpoints:Bool = false,
-    ?stockGrid:RingGrid
-  ) {
+  public function new(spec:GearSpec,
+      hob:HobDesign,
+      at:Float->HobbingAxes,
+      passes:Array<GashPass>,
+      sources:Array<HobbingErrorSource>,
+      wall:Float,
+      radialStep:Float,
+      axialStep:Float,
+      firstTooth:Int,
+      lastTooth:Int,
+      tolerance:Float,
+      ?inspection:GearInspection,
+      ?motionKnots:Array<Float>,
+      threads:Int = 4,
+      inspectionCross:Bool = false,
+      faceEndpoints:Bool = false,
+      ?stockGrid:RingGrid) {
     if (threads < 1 || threads > 128) throw "hobbing error threads must be 1..128";
     this.threads = threads;
     this.inspectionCross = inspectionCross;
@@ -65,7 +63,11 @@ class HobbingErrorJob {
         var start = 0;
         while (start < n) {
           var middle = Std.int(Math.min(start + width,
-            n)), end = Std.int(Math.min(start + 2 * width, n)), i = start, j = middle, k = start;
+            n)),
+            end = Std.int(Math.min(start + 2 * width, n)),
+            i = start,
+            j = middle,
+            k = start;
           while (k < end) {
             if (i < middle && (j >= end || a[i] <= a[j])) b[k++] = a[i++];
             else b[k++] = a[j++];
@@ -216,8 +218,7 @@ class HobbingErrorJob {
     }
   }
   public function budget(relativeTolerance:Float = 0.25,
-    absoluteTolerance:Float = 0.1):ErrorBudget return new ErrorBudget([for (source in sources) {
-    id:source.id, part:source.part, basis:source.basis
-  }
-  ], run, relativeTolerance, absoluteTolerance);
+      absoluteTolerance:Float = 0.1):ErrorBudget return new ErrorBudget([for (source in sources) {
+        id: source.id, part: source.part, basis: source.basis
+      }], run, relativeTolerance, absoluteTolerance);
 }

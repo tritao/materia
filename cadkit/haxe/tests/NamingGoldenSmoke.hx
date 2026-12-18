@@ -25,13 +25,13 @@ import cadkit.sketch.SketchPoint;
 class NamingGoldenSmoke {
   static var GOLDEN:Map<String, String> = [
     "box fillet" =
-    > "f1:box.+x ; f1:box.+y ; f1:box.+z ; f1:box.-x ; f1:box.-y ; f1:box.-z ; f2:corner(V(f1:box.+x|f1:box.+y|f1:box.+z)) ; f2:corner(V(f1:box.+x|f1:box.+y|f1:box.-z)) ; f2:corner(V(f1:box.+x|f1:box.+z|f1:box.-y)) ; f2:corner(V(f1:box.+x|f1:box.-y|f1:box.-z)) ; f2:corner(V(f1:box.+y|f1:box.+z|f1:box.-x)) ; f2:corner(V(f1:box.+y|f1:box.-x|f1:box.-z)) ; f2:corner(V(f1:box.+z|f1:box.-x|f1:box.-y)) ; f2:corner(V(f1:box.-x|f1:box.-y|f1:box.-z)) ; f2:fillet(E(f1:box.+x|f1:box.+y)) ; f2:fillet(E(f1:box.+x|f1:box.+z)) ; f2:fillet(E(f1:box.+x|f1:box.-y)) ; f2:fillet(E(f1:box.+x|f1:box.-z)) ; f2:fillet(E(f1:box.+y|f1:box.+z)) ; f2:fillet(E(f1:box.+y|f1:box.-x)) ; f2:fillet(E(f1:box.+y|f1:box.-z)) ; f2:fillet(E(f1:box.+z|f1:box.-x)) ; f2:fillet(E(f1:box.+z|f1:box.-y)) ; f2:fillet(E(f1:box.-x|f1:box.-y)) ; f2:fillet(E(f1:box.-x|f1:box.-z)) ; f2:fillet(E(f1:box.-y|f1:box.-z))",
+      > "f1:box.+x ; f1:box.+y ; f1:box.+z ; f1:box.-x ; f1:box.-y ; f1:box.-z ; f2:corner(V(f1:box.+x|f1:box.+y|f1:box.+z)) ; f2:corner(V(f1:box.+x|f1:box.+y|f1:box.-z)) ; f2:corner(V(f1:box.+x|f1:box.+z|f1:box.-y)) ; f2:corner(V(f1:box.+x|f1:box.-y|f1:box.-z)) ; f2:corner(V(f1:box.+y|f1:box.+z|f1:box.-x)) ; f2:corner(V(f1:box.+y|f1:box.-x|f1:box.-z)) ; f2:corner(V(f1:box.+z|f1:box.-x|f1:box.-y)) ; f2:corner(V(f1:box.-x|f1:box.-y|f1:box.-z)) ; f2:fillet(E(f1:box.+x|f1:box.+y)) ; f2:fillet(E(f1:box.+x|f1:box.+z)) ; f2:fillet(E(f1:box.+x|f1:box.-y)) ; f2:fillet(E(f1:box.+x|f1:box.-z)) ; f2:fillet(E(f1:box.+y|f1:box.+z)) ; f2:fillet(E(f1:box.+y|f1:box.-x)) ; f2:fillet(E(f1:box.+y|f1:box.-z)) ; f2:fillet(E(f1:box.+z|f1:box.-x)) ; f2:fillet(E(f1:box.+z|f1:box.-y)) ; f2:fillet(E(f1:box.-x|f1:box.-y)) ; f2:fillet(E(f1:box.-x|f1:box.-z)) ; f2:fillet(E(f1:box.-y|f1:box.-z))",
     "plate hole slot" =
-    > "f1:box.+x ; f1:box.+y{f1:box.+x,f4:box.+x} ; f1:box.+y{f1:box.-x,f4:box.-x} ; f1:box.+z{f1:box.+x,f4:box.+x} ; f1:box.+z{f1:box.-x,f2:cyl.side,f4:box.-x} ; f1:box.-x ; f1:box.-y{f1:box.+x,f4:box.+x} ; f1:box.-y{f1:box.-x,f4:box.-x} ; f1:box.-z{f1:box.+x,f4:box.+x} ; f1:box.-z{f1:box.-x,f2:cyl.side,f4:box.-x} ; f2:cyl.side ; f4:box.+x ; f4:box.-x",
+      > "f1:box.+x ; f1:box.+y{f1:box.+x,f4:box.+x} ; f1:box.+y{f1:box.-x,f4:box.-x} ; f1:box.+z{f1:box.+x,f4:box.+x} ; f1:box.+z{f1:box.-x,f2:cyl.side,f4:box.-x} ; f1:box.-x ; f1:box.-y{f1:box.+x,f4:box.+x} ; f1:box.-y{f1:box.-x,f4:box.-x} ; f1:box.-z{f1:box.+x,f4:box.+x} ; f1:box.-z{f1:box.-x,f2:cyl.side,f4:box.-x} ; f2:cyl.side ; f4:box.+x ; f4:box.-x",
     "sketch extrude" =
-    > "f2:end(f1:r.line0+line1+line2+line3) ; f2:side(f1:e.line0) ; f2:side(f1:e.line1) ; f2:side(f1:e.line2) ; f2:side(f1:e.line3) ; f2:start(f1:r.line0+line1+line2+line3)",
+      > "f2:end(f1:r.line0+line1+line2+line3) ; f2:side(f1:e.line0) ; f2:side(f1:e.line1) ; f2:side(f1:e.line2) ; f2:side(f1:e.line3) ; f2:start(f1:r.line0+line1+line2+line3)",
     "pattern" =
-    > "f1:box.+x ; f1:box.+y ; f1:box.+z ; f1:box.-x ; f1:box.-y ; f1:box.-z ; f4:i0:f2:cyl.side ; f4:i0:f2:cyl.top ; f4:i1:f2:cyl.side ; f4:i1:f2:cyl.top"
+      > "f1:box.+x ; f1:box.+y ; f1:box.+z ; f1:box.-x ; f1:box.-y ; f1:box.-z ; f4:i0:f2:cyl.side ; f4:i0:f2:cyl.top ; f4:i1:f2:cyl.side ; f4:i1:f2:cyl.top"
   ];
 
   public static function run():Void {

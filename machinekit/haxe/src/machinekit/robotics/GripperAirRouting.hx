@@ -12,20 +12,16 @@ class GripperAirRouting {
   public static inline var OUTER_DIAMETER_MM:Float = 6;
   public static inline var PORT_STAND_OFF_MM:Float = 12;
 
-  public static function sideReach(spec:ParallelGripperSpec):Float return spec.bodyDepth / 2 + new SolenoidValve(
-    true,
-    false
-  ).bodyHeight + 2 * PORT_STAND_OFF_MM + OUTER_DIAMETER_MM / 2;
+  public static function sideReach(spec:ParallelGripperSpec):Float return spec.bodyDepth / 2 + new SolenoidValve(true,
+    false).bodyHeight + 2 * PORT_STAND_OFF_MM + OUTER_DIAMETER_MM / 2;
 
-  public static function add(
-    result:EndEffector,
-    poses:Map<String, AssemblyFrame>,
-    gripper:String,
-    valve:String,
-    spec:ParallelGripperSpec,
-    outlet:String,
-    id:String
-  ):Void {
+  public static function add(result:EndEffector,
+      poses:Map<String, AssemblyFrame>,
+      gripper:String,
+      valve:String,
+      spec:ParallelGripperSpec,
+      outlet:String,
+      id:String):Void {
     var bodyPose = poses.get(gripper + "/body"), valvePose = poses.get(valve);
     var cylinderMember = gripper + "/cylinder", cylinderPose = poses.get(cylinderMember);
     if (bodyPose == null || valvePose == null
@@ -50,12 +46,9 @@ class GripperAirRouting {
     var route = [for (point in inBody) {
       var p = AssemblyFrames.transformPoint(toHose, point.x, point.y, point.z);
       new Vector(p.x, p.y, p.z);
-    }
-    ];
-    result.addComponent(
-      id,
-      new RoutedHose('GRIPPER-6MM-$valve-$outlet', route, OUTER_DIAMETER_MM, 4, 0.03, PortKind.Pneumatic)
-    );
+    }];
+    result.addComponent(id,
+      new RoutedHose('GRIPPER-6MM-$valve-$outlet', route, OUTER_DIAMETER_MM, 4, 0.03, PortKind.Pneumatic));
     result.addMate('$id-valve', "fixed", valve, "port" + outlet, id, "start");
     result.connectPorts('$id-in', valve, outlet, id, "input");
     result.connectPorts('$id-out', id, "output", cylinderMember, outlet);

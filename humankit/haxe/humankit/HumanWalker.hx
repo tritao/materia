@@ -130,12 +130,10 @@ class HumanWalker {
     // Backwards on the character's own backward walk, or else sliding in the idle pose.
     var backWalk = backGait;
     if (backWalk != null) routeGait = backWalk;
-    character.player.play(
-      backWalk != null ? backWalk.clip : idleClip,
+    character.player.play(backWalk != null ? backWalk.clip : idleClip,
       BLEND_SECONDS,
       true,
-      backWalk != null ? backWalk.startTime : 0.0
-    );
+      backWalk != null ? backWalk.startTime : 0.0);
   }
 
   /** Sets the starting floor pose before a job begins. */

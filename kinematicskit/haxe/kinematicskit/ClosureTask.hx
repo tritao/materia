@@ -75,14 +75,12 @@ class ClosureTask implements KinematicTask {
   public function satisfied():Bool return lastPositionError <= positionTolerance
     && lastOrientationError <= angularTolerance;
 
-  public function evaluate(
-    state:KinematicState,
-    snapshot:KinematicSnapshot,
-    layout:JacobianLayout,
-    residual:Array<Float>,
-    jacobian:Array<Float>,
-    row:Int
-  ):Void {
+  public function evaluate(state:KinematicState,
+      snapshot:KinematicSnapshot,
+      layout:JacobianLayout,
+      residual:Array<Float>,
+      jacobian:Array<Float>,
+      row:Int):Void {
     var w = layout.width;
     if (jacobianA.length < 6 * w) {
       jacobianA.resize(6 * w);
@@ -110,15 +108,13 @@ class ClosureTask implements KinematicTask {
         lastOrientationError = Math.sqrt(phx * phx + phy * phy + phz * phz);
         // dφ = J_l⁻¹(φ) · R_Aᵀ (ω_B − ω_A), one column at a time.
         for (c in 0...w) {
-          FlatTransform.rotateInverse(
-            s,
+          FlatTransform.rotateInverse(s,
             0,
             jacobianB[3 * w + c] - jacobianA[3 * w + c],
             jacobianB[4 * w + c] - jacobianA[4 * w + c],
             jacobianB[5 * w + c] - jacobianA[5 * w + c],
             s,
-            29
-          );
+            29);
           Rotations.inverseLeftJacobian(phx, phy, phz, s[29], s[30], s[31], s, 32);
           jacobian[r * w + c] = g * s[32];
           jacobian[(r + 1) * w + c] = g * s[33];
@@ -190,7 +186,8 @@ class ClosureTask implements KinematicTask {
         var value = length - model.closureValue[closure];
         residual[r] = -p * value;
         var ux = length > 0 ? dx / length : 0.0,
-          uy = length > 0 ? dy / length : 0.0, uz = length > 0 ? dz / length : 0.0;
+          uy = length > 0 ? dy / length : 0.0,
+          uz = length > 0 ? dz / length : 0.0;
         for (c in 0...w) jacobian[r * w + c] = p * (ux * (jacobianB[c] - jacobianA[c])
           + uy * (jacobianB[w + c] - jacobianA[w + c]) + uz * (jacobianB[2 * w + c] - jacobianA[2 * w + c]));
         lastPositionError = Math.abs(value);
@@ -234,16 +231,14 @@ class ClosureTask implements KinematicTask {
   }
 
   /** Rows for `d = pB − pA`: residual `−d`, Jacobian `v_B − v_A`. */
-  function positionRows(
-    residual:Array<Float>,
-    jacobian:Array<Float>,
-    row:Int,
-    w:Int,
-    dx:Float,
-    dy:Float,
-    dz:Float,
-    scale:Float
-  ):Int {
+  function positionRows(residual:Array<Float>,
+      jacobian:Array<Float>,
+      row:Int,
+      w:Int,
+      dx:Float,
+      dy:Float,
+      dz:Float,
+      scale:Float):Int {
     residual[row] = -scale * dx;
     residual[row + 1] = -scale * dy;
     residual[row + 2] = -scale * dz;
@@ -288,7 +283,8 @@ class ClosureTask implements KinematicTask {
       var cx = by * uz - bz * uy, cy = bz * ux - bx * uz, cz = bx * uy - by * ux;
       for (c in 0...w) {
         var wx = jacobianB[3 * w + c] - jacobianA[3 * w + c],
-          wy = jacobianB[4 * w + c] - jacobianA[4 * w + c], wz = jacobianB[5 * w + c] - jacobianA[5 * w + c];
+          wy = jacobianB[4 * w + c] - jacobianA[4 * w + c],
+          wz = jacobianB[5 * w + c] - jacobianA[5 * w + c];
         var dAcross = cx * wx + cy * wy + cz * wz, dDot = -(nx * wx + ny * wy + nz * wz);
         jacobian[row * w + c] = scale * 2 * sign * (dAcross / q - across * sign * dDot / (q * q));
       }

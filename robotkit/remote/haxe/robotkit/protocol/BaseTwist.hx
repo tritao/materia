@@ -7,13 +7,11 @@ package robotkit.protocol;
   @:id(4) public var wz:Float;
   @:id(5) public var expiryNs:haxe.Int64;
 
-  public function new(
-    ?robotId:haxe.Int64 = null,
-    ?vx:Float = 0.0,
-    ?vy:Float = 0.0,
-    ?wz:Float = 0.0,
-    ?expiryNs:haxe.Int64 = null
-  ) {
+  public function new(?robotId:haxe.Int64 = null,
+      ?vx:Float = 0.0,
+      ?vy:Float = 0.0,
+      ?wz:Float = 0.0,
+      ?expiryNs:haxe.Int64 = null) {
     this.robotId = robotId == null ? haxe.Int64.ofInt(0) : robotId;
     this.vx = vx;
     this.vy = vy;

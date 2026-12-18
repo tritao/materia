@@ -38,27 +38,24 @@ class DustShoe extends AssumedCatalogComponent {
     require(n("spindleClearance") < n("diameter"), "spindle opening exceeds shoe");
     addConnector("mount", Mount, F.axial(0, 0, n("height")));
     require(Math.isFinite(n("hoseAngle")), "hose angle must be finite");
-    addConnector(
-      "hose",
+    addConnector("hose",
       Mount,
-      F.axial(
-        n("hoseOffset") * Math.cos(n("hoseAngle")),
-        n("hoseOffset") * Math.sin(n("hoseAngle")),
-        n("height") + n("hoseRise")
-      )
-    );
+      F.axial(n("hoseOffset") * Math.cos(n("hoseAngle")),
+      n("hoseOffset") * Math.sin(n("hoseAngle")),
+      n("height") + n("hoseRise")));
     addConnector("lift", Axis, F.axial(0, 0, n("height")));
-    require(
-      n("hoseOffset") - n("hoseDiameter") / 2 >= n("spindleClearance") / 2 + 3
+    require(n("hoseOffset") - n("hoseDiameter") / 2 >= n("spindleClearance") / 2 + 3
       && n("hoseOffset") < n("diameter") / 2 + n("hoseDiameter") / 2,
-      "hose must clear spindle and overlap shoe ring"
-    );
+      "hose must clear spindle and overlap shoe ring");
     liftCylinder();
     addPort({name: "lift_air", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true});
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.routing.dust-shoe", inputs(), v -> new DustShoe(v))
-      .numbered(_ -> "ROUTER-DUST-SHOE").procured(_ -> Buy(null, null, null)).requiringInputs(["spindleClearance", "hoseDiameter"], ["liftStroke"], []));
+      .numbered(_ -> "ROUTER-DUST-SHOE").procured(_ -> Buy(null, null, null)).requiringInputs([
+        "spindleClearance",
+        "hoseDiameter"
+      ], ["liftStroke"], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   /**
@@ -68,67 +65,47 @@ class DustShoe extends AssumedCatalogComponent {
   override public function geometry(detail:ComponentDetail = Preview):Part {
     if (detail == Envelope) return envelope();
     var outer = n("diameter") / 2, inner = n("spindleClearance") / 2, skirt = Math.min(6.0, 0.5 * (outer - inner));
-    return Solids.cut(
-      envelope(),
-      [Solids.named(
-        Part.revolve([
-          {r: inner - 0.1, z: -n("brushLength") - 0.1},
-          {r: outer - skirt, z: -n("brushLength") - 0.1},
-          {r: outer - skirt, z: 0.0},
-          {r: inner - 0.1, z: 0.0}
-        ]),
-        "brush-gap"
-      )]
-    );
+    return Solids.cut(envelope(),
+      [Solids.named(Part.revolve([
+        {r: inner - 0.1, z: -n("brushLength") - 0.1},
+        {r: outer - skirt, z: -n("brushLength") - 0.1},
+        {r: outer - skirt, z: 0.0},
+        {r: inner - 0.1, z: 0.0}
+      ]),
+      "brush-gap")]);
   }
 
   override public function massGeometry():Null<Part> return envelope();
 
   function envelope():Part {
-    return Solids.building([], parts -> {parts.push(Solids.cut(
-      Solids.named(Part.cylinderSpan(n("diameter") / 2, -n("brushLength"), n("height")), "shoe-brush-envelope"),
-      [Solids.named(
-        Part.cylinderSpan(n("spindleClearance") / 2, -n("brushLength") - 1, n("height") + 1),
-        "spindle-clearance"
-      )]
-    ));
-    parts.push(Solids.cut(
-      Solids.named(
-        Part.cylinderSpan(
-          n("hoseDiameter") / 2,
-          n("height") / 2,
-          n("height") + n("hoseRise"),
-          n("hoseOffset") * Math.cos(n("hoseAngle")),
-          n("hoseOffset") * Math.sin(n("hoseAngle"))
-        ),
-        "hose-neck"
-      ),
-      [Solids.named(
-        Part.cylinderSpan(
-          n("hoseDiameter") / 2 - 3,
-          n("height") / 2 - 1,
-          n("height") + n("hoseRise") + 1,
-          n("hoseOffset") * Math.cos(n("hoseAngle")),
-          n("hoseOffset") * Math.sin(n("hoseAngle"))
-        ),
-        "hose-bore"
-      )]
-    ));
-    return Solids.union(parts);
+    return Solids.building([], parts -> {
+      parts.push(Solids.cut(Solids.named(Part.cylinderSpan(n("diameter") / 2, -n("brushLength"), n("height")),
+        "shoe-brush-envelope"),
+        [Solids.named(Part.cylinderSpan(n("spindleClearance") / 2, -n("brushLength") - 1, n("height") + 1),
+        "spindle-clearance")]));
+      parts.push(Solids.cut(Solids.named(Part.cylinderSpan(n("hoseDiameter") / 2,
+        n("height") / 2,
+        n("height") + n("hoseRise"),
+        n("hoseOffset") * Math.cos(n("hoseAngle")),
+        n("hoseOffset") * Math.sin(n("hoseAngle"))),
+        "hose-neck"),
+        [Solids.named(Part.cylinderSpan(n("hoseDiameter") / 2 - 3,
+        n("height") / 2 - 1,
+        n("height") + n("hoseRise") + 1,
+        n("hoseOffset") * Math.cos(n("hoseAngle")),
+        n("hoseOffset") * Math.sin(n("hoseAngle"))),
+        "hose-bore")]));
+      return Solids.union(parts);
     });
   }
-  public function liftCylinder():machinekit
-    .pneumatic.PneumaticCylinder return new machinekit.pneumatic.PneumaticCylinder(
-      "ISO6432",
-      n("liftBore"),
-      n("liftStroke"),
-      200
-    );
-  public function liftedFrame():materia.assembly.AssemblyRecord.AssemblyFrame return F.translation(
+  public function liftCylinder():machinekit.pneumatic.PneumaticCylinder return new machinekit.pneumatic
+    .PneumaticCylinder("ISO6432",
+    n("liftBore"),
+    n("liftStroke"),
+    200);
+  public function liftedFrame():materia.assembly.AssemblyRecord.AssemblyFrame return F.translation(0,
     0,
-    0,
-    n("liftStroke")
-  );
+    n("liftStroke"));
   override public function io():MachineIo return {inputs: ["raised", "lowered"], outputs: ["lift"], analogOutputs: []};
 
 }

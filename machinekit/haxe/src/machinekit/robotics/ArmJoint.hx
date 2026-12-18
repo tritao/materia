@@ -31,7 +31,10 @@ class ArmJoint extends MachineComponent implements MotorDrive {
   /** The servo motor inside the module, or null when it is only a housing. */
   public final servo:Null<ServoMotor>;
 
-  public function new(diameter:Float, length:Float, ?flange:RobotFlange, ?servo:ServoMotor, ?pocket:{diameter:Float, length:Float}) {
+  public function new(diameter:Float, length:Float, ?flange:RobotFlange, ?servo:ServoMotor, ?pocket:{
+    diameter:Float,
+    length:Float
+  }) {
     if (!Math.isFinite(diameter) || !Math.isFinite(length)
       || !(diameter > 0) || !(length > 0)) throw "Arm joint needs a positive diameter and length";
     var text = '${Dimension.format(diameter)}x${Dimension.format(length)}';
@@ -42,19 +45,17 @@ class ArmJoint extends MachineComponent implements MotorDrive {
       + machinekit.component.ComponentNumberKey.encode(length) + ":" + (flange == null ? "none" : flange.designation)
       + ":" + (servo == null ? "none" : servo.designation)
       + (pocket == null ? "" : ":" + machinekit.component.ComponentNumberKey.encode(pocket.diameter)
-        + ":" + machinekit.component.ComponentNumberKey.encode(pocket.length));
+      + ":" + machinekit.component.ComponentNumberKey.encode(pocket.length));
     var lossless = Std.parseFloat(Dimension.format(diameter)) == diameter
       && Std.parseFloat(Dimension.format(length)) == length
       && (pocket == null || (Std.parseFloat(Dimension.format(pocket.diameter)) == pocket.diameter
-        && Std.parseFloat(Dimension.format(pocket.length)) == pocket.length));
+      && Std.parseFloat(Dimension.format(pocket.length)) == pocket.length));
     var number = readable.length <= machinekit.component.PartNumberLint.MAX_LENGTH && lossless ? readable
       : machinekit.component.PartNumbers.geometry("ARM-JOINT", pocket == null ? "HOUSING" : "GEARED", exact);
-    super(
-      number,
+    super(number,
       'Arm joint module, $text mm' + (servo == null ? "" : ' with ${servo.designation}'),
       "steel 12.9",
-      true
-    );
+      true);
     this.servo = servo;
     this.diameter = diameter;
     this.length = length;
@@ -71,30 +72,22 @@ class ArmJoint extends MachineComponent implements MotorDrive {
   static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.robotics.arm-joint",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.robotics.arm-joint",
       [
         ComponentRecipeSupport.length("diameter", 100),
         ComponentRecipeSupport.length("length", 70),
         ComponentRecipeSupport.length("flangePitchCircle", 0),
-        ComponentRecipeSupport.choice(
-          "servo",
+        ComponentRecipeSupport.choice("servo",
           ["none"].concat([for (rating in machinekit.motion.ServoMotor.ratings()) rating.designation]),
-          "none"
-        ),
+          "none"),
         ComponentRecipeSupport.choice("servoBasis", ["derived", "catalog", "stated", "assumed", "measured"], "assumed")
       ],
-      v -> new ArmJoint(
-        v.number("diameter"),
-        v.number("length"),
-        v.number("flangePitchCircle") > 0 ? new machinekit.robotics.RobotFlange(v.number("flangePitchCircle")) : null,
-        v.token("servo") == "none" ? null : machinekit.motion.ServoMotor.model(
-          v.token("servo"),
-          machinekit.motion.ServoMotor.basisFromToken(v.token("servoBasis"))
-        )
-      ),
-      true
-    ).procured(_ -> Make("CNC machining")));
+      v -> new ArmJoint(v.number("diameter"),
+      v.number("length"),
+      v.number("flangePitchCircle") > 0 ? new machinekit.robotics.RobotFlange(v.number("flangePitchCircle")) : null,
+      v.token("servo") == "none" ? null : machinekit.motion.ServoMotor.model(v.token("servo"),
+      machinekit.motion.ServoMotor.basisFromToken(v.token("servoBasis")))),
+      true).procured(_ -> Make("CNC machining")));
   }
 
   /** Subclasses must declare their own recipe and saved values. */
@@ -102,26 +95,16 @@ class ArmJoint extends MachineComponent implements MotorDrive {
     ArmJoint) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setNumber("diameter",
-    diameter).setNumber(
-      "length",
-      length
-    ).setNumber(
-      "flangePitchCircle",
-      flange == null ? 0 : flange.spec.pitchCircle
-    ).setToken(
-      "servo",
-      servo == null ? "none" : servo.designation
-    ).setToken(
-      "servoBasis",
-      servo == null ? "assumed" : servo.basisToken()
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    diameter).setNumber("length",
+    length).setNumber("flangePitchCircle",
+    flange == null ? 0 : flange.spec.pitchCircle).setToken("servo",
+    servo == null ? "none" : servo.designation).setToken("servoBasis",
+    servo == null ? "assumed" : servo.basisToken()).setToken("material",
+    materialSpec());
 
   override public function motorDrive():Null<MotorDrive> return servo == null ? null : this;
-  public function electricalRating():Null<machinekit.motion.ServoElectricalRating
-    > return servo == null ? null : servo.electricalRating();
+  public function electricalRating():Null<machinekit.motion.ServoElectricalRating> return servo == null
+    ? null : servo.electricalRating();
 
   /** The servo inside the module as an actuator on joint `joint`; a module with no servo is not a motor. */
   public function actuator(id:String, joint:String, volts:Float, margin:Float, ?current:Float):AssemblyActuator {
@@ -136,11 +119,14 @@ class ArmJoint extends MachineComponent implements MotorDrive {
 	 * The stator flange, the housing, and the output disc turning on its bearing above a narrow running gap.
 	 * Envelope detail is the housing's cylinder, which also sets the mass.
 	 */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     if (detail == Envelope || length < 20) return b.label(b.cylinderZ(diameter / 2, 0, length), "Housing");
     var r = diameter / 2;
-    var section = new cadkit.parametric.recording.Outline(0, 0).line(r, 0).to("stator", r, 6).line(0.94 * r, 7).to("housing", 0.94 * r, length - 8)
-      .line(0.6 * r, length - 8).line(0.6 * r, length - 7).line(0.85 * r, length - 7).to("output", 0.85 * r, length).line(0, length).close();
+    var section = new cadkit.parametric.recording.Outline(0, 0).line(r, 0).to("stator", r, 6).line(0.94 * r,
+      7).to("housing", 0.94 * r, length - 8)
+      .line(0.6 * r, length - 8).line(0.6 * r, length - 7).line(0.85 * r, length - 7).to("output", 0.85 * r,
+      length).line(0, length).close();
     return b.label(section.turned(b), "Housing");
   }
 

@@ -9,7 +9,7 @@ class ScrewFeederTests {
     checks++;
     if (!value) throw detail;
   }
-  static function rejects(work:Void -> Void, detail:String):Void {
+  static function rejects(work:Void->Void, detail:String):Void {
     var failed = false;
     try work() catch (_:Dynamic) failed = true;
     check(failed, detail);
@@ -23,9 +23,10 @@ class ScrewFeederTests {
     checks = 0;
     var nest = new FeederNest();
     var model = new ScrewFeederModel(["a",
-      "b"], 2, 0.1, 0.2, 1, "test", () -> nest.present, (id) -> {nest.present = true;
-    nest.id = id;
-    });
+      "b"], 2, 0.1, 0.2, 1, "test", () -> nest.present, (id) -> {
+        nest.present = true;
+        nest.id = id;
+      });
     model.enable(true);
     model.poll(0);
     check(!observed(model).ready, "A bowl cannot invent an immediately oriented screw");
@@ -37,10 +38,8 @@ class ScrewFeederTests {
     model.poll(0.2);
     check(model.deliveries == 0, "Delivery delay is measured");
     model.poll(0.32);
-    check(
-      model.deliveries == 1 && nest.id == "a" && model.delivered == "a",
-      "Delivery preserves the actual inventory identity"
-    );
+    check(model.deliveries == 1 && nest.id == "a" && model.delivered == "a",
+      "Delivery preserves the actual inventory identity");
     rejects(() -> model.request(), "Occupied nest interlocks requests");
     rejects(() -> model.confirmPickup("a"), "A screw still at the nest cannot count as picked up");
     nest.present = false;
@@ -85,10 +84,8 @@ class ScrewFeederTests {
     device.enable(true);
     io.acquire(1, 0, [true, false]);
     device.poll(0);
-    check(
-      observed(device).ready && observed(device).empty == null && observed(device).jammed == null,
-      "Uninstalled diagnostic sensors stay unknown"
-    );
+    check(observed(device).ready && observed(device).empty == null && observed(device).jammed == null,
+      "Uninstalled diagnostic sensors stay unknown");
     device.request();
     check(io.outputs[1], "Common device requests one screw through commissioned I/O");
     io.acquire(2, 0.02, [false, true]);
@@ -135,34 +132,31 @@ class ScrewFeederTests {
     diagnosed.poll(1.01);
     check(diagnosed.faultDetail() != null && observed(diagnosed).jammed == true, "Installed jam input stops feeding");
     var resetNest = new FeederNest();
-    var reset = new ScrewFeederModel(
-      ["reset"],
+    var reset = new ScrewFeederModel(["reset"],
       1,
       0.1,
       0.2,
       1,
       "reset",
       () -> resetNest.present,
-      (id) -> resetNest.present = true
-    );
+      (id) -> resetNest.present = true);
     reset.enable(true);
     reset.poll(0);
     reset.poll(0.11);
     reset.request();
     reset.reset();
     reset.poll(0.5);
-    check(
-      reset.deliveries == 0 && !resetNest.present && reset.bulk() == 1,
-      "Session reset restores authored inventory without replay"
-    );
+    check(reset.deliveries == 0 && !resetNest.present && reset.bulk() == 1,
+      "Session reset restores authored inventory without replay");
     var empty = new ScrewFeederModel([], 1, 0.1, 0.2, 1, "empty", () -> false, (_) -> {});
     empty.enable(true);
     empty.poll(0);
     check(observed(empty).empty == true && !observed(empty).ready, "An initially empty bowl is represented explicitly");
     var blockedNest = new FeederNest();
     var blocked = new ScrewFeederModel(["blocked"],
-      1, 0.1, 0.2, 1, "blocked", () -> blockedNest.present, (_) -> {throw "must not deposit";
-    });
+      1, 0.1, 0.2, 1, "blocked", () -> blockedNest.present, (_) -> {
+        throw "must not deposit";
+      });
     blocked.enable(true);
     blocked.poll(0);
     blocked.poll(0.11);
@@ -188,10 +182,8 @@ class ScrewFeederTests {
     malformed.poll(2.1);
     check(malformed.faultDetail() != null, "A short acquisition cannot fabricate presence");
     rejects(() -> new ScrewFeederIoProfile(0, 0, 0, 1, null, null, "bad", 0.1, 1), "Output pins cannot alias");
-    rejects(
-      () -> new ScrewFeederModel(["same", "same"], 1, 0.1, 0.2, 1, "bad", () -> false, (_) -> {}),
-      "Inventory identities cannot alias"
-    );
+    rejects(() -> new ScrewFeederModel(["same", "same"], 1, 0.1, 0.2, 1, "bad", () -> false, (_) -> {}),
+      "Inventory identities cannot alias");
     var waitIo = new ScriptedFeederIo(), waitDevice = new DiscreteScrewFeeder(waitIo, profile);
     waitIo.acquire(1, 0, [true, false]);
     waitDevice.poll(0);
@@ -224,14 +216,12 @@ class ScrewFeederTests {
 private class FeederNest {
   public var present = false;
   public var id = "";
-  public function new() {
-  }
+  public function new() {}
 }
 private class ScriptedFeederIo implements ScrewFeederIo {
   public final outputs:Array<Bool> = [false, false];
   var latest:Null<ScrewFeederIoSample> = null;
-  public function new() {
-  }
+  public function new() {}
   public function write(pin:Int, on:Bool):Void outputs[pin] = on;
   public function sample():Null<ScrewFeederIoSample> return latest;
   public function acquire(sequence:Int, time:Float, inputs:Array<Bool>):Void latest = {

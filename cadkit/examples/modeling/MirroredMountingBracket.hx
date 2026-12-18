@@ -30,21 +30,18 @@ class MirroredMountingBracket {
 
       half = builder.box(halfWidth, depth, height);
       body = builder.mirror(half, new Vector(), Vector.X(), "fuse");
-      counterbore = builder.throughCounterbore(
-        half,
+      counterbore = builder.throughCounterbore(half,
         new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
         Vector.X(),
         holeLocalX,
         holeLocalY,
         boreDiameter,
         recessDiameter,
-        recessDepth
-      );
+        recessDepth);
       counterbores = builder.mirror(counterbore, new Vector(), Vector.X(), "both");
       finish = builder.subtract(body, counterbores);
       builder.output(finish);
-    }
-    );
+    });
   }
 
   public function resize(totalWidth:Float, holeSpacing:Float):Void {

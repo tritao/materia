@@ -9,14 +9,14 @@ class AssemblyFrames {
   public static function identity():AssemblyFrame return {x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1};
 
   /** Right-handed section frame with local Z along a declared unit normal. */
-  public static function sectionFrame(direction: {x: Float, y: Float, z: Float}, sourceId:String):AssemblyFrame {
+  public static function sectionFrame(direction:{x:Float, y:Float, z:Float}, sourceId:String):AssemblyFrame {
     if (direction == null) throw "Missing section direction: " + sourceId;
     var n = direction, length = Math.sqrt(n.x * n.x + n.y * n.y + n.z * n.z);
     if (!Math.isFinite(length) || Math.abs(length - 1) > 1e-7) throw "Invalid section direction: " + sourceId;
     var x = Math.abs(n.z) < 0.9 ? {
-      x:-n.y, y:n.x, z:0.0
+      x: -n.y, y: n.x, z: 0.0
     }
-    : {x: n.z, y: 0.0, z: -n.x};
+      : {x: n.z, y: 0.0, z: -n.x};
     var scale = Math.sqrt(x.x * x.x + x.y * x.y + x.z * x.z);
     x = {x: x.x / scale, y: x.y / scale, z: x.z / scale};
     var y = {x: n.y * x.z - n.z * x.y, y: n.z * x.x - n.x * x.z, z: n.x * x.y - n.y * x.x};
@@ -59,8 +59,9 @@ class AssemblyFrames {
     }
     var determinant = m00 * (m11 * m22 - m12 * m21) - m01 * (m10 * m22 - m12 * m20) + m02 * (m10 * m21 - m11 * m20);
     if (departure > ROTATION_TOLERANCE || determinant
-      < 0) throw 'Assembly rotation matrix [${matrix.join(", ")}] is not a rotation: its columns are $departure from orthonormal'
-      + ' and its determinant is $determinant';
+      < 0)
+      throw 'Assembly rotation matrix [${matrix.join(", ")}] is not a rotation: its columns are $departure from orthonormal'
+        + ' and its determinant is $determinant';
     var qx:Float, qy:Float, qz:Float, qw:Float;
     var trace = m00 + m11 + m22;
     if (trace > 0) {
@@ -190,20 +191,18 @@ class AssemblyFrames {
   }
 
   public static function transformPoint(frame:AssemblyFrame,
-    x:Float, y:Float, z:Float): {x: Float, y: Float, z: Float} {
+      x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float} {
     var result = {x: 0.0, y: 0.0, z: 0.0};
     transformPointInto(frame, x, y, z, result);
     return result;
   }
 
   /** Writes a transformed point into caller-owned storage. */
-  public static function transformPointInto(
-    frame:AssemblyFrame,
-    x:Float,
-    y:Float,
-    z:Float,
-    target: {x: Float, y: Float, z: Float}
-  ):Void {
+  public static function transformPointInto(frame:AssemblyFrame,
+      x:Float,
+      y:Float,
+      z:Float,
+      target:{x:Float, y:Float, z:Float}):Void {
     var tx = 2 * (frame.qy * z - frame.qz * y);
     var ty = 2 * (frame.qz * x - frame.qx * z);
     var tz = 2 * (frame.qx * y - frame.qy * x);
@@ -213,7 +212,7 @@ class AssemblyFrames {
   }
 
   public static function transformVector(frame:AssemblyFrame,
-    x:Float, y:Float, z:Float): {x: Float, y: Float, z: Float} {
+      x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float} {
     var transformed = transformPoint(frame, x, y, z);
     return {x: transformed.x - frame.x, y: transformed.y - frame.y, z: transformed.z - frame.z};
   }

@@ -14,19 +14,17 @@ import haxeon.ui.widgets.controls.Slider;
 class MachineControlSlider implements View {
   final slider:Slider;
   public final enabled:Bool;
-  final begin:UiEvent -> Void;
-  final finish:Bool -> Void;
-  public function new(
-    label:String,
-    value:Float,
-    minimum:Float,
-    maximum:Float,
-    step:Float,
-    change:Float -> Void,
-    begin:UiEvent -> Void,
-    finish:Bool -> Void,
-    enabled:Bool = true
-  ) {
+  final begin:UiEvent->Void;
+  final finish:Bool->Void;
+  public function new(label:String,
+      value:Float,
+      minimum:Float,
+      maximum:Float,
+      step:Float,
+      change:Float->Void,
+      begin:UiEvent->Void,
+      finish:Bool->Void,
+      enabled:Bool = true) {
     slider = new Slider(label, value, minimum, maximum, step, change, enabled: enabled);
     this.enabled = enabled;
     this.begin = begin;

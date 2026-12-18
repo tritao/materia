@@ -77,22 +77,24 @@ class ToolSegment extends MachineComponent {
       ComponentRecipeSupport.choice("horn", ["None", "Left", "Right"], "None"),
       ComponentRecipeSupport.length("reliefLength", 20),
       ComponentRecipeSupport.length("remainingHeight", 25)
-    ], values -> {var horn = switch values.token("horn") {
-      case "None":
-        null;
-      case "Left":
-        new ToolHorn(Left, values.number("reliefLength"), values.number("remainingHeight"));
-      case "Right":
-        new ToolHorn(Right, values.number("reliefLength"), values.number("remainingHeight"));
-      case value:
-        throw 'Unknown tool horn "$value"';
-    };
-    return new ToolSegment(ToolProfiles.fromCatalogue(values.token("profile")), values.number("length"), horn);
+    ], values -> {
+      var horn = switch values.token("horn") {
+        case "None":
+          null;
+        case "Left":
+          new ToolHorn(Left, values.number("reliefLength"), values.number("remainingHeight"));
+        case "Right":
+          new ToolHorn(Right, values.number("reliefLength"), values.number("remainingHeight"));
+        case value:
+          throw 'Unknown tool horn "$value"';
+      };
+      return new ToolSegment(ToolProfiles.fromCatalogue(values.token("profile")), values.number("length"), horn);
     }).numbered(v -> {
       var profile = v.token("profile");
       if (StringTools.startsWith(profile, "reference-")) profile = profile.substr("reference-".length);
       var horn = v.token("horn");
-      var end = horn == "None" ? "" : '-${horn == "Left" ? "L" : "R"}${Dimension.format(v.number("reliefLength"))}x${Dimension.format(v.number("remainingHeight"))}';
+      var end = horn == "None" ? ""
+        : '-${horn == "Left" ? "L" : "R"}${Dimension.format(v.number("reliefLength"))}x${Dimension.format(v.number("remainingHeight"))}';
       return 'TOOL-${profile.toUpperCase()}-L${Dimension.format(v.number("length"))}$end';
     }).procured(_ -> NotSupplied));
   }
@@ -101,19 +103,11 @@ class ToolSegment extends MachineComponent {
 
   override public function values():ComponentValues {
     if (catalogueProfile == null) throw "Custom tooling section has no catalogue recipe";
-    return new ComponentValues().setToken("profile", catalogueProfile).setNumber("length", length).setToken(
-      "horn",
-      horn == null ? "None" : Std.string(horn.end)
-    ).setNumber(
-      "reliefLength",
-      horn == null ? 20 : horn.reliefLength
-    ).setNumber(
-      "remainingHeight",
-      horn == null ? 25 : horn.remainingHeight
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    return new ComponentValues().setToken("profile", catalogueProfile).setNumber("length", length).setToken("horn",
+      horn == null ? "None" : Std.string(horn.end)).setNumber("reliefLength",
+      horn == null ? 20 : horn.reliefLength).setNumber("remainingHeight",
+      horn == null ? 25 : horn.remainingHeight).setToken("material",
+      materialSpec());
   }
 
   override public function hasGeometry():Bool return true;
@@ -161,17 +155,13 @@ class ToolSegment extends MachineComponent {
       if (horn == null) result.push(new ToolProfilePrism(new ToolProfilePolygon(piece), 0, length));
       else {
         var split = horn.end == Left ? horn.reliefLength : length - horn.reliefLength;
-        result.push(new ToolProfilePrism(
-          new ToolProfilePolygon(piece),
+        result.push(new ToolProfilePrism(new ToolProfilePolygon(piece),
           horn.end == Left ? split : 0,
-          horn.end == Left ? length : split
-        ));
+          horn.end == Left ? length : split));
         var clipped = ToolProfileClip.below(piece, horn.remainingHeight);
-        if (clipped.length >= 3) result.push(new ToolProfilePrism(
-          new ToolProfilePolygon(clipped),
+        if (clipped.length >= 3) result.push(new ToolProfilePrism(new ToolProfilePolygon(clipped),
           horn.end == Left ? 0 : split,
-          horn.end == Left ? split : length
-        ));
+          horn.end == Left ? split : length));
       }
     }
     return result;
@@ -194,11 +184,9 @@ class ToolSegment extends MachineComponent {
       new Point2(maxY + 1, horn.remainingHeight),
       new Point2(minY - 1, horn.remainingHeight)
     ]);
-    for (part in OutlineBoolean.intersection(section, clip, "tool-horn")) result.push(new ToolContactPrism(
-      part,
+    for (part in OutlineBoolean.intersection(section, clip, "tool-horn")) result.push(new ToolContactPrism(part,
       horn.end == Left ? 0 : split,
-      horn.end == Left ? split : length
-    ));
+      horn.end == Left ? split : length));
     return result;
   }
 }

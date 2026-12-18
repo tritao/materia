@@ -15,7 +15,7 @@ class HobbingSweep {
   final probes:Array<Point3>;
   var disposed = false;
   final batchDomains:Bool;
-  public function new(hob:HobDesign, firstTooth:Int, lastTooth:Int, tolerance:Float = 0.00005, ?warp:Point3 -> Point3) {
+  public function new(hob:HobDesign, firstTooth:Int, lastTooth:Int, tolerance:Float = 0.00005, ?warp:Point3->Point3) {
     if (firstTooth > lastTooth || lastTooth - firstTooth > 256
       || !Math.isFinite(tolerance) || tolerance <= 0) throw "invalid hob sweep extent/tolerance";
     this.hob = hob;
@@ -32,8 +32,7 @@ class HobbingSweep {
         var q = warp(p);
         if (!Math.isFinite(q.x) || !Math.isFinite(q.y) || !Math.isFinite(q.z)) throw "non-finite rake profile error";
         q;
-      }
-      ];
+      }];
       // Keep polygon error below the swept-path convergence tolerance.
       var points = simplify(raw, tolerance / 8);
       var region = new sk_rake_region();
@@ -63,14 +62,12 @@ class HobbingSweep {
   /** Transactional job. Refine the whole swept path until per-circle angular
       symmetric differences, expressed as arc lengths, meet tolerance. On failure
       the incoming stock is restored. Sources identify the exact scheduled pass. */
-  public function cut(
-    stock:RingStock,
-    axesAt:Float -> HobbingAxes,
-    passes:Array<GashPass>,
-    maxRefinements:Int = 3,
-    maxTimeStep:Float = 0.001,
-    ?motionKnots:Array<Float>
-  ):HobbingReport {
+  public function cut(stock:RingStock,
+      axesAt:Float->HobbingAxes,
+      passes:Array<GashPass>,
+      maxRefinements:Int = 3,
+      maxTimeStep:Float = 0.001,
+      ?motionKnots:Array<Float>):HobbingReport {
     if (disposed) throw "hob sweep has been disposed";
     if (maxRefinements < 1 || maxRefinements > 8
       || !Math.isFinite(maxTimeStep) || maxTimeStep <= 0) throw "invalid sweep refinement settings";
@@ -84,11 +81,9 @@ class HobbingSweep {
         for (pass in passes) {
           if (pass.gash >= hob.gashes) throw "scheduled gash is outside tool";
           var poses = sample(axesAt, pass.start, pass.end, pass.center, stepTolerance, maxTimeStep, motionKnots);
-          check(
-            StockKitNative.sk_ring_stock_sweep_rake(stock.borrowForSweep(),
+          check(StockKitNative.sk_ring_stock_sweep_rake(stock.borrowForSweep(),
             owner.borrow(), pass.gash, pass.pass, poses),
-            "rake sweep"
-          );
+            "rake sweep");
           poseCount += poses.length;
         }
         if (havePrevious) {
@@ -118,18 +113,17 @@ class HobbingSweep {
   }
   /** Converged inspection domains: retain every sampled circle, share poses,
       and require the same arc-change bound on every domain at each refinement. */
-  public function cutMany(
-    stocks:Array<RingStock>,
-    axesAt:Float -> HobbingAxes,
-    passes:Array<GashPass>,
-    maxRefinements:Int = 3,
-    maxTimeStep:Float = 0.001,
-    ?progress:Dynamic -> Void
-  ):HobbingReport {
+  public function cutMany(stocks:Array<RingStock>,
+      axesAt:Float->HobbingAxes,
+      passes:Array<GashPass>,
+      maxRefinements:Int = 3,
+      maxTimeStep:Float = 0.001,
+      ?progress:Dynamic->Void):HobbingReport {
     if (disposed || stocks.length == 0 || maxRefinements < 1 || maxRefinements > 8
       || !Math.isFinite(maxTimeStep) || maxTimeStep <= 0) throw "invalid converged multi-stock sweep";
     var initial = [for (stock in stocks) stock.snapshot()],
-      previous = [for (stock in stocks) RingStock.annulus(stock.grid)], havePrevious = false;
+      previous = [for (stock in stocks) RingStock.annulus(stock.grid)],
+      havePrevious = false;
     try {
       var poses = 0;
       for (level in 0...maxRefinements + 1) {
@@ -161,7 +155,10 @@ class HobbingSweep {
           var domains:Array<Dynamic> = [];
           for (i in 0...stocks.length) {
             var stock = stocks[i],
-              comparison = stock.compareStock(previous[i]), domainWorst = 0.0, radial = -1, axial = -1;
+              comparison = stock.compareStock(previous[i]),
+              domainWorst = 0.0,
+              radial = -1,
+              axial = -1;
             for (z in 0...stock.grid.axialCount) for (r in 0...stock.grid.radialCount) {
               var index = z * stock.grid.radialCount + r;
               var change = (comparison.leftover[index] + comparison.gouge[index]) * stock.grid.radius(r);
@@ -178,7 +175,7 @@ class HobbingSweep {
               radialIndex: radial,
               axialIndex: axial,
               radiusMm: radial < 0 ? null : stock.grid.radius(radial),
-              zMm : axial < 0 ? null : stock.grid.z(axial)
+              zMm: axial < 0 ? null : stock.grid.z(axial)
             });
             if (domainWorst > worst) {
               worst = domainWorst;
@@ -226,33 +223,27 @@ class HobbingSweep {
   }
   /** One resolution, useful for convergence studies. Sampling still evaluates
       true motion, including the exact pass-centre time between control ticks. */
-  public function cutPass(
-    stock:RingStock,
-    axesAt:Float -> HobbingAxes,
-    pass:GashPass,
-    pathTolerance:Float,
-    maxTimeStep:Float = 0.001,
-    ?motionKnots:Array<Float>
-  ):Int {
+  public function cutPass(stock:RingStock,
+      axesAt:Float->HobbingAxes,
+      pass:GashPass,
+      pathTolerance:Float,
+      maxTimeStep:Float = 0.001,
+      ?motionKnots:Array<Float>):Int {
     if (disposed) throw "hob sweep has been disposed";
     if (!Math.isFinite(pathTolerance)
       || pathTolerance <= 0 || !Math.isFinite(maxTimeStep) || maxTimeStep <= 0) throw "invalid sweep path sampling";
     var poses = sample(axesAt, pass.start, pass.end, pass.center, pathTolerance, maxTimeStep, motionKnots);
-    check(
-      StockKitNative.sk_ring_stock_sweep_rake(stock.borrowForSweep(), owner.borrow(), pass.gash, pass.pass, poses),
-      "rake sweep"
-    );
+    check(StockKitNative.sk_ring_stock_sweep_rake(stock.borrowForSweep(), owner.borrow(), pass.gash, pass.pass, poses),
+      "rake sweep");
     return poses.length;
   }
   /** Identical poses for independent sampled stock domains. */
-  public function cutPassMany(
-    stocks:Array<RingStock>,
-    axesAt:Float -> HobbingAxes,
-    pass:GashPass,
-    pathTolerance:Float,
-    maxTimeStep:Float = 0.001,
-    ?motionKnots:Array<Float>
-  ):Int {
+  public function cutPassMany(stocks:Array<RingStock>,
+      axesAt:Float->HobbingAxes,
+      pass:GashPass,
+      pathTolerance:Float,
+      maxTimeStep:Float = 0.001,
+      ?motionKnots:Array<Float>):Int {
     if (disposed || stocks.length == 0) throw "invalid multi-stock rake sweep";
     if (!Math.isFinite(pathTolerance)
       || pathTolerance <= 0 || !Math.isFinite(maxTimeStep) || maxTimeStep <= 0) throw "invalid sweep path sampling";
@@ -260,44 +251,35 @@ class HobbingSweep {
     if (batchDomains) {
       var i = 0;
       while (i + 1 < stocks.length) {
-        check(
-          StockKitNative.sk_ring_stock_sweep_rake_pair(
-            stocks[i].borrowForSweep(),
-            stocks[i + 1].borrowForSweep(),
-            owner.borrow(),
-            pass.gash,
-            pass.pass,
-            poses
-          ),
-          "paired rake sweep"
-        );
+        check(StockKitNative.sk_ring_stock_sweep_rake_pair(stocks[i].borrowForSweep(),
+          stocks[i + 1].borrowForSweep(),
+          owner.borrow(),
+          pass.gash,
+          pass.pass,
+          poses),
+          "paired rake sweep");
         i += 2;
       }
-      if (i < stocks.length) check(
-        StockKitNative.sk_ring_stock_sweep_rake(stocks[i].borrowForSweep(),
+      if (i < stocks.length) check(StockKitNative.sk_ring_stock_sweep_rake(stocks[i].borrowForSweep(),
         owner.borrow(), pass.gash, pass.pass, poses),
-        "rake sweep"
-      );
-    } else for (stock in stocks) check(
-      StockKitNative.sk_ring_stock_sweep_rake(stock.borrowForSweep(), owner.borrow(), pass.gash, pass.pass, poses),
-      "rake sweep"
-    );
+        "rake sweep");
+    } else for (stock in stocks) check(StockKitNative.sk_ring_stock_sweep_rake(stock.borrowForSweep(), owner.borrow(),
+      pass.gash, pass.pass, poses),
+      "rake sweep");
     return poses.length;
   }
-  function sample(
-    at:Float -> HobbingAxes,
-    start:Float,
-    end:Float,
-    center:Float,
-    tol:Float,
-    maxStep:Float,
-    knots:Null<Array<Float>>
-  ):Array<sk_rake_pose> {
+  function sample(at:Float->HobbingAxes,
+      start:Float,
+      end:Float,
+      center:Float,
+      tol:Float,
+      maxStep:Float,
+      knots:Null<Array<Float>>):Array<sk_rake_pose> {
     var result:Array<sk_rake_pose> = [];
     var a = at(start);
     result.push(a.pose());
     function split(t0:Float,
-      s0:HobbingAxes, p0:Array<Float>, t1:Float, s1:HobbingAxes, p1:Array<Float>, depth:Int):Void {
+        s0:HobbingAxes, p0:Array<Float>, t1:Float, s1:HobbingAxes, p1:Array<Float>, depth:Int):Void {
       if (depth > 24 || result.length > 1000000) throw "sweep path refinement exceeded limit";
       var tm = (t0 + t1) / 2, sm = at(tm), pm = sm.poseValues(), error = 0.0;
       // Endpoints are cached through recursion. Identical affine arithmetic and
@@ -337,12 +319,13 @@ class HobbingSweep {
       var first = points[a], last = points[b], dx = last.x - first.x, dy = last.y - first.y, dz = last.z - first.z;
       var length = dx * dx + dy * dy + dz * dz, worst = 0.0, index = -1;
       for (k in a + 1...b) {
-        var p = points[k], t = length == 0 ? 0 : Math.max(
-          0,
-          Math.min(1, ((p.x - first.x) * dx + (p.y - first.y) * dy + (p.z - first.z) * dz) / length)
-        );
+        var p = points[k],
+          t = length == 0 ? 0 : Math.max(0,
+            Math.min(1, ((p.x - first.x) * dx + (p.y - first.y) * dy + (p.z - first.z) * dz) / length));
         var ex = p.x - first.x - t * dx,
-          ey = p.y - first.y - t * dy, ez = p.z - first.z - t * dz, d = Math.sqrt(ex * ex + ey * ey + ez * ez);
+          ey = p.y - first.y - t * dy,
+          ez = p.z - first.z - t * dz,
+          d = Math.sqrt(ex * ex + ey * ey + ez * ez);
         if (d > worst) {
           worst = d;
           index = k;

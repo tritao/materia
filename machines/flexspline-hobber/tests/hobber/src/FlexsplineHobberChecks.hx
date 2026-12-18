@@ -18,21 +18,26 @@ class FlexsplineHobberChecks {
   static function modelForRuntime(machine:FlexsplineHobber):robotkit.model.RobotModel {
     var model = new AssemblyModel("mm");
     machine.addTo(model, "");
-    var physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData = {metresPerUnit: 0.001,
+    var physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData = {
+      metresPerUnit: 0.001,
       parts: [for (part in machine.components()) {
-      id:part.id, materialId:"steel", volume:1000.0, centerOfMass:[0.0, 0, 0], inertia:[
-        100000.0,
-        0,
-        0,
-        0,
-        100000.0,
-        0,
-        0,
-        0,
-        100000.0
-      ], density:7850.0
-    }
-    ]};
+        id: part.id, materialId: "steel", volume: 1000.0, centerOfMass: [
+          0.0,
+          0,
+          0
+        ], inertia: [
+          100000.0,
+          0,
+          0,
+          0,
+          100000.0,
+          0,
+          0,
+          0,
+          100000.0
+        ], density: 7850.0
+      }]
+    };
     return cadbridge.AssemblySimulationBridge.toRobotModel(model.definition("hobber"), physical).model;
   }
   /** Physical inventory is invariant under the RF1–RF7 restructuring; geometry
@@ -42,8 +47,15 @@ class FlexsplineHobberChecks {
     var members = [for (m in machine.components()) m.id + "\t" + groups.get(m.id) + "\t" + m.component.bom.partNumber];
     members.sort(Reflect.compare);
     var lines = [for (b in machine.billOfMaterials().lines())
-      [b.partNumber, b.description, b.material, Std.string(b.quantity), b.familyId,
-       b.manufacturingVariant, b.manufacturingProcess].join("\t")];
+      [
+        b.partNumber,
+        b.description,
+        b.material,
+        Std.string(b.quantity),
+        b.familyId,
+        b.manufacturingVariant,
+        b.manufacturingProcess
+      ].join("\t")];
     lines.sort(Reflect.compare);
     var hardware = machine.derivedFasteners();
     if (hardware == null) throw "Missing refactor fastener inventory";
@@ -70,13 +82,16 @@ class FlexsplineHobberChecks {
       var anchorCount = 0;
       for (insert in foundation.insertLocations()) {
         // Anchors stay under their insert purpose; large patterns may use physical-side subfolders.
-        var anchored = [for (member in foundation.components()) if (StringTools.startsWith(member.id, insert.id + "-bolt")) member].length > 0;
-        var expected = machinekit.structural.MineralFoundation.purposeGroup(insert.purpose) + (anchored ? "/" + insert.id : "");
+        var anchored = [for (member in foundation.components()) if (StringTools.startsWith(member.id,
+          insert.id + "-bolt")) member].length > 0;
+        var expected = machinekit.structural.MineralFoundation.purposeGroup(insert.purpose)
+          + (anchored ? "/" + insert.id : "");
         check(groups.get(insert.id) == expected, "insert belongs to its declared purpose " + insert.id);
         for (member in foundation.components()) if (StringTools.startsWith(member.id, insert.id + "-bolt")) {
           anchorCount++;
-          var actual=groups.get(member.id);
-          check(actual==expected || (actual!=null && StringTools.startsWith(actual,expected+"/")), "anchor shares insert purpose " + member.id);
+          var actual = groups.get(member.id);
+          check(actual == expected || (actual != null && StringTools.startsWith(actual, expected + "/")),
+            "anchor shares insert purpose " + member.id);
         }
       }
       check(anchorCount > 0, "foundation grouping test exercises actual anchor hardware");
@@ -86,24 +101,39 @@ class FlexsplineHobberChecks {
     }
     var groupingProbe = new machinekit.structural.MineralFoundation(new machinekit.component.ComponentValues(), []);
     groupingProbe.addComponent("unassignedProbe", groupingProbe.body);
-    check(FoundationIntegrity.checkGroups(groupingProbe).hasErrors(), "ungrouped appended foundation member is rejected");
+    check(FoundationIntegrity.checkGroups(groupingProbe).hasErrors(),
+      "ungrouped appended foundation member is rejected");
 
     check(machine.checkGroups().items.length == 0, "every hobber member has authored functional ownership");
     var ownership = machine.functionalGroups(), count = 0;
     for (id in ownership.keys()) count++;
     check(count == machine.components().length, "hobber ownership is total and single-valued");
-    for (id in ["railXLeft", "Xbridge", "XdriveFixedBar", "XdriveFloatingBar", "Xfixed", "Xnut", "Xscale", "XscaleHead", "Xskirt"])
+    for (id in [
+      "railXLeft",
+      "Xbridge",
+      "XdriveFixedBar",
+      "XdriveFloatingBar",
+      "Xfixed",
+      "Xnut",
+      "Xscale",
+      "XscaleHead",
+      "Xskirt"
+    ])
       check(StringTools.startsWith(ownership.get(id), "X axis"), "X function includes fixed and moving " + id);
     var selections = machine.sets();
     var movesX = selections.filter(s -> s.id == "moves:X")[0].members;
     check(movesX.indexOf("Xbridge") >= 0 && movesX.indexOf("column/casting") >= 0
       && movesX.indexOf("railXLeft") < 0, "moves-with X follows joint descendants across functional groups");
     var covers = selections.filter(s -> s.id == "kind:Covers and wipers")[0].members;
-    check(covers.indexOf("Xskirt") >= 0 && covers.indexOf("ZbellowsLeftLower-fixed") >= 0, "covers set derives from component metadata");
+    check(covers.indexOf("Xskirt") >= 0 && covers.indexOf("ZbellowsLeftLower-fixed") >= 0,
+      "covers set derives from component metadata");
     Sys.println("Hobber groups: " + count + " members, no ungrouped members; " + selections.length + " derived sets");
     assertions += HobberXAssembly.check(machine);
     assertions += HobberAssemblyTooling.check(machine);
-    for(line in HobberFrameChecks.zBellowsTools(machine)){Sys.println(line);assertions++;}
+    for (line in HobberFrameChecks.zBellowsTools(machine)) {
+      Sys.println(line);
+      assertions++;
+    }
     assertions += HobberDesignChecks.run(machine);
     assertions += HobberFrameChecks.run(machine);
     assertions += HobberCastingMassChecks.run(machine);
@@ -113,41 +143,36 @@ class FlexsplineHobberChecks {
       var drive = runtimeModel.actuators.filter(a -> switch a.transmission {
         case SimpleTransmission(id, _, _):
           id == joint;
-      }
-      )[0];
-      check(
-        runtimeModel.encoderFor(drive) != null && drive.positionLoopRate == 4000,
-        "hobber gear drive has explicitly bound installed encoder and loop rate"
-      );
+      })[0];
+      check(runtimeModel.encoderFor(drive) != null && drive.positionLoopRate == 4000,
+        "hobber gear drive has explicitly bound installed encoder and loop rate");
     }
-    for (joint in [FlexsplineHobber.A, FlexsplineHobber.C]) check(
-      runtimeModel.coupledLimits(joint).requireAcceleration() > 0,
-      "auxiliary rotary positioning acceleration is stated"
-    );
+    for (joint in [FlexsplineHobber.A, FlexsplineHobber.C])
+      check(runtimeModel.coupledLimits(joint).requireAcceleration() > 0,
+        "auxiliary rotary positioning acceleration is stated");
     var compiled = robotkit.runtime.RobotRuntimeCompiler.compile(runtimeModel, new robotkit.profile.RobotProfile());
     var tilt = [for (i in 0...runtimeModel.joints.length) if (runtimeModel.joints[i].id == FlexsplineHobber.A) i][0];
     check(compiled.joints[tilt].servoStiffness > 0, "uncoupled braked swivel gets physical hold gains");
     var cam = FlexsplineHobberCam.job(machine);
     check(cam.passes.length == 1 && cam.tableRpm > 0, "HB8 CAM fits installed travel and drive limits");
     var support = new MandrelRadialSupport(machine.mandrel, machine.spec.faceWidth);
-    check(
-      support.stiffness > 0
+    check(support.stiffness > 0
       && support.stiffness < support.sleeveStiffness && support.stiffness < support.contactStiffness,
-      "sleeve/contact series stiffness below each constituent"
-    );
+      "sleeve/contact series stiffness below each constituent");
     var installed = installedSupport(machine);
-    check(
-      installed.supportsRim && installed.bandStart >= installed.sleeveStart && installed.bandEnd <= installed.sleeveEnd,
-      "assembled toothed band lies entirely on designed expansion sleeve"
-    );
-    near(installed.radialGap, FlexsplineHobber.LOADING_CLEARANCE / 2, 1e-9, "assembled bore/sleeve radial clearance matches design");
+    check(installed.supportsRim && installed.bandStart >= installed.sleeveStart
+      && installed.bandEnd <= installed.sleeveEnd,
+      "assembled toothed band lies entirely on designed expansion sleeve");
+    near(installed.radialGap, FlexsplineHobber.LOADING_CLEARANCE / 2, 1e-9,
+      "assembled bore/sleeve radial clearance matches design");
     var rated = machine.mandrel;
     near(rated.parameterNumber("contactPressureMin"), 0.5e6, 1, "contact pressure window starts at 0.5 MPa");
     near(rated.parameterNumber("contactPressureMax"), 1.5e6, 1, "contact pressure window ends at 1.5 MPa");
     near(rated.parameterNumber("holdingTorque"), 3.0, 1e-12, "holding torque is 2 x the 1.49 N m bound, rounded");
     check(rated.oilPressure > rated.parameterNumber("contactPressureMax"), "oil pressure is not the contact pressure");
     near(rated.eccentricity, 0.0015, 1e-12, "clamped runout is 3 um TIR");
-    check(rated.pressesBand(rated.parameterNumber("workSeat"), machine.spec.faceWidth), "pressure starts at the open edge and covers band + 8 mm");
+    check(rated.pressesBand(rated.parameterNumber("workSeat"), machine.spec.faceWidth),
+      "pressure starts at the open edge and covers band + 8 mm");
     var unsupported = new MandrelRadialSupport(machine.mandrel, machine.spec.faceWidth, 0);
     check(!unsupported.supportsRim && unsupported.stiffness == 0,
       "rim outside sleeve gets no mandrel radial stiffness");
@@ -157,66 +182,48 @@ class FlexsplineHobberChecks {
     oilValues.setNumber("oilBulkModulus", 3000);
     var oilSupport = new MandrelRadialSupport(new ExpandingMandrel(oilValues), machine.spec.faceWidth);
     near(oilSupport.stiffness, support.stiffness, 1e-9, "oil bulk modulus does not stiffen first-order ovalisation");
-    near(
-      oilSupport.uniformOilStiffness,
+    near(oilSupport.uniformOilStiffness,
       2 * support.uniformOilStiffness,
       1e-6,
-      "uniform oil compression scales with bulk modulus"
-    );
-    var ring = new stockkit.hobbing.errors.RingCompliance(
-      machine.spec.rootRadius() - 0.3,
+      "uniform oil compression scales with bulk modulus");
+    var ring = new stockkit.hobbing.errors.RingCompliance(machine.spec.rootRadius() - 0.3,
       0.6,
       machine.spec.faceWidth,
       210000,
       1000,
-      "explicit test fixture stiffness"
-    );
-    var sync = new stockkit.hobbing.errors.HobbingErrorSource(
-      "sync",
+      "explicit test fixture stiffness");
+    var sync = new stockkit.hobbing.errors.HobbingErrorSource("sync",
       "runtime observations",
       "test zero measured following error",
-      (t, a) -> a
-    );
+      (t, a) -> a);
     var errors = FlexsplineHobberErrors.sources(machine, t -> 20, ring, sync);
     check(errors.length == 21, "HB11 installed parts expose independently selectable error sources");
     var mandrelError = errors.filter(e -> e.id == "mandrel")[0];
-    near(
-      mandrelError.apply(0, new HobbingAxes(46, 0, 4, 0, 0, 0)).pose().get_translation(0),
+    near(mandrelError.apply(0, new HobbingAxes(46, 0, 4, 0, 0, 0)).pose().get_translation(0),
       46 - machine.mandrel.eccentricity,
       1e-12,
-      "part eccentricity controls physical work offset"
-    );
-    check(
-      errors.filter(e -> e.id == "wall")[0].basis.indexOf("explicit test fixture stiffness") >= 0,
-      "wall support assumption stays in budget provenance"
-    );
+      "part eccentricity controls physical work offset");
+    check(errors.filter(e -> e.id == "wall")[0].basis.indexOf("explicit test fixture stiffness") >= 0,
+      "wall support assumption stays in budget provenance");
     var forceStock = stockkit.ring.RingStock.annulus(new stockkit.ring.RingGrid(29, 30, 0, 1, 1, 1));
     var forces = new stockkit.hobbing.forces.HobbingForces(forceStock, 30, 20 * Math.PI / 180, 1);
     try {
       forceStock.cutRegion([new stockkit.ring.RingCut(0, 0, 1, 0, 0.001, 0, 0)]);
-      forces.afterPass(
-        new stockkit.hobbing.GashPass(0, 0, 0, 0.5, 1),
+      forces.afterPass(new stockkit.hobbing.GashPass(0, 0, 0, 0.5, 1),
         new HobbingAxes(46, 0, 0, 0, 0, 0),
         new HobbingAxes(46, 0, 0, 0, 0.625, 0),
-        16
-      );
-      check(
-        FlexsplineHobberLoads.fits(machine, cam, forces),
-        "HB10 installed ratings accept modest measured chip load with reserve"
-      );
+        16);
+      check(FlexsplineHobberLoads.fits(machine, cam, forces),
+        "HB10 installed ratings accept modest measured chip load with reserve");
       var options = FlexsplineHobberLoads.planOptions(forces);
       check(options.resistingEfforts.get("X") == forces.maxRadial, "radial load reaches PlanCheck");
-      check(
-        options.resistingEfforts.get(FlexsplineHobber.C) == forces.maxTableTorqueBound,
-        "table reaction reaches PlanCheck"
-      );
+      check(options.resistingEfforts.get(FlexsplineHobber.C) == forces.maxTableTorqueBound,
+        "table reaction reaches PlanCheck");
       forceStock.cutRegion([new stockkit.ring.RingCut(0, 0, 1, 0.001, 1, 0, 1)]);
-      forces.afterPass(
-        new stockkit.hobbing.GashPass(0, 1, 1, 1.5, 2),
+      forces.afterPass(new stockkit.hobbing.GashPass(0, 1, 1, 1.5, 2),
         new HobbingAxes(46, 0, 0, 0, 0, 0),
         new HobbingAxes(46, 0, 0, 0, 0.625, 0),
-        16
-      );
+        16);
       check(!FlexsplineHobberLoads.fits(machine,
         cam, forces), "HB10 installed ratings reject heavy measured chip load");
     } catch (e:Dynamic) {
@@ -280,30 +287,24 @@ class FlexsplineHobberChecks {
       var joint = model.definition("hobber").joints;
       check(joint.filter(j -> j.id == FlexsplineHobber.C).length == 1, "independent table C joint");
       var definition = model.definition("hobber");
-      check(
-        definition.couplings.filter(k -> (k.source == FlexsplineHobber.B && k.target == FlexsplineHobber.C)
-          || (k.source == FlexsplineHobber.C && k.target == FlexsplineHobber.B)).length == 0
-          && definition.couplings.filter(k -> k.source == FlexsplineHobber.B).length == 1,
-        "B/C have no mechanical gear coupling (B's only coupling is the belt to its servo)"
-      );
+      check(definition.couplings.filter(k -> (k.source == FlexsplineHobber.B && k.target == FlexsplineHobber.C)
+        || (k.source == FlexsplineHobber.C && k.target == FlexsplineHobber.B)).length == 0
+        && definition.couplings.filter(k -> k.source == FlexsplineHobber.B).length == 1,
+        "B/C have no mechanical gear coupling (B's only coupling is the belt to its servo)");
       for (axis in ["X", "Y", "Z"]) {
-        var matching=joint.filter(k->k.id==hobber.HobberDrives.jointId(axis));
-        check(matching.length==1,"one physical linear joint for "+axis);
-        var j=matching[0];
+        var matching = joint.filter(k -> k.id == hobber.HobberDrives.jointId(axis));
+        check(matching.length == 1, "one physical linear joint for " + axis);
+        var j = matching[0];
         check(j.limits.lower != null && j.limits.upper != null, "bounded linear travel");
       }
-      check(
-        !FoundationIntegrity.checkMounts(
-          machine,
-          machine.precisionMounts,
-          [for (mount in machine.precisionMounts) mount.name => mount.name]
-        ).hasErrors(),
-        "foundation precision mounts all land on inserts"
-      );
+      check(!FoundationIntegrity.checkMounts(machine,
+        machine.precisionMounts,
+        [for (mount in machine.precisionMounts) mount.name => mount.name]).hasErrors(),
+        "foundation precision mounts all land on inserts");
       for (axis in ["X", "Y", "Z"]) {
-        var matching=definition.couplings.filter(k->k.id==hobber.HobberDrives.member(axis,"lead"));
-        check(matching.length==1,"one physical screw coupling for "+axis);
-        var coupling=matching[0];
+        var matching = definition.couplings.filter(k -> k.id == hobber.HobberDrives.member(axis, "lead"));
+        check(matching.length == 1, "one physical screw coupling for " + axis);
+        var coupling = matching[0];
         near(Math.abs(coupling.ratio), 2 * Math.PI / 5, 1e-12, "ball screw derives rad/mm coupling");
         var drive = machine.actuatorFor(axis + "drive");
         check(drive.maxRate > 0 && drive.maxEffort > 0, "installed servo supplies finite drive limits");
@@ -322,13 +323,14 @@ class FlexsplineHobberChecks {
       throw e;
     }
     parts.close();
-    for (s in [new GearSpec(1, 40, 10, new Involute(20 * Math.PI / 180)), new GearSpec(0.5, 100, 15, new Involute(20 * Math.PI / 180))]) {
+    for (s in [
+      new GearSpec(1, 40, 10, new Involute(20 * Math.PI / 180)),
+      new GearSpec(0.5, 100, 15, new Involute(20 * Math.PI / 180))
+    ]) {
       var other = new FlexsplineHobber(s),
         depth = s.pitchRadius() + other.hob.design.pitchDiameter / 2 + s.profileShift * s.module;
-      check(
-        depth >= other.travel[0].lower && depth <= other.travel[0].upper,
-        "small/comparison blank reaches full depth with matching fixture"
-      );
+      check(depth >= other.travel[0].lower && depth <= other.travel[0].upper,
+        "small/comparison blank reaches full depth with matching fixture");
     }
     Sys.println('FlexsplineHobberChecks: $assertions assertions passed');
   }
@@ -344,8 +346,7 @@ class FlexsplineHobberChecks {
     var force = 100 * Math.tan(spec.form.pressureAngle());
     var rows:Array<{factor:Float, thicknessChangeUm:Float, profileUm:Float}> = [];
     var inspection = new gearkit.GearInspection(spec, spec.pitchRadius());
-    var baseline = new stockkit.hobbing.errors.HobbingErrorJob(
-      spec,
+    var baseline = new stockkit.hobbing.errors.HobbingErrorJob(spec,
       hob,
       motion.axesAt,
       passes,
@@ -356,19 +357,15 @@ class FlexsplineHobberChecks {
       -6,
       6,
       0.0001,
-      inspection
-    ).run([]);
+      inspection).run([]);
     for (factor in [0.3, 1.0, 3.0]) {
-      var ring = new stockkit.hobbing.errors.RingCompliance(
-        machine.spec.rootRadius() - 0.3,
+      var ring = new stockkit.hobbing.errors.RingCompliance(machine.spec.rootRadius() - 0.3,
         0.6,
         machine.spec.faceWidth,
         210000,
         support.stiffness * factor,
-        support.basis
-      );
-      var job = new stockkit.hobbing.errors.HobbingErrorJob(
-        spec,
+        support.basis);
+      var job = new stockkit.hobbing.errors.HobbingErrorJob(spec,
         hob,
         motion.axesAt,
         passes,
@@ -379,20 +376,16 @@ class FlexsplineHobberChecks {
         -6,
         6,
         0.0001,
-        inspection
-      );
+        inspection);
       var measured = job.run(["wall"]), delta = 0.0;
-      for (i in 0...measured.thickness.length) delta = Math.max(
-        delta,
-        Math.abs(measured.thickness[i] - baseline.thickness[i]) * 1000
-      );
+      for (i in 0...measured.thickness.length) delta = Math.max(delta,
+        Math.abs(measured.thickness[i] - baseline.thickness[i]) * 1000);
       check(measured.thickness.length == spec.teeth && delta > 0, "physical wall-source cut changes thickness");
       rows.push({factor: factor, thicknessChangeUm: delta, profileUm: measured.value("Falpha")});
     }
-    check(
-      rows[0].thicknessChangeUm > rows[1].thicknessChangeUm && rows[1].thicknessChangeUm > rows[2].thicknessChangeUm,
-      "physical support sensitivity decreases thickness error"
-    );
+    check(rows[0].thicknessChangeUm > rows[1].thicknessChangeUm
+      && rows[1].thicknessChangeUm > rows[2].thicknessChangeUm,
+      "physical support sensitivity decreases thickness error");
     Sys.println("WALL_CUT_SENSITIVITY " + haxe.Json.stringify({
       rows: rows,
       forceN: force,
@@ -411,49 +404,43 @@ class FlexsplineHobberChecks {
     check(Math.abs(pose.x) + Math.abs(pose.y) < 1e-8, "rim and mandrel axes coincide");
     return new MandrelRadialSupport(machine.mandrel, machine.spec.faceWidth, pose.z, blank.parameterNumber("bore") / 2);
   }
-  static function supportSensitivity(
-    meanForceBound:Float,
-    rangeForceBound:Float,
-    peakForce:Float,
-    basis:String,
-    meanMeasured:Bool,
-    ?history:Dynamic,
-    forceValidated:Bool = true,
-    ?forceSettings:Dynamic
-  ):Void {
+  static function supportSensitivity(meanForceBound:Float,
+      rangeForceBound:Float,
+      peakForce:Float,
+      basis:String,
+      meanMeasured:Bool,
+      ?history:Dynamic,
+      forceValidated:Bool = true,
+      ?forceSettings:Dynamic):Void {
     var machine = new FlexsplineHobber(), estimate = installedSupport(machine);
     var s = machine.spec,
-      profileLimit = gearkit.Iso1328.tolerance(s, "Falpha", 6), pitchLimit = gearkit.Iso1328.tolerance(
-        s,
+      profileLimit = gearkit.Iso1328.tolerance(s, "Falpha", 6),
+      pitchLimit = gearkit.Iso1328.tolerance(s,
         "fp",
-        6
-      );
+        6);
     // Explicit physical design allocations. Numerical HB3 tolerance is unrelated.
     var profileBudget = profileLimit * 0.2, pitchBudget = pitchLimit * 0.2, thicknessTolerance = 5.0;
-    var bare = new stockkit.hobbing.errors.RingCompliance(
-      s.rootRadius() - 0.3,
+    var bare = new stockkit.hobbing.errors.RingCompliance(s.rootRadius() - 0.3,
       0.6,
       s.faceWidth,
       210000,
       0,
-      "unsupported reference ring"
-    );
+      "unsupported reference ring");
     var seated = estimate.supportsRim && estimate.contactPressure
       > peakForce / (Math.PI * (machine.mandrel.parameterNumber("outside") / 2) * s.faceWidth);
     var rows = [];
     for (factor in [0.3, 1.0, 3.0]) {
       var support = seated ? estimate.stiffness * factor : 0;
-      var ring = new stockkit.hobbing.errors.RingCompliance(
-        bare.radius,
+      var ring = new stockkit.hobbing.errors.RingCompliance(bare.radius,
         0.6,
         s.faceWidth,
         210000,
         support,
-        estimate.basis
-      );
+        estimate.basis);
       var mean = ring.deflection(meanForceBound) * 1000, variation = ring.deflection(rangeForceBound) * 1000;
       var profile = 2 * variation,
-        pitch = 2 * Math.tan(s.form.pressureAngle()) * variation, thickness = 2 * Math.tan(s.form.pressureAngle()) * mean;
+        pitch = 2 * Math.tan(s.form.pressureAngle()) * variation,
+        thickness = 2 * Math.tan(s.form.pressureAngle()) * mean;
       rows.push({
         factor: factor,
         supportNPerMm: support,
@@ -463,70 +450,59 @@ class FlexsplineHobberChecks {
         xCompensationMagnitudeUm: mean,
         peakRadialDeflectionUm: ring.deflection(peakForce) * 1000,
         radialStdDevDeflectionUm: history == null ? null : ring.deflection(history.radialStdDevN) * 1000,
-        perPassMaxStepDeflectionUm : history == null ? null : ring.deflection(history.perPassRadialMaxStepN) * 1000,
-        perPassRmsStepDeflectionUm : history == null ? null : ring.deflection(history.perPassRadialRmsStepN) * 1000,
-        varyingProfileBoundUm : profile,
-        varyingPitchBoundUm : pitch,
-        passes : thickness <= thicknessTolerance && profile <= profileBudget && pitch <= pitchBudget
+        perPassMaxStepDeflectionUm: history == null ? null : ring.deflection(history.perPassRadialMaxStepN) * 1000,
+        perPassRmsStepDeflectionUm: history == null ? null : ring.deflection(history.perPassRadialRmsStepN) * 1000,
+        varyingProfileBoundUm: profile,
+        varyingPitchBoundUm: pitch,
+        passes: thickness <= thicknessTolerance && profile <= profileBudget && pitch <= pitchBudget
       });
     }
-    var requiredTotal = Math.max(
-      meanForceBound * 1000 * 2 * Math.tan(s.form.pressureAngle()) / thicknessTolerance,
-      Math.max(
-        rangeForceBound * 2000 / profileBudget,
-        rangeForceBound * 1000 * 2 * Math.tan(s.form.pressureAngle()) / pitchBudget
-      )
-    );
+    var requiredTotal = Math.max(meanForceBound * 1000 * 2 * Math.tan(s.form.pressureAngle()) / thicknessTolerance,
+      Math.max(rangeForceBound * 2000 / profileBudget,
+      rangeForceBound * 1000 * 2 * Math.tan(s.form.pressureAngle()) / pitchBudget));
     var required = Math.max(0, requiredTotal - bare.ringStiffness);
     Sys.println("MANDREL_SENSITIVITY " + haxe.Json.stringify({
       basis: estimate.basis,
       forceBasis: basis,
       forceSettings: forceSettings,
       meanRadialForceN: meanMeasured ? meanForceBound : null,
-      meanRadialForceUpperBoundN : meanForceBound,
-      varyingRadialRangeBoundN : rangeForceBound,
-      peakRadialN : peakForce,
-      radialStatistics : history,
-      forceValidated : forceValidated,
-      forceComponents
-      : "all displacement/stiffness inputs are radial N; tangential Fc is used only for cutting load/power checks",
-      supportsToothedRim : estimate.supportsRim,
-      bandStartMm : estimate.bandStart,
-      bandEndMm : estimate.bandEnd,
-      sleeveStartMm : estimate.sleeveStart,
-      sleeveEndMm : estimate.sleeveEnd,
-      actualRadialFitGapMm : estimate.radialGap,
-      supportApplied : seated,
-      seatingScreen : seated,
-      unsupportedRingNPerMm : bare.ringStiffness,
-      estimatedNPerMm : estimate.stiffness,
-      profileAllocationUm : profileBudget,
-      pitchAllocationUm : pitchBudget,
-      toothThicknessTolerancePlusMinusUm : thicknessTolerance,
-      thicknessBasis
-      : "Assumed physical flexspline tolerance +/-5 um; mean compensable by X infeed; no ISO thickness class",
-      varyingBasis
-      : "geometry bounds on the load range about its time mean, in the 20 percent wall share of HB11 class-6 profile and single-pitch limits",
-      outsideIsoScope : gearkit.Iso1328.outsideScope(s),
-      rows : rows,
-      sufficientEffectiveSupportNPerMm : required,
-      sufficientNominalFor03RangeNPerMm : required / 0.3,
-      acceptance : !forceValidated
-      ? "provisional: force-study acceptance or measured force data pending" : rows.filter(r -> !r.passes).length
-      == 0 ? "wall allocation passed, dependent on assumed support/contact and force bounds"
-      : "open: sufficient stiffness requirement; justify design or measure stiffness",
-      scope
-      : "wall-only quasistatic mean/variation bounds; full HB11 combined-source budget and physical reference inspection remain open"
+      meanRadialForceUpperBoundN: meanForceBound,
+      varyingRadialRangeBoundN: rangeForceBound,
+      peakRadialN: peakForce,
+      radialStatistics: history,
+      forceValidated: forceValidated,
+      forceComponents: "all displacement/stiffness inputs are radial N; tangential Fc is used only for cutting load/power checks",
+      supportsToothedRim: estimate.supportsRim,
+      bandStartMm: estimate.bandStart,
+      bandEndMm: estimate.bandEnd,
+      sleeveStartMm: estimate.sleeveStart,
+      sleeveEndMm: estimate.sleeveEnd,
+      actualRadialFitGapMm: estimate.radialGap,
+      supportApplied: seated,
+      seatingScreen: seated,
+      unsupportedRingNPerMm: bare.ringStiffness,
+      estimatedNPerMm: estimate.stiffness,
+      profileAllocationUm: profileBudget,
+      pitchAllocationUm: pitchBudget,
+      toothThicknessTolerancePlusMinusUm: thicknessTolerance,
+      thicknessBasis: "Assumed physical flexspline tolerance +/-5 um; mean compensable by X infeed; no ISO thickness class",
+      varyingBasis: "geometry bounds on the load range about its time mean, in the 20 percent wall share of HB11 class-6 profile and single-pitch limits",
+      outsideIsoScope: gearkit.Iso1328.outsideScope(s),
+      rows: rows,
+      sufficientEffectiveSupportNPerMm: required,
+      sufficientNominalFor03RangeNPerMm: required / 0.3,
+      acceptance: !forceValidated
+        ? "provisional: force-study acceptance or measured force data pending" : rows.filter(r -> !r.passes).length
+        == 0 ? "wall allocation passed, dependent on assumed support/contact and force bounds"
+        : "open: sufficient stiffness requirement; justify design or measure stiffness",
+      scope: "wall-only quasistatic mean/variation bounds; full HB11 combined-source budget and physical reference inspection remain open"
     }));
     check(rows.length == 3, "three stiffness sensitivity factors reported");
-    if (seated) check(
-      rows[0].meanDeflectionUm > rows[1].meanDeflectionUm && rows[1].meanDeflectionUm > rows[2].meanDeflectionUm,
-      "support sensitivity decreases mean deflection"
-    );
-    else check(
-      rows[0].supportNPerMm == 0 && rows[2].supportNPerMm == 0,
-      "unseated or unsupported rim uses only cup wall ring stiffness"
-    );
+    if (seated) check(rows[0].meanDeflectionUm > rows[1].meanDeflectionUm
+      && rows[1].meanDeflectionUm > rows[2].meanDeflectionUm,
+      "support sensitivity decreases mean deflection");
+    else check(rows[0].supportNPerMm == 0 && rows[2].supportNPerMm == 0,
+      "unseated or unsupported rim uses only cup wall ring stiffness");
   }
   /** Recheck the measured full-stroke envelope against installed continuous ratings.
       This is a static process-load reserve check, not a loaded dynamics simulation. */
@@ -538,10 +514,8 @@ class FlexsplineHobberChecks {
       return value;
     }
     var machine = new FlexsplineHobber(), cam = FlexsplineHobberCam.job(machine), reserve = 0.8;
-    check(
-      report.scope == "complete ideal HB8 reference feed stroke, coarse ring grid",
-      "loads came from full reference stroke"
-    );
+    check(report.scope == "complete ideal HB8 reference feed stroke, coarse ring grid",
+      "loads came from full reference stroke");
     near(number("seconds"), cam.cuttingSeconds, 1e-6, "load stroke matches reference CAM duration");
     var mean:Dynamic = Reflect.field(report, "meanRadialN");
     var meanKnown = mean != null && Math.isFinite(mean) && mean >= 0;
@@ -564,13 +538,9 @@ class FlexsplineHobberChecks {
     }
     var tolerance:Dynamic = Reflect.field(report, "sweepToleranceMm");
     var validated = (tolerance != null && tolerance <= 0.00005) || Reflect.field(report,
-      "fineFullStrokeValidated") == true || (Reflect.field(
-        report,
-        "referenceForceAccepted"
-      ) == true && Reflect.field(
-        report,
-        "forceToleranceValidated"
-      ) == true);
+      "fineFullStrokeValidated") == true || (Reflect.field(report,
+      "referenceForceAccepted") == true && Reflect.field(report,
+      "forceToleranceValidated") == true);
     var settings = {
       threads: Reflect.field(report, "threads"),
       sweepToleranceMm: tolerance,
@@ -584,19 +554,18 @@ class FlexsplineHobberChecks {
       peakTangentialN: number("forceN"),
       peakRadialN: number("radialN"),
       meanRadialN: meanKnown ? mean : null,
-      meanForThicknessRadialN : meanKnown ? thicknessMean : null,
-      meanForThicknessBasis : thicknessMeanBasis,
-      radialVariation : history,
-      variationBasis : history == null ? "legacy run has no per-pass record: retain conservative 0..peak radial range"
-      : "measured radial window statistics and successive per-gash steps",
-      sweepToleranceMm : tolerance,
-      threads : Reflect.field(report, "threads"),
-      fineFullStrokeValidated : Reflect.field(report, "fineFullStrokeValidated") == true,
-      forceStudyValidated : validated,
-      acceptanceBasis : Reflect.field(report, "acceptanceBasis")
+      meanForThicknessRadialN: meanKnown ? thicknessMean : null,
+      meanForThicknessBasis: thicknessMeanBasis,
+      radialVariation: history,
+      variationBasis: history == null ? "legacy run has no per-pass record: retain conservative 0..peak radial range"
+        : "measured radial window statistics and successive per-gash steps",
+      sweepToleranceMm: tolerance,
+      threads: Reflect.field(report, "threads"),
+      fineFullStrokeValidated: Reflect.field(report, "fineFullStrokeValidated") == true,
+      forceStudyValidated: validated,
+      acceptanceBasis: Reflect.field(report, "acceptanceBasis")
     }));
-    supportSensitivity(
-      meanKnown ? thicknessMean : number("radialN"),
+    supportSensitivity(meanKnown ? thicknessMean : number("radialN"),
       range,
       number("radialN"),
       meanKnown ? thicknessMeanBasis
@@ -604,20 +573,15 @@ class FlexsplineHobberChecks {
       meanKnown,
       history,
       validated,
-      settings
-    );
+      settings);
     var b = machine.spindle.motor.rating, c = machine.tableSpec;
     var bTorque = machine.spindle.jointTorque(b.ratedTorque) * reserve, bPower = b.ratedTorque * b.ratedSpeed * reserve;
     var cTorque = c.continuousTorque
       * reserve - c.number("sealDrag") - c.number("sealDragRipple") - c.number("coggingTorque");
-    check(
-      cam.rpm * 2 * Math.PI / 60 <= machine.spindle.maxSpeed() && cam.tableRpm * 2 * Math.PI / 60 <= c.maxSpeed,
-      "reference process speeds within installed limits"
-    );
-    check(
-      number("torqueNm") <= bTorque && number("powerW") <= bPower,
-      "measured reference spindle loads retain 20 percent reserve"
-    );
+    check(cam.rpm * 2 * Math.PI / 60 <= machine.spindle.maxSpeed() && cam.tableRpm * 2 * Math.PI / 60 <= c.maxSpeed,
+      "reference process speeds within installed limits");
+    check(number("torqueNm") <= bTorque && number("powerW") <= bPower,
+      "measured reference spindle loads retain 20 percent reserve");
     check(number("tableTorqueBoundNm") <= cTorque, "measured reference table torque bound retains 20 percent reserve");
     var members = machine.components();
     var motor:machinekit.motion.ServoMotor = cast members.filter(m -> m.id == "Xmotor")[0].component;
@@ -710,15 +674,13 @@ class FlexsplineHobberChecks {
       return;
     }
     if (Sys.args().length == 1 && Sys.args()[0] == "support-sensitivity") {
-      supportSensitivity(
-        100 * Math.tan(20 * Math.PI / 180),
+      supportSensitivity(100 * Math.tan(20 * Math.PI / 180),
         100 * Math.tan(20 * Math.PI / 180),
         100 * Math.tan(20 * Math.PI / 180),
         "provisional assumed Fc=100 N design load; not a safe bound on the running cut; radial components conditional on this assumption",
         false,
         null,
-        false
-      );
+        false);
       return;
     }
     if (Sys.args().length == 2 && Sys.args()[0] == "reference-loads") {
@@ -731,19 +693,15 @@ class FlexsplineHobberChecks {
       if (cutting) {
         var moving = data.machineMotion;
         if (moving == null || moving.hobbing == null) throw "cutting job missing from artifact";
-        check(
-          moving.hobbing.teeth == 40 && moving.hobbing.gashes == 4,
-          "coarse cutting job round-trips typed wire metadata"
-        );
+        check(moving.hobbing.teeth == 40 && moving.hobbing.gashes == 4,
+          "coarse cutting job round-trips typed wire metadata");
       }
       var definition = data.assemblyDefinition;
       if (definition == null) throw "preview missing definition";
       var actuators = definition.actuators;
       if (actuators == null) throw "missing preview drives";
-      check(
-        actuators.length == 7 && data.parts.length > 30,
-        "project preview exports complete mechanical scene and drives"
-      );
+      check(actuators.length == 7 && data.parts.length > 30,
+        "project preview exports complete mechanical scene and drives");
       Sys.println('FlexsplineHobber scene: $assertions assertions passed, ${data.parts.length} definitions');
     } else run();
   }

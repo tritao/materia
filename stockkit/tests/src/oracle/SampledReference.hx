@@ -57,35 +57,31 @@ class SampledReference {
     Bounds on the set of positions that `geometry` sweeps `profile` through
     along the `axis` ray at (u, v); see `ReferenceAxis` for the naming.
   **/
-  public static function sweepAlong(
-    axis:ReferenceAxis,
-    profile:CutterProfile,
-    geometry:PathGeometry,
-    u:Float,
-    v:Float,
-    samples:Int
-  ):SpanBounds return switch axis {
-    case Z:
-      sweep(profile, geometry, u, v, samples);
-    case X:
-      sweepHorizontal(profile, geometry, true, u, v, samples);
-    case Y:
-      sweepHorizontal(profile, geometry, false, u, v, samples);
-  };
+  public static function sweepAlong(axis:ReferenceAxis,
+      profile:CutterProfile,
+      geometry:PathGeometry,
+      u:Float,
+      v:Float,
+      samples:Int):SpanBounds return switch axis {
+        case Z:
+          sweep(profile, geometry, u, v, samples);
+        case X:
+          sweepHorizontal(profile, geometry, true, u, v, samples);
+        case Y:
+          sweepHorizontal(profile, geometry, false, u, v, samples);
+      };
 
   /**
     Horizontal rays: along +X at (y, z) when `alongX`, else along +Y at
     (x, z). At height h above the tip each pose is a disc of radius R(h),
     and grown by `rho` a disc of radius G(h), about the pose's axis.
   **/
-  static function sweepHorizontal(
-    profile:CutterProfile,
-    geometry:PathGeometry,
-    alongX:Bool,
-    u:Float,
-    v:Float,
-    samples:Int
-  ):SpanBounds {
+  static function sweepHorizontal(profile:CutterProfile,
+      geometry:PathGeometry,
+      alongX:Bool,
+      u:Float,
+      v:Float,
+      samples:Int):SpanBounds {
     if (samples < 1) throw "sampled reference needs at least one sample step";
     var path = new SampledPath(geometry);
     var section = new Section(profile);
@@ -141,24 +137,20 @@ class SampledReference {
     remains.
   **/
   public static function remaining(initial:Array<Span>,
-    moves:Array<ReferenceMove>, x:Float, y:Float, samples:Int):SpanBounds return remainingAlong(
-      Z,
-      initial,
-      moves,
-      x,
-      y,
-      samples
-    );
+      moves:Array<ReferenceMove>, x:Float, y:Float, samples:Int):SpanBounds return remainingAlong(Z,
+    initial,
+    moves,
+    x,
+    y,
+    samples);
 
   /** `remaining` along the `axis` ray at (u, v); see `ReferenceAxis` for the naming. */
-  public static function remainingAlong(
-    axis:ReferenceAxis,
-    initial:Array<Span>,
-    moves:Array<ReferenceMove>,
-    u:Float,
-    v:Float,
-    samples:Int
-  ):SpanBounds {
+  public static function remainingAlong(axis:ReferenceAxis,
+      initial:Array<Span>,
+      moves:Array<ReferenceMove>,
+      u:Float,
+      v:Float,
+      samples:Int):SpanBounds {
     var inner = merge(initial), outer = merge(initial);
     for (move in moves) {
       var swept = sweepAlong(axis, move.profile, move.geometry, u, v, samples);
@@ -169,12 +161,11 @@ class SampledReference {
   }
 
   /** Reference moves cutting with each move's whole tool profile. */
-  public static function fromCutMoves(moves:Array<CutMove
-    >):Array<ReferenceMove> return [for (move in moves) switch move.motion {
-    case Path(geometry):
-      {profile: move.tool.profile(), geometry: geometry};
-  }
-  ];
+  public static function fromCutMoves(moves:Array<CutMove>):Array<ReferenceMove> return [for (move in moves)
+    switch move.motion {
+      case Path(geometry):
+        {profile: move.tool.profile(), geometry: geometry};
+    }];
 
   /**
     True when `inner` ⊆ `candidate` ⊆ `outer`, allowing `slack` metres of
@@ -182,13 +173,9 @@ class SampledReference {
     next one grown by `slack`.
   **/
   public static function contains(inner:Array<Span>,
-    candidate:Array<Span>, outer:Array<Span>, slack:Float):Bool return subset(
-      erode(inner, slack),
-      dilate(candidate, slack)
-    ) && subset(
-      erode(candidate, slack),
-      dilate(outer, slack)
-    );
+      candidate:Array<Span>, outer:Array<Span>, slack:Float):Bool return subset(erode(inner, slack),
+    dilate(candidate, slack)) && subset(erode(candidate, slack),
+    dilate(outer, slack));
 
   /** Total length of a set of spans. */
   public static function measure(spans:Array<Span>):Float {
@@ -200,9 +187,8 @@ class SampledReference {
   /** Sorted, disjoint union; touching spans join. */
   public static function merge(spans:Array<Span>):Array<Span> {
     var sorted = [for (span in spans) if (span.hi >= span.lo) {
-      lo:span.lo, hi:span.hi
-    }
-    ];
+      lo: span.lo, hi: span.hi
+    }];
     sorted.sort((a, b) -> a.lo < b.lo ? -1 : a.lo > b.lo ? 1 : 0);
     var merged:Array<Span> = [];
     for (span in sorted) {
@@ -235,15 +221,13 @@ class SampledReference {
   }
 
   static function dilate(spans:Array<Span>, by:Float):Array<Span> return merge([for (span in spans) {
-    lo:span.lo - by, hi:span.hi + by
-  }
-  ]);
+    lo: span.lo - by, hi: span.hi + by
+  }]);
 
   static function erode(spans:Array<Span>,
-    by:Float):Array<Span> return [for (span in merge(spans)) if (span.hi - span.lo > 2 * by) {
-    lo:span.lo + by, hi:span.hi - by
-  }
-  ];
+      by:Float):Array<Span> return [for (span in merge(spans)) if (span.hi - span.lo > 2 * by) {
+        lo: span.lo + by, hi: span.hi - by
+      }];
 
   /** Every span of `a` lies inside one span of `b` (both merged). */
   static function subset(a:Array<Span>, b:Array<Span>):Bool {
@@ -400,10 +384,8 @@ private class Section {
         var arc = ArcGeometry.of(cr, cz, r0, z0, r1, z1);
         // Points cz + R sin(a) = h, on either side of the centre.
         var a = Math.asin(Math.max(-1.0, Math.min(1.0, (h - cz) / arc.radius)));
-        for (angle in [a, Math.PI - a]) if (arc.covers(angle)) widest = Math.max(
-          widest,
-          cr + arc.radius * Math.cos(angle)
-        );
+        for (angle in [a, Math.PI - a]) if (arc.covers(angle)) widest = Math.max(widest,
+          cr + arc.radius * Math.cos(angle));
     }
     return widest;
   }
@@ -455,7 +437,7 @@ private class Section {
     angle in range.
   **/
   static function grownArc(arc:ArcGeometry,
-    cr:Float, r0:Float, z0:Float, r1:Float, z1:Float, h:Float, rho:Float):Float {
+      cr:Float, r0:Float, z0:Float, r1:Float, z1:Float, h:Float, rho:Float):Float {
     var widest = -1.0;
     if (Math.abs(z0 - h) <= rho) widest = Math.max(widest, r0 + lift(rho, z0 - h));
     if (Math.abs(z1 - h) <= rho) widest = Math.max(widest, r1 + lift(rho, z1 - h));
@@ -488,17 +470,15 @@ private class Section {
   }
 
   /** The rho-neighbourhood of a minor arc, on the line r = d. */
-  static function annularSector(
-    cr:Float,
-    cz:Float,
-    r0:Float,
-    z0:Float,
-    r1:Float,
-    z1:Float,
-    d:Float,
-    rho:Float,
-    spans:Array<Span>
-  ):Void {
+  static function annularSector(cr:Float,
+      cz:Float,
+      r0:Float,
+      z0:Float,
+      r1:Float,
+      z1:Float,
+      d:Float,
+      rho:Float,
+      spans:Array<Span>):Void {
     disk(r0, z0, rho, d, spans);
     disk(r1, z1, rho, d, spans);
     var radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
@@ -543,8 +523,7 @@ private class Clip {
   public var lo = Math.NEGATIVE_INFINITY;
   public var hi = Math.POSITIVE_INFINITY;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function within(offset:Float, slope:Float, min:Float, max:Float):Void {
     if (slope == 0) {

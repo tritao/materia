@@ -22,7 +22,7 @@ class HumanAttachment {
   public final model:SkinnedModel;
 
   public function new(bone:HumanBone,
-    node:NodeId, offset:Array<Float>, instance:AnimationInstance, model:SkinnedModel) {
+      node:NodeId, offset:Array<Float>, instance:AnimationInstance, model:SkinnedModel) {
     this.bone = bone;
     this.node = node;
     this.offset = offset;
@@ -129,8 +129,7 @@ class HumanCharacter {
     var bones = limbBones(limb);
     var arm = limb == ArmL || limb == ArmR;
     // A foot reached to a spot keeps the orientation it was animated with, instead of tilting with the leg.
-    instance.setIk(
-      limb,
+    instance.setIk(limb,
       rig.joint(bones[0]),
       rig.joint(bones[1]),
       rig.joint(bones[2]),
@@ -138,8 +137,7 @@ class HumanCharacter {
       pole != null ? pole : arm ? [0.0, 0.0, 0.0] : [1.0, 0.0, 0.0],
       weight,
       1.0,
-      arm ? 0.0 : 1.0
-    );
+      arm ? 0.0 : 1.0);
   }
 
   /**
@@ -199,7 +197,8 @@ class HumanCharacter {
   public function legsAreChains():Bool {
     for (side in 0...2) {
       var thigh = rig.joint(side == 0 ? ThighL : ThighR),
-        shin = rig.joint(side == 0 ? ShinL : ShinR), foot = rig.joint(side == 0 ? FootL : FootR);
+        shin = rig.joint(side == 0 ? ShinL : ShinR),
+        foot = rig.joint(side == 0 ? FootL : FootR);
       if (thigh < 0 || shin < 0 || foot < 0) return false;
       if (asset.jointParents[foot] != shin || asset.jointParents[shin] != thigh) return false;
     }

@@ -18,29 +18,25 @@ class PanelFacePlate {
   public static inline var COUNTERBORE_DEPTH:Float = 1.8;
 
   public static function part(face:PanelLayout,
-    ?fasteners:Array<{x:Float, y:Float}>, ?extraBosses:Array<PanelBoss>):Part {
+      ?fasteners:Array<{x:Float, y:Float}>, ?extraBosses:Array<PanelBoss>):Part {
     var plate = RoundedRectangle.box(face.width, face.height, CORNER_RADIUS, 0.0, face.thickness);
     var tools:Array<Part> = [];
     try {
       for (c in face.controls) {
         tools.push(FootprintGeometry.solid(c.cutout(), c.x, c.y, -1.0, face.thickness + 1.0));
-        for (hole in c.holes()) tools.push(FootprintGeometry.solid(
-          Circle(hole.diameter),
+        for (hole in c.holes()) tools.push(FootprintGeometry.solid(Circle(hole.diameter),
           c.x + hole.x,
           c.y + hole.y,
           -1.0,
-          face.thickness + 1.0
-        ));
+          face.thickness + 1.0));
       }
       if (fasteners != null) for (screw in fasteners) {
         tools.push(FootprintGeometry.solid(Circle(SCREW_HOLE), screw.x, screw.y, -1.0, face.thickness + 1.0));
-        tools.push(Part.cylinderSpan(
-          COUNTERBORE / 2,
+        tools.push(Part.cylinderSpan(COUNTERBORE / 2,
           face.thickness - COUNTERBORE_DEPTH,
           face.thickness + 1.0,
           screw.x,
-          screw.y
-        ));
+          screw.y));
       }
       // Bosses stand on the plate's back (z below 0) and are fused to it before the holes are cut.
       var raised = plate;

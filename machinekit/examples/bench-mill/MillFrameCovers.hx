@@ -25,21 +25,21 @@ class MillFrameCovers {
     z0: z0,
     z1: z1
   };
-  static function face(
-    x:Float,
-    y:Float,
-    z:Float,
-    nx:Float,
-    ny:Float,
-    nz:Float,
-    ax:Float = 1,
-    ay:Float = 0,
-    az:Float = 0
-  ):AssemblyFrame return BoltedFace.frameOf(
-    {x: x, y: y, z: z},
+  static function face(x:Float,
+      y:Float,
+      z:Float,
+      nx:Float,
+      ny:Float,
+      nz:Float,
+      ax:Float = 1,
+      ay:Float = 0,
+      az:Float = 0):AssemblyFrame return BoltedFace.frameOf({
+        x: x,
+        y: y,
+        z: z
+      },
     {x: nx, y: ny, z: nz},
-    {x: ax, y: ay, z: az}
-  );
+    {x: ax, y: ay, z: az});
 
   /** Fresh parts: assembling a concept never drills a caller's reusable stage. */
   public static function stage(xy:MillXYStage):MachineAssembly {
@@ -48,43 +48,34 @@ class MillFrameCovers {
     for (side in [-1, 1]) {
       var id = side < 0 ? "coverXLeft" : "coverXRight", wallId = id + "Wall";
       var xShape = WayCoverPlan.boxCover(80, 116, 97, true);
-      var plan = new WayCoverPlan(
-        WayCoverCatalog.get(BenchMill.COVER_ROW),
+      var plan = new WayCoverPlan(WayCoverCatalog.get(BenchMill.COVER_ROW),
         183,
         67,
         2 * l.xHalfTravel,
         WALL_X - 200 - l.xHalfTravel,
-        xShape
-      );
+        xShape);
       var tabs:MountAttachment = {
         stock: [for (s in [-1, 1]) stock(s < 0 ? -88 : 74, s < 0 ? -74 : 88, -16, 0, -20, 0)],
-        bolted : [for (s in [-1, 1]) BoltedFace.clamped(
-          'mount$s',
+        bolted: [for (s in [-1, 1]) BoltedFace.clamped('mount$s',
           face(s * 74, -8, -10, s, 0, 0, 0, 0, 1),
-          [{x : 0, y : 0}],
+          [{x: 0, y: 0}],
           5.5,
           14,
           "M5",
           null,
-          false
-        )],
-        pinned : []
+          false)],
+        pinned: []
       };
-      for (ySide in [-1, 1]) placer.attach(
-        '$id-beam$ySide',
+      for (ySide in [-1, 1]) placer.attach('$id-beam$ySide',
         new MillCoverOutrigger(side, ySide),
         F.translation(side * 225, l.centreY + ySide * 62, l.saddleBottom),
-        "saddle"
-      );
-      placer.attach(
-        wallId,
+        "saddle");
+      placer.attach(wallId,
         new WayCoverMount('MILL-FRAME-X-WALL$side',
         plan.fullPlateHalf() + 4, plan.plateHigh() + 4, 14, [], [], 0, tabs),
         AxisBuilder.orient(side * WALL_X, l.centreY, l.xRailPlane, [0, 0, 1], [-side, 0, 0]),
-        "saddle"
-      );
-      var cover = WayCover.installOn(
-        result,
+        "saddle");
+      var cover = WayCover.installOn(result,
         placer,
         {
           id: id,
@@ -99,8 +90,7 @@ class MillFrameCovers {
           height: 67,
           space: plan.space,
           shape: xShape
-        }
-      );
+        });
       if (side < 0) {
         result.addServicePrerequisites("xScrewWithdrawal", cover.members().concat([wallId]));
         result.addServicePrerequisites("xMotorWithdrawal", cover.members().concat([wallId]));
@@ -147,4 +137,3 @@ private class MillFrameCoverPlacer implements machinekit.cover.WayCover.CoverMem
     mill.addMemberConnector(id, "attach-" + id, F.compose(F.inverse(p), at));
   }
 }
-

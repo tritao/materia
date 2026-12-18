@@ -65,16 +65,14 @@ class SheetRouterAtcSimulation {
   var geometryStepMm:Float = 50;
   final pocketCoordinates:Map<Int, Array<Float>> = new Map();
 
-  public function new(
-    atc:SheetRouterAtc,
-    sampler:String,
-    useNative:Bool = true,
-    injected:String = "",
-    startS:Float = 0,
-    ?assembly:SheetRouterAtcAssembly,
-    ?state:AssemblyState,
-    ?clearance:GantryClearanceChecks
-  ) {
+  public function new(atc:SheetRouterAtc,
+      sampler:String,
+      useNative:Bool = true,
+      injected:String = "",
+      startS:Float = 0,
+      ?assembly:SheetRouterAtcAssembly,
+      ?state:AssemblyState,
+      ?clearance:GantryClearanceChecks) {
     this.atc = atc;
     this.sampler = sampler;
     this.useNative = useNative;
@@ -118,23 +116,23 @@ class SheetRouterAtcSimulation {
     if (injected == "setter_no_trigger") triggered = false;
     return {
       sampledAtS: injected == "stale_observation" ? now - 0.2 : now,
-      vfdZeroSpeed : stopped && injected != "vfd_at_speed",
-      spindleStopped : stopped && injected != "independent_running",
-      airPressurePa : injected == "air_low" || (injected == "release_pressure_loss" && releaseState) ? 500000 : 600000,
-      clamped : clamped,
-      released : atc.release && now - releaseChanged >= 0.15,
-      toolPresent : present,
-      coverOpen : cover <= 1e-8,
-      coverClosed : cover >= atc.machine.rack.n("coverStroke") - 1e-8,
-      shoeRaised : shoe <= 1e-8,
-      pocketOccupied : occupied,
-      axesAtTarget : instantDone,
-      motionSerial : injected == "wrong_motion_ack" ? motionSerial - 1 : motionSerial,
-      axisLeaseHeld : injected != "axis_lease_missing" && !(injected == "axis_lease_lost" && releaseState),
-      setterTriggered : triggered,
-      setterMotionSerial : injected == "stale_setter_edge" ? latchedSerial - 1 : latchedSerial,
-      setterEdgeAtS : latchedAt,
-      setterGaugeZMm : latchedGaugeZ
+      vfdZeroSpeed: stopped && injected != "vfd_at_speed",
+      spindleStopped: stopped && injected != "independent_running",
+      airPressurePa: injected == "air_low" || (injected == "release_pressure_loss" && releaseState) ? 500000 : 600000,
+      clamped: clamped,
+      released: atc.release && now - releaseChanged >= 0.15,
+      toolPresent: present,
+      coverOpen: cover <= 1e-8,
+      coverClosed: cover >= atc.machine.rack.n("coverStroke") - 1e-8,
+      shoeRaised: shoe <= 1e-8,
+      pocketOccupied: occupied,
+      axesAtTarget: instantDone,
+      motionSerial: injected == "wrong_motion_ack" ? motionSerial - 1 : motionSerial,
+      axisLeaseHeld: injected != "axis_lease_missing" && !(injected == "axis_lease_lost" && releaseState),
+      setterTriggered: triggered,
+      setterMotionSerial: injected == "stale_setter_edge" ? latchedSerial - 1 : latchedSerial,
+      setterEdgeAtS: latchedAt,
+      setterGaugeZMm: latchedGaugeZ
     };
   }
   public function feedback():RouterAtcSignals return signals();
@@ -264,10 +262,8 @@ class SheetRouterAtcSimulation {
       move(dt);
       var observation = signals();
       atc.tick(now, observation);
-      if (oldLoaded != atc.loaded) for (t in atc.tools) maximumTransferJumpMm = Math.max(
-        maximumTransferJumpMm,
-        distance(root(t.number, oldLoaded), root(t.number, atc.loaded))
-      );
+      if (oldLoaded != atc.loaded) for (t in atc.tools) maximumTransferJumpMm = Math.max(maximumTransferJumpMm,
+        distance(root(t.number, oldLoaded), root(t.number, atc.loaded)));
       if (maximumTransferJumpMm > 1e-5) throw "Tool body jumped during ownership transfer";
       if (atc.release && (!observation.vfdZeroSpeed || !observation.spindleStopped
         || observation.airPressurePa < 600000)) throw 'Unsafe drawbar release output: $injected';

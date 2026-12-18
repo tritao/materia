@@ -45,14 +45,12 @@ class Costmap2 {
   var touchedCells:Array<Int> = [];
   var touchedFlags:Array<Bool>;
 
-  public function new(
-    grid:OccupancyGrid2,
-    footprintRadiusMeters:Float,
-    ?unknownIsBlocked:Bool = true,
-    ?inflationCostDistanceMeters:Float = 0.5,
-    ?inflationCostWeight:Float = 2.0,
-    ?obstacleMemorySeconds:Float = 0.0
-  ) {
+  public function new(grid:OccupancyGrid2,
+      footprintRadiusMeters:Float,
+      ?unknownIsBlocked:Bool = true,
+      ?inflationCostDistanceMeters:Float = 0.5,
+      ?inflationCostWeight:Float = 2.0,
+      ?obstacleMemorySeconds:Float = 0.0) {
     if (grid == null || !Math.isFinite(footprintRadiusMeters)
       || footprintRadiusMeters < 0.0 || !Math.isFinite(inflationCostDistanceMeters) || inflationCostDistanceMeters < 0.0
       || !Math.isFinite(inflationCostWeight) || inflationCostWeight < 0.0 || !Math.isFinite(obstacleMemorySeconds)
@@ -70,8 +68,8 @@ class Costmap2 {
   public function refresh():Void {
     for (obstacle in dynamicObstacles) {
       if (obstacle == null) throw "Costmap2 obstacles cannot contain null";
-      if (obstacle.detection.frameId != grid
-        .frameId) throw 'Dynamic obstacle ${obstacle.detection.id} is in frame ${obstacle.detection.frameId}; expected ${grid.frameId}';
+      if (obstacle.detection.frameId != grid.frameId)
+        throw 'Dynamic obstacle ${obstacle.detection.id} is in frame ${obstacle.detection.frameId}; expected ${grid.frameId}';
     }
     var count = grid.width * grid.height;
     blockedValues = [for (_ in 0...count) false];
@@ -81,14 +79,12 @@ class Costmap2 {
     for (y in 0...grid.height) for (x in 0...grid.width) {
       var value = grid.cell(x, y);
       if (value == OccupancyCell.Occupied || (unknownIsBlocked && value == OccupancyCell.Unknown)) {
-        rasterizeObstacle(
-          (x + 0.5) * grid.resolutionMeters,
+        rasterizeObstacle((x + 0.5) * grid.resolutionMeters,
           (y + 0.5) * grid.resolutionMeters,
           (x + 0.5) * grid.resolutionMeters,
           (y + 0.5) * grid.resolutionMeters,
           halfCellDiagonal,
-          false
-        );
+          false);
       }
     }
     staticBlocked = blockedValues;
@@ -127,8 +123,8 @@ class Costmap2 {
     if (obstacles == null) throw "Costmap2 obstacles cannot be null";
     for (obstacle in obstacles) {
       if (obstacle == null) throw "Costmap2 obstacles cannot contain null";
-      if (obstacle.detection.frameId != grid
-        .frameId) throw 'Dynamic obstacle ${obstacle.detection.id} is in frame ${obstacle.detection.frameId}; expected ${grid.frameId}';
+      if (obstacle.detection.frameId != grid.frameId)
+        throw 'Dynamic obstacle ${obstacle.detection.id} is in frame ${obstacle.detection.frameId}; expected ${grid.frameId}';
     }
     if (sameObstacles(obstacles)) return;
     dynamicObstacles = obstacles.copy();
@@ -214,7 +210,7 @@ class Costmap2 {
 
   /** Blocks the cells within an obstacle capsule (the segment a to b, grown by `obstacleRadiusMeters`) and its robot-sized margin. */
   function rasterizeObstacle(ax:Float,
-    ay:Float, bx:Float, by:Float, obstacleRadiusMeters:Float, dynamicLayer:Bool):Void {
+      ay:Float, bx:Float, by:Float, obstacleRadiusMeters:Float, dynamicLayer:Bool):Void {
     var resolution = grid.resolutionMeters;
     var cellRadius = resolution * Math.sqrt(2.0) * 0.5;
     var lethalRadius = obstacleRadiusMeters + footprintRadiusMeters;
@@ -233,10 +229,8 @@ class Costmap2 {
     for (y in minY...maxY + 1) for (x in minX...maxX + 1) {
       var centerX = (x + 0.5) * resolution;
       var centerY = (y + 0.5) * resolution;
-      var t = lengthSquared <= 1e-18 ? 0.0 : Math.max(
-        0.0,
-        Math.min(1.0, ((centerX - ax) * sx + (centerY - ay) * sy) / lengthSquared)
-      );
+      var t = lengthSquared <= 1e-18 ? 0.0 : Math.max(0.0,
+        Math.min(1.0, ((centerX - ax) * sx + (centerY - ay) * sy) / lengthSquared));
       var dx = centerX - (ax + t * sx);
       var dy = centerY - (ay + t * sy);
       var distance = Math.sqrt(dx * dx + dy * dy);

@@ -20,10 +20,8 @@ class MountHostThreads {
     var engagement = minimumEngagement(material);
     if (thickness < (material == "steel" ? 30 : 40)) throw "Blind mount thread requires thick host stock";
     var depth = material == "steel" ? 24.0 : 31.0;
-    var h = InsertHoles.records(InsertHoles.tappedThrough(
-      InsertHoles.metricThread(FastenerThreads.coarse(8).mating()),
-      depth
-    ))[0];
+    var h = InsertHoles.records(InsertHoles.tappedThrough(InsertHoles.metricThread(FastenerThreads.coarse(8).mating()),
+      depth))[0];
     h.id = id;
     h.frame = frame;
     h.extent = Blind;
@@ -31,11 +29,11 @@ class MountHostThreads {
     h.threadDepth = depth - 2 * 1.25;
     h.limits = {
       policyId: material == "steel" ? "host-s235-m8-root-v1" : "host-6061-m8-root-v1",
-      threaded : {minEngagement : engagement, minTipGap : 1.25},
-      minBack : 6,
-      minWall : 8,
-      minClearance : 4,
-      overrides : []
+      threaded: {minEngagement: engagement, minTipGap: 1.25},
+      minBack: 6,
+      minWall: 8,
+      minClearance: 4,
+      overrides: []
     };
     return h;
   }

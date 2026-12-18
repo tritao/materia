@@ -55,10 +55,8 @@ class BrakedReferencePreview {
       var module:Dynamic = null;
       var members = [for (o in definition.occurrences) if (o.definition == part.id) o.id];
       if (members.length == 0) throw "Unplaced reference part";
-      for (row in occurrences) if (row.statorSolid != null && StringTools.startsWith(
-        members[0],
-        Std.string(row.id) + "-"
-      )) module = row;
+      for (row in occurrences) if (row.statorSolid != null && StringTools.startsWith(members[0],
+        Std.string(row.id) + "-")) module = row;
       if (module != null) {
         part.physicalMassKg = 0;
         part.physicalMassDeclared = true;
@@ -111,12 +109,22 @@ class BrakedReferencePreview {
       // The native runtime owns servo holding and its brake release interlock.
       joint.passive = false;
       var inertia:Float = catalog.motorRotorInertiaGmm2 * 1e-9 * Math.pow(baseline.nominalRatioForDiagnostics + 1, 2);
-      definition.actuators.push({id: joint.id + "-module",
-        joint: joint.id, drive: "servo", maxEffort: rating.ratedNm, maxRate: Math.PI, rotorInertia: inertia,
-      // Existing simulator defaults, not measured vendor gains.
-      servoStiffness:rating.repeatedStartStopPeakNm / 0.01, servoDamping:rating.repeatedStartStopPeakNm,
-        ratedTorque:rating.ratedNm, peakTorque:rating.repeatedStartStopPeakNm, ratedSpeed:Math.PI, maxSpeed:Math.PI,
-        assumed:["Offline preview only; nominal ratio 100 and simulator servo gains; not hardware tuning"], brake: {
+      definition.actuators.push({
+        id: joint.id + "-module",
+        joint: joint.id,
+        drive: "servo",
+        maxEffort: rating.ratedNm,
+        maxRate: Math.PI,
+        rotorInertia: inertia,
+        // Existing simulator defaults, not measured vendor gains.
+        servoStiffness: rating.repeatedStartStopPeakNm / 0.01,
+        servoDamping: rating.repeatedStartStopPeakNm,
+        ratedTorque: rating.ratedNm,
+        peakTorque: rating.repeatedStartStopPeakNm,
+        ratedSpeed: Math.PI,
+        maxSpeed: Math.PI,
+        assumed: ["Offline preview only; nominal ratio 100 and simulator servo gains; not hardware tuning"],
+        brake: {
           id: joint.id + "-brake",
           releaseChannel: joint.id + "-release",
           releasedSensor: joint.id + "-released",
@@ -125,7 +133,8 @@ class BrakedReferencePreview {
           applicationDelay: 0.0,
           releaseTimeoutMs: 1000,
           feedbackMaxAgeMs: 100
-        }});
+        }
+      });
       definition.sensors.push({id: joint.id + "-released", kind: "brake_released", joint: joint.id});
     }
     // Dedicated offline cabinet; native brake interlock, no hardware connection.
@@ -139,11 +148,9 @@ class BrakedReferencePreview {
     scene.project = {dynamicParts: [], motions: []};
     // Round-trip before reporting to exercise the same artifact validation as the app.
     var bytes = SceneArtifact.encode(scene), decoded = SceneArtifact.decode(bytes);
-    var converted = AssemblySimulationBridge.toRobotModel(
-      decoded.assemblyDefinition,
+    var converted = AssemblySimulationBridge.toRobotModel(decoded.assemblyDefinition,
       AssemblyPhysicalPartView.fromSceneArtifact(decoded),
-      decoded.assemblyState
-    );
+      decoded.assemblyState);
     var mass = 0.0;
     for (link in converted.model.links) mass += link.mass;
     if (Math.abs(mass - 24.827373568836893) > 1e-8) throw "Whole-module mass mismatch: " + mass;
@@ -163,10 +170,8 @@ class BrakedReferencePreview {
         localInertia: part.physicalInertiaKgM2
       });
     }
-    sys.io.File.saveContent(
-      root + "/arm-design/zeroerr-braked-inertials.json",
-      haxe.Json.stringify({totalMassKg: mass, bodies: bodies}, null, "  ")
-    );
+    sys.io.File.saveContent(root + "/arm-design/zeroerr-braked-inertials.json",
+      haxe.Json.stringify({totalMassKg: mass, bodies: bodies}, null, "  "));
     Sys.println("Stationary original preview: "
       + out + "; total mass=" + mass + " kg; brakes=" + converted.model.brakes.length);
   }

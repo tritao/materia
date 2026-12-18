@@ -45,7 +45,8 @@ class SupplierLibraries {
   };
 
   /** Let recorded documents find their pinned assets (`cadkit.parametric.PinnedAssets`) in these libraries. */
-  public static function installResolver():Void cadkit.parametric.PinnedAssets.setResolver((name, sha256) -> asset(root(name), sha256));
+  public static function installResolver():Void cadkit.parametric.PinnedAssets.setResolver((name,
+    sha256) -> asset(root(name), sha256));
 
   static function configured(variable:String, relative:String):String {
     var value = Sys.getEnv(variable);

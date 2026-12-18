@@ -20,10 +20,9 @@ class GripperIntegrityTests {
     for (size in [25, 32, 40]) checkTool(new ArmGripperTool(size), 'single-$size');
     checkTool(new DualArmGripperTool(), "dual-default");
     checkTool(TendingReach.tendingTool(), "machine-tending");
-    checkTool(
-      new DualArmGripperTool(32, 50, 60, 16, false, 20, 6, null, new ParallelGripperSpec(25, 90, 45, 12, false, 15, 6)),
-      "dual-mixed"
-    );
+    checkTool(new DualArmGripperTool(32, 50, 60, 16, false, 20, 6, null,
+      new ParallelGripperSpec(25, 90, 45, 12, false, 15, 6)),
+      "dual-mixed");
     var jaw = new ParallelGripperJaw(new ParallelGripperSpec(25, 90, 45, 12), -1);
     var recipe = jaw.componentType();
     if (recipe == null) throw "Gripper carriage has no saved recipe";
@@ -51,13 +50,14 @@ class GripperIntegrityTests {
       var minX = Math.POSITIVE_INFINITY, minY = minX;
       var maxX = Math.NEGATIVE_INFINITY, maxY = maxX;
       var poses = effector.solvedPoses();
-      PosedParts.scope(posed -> {for (entry in effector.components()) {
-        var box = posed.box(entry.component, poses.get(entry.id));
-        minX = Math.min(minX, box.minX);
-        minY = Math.min(minY, box.minY);
-        maxX = Math.max(maxX, box.maxX);
-        maxY = Math.max(maxY, box.maxY);
-      }
+      PosedParts.scope(posed -> {
+        for (entry in effector.components()) {
+          var box = posed.box(entry.component, poses.get(entry.id));
+          minX = Math.min(minX, box.minX);
+          minY = Math.min(minY, box.minY);
+          maxX = Math.max(maxX, box.maxX);
+          maxY = Math.max(maxY, box.maxY);
+        }
       });
       if (maxX - minX > dual.envelopeWidthMm + 1e-5 || maxY - minY
         > dual.envelopeDepthMm + 1e-5) throw '$label: installed geometry exceeds the advertised tool envelope';

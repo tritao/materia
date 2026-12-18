@@ -10,7 +10,7 @@ class ModbusTests {
     count++;
     if (!ok) throw "Modbus assertion failed";
   }
-  static function rejects(f:Void -> Void):Void {
+  static function rejects(f:Void->Void):Void {
     var rejected = false;
     try f() catch (_:Dynamic) rejected = true;
     check(rejected);
@@ -42,8 +42,7 @@ class ModbusTests {
     rejects(function() ModbusFrame.readHolding(0, 126));
     rejects(function() ModbusFrame.decode(Bytes.alloc(7)));
     rejects(function() r.encode(1e30));
-    var map = new ModbusWelderMap(
-      1,
+    var map = new ModbusWelderMap(1,
       100,
       1,
       new ModbusRegister(101, 0.01),
@@ -56,13 +55,11 @@ class ModbusTests {
       new ModbusRegister(202, 0.01),
       new ModbusRegister(203),
       103,
-      200
-    );
+      200);
     check(map.wire.encode(8) == 800);
     check(map.current.decode(2400) == 240);
     check(map.leaseMs == 200);
-    rejects(function() new ModbusWelderMap(
-      1,
+    rejects(function() new ModbusWelderMap(1,
       100,
       1,
       map.wire,
@@ -75,10 +72,8 @@ class ModbusTests {
       map.measuredVoltage,
       map.power,
       103,
-      200
-    ));
-    rejects(function() new ModbusWelderMap(
-      1,
+      200));
+    rejects(function() new ModbusWelderMap(1,
       100,
       1,
       map.wire,
@@ -91,8 +86,7 @@ class ModbusTests {
       map.measuredVoltage,
       map.power,
       103,
-      5000
-    ));
+      5000));
     var encoded = new ModbusFrame(42, 1, ModbusFrame.writeHolding(100, 1)).encode();
     for (split in 1...encoded.length) {
       var stream = new ModbusFrameStream();

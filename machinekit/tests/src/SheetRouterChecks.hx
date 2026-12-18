@@ -9,28 +9,22 @@ class SheetRouterChecks {
     assertions++;
     if (!ok) throw 'Sheet router: ' + label;
   }
-  static function near(a:Float, b:Float, label:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) < 1e-6,
-    label + ': ' + a + ' vs ' + b
-  );
+  static function near(a:Float, b:Float, label:String):Void check(Math.isFinite(a) && Math.abs(a - b) < 1e-6,
+    label + ': ' + a + ' vs ' + b);
   static function mesh():Void {
     var machine = new SheetRouter(), definition = machine.definition(), state = new AssemblyState(definition);
     var wheel = machine.component("pinionX"), longRack = machine.component("rackX");
-    var rack = new machinekit
-      .transmission.HelicalRack(machinekit.transmission.RackGeometry.nominalHelical(longRack).values().setInteger(
-        "teeth",
-        80
-      ));
+    var rack = new machinekit.transmission
+      .HelicalRack(machinekit.transmission.RackGeometry.nominalHelical(longRack).values().setInteger("teeth",
+      80));
     var mount = machine.rackMountFor({id: "x", lower: 0.0, upper: 0.0, initial: 0.0}, longRack, "beam");
     // Crop a tooth witness only; no cropped rack is installed without support.
-    var location = machinekit.assembly.RackMesh.layout(
-      {id: "x", lower: 0.0, upper: 0.0, initial: 0.0},
+    var location = machinekit.assembly.RackMesh.layout({id: "x", lower: 0.0, upper: 0.0, initial: 0.0},
       [1.0, 0.0, 0.0],
       wheel,
       machine.zeroPose("pinionX"),
       F.compose(machine.zeroPose(mount.host), mount.datum),
-      rack
-    );
+      rack);
     var pinion = wheel.geometry(), bar = rack.geometry();
     var placedRack = machinekit.assembly.PosedParts.moved(bar, location.pose);
     bar.close();
@@ -39,7 +33,8 @@ class SheetRouterChecks {
         state.setJoint("x", step * 0.5);
         state.forwardKinematics();
         var placed = machinekit.assembly.PosedParts.moved(pinion,
-          state.worldPose("pinionX")), common = placed.intersect(placedRack);
+          state.worldPose("pinionX")),
+          common = placed.intersect(placedRack);
         var volume = common.volume();
         common.close();
         placed.close();
@@ -56,14 +51,11 @@ class SheetRouterChecks {
     }
   }
   public static function run():Void {
-    var short = new machinekit.transmission.HelicalRack(new machinekit.component.ComponentValues().setInteger(
-      "teeth",
-      80
-    )).geometry();
-    var segmented = new machinekit.transmission.HelicalRack(new machinekit.component.ComponentValues().setInteger(
-      "teeth",
-      81
-    )).geometry();
+    var short = new machinekit.transmission.HelicalRack(new machinekit.component.ComponentValues().setInteger("teeth",
+      80)).geometry();
+    var segmented =
+      new machinekit.transmission.HelicalRack(new machinekit.component.ComponentValues().setInteger("teeth",
+      81)).geometry();
     check(segmented.valid(), "segmented full-length rack is a valid compound");
     near(segmented.volume() / 81, short.volume() / 80, "whole-pitch rack segmentation preserves volume");
     short.close();
@@ -73,10 +65,8 @@ class SheetRouterChecks {
       Sys.stdout().flush();
       var machine = new SheetRouter(new SheetRouterSpec(length));
       machine.check().throwIfErrors();
-      check(
-        machine.component('blockYLeftRear') != null && machine.component('blockYRightRear') != null,
-        'two Y blocks per side'
-      );
+      check(machine.component('blockYLeftRear') != null && machine.component('blockYRightRear') != null,
+        'two Y blocks per side');
       check(machine.component('railPadYLeft').materialSpec() == 'steel', 'steel replication rail pads');
       var definition = machine.definition(), state = new AssemblyState(definition);
       var start = state.worldConnector('spindle', 'gauge');
@@ -97,10 +87,8 @@ class SheetRouterChecks {
         if (y <= length) samples.push([x, y, z]);
       }
       for (i in 0...8) {
-        var pocket = F.compose(
-          machine.zeroPose('fork${i+1}'),
-          machine.component('fork${i+1}').connector('pocket').frame
-        );
+        var pocket = F.compose(machine.zeroPose('fork${i+1}'),
+          machine.component('fork${i+1}').connector('pocket').frame);
         // Holder fork seat is 8 mm below gauge; travel from the open side at the same Z.
         var gauge = F.translation(pocket.x, pocket.y, pocket.z + 8);
         var q = machine.gaugeCoordinates(gauge);
@@ -111,36 +99,26 @@ class SheetRouterChecks {
         var shoe = state.worldPose('shoe');
         check(shoe.z - machine.shoe.n('brushLength') > pocket.z, 'raised shoe clears fork');
         samples.push(q);
-        check(
-          q[0] >= 0
+        check(q[0] >= 0
           && q[0] <= 1600 && q[1] >= 0 && q[1] <= length + 300 && q[2] >= 0 && q[2] <= machine.routerSpec.travelZ,
-          'rack pocket reachable ' + i
-        );
-        var approach = F.compose(
-          machine.zeroPose('fork${i+1}'),
-          machine.component('fork${i+1}').connector('approach').frame
-        );
+          'rack pocket reachable ' + i);
+        var approach = F.compose(machine.zeroPose('fork${i+1}'),
+          machine.component('fork${i+1}').connector('approach').frame);
         near(approach.x, pocket.x, 'fork opens along Y');
-        check(
-          approach.y < pocket.y && approach.y > machine.workOrigin.y + length + 20,
-          'fork approach stays beyond the full sheet'
-        );
+        check(approach.y < pocket.y && approach.y > machine.workOrigin.y + length + 20,
+          'fork approach stays beyond the full sheet');
         var entry = machine.gaugeCoordinates(F.translation(approach.x, approach.y, gauge.z));
         samples.push(entry);
         samples.push([q[0], (entry[1] + q[1]) / 2, q[2]]);
         samples.push([entry[0], entry[1], q[2] / 2]);
       }
-      check(
-        machine.gaugeZero.z - machine.routerSpec.longestTool > machine.boardTop + machine.routerSpec.sheetThickness,
-        'longest tool clears full sheet when raised'
-      );
+      check(machine.gaugeZero.z - machine.routerSpec.longestTool > machine.boardTop + machine.routerSpec.sheetThickness,
+        'longest tool clears full sheet when raised');
       var beam = machine.zeroPose('beam');
       check(beam.z - 100 - machine.boardTop >= 150, 'gantry clears board by at least 150 mm');
       for (binding in machine.cableChainBindings) {
-        check(
-          binding.chain.n('travel') == (binding.axis == 'x' ? 1600 : length + 300) + 2 * binding.positionOffset,
-          'chain covers axis travel'
-        );
+        check(binding.chain.n('travel') == (binding.axis == 'x' ? 1600 : length + 300) + 2 * binding.positionOffset,
+          'chain covers axis travel');
         for (position in [-binding.positionOffset, binding.travel + binding.positionOffset]) {
           var part = machine.cableChainGeometry(binding.axis, position);
           check(part.valid() && part.volume() > 0, 'posed chain is valid');
@@ -153,20 +131,16 @@ class SheetRouterChecks {
       var scene = AssemblyPreview.scene(machine, 'sheet-router-$length', 256);
       var compiled = scene.assemblyDefinition;
       if (compiled == null) throw "Sheet router has no compiled assembly";
-      var model = cadbridge.AssemblySimulationBridge.toRobotModel(
-        compiled,
+      var model = cadbridge.AssemblySimulationBridge.toRobotModel(compiled,
         cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene),
-        scene.assemblyState
-      ).model;
+        scene.assemblyState).model;
       check(model.validate().length == 0, "full physical model validates");
       Sys.println('SR3 scene compiled ' + length);
       Sys.stdout().flush();
       if (Sys.args().indexOf("--skip-clearance") < 0) {
-        var clearance = new GantryClearanceChecks(
-          machine,
+        var clearance = new GantryClearanceChecks(machine,
           compiled,
-          [{a: "shoeLiftCylinder", b: "shoeLiftRod"}, {a: "rackCoverLiftCylinder", b: "rackCoverLiftRod"}]
-        );
+          [{a: "shoeLiftCylinder", b: "shoeLiftRod"}, {a: "rackCoverLiftCylinder", b: "rackCoverLiftRod"}]);
         try {
           for (q in samples) {
             if (Sys.getEnv("MACHINEKIT_PREVIEW_TRACE") == "1") {

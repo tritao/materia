@@ -113,11 +113,9 @@ class ScriptOwnership {
   public function setOverridesEnabled(value:Bool):Bool {
     if (value == overridesEnabled) return false;
     var before = overridesEnabled;
-    document.apply(new EditOperation(
-      value ? "Enable script overrides" : "Disable script overrides",
+    document.apply(new EditOperation(value ? "Enable script overrides" : "Disable script overrides",
       function() overridesEnabled = value,
-      function() overridesEnabled = before
-    ));
+      function() overridesEnabled = before));
     return true;
   }
   public function setSensorRate(robotId:String, sensorId:String, value:Float):Bool {
@@ -126,10 +124,8 @@ class ScriptOwnership {
   public function revertSensorRate(robotId:String, sensorId:String):Bool {
     return revertOverride(robotId + "/" + sensorId, "updateRate");
   }
-  public function sensorRateOrigin(robotId:String, sensorId:String):String return origin(
-    robotId + "/" + sensorId,
-    "updateRate"
-  );
+  public function sensorRateOrigin(robotId:String, sensorId:String):String return origin(robotId + "/" + sensorId,
+    "updateRate");
   public function setOverride(targetId:String, property:String, kind:String, value:Dynamic):Bool {
     if (!overridesEnabled) throw "Enable overrides before changing script-owned values";
     var next = overrideRecord(targetId, property, kind, value);
@@ -148,8 +144,7 @@ class ScriptOwnership {
     document.apply(new EditOperation("Override " + property, function() overrides.set(k, next), function() {
       if (had) overrides.set(k, cast before);
       else overrides.remove(k);
-    }
-    ));
+    }));
     refreshDiagnostics();
     return true;
   }
@@ -157,23 +152,18 @@ class ScriptOwnership {
     var k = key(targetId, property);
     if (!overrides.exists(k)) return false;
     var before = overrides.get(k);
-    document.apply(new EditOperation(
-      "Revert " + property,
+    document.apply(new EditOperation("Revert " + property,
       function() overrides.remove(k),
-      function() overrides.set(k, cast before)
-    ));
+      function() overrides.set(k, cast before)));
     refreshDiagnostics();
     return true;
   }
-  public function origin(targetId:String, property:String):String return overridesEnabled && overrides.exists(key(
-    targetId,
-    property
-  )) ? "override" : "script";
+  public function origin(targetId:String, property:String):String return overridesEnabled
+    && overrides.exists(key(targetId,
+    property)) ? "override" : "script";
   public function propertyOrigins(targetId:String,
-    properties:Array<String>):Array<String> return [for (property in properties) property + ": " + origin(
-      targetId,
-      property
-    )];
+      properties:Array<String>):Array<String> return [for (property in properties) property + ": " + origin(targetId,
+    property)];
   public function revertTarget(targetId:String):Bool {
     var removed:Array<ScriptOverrideRecord> = [];
     for (value in overrides) {
@@ -185,8 +175,7 @@ class ScriptOwnership {
       for (item in removed) overrides.remove(key(item.targetId, item.property));
     }, function() {
       for (item in removed) overrides.set(key(item.targetId, item.property), item);
-    }
-    ));
+    }));
     refreshDiagnostics();
     return true;
   }
@@ -201,8 +190,7 @@ class ScriptOwnership {
       for (item in removed) overrides.remove(key(item.targetId, item.property));
     }, function() {
       for (item in removed) overrides.set(key(item.targetId, item.property), item);
-    }
-    ));
+    }));
     refreshDiagnostics();
     return true;
   }
@@ -266,19 +254,16 @@ class ScriptOwnership {
       var leftPriority = leftItem.property == "mount.frameId" ? 0 : 1;
       var rightPriority = rightItem.property == "mount.frameId" ? 0 : 1;
       return leftPriority == rightPriority ? Reflect.compare(left, right) : leftPriority - rightPriority;
-    }
-    );
+    });
     for (k in orderedKeys) {
       var item:ScriptOverrideRecord = cast overrides.get(k);
       var applied = false;
       if (item.targetId == SIMULATION_TARGET) applied = applySimulation(item, settings);
       if (!applied) for (robot in sensors.robotModels()) {
         if (item.targetId == robot.id) applied = applyRobot(item, robot.position, robot.rotation, sensors, robot.id);
-        for (sensor in robot.model.sensors) if (item.targetId == robot.id + "/" + sensor.id) applied = applySensor(
-          item,
+        for (sensor in robot.model.sensors) if (item.targetId == robot.id + "/" + sensor.id) applied = applySensor(item,
           sensor,
-          robot.model
-        );
+          robot.model);
       }
       if (!applied) for (object in objects) if (item.targetId == object.id) applied = applyObject(item, object);
       if (applied) found.set(k, true);
@@ -286,8 +271,8 @@ class ScriptOwnership {
     diagnostics = [];
     if (identityMismatch != null) diagnostics.push(identityMismatch);
     staleOverrides = [];
-    if (savedVersion > 0 && savedVersion != configurationVersion) diagnostics
-      .push('Configuration version changed from $savedVersion to $configurationVersion; stable-ID overrides were revalidated');
+    if (savedVersion > 0 && savedVersion != configurationVersion)
+      diagnostics.push('Configuration version changed from $savedVersion to $configurationVersion; stable-ID overrides were revalidated');
     for (k in orderedKeys) if (!found.exists(k)) {
       staleOverrides.push(k);
       diagnostics.push("Stale or unsupported override: " + k);
@@ -362,13 +347,11 @@ class ScriptOwnership {
     default:
       return false;
   }
-  function applyRobot(
-    item:ScriptOverrideRecord,
-    position:Array<Float>,
-    rotation:Array<Float>,
-    sensors:SensorConfiguration,
-    robotId:String
-  ):Bool switch item.property {
+  function applyRobot(item:ScriptOverrideRecord,
+      position:Array<Float>,
+      rotation:Array<Float>,
+      sensors:SensorConfiguration,
+      robotId:String):Bool switch item.property {
     case "position":
       if (item.kind != "vector") return false;
       if (overridesEnabled) sensors.setRobotPose(robotId, vectorValue(item), sensors.robotRotation(robotId));
@@ -537,7 +520,7 @@ class ScriptOwnership {
     return [for (value in values) numberValue(value)];
   }
   public static function overrideRecord(targetId:String,
-    property:String, kind:String, value:Dynamic):ScriptOverrideRecord {
+      property:String, kind:String, value:Dynamic):ScriptOverrideRecord {
     return {targetId: targetId, property: property, kind: kind, encodedValue: Json.stringify(value)};
   }
   static function overrideValue(item:ScriptOverrideRecord):Dynamic {

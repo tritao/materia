@@ -13,7 +13,10 @@ import materia.assembly.AssemblyFrames as F;
 class RecordedTestPlate extends MachineComponent {
   public static final recipe = new machinekit.cache.Once<ComponentType>();
 
-  static function parameters():Array<machinekit.component.ComponentParameter> return [P.length("length", 120), P.length("width", 80)];
+  static function parameters():Array<machinekit.component.ComponentParameter> return [
+    P.length("length", 120),
+    P.length("width", 80)
+  ];
 
   public static function recipeType():ComponentType return recipe.get(() -> new ComponentType("test.recorded-plate",
     parameters(), v -> new RecordedTestPlate(v)).numbered(_ -> "TEST-RECORDED-PLATE"));
@@ -35,7 +38,8 @@ class RecordedTestPlate extends MachineComponent {
     if (mistake == "stray input") b.length("stray", 3);
     var plate = b.label(b.boxBetween(0, length, 0, width, 0, thickness), "Stock plate");
     var window = b.boxBetween(20, 50, 20, 60, -1, 11);
-    b.datum("top", new cadkit.modeling.Plane(new cadkit.modeling.Vector(0, 0, 10), cadkit.modeling.Vector.X(), cadkit.modeling.Vector.Z()));
+    b.datum("top", new cadkit.modeling.Plane(new cadkit.modeling.Vector(0, 0, 10), cadkit.modeling.Vector.X(),
+      cadkit.modeling.Vector.Z()));
     return b.label(b.cutAll(plate, [window], ["front window"]), "Front window");
   }
 }
@@ -75,27 +79,42 @@ class PartRecordingTests {
     check(Math.abs(volume(plate) - (120 * 80 - 30 * 40) * 10) < 1e-6, "solid comes from the recording");
 
     // A recipe override is a different dimension of the same recording.
-    var longer = cast(RecordedTestPlate.recipeType().create(new ComponentValues().setNumber("length", 150)), RecordedTestPlate);
+    var longer = cast(RecordedTestPlate.recipeType().create(new ComponentValues().setNumber("length", 150)),
+      RecordedTestPlate);
     check(Math.abs(volume(longer) - (150 * 80 - 30 * 40) * 10) < 1e-6, "an override changes the recorded length");
 
     // A recording saves to the same text every time, and what it records is what its geometry is cached under.
     var again = new RecordedTestPlate();
     check(saved(plate) == saved(again), "two recordings of the same plate save the same text");
-    check(plate.geometryKey() == again.geometryKey() && plate.geometryKey() != longer.geometryKey(), "geometry is keyed by what is recorded");
+    check(plate.geometryKey() == again.geometryKey() && plate.geometryKey() != longer.geometryKey(),
+      "geometry is keyed by what is recorded");
     check(plate.recordedDatum("top").z == 10, "the datum is read from the recording");
 
     // The parameter rules.
-    throws(() -> recordingOf(new RecordedTestPlate(null, "stray input")), 'editable parameter "stray" is not a recipe input', "a stray input");
-    throws(() -> recordingOf(new RecordedTestPlate(null, "width derived")), 'recipe input "width" is recorded as derived', "an input recorded as derived");
+    throws(() -> recordingOf(new RecordedTestPlate(null, "stray input")),
+      'editable parameter "stray" is not a recipe input', "a stray input");
+    throws(() -> recordingOf(new RecordedTestPlate(null, "width derived")),
+      'recipe input "width" is recorded as derived', "an input recorded as derived");
 
     // Derived holes are the last step, under Fasteners.
     var drilled = new RecordedTestPlate();
-    drilled.machine([{frame: F.identity(), x: 90, y: 40, diameter: 9, depth: 10, through: true, kind: Clearance({screw: "M8"}), name: "J1.h1.clearance"}]);
-    check(Math.abs(volume(drilled) - ((120 * 80 - 30 * 40) * 10 - Math.PI * 4.5 * 4.5 * 10)) < 1e-6, "the derived hole is cut");
+    drilled.machine([{
+      frame: F.identity(),
+      x: 90,
+      y: 40,
+      diameter: 9,
+      depth: 10,
+      through: true,
+      kind: Clearance({screw: "M8"}),
+      name: "J1.h1.clearance"
+    }]);
+    check(Math.abs(volume(drilled) - ((120 * 80 - 30 * 40) * 10 - Math.PI * 4.5 * 4.5 * 10)) < 1e-6,
+      "the derived hole is cut");
     var document = drilled.recording();
     if (document == null) throw "PartRecordingTests: no recording";
     var text = machinekit.component.PartRecordings.encoded(document);
-    check(text.indexOf('"group":"Fasteners"') >= 0 && text.indexOf('"type":"holes"') >= 0, "holes recorded as the Fasteners step");
+    check(text.indexOf('"group":"Fasteners"') >= 0 && text.indexOf('"type":"holes"') >= 0,
+      "holes recorded as the Fasteners step");
     check(drilled.derivedRouteHoles().length == 1, "the hole table reads the same hole");
     check(drilled.geometryKey() != plate.geometryKey(), "machining changes the recording and its key");
 

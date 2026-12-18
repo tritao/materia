@@ -39,8 +39,7 @@ enum HoleRouteDecision {
 
 class HoleClearanceBudgets {
   public static function snapshot(raw:Dynamic):HoleClearanceBudget {
-    CastingFeatureCodec.fields(
-      raw,
+    CastingFeatureCodec.fields(raw,
       [
         "boltDiameterMm",
         "clearanceDiameterMm",
@@ -52,8 +51,7 @@ class HoleClearanceBudgets {
         "machiningErrorMm",
         "pitchAccumulationMm",
         "requiredMarginMm"
-      ]
-    );
+      ]);
     function nonnegative(name:String):Float {
       var value = CastingRecordCodec.number(raw, name);
       if (value < 0) throw "Negative hole clearance budget: " + name;

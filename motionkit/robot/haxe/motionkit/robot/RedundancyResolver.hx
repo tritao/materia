@@ -49,10 +49,8 @@ class RedundancyResolver {
   }
 
   /** The path for `request`. Throws, naming the sample, where no candidate continues. */
-  public function solvePath(solver:KinematicsSolver, request:PathRequest):Array<Null<Array<Float>>> return solve(
-    solver,
-    request
-  ).configurations;
+  public function solvePath(solver:KinematicsSolver, request:PathRequest):Array<Null<Array<Float>>> return solve(solver,
+    request).configurations;
 
   /** The path for `request` and, when the route was smoothed, the exact rate of its redundancy along it. */
   public function solve(solver:KinematicsSolver, request:PathRequest):PathSolution {
@@ -86,14 +84,12 @@ class RedundancyResolver {
     return new PathSolution(result, refined == null ? null : refined.rates);
   }
 
-  function grow(
-    target:Pose3,
-    previous:Array<Candidate>,
-    steps:Array<Float>,
-    weights:Array<Float>,
-    request:PathRequest,
-    freedom:OrientationPolicy
-  ):Array<Candidate> {
+  function grow(target:Pose3,
+      previous:Array<Candidate>,
+      steps:Array<Float>,
+      weights:Array<Float>,
+      request:PathRequest,
+      freedom:OrientationPolicy):Array<Candidate> {
     var dimension = parameterization.dimension();
     var tolerance = request.tolerance;
     // Held first, then one step up and down along each value.

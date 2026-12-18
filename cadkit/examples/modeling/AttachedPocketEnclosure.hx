@@ -35,28 +35,23 @@ class AttachedPocketEnclosure {
       var topDimensions:Map<String, NamedParameter> = new Map();
       topDimensions.set("recess.width", recessWidth);
       topDimensions.set("recess.depth", recessDepth);
-      topProfile = builder.attachedConstrainedSketch(
-        topSketch(),
+      topProfile = builder.attachedConstrainedSketch(topSketch(),
         enclosure,
         new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
         Vector.X(),
-        topDimensions
-      );
+        topDimensions);
       topPocket = builder.pocket(enclosure, topProfile, recessHeight);
 
       var sideDimensions:Map<String, NamedParameter> = new Map();
       sideDimensions.set("side-holes.radius", holeRadius);
-      sideProfile = builder.attachedConstrainedSketch(
-        sideSketch(),
+      sideProfile = builder.attachedConstrainedSketch(sideSketch(),
         topPocket,
         new SelectionRecipe("face", "plane", Vector.X(), "max", Vector.X(), 1),
         Vector.Y(),
-        sideDimensions
-      );
+        sideDimensions);
       finish = builder.pocketThroughAll(topPocket, sideProfile);
       builder.output(finish);
-    }
-    );
+    });
   }
 
   private static function topSketch():ConstrainedSketch {
@@ -67,72 +62,44 @@ class AttachedPocketEnclosure {
       new SketchPoint("recess.tr", 15, 10),
       new SketchPoint("recess.tl", -15, 10)
     ]) sketch.addPoint(point);
-    sketch.addEntity(SketchEntity.line("recess.bottom", "recess.bl", "recess.br")).addEntity(SketchEntity.line(
-      "recess.right",
+    sketch.addEntity(SketchEntity.line("recess.bottom", "recess.bl",
+      "recess.br")).addEntity(SketchEntity.line("recess.right",
       "recess.br",
-      "recess.tr"
-    )).addEntity(SketchEntity.line(
-      "recess.top",
+      "recess.tr")).addEntity(SketchEntity.line("recess.top",
       "recess.tr",
-      "recess.tl"
-    )).addEntity(SketchEntity.line(
-      "recess.left",
+      "recess.tl")).addEntity(SketchEntity.line("recess.left",
       "recess.tl",
-      "recess.bl"
-    ));
+      "recess.bl"));
     sketch.addConstraint(SketchConstraint.fixed("recess.origin",
-      "recess.bl")).addConstraint(SketchConstraint.horizontal(
-        "recess.bottom.horizontal",
-        "recess.bottom"
-      )).addConstraint(SketchConstraint.horizontal(
-        "recess.top.horizontal",
-        "recess.top"
-      )).addConstraint(SketchConstraint.vertical(
-        "recess.right.vertical",
-        "recess.right"
-      )).addConstraint(SketchConstraint.vertical(
-        "recess.left.vertical",
-        "recess.left"
-      )).addConstraint(SketchConstraint.distance(
-        "recess.width",
-        "recess.bl",
-        "recess.br",
-        30
-      )).addConstraint(SketchConstraint.distance(
-        "recess.depth",
-        "recess.br",
-        "recess.tr",
-        20
-      ));
+      "recess.bl")).addConstraint(SketchConstraint.horizontal("recess.bottom.horizontal",
+      "recess.bottom")).addConstraint(SketchConstraint.horizontal("recess.top.horizontal",
+      "recess.top")).addConstraint(SketchConstraint.vertical("recess.right.vertical",
+      "recess.right")).addConstraint(SketchConstraint.vertical("recess.left.vertical",
+      "recess.left")).addConstraint(SketchConstraint.distance("recess.width",
+      "recess.bl",
+      "recess.br",
+      30)).addConstraint(SketchConstraint.distance("recess.depth",
+      "recess.br",
+      "recess.tr",
+      20));
     return sketch;
   }
 
   private static function sideSketch():ConstrainedSketch {
     var sketch = new ConstrainedSketch();
     sketch.addPoint(new SketchPoint("side-hole.left",
-      -10, 0)).addPoint(new SketchPoint("side-hole.right", 10, 0)).addEntity(SketchEntity.circle(
-        "side-hole.left.circle",
-        "side-hole.left",
-        3
-      )).addEntity(SketchEntity.circle(
-        "side-hole.right.circle",
-        "side-hole.right",
-        3
-      )).addConstraint(SketchConstraint.fixed(
-        "side-hole.left.fixed",
-        "side-hole.left"
-      )).addConstraint(SketchConstraint.fixed(
-        "side-hole.right.fixed",
-        "side-hole.right"
-      )).addConstraint(SketchConstraint.radius(
-        "side-holes.radius",
-        "side-hole.left.circle",
-        3
-      )).addConstraint(SketchConstraint.equal(
-        "side-holes.equal",
-        "side-hole.left.circle",
-        "side-hole.right.circle"
-      ));
+      -10, 0)).addPoint(new SketchPoint("side-hole.right", 10,
+      0)).addEntity(SketchEntity.circle("side-hole.left.circle",
+      "side-hole.left",
+      3)).addEntity(SketchEntity.circle("side-hole.right.circle",
+      "side-hole.right",
+      3)).addConstraint(SketchConstraint.fixed("side-hole.left.fixed",
+      "side-hole.left")).addConstraint(SketchConstraint.fixed("side-hole.right.fixed",
+      "side-hole.right")).addConstraint(SketchConstraint.radius("side-holes.radius",
+      "side-hole.left.circle",
+      3)).addConstraint(SketchConstraint.equal("side-holes.equal",
+      "side-hole.left.circle",
+      "side-hole.right.circle"));
     return sketch;
   }
 

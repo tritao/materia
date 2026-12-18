@@ -13,13 +13,10 @@ class PurchasedRotaryTable extends MachineAssembly implements PrecisionRotaryAxi
     rotor = new PurchasedRotaryPart(body.values().copy().setToken("variant", "rotor"));
     addComponent("housing", body);
     addComponent("platen", rotor);
-    addMemberConnector(
-      "housing",
+    addMemberConnector("housing",
       "rotation",
-      AssemblyFrames.axial(0, 0, body.axis.number("height") - body.axis.number("faceThickness"))
-    );
-    addMateOnAxis(
-      "C",
+      AssemblyFrames.axial(0, 0, body.axis.number("height") - body.axis.number("faceThickness")));
+    addMateOnAxis("C",
       Continuous,
       "housing",
       "rotation",
@@ -34,15 +31,12 @@ class PurchasedRotaryTable extends MachineAssembly implements PrecisionRotaryAxi
         effort: body.axis.number("peakTorque"),
         acceleration: 10,
         assumptions: [{quantity: "acceleration limit", label: "assumed positioning acceleration 10 rad/s²"}]
-      }
-    );
+      });
     exposeConnector("mount", "housing", "mount");
     exposeConnector("work", "platen", "top");
-    for (port in ["air", "encoderCable", "driverAc", "clampRelease", "clampReleased", "rotaryUnion"]) exposePort(
-      port,
+    for (port in ["air", "encoderCable", "driverAc", "clampRelease", "clampReleased", "rotaryUnion"]) exposePort(port,
       "housing",
-      port
-    );
+      port);
   }
   public function assembly():MachineAssembly return this;
   public function specification():RotaryAxisSpec return body.axis;

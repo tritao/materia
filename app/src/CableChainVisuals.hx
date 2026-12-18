@@ -42,27 +42,17 @@ private class ChainDisplay {
   public final inverse = F.identity();
   public var last:Null<Array<Float>> = null;
   public function new(project:ProjectDocumentSession,
-    robot:AssemblyRobot, v:SceneArtifactCableChainVisual, scale:Float) {
+      robot:AssemblyRobot, v:SceneArtifactCableChainVisual, scale:Float) {
     visual = v;
     part = robot.part("project:" + v.occurrence);
     fixed = new ChainAttachment(project, robot, v.fixed, scale);
     moving = new ChainAttachment(project, robot, v.moving, scale);
-    chain = new CableChain(new ComponentValues().setNumber("bendRadius", v.bendRadius).setNumber(
-      "innerWidth",
-      v.innerWidth
-    ).setNumber(
-      "innerHeight",
-      v.innerHeight
-    ).setNumber(
-      "wall",
-      v.wall
-    ).setNumber(
-      "travel",
-      v.travel
-    ).setNumber(
-      "fillArea",
-      0
-    ));
+    chain = new CableChain(new ComponentValues().setNumber("bendRadius", v.bendRadius).setNumber("innerWidth",
+      v.innerWidth).setNumber("innerHeight",
+      v.innerHeight).setNumber("wall",
+      v.wall).setNumber("travel",
+      v.travel).setNumber("fillArea",
+      0));
   }
 }
 /** Runtime replacement of the exported static mesh, from both live end poses. */
@@ -72,12 +62,10 @@ class CableChainVisuals {
   final scale:Float;
   final displays:Array<ChainDisplay> = [];
   public var updates(default, null) = 0;
-  public function new(
-    project:ProjectDocumentSession,
-    robot:AssemblyRobot,
-    simulation:robotkit.runtime.Simulation,
-    chains:Array<SceneArtifactCableChainVisual>
-  ) {
+  public function new(project:ProjectDocumentSession,
+      robot:AssemblyRobot,
+      simulation:robotkit.runtime.Simulation,
+      chains:Array<SceneArtifactCableChainVisual>) {
     this.project = project;
     this.simulation = simulation;
     var physical = project.projectPhysical;

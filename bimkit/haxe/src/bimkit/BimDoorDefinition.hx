@@ -34,8 +34,7 @@ class BimDoorDefinition {
       var outputFeatures = new Map<String, Int>();
       outputFeatures.set("body", body.id.toInt());
       outputFeatures.set("opening", opening.id.toInt());
-      var definition = document.createSubgraphDefinition(
-        name,
+      var definition = document.createSubgraphDefinition(name,
         graph,
         [
           new DefinitionInput("width", ParameterKind.Length, "mm", width),
@@ -47,8 +46,7 @@ class BimDoorDefinition {
           new DefinitionOutput("opening", DefinitionOutput.Tool)
         ],
         bindings,
-        outputFeatures
-      );
+        outputFeatures);
       definition.setProperty(TypedProperty.token("bim.class", BimSchema.DoorType, BimSchema.DefinitionClass));
       definition.setProperty(TypedProperty.token("bim.element-class", BimSchema.Door, BimSchema.ElementClass));
       graph.close();
@@ -61,13 +59,11 @@ class BimDoorDefinition {
     }
   }
 
-  private static function bindInput(
-    graph:Document,
-    bindings:Map<String, String>,
-    name:String,
-    value:Float,
-    parameter:cadkit.parametric.Parameter
-  ):Void {
+  private static function bindInput(graph:Document,
+      bindings:Map<String, String>,
+      name:String,
+      value:Float,
+      parameter:cadkit.parametric.Parameter):Void {
     var named = graph.defineTypedParameter(name, value, QuantityKind.Length, "mm");
     named.bind(parameter);
     bindings.set(name, name);

@@ -34,13 +34,26 @@ class DhGripperPreview {
   }
   public static function render(id:String, name:String, shape:Shape, color:Array<Float>):SceneArtifactPart {
     var mesh = shape.tessellate(0.15);
-    return {id: id, name: name, closed: shape.hasSolidBoundary(), red: color[0],
-      green: color[1], blue: color[2], physicalMassKg: 0, physicalMassDeclared: true, vertexCount: mesh.vertexCount,
-      indexCount: mesh.indexCount, vertices: mesh.vertices, normals: mesh.normals, indices: mesh.indices,
-      edgeSegments: mesh.edgeSegments, edgeIds: mesh.edgeIds, faceRanges: [for (r in mesh.faceRanges) {
-      faceIndex:r.faceIndex, firstIndex:r.firstIndex, indexCount:r.indexCount
-    }
-    ]};
+    return {
+      id: id,
+      name: name,
+      closed: shape.hasSolidBoundary(),
+      red: color[0],
+      green: color[1],
+      blue: color[2],
+      physicalMassKg: 0,
+      physicalMassDeclared: true,
+      vertexCount: mesh.vertexCount,
+      indexCount: mesh.indexCount,
+      vertices: mesh.vertices,
+      normals: mesh.normals,
+      indices: mesh.indices,
+      edgeSegments: mesh.edgeSegments,
+      edgeIds: mesh.edgeIds,
+      faceRanges: [for (r in mesh.faceRanges) {
+        faceIndex: r.faceIndex, firstIndex: r.firstIndex, indexCount: r.indexCount
+      }]
+    };
   }
   // Preserve supplier connector faces without falsely declaring its invalid shell a solid.
   static function renderFaces(id:String, name:String, faces:Array<Shape>, color:Array<Float>):SceneArtifactPart {
@@ -117,8 +130,7 @@ class DhGripperPreview {
       result.close();
       throw "Cable sweep volume disagrees with analytic centreline length";
     }
-    Sys
-      .println('Cable: diameter $DIAMETER_MM mm; straight $STRAIGHT_MM mm; bend R$BEND_RADIUS_MM mm; length $length mm');
+    Sys.println('Cable: diameter $DIAMETER_MM mm; straight $STRAIGHT_MM mm; bend R$BEND_RADIUS_MM mm; length $length mm');
     return result;
   }
   public static function preview():Bytes return build(false);
@@ -254,10 +266,8 @@ class DhGripperPreview {
         flange: [194.503081202068 + offset.x, -100.27830199531 + offset.y, 307.089453582398 + offset.z],
         grasp: [194.503081202068 + offset.x, 60 + offset.y, 307.089453582398 + offset.z]
       };
-      sys.io.File.saveContent(
-        directory() + "/build/reference-frame.json",
-        haxe.Json.stringify(referenceFrame, null, "  ")
-      );
+      sys.io.File.saveContent(directory() + "/build/reference-frame.json",
+        haxe.Json.stringify(referenceFrame, null, "  "));
       var parts:Array<SceneArtifactPart> = [];
       var shapes = [body, cableShape];
       var ids = ["pgc-140-50", "electrical-cable", "cable-end-connector"];
@@ -308,11 +318,9 @@ class DhGripperPreview {
         shape.exportStep(directory() + '/build/$id.step');
         if (custom) {
           // Existing composed-tool clearance checks consume this rigid group as one B-rep.
-          var group = (i == 0 ? leftOpen : rightOpen).translate(new Vector(
-            (i == 0 ? 25 : -25) + offset.x,
+          var group = (i == 0 ? leftOpen : rightOpen).translate(new Vector((i == 0 ? 25 : -25) + offset.x,
             offset.y,
-            offset.z
-          ).native());
+            offset.z).native());
           owned.push(group);
           group.exportStep(directory() + '/build/$id-with-screws.step');
         }
@@ -323,11 +331,9 @@ class DhGripperPreview {
         for (side in 0...2) for (index in 0...2) {
           var id = "finger-" + (side == 0 ? "left" : "right") + "-screw-" + index,
             jaw = side == 0 ? "jaw-left" : "jaw-right";
-          var closed = (side == 0 ? jawLeft[index + 1] : jawRight[index + 1]).translate(new Vector(
-            side == 0 ? 25 : -25,
+          var closed = (side == 0 ? jawLeft[index + 1] : jawRight[index + 1]).translate(new Vector(side == 0 ? 25 : -25,
             0,
-            0
-          ).native());
+            0).native());
           owned.push(closed);
           var screw = closed.translate(offset.native());
           owned.push(screw);
@@ -342,12 +348,10 @@ class DhGripperPreview {
           var id = i == 0 ? "finger-left" : "finger-right", jaw = i == 0 ? "jaw-left" : "jaw-right";
           var finger = (i == 0 ? fingerLeft : fingerRight).translate(offset.native());
           owned.push(finger);
-          parts.push(render(
-            id,
+          parts.push(render(id,
             (variant == "sls-pa12" ? "SLS PA12 " : "CNC aluminium ") + (i == 0 ? "left finger" : "right finger"),
             finger,
-            variant == "sls-pa12" ? [0.72, 0.73, 0.75] : [0.72, 0.55, 0.26]
-          ));
+            variant == "sls-pa12" ? [0.72, 0.73, 0.75] : [0.72, 0.55, 0.26]));
           finger.exportStep(directory() + '/build/$variant/$id.step');
           model.add(id);
           model.connector(jaw, "finger", materia.assembly.AssemblyFrames.identity());
@@ -389,14 +393,12 @@ class DhGripperPreview {
       };
       if (custom) {
         var bounds = body.bounds(), low = bounds.get_min(), high = bounds.get_max();
-        artifact.presentation = DhGripperPresentation.build(
-          definition,
+        artifact.presentation = DhGripperPresentation.build(definition,
           {
             x: (low.get_x() + high.get_x()) / 2 + offset.x,
             y: (low.get_y() + high.get_y()) / 2 + offset.y,
             z: (low.get_z() + high.get_z()) / 2 + offset.z
-          }
-        );
+          });
       }
       var result = SceneArtifact.encode(artifact);
       for (shape in owned) shape.close();
@@ -416,17 +418,24 @@ class DhGripperPreview {
     if (custom) {
       var family = machinekit.robotics.OffsetGripperFinger.family(), id = sls ? "sls-pa12" : "cnc-aluminium";
       var variant = family.variant(id);
-      var bom = [for (side in ["left", "right"]) family.create(
-        id,
-        new machinekit.component.ComponentValues().setToken("side", side)
-      ).bom];
-      sys.io.File.saveContent(directory() + '/build/$prefix-manufacturing.json', haxe.Json.stringify({family: family.id,
-        interfaceId: family.interfaceId, variant: variant.id, process: variant.process,
-        material: variant.material, status: variant.status, pendingChecks: variant.pendingChecks(),
-        requiredHardwarePerFinger: variant.hardware(), bom: bom, hardwareBom: [for (item in variant.hardware()) {
-        partNumber:item.partNumber, description:item.description, material:item.material, quantity:item.quantity * 2
-      }
-      ], fingerStepFiles:['build/$id/finger-left.step', 'build/$id/finger-right.step']}, null, "  "));
+      var bom = [for (side in ["left", "right"]) family.create(id,
+        new machinekit.component.ComponentValues().setToken("side", side)).bom];
+      sys.io.File.saveContent(directory() + '/build/$prefix-manufacturing.json', haxe.Json.stringify({
+        family: family.id,
+        interfaceId: family.interfaceId,
+        variant: variant.id,
+        process: variant.process,
+        material: variant.material,
+        status: variant.status,
+        pendingChecks: variant.pendingChecks(),
+        requiredHardwarePerFinger: variant.hardware(),
+        bom: bom,
+        hardwareBom: [for (item in variant.hardware()) {
+          partNumber: item.partNumber, description: item.description, material: item.material,
+          quantity: item.quantity * 2
+        }],
+        fingerStepFiles: ['build/$id/finger-left.step', 'build/$id/finger-right.step']
+      }, null, "  "));
     }
     var bytes = custom ? (sls ? previewSls() : previewCustom()) : preview();
     sys.io.File.saveBytes(output, bytes);

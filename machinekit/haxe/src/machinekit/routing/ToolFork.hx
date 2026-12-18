@@ -27,20 +27,22 @@ class ToolFork extends AssumedCatalogComponent {
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.routing.tool-fork", inputs(), v -> new ToolFork(v))
-      .numbered(_ -> "ROUTER-TOOL-FORK").procured(_ -> Buy(null, null, null)).requiringInputs(["width", "depth", "thickness", "gripDiameter", "clearance"], [], []));
+      .numbered(_ -> "ROUTER-TOOL-FORK").procured(_ -> Buy(null, null, null)).requiringInputs([
+        "width",
+        "depth",
+        "thickness",
+        "gripDiameter",
+        "clearance"
+      ], [], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function geometry(detail:ComponentDetail = Preview):Part {
-    return Solids.cut(
-      Solids.named(Part.box(n("width"), n("depth"), n("thickness")), "fork"),
+    return Solids.cut(Solids.named(Part.box(n("width"), n("depth"), n("thickness")), "fork"),
       [
         Solids.named(Part.cylinderSpan(n("gripDiameter") / 2 + n("clearance"), -1, n("thickness") + 1), "grip"),
-        Solids.named(
-          Part.box(n("gripDiameter") + 2 * n("clearance"), n("depth"), n("thickness") + 2, Center, Min, Min),
-          "entry"
-        )
-      ]
-    );
+        Solids.named(Part.box(n("gripDiameter") + 2 * n("clearance"), n("depth"), n("thickness") + 2, Center, Min, Min),
+          "entry")
+      ]);
   }
 
 }

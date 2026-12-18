@@ -10,10 +10,8 @@ class GearEvents {
     return 'motion.gear/$follower';
   }
   public static function release():ProcessEventValue return Process("gear.release", 0);
-  public static function declaration(follower:Int):ProcessChannelDeclaration return new ProcessChannelDeclaration(
-    channel(follower),
-    release()
-  );
+  public static function declaration(follower:Int):ProcessChannelDeclaration return new ProcessChannelDeclaration(channel(follower),
+    release());
   public static function engage(follower:Int, terms:Array<GearTerm>, loopHz:Float):Array<ProcessEventValue> {
     if (terms == null || terms.length == 0 || terms.length > 8) throw "Electronic gear needs one to eight masters";
     if (!Math.isFinite(loopHz)

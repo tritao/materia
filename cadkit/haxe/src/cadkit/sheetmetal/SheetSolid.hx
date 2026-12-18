@@ -65,10 +65,8 @@ class SheetSolid {
         result.close();
         result = trimmed;
       }
-      if (CadKit.shapeValidChecked(result.borrowHandle()) == 0) throw new SheetDiagnosis(
-        "sheet.invalid-solid",
-        "Fusing the evaluated wall and bend solids produced an invalid shape"
-      );
+      if (CadKit.shapeValidChecked(result.borrowHandle()) == 0) throw new SheetDiagnosis("sheet.invalid-solid",
+        "Fusing the evaluated wall and bend solids produced an invalid shape");
       for (piece in pieces) piece.close();
       for (cutter in radialCuts) cutter.close();
       return result;
@@ -106,8 +104,7 @@ class SheetSolid {
         wires.push(scope.own(Curve.wire(curves)));
       }
       return scope.own(Sketch.face(wires[0], wires.slice(1), Plane.XY()));
-    }
-    );
+    });
   }
   static function vector(point:Point2):Vector {
     return new Vector(point.x, point.y, 0);
@@ -115,10 +112,8 @@ class SheetSolid {
 
   /** Own one exact wall-region extrusion, including holes, without evaluating the whole sheet. */
   public static function wallSolid(wall:Wall, thickness:Float):Shape {
-    if (wall == null || !Math.isFinite(thickness) || thickness <= 0) throw new SheetDiagnosis(
-      "sheet.invalid-thickness",
-      "Wall extrusion needs a region and positive thickness"
-    );
+    if (wall == null || !Math.isFinite(thickness) || thickness <= 0) throw new SheetDiagnosis("sheet.invalid-thickness",
+      "Wall extrusion needs a region and positive thickness");
     var sources:Map<String, String> = new Map();
     var sketch = profile(wall, sources);
     var part:Null<Part> = null;
@@ -144,11 +139,9 @@ class SheetSolid {
         }
       }
       var op = part.operation;
-      if (op == null) throw new SheetDiagnosis(
-        "sheet.solid-history",
+      if (op == null) throw new SheetDiagnosis("sheet.solid-history",
         "Wall extrusion did not produce operation history",
-        ["wall:" + wall.id]
-      );
+        ["wall:" + wall.id]);
       for (i in 0...op.historyCount(CadKit.HistoryRelation.Generated)) {
         var source = op.historySourceAt(CadKit.HistoryRelation.Generated, i);
         var target = op.historyTargetAt(CadKit.HistoryRelation.Generated, i);
@@ -203,11 +196,9 @@ class SheetSolid {
         throw error;
       }
       if (matches) {
-        if (ids[i] != "" && ids[i] != id) throw new SheetDiagnosis(
-          "sheet.solid-naming",
+        if (ids[i] != "" && ids[i] != id) throw new SheetDiagnosis("sheet.solid-naming",
           "Two authored segments generated the same face",
-          [ids[i], id]
-        );
+          [ids[i], id]);
         ids[i] = id;
         return;
       }
@@ -217,22 +208,18 @@ class SheetSolid {
 
   static function bendSolid(bend:Bend, zone:BendZone, fullStrip:Bool = false):Shape {
     if (bend.hasCuts() && !fullStrip) return trimmedBendSolid(bend, zone);
-    if (zone.allowance <= 0) throw new SheetDiagnosis(
-      "sheet.zero-bend-allowance",
+    if (zone.allowance <= 0) throw new SheetDiagnosis("sheet.zero-bend-allowance",
       "The rule gives zero neutral length for a nonzero bend",
-      ["bend:" + bend.id]
-    );
+      ["bend:" + bend.id]);
     var sketch:Sketch;
     if (zone.angle == 0) sketch = Sketch.rectangle(zone.allowance, zone.width, Plane.XY(), Align.Min, Align.Min);
-    else sketch = Sketch.polygon(
-      [
-        new Vector(0, -zone.thickness),
-        new Vector(zone.width, -zone.thickness),
-        new Vector(zone.width, 0),
-        new Vector(0, 0)
-      ],
-      Plane.YZ()
-    );
+    else sketch = Sketch.polygon([
+      new Vector(0, -zone.thickness),
+      new Vector(zone.width, -zone.thickness),
+      new Vector(zone.width, 0),
+      new Vector(0, 0)
+    ],
+      Plane.YZ());
     var part:Null<Part> = null;
     try {
       if (zone.angle == 0) part = sketch.extrude(-zone.thickness);
@@ -291,19 +278,15 @@ class SheetSolid {
     var operation:Null<Operation> = null;
     var raw:Null<Shape> = null;
     try {
-      if (zone.angle == 0) operation = new Operation(CadKit.shapeExtrudeOperationChecked(
-        sketch.shape.borrowHandle(),
-        new Vector(0, 0, -zone.thickness).native()
-      ));
+      if (zone.angle == 0) operation = new Operation(CadKit.shapeExtrudeOperationChecked(sketch.shape.borrowHandle(),
+        new Vector(0, 0, -zone.thickness).native()));
       else {
         try {
-          operation = new Operation(CadKit.sheetBendRegionOperationChecked(
-            sketch.shape.borrowHandle(),
+          operation = new Operation(CadKit.sheetBendRegionOperationChecked(sketch.shape.borrowHandle(),
             zone.thickness,
             zone.angle,
             zone.allowance,
-            zone.curvedInnerRadius()
-          ));
+            zone.curvedInnerRadius()));
         } catch (error:Dynamic) {
           throw new SheetDiagnosis("sheet.bend-cut-solid", "Mapped bend region failed: " + Std.string(error), [prefix]);
         }
@@ -346,11 +329,9 @@ class SheetSolid {
         try {
           if (source.kind() == CadKit.ShapeKind.Edge && target.kind() == CadKit.ShapeKind.Face) {
             var identity = sourceId(source, sketch.shape, sources);
-            if (identity == null) throw new SheetDiagnosis(
-              "sheet.solid-naming",
+            if (identity == null) throw new SheetDiagnosis("sheet.solid-naming",
               "Mapped bend boundary lost its authored identity",
-              [prefix]
-            );
+              [prefix]);
             assignTarget(raw, target, ids, identity);
           }
           source.close();
@@ -392,18 +373,14 @@ class SheetSolid {
       if (center.subtract(start).length() < 1e-7) return "join:a";
       if (center.subtract(end).length() < 1e-7) return "join:b";
     }
-    throw new SheetDiagnosis(
-      "sheet.solid-naming",
+    throw new SheetDiagnosis("sheet.solid-naming",
       "Bend face does not match an analytic strip surface",
-      ["bend:" + bend.id]
-    );
+      ["bend:" + bend.id]);
   }
   static function seeded(raw:Shape, ids:Array<String>, prefix:String):Shape {
-    for (id in ids) if (id == "") throw new SheetDiagnosis(
-      "sheet.solid-naming",
+    for (id in ids) if (id == "") throw new SheetDiagnosis("sheet.solid-naming",
       "Native history left a face unnamed",
-      [prefix]
-    );
+      [prefix]);
     var faces = raw.withElementNames(CadKit.ShapeKind.Face, ids);
     try {
       var result = faces.withElementNames(CadKit.ShapeKind.Solid, [prefix + ":solid"]);

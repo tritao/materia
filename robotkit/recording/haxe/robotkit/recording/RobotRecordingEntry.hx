@@ -17,16 +17,14 @@ class RobotRecordingEntry {
   /** Payload schema used when this entry was loaded, or the current schema for new entries. */
   public final schemaVersion:Int;
 
-  public function new(
-    ordinal:Int64,
-    robotId:RobotId,
-    event:RobotRecordingEvent,
-    ?sourceSequence:Int64,
-    ?sourceTimestampNs:Int64,
-    ?sourceClockId:String = "unspecified",
-    ?recordingTimestampNs:Int64,
-    ?schemaVersion:Int = VERSION
-  ) {
+  public function new(ordinal:Int64,
+      robotId:RobotId,
+      event:RobotRecordingEvent,
+      ?sourceSequence:Int64,
+      ?sourceTimestampNs:Int64,
+      ?sourceClockId:String = "unspecified",
+      ?recordingTimestampNs:Int64,
+      ?schemaVersion:Int = VERSION) {
     this.ordinal = ordinal;
     this.robotId = robotId;
     this.event = event;

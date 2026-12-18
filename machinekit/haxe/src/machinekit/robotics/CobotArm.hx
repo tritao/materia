@@ -37,13 +37,11 @@ class CobotArm extends MachineAssembly {
     modules = [];
     links = [];
     baseFlange = new RobotFlange(63);
-    for (i in 0...6) modules.push(new CobotJoint(
-      reference.modules[i],
+    for (i in 0...6) modules.push(new CobotJoint(reference.modules[i],
       reference.speeds[i],
       i == 0 ? baseFlange.pilotHeight : 0,
       i >= 1,
-      true
-    ));
+      true));
     toolFlange = new RobotFlange(50);
     addComponent("baseFlange", baseFlange, AssemblyFrames.translation(0, 0, baseFlange.thickness));
     addMemberConnector("baseFlange", "moduleSeat", AssemblyFrames.axial(0, 0, 0));
@@ -54,29 +52,22 @@ class CobotArm extends MachineAssembly {
       var nextRadius = i < 5 ? modules[i + 1].diameter / 2 : toolFlange.flangeDiameter / 2;
       var d = reference.d[i] - (i == 5 ? toolFlange.thickness : 0);
       var linkId = 'link${i + 1}';
-      var link:MachineComponent = i == 0 || i == 3 || i == 4 ? new CobotWristLink(
-        drawing(linkId),
+      var link:MachineComponent = i == 0 || i == 3 || i == 4 ? new CobotWristLink(drawing(linkId),
         d,
         reference.alpha[i],
         modules[i],
-        modules[i + 1]
-      ) : i == 5 ? new CobotToolLink(
-        drawing(linkId),
+        modules[i + 1]) : i == 5 ? new CobotToolLink(drawing(linkId),
         reference.d[i],
         modules[i],
-        toolFlange
-      ) : new CobotArmLink(
-        drawing(linkId),
+        toolFlange) : new CobotArmLink(drawing(linkId),
         reference.a[i],
         d,
         modules[i],
-        modules[i + 1]
-      );
+        modules[i + 1]);
       links.push(link);
       var jointId = 'j${i + 1}', moduleId = 'joint${i + 1}';
       addComponent(linkId, link);
-      addMateOnAxis(
-        jointId,
+      addMateOnAxis(jointId,
         "revolute",
         moduleId,
         "rotor",
@@ -84,8 +75,7 @@ class CobotArm extends MachineAssembly {
         "start",
         {x: 0, y: 1, z: 0},
         0,
-        {lower: -2 * Math.PI, upper: 2 * Math.PI, velocity: null, effort: null}
-      );
+        {lower: -2 * Math.PI, upper: 2 * Math.PI, velocity: null, effort: null});
       if (i < 5) {
         addComponent('joint${i + 2}', modules[i + 1]);
         addMate('$linkId-next', "fixed", linkId, "end", 'joint${i + 2}', "stator");
@@ -125,18 +115,14 @@ class CobotArm extends MachineAssembly {
     // The supply and drives are offboard service hardware. Put them beyond
     // the published arm reach, rather than in the robot's swept workspace.
     var serviceX = reference.reach + 2 * baseFlange.flangeDiameter;
-    addComponent(
-      "powerSupply",
+    addComponent("powerSupply",
       new PowerSupply(new machinekit.power.DcVoltage(48), new machinekit.power.DcCurrent(150), 6, 240, 120, 100, 6000),
-      AssemblyFrames.translation(serviceX, -180, 0)
-    );
+      AssemblyFrames.translation(serviceX, -180, 0));
     for (i in 0...6) {
       var driverId = 'driver${i + 1}', moduleId = 'joint${i + 1}', jointId = 'j${i + 1}';
-      addComponent(
-        driverId,
+      addComponent(driverId,
         new MotorDriver("GENERIC-LV-SERVO-AMP", modules[i].driverCurrent),
-        AssemblyFrames.translation(serviceX, i * 80, 0)
-      );
+        AssemblyFrames.translation(serviceX, i * 80, 0));
       connectPorts('$driverId-power', "powerSupply", 'power${i + 1}', driverId, "power");
       addMotor('drive_$jointId', jointId, moduleId, driverId, 0.5, 'gearbox${i + 1}');
       addEncoder('encoder_$jointId', jointId, moduleId, 'drive_$jointId');
@@ -153,38 +139,22 @@ class CobotArm extends MachineAssembly {
   }
 
   /** Add the provisional wrist socket explicitly; existing arms retain their service layout. */
-  public function installToolService(spec:ToolServiceSpec):ToolServiceModule return CobotToolServices.install(
-    this,
-    spec
-  );
+  public function installToolService(spec:ToolServiceSpec):ToolServiceModule return CobotToolServices.install(this,
+    spec);
 
   /** The moving mechanics and base plate, excluding offboard control hardware and a tool. */
   public function armMass():Float {
     var mass = baseFlange.massProperties().mass + toolFlange.massProperties().mass;
     for (module in modules) mass += module.massProperties().mass + module.gearbox.massProperties().mass;
     for (link in links) mass += link.massProperties().mass;
-    for (entry in components()) if (StringTools.startsWith(entry.id, "toolService") || StringTools.startsWith(
-      entry.id,
-      "wristBolt"
-    ) || StringTools.startsWith(
-      entry.id,
-      "wristRotor"
-    ) || StringTools.startsWith(
-      entry.id,
-      "armRotor"
-    ) || StringTools.startsWith(
-      entry.id,
-      "armBolt"
-    ) || StringTools.startsWith(
-      entry.id,
-      "shoulder"
-    ) || StringTools.startsWith(
-      entry.id,
-      "linkCover"
-    ) || StringTools.startsWith(
-      entry.id,
-      "linkGasket"
-    )) mass += entry.component.massProperties().mass;
+    for (entry in components()) if (StringTools.startsWith(entry.id, "toolService") || StringTools.startsWith(entry.id,
+      "wristBolt") || StringTools.startsWith(entry.id,
+      "wristRotor") || StringTools.startsWith(entry.id,
+      "armRotor") || StringTools.startsWith(entry.id,
+      "armBolt") || StringTools.startsWith(entry.id,
+      "shoulder") || StringTools.startsWith(entry.id,
+      "linkCover") || StringTools.startsWith(entry.id,
+      "linkGasket")) mass += entry.component.massProperties().mass;
     return mass;
   }
 
@@ -196,10 +166,8 @@ class CobotArm extends MachineAssembly {
     if (payloadKg < 0 || !Math.isFinite(payloadKg)) throw "Payload needs a finite nonnegative mass";
     var parents = new Map<String, String>();
     for (joint in state.definition.joints) if (joint.role
-      == materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) parents.set(
-        joint.child,
-        joint.parent
-      );
+      == materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) parents.set(joint.child,
+      joint.parent);
     var result:Array<Float> = [];
     for (i in 0...6) {
       var root = 'link${i + 1}';

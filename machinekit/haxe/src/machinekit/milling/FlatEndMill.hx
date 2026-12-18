@@ -18,11 +18,10 @@ class FlatEndMill extends MachineComponent {
     P.length("stickout", 35)
   ];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.milling.flat-end-mill",
+    return recipe.get(() -> new ComponentType("machinekit.milling.flat-end-mill",
       parameters(),
-      v -> new FlatEndMill(v)
-    ).numbered(v -> 'ENDMILL-ASSUMED-D${Dimension.format(v.number("diameter"))}-F${Dimension.format(v.number("fluteLength"))}-S${Dimension.format(v.number("stickout"))}'));
+      v -> new FlatEndMill(v))
+      .numbered(v -> 'ENDMILL-ASSUMED-D${Dimension.format(v.number("diameter"))}-F${Dimension.format(v.number("fluteLength"))}-S${Dimension.format(v.number("stickout"))}'));
   }
   public function new(?values:ComponentValues) {
     var v = P.resolve(parameters(), values);
@@ -34,7 +33,9 @@ class FlatEndMill extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var radius = parameterNumber("diameter") / 2, flute = parameterNumber("fluteLength"), stickout = parameterNumber("stickout");
+    var radius = parameterNumber("diameter") / 2,
+      flute = parameterNumber("fluteLength"),
+      stickout = parameterNumber("stickout");
     var axis = Vector.Z(), origin = new Vector(0, 0, 0);
     var cutter:Feature = b.label(b.cylinderAlong(origin, axis, radius, 0, flute), "Flutes");
     var blank:Feature = stickout == flute ? cutter : b.label(b.unionAll([
@@ -47,7 +48,8 @@ class FlatEndMill extends MachineComponent {
     var steps = Std.int(Math.min(96, Math.max(8, Math.ceil(twist / (Math.PI / 12)))));
     var gullets:Array<Feature> = [for (phase in [0.0, Math.PI]) b.loft([for (i in 0...steps + 1) {
       var z = -0.02 + (flute + 0.04) * i / steps, a = phase + z * helix;
-      b.wire(b.circle(radius * 0.48, new Plane(new Vector(radius * 0.88 * Math.cos(a), radius * 0.88 * Math.sin(a), z), Vector.X(), Vector.Z())));
+      b.wire(b.circle(radius * 0.48,
+        new Plane(new Vector(radius * 0.88 * Math.cos(a), radius * 0.88 * Math.sin(a), z), Vector.X(), Vector.Z())));
     }])];
     return b.label(b.cutAll(blank, gullets, ["gullet 1", "gullet 2"]), "Helical gullets");
   }

@@ -5,16 +5,14 @@ import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair;
 
 /** Pack exact convex geometry into the existing native hull buffer when primitive slots run out. */
 class SimulationCollisionPacking {
-  public static function pack(
-    shapes:Array<RobotRuntimeLinkShape>,
-    pairs:Array<RobotRuntimeContactPair>,
-    maxShapes:Int,
-    maxHulls:Int
-  ): {
-    shapes: Array<Int>,
-    hulls: Array<Int>,
-    shapeMap: Array<Int>
-  } {
+  public static function pack(shapes:Array<RobotRuntimeLinkShape>,
+      pairs:Array<RobotRuntimeContactPair>,
+      maxShapes:Int,
+      maxHulls:Int):{
+        shapes:Array<Int>,
+        hulls:Array<Int>,
+        shapeMap:Array<Int>
+      } {
     if (maxShapes < 0 || maxHulls < 0) throw "Collision capacities must be non-negative";
     var referenced = new Map<Int, Bool>();
     for (pair in pairs) for (index in [pair.shapeA, pair.shapeB]) {
@@ -35,7 +33,7 @@ class SimulationCollisionPacking {
       else kept.push(index);
     }
     if (kept.length > maxShapes) throw "Simulation has too many primitive or explicitly paired collision shapes";
-    var map = [for (_ in shapes) - 1];
+    var map = [for (_ in shapes) -1];
     for (index in 0...kept.length) map[kept[index]] = index;
     return {shapes: kept, hulls: hulls, shapeMap: map};
   }

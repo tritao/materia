@@ -99,7 +99,7 @@ class PressBrakeControllerPlayer implements SessionMember {
   public function robotId():String return robot.robot.id();
 
   function closeTo(actual:Float,
-    targetMm:Float):Bool return Math.abs(actual * 1000 - targetMm) <= authored.positionToleranceMm;
+      targetMm:Float):Bool return Math.abs(actual * 1000 - targetMm) <= authored.positionToleranceMm;
 
   function sensor(snapshot:RobotSnapshot, id:String):Null<Bool> {
     for (i in 0...snapshot.sensors.length) {
@@ -123,11 +123,14 @@ class PressBrakeControllerPlayer implements SessionMember {
       ids.push(authored.gaugeR);
       point.push(step.gaugeRmm * 0.001);
     }
-    axes = new MachineProgramPlayer(
-      {axes: ids, waypoints: [point], loop: false, positionTolerance: authored.positionToleranceMm * 0.001},
+    axes = new MachineProgramPlayer({
+      axes: ids,
+      waypoints: [point],
+      loop: false,
+      positionTolerance: authored.positionToleranceMm * 0.001
+    },
       robot,
-      session
-    );
+      session);
   }
 
   public function feed():Void {
@@ -212,13 +215,10 @@ class PressBrakeControllerPlayer implements SessionMember {
     for (cylinder in cylinders) closingForce += snapshot.efforts.get(cylinder.joint) * cylinder.extendSign;
     var releaseOrigin = releaseFromMm;
     var unloaded = !wasClosing
-      || releaseOrigin != null && travelMm <= releaseOrigin - authored.releaseTravelMm && Math.max(
-        0,
-        closingForce
-      ) <= authored.releaseClosingForceN && prior != null
+      || releaseOrigin != null && travelMm <= releaseOrigin - authored.releaseTravelMm && Math.max(0,
+      closingForce) <= authored.releaseClosingForceN && prior != null
       && (prior.phase == Decompressing || prior.phase == Opening || prior.phase == Idle || prior.phase == Positioning);
-    var image = new PressBrakeInput(
-      request.requestStroke,
+    var image = new PressBrakeInput(request.requestStroke,
       request.requestClampOnly,
       request.requestOpen,
       request.programStep,
@@ -236,8 +236,7 @@ class PressBrakeControllerPlayer implements SessionMember {
       atClamp,
       atBottom,
       unloaded,
-      travelMm
-    );
+      travelMm);
     var result = logic.update(image, session.fixedTimestep());
     outputs = result;
     if (result.alarm != None && (prior == null || prior.alarm == None)) {
@@ -265,14 +264,10 @@ class PressBrakeControllerPlayer implements SessionMember {
     robot.runtime.writeDigitalOutput(PressBrakeChannels.AT_BOTTOM, image.atBottom);
     robot.runtime.writeDigitalOutput(PressBrakeChannels.DECOMPRESSED, image.decompressed);
     robot.runtime.writeDigitalOutput(PressBrakeChannels.ALARM, image.alarm != None);
-    robot.runtime.writeOutput(
-      PressBrakeChannels.ALARM_CODE,
-      robotkit.execution.ProcessEventValue.Analog(PressBrakeChannels.alarmCode(image.alarm))
-    );
-    robot.runtime.writeOutput(
-      PressBrakeChannels.RAM_POSITION_MM,
-      robotkit.execution.ProcessEventValue.Analog(image.ramPositionMm)
-    );
+    robot.runtime.writeOutput(PressBrakeChannels.ALARM_CODE,
+      robotkit.execution.ProcessEventValue.Analog(PressBrakeChannels.alarmCode(image.alarm)));
+    robot.runtime.writeOutput(PressBrakeChannels.RAM_POSITION_MM,
+      robotkit.execution.ProcessEventValue.Analog(image.ramPositionMm));
   }
 
   function fail(alarm:PressBrakeAlarm, message:String):Void {
@@ -284,8 +279,7 @@ class PressBrakeControllerPlayer implements SessionMember {
     var measured = outputs;
     var nativeReady = robot.robot.snapshot().safety == RobotKitRuntimeConstants.RK_SAFETY_READY;
     if (measured != null) {
-      outputs = new PressBrakeOutputs(
-        Fault,
+      outputs = new PressBrakeOutputs(Fault,
         logic.alarm,
         Hold,
         false,
@@ -295,18 +289,15 @@ class PressBrakeControllerPlayer implements SessionMember {
         measured.atBottom,
         measured.decompressed,
         false,
-        measured.ramPositionMm
-      );
+        measured.ramPositionMm);
       if (nativeReady) publish(outputs);
     }
     if (measured == null || !nativeReady) {
       robot.runtime.writeDigitalOutput(PressBrakeChannels.READY, false);
       robot.runtime.writeDigitalOutput(PressBrakeChannels.ALARM, true);
-      robot.runtime.writeOutput(
-        PressBrakeChannels.ALARM_CODE,
+      robot.runtime.writeOutput(PressBrakeChannels.ALARM_CODE,
         robotkit.execution.ProcessEventValue.Analog(PressBrakeChannels.alarmCode(nativeReady
-        ? logic.alarm : RuntimeFailure))
-      );
+        ? logic.alarm : RuntimeFailure)));
     }
     robot.runtime.writeDigitalOutput(cylinders[0].channelA, false);
     var channelB = cylinders[0].channelB;
@@ -331,6 +322,5 @@ class PressBrakeControllerPlayer implements SessionMember {
     failure = null;
     readyAt = session.simulationTime() + session.fixedTimestep();
   }
-  public function present():Void {
-  }
+  public function present():Void {}
 }

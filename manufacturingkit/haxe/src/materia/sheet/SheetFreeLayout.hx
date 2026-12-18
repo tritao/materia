@@ -33,11 +33,10 @@ class SheetFreeLayout {
       || r.id.length == 0 || !Math.isFinite(r.x) || !Math.isFinite(r.y) || !Math.isFinite(r.width)
       || !Math.isFinite(r.height) || r.width <= 0 || r.height <= 0) throw "Invalid free-form rectangular remnant";
   }
-  static function xml(text:String):String return StringTools.replace(
-    StringTools.replace(StringTools.replace(StringTools.replace(text, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"),
+  static function xml(text:String):String return StringTools.replace(StringTools.replace(StringTools.replace(StringTools.replace(text,
+    "&", "&amp;"), "<", "&lt;"), ">", "&gt;"),
     '"',
-    "&quot;"
-  );
+    "&quot;");
   public static function csv(plan:SheetCutPlan):String {
     function quote(value:Dynamic):String return '"' + StringTools.replace(Std.string(value), '"', '""') + '"';
     function row(values:Array<Dynamic>):String return [for (v in values) quote(v)].join(",");
@@ -66,8 +65,7 @@ class SheetFreeLayout {
   }
   public static function svg(plan:SheetCutPlan, width:Float, height:Float):String {
     var out = new StringBuf();
-    out
-      .add('<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="0 0 $width $height"><title>${xml(plan.id)} · free-form planning layout</title>');
+    out.add('<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="0 0 $width $height"><title>${xml(plan.id)} · free-form planning layout</title>');
     out.add('<g transform="translate(0,$height) scale(1,-1)"><rect width="$width" height="$height" fill="#eee"/>');
     for (p in placements(plan)) {
       var path = new StringBuf();
@@ -76,21 +74,18 @@ class SheetFreeLayout {
         for (i in 1...loop.length) path.add(' L ${loop[i].x} ${loop[i].y}');
         path.add(" Z ");
       }
-      out
-        .add('<path d="${path.toString()}" fill="#b9d8ec" fill-rule="evenodd" stroke="#234" stroke-width="0.2"><title>${xml(p.id)}</title></path>');
+      out.add('<path d="${path.toString()}" fill="#b9d8ec" fill-rule="evenodd" stroke="#234" stroke-width="0.2"><title>${xml(p.id)}</title></path>');
     }
-    for (r in remnants(plan)) out
-      .add('<rect x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" fill="#cce6c2" stroke="#463" stroke-width="0.2"/>');
+    for (r in remnants(plan))
+      out.add('<rect x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" fill="#cce6c2" stroke="#463" stroke-width="0.2"/>');
     out.add("</g></svg>\n");
     return out.toString();
   }
-  public static function validate(
-    plan:SheetCutPlan,
-    stock:SheetStockSpec,
-    requirements:Array<SheetPartRequirement>,
-    ?source:StockPiece,
-    ?customMaterials:Array<MaterialDef>
-  ):SheetPlanValidation {
+  public static function validate(plan:SheetCutPlan,
+      stock:SheetStockSpec,
+      requirements:Array<SheetPartRequirement>,
+      ?source:StockPiece,
+      ?customMaterials:Array<MaterialDef>):SheetPlanValidation {
     var result:SheetPlanValidation = {
       valid: false,
       messages: [],
@@ -114,32 +109,24 @@ class SheetFreeLayout {
       if (plan.stockSpecId != stock.id || plan.stockSpecRevision != stock.revision || plan.stockSpecFingerprint
         != SheetPlanValidator.stockFingerprint(stock)) throw "Free-form plan is stale: stock specification changed";
       var known = false;
-      try known = materia.project.MaterialLibrary.get(stock.materialId) != null catch (_:Dynamic) {
-      }
+      try known = materia.project.MaterialLibrary.get(stock.materialId) != null catch (_:Dynamic) {}
       if (customMaterials != null) for (material in customMaterials) if (material.id == stock.materialId) known = true;
       if (!known) throw "Unknown free-form stock material";
-      var width = SheetPlanValidator.millimetres(
-        source == null ? stock.width : source.width,
-        source == null ? stock.lengthUnit : source.lengthUnit
-      );
-      var height = SheetPlanValidator.millimetres(
-        source == null ? stock.height : source.height,
-        source == null ? stock.lengthUnit : source.lengthUnit
-      );
-      var thickness = SheetPlanValidator.millimetres(
-        source == null ? stock.thickness : source.thickness,
-        source == null ? stock.lengthUnit : source.lengthUnit
-      );
+      var width = SheetPlanValidator.millimetres(source == null ? stock.width : source.width,
+        source == null ? stock.lengthUnit : source.lengthUnit);
+      var height = SheetPlanValidator.millimetres(source == null ? stock.height : source.height,
+        source == null ? stock.lengthUnit : source.lengthUnit);
+      var thickness = SheetPlanValidator.millimetres(source == null ? stock.thickness : source.thickness,
+        source == null ? stock.lengthUnit : source.lengthUnit);
       if (width <= 0 || height <= 0 || thickness <= 0 || !Math.isFinite(width)
         || !Math.isFinite(height) || !Math.isFinite(thickness)) throw "Invalid free-form source dimensions";
       if (source != null && (source.stockSpecId != stock.id
         || source.materialId != stock.materialId)) throw "Free-form source does not match stock";
       result.sourceAreaMm2 = width * height;
-      var byId = new Map<String,
-        SheetPartRequirement>(), refs = new Map<String, Bool>(), seen = new Map<String, Bool>(), counts = new Map<
-          String,
-          Int
-      >();
+      var byId = new Map<String, SheetPartRequirement>(),
+        refs = new Map<String, Bool>(),
+        seen = new Map<String, Bool>(),
+        counts = new Map<String, Int>();
       for (req in requirements) {
         if (byId.exists(req.id)) throw "Duplicate free-form requirement";
         byId.set(req.id, req);
@@ -161,8 +148,8 @@ class SheetFreeLayout {
           || thickness < nominal - req.thicknessToleranceMinus * scale - SheetPolygon.EPS || thickness > nominal
           + req.thicknessTolerancePlus * scale + SheetPolygon.EPS) throw "Free-form part material/thickness mismatch";
         if (req.shape == null) throw "Free-form part lacks its captured polygon outline";
-        var angles:Array<Float
-          > = req.allowedAngles == null ? [for (a in req.allowedRotations)(a : Float)] : req.allowedAngles;
+        var angles:Array<Float> = req.allowedAngles == null
+          ? [for (a in req.allowedRotations)(a:Float)] : req.allowedAngles;
         if (angles.indexOf(p.angle) < 0 || req.directionConstraint == "width-aligned"
           && p.angle != 0) throw "Free-form part violates its allowed rotation/grain lock";
         var original:SheetShape = [for (loop in req.shape)[for (v in loop) SheetPolygon.point(v.x * scale,
@@ -187,11 +174,9 @@ class SheetFreeLayout {
       }
       var gap:Float = cast plan.nestGap;
       var spacing = plan.kerf + gap;
-      for (i in 0...placed.length) for (j in i + 1...placed.length) if (!SheetPolygon.separated(
-        placed[i].loops,
+      for (i in 0...placed.length) for (j in i + 1...placed.length) if (!SheetPolygon.separated(placed[i].loops,
         placed[j].loops,
-        spacing
-      )) throw "Free-form parts overlap or violate tool/gap spacing";
+        spacing)) throw "Free-form parts overlap or violate tool/gap spacing";
       for (i in 0...remaining.length) {
         var r = remaining[i];
         if (seen.exists(r.id)) throw "Duplicate remnant identity";

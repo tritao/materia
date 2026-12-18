@@ -53,14 +53,12 @@ class MillScrewDrivePlacementChecks {
     }
   }
 
-  static function compare(
-    drive:SupportedScrewDrive,
-    axis:ScrewDriveAxis,
-    length:Float,
-    mill:Map<String, AssemblyFrame>,
-    ids:Array<Array<String>>,
-    label:String
-  ):Void {
+  static function compare(drive:SupportedScrewDrive,
+      axis:ScrewDriveAxis,
+      length:Float,
+      mill:Map<String, AssemblyFrame>,
+      ids:Array<Array<String>>,
+      label:String):Void {
     var mine = drive.poses(axis, length);
     for (pair in ids) {
       var expected = mill.get(pair[1]), actual = mine.get(pair[0]);
@@ -87,11 +85,13 @@ class MillScrewDrivePlacementChecks {
         return builder;
       }
       var bare = AssemblyIntegrity.check(on(new SeatSlab(kind + "-bare")), {flangeCutouts: true});
-      if ([for (item in bare.errors()) item.code].indexOf("integrity.mount.cutout") < 0) throw '$kind on a bare slab must lack its seat holes, found: ' + [for (item in bare.errors()) item.code];
-      var cut = AssemblyIntegrity.check(
-        on(new SeatSlab(kind + "-cut", {face: face, pose: AssemblyFrames.compose(pose, face.pose)})),
-        {flangeCutouts: true}
-      );
+      if ([for (item in bare.errors()) item.code].indexOf("integrity.mount.cutout") < 0)
+        throw '$kind on a bare slab must lack its seat holes, found: ' + [for (item in bare.errors()) item.code];
+      var cut = AssemblyIntegrity.check(on(new SeatSlab(kind + "-cut", {
+        face: face,
+        pose: AssemblyFrames.compose(pose, face.pose)
+      })),
+        {flangeCutouts: true});
       var mount = [for (item in cut.errors()) if (StringTools.startsWith(item.code, "integrity.mount")) item.message];
       if (mount.length > 0) throw '$kind on a slab cut for it: ' + mount.join("; ");
     }
@@ -106,38 +106,48 @@ class MillScrewDrivePlacementChecks {
     var yDrive = y.yDrive;
     if (yDrive == null) throw "Mill Y has no supported drive";
     var stage = new MillXYStage(y);
-    compare(
-      yDrive,
+    compare(yDrive,
       {start: [0.0, y.yScrewStart, y.yScrewZ], direction: [0.0, -1, 0], normal: [0.0, 0, 1]},
       y.yDriveScrew.totalLength,
       stage.solvedPoses(),
-      [["mount", "motorMountY"], ["motor", "motorY"], ["motor", "motorShaftY"], ["screw", "screwY"],
-        ["coupling", "couplingY"], ["floating", "floatingBearingY"], ["ring", "floatingRingY"]],
-      "Y drive"
-    );
+      [
+        ["mount", "motorMountY"],
+        ["motor", "motorY"],
+        ["motor", "motorShaftY"],
+        ["screw", "screwY"],
+        ["coupling", "couplingY"],
+        ["floating", "floatingBearingY"],
+        ["ring", "floatingRingY"]
+      ],
+      "Y drive");
     // Z: screw down at x = 0, supports standing on the column's front (+Y away from it).
     var zl = MillFramePreview.zLayout(reference, f);
     var axis = new MillZAxis(zl);
-    compare(
-      zl.drive,
+    compare(zl.drive,
       {start: [0.0, zl.screwY, zl.screwTop], direction: [0.0, 0, -1], normal: [0.0, 1, 0]},
       zl.screw.totalLength,
       axis.solvedPoses(),
-      [["mount", "motorMount"], ["motor", "motor"], ["motor", "motorShaft"], ["screw", "screw"], ["coupling", "coupling"],
-        ["floating", "floatingBearing"], ["ring", "floatingRing"]],
-      "Z drive"
-    );
+      [
+        ["mount", "motorMount"],
+        ["motor", "motor"],
+        ["motor", "motorShaft"],
+        ["screw", "screw"],
+        ["coupling", "coupling"],
+        ["floating", "floatingBearing"],
+        ["ring", "floatingRing"]
+      ],
+      "Z drive");
     // The seat holes come from the same datums: two bolts and two dowels for the floating support, as many bolts as the
     // mount has base holes plus two dowels for the fixed mount.
-    var holes = yDrive.seatHoles(
-      {start: [0.0, y.yScrewStart, y.yScrewZ], direction: [0.0, -1, 0], normal: [0.0, 0, 1]},
-      y.yDriveScrew.totalLength
-    );
+    var holes = yDrive.seatHoles({start: [0.0, y.yScrewStart, y.yScrewZ], direction: [0.0, -1, 0], normal: [0.0, 0, 1]},
+      y.yDriveScrew.totalLength);
     var tapped = holes.filter(h -> h.kind == "tapped"), dowels = holes.filter(h -> h.kind == "dowel");
-    if (tapped.length != yDrive.fixed.spec.baseHoles.length + 2 || dowels.length != 4) throw 'Y seat holes: ${tapped.length} tapped, ${dowels.length} dowels';
+    if (tapped.length != yDrive.fixed.spec.baseHoles.length + 2
+      || dowels.length != 4) throw 'Y seat holes: ${tapped.length} tapped, ${dowels.length} dowels';
     // Every tapped hole lies on the seat plane, a shaft height below the axis.
-    for (hole in tapped) if (Math.abs(hole.position.z - (y.yScrewZ - yDrive.fixed.spec.shaftHeight)) > 1e-6 &&
-      Math.abs(hole.position.z - (y.yScrewZ - yDrive.floating.spec.shaftHeight)) > 1e-6) throw "Y seat hole off the seat plane: " + hole.position.z;
+    for (hole in tapped) if (Math.abs(hole.position.z - (y.yScrewZ - yDrive.fixed.spec.shaftHeight)) > 1e-6
+      && Math.abs(hole.position.z - (y.yScrewZ - yDrive.floating.spec.shaftHeight)) > 1e-6)
+      throw "Y seat hole off the seat plane: " + hole.position.z;
     seats(yDrive);
     Sys.println("screw drive placement matches the mill's Y and Z drives");
   }

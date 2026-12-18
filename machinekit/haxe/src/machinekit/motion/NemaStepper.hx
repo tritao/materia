@@ -47,7 +47,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
         "https://www.nanotec.com/fileadmin/files/Katalog/linear-actuators-en.pdf";
       default:
         "https://www.nanotec.com/fileadmin/files/Baureihenuebersichten/Plug_Drive/Product_Overview_PD6-C.pdf";
-    }, standard:null, standardEdition:null, dimensionKind:Mixed, conformance:NominalEnvelope, verifiedFields:[
+    }, standard: null, standardEdition: null, dimensionKind: Mixed, conformance: NominalEnvelope, verifiedFields: [
       "face",
       "boltSpacing",
       "pilotDiameter"
@@ -55,68 +55,73 @@ class NemaStepper extends MachineComponent implements MotorDrive {
   }
 
   public static function variantCatalog():Catalog<StepperMotorVariant> {
-    return variantTable.get(() -> new Catalog("stepper motor variant", spec -> spec.designation, [{
-      designation: "17HS19-1684S1",
-      frame: 17,
-      bodyFace: 42.0,
-      bodyLength: 48.0,
-      shaftDiameter: 5.0,
-      shaftLength: 24.0,
-      pilotHeight: 2.0,
-      mountScrew: "M3",
-      tappedMount: true,
-      mountHoleDepth: 4.5
-    }, {
-      designation: "23HS22-2804S",
-      frame: 23,
-      bodyFace: 57.0,
-      bodyLength: 56.0,
-      shaftDiameter: 6.35,
-      shaftLength: 21.0,
-      pilotHeight: 1.6,
-      mountScrew: "M5",
-      tappedMount: false,
-      mountHoleDepth: 5.0,
-      mountHoleDiameter: 5.1,
-      housingProfile: StepperOnline23Geometry.PROFILE
-    }, {
-      designation: "OPENBUILDS-NEMA23-56",
-      frame: 23,
-      bodyFace: 56.4,
-      bodyLength: 56,
-      shaftDiameter: 6.35,
-      shaftLength: 20.6,
-      pilotHeight: 1.6,
-      mountScrew: "M5",
-      tappedMount: false,
-      mountHoleDepth: 4.8,
-      mountHoleDiameter: 5.1,
-      housingProfile: "openbuilds-nema23-v1"
-    }, {
-      designation: "34HS31-5504S",
-      frame: 34,
-      bodyFace: 86.0,
-      bodyLength: 80.0,
-      shaftDiameter: 14.0,
-      shaftLength: 35.0,
-      pilotHeight: 1.6,
-      mountScrew: "M6",
-      tappedMount: false,
-      mountHoleDepth: 8.0
-    },
-    // The 20 mm "pancake" 17, as used on extruders. Rated values are assumptions (below).
-    {
-      designation: "17HS08-1004S",
-      frame: 17,
-      bodyFace: 42.0,
-      bodyLength: 20.0,
-      shaftDiameter: 5.0,
-      shaftLength: 24.0,
-      pilotHeight: 2.0,
-      mountScrew: "M3",
-      tappedMount: true,
-      mountHoleDepth: 4.5
-    },], spec -> ({source: switch (spec.designation) {
+    return variantTable.get(() -> new Catalog("stepper motor variant", spec -> spec.designation, [
+      {
+        designation: "17HS19-1684S1",
+        frame: 17,
+        bodyFace: 42.0,
+        bodyLength: 48.0,
+        shaftDiameter: 5.0,
+        shaftLength: 24.0,
+        pilotHeight: 2.0,
+        mountScrew: "M3",
+        tappedMount: true,
+        mountHoleDepth: 4.5
+      },
+      {
+        designation: "23HS22-2804S",
+        frame: 23,
+        bodyFace: 57.0,
+        bodyLength: 56.0,
+        shaftDiameter: 6.35,
+        shaftLength: 21.0,
+        pilotHeight: 1.6,
+        mountScrew: "M5",
+        tappedMount: false,
+        mountHoleDepth: 5.0,
+        mountHoleDiameter: 5.1,
+        housingProfile: StepperOnline23Geometry.PROFILE
+      },
+      {
+        designation: "OPENBUILDS-NEMA23-56",
+        frame: 23,
+        bodyFace: 56.4,
+        bodyLength: 56,
+        shaftDiameter: 6.35,
+        shaftLength: 20.6,
+        pilotHeight: 1.6,
+        mountScrew: "M5",
+        tappedMount: false,
+        mountHoleDepth: 4.8,
+        mountHoleDiameter: 5.1,
+        housingProfile: "openbuilds-nema23-v1"
+      },
+      {
+        designation: "34HS31-5504S",
+        frame: 34,
+        bodyFace: 86.0,
+        bodyLength: 80.0,
+        shaftDiameter: 14.0,
+        shaftLength: 35.0,
+        pilotHeight: 1.6,
+        mountScrew: "M6",
+        tappedMount: false,
+        mountHoleDepth: 8.0
+      },
+      // The 20 mm "pancake" 17, as used on extruders. Rated values are assumptions (below).
+      {
+        designation: "17HS08-1004S",
+        frame: 17,
+        bodyFace: 42.0,
+        bodyLength: 20.0,
+        shaftDiameter: 5.0,
+        shaftLength: 24.0,
+        pilotHeight: 2.0,
+        mountScrew: "M3",
+        tappedMount: true,
+        mountHoleDepth: 4.5
+      },
+    ], spec -> ({source: switch (spec.designation) {
       case "17HS08-1004S":
         "https://www.omc-stepperonline.com/nema-17-bipolar-1-8deg-13ncm-18-4oz-in-1a-4-2v-42x42x20mm-4-wires-17hs08-1004s";
       case "17HS19-1684S1":
@@ -127,11 +132,11 @@ class NemaStepper extends MachineComponent implements MotorDrive {
         "https://www.omc-stepperonline.com/nema-23-bipolar-1-8deg-1-26nm-178-4oz-in-2-8a-2-5v-57x57x56mm-4-wires-23hs22-2804s";
       default:
         "https://www.omc-stepperonline.com/nema-34-cnc-stepper-motor-4-5nm-637-25oz-in-5-5a-86x86x80mm-key-way-shaft-34hs31-5504s";
-    }, standard:null, standardEdition:null, dimensionKind:spec.designation == "23HS22-2804S" ? Mixed : Unverified,
-      conformance : NominalEnvelope, sources : spec.designation == "23HS22-2804S" ? [
+    }, standard: null, standardEdition: null, dimensionKind: spec.designation == "23HS22-2804S" ? Mixed : Unverified,
+      conformance: NominalEnvelope, sources: spec.designation == "23HS22-2804S" ? [
         "https://www.oyostepper.es/download.php?act=download&filename=23HS22-2804S.STEP",
         "https://www.stepperonline.ca/image/catalog/dimensions/23HS22-2804S_Dimension.svg"
-      ] : [], verifiedFields : [
+      ] : [], verifiedFields: [
         "bodyFace",
         "bodyLength",
         "shaftDiameter",
@@ -145,8 +150,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
 	 * the linked pages.
 	 */
   public static function ratingCatalog():Catalog<StepperMotorRating> {
-    return ratingTable.get(() -> new Catalog(
-      "stepper motor rating",
+    return ratingTable.get(() -> new Catalog("stepper motor rating",
       spec -> spec.designation,
       [
         {
@@ -189,8 +193,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
         dimensionKind: Unverified,
         conformance: NominalEnvelope,
         verifiedFields: ["holdingTorque", "ratedCurrent", "stepAngle"]
-      })
-    ));
+      })));
   }
 
   /** Named manufacturer variant. */
@@ -201,11 +204,9 @@ class NemaStepper extends MachineComponent implements MotorDrive {
 
   /** Build a motor from explicit frame and motor dimensions without a named catalog recipe. */
   public static function custom(spec:NemaFrameInterface,
-    variant:StepperMotorVariant):NemaStepper return new NemaStepper(
-      spec,
-      variant,
-      true
-    );
+      variant:StepperMotorVariant):NemaStepper return new NemaStepper(spec,
+    variant,
+    true);
 
   /** Default named variant for a frame. A length override creates a generic preview variant. */
   public static function frame(size:Int, ?bodyLength:Float):NemaStepper {
@@ -234,7 +235,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
       tappedMount: base.tappedMount,
       mountHoleDepth: base.mountHoleDepth,
       mountHoleDiameter: base.mountHoleDiameter,
-      housingProfile: base.housingProfile,
+      housingProfile: base.housingProfile
     };
     return new NemaStepper(spec, custom);
   }
@@ -260,12 +261,11 @@ class NemaStepper extends MachineComponent implements MotorDrive {
     if (variant.housingProfile != null && variant.housingProfile != "openbuilds-nema23-v1"
       && variant.housingProfile != StepperOnline23Geometry.PROFILE) throw "Unknown motor housing profile";
     SocketHeadCapScrew.catalog().get(variant.mountScrew);
-    super(
-      codeOnly ? machinekit.component.MachineComponent.customDesignation("STEPPER", {spec:spec, variant:variant}) : variant.designation,
+    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("STEPPER",
+      {spec: spec, variant: variant}) : variant.designation,
       '${variant.designation} NEMA ${spec.frame} stepper motor',
       null,
-      codeOnly
-    );
+      codeOnly);
     if (codeOnly) {
       addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
       addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
@@ -291,8 +291,8 @@ class NemaStepper extends MachineComponent implements MotorDrive {
   public function electricalRating():Null<ServoElectricalRating> return null;
 
   /** The motor's ratings, or null for a variant without them, such as a generic length. */
-  public function rating():Null<StepperMotorRating
-    > return ratingCatalog().exists(variant.designation) ? ratingCatalog().get(variant.designation) : null;
+  public function rating():Null<StepperMotorRating> return ratingCatalog().exists(variant.designation)
+    ? ratingCatalog().get(variant.designation) : null;
 
   /**
 	 * Pull-out torque at shaft speed `speed` (rad/s) on a `volts` supply, in N m: the holding torque
@@ -376,8 +376,8 @@ class NemaStepper extends MachineComponent implements MotorDrive {
         {quantity: "motor curve", label: "stepper inductance"},
         {quantity: "speed limit", label: "stepper inductance"}
       ].concat(scale == 1 ? [] : [
-        {quantity : "motor curve", label : "stepper current scaling"},
-        {quantity : "speed limit", label : "stepper current scaling"}
+        {quantity: "motor curve", label: "stepper current scaling"},
+        {quantity: "speed limit", label: "stepper current scaling"}
       ])
     };
   }
@@ -404,7 +404,8 @@ class NemaStepper extends MachineComponent implements MotorDrive {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     if (variant.housingProfile == "openbuilds-nema23-v1") return OpenBuildsNema23Geometry.record(b, bodyLength);
     if (variant.housingProfile == StepperOnline23Geometry.PROFILE) return StepperOnline23Geometry.record(b, bodyLength);
     var half = variant.bodyFace / 2, up = Vector.Z(), axis = new Vector(0, 0, 0);
@@ -417,16 +418,27 @@ class NemaStepper extends MachineComponent implements MotorDrive {
     if (detail == Envelope) parts.push(b.label(b.boxBetween(-half, half, -half, half, -bodyLength, 0), "Envelope"));
     else {
       var c = 0.08 * variant.bodyFace;
-      var outline = [new Vector(-half + c, -half), new Vector(half - c, -half), new Vector(half, -half + c), new Vector(half, half - c),
-        new Vector(half - c, half), new Vector(-half + c, half), new Vector(-half, half - c), new Vector(-half, -half + c)];
-      var body = b.extrude(b.polygon(outline, new cadkit.modeling.Plane(new Vector(0, 0, -bodyLength), Vector.X(), up)), bodyLength);
+      var outline = [
+        new Vector(-half + c, -half),
+        new Vector(half - c, -half),
+        new Vector(half, -half + c),
+        new Vector(half, half - c),
+        new Vector(half - c, half),
+        new Vector(-half + c, half),
+        new Vector(-half, half - c),
+        new Vector(-half, -half + c)
+      ];
+      var body = b.extrude(b.polygon(outline, new cadkit.modeling.Plane(new Vector(0, 0, -bodyLength), Vector.X(), up)),
+        bodyLength);
       var screw = mountScrew(10);
       var holeDiameter = variant.tappedMount ? screw.spec.tapDrill
         : variant.mountHoleDiameter == null ? screw.clearanceDiameter(Medium) : variant.mountHoleDiameter;
       var tools:Array<cadkit.parametric.Feature> = [];
       for (point in boltPattern()) {
-        var hole:cadkit.parametric.Feature = b.cylinderAlong(new Vector(point.x, point.y, 0), up, holeDiameter / 2, -variant.mountHoleDepth, 0.1);
-        if (variant.tappedMount) hole = b.thread(hole, "cyl.side", screw.thread.mating(), AxisMaximum, variant.mountHoleDepth, 0.1);
+        var hole:cadkit.parametric.Feature = b.cylinderAlong(new Vector(point.x, point.y, 0), up, holeDiameter / 2,
+          -variant.mountHoleDepth, 0.1);
+        if (variant.tappedMount) hole = b.thread(hole, "cyl.side", screw.thread.mating(), AxisMaximum,
+          variant.mountHoleDepth, 0.1);
         tools.push(hole);
       }
       // Bolt holes are named like the `bolt<k>` connectors: the pattern always has the same four.
@@ -435,10 +447,8 @@ class NemaStepper extends MachineComponent implements MotorDrive {
     return b.label(b.unionAll(parts), "Stepper motor");
   }
 
-  public function mountScrew(length:Float):SocketHeadCapScrew return SocketHeadCapScrew.metric(
-    variant.mountScrew,
-    length
-  );
+  public function mountScrew(length:Float):SocketHeadCapScrew return SocketHeadCapScrew.metric(variant.mountScrew,
+    length);
 
   /** The NEMA flange: tapped motor holes on the bolt square, or clearance holes where this variant has them. */
   public function flange():MotorFlange {
@@ -448,8 +458,8 @@ class NemaStepper extends MachineComponent implements MotorDrive {
       pilotDiameter: spec.pilotDiameter,
       pilotHeight: variant.pilotHeight,
       holeDiameter: variant.tappedMount ? 0 : (variant.mountHoleDiameter ?? 0),
-      holes : boltPattern(),
-      screw : variant.mountScrew
+      holes: boltPattern(),
+      screw: variant.mountScrew
     };
     if (variant.tappedMount) {
       flange.thread = variant.mountScrew;
@@ -458,18 +468,18 @@ class NemaStepper extends MachineComponent implements MotorDrive {
     return flange;
   }
 
-  override public function axisMotor():Null<AxisMotor> return new AxisMotor(
-    this,
+  override public function axisMotor():Null<AxisMotor> return new AxisMotor(this,
     flange(),
     variant.shaftDiameter,
     variant.shaftLength,
-    depth -> mountingHoles(depth)
-  );
+    depth -> mountingHoles(depth));
 
   /** The holes of a plate in front of the face (z = 0..thickness): the pilot and the bolt clearances. */
-  public function mountingHoles(thickness:Float, pilotClearance:Float = 0.2, fit:ClearanceFit = Medium):Array<cadkit.parametric.HoleSpec> {
+  public function mountingHoles(thickness:Float, pilotClearance:Float = 0.2,
+      fit:ClearanceFit = Medium):Array<cadkit.parametric.HoleSpec> {
     if (!(thickness > 0)) throw "Motor mounting plate needs a positive thickness";
-    return [machinekit.component.MountingHoles.bore("pilot", spec.pilotDiameter + pilotClearance, thickness)].concat(machinekit.component.MountingHoles.clearance(boltPattern(),
+    return [machinekit.component.MountingHoles.bore("pilot", spec.pilotDiameter + pilotClearance,
+      thickness)].concat(machinekit.component.MountingHoles.clearance(boltPattern(),
       mountScrew(10).clearanceDiameter(fit), thickness));
   }
 
@@ -477,60 +487,60 @@ class NemaStepper extends MachineComponent implements MotorDrive {
   public function mountingCutout(thickness:Float, pilotClearance:Float = 0.2, fit:ClearanceFit = Medium):Part
     return machinekit.component.MountingHoles.tool(mountingHoles(thickness, pilotClearance, fit));
 
-  override public function toolSpecs():Array<ToolSpec> return [new ToolSpec(
-    "mountingCutout",
+  override public function toolSpecs():Array<ToolSpec> return [new ToolSpec("mountingCutout",
     [
       ComponentRecipeSupport.toolDepth(10),
       ComponentRecipeSupport.length("pilotClearance", 0.2),
       ComponentRecipeSupport.choice("fit", ["Fine", "Medium", "Coarse"], "Medium")
-    ]
-  )];
+    ])];
 
   override function buildTool(name:String, values:ComponentValues):Part {
-    if (name == "mountingCutout") return mountingCutout(
-      values.number("depth"),
+    if (name == "mountingCutout") return mountingCutout(values.number("depth"),
       values.number("pilotClearance"),
-      ComponentRecipeSupport.clearanceFit(values.token("fit"))
-    );
+      ComponentRecipeSupport.clearanceFit(values.token("fit")));
     return super.buildTool(name, values);
   }
 
   private static final namedRecipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function namedRecipeType():ComponentType {
-    return namedRecipeTypeCache.get(() -> new ComponentType(
-      "machinekit.motion.nema-stepper",
+    return namedRecipeTypeCache.get(() -> new ComponentType("machinekit.motion.nema-stepper",
       [ComponentRecipeSupport.catalog("model", NemaStepper.variantCatalog(), "17HS19-1684S1")],
       v -> NemaStepper.model(v.token("model")),
-      true
-    ).procured(v -> v.token("model") == "OPENBUILDS-NEMA23-56"
+      true).procured(v -> v.token("model") == "OPENBUILDS-NEMA23-56"
       ? Buy(null, null, null) : Buy("StepperOnline", v.token("model"), null)).requiring(v -> {
-      var model = v.token("model");
-      var part = variantCatalog().get(model);
-      var terms = [machinekit.component.Procurement.ProcurementCodec.choice("frame", 'NEMA${part.frame}'),
-        machinekit.component.Procurement.ProcurementCodec.requirement("bodyLength", "mm", null, null, part.bodyLength),
-        machinekit.component.Procurement.ProcurementCodec.requirement("shaftDiameter", "mm", null, null, part.shaftDiameter)];
-      if (ratingCatalog().exists(model)) {
-        var rating = ratingCatalog().get(model);
-        terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("holdingTorque", "N m", rating.holdingTorque));
-        terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("ratedCurrent", "A", null, null, rating.ratedCurrent));
-        terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("stepAngle", "deg", null, null, rating.stepAngle));
-      }
-      return terms;
-    }));
+        var model = v.token("model");
+        var part = variantCatalog().get(model);
+        var terms = [
+          machinekit.component.Procurement.ProcurementCodec.choice("frame", 'NEMA${part.frame}'),
+          machinekit.component.Procurement.ProcurementCodec.requirement("bodyLength", "mm", null, null,
+            part.bodyLength),
+          machinekit.component.Procurement.ProcurementCodec.requirement("shaftDiameter", "mm", null, null,
+            part.shaftDiameter)
+        ];
+        if (ratingCatalog().exists(model)) {
+          var rating = ratingCatalog().get(model);
+          terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("holdingTorque", "N m",
+            rating.holdingTorque));
+          terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("ratedCurrent", "A", null, null,
+            rating.ratedCurrent));
+          terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("stepAngle", "deg", null, null,
+            rating.stepAngle));
+        }
+        return terms;
+      }));
   }
 
   private static final genericRecipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function genericRecipeType():ComponentType {
-    return genericRecipeTypeCache.get(() -> new ComponentType(
-      "machinekit.motion.generic-nema-stepper",
+    return genericRecipeTypeCache.get(() -> new ComponentType("machinekit.motion.generic-nema-stepper",
       [
         ComponentRecipeSupport.choice("frame", ["17", "23", "34"], "17"),
         ComponentRecipeSupport.length("bodyLength", 48)
       ],
-      v -> NemaStepper.frame(Std.parseInt(v.token("frame")), v.number("bodyLength"))
-    ).numbered(v -> 'STEPPER-ASSUMED-NEMA${v.token("frame")}-L${Dimension.format(v.number("bodyLength"))}')
+      v -> NemaStepper.frame(Std.parseInt(v.token("frame")), v.number("bodyLength")))
+      .numbered(v -> 'STEPPER-ASSUMED-NEMA${v.token("frame")}-L${Dimension.format(v.number("bodyLength"))}')
       .procured(_ -> Buy(null, null, null)).requiringInputs(["frame", "bodyLength"]));
   }
 
@@ -538,16 +548,10 @@ class NemaStepper extends MachineComponent implements MotorDrive {
     ? null : variant.designation.indexOf("GENERIC-NEMA") == 0 ? genericRecipeType() : namedRecipeType();
 
   override public function values():ComponentValues {
-    if (variant.designation.indexOf("GENERIC-NEMA") == 0) return new ComponentValues().setToken(
-      "frame",
-      Std.string(this.spec.frame)
-    ).setNumber(
-      "bodyLength",
-      this.bodyLength
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    if (variant.designation.indexOf("GENERIC-NEMA") == 0) return new ComponentValues().setToken("frame",
+      Std.string(this.spec.frame)).setNumber("bodyLength",
+      this.bodyLength).setToken("material",
+      materialSpec());
     return new ComponentValues().setToken("model", this.variant.designation).setToken("material", materialSpec());
   }
 

@@ -15,16 +15,13 @@ class ExpressionDrivenWall {
       builder.length("upperLevel.elevation", 3, "m");
       var width = builder.length("wall.width", 4, "m");
       var depth = builder.length("wall.depth", 20, "cm");
-      var height = builder.expression(
-        "wall.height",
+      var height = builder.expression("wall.height",
         ParameterKind.Length,
         "m",
-        "upperLevel.elevation - baseLevel.elevation"
-      );
+        "upperLevel.elevation - baseLevel.elevation");
       wall = builder.box(width, depth, height);
       builder.output(wall);
-    }
-    );
+    });
   }
 
   public function setLevels(baseMetres:Float, upperMetres:Float):Void {

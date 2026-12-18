@@ -24,21 +24,14 @@ class VacuumTable extends AssumedCatalogComponent {
     super("vacuum-table", "zoned vacuum plenum table", "aluminium 6061", inputs(), v);
     positive(["width", "length", "height", "wall", "gridPitch", "grooveWidth", "grooveDepth", "zonePortDiameter"]);
     require(parameterCount("columns") > 0 && parameterCount("rows") > 0, "vacuum table needs zones");
-    require(
-      n("height") > 2 * n("wall") && n("wall") > n("grooveDepth") && n("grooveWidth") < n("gridPitch"),
-      "invalid table wall/grooves"
-    );
-    require(
-      n("width") / parameterCount("columns") > 2 * n("wall") && n("length") / parameterCount("rows") > 2 * n("wall"),
-      "zone walls consume plenum"
-    );
-    require(
-      n("zonePortDiameter") < Math.min(
-        n("width") / parameterCount("columns") - 2 * n("wall"),
-        n("length") / parameterCount("rows") - 2 * n("wall")
-      ),
-      "vacuum port crosses zone walls"
-    );
+    require(n("height") > 2 * n("wall") && n("wall") > n("grooveDepth") && n("grooveWidth") < n("gridPitch"),
+      "invalid table wall/grooves");
+    require(n("width") / parameterCount("columns") > 2 * n("wall")
+      && n("length") / parameterCount("rows") > 2 * n("wall"),
+      "zone walls consume plenum");
+    require(n("zonePortDiameter") < Math.min(n("width") / parameterCount("columns") - 2 * n("wall"),
+      n("length") / parameterCount("rows") - 2 * n("wall")),
+      "vacuum port crosses zone walls");
     zoneValve(0);
     addConnector("mount", Mount, F.translation(0, 0, 0));
     addConnector("top", Face, F.translation(0, 0, n("height")));
@@ -56,7 +49,15 @@ class VacuumTable extends AssumedCatalogComponent {
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.routing.vacuum-table",
-      inputs(), v -> new VacuumTable(v)).numbered(_ -> "ROUTER-VACUUM-TABLE").procured(_ -> Buy(null, null, null)).requiringInputs(["width", "length", "height", "columns", "rows", "zonePortDiameter"], [], []));
+      inputs(), v -> new VacuumTable(v)).numbered(_ -> "ROUTER-VACUUM-TABLE").procured(_ -> Buy(null, null,
+      null)).requiringInputs([
+        "width",
+        "length",
+        "height",
+        "columns",
+        "rows",
+        "zonePortDiameter"
+      ], [], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   /**
@@ -64,13 +65,15 @@ class VacuumTable extends AssumedCatalogComponent {
    * grooves in the top: one pocket over the grooved area less the islands between the grooves, so the grid's floor is one
    * connected face.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var width = n("width"), length = n("length"), height = n("height"), wall = n("wall");
     var w = width / parameterCount("columns"), l = length / parameterCount("rows");
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     for (i in 0...zoneCount()) {
       var f = zoneFrame(i);
-      tools.push(b.boxBetween(f.x - w / 2 + wall, f.x + w / 2 - wall, f.y - l / 2 + wall, f.y + l / 2 - wall, wall, height - wall));
+      tools.push(b.boxBetween(f.x - w / 2 + wall, f.x + w / 2 - wall, f.y - l / 2 + wall, f.y + l / 2 - wall, wall,
+        height - wall));
       labels.push('plenum ${i + 1}');
     }
     if (detail == Preview) for (i in 0...zoneCount()) {
@@ -78,16 +81,20 @@ class VacuumTable extends AssumedCatalogComponent {
       var hx = w / 2 - wall, hy = l / 2 - wall;
       var nx = Std.int((w - 2 * wall) / pitch), ny = Std.int((l - 2 * wall) / pitch);
       if (nx + ny > 0) {
-        var islands:Array<cadkit.parametric.Feature> = [for (x in between(f.x - hx, f.x + hx, [for (k in 0...nx) f.x + (k - (nx - 1) / 2) * pitch], gw))
-          for (y in between(f.y - hy, f.y + hy, [for (k in 0...ny) f.y + (k - (ny - 1) / 2) * pitch], gw)) b.boxBetween(x.from, x.to, y.from, y.to, floor - 1,
-            height + 2)];
+        var islands:Array<cadkit.parametric.Feature> =
+          [for (x in between(f.x - hx, f.x + hx, [for (k in 0...nx) f.x + (k - (nx - 1) / 2) * pitch], gw))
+          for (y in between(f.y - hy, f.y + hy, [for (k in 0...ny) f.y + (k - (ny - 1) / 2) * pitch], gw))
+          b.boxBetween(x.from, x.to, y.from, y.to, floor - 1,
+          height + 2)];
         var pocket = b.boxBetween(f.x - hx, f.x + hx, f.y - hy, f.y + hy, floor, height + 1);
-        tools.push(b.label(islands.length == 0 ? pocket : b.cutAll(pocket, islands, [for (k in 0...islands.length) 'island ${k + 1}']),
+        tools.push(b.label(islands.length == 0 ? pocket : b.cutAll(pocket, islands,
+          [for (k in 0...islands.length) 'island ${k + 1}']),
           'Groove grid ${i + 1}'));
         labels.push('groove grid ${i + 1}');
       }
       // A nominal through-port ties each zone's top grid to its plenum.
-      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(f.x, f.y, 0), cadkit.modeling.Vector.Z(), n("zonePortDiameter") / 2, -1, height + 1));
+      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(f.x, f.y, 0), cadkit.modeling.Vector.Z(),
+        n("zonePortDiameter") / 2, -1, height + 1));
       labels.push('port ${i + 1}');
     }
     var table = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, height), "Table");
@@ -117,11 +124,9 @@ class VacuumTable extends AssumedCatalogComponent {
   public function zoneFrame(index:Int):materia.assembly.AssemblyRecord.AssemblyFrame {
     require(index >= 0 && index < zoneCount(), "zone index outside table");
     var c = index % parameterCount("columns"), r = Std.int(index / parameterCount("columns"));
-    return F.axial(
-      (c + 0.5) * n("width") / parameterCount("columns") - n("width") / 2,
+    return F.axial((c + 0.5) * n("width") / parameterCount("columns") - n("width") / 2,
       (r + 0.5) * n("length") / parameterCount("rows") - n("length") / 2,
-      n("height")
-    );
+      n("height"));
   }
   override public function io():MachineIo return {
     inputs: [for (i in 0...zoneCount()) "zone" + (i + 1) + "_pressure_ok"],

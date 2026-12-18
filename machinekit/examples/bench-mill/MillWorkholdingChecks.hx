@@ -9,10 +9,8 @@ class MillWorkholdingChecks {
     checks++;
     if (!ok) throw message;
   }
-  static function near(a:Float, b:Float, message:String):Void check(
-    Math.abs(a - b) < 1e-6,
-    message + ": " + a + " / " + b
-  );
+  static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 1e-6,
+    message + ": " + a + " / " + b);
   public static function main():Void {
     var vise = new Rke92Vise();
     vise.validate();
@@ -29,10 +27,8 @@ class MillWorkholdingChecks {
     for (row in vise.components()) {
       var geometry = cache.local(row.component);
       check(geometry.valid() && geometry.solidCount() == 1, "valid single solid: " + row.id);
-      if (row.id == "body" || row.id == "fixedPlate" || row.id == "movingPlate" || StringTools.startsWith(
-        row.id,
-        "parallel"
-      ) || row.id == "stop") {
+      if (row.id == "body" || row.id == "fixedPlate" || row.id == "movingPlate" || StringTools.startsWith(row.id,
+        "parallel") || row.id == "stop") {
         var posed = cache.posed(row.component, state.worldPose(row.id)), hit = posed.intersect(stock);
         check(hit.volume() < 1e-5, "seated stock has no fixture penetration: " + row.id);
         hit.close();
@@ -73,10 +69,8 @@ class MillWorkholdingChecks {
       for (other in ["plate", "vise"]) {
         var c = [for (row in zpp.components()) if (row.id == other) row.component][0];
         var shape = cache.posed(c, zs.worldPose(other)), hit = stud.intersect(shape);
-        check(
-          hit.volume() < 1e-3,
-          "ZPP pull stud seats without body/plate penetration: " + id + " / " + other + ": " + hit.volume()
-        );
+        check(hit.volume() < 1e-3,
+          "ZPP pull stud seats without body/plate penetration: " + id + " / " + other + ": " + hit.volume());
         shape.close();
         hit.close();
       }
@@ -140,14 +134,10 @@ class MillWorkholdingChecks {
     }
     var ar = MachineAssembly.decode(airVise.encode(), MachineKitComponents.standard());
     ar.validate();
-    check(
-      ar.components().length == airVise.components().length,
-      "pneumatic supplier assembly survives recipe roundtrip"
-    );
-    check(
-      airVise.port("airA").portName == "airA" && airVise.port("airB").portName == "airB",
-      "pneumatic service interfaces exposed"
-    );
+    check(ar.components().length == airVise.components().length,
+      "pneumatic supplier assembly survives recipe roundtrip");
+    check(airVise.port("airA").portName == "airA" && airVise.port("airB").portName == "airB",
+      "pneumatic service interfaces exposed");
     airStock.close();
     stock.close();
     cache.close();

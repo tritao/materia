@@ -47,14 +47,12 @@ class SheetRouterFemYLoads {
       if (tooth.axialN > reducer.n("axialLoad")) failures.push("reducer: eccentric axial load");
       if (radial > reducer.n("radialLoad")) failures.push("reducer: eccentric radial load including preload");
       if (rack.n("faceWidth") < pinion.n("faceWidth")) throw "Tooth screen requires full engaged face width";
-      var catalogue = SheetRouterRackRating.check(
-        pinion,
+      var catalogue = SheetRouterRackRating.check(pinion,
         rack,
         demand.peakForcePerMotorN * input.reserve,
-        tooth.flankNormalN
-      );
-      if (!(cast catalogue
-        .passes:Bool)) failures.push("rack: manufacturer feed-force rating including preload and mounting derating");
+        tooth.flankNormalN);
+      if (!(cast catalogue.passes:Bool))
+        failures.push("rack: manufacturer feed-force rating including preload and mounting derating");
       output.push({
         workY: length,
         reducer: {peakOutputNm: outputPeak, ratedOutputNm: outputRated, radialN: radial, axialN: tooth.axialN},
@@ -69,16 +67,12 @@ class SheetRouterFemYLoads {
       Sys.println("SR5 eccentric Y=" + length + " reserved force=" + demand.peakForcePerMotorN
         * input.reserve + " N; contact=" + tooth.contactMPa + " MPa; failures=" + haxe.Json.stringify(failures));
     }
-    sys.io.File.saveContent(
-      folder + "/eccentric-drives.json",
-      haxe.Json.stringify(
-        {
-          basis: "FE 300 N vector norm and 3 m/s2 Y inertia; 15 N drag per side; SR4 1.5 reserve and tooth load factor",
-          variants: output
-        },
-        null,
-        "  "
-      ) + "\n"
-    );
+    sys.io.File.saveContent(folder + "/eccentric-drives.json",
+      haxe.Json.stringify({
+        basis: "FE 300 N vector norm and 3 m/s2 Y inertia; 15 N drag per side; SR4 1.5 reserve and tooth load factor",
+        variants: output
+      },
+      null,
+      "  ") + "\n");
   }
 }

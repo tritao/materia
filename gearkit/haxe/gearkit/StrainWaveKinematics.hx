@@ -20,7 +20,8 @@ class StrainWaveKinematics {
   public function meanRotation(theta:Float):Float return -(circularTeeth - flexTeeth) * theta / flexTeeth;
 
   /** Section angle from the major axis of tooth `j` with the wave generator at `theta`. */
-  public function sectionAngle(j:Int, theta:Float):Float return 2 * Math.PI * j / flexTeeth + meanRotation(theta) - theta;
+  public function sectionAngle(j:Int,
+      theta:Float):Float return 2 * Math.PI * j / flexTeeth + meanRotation(theta) - theta;
 
   /** Pose of a tooth whose section lies at `delta` from the major axis, with the major axis at `theta`. */
   public function poseAt(theta:Float, delta:Float):ToothPose {

@@ -37,11 +37,9 @@ class AtcSpindle extends AssumedCatalogComponent {
       "airPressure",
       "clampForce"
     ]);
-    require(
-      n("minRpm") <= n("maxRpm") && n("taperDiameter") < n("diameter")
+    require(n("minRpm") <= n("maxRpm") && n("taperDiameter") < n("diameter")
       && n("taperLength") < n("length") && n("taperDiameter") > n("taperLength") * 7 / 24,
-      "invalid speed range or taper envelope"
-    );
+      "invalid speed range or taper envelope");
     releaseCylinder();
     require(releaseForce() > n("clampForce"), "release cylinder cannot overcome assumed clamp force");
     addConnector("gauge", Axis, AssemblyFrames.axial(0, 0, 0));
@@ -59,7 +57,16 @@ class AtcSpindle extends AssumedCatalogComponent {
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.routing.atc-spindle", inputs(), v -> new AtcSpindle(v))
       .numbered(v -> 'ATC-SPINDLE-ASSUMED-${Dimension.format(v.number("power"))}W-'
-          + '${Dimension.format(v.number("maxRpm"))}RPM').procured(_ -> Buy(null, null, null)).requiringInputs(["diameter", "taperDiameter", "taperLength", "airPressure"], ["power", "maxRpm", "clampForce"], ["minRpm"]));
+      + '${Dimension.format(v.number("maxRpm"))}RPM').procured(_ -> Buy(null, null, null)).requiringInputs([
+        "diameter",
+        "taperDiameter",
+        "taperLength",
+        "airPressure"
+      ], [
+        "power",
+        "maxRpm",
+        "clampForce"
+      ], ["minRpm"]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   /**
@@ -69,56 +76,52 @@ class AtcSpindle extends AssumedCatalogComponent {
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var d = n("diameter"), r = d / 2, l = n("length");
     if (detail == Envelope) return envelope();
-    var body = Solids.named(
-      Part.revolve([
-        {r: 0.0, z: 0.0},
-        {r: 0.72 * r, z: 0.0},
-        {r: 0.72 * r, z: 0.05 * l},
-        {r: 0.9 * r, z: 0.07 * l},
-        {r: r, z: 0.09 * l},
-        {r: r, z: 0.8 * l},
-        {r: 0.92 * r, z: 0.82 * l},
-        {r: 0.92 * r, z: 0.95 * l},
-        {r: 0.6 * r, z: l},
-        {r: 0.0, z: l}
-      ]),
-      "spindle-body"
-    );
+    var body = Solids.named(Part.revolve([
+      {r: 0.0, z: 0.0},
+      {r: 0.72 * r, z: 0.0},
+      {r: 0.72 * r, z: 0.05 * l},
+      {r: 0.9 * r, z: 0.07 * l},
+      {r: r, z: 0.09 * l},
+      {r: r, z: 0.8 * l},
+      {r: 0.92 * r, z: 0.82 * l},
+      {r: 0.92 * r, z: 0.95 * l},
+      {r: 0.6 * r, z: l},
+      {r: 0.0, z: l}
+    ]),
+      "spindle-body");
     var tools = [taper()];
-    for (k => z in [0.35 * l, 0.6 * l]) tools.push(Solids.named(
-      Part.revolve([{r: r - 1.5, z: z}, {r: r + 1, z: z}, {r: r + 1, z: z + 3}, {r: r - 1.5, z: z + 3}]),
-      "coolant-groove" + (k + 1)
-    ));
+    for (k => z in [0.35 * l, 0.6 * l]) tools.push(Solids.named(Part.revolve([
+      {r: r - 1.5, z: z},
+      {r: r + 1, z: z},
+      {r: r + 1, z: z + 3},
+      {r: r - 1.5, z: z + 3}
+    ]),
+      "coolant-groove" + (k + 1)));
     return Solids.cut(body, tools);
   }
 
   override public function massGeometry():Null<Part> return envelope();
 
-  function envelope():Part return Solids.cut(
-    Solids.named(Part.cylinder(n("diameter") / 2, n("length")), "spindle-body"),
-    [taper()]
-  );
+  function envelope():Part return Solids.cut(Solids.named(Part.cylinder(n("diameter") / 2, n("length")),
+    "spindle-body"),
+    [taper()]);
 
   function taper():Part {
-    return Solids.named(
-      Part.revolve([
-        {r: 0, z: -1},
-        {r: n("taperDiameter") / 2, z: -1},
-        {r: n("taperDiameter") / 2, z: 0},
-        {r: (n("taperDiameter") - n("taperLength") * 7 / 24) / 2, z: n("taperLength")},
-        {r: 0, z: n("taperLength")}
-      ]),
-      "iso30-taper"
-    );
+    return Solids.named(Part.revolve([
+      {r: 0, z: -1},
+      {r: n("taperDiameter") / 2, z: -1},
+      {r: n("taperDiameter") / 2, z: 0},
+      {r: (n("taperDiameter") - n("taperLength") * 7 / 24) / 2, z: n("taperLength")},
+      {r: 0, z: n("taperLength")}
+    ]),
+      "iso30-taper");
   }
   /** Reference cylinder body, assembled as a separate BOM component in SR3. */
-  public function releaseCylinder():machinekit
-    .pneumatic.PneumaticCylinder return new machinekit.pneumatic.PneumaticCylinder(
-      "ISO15552",
-      n("releaseBore"),
-      n("releaseStroke"),
-      50
-    );
+  public function releaseCylinder():machinekit.pneumatic.PneumaticCylinder return new machinekit.pneumatic
+    .PneumaticCylinder("ISO15552",
+    n("releaseBore"),
+    n("releaseStroke"),
+    50);
   public function releaseForce():Float return Math.PI * Math.pow(n("releaseBore") / 2000, 2) * n("airPressure");
   /** Motor speed/drive feedback belong to the VFD; this spindle owns clamp I/O. */
   override public function io():MachineIo return {

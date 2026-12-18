@@ -11,7 +11,7 @@ class CamSheetOrder {
    * and vacuum assumptions in the caller rather than duplicating them in CamKit.
    */
   public static function order(operations:Array<CamSheetOperation>,
-    ?admit:CamSheetOperation -> Bool):CamSheetOrderResult {
+      ?admit:CamSheetOperation->Bool):CamSheetOrderResult {
     var ids = new Map<String, Bool>();
     for (op in operations) {
       if (op.id == null || op.id.length == 0 || ids.exists(op.id)
@@ -40,10 +40,8 @@ class CamSheetOrder {
       }
       ready.sort((a,
         b) -> a.releases != b.releases ? (a.releases ? 1 : -1) : (a.kind == "outside") != (b.kind == "outside")
-        ? (a.kind == "outside" ? 1 : -1) : a.area != b.area ? (a.area < b.area ? -1 : 1) : Reflect.compare(
-          a.id,
-          b.id
-        ));
+        ? (a.kind == "outside" ? 1 : -1) : a.area != b.area ? (a.area < b.area ? -1 : 1) : Reflect.compare(a.id,
+        b.id));
       var selected:Null<CamSheetOperation> = null;
       for (op in ready) {
         if (admit == null || admit(op)) {

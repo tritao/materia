@@ -13,7 +13,8 @@ class SampledInternalForm implements ToothForm {
 
   public function new(space:SweptSpace, module:Float, tipRadius:Float, rootRadius:Float) {
     if (!Math.isFinite(module) || module <= 0) throw "sampled internal form needs a positive module";
-    if (!(tipRadius >= space.minRadius() && tipRadius < space.maxRadius())) throw "tooth tip radius must lie inside the sampled space";
+    if (!(tipRadius >= space.minRadius() && tipRadius < space.maxRadius()))
+      throw "tooth tip radius must lie inside the sampled space";
     if (!(rootRadius >= space.maxRadius())) throw "root radius must not be below the largest sampled radius";
     this.space = space;
     this.module = module;

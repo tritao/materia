@@ -34,10 +34,8 @@ class EnclosureLayout {
     doorX = (input.loading.minX + input.loading.maxX) / 2;
     doorWidth = Math.max(input.openingWidth, input.loading.maxX - input.loading.minX + 2 * input.margin);
     stroke = (input.opposedDoors == true ? doorWidth / 2 : doorWidth) + 10;
-    lowX = Math.min(
-      input.swept.minX - input.margin,
-      doorX - doorWidth / 2 - (input.opposedDoors == true ? stroke : 0) - input.margin
-    );
+    lowX = Math.min(input.swept.minX - input.margin,
+      doorX - doorWidth / 2 - (input.opposedDoors == true ? stroke : 0) - input.margin);
     highX = Math.max(input.swept.maxX + input.margin, doorX + doorWidth / 2 + stroke + input.margin);
     frontY = input.swept.minY - input.margin;
     rearY = input.swept.maxY + input.margin;

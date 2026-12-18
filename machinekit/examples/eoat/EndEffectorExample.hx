@@ -26,12 +26,10 @@ class EndEffectorExample {
     set.exposePort("lock", "master", "lock");
     set.exposePort("coupledAir", "master", "airOut1");
     set.exposePort("coupledSignal", "master", "signalOut");
-    set.changer(
-      "coupling",
+    set.changer("coupling",
       "master",
       "tool",
-      [{robot: "coupledAir", tool: "air"}, {robot: "coupledSignal", tool: "signal"}]
-    );
+      [{robot: "coupledAir", tool: "air"}, {robot: "coupledSignal", tool: "signal"}]);
     set.addTool("short", tool(90, 25));
     set.addTool("long", tool(140, 35));
     return set;

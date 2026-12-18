@@ -70,7 +70,8 @@ class SurfaceDetailRenderDataValues {
       && Math.isFinite(detail.height))) throw 'Display ${detail.faceName} needs a positive size';
     if (detail.kind == SurfaceDetailKinds.DISPLAY && (detail.source == null
       || detail.source.length == 0 || detail.source.length > 256)) throw 'Display ${detail.faceName} needs a source';
-    if (detail.channel == null || detail.channel.length > 256) throw 'Surface detail ${detail.faceName} has an invalid channel';
+    if (detail.channel == null
+      || detail.channel.length > 256) throw 'Surface detail ${detail.faceName} has an invalid channel';
     if (detail.bindings == null) throw 'Surface detail ${detail.faceName} has no bindings list';
     for (binding in detail.bindings) if (binding.signal == null || binding.signal.length == 0 || binding.joint == null
       || binding.joint.length == 0) throw 'Display ${detail.faceName} has a binding without a signal or a joint';

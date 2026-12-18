@@ -19,10 +19,8 @@ class CastingInputTests {
     check(I.require(I.number(I.record(supplied))) == 0.02, "Known values survive the raw boundary");
     var unresolved:CastingInput = Unresolved("RM0 placement allocation");
     var missing = I.number(I.record(unresolved));
-    check(
-      I.missing([zero, missing, missing]).join(",") == "RM0 placement allocation",
-      "Missing-input lists retain reasons and deduplicate the same input"
-    );
+    check(I.missing([zero, missing, missing]).join(",") == "RM0 placement allocation",
+      "Missing-input lists retain reasons and deduplicate the same input");
     check(!I.isKnown(missing) && I.isKnown(zero), "An explicit zero is supplied");
     check(I.requireText(I.text(I.textRecord(instrument))) == "instrument-1",
       "Text evidence uses the same input states");

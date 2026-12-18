@@ -12,7 +12,7 @@ class KinematicBodyPairs {
   public static function of(model:KinematicModel):Array<BodyPair> {
     var group = rigidGroups(model);
     var count = model.bodyCount();
-    var relation:Array<Int> = [for (_ in 0...count * count) - 1];
+    var relation:Array<Int> = [for (_ in 0...count * count) -1];
     function mark(a:Int, b:Int, kind:BodyPairRelation):Void {
       if (a == b) return;
       var i = a < b ? a * count + b : b * count + a;
@@ -58,5 +58,5 @@ class KinematicBodyPairs {
   }
 
   static function sameGroups(link:Array<Int>,
-    g:Int, h:Int):Bool return (link[0] == g && link[1] == h) || (link[0] == h && link[1] == g);
+      g:Int, h:Int):Bool return (link[0] == g && link[1] == h) || (link[0] == h && link[1] == g);
 }

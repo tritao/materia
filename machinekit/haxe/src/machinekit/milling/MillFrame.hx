@@ -12,14 +12,12 @@ class MillFrame extends MachineAssembly {
   public final zAxis:Null<MillZAxisLayout>;
   public final xyAxis:Null<MillXYStageLayout>;
 
-  function new(
-    layout:MillFrameLayout,
-    base:MineralFoundation,
-    column:MineralFoundation,
-    source:MachineAssembly,
-    ?zAxis:MillZAxisLayout,
-    ?xyAxis:MillXYStageLayout
-  ) {
+  function new(layout:MillFrameLayout,
+      base:MineralFoundation,
+      column:MineralFoundation,
+      source:MachineAssembly,
+      ?zAxis:MillZAxisLayout,
+      ?xyAxis:MillXYStageLayout) {
     super();
     if (layout == null || base == null
       || column == null || source == null) throw "Mill frame needs authored foundations and their assembly";

@@ -19,16 +19,14 @@ class RobotRuntimeIdentity {
   final collisions:Array<Null<String>>;
   public final collisionApproximation:CollisionApproximation;
 
-  public function new(
-    links:Array<LinkId>,
-    joints:Array<JointId>,
-    sensors:Array<SensorId>,
-    ?frames:Array<FrameId>,
-    ?frameLinks:Array<LinkId>,
-    ?visuals:Array<Null<String>>,
-    ?collisions:Array<Null<String>>,
-    ?collisionApproximation:CollisionApproximation
-  ) {
+  public function new(links:Array<LinkId>,
+      joints:Array<JointId>,
+      sensors:Array<SensorId>,
+      ?frames:Array<FrameId>,
+      ?frameLinks:Array<LinkId>,
+      ?visuals:Array<Null<String>>,
+      ?collisions:Array<Null<String>>,
+      ?collisionApproximation:CollisionApproximation) {
     this.links = links.copy();
     this.joints = joints.copy();
     this.sensors = sensors.copy();

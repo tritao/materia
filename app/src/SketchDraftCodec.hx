@@ -95,18 +95,14 @@ class SketchDraftCodec {
     if (xDirection.length() < 1e-10 || normal.length() < 1e-10
       || Math.abs(xDirection.normalized().dot(normal.normalized())) > 1e-10) throw "invalid sketch workplane axes";
     var plane = new Plane(origin, xDirection, normal);
-    var settings = new SolverSettings(
-      positiveField(settingsRecord, "tolerance"),
+    var settings = new SolverSettings(positiveField(settingsRecord, "tolerance"),
       positiveField(settingsRecord, "rankTolerance"),
       boundedInteger(settingsRecord, "maxIterations", 1, 10000),
-      positiveField(settingsRecord, "initialDamping")
-    );
+      positiveField(settingsRecord, "initialDamping"));
     var sketch = new ConstrainedSketch(plane, units, settings);
-    for (record in arrayField(source, "points")) sketch.addPoint(new SketchPoint(
-      stringField(record, "id"),
+    for (record in arrayField(source, "points")) sketch.addPoint(new SketchPoint(stringField(record, "id"),
       numberField(record, "x"),
-      numberField(record, "y")
-    ));
+      numberField(record, "y")));
     for (record in arrayField(source, "entities")) {
       var id = stringField(record, "id"), kind = stringField(record, "kind");
       var first = stringField(record, "first"), second = optionalString(record, "second");
@@ -126,14 +122,12 @@ class SketchDraftCodec {
       }
     }
     for (record in arrayField(source, "constraints")) {
-      var constraint = SketchConstraint.raw(
-        stringField(record, "id"),
+      var constraint = SketchConstraint.raw(stringField(record, "id"),
         stringField(record, "kind"),
         stringField(record, "first"),
         optionalString(record, "second"),
         optionalString(record, "third"),
-        numberField(record, "value")
-      );
+        numberField(record, "value"));
       var reference:Null<Bool> = Reflect.field(record, "reference");
       sketch.addConstraint(reference == true ? constraint.asReference() : constraint);
     }

@@ -74,7 +74,11 @@ class ViewportAnnotationsTests {
     viewport.viewportWidth = 800;
     viewport.viewportHeight = 600;
     viewport.camera.frame(0, 0, 0, 3, 3, 3, 800 / 600);
-    var frame = new SensorFrame("probe", "lidar", "probe-frame", Int64.ofInt(1), Int64.ofInt(0), [0.25], null, "base", [0.0, 0.0, 0.0],
+    var frame = new SensorFrame("probe", "lidar", "probe-frame", Int64.ofInt(1), Int64.ofInt(0), [0.25], null, "base", [
+      0.0,
+      0.0,
+      0.0
+    ],
       [0.0, 0.0, 0.0, 1.0]);
     var robots:Array<app.ApplicationSimulation.SimulationRobotVisual> = [
       {
@@ -123,7 +127,8 @@ class ViewportAnnotationsTests {
       check(commands(viewport) > 0, "authored mounts and orientation work independently of Play");
       var beforeMountEdit = viewport.paintKey();
       viewport.setAnnotationRobots(authored, "authored:2");
-      check(viewport.paintKey() != beforeMountEdit, "authored mount edits invalidate retained paint without camera movement");
+      check(viewport.paintKey() != beforeMountEdit,
+        "authored mount edits invalidate retained paint without camera movement");
       sensors.dispose();
       var configured = authored[0].sensors[0];
       var beforeReading = ViewportRobotAnnotations.measured([
@@ -137,9 +142,11 @@ class ViewportAnnotationsTests {
       ], authored);
       check(beforeReading[0].sensors[0].id == configured.id && beforeReading[0].sensors[0].reading == null,
         "live mounts are inspectable before their first observation");
-      check(!ViewportAnnotations.panelVisible(haxeon.ui.docking.DockNode.Tabs(["sensors", "machine"], "machine"), "sensors"),
+      check(!ViewportAnnotations.panelVisible(haxeon.ui.docking.DockNode.Tabs(["sensors", "machine"], "machine"),
+        "sensors"),
         "a background Sensors tab does not reveal markers");
-      check(ViewportAnnotations.panelVisible(haxeon.ui.docking.DockNode.Tabs(["sensors", "machine"], "sensors"), "sensors"),
+      check(ViewportAnnotations.panelVisible(haxeon.ui.docking.DockNode.Tabs(["sensors", "machine"], "sensors"),
+        "sensors"),
         "a visible Sensors tab enables contextual inspection");
       var measured = ViewportRobotAnnotations.measured(robots);
       check(measured[0].sensors[0].reading == frame, "measured annotation keeps the immutable observation");

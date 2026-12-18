@@ -14,8 +14,7 @@ import robotkit.worldd.WorldHost;
 
 private class DetectionBehavior implements WorldBehavior {
   public var count:Int = 0;
-  public function new() {
-  }
+  public function new() {}
   public function update(context:WorldBehaviorContext):Void for (event in context.events) switch event {
     case Observation(_, value):
       if (value.detections.length > 0) count++;
@@ -40,8 +39,7 @@ class PerceptionTcpIntegration {
       var runner = new WorldBehaviorRunner(behavior);
       var event:Null<RobotEvent> = null;
       for (tick in 0...500) {
-        while (runtime.events.poll()) {
-        }
+        while (runtime.events.poll()) {}
         worldHost.step(Int64.fromFloat((tick + 1) * 10000000.0));
         runner.update(recorded);
         var available = remote.events(Int64.ofInt(0), 8);
@@ -65,8 +63,7 @@ class PerceptionTcpIntegration {
         || observation.sourceFrameId.length == 0) throw "TCP detection lost image boxes or provenance";
       if (behavior.count < 1) throw "World behavior did not receive TCP observation";
       var replay = new ReplayRobot(remote.id(), recording);
-      while (replay.advance()) {
-      }
+      while (replay.advance()) {}
       var liveEvents = remote.events(Int64.ofInt(0), 256);
       var replayed = replay.events(Int64.ofInt(0), 256);
       if (liveEvents.length != replayed.length) throw "Replay changed event count";

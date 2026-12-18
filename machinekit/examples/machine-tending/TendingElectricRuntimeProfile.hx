@@ -26,20 +26,18 @@ class TendingElectricRuntimeProfile {
     var incoming:Array<Dynamic> = [], outgoing:Array<Dynamic> = [];
     function edge(a:Array<Float>, b:Array<Float>, guarded:Bool, separating:Bool):Dynamic return {
       kind: guarded ? "guardedJointEdge" : "jointEdge",
-      from : a.copy(),
-      to : b.copy(),
-      contactPolicy : guarded ? row.guardLimits : null,
-      separating : separating,
-      stockOwner : separating ? row.withdrawal.stockOwner : row.activeStockOwner,
-      jawOpeningMm : separating ? row.withdrawal.jawOpeningMm : row.jawOpeningMm
+      from: a.copy(),
+      to: b.copy(),
+      contactPolicy: guarded ? row.guardLimits : null,
+      separating: separating,
+      stockOwner: separating ? row.withdrawal.stockOwner : row.activeStockOwner,
+      jawOpeningMm: separating ? row.withdrawal.jawOpeningMm : row.jawOpeningMm
     };
     for (i in 1...transfer.length) incoming.push(edge(transfer[i - 1], transfer[i], false, false));
-    for (i in 1...approach.length) incoming.push(edge(
-      approach[i - 1],
+    for (i in 1...approach.length) incoming.push(edge(approach[i - 1],
       approach[i],
       row.requiresGuardedContact == true && i - 1 >= Std.int(row.failedApproachEdge),
-      false
-    ));
+      false));
     var guarded:Array<Int> = cast row.withdrawal.guardedEdges;
     for (i in 1...approach.length) {
       var end = approach.length - i;
@@ -51,10 +49,8 @@ class TendingElectricRuntimeProfile {
     }
     for (edges in [incoming, outgoing]) for (i in 1...edges.length) if (!same(edges[i - 1].to,
       edges[i].from)) throw "Electric edge discontinuity";
-    if (!same(incoming[incoming.length - 1].to, outgoing[0].from) || !same(
-      outgoing[outgoing.length - 1].to,
-      transfer[0]
-    )) throw "Electric round trip does not close";
+    if (!same(incoming[incoming.length - 1].to, outgoing[0].from) || !same(outgoing[outgoing.length - 1].to,
+      transfer[0])) throw "Electric round trip does not close";
     var locating:Dynamic = null;
     if (Reflect.hasField(row, "locating") && row.locating != null) {
       if (row.station != "vise-load" || row.locating.commandCorridorClear != true
@@ -92,15 +88,15 @@ class TendingElectricRuntimeProfile {
         requiresSupportConfirmationAfterRelease: row.activeStockOwner == "tool"
       },
       seating: row.activeStockOwner == "tool" ? row.guardLimits.afterRelease : null,
-      locating : locating,
-      placing : placing,
-      registration : Reflect.hasField(row.guardLimits, "beforePickup") ? row.guardLimits.beforePickup : null,
-      clamping : row.station == "vise-load" ? row.guardLimits.afterClamp : null,
-      doorPolicy : StringTools.startsWith(Std.string(row.station), "vise-") ? "confirmed open" : "confirmed closed",
-      park : transfer[0].copy(),
-      simulationOnly : true,
-      ordinaryMissionCompatible : false,
-      stopPolicy : "latched stop; retain payload and jaw state; inhibit subsequent operations; no automatic retry"
+      locating: locating,
+      placing: placing,
+      registration: Reflect.hasField(row.guardLimits, "beforePickup") ? row.guardLimits.beforePickup : null,
+      clamping: row.station == "vise-load" ? row.guardLimits.afterClamp : null,
+      doorPolicy: StringTools.startsWith(Std.string(row.station), "vise-") ? "confirmed open" : "confirmed closed",
+      park: transfer[0].copy(),
+      simulationOnly: true,
+      ordinaryMissionCompatible: false,
+      stopPolicy: "latched stop; retain payload and jaw state; inhibit subsequent operations; no automatic retry"
     };
   }
   public static function ordinaryWaypoints(profile:Dynamic):Array<Array<Float>> {

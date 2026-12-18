@@ -33,10 +33,8 @@ class CastingRecordCodec {
   }
 
   public static function optionalString(raw:Dynamic,
-    name:String):Null<String> return Reflect.field(raw, name) == null ? null : string(
-      raw,
-      name
-    );
+      name:String):Null<String> return Reflect.field(raw, name) == null ? null : string(raw,
+    name);
 
   public static function array(raw:Dynamic, name:String):Array<Dynamic> {
     var v:Dynamic = Reflect.field(raw, name);

@@ -124,42 +124,36 @@ class HexBolt extends MachineComponent implements ScrewFastener {
   ];
 
   public static function catalog():Catalog<HexBoltSpec> {
-    return table.get(() -> new Catalog(
-      "hex bolt size",
+    return table.get(() -> new Catalog("hex bolt size",
       spec -> spec.size,
       rows(),
       spec -> spec.size == "M5" ? ({
-        source : "https://catalogue.wurth.com.au/frontend/catalogs/803200/10/pdf/save/bk_1563.pdf",
-        standard : "ISO 4017",
-        standardEdition : null,
-        dimensionKind : Unverified,
-        conformance : NominalEnvelope,
-        sources : ["https://norelem.co.uk/medias/Technische-Hinweise-Schrauben-Muttern-EN.pdf"],
-        verifiedFields : ["acrossFlats", "headHeight", "tapDrill", "clearanceFine", "clearanceMedium"]
+        source: "https://catalogue.wurth.com.au/frontend/catalogs/803200/10/pdf/save/bk_1563.pdf",
+        standard: "ISO 4017",
+        standardEdition: null,
+        dimensionKind: Unverified,
+        conformance: NominalEnvelope,
+        sources: ["https://norelem.co.uk/medias/Technische-Hinweise-Schrauben-Muttern-EN.pdf"],
+        verifiedFields: ["acrossFlats", "headHeight", "tapDrill", "clearanceFine", "clearanceMedium"]
       }) : ({
-        source : "MachineKit embedded nominal table; source verification pending",
-        standard : "ISO 4017",
-        standardEdition : null,
-        dimensionKind : Unverified,
-        conformance : NominalEnvelope
-      })
-    ));
+        source: "MachineKit embedded nominal table; source verification pending",
+        standard: "ISO 4017",
+        standardEdition: null,
+        dimensionKind: Unverified,
+        conformance: NominalEnvelope
+      })));
   }
 
   public static function metric(size:String,
-    length:Float, propertyClass:PropertyClass = Steel88):HexBolt return new HexBolt(
-      catalog().get(size),
-      length,
-      propertyClass
-    );
+      length:Float, propertyClass:PropertyClass = Steel88):HexBolt return new HexBolt(catalog().get(size),
+    length,
+    propertyClass);
 
   public static function custom(spec:HexBoltSpec,
-    length:Float, propertyClass:PropertyClass = Steel88):HexBolt return new HexBolt(
-      spec,
-      length,
-      propertyClass,
-      true
-    );
+      length:Float, propertyClass:PropertyClass = Steel88):HexBolt return new HexBolt(spec,
+    length,
+    propertyClass,
+    true);
 
   private function new(spec:HexBoltSpec, length:Float, propertyClass:PropertyClass = Steel88, codeOnly:Bool = false) {
     if (!(length > 0) || !Math.isFinite(length)) throw 'Bolt ${spec.size} needs a positive length';
@@ -169,12 +163,14 @@ class HexBolt extends MachineComponent implements ScrewFastener {
     var name = '${spec.size}x${Dimension.format(length)}';
     var classSuffix = propertyClass == Steel88 ? "" : '-' + PropertyClasses.token(propertyClass);
     var designation = 'ISO4017-$name$classSuffix';
-    super(
-      codeOnly ? machinekit.component.MachineComponent.customDesignation("HEX-BOLT-" + spec.size, {spec:spec, length:length, propertyClass:PropertyClasses.token(propertyClass)}) : designation,
+    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("HEX-BOLT-" + spec.size, {
+      spec: spec,
+      length: length,
+      propertyClass: PropertyClasses.token(propertyClass)
+    }) : designation,
       'Hex bolt $name$classSuffix',
       PropertyClasses.material(propertyClass),
-      codeOnly
-    );
+      codeOnly);
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
@@ -188,11 +184,9 @@ class HexBolt extends MachineComponent implements ScrewFastener {
     addConnector("tip", Face, AssemblyFrames.axial(0, 0, -length));
     addFacet(new machinekit.component.CollisionHullFacet([
       machinekit.component.CollisionHullFacet.cylinder(diameter / 2, -length, 0),
-      machinekit.component.CollisionHullFacet.prism(
-        cadkit.modeling.Polygon.regular(6, spec.acrossFlats),
+      machinekit.component.CollisionHullFacet.prism(cadkit.modeling.Polygon.regular(6, spec.acrossFlats),
         0,
-        spec.headHeight
-      )
+        spec.headHeight)
     ]));
   }
 
@@ -226,22 +220,21 @@ class HexBolt extends MachineComponent implements ScrewFastener {
   public function tightening():TighteningTableRow return FastenerTightening.forThread(thread, propertyClass);
 
   override public function setMaterial(spec:String):Void {
-    if (spec != PropertyClasses
-      .material(propertyClass)) throw 'Fastener $designation material is determined by property class ${PropertyClasses.token(propertyClass)}';
+    if (spec != PropertyClasses.material(propertyClass))
+      throw 'Fastener $designation material is determined by property class ${PropertyClasses.token(propertyClass)}';
     super.setMaterial(spec);
   }
 
   /** Dimensioned from the standard and datasheets cited above. */
-  override public function geometryFidelity():machinekit
-    .component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
+    .GeometryFidelity.Datasheet;
 
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var shank = Solids.named(Part.cylinderSpan(diameter / 2, -length, 0), "shank");
-    var head = detail == Envelope ? Part.cylinderSpan(acrossCorners / 2, 0, spec.headHeight) : Part.prism(
-      cadkit.modeling.Polygon.regular(6, spec.acrossFlats),
+    var head = detail == Envelope ? Part.cylinderSpan(acrossCorners / 2, 0,
+      spec.headHeight) : Part.prism(cadkit.modeling.Polygon.regular(6, spec.acrossFlats),
       0,
-      spec.headHeight
-    );
+      spec.headHeight);
     var threaded = new Part(Threads.attach(shank.shape, "shank:cyl.side", thread, AxisMaximum, threadLength));
     shank.close();
     return Solids.union([head, threaded]);
@@ -259,11 +252,10 @@ class HexBolt extends MachineComponent implements ScrewFastener {
   }
 
   /** Through-hole tool from z=0 down to z=-depth. */
-  public function clearanceHole(depth:Float, fit:ClearanceFit = Medium):Part return Part.cylinderSpan(
-    clearanceDiameter(fit) / 2,
+  public function clearanceHole(depth:Float,
+      fit:ClearanceFit = Medium):Part return Part.cylinderSpan(clearanceDiameter(fit) / 2,
     -depth,
-    0
-  );
+    0);
 
   /** Tap-drill tool from z=0 down to z=-depth; the named bore carries its internal thread. */
   public function tapHole(depth:Float):Part return Threads.tappedBore(thread.mating(), spec.tapDrill, depth);
@@ -286,21 +278,17 @@ class HexBolt extends MachineComponent implements ScrewFastener {
   function get_acrossCorners():Float return spec.acrossFlats / Math.cos(Math.PI / 6);
 
   override public function toolSpecs():Array<ToolSpec> return [
-    new ToolSpec(
-      "clearanceHole",
+    new ToolSpec("clearanceHole",
       [
         ComponentRecipeSupport.toolDepth(length),
         ComponentRecipeSupport.choice("fit", ["Fine", "Medium", "Coarse"], "Medium")
-      ]
-    ),
+      ]),
     new ToolSpec("tapHole", [ComponentRecipeSupport.toolDepth(length)]),
-    new ToolSpec(
-      "counterboreHole",
+    new ToolSpec("counterboreHole",
       [
         ComponentRecipeSupport.toolDepth(Math.max(length, spec.headHeight + 1)),
         ComponentRecipeSupport.choice("fit", ["Fine", "Medium", "Coarse"], "Medium")
-      ]
-    )
+      ])
   ];
 
   override function buildTool(name:String, values:ComponentValues):Part {
@@ -320,8 +308,7 @@ class HexBolt extends MachineComponent implements ScrewFastener {
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.standard.hex-bolt",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.hex-bolt",
       [
         ComponentRecipeSupport.catalog("size", HexBolt.catalog(), "M5"),
         ComponentRecipeSupport.length("length", 20),
@@ -331,17 +318,15 @@ class HexBolt extends MachineComponent implements ScrewFastener {
       true,
       true,
       null,
-      false
-    ).procured(_ -> Buy(null, null, "ISO 4017")));
+      false).procured(_ -> Buy(null, null, "ISO 4017")));
   }
 
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().set("size", Token(this.spec.size)).set("length", Number(this.length)).setToken(
-      "propertyClass",
-      PropertyClasses.token(propertyClass)
-    );
+    return new ComponentValues().set("size", Token(this.spec.size)).set("length",
+      Number(this.length)).setToken("propertyClass",
+      PropertyClasses.token(propertyClass));
   }
 
 }

@@ -52,17 +52,15 @@ class DisplaySpec {
   /** A disc inscribed in the width and height (an indicator on a round cap), not a rectangle. */
   public final round:Bool;
 
-  public function new(
-    width:Float,
-    height:Float,
-    offsetX:Float,
-    offsetY:Float,
-    source:String,
-    profile:String,
-    bindings:Array<DisplayBinding>,
-    channel:String = "",
-    round:Bool = false
-  ) {
+  public function new(width:Float,
+      height:Float,
+      offsetX:Float,
+      offsetY:Float,
+      source:String,
+      profile:String,
+      bindings:Array<DisplayBinding>,
+      channel:String = "",
+      round:Bool = false) {
     this.width = width;
     this.height = height;
     this.offsetX = offsetX;

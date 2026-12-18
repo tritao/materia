@@ -6,7 +6,7 @@
  */
 class WorkerResetTests {
   /** Runs the job to its end and lets the part settle. */
-  static function runToEnd(scenario:RackScenario): {poses: Array<Array<Float>>, pickedAt: Int, rest: Array<Float>} {
+  static function runToEnd(scenario:RackScenario):{poses:Array<Array<Float>>, pickedAt:Int, rest:Array<Float>} {
     var free = scenario.session.objectCarrier(scenario.part);
     var poses:Array<Array<Float>> = [];
     var pickedAt = -1;
@@ -22,14 +22,12 @@ class WorkerResetTests {
     return {poses: poses, pickedAt: pickedAt, rest: rest};
   }
 
-  static function gap(a:Array<Float>, b:Array<Float>):Float return Math.max(
-    Math.abs(a[0] - b[0]),
-    Math.max(Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]))
-  );
+  static function gap(a:Array<Float>, b:Array<Float>):Float return Math.max(Math.abs(a[0] - b[0]),
+    Math.max(Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2])));
 
   /** Runs `resetAt` ticks, resets, and checks the rerun against a fresh run. */
   static function checkResetAt(resetAt:Int,
-    fresh: {poses: Array<Array<Float>>, pickedAt: Int, rest: Array<Float>}):Void {
+      fresh:{poses:Array<Array<Float>>, pickedAt:Int, rest:Array<Float>}):Void {
     var scenario = RackScenario.build();
     var free = scenario.session.objectCarrier(scenario.part);
     for (_ in 0...resetAt) scenario.tick();
@@ -61,7 +59,8 @@ class WorkerResetTests {
     // Leftover state from before the reset shows as millimetres or more. The two runs' float32
     // skeletons can still differ by an ulp for a tick, which contact turns into microns.
     for (tick in 0...fresh.poses.length) if (gap(fresh.poses[tick], again.poses[tick])
-      > 1e-5) throw '$label: the part path left the fresh path at tick $tick by ${gap(fresh.poses[tick], again.poses[tick])} m';
+      > 1e-5)
+      throw '$label: the part path left the fresh path at tick $tick by ${gap(fresh.poses[tick], again.poses[tick])} m';
     if (gap(fresh.rest, again.rest)
       > 1e-5) throw '$label: the part came to rest ${gap(fresh.rest, again.rest)} m from where a fresh run left it';
   }
@@ -71,7 +70,6 @@ class WorkerResetTests {
     // At the start, while walking to the rack, while carrying, and while placing.
     var points = [0, 60, fresh.pickedAt + 30, fresh.poses.length - 30];
     for (point in points) checkResetAt(point, fresh);
-    Sys
-      .println('worker reset: resets at ticks ${points.join(", ")} each reran the job along the fresh path (${fresh.poses.length} ticks)');
+    Sys.println('worker reset: resets at ticks ${points.join(", ")} each reran the job along the fresh path (${fresh.poses.length} ticks)');
   }
 }

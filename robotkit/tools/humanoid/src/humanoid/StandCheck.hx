@@ -25,16 +25,14 @@ class StandCheck {
     var model = RobotModelCodec.decode(sys.io.File.getBytes(args[0]));
     var pose = Pose.load(args[1], args[2]);
     var seconds = Std.parseFloat(args[3]), period = Std.parseFloat(args[4]);
-    var harness = new SimulationHarness(
-      period,
+    var harness = new SimulationHarness(period,
       Std.parseInt(args[5]),
       SimulationSpace.MUJOCO,
       {
         integrator: Std.parseInt(args[6]),
         solverIterations: Std.parseInt(args[7]),
         lineSearchIterations: Std.parseInt(args[8])
-      }
-    );
+      });
     var simulation = harness.simulation;
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     blueprint.observedLimitTolerance = 0.05;
@@ -48,14 +46,12 @@ class StandCheck {
       var actuator = model.actuators[i];
       var gear = actuators.gears[i];
       if (actuator.servoStiffness <= 0.0) continue;
-      hold.push(JointTarget.servo(
-        actuators.joints[i],
+      hold.push(JointTarget.servo(actuators.joints[i],
         pose.actuatorTarget(actuator.id) / gear,
         0.0,
         gear * gear * actuator.servoStiffness,
         gear * gear * actuator.servoDamping,
-        0.0
-      ));
+        0.0));
     }
     if (hold.length == 0) throw "the model has no actuators with servo gains";
     runtime.submitTargets(hold, 1);

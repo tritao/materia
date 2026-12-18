@@ -82,31 +82,26 @@ class OledModule extends HmiPart {
     super("hmi-oled-module", "2.42 in 128x64 OLED module (Waveshare SKU 25742)", "ABS black", inputs(), v);
     positive(["panelThickness", "massGrams"]);
     addConnector("panel", Mount, AssemblyFrames.axial(0, 0, 0));
-    addConnector(
-      "header",
+    addConnector("header",
       Terminal,
-      AssemblyFrames.alongY(headerX0() + HEADER_LENGTH, headerCentre(), boardBack() - HEADER_PITCH / 2, 1, 0, 0)
-    );
+      AssemblyFrames.alongY(headerX0() + HEADER_LENGTH, headerCentre(), boardBack() - HEADER_PITCH / 2, 1, 0, 0));
     addPort(headerPort());
     var insert = ThreadedInsert.m2_5Short();
     // The glass covers the board's own holes, so the board is held by a frame over its back, screwed into four bosses on the
     // plate's back just outside the corners.
     var bosses = [for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) {
-      x:sx * CLAMP_X, y:boardCentre() + sy * CLAMP_ROW,
-        diameter:BOSS_DIAMETER, height:PCB_DEPTH, pilotDiameter:insert.pilotDiameter, pilotDepth:insert.pilotDepth
-    }
-    ];
+      x: sx * CLAMP_X, y: boardCentre() + sy * CLAMP_ROW,
+      diameter: BOSS_DIAMETER, height: PCB_DEPTH, pilotDiameter: insert.pilotDiameter, pilotDepth: insert.pilotDepth
+    }];
     // The window is the viewing area; the footprint of what is behind the plate is the module and bosses about the window's centre.
-    mount(
-      Rect(VIEW_WIDTH, VIEW_HEIGHT),
+    mount(Rect(VIEW_WIDTH, VIEW_HEIGHT),
       Rect(VIEW_WIDTH + 6.0, VIEW_HEIGHT + 6.0),
       [],
       0.0,
       n("panelThickness") + PCB_DEPTH + CONNECTOR_HEIGHT,
       rearBody(),
       1e9,
-      bosses
-    );
+      bosses);
     declareMass(n("massGrams") / 1000.0, new Vector(0, -ACTIVE_OFFSET, -n("panelThickness") - PCB_DEPTH / 2));
   }
 
@@ -136,13 +131,11 @@ class OledModule extends HmiPart {
     var insert = ThreadedInsert.m2_5Short();
     var screw = ButtonHeadScrew.m2_5(5.0);
     var frame = PanelSolid.recorded("DISPLAY-FRAME", "display frame", clampFrame, "PA12 nylon");
-    var result:Array<PanelHardware> = [new PanelHardware(
-      "frame",
+    var result:Array<PanelHardware> = [new PanelHardware("frame",
       frame,
       0.0,
       boardCentre(),
-      boardBack() - CLAMP_THICKNESS
-    )];
+      boardBack() - CLAMP_THICKNESS)];
     var i = 0;
     for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) {
       i++;
@@ -163,17 +156,21 @@ class OledModule extends HmiPart {
     var halfW = PCB_WIDTH / 2, halfH = PCB_HEIGHT / 2;
     // The ring: the board's outline less the opening.
     var ring = b.label(b.cutAll(box(b, PCB_WIDTH, PCB_HEIGHT, CLAMP_THICKNESS, 0.0, 0.0, 0.0),
-      [box(b, PCB_WIDTH - 2 * RAIL_SIDE, PCB_HEIGHT - 2 * RAIL_END, CLAMP_THICKNESS + 2.0, 0.0, 0.0, -1.0)], ["opening"]), "Ring");
+      [box(b, PCB_WIDTH - 2 * RAIL_SIDE, PCB_HEIGHT - 2 * RAIL_END, CLAMP_THICKNESS + 2.0, 0.0, 0.0, -1.0)],
+      ["opening"]), "Ring");
     var parts:Array<Feature> = [ring];
     for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) {
       var at = (sx < 0 ? "left " : "right ") + (sy < 0 ? "lower" : "upper");
       // An ear: a web out from the rail to a boss-sized pad around the screw.
       var webX = (halfW + CLAMP_X) / 2;
-      parts.push(b.label(box(b, CLAMP_X - halfW + 1.0, EAR_WIDTH, CLAMP_THICKNESS, sx * webX, sy * CLAMP_ROW, 0.0), 'Ear web $at'));
-      parts.push(b.label(post(b, BOSS_DIAMETER / 2, 0.0, CLAMP_THICKNESS, sx * CLAMP_X, sy * CLAMP_ROW), 'Ear pad $at'));
+      parts.push(b.label(box(b, CLAMP_X - halfW + 1.0, EAR_WIDTH, CLAMP_THICKNESS, sx * webX, sy * CLAMP_ROW, 0.0),
+        'Ear web $at'));
+      parts.push(b.label(post(b, BOSS_DIAMETER / 2, 0.0, CLAMP_THICKNESS, sx * CLAMP_X, sy * CLAMP_ROW),
+        'Ear pad $at'));
       // A peg through the board's hole, on a pad that fills the corner of the opening.
       parts.push(b.label(post(b, PEG_PAD / 2, 0.0, CLAMP_THICKNESS, sx * HOLE_DX, sy * HOLE_DY), 'Peg pad $at'));
-      parts.push(b.label(post(b, PEG_DIAMETER / 2, CLAMP_THICKNESS, CLAMP_THICKNESS + PCB_THICKNESS + PEG_CLEARANCE, sx * HOLE_DX, sy * HOLE_DY), 'Peg $at'));
+      parts.push(b.label(post(b, PEG_DIAMETER / 2, CLAMP_THICKNESS, CLAMP_THICKNESS + PCB_THICKNESS + PEG_CLEARANCE,
+        sx * HOLE_DX, sy * HOLE_DY), 'Peg $at'));
     }
     var tools:Array<Feature> = [], labels:Array<String> = [];
     for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) {
@@ -183,10 +180,12 @@ class OledModule extends HmiPart {
     // The flex circuit passes through the bottom rail; small parts under it get a shallow relief.
     tools.push(box(b, 2 * FLEX_OPENING, RAIL_END + 1.0, CLAMP_THICKNESS + 2.0, 0.0, -halfH + RAIL_END / 2 - 0.5, -1.0));
     labels.push("flex opening");
-    tools.push(box(b, RELIEF_TO - RELIEF_FROM, RAIL_END + 1.0, RELIEF_DEPTH + 1.0, (RELIEF_FROM + RELIEF_TO) / 2, -halfH + RAIL_END / 2 - 0.5,
+    tools.push(box(b, RELIEF_TO - RELIEF_FROM, RAIL_END + 1.0, RELIEF_DEPTH + 1.0, (RELIEF_FROM + RELIEF_TO) / 2,
+      -halfH + RAIL_END / 2 - 0.5,
       CLAMP_THICKNESS - RELIEF_DEPTH));
     labels.push("parts relief");
-    return b.label(b.cutAll(b.label(b.unionAll(parts), "Frame"), tools, labels), "Screw holes, flex opening and relief");
+    return b.label(b.cutAll(b.label(b.unionAll(parts), "Frame"), tools, labels),
+      "Screw holes, flex opening and relief");
   }
 
   var driver:Null<DisplaySpec> = null;
@@ -214,10 +213,12 @@ class OledModule extends HmiPart {
   }
 
   function pcb(b:DocumentBuilder):Feature {
-    var board = b.label(b.extrude(b.roundedRectangle(PCB_WIDTH, PCB_HEIGHT, PCB_CORNER, plane(0.0, boardCentre(), boardBack())), PCB_THICKNESS), "Board");
+    var board = b.label(b.extrude(b.roundedRectangle(PCB_WIDTH, PCB_HEIGHT, PCB_CORNER,
+      plane(0.0, boardCentre(), boardBack())), PCB_THICKNESS), "Board");
     var tools:Array<Feature> = [], labels:Array<String> = [];
     for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) {
-      tools.push(post(b, HOLE_DIAMETER / 2, boardBack() - 1.0, boardBack() + PCB_THICKNESS + 1.0, sx * HOLE_DX, boardCentre() + sy * HOLE_DY));
+      tools.push(post(b, HOLE_DIAMETER / 2, boardBack() - 1.0, boardBack() + PCB_THICKNESS + 1.0, sx * HOLE_DX,
+        boardCentre() + sy * HOLE_DY));
       labels.push("mounting hole " + (sx < 0 ? "left " : "right ") + (sy < 0 ? "lower" : "upper"));
     }
     return b.label(b.cutAll(board, tools, labels), "Mounting holes");
@@ -227,13 +228,15 @@ class OledModule extends HmiPart {
   function foam(b:DocumentBuilder):Feature {
     var top = boardCentre() + GLASS_HEIGHT / 2;
     var strips:Array<Feature> = [for (k => dy in [3.0, 9.0])
-      b.label(box(b, 2 * 24.0, 3.0, bossHeight() - GLASS_THICKNESS, 0.0, top - dy - 1.5, boardFront()), 'Strip ${k + 1}')];
+      b.label(box(b, 2 * 24.0, 3.0, bossHeight() - GLASS_THICKNESS, 0.0, top - dy - 1.5, boardFront()),
+      'Strip ${k + 1}')];
     return b.label(b.unionAll(strips), "Foam strips");
   }
 
   /** The glass; when the module is `driven`, its front face carries the display (the active area), which a simulator fills. */
   function glass(b:DocumentBuilder):Feature {
-    var plain = b.label(box(b, GLASS_WIDTH, GLASS_HEIGHT, GLASS_THICKNESS, 0.0, boardCentre(), glassFront() - GLASS_THICKNESS), "Glass");
+    var plain = b.label(box(b, GLASS_WIDTH, GLASS_HEIGHT, GLASS_THICKNESS, 0.0, boardCentre(),
+      glassFront() - GLASS_THICKNESS), "Glass");
     var spec = driver;
     return spec == null ? plain : b.label(b.surfaceDetail(plain, "box.+z", Display(spec)), "Display");
   }
@@ -256,13 +259,15 @@ class OledModule extends HmiPart {
   /** The flex connector's centre above the board's centre. */
   static function zifY():Float return 12.35;
 
-  function zif(b:DocumentBuilder):Feature return b.label(box(b, 16.1, 5.2, 2.25, 0.0, boardCentre() + zifY(), boardBack() - 2.25), "Flex connector");
+  function zif(b:DocumentBuilder):Feature return b.label(box(b, 16.1, 5.2, 2.25, 0.0, boardCentre() + zifY(),
+    boardBack() - 2.25), "Flex connector");
 
   /** Right-angle header: its 2.54 mm body stands inboard, the pins run out toward the board's edge. */
   static function headerCentre():Float return boardCentre() - 1.5;
   static function headerX0():Float return 16.09;
 
-  function headerBody(b:DocumentBuilder):Feature return b.label(box(b, HEADER_PITCH, HEADER_PITCH * HEADER_PINS, HEADER_PITCH,
+  function headerBody(b:DocumentBuilder):Feature return b.label(box(b, HEADER_PITCH, HEADER_PITCH * HEADER_PINS,
+    HEADER_PITCH,
     headerX0() + HEADER_PITCH / 2, headerCentre(), boardBack() - HEADER_PITCH), "Header body");
 
   /** The module's I2C and power, on the header's seven pins. On the device, and on its header pins when it is expanded. */
@@ -277,15 +282,19 @@ class OledModule extends HmiPart {
 
   function headerPins(b:DocumentBuilder):Feature {
     var length = HEADER_LENGTH - HEADER_PITCH;
-    var pins:Array<Feature> = [for (i in 0...HEADER_PINS) b.label(box(b, length, 0.64, 0.64, headerX0() + HEADER_PITCH + length / 2,
-      headerCentre() + (i - (HEADER_PINS - 1) / 2) * HEADER_PITCH, boardBack() - HEADER_PITCH / 2 - 0.32), 'Pin ${i + 1}')];
+    var pins:Array<Feature> =
+      [for (i in 0...HEADER_PINS) b.label(box(b, length, 0.64, 0.64, headerX0() + HEADER_PITCH + length / 2,
+      headerCentre() + (i - (HEADER_PINS - 1) / 2) * HEADER_PITCH, boardBack() - HEADER_PITCH / 2 - 0.32),
+      'Pin ${i + 1}')];
     return b.label(b.unionAll(pins), "Header pins");
   }
 
   /** The 1.25 mm connector, open toward the board's left edge, with a slot for the mating housing. */
   function sevenPinConnector(b:DocumentBuilder):Feature {
-    var body = b.label(box(b, 5.2, 14.01, CONNECTOR_HEIGHT, -24.15, boardCentre() + 0.5, boardBack() - CONNECTOR_HEIGHT), "Connector body");
-    return b.label(b.cutAll(body, [box(b, 3.5, 10.5, 2.2, -24.15 - 1.3, boardCentre() + 0.5, boardBack() - 2.8)], ["mating slot"]), "Mating slot");
+    var body = b.label(box(b, 5.2, 14.01, CONNECTOR_HEIGHT, -24.15, boardCentre() + 0.5,
+      boardBack() - CONNECTOR_HEIGHT), "Connector body");
+    return b.label(b.cutAll(body, [box(b, 3.5, 10.5, 2.2, -24.15 - 1.3, boardCentre() + 0.5, boardBack() - 2.8)],
+      ["mating slot"]), "Mating slot");
   }
 
   /** A `w` x `h` x `d` box centred on (x, y) from z0. */

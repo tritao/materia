@@ -16,15 +16,13 @@ class TSlotTableHardware {
   public final footEngagement:Float;
   public static inline final TIP_CLEARANCE:Float = 0.2;
 
-  public function new(
-    boltSize:String,
-    bracketThickness:Float,
-    nutWidth:Float,
-    nutLength:Float,
-    nutThickness:Float,
-    footThread:String,
-    footEngagement:Float
-  ) {
+  public function new(boltSize:String,
+      bracketThickness:Float,
+      nutWidth:Float,
+      nutLength:Float,
+      nutThickness:Float,
+      footThread:String,
+      footEngagement:Float) {
     for (v in [bracketThickness, nutWidth, nutLength, nutThickness,
       footEngagement]) if (!Math.isFinite(v) || v <= 0) throw "Table hardware dimensions must be finite and positive";
     SocketHeadCapScrew.catalog().get(boltSize);

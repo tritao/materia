@@ -8,11 +8,9 @@ class OriginalOutfeedBranches {
     for (i in 0...6) d += (a[i] - b[i]) * (a[i] - b[i]);
     return d;
   }
-  static function options(
-    solver:ReferenceKinematics,
-    q:Array<Float>,
-    worlds:Array<robotkit.collision.CollisionClearance>
-  ):Array<Array<Float>> {
+  static function options(solver:ReferenceKinematics,
+      q:Array<Float>,
+      worlds:Array<robotkit.collision.CollisionClearance>):Array<Array<Float>> {
     var wanted = solver.forward(q), out:Array<Array<Float>> = [];
     for (candidate in solver.sampleCandidates(wanted, 16, new IkTolerance(1e-6, 1e-6, 400, 0.005))) {
       var bounded = true;
@@ -30,13 +28,11 @@ class OriginalOutfeedBranches {
     }
     return out;
   }
-  public static function select(
-    solver:ReferenceKinematics,
-    start:Array<Float>,
-    clearance:Array<Float>,
-    approach:Array<Float>,
-    worlds:Array<robotkit.collision.CollisionClearance>
-  ):Dynamic {
+  public static function select(solver:ReferenceKinematics,
+      start:Array<Float>,
+      clearance:Array<Float>,
+      approach:Array<Float>,
+      worlds:Array<robotkit.collision.CollisionClearance>):Dynamic {
     var upper = options(solver, clearance, worlds), lower = options(solver, approach, worlds);
     upper.sort((a,
       b) -> distance(start, a) < distance(start, b) ? -1 : distance(start, a) > distance(start, b) ? 1 : 0);

@@ -36,25 +36,21 @@ class MotorBracket extends MachineComponent {
   public final holeOffset:Float = 25;
   public final holeDiameter:Float = 5.5;
 
-  public function new(
-    drawing:String,
-    motor:NemaStepper,
-    width:Float,
-    below:Float,
-    above:Float,
-    thickness:Float,
-    flangeDepth:Float,
-    flangeThickness:Float
-  ) {
+  public function new(drawing:String,
+      motor:NemaStepper,
+      width:Float,
+      below:Float,
+      above:Float,
+      thickness:Float,
+      flangeDepth:Float,
+      flangeThickness:Float) {
     if (!(width > motor.variant.bodyFace)
       || !(below > motor.variant.bodyFace / 2) || !(above - flangeThickness > motor.variant.bodyFace / 2)
       || !(thickness > 0) || !(flangeDepth > 0)) throw "Motor bracket must clear its motor's body";
-    super(
-      'MOTOR-BRACKET-${motor.spec.frame}-${Dimension.format(width)}x${Dimension.format(below + above)}x${Dimension.format(thickness)}',
+    super('MOTOR-BRACKET-${motor.spec.frame}-${Dimension.format(width)}x${Dimension.format(below + above)}x${Dimension.format(thickness)}',
       'Motor bracket for NEMA ${motor.spec.frame}',
       "aluminium 6061",
-      true
-    );
+      true);
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
@@ -77,20 +73,33 @@ class MotorBracket extends MachineComponent {
     var motorRevision = motor.bom.fingerprint;
     if (motorRevision == null) return null;
     var number = machinekit.component.ComponentNumberKey.encode;
-    return machinekit.component.BomRevision.fingerprint([drawingNumber, materialSpec(), motorRevision, number(width),
-      number(below), number(above), number(thickness), number(flangeDepth), number(flangeThickness)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([
+      drawingNumber,
+      materialSpec(),
+      motorRevision,
+      number(width),
+      number(below),
+      number(above),
+      number(thickness),
+      number(flangeDepth),
+      number(flangeThickness)
+    ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var plate = b.label(b.boxBetween(-width / 2, width / 2, -below, above, 0, thickness), "Plate");
-    var flange = b.label(b.boxBetween(-width / 2, width / 2, above - flangeThickness, above, -flangeDepth, thickness), "Flange");
+    var flange = b.label(b.boxBetween(-width / 2, width / 2, above - flangeThickness, above, -flangeDepth, thickness),
+      "Flange");
     var body = b.label(b.unionAll([plate, flange]), "Bracket");
     if (detail == Envelope) return body;
     var bolts:Array<cadkit.parametric.Feature> = [for (x in [-holeOffset, holeOffset])
-      b.cylinderAlong(new cadkit.modeling.Vector(x, 0, flangeHoleZ()), cadkit.modeling.Vector.Y(), holeDiameter / 2, above - flangeThickness - 1, above + 1)];
+      b.cylinderAlong(new cadkit.modeling.Vector(x, 0, flangeHoleZ()), cadkit.modeling.Vector.Y(), holeDiameter / 2,
+      above - flangeThickness - 1, above + 1)];
     var drilled = b.label(b.cutAll(body, bolts, ["Flange hole 1", "Flange hole 2"]), "Drilled bracket");
-    var holes = machinekit.component.MountingHoles.placed(motor.mountingHoles(thickness + 0.2), materia.assembly.AssemblyFrames.translation(0, 0, -0.1));
+    var holes = machinekit.component.MountingHoles.placed(motor.mountingHoles(thickness + 0.2),
+      materia.assembly.AssemblyFrames.translation(0, 0, -0.1));
     return b.label(b.holes(drilled, holes), "Motor mounting");
   }
 }
@@ -102,12 +111,10 @@ class TubePost extends MachineComponent {
 
   public function new(profile:RectTube, length:Float) {
     if (!(length > 0)) throw "Tube post needs a positive length";
-    super(
-      '${profile.designation}-L${Dimension.format(length)}',
+    super('${profile.designation}-L${Dimension.format(length)}',
       '${profile.description}, ${Dimension.format(length)} mm long',
       "aluminium 6061",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, profile.width),
       machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, null, profile.height),
@@ -125,8 +132,14 @@ class TubePost extends MachineComponent {
 
   override public function revisionFingerprint():Null<String> {
     var number = machinekit.component.ComponentNumberKey.encode;
-    return machinekit.component.BomRevision.fingerprint(["TubePost", materialSpec(), number(profile.width),
-      number(profile.height), number(profile.wall), number(length)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([
+      "TubePost",
+      materialSpec(),
+      number(profile.width),
+      number(profile.height),
+      number(profile.wall),
+      number(length)
+    ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
 
@@ -166,8 +179,16 @@ class LidarPuck extends MachineComponent {
 
   override public function revisionFingerprint():Null<String> {
     var number = machinekit.component.ComponentNumberKey.encode;
-    var inputs = ["LidarPuck", materialSpec(), number(DIAMETER), number(HEIGHT), number(SCAN_HEIGHT),
-      Std.string(RAYS), number(RANGE), number(RATE)];
+    var inputs = [
+      "LidarPuck",
+      materialSpec(),
+      number(DIAMETER),
+      number(HEIGHT),
+      number(SCAN_HEIGHT),
+      Std.string(RAYS),
+      number(RANGE),
+      number(RATE)
+    ];
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
@@ -239,11 +260,9 @@ class MobileBase extends MachineAssembly {
   public static inline var WHEEL_SUPPLY:Float = 24;
   public static final WIDTH:Float = 2 * (BRACKET_Y
     + BRACKET_THICKNESS + HUB_GAP + WHEEL_GEARBOX.length + WHEEL_HUB_LENGTH + WHEEL_WIDTH + 6 + MINIMUM_WEB);
-  static function wheelDriver():MotorDriver return new MotorDriver(
-    "GENERIC-DM542",
+  static function wheelDriver():MotorDriver return new MotorDriver("GENERIC-DM542",
     new machinekit.power.PhaseRmsCurrent(2.8),
-    16
-  );
+    16);
   /** Limits resolved from the battery's power connections, after assembly construction. */
   public function wheelSpeed():Float {
     return actuatorFor("driveLeft").maxRate / WHEEL_GEARBOX.ratio;
@@ -316,11 +335,9 @@ class MobileBase extends MachineAssembly {
 
     for (slot in wheelSlots()) if (width / 2 - Math.abs(slot.y) - slot.width / 2
       < MINIMUM_WEB) throw "Base plate needs its minimum wheel-slot web";
-    addComponent(
-      "basePlate",
+    addComponent("basePlate",
       new SeatedPlate("MOBILE-BASE-PLATE", length, width, BASE_THICKNESS, "Base plate", baseSeats(), wheelSlots()),
-      AssemblyFrames.translation(0, 0, BASE_Z)
-    );
+      AssemblyFrames.translation(0, 0, BASE_Z));
 
     group("Electrical");
     addComponent("battery", battery);
@@ -336,7 +353,7 @@ class MobileBase extends MachineAssembly {
 
     // Drives: the bracket hangs from its seat, the motor sits on the bracket, and the wheel turns at the gearhead output.
     for (side in SIDES) {
-    group(side.name + " drive");
+      group(side.name + " drive");
       addComponent('bracket${side.name}', bracket);
       addMate('bracket${side.name}-mount', "fixed", "basePlate", 'bracket${side.name}', 'bracket${side.name}', "top");
       addComponent('motor${side.name}', side.sign > 0 ? motor : NemaStepper.frame(23));
@@ -347,8 +364,7 @@ class MobileBase extends MachineAssembly {
       addComponent(gearbox, WHEEL_GEARBOX);
       addMate('$gearbox-mount', "fixed", 'motor${side.name}', "wheelSeat", gearbox, "input");
       addComponent('wheel${side.name}', wheel);
-      addMateOnAxis(
-        side.joint,
+      addMateOnAxis(side.joint,
         "continuous",
         gearbox,
         "output",
@@ -356,24 +372,20 @@ class MobileBase extends MachineAssembly {
         "bore",
         {x: 0, y: 1, z: 0},
         0,
-        {lower: null, upper: null, velocity: null, effort: null}
-      );
+        {lower: null, upper: null, velocity: null, effort: null});
       // The wheel's drive: the stepper through the gearhead, which is where those limits come from.
       var driver = 'driver${side.name}';
       addComponent(driver, wheelDriver());
-      addMemberConnector(
-        "basePlate",
+      addMemberConnector("basePlate",
         driver,
-        AssemblyFrames.axial(layout == null ? side.sign * 210 : 200, layout == null ? 0 : side.sign * 80, BASE_THICKNESS)
-      );
+        AssemblyFrames.axial(layout == null ? side.sign * 210 : 200, layout == null ? 0 : side.sign * 80,
+        BASE_THICKNESS));
       addMate('$driver-mount', "fixed", "basePlate", driver, driver, "mount");
-      connectPorts(
-        '$driver-power',
+      connectPorts('$driver-power',
         driveSupply == null ? "battery" : "driveSupply",
         side.sign > 0 ? "power1" : "power2",
         driver,
-        "power"
-      );
+        "power");
       addMotor('drive${side.name}', side.joint, 'motor${side.name}', driver, 0.5, gearbox);
     }
 
@@ -396,7 +408,7 @@ class MobileBase extends MachineAssembly {
     exposeConnector("lidar", "lidar", "scan");
     exposeConnector("deckTop", "deck", "payload");
     if (arm != null) {
-    group("Robot");
+      group("Robot");
       include("arm", arm);
       addMate("arm-mount", "fixed", "deck", "payload", "arm/pedestal", "floor");
       // Pass through the payload's declared services without assuming which tool it carries.
@@ -414,29 +426,33 @@ class MobileBase extends MachineAssembly {
       // The bracket's `top` carries the bracket's own axes: up is +Z, the motor axis points outward.
       var y = side.sign * BRACKET_Y;
       var holeY = y + side.sign * bracket.flangeHoleZ();
-      seats.push({name: 'bracket${side.name}', frame: frameFacing(0, y, 0, side.sign), holes: [for (x in [
-        -bracket.holeOffset,
-        bracket.holeOffset
-      ]) {
-        x:x, y:holeY, diameter:bracket.holeDiameter
-      }
-      ]});
+      seats.push({
+        name: 'bracket${side.name}',
+        frame: frameFacing(0, y, 0, side.sign),
+        holes: [for (x in [
+          -bracket.holeOffset,
+          bracket.holeOffset
+        ]) {
+          x: x, y: holeY, diameter: bracket.holeDiameter
+        }]
+      });
     }
     var casterHoles = caster.plateSize / 2 - 8;
     for (end in [{name: "Front", x: length / 2 - 70},
-      {name: "Rear", x: -length / 2 + 70}]) seats.push({name: 'caster${end.name}', frame: SeatedPlate.underneath(
-        end.x,
-        0
-      ), holes: [for (dx in [
-        -1,
-        1
-      ]) for (dy in [
-        -1,
-        1
-      ]) {
-      x:end.x + dx * casterHoles, y:dy * casterHoles, diameter:6.6
-    }
-    ]});
+      {name: "Rear", x: -length / 2 + 70}]) seats.push({
+        name: 'caster${end.name}',
+        frame: SeatedPlate.underneath(end.x,
+          0),
+        holes: [for (dx in [
+          -1,
+          1
+        ]) for (dy in [
+          -1,
+          1
+        ]) {
+          x: end.x + dx * casterHoles, y: dy * casterHoles, diameter: 6.6
+        }]
+      });
     seats.push({name: "battery", frame: SeatedPlate.onTop(batteryX, 0, BASE_THICKNESS), holes: []});
     for (corner in CORNERS) {
       var x = corner.x * (length / 2 - 40), y = corner.y * (width / 2 - (WIDTH / 2 - POST_Y));
@@ -452,16 +468,13 @@ class MobileBase extends MachineAssembly {
   /** Seats on the deck: the post tops underneath, the lidar and a payload mount on top. */
   function deckSeats():Array<PlateSeat> {
     var seats:Array<PlateSeat> = [for (corner in CORNERS) {
-      name:'post${corner.name}', frame:SeatedPlate.underneath(
-        corner.x * (length / 2 - 40),
-        corner.y * (width / 2 - (WIDTH / 2 - POST_Y))
-      ), holes:[{
-        x: corner.x * (length / 2 - 40),
-        y: corner.y * (width / 2 - (WIDTH / 2 - POST_Y)),
-        diameter: 8.4
-      }]
-    }
-    ];
+      name: 'post${corner.name}', frame: SeatedPlate.underneath(corner.x * (length / 2 - 40),
+        corner.y * (width / 2 - (WIDTH / 2 - POST_Y))), holes: [{
+          x: corner.x * (length / 2 - 40),
+          y: corner.y * (width / 2 - (WIDTH / 2 - POST_Y)),
+          diameter: 8.4
+        }]
+    }];
     seats.push({name: "lidar", frame: SeatedPlate.onTop(length / 2 - 80, 0, DECK_THICKNESS), holes: []});
     // The arm's own cell lies along its -Y; a quarter turn about the seat's up axis brings that ahead.
     seats.push({
@@ -477,19 +490,16 @@ class MobileBase extends MachineAssembly {
     var centreY = BRACKET_Y + BRACKET_THICKNESS + HUB_GAP + WHEEL_GEARBOX.length + wheel.hubLength + WHEEL_WIDTH / 2;
     var length = 2 * Math.sqrt(Math.pow(wheel.radius + 4, 2) - Math.pow(BASE_Z - wheel.radius, 2));
     return [for (side in SIDES) {
-      x:0, y:side.sign * centreY, length:length, width:WHEEL_WIDTH + 12
-    }
-    ];
+      x: 0, y: side.sign * centreY, length: length, width: WHEEL_WIDTH + 12
+    }];
   }
 
   /** Frame at (x, y, z) with +Y up and +Z along `sign`·Y: the axes of a bracket whose motor points that way. */
   static function frameFacing(x:Float,
-    y:Float, z:Float, sign:Int):AssemblyFrame return AssemblyFrames.fromRotationMatrix(
-      x,
-      y,
-      z,
-      [-sign, 0, 0, 0, 0, sign, 0, 1, 0]
-    );
+      y:Float, z:Float, sign:Int):AssemblyFrame return AssemblyFrames.fromRotationMatrix(x,
+    y,
+    z,
+    [-sign, 0, 0, 0, 0, sign, 0, 1, 0]);
 
   /** Distance between the wheels' mid-tread planes, measured from the solved assembly. */
   public function trackWidth():Float {

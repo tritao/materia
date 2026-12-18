@@ -12,15 +12,13 @@ class ClearanceMotionBounds {
   final workFrame:Int;
   final values:Array<Float>;
   final errors:Array<Float>;
-  public function new(
-    model:KinematicModel,
-    dofs:Array<Int>,
-    state:KinematicState,
-    error:Array<Float>,
-    flangeFrame:Int,
-    tcpOffset:Transform,
-    workFrame:Int = -1
-  ) {
+  public function new(model:KinematicModel,
+      dofs:Array<Int>,
+      state:KinematicState,
+      error:Array<Float>,
+      flangeFrame:Int,
+      tcpOffset:Transform,
+      workFrame:Int = -1) {
     if (model == null || state == null || state.model != model || error == null || error.length
       != dofs.length) throw "Motion bounds require one finite neighborhood per coordinate and a state of their model";
     this.model = model;

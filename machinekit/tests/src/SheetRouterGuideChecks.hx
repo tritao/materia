@@ -11,10 +11,8 @@ class SheetRouterGuideChecks {
   }
   public static function main():Void {
     var alternative = new HelicalPinion(new ComponentValues().setNumber("normalModule", 2).setInteger("teeth", 15));
-    check(
-      Math.abs(Math.PI * alternative.pitchDiameter() - 100) < 1e-7,
-      "module 2 / 15 teeth preserves 100 mm/rev without undercut"
-    );
+    check(Math.abs(Math.PI * alternative.pitchDiameter() - 100) < 1e-7,
+      "module 2 / 15 teeth preserves 100 mm/rev without undercut");
     for (length in [2600.0, 3150.0]) {
       var machine = new SheetRouter(new SheetRouterSpec(length)), state = new AssemblyState(machine.definition());
       check(machine.routerSpec.gantry().beamFootWelded, "welded beam feet selected");
@@ -22,10 +20,8 @@ class SheetRouterGuideChecks {
       var solid = zPlate.geometry();
       var expected = zPlate.width * zPlate.depth * zPlate.height + 2 * zPlate.depth * (zPlate.ribWidth
         * zPlate.ribDepth - (zPlate.ribWidth - 2 * zPlate.ribWall) * (zPlate.ribDepth - 2 * zPlate.ribWall));
-      check(
-        solid.valid() && Math.abs(solid.volume() / expected - 1) < 1e-7,
-        "closed Z side sections have valid geometry and volume"
-      );
+      check(solid.valid() && Math.abs(solid.volume() / expected - 1) < 1e-7,
+        "closed Z side sections have valid geometry and volume");
       solid.close();
       var braces = 0;
       for (member in machine.base.frame.analysisMembers()) if (member.name.indexOf("Brace") >= 0) braces++;
@@ -34,14 +30,11 @@ class SheetRouterGuideChecks {
       state.setJoint("z", machine.routerSpec.travelZ);
       state.forwardKinematics();
       check(Math.abs(state.worldPose("blockZ").z - fixed.z) < 1e-6, "Z blocks remain on X carriage");
-      check(
-        Math.abs(state.worldPose("railZ").z - rail.z + machine.routerSpec.travelZ) < 1e-6,
-        "Z rails move with plate"
-      );
-      check(
-        Math.abs(machine.zeroPose("foot03").y - 1575) < 1e-6 && Math.abs(machine.zeroPose("foot13").y - 1575) < 1e-6,
-        "additional anchored leg pair at Y1575"
-      );
+      check(Math.abs(state.worldPose("railZ").z - rail.z + machine.routerSpec.travelZ) < 1e-6,
+        "Z rails move with plate");
+      check(Math.abs(machine.zeroPose("foot03").y - 1575) < 1e-6
+        && Math.abs(machine.zeroPose("foot13").y - 1575) < 1e-6,
+        "additional anchored leg pair at Y1575");
       var ram = zPlate.geometry(), posedRam = machinekit.assembly.PosedParts.moved(ram, state.worldPose("zCarriage"));
       ram.close();
       var gap = posedRam.shape.bounds().get_min().get_z() - machine.boardTop;
@@ -51,17 +44,14 @@ class SheetRouterGuideChecks {
       check(Math.abs(beam.z - tip.z - 367.75) < 1e-6, "60 mm spindle drop recovered: 367.75 mm beam-to-tip lever");
       var entryY = machine.zeroPose("frameFront").y - 200, exitY = machine.workOrigin.y;
       var blank = cadkit.modeling.Part.box(machine.routerSpec.workX, exitY - entryY, machine.routerSpec.sheetThickness);
-      var loading = blank.translated(new cadkit.modeling.Vector(
-        machine.routerSpec.workX / 2,
+      var loading = blank.translated(new cadkit.modeling.Vector(machine.routerSpec.workX / 2,
         (entryY + exitY) / 2,
-        machine.boardTop
-      ));
+        machine.boardTop));
       blank.close();
       for (id in ["base", "frameFront", "frameLeft", "frameRight", "railPadYLeft", "railPadYRight"]) {
-        var body = machine.component(id).geometry(), placed = machinekit.assembly.PosedParts.moved(
-          body,
-          machine.zeroPose(id)
-        );
+        var body = machine.component(id).geometry(),
+          placed = machinekit.assembly.PosedParts.moved(body,
+            machine.zeroPose(id));
         body.close();
         var common = placed.intersect(loading), volume = common.volume();
         common.close();
@@ -81,10 +71,8 @@ class SheetRouterGuideChecks {
           var at = F.compose(F.inverse(state.worldPose(railId)), state.worldConnector(id, "rail"));
           check(Math.abs(at.x) + Math.abs(at.y) < 1e-6, "fixed Z block remains aligned with moving rail");
           var reach = railPart.spec.railEndMargin + railPart.spec.blockLength / 2;
-          check(
-            at.z >= reach - 1e-6 && at.z <= railPart.length - reach + 1e-6,
-            "moving Z rail covers each block throughout stroke"
-          );
+          check(at.z >= reach - 1e-6 && at.z <= railPart.length - reach + 1e-6,
+            "moving Z rail covers each block throughout stroke");
         }
       }
       machine.check().throwIfErrors();

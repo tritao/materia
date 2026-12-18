@@ -2,10 +2,10 @@ package machinekit.transmission;
 
 /** A display mesh along the posed pitch line; phase is belt travel in millimetres. */
 class TimingBeltMesh {
-  public static function build(belt:TimingBelt, phase:Float = 0.0, toothSide:Int = 1, ?thickness:Float): {
-    positions: Array<Float>,
-    normals: Array<Float>,
-    indices: Array<Int>
+  public static function build(belt:TimingBelt, phase:Float = 0.0, toothSide:Int = 1, ?thickness:Float):{
+    positions:Array<Float>,
+    normals:Array<Float>,
+    indices:Array<Int>
   } {
     if (!Math.isFinite(phase) || (toothSide != 1 && toothSide != -1)) throw "Invalid belt mesh phase or tooth side";
     var band = thickness == null ? belt.thickness : thickness;

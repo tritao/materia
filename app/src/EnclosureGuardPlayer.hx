@@ -50,14 +50,12 @@ class EnclosureGuardPlayer implements SessionMember {
   final viewMutex = new Mutex();
   var view:EnclosureGuardStatus;
 
-  public function new(
-    config:SceneArtifactEnclosureGuard,
-    robot:AssemblyRobot,
-    session:SimSession,
-    project:ProjectDocumentSession,
-    simulation:Simulation,
-    ?cutting:HobbingProgramPlayer
-  ) {
+  public function new(config:SceneArtifactEnclosureGuard,
+      robot:AssemblyRobot,
+      session:SimSession,
+      project:ProjectDocumentSession,
+      simulation:Simulation,
+      ?cutting:HobbingProgramPlayer) {
     this.config = config;
     this.robot = robot;
     this.session = session;
@@ -163,22 +161,16 @@ class EnclosureGuardPlayer implements SessionMember {
       && open != null && Math.isFinite(s.positions.get(doorIndex)) && Math.isFinite(s.velocities.get(doorIndex));
     input.closed = closed == true;
     input.open = open == true;
-    axesStillSeconds = stationary(s, axisIndices) ? Math.min(
-      config.standstillConfirmationSeconds,
-      axesStillSeconds + session.fixedTimestep()
-    ) : 0;
-    spindleStillSeconds = stationary(s, spindleIndices) ? Math.min(
-      config.standstillConfirmationSeconds,
-      spindleStillSeconds + session.fixedTimestep()
-    ) : 0;
+    axesStillSeconds = stationary(s, axisIndices) ? Math.min(config.standstillConfirmationSeconds,
+      axesStillSeconds + session.fixedTimestep()) : 0;
+    spindleStillSeconds = stationary(s, spindleIndices) ? Math.min(config.standstillConfirmationSeconds,
+      spindleStillSeconds + session.fixedTimestep()) : 0;
     input.axesStandstill = axesStillSeconds >= config.standstillConfirmationSeconds;
     input.spindleStandstill = spindleStillSeconds >= config.standstillConfirmationSeconds;
     input.axisSpeed = 0;
     for (j in axisIndices) if (robot.model.joints[j].type
-      == robotkit.model.JointType.Prismatic) input.axisSpeed = Math.max(
-        input.axisSpeed,
-        Math.abs(s.velocities.get(j))
-      );
+      == robotkit.model.JointType.Prismatic) input.axisSpeed = Math.max(input.axisSpeed,
+      Math.abs(s.velocities.get(j)));
     if (closed == null
       || open == null || !Math.isFinite(s.positions.get(doorIndex)) || !Math.isFinite(s.velocities.get(doorIndex))) {
       input.closed = true;
@@ -215,13 +207,18 @@ class EnclosureGuardPlayer implements SessionMember {
     if (feedbackSampled
       && input.axesStandstill && input.spindleStandstill && nextOutput.fault == None) initialized = true;
     if (nextOutput.fault != None && nextOutput.fault != previousFault && Sys.getEnv("ENCLOSURE_GUARD_TRACE")
-      == "1") Sys.println("ENCLOSURE_GUARD " + haxe.Json.stringify({phase: Std.string(logic.phase),
-      fault: Std.string(nextOutput.fault), time: session.simulationTime(),
-      safety: s.safety, faultCode: s.faultCode, door: s.positions.get(doorIndex) + offset,
-      doorVelocity: s.velocities.get(doorIndex), observations: [for (j in spindleIndices.concat(axisIndices)) {
-      joint:robot.model.joints[j].id, q:s.positions.get(j), v:s.velocities.get(j)
-    }
-    ]}));
+      == "1") Sys.println("ENCLOSURE_GUARD " + haxe.Json.stringify({
+        phase: Std.string(logic.phase),
+        fault: Std.string(nextOutput.fault),
+        time: session.simulationTime(),
+        safety: s.safety,
+        faultCode: s.faultCode,
+        door: s.positions.get(doorIndex) + offset,
+        doorVelocity: s.velocities.get(doorIndex),
+        observations: [for (j in spindleIndices.concat(axisIndices)) {
+          joint: robot.model.joints[j].id, q: s.positions.get(j), v: s.velocities.get(j)
+        }]
+      }));
     if (cutting != null) cutting.setGuardPermission(nextOutput.allowCut);
     if (!driveInitialized) {
       commanded = s.positions.get(doorIndex);
@@ -245,15 +242,13 @@ class EnclosureGuardPlayer implements SessionMember {
       var target:Float = cast pendingTarget;
       pendingTarget = null;
       trajectoryTime = 0;
-      trajectory = Trajectory.generateStateToState(
-        [s.positions.get(doorIndex)],
+      trajectory = Trajectory.generateStateToState([s.positions.get(doorIndex)],
         [s.velocities.get(doorIndex)],
         [0.0],
         [target],
         [doorSpeed * 0.95],
         [doorAcceleration * 0.95],
-        [doorAcceleration * 20]
-      );
+        [doorAcceleration * 20]);
       doorTrajectory = trajectory;
     }
     if (trajectory != null) {
@@ -278,7 +273,7 @@ class EnclosureGuardPlayer implements SessionMember {
   }
 
   function makeObservation(message:String,
-    position:Float, velocity:Float):app.EnclosureGuardStatus.EnclosureGuardObservation {
+      position:Float, velocity:Float):app.EnclosureGuardStatus.EnclosureGuardObservation {
     var fault = output != null && output.fault != None;
     return {
       phase: Std.string(logic.phase),
@@ -313,7 +308,7 @@ class EnclosureGuardPlayer implements SessionMember {
       case _:
         "Guard stopped: release conflicting requests and reset the guard.";
     }
-    :switch logic.phase {
+      : switch logic.phase {
       case Secured:
         cutting != null && cutting.scenario
           == "idle" ? "Idle. Door controls available; no cutting program runs." : cutting != null && cutting.failure
@@ -343,8 +338,7 @@ class EnclosureGuardPlayer implements SessionMember {
     viewMutex.release();
   }
   /** The simulation owner already published its image; UI presentation never reads mutable inputs. */
-  public function present():Void {
-  }
+  public function present():Void {}
   /** Called by the transport owner before playback starts or after its worker has stopped. */
   public function setRunning(value:Bool):Void {
     viewMutex.acquire();

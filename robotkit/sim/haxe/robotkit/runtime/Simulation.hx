@@ -57,8 +57,7 @@ class Simulation {
     sessionObserverId = session.addStepObserver(afterStep);
     sessionResetObserverId = session.addResetObserver(function() {
       for (runtime in robots) SimulationEndpoints.beginEpoch(runtime.endpoint);
-    }
-    );
+    });
   }
 
   /** Attaches robots to a stopped session the caller owns, steps, and outlives. */
@@ -87,53 +86,44 @@ class Simulation {
   }
 
   /** Adds topology before the first start or step. */
-  public function addRobot(
-    blueprint:RobotRuntimeBlueprint,
-    ?initialPose:Pose2,
-    ?virtualDevice:VirtualDeviceOptions,
-    ?tool:Array<CollisionShape>,
-    ?toolLink:Int,
-    ?toolMargin:Float,
-    ?toolGap:Float
-  ):RobotRuntime {
-    return addRobotWithPose(
-      blueprint,
-      initialPose == null ? null : makePose(
-        [initialPose.x, initialPose.y, 0.0],
-        [0.0, 0.0, Math.sin(initialPose.yaw * 0.5), Math.cos(initialPose.yaw * 0.5)]
-      ),
+  public function addRobot(blueprint:RobotRuntimeBlueprint,
+      ?initialPose:Pose2,
+      ?virtualDevice:VirtualDeviceOptions,
+      ?tool:Array<CollisionShape>,
+      ?toolLink:Int,
+      ?toolMargin:Float,
+      ?toolGap:Float):RobotRuntime {
+    return addRobotWithPose(blueprint,
+      initialPose == null ? null : makePose([initialPose.x, initialPose.y, 0.0],
+      [0.0, 0.0, Math.sin(initialPose.yaw * 0.5), Math.cos(initialPose.yaw * 0.5)]),
       virtualDevice,
       null,
       null,
       tool,
       toolLink,
       toolMargin,
-      toolGap
-    );
+      toolGap);
   }
 
   /** Adds a robot with a resettable 3D pose. Tool padding defaults to a proximity
    * gap; pass toolMargin to make it physical.
    */
-  public function addRobotAtPose(
-    blueprint:RobotRuntimeBlueprint,
-    position:Array<Float>,
-    rotation:Array<Float>,
-    ?virtualDevice:VirtualDeviceOptions,
-    ?linkCollisionBoxes:Array<Null<Array<Float>>>,
-    ?closures:Array<SimulationClosure>,
-    ?tool:Array<CollisionShape>,
-    ?toolLink:Int,
-    ?toolMargin:Float,
-    ?toolGap:Float,
-    holdAtRest:Bool = false,
-    ?linkExcludes:Array<Int>,
-    ?restContactGroup:Int64
-  ):RobotRuntime {
+  public function addRobotAtPose(blueprint:RobotRuntimeBlueprint,
+      position:Array<Float>,
+      rotation:Array<Float>,
+      ?virtualDevice:VirtualDeviceOptions,
+      ?linkCollisionBoxes:Array<Null<Array<Float>>>,
+      ?closures:Array<SimulationClosure>,
+      ?tool:Array<CollisionShape>,
+      ?toolLink:Int,
+      ?toolMargin:Float,
+      ?toolGap:Float,
+      holdAtRest:Bool = false,
+      ?linkExcludes:Array<Int>,
+      ?restContactGroup:Int64):RobotRuntime {
     if (position == null || position.length != 3 || rotation == null || rotation.length
       != 4) throw "Simulation.addRobotAtPose requires a three-component position and four-component rotation";
-    return addRobotWithPose(
-      blueprint,
+    return addRobotWithPose(blueprint,
       makePose(position, rotation),
       virtualDevice,
       linkCollisionBoxes,
@@ -144,24 +134,21 @@ class Simulation {
       toolGap,
       holdAtRest,
       linkExcludes,
-      restContactGroup
-    );
+      restContactGroup);
   }
 
-  function addRobotWithPose(
-    blueprint:RobotRuntimeBlueprint,
-    initialPose:Null<rk_simulation_pose>,
-    ?virtualDevice:VirtualDeviceOptions,
-    ?linkCollisionBoxes:Array<Null<Array<Float>>>,
-    ?closures:Array<SimulationClosure>,
-    ?tool:Array<CollisionShape>,
-    ?toolLink:Int,
-    ?toolMargin:Float,
-    ?toolGap:Float,
-    holdAtRest:Bool = false,
-    ?linkExcludes:Array<Int>,
-    ?restContactGroup:Int64
-  ):RobotRuntime {
+  function addRobotWithPose(blueprint:RobotRuntimeBlueprint,
+      initialPose:Null<rk_simulation_pose>,
+      ?virtualDevice:VirtualDeviceOptions,
+      ?linkCollisionBoxes:Array<Null<Array<Float>>>,
+      ?closures:Array<SimulationClosure>,
+      ?tool:Array<CollisionShape>,
+      ?toolLink:Int,
+      ?toolMargin:Float,
+      ?toolGap:Float,
+      holdAtRest:Bool = false,
+      ?linkExcludes:Array<Int>,
+      ?restContactGroup:Int64):RobotRuntime {
     ensureLive();
     if (blueprint == null) throw "Simulation requires a robot blueprint";
     if (virtualDevice == null && blueprint.switches.length > 0) SimulatedSwitchSensorAdapter.bindingIndices(blueprint);
@@ -198,10 +185,8 @@ class Simulation {
         robotDesc.set_virtual_external_sensor_mask(externalMask);
         robotDesc.set_virtual_peripheral_kind(virtualDevice.peripheralKind);
         robotDesc.set_virtual_peripheral_parameter_count(virtualDevice.peripheralParameters.length);
-        for (i in 0...virtualDevice.peripheralParameters.length) robotDesc.set_virtual_peripheral_parameters(
-          i,
-          virtualDevice.peripheralParameters[i]
-        );
+        for (i in 0...virtualDevice.peripheralParameters.length) robotDesc.set_virtual_peripheral_parameters(i,
+          virtualDevice.peripheralParameters[i]);
         robotDesc.set_virtual_device_enabled(1);
         robotDesc.set_virtual_device_profile(virtualDevice.profile);
         robotDesc.set_virtual_device_tick_hz(virtualDevice.tickHz);
@@ -214,14 +199,10 @@ class Simulation {
         robotDesc.set_virtual_device_drop_rate(virtualDevice.frameDropRate);
         robotDesc.set_virtual_device_corruption_rate(virtualDevice.corruptionRate);
         robotDesc.set_virtual_device_seed(virtualDevice.seed);
-        for (i in 0...blueprint.jointCount) robotDesc.set_virtual_device_steps_per_unit(
-          i,
-          virtualDevice.stepsPerUnit.length == 0 ? 1000.0 : virtualDevice.stepsPerUnit[i]
-        );
-        for (i in 0...16) robotDesc.set_virtual_device_controller(
-          i,
-          Std.parseInt("0x" + virtualDevice.controller.substr(i * 2, 2))
-        );
+        for (i in 0...blueprint.jointCount) robotDesc.set_virtual_device_steps_per_unit(i,
+          virtualDevice.stepsPerUnit.length == 0 ? 1000.0 : virtualDevice.stepsPerUnit[i]);
+        for (i in 0...16) robotDesc.set_virtual_device_controller(i,
+          Std.parseInt("0x" + virtualDevice.controller.substr(i * 2, 2)));
         robotDesc.set_virtual_device_target_error(virtualDevice.targetError);
         robotDesc.set_virtual_device_clock_bound_ns(virtualDevice.clockBoundNs);
         robotDesc.set_virtual_device_link_loss_timeout_ns(virtualDevice.linkLossTimeoutNs);
@@ -239,10 +220,8 @@ class Simulation {
           robotDesc.set_virtual_device_input_active_high(i, input.activeHigh ? 1 : 0);
           robotDesc.set_virtual_device_input_active_above(i, input.activeAbove ? 1 : 0);
           robotDesc.set_virtual_device_input_threshold_steps(i, input.thresholdSteps);
-          for (byte in 0...input.switchId.length) robotDesc.set_virtual_device_input_switch_ids(
-            i * 64 + byte,
-            input.switchId.charCodeAt(byte)
-          );
+          for (byte in 0...input.switchId.length) robotDesc.set_virtual_device_input_switch_ids(i * 64 + byte,
+            input.switchId.charCodeAt(byte));
         }
         robotDesc.set_virtual_device_actuator_count(virtualDevice.actuators.length);
         robotDesc.set_virtual_device_feedback_count(virtualDevice.actuators.length);
@@ -252,10 +231,8 @@ class Simulation {
           robotDesc.set_virtual_device_actuator_joint(i, actuator.jointIndex);
           robotDesc.set_virtual_device_actuator_ratio(i, actuator.ratio);
           robotDesc.set_virtual_device_actuator_offset(i, actuator.offset);
-          robotDesc.set_virtual_device_feedback_joint(
-            i,
-            actuator.feedbackJointIndex < 0 ? 255 : actuator.feedbackJointIndex
-          );
+          robotDesc.set_virtual_device_feedback_joint(i,
+            actuator.feedbackJointIndex < 0 ? 255 : actuator.feedbackJointIndex);
           robotDesc.set_virtual_device_feedback_ratio(i, actuator.feedbackRatio);
           robotDesc.set_virtual_device_feedback_offset(i, actuator.feedbackOffset);
           robotDesc.set_virtual_device_actuator_steps_per_unit(i, actuator.stepsPerUnit);
@@ -264,10 +241,8 @@ class Simulation {
           robotDesc.set_virtual_device_actuator_skew_bound(i, actuator.skewBound);
           robotDesc.set_virtual_device_actuator_hold_stiffness(i, actuator.holdStiffness);
           robotDesc.set_virtual_device_actuator_hold_damping(i, actuator.holdDamping());
-          for (byte in 0...actuator.id.length) robotDesc.set_virtual_device_actuator_ids(
-            i * 64 + byte,
-            actuator.id.charCodeAt(byte)
-          );
+          for (byte in 0...actuator.id.length) robotDesc.set_virtual_device_actuator_ids(i * 64 + byte,
+            actuator.id.charCodeAt(byte));
         }
       }
     }
@@ -453,8 +428,7 @@ class Simulation {
           1;
         case PairsAndEnvironment:
           2;
-      }
-      );
+      });
       return native;
     }
     if (tool != null && tool.length > 0) {
@@ -495,12 +469,10 @@ class Simulation {
     }
     var shapes = blueprint.linkCollisionShapes;
     if (shapes.length > 0) {
-      var packed = SimulationCollisionPacking.pack(
-        shapes,
+      var packed = SimulationCollisionPacking.pack(shapes,
         blueprint.contactPairs,
         RobotKitSimKitConstants.RK_MAX_LINK_SHAPES,
-        RobotKitSimKitConstants.RK_MAX_LINK_HULLS
-      );
+        RobotKitSimKitConstants.RK_MAX_LINK_HULLS);
       if (robotDesc == null) {
         robotDesc = new rk_simulation_robot_desc();
         robotDesc.set_struct_size(rk_simulation_robot_desc.byteSize());
@@ -536,13 +508,12 @@ class Simulation {
             1;
           case PairsAndEnvironment:
             2;
-        }
-        );
+        });
         robotDesc.set_link_hulls(index, hull);
       }
       var pairs = blueprint.contactPairs;
-      if (pairs.length > RobotKitSimKitConstants
-        .RK_MAX_CONTACT_PAIRS) throw 'Simulation supports at most ${RobotKitSimKitConstants.RK_MAX_CONTACT_PAIRS} contact pairs';
+      if (pairs.length > RobotKitSimKitConstants.RK_MAX_CONTACT_PAIRS)
+        throw 'Simulation supports at most ${RobotKitSimKitConstants.RK_MAX_CONTACT_PAIRS} contact pairs';
       robotDesc.set_contact_pair_count(pairs.length);
       for (index in 0...pairs.length) {
         var pair = pairs[index];
@@ -568,8 +539,8 @@ class Simulation {
     // The links exclude exactly these pairs (link indices, two per pair) from each other: a collision
     // description's allowed pairs (collisionkit COLLISION.md CL3b).
     if (linkExcludes != null) {
-      if (linkExcludes.length % 2 != 0 || linkExcludes.length > 2 * RobotKitSimKitConstants
-        .RK_MAX_LINK_EXCLUDES) throw 'Simulation link excludes are pairs, at most ${RobotKitSimKitConstants.RK_MAX_LINK_EXCLUDES}';
+      if (linkExcludes.length % 2 != 0 || linkExcludes.length > 2 * RobotKitSimKitConstants.RK_MAX_LINK_EXCLUDES)
+        throw 'Simulation link excludes are pairs, at most ${RobotKitSimKitConstants.RK_MAX_LINK_EXCLUDES}';
       if (robotDesc == null) {
         robotDesc = new rk_simulation_robot_desc();
         robotDesc.set_struct_size(rk_simulation_robot_desc.byteSize());
@@ -583,10 +554,11 @@ class Simulation {
     }
     // Validate descriptor capacity before adding a robot, so a malformed law leaves no partial robot.
     for (coupling in blueprint.couplings) if (coupling.stiffnessLaw != null) {
-      if (coupling.stiffnessLaw.length > NativeKitSimConstants
-        .NKSIM_MAX_COMPLIANCE_SPRINGS) throw "Simulation compliance has too many parallel springs";
-      for (spring in coupling.stiffnessLaw) if (spring.coordinates.length > NativeKitSimConstants
-        .NKSIM_MAX_COMPLIANCE_COORDINATES) throw "Simulation compliance has too many coordinates per spring";
+      if (coupling.stiffnessLaw.length > NativeKitSimConstants.NKSIM_MAX_COMPLIANCE_SPRINGS)
+        throw "Simulation compliance has too many parallel springs";
+      for (spring in coupling.stiffnessLaw) if (spring.coordinates.length
+        > NativeKitSimConstants.NKSIM_MAX_COMPLIANCE_COORDINATES)
+        throw "Simulation compliance has too many coordinates per spring";
     }
     var result = RobotKitSimKit.rk_simulation_add_robot(owner.borrow(), blueprint.nativeValue(), robotDesc);
     check(result.status, "simulation.addRobot");
@@ -602,28 +574,20 @@ class Simulation {
         law.set_compliance(index, spring.compliance);
         law.set_coordinate_count(index, spring.coordinates.length);
         for (c in 0...spring.coordinates.length) {
-          law.set_coordinate_joint(
-            index * NativeKitSimConstants.NKSIM_MAX_COMPLIANCE_COORDINATES + c,
-            spring.coordinates[c].joint
-          );
-          law.set_gradient(
-            index * NativeKitSimConstants.NKSIM_MAX_COMPLIANCE_COORDINATES + c,
-            spring.coordinates[c].coefficient
-          );
+          law.set_coordinate_joint(index * NativeKitSimConstants.NKSIM_MAX_COMPLIANCE_COORDINATES + c,
+            spring.coordinates[c].joint);
+          law.set_gradient(index * NativeKitSimConstants.NKSIM_MAX_COMPLIANCE_COORDINATES + c,
+            spring.coordinates[c].coefficient);
         }
       }
-      check(
-        RobotKitSimKit.rk_simulation_set_coupling_law(owner.borrow(), robots.length, law),
-        "simulation.setCouplingLaw"
-      );
+      check(RobotKitSimKit.rk_simulation_set_coupling_law(owner.borrow(), robots.length, law),
+        "simulation.setCouplingLaw");
     }
     var runtime:RobotRuntime = null;
     var capture = () -> robotContacts(runtime);
     var endpoint = virtualDevice == null ? SimulationEndpoints.simulation(result.out_runtime,
-      capture) : SimulationEndpoints.virtualDevice(
-        result.out_runtime,
-        capture
-      );
+      capture) : SimulationEndpoints.virtualDevice(result.out_runtime,
+      capture);
     runtime = RobotRuntime.create(blueprint, endpoint);
     robots.push(runtime);
     robotBlueprints.push(blueprint);
@@ -631,11 +595,9 @@ class Simulation {
     // Virtual-device inputs are supplied by the device protocol rather than host synthesis.
     if (virtualDevice == null && blueprint.switches.length > 0) {
       var observedRuntime:RobotRuntime = runtime;
-      var switches = new SimulatedSwitchSensorAdapter(
-        blueprint,
+      var switches = new SimulatedSwitchSensorAdapter(blueprint,
         observedRuntime,
-        positions -> observedRuntime.copyPhysicalPositionsInto(positions)
-      );
+        positions -> observedRuntime.copyPhysicalPositionsInto(positions));
       addStepObserver(switches);
       switchObservers.set(robots.length - 1, switches);
     }
@@ -654,10 +616,8 @@ class Simulation {
   public function robotContacts(runtime:RobotRuntime):Array<RobotContact> {
     ensureLive();
     if (runtime == null || robots.indexOf(runtime) < 0) throw "Runtime does not belong to this simulation";
-    var capture = RobotKitSimKit.rk_simulation_capture_robot_contacts(
-      owner.borrow(),
-      (cast runtime.endpoint:NativeRuntimeEndpoint).nativeHandle()
-    );
+    var capture = RobotKitSimKit.rk_simulation_capture_robot_contacts(owner.borrow(),
+      (cast runtime.endpoint:NativeRuntimeEndpoint).nativeHandle());
     check(capture.status, "simulation.robotContacts");
     var contacts:Array<RobotContact> = [];
     var list = capture.out_list;
@@ -748,20 +708,16 @@ class Simulation {
   /** Supplies a board-defined numeric input; the explicit peripheral kind owns the input index. */
   public function setVirtualDeviceInput(robotIndex:Int, kind:Int, input:Int, value:Float):Void {
     ensureLive();
-    check(
-      RobotKitSimKit.rk_simulation_set_virtual_device_input(owner.borrow(), robotIndex, kind, input, value),
-      "simulation.setVirtualDeviceInput"
-    );
+    check(RobotKitSimKit.rk_simulation_set_virtual_device_input(owner.borrow(), robotIndex, kind, input, value),
+      "simulation.setVirtualDeviceInput");
   }
 
   /** Latest device sample; sequence zero means no observation has arrived yet. */
   public function virtualDeviceSensor(robotIndex:Int, slot:Int):rk_simulation_device_sensor {
     ensureLive();
     var value = new rk_simulation_device_sensor();
-    check(
-      RobotKitSimKit.rk_simulation_get_virtual_device_sensor(owner.borrow(), robotIndex, slot, value).status,
-      "simulation.virtualDeviceSensor"
-    );
+    check(RobotKitSimKit.rk_simulation_get_virtual_device_sensor(owner.borrow(), robotIndex, slot, value).status,
+      "simulation.virtualDeviceSensor");
     return value;
   }
 
@@ -769,10 +725,8 @@ class Simulation {
   public function jointSample(robotIndex:Int, joint:Int):rk_simulation_joint_sample {
     ensureLive();
     var value = new rk_simulation_joint_sample();
-    check(
-      RobotKitSimKit.rk_simulation_get_joint_sample(owner.borrow(), robotIndex, joint, value).status,
-      "simulation.jointSample"
-    );
+    check(RobotKitSimKit.rk_simulation_get_joint_sample(owner.borrow(), robotIndex, joint, value).status,
+      "simulation.jointSample");
     return value;
   }
 
@@ -788,10 +742,8 @@ class Simulation {
   public function cutVirtualDeviceLink(robotIndex:Int, cut:Bool):Void {
     ensureLive();
     if (robotIndex < 0 || robotIndex >= robots.length) throw "Simulation virtual-device robot index is out of range";
-    check(
-      RobotKitSimKit.rk_simulation_cut_virtual_device_link(owner.borrow(), robotIndex, cut ? 1 : 0),
-      "simulation.cutVirtualDeviceLink"
-    );
+    check(RobotKitSimKit.rk_simulation_cut_virtual_device_link(owner.borrow(), robotIndex, cut ? 1 : 0),
+      "simulation.cutVirtualDeviceLink");
   }
 
   /** Restores one robot's initial body pose and runtime state. The session
@@ -824,10 +776,8 @@ class Simulation {
   public function setPowerUpOffsets(robotIndex:Int, offsets:Array<Float>):Void {
     ensureLive();
     if (offsets == null) throw "Power-up offsets require a full joint vector";
-    check(
-      RobotKitSimKit.rk_simulation_set_power_up_offsets(owner.borrow(), robotIndex, offsets),
-      "simulation.setPowerUpOffsets"
-    );
+    check(RobotKitSimKit.rk_simulation_set_power_up_offsets(owner.borrow(), robotIndex, offsets),
+      "simulation.setPowerUpOffsets");
     powerUpOffsets.set(robotIndex, offsets.copy());
     powerUpSideDrives.remove(robotIndex);
   }
@@ -837,20 +787,16 @@ class Simulation {
     ensureLive();
     if (offsets == null || drives == null
       || drives.length == 0) throw "Side startup placement requires offsets and explicit motor followers";
-    check(
-      RobotKitSimKit.rk_simulation_set_power_up_sides(owner.borrow(), robotIndex, offsets, drives),
-      "simulation.setPowerUpSides"
-    );
+    check(RobotKitSimKit.rk_simulation_set_power_up_sides(owner.borrow(), robotIndex, offsets, drives),
+      "simulation.setPowerUpSides");
     powerUpOffsets.set(robotIndex, offsets.copy());
     powerUpSideDrives.set(robotIndex, drives.copy());
   }
 
   public function setJointSlip(robotIndex:Int, joint:Int, offset:Float):Void {
     ensureLive();
-    check(
-      RobotKitSimKit.rk_simulation_set_joint_slip(owner.borrow(), robotIndex, joint, offset),
-      "simulation.setJointSlip"
-    );
+    check(RobotKitSimKit.rk_simulation_set_joint_slip(owner.borrow(), robotIndex, joint, offset),
+      "simulation.setJointSlip");
   }
 
   /** Hold one motor-side shaft at a physical SI position while its leader continues.
@@ -858,10 +804,8 @@ class Simulation {
   public function setSquaringHold(robotIndex:Int, joint:Int, active:Bool, position:Float):Void {
     ensureLive();
     if (!Math.isFinite(position)) throw "Squaring hold requires a finite physical shaft position";
-    check(
-      RobotKitSimKit.rk_simulation_set_squaring_hold(owner.borrow(), robotIndex, joint, active ? 1 : 0, position),
-      "simulation.setSquaringHold"
-    );
+    check(RobotKitSimKit.rk_simulation_set_squaring_hold(owner.borrow(), robotIndex, joint, active ? 1 : 0, position),
+      "simulation.setSquaringHold");
   }
 
   /** Create a side controller tied to the runtime owned at this robot index. */
@@ -916,15 +860,13 @@ class Simulation {
    * are metres. A wheel's direction is -1 when a positive joint rate rolls it
    * backward. The plant starts from the base's current pose.
    */
-  public function setDifferentialDrive(
-    robotIndex:Int,
-    leftWheelJoint:Int,
-    rightWheelJoint:Int,
-    wheelRadius:Float,
-    trackWidth:Float,
-    leftDirection:Int = 1,
-    rightDirection:Int = 1
-  ):Void {
+  public function setDifferentialDrive(robotIndex:Int,
+      leftWheelJoint:Int,
+      rightWheelJoint:Int,
+      wheelRadius:Float,
+      trackWidth:Float,
+      leftDirection:Int = 1,
+      rightDirection:Int = 1):Void {
     ensureLive();
     if (leftWheelJoint < 0 || rightWheelJoint < 0) throw "Simulation.setDifferentialDrive requires wheel joint indices";
     var desc = new rk_simulation_differential_drive_desc();
@@ -937,19 +879,15 @@ class Simulation {
       || Math.abs(rightDirection) != 1) throw "Simulation.setDifferentialDrive wheel directions must be 1 or -1";
     desc.set_reversed_wheels((leftDirection < 0 ? RobotKitSimKitConstants.RK_DRIVE_REVERSED_LEFT
       : 0) | (rightDirection < 0 ? RobotKitSimKitConstants.RK_DRIVE_REVERSED_RIGHT : 0));
-    check(
-      RobotKitSimKit.rk_simulation_set_differential_drive(owner.borrow(), robotIndex, desc),
-      "simulation.setDifferentialDrive"
-    );
+    check(RobotKitSimKit.rk_simulation_set_differential_drive(owner.borrow(), robotIndex, desc),
+      "simulation.setDifferentialDrive");
   }
 
   /** Removes a robot's differential-drive coupling; the base stays in place. */
   public function clearDifferentialDrive(robotIndex:Int):Void {
     ensureLive();
-    check(
-      RobotKitSimKit.rk_simulation_clear_differential_drive(owner.borrow(), robotIndex),
-      "simulation.clearDifferentialDrive"
-    );
+    check(RobotKitSimKit.rk_simulation_clear_differential_drive(owner.borrow(), robotIndex),
+      "simulation.clearDifferentialDrive");
   }
 
   /**
@@ -979,13 +917,11 @@ class Simulation {
    * the base can strafe. `wheelAngles` are the wheels' mount angles about +Z
    * from the base's x axis; see rk_simulation_set_omni_drive.
    */
-  public function setOmniDrive(
-    robotIndex:Int,
-    wheelJoints:Array<Int>,
-    wheelAngles:Array<Float>,
-    wheelRadius:Float,
-    baseRadius:Float
-  ):Void {
+  public function setOmniDrive(robotIndex:Int,
+      wheelJoints:Array<Int>,
+      wheelAngles:Array<Float>,
+      wheelRadius:Float,
+      baseRadius:Float):Void {
     ensureLive();
     if (wheelJoints == null || wheelJoints.length != 3 || wheelAngles == null
       || wheelAngles.length != 3) throw "Simulation.setOmniDrive requires three wheel joints and three wheel angles";
@@ -1034,10 +970,8 @@ class Simulation {
    */
   public function setJointPositions(robotIndex:Int, positions:Array<Float>):Void {
     ensureLive();
-    check(
-      RobotKitSimKit.rk_simulation_set_joint_positions(owner.borrow(), robotIndex, positions),
-      "simulation.setJointPositions"
-    );
+    check(RobotKitSimKit.rk_simulation_set_joint_positions(owner.borrow(), robotIndex, positions),
+      "simulation.setJointPositions");
   }
 
   /** Drives a process-owned tool coordinate between ticks, preserving other joint commands. */
@@ -1046,39 +980,31 @@ class Simulation {
    * joint's units (see `rk_simulation_spring_process_joint`).
    */
   public function springProcessJoint(robotIndex:Int,
-    joint:Int, restPosition:Float, stiffness:Float, damping:Float):Void {
+      joint:Int, restPosition:Float, stiffness:Float, damping:Float):Void {
     ensureLive();
-    check(
-      RobotKitSimKit.rk_simulation_spring_process_joint(
-        owner.borrow(),
-        robotIndex,
-        joint,
-        restPosition,
-        stiffness,
-        damping
-      ),
-      "simulation.springProcessJoint"
-    );
+    check(RobotKitSimKit.rk_simulation_spring_process_joint(owner.borrow(),
+      robotIndex,
+      joint,
+      restPosition,
+      stiffness,
+      damping),
+      "simulation.springProcessJoint");
   }
 
   /** `maxEffort` is the controller's limit for this command, within the joint's rating; zero applies the rating. */
   /** Model-based bias for simulated position/trajectory servo control. Direct servo commands carry their own bias. */
   public function setServoFeedforward(robotIndex:Int, joint:Int, effort:Float):Void {
     ensureLive();
-    check(
-      RobotKitSimKit.rk_simulation_set_servo_feedforward(owner.borrow(), robotIndex, joint, effort),
-      "simulation.setServoFeedforward"
-    );
+    check(RobotKitSimKit.rk_simulation_set_servo_feedforward(owner.borrow(), robotIndex, joint, effort),
+      "simulation.setServoFeedforward");
   }
 
   public function driveProcessJoint(robotIndex:Int,
-    joint:Int, position:Float, velocity:Float, maxEffort:Float = 0):Void {
+      joint:Int, position:Float, velocity:Float, maxEffort:Float = 0):Void {
     ensureLive();
-    check(
-      RobotKitSimKit.rk_simulation_drive_process_joint(owner.borrow(),
+    check(RobotKitSimKit.rk_simulation_drive_process_joint(owner.borrow(),
       robotIndex, joint, position, velocity, maxEffort),
-      "simulation.driveProcessJoint"
-    );
+      "simulation.driveProcessJoint");
   }
 
   /**
@@ -1096,14 +1022,12 @@ class Simulation {
       wrench.set_force(axis, force[axis]);
       wrench.set_torque(axis, moment[axis]);
     }
-    check(
-      RobotKitSimKit.rk_simulation_apply_robot_force(owner.borrow(), robotIndex, wrench),
-      "simulation.applyRobotForce"
-    );
+    check(RobotKitSimKit.rk_simulation_apply_robot_force(owner.borrow(), robotIndex, wrench),
+      "simulation.applyRobotForce");
   }
 
   /** Reads one robot base pose without mutating physics or the editable model. */
-  public function robotPose(robotIndex:Int): {position: Array<Float>, rotation: Array<Float>} {
+  public function robotPose(robotIndex:Int):{position:Array<Float>, rotation:Array<Float>} {
     ensureLive();
     var pose = new rk_simulation_pose();
     pose.set_struct_size(rk_simulation_pose.byteSize());
@@ -1119,7 +1043,7 @@ class Simulation {
    * Reads one robot base's world-frame twist: linear in metres per second,
    * angular in radians per second. A floating base reports its free motion.
    */
-  public function robotBaseVelocity(robotIndex:Int): {linear: Array<Float>, angular: Array<Float>} {
+  public function robotBaseVelocity(robotIndex:Int):{linear:Array<Float>, angular:Array<Float>} {
     ensureLive();
     var twist = new rk_simulation_twist();
     twist.set_struct_size(rk_simulation_twist.byteSize());
@@ -1153,21 +1077,19 @@ class Simulation {
    * revolute joint through a socket (see `rk_simulation_object_screw_desc`). World point and unit advance axis;
    * `lead` in metres per positive turn about it.
    */
-  public function createObjectScrewJoint(
-    robotIndex:Int,
-    spindleJointIndex:Int,
-    member:nksim_body,
-    screw:nativekit.sim.SimObject,
-    axisPoint:Array<Float>,
-    axis:Array<Float>,
-    lead:Float,
-    lowerLimit:Float,
-    upperLimit:Float,
-    socketRatio:Float,
-    threadStiffness:Float,
-    threadDampingRatio:Float,
-    advanceArmature:Float
-  ):nksim_joint {
+  public function createObjectScrewJoint(robotIndex:Int,
+      spindleJointIndex:Int,
+      member:nksim_body,
+      screw:nativekit.sim.SimObject,
+      axisPoint:Array<Float>,
+      axis:Array<Float>,
+      lead:Float,
+      lowerLimit:Float,
+      upperLimit:Float,
+      socketRatio:Float,
+      threadStiffness:Float,
+      threadDampingRatio:Float,
+      advanceArmature:Float):nksim_joint {
     ensureLive();
     if (screw == null || screw.motion != MotionType.Dynamic || axisPoint == null || axisPoint.length != 3
       || axis == null || axis.length != 3) throw "Screw joint needs a dynamic session screw and a world thread axis";
@@ -1199,16 +1121,14 @@ class Simulation {
    * at the next docked release to preserve the body's live pose and mass.
    */
   public function createObjectFixedFollower(robotIndex:Int,
-    parentLinkIndex:Int, follower:nativekit.sim.SimObject):nksim_joint {
+      parentLinkIndex:Int, follower:nativekit.sim.SimObject):nksim_joint {
     ensureLive();
     if (follower == null
       || follower.motion != MotionType.Dynamic) throw "Fixed object follower needs a dynamic session object";
-    var result = RobotKitSimKit.rk_simulation_create_object_fixed_follower(
-      owner.borrow(),
+    var result = RobotKitSimKit.rk_simulation_create_object_fixed_follower(owner.borrow(),
       robotIndex,
       parentLinkIndex,
-      session.objectBody(follower)
-    );
+      session.objectBody(follower));
     check(result.status, "simulation.createObjectFixedFollower");
     return result.out_joint;
   }
@@ -1216,7 +1136,7 @@ class Simulation {
   /** Physically fastens two session objects at their measured pose while stopped.
    * The session owns the connection and removes it on reset. */
   public function createObjectMeasuredFixedJoint(parent:nativekit.sim.SimObject,
-    child:nativekit.sim.SimObject):nativekit.sim.SimFixedJoint {
+      child:nativekit.sim.SimObject):nativekit.sim.SimFixedJoint {
     ensureLive();
     if (parent == null || child == null
       || child.motion != MotionType.Dynamic) throw "Measured object fastening needs a parent and dynamic child";
@@ -1232,38 +1152,30 @@ class Simulation {
   /** Attach a floating articulated robot root to another robot link without snapping.
    * The host must be stopped between ticks; a child runtime can have only one mount.
    */
-  public function createRobotFixedFollower(
-    parentRobotIndex:Int,
-    parentLinkIndex:Int,
-    childRobotIndex:Int,
-    childRootLinkIndex:Int
-  ):nksim_joint {
+  public function createRobotFixedFollower(parentRobotIndex:Int,
+      parentLinkIndex:Int,
+      childRobotIndex:Int,
+      childRootLinkIndex:Int):nksim_joint {
     ensureLive();
-    var result = RobotKitSimKit.rk_simulation_create_robot_fixed_follower(
-      owner.borrow(),
+    var result = RobotKitSimKit.rk_simulation_create_robot_fixed_follower(owner.borrow(),
       parentRobotIndex,
       parentLinkIndex,
       childRobotIndex,
-      childRootLinkIndex
-    );
+      childRootLinkIndex);
     check(result.status, "simulation.createRobotFixedFollower");
     return result.out_joint;
   }
 
   /** Attach a floating articulated tool root to a session body, such as its fixed CAD dock, at a stopped tick boundary. */
-  public function createRobotBodyFixedFollower(
-    parent:nativekit.sim.SimObject,
-    childRobotIndex:Int,
-    childRootLinkIndex:Int
-  ):nksim_joint {
+  public function createRobotBodyFixedFollower(parent:nativekit.sim.SimObject,
+      childRobotIndex:Int,
+      childRootLinkIndex:Int):nksim_joint {
     ensureLive();
     if (parent == null) throw "Robot body follower needs a session object as its parent";
-    var result = RobotKitSimKit.rk_simulation_create_robot_body_fixed_follower(
-      owner.borrow(),
+    var result = RobotKitSimKit.rk_simulation_create_robot_body_fixed_follower(owner.borrow(),
       session.objectBody(parent),
       childRobotIndex,
-      childRootLinkIndex
-    );
+      childRootLinkIndex);
     check(result.status, "simulation.createRobotBodyFixedFollower");
     return result.out_joint;
   }
@@ -1295,18 +1207,14 @@ class Simulation {
   }
 
   /** Carries a session object on a robot link at `relative`, its pose in the link's frame, until released. */
-  public function holdObjectOnLink(
-    object:nativekit.sim.SimObject,
-    robotIndex:Int,
-    linkIndex:Int,
-    relative:nativekit.sim.SimPose
-  ):Void {
+  public function holdObjectOnLink(object:nativekit.sim.SimObject,
+      robotIndex:Int,
+      linkIndex:Int,
+      relative:nativekit.sim.SimPose):Void {
     ensureLive();
     session.holdObject(object, linkBody(robotIndex, linkIndex), relative);
-    check(
-      RobotKitSimKit.rk_simulation_bind_object_to_link(owner.borrow(), object.handle, robotIndex, linkIndex),
-      "simulation.bindObjectToLink"
-    );
+    check(RobotKitSimKit.rk_simulation_bind_object_to_link(owner.borrow(), object.handle, robotIndex, linkIndex),
+      "simulation.bindObjectToLink");
   }
 
   /** Lets go of a session object some link carries. */
@@ -1324,11 +1232,9 @@ class Simulation {
   }
 
   /** Retains a part in an identified environment object's body frame. */
-  public function holdObjectOnObject(
-    object:nativekit.sim.SimObject,
-    carrier:nativekit.sim.SimObject,
-    relative:nativekit.sim.SimPose
-  ):Void {
+  public function holdObjectOnObject(object:nativekit.sim.SimObject,
+      carrier:nativekit.sim.SimObject,
+      relative:nativekit.sim.SimPose):Void {
     ensureLive();
     session.holdObjectOnObject(object, carrier, relative);
   }
@@ -1340,7 +1246,7 @@ class Simulation {
   }
 
   /** Reads an articulated link pose without mutating the simulation. */
-  public function linkPose(robotIndex:Int, linkIndex:Int): {position: Array<Float>, rotation: Array<Float>} {
+  public function linkPose(robotIndex:Int, linkIndex:Int):{position:Array<Float>, rotation:Array<Float>} {
     ensureLive();
     var pose = new rk_simulation_pose();
     pose.set_struct_size(rk_simulation_pose.byteSize());
@@ -1371,7 +1277,7 @@ class Simulation {
     }
   }
 
-  static function poseValue(pose:rk_simulation_pose): {position: Array<Float>, rotation: Array<Float>} return {
+  static function poseValue(pose:rk_simulation_pose):{position:Array<Float>, rotation:Array<Float>} return {
     position: [for (index in 0...3) pose.get_position(index)],
     rotation: [for (index in 0...4) pose.get_rotation(index)]
   };

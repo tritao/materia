@@ -15,16 +15,14 @@ class ProfileCurve {
   public final startAngle:Float;
   public final sweep:Float;
   public final through:Null<Array<Vector>>;
-  public function new(
-    entityId:String,
-    start:Vector,
-    end:Vector,
-    ?center:Vector,
-    radius:Float = 0,
-    startAngle:Float = 0,
-    sweep:Float = 0,
-    ?through:Array<Vector>
-  ) {
+  public function new(entityId:String,
+      start:Vector,
+      end:Vector,
+      ?center:Vector,
+      radius:Float = 0,
+      startAngle:Float = 0,
+      sweep:Float = 0,
+      ?through:Array<Vector>) {
     this.entityId = entityId;
     this.start = start;
     this.end = end;

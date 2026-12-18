@@ -35,34 +35,31 @@ class SheetRouterFabrication {
       }
       var groups:Map<String, {designation:String, description:String, quantity:Int, totalLength:Float}> = new Map();
       for (m in members) {
-        if (!groups.exists(m.profile)) groups.set(
-          m.profile,
-          {designation: m.profile, description: m.profile, quantity: 0, totalLength: 0.0}
-        );
+        if (!groups.exists(m.profile)) groups.set(m.profile,
+          {designation: m.profile, description: m.profile, quantity: 0, totalLength: 0.0});
         var g = groups.get(m.profile);
         Reflect.setField(g, "quantity", (cast Reflect.field(g, "quantity"):Int) + 1);
         Reflect.setField(g, "totalLength", (cast Reflect.field(g, "totalLength"):Float) + (cast m.stockLengthMm:Float));
       }
       var feet = [for (side in 0...2) for (station in 0...4) {
-        id:'foot$side$station', x:machine.zeroPose('foot$side$station').x,
-          y:machine.zeroPose('foot$side$station').y, z:machine.zeroPose('foot$side$station').z
-      }
-      ];
+        id: 'foot$side$station', x: machine.zeroPose('foot$side$station').x,
+        y: machine.zeroPose('foot$side$station').y, z: machine.zeroPose('foot$side$station').z
+      }];
       var result = {
         status: prep.failures.length == 0 ? "Prepared contacts and seam graph pass; shop checklist still gates release"
-        : "Prepared frame checks failed; no release",
-        workY : length,
-        members : members,
-        cutList : [for (g in groups) g],
-        declaredWelds : prep.joints,
-        seams : prep.seams,
-        seamDiagnostics : prep.failures,
-        serviceAccess : service,
-        preparations : prep.preparations,
-        removedInteriorVolumeMm3 : prep.removedVolumeMm3,
-        jigFootDatumsMm : feet,
-        railPadDatumsMm : [machine.zeroPose("railPadYLeft"), machine.zeroPose("railPadYRight")],
-        source : "Frozen SheetRouter envelopes; continuous stringers, coped/intersection-trimmed pieces"
+          : "Prepared frame checks failed; no release",
+        workY: length,
+        members: members,
+        cutList: [for (g in groups) g],
+        declaredWelds: prep.joints,
+        seams: prep.seams,
+        seamDiagnostics: prep.failures,
+        serviceAccess: service,
+        preparations: prep.preparations,
+        removedInteriorVolumeMm3: prep.removedVolumeMm3,
+        jigFootDatumsMm: feet,
+        railPadDatumsMm: [machine.zeroPose("railPadYLeft"), machine.zeroPose("railPadYRight")],
+        source: "Frozen SheetRouter envelopes; continuous stringers, coped/intersection-trimmed pieces"
       };
       File.saveContent(report, haxe.Json.stringify(result, null, "  ") + "\n");
       Sys.println('SR6 Y=$length: ' + members.length + ' prepared pieces, '

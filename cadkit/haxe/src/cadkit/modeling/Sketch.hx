@@ -61,7 +61,8 @@ class Sketch extends Model {
         wires.push(wire);
         holeShapes.push(wire.shape);
       }
-      var faceShape = Shape.fromOwnedHandle(CadKit.planarFaceChecked(boundary.shape.borrowHandle(), Model.refs(holeShapes)));
+      var faceShape = Shape.fromOwnedHandle(CadKit.planarFaceChecked(boundary.shape.borrowHandle(),
+        Model.refs(holeShapes)));
       // The face is a function of its boundary wire and its hole wires; the plane only validates it.
       var faceKey = ShapeKey.op("planar-face", "", [boundary.shape].concat(holeShapes));
       faceShape.key = faceKey;
@@ -93,21 +94,22 @@ class Sketch extends Model {
     }
   }
 
-  public static function rectangle(
-    width:Float,
-    height:Float,
-    ?plane:Plane,
-    alignX:Align = Center,
-    alignY:Align = Center
-  ):Sketch {
+  public static function rectangle(width:Float,
+      height:Float,
+      ?plane:Plane,
+      alignX:Align = Center,
+      alignY:Align = Center):Sketch {
     Model.positive(width);
     Model.positive(height);
     var x = Model.alignment(width, alignX);
     var y = Model.alignment(height, alignY);
-    return polygon(
-      [new Vector(x, y), new Vector(x + width, y), new Vector(x + width, y + height), new Vector(x, y + height)],
-      plane
-    );
+    return polygon([
+      new Vector(x, y),
+      new Vector(x + width, y),
+      new Vector(x + width, y + height),
+      new Vector(x, y + height)
+    ],
+      plane);
   }
 
   /** Rectangle centred on the origin with four equal corner arcs; the radius must be below half the smaller side. */
@@ -124,13 +126,17 @@ class Sketch extends Model {
     var edges:Array<Curve> = [];
     try {
       edges.push(Curve.named(Curve.line(at(-hx + radius, -hy), at(hx - radius, -hy)), "rounded.bottom"));
-      edges.push(Curve.named(Curve.arc(at(hx - radius, -hy), at(hx - k, -hy + k), at(hx, -hy + radius)), "rounded.corner-br"));
+      edges.push(Curve.named(Curve.arc(at(hx - radius, -hy), at(hx - k, -hy + k), at(hx, -hy + radius)),
+        "rounded.corner-br"));
       edges.push(Curve.named(Curve.line(at(hx, -hy + radius), at(hx, hy - radius)), "rounded.right"));
-      edges.push(Curve.named(Curve.arc(at(hx, hy - radius), at(hx - k, hy - k), at(hx - radius, hy)), "rounded.corner-tr"));
+      edges.push(Curve.named(Curve.arc(at(hx, hy - radius), at(hx - k, hy - k), at(hx - radius, hy)),
+        "rounded.corner-tr"));
       edges.push(Curve.named(Curve.line(at(hx - radius, hy), at(-hx + radius, hy)), "rounded.top"));
-      edges.push(Curve.named(Curve.arc(at(-hx + radius, hy), at(-hx + k, hy - k), at(-hx, hy - radius)), "rounded.corner-tl"));
+      edges.push(Curve.named(Curve.arc(at(-hx + radius, hy), at(-hx + k, hy - k), at(-hx, hy - radius)),
+        "rounded.corner-tl"));
       edges.push(Curve.named(Curve.line(at(-hx, hy - radius), at(-hx, -hy + radius)), "rounded.left"));
-      edges.push(Curve.named(Curve.arc(at(-hx, -hy + radius), at(-hx + k, -hy + k), at(-hx + radius, -hy)), "rounded.corner-bl"));
+      edges.push(Curve.named(Curve.arc(at(-hx, -hy + radius), at(-hx + k, -hy + k), at(-hx + radius, -hy)),
+        "rounded.corner-bl"));
       var wire = Curve.wire(edges);
       try {
         var result = face(wire, [], plane);
@@ -172,28 +178,18 @@ class Sketch extends Model {
     var edges:Array<Curve> = [];
     var wire:Null<Curve> = null;
     try {
-      edges.push(Curve.named(
-        Curve.line(plane.toWorld(new Vector(-c, -r)), plane.toWorld(new Vector(c, -r))),
-        "slot.bottom"
-      ));
-      edges.push(Curve.named(
-        Curve.arc(
-          plane.toWorld(new Vector(c, -r)),
-          plane.toWorld(new Vector(c + r, 0)),
-          plane.toWorld(new Vector(c, r))
-        ),
-        "slot.right"
-      ));
+      edges.push(Curve.named(Curve.line(plane.toWorld(new Vector(-c, -r)), plane.toWorld(new Vector(c, -r))),
+        "slot.bottom"));
+      edges.push(Curve.named(Curve.arc(plane.toWorld(new Vector(c, -r)),
+        plane.toWorld(new Vector(c + r, 0)),
+        plane.toWorld(new Vector(c, r))),
+        "slot.right"));
       edges.push(Curve.named(Curve.line(plane.toWorld(new Vector(c,
         r)), plane.toWorld(new Vector(-c, r))), "slot.top"));
-      edges.push(Curve.named(
-        Curve.arc(
-          plane.toWorld(new Vector(-c, r)),
-          plane.toWorld(new Vector(-c - r, 0)),
-          plane.toWorld(new Vector(-c, -r))
-        ),
-        "slot.left"
-      ));
+      edges.push(Curve.named(Curve.arc(plane.toWorld(new Vector(-c, r)),
+        plane.toWorld(new Vector(-c - r, 0)),
+        plane.toWorld(new Vector(-c, -r))),
+        "slot.left"));
       wire = Curve.wire(edges);
       var result = face(wire, [], plane);
       wire.close();
@@ -248,10 +244,8 @@ class Sketch extends Model {
   public function sweep(path:Curve):Part {
     var wire = path.asWire();
     try {
-      var result = Part.fromOperation(new Operation(CadKit.sweepOperationChecked(
-        shape.borrowHandle(),
-        wire.shape.borrowHandle()
-      ), null, null, "sweep"));
+      var result = Part.fromOperation(new Operation(CadKit.sweepOperationChecked(shape.borrowHandle(),
+        wire.shape.borrowHandle()), null, null, "sweep"));
       wire.close();
       return result;
     } catch (error:Dynamic) {

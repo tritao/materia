@@ -73,7 +73,8 @@ class PlaceFeatureSmoke {
     checkBounds(output(restored), expectedBounds(10, 20, 30, [moved]), "restored");
     restored.parameter("mount.x").set(0);
     restored.recompute();
-    checkBounds(output(restored), expectedBounds(10, 20, 30, [new Plane(new Vector(0, -20, 50), turn.xDirection, turn.normal)]),
+    checkBounds(output(restored),
+      expectedBounds(10, 20, 30, [new Plane(new Vector(0, -20, 50), turn.xDirection, turn.normal)]),
       "restored binding drives the origin");
     restored.close();
 

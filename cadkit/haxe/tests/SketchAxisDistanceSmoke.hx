@@ -26,12 +26,18 @@ class SketchAxisDistanceSmoke {
       var solved = sketch.solve();
       near(solved.x("b"), sign * 7, "horizontal offset keeps its sign");
       near(solved.y("b"), sign * 4, "vertical offset keeps its sign");
-      check(solved.diagnostic.status == "fully-constrained", "two offsets from a fixed point define it: " + solved.diagnostic.status);
+      check(solved.diagnostic.status == "fully-constrained",
+        "two offsets from a fixed point define it: " + solved.diagnostic.status);
     }
 
     // A rectangle dimensioned from one corner, as a part drawing is: the far corner moves when a dimension changes.
     var rectangle = new ConstrainedSketch();
-    for (p in [{id: "p0", x: 0.0, y: 0.0}, {id: "p1", x: 9.0, y: 0.0}, {id: "p2", x: 9.0, y: 4.0}, {id: "p3", x: 0.0, y: 4.0}])
+    for (p in [
+      {id: "p0", x: 0.0, y: 0.0},
+      {id: "p1", x: 9.0, y: 0.0},
+      {id: "p2", x: 9.0, y: 4.0},
+      {id: "p3", x: 0.0, y: 4.0}
+    ])
       rectangle.addPoint(new SketchPoint(p.id, p.x, p.y));
     for (i in 0...4) rectangle.addEntity(SketchEntity.line('e$i', 'p$i', 'p${(i + 1) % 4}'));
     rectangle.addConstraint(SketchConstraint.fixed("origin", "p0"))
@@ -52,7 +58,8 @@ class SketchAxisDistanceSmoke {
     var rejected = false;
     var negative = new ConstrainedSketch();
     negative.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 1, 1));
-    negative.addConstraint(SketchConstraint.fixed("origin", "a")).addConstraint(SketchConstraint.distance("d", "a", "b", -2));
+    negative.addConstraint(SketchConstraint.fixed("origin", "a")).addConstraint(SketchConstraint.distance("d", "a", "b",
+      -2));
     try negative.solve() catch (_:Dynamic) rejected = true;
     check(rejected, "a negative plain distance is refused");
 

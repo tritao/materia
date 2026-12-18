@@ -10,13 +10,11 @@ class SimContactSurface {
   public final contactDampingRatio:Float;
   public final contactFilter:SimContactFilter;
 
-  public function new(
-    ?friction:Array<Float>,
-    frictionDimensions:Int = 0,
-    contactTimeConstant:Float = 0.0,
-    contactDampingRatio:Float = 0.0,
-    contactFilter:SimContactFilter = SimContactFilter.Layers
-  ) {
+  public function new(?friction:Array<Float>,
+      frictionDimensions:Int = 0,
+      contactTimeConstant:Float = 0.0,
+      contactDampingRatio:Float = 0.0,
+      contactFilter:SimContactFilter = SimContactFilter.Layers) {
     this.friction = friction == null ? [0.0, 0.0, 0.0] : friction.copy();
     this.frictionDimensions = frictionDimensions;
     this.contactTimeConstant = contactTimeConstant;

@@ -8,21 +8,17 @@ import materia.presentation.Presentations;
 
 /** Converts producer review displacements to the presentation's parent-frame coordinates. */
 class ToolingExplode {
-  public static function presentation(
-    definition:AssemblyDefinition,
-    producer:String,
-    displacements:Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>
-  ):AssemblyPresentation {
+  public static function presentation(definition:AssemblyDefinition,
+      producer:String,
+      displacements:Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>):AssemblyPresentation {
     var result = Presentations.assembled(definition, -1.1, 0.35, producer);
     var flat = AssemblyDefinitionFlattener.flattenView(definition);
     var poses = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
     var library = new Map<String, materia.assembly.AssemblyDefinition.AssemblySubdefinition>();
     if (definition.assemblies != null) for (entry in definition.assemblies) library.set(entry.id, entry);
-    function collect(
-      members:Array<materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence>,
-      prefix:String,
-      base:materia.assembly.AssemblyRecord.AssemblyFrame
-    ):Void {
+    function collect(members:Array<materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence>,
+        prefix:String,
+        base:materia.assembly.AssemblyRecord.AssemblyFrame):Void {
       for (member in members) {
         var id = prefix + member.id, pose = F.compose(base, member.initialPose);
         poses.set(id, pose);

@@ -78,12 +78,14 @@ class BimModelEditor implements Observable {
     var editor = input.editor;
     var redo = input.redo;
     return new IconButton(redo ? IconName.Redo : IconName.Undo, redo ? "Redo BIM" : "Undo BIM", function() {
-        if (editor.projectDocument == null) {
-          if (redo) editor.model.redo(); else editor.model.undo();
-        } else {
-          if (redo) editor.projectDocument.redo(); else editor.projectDocument.undo();
-        }
-      });
+      if (editor.projectDocument == null) {
+        if (redo) editor.model.redo();
+        else editor.model.undo();
+      } else {
+        if (redo) editor.projectDocument.redo();
+        else editor.projectDocument.undo();
+      }
+    });
   }
 
   /** The editor laid out for `width`, its dock pane's width: narrow panes stack the tree above the inspector. */
@@ -95,10 +97,13 @@ class BimModelEditor implements Observable {
     toolbarStyle.width = LayoutAxis.grow();
     toolbarStyle.childGap = 4.0;
     toolbarStyle.padding = new Insets(6.0, 4.0, 6.0, 4.0);
-    var toolbar = new Row([new Keyed("spatial", modeButton("Spatial", false, context)), new Keyed(
-        "types",
-        modeButton("Types", true, context)
-      ), new Keyed("undo", undoButton), new Keyed("redo", redoButton)], toolbarStyle);
+    var toolbar = new Row([
+      new Keyed("spatial", modeButton("Spatial", false, context)),
+      new Keyed("types",
+        modeButton("Types", true, context)),
+      new Keyed("undo", undoButton),
+      new Keyed("redo", redoButton)
+    ], toolbarStyle);
     var treeStyle = new LayoutStyle();
     treeStyle.width = compact ? LayoutAxis.grow() : LayoutAxis.fixed(280.0);
     treeStyle.height = LayoutAxis.grow();
@@ -134,10 +139,8 @@ class BimModelEditor implements Observable {
       new Keyed(showingTypes ? "type-tree" : "spatial-tree", tree),
       new Keyed("inspector", inspectorScroll)
     ];
-    var content:View = compact ? new Column(contentItems, contentStyle) : new Row(
-      contentItems,
-      contentStyle
-    );
+    var content:View = compact ? new Column(contentItems, contentStyle) : new Row(contentItems,
+      contentStyle);
     var rootStyle = new LayoutStyle();
     rootStyle.width = LayoutAxis.grow();
     rootStyle.height = LayoutAxis.grow();
@@ -151,27 +154,22 @@ class BimModelEditor implements Observable {
       if (types) showTypeTree();
       else showSpatialTree();
 
-    }, null, ButtonVariant.Secondary
-    , showingTypes == types);
+    }, null, ButtonVariant.Secondary, showingTypes == types);
     return result;
   }
 
   private function buildInspector():View {
     var descriptors = inspectorDescriptors();
-    if (descriptors.length == 0) return new Text(
-      "Select a BIM object or type.",
+    if (descriptors.length == 0) return new Text("Select a BIM object or type.",
       null,
       null,
-      TextStyleOverride.paragraph(TextWrap.Word)
-    );
-    return new PropertyInspector(
-      descriptors,
+      TextStyleOverride.paragraph(TextWrap.Word));
+    return new PropertyInspector(descriptors,
       null,
       null,
       null,
       null,
-      showingTypes ? "BIM Type Properties" : "BIM Object Properties"
-    );
+      showingTypes ? "BIM Type Properties" : "BIM Object Properties");
   }
 
   private function inspectorDescriptors():Array<haxeon.ui.properties.PropertyDescriptor> {
@@ -192,9 +190,11 @@ class BimModelEditor implements Observable {
     return result;
   }
 
-  private function selectedSpatialKey():Null<String> return selectedElementId == null ? null : BimSpatialTree.ElementPrefix + selectedElementId;
+  private function selectedSpatialKey():Null<String> return selectedElementId == null
+    ? null : BimSpatialTree.ElementPrefix + selectedElementId;
 
-  private function selectedTypeKey():Null<String> return selectedDefinitionId != null ? BimTypeTree.DefinitionPrefix + selectedDefinitionId
+  private function selectedTypeKey():Null<String> return selectedDefinitionId != null
+    ? BimTypeTree.DefinitionPrefix + selectedDefinitionId
     : selectedElementId == null ? null : BimTypeTree.InstancePrefix + selectedElementId;
 
   private function findDefinition(id:String):Null<Definition> {

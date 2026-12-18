@@ -19,22 +19,18 @@ class OrientationLattice {
         var z = new Vec3(0, 0, 1), from = original.rotate(z), to = wanted.rotate(z), dot = from.dot(to);
         var axis = from.cross(to), length = axis.norm();
         var turn = length < 1e-12 ? (dot < 0 ? Quat.fromAxisAngle(original.rotate(new Vec3(1,
-          0, 0)), Math.PI) : Quat.identity()) : Quat.fromAxisAngle(
-            axis,
-            Math.atan2(length, dot)
-          );
+          0, 0)), Math.PI) : Quat.identity()) : Quat.fromAxisAngle(axis,
+          Math.atan2(length, dot));
         var q = turn.multiply(original);
         new Pose3(target.x, target.y, target.z, q.x, q.y, q.z, q.w);
       default:
         target;
     };
   }
-  public static function describe(
-    freedom:OrientationPolicy,
-    rollCount:Int = 12,
-    tiltRings:Int = 3,
-    azimuthCount:Int = 8
-  ):mk_orientation_lattice {
+  public static function describe(freedom:OrientationPolicy,
+      rollCount:Int = 12,
+      tiltRings:Int = 3,
+      azimuthCount:Int = 8):mk_orientation_lattice {
     if (rollCount <= 0
       || tiltRings <= 0 || azimuthCount <= 0) throw "Orientation lattice requires positive resolutions";
     var lattice = new mk_orientation_lattice();
@@ -51,21 +47,19 @@ class OrientationLattice {
       case Cone(_, halfAngle):
         lattice.set_mode(2);
         lattice.set_half_angle(halfAngle);
-        // A full sphere of tool axes, with independent spin about each axis,
-        // covers SO(3). The authored rotation remains only the lattice centre.
+      // A full sphere of tool axes, with independent spin about each axis,
+      // covers SO(3). The authored rotation remains only the lattice centre.
       case Free:
         lattice.set_mode(2);
         lattice.set_half_angle(Math.PI);
     }
     return lattice;
   }
-  public static function sample(
-    target:Pose3,
-    freedom:OrientationPolicy,
-    rollCount:Int = 12,
-    tiltRings:Int = 3,
-    azimuthCount:Int = 8
-  ):Array<OrientationCell> {
+  public static function sample(target:Pose3,
+      freedom:OrientationPolicy,
+      rollCount:Int = 12,
+      tiltRings:Int = 3,
+      azimuthCount:Int = 8):Array<OrientationCell> {
     if (target == null || rollCount <= 0
       || tiltRings <= 0 || azimuthCount <= 0) throw "Orientation lattice requires a target and positive resolutions";
     var lattice = describe(freedom, rollCount, tiltRings, azimuthCount);
@@ -81,22 +75,17 @@ class OrientationLattice {
     if (result.status != TrajectoryCoreConstants.MK_OK) throw 'Orientation lattice sampling failed: ${result.status}';
     return [for (i in 0...result.out_count) {
       var cell = result.out_samples[i];
-      new OrientationCell(
-        new Pose3(
-          cell.get_position(0),
-          cell.get_position(1),
-          cell.get_position(2),
-          cell.get_quaternion(0),
-          cell.get_quaternion(1),
-          cell.get_quaternion(2),
-          cell.get_quaternion(3)
-        ),
+      new OrientationCell(new Pose3(cell.get_position(0),
+        cell.get_position(1),
+        cell.get_position(2),
+        cell.get_quaternion(0),
+        cell.get_quaternion(1),
+        cell.get_quaternion(2),
+        cell.get_quaternion(3)),
         cell.get_roll_index(),
         cell.get_tilt_index(),
-        cell.get_azimuth_index()
-      );
-    }
-    ];
+        cell.get_azimuth_index());
+    }];
   }
 }
 class OrientationCell {

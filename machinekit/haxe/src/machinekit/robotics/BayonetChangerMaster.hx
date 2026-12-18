@@ -35,8 +35,7 @@ class BayonetChangerMaster extends MachineComponent {
   public final spec:BayonetChangerMasterRow;
 
   public static function catalog():Catalog<BayonetChangerMasterRow> {
-    return table.get(() -> new Catalog(
-      "robot-side bayonet changer",
+    return table.get(() -> new Catalog("robot-side bayonet changer",
       row -> row.designation,
       [{
         maker: "Schmalz",
@@ -65,8 +64,7 @@ class BayonetChangerMaster extends MachineComponent {
           "massKg",
           "outsideThread"
         ]
-      })
-    ));
+      })));
   }
 
 
@@ -88,47 +86,35 @@ class BayonetChangerMaster extends MachineComponent {
       });
       addBridge('airIn$i', 'airOut$i');
     }
-    addFacet(new machinekit.component.CouplingFacet(
-      'schmalz:sxt:${spec.nominalPipeDiameterMm}:${spec.channels}',
-      "tool"
-    ));
+    addFacet(new machinekit.component.CouplingFacet('schmalz:sxt:${spec.nominalPipeDiameterMm}:${spec.channels}',
+      "tool"));
     var x = row.widthMm, y = row.depthMm, z = row.lengthMm, m = row.massKg;
-    declareMass(
-      m,
+    declareMass(m,
       new Vector(0, 0, z / 2),
-      new InertiaTensor(m * (y * y + z * z) / 12, 0, 0, m * (x * x + z * z) / 12, 0, m * (x * x + y * y) / 12)
-    );
+      new InertiaTensor(m * (y * y + z * z) / 12, 0, 0, m * (x * x + z * z) / 12, 0, m * (x * x + y * y) / 12));
   }
 
   static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.robotics.bayonet-changer-master",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.robotics.bayonet-changer-master",
       [ComponentRecipeSupport.catalog("designation", BayonetChangerMaster.catalog(), "10.07.13.00013")],
       v -> new BayonetChangerMaster(v.token("designation")),
-      true
-    ));
+      true));
   }
 
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     BayonetChangerMaster) ? recipeType() : null;
 
-  override public function values():machinekit
-    .component.ComponentValues return new machinekit.component.ComponentValues().setToken(
-      "designation",
-      spec.designation
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+  override public function values():machinekit.component.ComponentValues return new machinekit.component
+    .ComponentValues().setToken("designation",
+    spec.designation).setToken("material",
+    materialSpec());
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(
-    spec.widthMm,
+  override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(spec.widthMm,
     spec.depthMm,
-    spec.lengthMm
-  );
+    spec.lengthMm);
 }

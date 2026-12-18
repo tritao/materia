@@ -26,34 +26,26 @@ import haxeon.ui.core.UiEvent.UiModifier;
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override redone");
     }, new Shortcut(UiKey.Z, UiModifier.Control | UiModifier.Shift),
       function() return !app.documents.blocked() && app.session.document.canRedo));
-    app.commands.register(new Command(
-      "editor.new",
+    app.commands.register(new Command("editor.new",
       "New",
       function() app.documents.requestNew(),
       new Shortcut(UiKey.N, UiModifier.Control),
-      function() return !app.documents.blocked()
-    ));
-    app.commands.register(new Command(
-      "editor.open",
+      function() return !app.documents.blocked()));
+    app.commands.register(new Command("editor.open",
       "Open",
       function() app.documents.requestOpen(),
       new Shortcut(UiKey.O, UiModifier.Control),
-      function() return !app.documents.blocked()
-    ));
-    app.commands.register(new Command(
-      "editor.save",
+      function() return !app.documents.blocked()));
+    app.commands.register(new Command("editor.save",
       "Save",
       function() app.documents.save(),
       new Shortcut(UiKey.S, UiModifier.Control),
-      function() return !app.documents.blocked()
-    ));
-    app.commands.register(new Command(
-      "editor.save-as",
+      function() return !app.documents.blocked()));
+    app.commands.register(new Command("editor.save-as",
       "Save As",
       function() app.documents.save(true),
       new Shortcut(UiKey.S, UiModifier.Control | UiModifier.Shift),
-      function() return !app.documents.blocked()
-    ));
+      function() return !app.documents.blocked()));
     app.commands.register(new Command("editor.discard-stale-edits", "Discard stale edits", function() {
       if (app.session.discardStaleEdits()) {
         app.log("Discarded stale project edits");

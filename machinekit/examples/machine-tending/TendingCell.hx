@@ -16,19 +16,17 @@ class TendingCell {
     scene.presentation = presentation(definition);
     return SceneArtifact.encode(scene);
   }
-  public static function presentation(definition:materia
-    .assembly.AssemblyDefinition):materia.presentation.AssemblyPresentation {
+  public static function presentation(definition:materia.assembly.AssemblyDefinition):materia.presentation
+    .AssemblyPresentation {
     var presentation = materia.presentation.Presentations.assembled(definition, -1.1, 0.35, "machine-tending");
     function view(id:String, label:String, occurrence:String, yaw:Float):Void {
-      presentation.views.push(new materia.presentation.AssemblyPresentation.PresentationView(
-        id,
+      presentation.views.push(new materia.presentation.AssemblyPresentation.PresentationView(id,
         label,
         Frame([{occurrence: occurrence, subtree: true}], yaw, 0.35, 1.3),
         [],
         [],
         0,
-        Generated("machine-tending")
-      ));
+        Generated("machine-tending")));
     }
     view("robot", "Robot and tool", "arm", -1.1);
     view("machine", "Machine interface", "mill", -1.1);
@@ -105,25 +103,20 @@ class TendingMissionChecks {
       return count;
     }
     if (picks.length != 8 || places.length != 8 || cuts.length != 4 || via.length < 12 || requests.length
-      == 0) throw 'Tending mission must unroll four pick/place/cut cycles; got ${picks.length}/${places.length}/${cuts.length}/${via.length}';
-    if (signalCount(RobotInterfaceChannels.REQUEST_DOOR_OPEN, true) != 5 || signalCount(
-      RobotInterfaceChannels.REQUEST_DOOR_CLOSE,
-      true
-    ) != 5 || signalCount(
-      RobotInterfaceChannels.REQUEST_CLAMP,
-      true
-    ) != 4 || signalCount(
-      RobotInterfaceChannels.REQUEST_UNCLAMP,
-      true
-    ) != 5 || signalCount(
-      RobotInterfaceChannels.CYCLE_START,
-      true
-    ) != 4) throw "Each tending cycle needs door, clamp, unclamp and CNC start outputs";
+      == 0)
+      throw 'Tending mission must unroll four pick/place/cut cycles; got ${picks.length}/${places.length}/${cuts.length}/${via.length}';
+    if (signalCount(RobotInterfaceChannels.REQUEST_DOOR_OPEN, true) != 5
+      || signalCount(RobotInterfaceChannels.REQUEST_DOOR_CLOSE,
+      true) != 5 || signalCount(RobotInterfaceChannels.REQUEST_CLAMP,
+      true) != 4 || signalCount(RobotInterfaceChannels.REQUEST_UNCLAMP,
+      true) != 5 || signalCount(RobotInterfaceChannels.CYCLE_START,
+      true) != 4) throw "Each tending cycle needs door, clamp, unclamp and CNC start outputs";
     for (step in mission.steps) {
       var waitFor = step.waitFor;
       if (step.kind == "waitFor" && waitFor != null && StringTools.startsWith(waitFor.name,
-        "cnc.") && waitFor.name != RobotInterfaceChannels.CYCLE_COMPLETE && waitFor.timeout <= RobotInterface
-        .DEFAULT_REQUEST_TIMEOUT_SECONDS) throw 'Mission wait for ${waitFor.name} must leave a signal round trip after the PLC timeout';
+        "cnc.") && waitFor.name != RobotInterfaceChannels.CYCLE_COMPLETE
+        && waitFor.timeout <= RobotInterface.DEFAULT_REQUEST_TIMEOUT_SECONDS)
+        throw 'Mission wait for ${waitFor.name} must leave a signal round trip after the PLC timeout';
     }
     var selectedSlots = ["0-0", "0-1", "0-2", "1-0"];
     var outfeedSeats = ["seat-r0-c0-x-1-y-1", "seat-r0-c1-x-1-y-1", "seat-r0-c2-x-1-y-1", "seat-r1-c0-x-1-y-1"];
@@ -205,8 +198,7 @@ class TendingMissionChecks {
     var completedCycles = [for (index in 0...mission.steps.length) {
       var step = mission.steps[index], waitFor = step.waitFor;
       step.kind == "waitFor" && waitFor != null && waitFor.name == "cnc.cycle_complete" ? index : -1;
-    }
-    ].filter(index -> index >= 0);
+    }].filter(index -> index >= 0);
     if (completedCycles.length != 4) throw "The tending mission needs four CNC-complete handshakes";
     var cycleStarts:Array<Int> = [];
     for (index in 0...mission.steps.length) {
@@ -245,7 +237,8 @@ class TendingMissionChecks {
         if (pick < 0 && step.kind == "pick") pick = stepIndex;
       }
       if (ready <= complete || door <= ready || unclamp <= door || unclamped <= unclamp || pick
-        <= unclamped) throw 'Tending cycle $cycle must wait for CNC completion, standstill and open door, then unclamp before picking';
+        <= unclamped)
+        throw 'Tending cycle $cycle must wait for CNC completion, standstill and open door, then unclamp before picking';
     }
     Sys.println('Tending cell mission: ${mission.steps.length} steps, four unattended cycles');
   }

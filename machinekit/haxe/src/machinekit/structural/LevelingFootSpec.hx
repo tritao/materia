@@ -23,16 +23,14 @@ enum FootNutProfile {
  * All local solids start at Z=0. Foot mountHeight is an assembly datum, not stem length.
  */
 enum LevelingFootSpec {
-  Foot(
-    padDiameter:Float,
+  Foot(padDiameter:Float,
     padHeight:Float,
     thread:ThreadSpec,
     stemBottom:Float,
     stemTop:Float,
     mountHeight:Float,
     envelope:FootStemEnvelope,
-    collar:FootCollar
-  );
+    collar:FootCollar);
   Pad(diameter:Float, height:Float);
   Screw(thread:ThreadSpec, length:Float, envelope:FootStemEnvelope);
   Plate(width:Float, depth:Float, thickness:Float, clearanceDiameter:Float);
@@ -110,10 +108,8 @@ class LevelingFootCodec {
     var p:Dynamic = root.part;
     var spec:LevelingFootSpec = switch token(p, "kind") {
       case "foot":
-        fields(
-          p,
-          ["kind", "diameter", "height", "thread", "stemBottom", "stemTop", "mountHeight", "envelope", "collar"]
-        );
+        fields(p,
+          ["kind", "diameter", "height", "thread", "stemBottom", "stemTop", "mountHeight", "envelope", "collar"]);
         var c = p.collar;
         var collar:FootCollar = switch token(c, "kind") {
           case "none":
@@ -125,16 +121,14 @@ class LevelingFootCodec {
           default:
             throw "Unknown foot collar";
         };
-        Foot(
-          number(p, "diameter"),
+        Foot(number(p, "diameter"),
           number(p, "height"),
           readThread(p.thread),
           number(p, "stemBottom"),
           number(p, "stemTop"),
           number(p, "mountHeight"),
           readEnvelope(p),
-          collar
-        );
+          collar);
       case "pad":
         fields(p, ["kind", "diameter", "height"]);
         Pad(number(p, "diameter"), number(p, "height"));

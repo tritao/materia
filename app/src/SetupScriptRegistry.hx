@@ -9,10 +9,8 @@ class SetupScriptRegistry {
   static final identities:Map<String, ScriptPackageIdentity> = builtinIdentities();
   static function builtinIdentities():Map<String, ScriptPackageIdentity> {
     var result = new Map<String, ScriptPackageIdentity>();
-    result.set(
-      TwoRobotSetupScript.REFERENCE,
-      {packageId: "materia.examples", packageVersion: "1", sourceSha256: TWO_ROBOT_SOURCE_SHA256}
-    );
+    result.set(TwoRobotSetupScript.REFERENCE,
+      {packageId: "materia.examples", packageVersion: "1", sourceSha256: TWO_ROBOT_SOURCE_SHA256});
     return result;
   }
   static function builtins():Map<String, Void -> SetupScript> {
@@ -25,7 +23,7 @@ class SetupScriptRegistry {
     result.sort(Reflect.compare);
     return result;
   }
-  public static function provider(reference:String):Void -> SetupScript {
+  public static function provider(reference:String):Void->SetupScript {
     var result = providers.get(reference);
     if (result == null) throw 'Unknown setup script "$reference"';
     return result;
@@ -37,19 +35,17 @@ class SetupScriptRegistry {
   }
   /** Register or replace an explicitly allowed compiled Haxe setup provider. */
   public static function register(reference:String,
-    factory:Void -> SetupScript, packageIdentity:ScriptPackageIdentity):Void {
+      factory:Void->SetupScript, packageIdentity:ScriptPackageIdentity):Void {
     if (reference == null || StringTools.trim(reference).length == 0
       || factory == null || packageIdentity == null || StringTools.trim(packageIdentity.packageId).length == 0
       || StringTools.trim(packageIdentity.packageVersion).length == 0
       || !Sha256Digest.isHex(packageIdentity.sourceSha256)) throw "Invalid setup script registration";
     providers.set(reference, factory);
-    identities.set(
-      reference,
+    identities.set(reference,
       {
         packageId: packageIdentity.packageId,
         packageVersion: packageIdentity.packageVersion,
         sourceSha256: packageIdentity.sourceSha256
-      }
-    );
+      });
   }
 }

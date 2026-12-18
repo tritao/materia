@@ -59,7 +59,12 @@ class GroundStock {
    * plate and cast tooling plate (MIC-6 datasheet: about ±0.1 mm thickness, flatness 0.1 mm over a metre) are looser still; the figures
    * here are typical catalogue values taken at the loose end of those, not a quoted grade, until a supplier row replaces them.
    */
-  static function figures(kind:String, material:String, thickness:Float): {tolerance:Float, flatness:Float, parallelism:Float, source:String} {
+  static function figures(kind:String, material:String, thickness:Float):{
+    tolerance:Float,
+    flatness:Float,
+    parallelism:Float,
+    source:String
+  } {
     var thin = thickness <= 12;
     if (kind == "flat bar") return {
       tolerance: thin ? 0.03 : 0.05, flatness: 0.05, parallelism: 0.03,
@@ -93,15 +98,19 @@ class GroundStock {
 
   /** The ground plate row of a standard `thickness` in `material` (`STEEL` or `ALUMINIUM`); there is no default material. */
   public static function plate(material:String, thickness:Float):GroundStockRow {
-    if (material != STEEL && material != ALUMINIUM) throw 'No ground plate in "$material"; use "$STEEL" or "$ALUMINIUM"';
-    if (!contains(plateThicknesses(), thickness)) throw 'No ground plate ${Dimension.format(thickness)} mm thick; standard: ${plateThicknesses()}';
+    if (material != STEEL
+      && material != ALUMINIUM) throw 'No ground plate in "$material"; use "$STEEL" or "$ALUMINIUM"';
+    if (!contains(plateThicknesses(), thickness))
+      throw 'No ground plate ${Dimension.format(thickness)} mm thick; standard: ${plateThicknesses()}';
     return row("plate", material, thickness);
   }
 
   /** The ground steel flat bar row of a standard `thickness`; `width` must be a standard width and exceed it. */
   public static function bar(width:Float, thickness:Float):GroundStockRow {
-    if (!contains(barThicknesses(), thickness)) throw 'No ground flat bar ${Dimension.format(thickness)} mm thick; standard: ${barThicknesses()}';
-    if (!contains(barWidths(), width)) throw 'No ground flat bar ${Dimension.format(width)} mm wide; standard: ${barWidths()}';
+    if (!contains(barThicknesses(), thickness))
+      throw 'No ground flat bar ${Dimension.format(thickness)} mm thick; standard: ${barThicknesses()}';
+    if (!contains(barWidths(), width))
+      throw 'No ground flat bar ${Dimension.format(width)} mm wide; standard: ${barWidths()}';
     if (width < thickness) throw "A ground flat bar is at least as wide as it is thick";
     return row("flat bar", STEEL, thickness);
   }

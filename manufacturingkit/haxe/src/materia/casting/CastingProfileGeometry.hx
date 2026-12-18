@@ -25,10 +25,8 @@ class CastingProfileGeometry {
     var minimum = Math.POSITIVE_INFINITY;
     for (index in 0...profile.length) {
       var segment = profile[index], next = profile[(index + 1) % profile.length];
-      if (segment.center != null && segment.sweep > 0) minimum = Math.min(
-        minimum,
-        CastingProfiles.distance(segment.center, segment.start)
-      );
+      if (segment.center != null && segment.sweep > 0) minimum = Math.min(minimum,
+        CastingProfiles.distance(segment.center, segment.start));
       var a = tangent(segment, true), b = tangent(next, false);
       var turn = a.x * b.y - a.y * b.x;
       var tolerance = 1e-8 * Math.sqrt((a.x * a.x + a.y * a.y) * (b.x * b.x + b.y * b.y));
@@ -49,22 +47,12 @@ class CastingProfileGeometry {
     var c = s.center;
     if (c == null) {
       var dx = s.end.x - s.start.x, dy = s.end.y - s.start.y;
-      return Math.abs(cross(dx, dy, p.x - s.start.x, p.y - s.start.y)) <= TOL * Math.max(
-        1,
-        CastingProfiles.distance(s.start, s.end)
-      ) && p.x >= Math.min(
-        s.start.x,
-        s.end.x
-      ) - TOL && p.x <= Math.max(
-        s.start.x,
-        s.end.x
-      ) + TOL && p.y >= Math.min(
-        s.start.y,
-        s.end.y
-      ) - TOL && p.y <= Math.max(
-        s.start.y,
-        s.end.y
-      ) + TOL;
+      return Math.abs(cross(dx, dy, p.x - s.start.x, p.y - s.start.y)) <= TOL * Math.max(1,
+        CastingProfiles.distance(s.start, s.end)) && p.x >= Math.min(s.start.x,
+        s.end.x) - TOL && p.x <= Math.max(s.start.x,
+        s.end.x) + TOL && p.y >= Math.min(s.start.y,
+        s.end.y) - TOL && p.y <= Math.max(s.start.y,
+        s.end.y) + TOL;
     }
     if (Math.abs(CastingProfiles.distance(c, p) - CastingProfiles.distance(c, s.start)) > TOL) return false;
     var a = Math.atan2(s.start.y - c.y, s.start.x - c.x), b = Math.atan2(p.y - c.y, p.x - c.x);
@@ -85,7 +73,9 @@ class CastingProfileGeometry {
       if (c == null) throw "Missing circle center";
       var dx = l.end.x - l.start.x, dy = l.end.y - l.start.y, fx = l.start.x - c.x, fy = l.start.y - c.y;
       var aa = dx * dx + dy * dy,
-        bb = 2 * (fx * dx + fy * dy), r = CastingProfiles.distance(c, circle.start), cc = fx * fx + fy * fy - r * r;
+        bb = 2 * (fx * dx + fy * dy),
+        r = CastingProfiles.distance(c, circle.start),
+        cc = fx * fx + fy * fy - r * r;
       var disc = bb * bb - 4 * aa * cc;
       if (disc >= -TOL && aa > 0) for (t in [
         (-bb - Math.sqrt(Math.max(0, disc))) / (2 * aa),
@@ -95,15 +85,17 @@ class CastingProfileGeometry {
         y: l.start.y + t * dy
       });
     } else {
-      var d = CastingProfiles.distance(ca, cb), r = CastingProfiles.distance(ca, a.start), q = CastingProfiles.distance(
-        cb,
-        b.start
-      );
+      var d = CastingProfiles.distance(ca, cb),
+        r = CastingProfiles.distance(ca, a.start),
+        q = CastingProfiles.distance(cb,
+          b.start);
       if (d < TOL && Math.abs(r - q) < TOL) {
         candidates = [a.start, a.end, b.start, b.end, CastingProfiles.point(a, 0.5), CastingProfiles.point(b, 0.5)];
       } else if (d > TOL && d <= r + q + TOL && d >= Math.abs(r - q) - TOL) {
         var x = (r * r - q * q + d * d) / (2 * d),
-          h = Math.sqrt(Math.max(0, r * r - x * x)), ux = (cb.x - ca.x) / d, uy = (cb.y - ca.y) / d;
+          h = Math.sqrt(Math.max(0, r * r - x * x)),
+          ux = (cb.x - ca.x) / d,
+          uy = (cb.y - ca.y) / d;
         for (sign in [-1.0, 1.0]) candidates.push({x: ca.x + x * ux - sign * h * uy, y: ca.y + x * uy + sign * h * ux});
       }
     }
@@ -128,10 +120,11 @@ class CastingProfileGeometry {
       }
       var length = CastingProfiles.distance(p, c);
       if (length > TOL) {
-        var r = CastingProfiles.distance(c, s.start), q = {
-          x: c.x + (p.x - c.x) * r / length,
-          y: c.y + (p.y - c.y) * r / length
-        };
+        var r = CastingProfiles.distance(c, s.start),
+          q = {
+            x: c.x + (p.x - c.x) * r / length,
+            y: c.y + (p.y - c.y) * r / length
+          };
         if (on(s, q)) best = Math.min(best, CastingProfiles.distance(p, q));
       }
       return best;
@@ -153,10 +146,10 @@ class CastingProfileGeometry {
         var line = cx == null ? x : y, arc = cx == null ? y : x, c = arc.center;
         if (c == null) throw "Missing arc center";
         var dx = line.end.x - line.start.x,
-          dy = line.end.y - line.start.y, length = Math.sqrt(dx * dx + dy * dy), r = CastingProfiles.distance(
-            c,
-            arc.start
-          );
+          dy = line.end.y - line.start.y,
+          length = Math.sqrt(dx * dx + dy * dy),
+          r = CastingProfiles.distance(c,
+            arc.start);
         for (sign in [-1.0, 1.0]) {
           var p = {x: c.x - sign * r * dy / length, y: c.y + sign * r * dx / length};
           if (on(arc, p)) minimum = Math.min(minimum, pointDistance(p, line));
@@ -176,25 +169,17 @@ class CastingProfileGeometry {
         if (c != null || s.sweep != 0 || CastingProfiles.distance(s.start, s.end) < TOL) throw "Invalid profile line";
       } else if (s.kind == CastingCurveKind.Arc) {
         if (c == null || !Math.isFinite(c.x) || !Math.isFinite(c.y)
-          || Math.abs(s.sweep) < 1e-10 || Math.abs(s.sweep) >= 2 * Math.PI - 1e-12 || CastingProfiles.distance(
-            c,
-            s.start
-          ) < TOL || CastingProfiles.distance(
-            CastingProfiles.point(s, 1),
-            s.end
-          ) > TOL) throw "Invalid profile arc";
+          || Math.abs(s.sweep) < 1e-10 || Math.abs(s.sweep) >= 2 * Math.PI - 1e-12 || CastingProfiles.distance(c,
+          s.start) < TOL || CastingProfiles.distance(CastingProfiles.point(s, 1),
+          s.end) > TOL) throw "Invalid profile arc";
       } else throw "Unknown profile curve kind";
       if (CastingProfiles.distance(s.end, p[(i + 1) % p.length].start) > TOL) throw "Open profile contour";
       for (j in i + 1...p.length) for (hit in intersections(s, p[j])) {
         var adjacent = j == i + 1 || (i == 0 && j == p.length - 1);
         var endpoints = (CastingProfiles.distance(hit,
-          s.start) < TOL || CastingProfiles.distance(hit, s.end) < TOL) && (CastingProfiles.distance(
-            hit,
-            p[j].start
-          ) < TOL || CastingProfiles.distance(
-            hit,
-            p[j].end
-          ) < TOL);
+          s.start) < TOL || CastingProfiles.distance(hit, s.end) < TOL) && (CastingProfiles.distance(hit,
+          p[j].start) < TOL || CastingProfiles.distance(hit,
+          p[j].end) < TOL);
         if (!adjacent || !endpoints) throw "Profile contour self-intersects";
       }
     }
@@ -207,10 +192,8 @@ class CastingProfileGeometry {
     for (s in p) {
       var c = s.center;
       total += c == null ? (s.start.x * s.end.y - s.end.x * s.start.y) / 2
-        : (c.x * (s.end.y - s.start.y) - c.y * (s.end.x - s.start.x) + Math.pow(
-          CastingProfiles.distance(c, s.start),
-          2
-        ) * s.sweep) / 2;
+        : (c.x * (s.end.y - s.start.y) - c.y * (s.end.x - s.start.x) + Math.pow(CastingProfiles.distance(c, s.start),
+        2) * s.sweep) / 2;
     }
     return total;
   }
@@ -218,16 +201,17 @@ class CastingProfileGeometry {
   public static function extrema(s:CastingSegment):Array<CastingPoint2> {
     var result = [s.start, s.end], c = s.center;
     if (c != null) for (i in 0...4) {
-      var r = CastingProfiles.distance(c, s.start), p = {
-        x: c.x + r * Math.cos(i * Math.PI / 2),
-        y: c.y + r * Math.sin(i * Math.PI / 2)
-      };
+      var r = CastingProfiles.distance(c, s.start),
+        p = {
+          x: c.x + r * Math.cos(i * Math.PI / 2),
+          y: c.y + r * Math.sin(i * Math.PI / 2)
+        };
       if (on(s, p)) result.push(p);
     }
     return result;
   }
 
-  public static function bounds(p:Array<CastingSegment>): {x: Float, y: Float, width: Float, height: Float} {
+  public static function bounds(p:Array<CastingSegment>):{x:Float, y:Float, width:Float, height:Float} {
     var x = Math.POSITIVE_INFINITY, y = x, xx = Math.NEGATIVE_INFINITY, yy = xx;
     for (s in p) for (v in extrema(s)) {
       x = Math.min(x, v.x);
@@ -250,10 +234,10 @@ class CastingProfileGeometry {
           && x < (end.x - s.start.x) * (y - s.start.y) / (end.y - s.start.y) + s.start.x) hits++;
       } else {
         // Split at exact Y extrema, then apply the same half-open crossing rule.
-        var fractions = [0.0, 1.0], a = Math.atan2(s.start.y - c.y, s.start.x - c.x), r = CastingProfiles.distance(
-          c,
-          s.start
-        );
+        var fractions = [0.0, 1.0],
+          a = Math.atan2(s.start.y - c.y, s.start.x - c.x),
+          r = CastingProfiles.distance(c,
+            s.start);
         for (t in [Math.PI / 2, 3 * Math.PI / 2]) {
           var delta = angle(s.sweep > 0 ? t - a : a - t), f = delta / Math.abs(s.sweep);
           if (f > 1e-10 && f < 1 - 1e-10) fractions.push(f);
@@ -264,15 +248,13 @@ class CastingProfileGeometry {
           // sine at 2pi can put the same endpoint on opposite sides of
           // a ray, changing parity despite a closed line/arc contour.
           var u = fractions[i] == 0 ? s.start : CastingProfiles.point(s,
-            fractions[i]), v = fractions[i + 1] == 1 ? end : CastingProfiles.point(
-              s,
-              fractions[i + 1]
-            );
+            fractions[i]),
+            v = fractions[i + 1] == 1 ? end : CastingProfiles.point(s,
+              fractions[i + 1]);
           if ((u.y > y) != (v.y > y)) {
-            var mid = CastingProfiles.point(s, (fractions[i] + fractions[i + 1]) / 2), dx = Math.sqrt(Math.max(
-              0,
-              r * r - (y - c.y) * (y - c.y)
-            ));
+            var mid = CastingProfiles.point(s, (fractions[i] + fractions[i + 1]) / 2),
+              dx = Math.sqrt(Math.max(0,
+                r * r - (y - c.y) * (y - c.y)));
             if (x < c.x + (mid.x >= c.x ? dx : -dx)) hits++;
           }
         }

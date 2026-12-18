@@ -12,7 +12,8 @@ class XyzStagePreview {
    * wheel jogs them. `savedDocument` is the pendant case's recipe as the editor last saved it.
    */
   public static function withPendant(?savedDocument:String):Bytes {
-    return SceneArtifact.encode(PendantScene.attach(new XyzStage(), materia.assembly.AssemblyFrames.translation(-150, 75, 50), savedDocument));
+    return SceneArtifact.encode(PendantScene.attach(new XyzStage(),
+      materia.assembly.AssemblyFrames.translation(-150, 75, 50), savedDocument));
   }
 
   public static function main():Void {

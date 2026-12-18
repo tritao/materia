@@ -40,7 +40,8 @@ class OutboardSupport extends MachineComponent {
   public static inline final STEEL_EXPANSION = 12e-6;
   public static function housingMountFrame():AssemblyFrame return BoltedFace.frameOf({x: -30.0, y: 0.0, z: 15.0},
     {x: 1, y: 0, z: 0}, {x: 0, y: 0, z: 1});
-  public static function housingPins():PinnedFace return PinnedFace.atPoints("carrier-pins", OutboardSupport.housingMountFrame(),
+  public static function housingPins():PinnedFace return PinnedFace.atPoints("carrier-pins",
+    OutboardSupport.housingMountFrame(),
     [for (y in [-22.0, 22.0]) {x: -30.0, y: y, z: 15.0}], 4, 6, false);
 
   static final recipe = new machinekit.cache.Once<ComponentType>();
@@ -49,7 +50,8 @@ class OutboardSupport extends MachineComponent {
     P.quantity("radialStiffness", 100000000, "N/m")
   ]);
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hobbing.outboard-support", parameters(), v -> new OutboardSupport(v), false, false, null, false)
+    return recipe.get(() -> new ComponentType("machinekit.hobbing.outboard-support", parameters(),
+      v -> new OutboardSupport(v), false, false, null, false)
       .versioned(2).numbered(_ -> "HOB-OUTBOARD-HOUSING-D40-DB7002")
       .procured(_ -> Make("CNC milling and bore finishing")).requiring(_ -> route().requirements()));
   }
@@ -61,7 +63,8 @@ class OutboardSupport extends MachineComponent {
   ], OutboardSupport.WIDTH);
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
-    super("HOB-OUTBOARD-HOUSING-D40-DB7002", "Indicated and pinned housing for floating DB7002 sleeve", "steel", false, v);
+    super("HOB-OUTBOARD-HOUSING-D40-DB7002", "Indicated and pinned housing for floating DB7002 sleeve", "steel", false,
+      v);
     addFacet(new EngineeringMetadata(v));
     addFacet(machinekit.motion.PrecisionErrors.fromValues(v, [{name: "radialRunout", unit: "mm"}]));
     addFacet(route());
@@ -71,15 +74,22 @@ class OutboardSupport extends MachineComponent {
   override public function machinable():Bool return true;
   override public function componentType():Null<ComponentType> return recipeType();
   override public function fasteningFaces():Array<BoltedFace> return [
-    BoltedFace.drilledToSuit("carrier", OutboardSupport.housingMountFrame(), 30, 60, 8, 15, BoltedFace.ThreadMaterial.Steel),
+    BoltedFace.drilledToSuit("carrier", OutboardSupport.housingMountFrame(), 30, 60, 8, 15,
+      BoltedFace.ThreadMaterial.Steel),
     BoltedFace.drilledToSuit("cap", OutboardBearingPart.capFrame(-1), 60, 60, 10, 30, BoltedFace.ThreadMaterial.Steel)
   ];
   override public function pinnedFaces():Array<PinnedFace> return [OutboardSupport.housingPins()];
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var w = OutboardSupport.WIDTH / 2;
     var body = b.label(b.boxBetween(-w, w, -w, w, 0, OutboardSupport.BODY_LENGTH), "Body");
-    return b.label(b.cutAll(body, [b.cylinderZ(OutboardSupport.SLEEVE_DIAMETER / 2, OutboardSupport.FRONT_STOP, OutboardSupport.BODY_LENGTH + 1),
-      b.cylinderZ(OutboardSupport.GLAND_BORE / 2, -1, OutboardSupport.FRONT_STOP + 1)], ["Sleeve bore", "Gland bore"]), "Bored body");
+    return b.label(b.cutAll(body, [
+      b.cylinderZ(OutboardSupport.SLEEVE_DIAMETER / 2, OutboardSupport.FRONT_STOP, OutboardSupport.BODY_LENGTH + 1),
+      b.cylinderZ(OutboardSupport.GLAND_BORE / 2, -1, OutboardSupport.FRONT_STOP + 1)
+    ], [
+      "Sleeve bore",
+      "Gland bore"
+    ]), "Bored body");
   }
 }

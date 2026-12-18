@@ -22,7 +22,7 @@ class TendingElectricEdgeExecutor {
   final edges:Array<Dynamic>;
   final driver:TendingElectricEdgeDriver;
   final jointTolerance:Float;
-  final beforeEdge:Null<Dynamic -> Void>;
+  final beforeEdge:Null<Dynamic->Void>;
   var index = 0;
   var started = false;
   var elapsed = 0.0;
@@ -32,12 +32,10 @@ class TendingElectricEdgeExecutor {
   public var complete(default, null) = false;
   public var failure(default, null):Null<String> = null;
   public function edgeIndex():Int return index;
-  public function new(
-    edges:Array<Dynamic>,
-    driver:TendingElectricEdgeDriver,
-    jointTolerance:Float = 1e-8,
-    ?beforeEdge:Dynamic -> Void
-  ) {
+  public function new(edges:Array<Dynamic>,
+      driver:TendingElectricEdgeDriver,
+      jointTolerance:Float = 1e-8,
+      ?beforeEdge:Dynamic->Void) {
     if (edges.length == 0 || driver == null) throw "Electric executor needs edges and feedback driver";
     if (!Math.isFinite(jointTolerance) || jointTolerance <= 0) throw "Invalid joint observation tolerance";
     this.edges = edges;
@@ -74,14 +72,12 @@ class TendingElectricEdgeExecutor {
           var contactRequired = true;
           if (Reflect.hasField(policy.approach,
             "requireContactAtArrival")) contactRequired = policy.approach.requireContactAtArrival == true;
-          guard = new TendingGuardedAction(
-            cast policy.expectedContacts,
+          guard = new TendingGuardedAction(cast policy.expectedContacts,
             bounds.maxTravelMm,
             policy.timeoutSeconds,
             policy.forceLimitN,
             policy.speedLimitMmPerSecond,
-            contactRequired
-          );
+            contactRequired);
         }
         if (beforeEdge != null) beforeEdge(edge);
         driver.start(cast edge.to);
@@ -103,16 +99,14 @@ class TendingElectricEdgeExecutor {
       if (guard != null) {
         var active:TendingGuardedAction = cast guard;
         var lastGuard = index + 1 == edges.length || edges[index + 1].kind != "guardedJointEdge";
-        active.observe(
-          dt,
+        active.observe(dt,
           guardedTravel + observed.travelMm,
           observed.contacts,
           observed.penetrationMm,
           observed.arrived && lastGuard,
           edge.separating == true,
           observed.forceN,
-          observed.speedMmPerSecond
-        );
+          observed.speedMmPerSecond);
         if (active.stopped) {
           stop(Std.string(active.failure)
             + "; contacts=" + observed.contacts.join(", ") + "; penetrationMm=" + observed.penetrationMm);

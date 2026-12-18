@@ -46,10 +46,11 @@ import nativekit.scene.SceneRenderer;
       scene.setVisible(id, true);
       viewport.fitCameraClipRange();
       check(Math.abs(viewport.camera.clipNear - movedNear) < 1e-6, "showing geometry restores its clip bounds");
-      viewport.setSimulationState(true, [{id:id, position:[0, 0, 0], rotation:[0, 0, 0, 1]}], 1);
+      viewport.setSimulationState(true, [{id: id, position: [0, 0, 0], rotation: [0, 0, 0, 1]}], 1);
       viewport.fitCameraClipRange();
       check(Math.abs(viewport.camera.clipNear - originalNear) < 1e-6, "runtime poses replace authored clip bounds");
-      viewport.setSimulationState(true, [{id:id, position:[for (value in back) value * 2], rotation:[0, 0, 0, 1]}], 2);
+      viewport.setSimulationState(true, [{id: id, position: [for (value in back) value * 2], rotation: [0, 0, 0, 1]}],
+        2);
       viewport.fitCameraClipRange();
       check(viewport.camera.clipNear < movedNear - 0.5, "new runtime revisions update clip bounds");
       viewport.setSimulationState(false, [], 3);
@@ -60,16 +61,19 @@ import nativekit.scene.SceneRenderer;
       check(focus > 0.0 && focus < viewport.camera.distance, "the centre ray's surface sets the focus depth");
       var world = scene.info(id).bounds(), expected = new PerspectiveCamera();
       expected.setAngle(viewport.camera.yaw, viewport.camera.pitch);
-      expected.setTarget(viewport.camera.targetX, viewport.camera.targetY, viewport.camera.targetZ, viewport.camera.distance);
-      expected.fitClipRange([[world.minX, world.minY, world.minZ, world.maxX, world.maxY, world.maxZ]], precision(600, focus), 4.0 / 3.0);
+      expected.setTarget(viewport.camera.targetX, viewport.camera.targetY, viewport.camera.targetZ,
+        viewport.camera.distance);
+      expected.fitClipRange([[world.minX, world.minY, world.minZ, world.maxX, world.maxY, world.maxZ]],
+        precision(600, focus), 4.0 / 3.0);
       check(Math.abs(viewport.camera.clipNear - expected.clipNear) < 1e-6
         && Math.abs(viewport.camera.clipFar - expected.clipFar) < 1e-6,
         "camera motion refits clipping against the current world bounds");
       // A copied view state replays the same camera and lens in another viewport.
       viewport.setPresentationZoom(1.5);
-      var copied = app.editor.ViewportState.ViewportStates.decode(
-        app.editor.ViewportState.ViewportStates.encode(viewport.viewState()));
-      check(copied.width == 800 && copied.height == 600 && copied.presentation == null, "view state records size, no presentation");
+      var copied = app.editor.ViewportState.ViewportStates
+        .decode(app.editor.ViewportState.ViewportStates.encode(viewport.viewState()));
+      check(copied.width == 800 && copied.height == 600 && copied.presentation == null,
+        "view state records size, no presentation");
       var replay = new app.EditorPerspectiveViewport("clip-bounds-replay", scene, host);
       try {
         replay.updateViewportSize(copied.width, copied.height);
@@ -85,16 +89,20 @@ import nativekit.scene.SceneRenderer;
         check(Math.abs(replay.camera.clipNear - viewport.camera.clipNear) < 1e-12,
           "replayed view fits the same near plane");
       } catch (error:Dynamic) {
-        replay.dispose(); throw error;
+        replay.dispose();
+        throw error;
       }
       replay.dispose();
       var rejected = false;
       try app.editor.ViewportState.ViewportStates.decode('{"format":"other"}') catch (_:Dynamic) rejected = true;
       check(rejected, "other formats are rejected");
     } catch (error:Dynamic) {
-      viewport.dispose(); scene.dispose(); throw error;
+      viewport.dispose();
+      scene.dispose();
+      throw error;
     }
-    viewport.dispose(); scene.dispose();
+    viewport.dispose();
+    scene.dispose();
   }
 
   /** Depth images invert the GL projection and measure steps in pixel footprints. */
@@ -115,7 +123,8 @@ import nativekit.scene.SceneRenderer;
     check(summary.coveredPixels == 3 && Math.abs(summary.farthestSurface - 8.0) < 0.05, "summary skips background");
     var expected = 2.0 * (far - near) / (far * near) / 16777216.0 / (2.0 * Math.tan(25.0 * Math.PI / 180.0) / 2.0);
     check(Math.abs(summary.focusStepPixels - expected) < expected * 1e-9, "focus step is in pixel footprints");
-    check(summary.maxStepPixels > summary.medianStepPixels && summary.pixelsOverLimit == 0, "far pixels have the largest steps");
+    check(summary.maxStepPixels > summary.medianStepPixels && summary.pixelsOverLimit == 0,
+      "far pixels have the largest steps");
     check(image.summary(0.0).pixelsOverLimit == 3, "every covered pixel counts against a zero limit");
   }
   /** A close-up on a hole rim in an exploded assembly: the exploded frame's box encloses the eye. */
@@ -130,7 +139,8 @@ import nativekit.scene.SceneRenderer;
     camera.fitClipRange([bracket, frame, fasteners], precision(), 16.0 / 9.0);
     // The previous distance/10000 fallback gave ~48 um (~0.8 px) steps here; edges lost to faces at hole rims.
     var pixels = stepPixels(camera, camera.distance);
-    check(pixels <= DepthPrecision.FOCUS_STEP_PIXELS * 1.001, 'exploded close-up keeps sub-pixel depth steps (${pixels} px)');
+    check(pixels <= DepthPrecision.FOCUS_STEP_PIXELS * 1.001,
+      'exploded close-up keeps sub-pixel depth steps (${pixels} px)');
     check(camera.clipNear < camera.distance * 0.01, "exploded close-up keeps geometry well ahead of the pivot");
     var eye = camera.eyePosition(), back = camera.viewDirection(), farthest = 0.0;
     for (corner in 0...8) {
@@ -176,10 +186,8 @@ import nativekit.scene.SceneRenderer;
         camera.fitClipRange([visible], precision(), aspect);
         var near = camera.clipNear, far = camera.clipFar;
         camera.fitClipRange([visible, crossing, distant, box(-10, 0, 0.5)], precision(), aspect);
-        check(
-          Math.abs(camera.clipNear - near) < 1e-9 && Math.abs(camera.clipFar - far) < 1e-9,
-          "off-screen/behind-eye boxes preserve the visible depth range"
-        );
+        check(Math.abs(camera.clipNear - near) < 1e-9 && Math.abs(camera.clipFar - far) < 1e-9,
+          "off-screen/behind-eye boxes preserve the visible depth range");
       }
       camera.fitClipRange([visible], precision());
       var visibleNear = camera.clipNear;
@@ -197,21 +205,20 @@ import nativekit.scene.SceneRenderer;
       camera.fitClipRange([visible, box(10, Math.tan(25 * Math.PI / 180) * 10, 1)], precision(), 1);
       check(camera.clipNear < narrowNear * 0.75, "boxes crossing a side plane stay included");
       camera.fitClipRange([visible, box(0, 0, 0.5)], precision(), 1);
-      check(camera.clipNear < camera.distance * 0.01, "camera inside an on-screen box retains geometry ahead of the pivot");
+      check(camera.clipNear < camera.distance * 0.01,
+        "camera inside an on-screen box retains geometry ahead of the pivot");
       camera.fitClipRange([crossing], precision(), 1);
       check(camera.clipNear > 0 && camera.clipFar > camera.clipNear, "fully off-screen scene keeps valid clipping");
     }
     // The saved column-mold camera, its off-screen bed, and two visible former bounds.
     camera.setAngle(13.241878906249955, 0.46328857421874864);
     camera.setTarget(-0.8380172100843716, 0.0726464048317293, 0.1761653914041284, 0.05);
-    camera.fitClipRange(
-      [
-        [-0.266, -0.879, -0.022, 0.266, 0.046, -0.004],
-        [-1.0304913847, -0.0899, 0.0271, -0.9506913847, -0.0101, 0.0929],
-        [-1.0304913847, -0.0899, 0.1671, -0.9506913847, -0.0101, 0.2329]
-      ], precision(),
-      1085.0 / 689.0
-    );
+    camera.fitClipRange([
+      [-0.266, -0.879, -0.022, 0.266, 0.046, -0.004],
+      [-1.0304913847, -0.0899, 0.0271, -0.9506913847, -0.0101, 0.0929],
+      [-1.0304913847, -0.0899, 0.1671, -0.9506913847, -0.0101, 0.2329]
+    ], precision(),
+      1085.0 / 689.0);
     check(camera.clipNear > 0.1 && camera.clipFar < 0.5, "saved mold view keeps its useful depth precision");
     explodedCloseUp();
     capturedDepth();

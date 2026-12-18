@@ -53,20 +53,14 @@ class SheetRouterFemExport {
           widthMm: plate.width,
           depthMm: plate.depth,
           thicknessMm: plate.height,
-          ribDepthMm: Std.isOfType(plate, machinekit.gantry.GantryParts.GantryStiffenedPlate) ? cast(
-            plate,
-            machinekit.gantry.GantryParts.GantryStiffenedPlate
-          ).ribDepth : 0,
-          ribWidthMm : Std.isOfType(plate, machinekit.gantry.GantryParts.GantryStiffenedPlate) ? cast(
-            plate,
-            machinekit.gantry.GantryParts.GantryStiffenedPlate
-          ).ribWidth : 0,
-          ribThicknessMm : Std.isOfType(plate, machinekit.gantry.GantryParts.GantryStiffenedPlate) ? cast(
-            plate,
-            machinekit.gantry.GantryParts.GantryStiffenedPlate
-          ).ribWall : 0,
-          poseMm : pose,
-          youngsMPa : modulus(material.physical.youngsModulusPa, member.component.materialSpec())
+          ribDepthMm: Std.isOfType(plate, machinekit.gantry.GantryParts.GantryStiffenedPlate) ? cast(plate,
+            machinekit.gantry.GantryParts.GantryStiffenedPlate).ribDepth : 0,
+          ribWidthMm: Std.isOfType(plate, machinekit.gantry.GantryParts.GantryStiffenedPlate) ? cast(plate,
+            machinekit.gantry.GantryParts.GantryStiffenedPlate).ribWidth : 0,
+          ribThicknessMm: Std.isOfType(plate, machinekit.gantry.GantryParts.GantryStiffenedPlate) ? cast(plate,
+            machinekit.gantry.GantryParts.GantryStiffenedPlate).ribWall : 0,
+          poseMm: pose,
+          youngsMPa: modulus(material.physical.youngsModulusPa, member.component.materialSpec())
         });
       }
     }
@@ -98,17 +92,15 @@ class SheetRouterFemExport {
           railPointMm: vector(state.worldConnector(member.id, "rail")),
           mountPointMm: vector(state.worldConnector(member.id, "top")),
           radialNPerMm: axis == "y" ? 539000.0 : 460000.0,
-          lateralNPerMm : 100000.0,
-          basis
-          : "HIWIN HG20C/HG25C ZA radial rigidity, table 3.5; lateral 100 N/um remains assumed; no local rotational spring"
+          lateralNPerMm: 100000.0,
+          basis: "HIWIN HG20C/HG25C ZA radial rigidity, table 3.5; lateral 100 N/um remains assumed; no local rotational spring"
         });
       }
       return result;
     }
     function drives():Array<Dynamic> return [for (id in ["pinionX", "pinionYLeft", "pinionYRight", "screwZNut"]) {
-      id:id, pointMm:vector(state.worldPose(id))
-    }
-    ];
+      id: id, pointMm: vector(state.worldPose(id))
+    }];
     var poses:Array<Dynamic> = [];
     for (x in [0.0, spec.workX / 2, spec.workX]) for (y in [0.0, spec.workY / 2, spec.workY]) {
       state.setJoint("x", x);
@@ -123,12 +115,11 @@ class SheetRouterFemExport {
         blockZMm: vector(state.worldPose("blockZ")),
         blocks: blocks(),
         drives: drives(),
-        spindleMountsMm: [for (x in [-50.0, 50.0]) for (z in [110.0, 230.0]) vector(F.transformPoint(
-          state.worldPose("spindleMount"),
+        spindleMountsMm: [for (x in [-50.0, 50.0]) for (z in [110.0, 230.0])
+          vector(F.transformPoint(state.worldPose("spindleMount"),
           x,
           machine.spindle.n("diameter") / 2 + 18,
-          z
-        ))]
+          z))]
       });
     }
     var supports:Array<Dynamic> = [];
@@ -144,30 +135,29 @@ class SheetRouterFemExport {
       status: "reduced structural screening; assumed interfaces",
       beamFootJointWelded: machine.spec.beamFootWelded,
       beamFootWeldLegMm: machine.spec.beamFootWelded ? 8 : 0,
-      guideLayout : machine.spec.frontGuides,
-      yBlockSpacing : machine.spec.yBlockSpacing,
-      units : {length : "mm", force : "N", mass : "kg", youngsModulus : "MPa"},
-      workY : spec.workY,
-      parts : exported.parts,
-      materials : exported.materials,
-      totalMassKg : exported.totalMassKg,
-      selectedBodies : selected,
-      beams : beams,
-      plates : plates,
-      poses : poses,
-      supports : supports,
-      axes : axes,
-      loadCases : {cuttingPerAxisN : 300, accelerationMPerS2 : 3, gravityMPerS2 : 9.80665},
-      interfaces : {
-        guideTranslationNPerMm : 100000.0,
-        guideRotationNmmPerRad : 10000000.0,
-        boltTranslationNPerMm : 1000000.0,
-        boltRotationNmmPerRad : 1000000000.0,
-        footVerticalNPerMm : 50000.0,
-        note
-      : "Spaced blocks use translational springs at exported rail/top connectors; no guessed block rotational stiffness. Radial source: HIWIN table 3.5 ZA. Lateral and bolted joints remain assumed."
-    },
-      limitations : [
+      guideLayout: machine.spec.frontGuides,
+      yBlockSpacing: machine.spec.yBlockSpacing,
+      units: {length: "mm", force: "N", mass: "kg", youngsModulus: "MPa"},
+      workY: spec.workY,
+      parts: exported.parts,
+      materials: exported.materials,
+      totalMassKg: exported.totalMassKg,
+      selectedBodies: selected,
+      beams: beams,
+      plates: plates,
+      poses: poses,
+      supports: supports,
+      axes: axes,
+      loadCases: {cuttingPerAxisN: 300, accelerationMPerS2: 3, gravityMPerS2: 9.80665},
+      interfaces: {
+        guideTranslationNPerMm: 100000.0,
+        guideRotationNmmPerRad: 10000000.0,
+        boltTranslationNPerMm: 1000000.0,
+        boltRotationNmmPerRad: 1000000000.0,
+        footVerticalNPerMm: 50000.0,
+        note: "Spaced blocks use translational springs at exported rail/top connectors; no guessed block rotational stiffness. Radial source: HIWIN table 3.5 ZA. Lateral and bolted joints remain assumed."
+      },
+      limitations: [
         "Missing catalogue modulus uses assumed steel 210 GPa or aluminium 69 GPa; all Poisson ratios assumed 0.3",
         "Beam and plate strip idealisations exclude wall distortion, holes, weld/bolt stress and contact separation",
         "Spindle mount, tool, spindle bearings, vacuum bed and workpiece are rigid in the reduced load loop",

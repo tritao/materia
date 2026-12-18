@@ -4,8 +4,7 @@ import motionkit.robot.JointPathTiming;
 
 /** Exact planar wall and gap, independent of the planner's edge subdivision. */
 private class WallGapSpace implements PlannerSpace {
-  public function new() {
-  }
+  public function new() {}
   public function dimension():Int return 2;
   public function lower():Array<Float> return [-1.0, -1.0];
   public function upper():Array<Float> return [1.0, 1.0];
@@ -34,18 +33,15 @@ private class WallGapSpace implements PlannerSpace {
 /** A thin one-dimensional barrier immediately beyond the goal tree's root. */
 private class BlockedConnectionSpace implements PlannerSpace {
   public var checked(default, null):Int = 0;
-  public function new() {
-  }
+  public function new() {}
   public function dimension():Int return 1;
   public function lower():Array<Float> return [-100.0];
   public function upper():Array<Float> return [100.0];
   public function invalid(q:Array<Float>):Null<String> return q[0] >= 89.75 && q[0] <= 89.85 ? "barrier" : null;
   public function edgesClear(edges:Array<Float>, count:Int):Array<Bool> {
     checked += count;
-    return [for (edge in 0...count) Math.max(edges[2 * edge], edges[2 * edge + 1]) < 89.75 || Math.min(
-      edges[2 * edge],
-      edges[2 * edge + 1]
-    ) > 89.85];
+    return [for (edge in 0...count) Math.max(edges[2 * edge], edges[2 * edge + 1]) < 89.75 || Math.min(edges[2 * edge],
+      edges[2 * edge + 1]) > 89.85];
   }
 }
 
@@ -68,10 +64,8 @@ class RrtVisibilityTests extends MotionKitTestSupport {
     near(refined[refined.length - 1][1], 0.5, "refinement preserves the goal heading coordinate", 0);
     near(path[1][0], -0.1, "refinement does not mutate its caller's certificate", 0);
     near(path[1][1], 0.05, "refinement does not mutate its caller's configuration", 0);
-    for (index in 1...refined.length) check(
-      space.edgesClear(refined[index - 1].concat(refined[index]), 1)[0],
-      "the exact wall intersection remains clear on every refined edge"
-    );
+    for (index in 1...refined.length) check(space.edgesClear(refined[index - 1].concat(refined[index]), 1)[0],
+      "the exact wall intersection remains clear on every refined edge");
     near(timing.duration(timing.refine(space, path, 0)), original, "zero passes retain the original route time", 1e-10);
     var refused = false;
     try {
@@ -96,22 +90,18 @@ class RrtVisibilityTests extends MotionKitTestSupport {
     planner.maxIterations = 1;
     var plan = planner.plan([-90.0], [90.0]);
     check(!plan.found(), "a thin barrier cannot acquire an unchecked connection");
-    check(
-      space.checked < 60,
-      'a blocked connection must stop probing its unusable suffix, checked ${space.checked} edges'
-    );
+    check(space.checked < 60,
+      'a blocked connection must stop probing its unusable suffix, checked ${space.checked} edges');
   }
   public function testPoseSampling():Void {
     var angle = 0.23;
     var start = new motionkit.kinematics.Pose3(0, 0, 0, 0, 0, 0, 1);
     var end = new motionkit.kinematics.Pose3(0.003, 0, 0, Math.sin(angle / 2), 0, 0, Math.cos(angle / 2));
-    var line = new motionkit.path.PoseLine(
-      new motionkit.path.PoseWaypoint(start, 1e-4, 1e-4),
+    var line = new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(start, 1e-4, 1e-4),
       new motionkit.path.PoseWaypoint(end, 1e-4, 1e-4),
       motionkit.path.OrientationPolicy.Interpolated,
       0.1,
-      0.08
-    );
+      0.08);
     var pieces = motionkit.path.PoseSampling.pieces(line, 0.0075, 0.1);
     check(pieces >= 3, "short translation retains the tool's rotation in its selection grid");
     for (index in 0...pieces) {
@@ -121,10 +111,8 @@ class RrtVisibilityTests extends MotionKitTestSupport {
       check(motionkit.path.PoseMath.distance(from, to) <= 0.0075 + 1e-8, "selection samples retain Cartesian spacing");
     }
     var fixed = new motionkit.path.PoseLine(line.start, line.end, motionkit.path.OrientationPolicy.Fixed, 0.1, 0.08);
-    check(
-      motionkit.path.PoseSampling.pieces(fixed, 0.0075, 0.1) == 1,
-      "an unused endpoint rotation does not change a fixed-orientation grid"
-    );
+    check(motionkit.path.PoseSampling.pieces(fixed, 0.0075, 0.1) == 1,
+      "an unused endpoint rotation does not change a fixed-orientation grid");
   }
   public function testVisibility():Void {
     var space = new WallGapSpace();
@@ -135,18 +123,13 @@ class RrtVisibilityTests extends MotionKitTestSupport {
       planner.step = 0.2;
       var plan = planner.plan(start, goal), path = plan.waypoints;
       if (path == null) throw 'Visibility fixture has no path: ${plan.failure}';
-      check(
-        path[0].join(",") == start.join(",") && path[path.length - 1].join(",") == goal.join(","),
-        "simplification preserves commanded endpoints"
-      );
-      for (i in 1...path.length) check(
-        space.edgesClear(path[i - 1].concat(path[i]), 1)[0],
-        "retained edge clears the wall"
-      );
-      for (i in 0...path.length - 2) for (j in i + 2...path.length) check(
-        !space.edgesClear(path[i].concat(path[j]), 1)[0],
-        "no unnecessary intermediate stop remains"
-      );
+      check(path[0].join(",") == start.join(",") && path[path.length - 1].join(",") == goal.join(","),
+        "simplification preserves commanded endpoints");
+      for (i in 1...path.length) check(space.edgesClear(path[i - 1].concat(path[i]), 1)[0],
+        "retained edge clears the wall");
+      for (i in 0...path.length - 2) for (j in i + 2...path.length) check(!space.edgesClear(path[i].concat(path[j]),
+        1)[0],
+        "no unnecessary intermediate stop remains");
       var rawPlanner = new RrtConnect(space, seed);
       rawPlanner.step = 0.2;
       rawPlanner.visibilityCheckLimit = 0;
@@ -157,10 +140,8 @@ class RrtVisibilityTests extends MotionKitTestSupport {
       var bounded = boundedPlanner.plan(start, goal), boundedPath = bounded.waypoints;
       if (boundedPath == null) throw "Bounded simplification lost its valid path";
       check(bounded.edgeChecks - raw.edgeChecks <= 1, "visibility work respects its collision-check budget");
-      for (i in 1...boundedPath.length) check(
-        space.edgesClear(boundedPath[i - 1].concat(boundedPath[i]), 1)[0],
-        "budget exhaustion preserves certified edges"
-      );
+      for (i in 1...boundedPath.length) check(space.edgesClear(boundedPath[i - 1].concat(boundedPath[i]), 1)[0],
+        "budget exhaustion preserves certified edges");
     }
   }
 
@@ -182,14 +163,10 @@ class RrtVisibilityTests extends MotionKitTestSupport {
     for (velocity in corner.velocities) near(velocity, 0.0, "the corner is a rest-to-rest stop", 1e-8);
     for (sample in 0...101) {
       var state = motion.evaluate(duration * sample / 100);
-      check(
-        Math.abs(state.positions[1]) < 1e-8 || Math.abs(state.positions[0] - 1.0) < 1e-8,
-        "the timed path follows its certified edges without cutting the corner"
-      );
-      check(
-        Math.abs(state.velocities[0]) <= 0.7 + 1e-8 && Math.abs(state.velocities[1]) <= 1.2 + 1e-8,
-        "timing respects each joint's velocity ceiling"
-      );
+      check(Math.abs(state.positions[1]) < 1e-8 || Math.abs(state.positions[0] - 1.0) < 1e-8,
+        "the timed path follows its certified edges without cutting the corner");
+      check(Math.abs(state.velocities[0]) <= 0.7 + 1e-8 && Math.abs(state.velocities[1]) <= 1.2 + 1e-8,
+        "timing respects each joint's velocity ceiling");
     }
     var end = motion.evaluate(duration);
     for (position in end.positions) near(position, 1.0, "the timed path reaches its endpoint", 1e-8);
@@ -200,24 +177,18 @@ class RrtVisibilityTests extends MotionKitTestSupport {
     var diagonal = timing.trajectory([[0.25, -0.75], [1.25, -2.75]]);
     for (sample in 0...101) {
       var state = diagonal.evaluate(diagonal.durationSeconds() * sample / 100);
-      near(
-        2 * (state.positions[0] - 0.25) + state.positions[1] + 0.75,
+      near(2 * (state.positions[0] - 0.25) + state.positions[1] + 0.75,
         0.0,
         "the timed diagonal remains on its certified straight edge",
-        1e-8
-      );
-      near(
-        2 * state.velocities[0] + state.velocities[1],
+        1e-8);
+      near(2 * state.velocities[0] + state.velocities[1],
         0.0,
         "joints follow the same scaled phase rather than independent time profiles",
-        1e-8
-      );
-      check(
-        Math.abs(state.velocities[0]) <= 0.7 + 1e-8 && Math.abs(state.velocities[1]) <= 1.2 + 1e-8
+        1e-8);
+      check(Math.abs(state.velocities[0]) <= 0.7 + 1e-8 && Math.abs(state.velocities[1]) <= 1.2 + 1e-8
         && Math.abs(state.accelerations[0]) <= 2.0 + 1e-8 && Math.abs(state.accelerations[1]) <= 3.0 + 1e-8
         && Math.abs(state.jerks[0]) <= 20.0 + 1e-8 && Math.abs(state.jerks[1]) <= 40.0 + 1e-8,
-        "phase timing respects each joint's velocity, acceleration and jerk limits"
-      );
+        "phase timing respects each joint's velocity, acceleration and jerk limits");
     }
     diagonal.dispose();
   }

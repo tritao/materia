@@ -68,39 +68,36 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
     return linkFromTcp.inverse().compose(linkFromSensor);
   }
 
-  public function new(
-    servo:ServoSession,
-    limits:ScrewEntryLimits,
-    admittance:CartesianAdmittance,
-    entry:Transform3,
-    depthTolerance:Float,
-    sensorId:String,
-    sensorFrame:String,
-    tcpFromSensor:Transform3,
-    maximumAgeNs:Int64,
-    maximumForceN:Float,
-    maximumTorqueNm:Float,
-    maximumTravelMeters:Float,
-    maximumTravelRadians:Float,
-    maximumRunSeconds:Float,
-    regionHalfU:Float,
-    regionHalfV:Float,
-    mappings:Null<ClockMappings>,
-    ?feed: {joint: Int, axisAtTcp: Vec3}
-  ) {
+  public function new(servo:ServoSession,
+      limits:ScrewEntryLimits,
+      admittance:CartesianAdmittance,
+      entry:Transform3,
+      depthTolerance:Float,
+      sensorId:String,
+      sensorFrame:String,
+      tcpFromSensor:Transform3,
+      maximumAgeNs:Int64,
+      maximumForceN:Float,
+      maximumTorqueNm:Float,
+      maximumTravelMeters:Float,
+      maximumTravelRadians:Float,
+      maximumRunSeconds:Float,
+      regionHalfU:Float,
+      regionHalfV:Float,
+      mappings:Null<ClockMappings>,
+      ?feed:{joint:Int, axisAtTcp:Vec3}) {
     function positive(value:Float):Bool return Math.isFinite(value) && value > 0;
     if (servo == null || limits == null || admittance == null || entry == null || sensorId == null || sensorId.length
-      == 0 || sensorFrame == null || sensorFrame.length == 0 || tcpFromSensor == null || Int64.compare(
-        maximumAgeNs,
-        Int64.ofInt(0)
-      ) <= 0 || !positive(maximumForceN) || maximumForceN <= limits.contactForceN || !positive(maximumTorqueNm)
+      == 0 || sensorFrame == null || sensorFrame.length == 0 || tcpFromSensor == null || Int64.compare(maximumAgeNs,
+      Int64.ofInt(0)) <= 0 || !positive(maximumForceN) || maximumForceN <= limits.contactForceN
+      || !positive(maximumTorqueNm)
       || !positive(maximumTravelMeters) || !positive(maximumTravelRadians) || !positive(maximumRunSeconds)
-      || !positive(regionHalfU) || !positive(regionHalfV) || limits.spiralRadius + limits.trackingTolerance > Math.min(
-        regionHalfU,
-        regionHalfV
-      )) throw "Force-guided screw entry needs explicit sensor, freshness, force, travel, time and region bounds";
-    if (servo
-      .robot.snapshot().trajectoryActive) throw "Force-guided screw entry cannot take over an active motion program";
+      || !positive(regionHalfU) || !positive(regionHalfV)
+      || limits.spiralRadius + limits.trackingTolerance > Math.min(regionHalfU,
+      regionHalfV))
+      throw "Force-guided screw entry needs explicit sensor, freshness, force, travel, time and region bounds";
+    if (servo.robot.snapshot().trajectoryActive)
+      throw "Force-guided screw entry cannot take over an active motion program";
     this.servo = servo;
     this.limits = limits;
     this.admittance = admittance;
@@ -151,8 +148,7 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
     if (snapshot.sourceClockId != sourceClock) {
       // The joint observations no longer share the search's clock; stop with what the robot reports.
       requestStop("robot clock changed epoch during the screw entry");
-      try servo.robot.stop(robotkit.core.StopMode.Normal) catch (_:Dynamic) {
-      }
+      try servo.robot.stop(robotkit.core.StopMode.Normal) catch (_:Dynamic) {}
       if (atRest(snapshot)) active = false;
       return;
     }
@@ -190,10 +186,12 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       var displacement = tcp.translation.sub(start.translation);
       var travel = displacement.norm();
       if (travel
-        > maximumTravelMeters) throw 'screw entry exhausted its measured TCP travel: ${travel} m > ${maximumTravelMeters} m';
+        > maximumTravelMeters)
+        throw 'screw entry exhausted its measured TCP travel: ${travel} m > ${maximumTravelMeters} m';
       var angle = tcp.rotation.angularDistance(start.rotation);
       if (angle
-        > maximumTravelRadians) throw 'screw entry exhausted its measured TCP rotation: ${angle} rad > ${maximumTravelRadians} rad';
+        > maximumTravelRadians)
+        throw 'screw entry exhausted its measured TCP rotation: ${angle} rad > ${maximumTravelRadians} rad';
       var u = displacement.dot(control.axisU), v = displacement.dot(control.axisV);
       if (Math.abs(u) > regionHalfU
         || Math.abs(v) > regionHalfV) throw 'screw TCP left the registered search region at ${u} m, ${v} m';
@@ -237,8 +235,7 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
 
   public function cancel():Void if (active) {
     requestStop("screw entry cancelled");
-    try servo.robot.stop(robotkit.core.StopMode.Normal) catch (_:Dynamic) {
-    }
+    try servo.robot.stop(robotkit.core.StopMode.Normal) catch (_:Dynamic) {}
   }
 
   /** The newest sample if it is a new acquisition, null when the sensor has not sampled again since the last step. */
@@ -248,30 +245,25 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       var candidate = snapshot.sensors.get(index);
       if (candidate.sensorId == sensorId) frame = candidate;
     }
-    var measurement = ForceTorqueMeasurement.fromFrame(
-      frame,
+    var measurement = ForceTorqueMeasurement.fromFrame(frame,
       sensorId,
       sensorFrame,
       now,
       sourceClock,
       maximumAgeNs,
-      mappings
-    );
+      mappings);
     if (sensorClock != null && measurement.sourceClockId
       != sensorClock) throw 'force/torque sensor "$sensorId" changed source clock during the screw entry';
     sensorClock = measurement.sourceClockId;
     var sequence = previousSequence;
     if (sequence != null) {
-      if (measurement.sequence < sequence || (measurement.sequence > sequence && measurement.sourceTimestampNs <= cast(
-        previousSampleNs,
-        Int64
-      ))) throw 'force/torque sensor "$sensorId" sequence or source time moved backwards';
+      if (measurement.sequence < sequence
+        || (measurement.sequence > sequence && measurement.sourceTimestampNs <= cast(previousSampleNs,
+        Int64))) throw 'force/torque sensor "$sensorId" sequence or source time moved backwards';
       if (measurement.sequence == sequence) {
         var last = lastMeasurement;
-        if (last == null || measurement.sourceTimestampNs != last.sourceTimestampNs || !sameWrench(
-          measurement.wrench,
-          last.wrench
-        )) throw 'force/torque sensor "$sensorId" repeated a sequence with different data';
+        if (last == null || measurement.sourceTimestampNs != last.sourceTimestampNs || !sameWrench(measurement.wrench,
+          last.wrench)) throw 'force/torque sensor "$sensorId" repeated a sequence with different data';
         return null;
       }
     }

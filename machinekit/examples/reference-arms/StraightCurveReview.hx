@@ -20,10 +20,8 @@ class StraightCurveReview {
     var scene = SceneArtifact.decode(bytes);
     // Omitting savedState deliberately compiles source-zero coordinates, matching
     // the load study. No powered actuator or commissioned joint limit is added.
-    var converted = AssemblySimulationBridge.toRobotModel(
-      scene.assemblyDefinition,
-      AssemblyPhysicalPartView.fromSceneArtifact(scene)
-    );
+    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+      AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var frames = [for (frame in converted.model.frames) if (frame.name == "toolFlange robot flange") frame];
     if (frames.length != 1) throw "Straight arm needs one semantic flange frame";
     var arm = new Manipulator(converted.model, converted.model.links[0].id, frames[0].id);
@@ -41,10 +39,8 @@ class StraightCurveReview {
     for (i in 1...rows.length) {
       var delta = 0.0;
       for (j in 0...6) delta = Math.max(delta, Math.abs(rows[i][j] - rows[i - 1][j]));
-      knots.push(knots[i - 1] + Math.max(
-        1.0,
-        Math.max(1.875 * delta / speed, Math.sqrt(5.773502691896258 * delta / acceleration))
-      ));
+      knots.push(knots[i - 1] + Math.max(1.0,
+        Math.max(1.875 * delta / speed, Math.sqrt(5.773502691896258 * delta / acceleration))));
     }
     var zeros = [for (_ in rows)[for (_ in 0...6) 0.0]];
     var curve = new JointPathSamples(knots, rows, zeros, zeros);
@@ -62,19 +58,18 @@ class StraightCurveReview {
     clearance.world.dispose();
     var report = {
       status: error != null ? "indeterminate" : clear ? "clear_within_stated_hull_policy" : "clearance_not_proven",
-      artifactSha256 : digest(bytes),
-      configSha256 : haxe.crypto.Sha256.encode(sys.io.File.getContent(configPath)),
-      waypoints : rows,
-      knotsSeconds : knots,
-      queries : proof == null ? 0 : proof.queries,
-      failedSpan : proof == null ? -1 : proof.failedSpan,
-      failure : proof == null ? null : proof.failure,
-      error : error,
-      clearanceMetres : 0.0005,
-      loweringToleranceRad : 1e-6,
-      scope
-      : "Continuous stop-to-stop quintic; enclosing visual hull per part; standard articulation exclusions (adjacent bodies); no tool body, fixtures, flexible cables or exact CAD swept proof",
-      hardwareQualified : false
+      artifactSha256: digest(bytes),
+      configSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(configPath)),
+      waypoints: rows,
+      knotsSeconds: knots,
+      queries: proof == null ? 0 : proof.queries,
+      failedSpan: proof == null ? -1 : proof.failedSpan,
+      failure: proof == null ? null : proof.failure,
+      error: error,
+      clearanceMetres: 0.0005,
+      loweringToleranceRad: 1e-6,
+      scope: "Continuous stop-to-stop quintic; enclosing visual hull per part; standard articulation exclusions (adjacent bodies); no tool body, fixtures, flexible cables or exact CAD swept proof",
+      hardwareQualified: false
     };
     sys.io.File.saveContent(directory + "/continuous-clearance.json", haxe.Json.stringify(report, null, "  "));
     Sys.println(haxe.Json.stringify(report));

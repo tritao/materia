@@ -77,11 +77,9 @@ class VirtualPendantTests {
   static function checkDriverTimeline():Void {
     var bindings = new Map<String, String>();
     for (binding in machinekit.pendant.ReferencePendant.displayBindings()) bindings.set(binding.signal, binding.joint);
-    var config = new materia.project.LiveDisplay.LiveDisplayConfig(
-      PendantDisplaySignals.SOURCE,
+    var config = new materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.SOURCE,
       machinekit.pendant.PendantMachine.reference().profile,
-      bindings
-    );
+      bindings);
     var driver = new machinekit.operator.PendantDisplayDriver(config);
     var inputs = restingInputs();
     var first = driver.advance(0, inputs);
@@ -109,11 +107,9 @@ class VirtualPendantTests {
   static function checkSharedDevice():Void {
     var bindings = new Map<String, String>();
     for (binding in machinekit.pendant.ReferencePendant.displayBindings()) bindings.set(binding.signal, binding.joint);
-    var config = new materia.project.LiveDisplay.LiveDisplayConfig(
-      PendantDisplaySignals.SOURCE,
+    var config = new materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.SOURCE,
       machinekit.pendant.PendantMachine.reference().profile,
-      bindings
-    );
+      bindings);
     var before = machinekit.operator.PendantDevice.active();
     var a = new machinekit.operator.PendantDisplayDriver(config);
     var b = new machinekit.operator.PendantDisplayDriver(config);
@@ -126,19 +122,18 @@ class VirtualPendantTests {
     check(machinekit.operator.PendantDevice.active() == before + 1, "it keeps running for the one left");
     b.release();
     b.release();
-    check(machinekit.operator.PendantDevice.active() == before, "it stops with its last user, and a repeated release counts once");
+    check(machinekit.operator.PendantDevice.active() == before,
+      "it stops with its last user, and a repeated release counts once");
   }
 
   /** A key's cap is lit by the pendant's own LED bits: the Stop key lights while the E-stop chain reads open. */
   static function checkKeyLed():Void {
     var bindings = new Map<String, String>();
     for (binding in machinekit.pendant.ReferencePendant.displayBindings()) bindings.set(binding.signal, binding.joint);
-    var config = new materia.project.LiveDisplay.LiveDisplayConfig(
-      PendantDisplaySignals.LED_SOURCE,
+    var config = new materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.LED_SOURCE,
       machinekit.pendant.PendantMachine.reference().profile,
       bindings,
-      PendantDisplaySignals.STOP
-    );
+      PendantDisplaySignals.STOP);
     var led = new machinekit.operator.PendantLedDriver(config);
     var inputs = restingInputs();
     var now = 0;
@@ -156,7 +151,8 @@ class VirtualPendantTests {
       var next = led.advance(now, stopped);
       if (next != null) lit = next;
     }
-    check(lit != null && lit.get(0) > unlit * 2, "the Stop LED lights when the chain opens: " + unlit + " -> " + (lit == null ? -1 : lit.get(0)));
+    check(lit != null && lit.get(0) > unlit * 2,
+      "the Stop LED lights when the chain opens: " + unlit + " -> " + (lit == null ? -1 : lit.get(0)));
     led.release();
   }
 
@@ -165,11 +161,9 @@ class VirtualPendantTests {
     var bindings = new Map<String, String>();
     for (binding in machinekit.pendant.ReferencePendant.displayBindings()) bindings.set(binding.signal, binding.joint);
     bindings.set(PendantDisplaySignals.jog("x"), "machine/x");
-    var config = new materia.project.LiveDisplay.LiveDisplayConfig(
-      PendantDisplaySignals.SOURCE,
+    var config = new materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.SOURCE,
       machinekit.pendant.PendantMachine.reference().profile,
-      bindings
-    );
+      bindings);
     var driver = new machinekit.operator.PendantDisplayDriver(config);
     var wheel = new WheelInputs(bindings);
     var now = 0;
@@ -217,12 +211,10 @@ class VirtualPendantTests {
     pendant.close();
 
     // A controller attached, with a profile compiled the way the host does: the link comes up and the screen changes.
-    var compiled = machinekit.operator.PendantCompiler.compile(
-      machinekit.operator.ReferenceOperatorProfiles.hobber(),
+    var compiled = machinekit.operator.PendantCompiler.compile(machinekit.operator.ReferenceOperatorProfiles.hobber(),
       [1, 10, 100],
       50,
-      250
-    );
+      250);
     var linked = new VirtualPendant(0);
     var bare = linked.checksum(0);
     linked.attachController(0, compiled.profile, compiled.reasons, compiled.labels);
@@ -240,8 +232,7 @@ class VirtualPendantTests {
 
 /** Every joint at rest: nothing pressed, every position the first. */
 private class RestingInputs implements materia.project.LiveDisplay.LiveInputs {
-  public function new() {
-  }
+  public function new() {}
 
   public function position(joint:String):Float return 0.0;
 

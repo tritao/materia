@@ -10,7 +10,7 @@ import materia.presentation.AssemblyPresentation.StepAction;
 class Procedures {
   /** Initial coordinates are required for every SetJoints key so reversal never guesses engineering state. */
   public static function reverse(procedure:Procedure,
-    id:String, label:String, initial:Array<AssemblyJointCoordinate>):Procedure {
+      id:String, label:String, initial:Array<AssemblyJointCoordinate>):Procedure {
     var coordinates = new Map<String, Float>();
     for (coordinate in initial) coordinates.set(coordinate.joint, coordinate.value);
     var reversed:Array<ProcedureStep> = [];
@@ -72,7 +72,7 @@ class Procedures {
         Assembly;
       case Service:
         Service;
-    }, start:procedure.start == Assembled ? Disassembled : Assembled, steps : reversed, source : procedure.source};
+    }, start: procedure.start == Assembled ? Disassembled : Assembled, steps: reversed, source: procedure.source};
     return std.wire.JsonWire.decode<Procedure>(std.wire.JsonWire.encode(result)).unwrap();
   }
 }

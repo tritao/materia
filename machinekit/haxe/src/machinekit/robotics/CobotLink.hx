@@ -40,13 +40,11 @@ class CobotLink extends MachineComponent {
       qz: 0,
       qw: Math.cos(alpha / 2)
     };
-    super(
-      'COBOT-LINK-${Dimension.format(a)}-${Dimension.format(d)}-${Dimension.format(alpha)}-'
+    super('COBOT-LINK-${Dimension.format(a)}-${Dimension.format(d)}-${Dimension.format(alpha)}-'
       + '${Dimension.format(previous.diameter)}x${Dimension.format(previous.length)}-${Dimension.format(nextRadius)}',
       "Offset cobot tube link",
       "aluminium 6061",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(Make("welding and machining")));
     this.seat = seat;
     this.radius = radius;
@@ -57,11 +55,9 @@ class CobotLink extends MachineComponent {
     addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.compose(seat, AssemblyFrames.axial(0, 0, 0)));
     var axis = AssemblyFrames.transformVector(seat, 0, 0, 1);
-    var end = new Vector(
-      seat.x - axis.x * (cap + radius),
+    var end = new Vector(seat.x - axis.x * (cap + radius),
       seat.y - axis.y * (cap + radius),
-      seat.z - axis.z * (cap + radius)
-    );
+      seat.z - axis.z * (cap + radius));
     var start = new Vector(0, 0, cap + radius);
     if (a < 0 && Math.abs(alpha) < 1e-9) {
       // Parallel shoulder/elbow axes: leave both housings radially before
@@ -81,9 +77,11 @@ class CobotLink extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var axis = AssemblyFrames.transformVector(seat, 0, 0, 1), along = new Vector(axis.x, axis.y, axis.z);
-    function back(distance:Float):Vector return new Vector(seat.x - axis.x * distance, seat.y - axis.y * distance, seat.z - axis.z * distance);
+    function back(distance:Float):Vector return new Vector(seat.x - axis.x * distance, seat.y - axis.y * distance,
+      seat.z - axis.z * distance);
     var parts:Array<cadkit.parametric.Feature> = [
       b.label(b.cylinderZ(radius, 0, cap + radius), "Input cap"),
       b.label(b.cylinderAlong(back(cap + radius), along, radius, 0, cap + radius), "Output cap"),

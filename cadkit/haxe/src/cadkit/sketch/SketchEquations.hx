@@ -170,10 +170,8 @@ class SketchEquations {
   function tangent(aid:String, bid:String, x:Array<Float>, owner:String, out:Array<Float>):Void {
     var first = entity(aid, owner);
     var second = entity(bid, owner);
-    if (first.kind == "line" && second.kind == "line") throw layout.invalid(
-      "line-line tangency is unsupported",
-      [owner]
-    );
+    if (first.kind == "line" && second.kind == "line") throw layout.invalid("line-line tangency is unsupported",
+      [owner]);
     if (first.kind == "line" || second.kind == "line") {
       var lineId = first.kind == "line" ? aid : bid;
       var circleId = first.kind == "line" ? bid : aid;
@@ -181,10 +179,8 @@ class SketchEquations {
       var lineDirection = direction(lineId, x, owner);
       var circleCenter = center(circleId, x, owner);
       var signedDistance = cross([circleCenter[0] - ends[0][0],
-        circleCenter[1] - ends[0][1]], lineDirection) / Math.pow(
-          dot(lineDirection, lineDirection),
-          0.5
-        );
+        circleCenter[1] - ends[0][1]], lineDirection) / Math.pow(dot(lineDirection, lineDirection),
+        0.5);
       var storedSide = tangentSides.get(owner);
       var side:Float = storedSide == null ? (signedDistance < 0 ? -1 : 1) : cast storedSide;
       out.push(signedDistance - side * radius(circleId, x, owner));
@@ -213,10 +209,8 @@ class SketchEquations {
         var lineDirection = direction(lineId, x, constraint.id);
         var circleCenter = center(circleId, x, constraint.id);
         var signedDistance = cross([circleCenter[0] - ends[0][0],
-          circleCenter[1] - ends[0][1]], lineDirection) / Math.pow(
-            dot(lineDirection, lineDirection),
-            0.5
-          );
+          circleCenter[1] - ends[0][1]], lineDirection) / Math.pow(dot(lineDirection, lineDirection),
+          0.5);
         tangentSides.set(constraint.id, signedDistance < 0 ? -1 : 1);
       } else {
         var separation = distance(center(constraint.first, x, constraint.id), center(second, x, constraint.id));
@@ -245,7 +239,7 @@ class SketchEquations {
 		dimensionless and take ∂f/∂x · s.
 	*/
   public function rows(x:Array<Float>,
-    constraints:Array<Int>, rowCount:Int, w:SketchRowWriter, shapeOnly:Bool = false):Array<SketchSparseRow> {
+      constraints:Array<Int>, rowCount:Int, w:SketchRowWriter, shapeOnly:Bool = false):Array<SketchSparseRow> {
     w.reset(rowCount);
     var row = 0, constraintIndex = 0;
     for (index in constraints) {
@@ -361,7 +355,7 @@ class SketchEquations {
 		each direction is its second point minus its first.
 	*/
   function angleRow(w:SketchRowWriter,
-    x:Array<Float>, first:String, second:String, cross:Bool, r:Int, owner:String):Void {
+      x:Array<Float>, first:String, second:String, cross:Bool, r:Int, owner:String):Void {
     var e1 = entity(first, owner), e2 = entity(second, owner);
     var a0 = pointVar(e1.first), a1 = pointVar(e1.second), b0 = pointVar(e2.first), b1 = pointVar(e2.second);
     var ax = x[a1] - x[a0], ay = x[a1 + 1] - x[a0 + 1], bx = x[b1] - x[b0], by = x[b1 + 1] - x[b0 + 1];
@@ -386,16 +380,14 @@ class SketchEquations {
 		(a midpoint gives each end half). With `axisWeight` 1 the line's own
 		terms are added here; symmetric rows add them once via `pointLineAxisTerms`.
 	*/
-  function pointLineRow(
-    w:SketchRowWriter,
-    x:Array<Float>,
-    p:Int,
-    pointWeight:Float,
-    axisWeight:Float,
-    lineId:String,
-    r:Int,
-    owner:String
-  ):Void {
+  function pointLineRow(w:SketchRowWriter,
+      x:Array<Float>,
+      p:Int,
+      pointWeight:Float,
+      axisWeight:Float,
+      lineId:String,
+      r:Int,
+      owner:String):Void {
     var e = entity(lineId, owner), e0 = pointVar(e.first), e1 = pointVar(e.second);
     var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1], dd = dx * dx + dy * dy, length = Math.sqrt(dd);
     if (length < 1e-12) return;
@@ -406,7 +398,7 @@ class SketchEquations {
 
   /** The line's part of ∂f/∂(e0, e1) for f = (p − e0)×d/|d| at a fixed point p. */
   function pointLineAxisTerms(w:SketchRowWriter,
-    x:Array<Float>, p:Array<Float>, lineId:String, r:Int, owner:String):Void {
+      x:Array<Float>, p:Array<Float>, lineId:String, r:Int, owner:String):Void {
     var e = entity(lineId, owner), e0 = pointVar(e.first), e1 = pointVar(e.second);
     var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1], dd = dx * dx + dy * dy, length = Math.sqrt(dd);
     if (length < 1e-12) return;

@@ -91,13 +91,11 @@ class SteppedShaft extends MachineComponent {
   final grooves:Array<ShaftGroove>;
   public final detail:ShaftDetail;
 
-  public function new(
-    sections:Array<ShaftSection>,
-    ?namedFaces:Array<{name:String, z:Float}>,
-    ?keyways:Array<ShaftKeyway>,
-    ?grooves:Array<ShaftGroove>,
-    ?detail:ShaftDetail
-  ) {
+  public function new(sections:Array<ShaftSection>,
+      ?namedFaces:Array<{name:String, z:Float}>,
+      ?keyways:Array<ShaftKeyway>,
+      ?grooves:Array<ShaftGroove>,
+      ?detail:ShaftDetail) {
     if (sections.length == 0) throw "Stepped shaft needs at least one section";
     for (section in sections) if (!(section.diameter > 0)
       || !(section.length > 0)) throw "Stepped shaft section needs a positive diameter and length";
@@ -111,11 +109,9 @@ class SteppedShaft extends MachineComponent {
     resolvedFaces.sort((a, b) -> Reflect.compare(Json.stringify(a), Json.stringify(b)));
     resolvedKeyways.sort((a, b) -> Reflect.compare(a.name, b.name));
     resolvedGrooves.sort((a, b) -> Reflect.compare(Json.stringify(a), Json.stringify(b)));
-    super(
-      geometryNumber(sections, resolvedFaces, resolvedKeyways, resolvedGrooves, resolvedDetail),
+    super(geometryNumber(sections, resolvedFaces, resolvedKeyways, resolvedGrooves, resolvedDetail),
       "Stepped shaft " + sizes.join(" / ") + detailDescription(resolvedDetail),
-      "steel C45"
-    );
+      "steel C45");
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.sections = sections.copy();
@@ -137,11 +133,9 @@ class SteppedShaft extends MachineComponent {
       var radius = diameterAt(keyway.z0) / 2;
       if (!(keyway.key.spec.shaftDepth < radius)) throw 'Keyway "${keyway.name}" is deeper than the shaft radius';
       if (!(keyway.key.spec.width < radius)) throw 'Keyway "${keyway.name}" is too wide for the shaft';
-      addConnector(
-        keyway.name,
+      addConnector(keyway.name,
         Face,
-        AssemblyFrames.axial(0, radius - keyway.key.spec.shaftDepth, keyway.z0 + keyway.key.length / 2)
-      );
+        AssemblyFrames.axial(0, radius - keyway.key.spec.shaftDepth, keyway.z0 + keyway.key.length / 2));
     }
     this.grooves = resolvedGrooves;
     for (groove in this.grooves) {
@@ -151,11 +145,13 @@ class SteppedShaft extends MachineComponent {
         groove.z0 + groove.width)) throw "Retaining ring groove must lie within one shaft section";
       if (!(groove.diameter > 0) || !(groove.diameter
         < diameterAt(groove.z0))) throw "Retaining ring groove diameter must be smaller than the shaft";
-      if (groove.name != null) addConnector(groove.name, Axis, AssemblyFrames.axial(0, 0, groove.z0 + groove.width / 2));
+      if (groove.name != null) addConnector(groove.name, Axis,
+        AssemblyFrames.axial(0, 0, groove.z0 + groove.width / 2));
     }
     var inputThread = resolvedDetail.inputThread, outputThread = resolvedDetail.outputThread;
     if (inputThread != null) addConnector("inputThread", Shaft, AssemblyFrames.axial(0, 0, inputThread.length / 2));
-    if (outputThread != null) addConnector("outputThread", Shaft, AssemblyFrames.axial(0, 0, total - outputThread.length / 2));
+    if (outputThread != null) addConnector("outputThread", Shaft,
+      AssemblyFrames.axial(0, 0, total - outputThread.length / 2));
   }
 
   /** Diameter of the section containing `z`; a boundary belongs to the following section. */
@@ -173,10 +169,8 @@ class SteppedShaft extends MachineComponent {
 
   /** Finished journal diameter at `z` for a named shaft fit. Allowance is diametral. */
   public function journalDiameterAt(z:Float,
-    fit:BearingShaftFit = Slip):Float return diameterAt(z) + BearingFit.shaftAllowance(
-      fit,
-      diameterAt(z)
-    );
+      fit:BearingShaftFit = Slip):Float return diameterAt(z) + BearingFit.shaftAllowance(fit,
+    diameterAt(z));
 
   /** Finished journal diameter at `z` with an explicit diametral allowance. */
   public function journalDiameterAllowance(z:Float, allowance:Float):Float {
@@ -200,12 +194,10 @@ class SteppedShaft extends MachineComponent {
     validateChamfer(optionalFloat(detail.outputChamfer), diameterAt(totalLength), "output");
     var inputThread = detail.inputThread, outputThread = detail.outputThread;
     if (inputThread != null) validateThread(inputThread, diameterAt(0), sections[0].length, "input");
-    if (outputThread != null) validateThread(
-      outputThread,
+    if (outputThread != null) validateThread(outputThread,
       diameterAt(totalLength),
       sections[sections.length - 1].length,
-      "output"
-    );
+      "output");
     var shoulders = detail.shoulders == null ? [] : detail.shoulders;
     for (i in 0...shoulders.length) {
       var shoulder = shoulders[i];
@@ -258,22 +250,34 @@ class SteppedShaft extends MachineComponent {
   function sectionLengthAfter(z:Float):Float return sections[shoulderIndex(z) + 1].length;
 
   static function geometryNumber(sections:Array<ShaftSection>, faces:Array<{name:String, z:Float}>,
-    keyways:Array<ShaftKeyway>, grooves:Array<ShaftGroove>, detail:ShaftDetail):String {
-    function number(value:Null<Float>):String return machinekit.component.ComponentNumberKey.encode(value == null ? 0 : value);
+      keyways:Array<ShaftKeyway>, grooves:Array<ShaftGroove>, detail:ShaftDetail):String {
+    function number(value:Null<Float>):String return machinekit.component.ComponentNumberKey.encode(value == null
+      ? 0 : value);
     function thread(value:Null<ShaftThreadEnd>):String return value == null ? "none"
       : [number(value.diameter), number(value.pitch), number(value.length)].join(":");
     var features:Array<String> = [];
     for (face in faces) features.push("face:" + face.name.length + ":" + face.name + ":" + number(face.z));
     for (entry in keyways) {
       var spec = entry.key.spec;
-      features.push("key:" + entry.name.length + ":" + entry.name + ":" + [number(entry.z0),
-        number(entry.key.length), number(spec.minShaft), number(spec.maxShaft), number(spec.width),
-        number(spec.height), number(spec.shaftDepth), number(spec.hubDepth)].join(":"));
+      features.push("key:" + entry.name.length + ":" + entry.name + ":" + [
+        number(entry.z0),
+        number(entry.key.length),
+        number(spec.minShaft),
+        number(spec.maxShaft),
+        number(spec.width),
+        number(spec.height),
+        number(spec.shaftDepth),
+        number(spec.hubDepth)
+      ].join(":"));
     }
     for (entry in grooves) features.push("groove:" + (entry.name == null ? "" : entry.name.length + ":" + entry.name)
       + ":" + [number(entry.z0), number(entry.width), number(entry.diameter)].join(":"));
-    if (detail.shoulders != null) for (entry in detail.shoulders) features.push("shoulder:" +
-      [number(entry.z), number(entry.fillet), number(entry.reliefWidth), number(entry.reliefDiameter)].join(":"));
+    if (detail.shoulders != null) for (entry in detail.shoulders) features.push("shoulder:" + [
+      number(entry.z),
+      number(entry.fillet),
+      number(entry.reliefWidth),
+      number(entry.reliefDiameter)
+    ].join(":"));
     var featured = features.length > 0 || optionalFloat(detail.inputChamfer) != 0
       || optionalFloat(detail.outputChamfer) != 0 || detail.inputThread != null || detail.outputThread != null;
     var readable = "SHAFT-" + [for (section in sections)
@@ -281,20 +285,30 @@ class SteppedShaft extends MachineComponent {
     if (!featured && readable.length <= machinekit.component.PartNumberLint.MAX_LENGTH) return readable;
     features.sort(Reflect.compare);
     var sectionKeys = [for (section in sections) number(section.diameter) + ":" + number(section.length)];
-    var key = haxe.Json.stringify({sections:sectionKeys, features:features, inputChamfer:number(detail.inputChamfer),
-      outputChamfer:number(detail.outputChamfer), inputThread:thread(detail.inputThread), outputThread:thread(detail.outputThread)});
+    var key = haxe.Json.stringify({
+      sections: sectionKeys,
+      features: features,
+      inputChamfer: number(detail.inputChamfer),
+      outputChamfer: number(detail.outputChamfer),
+      inputThread: thread(detail.inputThread),
+      outputThread: thread(detail.outputThread)
+    });
     return machinekit.component.PartNumbers.geometry("SHAFT", "STEPPED", key);
   }
 
   static function canonicalDetail(value:Null<ShaftDetail>):ShaftDetail {
     if (value == null) return emptyDetail();
     var shoulders:Array<ShaftShoulderDetail> = value.shoulders == null ? [] : [for (entry in value.shoulders) {
-      z:entry.z, fillet:entry.fillet, reliefWidth:entry.reliefWidth, reliefDiameter:entry.reliefDiameter
+      z: entry.z, fillet: entry.fillet, reliefWidth: entry.reliefWidth, reliefDiameter: entry.reliefDiameter
     }];
     shoulders.sort((a, b) -> a.z < b.z ? -1 : a.z > b.z ? 1 : 0);
-    return {inputChamfer:optionalFloat(value.inputChamfer) == 0 ? null : value.inputChamfer,
-      outputChamfer:optionalFloat(value.outputChamfer) == 0 ? null : value.outputChamfer,
-      inputThread:value.inputThread, outputThread:value.outputThread, shoulders:shoulders.length == 0 ? null : shoulders};
+    return {
+      inputChamfer: optionalFloat(value.inputChamfer) == 0 ? null : value.inputChamfer,
+      outputChamfer: optionalFloat(value.outputChamfer) == 0 ? null : value.outputChamfer,
+      inputThread: value.inputThread,
+      outputThread: value.outputThread,
+      shoulders: shoulders.length == 0 ? null : shoulders
+    };
   }
 
   static function emptyDetail():ShaftDetail return {
@@ -317,30 +331,19 @@ class SteppedShaft extends MachineComponent {
 
   public function recipeValues():ComponentValues {
     var keyData = [for (entry in keyways) {
-      name:entry.name, z0:entry.z0, key: {
+      name: entry.name, z0: entry.z0, key: {
         size: '${Dimension.format(entry.key.spec.width)}x${Dimension.format(entry.key.spec.height)}',
         length: entry.key.length,
         codeOnly: entry.key.codeOnly,
         spec: entry.key.spec
       }
-    }
-    ];
-    return new ComponentValues().setToken("sections", Json.stringify(sections)).setToken(
-      "faces",
-      Json.stringify(namedFaces)
-    ).setToken(
-      "keyways",
-      Json.stringify(keyData)
-    ).setToken(
-      "grooves",
-      Json.stringify(grooves)
-    ).setToken(
-      "shaftDetail",
-      Json.stringify(detail)
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    }];
+    return new ComponentValues().setToken("sections", Json.stringify(sections)).setToken("faces",
+      Json.stringify(namedFaces)).setToken("keyways",
+      Json.stringify(keyData)).setToken("grooves",
+      Json.stringify(grooves)).setToken("shaftDetail",
+      Json.stringify(detail)).setToken("material",
+      materialSpec());
   }
 
   static function rows(text:String):Array<Dynamic> return Json.parse(text);
@@ -348,13 +351,11 @@ class SteppedShaft extends MachineComponent {
 
   public static function fromRecipe(values:ComponentValues):SteppedShaft {
     var sections:Array<ShaftSection> = [for (row in rows(values.token("sections"))) {
-      diameter:cast field(row, "diameter"), length:cast field(row, "length")
-    }
-    ];
+      diameter: cast field(row, "diameter"), length: cast field(row, "length")
+    }];
     var faces:Array<{name:String, z:Float}> = [for (row in rows(values.token("faces"))) {
-      name:cast field(row, "name"), z:cast field(row, "z")
-    }
-    ];
+      name: cast field(row, "name"), z: cast field(row, "z")
+    }];
     var rebuilt:Array<ShaftKeyway> = [];
     for (entry in rows(values.token("keyways"))) {
       var keyData = field(entry, "key");
@@ -368,39 +369,34 @@ class SteppedShaft extends MachineComponent {
         hubDepth: cast field(specData, "hubDepth")
       };
       var key = field(keyData,
-        "codeOnly") == true ? ParallelKey.custom(spec, cast field(keyData, "length")) : ParallelKey.metric(
-          cast field(keyData, "size"),
-          cast field(keyData, "length")
-        );
+        "codeOnly") == true ? ParallelKey.custom(spec,
+        cast field(keyData, "length")) : ParallelKey.metric(cast field(keyData, "size"),
+        cast field(keyData, "length"));
       rebuilt.push({name: cast field(entry, "name"), z0: cast field(entry, "z0"), key: key});
     }
     var grooves:Array<ShaftGroove> = [for (row in rows(values.token("grooves"))) {
-      name:cast field(row, "name"), z0:cast field(row, "z0"), width:cast field(row, "width"), diameter:cast field(
-        row,
-        "diameter"
-      )
-    }
-    ];
+      name: cast field(row, "name"), z0: cast field(row, "z0"), width: cast field(row, "width"),
+      diameter: cast field(row,
+        "diameter")
+    }];
     var raw = Json.parse(values.token("shaftDetail"));
     var shouldersRaw:Array<Dynamic> = cast field(raw, "shoulders");
     var shoulders:Array<ShaftShoulderDetail> = shouldersRaw == null ? null : [for (row in shouldersRaw) {
-      z:cast field(row,
-        "z"), fillet:cast field(row, "fillet"), reliefWidth:cast field(row, "reliefWidth"), reliefDiameter:cast field(
-          row,
-          "reliefDiameter"
-        )
-    }
-    ];
+      z: cast field(row,
+        "z"), fillet: cast field(row, "fillet"), reliefWidth: cast field(row, "reliefWidth"),
+      reliefDiameter: cast field(row,
+        "reliefDiameter")
+    }];
     var inputRaw = field(raw, "inputThread"), outputRaw = field(raw, "outputThread");
     var inputThread:ShaftThreadEnd = inputRaw == null ? null : {
-      diameter : cast field(inputRaw, "diameter"),
-      pitch : cast field(inputRaw, "pitch"),
-      length : cast field(inputRaw, "length")
+      diameter: cast field(inputRaw, "diameter"),
+      pitch: cast field(inputRaw, "pitch"),
+      length: cast field(inputRaw, "length")
     };
     var outputThread:ShaftThreadEnd = outputRaw == null ? null : {
-      diameter : cast field(outputRaw, "diameter"),
-      pitch : cast field(outputRaw, "pitch"),
-      length : cast field(outputRaw, "length")
+      diameter: cast field(outputRaw, "diameter"),
+      pitch: cast field(outputRaw, "pitch"),
+      length: cast field(outputRaw, "length")
     };
     var detail:ShaftDetail = {
       inputChamfer: cast field(raw, "inputChamfer"),
@@ -415,8 +411,7 @@ class SteppedShaft extends MachineComponent {
   static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.motion.stepped-shaft",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.stepped-shaft",
       [
         ComponentRecipeSupport.text("sections", '[{"diameter":10,"length":100}]'),
         ComponentRecipeSupport.text("faces", "[]"),
@@ -425,18 +420,15 @@ class SteppedShaft extends MachineComponent {
         ComponentRecipeSupport.text("shaftDetail", "{}")
       ],
       v -> SteppedShaft.fromRecipe(v),
-      true
-    ).numbered(v -> fromRecipe(v).designation).procured(_ -> Make("turning and CNC machining")));
+      true).numbered(v -> fromRecipe(v).designation).procured(_ -> Make("turning and CNC machining")));
   }
 
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     SteppedShaft) ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return recipeValues().setToken(
-    "material",
-    materialSpec()
-  );
+  override public function values():machinekit.component.ComponentValues return recipeValues().setToken("material",
+    materialSpec());
 
   override public function hasGeometry():Bool return true;
 
@@ -445,25 +437,30 @@ class SteppedShaft extends MachineComponent {
    * so its face is `side(<section>:e.<name>)` (`DocumentBuilder.sweptFace`) whatever else the shaft has. Threads are marked on
    * their faces, and keyways are milled into the turned shaft. The envelope is the plain stepped sections.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var turned = halfSection(detail != Envelope).turned(b);
     if (detail == Envelope) return b.label(turned, "Turned shaft");
     var finished:cadkit.parametric.Feature = b.label(turned, "Turned shaft");
     var input = this.detail.inputThread, output = this.detail.outputThread;
-    if (input != null) finished = b.label(b.thread(finished, cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "input-thread"),
+    if (input != null) finished = b.label(b.thread(finished,
+      cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "input-thread"),
       threadSpec(input), AxisMinimum, input.length), "Input thread");
-    if (output != null) finished = b.label(b.thread(finished, cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "output-thread"),
+    if (output != null) finished = b.label(b.thread(finished,
+      cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "output-thread"),
       threadSpec(output), AxisMaximum, output.length), "Output thread");
     if (keyways.length == 0) return finished;
     var tools:Array<cadkit.parametric.Feature> = [for (keyway in keyways) {
       var radius = diameterAt(keyway.z0) / 2, spec = keyway.key.spec;
-      b.boxBetween(-spec.width / 2, spec.width / 2, radius - spec.shaftDepth, radius + spec.shaftDepth, keyway.z0, keyway.z0 + keyway.key.length);
+      b.boxBetween(-spec.width / 2, spec.width / 2, radius - spec.shaftDepth, radius + spec.shaftDepth, keyway.z0,
+        keyway.z0 + keyway.key.length);
     }];
     return b.label(b.cutAll(finished, tools, [for (keyway in keyways) 'keyway ${keyway.name}']), "Keyways");
   }
 
   static function threadSpec(thread:ShaftThreadEnd):cadkit.threads.ThreadSpec
-    return new cadkit.threads.ThreadSpec('M${Dimension.format(thread.diameter)}x${Dimension.format(thread.pitch)}', thread.diameter, thread.pitch);
+    return new cadkit.threads.ThreadSpec('M${Dimension.format(thread.diameter)}x${Dimension.format(thread.pitch)}',
+      thread.diameter, thread.pitch);
 
   /**
    * The shaft's outline in (radius, z) from the input end round to the output end and back along the axis. Sections are
@@ -483,12 +480,27 @@ class SteppedShaft extends MachineComponent {
       var cuts:Array<{z0:Float, z1:Float, r:Float, name:String}> = [];
       var input = this.detail.inputThread, output = this.detail.outputThread;
       if (input != null) cuts.push({z0: 0, z1: input.length, r: input.diameter / 2, name: "input-thread"});
-      if (output != null) cuts.push({z0: totalLength - output.length, z1: totalLength, r: output.diameter / 2, name: "output-thread"});
+      if (output != null) cuts.push({
+        z0: totalLength - output.length,
+        z1: totalLength,
+        r: output.diameter / 2,
+        name: "output-thread"
+      });
       for (k => groove in grooves)
-        cuts.push({z0: groove.z0, z1: groove.z0 + groove.width, r: groove.diameter / 2, name: groove.name == null ? 'groove-${k + 1}' : 'groove-${groove.name}'});
+        cuts.push({
+          z0: groove.z0,
+          z1: groove.z0 + groove.width,
+          r: groove.diameter / 2,
+          name: groove.name == null ? 'groove-${k + 1}' : 'groove-${groove.name}'
+        });
       for (shoulder in shoulders) if (optionalFloat(shoulder.reliefWidth) > 0) {
         var width = optionalFloat(shoulder.reliefWidth), diameter = optionalFloat(shoulder.reliefDiameter);
-        cuts.push({z0: shoulder.z - width / 2, z1: shoulder.z + width / 2, r: diameter / 2, name: 'undercut-${shoulderIndex(shoulder.z) + 1}'});
+        cuts.push({
+          z0: shoulder.z - width / 2,
+          z1: shoulder.z + width / 2,
+          r: diameter / 2,
+          name: 'undercut-${shoulderIndex(shoulder.z) + 1}'
+        });
       }
       for (cut in cuts) {
         var next:Array<{z0:Float, z1:Float, r:Float, name:String, cut:Bool}> = [], placed = false;
@@ -497,10 +509,22 @@ class SteppedShaft extends MachineComponent {
             next.push(piece);
             continue;
           }
-          if (piece.z0 < cut.z0 - 1e-9) next.push({z0: piece.z0, z1: cut.z0, r: piece.r, name: piece.name, cut: piece.cut});
+          if (piece.z0 < cut.z0 - 1e-9) next.push({
+            z0: piece.z0,
+            z1: cut.z0,
+            r: piece.r,
+            name: piece.name,
+            cut: piece.cut
+          });
           if (!placed) next.push({z0: cut.z0, z1: cut.z1, r: cut.r, name: cut.name, cut: true});
           placed = true;
-          if (piece.z1 > cut.z1 + 1e-9) next.push({z0: cut.z1, z1: piece.z1, r: piece.r, name: piece.name, cut: piece.cut});
+          if (piece.z1 > cut.z1 + 1e-9) next.push({
+            z0: cut.z1,
+            z1: piece.z1,
+            r: piece.r,
+            name: piece.name,
+            cut: piece.cut
+          });
         }
         pieces = next;
       }
@@ -509,14 +533,22 @@ class SteppedShaft extends MachineComponent {
       for (i in 0...pieces.length) {
         var piece = pieces[i], before:Int = seen.exists(piece.name) ? seen.get(piece.name) : 0, count = before + 1;
         seen.set(piece.name, count);
-        if (count > 1) pieces[i] = {z0: piece.z0, z1: piece.z1, r: piece.r, name: piece.name + "." + count, cut: piece.cut};
+        if (count > 1) pieces[i] = {
+          z0: piece.z0,
+          z1: piece.z1,
+          r: piece.r,
+          name: piece.name + "." + count,
+          cut: piece.cut
+        };
       }
     }
     var inputChamfer = detailed ? optionalFloat(this.detail.inputChamfer) : 0;
     var outputChamfer = detailed ? optionalFloat(this.detail.outputChamfer) : 0;
     var first = pieces[0], last = pieces[pieces.length - 1];
-    if (inputChamfer >= first.z1 - first.z0 || inputChamfer >= first.r) throw "Shaft input chamfer is longer than its end";
-    if (outputChamfer >= last.z1 - last.z0 || outputChamfer >= last.r) throw "Shaft output chamfer is longer than its end";
+    if (inputChamfer >= first.z1 - first.z0
+      || inputChamfer >= first.r) throw "Shaft input chamfer is longer than its end";
+    if (outputChamfer >= last.z1 - last.z0
+      || outputChamfer >= last.r) throw "Shaft output chamfer is longer than its end";
     var outline = new cadkit.parametric.recording.Outline(0, 0).to("input-end", first.r - inputChamfer, 0);
     if (inputChamfer > 0) outline.to("input-chamfer", first.r, inputChamfer);
     for (i in 0...pieces.length) {
@@ -524,9 +556,11 @@ class SteppedShaft extends MachineComponent {
       outline.to(piece.name, piece.r, i == pieces.length - 1 ? totalLength - outputChamfer : piece.z1);
       if (i == pieces.length - 1) break;
       var after = pieces[i + 1];
-      var step = after.cut ? after.name + ".start" : piece.cut ? piece.name + ".end" : 'shoulder-${shoulderIndex(piece.z1) + 1}';
+      var step = after.cut ? after.name + ".start" : piece.cut
+        ? piece.name + ".end" : 'shoulder-${shoulderIndex(piece.z1) + 1}';
       var fillet = 0.0;
-      if (!piece.cut && !after.cut) for (shoulder in shoulders) if (Math.abs(shoulder.z - piece.z1) < 1e-6) fillet = optionalFloat(shoulder.fillet);
+      if (!piece.cut && !after.cut) for (shoulder in shoulders) if (Math.abs(shoulder.z - piece.z1) < 1e-6) fillet =
+        optionalFloat(shoulder.fillet);
       var round = 'fillet-${shoulderIndex(piece.z1) + 1}';
       if (fillet > 0 && piece.r < after.r) outline.round(round, fillet);
       outline.to(step, after.r, piece.z1);

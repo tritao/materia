@@ -17,12 +17,11 @@ class ArmDesignReview {
   static function pose(p:Pose3):Dynamic return {x: p.x, y: p.y, z: p.z, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw};
   static function wanted(p:Dynamic):Pose3 return new Pose3(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw);
   static function proof(clearance:robotkit.collision.CollisionClearance, path:Array<Array<Float>>):Dynamic {
-    var zeros = [for (q in path)[for (_ in q) 0.0]], curve = new motionkit.planner.JointPathSamples(
-      [for (i in 0...path.length) i * 1.0],
-      path,
-      zeros,
-      zeros
-    );
+    var zeros = [for (q in path)[for (_ in q) 0.0]],
+      curve = new motionkit.planner.JointPathSamples([for (i in 0...path.length) i * 1.0],
+        path,
+        zeros,
+        zeros);
     var review:motionkit.robot.JointCurveClearance = null;
     try {
       review = new motionkit.robot.JointCurveClearance(clearance, curve, 1e-6, false);
@@ -46,18 +45,15 @@ class ArmDesignReview {
     var moduleHash = haxe.crypto.Sha256.make(sys.io.File.getBytes(Sys.programPath())), moduleHex = new StringBuf();
     for (i in 0...moduleHash.length) moduleHex.add(StringTools.hex(moduleHash.get(i), 2).toLowerCase());
     var dependencies = [for (name in ["ComparisonProject.hx", "ReferenceRobot.hx", "ReferenceKinematics.hx"]) {
-      name:name,
-        sha256:haxe.crypto.Sha256.encode(sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY + "/../" + name))
-    }
-    ];
+      name: name,
+      sha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY + "/../" + name))
+    }];
     for (row in rows) {
       var id = Std.string(row.id), raw = ComparisonProject.source(id), sourceHash = ComparisonReview.fingerprint(raw);
       if (sourceHash != Std.string(row.sourceFingerprint)) throw "Changed standalone source: " + id;
       var scene = ComparisonProject.withTool(raw), definition:AssemblyDefinition = scene.assemblyDefinition;
-      var converted = AssemblySimulationBridge.toRobotModel(
-        definition,
-        AssemblyPhysicalPartView.fromSceneArtifact(scene)
-      );
+      var converted = AssemblySimulationBridge.toRobotModel(definition,
+        AssemblyPhysicalPartView.fromSceneArtifact(scene));
       var frames = [for (f in converted.model.frames) if (StringTools.endsWith(f.name, " robot flange")) f];
       if (frames.length != 1) throw "Standalone arm needs one flange";
       var limits:Array<Array<Float>> = row.limits;
@@ -67,12 +63,10 @@ class ArmDesignReview {
         moving[i].limits.lower = limits[i][0];
         moving[i].limits.upper = limits[i][1];
       }
-      var arm = new Manipulator(
-        converted.model,
+      var arm = new Manipulator(converted.model,
         converted.model.links[0].id,
         frames[0].id,
-        new Transform3(new Vec3(0, 0, 0.15), Quat.identity())
-      );
+        new Transform3(new Vec3(0, 0, 0.15), Quat.identity()));
       var solver = new ReferenceKinematics(arm), tolerance = new IkTolerance(1e-6, 1e-6, 400, 0.005);
       function bounded(q:Array<Float>):Bool {
         if (q == null || q.length != 6) return false;
@@ -84,7 +78,9 @@ class ArmDesignReview {
       var builder = new CollisionSceneBuilder(arm, probes[0], id, cast input.collisionMarginMetres);
       var clearance = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
       var observations:Array<Dynamic> = [],
-        queries:Array<Dynamic> = [], paths:Array<Dynamic> = [], wraps:Array<Dynamic> = [];
+        queries:Array<Dynamic> = [],
+        paths:Array<Dynamic> = [],
+        wraps:Array<Dynamic> = [];
       var initial:Array<Float> = null;
       for (index in 0...probes.length) {
         var q = probes[index];
@@ -95,10 +91,8 @@ class ArmDesignReview {
           var seed = [for (i in 0...6) Math.max(limits[i][0], Math.min(limits[i][1], q[i] + 0.02 * Math.sin(i + 1)))];
           var solved = solver.solvePose(p, seed, tolerance);
           if (solved == null || !bounded(solved) || PoseMath.distance(solver.forward(solved),
-            p) > 1e-6 || PoseMath.angle(
-              solver.forward(solved),
-              p
-            ) > 1e-6) throw "Standalone reachable FK/IK regression: " + id + " probe " + index;
+            p) > 1e-6 || PoseMath.angle(solver.forward(solved),
+            p) > 1e-6) throw "Standalone reachable FK/IK regression: " + id + " probe " + index;
           ik = {
             positionError: PoseMath.distance(solver.forward(solved), p),
             angleError: PoseMath.angle(solver.forward(solved), p)
@@ -115,10 +109,8 @@ class ArmDesignReview {
       }
       function candidates(target:Pose3, seed:Null<Array<Float>>):Array<Array<Float>> {
         var options:Array<Array<Float>> = solver.exact == null ? solver.sampleCandidates(target,
-          8, tolerance) : [for (b in solver.exact.branches(
-            target,
-            seed == null ? [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] : seed
-          )) b.q];
+          8, tolerance) : [for (b in solver.exact.branches(target,
+          seed == null ? [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] : seed)) b.q];
         if (options.length == 0) {
           var q = solver.solvePose(target, seed == null ? [0.2, -0.8, 1.0, 0.1, -0.6, 0.2] : seed, tolerance);
           if (q != null) options.push(q);
@@ -143,24 +135,27 @@ class ArmDesignReview {
           clear: selected != null,
           witness: witness,
           reason: selected
-          != null ? "clear_solution_found" : options.length == 0 ? "no_solution_found" : "no_clear_candidate_found"
+            != null ? "clear_solution_found" : options.length == 0 ? "no_solution_found" : "no_clear_candidate_found"
         });
       }
       for (task in tasks) {
         var samples:Array<Dynamic> = task.poses,
-          path:Array<Array<Float>> = [], failure:Dynamic = null, maximumJump = 0.0;
+          path:Array<Array<Float>> = [],
+          failure:Dynamic = null,
+          maximumJump = 0.0;
         for (index in 0...samples.length) {
           var goal = wanted(samples[index]),
-            seed = path.length == 0 ? null : path[path.length - 1], options = candidates(
-              goal,
-              seed
-            ), chosen : Array<Float> = null;
-          if (seed != null) options.sort((a, b) -> {var da = 0.0, db = 0.0;
-          for (i in 0...6) {
-            da += (a[i] - seed[i]) * (a[i] - seed[i]);
-            db += (b[i] - seed[i]) * (b[i] - seed[i]);
-          }
-          return da < db ? -1 : da > db ? 1 : 0;
+            seed = path.length == 0 ? null : path[path.length - 1],
+            options = candidates(goal,
+              seed),
+            chosen:Array<Float> = null;
+          if (seed != null) options.sort((a, b) -> {
+            var da = 0.0, db = 0.0;
+            for (i in 0...6) {
+              da += (a[i] - seed[i]) * (a[i] - seed[i]);
+              db += (b[i] - seed[i]) * (b[i] - seed[i]);
+            }
+            return da < db ? -1 : da > db ? 1 : 0;
           });
           for (q in options) if (bounded(q) && clearance.violation(q) == null) {
             chosen = q;
@@ -175,7 +170,7 @@ class ArmDesignReview {
           if (seed != null) for (i in 0...6) maximumJump = Math.max(maximumJump, Math.abs(chosen[i] - seed[i]));
           path.push(chosen);
         }
-        var continuous:Dynamic = failure == null ? proof(clearance, path) : {clear : false, error : null};
+        var continuous:Dynamic = failure == null ? proof(clearance, path) : {clear: false, error: null};
         paths.push({
           id: task.id,
           path: path,
@@ -216,15 +211,14 @@ class ArmDesignReview {
         dependencies: dependencies,
         inputSha256: haxe.crypto.Sha256.encode(inputText),
         producerSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY
-        + "/../ArmDesignReview.hx")),
+          + "/../ArmDesignReview.hx")),
         observations: observations,
         targets: queries,
         paths: paths,
         periodicity: wraps,
         numericFallbacks: solver.numericFallbacks,
         ikBackend: solver.exact == null ? "numeric_fallback" : "analytic_with_numeric_fallback",
-        scope
-        : "Standalone arm with common 40x40x150 mm tool box, configured margin, standard articulation exclusions. No fixtures, gripper, cell or hardware qualification."
+        scope: "Standalone arm with common 40x40x150 mm tool box, configured margin, standard articulation exclusions. No fixtures, gripper, cell or hardware qualification."
       };
       sys.io.File.saveContent(ROOT + "/" + id + "-native.json", haxe.Json.stringify(result, null, "  "));
       Sys.println(id + ": " + observations.length + " standalone probes; " + [for (q in queries) if (q.clear

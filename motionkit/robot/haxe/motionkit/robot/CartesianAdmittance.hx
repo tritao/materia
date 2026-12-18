@@ -24,14 +24,12 @@ class CartesianAdmittance {
    * `damping` is N*s/m and N*m*s/rad respectively. Every value is
    * commissioned input; no force-control gains or motion limits are guessed.
    */
-  public function new(
-    target:Wrench3,
-    virtualMass:Array<Float>,
-    damping:Array<Float>,
-    maxLinearSpeed:Float,
-    maxAngularSpeed:Float,
-    maxStepSeconds:Float
-  ) {
+  public function new(target:Wrench3,
+      virtualMass:Array<Float>,
+      damping:Array<Float>,
+      maxLinearSpeed:Float,
+      maxAngularSpeed:Float,
+      maxStepSeconds:Float) {
     if (target == null || virtualMass == null || virtualMass.length != 6
       || damping == null || damping.length != 6 || !Math.isFinite(maxLinearSpeed) || !(maxLinearSpeed > 0)
       || !Math.isFinite(maxAngularSpeed) || !(maxAngularSpeed > 0) || !Math.isFinite(maxStepSeconds) || !(maxStepSeconds

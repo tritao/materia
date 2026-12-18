@@ -30,12 +30,10 @@ class BendSequenceChecks {
     checkTimeBounds();
     var press = new PressBrake(true, null, null, 30), geometry = PressGeometry.of(press), prisms = new CoalPrismQuery();
     var tooling = press.toolLayout.stations()[0].processTooling();
-    var stock = new SheetMaterial(
-      "sequence-steel",
+    var stock = new SheetMaterial("sequence-steel",
       1.5,
       BendRule.Process(new ProcessBendRule(tooling)),
-      {uts: 400, yield: 250, youngs: 205000}
-    );
+      {uts: 400, yield: 250, youngs: 205000});
     var grips = new GeometricGripCheck(geometry, new GripperBox(10, 10, 15), prisms);
     var timing = new BendTimeModel(press.phaseSpeeds, 1, 3, 1, 4, 2, 200, 100, 0.3);
     var planner = new BendSequencer(geometry, new AirBending(), timing, grips, prisms);
@@ -52,40 +50,31 @@ class BendSequenceChecks {
       if (part >= 2) {
         var raised = ToolingCatalogue.raisedV12();
         var punch = part == 3 ? ToolingCatalogue.gooseneck() : ToolingCatalogue.straight();
-        var punchRow = part == 4 ? new ToolRow(
-          [
-            new ToolSegment(Punch(punch), 20),
-            new ToolSegment(Punch(punch), 50),
-            new ToolSegment(Punch(punch), 40),
-            new ToolSegment(Punch(punch), 50),
-            new ToolSegment(Punch(punch), 20)
+        var punchRow = part == 4 ? new ToolRow([
+          new ToolSegment(Punch(punch), 20),
+          new ToolSegment(Punch(punch), 50),
+          new ToolSegment(Punch(punch), 40),
+          new ToolSegment(Punch(punch), 50),
+          new ToolSegment(Punch(punch), 20)
+        ],
+          [20, 0, 0, 20]) : new ToolRow([
+            new ToolSegment(Punch(punch), 100),
+            new ToolSegment(Punch(punch), 50)
           ],
-          [20, 0, 0, 20]
-        ) : new ToolRow(
-          [new ToolSegment(Punch(punch), 100), new ToolSegment(Punch(punch), 50)],
-          [0]
-        );
-        var dieRow = part == 4 ? new ToolRow(
-          [
-            new ToolSegment(SingleV(raised), 20),
-            new ToolSegment(SingleV(raised), 100),
-            new ToolSegment(SingleV(raised), 40),
-            new ToolSegment(SingleV(raised), 20)
-          ],
-          [20, 0, 20]
-        ) : new ToolRow(
-          [new ToolSegment(SingleV(raised), 200)],
-          []
-        );
-        var layout = new ToolLayout(
-          1600,
-          [new ToolStation(
-            part == 3 ? "gooseneck-V12" : part == 4 ? "gapped-V12" : "raised-V12",
-            punchRow,
-            dieRow,
-            part == 4 ? 690 : 700
-          )]
-        );
+          [0]);
+        var dieRow = part == 4 ? new ToolRow([
+          new ToolSegment(SingleV(raised), 20),
+          new ToolSegment(SingleV(raised), 100),
+          new ToolSegment(SingleV(raised), 40),
+          new ToolSegment(SingleV(raised), 20)
+        ],
+          [20, 0, 20]) : new ToolRow([new ToolSegment(SingleV(raised), 200)],
+          []);
+        var layout = new ToolLayout(1600,
+          [new ToolStation(part == 3 ? "gooseneck-V12" : part == 4 ? "gapped-V12" : "raised-V12",
+          punchRow,
+          dieRow,
+          part == 4 ? 690 : 700)]);
         var elevated = new PressBrake(true, layout, null, 30), derived = PressGeometry.of(elevated);
         activePress = elevated;
         grips = new GeometricGripCheck(derived, new GripperBox(10, 10, 15), prisms);
@@ -136,11 +125,9 @@ class BendSequenceChecks {
     }
     near(program.expectedTime, seconds, "Program time sums its checked actions");
     var state = program.finalState();
-    for (bend in sheet.bends()) near(
-      state.angle(bend.id),
+    for (bend in sheet.bends()) near(state.angle(bend.id),
       bend.angle,
-      "Final program reaches the authored released angle"
-    );
+      "Final program reaches the authored released angle");
     var evaluated = sheet.evaluate(state);
     var removed = steps.pop();
     if (program.steps().length != sheet.bends().length) throw "Returned steps must not mutate the program";
@@ -154,8 +141,8 @@ class BendSequenceChecks {
     var held = new BendProgramStep(preparation, previous.grip);
     var other = new SheetGrip(previous.grip.wall, previous.grip.center, !previous.grip.faceA);
     var changed = new BendProgramStep(preparation, other);
-    if (held.regrip || !changed.regrip || held.flip || changed
-      .flip) throw "Holding the same grip or changing its stock face must retain the correct preparation markers";
+    if (held.regrip || !changed.regrip || held.flip || changed.flip)
+      throw "Holding the same grip or changing its stock face must retain the correct preparation markers";
     near(changed.time.total - held.time.total, 4, "Changing the grip adds only the authored regrip time");
     near(changed.time.handling, held.time.handling, "Grip choice retains handling time");
     near(changed.time.station, held.time.station, "Grip choice retains station time");
@@ -185,13 +172,11 @@ class BendSequenceChecks {
     for (station in press.toolLayout.stations()) if (station.id == id) return station;
     throw "Program station must belong to its authored machine";
   }
-  static function checkLimitsAndRepeat(
-    sheet:Sheet,
-    planner:BendSequencer,
-    grips:GeometricGripCheck,
-    program:BendProgram,
-    single:Bool
-  ):Void {
+  static function checkLimitsAndRepeat(sheet:Sheet,
+      planner:BendSequencer,
+      grips:GeometricGripCheck,
+      program:BendProgram,
+      single:Bool):Void {
     switch planner.plan(sheet, grips.candidates(sheet), 20, null, 10000, 1) {
       case SearchLimit(_, reason):
         if (reason.code != "press.sequence-setup-budget") throw "Setup budget must retain its own diagnosis";
@@ -226,10 +211,8 @@ class BendSequenceChecks {
         || left.setup.orientation.reverse != right.setup.orientation.reverse
         || left.setup.orientation.bedCenter != right.setup.orientation.bedCenter || left.setup.gaugeEdge.wall
         != right.setup.gaugeEdge.wall || left.setup.gaugeEdge.edge.loop != right.setup.gaugeEdge.edge.loop
-        || left.setup.gaugeEdge.edge.segment != right.setup.gaugeEdge.edge.segment || !BendTimeModel.sameGrip(
-          left.grip,
-          right.grip
-        ) || left.flip != right.flip || left.regrip != right.regrip
+        || left.setup.gaugeEdge.edge.segment != right.setup.gaugeEdge.edge.segment || !BendTimeModel.sameGrip(left.grip,
+        right.grip) || left.flip != right.flip || left.regrip != right.regrip
         || left.gauge.registeredX != right.gauge.registeredX || left.gauge.r != right.gauge.r
         || left.gauge.strokeX != right.gauge.strokeX) throw "Repeat search must retain the same typed actions";
     }

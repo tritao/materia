@@ -14,14 +14,12 @@ enum EndEffectorControl {
   /** An arc torch's trigger: the channel that lights its arc and the control inlet it drives. */
   Arc(channel:String, member:String, controlPort:String);
   /** Start, reverse, program selection and vacuum are worked by the screwdriving process. */
-  Driver(
-    channel:String,
+  Driver(channel:String,
     directionChannel:String,
     programChannel:String,
     vacuumChannel:String,
     member:String,
-    controlPort:String
-  );
+    controlPort:String);
 }
 
 /** Where a suction cup meets what it holds: its member and its contact connector. */
@@ -105,14 +103,12 @@ class EndEffectorControls {
   public final arcs:Array<ArcTorchControl>;
   public final drivers:Array<ScrewdriverControl>;
 
-  function new(
-    controls:Array<EndEffectorControl>,
-    vacuumSensor:Null<String>,
-    suctions:Array<SuctionContact>,
-    grippers:Array<GripperContact>,
-    arcs:Array<ArcTorchControl>,
-    drivers:Array<ScrewdriverControl>
-  ) {
+  function new(controls:Array<EndEffectorControl>,
+      vacuumSensor:Null<String>,
+      suctions:Array<SuctionContact>,
+      grippers:Array<GripperContact>,
+      arcs:Array<ArcTorchControl>,
+      drivers:Array<ScrewdriverControl>) {
     this.controls = controls;
     this.vacuumSensor = vacuumSensor;
     this.suctions = suctions;
@@ -226,14 +222,12 @@ class EndEffectorControls {
           == driver.bit) candidate.id];
         if (bitMembers.length != 1) throw 'Screwdriver "${member.id}" lost its unique CAD bit occurrence';
         var scope = name.substr(0, name.lastIndexOf("/") + 1);
-        controls.push(Driver(
-          '$name.drive',
+        controls.push(Driver('$name.drive',
           '$name.direction',
           '$name.program',
           '$name.vacuum',
           member.id,
-          driver.controlPort
-        ));
+          driver.controlPort));
         drivers.push({
           member: member.id,
           channel: '$name.drive',
@@ -277,7 +271,7 @@ class EndEffectorControls {
   }
 
   static function requireInlet(configuration:EndEffector,
-    instanceId:String, portName:String, allowed:Array<PortKind>):Void {
+      instanceId:String, portName:String, allowed:Array<PortKind>):Void {
     for (member in configuration.components()) if (member.id == instanceId) {
       var port = member.component.port(portName);
       if (port.role != PortRole.Consumer) throw 'Control port "$instanceId/$portName" must be a consumer';

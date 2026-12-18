@@ -15,19 +15,17 @@ import processkit.screwdriving.ScrewdriverFrames;
 class DriveScrew implements robotkit.skill.ResumableSkill {
   public final runner:ScrewdrivingRunner;
   final localization:Localization;
-  final plan:Void -> ScrewPlan;
+  final plan:Void->ScrewPlan;
   final lifecycle = new SkillLifecycle();
   final frames:ScrewdriverFrames;
   final prepare:Null<robotkit.skill.Skill>;
   var prepared = false;
 
-  public function new(
-    runner:ScrewdrivingRunner,
-    localization:Localization,
-    plan:Void -> ScrewPlan,
-    sensor:String,
-    ?prepare:robotkit.skill.Skill
-  ) {
+  public function new(runner:ScrewdrivingRunner,
+      localization:Localization,
+      plan:Void->ScrewPlan,
+      sensor:String,
+      ?prepare:robotkit.skill.Skill) {
     if (runner == null || localization == null || plan == null || sensor == null
       || sensor.length == 0) throw "DriveScrew needs a runner, localization, fastening plan and screwdriver sensor";
     this.runner = runner;
@@ -41,8 +39,7 @@ class DriveScrew implements robotkit.skill.ResumableSkill {
       true;
     case _:
       false;
-  }
-  ) && prepared && runner.canResume();
+  }) && prepared && runner.canResume();
   public function start():Void {
     if (canResume()) {
       lifecycle.begin();
@@ -107,12 +104,10 @@ class DriveScrew implements robotkit.skill.ResumableSkill {
   function fail(message:String):Void {
     try {
       if (!prepared && prepare != null) prepare.cancel();
-    } catch (_:Dynamic) {
-    }
+    } catch (_:Dynamic) {}
     try {
       if (runner.running()) runner.abort();
-    } catch (_:Dynamic) {
-    }
+    } catch (_:Dynamic) {}
     lifecycle.fail(message);
   }
 }

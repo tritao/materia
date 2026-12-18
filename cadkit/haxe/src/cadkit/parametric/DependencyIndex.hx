@@ -19,22 +19,17 @@ class DependencyIndex {
     }
 
     for (element in document.allElements()) {
-      if (element.output != null) add(
-        DependencyNode.FeatureNode(element.output.id.toInt()),
-        DependencyNode.ElementNode(element.id.value)
-      );
+      if (element.output != null) add(DependencyNode.FeatureNode(element.output.id.toInt()),
+        DependencyNode.ElementNode(element.id.value));
 
-      if (element.placementParent != null) add(
-        DependencyNode.ElementNode(element.placementParent.elementId.value),
-        DependencyNode.ElementNode(element.id.value)
-      );
+      if (element.placementParent != null) add(DependencyNode.ElementNode(element.placementParent.elementId.value),
+        DependencyNode.ElementNode(element.id.value));
 
       if (Std.isOfType(element, LevelElement)) {
         var level:LevelElement = cast element;
-        if (level.relativeTo != null && level.relativeTo.documentId.value == document.id.value) add(
-          DependencyNode.ElementNode(level.relativeTo.elementId.value),
-          DependencyNode.ElementNode(level.id.value)
-        );
+        if (level.relativeTo != null && level.relativeTo.documentId.value == document.id.value)
+          add(DependencyNode.ElementNode(level.relativeTo.elementId.value),
+            DependencyNode.ElementNode(level.id.value));
       }
 
       if (Std.isOfType(element, InstanceElement)) {
@@ -44,10 +39,8 @@ class DependencyIndex {
     }
 
     for (named in document.namedParameters()) {
-      for (dependency in named.dependencies()) add(
-        DependencyNode.ParameterNode(dependency),
-        DependencyNode.ParameterNode(named.name)
-      );
+      for (dependency in named.dependencies()) add(DependencyNode.ParameterNode(dependency),
+        DependencyNode.ParameterNode(named.name));
       for (binding in named.bindings()) {
         var owner = DependencyNode.FeatureNode(binding.ownerFeature().id.toInt());
         var parameter = DependencyNode.ParameterNode(named.name);

@@ -45,14 +45,12 @@ class CartesianCandidateSampler {
       limits.set_periodic(i, i >= 3 ? 1 : 0);
     }
   }
-  public function sample(
-    target:Pose3,
-    seed:Array<Float>,
-    freedom:OrientationPolicy,
-    rollCount:Int = 12,
-    tiltRings:Int = 3,
-    azimuthCount:Int = 8
-  ):Array<LatticeCandidate> {
+  public function sample(target:Pose3,
+      seed:Array<Float>,
+      freedom:OrientationPolicy,
+      rollCount:Int = 12,
+      tiltRings:Int = 3,
+      azimuthCount:Int = 8):Array<LatticeCandidate> {
     if (target == null || seed == null
       || seed.length != group.group.count()) throw "Cartesian candidate sampling requires a target and complete seed";
     var orientation = OrientationLattice.describe(freedom, rollCount, tiltRings, azimuthCount);
@@ -62,49 +60,42 @@ class CartesianCandidateSampler {
     var p = [centre.x, centre.y, centre.z], r = [centre.qx, centre.qy, centre.qz, centre.qw];
     for (i in 0...3) pose.set_position(i, p[i]);
     for (i in 0...4) pose.set_quaternion(i, r[i]);
-    var result = MotionKitNative.mk_create_cartesian_candidate_batch(
-      analytic.nativeModel(),
+    var result = MotionKitNative.mk_create_cartesian_candidate_batch(analytic.nativeModel(),
       model,
       external,
       orientation,
       limits,
       pose,
-      seed
-    );
+      seed);
     if (result.status
       != TrajectoryCoreConstants.MK_OK) throw 'Native Cartesian candidate generation failed: ${result.status}';
     return NativeCandidateBatch.decode(result.out_batch, result.out_count, seed.length, 0);
   }
-  public static function compactLengths(count:Int, joints:Int, externals:Int): {joints: Int, coordinates: Int} {
+  public static function compactLengths(count:Int, joints:Int, externals:Int):{joints:Int, coordinates:Int} {
     if (count < 0
-      || joints < 1 || joints > 64 || externals < 0 || externals > joints || count > Std.int(268435456 / Math.max(
-        joints * 8,
-        (externals + 5) * 4
-      ))) throw "Native candidate layer exceeds compact FFI array dimensions; streaming sampling is required";
+      || joints < 1 || joints > 64 || externals < 0 || externals > joints
+      || count > Std.int(268435456 / Math.max(joints * 8,
+      (externals + 5) * 4)))
+      throw "Native candidate layer exceeds compact FFI array dimensions; streaming sampling is required";
     return {joints: count * joints, coordinates: count * (externals + 5)};
   }
-  public static function decodeCompact(
-    joints:Array<Float>,
-    wraps:Array<Int>,
-    coordinates:Array<Int>,
-    count:Int,
-    jointCount:Int,
-    externalCount:Int
-  ):Array<LatticeCandidate> {
+  public static function decodeCompact(joints:Array<Float>,
+      wraps:Array<Int>,
+      coordinates:Array<Int>,
+      count:Int,
+      jointCount:Int,
+      externalCount:Int):Array<LatticeCandidate> {
     return [for (i in 0...count) {
       var jointOffset = i * jointCount, cellOffset = i * (externalCount + 5);
-      new LatticeCandidate(
-        [for (j in 0...jointCount) joints[jointOffset + j]],
+      new LatticeCandidate([for (j in 0...jointCount) joints[jointOffset + j]],
         [for (j in 0...jointCount) wraps[jointOffset + j]],
         [for (j in 0...externalCount) coordinates[cellOffset + j]],
         coordinates[cellOffset + externalCount],
         coordinates[cellOffset + externalCount + 1],
         coordinates[cellOffset + externalCount + 2],
         coordinates[cellOffset + externalCount + 3],
-        coordinates[cellOffset + externalCount + 4]
-      );
-    }
-    ];
+        coordinates[cellOffset + externalCount + 4]);
+    }];
   }
 }
 class LatticeCandidate {
@@ -121,11 +112,9 @@ class LatticeCandidate {
   var armIndices:Null<Array<Int>>;
   public var configuration(get, set):Null<SixAxisConfiguration>;
   function get_configuration():Null<SixAxisConfiguration> {
-    if (labelledConfiguration == null && armIndices != null) labelledConfiguration = SixAxisConfiguration.of(
-      "EAIK",
+    if (labelledConfiguration == null && armIndices != null) labelledConfiguration = SixAxisConfiguration.of("EAIK",
       branch,
-      [for (index in armIndices) q[index]]
-    );
+      [for (index in armIndices) q[index]]);
     return labelledConfiguration;
   }
   function set_configuration(value:Null<SixAxisConfiguration>):Null<SixAxisConfiguration> {
@@ -136,18 +125,16 @@ class LatticeCandidate {
   /** Preserve native branch/joint evidence; materialize display labels and
    * turn arrays only when a pin, selected route or caller requests them. */
   public function labelArm(indices:Array<Int>):Void armIndices = indices;
-  public function new(
-    q:Array<Float>,
-    wraps:Array<Int>,
-    external:Array<Int>,
-    roll:Int,
-    tilt:Int,
-    azimuth:Int,
-    branch:Int,
-    singular:Int,
-    singularityKnown:Bool = true,
-    ?configuration:SixAxisConfiguration
-  ) {
+  public function new(q:Array<Float>,
+      wraps:Array<Int>,
+      external:Array<Int>,
+      roll:Int,
+      tilt:Int,
+      azimuth:Int,
+      branch:Int,
+      singular:Int,
+      singularityKnown:Bool = true,
+      ?configuration:SixAxisConfiguration) {
     this.q = q;
     this.wraps = wraps;
     this.external = external;

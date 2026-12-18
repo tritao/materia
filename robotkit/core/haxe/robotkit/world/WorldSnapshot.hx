@@ -17,13 +17,11 @@ class WorldSnapshot {
   /** Compatibility alias for callers that used the old single timestamp. */
   public var timestampNs(get, never):Int64;
 
-  public function new(
-    sequence:Int,
-    topologyRevision:Int,
-    sourceTimestampNs:Int64,
-    source:Map<RobotId, RobotSnapshot>,
-    ?receivedTimestampNs:Int64
-  ) {
+  public function new(sequence:Int,
+      topologyRevision:Int,
+      sourceTimestampNs:Int64,
+      source:Map<RobotId, RobotSnapshot>,
+      ?receivedTimestampNs:Int64) {
     this.sequence = sequence;
     this.topologyRevision = topologyRevision;
     this.sourceTimestampNs = sourceTimestampNs;
@@ -31,36 +29,32 @@ class WorldSnapshot {
     robotMap = new Map<RobotId, RobotSnapshot>();
     for (id in source.keys()) {
       var value = source.get(id);
-      if (value != null) robotMap.set(
-        id,
-        new RobotSnapshot(
-          value.id,
-          value.sourceSequence,
-          value.sourceTimestampNs,
-          value.positions.toArray(),
-          value.velocities.toArray(),
-          value.efforts.toArray(),
-          value.mode,
-          value.faultCode,
-          value.receivedTimestampNs,
-          value.sensors.toArray(),
-          value.sourceClockId,
-          value.receivedClockId,
-          value.safety,
-          value.trajectoryQueueDepth,
-          value.trajectoryActive,
-          value.trajectoryTimeNs,
-          value.trajectoryDurationNs,
-          value.trajectoryTag,
-          value.trajectoryTagTimeNs,
-          value.sessionState,
-          value.activePlanId,
-          value.committedUntilNs,
-          value.queueEndTimeNs,
-          value.setpointPositions.toArray(),
-          value.streamSequences
-        )
-      );
+      if (value != null) robotMap.set(id,
+        new RobotSnapshot(value.id,
+        value.sourceSequence,
+        value.sourceTimestampNs,
+        value.positions.toArray(),
+        value.velocities.toArray(),
+        value.efforts.toArray(),
+        value.mode,
+        value.faultCode,
+        value.receivedTimestampNs,
+        value.sensors.toArray(),
+        value.sourceClockId,
+        value.receivedClockId,
+        value.safety,
+        value.trajectoryQueueDepth,
+        value.trajectoryActive,
+        value.trajectoryTimeNs,
+        value.trajectoryDurationNs,
+        value.trajectoryTag,
+        value.trajectoryTagTimeNs,
+        value.sessionState,
+        value.activePlanId,
+        value.committedUntilNs,
+        value.queueEndTimeNs,
+        value.setpointPositions.toArray(),
+        value.streamSequences));
     }
   }
 

@@ -11,31 +11,26 @@ class AggregateSourceChecks {
     assertions++;
     if (!ok) throw message;
   }
-  static function near(a:Float, b:Float, message:String):Void check(
-    Math.abs(a - b) < 1e-7,
-    message + ": " + a + " versus " + b
-  );
-  static function vector(actual: {x: Float, y: Float, z: Float}, expected:Array<Float>, message:String):Void {
+  static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 1e-7,
+    message + ": " + a + " versus " + b);
+  static function vector(actual:{x:Float, y:Float, z:Float}, expected:Array<Float>, message:String):Void {
     near(actual.x, expected[0], message + " X");
     near(actual.y, expected[1], message + " Y");
     near(actual.z, expected[2], message + " Z");
   }
   static function main():Void {
-    var reference:Dynamic = haxe.Json.parse(sys
-      .io.File.getContent("machinekit/tests/tooling/fixtures/foundation-design/aggregate-interface-reference.json"));
+    var reference:Dynamic = haxe.Json.parse(sys.io.File
+      .getContent("machinekit/tests/tooling/fixtures/foundation-design/aggregate-interface-reference.json"));
     check(reference.version == 1, "Functional reference version");
     var frame = MillProject.smallFrame(), poses = frame.solvedPoses();
     vector(F.transformPoint(poses.get("base/casting"), 0, 0, 0), [0, frame.layout.baseCentreY, 0], "Base source frame");
-    vector(
-      F.transformPoint(poses.get("column/casting"), 0, 0, 0),
+    vector(F.transformPoint(poses.get("column/casting"), 0, 0, 0),
       [0, frame.layout.columnCentreY, frame.layout.columnMountPlane],
-      "Column source frame"
-    );
-    for (id in ["base/casting", "column/casting"]) for (axis in [[1.0, 0, 0], [0.0, 1, 0], [0.0, 0, 1]]) vector(
-      F.transformVector(poses.get(id), axis[0], axis[1], axis[2]),
+      "Column source frame");
+    for (id in ["base/casting", "column/casting"]) for (axis in [[1.0, 0, 0], [0.0, 1, 0], [0.0, 0, 1]])
+      vector(F.transformVector(poses.get(id), axis[0], axis[1], axis[2]),
       axis,
-      id + " orientation"
-    );
+      id + " orientation");
     var castings:Array<Dynamic> = reference.castings;
     for (casting in castings) {
       var foundation = casting.id == "base" ? frame.base : frame.column;
@@ -57,10 +52,8 @@ class AggregateSourceChecks {
           vector(F.transformVector(world, 0, 0, 1), axis, row.id + "/" + hole.id + " axis");
           near(hole.depth, expectedHole.depth, row.id + "/" + hole.id + " depth");
           near(hole.diameter, expectedHole.diameter, row.id + "/" + hole.id + " diameter");
-          check(
-            ToolingCodec.canonical(hole.thread) == ToolingCodec.canonical(expectedHole.thread),
-            row.id + "/" + hole.id + " thread unchanged"
-          );
+          check(ToolingCodec.canonical(hole.thread) == ToolingCodec.canonical(expectedHole.thread),
+            row.id + "/" + hole.id + " thread unchanged");
         }
         var expectedInterfaces:Array<Dynamic> = expected.interfaces;
         check(spec.interfaces.length == expectedInterfaces.length, "Precision interface set retained: " + row.id);
@@ -80,11 +73,9 @@ class AggregateSourceChecks {
           var expectedTangent:Array<Float> = expectedInterface.tangent;
           vector(F.transformPoint(world, 0, 0, 0), expectedOrigin, row.id + "/" + iface.id + " datum origin");
           vector(F.transformVector(world, 1, 0, 0), expectedTangent, row.id + "/" + iface.id + " datum tangent");
-          near(
-            normal.x * world.x + normal.y * world.y + normal.z * world.z,
+          near(normal.x * world.x + normal.y * world.y + normal.z * world.z,
             expectedInterface.planeOffsetMm,
-            row.id + "/" + iface.id + " plane"
-          );
+            row.id + "/" + iface.id + " plane");
           near(iface.allowanceMm, expectedInterface.allowanceMm, row.id + "/" + iface.id + " finishing stock");
           near(iface.positionToleranceMm,
             expectedInterface.positionToleranceMm, row.id + "/" + iface.id + " tolerance");

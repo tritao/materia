@@ -19,27 +19,23 @@ class Charge implements Skill {
   final lifecycle:SkillLifecycle = new SkillLifecycle();
   var stage:ChargeStage = Docking;
 
-  public function new(
-    navigator:Navigator,
-    target:DockingTarget,
-    power:Power,
-    targetChargeFraction:Float,
-    observePerception:RobotSnapshot -> PerceptionSnapshot,
-    ?minimumConfidence:Float = 0.5,
-    ?blockedTimeoutSeconds:Float = 10.0
-  ) {
+  public function new(navigator:Navigator,
+      target:DockingTarget,
+      power:Power,
+      targetChargeFraction:Float,
+      observePerception:RobotSnapshot->PerceptionSnapshot,
+      ?minimumConfidence:Float = 0.5,
+      ?blockedTimeoutSeconds:Float = 10.0) {
     if (navigator == null || target == null || power == null || observePerception == null
       || !Math.isFinite(targetChargeFraction) || targetChargeFraction <= 0.0 || targetChargeFraction
       > 1.0) throw "Charge requires navigation, docking target, power, and a valid charge fraction";
-    dock = new Dock(
-      navigator,
+    dock = new Dock(navigator,
       target,
       observePerception,
       minimumConfidence,
       Dock.DEFAULT_POSITION_TOLERANCE,
       Dock.DEFAULT_HEADING_TOLERANCE,
-      blockedTimeoutSeconds
-    );
+      blockedTimeoutSeconds);
     this.power = power;
     this.targetChargeFraction = targetChargeFraction;
   }
@@ -63,8 +59,7 @@ class Charge implements Skill {
         true;
       case _:
         false;
-    }
-    ) {
+    }) {
       switch dock.update(snapshot, durationSeconds) {
         case Succeeded:
           stage = WaitingForCharge;

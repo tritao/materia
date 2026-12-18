@@ -12,8 +12,8 @@ class ContactClockTests {
     if (!ok) throw message;
   }
   static function search():ContactSearch return new ContactSearch(new Vec3(), new Vec3(0, 0, -1), 0.1, 0.0005);
-  static function frame(sequence:Int, time:Int, clock:String, touch:Bool = false):SensorFrame return new SensorFrame(
-    "torch",
+  static function frame(sequence:Int, time:Int, clock:String,
+      touch:Bool = false):SensorFrame return new SensorFrame("torch",
     "tool_weld",
     "tcp",
     Int64.ofInt(sequence),
@@ -23,12 +23,10 @@ class ContactClockTests {
     "",
     null,
     null,
-    clock
-  );
+    clock);
   static function mappings(bound:Int, until:Int = 100000000):ClockMappings {
     var result = new ClockMappings();
-    result.add(new ClockMapping(
-      "board.0",
+    result.add(new ClockMapping("board.0",
       "joint.0",
       Int64.ofInt(-50000000),
       100000.0,
@@ -36,8 +34,7 @@ class ContactClockTests {
       Int64.ofInt(0),
       "test calibration",
       10.0,
-      Int64.ofInt(until)
-    ));
+      Int64.ofInt(until)));
     return result;
   }
   public static function main():Void {
@@ -45,17 +42,13 @@ class ContactClockTests {
     var s = search();
     s.observe(Int64.ofInt(1000000), "joint.0", new Vec3(), frame(1, 50000000, "board.0"), mappings(10000));
     check(s.running() && s.velocity().z < 0, "Bounded offset/drift mapping authorizes fresh arc-off feedback");
-    s.observe(
-      Int64.ofInt(11000000),
+    s.observe(Int64.ofInt(11000000),
       "joint.0",
       new Vec3(0, 0, -0.000005),
       frame(2, 60000000, "board.0", true),
-      mappings(10000)
-    );
-    check(
-      s.contact != null && s.failure == null,
-      "Measured contact uses a mapped timestamp without changing the raw frame"
-    );
+      mappings(10000));
+    check(s.contact != null && s.failure == null,
+      "Measured contact uses a mapped timestamp without changing the raw frame");
     s = search();
     s.observe(Int64.ofInt(1000000), "joint.0", new Vec3(), frame(1, 50000000, "board.0"));
     check(s.failure != null, "Different clocks without an explicit relationship fail");

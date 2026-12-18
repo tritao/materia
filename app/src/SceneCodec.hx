@@ -15,39 +15,35 @@ class SceneCodec {
   public static inline var FORMAT:String = "materia.scene";
   public static inline var VERSION:Int = 2;
 
-  public static function encode(
-    scene:EditorScene,
-    ?sensors:SensorConfiguration,
-    ?script:ScriptOwnershipRecord,
-    ?bim:BimDocument,
-    ?project:ProjectSceneRecord,
-    ?authoredObjects:Array<SceneObjectData>,
-    ?customMaterials:Array<MaterialDef>,
-    ?recipeDocument:String,
-    ?robotMotions:Array<RobotMotionTrack>
-  ):String {
+  public static function encode(scene:EditorScene,
+      ?sensors:SensorConfiguration,
+      ?script:ScriptOwnershipRecord,
+      ?bim:BimDocument,
+      ?project:ProjectSceneRecord,
+      ?authoredObjects:Array<SceneObjectData>,
+      ?customMaterials:Array<MaterialDef>,
+      ?recipeDocument:String,
+      ?robotMotions:Array<RobotMotionTrack>):String {
     var custom = customMaterials == null ? [] : customMaterials;
     MaterialLibrary.validateCustom(custom);
     var objects = script == null ? (authoredObjects == null ? scene.recordsForSave() : authoredObjects) : [];
     var encodedObjects:Array<Dynamic> = [];
     for (object in objects) encodedObjects.push(encodeObject(object, custom));
-    return Json.stringify(
-      {
-        format: FORMAT,
-        version: VERSION,
-        objects: encodedObjects,
-        sensors: script == null && sensors != null ? sensors.records() : null,
-        script : script,
-        project : project,
-        materials : Json.parse(JsonWire.encode(MaterialLibrary.all().concat(custom))),
-        bim : bim == null ? null : Json.parse(BimCodec.encode(bim)),
-        recipeDocument : recipeDocument,
-        robotMotions : robotMotions == null
-      || robotMotions.length == 0 ? null : [for (track in robotMotions) track.record()]
+    return Json.stringify({
+      format: FORMAT,
+      version: VERSION,
+      objects: encodedObjects,
+      sensors: script == null && sensors != null ? sensors.records() : null,
+      script: script,
+      project: project,
+      materials: Json.parse(JsonWire.encode(MaterialLibrary.all().concat(custom))),
+      bim: bim == null ? null : Json.parse(BimCodec.encode(bim)),
+      recipeDocument: recipeDocument,
+      robotMotions: robotMotions == null
+        || robotMotions.length == 0 ? null : [for (track in robotMotions) track.record()]
     },
       null,
-      "  "
-    ) + "\n";
+      "  ") + "\n";
   }
 
   /** Serialize editor color fields as sparse material visuals. */
@@ -58,32 +54,25 @@ class SceneCodec {
     var material = resolveMaterial(id, custom);
     var result:Dynamic = {};
     for (name in Reflect.fields(object)) if (["red", "green", "blue",
-      "appearance", "materialId"].indexOf(name) < 0 && (name != "worker" || object.worker != null)) Reflect.setField(
-        result,
-        name,
-        Reflect.field(object, name)
-      );
+      "appearance", "materialId"].indexOf(name) < 0
+      && (name != "worker" || object.worker != null)) Reflect.setField(result,
+      name,
+      Reflect.field(object, name));
     Reflect.setField(result, "materialId", id);
     var visual:Dynamic = {};
     var color = material.visual.baseColor;
     if (Math.abs(object.red - color[0]) > 1e-6
-      || Math.abs(object.green - color[1]) > 1e-6 || Math.abs(object.blue - color[2]) > 1e-6) Reflect.setField(
-        visual,
-        "baseColor",
-        [object.red, object.green, object.blue]
-      );
+      || Math.abs(object.green - color[1]) > 1e-6 || Math.abs(object.blue - color[2]) > 1e-6) Reflect.setField(visual,
+      "baseColor",
+      [object.red, object.green, object.blue]);
     var appearance = object.appearance == null ? Appearances.neutral() : object.appearance;
     if (appearance.finish != id) Reflect.setField(visual, "finish", appearance.finish);
-    if (Math.abs(appearance.metallic - material.visual.metallic) > 1e-6) Reflect.setField(
-      visual,
+    if (Math.abs(appearance.metallic - material.visual.metallic) > 1e-6) Reflect.setField(visual,
       "metallic",
-      appearance.metallic
-    );
-    if (Math.abs(appearance.roughness - material.visual.roughness) > 1e-6) Reflect.setField(
-      visual,
+      appearance.metallic);
+    if (Math.abs(appearance.roughness - material.visual.roughness) > 1e-6) Reflect.setField(visual,
       "roughness",
-      appearance.roughness
-    );
+      appearance.roughness);
     if (Reflect.fields(visual).length > 0) Reflect.setField(result, "visualOverrides", visual);
     return result;
   }
@@ -116,7 +105,10 @@ class SceneCodec {
     var raw:Dynamic = Reflect.field(root, "materials");
     var custom:Array<MaterialDef> = [];
     var seen = new Map<String, Bool>();
-    var materials:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(Json.stringify(raw)) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var materials:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(Json.stringify(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     for (material in materials) {
       var id = material.id;
       if (seen.exists(id)) throw "Duplicate scene material";
@@ -172,10 +164,9 @@ class SceneCodec {
       if (seen.exists(editKey) || Reflect.hasField(item,
         "meshSnapshot") || Reflect.hasField(item, "cadGraph")) throw "Invalid generated project override";
       var kind = stringField(item, "kind");
-      if (["number", "boolean", "text", "vector", "text-list", "appearance"].indexOf(kind) < 0 || !Reflect.hasField(
-        item,
-        "value"
-      )) throw "Invalid generated project field edit";
+      if (["number", "boolean", "text", "vector", "text-list", "appearance"].indexOf(kind) < 0
+        || !Reflect.hasField(item,
+        "value")) throw "Invalid generated project field edit";
       seen.set(editKey, true);
       overrideRecords.push({
         targetId: id,
@@ -204,10 +195,8 @@ class SceneCodec {
       for (edit in rawEdits) {
         var editKind = stringField(edit, "kind");
         if (["number",
-          "boolean", "text", "vector", "text-list", "appearance"].indexOf(editKind) < 0 || !Reflect.hasField(
-            edit,
-            "value"
-          )) throw "Invalid generated project instance edit";
+          "boolean", "text", "vector", "text-list", "appearance"].indexOf(editKind) < 0 || !Reflect.hasField(edit,
+          "value")) throw "Invalid generated project instance edit";
         instanceEdits.push({
           targetId: stringField(edit, "targetId"),
           property: stringField(edit, "property"),
@@ -259,12 +248,10 @@ class SceneCodec {
         try overrideValue = Json.parse(encoded) catch (_:Dynamic) throw "Invalid encoded script override";
       }
       validateOverrideValue(kind, overrideValue);
-      overrides.push(ScriptOwnership.overrideRecord(
-        stringField(item, "targetId"),
+      overrides.push(ScriptOwnership.overrideRecord(stringField(item, "targetId"),
         stringField(item, "property"),
         kind,
-        overrideValue
-      ));
+        overrideValue));
     }
     var identityFields = ["identityVersion", "packageId", "packageVersion", "sourceSha256", "configurationSha256"];
     var identityCount = 0;
@@ -365,20 +352,16 @@ class SceneCodec {
       }
       var appearance:Appearance = {
         finish: visual == null || !Reflect.hasField(visual, "finish") ? materialId : stringField(visual, "finish"),
-        metallic : visual == null ? material.visual.metallic : optionalBounded(
-          visual,
+        metallic: visual == null ? material.visual.metallic : optionalBounded(visual,
           "metallic",
           0,
           1,
-          material.visual.metallic
-        ),
-        roughness : visual == null ? material.visual.roughness : optionalBounded(
-          visual,
+          material.visual.metallic),
+        roughness: visual == null ? material.visual.roughness : optionalBounded(visual,
           "roughness",
           0,
           1,
-          material.visual.roughness
-        )
+          material.visual.roughness)
       };
       var visible:Dynamic = field(value, "visible");
       if (!Std.isOfType(visible, Bool)) throw "Object visibility must be a boolean";
@@ -401,8 +384,7 @@ class SceneCodec {
         }
         worker = {asset: stringField(source, "asset"), job: stringField(source, "job"), zones: zones};
         // A malformed job remains editable and is reported by the worker inspector.
-        try HumanJobSpec.parse(worker.job) catch (_:Dynamic) {
-        }
+        try HumanJobSpec.parse(worker.job) catch (_:Dynamic) {}
       } else if (Reflect.hasField(value,
         "worker") && Reflect.field(value, "worker") != null) throw "Worker data belongs only to human-worker objects";
       if ((kind == "cad-plate" || kind == "cad-bracket" || kind == "cad-step" || kind == "cad-part")
@@ -425,24 +407,24 @@ class SceneCodec {
         x: bounded(value, "x", -1000000, 1000000),
         y: bounded(value, "y", -1000000, 1000000),
         z: kind == "human-worker" ? 0.0 : bounded(value, "z", -1000000, 1000000),
-        width : bounded(value, "width", 0.000001, 1000000),
-        height : bounded(value, "height", 0.000001, 1000000),
-        depth : optionalBounded(value, "depth", 0.000001, 1000000, 0.1),
-        collisionEnabled : kind == "human-worker" ? false : collisionEnabled,
-        dynamicBody : kind == "human-worker" ? false : dynamicBody,
-        mass : optionalBounded(value, "mass", 0.000001, 1000000, 1.0),
-        red : color[0],
-        green : color[1],
-        blue : color[2],
-        appearance : appearance,
-        materialId : materialId,
-        visible : visibleValue,
-        hiddenBy : optionalTextArray(value, "hiddenBy", 256),
-        rotation : kind == "human-worker" ? workerYawRotation(optionalRotation(value)) : optionalRotation(value),
-        cadGraph : cadGraph,
-        meshSnapshot : meshSnapshot,
-        sketchDraft : sketchDraft,
-        worker : worker
+        width: bounded(value, "width", 0.000001, 1000000),
+        height: bounded(value, "height", 0.000001, 1000000),
+        depth: optionalBounded(value, "depth", 0.000001, 1000000, 0.1),
+        collisionEnabled: kind == "human-worker" ? false : collisionEnabled,
+        dynamicBody: kind == "human-worker" ? false : dynamicBody,
+        mass: optionalBounded(value, "mass", 0.000001, 1000000, 1.0),
+        red: color[0],
+        green: color[1],
+        blue: color[2],
+        appearance: appearance,
+        materialId: materialId,
+        visible: visibleValue,
+        hiddenBy: optionalTextArray(value, "hiddenBy", 256),
+        rotation: kind == "human-worker" ? workerYawRotation(optionalRotation(value)) : optionalRotation(value),
+        cadGraph: cadGraph,
+        meshSnapshot: meshSnapshot,
+        sketchDraft: sketchDraft,
+        worker: worker
       });
     }
     return result;
@@ -450,10 +432,8 @@ class SceneCodec {
 
   static function workerYawRotation(rotation:Null<Array<Float>>):Null<Array<Float>> {
     if (rotation == null) return null;
-    var yaw = Math.atan2(
-      2 * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
-      1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2])
-    );
+    var yaw = Math.atan2(2 * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
+      1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]));
     return [0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)];
   }
 
@@ -486,15 +466,11 @@ class SceneCodec {
     return result;
   }
   static function optionalBounded(value:Dynamic,
-    name:String, minimum:Float, maximum:Float, fallback:Float):Float return Reflect.hasField(
-      value,
-      name
-    ) ? bounded(
-      value,
-      name,
-      minimum,
-      maximum
-    ) : fallback;
+      name:String, minimum:Float, maximum:Float, fallback:Float):Float return Reflect.hasField(value,
+    name) ? bounded(value,
+    name,
+    minimum,
+    maximum) : fallback;
   static function optionalBool(value:Dynamic, name:String, fallback:Bool):Bool {
     if (!Reflect.hasField(value, name)) return fallback;
     var result = Reflect.field(value, name);

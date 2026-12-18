@@ -65,24 +65,24 @@ class CircularSpline {
       else break;
     }
     var root = Math.max(pair.circularRootRadius(), space.maxRadius());
-    var spec = new GearSpec(m, pair.input.circularTeeth, pair.flex.faceWidth, new SampledInternalForm(space, m, tip, root), true);
+    var spec = new GearSpec(m, pair.input.circularTeeth, pair.flex.faceWidth,
+      new SampledInternalForm(space, m, tip, root), true);
     return new CircularSpline(label, spec.profile(), space.deviationBound);
   }
 
   /** A nominal involute internal gear: module, teeth, pressure angle, profile shift (positive thins the teeth), then the
       shaper-cutter corner and tip rounding radii, the addendum in modules (shortened teeth) and tip relief. */
-  public static function involute(
-    label:String,
-    module:Float,
-    teeth:Int,
-    pressureAngle:Float,
-    profileShift:Float = 0,
-    ?cutterTipRadius:Float,
-    ?tipFilletRadius:Float,
-    addendumFactor:Float = 1.0,
-    ?tipRelief:TipRelief
-  ):CircularSpline {
-    var spec = new GearSpec(module, teeth, 8, new Involute(pressureAngle, addendumFactor, tipRelief), true, profileShift, cutterTipRadius, tipFilletRadius);
+  public static function involute(label:String,
+      module:Float,
+      teeth:Int,
+      pressureAngle:Float,
+      profileShift:Float = 0,
+      ?cutterTipRadius:Float,
+      ?tipFilletRadius:Float,
+      addendumFactor:Float = 1.0,
+      ?tipRelief:TipRelief):CircularSpline {
+    var spec = new GearSpec(module, teeth, 8, new Involute(pressureAngle, addendumFactor, tipRelief), true,
+      profileShift, cutterTipRadius, tipFilletRadius);
     return new CircularSpline(label, spec.profile(), 0);
   }
 
@@ -146,9 +146,11 @@ class CircularSpline {
       k++;
     }
     var best = d;
-    for (q in Std.int(Math.max(0, k - 6))...Std.int(Math.min(last, k + 6)) + 1) best = Math.min(best, segmentDistance(q, px, py));
+    for (q in Std.int(Math.max(0, k - 6))...Std.int(Math.min(last, k + 6)) + 1) best = Math.min(best,
+      segmentDistance(q, px, py));
     if (r < tipRadius) return best;
-    var j = Std.int(Math.min(wr.length - 2, i)), f = wr[j + 1] > wr[j] ? Math.min(1.0, (r - wr[j]) / (wr[j + 1] - wr[j])) : 0.0;
+    var j = Std.int(Math.min(wr.length - 2, i)),
+      f = wr[j + 1] > wr[j] ? Math.min(1.0, (r - wr[j]) / (wr[j + 1] - wr[j])) : 0.0;
     var wall = wa[j] + f * (wa[j + 1] - wa[j]);
     return u <= wall ? -best : best;
   }

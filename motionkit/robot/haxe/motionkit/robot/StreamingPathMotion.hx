@@ -39,19 +39,17 @@ class StreamingPathMotion {
   var disposed = false;
   public var offeredFinal(default, null) = false;
 
-  public function new(
-    timing:PathTimingStream,
-    buffer:TimedMotionBuffer,
-    path:PosePath,
-    prepared:PreparedProgramPath,
-    startQ:Array<Float>,
-    index:Int,
-    feed:Float,
-    offset:Float,
-    authored:Array<PathEvent>,
-    affine:Bool,
-    ?mergeBudget:PathMergeBudget
-  ) {
+  public function new(timing:PathTimingStream,
+      buffer:TimedMotionBuffer,
+      path:PosePath,
+      prepared:PreparedProgramPath,
+      startQ:Array<Float>,
+      index:Int,
+      feed:Float,
+      offset:Float,
+      authored:Array<PathEvent>,
+      affine:Bool,
+      ?mergeBudget:PathMergeBudget) {
     this.timing = timing;
     this.buffer = buffer;
     this.path = path;
@@ -153,10 +151,8 @@ class StreamingPathMotion {
       }
     }
     var steps = affine ? 1 : Std.int(Math.max(1, Math.ceil(duration / 0.001)));
-    var clocks = [for (i in 0...steps + 1) Math.min(
-      Int64.toFloat(end) * 1e-9,
-      Math.max(0.0, begin + duration * i / steps - lag)
-    )];
+    var clocks = [for (i in 0...steps + 1) Math.min(Int64.toFloat(end) * 1e-9,
+      Math.max(0.0, begin + duration * i / steps - lag))];
     var sampled = [for (distance in laws.timesToDistances(clocks)) Math.max(0.0, Math.min(path.length(), distance))];
     if (candidate.finalChunk) sampled[sampled.length - 1] = path.length();
     // A chunk may lie wholly between authored samples. Its progress map still
@@ -171,21 +167,14 @@ class StreamingPathMotion {
       times.push(duration);
     }
     var selected:Array<TimedEvent> = [];
-    for (event in events) if (Int64.compare(event.timeNs, candidate.startNs) >= 0 && (Int64.compare(
-      event.timeNs,
-      candidate.endNs
-    ) < 0 || candidate.finalChunk && Int64.compare(
-      event.timeNs,
-      candidate.endNs
-    ) == 0)) selected.push(new TimedEvent(
-      Int64.sub(event.timeNs, candidate.startNs),
+    for (event in events) if (Int64.compare(event.timeNs, candidate.startNs) >= 0 && (Int64.compare(event.timeNs,
+      candidate.endNs) < 0 || candidate.finalChunk && Int64.compare(event.timeNs,
+      candidate.endNs) == 0)) selected.push(new TimedEvent(Int64.sub(event.timeNs, candidate.startNs),
       event.channel,
       event.value,
-      event.holdPolicy
-    ));
+      event.holdPolicy));
     var state = candidate.trajectory.evaluate(duration);
-    var pending = new PendingMotion(
-      index,
+    var pending = new PendingMotion(index,
       startQ,
       state.positions,
       candidate.trajectory,
@@ -197,8 +186,7 @@ class StreamingPathMotion {
       0.0,
       sampled,
       distances,
-      times
-    );
+      times);
     pending.startVelocity = startV.copy();
     pending.startAcceleration = startA.copy();
     pending.continues = !candidate.finalChunk;

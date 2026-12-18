@@ -8,15 +8,15 @@ class JacobianCheckSmoke {
       var x = [for (_ in 0...4) {
         seed = (seed * 1103515245 + 12345) & 0x7fffffff;
         (seed / 0x7fffffff) * 20 - 10;
-      }
-      ];
+      }];
       var result = JacobianCheck.compare(residual, jacobian, x);
       check(result.passed, 'a correct Jacobian passes: $result');
     }
 
-    var wrong = JacobianCheck.compare(residual, x -> {var j = jacobian(x);
-    j[1 * 4 + 1] = -j[1 * 4 + 1];
-    return j;
+    var wrong = JacobianCheck.compare(residual, x -> {
+      var j = jacobian(x);
+      j[1 * 4 + 1] = -j[1 * 4 + 1];
+      return j;
     }, [1.5, -2, 3, 0.25]);
     check(!wrong.passed && wrong.row == 1 && wrong.column == 1, 'a flipped sign is found at (1, 1): $wrong');
 

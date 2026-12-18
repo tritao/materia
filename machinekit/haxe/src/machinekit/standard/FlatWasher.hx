@@ -39,8 +39,7 @@ class FlatWasher extends MachineComponent {
   ];
 
   public static function catalog():Catalog<FlatWasherSpec> {
-    return table.get(() -> new Catalog(
-      "flat washer size",
+    return table.get(() -> new Catalog("flat washer size",
       spec -> spec.size,
       rows(),
       _ -> ({
@@ -51,8 +50,7 @@ class FlatWasher extends MachineComponent {
         conformance: NominalEnvelope,
         sources: ["https://5.imimg.com/data5/LQ/IQ/BZ/SELLER-10566774/bossard-3092280-washers-and-securing-element.pdf"],
         verifiedFields: ["innerDiameter", "outerDiameter", "thickness"]
-      })
-    ));
+      })));
   }
 
   public static function metric(size:String):FlatWasher return new FlatWasher(catalog().get(size));
@@ -63,7 +61,8 @@ class FlatWasher extends MachineComponent {
     if (!(spec.innerDiameter > 0) || !(spec.outerDiameter > spec.innerDiameter)
       || !(spec.thickness > 0)) throw 'Flat washer ${spec.size} has inconsistent dimensions';
     var designation = 'ISO7089-${spec.size}';
-    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("WASHER-" + spec.size, spec) : designation, 'Flat washer ${spec.size}', "steel", codeOnly);
+    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("WASHER-" + spec.size, spec) : designation,
+      'Flat washer ${spec.size}', "steel", codeOnly);
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
@@ -77,13 +76,12 @@ class FlatWasher extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Dimensioned from the standard and datasheets cited above. */
-  override public function geometryFidelity():machinekit
-    .component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
+    .GeometryFidelity.Datasheet;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.cut(
-    Solids.named(Part.cylinderSpan(outerDiameter / 2, 0, thickness), "body"),
-    [Solids.named(Part.cylinderSpan(innerDiameter / 2, -0.1, thickness + 0.1), "bore")]
-  );
+  override public function geometry(detail:ComponentDetail =
+    Preview):Part return Solids.cut(Solids.named(Part.cylinderSpan(outerDiameter / 2, 0, thickness), "body"),
+    [Solids.named(Part.cylinderSpan(innerDiameter / 2, -0.1, thickness + 0.1), "bore")]);
 
   function get_innerDiameter():Float return spec.innerDiameter;
   function get_outerDiameter():Float return spec.outerDiameter;
@@ -92,12 +90,10 @@ class FlatWasher extends MachineComponent {
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.standard.flat-washer",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.flat-washer",
       [ComponentRecipeSupport.catalog("size", FlatWasher.catalog(), "M5")],
       v -> FlatWasher.metric(v.token("size")),
-      true
-    ).procured(_ -> Buy(null, null, "ISO 7089")));
+      true).procured(_ -> Buy(null, null, "ISO 7089")));
   }
 
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();

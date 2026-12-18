@@ -36,19 +36,17 @@ class ContactSearch {
   var jointClock:Null<String> = null;
   var sensorClock:Null<String> = null;
 
-  public function new(
-    origin:Vec3,
-    direction:Vec3,
-    distance:Float,
-    speed:Float,
-    maxAgeSeconds:Float = 0.02,
-    lateralTolerance:Float = 0.002,
-    contactOffset:Float = 0.0,
-    sensorKind:String = WeldSensor.KIND,
-    coordinateFrame:String = "root",
-    calibratedError:Float = 0.0,
-    maximumOvershoot:Float = 0.0
-  ) {
+  public function new(origin:Vec3,
+      direction:Vec3,
+      distance:Float,
+      speed:Float,
+      maxAgeSeconds:Float = 0.02,
+      lateralTolerance:Float = 0.002,
+      contactOffset:Float = 0.0,
+      sensorKind:String = WeldSensor.KIND,
+      coordinateFrame:String = "root",
+      calibratedError:Float = 0.0,
+      maximumOvershoot:Float = 0.0) {
     if (origin == null || direction == null || !Math.isFinite(direction.norm())
       || direction.norm() < 1e-12 || !Math.isFinite(distance) || !(distance > 0) || !Math.isFinite(speed)
       || !(speed > 0) || !Math.isFinite(maxAgeSeconds) || !(maxAgeSeconds > 0) || !Math.isFinite(lateralTolerance)
@@ -99,14 +97,10 @@ class ContactSearch {
       fail("contact search needs fresh feedback on its declared sensor and joint clocks");
       return;
     }
-    var mapped:Null<MappedTimestamp> = frame.sourceClockId == clock ? new MappedTimestamp(
-      frame.sourceTimestampNs,
-      Int64.ofInt(0)
-    ) : mappings == null ? null : mappings.map(
-      frame.sourceTimestampNs,
+    var mapped:Null<MappedTimestamp> = frame.sourceClockId == clock ? new MappedTimestamp(frame.sourceTimestampNs,
+      Int64.ofInt(0)) : mappings == null ? null : mappings.map(frame.sourceTimestampNs,
       frame.sourceClockId,
-      clock
-    );
+      clock);
     if (mapped == null) {
       fail("contact search needs a valid sensor-to-joint clock mapping");
       return;
@@ -182,8 +176,7 @@ class ContactSearch {
         contact = point.add(direction.scale(contactOffset));
         var lagNs = now - mapped.valueNs;
         var uncertainty = calibratedError + speed * Int64.toFloat(Int64.add(lagNs, mapped.errorBoundNs)) * 1e-9;
-        measurement = new ContactMeasurement(
-          frame.sensorId,
+        measurement = new ContactMeasurement(frame.sensorId,
           frame.frameId,
           frame.kind,
           coordinateFrame,
@@ -193,8 +186,7 @@ class ContactSearch {
           mapped.valueNs,
           mapped.errorBoundNs,
           contact,
-          uncertainty
-        );
+          uncertainty);
         armed = false;
         return;
       }
@@ -208,7 +200,8 @@ class ContactSearch {
       if (endpointReachedAt == null) endpointReachedAt = now;
       awaitingEndpointContact = true;
       if (now - cast(endpointReachedAt, Int64)
-        >= maxAgeNs) fail('contact search found no fresh touch within its bounded endpoint wait (measured axial depth $depth m, nominal bound $distance m, maximum contact stopping allowance $maximumOvershoot m)');
+        >= maxAgeNs)
+        fail('contact search found no fresh touch within its bounded endpoint wait (measured axial depth $depth m, nominal bound $distance m, maximum contact stopping allowance $maximumOvershoot m)');
     }
   }
 }

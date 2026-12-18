@@ -18,15 +18,13 @@ class SelectionRecipe {
   public final expectedCount:Int;
   public final tolerance:Float;
 
-  public function new(
-    kind:String,
-    geometry:String = "any",
-    ?parallel:Vector,
-    position:String = "all",
-    ?axis:Vector,
-    expectedCount:Int = 1,
-    tolerance:Float = 0.000001
-  ) {
+  public function new(kind:String,
+      geometry:String = "any",
+      ?parallel:Vector,
+      position:String = "all",
+      ?axis:Vector,
+      expectedCount:Int = 1,
+      tolerance:Float = 0.000001) {
     if (kind != "edge" && kind != "face") throw new ParametricError("selection kind must be edge or face");
     if (geometry != "any" && !(kind == "edge" && (geometry == "line" || geometry == "circle"))
       && !(kind == "face" && geometry == "plane")) throw new ParametricError("unsupported selection geometry");
@@ -72,14 +70,12 @@ class SelectionRecipe {
         selection.filter(function(s) {
           var value = Selection.center(s).dot(axis);
           return Math.abs(value - lo) <= tolerance || Math.abs(value - hi) <= tolerance;
-        }
-        );
+        });
       }
       var count = selection.count();
-      if (count != expectedCount) throw new ParametricError(
-        "selection expected " + expectedCount + " " + kind + " elements, matched " + count,
-        count == 0 ? ReferenceState.Unresolved : ReferenceState.Ambiguous
-      );
+      if (count != expectedCount)
+        throw new ParametricError("selection expected " + expectedCount + " " + kind + " elements, matched " + count,
+          count == 0 ? ReferenceState.Unresolved : ReferenceState.Ambiguous);
       var result = selection.all();
       selection.close();
       return result;

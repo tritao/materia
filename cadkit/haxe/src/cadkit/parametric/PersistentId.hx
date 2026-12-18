@@ -10,10 +10,8 @@ class PersistentId {
     sequence++;
     var time = Std.int((Sys.time() * 1000) % 0x3fffffff);
     return prefix + "-" + StringTools.hex(time,
-      8).toLowerCase() + StringTools.hex(Std.random(0x3fffffff), 8).toLowerCase() + StringTools.hex(
-        sequence,
-        8
-      ).toLowerCase();
+      8).toLowerCase() + StringTools.hex(Std.random(0x3fffffff), 8).toLowerCase() + StringTools.hex(sequence,
+      8).toLowerCase();
   }
 
   public static function validate(value:String, label:String):String {

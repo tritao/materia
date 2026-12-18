@@ -38,11 +38,9 @@ import haxeon.ui.widgets.text.TextField;
     var fillStyle = function() return ReferenceEditorApp.fillStyle();
     var actionRowStyle = function() return ReferenceEditorApp.actionRowStyle();
     var sectionHeading = function(label:String) return app.sectionHeading(label);
-    var sceneAction = function(commandId:String, label:String, icon:Null<IconName>) return app.sceneAction(
-      commandId,
+    var sceneAction = function(commandId:String, label:String, icon:Null<IconName>) return app.sceneAction(commandId,
       label,
-      icon
-    );
+      icon);
     var textLines = function(lines:Array<String>) return ReferenceEditorApp.textLines(lines);
     var refreshScriptMaterialization = function(message:String) app.refreshScriptMaterialization(message);
     var style = fillStyle();
@@ -62,10 +60,8 @@ import haxeon.ui.widgets.text.TextField;
       }, editable);
       var rows:Array<Keyed> = [
         new Keyed("heading", sectionHeading(group.label)),
-        new Keyed(
-          "assembly-summary",
-          new Text(group.kind + " · " + group.count + " part occurrences · " + group.shown + " shown")
-        ),
+        new Keyed("assembly-summary",
+          new Text(group.kind + " · " + group.count + " part occurrences · " + group.shown + " shown")),
         new Keyed("assembly-path", new Text(group.path == "" ? "Root assembly" : group.path)),
         new Keyed("frame", sceneAction("scene.frame-selected", "Frame " + noun, null)),
         new Keyed("visibility", visibility),
@@ -86,8 +82,8 @@ import haxeon.ui.widgets.text.TextField;
       return scrollingRows(emptyRows, style);
     }
     var feature = scene.selectedFeatureKey;
-    var modelKey = session.generation + ":" + selected.id.length + ":" + selected.id + ":" +
-      (feature == null ? "-1:" : feature.length + ":" + feature);
+    var modelKey = session.generation + ":" + selected.id.length + ":" + selected.id + ":"
+      + (feature == null ? "-1:" : feature.length + ":" + feature);
     // The rows edit the selected object: they are made again only when the selection changes, so an equal
     // description keeps the inspector's body.
     var properties = app.sceneProperties;
@@ -103,29 +99,23 @@ import haxeon.ui.widgets.text.TextField;
     var widthClass = app.viewportWidth < 760.0 ? 0 : app.viewportWidth < 1180.0 ? 1 : 2;
     var ownership = session.scriptOwnership;
     var inspectorState = app.inspectorState(modelKey);
-    var inspector = new PropertyInspector(
-      properties,
+    var inspector = new PropertyInspector(properties,
       propertyStyle,
       null,
       null,
       inspectorState,
       "Selected object inspector",
       enabled: ownership == null && !simulation.isActive()
-        && !(app.perspectiveViewport != null && app.perspectiveViewport.dragging()),
+      && !(app.perspectiveViewport != null && app.perspectiveViewport.dragging()),
       labelWidth: widthClass == 0 ? 56.0 : widthClass == 1 ? 76.0 : 108.0,
-      scrollable: false
-    );
+      scrollable: false);
     app.sceneInspector = inspector;
     var rows:Array<Keyed> = [new Keyed("heading", new ObservableInspectorHeading(app, selected))];
-    if (simulation.isActive()) rows.push(new Keyed(
-      "simulation-hint",
-      new Text(
-        HierarchyPanel.SIMULATION_LOCK_HINT,
-        null,
-        appearance.theme.tokens.textSecondary,
-        TextStyleOverride.text(12.0)
-      )
-    ));
+    if (simulation.isActive()) rows.push(new Keyed("simulation-hint",
+      new Text(HierarchyPanel.SIMULATION_LOCK_HINT,
+      null,
+      appearance.theme.tokens.textSecondary,
+      TextStyleOverride.text(12.0))));
     var assembly = session.projectAssemblyDefinition;
     if (assembly != null && StringTools.startsWith(selected.id, "project:")) {
       var instanceId = selected.id.substr(8);
@@ -133,47 +123,36 @@ import haxeon.ui.widgets.text.TextField;
       for (joint in assembly.joints) if (joint.parent == instanceId
         || joint.child == instanceId) jointLines.push(joint.id
         + " · " + joint.type + " · " + joint.parentConnector + " → " + joint.childConnector);
-      if (jointLines.length > 0) rows.push(new Keyed(
-        "assembly-joints",
-        textLines(jointLines)
-      ));
+      if (jointLines.length > 0) rows.push(new Keyed("assembly-joints",
+        textLines(jointLines)));
     }
     if (StringTools.startsWith(selected.id, "project:")) {
       // When the part's mates leave it one turn or slide, offer the joint they amount to.
       var mateJoint = session.assemblyMateJoint(selected.id);
       var mateJointType = mateJoint == null ? null : mateJoint.type;
-      if (session.assemblyPartStillFree(selected.id)) rows.push(new Keyed(
-        "mate-freedom",
-        new Text(
-          "Still free to move under its mates",
-          null,
-          appearance.theme.tokens.textSecondary,
-          TextStyleOverride.text(12.0)
-        )
-      ));
-      if (mateJointType != null) rows.push(new Keyed(
-        "convert-mates-to-joint",
-        sceneAction(
-          "assembly.convert-to-joint",
-          "Make " + mateJointType + " joint",
-          IconName.Plus
-        )
-      ));
+      if (session.assemblyPartStillFree(selected.id)) rows.push(new Keyed("mate-freedom",
+        new Text("Still free to move under its mates",
+        null,
+        appearance.theme.tokens.textSecondary,
+        TextStyleOverride.text(12.0))));
+      if (mateJointType != null) rows.push(new Keyed("convert-mates-to-joint",
+        sceneAction("assembly.convert-to-joint",
+        "Make " + mateJointType + " joint",
+        IconName.Plus)));
     }
     if (scene.canCreateExtrusion() || scene.canCreateSheetFlange()) {
       var input = scene.sheetAuthoring;
-      var entries:Array<{key:String, label:String, read:Void -> String, write:String -> Void}> = [];
+      var entries:Array<{key:String, label:String, read:Void->String, write:String->Void}> = [];
       if (scene.canCreateExtrusion()) {
         var grades = MaterialLibrary.sheetMaterials();
         for (grade in session.customMaterials) if (grade.sheet != null) grades.push(grade);
         var options = [for (grade in grades) new SelectOption<String>(grade.id, grade.name, grade.id)];
         rows.push(new Keyed("sheet-material-select",
           new Select<String>(options, input.materialId, function(value) {
-          input.materialId = value;
-          input.kFactor = "";
+            input.materialId = value;
+            input.kFactor = "";
 
-        }
-        )));
+          })));
         entries.push({
           key: "material",
           label: "Sheet material identity",
@@ -234,36 +213,22 @@ import haxeon.ui.widgets.text.TextField;
       var summary = scene.sketchEditSummary();
       if (summary != null) rows.push(new Keyed("sketch-draft-status", new Text(summary)));
       var sketchTools:Array<Keyed> = [];
-      if (scene.canAddSketchDraftRectangle()) sketchTools.push(new Keyed(
-        "add-rectangle",
-        sceneAction("scene.add-sketch-rectangle", "Add rectangle", IconName.Plus)
-      ));
-      if (scene.canClearSketchDraft()) sketchTools.push(new Keyed(
-        "clear-sketch",
-        sceneAction("scene.clear-sketch-draft", "Clear sketch", IconName.Close)
-      ));
-      if (sketchTools.length > 0) rows.push(new Keyed(
-        "sketch-draft-tools",
-        new Row(sketchTools, actionRowStyle())
-      ));
-      rows.push(new Keyed(
-        "sketch-draft-actions",
-        new Row(
-          [
-            new Keyed(
-              "apply",
-              sceneAction("scene.apply-sketch", "Apply sketch", IconName.Save)
-            ),
-            new Keyed("cancel", sceneAction("scene.cancel-sketch", "Cancel", IconName.Close))
-          ],
-          actionRowStyle()
-        )
-      ));
+      if (scene.canAddSketchDraftRectangle()) sketchTools.push(new Keyed("add-rectangle",
+        sceneAction("scene.add-sketch-rectangle", "Add rectangle", IconName.Plus)));
+      if (scene.canClearSketchDraft()) sketchTools.push(new Keyed("clear-sketch",
+        sceneAction("scene.clear-sketch-draft", "Clear sketch", IconName.Close)));
+      if (sketchTools.length > 0) rows.push(new Keyed("sketch-draft-tools",
+        new Row(sketchTools, actionRowStyle())));
+      rows.push(new Keyed("sketch-draft-actions",
+        new Row([
+          new Keyed("apply",
+            sceneAction("scene.apply-sketch", "Apply sketch", IconName.Save)),
+          new Keyed("cancel", sceneAction("scene.cancel-sketch", "Cancel", IconName.Close))
+        ],
+        actionRowStyle())));
     } else if (scene.canBeginSelectedSketchEdit()) {
-      rows.push(new Keyed(
-        "sketch-edit-action",
-        sceneAction("scene.edit-sketch", "Edit sketch", IconName.Inspect)
-      ));
+      rows.push(new Keyed("sketch-edit-action",
+        sceneAction("scene.edit-sketch", "Edit sketch", IconName.Inspect)));
     }
     // An edit waiting for the user to say which element a reference means (TN7).
     var pending = scene.pendingReferenceChoice();
@@ -271,9 +236,9 @@ import haxeon.ui.widgets.text.TextField;
       rows.push(new Keyed("pending-choice-status", new Text(pending.message)));
       for (candidate in 0...pending.candidates.length) rows.push(new Keyed("pending-choice-" + candidate,
         new Button("Use " + pending.candidates[candidate], null, function() {
-        app.runSceneEdit("Could not apply the edit", function() app.scene.resolvePendingReferenceChoice(candidate));
+          app.runSceneEdit("Could not apply the edit", function() app.scene.resolvePendingReferenceChoice(candidate));
 
-      })));
+        })));
       rows.push(new Keyed("pending-choice-cancel", new Button("Keep the previous model", null, function() {
         app.scene.cancelPendingReferenceChoice();
 
@@ -288,20 +253,16 @@ import haxeon.ui.widgets.text.TextField;
         var referenceIndex = issue.index;
         rows.push(new Keyed(key + "-candidate-" + candidate,
           new Button("Use " + issue.candidates[candidate], null, function() {
-          app.runSceneEdit(
-            "Could not repair reference",
-            function() app.scene.repairSelectedReference(referenceIndex, candidate)
-          );
+            app.runSceneEdit("Could not repair reference",
+              function() app.scene.repairSelectedReference(referenceIndex, candidate));
 
-        })));
+          })));
       }
       if (issue.pickable) {
         var pickedIndex = issue.index;
         rows.push(new Keyed(key + "-picked", new Button("Use the selected " + issue.kind, null, function() {
-          app.runSceneEdit(
-            "Could not repair reference",
-            function() app.scene.repairSelectedReferenceWithPick(pickedIndex)
-          );
+          app.runSceneEdit("Could not repair reference",
+            function() app.scene.repairSelectedReferenceWithPick(pickedIndex));
 
         })));
       }
@@ -309,112 +270,72 @@ import haxeon.ui.widgets.text.TextField;
     var supportStatus = scene.selectedSketchSupportStatus();
     if (supportStatus != null) {
       if (referenceIssues.length == 0) rows.push(new Keyed("sketch-support-status", new Text(supportStatus)));
-      if (scene.canRepairSelectedSketchSupportFace()) rows.push(new Keyed(
-        "repair-sketch-support",
-        sceneAction(
-          "scene.repair-sketch-support-face",
-          "Repair support face",
-          IconName.Inspect
-        )
-      ));
+      if (scene.canRepairSelectedSketchSupportFace()) rows.push(new Keyed("repair-sketch-support",
+        sceneAction("scene.repair-sketch-support-face",
+        "Repair support face",
+        IconName.Inspect)));
     }
     var pickedLabel = scene.selectedElementLabel();
     if (pickedLabel != null) rows.push(new Keyed("picked-element", new Text(pickedLabel)));
-    if (scene.isCadPart(selected.id) && scene.hasCadOutput(selected.id)) rows.push(new Keyed(
-      "face-selection",
+    if (scene.isCadPart(selected.id) && scene.hasCadOutput(selected.id)) rows.push(new Keyed("face-selection",
       new Text(scene.selectedCadEdgeIndex >= 0 ? "Selected edge " + (scene.selectedCadEdgeIndex + 1)
       : scene.selectedCadFaceIndex < 0 ? "Click a CAD face or edge to select it" : selected.kind
       == "cad-plate" ? "Selected face " + (scene.selectedCadFaceIndex + 1) + " · Add hole uses the picked location"
-      : "Selected face " + (scene.selectedCadFaceIndex + 1))
-    ));
-    if (selected.kind == "cad-preview" && scene.selectedCadEdgeIndex >= 0) rows.push(new Keyed(
-      "edge-selection",
-      new Text("Selected edge " + (scene.selectedCadEdgeIndex + 1))
-    ));
+      : "Selected face " + (scene.selectedCadFaceIndex + 1))));
+    if (selected.kind == "cad-preview" && scene.selectedCadEdgeIndex >= 0) rows.push(new Keyed("edge-selection",
+      new Text("Selected edge " + (scene.selectedCadEdgeIndex + 1))));
     var kindProvider = ObjectKindRegistry.find(selected.kind);
     if (kindProvider != null) for (commandId in kindProvider.commands(scene, selected.id)) {
       switch (commandId) {
         case "scene.create-sketch":
-          rows.push(new Keyed(
-            "create-sketch",
-            sceneAction(commandId, "Create sketch", IconName.Plus)
-          ));
+          rows.push(new Keyed("create-sketch",
+            sceneAction(commandId, "Create sketch", IconName.Plus)));
         case "scene.create-face-sketch":
-          rows.push(new Keyed(
-            "create-face-sketch",
-            sceneAction(commandId, "Sketch on face", IconName.Plus)
-          ));
+          rows.push(new Keyed("create-face-sketch",
+            sceneAction(commandId, "Sketch on face", IconName.Plus)));
         case "scene.create-extrusion":
-          rows.push(new Keyed(
-            "create-extrusion",
-            sceneAction(commandId, "Extrude", IconName.Plus)
-          ));
+          rows.push(new Keyed("create-extrusion",
+            sceneAction(commandId, "Extrude", IconName.Plus)));
         case "scene.create-sheet-base":
-          rows.push(new Keyed(
-            "create-sheet-base",
-            sceneAction(commandId, "Create sheet base", IconName.Plus)
-          ));
+          rows.push(new Keyed("create-sheet-base",
+            sceneAction(commandId, "Create sheet base", IconName.Plus)));
         case "scene.create-sheet-flange":
-          rows.push(new Keyed(
-            "create-sheet-flange",
-            sceneAction(commandId, "Create edge flange", IconName.Plus)
-          ));
+          rows.push(new Keyed("create-sheet-flange",
+            sceneAction(commandId, "Create edge flange", IconName.Plus)));
         case "scene.export-sheet-dxf", "scene.export-sheet-svg":
-          rows.push(new Keyed(
-            commandId,
-            sceneAction(
-              commandId,
-              commandId == "scene.export-sheet-dxf" ? "Export flat DXF" : "Export flat SVG",
-              IconName.Save
-            )
-          ));
+          rows.push(new Keyed(commandId,
+            sceneAction(commandId,
+            commandId == "scene.export-sheet-dxf" ? "Export flat DXF" : "Export flat SVG",
+            IconName.Save)));
         case "scene.roll-back-to-feature":
-          rows.push(new Keyed(
-            "roll-back-to-feature",
-            sceneAction(commandId, "Roll back to here", IconName.Undo)
-          ));
+          rows.push(new Keyed("roll-back-to-feature",
+            sceneAction(commandId, "Roll back to here", IconName.Undo)));
         case "scene.roll-forward":
           rows.push(new Keyed("roll-forward", sceneAction(commandId, "Roll forward", IconName.Redo)));
         case "scene.create-pocket":
           rows.push(new Keyed("create-pocket", sceneAction(commandId, "Pocket", IconName.Plus)));
         case "scene.create-vertical-fillet":
-          rows.push(new Keyed(
-            "create-vertical-fillet",
-            sceneAction(commandId, "Fillet vertical edges", IconName.Plus)
-          ));
+          rows.push(new Keyed("create-vertical-fillet",
+            sceneAction(commandId, "Fillet vertical edges", IconName.Plus)));
         case "scene.worker-add-step":
-          rows.push(new Keyed(
-            "worker-add-step",
-            sceneAction(commandId, "Add step", IconName.Plus)
-          ));
+          rows.push(new Keyed("worker-add-step",
+            sceneAction(commandId, "Add step", IconName.Plus)));
         case "scene.worker-remove-step":
-          rows.push(new Keyed(
-            "worker-remove-step",
-            sceneAction(commandId, "Remove step", IconName.Close)
-          ));
+          rows.push(new Keyed("worker-remove-step",
+            sceneAction(commandId, "Remove step", IconName.Close)));
         case "scene.worker-step-up":
-          rows.push(new Keyed(
-            "worker-step-up",
-            sceneAction(commandId, "Move step up", IconName.Plus)
-          ));
+          rows.push(new Keyed("worker-step-up",
+            sceneAction(commandId, "Move step up", IconName.Plus)));
         case "scene.worker-step-down":
-          rows.push(new Keyed(
-            "worker-step-down",
-            sceneAction(commandId, "Move step down", IconName.Plus)
-          ));
+          rows.push(new Keyed("worker-step-down",
+            sceneAction(commandId, "Move step down", IconName.Plus)));
         default:
       }
     }
     if (ownership != null) {
-      rows.push(new Keyed(
-        "origin",
-        textLines(
-          ["Script-owned"].concat(ownership.propertyOrigins(
-            selected.id,
-            ["position", "dimensions", "mass", "collisionEnabled", "dynamicBody", "visible"]
-          ))
-        )
-      ));
+      rows.push(new Keyed("origin",
+        textLines(["Script-owned"].concat(ownership.propertyOrigins(selected.id,
+        ["position", "dimensions", "mass", "collisionEnabled", "dynamicBody", "visible"])))));
       rows.push(new Keyed("revert", new Button("Revert object overrides", null, function() {
         if (ownership.revertTarget(selected.id)) refreshScriptMaterialization("Object overrides reverted");
       })));
@@ -430,7 +351,7 @@ import haxeon.ui.widgets.text.TextField;
 
   /** Metadata and property editors share one scroll document, so wrapping can grow naturally. */
   static function scrollingRows(rows:Array<Keyed>, style:LayoutStyle,
-    ?controller:ScrollController):View {
+      ?controller:ScrollController):View {
     var contentStyle = style;
     contentStyle.height = LayoutAxis.fit();
     var viewportStyle = style;

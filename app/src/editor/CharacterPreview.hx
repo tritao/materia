@@ -86,23 +86,20 @@ class CharacterPreview implements SessionParticipant {
   /** A null route walks the default circle round the origin. reachTarget, if
 	 * given, needs an open (non-looping) route: the character reaches its
 	 * right hand for it once the walk arrives. */
-  public function new(
-    path:String,
-    ?clipName:String,
-    ?propPath:String,
-    display:HumanDisplay = Mesh,
-    ?route:Array<Array<Float>>,
-    ?reachTarget:Array<Float>,
-    ?reachClip:String
-  ) {
+  public function new(path:String,
+      ?clipName:String,
+      ?propPath:String,
+      display:HumanDisplay = Mesh,
+      ?route:Array<Array<Float>>,
+      ?reachTarget:Array<Float>,
+      ?reachClip:String) {
     this.path = path;
     this.display = display;
     loopRoute = route == null;
     this.route = route != null ? route : [for (index in 0...48) {
       var turn = index * Math.PI * 2.0 / 48;
       [PATH_RADIUS * Math.cos(turn), PATH_RADIUS * Math.sin(turn)];
-    }
-    ];
+    }];
     if (this.route.length < 2) throw "A character route needs at least two points";
     if (reachTarget != null
       && loopRoute) throw "A character reach needs an open route (--character-route or --character-facility-route)";
@@ -125,10 +122,8 @@ class CharacterPreview implements SessionParticipant {
       walkSpeed = WALK_HEIGHTS_PER_SECOND * Math.max(bounds[5] - bounds[2], 0.1);
       measuredPose = new HumanPose(detected, rest.readJointMatrices());
       rest.dispose();
-      measuredProxy = HumanBodyProxy.standard(
-        measuredPose,
-        HumanDescription.measure(measuredPose, bounds[5] - bounds[2])
-      );
+      measuredProxy = HumanBodyProxy.standard(measuredPose,
+        HumanDescription.measure(measuredPose, bounds[5] - bounds[2]));
     }
     restPose = measuredPose;
     proxy = measuredProxy;
@@ -159,8 +154,7 @@ class CharacterPreview implements SessionParticipant {
   }
 
   /** The session rewound to its start: walk again from there. */
-  public function beforeReset():Void {
-  }
+  public function beforeReset():Void {}
 
   public function reset():Void {
     angle = 0.0;
@@ -300,8 +294,7 @@ class CharacterPreview implements SessionParticipant {
   function startWalk():Void {
     var created = walker;
     if (created == null) return;
-    if (reachTarget != null) reachTask = new HumanReachTask(
-      created,
+    if (reachTarget != null) reachTask = new HumanReachTask(created,
       route,
       walkSpeed,
       HumanLimb.ArmR,
@@ -309,8 +302,7 @@ class CharacterPreview implements SessionParticipant {
       0.4,
       0.6,
       null,
-      reachClip
-    );
+      reachClip);
     else {
       reachTask = null;
       created.follow(route, walkSpeed, loopRoute);
@@ -342,11 +334,9 @@ class CharacterPreview implements SessionParticipant {
     if (!moving) return Transform.identity().translated(0.0, -PATH_RADIUS, 0.0);
     var c = Math.cos(angle), s = Math.sin(angle);
     // Tangent of a counter-clockwise circle is (-sin, cos); +Z stays up.
-    return Transform.identity().set(0, -s).set(1, c).set(4, -c).set(5, -s).translated(
-      PATH_RADIUS * c,
+    return Transform.identity().set(0, -s).set(1, c).set(4, -c).set(5, -s).translated(PATH_RADIUS * c,
       PATH_RADIUS * s,
-      0.0
-    );
+      0.0);
   }
 
   /** The character root's placement as a column-major matrix. */

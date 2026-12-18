@@ -22,8 +22,7 @@ class ClosureKindsSmoke {
     solveAndCheck("spherical four-bar", ball, "redundant(pin)-1");
 
     // A slider on a rod, held on the ground's x line by a cylindrical closure.
-    var slider = AssemblyLoopSmoke.definition(
-      "cylindrical-slider",
+    var slider = AssemblyLoopSmoke.definition("cylindrical-slider",
       [
         AssemblyLoopSmoke.bar("ground", 1500),
         AssemblyLoopSmoke.bar("crank", 500),
@@ -31,38 +30,31 @@ class ClosureKindsSmoke {
         AssemblyLoopSmoke.bar("slider", 0)
       ],
       [
-        AssemblyLoopSmoke.joint(
-          "crank",
+        AssemblyLoopSmoke.joint("crank",
           AssemblyJointType.Revolute,
           AssemblyJointRole.Tree,
           "ground",
           "a",
           "crank",
           "a",
-          0.9
-        ),
-        AssemblyLoopSmoke.joint(
-          "rod",
+          0.9),
+        AssemblyLoopSmoke.joint("rod",
           AssemblyJointType.Revolute,
           AssemblyJointRole.Tree,
           "crank",
           "b",
           "rod",
           "a",
-          -0.5
-        ),
-        AssemblyLoopSmoke.joint(
-          "swivel",
+          -0.5),
+        AssemblyLoopSmoke.joint("swivel",
           AssemblyJointType.Revolute,
           AssemblyJointRole.Tree,
           "rod",
           "b",
           "slider",
           "a",
-          -0.4
-        ),
-        AssemblyLoopSmoke.joint(
-          "guide",
+          -0.4),
+        AssemblyLoopSmoke.joint("guide",
           AssemblyJointType.Cylindrical,
           AssemblyJointRole.Closure,
           "slider",
@@ -72,10 +64,8 @@ class ClosureKindsSmoke {
           0.0,
           null,
           null,
-          true
-        )
-      ]
-    );
+          true)
+      ]);
     slider.joints[0].driven = true;
     solveAndCheck("cylindrical slider", slider, "redundant(guide)-2");
     // The same guide as a prismatic closure also holds the twist about the axis: one more row, zero in a plane.
@@ -90,8 +80,7 @@ class ClosureKindsSmoke {
         {name: "floor", frame: AssemblyLoopSmoke.frame(0, 300, 0)}
       ]
     };
-    var leg = AssemblyLoopSmoke.definition(
-      "planar-leg",
+    var leg = AssemblyLoopSmoke.definition("planar-leg",
       [
         ground,
         AssemblyLoopSmoke.bar("thigh", 1000),
@@ -99,48 +88,39 @@ class ClosureKindsSmoke {
         AssemblyLoopSmoke.bar("foot", 0)
       ],
       [
-        AssemblyLoopSmoke.joint(
-          "hip",
+        AssemblyLoopSmoke.joint("hip",
           AssemblyJointType.Revolute,
           AssemblyJointRole.Tree,
           "ground",
           "a",
           "thigh",
           "a",
-          0.6
-        ),
-        AssemblyLoopSmoke.joint(
-          "knee",
+          0.6),
+        AssemblyLoopSmoke.joint("knee",
           AssemblyJointType.Revolute,
           AssemblyJointRole.Tree,
           "thigh",
           "b",
           "shin",
           "a",
-          -1.2
-        ),
-        AssemblyLoopSmoke.joint(
-          "ankle",
+          -1.2),
+        AssemblyLoopSmoke.joint("ankle",
           AssemblyJointType.Revolute,
           AssemblyJointRole.Tree,
           "shin",
           "b",
           "foot",
           "a",
-          0.5
-        ),
-        AssemblyLoopSmoke.joint(
-          "stand",
+          0.5),
+        AssemblyLoopSmoke.joint("stand",
           AssemblyJointType.Planar,
           AssemblyJointRole.Closure,
           "ground",
           "floor",
           "foot",
           "a",
-          0.0
-        )
-      ]
-    );
+          0.0)
+      ]);
     for (joint in leg.joints) if (joint.id == "stand") joint.axis = {x: 0, y: 1, z: 0};
     leg.joints[0].driven = true;
     solveAndCheck("planar foot", leg, "redundant(stand)-1");
@@ -169,19 +149,18 @@ class ClosureKindsSmoke {
     for (dof in 0...model.dofCount()) base.q[dof] = state.joint(model.dofId(dof));
     var snapshot = new KinematicSnapshot(model);
     var rows = problem.rowCount(), width = problem.layout().width;
-    var evaluate = (x:Array<Float>) -> {var trial = base.copy();
-    for (i in 0...dofs.length) trial.q[dofs[i]] = x[i];
-    var residual = [for (_ in 0...rows) 0.0], jacobian = [for (_ in 0...rows * width) 0.0];
-    problem.evaluate(trial, snapshot, residual, jacobian);
-    return {residual: residual, jacobian: jacobian};
+    var evaluate = (x:Array<Float>) -> {
+      var trial = base.copy();
+      for (i in 0...dofs.length) trial.q[dofs[i]] = x[i];
+      var residual = [for (_ in 0...rows) 0.0], jacobian = [for (_ in 0...rows * width) 0.0];
+      problem.evaluate(trial, snapshot, residual, jacobian);
+      return {residual: residual, jacobian: jacobian};
     };
     // Tasks return residual −value with Jacobian ∂value/∂q, so the value is the negated residual.
-    var check = JacobianCheck.compare(
-      x -> [for (value in evaluate(x).residual) - value],
+    var check = JacobianCheck.compare(x -> [for (value in evaluate(x).residual) -value],
       x -> evaluate(x).jacobian,
       [for (dof in dofs) base.q[dof]],
-      1e-5
-    );
+      1e-5);
     if (!check.passed) throw '$label closure rows: $check';
   }
 

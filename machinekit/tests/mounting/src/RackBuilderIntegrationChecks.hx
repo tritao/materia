@@ -13,31 +13,24 @@ class RackBuilderIntegrationChecks {
     assertions++;
     if (!ok) throw "Rack builder integration: " + label;
   }
-  static function near(a:Float, b:Float, label:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) < 1e-7,
-    label + ": " + a + " / " + b
-  );
+  static function near(a:Float, b:Float, label:String):Void check(Math.isFinite(a) && Math.abs(a - b) < 1e-7,
+    label + ": " + a + " / " + b);
   static function mountSolids(gantry:Gantry):Void {
     // The legacy travel sweep skips same-motion pairs. Check new brackets
     // against those bodies too, including the flange and their real hosts.
     var conflicts:Array<String> = [];
-    PosedParts.scope(cache -> {for (id in [for (m in gantry.components()) if (StringTools.startsWith(
-      m.id,
-      "rackSupport"
-    ) || StringTools.startsWith(
-      m.id,
-      "switchY"
-    ) || StringTools.startsWith(
-      m.id,
-      "switchTriggerY"
-    ) || m.id == "motorZSupport") m.id]) {
-      var part = gantry.component(id);
-      for (member in gantry.components()) if (member.id != id) {
-        var volume = cache.overlap(part, gantry.zeroPose(id), member.component, gantry.zeroPose(member.id));
-        assertions++;
-        if (!Math.isFinite(volume) || volume > 0.001) conflicts.push('$id / ${member.id}: $volume mm3');
+    PosedParts.scope(cache -> {
+      for (id in [for (m in gantry.components()) if (StringTools.startsWith(m.id,
+        "rackSupport") || StringTools.startsWith(m.id,
+        "switchY") || StringTools.startsWith(m.id,
+        "switchTriggerY") || m.id == "motorZSupport") m.id]) {
+        var part = gantry.component(id);
+        for (member in gantry.components()) if (member.id != id) {
+          var volume = cache.overlap(part, gantry.zeroPose(id), member.component, gantry.zeroPose(member.id));
+          assertions++;
+          if (!Math.isFinite(volume) || volume > 0.001) conflicts.push('$id / ${member.id}: $volume mm3');
+        }
       }
-    }
     });
     check(conflicts.length == 0, "new mount/switch static intersections:\n" + conflicts.join("\n"));
   }
@@ -48,15 +41,11 @@ class RackBuilderIntegrationChecks {
       gantry.check().throwIfErrors();
       mountSolids(gantry);
       var definition = gantry.definition(), couplings = definition.couplings;
-      check(
-        couplings != null && couplings.length == (dual ? 4 : 3),
-        "all X/Y/Z rack drives retain their physical rolling couplings"
-      );
+      check(couplings != null && couplings.length == (dual ? 4 : 3),
+        "all X/Y/Z rack drives retain their physical rolling couplings");
       if (couplings == null) throw "Missing rack couplings";
-      for (coupling in couplings) check(
-        Math.isFinite(coupling.ratio) && coupling.ratio != 0,
-        "rack ratio remains finite and nonzero"
-      );
+      for (coupling in couplings) check(Math.isFinite(coupling.ratio) && coupling.ratio != 0,
+        "rack ratio remains finite and nonzero");
       var state = new AssemblyState(definition), rackX = state.worldPose("rackX"), flange = state.worldPose("flange");
       state.setJoint("x", 50);
       state.forwardKinematics();

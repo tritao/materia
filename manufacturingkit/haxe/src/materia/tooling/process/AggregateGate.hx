@@ -34,7 +34,7 @@ typedef AggregateGap = {
   /** Location envelope, not a fabricated closest-point witness or solid. */
   var region:Box3;
   var method:String;
-  var witness:Null<{first: {x:Float, y:Float, z:Float}, second: {x:Float, y:Float, z:Float}}>;
+  var witness:Null<{first:{x:Float, y:Float, z:Float}, second:{x:Float, y:Float, z:Float}}>;
 }
 
 typedef AggregateFinding = {
@@ -112,11 +112,9 @@ class AggregateGate {
   }
 
   public static function withFill(sourceId:String,
-    report:AggregateReport, fill:Null<FillAnalysis.FillReport>):AggregateReport {
-    var coverage = report.validation.filter(row -> StringTools.startsWith(
-      row.rule,
-      "process.castability.aggregate-coverage."
-    ));
+      report:AggregateReport, fill:Null<FillAnalysis.FillReport>):AggregateReport {
+    var coverage = report.validation.filter(row -> StringTools.startsWith(row.rule,
+      "process.castability.aggregate-coverage."));
     var result = evaluate(sourceId, report.sourceFingerprint, report.limits, report.gaps, fill, coverage);
     return result;
   }
@@ -151,12 +149,10 @@ class AggregateGate {
     return result;
   }
 
-  public static function fromSections(
-    document:materia.tooling.ToolingDocument,
-    sourceFingerprint:String,
-    limits:CastabilityLimits,
-    sections:OrthogonalSections.OrthogonalSectionReport
-  ):AggregateReport {
+  public static function fromSections(document:materia.tooling.ToolingDocument,
+      sourceFingerprint:String,
+      limits:CastabilityLimits,
+      sections:OrthogonalSections.OrthogonalSectionReport):AggregateReport {
     function boundary(ids:Array<String>):AggregateBoundary {
       var owners:Array<String> = [], steel = false, tooling = false;
       for (feature in document.input.features) if (ids.indexOf(feature.id) >= 0
@@ -208,14 +204,12 @@ class AggregateGate {
 
   /** Same-assembly gaps have no spacing floor. Their recess access uses the
    * existing exact fill topology, including owner-attributed trapped pockets. */
-  public static function evaluate(
-    sourceId:String,
-    sourceFingerprint:String,
-    limits:CastabilityLimits,
-    gaps:Array<AggregateGap>,
-    ?fill:FillAnalysis.FillReport,
-    ?coverage:Array<ToolingValidation>
-  ):AggregateReport {
+  public static function evaluate(sourceId:String,
+      sourceFingerprint:String,
+      limits:CastabilityLimits,
+      gaps:Array<AggregateGap>,
+      ?fill:FillAnalysis.FillReport,
+      ?coverage:Array<ToolingValidation>):AggregateReport {
     var sorted = gaps.copy();
     sorted.sort((a, b) -> Reflect.compare(a.id, b.id));
     var grouped = new Map<String, AggregateGroup>(), failures:Array<AggregateFinding> = [];
@@ -233,8 +227,8 @@ class AggregateGate {
           region: gap.region,
           status: Pass,
           criterion: gap.kind == WithinAssembly ? "Open access to bulk resin; narrow recess criterion "
-          + (limits.maximumAggregateSizeMm == null ? "unresolved" : Std.string(limits.maximumAggregateSizeMm))
-          + " mm; no spacing floor on an open assembly gap" : "Minimum finished-resin clearance"
+            + (limits.maximumAggregateSizeMm == null ? "unresolved" : Std.string(limits.maximumAggregateSizeMm))
+            + " mm; no spacing floor on an open assembly gap" : "Minimum finished-resin clearance"
         };
         grouped.set(key, group);
       }
@@ -260,34 +254,29 @@ class AggregateGate {
       && coverage.filter(check -> check.affectedIds.filter(id -> group.sourceIds.indexOf(id)
       >= 0).length > 0).length > 0) group.status = Unsupported;
     for (group in groups) group.sourceIds.sort(Reflect.compare);
-    groups.sort((a, b) -> Reflect.compare(
-      ToolingCodec.canonical([a.kind, a.featurePair]),
-      ToolingCodec.canonical([b.kind, b.featurePair])
-    ));
+    groups.sort((a, b) -> Reflect.compare(ToolingCodec.canonical([a.kind, a.featurePair]),
+      ToolingCodec.canonical([b.kind, b.featurePair])));
     var checks:Array<ToolingValidation> = [];
     for (kind in kinds()) {
       var rows = groups.filter(group -> group.kind == kind), failed = rows.filter(group -> group.status == Fail);
       var pending = rows.filter(group -> group.status == Pending),
-        unsupported = rows.filter(group -> group.status == Unsupported), ids:Array<String> = [];
+        unsupported = rows.filter(group -> group.status == Unsupported),
+        ids:Array<String> = [];
       for (group in failed) for (id in group.sourceIds) if (ids.indexOf(id) < 0) ids.push(id);
       ids.sort(Reflect.compare);
       var status = failed.length
         > 0 ? Fail : unsupported.length > 0 ? Unsupported : pending.length > 0 ? Pending : Pass;
       if (kind != WithinAssembly && required(kind, limits) == null) status = Pending;
       if (kind == WithinAssembly && fill == null && rows.length > 0) status = Pending;
-      checks.push(FillAnalysis.check(
-        rule(kind),
+      checks.push(FillAnalysis.check(rule(kind),
         ids.length == 0 ? [sourceId] : ids,
         status,
         failed.length + " failing feature pairs; " + rows.length + " measured pairs for " + kind + ". " + (kind
         == WithinAssembly
         ? "No aggregate flow-passage floor applies within one insert assembly; exact fill topology checks bulk access."
-        : "Required " + required(
-          kind,
-          limits
-        ) + " mm. See aggregate-groups.csv; per-witness data remains attached."),
-        limits.evidence
-      ));
+        : "Required " + required(kind,
+        limits) + " mm. See aggregate-groups.csv; per-witness data remains attached."),
+        limits.evidence));
     }
     return {
       sourceFingerprint: sourceFingerprint,

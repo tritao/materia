@@ -8,16 +8,18 @@ class MillFemChecks {
     if (!value) throw label;
   }
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-6, '$label: $a vs $b');
-  static function rejected(action:Void -> Void, label:String):Void {
+  static function rejected(action:Void->Void, label:String):Void {
     var failed = false;
     try action() catch (_:Dynamic) failed = true;
     check(failed, label);
   }
   public static function main():Void {
     near(MillFemExport.coordinate("1.25e2"), 125, "numeric coordinate in millimetres");
-    rejected(() -> {var unused = MillFemExport.coordinate("1mm");
+    rejected(() -> {
+      var unused = MillFemExport.coordinate("1mm");
     }, "reject ambiguous unit suffix");
-    rejected(() -> {var unused = MillFemExport.coordinate("1e999");
+    rejected(() -> {
+      var unused = MillFemExport.coordinate("1e999");
     }, "reject numeric overflow");
     var mill = MillFemExport.build(), layout:MillZAxisLayout = mill.frame.zAxis;
     var state = MillFemExport.state(mill.assembly, 0, 0, layout.lower / 2);
@@ -39,9 +41,11 @@ class MillFemChecks {
     near(base.x, fixed.x, "base stationary X");
     near(base.y, fixed.y, "base stationary Y");
     near(base.z, fixed.z, "base stationary Z");
-    rejected(() -> {var unused = MillFemExport.state(mill.assembly, Math.NaN, 0, layout.lower / 2);
+    rejected(() -> {
+      var unused = MillFemExport.state(mill.assembly, Math.NaN, 0, layout.lower / 2);
     }, "reject non-finite pose");
-    rejected(() -> {var unused = MillFemExport.state(mill.assembly, 10000, 0, layout.lower / 2);
+    rejected(() -> {
+      var unused = MillFemExport.state(mill.assembly, 10000, 0, layout.lower / 2);
     }, "reject travel outside limits");
     for (height in [layout.lower, -0.01, 0.0]) {
       var edge = MillFemExport.state(mill.assembly, 125, 80, height);

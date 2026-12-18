@@ -71,15 +71,15 @@ class MillCasting extends MachineComponent {
     addConnector("motor", Mount, AssemblyFrames.alongY(0, -depth / 2, screwHeight, 0, -1, 0));
     for (side in [-1, 1]) {
       var name = side < 0 ? "Left" : "Right";
-      if (kind == Column) addConnector(
-        'rail$name',
+      if (kind == Column) addConnector('rail$name',
         Mount,
-        AssemblyFrames.alongY(side * railSpacing / 2, -depth / 2, 0, 0, -1, 0)
-      );
-      else if (kind == Saddle) addConnector('rail$name', Mount, AssemblyFrames.axial(0, side * railSpacing / 2, height));
+        AssemblyFrames.alongY(side * railSpacing / 2, -depth / 2, 0, 0, -1, 0));
+      else if (kind == Saddle) addConnector('rail$name', Mount,
+        AssemblyFrames.axial(0, side * railSpacing / 2, height));
       else addConnector('rail$name', Mount, AssemblyFrames.axial(side * railSpacing / 2, 0, height));
     }
-    if (kind == Base) addConnector("column", Mount, AssemblyFrames.axial(0, depth / 2 - new MillColumn().depth / 2, height));
+    if (kind == Base) addConnector("column", Mount,
+      AssemblyFrames.axial(0, depth / 2 - new MillColumn().depth / 2, height));
     if (kind == Head) addConnector("spindle",
       Axis, AssemblyFrames.axial(0, -depth / 2 + SpindleCartridge.DIAMETER / 2 + 10, 0));
   }
@@ -89,7 +89,7 @@ class MillCasting extends MachineComponent {
       [520.0, 550, 80, 140];
     case Column:
       [180.0, 120, 670, 110];
-      // The 50 mm nut-clearance bore leaves a continuous lower web and upper rail-side webs.
+    // The 50 mm nut-clearance bore leaves a continuous lower web and upper rail-side webs.
     case Saddle:
       [450.0, 130, 70, 90];
     case Table:
@@ -125,16 +125,40 @@ class MillCasting extends MachineComponent {
       var name = side < 0 ? "railLeft" : "railRight";
       faces.push(switch kind {
         case Base:
-          BoltedFace.drilledToSuit(name, BoltedFace.frameOf({x: side * railSpacing / 2, y: 0, z: height}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
+          BoltedFace.drilledToSuit(name, BoltedFace.frameOf({x: side * railSpacing / 2, y: 0, z: height}, {
+            x: 0,
+            y: 0,
+            z: -1
+          }, {
+            x: 1,
+            y: 0,
+            z: 0
+          }),
             30, depth, Math.min(SEAT_TAP_DEPTH, wall), wall, CastIron);
         case Saddle:
           // The nut bore runs under the pad at x = 0: the wall above it is thin only where the bore is.
           var radius = nut.flangeDiameter / 2 + 1;
-          BoltedFace.drilledToSuit(name, BoltedFace.frameOf({x: 0, y: side * railSpacing / 2, z: height}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
+          BoltedFace.drilledToSuit(name, BoltedFace.frameOf({x: 0, y: side * railSpacing / 2, z: height}, {
+            x: 0,
+            y: 0,
+            z: -1
+          }, {
+            x: 1,
+            y: 0,
+            z: 0
+          }),
             width, 30, SEAT_TAP_DEPTH, height, CastIron, null, false,
             (u, _) -> Math.abs(u) < radius ? height - screwHeight - Math.sqrt(radius * radius - u * u) : height);
         default:
-          BoltedFace.drilledToSuit(name, BoltedFace.frameOf({x: side * railSpacing / 2, y: -depth / 2, z: height / 2}, {x: 0, y: 1, z: 0}, {x: 1, y: 0, z: 0}),
+          BoltedFace.drilledToSuit(name, BoltedFace.frameOf({x: side * railSpacing / 2, y: -depth / 2, z: height / 2}, {
+            x: 0,
+            y: 1,
+            z: 0
+          }, {
+            x: 1,
+            y: 0,
+            z: 0
+          }),
             30, height, Math.min(SEAT_TAP_DEPTH, wall), wall, CastIron);
       });
     }
@@ -161,16 +185,12 @@ class MillCasting extends MachineComponent {
       BoltedFace.frameOf({x: width / 2, y: 0, z: height / 2}, {x: -1, y: 0, z: 0}, {x: 0, y: 1, z: 0}),
       depth, height, 12, 20, CastIron));
 
-    if (kind == Saddle) for (side in [-1, 1]) faces.push(BoltedFace.drilledToSuit(
-      side < 0 ? "coverFront" : "coverRear",
+    if (kind == Saddle) for (side in [-1, 1]) faces.push(BoltedFace.drilledToSuit(side < 0 ? "coverFront" : "coverRear",
       BoltedFace.frameOf({x: 0, y: side * depth / 2, z: height / 2}, {x: 0, y: -side, z: 0}, {x: 1, y: 0, z: 0}),
-      340, height, COVER_TAP_DEPTH, 40, CastIron
-    ));
-    if (kind == Table) for (side in [-1, 1]) faces.push(BoltedFace.drilledToSuit(
-      side < 0 ? "coverLeft" : "coverRight",
+      340, height, COVER_TAP_DEPTH, 40, CastIron));
+    if (kind == Table) for (side in [-1, 1]) faces.push(BoltedFace.drilledToSuit(side < 0 ? "coverLeft" : "coverRight",
       BoltedFace.frameOf({x: side * width / 2, y: 0, z: height / 2}, {x: -side, y: 0, z: 0}, {x: 0, y: 1, z: 0}),
-      depth, height, COVER_TAP_DEPTH, 30, CastIron
-    ));
+      depth, height, COVER_TAP_DEPTH, 30, CastIron));
   }
 
   /** Drawing datums of the cover mounts' two 4 H7 locating bores per seat. Unmatched or shifted mates are rejected by F1. */
@@ -179,7 +199,11 @@ class MillCasting extends MachineComponent {
     if (kind == Base) return [
       new PinnedFace("coverFrontMount", BoltedFace.frameOf({x: 0, y: -depth / 2, z: height - 26},
         {x: 0, y: 1, z: 0}, {x: 1, y: 0, z: 0}), pair(110), 4, 7),
-      new PinnedFace("coverRearMount", BoltedFace.frameOf({x: 0, y: depth / 2 - dimensions(Column)[1] - 23, z: height - BODY_PAD},
+      new PinnedFace("coverRearMount", BoltedFace.frameOf({
+        x: 0,
+        y: depth / 2 - dimensions(Column)[1] - 23,
+        z: height - BODY_PAD
+      },
         {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}), pair(110), 4, 7)
     ];
     var block = machinekit.motion.LinearRailBlock.metric(BLOCK).spec, nut = new machinekit.motion.BallNut();
@@ -188,20 +212,34 @@ class MillCasting extends MachineComponent {
       var topWall = height + block.railEndMargin - machinekit.motion.BallScrew.INPUT_JOURNAL_LENGTH + bk.length / 2
         + Math.max(bk.length, bk.spec.longitudinalPitch + 16) / 2 + 1;
       return [
-        new PinnedFace("coverTopMount", BoltedFace.frameOf({x: width / 2, y: -depth / 2 - block.blockHeight / 2 + 91, z: topWall - 24},
+        new PinnedFace("coverTopMount", BoltedFace.frameOf({
+          x: width / 2,
+          y: -depth / 2 - block.blockHeight / 2 + 91,
+          z: topWall - 24
+        },
           {x: -1, y: 0, z: 0}, {x: 0, y: 1, z: 0}), pair(12), 4, 7),
-        new PinnedFace("coverBottomMount", BoltedFace.frameOf({x: width / 2, y: -depth / 2 - block.blockHeight / 2 + 72,
-          z: block.railEndMargin + COVER_Z_SHORTENING - 4 - 8},
+        new PinnedFace("coverBottomMount", BoltedFace.frameOf({
+          x: width / 2,
+          y: -depth / 2 - block.blockHeight / 2 + 72,
+          z: block.railEndMargin + COVER_Z_SHORTENING - 4 - 8
+        },
           {x: -1, y: 0, z: 0}, {x: 0, y: 1, z: 0}), pair(12), 4, 7)
       ];
     }
     if (kind == Head) {
       var y = depth / 2 + block.blockHeight / 2 - 72;
       return [
-        new PinnedFace("coverTopMount", BoltedFace.frameOf({x: width / 2, y: y, z: height / 2 + nut.bodyLength / 2 + 14 - 8},
+        new PinnedFace("coverTopMount", BoltedFace.frameOf({
+          x: width / 2,
+          y: y,
+          z: height / 2 + nut.bodyLength / 2 + 14 - 8
+        },
           {x: -1, y: 0, z: 0}, {x: 0, y: 1, z: 0}), pair(12), 4, 7),
-        new PinnedFace("coverBottomMount", BoltedFace.frameOf({x: width / 2, y: y,
-          z: height / 2 - nut.bodyLength / 2 - nut.flangeThickness - 14},
+        new PinnedFace("coverBottomMount", BoltedFace.frameOf({
+          x: width / 2,
+          y: y,
+          z: height / 2 - nut.bodyLength / 2 - nut.flangeThickness - 14
+        },
           {x: -1, y: 0, z: 0}, {x: 0, y: 1, z: 0}), pair(12), 4, 7)
       ];
     }
@@ -227,8 +265,12 @@ class MillCasting extends MachineComponent {
   function gutter(b:DocumentBuilder, side:Int):Feature {
     var top = height - BODY_PAD, drop = (GUTTER_REAR - GUTTER_FRONT) * GUTTER_FALL;
     var plane = new Plane(new Vector(side * GUTTER_CENTRE - GUTTER_WIDTH / 2, 0, 0), Vector.Y(), Vector.X());
-    var profile = b.polygon([new Vector(GUTTER_REAR, top + 1), new Vector(GUTTER_FRONT - 8, top + 1),
-      new Vector(GUTTER_FRONT - 8, top - drop - GUTTER_FALL * 8), new Vector(GUTTER_REAR, top)], plane);
+    var profile = b.polygon([
+      new Vector(GUTTER_REAR, top + 1),
+      new Vector(GUTTER_FRONT - 8, top + 1),
+      new Vector(GUTTER_FRONT - 8, top - drop - GUTTER_FALL * 8),
+      new Vector(GUTTER_REAR, top)
+    ], plane);
     return b.extrude(profile, GUTTER_WIDTH);
   }
 
@@ -281,7 +323,8 @@ class MillCasting extends MachineComponent {
         default:
           BoltedFace.frameOf({x: at, y: depth / 2, z: height / 2}, {x: 0, y: -1, z: 0}, {x: 1, y: 0, z: 0});
       };
-      faces.push(BoltedFace.clampedToSuit(name, frame, seatWidth, along, screw.clearanceMedium, BLOCK_SOLE, block.spec.blockMountThread, recess));
+      faces.push(BoltedFace.clampedToSuit(name, frame, seatWidth, along, screw.clearanceMedium, BLOCK_SOLE,
+        block.spec.blockMountThread, recess));
     }
   }
 
@@ -298,18 +341,23 @@ class MillCasting extends MachineComponent {
     var body:Feature;
     if (kind == Base || kind == Saddle) {
       var pieces = [b.label(slab(b, width, depth, height - pad), "Casting")];
-      for (side in [-1, 1]) pieces.push(b.label(kind == Saddle ? slab(b, width, 30, pad, 0, side * railSpacing / 2, height - pad)
-        : slab(b, 30, depth, pad, side * railSpacing / 2, 0, height - pad), side < 0 ? "Rail pad left" : "Rail pad right"));
+      for (side in [-1, 1])
+        pieces.push(b.label(kind == Saddle ? slab(b, width, 30, pad, 0, side * railSpacing / 2, height - pad)
+          : slab(b, 30, depth, pad, side * railSpacing / 2, 0, height - pad),
+          side < 0 ? "Rail pad left" : "Rail pad right"));
       if (kind == Base) {
         var column = new MillColumn();
-        pieces.push(b.label(slab(b, column.width, column.depth, pad, 0, depth / 2 - column.depth / 2, height - pad), "Column pad"));
-        pieces.push(b.label(slab(b, machinekit.motion.ScrewSupportUnit.bk12().width, depth, pad, 0, 0, height - pad), "Screw support pad"));
+        pieces.push(b.label(slab(b, column.width, column.depth, pad, 0, depth / 2 - column.depth / 2, height - pad),
+          "Column pad"));
+        pieces.push(b.label(slab(b, machinekit.motion.ScrewSupportUnit.bk12().width, depth, pad, 0, 0, height - pad),
+          "Screw support pad"));
       }
       body = b.label(b.unionAll(pieces), "Body and pads");
     } else if (kind == Column) {
       var pieces = [b.label(slab(b, width, depth - pad, height, 0, pad / 2, 0), "Casting")];
-      for (side in [-1, 1]) pieces.push(b.label(slab(b, 30, pad, height, side * railSpacing / 2, -depth / 2 + pad / 2, 0),
-        side < 0 ? "Rail pad left" : "Rail pad right"));
+      for (side in [-1, 1])
+        pieces.push(b.label(slab(b, 30, pad, height, side * railSpacing / 2, -depth / 2 + pad / 2, 0),
+          side < 0 ? "Rail pad left" : "Rail pad right"));
       body = b.label(b.unionAll(pieces), "Body and pads");
     } else body = b.label(slab(b, width, depth, height), "Casting");
     if (detail == Envelope) return body;
@@ -323,18 +371,22 @@ class MillCasting extends MachineComponent {
     // The pockets the cast-in steel bosses fill; the boss's face stands 1 mm proud of the wall.
     for (i in 0...bosses.length) {
       var boss = bosses[i], face = width / 2 + 1;
-      tool(slab(b, face - boss.back, boss.width, boss.length, (boss.back + face) / 2, boss.y, boss.z - boss.length / 2), 'z-boss pocket ${i + 1}');
+      tool(slab(b, face - boss.back, boss.width, boss.length, (boss.back + face) / 2, boss.y, boss.z - boss.length / 2),
+        'z-boss pocket ${i + 1}');
     }
     // The chip gutters of the Y covers: either side of the screw-support pad, the base's top falls to a drain hole at the front.
     if (kind == Base) for (side in [-1, 1]) {
       tool(gutter(b, side), side < 0 ? "chip gutter left" : "chip gutter right");
-      tool(bore(b, DRAIN_DIAMETER / 2, height - 30, height + 1, side * GUTTER_CENTRE, GUTTER_FRONT), side < 0 ? "chip drain left" : "chip drain right");
+      tool(bore(b, DRAIN_DIAMETER / 2, height - 30, height + 1, side * GUTTER_CENTRE, GUTTER_FRONT),
+        side < 0 ? "chip drain left" : "chip drain right");
     }
     // The bay for the Y screw's rear bearing: its housing and stand stand back into the column's lower front, a little wider than they are.
-    if (kind == Column) tool(slab(b, 2 * COVER_BAY_HALF_WIDTH, COVER_BAY_DEPTH + 1, COVER_BAY_HEIGHT, 0, -depth / 2 + (COVER_BAY_DEPTH - 1) / 2, -1),
+    if (kind == Column) tool(slab(b, 2 * COVER_BAY_HALF_WIDTH, COVER_BAY_DEPTH + 1, COVER_BAY_HEIGHT, 0,
+      -depth / 2 + (COVER_BAY_DEPTH - 1) / 2, -1),
       "y-bearing bay");
     // Clearance for the screw and its nut, flange and grease fitting, along the body; the rail pads remain above it.
-    if (kind == Saddle) tool(b.cylinderAlong(new Vector(0, 0, screwHeight), Vector.Y(), new machinekit.motion.BallNut().radialReach() + 1,
+    if (kind == Saddle) tool(b.cylinderAlong(new Vector(0, 0, screwHeight), Vector.Y(),
+      new machinekit.motion.BallNut().radialReach() + 1,
       -depth / 2 - 1, depth / 2 + 1), "screw bore");
     // The flanged X nut crosses the rail gap; recess both adjacent faces, 1 mm clear of the flange below and of the flange
     // or its grease fitting, which stands up toward the table, above.
@@ -343,16 +395,19 @@ class MillCasting extends MachineComponent {
       var block = machinekit.motion.LinearRailBlock.metric("HGH15CA");
       var reach = kind == Saddle ? nut.flangeDiameter / 2 : nut.radialReach();
       var recess = reach + 1 - block.spec.blockHeight / 2;
-      tool(slab(b, width + 2, nut.flangeDiameter + 2, recess + 1, 0, 0, kind == Saddle ? height - recess : -1), "x-nut clearance");
+      tool(slab(b, width + 2, nut.flangeDiameter + 2, recess + 1, 0, 0, kind == Saddle ? height - recess : -1),
+        "x-nut clearance");
     }
-    if (kind == Head) tool(bore(b, SpindleCartridge.DIAMETER / 2, -1, height + 1, 0, -depth / 2 + SpindleCartridge.DIAMETER / 2 + 10), "spindle bore");
+    if (kind == Head) tool(bore(b, SpindleCartridge.DIAMETER / 2, -1, height + 1, 0,
+      -depth / 2 + SpindleCartridge.DIAMETER / 2 + 10), "spindle bore");
     if (kind == Table) for (i in 0...3) {
       var y = (i - 1) * SLOT_SPACING;
       tool(slab(b, width + 2, SLOT_WIDTH, 9, 0, y, height - 8), 'slot ${i + 1} mouth');
       tool(slab(b, width + 2, 18, 6, 0, y, height - 14), 'slot ${i + 1} foot');
     }
     for (sx in [-1, 1]) for (sy in [-1, 1])
-      tool(bore(b, 4.5, -1, height + 1, sx * (width / 2 - 20), sy * (depth / 2 - 20)), 'mount ${sx < 0 ? "left" : "right"} ${sy < 0 ? "front" : "back"}');
+      tool(bore(b, 4.5, -1, height + 1, sx * (width / 2 - 20), sy * (depth / 2 - 20)),
+      'mount ${sx < 0 ? "left" : "right"} ${sy < 0 ? "front" : "back"}');
     return b.label(b.cutAll(body, tools, labels), "Cores, pockets and clearances");
   }
 
@@ -372,18 +427,26 @@ class MillCasting extends MachineComponent {
   };
   static final castingRecipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return castingRecipe.get(() -> new ComponentType(
-      "machinekit.milling.casting",
-      [ComponentRecipeSupport.choice("kind", ["Base", "Column", "Saddle", "Table", "Head"], "Base"), ComponentRecipeSupport.optionalText("bosses")],
-      v -> new MillCasting(parse(v.token("kind")), bossesOf(v.optionalToken("bosses")))
-    ).versioned(3).numbered(v -> 'MILL-${v.token("kind").toUpperCase()}')
+    return castingRecipe.get(() -> new ComponentType("machinekit.milling.casting",
+      [
+        ComponentRecipeSupport.choice("kind", ["Base", "Column", "Saddle", "Table", "Head"], "Base"),
+        ComponentRecipeSupport.optionalText("bosses")
+      ],
+      v -> new MillCasting(parse(v.token("kind")),
+      bossesOf(v.optionalToken("bosses")))).versioned(3).numbered(v -> 'MILL-${v.token("kind").toUpperCase()}')
       .procured(_ -> Make("casting and CNC machining")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   static function bossesOf(text:Null<String>):Array<ColumnBoss> {
     if (text == null) return [];
     var raw:Array<Dynamic> = haxe.Json.parse(text);
-    return [for (b in raw) {y: (b.y : Float), z: (b.z : Float), width: (b.width : Float), length: (b.length : Float), back: (b.back : Float)}];
+    return [for (b in raw) {
+      y: (b.y: Float),
+      z: (b.z: Float),
+      width: (b.width: Float),
+      length: (b.length: Float),
+      back: (b.back: Float)
+    }];
   }
 
   override public function values():ComponentValues {

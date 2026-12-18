@@ -30,8 +30,7 @@ class BrowserExampleDownload {
       self.failure = ProjectLoadControl.CANCELLED;
       self.finished = true;
       self.control.detach();
-    }
-    );
+    });
   }
   public function isFinished():Bool {
     if (finished) return true;

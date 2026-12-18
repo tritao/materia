@@ -25,9 +25,9 @@ class PositionStiffnessTests {
       {compliance: 0.0009, coordinates: [{joint: "x", coefficient: -0.001}, {joint: "y", coefficient: -0.001}]}
     ]);
     near(skew.range(id -> id == "x" ? {
-      lower:0.0, upper:0.3
+      lower: 0.0, upper: 0.3
     }
-    : {lower: 0.0, upper: 0.5}).minimum, 4000);
+      : {lower: 0.0, upper: 0.5}).minimum, 4000);
     // Conversion from millimetre coordinates and mm/N compliance to SI, including a placed joint origin.
     var millimetres = new PositionStiffness([{compliance: 0.1, coordinates: [{joint: "nut", coefficient: 0.001}]}]);
     var si = millimetres.scaled(0.001, _ -> 0.001, _ -> 20.0);
@@ -63,8 +63,7 @@ class PositionStiffnessTests {
     if (!refused) throw "Editing joint travel must invalidate an unsafe cached planning envelope";
     coupling.setStiffnessLaw(shaftLaw, model.joints);
     coupling.validateStiffnessLaw(model.joints);
-    Sys
-      .println("Position stiffness checks passed: analytic extrema, convex certificate, SI origins and screw series compliance");
+    Sys.println("Position stiffness checks passed: analytic extrema, convex certificate, SI origins and screw series compliance");
   }
   public static function main():Void run();
 }

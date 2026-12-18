@@ -27,8 +27,7 @@ import haxeon.ui.core.Command;
       if (id == null || !app.canEditObjects()) return false;
       var joint = app.session.assemblyMateJoint(id);
       return joint != null && joint.type != null;
-    }
-    ));
+    }));
   }
 
   static function registerMate(app:ReferenceEditorApp, id:String, label:String, kind:AssemblyMateKind):Void {

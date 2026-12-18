@@ -17,15 +17,13 @@ class Parameter implements Observable {
   private final owner:Feature;
   private var registered:Bool;
 
-  public function new(
-    owner:Feature,
-    name:String,
-    value:Float,
-    minimum:Float,
-    integer:Bool = false,
-    maximum:Float = 1e300,
-    kind:String = ParameterKind.Scalar
-  ) {
+  public function new(owner:Feature,
+      name:String,
+      value:Float,
+      minimum:Float,
+      integer:Bool = false,
+      maximum:Float = 1e300,
+      kind:String = ParameterKind.Scalar) {
     this.owner = owner;
     this.name = name;
     this.minimum = minimum;

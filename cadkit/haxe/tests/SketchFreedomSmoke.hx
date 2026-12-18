@@ -13,10 +13,8 @@ class SketchFreedomSmoke {
     var sketch = new ConstrainedSketch();
     rectangle(sketch);
     var fixed = sketch.solve();
-    check(
-      fixed.freePoints.length == 0 && fixed.freeEntities.length == 0,
-      'a fully constrained rectangle has nothing free: ${fixed.freePoints} ${fixed.freeEntities}'
-    );
+    check(fixed.freePoints.length == 0 && fixed.freeEntities.length == 0,
+      'a fully constrained rectangle has nothing free: ${fixed.freePoints} ${fixed.freeEntities}');
 
     // Without its height the rectangle stretches upwards: its top corners and the edges they touch move.
     sketch.removeConstraint("height");
@@ -26,19 +24,13 @@ class SketchFreedomSmoke {
 
     // A circle whose center is fixed but radius is not, and a point no constraint touches.
     sketch.addPoint(new SketchPoint("c",
-      40, 0)).addEntity(SketchEntity.circle("ring", "c", 3)).addConstraint(SketchConstraint.fixed(
-        "pin-c",
-        "c"
-      )).addPoint(new SketchPoint(
-        "loose",
-        60,
-        5
-      ));
+      40, 0)).addEntity(SketchEntity.circle("ring", "c", 3)).addConstraint(SketchConstraint.fixed("pin-c",
+      "c")).addPoint(new SketchPoint("loose",
+      60,
+      5));
     var mixed = sketch.solve();
-    check(
-      mixed.freePoints.indexOf("c") < 0 && mixed.freeEntities.indexOf("ring") >= 0,
-      "a fixed center with a free radius: the circle is free, its center is not"
-    );
+    check(mixed.freePoints.indexOf("c") < 0 && mixed.freeEntities.indexOf("ring") >= 0,
+      "a fixed center with a free radius: the circle is free, its center is not");
     check(mixed.freePoints.indexOf("loose") >= 0, "an unconstrained point is free");
 
     // A drag (no diagnosis) keeps the last answer; the solve on release finds it again.
@@ -50,48 +42,29 @@ class SketchFreedomSmoke {
   }
 
   static function rectangle(sketch:ConstrainedSketch):Void {
-    sketch.addPoint(new SketchPoint("p0", 0, 0)).addPoint(new SketchPoint("p1", 10.3, 0.2)).addPoint(new SketchPoint(
-      "p2",
+    sketch.addPoint(new SketchPoint("p0", 0, 0)).addPoint(new SketchPoint("p1", 10.3,
+      0.2)).addPoint(new SketchPoint("p2",
       9.8,
-      5.1
-    )).addPoint(new SketchPoint(
-      "p3",
+      5.1)).addPoint(new SketchPoint("p3",
       0.1,
-      4.8
-    ));
+      4.8));
     sketch.addEntity(SketchEntity.line("bottom",
-      "p0", "p1")).addEntity(SketchEntity.line("right", "p1", "p2")).addEntity(SketchEntity.line(
-        "top",
-        "p2",
-        "p3"
-      )).addEntity(SketchEntity.line(
-        "left",
-        "p3",
-        "p0"
-      ));
-    sketch.addConstraint(SketchConstraint.fixed("origin", "p0")).addConstraint(SketchConstraint.horizontal(
-      "h0",
-      "bottom"
-    )).addConstraint(SketchConstraint.horizontal(
-      "h1",
-      "top"
-    )).addConstraint(SketchConstraint.vertical(
-      "v0",
-      "right"
-    )).addConstraint(SketchConstraint.vertical(
-      "v1",
-      "left"
-    )).addConstraint(SketchConstraint.distance(
-      "width",
+      "p0", "p1")).addEntity(SketchEntity.line("right", "p1", "p2")).addEntity(SketchEntity.line("top",
+      "p2",
+      "p3")).addEntity(SketchEntity.line("left",
+      "p3",
+      "p0"));
+    sketch.addConstraint(SketchConstraint.fixed("origin", "p0")).addConstraint(SketchConstraint.horizontal("h0",
+      "bottom")).addConstraint(SketchConstraint.horizontal("h1",
+      "top")).addConstraint(SketchConstraint.vertical("v0",
+      "right")).addConstraint(SketchConstraint.vertical("v1",
+      "left")).addConstraint(SketchConstraint.distance("width",
       "p0",
       "p1",
-      10
-    )).addConstraint(SketchConstraint.distance(
-      "height",
+      10)).addConstraint(SketchConstraint.distance("height",
       "p1",
       "p2",
-      5
-    ));
+      5));
   }
 
   static function sorted(values:Array<String>):String {

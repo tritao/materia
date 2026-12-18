@@ -10,17 +10,15 @@ import toolpathkit.geometry.Point3;
  * The same conversion accepts panel operations and filled tooling sections.
  */
 class CamCastingContours {
-  public static function fromProfile(
-    profile:Array<CastingSegment>,
-    tolerance:Float,
-    mirrorX:Bool = false,
-    minX:Float = 0,
-    minY:Float = 0,
-    widthMm:Float = 0,
-    margin:Float = 0,
-    z:Float = 0,
-    context:String = "Casting CAM"
-  ):CamContour {
+  public static function fromProfile(profile:Array<CastingSegment>,
+      tolerance:Float,
+      mirrorX:Bool = false,
+      minX:Float = 0,
+      minY:Float = 0,
+      widthMm:Float = 0,
+      margin:Float = 0,
+      z:Float = 0,
+      context:String = "Casting CAM"):CamContour {
     if (!Math.isFinite(tolerance) || tolerance <= 0) throw context + " needs positive chord tolerance";
     if (!Math.isFinite(z)) throw context + " needs a finite work plane";
     try CastingProfileGeometry.validate(profile) catch (error:Dynamic) throw context + ": " + Std.string(error);
@@ -35,12 +33,10 @@ class CamCastingContours {
       if (s.center == null) exact.push(cadkit.sheetmetal.Segment.line(a, b));
       else {
         var center = map(s.center);
-        exact.push(cadkit.sheetmetal.Segment.arc(
-          center,
+        exact.push(cadkit.sheetmetal.Segment.arc(center,
           CastingProfiles.distance(s.center, s.start) * 0.001,
           Math.atan2(a.y - center.y, a.x - center.x),
-          s.sweep * (mirrorX ? -1 : 1)
-        ));
+          s.sweep * (mirrorX ? -1 : 1)));
       }
       var count = 1;
       if (s.center != null) {

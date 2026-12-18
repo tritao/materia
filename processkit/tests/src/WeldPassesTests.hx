@@ -8,8 +8,7 @@ private class PassFixture implements Skill {
   public var updates:Int = 0;
   public var outcome:SkillStatus = Succeeded;
   final lifecycle = new SkillLifecycle();
-  public function new() {
-  }
+  public function new() {}
   public function start():Void {
     starts++;
     lifecycle.begin();
@@ -41,8 +40,9 @@ class WeldPassesTests {
   public static function run():Void {
     var snapshot = new RobotSnapshot("weld", haxe.Int64.ofInt(0), haxe.Int64.ofInt(0), [], [], [], 0, 0);
     var root = new PassFixture(), fill = new PassFixture(), cap = new PassFixture();
-    var weld = new WeldPasses([() -> root, () -> {check(root.updates > 0, "fill factory reads the completed root");
-    return fill;
+    var weld = new WeldPasses([() -> root, () -> {
+      check(root.updates > 0, "fill factory reads the completed root");
+      return fill;
     }, () -> cap], [0.0, 0.5, 0.2]);
     weld.start();
     check(root.starts == 1 && fill.starts == 0, "only root starts immediately");

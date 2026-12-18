@@ -37,13 +37,22 @@ class ModifiedInvoluteStudy {
     if (tip.charAt(0) == "r") rounding = Std.parseFloat(tip.substr(1)) / 1000 * M;
     else if (tip.charAt(0) == "c") {
       var q = tip.substr(1).split("x"), e = q[1].split("p");
-      relief = new TipRelief(Std.parseFloat(q[0]) / 1000, Std.parseFloat(e[0]) / 1000, e.length > 1 ? Std.parseFloat(e[1]) : 1.0);
+      relief = new TipRelief(Std.parseFloat(q[0]) / 1000, Std.parseFloat(e[0]) / 1000,
+        e.length > 1 ? Std.parseFloat(e[1]) : 1.0);
     } else if (tip != "d") throw 'unknown tip $tip';
     return {rounding: rounding, relief: relief};
   }
 
   /** `cha` and `ctip` give the nominal circular spline its own addendum factor and tip treatment (default: the flexspline's). */
-  public static function parse(spec:String):{ha:Float, x:Float, tip:String, rounding:Null<Float>, relief:Null<TipRelief>, cha:Float, ctip:String} {
+  public static function parse(spec:String):{
+    ha:Float,
+    x:Float,
+    tip:String,
+    rounding:Null<Float>,
+    relief:Null<TipRelief>,
+    cha:Float,
+    ctip:String
+  } {
     var ha = 1.0, x = 0.0, tip = "d", cha:Null<Float> = null, ctip:Null<String> = null;
     for (kv in spec.split(",")) {
       var p = kv.split("=");
@@ -57,7 +66,15 @@ class ModifiedInvoluteStudy {
       }
     }
     var t = parseTip(tip);
-    return {ha: ha, x: x, tip: tip, rounding: t.rounding, relief: t.relief, cha: cha == null ? ha : cha, ctip: ctip == null ? tip : ctip};
+    return {
+      ha: ha,
+      x: x,
+      tip: tip,
+      rounding: t.rounding,
+      relief: t.relief,
+      cha: cha == null ? ha : cha,
+      ctip: ctip == null ? tip : ctip
+    };
   }
 
   static function flexInput(spec:String, kappa:Float):StrainWaveInput {
@@ -65,13 +82,15 @@ class ModifiedInvoluteStudy {
     return new StrainWaveInput("D1mod", "involute", M, 200, 202, kappa, "cosine", 20 * DEG, v.ha, v.x, v.relief);
   }
 
-  static function flexPair(spec:String, kappa:Float):StrainWavePair return new StrainWavePair(flexInput(spec, kappa), null, parse(spec).rounding);
+  static function flexPair(spec:String, kappa:Float):StrainWavePair return new StrainWavePair(flexInput(spec, kappa),
+    null, parse(spec).rounding);
 
   /** Nominal involute internal spline for a variant: same addendum factor and tip treatment, shift x + delta (delta thins the
       circular-spline tooth, i.e. opens the backlash: 2 delta m tan(20 deg) on the pitch circle). */
   static function nominalSpline(spec:String, delta:Float):CircularSpline {
     var v = parse(spec), t = parseTip(v.ctip);
-    return CircularSpline.involute('nominal ha ${v.cha} x ${f(v.x + delta, 3)} ${v.ctip}', M, 202, 20 * DEG, v.x + delta, null, t.rounding, v.cha, t.relief);
+    return CircularSpline.involute('nominal ha ${v.cha} x ${f(v.x + delta, 3)} ${v.ctip}', M, 202, 20 * DEG,
+      v.x + delta, null, t.rounding, v.cha, t.relief);
   }
 
   static function row(tag:String, spec:String, spline:CircularSpline, flexK:Float, amp:Float):Void {
@@ -84,7 +103,8 @@ class ModifiedInvoluteStudy {
       if (r.backlashMin < 0) issues.push('overlap');
       if (r.unresolved > 0) issues.push('unresolved${r.unresolved}');
       Sys.println('ROW\t$spec\t$tag\tflexK=${flexK}\tamp=${f(amp * 1000, 0)}\tTE=${f(r.tePeakToPeakArcsec(), 2)}\tbl=${f(r.backlashMean * um, 1)}\tblmin=${f(r.backlashMin * um, 1)}\tblmax=${f(r.backlashMax * um, 1)}\tflank=${f(r.meanFlankContacts, 1)}\ttip=${f(r.meanTipContacts, 1)}\tissues=${issues.length == 0 ? "none" : issues.join("+")}\ts=${f(Sys.time() - t1, 1)}');
-    } catch (e:Dynamic) Sys.println('ROW\t$spec\t$tag\tflexK=${flexK}\tamp=${f(amp * 1000, 0)}\tFAILED\t${Std.string(e)}');
+    } catch (e:Dynamic)
+      Sys.println('ROW\t$spec\t$tag\tflexK=${flexK}\tamp=${f(amp * 1000, 0)}\tFAILED\t${Std.string(e)}');
   }
 
   /** Minimum root-fillet curvature radius over the profile (mm). */
@@ -100,7 +120,7 @@ class ModifiedInvoluteStudy {
     return best;
   }
 
-  static function maxCutterTipRadius(make:Float -> ToothProfile):Float {
+  static function maxCutterTipRadius(make:Float->ToothProfile):Float {
     var lo = 0.0, hi = 0.99 * M;
     for (_ in 0...40) {
       var mid = (lo + hi) / 2, ok = true;
@@ -120,7 +140,8 @@ class ModifiedInvoluteStudy {
       var tj = p.flankAtRadius(p.tipJoinRadius()), joinThick = 2 * tj.x;
       var rootEnd = p.rootFillet(1), rootThick = 2 * g.rootRadius() * Math.atan2(rootEnd.x, rootEnd.y);
       var space = 2 * Math.PI * g.rootRadius() / g.teeth - rootThick;
-      var maxCorner = maxCutterTipRadius(r -> new GearSpec(M, 200, 8, g.form, false, g.profileShift, r, g.tipFilletRadius).profile());
+      var maxCorner = maxCutterTipRadius(r -> new GearSpec(M, 200, 8, g.form, false, g.profileShift, r,
+        g.tipFilletRadius).profile());
       var rack = ConjugateRack.of(p, 256), fl = rack.flankSamples();
       var slope = -Math.tan(20 * DEG), lo = Math.POSITIVE_INFINITY, hi = Math.NEGATIVE_INFINITY;
       for (q in fl) {
@@ -161,14 +182,16 @@ class ModifiedInvoluteStudy {
       if (!ok) continue;
       for (kd in [1.0, 1.1]) {
         var cs:Null<CircularSpline> = null;
-        try cs = CircularSpline.derived('derived kd $kd', flexPair(spec, kd)) catch (e:Dynamic) Sys.println('ROW\t$spec\tderived kd=$kd\tNOTDERIVABLE\t${Std.string(e)}');
+        try cs = CircularSpline.derived('derived kd $kd', flexPair(spec, kd)) catch (e:Dynamic)
+          Sys.println('ROW\t$spec\tderived kd=$kd\tNOTDERIVABLE\t${Std.string(e)}');
         if (cs == null) continue;
         Sys.println('CS\t$spec\tderived kd=$kd\ttip=${f(cs.tipRadius, 4)}\troot=${f(cs.rootRadius, 4)}');
         for (dk in [0.1, 0.05]) row('derived kd=$kd', spec, cs, kd - dk, 0.0);
       }
       for (delta in [0.05, 0.15]) {
         var cs:Null<CircularSpline> = null;
-        try cs = nominalSpline(spec, delta) catch (e:Dynamic) Sys.println('ROW\t$spec\tnominal delta=$delta\tINVALIDSPLINE\t${Std.string(e)}');
+        try cs = nominalSpline(spec,
+          delta) catch (e:Dynamic) Sys.println('ROW\t$spec\tnominal delta=$delta\tINVALIDSPLINE\t${Std.string(e)}');
         if (cs == null) continue;
         for (k in [0.9, 1.0, 1.1]) row('nominal delta=$delta', spec, cs, k, 0.0);
       }
@@ -179,7 +202,8 @@ class ModifiedInvoluteStudy {
   static function nominalGrid(specs:Array<String>):Void {
     for (spec in specs) {
       var cs:Null<CircularSpline> = null;
-      try cs = nominalSpline(spec, 0.05) catch (e:Dynamic) Sys.println('ROW\t$spec\tnominal delta=0.05\tINVALIDSPLINE\t${Std.string(e)}');
+      try cs = nominalSpline(spec,
+        0.05) catch (e:Dynamic) Sys.println('ROW\t$spec\tnominal delta=0.05\tINVALIDSPLINE\t${Std.string(e)}');
       if (cs == null) continue;
       for (k in [0.9, 1.0, 1.1]) row('nominal delta=0.05', spec, cs, k, 0.0);
     }
@@ -191,15 +215,18 @@ class ModifiedInvoluteStudy {
       splineGeometry(spec, 0.05);
       for (kd in [0.9, 1.0, 1.1, 1.2]) {
         var cs:Null<CircularSpline> = null;
-        try cs = CircularSpline.derived('derived kd $kd', flexPair(spec, kd)) catch (e:Dynamic) Sys.println('ROW\t$spec\tderived kd=$kd\tNOTDERIVABLE\t${Std.string(e)}');
+        try cs = CircularSpline.derived('derived kd $kd', flexPair(spec, kd)) catch (e:Dynamic)
+          Sys.println('ROW\t$spec\tderived kd=$kd\tNOTDERIVABLE\t${Std.string(e)}');
         if (cs == null) continue;
         for (dk in [0.1, 0.05, 0.0]) for (amp in [-0.002, 0.0, 0.002]) row('derived kd=$kd', spec, cs, kd - dk, amp);
       }
       for (delta in [0.0, 0.05, 0.1, 0.15, 0.25]) {
         var cs:Null<CircularSpline> = null;
-        try cs = nominalSpline(spec, delta) catch (e:Dynamic) Sys.println('ROW\t$spec\tnominal delta=$delta\tINVALIDSPLINE\t${Std.string(e)}');
+        try cs = nominalSpline(spec,
+          delta) catch (e:Dynamic) Sys.println('ROW\t$spec\tnominal delta=$delta\tINVALIDSPLINE\t${Std.string(e)}');
         if (cs == null) continue;
-        for (k in [0.8, 0.9, 1.0, 1.1, 1.2]) for (amp in [-0.002, 0.0, 0.002]) row('nominal delta=$delta', spec, cs, k, amp);
+        for (k in [0.8, 0.9, 1.0, 1.1, 1.2]) for (amp in [-0.002, 0.0, 0.002]) row('nominal delta=$delta', spec, cs, k,
+          amp);
       }
     }
   }

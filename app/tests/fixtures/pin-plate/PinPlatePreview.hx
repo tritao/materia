@@ -49,16 +49,27 @@ class PinPlatePreview {
 
   static function part(id:String, name:String, shape:Shape):SceneArtifactPart {
     var mesh = shape.tessellateRelative();
-    return {id: id, name: name, red: 0.6, green: 0.6, blue: 0.65,
-      materialId: "machined-steel", vertexCount: mesh.vertexCount, indexCount: mesh.indexCount, vertices: mesh.vertices,
-      normals: mesh.normals, indices: mesh.indices, edgeSegments: mesh.edgeSegments, edgeIds: mesh.edgeIds,
-      faceDescriptors: GeometricConnectors.describeFaces(shape), faceRanges: [for (range in mesh.faceRanges) {
-      faceIndex:range.faceIndex, firstIndex:range.firstIndex, indexCount:range.indexCount
-    }
-    ]};
+    return {
+      id: id,
+      name: name,
+      red: 0.6,
+      green: 0.6,
+      blue: 0.65,
+      materialId: "machined-steel",
+      vertexCount: mesh.vertexCount,
+      indexCount: mesh.indexCount,
+      vertices: mesh.vertices,
+      normals: mesh.normals,
+      indices: mesh.indices,
+      edgeSegments: mesh.edgeSegments,
+      edgeIds: mesh.edgeIds,
+      faceDescriptors: GeometricConnectors.describeFaces(shape),
+      faceRanges: [for (range in mesh.faceRanges) {
+        faceIndex: range.faceIndex, firstIndex: range.firstIndex, indexCount: range.indexCount
+      }]
+    };
   }
 }
 
 // The Haxeon compiler also emits a module entry function.
-function main():Void {
-}
+function main():Void {}

@@ -21,11 +21,9 @@ class CastingSectionContours {
   static inline var EPS = 1e-7;
 
   /** Right-handed section frame with local Z along a declared unit normal. */
-  public static function normalFrame(direction: {x: Float,
-    y: Float, z: Float}, sourceId:String):AssemblyFrame return F.sectionFrame(
-      direction,
-      sourceId
-    );
+  public static function normalFrame(direction:{x:Float,
+    y:Float, z:Float}, sourceId:String):AssemblyFrame return F.sectionFrame(direction,
+    sourceId);
 
   public static function section(part:Part, plane:AssemblyFrame, sourceId:String):Array<CastingSectionContour> {
     var scope = new Scope();
@@ -37,13 +35,12 @@ class CastingSectionContours {
       }
       var local = scope.own(machinekit.assembly.PosedParts.moved(part, F.inverse(checked)));
       var bounds = local.shape.bounds(),
-        low = Vector.fromNative(bounds.get_min()), high = Vector.fromNative(bounds.get_max());
+        low = Vector.fromNative(bounds.get_min()),
+        high = Vector.fromNative(bounds.get_max());
       var margin = Math.max(1, high.subtract(low).length());
-      var face = scope.own(Sketch.rectangle(
-        high.x - low.x + 2 * margin,
+      var face = scope.own(Sketch.rectangle(high.x - low.x + 2 * margin,
         high.y - low.y + 2 * margin,
-        new Plane(new Vector((low.x + high.x) / 2, (low.y + high.y) / 2, 0), Vector.X(), Vector.Z())
-      ));
+        new Plane(new Vector((low.x + high.x) / 2, (low.y + high.y) / 2, 0), Vector.X(), Vector.Z())));
       // Filled planar intersection removes internal seams at blind-hole
       // floors. A boundary-edge section alone can mistake those for holes.
       var common = scope.own(new Model(local.shape.common(face.shape)));

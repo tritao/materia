@@ -13,14 +13,12 @@ class PathMergeBudget {
   /** One immutable section's proof, including a proved absence of remaining budget. */
   public final budget:Null<MergeErrorBudget>;
 
-  public function new(
-    solver:AxisKinematics,
-    timing:PathTimingBackend,
-    path:PosePath,
-    curve:JointPathSamples,
-    seconds:Float,
-    projection:Null<CouplingProjection>
-  ) {
+  public function new(solver:AxisKinematics,
+      timing:PathTimingBackend,
+      path:PosePath,
+      curve:JointPathSamples,
+      seconds:Float,
+      projection:Null<CouplingProjection>) {
     var profiling = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
     var wall = profiling ? Sys.time() : 0.0, cpu = profiling ? Sys.cpuTime() : 0.0;
     budget = calculate(solver, timing, path, curve, seconds, projection);
@@ -31,35 +29,29 @@ class PathMergeBudget {
     }));
   }
 
-  public static function derive(
-    solver:AxisKinematics,
-    timing:PathTimingBackend,
-    pending:PendingMotion,
-    seconds:Float,
-    projection:Null<CouplingProjection>
-  ):Null<MergeErrorBudget> {
+  public static function derive(solver:AxisKinematics,
+      timing:PathTimingBackend,
+      pending:PendingMotion,
+      seconds:Float,
+      projection:Null<CouplingProjection>):Null<MergeErrorBudget> {
     if (pending.authoredPolyline != null) return null;
     return calculate(solver, timing, pending.path, pending.geometryCurve, seconds, projection);
   }
 
-  static function calculate(
-    solver:AxisKinematics,
-    timing:PathTimingBackend,
-    path:Null<PosePath>,
-    curve:Null<JointPathSamples>,
-    seconds:Float,
-    projection:Null<CouplingProjection>
-  ):Null<MergeErrorBudget> {
+  static function calculate(solver:AxisKinematics,
+      timing:PathTimingBackend,
+      path:Null<PosePath>,
+      curve:Null<JointPathSamples>,
+      seconds:Float,
+      projection:Null<CouplingProjection>):Null<MergeErrorBudget> {
     if (path == null || curve == null || !Std.isOfType(timing, ToppraPathTiming)) return null;
     var used = 0.0, allowed = Math.POSITIVE_INFINITY;
     if (path.authoredGeometry != null) {
       if (path.geometryDeviationBound == null) return null;
       used = path.geometryDeviationBound;
       allowed = path.blendTolerance;
-    } else for (primitive in path.primitives) allowed = Math.min(
-      allowed,
-      Math.min(primitive.startWaypoint().positionTolerance, primitive.endWaypoint().positionTolerance)
-    );
+    } else for (primitive in path.primitives) allowed = Math.min(allowed,
+      Math.min(primitive.startWaypoint().positionTolerance, primitive.endWaypoint().positionTolerance));
     var interpolation = 0.0, at = 0;
     for (span in 0...curve.s.length - 1) {
       while (at + 1 < path.primitives.length && curve.s[span] >= path.startOf(at) + path.primitives[at].length()) at++;

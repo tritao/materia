@@ -17,8 +17,9 @@ class ShaperImpulses {
     var total = 0.0;
     for (index in 0...delays.length) {
       if (!(delays[index] >= 0.0) || !Math.isFinite(delays[index])
-        || (index > 0 && delays[index] < delays[index - 1]) || !(amplitudes[index] > 0.0) || !Math
-        .isFinite(amplitudes[index])) throw "Shaper impulses need ordered nonnegative delays and finite positive amplitudes";
+        || (index > 0 && delays[index] < delays[index - 1]) || !(amplitudes[index] > 0.0)
+        || !Math.isFinite(amplitudes[index]))
+        throw "Shaper impulses need ordered nonnegative delays and finite positive amplitudes";
       total += amplitudes[index];
     }
     if (!Math.isFinite(total)) throw "Shaper amplitudes must have a finite sum";
@@ -40,10 +41,8 @@ class ShaperImpulses {
   }
 
   /** The same impulses `seconds` later: the shaping lined up with another joint's. */
-  public function later(seconds:Float):ShaperImpulses return new ShaperImpulses(
-    [for (value in delays) value + seconds],
-    amplitudes
-  );
+  public function later(seconds:Float):ShaperImpulses return new ShaperImpulses([for (value in delays) value + seconds],
+    amplitudes);
 
   /**
     What is left of a sinusoid of `frequencyHz` and damping ratio `systemDamping` that the motion would excite, as a
@@ -67,8 +66,9 @@ class ShaperImpulses {
    * Lipschitz bound, including decay; refine until its contribution is below accuracy. */
   public function residualBound(lower:Float, upper:Float, systemDamping:Float, accuracy:Float = 0.001):Float {
     if (!(lower > 0.0) || upper < lower || !Math.isFinite(upper)
-      || !Math.isFinite(systemDamping) || systemDamping < 0.0 || systemDamping >= 1.0 || !(accuracy > 0.0) || !Math
-      .isFinite(accuracy)) throw "Residual band needs positive ordered frequencies, damping below one and positive accuracy";
+      || !Math.isFinite(systemDamping) || systemDamping < 0.0 || systemDamping >= 1.0 || !(accuracy > 0.0)
+      || !Math.isFinite(accuracy))
+      throw "Residual band needs positive ordered frequencies, damping below one and positive accuracy";
     var root = Math.sqrt(1.0 - systemDamping * systemDamping), derivative = 0.0, last = tail();
     for (index in 0...delays.length) {
       var time = delays[index], decayTime = systemDamping * (last - time);
@@ -79,10 +79,8 @@ class ShaperImpulses {
     if (!Math.isFinite(refinement) || refinement > 65536) throw "Residual band requires excessive refinement";
     var steps = Std.int(Math.max(1, refinement));
     var measured = 0.0;
-    for (index in 0...(steps + 1)) measured = Math.max(
-      measured,
-      residual(lower + (upper - lower) * index / steps, systemDamping)
-    );
+    for (index in 0...(steps + 1)) measured = Math.max(measured,
+      residual(lower + (upper - lower) * index / steps, systemDamping));
     return Math.min(1.0, measured + derivative * (upper - lower) / (2 * steps) + 1e-14);
   }
 

@@ -11,19 +11,17 @@ import materia.assembly.AssemblyFrames as F;
  * drilling. The bracket physically reaches the explicitly dimensioned host side.
  * This does not assign invented supplier holes, ratings or RM2 qualification. */
 class SimpleRackMount {
-  public static function build(
-    builder:AxisBuilder,
-    id:String,
-    axis:AxisSpec,
-    direction:Array<Float>,
-    pinion:MachineComponent,
-    pinionPose:AssemblyFrame,
-    rack:MachineComponent,
-    host:String,
-    width:Float,
-    height:Float,
-    ?bridgeHeight:Float
-  ):RackMount {
+  public static function build(builder:AxisBuilder,
+      id:String,
+      axis:AxisSpec,
+      direction:Array<Float>,
+      pinion:MachineComponent,
+      pinionPose:AssemblyFrame,
+      rack:MachineComponent,
+      host:String,
+      width:Float,
+      height:Float,
+      ?bridgeHeight:Float):RackMount {
     var hostFrame = builder.zeroPose(host), shaft = F.transformVector(pinionPose, 0, 0, 1);
     var localShaft = F.transformVector(F.inverse(hostFrame), shaft.x, shaft.y, shaft.z);
     // The default bracket reaches a declared cross-section face, not an
@@ -39,12 +37,10 @@ class SimpleRackMount {
       crossSectionX.z * up.x - crossSectionX.x * up.z,
       crossSectionX.x * up.y - crossSectionX.y * up.x
     ];
-    var frame = F.fromRotationMatrix(
-      hostFrame.x,
+    var frame = F.fromRotationMatrix(hostFrame.x,
       hostFrame.y,
       hostFrame.z,
-      [crossSectionX.x, up.x, tangent[0], crossSectionX.y, up.y, tangent[1], crossSectionX.z, up.z, tangent[2]]
-    );
+      [crossSectionX.x, up.x, tangent[0], crossSectionX.y, up.y, tangent[1], crossSectionX.z, up.z, tangent[2]]);
     if (swapped) {
       var previousWidth = width;
       width = height;
@@ -52,13 +48,11 @@ class SimpleRackMount {
     }
     var wheel = RackGeometry.pinion(pinion);
     var depth = RackMesh.backDepth(rack), offset = wheel.diameter / 2 + depth;
-    var datum = AxisBuilder.orient(
-      pinionPose.x - up.x * offset,
+    var datum = AxisBuilder.orient(pinionPose.x - up.x * offset,
       pinionPose.y - up.y * offset,
       pinionPose.z - up.z * offset,
       [up.x, up.y, up.z],
-      direction
-    );
+      direction);
     var mesh = RackMesh.layout(axis, direction, pinion, pinionPose, datum, rack).pose, bar = RackGeometry.rack(rack);
     var inverse = F.inverse(frame);
     var first = F.transformPoint(F.compose(inverse, mesh), 0, -depth, 0);
@@ -81,78 +75,46 @@ class SimpleRackMount {
       // plate. Its return stays 2 mm outside the pinion's axial end face.
       var lowerWidth = outer + 7 - inner;
       var centre = F.transformPoint(frame, side * (inner + lowerWidth / 2), bridgeHeight, (first.z + second.z) / 2);
-      var pose = F.fromRotationMatrix(
-        centre.x,
+      var pose = F.fromRotationMatrix(centre.x,
         centre.y,
         centre.z,
-        [cross.x, along[0], down.x, cross.y, along[1], down.y, cross.z, along[2], down.z]
-      );
-      var lower = new LinearMountSteel(new ComponentValues().setNumber("width", lowerWidth).setNumber(
-        "length",
-        bar.length
-      ).setNumber(
-        "thickness",
-        5
-      ).setNumber(
-        "flangeWidth",
-        bridgeHeight - height / 2 + 10
-      ).setNumber(
-        "flangeThickness",
-        5
-      ));
+        [cross.x, along[0], down.x, cross.y, along[1], down.y, cross.z, along[2], down.z]);
+      var lower = new LinearMountSteel(new ComponentValues().setNumber("width", lowerWidth).setNumber("length",
+        bar.length).setNumber("thickness",
+        5).setNumber("flangeWidth",
+        bridgeHeight - height / 2 + 10).setNumber("flangeThickness",
+        5));
       builder.attach(id, lower, pose, host);
       var upperCentre = F.transformPoint(frame, side * (outer + 1 - bar.width / 2), first.y, (first.z + second.z) / 2);
-      var upperPose = F.fromRotationMatrix(
-        upperCentre.x,
+      var upperPose = F.fromRotationMatrix(upperCentre.x,
         upperCentre.y,
         upperCentre.z,
-        [-cross.x, -along[0], down.x, -cross.y, -along[1], down.y, -cross.z, -along[2], down.z]
-      );
-      var upper = new LinearMountSteel(new ComponentValues().setNumber("width", bar.width + 2).setNumber(
-        "length",
-        bar.length
-      ).setNumber(
-        "thickness",
-        5
-      ).setNumber(
-        "flangeWidth",
-        first.y - bridgeHeight
-      ).setNumber(
-        "flangeThickness",
-        5
-      ));
+        [-cross.x, -along[0], down.x, -cross.y, -along[1], down.y, -cross.z, -along[2], down.z]);
+      var upper = new LinearMountSteel(new ComponentValues().setNumber("width", bar.width + 2).setNumber("length",
+        bar.length).setNumber("thickness",
+        5).setNumber("flangeWidth",
+        first.y - bridgeHeight).setNumber("flangeThickness",
+        5));
       builder.attach(id + "Return", upper, upperPose, id);
-      return new RackMount(
-        host,
+      return new RackMount(host,
         F.compose(F.inverse(hostFrame), datum),
         id + "Return",
-        [{first: "$rack", second: id + "Return"}, {first: id + "Return", second: id}, {first: id, second: host}]
-      );
+        [{first: "$rack", second: id + "Return"}, {first: id + "Return", second: id}, {first: id, second: host}]);
     }
     var centre = F.transformPoint(frame, side * (inner + span / 2), first.y, (first.z + second.z) / 2);
-    var pose = F.fromRotationMatrix(
-      centre.x,
+    var pose = F.fromRotationMatrix(centre.x,
       centre.y,
       centre.z,
-      [cross.x, along[0], down.x, cross.y, along[1], down.y, cross.z, along[2], down.z]
-    );
+      [cross.x, along[0], down.x, cross.y, along[1], down.y, cross.z, along[2], down.z]);
     var stock = new LinearMountSteel(new ComponentValues().setNumber("width",
-      span).setNumber("length", bar.length).setNumber(
-        "thickness",
-        5
-      ).setNumber(
-        "flangeWidth",
-        drop
-      ).setNumber(
-        "flangeThickness",
-        5
-      ));
+      span).setNumber("length", bar.length).setNumber("thickness",
+      5).setNumber("flangeWidth",
+      drop).setNumber("flangeThickness",
+      5));
     builder.attach(id, stock, pose, host);
-    return new RackMount(
-      host,
+    return new RackMount(host,
       F.compose(F.inverse(hostFrame), datum),
       id,
-      [{first: "$rack", second: id}, {first: id, second: host}]
-    );
+      [{first: "$rack", second: id}, {first: id, second: host}]);
   }
 }

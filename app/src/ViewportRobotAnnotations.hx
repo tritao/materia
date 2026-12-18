@@ -29,7 +29,8 @@ typedef ViewportRobotAnnotation = {
 
 /** Adapts measured poses or authored mounts to the same inspection renderer. */
 class ViewportRobotAnnotations {
-  public static function measured(robots:Array<SimulationRobotVisual>, ?authored:Array<ViewportRobotAnnotation>):Array<ViewportRobotAnnotation> {
+  public static function measured(robots:Array<SimulationRobotVisual>,
+      ?authored:Array<ViewportRobotAnnotation>):Array<ViewportRobotAnnotation> {
     var result:Array<ViewportRobotAnnotation> = [];
     for (robot in robots) {
       var sensors:Array<ViewportSensorAnnotation> = [
@@ -68,7 +69,8 @@ class ViewportRobotAnnotations {
   }
 
   public static function authored(configuration:SensorConfiguration,
-    ?assembly:materia.assembly.AssemblyDefinition.AssemblyStateRecord, metresPerUnit:Float = 1.0):Array<ViewportRobotAnnotation> {
+      ?assembly:materia.assembly.AssemblyDefinition.AssemblyStateRecord,
+      metresPerUnit:Float = 1.0):Array<ViewportRobotAnnotation> {
     var result:Array<ViewportRobotAnnotation> = [];
     for (robot in configuration.robotModels()) {
       var model = RobotKinematics.compile(robot.model);
@@ -83,12 +85,12 @@ class ViewportRobotAnnotations {
         if (model.bodyParentJoint[body] < 0)
           state.setRootPose(body, RobotKinematics.toTransform(base));
       var snapshot = KinematicSnapshot.of(state);
-      var links:Array<SimulationPoseVisual> = [
-        for (body in 0...model.bodyCount()) {
-          var pose = snapshot.bodyPose(body);
-          {id: model.bodyIds[body], position: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw]};
-        }
-      ];
+      var links:Array<SimulationPoseVisual> = [for (body in 0...model.bodyCount()) {
+        var pose = snapshot.bodyPose(body);
+        {
+          id:model.bodyIds[body], position:[pose.x, pose.y, pose.z], rotation:[pose.qx, pose.qy, pose.qz, pose.qw]
+        };
+      }];
       result.push({
         id: robot.id,
         position: robot.position,

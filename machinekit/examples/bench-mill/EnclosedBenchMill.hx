@@ -79,54 +79,40 @@ class EnclosedBenchMill extends MachineAssembly {
     include("stand", pedestal, AssemblyFrames.translation(centreX, centreY, footHeight));
     poses.set("stand/casting", AssemblyFrames.translation(centreX, centreY, footHeight));
     poses.set("stand/cap", AssemblyFrames.translation(centreX, centreY, standHeight - 20));
-    addMemberConnector(
-      "chipTray",
+    addMemberConnector("chipTray",
       "castingSeat",
-      AssemblyFrames.compose(
-        AssemblyFrames.inverse(poses.get("chipTray")),
-        AssemblyFrames.compose(poses.get("stand/casting"), pedestal.body.connector("mount").frame)
-      )
-    );
+      AssemblyFrames.compose(AssemblyFrames.inverse(poses.get("chipTray")),
+      AssemblyFrames.compose(poses.get("stand/casting"), pedestal.body.connector("mount").frame)));
     addMate("stand-on-tray", "fixed", "chipTray", "castingSeat", "stand/casting", "mount");
     standIds.push("stand/cap");
     standIds.push("stand/casting");
-    addMemberConnector(
-      "stand/cap",
+    addMemberConnector("stand/cap",
       "millSeat",
-      AssemblyFrames.compose(
-        AssemblyFrames.inverse(poses.get("stand/cap")),
-        AssemblyFrames.translation(0, 0, floorOffset)
-      )
-    );
+      AssemblyFrames.compose(AssemblyFrames.inverse(poses.get("stand/cap")),
+      AssemblyFrames.translation(0, 0, floorOffset)));
     addMemberConnector("mill/base", "standSeat", AssemblyFrames.identity());
     addMate("mill-on-stand", "fixed", "stand/cap", "millSeat", "mill/base", "standSeat");
     // Steel strips pass through sealed tray slots and bear on the bed's 25 mm side rims.
     for (side in [-1, 1]) {
       var id = side < 0 ? "standSeatLeft" : "standSeatRight";
-      fixed(
-        id,
+      fixed(id,
         new MillPanel(25, 550, trayThickness),
         AssemblyFrames.translation(side * 247.5, 0, standHeight),
-        "stand/cap"
-      );
+        "stand/cap");
       standIds.push(id);
     }
 
-    fixed(
-      "standServicePanel",
+    fixed("standServicePanel",
       new MillPanel(400, 4, 420, "painted steel"),
       AssemblyFrames.translation(centreX, front - 2, footHeight + 130),
-      "stand/casting"
-    );
+      "stand/casting");
     standIds.push("standServicePanel");
     for (xi in [-1, 1]) for (yi in [-1, 1]) {
       var id = 'standFoot${xi + 1}${yi + 1}';
-      fixed(
-        id,
+      fixed(id,
         new MillPanel(100, 100, footHeight),
         AssemblyFrames.translation(centreX + xi * (width / 2 - 100), centreY + yi * (depth / 2 - 100), 0),
-        "stand/casting"
-      );
+        "stand/casting");
       standIds.push(id);
     }
     group("Chip protection and enclosure");
@@ -134,34 +120,28 @@ class EnclosedBenchMill extends MachineAssembly {
     panel("enclosureRight", panelThickness, depth, top - bottom, right + panelThickness / 2, centreY, bottom);
     panel("enclosureBack", width, panelThickness, top - bottom, centreX, back + panelThickness / 2, bottom);
     panel("enclosureRoof", width, depth, panelThickness, centreX, centreY, top);
-    panel(
-      "frontLeft",
+    panel("frontLeft",
       -openingWidth / 2 - left,
       panelThickness,
       top - bottom,
       (left - openingWidth / 2) / 2,
       front,
-      bottom
-    );
-    panel(
-      "frontRight",
+      bottom);
+    panel("frontRight",
       right - openingWidth / 2,
       panelThickness,
       top - bottom,
       (right + openingWidth / 2) / 2,
       front,
-      bottom
-    );
+      bottom);
     panel("frontBottom", openingWidth, panelThickness, opening.z - bottom, 0, front, bottom);
-    panel(
-      "frontTop",
+    panel("frontTop",
       openingWidth,
       panelThickness,
       top - opening.z - openingHeight,
       0,
       front,
-      opening.z + openingHeight
-    );
+      opening.z + openingHeight);
     var rail = new MillPanel(doorStroke + openingWidth + 20, 20, 12, "aluminium 6061");
     var railPose = AssemblyFrames.translation(doorStroke / 2, front - 16, opening.z + openingHeight + 24);
     fixed("doorRail", rail, railPose, "chipTray");
@@ -172,8 +152,7 @@ class EnclosedBenchMill extends MachineAssembly {
     addMemberConnector("doorRail", "slide", AssemblyFrames.compose(AssemblyFrames.inverse(railPose), sliderPose));
     addMemberConnector("doorSlider", "slide", AssemblyFrames.identity());
     var doorCylinder = new PneumaticCylinder("ISO6432", 25, doorStroke, 300);
-    addMateOnAxis(
-      "door",
+    addMateOnAxis("door",
       "prismatic",
       "doorRail",
       "slide",
@@ -181,31 +160,26 @@ class EnclosedBenchMill extends MachineAssembly {
       "slide",
       {x: 1, y: 0, z: 0},
       0,
-      {lower: 0, upper: doorStroke, velocity: null, effort: null, overtravel: doorCylinder.endStopCompliance}
-    );
+      {lower: 0, upper: doorStroke, velocity: null, effort: null, overtravel: doorCylinder.endStopCompliance});
     var frameWidth = 25.0, leafDepth = 4.0, leafY = front - 10;
     doorPanel("doorLeft", frameWidth, leafDepth, openingHeight, -(openingWidth - frameWidth) / 2, leafY, opening.z);
     doorPanel("doorRight", frameWidth, leafDepth, openingHeight, (openingWidth - frameWidth) / 2, leafY, opening.z);
     doorPanel("doorBottom", openingWidth - 2 * frameWidth, leafDepth, frameWidth, 0, leafY, opening.z);
-    doorPanel(
-      "doorTop",
+    doorPanel("doorTop",
       openingWidth - 2 * frameWidth,
       leafDepth,
       frameWidth,
       0,
       leafY,
-      opening.z + openingHeight - frameWidth
-    );
-    doorPanel(
-      "doorWindow",
+      opening.z + openingHeight - frameWidth);
+    doorPanel("doorWindow",
       openingWidth - 2 * frameWidth,
       leafDepth,
       openingHeight - 2 * frameWidth,
       0,
       leafY,
       opening.z + frameWidth,
-      "polycarbonate"
-    );
+      "polycarbonate");
     // A closed cabinet is six panels too; it keeps its real material mass.
     group("Electrical");
     var cabinetX = right + 120, cabinetY = back - 100, cabinetZ = standHeight;
@@ -216,31 +190,23 @@ class EnclosedBenchMill extends MachineAssembly {
     panel("cabinetBottom", 200, 200, 2, cabinetX, cabinetY, cabinetZ, false);
     panel("cabinetTop", 200, 200, 2, cabinetX, cabinetY, cabinetZ + 300, false);
     // The cabinet has its own floor-supported welded tube legs.
-    for (x in [-1, 1]) for (y in [-1, 1]) fixed(
-      'cabinetLeg${x + 1}${y + 1}',
+    for (x in [-1, 1]) for (y in [-1, 1]) fixed('cabinetLeg${x + 1}${y + 1}',
       new machinekit.structural.RectTubeMember(30, 30, 2, cabinetZ),
       AssemblyFrames.translation(cabinetX + x * 80, cabinetY + y * 80, 0),
-      "cabinetBottom"
-    );
-    fixed(
-      "cncController",
+      "cabinetBottom");
+    fixed("cncController",
       new machinekit.control.CncController(4, 16, 16, 4),
       AssemblyFrames.translation(cabinetX, cabinetY, cabinetZ + 10),
-      "chipTray"
-    );
-    for (axis in ["X", "Y", "Z"]) connectPorts(
-      'cnc-$axis-drive',
+      "chipTray");
+    for (axis in ["X", "Y", "Z"]) connectPorts('cnc-$axis-drive',
       "cncController",
       'axis${axis == "X" ? 1 : axis == "Y" ? 2 : 3}',
       'mill/motor${axis}Driver',
-      "bus"
-    );
+      "bus");
     connectPorts("cnc-spindle-drive", "cncController", "axis4", "mill/spindleMotorDriver", "bus");
-    addMemberConnector(
-      "chipTray",
+    addMemberConnector("chipTray",
       "doorOpening",
-      AssemblyFrames.compose(AssemblyFrames.inverse(poses.get("chipTray")), opening)
-    );
+      AssemblyFrames.compose(AssemblyFrames.inverse(poses.get("chipTray")), opening));
     exposeConnector("doorOpening", "chipTray", "doorOpening");
     // The door cylinder uses the real guided-member connector as its piston endpoint.
     // The vise owns its cylinder, body and rod; this enclosure only routes air to it.
@@ -259,33 +225,25 @@ class EnclosedBenchMill extends MachineAssembly {
     };
     group("Door");
     addComponent("doorCylinder", doorCylinder, doorPose);
-    fixed(
-      "doorCylinderRod",
+    fixed("doorCylinderRod",
       doorCylinder.movingRod(),
       {x: doorTip.x, y: doorTip.y, z: doorTip.z, qx: doorAxis.qx, qy: doorAxis.qy, qz: doorAxis.qz, qw: doorAxis.qw},
-      "doorSlider"
-    );
+      "doorSlider");
     var vise = mill.vise;
     if (vise == null) throw "Enclosed bench mill needs a pneumatic vise";
     // One FRL and the existing two-outlet manifold supply both double-solenoid valves.
     var serviceX = cabinetX, serviceY = cabinetY;
     group("Pneumatics");
     addComponent("airSupply", new AirSupply(600000), AssemblyFrames.translation(serviceX, serviceY, cabinetZ + 12));
-    addComponent(
-      "airManifold",
+    addComponent("airManifold",
       new PneumaticManifold(3),
-      AssemblyFrames.translation(serviceX, serviceY, cabinetZ + 125)
-    );
-    addComponent(
-      "doorValve",
+      AssemblyFrames.translation(serviceX, serviceY, cabinetZ + 125));
+    addComponent("doorValve",
       new SolenoidValve(true, false),
-      AssemblyFrames.translation(serviceX - 48, serviceY, cabinetZ + 180)
-    );
-    addComponent(
-      "viseValve",
+      AssemblyFrames.translation(serviceX - 48, serviceY, cabinetZ + 180));
+    addComponent("viseValve",
       new SolenoidValve(true, true),
-      AssemblyFrames.translation(serviceX + 48, serviceY, cabinetZ + 180)
-    );
+      AssemblyFrames.translation(serviceX + 48, serviceY, cabinetZ + 180));
     var hose:BomItem = {
       partNumber: "REF-PNEU-HOSE-6MM",
       fingerprint: machinekit.component.BomRevision.fingerprint("pneumatic-hose|6mm|polyurethane-PU", 1),
@@ -314,20 +272,16 @@ class EnclosedBenchMill extends MachineAssembly {
     connectPorts("vise-coil-b", "cncController", "valve4", "viseValve", "coilB");
     addCylinder("door-cylinder", "door", "doorCylinder", "doorValve");
     addCylinder("vise-cylinder", "mill/vise/jaw", "mill/vise/cylinder", "viseValve");
-    addSwitch(
-      "door-closed",
+    addSwitch("door-closed",
       "door",
       {lower: -doorCylinder.endStopCompliance, upper: 5, velocity: null, effort: null},
-      2
-    );
+      2);
     addSwitch("door-open", "door", {lower: doorStroke - 5, upper: doorStroke, velocity: null, effort: null}, 2);
     addSwitch("vise-open", "mill/vise/jaw", {lower: 0, upper: 0.5, velocity: null, effort: null}, 0.25);
-    addSwitch(
-      "vise-clamped",
+    addSwitch("vise-clamped",
       "mill/vise/jaw",
       {lower: vise.grippedPosition - 0.5, upper: vise.grippedPosition + 0.5, velocity: null, effort: null},
-      0.25
-    );
+      0.25);
     addPresence("stock-present", "mill/vise/datum", 25);
     // The robot zone covers what the door moves through and what it encloses: the enclosure with
     // the leaves' plane across their whole travel, and the carriage's path along its rail above
@@ -340,52 +294,54 @@ class EnclosedBenchMill extends MachineAssembly {
       halfY: (high[1] - low[1]) / 2,
       halfZ: (high[2] - low[2]) / 2
     };
-    var enclosed = box(
-      [left - panelThickness, leafY - leafDepth / 2, bottom],
-      [right + panelThickness, back + panelThickness, top + panelThickness]
-    );
-    var carriage = box(
-      [-slider.width / 2, sliderPose.y - slider.depth / 2, sliderPose.z],
-      [doorStroke + slider.width / 2, sliderPose.y + slider.depth / 2, sliderPose.z + slider.height]
-    );
+    var enclosed = box([left - panelThickness, leafY - leafDepth / 2, bottom],
+      [right + panelThickness, back + panelThickness, top + panelThickness]);
+    var carriage = box([-slider.width / 2, sliderPose.y - slider.depth / 2, sliderPose.z],
+      [doorStroke + slider.width / 2, sliderPose.y + slider.depth / 2, sliderPose.z + slider.height]);
     addMemberConnector("chipTray", "robotZone", AssemblyFrames.inverse(poses.get("chipTray")));
     addRobotZone("robot-zone", "chipTray/robotZone", [enclosed, carriage]);
     var zoneFront = enclosed.y - enclosed.halfY, zoneTop = enclosed.z + enclosed.halfZ;
     // The logical switch and its field head share an ID; each head has a real cabinet input wire.
     var viseDatum = state().worldConnector("mill/vise/body", "datum");
-    var heads = [{id: "door-closed", kind: "reed", x: -doorStroke / 2, y: railPose.y - 25, z: railPose.z + 18}, {
-      id: "door-open",
-      kind: "reed",
-      x: doorStroke / 2,
-      y: railPose.y - 25,
-      z: railPose.z + 18
-    }, {
-      id: "vise-open",
-      kind: "reed",
-      x: viseDatum.x - 40,
-      y: viseDatum.y,
-      z: viseDatum.z + 30
-    }, {
-      id: "vise-clamped",
-      kind: "reed",
-      x: viseDatum.x - 25,
-      y: viseDatum.y,
-      z: viseDatum.z + 30
-    }, {
-      id: "stock-present",
-      kind: "presence",
-      x: viseDatum.x,
-      y: viseDatum.y - 30,
-      z: viseDatum.z + 30
-    },
-    // The scanner watches the zone from the enclosure's top front corner, outside the door's travel.
-    {
-      id: "robot-zone",
-      kind: "scanner",
-      x: left - 40,
-      y: Math.min(zoneFront, carriage.y - carriage.halfY) - 20,
-      z: zoneTop
-    }];
+    var heads = [
+      {id: "door-closed", kind: "reed", x: -doorStroke / 2, y: railPose.y - 25, z: railPose.z + 18},
+      {
+        id: "door-open",
+        kind: "reed",
+        x: doorStroke / 2,
+        y: railPose.y - 25,
+        z: railPose.z + 18
+      },
+      {
+        id: "vise-open",
+        kind: "reed",
+        x: viseDatum.x - 40,
+        y: viseDatum.y,
+        z: viseDatum.z + 30
+      },
+      {
+        id: "vise-clamped",
+        kind: "reed",
+        x: viseDatum.x - 25,
+        y: viseDatum.y,
+        z: viseDatum.z + 30
+      },
+      {
+        id: "stock-present",
+        kind: "presence",
+        x: viseDatum.x,
+        y: viseDatum.y - 30,
+        z: viseDatum.z + 30
+      },
+      // The scanner watches the zone from the enclosure's top front corner, outside the door's travel.
+      {
+        id: "robot-zone",
+        kind: "scanner",
+        x: left - 40,
+        y: Math.min(zoneFront, carriage.y - carriage.halfY) - 20,
+        z: zoneTop
+      }
+    ];
     group("Electrical/Sensors");
     for (i in 0...heads.length) {
       var head = heads[i];
@@ -397,27 +353,16 @@ class EnclosedBenchMill extends MachineAssembly {
   }
 
   function panel(id:String, w:Float, d:Float, h:Float, x:Float, y:Float, z:Float, enclosure:Bool = true):Void {
-    var pose = AssemblyFrames.translation(x, y, z), part:MachineComponent = id
-      == "chipTray" ? new MillSupportTray(new machinekit.component.ComponentValues().setNumber(
-        "width",
-        w
-      ).setNumber(
-        "depth",
-        d
-      ).setNumber(
-        "height",
-        h
-      ).setNumber(
-        "millX",
-        -x
-      ).setNumber(
-        "millY",
-        -y
-      )) : new MillPanel(
-        w,
+    var pose = AssemblyFrames.translation(x, y, z),
+      part:MachineComponent = id
+        == "chipTray" ? new MillSupportTray(new machinekit.component.ComponentValues().setNumber("width",
+        w).setNumber("depth",
+        d).setNumber("height",
+        h).setNumber("millX",
+        -x).setNumber("millY",
+        -y)) : new MillPanel(w,
         d,
-        h
-      );
+        h);
     if (id == "chipTray") {
       addComponent(id, part, pose);
       poses.set(id, pose);
@@ -483,7 +428,8 @@ class EnclosedBenchMill extends MachineAssembly {
       }
     }
     if (best
-      == null) throw 'The table cannot load the vise beside the head through the doorway: zero=${zero.x}/${zero.y}, head=${head.x}, separation=$separation, opening=${opening.x}/$openingWidth; ${trials.join("; ")}';
+      == null)
+      throw 'The table cannot load the vise beside the head through the doorway: zero=${zero.x}/${zero.y}, head=${head.x}, separation=$separation, opening=${opening.x}/$openingWidth; ${trials.join("; ")}';
     return best;
   }
 
@@ -499,8 +445,7 @@ class EnclosedBenchMill extends MachineAssembly {
         low: [lo.get_x(), lo.get_y(), lo.get_z()], high: [hi.get_x(), hi.get_y(), hi.get_z()]};
       part.close();
       record;
-    }
-    ];
+    }];
     var result:MillBounds = {
       low: [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
       high: [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY]

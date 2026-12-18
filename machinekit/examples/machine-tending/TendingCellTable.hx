@@ -26,8 +26,7 @@ class TendingCellTable extends MachineAssembly {
       // top edge. Only the low base extends; the tray and upright locations stay fixed.
       var baseWidth = Math.max(bankWidth, Math.ceil(topHeight * 0.7 / 10) * 10);
       var baseDepth = Math.max(depth, Math.ceil(topHeight * 0.65 / 10) * 10);
-      var table = new TSlotTable(
-        bankWidth,
+      var table = new TSlotTable(bankWidth,
         depth,
         topHeight,
         "HFS5-4040",
@@ -42,8 +41,7 @@ class TendingCellTable extends MachineAssembly {
           depth: baseDepth,
           offsetX: bank * (baseWidth - bankWidth) / 2,
           offsetY: (depth - baseDepth) / 2
-        }
-      );
+        });
       tables.push(table);
       include(bank < 0 ? "left-table" : "right-table", table, AssemblyFrames.translation(bank * bankOffsetX, 0, 0));
     }
@@ -55,8 +53,8 @@ class TendingCellTable extends MachineAssembly {
       var bank = i == 0 ? -1 : 1;
       result.push({
         id: (bank < 0 ? "left-table/" : "right-table/") + piece.id,
-        frame : AssemblyFrames.compose(AssemblyFrames.translation(bank * bankOffsetX, 0, 0), piece.frame),
-        vertices : piece.vertices
+        frame: AssemblyFrames.compose(AssemblyFrames.translation(bank * bankOffsetX, 0, 0), piece.frame),
+        vertices: piece.vertices
       });
     }
     return result;

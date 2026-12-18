@@ -15,28 +15,24 @@ enum abstract MillMoldCasting(String) {
 class MillMoldSetup {
 
   public static function input(frame:BenchMillFrame,
-    casting:MillMoldCasting = MillMoldCasting.Base):CastingToolingInput {
+      casting:MillMoldCasting = MillMoldCasting.Base):CastingToolingInput {
     if (casting == MillMoldCasting.Column) {
       var context = machinekit.tooling.FoundationAssemblyContext.snapshot(frame,
         "column/casting", [for (insert in frame.column.insertLocations()) {
-        id:insert.id, member:"column/" + insert.id
-      }
-      ]);
+          id: insert.id, member: "column/" + insert.id
+        }]);
       return FoundationToolingAdapter.snapshot(frame.column, "bench-mill-column", 1, context);
     }
     var context = machinekit.tooling.FoundationAssemblyContext.snapshot(frame,
       "base/casting", [for (insert in frame.base.insertLocations()) {
-      id:insert.id, member:"base/" + insert.id
-    }
-    ]);
+        id: insert.id, member: "base/" + insert.id
+      }]);
     return FoundationToolingAdapter.snapshot(frame.base, "bench-mill-base", 1, context);
   }
 
-  public static function document(
-    frame:BenchMillFrame,
-    thickness:Float = CastingShopRecipe.BOARD_THICKNESS_MM,
-    casting:MillMoldCasting = MillMoldCasting.Base
-  ):ToolingDocument {
+  public static function document(frame:BenchMillFrame,
+      thickness:Float = CastingShopRecipe.BOARD_THICKNESS_MM,
+      casting:MillMoldCasting = MillMoldCasting.Base):ToolingDocument {
     if (casting == MillMoldCasting.Column) {
       var document = document(frame, thickness, MillMoldCasting.Base), source = input(frame, MillMoldCasting.Column);
       var depth = frame.layout.columnDepth;
@@ -72,13 +68,19 @@ class MillMoldSetup {
   }
 
   public static function options(frame:BenchMillFrame,
-    casting:MillMoldCasting = MillMoldCasting.Base):CastingMoldOptions {
+      casting:MillMoldCasting = MillMoldCasting.Base):CastingMoldOptions {
     var input = input(frame, casting);
-    return {replicationJigs: [], foundationJointProcesses: [], precision: [for (i in input.inserts) {
-      insertId:i.id, jigReference:null,
-        masterReference:null, masterFlatnessMm:null, releaseSpec:null, holeProtectionReference:null, evidence:[]
-    }
-    ], compaction:CastingShopRecipe.compaction(), serviceOrientation:materia.assembly.AssemblyFrames.identity(),
-      overlapRule:ReservedThenPriority, liftingEvidence:[]};
+    return {
+      replicationJigs: [],
+      foundationJointProcesses: [],
+      precision: [for (i in input.inserts) {
+        insertId: i.id, jigReference: null,
+        masterReference: null, masterFlatnessMm: null, releaseSpec: null, holeProtectionReference: null, evidence: []
+      }],
+      compaction: CastingShopRecipe.compaction(),
+      serviceOrientation: materia.assembly.AssemblyFrames.identity(),
+      overlapRule: ReservedThenPriority,
+      liftingEvidence: []
+    };
   }
 }

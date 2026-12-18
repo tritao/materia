@@ -17,19 +17,17 @@ class JointSwitch {
   public final driveJoint:Null<JointId>;
   public final homeAfter:Array<String>;
 
-  public function new(
-    id:String,
-    joint:JointId,
-    frameId:FrameId,
-    role:String,
-    side:Int,
-    trip:Float,
-    hysteresis:Float,
-    repeatability:Float,
-    seed:Int = 1,
-    ?driveJoint:JointId,
-    ?homeAfter:Array<String>
-  ) {
+  public function new(id:String,
+      joint:JointId,
+      frameId:FrameId,
+      role:String,
+      side:Int,
+      trip:Float,
+      hysteresis:Float,
+      repeatability:Float,
+      seed:Int = 1,
+      ?driveJoint:JointId,
+      ?homeAfter:Array<String>) {
     if (id == null
       || StringTools.trim(id).length == 0 || joint == null || StringTools.trim(joint).length == 0 || frameId == null
       || StringTools.trim(frameId).length == 0) throw "A joint switch needs an ID, monitored joint and physical frame";

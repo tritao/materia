@@ -21,8 +21,7 @@ import haxeon.ui.properties.PropertyValue;
   public static inline var DEFAULT_ASSET = "animkit/assets/quaternius/worker.glb";
   static final selectedStep:Map<String, Int> = new Map();
 
-  public function new() {
-  }
+  public function new() {}
   public function id():String return KIND;
   public function addSection():String return "People";
   public function addLabel():String return "Worker";
@@ -75,7 +74,7 @@ import haxeon.ui.properties.PropertyValue;
   }
 
   public function createCadSession(graph:Null<String>,
-    width:Float, height:Float, depth:Float):Null<CadDocumentSession> return null;
+      width:Float, height:Float, depth:Float):Null<CadDocumentSession> return null;
 
   public function commands(scene:EditorScene, id:String):Array<String> return [
     "scene.worker-add-step",
@@ -91,11 +90,11 @@ import haxeon.ui.properties.PropertyValue;
   }
 
   static function copy(data:WorkerObjectData,
-    ?job:String, ?asset:String, ?zones:Array<String>):WorkerObjectData return {
-      asset: asset == null ? data.asset : asset,
-      job : job == null ? data.job : job,
-      zones : zones == null ? data.zones.copy() : zones
-    };
+      ?job:String, ?asset:String, ?zones:Array<String>):WorkerObjectData return {
+        asset: asset == null ? data.asset : asset,
+        job: job == null ? data.job : job,
+        zones: zones == null ? data.zones.copy() : zones
+      };
 
   static function parsed(scene:EditorScene, id:String):HumanJobSpec return HumanJobSpec.parse(current(scene, id).job);
 
@@ -168,14 +167,12 @@ import haxeon.ui.properties.PropertyValue;
     return options;
   }
 
-  static function handProperty(
-    result:Array<PropertyDescriptor>,
-    scene:EditorScene,
-    id:String,
-    prefix:String,
-    index:Int,
-    category:String
-  ):Void {
+  static function handProperty(result:Array<PropertyDescriptor>,
+      scene:EditorScene,
+      id:String,
+      prefix:String,
+      index:Int,
+      category:String):Void {
     var options = settings(category);
     options.options = [
       new PropertyOption("right", "Right"),
@@ -183,47 +180,39 @@ import haxeon.ui.properties.PropertyValue;
       new PropertyOption("both", "Both")
     ];
     result.push(new PropertyDescriptor(prefix + 'worker-step-$index-hand',
-      "Hand", PropertyType.Enum, function() return PropertyValue.Enum(Reflect.field(
-        parsed(scene, id).steps[index],
-        "hand"
-      )), function(
-        _,
-        value
-      ) switch value {
-      case PropertyValue.Enum(next):
-        editStep(scene, id, index, "hand", next);
-      default:
-        throw "Hand requires a choice";
-    }, options));
+      "Hand", PropertyType.Enum, function() return PropertyValue.Enum(Reflect.field(parsed(scene, id).steps[index],
+      "hand")), function(_,
+        value) switch value {
+          case PropertyValue.Enum(next):
+            editStep(scene, id, index, "hand", next);
+          default:
+            throw "Hand requires a choice";
+        }, options));
   }
 
-  static function pointProperty(
-    result:Array<PropertyDescriptor>,
-    scene:EditorScene,
-    id:String,
-    prefix:String,
-    index:Int,
-    category:String,
-    field:String,
-    axis:Int
-  ):Void {
+  static function pointProperty(result:Array<PropertyDescriptor>,
+      scene:EditorScene,
+      id:String,
+      prefix:String,
+      index:Int,
+      category:String,
+      field:String,
+      axis:Int):Void {
     var options = settings(category);
     options.step = 0.1;
     options.unit = "m";
     result.push(new PropertyDescriptor(prefix + 'worker-step-$index-$field-$axis',
       axis == 0 ? "Point X" : axis == 1 ? "Point Y" : "Point Z", PropertyType.Float, function() {
-      var step = parsed(scene, id).steps[index];
-      var point:Array<Float> = field == "target" ? Reflect.field(Reflect.field(step,
-        "target"), "point") : Reflect.field(
-          step,
-          field
-        );
-      if (point == null) point = field == "target" && Reflect.field(step, "action") == "press" ? [0.0, 0.0, 1.0] : [
-        0.0,
-        0.0
-      ];
-      return PropertyValue.Float(point[axis]);
-    }, function(_, value) {
+        var step = parsed(scene, id).steps[index];
+        var point:Array<Float> = field == "target" ? Reflect.field(Reflect.field(step,
+          "target"), "point") : Reflect.field(step,
+          field);
+        if (point == null) point = field == "target" && Reflect.field(step, "action") == "press" ? [0.0, 0.0, 1.0] : [
+          0.0,
+          0.0
+        ];
+        return PropertyValue.Float(point[axis]);
+      }, function(_, value) {
       var number:Float = switch value {
         case PropertyValue.Float(next):
           next;
@@ -234,10 +223,8 @@ import haxeon.ui.properties.PropertyValue;
       };
       var step = parsed(scene, id).steps[index];
       var point:Array<Float> = field == "target" ? Reflect.field(Reflect.field(step,
-        "target"), "point") : Reflect.field(
-          step,
-          field
-        );
+        "target"), "point") : Reflect.field(step,
+        field);
       if (point == null) point = field == "target" && Reflect.field(step, "action") == "press" ? [0.0, 0.0, 1.0] : [
         0.0,
         0.0
@@ -312,15 +299,12 @@ import haxeon.ui.properties.PropertyValue;
     return result;
   }
 
-  static function readOnly(key:String, label:String, text:Void -> String):PropertyDescriptor {
+  static function readOnly(key:String, label:String, text:Void->String):PropertyDescriptor {
     var options = settings("Job");
     options.readOnly = true;
     return new PropertyDescriptor(key,
-      label, PropertyType.Text, function() return PropertyValue.Text(text()), function(
-        _,
-        _
-      ) {
-    }, options);
+      label, PropertyType.Text, function() return PropertyValue.Text(text()), function(_,
+        _) {}, options);
   }
 
   public function properties(scene:EditorScene, id:String, prefix:String):Array<PropertyDescriptor> {
@@ -348,52 +332,42 @@ import haxeon.ui.properties.PropertyValue;
     }, yawOptions));
     var asset = settings("Worker");
     result.push(new PropertyDescriptor(prefix + "worker-asset",
-      "Character asset", PropertyType.Text, function() return PropertyValue.Text(current(
-        scene,
-        id
-      ).asset), function(
-        _,
-        value
-      ) switch value {
-      case PropertyValue.Text(path):
-        scene.setWorkerData(id, copy(current(scene, id), null, path));
-      default:
-        throw "Asset path requires text";
-    }, asset));
+      "Character asset", PropertyType.Text, function() return PropertyValue.Text(current(scene,
+      id).asset), function(_,
+        value) switch value {
+          case PropertyValue.Text(path):
+            scene.setWorkerData(id, copy(current(scene, id), null, path));
+          default:
+            throw "Asset path requires text";
+        }, asset));
     for (record in scene.records()) if (record.id != id) {
       var zoneId = record.id;
       result.push(new PropertyDescriptor(prefix + "worker-zone-" + zoneId,
-        "Zone: " + record.label, PropertyType.Bool, function() return PropertyValue.Bool(current(
-          scene,
-          id
-        ).zones.indexOf(zoneId) >= 0), function(
-          _,
-          value
-        ) switch value {
-        case PropertyValue.Bool(enabled):
-          var zones = current(scene, id).zones.copy();
-          if (enabled && zones.indexOf(zoneId) < 0) zones.push(zoneId);
-          if (!enabled) zones.remove(zoneId);
-          scene.setWorkerData(id, copy(current(scene, id), null, null, zones));
-        default:
-          throw "Zone selection requires a boolean";
-      }, settings("Safety")));
+        "Zone: " + record.label, PropertyType.Bool, function() return PropertyValue.Bool(current(scene,
+        id).zones.indexOf(zoneId) >= 0), function(_,
+          value) switch value {
+            case PropertyValue.Bool(enabled):
+              var zones = current(scene, id).zones.copy();
+              if (enabled && zones.indexOf(zoneId) < 0) zones.push(zoneId);
+              if (!enabled) zones.remove(zoneId);
+              scene.setWorkerData(id, copy(current(scene, id), null, null, zones));
+            default:
+              throw "Zone selection requires a boolean";
+          }, settings("Safety")));
     }
     for (zoneId in current(scene, id).zones) if (scene.object(zoneId) == null) {
       var missingId = zoneId;
       result.push(new PropertyDescriptor(prefix + "worker-missing-zone-" + missingId,
-        "Missing zone: " + missingId, PropertyType.Bool, function() return PropertyValue.Bool(true), function(
-          _,
-          value
-        ) switch value {
-        case PropertyValue.Bool(false):
-          var zones = current(scene, id).zones.copy();
-          zones.remove(missingId);
-          scene.setWorkerData(id, copy(current(scene, id), null, null, zones));
-        case PropertyValue.Bool(true):
-        default:
-          throw "Zone selection requires a boolean";
-      }, settings("Safety")));
+        "Missing zone: " + missingId, PropertyType.Bool, function() return PropertyValue.Bool(true), function(_,
+          value) switch value {
+            case PropertyValue.Bool(false):
+              var zones = current(scene, id).zones.copy();
+              zones.remove(missingId);
+              scene.setWorkerData(id, copy(current(scene, id), null, null, zones));
+            case PropertyValue.Bool(true):
+            default:
+              throw "Zone selection requires a boolean";
+          }, settings("Safety")));
     }
     var error:Null<String> = null;
     var spec:Null<HumanJobSpec> = null;
@@ -403,47 +377,37 @@ import haxeon.ui.properties.PropertyValue;
     if (spec != null && error == null) {
       var visual = scene.workerVisuals.get(id);
       if (visual != null) {
-        var warnings = HumanJobSpec.check(
-          spec,
+        var warnings = HumanJobSpec.check(spec,
           new WorkerSceneTargets(scene.records(), scene),
-          new HumanBody(visual.character)
-        );
+          new HumanBody(visual.character));
         if (warnings.length > 0) error = warnings.join("; ");
       }
     }
     if (error != null) result.push(readOnly(prefix + "worker-error", "Job error", function() return error));
     if (spec == null) {
       result.push(new PropertyDescriptor(prefix + "worker-json",
-        "Job JSON", PropertyType.Text, function() return PropertyValue.Text(current(
-          scene,
-          id
-        ).job), function(
-          _,
-          value
-        ) switch value {
-        case PropertyValue.Text(text):
-          scene.setWorkerData(id, copy(current(scene, id), text));
-        default:
-          throw "Job JSON requires text";
-      }, settings("Job")));
+        "Job JSON", PropertyType.Text, function() return PropertyValue.Text(current(scene,
+        id).job), function(_,
+          value) switch value {
+            case PropertyValue.Text(text):
+              scene.setWorkerData(id, copy(current(scene, id), text));
+            default:
+              throw "Job JSON requires text";
+          }, settings("Job")));
       return workerProperties(scene, id, prefix, result);
     }
     var loop = settings("Job");
     result.push(new PropertyDescriptor(prefix + "worker-loop",
-      "Loop", PropertyType.Bool, function() return PropertyValue.Bool(parsed(
-        scene,
-        id
-      ).loop), function(
-        _,
-        value
-      ) switch value {
-      case PropertyValue.Bool(next):
-        var raw:Dynamic = haxe.Json.parse(current(scene, id).job);
-        Reflect.setField(raw, "loop", next);
-        scene.setWorkerData(id, copy(current(scene, id), HumanJobSpec.parse(haxe.Json.stringify(raw)).toJson()));
-      default:
-        throw "Loop requires a boolean";
-    }, loop));
+      "Loop", PropertyType.Bool, function() return PropertyValue.Bool(parsed(scene,
+      id).loop), function(_,
+        value) switch value {
+          case PropertyValue.Bool(next):
+            var raw:Dynamic = haxe.Json.parse(current(scene, id).job);
+            Reflect.setField(raw, "loop", next);
+            scene.setWorkerData(id, copy(current(scene, id), HumanJobSpec.parse(haxe.Json.stringify(raw)).toJson()));
+          default:
+            throw "Loop requires a boolean";
+        }, loop));
     // Choosing among steps needs at least two; a slider over one value has no range.
     if (spec.steps.length > 1) {
       var stepSelect = settings("Job");
@@ -464,75 +428,62 @@ import haxeon.ui.properties.PropertyValue;
   }
 
   static function workerProperties(scene:EditorScene,
-    id:String, prefix:String, fields:Array<PropertyDescriptor>):Array<PropertyDescriptor> {
+      id:String, prefix:String, fields:Array<PropertyDescriptor>):Array<PropertyDescriptor> {
     var all = ScenePropertyProvider.common(scene, id, prefix, fields);
     return [for (field in all) if (field.id == prefix + "position-x" || field.id == prefix + "position-y"
       || field.id == prefix + "visible" || field.id == prefix + "name" || fields.indexOf(field) >= 0) field];
   }
 
-  static function appendStepProperties(
-    result:Array<PropertyDescriptor>,
-    scene:EditorScene,
-    id:String,
-    prefix:String,
-    index:Int,
-    step:Dynamic
-  ):Void {
+  static function appendStepProperties(result:Array<PropertyDescriptor>,
+      scene:EditorScene,
+      id:String,
+      prefix:String,
+      index:Int,
+      step:Dynamic):Void {
     var category = 'Step ${index + 1}';
     var action:String = Reflect.field(step, "action");
     var actionOptions = settings(category);
-    actionOptions.options = [for (name in ["walkTo", "pick", "place", "press", "wait", "playClip"]) new PropertyOption(
-      name,
-      name
-    )];
+    actionOptions.options =
+      [for (name in ["walkTo", "pick", "place", "press", "wait", "playClip"]) new PropertyOption(name,
+      name)];
     result.push(new PropertyDescriptor(prefix + 'worker-step-$index-action',
-      "Action", PropertyType.Enum, function() return PropertyValue.Enum(Reflect.field(
-        parsed(scene, id).steps[index],
-        "action"
-      )), function(
-        _,
-        value
-      ) switch value {
-      case PropertyValue.Enum(next):
-        editStep(scene, id, index, "action", next);
-      default:
-        throw "Action requires a choice";
-    }, actionOptions));
+      "Action", PropertyType.Enum, function() return PropertyValue.Enum(Reflect.field(parsed(scene, id).steps[index],
+      "action")), function(_,
+        value) switch value {
+          case PropertyValue.Enum(next):
+            editStep(scene, id, index, "action", next);
+          default:
+            throw "Action requires a choice";
+        }, actionOptions));
     if (action == "walkTo" || action == "press") {
       var target:Dynamic = Reflect.field(step, "target");
       var objectId:Null<String> = Reflect.field(target, "object");
       var mode = settings(category);
       mode.options = [new PropertyOption("object", "Object"), new PropertyOption("point", "Point")];
       result.push(new PropertyDescriptor(prefix + 'worker-step-$index-target-mode',
-        "Target type", PropertyType.Enum, function() return PropertyValue.Enum(Reflect.hasField(
-          Reflect.field(parsed(scene, id).steps[index], "target"),
-          "object"
-        ) ? "object" : "point"), function(
-          _,
-          value
-        ) switch value {
-        case PropertyValue.Enum("object"):
-          var records = scene.records();
-          editStep(scene, id, index, "target", {object: records.length == 0 ? "object" : records[0].id});
-        case PropertyValue.Enum("point"):
-          editStep(scene, id, index, "target", {point: action == "press" ? [0.0, 0.0, 1.0] : [0.0, 0.0]});
-        default:
-          throw "Target type requires object or point";
-      }, mode));
+        "Target type", PropertyType.Enum,
+        function() return PropertyValue.Enum(Reflect.hasField(Reflect.field(parsed(scene, id).steps[index], "target"),
+        "object") ? "object" : "point"), function(_,
+          value) switch value {
+            case PropertyValue.Enum("object"):
+              var records = scene.records();
+              editStep(scene, id, index, "target", {object: records.length == 0 ? "object" : records[0].id});
+            case PropertyValue.Enum("point"):
+              editStep(scene, id, index, "target", {point: action == "press" ? [0.0, 0.0, 1.0] : [0.0, 0.0]});
+            default:
+              throw "Target type requires object or point";
+          }, mode));
       if (objectId != null) {
         result.push(new PropertyDescriptor(prefix + 'worker-step-$index-target-object',
-          "Target object", PropertyType.Enum, function() return PropertyValue.Enum(Reflect.field(
-            Reflect.field(parsed(scene, id).steps[index], "target"),
-            "object"
-          )), function(
-            _,
-            value
-          ) switch value {
-          case PropertyValue.Enum(next):
-            editTarget(scene, id, index, "object", next);
-          default:
-            throw "Target object requires a choice";
-        }, objectOptions(scene, category, objectId)));
+          "Target object", PropertyType.Enum,
+          function() return PropertyValue.Enum(Reflect.field(Reflect.field(parsed(scene, id).steps[index], "target"),
+          "object")), function(_,
+            value) switch value {
+              case PropertyValue.Enum(next):
+                editTarget(scene, id, index, "object", next);
+              default:
+                throw "Target object requires a choice";
+            }, objectOptions(scene, category, objectId)));
         if (action == "press") {
           var anchor = settings(category);
           anchor.options = [
@@ -542,31 +493,29 @@ import haxeon.ui.properties.PropertyValue;
           ];
           result.push(new PropertyDescriptor(prefix + 'worker-step-$index-anchor',
             "Anchor", PropertyType.Enum, function() {
-            var value:Null<String> = Reflect.field(Reflect.field(parsed(scene, id).steps[index], "target"), "anchor");
-            return PropertyValue.Enum(value == null ? "center" : value);
-          }, function(_, value) switch value {
+              var value:Null<String> = Reflect.field(Reflect.field(parsed(scene, id).steps[index], "target"), "anchor");
+              return PropertyValue.Enum(value == null ? "center" : value);
+            }, function(_, value) switch value {
             case PropertyValue.Enum(next):
               editTarget(scene, id, index, "anchor", next);
             default:
               throw "Anchor requires a choice";
           }, anchor));
         }
-      } else for (axis in 0...(action == "press" ? 3 : 2)) pointProperty(
-        result,
+      } else for (axis in 0...(action == "press" ? 3 : 2)) pointProperty(result,
         scene,
         id,
         prefix,
         index,
         category,
         "target",
-        axis
-      );
+        axis);
       if (action == "walkTo") {
         result.push(new PropertyDescriptor(prefix + 'worker-step-$index-via',
           "Via points JSON", PropertyType.Text, function() {
-          var via:Dynamic = Reflect.field(parsed(scene, id).steps[index], "via");
-          return PropertyValue.Text(via == null ? "[]" : haxe.Json.stringify(via));
-        }, function(_, value) switch value {
+            var via:Dynamic = Reflect.field(parsed(scene, id).steps[index], "via");
+            return PropertyValue.Text(via == null ? "[]" : haxe.Json.stringify(via));
+          }, function(_, value) switch value {
           case PropertyValue.Text(text):
             editStep(scene, id, index, "via", haxe.Json.parse(text));
           default:
@@ -579,62 +528,49 @@ import haxeon.ui.properties.PropertyValue;
       var chosen:String = Reflect.field(step, field);
       result.push(new PropertyDescriptor(prefix + 'worker-step-$index-$field',
         action == "pick" ? "Pick object" : "Place onto",
-        PropertyType.Enum, function() return PropertyValue.Enum(Reflect.field(
-          parsed(scene, id).steps[index],
-          field
-        )), function(
-          _,
-          value
-        ) switch value {
-        case PropertyValue.Enum(next):
-          editStep(scene, id, index, field, next);
-        default:
-          throw "Object requires a choice";
-      }, objectOptions(scene, category, chosen)));
+        PropertyType.Enum, function() return PropertyValue.Enum(Reflect.field(parsed(scene, id).steps[index],
+        field)), function(_,
+          value) switch value {
+            case PropertyValue.Enum(next):
+              editStep(scene, id, index, field, next);
+            default:
+              throw "Object requires a choice";
+          }, objectOptions(scene, category, chosen)));
       handProperty(result, scene, id, prefix, index, category);
-      if (action == "place") for (axis in 0...2) pointProperty(
-        result,
+      if (action == "place") for (axis in 0...2) pointProperty(result,
         scene,
         id,
         prefix,
         index,
         category,
         "offset",
-        axis
-      );
+        axis);
     }
     if (action == "wait" || action == "playClip") {
       var duration = settings(category);
       duration.minimum = 0;
       duration.step = 0.1;
       result.push(new PropertyDescriptor(prefix + 'worker-step-$index-seconds',
-        "Seconds", PropertyType.Float, function() return PropertyValue.Float(Reflect.field(
-          parsed(scene, id).steps[index],
-          "seconds"
-        )), function(
-          _,
-          value
-        ) switch value {
-        case PropertyValue.Float(next):
-          editStep(scene, id, index, "seconds", next);
-        case PropertyValue.Int(next):
-          editStep(scene, id, index, "seconds", next);
-        default:
-          throw "Seconds require a number";
-      }, duration));
+        "Seconds", PropertyType.Float,
+        function() return PropertyValue.Float(Reflect.field(parsed(scene, id).steps[index],
+        "seconds")), function(_,
+          value) switch value {
+            case PropertyValue.Float(next):
+              editStep(scene, id, index, "seconds", next);
+            case PropertyValue.Int(next):
+              editStep(scene, id, index, "seconds", next);
+            default:
+              throw "Seconds require a number";
+          }, duration));
     }
     if (action == "playClip") result.push(new PropertyDescriptor(prefix + 'worker-step-$index-clip',
-      "Clip", PropertyType.Text, function() return PropertyValue.Text(Reflect.field(
-        parsed(scene, id).steps[index],
-        "clip"
-      )), function(
-        _,
-        value
-      ) switch value {
-      case PropertyValue.Text(next):
-        editStep(scene, id, index, "clip", next);
-      default:
-        throw "Clip requires text";
-    }, settings(category)));
+      "Clip", PropertyType.Text, function() return PropertyValue.Text(Reflect.field(parsed(scene, id).steps[index],
+      "clip")), function(_,
+        value) switch value {
+          case PropertyValue.Text(next):
+            editStep(scene, id, index, "clip", next);
+          default:
+            throw "Clip requires text";
+        }, settings(category)));
   }
 }

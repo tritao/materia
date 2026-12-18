@@ -33,7 +33,7 @@ class TendingContactSearchAction {
     speedLimit = policy.speedLimitMmPerSecond;
     totalSpeedLimit = policy.totalPointSpeedLimitMmPerSecond;
     stableRequired = policy.stableSamples;
-    restGapLimit = Reflect.hasField(policy, "restGapLimitMm") ? (cast policy.restGapLimitMm : Float) : null;
+    restGapLimit = Reflect.hasField(policy, "restGapLimitMm") ? (cast policy.restGapLimitMm:Float) : null;
     if (restGapLimit != null && (!Math.isFinite(restGapLimit) || restGapLimit <= 0 || restGapLimit > 0.01
       || expected.length != 1)) throw "Touch-and-rest locating needs one stop and at most 0.01 mm observed gap";
     if (expected == null || expected.length == 0 || stableRequired < 1
@@ -50,20 +50,18 @@ class TendingContactSearchAction {
         || command > speedLimit * 0.25) throw "Locating command needs explicit margin below measured point-speed limit";
     }
   }
-  public function observe(
-    dt:Float,
-    travelMm:Float,
-    contacts:Array<String>,
-    forceN:Float,
-    penetrationMm:Float,
-    speedMmPerSecond:Float,
-    atRest:Bool,
-    ?totalPointSpeedMmPerSecond:Float,
-    ?observedGapMm:Float
-  ):Void {
+  public function observe(dt:Float,
+      travelMm:Float,
+      contacts:Array<String>,
+      forceN:Float,
+      penetrationMm:Float,
+      speedMmPerSecond:Float,
+      atRest:Bool,
+      ?totalPointSpeedMmPerSecond:Float,
+      ?observedGapMm:Float):Void {
     if (stopped || complete) return;
     var totalSpeed:Float = totalPointSpeedMmPerSecond
-      == null ? speedMmPerSecond : (cast totalPointSpeedMmPerSecond : Float);
+      == null ? speedMmPerSecond : (cast totalPointSpeedMmPerSecond:Float);
     elapsed += dt;
     if (holding) holdElapsed += dt;
     if (!Math.isFinite(dt) || dt <= 0 || contacts == null) {
@@ -146,10 +144,8 @@ class TendingContactSearchAction {
   }
   /** Upper bound on closing velocity of any hull point, including rotation. */
   public static function closingPointSpeed(normalVelocity:Float,
-    angularSpeed:Float, radius:Float):Float return Math.max(
-      0,
-      -normalVelocity
-    ) + radius * angularSpeed;
+      angularSpeed:Float, radius:Float):Float return Math.max(0,
+    -normalVelocity) + radius * angularSpeed;
   public static function checks():Int {
     var p = {
       contact: "vise/end-stop",
@@ -172,15 +168,13 @@ class TendingContactSearchAction {
     if (!good.complete || good.stopped) throw "Stable end-stop locating failed";
     for (mode in 0...8) {
       var bad = new TendingContactSearchAction(p);
-      bad.observe(
-        mode == 0 ? 181 : 0.01,
+      bad.observe(mode == 0 ? 181 : 0.01,
         mode == 1 ? 0.651 : 0.5,
         mode == 2 ? ["wrong fixture"] : mode == 5 ? [] : [p.contact],
         mode == 3 ? 5.1 : mode == 5 ? 0 : 0.2,
         mode == 4 ? 0.0011 : 0,
         mode == 5 ? 0.011 : 0,
-        false
-      );
+        false);
       if (mode == 6) {
         bad.observe(2.1, 0.5, [], 0, 0, 0, true);
       }
@@ -193,11 +187,9 @@ class TendingContactSearchAction {
       if (!bad.stopped || bad.complete) throw "Locating fault retried itself";
     }
     if (closingPointSpeed(0.000156,
-      0, 0.04) != 0 || closingPointSpeed(-0.000156, 0, 0.04) != 0.000156 || Math.abs(closingPointSpeed(
-        0.000156,
-        0.01,
-        0.04
-      ) - 0.0004) > 1e-12) throw "Directional point-speed bound lost recoil or rotation";
+      0, 0.04) != 0 || closingPointSpeed(-0.000156, 0, 0.04) != 0.000156 || Math.abs(closingPointSpeed(0.000156,
+      0.01,
+      0.04) - 0.0004) > 1e-12) throw "Directional point-speed bound lost recoil or rotation";
     var recoil = new TendingContactSearchAction(p);
     recoil.observe(0.01, 0.5, [], 0, 0, 0, false, 0.051);
     if (!recoil.stopped) throw "Outward recoil bypassed its total-speed limit";

@@ -33,15 +33,13 @@ class SegmentArrays {
   /** For each robot joint no source joint drives, the couplings it sums (none when it follows nothing). */
   final followed:Array<Array<CoupledJoint>>;
 
-  public function new(
-    starts:NativeSpan<Int64>,
-    durations:NativeSpan<Int64>,
-    degrees:NativeSpan<Int>,
-    coefficients:NativeSpan<Float>,
-    jointMap:Array<Int>,
-    heldPositions:Array<Float>,
-    ?couplings:Array<CoupledJoint>
-  ) {
+  public function new(starts:NativeSpan<Int64>,
+      durations:NativeSpan<Int64>,
+      degrees:NativeSpan<Int>,
+      coefficients:NativeSpan<Float>,
+      jointMap:Array<Int>,
+      heldPositions:Array<Float>,
+      ?couplings:Array<CoupledJoint>) {
     var count = starts.length();
     if (count < 1 || durations.length() != count
       || degrees.length() != count) throw "Segment arrays need equal, nonempty start, duration and degree arrays";
@@ -101,15 +99,13 @@ class SegmentArrays {
   /** Segments `[first, last)`, reading the same memory. */
   public function slice(first:Int, last:Int):SegmentArrays {
     var joints = jointMap.length * STRIDE;
-    return new SegmentArrays(
-      starts.slice(first, last - first),
+    return new SegmentArrays(starts.slice(first, last - first),
       durations.slice(first, last - first),
       degrees.slice(first, last - first),
       coefficients.slice(first * joints, (last - first) * joints),
       jointMap,
       heldPositions,
-      couplings
-    );
+      couplings);
   }
 
   /** Robot joint `joint`'s coefficient of `power` in segment `index`. */
@@ -171,11 +167,9 @@ class SegmentArrays {
     var origin = starts.get(0), result:Array<TrajectorySegment> = [];
     for (index in 0...count()) {
       var degree = degrees.get(index);
-      result.push(new TrajectorySegment(
-        Int64.sub(starts.get(index), origin),
+      result.push(new TrajectorySegment(Int64.sub(starts.get(index), origin),
         durations.get(index),
-        [for (joint in 0...heldPositions.length)[for (power in 0...degree + 1) coefficient(index, joint, power)]]
-      ));
+        [for (joint in 0...heldPositions.length)[for (power in 0...degree + 1) coefficient(index, joint, power)]]));
     }
     return result;
   }

@@ -22,56 +22,46 @@ class PlanningLimits {
   final model:RobotModel;
   final steady:SteadyLoads;
 
-  public static function of(
-    model:RobotModel,
-    jointIds:Array<String>,
-    ?steady:SteadyLoads,
-    ?defaultAcceleration:Float = 2.0,
-    ?jointJerk:Array<Float>,
-    ?modelRevision:Int64,
-    ?calibrationRevision:Int64
-  ):PlanningLimits {
-    return new PlanningLimits(
-      model,
+  public static function of(model:RobotModel,
+      jointIds:Array<String>,
+      ?steady:SteadyLoads,
+      ?defaultAcceleration:Float = 2.0,
+      ?jointJerk:Array<Float>,
+      ?modelRevision:Int64,
+      ?calibrationRevision:Int64):PlanningLimits {
+    return new PlanningLimits(model,
       jointIds,
       steady == null ? new SteadyLoads() : steady,
       defaultAcceleration,
       jointJerk,
       modelRevision,
-      calibrationRevision
-    );
+      calibrationRevision);
   }
 
   /** The same helper over a group's driving joints, preserving its solver order. */
-  public static function ofGroup(
-    group:KinematicGroup,
-    ?steady:SteadyLoads,
-    ?defaultAcceleration:Float = 2.0,
-    ?jointJerk:Array<Float>,
-    ?modelRevision:Int64,
-    ?calibrationRevision:Int64
-  ):PlanningLimits {
+  public static function ofGroup(group:KinematicGroup,
+      ?steady:SteadyLoads,
+      ?defaultAcceleration:Float = 2.0,
+      ?jointJerk:Array<Float>,
+      ?modelRevision:Int64,
+      ?calibrationRevision:Int64):PlanningLimits {
     if (group == null) throw "Planning limits need a kinematic group";
-    return of(
-      group.robot,
+    return of(group.robot,
       [for (id in group.jointIds()) Std.string(id)],
       steady,
       defaultAcceleration,
       jointJerk,
       modelRevision,
-      calibrationRevision
-    );
+      calibrationRevision);
   }
 
-  function new(
-    model:RobotModel,
-    jointIds:Array<String>,
-    steady:SteadyLoads,
-    defaultAcceleration:Float,
-    jointJerk:Null<Array<Float>>,
-    modelRevision:Null<Int64>,
-    calibrationRevision:Null<Int64>
-  ) {
+  function new(model:RobotModel,
+      jointIds:Array<String>,
+      steady:SteadyLoads,
+      defaultAcceleration:Float,
+      jointJerk:Null<Array<Float>>,
+      modelRevision:Null<Int64>,
+      calibrationRevision:Null<Int64>) {
     if (model == null
       || jointIds == null || jointIds.length == 0) throw "Planning limits need a model and joints in planner order";
     positive(defaultAcceleration, "default acceleration");
@@ -120,11 +110,9 @@ class PlanningLimits {
   }
 
   public function validation(?modelRevision:Int64, ?calibrationRevision:Int64):ValidationLimits {
-    var result = new ValidationLimits(
-      jointIds.length,
+    var result = new ValidationLimits(jointIds.length,
       modelRevision == null ? this.modelRevision : modelRevision,
-      calibrationRevision == null ? this.calibrationRevision : calibrationRevision
-    );
+      calibrationRevision == null ? this.calibrationRevision : calibrationRevision);
     for (index in 0...jointIds.length) {
       var bound = bounds[index];
       if (bound.lower < bound.upper) result.position(index, bound.lower, bound.upper);
@@ -135,11 +123,10 @@ class PlanningLimits {
     return result;
   }
 
-  public function startTolerances(position:Float):StartTolerances return new StartTolerances(
-    [for (_ in jointIds) position],
+  public function startTolerances(position:Float):StartTolerances return new StartTolerances([for (_ in jointIds)
+    position],
     [for (value in acceleration) value * 0.01],
-    [for (value in jerk) value * 0.01]
-  );
+    [for (value in jerk) value * 0.01]);
 
   /** Check the original drive model with the same steady loads used to derive its caps. */
   public function check(?options:PlanCheckOptions):PlanCheck {

@@ -15,17 +15,14 @@ class ConfigurationConstraint {
     else if (Std.isOfType(solver, EaikKinematics)) backend = cast solver;
     else throw "Configuration pin requires compiled labelled six-axis kinematics";
     if (backend.family() != "EAIK") throw "Configuration pin requires a labelled six-axis geometric backend";
-    this.configuration = new SixAxisConfiguration(
-      configuration.shoulder,
+    this.configuration = new SixAxisConfiguration(configuration.shoulder,
       configuration.elbow,
       configuration.wrist,
-      configuration.turns
-    );
+      configuration.turns);
   }
-  public function candidates(pose:Pose3, seed:Array<Float>):Array<Array<Float>> return [for (branch in backend.branches(
-    pose,
-    seed
-  )) if (configuration.accepts(branch.configuration)) branch.q];
+  public function candidates(pose:Pose3,
+      seed:Array<Float>):Array<Array<Float>> return [for (branch in backend.branches(pose,
+    seed)) if (configuration.accepts(branch.configuration)) branch.q];
   public function accepts(q:Array<Float>):Bool {
     for (candidate in candidates(backend.forward(q), q)) {
       var same = candidate.length == q.length;

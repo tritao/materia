@@ -20,12 +20,10 @@ class ToolClamp extends MachineComponent {
   public function new(mode:ToolClampMode, width:Float = 50, depth:Float = 40, height:Float = 60) {
     if (mode == null || !Math.isFinite(width) || !Math.isFinite(depth) || !Math.isFinite(height)
       || !(width > 0 && depth > 0 && height > 0)) throw "Tool clamp needs a mode and positive dimensions";
-    super(
-      'TOOL-CLAMP-$mode-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}',
+    super('TOOL-CLAMP-$mode-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}',
       "Reference press-brake tool clamp",
       "steel",
-      true
-    );
+      true);
     addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.mode = mode;
@@ -52,7 +50,8 @@ class ToolClamp extends MachineComponent {
   };
 
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     return b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Clamp");
   }
 
@@ -62,31 +61,25 @@ class ToolClamp extends MachineComponent {
       ComponentRecipeSupport.length("width", 50),
       ComponentRecipeSupport.length("depth", 40),
       ComponentRecipeSupport.length("height", 60)
-    ], v -> {var mode = switch v.token("mode") {
-      case "Manual":
-        ToolClampMode.Manual;
-      case "Powered":
-        ToolClampMode.Powered;
-      case value:
-        throw 'Unknown tool clamp mode "$value"';
-    };
-    return new ToolClamp(mode, v.number("width"), v.number("depth"), v.number("height"));
-    }).numbered(v -> 'TOOL-CLAMP-${v.token("mode").toUpperCase()}-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}').procured(_ -> NotSupplied));
+    ], v -> {
+      var mode = switch v.token("mode") {
+        case "Manual":
+          ToolClampMode.Manual;
+        case "Powered":
+          ToolClampMode.Powered;
+        case value:
+          throw 'Unknown tool clamp mode "$value"';
+      };
+      return new ToolClamp(mode, v.number("width"), v.number("depth"), v.number("height"));
+    }).numbered(v -> 'TOOL-CLAMP-${v.token("mode").toUpperCase()}-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}')
+      .procured(_ -> NotSupplied));
   }
 
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setToken("mode",
-    Std.string(mode)).setNumber(
-      "width",
-      width
-    ).setNumber(
-      "depth",
-      depth
-    ).setNumber(
-      "height",
-      height
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    Std.string(mode)).setNumber("width",
+    width).setNumber("depth",
+    depth).setNumber("height",
+    height).setToken("material",
+    materialSpec());
 }

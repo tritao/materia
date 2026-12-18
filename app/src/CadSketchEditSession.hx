@@ -28,7 +28,7 @@ class CadSketchEditSession {
   }
 
   /** Solve an isolated edit while leaving the published document untouched. */
-  public function edit(change:ConstrainedSketch -> Void):Bool {
+  public function edit(change:ConstrainedSketch->Void):Bool {
     ensureActive();
     return sketch.edit(change);
   }
@@ -41,8 +41,7 @@ class CadSketchEditSession {
     owner.perform(function(_) {
       feature.replaceSketch(sketch.snapshot());
       owner.document.recompute();
-    }
-    );
+    });
     active = false;
   }
 

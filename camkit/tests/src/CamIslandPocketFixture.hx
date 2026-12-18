@@ -15,7 +15,7 @@ import toolpathkit.geometry.Point3;
 
 /** Generated plate pocket with a central raised boss. */
 class CamIslandPocketFixture {
-  public static function run(check:Bool -> String -> Void):Void {
+  public static function run(check:Bool->String->Void):Void {
     var outer = rectangle(0, 0, 40, 30);
     var boss = rectangle(15, 11, 25, 19);
     var sketch = Sketch.face(outer, [boss]);
@@ -45,10 +45,8 @@ class CamIslandPocketFixture {
         var xy = Math.sqrt(Math.pow(b.x - a.x, 2) + Math.pow(b.y - a.y, 2));
         if (xy > 1e-9) {
           ramps++;
-          check(
-            Math.abs(speed - 0.005) < 1e-10 && (a.z - b.z) / xy <= 0.1 + 1e-9 && outsideBoss(a) && outsideBoss(b),
-            "island pocket ramps within the allowed clearing region"
-          );
+          check(Math.abs(speed - 0.005) < 1e-10 && (a.z - b.z) / xy <= 0.1 + 1e-9 && outsideBoss(a) && outsideBoss(b),
+            "island pocket ramps within the allowed clearing region");
         } else {
           plunges++;
           check(Math.abs(speed - 0.001) < 1e-10, "island pocket vertical entry uses configured plunge feed");
@@ -83,10 +81,8 @@ class CamIslandPocketFixture {
         if (Math.abs(start.z - end.z) > 1e-9) continue;
         for (fraction in [0.0, 0.25, 0.5, 0.75, 1.0]) {
           var point = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * fraction);
-          check(
-            outsideBoss(point) && bossDistance(point) >= cutterRadius - 1e-8,
-            "island pocket keeps the full cutter outside the boss"
-          );
+          check(outsideBoss(point) && bossDistance(point) >= cutterRadius - 1e-8,
+            "island pocket keeps the full cutter outside the boss");
         }
       case _:
     }
@@ -115,10 +111,8 @@ class CamIslandPocketFixture {
     }
 
     var imported = machine.compileDetailed(machine.export(program, CamTestSetup.standard()));
-    check(
-      imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,
-      "island pocket G-code recompiles with the same operation count"
-    );
+    check(imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,
+      "island pocket G-code recompiles with the same operation count");
     for (index in 0...program.ops.length) switch [program.ops[index], imported.program.ops[index]] {
       case [Move(Cut, a, feedA, _, _), Move(Cut, b, feedB, _, _)]:
         check(Math.abs(feedA - feedB) < 1e-8, "island pocket G-code preserves ramp and plunge feeds");
@@ -139,10 +133,8 @@ class CamIslandPocketFixture {
     var twoBossSketch = Sketch.face(outer, [boss, secondBoss]);
     var twoBossFace = twoBossSketch.shape.faces().at(0);
     var twoBossProgram = new CamJob(0.005, 10000).pocketFace(twoBossFace, tool, -0.001, 0.005, 0.001).finish();
-    check(
-      CamTestLowering.lower(twoBossProgram, machine).diagnostics.length == 0,
-      "face pocket supports two separate islands"
-    );
+    check(CamTestLowering.lower(twoBossProgram, machine).diagnostics.length == 0,
+      "face pocket supports two separate islands");
     for (op in twoBossProgram.ops) switch op {
       case Move(Cut, geometry, _, _, _):
         var a = GeometryTools.pointAt(geometry, 0);
@@ -152,10 +144,8 @@ class CamIslandPocketFixture {
           var point = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * fraction);
           var x = Math.max(0.005, Math.min(0.009, point.x));
           var y = Math.max(0.005, Math.min(0.009, point.y));
-          check(
-            Math.sqrt(Math.pow(point.x - x, 2) + Math.pow(point.y - y, 2)) >= cutterRadius - 1e-8,
-            "second island retains cutter-radius clearance"
-          );
+          check(Math.sqrt(Math.pow(point.x - x, 2) + Math.pow(point.y - y, 2)) >= cutterRadius - 1e-8,
+            "second island retains cutter-radius clearance");
         }
       case _:
     }
@@ -182,12 +172,11 @@ class CamIslandPocketFixture {
     boss.close();
   }
 
-  static function neutralContours(tool:Tool, machine:CamTestRig, check:Bool -> String -> Void):Void {
+  static function neutralContours(tool:Tool, machine:CamTestRig, check:Bool->String->Void):Void {
     var outer = CamCastingContours.fromProfile(CastingProfiles.rectangle(0, 0, 40, 30), 0.00005);
     var island = CamCastingContours.fromProfile(CastingProfiles.rectangle(15, 11, 10, 8), 0.00005);
     var before = haxe.Json.stringify([outer.vertices, island.vertices]);
-    var program = new CamJob(0.005, 10000).pocketContours(
-      outer,
+    var program = new CamJob(0.005, 10000).pocketContours(outer,
       [island],
       tool,
       -0.002,
@@ -195,8 +184,7 @@ class CamIslandPocketFixture {
       0.001,
       0.001,
       0.001,
-      "neutral-pocket"
-    ).finish();
+      "neutral-pocket").finish();
     var source = true, moves = 0;
     for (operation in program.ops) switch operation {
       case Move(_, _, _, _, span):
@@ -205,30 +193,23 @@ class CamIslandPocketFixture {
       case _:
     }
     check(moves > 0 && source, "neutral island clearing retains its source identity on every move");
-    check(
-      haxe.Json.stringify([outer.vertices, island.vertices]) == before,
-      "island clearing leaves its caller's neutral contour vertices intact"
-    );
+    check(haxe.Json.stringify([outer.vertices, island.vertices]) == before,
+      "island clearing leaves its caller's neutral contour vertices intact");
     var lowered = CamTestLowering.lower(program, machine);
-    check(
-      lowered.program != null && lowered.diagnostics.length == 0,
-      "neutral contour clearing lowers through the existing motion pipeline"
-    );
+    check(lowered.program != null && lowered.diagnostics.length == 0,
+      "neutral contour clearing lowers through the existing motion pipeline");
     var exactArcs = 0;
     for (operation in program.ops) switch operation {
       case Move(Cut, Arc(_, radius, _, _), _, _, _):
         exactArcs++;
-        check(
-          Math.abs(radius - tool.diameter / 2) < 1e-10,
-          "neutral island finishing retains the exact compensated corner radius"
-        );
+        check(Math.abs(radius - tool.diameter / 2) < 1e-10,
+          "neutral island finishing retains the exact compensated corner radius");
       case _:
     }
     check(exactArcs == 8, "both depth levels retain four exact island-corner arcs with arc fitting disabled");
     simulate(program, tool, (ok, message) -> check(ok, "neutral contours: " + message));
     var roundIsland = CamCastingContours.fromProfile(CastingProfiles.circle(20, 15, 6), 0.00005);
-    var roundProgram = new CamJob(0.005, 10000).pocketContours(
-      outer,
+    var roundProgram = new CamJob(0.005, 10000).pocketContours(outer,
       [roundIsland],
       tool,
       -0.002,
@@ -236,13 +217,11 @@ class CamIslandPocketFixture {
       0.001,
       0.001,
       0.001,
-      "round-island"
-    ).finish();
+      "round-island").finish();
     simulate(roundProgram, tool, (ok, message) -> check(ok, "round neutral island: " + message), true);
     var plain = new CamJob(0.005,
       10000).pocket(outer, tool, -0.001, 0.005, 0.001, 0.001, 0.001, "neutral-plain").finish();
-    var empty = new CamJob(0.005, 10000).pocketContours(
-      outer,
+    var empty = new CamJob(0.005, 10000).pocketContours(outer,
       [],
       tool,
       -0.001,
@@ -250,22 +229,17 @@ class CamIslandPocketFixture {
       0.001,
       0.001,
       0.001,
-      "neutral-plain"
-    ).finish();
-    check(
-      machine.export(plain, CamTestSetup.standard()) == machine.export(empty, CamTestSetup.standard()),
-      "an empty island list preserves the existing pocket's complete CNC program"
-    );
-    var raised = CamCastingContours.fromProfile(
-      CastingProfiles.rectangle(15, 11, 10, 8),
+      "neutral-plain").finish();
+    check(machine.export(plain, CamTestSetup.standard()) == machine.export(empty, CamTestSetup.standard()),
+      "an empty island list preserves the existing pocket's complete CNC program");
+    var raised = CamCastingContours.fromProfile(CastingProfiles.rectangle(15, 11, 10, 8),
       0.00005,
       false,
       0,
       0,
       0,
       0,
-      0.001
-    );
+      0.001);
     var wrongPlane = new CamJob(0.005, 10000), message = "";
     try wrongPlane.pocketContours(outer,
       [raised], tool, -0.001, 0.005, 0.001) catch (error:Dynamic) message = Std.string(error);
@@ -278,20 +252,16 @@ class CamIslandPocketFixture {
     message = "";
     try invalid.pocketContours(outer,
       [outside], tool, -0.001, 0.005, 0.001) catch (error:Dynamic) message = Std.string(error);
-    check(
-      message.indexOf("crosses its source contour") >= 0,
-      "neutral pocket rejects an island outside its removal boundary"
-    );
+    check(message.indexOf("crosses its source contour") >= 0,
+      "neutral pocket rejects an island outside its removal boundary");
     message = "";
     try invalid.finish() catch (error:Dynamic) message = Std.string(error);
     check(message.indexOf("CAM job has no operations") >= 0, "containment rejection leaves no partial CAM operation");
     message = "";
     try new CamJob(0.005,
       10000).pocketContours(outer, null, tool, -0.001, 0.005, 0.001) catch (error:Dynamic) message = Std.string(error);
-    check(
-      message.indexOf("needs an island contour list") >= 0,
-      "a missing island list is not silently treated as empty"
-    );
+    check(message.indexOf("needs an island contour list") >= 0,
+      "a missing island list is not silently treated as empty");
   }
 
   /**
@@ -299,12 +269,10 @@ class CamIslandPocketFixture {
     finished part: nothing gouged, no rapid through stock, no shank contact,
     and leftover only in the pocket's four inside corners.
   **/
-  static function simulate(
-    program:toolpathkit.path.ToolpathProgram,
-    tool:Tool,
-    check:Bool -> String -> Void,
-    roundBoss:Bool = false
-  ):Void {
+  static function simulate(program:toolpathkit.path.ToolpathProgram,
+      tool:Tool,
+      check:Bool->String->Void,
+      roundBoss:Bool = false):Void {
     var solids:Array<Part> = [];
     function box(width:Float, depth:Float, height:Float, x:Float, y:Float, z:Float):Part {
       var local = Part.box(width, depth, height, Min, Min, Min);
@@ -335,10 +303,8 @@ class CamIslandPocketFixture {
     check(report.rapidContacts().length == 0, "island pocket never rapids through stock");
     check(report.collisions().length == 0, "island pocket keeps the shank out of the stock");
     // Walls gouged sideways show only on the X and Y grids.
-    for (along in stock.compareAll(target)) check(
-      along.deepestGouge() < 1e-9,
-      'island pocket does not gouge its part along ${along.grid.axis} (deepest ${along.deepestGouge()})'
-    );
+    for (along in stock.compareAll(target)) check(along.deepestGouge() < 1e-9,
+      'island pocket does not gouge its part along ${along.grid.axis} (deepest ${along.deepestGouge()})');
     var comparison = stock.compare(target);
     check(comparison.thickestLeftover() <= 0.002 + 1e-12, "island pocket leaves nothing thicker than its depth");
     // A round cutter leaves a fillet of its radius in each inside corner of
@@ -346,18 +312,19 @@ class CamIslandPocketFixture {
     // corners. At 0.25 mm rays each fillet is about three rays.
     var r = tool.diameter / 2;
     var fillets = (4 - Math.PI) * r * r * 0.002;
-    check(
-      Math.abs(comparison.leftoverVolume() - fillets) <= 0.25 * fillets,
-      'island pocket leftover is the corner fillets: ${comparison.leftoverVolume()} vs $fillets'
-    );
+    check(Math.abs(comparison.leftoverVolume() - fillets) <= 0.25 * fillets,
+      'island pocket leftover is the corner fillets: ${comparison.leftoverVolume()} vs $fillets');
     target.dispose();
     stock.dispose();
   }
 
-  static function rectangle(x0:Float, y0:Float, x1:Float, y1:Float):Curve return Curve.polyline(
-    [new Vector(x0, y0), new Vector(x1, y0), new Vector(x1, y1), new Vector(x0, y1)],
-    true
-  );
+  static function rectangle(x0:Float, y0:Float, x1:Float, y1:Float):Curve return Curve.polyline([
+    new Vector(x0, y0),
+    new Vector(x1, y0),
+    new Vector(x1, y1),
+    new Vector(x0, y1)
+  ],
+    true);
 
   static function outsideBoss(point:Point3):Bool return point.x <= 0.015
     || point.x >= 0.025 || point.y <= 0.011 || point.y >= 0.019;

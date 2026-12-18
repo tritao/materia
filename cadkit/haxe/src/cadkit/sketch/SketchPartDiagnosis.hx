@@ -10,12 +10,10 @@ class SketchPartDiagnosis {
   final partition:SketchPartition;
   final solver:SketchPartSolver;
 
-  public function new(
-    layout:SketchLayout,
-    equations:SketchEquations,
-    partition:SketchPartition,
-    solver:SketchPartSolver
-  ) {
+  public function new(layout:SketchLayout,
+      equations:SketchEquations,
+      partition:SketchPartition,
+      solver:SketchPartSolver) {
     this.layout = layout;
     this.equations = equations;
     this.partition = partition;
@@ -28,18 +26,16 @@ class SketchPartDiagnosis {
 		solution; rows count as satisfied within ten times the solve tolerance.
 	*/
   public function diagnose(at:Array<Float>,
-    part:SketchPart, set:SketchResidualSet, ?rows:RowStructure):DiagnosisReport {
+      part:SketchPart, set:SketchResidualSet, ?rows:RowStructure):DiagnosisReport {
     var local = [for (row in solver.rows(at, part, set.values.length)) partition.localEntries(row, part)];
     var satisfiedWithin = layout.solveTolerance * 10;
-    return ConstraintDiagnosis.diagnoseSparse(
-      local,
+    return ConstraintDiagnosis.diagnoseSparse(local,
       part.variables.length,
       set.owners,
       [for (value in set.values) value / satisfiedWithin],
       layout.sketch.settings.rankTolerance,
       null,
-      rows
-    );
+      rows);
   }
 
   /**
@@ -47,7 +43,7 @@ class SketchPartDiagnosis {
 		`ConstraintDiagnosis.freedom`): what still moves the part's geometry.
 	*/
   public function freeVariables(at:Array<Float>,
-    part:SketchPart, set:SketchResidualSet, ?rows:RowStructure):Array<Int> {
+      part:SketchPart, set:SketchResidualSet, ?rows:RowStructure):Array<Int> {
     var local = [for (row in solver.rows(at, part, set.values.length)) partition.localEntries(row, part)];
     var freedom = ConstraintDiagnosis.freedom(local, part.variables.length, layout.sketch.settings.rankTolerance, rows);
     return [for (index in 0...part.variables.length) if (freedom[index]
@@ -65,9 +61,8 @@ class SketchPartDiagnosis {
       ...SketchEquations.rowCount(layout.constraintList[index].kind)) rowVariables.push(partition.references[index]);
     if (rowVariables.length != rows) return null;
     return ConstraintDiagnosis.rowGraph([for (list in rowVariables) {
-      index:list, value:[for (_ in list) 1.0]
-    }
-    ]);
+      index: list, value: [for (_ in list) 1.0]
+    }]);
   }
 
   /**

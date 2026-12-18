@@ -13,8 +13,7 @@ class ControllerWiringTests {
     assembly.connectPorts("gate-command", "cabinet", "output1", "supply/escapement", "control");
     assembly.connectPorts("present-input", "supply/part-present", "signal", "cabinet", "input1");
     assembly.addComponent("passive", new ArmBlock(10, 10, 10, "steel", "Passive slide"));
-    assembly.addMateOnAxis(
-      "spring",
+    assembly.addMateOnAxis("spring",
       "prismatic",
       "supply/escapement",
       "mount",
@@ -22,8 +21,7 @@ class ControllerWiringTests {
       "base",
       {x: 0, y: 1, z: 0},
       0,
-      {lower: 0, upper: 10, velocity: 10, effort: 10}
-    );
+      {lower: 0, upper: 10, velocity: 10, effort: 10});
     function definition():materia.assembly.AssemblyDefinition {
       var model = new cadkit.modeling.AssemblyModel("mm");
       assembly.addTo(model, "");
@@ -37,8 +35,7 @@ class ControllerWiringTests {
       < 0) throw "The discrete gate, passive carried joint and wired presence head must share the process runtime";
     assembly.addComponent("unwired", new ArmBlock(10, 10, 10, "steel", "Unwired root"));
     assembly.addComponent("unwiredSlide", new ArmBlock(10, 10, 10, "steel", "Unwired slide"));
-    assembly.addMateOnAxis(
-      "unowned",
+    assembly.addMateOnAxis("unowned",
       "prismatic",
       "unwired",
       "top",
@@ -46,8 +43,7 @@ class ControllerWiringTests {
       "base",
       {x: 0, y: 1, z: 0},
       0,
-      {lower: 0, upper: 10, velocity: 10, effort: 10}
-    );
+      {lower: 0, upper: 10, velocity: 10, effort: 10});
     var refused = false;
     try {
       var ignored = ControllerWiring.of(assembly, definition());

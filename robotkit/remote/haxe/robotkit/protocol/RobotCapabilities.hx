@@ -6,6 +6,5 @@ package robotkit.protocol;
   @:id(4) public var execution:ExecutionCapabilitiesMsg;
   @:id(5) public var timing:TimingCapabilitiesMsg;
   @:id(6) public var streams:Array<String>;
-  public function new() {
-  }
+  public function new() {}
 }

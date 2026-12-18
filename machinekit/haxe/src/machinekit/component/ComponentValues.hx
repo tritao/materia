@@ -6,8 +6,7 @@ import machinekit.component.ComponentValue.*;
 class ComponentValues {
   final entries:Map<String, ComponentValue> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   public function set(name:String, value:ComponentValue):ComponentValues {
     if (name == null || name.length == 0 || value == null) throw "Component value needs a name and value";

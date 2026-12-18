@@ -16,9 +16,9 @@ class ComponentType {
   final declared:Array<ComponentParameter>;
   /** Every input, the material one included; settled on first use (`settle`). */
   var inputs(get, never):Array<ComponentParameter>;
-  final build:ComponentValues -> MachineComponent;
+  final build:ComponentValues->MachineComponent;
   /** The generator before the material input is applied: what material these inputs give by themselves. */
-  final naturalBuild:ComponentValues -> MachineComponent;
+  final naturalBuild:ComponentValues->MachineComponent;
   final keepDesignation:Bool;
   final materialInDesignation:Bool;
   /** The material the generator gives at the default inputs; settled on first use (`settle`). */
@@ -28,10 +28,10 @@ class ComponentType {
   var settling = false;
   final bomExcludedInputs:Array<String>;
   public var generatorVersion(default, null):Int = 1;
-  var numberFor:Null<ComponentValues -> String>;
-  var purchaseKeyFor:Null<ComponentValues -> String>;
-  var procurementFor:Null<ComponentValues -> Procurement>;
-  var requirementsFor:Null<ComponentValues -> Array<machinekit.component.Procurement.ProcurementRequirement>>;
+  var numberFor:Null<ComponentValues->String>;
+  var purchaseKeyFor:Null<ComponentValues->String>;
+  var procurementFor:Null<ComponentValues->Procurement>;
+  var requirementsFor:Null<ComponentValues->Array<machinekit.component.Procurement.ProcurementRequirement>>;
 
   /**
 	 * Mass properties already computed for a component of a recipe, by its `MachineComponent.geometryKey` (which names the
@@ -39,18 +39,17 @@ class ComponentType {
 	 * so a per-instance cache never hit across compiles. `MassProperties` never changes, so one value is shared by every such
 	 * component.
 	 */
-  public static final masses:machinekit.cache.Memo<MassProperties> = new machinekit.cache.Memo<MassProperties>("component-masses", 8192);
+  public static final masses:machinekit.cache.Memo<MassProperties> =
+    new machinekit.cache.Memo<MassProperties>("component-masses", 8192);
 
-  public function new(
-    id:String,
-    inputs:Array<ComponentParameter>,
-    build:ComponentValues -> MachineComponent,
-    keepDesignation:Bool = false,
-    materialInDesignation:Bool = false,
-    ?bomExcludedInputs:Array<String>,
-    materialEditable:Bool = true,
-    ?metadataInputs:ComponentValues
-  ) {
+  public function new(id:String,
+      inputs:Array<ComponentParameter>,
+      build:ComponentValues->MachineComponent,
+      keepDesignation:Bool = false,
+      materialInDesignation:Bool = false,
+      ?bomExcludedInputs:Array<String>,
+      materialEditable:Bool = true,
+      ?metadataInputs:ComponentValues) {
     if (id == null || id.length == 0 || inputs == null || build == null) throw "Incomplete component type";
     this.id = id;
     this.materialEditable = materialEditable;
@@ -72,11 +71,12 @@ class ComponentType {
     declared = inputs.copy();
     if (!materialEditable && seen.exists("material")) throw 'Derived material on "$id" cannot also be an input';
     naturalBuild = sourceBuild;
-    this.build = values -> {var component = sourceBuild(values);
-    // A material left at the recipe's default keeps the model's own: a catalogue row's product material.
-    if (materialEditable
-      && values.token("material") != defaultMaterial) component.setMaterial(values.token("material"));
-    return component;
+    this.build = values -> {
+      var component = sourceBuild(values);
+      // A material left at the recipe's default keeps the model's own: a catalogue row's product material.
+      if (materialEditable
+        && values.token("material") != defaultMaterial) component.setMaterial(values.token("material"));
+      return component;
     };
   }
 
@@ -111,7 +111,8 @@ class ComponentType {
   function settle():{inputs:Array<ComponentParameter>, material:String} {
     var known = settled;
     if (known != null) return known;
-    if (settling) throw 'Component type "$id": building its default part asked for the full input list, which that part decides';
+    if (settling)
+      throw 'Component type "$id": building its default part asked for the full input list, which that part decides';
     settling = true;
     var material:String;
     try {
@@ -122,7 +123,8 @@ class ComponentType {
       throw error;
     }
     var all = declared.copy(), named = seenIndex(all, "material");
-    if (materialEditable && named < 0) all.push(new ComponentParameter("material", Choice(MaterialLibrary.specs()), Token(material)));
+    if (materialEditable
+      && named < 0) all.push(new ComponentParameter("material", Choice(MaterialLibrary.specs()), Token(material)));
     else if (materialEditable) {
       var given = switch all[named].defaultValue {
         case Token(spec):
@@ -138,7 +140,7 @@ class ComponentType {
   }
 
   /** Declare the catalogue or drawing identity for this recipe. */
-  public function numbered(number:ComponentValues -> String):ComponentType {
+  public function numbered(number:ComponentValues->String):ComponentType {
     if (number == null || numberFor != null) throw 'Part number already defined for "$id"';
     numberFor = number;
     return this;
@@ -152,21 +154,21 @@ class ComponentType {
   }
 
   /** Declare a purchase configuration when placement inputs differ from the purchased item. */
-  public function purchaseKeyed(key:ComponentValues -> String):ComponentType {
+  public function purchaseKeyed(key:ComponentValues->String):ComponentType {
     if (key == null || purchaseKeyFor != null) throw 'Purchase key already defined for "$id"';
     purchaseKeyFor = key;
     return this;
   }
 
   /** Declare the procurement decision next to the recipe's identity. */
-  public function procured(intent:ComponentValues -> Procurement):ComponentType {
+  public function procured(intent:ComponentValues->Procurement):ComponentType {
     if (intent == null || procurementFor != null) throw 'Procurement already defined for "$id"';
     procurementFor = intent;
     return this;
   }
 
   /** Declare the numeric inputs or ratings used to select an assumed purchase. */
-  public function requiring(terms:ComponentValues -> Array<machinekit.component.Procurement.ProcurementRequirement>):ComponentType {
+  public function requiring(terms:ComponentValues->Array<machinekit.component.Procurement.ProcurementRequirement>):ComponentType {
     if (terms == null || requirementsFor != null) throw 'Requirements already defined for "$id"';
     requirementsFor = terms;
     return this;
@@ -189,10 +191,12 @@ class ComponentType {
           case Choice(_) | Bool if (bound == "nominal"):
           default: throw 'Requirement input "$name" has an unsupported type or bound';
         }
-        selected.push({parameter:found, bound:bound});
+        selected.push({parameter: found, bound: bound});
       }
     }
-    append(nominal, "nominal"); append(minimum, "min"); append(maximum, "max");
+    append(nominal, "nominal");
+    append(minimum, "min");
+    append(maximum, "max");
     if (selected.length == 0) throw 'No requirement inputs declared for "$id"';
     return requiring(v -> [for (selection in selected) {
       var parameter = selection.parameter;
@@ -219,7 +223,8 @@ class ComponentType {
 
   public function procurement(values:ComponentValues):Null<Procurement> return procurementFor == null
     ? null : procurementFor(resolve(values));
-  public function requirements(values:ComponentValues):Array<machinekit.component.Procurement.ProcurementRequirement> return requirementsFor == null
+  public function requirements(values:ComponentValues):Array<machinekit.component.Procurement.ProcurementRequirement> return requirementsFor
+    == null
     ? [] : requirementsFor(resolve(values));
 
   public function label():String {
@@ -231,11 +236,9 @@ class ComponentType {
 
   public function defaults():ComponentValues return resolve(null);
 
-  public function resolve(?overrides:ComponentValues):ComponentValues return ComponentRecipeSupport.resolve(
-    inputs,
+  public function resolve(?overrides:ComponentValues):ComponentValues return ComponentRecipeSupport.resolve(inputs,
     overrides,
-    false
-  );
+    false);
 
   public function attachFamily(family:ComponentFamily):Void {
     if (family.recipe != this || manufacturingFamily != null) throw "Recipe already belongs to a manufacturing family";
@@ -274,8 +277,7 @@ class ComponentType {
           spec == defaultMaterial;
         default:
           false;
-      }
-      ) continue;
+      }) continue;
       var text = switch value {
         case Unset:
           "unset";

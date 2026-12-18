@@ -12,36 +12,29 @@ class StepLimitTests {
     checks++;
     if (!ok) throw message;
   }
-  static function close(a:Float, b:Float, message:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) <= 1e-10 * Math.max(1e-12, Math.abs(b)),
-    message
-  );
+  static function close(a:Float, b:Float,
+      message:String):Void check(Math.isFinite(a) && Math.abs(a - b) <= 1e-10 * Math.max(1e-12, Math.abs(b)),
+    message);
   public static function main():Void {
     for (distance in [1e-9, 0.001, 1.0]) for (acceleration in [1e-6, 1.0, 1e12, Math.POSITIVE_INFINITY]) {
       var speed = StepLimits.brakingSpeed(acceleration, 0.01, distance);
-      close(
-        speed * 0.01 + speed * speed / (2 * acceleration),
+      close(speed * 0.01 + speed * speed / (2 * acceleration),
         distance,
-        "Cyclic speed satisfies travel plus braking across scales"
-      );
+        "Cyclic speed satisfies travel plus braking across scales");
       var ramped = StepLimits.rampedBrakingSpeed(acceleration, 0.01, 0.0, distance);
-      close(
-        ramped * 0.005 + ramped * ramped / (2 * acceleration),
+      close(ramped * 0.005 + ramped * ramped / (2 * acceleration),
         distance,
-        "Ramped speed satisfies travel plus braking across scales"
-      );
+        "Ramped speed satisfies travel plus braking across scales");
     }
     var builder = new KinematicModelBuilder();
     var base = builder.addBody("base"), tip = builder.addBody("tip");
-    builder.addJoint(
-      "slide",
+    builder.addJoint("slide",
       JointKind.Prismatic,
       base,
       tip,
       Transform.identity(),
       Transform.identity(),
-      new Vector3(0, 0, 1)
-    );
+      new Vector3(0, 0, 1));
     var model = builder.build();
     var problem = new KinematicProblem(model).setLimits(0, -0.1, 0.1);
     for (ramped in [false, true]) for (acceleration in [0.0, Math.POSITIVE_INFINITY]) {

@@ -18,50 +18,38 @@ import cadbridge.EndEffectorCollision.EndEffectorCollisionOptions;
 
 /** Convert one end-effector working frame into a RobotKit tool. */
 class EndEffectorBridge {
-  public static function toTool(
-    endEffector:EndEffector,
-    frameName:String,
-    ?state:AssemblyState,
-    ?id:String,
-    ?collisionOptions:EndEffectorCollisionOptions,
-    boxCollision:Bool = false
-  ):Tool {
+  public static function toTool(endEffector:EndEffector,
+      frameName:String,
+      ?state:AssemblyState,
+      ?id:String,
+      ?collisionOptions:EndEffectorCollisionOptions,
+      boxCollision:Bool = false):Tool {
     if (endEffector == null) throw "End effector is required";
     endEffector.validate();
     var solved = endEffector.solve(state);
     var converted = EndEffectorFrames.toRobotFrame(endEffector.mountTFrame(frameName, state, solved));
-    var transform = new Transform3(
-      new Vec3(converted.position.x, converted.position.y, converted.position.z),
-      new Quat(converted.quaternion.x, converted.quaternion.y, converted.quaternion.z, converted.quaternion.w)
-    );
+    var transform = new Transform3(new Vec3(converted.position.x, converted.position.y, converted.position.z),
+      new Quat(converted.quaternion.x, converted.quaternion.y, converted.quaternion.z, converted.quaternion.w));
     var properties = endEffector.massPropertiesAtMount(state, solved);
     if (properties.unaccounted.length
       != 0) throw 'End effector has unaccounted BOM mass: ${properties.unaccounted.join(", ")}';
     if (!Math.isFinite(properties.mass) || properties.mass <= 0) throw "End effector requires positive mass";
-    var centre = EndEffectorFrames.pointYToZ(
-      properties.centreOfMass.x,
+    var centre = EndEffectorFrames.pointYToZ(properties.centreOfMass.x,
       properties.centreOfMass.y,
-      properties.centreOfMass.z
-    );
+      properties.centreOfMass.z);
     var tensor = properties.inertia;
-    var inertia = tensor == null ? null : new Inertia3(
-      tensor.xx * 1e-6,
+    var inertia = tensor == null ? null : new Inertia3(tensor.xx * 1e-6,
       tensor.xy * 1e-6,
       tensor.xz * 1e-6,
       tensor.yy * 1e-6,
       tensor.yz * 1e-6,
-      tensor.zz * 1e-6
-    ).rotated(new Quat(
-      Math.sqrt(0.5),
+      tensor.zz * 1e-6).rotated(new Quat(Math.sqrt(0.5),
       0,
       0,
-      Math.sqrt(0.5)
-    ));
-    var mass = new MassProperties(
-      properties.mass,
+      Math.sqrt(0.5)));
+    var mass = new MassProperties(properties.mass,
       new Vec3(centre.x * 0.001, centre.y * 0.001, centre.z * 0.001),
-      inertia
-    );
+      inertia);
     var collision:Array<CollisionShape>;
     if (boxCollision) {
       var bounds = envelopeBox(endEffector, solved);
@@ -74,9 +62,9 @@ class EndEffectorBridge {
   }
 
   /** Axis-aligned bounds of all component envelopes in the robot flange frame. */
-  static function envelopeBox(endEffector:EndEffector, solved:EndEffectorSolvedContext): {
-    centre: Vec3,
-    halfExtents: Vec3
+  static function envelopeBox(endEffector:EndEffector, solved:EndEffectorSolvedContext):{
+    centre:Vec3,
+    halfExtents:Vec3
   } {
     var mountInverse = AssemblyFrames.inverse(solved.mountWorld);
     var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY, minZ = Math.POSITIVE_INFINITY;

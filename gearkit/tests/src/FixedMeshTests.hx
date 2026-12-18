@@ -28,16 +28,17 @@ class FixedMeshTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(
-    Math.isFinite(a) && Math.abs(a - b) <= tolerance, '$message: $a versus $b (tol $tolerance)');
+  static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(Math.isFinite(a)
+    && Math.abs(a - b) <= tolerance, '$message: $a versus $b (tol $tolerance)');
 
   static function f(x:Float, digits:Int = 3):String {
     var k = Math.pow(10, digits);
     return Std.string(Math.round(x * k) / k);
   }
 
-  static function d1(kappa:Float = 1.0, cam:String = "cosine"):StrainWavePair return new StrainWavePair(
-    new StrainWaveInput("D1", "involute", M, 200, 202, kappa, cam, ALPHA));
+  static function d1(kappa:Float = 1.0,
+      cam:String = "cosine"):StrainWavePair return new StrainWavePair(new StrainWaveInput("D1", "involute", M, 200, 202,
+    kappa, cam, ALPHA));
 
   public static function run():Void {
     rigidLimit();
@@ -63,7 +64,8 @@ class FixedMeshTests {
     for (shift in [0.0, 0.1, 0.25]) {
       var cs = CircularSpline.involute("involute 202 shift " + shift, M, 202, ALPHA, shift);
       var pair = new StrainWavePair(new StrainWaveInput("rigid", "involute", M, 200, 202, 1e-7, "cosine", ALPHA));
-      var r = FixedMesh.run(cs, pair, new MeshErrors(0, 0, [new FlexOffset(Carrier, M, 0)]), 6, 0.0, -1.0, 64, 0.001, 0.0, 0.3);
+      var r = FixedMesh.run(cs, pair, new MeshErrors(0, 0, [new FlexOffset(Carrier, M, 0)]), 6, 0.0, -1.0, 64, 0.001,
+        0.0, 0.3);
       var sc = cs.profile.gearSpec().pitchToothThickness();
       var analytic = (Math.PI * M - sc - sf) / rc;
       check(r.unresolved == 0, 'rigid shift $shift: every angle resolved');
@@ -73,7 +75,8 @@ class FixedMeshTests {
       check(r.maxFlankContacts > 0, 'rigid shift $shift: flank contact at the drive position');
       rigidTe = Math.max(rigidTe, r.tePeakToPeak);
       rigidBacklash = Math.max(rigidBacklash, Math.abs(r.backlashMean - analytic));
-      if (shift == 0.1) Sys.println('    rigid limit, circular-spline shift 0.1: backlash ${f(r.backlashMeanArcsec(), 3)}" against analytic ${f(analytic * ARC, 3)}", TE ${f(r.tePeakToPeakArcsec(), 4)}"');
+      if (shift == 0.1)
+        Sys.println('    rigid limit, circular-spline shift 0.1: backlash ${f(r.backlashMeanArcsec(), 3)}" against analytic ${f(analytic * ARC, 3)}", TE ${f(r.tePeakToPeakArcsec(), 4)}"');
     }
   }
 
@@ -87,11 +90,14 @@ class FixedMeshTests {
     var r = FixedMesh.run(cs, pair, MeshErrors.none(), 6);
     var lever = 0.1 * 30.3, allowed = cs.deviationBound / lever;
     check(r.unresolved == 0, "self-consistency: every angle resolved");
-    check(r.tePeakToPeak <= allowed, 'self-consistency: TE ${r.tePeakToPeakArcsec()}" within the sweep bound ${allowed * ARC}"');
+    check(r.tePeakToPeak <= allowed,
+      'self-consistency: TE ${r.tePeakToPeakArcsec()}" within the sweep bound ${allowed * ARC}"');
     for (k in 0...r.drive.length) {
-      check(Math.abs(r.drive[k]) <= allowed && Math.abs(r.reverse[k]) <= allowed, "self-consistency: both contact angles within the sweep bound");
+      check(Math.abs(r.drive[k]) <= allowed && Math.abs(r.reverse[k]) <= allowed,
+        "self-consistency: both contact angles within the sweep bound");
     }
-    check(Math.abs(r.backlashMean) <= 2 * allowed, 'self-consistency: backlash ${r.backlashMeanArcsec()}" within the sweep bound');
+    check(Math.abs(r.backlashMean) <= 2 * allowed,
+      'self-consistency: backlash ${r.backlashMeanArcsec()}" within the sweep bound');
     // Independent of the solver: no flexspline point at rest (rotation 0) is inside the spline by more than the bound.
     var kin = pair.kinematics, pts = pair.boundary(64), worst = 0.0;
     for (s in 0...6) for (j in 0...200) {
@@ -101,7 +107,8 @@ class FixedMeshTests {
         if (x.radius() > cs.tipRadius && x.radius() < cs.rootRadius) worst = Math.min(worst, cs.clearance(x));
       }
     }
-    check(worst >= -cs.deviationBound, 'self-consistency: deepest overlap ${-worst} mm within the sweep bound ${cs.deviationBound}');
+    check(worst >= -cs.deviationBound,
+      'self-consistency: deepest overlap ${-worst} mm within the sweep bound ${cs.deviationBound}');
     check(r.meanFlankContacts + r.meanTipContacts > 0, "self-consistency: contacts are recorded");
     selfBound = cs.deviationBound;
     selfTe = r.tePeakToPeak;
@@ -137,14 +144,16 @@ class FixedMeshTests {
     var far = FixedMesh.run(cs, pair, MeshErrors.none(), 3, 0.0003 + 57 * pitch);
     for (k in 0...3) {
       near(later.drive[k], base.drive[k], 1e-8, "drive angle repeats one circular pitch later");
-      near(far.drive[k], base.drive[k], 1e-8, "drive angle repeats 57 circular pitches later (inside one output pitch)");
+      near(far.drive[k], base.drive[k], 1e-8,
+        "drive angle repeats 57 circular pitches later (inside one output pitch)");
       near(far.reverse[k], base.reverse[k], 1e-8, "reverse angle repeats 57 circular pitches later");
     }
   }
 
   static function planet(offsets:Array<FlexOffset>, samples:Int, span:Float, cs:CircularSpline):FixedMeshReport {
     var pair = new StrainWavePair(new StrainWaveInput("rigid", "involute", M, 200, 202, 1e-7, "cosine", ALPHA));
-    return FixedMesh.run(cs, pair, new MeshErrors(0, 0, [new FlexOffset(Carrier, M, 0)].concat(offsets)), samples, 0.0, span, 64, 0.001, 0.0, 0.3);
+    return FixedMesh.run(cs, pair, new MeshErrors(0, 0, [new FlexOffset(Carrier, M, 0)].concat(offsets)), samples, 0.0,
+      span, 64, 0.001, 0.0, 0.3);
   }
 
   /** (c) Runout. An eccentricity e of the flexspline tooth ring about its own axis (rotating with it) moves the contact along
@@ -153,7 +162,9 @@ class FixedMeshTests {
       sinusoidal transmission error of amplitude e / r_b, peak to peak 2 e / r_b. The radial component alone, e sin a, is
       the centre-distance case below. */
   static function runout():Void {
-    var cs = CircularSpline.involute("involute 202", M, 202, ALPHA, 0.05), e = 0.005, rb = M * 202 / 2 * Math.cos(ALPHA);
+    var cs = CircularSpline.involute("involute 202", M, 202, ALPHA, 0.05),
+      e = 0.005,
+      rb = M * 202 / 2 * Math.cos(ALPHA);
     var samples = 24, r = planet([new FlexOffset(Flexspline, e, 0.7)], samples, 2 * Math.PI * 200 / 202, cs);
     check(r.unresolved == 0, "runout: every angle resolved");
     runoutRatio = r.tePeakToPeak * rb / (2 * e);
@@ -172,7 +183,8 @@ class FixedMeshTests {
     }
     check(resid * rb < 0.05 * e, "runout: the error is a single sinusoid once per relative revolution");
     // The radial part of the runout, e sin a per side, opens and closes the backlash by 4 e sin a / r_b over a revolution.
-    near((r.backlashMax - r.backlashMin) * rb, 4 * e * Math.sin(ALPHA), 0.1 * 4 * e * Math.sin(ALPHA), "runout: backlash swings by 4 e sin a / r_b");
+    near((r.backlashMax - r.backlashMin) * rb, 4 * e * Math.sin(ALPHA), 0.1 * 4 * e * Math.sin(ALPHA),
+      "runout: backlash swings by 4 e sin a / r_b");
   }
 
   /** (c) Centre-distance error. The flexspline centre moved out by e along the wave generator's major axis (a radial
@@ -188,8 +200,10 @@ class FixedMeshTests {
     radialRatio = (base.meanDrive - out.meanDrive) / expected;
     near(radialRatio, 1, 0.015, "centre distance: drive contact moves by e sin(a') / r_b");
     check(out.reverse[0] > base.reverse[0], "centre distance: the reverse contact moves the other way");
-    check(out.backlashMean < base.backlashMean, "centre distance: moving the flexspline into the space reduces the backlash");
-    near((out.backlashMean - base.backlashMean) / (-2 * expected), 1, 0.015, "centre distance: backlash change is twice the drive shift");
+    check(out.backlashMean < base.backlashMean,
+      "centre distance: moving the flexspline into the space reduces the backlash");
+    near((out.backlashMean - base.backlashMean) / (-2 * expected), 1, 0.015,
+      "centre distance: backlash change is twice the drive shift");
   }
 
   /** Interference is reported, with where: a flexspline run into a spline derived for a smaller (kappa 1) deflection is deeper than it
@@ -198,10 +212,13 @@ class FixedMeshTests {
     var cs = CircularSpline.derived("D1 cosine kappa 1", d1());
     var deep = FixedMesh.run(cs, d1(1.1), MeshErrors.none(), 4);
     check(deep.unresolved == 0 && deep.backlashMax < 0, "kappa 1.1 into the kappa 1 spline: negative free range");
-    check(deep.interference.length > 0 && deep.interference[0].indexOf("free rotation range is negative") >= 0, "kappa 1.1 into the kappa 1 spline is reported");
-    check(deep.meanFlankContacts > deep.meanTipContacts, "kappa 1.1 into the kappa 1 spline touches with flanks, not tips");
+    check(deep.interference.length > 0 && deep.interference[0].indexOf("free rotation range is negative") >= 0,
+      "kappa 1.1 into the kappa 1 spline is reported");
+    check(deep.meanFlankContacts > deep.meanTipContacts,
+      "kappa 1.1 into the kappa 1 spline touches with flanks, not tips");
     var shallow = FixedMesh.run(cs, d1(0.9), MeshErrors.none(), 3);
     check(shallow.unresolved == 0 && shallow.backlashMax < 0, "kappa 0.9 into the kappa 1 spline: negative free range");
-    check(shallow.interference.length > 0 && shallow.interference.join("|").indexOf("overlap") >= 0, "kappa 0.9: the overlap is reported");
+    check(shallow.interference.length > 0 && shallow.interference.join("|").indexOf("overlap") >= 0,
+      "kappa 0.9: the overlap is reported");
   }
 }

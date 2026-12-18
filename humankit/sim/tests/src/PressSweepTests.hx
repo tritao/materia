@@ -26,14 +26,10 @@ class PressSweepTests {
         gate.sample();
         var wrist = body.toWorld(body.character.pose.bonePosition(scenario.hand
           == humankit.HumanLimb.ArmL ? HumanBone.HandL : HumanBone.HandR));
-        closest = Math.min(
-          closest,
+        closest = Math.min(closest,
           Math.sqrt(Math.pow(wrist[0] - scenario.pressPoint[0],
-          2) + Math.pow(wrist[1] - scenario.pressPoint[1], 2) + Math.pow(
-            wrist[2] - scenario.pressPoint[2],
-            2
-          ))
-        );
+          2) + Math.pow(wrist[1] - scenario.pressPoint[1], 2) + Math.pow(wrist[2] - scenario.pressPoint[2],
+          2)));
       }
       if (!worker.currentJobDone()) {
         failures.push('$label: the job did not finish');
@@ -47,8 +43,7 @@ class PressSweepTests {
         > CONTACT) failures.push('$label: the wrist came only ${Math.round(closest * 1000) / 1000} m from the panel');
       gate.check(label, failures);
       var worst = gate.worst();
-      report
-        .push('$label contact ${Math.round(closest * 1000) / 1000} turn ${Math.round(worst.turn * 100) / 100} speed ${Math.round(worst.speed * 100) / 100}');
+      report.push('$label contact ${Math.round(closest * 1000) / 1000} turn ${Math.round(worst.turn * 100) / 100} speed ${Math.round(worst.speed * 100) / 100}');
       runs++;
     }
     if (failures.length > 0) throw "Press sweep failures:\n" + failures.join("\n") + "\n" + report.join("\n");

@@ -143,11 +143,9 @@ class HaxeonSmoke {
       10.0, 30.0), 0.001).unique();
     if (Math.abs(top.area() - 200.0) > 0.000001) return 46;
     top.close();
-    var parallelFaces = box.faces().query().surface(CadKit.SurfaceKind.Plane).normalParallelTo(Geometry.vec3(
+    var parallelFaces = box.faces().query().surface(CadKit.SurfaceKind.Plane).normalParallelTo(Geometry.vec3(0.0,
       0.0,
-      0.0,
-      2.0
-    )).all();
+      2.0)).all();
     if (parallelFaces.length != 2) return 47;
     for (parallelFace in parallelFaces) parallelFace.close();
     if (!selectorReportsAmbiguous(box)) return 48;
@@ -241,11 +239,9 @@ class HaxeonSmoke {
     var profileFace = box.faces().at(0);
     var profile = profileFace.cloneShape();
     var profileNormal = profile.faceNormal();
-    var extrusionDelta = Geometry.vec3(
-      profileNormal.get_x() * 5.0,
+    var extrusionDelta = Geometry.vec3(profileNormal.get_x() * 5.0,
       profileNormal.get_y() * 5.0,
-      profileNormal.get_z() * 5.0
-    );
+      profileNormal.get_z() * 5.0);
     var extruded = profile.extrude(extrusionDelta);
     if (extruded.volume() <= 0.0) return 64;
     var extrudeOperation = profile.extrudeOperation(extrusionDelta);
@@ -255,11 +251,9 @@ class HaxeonSmoke {
       + extrudeOperation.historyCount(CadKit.HistoryRelation.Deleted) <= 0) return 65;
     var revolved = profile.revolve(Geometry.vec3(0.0, 0.0, 0.0), Geometry.vec3(0.0, 0.0, 1.0), 1.5707963267948966);
     if (revolved.volume() <= 0.0) return 66;
-    var revolveOperation = profile.revolveOperation(
-      Geometry.vec3(0.0, 0.0, 0.0),
+    var revolveOperation = profile.revolveOperation(Geometry.vec3(0.0, 0.0, 0.0),
       Geometry.vec3(0.0, 0.0, 1.0),
-      1.5707963267948966
-    );
+      1.5707963267948966);
     var revolveResult = revolveOperation.resultShape();
     if (revolveResult.volume() <= 0.0 || revolveOperation.historyCount(CadKit.HistoryRelation.Generated)
       + revolveOperation.historyCount(CadKit.HistoryRelation.Modified)
@@ -336,22 +330,18 @@ class HaxeonSmoke {
     var baseReference = TopologyReference.fromFace(baseFeature, baseFace);
     baseFace.close();
     if (!baseReference.isResolved()) return 27;
-    var weakReference = TopologyReference.fromFingerprint(
-      baseFeature,
+    var weakReference = TopologyReference.fromFingerprint(baseFeature,
       CadKit.ShapeKind.Vertex,
-      TopologyFingerprint.fromData(
-        CadKit.ShapeKind.Vertex,
-        CadKit.SurfaceKind.Unknown,
-        CadKit.CurveKind.Unknown,
-        5.0,
-        10.0,
-        15.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
-      )
-    );
+      TopologyFingerprint.fromData(CadKit.ShapeKind.Vertex,
+      CadKit.SurfaceKind.Unknown,
+      CadKit.CurveKind.Unknown,
+      5.0,
+      10.0,
+      15.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0));
     baseFeature.remapTopologyReferences();
     if (weakReference.state != ReferenceState.Unresolved || weakReference.isResolved()) return 51;
     weakReference.close();
@@ -433,22 +423,18 @@ class HaxeonSmoke {
     var sweepNormal = sweepFace.normal();
     sweepFace.close();
     var sweepProfile = sweepDocument.add(new FaceFeature(sweepBase, 0));
-    var sweepExtrude = sweepDocument.add(new ExtrudeFeature(
-      sweepProfile,
+    var sweepExtrude = sweepDocument.add(new ExtrudeFeature(sweepProfile,
       sweepNormal.get_x() * 5.0,
       sweepNormal.get_y() * 5.0,
-      sweepNormal.get_z() * 5.0
-    ));
-    var sweepRevolve = sweepDocument.add(new RevolveFeature(
-      sweepProfile,
+      sweepNormal.get_z() * 5.0));
+    var sweepRevolve = sweepDocument.add(new RevolveFeature(sweepProfile,
       0.0,
       0.0,
       0.0,
       0.0,
       0.0,
       1.0,
-      1.5707963267948966
-    ));
+      1.5707963267948966));
     var sweepFillet = sweepDocument.add(new FilletFeature(sweepBase, 1.0));
     var sweepChamfer = sweepDocument.add(new ChamferFeature(sweepBase, 1.0));
     sweepDocument.recompute();
@@ -576,10 +562,8 @@ class HaxeonSmoke {
     var ambiguousDocument = new Document();
     var ambiguousFirst = ambiguousDocument.add(CylinderAlongFeature.upZ(10.0, 100.0));
     var ambiguousSecond = ambiguousDocument.add(CylinderAlongFeature.upZ(10.0, 100.0));
-    var ambiguousBase = ambiguousDocument.add(new ToolCollectionFeature(
-      [ambiguousFirst, ambiguousSecond],
-      ["first", "second"]
-    ));
+    var ambiguousBase = ambiguousDocument.add(new ToolCollectionFeature([ambiguousFirst, ambiguousSecond],
+      ["first", "second"]));
     ambiguousDocument.recompute();
     var ambiguousShape = ambiguousBase.currentShape();
     if (ambiguousShape == null) return 96;
@@ -595,19 +579,14 @@ class HaxeonSmoke {
     fingerprintShape.close();
     circularEdge.close();
     // Two coincident cylinders: geometry alone cannot tell their rims apart; their names can.
-    var ambiguousResolution = TopologyResolver.resolve(
-      ambiguousShape,
+    var ambiguousResolution = TopologyResolver.resolve(ambiguousShape,
       TopologyFingerprint.withoutName(ambiguousFingerprint),
-      CadKit.ShapeKind.Edge
-    );
+      CadKit.ShapeKind.Edge);
     if (ambiguousResolution.state != ReferenceState.Ambiguous) return 98;
-    if (ambiguousFingerprint.name == null || TopologyResolver.resolve(
-      ambiguousShape,
+    if (ambiguousFingerprint.name == null || TopologyResolver.resolve(ambiguousShape,
       ambiguousFingerprint,
-      CadKit.ShapeKind.Edge
-    ).state != ReferenceState.Resolved) return 98;
-    var farFingerprint = TopologyFingerprint.fromData(
-      CadKit.ShapeKind.Edge,
+      CadKit.ShapeKind.Edge).state != ReferenceState.Resolved) return 98;
+    var farFingerprint = TopologyFingerprint.fromData(CadKit.ShapeKind.Edge,
       CadKit.SurfaceKind.Unknown,
       CadKit.CurveKind.Circle,
       1.0e6,
@@ -616,8 +595,7 @@ class HaxeonSmoke {
       ambiguousFingerprint.dx,
       ambiguousFingerprint.dy,
       ambiguousFingerprint.dz,
-      ambiguousFingerprint.measure
-    );
+      ambiguousFingerprint.measure);
     var farResolution = TopologyResolver.resolve(ambiguousShape, farFingerprint, CadKit.ShapeKind.Edge);
     if (farResolution.state != ReferenceState.Unresolved) return 99;
     var nearbyShape = Shape.cylinder(10.0, 100.0);
@@ -632,8 +610,7 @@ class HaxeonSmoke {
     var nearbyFingerprint = TopologyFingerprint.capture(nearbyFingerprintShape);
     nearbyFingerprintShape.close();
     nearbyCircle.close();
-    var shiftedNearbyFingerprint = TopologyFingerprint.fromData(
-      CadKit.ShapeKind.Edge,
+    var shiftedNearbyFingerprint = TopologyFingerprint.fromData(CadKit.ShapeKind.Edge,
       CadKit.SurfaceKind.Unknown,
       CadKit.CurveKind.Circle,
       nearbyFingerprint.x,
@@ -642,17 +619,14 @@ class HaxeonSmoke {
       nearbyFingerprint.dx,
       nearbyFingerprint.dy,
       nearbyFingerprint.dz,
-      nearbyFingerprint.measure
-    );
+      nearbyFingerprint.measure);
     var nearbyResolution = TopologyResolver.resolve(nearbyShape, shiftedNearbyFingerprint, CadKit.ShapeKind.Edge);
     nearbyShape.close();
     if (nearbyResolution.state != ReferenceState.Unresolved) return 101;
-    var ambiguousFillet = ambiguousDocument.add(new FilletFeature(
-      ambiguousBase,
+    var ambiguousFillet = ambiguousDocument.add(new FilletFeature(ambiguousBase,
       1.0,
       null,
-      [TopologyFingerprint.withoutName(ambiguousFingerprint)]
-    ));
+      [TopologyFingerprint.withoutName(ambiguousFingerprint)]));
     var ambiguousFailure:Null<RecomputeError> = null;
     try {
       ambiguousDocument.recompute();

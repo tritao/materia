@@ -47,7 +47,11 @@ class SheetRouterFramePreparation {
   }
   static function overlap(a:Part, b:Part):Bool {
     var x = a.shape.bounds(),
-      y = b.shape.bounds(), lo = x.get_min(), hi = x.get_max(), bl = y.get_min(), bh = y.get_max();
+      y = b.shape.bounds(),
+      lo = x.get_min(),
+      hi = x.get_max(),
+      bl = y.get_min(),
+      bh = y.get_max();
     return lo.get_x() <= bh.get_x() + 1e-5 && hi.get_x() >= bl.get_x() - 1e-5 && lo.get_y() <= bh.get_y() + 1e-5
       && hi.get_y() >= bl.get_y() - 1e-5 && lo.get_z() <= bh.get_z() + 1e-5 && hi.get_z() >= bl.get_z() - 1e-5;
   }
@@ -58,22 +62,20 @@ class SheetRouterFramePreparation {
     }
     for (id in ["frameLeft", "frameRight", "frameFront", "frameBack"]) {
       var member:RectTubeMember = cast machine.component(id), pose = machine.zeroPose(id);
-      var a = F.transformPoint(pose, 0, 0, 0), b = F.transformPoint(pose, 0, 0, member.length), ref = F.transformVector(
-        pose,
-        0,
-        1,
-        0
-      );
+      var a = F.transformPoint(pose, 0, 0, 0),
+        b = F.transformPoint(pose, 0, 0, member.length),
+        ref = F.transformVector(pose,
+          0,
+          1,
+          0);
       var original = member.geometry(), placed = machinekit.assembly.PosedParts.moved(original, pose);
       original.close();
-      add(
-        id,
+      add(id,
         new Vector(a.x, a.y, a.z),
         new Vector(b.x, b.y, b.z),
         new Vector(ref.x, ref.y, ref.z),
         member.profile,
-        placed
-      );
+        placed);
     }
     stocks.sort((a, b) -> rank(a.id) == rank(b.id) ? Reflect.compare(a.id, b.id) : rank(a.id) - rank(b.id));
     for (i in 0...stocks.length) {
@@ -85,21 +87,15 @@ class SheetRouterFramePreparation {
         // cope clearance prevents a grazing post edge being treated as
         // an additional, fatigue-sensitive structural weld.
         var relief = ((StringTools.startsWith(row.id,
-          "tableCross") || StringTools.startsWith(row.id, "planBrace")) && StringTools.startsWith(
-            mate.id,
-            "post"
-          )) || (StringTools.startsWith(
-            row.id,
-            "endBrace"
-          ) && (mate.id == "frameLeft" || mate.id == "frameRight"));
+          "tableCross") || StringTools.startsWith(row.id, "planBrace")) && StringTools.startsWith(mate.id,
+          "post")) || (StringTools.startsWith(row.id,
+          "endBrace") && (mate.id == "frameLeft" || mate.id == "frameRight"));
         var tool = mate.envelope;
         if (relief) {
           var d = mate.end.subtract(mate.start).normalized(), x = mate.reference.cross(d).normalized();
-          var blank = Part.box(
-            mate.profile.width + 2,
+          var blank = Part.box(mate.profile.width + 2,
             mate.profile.height + 2,
-            mate.end.subtract(mate.start).length() + 2
-          );
+            mate.end.subtract(mate.start).length() + 2);
           tool = blank.placed(new Location(new Plane(mate.start.subtract(d), x, d)));
           blank.close();
         }

@@ -8,13 +8,11 @@ import robotkit.execution.ProcessChannelDeclaration;
     the driver position loop is a ceiling, not evidence of the owner's actual scheduling frequency.
 */
 class GearBinding {
-  public static function install(
-    binding:MachineBinding,
-    model:RobotModel,
-    controllerHz:Float,
-    encoderDelayNs:Map<String, Int>,
-    followers:Array<String>
-  ):Array<ProcessChannelDeclaration> {
+  public static function install(binding:MachineBinding,
+      model:RobotModel,
+      controllerHz:Float,
+      encoderDelayNs:Map<String, Int>,
+      followers:Array<String>):Array<ProcessChannelDeclaration> {
     if (!Math.isFinite(controllerHz) || controllerHz <= 0) throw "Gear controller needs a stated owner loop rate";
     if (followers == null || followers.length == 0) throw "Gear binding needs explicit follower joints";
     binding.gearFollowers = followers.copy();
@@ -47,10 +45,8 @@ class GearBinding {
         var encoder = model.encoderFor(actuator), delay = encoderDelayNs.get(joint.id);
         if (encoder == null || encoder.joint != joint.id || delay == null) continue;
         if (delay < 0 || delay > 1000000000) throw 'Invalid encoder latency for ${joint.id}';
-        binding.gearEncoders.set(
-          joint.id,
-          {latencyNs: delay, quantum: encoder.resolution(), loopHz: Math.min(controllerHz, actuator.positionLoopRate)}
-        );
+        binding.gearEncoders.set(joint.id,
+          {latencyNs: delay, quantum: encoder.resolution(), loopHz: Math.min(controllerHz, actuator.positionLoopRate)});
         if (actuator.processVelocity == null) channels.push(GearEvents.declaration(i));
       }
     }

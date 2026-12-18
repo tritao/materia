@@ -45,22 +45,20 @@ class RobotRuntimeJointBlueprint {
   public var limitDampingRatio:Float = 0.0;
   public var limitImpedance:Array<Float> = [0.0, 0.0, 0.0, 0.0, 0.0];
 
-  public function new(
-    joint:Int,
-    type:Int,
-    parentLink:Int,
-    childLink:Int,
-    lowerLimit:Float,
-    upperLimit:Float,
-    maxEffort:Null<Float>,
-    ?maxRate:Float,
-    ?parentFramePosition:Array<Float>,
-    ?parentFrameRotation:Array<Float>,
-    ?childFramePosition:Array<Float>,
-    ?childFrameRotation:Array<Float>,
-    ?axis:Array<Float>,
-    ?maxAcceleration:Float
-  ) {
+  public function new(joint:Int,
+      type:Int,
+      parentLink:Int,
+      childLink:Int,
+      lowerLimit:Float,
+      upperLimit:Float,
+      maxEffort:Null<Float>,
+      ?maxRate:Float,
+      ?parentFramePosition:Array<Float>,
+      ?parentFrameRotation:Array<Float>,
+      ?childFramePosition:Array<Float>,
+      ?childFrameRotation:Array<Float>,
+      ?axis:Array<Float>,
+      ?maxAcceleration:Float) {
     this.joint = joint;
     this.type = type;
     this.parentLink = parentLink;

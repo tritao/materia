@@ -35,14 +35,10 @@ class SceneScrewFeederTests {
     var source = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
     var decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(haxe.Json.parse(source));
     var paths = decoded.screwFeeders;
-    check(
-      paths != null && paths.length == 1 && paths[0].inventory.join(",") == "a,b",
-      "Mission wire retains inventory identity/order"
-    );
-    check(
-      paths != null && paths[0].deposit.z == 0.03 && paths[0].bufferCapacity == 2,
-      "Mission wire retains deposit units and buffering"
-    );
+    check(paths != null && paths.length == 1 && paths[0].inventory.join(",") == "a,b",
+      "Mission wire retains inventory identity/order");
+    check(paths != null && paths[0].deposit.z == 0.03 && paths[0].bufferCapacity == 2,
+      "Mission wire retains deposit units and buffering");
     var envelope:Dynamic = haxe.Json.parse(std.wire.JsonWire.encode([feeder]));
     var value:Array<Dynamic> = cast Reflect.field(envelope, "value");
     var fields:Array<Dynamic> = cast value[0];
@@ -61,8 +57,8 @@ class SceneScrewFeederTests {
     refuses(envelope);
     capacity[1] = 2;
     feeder.deposit.x = 4294967296.0;
-    var large = SceneScrewFeeders
-      .decode(haxe.Json.parse(materia.project.SceneWireJson.preserveNumbers(std.wire.JsonWire.encode([feeder]))));
+    var large = SceneScrewFeeders.decode(haxe.Json
+      .parse(materia.project.SceneWireJson.preserveNumbers(std.wire.JsonWire.encode([feeder]))));
     check(large[0].deposit.x == feeder.deposit.x, "Feeder Float coordinates cannot wrap through Int32 parsing");
     var job = @:privateAccess SceneScrewTests.job();
     var feed:SceneScrewFeeder = {
@@ -76,16 +72,22 @@ class SceneScrewFeederTests {
       deliveryDelay: 0.2,
       deliveryTimeout: 2
     };
-    var flat:materia.assembly.AssemblyDefinition = {schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
-      id: "feeder-test", lengthUnit: "mm", definitions: [], joints: [], occurrences: [for (id in [
+    var flat:materia.assembly.AssemblyDefinition = {
+      schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
+      id: "feeder-test",
+      lengthUnit: "mm",
+      definitions: [],
+      joints: [],
+      occurrences: [for (id in [
         "screw1",
         "work",
         "nest",
         "stock"
       ]) {
-      id:id, definition:"same", initialPose:AssemblyFrames.identity()
-    }
-    ], sensors:[{id: "nest/present", kind: "presence", occurrence: "nest", connector: "sense", range: 8}]};
+        id: id, definition: "same", initialPose: AssemblyFrames.identity()
+      }],
+      sensors: [{id: "nest/present", kind: "presence", occurrence: "nest", connector: "sense", range: 8}]
+    };
     var scene:materia.project.SceneArtifact.SceneArtifactData = {
       metresPerUnit: 0.001,
       parts: [],
@@ -94,7 +96,7 @@ class SceneScrewFeederTests {
     };
     SceneScrewFeeders.validate([feed], scene.missions[0], scene);
     check(true, "Feeder packet resolves its named free supply and sensor");
-    function invalid(change:Void -> Void, restore:Void -> Void):Void {
+    function invalid(change:Void->Void, restore:Void->Void):Void {
       change();
       var failed = false;
       try SceneScrewFeeders.validate([feed], scene.missions[0], scene) catch (_:Dynamic) failed = true;
@@ -108,10 +110,12 @@ class SceneScrewFeederTests {
     invalid(() -> feed.presentSensor = "missing", () -> feed.presentSensor = "nest/present");
     invalid(() -> feed.inventory = ["screw1", "screw1"], () -> feed.inventory = ["screw1"]);
     invalid(() -> feed.inventory = ["work"], () -> feed.inventory = ["screw1"]);
-    invalid(() -> {feed.inventory = ["screw1", "stock"];
-    flat.occurrences[3].definition = "wrong";
-    }, () -> {feed.inventory = ["screw1"];
-    flat.occurrences[3].definition = "same";
+    invalid(() -> {
+      feed.inventory = ["screw1", "stock"];
+      flat.occurrences[3].definition = "wrong";
+    }, () -> {
+      feed.inventory = ["screw1"];
+      flat.occurrences[3].definition = "same";
     });
     Sys.println('Scene screw feeder wire tests passed ($checks checks)');
   }

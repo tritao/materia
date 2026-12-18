@@ -42,28 +42,22 @@ class AssemblyCouplingSmoke {
     reopened.close();
     document.close();
     // A leader appears once per target; terms never form a cycle; ratios are finite and non-zero.
-    throws(
-      () -> AssemblyDefinitionCodec.validate(build([
-        terms[0],
-        {id: "again", source: "x", target: "m", ratio: 2, offset: 0}
-      ])),
-      "the same leader twice is rejected"
-    );
-    throws(
-      () -> AssemblyDefinitionCodec.validate(build([
-        terms[0],
-        {id: "m-x2", source: "y", target: "x", ratio: 1, offset: 0},
-        {id: "x-m", source: "m", target: "y", ratio: 1, offset: 0}
-      ])),
-      "a cycle through several terms is rejected"
-    );
-    throws(
-      () -> AssemblyDefinitionCodec.validate(build([
-        terms[0],
-        {id: "zero", source: "y", target: "m", ratio: 0, offset: 0}
-      ])),
-      "a zero ratio is rejected"
-    );
+    throws(() -> AssemblyDefinitionCodec.validate(build([
+      terms[0],
+      {id: "again", source: "x", target: "m", ratio: 2, offset: 0}
+    ])),
+      "the same leader twice is rejected");
+    throws(() -> AssemblyDefinitionCodec.validate(build([
+      terms[0],
+      {id: "m-x2", source: "y", target: "x", ratio: 1, offset: 0},
+      {id: "x-m", source: "m", target: "y", ratio: 1, offset: 0}
+    ])),
+      "a cycle through several terms is rejected");
+    throws(() -> AssemblyDefinitionCodec.validate(build([
+      terms[0],
+      {id: "zero", source: "y", target: "m", ratio: 0, offset: 0}
+    ])),
+      "a zero ratio is rejected");
   }
 
   static function build(couplings:Array<AssemblyJointCoupling>):AssemblyDefinition {
@@ -76,7 +70,7 @@ class AssemblyCouplingSmoke {
       overtravel: null,
       acceleration: null
     };
-    function slide(id:String, parent:String, child:String, axis: {x: Float, y: Float, z: Float}):KinematicJoint return {
+    function slide(id:String, parent:String, child:String, axis:{x:Float, y:Float, z:Float}):KinematicJoint return {
       id: id,
       type: AssemblyJointType.Prismatic,
       role: AssemblyJointRole.Tree,
@@ -88,33 +82,39 @@ class AssemblyCouplingSmoke {
       limits: limits,
       defaultValue: 0
     };
-    return {schemaVersion: AssemblyDefinitionCodec.VERSION, id: "sum", definitions: [{
-      id: "part",
-      connectors: [{name: "c", frame: frame}]
-    }], occurrences: [for (id in [
-      "root",
-      "a",
-      "b",
-      "motor"
-    ]) {
-      id:id, definition:"part", initialPose:frame
-    }
-    ], joints:[
-      slide("x", "root", "a", {x: 1, y: 0, z: 0}),
-      slide("y", "a", "b", {x: 0, y: 1, z: 0}),
-      {
-        id: "m",
-        type: AssemblyJointType.Revolute,
-        role: AssemblyJointRole.Tree,
-        parent: "root",
-        parentConnector: "c",
-        child: "motor",
-        childConnector: "c",
-        axis: {x: 0, y: 0, z: 1},
-        limits: limits,
-        defaultValue: 0.5
-      }
-    ], couplings:couplings};
+    return {
+      schemaVersion: AssemblyDefinitionCodec.VERSION,
+      id: "sum",
+      definitions: [{
+        id: "part",
+        connectors: [{name: "c", frame: frame}]
+      }],
+      occurrences: [for (id in [
+        "root",
+        "a",
+        "b",
+        "motor"
+      ]) {
+        id: id, definition: "part", initialPose: frame
+      }],
+      joints: [
+        slide("x", "root", "a", {x: 1, y: 0, z: 0}),
+        slide("y", "a", "b", {x: 0, y: 1, z: 0}),
+        {
+          id: "m",
+          type: AssemblyJointType.Revolute,
+          role: AssemblyJointRole.Tree,
+          parent: "root",
+          parentConnector: "c",
+          child: "motor",
+          childConnector: "c",
+          axis: {x: 0, y: 0, z: 1},
+          limits: limits,
+          defaultValue: 0.5
+        }
+      ],
+      couplings: couplings
+    };
   }
 
   static function check(condition:Bool, message:String):Void {

@@ -2,40 +2,35 @@ package motionkit.math;
 
 /** Shared normalized quintics and Bernstein controls for path interpolation and geometric bounds. */
 class QuinticPolynomial {
-  public static function hermite(
-    start:Array<Float>,
-    end:Array<Float>,
-    first:Array<Float>,
-    last:Array<Float>,
-    second:Array<Float>,
-    before:Array<Float>,
-    h:Float
-  ):Array<Array<Float>> {
+  public static function hermite(start:Array<Float>,
+      end:Array<Float>,
+      first:Array<Float>,
+      last:Array<Float>,
+      second:Array<Float>,
+      before:Array<Float>,
+      h:Float):Array<Array<Float>> {
     return [for (j in 0...start.length) {
       var a = start[j], b = h * first[j], c = h * h * second[j] / 2;
       var r0 = end[j] - a - b - c, r1 = h * last[j] - b - 2 * c, r2 = h * h * before[j] - 2 * c;
       [a, b, c, 10 * r0 - 4 * r1 + r2 / 2, -15 * r0 + 7 * r1 - r2, 6 * r0 - 3 * r1 + r2 / 2];
-    }
-    ];
+    }];
   }
   public static function at(power:Array<Array<Float>>, u:Float):Array<Float> return [for (row in power) {
     var v = 0.0;
     for (k in 0...row.length) v = v * u + row[row.length - 1 - k];
     v;
-  }
-  ];
+  }];
   static function choose(n:Int, k:Int):Float {
     var value = 1.0;
     for (i in 0...k) value *= (n - i) / (i + 1);
     return value;
   }
-  public static function bernstein(power:Array<Array<Float
-    >>):Array<Array<Float>> return [for (row in power)[for (k in 0...6) {
-    var v = 0.0;
-    for (i in 0...k + 1) v += choose(k, i) / choose(5, i) * row[i];
-    v;
-  }
-  ]];
+  public static function bernstein(power:Array<Array<Float>>):Array<Array<Float>> return [for (row in power)
+    [for (k in 0...6) {
+      var v = 0.0;
+      for (i in 0...k + 1) v += choose(k, i) / choose(5, i) * row[i];
+      v;
+    }]];
   public static function split(control:Array<Array<Float>>, at:Float = 0.5):Array<Array<Array<Float>>> {
     if (!Math.isFinite(at) || at < 0 || at > 1) throw "Polynomial split outside unit interval";
     var left:Array<Array<Float>> = [], right:Array<Array<Float>> = [];

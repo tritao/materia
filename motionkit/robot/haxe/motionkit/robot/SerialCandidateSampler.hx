@@ -33,17 +33,15 @@ class SerialCandidateSampler {
     for (candidate in candidates) candidate.labelArm(model.armIndices);
     return candidates;
   }
-  public function sample(
-    target:Pose3,
-    seed:Array<Float>,
-    freedom:OrientationPolicy,
-    ranges:Array<ExternalAxisRange>,
-    rollCount:Int = 12,
-    tiltRings:Int = 3,
-    azimuthCount:Int = 8,
-    ?maxJump:Array<Float>,
-    ?jointBounds: {lower: Array<Float>, upper: Array<Float>}
-  ):Array<LatticeCandidate> {
+  public function sample(target:Pose3,
+      seed:Array<Float>,
+      freedom:OrientationPolicy,
+      ranges:Array<ExternalAxisRange>,
+      rollCount:Int = 12,
+      tiltRings:Int = 3,
+      azimuthCount:Int = 8,
+      ?maxJump:Array<Float>,
+      ?jointBounds:{lower:Array<Float>, upper:Array<Float>}):Array<LatticeCandidate> {
     if (target == null) throw "Serial candidate sampling requires a target";
     var planningSeed = ExternalAxisGrid.normalizeSeed(group, seed);
     var liftLimits = limits;
@@ -90,23 +88,19 @@ class SerialCandidateSampler {
     var p = [centre.x, centre.y, centre.z], r = [centre.qx, centre.qy, centre.qz, centre.qw];
     for (i in 0...3) pose.set_position(i, p[i]);
     for (i in 0...4) pose.set_quaternion(i, r[i]);
-    var result = MotionKitNative.mk_create_eaik_candidate_batch(
-      eaik.chain.solver,
+    var result = MotionKitNative.mk_create_eaik_candidate_batch(eaik.chain.solver,
       eaik.configuration.native,
       model.native,
       external,
       orientation,
       liftLimits,
       pose,
-      planningSeed
-    );
+      planningSeed);
     if (result.status
       != TrajectoryCoreConstants.MK_OK) throw 'Native EAIK candidate generation failed: ${result.status}';
-    return labelled(NativeCandidateBatch.decode(
-      result.out_batch,
+    return labelled(NativeCandidateBatch.decode(result.out_batch,
       result.out_count,
       planningSeed.length,
-      model.externalIndices.length
-    ));
+      model.externalIndices.length));
   }
 }

@@ -10,14 +10,12 @@ class PathTimingLimits {
   public final endPathSpeed:Float;
   public final requireFeasiblePath:Bool;
 
-  public function new(
-    maxVelocity:Array<Float>,
-    maxAcceleration:Array<Float>,
-    ?speedCaps:Array<Float>,
-    ?startPathSpeed:Float = 0.0,
-    ?endPathSpeed:Float = 0.0,
-    requireFeasiblePath:Bool = false
-  ) {
+  public function new(maxVelocity:Array<Float>,
+      maxAcceleration:Array<Float>,
+      ?speedCaps:Array<Float>,
+      ?startPathSpeed:Float = 0.0,
+      ?endPathSpeed:Float = 0.0,
+      requireFeasiblePath:Bool = false) {
     if (maxVelocity == null || maxAcceleration == null || maxVelocity.length == 0
       || maxVelocity.length != maxAcceleration.length) throw "Path timing needs matching per-joint limits";
     for (value in maxVelocity) if (!Math.isFinite(value)

@@ -6,18 +6,16 @@ import cadkit.sheetmetal.OutlineBoolean.OutlineMode;
 class OutlineBoolean {
   static inline var EPS:Float = 1e-8;
   public static function subtract(source:WallOutline,
-    tool:WallOutline, owner:String, ?origin:BoundaryOrigin):WallOutline {
+      tool:WallOutline, owner:String, ?origin:BoundaryOrigin):WallOutline {
     var result = regions(source, tool, owner, origin);
     if (result.length == 0) throw new SheetDiagnosis("sheet.cut-empty", "Cut removes the entire wall");
-    if (result.length != 1) throw new SheetDiagnosis(
-      "sheet.cut-disconnected",
-      "Cut splits the wall into separate regions"
-    );
+    if (result.length != 1) throw new SheetDiagnosis("sheet.cut-disconnected",
+      "Cut splits the wall into separate regions");
     return result[0];
   }
   /** Bend strips may have separate patches joined through their neighbouring walls. */
   public static function regions(source:WallOutline,
-    tool:WallOutline, owner:String, ?origin:BoundaryOrigin):Array<WallOutline> {
+      tool:WallOutline, owner:String, ?origin:BoundaryOrigin):Array<WallOutline> {
     return combine(source, tool, owner, Difference, origin == null ? BoundaryOrigin.Cut(owner) : origin);
   }
   public static function intersection(source:WallOutline, tool:WallOutline, owner:String):Array<WallOutline> {
@@ -28,7 +26,7 @@ class OutlineBoolean {
     return combine(source, tool, "", Union, BoundaryOrigin.Authored);
   }
   static function combine(source:WallOutline,
-    tool:WallOutline, owner:String, mode:OutlineMode, origin:BoundaryOrigin):Array<WallOutline> {
+      tool:WallOutline, owner:String, mode:OutlineMode, origin:BoundaryOrigin):Array<WallOutline> {
     var pieces:Array<OutlinePiece> = [];
     collect(source, [tool], false, owner, pieces, mode, origin);
     collect(tool, [source], true, owner, pieces, mode, origin);
@@ -58,10 +56,8 @@ class OutlineBoolean {
       while (end.distance(first.segment.start) > EPS) {
         var candidate = -1;
         for (i in 0...pieces.length) if (pieces[i].segment.start.distance(end) <= EPS) {
-          if (candidate >= 0) throw new SheetDiagnosis(
-            "sheet.cut-boundary",
-            "Cut boundary branches at a tangent contact"
-          );
+          if (candidate >= 0) throw new SheetDiagnosis("sheet.cut-boundary",
+            "Cut boundary branches at a tangent contact");
           candidate = i;
         }
         if (candidate < 0) throw new SheetDiagnosis("sheet.cut-boundary", "Cut boundary does not close");
@@ -115,30 +111,26 @@ class OutlineBoolean {
     return result;
   }
 
-  static function collect(
-    outline:WallOutline,
-    others:Array<WallOutline>,
-    reverse:Bool,
-    owner:String,
-    result:Array<OutlinePiece>,
-    mode:OutlineMode,
-    origin:BoundaryOrigin
-  ):Void {
+  static function collect(outline:WallOutline,
+      others:Array<WallOutline>,
+      reverse:Bool,
+      owner:String,
+      result:Array<OutlinePiece>,
+      mode:OutlineMode,
+      origin:BoundaryOrigin):Void {
     var boundaries = outline.loops();
     for (i in 0...boundaries.length) for (j in 0...boundaries[i].length) {
       var segment = boundaries[i][j];
       var parameters = [0.0, 1.0];
-      for (other in others) for (loop in other.loops()) for (edge in loop) for (point in OutlineGeometry.intersections(
-        segment,
-        edge
-      )) {
+      for (other in others) for (loop in other.loops()) for (edge in loop)
+        for (point in OutlineGeometry.intersections(segment,
+        edge)) {
         var value = segment.fractionAt(point);
         if (value > 1e-10 && value < 1 - 1e-10) parameters.push(value);
       }
       parameters.sort(function(a:Float, b:Float):Int {
         return a < b ? -1 : a > b ? 1 : 0;
-      }
-      );
+      });
       var unique:Array<Float> = [];
       for (value in parameters) if (unique.length == 0 || value - unique[unique.length - 1] > 1e-10) unique.push(value);
       var retained:Array<Segment> = [];
@@ -151,27 +143,15 @@ class OutlineBoolean {
         var left = new Point2(midpoint.x - tangent.y * distance, midpoint.y + tangent.x * distance);
         var right = new Point2(midpoint.x + tangent.y * distance, midpoint.y - tangent.x * distance);
         var leftMaterial = mode == Union ? outline.contains(left) || containsAny(others,
-          left) : mode == Intersection ? outline.contains(left) && containsAny(
-            others,
-            left
-          ) : reverse ? containsAny(
-            others,
-            left
-          ) && !outline.contains(left) : outline.contains(left) && !containsAny(
-            others,
-            left
-          );
+          left) : mode == Intersection ? outline.contains(left) && containsAny(others,
+          left) : reverse ? containsAny(others,
+          left) && !outline.contains(left) : outline.contains(left) && !containsAny(others,
+          left);
         var rightMaterial = mode == Union ? outline.contains(right) || containsAny(others,
-          right) : mode == Intersection ? outline.contains(right) && containsAny(
-            others,
-            right
-          ) : reverse ? containsAny(
-            others,
-            right
-          ) && !outline.contains(right) : outline.contains(right) && !containsAny(
-            others,
-            right
-          );
+          right) : mode == Intersection ? outline.contains(right) && containsAny(others,
+          right) : reverse ? containsAny(others,
+          right) && !outline.contains(right) : outline.contains(right) && !containsAny(others,
+          right);
         if (leftMaterial == rightMaterial) continue;
         append(retained, leftMaterial ? piece : reversed(piece));
       }
@@ -179,15 +159,11 @@ class OutlineBoolean {
       if (reverse && mode != Union) identity = "cut:" + owner.length + ":" + owner + ":" + identity;
       for (retainedPiece in retained) for (piece in uncovered(retainedPiece, result)) {
         var name = retained.length == 1 && same(piece,
-          retainedPiece) ? identity : "fragment:" + identity.length + ":" + identity + ":cut:" + endpointKey(
-            segment,
-            others,
-            piece.start
-          ) + ":" + endpointKey(
-            segment,
-            others,
-            piece.end
-          );
+          retainedPiece) ? identity : "fragment:" + identity.length + ":" + identity + ":cut:" + endpointKey(segment,
+          others,
+          piece.start) + ":" + endpointKey(segment,
+          others,
+          piece.end);
         result.push(new OutlinePiece(piece, name, reverse && mode != Union ? origin : outline.origin(i, j)));
       }
     }
@@ -248,14 +224,11 @@ class OutlineBoolean {
         }
       }
     }
-    if (keys.length == 0) throw new SheetDiagnosis(
-      "sheet.cut-boundary",
-      "Cut fragment endpoint has no authored intersection"
-    );
+    if (keys.length == 0) throw new SheetDiagnosis("sheet.cut-boundary",
+      "Cut fragment endpoint has no authored intersection");
     keys.sort(function(a:String, b:String):Int {
       return Reflect.compare(a, b);
-    }
-    );
+    });
     return keys.join("|");
   }
   /** Infinite-curve branches do not renumber when another intersection leaves the finite segment. */
@@ -285,41 +258,33 @@ class OutlineBoolean {
     else pieces.push(piece);
   }
   static function joined(a:Segment, b:Segment):Segment {
-    return a.isLine() ? Segment.line(a.start, b.end) : Segment.arc(
-      a.arcCenter(),
+    return a.isLine() ? Segment.line(a.start, b.end) : Segment.arc(a.arcCenter(),
       a.radius,
       a.startAngle,
-      Math.max(-2 * Math.PI, Math.min(2 * Math.PI, a.sweep + b.sweep))
-    );
+      Math.max(-2 * Math.PI, Math.min(2 * Math.PI, a.sweep + b.sweep)));
   }
   static function same(a:Segment, b:Segment):Bool {
     return a.start.distance(b.start) <= EPS
       && a.end.distance(b.end) <= EPS && a.point(0.5).distance(b.point(0.5)) <= EPS;
   }
   static function direction(segment:Segment):Point2 {
-    if (segment.isLine()) return new Point2(
-      (segment.end.x - segment.start.x) / segment.length(),
-      (segment.end.y - segment.start.y) / segment.length()
-    );
+    if (segment.isLine()) return new Point2((segment.end.x - segment.start.x) / segment.length(),
+      (segment.end.y - segment.start.y) / segment.length());
     var angle = segment.startAngle + segment.sweep / 2;
     var sign = segment.sweep > 0 ? 1 : -1;
     return new Point2(-Math.sin(angle) * sign, Math.cos(angle) * sign);
   }
   static function slice(segment:Segment, start:Float, end:Float):Segment {
-    return segment.isLine() ? Segment.line(segment.point(start), segment.point(end)) : Segment.arc(
-      segment.arcCenter(),
+    return segment.isLine() ? Segment.line(segment.point(start), segment.point(end)) : Segment.arc(segment.arcCenter(),
       segment.radius,
       segment.startAngle + segment.sweep * start,
-      segment.sweep * (end - start)
-    );
+      segment.sweep * (end - start));
   }
   static function reversed(segment:Segment):Segment {
-    return segment.isLine() ? Segment.line(segment.end, segment.start) : Segment.arc(
-      segment.arcCenter(),
+    return segment.isLine() ? Segment.line(segment.end, segment.start) : Segment.arc(segment.arcCenter(),
       segment.radius,
       segment.startAngle + segment.sweep,
-      -segment.sweep
-    );
+      -segment.sweep);
   }
 }
 

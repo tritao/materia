@@ -16,7 +16,7 @@ import toolpathkit.setup.TravelEnvelope;
 class CncCompiler {
   /** Returns diagnostics and the surviving toolpath operations. */
   public static function compileDetailed(source:String,
-    controller:CncController, ?start:Point3, ?travel:TravelEnvelope):CncCompileResult {
+      controller:CncController, ?start:Point3, ?travel:TravelEnvelope):CncCompileResult {
     if (controller == null) throw "CNC compiler needs a controller";
     var initial = start == null ? new Point3(0.0, 0.0, 0.0) : start;
     if (!Math.isFinite(initial.x)
@@ -56,40 +56,33 @@ class CncCompiler {
         toolLength = length;
         ops.push(op);
       case Move(kind, geometry, feed, tolerance, provenance):
-        ops.push(ToolpathOp.Move(
-          kind,
+        ops.push(ToolpathOp.Move(kind,
           GeometryOffset.translate(geometry, [-offset[0], -offset[1], -offset[2] - toolLength]),
           feed,
           tolerance,
-          provenance
-        ));
+          provenance));
       case _:
         ops.push(op);
     }
     if (travel != null) for (violation in travel.check(new ToolpathProgram(ops,
-      controller.toolLibrary, setups))) diagnostics.push(new CncDiagnostic(
-        Error,
-        "CNC_TRAVEL",
-        violation.provenance,
-        violation.message()
-      ));
-    if (ops.length == 0 && diagnostics.length == 0) diagnostics.push(new CncDiagnostic(
-      Error,
+      controller.toolLibrary, setups))) diagnostics.push(new CncDiagnostic(Error,
+      "CNC_TRAVEL",
+      violation.provenance,
+      violation.message()));
+    if (ops.length == 0 && diagnostics.length == 0) diagnostics.push(new CncDiagnostic(Error,
       "CNC_EMPTY",
       new Provenance(1, 1, 0),
-      "G-code contains no executable motion or barrier"
-    ));
+      "G-code contains no executable motion or barrier"));
     diagnostics.sort(function(a, b) {
       if (a.span.line != b.span.line) return a.span.line - b.span.line;
       return a.span.column - b.span.column;
-    }
-    );
+    });
     return new CncCompileResult(new ToolpathProgram(ops, controller.toolLibrary, setups), diagnostics);
   }
 
   /** Printer G-code: one setup at the machine origin, markers and comments kept. */
   static function compilePrinter(source:String,
-    controller:CncController, start:Point3, travel:Null<TravelEnvelope>):CncCompileResult {
+      controller:CncController, start:Point3, travel:Null<TravelEnvelope>):CncCompileResult {
     var setups = [new Setup("1", new Point3(0.0, 0.0, 0.0))];
     if (source == null) {
       var error = new CncDiagnostic(Error, "CNC_NULL_SOURCE", new Provenance(1, 1, 0), "CNC source must not be null");
@@ -100,23 +93,18 @@ class CncCompiler {
     var ops = interpreter.interpret(parsed.blocks);
     var diagnostics = parsed.diagnostics.concat(interpreter.diagnostics);
     var program = new ToolpathProgram(ops, controller.toolLibrary, setups);
-    if (travel != null) for (violation in travel.check(program)) diagnostics.push(new CncDiagnostic(
-      Error,
+    if (travel != null) for (violation in travel.check(program)) diagnostics.push(new CncDiagnostic(Error,
       "CNC_TRAVEL",
       violation.provenance,
-      violation.message()
-    ));
-    if (ops.length == 0 && diagnostics.length == 0) diagnostics.push(new CncDiagnostic(
-      Error,
+      violation.message()));
+    if (ops.length == 0 && diagnostics.length == 0) diagnostics.push(new CncDiagnostic(Error,
       "CNC_EMPTY",
       new Provenance(1, 1, 0),
-      "G-code contains no executable motion or barrier"
-    ));
+      "G-code contains no executable motion or barrier"));
     diagnostics.sort(function(a, b) {
       if (a.span.line != b.span.line) return a.span.line - b.span.line;
       return a.span.column - b.span.column;
-    }
-    );
+    });
     return new CncCompileResult(program, diagnostics, interpreter.homes);
   }
 

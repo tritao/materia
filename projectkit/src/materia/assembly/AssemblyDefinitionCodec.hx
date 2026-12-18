@@ -47,7 +47,10 @@ class AssemblyDefinitionCodec {
   public static function same(a:AssemblyDefinition, b:AssemblyDefinition):Bool return encode(a) == encode(b);
 
   public static function decode(text:String):AssemblyDefinition {
-    var result:AssemblyDefinition = switch JsonWire.decode<AssemblyDefinition>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var result:AssemblyDefinition = switch JsonWire.decode<AssemblyDefinition>(text) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     validate(result);
     return result;
   }
@@ -58,14 +61,17 @@ class AssemblyDefinitionCodec {
   }
 
   public static function decodeState(definition:AssemblyDefinition, text:String):AssemblyStateRecord {
-    var decoded:AssemblyStateRecord = switch JsonWire.decode<AssemblyStateRecord>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var decoded:AssemblyStateRecord = switch JsonWire.decode<AssemblyStateRecord>(text) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     validateState(definition, decoded);
     return decoded;
   }
 
   public static function validate(definition:AssemblyDefinition):Void {
-    if (definition != null && !supportedVersion(definition
-      .schemaVersion)) throw 'schema v${definition.schemaVersion} is unsupported; expected v$VERSION';
+    if (definition != null && !supportedVersion(definition.schemaVersion))
+      throw 'schema v${definition.schemaVersion} is unsupported; expected v$VERSION';
     if (definition != null && definition.assemblies != null && definition.assemblies.length > 0) {
       validateFlat(AssemblyDefinitionFlattener.flattenView(definition));
       return;
@@ -89,22 +95,22 @@ class AssemblyDefinitionCodec {
         : 'Invalid or duplicate component definition "${component.id}" (connectors=${component.connectors==null?-1:component.connectors.length}, maximum=$MAX_CONNECTORS)';
       var names = new Map<String, Bool>();
       for (connector in component.connectors) {
-        if (connector == null || !validText(connector.name) || names
-          .exists(connector.name)) throw 'Component definition "${component.id}" has an invalid or duplicate connector';
+        if (connector == null || !validText(connector.name) || names.exists(connector.name))
+          throw 'Component definition "${component.id}" has an invalid or duplicate connector';
         names.set(connector.name, true);
         AssemblyCodec.validateFrame(connector.frame);
         var reference = connector.reference;
         if (reference != null && (reference.length == 0 || reference.length
           > 4096)) throw 'Connector "${connector.name}" of "${component.id}" has an invalid reference';
       }
-      if (component.robotFlangeConnector != null && !names.exists(component
-        .robotFlangeConnector)) throw 'Robot flange "${component.id}" references a missing face connector';
+      if (component.robotFlangeConnector != null && !names.exists(component.robotFlangeConnector))
+        throw 'Robot flange "${component.id}" references a missing face connector';
       if (component.collisionHulls != null) {
         for (hull in component.collisionHulls) {
           if (hull == null || hull.length < 12 || hull.length > 192
             || hull.length % 3 != 0) throw 'Component "${component.id}" has an invalid collision hull';
-          for (value in hull) if (!Math
-            .isFinite(value)) throw 'Component "${component.id}" has a non-finite collision hull';
+          for (value in hull) if (!Math.isFinite(value))
+            throw 'Component "${component.id}" has a non-finite collision hull';
         }
       }
       definitions.set(component.id, component);
@@ -113,8 +119,9 @@ class AssemblyDefinitionCodec {
     var occurrences = new Map<String, AssemblyComponentOccurrence>();
     for (occurrence in definition.occurrences) {
       if (occurrence == null
-        || !validText(occurrence.id) || occurrences.exists(occurrence.id) || occurrence.assembly != null || !definitions
-        .exists(occurrence.definition)) throw "Assembly definition has an invalid or duplicate occurrence";
+        || !validText(occurrence.id) || occurrences.exists(occurrence.id) || occurrence.assembly != null
+        || !definitions.exists(occurrence.definition))
+        throw "Assembly definition has an invalid or duplicate occurrence";
       AssemblyCodec.validateFrame(occurrence.initialPose);
       occurrences.set(occurrence.id, occurrence);
     }
@@ -122,10 +129,9 @@ class AssemblyDefinitionCodec {
     if (definition.exposedConnectors != null) for (exposed in definition.exposedConnectors) {
       var member = exposed == null ? null : occurrences.get(exposed.occurrence);
       if (exposed == null
-        || !validText(exposed.name) || exposedNames.exists(exposed.name) || member == null || !hasConnector(
-          definitions.get(member.definition),
-          exposed.connector
-        )) throw "Assembly has an invalid or duplicate exposed connector";
+        || !validText(exposed.name) || exposedNames.exists(exposed.name) || member == null
+        || !hasConnector(definitions.get(member.definition),
+        exposed.connector)) throw "Assembly has an invalid or duplicate exposed connector";
       exposedNames.set(exposed.name, true);
     }
 
@@ -139,10 +145,8 @@ class AssemblyDefinitionCodec {
         || !Math.isFinite(joint.closureTolerance) || joint.closureTolerance < 0)) || (joint.driven == true
         && (joint.role != AssemblyJointRole.Tree || !hasCoordinate(joint.type))) || (joint.passive == true
         && (joint.driven == true || joint.role != AssemblyJointRole.Tree || !hasCoordinate(joint.type)))
-        || (closureOnlyType(joint.type) && joint.role != AssemblyJointRole.Closure) || !validLimits(
-          joint.limits,
-          joint.defaultValue
-        )) throw "Assembly definition has an invalid joint";
+        || (closureOnlyType(joint.type) && joint.role != AssemblyJointRole.Closure) || !validLimits(joint.limits,
+        joint.defaultValue)) throw "Assembly definition has an invalid joint";
       if (joint.stop != null) {
         if (joint.role != AssemblyJointRole.Tree || !hasCoordinate(joint.type)
           || joint.limits.lower == null || joint.limits.upper == null || joint.limits.lower
@@ -153,10 +157,8 @@ class AssemblyDefinitionCodec {
       if (joint.role == AssemblyJointRole.Tree && hasCoordinate(joint.type)) movable.set(joint.id, joint);
       var parent = occurrences.get(joint.parent), child = occurrences.get(joint.child);
       if (parent == null || child == null || !hasConnector(definitions.get(parent.definition),
-        joint.parentConnector) || !hasConnector(
-          definitions.get(child.definition),
-          joint.childConnector
-        )) throw 'Assembly joint "${joint.id}" has a missing endpoint';
+        joint.parentConnector) || !hasConnector(definitions.get(child.definition),
+        joint.childConnector)) throw 'Assembly joint "${joint.id}" has a missing endpoint';
       if (joint.role == AssemblyJointRole.Tree) {
         if (incoming.exists(joint.child)) throw 'Assembly occurrence "${joint.child}" has multiple tree parents';
         incoming.set(joint.child, joint.parent);
@@ -171,13 +173,11 @@ class AssemblyDefinitionCodec {
       var value:Null<Float> = mate == null ? null : mate.value;
       if (mate == null
         || !validText(mate.id) || mateIds.exists(mate.id) || joints.exists(mate.id) || !validMateKind(mate.kind)
-        || first == null || second == null || mate.first == mate.second || !validAxis(mate.axis) || !hasConnector(
-          definitions.get(first.definition),
-          mate.firstConnector
-        ) || !hasConnector(
-          definitions.get(second.definition),
-          mate.secondConnector
-        ) || (value != null && !Math.isFinite(value)) || ((mate.kind == AssemblyMateKind.Distance || mate.kind
+        || first == null || second == null || mate.first == mate.second || !validAxis(mate.axis)
+        || !hasConnector(definitions.get(first.definition),
+        mate.firstConnector) || !hasConnector(definitions.get(second.definition),
+        mate.secondConnector) || (value != null && !Math.isFinite(value))
+        || ((mate.kind == AssemblyMateKind.Distance || mate.kind
         == AssemblyMateKind.Angle) && value == null)) throw 'Assembly mate "${mate == null ? "" : mate.id}" is invalid';
       // A distance's direction is undefined where the origins meet; an angle between axes lies in [0, π].
       if (mate.kind == AssemblyMateKind.Distance && value != null
@@ -205,11 +205,12 @@ class AssemblyDefinitionCodec {
       if (coupling.stiffnessLaw != null) {
         if (coupling.stiffnessLaw.length == 0 || coupling.stiffness == null
           || !(coupling.stiffness > 0.0)) throw "A position stiffness law needs a positive planning stiffness";
-        new PositionStiffness(coupling.stiffnessLaw).range(id -> {var joint = movable.get(id);
-        if (joint == null || joint.limits.lower == null
-          || joint.limits.upper == null) throw "Position stiffness needs bounded joint coordinates";
-        var overtravel = joint.limits.overtravel == null ? 0.0 : joint.limits.overtravel;
-        return {lower: joint.limits.lower - overtravel, upper: joint.limits.upper + overtravel};
+        new PositionStiffness(coupling.stiffnessLaw).range(id -> {
+          var joint = movable.get(id);
+          if (joint == null || joint.limits.lower == null
+            || joint.limits.upper == null) throw "Position stiffness needs bounded joint coordinates";
+          var overtravel = joint.limits.overtravel == null ? 0.0 : joint.limits.overtravel;
+          return {lower: joint.limits.lower - overtravel, upper: joint.limits.upper + overtravel};
         });
       }
       var targetJoint:KinematicJoint = movable.get(coupling.target);
@@ -280,8 +281,8 @@ class AssemblyDefinitionCodec {
         if (actuator.drive != "servo" || actuator.pneumatic != null || actuator.hydraulic != null
           || joint == null || joint.type != AssemblyJointType.Continuous || !validText(process.speedChannel)
           || !validText(process.directionChannel) || process.speedChannel == process.directionChannel
-          || !(process.radiansPerSpeedUnit > 0) || !Math.isFinite(process
-          .radiansPerSpeedUnit)) throw 'Assembly actuator "${actuator.id}" has an invalid process-velocity binding';
+          || !(process.radiansPerSpeedUnit > 0) || !Math.isFinite(process.radiansPerSpeedUnit))
+          throw 'Assembly actuator "${actuator.id}" has an invalid process-velocity binding';
       }
     }
     var sensorIds = new Map<String, Bool>();
@@ -310,13 +311,13 @@ class AssemblyDefinitionCodec {
         var member = sensor.occurrence == null ? null : occurrences.get(sensor.occurrence);
         var zone = sensor.kind == "robot_zone";
         if (sensor.joint != null || sensor.windowLower != null || sensor.windowUpper != null
-          || sensor.hysteresis != null || member == null || !validText(sensor.connector) || !hasConnector(
-            definitions.get(member.definition),
-            sensor.connector
-          )) throw 'Assembly sensor "${sensor.id}" has an invalid volume connector';
+          || sensor.hysteresis != null || member == null || !validText(sensor.connector)
+          || !hasConnector(definitions.get(member.definition),
+          sensor.connector)) throw 'Assembly sensor "${sensor.id}" has an invalid volume connector';
         if (zone ? sensor.range != null
-          || !validZoneBoxes(sensor.zoneBoxes) : sensor.range == null || !(sensor.range > 0) || !Math.isFinite(sensor
-          .range)) throw 'Assembly sensor "${sensor.id}" has invalid ${zone ? "zone boxes" : "presence range"}';
+          || !validZoneBoxes(sensor.zoneBoxes) : sensor.range == null || !(sensor.range > 0)
+          || !Math.isFinite(sensor.range))
+          throw 'Assembly sensor "${sensor.id}" has invalid ${zone ? "zone boxes" : "presence range"}';
       }
     }
     var switches = definition.switches == null ? [] : definition.switches;
@@ -327,13 +328,9 @@ class AssemblyDefinitionCodec {
       var part = occurrences.get(contact.part), trigger = occurrences.get(contact.trigger);
       if (!validText(contact.id) || switchIds.exists(contact.id) || movable.get(contact.joint) == null
         || (contact.driveJoint != null && (!validText(contact.driveJoint) || movable.get(contact.driveJoint) == null))
-        || part == null || trigger == null || part.id == trigger.id || !hasConnector(
-          definitions.get(part.definition),
-          contact.connector
-        ) || !hasConnector(
-          definitions.get(trigger.definition),
-          contact.triggerConnector
-        ) || (contact.role != "home"
+        || part == null || trigger == null || part.id == trigger.id || !hasConnector(definitions.get(part.definition),
+        contact.connector) || !hasConnector(definitions.get(trigger.definition),
+        contact.triggerConnector) || (contact.role != "home"
         && contact.role != "limit") || (contact.side != -1 && contact.side != 1) || !Math.isFinite(contact.trip)
         || !Math.isFinite(contact.hysteresis) || contact.hysteresis < 0 || !Math.isFinite(contact.repeatability)
         || contact.repeatability < 0) throw 'Assembly has an invalid switch "${contact.id}"';
@@ -394,12 +391,13 @@ class AssemblyDefinitionCodec {
     var encoderIds = new Map<String, Bool>();
     for (encoder in encoders) {
       if (encoder == null || !validText(encoder.id) || encoderIds.exists(encoder.id) || movable.get(encoder.joint)
-        == null || (encoder.kind != "incremental" && encoder.kind != "absolute") || !(encoder.counts > 0 && Math
-        .isFinite(encoder.counts))) throw 'Assembly has an invalid encoder "${encoder == null ? "" : encoder.id}"';
+        == null || (encoder.kind != "incremental" && encoder.kind != "absolute")
+        || !(encoder.counts > 0 && Math.isFinite(encoder.counts)))
+        throw 'Assembly has an invalid encoder "${encoder == null ? "" : encoder.id}"';
       encoderIds.set(encoder.id, true);
     }
-    for (actuator in actuators) if (actuator.encoder != null && !encoderIds.exists(actuator
-      .encoder)) throw 'Assembly actuator "${actuator.id}" names an unknown encoder "${actuator.encoder}"';
+    for (actuator in actuators) if (actuator.encoder != null && !encoderIds.exists(actuator.encoder))
+      throw 'Assembly actuator "${actuator.id}" names an unknown encoder "${actuator.encoder}"';
     // No joint may depend on itself through any chain of terms: depth-first search, 1 on the path, 2 done.
     var visiting = new Map<String, Int>();
     function visit(joint:String):Void {
@@ -422,25 +420,24 @@ class AssemblyDefinitionCodec {
   }
 
   /** State boundary for an immutable, already validated and flattened compiled definition. */
-  public static function validateStateForValidatedDefinition(definition:AssemblyDefinition, state:AssemblyStateRecord):Void {
+  public static function validateStateForValidatedDefinition(definition:AssemblyDefinition,
+      state:AssemblyStateRecord):Void {
     if (state == null
       || !supportedVersion(state.schemaVersion) || state.definition != definition.id || state.jointCoordinates == null
       || state.rootPoses == null || state.jointCoordinates.length > definition.joints.length || state.rootPoses.length
       > definition.occurrences.length) throw "Assembly state has an invalid version, definition, or item count";
 
     var joints = new Map<String, KinematicJoint>();
-    for (joint in definition.joints) if (joint.role == AssemblyJointRole.Tree && hasCoordinate(joint.type)) joints.set(
-      joint.id,
-      joint
-    );
+    for (joint in definition.joints) if (joint.role == AssemblyJointRole.Tree
+      && hasCoordinate(joint.type)) joints.set(joint.id,
+      joint);
     var values = new Map<String, Bool>();
     var coordinateValues = new Map<String, Float>();
     for (coordinate in state.jointCoordinates) {
       var joint = coordinate == null ? null : joints.get(coordinate.joint);
-      if (joint == null || values.exists(coordinate.joint) || !Math.isFinite(coordinate.value) || !withinLimits(
-        joint.limits,
-        coordinate.value
-      )) throw "Assembly state has an invalid joint coordinate";
+      if (joint == null || values.exists(coordinate.joint) || !Math.isFinite(coordinate.value)
+        || !withinLimits(joint.limits,
+        coordinate.value)) throw "Assembly state has an invalid joint coordinate";
       values.set(coordinate.joint, true);
       coordinateValues.set(coordinate.joint, coordinate.value);
     }
@@ -485,8 +482,8 @@ class AssemblyDefinitionCodec {
   public static function hasCoordinate(type:AssemblyJointType):Bool return type == AssemblyJointType.Revolute
     || type == AssemblyJointType.Continuous || type == AssemblyJointType.Prismatic;
 
-  static function validateTree(occurrences:Map<String,
-    AssemblyComponentOccurrence>, incoming:Map<String, String>):Void {
+  static function validateTree(occurrences:Map<String, AssemblyComponentOccurrence>,
+      incoming:Map<String, String>):Void {
     for (id in occurrences.keys()) {
       var path = new Map<String, Bool>(), current:Null<String> = id;
       while (current != null) {

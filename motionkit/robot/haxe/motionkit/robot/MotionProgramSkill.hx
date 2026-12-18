@@ -53,8 +53,7 @@ class MotionProgramSkill implements Skill {
     else if (motion.completed) lifecycle.succeed("motion program completed");
   }
   function fail(message:String):Void {
-    try motion.abort() catch (_:Dynamic) {
-    }
+    try motion.abort() catch (_:Dynamic) {}
     lifecycle.fail(message);
   }
 }

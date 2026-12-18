@@ -9,16 +9,15 @@ class ComponentFamily {
   public final recipe:ComponentType;
   public final variantParameter:String;
   final alternatives:Array<ManufacturingVariant>;
-  public function new(
-    id:String,
-    interfaceId:String,
-    recipe:ComponentType,
-    variants:Array<ManufacturingVariant>,
-    variantParameter:String = "variant"
-  ) {
+  public function new(id:String,
+      interfaceId:String,
+      recipe:ComponentType,
+      variants:Array<ManufacturingVariant>,
+      variantParameter:String = "variant") {
     if (id == null || id.length == 0 || interfaceId == null
-      || interfaceId.length == 0 || recipe == null || variants == null || variants.length == 0 || recipe
-      .materialEditable) throw "Manufacturing family needs an interface, variants and a process-locked material recipe";
+      || interfaceId.length == 0 || recipe == null || variants == null || variants.length == 0
+      || recipe.materialEditable)
+      throw "Manufacturing family needs an interface, variants and a process-locked material recipe";
     var ids:Array<String> = [];
     for (variant in variants) {
       if (ids.indexOf(variant.id) >= 0) throw 'Duplicate manufacturing variant ${variant.id}';

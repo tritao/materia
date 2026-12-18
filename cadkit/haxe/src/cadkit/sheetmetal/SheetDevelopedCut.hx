@@ -7,10 +7,8 @@ class SheetDevelopedCut {
   public final owner:String;
   public final origin:BoundaryOrigin;
   public function new(wall:Int, tool:WallOutline, owner:String, ?origin:BoundaryOrigin) {
-    if (owner == null || owner.length == 0) throw new SheetDiagnosis(
-      "sheet.cut-identity",
-      "Developed cut requires an authored identity"
-    );
+    if (owner == null || owner.length == 0) throw new SheetDiagnosis("sheet.cut-identity",
+      "Developed cut requires an authored identity");
     this.wall = wall;
     this.tool = tool;
     this.owner = owner;

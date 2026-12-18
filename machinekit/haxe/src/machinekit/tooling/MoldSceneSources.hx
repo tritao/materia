@@ -122,11 +122,9 @@ class MoldSceneSources {
         case OnPanel(_):
       }
     }
-    for (anchor in CastingMoldCad.anchorComponents(plan)) assign(
-      anchor.id,
+    for (anchor in CastingMoldCad.anchorComponents(plan)) assign(anchor.id,
       "Inserts/" + anchor.insertId,
-      insertSources(anchor.insertId)
-    );
+      insertSources(anchor.insertId));
     for (seal in plan.seals) assign(seal.volume.id, "Inserts/" + seal.insertId, insertSources(seal.insertId));
     var members:Array<SceneSourceMember> = [];
     for (occurrence in definition.occurrences) {

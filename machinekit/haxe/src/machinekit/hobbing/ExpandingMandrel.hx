@@ -66,20 +66,20 @@ class ExpandingMandrel extends MachineComponent {
   ]);
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.hobbing.expanding-mandrel",
+    return recipe.get(() -> new ComponentType("machinekit.hobbing.expanding-mandrel",
       parameters(),
-      v -> new ExpandingMandrel(v)
-    ).numbered(v -> 'MANDREL-ASSUMED-D${Dimension.format(v.number("outside"))}-E${Dimension.format(v.number("expansion"))}')
-      .procured(_ -> NotSupplied).requiringInputs(["outside", "bore", "height", "workSeat", "expansion"], ["oilPressure", "maxOilPressure"]));
+      v -> new ExpandingMandrel(v))
+      .numbered(v -> 'MANDREL-ASSUMED-D${Dimension.format(v.number("outside"))}-E${Dimension.format(v.number("expansion"))}')
+      .procured(_ -> NotSupplied).requiringInputs(["outside", "bore", "height", "workSeat", "expansion"], [
+        "oilPressure",
+        "maxOilPressure"
+      ]));
   }
-  public static function catalog():machinekit.catalog.Catalog<ComponentValues
-    > return EngineeringMetadata.assumedCatalog(
-      "Hydraulic expanding mandrel",
-      "HYDRAULIC-MANDREL-59",
-      parameters(),
-      "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)"
-    );
+  public static function catalog():machinekit.catalog
+    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Hydraulic expanding mandrel",
+    "HYDRAULIC-MANDREL-59",
+    parameters(),
+    "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
     super("HYDRAULIC-MANDREL-59", "Hydraulic expanding mandrel (reference envelope)", "steel", false, v);
@@ -89,8 +89,7 @@ class ExpandingMandrel extends MachineComponent {
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
     addFacet(new EngineeringMetadata(v));
-    addFacet(PrecisionErrors.fromValues(
-      v,
+    addFacet(PrecisionErrors.fromValues(v,
       [
         {name: "eccentricity", unit: "mm"},
         {name: "reclampRepeatability", unit: "mm"},
@@ -98,8 +97,7 @@ class ExpandingMandrel extends MachineComponent {
         {name: "lobedDistortion", unit: "mm"},
         {name: "bandExpansionVariation", unit: "mm"},
         {name: "clampedRoundness", unit: "mm"}
-      ]
-    ));
+      ]));
     if (parameterNumber("oilPressure") <= 0 || parameterNumber("oilPressure") > parameterNumber("maxOilPressure")
       || parameterNumber("contactPressureMin") <= 0
       || parameterNumber("contactPressureMax") < parameterNumber("contactPressureMin")
@@ -118,8 +116,10 @@ class ExpandingMandrel extends MachineComponent {
     // Separate axial envelopes preserve real external shoulders. A single hull
     // bridges the large base to the sleeve cap and invents material at the cut.
     // Internal bores/oil cavities remain conservatively filled in collision only.
-    var hulls:Array<Array<Float>> = [], r = parameterNumber("outside") / 2,
-      baseHeight = parameterNumber("baseHeight"), height = parameterNumber("height");
+    var hulls:Array<Array<Float>> = [],
+      r = parameterNumber("outside") / 2,
+      baseHeight = parameterNumber("baseHeight"),
+      height = parameterNumber("height");
     function section(radius:Float, lo:Float, hi:Float):Void {
       if (hi > lo) hulls.push(CollisionHullFacet.cylinder(radius, lo, hi));
     }
@@ -127,11 +127,11 @@ class ExpandingMandrel extends MachineComponent {
       if (parameterNumber("baseBoltPcd") > 0) {
         section(parameterNumber("baseDiameter") / 2 - 25, 0, baseHeight);
         for (i in 0...6) {
-          var a = (i + 0.5) * Math.PI / 3, d = parameterNumber("baseBoltPcd") / 2, h = CollisionHullFacet.cylinder(
-            15,
-            0,
-            baseHeight
-          );
+          var a = (i + 0.5) * Math.PI / 3,
+            d = parameterNumber("baseBoltPcd") / 2,
+            h = CollisionHullFacet.cylinder(15,
+              0,
+              baseHeight);
           for (j in 0...Std.int(h.length / 3)) {
             h[j * 3] += d * Math.cos(a);
             h[j * 3 + 1] += d * Math.sin(a);
@@ -146,11 +146,9 @@ class ExpandingMandrel extends MachineComponent {
       section(r - parameterNumber("sleeveWall") - parameterNumber("oilCavity"), Math.max(baseHeight, start), end);
       section(r, Math.max(baseHeight, end), height);
     } else section(r, baseHeight, height);
-    if (parameterNumber("stopDiameter") > 0) section(
-      parameterNumber("stopDiameter") / 2,
+    if (parameterNumber("stopDiameter") > 0) section(parameterNumber("stopDiameter") / 2,
       parameterNumber("workSeat") - 2,
-      parameterNumber("workSeat")
-    );
+      parameterNumber("workSeat"));
     addFacet(new CollisionHullFacet(hulls));
   }
   override public function componentType():Null<ComponentType> return recipeType();
@@ -162,7 +160,8 @@ class ExpandingMandrel extends MachineComponent {
   /** Pressure must start at or below the cup's open edge `rimStart` (work height) and cover the band plus `pressedMargin`. */
   public function pressesBand(rimStart:Float, band:Float):Bool {
     var start = parameterNumber("sleeveStart");
-    return start <= rimStart + 1e-9 && start + parameterNumber("sleeveLength") >= rimStart + band + parameterNumber("pressedMargin") - 1e-9;
+    return start <= rimStart + 1e-9
+      && start + parameterNumber("sleeveLength") >= rimStart + band + parameterNumber("pressedMargin") - 1e-9;
   }
 
   override public function hasGeometry():Bool return true;
@@ -170,111 +169,78 @@ class ExpandingMandrel extends MachineComponent {
     var stem = ComponentEnvelopes.annular(values());
     if (parameterNumber("stopDiameter") > 0) stem = Solids.union([
       stem,
-      Solids.cut(
-        cadkit.modeling.Part.cylinderSpan(
-          parameterNumber("stopDiameter") / 2,
-          parameterNumber("workSeat") - 2,
-          parameterNumber("workSeat")
-        ),
-        [cadkit.modeling.Part.cylinderSpan(
-          parameterNumber("bore") / 2,
-          parameterNumber("workSeat") - 2.1,
-          parameterNumber("workSeat") + 0.1
-        )]
-      )
+      Solids.cut(cadkit.modeling.Part.cylinderSpan(parameterNumber("stopDiameter") / 2,
+        parameterNumber("workSeat") - 2,
+        parameterNumber("workSeat")),
+        [cadkit.modeling.Part.cylinderSpan(parameterNumber("bore") / 2,
+        parameterNumber("workSeat") - 2.1,
+        parameterNumber("workSeat") + 0.1)])
     ]);
-    if (values().boolean("separateSleeve")) stem = Solids.cut(
-      stem,
-      [Solids.cut(
-        cadkit.modeling.Part.cylinderSpan(
-          parameterNumber("outside") / 2 + 0.1,
-          parameterNumber("sleeveStart"),
-          parameterNumber("sleeveStart") + parameterNumber("sleeveLength")
-        ),
-        [cadkit.modeling.Part.cylinderSpan(
-          parameterNumber("outside") / 2 - parameterNumber("sleeveWall") - parameterNumber("oilCavity"),
-          parameterNumber("sleeveStart") - 0.1,
-          parameterNumber("sleeveStart") + parameterNumber("sleeveLength") + 0.1
-        )]
-      )]
-    );
+    if (values().boolean("separateSleeve")) stem = Solids.cut(stem,
+      [Solids.cut(cadkit.modeling.Part.cylinderSpan(parameterNumber("outside") / 2 + 0.1,
+      parameterNumber("sleeveStart"),
+      parameterNumber("sleeveStart") + parameterNumber("sleeveLength")),
+      [cadkit.modeling.Part.cylinderSpan(parameterNumber("outside") / 2 - parameterNumber("sleeveWall")
+      - parameterNumber("oilCavity"),
+      parameterNumber("sleeveStart") - 0.1,
+      parameterNumber("sleeveStart") + parameterNumber("sleeveLength") + 0.1)])]);
     if (parameterNumber("baseHeight") == 0) return stem;
     if (parameterNumber("baseDiameter") < parameterNumber("outside")
       || parameterNumber("baseHeight") >= parameterNumber("workSeat")) throw "invalid integral mandrel base";
     var outerBase:cadkit.modeling.Part;
     if (parameterNumber("baseBoltPcd") > 0) {
-      var pieces = [cadkit.modeling.Part.cylinderSpan(
-        parameterNumber("baseDiameter") / 2 - 25,
+      var pieces = [cadkit.modeling.Part.cylinderSpan(parameterNumber("baseDiameter") / 2 - 25,
         0,
-        parameterNumber("baseHeight")
-      )];
+        parameterNumber("baseHeight"))];
       for (i in 0...6) {
         var a = (i + 0.5) * Math.PI / 3, r = parameterNumber("baseBoltPcd") / 2;
-        pieces.push(cadkit.modeling.Part.cylinderSpan(
-          15,
+        pieces.push(cadkit.modeling.Part.cylinderSpan(15,
           0,
           parameterNumber("baseHeight"),
           r * Math.cos(a),
-          r * Math.sin(a)
-        ));
+          r * Math.sin(a)));
       }
       outerBase = Solids.union(pieces);
-    } else outerBase = cadkit.modeling.Part.cylinderSpan(
-      parameterNumber("baseDiameter") / 2,
+    } else outerBase = cadkit.modeling.Part.cylinderSpan(parameterNumber("baseDiameter") / 2,
       0,
-      parameterNumber("baseHeight")
-    );
-    var base = Solids.cut(
-      outerBase,
-      [cadkit.modeling.Part.cylinderSpan(parameterNumber("bore") / 2, -0.1, parameterNumber("baseHeight") + 0.1)]
-    );
+      parameterNumber("baseHeight"));
+    var base = Solids.cut(outerBase,
+      [cadkit.modeling.Part.cylinderSpan(parameterNumber("bore") / 2, -0.1, parameterNumber("baseHeight") + 0.1)]);
     var complete = Solids.union([stem, base]);
     if (parameterNumber("basePilotDiameter") > 0) {
       if (parameterNumber("basePilotDepth") <= 0 || parameterNumber("basePilotDiameter")
         >= parameterNumber("baseDiameter")) throw "invalid provisional fixture pilot";
       complete = Solids.union([
         complete,
-        Solids.cut(
-          cadkit.modeling.Part.cylinderSpan(
-            parameterNumber("basePilotDiameter") / 2,
-            -parameterNumber("basePilotDepth"),
-            0.1
-          ),
-          [cadkit.modeling.Part.cylinderSpan(
-            Math.max(parameterNumber("baseBore"), parameterNumber("bore")) / 2,
-            -parameterNumber("basePilotDepth") - 1,
-            1
-          )]
-        )
+        Solids.cut(cadkit.modeling.Part.cylinderSpan(parameterNumber("basePilotDiameter") / 2,
+          -parameterNumber("basePilotDepth"),
+          0.1),
+          [cadkit.modeling.Part.cylinderSpan(Math.max(parameterNumber("baseBore"), parameterNumber("bore")) / 2,
+          -parameterNumber("basePilotDepth") - 1,
+          1)])
       ]);
     }
     var cuts:Array<cadkit.modeling.Part> = [];
     if (parameterNumber("baseBore") > 0) {
       if (parameterNumber("baseBoreDepth") <= 0 || parameterNumber("baseBoreDepth") >= parameterNumber("baseHeight")
         || parameterNumber("baseBore") >= parameterNumber("baseDiameter")) throw "invalid rotary union recess";
-      cuts.push(cadkit.modeling.Part.cylinderSpan(
-        parameterNumber("baseBore") / 2,
+      cuts.push(cadkit.modeling.Part.cylinderSpan(parameterNumber("baseBore") / 2,
         -parameterNumber("basePilotDepth") - 1,
-        parameterNumber("baseBoreDepth")
-      ));
+        parameterNumber("baseBoreDepth")));
     }
     if (parameterNumber("baseBoltPcd") > 0) for (i in 0...6) {
       var angle = (i + 0.5) * Math.PI / 3, r = parameterNumber("baseBoltPcd") / 2;
       if (r + 4.5 >= parameterNumber("baseDiameter") / 2) throw "provisional M8 face holes outside fixture flange";
-      cuts.push(cadkit.modeling.Part.cylinderSpan(
-        4.5,
+      cuts.push(cadkit.modeling.Part.cylinderSpan(4.5,
         -1,
         parameterNumber("baseHeight") + 1,
         r * Math.cos(angle),
-        r * Math.sin(angle)
-      ));
-      cuts.push(cadkit.modeling.Part.cylinderSpan(
-        7,
+        r * Math.sin(angle)));
+      cuts.push(cadkit.modeling.Part.cylinderSpan(7,
         parameterNumber("baseHeight") - 9,
         parameterNumber("baseHeight") + 1,
         r * Math.cos(angle),
-        r * Math.sin(angle)
-      ));
+        r * Math.sin(angle)));
     }
     return cuts.length == 0 ? complete : Solids.cut(complete, cuts);
   }

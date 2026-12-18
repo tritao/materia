@@ -52,26 +52,20 @@ class DocumentModelingSmoke {
     var target = document.add(new SketchFeature("rectangle", 20, 20));
     var projected = document.add(new ProjectFeature(top, target, new Vector(0, 0, -1)));
     var box = document.add(BlockFeature.corner(10, 10, 10));
-    var shell = document.add(new ShellFeature(
-      box,
+    var shell = document.add(new ShellFeature(box,
       -1,
-      new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1)
-    ));
-    var chamfer = document.add(new ChamferFeature(
-      box,
+      new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1)));
+    var chamfer = document.add(new ChamferFeature(box,
       0.5,
       null,
       null,
-      new SelectionRecipe("edge", "line", Vector.Z(), "all", Vector.Z(), 4)
-    ));
+      new SelectionRecipe("edge", "line", Vector.Z(), "all", Vector.Z(), 4)));
     document.recompute();
     near(loft.currentShape().volume(), 20 * Math.PI);
     near(sweep.currentShape().volume(), 20 * Math.PI);
     near(shell.currentShape().volume(), 424);
-    check(
-      loft.provenance != null && sweep.provenance != null && offset.provenance != null && shell.provenance != null,
-      "operation provenance"
-    );
+    check(loft.provenance != null && sweep.provenance != null && offset.provenance != null && shell.provenance != null,
+      "operation provenance");
     check(projected.provenance == null, "projection must not invent history");
     for (i in 0...document.featureCount()) valid(document.featureAt(i).currentShape());
     var offsetEdge = offset.currentShape().subshape(CadKit.ShapeKind.Edge, 0);
@@ -120,10 +114,8 @@ class DocumentModelingSmoke {
       var failure:RecomputeError = cast error;
       failed = failure.feature.toInt() == offset.id.toInt();
     }
-    check(
-      failed && committed == loft.currentShape() && committedDisc == disc.currentShape() && !committed.isClosed(),
-      "failed recompute preserves committed shapes"
-    );
+    check(failed && committed == loft.currentShape() && committedDisc == disc.currentShape() && !committed.isClosed(),
+      "failed recompute preserves committed shapes");
     near(committed.volume(), 54 * Math.PI);
     near(committedDisc.area(), 9 * Math.PI);
     check(document.undo(), "failed parameter undo");
@@ -160,18 +152,14 @@ class DocumentModelingSmoke {
     var splitTool = splitDocument.add(BlockFeature.corner(2, 20, 20));
     var splitPlacement = splitDocument.add(PlaceFeature.offset(splitTool, 20, -5, -5));
     var splitCut = splitDocument.add(new BooleanFeature(splitBase, splitPlacement, BooleanOperation.Cut));
-    var splitFinish = splitDocument.add(new FilletFeature(
-      splitCut,
+    var splitFinish = splitDocument.add(new FilletFeature(splitCut,
       0.5,
       null,
       null,
-      new SelectionRecipe("edge", "line", Vector.Z(), "all", Vector.Z(), 4)
-    ));
-    var booleanShell = splitDocument.add(new ShellFeature(
-      splitCut,
+      new SelectionRecipe("edge", "line", Vector.Z(), "all", Vector.Z(), 4)));
+    var booleanShell = splitDocument.add(new ShellFeature(splitCut,
       -1,
-      new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1)
-    ));
+      new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1)));
     splitDocument.recompute();
     near(booleanShell.currentShape().volume(), 424);
     var oldFinish = splitFinish.currentShape();
@@ -183,10 +171,8 @@ class DocumentModelingSmoke {
       var failure:RecomputeError = cast error;
       reported = failure.referenceState == ReferenceState.Ambiguous;
     }
-    check(
-      reported && oldFinish == splitFinish.currentShape(),
-      "split topology must reject changed selection cardinality"
-    );
+    check(reported && oldFinish == splitFinish.currentShape(),
+      "split topology must reject changed selection cardinality");
     check(splitDocument.undo(), "split undo");
     splitDocument.recompute();
     transaction = splitDocument.beginTransaction();
@@ -234,18 +220,14 @@ class DocumentModelingSmoke {
     } catch (error:Dynamic) {
       failed = true;
     }
-    check(
-      failed && plate.outline.width.value == 100 && oldShape == plate.finish.currentShape(),
-      "failed edit rolls back parameters"
-    );
+    check(failed && plate.outline.width.value == 100 && oldShape == plate.finish.currentShape(),
+      "failed edit rolls back parameters");
     var restored = DocumentCodec.decode(DocumentCodec.encode(plate.document));
     var restoredOutline:SketchFeature = cast restored.featureAt(0);
     var restoredGrid:GridFeature = cast restored.featureAt(2);
     var restoredFinish:FilletFeature = cast restored.featureAt(5);
-    check(
-      restoredFinish.selection != null && restoredFinish.selection.expectedCount == 4,
-      "selection recipe persistence"
-    );
+    check(restoredFinish.selection != null && restoredFinish.selection.expectedCount == 4,
+      "selection recipe persistence");
     transaction = restored.beginTransaction();
     restoredOutline.width.set(120);
     restoredGrid.spacingX.set(90);
@@ -271,11 +253,9 @@ class DocumentModelingSmoke {
     check(failed, "invalid serialized selector");
     failed = false;
     try {
-      var bad = DocumentCodec.decode(StringTools.replace(
-        serialized,
+      var bad = DocumentCodec.decode(StringTools.replace(serialized,
         '"sections":[2,3]',
-        '"sections":[2,999]'
-      ));
+        '"sections":[2,999]'));
       bad.close();
     } catch (error:Dynamic) {
       failed = true;

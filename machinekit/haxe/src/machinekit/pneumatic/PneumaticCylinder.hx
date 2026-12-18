@@ -50,11 +50,9 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("extension", Axis, AssemblyFrames.axial(0, 0, bodyLength + stemLength));
     addConnector("portA", Face, materia.assembly.AssemblyFrames.alongY(bodyWidth / 2, 0, capLength, 1, 0, 0));
-    addConnector(
-      "portB",
+    addConnector("portB",
       Face,
-      materia.assembly.AssemblyFrames.alongY(bodyWidth / 2, 0, bodyLength - capLength, 1, 0, 0)
-    );
+      materia.assembly.AssemblyFrames.alongY(bodyWidth / 2, 0, bodyLength - capLength, 1, 0, 0));
     addPort({name: "A", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true, connector: "portA"});
     addPort({name: "B", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true, connector: "portB"});
   }
@@ -77,36 +75,31 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
   }
   override public function hasGeometry():Bool return true;
   /** The barrel, square for ISO 15552 and round for ISO 6432, bored for the piston between its caps and for the rod bearing. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var barrel:cadkit.parametric.Feature = family == "ISO15552" ? b.boxBetween(-bodyWidth / 2, bodyWidth / 2, -bodyWidth / 2, bodyWidth / 2, 0, bodyLength)
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var barrel:cadkit.parametric.Feature = family == "ISO15552" ? b.boxBetween(-bodyWidth / 2, bodyWidth / 2,
+      -bodyWidth / 2, bodyWidth / 2, 0, bodyLength)
       : b.cylinderZ(bodyWidth / 2, 0, bodyLength);
-    return b.label(b.cutAll(b.label(barrel, "Barrel"), [CylinderBores.record(b, bore, rod + 0.2, capLength, bodyLength, 0.1)]), "Bores");
+    return b.label(b.cutAll(b.label(barrel, "Barrel"),
+      [CylinderBores.record(b, bore, rod + 0.2, capLength, bodyLength, 0.1)]), "Bores");
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.pneumatic.cylinder",
+    return recipe.get(() -> new ComponentType("machinekit.pneumatic.cylinder",
       [
         ComponentRecipeSupport.choice("family", ["ISO6432", "ISO15552"], "ISO6432"),
         ComponentRecipeSupport.length("bore", 25),
         ComponentRecipeSupport.length("stroke", 100),
         new machinekit.component.ComponentParameter("ratedSpeed", Scalar, Number(300), "mm/s", 0)
       ],
-      v -> new PneumaticCylinder(v.token("family"), v.number("bore"), v.number("stroke"), v.number("ratedSpeed"))
-    ).numbered(v -> '${v.token("family")}-${Dimension.format(v.number("bore"))}x${Dimension.format(v.number("stroke"))}-ASSUMED-${Dimension.format(v.number("ratedSpeed"))}MMS')
+      v -> new PneumaticCylinder(v.token("family"), v.number("bore"), v.number("stroke"), v.number("ratedSpeed")))
+      .numbered(v -> '${v.token("family")}-${Dimension.format(v.number("bore"))}x${Dimension.format(v.number("stroke"))}-ASSUMED-${Dimension.format(v.number("ratedSpeed"))}MMS')
       .procured(_ -> Buy(null, null, null)).requiringInputs(["family", "bore", "stroke"], ["ratedSpeed"]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("family", family).setNumber(
-    "bore",
-    bore
-  ).setNumber(
-    "stroke",
-    stroke
-  ).setNumber(
-    "ratedSpeed",
-    ratedSpeed
-  ).setToken(
-    "material",
-    materialSpec()
-  );
+  override public function values():ComponentValues return new ComponentValues().setToken("family",
+    family).setNumber("bore",
+    bore).setNumber("stroke",
+    stroke).setNumber("ratedSpeed",
+    ratedSpeed).setToken("material",
+    materialSpec());
 }

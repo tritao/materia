@@ -67,9 +67,9 @@ class CastingStrategies {
         kind: kind,
         opening: opening,
         strategy: kind == Lightening || opening == Enclosed ? SacrificialEPS : ReusableFormer,
-        priority : 0,
-        preferredAxis : kind == ServiceOpening ? X : Z,
-        useEPSAboveBoardThickness : false
+        priority: 0,
+        preferredAxis: kind == ServiceOpening ? X : Z,
+        useEPSAboveBoardThickness: false
       });
     }
     return rules;
@@ -79,10 +79,8 @@ class CastingStrategies {
     if (!Std.isOfType(raw, Array)) throw "Invalid casting strategy rules";
     var rows:Array<Dynamic> = cast raw, result:Array<CastingStrategyRule> = [], ids = new Map<String, Bool>();
     for (row in rows) {
-      CastingFeatureCodec.fields(
-        row,
-        ["kind", "opening", "strategy", "priority", "preferredAxis", "useEPSAboveBoardThickness"]
-      );
+      CastingFeatureCodec.fields(row,
+        ["kind", "opening", "strategy", "priority", "preferredAxis", "useEPSAboveBoardThickness"]);
       var limit:Dynamic = Reflect.field(row, "useEPSAboveBoardThickness");
       if (!Std.isOfType(limit, Bool)) throw "Invalid casting strategy board limit";
       var kind = R.string(row, "kind"), opening = R.string(row, "opening"), strategy = R.string(row, "strategy");
@@ -113,11 +111,9 @@ class CastingStrategies {
   /** Stock height follows an actual declared opening, not the thinnest box
 	 * dimension. All clipping stays in CastingCavities. Unavailable non-box
 	 * queries retain the strategy for the existing Unsupported geometry gate. */
-  static function withdrawalDepth(
-    document:ToolingDocument,
-    feature:CastingFeature,
-    normal: {x: Float, y: Float, z: Float}
-  ):Null<Float> {
+  static function withdrawalDepth(document:ToolingDocument,
+      feature:CastingFeature,
+      normal:{x:Float, y:Float, z:Float}):Null<Float> {
     var cavity = CastingCavities.derive(document.input.envelope,
       document.input.features).filter(cavity -> cavity.featureId == feature.id)[0];
     return switch cavity.geometry {
@@ -125,7 +121,8 @@ class CastingStrategies {
         var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
         for (piece in pieces) for (point in piece.profile) for (z in [0.0, piece.height]) {
           var p = F.transformPoint(piece.pose,
-            point.x, point.y, z), projection = p.x * normal.x + p.y * normal.y + p.z * normal.z;
+            point.x, point.y, z),
+            projection = p.x * normal.x + p.y * normal.y + p.z * normal.z;
           low = Math.min(low, projection);
           high = Math.max(high, projection);
         }
@@ -154,11 +151,10 @@ class CastingStrategies {
       if (rule.strategy == ReusableFormer || strategy == SacrificialEPS && opening == BodyOpening) {
         if (openings.length == 0) throw "Reusable former rule requires a body opening: " + feature.id;
         var normals = [for (o in openings) {
-          id:o.target, normal:CastingCavities.bodyFaceNormal(document.input.envelope, o.target)
-        }
-        ];
-        function coordinate(v: {x: Float,
-          y: Float, z: Float}):Float return rule.preferredAxis == X ? v.x : rule.preferredAxis == Y ? v.y : v.z;
+          id: o.target, normal: CastingCavities.bodyFaceNormal(document.input.envelope, o.target)
+        }];
+        function coordinate(v:{x:Float,
+          y:Float, z:Float}):Float return rule.preferredAxis == X ? v.x : rule.preferredAxis == Y ? v.y : v.z;
         var best = 0.0;
         for (candidate in normals) best = Math.max(best, Math.abs(coordinate(candidate.normal)));
         if (strategy == ReusableFormer && rule.useEPSAboveBoardThickness) {
@@ -173,17 +169,19 @@ class CastingStrategies {
         }
         // Sacrificial stock can share the open pour face; it is broken
         // out after lifting rather than claiming a rigid side withdrawal.
-        var fillPortals = strategy == SacrificialEPS ? normals.filter(candidate -> {var v = candidate.normal;
-        return F.transformVector(document.setup.sourceToMold, v.x, v.y, v.z).z > 1 - 1e-9;
-        }):[];
+        var fillPortals = strategy == SacrificialEPS ? normals.filter(candidate -> {
+          var v = candidate.normal;
+          return F.transformVector(document.setup.sourceToMold, v.x, v.y, v.z).z > 1 - 1e-9;
+        }) : [];
         var candidates = fillPortals.length > 0
           ? fillPortals : normals.filter(candidate -> Math.abs(Math.abs(coordinate(candidate.normal)) - best) <= 1e-9);
         // A source-authored axis selects the intended end of a through
         // passage; IDs never choose between opposed openings.
         if (candidates.length > 1) {
           var axis = feature.draft.axis;
-          var nominated = candidates.filter(candidate -> {var n = candidate.normal;
-          return n.x * axis.x + n.y * axis.y + n.z * axis.z > 1 - 1e-9;
+          var nominated = candidates.filter(candidate -> {
+            var n = candidate.normal;
+            return n.x * axis.x + n.y * axis.y + n.z * axis.z > 1 - 1e-9;
           });
           if (nominated.length == 1) candidates = nominated;
         }

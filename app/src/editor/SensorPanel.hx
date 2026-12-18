@@ -79,8 +79,7 @@ import haxeon.ui.widgets.text.Text;
       var robotButton = new Button(id, null, function() {
         sensors.selectRobot(id);
         app.invalidateView();
-      }, simulatedIds.indexOf(id) >= 0 || sensors.configuredRobotIds().indexOf(id) >= 0
-      , null, id == sensors.robotId);
+      }, simulatedIds.indexOf(id) >= 0 || sensors.configuredRobotIds().indexOf(id) >= 0, null, id == sensors.robotId);
       robotRows.push(new Keyed("robot:" + id, robotButton));
     }
     if (robotRows.length == 0) robotRows.push(new Keyed("robot-id", new Text("Robot: " + sensors.robotId)));
@@ -90,8 +89,7 @@ import haxeon.ui.widgets.text.Text;
       var button = new Button(sensor.name + " · " + sensor.kind, null, function() {
         sensors.select(index);
         app.invalidateView();
-      }, null, null, index == sensors.selectedIndex
-      );
+      }, null, null, index == sensors.selectedIndex);
       rows.push(new Keyed("sensor:" + sensor.id, button));
     }
     var addLidar = new Button("LiDAR", null, function() {
@@ -110,44 +108,36 @@ import haxeon.ui.widgets.text.Text;
       sensors.removeSelected();
 
     }, ownership == null, null, null, null, IconName.Trash);
-    var actions = new Row(
-      [
-        new Keyed("add-lidar", addLidar),
-        new Keyed("add-imu", addImu),
-        new Keyed("add-camera", addCamera),
-        new Keyed("remove", removeSensor)
-      ],
-      actionRowStyle()
-    );
-    var applySimulation = new Button(simulation.appliedRevision == 0 ? "Apply" : "Rebuild", null, function() commands.execute("sim.rebuild"), null, ButtonVariant.Primary
-    );
+    var actions = new Row([
+      new Keyed("add-lidar", addLidar),
+      new Keyed("add-imu", addImu),
+      new Keyed("add-camera", addCamera),
+      new Keyed("remove", removeSensor)
+    ],
+      actionRowStyle());
+    var applySimulation = new Button(simulation.appliedRevision == 0 ? "Apply" : "Rebuild", null,
+      function() commands.execute("sim.rebuild"), null, ButtonVariant.Primary);
     var runtimeActions = new Column([new Keyed("configuration",
       new Row([new Keyed("undo", new Button("Undo", null, function() {
-      commands.execute("editor.undo");
-    })), new Keyed("redo", new Button("Redo", null, function() {
+        commands.execute("editor.undo");
+      })), new Keyed("redo", new Button("Redo", null, function() {
       commands.execute("editor.redo");
-    })), new Keyed("apply", applySimulation)], actionRowStyle())), new Keyed(
-      "playback",
-      new Row(
-        [
-          new Keyed("run", new Button("Run", null, function() commands.execute("sim.play"))),
-          new Keyed("pause", new Button("Pause", null, function() commands.execute("sim.pause"))),
-          new Keyed("step", new Button("Step", null, function() commands.execute("sim.step"))),
-          new Keyed("reset", new Button("Reset", null, function() commands.execute("sim.reset"))),
-          new Keyed("design", new Button("Stop", null, function() commands.execute("sim.stop")))
-        ],
-        actionRowStyle()
-      )
-    )], actionColumnStyle());
+    })), new Keyed("apply", applySimulation)], actionRowStyle())), new Keyed("playback",
+      new Row([
+        new Keyed("run", new Button("Run", null, function() commands.execute("sim.play"))),
+        new Keyed("pause", new Button("Pause", null, function() commands.execute("sim.pause"))),
+        new Keyed("step", new Button("Step", null, function() commands.execute("sim.step"))),
+        new Keyed("reset", new Button("Reset", null, function() commands.execute("sim.reset"))),
+        new Keyed("design", new Button("Stop", null, function() commands.execute("sim.stop")))
+      ],
+      actionRowStyle()))], actionColumnStyle());
     var backendActions = new Row([new Keyed("deterministic", new Button("Test backend", null, function() {
       if (ownership == null) simulation.setBackend(ApplicationSimulation.DETERMINISTIC);
       else try {
-        ownership.setOverride(
-          ScriptOwnership.SIMULATION_TARGET,
+        ownership.setOverride(ScriptOwnership.SIMULATION_TARGET,
           "backend",
           "integer",
-          ApplicationSimulation.DETERMINISTIC
-        );
+          ApplicationSimulation.DETERMINISTIC);
         refreshScriptMaterialization("Physics backend override changed");
       } catch (error:Dynamic) log("Override rejected: " + Std.string(error));
 
@@ -161,25 +151,19 @@ import haxeon.ui.widgets.text.Text;
     }))], actionRowStyle());
     var content:Array<Keyed> = [
       new Keyed("heading", sectionHeading("SENSORS")),
-      new Keyed(
-        "apply-state",
-        new Text(
-          pending ? "Pending changes · rebuild required" : "Configuration applied",
-          null,
-          appearance.theme.tokens.textSecondary,
-          TextStyleOverride.text(12.0)
-        )
-      ),
-      new Keyed(
-        "simulation-mode",
-        new Text("Mode: " + (simulation.isActive() ? (simulation.isRunning() ? "Running" : "Paused") : "Design"))
-      ),
-      new Keyed(
-        "ownership",
-        ownership == null ? new Text("Origin: document") : textLines(
-          ["Origin: script", ownership.reference, 'configuration v${ownership.configurationVersion}']
-        )
-      ),
+      new Keyed("apply-state",
+        new Text(pending ? "Pending changes · rebuild required" : "Configuration applied",
+        null,
+        appearance.theme.tokens.textSecondary,
+        TextStyleOverride.text(12.0))),
+      new Keyed("simulation-mode",
+        new Text("Mode: " + (simulation.isActive() ? (simulation.isRunning() ? "Running" : "Paused") : "Design"))),
+      new Keyed("ownership",
+        ownership == null ? new Text("Origin: document") : textLines([
+          "Origin: script",
+          ownership.reference,
+          'configuration v${ownership.configurationVersion}'
+        ])),
       new Keyed("robots-heading", spacedHeading("ROBOTS")),
       new Keyed("robots", new Column(robotRows, listStyle())),
       new Keyed("backend-heading", spacedHeading("PHYSICS · " + backend.toUpperCase())),
@@ -190,55 +174,40 @@ import haxeon.ui.widgets.text.Text;
       new Keyed("runtime-heading", spacedHeading("SIMULATION")),
       new Keyed("runtime-actions", runtimeActions)
     ];
-    if (warnings.length > 0) content.push(new Keyed(
-      "collision-warnings",
-      textLines(warnings)
-    ));
+    if (warnings.length > 0) content.push(new Keyed("collision-warnings",
+      textLines(warnings)));
     if (ownership != null) {
       var overrideLabel = ownership.overridesEnabled ? "Disable overrides" : "Enable overrides";
       content.insert(4, new Keyed("script-actions", new Column([new Keyed("source",
         new Row([new Keyed("reload", new Button("Reload script", null, function() {
-        try {
-          var result = session.reloadScript();
-          simulation.setBackend(result.backend);
-          simulation.setTimestep(result.timestep);
-          documentChanged();
-          log("Script reloaded; Apply/Rebuild restarts simulation");
-        } catch (error:Dynamic) log("Script reload rejected; active simulation unchanged: " + Std.string(error));
+          try {
+            var result = session.reloadScript();
+            simulation.setBackend(result.backend);
+            simulation.setTimestep(result.timestep);
+            documentChanged();
+            log("Script reloaded; Apply/Rebuild restarts simulation");
+          } catch (error:Dynamic) log("Script reload rejected; active simulation unchanged: " + Std.string(error));
 
-      })), new Keyed("overrides", new Button(overrideLabel, null, function() {
+        })), new Keyed("overrides", new Button(overrideLabel, null, function() {
         ownership.setOverridesEnabled(!ownership.overridesEnabled);
         refreshScriptMaterialization(ownership.overridesEnabled ? "Overrides enabled" : "Overrides disabled");
-      }))])), new Keyed("revert", new Row([new Keyed("revert-simulation", new Button("Revert simulation", null, function() {
-        if (ownership.revertTarget(ScriptOwnership
-          .SIMULATION_TARGET)) refreshScriptMaterialization("Simulation settings reverted to script values");
+      }))])),
+        new Keyed("revert", new Row([new Keyed("revert-simulation", new Button("Revert simulation", null, function() {
+        if (ownership.revertTarget(ScriptOwnership.SIMULATION_TARGET))
+          refreshScriptMaterialization("Simulation settings reverted to script values");
       })), new Keyed("remove-stale", new Button("Remove stale", null, function() {
         if (ownership.removeStaleOverrides()) refreshScriptMaterialization("Stale overrides removed");
       }))]))])));
-      content.insert(
-        5,
-        new Keyed(
-          "simulation-origins",
-          textLines(
-            ownership.propertyOrigins(ScriptOwnership.SIMULATION_TARGET, ["backend", "timestep"])
-          )
-        )
-      );
-      content.insert(
-        6,
-        new Keyed(
-          "robot-origins",
-          textLines(
-            ["Robot pose"].concat(ownership.propertyOrigins(sensors.robotId, ["position", "rotation"]))
-          )
-        )
-      );
+      content.insert(5,
+        new Keyed("simulation-origins",
+        textLines(ownership.propertyOrigins(ScriptOwnership.SIMULATION_TARGET, ["backend", "timestep"]))));
+      content.insert(6,
+        new Keyed("robot-origins",
+        textLines(["Robot pose"].concat(ownership.propertyOrigins(sensors.robotId, ["position", "rotation"])))));
     }
     var selected = sensors.selected();
-    if (!sensors.isEditable()) content.push(new Keyed(
-      "read-only",
-      new Text("Remote robot configuration is read-only")
-    ));
+    if (!sensors.isEditable()) content.push(new Keyed("read-only",
+      new Text("Remote robot configuration is read-only")));
     if (selected != null) {
       if (ownership != null) {
         var sensorTarget = sensors.robotId + "/" + selected.id;
@@ -256,12 +225,8 @@ import haxeon.ui.widgets.text.Text;
           sensorProperties.push("startAngleRadians");
           sensorProperties.push("fieldOfViewRadians");
         }
-        content.push(new Keyed(
-          "sensor-origin",
-          textLines(
-            ["Value origins"].concat(ownership.propertyOrigins(sensorTarget, sensorProperties))
-          )
-        ));
+        content.push(new Keyed("sensor-origin",
+          textLines(["Value origins"].concat(ownership.propertyOrigins(sensorTarget, sensorProperties)))));
         var decreaseRate = new Button("Rate -1 Hz", null, function() {
           try {
             ownership.setSensorRate(sensors.robotId, selected.id, Math.max(0, selected.updateRate - 1));
@@ -278,18 +243,15 @@ import haxeon.ui.widgets.text.Text;
           if (ownership.revertSensorRate(sensors.robotId,
             selected.id)) refreshScriptMaterialization("Sensor rate reverted to script value");
         }, ownership.overridesEnabled);
-        var rateActions = new Row(
-          [
-            new Keyed("decrease", decreaseRate),
-            new Keyed("increase", increaseRate),
-            new Keyed("revert", revertRate)
-          ]
-        );
+        var rateActions = new Row([
+          new Keyed("decrease", decreaseRate),
+          new Keyed("increase", increaseRate),
+          new Keyed("revert", revertRate)
+        ]);
         content.push(new Keyed("rate-actions", rateActions));
         var revertSensor = new Button("Revert selected sensor", null, function() {
           if (ownership.revertTarget(sensorTarget)) refreshScriptMaterialization("Sensor overrides reverted");
-        }, ownership.overridesEnabled
-        );
+        }, ownership.overridesEnabled);
         content.push(new Keyed("sensor-revert", revertSensor));
       }
       var editable = ownership == null && editableSensors;
@@ -310,14 +272,10 @@ import haxeon.ui.widgets.text.Text;
       content.push(new Keyed("properties:" + selected.id, inspector));
     }
     var diagnostics = sensors.diagnostics();
-    if (diagnostics.length > 0) content.push(new Keyed(
-      "diagnostics",
-      new Text(diagnostics[0].code + ": " + diagnostics[0].message)
-    ));
-    if (ownership != null && ownership.diagnostics.length > 0) content.push(new Keyed(
-      "script-diagnostics",
-      textLines(ownership.diagnostics)
-    ));
+    if (diagnostics.length > 0) content.push(new Keyed("diagnostics",
+      new Text(diagnostics[0].code + ": " + diagnostics[0].message)));
+    if (ownership != null && ownership.diagnostics.length > 0) content.push(new Keyed("script-diagnostics",
+      textLines(ownership.diagnostics)));
     var contentStyle = new LayoutStyle();
     contentStyle.width = LayoutAxis.stretch();
     contentStyle.height = LayoutAxis.fit();

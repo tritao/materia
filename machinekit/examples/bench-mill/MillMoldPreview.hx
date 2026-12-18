@@ -14,17 +14,16 @@ class MillMoldPreview {
     var casting:MillMoldSetup.MillMoldCasting = Sys.args().indexOf("--column")
       >= 0 ? MillMoldSetup.MillMoldCasting.Column : MillMoldSetup.MillMoldCasting.Base;
     var input = MillMoldSetup.input(frame,
-      casting), stem = casting == MillMoldSetup.MillMoldCasting.Column ? "column" : "base";
+      casting),
+      stem = casting == MillMoldSetup.MillMoldCasting.Column ? "column" : "base";
     var document = MillMoldSetup.document(frame, CastingShopRecipe.BOARD_THICKNESS_MM, casting);
     var options = MillMoldSetup.options(frame, casting);
     if (Sys.args().indexOf("--fabrication") >= 0) {
-      MillFabricationPreview.write(
-        document,
+      MillFabricationPreview.write(document,
         options,
         casting == MillMoldSetup.MillMoldCasting.Column ? frame.column : frame.base,
         stem,
-        "mill-" + stem + "-process-review"
-      );
+        "mill-" + stem + "-process-review");
       return;
     }
     var cwd = Sys.getCwd(),
@@ -47,24 +46,22 @@ class MillMoldPreview {
     if (review == null) {
       var reportDir = root + "/build/tooling/" + stem + "-source-assessment/" + sourceReview.sourceFingerprint;
       machinekit.tooling.ToolingFiles.directory(reportDir);
-      sys.io.File.saveContent(
-        reportDir + "/review.json",
-        Json.stringify(
-          {validation: plan.validation, diagnostics: assessment.diagnostics.items, fabrication: plan.fabrication},
-          null,
-          "\t"
-        )
-      );
+      sys.io.File.saveContent(reportDir + "/review.json",
+        Json.stringify({
+          validation: plan.validation,
+          diagnostics: assessment.diagnostics.items,
+          fabrication: plan.fabrication
+        },
+        null,
+        "\t"));
       Sys.println("Unsupported tooling strategy: " + reportDir + "; no current mold geometry was generated.");
       return;
     }
     sys.io.File.saveContent(dir + "/source-input.json", materia.tooling.ToolingCodec.canonical(input) + "\n");
     sys.io.File.saveContent(dir + "/review.json", Json.stringify(review, null, "\t") + "\n");
-    if (casting == MillMoldSetup.MillMoldCasting.Base && Sys.args().indexOf("--checks") >= 0) MillMoldChecks.run(
-      frame,
+    if (casting == MillMoldSetup.MillMoldCasting.Base && Sys.args().indexOf("--checks") >= 0) MillMoldChecks.run(frame,
       plan,
-      review
-    );
+      review);
     machinekit.tooling.CastingMoldExport.write(plan, dir, review);
     Sys.println(stem + " mold plan: "
       + plan.cores.length + " cores, " + plan.formers.length + " formers, " + plan.fixtures.length + " datum fixtures");

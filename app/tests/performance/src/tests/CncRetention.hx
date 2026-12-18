@@ -31,12 +31,39 @@ import tests.HeadlessEditorProfile.Target;
       width: 0.01, height: 0.01, depth: 0.01, collisionEnabled: false, dynamicBody: false,
       mass: 0.001, red: 0.5, green: 0.5, blue: 0.5, visible: true
     }];
-    var physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData = {metresPerUnit: 1, parts: [for (id in ids) {
-      id: id, materialId: "steel", volume: 0.000001, centerOfMass: [0, 0, 0],
-      inertia: [0.0000000000167, 0, 0, 0, 0.0000000000167, 0, 0, 0, 0.0000000000167], density: 1000,
-      collisionHull: [-0.005, -0.005, -0.005, -0.005, -0.005, 0.005, -0.005, 0.005, -0.005, -0.005, 0.005, 0.005,
-        0.005, -0.005, -0.005, 0.005, -0.005, 0.005, 0.005, 0.005, -0.005, 0.005, 0.005, 0.005]
-    }]};
+    var physical:cadbridge.AssemblySimulationBridge.AssemblyPhysicalData = {
+      metresPerUnit: 1,
+      parts: [for (id in ids) {
+        id: id, materialId: "steel", volume: 0.000001, centerOfMass: [0, 0, 0],
+        inertia: [0.0000000000167, 0, 0, 0, 0.0000000000167, 0, 0, 0, 0.0000000000167], density: 1000,
+        collisionHull: [
+          -0.005,
+          -0.005,
+          -0.005,
+          -0.005,
+          -0.005,
+          0.005,
+          -0.005,
+          0.005,
+          -0.005,
+          -0.005,
+          0.005,
+          0.005,
+          0.005,
+          -0.005,
+          -0.005,
+          0.005,
+          -0.005,
+          0.005,
+          0.005,
+          0.005,
+          -0.005,
+          0.005,
+          0.005,
+          0.005
+        ]
+      }]
+    };
     editor.session.openGeneratedScene(data, null, null, model.definition("cnc-retention"), null, centers, 1, physical);
     editor.session.cncJob = {
       source: "G21 G90\n" + [for (index in 0...32) 'G53 G0 X${index % 2}\nG4 P0.01'].join("\n") + "\nM2",
@@ -58,7 +85,9 @@ import tests.HeadlessEditorProfile.Target;
     }
     function text(value:String):Null<RenderNode> {
       var found:Null<RenderNode> = null, root = editor.ui.root;
-      if (root != null) root.walk(node -> { if (node.text == value) found = node; });
+      if (root != null) root.walk(node -> {
+        if (node.text == value) found = node;
+      });
       return found;
     }
     function select(index:Int):Void {

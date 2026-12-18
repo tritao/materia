@@ -23,11 +23,9 @@ class HzMotionChecks {
   }
   public static function main():Void {
     var registry = MachineKitComponents.standard(), rows:Array<Dynamic> = [];
-    check(
-      registry.has(MotorMount.recipeType().id)
+    check(registry.has(MotorMount.recipeType().id)
       && registry.has(ScrewSupportUnit.recipeType().id) && registry.has(MotorAdapterPlate.recipeType().id),
-      "HZMotion's product kinds are in the standard registry"
-    );
+      "HZMotion's product kinds are in the standard registry");
     check(HzMotionCatalog.coverage().length == 135, "Full six-family coverage index retained");
     for (model in HzMotionCatalog.models()) {
       var kind = HzMotionCatalog.get(model).kind, component = HzMotionParts.of(model);
@@ -45,12 +43,10 @@ class HzMotionChecks {
           var id = 'baseBolt${s.baseHoles.indexOf(hole)+1}', datum = mount.connector(id).frame;
           near(datum.x, hole.x, "Base hole X datum");
           near(datum.z, hole.z, "Base hole Z datum");
-          var probe = Part.cylinderAlong(
-            hole.diameter / 2 - 0.1,
+          var probe = Part.cylinderAlong(hole.diameter / 2 - 0.1,
             new cadkit.modeling.Vector(hole.x, -1, hole.z),
             cadkit.modeling.Vector.Y(),
-            s.rearHeight + 2
-          );
+            s.rearHeight + 2);
           near(overlap(p, probe), 0, 'Actual base bore $model/$id');
           probe.close();
         }
@@ -85,12 +81,10 @@ class HzMotionChecks {
       near(bounds.get_min().get_z(), -s.length / 2, "Supplier front plane");
       near(bounds.get_max().get_z(), s.length / 2, "Supplier support length");
       for (c in support.connectors()) if (StringTools.startsWith(c.name, "mount") && c.name != "mount") {
-        var probe = Part.cylinderAlong(
-          support.footHoles()[0].diameter / 2 - 0.1,
+        var probe = Part.cylinderAlong(support.footHoles()[0].diameter / 2 - 0.1,
           new cadkit.modeling.Vector(c.frame.x, -s.shaftHeight - 1, c.frame.z),
           cadkit.modeling.Vector.Y(),
-          s.height + 2
-        );
+          s.height + 2);
         near(overlap(p, probe), 0, "Supplier base hole matches connector");
         probe.close();
       }
@@ -98,10 +92,8 @@ class HzMotionChecks {
       near(overlap(p, bore), 0, "Supplier shaft passage matches connector");
       bore.close();
       var rebuilt:ScrewSupportUnit = cast support.componentType().create(support.values());
-      check(
-        rebuilt.designation == support.designation && rebuilt.drawing == "hzmotion",
-        "Saved recipe keeps the HZMotion drawing"
-      );
+      check(rebuilt.designation == support.designation && rebuilt.drawing == "hzmotion",
+        "Saved recipe keeps the HZMotion drawing");
       check(ScrewSupportUnit.model(model).designation == support.designation, "Drawing leaves the part number");
       p.close();
     }
@@ -110,11 +102,9 @@ class HzMotionChecks {
     check(blocked, "Discrepant mount STEP is excluded from recipes");
     var oldDrawing = MotorMount.of("M60D-BK12-C", "hzmotion-pdf-2025-04-09-v1");
     near(oldDrawing.spec.baseHoles[2].x, -25, "Saved v1 drawing retains its historical transcription");
-    check(
-      cast(oldDrawing.componentType().create(oldDrawing.values()),
+    check(cast(oldDrawing.componentType().create(oldDrawing.values()),
       MotorMount).spec.revision == oldDrawing.spec.revision,
-      "Legacy drawing revision still reconstructs"
-    );
+      "Legacy drawing revision still reconstructs");
     var copy = HzMotionCatalog.get("M60D-BK12-C");
     copy.pilot = 999;
     near(HzMotionCatalog.get("M60D-BK12-C").pilot, 50, "Catalog records cannot mutate the shared source");
@@ -125,16 +115,12 @@ class HzMotionChecks {
     modular.validate();
     var solved:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = modular.solvedPoses();
     var cache = new PosedParts(), members = modular.components();
-    near(
-      cache.overlap(
-        members.filter(m -> m.id == "bracket")[0].component,
-        solved.get("bracket"),
-        members.filter(m -> m.id == "bearing")[0].component,
-        solved.get("bearing")
-      ),
+    near(cache.overlap(members.filter(m -> m.id == "bracket")[0].component,
+      solved.get("bracket"),
+      members.filter(m -> m.id == "bearing")[0].component,
+      solved.get("bearing")),
       0,
-      "Modular FK12 pilot fits bracket rear seat"
-    );
+      "Modular FK12 pilot fits bracket rear seat");
     cache.close();
     var kk = new MachineAssembly();
     kk.addComponent("body", MotorMount.of("KK86-FK10L"));
@@ -143,26 +129,20 @@ class HzMotionChecks {
     kk.validate();
     var kkPoses:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = kk.solvedPoses();
     var kkCache = new PosedParts(), kkMembers = kk.components();
-    near(
-      kkCache.overlap(
-        kkMembers.filter(m -> m.id == "body")[0].component,
-        kkPoses.get("body"),
-        kkMembers.filter(m -> m.id == "adapter")[0].component,
-        kkPoses.get("adapter")
-      ),
+    near(kkCache.overlap(kkMembers.filter(m -> m.id == "body")[0].component,
+      kkPoses.get("body"),
+      kkMembers.filter(m -> m.id == "adapter")[0].component,
+      kkPoses.get("adapter")),
       0,
-      "KK adapter locating spigot seats without interference"
-    );
+      "KK adapter locating spigot seats without interference");
     kkCache.close();
     var zFindings =
       new MotorAdapterPlate("KK86-80EP-adapter").findings(LeadshineServo.model("ELM2H-0750LA80E").mounting());
     check(zFindings.length == 2, "Z locating dimensions match but pilot depth and M5 joint remain unqualified");
     var motor = LeadshineServo.model("ELM2H-0400LA60F");
     var findings = MotorMount.of("M60D-BK12-C").findings(motor.mounting());
-    check(
-      findings.length == 1 && findings[0].indexOf("thread depth") >= 0,
-      "400 W nominal mounting dimensions match; thread depth remains unknown"
-    );
+    check(findings.length == 1 && findings[0].indexOf("thread depth") >= 0,
+      "400 W nominal mounting dimensions match; thread depth remains unknown");
     check(MotorMount.of("M80E-BK15-C").findings(motor.mounting()).length > 1, "Wrong frame is rejected");
     rows.push({
       model: "BF12",

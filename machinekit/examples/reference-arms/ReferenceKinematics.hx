@@ -29,7 +29,7 @@ class ReferenceKinematics extends ManipulatorKinematics {
   override public function fork():KinematicsSolver return new ReferenceKinematics(manipulator);
 
   override public function solvePose(target:Pose3,
-    seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
+      seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     if (exact != null) {
       var solution = exact.solvePose(target, seed, tolerance, freedom);
       if (solution != null) return solution;
@@ -38,12 +38,10 @@ class ReferenceKinematics extends ManipulatorKinematics {
     return super.solvePose(target, seed, tolerance, freedom);
   }
 
-  override public function sampleCandidates(
-    target:Pose3,
-    maxCount:Int,
-    tolerance:IkTolerance,
-    ?freedom:OrientationPolicy
-  ):Array<Array<Float>> {
+  override public function sampleCandidates(target:Pose3,
+      maxCount:Int,
+      tolerance:IkTolerance,
+      ?freedom:OrientationPolicy):Array<Array<Float>> {
     if (exact != null) {
       var candidates = exact.sampleCandidates(target, maxCount, tolerance, freedom);
       if (candidates.length > 0) return candidates;

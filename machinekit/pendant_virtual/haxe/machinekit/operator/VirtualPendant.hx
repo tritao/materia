@@ -25,17 +25,15 @@ class VirtualPendant {
 
   /** Reads the controls; true when a PENDANT_STATE frame is due (every 10 ms), to be read with `frame`. **/
   public function tick(nowMs:Int,
-    wheelCounts:Int, position:Int, step:Int, keys:Int, wheelEnable:Bool, chainClosed:Bool):Bool {
-    var due = MachineKitPendant.pendant_virtual_tick(
-      owner.borrow(),
+      wheelCounts:Int, position:Int, step:Int, keys:Int, wheelEnable:Bool, chainClosed:Bool):Bool {
+    var due = MachineKitPendant.pendant_virtual_tick(owner.borrow(),
       nowMs,
       wheelCounts & 0xFFFF,
       position,
       step,
       keys,
       wheelEnable ? 1 : 0,
-      chainClosed ? 1 : 0
-    );
+      chainClosed ? 1 : 0);
     if (due < 0) check(due, "tick");
     return due == 1;
   }
@@ -53,13 +51,11 @@ class VirtualPendant {
 	 * From then on the screen and the LEDs follow the controller.
 	 **/
   public function attachController(nowMs:Int, profile:Bytes, reasons:Array<Bytes>, labels:Array<Bytes>):Void {
-    var status = MachineKitPendant.pendant_virtual_attach_controller(
-      owner.borrow(),
+    var status = MachineKitPendant.pendant_virtual_attach_controller(owner.borrow(),
       nowMs,
       profile,
       pack(reasons),
-      pack(labels)
-    );
+      pack(labels));
     check(status, "attach_controller");
   }
 

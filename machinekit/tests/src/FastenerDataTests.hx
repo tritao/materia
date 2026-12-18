@@ -56,10 +56,9 @@ class FastenerDataTests {
     near(stainless.torqueNm, 5.9, "published A2-70 torque");
     near(stainless.preloadN, 6850, "stainless kN converted to N");
     near(stainless.friction, 0.1, "stainless row friction");
-    for (key in FastenerTightening.catalog().designations()) check(
-      StringTools.startsWith(FastenerTightening.catalog().metadata(key).source, "https://"),
-      "row has published source"
-    );
+    for (key in FastenerTightening.catalog().designations())
+      check(StringTools.startsWith(FastenerTightening.catalog().metadata(key).source, "https://"),
+        "row has published source");
     var fine = machinekit.standard.FastenerThreads.metric(6, 0.75);
     var metric = new ThreadSpec("M6", 6, 1);
     check(metric.toleranceClass == "6g" && metric.mating().toleranceClass == "6H", "metric mating tolerances");
@@ -99,7 +98,8 @@ class FastenerDataTests {
     }
     reopened.close();
     document.close();
-    var decodedDrive:machinekit.standard.ScrewDrive = std.wire.JsonWire.decode<machinekit.standard.ScrewDrive>(std.wire.JsonWire.encode(drive)).unwrap();
+    var decodedDrive:machinekit.standard.ScrewDrive =
+      std.wire.JsonWire.decode<machinekit.standard.ScrewDrive>(std.wire.JsonWire.encode(drive)).unwrap();
     switch decodedDrive {
       case HexSocket(mm):
         near(mm, 5, "drive size survives wire format");
@@ -112,11 +112,9 @@ class FastenerDataTests {
       var lead = new LeadScrewThread(family, 12, 2, 4, hand, raceRoot);
       var spec = lead.threadSpec();
       near(spec.pitch * spec.starts, lead.lead, "shared lead");
-      check(
-        spec.hand == (hand == RightHand
+      check(spec.hand == (hand == RightHand
         ? materia.project.ThreadSpecData.ThreadHand.RightHand : materia.project.ThreadSpecData.ThreadHand.LeftHand),
-        "shared hand"
-      );
+        "shared hand");
       check(spec.internal == false, "lead screw is external");
     }
     trace('Fastener data: $assertions assertions passed');

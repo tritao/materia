@@ -9,8 +9,8 @@ class ScrewFeederModel implements ScrewFeederDevice {
   final stock:Array<String> = [];
   final buffer:Array<String> = [];
   final identities:Map<String, Bool> = [];
-  final occupied:Void -> Bool;
-  final deposit:String -> Void;
+  final occupied:Void->Bool;
+  final deposit:String->Void;
   final trackDelay:Float;
   final deliveryDelay:Float;
   final deliveryTimeout:Float;
@@ -27,20 +27,19 @@ class ScrewFeederModel implements ScrewFeederDevice {
   var latest:Null<ScrewFeederReading> = null;
   public var delivered(default, null):Null<String> = null;
   public var deliveries(default, null):Int = 0;
-  public function new(
-    inventory:Array<String>,
-    capacity:Int,
-    trackDelay:Float,
-    deliveryDelay:Float,
-    deliveryTimeout:Float,
-    clockId:String,
-    occupied:Void -> Bool,
-    deposit:String -> Void
-  ) {
+  public function new(inventory:Array<String>,
+      capacity:Int,
+      trackDelay:Float,
+      deliveryDelay:Float,
+      deliveryTimeout:Float,
+      clockId:String,
+      occupied:Void->Bool,
+      deposit:String->Void) {
     if (capacity < 1 || capacity > 256 || !Math.isFinite(trackDelay)
       || trackDelay <= 0 || !Math.isFinite(deliveryDelay) || deliveryDelay <= 0 || !Math.isFinite(deliveryTimeout)
       || deliveryTimeout <= deliveryDelay || clockId == null || clockId.length == 0 || occupied == null || deposit
-      == null) throw "Screw feeder model needs explicit buffering, transport timing, source clock and physical nest callbacks";
+      == null)
+      throw "Screw feeder model needs explicit buffering, transport timing, source clock and physical nest callbacks";
     if (inventory == null) throw "Screw feeder initial inventory is missing";
     initial = inventory.copy();
     this.capacity = capacity;
@@ -123,13 +122,13 @@ class ScrewFeederModel implements ScrewFeederDevice {
   public function reading():Null<ScrewFeederReading> {
     var value = latest;
     return value == null ? null : {
-      sequence : value.sequence,
-      acquiredAt : value.acquiredAt,
-      clockId : value.clockId,
-      ready : enabled && fault == null && !pending && value.ready,
-      present : value.present,
-      empty : value.empty,
-      jammed : value.jammed
+      sequence: value.sequence,
+      acquiredAt: value.acquiredAt,
+      clockId: value.clockId,
+      ready: enabled && fault == null && !pending && value.ready,
+      present: value.present,
+      empty: value.empty,
+      jammed: value.jammed
     };
   }
   public function poll(now:Float):Void {

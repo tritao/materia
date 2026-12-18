@@ -30,13 +30,11 @@ class Navigator {
    */
   var escapeDistance:Float = 0.0;
 
-  public function new(
-    navigation:Navigation,
-    planner:Planner,
-    costmap:Costmap2,
-    ?replanRetryIntervalSeconds:Float = 0.5,
-    ?motionGuard:MotionGuard
-  ) {
+  public function new(navigation:Navigation,
+      planner:Planner,
+      costmap:Costmap2,
+      ?replanRetryIntervalSeconds:Float = 0.5,
+      ?motionGuard:MotionGuard) {
     if (navigation == null
       || planner == null || costmap == null || !Math.isFinite(replanRetryIntervalSeconds) || replanRetryIntervalSeconds
       <= 0.0) throw "Navigator requires navigation, planner, costmap, and a positive retry interval";
@@ -54,8 +52,8 @@ class Navigator {
   /** Plans from current localization and starts following the requested goal. */
   public function navigateTo(goal:NavigationGoal):NavigatorStatus {
     if (goal == null) throw "Navigator.navigateTo requires a goal";
-    if (goal.frameId != costmap
-      .grid.frameId) throw 'Navigator goal frame ${goal.frameId} does not match map frame ${costmap.grid.frameId}';
+    if (goal.frameId != costmap.grid.frameId)
+      throw 'Navigator goal frame ${goal.frameId} does not match map frame ${costmap.grid.frameId}';
     stopFollower();
     this.goal = goal;
     activePath = null;
@@ -78,8 +76,7 @@ class Navigator {
         true;
       case _:
         false;
-    }
-    ) return status;
+    }) return status;
 
     try {
       costmap.senseObstacles(perception.obstacles(), perception.freeSpace(), durationSeconds);
@@ -129,8 +126,8 @@ class Navigator {
       if (estimate == null
         || estimate.quality == LocalizationQuality.Invalid) throw "Navigator has no valid localization state";
       var state:LocalizationState = cast estimate;
-      if (state.referenceFrame != activeGoal
-        .frameId) throw 'Navigator localization frame ${state.referenceFrame} does not match goal frame ${activeGoal.frameId}';
+      if (state.referenceFrame != activeGoal.frameId)
+        throw 'Navigator localization frame ${state.referenceFrame} does not match goal frame ${activeGoal.frameId}';
       var planned = planner.plan(state.pose, activeGoal.pose);
       if (planned == null || planned.frameId != activeGoal.frameId) throw "Planner returned a path in the wrong frame";
       navigation.follow(planned, activeGoal);
@@ -216,7 +213,6 @@ class Navigator {
         true;
       case _:
         false;
-    }
-    ) navigation.cancel();
+    }) navigation.cancel();
   }
 }

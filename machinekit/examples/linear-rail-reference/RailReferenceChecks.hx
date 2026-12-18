@@ -45,25 +45,22 @@ class RailReferenceChecks {
     var configured = Sys.getEnv("MATERIA_HG_REFERENCE");
     Sys.putEnv("MATERIA_HG_REFERENCE", output + "deliberately-unavailable");
     var registry = machinekit.component.MachineKitComponents.standard();
-    var unprepared = registry.byId("machinekit.motion.linear-rail-block").create(new ComponentValues().setToken(
-      "profile",
-      "HGH25CA"
-    ).setToken(
-      "geometry",
-      "supplier"
-    ));
-    check(
-      unprepared != null && unprepared.designation == LinearRailBlock.metric("HGH25CA").designation,
-      "Supplier drawing keeps the carriage's part number without its CAD"
-    );
+    var unprepared =
+      registry.byId("machinekit.motion.linear-rail-block").create(new ComponentValues().setToken("profile",
+      "HGH25CA").setToken("geometry",
+      "supplier"));
+    check(unprepared != null && unprepared.designation == LinearRailBlock.metric("HGH25CA").designation,
+      "Supplier drawing keeps the carriage's part number without its CAD");
     var missing = false;
     try {
       unprepared.geometry();
     } catch (_:Dynamic) missing = true;
     check(missing, "Supplier drawing reports missing CAD");
     // A file whose digest differs from its review is rejected.
-    var tampered = output + "tampered", file = machinekit.catalog.SupplierLibraries.asset(tampered, machinekit.motion.HgReferenceData.hash("HGH15CA"));
-    for (dir in [tampered, tampered + "/cad", haxe.io.Path.directory(file)]) if (!sys.FileSystem.exists(dir)) sys.FileSystem.createDirectory(dir);
+    var tampered = output + "tampered",
+      file = machinekit.catalog.SupplierLibraries.asset(tampered, machinekit.motion.HgReferenceData.hash("HGH15CA"));
+    for (dir in [tampered, tampered + "/cad", haxe.io.Path.directory(file)]) if (!sys.FileSystem.exists(dir))
+      sys.FileSystem.createDirectory(dir);
     sys.io.File.saveContent(file, "ISO-10303-21; unreviewed replacement");
     Sys.putEnv("MATERIA_HG_REFERENCE", tampered);
     var rejected = false;
@@ -77,37 +74,37 @@ class RailReferenceChecks {
     var report:Array<Dynamic> = [];
     for (size in [{profile: "HGH15CA", rail: "HGR15R", tap: 1.4}, {profile: "HGH25CA", rail: "HGR25R", tap: 2.5}]) {
       var block = LinearRailBlock.metric(size.profile,
-        LinearRailBlock.SUPPLIER), nominalBlock = LinearRailBlock.metric(size.profile);
+        LinearRailBlock.SUPPLIER),
+        nominalBlock = LinearRailBlock.metric(size.profile);
       check(block.designation == nominalBlock.designation, "Drawing leaves the carriage part number " + size.profile);
-      near(
-        block.massProperties().mass,
+      near(block.massProperties().mass,
         nominalBlock.massProperties().mass,
-        "Drawing leaves the datasheet mass " + size.profile
-      );
+        "Drawing leaves the datasheet mass " + size.profile);
       var recreated = block.componentType().create(block.values()),
-        preview = block.geometry(), restored = recreated.geometry(), envelope = block.geometry(Envelope);
+        preview = block.geometry(),
+        restored = recreated.geometry(),
+        envelope = block.geometry(Envelope);
       near(preview.volume(), restored.volume(), "Supplier carriage recipe round-trip " + size.profile);
       restored.close();
       var inside = envelope.intersect(preview);
       near(inside.volume(), preview.volume(), "Envelope contains the supplier exterior " + size.profile);
       inside.close();
       // The measured section, drilled at the 150 mm reference's 15/75/135 holes, reproduces the supplier rail.
-      var raw = new Part(Shape.importStep(machinekit.catalog.SupplierLibraries.asset(cache, machinekit.motion.HgReferenceData.hash(size.rail)))), supplierRail = raw.translated(new Vector(
-        0,
-        0,
-        75
-      ));
+      var raw = new Part(Shape.importStep(machinekit.catalog.SupplierLibraries.asset(cache,
+        machinekit.motion.HgReferenceData.hash(size.rail)))),
+        supplierRail = raw.translated(new Vector(0,
+          0,
+          75));
       raw.close();
       var spec = nominalBlock.spec, bore = spec.railBore;
-      var matched = machinekit.component.Solids.cut(
-        LinearRail.measuredSection(size.rail, 150),
+      var matched = machinekit.component.Solids.cut(LinearRail.measuredSection(size.rail, 150),
         [for (z in [15.0, 75, 135]) for (tool in [
           Part.cylinderAlongY(bore.through / 2, -spec.railHeight - 1, 1, 0, z),
           Part.cylinderAlongY(bore.counterbore / 2, -bore.depth, 1, 0, z)
-        ]) tool]
-      );
+        ]) tool]);
       var lost = supplierRail.subtract(matched),
-        added = matched.subtract(supplierRail), difference = lost.volume() + added.volume();
+        added = matched.subtract(supplierRail),
+        difference = lost.volume() + added.volume();
       check(difference < 0.04,
         "Measured section and table bores reproduce the pinned " + size.rail + ": " + difference);
       lost.close();
@@ -128,13 +125,12 @@ class RailReferenceChecks {
         }
         for (z in rail.holePositions) {
           var through = Part.cylinderAlongY(bore.through / 2 - 0.3,
-            -spec.railHeight - 1, 1, 0, z), counter = Part.cylinderAlongY(
-              bore.counterbore / 2 - 0.3,
+            -spec.railHeight - 1, 1, 0, z),
+            counter = Part.cylinderAlongY(bore.counterbore / 2 - 0.3,
               -bore.depth + 0.01,
               1,
               0,
-              z
-            );
+              z);
           var a = part.intersect(through), b = part.intersect(counter);
           check(a.volume() < 0.001 && b.volume() < 0.001, "Rail bores follow its mount connectors");
           a.close();
@@ -155,11 +151,11 @@ class RailReferenceChecks {
         hole.close();
       }
       var nominalRail = LinearRail.metric(size.profile, 150,
-        LinearRail.NOMINAL), nominalEnvelope = nominalRail.geometry(Envelope), mounted = preview.translated(new Vector(
+        LinearRail.NOMINAL),
+        nominalEnvelope = nominalRail.geometry(Envelope),
+        mounted = preview.translated(new Vector(0,
           0,
-          0,
-          75
-        ));
+          75));
       var seated = supplierRail.intersect(mounted);
       near(seated.volume(), 0, "Supplier carriage seats on supplier rail " + size.profile);
       seated.close();
@@ -190,10 +186,8 @@ class RailReferenceChecks {
         comparison.include("nominal", nominal, AssemblyFrames.translation(-55, 0, 0));
         comparison.include("measured", measured);
         comparison.include("supplier", supplier, AssemblyFrames.translation(55, 0, 0));
-        sys.io.File.saveBytes(
-          output + "comparison.mtrg",
-          SceneArtifact.encode(AssemblyPreview.scene(comparison, "HGR15-HGH15CA-reference"))
-        );
+        sys.io.File.saveBytes(output + "comparison.mtrg",
+          SceneArtifact.encode(AssemblyPreview.scene(comparison, "HGR15-HGH15CA-reference")));
       }
       nominalPreview.close();
       nominalEnvelope.close();
@@ -202,22 +196,18 @@ class RailReferenceChecks {
       preview.close();
       envelope.close();
     }
-    sys.io.File.saveContent(
-      output + "comparison.json",
-      haxe.Json.stringify(
-        {
-          sizes: report,
-          checkedLengths: [150,
-      237, 440, 600],
-      notes: [
-        "Reference STEP exteriors are not load, preload or mass qualifications; masses and ratings come from the catalogue rows.",
-        "Supplier carriages reach below the rail-top datum; the nominal carriage outline omits that volume."
-      ]
-    },
+    sys.io.File.saveContent(output + "comparison.json",
+      haxe.Json.stringify({
+        sizes: report,
+        checkedLengths: [150,
+          237, 440, 600],
+        notes: [
+          "Reference STEP exteriors are not load, preload or mass qualifications; masses and ratings come from the catalogue rows.",
+          "Supplier carriages reach below the rail-top datum; the nominal carriage outline omits that volume."
+        ]
+      },
       null,
-      "  "
-    )
-    );
+      "  "));
     trace("One rail and one carriage recipe: measured sections, supplier exteriors, bores, tapped holes, envelopes and comparison export passed");
   }
 }

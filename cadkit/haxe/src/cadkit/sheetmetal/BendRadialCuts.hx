@@ -21,25 +21,19 @@ class BendRadialCuts {
       }
       fractions.sort(function(a:Float, b:Float):Int {
         return a < b ? -1 : a > b ? 1 : 0;
-      }
-      );
+      });
       for (j in 0...(fractions.length - 1)) {
         var first = fractions[j];
         var last = fractions[j + 1];
         origins.push(outline.origin(0, i));
-        segments.push(segment.isLine() ? segment : Segment.arc(
-          segment.arcCenter(),
+        segments.push(segment.isLine() ? segment : Segment.arc(segment.arcCenter(),
           segment.radius,
           segment.startAngle + segment.sweep * first,
-          segment.sweep * (last - first)
-        ));
-        identities.push(fractions.length == 2 ? identity : "radial:" + identity.length + ":" + identity + ":" + role(
-          segment,
-          first
-        ) + ":" + role(
-          segment,
-          last
-        ));
+          segment.sweep * (last - first)));
+        identities.push(fractions.length == 2
+          ? identity : "radial:" + identity.length + ":" + identity + ":" + role(segment,
+          first) + ":" + role(segment,
+          last));
       }
     }
     return new WallOutline(segments, [], [identities], [origins]);
@@ -56,8 +50,8 @@ class BendRadialCuts {
     for (i in 0...loops.length) for (j in 0...loops[i].length) {
       var segment = loops[i][j];
       var identity = region.identity(i, j);
-      result.push({value: axis == 0 ? segment.start.x : segment.start.y, identity : identity + ":start"});
-      result.push({value: axis == 0 ? segment.end.x : segment.end.y, identity : identity + ":end"});
+      result.push({value: axis == 0 ? segment.start.x : segment.start.y, identity: identity + ":start"});
+      result.push({value: axis == 0 ? segment.end.x : segment.end.y, identity: identity + ":end"});
       if (!segment.isLine()) for (cardinal in 0...4) {
         var center = segment.arcCenter();
         var angle = cardinal * Math.PI / 2;
@@ -66,14 +60,13 @@ class BendRadialCuts {
         var fraction = segment.fractionAt(point);
         if (fraction >= 0 && fraction <= 1) {
           var role = cardinal == 0 ? "x:max" : cardinal == 1 ? "y:max" : cardinal == 2 ? "x:min" : "y:min";
-          result.push({value: axis == 0 ? point.x : point.y, identity : identity + ":" + role});
+          result.push({value: axis == 0 ? point.x : point.y, identity: identity + ":" + role});
         }
       }
     }
     result.sort(function(a:RadialCutEvent, b:RadialCutEvent):Int {
       return a.value < b.value ? -1 : a.value > b.value ? 1 : Reflect.compare(a.identity, b.identity);
-    }
-    );
+    });
     var unique:Array<RadialCutEvent> = [];
     for (event in result) if (unique.length == 0
       || event.value - unique[unique.length - 1].value > 1e-10) unique.push(event);
@@ -92,27 +85,23 @@ class BendRadialCuts {
         var right = xs[i + 1];
         var lower = ys[j];
         var upper = ys[j + 1];
-        var cell = new WallOutline(
-          WallOutline.polygon([
-            new Point2(left.value, lower.value),
-            new Point2(right.value, lower.value),
-            new Point2(right.value, upper.value),
-            new Point2(left.value, upper.value)
-          ]).loops()[0],
+        var cell = new WallOutline(WallOutline.polygon([
+          new Point2(left.value, lower.value),
+          new Point2(right.value, lower.value),
+          new Point2(right.value, upper.value),
+          new Point2(left.value, upper.value)
+        ]).loops()[0],
           [],
           [[
             "partition:y:" + lower.identity,
             "partition:x:" + right.identity,
             "partition:y:" + upper.identity,
             "partition:x:" + left.identity
-          ]]
-        );
+          ]]);
         for (part in OutlineBoolean.intersection(region, cell, cut.owner)) {
-          if (part.loops().length != 1) throw new SheetDiagnosis(
-            "sheet.radial-cut-partition",
+          if (part.loops().length != 1) throw new SheetDiagnosis("sheet.radial-cut-partition",
             "Radial sector retained a hole after analytic partition",
-            ["bend:" + bend.id]
-          );
+            ["bend:" + bend.id]);
           result.push(splitExtrema(part));
         }
       }

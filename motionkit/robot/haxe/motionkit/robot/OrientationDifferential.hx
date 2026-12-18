@@ -6,23 +6,23 @@ import motionkit.robot.RedundancySpline.SplineSample;
  * centre, a spline swing vector, and periodic roll. Angular rates are spatial
  * (expressed in the same reference frame as the centre quaternion). */
 class OrientationDifferential {
-  public static function refine(
-    centre:Quat,
-    omega:Array<Float>,
-    alpha:Array<Float>,
-    x:SplineSample,
-    y:SplineSample,
-    roll:SplineSample
-  ):OrientationMotion {
+  public static function refine(centre:Quat,
+      omega:Array<Float>,
+      alpha:Array<Float>,
+      x:SplineSample,
+      y:SplineSample,
+      roll:SplineSample):OrientationMotion {
     if (centre == null || omega == null || alpha == null || omega.length != 3 || alpha.length != 3 || x == null
       || y == null || roll == null) throw "Orientation derivatives require a centre, angular rates and spline states";
     for (v in omega.concat(alpha)) if (!Math.isFinite(v)) throw "Angular rates must be finite";
-    var q = [centre.x, centre.y, centre.z, centre.w], w = [omega[0], omega[1], omega[2], 0.0], a = [
-      alpha[0],
-      alpha[1],
-      alpha[2],
-      0.0
-    ];
+    var q = [centre.x, centre.y, centre.z, centre.w],
+      w = [omega[0], omega[1], omega[2], 0.0],
+      a = [
+        alpha[0],
+        alpha[1],
+        alpha[2],
+        0.0
+      ];
     var dq = product(w, q), ddq = product(a, q), wwq = product(w, dq);
     var base = [for (i in 0...4) new ScalarJet(q[i], 0.5 * dq[i], 0.5 * ddq[i] + 0.25 * wwq[i])];
     var sx = ScalarJet.of(x), sy = ScalarJet.of(y), spin = ScalarJet.of(roll).scale(0.5);
@@ -45,7 +45,7 @@ class OrientationDifferential {
   }
   /** Differentiate the minimal rotation aligning tool Z to a fixed cone axis. */
   public static function cone(orientation:Quat,
-    omega:Array<Float>, alpha:Array<Float>, axis:Array<Float>):OrientationMotion {
+      omega:Array<Float>, alpha:Array<Float>, axis:Array<Float>):OrientationMotion {
     if (orientation == null || omega == null || alpha == null || omega.length != 3 || alpha.length != 3
       || axis == null || axis.length != 3) throw "Cone centre needs an orientation, angular rates and axis";
     for (v in omega.concat(alpha).concat(axis)) if (!Math.isFinite(v)) throw "Cone centre data must be finite";
@@ -58,10 +58,8 @@ class OrientationDifferential {
     var wwq = product([omega[0], omega[1], omega[2], 0.0], dq);
     var base = [for (i in 0...4) new ScalarJet(q[i], 0.5 * dq[i], 0.5 * ddq[i] + 0.25 * wwq[i])];
     var conjugate = [base[0].scale(-1), base[1].scale(-1), base[2].scale(-1), base[3]];
-    var from = compose(
-      compose(base, [new ScalarJet(0), new ScalarJet(0), new ScalarJet(1), new ScalarJet(0)]),
-      conjugate
-    );
+    var from = compose(compose(base, [new ScalarJet(0), new ScalarJet(0), new ScalarJet(1), new ScalarJet(0)]),
+      conjugate);
     var dot = from[0].mul(wanted[0]).add(from[1].mul(wanted[1])).add(from[2].mul(wanted[2]));
     if (dot.value < -1 + 1e-10) throw "Cone centre derivatives are undefined at antipodal alignment";
     var turn = [
@@ -80,13 +78,11 @@ class OrientationDifferential {
     var value = [for (c in result) c.value], first = [for (c in result) c.first], second = [for (c in result) c.second];
     var conjugate = [-value[0], -value[1], -value[2], value[3]];
     var velocity = product(first, conjugate), acceleration = product(second, conjugate);
-    for (v in value
-      .concat(first).concat(second)) if (!Math.isFinite(v)) throw "Orientation derivatives are unrepresentable";
-    return new OrientationMotion(
-      new Quat(value[0], value[1], value[2], value[3]),
+    for (v in value.concat(first).concat(second)) if (!Math.isFinite(v))
+      throw "Orientation derivatives are unrepresentable";
+    return new OrientationMotion(new Quat(value[0], value[1], value[2], value[3]),
       [for (i in 0...3) 2 * velocity[i]],
-      [for (i in 0...3) 2 * acceleration[i]]
-    );
+      [for (i in 0...3) 2 * acceleration[i]]);
   }
   static function product(a:Array<Float>, b:Array<Float>):Array<Float> return [
     a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
@@ -127,28 +123,20 @@ private class ScalarJet {
   }
   public function add(b:ScalarJet):ScalarJet return new ScalarJet(value + b.value, first + b.first, second + b.second);
   public function scale(b:Float):ScalarJet return new ScalarJet(value * b, first * b, second * b);
-  public function mul(b:ScalarJet):ScalarJet return new ScalarJet(
-    value * b.value,
+  public function mul(b:ScalarJet):ScalarJet return new ScalarJet(value * b.value,
     first * b.value + value * b.first,
-    second * b.value + 2 * first * b.first + value * b.second
-  );
-  public function inverse():ScalarJet return new ScalarJet(
-    1 / value,
+    second * b.value + 2 * first * b.first + value * b.second);
+  public function inverse():ScalarJet return new ScalarJet(1 / value,
     -first / (value * value),
-    2 * first * first / (value * value * value) - second / (value * value)
-  );
+    2 * first * first / (value * value * value) - second / (value * value));
   public function sqrt():ScalarJet {
     var r = Math.sqrt(value);
     return new ScalarJet(r, first / (2 * r), second / (2 * r) - first * first / (4 * r * r * r));
   }
-  public function sin():ScalarJet return new ScalarJet(
-    Math.sin(value),
+  public function sin():ScalarJet return new ScalarJet(Math.sin(value),
     Math.cos(value) * first,
-    Math.cos(value) * second - Math.sin(value) * first * first
-  );
-  public function cos():ScalarJet return new ScalarJet(
-    Math.cos(value),
+    Math.cos(value) * second - Math.sin(value) * first * first);
+  public function cos():ScalarJet return new ScalarJet(Math.cos(value),
     -Math.sin(value) * first,
-    -Math.sin(value) * second - Math.cos(value) * first * first
-  );
+    -Math.sin(value) * second - Math.cos(value) * first * first);
 }

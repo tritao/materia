@@ -27,7 +27,9 @@ class HobberGEFrameChecks {
   public static function run():Void {
     var machine = new FlexsplineHobber(), state = FlexsplineHobberPreview.inspectionState(machine);
     var x = state.joint("X"),
-      c = state.joint(FlexsplineHobber.C), a = state.joint(FlexsplineHobber.A), omega = 3000 * 2 * Math.PI / 60;
+      c = state.joint(FlexsplineHobber.C),
+      a = state.joint(FlexsplineHobber.A),
+      omega = 3000 * 2 * Math.PI / 60;
     function ideal(t:Float):HobbingAxes return new HobbingAxes(x, 0, 4, a, omega * t, c + omega * t / 200);
     function installed(t:Float):HobbingAxes {
       var axes = ideal(t);
@@ -37,20 +39,19 @@ class HobberGEFrameChecks {
       return new InstalledHobAxes(axes, machine.hobToWork(state));
     }
     var grid = new RingGrid(machine.spec.rootRadius() + 0.01, machine.spec.tipRadius() - 0.01, 3.9, 4.1, 0.08, 0.1);
-    var before = RingStock.annulus(grid), after = RingStock.annulus(grid), sweep = new HobbingSweep(
-      machine.hob.design,
-      -2,
-      2,
-      0.00002
-    );
+    var before = RingStock.annulus(grid),
+      after = RingStock.annulus(grid),
+      sweep = new HobbingSweep(machine.hob.design,
+        -2,
+        2,
+        0.00002);
     before.setThreads(1);
     after.setThreads(1);
-    var fa = new HobbingForces(before, 30, machine.spec.form.pressureAngle(), 1), fb = new HobbingForces(
-      after,
-      30,
-      machine.spec.form.pressureAngle(),
-      1
-    );
+    var fa = new HobbingForces(before, 30, machine.spec.form.pressureAngle(), 1),
+      fb = new HobbingForces(after,
+        30,
+        machine.spec.form.pressureAngle(),
+        1);
     var pass = new GashPass(0, 0, 0, 0.00005, 0.0001), maxPose = 0.0, maxArc = 0.0;
     try {
       for (t in [0.0, 0.00005, 0.0001]) {

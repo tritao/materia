@@ -17,19 +17,15 @@ class CosmeticDetailTexture {
 
   public static function image(detail:CadDetailGeometry, normal:Bool):ImageData {
     var source = detail.source;
-    var made = source.kind == SurfaceDetailKinds.KNURL ? DetailTexture.knurl(
-      source.count,
+    var made = source.kind == SurfaceDetailKinds.KNURL ? DetailTexture.knurl(source.count,
       source.depth,
       detail.radiusMm,
-      normal
-    ) : DetailTexture.graduation(
-      source.count,
+      normal) : DetailTexture.graduation(source.count,
       source.numberedEvery,
       detail.radiusMm,
       detail.radiusEndMm,
       detail.surfaceMm,
-      normal
-    );
+      normal);
     return new ImageData(made.width, made.height).setMipCount(made.mips).setPixels(made.pixels);
   }
 }

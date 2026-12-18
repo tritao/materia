@@ -28,25 +28,30 @@ class HobberDesignChecks {
         for (side in [-1.0, 1.0]) {
           var raw = cadkit.modeling.Part.cylinderSpan(0.03, z, z + 0.05,
             (radius + side * 0.1) * Math.cos(angle), (radius + side * 0.1) * Math.sin(angle));
-          var probe = PosedParts.moved(raw, gauge), holderHit = arbSolid.intersect(probe), socketHit = rotorSolid.intersect(probe);
+          var probe = PosedParts.moved(raw, gauge),
+            holderHit = arbSolid.intersect(probe),
+            socketHit = rotorSolid.intersect(probe);
           raw.close();
           count++;
           if ((holderHit.volume() > 0.0001) != (side < 0)) throw "assembled BT30 arbor leaves standard taper";
           count++;
           if ((socketHit.volume() > 0.0001) != (side > 0)) throw "assembled BT30 socket leaves standard taper";
-          holderHit.close(); socketHit.close(); probe.close();
+          holderHit.close();
+          socketHit.close();
+          probe.close();
         }
       }
-      arbSolid.close(); rotorSolid.close();
+      arbSolid.close();
+      rotorSolid.close();
       var canonical = F.inverse(hobber.HobberSkeleton.reference().workFrame()), centre = F.compose(canonical, cutter);
       for (id in ["Ymodule/railLeft", "Ymodule/railRight"]) {
         var frame = F.compose(canonical,
-          poses.get(id)), normal = F.transformVector(frame, 0, 1, 0), axis = F.transformVector(
-            frame,
+          poses.get(id)),
+          normal = F.transformVector(frame, 0, 1, 0),
+          axis = F.transformVector(frame,
             0,
             0,
-            1
-          );
+            1);
         count++;
         if (Math.abs(frame.x - centre.x - 68) > 1e-8 || Math.abs(normal.x + 1) + Math.abs(normal.y) + Math.abs(normal.z)
           > 1e-8 || Math.abs(axis.y + 1) + Math.abs(axis.x) + Math.abs(axis.z)
@@ -56,20 +61,23 @@ class HobberDesignChecks {
       var mount = F.compose(canonical, poses.get("swivel/housing"));
       count++;
       if (Math.abs(face.x - centre.x - hobber.HobberSkeleton.reference().swivelNativeX) > 1e-8
-        || Math.abs(mount.x - face.x) > 1e-8 || face.x >= centre.x + HobberZSaddle.SWIVEL_PLATE_FRONT - 2) throw "swivel output face must be in front of the Z saddle plate by its running gap";
+        || Math.abs(mount.x - face.x) > 1e-8 || face.x >= centre.x + HobberZSaddle.SWIVEL_PLATE_FRONT - 2)
+        throw "swivel output face must be in front of the Z saddle plate by its running gap";
       var screw = F.compose(canonical, poses.get("Xscrew"));
       count++;
       if (Math.abs(screw.y) > 1e-8
         || Math.abs(screw.z - 180) > 1e-8) throw "X screw must lie centrally in recessed bed channel";
       var zScrew = F.compose(canonical,
-        poses.get("Zscrew")), zl = F.compose(canonical, poses.get("railZLeft")), zr = F.compose(
-          canonical,
-          poses.get("railZRight")
-        );
+        poses.get("Zscrew")),
+        zl = F.compose(canonical, poses.get("railZLeft")),
+        zr = F.compose(canonical,
+          poses.get("railZRight"));
       var zd = F.transformVector(zScrew, 0, 0, 1);
       count++;
-      if (Math.abs(zScrew.y - (zl.y + zr.y) / 2 - hobber.HobberSkeleton.reference().zAxisY()) > 1e-8 || Math.abs(zScrew.x - zl.x - 15) > 1e-8
-        || Math.abs(zd.z + 1) > 1e-8) throw "Z screw must lie behind the guide plane, offset clear of the A actuator housing, and point down";
+      if (Math.abs(zScrew.y - (zl.y + zr.y) / 2 - hobber.HobberSkeleton.reference().zAxisY()) > 1e-8
+        || Math.abs(zScrew.x - zl.x - 15) > 1e-8
+        || Math.abs(zd.z + 1) > 1e-8)
+        throw "Z screw must lie behind the guide plane, offset clear of the A actuator housing, and point down";
       var zFixed = F.compose(canonical, poses.get("Zfixed")), zFloating = F.compose(canonical, poses.get("Zfloating"));
       count++;
       if (zFixed.z <= zFloating.z) throw "Z fixed bearing must be at the top";
@@ -79,14 +87,14 @@ class HobberDesignChecks {
       for (m in members) if (Std.isOfType(m.component, HobberMadePart)) {
         count++;
         if (["A-yoke", "Y-saddle", "X-bridge",
-          "Z-saddle"].indexOf((cast m.component : HobberMadePart).designId) >= 0) throw "retired overhead saddle installed";
+          "Z-saddle"].indexOf((cast m.component:HobberMadePart).designId) >= 0)
+          throw "retired overhead saddle installed";
       }
       for (mount in machine.mountContacts) {
         var first = members.filter(m -> m.id == mount.parent)[0], second = members.filter(m -> m.id == mount.child)[0];
-        var a = cache.posed(first.component, poses.get(first.id)), b = cache.posed(
-          second.component,
-          poses.get(second.id)
-        );
+        var a = cache.posed(first.component, poses.get(first.id)),
+          b = cache.posed(second.component,
+            poses.get(second.id));
         var gap = 0.0;
         try gap = a.distance(b) catch (e:Dynamic) {
           a.close();
@@ -103,7 +111,8 @@ class HobberDesignChecks {
         if (cache.local(m.component).solidCount() != 1) throw 'disconnected designed weldment ${m.id}';
       }
       for (m in members) if (Std.isOfType(m.component, machinekit.motion.LinearRailBlock)) {
-        var axis = StringTools.startsWith(m.id,"Ymodule/") ? "Y" : m.id.substr(5, 1), railId = HobberDrives.railMember(axis,m.id.indexOf("Left") >= 0 ? "Left" : "Right");
+        var axis = StringTools.startsWith(m.id, "Ymodule/") ? "Y" : m.id.substr(5, 1),
+          railId = HobberDrives.railMember(axis, m.id.indexOf("Left") >= 0 ? "Left" : "Right");
         var rail:machinekit.motion.LinearRail = cast members.filter(p -> p.id == railId)[0].component;
         var block:machinekit.motion.LinearRailBlock = cast m.component;
         count++;
@@ -113,7 +122,8 @@ class HobberDesignChecks {
         if (rail.drawing
           != machinekit.motion.LinearRail.MEASURED) throw "rails must use the measured supplier running section";
         var relative = F.compose(F.inverse(poses.get(railId)),
-          poses.get(m.id)), travel = machine.travel.filter(t -> t.id == axis)[0];
+          poses.get(m.id)),
+          travel = machine.travel.filter(t -> t.id == axis)[0];
         count++;
         if (Math.abs(relative.x) + Math.abs(relative.y) > 1e-7) throw 'block off guide datum ${m.id}';
         var lo = relative.z + travel.lower - travel.initial - block.spec.blockLength / 2 - rail.spec.railEndMargin;
@@ -132,19 +142,17 @@ class HobberDesignChecks {
         var delta = F.transformVector(hobber.HobberSkeleton.reference().workFrame(), x - xTravel.initial, 0, 0);
         var nutPose = F.compose(F.translation(delta.x, delta.y, delta.z), poses.get("Xnut"));
         var relative = F.compose(F.inverse(poses.get("Xscrew")), nutPose);
-        var n0 = F.compose(relative, F.translation(0, 0, 0)), n1 = F.compose(
-          relative,
-          F.translation(0, 0, nutPart.bodyLength + nutPart.flangeThickness)
-        );
+        var n0 = F.compose(relative, F.translation(0, 0, 0)),
+          n1 = F.compose(relative,
+            F.translation(0, 0, nutPart.bodyLength + nutPart.flangeThickness));
         count++;
         if (Math.min(n0.z, n1.z) < screwPart.fixedEnd + 10 - 1e-7 || Math.max(n0.z,
           n1.z) > screwPart.totalLength - screwPart.floatingEnd
           - 10 + 1e-7) throw 'X nut lacks 10 mm race allowance at reserve travel $x';
         for (id in ["Xnut", "Xbridge"]) {
-          var moving = members.filter(m -> m.id == id)[0], pose = F.compose(
-            F.translation(delta.x, delta.y, delta.z),
-            poses.get(id)
-          );
+          var moving = members.filter(m -> m.id == id)[0],
+            pose = F.compose(F.translation(delta.x, delta.y, delta.z),
+              poses.get(id));
           for (supportId in ["Xfixed", "Xfloating"]) {
             var fixed = members.filter(m -> m.id == supportId)[0];
             var a = cache.posed(moving.component, pose), b = cache.posed(fixed.component, poses.get(supportId));
@@ -173,11 +181,9 @@ class HobberDesignChecks {
         try {
           if (item.kind == "bed") {
             var drive = foundation.insertLocations().filter(p -> p.id == "driveSeat")[0];
-            var raw = cadkit.modeling.Part.box(
-              drive.part.boxDimensions(drive.id).width,
+            var raw = cadkit.modeling.Part.box(drive.part.boxDimensions(drive.id).width,
               drive.part.boxDimensions(drive.id).depth,
-              50
-            );
+              50);
             var slab = PosedParts.moved(raw, F.compose(drive.pose, F.translation(0, 0, -50)));
             raw.close();
             var missing = slab.subtract(composite), volume = missing.volume();
@@ -192,11 +198,9 @@ class HobberDesignChecks {
           }
           if (item.kind == "column") {
             var drive = foundation.insertLocations().filter(p -> p.id == "driveSeat")[0];
-            var raw = cadkit.modeling.Part.box(
-              drive.part.boxDimensions(drive.id).width,
+            var raw = cadkit.modeling.Part.box(drive.part.boxDimensions(drive.id).width,
               drive.part.boxDimensions(drive.id).depth,
-              125
-            );
+              125);
             var slab = PosedParts.moved(raw, F.compose(drive.pose, F.translation(0, 0, -125)));
             raw.close();
             var missing = slab.subtract(composite), volume = missing.volume();
@@ -207,11 +211,9 @@ class HobberDesignChecks {
           }
           for (row in foundation.insertLocations()) if (row.id == "railLeft" || row.id == "railRight") {
             var backing = item.kind == "bed" ? row.pose.z : 10.0;
-            var raw = cadkit.modeling.Part.box(
-              row.part.boxDimensions(row.id).width,
+            var raw = cadkit.modeling.Part.box(row.part.boxDimensions(row.id).width,
               row.part.boxDimensions(row.id).depth,
-              backing
-            );
+              backing);
             var slab = PosedParts.moved(raw, F.compose(localPoses.get(row.id), F.translation(0, 0, -backing)));
             raw.close();
             var unsupported = slab.subtract(composite), missing = unsupported.volume();
@@ -233,10 +235,9 @@ class HobberDesignChecks {
       for (lift in [0.0, 25, 50, 100, 200, 400]) {
         var trayPose = F.compose(F.translation(0, 0, lift), poses.get("chipTray"));
         for (m in members) if (StringTools.startsWith(m.id,
-          "bed/") || StringTools.startsWith(m.id, "railX") || StringTools.startsWith(
-            m.id,
-            "table/"
-          ) || m.id == "XdriveFixedBar" || m.id == "XdriveFloatingBar" || m.id == "Xfixed" || m.id == "Xfloating" || m.id == "Xscrew") {
+          "bed/") || StringTools.startsWith(m.id, "railX") || StringTools.startsWith(m.id,
+          "table/") || m.id == "XdriveFixedBar" || m.id == "XdriveFloatingBar" || m.id == "Xfixed"
+          || m.id == "Xfloating" || m.id == "Xscrew") {
           var overlap = cache.overlap(tray, trayPose, m.component, poses.get(m.id));
           count++;
           if (overlap
@@ -244,7 +245,8 @@ class HobberDesignChecks {
         }
       }
       var rebuilt = MachineAssembly.decode(machine.encode(),
-        HobberComponents.registry()), restored = rebuilt.solvedPoses();
+        HobberComponents.registry()),
+        restored = rebuilt.solvedPoses();
       count++;
       if (rebuilt.components().length != members.length) throw "redesigned machine lost members in persistence";
       for (m in members) {
@@ -255,12 +257,11 @@ class HobberDesignChecks {
           > 1e-7) throw 'restored mount moved ${m.id}';
         for (axis in 0...3) {
           var u = F.transformVector(original,
-            axis == 0 ? 1 : 0, axis == 1 ? 1 : 0, axis == 2 ? 1 : 0), v = F.transformVector(
-              copy,
+            axis == 0 ? 1 : 0, axis == 1 ? 1 : 0, axis == 2 ? 1 : 0),
+            v = F.transformVector(copy,
               axis == 0 ? 1 : 0,
               axis == 1 ? 1 : 0,
-              axis == 2 ? 1 : 0
-            );
+              axis == 2 ? 1 : 0);
           count++;
           if (Math.abs(u.x - v.x) + Math.abs(u.y - v.y) + Math.abs(u.z - v.z)
             > 1e-7) throw 'restored mount rotated ${m.id}';

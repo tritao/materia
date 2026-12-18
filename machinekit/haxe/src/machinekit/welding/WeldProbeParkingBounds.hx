@@ -31,7 +31,8 @@ class WeldProbeParkingBounds implements WeldProbeUncertainty {
   public function new(rootInWork:AssemblyFrame, translation:Vector, yaw:Float) {
     if (rootInWork == null || translation == null
       || translation.x < 0 || translation.y < 0 || translation.z < 0 || !Math.isFinite(yaw) || yaw < 0 || yaw >= Math.PI
-      / 2) throw "Probe parking uncertainty needs a nominal chassis frame, nonnegative translation and yaw below 90 degrees";
+      / 2)
+      throw "Probe parking uncertainty needs a nominal chassis frame, nonnegative translation and yaw below 90 degrees";
     var values = [rootInWork.x, rootInWork.y, rootInWork.z, rootInWork.qx, rootInWork.qy, rootInWork.qz, rootInWork.qw];
     for (value in values) if (!Math.isFinite(value)) throw "Probe parking frame must be finite";
     var norm = rootInWork.qx
@@ -63,10 +64,8 @@ class WeldProbeParkingBounds implements WeldProbeUncertainty {
   }
 
   function projected(point:Vector, axis:Vector):Float return Math.abs(axis.x)
-    * translation.x + Math.abs(axis.y) * translation.y + Math.abs(axis.z) * translation.z + yawProjection(
-      point,
-      axis
-    );
+    * translation.x + Math.abs(axis.y) * translation.y + Math.abs(axis.z) * translation.z + yawProjection(point,
+    axis);
 
   public function region(face:WeldProbeFace, point:Vector):WeldProbeRegionBounds {
     if (face == null || point == null) throw "Probe uncertainty needs a nominal face and point";
@@ -75,13 +74,11 @@ class WeldProbeParkingBounds implements WeldProbeUncertainty {
     var normal = rootDirection(face.normal), u = rootDirection(face.u), v = rootDirection(face.v);
     // The tilted search ray meets the nominal plane with at least cos(yaw) normal projection.
     var depth = projected(p, normal) / Math.cos(yaw);
-    return new WeldProbeRegionBounds(
-      projected(p, u) + depth * yawProjection(normal, u),
+    return new WeldProbeRegionBounds(projected(p, u) + depth * yawProjection(normal, u),
       projected(p, v) + depth * yawProjection(normal, v),
       depth,
       yawProjection(normal, u),
-      yawProjection(normal, v)
-    );
+      yawProjection(normal, v));
   }
 
   public function fits(face:WeldProbeFace, point:Vector, inset:Float = 1):Bool {

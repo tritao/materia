@@ -6,13 +6,11 @@ import robotkit.manipulation.ClearanceViolation;
 
 /** Sweep the generated joint curve, retaining CollisionClearance's sampled sweep contract. */
 class TrajectoryClearance {
-  public static function violation(
-    world:ClearanceWorld,
-    trajectory:Trajectory,
-    contact:Bool = false,
-    stepSeconds:Float = 0.01,
-    ?contactAt:Array<Float> -> Bool
-  ):Null<ClearanceViolation> {
+  public static function violation(world:ClearanceWorld,
+      trajectory:Trajectory,
+      contact:Bool = false,
+      stepSeconds:Float = 0.01,
+      ?contactAt:Array<Float>->Bool):Null<ClearanceViolation> {
     if (world == null || trajectory == null || !Math.isFinite(stepSeconds)
       || stepSeconds <= 0.0) throw "Trajectory clearance requires a world, motion and positive sample step";
     var duration = trajectory.durationSeconds();

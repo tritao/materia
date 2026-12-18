@@ -28,23 +28,19 @@ private class FrameMeta {
  */
 class ObjectDetectorPipeline implements PerceptionPipeline {
   public static function install():Void {
-    PerceptionPipelineRegistry.register(
-      "object_detector",
-      function(config, producerId) return new ObjectDetectorPipeline(
-        producerId,
-        config.id,
-        config.input,
-        config.id,
-        config.modelPath,
-        config.modelSha256,
-        config.scoreThreshold,
-        config.iouThreshold,
-        config.maxRateHz,
-        config.threads,
-        config.dynamicWidth,
-        config.dynamicHeight
-      )
-    );
+    PerceptionPipelineRegistry.register("object_detector",
+      function(config, producerId) return new ObjectDetectorPipeline(producerId,
+      config.id,
+      config.input,
+      config.id,
+      config.modelPath,
+      config.modelSha256,
+      config.scoreThreshold,
+      config.iouThreshold,
+      config.maxRateHz,
+      config.threads,
+      config.dynamicWidth,
+      config.dynamicHeight));
   }
 
   final pipelineId:String;
@@ -68,22 +64,20 @@ class ObjectDetectorPipeline implements PerceptionPipeline {
   var nextNativeSequence:Int64 = Int64.ofInt(1);
   var closed:Bool = false;
 
-  public function new(
-    producerId:String,
-    pipelineId:String,
-    sensorId:String,
-    modelId:String,
-    modelPath:String,
-    expectedDigest:String,
-    ?scoreThreshold:Float = 0.4,
-    ?iouThreshold:Float = 0.5,
-    ?maxRateHz:Float = 0.0,
-    ?threads:Int = 1,
-    ?dynamicWidth:Int = 0,
-    ?dynamicHeight:Int = 0,
-    ?calibration:CameraModel,
-    ?rectifyInput:Bool = false
-  ) {
+  public function new(producerId:String,
+      pipelineId:String,
+      sensorId:String,
+      modelId:String,
+      modelPath:String,
+      expectedDigest:String,
+      ?scoreThreshold:Float = 0.4,
+      ?iouThreshold:Float = 0.5,
+      ?maxRateHz:Float = 0.0,
+      ?threads:Int = 1,
+      ?dynamicWidth:Int = 0,
+      ?dynamicHeight:Int = 0,
+      ?calibration:CameraModel,
+      ?rectifyInput:Bool = false) {
     if (producerId == null || producerId.length == 0 || pipelineId == null
       || pipelineId.length == 0 || sensorId == null || sensorId.length == 0 || modelId == null || modelId.length == 0
       || modelPath == null || modelPath.length == 0 || !Math.isFinite(scoreThreshold) || scoreThreshold < 0
@@ -121,13 +115,9 @@ class ObjectDetectorPipeline implements PerceptionPipeline {
     if (frame == null || frame.sensorId != inputSensorId) throw "Object detector received the wrong sensor";
     var image = frame.image;
     if (image == null || image.encoding != "rgb8") throw "Object detector accepts rgb8 camera frames only";
-    if (maxRateHz > 0 && frame.receivedClockId == lastSubmittedClockId && Int64.compare(
-      lastSubmittedTimeNs,
-      Int64.ofInt(0)
-    ) > 0 && Int64.compare(
-      frame.receivedTimestampNs,
-      lastSubmittedTimeNs
-    ) >= 0) {
+    if (maxRateHz > 0 && frame.receivedClockId == lastSubmittedClockId && Int64.compare(lastSubmittedTimeNs,
+      Int64.ofInt(0)) > 0 && Int64.compare(frame.receivedTimestampNs,
+      lastSubmittedTimeNs) >= 0) {
       var elapsed = Int64.toFloat(Int64.sub(frame.receivedTimestampNs, lastSubmittedTimeNs));
       if (elapsed < 1000000000.0 / maxRateHz) {
         filtered++;
@@ -141,10 +131,8 @@ class ObjectDetectorPipeline implements PerceptionPipeline {
     var pixels = image.bytes();
     if (rectification != null) {
       var rectified = Bytes.alloc(pixels.length);
-      rectification.remap(
-        new ImageView(image.width, image.height, image.width * 3, 1, pixels),
-        new ImageView(image.width, image.height, image.width * 3, 1, rectified)
-      );
+      rectification.remap(new ImageView(image.width, image.height, image.width * 3, 1, pixels),
+        new ImageView(image.width, image.height, image.width * 3, 1, rectified));
       pixels = rectified;
     }
     session.submitRgb8(nativeSequence, image.width, image.height, pixels, targetWidth, targetHeight);
@@ -179,8 +167,7 @@ class ObjectDetectorPipeline implements PerceptionPipeline {
     var dropped = Int64.toInt(ready.dropped) + filtered + carriedDrops;
     filtered = 0;
     carriedDrops = 0;
-    return [new ImageDetectionObservation(
-      producerId,
+    return [new ImageDetectionObservation(producerId,
       pipelineId,
       inputSensorId,
       modelId,
@@ -194,8 +181,7 @@ class ObjectDetectorPipeline implements PerceptionPipeline {
       ready.completedTimestampNs,
       "robotkit.monotonic",
       detections,
-      dropped
-    )];
+      dropped)];
   }
 
   public function dispose():Void {
@@ -231,21 +217,19 @@ class ObjectDetectorPipeline implements PerceptionPipeline {
       right = Math.max(0, Math.min(camera.width, right));
       top = Math.max(0, Math.min(camera.height, top));
       bottom = Math.max(0, Math.min(camera.height, bottom));
-      if (right > left && bottom > top) result.push(new ImageDetection(
-        box.label,
+      if (right > left && bottom > top) result.push(new ImageDetection(box.label,
         box.score,
         left,
         top,
         right - left,
-        bottom - top
-      ));
+        bottom - top));
     }
     return result;
   }
 
   /** Decode and map fixture-style boxes; suppression is per class label. */
   public static function decode(output:Bytes,
-    transform:InferenceResult, scoreThreshold:Float, iouThreshold:Float):Array<ImageDetection> {
+      transform:InferenceResult, scoreThreshold:Float, iouThreshold:Float):Array<ImageDetection> {
     if (output.length % 24 != 0 || transform.imageScale <= 0) throw "Detector output or letterbox transform is invalid";
     var candidates:Array<ImageDetection> = [];
     for (i in 0...Std.int(output.length / 24)) {
@@ -263,14 +247,12 @@ class ObjectDetectorPipeline implements PerceptionPipeline {
       var top = Math.max(0, Math.min(transform.sourceHeight, (cy - h / 2 - transform.padY) / transform.imageScale));
       var right = Math.max(0, Math.min(transform.sourceWidth, (cx + w / 2 - transform.padX) / transform.imageScale));
       var bottom = Math.max(0, Math.min(transform.sourceHeight, (cy + h / 2 - transform.padY) / transform.imageScale));
-      if (right > left && bottom > top) candidates.push(new ImageDetection(
-        'class-$classId',
+      if (right > left && bottom > top) candidates.push(new ImageDetection('class-$classId',
         score,
         left,
         top,
         right - left,
-        bottom - top
-      ));
+        bottom - top));
     }
     candidates.sort(function(a, b) return a.score > b.score ? -1 : a.score < b.score ? 1 : 0);
     var accepted:Array<ImageDetection> = [];

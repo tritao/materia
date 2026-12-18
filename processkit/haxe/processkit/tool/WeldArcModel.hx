@@ -132,10 +132,8 @@ class WeldArcModel {
   }
 
   /** The arc voltage for an arc of length `arcLength` metres at setpoint `voltageSet`. */
-  public static function arcVoltage(voltageSet:Float, arcLength:Float):Float return Math.max(
-    MIN_ARC_VOLTAGE,
-    voltageSet + ARC_VOLTAGE_GRADIENT * (arcLength - NOMINAL_ARC_LENGTH)
-  );
+  public static function arcVoltage(voltageSet:Float, arcLength:Float):Float return Math.max(MIN_ARC_VOLTAGE,
+    voltageSet + ARC_VOLTAGE_GRADIENT * (arcLength - NOMINAL_ARC_LENGTH));
 
   /** Forgets the arc and any fault, as a power cycle does. */
   public function reset():Void {

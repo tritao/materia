@@ -33,13 +33,11 @@ class RevoluteReachBoundTests {
     }
     var flange = model.addFrame(new Frame("flange", links[5]));
     flange.position = [0.08, -0.02, 0.05];
-    var group = new KinematicGroup(
-      model,
+    var group = new KinematicGroup(model,
       links[0].id,
       flange.id,
       null,
-      new Transform3(new Vec3(0.04, 0.03, 0.02), Quat.fromRollPitchYaw(0.2, -0.1, 0.4))
-    );
+      new Transform3(new Vec3(0.04, 0.03, 0.02), Quat.fromRollPitchYaw(0.2, -0.1, 0.4)));
     var bound = RevoluteReachBound.of(group);
     check(bound != null, "revolute chain has a bound");
     for (i in 0...41) for (j in 0...41) {
@@ -54,18 +52,12 @@ class RevoluteReachBoundTests {
     check(bound.excludes(far, 0.001, 0.001, false), "distant free pose excluded");
     var solver = new ManipulatorKinematics(group);
     var tolerance = new IkTolerance(0.00005, 0.001);
-    check(
-      solver.solvePose(new Pose3(10, 0, 0, 0, 0, 0, 1), [0, 0], tolerance) == null,
-      "adapter rejects unreachable pose"
-    );
-    check(
-      solver.lastFailure == "Tool pose is outside the revolute chain reach bound",
-      "adapter reports geometric rejection"
-    );
-    check(
-      solver.sampleCandidates(new Pose3(10, 0, 0, 0, 0, 0, 1), 12, tolerance).length == 0,
-      "global discovery rejects impossible seeds"
-    );
+    check(solver.solvePose(new Pose3(10, 0, 0, 0, 0, 0, 1), [0, 0], tolerance) == null,
+      "adapter rejects unreachable pose");
+    check(solver.lastFailure == "Tool pose is outside the revolute chain reach bound",
+      "adapter reports geometric rejection");
+    check(solver.sampleCandidates(new Pose3(10, 0, 0, 0, 0, 0, 1), 12, tolerance).length == 0,
+      "global discovery rejects impossible seeds");
 
     var simple = new RobotModel("orientation-bound");
     var base = simple.addLink(new Link("base"));
@@ -96,14 +88,10 @@ class RevoluteReachBoundTests {
     var carriage = sliding.addLink(new Link("carriage"));
     sliding.addJoint(new Joint("slide", JointType.Prismatic, rail, carriage));
     var slidingTool = sliding.addFrame(new Frame("sliding-tool", carriage));
-    check(
-      RevoluteReachBound.of(new KinematicGroup(sliding, rail.id, slidingTool.id)) == null,
-      "prismatic chain keeps unrestricted solver behavior"
-    );
-    check(
-      RevoluteReachBound.of(new KinematicGroup(simple, base.id, tool.id, tool.id)) == null,
-      "moving work frame keeps unrestricted solver behavior"
-    );
+    check(RevoluteReachBound.of(new KinematicGroup(sliding, rail.id, slidingTool.id)) == null,
+      "prismatic chain keeps unrestricted solver behavior");
+    check(RevoluteReachBound.of(new KinematicGroup(simple, base.id, tool.id, tool.id)) == null,
+      "moving work frame keeps unrestricted solver behavior");
     projectedPrefixes();
     Sys.println('Revolute reach bound tests passed ($assertions assertions)');
   }
@@ -141,10 +129,8 @@ class RevoluteReachBoundTests {
         check(!bound.excludes(actual, 0, 0, true), 'Projected prefix retains full FK pose ($variant)');
         check(!bound.excludes(actual, 0, 0, false, true), 'Projected prefix retains axis FK pose ($variant)');
       }
-      if (variant == 0) check(
-        bound.excludes(new Transform3(new Vec3(1.1, 0.08, 0.1), Quat.identity()), 0, 0, true),
-        "Axial offsets cancel: reject a pose inside the old triangle-only sphere"
-      );
+      if (variant == 0) check(bound.excludes(new Transform3(new Vec3(1.1, 0.08, 0.1), Quat.identity()), 0, 0, true),
+        "Axial offsets cancel: reject a pose inside the old triangle-only sphere");
     }
   }
 }

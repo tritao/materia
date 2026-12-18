@@ -36,12 +36,10 @@ class PendantJogDriver {
    * With no event for `authorityTimeoutSeconds` the pendant no longer holds authority, as on the
    * controller, where the lease has lapsed.
    */
-  public function new(
-    profile:OperatorProfile,
-    reasonTexts:Array<String>,
-    sink:JogSink,
-    authorityTimeoutSeconds:Float = 0.25
-  ) {
+  public function new(profile:OperatorProfile,
+      reasonTexts:Array<String>,
+      sink:JogSink,
+      authorityTimeoutSeconds:Float = 0.25) {
     if (profile == null
       || reasonTexts == null || sink == null) throw "A pendant jog driver needs a profile, texts and a sink";
     if (!Math.isFinite(authorityTimeoutSeconds) || authorityTimeoutSeconds <= 0) throw "Timeout must be positive";

@@ -37,17 +37,15 @@ class MachineBinding {
   /** The extruder and heaters, when the machine prints. */
   public var printer(default, null):Null<PrinterBinding> = null;
 
-  public function new(
-    frameId:String,
-    xAxisId:String,
-    yAxisId:String,
-    zAxisId:String,
-    rapidSpeed:Float,
-    channels:ToolpathChannels,
-    positionTolerance:Float = 0.0005,
-    orientationTolerance:Float = 0.02,
-    maxBlendTurnAngleRadians:Float = Math.PI * 5.0 / 6.0
-  ) {
+  public function new(frameId:String,
+      xAxisId:String,
+      yAxisId:String,
+      zAxisId:String,
+      rapidSpeed:Float,
+      channels:ToolpathChannels,
+      positionTolerance:Float = 0.0005,
+      orientationTolerance:Float = 0.02,
+      maxBlendTurnAngleRadians:Float = Math.PI * 5.0 / 6.0) {
     if (frameId == null || frameId.length == 0 || xAxisId == null || yAxisId == null
       || zAxisId == null || xAxisId.length == 0 || yAxisId.length == 0 || zAxisId.length == 0 || xAxisId == yAxisId
       || xAxisId == zAxisId || yAxisId == zAxisId) throw "machine binding needs a frame and three distinct axes";

@@ -103,17 +103,16 @@ class MillCapacityLayout {
     var yStart = Math.floor(Math.min(spindleY - yTravel / 2 - yReach,
       spindleY - yTravel / 2 - saddleDepth / 2 - 60) / 10) * 10;
     var yEnd = up(spindleY + yTravel / 2 + yReach);
-    frame = new MillFrameLayout(
-      {
-        yRailSpacing: 360,
-        yRailStart: yStart,
-        yRailLength: yEnd - yStart,
-        columnFront: 0,
-        columnHeight: up(zEnd - railPlane + 20),
-        zRailSpacing: 300,
-        zRailStart: zStart - railPlane,
-        zRailLength: zEnd - zStart
-      },
+    frame = new MillFrameLayout({
+      yRailSpacing: 360,
+      yRailStart: yStart,
+      yRailLength: yEnd - yStart,
+      columnFront: 0,
+      columnHeight: up(zEnd - railPlane + 20),
+      zRailSpacing: 300,
+      zRailStart: zStart - railPlane,
+      zRailLength: zEnd - zStart
+    },
       {
         baseWidth: Math.max(800, saddleWidth + 100),
         baseHeight: baseHeight,
@@ -125,8 +124,7 @@ class MillCapacityLayout {
         frontExtension: 40,
         footPockets: true,
         yTravel: new MillYTravel(yTravel, 50, saddleDepth, overtravel)
-      }
-    );
+      });
     if (tableDepth / 2 - yTravel / 2 < 50 || xRailSpacing < guide.blockWidth + clearance
       || saddleDepth < 2 * yBlockSpan + guide.blockLength + clearance || carriageHeight < 2
       * zBlockSpan + guide.blockLength + clearance || carriageWidth < frame.zRailSpacing + guide.blockWidth + clearance
@@ -160,8 +158,7 @@ class MillCapacityLayout {
   };
 
   /** Z zero is the top stop: the tool-change position when one is reserved, else the top of the working stroke. */
-  public function zLayout():MillZAxisLayout return new MillZAxisLayout(
-    frame,
+  public function zLayout():MillZAxisLayout return new MillZAxisLayout(frame,
     headBottom + zTravel + toolChangeHeight,
     headHeight,
     spindleY,
@@ -179,34 +176,20 @@ class MillCapacityLayout {
       headBoltLength: 25,
       overtravelLimit: overtravel,
       head: new machinekit.component.ComponentValues().setNumber("width",
-    headWidth).setNumber("noseWidth", 180).setNumber(
-      "reach",
-      headDepth
-    ).setNumber(
-      "plate",
-      20
-    ).setNumber(
-      "wall",
-      16
-    ).setNumber(
-      "rearPlate",
-      20
-    ).setNumber(
-      "boltZ",
-      Math.min(80, headHeight / 2 - 20)
-    )
-  }
-  );
+        headWidth).setNumber("noseWidth", 180).setNumber("reach",
+        headDepth).setNumber("plate",
+        20).setNumber("wall",
+        16).setNumber("rearPlate",
+        20).setNumber("boltZ",
+        Math.min(80, headHeight / 2 - 20))
+    });
 
-  static function rail(length:Float):machinekit.motion.LinearRail return machinekit.motion.LinearRail.metric(
-    "HGH25CA",
+  static function rail(length:Float):machinekit.motion.LinearRail return machinekit.motion.LinearRail.metric("HGH25CA",
     length,
-    machinekit.motion.LinearRail.MEASURED
-  );
-  static function carriage():machinekit.motion.LinearRailBlock return machinekit.motion.LinearRailBlock.metric(
-    "HGH25CA",
-    machinekit.motion.LinearRailBlock.SUPPLIER
-  );
+    machinekit.motion.LinearRail.MEASURED);
+  static function carriage():machinekit.motion.LinearRailBlock return machinekit.motion.LinearRailBlock
+    .metric("HGH25CA",
+    machinekit.motion.LinearRailBlock.SUPPLIER);
 
   static function up(v:Float):Float return Math.ceil(v / 10) * 10;
 }

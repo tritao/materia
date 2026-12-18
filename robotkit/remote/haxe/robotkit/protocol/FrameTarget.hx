@@ -7,13 +7,11 @@ package robotkit.protocol;
   @:id(4) public var rotation:Array<Float>;
   @:id(5) public var expiryNs:haxe.Int64;
 
-  public function new(
-    ?robotId:haxe.Int64 = null,
-    ?frame:String = "",
-    ?position:Array<Float> = null,
-    ?rotation:Array<Float> = null,
-    ?expiryNs:haxe.Int64 = null
-  ) {
+  public function new(?robotId:haxe.Int64 = null,
+      ?frame:String = "",
+      ?position:Array<Float> = null,
+      ?rotation:Array<Float> = null,
+      ?expiryNs:haxe.Int64 = null) {
     this.robotId = robotId == null ? haxe.Int64.ofInt(0) : robotId;
     this.frame = frame;
     this.position = position == null ? [] : position;

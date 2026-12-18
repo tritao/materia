@@ -39,8 +39,7 @@ typedef AssemblySimulationModel = {
   /** Part pairs that form designed interfaces across a moving assembly joint. */
   var jointInterfaces:Array<AssemblyJointInterface>;
   /** Each simulated part's link and its frame within that link. */
-  var partLinks:Map<String,
-  AssemblyPartLink>;
+  var partLinks:Map<String, AssemblyPartLink>;
   var closureIds:Array<String>;
   var closures:Array<AssemblySimulationClosure>;
 }
@@ -113,18 +112,16 @@ class AssemblySimulationBridge {
    * authored pieces when it has them, else the part's measured hull, else none. Everything that
    * collides an assembly's parts (simulation, clearance, the editor) takes them from here.
    */
-  public static function collisionPieces(
-    occurrence:String,
-    component:AssemblyDefinition.AssemblyComponentDefinition,
-    part:Null<AssemblyPhysicalPart>
-  ):Array<Array<Float>> {
+  public static function collisionPieces(occurrence:String,
+      component:AssemblyDefinition.AssemblyComponentDefinition,
+      part:Null<AssemblyPhysicalPart>):Array<Array<Float>> {
     var pieces = component.collisionHulls != null ? component.collisionHulls : part != null
       && part.collisionHull != null ? [part.collisionHull] : [];
     for (hull in pieces) {
       if (hull.length < 12 || hull.length > 64 * 3
         || hull.length % 3 != 0) throw 'Assembly occurrence "$occurrence" has an invalid collision hull';
-      for (value in hull) if (!Math
-        .isFinite(value)) throw 'Assembly occurrence "$occurrence" has a non-finite collision hull';
+      for (value in hull) if (!Math.isFinite(value))
+        throw 'Assembly occurrence "$occurrence" has a non-finite collision hull';
     }
     return pieces;
   }
@@ -136,7 +133,7 @@ class AssemblySimulationBridge {
    * collision pieces and internal joints in one floating runtime.
    */
   public static function subtree(definition:AssemblyDefinition,
-    rootOccurrence:String, ?savedState:AssemblyStateRecord):AssemblySimulationSubtree {
+      rootOccurrence:String, ?savedState:AssemblyStateRecord):AssemblySimulationSubtree {
     if (definition == null || rootOccurrence == null
       || rootOccurrence.length == 0) throw "Assembly subtree needs a definition and named root occurrence";
     var flat = AssemblyDefinitionFlattener.flatten(definition);
@@ -194,11 +191,11 @@ class AssemblySimulationBridge {
         definition: occurrence.definition,
         initialPose: local,
         grounded: occurrence.id == rootOccurrence ? false : occurrence.grounded,
-        includePath : occurrence.includePath
+        includePath: occurrence.includePath
       });
     }
-    sub.definitions = [for (component in flat.definitions) if ([for (occurrence in sub
-      .occurrences) if (occurrence.definition == component.id) occurrence].length > 0) component];
+    sub.definitions = [for (component in flat.definitions) if ([for (occurrence in sub.occurrences)
+      if (occurrence.definition == component.id) occurrence].length > 0) component];
     if (flat.couplings != null) {
       sub.couplings = [];
       for (coupling in flat.couplings) {
@@ -222,8 +219,8 @@ class AssemblySimulationBridge {
     if (flat.switches != null) {
       sub.switches = [];
       for (contact in flat.switches) if (jointSet.exists(contact.joint)) {
-        if (!occurrenceSet.exists(contact.part) || !occurrenceSet
-          .exists(contact.trigger)) throw 'Assembly switch "${contact.id}" crosses detached subtree "$rootOccurrence"';
+        if (!occurrenceSet.exists(contact.part) || !occurrenceSet.exists(contact.trigger))
+          throw 'Assembly switch "${contact.id}" crosses detached subtree "$rootOccurrence"';
         sub.switches.push(contact);
       }
     }
@@ -244,8 +241,8 @@ class AssemblySimulationBridge {
     if (flatState != null) subState = {
       schemaVersion: sub.schemaVersion,
       definition: sub.id,
-      jointCoordinates: [for (coordinate in flatState
-      .jointCoordinates) if (jointSet.exists(coordinate.joint)) coordinate],
+      jointCoordinates: [for (coordinate in flatState.jointCoordinates) if (jointSet.exists(coordinate.joint))
+        coordinate],
       rootPoses: []
     };
     return {
@@ -259,13 +256,11 @@ class AssemblySimulationBridge {
   }
 
   /** Convert a detached CAD subtree to one floating articulated robot runtime. */
-  public static function toFloatingRobotModel(
-    definition:AssemblyDefinition,
-    artifact:AssemblyPhysicalData,
-    rootOccurrence:String,
-    ?savedState:AssemblyStateRecord,
-    ?massOf:String -> Null<Float>
-  ):AssemblySimulationFloatingModel {
+  public static function toFloatingRobotModel(definition:AssemblyDefinition,
+      artifact:AssemblyPhysicalData,
+      rootOccurrence:String,
+      ?savedState:AssemblyStateRecord,
+      ?massOf:String->Null<Float>):AssemblySimulationFloatingModel {
     var isolated = subtree(definition, rootOccurrence, savedState);
     var converted = toRobotModel(isolated.definition, artifact, isolated.state, null, massOf);
     converted.model.floatingBase = true;
@@ -284,10 +279,9 @@ class AssemblySimulationBridge {
   static function selectRobot(definition:AssemblyDefinition, root:String):AssemblyDefinition {
     var prefix = root + "/";
     var inside = new Map<String, Bool>();
-    for (occurrence in definition.occurrences) if (StringTools.startsWith(occurrence.id, prefix)) inside.set(
-      occurrence.id,
-      true
-    );
+    for (occurrence in definition.occurrences) if (StringTools.startsWith(occurrence.id, prefix))
+      inside.set(occurrence.id,
+      true);
     if ([for (id in inside.keys()) id].length == 0) throw 'Mobile robot "$root" has no occurrences';
     for (edge in definition.joints) if (inside.exists(edge.parent)
       != inside.exists(edge.child)) throw 'Joint "${edge.id}" crosses the mobile robot boundary';
@@ -338,16 +332,14 @@ class AssemblySimulationBridge {
    * rolls over the floor, framed at the robot's `origin` on the floor (the assembly origin without
    * one), and the named wheel joints drive it.
    */
-  public static function toRobotModel(
-    definition:AssemblyDefinition,
-    artifact:AssemblyPhysicalData,
-    ?savedState:AssemblyStateRecord,
-    ?freeOccurrences:Array<String>,
-    ?massOf:String -> Null<Float>,
-    ?mobileBase:SceneArtifactMobileBase,
-    ?ownedJoints:Array<String>,
-    ?ownedSensors:Array<String>
-  ):AssemblySimulationModel {
+  public static function toRobotModel(definition:AssemblyDefinition,
+      artifact:AssemblyPhysicalData,
+      ?savedState:AssemblyStateRecord,
+      ?freeOccurrences:Array<String>,
+      ?massOf:String->Null<Float>,
+      ?mobileBase:SceneArtifactMobileBase,
+      ?ownedJoints:Array<String>,
+      ?ownedSensors:Array<String>):AssemblySimulationModel {
     var free = new Map<String, Bool>();
     if (freeOccurrences != null) for (id in freeOccurrences) free.set(id, true);
     var selected = new Map<String, Bool>();
@@ -364,19 +356,19 @@ class AssemblySimulationBridge {
     for (part in artifact.parts) parts.set(part.id, part);
     var definitions = new Map<String, materia.assembly.AssemblyDefinition.AssemblyComponentDefinition>();
     for (component in definition.definitions) definitions.set(component.id, component);
-    for (edge in definition.joints) if (free.exists(edge.parent) || free.exists(edge
-      .child)) throw 'Free part is joined by "${edge.id}"; a part the simulation holds or moves on its own cannot be joined';
+    for (edge in definition.joints) if (free.exists(edge.parent) || free.exists(edge.child))
+      throw 'Free part is joined by "${edge.id}"; a part the simulation holds or moves on its own cannot be joined';
     var placement = new AssemblyState(sourceDefinition, savedState);
     // Robot membership is not dynamic-body ownership: stationary external assemblies may be joined.
     if (mobileBase != null && mobileBase.robot != null) definition = selectRobot(definition, mobileBase.robot);
     var rootFrame = mobileBase == null || mobileBase.origin == null ? AssemblyFrames.identity() : {
-      x : mobileBase.origin.x / scale,
-      y : mobileBase.origin.y / scale,
-      z : 0.0,
-      qx : 0.0,
-      qy : 0.0,
-      qz : Math.sin(mobileBase.origin.yaw / 2),
-      qw : Math.cos(mobileBase.origin.yaw / 2)
+      x: mobileBase.origin.x / scale,
+      y: mobileBase.origin.y / scale,
+      z: 0.0,
+      qx: 0.0,
+      qy: 0.0,
+      qz: Math.sin(mobileBase.origin.yaw / 2),
+      qw: Math.cos(mobileBase.origin.yaw / 2)
     };
     var model = new RobotModel(definition.id);
     var profile = new robotkit.profile.RobotProfile();
@@ -430,24 +422,22 @@ class AssemblySimulationBridge {
           || part.inertia == null || part.inertia.length != 9 || part.physicalMassKg != null
           && (!Math.isFinite(part.physicalMassKg) || part.physicalMassKg < 0) || part.physicalInertiaKgM2 != null
           && part.physicalInertiaKgM2.length != 9) throw 'Assembly occurrence "$id" has invalid mass properties';
-        for (coordinate in part.centerOfMass) if (!Math
-          .isFinite(coordinate)) throw 'Assembly occurrence "$id" has a non-finite centre of mass';
-        for (component in part
-          .inertia) if (!Math.isFinite(component)) throw 'Assembly occurrence "$id" has a non-finite inertia';
-        if (part.physicalInertiaKgM2 != null) for (component in part.physicalInertiaKgM2) if (!Math
-          .isFinite(component)) throw 'Assembly occurrence "$id" has a non-finite physical inertia';
+        for (coordinate in part.centerOfMass) if (!Math.isFinite(coordinate))
+          throw 'Assembly occurrence "$id" has a non-finite centre of mass';
+        for (component in part.inertia) if (!Math.isFinite(component))
+          throw 'Assembly occurrence "$id" has a non-finite inertia';
+        if (part.physicalInertiaKgM2 != null) for (component in part.physicalInertiaKgM2) if (!Math.isFinite(component))
+          throw 'Assembly occurrence "$id" has a non-finite physical inertia';
         // The part's frame in its link's frame; fixed joints keep it constant.
         var offset = AssemblyFrames.compose(toLink, placement.worldPose(id));
         offsets.set(id, offset);
         linkIndexOfPart.set(id, index);
         if (environmentAnchor) continue;
         partLinks.set(id, {link: index, offset: scaled(offset, scale)});
-        var center = AssemblyFrames.transformPoint(
-          offset,
+        var center = AssemblyFrames.transformPoint(offset,
           part.centerOfMass[0],
           part.centerOfMass[1],
-          part.centerOfMass[2]
-        );
+          part.centerOfMass[2]);
         var baseMass = part.volume * part.density * scale * scale * scale;
         var chosen = massOf == null ? null : massOf(id);
         var resolvedMass = part.physicalMassKg;
@@ -455,15 +445,11 @@ class AssemblySimulationBridge {
         if (!Math.isFinite(mass) || mass < 0) throw 'Assembly occurrence "$id" has an invalid mass';
         var inertia = resolvedMass == 0.0 ? null : part.physicalInertiaKgM2;
         // Zero-mass visual/collision pieces are accounted for by a module lump.
-        var tensor:Array<Float> = mass == 0.0 ? [for (_ in 0...9) 0.0] : inertia == null ? rotated(
-          part.inertia,
+        var tensor:Array<Float> = mass == 0.0 ? [for (_ in 0...9) 0.0] : inertia == null ? rotated(part.inertia,
           offset,
-          part.density * Math.pow(scale, 5) * mass / baseMass
-        ) : rotated(
-          inertia,
+          part.density * Math.pow(scale, 5) * mass / baseMass) : rotated(inertia,
           offset,
-          mass / (resolvedMass == null ? mass : resolvedMass)
-        );
+          mass / (resolvedMass == null ? mass : resolvedMass));
         masses[index].push({mass: mass,
           center: [center.x * scale, center.y * scale, center.z * scale], inertia: tensor});
         var component = [for (entry in definition.definitions) if (entry.id == occurrence.definition) entry][0];
@@ -519,14 +505,10 @@ class AssemblySimulationBridge {
         // but must not become an invalid physics constraint from a body to itself.
         var parentLink = linkOf(edge.parent).id, childLink = linkOf(edge.child).id;
         if (parentLink == childLink && edge.type == AssemblyJointType.Fixed) {
-          var a = AssemblyFrames.compose(
-            offsetOf(edge.parent),
-            connector(definitions.get(occurrenceDefinition(definition, edge.parent)), edge.parentConnector)
-          );
-          var b = AssemblyFrames.compose(
-            offsetOf(edge.child),
-            connector(definitions.get(occurrenceDefinition(definition, edge.child)), edge.childConnector)
-          );
+          var a = AssemblyFrames.compose(offsetOf(edge.parent),
+            connector(definitions.get(occurrenceDefinition(definition, edge.parent)), edge.parentConnector));
+          var b = AssemblyFrames.compose(offsetOf(edge.child),
+            connector(definitions.get(occurrenceDefinition(definition, edge.child)), edge.childConnector));
           var dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
           var tolerance = edge.closureTolerance == null ? 1e-6 / scale : edge.closureTolerance;
           var rotation = 1 - Math.abs(a.qx * b.qx + a.qy * b.qy + a.qz * b.qz + a.qw * b.qw);
@@ -535,10 +517,8 @@ class AssemblySimulationBridge {
           continue;
         }
         closures.push(edge.id);
-        var frame = AssemblyFrames.compose(
-          offsetOf(edge.parent),
-          connector(definitions.get(occurrenceDefinition(definition, edge.parent)), edge.parentConnector)
-        );
+        var frame = AssemblyFrames.compose(offsetOf(edge.parent),
+          connector(definitions.get(occurrenceDefinition(definition, edge.parent)), edge.parentConnector));
         var endpoint = AssemblyFrames.transformPoint(frame, edge.axis.x, edge.axis.y, edge.axis.z);
         closureGeometry.push({
           id: edge.id,
@@ -571,38 +551,27 @@ class AssemblySimulationBridge {
         joint.limitTimeConstant = stop.timeConstantSec;
         joint.limitDampingRatio = stop.dampingRatio;
       }
-      var parentFrame = AssemblyFrames.compose(
-        offsetOf(edge.parent),
-        connector(definitions.get(occurrenceDefinition(definition, edge.parent)), edge.parentConnector)
-      );
+      var parentFrame = AssemblyFrames.compose(offsetOf(edge.parent),
+        connector(definitions.get(occurrenceDefinition(definition, edge.parent)), edge.parentConnector));
       var initial = placement.joint(edge.id);
-      setFrame(
-        joint,
+      setFrame(joint,
         AssemblyFrames.compose(parentFrame, AssemblyFrames.axisMotion(edge.type, edge.axis, initial)),
         true,
-        scale
-      );
-      setFrame(
-        joint,
-        AssemblyFrames.compose(
-          offsetOf(edge.child),
-          connector(definitions.get(occurrenceDefinition(definition, edge.child)), edge.childConnector)
-        ),
+        scale);
+      setFrame(joint,
+        AssemblyFrames.compose(offsetOf(edge.child),
+        connector(definitions.get(occurrenceDefinition(definition, edge.child)), edge.childConnector)),
         false,
-        scale
-      );
+        scale);
       joint.axis = [edge.axis.x, edge.axis.y, edge.axis.z];
       var factor = edge.type == AssemblyJointType.Prismatic ? scale : 1.0;
-      joint.limits = new JointLimits(
-        edge.limits.lower == null ? -1e9 : (edge.limits.lower - initial) * factor,
+      joint.limits = new JointLimits(edge.limits.lower == null ? -1e9 : (edge.limits.lower - initial) * factor,
         edge.limits.upper == null ? 1e9 : (edge.limits.upper - initial) * factor,
         edge.limits.velocity == null ? null : edge.limits.velocity * factor,
-        edge.limits.effort
-      );
+        edge.limits.effort);
       if (edge.limits.assumptions != null) joint.limits.assumptions = [for (value in edge.limits.assumptions) {
-        quantity:value.quantity, label:value.label
-      }
-      ];
+        quantity: value.quantity, label: value.label
+      }];
       if (edge.limits.acceleration != null) joint.limits.maxAcceleration = edge.limits.acceleration * factor;
       joint.limits.rackingTolerance = edge.limits.rackingTolerance
         == null ? 0.0 : edge.limits.rackingTolerance * factor;
@@ -632,25 +601,23 @@ class AssemblySimulationBridge {
       offsetTargets.set(coupling.target, true);
       var offset = (coupling.ratio * placement.joint(coupling.source) + coupling.offset - placed) * followerScale;
       var added = model.addCoupling(new JointCoupling(coupling.id, coupling.source, coupling.target, ratio, offset));
-      if (coupling.calibration != null) added.calibration = materia.assembly.BeltCalibration.BeltCalibrations.copy(
-        coupling.calibration,
-        id -> id
-      );
+      if (coupling.calibration != null) added.calibration =
+        materia.assembly.BeltCalibration.BeltCalibrations.copy(coupling.calibration,
+        id -> id);
       if (coupling.efficiency != null) added.efficiency = coupling.efficiency;
       // Stiffness and backlash are in the leader's units, which a sliding leader measures in assembly units.
       var stiffness = coupling.stiffness, backlash = coupling.backlash, drag = coupling.drag;
       if (stiffness != null) added.stiffness = stiffness / leaderScale;
       if (coupling.stiffnessLaw != null) {
         var raw = new materia.assembly.PositionStiffness([for (spring in coupling.stiffnessLaw) {
-          compliance:spring.compliance, coordinates:[for (coordinate in spring.coordinates) {
-            joint:coordinate.joint, coefficient:coordinate.coefficient
-          }
-          ]
-        }
-        ]);
-        var law = raw.scaled(leaderScale, id -> {for (joint in definition.joints) if (joint.id
-          == id) return joint.type == AssemblyJointType.Prismatic ? scale : 1.0;
-        throw 'Unknown stiffness coordinate "$id"';
+          compliance: spring.compliance, coordinates: [for (coordinate in spring.coordinates) {
+            joint: coordinate.joint, coefficient: coordinate.coefficient
+          }]
+        }]);
+        var law = raw.scaled(leaderScale, id -> {
+          for (joint in definition.joints) if (joint.id
+            == id) return joint.type == AssemblyJointType.Prismatic ? scale : 1.0;
+          throw 'Unknown stiffness coordinate "$id"';
         }, id -> placement.joint(id));
         added.setStiffnessLaw(law, model.joints);
       }
@@ -658,9 +625,8 @@ class AssemblySimulationBridge {
       if (backlash != null) added.backlash = backlash * leaderScale;
       if (drag != null) added.drag = drag * followerScale;
       if (coupling.assumptions != null) added.assumptions = [for (value in coupling.assumptions) {
-        quantity:value.quantity, label:value.label
-      }
-      ];
+        quantity: value.quantity, label: value.label
+      }];
       if (coupling.assumed != null) added.assumed = [for (label in coupling.assumed) label];
     }
     if (definition.elasticNetworks != null) for (network in definition.elasticNetworks) {
@@ -708,17 +674,14 @@ class AssemblySimulationBridge {
       var initial = placement.joint(actuator.joint);
       // A gearbox turns the motor `gearRatio` times for one unit of the joint: the actuator coordinate is that much more.
       var gear = actuator.gearRatio == null ? 1.0 : actuator.gearRatio;
-      var added = new Actuator(
-        actuator.id,
+      var added = new Actuator(actuator.id,
         actuator.maxEffort,
         actuator.maxRate,
-        Transmission.SimpleTransmission(driven.id, gear / factor, -initial * factor)
-      );
+        Transmission.SimpleTransmission(driven.id, gear / factor, -initial * factor));
       if (actuator.pneumatic != null) {
         var p = actuator.pneumatic;
         // Pneumatic force is already in newtons; only linear dimensions and speed need unit scaling.
-        added.drive = new robotkit.model.ActuatorDrive.PneumaticDrive(
-          p.bore * scale,
+        added.drive = new robotkit.model.ActuatorDrive.PneumaticDrive(p.bore * scale,
           p.rod * scale,
           p.stroke * scale,
           p.ratedSpeed * scale,
@@ -726,8 +689,7 @@ class AssemblySimulationBridge {
           p.channelA,
           p.channelB,
           p.normallyToA,
-          p.extendSign
-        );
+          p.extendSign);
         var pneumatic = added.drive.pneumatic();
         if (pneumatic != null && edge.stop == null && driven.limits.overtravel > 0.0) {
           driven.limitTimeConstant = pneumatic.limitTimeConstant(driven.child.mass, driven.limits.overtravel);
@@ -737,8 +699,7 @@ class AssemblySimulationBridge {
       if (actuator.hydraulic != null) {
         var h = actuator.hydraulic;
         var retracted = h.extendSign > 0.0 ? driven.limits.lower : driven.limits.upper;
-        added.drive = new robotkit.model.ActuatorDrive.HydraulicDrive(
-          h.bore * scale,
+        added.drive = new robotkit.model.ActuatorDrive.HydraulicDrive(h.bore * scale,
           h.rod * scale,
           h.stroke * scale,
           h.pressurePa,
@@ -749,16 +710,13 @@ class AssemblySimulationBridge {
           h.channelA,
           h.channelB,
           h.extendSign,
-          retracted
-        );
+          retracted);
       }
       if (actuator.processVelocity != null) {
         var process = actuator.processVelocity;
-        added.processVelocity = new robotkit.model.ProcessVelocityDrive(
-          process.speedChannel,
+        added.processVelocity = new robotkit.model.ProcessVelocityDrive(process.speedChannel,
           process.directionChannel,
-          process.radiansPerSpeedUnit
-        );
+          process.radiansPerSpeedUnit);
       }
       if (actuator.gearEfficiency != null) added.efficiency = actuator.gearEfficiency;
       if (actuator.assumed != null) added.assumed = [for (label in actuator.assumed) label];
@@ -771,38 +729,34 @@ class AssemblySimulationBridge {
       var curve = actuator.torqueSpeed == null ? null : TorqueSpeedCurve.unflatten(actuator.torqueSpeed);
       var holding = actuator.holdingTorque;
       var rated = actuator.ratedTorque,
-        peak = actuator.peakTorque, ratedSpeed = actuator.ratedSpeed, topSpeed = actuator.maxSpeed;
+        peak = actuator.peakTorque,
+        ratedSpeed = actuator.ratedSpeed,
+        topSpeed = actuator.maxSpeed;
       if (actuator.drive == "stepper"
-        && steps != null && curve != null && holding != null) added.drive = new StepperDrive(
-          steps,
-          inertia,
-          holding,
-          curve
-        );
+        && steps != null && curve != null && holding != null) added.drive = new StepperDrive(steps,
+        inertia,
+        holding,
+        curve);
       else if (actuator.drive == "servo"
-        && rated != null && peak != null && ratedSpeed != null && topSpeed != null) added.drive = new ServoDrive(
-          rated,
-          peak,
-          ratedSpeed,
-          topSpeed,
-          inertia,
-          actuator.encoderCounts == null ? 0.0 : actuator.encoderCounts,
-          curve
-        );
+        && rated != null && peak != null && ratedSpeed != null && topSpeed != null) added.drive = new ServoDrive(rated,
+        peak,
+        ratedSpeed,
+        topSpeed,
+        inertia,
+        actuator.encoderCounts == null ? 0.0 : actuator.encoderCounts,
+        curve);
       if (actuator.positionLoopRate != null) added.positionLoopRate = actuator.positionLoopRate;
       if (actuator.servoStiffness != null) added.servoStiffness = actuator.servoStiffness;
       if (actuator.servoDamping != null) added.servoDamping = actuator.servoDamping;
       // The encoder that reads the motor is its own sensor; a servo that names one does not also hold a count.
       if (actuator.encoder != null) added.encoder = actuator.encoder;
       if (actuator.assumptions != null) added.assumptions = [for (value in actuator.assumptions) {
-        quantity:value.quantity, label:value.label
-      }
-      ];
+        quantity: value.quantity, label: value.label
+      }];
       model.addActuator(added);
       if (actuator.brake != null) {
         var brake = actuator.brake;
-        model.brakes.push(new robotkit.model.Brake(
-          brake.id,
+        model.brakes.push(new robotkit.model.Brake(brake.id,
           actuator.joint,
           brake.releaseChannel,
           brake.releasedSensor,
@@ -810,12 +764,11 @@ class AssemblySimulationBridge {
           brake.releaseDelay,
           brake.applicationDelay,
           brake.releaseTimeoutMs,
-          brake.feedbackMaxAgeMs
-        ));
+          brake.feedbackMaxAgeMs));
       }
       if (actuator.rotorInertia != null)
-      // The rotor turns `gear` times as fast as the joint, so its inertia at the joint is `gear` squared times as much.
-      driven.armature += edge.type == AssemblyJointType.Prismatic ? 0.0 : actuator.rotorInertia * gear * gear;
+        // The rotor turns `gear` times as fast as the joint, so its inertia at the joint is `gear` squared times as much.
+        driven.armature += edge.type == AssemblyJointType.Prismatic ? 0.0 : actuator.rotorInertia * gear * gear;
     }
     model.materializeLimits();
     // Encoders: sensors on joints. Counts per millimetre on a sliding joint, per revolution on a turning one.
@@ -828,19 +781,15 @@ class AssemblySimulationBridge {
       if (edge == null || onJoint == null) throw 'Assembly encoder "${encoder.id}" reads no simulated joint';
       var kind:EncoderKind = encoder.kind;
       var index = encoder.index == true;
-      model.addEncoder(edge.type == AssemblyJointType.Prismatic ? Encoder.perMillimetre(
-        encoder.id,
+      model.addEncoder(edge.type == AssemblyJointType.Prismatic ? Encoder.perMillimetre(encoder.id,
         onJoint.id,
         kind,
         encoder.counts,
-        index
-      ) : Encoder.perRevolution(
-        encoder.id,
+        index) : Encoder.perRevolution(encoder.id,
         onJoint.id,
         kind,
         encoder.counts,
-        index
-      ));
+        index));
     }
     if (definition.sensors != null) for (sensor in definition.sensors) {
       if (ownedSensors != null && !selectedSensors.exists(sensor.id)) continue;
@@ -890,8 +839,8 @@ class AssemblySimulationBridge {
           if (free.exists(sensor.occurrence)
             || free.exists(bodyId)) throw 'Assembly presence sensor "${sensor.id}" cannot be mounted on a free body';
           if (bodyJoint != null) {
-            if (ownedJoints != null && !selected
-              .exists(bodyJoint)) throw 'Assembly presence sensor "${sensor.id}" is mounted on a moving body owned by another controller';
+            if (ownedJoints != null && !selected.exists(bodyJoint))
+              throw 'Assembly presence sensor "${sensor.id}" is mounted on a moving body owned by another controller';
             throw 'Assembly presence sensor "${sensor.id}" has no simulated link for its moving body';
           }
           var worldMount = AssemblyFrames.compose(placement.worldPose(sensor.occurrence), local);
@@ -906,10 +855,8 @@ class AssemblySimulationBridge {
         if (sensor.kind == "robot_zone") {
           if (zone == null) throw 'Assembly robot zone "${sensor.id}" has no boxes';
           added.zoneBoxes = [for (value in zone) value * scale];
-        } else added.maxRange = requiredFloat(
-          sensor.range,
-          'Assembly presence sensor "${sensor.id}" has no connector or range'
-        ) * scale;
+        } else added.maxRange = requiredFloat(sensor.range,
+          'Assembly presence sensor "${sensor.id}" has no connector or range') * scale;
       }
     }
     // Switch coordinates use the same placed zero as the monitored robot joint.
@@ -925,8 +872,7 @@ class AssemblySimulationBridge {
       var frame = model.addFrame(new Frame(contact.id + " switch mount", linkOf(contact.part)));
       frame.position = [mount.x * scale, mount.y * scale, mount.z * scale];
       frame.rotation = [mount.qx, mount.qy, mount.qz, mount.qw];
-      var added = new robotkit.model.JointSwitch(
-        contact.id,
+      var added = new robotkit.model.JointSwitch(contact.id,
         contact.joint,
         frame.id,
         contact.role,
@@ -936,8 +882,7 @@ class AssemblySimulationBridge {
         contact.repeatability * scale,
         contact.seed,
         contact.driveJoint,
-        contact.homeAfter
-      );
+        contact.homeAfter);
       model.addSwitch(added);
       var sensor = new robotkit.model.Sensor(contact.id, "trip_switch", 0.0, contact.id);
       sensor.frame = frame;
@@ -963,20 +908,16 @@ class AssemblySimulationBridge {
     if (mobileBase != null) {
       for (wheel in [mobileBase.leftWheel, mobileBase.rightWheel]) if ([for (joint in model.joints) if (joint.id
         == wheel) joint].length != 1) throw 'Mobile base wheel "$wheel" is not a moving joint of the assembly';
-      profile.mobileBase = new RobotMobileConfiguration(
-        RobotDriveConfiguration.Differential(
-          mobileBase.leftWheel,
-          mobileBase.rightWheel,
-          mobileBase.wheelRadius,
-          mobileBase.trackWidth
-        ),
+      profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential(mobileBase.leftWheel,
+        mobileBase.rightWheel,
+        mobileBase.wheelRadius,
+        mobileBase.trackWidth),
         mobileBase.maxLinearSpeed,
         mobileBase.maxAngularSpeed,
         mobileBase.maxLinearAcceleration,
         mobileBase.maxAngularAcceleration,
         mobileBase.footprintLength,
-        mobileBase.footprintWidth
-      );
+        mobileBase.footprintWidth);
     }
     return {
       model: model,
@@ -992,7 +933,7 @@ class AssemblySimulationBridge {
  * `CollisionClearance` activates the smaller interface margin only for pairs within the
  * ordinary clearance at its planning reference. */
   public static function jointInterfaces(definition:AssemblyDefinition,
-    model:RobotModel):Array<AssemblyJointInterface> {
+      model:RobotModel):Array<AssemblyJointInterface> {
     var hulls = shapes(model);
     var available = new Map<String, robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape>();
     for (hull in hulls) available.set(hull.shape.name, hull);
@@ -1000,10 +941,8 @@ class AssemblySimulationBridge {
     var seen = new Map<String, Bool>();
     var pneumatic = new Map<String, Bool>();
     if (definition.actuators
-      != null) for (actuator in definition.actuators) if (actuator.pneumatic != null) pneumatic.set(
-        actuator.joint,
-        true
-      );
+      != null) for (actuator in definition.actuators) if (actuator.pneumatic != null) pneumatic.set(actuator.joint,
+      true);
     function add(first:String, second:String):Void {
       var a = available.get(first), b = available.get(second);
       if (a == null || b == null || a.link == b.link) return;
@@ -1039,10 +978,8 @@ class AssemblySimulationBridge {
           if (mounted.parent == joint.child) childAccessories.push(mounted.child);
           else if (mounted.child == joint.child) childAccessories.push(mounted.parent);
         }
-        for (parentAccessory in parentAccessories) for (childAccessory in childAccessories) add(
-          parentAccessory,
-          childAccessory
-        );
+        for (parentAccessory in parentAccessories) for (childAccessory in childAccessories) add(parentAccessory,
+          childAccessory);
       }
     }
     // Fixed mounts can be nested several levels below either joint endpoint
@@ -1069,12 +1006,10 @@ class AssemblySimulationBridge {
   }
 
   /** Link-owned collision shapes, with their runtime link indices. */
-  public static function shapes(model:RobotModel):Array<robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape
-    > return [for (link in 0...model.links.length) for (shape in model
-    .links[link].collisionShapes) new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(
-      link,
-      shape
-    )];
+  public static function shapes(model:RobotModel):Array<robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape> return [for (link in 0
+    ...model.links.length) for (shape in model.links[link].collisionShapes)
+    new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(link,
+    shape)];
 
   /** A frame with its translation scaled to metres. */
   static function scaled(frame:AssemblyFrame, scale:Float):AssemblyFrame return {
@@ -1131,7 +1066,7 @@ class AssemblySimulationBridge {
   }
 
   static function connector(component:materia.assembly.AssemblyDefinition.AssemblyComponentDefinition,
-    name:String):AssemblyFrame {
+      name:String):AssemblyFrame {
     if (component == null) throw "Missing assembly component definition";
     for (item in component.connectors) if (item.name == name) return item.frame;
     throw 'Missing assembly connector "$name"';

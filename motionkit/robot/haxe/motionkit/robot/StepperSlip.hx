@@ -30,11 +30,9 @@ class StepperSlip {
    * `jointOfAxis` maps an axis id to its robot joint index; `couplings` are the robot's, to carry the
    * offset to coupled joints; `sink` sets one joint's offset in the simulation.
    */
-  public function new(
-    couplings:Array<CoupledJoint>,
-    jointOfAxis:Map<String, Int>,
-    sink:(joint:Int, offset:Float) -> Void
-  ) {
+  public function new(couplings:Array<CoupledJoint>,
+      jointOfAxis:Map<String, Int>,
+      sink:(joint:Int, offset:Float) -> Void) {
     this.couplings = couplings.copy();
     this.jointOfAxis = jointOfAxis;
     this.sink = sink;

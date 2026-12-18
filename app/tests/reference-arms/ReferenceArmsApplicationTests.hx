@@ -18,8 +18,7 @@ class ReferenceArmsApplicationTests {
     var path = root + "/build/arm-design/zeroerr-braked.mtrg";
     var loaded = ProjectSourceLoader.load(path);
     check(loaded.robotMotions == null || loaded.robotMotions.length == 0, "Inspection must have no motion program");
-    var editor = new ReferenceEditorApp(
-      null,
+    var editor = new ReferenceEditorApp(null,
       root + "/build/braked-test-workspace.json",
       null,
       null,
@@ -27,14 +26,11 @@ class ReferenceArmsApplicationTests {
       null,
       null,
       null,
-      true
-    );
+      true);
     try {
       editor.session.openGeneratedProject(loaded, path);
-      check(
-        editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
-        "Brake-held rebuild: " + editor.simulation.error
-      );
+      check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
+        "Brake-held rebuild: " + editor.simulation.error);
       var ids = editor.simulation.snapshot().robotIds();
       check(ids.length == 1, "Inspection needs one robot");
       var initial = editor.simulation.snapshot().robot(ids[0]);
@@ -61,8 +57,7 @@ class ReferenceArmsApplicationTests {
     var root = app.RepositoryFiles.resolve("machinekit/examples/reference-arms"),
       path = root + "/build/arm-design/zeroerr-slow.mtrg";
     var loaded = ProjectSourceLoader.load(path);
-    var editor = new ReferenceEditorApp(
-      null,
+    var editor = new ReferenceEditorApp(null,
       root + "/build/slow-test-workspace.json",
       null,
       null,
@@ -70,14 +65,11 @@ class ReferenceArmsApplicationTests {
       null,
       null,
       null,
-      true
-    );
+      true);
     try {
       editor.session.openGeneratedProject(loaded, path);
-      check(
-        editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
-        "Slow preview rebuild: " + editor.simulation.error
-      );
+      check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
+        "Slow preview rebuild: " + editor.simulation.error);
       var ids = editor.simulation.snapshot().robotIds();
       check(ids.length == 1, "Expected one reference arm");
       var robot = editor.world.robot(ids[0]);
@@ -89,7 +81,9 @@ class ReferenceArmsApplicationTests {
       for (i in 0...2000) {
         editor.simulation.step();
         var state = robot.snapshot(),
-          q = state.positions.toArray(), v = state.velocities.toArray(), effort = state.efforts.toArray();
+          q = state.positions.toArray(),
+          v = state.velocities.toArray(),
+          effort = state.efforts.toArray();
         check(state.faultCode == 0, "Slow move fault " + state.faultCode);
         check(program.failure == null, "Slow program: " + program.failure);
         maximumMotion = Math.max(maximumMotion, q[1] - initial[1]);
@@ -104,10 +98,8 @@ class ReferenceArmsApplicationTests {
       }
       check(released, "All six release contacts must acknowledge");
       check(program.passes == 1, "One out-and-back pass must complete");
-      check(
-        maximumMotion > 4 * Math.PI / 180 && maximumMotion < 6 * Math.PI / 180,
-        "J2 must execute the 5 degree excursion"
-      );
+      check(maximumMotion > 4 * Math.PI / 180 && maximumMotion < 6 * Math.PI / 180,
+        "J2 must execute the 5 degree excursion");
       check(maximumSpeed < 2.5 * Math.PI / 180, "Measured speed must remain slow: " + maximumSpeed);
       var returned = robot.snapshot().positions.toArray();
       for (j in 0...returned.length) check(Math.abs(returned[j] - initial[j]) < 0.005,
@@ -120,10 +112,8 @@ class ReferenceArmsApplicationTests {
       var parked = robot.snapshot(), parkedQ = parked.positions.toArray();
       var contacts = [for (sensor in parked.sensors.toArray()) if (sensor.kind
         == "brake_released") sensor.values.toArray()[0]];
-      check(
-        contacts.length == 6 && [for (x in contacts) if (x == 0) x].length == 6,
-        "Power-off must confirm all brakes applied"
-      );
+      check(contacts.length == 6 && [for (x in contacts) if (x == 0) x].length == 6,
+        "Power-off must confirm all brakes applied");
       var drift = 0.0;
       for (_ in 0...1000) {
         editor.simulation.step();
@@ -133,23 +123,19 @@ class ReferenceArmsApplicationTests {
         for (x in state.efforts.toArray()) check(Math.abs(x) < 1e-6, "Motor effort must be off after brake handoff");
       }
       check(drift < 1e-5, "Brakes must retain parked pose");
-      File.saveContent(
-        root + "/build/arm-design/zeroerr-slow-review.json",
-        haxe.Json.stringify(
-          {
-            scope: "Simulation only, 1 kg comparison tool, nominal-100 ratings and simulator servo defaults; no hardware qualification",
-            passes: program.passes,
-            maxMotionRad: maximumMotion,
-            maxSpeedRadS: maximumSpeed,
-            maxEffortNm: maximumEffort,
-            parked10SecondDriftRad: drift,
-            brakesApplied: contacts,
-            samples: samples
-          },
-          null,
-          "  "
-        )
-      );
+      File.saveContent(root + "/build/arm-design/zeroerr-slow-review.json",
+        haxe.Json.stringify({
+          scope: "Simulation only, 1 kg comparison tool, nominal-100 ratings and simulator servo defaults; no hardware qualification",
+          passes: program.passes,
+          maxMotionRad: maximumMotion,
+          maxSpeedRadS: maximumSpeed,
+          maxEffortNm: maximumEffort,
+          parked10SecondDriftRad: drift,
+          brakesApplied: contacts,
+          samples: samples
+        },
+        null,
+        "  "));
       Sys.println("One slow J2 out-and-back passed; max speed="
         + maximumSpeed + " rad/s; parked drift=" + drift + " rad");
       editor.dispose();
@@ -182,37 +168,26 @@ class ReferenceArmsApplicationTests {
         expectedVisuals += visuals.length;
         if (visuals.length > 0) expectedMass += link.massKg;
       }
-      check(
-        generated.objects.length == expectedVisuals && generated.projectJob == id,
-        "Source job must retain every visual material region"
-      );
+      check(generated.objects.length == expectedVisuals && generated.projectJob == id,
+        "Source job must retain every visual material region");
       var mass = 0.0;
       for (object in generated.objects) mass += object.mass;
       check(Math.abs(mass - expectedMass) < 1e-8, "Visual regions must not duplicate link mass");
-      for (object in generated.objects) if (object.mass == 0) check(
-        !object.collisionEnabled,
-        "Visual-only material regions must not appear as editor collisions"
-      );
+      for (object in generated.objects) if (object.mass == 0) check(!object.collisionEnabled,
+        "Visual-only material regions must not appear as editor collisions");
       if (id == "ur5e") {
-        check(
-          [for (o in generated.objects) if (o.blue > 0.7 && o.red < 0.55 && o.green > 0.6) o].length > 0,
-          "UR blue must survive the app loader"
-        );
-        check(
-          [for (o in generated.objects) if (o.red < 0.05 && o.green < 0.05 && o.blue < 0.05) o].length > 0,
-          "UR black must survive the app loader"
-        );
+        check([for (o in generated.objects) if (o.blue > 0.7 && o.red < 0.55 && o.green > 0.6) o].length > 0,
+          "UR blue must survive the app loader");
+        check([for (o in generated.objects) if (o.red < 0.05 && o.green < 0.05 && o.blue < 0.05) o].length > 0,
+          "UR black must survive the app loader");
       }
       var path = root + "/build/" + id + "/" + id + "-cartesian.mtrg";
       var moving = ProjectSourceLoader.load(path);
       check(moving.robotMotions != null && moving.robotMotions.length == 6,
         "Cartesian artifact must retain six tracks");
-      for (track in moving.robotMotions) check(
-        Math.abs(track.keys[0].position) < 1e-12,
-        "Playback coordinates must start at the saved pose without a jump"
-      );
-      var editor = new ReferenceEditorApp(
-        null,
+      for (track in moving.robotMotions) check(Math.abs(track.keys[0].position) < 1e-12,
+        "Playback coordinates must start at the saved pose without a jump");
+      var editor = new ReferenceEditorApp(null,
         root + "/build/test-workspace.json",
         null,
         null,
@@ -220,14 +195,11 @@ class ReferenceArmsApplicationTests {
         null,
         null,
         null,
-        true
-      );
+        true);
       try {
         editor.session.openGeneratedProject(moving, path);
-        check(
-          editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
-          "Reference simulation must rebuild: " + editor.simulation.error
-        );
+        check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
+          "Reference simulation must rebuild: " + editor.simulation.error);
         var robotId = "assembly:" + id;
         var initial = editor.simulation.snapshot().robot(robotId);
         if (initial == null) throw "Imported assembly must be a simulated robot";
@@ -257,10 +229,8 @@ class ReferenceArmsApplicationTests {
     var comparisonMountings:Array<String> = [];
     for (mounting in ["floor", "wall", "ceiling"]) {
       var generated = ProjectSourceLoader.load(root + "/comparison.project.json", null, null, mounting);
-      check(
-        generated.objects.length == 137 && generated.projectJob == mounting,
-        "Comparison source job must load every occurrence"
-      );
+      check(generated.objects.length == 137 && generated.projectJob == mounting,
+        "Comparison source job must load every occurrence");
       var saved = ProjectSourceLoader.load(root + "/build/comparison/" + mounting + ".mtrg");
       check(saved.objects.length == 137, "Combined saved artifact must load every occurrence");
       var definition:materia.assembly.AssemblyDefinition = generated.assemblyDefinition;
@@ -275,10 +245,8 @@ class ReferenceArmsApplicationTests {
         var range:Array<Float> = Reflect.field(planning.limitsDeg, id);
         check(restricted.length == 1, "Comparison needs the restricted joint");
         var lower:Float = cast restricted[0].limits.lower, upper:Float = cast restricted[0].limits.upper;
-        check(
-          Math.abs(lower - range[0] * Math.PI / 180) < 1e-12 && Math.abs(upper - range[1] * Math.PI / 180) < 1e-12,
-          "Comparison must preserve reviewed planning window"
-        );
+        check(Math.abs(lower - range[0] * Math.PI / 180) < 1e-12 && Math.abs(upper - range[1] * Math.PI / 180) < 1e-12,
+          "Comparison must preserve reviewed planning window");
         var state = new cadkit.modeling.AssemblyState(definition), rejected = false;
         try state.setJoint(restricted[0].id, upper + 1e-4) catch (error:Dynamic) rejected = true;
         check(rejected, "Imported prototype must reject coordinates beyond the planning window");
@@ -289,10 +257,8 @@ class ReferenceArmsApplicationTests {
     for (id in ["zeroerr", "ur5e", "fairino5_v6"]) {
       var generated = ProjectSourceLoader.load(root + "/build/cell-registration/" + id + "-cell.mtrg");
       var definition:materia.assembly.AssemblyDefinition = generated.assemblyDefinition;
-      check(
-        definition.lengthUnit == "m" && generated.objects.length > 100,
-        "Registered cell imports must retain metre-scale fixtures and tool"
-      );
+      check(definition.lengthUnit == "m" && generated.objects.length > 100,
+        "Registered cell imports must retain metre-scale fixtures and tool");
       var moving = [for (joint in definition.joints) if (joint.type != "fixed") joint];
       check(moving.length == 6, "Frozen fixture/tool states must leave only six arm joints");
       if (id == "zeroerr") {
@@ -303,10 +269,9 @@ class ReferenceArmsApplicationTests {
           var range:Array<Float> = Reflect.field(planning.limitsDeg, name);
           check(restricted.length == 1, "Registered scene needs the restricted joint");
           var lower:Float = cast restricted[0].limits.lower, upper:Float = cast restricted[0].limits.upper;
-          check(
-            Math.abs(lower - range[0] * Math.PI / 180) < 1e-12 && Math.abs(upper - range[1] * Math.PI / 180) < 1e-12,
-            "Registered scene must preserve planning restrictions"
-          );
+          check(Math.abs(lower - range[0] * Math.PI / 180) < 1e-12
+            && Math.abs(upper - range[1] * Math.PI / 180) < 1e-12,
+            "Registered scene must preserve planning restrictions");
         }
       }
       registeredModels.push(id);
@@ -318,36 +283,30 @@ class ReferenceArmsApplicationTests {
       var definition:materia.assembly.AssemblyDefinition = original.assemblyDefinition;
       var moving = [for (j in definition.joints) if (j.type == "revolute") j];
       check(moving.length == 6, "Original supplier project needs six joints");
-      for (j in moving) check(
-        j.passive == true && j.limits.lower == null && j.limits.upper == null,
-        "Original supplier project must remain passive without modified-arm limits"
-      );
+      for (j in moving) check(j.passive == true && j.limits.lower == null && j.limits.upper == null,
+        "Original supplier project must remain passive without modified-arm limits");
       var cell = ProjectSourceLoader.load(root + "/build/cell-registration/zeroerr-original-cell.mtrg");
       var cellDefinition:materia.assembly.AssemblyDefinition = cell.assemblyDefinition;
       var cellMoving = [for (j in cellDefinition.joints) if (j.type == "revolute") j];
-      check(
-        cell.objects.length > 127 && cellMoving.length == 6,
-        "Original registered cell must import fixtures and six arm joints"
-      );
+      check(cell.objects.length > 127 && cellMoving.length == 6,
+        "Original registered cell must import fixtures and six arm joints");
       for (j in cellMoving) check(j.passive == true, "Original registered arm must remain passive");
       originalChecked = true;
     }
-    var text = haxe.Json.stringify(
-      {
-        scope: "source selection and 200 actual simulator steps for UR5e/FR5; static comparison and registered-cell imports; no hardware qualification",
-        robots: reports,
-        comparisonMountings: comparisonMountings,
-        registeredModels: registeredModels,
-        originalReferenceChecked: originalChecked,
-        originalArtifactSha256: originalChecked ? digest(root + "/../zeroerr-arm/build/zeroerr5.mtrg") : null,
-        originalCellArtifactSha256
-      : originalChecked ? digest(root + "/build/cell-registration/zeroerr-original-cell.mtrg") : null,
-      prototypeArtifactSha256 : digest(root + "/../zeroerr-arm/build/straight/zeroerr5-straight80.mtrg"),
-      prototypePlanningWindowSha256 : digest(root + "/../zeroerr-arm/straight-planning-window.json")
+    var text = haxe.Json.stringify({
+      scope: "source selection and 200 actual simulator steps for UR5e/FR5; static comparison and registered-cell imports; no hardware qualification",
+      robots: reports,
+      comparisonMountings: comparisonMountings,
+      registeredModels: registeredModels,
+      originalReferenceChecked: originalChecked,
+      originalArtifactSha256: originalChecked ? digest(root + "/../zeroerr-arm/build/zeroerr5.mtrg") : null,
+      originalCellArtifactSha256: originalChecked
+        ? digest(root + "/build/cell-registration/zeroerr-original-cell.mtrg") : null,
+      prototypeArtifactSha256: digest(root + "/../zeroerr-arm/build/straight/zeroerr5-straight80.mtrg"),
+      prototypePlanningWindowSha256: digest(root + "/../zeroerr-arm/straight-planning-window.json")
     },
       null,
-      "  "
-    );
+      "  ");
     File.saveContent(root + "/build/application-validation.json", text);
     Sys.println(text);
     // The editor's background project workers outlive this headless check.

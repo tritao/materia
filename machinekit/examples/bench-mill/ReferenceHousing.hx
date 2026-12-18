@@ -20,16 +20,14 @@ class HousingFeature {
   public final tolerance:String;
   public final source:String;
 
-  public function new(
-    id:String,
-    kind:String,
-    setup:String,
-    entry:Vector,
-    approach:Vector,
-    section:Array<{r:Float, z:Float}>,
-    tolerance:String,
-    source:String
-  ) {
+  public function new(id:String,
+      kind:String,
+      setup:String,
+      entry:Vector,
+      approach:Vector,
+      section:Array<{r:Float, z:Float}>,
+      tolerance:String,
+      source:String) {
     this.id = id;
     this.kind = kind;
     this.setup = setup;
@@ -55,9 +53,8 @@ class HousingFeature {
   /** The removed material, extended 1 mm outside the entry surface so coincident faces cut cleanly. */
   public function cutter():Part {
     var profile = [for (point in section) {
-      r:point.r, z:point.z == 0 ? -1.0 : point.z
-    }
-    ];
+      r: point.r, z: point.z == 0 ? -1.0 : point.z
+    }];
     var local = Part.revolve(profile);
     var into = approach.scale(-1), reference = Math.abs(into.z) < 0.9 ? Vector.Z() : Vector.X();
     var xDirection = reference.subtract(into.scale(reference.dot(into))).normalized();
@@ -134,20 +131,16 @@ class ReferenceHousing extends MachineComponent {
     addFacet(new machinekit.component.ProcurementIntent(Buy("ZeroErr", null, null)));
     var c = BAR_CENTRE;
     setups = [
-      new HousingSetup(
-        "op1",
+      new HousingSetup("op1",
         "Op 1: bar ends in chuck and tailstock, A across drum and stem",
         Vector.X(),
         Vector.Z(),
-        c
-      ),
-      new HousingSetup(
-        "op2",
+        c),
+      new HousingSetup("op2",
         "Op 2: front register on an angle bracket, A along the stem",
         new Vector(0, -1, 0),
         Vector.X(),
-        new Vector(0, 0, 0)
-      )
+        new Vector(0, 0, 0))
     ];
     features = [];
     var front = Vector.Z(), rear = new Vector(0, 0, -1), socket = new Vector(0, -1, 0);
@@ -155,151 +148,127 @@ class ReferenceHousing extends MachineComponent {
     // Op 1, index 0: the front bore stack, every precision diameter stepping down away from the spindle.
     add("front-face", "face", "op1", new Vector(0, 0, FRONT), front, [], "flat 0.01", STEP);
     add("output-recess", "bore", "op1", new Vector(0, 0, FRONT), front, bore(35.2, 3.5), "±0.05", STEP);
-    add(
-      "gear-register",
+    add("gear-register",
       "precision-bore",
       "op1",
       new Vector(0, 0, 36.5),
       front,
       bore(33, 10),
       "Ø66 H7, datum A",
-      ASSUMED
-    );
-    add(
-      "stator-bore",
+      ASSUMED);
+    add("stator-bore",
       "precision-bore",
       "op1",
       new Vector(0, 0, 26.5),
       front,
       bore(25, 36.5),
       "Ø50 H7, ◎0.01 A",
-      ASSUMED
-    );
-    add(
-      "rotor-bearing-seat",
+      ASSUMED);
+    add("rotor-bearing-seat",
       "precision-bore",
       "op1",
       new Vector(0, 0, -10),
       front,
       bore(21, 7),
       "Ø42 K6 (6806), ◎0.01 A",
-      "ISO 15 bearing 6806, 30 × 42 × 7"
-    );
+      "ISO 15 bearing 6806, 30 × 42 × 7");
     add("bearing-shoulder", "bore", "op1", new Vector(0, 0, -17), front, bore(19, 3), "±0.1", ASSUMED);
     for (i in 0...12) {
       var a = i * Math.PI / 6;
-      add(
-        'gear-screw-$i',
+      add('gear-screw-$i',
         "form-tap M3",
         "op1",
         new Vector(29 * Math.cos(a), 29 * Math.sin(a), 26.5),
         front,
         bore(1.4, 8),
         "M3 6H, 6 full threads",
-        ASSUMED + "; axial bolt circle replaces rim screws"
-      );
+        ASSUMED + "; axial bolt circle replaces rim screws");
     }
     add("drum-od-front", "contour", "op1", new Vector(RADIUS, 0, FRONT), front, [], "Ø73 ±0.05", DRAWING);
 
     // Op 1, index 90: the link socket, cut in the same clamping as the drum so 39 ± 0.05 and squareness hold.
     add("socket-face", "face", "op1", new Vector(0, SOCKET_FACE, 0), socket, [], "flat 0.01", DRAWING);
-    add(
-      "link-socket",
+    add("link-socket",
       "precision-bore",
       "op1",
       new Vector(0, SOCKET_FACE, 0),
       socket,
       bore(SOCKET_RADIUS, 9.5),
       "Ø58 G7, datum B, ⟂0.02 A, floor 39 ± 0.05 from A",
-      DRAWING
-    );
-    add(
-      "stem-pocket",
+      DRAWING);
+    add("stem-pocket",
       "pocket",
       "op1",
       new Vector(0, SOCKET_FLOOR, 0),
       socket,
       bore(16, 8),
       "±0.1",
-      ASSUMED + "; lightening"
-    );
-    add(
-      "cable-hole",
+      ASSUMED + "; lightening");
+    add("cable-hole",
       "hole",
       "op1",
       new Vector(0, SOCKET_FLOOR, -24),
       socket,
       bore(5, 12),
       "±0.1",
-      ASSUMED + "; socket to rear cavity"
-    );
+      ASSUMED + "; socket to rear cavity");
     add("stem-od", "contour", "op1", new Vector(BOSS_RADIUS, SOCKET_FACE, 0), socket, [], "Ø71 / Ø73 ±0.05", STEP);
 
     // Op 1, index 180: rear cavity, cover pilot and cover screws.
     add("rear-face", "face", "op1", new Vector(0, 0, REAR), rear, [], "flat 0.02", STEP);
-    add(
-      "rear-cavity",
+    add("rear-cavity",
       "pocket",
       "op1",
       new Vector(0, 0, REAR),
       rear,
       bore(28, 25),
       "±0.05",
-      ASSUMED + "; boards and brake"
-    );
+      ASSUMED + "; boards and brake");
     add("rear-pilot", "contour", "op1", new Vector(PILOT_RADIUS, 0, REAR), rear, [], "Ø70 h8", ASSUMED);
     for (i in 0...6) {
       var a = Math.PI / 6 + i * Math.PI / 3;
-      add(
-        'cover-screw-$i',
+      add('cover-screw-$i',
         "form-tap M3",
         "op1",
         new Vector(31.75 * Math.cos(a), 31.75 * Math.sin(a), REAR),
         rear,
         bore(1.4, 8),
         "M3 6H, 5.0 engagement (manual)",
-        ASSUMED
-      );
+        ASSUMED);
     }
     add("drum-od-rear", "contour", "op1", new Vector(RADIUS, 0, REAR), rear, [], "Ø73 ±0.05", DRAWING);
 
     // Op 2: ZeroErr's radial link screws around the socket boss, and the bar-end tabs.
     for (degrees in [0, 30, 60, 120, 150, 180, 210, 240, 270, 300, 330]) {
       var a = degrees * Math.PI / 180, out = new Vector(Math.cos(a), 0, Math.sin(a));
-      add(
-        'link-cbore-$degrees',
+      add('link-cbore-$degrees',
         "counterbored hole",
         "op2",
         new Vector(BOSS_RADIUS * out.x, LINK_ROW, BOSS_RADIUS * out.z),
         out,
         [{r: 0.0, z: 0.0}, {r: 2.9, z: 0.0}, {r: 2.9, z: 3.4}, {r: 1.65, z: 3.4}, {r: 1.65, z: 7}, {r: 0.0, z: 7}],
         "Ø3.3 thru, ⌴Ø5.8 × 3.4",
-        DRAWING
-      );
+        DRAWING);
     }
     for (degrees in [90, 225, 315]) {
       var a = degrees * Math.PI / 180, out = new Vector(Math.cos(a), 0, Math.sin(a));
-      add(
-        'link-csk-$degrees',
+      add('link-csk-$degrees',
         "countersunk hole",
         "op2",
         new Vector(BOSS_RADIUS * out.x, LINK_ROW, BOSS_RADIUS * out.z),
         out,
         [{r: 0.0, z: 0.0}, {r: 3.3, z: 0.0}, {r: 1.7, z: 1.6}, {r: 1.7, z: 7}, {r: 0.0, z: 7}],
         "Ø3.4 thru, ⌵Ø6.6 × 90°",
-        DRAWING
-      );
+        DRAWING);
     }
-    for (side in [1, -1]) add(
-      side > 0 ? "tab-px" : "tab-nx",
+    for (side in [1, -1]) add(side > 0 ? "tab-px" : "tab-nx",
       "tab removal",
       "op2",
       new Vector(side * RADIUS, c.y, c.z),
       new Vector(side, 0, 0),
       [],
       "blend to Ø73, ±0.1",
-      "stock holding"
-    );
+      "stock holding");
   }
 
   static function bore(radius:Float, depth:Float):Array<{r:Float, z:Float}> return [
@@ -309,25 +278,21 @@ class ReferenceHousing extends MachineComponent {
     {r: 0.0, z: depth}
   ];
 
-  function add(
-    id:String,
-    kind:String,
-    setup:String,
-    entry:Vector,
-    approach:Vector,
-    section:Array<{r:Float, z:Float}>,
-    tolerance:String,
-    source:String
-  ):Void features.push(new HousingFeature(
-    id,
+  function add(id:String,
+      kind:String,
+      setup:String,
+      entry:Vector,
+      approach:Vector,
+      section:Array<{r:Float, z:Float}>,
+      tolerance:String,
+      source:String):Void features.push(new HousingFeature(id,
     kind,
     setup,
     entry,
     approach,
     section,
     tolerance,
-    source
-  ));
+    source));
 
   override public function hasGeometry():Bool return true;
 
@@ -363,16 +328,14 @@ class ReferenceHousing extends MachineComponent {
 
   public static function tabs():Part {
     var reach = BAR_LENGTH / 2 - GRIP, c = BAR_CENTRE;
-    return Solids.union([for (side in [1, -1]) Part.cylinderAlong(
-      TAB_RADIUS,
+    return Solids.union([for (side in [1, -1]) Part.cylinderAlong(TAB_RADIUS,
       new Vector(side * (RADIUS - 2), c.y, c.z),
       new Vector(side, 0, 0),
-      reach - RADIUS + 2
-    )]);
+      reach - RADIUS + 2)]);
   }
 
-  public function featuresIn(setup:String):Array<HousingFeature
-    > return [for (feature in features) if (feature.setup == setup) feature];
+  public function featuresIn(setup:String):Array<HousingFeature> return [for (feature in features) if (feature.setup
+    == setup) feature];
 
   public function feature(id:String):HousingFeature {
     for (feature in features) if (feature.id == id) return feature;

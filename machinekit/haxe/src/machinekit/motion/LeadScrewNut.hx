@@ -60,13 +60,11 @@ class LeadScrewNut extends MachineComponent {
   public final kind:LeadScrewNutKind;
   final explicitDimensions:Bool;
 
-  public function new(
-    thread:LeadScrewThread,
-    boltCount:Int = 4,
-    flanged:Bool = true,
-    kind:LeadScrewNutKind = AntiBacklash,
-    ?dimensions:ScrewNutDimensions
-  ) {
+  public function new(thread:LeadScrewThread,
+      boltCount:Int = 4,
+      flanged:Bool = true,
+      kind:LeadScrewNutKind = AntiBacklash,
+      ?dimensions:ScrewNutDimensions) {
     if (kind == null) throw "Lead screw nut needs a kind";
     if (thread == null) throw "Lead screw nut needs a thread specification";
     var screwDiameter = thread.screwDiameter;
@@ -93,11 +91,9 @@ class LeadScrewNut extends MachineComponent {
       || (flanged && (!(boltRadius > bodyDia / 2 + screw.clearanceMedium / 2) || !(flangeDia / 2 > boltRadius
       + screw.clearanceMedium / 2)))) throw "Nut dimensions must leave material around its bore and mounting holes";
     var diameterText = Dimension.format(screwDiameter), leadText = Dimension.format(lead);
-    super(
-      'LEADNUT-${thread.designation}${flanged ? "" : "-BARREL"}${kind == AntiBacklash ? "" : "-" + Std.string(kind)}',
+    super('LEADNUT-${thread.designation}${flanged ? "" : "-BARREL"}${kind == AntiBacklash ? "" : "-" + Std.string(kind)}',
       'Lead screw nut, ${thread.designation}, $leadText mm lead',
-      "bronze"
-    );
+      "bronze");
     if (Std.isExactType(this, LeadScrewNut)) {
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
       if (dimensions != null) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
@@ -107,8 +103,10 @@ class LeadScrewNut extends MachineComponent {
         machinekit.component.Procurement.ProcurementCodec.requirement("starts", "1", null, null, thread.starts),
         machinekit.component.Procurement.ProcurementCodec.choice("hand", Std.string(thread.hand)),
         machinekit.component.Procurement.ProcurementCodec.choice("kind", Std.string(kind)),
-        machinekit.component.Procurement.ProcurementCodec.requirement("bodyDiameter", "mm", null, null, dimensions.bodyDiameter),
-        machinekit.component.Procurement.ProcurementCodec.requirement("bodyLength", "mm", null, null, dimensions.bodyLength)
+        machinekit.component.Procurement.ProcurementCodec.requirement("bodyDiameter", "mm", null, null,
+          dimensions.bodyDiameter),
+        machinekit.component.Procurement.ProcurementCodec.requirement("bodyLength", "mm", null, null,
+          dimensions.bodyLength)
       ]));
     }
     this.thread = thread;
@@ -129,11 +127,9 @@ class LeadScrewNut extends MachineComponent {
     addConnector("bore", Axis, AssemblyFrames.axial(0, 0, bodyLength / 2));
     addConnector("mountFace", Face, AssemblyFrames.axial(0, 0, flangeOffset + flangeThickness));
     var i = 1;
-    for (point in boltPattern()) addConnector(
-      'mount${i++}',
+    for (point in boltPattern()) addConnector('mount${i++}',
       Mount,
-      AssemblyFrames.axial(point.x, point.y, flangeOffset + flangeThickness)
-    );
+      AssemblyFrames.axial(point.x, point.y, flangeOffset + flangeThickness));
   }
 
   /** Assumed reversal clearance, mm: plain bronze 0.15, preloaded 0.05, ball nut 0.01. */
@@ -196,12 +192,10 @@ class LeadScrewNut extends MachineComponent {
 	 */
   override public function mountingFace():Null<MountingFace> {
     if (!flanged) return null;
-    return new MountingFace(
-      flangeDiameter,
+    return new MountingFace(flangeDiameter,
       flangeDiameter,
       depth -> blockHoles(depth),
-      AssemblyFrames.fromRotationMatrix(0, 0, flangeOffset, [1, 0, 0, 0, -1, 0, 0, 0, -1])
-    );
+      AssemblyFrames.fromRotationMatrix(0, 0, flangeOffset, [1, 0, 0, 0, -1, 0, 0, 0, -1]));
   }
 
   /**
@@ -214,12 +208,26 @@ class LeadScrewNut extends MachineComponent {
     var screw = SocketHeadCapScrew.catalog().get(mountScrew);
     if (screw == null) throw 'No ${mountScrew} screw row for the nut flange';
     var pattern = boltPattern();
-    var barrel = machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: flangeOffset}, {x: 0, y: 0, z: 1}, {x: 1, y: 0, z: 0});
-    var back = machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: flangeOffset + flangeThickness}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0});
+    var barrel = machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: flangeOffset}, {x: 0, y: 0, z: 1}, {
+      x: 1,
+      y: 0,
+      z: 0
+    });
+    var back = machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: flangeOffset + flangeThickness}, {
+      x: 0,
+      y: 0,
+      z: -1
+    }, {
+      x: 1,
+      y: 0,
+      z: 0
+    });
     return [
-      machinekit.component.BoltedFace.clamped("barrel", barrel, [for (p in pattern) {x: p.x, y: p.y}], screw.clearanceMedium, flangeThickness,
+      machinekit.component.BoltedFace.clamped("barrel", barrel, [for (p in pattern) {x: p.x, y: p.y}],
+        screw.clearanceMedium, flangeThickness,
         mountScrew, null, true, false, "flange"),
-      machinekit.component.BoltedFace.clamped("back", back, [for (p in pattern) {x: p.x, y: -p.y}], screw.clearanceMedium, flangeThickness,
+      machinekit.component.BoltedFace.clamped("back", back, [for (p in pattern) {x: p.x, y: -p.y}],
+        screw.clearanceMedium, flangeThickness,
         mountScrew, null, true, false, "flange")
     ];
   }
@@ -232,19 +240,25 @@ class LeadScrewNut extends MachineComponent {
   }
 
   /** The flange bolt centres in the face frame (`mountingFace().pose`): the nut's pattern with +Y reversed. */
-  public function mountingHoles():Array<{x:Float, y:Float}> return [for (point in boltPattern()) {x: point.x, y: -point.y}];
+  public function mountingHoles():Array<{x:Float, y:Float}> return [for (point in boltPattern()) {
+    x: point.x,
+    y: -point.y
+  }];
 
   /**
 	 * The holes of a block ahead of the flange face (face frame z = 0..`depth`): the barrel's bore, with `clearance` on its
 	 * radius, and the tap-drill holes for the flange bolts. The block is cut with them before the nut is bolted on.
 	 */
   public function blockHoles(depth:Float, clearance:Float = 0.2):Array<cadkit.parametric.HoleSpec> {
-    if (!flanged || !(depth > 0) || !(clearance >= 0)) throw "A nut cut-out needs a flanged nut, a positive depth and a non-negative clearance";
-    return [machinekit.component.MountingHoles.bore("bore", bodyDiameter + 2 * clearance, depth)].concat(machinekit.component.MountingHoles.tapped(mountingHoles(), mountScrew, depth));
+    if (!flanged || !(depth > 0)
+      || !(clearance >= 0)) throw "A nut cut-out needs a flanged nut, a positive depth and a non-negative clearance";
+    return [machinekit.component.MountingHoles.bore("bore", bodyDiameter + 2 * clearance,
+      depth)].concat(machinekit.component.MountingHoles.tapped(mountingHoles(), mountScrew, depth));
   }
 
   /** The block holes' tools as one owned solid in the face frame; the caller closes it. */
-  public function mountingCutout(depth:Float, clearance:Float = 0.2):Part return machinekit.component.MountingHoles.tool(blockHoles(depth, clearance));
+  public function mountingCutout(depth:Float,
+      clearance:Float = 0.2):Part return machinekit.component.MountingHoles.tool(blockHoles(depth, clearance));
 
   /** Mount bolt centres on the flange face, counter-clockwise from angle 0. */
   public function boltPattern():Array<{x:Float, y:Float}> {
@@ -254,8 +268,7 @@ class LeadScrewNut extends MachineComponent {
       {
         x:r * Math.cos(angle), y:r * Math.sin(angle)
       };
-    }
-    ];
+    }];
   }
 
   /** Signed axial travel for one positive screw revolution. */
@@ -270,14 +283,17 @@ class LeadScrewNut extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** The barrel and its flange about the screw axis, with the threaded bore; the preview adds the flange's bolt holes. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var turned = halfSection().turned(b);
     var nut = b.label(b.thread(b.label(turned, flanged ? "Barrel and flange" : "Barrel"),
-      cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "bore"), thread.threadSpec(true), AxisMinimum), "Threaded bore");
+      cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "bore"), thread.threadSpec(true), AxisMinimum),
+      "Threaded bore");
     if (!flanged || detail == Envelope) return nut;
     var radius = mountScrewPart(10).clearanceDiameter(Medium) / 2, up = Vector.Z();
     var holes:Array<cadkit.parametric.Feature> = [for (point in boltPattern())
-      b.cylinderAlong(new Vector(point.x, point.y, 0), up, radius, flangeOffset - 0.1, flangeOffset + flangeThickness + 0.1)];
+      b.cylinderAlong(new Vector(point.x, point.y, 0), up, radius, flangeOffset - 0.1,
+      flangeOffset + flangeThickness + 0.1)];
     return b.label(b.cutAll(nut, holes, [for (k in 0...holes.length) 'bolt ${k + 1}']), "Bolt holes");
   }
 
@@ -293,63 +309,62 @@ class LeadScrewNut extends MachineComponent {
     outline.to("base", start > 1e-9 ? barrel : rim, 0);
     if (start > 1e-9) outline.to("barrel", barrel, start).to("flange.start", rim, start);
     outline.to("flange", rim, end);
-    if (bodyLength > end + 1e-9) outline.to("flange.end", barrel, end).to(start > 1e-9 ? "barrel.2" : "barrel", barrel, bodyLength);
+    if (bodyLength > end + 1e-9) outline.to("flange.end", barrel, end).to(start > 1e-9 ? "barrel.2" : "barrel", barrel,
+      bodyLength);
     return outline.to("top", bore, top).close("bore");
   }
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.motion.lead-screw-nut",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.lead-screw-nut",
       ComponentRecipeSupport.threadParameters().concat([
         ComponentRecipeSupport.count("boltCount", 4),
         ComponentRecipeSupport.flag("flanged", true),
-        ComponentRecipeSupport.choice(
-          "kind",
+        ComponentRecipeSupport.choice("kind",
           ["PlainBronze", "AntiBacklash", "BallNut", "PreloadedBallNut"],
-          "AntiBacklash"
-        )
+          "AntiBacklash")
       ]),
-      v -> new LeadScrewNut(
-        ComponentRecipeSupport.thread(v),
-        v.integer("boltCount"),
-        v.boolean("flanged"),
-        parseKind(v.token("kind"))
-      ),
+      v -> new LeadScrewNut(ComponentRecipeSupport.thread(v),
+      v.integer("boltCount"),
+      v.boolean("flanged"),
+      parseKind(v.token("kind"))),
       false,
-      true
-    ).numbered(v -> {
-      var kind = switch v.token("kind") {
-        case "PlainBronze": "PLAIN";
-        case "AntiBacklash": "ANTI";
-        case "BallNut": "BALL";
-        case "PreloadedBallNut": "PRELOAD";
-        case _: throw "Unknown lead screw nut kind";
-      };
-      var material = v.token("material");
-      return 'NUT-${ComponentRecipeSupport.threadPartNumber(v)}-$kind-${v.integer("boltCount")}'
-        + (v.boolean("flanged") ? "F" : "N")
-        + (material == "bronze" ? "" : material == "steel" ? "-STEEL"
+      true).numbered(v -> {
+        var kind = switch v.token("kind") {
+          case "PlainBronze": "PLAIN";
+          case "AntiBacklash": "ANTI";
+          case "BallNut": "BALL";
+          case "PreloadedBallNut": "PRELOAD";
+          case _: throw "Unknown lead screw nut kind";
+        };
+        var material = v.token("material");
+        return 'NUT-${ComponentRecipeSupport.threadPartNumber(v)}-$kind-${v.integer("boltCount")}'
+          + (v.boolean("flanged") ? "F" : "N")
+          + (material == "bronze" ? "" : material == "steel" ? "-STEEL"
           : "-" + materia.project.MaterialLibrary.fromSpec(material).toUpperCase());
-    }).procured(_ -> Buy(null, null, null))
-      .requiringInputs(["family", "screwDiameter", "pitch", "starts", "hand", "kind", "boltCount", "flanged"]));
+      }).procured(_ -> Buy(null, null, null))
+        .requiringInputs([
+          "family",
+          "screwDiameter",
+          "pitch",
+          "starts",
+          "hand",
+          "kind",
+          "boltCount",
+          "flanged"
+        ]));
   }
 
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     LeadScrewNut) && !explicitDimensions ? recipeType() : null;
 
   override public function values():ComponentValues {
-    return ComponentRecipeSupport.threadValues(this.thread).setInteger("boltCount", this.boltCount).setBoolean(
-      "flanged",
-      flanged
-    ).setToken(
-      "kind",
-      Std.string(kind)
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    return ComponentRecipeSupport.threadValues(this.thread).setInteger("boltCount",
+      this.boltCount).setBoolean("flanged",
+      flanged).setToken("kind",
+      Std.string(kind)).setToken("material",
+      materialSpec());
   }
 
 }

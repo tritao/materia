@@ -31,13 +31,14 @@ class CobotArmPreview {
       [-0.12, -0.08, 0.1, -0.08, -0.1, 0.12],
       [0.0, 0, 0, 0, 0, 0]
     ];
-    scene.missions = [{loop: true, steps: [for (offset in excursions) {
-      kind:"moveJoints", at: {occurrence: "toolFlange", connector: "face"}, joints:[for (i in 0...6) {
-        joint:'j${i + 1}', position:ready[i] + offset[i]
-      }
-      ]
-    }
-    ]}];
+    scene.missions = [{
+      loop: true,
+      steps: [for (offset in excursions) {
+        kind: "moveJoints", at: {occurrence: "toolFlange", connector: "face"}, joints: [for (i in 0...6) {
+          joint: 'j${i + 1}', position: ready[i] + offset[i]
+        }]
+      }]
+    }];
     return scene;
   }
   public static function arm(cls:CobotClass):Bytes return SceneArtifact.encode(scene(cls));
@@ -66,12 +67,10 @@ class CobotArmPreview {
         for (part in data.parts) if (part.id == occurrence.definition) {
           var vertices:Array<Float> = [];
           for (i in 0...part.vertexCount) {
-            var p = AssemblyFrames.transformPoint(
-              pose,
+            var p = AssemblyFrames.transformPoint(pose,
               part.vertices.getDouble(i * 24),
               part.vertices.getDouble(i * 24 + 8),
-              part.vertices.getDouble(i * 24 + 16)
-            );
+              part.vertices.getDouble(i * 24 + 16));
             vertices.push(p.x);
             vertices.push(p.y);
             vertices.push(p.z);
@@ -94,7 +93,8 @@ class CobotArmPreview {
 /** Independent DH arithmetic checks the mechanically assembled flange. */
 class CobotArmChecks {
   static function near(a:Float, b:Float,
-    label:String, tolerance:Float = 0.01):Void if (!(Math.abs(a - b) <= tolerance)) throw '$label: expected $b, got $a';
+      label:String,
+      tolerance:Float = 0.01):Void if (!(Math.abs(a - b) <= tolerance)) throw '$label: expected $b, got $a';
 
   public static function run():Void {
     var selected = [for (arg in Sys.args()) if (StringTools.startsWith(arg, "--class=")) arg];
@@ -164,14 +164,13 @@ class CobotArmChecks {
     var reach = Math.sqrt(dx * dx + dy * dy + dz * dz);
     var length = Math.abs(arm.reference.a[1]) + Math.abs(arm.reference.a[2]);
     var offset = arm.reference.d[3] + arm.reference.d[5];
-    near(
-      reach,
+    near(reach,
       Math.sqrt(length * length + offset * offset + arm.reference.d[4] * arm.reference.d[4]),
-      "DH-zero shoulder reference distance"
-    );
+      "DH-zero shoulder reference distance");
     var torques = arm.holdingTorques(state, arm.reference.payload);
     for (i in 0...6) if (Math.abs(torques[i]) > arm.modules[i]
-      .outputRatedTorque) throw '${arm.reference.designation} joint ${i + 1} needs ${Math.abs(torques[i])} N m, exceeds ${arm.modules[i].outputRatedTorque} N m rated torque';
+      .outputRatedTorque)
+      throw '${arm.reference.designation} joint ${i + 1} needs ${Math.abs(torques[i])} N m, exceeds ${arm.modules[i].outputRatedTorque} N m rated torque';
     var mass = arm.armMass();
     var checkedMass = switch cls {
       case Reach500:
@@ -184,10 +183,10 @@ class CobotArmChecks {
         36.79045128655561;
     };
     if (!Math.isFinite(mass) || Math.abs(mass - checkedMass)
-      > 0.02) throw '${arm.reference.designation} assembled mass $mass kg differs from its checked assumed assembly mass $checkedMass kg';
+      > 0.02)
+      throw '${arm.reference.designation} assembled mass $mass kg differs from its checked assumed assembly mass $checkedMass kg';
     if (definition.encoders == null || definition.encoders.length != 6) throw "Cobot needs six output encoders";
-    Sys
-      .println('${arm.reference.designation}: $mass kg assembled (published reference ${arm.reference.mass} kg), DH-zero shoulder distance $reach mm, holding N m $torques, DH FK and CAD overlap at ${poses.length} poses, exported limits passed');
+    Sys.println('${arm.reference.designation}: $mass kg assembled (published reference ${arm.reference.mass} kg), DH-zero shoulder distance $reach mm, holding N m $torques, DH FK and CAD overlap at ${poses.length} poses, exported limits passed');
   }
 
   /** Contacts and actual CAD section properties complement the overlap test:
@@ -221,7 +220,8 @@ class CobotArmChecks {
         minimum = Math.min(minimum, inertia);
       }
       if (!(minimum > 2
-        * oldInertia)) throw '${arm.reference.designation} wrist elbow ${i + 1} section stiffness $minimum mm^4 must exceed twice the old neck $oldInertia mm^4';
+        * oldInertia))
+        throw '${arm.reference.designation} wrist elbow ${i + 1} section stiffness $minimum mm^4 must exceed twice the old neck $oldInertia mm^4';
       for (pair in [
         [i == 0 ? "shoulderRotor" : "wristRotor" + (i + 1), "link" + (i + 1)],
         ["link" + (i + 1), "joint" + (i + 2)]
@@ -232,8 +232,7 @@ class CobotArmChecks {
       if (rebuilt.wristRotor != elbow.input.wristRotor
         || rebuilt.wristStator != elbow.input.wristStator || rebuilt.geometryKey()
         != elbow.input.geometryKey()) throw "Wrist interface must survive a saved module recipe";
-      Sys
-        .println('${arm.reference.designation} elbow ${i + 1}: minimum sampled section $minimum mm^4 (old neck $oldInertia mm^4)');
+      Sys.println('${arm.reference.designation} elbow ${i + 1}: minimum sampled section $minimum mm^4 (old neck $oldInertia mm^4)');
     }
     if (!Std.isOfType(arm.links[5], CobotToolLink)) throw "Cobot tool flange needs an enclosed output housing";
     var terminal:CobotToolLink = cast arm.links[5];
@@ -250,13 +249,11 @@ class CobotArmChecks {
       arm.modules[5], arm.toolFlange) catch (_:Dynamic) toolRejected = true;
     if (!toolRejected) throw "An undersized tool housing must fail before constructing geometry";
     var rejected = false;
-    try new CobotWristLink(
-      "TEST-COBOT-WRIST",
+    try new CobotWristLink("TEST-COBOT-WRIST",
       arm.modules[4].length + arm.modules[5].diameter / 2,
       -Math.PI / 2,
       arm.modules[4],
-      arm.modules[5]
-    ) catch (_:Dynamic) rejected = true;
+      arm.modules[5]) catch (_:Dynamic) rejected = true;
     if (!rejected) throw "An undersized wrist layout must fail instead of shrinking its structural section";
   }
 
@@ -278,11 +275,9 @@ class CobotArmChecks {
       // hollow cylinders meet. Probe the expected wall at both hub bends.
       for (side in 0...2) {
         var radius = side == 0 ? link.inputRadius : link.outputRadius;
-        var centre = side == 0 ? new Vector(0, 0, CobotArmLink.CAP + radius) : new Vector(
-          link.seat.x,
+        var centre = side == 0 ? new Vector(0, 0, CobotArmLink.CAP + radius) : new Vector(link.seat.x,
           0,
-          link.seat.z - CobotArmLink.CAP - radius
-        );
+          link.seat.z - CobotArmLink.CAP - radius);
         var sign = side == 0 ? 1.0 : -1.0;
         for (angle in [Math.PI / 6, Math.PI / 4, Math.PI / 3]) {
           var r = radius - CobotArmLink.WALL / 2;
@@ -296,12 +291,10 @@ class CobotArmChecks {
           if (missingVolume > 1e-3) throw 'Arm link ${i + 1} hub bend $side has a missing outer wall';
         }
       }
-      var duct = Part.cylinderAlong(
-        CobotArmLink.PORT_RADIUS - 0.3,
+      var duct = Part.cylinderAlong(CobotArmLink.PORT_RADIUS - 0.3,
         link.bridgeStart,
         link.bridgeAxis,
-        link.bridgeLength
-      );
+        link.bridgeLength);
       var blocked = shell.intersect(duct);
       duct.close();
       var blockedVolume = blocked.volume();
@@ -309,25 +302,21 @@ class CobotArmChecks {
       if (blockedVolume > 1e-3) throw "Arm cable duct must be continuous through the bridge";
       for (t in [0.15, 0.85]) {
         var p = link.bridgeStart.add(link.bridgeEnd.subtract(link.bridgeStart).scale(t));
-        var gauge = Part.cylinderAlong(
-          CobotArmLink.PORT_RADIUS - 0.3,
+        var gauge = Part.cylinderAlong(CobotArmLink.PORT_RADIUS - 0.3,
           p.add(new Vector(0, -link.inputRadius - 1, 0)),
           Vector.Y(),
-          link.inputRadius + 1
-        );
+          link.inputRadius + 1);
         blocked = shell.intersect(gauge);
         gauge.close();
         blockedVolume = blocked.volume();
         blocked.close();
         if (blockedVolume > 1e-3) throw "Cable entry port must open into the internal duct";
       }
-      var access = link.atService(CobotArmLink.roundedPlate(
-        link.serviceLength - 20,
+      var access = link.atService(CobotArmLink.roundedPlate(link.serviceLength - 20,
         link.serviceWidth - 20,
         CobotArmLink.WALL + 1,
         1,
-        -CobotArmLink.WALL - 0.5
-      ));
+        -CobotArmLink.WALL - 0.5));
       // The opening's centre can be reached from outside with the cover removed.
       blocked = shell.intersect(access);
       access.close();
@@ -338,8 +327,7 @@ class CobotArmChecks {
       checkContact(arm, state, parts, 'linkGasket${i + 1}', 'linkCover${i + 1}');
       checkContact(arm, state, parts, 'armRotor${i + 1}', 'link${i + 1}');
       checkContact(arm, state, parts, 'link${i + 1}', 'joint${i + 2}');
-      Sys
-        .println('${arm.reference.designation} link ${i + 1}: continuous 8.4 mm duct gauge, two cable ports and removable service cover passed');
+      Sys.println('${arm.reference.designation} link ${i + 1}: continuous 8.4 mm duct gauge, two cable ports and removable service cover passed');
       Sys.stdout().flush();
     }
   }
@@ -360,10 +348,8 @@ class CobotArmChecks {
       var c = Math.cos(q[i]), s = Math.sin(q[i]);
       var ca = Math.cos(arm.reference.alpha[i]), sa = Math.sin(arm.reference.alpha[i]);
       var a = arm.reference.a[i], d = arm.reference.d[i];
-      result = AssemblyFrames.compose(
-        result,
-        AssemblyFrames.fromRotationMatrix(a * c, a * s, d, [c, -s * ca, s * sa, s, c * ca, -c * sa, 0, sa, ca])
-      );
+      result = AssemblyFrames.compose(result,
+        AssemblyFrames.fromRotationMatrix(a * c, a * s, d, [c, -s * ca, s * sa, s, c * ca, -c * sa, 0, sa, ca]));
     }
     return result;
   }
@@ -373,16 +359,14 @@ class CobotArmChecks {
 	 * pose, see `PosedParts.box`) are not `PosedParts.apart`, and each link is moved to its pose only for such a pair.
 	 */
   static function checkOverlap(arm:CobotArm,
-    state:AssemblyState, parts:PosedParts, rigidChecks:Map<String, Bool>):Void {
+      state:AssemblyState, parts:PosedParts, rigidChecks:Map<String, Bool>):Void {
     var entries = arm.components(), boxes:Array<PartBox> = [], placed:Array<Null<Part>> = [];
     // Fixed-connected members have identical relative geometry at every pose.
     // Check each such pair once; pairs across moving joints are checked at every pose.
     var fixedParents:Map<String, String> = [], roots:Array<String> = [];
     for (joint in state.definition.joints) if (joint.type == materia.assembly.AssemblyDefinition.AssemblyJointType.Fixed
-      && joint.role == materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) fixedParents.set(
-        joint.child,
-        joint.parent
-      );
+      && joint.role == materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) fixedParents.set(joint.child,
+      joint.parent);
     for (entry in entries) {
       var root = entry.id;
       while (fixedParents.exists(root)) root = fixedParents.get(root);

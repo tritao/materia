@@ -41,8 +41,9 @@ class TendingReachLayout {
     var root:Dynamic = Json.parse(TendingReachCertificate.JSON);
     var storedFingerprint:String = field(root, "fingerprint"), current = fingerprint(production);
     if (storedFingerprint
-      != current) throw 'The tending reach layout was certified for other cell inputs ($storedFingerprint, now $current); '
-      + 'solve and store it again with `$REGENERATE`';
+      != current)
+      throw 'The tending reach layout was certified for other cell inputs ($storedFingerprint, now $current); '
+        + 'solve and store it again with `$REGENERATE`';
     return decode(TendingReachCertificate.JSON).result;
   }
 
@@ -68,110 +69,109 @@ class TendingReachLayout {
   }
 
   public static function encode(result:TendingReachResult, fingerprint:String):String {
-    var document = {format: FORMAT, fingerprint: fingerprint, cls: Std.string(result.cls),
-      riser: result.riser, armPlacement: frame(result.armPlacement), armBaseFlange: frame(result.armBaseFlange),
-      jointMargin: result.jointMargin, wristSine: result.wristSine, handlingApproachMm: result.handlingApproachMm,
-      parkPose: result.parkPose, trayClearanceMm: result.trayClearanceMm, poses: [for (pose in result.poses) {
-      name:pose.name, tool:pose.tool, position:pose.position, target:frame(pose.target), toolYaw:pose.toolYaw
-    }
-    ], transfers:[for (transfer in result.transfers) {
-      station:transfer.request.station, tool:transfer.request.tool,
-        fromTool:transfer.request.fromTool, fromPose:transfer.request.fromPose, toPose:transfer.request.toPose,
-        door:Std.string(transfer.request.door), role:Std.string(transfer.request.role), positions:transfer.positions
-    }
-    ], trays:[for (tray in result.trays) {
-      id:tray.id, frame:frame(tray.frame), slots:[for (slot in tray.slots) {
-        name:slot.name, frame:frame(slot.frame)
-      }
-      ], pitchX:tray.pitchX, pitchY:tray.pitchY, width:tray.width, depth:tray.depth
-    }
-    ], tableFrame:frame(result.tableFrame), tableOffset:result.tableOffset,
-      tableWidth:result.tableWidth, tableDepth:result.tableDepth, tableTop:result.tableTop};
+    var document = {
+      format: FORMAT,
+      fingerprint: fingerprint,
+      cls: Std.string(result.cls),
+      riser: result.riser,
+      armPlacement: frame(result.armPlacement),
+      armBaseFlange: frame(result.armBaseFlange),
+      jointMargin: result.jointMargin,
+      wristSine: result.wristSine,
+      handlingApproachMm: result.handlingApproachMm,
+      parkPose: result.parkPose,
+      trayClearanceMm: result.trayClearanceMm,
+      poses: [for (pose in result.poses) {
+        name: pose.name, tool: pose.tool, position: pose.position, target: frame(pose.target), toolYaw: pose.toolYaw
+      }],
+      transfers: [for (transfer in result.transfers) {
+        station: transfer.request.station, tool: transfer.request.tool,
+        fromTool: transfer.request.fromTool, fromPose: transfer.request.fromPose, toPose: transfer.request.toPose,
+        door: Std.string(transfer.request.door), role: Std.string(transfer.request.role), positions: transfer.positions
+      }],
+      trays: [for (tray in result.trays) {
+        id: tray.id, frame: frame(tray.frame), slots: [for (slot in tray.slots) {
+          name: slot.name, frame: frame(slot.frame)
+        }], pitchX: tray.pitchX, pitchY: tray.pitchY, width: tray.width, depth: tray.depth
+      }],
+      tableFrame: frame(result.tableFrame),
+      tableOffset: result.tableOffset,
+      tableWidth: result.tableWidth,
+      tableDepth: result.tableDepth,
+      tableTop: result.tableTop
+    };
     return Json.stringify(document, null, "\t");
   }
 
-  public static function decode(json:String): {fingerprint: String, result: TendingReachResult} {
+  public static function decode(json:String):{fingerprint:String, result:TendingReachResult} {
     var root:Dynamic = Json.parse(json);
     if (field(root, "format") != FORMAT) throw "Tending reach certificate has the wrong format";
-    var result:TendingReachResult = {cls: cobotClass(field(root,
-      "cls")), riser: number(root, "riser"), armPlacement: frameOf(field(
-        root,
-        "armPlacement"
-      )), armBaseFlange: frameOf(field(
-        root,
-        "armBaseFlange"
-      )), jointMargin: number(
-        root,
-        "jointMargin"
-      ), wristSine: number(
-        root,
-        "wristSine"
-      ), handlingApproachMm: number(
-        root,
-        "handlingApproachMm"
-      ), parkPose: numbers(field(
-        root,
-        "parkPose"
-      )), trayClearanceMm: number(
-        root,
-        "trayClearanceMm"
-      ), poses: [for (pose in list(
-        root,
-        "poses"
-      ))({
-        name: field(pose, "name"),
-        tool: field(pose, "tool"),
-        position: numbers(field(pose, "position")),
-        target: frameOf(field(pose, "target")),
-        toolYaw: number(pose, "toolYaw")
-      }: TendingReachPose)], transfers: [for (transfer in list(
-        root,
-        "transfers"
-      ))({
-        request: {
-          station: field(transfer, "station"),
-          tool: field(transfer, "tool"),
-          fromTool: field(transfer, "fromTool"),
-          fromPose: field(transfer, "fromPose"),
-          toPose: field(transfer, "toPose"),
-          door: door(field(transfer, "door")),
-          role: role(field(transfer, "role"))
-        },
-        positions: [for (position in (field(transfer, "positions"): Array<Dynamic>)) numbers(position)]
-      }: TendingReachTransfer)], trays: [for (tray in list(
-        root,
-        "trays"
-      ))({id: field(
-        tray,
-        "id"
-      ), frame: frameOf(field(
-        tray,
-        "frame"
-      )), slots: [for (slot in (field(
-        tray,
-        "slots"
-      ): Array<Dynamic>)) {
-      name:field(slot, "name"), frame:frameOf(field(slot, "frame"))
-    }
-    ], pitchX:number(tray, "pitchX"), pitchY:number(tray, "pitchY"), width:number(tray, "width"), depth:number(
-      tray,
-      "depth"
-    )}:TendingTrayLayout)], tableFrame:frameOf(field(
-      root,
-      "tableFrame"
-    )), tableOffset:number(
-      root,
-      "tableOffset"
-    ), tableWidth:number(
-      root,
-      "tableWidth"
-    ), tableDepth:number(
-      root,
-      "tableDepth"
-    ), tableTop:number(
-      root,
-      "tableTop"
-    )};
+    var result:TendingReachResult = {
+      cls: cobotClass(field(root,
+        "cls")),
+      riser: number(root, "riser"),
+      armPlacement: frameOf(field(root,
+        "armPlacement")),
+      armBaseFlange: frameOf(field(root,
+        "armBaseFlange")),
+      jointMargin: number(root,
+        "jointMargin"),
+      wristSine: number(root,
+        "wristSine"),
+      handlingApproachMm: number(root,
+        "handlingApproachMm"),
+      parkPose: numbers(field(root,
+        "parkPose")),
+      trayClearanceMm: number(root,
+        "trayClearanceMm"),
+      poses: [for (pose in list(root,
+        "poses"))({
+          name: field(pose, "name"),
+          tool: field(pose, "tool"),
+          position: numbers(field(pose, "position")),
+          target: frameOf(field(pose, "target")),
+          toolYaw: number(pose, "toolYaw")
+        }: TendingReachPose)],
+      transfers: [for (transfer in list(root,
+        "transfers"))({
+          request: {
+            station: field(transfer, "station"),
+            tool: field(transfer, "tool"),
+            fromTool: field(transfer, "fromTool"),
+            fromPose: field(transfer, "fromPose"),
+            toPose: field(transfer, "toPose"),
+            door: door(field(transfer, "door")),
+            role: role(field(transfer, "role"))
+          },
+          positions: [for (position in (field(transfer, "positions"): Array<Dynamic>)) numbers(position)]
+        }: TendingReachTransfer)],
+      trays: [for (tray in list(root,
+        "trays"))({
+          id: field(tray,
+            "id"),
+          frame: frameOf(field(tray,
+            "frame")),
+          slots: [for (slot in (field(tray,
+            "slots"): Array<Dynamic>)) {
+              name: field(slot, "name"), frame: frameOf(field(slot, "frame"))
+            }],
+          pitchX: number(tray, "pitchX"),
+          pitchY: number(tray, "pitchY"),
+          width: number(tray, "width"),
+          depth: number(tray,
+            "depth")
+        }: TendingTrayLayout)],
+      tableFrame: frameOf(field(root,
+        "tableFrame")),
+      tableOffset: number(root,
+        "tableOffset"),
+      tableWidth: number(root,
+        "tableWidth"),
+      tableDepth: number(root,
+        "tableDepth"),
+      tableTop: number(root,
+        "tableTop")
+    };
     var fingerprint:String = field(root, "fingerprint");
     return {fingerprint: fingerprint, result: result};
   }

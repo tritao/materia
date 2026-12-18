@@ -149,8 +149,7 @@ class FabricationSpecs {
 
   public static function copy(input:FabricationSpec):FabricationSpec {
     var v:Dynamic = input;
-    object(
-      v,
+    object(v,
       [
         "revision",
         "sheetMaterialId",
@@ -172,8 +171,7 @@ class FabricationSpecs {
         "blankMarginMm",
         "blankKerfMm",
         "couponClearancesMm"
-      ]
-    );
+      ]);
     strings([v.resinReference]);
     for (k in ["mixBearingStressMPa", "mixTensileStrengthMPa"]) {
       var strength:Dynamic = Reflect.field(v, k);
@@ -191,18 +189,14 @@ class FabricationSpecs {
     for (x in list(v.couponClearancesMm)) number(x);
     if (v.blankMarginMm < 0 || v.blankKerfMm < 0 || list(v.couponClearancesMm).length == 0
       || list(v.couponClearancesMm).length > 8) throw "Invalid fabrication blank/coupon settings";
-    rows(
-      v.plates,
+    rows(v.plates,
       ["panelId"],
       ["spanXmm", "spanYmm", "youngPa", "poisson", "allowableStressPa", "maximumDeflectionMm"],
-      []
-    );
-    rows(
-      v.braces,
+      []);
+    rows(v.braces,
       ["id"],
       ["spanMm", "tributaryWidthMm", "widthMm", "depthMm", "youngPa", "allowableStressPa", "maximumDeflectionMm"],
-      ["panelIds"]
-    );
+      ["panelIds"]);
     rows(v.fasteners, ["id"], ["allowableN"], ["loadIds", "hardwareIds"]);
     rows(v.rigidRestraints, ["memberId"], ["upliftCapacityN", "lateralXCapacityN", "lateralYCapacityN"], []);
     rows(v.coreRestraints, ["coreId"], ["allowableN", "bearingAreaMm2", "allowableBearingPa"], []);
@@ -211,77 +205,59 @@ class FabricationSpecs {
     if (!Std.isOfType(v.sheetMaterialId, String)) throw "Invalid sheet material reference";
     materia.tooling.ToolingIds.validate(cast v.sheetMaterialId);
     if (materia.project.MaterialLibrary.get(cast v.sheetMaterialId) == null) throw "Unknown sheet material reference";
-    var result:FabricationSpec = {revision: v.revision,
-      sheetMaterialId: v.sheetMaterialId, solvent: cast v.solvent, adhesiveContainsEPS: v.adhesiveContainsEPS,
-      resinReference: cast v.resinReference, mixBearingStressMPa: v.mixBearingStressMPa,
-      mixTensileStrengthMPa: v.mixTensileStrengthMPa, compatibilityEvidence: texts(v.compatibilityEvidence),
-      gravityMps2: v.gravityMps2, loadFactor: v.loadFactor, compactionPressurePa: v.compactionPressurePa,
-      compactionEvidence: texts(v.compactionEvidence), blankMarginMm: v.blankMarginMm,
-      blankKerfMm: v.blankKerfMm, couponClearancesMm: [for (x in list(v.couponClearancesMm)) cast(
-        x,
-        Float
-      )], plates: [for (row in list(v.plates)) {
-      panelId:cast(row.panelId,
-        String), spanXmm:cast(row.spanXmm, Float), spanYmm:cast(row.spanYmm, Float), youngPa:cast(
-          row.youngPa,
-          Float
-        ), poisson:cast(
-          row.poisson,
-          Float
-        ), allowableStressPa:cast(
-          row.allowableStressPa,
-          Float
-        ), maximumDeflectionMm:cast(
-          row.maximumDeflectionMm,
-          Float
-        ), evidence:texts(row.evidence)
-    }
-    ], braces:[for (row in list(v.braces)) {
-      id:cast(row.id, String), panelIds:texts(row.panelIds), spanMm:cast(row.spanMm, Float), tributaryWidthMm:cast(
-        row.tributaryWidthMm,
-        Float
-      ), widthMm:cast(
-        row.widthMm,
-        Float
-      ), depthMm:cast(
-        row.depthMm,
-        Float
-      ), youngPa:cast(
-        row.youngPa,
-        Float
-      ), allowableStressPa:cast(
-        row.allowableStressPa,
-        Float
-      ), maximumDeflectionMm:cast(
-        row.maximumDeflectionMm,
-        Float
-      ), evidence:texts(row.evidence)
-    }
-    ], fasteners:[for (row in list(v.fasteners)) {
-      id:cast(row.id, String), loadIds:texts(row.loadIds), hardwareIds:texts(row.hardwareIds), allowableN:cast(
-        row.allowableN,
-        Float
-      ), evidence:texts(row.evidence)
-    }
-    ], rigidRestraints:[for (row in list(v.rigidRestraints)) {
-      memberId:cast(row.memberId, String), upliftCapacityN:cast(row.upliftCapacityN, Float), lateralXCapacityN:cast(
-        row.lateralXCapacityN,
-        Float
-      ), lateralYCapacityN:cast(
-        row.lateralYCapacityN,
-        Float
-      ), evidence:texts(row.evidence)
-    }
-    ], coreRestraints:[for (row in list(v.coreRestraints)) {
-      coreId:cast(row.coreId, String), allowableN:cast(row.allowableN, Float), bearingAreaMm2:cast(
-        row.bearingAreaMm2,
-        Float
-      ), allowableBearingPa:cast(
-        row.allowableBearingPa,
-        Float
-      ), evidence:texts(row.evidence)
-    }
-    ]};
+    var result:FabricationSpec = {
+      revision: v.revision,
+      sheetMaterialId: v.sheetMaterialId,
+      solvent: cast v.solvent,
+      adhesiveContainsEPS: v.adhesiveContainsEPS,
+      resinReference: cast v.resinReference,
+      mixBearingStressMPa: v.mixBearingStressMPa,
+      mixTensileStrengthMPa: v.mixTensileStrengthMPa,
+      compatibilityEvidence: texts(v.compatibilityEvidence),
+      gravityMps2: v.gravityMps2,
+      loadFactor: v.loadFactor,
+      compactionPressurePa: v.compactionPressurePa,
+      compactionEvidence: texts(v.compactionEvidence),
+      blankMarginMm: v.blankMarginMm,
+      blankKerfMm: v.blankKerfMm,
+      couponClearancesMm: [for (x in list(v.couponClearancesMm)) cast(x,
+        Float)],
+      plates: [for (row in list(v.plates)) {
+        panelId: cast(row.panelId,
+          String), spanXmm: cast(row.spanXmm, Float), spanYmm: cast(row.spanYmm, Float), youngPa: cast(row.youngPa,
+          Float), poisson: cast(row.poisson,
+          Float), allowableStressPa: cast(row.allowableStressPa,
+          Float), maximumDeflectionMm: cast(row.maximumDeflectionMm,
+          Float), evidence: texts(row.evidence)
+      }],
+      braces: [for (row in list(v.braces)) {
+        id: cast(row.id, String), panelIds: texts(row.panelIds), spanMm: cast(row.spanMm, Float),
+        tributaryWidthMm: cast(row.tributaryWidthMm,
+          Float), widthMm: cast(row.widthMm,
+          Float), depthMm: cast(row.depthMm,
+          Float), youngPa: cast(row.youngPa,
+          Float), allowableStressPa: cast(row.allowableStressPa,
+          Float), maximumDeflectionMm: cast(row.maximumDeflectionMm,
+          Float), evidence: texts(row.evidence)
+      }],
+      fasteners: [for (row in list(v.fasteners)) {
+        id: cast(row.id, String), loadIds: texts(row.loadIds), hardwareIds: texts(row.hardwareIds),
+        allowableN: cast(row.allowableN,
+          Float), evidence: texts(row.evidence)
+      }],
+      rigidRestraints: [for (row in list(v.rigidRestraints)) {
+        memberId: cast(row.memberId, String), upliftCapacityN: cast(row.upliftCapacityN, Float),
+        lateralXCapacityN: cast(row.lateralXCapacityN,
+          Float), lateralYCapacityN: cast(row.lateralYCapacityN,
+          Float), evidence: texts(row.evidence)
+      }],
+      coreRestraints: [for (row in list(v.coreRestraints)) {
+        coreId: cast(row.coreId, String), allowableN: cast(row.allowableN, Float),
+        bearingAreaMm2: cast(row.bearingAreaMm2,
+          Float), allowableBearingPa: cast(row.allowableBearingPa,
+          Float), evidence: texts(row.evidence)
+      }]
+    };
     result.plates.sort((a, b) -> Reflect.compare(a.panelId, b.panelId));
     result.braces.sort((a, b) -> Reflect.compare(a.id, b.id));
     result.fasteners.sort((a, b) -> Reflect.compare(a.id, b.id));

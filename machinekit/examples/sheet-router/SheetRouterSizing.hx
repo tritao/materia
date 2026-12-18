@@ -12,7 +12,7 @@ class SheetRouterSizing {
   public static final CUTTING_N = SheetRouterCutting.forceEnvelopeN();
   public static final DRAG_N = 30.0;
   public static final RESERVE = 1.5;
-  public static function moving(machine:SheetRouter, axis:String): {kg: Float, members: Array<{id:String, kg:Float}>} {
+  public static function moving(machine:SheetRouter, axis:String):{kg:Float, members:Array<{id:String, kg:Float}>} {
     var definition = machine.definition(), root:Null<String> = null, parents = machine.mateParents();
     for (joint in definition.joints) if (joint.id == axis && joint.role == AssemblyJointRole.Tree) root = joint.child;
     if (root == null) throw "Sizing axis has no tree joint: " + axis;
@@ -73,35 +73,38 @@ class SheetRouterSizing {
     var ratio = vertical ? 1 : reducer.n("ratio");
     var radius = vertical ? cast(machine.component("screwZ"),
       LeadScrew).thread.lead / 1000 / (2 * Math.PI) : pinion.pitchDiameter() / 2000;
-    var rotating = rotary(
-      machine,
-      vertical ? ["screwZ", "screwZCoupling"] : ["pinion" + suffix, "pinion" + suffix + "OutputShaft"]
-    );
+    var rotating = rotary(machine,
+      vertical ? ["screwZ", "screwZCoupling"] : ["pinion" + suffix, "pinion" + suffix + "OutputShaft"]);
     var input:LinearDriveInput = {
       massKg: mass.kg,
       motors: axis == "y" ? 2 : 1,
-      metresPerRadian : radius / ratio,
-      efficiency : vertical ? 0.9 : rack.n("efficiency") * reducer.n("efficiency"),
-      rotaryInertiaKgM2 : rotating / (ratio * ratio) + (vertical ? 0 : reducer.n("inputInertia")),
-      acceleration : ACCELERATION,
-      velocity : vertical ? machine.routerSpec.rapidZMmPerMinute / 60000 : 40.0 / 60,
-      strokeM : 0.1,
-      cuttingForceN : CUTTING_N,
-      dragForceN : DRAG_N,
-      gravityForceN : vertical ? mass.kg * 9.80665 : 0,
-      rotaryDragNm : vertical ? cast(machine.component("screwZNut"), LeadScrewNut).drag() : 0,
-      reserve : RESERVE
+      metresPerRadian: radius / ratio,
+      efficiency: vertical ? 0.9 : rack.n("efficiency") * reducer.n("efficiency"),
+      rotaryInertiaKgM2: rotating / (ratio * ratio) + (vertical ? 0 : reducer.n("inputInertia")),
+      acceleration: ACCELERATION,
+      velocity: vertical ? machine.routerSpec.rapidZMmPerMinute / 60000 : 40.0 / 60,
+      strokeM: 0.1,
+      cuttingForceN: CUTTING_N,
+      dragForceN: DRAG_N,
+      gravityForceN: vertical ? mass.kg * 9.80665 : 0,
+      rotaryDragNm: vertical ? cast(machine.component("screwZNut"), LeadScrewNut).drag() : 0,
+      reserve: RESERVE
     };
     var demand = LinearDriveSizing.demand(input, rating), failures = demand.failures.copy();
-    var catalogueRack:Dynamic = null, toothReport:Dynamic = null, compliance:Dynamic = null,
-      reducerLoads:Dynamic = null, belt:Dynamic = null, screwReport:Dynamic = null, accuracy:Dynamic = null;
+    var catalogueRack:Dynamic = null,
+      toothReport:Dynamic = null,
+      compliance:Dynamic = null,
+      reducerLoads:Dynamic = null,
+      belt:Dynamic = null,
+      screwReport:Dynamic = null,
+      accuracy:Dynamic = null;
     if (!vertical) {
       var tooth = RackDriveSizing.strength(pinion, demand.peakForcePerMotorN * RESERVE, 1.5, preload.preload());
       toothReport = tooth;
       catalogueRack = SheetRouterRackRating.check(pinion,
         rack, demand.peakForcePerMotorN * RESERVE, tooth.flankNormalN);
-      if (!(cast catalogueRack
-        .passes:Bool)) failures.push("rack: manufacturer feed-force rating including preload and mounting derating");
+      if (!(cast catalogueRack.passes:Bool))
+        failures.push("rack: manufacturer feed-force rating including preload and mounting derating");
       var outputTorque = demand.peakForcePerMotorN * radius / rack.n("efficiency") + rotating * ACCELERATION / radius;
       var continuousOutput = (CUTTING_N + DRAG_N) / input.motors * radius / rack.n("efficiency");
       var bearingRadial = tooth.radialBearingN + preload.preload() * RESERVE;
@@ -133,7 +136,7 @@ class SheetRouterSizing {
         idealDriveOnlyHz: Math.sqrt(axisStiffness / mass.kg) / (2 * Math.PI),
         hingeComplianceFraction: rackCompliance.hingeMPerN / (1 / rackCompliance.stiffnessNPerM),
         halfHingeStiffnessHz: Math.sqrt(input.motors
-        / (1 / rackCompliance.stiffnessNPerM + rackCompliance.hingeMPerN) / mass.kg) / (2 * Math.PI),
+          / (1 / rackCompliance.stiffnessNPerM + rackCompliance.hingeMPerN) / mass.kg) / (2 * Math.PI),
         tenPercentHeavierHz: Math.sqrt(axisStiffness / (1.1 * mass.kg)) / (2 * Math.PI)
       };
       if (cuttingError > 0.0001) failures.push("rack drive: 0.1 mm cutting/reversal budget");
@@ -178,7 +181,7 @@ class SheetRouterSizing {
         requested15MMinRpm: 15000 / screw.thread.lead,
         selectedRapidMmPerMinute: machine.routerSpec.rapidZMmPerMinute,
         brakeHoldingNm: brake == null ? 0 : brake.holdingTorque(),
-        requiredBrakeNm : input.gravityForceN * radius * RESERVE
+        requiredBrakeNm: input.gravityForceN * radius * RESERVE
       };
     }
     var alternatives:Array<Dynamic> = [];
@@ -244,32 +247,28 @@ class SheetRouterSizing {
     var output = Sys.getEnv("SHEET_ROUTER_SIZING_OUTPUT");
     if (output == null) output = "build/sheet-router-sr4";
     if (!sys.FileSystem.exists(output)) sys.FileSystem.createDirectory(output);
-    sys.io.File.saveContent(
-      output + "/sizing.json",
-      haxe.Json.stringify(
-        {
-          basis: "assumed preliminary screening, not supplier qualification",
-          loadSharing: "equal nominal Y motor shares; eccentric guide reactions/yaw loads remain SR5",
-          duty: "100 mm loaded out-and-back, triangular/trapezoidal ramps, 1 s powered dwell; conservative magnitudes for acceleration and deceleration",
-          exclusions: [
-            "Structural/rail/bolted-joint compliance and eccentric Y-side reactions (SR5)",
-            "Actual servo following error and tuning",
-            "Gear fillet, fatigue life, lubrication, heat treatment and misalignment factors",
-            "Screw supplier DN/life and support/coupling load ratings",
-            "Belt tooth capacity and packaging"
-          ],
-          choices: {
-            reduction: "planetary: higher elastic stiffness than the specified EA=100 kN belt proposal; existing 80 mm housing vs 159/239 mm belt output pulleys",
-            z: "1610 with 200 mm travel, 390 mm fixed/free shaft and 750 W braked servo at 10 m/min"
-          },
-          reserve: RESERVE,
-          cuttingN: CUTTING_N,
-          acceleration: ACCELERATION,
-          variants: reports
+    sys.io.File.saveContent(output + "/sizing.json",
+      haxe.Json.stringify({
+        basis: "assumed preliminary screening, not supplier qualification",
+        loadSharing: "equal nominal Y motor shares; eccentric guide reactions/yaw loads remain SR5",
+        duty: "100 mm loaded out-and-back, triangular/trapezoidal ramps, 1 s powered dwell; conservative magnitudes for acceleration and deceleration",
+        exclusions: [
+          "Structural/rail/bolted-joint compliance and eccentric Y-side reactions (SR5)",
+          "Actual servo following error and tuning",
+          "Gear fillet, fatigue life, lubrication, heat treatment and misalignment factors",
+          "Screw supplier DN/life and support/coupling load ratings",
+          "Belt tooth capacity and packaging"
+        ],
+        choices: {
+          reduction: "planetary: higher elastic stiffness than the specified EA=100 kN belt proposal; existing 80 mm housing vs 159/239 mm belt output pulleys",
+          z: "1610 with 200 mm travel, 390 mm fixed/free shaft and 750 W braked servo at 10 m/min"
         },
-        null,
-        "  "
-      )
-    );
+        reserve: RESERVE,
+        cuttingN: CUTTING_N,
+        acceleration: ACCELERATION,
+        variants: reports
+      },
+      null,
+      "  "));
   }
 }

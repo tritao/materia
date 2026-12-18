@@ -106,7 +106,7 @@ class BuildPart {
     current = null;
   }
 
-  public static function build(callback:BuildPart -> Void):Part {
+  public static function build(callback:BuildPart->Void):Part {
     var builder = new BuildPart();
     try {
       callback(builder);

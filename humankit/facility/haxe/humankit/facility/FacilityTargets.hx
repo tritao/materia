@@ -59,8 +59,6 @@ class FacilityTargets {
     return {center: [pose.x, pose.y, pose.z], halfExtents: extents.copy(), yaw: pose.yaw};
   }
 
-  public function route(fromStationId:String, toStationId:String):FacilityRoute return router.route(
-    fromStationId,
-    toStationId
-  );
+  public function route(fromStationId:String, toStationId:String):FacilityRoute return router.route(fromStationId,
+    toStationId);
 }

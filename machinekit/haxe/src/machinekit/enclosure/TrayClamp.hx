@@ -16,22 +16,22 @@ class TrayClamp extends MachineComponent {
     addConnector("head", Mount, AssemblyFrames.axial(0, 0, height + 4));
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.enclosure.tray-toe-clamp",
+    return recipe.get(() -> new ComponentType("machinekit.enclosure.tray-toe-clamp",
       [ComponentRecipeSupport.length("height", TraySeat.TOP)],
       v -> new TrayClamp(v.number("height")),
-      true
-    ).procured(_ -> Make("CNC machining")));
+      true).procured(_ -> Make("CNC machining")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber("height", height).setToken(
-    "material",
-    materialSpec()
-  );
+  override public function values():ComponentValues return new ComponentValues().setNumber("height",
+    height).setToken("material",
+    materialSpec());
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var w = WIDTH / 2;
-    var heel = b.label(b.boxBetween(-15, 5, -w, w, 0, height), "Heel"), toe = b.label(b.boxBetween(-15, 25, -w, w, height, height + 4), "Toe");
-    return b.label(b.cutAll(b.label(b.unionAll([heel, toe]), "Clamp"), [b.cylinderZ(3.3, -1, height + 5)], ["Bolt"]), "Drilled clamp");
+    var heel = b.label(b.boxBetween(-15, 5, -w, w, 0, height), "Heel"),
+      toe = b.label(b.boxBetween(-15, 25, -w, w, height, height + 4), "Toe");
+    return b.label(b.cutAll(b.label(b.unionAll([heel, toe]), "Clamp"), [b.cylinderZ(3.3, -1, height + 5)], ["Bolt"]),
+      "Drilled clamp");
   }
 }

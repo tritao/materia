@@ -12,10 +12,8 @@ class AssemblyLoopSmoke {
   public static function run():Void {
     var fourBar = new AssemblyState(fourBarDefinition(2200, null, null, 1.4));
     var result = fourBar.solveClosures(["coupler", "rocker"]);
-    check(
-      result.converged && result.status == "converged" && result.degreesOfFreedom == 0,
-      'four-bar closes (${result.status})'
-    );
+    check(result.converged && result.status == "converged" && result.degreesOfFreedom == 0,
+      'four-bar closes (${result.status})');
     check(fourBar.joint("crank") == 0.6, "the driving crank is not moved");
     fourBar.checkClosures();
 
@@ -30,14 +28,10 @@ class AssemblyLoopSmoke {
 
     var impossible = new AssemblyState(fourBarDefinition(5000, null, null, 1.4));
     var failed = impossible.solveClosures(["coupler", "rocker"]);
-    check(
-      !failed.converged && failed.status != "converged" && failed.closureIds.join(",") == "pin",
-      "an unclosable loop fails and names its closure"
-    );
-    check(
-      impossible.joint("coupler") == 0.2 && impossible.joint("rocker") == 1.4,
-      "a failed solve leaves the state untouched"
-    );
+    check(!failed.converged && failed.status != "converged" && failed.closureIds.join(",") == "pin",
+      "an unclosable loop fails and names its closure");
+    check(impossible.joint("coupler") == 0.2 && impossible.joint("rocker") == 1.4,
+      "a failed solve leaves the state untouched");
 
     var limited = new AssemblyState(fourBarDefinition(2200, 1.8, 2.0, 1.9));
     var blocked = limited.solveClosures(["coupler", "rocker"]);
@@ -65,63 +59,70 @@ class AssemblyLoopSmoke {
     connectors: [{name: "a", frame: frame(0, 0, 0)}, {name: "b", frame: frame(length, 0, 0)}]
   };
 
-  public static function joint(
-    id:String,
-    type:AssemblyJointType,
-    role:AssemblyJointRole,
-    parent:String,
-    parentConnector:String,
-    child:String,
-    childConnector:String,
-    value:Float,
-    ?lower:Float,
-    ?upper:Float,
-    ?alongX:Bool = false
-  ):KinematicJoint return {id: id, type: type, role: role,
-    parent: parent, parentConnector: parentConnector, child: child, childConnector: childConnector, axis: alongX ? {
-    x:1.0, y:0.0, z:0.0
-  }
-  : {x: 0.0, y: 0.0, z: 1.0}, limits: {lower: lower, upper: upper, velocity: null, effort: null}, defaultValue:value};
+  public static function joint(id:String,
+      type:AssemblyJointType,
+      role:AssemblyJointRole,
+      parent:String,
+      parentConnector:String,
+      child:String,
+      childConnector:String,
+      value:Float,
+      ?lower:Float,
+      ?upper:Float,
+      ?alongX:Bool = false):KinematicJoint return {
+        id: id,
+        type: type,
+        role: role,
+        parent: parent,
+        parentConnector: parentConnector,
+        child: child,
+        childConnector: childConnector,
+        axis: alongX ? {
+          x: 1.0, y: 0.0, z: 0.0
+        }
+          : {x: 0.0, y: 0.0, z: 1.0},
+        limits: {lower: lower, upper: upper, velocity: null, effort: null},
+        defaultValue: value
+      };
 
   public static function definition(id:String, parts:Array<AssemblyComponentDefinition>,
-    joints:Array<KinematicJoint>):AssemblyDefinition return {schemaVersion: AssemblyDefinitionCodec.VERSION,
-    id: id, lengthUnit: "mm", definitions: parts, occurrences: [for (part in parts) {
-    id:part.id, definition:part.id, initialPose:frame(0, 0, 0)
-  }
-  ], joints:joints};
+      joints:Array<KinematicJoint>):AssemblyDefinition return {
+        schemaVersion: AssemblyDefinitionCodec.VERSION,
+        id: id,
+        lengthUnit: "mm",
+        definitions: parts,
+        occurrences: [for (part in parts) {
+          id: part.id, definition: part.id, initialPose: frame(0, 0, 0)
+        }],
+        joints: joints
+      };
 
   /** Ground pivots 2000 apart, crank 1000 (driven), coupler, rocker 1500. */
   public static function fourBarDefinition(coupler:Float,
-    lower:Null<Float>, upper:Null<Float>, rocker:Float):AssemblyDefinition return definition(
-      "four-bar",
-      [bar("ground", 2000), bar("crank", 1000), bar("coupler", coupler), bar("rocker", 1500)],
-      [
-        joint("crank", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "ground", "a", "crank", "a", 0.6),
-        joint("coupler", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "crank", "b", "coupler", "a", 0.2),
-        joint(
-          "rocker",
-          AssemblyJointType.Revolute,
-          AssemblyJointRole.Tree,
-          "ground",
-          "b",
-          "rocker",
-          "a",
-          rocker,
-          lower,
-          upper
-        ),
-        joint("pin", AssemblyJointType.Revolute, AssemblyJointRole.Closure, "coupler", "b", "rocker", "b", 0.0)
-      ]
-    );
+      lower:Null<Float>, upper:Null<Float>, rocker:Float):AssemblyDefinition return definition("four-bar",
+    [bar("ground", 2000), bar("crank", 1000), bar("coupler", coupler), bar("rocker", 1500)],
+    [
+      joint("crank", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "ground", "a", "crank", "a", 0.6),
+      joint("coupler", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "crank", "b", "coupler", "a", 0.2),
+      joint("rocker",
+        AssemblyJointType.Revolute,
+        AssemblyJointRole.Tree,
+        "ground",
+        "b",
+        "rocker",
+        "a",
+        rocker,
+        lower,
+        upper),
+      joint("pin", AssemblyJointType.Revolute, AssemblyJointRole.Closure, "coupler", "b", "rocker", "b", 0.0)
+    ]);
 
-  public static function sliderCrankDefinition():AssemblyDefinition return definition(
-    "slider-crank",
+  public static function sliderCrankDefinition():AssemblyDefinition return definition("slider-crank",
     [bar("ground", 0), bar("crank", 500), bar("rod", 1500), bar("slider", 0)],
     [
       joint("crank", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "ground", "a", "crank", "a", 0.9),
       joint("rod", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "crank", "b", "rod", "a", -0.5),
-      joint(
-        "slide",
+      joint("slide",
         AssemblyJointType.Prismatic,
         AssemblyJointRole.Tree,
         "ground",
@@ -131,11 +132,9 @@ class AssemblyLoopSmoke {
         1500,
         0,
         3000,
-        true
-      ),
+        true),
       joint("pin", AssemblyJointType.Revolute, AssemblyJointRole.Closure, "rod", "b", "slider", "a", 0.0)
-    ]
-  );
+    ]);
 
   /** Three links welded at their tip to a ground connector placed where q = (0.5, -0.9, 0.7) puts it. */
   public static function fixedChainDefinition():AssemblyDefinition {
@@ -150,16 +149,14 @@ class AssemblyLoopSmoke {
       id: "ground",
       connectors: [{name: "a", frame: frame(0, 0, 0)}, {name: "b", frame: frame(x, y, 0, angle)}]
     };
-    return definition(
-      "fixed-chain",
+    return definition("fixed-chain",
       [ground, bar("l1", 800), bar("l2", 600), bar("l3", 400)],
       [
         joint("j1", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "ground", "a", "l1", "a", 0.45),
         joint("j2", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "l1", "b", "l2", "a", -0.8),
         joint("j3", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "l2", "b", "l3", "a", 0.6),
         joint("weld", AssemblyJointType.Fixed, AssemblyJointRole.Closure, "l3", "b", "ground", "b", 0.0)
-      ]
-    );
+      ]);
   }
 
   /** Closure solves carry a diagnosis: planar loops built from 3D closures show consistent redundant rows. */
@@ -167,17 +164,14 @@ class AssemblyLoopSmoke {
     var driven = fourBarDefinition(2200, null, null, 1.4);
     driven.joints[0].driven = true;
     var closed = new AssemblyState(driven).solveClosures();
-    check(
-      closed.report != null && groups(closed.report) == "redundant(pin)-3",
-      'a planar four-bar has three out-of-plane closure rows, satisfied: ${groups(closed.report)}'
-    );
+    check(closed.report != null && groups(closed.report) == "redundant(pin)-3",
+      'a planar four-bar has three out-of-plane closure rows, satisfied: ${groups(closed.report)}');
     var impossible = fourBarDefinition(5000, null, null, 1.4);
     impossible.joints[0].driven = true;
     var failed = new AssemblyState(impossible).solveClosures();
-    check(
-      failed.status == "conflicting" && failed.report != null && failed.report.conflictingOwners().join(",") == "pin",
-      'an unclosable four-bar is conflicting at its pin: ${failed.status} ${groups(failed.report)}'
-    );
+    check(failed.status == "conflicting" && failed.report != null
+      && failed.report.conflictingOwners().join(",") == "pin",
+      'an unclosable four-bar is conflicting at its pin: ${failed.status} ${groups(failed.report)}');
     check(!closed.degenerate, "an ordinary four-bar pose is not degenerate");
 
     // Authored exactly at its toggle (coupler folded over the rocker): generically rigid, singular here.
@@ -187,70 +181,53 @@ class AssemblyLoopSmoke {
     toggle.joints[0].driven = true;
     toggle.joints[1].defaultValue = heading - 0.6;
     var atToggle = new AssemblyState(toggle).solveClosures();
-    check(
-      atToggle.converged && atToggle.degenerate && groups(atToggle.report) == "redundant(pin)-3",
-      'a four-bar at its toggle is degenerate, with the general diagnosis: ${atToggle.degenerate} ${groups(atToggle.report)}'
-    );
+    check(atToggle.converged && atToggle.degenerate && groups(atToggle.report) == "redundant(pin)-3",
+      'a four-bar at its toggle is degenerate, with the general diagnosis: ${atToggle.degenerate} ${groups(atToggle.report)}');
 
     var excavator = new AssemblyState(ProceduralExcavatorAssembly.buildDefinition()).solveClosures();
-    check(
-      excavator.converged && excavator.report != null
+    check(excavator.converged && excavator.report != null
       && excavator.report.conflictingOwners().length == 0 && excavator.report.redundantOwners().length == 4,
-      'the excavator\'s four closures are consistent and redundant only by design: ${groups(excavator.report)}'
-    );
+      'the excavator\'s four closures are consistent and redundant only by design: ${groups(excavator.report)}');
   }
 
-  static function groups(report:Null<cadkit.solve.ConstraintDiagnosis.DiagnosisReport
-    >):String return report == null ? "none" : [for (group in report.dependencyGroups) group.toString()].join(" ");
+  static function groups(report:Null<cadkit.solve.ConstraintDiagnosis.DiagnosisReport>):String return report == null
+    ? "none" : [for (group in report.dependencyGroups) group.toString()].join(" ");
 
   /** Driven joints are inputs; the dependent coordinates of every loop are derived from them. */
   static function checkDrivers():Void {
     var free = new AssemblyState(fourBarDefinition(2200, null, null, 1.4));
-    check(
-      free.dependentJoints().join(",") == "crank,coupler,rocker",
-      'with nothing driven, every loop joint is dependent: ${free.dependentJoints()}'
-    );
+    check(free.dependentJoints().join(",") == "crank,coupler,rocker",
+      'with nothing driven, every loop joint is dependent: ${free.dependentJoints()}');
 
     var driven = fourBarDefinition(2200, null, null, 1.4);
     driven.joints[0].driven = true;
     var fourBar = new AssemblyState(driven);
-    check(
-      fourBar.dependentJoints().join(",") == "coupler,rocker",
-      'a driven crank leaves coupler and rocker: ${fourBar.dependentJoints()}'
-    );
+    check(fourBar.dependentJoints().join(",") == "coupler,rocker",
+      'a driven crank leaves coupler and rocker: ${fourBar.dependentJoints()}');
     var result = fourBar.solveClosures();
-    check(
-      result.converged && result.degreesOfFreedom == 0 && fourBar.joint("crank") == 0.6,
-      "the derived dependents close the four-bar without moving the driver"
-    );
+    check(result.converged && result.degreesOfFreedom == 0 && fourBar.joint("crank") == 0.6,
+      "the derived dependents close the four-bar without moving the driver");
 
     var slider = sliderCrankDefinition();
     slider.joints[0].driven = true;
-    check(
-      new AssemblyState(slider).dependentJoints().join(",") == "rod,slide",
-      "a driven crank leaves the rod and the slide"
-    );
+    check(new AssemblyState(slider).dependentJoints().join(",") == "rod,slide",
+      "a driven crank leaves the rod and the slide");
 
     var excavator = new AssemblyState(ProceduralExcavatorAssembly.buildDefinition());
     // The old hand-written list spelled these "boom-cylinder-…" and was filtered by name, so the cylinders were
     // silently never dependent; deriving them from the loops cannot miss one.
-    check(
-      excavator.dependentJoints().join(",") == "link-one-hinge,link-two-hinge,Boom-cylinder-hinge,Boom-cylinder-slide,"
+    check(excavator.dependentJoints().join(",")
+      == "link-one-hinge,link-two-hinge,Boom-cylinder-hinge,Boom-cylinder-slide,"
       + "Stick-cylinder-hinge,Stick-cylinder-slide,Bucket-cylinder-hinge,Bucket-cylinder-slide",
-      'the excavator derives its links and cylinders from its driven hinges: ${excavator.dependentJoints()}'
-    );
+      'the excavator derives its links and cylinders from its driven hinges: ${excavator.dependentJoints()}');
 
     var decoded = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(driven));
-    check(
-      decoded.joints[0].driven == true && decoded.joints[1].driven != true,
-      "the codec keeps which joints are driven"
-    );
+    check(decoded.joints[0].driven == true && decoded.joints[1].driven != true,
+      "the codec keeps which joints are driven");
     var document = new cadkit.parametric.Document();
     var fromDocument =
-      cadkit.parametric.AssemblyDocuments.toDefinition(cadkit.parametric.AssemblyDocuments.fromDefinition(
-        document,
-        driven
-      ));
+      cadkit.parametric.AssemblyDocuments.toDefinition(cadkit.parametric.AssemblyDocuments.fromDefinition(document,
+      driven));
     // Documents return joints sorted by id.
     var drivenIds = [for (joint in fromDocument.joints) if (joint.driven == true) joint.id];
     check(drivenIds.join(",") == "crank", 'assembly documents keep which joints are driven: $drivenIds');
@@ -269,7 +246,7 @@ class AssemblyLoopSmoke {
     if (!value) throw label;
   }
 
-  static function throws(action:Void -> Void, label:String):Void {
+  static function throws(action:Void->Void, label:String):Void {
     var threw = false;
     try action() catch (_:Dynamic) threw = true;
     if (!threw) throw label;

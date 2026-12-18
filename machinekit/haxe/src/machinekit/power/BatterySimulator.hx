@@ -34,12 +34,10 @@ class BatterySimulator {
    * charge losses. Positive current in the resulting state means discharge.
    */
   public function advance(loadWatts:Float,
-    chargerWatts:Float, durationSeconds:Float, timestampNs:Int64):BatteryReading {
+      chargerWatts:Float, durationSeconds:Float, timestampNs:Int64):BatteryReading {
     if (!Math.isFinite(loadWatts) || loadWatts < 0 || !Math.isFinite(chargerWatts) || chargerWatts < 0
-      || !Math.isFinite(durationSeconds) || durationSeconds < 0 || timestampNs == null || Int64.compare(
-        timestampNs,
-        state.sourceTimestampNs
-      ) < 0) throw "Battery simulation received an invalid load, duration or timestamp";
+      || !Math.isFinite(durationSeconds) || durationSeconds < 0 || timestampNs == null || Int64.compare(timestampNs,
+      state.sourceTimestampNs) < 0) throw "Battery simulation received an invalid load, duration or timestamp";
     if (chargerWatts > storage.maxChargePowerW) throw "Battery charger exceeds the pack's charge-power rating";
 
     var openCircuit = openCircuitVoltage();
@@ -86,13 +84,12 @@ class BatterySimulator {
   function openCircuitVoltage():Float return storage.emptyVoltage
     + (storage.fullVoltage - storage.emptyVoltage) * chargeFraction;
 
-  function observation(voltage:Float, current:Float, timestampNs:Int64):BatteryReading return new BatteryReading(
-    batteryId,
+  function observation(voltage:Float, current:Float,
+      timestampNs:Int64):BatteryReading return new BatteryReading(batteryId,
     chargeFraction,
     Math.max(0.0, voltage),
     current,
     25.0,
     storage.capacityWh * chargeFraction,
-    timestampNs
-  );
+    timestampNs);
 }

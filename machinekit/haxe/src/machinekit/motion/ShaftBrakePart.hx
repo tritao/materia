@@ -29,10 +29,8 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
 
   public function new(bore:Float, role:String, sector:Int = 0) {
     if (!(bore > 0) || !Math.isFinite(bore) || ["hub",
-      "disc", "front", "shell", "back"].indexOf(role) < 0 || sector < 0 || sector >= sectorCount(
-        bore,
-        role
-      ) || ((role == "hub"
+      "disc", "front", "shell", "back"].indexOf(role) < 0 || sector < 0 || sector >= sectorCount(bore,
+      role) || ((role == "hub"
       || role == "disc") && sector != 0)) throw "Shaft brake needs a positive bore and a valid part role/sector";
     super('SHAFT-BRAKE-4NM-$bore-$role-$sector', role == "hub" ? "Assumed spring-applied shaft brake"
       : "Assumed spring-applied shaft brake " + role, "steel");
@@ -74,7 +72,7 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
   public function discStart():Float return (depth - discThickness) / 2;
   public function discEnd():Float return (depth + discThickness) / 2;
   override public function hasGeometry():Bool return true;
-  function sectionGeometry(): {inner: Float, outer: Float, start: Float, end: Float} {
+  function sectionGeometry():{inner:Float, outer:Float, start:Float, end:Float} {
     return switch role {
       case "hub":
         {inner: bore / 2, outer: hubRadius, start: releaseClearance, end: depth - releaseClearance};
@@ -96,9 +94,11 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
     };
   }
   /** The ring turned from its section; a sector part turns only its share of the turn, from its first angle. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var s = sectionGeometry();
-    var section = new cadkit.parametric.recording.Outline(s.inner, s.start).line(s.outer, s.start).to("outside", s.outer, s.end).line(s.inner, s.end)
+    var section = new cadkit.parametric.recording.Outline(s.inner, s.start).line(s.outer, s.start).to("outside",
+      s.outer, s.end).line(s.inner, s.end)
       .close("bore");
     if (role == "hub" || role == "disc") return b.label(section.turned(b), "Ring");
     var share = 2 * Math.PI / sectors;
@@ -106,15 +106,14 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.motion.shaft-brake-part",
+    return recipe.get(() -> new ComponentType("machinekit.motion.shaft-brake-part",
       [
         ComponentRecipeSupport.length("bore", 19),
         ComponentRecipeSupport.choice("role", ["hub", "disc", "front", "shell", "back"], "shell"),
         ComponentRecipeSupport.count("sector", 0)
       ],
-      values -> new ShaftBrakePart(values.number("bore"), values.token("role"), values.integer("sector"))
-    ).numbered(v -> v.token("role") == "hub" ? purchaseNumber(v.number("bore"))
+      values -> new ShaftBrakePart(values.number("bore"), values.token("role"),
+      values.integer("sector"))).numbered(v -> v.token("role") == "hub" ? purchaseNumber(v.number("bore"))
       : '${purchaseNumber(v.number("bore"))}-${v.token("role").toUpperCase()}-${v.integer("sector")}')
       .procured(_ -> Buy(null, null, null)).requiring(v -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("bore", "mm", null, null, v.number("bore")),
@@ -122,14 +121,9 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
       ]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber("bore", bore).setToken(
-    "role",
-    role
-  ).setInteger(
-    "sector",
-    sector
-  ).setToken(
-    "material",
-    materialSpec()
-  );
+  override public function values():ComponentValues return new ComponentValues().setNumber("bore",
+    bore).setToken("role",
+    role).setInteger("sector",
+    sector).setToken("material",
+    materialSpec());
 }

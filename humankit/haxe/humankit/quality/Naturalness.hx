@@ -59,8 +59,7 @@ class Naturalness {
   final history:Array<Array<Array<Float>>> = [[], [], [], [], []];
   var tick:Int = 0;
 
-  public function new() {
-  }
+  public function new() {}
 
   /** Takes one sample of a body whose pose is current; `seconds` is the time since the last. */
   /**
@@ -84,10 +83,9 @@ class Naturalness {
       if (restHeight.length <= side) continue;
       floorPenetration = Math.max(floorPenetration, restHeight[side] - world[2]);
       var previous = lastFoot[side];
-      var speed = previous == null || seconds <= 0.0 ? 0.0 : Math.sqrt(Math.pow(world[0] - previous[0], 2) + Math.pow(
-        world[1] - previous[1],
-        2
-      )) / seconds;
+      var speed = previous == null
+        || seconds <= 0.0 ? 0.0 : Math.sqrt(Math.pow(world[0] - previous[0], 2) + Math.pow(world[1] - previous[1],
+        2)) / seconds;
       var low = world[2] <= restHeight[side] + PLANTED_HEIGHT;
       if (plantedAt[side] == null) {
         lowFor[side] = low && speed < PLANTED_SPEED ? lowFor[side] + 1 : 0;
@@ -145,10 +143,9 @@ class Naturalness {
       if (series.length < 4) continue;
       var step = seconds * JERK_STRIDE;
       var k = 0.0;
-      for (axis in 0...3) k += Math.pow(
-        (series[3][axis] - 3.0 * series[2][axis] + 3.0 * series[1][axis] - series[0][axis]) / (step * step * step),
-        2
-      );
+      for (axis in 0...3) k += Math.pow((series[3][axis] - 3.0 * series[2][axis] + 3.0 * series[1][axis]
+        - series[0][axis]) / (step * step * step),
+        2);
       k = Math.sqrt(k);
       if (index == 0) maxPelvisJerk = Math.max(maxPelvisJerk, k);
       else if (index < 3) maxWristJerk = Math.max(maxWristJerk, k);
@@ -175,7 +172,7 @@ class Naturalness {
     var sorted = points.copy();
     sorted.sort((a, b) -> a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0);
     var cross = function(o:Array<Float>,
-      a:Array<Float>, b:Array<Float>):Float return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+        a:Array<Float>, b:Array<Float>):Float return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
     var lower:Array<Array<Float>> = [];
     for (point in sorted) {
       while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], point) <= 0.0) lower.pop();

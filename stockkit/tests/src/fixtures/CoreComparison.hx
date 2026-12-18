@@ -40,40 +40,36 @@ class CoreComparison {
     Cuts `moves` from a tri-dexel core box stock and compares every ray of
     every grid with the oracle's stock.
   **/
-  public static function againstOracle(
-    oracle:Part,
-    moves:Array<CutMove>,
-    minX:Float,
-    minY:Float,
-    minZ:Float,
-    maxX:Float,
-    maxY:Float,
-    maxZ:Float,
-    label:String
-  ):Void {
+  public static function againstOracle(oracle:Part,
+      moves:Array<CutMove>,
+      minX:Float,
+      minY:Float,
+      minZ:Float,
+      maxX:Float,
+      maxY:Float,
+      maxZ:Float,
+      label:String):Void {
     var stock = cutBox(moves, minX, minY, minZ, maxX, maxY, maxZ);
     try {
       var min = [minX, minY, minZ], max = [maxX, maxY, maxZ];
       eachRay(stock, (axis,
-        u, v, actual) -> {var along = index(axis), before = min[along] - 0.01, length = max[along] - min[along] + 0.02;
-      var start = point(axis, before, u, v), direction = point(axis, 1, 0, 0);
-      var expected = [for (span in ExactOracle.rayIntervals(
-        oracle,
-        new Vector(start[0], start[1], start[2]),
-        new Vector(direction[0], direction[1], direction[2]),
-        length
-      )) {
-        lo:before + span.enter, hi:before + span.exit
-      }
-      ];
-      var where = '$label: core $axis ray at ($u, $v)';
-      Assert.check(actual.length == expected.length, '$where is ${describe(actual)}, oracle ${describe(expected)}');
-      for (k in 0...expected.length) {
-        Assert.near(actual[k].lo, expected[k].lo, '$where start $k', DEPTH_TOLERANCE);
-        Assert.near(actual[k].hi, expected[k].hi, '$where end $k', DEPTH_TOLERANCE);
-      }
-      raysCompared++;
-      });
+        u, v, actual) -> {
+          var along = index(axis), before = min[along] - 0.01, length = max[along] - min[along] + 0.02;
+          var start = point(axis, before, u, v), direction = point(axis, 1, 0, 0);
+          var expected = [for (span in ExactOracle.rayIntervals(oracle,
+            new Vector(start[0], start[1], start[2]),
+            new Vector(direction[0], direction[1], direction[2]),
+            length)) {
+              lo: before + span.enter, hi: before + span.exit
+            }];
+          var where = '$label: core $axis ray at ($u, $v)';
+          Assert.check(actual.length == expected.length, '$where is ${describe(actual)}, oracle ${describe(expected)}');
+          for (k in 0...expected.length) {
+            Assert.near(actual[k].lo, expected[k].lo, '$where start $k', DEPTH_TOLERANCE);
+            Assert.near(actual[k].hi, expected[k].hi, '$where end $k', DEPTH_TOLERANCE);
+          }
+          raysCompared++;
+        });
       stock.dispose();
     } catch (error:Dynamic) {
       stock.dispose();
@@ -86,17 +82,15 @@ class CoreComparison {
     Contours the core stock on a finer lattice with a cell of margin all
     round, and compares the volume the mesh encloses with the oracle's.
   **/
-  static function contourAgainstOracle(
-    oracle:Part,
-    moves:Array<CutMove>,
-    minX:Float,
-    minY:Float,
-    minZ:Float,
-    maxX:Float,
-    maxY:Float,
-    maxZ:Float,
-    label:String
-  ):Void {
+  static function contourAgainstOracle(oracle:Part,
+      moves:Array<CutMove>,
+      minX:Float,
+      minY:Float,
+      minZ:Float,
+      maxX:Float,
+      maxY:Float,
+      maxZ:Float,
+      label:String):Void {
     var spacing = Math.min((maxX - minX) / CELLS_ACROSS, (maxZ - minZ) / 12);
     var lattice = StockLattice.covering(minX, minY, minZ, maxX, maxY, maxZ, spacing);
     var stock = Stock.box(lattice, minX, minY, minZ, maxX, maxY, maxZ);
@@ -118,39 +112,20 @@ class CoreComparison {
     inline function coordinate(vertex:Int, axis:Int):Float return mesh.positions.getFloat(12 * vertex + 4 * axis);
     for (t in 0...mesh.triangleCount) {
       var a = mesh.indices.getInt32(12 * t),
-        b = mesh.indices.getInt32(12 * t + 4), c = mesh.indices.getInt32(12 * t + 8);
+        b = mesh.indices.getInt32(12 * t + 4),
+        c = mesh.indices.getInt32(12 * t + 8);
       total += (coordinate(a,
-        0) * (coordinate(b, 1) * coordinate(c, 2) - coordinate(b, 2) * coordinate(c, 1)) - coordinate(
-          a,
-          1
-        ) * (coordinate(
-          b,
-          0
-        ) * coordinate(
-          c,
-          2
-        ) - coordinate(
-          b,
-          2
-        ) * coordinate(
-          c,
-          0
-        )) + coordinate(
-          a,
-          2
-        ) * (coordinate(
-          b,
-          0
-        ) * coordinate(
-          c,
-          1
-        ) - coordinate(
-          b,
-          1
-        ) * coordinate(
-          c,
-          0
-        ))) / 6;
+        0) * (coordinate(b, 1) * coordinate(c, 2) - coordinate(b, 2) * coordinate(c, 1)) - coordinate(a,
+        1) * (coordinate(b,
+        0) * coordinate(c,
+        2) - coordinate(b,
+        2) * coordinate(c,
+        0)) + coordinate(a,
+        2) * (coordinate(b,
+        0) * coordinate(c,
+        1) - coordinate(b,
+        1) * coordinate(c,
+        0))) / 6;
     }
     return total;
   }
@@ -160,36 +135,31 @@ class CoreComparison {
     every grid against the sampled reference's bounds on the remaining
     material.
   **/
-  public static function againstSampled(
-    moves:Array<CutMove>,
-    minX:Float,
-    minY:Float,
-    minZ:Float,
-    maxX:Float,
-    maxY:Float,
-    maxZ:Float,
-    samples:Int,
-    label:String
-  ):Void {
+  public static function againstSampled(moves:Array<CutMove>,
+      minX:Float,
+      minY:Float,
+      minZ:Float,
+      maxX:Float,
+      maxY:Float,
+      maxZ:Float,
+      samples:Int,
+      label:String):Void {
     var stock = cutBox(moves, minX, minY, minZ, maxX, maxY, maxZ);
     try {
       var reference = SampledReference.fromCutMoves(moves);
       var min = [minX, minY, minZ], max = [maxX, maxY, maxZ];
-      eachRay(stock, (axis, u, v, actual) -> {var along = index(axis);
-      var bounds = SampledReference.remainingAlong(
-        referenceAxis(axis),
-        [{lo: min[along], hi: max[along]}],
-        reference,
-        u,
-        v,
-        samples
-      );
-      Assert.check(
-        SampledReference.contains(bounds.inner, actual, bounds.outer, 1e-12),
-        '$label: core $axis ray at ($u, $v) is ${describe(actual)}, outside the sampled bounds '
-        + '${describe(bounds.inner)} .. ${describe(bounds.outer)}'
-      );
-      raysCompared++;
+      eachRay(stock, (axis, u, v, actual) -> {
+        var along = index(axis);
+        var bounds = SampledReference.remainingAlong(referenceAxis(axis),
+          [{lo: min[along], hi: max[along]}],
+          reference,
+          u,
+          v,
+          samples);
+        Assert.check(SampledReference.contains(bounds.inner, actual, bounds.outer, 1e-12),
+          '$label: core $axis ray at ($u, $v) is ${describe(actual)}, outside the sampled bounds '
+          + '${describe(bounds.inner)} .. ${describe(bounds.outer)}');
+        raysCompared++;
       });
       stock.dispose();
     } catch (error:Dynamic) {
@@ -203,12 +173,10 @@ class CoreComparison {
     for (axis in [StockAxis.X, StockAxis.Y, StockAxis.Z]) {
       var grid = stock.lattice.grid(axis);
       var rays = stock.rays(0, 0, grid.countU, grid.countV, axis);
-      for (j in 0...grid.countV) for (i in 0...grid.countU) visit(
-        axis,
+      for (j in 0...grid.countV) for (i in 0...grid.countU) visit(axis,
         grid.u(i),
         grid.v(j),
-        spans(rays[j * grid.countU + i])
-      );
+        spans(rays[j * grid.countU + i]));
     }
   }
 
@@ -244,18 +212,16 @@ class CoreComparison {
     One move's swept material along a lattice of X and Y rays, from the core
     and from the sampled reference, which must bound it.
   **/
-  public static function sweepAgainstSampled(
-    profile:CutterProfile,
-    geometry:PathGeometry,
-    minX:Float,
-    minY:Float,
-    minZ:Float,
-    maxX:Float,
-    maxY:Float,
-    maxZ:Float,
-    samples:Int,
-    label:String
-  ):Void {
+  public static function sweepAgainstSampled(profile:CutterProfile,
+      geometry:PathGeometry,
+      minX:Float,
+      minY:Float,
+      minZ:Float,
+      maxX:Float,
+      maxY:Float,
+      maxZ:Float,
+      samples:Int,
+      label:String):Void {
     var tool = Tool.shaped(1, 0.0, profile);
     var across = 11, up = 9;
     for (axis in [StockAxis.X, StockAxis.Y]) {
@@ -267,11 +233,9 @@ class CoreComparison {
         var actual = spans(Stock.sweep(tool, geometry, axis, u, v));
         var reference = axis == StockAxis.X ? ReferenceAxis.X : ReferenceAxis.Y;
         var bounds = SampledReference.sweepAlong(reference, profile, geometry, u, v, samples);
-        Assert.check(
-          SampledReference.contains(bounds.inner, actual, bounds.outer, 1e-12),
+        Assert.check(SampledReference.contains(bounds.inner, actual, bounds.outer, 1e-12),
           '$label: core $axis ray at ($u, $v) sweeps ${describe(actual)}, outside the sampled '
-          + 'bounds ${describe(bounds.inner)} .. ${describe(bounds.outer)}'
-        );
+          + 'bounds ${describe(bounds.inner)} .. ${describe(bounds.outer)}');
         raysCompared++;
       }
     }
@@ -282,26 +246,22 @@ class CoreComparison {
     rays across x (at least four across z), offset off the box's round
     coordinates.
   **/
-  public static function cutBox(
-    moves:Array<CutMove>,
-    minX:Float,
-    minY:Float,
-    minZ:Float,
-    maxX:Float,
-    maxY:Float,
-    maxZ:Float
-  ):Stock {
+  public static function cutBox(moves:Array<CutMove>,
+      minX:Float,
+      minY:Float,
+      minZ:Float,
+      maxX:Float,
+      maxY:Float,
+      maxZ:Float):Stock {
     var spacing = Math.min((maxX - minX) / RAYS_ACROSS, (maxZ - minZ) / 4);
     var originX = minX + 0.37 * spacing, originY = minY + 0.41 * spacing, originZ = minZ + 0.43 * spacing;
-    var lattice = new StockLattice(
-      originX,
+    var lattice = new StockLattice(originX,
       originY,
       originZ,
       spacing,
       Math.floor((maxX - originX) / spacing) + 1,
       Math.floor((maxY - originY) / spacing) + 1,
-      Math.floor((maxZ - originZ) / spacing) + 1
-    );
+      Math.floor((maxZ - originZ) / spacing) + 1);
     var stock = Stock.box(lattice, minX, minY, minZ, maxX, maxY, maxZ);
     try {
       stock.cut(moves);
@@ -313,10 +273,9 @@ class CoreComparison {
   }
 
   static function spans(intervals:Array<StockInterval>):Array<Span> return [for (v in intervals) {
-    lo:v.lo, hi:v.hi
-  }
-  ];
+    lo: v.lo, hi: v.hi
+  }];
 
-  static function describe(spans:Array<Span
-    >):String return "[" + [for (s in spans) '${s.lo}..${s.hi}'].join(", ") + "]";
+  static function describe(spans:Array<Span>):String return "[" + [for (s in spans) '${s.lo}..${s.hi}'].join(", ")
+    + "]";
 }

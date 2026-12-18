@@ -20,15 +20,13 @@ class Tool {
   /** The tool's shape; null when only its diameter is known. */
   public final cutter:Null<CutterProfile>;
 
-  public function new(
-    number:Int,
-    length:Float,
-    diameter:Float,
-    ?cutter:CutterProfile,
-    ?fluteLength:Float,
-    ?stickOut:Float,
-    ?nominalDiameter:Float
-  ) {
+  public function new(number:Int,
+      length:Float,
+      diameter:Float,
+      ?cutter:CutterProfile,
+      ?fluteLength:Float,
+      ?stickOut:Float,
+      ?nominalDiameter:Float) {
     if (number < 0 || !Math.isFinite(length)
       || !Math.isFinite(diameter) || diameter < 0.0) throw "CNC tool needs a non-negative number and finite dimensions";
     if (cutter != null && Math.abs(cutter.cuttingDiameter() - diameter) > 1e-9 * Math.max(1.0,
@@ -46,12 +44,10 @@ class Tool {
   }
 
   /** A tool whose diameter comes from its shape. */
-  public static function shaped(number:Int, length:Float, cutter:CutterProfile):Tool return new Tool(
-    number,
+  public static function shaped(number:Int, length:Float, cutter:CutterProfile):Tool return new Tool(number,
     length,
     cutter.cuttingDiameter(),
-    cutter
-  );
+    cutter);
 
   /**
 		The shape to simulate. Without an explicit shape this is a flat end mill
@@ -62,20 +58,16 @@ class Tool {
   public function profile():CutterProfile {
     if (cutter != null) return cutter;
     if (diameter <= 0.0) throw 'CNC tool $number has no diameter or cutter shape';
-    return CutterProfile.flat(
-      diameter,
-      fluteLength != null ? fluteLength : length > 0.0 ? length : DEFAULT_FLUTE_LENGTH
-    );
+    return CutterProfile.flat(diameter,
+      fluteLength != null ? fluteLength : length > 0.0 ? length : DEFAULT_FLUTE_LENGTH);
   }
 
   /** The same tool with a different stored length. */
-  public function withLength(length:Float):Tool return new Tool(
-    number,
+  public function withLength(length:Float):Tool return new Tool(number,
     length,
     diameter,
     cutter,
     fluteLength,
     stickOut,
-    nominalDiameter
-  );
+    nominalDiameter);
 }

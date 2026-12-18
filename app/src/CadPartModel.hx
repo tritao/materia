@@ -60,10 +60,8 @@ class CadPartModel implements CadSessionModel {
     }
   }
 
-  public function collisionBoundsFor(source:Shape):CadCollisionBounds return CadCollisionBounds.fromKernelBounds(
-    source.bounds(),
-    CadSceneGeometry.METRES_PER_MILLIMETRE
-  );
+  public function collisionBoundsFor(source:Shape):CadCollisionBounds return CadCollisionBounds.fromKernelBounds(source.bounds(),
+    CadSceneGeometry.METRES_PER_MILLIMETRE);
 
   public function tessellationSeconds():Float return lastTessellationSeconds;
 
@@ -76,21 +74,17 @@ class CadPartModel implements CadSessionModel {
   }
 
   public function setSceneDimensions(width:Float, height:Float,
-    depth:Float):Void throw new ParametricError("Generic CAD dimensions are edited through their authored features");
+      depth:Float):Void throw new ParametricError("Generic CAD dimensions are edited through their authored features");
 
   public function featureNames():Array<String> return [for (index in 0
     ...document.featureCount()) if (document.featureAt(index).active) document.featureAt(index).serializationType()];
 
   /** Face numbers belong to the shape on screen, which is the earlier one while the timeline is rolled back. */
-  public function faceFingerprint(index:Int):TopologyFingerprint return CadModelTopology.faceFingerprint(
-    document.displayedShape(),
-    index
-  );
+  public function faceFingerprint(index:Int):TopologyFingerprint return CadModelTopology.faceFingerprint(document.displayedShape(),
+    index);
 
-  public function remapFace(fingerprint:TopologyFingerprint):Int return CadModelTopology.remapFace(
-    document.displayedShape(),
-    fingerprint
-  );
+  public function remapFace(fingerprint:TopologyFingerprint):Int return CadModelTopology.remapFace(document.displayedShape(),
+    fingerprint);
 
   public function exportStep(path:String):Void document.result().exportStep(path);
 }

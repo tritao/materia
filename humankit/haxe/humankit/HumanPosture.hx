@@ -125,8 +125,7 @@ class HumanPosture {
   /** The least a withdrawn wrist stays ahead of the chest. */
   public var minAhead:Float = 0.15;
 
-  public function new() {
-  }
+  public function new() {}
 
   /** The tuning the bundled worker rig was set up with. */
   public static function standard():HumanPosture return new HumanPosture();

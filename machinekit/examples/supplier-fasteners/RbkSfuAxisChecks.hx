@@ -16,11 +16,9 @@ class RbkSfuAxisChecks {
   }
   static function pose(part:Part, f:AssemblyFrame):Part {
     var x = F.transformVector(f, 1, 0, 0), z = F.transformVector(f, 0, 0, 1);
-    return part.placed(new Location(new Plane(
-      new Vector(f.x, f.y, f.z),
+    return part.placed(new Location(new Plane(new Vector(f.x, f.y, f.z),
       new Vector(x.x, x.y, x.z),
-      new Vector(z.x, z.y, z.z)
-    )));
+      new Vector(z.x, z.y, z.z))));
   }
   static function overlap(a:Part, b:Part):Float {
     var common = a.shape.common(b.shape), v = common.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0.0 : common.volume();
@@ -34,15 +32,11 @@ class RbkSfuAxisChecks {
     machinekit.catalog.SupplierLibraries.setVallderDirectory(dir);
     var axis = new RbkSfuAxis(), registry = RbkSfuAxis.registry();
     check(new BallNut().overallLength == 45, "Legacy generic nut dimensions retained");
-    check(
-      axis.nut.overallLength == 46 && axis.nut.flangeOffset == 10 && axis.nut.flangeThickness == 10,
-      "Supplier nut uses selected SKU drawing"
-    );
+    check(axis.nut.overallLength == 46 && axis.nut.flangeOffset == 10 && axis.nut.flangeThickness == 10,
+      "Supplier nut uses selected SKU drawing");
     var holes = axis.nut.boltPattern();
-    check(
-      holes.length == 6 && Math.abs(holes[0].x - 19 / Math.sqrt(2)) < 0.000001 && Math.abs(holes[1].x) < 0.000001,
-      "Supplier nut uses drawing hole angles"
-    );
+    check(holes.length == 6 && Math.abs(holes[0].x - 19 / Math.sqrt(2)) < 0.000001 && Math.abs(holes[1].x) < 0.000001,
+      "Supplier nut uses drawing hole angles");
     axis.validate();
     trace("Axis assembled and validated");
     var saved = axis.encode(), loaded = MachineAssembly.decode(saved, registry);
@@ -111,16 +105,12 @@ class RbkSfuAxisChecks {
       axis.setTravel(state, travel);
       var poses = loaded.solvedPoses(state), world:Map<String, Part> = [];
       var bracketPose = poses.get("bracket");
-      check(
-        bracketPose != null && Math.abs(bracketPose.z - 140 - travel) < 0.000001,
-        "Carriage follows commanded travel"
-      );
+      check(bracketPose != null && Math.abs(bracketPose.z - 140 - travel) < 0.000001,
+        "Carriage follows commanded travel");
       check(Math.abs(state.joint("screwTurn") + travel * 2 * Math.PI / 5) < 0.000001,
         "5 mm lead drives screw rotation");
-      for (entry in entries) world.set(
-        entry.id,
-        pose(prototypes.get(entry.component.geometryKey()), poses.get(entry.id))
-      );
+      for (entry in entries) world.set(entry.id,
+        pose(prototypes.get(entry.component.geometryKey()), poses.get(entry.id)));
       for (pair in comparisons) {
         var v = overlap(world.get(pair[0]), world.get(pair[1]));
         results.push({travel_mm: travel, a: pair[0], b: pair[1], intersection_mm3: v});
@@ -157,31 +147,27 @@ class RbkSfuAxisChecks {
     }
     sys.io.File.saveContent(dir + "rbk-sfu1605-axis.assembly.json", saved);
     sys.io.File.saveContent(dir + "rbk-sfu1605-axis.bom.json", haxe.Json.stringify(before, null, "  "));
-    sys.io.File.saveContent(
-      dir + "rbk-sfu1605-axis-checks.json",
-      haxe.Json.stringify(
-        {
-          schema_version: 2,
-          compatibility_basis: "supplier_intended",
-          custom_end_machining: false,
-          clearance_checks: results,
-          geometry_clashes: failures,
-          fasteners: engagements,
-          reference_discrepancies: [
-            "RBK CAD outer sleeve/bearing stack spans 25.5 mm versus standard 25 mm plain journal; screw unchanged",
-            "SFU1605 nut SKU1035001 uses 46 mm drawing length; 42 mm calculator value not used"
-          ],
-          limits: [
-            "Nominal CAD clearance checks do not establish bearing preload or shaft fit tolerances",
-            "Motor is the bd_warehouse OpenBuilds NEMA23 reference, not the StepperOnline or Leadshine product",
-            "HGH15CA mounting threads use the Vallder M4x5 table; detailed CAD is the pinned HIWIN distributor reference, not Vallder CAD; fabricated aluminium taps use 1.5D nominal minimum engagement",
-            "Small screw end fillets/chamfers and grease fitting are not modeled"
-          ]
-        },
-        null,
-        "  "
-      )
-    );
+    sys.io.File.saveContent(dir + "rbk-sfu1605-axis-checks.json",
+      haxe.Json.stringify({
+        schema_version: 2,
+        compatibility_basis: "supplier_intended",
+        custom_end_machining: false,
+        clearance_checks: results,
+        geometry_clashes: failures,
+        fasteners: engagements,
+        reference_discrepancies: [
+          "RBK CAD outer sleeve/bearing stack spans 25.5 mm versus standard 25 mm plain journal; screw unchanged",
+          "SFU1605 nut SKU1035001 uses 46 mm drawing length; 42 mm calculator value not used"
+        ],
+        limits: [
+          "Nominal CAD clearance checks do not establish bearing preload or shaft fit tolerances",
+          "Motor is the bd_warehouse OpenBuilds NEMA23 reference, not the StepperOnline or Leadshine product",
+          "HGH15CA mounting threads use the Vallder M4x5 table; detailed CAD is the pinned HIWIN distributor reference, not Vallder CAD; fabricated aluminium taps use 1.5D nominal minimum engagement",
+          "Small screw end fillets/chamfers and grease fitting are not modeled"
+        ]
+      },
+      null,
+      "  "));
     for (p in prototypes) p.close();
     check(failures == 0, "Axis model clashes require review; see rbk-sfu1605-axis-checks.json");
     trace("Drawing-based SFU1605 axis geometry, travel, engagement and persistence checks passed");

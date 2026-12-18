@@ -96,10 +96,8 @@ import nativekit.scene.ChangeSet;
         spatialFullRebuildCount = spatialFullRebuildCount + 1;
       }
     } catch (_:Dynamic) {
-      if (nextSpatial != null) try nextSpatial.dispose() catch (_:Dynamic) {
-      }
-      if (next != null) try next.dispose() catch (_:Dynamic) {
-      }
+      if (nextSpatial != null) try nextSpatial.dispose() catch (_:Dynamic) {}
+      if (next != null) try next.dispose() catch (_:Dynamic) {}
       presentationStale = true;
       return;
     }
@@ -108,10 +106,8 @@ import nativekit.scene.ChangeSet;
     snapshot = next;
     if (nextSpatial != null) spatial = nextSpatial;
     presentationStale = false;
-    if (nextSpatial != null) try previousSpatial.dispose() catch (_:Dynamic) {
-    }
-    try previousSnapshot.dispose() catch (_:Dynamic) {
-    }
+    if (nextSpatial != null) try previousSpatial.dispose() catch (_:Dynamic) {}
+    try previousSnapshot.dispose() catch (_:Dynamic) {}
   }
 
   /** Ensures a hidden child node contains exactly one CAD or preview face for hover rendering. */
@@ -166,16 +162,14 @@ import nativekit.scene.ChangeSet;
     return null;
   }
 
-  public function configureRenderView(
-    owner:EditorScene,
-    view:SceneView,
-    viewProjection:Transform,
-    ?poses:Array<SimulationPoseVisual>,
-    ?hoveredId:String,
-    ?hoveredFaceIndex:Int = -1,
-    ?collisions:Array<app.SceneCollision.SceneCollisionPair>,
-    cosmeticThreads:Bool = true
-  ):SceneView {
+  public function configureRenderView(owner:EditorScene,
+      view:SceneView,
+      viewProjection:Transform,
+      ?poses:Array<SimulationPoseVisual>,
+      ?hoveredId:String,
+      ?hoveredFaceIndex:Int = -1,
+      ?collisions:Array<app.SceneCollision.SceneCollisionPair>,
+      cosmeticThreads:Bool = true):SceneView {
     if (cosmeticThreads) threads.ensure(owner);
     view.setViewProjection(viewProjection);
     view.clearDiagnosticTints();
@@ -227,10 +221,8 @@ import nativekit.scene.ChangeSet;
     // A face drawn with a texture (a thread, a knurl, a scale) is highlighted through its own overlay, so the pattern stays on it;
     // a plain highlight face drawn over it would hide the texture.
     var detailed:Null<NodeId> = hoveredId == null
-      || hoveredFaceIndex == null || hoveredFaceIndex < 0 || !cosmeticThreads ? null : threads.faceNode(
-        hoveredId,
-        hoveredFaceIndex
-      );
+      || hoveredFaceIndex == null || hoveredFaceIndex < 0 || !cosmeticThreads ? null : threads.faceNode(hoveredId,
+      hoveredFaceIndex);
     if (detailed != null) {
       faceHoverShown = false;
       view.applyHoverNodes([detailed], highlightMaterial);
@@ -299,7 +291,7 @@ import nativekit.scene.ChangeSet;
   }
 
   public static function materialFor(red:Float,
-    green:Float, blue:Float, appearance:Null<Appearance>, kind:String = ""):MaterialData {
+      green:Float, blue:Float, appearance:Null<Appearance>, kind:String = ""):MaterialData {
     var finish = appearance == null ? Appearances.neutral() : appearance;
     var result = MaterialData.opaque(red, green, blue).setMetallic(finish.metallic).setRoughness(finish.roughness);
     var material = materia.project.MaterialLibrary.get(finish.finish);

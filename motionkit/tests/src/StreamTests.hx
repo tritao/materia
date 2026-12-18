@@ -33,43 +33,33 @@ class StreamTests extends MotionKitTestSupport {
     var initial = [for (_ in blueprint.model.joints) 0.0];
     var axisMapping = new MotionAxis(blueprint.axes[0], [for (joint in blueprint.model.joints) joint.id]);
     axisMapping.writeLogicalPosition(initial, axisMapping.homePosition);
-    source.recordSnapshot(new RobotSnapshot(
-      "plan-replay",
+    source.recordSnapshot(new RobotSnapshot("plan-replay",
       Int64.ofInt(0),
       Int64.ofInt(0),
       initial,
       [for (_ in initial) 0.0],
       [for (_ in initial) 0.0],
       0,
-      0
-    ));
-    var description = new RobotDescription(
-      "plan-replay",
+      0));
+    var description = new RobotDescription("plan-replay",
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
-      [for (joint in blueprint.model.joints) joint.name]
-    );
-    var capabilities = new RobotCapabilities(
-      "plan-replay",
+      [for (joint in blueprint.model.joints) joint.name]);
+    var capabilities = new RobotCapabilities("plan-replay",
       blueprint.model.joints.length,
       [robotkit.core.JointTargetMode.Position],
-      new robotkit.core.ExecutionCapabilities(
-        true,
-        5,
-        64,
-        4096,
-        true,
-        true,
-        true,
-        trajectorykit.validation.ValidationGuarantee.Unchecked
-      ),
-      new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked)
-    );
+      new robotkit.core.ExecutionCapabilities(true,
+      5,
+      64,
+      4096,
+      true,
+      true,
+      true,
+      trajectorykit.validation.ValidationGuarantee.Unchecked),
+      new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
     var unsupported = new ReplayRobot("plan-replay", source, description);
-    throws(
-      function() MotionSystem.fromBlueprint(unsupported, blueprint),
-      "MotionSystem rejects a robot without queue and plan capabilities"
-    );
+    throws(function() MotionSystem.fromBlueprint(unsupported, blueprint),
+      "MotionSystem rejects a robot without queue and plan capabilities");
     unsupported.close();
     var replay = new ReplayRobot("plan-replay", source, description, capabilities);
     var machine = MotionSystem.fromBlueprint(replay, blueprint);
@@ -85,21 +75,18 @@ class StreamTests extends MotionKitTestSupport {
   }
 
   public function testBufferedExecution():Void {
-    var blueprint = MachineKitRobotCompiler.compileGantry(
-      new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(80, 60, 40)),
+    var blueprint =
+      MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(80, 60, 40)),
       0.1,
-      0.4
-    );
+      0.4);
     var simulationHarness = new SimulationHarness(0.01);
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot(
-      "buffered-gantry",
+    var robot = new SimulatedRobot("buffered-gantry",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
-      [for (joint in blueprint.model.joints) joint.name]
-    );
+      [for (joint in blueprint.model.joints) joint.name]);
     var recording = new RobotRecording();
     var instrumented = new RecordingRobot(robot, recording);
     var machine = MotionSystem.fromBlueprint(instrumented, blueprint);
@@ -131,14 +118,10 @@ class StreamTests extends MotionKitTestSupport {
       simulationHarness.step(Int64.ofInt(tick++));
       if (iteration == 0) {
         var nativeProgress = runtime.snapshot();
-        check(
-          nativeProgress.trajectoryActive && nativeProgress.trajectoryQueueDepth > 0,
-          "native runtime reports active trajectory queue progress"
-        );
-        check(
-          nativeProgress.trajectoryDurationNs > nativeProgress.trajectoryTimeNs,
-          "native runtime reports trajectory duration beyond current time"
-        );
+        check(nativeProgress.trajectoryActive && nativeProgress.trajectoryQueueDepth > 0,
+          "native runtime reports active trajectory queue progress");
+        check(nativeProgress.trajectoryDurationNs > nativeProgress.trajectoryTimeNs,
+          "native runtime reports trajectory duration beyond current time");
       }
     }
     // Let the runtime advance while the host-side clock is stalled. Hold must
@@ -202,13 +185,11 @@ class StreamTests extends MotionKitTestSupport {
     var simulationHarness = new SimulationHarness(0.01);
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot(
-      "long-buffer",
+    var robot = new SimulatedRobot("long-buffer",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
-      [for (joint in blueprint.model.joints) joint.name]
-    );
+      [for (joint in blueprint.model.joints) joint.name]);
     var recording = new RobotRecording();
     var instrumented = new RecordingRobot(robot, recording);
     var machine = MotionSystem.fromBlueprint(instrumented, blueprint);
@@ -233,17 +214,13 @@ class StreamTests extends MotionKitTestSupport {
     }
     // A quarter second of the six-second, 600-segment trajectory to start with.
     var initialSegments = submittedSegments();
-    check(
-      initialSegments >= 25 && initialSegments <= 40,
-      'long trajectory starts with a short native plan window, got $initialSegments segments'
-    );
+    check(initialSegments >= 25 && initialSegments <= 40,
+      'long trajectory starts with a short native plan window, got $initialSegments segments');
     // Updates top the window up a tenth of a second at a time, to two seconds and no further.
     for (_ in 0...30) machine.update();
     var windowSegments = submittedSegments();
-    check(
-      windowSegments >= 200 && windowSegments <= 212,
-      'the streamer fills a two-second window before the owner advances, got $windowSegments segments'
-    );
+    check(windowSegments >= 200 && windowSegments <= 212,
+      'the streamer fills a two-second window before the owner advances, got $windowSegments segments');
     var windowPlans = recording.commands.length;
     machine.update();
     check(recording.commands.length == windowPlans, "the streamer stops at a full window");
@@ -276,13 +253,11 @@ class StreamTests extends MotionKitTestSupport {
     var simulationHarness = new SimulationHarness(0.01);
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot(
-      "hold-refill-boundary",
+    var robot = new SimulatedRobot("hold-refill-boundary",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
-      [for (joint in blueprint.model.joints) joint.name]
-    );
+      [for (joint in blueprint.model.joints) joint.name]);
     var machine = MotionSystem.fromBlueprint(robot, blueprint);
     var axisMapping = machine.axis("x");
     if (axisMapping == null) throw "Hold refill axis is missing";
@@ -321,10 +296,8 @@ class StreamTests extends MotionKitTestSupport {
       stopTicks += 1;
       if (stopTicks > 200) throw "near-boundary controlled hold did not settle";
     }
-    check(
-      peakAcceleration <= 0.4 * 1.05,
-      'hold near a streamed refill boundary exceeds requested 0.4 m/s²: $peakAcceleration'
-    );
+    check(peakAcceleration <= 0.4 * 1.05,
+      'hold near a streamed refill boundary exceeds requested 0.4 m/s²: $peakAcceleration');
     check(previousPosition > beforeHold, "hold near a streamed refill boundary continues along the path to rest");
     simulationHarness.dispose();
   }

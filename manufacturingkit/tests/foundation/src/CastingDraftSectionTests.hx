@@ -8,11 +8,9 @@ class CastingDraftSectionTests {
     assertions++;
     if (!value) throw message;
   }
-  static function near(actual:Float, expected:Float, message:String):Void check(
-    Math.abs(actual - expected) < 1e-7,
-    message + ": " + actual + " vs " + expected
-  );
-  static function rejects(fn:Void -> Void, expected:String):Void {
+  static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 1e-7,
+    message + ": " + actual + " vs " + expected);
+  static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Dynamic) message = Std.string(error);
     check(message.indexOf(expected) >= 0, "Expected " + expected + ", got " + message);
@@ -43,8 +41,7 @@ class CastingDraftSectionTests {
       height: 80,
       pose: materia.assembly.AssemblyFrames.identity()
     }];
-    var feature = materia.casting.CastingPatterns.box(
-      "drafted-pocket",
+    var feature = materia.casting.CastingPatterns.box("drafted-pocket",
       materia.casting.CastingFeature.CastingFeatureKind.Lightening,
       [materia.casting.CastingPatterns.face("body.z-max")],
       40,
@@ -52,18 +49,16 @@ class CastingDraftSectionTests {
       61,
       0,
       0,
-      20
-    );
+      20);
     feature.draft.degrees = 2;
     var sections = materia.casting.CastingDraftSections.derive(body,
-      feature), offset = 60 * Math.tan(2 * Math.PI / 180);
+      feature),
+      offset = 60 * Math.tan(2 * Math.PI / 180);
     near(sections.depth, 60, "draft depth ends at body opening, independent of arbitrary cut overshoot");
     near(G.area(sections.opening), 1200, "authored dimensions belong to opening");
-    near(
-      G.area(sections.inner),
+    near(G.area(sections.inner),
       (40 - 2 * offset) * (30 - 2 * offset),
-      "inner dimensions follow angle and actual depth"
-    );
+      "inner dimensions follow angle and actual depth");
     near(sections.pose.z, 20, "inner section has source-coordinate placement");
     feature.geometry.pose.z = -1;
     feature.draft.axis = {x: 0, y: 0, z: -1};
@@ -71,13 +66,10 @@ class CastingDraftSectionTests {
     sections = materia.casting.CastingDraftSections.derive(body, feature);
     near(sections.depth, 60, "reverse withdrawal uses actual opening plane");
     near(sections.pose.z, 60, "reverse withdrawal starts at inner section");
-    near(
-      materia.assembly.AssemblyFrames.transformVector(sections.pose, 0, 0, 1).z,
+    near(materia.assembly.AssemblyFrames.transformVector(sections.pose, 0, 0, 1).z,
       -1,
-      "reverse section frame points toward opening"
-    );
-    feature = materia.casting.CastingPatterns.box(
-      "side-former",
+      "reverse section frame points toward opening");
+    feature = materia.casting.CastingPatterns.box("side-former",
       materia.casting.CastingFeature.CastingFeatureKind.ServiceOpening,
       [materia.casting.CastingPatterns.face("body.x-max")],
       61,
@@ -85,34 +77,25 @@ class CastingDraftSectionTests {
       30,
       30.5,
       0,
-      25
-    );
+      25);
     feature.draft = {degrees: 2, axis: {x: 1, y: 0, z: 0}};
     sections = materia.casting.CastingDraftSections.derive(body, feature);
     near(sections.depth, 60, "side withdrawal respects source-coordinate axis");
     near(G.area(sections.opening), 900, "side former uses transverse dimensions");
-    check(
-      materia.casting.CastingDraftSections.unsupportedReason(body, feature) == null,
-      "a realized side draft is available independently of the selected mold template"
-    );
+    check(materia.casting.CastingDraftSections.unsupportedReason(body, feature) == null,
+      "a realized side draft is available independently of the selected mold template");
     feature.draft.degrees = 30;
-    check(
-      materia.casting.CastingDraftSections.unsupportedReason(body, feature) == null,
-      "a collapsing section is a design error rather than a missing geometry capability"
-    );
+    check(materia.casting.CastingDraftSections.unsupportedReason(body, feature) == null,
+      "a collapsing section is a design error rather than a missing geometry capability");
     rejects(() -> materia.casting.CastingDraftSections.derive(body, feature), "edge collapses");
     feature.draft.degrees = 2;
     feature.draft.axis = {x: 0.6, y: 0, z: 0.8};
-    check(
-      materia.casting.CastingDraftSections.unsupportedReason(body, feature).indexOf("oblique") >= 0,
-      "an unrealized oblique draft has an explicit capability reason"
-    );
+    check(materia.casting.CastingDraftSections.unsupportedReason(body, feature).indexOf("oblique") >= 0,
+      "an unrealized oblique draft has an explicit capability reason");
     feature.draft.axis = {x: 0, y: 0, z: 1};
-    check(
-      materia.casting.CastingDraftSections.unsupportedReason(body,
+    check(materia.casting.CastingDraftSections.unsupportedReason(body,
       feature).indexOf("declared planar withdrawal opening") >= 0,
-      "an unavailable withdrawal plane stays explicitly unsupported"
-    );
+      "an unavailable withdrawal plane stays explicitly unsupported");
     rejects(() -> materia.casting.CastingDraftSections.derive(body, feature), "Casting feature side-former");
     Sys.println("CastingDraftSectionTests: " + assertions + " assertions passed");
   }

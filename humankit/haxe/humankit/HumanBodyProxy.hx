@@ -53,7 +53,7 @@ class HumanBodyProxy {
       add("shin" + suffix, left ? ShinL : ShinR, left ? FootL : FootR, 0.0, 0.031 * s, 0.031 * s);
       // The foot runs from the ankle to the toe tip, or past the ball of
       // the foot by the toes' typical length when the rig has no tip.
-      var tip:HumanBone = left ? ToeTipL : ToeTipR, toe : HumanBone = left ? ToeL : ToeR;
+      var tip:HumanBone = left ? ToeTipL : ToeTipR, toe:HumanBone = left ? ToeL : ToeR;
       if (rest.rig.has(tip)) add("foot" + suffix, left ? FootL : FootR, tip, 0.0, 0.026 * s);
       else if (rest.rig.has(toe)) add("foot" + suffix, left ? FootL : FootR, toe, 0.3, 0.026 * s);
     }
@@ -73,12 +73,9 @@ class HumanBodyProxy {
         to[1] + axis[1] * capsule.extension - unit[1] * capsule.trim,
         to[2] + axis[2] * capsule.extension - unit[2] * capsule.trim
       ];
-      new CapsulePlacement(
-        [(from[0] + end[0]) * 0.5, (from[1] + end[1]) * 0.5, (from[2] + end[2]) * 0.5],
-        rotationFromZ(unit)
-      );
-    }
-    ];
+      new CapsulePlacement([(from[0] + end[0]) * 0.5, (from[1] + end[1]) * 0.5, (from[2] + end[2]) * 0.5],
+        rotationFromZ(unit));
+    }];
   }
 
   /** The rotation (x, y, z, w) taking +Z onto a unit direction by the shortest arc. */

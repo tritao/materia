@@ -40,13 +40,11 @@ class SimPose {
     return value;
   }
 
-  public static function fromNative(value:nksim_pose):SimPose return new SimPose(
-    value.get_position(0),
+  public static function fromNative(value:nksim_pose):SimPose return new SimPose(value.get_position(0),
     value.get_position(1),
     value.get_position(2),
     value.get_rotation(0),
     value.get_rotation(1),
     value.get_rotation(2),
-    value.get_rotation(3)
-  );
+    value.get_rotation(3));
 }

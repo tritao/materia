@@ -26,10 +26,8 @@ enum InterfaceContextSource {
 
 class CastingInterfaceContexts {
   public static function snapshot(raw:Dynamic):CastingInterfaceContext {
-    CastingFeatureCodec.fields(
-      raw,
-      ["bodyMember", "inserts", "relationships", "sources", "foundationJoints", "jointSources"]
-    );
+    CastingFeatureCodec.fields(raw,
+      ["bodyMember", "inserts", "relationships", "sources", "foundationJoints", "jointSources"]);
     var body = CastingRecordCodec.string(raw, "bodyMember");
     CastingRecordCodec.referencePath(body);
     var result:CastingInterfaceContext = {
@@ -37,10 +35,8 @@ class CastingInterfaceContexts {
       inserts: [],
       relationships: [],
       sources: [],
-      foundationJoints: FoundationJointSources.FoundationJointSourceCodec.occurrences(Reflect.field(
-        raw,
-        "foundationJoints"
-      )),
+      foundationJoints: FoundationJointSources.FoundationJointSourceCodec.occurrences(Reflect.field(raw,
+        "foundationJoints")),
       jointSources: FoundationJointSources.FoundationJointSourceCodec.snapshot(Reflect.field(raw, "jointSources"))
     };
     FoundationJointAnalysis.validate(result.jointSources, result.foundationJoints);
@@ -112,12 +108,16 @@ class CastingInterfaceContexts {
 
   public static function record(context:CastingInterfaceContext):Dynamic {
     var c = context;
-    return {bodyMember: c.bodyMember, inserts: c.inserts, foundationJoints: c.foundationJoints,
+    return {
+      bodyMember: c.bodyMember,
+      inserts: c.inserts,
+      foundationJoints: c.foundationJoints,
       jointSources: FoundationJointSources.FoundationJointSourceCodec.record(c.jointSources),
       relationships: [for (instance in c.relationships) {
-      id:instance.id, relationship:InterfaceRelationships.records([instance.relationship])[0]
-    }
-    ], sources:[for (source in c.sources) sourceRecord(source)]};
+        id: instance.id, relationship: InterfaceRelationships.records([instance.relationship])[0]
+      }],
+      sources: [for (source in c.sources) sourceRecord(source)]
+    };
   }
 
   public static function sourceKey(source:InterfaceContextSource):String return switch source {
@@ -150,11 +150,9 @@ class CastingInterfaceContexts {
         CastingFeatureCodec.fields(raw, ["kind", "member", "requirement", "pose"]);
         var member = CastingRecordCodec.string(raw, "member");
         CastingRecordCodec.referencePath(member);
-        Precision(
-          member,
+        Precision(member,
           InterfaceRequirements.snapshot([Reflect.field(raw, "requirement")])[0],
-          CastingRecordCodec.frame(Reflect.field(raw, "pose"))
-        );
+          CastingRecordCodec.frame(Reflect.field(raw, "pose")));
       case "axis":
         CastingFeatureCodec.fields(raw, ["kind", "joint", "frame", "direction"]);
         var joint = CastingRecordCodec.string(raw, "joint");

@@ -16,16 +16,14 @@ class LinearStage {
   public static function axis():LinearAxis return LinearAxis.forRailProfile("MGN12C", 23, 10, TRAVEL);
 
   /** The operator profile of a one-axis stage: X, jogged on the pendant's first position. */
-  public static function operator():OperatorProfile return new OperatorProfile(
-    "linear-stage",
+  public static function operator():OperatorProfile return new OperatorProfile("linear-stage",
     [new OperatorAxis("x", "X")],
     ["x", null, null, null, null, null, null, null, null, null, null],
     [new OperatorKey(Unused, ""), new OperatorKey(Unused, ""), new OperatorKey(Unused, "")],
     [Jog],
     false,
     false,
-    []
-  );
+    []);
 
   /** Which joint a jog of the profile's axis moves. */
   public static function axisJoints():Map<String, String> return ["x" => JOINT];

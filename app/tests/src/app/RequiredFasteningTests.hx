@@ -39,9 +39,10 @@ class RequiredFasteningTests {
               == original ? first.screw : setup.screw == spare ? recovery.replacement.screw : null;
             if (identity != null && injected.indexOf(identity) < 0) {
               var before = setup.work;
-              setup.work = () -> {var work = before();
-              work.damagedLeadIn = true;
-              return work;
+              setup.work = () -> {
+                var work = before();
+                work.damagedLeadIn = true;
+                return work;
               };
               injected.push(identity);
             }
@@ -49,7 +50,8 @@ class RequiredFasteningTests {
         }
         if (injected.length != 2 || mission.failure == null || mission.alarmCode != MissionAlarmCode.FasteningFailure
           || mission.finished || mission.completed != 0 || mission.stepIndex != 0 || mission.screwRuns.length
-          != 1) throw 'Required fastening must stop before downstream work: backend $backend, failure ${mission.failure}, completed ${mission.completed}, step ${mission.stepIndex}, reports ${mission.screwRuns.length}, injected ${injected.length}';
+          != 1)
+          throw 'Required fastening must stop before downstream work: backend $backend, failure ${mission.failure}, completed ${mission.completed}, step ${mission.stepIndex}, reports ${mission.screwRuns.length}, injected ${injected.length}';
         var report = mission.screwRuns[0];
         if (!report.finished
           || !report.failed || report.fault != null || report.installed() != null || report.attempts.length

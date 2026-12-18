@@ -73,8 +73,7 @@ class AssemblyKinematics {
         lower = joint.limits.lower;
         upper = joint.limits.upper;
       }
-      builder.addJoint(
-        joint.id,
+      builder.addJoint(joint.id,
         kind,
         bodyOf(bodies, joint.parent),
         bodyOf(bodies, joint.child),
@@ -84,19 +83,15 @@ class AssemblyKinematics {
         lower,
         upper,
         kind == JointKind.Fixed ? 0.0 : joint.defaultValue,
-        joint.type == AssemblyJointType.Continuous
-      );
+        joint.type == AssemblyJointType.Continuous);
     }
-    for (occurrence in definition.occurrences) if (!hasParent.exists(occurrence.id)) builder.setRootPose(
-      bodyOf(bodies, occurrence.id),
-      fromFrame(occurrence.initialPose)
-    );
-    if (definition.couplings != null) for (coupling in definition.couplings) builder.couple(
-      coupling.target,
+    for (occurrence in definition.occurrences) if (!hasParent.exists(occurrence.id)) builder.setRootPose(bodyOf(bodies,
+      occurrence.id),
+      fromFrame(occurrence.initialPose));
+    if (definition.couplings != null) for (coupling in definition.couplings) builder.couple(coupling.target,
       coupling.source,
       coupling.ratio,
-      coupling.offset
-    );
+      coupling.offset);
 
     for (joint in definition.joints) if (joint.role == AssemblyJointRole.Closure) {
       var kind = switch joint.type {
@@ -116,14 +111,12 @@ class AssemblyKinematics {
           throw 'Unsupported assembly closure type "${joint.type}"';
       };
       var axis = joint.axis == null ? null : new Vector3(joint.axis.x, joint.axis.y, joint.axis.z);
-      builder.addClosure(
-        joint.id,
+      builder.addClosure(joint.id,
         kind,
         frameIndexIn(builder, joint.parent, joint.parentConnector),
         frameIndexIn(builder, joint.child, joint.childConnector),
         axis,
-        joint.closureTolerance
-      );
+        joint.closureTolerance);
     }
     if (withMates && definition.mates != null) for (mate in definition.mates) {
       var kind = switch mate.kind {
@@ -146,15 +139,13 @@ class AssemblyKinematics {
         default:
           throw 'Unsupported assembly mate kind "${mate.kind}"';
       };
-      builder.addClosure(
-        mate.id,
+      builder.addClosure(mate.id,
         kind,
         frameIndexIn(builder, mate.first, mate.firstConnector),
         frameIndexIn(builder, mate.second, mate.secondConnector),
         new Vector3(mate.axis.x, mate.axis.y, mate.axis.z),
         null,
-        mate.value == null ? 0.0 : mate.value
-      );
+        mate.value == null ? 0.0 : mate.value);
     }
     return new AssemblyKinematics(builder.build());
   }
@@ -171,15 +162,13 @@ class AssemblyKinematics {
     return index;
   }
 
-  public static function fromFrame(frame:AssemblyFrame):Transform return new Transform(
-    frame.x,
+  public static function fromFrame(frame:AssemblyFrame):Transform return new Transform(frame.x,
     frame.y,
     frame.z,
     frame.qx,
     frame.qy,
     frame.qz,
-    frame.qw
-  );
+    frame.qw);
 
   public static function toFrame(value:Transform):AssemblyFrame return {
     x: value.x,
@@ -193,7 +182,7 @@ class AssemblyKinematics {
 
   /** Frame ID of an occurrence connector; the unit separator cannot appear in either authored name. */
   static function connectorKey(occurrence:String,
-    connector:String):String return occurrence + String.fromCharCode(31) + connector;
+      connector:String):String return occurrence + String.fromCharCode(31) + connector;
 
   static function frameIndexIn(builder:KinematicModelBuilder, occurrence:String, connector:String):Int {
     var index = builder.frameIndex(connectorKey(occurrence, connector));

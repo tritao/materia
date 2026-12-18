@@ -76,7 +76,7 @@ typedef AirPocket = {
   var sourceIds:Array<String>;
 
   /** Candidate only: routing/sealing a vent is separate tooling/design work. */
-  var proposedVentPoint: {x: Float, y: Float, z: Float};
+  var proposedVentPoint:{x:Float, y:Float, z:Float};
 }
 
 typedef FillLevel = {
@@ -134,28 +134,22 @@ typedef FillAssessment = {
 class FillAnalysis {
   public static function coreBoxes(core:FillCore):Array<MoldBox> return MoldCores.boxes(core.geometry, core.id);
 
-  public static function sourceSupport(input:materia.tooling.casting.CastingToolingInput):Array<ToolingValidation
-    > return materia.tooling.casting.CastingBoxSupport.check(
-      input,
-      "process.fill.geometry"
-    );
+  public static function sourceSupport(input:materia.tooling.casting
+    .CastingToolingInput):Array<ToolingValidation> return materia.tooling.casting.CastingBoxSupport.check(input,
+    "process.fill.geometry");
   public static function assessSource(document:materia.tooling.ToolingDocument,
-    settings:FillSourceSettings):FillAssessment return assessRegions(
-      materia.tooling.casting.CastingSourceRegions.derive(document),
-      document.setup.fillHeightMm,
-      settings
-    );
+      settings:FillSourceSettings):FillAssessment return assessRegions(materia.tooling.casting.CastingSourceRegions
+    .derive(document),
+    document.setup.fillHeightMm,
+    settings);
 
-  public static function assessRegions(
-    geometry:materia.tooling.casting.CastingSourceRegions.CastingBoxRegions,
-    fillHeightMm:Float,
-    settings:FillSourceSettings
-  ):FillAssessment {
+  public static function assessRegions(geometry:materia.tooling.casting.CastingSourceRegions.CastingBoxRegions,
+      fillHeightMm:Float,
+      settings:FillSourceSettings):FillAssessment {
     var checks = materia.tooling.casting.CastingSourceRegions.checks(geometry, "process.fill.geometry");
     if (geometry.regions == null) return {report: null, validation: checks};
-    var regions: {resin: Array<MoldBox>, boundaries: Array<FillBoundary>} = cast geometry.regions;
-    var report = analyze(
-      geometry.sourceId,
+    var regions:{resin:Array<MoldBox>, boundaries:Array<FillBoundary>} = cast geometry.regions;
+    var report = analyze(geometry.sourceId,
       settings.sourceFingerprint,
       settings.processFingerprint,
       regions.resin,
@@ -168,28 +162,25 @@ class FillAnalysis {
       settings.maximumAirEscapeWidthMm,
       settings.extraLevels,
       settings.fillObstructions,
-      settings.panels
-    );
+      settings.panels);
     report.validation = report.validation.concat(checks);
     return {report: report, validation: report.validation.copy()};
   }
 
   static inline var EPS = 1e-7;
 
-  public static function check(
-    rule:String,
-    ids:Array<String>,
-    status:ToolingCheckStatus,
-    message:String,
-    evidence:Array<String>
-  ):ToolingValidation return {
-    rule: rule,
-    affectedIds: ids.copy(),
-    status: status,
-    severity: status == ToolingCheckStatus.Pass ? Info : status == ToolingCheckStatus.Pending ? Warning : Error,
-    message : message,
-    evidence : evidence.copy()
-  };
+  public static function check(rule:String,
+      ids:Array<String>,
+      status:ToolingCheckStatus,
+      message:String,
+      evidence:Array<String>):ToolingValidation return {
+        rule: rule,
+        affectedIds: ids.copy(),
+        status: status,
+        severity: status == ToolingCheckStatus.Pass ? Info : status == ToolingCheckStatus.Pending ? Warning : Error,
+        message: message,
+        evidence: evidence.copy()
+      };
 
   static function sorted(boxes:Array<MoldBox>):Array<MoldBox> {
     var out = [for (b in boxes) BoxAlgebra.copy(b)];
@@ -224,30 +215,22 @@ class FillAnalysis {
   static function owners(face:MoldBox, boundaries:Array<FillBoundary>, sourceId:String):Array<String> {
     var ids:Array<String> = [];
     for (b in boundaries) if (Math.abs(b.box.z - face.z) <= EPS && Math.min(b.box.x + b.box.width,
-      face.x + face.width) - Math.max(
-        b.box.x,
-        face.x
-      ) > EPS && Math.min(
-        b.box.y + b.box.depth,
-        face.y + face.depth
-      ) - Math.max(
-        b.box.y,
-        face.y
-      ) > EPS) if (ids.indexOf(b.id) < 0) ids.push(b.id);
+      face.x + face.width) - Math.max(b.box.x,
+      face.x) > EPS && Math.min(b.box.y + b.box.depth,
+      face.y + face.depth) - Math.max(b.box.y,
+      face.y) > EPS) if (ids.indexOf(b.id) < 0) ids.push(b.id);
     if (ids.length == 0) ids.push(sourceId);
     ids.sort(Reflect.compare);
     return ids;
   }
 
   /** A face is represented by its exact XY footprint and zero height. */
-  static function ceilings(
-    group:Array<MoldBox>,
-    all:Array<MoldBox>,
-    fill:Float,
-    boundaries:Array<FillBoundary>,
-    sourceId:String,
-    ?open:Array<MoldBox>
-  ):Array<FillCeiling> {
+  static function ceilings(group:Array<MoldBox>,
+      all:Array<MoldBox>,
+      fill:Float,
+      boundaries:Array<FillBoundary>,
+      sourceId:String,
+      ?open:Array<MoldBox>):Array<FillCeiling> {
     var faces:Array<FillCeiling> = [];
     for (b in group) {
       var z = b.z + b.height;
@@ -272,22 +255,20 @@ class FillAnalysis {
     return faces;
   }
 
-  public static function analyze(
-    sourceId:String,
-    sourceFingerprint:String,
-    processFingerprint:String,
-    region:Array<MoldBox>,
-    boundaries:Array<FillBoundary>,
-    cores:Array<FillCore>,
-    fillHeightMm:Float,
-    densityKgM3:Float,
-    gravityMps2:Float,
-    pourRate:Null<Float>,
-    airEscapeWidth:Null<Float>,
-    ?extraLevels:Array<Float>,
-    ?fillObstructions:Array<MoldBox>,
-    ?panels:Array<FillPanel>
-  ):FillReport {
+  public static function analyze(sourceId:String,
+      sourceFingerprint:String,
+      processFingerprint:String,
+      region:Array<MoldBox>,
+      boundaries:Array<FillBoundary>,
+      cores:Array<FillCore>,
+      fillHeightMm:Float,
+      densityKgM3:Float,
+      gravityMps2:Float,
+      pourRate:Null<Float>,
+      airEscapeWidth:Null<Float>,
+      ?extraLevels:Array<Float>,
+      ?fillObstructions:Array<MoldBox>,
+      ?panels:Array<FillPanel>):FillReport {
     ToolingIds.validate(sourceId);
     if (region.length == 0 || region.length > 2048
       || boundaries.length > 512 || cores.length > 512 || extraLevels != null && extraLevels.length > 4096
@@ -309,9 +290,8 @@ class FillAnalysis {
     }
     var boxes = sorted(BoxAlgebra.subtract(sorted(region), []));
     var footprint:Array<MoldBox> = [for (box in boxes) if (box.z + box.height >= fillHeightMm - EPS) {
-      x:box.x, y:box.y, z:0.0, width:box.width, depth:box.depth, height:1.0
-    }
-    ];
+      x: box.x, y: box.y, z: 0.0, width: box.width, depth: box.depth, height: 1.0
+    }];
     var open = BoxAlgebra.subtract(footprint, fillObstructions == null ? [] : fillObstructions);
     var openArea = BoxAlgebra.volume(open);
     if (openArea <= EPS) throw "Fill face has zero open area";
@@ -326,19 +306,12 @@ class FillAnalysis {
       var air = above(boxes, h);
       for (component in BoxAlgebra.groups(air)) {
         var vented = false;
-        for (box in component) if (box.z + box.height >= fillHeightMm - EPS) for (opening in open) if (Math.min(
-          box.x + box.width,
-          opening.x + opening.width
-        ) - Math.max(
-          box.x,
-          opening.x
-        ) > EPS && Math.min(
-          box.y + box.depth,
-          opening.y + opening.depth
-        ) - Math.max(
-          box.y,
-          opening.y
-        ) > EPS) vented = true;
+        for (box in component) if (box.z + box.height >= fillHeightMm - EPS) for (opening in open)
+          if (Math.min(box.x + box.width,
+          opening.x + opening.width) - Math.max(box.x,
+          opening.x) > EPS && Math.min(box.y + box.depth,
+          opening.y + opening.depth) - Math.max(box.y,
+          opening.y) > EPS) vented = true;
         if (vented) continue;
         var known = false;
         for (old in prior) for (a in component) for (b in old) if (BoxAlgebra.intersection(a, b) != null) known = true;
@@ -368,29 +341,23 @@ class FillAnalysis {
     }
     pockets.sort((a, b) -> Reflect.compare(a.id, b.id));
     var checks:Array<ToolingValidation> = [];
-    if (pockets.length == 0) checks.push(check(
-      "process.fill.connected-air",
+    if (pockets.length == 0) checks.push(check("process.fill.connected-air",
       [sourceId],
       ToolingCheckStatus.Pass,
       "Every air component reaches the open fill plane at every critical height.",
-      [sourceFingerprint]
-    ));
-    for (p in pockets) checks.push(check(
-      "process.fill.trap." + p.id,
+      [sourceFingerprint]));
+    for (p in pockets) checks.push(check("process.fill.trap." + p.id,
       p.sourceIds,
       ToolingCheckStatus.Fail,
       "Air pocket closes at Z=" + p.sealedAtMm
       + " mm; limiting trapped volume=" + p.volumeMm3 + " mm3. Candidate vent requires routing or another setup.",
-      [sourceFingerprint]
-    ));
+      [sourceFingerprint]));
     var broad = ceilings(boxes, boxes, fillHeightMm, boundaries, sourceId, open);
-    if (airEscapeWidth == null) checks.push(check(
-      "process.fill.air-escape-width",
+    if (airEscapeWidth == null) checks.push(check("process.fill.air-escape-width",
       [sourceId],
       ToolingCheckStatus.Pending,
       "No recipe air-escape-width limit declared; connected air alone does not qualify paste filling.",
-      []
-    ));
+      []));
     else {
       var offending:Array<String> = [];
       // Connect coplanar ceiling fragments before applying a width limit.
@@ -404,8 +371,7 @@ class FillAnalysis {
           b.z = 0;
           b.height = 1;
           b;
-        }
-        ];
+        }];
         for (group in BoxAlgebra.groups(footprints)) {
           var minX = group[0].x, minY = group[0].y, maxX = minX, maxY = minY;
           for (b in group) {
@@ -420,14 +386,12 @@ class FillAnalysis {
         }
       }
       offending.sort(Reflect.compare);
-      checks.push(check(
-        "process.fill.air-escape-width",
+      checks.push(check("process.fill.air-escape-width",
         offending.length > 0 ? offending : [sourceId],
         offending.length > 0 ? ToolingCheckStatus.Fail : ToolingCheckStatus.Pass,
         "Connected coplanar ceiling bounding widths compared with declared maximum air-escape width "
         + airEscapeWidth + " mm; no fluid/compaction simulation.",
-        [processFingerprint]
-      ));
+        [processFingerprint]));
     }
     // Additional output levels never participate in pocket detection or IDs.
     var outputLevels = critical.copy();
@@ -454,19 +418,15 @@ class FillAnalysis {
     for (h in unique(outputLevels)) if (h >= floor - EPS && h <= fillHeightMm + EPS) {
       var v = submerged(boxes, h) - submerged(trapped, h);
       levels.push({heightMm: h, mixVolumeMm3: v, mixMassKg: v * densityKgM3 * 1e-9,
-        timeSeconds: pourRate == null ? null : v / pourRate, maximumHeadPa : Math.max(
-          0,
-          h - floor
-        ) * 0.001 * densityKgM3 * gravityMps2, panelHeads : [for (panel in panelRecords) {
-        id:panel.id, headPa:Math.max(0, h - panel.bottomMm) * 0.001 * densityKgM3 * gravityMps2
-      }
-      ], cores:[for (c in cores) {
-        var displacement = submerged(BoxAlgebra.subtract(sorted(coreBoxes(c)), []), h);
-        {
-          id:c.id, submergedVolumeMm3:displacement, grossUpliftN:displacement * densityKgM3 * gravityMps2 * 1e-9
-        };
-      }
-      ]});
+        timeSeconds: pourRate == null ? null : v / pourRate, maximumHeadPa: Math.max(0,
+        h - floor) * 0.001 * densityKgM3 * gravityMps2, panelHeads: [for (panel in panelRecords) {
+          id: panel.id, headPa: Math.max(0, h - panel.bottomMm) * 0.001 * densityKgM3 * gravityMps2
+        }], cores: [for (c in cores) {
+          var displacement = submerged(BoxAlgebra.subtract(sorted(coreBoxes(c)), []), h);
+          {
+            id:c.id, submergedVolumeMm3:displacement, grossUpliftN:displacement * densityKgM3 * gravityMps2 * 1e-9
+          };
+        }]});
     }
     return {
       sourceFingerprint: sourceFingerprint,

@@ -25,13 +25,19 @@ class CobotWristRotor extends MachineComponent {
   }
   override public function revisionFingerprint():Null<String> {
     if (drawingNumber == null || module.bom.fingerprint == null) return null;
-    return machinekit.component.BomRevision.fingerprint([drawingNumber, materialSpec(), module.bom.fingerprint,
-      machinekit.component.ComponentNumberKey.encode(clocking)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([
+      drawingNumber,
+      materialSpec(),
+      module.bom.fingerprint,
+      machinekit.component.ComponentNumberKey.encode(clocking)
+    ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var radius = CobotWristMount.hubRadius(module);
-    var skirt = b.label(b.cutAll(b.cylinderZ(radius, -8, 0), [b.cylinderZ(module.pocketDiameter / 2 + 0.5, -8.1, 0.1)], ["Gearhead clearance"]),
+    var skirt = b.label(b.cutAll(b.cylinderZ(radius, -8, 0), [b.cylinderZ(module.pocketDiameter / 2 + 0.5, -8.1, 0.1)],
+      ["Gearhead clearance"]),
       "Bearing skirt");
     var body = b.label(b.unionAll([skirt, b.label(b.cylinderZ(radius, -4, 0), "Output plate")]), "Rotor");
     var cuts = CobotWristMount.recordHousingCuts(b, module, true, clocking, -module.length);

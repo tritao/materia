@@ -16,24 +16,18 @@ class GantryCableChain extends MachineComponent {
   public final axis:String;
   public final endConnector:String;
   public final positionOffset:Float;
-  public function new(
-    chain:CableChain,
-    fixedHost:String = "fixedHost",
-    movingHost:String = "movingHost",
-    axis:String = "x",
-    positionOffset:Float = 0
-  ) {
-    super(
-      chain.designation + "-ROUTED",
+  public function new(chain:CableChain,
+      fixedHost:String = "fixedHost",
+      movingHost:String = "movingHost",
+      axis:String = "x",
+      positionOffset:Float = 0) {
+    super(chain.designation + "-ROUTED",
       chain.description,
       chain.materialSpec(),
       true,
       chain.values().setToken("fixedHost",
-      fixedHost).setToken("movingHost", movingHost).setToken("axis", axis).setNumber(
-        "positionOffset",
-        positionOffset
-      )
-    );
+      fixedHost).setToken("movingHost", movingHost).setToken("axis", axis).setNumber("positionOffset",
+      positionOffset));
     addFacet(EngineeringMetadata.assumed(""));
     chain.movingFrame(positionOffset);
     this.positionOffset = positionOffset;
@@ -54,27 +48,25 @@ class GantryCableChain extends MachineComponent {
         P.text("axis", "x"),
         P.length("positionOffset", 0)
       ]);
-      return new ComponentType("machinekit.motion.routed-cable-chain", inputs, v -> {var cv = new ComponentValues();
-      for (p in CableChain.recipeType().parameters()) if (v.get(p.name) != null) cv.set(p.name, v.get(p.name));
-      return new GantryCableChain(
-        new CableChain(cv),
-        v.token("fixedHost"),
-        v.token("movingHost"),
-        v.token("axis"),
-        v.number("positionOffset")
-      );
+      return new ComponentType("machinekit.motion.routed-cable-chain", inputs, v -> {
+        var cv = new ComponentValues();
+        for (p in CableChain.recipeType().parameters()) if (v.get(p.name) != null) cv.set(p.name, v.get(p.name));
+        return new GantryCableChain(new CableChain(cv),
+          v.token("fixedHost"),
+          v.token("movingHost"),
+          v.token("axis"),
+          v.number("positionOffset"));
       }, false, false, ["fixedHost", "movingHost", "axis", "positionOffset"])
         .numbered(CableChain.partNumber).procured(_ -> Buy(null, null, null)).requiring(v -> {
-          var cv = new ComponentValues();
-          for (p in CableChain.recipeType().parameters()) if (v.get(p.name) != null) cv.set(p.name, v.get(p.name));
-          return CableChain.recipeType().requirements(cv);
-        });
+        var cv = new ComponentValues();
+        for (p in CableChain.recipeType().parameters()) if (v.get(p.name) != null) cv.set(p.name, v.get(p.name));
+        return CableChain.recipeType().requirements(cv);
+      });
     });
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):cadkit.modeling.Part return chain.geometryAt(
-    positionOffset,
-    detail
-  );
+  override public function geometry(detail:ComponentDetail = Preview):cadkit.modeling
+    .Part return chain.geometryAt(positionOffset,
+    detail);
 }

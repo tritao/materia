@@ -17,11 +17,9 @@ class ComponentRecipeSupport {
   /** Resolve direct-constructor inputs using the same schema as recipe creation.
 	 * Material is an optional reserved override for constructors; ComponentType already declares it.
 	 */
-  public static function resolve(
-    parameters:Array<ComponentParameter>,
-    ?overrides:ComponentValues,
-    allowMaterial:Bool = true
-  ):ComponentValues {
+  public static function resolve(parameters:Array<ComponentParameter>,
+      ?overrides:ComponentValues,
+      allowMaterial:Bool = true):ComponentValues {
     var result = new ComponentValues(), names:Map<String, Bool> = [];
     for (parameter in parameters) {
       if (names.exists(parameter.name)) throw 'Duplicate component input "${parameter.name}"';
@@ -48,21 +46,18 @@ class ComponentRecipeSupport {
     var names = values.names();
     names.sort(Reflect.compare);
     var key = Json.stringify([for (name in names) {
-      name:name, value:Std.string(values.get(name))
-    }
-    ]);
+      name: name, value: Std.string(values.get(name))
+    }]);
     return id.toUpperCase() + "-" + tag.toUpperCase() + "-" + haxe.crypto.Sha256.encode(key).substr(0, 12);
   }
 
   /** A quantity whose engineering unit travels with its recipe schema. */
   public static function quantity(name:String,
-    value:Float, unit:String, minimum:Float = 0):ComponentParameter return new ComponentParameter(
-      name,
-      Scalar,
-      Number(value),
-      unit,
-      minimum
-    );
+      value:Float, unit:String, minimum:Float = 0):ComponentParameter return new ComponentParameter(name,
+    Scalar,
+    Number(value),
+    unit,
+    minimum);
 
   /**
    * A quantity with no lower bound, such as a signed offset. A null passed as `quantity`'s minimum would take its default
@@ -80,14 +75,12 @@ class ComponentRecipeSupport {
     length("raceRootDiameter", 0)
   ];
 
-  public static function thread(v:ComponentValues):LeadScrewThread return new LeadScrewThread(
-    family(v.token("family")),
+  public static function thread(v:ComponentValues):LeadScrewThread return new LeadScrewThread(family(v.token("family")),
     v.number("screwDiameter"),
     v.number("pitch"),
     v.integer("starts"),
     hand(v.token("hand")),
-    v.token("family") == "Ball" ? v.number("raceRootDiameter") : null
-  );
+    v.token("family") == "Ball" ? v.number("raceRootDiameter") : null);
 
   /** Compact thread identity including the explicit ball-race root when present. */
   public static function threadPartNumber(v:ComponentValues):String {
@@ -95,25 +88,13 @@ class ComponentRecipeSupport {
     return v.token("family") == "Ball" ? result + "-R" + Dimension.format(v.number("raceRootDiameter")) : result;
   }
 
-  public static function threadValues(t:LeadScrewThread):ComponentValues return new ComponentValues().setToken(
-    "family",
-    Std.string(t.family)
-  ).setNumber(
-    "screwDiameter",
-    t.screwDiameter
-  ).setNumber(
-    "pitch",
-    t.pitch
-  ).setInteger(
-    "starts",
-    t.starts
-  ).setToken(
-    "hand",
-    Std.string(t.hand)
-  ).setNumber(
-    "raceRootDiameter",
-    t.raceRootDiameter == null ? 0 : t.raceRootDiameter
-  );
+  public static function threadValues(t:LeadScrewThread):ComponentValues return new ComponentValues().setToken("family",
+    Std.string(t.family)).setNumber("screwDiameter",
+    t.screwDiameter).setNumber("pitch",
+    t.pitch).setInteger("starts",
+    t.starts).setToken("hand",
+    Std.string(t.hand)).setNumber("raceRootDiameter",
+    t.raceRootDiameter == null ? 0 : t.raceRootDiameter);
 
   public static function fit(value:String):BearingHousingFit return switch value {
     case "Slip":
@@ -176,94 +157,70 @@ class ComponentRecipeSupport {
       throw 'Unknown belt profile "$value"';
   };
 
-  public static function length(name:String, value:Float):ComponentParameter return new ComponentParameter(
-    name,
+  public static function length(name:String, value:Float):ComponentParameter return new ComponentParameter(name,
     Length,
     Number(value),
     "mm",
-    0
-  );
+    0);
 
   public static function scalar(name:String,
-    value:Float, ?minimum:Float, ?maximum:Float):ComponentParameter return new ComponentParameter(
-      name,
-      Scalar,
-      Number(value),
-      "1",
-      minimum,
-      maximum
-    );
+      value:Float, ?minimum:Float, ?maximum:Float):ComponentParameter return new ComponentParameter(name,
+    Scalar,
+    Number(value),
+    "1",
+    minimum,
+    maximum);
 
-  public static function flag(name:String, value:Bool):ComponentParameter return new ComponentParameter(
-    name,
+  public static function flag(name:String, value:Bool):ComponentParameter return new ComponentParameter(name,
     Bool,
-    Boolean(value)
-  );
+    Boolean(value));
 
-  public static function toolDepth(value:Float):ComponentParameter return new ComponentParameter(
-    "depth",
+  public static function toolDepth(value:Float):ComponentParameter return new ComponentParameter("depth",
     Length,
     Number(value),
     "mm",
-    0.001
-  );
+    0.001);
 
-  public static function count(name:String, value:Int):ComponentParameter return new ComponentParameter(
-    name,
+  public static function count(name:String, value:Int):ComponentParameter return new ComponentParameter(name,
     Count,
     Integer(value),
     null,
-    0
-  );
+    0);
 
-  public static function text(name:String, value:String):ComponentParameter return new ComponentParameter(
-    name,
+  public static function text(name:String, value:String):ComponentParameter return new ComponentParameter(name,
     Text,
-    Token(value)
-  );
+    Token(value));
 
   /** A text input with no default: a recipe that has one is only made from given values. */
   public static function requiredText(name:String):ComponentParameter return new ComponentParameter(name, Text, Unset);
 
   public static function requiredChoice(name:String,
-    options:Array<String>):ComponentParameter return new ComponentParameter(
-      name,
-      Choice(options),
-      Unset
-    );
+      options:Array<String>):ComponentParameter return new ComponentParameter(name,
+    Choice(options),
+    Unset);
 
   public static function choice(name:String,
-    options:Array<String>, value:String):ComponentParameter return new ComponentParameter(
-      name,
-      Choice(options),
-      Token(value)
-    );
+      options:Array<String>, value:String):ComponentParameter return new ComponentParameter(name,
+    Choice(options),
+    Token(value));
 
   public static function catalog(name:String,
-    index:CatalogIndex, value:String):ComponentParameter return new ComponentParameter(
-      name,
-      CatalogDesignation(index),
-      Token(value)
-    );
+      index:CatalogIndex, value:String):ComponentParameter return new ComponentParameter(name,
+    CatalogDesignation(index),
+    Token(value));
 
-  public static function optionalScalar(name:String):ComponentParameter return new ComponentParameter(
-    name,
+  public static function optionalScalar(name:String):ComponentParameter return new ComponentParameter(name,
     Optional(Scalar),
-    Unset
-  );
+    Unset);
 
-  public static function optionalLength(name:String):ComponentParameter return new ComponentParameter(
-    name,
+  public static function optionalLength(name:String):ComponentParameter return new ComponentParameter(name,
     Optional(Length),
     Unset,
-    "mm"
-  );
+    "mm");
 
-  public static function optionalText(name:String):ComponentParameter return new ComponentParameter(
-    name,
+  public static function optionalText(name:String):ComponentParameter return new ComponentParameter(name,
     Optional(Text),
-    Unset
-  );
+    Unset);
 
   /** Inputs describing a port's mating interface, under one name prefix. */
   public static function interfaceParameters(prefix:String):Array<ComponentParameter> return [
@@ -274,18 +231,18 @@ class ComponentRecipeSupport {
   ];
 
   public static function interfaceFrom(values:ComponentValues,
-    prefix:String):PortInterface return switch values.token(prefix + "Kind") {
-    case "PushIn":
-      PortInterface.PushIn(values.number(prefix + "Size"));
-    case "Thread":
-      PortInterface.Thread(values.token(prefix + "Name"));
-    case "Plug":
-      PortInterface.Plug(values.token(prefix + "Name"), values.integer(prefix + "Channel"));
-    case "Coupling":
-      PortInterface.Coupling(values.token(prefix + "Name"), values.integer(prefix + "Channel"));
-    case _:
-      PortInterface.Unspecified;
-  };
+      prefix:String):PortInterface return switch values.token(prefix + "Kind") {
+        case "PushIn":
+          PortInterface.PushIn(values.number(prefix + "Size"));
+        case "Thread":
+          PortInterface.Thread(values.token(prefix + "Name"));
+        case "Plug":
+          PortInterface.Plug(values.token(prefix + "Name"), values.integer(prefix + "Channel"));
+        case "Coupling":
+          PortInterface.Coupling(values.token(prefix + "Name"), values.integer(prefix + "Channel"));
+        case _:
+          PortInterface.Unspecified;
+      };
 
   public static function interfaceValues(values:ComponentValues, prefix:String, iface:PortInterface):Void switch iface {
     case PushIn(size):
@@ -295,27 +252,22 @@ class ComponentRecipeSupport {
     case Plug(name, pins):
       values.setToken(prefix + "Kind", "Plug").setToken(prefix + "Name", name).setInteger(prefix + "Channel", pins);
     case Coupling(key, channel):
-      values.setToken(prefix + "Kind", "Coupling").setToken(prefix + "Name", key).setInteger(
-        prefix + "Channel",
-        channel
-      );
+      values.setToken(prefix + "Kind", "Coupling").setToken(prefix + "Name", key).setInteger(prefix + "Channel",
+        channel);
     case Unspecified:
       values.setToken(prefix + "Kind", "Unspecified");
   }
 
   public static function route(text:String):Array<Vector> {
     var points:Array<Dynamic> = Json.parse(text);
-    return [for (p in points) new Vector(
-      cast Reflect.field(p, "x"),
+    return [for (p in points) new Vector(cast Reflect.field(p, "x"),
       cast Reflect.field(p, "y"),
-      cast Reflect.field(p, "z")
-    )];
+      cast Reflect.field(p, "z"))];
   }
 
   public static function routeText(points:Array<Vector>):String return Json.stringify([for (p in points) {
-    x:p.x, y:p.y, z:p.z
-  }
-  ]);
+    x: p.x, y: p.y, z: p.z
+  }]);
 
   public static function defaultRoute():String return '[{"x":0,"y":0,"z":0},{"x":0,"y":0,"z":100}]';
 }

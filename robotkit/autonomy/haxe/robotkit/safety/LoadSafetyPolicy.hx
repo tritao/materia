@@ -53,12 +53,10 @@ class LoadSafetyPolicy implements Safety {
     }
 
     var nominal:MotionLimits = base.nominalMotionLimits;
-    var effective = new MotionLimits(
-      nominal.maxLinearSpeed * speedScale,
+    var effective = new MotionLimits(nominal.maxLinearSpeed * speedScale,
       nominal.maxAngularSpeed * speedScale,
       nominal.maxLinearAcceleration * accelerationScale,
-      nominal.maxAngularAcceleration * accelerationScale
-    );
+      nominal.maxAngularAcceleration * accelerationScale);
     var movingSpeed = Math.abs(base.currentCommand().linear);
     base.applySafetyLimits(effective);
     var wasStopped = base.safetyStopRequired;
@@ -76,8 +74,7 @@ class LoadSafetyPolicy implements Safety {
     var phase = violation != null ? ProtectiveStop : (restrictions.length == 0 ? Normal : Restricted);
     var stopping = new StoppingEnvelope(movingSpeed,
       configuration.reactionTimeSeconds, effective.maxLinearAcceleration);
-    currentState = new SafetyState(
-      phase,
+    currentState = new SafetyState(phase,
       violation == null ? effective.maxLinearSpeed : 0.0,
       stopping,
       restrictions,
@@ -86,8 +83,7 @@ class LoadSafetyPolicy implements Safety {
       forkState.sourceClockId,
       forkState.receivedClockId,
       effective,
-      loadFootprint(base.footprint, load, configuration.unknownPayloadMarginMeters)
-    );
+      loadFootprint(base.footprint, load, configuration.unknownPayloadMarginMeters));
     return currentState;
   }
 

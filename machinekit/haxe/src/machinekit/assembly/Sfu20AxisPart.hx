@@ -13,11 +13,9 @@ class Sfu20AxisPart extends MachineComponent {
   public function new(kind:String = "base", ?layout:Sfu20AxisLayout) {
     if (layout == null) layout = new Sfu20AxisLayout();
     if (kinds().indexOf(kind) < 0) throw "Unknown SFU20 fabrication";
-    super(
-      numberFor(kind, layout),
+    super(numberFor(kind, layout),
       "SFU20 axis " + kind,
-      "aluminium 6061"
-    );
+      "aluminium 6061");
     addFacet(new EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.kind = kind;
@@ -29,11 +27,15 @@ class Sfu20AxisPart extends MachineComponent {
     return PartNumbers.geometry("SFU20-AXIS", kind, key);
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var l = layout;
     function box(w:Float, h:Float, l:Float, x:Float, y:Float, z:Float, label:String):cadkit.parametric.Feature
       return b.label(b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, z + l), label);
-    var body:cadkit.parametric.Feature = null, tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [], holes:Array<cadkit.parametric.HoleSpec> = [];
+    var body:cadkit.parametric.Feature = null,
+      tools:Array<cadkit.parametric.Feature> = [],
+      labels:Array<String> = [],
+      holes:Array<cadkit.parametric.HoleSpec> = [];
     function bore(radius:Float, y0:Float, y1:Float, x:Float, z:Float, label:String):Void {
       tools.push(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), radius, y0, y1));
       labels.push(label);
@@ -43,9 +45,11 @@ class Sfu20AxisPart extends MachineComponent {
     switch kind {
       case "base":
         body = box(l.width(), 16, l.baseLength(), 0, -8, 6, "Base");
-        for (z in [l.fixedCentreZ() - 7.5, l.fixedCentreZ() + 7.5, l.floatingCentreZ()]) for (x in [-27.0, 27]) tap("M6", 14, x, 0, z, Vector.Y());
+        for (z in [l.fixedCentreZ() - 7.5, l.fixedCentreZ() + 7.5, l.floatingCentreZ()]) for (x in [-27.0, 27])
+          tap("M6", 14, x, 0, z, Vector.Y());
         for (x in [-38.0, 38]) tap("M6", 14, x, 0, 30, Vector.Y());
-        for (side in [-1, 1]) for (z in [150.0, 140 + l.railLength - 10]) tap("M6", 14, side * (l.railSpacing / 2 + 16), 0, z, Vector.Y());
+        for (side in [-1, 1]) for (z in [150.0, 140 + l.railLength - 10]) tap("M6", 14, side * (l.railSpacing / 2 + 16),
+          0, z, Vector.Y());
       case "riserLeft", "riserRight":
         body = box(48, 20, l.railLength, 0, 10, 0, "Riser");
         var x = kind == "riserLeft" ? -16.0 : 16.0;
@@ -62,7 +66,8 @@ class Sfu20AxisPart extends MachineComponent {
           bore(4.75, 6, 14.1, side * l.railSpacing / 2 + x, z, 'Block counterbore ${labels.length + 1}');
         }
       case "motorBracket":
-        body = b.label(b.unionAll([box(84, 65, 6, 0, 32.5, 0, "Plate"), box(100, 8, 40, 0, 4, 6, "Flange")]), "Bracket");
+        body = b.label(b.unionAll([box(84, 65, 6, 0, 32.5, 0, "Plate"), box(100, 8, 40, 0, 4, 6, "Flange")]),
+          "Bracket");
         tools.push(b.cylinderZ(19.1, -0.1, 6.1, 0, 28));
         labels.push("Motor pilot");
         for (x in [-23.57, 23.57]) for (y in [-23.57, 23.57]) tap("M4", 6, x, 28 + y, 0, Vector.Z().scale(-1));
@@ -74,8 +79,7 @@ class Sfu20AxisPart extends MachineComponent {
     return holes.length == 0 ? result : b.label(b.holes(result, holes), "Tapped holes");
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.assembly.sfu20-axis-part",
+    return recipe.get(() -> new ComponentType("machinekit.assembly.sfu20-axis-part",
       [
         P.choice("kind", kinds(), "base"),
         P.length("travel", 300),
@@ -83,37 +87,23 @@ class Sfu20AxisPart extends MachineComponent {
         P.length("railLength", 450),
         P.length("railSpacing", 180)
       ],
-      v -> new Sfu20AxisPart(
-        v.token("kind"),
-        new Sfu20AxisLayout(
-          v.number("travel"),
-          v.number("screwLength"),
-          v.number("railLength"),
-          v.number("railSpacing")
-        )
-      ),
+      v -> new Sfu20AxisPart(v.token("kind"),
+      new Sfu20AxisLayout(v.number("travel"),
+      v.number("screwLength"),
+      v.number("railLength"),
+      v.number("railSpacing"))),
       true,
       false,
-      ["travel"]
-    ).numbered(v -> numberFor(v.token("kind"), new Sfu20AxisLayout(
-      v.number("travel"), v.number("screwLength"), v.number("railLength"), v.number("railSpacing"))))
+      ["travel"]).numbered(v -> numberFor(v.token("kind"), new Sfu20AxisLayout(v.number("travel"),
+      v.number("screwLength"), v.number("railLength"), v.number("railSpacing"))))
       .procured(_ -> Make("CNC machining")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("kind", kind).setNumber(
-    "travel",
-    layout.travel
-  ).setNumber(
-    "screwLength",
-    layout.screwLength
-  ).setNumber(
-    "railLength",
-    layout.railLength
-  ).setNumber(
-    "railSpacing",
-    layout.railSpacing
-  ).setToken(
-    "material",
-    materialSpec()
-  );
+  override public function values():ComponentValues return new ComponentValues().setToken("kind",
+    kind).setNumber("travel",
+    layout.travel).setNumber("screwLength",
+    layout.screwLength).setNumber("railLength",
+    layout.railLength).setNumber("railSpacing",
+    layout.railSpacing).setToken("material",
+    materialSpec());
 }

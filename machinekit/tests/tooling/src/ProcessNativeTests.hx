@@ -26,8 +26,7 @@ class ProcessNativeTests {
   static function verify(vented:Bool):Void {
     var cells = [box(0, 0, 2, 10), box(2, 0, 2, 2), box(4, 0, 4, 6)];
     if (vented) cells.push(box(6, 6, 2, 4));
-    var report = FillAnalysis.analyze(
-      "fixture",
+    var report = FillAnalysis.analyze("fixture",
       "source",
       "process",
       cells,
@@ -38,22 +37,17 @@ class ProcessNativeTests {
       9.80665,
       null,
       null,
-      [1, 3, 5, 9]
-    );
+      [1, 3, 5, 9]);
     var owned:Array<Part> = [];
     try {
       for (b in cells) owned.push(ToolingBlock.placedBox(b));
       var source = Part.fuseAll(owned);
       owned.push(source);
       var expectedKey = vented ? "region-309f3c650a5f2104caa68736" : "region-af25c6ff7f81cebabb25d66c";
-      check(
-        machinekit.tooling.CastingFillGeometry.componentKey(source) == expectedKey,
-        "Caching canonical vertex keys preserves the established native component identity"
-      );
-      check(
-        Math.abs(source.volume() - report.geometricResinVolumeMm3) < 1e-7,
-        "fill region agrees with fused BREP volume"
-      );
+      check(machinekit.tooling.CastingFillGeometry.componentKey(source) == expectedKey,
+        "Caching canonical vertex keys preserves the established native component identity");
+      check(Math.abs(source.volume() - report.geometricResinVolumeMm3) < 1e-7,
+        "fill region agrees with fused BREP volume");
       var trappedParts:Array<Part> = [];
       for (pocket in report.trappedPockets) {
         var boxes = switch pocket.geometry {
@@ -70,20 +64,16 @@ class ProcessNativeTests {
       }
       var fluid = trappedParts.length == 0 ? source : source.subtractAll(trappedParts);
       if (fluid != source) owned.push(fluid);
-      check(
-        Math.abs(fluid.volume() - report.totalMixVolumeMm3) < 1e-7,
-        "actual liquid quantity excludes BREP trapped-air region"
-      );
+      check(Math.abs(fluid.volume() - report.totalMixVolumeMm3) < 1e-7,
+        "actual liquid quantity excludes BREP trapped-air region");
       for (level in report.levels) {
         if (level.heightMm == 0) continue;
         var mask = ToolingBlock.placedBox({x: -1, y: -1, z: -1, width: 10, depth: 4, height: level.heightMm + 1});
         owned.push(mask);
         var below = fluid.intersect(mask);
         owned.push(below);
-        check(
-          Math.abs(below.volume() - level.mixVolumeMm3) < 1e-7,
-          "fill curve agrees with independent BREP intersection at " + level.heightMm
-        );
+        check(Math.abs(below.volume() - level.mixVolumeMm3) < 1e-7,
+          "fill curve agrees with independent BREP intersection at " + level.heightMm);
       }
       var sections = OrthogonalSections.analyze("fixture", "source", cells, []);
       for (axis in [SectionAxis.X, SectionAxis.Y, SectionAxis.Z]) {
@@ -98,10 +88,8 @@ class ProcessNativeTests {
         var missing = source.subtract(rebuilt), extra = rebuilt.subtract(source);
         owned.push(missing);
         owned.push(extra);
-        check(
-          missing.volume() + extra.volume() < 1e-7,
-          "opposing-face sections reconstruct BREP by symmetric difference on axis " + axis
-        );
+        check(missing.volume() + extra.volume() < 1e-7,
+          "opposing-face sections reconstruct BREP by symmetric difference on axis " + axis);
       }
       var mask = ToolingBlock.placedBox({x: -1, y: -1, z: 2, width: 10, depth: 4, height: 9});
       owned.push(mask);
@@ -122,10 +110,8 @@ class ProcessNativeTests {
           }
           solid.close();
         }
-        check(
-          Math.abs(trappedVolume - (vented ? 0 : report.trappedPockets[0].volumeMm3)) < 1e-7,
-          "trapped-air limiting volume agrees with BREP component"
-        );
+        check(Math.abs(trappedVolume - (vented ? 0 : report.trappedPockets[0].volumeMm3)) < 1e-7,
+          "trapped-air limiting volume agrees with BREP component");
       }
     } catch (e:Dynamic) {
       for (part in owned) if (!part.shape.isClosed()) part.close();
@@ -139,13 +125,11 @@ class ProcessNativeTests {
       {x: -5, y: -1, z: -4, width: 10, depth: 2, height: 8},
       {x: -1, y: -5, z: -4, width: 2, depth: 10, height: 8}
     ];
-    var report = materia.tooling.process.JunctionThickness.analyze(
-      "junction",
+    var report = materia.tooling.process.JunctionThickness.analyze("junction",
       "source",
       boxes,
       [],
-      {diameterToleranceMm: 0.01, maximumCells: 50000}
-    );
+      {diameterToleranceMm: 0.01, maximumCells: 50000});
     var owned:Array<Part> = [];
     try {
       var blocks:Array<Part> = [];
@@ -170,15 +154,11 @@ class ProcessNativeTests {
         owned.push(placed);
         var outside = placed.subtract(source);
         owned.push(outside);
-        check(
-          extra < 0 ? outside.volume() < 1e-8 : outside.volume() > 1e-7,
-          extra < 0 ? "witness sphere is inside native union" : "enlarging witness sphere crosses native boundary"
-        );
+        check(extra < 0 ? outside.volume() < 1e-8 : outside.volume() > 1e-7,
+          extra < 0 ? "witness sphere is inside native union" : "enlarging witness sphere crosses native boundary");
       }
-      check(
-        report.lowerDiameterMm <= 2 * Math.sqrt(2) + 1e-7 && report.upperDiameterMm >= 2 * Math.sqrt(2) - 1e-7,
-        "native cross fixture agrees with analytic global interval"
-      );
+      check(report.lowerDiameterMm <= 2 * Math.sqrt(2) + 1e-7 && report.upperDiameterMm >= 2 * Math.sqrt(2) - 1e-7,
+        "native cross fixture agrees with analytic global interval");
     } catch (error:Dynamic) {
       for (part in owned) if (!part.shape.isClosed()) part.close();
       throw error;

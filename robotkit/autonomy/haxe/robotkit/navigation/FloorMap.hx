@@ -20,27 +20,23 @@ class FloorMap {
   public static inline var DEFAULT_MARGIN:Float = 1.0;
   public static inline var DEFAULT_CLEARANCE:Float = 1.0;
   /** Leave space to detour around inflated obstacles even when only the selected goals bound the map. */
-  public static function navigationMargin(
-    footprintRadius:Float,
-    inflationDistance:Float,
-    resolution:Float = DEFAULT_RESOLUTION
-  ):Float {
+  public static function navigationMargin(footprintRadius:Float,
+      inflationDistance:Float,
+      resolution:Float = DEFAULT_RESOLUTION):Float {
     if (!Math.isFinite(footprintRadius) || footprintRadius < 0
       || !Math.isFinite(inflationDistance) || inflationDistance < 0 || !Math.isFinite(resolution) || resolution
       <= 0) throw "Navigation map margin needs finite nonnegative footprint and inflation and a positive resolution";
     return Math.max(DEFAULT_MARGIN, footprintRadius + inflationDistance + 2 * resolution);
   }
-  public static function standing(boxes:Array<FloorBox>, clearance:Float):Array<FloorBox
-    > return [for (box in boxes) if (box.z - box.halfZ < clearance && box.z + box.halfZ > 0.01) box];
+  public static function standing(boxes:Array<FloorBox>, clearance:Float):Array<FloorBox> return [for (box in boxes)
+    if (box.z - box.halfZ < clearance && box.z + box.halfZ > 0.01) box];
 
-  public static function rasterize(
-    obstacles:Array<FloorBox>,
-    poses:Array<Pose2>,
-    resolution:Float,
-    margin:Float,
-    clearance:Float,
-    frame:String
-  ):OccupancyGrid2 {
+  public static function rasterize(obstacles:Array<FloorBox>,
+      poses:Array<Pose2>,
+      resolution:Float,
+      margin:Float,
+      clearance:Float,
+      frame:String):OccupancyGrid2 {
     var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY;
     var maxX = Math.NEGATIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY;
     function extend(x:Float, y:Float):Void {
@@ -76,11 +72,9 @@ class FloorMap {
         var centre = grid.cellCenter(cx, cy);
         var dx = centre.x - box.x, dy = centre.y - box.y;
         var along = dx * c + dy * s, across = -dx * s + dy * c;
-        if (Math.abs(along) <= box.halfX + grow && Math.abs(across) <= box.halfY + grow) grid.setCell(
-          cx,
+        if (Math.abs(along) <= box.halfX + grow && Math.abs(across) <= box.halfY + grow) grid.setCell(cx,
           cy,
-          OccupancyCell.Occupied
-        );
+          OccupancyCell.Occupied);
       }
     }
     return grid;

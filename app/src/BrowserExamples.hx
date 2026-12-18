@@ -35,24 +35,14 @@ class BrowserExamples {
         || entries.exists(entry.id)) throw "Unknown or duplicate browser example";
       for (raw in (cast value.files:Array<Dynamic>)) {
         if (!Std.isOfType(raw.url,
-          String) || !Std.isOfType(raw.sha256, String) || !Std.isOfType(raw.bytes, Int) || !Std.isOfType(
-            raw.path,
-            String
-          )) throw "Invalid browser resource fields";
+          String) || !Std.isOfType(raw.sha256, String) || !Std.isOfType(raw.bytes, Int) || !Std.isOfType(raw.path,
+          String)) throw "Invalid browser resource fields";
         var file:BrowserExampleFile = {url: raw.url, sha256: raw.sha256, bytes: raw.bytes, path: raw.path};
-        if (!validDigest(file.sha256) || file.bytes <= 0 || file.bytes > 150000000 || !StringTools.startsWith(
-          file.url,
-          "objects/" + file.sha256
-        ) || !(StringTools.startsWith(
-          file.path,
-          "/files/examples/"
-        ) || StringTools.startsWith(
-          file.path,
-          "/app/examples/"
-        ) || StringTools.startsWith(
-          file.path,
-          "/animkit/assets/"
-        )) || file.path.indexOf("..") >= 0) throw "Invalid browser example resource";
+        if (!validDigest(file.sha256) || file.bytes <= 0 || file.bytes > 150000000 || !StringTools.startsWith(file.url,
+          "objects/" + file.sha256) || !(StringTools.startsWith(file.path,
+          "/files/examples/") || StringTools.startsWith(file.path,
+          "/app/examples/") || StringTools.startsWith(file.path,
+          "/animkit/assets/")) || file.path.indexOf("..") >= 0) throw "Invalid browser example resource";
         entry.files.push(file);
       }
       if (entry.source != "" && [for (file in entry.files) if (file.path

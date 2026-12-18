@@ -9,13 +9,11 @@ import cadkit.parametric.SelectionRecipe;
 
 /** Derives an oriented workplane from exactly one selected planar face. */
 class FaceWorkplane {
-  public static function resolve(
-    shape:Shape,
-    selection:SelectionRecipe,
-    xDirection:Vector,
-    offset:Float = 0,
-    flip:Bool = false
-  ):Plane {
+  public static function resolve(shape:Shape,
+      selection:SelectionRecipe,
+      xDirection:Vector,
+      offset:Float = 0,
+      flip:Bool = false):Plane {
     if (selection.kind != "face" || selection.geometry != "plane" || selection.expectedCount
       != 1) throw new ParametricError("an attached sketch requires a selection for exactly one planar face");
     if (!Math.isFinite(offset)) throw new ParametricError("attached sketch offset must be finite");

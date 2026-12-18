@@ -5,10 +5,10 @@ import cadkit.modeling.Vector;
 /** What a `FeatureCodec` may use from the document being saved or restored. */
 class FeatureCodecContext {
   final document:Document;
-  final remapDocument:Null<String -> String>;
+  final remapDocument:Null<String->String>;
 
   /** `remapDocument` maps a saved document id to the one being decoded into (a clone gets a new id). */
-  public function new(document:Document, ?remapDocument:String -> String) {
+  public function new(document:Document, ?remapDocument:String->String) {
     this.document = document;
     this.remapDocument = remapDocument;
   }
@@ -19,7 +19,8 @@ class FeatureCodecContext {
   public function decodeElementReference(value:Dynamic):ElementReference {
     if (value == null) throw new ParametricError("document element reference is missing");
     var documentId = string(value, "document");
-    return new ElementReference(new DocumentId(remapDocument == null ? documentId : remapDocument(documentId)), new ElementId(string(value, "element")));
+    return new ElementReference(new DocumentId(remapDocument == null ? documentId : remapDocument(documentId)),
+      new ElementId(string(value, "element")));
   }
 
   /** A required array field of a payload object. */
@@ -62,21 +63,24 @@ class FeatureCodecContext {
   /** A required string field of a payload object. */
   public function string(record:Dynamic, name:String):String {
     var value:Dynamic = Reflect.field(record, name);
-    if (value == null || !Std.isOfType(value, String)) throw new ParametricError('document field is not a string: $name');
+    if (value == null
+      || !Std.isOfType(value, String)) throw new ParametricError('document field is not a string: $name');
     return cast value;
   }
 
   /** A required whole-number field of a payload object. */
   public function integer(record:Dynamic, name:String):Int {
     var value = number(record, name);
-    if (Math.ffloor(value) != value || Math.abs(value) > 2147483647) throw new ParametricError('document field is not an integer: $name');
+    if (Math.ffloor(value) != value
+      || Math.abs(value) > 2147483647) throw new ParametricError('document field is not an integer: $name');
     return Std.int(value);
   }
 
   /** A required boolean field of a payload object. */
   public function boolean(record:Dynamic, name:String):Bool {
     var value:Dynamic = Reflect.field(record, name);
-    if (value == null || !Std.isOfType(value, Bool)) throw new ParametricError('document field is not a boolean: $name');
+    if (value == null
+      || !Std.isOfType(value, Bool)) throw new ParametricError('document field is not a boolean: $name');
     return cast value;
   }
 
@@ -104,7 +108,9 @@ class FeatureCodecContext {
   public function decodeSelection(record:Dynamic):SelectionRecipe {
     if (record == null) throw new ParametricError("document selection is missing");
     var parallel:Dynamic = Reflect.field(record, "parallel");
-    return new SelectionRecipe(string(record, "kind"), string(record, "geometry"), parallel == null ? null : decodeVector(parallel),
-      string(record, "position"), decodeVector(field(record, "axis")), integer(record, "expectedCount"), number(record, "tolerance"));
+    return new SelectionRecipe(string(record, "kind"), string(record, "geometry"),
+      parallel == null ? null : decodeVector(parallel),
+      string(record, "position"), decodeVector(field(record, "axis")), integer(record, "expectedCount"),
+      number(record, "tolerance"));
   }
 }

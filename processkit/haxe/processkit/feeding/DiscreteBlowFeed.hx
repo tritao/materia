@@ -11,25 +11,24 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
   final blockedPin:Null<Int>;
   final noseJamPin:Null<Int>;
   final airPulse:Float;
-  final receiverReady:Void -> Bool;
+  final receiverReady:Void->Bool;
   var now = -1.0;
   var requestAt = -1.0;
   var pending = false;
   var airOn = false;
   var fault:Null<String> = null;
-  public function new(
-    source:ScrewFeederIo,
-    profile:ScrewFeederIoProfile,
-    airPin:Int,
-    airPulse:Float,
-    blockedPin:Null<Int>,
-    noseJamPin:Null<Int>,
-    receiverReady:Void -> Bool
-  ) {
+  public function new(source:ScrewFeederIo,
+      profile:ScrewFeederIoProfile,
+      airPin:Int,
+      airPulse:Float,
+      blockedPin:Null<Int>,
+      noseJamPin:Null<Int>,
+      receiverReady:Void->Bool) {
     if (profile == null
       || source == null || receiverReady == null || airPin < 0 || airPin > 65535 || airPin == profile.enablePin
-      || airPin == profile.requestPin || !Math.isFinite(airPulse) || airPulse <= 0 || airPulse >= profile
-      .deliveryTimeout) throw "Blow-feed I/O needs distinct air/metering outputs, commissioned air timing and receiver readiness";
+      || airPin == profile.requestPin || !Math.isFinite(airPulse) || airPulse <= 0
+      || airPulse >= profile.deliveryTimeout)
+      throw "Blow-feed I/O needs distinct air/metering outputs, commissioned air timing and receiver readiness";
     var inputs = [profile.readyPin, profile.presentPin];
     if (profile.emptyPin != null) inputs.push(profile.emptyPin);
     if (profile.jamPin != null) inputs.push(profile.jamPin);
@@ -51,13 +50,13 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
   public function reading():Null<ScrewFeederReading> {
     var value = feeder.reading();
     return value == null ? null : {
-      sequence : value.sequence,
-      acquiredAt : value.acquiredAt,
-      clockId : value.clockId,
-      ready : value.ready && fault == null && receiverReady(),
-      present : value.present,
-      empty : value.empty,
-      jammed : value.jammed
+      sequence: value.sequence,
+      acquiredAt: value.acquiredAt,
+      clockId: value.clockId,
+      ready: value.ready && fault == null && receiverReady(),
+      present: value.present,
+      empty: value.empty,
+      jammed: value.jammed
     };
   }
   public function enable(on:Bool):Void {
@@ -137,10 +136,10 @@ private class ObservedBlowIo implements ScrewFeederIo {
   public function sample():Null<ScrewFeederIoSample> {
     var value = source.sample();
     latest = value == null ? null : {
-      sequence : value.sequence,
-      acquiredAt : value.acquiredAt,
-      clockId : value.clockId,
-      inputs : value.inputs == null ? null : value.inputs.copy()
+      sequence: value.sequence,
+      acquiredAt: value.acquiredAt,
+      clockId: value.clockId,
+      inputs: value.inputs == null ? null : value.inputs.copy()
     };
     return latest;
   }

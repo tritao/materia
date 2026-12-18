@@ -76,16 +76,14 @@ class McapRecordingReader {
           sourceClockId = "runtime-owner";
         case _:
       }
-      return new RobotRecordingEntry(
-        message.get_ordinal(),
+      return new RobotRecordingEntry(message.get_ordinal(),
         decoded.robotId,
         decoded.event,
         sourceSequence,
         sourceTimestampNs,
         sourceClockId,
         message.get_recording_timestamp_ns(),
-        RobotRecordingEntry.VERSION
-      );
+        RobotRecordingEntry.VERSION);
     }
   }
 
@@ -136,18 +134,16 @@ class McapRecordingReader {
       var separator = line.indexOf("=");
       if (separator > 0) fields.set(line.substr(0, separator), line.substr(separator + 1));
     }
-    return new McapRecordingStatus(
-      parseInt(fields, "state"),
+    return new McapRecordingStatus(parseInt(fields, "state"),
       parseWide(fields, "accepted"),
       parseWide(fields, "written"),
       parseWide(fields, "dropped"),
       parseWide(fields, "queued"),
       parseWide(fields, "queued_bytes"),
-      fields.exists("error") ? fields.get("error") : ""
-    );
+      fields.exists("error") ? fields.get("error") : "");
   }
-  static function parseWide(fields:Map<String,
-    String>, name:String):Int64 return fields.exists(name) ? Int64.parseString(fields.get(name)) : Int64.ofInt(0);
+  static function parseWide(fields:Map<String, String>, name:String):Int64 return fields.exists(name)
+    ? Int64.parseString(fields.get(name)) : Int64.ofInt(0);
   static function parseInt(fields:Map<String, String>, name:String):Int {
     var value = fields.exists(name) ? Std.parseInt(fields.get(name)) : null;
     return value == null ? 0 : value;

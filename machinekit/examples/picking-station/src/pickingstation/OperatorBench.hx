@@ -17,7 +17,8 @@ class OperatorBench extends MachineComponent {
   final frameAssembly:FrameAssembly;
   final frameMembers:Array<String>;
 
-  public function new(drawing:String, width:Float = 900, depth:Float = 600, height:Float = 850, worktopThickness:Float = 18) {
+  public function new(drawing:String, width:Float = 900, depth:Float = 600, height:Float = 850,
+      worktopThickness:Float = 18) {
     if (!positive(width) || !positive(depth) || !positive(height)
       || !positive(worktopThickness)) throw "Operator bench dimensions must be finite and positive";
     if (worktopThickness >= height) throw "Bench worktop is thicker than its height";
@@ -29,11 +30,9 @@ class OperatorBench extends MachineComponent {
     frameAssembly = new FrameAssembly();
     frameMembers = [];
     buildFrame();
-    super(
-      'OPERATOR-BENCH-${fmt(width)}x${fmt(depth)}',
+    super('OPERATOR-BENCH-${fmt(width)}x${fmt(depth)}',
       'Operator bench with extrusion frame, sheet worktop, and screen mount',
-      "aluminium 6061"
-    );
+      "aluminium 6061");
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("extrusion cutting and assembly")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
@@ -42,19 +41,28 @@ class OperatorBench extends MachineComponent {
 
   public function frameCutList():Array<CutListLine> return frameAssembly.cutList();
   public function memberCuts():Array<{name:String, length:Float}> return [for (name in frameMembers) {
-    name:name, length:frameAssembly.cutLength(name)
-  }
-  ];
+    name: name, length: frameAssembly.cutLength(name)
+  }];
 
   override public function revisionFingerprint():Null<String> {
     if (drawingNumber == null) return null;
-    return machinekit.component.BomRevision.fingerprint([drawingNumber, materialSpec(), machinekit.component.ComponentNumberKey.encode(width), machinekit.component.ComponentNumberKey.encode(depth), machinekit.component.ComponentNumberKey.encode(height), machinekit.component.ComponentNumberKey.encode(worktopThickness)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([
+      drawingNumber,
+      materialSpec(),
+      machinekit.component.ComponentNumberKey.encode(width),
+      machinekit.component.ComponentNumberKey.encode(depth),
+      machinekit.component.ComponentNumberKey.encode(height),
+      machinekit.component.ComponentNumberKey.encode(worktopThickness)
+    ].join("|"), 1);
   }
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    function box(w:Float, d:Float, h:Float, x:Float, y:Float, z:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    function box(w:Float, d:Float, h:Float, x:Float, y:Float,
+        z:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
     var parts:Array<cadkit.parametric.Feature> = [];
     for (name in frameMembers) b.group(name, () -> parts.push(b.label(frameAssembly.recordMember(b, name), "Member")));
-    parts.push(b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, height - worktopThickness, height), "Worktop"));
+    parts.push(b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, height - worktopThickness, height),
+      "Worktop"));
     if (detail == Preview) {
       var postHeight = 260.0, back = depth / 2 - frame.size;
       parts.push(b.label(box(frame.size, frame.size, postHeight, 0, back, height), "Screen post"));

@@ -47,7 +47,7 @@ typedef ReleaseSystem = {
   var sealer:ReleaseSealer;
   var agent:ReleaseAgent;
   var pva:Null<ReleaseFilm>;
-  var epsCovering: {kind: EPSCoveringKind, reference: CastingTextInput};
+  var epsCovering:{kind:EPSCoveringKind, reference:CastingTextInput};
   var epsSafety:EPSReleaseSafety;
 }
 
@@ -56,7 +56,7 @@ class ReleaseSystems {
 	 * remain shop inputs. There are no library defaults for these choices.
 	 */
   public static function unresolved(sealerCoats:Int,
-    agentCoats:Int, pvaCoats:Null<Int>, kind:EPSCoveringKind):ReleaseSystem {
+      agentCoats:Int, pvaCoats:Null<Int>, kind:EPSCoveringKind):ReleaseSystem {
     var seal = "Select an exposed-board sealer and supply its product timing data";
     var agent = "Select a mold-release wax and supply its product timing data";
     var film = "Select PVA release film and supply its product drying data";
@@ -153,10 +153,8 @@ class ReleaseSystems {
     CastingFeatureCodec.fields(raw, ["sealer", "agent", "pva", "epsCovering", "epsSafety"]);
     var sealer:Dynamic = Reflect.field(raw, "sealer"), agent:Dynamic = Reflect.field(raw, "agent");
     CastingFeatureCodec.fields(sealer, ["reference", "coats", "drySeconds", "cureSeconds"]);
-    CastingFeatureCodec.fields(
-      agent,
-      ["reference", "coats", "drySeconds", "buffSeconds", "recoatSeconds", "cureSeconds"]
-    );
+    CastingFeatureCodec.fields(agent,
+      ["reference", "coats", "drySeconds", "buffSeconds", "recoatSeconds", "cureSeconds"]);
     var pvaRaw:Dynamic = Reflect.field(raw, "pva"), pva:Null<ReleaseFilm> = null;
     if (pvaRaw != null) {
       CastingFeatureCodec.fields(pvaRaw, ["reference", "coats", "drySeconds"]);
@@ -214,25 +212,23 @@ class ReleaseSystems {
       cureSeconds: CastingInputs.record(system.agent.cureSeconds)
     },
     pva: system.pva == null ? null : filmRecord(cast system.pva),
-    epsCovering : {
-      kind : (system.epsCovering.kind : String),
-      reference : CastingInputs.textRecord(system.epsCovering.reference)
+    epsCovering: {
+      kind: (system.epsCovering.kind: String),
+      reference: CastingInputs.textRecord(system.epsCovering.reference)
     },
-    epsSafety : safetyRecord(system.epsSafety)
+    epsSafety: safetyRecord(system.epsSafety)
   };
 
   public static function copy(system:ReleaseSystem):ReleaseSystem return snapshot(record(system));
 
   /** Missing inputs are gathered from typed states, never field-name reflection. */
-  public static function missing(
-    system:ReleaseSystem,
-    needsSealer:Bool = true,
-    needsEPS:Bool = true,
-    needsAgent:Bool = true
-  ):Array<{
-    reason:String,
-    blocks:Array<String>
-  }> {
+  public static function missing(system:ReleaseSystem,
+      needsSealer:Bool = true,
+      needsEPS:Bool = true,
+      needsAgent:Bool = true):Array<{
+        reason:String,
+        blocks:Array<String>
+      }> {
     var result:Array<{reason:String, blocks:Array<String>}> = [];
     function add(reason:String, block:String):Void {
       var existing = result.filter(item -> item.reason == reason);

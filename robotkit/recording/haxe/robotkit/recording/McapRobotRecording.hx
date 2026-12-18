@@ -27,13 +27,11 @@ class McapRobotRecording implements RobotRecordingSink {
   final channelIds:Map<String, Int> = new Map<String, Int>();
   var closed:Bool = false;
 
-  public function new(
-    path:String,
-    ?queueCapacityBytes:Int = 16 * 1024 * 1024,
-    ?retainInMemory:Bool = true,
-    ?compression:String = "lz4",
-    ?channels:RecordingChannels
-  ) {
+  public function new(path:String,
+      ?queueCapacityBytes:Int = 16 * 1024 * 1024,
+      ?retainInMemory:Bool = true,
+      ?compression:String = "lz4",
+      ?channels:RecordingChannels) {
     if (queueCapacityBytes <= 0) throw "Recording queue byte capacity must be positive";
     var compressionValue = switch compression {
       case "none":
@@ -111,15 +109,13 @@ class McapRobotRecording implements RobotRecordingSink {
       if (code == 0) break;
       error.addChar(code);
     }
-    return new McapRecordingStatus(
-      value.get_state(),
+    return new McapRecordingStatus(value.get_state(),
       value.get_accepted(),
       value.get_written(),
       value.get_dropped(),
       value.get_queued(),
       value.get_queued_bytes(),
-      error.toString()
-    );
+      error.toString());
   }
 
   /** Drains the queue and writes the MCAP footer. Failure is always surfaced. */
@@ -144,27 +140,21 @@ class McapRobotRecording implements RobotRecordingSink {
     var channelId = channelIds.get(name);
     if (channelId == null) throw 'Recording channel $name has no native ID';
     var bytes = channel.encode(entry);
-    check(
-      RobotKitRuntime.rk_recording_writer_enqueue(
-        owner.borrow(),
-        channelId,
-        entry.ordinal,
-        entry.recordingTimestampNs,
-        bytes
-      ),
-      "enqueue recording event"
-    );
+    check(RobotKitRuntime.rk_recording_writer_enqueue(owner.borrow(),
+      channelId,
+      entry.ordinal,
+      entry.recordingTimestampNs,
+      bytes),
+      "enqueue recording event");
     if (!retainInMemory) clearStaging();
   }
   function registerChannel(channel:RegisteredChannel):Void {
-    var result = RobotKitRuntime.rk_recording_writer_register_channel(
-      owner.borrow(),
+    var result = RobotKitRuntime.rk_recording_writer_register_channel(owner.borrow(),
       "robotkit/" + channel.name,
       channel.wireClass,
       "robotkit-wire",
       haxe.io.Bytes.ofString(channel.schemaData),
-      "msgpack"
-    );
+      "msgpack");
     check(result.status, "register recording channel");
     channelIds.set(channel.name, result.out_channel_id);
   }

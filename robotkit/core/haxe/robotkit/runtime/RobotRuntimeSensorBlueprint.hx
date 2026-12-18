@@ -27,27 +27,25 @@ class RobotRuntimeSensorBlueprint {
   /** A `zone_input`'s boxes about its mount, six numbers each (centre, half extents) in metres, or null. */
   public final zoneBoxes:Null<ImmutableFloatArray>;
 
-  public function new(
-    id:String,
-    kind:String,
-    frameId:String,
-    linkId:String,
-    link:Int,
-    position:Array<Float>,
-    rotation:Array<Float>,
-    updateRate:Float = 0.0,
-    rayCount:Int = 8,
-    maxRange:Float = 10.0,
-    noiseStddev:Float = 0.0,
-    noiseSeed:Int = 1,
-    startAngleRadians:Float = 0.0,
-    fieldOfViewRadians:Float = Math.PI * 2.0,
-    joint:Int = -1,
-    windowLower:Float = 0.0,
-    windowUpper:Float = 0.0,
-    hysteresis:Float = 0.0,
-    ?zoneBoxes:Array<Float>
-  ) {
+  public function new(id:String,
+      kind:String,
+      frameId:String,
+      linkId:String,
+      link:Int,
+      position:Array<Float>,
+      rotation:Array<Float>,
+      updateRate:Float = 0.0,
+      rayCount:Int = 8,
+      maxRange:Float = 10.0,
+      noiseStddev:Float = 0.0,
+      noiseSeed:Int = 1,
+      startAngleRadians:Float = 0.0,
+      fieldOfViewRadians:Float = Math.PI * 2.0,
+      joint:Int = -1,
+      windowLower:Float = 0.0,
+      windowUpper:Float = 0.0,
+      hysteresis:Float = 0.0,
+      ?zoneBoxes:Array<Float>) {
     this.id = id;
     this.kind = kind;
     this.frameId = frameId;
@@ -107,8 +105,7 @@ class RobotRuntimeSensorBlueprint {
         7;
       default:
         throw "Unsupported sensor kind";
-    }
-    );
+    });
     value.set_link(link);
     for (i in 0...3) value.set_position(i, position.get(i));
     for (i in 0...4) value.set_rotation(i, rotation.get(i));
@@ -123,14 +120,13 @@ class RobotRuntimeSensorBlueprint {
   }
 
   public static function defaults(root:Int, linkId:String):Array<RobotRuntimeSensorBlueprint> {
-    return [for (kind in ["joint_encoder", "imu", "lidar"]) new RobotRuntimeSensorBlueprint(
-      kind == "joint_encoder" ? "joint_encoders" : kind,
+    return [for (kind in ["joint_encoder", "imu", "lidar"]) new RobotRuntimeSensorBlueprint(kind == "joint_encoder"
+      ? "joint_encoders" : kind,
       kind,
       linkId,
       linkId,
       root,
       [0.0, 0.0, 0.0],
-      [0.0, 0.0, 0.0, 1.0]
-    )];
+      [0.0, 0.0, 0.0, 1.0])];
   }
 }

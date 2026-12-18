@@ -30,14 +30,20 @@ class EndEffectorSet extends EndEffector {
     if (changer == null) throw "End effector set needs a changer";
     var ids = toolIds();
     ids.sort(Reflect.compare);
-    return {base: describeEndEffector(), changer: {name: changer.name,
-      instanceId: changer.instanceId, connectorName: changer.connectorName, ports: [for (entry in changer.ports) {
-      robot:entry.robot, tool:entry.tool
-    }
-    ]}, tools:[for (id in ids) {
-      id:id, tool:requireTool(id).describeEndEffector()
-    }
-    ]};
+    return {
+      base: describeEndEffector(),
+      changer: {
+        name: changer.name,
+        instanceId: changer.instanceId,
+        connectorName: changer.connectorName,
+        ports: [for (entry in changer.ports) {
+          robot: entry.robot, tool: entry.tool
+        }]
+      },
+      tools: [for (id in ids) {
+        id: id, tool: requireTool(id).describeEndEffector()
+      }]
+    };
   }
 
   function requireTool(id:String):EndEffector {
@@ -54,20 +60,22 @@ class EndEffectorSet extends EndEffector {
   }
 
   public static function decode(text:String, ?registry:ComponentRegistry):EndEffectorSet {
-    var description:EndEffectorSetDescription = switch JsonWire.decode<EndEffectorSetDescription>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var description:EndEffectorSetDescription = switch JsonWire.decode<EndEffectorSetDescription>(text) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     return fromDescription(description, registry);
   }
 
   public static function fromDescription(description:EndEffectorSetDescription,
-    ?registry:ComponentRegistry):EndEffectorSet {
+      ?registry:ComponentRegistry):EndEffectorSet {
     var result = new EndEffectorSet();
     MachineAssembly.fromDescription(description.base.assembly, registry).copyInto(result);
     result.readEndEffector(description.base.endEffector);
     var changer = description.changer;
     result.changer(changer.name, changer.instanceId, changer.connectorName, [for (entry in changer.ports) {
-      robot:entry.robot, tool:entry.tool
-    }
-    ]);
+      robot: entry.robot, tool: entry.tool
+    }]);
     for (entry in description.tools) result.addTool(entry.id, EndEffector.fromDescription(entry.tool, registry));
     return result;
   }
@@ -103,11 +111,9 @@ class EndEffectorSet extends EndEffector {
     if (tools.exists(id)) throw 'Duplicate changer tool "$id"';
     tool.mountReference();
     var findings = new Diagnostics();
-    for (mapping in changer.ports) if (!tool.hasPort(mapping.tool)) findings.error(
-      "changer.missing-tool-port",
+    for (mapping in changer.ports) if (!tool.hasPort(mapping.tool)) findings.error("changer.missing-tool-port",
       id + "/" + mapping.tool,
-      'Changer tool "$id" does not expose mapped port "${mapping.tool}"'
-    );
+      'Changer tool "$id" does not expose mapped port "${mapping.tool}"');
     findings.throwIfErrors();
     var master = componentAt(this, changer.instanceId);
     var mount = tool.mountReference();
@@ -137,17 +143,14 @@ class EndEffectorSet extends EndEffector {
     if (changerRef == null) result.error("changer.missing", "changer", "End effector set needs a changer");
     for (id in tools.keys()) {
       var tool = tools.get(id);
-      for (finding in tool.check().items) result.add(
-        finding.severity,
+      for (finding in tool.check().items) result.add(finding.severity,
         finding.code,
         id + "/" + finding.subject,
-        finding.message
-      );
-      if (changerRef != null) for (mapping in changerRef.ports) if (!tool.hasPort(mapping.tool)) result.error(
-        "changer.missing-tool-port",
+        finding.message);
+      if (changerRef != null) for (mapping in changerRef.ports) if (!tool.hasPort(mapping.tool))
+        result.error("changer.missing-tool-port",
         id + "/" + mapping.tool,
-        'Changer tool "$id" does not expose mapped port "${mapping.tool}"'
-      );
+        'Changer tool "$id" does not expose mapped port "${mapping.tool}"');
     }
     return result;
   }
@@ -160,14 +163,10 @@ class EndEffectorSet extends EndEffector {
   }
 
   /** Evaluate a configuration from portable data without modifying the source description. */
-  public static function configurationFromDescription(
-    description:EndEffectorSetDescription,
-    toolId:String,
-    ?registry:ComponentRegistry
-  ):EndEffector return EndEffectorSet.fromDescription(
-    description,
-    registry
-  ).buildConfiguration(toolId);
+  public static function configurationFromDescription(description:EndEffectorSetDescription,
+      toolId:String,
+      ?registry:ComponentRegistry):EndEffector return EndEffectorSet.fromDescription(description,
+    registry).buildConfiguration(toolId);
 
   function buildConfiguration(toolId:String):EndEffector {
     if (changerRef == null) throw "End effector set needs a changer";
@@ -179,36 +178,29 @@ class EndEffectorSet extends EndEffector {
     var result = new EndEffector();
     result.includeAsGroup("Robot side", "robot", this);
     result.includeAsGroup("Tool", "tool", tool);
-    for (member in components()) if (collisionExcluded(member.id)) result.excludeFromCollision(MachineAssembly.join(
-      "robot",
-      member.id
-    ));
-    for (member in tool
-      .components()) if (tool.collisionExcluded(member.id)) result.excludeFromCollision(MachineAssembly.join(
-        "tool",
-        member.id
-      ));
+    for (member in components()) if (collisionExcluded(member.id))
+      result.excludeFromCollision(MachineAssembly.join("robot",
+      member.id));
+    for (member in tool.components()) if (tool.collisionExcluded(member.id))
+      result.excludeFromCollision(MachineAssembly.join("tool",
+      member.id));
     var robotMount = mountReference();
     var toolMount = tool.mountReference();
     result.mount(MachineAssembly.join("robot", robotMount.instanceId), robotMount.connectorName);
-    result.addMate(
-      changer.name,
+    result.addMate(changer.name,
       "fixed",
       MachineAssembly.join("robot", changer.instanceId),
       changer.connectorName,
       MachineAssembly.join("tool", toolMount.instanceId),
-      toolMount.connectorName
-    );
+      toolMount.connectorName);
     for (mapping in changer.ports) {
       var from = port(mapping.robot);
       var to = tool.port(mapping.tool);
-      result.connectPorts(
-        changer.name + "/" + mapping.robot,
+      result.connectPorts(changer.name + "/" + mapping.robot,
         MachineAssembly.join("robot", from.instanceId),
         from.portName,
         MachineAssembly.join("tool", to.instanceId),
-        to.portName
-      );
+        to.portName);
     }
     for (name in portNames()) {
       var mapped = false;
@@ -220,21 +212,17 @@ class EndEffectorSet extends EndEffector {
     }
     for (name in workingFrameNames()) {
       var reference = workingFrameReference(name);
-      result.workingFrame(
-        "robot/" + name,
+      result.workingFrame("robot/" + name,
         MachineAssembly.join("robot", reference.instanceId),
         reference.connectorName,
-        tool.primaryFrame == null && primaryFrame == name
-      );
+        tool.primaryFrame == null && primaryFrame == name);
     }
     for (name in tool.workingFrameNames()) {
       var reference = tool.workingFrameReference(name);
-      result.workingFrame(
-        name,
+      result.workingFrame(name,
         MachineAssembly.join("tool", reference.instanceId),
         reference.connectorName,
-        tool.primaryFrame == name
-      );
+        tool.primaryFrame == name);
     }
     result.validate();
     return result;

@@ -38,8 +38,7 @@ class DowelPin extends MachineComponent {
   ];
 
   public static function catalog():Catalog<DowelPinSpec> {
-    return table.get(() -> new Catalog(
-      "dowel pin size",
+    return table.get(() -> new Catalog("dowel pin size",
       spec -> spec.size,
       rows(),
       _ -> ({
@@ -50,12 +49,36 @@ class DowelPin extends MachineComponent {
         conformance: NominalEnvelope,
         sources: ["https://www.bossard.com/eshop/global-en/pins/dowel-pins-cylindrical-pins/"],
         verifiedFields: ["diameter"]
-      })
-    ));
+      })));
   }
 
   /** Preferred nominal lengths (mm) of ISO 8734: the series the pin is bought in. */
-  public static function standardLengths():Array<Float> return [6.0, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 35, 40, 45, 50, 55, 60, 70, 80, 90, 100];
+  public static function standardLengths():Array<Float> return [
+    6.0,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    35,
+    40,
+    45,
+    50,
+    55,
+    60,
+    70,
+    80,
+    90,
+    100
+  ];
 
   /** The shortest standard length of at least `minimum` mm, or null where the series ends before it. */
   public static function standardLengthAtLeast(minimum:Float):Null<Float> {
@@ -72,12 +95,11 @@ class DowelPin extends MachineComponent {
     if (spec == null || !(spec.diameter > 0) || !(spec.chamfer >= 0) || !(length > 2 * spec.chamfer))
       throw "Dowel pin specification has inconsistent ISO 8734 dimensions";
     var designation = 'ISO8734-${spec.size}x${Dimension.format(length)}';
-    super(
-      codeOnly ? machinekit.component.MachineComponent.customDesignation("DOWEL", {spec:spec, length:length}) : designation,
+    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("DOWEL",
+      {spec: spec, length: length}) : designation,
       'Dowel pin ${Dimension.format(spec.diameter)} m6 x ${Dimension.format(length)} mm',
       "steel",
-      codeOnly
-    );
+      codeOnly);
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
@@ -89,25 +111,26 @@ class DowelPin extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
+    .GeometryFidelity.Datasheet;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.named(Part.cylinderSpan(spec.diameter / 2, 0, length), "pin");
+  override public function geometry(detail:ComponentDetail =
+    Preview):Part return Solids.named(Part.cylinderSpan(spec.diameter / 2, 0, length), "pin");
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.standard.dowel-pin",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.dowel-pin",
       [ComponentRecipeSupport.catalog("size", DowelPin.catalog(), "5"), ComponentRecipeSupport.length("length", 16)],
       v -> DowelPin.metric(v.token("size"), v.number("length")),
-      true
-    ).procured(_ -> Buy(null, null, "ISO 8734")));
+      true).procured(_ -> Buy(null, null, "ISO 8734")));
   }
 
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().set("size", Token(spec.size)).set("length", Number(length)).setToken("material", materialSpec());
+    return new ComponentValues().set("size", Token(spec.size)).set("length", Number(length)).setToken("material",
+      materialSpec());
   }
 
 }

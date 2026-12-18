@@ -13,10 +13,8 @@ class FasteningPreview {
     if (fastenings.length != 4) throw '$id must have four fastenings';
     return SceneArtifact.encode(AssemblyPreview.scene(assembly, id));
   }
-  public static function flange():Bytes return preview(
-    new FlangeBearingMount(DeepGrooveBearing.metric("608")),
-    "flange-mount"
-  );
+  public static function flange():Bytes return preview(new FlangeBearingMount(DeepGrooveBearing.metric("608")),
+    "flange-mount");
   public static function motor():Bytes return preview(new NemaMotorMount(), "motor-mount");
 }
 

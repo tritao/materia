@@ -9,14 +9,12 @@ package robotkit.protocol;
   /** Reserved: must be zero until a shared deadline clock is negotiated. */
   @:id(6) public var expiryNs:haxe.Int64;
 
-  public function new(
-    ?robotId:haxe.Int64 = null,
-    ?joint:Int = 0,
-    ?mode:Int = 1,
-    ?target:Float = 0.0,
-    ?sequence:haxe.Int64 = null,
-    ?expiryNs:haxe.Int64 = null
-  ) {
+  public function new(?robotId:haxe.Int64 = null,
+      ?joint:Int = 0,
+      ?mode:Int = 1,
+      ?target:Float = 0.0,
+      ?sequence:haxe.Int64 = null,
+      ?expiryNs:haxe.Int64 = null) {
     this.robotId = robotId == null ? haxe.Int64.ofInt(0) : robotId;
     this.joint = joint;
     this.mode = mode;

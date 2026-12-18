@@ -58,19 +58,16 @@ class AssemblyBuilder {
     byOccurrence.set(id, occurrence);
   }
 
-  public function treeJoint(
-    id:String,
-    type:AssemblyJointType,
-    parent:String,
-    parentConnector:String,
-    child:String,
-    childConnector:String,
-    axis:AssemblyVector,
-    defaultValue:Float = 0,
-    ?limits:AssemblyJointLimits
-  ):Void {
-    addJoint(
-      id,
+  public function treeJoint(id:String,
+      type:AssemblyJointType,
+      parent:String,
+      parentConnector:String,
+      child:String,
+      childConnector:String,
+      axis:AssemblyVector,
+      defaultValue:Float = 0,
+      ?limits:AssemblyJointLimits):Void {
+    addJoint(id,
       type,
       AssemblyJointRole.Tree,
       parent,
@@ -79,20 +76,17 @@ class AssemblyBuilder {
       childConnector,
       axis,
       defaultValue,
-      limits
-    );
+      limits);
   }
 
-  public function closure(
-    id:String,
-    type:AssemblyJointType,
-    parent:String,
-    parentConnector:String,
-    child:String,
-    childConnector:String,
-    axis:AssemblyVector,
-    ?limits:AssemblyJointLimits
-  ):Void {
+  public function closure(id:String,
+      type:AssemblyJointType,
+      parent:String,
+      parentConnector:String,
+      child:String,
+      childConnector:String,
+      axis:AssemblyVector,
+      ?limits:AssemblyJointLimits):Void {
     addJoint(id, type, AssemblyJointRole.Closure, parent, parentConnector, child, childConnector, axis, 0, limits);
   }
 
@@ -108,25 +102,22 @@ class AssemblyBuilder {
     return result;
   }
 
-  function addJoint(
-    id:String,
-    type:AssemblyJointType,
-    role:AssemblyJointRole,
-    parent:String,
-    parentConnector:String,
-    child:String,
-    childConnector:String,
-    axis:AssemblyVector,
-    defaultValue:Float,
-    limits:Null<AssemblyJointLimits>
-  ):Void {
+  function addJoint(id:String,
+      type:AssemblyJointType,
+      role:AssemblyJointRole,
+      parent:String,
+      parentConnector:String,
+      child:String,
+      childConnector:String,
+      axis:AssemblyVector,
+      defaultValue:Float,
+      limits:Null<AssemblyJointLimits>):Void {
     if (id == null
       || StringTools.trim(id).length == 0 || byJoint.exists(id)) throw 'Duplicate or empty assembly joint "$id"';
     var parentOccurrence = requireOccurrence(parent), childOccurrence = requireOccurrence(child);
-    if (!hasConnector(requireDefinition(parentOccurrence.definition), parentConnector) || !hasConnector(
-      requireDefinition(childOccurrence.definition),
-      childConnector
-    )) throw 'Assembly joint "$id" references a missing connector';
+    if (!hasConnector(requireDefinition(parentOccurrence.definition), parentConnector)
+      || !hasConnector(requireDefinition(childOccurrence.definition),
+      childConnector)) throw 'Assembly joint "$id" references a missing connector';
     var joint:KinematicJoint = {
       id: id,
       type: type,
@@ -137,7 +128,7 @@ class AssemblyBuilder {
       childConnector: childConnector,
       axis: axis,
       limits: limits == null ? noLimits() : limits,
-      defaultValue : defaultValue
+      defaultValue: defaultValue
     };
     // Validate the axis and limit values before the joint enters the builder.
     // The complete graph can be temporarily disconnected while authoring, so validate its

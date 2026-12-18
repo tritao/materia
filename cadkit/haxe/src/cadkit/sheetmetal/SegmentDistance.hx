@@ -14,24 +14,18 @@ class SegmentDistance {
     var center = curve.arcCenter();
     var length = center.distance(point);
     if (length > 1e-12) {
-      var radial = new Point2(
-        center.x + (point.x - center.x) * curve.radius / length,
-        center.y + (point.y - center.y) * curve.radius / length
-      );
+      var radial = new Point2(center.x + (point.x - center.x) * curve.radius / length,
+        center.y + (point.y - center.y) * curve.radius / length);
       if (onArc(curve, radial)) result = Math.min(result, point.distance(radial));
     }
     return result;
   }
   public static function toLine(curve:Segment, line:Segment):Float {
-    if (!line.isLine()) throw new SheetDiagnosis(
-      "sheet.expected-fold-line",
-      "Distance target must be a straight fold line"
-    );
+    if (!line.isLine()) throw new SheetDiagnosis("sheet.expected-fold-line",
+      "Distance target must be a straight fold line");
     if (OutlineGeometry.intersections(curve, line).length > 0) return 0;
-    var result = Math.min(
-      Math.min(point(curve, line.start), point(curve, line.end)),
-      Math.min(point(line, curve.start), point(line, curve.end))
-    );
+    var result = Math.min(Math.min(point(curve, line.start), point(curve, line.end)),
+      Math.min(point(line, curve.start), point(line, curve.end)));
     if (!curve.isLine()) {
       var center = curve.arcCenter();
       var nx = -(line.end.y - line.start.y) / line.length();
@@ -44,18 +38,14 @@ class SegmentDistance {
     return result;
   }
   public static function support(curve:Segment, direction:Point2):Float {
-    var result = Math.max(
-      curve.start.x * direction.x + curve.start.y * direction.y,
-      curve.end.x * direction.x + curve.end.y * direction.y
-    );
+    var result = Math.max(curve.start.x * direction.x + curve.start.y * direction.y,
+      curve.end.x * direction.x + curve.end.y * direction.y);
     var length = Math.sqrt(direction.x * direction.x + direction.y * direction.y);
     if (length <= 1e-12) throw new SheetDiagnosis("sheet.invalid-direction", "Support direction must be nonzero");
     if (!curve.isLine()) {
       var center = curve.arcCenter();
-      var radial = new Point2(
-        center.x + curve.radius * direction.x / length,
-        center.y + curve.radius * direction.y / length
-      );
+      var radial = new Point2(center.x + curve.radius * direction.x / length,
+        center.y + curve.radius * direction.y / length);
       if (onArc(curve, radial)) result = Math.max(result, radial.x * direction.x + radial.y * direction.y);
     }
     return result;

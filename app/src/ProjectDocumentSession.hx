@@ -106,8 +106,8 @@ class ProjectDocumentSession implements Observable {
 
   public var projectPhysical(default, null):Null<AssemblyPhysicalData> = null;
   /** Face descriptors written by the project generator for one assembly definition. */
-  public function assemblyFaceDescriptorsFor(definitionId:String):Null<String
-    > return definitionId == null ? null : assemblyFaceDescriptors.get(definitionId);
+  public function assemblyFaceDescriptorsFor(definitionId:String):Null<String> return definitionId == null
+    ? null : assemblyFaceDescriptors.get(definitionId);
 
   /** Measured planar faces, in the CAD coordinate frame and units of the part. */
   public function assemblyPlanarFacesFor(definitionId:String):Null<Array<PlanarFaceDescriptor>> {
@@ -172,11 +172,10 @@ class ProjectDocumentSession implements Observable {
     }, function() {
       staleProjectEdits = old;
       staleProjectRecord = oldRecord;
-    }
-    ));
+    }));
   }
   /** Application-owned runtime cleanup invoked only after replacement data validates. */
-  public var beforeReplace:Null<Void -> Void> = null;
+  public var beforeReplace:Null<Void->Void> = null;
 
   public function new(?initialBim:BimDocument, demoContent:Bool = true) {
     this.demoContent = demoContent;
@@ -204,14 +203,12 @@ class ProjectDocumentSession implements Observable {
 
   public function newDocument():Void {
     var nextDocument = createDocument();
-    replace(
-      new EditorScene(demoContent ? null : [], nextDocument),
+    replace(new EditorScene(demoContent ? null : [], nextDocument),
       new SensorConfiguration(null, nextDocument),
       null,
       null,
       new BimDocument(),
-      nextDocument
-    );
+      nextDocument);
   }
 
   public function open(file:String):Void {
@@ -220,7 +217,8 @@ class ProjectDocumentSession implements Observable {
     if (ProjectSourceLoader.isPrebuilt(absolute)) {
       var generated:GeneratedAssemblyScene;
       try generated =
-        ProjectSourceLoader.load(absolute) catch (error:Dynamic) throw 'Could not read scene artifact "$absolute": ${Std.string(error)}';
+        ProjectSourceLoader.load(absolute) catch (error:Dynamic)
+        throw 'Could not read scene artifact "$absolute": ${Std.string(error)}';
       openGeneratedProject(generated, absolute);
       return;
     }
@@ -234,8 +232,8 @@ class ProjectDocumentSession implements Observable {
   public function openExample(file:String):Void {
     var absolute = checkedPath(file);
     var text:String;
-    try text = File
-      .getContent(absolute) catch (error:Dynamic) throw 'Could not read scene example "$absolute": ${Std.string(error)}';
+    try text = File.getContent(absolute) catch (error:Dynamic)
+      throw 'Could not read scene example "$absolute": ${Std.string(error)}';
     openContent(absolute, text);
     path = null;
   }
@@ -248,8 +246,7 @@ class ProjectDocumentSession implements Observable {
     return Json.stringify({
       path: path,
       destination: destination,
-      content: SceneCodec.encode(
-        scene,
+      content: SceneCodec.encode(scene,
         sensors,
         scriptOwnership == null ? null : scriptOwnership.record(),
         bim,
@@ -257,9 +254,8 @@ class ProjectDocumentSession implements Observable {
         project == null ? null : project.authored,
         customMaterials,
         recipeDocument == null ? null : DocumentCodec.encode(recipeDocument),
-        robotMotions
-      ),
-      dirty : isDirty()
+        robotMotions),
+      dirty: isDirty()
     });
   }
 
@@ -335,8 +331,7 @@ class ProjectDocumentSession implements Observable {
 
   /** Open everything a project's generator made, retaining its source manifest. */
   public function openGeneratedProject(generated:GeneratedAssemblyScene, manifestPath:String):Void {
-    openGeneratedScene(
-      generated.objects,
+    openGeneratedScene(generated.objects,
       manifestPath,
       generated.geometryBySnapshot,
       generated.assemblyDefinition,
@@ -356,8 +351,7 @@ class ProjectDocumentSession implements Observable {
       generated.assemblyModel,
       generated.controllers,
       generated.signals,
-      generated.printJob
-    );
+      generated.printJob);
     projectVariant = generated.projectVariant;
     projectJob = generated.projectJob;
     presentationGeometryFingerprint = generated.presentationGeometryFingerprint
@@ -367,11 +361,9 @@ class ProjectDocumentSession implements Observable {
     navigation = generated.navigation;
     generatedPresentation = generated.presentation;
     var presentationDefinition = generated.assemblyDefinition;
-    presentation = presentationDefinition == null ? null : PresentationEdits.merge(
-      presentationDefinition,
+    presentation = presentationDefinition == null ? null : PresentationEdits.merge(presentationDefinition,
       generatedPresentation,
-      authoredPresentation
-    );
+      authoredPresentation);
   }
 
   /** Remember each part's recorded steps with the frame of its static geometry, so it can be rolled back later. */
@@ -389,34 +381,33 @@ class ProjectDocumentSession implements Observable {
       var document = byDefinition.get(occurrence.definition);
       if (document == null) continue;
       var centre = generated.localCentersByDefinition.get(occurrence.definition);
-      if (centre != null) scene.histories.register("project:" + occurrence.id, document, centre, generated.metresPerUnit);
+      if (centre != null) scene.histories.register("project:" + occurrence.id, document, centre,
+        generated.metresPerUnit);
     }
   }
 
   /** Open generated geometry while retaining its source manifest. */
-  public function openGeneratedScene(
-    data:Array<SceneObjectData>,
-    ?manifestPath:String,
-    ?geometryBySnapshot:Map<String, GeometryData>,
-    ?assemblyDefinition:AssemblyDefinition,
-    ?assemblyState:AssemblyStateRecord,
-    ?localCentersByDefinition:Map<String, Array<Float>>,
-    metresPerUnit:Float = 1.0,
-    ?physical:AssemblyPhysicalData,
-    ?recipeText:String,
-    ?motions:Array<RobotMotionTrack>,
-    ?faceDescriptors:Map<String, String>,
-    ?cnc:CncJob,
-    ?mobile:SceneArtifactMobileBase,
-    ?work:Array<SceneArtifactMission>,
-    ?tools:Array<SceneArtifactRobotTool>,
-    ?sensors:Array<SceneArtifactRobotSensor>,
-    ?machine:materia.project.SceneArtifact.SceneArtifactMachineMotion,
-    ?model:cadkit.modeling.CompiledAssembly,
-    ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
-    ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
-    ?print:materia.project.SceneArtifact.SceneArtifactPrinting
-  ):Void {
+  public function openGeneratedScene(data:Array<SceneObjectData>,
+      ?manifestPath:String,
+      ?geometryBySnapshot:Map<String, GeometryData>,
+      ?assemblyDefinition:AssemblyDefinition,
+      ?assemblyState:AssemblyStateRecord,
+      ?localCentersByDefinition:Map<String, Array<Float>>,
+      metresPerUnit:Float = 1.0,
+      ?physical:AssemblyPhysicalData,
+      ?recipeText:String,
+      ?motions:Array<RobotMotionTrack>,
+      ?faceDescriptors:Map<String, String>,
+      ?cnc:CncJob,
+      ?mobile:SceneArtifactMobileBase,
+      ?work:Array<SceneArtifactMission>,
+      ?tools:Array<SceneArtifactRobotTool>,
+      ?sensors:Array<SceneArtifactRobotSensor>,
+      ?machine:materia.project.SceneArtifact.SceneArtifactMachineMotion,
+      ?model:cadkit.modeling.CompiledAssembly,
+      ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
+      ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
+      ?print:materia.project.SceneArtifact.SceneArtifactPrinting):Void {
     if (data == null || data.length == 0) throw "Generated project preview contains no scene objects";
     // A generated project with no manifest on disk (a preview, a test's artifact) has no reference to save or reload.
     var reference = manifestPath == null || !FileSystem.exists(manifestPath) ? null : FileSystem.fullPath(manifestPath);
@@ -437,13 +428,9 @@ class ProjectDocumentSession implements Observable {
     var runtime:Null<AssemblyState> = null;
     try {
       runtime = assemblyDefinition == null ? null : model != null
-        && model.definition == assemblyDefinition ? AssemblyState.fromModel(
-          model,
-          assemblyState
-        ) : new AssemblyState(
-          assemblyDefinition,
-          assemblyState
-        );
+        && model.definition == assemblyDefinition ? AssemblyState.fromModel(model,
+        assemblyState) : new AssemblyState(assemblyDefinition,
+        assemblyState);
       configureAssembly(next, assemblyDefinition);
     } catch (error:Dynamic) {
       next.dispose();
@@ -474,7 +461,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   function openProjectDocument(absolute:String,
-    root:Dynamic, project:ProjectSceneRecord, materials:Array<MaterialDef>):Void {
+      root:Dynamic, project:ProjectSceneRecord, materials:Array<MaterialDef>):Void {
     var reference = FilePath.isAbsolute(project.reference) ? project.reference : FilePath.join([
       FilePath.directory(absolute),
       project.reference
@@ -483,32 +470,26 @@ class ProjectDocumentSession implements Observable {
     var savedRecipe:Null<String> = Reflect.field(root, "recipeDocument");
     var diagnostics:Array<String> = [];
     var projectRequirement = ProjectSourceLoader.executionRequirement(reference, (project.variantId ?? project.jobId));
-    var generated = ProjectSourceLoader.load(
-      reference,
+    var generated = ProjectSourceLoader.load(reference,
       projectRequirement.reconcilesSavedRecipe ? savedRecipe : null,
       null,
-      (project.variantId ?? project.jobId)
-    );
+      (project.variantId ?? project.jobId));
     if (projectRequirement.reconcilesSavedRecipe) {
       if (generated.recipeDiagnostics
         != null) for (diagnostic in generated.recipeDiagnostics) diagnostics.push(diagnostic);
     } else if (!ProjectSourceLoader.isPrebuilt(reference) && savedRecipe != null && generated.recipeDocument != null) {
       var reconciled = reconcileRecipe(generated.recipeDocument, savedRecipe, diagnostics);
-      if (reconciled.changed) generated = ProjectSourceLoader.load(
-        reference,
+      if (reconciled.changed) generated = ProjectSourceLoader.load(reference,
         reconciled.text,
         null,
-        (project.variantId ?? project.jobId)
-      );
+        (project.variantId ?? project.jobId));
       else generated.recipeDocument = reconciled.text;
     }
     // The saved state belongs to the definition with the mates overlay laid over it (a mate may have become a joint).
     var generatedDefinition = generated.assemblyDefinition;
-    var overlaid = overlayDefinition(
-      generatedDefinition,
+    var overlaid = overlayDefinition(generatedDefinition,
       ProjectAssemblyMates.decode(project.assemblyMates),
-      generated.faceDescriptorsByDefinition
-    );
+      generated.faceDescriptorsByDefinition);
     generated.assemblyDefinition = overlaid.definition;
     // Null means no saved choice (derive from the definition); an empty list is an explicit choice of none.
     var dependentJoints = project.assemblyDependentJoints == null ? null : project.assemblyDependentJoints.copy();
@@ -516,21 +497,17 @@ class ProjectDocumentSession implements Observable {
     var savedPresentation = project.presentation == null ? null : PresentationEdits.decode(project.presentation);
     if (savedPresentation != null
       && generated.assemblyDefinition == null) throw "Authored presentation has no assembly";
-    if (generated.assemblyDefinition != null) PresentationEdits.merge(
-      generated.assemblyDefinition,
+    if (generated.assemblyDefinition != null) PresentationEdits.merge(generated.assemblyDefinition,
       generated.presentation,
-      savedPresentation
-    );
+      savedPresentation);
     var stateRecord = generated.assemblyState;
     if (project.assemblyState != null) {
       if (generated.assemblyDefinition == null) throw "Generated project state has no kinematic assembly definition";
       stateRecord = AssemblyDefinitionCodec.decodeState(generated.assemblyDefinition, project.assemblyState);
     }
     if (stateRecord != null
-      && generated.assemblyDefinition != null) generated = MateriaProjectRunner.evaluateAssemblyState(
-        generated,
-        stateRecord
-      );
+      && generated.assemblyDefinition != null) generated = MateriaProjectRunner.evaluateAssemblyState(generated,
+      stateRecord);
     var baseline = generated.objects;
     var data = materializeProject(baseline, project, SceneCodec.decodeRoot(root), diagnostics, materials);
     rejectLegacyHumans(SceneCodec.decodeSensorsRoot(root));
@@ -539,11 +516,9 @@ class ProjectDocumentSession implements Observable {
     try {
       next = new EditorScene(data, nextDocument, null, generated.geometryBySnapshot);
       next.configureComponentFinishes(baseline);
-      nextSensors = new SensorConfiguration(
-        SceneCodec.decodeSensorsRoot(root),
+      nextSensors = new SensorConfiguration(SceneCodec.decodeSensorsRoot(root),
         nextDocument,
-        generated.assemblyDefinition != null
-      );
+        generated.assemblyDefinition != null);
       nextBim = SceneCodec.decodeBimRoot(root);
     } catch (error:Dynamic) {
       if (next != null) next.dispose();
@@ -553,10 +528,8 @@ class ProjectDocumentSession implements Observable {
     }
     var runtime:Null<AssemblyState> = null;
     try {
-      runtime = generated.assemblyDefinition == null ? null : new AssemblyState(
-        generated.assemblyDefinition,
-        stateRecord
-      );
+      runtime = generated.assemblyDefinition == null ? null : new AssemblyState(generated.assemblyDefinition,
+        stateRecord);
       configureAssembly(next, generated.assemblyDefinition);
     } catch (error:Dynamic) {
       if (next != null) next.dispose();
@@ -579,15 +552,12 @@ class ProjectDocumentSession implements Observable {
     navigation = generated.navigation;
     generatedPresentation = generated.presentation;
     var presentationDefinition = generated.assemblyDefinition;
-    presentation = presentationDefinition == null ? null : PresentationEdits.merge(
-      presentationDefinition,
+    presentation = presentationDefinition == null ? null : PresentationEdits.merge(presentationDefinition,
       generatedPresentation,
-      authoredPresentation
-    );
+      authoredPresentation);
     staleProjectEdits = diagnostics;
     staleProjectRecord = diagnostics.length == 0 ? null : project;
-    installAssemblyRuntime(
-      generated.assemblyDefinition,
+    installAssemblyRuntime(generated.assemblyDefinition,
       runtime,
       generated.localCentersByDefinition,
       generated.metresPerUnit,
@@ -595,8 +565,7 @@ class ProjectDocumentSession implements Observable {
       generated.faceDescriptorsByDefinition,
       overlaid.overlay,
       generatedDefinition,
-      overlaid.problem
-    );
+      overlaid.problem);
     projectPhysical = generated.physical;
     robotMotions = generated.robotMotions == null ? [] : generated.robotMotions.copy();
     cncJob = generated.cncJob;
@@ -615,24 +584,20 @@ class ProjectDocumentSession implements Observable {
     if (definition == null) return;
     var ids:Array<String> = [];
     for (occurrence in definition.occurrences) ids.push(occurrence.id);
-    target.configureAssemblyOccurrences(
-      ids,
+    target.configureAssemblyOccurrences(ids,
       function(id) return assemblyPropertiesForOccurrence(id),
-      function(id, point) return beginAssemblyDrag(id, point)
-    );
+      function(id, point) return beginAssemblyDrag(id, point));
   }
 
-  function installAssemblyRuntime(
-    definition:Null<AssemblyDefinition>,
-    state:Null<AssemblyState>,
-    centers:Null<Map<String, Array<Float>>>,
-    metresPerUnit:Float,
-    ?dependentJointIds:Array<String>,
-    ?faceDescriptors:Map<String, String>,
-    ?mates:ProjectAssemblyMates,
-    ?generated:AssemblyDefinition,
-    ?mateProblem:String
-  ):Void {
+  function installAssemblyRuntime(definition:Null<AssemblyDefinition>,
+      state:Null<AssemblyState>,
+      centers:Null<Map<String, Array<Float>>>,
+      metresPerUnit:Float,
+      ?dependentJointIds:Array<String>,
+      ?faceDescriptors:Map<String, String>,
+      ?mates:ProjectAssemblyMates,
+      ?generated:AssemblyDefinition,
+      ?mateProblem:String):Void {
     assemblyOccurrenceIds.clear();
     assemblyFaceDescriptors = faceDescriptors == null ? new Map() : faceDescriptors;
     assemblyMates = mates == null ? ProjectAssemblyMates.empty() : mates;
@@ -666,19 +631,17 @@ class ProjectDocumentSession implements Observable {
    * project's descriptors. When the overlay no longer fits (a face lost, a component gone), `problem` says why and
    * the definition is the generated one (or the overlay with its last frames).
    */
-  static function overlayDefinition(
-    generated:Null<AssemblyDefinition>,
-    overlay:ProjectAssemblyMates,
-    descriptors:Null<Map<String, String>>
-  ): {
-    definition: Null<AssemblyDefinition>,
-    overlay: ProjectAssemblyMates,
-    problem: Null<String>
-  } {
+  static function overlayDefinition(generated:Null<AssemblyDefinition>,
+      overlay:ProjectAssemblyMates,
+      descriptors:Null<Map<String, String>>):{
+        definition:Null<AssemblyDefinition>,
+        overlay:ProjectAssemblyMates,
+        problem:Null<String>
+      } {
     if (generated == null || overlay.isEmpty()) return {definition: generated, overlay: overlay, problem: null};
     var framed = overlay, problem:Null<String> = null;
     try framed = overlay.reframe(generated,
-      descriptors == null ? new Map() : descriptors) catch (error : Dynamic) problem = describeMateError(error);
+      descriptors == null ? new Map() : descriptors) catch (error:Dynamic) problem = describeMateError(error);
     try return {definition: framed.effective(generated),
       overlay: framed, problem: problem} catch (error:Dynamic) return {
         definition: generated,
@@ -688,7 +651,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   static function describeMateError(error:Dynamic):String return Std.isOfType(error,
-    GeometricConnectorError) ? (cast error : GeometricConnectorError).toString() : Std.string(error);
+    GeometricConnectorError) ? (cast error:GeometricConnectorError).toString() : Std.string(error);
 
   /** Places the parts by the mates after a (re)build (not an edit: it follows the source). */
   function layMates(state:AssemblyState):Void {
@@ -715,8 +678,8 @@ class ProjectDocumentSession implements Observable {
     if (cached != null && cached.key == key) return cached.joint;
     var occurrence = try mateOccurrence(definition, sceneId) catch (_:Dynamic) null;
     var joint = occurrence == null ? null : try AssemblyMateJoints.infer(definition,
-      state.record(), occurrence.id) catch (_ : Dynamic) null;
-    mateJointCache = joint == null ? null : {key : key, joint : joint};
+      state.record(), occurrence.id) catch (_:Dynamic) null;
+    mateJointCache = joint == null ? null : {key: key, joint: joint};
     return joint;
   }
 
@@ -736,9 +699,8 @@ class ProjectDocumentSession implements Observable {
     var conversion = AssemblyMateJoints.convert(definition, before, inferred, jointId);
     var after = assemblyMates.withJoint(conversion), afterDefinition = after.effective(generated);
     var coordinates = [for (coordinate in before.jointCoordinates) {
-      joint:coordinate.joint, value:coordinate.value
-    }
-    ];
+      joint: coordinate.joint, value: coordinate.value
+    }];
     coordinates.push({joint: jointId, value: 0.0});
     var afterState:AssemblyStateRecord = {
       schemaVersion: before.schemaVersion,
@@ -750,9 +712,8 @@ class ProjectDocumentSession implements Observable {
     var overlayBefore = assemblyMates, definitionBefore = definition, initialBefore = initialAssemblyState;
     var authoredBefore = initialBefore == null ? before : initialBefore;
     var initialCoordinates = [for (coordinate in authoredBefore.jointCoordinates) {
-      joint:coordinate.joint, value:coordinate.value
-    }
-    ];
+      joint: coordinate.joint, value: coordinate.value
+    }];
     initialCoordinates.push({joint: jointId, value: 0.0});
     var initialAfter:AssemblyStateRecord = {
       schemaVersion: before.schemaVersion,
@@ -760,21 +721,17 @@ class ProjectDocumentSession implements Observable {
       jointCoordinates: initialCoordinates,
       rootPoses: [for (root in authoredBefore.rootPoses) if (root.occurrence != occurrence.id) root]
     };
-    document.apply(new EditOperation(
-      "Make the mates of " + occurrence.id + " a joint",
+    document.apply(new EditOperation("Make the mates of " + occurrence.id + " a joint",
       function() setAssemblyStructure(after, afterDefinition, afterState, initialAfter),
-      function() setAssemblyStructure(overlayBefore, definitionBefore, before, initialBefore)
-    ));
+      function() setAssemblyStructure(overlayBefore, definitionBefore, before, initialBefore)));
     return jointId;
   }
 
   /** Installs an overlay whose joints changed the assembly's structure, with a state of the new definition. */
-  function setAssemblyStructure(
-    overlay:ProjectAssemblyMates,
-    definition:AssemblyDefinition,
-    state:AssemblyStateRecord,
-    initial:Null<AssemblyStateRecord>
-  ):Void {
+  function setAssemblyStructure(overlay:ProjectAssemblyMates,
+      definition:AssemblyDefinition,
+      state:AssemblyStateRecord,
+      initial:Null<AssemblyStateRecord>):Void {
     initialAssemblyState = initial;
     assemblyMates = overlay;
     assemblyMateProblem = null;
@@ -802,56 +759,44 @@ class ProjectDocumentSession implements Observable {
    * (captured from the project's face descriptors), and the parts move to satisfy every mate. A mate that
    * cannot hold is kept, the placement unchanged, and `assemblyMateResult` says what conflicts.
    */
-  public function addAssemblyFaceMate(
-    kind:AssemblyMateKind,
-    first:String,
-    firstFace:Int,
-    second:String,
-    secondFace:Int,
-    ?value:Float
-  ):String {
+  public function addAssemblyFaceMate(kind:AssemblyMateKind,
+      first:String,
+      firstFace:Int,
+      second:String,
+      secondFace:Int,
+      ?value:Float):String {
     var definition = requireMateDefinition();
     var firstOccurrence = mateOccurrence(definition, first), secondOccurrence = mateOccurrence(definition, second);
-    var firstSide = assemblyMates.faceConnector(
-      firstOccurrence.definition,
+    var firstSide = assemblyMates.faceConnector(firstOccurrence.definition,
       firstFace,
-      assemblyFaceDescriptors.get(firstOccurrence.definition)
-    );
-    var secondSide = firstSide.overlay.faceConnector(
-      secondOccurrence.definition,
+      assemblyFaceDescriptors.get(firstOccurrence.definition));
+    var secondSide = firstSide.overlay.faceConnector(secondOccurrence.definition,
       secondFace,
-      assemblyFaceDescriptors.get(secondOccurrence.definition)
-    );
-    return addMateTo(
-      secondSide.overlay,
+      assemblyFaceDescriptors.get(secondOccurrence.definition));
+    return addMateTo(secondSide.overlay,
       kind,
       firstOccurrence.id,
       firstSide.name,
       secondOccurrence.id,
       secondSide.name,
-      value
-    );
+      value);
   }
 
   /** Mates two existing connectors (named on the components of `first` and `second`), as one undoable edit. */
-  public function addAssemblyConnectorMate(
-    kind:AssemblyMateKind,
-    first:String,
-    firstConnector:String,
-    second:String,
-    secondConnector:String,
-    ?value:Float
-  ):String {
+  public function addAssemblyConnectorMate(kind:AssemblyMateKind,
+      first:String,
+      firstConnector:String,
+      second:String,
+      secondConnector:String,
+      ?value:Float):String {
     var definition = requireMateDefinition();
-    return addMateTo(
-      assemblyMates,
+    return addMateTo(assemblyMates,
       kind,
       mateOccurrence(definition, first).id,
       firstConnector,
       mateOccurrence(definition, second).id,
       secondConnector,
-      value
-    );
+      value);
   }
 
   /** Removes mate `id` (and the face connectors only it named), as one undoable edit; the parts stay where they are. */
@@ -860,20 +805,16 @@ class ProjectDocumentSession implements Observable {
     var state = assemblyRuntime, generated = generatedAssemblyDefinition;
     var before = assemblyMates, after = assemblyMates.withoutMate(id);
     var beforeResult = assemblyMateResult;
-    var afterResult = after.mates.length == 0 || state == null || generated == null ? null : after.solve(
-      generated,
-      state.record()
-    ).result;
-    return document.apply(new EditOperation(
-      "Remove mate " + id,
+    var afterResult = after.mates.length == 0 || state == null || generated == null ? null : after.solve(generated,
+      state.record()).result;
+    return document.apply(new EditOperation("Remove mate " + id,
       function() setMates(after, afterResult, null),
-      function() setMates(before, beforeResult, null)
-    ));
+      function() setMates(before, beforeResult, null)));
   }
 
   /** The feature face `faceIndex` of part `sceneId` offers a mate (from the project's face descriptors), or null. */
   public function assemblyFaceFeature(sceneId:String,
-    faceIndex:Int):Null<cadkit.parametric.GeometricConnectors.GeometricFeatureKind> {
+      faceIndex:Int):Null<cadkit.parametric.GeometricConnectors.GeometricFeatureKind> {
     var definition = projectAssemblyDefinition;
     if (definition == null) return null;
     var occurrence = try mateOccurrence(definition, sceneId) catch (_:Dynamic) null;
@@ -913,15 +854,13 @@ class ProjectDocumentSession implements Observable {
       > 0 ? "; redundant: " + redundant.join(", ") : "") + (result.degenerate ? " (singular placement)" : "");
   }
 
-  function addMateTo(
-    overlay:ProjectAssemblyMates,
-    kind:AssemblyMateKind,
-    first:String,
-    firstConnector:String,
-    second:String,
-    secondConnector:String,
-    value:Null<Float>
-  ):String {
+  function addMateTo(overlay:ProjectAssemblyMates,
+      kind:AssemblyMateKind,
+      first:String,
+      firstConnector:String,
+      second:String,
+      secondConnector:String,
+      value:Null<Float>):String {
     var definition = requireMateDefinition(), state = assemblyRuntime;
     if (state == null) throw "This project has no editable assembly state";
     var mate:AssemblyMate = {
@@ -938,7 +877,9 @@ class ProjectDocumentSession implements Observable {
     if (generated == null) throw "This project has no assembly to mate";
     var solved = after.solve(generated, state.record());
     var before = assemblyMates,
-      beforeResult = assemblyMateResult, beforeState = state.record(), initialBefore = initialAssemblyState;
+      beforeResult = assemblyMateResult,
+      beforeState = state.record(),
+      initialBefore = initialAssemblyState;
     var afterState = solved.result.converged ? solved.state : beforeState;
     var initialSolved = after.solve(generated, initialBefore == null ? beforeState : initialBefore);
     var initialAfter = initialSolved.result.converged ? initialSolved.state : initialBefore;
@@ -948,13 +889,12 @@ class ProjectDocumentSession implements Observable {
     }, function() {
       setMates(before, beforeResult, beforeState);
       initialAssemblyState = initialBefore;
-    }
-    ));
+    }));
     return mate.id;
   }
 
   function setMates(overlay:ProjectAssemblyMates,
-    result:Null<AssemblyMateSolveResult>, state:Null<AssemblyStateRecord>):Void {
+      result:Null<AssemblyMateSolveResult>, state:Null<AssemblyStateRecord>):Void {
     assemblyMates = overlay;
     assemblyMateResult = result;
     assemblyMateProblem = null;
@@ -988,10 +928,8 @@ class ProjectDocumentSession implements Observable {
       for (element in recipeDocument.allElements()) {
         var identity = element.property("machinekit.occurrence");
         if (element.kind != "instance" || identity == null || identity.value != occurrenceId) continue;
-        result = result.concat(BimInspectorDescriptors.forInstanceInputs(
-          cast element,
-          function(label, change, undo) applyRecipeEdit(label, change)
-        ));
+        result = result.concat(BimInspectorDescriptors.forInstanceInputs(cast element,
+          function(label, change, undo) applyRecipeEdit(label, change)));
         break;
       }
     }
@@ -1010,12 +948,10 @@ class ProjectDocumentSession implements Observable {
     for (joint in definition.joints) if (joint.role == AssemblyJointRole.Tree && (joint.parent == occurrenceId
       || joint.child == occurrenceId) && AssemblyDefinitionCodec.hasCoordinate(joint.type)) {
       if (hasClosure) result.push(assemblyDependentProperty(joint.id));
-      result.push(assemblyJointProperty(
-        joint.id,
+      result.push(assemblyJointProperty(joint.id,
         joint.type,
         joint.limits,
-        joint.type == AssemblyJointType.Prismatic ? assemblyMetresPerUnit : 1.0
-      ));
+        joint.type == AssemblyJointType.Prismatic ? assemblyMetresPerUnit : 1.0));
     }
     for (mate in assemblyMates.mates) if (mate.first == occurrenceId
       || mate.second == occurrenceId) result.push(assemblyMateProperty(mate));
@@ -1046,19 +982,17 @@ class ProjectDocumentSession implements Observable {
     options.category = "Assembly";
     options.recordHistory = false;
     return new PropertyDescriptor("assembly-dependent:" + jointId, "Solved by closures",
-      PropertyType.Bool, function() return PropertyValue.Bool(assemblyDependentJoints.exists(jointId)), function(
-        _,
-        value
-      ) switch (value) {
-      case PropertyValue.Bool(dependent):
-        setAssemblyJointDependent(jointId, dependent);
-      default:
-        throw "Assembly dependent setting must be boolean";
-    }, options);
+      PropertyType.Bool, function() return PropertyValue.Bool(assemblyDependentJoints.exists(jointId)), function(_,
+        value) switch (value) {
+          case PropertyValue.Bool(dependent):
+            setAssemblyJointDependent(jointId, dependent);
+          default:
+            throw "Assembly dependent setting must be boolean";
+        }, options);
   }
 
   function assemblyJointProperty(jointId:String,
-    type:AssemblyJointType, limits:AssemblyJointLimits, factor:Float):PropertyDescriptor {
+      type:AssemblyJointType, limits:AssemblyJointLimits, factor:Float):PropertyDescriptor {
     var options = new PropertyDescriptorOptions();
     options.category = "Assembly";
     options.unit = type == AssemblyJointType.Prismatic ? "m" : "rad";
@@ -1096,22 +1030,20 @@ class ProjectDocumentSession implements Observable {
   public function setAssemblyJointCoordinate(jointId:String, value:Float):Bool {
     var state = assemblyRuntime;
     if (state == null) throw "This project has no editable assembly state";
-    if (assemblyDependentJoints
-      .exists(jointId)) throw 'Joint "$jointId" is solved from assembly closures and cannot be driven directly';
+    if (assemblyDependentJoints.exists(jointId))
+      throw 'Joint "$jointId" is solved from assembly closures and cannot be driven directly';
     if (!Math.isFinite(value)) throw "Joint coordinate must be finite";
     var before = state.record();
     var after = evaluateAssemblyJointCoordinate(before, jointId, value);
     if (sameAssemblyState(before, after)) return false;
-    return document.apply(new EditOperation(
-      "Set joint " + jointId,
+    return document.apply(new EditOperation("Set joint " + jointId,
       function() applyAssemblyStateRecord(after),
       function() applyAssemblyStateRecord(before),
       null,
       null,
       null,
       256,
-      false
-    ));
+      false));
   }
 
   /** Persist the displayed pose only through this explicit, undoable design edit. */
@@ -1120,11 +1052,9 @@ class ProjectDocumentSession implements Observable {
     if (runtime == null) throw "This project has no assembly pose";
     var before = initialAssemblyState, after = runtime.record();
     if (before != null && sameAssemblyState(before, after)) return false;
-    return document.apply(new EditOperation(
-      "Save current pose as initial",
+    return document.apply(new EditOperation("Save current pose as initial",
       function() initialAssemblyState = after,
-      function() initialAssemblyState = before
-    ));
+      function() initialAssemblyState = before));
   }
 
   public function initialJointCoordinate(id:String, fallback:Float):Float {
@@ -1144,11 +1074,9 @@ class ProjectDocumentSession implements Observable {
   }
 
   @:allow(app.ProjectJointEdit) function previewJointEdit(before:AssemblyStateRecord,
-    jointId:String, value:Float):Void applyAssemblyStateRecord(evaluateAssemblyJointCoordinate(
-      before,
-      jointId,
-      value
-    ));
+      jointId:String, value:Float):Void applyAssemblyStateRecord(evaluateAssemblyJointCoordinate(before,
+    jointId,
+    value));
 
   /**
    * Moves joints as a live device asks (a pendant's wheel): each jog adds its distance, in the joint's display units, to the joint's
@@ -1172,10 +1100,7 @@ class ProjectDocumentSession implements Observable {
   public function assemblyJointIsDependent(jointId:String):Bool return assemblyDependentJoints.exists(jointId);
 
   /** A separate kinematic state for procedure display; the live runtime is never edited. */
-  public function presentationJointPoses(overrides:Map<String, Float>):Map<
-    String,
-    materia.assembly.AssemblyRecord.AssemblyFrame
-  > {
+  public function presentationJointPoses(overrides:Map<String, Float>):Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> {
     var runtime = assemblyRuntime;
     if (runtime == null) throw "Procedure requires an assembly runtime";
     var display = AssemblyState.fromModel(runtime.model, runtime.record());
@@ -1192,7 +1117,8 @@ class ProjectDocumentSession implements Observable {
     var prior = authoredPresentation;
     var next:AuthoredPresentation = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
-    var copy:materia.presentation.AssemblyPresentation.Procedure = JsonWire.decode<materia.presentation.AssemblyPresentation.Procedure>(JsonWire.encode(procedure)).unwrap();
+    var copy:materia.presentation.AssemblyPresentation.Procedure =
+      JsonWire.decode<materia.presentation.AssemblyPresentation.Procedure>(JsonWire.encode(procedure)).unwrap();
     copy.source = Authored;
     var found = false;
     for (index in 0...next.procedures.length) if (next.procedures[index].id == copy.id) {
@@ -1207,8 +1133,7 @@ class ProjectDocumentSession implements Observable {
     }, function() {
       authoredPresentation = prior;
       presentation = previous;
-    }
-    ));
+    }));
   }
 
   /** Replace an occurrence's generated offset with an undoable authored display offset. */
@@ -1218,7 +1143,8 @@ class ProjectDocumentSession implements Observable {
     var prior = authoredPresentation;
     var next = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
-    var copy:materia.presentation.AssemblyPresentation.ExplodeOffset = JsonWire.decode<materia.presentation.AssemblyPresentation.ExplodeOffset>(JsonWire.encode(offset)).unwrap();
+    var copy:materia.presentation.AssemblyPresentation.ExplodeOffset =
+      JsonWire.decode<materia.presentation.AssemblyPresentation.ExplodeOffset>(JsonWire.encode(offset)).unwrap();
     copy.source = Authored;
     next.explode = [for (item in next.explode) if (item.select.occurrence != copy.select.occurrence
       || item.select.subtree != copy.select.subtree) item];
@@ -1230,8 +1156,7 @@ class ProjectDocumentSession implements Observable {
     }, function() {
       authoredPresentation = prior;
       presentation = previous;
-    }
-    ));
+    }));
   }
 
   /** Save or update an authored view as one undoable display-only edit. */
@@ -1257,8 +1182,7 @@ class ProjectDocumentSession implements Observable {
     }, function() {
       authoredPresentation = prior;
       presentation = previous;
-    }
-    ));
+    }));
   }
 
   /** Metres in one unit of the project's assembly. */
@@ -1294,45 +1218,38 @@ class ProjectDocumentSession implements Observable {
     var occurrence = sceneId.substr(8);
     var unit = assemblyMetresPerUnit;
     var pose = state.worldPose(occurrence);
-    var local = AssemblyFrames.transformPoint(
-      AssemblyFrames.inverse(pose),
+    var local = AssemblyFrames.transformPoint(AssemblyFrames.inverse(pose),
       worldPoint[0] / unit,
       worldPoint[1] / unit,
-      worldPoint[2] / unit
-    );
+      worldPoint[2] / unit);
     // A part with mates moves as they allow (and holds them); otherwise its joints carry it.
     var mated = false;
     for (mate in assemblyMates.mates) if (mate.first == occurrence || mate.second == occurrence) mated = true;
     if (mated) {
       // The runtime definition already has the mates overlay laid over it.
-      var mateDrag = try new AssemblyMateDrag(
-        definition,
+      var mateDrag = try new AssemblyMateDrag(definition,
         state.record(),
         occurrence,
-        new kinematicskit.Vector3(local.x, local.y, local.z)
-      ) catch (_:Dynamic) null;
+        new kinematicskit.Vector3(local.x, local.y, local.z)) catch (_:Dynamic) null;
       if (mateDrag != null) return new ProjectMateDrag(this, mateDrag, state.record(), unit);
     }
-    var drag = try new AssemblyDrag(
-      state,
+    var drag = try new AssemblyDrag(state,
       occurrence,
       null,
       assemblyDependentJointIds(),
       false,
-      new kinematicskit.Vector3(local.x, local.y, local.z)
-    ) catch (_:Dynamic) null;
+      new kinematicskit.Vector3(local.x, local.y, local.z)) catch (_:Dynamic) null;
     if (drag == null) return null;
     return new ProjectAssemblyDrag(this, drag, state.record(), unit);
   }
 
-  @:allow(app
-    .ProjectAssemblyDrag) function previewAssemblyDrag(drag:AssemblyDrag):Void {
+  @:allow(app.ProjectAssemblyDrag) function previewAssemblyDrag(drag:AssemblyDrag):Void {
     assemblyDragPreview = drag.commit();
     previewAssemblyPoses(drag.previewPose);
   }
 
   /** Shows each occurrence at `poseOf(occurrence)` without recording history (a drag's preview). */
-  @:allow(app.ProjectMateDrag) function previewAssemblyPoses(poseOf:String -> AssemblyFrame):Void {
+  @:allow(app.ProjectMateDrag) function previewAssemblyPoses(poseOf:String->AssemblyFrame):Void {
     var definition = projectAssemblyDefinition;
     var centers = assemblyLocalCentersByDefinition;
     if (definition == null || centers == null) throw "Assembly placement data is unavailable";
@@ -1354,12 +1271,9 @@ class ProjectDocumentSession implements Observable {
     scene.setAssemblyOccurrenceTransforms(transforms);
   }
 
-  @:allow(app
-    .ProjectAssemblyDrag) @:allow(app.ProjectMateDrag) @:allow(app.ProjectJointEdit) function finishAssemblyDrag(
-      label:String,
+  @:allow(app.ProjectAssemblyDrag) @:allow(app.ProjectMateDrag) @:allow(app.ProjectJointEdit) function finishAssemblyDrag(label:String,
       before:AssemblyStateRecord,
-      after:Null<AssemblyStateRecord>
-    ):Bool {
+      after:Null<AssemblyStateRecord>):Bool {
     assemblyDragPreview = null;
     if (after != null) after = springsReleased(after);
     if (after == null || sameAssemblyState(before, after)) {
@@ -1367,16 +1281,14 @@ class ProjectDocumentSession implements Observable {
       return false;
     }
     applyAssemblyStateRecord(after);
-    document.record(new EditOperation(
-      label,
+    document.record(new EditOperation(label,
       function() applyAssemblyStateRecord(after),
       function() applyAssemblyStateRecord(before),
       null,
       null,
       null,
       256,
-      false
-    ));
+      false));
     return true;
   }
 
@@ -1390,7 +1302,10 @@ class ProjectDocumentSession implements Observable {
     return {
       schemaVersion: state.schemaVersion,
       definition: state.definition,
-      jointCoordinates: [for (c in state.jointCoordinates) rests.exists(c.joint) ? {joint: c.joint, value: rests.get(c.joint)} : c],
+      jointCoordinates: [for (c in state.jointCoordinates) rests.exists(c.joint) ? {
+        joint: c.joint,
+        value: rests.get(c.joint)
+      } : c],
       rootPoses: state.rootPoses
     };
   }
@@ -1407,38 +1322,32 @@ class ProjectDocumentSession implements Observable {
     else afterIds.remove(jointId);
     validateAssemblyDependentJoints(projectAssemblyDefinition, afterIds);
     var label = dependent ? "Make joint " + jointId + " dependent" : "Make joint " + jointId + " driven";
-    return document.apply(new EditOperation(
-      label,
+    return document.apply(new EditOperation(label,
       function() applyAssemblyDependentJoints(afterIds),
-      function() applyAssemblyDependentJoints(beforeIds)
-    ));
+      function() applyAssemblyDependentJoints(beforeIds)));
   }
 
   function evaluateAssemblyJointCoordinate(stateRecord:AssemblyStateRecord,
-    jointId:String, value:Float):AssemblyStateRecord {
+      jointId:String, value:Float):AssemblyStateRecord {
     var definition = projectAssemblyDefinition;
     if (definition == null) throw "Assembly definition is unavailable";
     // Coordinate edits keep topology unchanged; configurations own their mutable state.
     var runtime = assemblyRuntime;
-    var candidate = runtime == null || assemblyRuntimeDefinition != definition ? new AssemblyState(
-      definition,
-      stateRecord
-    ) : AssemblyState.fromModel(
-      runtime.model,
-      stateRecord
-    );
+    var candidate = runtime == null || assemblyRuntimeDefinition != definition ? new AssemblyState(definition,
+      stateRecord) : AssemblyState.fromModel(runtime.model,
+      stateRecord);
     candidate.setJoint(jointId, value);
     return evaluateAssemblyConfigurationState(candidate, assemblyDependentJointIds());
   }
 
   function evaluateAssemblyConfigurationState(candidate:AssemblyState,
-    dependentJointIds:Array<String>):AssemblyStateRecord {
+      dependentJointIds:Array<String>):AssemblyStateRecord {
     var definition = projectAssemblyDefinition;
     if (definition == null) throw "Assembly definition is unavailable";
     if (dependentJointIds.length > 0) {
       var result = candidate.solveClosures(dependentJointIds);
-      if (!result
-        .converged) throw 'Assembly closure solve ${result.status}: ${result.message}; unresolved: ${result.closureIds.join(", ")}';
+      if (!result.converged)
+        throw 'Assembly closure solve ${result.status}: ${result.message}; unresolved: ${result.closureIds.join(", ")}';
     } else if (!assemblyClosuresSatisfied(candidate)) {
       throw "Joint edit breaks an assembly closure; mark dependent joints in the inspector to solve the linkage";
     }
@@ -1460,13 +1369,9 @@ class ProjectDocumentSession implements Observable {
     if (definition == null || centers == null) throw "Assembly placement data is unavailable";
     // Coordinate edits keep topology unchanged; configurations own their mutable state.
     var runtime = assemblyRuntime;
-    var candidate = runtime == null || assemblyRuntimeDefinition != definition ? new AssemblyState(
-      definition,
-      stateRecord
-    ) : AssemblyState.fromModel(
-      runtime.model,
-      stateRecord
-    );
+    var candidate = runtime == null || assemblyRuntimeDefinition != definition ? new AssemblyState(definition,
+      stateRecord) : AssemblyState.fromModel(runtime.model,
+      stateRecord);
     var transforms:Array<{id:String, x:Float, y:Float, z:Float, rotation:Array<Float>}> = [];
     for (occurrence in definition.occurrences) {
       var center = centers.get(occurrence.definition);
@@ -1530,20 +1435,16 @@ class ProjectDocumentSession implements Observable {
     if (destination == null) throw "Choose a filename for this scene";
     var absolute = checkedPath(destination);
     var project = projectReference == null ? null : projectSaveData(absolute);
-    AtomicWrite.text(
-      absolute,
-      SceneCodec.encode(
-        scene,
-        sensors,
-        scriptOwnership == null ? null : scriptOwnership.record(),
-        bim,
-        project == null ? null : project.record,
-        project == null ? null : project.authored,
-        customMaterials,
-        recipeDocument == null ? null : DocumentCodec.encode(recipeDocument),
-        robotMotions
-      )
-    );
+    AtomicWrite.text(absolute,
+      SceneCodec.encode(scene,
+      sensors,
+      scriptOwnership == null ? null : scriptOwnership.record(),
+      bim,
+      project == null ? null : project.record,
+      project == null ? null : project.authored,
+      customMaterials,
+      recipeDocument == null ? null : DocumentCodec.encode(recipeDocument),
+      robotMotions));
     // Do not move the savepoint or change the document path until publication succeeds.
     path = absolute;
     document.markSaved();
@@ -1558,15 +1459,13 @@ class ProjectDocumentSession implements Observable {
 
   public function isDirty():Bool return document.isDirty || scene.hasUnsavedSketchDraftChanges();
 
-  function replace(
-    next:EditorScene,
-    nextSensors:SensorConfiguration,
-    file:Null<String>,
-    nextOwnership:Null<ScriptOwnership>,
-    nextBim:BimDocument,
-    nextDocument:EditorDocument,
-    ?preserveRuntime:Bool = false
-  ):Void {
+  function replace(next:EditorScene,
+      nextSensors:SensorConfiguration,
+      file:Null<String>,
+      nextOwnership:Null<ScriptOwnership>,
+      nextBim:BimDocument,
+      nextDocument:EditorDocument,
+      ?preserveRuntime:Bool = false):Void {
     if (next == null || nextSensors == null || nextBim == null || nextDocument == null || next.document != nextDocument
       || nextSensors.document != nextDocument || (nextOwnership != null && nextOwnership.document != nextDocument)) {
       if (next != null) next.dispose();
@@ -1644,11 +1543,11 @@ class ProjectDocumentSession implements Observable {
   }
 
   /** Applies a BIM mutation with an explicit inverse on the shared project history. */
-  public function applyBimEdit(label:String, change:Void -> Void, undo:Void -> Void):Bool {
+  public function applyBimEdit(label:String, change:Void->Void, undo:Void->Void):Bool {
     if (label == null
       || label.length == 0 || change == null || undo == null) throw "BIM edits require a label, mutation, and inverse";
     var model = bim;
-    var apply = function(action:Void -> Void) {
+    var apply = function(action:Void->Void) {
       try action() catch (error:Dynamic) {
         model.cad.clearHistory();
         throw error;
@@ -1659,7 +1558,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   /** Edit a generated part and rebuild its geometry within the project history. */
-  public function applyRecipeEdit(label:String, change:Void -> Void):Bool {
+  public function applyRecipeEdit(label:String, change:Void->Void):Bool {
     var recipe = recipeDocument;
     if (recipe == null || projectReference == null) throw "This project has no editable recipe document";
     var first = true;
@@ -1673,13 +1572,11 @@ class ProjectDocumentSession implements Observable {
       }, function() {
         if (!recipe.undo()) throw "Recipe undo history is out of sync";
         refreshRecipeScene();
-      }
-      );
+      });
     } catch (error:Dynamic) {
       if (!first) {
         recipe.undo();
-        try refreshRecipeScene() catch (_:Dynamic) {
-        }
+        try refreshRecipeScene() catch (_:Dynamic) {}
       }
       throw error;
     }
@@ -1695,20 +1592,16 @@ class ProjectDocumentSession implements Observable {
     generated.assemblyDefinition = overlaid.definition;
     var stateRecord = generated.assemblyState;
     if (saved.record.assemblyState != null
-      && generated.assemblyDefinition != null) stateRecord = AssemblyDefinitionCodec.decodeState(
-        generated.assemblyDefinition,
-        saved.record.assemblyState
-      );
+      && generated.assemblyDefinition != null) stateRecord =
+      AssemblyDefinitionCodec.decodeState(generated.assemblyDefinition,
+      saved.record.assemblyState);
     if (stateRecord != null
-      && generated.assemblyDefinition != null) generated = MateriaProjectRunner.evaluateAssemblyState(
-        generated,
-        stateRecord
-      );
-    var nextPresentation = generated.assemblyDefinition == null ? null : PresentationEdits.merge(
-      generated.assemblyDefinition,
+      && generated.assemblyDefinition != null) generated = MateriaProjectRunner.evaluateAssemblyState(generated,
+      stateRecord);
+    var nextPresentation = generated.assemblyDefinition == null
+      ? null : PresentationEdits.merge(generated.assemblyDefinition,
       generated.presentation,
-      authoredPresentation
-    );
+      authoredPresentation);
     var diagnostics:Array<String> = [];
     var data = materializeProject(generated.objects, saved.record, saved.authored, diagnostics, customMaterials);
     scene.refreshGenerated(data, generated.geometryBySnapshot);
@@ -1720,8 +1613,7 @@ class ProjectDocumentSession implements Observable {
     generatedPresentation = generated.presentation;
     presentation = nextPresentation;
     projectBaseline = generated.objects;
-    installAssemblyRuntime(
-      generated.assemblyDefinition,
+    installAssemblyRuntime(generated.assemblyDefinition,
       generated.assemblyDefinition == null ? null : new AssemblyState(generated.assemblyDefinition, stateRecord),
       generated.localCentersByDefinition,
       generated.metresPerUnit,
@@ -1729,8 +1621,7 @@ class ProjectDocumentSession implements Observable {
       generated.faceDescriptorsByDefinition,
       overlaid.overlay,
       generatedDefinition,
-      overlaid.problem
-    );
+      overlaid.problem);
   }
 
   static function checkedPath(value:String):String {
@@ -1739,7 +1630,7 @@ class ProjectDocumentSession implements Observable {
     return FilePath.isAbsolute(value) ? value : Sys.getCwd() + "/" + value;
   }
 
-  function projectSaveData(destination:String): {record: ProjectSceneRecord, authored: Array<SceneObjectData>} {
+  function projectSaveData(destination:String):{record:ProjectSceneRecord, authored:Array<SceneObjectData>} {
     var baseline = projectBaseline, reference = projectReference;
     if (baseline == null || reference == null) throw "Generated project has no source baseline";
     var sources = new Map<String, SceneObjectData>();
@@ -1775,18 +1666,16 @@ class ProjectDocumentSession implements Observable {
       for (instance in stale.instances) if (!sources.exists(instance.sourceId)) instances.push(instance);
     }
     var savedAssemblyState = projectAssemblyDefinition == null
-      || assemblyRuntime == null ? null : AssemblyDefinitionCodec.encodeState(
-        projectAssemblyDefinition,
-        initialAssemblyState == null ? assemblyRuntime.record() : initialAssemblyState
-      );
+      || assemblyRuntime == null ? null : AssemblyDefinitionCodec.encodeState(projectAssemblyDefinition,
+      initialAssemblyState == null ? assemblyRuntime.record() : initialAssemblyState);
     var record:ProjectSceneRecord = {
       version: projectVariant == null ? 1 : 2,
-      reference : relativeReference(destination, reference),
-      overrides : overrides,
-      removed : removed,
-      instances : instances,
-      assemblyState : savedAssemblyState,
-      assemblyDependentJoints : savedDependentJoints()
+      reference: relativeReference(destination, reference),
+      overrides: overrides,
+      removed: removed,
+      instances: instances,
+      assemblyState: savedAssemblyState,
+      assemblyDependentJoints: savedDependentJoints()
     };
     if (projectVariant != null) record.variantId = projectVariant;
     else if (projectJob != null) record.jobId = projectJob;
@@ -1811,7 +1700,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   static function validateAssemblyDependentJoints(definition:Null<AssemblyDefinition>,
-    dependentJointIds:Array<String>):Void {
+      dependentJointIds:Array<String>):Void {
     if (dependentJointIds == null) throw "Assembly dependent-joint list is required";
     if (dependentJointIds.length == 0) return;
     if (definition == null || dependentJointIds.length
@@ -1827,8 +1716,9 @@ class ProjectDocumentSession implements Observable {
     for (id in dependentJointIds) {
       var joint = joints.get(id);
       if (joint == null
-        || seen.exists(id) || joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint
-        .type)) throw 'Assembly dependent joint "$id" is missing, duplicated, or not a movable tree joint';
+        || seen.exists(id) || joint.role != AssemblyJointRole.Tree
+        || !AssemblyDefinitionCodec.hasCoordinate(joint.type))
+        throw 'Assembly dependent joint "$id" is missing, duplicated, or not a movable tree joint';
       seen.set(id, true);
     }
   }
@@ -1845,7 +1735,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   static function sameAssemblyState(first:AssemblyStateRecord,
-    second:AssemblyStateRecord):Bool return Json.stringify(first) == Json.stringify(second);
+      second:AssemblyStateRecord):Bool return Json.stringify(first) == Json.stringify(second);
 
   static var EDITABLE_FIELDS:Array<String> = [
     "label",
@@ -1872,13 +1762,11 @@ class ProjectDocumentSession implements Observable {
     return a == b;
   }
 
-  static function addDeltas(
-    result:Array<ProjectFieldOverride>,
-    id:String,
-    item:SceneObjectData,
-    source:SceneObjectData,
-    includePose:Bool
-  ):Void {
+  static function addDeltas(result:Array<ProjectFieldOverride>,
+      id:String,
+      item:SceneObjectData,
+      source:SceneObjectData,
+      includePose:Bool):Void {
     for (property in EDITABLE_FIELDS) {
       if (!includePose && ["x", "y", "z", "rotation"].indexOf(property) >= 0) continue;
       var value = Reflect.field(item, property);
@@ -1888,11 +1776,9 @@ class ProjectDocumentSession implements Observable {
         targetId: id,
         property: property,
         kind: property == "hiddenBy" ? "text-list" : property == "rotation" ? "vector" : Std.isOfType(value,
-        Bool) ? "boolean" : Std.isOfType(
-          value,
-          String
-        ) ? "text" : "number",
-        value : value
+          Bool) ? "boolean" : Std.isOfType(value,
+          String) ? "text" : "number",
+        value: value
       });
     }
     if (Math.abs(item.red - source.red) >= 1e-6
@@ -1924,13 +1810,11 @@ class ProjectDocumentSession implements Observable {
     });
   }
 
-  static function materializeProject(
-    baseline:Array<SceneObjectData>,
-    project:ProjectSceneRecord,
-    authored:Array<SceneObjectData>,
-    diagnostics:Array<String>,
-    materials:Array<MaterialDef>
-  ):Array<SceneObjectData> {
+  static function materializeProject(baseline:Array<SceneObjectData>,
+      project:ProjectSceneRecord,
+      authored:Array<SceneObjectData>,
+      diagnostics:Array<String>,
+      materials:Array<MaterialDef>):Array<SceneObjectData> {
     var sources = new Map<String, SceneObjectData>();
     for (item in baseline) sources.set(item.id, item);
     var removed = new Map<String, Bool>();
@@ -1979,13 +1863,11 @@ class ProjectDocumentSession implements Observable {
     return data;
   }
 
-  static function applyDeltas(
-    source:SceneObjectData,
-    id:String,
-    edits:Null<Array<ProjectFieldOverride>>,
-    diagnostics:Array<String>,
-    materials:Array<MaterialDef>
-  ):SceneObjectData {
+  static function applyDeltas(source:SceneObjectData,
+      id:String,
+      edits:Null<Array<ProjectFieldOverride>>,
+      diagnostics:Array<String>,
+      materials:Array<MaterialDef>):SceneObjectData {
     var value:Dynamic = withoutMesh(source);
     Reflect.setField(value, "id", id);
     if (edits != null) for (edit in edits) {
@@ -2021,9 +1903,9 @@ class ProjectDocumentSession implements Observable {
     Reflect.setField(value, "meshSnapshot", "_");
     var rawAppearance:Dynamic = Reflect.field(value, "appearance");
     var appearance:Appearance = rawAppearance == null ? Appearances.neutral() : {
-      finish : Reflect.field(rawAppearance, "finish"),
-      metallic : Reflect.field(rawAppearance, "metallic"),
-      roughness : Reflect.field(rawAppearance, "roughness")
+      finish: Reflect.field(rawAppearance, "finish"),
+      metallic: Reflect.field(rawAppearance, "metallic"),
+      roughness: Reflect.field(rawAppearance, "roughness")
     };
     var rawRotation:Dynamic = Reflect.field(value, "rotation");
     var rotation:Null<Array<Float>> = null;
@@ -2087,10 +1969,10 @@ class ProjectDocumentSession implements Observable {
     green: item.green,
     blue: item.blue,
     appearance: item.appearance == null ? Appearances.neutral() : Json.parse(Json.stringify(item.appearance)),
-    materialId : item.materialId,
-    visible : item.visible,
-    hiddenBy : app.editor.SceneVisibility.masks(item.hiddenBy),
-    rotation : item.rotation
+    materialId: item.materialId,
+    visible: item.visible,
+    hiddenBy: app.editor.SceneVisibility.masks(item.hiddenBy),
+    rotation: item.rotation
   };
 
   static function sameRotation(left:Null<Array<Float>>, right:Null<Array<Float>>):Bool {
@@ -2128,17 +2010,13 @@ class ProjectDocumentSession implements Observable {
     return MachineKitRecipes.decode(text);
   }
 
-  static function reconcileRecipe(freshText:String, savedText:String, diagnostics:Array<String>): {
-    text: String,
-    changed: Bool
-  } return MachineKitRecipes.reconcile(
-    freshText,
+  static function reconcileRecipe(freshText:String, savedText:String, diagnostics:Array<String>):{
+    text:String,
+    changed:Bool
+  } return MachineKitRecipes.reconcile(freshText,
     savedText,
-    diagnostics
-  );
+    diagnostics);
 
-  static function createDocument():EditorDocument return new EditorDocument(
-    "project",
-    new EditHistory(MAX_HISTORY_OPERATIONS, MAX_HISTORY_ESTIMATED_BYTES)
-  );
+  static function createDocument():EditorDocument return new EditorDocument("project",
+    new EditHistory(MAX_HISTORY_OPERATIONS, MAX_HISTORY_ESTIMATED_BYTES));
 }

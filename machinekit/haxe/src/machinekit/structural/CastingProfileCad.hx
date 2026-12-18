@@ -16,63 +16,64 @@ import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 class CastingProfileCad {
   public static function segment(record:CastingSegment):Segment {
     var center = record.center;
-    return center == null ? Segment.line(
-      new Point2(record.start.x, record.start.y),
-      new Point2(record.end.x, record.end.y)
-    ) : Segment.arc(
-      new Point2(center.x, center.y),
+    return center == null ? Segment.line(new Point2(record.start.x, record.start.y),
+      new Point2(record.end.x, record.end.y)) : Segment.arc(new Point2(center.x, center.y),
       CastingProfiles.distance(center, record.start),
       Math.atan2(record.start.y - center.y, record.start.x - center.x),
-      record.sweep
-    );
+      record.sweep);
   }
 
   public static function wire(profile:Array<CastingSegment>):Curve {
     CastingProfileGeometry.validate(profile);
-    return Scope.run(scope -> {var edges: Array<Curve> = [];
-    for (index => record in profile) {
-      var curve = segment(record), start = new Vector(curve.start.x, curve.start.y), end = new Vector(
-        curve.end.x,
-        curve.end.y
-      );
-      var midpoint = curve.point(0.5);
-      // Named by place in the authored contour, so the faces extruded from it are strong.
-      edges.push(scope.own(Curve.named(curve.isLine() ? Curve.line(start, end) : Curve.arc(
-        start,
-        new Vector(midpoint.x, midpoint.y),
-        end
-      ), 'boundary-segment-${index + 1}')));
-    }
-    return scope.own(Curve.wire(edges));
+    return Scope.run(scope -> {
+      var edges:Array<Curve> = [];
+      for (index => record in profile) {
+        var curve = segment(record),
+          start = new Vector(curve.start.x, curve.start.y),
+          end = new Vector(curve.end.x,
+            curve.end.y);
+        var midpoint = curve.point(0.5);
+        // Named by place in the authored contour, so the faces extruded from it are strong.
+        edges.push(scope.own(Curve.named(curve.isLine() ? Curve.line(start, end) : Curve.arc(start,
+          new Vector(midpoint.x, midpoint.y),
+          end), 'boundary-segment-${index + 1}')));
+      }
+      return scope.own(Curve.wire(edges));
     });
   }
 
   public static function drafted(sections:materia.casting.CastingDraftSections.DraftedCastingSections):Part {
-    return Scope.run(scope -> {var inner = scope.own(wire(sections.inner)), opening = scope.own(wire(sections.opening));
-    var top = scope.own(opening.placed(cadkit.modeling.Location.translation(new Vector(0, 0, sections.depth))));
-    var body = scope.own(Part.loft([inner, top], true));
-    return scope.own(machinekit.assembly.PosedParts.moved(body, sections.pose));
+    return Scope.run(scope -> {
+      var inner = scope.own(wire(sections.inner)), opening = scope.own(wire(sections.opening));
+      var top = scope.own(opening.placed(cadkit.modeling.Location.translation(new Vector(0, 0, sections.depth))));
+      var body = scope.own(Part.loft([inner, top], true));
+      return scope.own(machinekit.assembly.PosedParts.moved(body, sections.pose));
     });
   }
 
   public static function prism(profile:Array<CastingSegment>, z0:Float, z1:Float):Part {
     if (!Math.isFinite(z0 + z1) || z1 <= z0) throw "Invalid casting profile extrusion";
-    return Scope.run(scope -> {var boundary = scope.own(wire(profile)), face = scope.own(Sketch.face(boundary));
-    var body = scope.own(face.extrude(z1 - z0));
-    return scope.own(body.translated(new Vector(0, 0, z0)));
+    return Scope.run(scope -> {
+      var boundary = scope.own(wire(profile)), face = scope.own(Sketch.face(boundary));
+      var body = scope.own(face.extrude(z1 - z0));
+      return scope.own(body.translated(new Vector(0, 0, z0)));
     });
   }
 
   /** What `prism` builds, recorded in `b`: the profile's edges named `boundary-segment-<k>`, extruded from z0 to z1. */
-  public static function recordPrism(b:cadkit.parametric.recording.DocumentBuilder, profile:Array<CastingSegment>, z0:Float,
+  public static function recordPrism(b:cadkit.parametric.recording.DocumentBuilder, profile:Array<CastingSegment>,
+      z0:Float,
       z1:Float):cadkit.parametric.Feature {
     if (!Math.isFinite(z0 + z1) || z1 <= z0) throw "Invalid casting profile extrusion";
     CastingProfileGeometry.validate(profile);
     var edges:Array<ProfileEdge> = [for (index => record in profile) {
-      var start = new Vector(record.start.x, record.start.y), end = new Vector(record.end.x, record.end.y), center = record.center;
-      ProfileEdge.Named('boundary-segment-${index + 1}', center == null ? ProfileEdge.Straight(start, end) : {
-        var from = Math.atan2(record.start.y - center.y, record.start.x - center.x);
-        ProfileEdge.Arc(new Vector(center.x, center.y), CastingProfiles.distance(center, record.start), from, from + record.sweep, record.sweep < 0);
+      var start = new Vector(record.start.x, record.start.y),
+        end = new Vector(record.end.x, record.end.y),
+        center = record.center;
+      ProfileEdge.Named('boundary-segment-${index + 1}', center == null ? ProfileEdge.Straight(start,
+        end) : {var from = Math.atan2(record.start.y - center.y, record.start.x - center.x);
+      ProfileEdge.Arc(new Vector(center.x, center.y), CastingProfiles.distance(center, record.start), from,
+        from + record.sweep, record.sweep < 0);
       });
     }];
     var plane = new cadkit.modeling.Plane(new Vector(0, 0, z0), Vector.X(), Vector.Z());

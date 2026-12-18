@@ -1,8 +1,8 @@
 package tests;
 
 /** Capture a named presentation through the real editor without saving its session cursor. */
-@:access(app
-  .Main) @:access(app.Main.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class PresentationCapture {
+@:access(app.Main) @:access(app.Main
+  .ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class PresentationCapture {
   static function mean(values:Array<Float>):Float {
     var sum = 0.0;
     for (value in values) sum += value;
@@ -18,7 +18,9 @@ package tests;
     var shaded = false;
     var sectionMode = "contours", hide:Array<String> = [], yaw = Math.NaN, pitch = Math.NaN;
     var uiSamples:Array<Float> = [],
-      paintSamples:Array<Float> = [], submitSamples:Array<Float> = [], nativeSamples:Array<Float> = [];
+      paintSamples:Array<Float> = [],
+      submitSamples:Array<Float> = [],
+      nativeSamples:Array<Float> = [];
     var procedure:Null<String> = null, editOffset:Null<String> = null;
     for (arg in args) {
       if (StringTools.startsWith(arg, "--document=")) document = arg.substr(11);
@@ -74,16 +76,13 @@ package tests;
           }
           viewport.presentationCameraDirty = true;
           viewport.updatePresentationCamera();
-          viewport.camera.setTarget(
-            viewport.camera.targetX,
+          viewport.camera.setTarget(viewport.camera.targetX,
             viewport.camera.targetY,
             viewport.camera.targetZ,
-            viewport.camera.distance * distanceScale
-          );
-          if (Math.isFinite(yaw) || Math.isFinite(pitch)) viewport.camera.setAngle(
-            Math.isFinite(yaw) ? yaw : viewport.camera.yaw,
-            Math.isFinite(pitch) ? pitch : viewport.camera.pitch
-          );
+            viewport.camera.distance * distanceScale);
+          if (Math.isFinite(yaw)
+            || Math.isFinite(pitch)) viewport.camera.setAngle(Math.isFinite(yaw) ? yaw : viewport.camera.yaw,
+            Math.isFinite(pitch) ? pitch : viewport.camera.pitch);
           viewport.fitCameraClipRange();
           Sys.println("capture-camera " + haxe.Json.stringify({
             eye: viewport.camera.eyePosition(),

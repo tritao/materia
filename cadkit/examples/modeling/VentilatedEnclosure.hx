@@ -29,18 +29,15 @@ class VentilatedEnclosure {
       var count = builder.dimension("vents.count", 5);
       var spacing = builder.dimension("vents.spacing", 8);
       enclosure = builder.box(width, depth, height);
-      slot = builder.attachedConstrainedSketch(
-        slotSketch(),
+      slot = builder.attachedConstrainedSketch(slotSketch(),
         enclosure,
         new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
         Vector.X(),
-        new Map<String, NamedParameter>()
-      );
+        new Map<String, NamedParameter>());
       slots = builder.linearPattern(slot, count, spacing, Vector.X());
       finish = builder.pocketThroughAll(enclosure, slots);
       builder.output(finish);
-    }
-    );
+    });
   }
 
   private static function slotSketch():ConstrainedSketch {
@@ -51,23 +48,15 @@ class VentilatedEnclosure {
       new SketchPoint("vent.tr", 2, 10),
       new SketchPoint("vent.tl", -2, 10)
     ]) sketch.addPoint(point);
-    sketch.addEntity(SketchEntity.line("vent.bottom", "vent.bl", "vent.br")).addEntity(SketchEntity.line(
-      "vent.right",
+    sketch.addEntity(SketchEntity.line("vent.bottom", "vent.bl", "vent.br")).addEntity(SketchEntity.line("vent.right",
       "vent.br",
-      "vent.tr"
-    )).addEntity(SketchEntity.line(
-      "vent.top",
+      "vent.tr")).addEntity(SketchEntity.line("vent.top",
       "vent.tr",
-      "vent.tl"
-    )).addEntity(SketchEntity.line(
-      "vent.left",
+      "vent.tl")).addEntity(SketchEntity.line("vent.left",
       "vent.tl",
-      "vent.bl"
-    ));
-    for (index in 0...4) sketch.addConstraint(SketchConstraint.fixed(
-      "vent.fixed" + index,
-      ["vent.bl", "vent.br", "vent.tr", "vent.tl"][index]
-    ));
+      "vent.bl"));
+    for (index in 0...4) sketch.addConstraint(SketchConstraint.fixed("vent.fixed" + index,
+      ["vent.bl", "vent.br", "vent.tr", "vent.tl"][index]));
     return sketch;
   }
 

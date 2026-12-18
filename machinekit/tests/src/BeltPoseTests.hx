@@ -13,7 +13,7 @@ class BeltPoseTests {
   }
 
   /** The constructor as it was: a full JSON copy, then the same changes. The reference the new copy must equal. */
-  static function reference(mechanical:AssemblyDefinition): {definition: AssemblyDefinition, state: AssemblyState} {
+  static function reference(mechanical:AssemblyDefinition):{definition:AssemblyDefinition, state:AssemblyState} {
     var definition:AssemblyDefinition = JsonWire.decode<AssemblyDefinition>(JsonWire.encode(mechanical)).unwrap();
     definition.couplings = [];
     definition.actuators = [];
@@ -37,19 +37,14 @@ class BeltPoseTests {
     check(bounded > 0, "the plotter has bounded joints to unbound");
     var expected = reference(mechanical);
     var actual = new BeltPoseContext(mechanical);
-    check(
-      JsonWire.encode(actual.definition) == JsonWire.encode(expected.definition),
-      "the probe definition equals the full copy's"
-    );
-    check(
-      JsonWire.encode(actual.state.definition) == JsonWire.encode(expected.state.definition),
-      "the state's own definition equals the full copy's"
-    );
+    check(JsonWire.encode(actual.definition) == JsonWire.encode(expected.definition),
+      "the probe definition equals the full copy's");
+    check(JsonWire.encode(actual.state.definition) == JsonWire.encode(expected.state.definition),
+      "the state's own definition equals the full copy's");
     check(JsonWire.encode(mechanical) == before, "building the context leaves the source definition untouched");
-    for (joint in actual.definition.joints) check(
-      joint.limits.lower == null && joint.limits.upper == null && joint.stop == null,
-      "joint " + joint.id + " is unbounded"
-    );
+    for (joint in actual.definition.joints) check(joint.limits.lower == null && joint.limits.upper == null
+      && joint.stop == null,
+      "joint " + joint.id + " is unbounded");
     actual.reset();
     expected.state.setJoint("x", 0);
     check(JsonWire.encode(mechanical) == before, "resetting the context leaves the source definition untouched");
@@ -57,10 +52,8 @@ class BeltPoseTests {
     var other = new BeltPoseContext(mechanical);
     other.definition.joints[0].limits.lower = 5.0;
     other.definition.couplings = null;
-    check(
-      JsonWire.encode(actual.definition) == JsonWire.encode(expected.definition),
-      "another context's changes do not reach this one"
-    );
+    check(JsonWire.encode(actual.definition) == JsonWire.encode(expected.definition),
+      "another context's changes do not reach this one");
     check(JsonWire.encode(mechanical) == before, "changes to a context's joints do not reach the source");
     Sys.println("belt pose tests: " + passed + " checks passed");
   }

@@ -12,16 +12,14 @@ import materia.tooling.casting.CastingMoldPlan.MoldVolume;
 class MoldPanelReceivers {
   /** Cure the actual clearance/relief around a dry-fitted datum. Its drilled
 	 * holes remain dry access passages, not compound-filled receiver volume. */
-  public static function datum(
-    plan:CastingMoldPlan,
-    insertId:String,
-    bed:materia.tooling.panel.PanelAssemblyPlan.PanelPlacement,
-    volume:MoldVolume,
-    pocketId:String
-  ):Void {
+  public static function datum(plan:CastingMoldPlan,
+      insertId:String,
+      bed:materia.tooling.panel.PanelAssemblyPlan.PanelPlacement,
+      volume:MoldVolume,
+      pocketId:String):Void {
     var operations = bed.panel.operations.filter(operation -> operation.id == pocketId);
-    if (operations.length != 1 || operations[0].through || operations[0].side != materia
-      .tooling.ToolingEnums.MachiningSide.PositiveZ) throw "Datum closure needs its actual blind receiver: " + pocketId;
+    if (operations.length != 1 || operations[0].through || operations[0].side != materia.tooling.ToolingEnums
+      .MachiningSide.PositiveZ) throw "Datum closure needs its actual blind receiver: " + pocketId;
     var operation = operations[0], gross = MoldRegions.MoldVolumeRecords.copy(volume);
     gross.cuts = [];
     var sealId = materia.tooling.ToolingIds.derive("receiver-seal-", volume.id);
@@ -66,76 +64,76 @@ class MoldPanelReceivers {
       };
       if (sign == 0) continue;
       var surface = sign < 0 ? t : 0.0;
-      for (insert in d
-        .input.inserts) for (end in materia.casting.InsertSpec.InsertBodyCodec.planarEndFrames(insert.body)) {
-        var pose = F.compose(d.setup.sourceToMold, insert.pose);
-        var face = F.compose(pose, end);
-        var local = F.compose(F.inverse(panel.pose), face), normal = F.transformVector(local, 0, 0, 1);
-        var depth = (local.z - surface) * sign;
-        if (depth <= 1e-7) continue;
-        if (normal.z * sign
-          < 1 - 1e-7) throw "Proud steel needs an aligned shell receiver: " + panel.panel.id + "/" + insert.id;
-        if (depth + r.minimumLigament
-          > t) throw "Proud steel consumes the panel's remaining ligament: " + panel.panel.id + "/" + insert.id;
-        // A blind proud-steel receiver cannot slide vertically past
-        // its insert. Release this panel along its outward normal;
-        // the exact graph then requires the bed to leave its slot first.
-        var outward = F.transformVector(panel.pose, 0, 0, sign);
-        panel.withdrawal = {x: outward.x, y: outward.y, z: outward.z};
-        var clearance = r.jointClearance;
-        var contour = switch materia.casting.InsertSpec.InsertBodyCodec.mouth(insert.body) {
-          case Box(width, height, _):
-            PanelContours.relievedRectangle(0, 0, width + 2 * clearance, height + 2 * clearance, r.routerDiameter / 2);
-          case Cylinder(diameter, _):
-            PanelContours.circle(0, 0, diameter / 2 + clearance);
-        };
-        var u = F.transformVector(local, 1, 0, 0);
-        contour = PanelContours.placed(contour, Math.atan2(u.y, u.x), local.x, local.y);
-        var id = materia.tooling.ToolingIds.derive("steel-rebate-", insert.id, "-" + panel.panel.id);
-        var side = sign < 0
-          ? materia.tooling.ToolingEnums.MachiningSide.PositiveZ : materia.tooling.ToolingEnums.MachiningSide.NegativeZ;
-        var operation = PanelJoints.operation(
-          id,
-          Pocket,
-          contour,
-          depth,
-          r.routerDiameter,
-          side,
-          false,
-          r.routerDiameter
-        );
-        panel.panel.operations.push(operation);
-        panel.panel.contactOpenings.push(id);
-        var sealId = materia.tooling.ToolingIds.derive("steel-seal-", insert.id, "-" + panel.panel.id);
-        plan.seals.push({
-          panelId: panel.panel.id,
-          insertId: insert.id,
-          materialSpec: r.hardware.sealMaterial,
-          volume: {
-            id: sealId,
-            material: SealantStock,
-            pieces: [],
-            cuts: [],
-            regions: [],
-            profiles: [{
-              panelId: panel.panel.id,
-              operationId: id,
-              contour: operation.contour,
-              depth: depth,
-              pose: F.compose(panel.pose, F.translation(0, 0, sign < 0 ? t - depth : 0)),
-              subtract : [MoldRegions.insert(d, insert.id)]
-            }]
-          }
-        });
-        plan.openings.push({
-          panelId: panel.panel.id,
-          operationId: id,
-          kind: ToolingOpening,
-          sealingIds: [materia.tooling.ToolingIds.derive("insert-", insert.id), sealId],
-          protection: null,
-          sealSpec: r.hardware.sealMaterial
-        });
-      }
+      for (insert in d.input.inserts)
+        for (end in materia.casting.InsertSpec.InsertBodyCodec.planarEndFrames(insert.body)) {
+          var pose = F.compose(d.setup.sourceToMold, insert.pose);
+          var face = F.compose(pose, end);
+          var local = F.compose(F.inverse(panel.pose), face), normal = F.transformVector(local, 0, 0, 1);
+          var depth = (local.z - surface) * sign;
+          if (depth <= 1e-7) continue;
+          if (normal.z * sign
+            < 1 - 1e-7) throw "Proud steel needs an aligned shell receiver: " + panel.panel.id + "/" + insert.id;
+          if (depth + r.minimumLigament
+            > t) throw "Proud steel consumes the panel's remaining ligament: " + panel.panel.id + "/" + insert.id;
+          // A blind proud-steel receiver cannot slide vertically past
+          // its insert. Release this panel along its outward normal;
+          // the exact graph then requires the bed to leave its slot first.
+          var outward = F.transformVector(panel.pose, 0, 0, sign);
+          panel.withdrawal = {x: outward.x, y: outward.y, z: outward.z};
+          var clearance = r.jointClearance;
+          var contour = switch materia.casting.InsertSpec.InsertBodyCodec.mouth(insert.body) {
+            case Box(width, height, _):
+              PanelContours.relievedRectangle(0, 0, width + 2 * clearance, height + 2 * clearance,
+                r.routerDiameter / 2);
+            case Cylinder(diameter, _):
+              PanelContours.circle(0, 0, diameter / 2 + clearance);
+          };
+          var u = F.transformVector(local, 1, 0, 0);
+          contour = PanelContours.placed(contour, Math.atan2(u.y, u.x), local.x, local.y);
+          var id = materia.tooling.ToolingIds.derive("steel-rebate-", insert.id, "-" + panel.panel.id);
+          var side = sign < 0
+            ? materia.tooling.ToolingEnums.MachiningSide.PositiveZ
+            : materia.tooling.ToolingEnums.MachiningSide.NegativeZ;
+          var operation = PanelJoints.operation(id,
+            Pocket,
+            contour,
+            depth,
+            r.routerDiameter,
+            side,
+            false,
+            r.routerDiameter);
+          panel.panel.operations.push(operation);
+          panel.panel.contactOpenings.push(id);
+          var sealId = materia.tooling.ToolingIds.derive("steel-seal-", insert.id, "-" + panel.panel.id);
+          plan.seals.push({
+            panelId: panel.panel.id,
+            insertId: insert.id,
+            materialSpec: r.hardware.sealMaterial,
+            volume: {
+              id: sealId,
+              material: SealantStock,
+              pieces: [],
+              cuts: [],
+              regions: [],
+              profiles: [{
+                panelId: panel.panel.id,
+                operationId: id,
+                contour: operation.contour,
+                depth: depth,
+                pose: F.compose(panel.pose, F.translation(0, 0, sign < 0 ? t - depth : 0)),
+                subtract: [MoldRegions.insert(d, insert.id)]
+              }]
+            }
+          });
+          plan.openings.push({
+            panelId: panel.panel.id,
+            operationId: id,
+            kind: ToolingOpening,
+            sealingIds: [materia.tooling.ToolingIds.derive("insert-", insert.id), sealId],
+            protection: null,
+            sealSpec: r.hardware.sealMaterial
+          });
+        }
       placeLabel(panel.panel);
       panel.panel = PanelCodec.copy(panel.panel);
     }

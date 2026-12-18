@@ -65,16 +65,14 @@ class MachiningStock {
 	 * centre, in metres. The stock is `stockMesh` (in the part's frame, metres) when given, else that
 	 * box. `spacing` is the stock's ray spacing.
 	 */
-  public function new(
-    minimum:Array<Float>,
-    maximum:Array<Float>,
-    center:Array<Float>,
-    spacing:Float,
-    stockPart:SimulationAssemblyPart,
-    spindlePart:SimulationAssemblyPart,
-    ?targetMesh: {positions: Array<Float>, indices: Array<Int>},
-    ?stockMesh: {positions: Array<Float>, indices: Array<Int>}
-  ) {
+  public function new(minimum:Array<Float>,
+      maximum:Array<Float>,
+      center:Array<Float>,
+      spacing:Float,
+      stockPart:SimulationAssemblyPart,
+      spindlePart:SimulationAssemblyPart,
+      ?targetMesh:{positions:Array<Float>, indices:Array<Int>},
+      ?stockMesh:{positions:Array<Float>, indices:Array<Int>}) {
     this.stockPart = stockPart;
     this.spindlePart = spindlePart;
     this.center = center.copy();
@@ -83,11 +81,9 @@ class MachiningStock {
     var lattice = StockLattice.covering(low[0], low[1], low[2], high[0], high[1], high[2], spacing);
     // The raw stock is the stock part's own solid when its mesh is known, else its bounding box.
     stock = stockMesh == null ? Stock.box(lattice,
-      low[0], low[1], low[2], high[0], high[1], high[2]) : Stock.fromTriangles(
-        lattice,
-        [for (index in 0...stockMesh.positions.length) stockMesh.positions[index] - center[index % 3]],
-        stockMesh.indices
-      );
+      low[0], low[1], low[2], high[0], high[1], high[2]) : Stock.fromTriangles(lattice,
+      [for (index in 0...stockMesh.positions.length) stockMesh.positions[index] - center[index % 3]],
+      stockMesh.indices);
     if (targetMesh == null) {
       target = null;
       meshes = new StockMeshes(stock, BySource(_ -> CUT, UNTOUCHED));
@@ -125,13 +121,11 @@ class MachiningStock {
       last = start;
       return;
     }
-    var report = stock.cut([new CutMove(
-      loaded,
+    var report = stock.cut([new CutMove(loaded,
       CutMotion.Path(PathGeometry.Line(start, tip)),
       kind,
       opIndex,
-      provenance
-    )]);
+      provenance)]);
     var volume = report.removedVolume();
     if (volume > 0) meshes.markChanged();
     removed += volume;
@@ -163,10 +157,8 @@ class MachiningStock {
   function toolTip(loaded:Tool):Point3 {
     var stockPose = stockPart.pose(), spindlePose = spindlePart.pose();
     var down = rotate(spindlePose.rotation, [0.0, 0.0, -loaded.length]);
-    var local = inverseRotate(
-      stockPose.rotation,
-      [for (axis in 0...3) spindlePose.position[axis] + down[axis] - stockPose.position[axis]]
-    );
+    var local = inverseRotate(stockPose.rotation,
+      [for (axis in 0...3) spindlePose.position[axis] + down[axis] - stockPose.position[axis]]);
     return new Point3(local[0] - center[0], local[1] - center[1], local[2] - center[2]);
   }
 
@@ -182,16 +174,14 @@ class MachiningStock {
     return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
   }
 
-  static function inverseRotate(q:Array<Float>, v:Array<Float>):Array<Float> return rotate(
-    [-q[0], -q[1], -q[2], q[3]],
-    v
-  );
+  static function inverseRotate(q:Array<Float>, v:Array<Float>):Array<Float> return rotate([-q[0], -q[1], -q[2], q[3]],
+    v);
 
   /**
 	 * How the stock compares with the target: stock left on the part and material cut from it, in
 	 * cubic metres, taking each from the grid that sees the most of it (Z sees floors, X and Y walls).
 	 */
-  public function deviation(): {leftover: Float, gouge: Float} {
+  public function deviation():{leftover:Float, gouge:Float} {
     var finished = target;
     if (finished == null) throw "The machining job has no target part";
     var leftover = 0.0, gouge = 0.0;

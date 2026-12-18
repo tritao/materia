@@ -29,44 +29,33 @@ class SheetPreviewChecks {
     check(worker.refresh(), "initial worker refresh");
     worker.wait();
     var updates = worker.take();
-    check(
-      updates.length == 1 && updates[0].chunks.length == preview.chunksX * preview.chunksY && same(updates[0], preview),
-      "worker matches all synchronous contour streams"
-    );
+    check(updates.length == 1 && updates[0].chunks.length == preview.chunksX * preview.chunksY
+      && same(updates[0], preview),
+      "worker matches all synchronous contour streams");
     var tool = new Tool(3, 0.06, 0.006, null, 0.04, 0.06);
     var saved = stock.snapshot();
-    stock.cut([new CutMove(
-      tool,
+    stock.cut([new CutMove(tool,
       Path(Line(new Point3(0.01, 0.01, 0.002), new Point3(0.025, 0.01, 0.002))),
       Cut,
       0,
-      new Provenance(1, 1, 1)
-    )]);
+      new Provenance(1, 1, 1))]);
     var changed = preview.update();
-    check(
-      changed.length > 0 && changed.length < preview.chunksX * preview.chunksY,
-      "local cut rebuilds only nearby tiles"
-    );
+    check(changed.length > 0 && changed.length < preview.chunksX * preview.chunksY,
+      "local cut rebuilds only nearby tiles");
     check(worker.refresh(), "changed worker refresh");
     worker.wait();
     updates = worker.take();
-    check(
-      updates.length == 1 && updates[0].chunks.length < preview.chunksX * preview.chunksY
-      && [for (chunk in changed) updates[0].chunks.indexOf(chunk) >= 0].indexOf(false) < 0 && same(
-        updates[0],
-        preview
-      ),
-      "snapshot worker preserves changed-chunk geometry and provenance"
-    );
+    check(updates.length == 1 && updates[0].chunks.length < preview.chunksX * preview.chunksY
+      && [for (chunk in changed) updates[0].chunks.indexOf(chunk) >= 0].indexOf(false) < 0 && same(updates[0],
+      preview),
+      "snapshot worker preserves changed-chunk geometry and provenance");
     stock.restore(saved);
     changed = preview.update();
     check(worker.refresh(), "restored worker refresh");
     worker.wait();
     updates = worker.take();
-    check(
-      updates.length == 1 && updates[0].chunks.join(",") == changed.join(",") && same(updates[0], preview),
-      "restoring compact tiles invalidates worker contours"
-    );
+    check(updates.length == 1 && updates[0].chunks.join(",") == changed.join(",") && same(updates[0], preview),
+      "restoring compact tiles invalidates worker contours");
     worker.dispose();
     saved.dispose();
     stock.dispose();

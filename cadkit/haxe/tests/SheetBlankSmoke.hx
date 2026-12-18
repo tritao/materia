@@ -39,37 +39,29 @@ class SheetBlankSmoke {
     near(tray.blankHeight, 95 + 2 * depth, "hand-computed tray stock height");
     near(tray.thickness, 1.5, "sheet supplies nominal stock thickness");
     check(tray.materialId == "mild-steel" && tray.lengthUnit == "mm", "sheet supplies material identity and units");
-    check(
-      tray.id == "tray-stock"
+    check(tray.id == "tray-stock"
       && tray.partId == "part" && tray.revision == 2 && tray.partRevision == 3 && tray.quantity == 4,
-      "caller supplies production identities and revisions"
-    );
-    check(
-      tray.allowedRotations.length == 2
+      "caller supplies production identities and revisions");
+    check(tray.allowedRotations.length == 2
       && tray.allowedRotations[0] == 0 && tray.allowedRotations[1] == 90 && tray.directionConstraint == "free",
-      "ungrained blank permits either stock axis"
-    );
+      "ungrained blank permits either stock axis");
     near(tray.thicknessToleranceMinus, 0.05, "authored thickness tolerance");
     near(tray.widthTolerancePlus, 0.2, "authored width tolerance");
     near(tray.heightToleranceMinus, 0.3, "authored height tolerance");
-    var grained = new Sheet(new SheetMaterial(
-      "blank-fixture",
+    var grained = new Sheet(new SheetMaterial("blank-fixture",
       1.5,
       SheetDemoParts.materialA().bendRule,
       null,
       null,
       null,
-      Math.PI / 4
-    ));
+      Math.PI / 4));
     var wall = grained.addWall(WallOutline.rectangle(20, 10));
     var requirement = SheetBlank.requirement(FlatPattern.of(grained), order("grain-stock"));
     near(requirement.blankWidth, 30 / Math.sqrt(2), "arbitrary grain stock width");
     near(requirement.blankHeight, 30 / Math.sqrt(2), "arbitrary grain stock height");
-    check(
-      requirement.allowedRotations.length == 1
+    check(requirement.allowedRotations.length == 1
       && requirement.allowedRotations[0] == 0 && requirement.directionConstraint == "width-aligned",
-      "exported grain axis is preserved on stock X"
-    );
+      "exported grain axis is preserved on stock X");
     var project = SheetProjectCodec.empty();
     project.requirements.push(requirement);
     project.customMaterials = [{
@@ -79,16 +71,12 @@ class SheetBlankSmoke {
       physical: {density: 7850, spec: "assumed reference steel"}
     }];
     var restored = SheetProjectCodec.decode(SheetProjectCodec.encode(project)).requirements[0];
-    check(
-      restored.id == requirement.id && restored.partRevision == 3 && restored.materialId == "blank-fixture",
-      "ManufacturingKit codec accepts derived requirements"
-    );
+    check(restored.id == requirement.id && restored.partRevision == 3 && restored.materialId == "blank-fixture",
+      "ManufacturingKit codec accepts derived requirements");
     near(restored.blankWidth, requirement.blankWidth, "manufacturing stock dimensions round trip");
-    check(
-      restored.directionConstraint == "width-aligned"
+    check(restored.directionConstraint == "width-aligned"
       && restored.allowedRotations.length == 1 && restored.allowedRotations[0] == 0,
-      "manufacturing grain constraints round trip"
-    );
+      "manufacturing grain constraints round trip");
     var bad = order(" ");
     var refused = false;
     try {

@@ -9,7 +9,7 @@ typedef PowerUpSidePlacement = {
 /** Resolve startup racking in axis SI units, identified by physical home switch. */
 class PowerUpSideOffsets {
   public static function resolve(blueprint:RobotRuntimeBlueprint,
-    base:Array<Float>, named:Map<String, Float>):PowerUpSidePlacement {
+      base:Array<Float>, named:Map<String, Float>):PowerUpSidePlacement {
     if (blueprint == null || base == null || base.length != blueprint.jointCount
       || named == null) throw "Side startup offsets require a full machine offset vector";
     var offsets = base.copy(), drives:Array<Int> = [];

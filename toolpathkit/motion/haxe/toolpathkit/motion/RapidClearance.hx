@@ -13,12 +13,10 @@ import toolpathkit.tool.CutterProfile;
  * Raw stock boxes are conservative: an already machined pocket is still treated as occupied. No geometry is displaced.
  */
 class RapidClearance {
-  public static function apply(
-    program:ToolpathProgram,
-    stocks:Array<ClearanceStock>,
-    displacement:Array<Float>,
-    initialTool:Int = -1
-  ):ToolpathProgram {
+  public static function apply(program:ToolpathProgram,
+      stocks:Array<ClearanceStock>,
+      displacement:Array<Float>,
+      initialTool:Int = -1):ToolpathProgram {
     if (displacement == null || displacement.length != 3) throw "Rapid clearance needs three axis displacements";
     for (value in displacement) if (!Math.isFinite(value)
       || value < 0) throw "Rapid clearance must be finite and non-negative";
@@ -112,30 +110,24 @@ class RapidClearance {
     return new ToolpathProgram(result, program.tools, program.setups);
   }
 
-  static function at(start:Point3, end:Point3, t:Float):Point3 return new Point3(
-    start.x + (end.x - start.x) * t,
+  static function at(start:Point3, end:Point3, t:Float):Point3 return new Point3(start.x + (end.x - start.x) * t,
     start.y + (end.y - start.y) * t,
-    start.z + (end.z - start.z) * t
-  );
+    start.z + (end.z - start.z) * t);
 
-  static function emit(
-    result:Array<ToolpathOp>,
-    machine:Bool,
-    span:Provenance,
-    kind:MoveKind,
-    path:PathGeometry,
-    velocity:Float
-  ):Void {
+  static function emit(result:Array<ToolpathOp>,
+      machine:Bool,
+      span:Provenance,
+      kind:MoveKind,
+      path:PathGeometry,
+      velocity:Float):Void {
     // Distinct identities let execution distinguish a split rapid from its feed approach on one source line.
-    var source = new Provenance(
-      span.line,
+    var source = new Provenance(span.line,
       span.column,
       span.length,
       span.kind,
       span.operationIndex,
       span.operationId,
-      span.featureRef
-    );
+      span.featureRef);
     result.push(machine ? MachineMove(kind, path, velocity, 0.0, source) : Move(kind, path, velocity, 0.0, source));
   }
 

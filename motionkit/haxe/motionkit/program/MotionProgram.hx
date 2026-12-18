@@ -12,12 +12,11 @@ class MotionProgram {
     var error = validate(ops);
     if (error != null) throw error;
     this.ops = ops.copy();
-    this.configuration = configuration == null ? null : new motionkit.kinematics.SixAxisConfiguration(
-      configuration.shoulder,
+    this.configuration = configuration == null
+      ? null : new motionkit.kinematics.SixAxisConfiguration(configuration.shoulder,
       configuration.elbow,
       configuration.wrist,
-      configuration.turns
-    );
+      configuration.turns);
   }
 
   /** Returns the first structural error, including the operation index. */
@@ -77,8 +76,8 @@ class MotionProgram {
         else if (!allFinite(joints)) 'Motion program op $index joint target must be finite';
         else null;
       case JointPosition(joint, position):
-        if (joint < 0 || !Math
-          .isFinite(position)) 'Motion program op $index joint position needs a valid joint and finite position';
+        if (joint < 0 || !Math.isFinite(position))
+          'Motion program op $index joint position needs a valid joint and finite position';
         else null;
       case JointOffset(joint, delta):
         if (joint < 0 || !Math.isFinite(delta)

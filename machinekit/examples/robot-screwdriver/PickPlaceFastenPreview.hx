@@ -11,10 +11,8 @@ class PickPlaceFastenPreview {
     var cell = new PickPlaceFastenCell();
     var scene = AssemblyPreview.scene(cell, "pick-place-fasten");
     scene.assemblyState = ScrewdrivingPreview.state(cell, "pick-place-fasten").record();
-    scene.robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool").concat(RobotScene.robotTools(
-      cell.handling.tool,
-      "handling/tool"
-    ));
+    scene.robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool").concat(RobotScene.robotTools(cell.handling.tool,
+      "handling/tool"));
     SceneArtifact.assignToolControllers(scene);
     return scene;
   }
@@ -45,13 +43,10 @@ class PickPlaceFastenPreview {
         throw "Assembly cycle expects independently qualified single-pass fastenings";
     }
     var screwPark = [for (i in 1...7) {
-      joint:'arm/j$i', position:state.joint('arm/j$i')
-    }
-    ];
-    fastening.steps.insert(
-      0,
-      {kind: "waitFor", waitFor: {name: PickPlaceFastenCell.PART_READY, value: true, timeout: 180}}
-    );
+      joint: 'arm/j$i', position: state.joint('arm/j$i')
+    }];
+    fastening.steps.insert(0,
+      {kind: "waitFor", waitFor: {name: PickPlaceFastenCell.PART_READY, value: true, timeout: 180}});
     // Park the six arm axes independently of the tool's passive feed and process spindle.
     fastening.steps.push({
       kind: "moveJoints",
@@ -81,15 +76,13 @@ class PickPlaceFastenPreview {
     for (occurrence in definition.occurrences) if (freed.indexOf(occurrence.id)
       >= 0) occurrence.initialPose = poses.get(occurrence.id);
     var previous = state.record();
-    var execution = new AssemblyState(
-      definition,
+    var execution = new AssemblyState(definition,
       {
         schemaVersion: previous.schemaVersion,
         definition: definition.id,
         jointCoordinates: previous.jointCoordinates,
         rootPoses: [for (root in previous.rootPoses) if (freed.indexOf(root.occurrence) < 0) root]
-      }
-    );
+      });
     scene.assemblyState = execution.record();
     return scene;
   }
@@ -102,8 +95,9 @@ function main():Void {
   if (scene.controllers == null || scene.controllers.length != 2 || scene.robotTools == null
     || scene.robotTools.length != 3) throw "Assembly cell needs its two controllers and three fixed tools";
   for (tool in scene.robotTools) if (tool.controller
-    != (tool.kind == "screwdriver" ? PickPlaceFastenCell.FASTENING_CONTROLLER : PickPlaceFastenCell
-    .HANDLING_CONTROLLER)) throw "Every assembly-cell tool must belong to its physical arm's controller";
+    != (tool.kind == "screwdriver"
+    ? PickPlaceFastenCell.FASTENING_CONTROLLER : PickPlaceFastenCell.HANDLING_CONTROLLER))
+    throw "Every assembly-cell tool must belong to its physical arm's controller";
   if (scene.signals == null
     || scene.signals.length != 2) throw "Assembly cell needs its part-ready and fastened controller handshakes";
   trace("Pick, place and fasten CAD cell passed");

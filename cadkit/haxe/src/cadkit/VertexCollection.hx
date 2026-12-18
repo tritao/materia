@@ -18,7 +18,7 @@ class VertexCollection {
     return new Vertex(owner.subshape(CadKit.ShapeKind.Vertex, index));
   }
 
-  public function first(predicate:Vertex -> Bool):Null<Vertex> {
+  public function first(predicate:Vertex->Bool):Null<Vertex> {
     var index = 0;
     var total = count();
     while (index < total) {

@@ -14,7 +14,7 @@ class NativeConvexDecomposer implements ConvexDecomposer {
   }
 
   public function decompose(vertices:Array<Float>,
-    indices:Array<Int>, maxPieces:Int, sampleSpacing:Float):ConvexDecomposition {
+      indices:Array<Int>, maxPieces:Int, sampleSpacing:Float):ConvexDecomposition {
     var created = CollisionKitNative.ck_decompose(vertices, indices, maxPieces, resolution, 64, sampleSpacing);
     if (created.status
       != CollisionKitNativeConstants.CK_OK) throw 'Convex decomposition failed with error ${created.status}';

@@ -16,29 +16,26 @@ class BatteryPack extends MachineComponent implements ElectricalSource {
   public final height:Float;
   public final massKg:Float;
   public final outlets:Int;
-  public function new(
-    nominalVolts:Float,
-    capacityWh:Float,
-    length:Float,
-    width:Float,
-    height:Float,
-    massKg:Float,
-    outlets:Int = 1
-  ) {
+  public function new(nominalVolts:Float,
+      capacityWh:Float,
+      length:Float,
+      width:Float,
+      height:Float,
+      massKg:Float,
+      outlets:Int = 1) {
     for (value in [nominalVolts, capacityWh, length, width, height, massKg]) if (!Math.isFinite(value)
       || value <= 0) throw "Battery needs finite positive ratings, dimensions and mass";
     if (outlets < 1 || outlets > 64) throw "Battery needs 1 to 64 supply ports";
-    super(
-      'BATTERY-${Dimension.format(nominalVolts)}V-${Dimension.format(capacityWh)}WH-'
+    super('BATTERY-${Dimension.format(nominalVolts)}V-${Dimension.format(capacityWh)}WH-'
       + '${Dimension.format(length)}x${Dimension.format(width)}x${Dimension.format(height)}',
       "Insulated battery pack",
       "plastic",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("nominalVoltage", "V", null, null, nominalVolts),
       machinekit.component.Procurement.ProcurementCodec.requirement("capacity", "Wh", capacityWh),
-      machinekit.component.Procurement.ProcurementCodec.requirement("continuousCurrent", "A", capacityWh / nominalVolts),
+      machinekit.component.Procurement.ProcurementCodec.requirement("continuousCurrent", "A",
+        capacityWh / nominalVolts),
       machinekit.component.Procurement.ProcurementCodec.requirement("regenerativePower", "W", capacityWh * 0.25),
       machinekit.component.Procurement.ProcurementCodec.requirement("outlets", "1", outlets)
     ]));
@@ -74,13 +71,23 @@ class BatteryPack extends MachineComponent implements ElectricalSource {
   }
   override public function revisionFingerprint():Null<String> {
     var number = machinekit.component.ComponentNumberKey.encode;
-    var inputs = ["BatteryPack", materialSpec(), number(nominalVolts), number(capacityWh), number(length), number(width), number(height), number(massKg)];
+    var inputs = [
+      "BatteryPack",
+      materialSpec(),
+      number(nominalVolts),
+      number(capacityWh),
+      number(length),
+      number(width),
+      number(height),
+      number(massKg)
+    ];
     inputs.push(Std.string(outlets));
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
   /** The body as its envelope box: x along `length`, y across `width`, both centred, z up from 0 to `height`. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     return b.label(b.boxBetween(-length / 2, length / 2, -width / 2, width / 2, 0, height), "Body");
   }
 }

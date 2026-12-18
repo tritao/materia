@@ -25,27 +25,23 @@ typedef CatalogueInsert = {
 
 class InsertOriginCodec {
   public static function copy(origin:InsertOrigin,
-    body:InsertSpec.InsertBody, holes:Array<InsertHole>):InsertOrigin return snapshot(
-      record(origin),
-      body,
-      holes
-    );
+      body:InsertSpec.InsertBody, holes:Array<InsertHole>):InsertOrigin return snapshot(record(origin),
+    body,
+    holes);
 
-  public static function geometryFingerprint(
-    product:CatalogueInsert,
-    body:InsertSpec.InsertBody,
-    holes:Array<InsertHole>
-  ):String return haxe.crypto.Sha256.encode(haxe.Json.stringify({
-    product: {
-      manufacturer: product.manufacturer,
-      reference: product.reference,
-      revision: product.revision,
-      holePolicyId: product.holePolicyId,
-      document: product.document
-    },
-    body: InsertSpec.InsertBodyCodec.record(body),
-    holes: InsertHole.InsertHoleCodec.snapshot(holes)
-  }));
+  public static function geometryFingerprint(product:CatalogueInsert,
+      body:InsertSpec.InsertBody,
+      holes:Array<InsertHole>):String return haxe.crypto.Sha256.encode(haxe.Json.stringify({
+        product: {
+          manufacturer: product.manufacturer,
+          reference: product.reference,
+          revision: product.revision,
+          holePolicyId: product.holePolicyId,
+          document: product.document
+        },
+        body: InsertSpec.InsertBodyCodec.record(body),
+        holes: InsertHole.InsertHoleCodec.snapshot(holes)
+      }));
 
   public static function snapshot(raw:Dynamic, body:InsertSpec.InsertBody, holes:Array<InsertHole>):InsertOrigin {
     if (raw == null) throw "Missing insert origin";
@@ -57,8 +53,7 @@ class InsertOriginCodec {
     if (kind != "catalogue") throw "Unknown insert origin";
     CastingFeatureCodec.fields(raw, ["kind", "product"]);
     raw = Reflect.field(raw, "product");
-    CastingFeatureCodec.fields(
-      raw,
+    CastingFeatureCodec.fields(raw,
       [
         "manufacturer",
         "reference",
@@ -68,8 +63,7 @@ class InsertOriginCodec {
         "geometryBasis",
         "geometryFingerprint",
         "evidence"
-      ]
-    );
+      ]);
     var basis:InsertGeometryBasis = switch CastingRecordCodec.string(raw, "geometryBasis") {
       case "nominal-study":
         NominalStudy;
@@ -113,13 +107,21 @@ class InsertOriginCodec {
       case Fabricated(manufacturing):
         {kind: "fabricated", manufacturing: InsertManufacturing.InsertManufacturingCodec.record(manufacturing)};
       case Catalogue(product):
-        {kind: "catalogue", product: {manufacturer: product.manufacturer,
-          reference: product.reference, revision: product.revision, holePolicyId: product.holePolicyId,
-          document: product.document, geometryBasis: (product.geometryBasis: String),
-          geometryFingerprint: product.geometryFingerprint, evidence: [for (row in product.evidence) {
-          reference:row.reference, sha256:row.sha256
-        }
-        ]}};
+        {
+          kind: "catalogue",
+          product: {
+            manufacturer: product.manufacturer,
+            reference: product.reference,
+            revision: product.revision,
+            holePolicyId: product.holePolicyId,
+            document: product.document,
+            geometryBasis: (product.geometryBasis: String),
+            geometryFingerprint: product.geometryFingerprint,
+            evidence: [for (row in product.evidence) {
+              reference: row.reference, sha256: row.sha256
+            }]
+          }
+        };
     };
   }
 

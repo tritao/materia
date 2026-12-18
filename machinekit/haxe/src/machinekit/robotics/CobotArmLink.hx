@@ -43,12 +43,10 @@ class CobotArmLink extends MachineComponent {
     var nextRadius = next.diameter / 2;
     if (!Math.isFinite(a) || !Math.isFinite(d) || a >= 0
       || nextRadius <= 0) throw "Arm bridge needs finite parallel-axis dimensions and a positive next housing radius";
-    super(
-      'COBOT-ARM-SHELL-$a-$d-${previous.size}-$nextRadius',
+    super('COBOT-ARM-SHELL-$a-$d-${previous.size}-$nextRadius',
       "Tapered hollow arm link with removable service cover",
       "aluminium 6061",
-      true
-    );
+      true);
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining"), [
       machinekit.component.Procurement.ProcurementCodec.requirement("axisOffsetA", "mm", null, null, a),
@@ -82,8 +80,7 @@ class CobotArmLink extends MachineComponent {
     serviceWidth = Math.max(31.5, minimum * 1.10);
     var origin = bridgeStart.add(delta.scale(0.5)).add(new Vector(0, faceY, 0));
     var plane = new Plane(origin, bridgeAxis, Vector.Y());
-    serviceFrame = AssemblyFrames.fromRotationMatrix(
-      origin.x,
+    serviceFrame = AssemblyFrames.fromRotationMatrix(origin.x,
       origin.y,
       origin.z,
       [
@@ -96,19 +93,17 @@ class CobotArmLink extends MachineComponent {
         plane.xDirection.z,
         plane.yDirection.z,
         plane.normal.z
-      ]
-    );
+      ]);
     addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.compose(seat, AssemblyFrames.axial(0, 0, 0)));
     addConnector("service", Mount, AssemblyFrames.compose(serviceFrame, AssemblyFrames.axial(0, 0, 0)));
     var index = 1;
-    for (p in CobotWristMount.points(previous)) addConnector('inputBolt${index++}', Mount, AssemblyFrames.axial(p.x, p.y, CAP));
+    for (p in CobotWristMount.points(previous)) addConnector('inputBolt${index++}', Mount,
+      AssemblyFrames.axial(p.x, p.y, CAP));
     index = 1;
-    for (p in CobotWristMount.points(next)) addConnector(
-      'outputBolt${index++}',
+    for (p in CobotWristMount.points(next)) addConnector('outputBolt${index++}',
       Mount,
-      AssemblyFrames.compose(seat, AssemblyFrames.alongY(p.x, p.y, -CAP, 0, 0, -1))
-    );
+      AssemblyFrames.compose(seat, AssemblyFrames.alongY(p.x, p.y, -CAP, 0, 0, -1)));
     for (i in 0...2) {
       var t = i == 0 ? 0.15 : 0.85;
       var p = bridgeStart.add(delta.scale(t));
@@ -136,11 +131,9 @@ class CobotArmLink extends MachineComponent {
   public function atService(part:Part):Part {
     var m = AssemblyFrames.toRotationMatrix(serviceFrame);
     try {
-      var out = part.placed(new Location(new Plane(
-        new Vector(serviceFrame.x, serviceFrame.y, serviceFrame.z),
+      var out = part.placed(new Location(new Plane(new Vector(serviceFrame.x, serviceFrame.y, serviceFrame.z),
         new Vector(m[0], m[3], m[6]),
-        new Vector(m[2], m[5], m[8])
-      )));
+        new Vector(m[2], m[5], m[8]))));
       part.close();
       return out;
     } catch (error:Dynamic) {
@@ -169,11 +162,9 @@ class CobotArmLink extends MachineComponent {
       {r: 0.0, z: bridgeLength + 2 * overlap}
     ]);
     try {
-      var result = taper.placed(new Location(new Plane(
-        bridgeStart.subtract(bridgeAxis.scale(overlap)),
+      var result = taper.placed(new Location(new Plane(bridgeStart.subtract(bridgeAxis.scale(overlap)),
         Vector.Y(),
-        bridgeAxis
-      )));
+        bridgeAxis)));
       taper.close();
       return flattenTop(result, faceY - inset);
     } catch (error:Dynamic) {
@@ -231,13 +222,11 @@ class CobotArmLink extends MachineComponent {
 
   public static function roundedPlate(length:Float, width:Float, height:Float, radius:Float, z:Float):Part {
     var parts = [Part.box(length - 2 * radius, width, height), Part.box(length, width - 2 * radius, height)];
-    for (x in [-1, 1]) for (y in [-1, 1]) parts.push(Part.cylinderSpan(
-      radius,
+    for (x in [-1, 1]) for (y in [-1, 1]) parts.push(Part.cylinderSpan(radius,
       0,
       height,
       x * (length / 2 - radius),
-      y * (width / 2 - radius)
-    ));
+      y * (width / 2 - radius)));
     var plate = joined(parts);
     try {
       var placed = plate.translated(new Vector(0, 0, z));
@@ -267,13 +256,11 @@ class CobotArmLink extends MachineComponent {
   function collisionPieces():Array<Array<Float>> {
     var pieces = outerPieces(), hulls:Array<Array<Float>> = [];
     // These bosses are added after hollowing in geometry(), so include them too.
-    for (p in CobotLinkCover.boltPoints(serviceLength, serviceWidth)) pieces.push(atService(Part.cylinderSpan(
-      3.5,
+    for (p in CobotLinkCover.boltPoints(serviceLength, serviceWidth)) pieces.push(atService(Part.cylinderSpan(3.5,
       -9,
       0,
       p.x,
-      p.y
-    )));
+      p.y)));
     try {
       for (index in 0...pieces.length) {
         var mesh = pieces[index].shape.tessellate(0.03), vertices = mesh.vertices;
@@ -283,12 +270,10 @@ class CobotArmLink extends MachineComponent {
           vertices = haxe.io.Bytes.alloc(mesh.vertexCount * 24);
           var inverse = AssemblyFrames.inverse(serviceFrame);
           for (i in 0...mesh.vertexCount) {
-            var v = AssemblyFrames.transformPoint(
-              inverse,
+            var v = AssemblyFrames.transformPoint(inverse,
               mesh.vertices.getDouble(i * 24),
               mesh.vertices.getDouble(i * 24 + 8),
-              mesh.vertices.getDouble(i * 24 + 16)
-            );
+              mesh.vertices.getDouble(i * 24 + 16));
             vertices.setDouble(i * 24, v.x);
             vertices.setDouble(i * 24 + 8, v.y);
             vertices.setDouble(i * 24 + 16, v.z);
@@ -314,11 +299,17 @@ class CobotArmLink extends MachineComponent {
   override public function revisionFingerprint():Null<String> {
     var inputRevision = input.bom.fingerprint, outputRevision = output.bom.fingerprint;
     if (inputRevision == null || outputRevision == null) return null;
-    return machinekit.component.BomRevision.fingerprint([drawingNumber, materialSpec(), inputRevision, outputRevision,
-      machinekit.gantry.GantryParts.GantryPlate.frameKey(seat)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([
+      drawingNumber,
+      materialSpec(),
+      inputRevision,
+      outputRevision,
+      machinekit.gantry.GantryParts.GantryPlate.frameKey(seat)
+    ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var body = b.label(recordJoined(b, recordOuterPieces(b)), "Outer body");
     if (detail == Envelope) return body;
     // Fuse overlapping duct tools first: a compound of tangent taper/cylinder
@@ -330,7 +321,8 @@ class CobotArmLink extends MachineComponent {
     for (k => p in CobotLinkCover.boltPoints(serviceLength, serviceWidth))
       bosses.push(b.label(b.placeFrame(b.cylinderZ(3.5, -9, 0, p.x, p.y), serviceFrame), 'Cover boss ${k + 1}'));
     body = recordJoined(b, bosses);
-    var cuts:Array<cadkit.parametric.Feature> = [b.placeFrame(recordRoundedPlate(b, serviceLength - 16, serviceWidth - 16, WALL + 0.2, 3, -WALL - 0.1), serviceFrame)];
+    var cuts:Array<cadkit.parametric.Feature> = [b.placeFrame(recordRoundedPlate(b, serviceLength - 16,
+      serviceWidth - 16, WALL + 0.2, 3, -WALL - 0.1), serviceFrame)];
     var labels = ["Service opening"];
     for (k => p in CobotWristMount.points(input)) {
       cuts.push(b.cylinderZ(CobotWristMount.HOLE_RADIUS, -0.1, CAP + 0.1, p.x, p.y));
@@ -348,7 +340,8 @@ class CobotArmLink extends MachineComponent {
     }
     for (k => t in [0.15, 0.85]) {
       var p = bridgeStart.add(bridgeEnd.subtract(bridgeStart).scale(t));
-      cuts.push(b.cylinderAlong(p.add(new Vector(0, -inputRadius - 1, 0)), Vector.Y(), PORT_RADIUS, 0, inputRadius + 1));
+      cuts.push(b.cylinderAlong(p.add(new Vector(0, -inputRadius - 1, 0)), Vector.Y(), PORT_RADIUS, 0,
+        inputRadius + 1));
       labels.push('Port ${k + 1}');
     }
     return b.label(b.cutAll(b.label(body, "Body and bosses"), cuts, labels), "Arm link");
@@ -366,7 +359,8 @@ class CobotArmLink extends MachineComponent {
   }
 
   /** `endPieces`, recorded in `b`. */
-  function recordEndPieces(b:cadkit.parametric.recording.DocumentBuilder, inset:Float):Array<cadkit.parametric.Feature> {
+  function recordEndPieces(b:cadkit.parametric.recording.DocumentBuilder,
+      inset:Float):Array<cadkit.parametric.Feature> {
     var r0 = inputRadius - inset, r1 = outputRadius - inset, inputTurn = new Vector(0, 0, CAP + inputRadius);
     var parts:Array<cadkit.parametric.Feature> = [
       b.cylinderZ(r0, inset == 0 ? 0 : CAP, CAP + inputRadius),
@@ -375,7 +369,8 @@ class CobotArmLink extends MachineComponent {
       b.cylinderAlong(end, Vector.X(), r1, 0, bridgeEnd.x - end.x)
     ];
     // Each turn needs both an outer rounding and its matching inner cavity.
-    for (pair in [{p: bridgeStart, r: r0}, {p: bridgeEnd, r: r1}, {p: inputTurn, r: r0}, {p: end, r: r1}]) parts.push(b.sphere(pair.p, pair.r));
+    for (pair in [{p: bridgeStart, r: r0}, {p: bridgeEnd, r: r1}, {p: inputTurn, r: r0}, {p: end, r: r1}])
+      parts.push(b.sphere(pair.p, pair.r));
     return parts;
   }
 
@@ -390,17 +385,22 @@ class CobotArmLink extends MachineComponent {
   }
 
   /** `joined`, recorded in `b`: the pieces fused one at a time, in order. */
-  static function recordJoined(b:cadkit.parametric.recording.DocumentBuilder, parts:Array<cadkit.parametric.Feature>):cadkit.parametric.Feature {
+  static function recordJoined(b:cadkit.parametric.recording.DocumentBuilder,
+      parts:Array<cadkit.parametric.Feature>):cadkit.parametric.Feature {
     var result = parts[0];
     for (i in 1...parts.length) result = b.add(result, parts[i]);
     return result;
   }
 
   /** `roundedPlate`, recorded in `b`. */
-  public static function recordRoundedPlate(b:cadkit.parametric.recording.DocumentBuilder, length:Float, width:Float, height:Float, radius:Float, z:Float):cadkit.parametric.Feature {
-    var parts:Array<cadkit.parametric.Feature> = [b.boxBetween(-length / 2 + radius, length / 2 - radius, -width / 2, width / 2, z, z + height),
-      b.boxBetween(-length / 2, length / 2, -width / 2 + radius, width / 2 - radius, z, z + height)];
-    for (x in [-1, 1]) for (y in [-1, 1]) parts.push(b.cylinderZ(radius, z, z + height, x * (length / 2 - radius), y * (width / 2 - radius)));
+  public static function recordRoundedPlate(b:cadkit.parametric.recording.DocumentBuilder, length:Float, width:Float,
+      height:Float, radius:Float, z:Float):cadkit.parametric.Feature {
+    var parts:Array<cadkit.parametric.Feature> = [
+      b.boxBetween(-length / 2 + radius, length / 2 - radius, -width / 2, width / 2, z, z + height),
+      b.boxBetween(-length / 2, length / 2, -width / 2 + radius, width / 2 - radius, z, z + height)
+    ];
+    for (x in [-1, 1]) for (y in [-1, 1]) parts.push(b.cylinderZ(radius, z, z + height, x * (length / 2 - radius),
+      y * (width / 2 - radius)));
     return recordJoined(b, parts);
   }
 }

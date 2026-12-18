@@ -44,10 +44,9 @@ import robotkit.core.StopMode;
 
 class MotionKitTestSupport {
   public static var assertions:Int = 0;
-  public function new() {
-  }
+  public function new() {}
 
-  public function buildContractArmFixture(): {model: RobotModel, arm: Manipulator} {
+  public function buildContractArmFixture():{model:RobotModel, arm:Manipulator} {
     var model = new RobotModel("motionkit-contract-arm");
     var links = [for (name in ["base",
       "shoulder", "upper-arm", "forearm", "wrist-1", "wrist-2", "wrist-3"]) model.addLink(new Link(name))];
@@ -73,7 +72,7 @@ class MotionKitTestSupport {
   }
 
   /** A 7-axis arm with alternating Z/Y axes (the layout of common collaborative arms), limits ±2.9 rad. */
-  public function buildSevenAxisArmFixture(): {model: RobotModel, arm: Manipulator} {
+  public function buildSevenAxisArmFixture():{model:RobotModel, arm:Manipulator} {
     var model = new RobotModel("motionkit-seven-axis-arm");
     var links = [for (i in 0...8) model.addLink(new Link(i == 0 ? "base" : 'link-$i'))];
     var offsets = [0.0, 0.34, 0.0, 0.4, 0.0, 0.4, 0.0];
@@ -97,7 +96,7 @@ class MotionKitTestSupport {
    * frame), placed so the arm cannot reach round its far side.
    * Joints in model order: rail, the arm's six, the turntable.
    */
-  public function buildWorkcellFixture(): {model: RobotModel, group: robotkit.manipulation.KinematicGroup} {
+  public function buildWorkcellFixture():{model:RobotModel, group:robotkit.manipulation.KinematicGroup} {
     var model = new RobotModel("motionkit-workcell");
     var floor = model.addLink(new Link("floor"));
     var carriage = model.addLink(new Link("carriage"));
@@ -186,39 +185,34 @@ class MotionKitTestSupport {
   public function gantryBlueprint():MotionSystemBlueprint {
     var compiled = gantryBlueprint_;
     if (compiled == null) {
-      compiled = MachineKitRobotCompiler.compileGantry(
-        new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 60, 40)),
+      compiled = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
+        .Gantry(new machinekit.gantry.GantrySpec(200, 60, 40)),
         0.1,
-        0.4
-      );
+        0.4);
       gantryBlueprint_ = compiled;
     }
     return compiled;
   }
 
   /** Establish actual switch references before fixtures submit ordinary gantry plans. */
-  public function homeGantryFixture(
-    blueprint:MotionSystemBlueprint,
-    runtime:robotkit.runtime.RobotRuntime,
-    harness:SimulationHarness,
-    ?fixtureRobot:Robot,
-    ?fixtureMotion:MotionSystem
-  ):Int {
+  public function homeGantryFixture(blueprint:MotionSystemBlueprint,
+      runtime:robotkit.runtime.RobotRuntime,
+      harness:SimulationHarness,
+      ?fixtureRobot:Robot,
+      ?fixtureMotion:MotionSystem):Int {
     var model = blueprint.model;
-    var robot:Robot = fixtureRobot == null ? new SimulatedRobot(
-      "homing-fixture",
+    var robot:Robot = fixtureRobot == null ? new SimulatedRobot("homing-fixture",
       runtime,
       model.name,
       [for (link in model.links) link.name],
-      [for (joint in model.joints) joint.name]
-    ) : fixtureRobot;
+      [for (joint in model.joints) joint.name]) : fixtureRobot;
     var homing = fixtureMotion == null ? new MotionSystem(robot, blueprint) : fixtureMotion;
     homing.configureRuntimeHoming(runtime, () -> {}, harness.simulation.homingSides(0));
     var tick = 1;
     harness.step(Int64.ofInt(tick));
     homing.home();
     while (homing.homingStatus() != "Complete" && tick < 60000) {
-      harness.step(Int64.ofInt(++ tick));
+      harness.step(Int64.ofInt(++tick));
       homing.update(0.01);
     }
     check(homing.homingStatus() == "Complete", "Gantry fixture establishes physical switch references");
@@ -230,19 +224,16 @@ class MotionKitTestSupport {
    * resumes once the machine has come to rest, and runs until everything has
    * settled. Returns the observed x position after every tick.
    */
-  public function gantryTrial(
-    queueSupport:Bool,
-    eventTick:Int,
-    event:MotionSystem -> Void,
-    resumeAfterStop:Bool,
-    ?begin:MotionSystem -> Void
-  ):Array<Float> {
+  public function gantryTrial(queueSupport:Bool,
+      eventTick:Int,
+      event:MotionSystem->Void,
+      resumeAfterStop:Bool,
+      ?begin:MotionSystem->Void):Array<Float> {
     var blueprint = gantryBlueprint();
     var simulationHarness = new SimulationHarness(0.01);
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new RuntimeRobotAdapter(
-      "limits",
+    var robot = new RuntimeRobotAdapter("limits",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
@@ -250,8 +241,7 @@ class MotionKitTestSupport {
       false,
       false,
       "simulated runtime fault",
-      queueSupport ? null : robotkit.core.ExecutionCapabilities.unavailable()
-    );
+      queueSupport ? null : robotkit.core.ExecutionCapabilities.unavailable());
     var machine = MotionSystem.fromBlueprint(robot, blueprint);
     if (queueSupport) homeGantryFixture(blueprint, runtime, simulationHarness, robot, machine);
     if (begin == null) machine.moveAxes([new AxisTarget("x", 0.15)], new MotionOptions(0.05, 0.4));
@@ -262,8 +252,8 @@ class MotionKitTestSupport {
     function step():Void {
       machine.update();
       tick++;
-      try simulationHarness
-        .step() catch (error:Dynamic) throw 'gantry trial (queue $queueSupport, event at $eventTick) failed at tick $tick: $error';
+      try simulationHarness.step() catch (error:Dynamic)
+        throw 'gantry trial (queue $queueSupport, event at $eventTick) failed at tick $tick: $error';
       var position = robot.snapshot().positions.get(0);
       stillTicks = positions.length > 0
         && Math.abs(position - positions[positions.length - 1]) < 1e-12 ? stillTicks + 1 : 0;
@@ -285,10 +275,8 @@ class MotionKitTestSupport {
 
   public function peakSecondDifference(positions:Array<Float>):Float {
     var peak = 0.0;
-    for (index in 2...positions.length) peak = Math.max(
-      peak,
-      Math.abs(positions[index] - 2.0 * positions[index - 1] + positions[index - 2]) / (0.01 * 0.01)
-    );
+    for (index in 2...positions.length) peak = Math.max(peak,
+      Math.abs(positions[index] - 2.0 * positions[index - 1] + positions[index - 2]) / (0.01 * 0.01));
     return peak;
   }
 
@@ -297,13 +285,11 @@ class MotionKitTestSupport {
    * motion, inject an event at eventTick, optionally resume once at rest, and
    * run until settled.
    */
-  public function rigTrial(
-    rig:TrialRig,
-    eventTick:Int,
-    event:MotionSystem -> Void,
-    resumeAfterStop:Bool,
-    begin:MotionSystem -> Void
-  ):Array<Array<Float>> {
+  public function rigTrial(rig:TrialRig,
+      eventTick:Int,
+      event:MotionSystem->Void,
+      resumeAfterStop:Bool,
+      begin:MotionSystem->Void):Array<Array<Float>> {
     var machine = rig.machine;
     begin(machine);
     var positions:Array<Array<Float>> = [];
@@ -336,11 +322,9 @@ class MotionKitTestSupport {
 
   public function jointPeak(positions:Array<Array<Float>>, joint:Int):Float {
     var peak = 0.0;
-    for (index in 2...positions.length) peak = Math.max(
-      peak,
+    for (index in 2...positions.length) peak = Math.max(peak,
       Math.abs(positions[index][joint]
-      - 2.0 * positions[index - 1][joint] + positions[index - 2][joint]) / (0.01 * 0.01)
-    );
+      - 2.0 * positions[index - 1][joint] + positions[index - 2][joint]) / (0.01 * 0.01));
     return peak;
   }
 
@@ -348,8 +332,7 @@ class MotionKitTestSupport {
     var blueprint = gantryBlueprint();
     var simulationHarness = new SimulationHarness(0.01);
     var runtime = simulationHarness.simulation.addRobot(blueprint.runtime);
-    var robot = new RuntimeRobotAdapter(
-      "rig",
+    var robot = new RuntimeRobotAdapter("rig",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
@@ -357,8 +340,7 @@ class MotionKitTestSupport {
       false,
       false,
       "simulated runtime fault",
-      queueSupport ? null : robotkit.core.ExecutionCapabilities.unavailable()
-    );
+      queueSupport ? null : robotkit.core.ExecutionCapabilities.unavailable());
     var machine = MotionSystem.fromBlueprint(robot, blueprint);
     if (queueSupport) homeGantryFixture(blueprint, runtime, simulationHarness, robot, machine);
     return new TrialRig(machine, simulationHarness, robot);
@@ -388,27 +370,21 @@ class MotionKitTestSupport {
     rightJoint.limits.upper = 0.0;
     rightJoint.limits.velocity = 0.2;
     rightJoint.limits.maxAcceleration = 0.8;
-    var blueprint = MotionSystemBlueprint.fromRobotModel(
-      model,
-      [new MotionAxisBlueprint("x", ["x.left", "x.right"], 0.0, 0.08, 0.08, 0.4, 0.0, [1.0, -2.0], [0.0, 0.0])]
-    );
+    var blueprint = MotionSystemBlueprint.fromRobotModel(model,
+      [new MotionAxisBlueprint("x", ["x.left", "x.right"], 0.0, 0.08, 0.08, 0.4, 0.0, [1.0, -2.0], [0.0, 0.0])]);
     var simulationHarness = new SimulationHarness(0.01);
     var runtime = simulationHarness.simulation.addRobot(blueprint.runtime);
     var recording = new RobotRecording();
-    var robot = new RecordingRobot(
-      new RuntimeRobotAdapter(
-        "dual-motor-geared",
-        runtime,
-        blueprint.model.name,
-        [for (link in blueprint.model.links) link.name],
-        [for (joint in blueprint.model.joints) joint.name],
-        false,
-        false,
-        "simulated runtime fault",
-        queueSupport ? null : robotkit.core.ExecutionCapabilities.unavailable()
-      ),
-      recording
-    );
+    var robot = new RecordingRobot(new RuntimeRobotAdapter("dual-motor-geared",
+      runtime,
+      blueprint.model.name,
+      [for (link in blueprint.model.links) link.name],
+      [for (joint in blueprint.model.joints) joint.name],
+      false,
+      false,
+      "simulated runtime fault",
+      queueSupport ? null : robotkit.core.ExecutionCapabilities.unavailable()),
+      recording);
     return new TrialRig(MotionSystem.fromBlueprint(robot, blueprint), simulationHarness, robot, recording);
   }
 
@@ -427,10 +403,8 @@ class MotionKitTestSupport {
 
   public function peakChordAcceleration(value:Trajectory, joint:Int):Float {
     var peak = 0.0;
-    for (index in 0...501) peak = Math.max(
-      peak,
-      Math.abs(value.evaluate(value.durationSeconds() * index / 500.0).accelerations[joint])
-    );
+    for (index in 0...501) peak = Math.max(peak,
+      Math.abs(value.evaluate(value.durationSeconds() * index / 500.0).accelerations[joint]));
     return peak;
   }
 
@@ -440,13 +414,11 @@ class MotionKitTestSupport {
   }
 
   public function near(actual:Float, expected:Float, message:String, tolerance:Float = 1e-6):Void {
-    check(
-      Math.abs(actual - expected) <= tolerance * Math.max(1.0, Math.abs(expected)),
-      '$message: $actual != $expected'
-    );
+    check(Math.abs(actual - expected) <= tolerance * Math.max(1.0, Math.abs(expected)),
+      '$message: $actual != $expected');
   }
 
-  public function throws(action:Void -> Void, message:String):Void {
+  public function throws(action:Void->Void, message:String):Void {
     var didThrow = false;
     try action() catch (_:Dynamic) didThrow = true;
     check(didThrow, message);
@@ -463,71 +435,62 @@ class WristBranchSolver implements KinematicsSolver {
   public function jointCount():Int return 6;
   public function forward(q:Array<Float>):Pose3 return new Pose3(q[0]);
   public function solvePose(target:Pose3,
-    seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
+      seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     var q = seed.copy();
     q[0] = target.x;
     q[4] = !jump || target.x < 0.5 ? 0.1 : -2.0;
     return q;
   }
   public function sampleCandidates(target:Pose3,
-    maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> return [solvePose(
-      target,
-      [for (_ in 0...6) 0.0],
-      tolerance
-    )];
-  public function solvePath(request:motionkit.kinematics.PathRequest):Array<Null<Array<Float
-    >>> return request.followPointByPoint(this);
-  public function solveDifferential(
-    q:Array<Float>,
-    twist:Twist6,
-    ?redundancyRate:Array<Float>,
-    ?freedom:OrientationPolicy
-  ):Null<Array<Float>> return [
-    twist.linearX,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0
-  ];
+      maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> return [solvePose(target,
+    [for (_ in 0...6) 0.0],
+    tolerance)];
+  public function solvePath(request:motionkit.kinematics
+    .PathRequest):Array<Null<Array<Float>>> return request.followPointByPoint(this);
+  public function solveDifferential(q:Array<Float>,
+      twist:Twist6,
+      ?redundancyRate:Array<Float>,
+      ?freedom:OrientationPolicy):Null<Array<Float>> return [
+        twist.linearX,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ];
 }
 
 class PlanarSolver implements KinematicsSolver {
   public function affineMap():Null<AffineJointMap> return null;
   public function fork():KinematicsSolver return this;
 
-  public function new() {
-  }
+  public function new() {}
   public function jointCount():Int return 6;
   public function forward(q:Array<Float>):Pose3 return new Pose3(q[0], q[1]);
   public function solvePose(target:Pose3,
-    seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
+      seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     var q = seed.copy();
     q[0] = target.x;
     q[1] = target.y;
     return q;
   }
   public function sampleCandidates(target:Pose3,
-    maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> return [solvePose(
-      target,
-      [for (_ in 0...6) 0.0],
-      tolerance
-    )];
-  public function solvePath(request:motionkit.kinematics.PathRequest):Array<Null<Array<Float
-    >>> return request.followPointByPoint(this);
-  public function solveDifferential(
-    q:Array<Float>,
-    twist:Twist6,
-    ?redundancyRate:Array<Float>,
-    ?freedom:OrientationPolicy
-  ):Null<Array<Float>> return [
-    twist.linearX,
-    twist.linearY,
-    0.0,
-    0.0,
-    0.0,
-    0.0
-  ];
+      maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> return [solvePose(target,
+    [for (_ in 0...6) 0.0],
+    tolerance)];
+  public function solvePath(request:motionkit.kinematics
+    .PathRequest):Array<Null<Array<Float>>> return request.followPointByPoint(this);
+  public function solveDifferential(q:Array<Float>,
+      twist:Twist6,
+      ?redundancyRate:Array<Float>,
+      ?freedom:OrientationPolicy):Null<Array<Float>> return [
+        twist.linearX,
+        twist.linearY,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ];
 }
 
 /** Virtual robot probe for state transitions and runtime command assertions. */
@@ -547,8 +510,7 @@ class SessionTransitionRobot implements Robot {
   public function snapshot():RobotSnapshot {
     var value = inner.snapshot();
     if (faultOverride == 0 && tagOverride == null) return value;
-    return new RobotSnapshot(
-      value.id,
+    return new RobotSnapshot(value.id,
       value.sourceSequence,
       value.sourceTimestampNs,
       value.positions.toArray(),
@@ -571,14 +533,11 @@ class SessionTransitionRobot implements Robot {
       value.activePlanId,
       value.committedUntilNs,
       value.queueEndTimeNs,
-      value.setpointPositions.toArray()
-    );
+      value.setpointPositions.toArray());
   }
   public function streams():robotkit.streams.SensorStreams return inner.streams();
-  public function events(afterOrdinal:Int64, max:Int):Array<robotkit.core.RobotEvent> return inner.events(
-    afterOrdinal,
-    max
-  );
+  public function events(afterOrdinal:Int64, max:Int):Array<robotkit.core.RobotEvent> return inner.events(afterOrdinal,
+    max);
   public function fault():Null<RobotFault> return inner.fault();
   public function submit(command:RobotCommand):Void {
     if (rejectNext) {
@@ -593,7 +552,7 @@ class SessionTransitionRobot implements Robot {
     stops++;
   }
   public function resetSafety():Void inner.resetSafety();
-  public function setChangeListener(listener:Null<RobotId -> Void>):Void inner.setChangeListener(listener);
+  public function setChangeListener(listener:Null<RobotId->Void>):Void inner.setChangeListener(listener);
   public function close():Void inner.close();
 
   public function planCount():Int return commandCount("plan");
@@ -627,13 +586,11 @@ class SessionTransitionRig {
     harness = new SimulationHarness(0.01);
     simulation = harness.simulation;
     var runtime = simulation.addRobot(blueprint.runtime);
-    robot = new SessionTransitionRobot(new SimulatedRobot(
-      id,
+    robot = new SessionTransitionRobot(new SimulatedRobot(id,
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
-      [for (joint in blueprint.model.joints) joint.name]
-    ));
+      [for (joint in blueprint.model.joints) joint.name]));
     machine = MotionSystem.fromBlueprint(robot, blueprint);
   }
 
@@ -651,17 +608,26 @@ class SessionTransitionRig {
 
   public function settleStop():Void {
     var steps = 0;
-    while (!(switch (machine.sessionState()) { case SessionState.Idle: true; default: false; }) && !(switch (machine.sessionState()) { case SessionState.Running: true; default: false; })) {
+    while (!(switch (machine.sessionState()) {
+      case SessionState.Idle: true;
+      default: false;
+    }) && !(switch (machine.sessionState()) {
+      case SessionState.Running: true;
+      default: false;
+    })) {
       advance(1);
-      if (++ steps > 500) throw "session stop did not settle";
+      if (++steps > 500) throw "session stop did not settle";
     }
   }
 
   public function settleHold():Void {
     var steps = 0;
-    while ((switch (machine.sessionState()) { case SessionState.Holding: true; default: false; })) {
+    while ((switch (machine.sessionState()) {
+      case SessionState.Holding: true;
+      default: false;
+    })) {
       advance(1);
-      if (++ steps > 500) throw "session hold did not settle";
+      if (++steps > 500) throw "session hold did not settle";
     }
   }
 
@@ -691,10 +657,8 @@ class LaggingRobot implements Robot {
   public function capabilities():RobotCapabilities return inner.capabilities();
   public function snapshot():RobotSnapshot return inner.snapshot();
   public function streams():robotkit.streams.SensorStreams return inner.streams();
-  public function events(afterOrdinal:Int64, max:Int):Array<robotkit.core.RobotEvent> return inner.events(
-    afterOrdinal,
-    max
-  );
+  public function events(afterOrdinal:Int64, max:Int):Array<robotkit.core.RobotEvent> return inner.events(afterOrdinal,
+    max);
   public function fault():Null<RobotFault> return inner.fault();
   public function submit(command:RobotCommand):Void {
     switch command {
@@ -714,7 +678,7 @@ class LaggingRobot implements Robot {
   }
   public function stop(mode:StopMode):Void inner.stop(mode);
   public function resetSafety():Void inner.resetSafety();
-  public function setChangeListener(listener:Null<RobotId -> Void>):Void inner.setChangeListener(listener);
+  public function setChangeListener(listener:Null<RobotId->Void>):Void inner.setChangeListener(listener);
   public function close():Void inner.close();
 }
 
@@ -723,19 +687,15 @@ class FaultingArmRobot extends SimulatedRobot {
   public var faultOverride:Int = 0;
   public final commands:Array<RobotCommand> = [];
 
-  public function new(
-    id:RobotId,
-    runtime:robotkit.runtime.RobotRuntime,
-    name:String,
-    links:Array<String>,
-    joints:Array<String>
-  ) super(
-    id,
+  public function new(id:RobotId,
+      runtime:robotkit.runtime.RobotRuntime,
+      name:String,
+      links:Array<String>,
+      joints:Array<String>) super(id,
     runtime,
     name,
     links,
-    joints
-  );
+    joints);
 
   override public function submit(command:RobotCommand):Void {
     super.submit(command);
@@ -755,16 +715,14 @@ class FaultingArmRobot extends SimulatedRobot {
         kind == "plan";
       case _:
         false;
-    }
-    ) count++;
+    }) count++;
     return count;
   }
 
   override public function snapshot():RobotSnapshot {
     var value = super.snapshot();
     if (faultOverride == 0) return value;
-    return new RobotSnapshot(
-      value.id,
+    return new RobotSnapshot(value.id,
       value.sourceSequence,
       value.sourceTimestampNs,
       value.positions.toArray(),
@@ -787,8 +745,7 @@ class FaultingArmRobot extends SimulatedRobot {
       value.activePlanId,
       value.committedUntilNs,
       value.queueEndTimeNs,
-      value.setpointPositions.toArray()
-    );
+      value.setpointPositions.toArray());
   }
 }
 

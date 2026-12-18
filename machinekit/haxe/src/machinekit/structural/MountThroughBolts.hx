@@ -22,13 +22,11 @@ typedef ThroughMountBolt = {
  * Bearing/pull-through, preload, capture and tool access still need qualification.
  */
 class MountThroughBolts {
-  public static function select(
-    id:String,
-    element:MountedElement,
-    seat:AssemblyFrame,
-    backFace:AssemblyFrame,
-    preferredLengths:Array<Float>
-  ):ThroughMountBolt {
+  public static function select(id:String,
+      element:MountedElement,
+      seat:AssemblyFrame,
+      backFace:AssemblyFrame,
+      preferredLengths:Array<Float>):ThroughMountBolt {
     machinekit.design.DesignGeometry.validateFrame(seat);
     machinekit.design.DesignGeometry.validateFrame(backFace);
     var size = element.thread.designation;

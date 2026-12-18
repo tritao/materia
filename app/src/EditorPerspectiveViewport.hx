@@ -116,9 +116,15 @@ class EditorPerspectiveViewport implements View implements Observable {
     // Captured pointer coordinates may leave the window, just as during a native drag.
     benchmarkX -= Math.PI / 180.0 / 0.008;
     context.pointerMove(benchmarkX, benchmarkY, haxeon.ui.core.UiEvent.UiModifier.empty(), BENCHMARK_POINTER_ID);
-    benchmarkInputs.push({startedAtSeconds: started, inputMilliseconds: (haxeon.platform.PlatformClock.now() - started) * 1000,
-      yaw: camera.yaw, pitch: camera.pitch, orbiting: orbiting(), viewSetupMilliseconds: lastViewSetupSeconds * 1000,
-      planPrepareMilliseconds: renderer == null ? 0.0 : renderer.lastPlanPrepareSeconds * 1000});
+    benchmarkInputs.push({
+      startedAtSeconds: started,
+      inputMilliseconds: (haxeon.platform.PlatformClock.now() - started) * 1000,
+      yaw: camera.yaw,
+      pitch: camera.pitch,
+      orbiting: orbiting(),
+      viewSetupMilliseconds: lastViewSetupSeconds * 1000,
+      planPrepareMilliseconds: renderer == null ? 0.0 : renderer.lastPlanPrepareSeconds * 1000
+    });
   }
   public var presentation(default, null):Null<PresentationController>;
   @:unobservable var presentationCenters:Null<Map<String, Array<Float>>>;
@@ -138,21 +144,21 @@ class EditorPerspectiveViewport implements View implements Observable {
   @:unobservable var presentationCameraView:Null<String>;
   var readOnly = false;
   var inspectionZoom:Float = 1;
-  public var onInspectionZoom:Null<Float -> Void> = null;
+  public var onInspectionZoom:Null<Float->Void> = null;
   /** Section edits go through the document owner so a general plane can survive save/reopen. */
-  public var onSectionEdit:Null<Array<SectionPlane> -> Void> = null;
+  public var onSectionEdit:Null<Array<SectionPlane>->Void> = null;
 
   var offsetOriginal:Null<PresentationController>;
   var offsetSelectionRevision:Int = -1;
   var offsetDraft:Null<ExplodeOffset>;
-  var offsetSaved:Null<ExplodeOffset -> Void>;
+  var offsetSaved:Null<ExplodeOffset->Void>;
   var offsetAxis:Array<Float> = [];
   var offsetDragAxis:Array<Float> = [];
   var offsetDragDistance = 0.0;
   var offsetHandleLength = 0.0;
 
   /** Drag an occurrence along its existing parent-frame direction; new offsets start along parent Z. */
-  public function beginPresentationOffsetEdit(id:Null<String>, save:ExplodeOffset -> Void):Bool {
+  public function beginPresentationOffsetEdit(id:Null<String>, save:ExplodeOffset->Void):Bool {
     cancelPresentationOffsetEdit();
     var controller = presentation;
     if (!editingEnabled() || controller == null || id == null || !StringTools.startsWith(id, "project:")) return false;
@@ -167,7 +173,8 @@ class EditorPerspectiveViewport implements View implements Observable {
       source: Authored
     };
     for (offset in controller.record.explode) if (offset.select.occurrence == occurrence
-      && !offset.select.subtree) draft = std.wire.JsonWire.decode<ExplodeOffset>(std.wire.JsonWire.encode(offset)).unwrap();
+      && !offset.select.subtree) draft =
+      std.wire.JsonWire.decode<ExplodeOffset>(std.wire.JsonWire.encode(offset)).unwrap();
     draft.source = Authored;
     offsetOriginal = controller;
     offsetSelectionRevision = scene.selectionRevision;
@@ -208,7 +215,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     var original = offsetOriginal, draft = offsetDraft;
     if (original == null || draft == null) return;
     draft.distance = distance;
-    var record:AssemblyPresentation = std.wire.JsonWire.decode<AssemblyPresentation>(std.wire.JsonWire.encode(original.record)).unwrap();
+    var record:AssemblyPresentation =
+      std.wire.JsonWire.decode<AssemblyPresentation>(std.wire.JsonWire.encode(original.record)).unwrap();
     record.explode = [for (offset in record.explode) if (offset.select.occurrence != draft.select.occurrence
       || offset.select.subtree != draft.select.subtree) offset];
     record.explode.push(std.wire.JsonWire.decode<ExplodeOffset>(std.wire.JsonWire.encode(draft)).unwrap());
@@ -258,13 +266,11 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (item == null) return null;
     var pose = presentationPoseById.get(item.id), at = pose == null ? [item.x, item.y, item.z] : pose.position;
     var start = camera.project(at[0], at[1], at[2], width, height);
-    var end = camera.project(
-      at[0] + offsetAxis[0] * offsetHandleLength,
+    var end = camera.project(at[0] + offsetAxis[0] * offsetHandleLength,
       at[1] + offsetAxis[1] * offsetHandleLength,
       at[2] + offsetAxis[2] * offsetHandleLength,
       width,
-      height
-    );
+      height);
     return start == null || end == null ? null : [start.x, start.y, end.x, end.y];
   }
   function paintPresentationOffset(canvas:Canvas, width:Float, height:Float):Void {
@@ -278,13 +284,11 @@ class EditorPerspectiveViewport implements View implements Observable {
     canvas.fillRect(new Rect(handle[2] - 6, handle[3] - 6, 12, 12), color);
   }
 
-  public function setPresentation(
-    record:Null<AssemblyPresentation>,
-    definition:Null<AssemblyDefinition>,
-    centers:Null<Map<String, Array<Float>>>,
-    scale:Float,
-    readOnly:Bool = false
-  ):Void {
+  public function setPresentation(record:Null<AssemblyPresentation>,
+      definition:Null<AssemblyDefinition>,
+      centers:Null<Map<String, Array<Float>>>,
+      scale:Float,
+      readOnly:Bool = false):Void {
     // Ordinary editor refreshes rebind the same generated record while the preview owns a temporary controller.
     if (offsetOriginal != null
       && offsetOriginal.matchesSource(record, definition) && !readOnly) return;
@@ -334,7 +338,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     host.requestFrame();
   }
   public var presentationGeometryFingerprint:String = "";
-  public var solvePresentationJoints:Null<Map<String, Float> -> Map<String, AssemblyFrame>> = null;
+  public var solvePresentationJoints:Null<Map<String, Float>->Map<String, AssemblyFrame>> = null;
   public function selectPresentationProcedure(id:Null<String>):Void {
     if (presentation == null || simulationActive) return;
     presentation.selectProcedure(id);
@@ -400,20 +404,17 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (item == null) throw "Missing view anchor";
     var pose = presentationPoseById.get(item.id);
     var center = pose == null ? [item.x, item.y, item.z] : pose.position;
-    var factor = 0.5 / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360) * 1.15 * Math.max(1, 1 / aspect());
-    var value = new PresentationView(
-      id, label, Anchored(
-        {occurrence: anchor, subtree: false},
-        {
-          x: (camera.targetX - center[0]) / presentationScale,
-          y: (camera.targetY - center[1]) / presentationScale,
-          z: (camera.targetZ - center[2]) / presentationScale
-        },
-        camera.distance / factor / presentationScale,
-        camera.yaw,
-        camera.pitch
-      ), selected.visibility, sourceSections(frame.sections), controller.cursor.explode, Authored
-    );
+    var factor = 0.5 / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360) * 1.15 * Math.max(1,
+      1 / aspect());
+    var value = new PresentationView(id, label, Anchored({occurrence: anchor, subtree: false},
+      {
+        x: (camera.targetX - center[0]) / presentationScale,
+        y: (camera.targetY - center[1]) / presentationScale,
+        z: (camera.targetZ - center[2]) / presentationScale
+      },
+      camera.distance / factor / presentationScale,
+      camera.yaw,
+      camera.pitch), selected.visibility, sourceSections(frame.sections), controller.cursor.explode, Authored);
     if (selected.displayTransform != null) value.displayTransform = selected.displayTransform;
     return std.wire.JsonWire.decode<PresentationView>(std.wire.JsonWire.encode(value)).unwrap();
   }
@@ -519,10 +520,8 @@ class EditorPerspectiveViewport implements View implements Observable {
       var item = scene.object("project:" + id);
       if (item == null) item = scene.object(id);
       if (item == null) continue;
-      for (node in [scene.info(item.id).node()].concat(scene.runtimePartNodes(item.id))) view.setDiagnosticTint(
-        node,
-        scene.presentationHighlightMaterial()
-      );
+      for (node in [scene.info(item.id).node()].concat(scene.runtimePartNodes(item.id))) view.setDiagnosticTint(node,
+        scene.presentationHighlightMaterial());
     }
     for (item in scene.items()) {
       var mode = frame.visibility.get(occurrenceId(item.id));
@@ -584,15 +583,12 @@ class EditorPerspectiveViewport implements View implements Observable {
     var previous = presentationTarget;
     if (reframe) {
       camera.setAngle(yaw, pitch);
-      camera.setTarget(
-        point[0],
+      camera.setTarget(point[0],
         point[1],
         point[2],
-        Math.max(
-          0.0001,
-          span * 0.5 / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360) * 1.15 * Math.max(1, 1 / aspect())
-        )
-      );
+        Math.max(0.0001,
+        span * 0.5 / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360) * 1.15 * Math.max(1,
+        1 / aspect())));
       presentationCameraDirty = false;
     } else {
       var dx = point[0] - previous[0], dy = point[1] - previous[1], dz = point[2] - previous[2];
@@ -754,11 +750,13 @@ class EditorPerspectiveViewport implements View implements Observable {
     return true;
   }
 
-  function paintKey():String return "perspective:" + scene.visualRevision + ":" + runtimeRevision + ":" + presentationRevision
-        + ":cosmetic:" + cosmeticThreadsVisible + ":overlays:" + overlaysVisible + ":annotations:" + annotations.key() + ":" + annotationSourceRevision
-        + ":" + sketchDragRevision + ":" + assemblyDragRevision + ":hover:" + hoverRevision + ":" + camera.revision
-        + ":orbit:" + orbiting() + ":light:" + lightingRevision + ":aa:" + sampleCountRequested + ":" + renderedWidth
-        + "x" + renderedHeight + ":grid:" + gridVisible + ":" + gridStep + ":collisions:" + collisionRevision;
+  function paintKey():String return "perspective:" + scene.visualRevision + ":" + runtimeRevision + ":"
+    + presentationRevision
+    + ":cosmetic:" + cosmeticThreadsVisible + ":overlays:" + overlaysVisible + ":annotations:" + annotations.key() + ":"
+    + annotationSourceRevision
+    + ":" + sketchDragRevision + ":" + assemblyDragRevision + ":hover:" + hoverRevision + ":" + camera.revision
+    + ":orbit:" + orbiting() + ":light:" + lightingRevision + ":aa:" + sampleCountRequested + ":" + renderedWidth
+    + "x" + renderedHeight + ":grid:" + gridVisible + ":" + gridStep + ":collisions:" + collisionRevision;
 
   /**
    * Places the viewport at its key, as a component kept while this same viewport describes it again: what it draws
@@ -815,12 +813,10 @@ class EditorPerspectiveViewport implements View implements Observable {
       || viewportWidth != renderedViewportWidth || viewportHeight != renderedViewportHeight)) {
       var started = Sys.time();
       fitCameraClipRange();
-      var view = prepareRenderView(camera.viewProjection(
-          aspect(),
-          -1,
-          -1,
-          !readOnly ? 0 : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom))
-      ));
+      var view = prepareRenderView(camera.viewProjection(aspect(),
+        -1,
+        -1,
+        !readOnly ? 0 : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom))));
 
       // Keep the scene image transparent so the UI gradient shows through
       // wherever the renderer has no geometry.
@@ -833,9 +829,9 @@ class EditorPerspectiveViewport implements View implements Observable {
       var rendered:GraphicsImageRef;
       try rendered = renderer.renderImage(scene.renderSnapshot(),
         view, width, height, 0.0, 0.0, 0.0, 0.0, changes) catch (error:Dynamic) {
-        if (changes != null) changes.dispose();
-        throw error;
-      }
+          if (changes != null) changes.dispose();
+          throw error;
+        }
       if (changes != null) changes.dispose();
       var next = GraphicsSurface.fromImage(rendered);
       rendered.dispose();
@@ -855,14 +851,12 @@ class EditorPerspectiveViewport implements View implements Observable {
       totalRenderSeconds += lastRenderSeconds;
       renderCount++;
     }
-    canvas.fillLinearGradientRect(
-      new Rect(0, 0, geometry.width, geometry.height),
+    canvas.fillLinearGradientRect(new Rect(0, 0, geometry.width, geometry.height),
       0.0,
       0.0,
       0.0,
       geometry.height,
-      [new GradientStop(0.0, ViewportBackground.top()), new GradientStop(1.0, ViewportBackground.bottom())]
-    );
+      [new GradientStop(0.0, ViewportBackground.top()), new GradientStop(1.0, ViewportBackground.bottom())]);
     paintWorkplane(canvas, geometry.width, geometry.height);
     if (surface != null) canvas.drawSurface(surface, new Rect(0, 0, geometry.width, geometry.height));
     paintSensors(canvas, geometry.width, geometry.height);
@@ -904,7 +898,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     flyFast = event.modifiers.contains(UiModifier.Shift);
     var shift = key == UiKey.LeftShift || key == UiKey.RightShift;
     if (shift) flyFast = down;
-    var movement = key == UiKey.W || key == UiKey.A || key == UiKey.S || key == UiKey.D || key == UiKey.Q || key == UiKey.E;
+    var movement = key == UiKey.W || key == UiKey.A || key == UiKey.S || key == UiKey.D || key == UiKey.Q
+      || key == UiKey.E;
     if (!movement && !shift) return false;
     if (movement) {
       if (down) flyKeys.set(key.rawValue, true);
@@ -923,13 +918,11 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (!orbiting()) return;
     var pivot = orbitPivot;
     var point = pivot == null ? camera.project(camera.targetX,
-      camera.targetY, camera.targetZ, width, height) : camera.project(
-        pivot[0],
-        pivot[1],
-        pivot[2],
-        width,
-        height
-      );
+      camera.targetY, camera.targetZ, width, height) : camera.project(pivot[0],
+      pivot[1],
+      pivot[2],
+      width,
+      height);
     if (point == null) return;
     var path = new PathBuilder().roundRect(point.x - 6, point.y - 6, 12, 12, 6);
     canvas.strokeTransient(path.build(), Color.rgba(0.05, 0.06, 0.08, 0.85), 3.5);
@@ -948,15 +941,15 @@ class EditorPerspectiveViewport implements View implements Observable {
     benchmarkInputs: benchmarkInputs,
     lastRenderMilliseconds: lastRenderSeconds * 1000.0,
     averageRenderMilliseconds: renderCount == 0 ? 0.0 : totalRenderSeconds * 1000.0 / renderCount,
-    orbitPivot : orbitPivot,
-    sections : presentationResult == null ? [] : presentationResult.sections,
-    camera : {
-      targetX : camera.targetX,
-      targetY : camera.targetY,
-      targetZ : camera.targetZ,
-      yaw : camera.yaw,
-      pitch : camera.pitch,
-      distance : camera.distance
+    orbitPivot: orbitPivot,
+    sections: presentationResult == null ? [] : presentationResult.sections,
+    camera: {
+      targetX: camera.targetX,
+      targetY: camera.targetY,
+      targetZ: camera.targetZ,
+      yaw: camera.yaw,
+      pitch: camera.pitch,
+      distance: camera.distance
     }
   };
 
@@ -971,15 +964,13 @@ class EditorPerspectiveViewport implements View implements Observable {
     var bounds = transformedBounds(displayTransform(item), item.width, item.height, item.depth);
     var x = (bounds[0] + bounds[3]) / 2, y = (bounds[1] + bounds[4]) / 2, z = (bounds[2] + bounds[5]) / 2;
     var normal = camera.viewDirection();
-    camera.frame(
-      x,
+    camera.frame(x,
       y,
       z,
       Math.max(0.08, bounds[3] - bounds[0]),
       Math.max(0.08, bounds[4] - bounds[1]),
       Math.max(0.08, bounds[5] - bounds[2]),
-      aspect()
-    );
+      aspect());
     if (onSectionEdit == null) throw "Section authoring requires a project document";
     onSectionEdit(sourceSections([{
       occurrence: null,
@@ -999,15 +990,12 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (display == null) return planes;
     var inverse = AssemblyFrames.inverse(display);
     return [for (plane in planes) {
-      occurrence:null, point:AssemblyFrames.transformPoint(inverse,
-        plane.point.x, plane.point.y, plane.point.z), normal:AssemblyFrames.transformVector(
-          inverse,
-          plane.normal.x,
-          plane.normal.y,
-          plane.normal.z
-        )
-    }
-    ];
+      occurrence: null, point: AssemblyFrames.transformPoint(inverse,
+        plane.point.x, plane.point.y, plane.point.z), normal: AssemblyFrames.transformVector(inverse,
+        plane.normal.x,
+        plane.normal.y,
+        plane.normal.z)
+    }];
   }
   public function clearSection():Void {
     if (onSectionEdit != null) onSectionEdit([]);
@@ -1016,9 +1004,12 @@ class EditorPerspectiveViewport implements View implements Observable {
     var frame = presentationFrame();
     if (frame == null || onSectionEdit == null) return;
     onSectionEdit(sourceSections([for (plane in frame.sections) {
-      occurrence:null, point:plane.point, normal: {x: -plane.normal.x, y: -plane.normal.y, z: -plane.normal.z}
-    }
-    ]));
+      occurrence: null, point: plane.point, normal: {
+        x: -plane.normal.x,
+        y: -plane.normal.y,
+        z: -plane.normal.z
+      }
+    }]));
   }
   function sectionView(view:SceneView):SceneView {
     applyPresentation(view);
@@ -1039,9 +1030,8 @@ class EditorPerspectiveViewport implements View implements Observable {
   /** Camera motion changes projection and lighting, not the scene's presentation overrides. */
   function prepareRenderView(projection:Transform):SceneView {
     if (retainedRenderView == null || retainedRenderViewKey != renderViewKey()) {
-      retainedRenderView = sectionView(scene.configureRenderView(
-        new SceneView(), projection, displayPoses(), hoveredObjectId, hoveredFaceIndex, collisionPairs, cosmeticThreadsVisible
-      ));
+      retainedRenderView = sectionView(scene.configureRenderView(new SceneView(), projection, displayPoses(),
+        hoveredObjectId, hoveredFaceIndex, collisionPairs, cosmeticThreadsVisible));
       var sourceSelection = scene.sourceSelection;
       var sourceFeatures = sourceSelection == null ? null : sourceSelection();
       retainedRenderView.setFullDetail(readOnly || (sourceFeatures != null && sourceFeatures.length > 0));
@@ -1061,14 +1051,12 @@ class EditorPerspectiveViewport implements View implements Observable {
     view.setCameraViewPose(camera.eyePosition(), camera.viewDirection());
     if (gridVisible && gridStep > 0.0) {
       var scale = Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360.0);
-      view.setWorkplaneGrid(
-        camera.eyePosition(),
+      view.setWorkplaneGrid(camera.eyePosition(),
         camera.studioDirection(0.0, 0.0, -1.0),
         camera.studioDirection(scale * aspect(), 0.0, 0.0),
         camera.studioDirection(0.0, scale, 0.0),
         gridStep,
-        camera.distance
-      );
+        camera.distance);
     }
     var look = ViewportLook.preset(lightingPreset);
     var directions:Array<Float> = [], colors:Array<Float> = [];
@@ -1103,15 +1091,13 @@ class EditorPerspectiveViewport implements View implements Observable {
       }
     }
     if (bounds != null) {
-      camera.frame(
-        (bounds[0] + bounds[3]) / 2,
+      camera.frame((bounds[0] + bounds[3]) / 2,
         (bounds[1] + bounds[4]) / 2,
         (bounds[2] + bounds[5]) / 2,
         bounds[3] - bounds[0],
         bounds[4] - bounds[1],
         bounds[5] - bounds[2],
-        aspect()
-      );
+        aspect());
       host.requestFrame();
       return;
     }
@@ -1142,15 +1128,13 @@ class EditorPerspectiveViewport implements View implements Observable {
       resetView();
       return;
     }
-    camera.frame(
-      (minX + maxX) / 2,
+    camera.frame((minX + maxX) / 2,
       (minY + maxY) / 2,
       (minZ + maxZ) / 2,
       maxX - minX,
       maxY - minY,
       maxZ - minZ,
-      aspect()
-    );
+      aspect());
     host.requestFrame();
   }
 
@@ -1177,12 +1161,10 @@ class EditorPerspectiveViewport implements View implements Observable {
     gridStep = step;
     gridVisible = visible;
   }
-  public function setSimulationState(
-    active:Bool,
-    poses:Array<SimulationPoseVisual>,
-    revision:Int,
-    ?robots:Array<SimulationRobotVisual>
-  ):Void {
+  public function setSimulationState(active:Bool,
+      poses:Array<SimulationPoseVisual>,
+      revision:Int,
+      ?robots:Array<SimulationRobotVisual>):Void {
     if (active && offsetOriginal != null) cancelPresentationOffsetEdit();
     simulationActive = active;
     simulationPoses = poses == null ? [] : poses.copy();
@@ -1190,10 +1172,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     simulationPoseById.clear();
     simulationTransforms.clear();
     simulationTransformCount = 0;
-    if (active) for (pose in simulationPoses) if (!simulationPoseById.exists(pose.id)) simulationPoseById.set(
-      pose.id,
-      pose
-    );
+    if (active) for (pose in simulationPoses) if (!simulationPoseById.exists(pose.id)) simulationPoseById.set(pose.id,
+      pose);
     robotVisuals = robots == null ? [] : robots.copy();
     annotationRobots = ViewportRobotAnnotations.measured(robotVisuals);
   }
@@ -1202,7 +1182,8 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   public function annotationsRequested():Bool return overlaysVisible && annotations.any();
 
-  public function setAnnotationRobots(robots:Array<app.ViewportRobotAnnotations.ViewportRobotAnnotation>, revision:String):Void {
+  public function setAnnotationRobots(robots:Array<app.ViewportRobotAnnotations.ViewportRobotAnnotation>,
+      revision:String):Void {
     annotationRobots = robots;
     if (annotationSourceRevision == revision) return;
     annotationSourceRevision = revision;
@@ -1223,10 +1204,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     collisionRevision++;
   }
 
-  static function sameCollisionPairs(
-    a:Array<SceneCollision.SceneCollisionPair>,
-    b:Array<SceneCollision.SceneCollisionPair>
-  ):Bool {
+  static function sameCollisionPairs(a:Array<SceneCollision.SceneCollisionPair>,
+      b:Array<SceneCollision.SceneCollisionPair>):Bool {
     if (a == b) return true;
     if (a == null || b == null || a.length != b.length) return false;
     for (index in 0...a.length) {
@@ -1246,9 +1225,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (!overlaysVisible || !annotations.enabled || collisionPairs.length == 0) return;
     var selected = selectionTree == null ? [scene.selectedId] : selectionTree.selectedObjects();
     var projection = camera.viewProjection(width / Math.max(1.0, height));
-    var occlusionView = annotations.throughGeometry ? null : sectionView(scene.configureRenderView(
-      new SceneView(), projection, displayPoses(), null, -1, null, cosmeticThreadsVisible
-    ));
+    var occlusionView = annotations.throughGeometry ? null : sectionView(scene.configureRenderView(new SceneView(),
+      projection, displayPoses(), null, -1, null, cosmeticThreadsVisible));
     var drawn = 0;
     for (pair in collisionPairs) {
       if (!annotations.collisionVisible(pair.a, pair.b, selected)) continue;
@@ -1356,24 +1334,20 @@ class EditorPerspectiveViewport implements View implements Observable {
   function beginAssemblyDrag(localX:Float, localY:Float):Bool {
     fitCameraClipRange();
     var ray = camera.screenRay(localX, localY, viewportWidth, viewportHeight);
-    var view = sectionView(scene.configureRenderView(
-      new SceneView(),
+    var view = sectionView(scene.configureRenderView(new SceneView(),
       camera.viewProjection(aspect()),
       null,
       null,
       -1,
       null,
-      cosmeticThreadsVisible
-    ));
-    var hit = scene.pickHitRayWithView(
-      view,
+      cosmeticThreadsVisible));
+    var hit = scene.pickHitRayWithView(view,
       ray.originX,
       ray.originY,
       ray.originZ,
       ray.directionX,
       ray.directionY,
-      ray.directionZ
-    );
+      ray.directionZ);
     if (hit.id == "scene" || !Math.isFinite(hit.x) || !Math.isFinite(hit.y) || !Math.isFinite(hit.z)) return false;
     var drag = scene.beginAssemblyDrag(hit.id, [hit.x, hit.y, hit.z]);
     if (drag == null) return false;
@@ -1400,11 +1374,9 @@ class EditorPerspectiveViewport implements View implements Observable {
     var distance = ((p[0]
       - ray.originX) * p[3] + (p[1] - ray.originY) * p[4] + (p[2] - ray.originZ) * p[5]) / denominator;
     if (distance < 0.0) return;
-    drag.update(
-      ray.originX + ray.directionX * distance,
+    drag.update(ray.originX + ray.directionX * distance,
       ray.originY + ray.directionY * distance,
-      ray.originZ + ray.directionZ * distance
-    );
+      ray.originZ + ray.directionZ * distance);
     assemblyDragRevision++;
     host.requestFrame();
   }
@@ -1437,25 +1409,21 @@ class EditorPerspectiveViewport implements View implements Observable {
   public function pick(localX:Float, localY:Float):String {
     fitCameraClipRange();
     var ray = camera.screenRay(localX, localY, viewportWidth, viewportHeight);
-    var view = sectionView(scene.configureRenderView(
-      new SceneView(),
+    var view = sectionView(scene.configureRenderView(new SceneView(),
       camera.viewProjection(aspect()),
       displayPoses(),
       null,
       -1,
       null,
-      cosmeticThreadsVisible
-    ));
-    return scene.pickRayWithView(
-      view,
+      cosmeticThreadsVisible));
+    return scene.pickRayWithView(view,
       ray.originX,
       ray.originY,
       ray.originZ,
       ray.directionX,
       ray.directionY,
       ray.directionZ,
-      edgeAngularTolerance(localX, localY)
-    );
+      edgeAngularTolerance(localX, localY));
   }
 
   public function hoveredId():Null<String> return hoveredObjectId;
@@ -1467,30 +1435,25 @@ class EditorPerspectiveViewport implements View implements Observable {
     fitCameraClipRange();
     var ray = camera.screenRay(localX, localY, viewportWidth, viewportHeight);
     // A running simulation poses the scene, so hover must test the posed geometry, as picking does.
-    var hit = simulationActive || presentation != null ? scene.hoverHitRayWithView(
-      sectionView(scene.configureRenderView(
-        new SceneView(),
-        camera.viewProjection(aspect()),
-        displayPoses(),
-        null,
-        -1,
-        null,
-        cosmeticThreadsVisible
-      )),
+    var hit = simulationActive
+      || presentation != null ? scene.hoverHitRayWithView(sectionView(scene.configureRenderView(new SceneView(),
+      camera.viewProjection(aspect()),
+      displayPoses(),
+      null,
+      -1,
+      null,
+      cosmeticThreadsVisible)),
       ray.originX,
       ray.originY,
       ray.originZ,
       ray.directionX,
       ray.directionY,
-      ray.directionZ
-    ) : scene.hoverHitRay(
-      ray.originX,
+      ray.directionZ) : scene.hoverHitRay(ray.originX,
       ray.originY,
       ray.originZ,
       ray.directionX,
       ray.directionY,
-      ray.directionZ
-    );
+      ray.directionZ);
     var next:Null<String> = hit.id;
     var nextFace = hit.faceIndex;
     if (next == "scene") next = null;
@@ -1546,39 +1509,34 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (!editingEnabled()) {
       fitCameraClipRange();
       var ray = camera.screenRay(localX, localY, viewportWidth, viewportHeight);
-      var view = sectionView(scene.configureRenderView(
-        new SceneView(),
+      var view = sectionView(scene.configureRenderView(new SceneView(),
         camera.viewProjection(aspect()),
         displayPoses(),
         null,
         -1,
         null,
-        cosmeticThreadsVisible
-      ));
-      id = scene.selectPickedRayWithView(view, ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY, ray.directionZ,
+        cosmeticThreadsVisible));
+      id = scene.selectPickedRayWithView(view, ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY,
+        ray.directionZ,
         edgeAngularTolerance(localX, localY));
     } else {
       fitCameraClipRange();
       var ray = camera.screenRay(localX, localY, viewportWidth, viewportHeight);
-      var view = sectionView(scene.configureRenderView(
-        new SceneView(),
+      var view = sectionView(scene.configureRenderView(new SceneView(),
         camera.viewProjection(aspect()),
         null,
         null,
         -1,
         null,
-        cosmeticThreadsVisible
-      ));
-      id = scene.selectRayWithView(
-        view,
+        cosmeticThreadsVisible));
+      id = scene.selectRayWithView(view,
         ray.originX,
         ray.originY,
         ray.originZ,
         ray.directionX,
         ray.directionY,
         ray.directionZ,
-        edgeAngularTolerance(localX, localY)
-      );
+        edgeAngularTolerance(localX, localY));
     }
     // A tree-only assembly selection already has scene.selectedId == "scene".
     // Clear it explicitly when an empty-space click leaves that object id unchanged.
@@ -1587,20 +1545,18 @@ class EditorPerspectiveViewport implements View implements Observable {
     return id;
   }
 
-  public static function pickScene(
-    scene:EditorScene,
-    camera:PerspectiveCamera,
-    width:Float,
-    height:Float,
-    localX:Float,
-    localY:Float
-  ):String {
+  public static function pickScene(scene:EditorScene,
+      camera:PerspectiveCamera,
+      width:Float,
+      height:Float,
+      localX:Float,
+      localY:Float):String {
     var ray = camera.screenRay(localX, localY, width, height);
     return scene.pickRay(ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY, ray.directionZ);
   }
 
   static function transformedBounds(transform:Transform,
-    width:Float, height:Float, depth:Float, ?target:Array<Float>):Array<Float> {
+      width:Float, height:Float, depth:Float, ?target:Array<Float>):Array<Float> {
     // An affine transform maps a centred box to a box whose half extents are |M| * h.
     // This is the same bound as transforming eight corners, without their temporary arrays.
     var x = transform.element(12), y = transform.element(13), z = transform.element(14);
@@ -1662,12 +1618,10 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   function fitCameraClipRange():Void {
     updateClipBounds();
-    camera.fitClipRange(
-      clipBounds,
+    camera.fitClipRange(clipBounds,
       new nativekit.scene.DepthPrecision(SceneRenderer.depthBits(), viewportHeight, centreFocusDepth()),
       aspect(),
-      !readOnly ? 0.0 : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom))
-    );
+      !readOnly ? 0.0 : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom)));
   }
 
   /** This viewport's camera, size, lens and presentation cursor; the host adds what is open. */
@@ -1742,7 +1696,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (target == null) throw "The viewport has no renderer to capture depth with";
     var shownWidth = viewportWidth, shownHeight = viewportHeight;
     updateViewportSize(width, height);
-    var fov = !readOnly ? nativekit.scene.PerspectiveCamera.FOV_Y : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
+    var fov = !readOnly ? nativekit.scene.PerspectiveCamera.FOV_Y : Math.max(5,
+      Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
     var result:app.editor.ViewportDepth;
     try {
       fitCameraClipRange();
@@ -1774,7 +1729,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (target == null) throw "The viewport has no renderer to capture a frame with";
     var shownWidth = viewportWidth, shownHeight = viewportHeight;
     updateViewportSize(width, height);
-    var fov = !readOnly ? nativekit.scene.PerspectiveCamera.FOV_Y : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
+    var fov = !readOnly ? nativekit.scene.PerspectiveCamera.FOV_Y : Math.max(5,
+      Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
     var pixels:haxe.io.Bytes;
     try {
       fitCameraClipRange();
@@ -1803,18 +1759,17 @@ class EditorPerspectiveViewport implements View implements Observable {
     // The pick frustum-culls with its projection's near and far planes. Those must not
     // come from the fitted clip range this depth sizes: a camera moved close to a part
     // would then cull that part behind the previous, farther near plane.
-    var view = sectionView(scene.configureRenderView(
-      new SceneView(),
+    var view = sectionView(scene.configureRenderView(new SceneView(),
       camera.viewProjection(aspect(), camera.distance * 1e-6, camera.distance * 1e6),
       displayPoses(),
       null,
       -1,
       null,
-      cosmeticThreadsVisible
-    ));
+      cosmeticThreadsVisible));
     var hit = scene.surfaceHitRayWithView(view, eye[0], eye[1], eye[2], -back[0], -back[1], -back[2]);
     if (hit != null)
-      focusDepth = Math.max(0.0, -((hit[0] - eye[0]) * back[0] + (hit[1] - eye[1]) * back[1] + (hit[2] - eye[2]) * back[2]));
+      focusDepth = Math.max(0.0,
+        -((hit[0] - eye[0]) * back[0] + (hit[1] - eye[1]) * back[1] + (hit[2] - eye[2]) * back[2]));
     return focusDepth;
   }
 
@@ -1826,11 +1781,9 @@ class EditorPerspectiveViewport implements View implements Observable {
       if (pose != null) {
         if (simulationTransformCount
           == simulationTransformScratch.length) simulationTransformScratch.push(Transform.identity());
-        var transform = poseTransform(
-          pose.position,
+        var transform = poseTransform(pose.position,
           pose.rotation,
-          simulationTransformScratch[simulationTransformCount++]
-        );
+          simulationTransformScratch[simulationTransformCount++]);
         simulationTransforms.set(item.id, transform);
         return transform;
       }
@@ -1841,32 +1794,16 @@ class EditorPerspectiveViewport implements View implements Observable {
   static function poseTransform(position:Array<Float>, rotation:Array<Float>, ?target:Transform):Transform {
     var x = rotation[0], y = rotation[1], z = rotation[2], w = rotation[3];
     return (target == null ? Transform.identity() : target).set(0,
-      1 - 2 * (y * y + z * z)).set(1, 2 * (x * y + z * w)).set(
-        2,
-        2 * (x * z - y * w)
-      ).set(
-        4,
-        2 * (x * y - z * w)
-      ).set(
-        5,
-        1 - 2 * (x * x + z * z)
-      ).set(
-        6,
-        2 * (y * z + x * w)
-      ).set(
-        8,
-        2 * (x * z + y * w)
-      ).set(
-        9,
-        2 * (y * z - x * w)
-      ).set(
-        10,
-        1 - 2 * (x * x + y * y)
-      ).translated(
-        position[0],
-        position[1],
-        position[2]
-      );
+      1 - 2 * (y * y + z * z)).set(1, 2 * (x * y + z * w)).set(2,
+      2 * (x * z - y * w)).set(4,
+      2 * (x * y - z * w)).set(5,
+      1 - 2 * (x * x + z * z)).set(6,
+      2 * (y * z + x * w)).set(8,
+      2 * (x * z + y * w)).set(9,
+      2 * (y * z - x * w)).set(10,
+      1 - 2 * (x * x + y * y)).translated(position[0],
+      position[1],
+      position[2]);
   }
 
   public function dispose():Void {
@@ -1897,25 +1834,21 @@ class EditorPerspectiveViewport implements View implements Observable {
       for (line in bend.lines()) {
         var a = flat.plane.toWorld(new Vector(line.start.x, line.start.y, 0));
         var b = flat.plane.toWorld(new Vector(line.end.x, line.end.y, 0));
-        var projected = camera.projectSegment(
-          item.x + a.x * 0.001,
+        var projected = camera.projectSegment(item.x + a.x * 0.001,
           item.y + a.y * 0.001,
           item.z + a.z * 0.001,
           item.x + b.x * 0.001,
           item.y + b.y * 0.001,
           item.z + b.z * 0.001,
           width,
-          height
-        );
+          height);
         if (projected == null) continue;
         path.moveTo(projected[0].x, projected[0].y).lineTo(projected[1].x, projected[1].y);
         visible = true;
       }
-      if (visible) canvas.strokeTransient(
-        path.build(),
+      if (visible) canvas.strokeTransient(path.build(),
         bend.up() ? Color.rgba(0.2, 0.65, 1, 1) : Color.rgba(1, 0.55, 0.15, 1),
-        1.5
-      );
+        1.5);
     }
   }
 
@@ -1923,11 +1856,9 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (!gridVisible || gridStep <= 0.0) return;
     // The workplane is a UI overlay that extends beyond scene geometry. Its
     // projection must not inherit the scene's tightly fitted depth range.
-    var projection = camera.viewProjection(
-      width / Math.max(1.0, height),
+    var projection = camera.viewProjection(width / Math.max(1.0, height),
       Math.max(0.001, camera.distance / 10000.0),
-      Math.max(100.0, camera.distance * 100.0)
-    );
+      Math.max(100.0, camera.distance * 100.0));
     var extent = visibleAxisExtent(width, height);
     var xAxis = new PathBuilder();
     if (appendWorldSegment(xAxis, projection, -extent, 0.0, 0.0, extent, 0.0, 0.0, width, height)) {
@@ -1938,8 +1869,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       canvas.strokeTransient(yAxis.build(), Color.rgba(0.18, 0.52, 0.35, 0.72), 1.5);
     }
     var zAxis = new PathBuilder();
-    if (appendWorldSegment(
-      zAxis,
+    if (appendWorldSegment(zAxis,
       projection,
       0.0,
       0.0,
@@ -1948,8 +1878,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       0.0,
       Math.min(extent, Math.max(1.0, camera.distance)),
       width,
-      height
-    )) {
+      height)) {
       canvas.strokeTransient(zAxis.build(), Color.rgba(0.22, 0.39, 0.78, 0.82), 1.5);
     }
   }
@@ -1978,18 +1907,16 @@ class EditorPerspectiveViewport implements View implements Observable {
     return Math.min(5000.0, extent);
   }
 
-  function appendWorldSegment(
-    path:PathBuilder,
-    projection:Transform,
-    x0:Float,
-    y0:Float,
-    z0:Float,
-    x1:Float,
-    y1:Float,
-    z1:Float,
-    width:Float,
-    height:Float
-  ):Bool {
+  function appendWorldSegment(path:PathBuilder,
+      projection:Transform,
+      x0:Float,
+      y0:Float,
+      z0:Float,
+      x1:Float,
+      y1:Float,
+      z1:Float,
+      width:Float,
+      height:Float):Bool {
     var projected = camera.projectSegmentWithMatrix(projection, x0, y0, z0, x1, y1, z1, width, height);
     if (projected == null) return false;
     path.moveTo(projected[0].x, projected[0].y).lineTo(projected[1].x, projected[1].y);
@@ -1999,23 +1926,20 @@ class EditorPerspectiveViewport implements View implements Observable {
   function paintSensors(canvas:Canvas, width:Float, height:Float):Void {
     if (!overlaysVisible || !annotations.any() || annotationRobots.length == 0) return;
     var projection = camera.viewProjection(width / Math.max(1.0, height));
-    var occlusionView = annotations.throughGeometry ? null : sectionView(scene.configureRenderView(
-      new SceneView(), projection, displayPoses(), null, -1, null, cosmeticThreadsVisible
-    ));
+    var occlusionView = annotations.throughGeometry ? null : sectionView(scene.configureRenderView(new SceneView(),
+      projection, displayPoses(), null, -1, null, cosmeticThreadsVisible));
     for (robot in annotationRobots) {
       linkMarkerPath.clear();
       sensorMarkerPath.clear();
       sensorRayPath.clear();
       var hasLinkMarkers = false, hasSensorMarkers = false, visibleRays = 0;
       if (annotations.linksVisible()) for (link in robot.links) {
-        var point = camera.projectWithMatrix(
-          projection,
+        var point = camera.projectWithMatrix(projection,
           link.position[0],
           link.position[1],
           link.position[2],
           width,
-          height
-        );
+          height);
         if (point != null && annotationVisible(occlusionView, link.position[0], link.position[1], link.position[2],
           point.x, point.y, width, height)) {
           paintAnnotationFrame(canvas, projection, link.position, link.rotation, width, height, occlusionView);
@@ -2060,7 +1984,8 @@ class EditorPerspectiveViewport implements View implements Observable {
         if (showMount && visibleMount) paintAnnotationFrame(canvas, projection, [originX, originY, originZ],
           [rx, ry, rz, rw], width, height, occlusionView);
         var reading = sensor.reading;
-        if (!showReadings || sensor.kind != "lidar" || reading == null || reading.values.length == 0 || !visibleMount) continue;
+        if (!showReadings || sensor.kind != "lidar" || reading == null || reading.values.length == 0
+          || !visibleMount) continue;
         var values = reading.values;
         for (index in 0...values.length) {
           var angle = index * 6.283185307179586 / values.length;
@@ -2070,14 +1995,12 @@ class EditorPerspectiveViewport implements View implements Observable {
           var directionY = vy + rw * dy + rz * dx - rx * dz;
           var directionZ = rw * dz + rx * dy - ry * dx;
           var distance = values.get(index);
-          var hit = camera.projectWithMatrix(
-            projection,
+          var hit = camera.projectWithMatrix(projection,
             originX + directionX * distance,
             originY + directionY * distance,
             originZ + directionZ * distance,
             width,
-            height
-          );
+            height);
           if (hit != null && (hit.x != mount.x || hit.y != mount.y) && annotationVisible(occlusionView,
             originX + directionX * distance, originY + directionY * distance, originZ + directionZ * distance,
             hit.x, hit.y, width, height)) {
@@ -2095,7 +2018,7 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   /** Use the same posed, visible, sectioned scene as viewport picking. */
   function annotationVisible(view:Null<SceneView>, x:Float, y:Float, z:Float,
-    screenX:Float, screenY:Float, width:Float, height:Float):Bool {
+      screenX:Float, screenY:Float, width:Float, height:Float):Bool {
     if (view == null) return true;
     var ray = camera.screenRay(screenX, screenY, width, height);
     var distance = (x - ray.originX) * ray.directionX + (y - ray.originY) * ray.directionY
@@ -2108,7 +2031,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
 
   function paintAnnotationFrame(canvas:Canvas, projection:Transform, position:Array<Float>, rotation:Array<Float>,
-    width:Float, height:Float, occlusionView:Null<SceneView>):Void {
+      width:Float, height:Float, occlusionView:Null<SceneView>):Void {
     var frame = robotkit.spatial.Transform3.fromArrays(position, rotation);
     var length = camera.distance * 0.025;
     var colors = [Color.rgba(0.85, 0.25, 0.2, 0.9), Color.rgba(0.2, 0.7, 0.3, 0.9), Color.rgba(0.25, 0.5, 1, 0.9)];
@@ -2127,10 +2050,8 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   static inline function appendMarker(path:PathBuilder, x:Float, y:Float, halfSize:Float):Void {
     path.moveTo(x - halfSize,
-      y - halfSize).lineTo(x + halfSize, y - halfSize).lineTo(x + halfSize, y + halfSize).lineTo(
-        x - halfSize,
-        y + halfSize
-      ).close();
+      y - halfSize).lineTo(x + halfSize, y - halfSize).lineTo(x + halfSize, y + halfSize).lineTo(x - halfSize,
+      y + halfSize).close();
   }
 
   function paintSketchDraft(canvas:Canvas, width:Float, height:Float):Void {
@@ -2142,8 +2063,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     for (point in sketch.points()) {
       var value = [point.x, point.y];
       if (solution != null) {
-        try value = solution.point(point.id) catch (_:Dynamic) {
-        }
+        try value = solution.point(point.id) catch (_:Dynamic) {}
       }
       pointValues.set(point.id, value);
     }
@@ -2167,8 +2087,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       } else if ((entity.kind == "circle" || entity.kind == "arc") && center != null) {
         var radius = entity.radius;
         if (solution != null) {
-          try radius = solution.radius(entity.id) catch (_:Dynamic) {
-          }
+          try radius = solution.radius(entity.id) catch (_:Dynamic) {}
         }
         if (!Math.isFinite(radius) || radius <= 0) continue;
         var startAngle = entity.kind == "circle" ? 0.0 : entity.startAngle;
@@ -2186,13 +2105,11 @@ class EditorPerspectiveViewport implements View implements Observable {
         var prior:Null<PerspectiveScreenPoint> = null;
         for (index in 0...(steps + 1)) {
           var angle = startAngle + sweep * index / steps;
-          var point = projectSketchPoint(
-            plane,
+          var point = projectSketchPoint(plane,
             center[0] + Math.cos(angle) * radius,
             center[1] + Math.sin(angle) * radius,
             width,
-            height
-          );
+            height);
           if (point == null) continue;
           if (!started) {
             path.moveTo(point.x, point.y);
@@ -2233,10 +2150,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     for (id => point in pointValues) {
       var projected = projectSketchPoint(plane, point[0], point[1], width, height);
       var free = solution != null && solution.freePoints.indexOf(id) >= 0;
-      if (projected != null) canvas.fillRect(
-        new Rect(projected.x - 3, projected.y - 3, 6, 6),
-        free ? FREE_SKETCH_COLOR : Color.rgba(1.0, 0.88, 0.42, 1.0)
-      );
+      if (projected != null) canvas.fillRect(new Rect(projected.x - 3, projected.y - 3, 6, 6),
+        free ? FREE_SKETCH_COLOR : Color.rgba(1.0, 0.88, 0.42, 1.0));
     }
   }
 
@@ -2271,24 +2186,20 @@ class EditorPerspectiveViewport implements View implements Observable {
     }
     fitCameraClipRange();
     var ray = camera.screenRay(localX, localY, viewportWidth, viewportHeight);
-    var view = sectionView(scene.configureRenderView(
-      new SceneView(),
+    var view = sectionView(scene.configureRenderView(new SceneView(),
       camera.viewProjection(aspect()),
       displayPoses(),
       null,
       -1,
       null,
-      cosmeticThreadsVisible
-    ));
-    var hit = scene.pickHitRayWithView(
-      view,
+      cosmeticThreadsVisible));
+    var hit = scene.pickHitRayWithView(view,
       ray.originX,
       ray.originY,
       ray.originZ,
       ray.directionX,
       ray.directionY,
-      ray.directionZ
-    );
+      ray.directionZ);
     if (hit.id != "scene" && Math.isFinite(hit.x) && Math.isFinite(hit.y) && Math.isFinite(hit.z)) orbitPivot = [
       hit.x,
       hit.y,
@@ -2305,8 +2216,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         event.preventDefault();
         event.stopPropagation();
       }
-    }
-    );
+    });
     node.on(UiEventKind.PointerDown, function(event:UiEvent) {
       if (navigationPointer != null) return;
       if (event.button == 1) {
@@ -2437,8 +2347,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       event.capturePointer();
       event.preventDefault();
       event.stopPropagation();
-    }
-    );
+    });
     node.on(UiEventKind.PointerMove, function(event:UiEvent) {
       cursorInside = true;
       cursorX = event.localX;
@@ -2472,8 +2381,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         && pointerMoved && !dragAttempted && pressButton == 0 && editingEnabled() && pressObjectId != "scene") {
         dragAttempted = true;
         selectAt(pressLocalX, pressLocalY);
-        objectDrag = PerspectiveSceneDrag.begin(
-          scene,
+        objectDrag = PerspectiveSceneDrag.begin(scene,
           camera,
           pressObjectId,
           pressLocalX,
@@ -2481,8 +2389,7 @@ class EditorPerspectiveViewport implements View implements Observable {
           viewportWidth,
           viewportHeight,
           gridSnapEnabled,
-          gridStep
-        );
+          gridStep);
         if (objectDrag != null) navigationMode = 3;
         else if (beginAssemblyDrag(pressLocalX, pressLocalY)) navigationMode = 5;
       }
@@ -2494,11 +2401,9 @@ class EditorPerspectiveViewport implements View implements Observable {
       } else if (navigationMode == 8) {
         flyFast = event.modifiers.contains(UiModifier.Shift);
         camera.look(deltaX, deltaY);
-      } else if (navigationMode == 2) camera.pan(
-        deltaX * inspectionLensScale(),
+      } else if (navigationMode == 2) camera.pan(deltaX * inspectionLensScale(),
         deltaY * inspectionLensScale(),
-        viewportHeight
-      );
+        viewportHeight);
       else if (objectDrag != null) objectDrag.update(camera, event.localX, event.localY, viewportWidth, viewportHeight);
       else if (navigationMode == 5 && assemblyDrag != null) {
         // Joints with detents click to a position unless Alt is held.
@@ -2528,20 +2433,17 @@ class EditorPerspectiveViewport implements View implements Observable {
       else updateHover(event.localX, event.localY);
       event.preventDefault();
       event.stopPropagation();
-    }
-    );
+    });
     node.on(UiEventKind.HoverEnter, function(event:UiEvent) {
       cursorInside = true;
       cursorX = event.localX;
       cursorY = event.localY;
       if (navigationPointer == null) updateHover(event.localX, event.localY);
-    }
-    );
+    });
     node.on(UiEventKind.HoverLeave, function(_) {
       cursorInside = false;
       if (navigationPointer == null) clearHover();
-    }
-    );
+    });
     var finish = function(event:UiEvent) {
       if (navigationPointer == null || event.pointerId != navigationPointer) return;
       var wasOrbiting = orbiting();
@@ -2568,20 +2470,16 @@ class EditorPerspectiveViewport implements View implements Observable {
             sketchDrag.currentX = point.x;
             sketchDrag.currentY = point.y;
           }
-          scene.addSketchDraftRectangleBetween(
-            sketchDrag.startX,
+          scene.addSketchDraftRectangleBetween(sketchDrag.startX,
             sketchDrag.startY,
             sketchDrag.currentX,
-            sketchDrag.currentY
-          );
+            sketchDrag.currentY);
         }
         sketchRectangleDrag = null;
         sketchDragRevision++;
       } else if (event.kind == UiEventKind.PointerUp
-        && navigationMode == 7 && !pointerMoved && pressButton == 0) selectAt(
-          event.localX,
-          event.localY
-        );
+        && navigationMode == 7 && !pointerMoved && pressButton == 0) selectAt(event.localX,
+        event.localY);
       navigationPointer = null;
       navigationMode = 0;
       clearFlyKeys();
@@ -2609,56 +2507,45 @@ class EditorPerspectiveViewport implements View implements Observable {
         return;
       }
       var ray = camera.screenRay(event.localX, event.localY, viewportWidth, viewportHeight);
-      var view = sectionView(scene.configureRenderView(
-        new SceneView(),
+      var view = sectionView(scene.configureRenderView(new SceneView(),
         camera.viewProjection(aspect()),
         displayPoses(),
         null,
         -1,
         null,
-        cosmeticThreadsVisible
-      ));
-      var hit = scene.pickHitRayWithView(
-        view,
+        cosmeticThreadsVisible));
+      var hit = scene.pickHitRayWithView(view,
         ray.originX,
         ray.originY,
         ray.originZ,
         ray.directionX,
         ray.directionY,
-        ray.directionZ
-      );
+        ray.directionZ);
       var anchor = hit.id != "scene" && Math.isFinite(hit.x) && Math.isFinite(hit.y) && Math.isFinite(hit.z) ? [
         hit.x,
         hit.y,
         hit.z
-      ] : camera.cursorAnchor(
-        event.localX,
+      ] : camera.cursorAnchor(event.localX,
         event.localY,
         viewportWidth,
-        viewportHeight
-      );
+        viewportHeight);
       camera.zoomAt(event.deltaY, anchor[0], anchor[1], anchor[2]);
       host.requestFrame();
       event.preventDefault();
       event.stopPropagation();
-    }
-    );
+    });
     node.on(UiEventKind.KeyUp, function(event:UiEvent) {
       if (!visibilityKey(event)) flyKey(event, false);
-    }
-    );
+    });
     node.on(UiEventKind.KeyRepeat, function(event:UiEvent) {
       if (!visibilityKey(event)) flyKey(event, true);
-    }
-    );
+    });
     node.on(UiEventKind.Blur, function(_) {
       clearFlyKeys();
-    }
-    );
+    });
     node.on(UiEventKind.FocusLost, function(_) {
       clearFlyKeys();
-    }
-    );
+    });
     node.on(UiEventKind.KeyDown, function(event:UiEvent) {
       if (visibilityKey(event)) return;
       if (flying() && event.key == UiKey.Escape) {
@@ -2717,8 +2604,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       event.releasePointer();
       event.preventDefault();
       event.stopPropagation();
-    }
-    );
+    });
   }
 
   function visibilityKey(event:UiEvent):Bool {
@@ -2729,12 +2615,10 @@ class EditorPerspectiveViewport implements View implements Observable {
       var tree = selectionTree;
       if (tree != null) {
         if (tree.selectionKey() != "scene") tree.toggleVisibility(tree.selectionKey());
-      } else if (scene.selectedId != "scene") app.editor.SceneVisibility.toggle(
-        scene,
+      } else if (scene.selectedId != "scene") app.editor.SceneVisibility.toggle(scene,
         scene.selectedId,
         [scene.selectedId],
-        false
-      );
+        false);
       clearHover();
       host.requestFrame();
     }
@@ -2752,17 +2636,13 @@ class EditorPerspectiveViewport implements View implements Observable {
       + (plane.origin.y - ray.originY) * plane.normal.y + (plane.origin.z - ray.originZ) * plane.normal.z;
     distance /= denominator;
     if (distance < 0) return null;
-    var world = new Vector(
-      ray.originX + ray.directionX * distance,
+    var world = new Vector(ray.originX + ray.directionX * distance,
       ray.originY + ray.directionY * distance,
-      ray.originZ + ray.directionZ * distance
-    );
+      ray.originZ + ray.directionZ * distance);
     var local = plane.toLocal(world);
-    if (gridSnapEnabled) local = new Vector(
-      Math.round(local.x / gridStep) * gridStep,
+    if (gridSnapEnabled) local = new Vector(Math.round(local.x / gridStep) * gridStep,
       Math.round(local.y / gridStep) * gridStep,
-      0
-    );
+      0);
     return local;
   }
 

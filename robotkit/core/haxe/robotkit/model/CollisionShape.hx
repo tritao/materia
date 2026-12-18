@@ -16,12 +16,10 @@ class ContactSurface {
   public var contactTimeConstant:Float;
   public var contactDampingRatio:Float;
 
-  public function new(
-    ?friction:Array<Float>,
-    ?frictionDimensions:Int = 0,
-    ?contactTimeConstant:Float = 0.0,
-    ?contactDampingRatio:Float = 0.0
-  ) {
+  public function new(?friction:Array<Float>,
+      ?frictionDimensions:Int = 0,
+      ?contactTimeConstant:Float = 0.0,
+      ?contactDampingRatio:Float = 0.0) {
     this.friction = friction == null ? [0.0, 0.0, 0.0] : friction;
     this.frictionDimensions = frictionDimensions;
     this.contactTimeConstant = contactTimeConstant;

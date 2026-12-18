@@ -50,34 +50,26 @@ typedef MillMotorReport = {
 
 /** Visible, recipe-editable motor substitution in the actual mechanical mill. */
 class MillMotorStudy {
-  public static function context(): {reference: BenchMill, frame: BenchMillFrame} {
-    var reference = new BenchMill(false, false), f = MillFramePreview.layout(reference), z = MillFramePreview.zLayout(
-      reference,
-      f
-    );
+  public static function context():{reference:BenchMill, frame:BenchMillFrame} {
+    var reference = new BenchMill(false, false),
+      f = MillFramePreview.layout(reference),
+      z = MillFramePreview.zLayout(reference,
+        f);
     return {
       reference: reference,
       frame: BenchMillFrame.create(f, z, new MillXYStageLayout(f, z.spindleY, BenchMill.RAIL))
     };
   }
-  public static function selection(
-    frame:BenchMillFrame,
-    name:String = "ELM2M-2900LD180FT-H",
-    motorTeeth:Int = 96,
-    spindleTeeth:Int = 18
-  ):MillSpindleDrivePart {
+  public static function selection(frame:BenchMillFrame,
+      name:String = "ELM2M-2900LD180FT-H",
+      motorTeeth:Int = 96,
+      spindleTeeth:Int = 18):MillSpindleDrivePart {
     var z:MillZAxisLayout = frame.zAxis;
     return new MillSpindleDrivePart(new ComponentValues().setToken("motor",
-      name).setInteger("motorTeeth", motorTeeth).setInteger(
-        "spindleTeeth",
-        spindleTeeth
-      ).setNumber(
-        "faceZ",
-        251 + machinekit.motion.ServoMotor.model(name).rating.shaftLength
-      ).setNumber(
-        "mountBottom",
-        Bt30Cartridge.SEAT + z.headHeight
-      ));
+      name).setInteger("motorTeeth", motorTeeth).setInteger("spindleTeeth",
+      spindleTeeth).setNumber("faceZ",
+      251 + machinekit.motion.ServoMotor.model(name).rating.shaftLength).setNumber("mountBottom",
+      Bt30Cartridge.SEAT + z.headHeight));
   }
   static function translating(id:String, parents:Map<String, String>):Bool {
     var seen:Map<String, Bool> = [];
@@ -94,17 +86,18 @@ class MillMotorStudy {
     return total;
   }
   /** These are CAD diagnostics, not a claim of sufficient stiffness or motor duty. */
-  public static function report(
-    assembly:MachineAssembly,
-    frame:BenchMillFrame,
-    drive:MillSpindleDrivePart,
-    baselineMass:Float
-  ):MillMotorReport {
+  public static function report(assembly:MachineAssembly,
+      frame:BenchMillFrame,
+      drive:MillSpindleDrivePart,
+      baselineMass:Float):MillMotorReport {
     var z:MillZAxisLayout = frame.zAxis,
-      motor = drive.motor(), mass = movingMass(assembly), delta = mass - baselineMass;
+      motor = drive.motor(),
+      mass = movingMass(assembly),
+      delta = mass - baselineMass;
     var belt = cast(assembly.components().filter(m -> m.id == "spindle/belt")[0].component, TimingBelt);
     var payload = MillSpindleIntegrity.checkPayload(assembly,
-      z), removal = MillSpindleIntegrity.checkMotorRemoval(assembly);
+      z),
+      removal = MillSpindleIntegrity.checkMotorRemoval(assembly);
     var relation = machinekit.motion.LeadScrew.relation(z.screw, z.nut, 1);
     return {
       status: "packaging study; hardware and manufacturing qualification pending",
@@ -145,16 +138,12 @@ class MillMotorStudy {
     MachineKitRecipes.register();
     var c = context(), document = new Document();
     try {
-      var definition = MachineKitDocuments.define(
-        document,
+      var definition = MachineKitDocuments.define(document,
         MillSpindleDrivePart.recipeType(),
-        selection(c.frame).values()
-      );
+        selection(c.frame).values());
       var instance = document.createInstance("spindle/motorCarrier", definition);
-      instance.restoreProperty(
-        "machinekit.occurrence",
-        TypedProperty.text("machinekit.occurrence", "spindle/motorCarrier")
-      );
+      instance.restoreProperty("machinekit.occurrence",
+        TypedProperty.text("machinekit.occurrence", "spindle/motorCarrier"));
       var diagnostics:Array<String> = [];
       if (savedDocument != null) MachineKitRecipes.reconcileDocument(document, savedDocument, diagnostics);
       var drive = cast(MachineKitRecipes.component(instance), MillSpindleDrivePart);
@@ -163,11 +152,10 @@ class MillMotorStudy {
       var study = report(assembly, c.frame, drive, movingMass(baseline));
       for (item in study.payloadClearanceFindings) diagnostics.push(item.message);
       for (item in study.motorRemovalFindings) diagnostics.push(item.message);
-      if (study.shaftCoversPulleyWidth != true) diagnostics
-        .push("Motor shaft does not span the pulley: adjust motor face height before using this layout.");
+      if (study.shaftCoversPulleyWidth != true)
+        diagnostics.push("Motor shaft does not span the pulley: adjust motor face height before using this layout.");
       if (study.carrierFeetAtHeadTop != true) diagnostics.push("Carrier foot datum differs from the head top.");
-      diagnostics
-        .push('Moving Z mass ${study.movingZMassKg} kg; added ${study.addedMovingMassKg} kg. Drive remains unqualified.');
+      diagnostics.push('Moving Z mass ${study.movingZMassKg} kg; added ${study.addedMovingMassKg} kg. Drive remains unqualified.');
       var scene = AssemblyPreview.scene(assembly, "mill-selectable-spindle-drive");
       scene.recipeDocument = DocumentCodec.encode(document);
       scene.recipeDiagnostics = diagnostics;
@@ -192,19 +180,16 @@ class MillMotorStudy {
       {id: "2000w", name: "ELM2M-2000LB130F-H", motor: 80, spindle: 25},
       {id: "2900w", name: "ELM2M-2900LD180FT-H", motor: 96, spindle: 18}
     ]) {
-      var drive = selection(c.frame, p.name, p.motor, p.spindle), assembly = MillFramePreview.concept(
-        c.reference,
-        c.frame,
-        new MillBeltSpindle(0, drive)
-      );
+      var drive = selection(c.frame, p.name, p.motor, p.spindle),
+        assembly = MillFramePreview.concept(c.reference,
+          c.frame,
+          new MillBeltSpindle(0, drive));
       assembly.validate();
       var result = report(assembly, c.frame, drive, baselineMass);
       reports.push(result);
       sys.io.File.saveContent(directory + "/motor-" + p.id + ".json", Json.stringify(result, null, "  "));
-      sys.io.File.saveBytes(
-        directory + "/mill-motor-" + p.id + ".mtrg",
-        SceneArtifact.encode(AssemblyPreview.scene(assembly, "mill-motor-" + p.id))
-      );
+      sys.io.File.saveBytes(directory + "/mill-motor-" + p.id + ".mtrg",
+        SceneArtifact.encode(AssemblyPreview.scene(assembly, "mill-motor-" + p.id)));
       Sys.println('Motor study ${p.id}: added Z mass ${result.addedMovingMassKg} kg');
     }
     sys.io.File.saveContent(directory + "/motor-study.json", Json.stringify({candidates: reports}, null, "  "));

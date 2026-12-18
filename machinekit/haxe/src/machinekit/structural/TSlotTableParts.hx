@@ -46,9 +46,12 @@ class TableAngle extends MachineComponent {
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var horizontal = b.label(b.boxBetween(0, span, -width / 2, width / 2, -thickness, 0), "Horizontal leg");
     var vertical = b.label(b.boxBetween(0, thickness, -width / 2, width / 2, -span, 0), "Vertical leg");
-    var holes:Array<cadkit.parametric.Feature> = [b.cylinderZ(hole / 2, -thickness - 0.1, 0.1, span / 2, 0),
-      b.cylinderAlong(new Vector(0, 0, -span / 2), Vector.X(), hole / 2, -0.1, thickness + 0.1)];
-    return b.label(b.cutAll(b.label(b.unionAll([horizontal, vertical]), "Angle"), holes, ["Bottom hole", "Side hole"]), "Drilled angle");
+    var holes:Array<cadkit.parametric.Feature> = [
+      b.cylinderZ(hole / 2, -thickness - 0.1, 0.1, span / 2, 0),
+      b.cylinderAlong(new Vector(0, 0, -span / 2), Vector.X(), hole / 2, -0.1, thickness + 0.1)
+    ];
+    return b.label(b.cutAll(b.label(b.unionAll([horizontal, vertical]), "Angle"), holes, ["Bottom hole", "Side hole"]),
+      "Drilled angle");
   }
 }
 
@@ -57,27 +60,24 @@ class TableSlotNut extends MachineComponent {
   final hardware:TSlotTableHardware;
   public function new(hardware:TSlotTableHardware) {
     this.hardware = hardware;
-    super(
-      'TABLE-SLOT-NUT-${hardware.boltSize}-${hardware.nutLength}x${hardware.nutWidth}x${hardware.nutThickness}',
+    super('TABLE-SLOT-NUT-${hardware.boltSize}-${hardware.nutLength}x${hardware.nutWidth}x${hardware.nutThickness}',
       "End-loaded threaded slot plate nut",
       "steel",
-      true
-    );
+      true);
     addFacet(new ProcurementIntent(Buy(null, null, null)));
   }
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var screw = hardware.screwSpec();
     var thread = machinekit.standard.FastenerThreads.metric(screw.diameter, screw.pitch).mating();
-    return Solids.building([], owned -> {var body = Part.box(
-      hardware.nutLength,
-      hardware.nutWidth,
-      hardware.nutThickness
-    );
-    owned.push(body);
-    var bore = TSlotTableParts.threadBore(screw.diameter / 2, -0.1, hardware.nutThickness + 0.1, thread);
-    owned.push(bore);
-    return Solids.cut(body, [bore]);
+    return Solids.building([], owned -> {
+      var body = Part.box(hardware.nutLength,
+        hardware.nutWidth,
+        hardware.nutThickness);
+      owned.push(body);
+      var bore = TSlotTableParts.threadBore(screw.diameter / 2, -0.1, hardware.nutThickness + 0.1, thread);
+      owned.push(bore);
+      return Solids.cut(body, [bore]);
     });
   }
 }
@@ -92,20 +92,18 @@ class TableTop extends MachineComponent {
     this.depth = depth;
     this.thickness = thickness;
     this.mounts = [for (m in mounts) {
-      x:m.x, y:m.y, clearance:m.clearance, counterbore:m.counterbore, depth:m.depth
-    }
-    ];
-    super(
-      numberFor(width, depth, thickness, this.mounts),
+      x: m.x, y: m.y, clearance: m.clearance, counterbore: m.counterbore, depth: m.depth
+    }];
+    super(numberFor(width, depth, thickness, this.mounts),
       "Drilled steel table top",
       "steel",
-      true
-    );
+      true);
     addFacet(new ProcurementIntent(Make("cutting and drilling")));
   }
   /** Its plate size when that is exact and short, else its geometry's identity: the plate and every drilled mount. */
   static function numberFor(width:Float, depth:Float, thickness:Float, mounts:Array<TableTopMount>):String {
-    var sizes = [width, depth, thickness], readable = "TABLE-TOP-" + [for (size in sizes) machinekit.component.Dimension.format(size)].join("x");
+    var sizes = [width, depth, thickness],
+      readable = "TABLE-TOP-" + [for (size in sizes) machinekit.component.Dimension.format(size)].join("x");
     var exact = mounts.length == 0;
     for (size in sizes) if (Std.parseFloat(machinekit.component.Dimension.format(size)) != size) exact = false;
     if (exact && readable.length <= machinekit.component.PartNumberLint.MAX_LENGTH) return readable;
@@ -137,13 +135,11 @@ class TableExtrusion extends MachineComponent {
     this.length = length;
     this.foot = foot;
     var footHardware:TSlotTableHardware = cast foot;
-    super(
-      'TABLE-${profile.designation}-L$length' + (foot
+    super('TABLE-${profile.designation}-L$length' + (foot
       == null ? "" : '-TAP-${footHardware.footThread}-${footHardware.footEngagement}'),
       foot == null ? "Table extrusion" : "Table post with tapped foot bore",
       "aluminium 6061",
-      true
-    );
+      true);
     // Stock extrusion cut to length; tapping the foot bore is a shop operation, not a part of its own.
     addFacet(new ProcurementIntent(Buy(null, null, null)));
   }
@@ -152,13 +148,14 @@ class TableExtrusion extends MachineComponent {
     if (detail == Envelope) return Part.box(profile.size, profile.height, length);
     if (foot == null) return profile.geometry(length);
     var footHardware:TSlotTableHardware = cast foot;
-    return Solids.building([], owned -> {var body = profile.geometry(length);
-    owned.push(body);
-    var foot = footHardware.footSpec();
-    var thread = machinekit.standard.FastenerThreads.metric(foot.diameter, foot.pitch).mating();
-    var bore = TSlotTableParts.threadBore(foot.tapDrill / 2, -0.1, footHardware.footEngagement + 2, thread);
-    owned.push(bore);
-    return Solids.cut(body, [bore]);
+    return Solids.building([], owned -> {
+      var body = profile.geometry(length);
+      owned.push(body);
+      var foot = footHardware.footSpec();
+      var thread = machinekit.standard.FastenerThreads.metric(foot.diameter, foot.pitch).mating();
+      var bore = TSlotTableParts.threadBore(foot.tapDrill / 2, -0.1, footHardware.footEngagement + 2, thread);
+      owned.push(bore);
+      return Solids.cut(body, [bore]);
     });
   }
 }
@@ -180,7 +177,8 @@ class TableRearBrace extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var strap = b.label(b.boxBetween(-width / 2, width / 2, -width / 2, length + width / 2, 0, thickness), "Strap");
-    var holes:Array<cadkit.parametric.Feature> = [for (y in [0, length]) b.cylinderZ(hole / 2, -0.1, thickness + 0.1, 0, y)];
+    var holes:Array<cadkit.parametric.Feature> = [for (y in [0, length]) b.cylinderZ(hole / 2, -0.1, thickness + 0.1, 0,
+      y)];
     return b.label(b.cutAll(strap, holes, ["Hole 1", "Hole 2"]), "Drilled strap");
   }
 }
@@ -199,12 +197,10 @@ class TableFootPlate extends MachineComponent {
     thickness = hardware.footEngagement + 2;
     this.hardware = hardware;
     this.recess = recess;
-    super(
-      'TABLE-FOOT-PLATE-$size-$thickness-${hardware.footThread}-${hardware.boltSize}-CB$recess',
+    super('TABLE-FOOT-PLATE-$size-$thickness-${hardware.footThread}-${hardware.boltSize}-CB$recess',
       "Drilled and tapped base foot adapter",
       "steel",
-      true
-    );
+      true);
     addFacet(new ProcurementIntent(Make("CNC machining")));
   }
   override public function hasGeometry():Bool return true;
@@ -218,7 +214,8 @@ class TableFootPlate extends MachineComponent {
       labels.push('Slot screw ${k + 1} counterbore');
     }
     var drilled = b.label(b.cutAll(plate, tools, labels), "Slot screws");
-    return b.label(b.holes(drilled, machinekit.component.MountingHoles.tapped([{x: 0, y: 0}], hardware.footThread, thickness, true, "foot")),
+    return b.label(b.holes(drilled,
+      machinekit.component.MountingHoles.tapped([{x: 0, y: 0}], hardware.footThread, thickness, true, "foot")),
       "Foot bore");
   }
 }

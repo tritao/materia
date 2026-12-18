@@ -26,28 +26,24 @@ class Gearbox extends MachineComponent {
   /** Assumed steel-class mass derived from the housing on every rebuild. */
   public final massKg:Float;
 
-  public function new(
-    ratio:Float,
-    efficiency:Float,
-    diameter:Float = 60,
-    length:Float = 40,
-    bore:Float = 8,
-    assumed:Bool = false,
-    inputInertia:Float = 0.000005,
-    inertiaAssumed:Bool = true
-  ) {
+  public function new(ratio:Float,
+      efficiency:Float,
+      diameter:Float = 60,
+      length:Float = 40,
+      bore:Float = 8,
+      assumed:Bool = false,
+      inputInertia:Float = 0.000005,
+      inertiaAssumed:Bool = true) {
     for (value in [ratio, efficiency, diameter, length,
       bore]) if (!(value > 0) || !Math.isFinite(value)) throw "A gearbox needs finite positive ratings and dimensions";
     if (efficiency > 1
       || bore >= diameter) throw "A gearbox needs efficiency at most one and a bore inside its housing";
     if (!Math.isFinite(inputInertia) || inputInertia < 0) throw "Gearbox input inertia must be finite and non-negative";
-    super(
-      'GEARBOX-${Dimension.format(ratio)}-${Dimension.format(efficiency)}-'
+    super('GEARBOX-${Dimension.format(ratio)}-${Dimension.format(efficiency)}-'
       + '${Dimension.format(diameter)}x${Dimension.format(length)}-B${Dimension.format(bore)}-' + (assumed
       ? "ASSUMED" : "STATED"),
       'Gearbox, ${Dimension.format(ratio)}:1',
-      "aluminium 6061"
-    );
+      "aluminium 6061");
     addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", assumed ? "Assumed" : "Stated")
       .setToken("errorsBasis", "Assumed").setToken("source", "")));
@@ -65,11 +61,9 @@ class Gearbox extends MachineComponent {
     this.massKg = 7.85e-6 * Math.PI * (diameter * diameter - bore * bore) / 4 * length;
     var radial = (diameter * diameter + bore * bore) / 4;
     var transverse = this.massKg * (3 * radial + length * length) / 12;
-    declareMass(
-      this.massKg,
+    declareMass(this.massKg,
       new cadkit.modeling.Vector(0, 0, length / 2),
-      new cadkit.InertiaTensor(transverse, 0, 0, transverse, 0, this.massKg * radial / 2)
-    );
+      new cadkit.InertiaTensor(transverse, 0, 0, transverse, 0, this.massKg * radial / 2));
     addConnector("input", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("output", Mount, AssemblyFrames.axial(0, 0, length));
   }
@@ -87,8 +81,7 @@ class Gearbox extends MachineComponent {
   public function jointTorque(motorTorque:Float):Float return motorTorque * ratio * efficiency;
   public function jointSpeed(motorSpeed:Float):Float return motorSpeed / ratio;
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.motion.gearbox",
+    return recipe.get(() -> new ComponentType("machinekit.motion.gearbox",
       [
         ComponentRecipeSupport.scalar("ratio", 10),
         ComponentRecipeSupport.scalar("efficiency", 0.9),
@@ -99,58 +92,41 @@ class Gearbox extends MachineComponent {
         ComponentRecipeSupport.scalar("inputInertia", 0.000005),
         ComponentRecipeSupport.choice("inertiaBasis", ["stated", "assumed"], "assumed")
       ],
-      v -> new Gearbox(
-        v.number("ratio"),
-        v.number("efficiency"),
-        v.number("diameter"),
-        v.number("length"),
-        v.number("bore"),
-        v.token("basis") == "assumed",
-        v.number("inputInertia"),
-        v.token("inertiaBasis") == "assumed"
-      ),
+      v -> new Gearbox(v.number("ratio"),
+      v.number("efficiency"),
+      v.number("diameter"),
+      v.number("length"),
+      v.number("bore"),
+      v.token("basis") == "assumed",
+      v.number("inputInertia"),
+      v.token("inertiaBasis") == "assumed"),
       false,
-      true
-    ).numbered(v -> 'GEARBOX-${Dimension.format(v.number("ratio"))}-${Dimension.format(v.number("efficiency"))}-'
+      true).numbered(v -> 'GEARBOX-${Dimension.format(v.number("ratio"))}-${Dimension.format(v.number("efficiency"))}-'
       + '${Dimension.format(v.number("diameter"))}x${Dimension.format(v.number("length"))}-B${Dimension.format(v.number("bore"))}-'
       + v.token("basis").toUpperCase()
       + (v.token("material") == "aluminium 6061" ? "" : v.token("material") == "steel" ? "-STL"
-        : "-" + materia.project.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()))
+      : "-" + materia.project.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()))
       .procured(_ -> Buy(null, null, null)).requiringInputs(["ratio", "diameter", "length", "bore"], ["efficiency"]));
   }
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     Gearbox) ? recipeType() : null;
-  override public function values():ComponentValues return new ComponentValues().setNumber("ratio", ratio).setNumber(
-    "efficiency",
-    efficiency
-  ).setNumber(
-    "diameter",
-    diameter
-  ).setNumber(
-    "length",
-    length
-  ).setNumber(
-    "bore",
-    bore
-  ).setToken(
-    "basis",
-    assumed ? "assumed" : "stated"
-  ).setNumber(
-    "inputInertia",
-    inputInertia
-  ).setToken(
-    "inertiaBasis",
-    inertiaAssumed ? "assumed" : "stated"
-  ).setToken(
-    "material",
-    materialSpec()
-  );
+  override public function values():ComponentValues return new ComponentValues().setNumber("ratio",
+    ratio).setNumber("efficiency",
+    efficiency).setNumber("diameter",
+    diameter).setNumber("length",
+    length).setNumber("bore",
+    bore).setToken("basis",
+    assumed ? "assumed" : "stated").setNumber("inputInertia",
+    inputInertia).setToken("inertiaBasis",
+    inertiaAssumed ? "assumed" : "stated").setToken("material",
+    materialSpec());
   override public function hasGeometry():Bool return true;
   /**
 	 * The envelope is the bored cylinder. The preview has a bolted output flange at z = 0, the gear housing and an
 	 * input adapter at the far end, around the bore.
 	 */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var flange = length * 0.14, adapter = length * 0.22;
     if (detail == Envelope) return RingParts.annulus(b, diameter, bore, length);
     return RoundHousing.record(b, [
@@ -161,5 +137,6 @@ class Gearbox extends MachineComponent {
   }
 
   /** Its mass is that of the plain bored cylinder (the drawn steps and holes do not set it). */
-  override public function massGeometry():Null<Part> return machinekit.component.PartRecordings.evaluate(b -> RingParts.annulus(b, diameter, bore, length));
+  override public function massGeometry():Null<Part> return machinekit.component.PartRecordings
+    .evaluate(b -> RingParts.annulus(b, diameter, bore, length));
 }

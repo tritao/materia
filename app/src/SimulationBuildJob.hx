@@ -14,17 +14,20 @@ class SimulationBuildJob {
   var result:Null<ApplicationSimulation>;
   var failure:Null<String>;
 
-  public function new(
-    source:ApplicationSimulation,
-    configuration:SensorConfiguration,
-    scene:EditorScene,
-    session:ProjectDocumentSession
-  ) {
+  public function new(source:ApplicationSimulation,
+      configuration:SensorConfiguration,
+      scene:EditorScene,
+      session:ProjectDocumentSession) {
     var self = this;
     // Collect editable models on the owner thread: robotModels updates the configuration's
     // current selection and caches while resolving the complete set of robots.
-    var models:Null<Array<{id:String, model:robotkit.model.RobotModel, profile:robotkit.profile.RobotProfile,
-      position:Array<Float>, rotation:Array<Float>}>> = null;
+    var models:Null<Array<{
+      id:String,
+      model:robotkit.model.RobotModel,
+      profile:robotkit.profile.RobotProfile,
+      position:Array<Float>,
+      rotation:Array<Float>
+    }>> = null;
     var captureFailure:Null<String> = null;
     try models = configuration.robotModels() catch (error:Dynamic) captureFailure = Std.string(error);
     function prepare():Void {
@@ -77,7 +80,6 @@ class SimulationBuildJob {
   public function close():Void {
     control.cancel();
     while (!isFinished()) Sys.sleep(0.001);
-    try take().dispose() catch (_:Dynamic) {
-    }
+    try take().dispose() catch (_:Dynamic) {}
   }
 }

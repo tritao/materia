@@ -48,7 +48,7 @@ class PathSampler {
     boundary sample also names the primitive arriving at it.
   **/
   public static function samples(path:PosePath,
-    cartesianResolution:Float, angularResolution:Float, exact:Bool):Array<PathSample> {
+      cartesianResolution:Float, angularResolution:Float, exact:Bool):Array<PathSample> {
     var first = path.primitives[0];
     // On a machine whose joints are an exact affine map of the pose a straight piece needs no samples inside it.
     var samples:Array<PathSample> = [{distance: 0.0, primitive: first, local: 0.0, arriving: null}];
@@ -76,9 +76,9 @@ class PathSampler {
         previous = local;
         var next = last && k + 1 < path.primitives.length ? path.primitives[k + 1] : null;
         samples.push(next == null ? {
-          distance:start + local, primitive:primitive, local:local, arriving:null
+          distance: start + local, primitive: primitive, local: local, arriving: null
         }
-        : {distance: start + length, primitive: next, local: 0.0, arriving: {primitive: primitive, local: length}});
+          : {distance: start + length, primitive: next, local: 0.0, arriving: {primitive: primitive, local: length}});
       }
       start += length;
     }
@@ -93,30 +93,22 @@ class TimingSectionCursor {
   var first:Int = 0;
   public function new(source:PosePath) this.source = source;
   public function hasNext():Bool return first < source.primitives.length;
-  public function next(): {path: PosePath, offset: Float, last: Bool} {
+  public function next():{path:PosePath, offset:Float, last:Bool} {
     if (!hasNext()) throw "Timing section cursor is finished";
     var begin = first, end = source.primitives.length;
     for (k in (begin + 1)...source.primitives.length) {
       var before = source.primitives[k - 1], after = source.primitives[k];
       var arriving = before.derivativesAt(before.length()), leaving = after.derivativesAt(0.0);
-      var beforeAngular = ToolFreedom.requiredAngular(
-        before.endWaypoint().pose,
+      var beforeAngular = ToolFreedom.requiredAngular(before.endWaypoint().pose,
         arriving.angular,
-        before.orientationPolicy()
-      );
-      var afterAngular = ToolFreedom.requiredAngular(
-        after.startWaypoint().pose,
+        before.orientationPolicy());
+      var afterAngular = ToolFreedom.requiredAngular(after.startWaypoint().pose,
         leaving.angular,
-        after.orientationPolicy()
-      );
+        after.orientationPolicy());
       var turn = 0.0;
-      for (axis in 0...3) turn = Math.max(
-        turn,
-        Math.max(
-          Math.abs(arriving.linear[axis] - leaving.linear[axis]),
-          Math.abs(beforeAngular[axis] - afterAngular[axis])
-        )
-      );
+      for (axis in 0...3) turn = Math.max(turn,
+        Math.max(Math.abs(arriving.linear[axis] - leaving.linear[axis]),
+        Math.abs(beforeAngular[axis] - afterAngular[axis])));
       if (turn > 1e-6) {
         end = k;
         break;
@@ -125,8 +117,8 @@ class TimingSectionCursor {
     first = end;
     return {
       path: begin == 0 && end == source.primitives.length ? source : source.sub(begin, end),
-      offset : source.startOf(begin),
-      last : end == source.primitives.length
+      offset: source.startOf(begin),
+      last: end == source.primitives.length
     };
   }
 }

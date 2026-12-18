@@ -99,15 +99,13 @@ class LimbControl {
         var posture = body.posture;
         var side = limb == ArmL ? 1.0 : -1.0;
         var length = body.description.upperArm + body.description.forearm;
-        character.reach(
-          limb,
+        character.reach(limb,
           [
             shoulder[0] + posture.hangForward,
             shoulder[1] + side * posture.hangOutward,
             shoulder[2] - posture.hangDrop * length
           ],
-          hang * hang * (3.0 - 2.0 * hang)
-        );
+          hang * hang * (3.0 - 2.0 * hang));
       case Free:
         if (applied == Free) return false;
         character.release(limb);

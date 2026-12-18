@@ -5,19 +5,18 @@ class ScaleGizmoTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
-  static function rejects(action:Void -> Void):Void {
+  static function rejects(action:Void->Void):Void {
     var failed = false;
     try action() catch (_:Dynamic) failed = true;
     check(failed, "Expected scale rejection");
   }
   public static function run():Void {
-    var pivot = new GizmoVec3(0, 0, 0), camera = new GizmoCamera(
-      new GizmoVec3(10, 10, 10),
-      pivot,
-      new GizmoVec3(0, 0, 1),
-      800,
-      600
-    );
+    var pivot = new GizmoVec3(0, 0, 0),
+      camera = new GizmoCamera(new GizmoVec3(10, 10, 10),
+        pivot,
+        new GizmoVec3(0, 0, 1),
+        800,
+        600);
     for (basis in [GizmoBasis.world(),
       GizmoBasis.fromQuaternion(0, 0, Math.sin(Math.PI / 12), Math.cos(Math.PI / 12))]) {
       var layout = new ScaleGizmo(camera, pivot, basis);
@@ -52,10 +51,8 @@ class ScaleGizmoTests {
             [1.5, 1.5, 1.5];
         };
         for (i in 0...3) check(factors[i] == expected[i], "Scale changed another axis");
-        check(
-          drag.update(x - 2 * dx, y - 2 * dy) == null && drag.lastFactor == 1.5,
-          "Negative factor replaced valid preview"
-        );
+        check(drag.update(x - 2 * dx, y - 2 * dy) == null && drag.lastFactor == 1.5,
+          "Negative factor replaced valid preview");
         check(drag.update(Math.NaN, y) == null, "Nonfinite scale accepted");
         check(drag.update(x, y) == 1, "Scale accumulated pointer movement");
         drag.finish();
@@ -70,22 +67,16 @@ class ScaleGizmoTests {
       rejects(() -> layout.begin(Uniform, 0, 0));
     }
     var normal = new ScaleGizmo(camera, pivot, GizmoBasis.world());
-    var distant = new ScaleGizmo(
-      new GizmoCamera(new GizmoVec3(100, 100, 100), pivot, new GizmoVec3(0, 0, 1), 800, 600),
+    var distant = new ScaleGizmo(new GizmoCamera(new GizmoVec3(100, 100, 100), pivot, new GizmoVec3(0, 0, 1), 800, 600),
       pivot,
-      GizmoBasis.world()
-    );
+      GizmoBasis.world());
     for (i in 0...normal.shapes().length) {
       var a = normal.shapes()[i].points(), b = distant.shapes()[i].points();
-      for (j in 0...a.length) check(
-        Math.abs(a[j].x - b[j].x) < 0.000001 && Math.abs(a[j].y - b[j].y) < 0.000001,
-        "Zoom changed logical scale size"
-      );
+      for (j in 0...a.length) check(Math.abs(a[j].x - b[j].x) < 0.000001 && Math.abs(a[j].y - b[j].y) < 0.000001,
+        "Zoom changed logical scale size");
     }
-    check(
-      new ScaleGizmo(camera, new GizmoVec3(1000, 1000, 1000), GizmoBasis.world()).shapes().length == 0,
-      "Clipped scale was pickable"
-    );
+    check(new ScaleGizmo(camera, new GizmoVec3(1000, 1000, 1000), GizmoBasis.world()).shapes().length == 0,
+      "Clipped scale was pickable");
     Sys.println("Scale draw/pick, oriented factors, snapping, zoom, invalid proposals and frozen lifecycle passed");
   }
 }

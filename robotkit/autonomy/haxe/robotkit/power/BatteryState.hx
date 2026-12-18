@@ -16,18 +16,16 @@ class BatteryState {
   public final sourceClockId:String;
   public final receivedClockId:String;
 
-  public function new(
-    batteryId:String,
-    chargeFraction:Float,
-    voltageVolts:Float,
-    currentAmps:Float,
-    temperatureCelsius:Float,
-    sourceTimestampNs:Int64,
-    receivedTimestampNs:Int64,
-    sourceClockId:String,
-    receivedClockId:String,
-    ?remainingEnergyWattHours:Float
-  ) {
+  public function new(batteryId:String,
+      chargeFraction:Float,
+      voltageVolts:Float,
+      currentAmps:Float,
+      temperatureCelsius:Float,
+      sourceTimestampNs:Int64,
+      receivedTimestampNs:Int64,
+      sourceClockId:String,
+      receivedClockId:String,
+      ?remainingEnergyWattHours:Float) {
     if (batteryId == null || batteryId.length == 0
       || !Math.isFinite(chargeFraction) || chargeFraction < 0.0 || chargeFraction > 1.0 || !Math.isFinite(voltageVolts)
       || voltageVolts < 0.0 || !Math.isFinite(currentAmps) || !Math.isFinite(temperatureCelsius)

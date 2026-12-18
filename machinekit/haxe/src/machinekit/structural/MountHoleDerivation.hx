@@ -21,20 +21,18 @@ typedef DerivedMountHoles = {
  * or a separate steel member on a welded host; casting is not assumed here.
  */
 class MountHoleDerivation {
-  public static function derive(
-    stock:Box3,
-    material:materia.casting.InsertMaterial,
-    component:MachineComponent,
-    path:String,
-    fingerprint:String,
-    placement:AssemblyFrame,
-    connectors:Array<String>,
-    thread:cadkit.threads.ThreadSpec,
-    clearance:Null<Float>,
-    reference:Null<String>,
-    permitted:Array<InsertHoleRoute>,
-    allocation:MountHoleErrorAllocation
-  ):DerivedMountHoles {
+  public static function derive(stock:Box3,
+      material:materia.casting.InsertMaterial,
+      component:MachineComponent,
+      path:String,
+      fingerprint:String,
+      placement:AssemblyFrame,
+      connectors:Array<String>,
+      thread:cadkit.threads.ThreadSpec,
+      clearance:Null<Float>,
+      reference:Null<String>,
+      permitted:Array<InsertHoleRoute>,
+      allocation:MountHoleErrorAllocation):DerivedMountHoles {
     if (connectors.length == 0 || StringTools.trim(path) == ""
       || StringTools.trim(fingerprint) == "") throw "Mount holes require placed-element identity and connectors";
     for (value in [stock.x, stock.y, stock.z, stock.width,
@@ -60,15 +58,15 @@ class MountHoleDerivation {
       var budget:HoleClearanceBudget = {
         boltDiameterMm: thread.majorDiameter,
         clearanceDiameterMm: clearance == null ? materia.casting.CastingInput.Unresolved("Bought-part bolt clearance")
-        : materia.casting.CastingInput.Known(clearance),
-        distanceFromDatumMm : Math.sqrt(hole.frame.x * hole.frame.x + hole.frame.y * hole.frame.y),
-        placementOffsetMm : allocation.placementOffsetMm,
-        placementAngleRad : allocation.placementAngleRad,
-        assemblyAdjustmentMm : allocation.assemblyAdjustmentMm,
-        cureBowMm : allocation.cureBowMm,
-        machiningErrorMm : allocation.machiningErrorMm,
-        pitchAccumulationMm : allocation.pitchAccumulationMm,
-        requiredMarginMm : allocation.requiredMarginMm
+          : materia.casting.CastingInput.Known(clearance),
+        distanceFromDatumMm: Math.sqrt(hole.frame.x * hole.frame.x + hole.frame.y * hole.frame.y),
+        placementOffsetMm: allocation.placementOffsetMm,
+        placementAngleRad: allocation.placementAngleRad,
+        assemblyAdjustmentMm: allocation.assemblyAdjustmentMm,
+        cureBowMm: allocation.cureBowMm,
+        machiningErrorMm: allocation.machiningErrorMm,
+        pitchAccumulationMm: allocation.pitchAccumulationMm,
+        requiredMarginMm: allocation.requiredMarginMm
       };
       result.requirements.push({
         holeId: hole.id,
@@ -77,10 +75,10 @@ class MountHoleDerivation {
         connectorId: name,
         connectorFrame: connector,
         clearanceReference: reference
-        == null ? materia.casting.CastingInput.CastingTextInput.Unresolved("Bought-part bolt clearance source")
-        : materia.casting.CastingInput.CastingTextInput.Known(reference),
-        permittedRoutes : permitted.copy(),
-        budget : budget
+          == null ? materia.casting.CastingInput.CastingTextInput.Unresolved("Bought-part bolt clearance source")
+          : materia.casting.CastingInput.CastingTextInput.Known(reference),
+        permittedRoutes: permitted.copy(),
+        budget: budget
       });
       switch HoleClearanceBudgets.choose(budget, permitted) {
         case UsePreCast(_):

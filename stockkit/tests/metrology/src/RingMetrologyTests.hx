@@ -12,23 +12,19 @@ class RingMetrologyTests {
   }
   public static function run():Void {
     var spec = new GearSpec(0.5, 100, 10, new Involute(20 * Math.PI / 180)), p = spec.profile();
-    var grid = new RingGrid(
-      p.rootJoinRadius() + 0.00001,
+    var grid = new RingGrid(p.rootJoinRadius() + 0.00001,
       p.tipJoinRadius() - 0.00001,
       -0.025,
       10.025,
       (p.tipJoinRadius() - p.rootJoinRadius()) / 181,
-      0.05
-    );
+      0.05);
     var stock = RingGearTarget.create(grid, spec);
     var cfg = new GearInspection(spec, p.rootJoinRadius() + 0.02 * (p.tipJoinRadius() - p.rootJoinRadius()));
     var report = GearMeasurement.fromRings(stock, spec, cfg);
     check(report.isoClass == 1, 'native ideal gear numerical class 1: ${report.warnings}');
     for (k in Iso1328.parameters) check(report.value(k) < 1e-6, 'native perfect $k');
-    check(
-      report.thickness.length == 100 && report.profiles.length == 200 && report.helices.length == 200,
-      "shared report has all traces"
-    );
+    check(report.thickness.length == 100 && report.profiles.length == 200 && report.helices.length == 200,
+      "shared report has all traces");
     stock.dispose();
     Sys.println('RingMetrologyTests: $assertions assertions passed');
   }
@@ -68,31 +64,36 @@ class RingMetrologyTests {
     var comparisons:Array<Dynamic> = [];
     var convergence = sweep.cutMany(ends.stocks,
       job.axesAt, job.schedule(grid), 5, 0.001, function(event:Dynamic):Void {
-      Sys.println("RING_SWEEP_PROGRESS " + haxe.Json.stringify(event));
-      Sys.stdout().flush();
-      if (event.phase == "comparison") {
-        comparisons.push(event);
-        sys.io.File.saveContent(output + "/convergence.json", haxe.Json.stringify(comparisons));
-      }
-    }
-    );
+        Sys.println("RING_SWEEP_PROGRESS " + haxe.Json.stringify(event));
+        Sys.stdout().flush();
+        if (event.phase == "comparison") {
+          comparisons.push(event);
+          sys.io.File.saveContent(output + "/convergence.json", haxe.Json.stringify(comparisons));
+        }
+      });
     cross.assertOverlap();
     var report = GearMeasurement.fromRings(ends, spec, cfg);
-    check(
-      report.warnings.indexOf("Face endpoints not sampled; end excess material unchecked") < 0,
-      "reference physically samples both face ends"
-    );
+    check(report.warnings.indexOf("Face endpoints not sampled; end excess material unchecked") < 0,
+      "reference physically samples both face ends");
     sys.io.File.saveContent(output + "/result.json",
-      haxe.Json.stringify({threads: 8, pairedDomains: Sys.getEnv("STOCKKIT_RAKE_BATCH_DOMAINS") == "1",
-      maxRefinements: 5, sweepToleranceMm: 0.00005, pathToleranceMm: 0.00005 / (4 * Math.pow(
-        4,
-        convergence.refinement
-      )), convergenceMm: convergence.maxArcChange,
-      refinement: convergence.refinement, wallSeconds: Sys.time() - began, grades: [for (k in Iso1328.parameters) {
-      parameter:k, valueUm:report.value(k), grade:report.grades.get(k)
-    }
-    ], isoClass:report.isoClass, warnings:report.warnings, extrapolation:report.extrapolation,
-      sampling:"exact inspection circles plus physical face endpoints; complete HB4 stroke; unchanged fine grid and convergence tolerance"}));
+      haxe.Json.stringify({
+        threads: 8,
+        pairedDomains: Sys.getEnv("STOCKKIT_RAKE_BATCH_DOMAINS") == "1",
+        maxRefinements: 5,
+        sweepToleranceMm: 0.00005,
+        pathToleranceMm: 0.00005 / (4 * Math.pow(4,
+          convergence.refinement)),
+        convergenceMm: convergence.maxArcChange,
+        refinement: convergence.refinement,
+        wallSeconds: Sys.time() - began,
+        grades: [for (k in Iso1328.parameters) {
+          parameter: k, valueUm: report.value(k), grade: report.grades.get(k)
+        }],
+        isoClass: report.isoClass,
+        warnings: report.warnings,
+        extrapolation: report.extrapolation,
+        sampling: "exact inspection circles plus physical face endpoints; complete HB4 stroke; unchanged fine grid and convergence tolerance"
+      }));
     for (k in Iso1328.parameters) {
       var grade = report.grades.get(k);
       Sys.println('$k: ${report.value(k)} um, extrapolated grade $grade');
@@ -100,8 +101,7 @@ class RingMetrologyTests {
     }
     check(report.overallGrade != null && report.overallGrade <= 3, "reference overall extrapolated grade <=3");
     check(report.isoClass == null && report.extrapolation.length > 0, "module 0.3 cannot be ISO-certified");
-    Sys
-      .println('reference threads=8 sweep_tolerance_mm=0.00005 path_tolerance_mm=${0.00005/(4*Math.pow(4,convergence.refinement))} convergence_mm=${convergence.maxArcChange} time_s=${Sys.time()-began} warnings=${report.warnings}');
+    Sys.println('reference threads=8 sweep_tolerance_mm=0.00005 path_tolerance_mm=${0.00005/(4*Math.pow(4,convergence.refinement))} convergence_mm=${convergence.maxArcChange} time_s=${Sys.time()-began} warnings=${report.warnings}');
     sweep.dispose();
     for (part in ends.stocks) part.dispose();
   }

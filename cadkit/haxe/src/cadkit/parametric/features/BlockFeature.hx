@@ -33,18 +33,21 @@ class BlockFeature extends Feature {
     this.z = new Parameter(this, "block.z", z, 0.0, false, 1e300, ParameterKind.Length);
     this.align = align == null ? [CENTRE, CENTRE, MIN] : align.copy();
     if (this.align.length != 3) throw new ParametricError("a block needs one alignment per axis");
-    for (a in this.align) if (a != MIN && a != CENTRE && a != MAX) throw new ParametricError("unknown block alignment: " + a);
+    for (a in this.align) if (a != MIN && a != CENTRE
+      && a != MAX) throw new ParametricError("unknown block alignment: " + a);
   }
 
   /** A block from the origin to (`x`, `y`, `z`): every axis starts at the origin. */
-  public static function corner(x:Float, y:Float, z:Float):BlockFeature return new BlockFeature(x, y, z, [MIN, MIN, MIN]);
+  public static function corner(x:Float, y:Float, z:Float):BlockFeature return new BlockFeature(x, y, z,
+    [MIN, MIN, MIN]);
 
   override public function serializationType():String return "block";
 
   static function start(size:Float, align:String):Float return align == MIN ? 0 : align == CENTRE ? -size / 2 : -size;
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    if (!(x.value > 0 && y.value > 0 && z.value > 0)) throw new ParametricError('block needs positive sizes: ${x.value} x ${y.value} x ${z.value}');
+    if (!(x.value > 0 && y.value > 0 && z.value > 0))
+      throw new ParametricError('block needs positive sizes: ${x.value} x ${y.value} x ${z.value}');
     var box = Shape.box(x.value, y.value, z.value);
     try {
       var corner = new Vector(start(x.value, align[0]), start(y.value, align[1]), start(z.value, align[2]));

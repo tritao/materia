@@ -14,8 +14,8 @@ import materia.assembly.AssemblyDefinition;
 
 /** Authored assembly ownership and CAD features. Physical motion does not reparent part occurrences. */
 @:access(app.EditorScene) class EditorSceneTree implements TreeViewModel {
-  public var canChangeVisibility:Null<Void -> Bool>;
-  public var onVisibilityChanged:Null<Void -> Void>;
+  public var canChangeVisibility:Null<Void->Bool>;
+  public var onVisibilityChanged:Null<Void->Void>;
   public final scrollController = new haxeon.ui.widgets.scroll.ScrollController();
   /** The hierarchy's selection and expansion, kept past its mount; a search shows its own (`filteredTreeController`). */
   public final treeController = new TreeController();
@@ -64,7 +64,8 @@ import materia.assembly.AssemblyDefinition;
     if (marker >= 0) {
       cursor = cursor.substr(0, marker);
       path.unshift(cursor);
-    } while (parentOf.exists(cursor)) {
+    }
+    while (parentOf.exists(cursor)) {
       cursor = parentOf.get(cursor);
       path.unshift(cursor);
     }
@@ -100,10 +101,8 @@ import materia.assembly.AssemblyDefinition;
     var map = scene.sourceMap;
     if (map != null && (sourceFeature(key) != null || scene.selectedCadFaceIndex >= 0)) {
       var result:Array<String> = [];
-      for (feature in sourceFeatures()) for (id in materia.project.SceneSourceMap.SceneSourceMaps.tooling(
-        map,
-        feature.id
-      )) if (id != feature.occurrence && result.indexOf(PROJECT + id) < 0) result.push(PROJECT + id);
+      for (feature in sourceFeatures()) for (id in materia.project.SceneSourceMap.SceneSourceMaps.tooling(map,
+        feature.id)) if (id != feature.occurrence && result.indexOf(PROJECT + id) < 0) result.push(PROJECT + id);
       return result;
     }
     // Authored membership is fixed for this tree's lifetime; moving or hiding a member does not change it.
@@ -154,7 +153,7 @@ import materia.assembly.AssemblyDefinition;
     }
     return displayLabel(key);
   }
-  public function visibilityState(key:String): {shown: Bool, mixed: Bool, own: Bool} {
+  public function visibilityState(key:String):{shown:Bool, mixed:Bool, own:Bool} {
     var members = visibilityMembers(key), count = 0;
     for (id in members) if (scene.isVisible(id)) count++;
     var item = scene.object(key);
@@ -221,9 +220,13 @@ import materia.assembly.AssemblyDefinition;
     if (group == null) return null;
     var members = visibilityMembers(key), shown = 0;
     for (id in members) if (scene.isVisible(id)) shown++;
-    return {label: group.label, path: group.path,
+    return {
+      label: group.label,
+      path: group.path,
       kind: setMembers.exists(key) ? "Set" : group.path == "" ? "Assembly" : "Group",
-      count: members.length, shown: shown};
+      count: members.length,
+      shown: shown
+    };
   }
   /** Copyable row name without visibility, motion or occurrence-count decorations. */
   public function itemName(key:String):String {
@@ -321,16 +324,15 @@ import materia.assembly.AssemblyDefinition;
         partsOf.set(id, parentOf.get(id));
       }
     }
-    for (joint in authored.definition.joints) if (joint.role == "tree" && joint.type != "fixed") jointOf.set(
-      PROJECT + joint.child,
-      Std.string(joint.type)
-    );
+    for (joint in authored.definition.joints) if (joint.role == "tree"
+      && joint.type != "fixed") jointOf.set(PROJECT + joint.child,
+      Std.string(joint.type));
     var available = [for (item in scene.items()) item.id => true];
     var selections = machinekit.assembly.AssemblySets.derive(authored.definition);
     if (selections.length > 0) {
       var root = setKey("all"), entries:Array<String> = [];
       setsRoot = root;
-      groups.set(root, {label:"Sets", path:"Sets"});
+      groups.set(root, {label: "Sets", path: "Sets"});
       children.set(root, entries);
       var all:Array<String> = [];
       for (selection in selections) {
@@ -339,7 +341,7 @@ import materia.assembly.AssemblyDefinition;
         var key = setKey(selection.id);
         setMembers.set(key, members);
         for (id in members) if (all.indexOf(id) < 0) all.push(id);
-        groups.set(key, {label:selection.label, path:selection.label});
+        groups.set(key, {label: selection.label, path: selection.label});
         children.set(key, []);
         entries.push(key);
         parentOf.set(key, root);
@@ -350,15 +352,11 @@ import materia.assembly.AssemblyDefinition;
     for (key in groups.keys()) visibilityGroups.set(key, visibilityMembers(key));
     var legacy = false;
     for (item in scene.items()) for (key in item.hiddenBy) if (StringTools.startsWith(key,
-      "parts:") || StringTools.startsWith(
-        key,
-        PROJECT
-      )) legacy = true;
-    SceneVisibility.rebind(
-      scene,
+      "parts:") || StringTools.startsWith(key,
+      PROJECT)) legacy = true;
+    SceneVisibility.rebind(scene,
       visibilityGroups,
-      legacy ? LegacyAssemblyVisibility.groups(authored.definition) : null
-    );
+      legacy ? LegacyAssemblyVisibility.groups(authored.definition) : null);
   }
 
   /** Preserve scene order, inserting each assembly where its first occurrence appears. */
@@ -386,10 +384,8 @@ import materia.assembly.AssemblyDefinition;
   }
   public function rootCount():Int return 1;
   public function rootRange(start:Int,
-    count:Int):Array<TreeRootMetadata> return start <= 0 && count > 0 ? [new TreeRootMetadata(
-      "scene",
-      true
-    )] : [];
+      count:Int):Array<TreeRootMetadata> return start <= 0 && count > 0 ? [new TreeRootMetadata("scene",
+    true)] : [];
   public function childCount(parentKey:String):Int {
     return visibleChildren(parentKey).length;
   }
@@ -414,48 +410,44 @@ import materia.assembly.AssemblyDefinition;
     var item = scene.object(key);
     var own = visibilityGroup(key) ? !SceneVisibility.groupHidden(scene, key, members) : item == null || item.visible;
     return new SceneTreeRow(key, label, icon, detail, shown > 0 || members.length == 0,
-      own, shown > 0 && shown < members.length, members.length == 0 ? null : () -> {toggleVisibility(key);
-    }, isGroup(key) && members.length > 0 ? () -> {selectKey(key); isolateSelected();} : null);
+      own, shown > 0 && shown < members.length, members.length == 0 ? null : () -> {
+        toggleVisibility(key);
+      }, isGroup(key) && members.length > 0 ? () -> {
+      selectKey(key);
+      isolateSelected();
+    } : null);
   }
   public function buildItem(key:String):View {
     var source = sourceFeature(key);
     if (source != null) {
       var map = scene.sourceMap;
       var linked = map == null ? [] : materia.project.SceneSourceMap.SceneSourceMaps.tooling(map, source.id);
-      return iconLabeledItem(
-        key,
+      return iconLabeledItem(key,
         source.label,
         IconName.Grid,
-        "Source feature · " + linked.length + " tooling occurrences"
-      );
+        "Source feature · " + linked.length + " tooling occurrences");
     }
     var info = groupInfo(key);
     if (info != null) {
-      return iconLabeledItem(
-        key,
+      return iconLabeledItem(key,
         info.label + " (" + info.count + ")",
         IconName.Hierarchy,
-        info.kind + (info.path == "" ? "" : " · " + info.path) + " · " + info.count + " part occurrences"
-      );
+        info.kind + (info.path == "" ? "" : " · " + info.path) + " · " + info.count + " part occurrences");
     }
     var item = scene.object(key);
     if (item != null) {
       var joint = jointOf.get(key);
       var shown = displayLabel(key);
-      return iconLabeledItem(
-        key,
+      return iconLabeledItem(key,
         shown + (joint == null ? "" : " · " + joint) + (scene.isVisible(key) ? "" : " (hidden)"),
         IconName.Cube,
-        scene.objectDetail(item.id)
-      );
+        scene.objectDetail(item.id));
     }
     var marker = key.indexOf(":feature:");
     if (marker >= 0) {
-      return iconLabeledItem(
-        key,
+      return iconLabeledItem(key,
         itemName(key),
-        IconName.Grid
-      );
+        IconName.Grid);
     }
     return iconLabeledItem(key, "Scene", IconName.Hierarchy);
   }

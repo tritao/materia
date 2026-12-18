@@ -37,8 +37,7 @@ class HeatedBed extends MachineComponent {
   public final spec:HeatedBedSpec;
 
   public static function catalog():Catalog<HeatedBedSpec> {
-    return table.get(() -> new Catalog(
-      "heated bed",
+    return table.get(() -> new Catalog("heated bed",
       s -> s.designation,
       [{
         designation: "BED-ALU-235-24V-300W",
@@ -59,17 +58,14 @@ class HeatedBed extends MachineComponent {
         dimensionKind: Unverified,
         conformance: GenericApproximation,
         verifiedFields: []
-      })
-    ));
+      })));
   }
 
   public function new(designation:String = "BED-ALU-235-24V-300W") {
     var row = catalog().get(designation);
-    super(
-      designation,
+    super(designation,
       'Heated bed, ${Std.string(Math.round(row.width))} mm, ${Std.string(Math.round(row.volts))} V, ${Std.string(Math.round(row.watts))} W',
-      "aluminium 6061"
-    );
+      "aluminium 6061");
     if (Std.isExactType(this, HeatedBed)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
     addConnector("surface", Face, AssemblyFrames.axial(0, 0, 0));
@@ -82,53 +78,42 @@ class HeatedBed extends MachineComponent {
   public function thickness():Float return spec.plateThickness + spec.padThickness;
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.printing.heated-bed",
+    return recipe.get(() -> new ComponentType("machinekit.printing.heated-bed",
       [ComponentRecipeSupport.catalog("designation", catalog(), "BED-ALU-235-24V-300W")],
-      v -> new HeatedBed(v.token("designation"))
-    ).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null, null)).requiring(v -> {
-      var row = catalog().get(v.token("designation"));
-      return [machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, row.width),
-        machinekit.component.Procurement.ProcurementCodec.requirement("depth", "mm", null, null, row.depth),
-        machinekit.component.Procurement.ProcurementCodec.requirement("voltage", "V", null, null, row.volts),
-        machinekit.component.Procurement.ProcurementCodec.requirement("power", "W", row.watts),
-        machinekit.component.Procurement.ProcurementCodec.requirement("maxTemperature", "C", row.maxTemperature)];
-    }));
+      v -> new HeatedBed(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null,
+      null)).requiring(v -> {
+        var row = catalog().get(v.token("designation"));
+        return [
+          machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, row.width),
+          machinekit.component.Procurement.ProcurementCodec.requirement("depth", "mm", null, null, row.depth),
+          machinekit.component.Procurement.ProcurementCodec.requirement("voltage", "V", null, null, row.volts),
+          machinekit.component.Procurement.ProcurementCodec.requirement("power", "W", row.watts),
+          machinekit.component.Procurement.ProcurementCodec.requirement("maxTemperature", "C", row.maxTemperature)
+        ];
+      }));
   }
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     HeatedBed) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
-    designation).setToken(
-      "material",
-      materialSpec()
-    );
+    designation).setToken("material",
+    materialSpec());
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part {
     // The envelope is the whole slab, heater pad included: the pad below the plate takes up real space.
-    if (detail == Envelope) return Solids.named(
-      Part.box(spec.width, spec.depth, spec.plateThickness + spec.padThickness).translated(new cadkit.modeling.Vector(
-        0,
-        0,
-        -spec.plateThickness - spec.padThickness
-      )),
-      "bed-envelope"
-    );
-    var plate = Solids.named(
-      Part.box(spec.width, spec.depth, spec.plateThickness).translated(new cadkit.modeling.Vector(
-        0,
-        0,
-        -spec.plateThickness
-      )),
-      "plate"
-    );
-    var pad = Solids.named(
-      Part.box(spec.width, spec.depth, spec.padThickness).translated(new cadkit.modeling.Vector(
-        0,
-        0,
-        -spec.plateThickness - spec.padThickness
-      )),
-      "heater"
-    );
+    if (detail == Envelope) return Solids.named(Part.box(spec.width, spec.depth,
+      spec.plateThickness + spec.padThickness).translated(new cadkit.modeling.Vector(0,
+      0,
+      -spec.plateThickness - spec.padThickness)),
+      "bed-envelope");
+    var plate = Solids.named(Part.box(spec.width, spec.depth,
+      spec.plateThickness).translated(new cadkit.modeling.Vector(0,
+      0,
+      -spec.plateThickness)),
+      "plate");
+    var pad = Solids.named(Part.box(spec.width, spec.depth, spec.padThickness).translated(new cadkit.modeling.Vector(0,
+      0,
+      -spec.plateThickness - spec.padThickness)),
+      "heater");
     return Solids.union([plate, pad]);
   }
 }

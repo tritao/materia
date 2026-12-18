@@ -17,14 +17,12 @@ class DeviceJointSpec {
   public final limits:Null<AssemblyJointLimits>;
   public final defaultValue:Float;
 
-  public function new(
-    id:String,
-    kind:AssemblyJointType,
-    parent:String,
-    child:String,
-    ?limits:AssemblyJointLimits,
-    defaultValue:Float = 0.0
-  ) {
+  public function new(id:String,
+      kind:AssemblyJointType,
+      parent:String,
+      child:String,
+      ?limits:AssemblyJointLimits,
+      defaultValue:Float = 0.0) {
     this.id = id;
     this.kind = kind;
     this.parent = parent;

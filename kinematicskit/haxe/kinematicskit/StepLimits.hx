@@ -30,8 +30,7 @@ class StepLimits {
   public var limitGain:Float = 1.0;
   public var ramped:Bool = false;
 
-  public function new() {
-  }
+  public function new() {}
 
   /** Velocity limits per column (and a configuration-limit gain): mink's differential-IK limits. */
   public static function ofVelocity(?velocity:Array<Float>, ?limitGain:Float = 1.0):StepLimits {
@@ -42,13 +41,11 @@ class StepLimits {
   }
 
   /** Writes the step bounds for `state` into `lower` and `upper` (one per layout column). */
-  public function bounds(
-    problem:KinematicProblem,
-    state:KinematicState,
-    dt:Float,
-    lower:Array<Float>,
-    upper:Array<Float>
-  ):Void {
+  public function bounds(problem:KinematicProblem,
+      state:KinematicState,
+      dt:Float,
+      lower:Array<Float>,
+      upper:Array<Float>):Void {
     var layout = problem.layout();
     var width = layout.width;
     var dofCount = layout.dofs.length;

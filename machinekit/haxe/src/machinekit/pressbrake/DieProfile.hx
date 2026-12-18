@@ -46,10 +46,8 @@ class DieProfile {
           var angle = i == 3
             ? (Math.PI / 2 + Math.PI - groove.includedAngle / 2) / 2 : (Math.PI / 2 + groove.includedAngle / 2) / 2;
           var centerY = i == 3 ? groove.vWidth / 2 : -groove.vWidth / 2;
-          var middle = plane.toWorld(new Vector(
-            centerY + groove.shoulderRadius * Math.cos(angle),
-            -groove.shoulderRadius + groove.shoulderRadius * Math.sin(angle)
-          ));
+          var middle = plane.toWorld(new Vector(centerY + groove.shoulderRadius * Math.cos(angle),
+            -groove.shoulderRadius + groove.shoulderRadius * Math.sin(angle)));
           edges.push(Curve.named(Curve.arc(a, middle, finish), i == 3 ? "die.shoulder.right" : "die.shoulder.left"));
         } else edges.push(Curve.named(Curve.line(a, finish), 'die.section.$i'));
       }
@@ -88,24 +86,21 @@ class DieProfile {
     var points = sectionPoints(), edges:Array<Segment> = [];
     for (i in 0...points.length) {
       var next = points[(i + 1) % points.length];
-      edges.push(groove.shoulderRadius > 0 && (i == 3 || i == 6) ? contactArc(i).segment() : Segment.line(
-        new Point2(points[i].y, points[i].z),
-        new Point2(next.y, next.z)
-      ));
+      edges.push(groove.shoulderRadius > 0
+        && (i == 3 || i == 6) ? contactArc(i).segment() : Segment.line(new Point2(points[i].y, points[i].z),
+        new Point2(next.y, next.z)));
     }
     return new WallOutline(edges);
   }
-  function contactArc(index:Int):ToolProfileArc return index == 3 ? new ToolProfileArc(
-    new ToolProfilePoint(groove.vWidth / 2, -groove.shoulderRadius),
+  function contactArc(index:Int):ToolProfileArc return index == 3
+    ? new ToolProfileArc(new ToolProfilePoint(groove.vWidth / 2, -groove.shoulderRadius),
     groove.shoulderRadius,
     Math.PI / 2,
-    (Math.PI - groove.includedAngle) / 2
-  ) : new ToolProfileArc(
-    new ToolProfilePoint(-groove.vWidth / 2, -groove.shoulderRadius),
+    (Math.PI - groove.includedAngle) / 2)
+    : new ToolProfileArc(new ToolProfilePoint(-groove.vWidth / 2, -groove.shoulderRadius),
     groove.shoulderRadius,
     groove.includedAngle / 2,
-    (Math.PI - groove.includedAngle) / 2
-  );
+    (Math.PI - groove.includedAngle) / 2);
 
   function sectionPoints():Array<ToolProfilePoint> {
     var result = [

@@ -17,19 +17,18 @@ class TopologyResolver {
   private static inline var RelativeMargin:Float = 0.05;
 
   public static function resolve(shape:Shape,
-    fingerprint:TopologyFingerprint, kind:CadKit.ShapeKind, ?identity:Shape):TopologyResolution {
+      fingerprint:TopologyFingerprint, kind:CadKit.ShapeKind, ?identity:Shape):TopologyResolution {
     if (fingerprint.kind != kind) return new TopologyResolution(-1, ReferenceState.Unresolved);
-    var geometry = (index:Int) -> {var candidate = shape.subshape(kind, index);
-    var score = fingerprint.score(candidate);
-    candidate.close();
-    return score;
+    var geometry = (index:Int) -> {
+      var candidate = shape.subshape(kind, index);
+      var score = fingerprint.score(candidate);
+      candidate.close();
+      return score;
     };
-    var named = fingerprint.name == null ? null : byName(
-      fingerprint.name,
+    var named = fingerprint.name == null ? null : byName(fingerprint.name,
       shape.elementNames(kind),
       geometry,
-      shape.elementAliases(kind)
-    );
+      shape.elementAliases(kind));
     if (named != null && named.state != ReferenceState.Ambiguous) return named;
 
     var count = shape.subshapeCount(kind);
@@ -51,13 +50,11 @@ class TopologyResolver {
 		not the B-rep): the index into `candidates` that matches, under the same policy.
 	*/
   public static function resolveAmong(candidates:Array<TopologyFingerprint>,
-    fingerprint:TopologyFingerprint):TopologyResolution {
+      fingerprint:TopologyFingerprint):TopologyResolution {
     var geometry = (index:Int) -> fingerprint.scoreAgainst(candidates[index]);
-    var named = fingerprint.name == null ? null : byName(
-      fingerprint.name,
+    var named = fingerprint.name == null ? null : byName(fingerprint.name,
       [for (candidate in candidates) candidate.name == null ? "" : candidate.name],
-      geometry
-    );
+      geometry);
     if (named != null && named.state != ReferenceState.Ambiguous) return named;
     var geometric = rank([for (index in 0...candidates.length) index], geometry);
     return named == null || geometric.state == ReferenceState.Resolved ? geometric : named;
@@ -69,7 +66,7 @@ class TopologyResolver {
 		confirm falls back; named candidates the geometry cannot separate are ambiguous.
 	*/
   static function byName(reference:String,
-    names:Array<String>, geometry:Int -> Float, ?aliases:Array<Array<String>>):Null<TopologyResolution> {
+      names:Array<String>, geometry:Int->Float, ?aliases:Array<Array<String>>):Null<TopologyResolution> {
     var matches = ElementNames.match(reference, names);
     var exact:Array<Int> = [], weak:Array<Int> = [], relative:Array<Int> = [];
     for (index in 0...matches.length) {
@@ -87,11 +84,9 @@ class TopologyResolver {
     if (aliased.length > 1) return named(rank(aliased, geometry), ResolutionMethod.Name, aliased);
     if (weak.length > 0) {
       var confirmed = rank(weak, geometry);
-      return confirmed.state == ReferenceState.Resolved ? new TopologyResolution(
-        confirmed.index,
+      return confirmed.state == ReferenceState.Resolved ? new TopologyResolution(confirmed.index,
         ReferenceState.Resolved,
-        ResolutionMethod.Name
-      ) : null;
+        ResolutionMethod.Name) : null;
     }
     if (relative.length == 0) return null;
     relative.sort((a,
@@ -104,16 +99,14 @@ class TopologyResolver {
 
   /** `ranked` among named candidates: resolved by `method`, or ambiguous between all of `candidates`. */
   static function named(ranked:TopologyResolution, method:ResolutionMethod, candidates:Array<Int>):TopologyResolution {
-    if (ranked.state == ReferenceState.Resolved) return new TopologyResolution(
-      ranked.index,
+    if (ranked.state == ReferenceState.Resolved) return new TopologyResolution(ranked.index,
       ReferenceState.Resolved,
-      method
-    );
+      method);
     return new TopologyResolution(-1, ReferenceState.Ambiguous, ResolutionMethod.NotFound, candidates);
   }
 
   /** The one of `indices` the geometry picks, or ambiguous between the near-best, or unresolved. */
-  static function rank(indices:Array<Int>, geometry:Int -> Float):TopologyResolution {
+  static function rank(indices:Array<Int>, geometry:Int->Float):TopologyResolution {
     var scored:Array<{index:Int, score:Float}> = [];
     for (index in indices) {
       var score = geometry(index);
@@ -125,8 +118,7 @@ class TopologyResolver {
       -1,
       ReferenceState.Ambiguous,
       ResolutionMethod.NotFound,
-      [for (entry in scored) if (scored[0].score - entry.score <= AmbiguityMargin) entry.index]
-    );
+      [for (entry in scored) if (scored[0].score - entry.score <= AmbiguityMargin) entry.index]);
     return new TopologyResolution(scored[0].index, ReferenceState.Resolved, ResolutionMethod.Geometry);
   }
 }

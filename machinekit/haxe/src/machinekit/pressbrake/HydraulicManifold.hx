@@ -25,25 +25,24 @@ class HydraulicManifold extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   /** The distribution bar with its outlets drilled. Envelope detail is the bar, which also sets the mass. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 24, 24, 16 + 12 * outlets) : machinekit.pneumatic.PneumaticBodies.manifold(b, 24, 24, 16 + 12 * outlets, outlets);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 24, 24,
+      16 + 12 * outlets) : machinekit.pneumatic.PneumaticBodies.manifold(b, 24, 24, 16 + 12 * outlets, outlets);
   }
 
   override public function massGeometry():Null<Part> return geometry(Envelope);
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.pressbrake.hydraulic-manifold",
+    return recipe.get(() -> new ComponentType("machinekit.pressbrake.hydraulic-manifold",
       [new machinekit.component.ComponentParameter("outlets", Count, Integer(2), null, 1, 64)],
-      v -> new HydraulicManifold(v.integer("outlets"))
-    ).numbered(v -> 'HYD-MANIFOLD-ASSUMED-${v.integer("outlets")}OUT').procured(_ -> Buy(null, null, null)).requiring(v -> [
-      machinekit.component.Procurement.ProcurementCodec.requirement("outlets", "1", v.integer("outlets")),
-      machinekit.component.Procurement.ProcurementCodec.choice("portThread", "G1/2")
-    ]));
+      v -> new HydraulicManifold(v.integer("outlets"))).numbered(v -> 'HYD-MANIFOLD-ASSUMED-${v.integer("outlets")}OUT')
+      .procured(_ -> Buy(null, null, null)).requiring(v -> [
+        machinekit.component.Procurement.ProcurementCodec.requirement("outlets", "1", v.integer("outlets")),
+        machinekit.component.Procurement.ProcurementCodec.choice("portThread", "G1/2")
+      ]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setInteger("outlets",
-    outlets).setToken(
-      "material",
-      materialSpec()
-    );
+    outlets).setToken("material",
+    materialSpec());
 }

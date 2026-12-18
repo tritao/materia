@@ -11,15 +11,12 @@ class PressMachineMember {
   final solids:Array<ConvexPrism>;
   public function new(id:String, motion:PressMemberMotion, pieces:Array<ConvexPrism>) {
     if (id == null
-      || id.length == 0 || motion == null || pieces == null || pieces.length == 0) throw new SheetDiagnosis(
-        "press.machine-volume",
-        "Machine material needs an identity, motion and nonempty pieces"
-      );
-    for (piece in pieces) if (piece == null) throw new SheetDiagnosis(
-      "press.machine-volume",
+      || id.length == 0 || motion == null || pieces == null
+      || pieces.length == 0) throw new SheetDiagnosis("press.machine-volume",
+      "Machine material needs an identity, motion and nonempty pieces");
+    for (piece in pieces) if (piece == null) throw new SheetDiagnosis("press.machine-volume",
       "Machine material has a null piece",
-      [id]
-    );
+      [id]);
     this.id = id;
     this.motion = motion;
     solids = pieces.copy();

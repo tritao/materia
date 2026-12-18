@@ -13,8 +13,7 @@ import materia.project.SceneSourceMap;
 class PartHistories {
   final entries:Map<String, PartHistory> = new Map();
 
-  public function new() {
-  }
+  public function new() {}
 
   /** Remember the history of scene object `objectId`; `origin` and `scale` are the frame of its static geometry. */
   public function register(objectId:String, graph:String, origin:Array<Float>, scale:Float):Void {

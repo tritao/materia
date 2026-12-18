@@ -39,17 +39,15 @@ class ApproachFor extends HumanActionBase {
   var waiting:Null<Array<Array<Float>>> = null;
   var faceAngle:Float = 0.0;
   var turnIssued:Bool = false;
-  final targetProvider:Null<Void -> Array<Float>>;
+  final targetProvider:Null<Void->Array<Float>>;
   final support:Null<HumanTargetBox>;
 
-  public function new(
-    target:Array<Float>,
-    limb:HumanLimb,
-    speed:Float = 1.0,
-    bothHands:Bool = false,
-    ?targetProvider:Void -> Array<Float>,
-    ?support:HumanTargetBox
-  ) {
+  public function new(target:Array<Float>,
+      limb:HumanLimb,
+      speed:Float = 1.0,
+      bothHands:Bool = false,
+      ?targetProvider:Void->Array<Float>,
+      ?support:HumanTargetBox) {
     super();
     this.support = support;
     this.target = target.copy();

@@ -18,7 +18,11 @@ class CableChainBindingTests {
       var restored = router;
       var visuals = @:privateAccess machinekit.assembly.AssemblyPreview.movingBelts(restored);
       var encoded = std.wire.JsonWire.encode(visuals);
-      var decoded:materia.project.SceneArtifact.SceneArtifactMachineMotion = switch std.wire.JsonWire.decode<materia.project.SceneArtifact.SceneArtifactMachineMotion>(encoded) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+      var decoded:materia.project.SceneArtifact.SceneArtifactMachineMotion =
+        switch std.wire.JsonWire.decode<materia.project.SceneArtifact.SceneArtifactMachineMotion>(encoded) {
+          case Ok(value): value;
+          case Err(error): throw new WireFailure(error);
+        };
       if (decoded.cableChains == null
         || decoded.cableChains.length != 2) throw "Both chain visuals survive scene-motion wire reload";
       visuals = decoded;
@@ -30,14 +34,10 @@ class CableChainBindingTests {
         for (v in visuals.cableChains) {
           var source:machinekit.gantry.GantryCableChain = cast[for (c in restored.components()) if (c.id
             == v.occurrence) c.component][0];
-          var fixed = F.compose(
-            state.worldPose(v.fixed.occurrence),
-            restored.memberConnectorFrame(v.fixed.occurrence, v.fixed.connector)
-          );
-          var moving = F.compose(
-            state.worldPose(v.moving.occurrence),
-            restored.memberConnectorFrame(v.moving.occurrence, v.moving.connector)
-          );
+          var fixed = F.compose(state.worldPose(v.fixed.occurrence),
+            restored.memberConnectorFrame(v.fixed.occurrence, v.fixed.connector));
+          var moving = F.compose(state.worldPose(v.moving.occurrence),
+            restored.memberConnectorFrame(v.moving.occurrence, v.moving.connector));
           // The chain runs past the axis travel at both ends; joint zero is `positionOffset` along the chain.
           var position = (v.axisJoint == "x" ? x : y) + source.positionOffset;
           var part = state.worldPose(v.occurrence), expected = F.compose(part, source.chain.movingFrame(position));
@@ -53,15 +53,14 @@ class CableChainBindingTests {
           mesh.update(source.chain, position, 1, [0.0, 0.0, 0.0], part);
           // Each cap contains the four source envelope corners about its bracket centre.
           for (end in [F.identity(), source.chain.movingFrame(position)]) for (sx in [-1, 1]) for (sz in [-1, 1]) {
-            var corner = F.transformPoint(
-              part,
+            var corner = F.transformPoint(part,
               end.x + sx * (source.chain.n("innerWidth") / 2 + source.chain.n("wall")),
               end.y,
-              end.z + sz * (source.chain.n("innerHeight") / 2 + source.chain.n("wall"))
-            );
+              end.z + sz * (source.chain.n("innerHeight") / 2 + source.chain.n("wall")));
             var distance = 1e100;
             for (i in 0...mesh.vertexCount) {
-              var dx = mesh.positions.getFloat(i * 12) - corner.x, dy = mesh.positions.getFloat(i * 12 + 4) - corner.y,
+              var dx = mesh.positions.getFloat(i * 12) - corner.x,
+                dy = mesh.positions.getFloat(i * 12 + 4) - corner.y,
                 dz = mesh.positions.getFloat(i * 12 + 8) - corner.z;
               distance = Math.min(distance, Math.sqrt(dx * dx + dy * dy + dz * dz));
             }

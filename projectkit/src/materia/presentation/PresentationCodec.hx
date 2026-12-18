@@ -17,7 +17,10 @@ class PresentationCodec {
     return JsonWire.encode(value);
   }
   public static function decode(definition:AssemblyDefinition, text:String):AssemblyPresentation {
-    var value:AssemblyPresentation = switch JsonWire.decode<AssemblyPresentation>(text) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var value:AssemblyPresentation = switch JsonWire.decode<AssemblyPresentation>(text) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     validate(definition, value);
     return value;
   }
@@ -25,10 +28,9 @@ class PresentationCodec {
     if (select == null
       || select.occurrence == null || select.occurrence.length == 0) throw "Presentation selector needs an occurrence";
     var result = [];
-    for (part in definition.occurrences) if (part.id == select.occurrence || select.subtree && StringTools.startsWith(
-      part.id,
-      select.occurrence + "/"
-    )) result.push(part.id);
+    for (part in definition.occurrences) if (part.id == select.occurrence || select.subtree
+      && StringTools.startsWith(part.id,
+      select.occurrence + "/")) result.push(part.id);
     if (result.length == 0) throw 'Unknown presentation occurrence "${select.occurrence}"';
     return result;
   }
@@ -153,8 +155,14 @@ class PresentationCodec {
               text(report);
               if (status == null) throw "Missing movement check status";
           }
-          if ((switch (procedure.source) { case Authored: true; default: false; })
-            && !(switch (motion.evidence) { case Illustrative: true; default: false; })) throw "Authored movement evidence must be Illustrative";
+          if ((switch (procedure.source) {
+            case Authored: true;
+            default: false;
+          })
+            && !(switch (motion.evidence) {
+            case Illustrative: true;
+            default: false;
+          })) throw "Authored movement evidence must be Illustrative";
         }
         switch step.action {
           case SetJoints(coordinates):

@@ -45,8 +45,7 @@ class RetainingRing extends MachineComponent {
   ];
 
   public static function catalog():Catalog<RetainingRingSpec> {
-    return table.get(() -> new Catalog(
-      "retaining ring shaft diameter",
+    return table.get(() -> new Catalog("retaining ring shaft diameter",
       spec -> Dimension.format(spec.shaftDiameter),
       rows(),
       _ -> ({
@@ -55,8 +54,7 @@ class RetainingRing extends MachineComponent {
         standardEdition: null,
         dimensionKind: Nominal,
         conformance: NominalEnvelope
-      })
-    ));
+      })));
   }
 
   /** Ring for exactly `shaftDiameter`; throws when the catalog has no such size. */
@@ -67,16 +65,15 @@ class RetainingRing extends MachineComponent {
 
   private function new(spec:RetainingRingSpec, codeOnly:Bool = false) {
     if (!(spec.grooveWidth > spec.thickness) || !(spec.thickness > 0)
-      || !(spec.grooveDiameter > 0) || !(spec.grooveDiameter < spec.shaftDiameter) || !(spec.outerDiameter > spec
-      .shaftDiameter)) throw 'Retaining ring for ${Dimension.format(spec.shaftDiameter)} mm shaft has inconsistent dimensions';
+      || !(spec.grooveDiameter > 0) || !(spec.grooveDiameter < spec.shaftDiameter)
+      || !(spec.outerDiameter > spec.shaftDiameter))
+      throw 'Retaining ring for ${Dimension.format(spec.shaftDiameter)} mm shaft has inconsistent dimensions';
     var shaft = Dimension.format(spec.shaftDiameter);
     var designation = 'DIN471-$shaft';
-    super(
-      codeOnly ? machinekit.component.MachineComponent.customDesignation("RETAINING-RING", spec) : designation,
+    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("RETAINING-RING", spec) : designation,
       'External retaining ring for $shaft mm shaft',
       "spring steel",
-      codeOnly
-    );
+      codeOnly);
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
@@ -88,8 +85,8 @@ class RetainingRing extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Dimensioned from the standard and datasheets cited above. */
-  override public function geometryFidelity():machinekit
-    .component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
+    .GeometryFidelity.Datasheet;
 
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var id = spec.grooveDiameter / 2, od = spec.outerDiameter / 2;
@@ -98,7 +95,7 @@ class RetainingRing extends MachineComponent {
   }
 
   /** Nominal shaft groove dimensions (DIN 471 d2 and m). */
-  public function grooveSpec(): {diameter: Float, width: Float} return {
+  public function grooveSpec():{diameter:Float, width:Float} return {
     diameter: spec.grooveDiameter,
     width: spec.grooveWidth
   };
@@ -108,21 +105,17 @@ class RetainingRing extends MachineComponent {
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.standard.retaining-ring",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.retaining-ring",
       [ComponentRecipeSupport.catalog("shaft", RetainingRing.catalog(), "8")],
       v -> RetainingRing.forShaft(Std.parseFloat(v.token("shaft"))),
-      true
-    ).procured(_ -> Buy(null, null, "DIN 471")));
+      true).procured(_ -> Buy(null, null, "DIN 471")));
   }
 
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().set("shaft", Token(Dimension.format(this.spec.shaftDiameter))).setToken(
-      "material",
-      materialSpec()
-    );
+    return new ComponentValues().set("shaft", Token(Dimension.format(this.spec.shaftDiameter))).setToken("material",
+      materialSpec());
   }
 
 }

@@ -70,7 +70,7 @@ class MoldCoreDrafts {
     return true;
   }
 
-  static function tangent(segment:CastingSegment, end:Bool): {x: Float, y: Float} {
+  static function tangent(segment:CastingSegment, end:Bool):{x:Float, y:Float} {
     var center = segment.center, dx:Float, dy:Float;
     if (center == null) {
       dx = segment.end.x - segment.start.x;
@@ -90,12 +90,10 @@ class MoldCoreDrafts {
     var radians = section.degrees * Math.PI / 180;
     var inset = cover / Math.cos(radians) + glue * Math.tan(radians);
     var opening = materia.casting.CastingProfileOffsets.inward(section.opening, inset);
-    return CastingRegion.Drafted(
-      section.featureId,
+    return CastingRegion.Drafted(section.featureId,
       opening,
       F.compose(section.pose, F.translation(0, 0, cover)),
       depth,
-      section.degrees
-    );
+      section.degrees);
   }
 }

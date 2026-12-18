@@ -37,15 +37,19 @@ class HobberScenarioSelector {
     style.childAlignY = LayoutAlignmentY.Center;
     style.childGap = 8;
     style.padding = new Insets(8, 2, 8, 2);
-    var cells:Array<Keyed> = [new Keyed("label", help(new Text("Scenario", null, tokens.textSecondary, TextStyleOverride.text(12)), explanation))];
-    var change:String -> Void = id -> { if (id != selected) select(id); };
+    var cells:Array<Keyed> = [new Keyed("label",
+      help(new Text("Scenario", null, tokens.textSecondary, TextStyleOverride.text(12)), explanation))];
+    var change:String->Void = id -> {
+      if (id != selected) select(id);
+    };
     if (width < 440) {
       var selectStyle = new LayoutStyle();
       selectStyle.width = LayoutAxis.grow(0, 280);
       selectStyle.height = LayoutAxis.fixed(28);
       selectStyle.padding = new Insets(8, 0, 8, 0);
       var control = new Select<String>([for (choice in choices)
-        new SelectOption<String>(choice.id, choice.label, choice.id)], selected, change, selectStyle, enabled: enabled, accessibilityLabel: "Scenario");
+        new SelectOption<String>(choice.id, choice.label, choice.id)], selected, change, selectStyle, enabled: enabled,
+        accessibilityLabel: "Scenario");
       cells.push(new Keyed("selector", help(control, explanation, true)));
     } else {
       var segments:Array<Keyed> = [];
@@ -57,9 +61,11 @@ class HobberScenarioSelector {
         if (selected == id) buttonStyle.background = tokens.selection;
         buttonStyle.radiusTopLeft = buttonStyle.radiusTopRight = 4;
         buttonStyle.radiusBottomLeft = buttonStyle.radiusBottomRight = 4;
-        var button = new Button(choice.label, buttonStyle, () -> change(id), enabled, ButtonVariant.Navigation, selected == id, [app.EditorStyles.ViewportTool], null, null, null, null, new Text(choice.label, null, enabled && selected == id ? tokens.textPrimary : tokens.textSecondary,
-          TextStyleOverride.combine(TextStyleOverride.text(13), TextStyleOverride.paragraph(TextWrap.None)))
-        , null, null, "Scenario: " + choice.label);
+        var button = new Button(choice.label, buttonStyle, () -> change(id), enabled, ButtonVariant.Navigation,
+          selected == id, [app.EditorStyles.ViewportTool], null, null, null, null,
+          new Text(choice.label, null, enabled && selected == id ? tokens.textPrimary : tokens.textSecondary,
+          TextStyleOverride.combine(TextStyleOverride.text(13), TextStyleOverride.paragraph(TextWrap.None))), null,
+          null, "Scenario: " + choice.label);
         segments.push(new Keyed(id, help(button, explanation)));
       }
       var groupStyle = new LayoutStyle();
@@ -69,7 +75,7 @@ class HobberScenarioSelector {
     }
     if (status != null && width >= 640) cells.push(new Keyed("state",
       new MiddleEllipsisText(status, false,
-        TextStyleOverride.combine(TextStyleOverride.text(12), TextStyleOverride.foreground(tokens.textSecondary)))));
+      TextStyleOverride.combine(TextStyleOverride.text(12), TextStyleOverride.foreground(tokens.textSecondary)))));
     return new Row(cells, style);
   }
 

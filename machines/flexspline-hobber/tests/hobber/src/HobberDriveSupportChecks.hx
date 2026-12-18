@@ -9,11 +9,10 @@ import cadkit.modeling.Vector;
 /** Exact support volumes, independently of assembly mates or collision exclusions. */
 class HobberDriveSupportChecks {
   static function box(b:Array<Float>):Part {
-    var raw = Part.box(b[3] - b[0], b[4] - b[1], b[5] - b[2]), p = raw.translated(new Vector(
-      (b[0] + b[3]) / 2,
-      (b[1] + b[4]) / 2,
-      b[2]
-    ));
+    var raw = Part.box(b[3] - b[0], b[4] - b[1], b[5] - b[2]),
+      p = raw.translated(new Vector((b[0] + b[3]) / 2,
+        (b[1] + b[4]) / 2,
+        b[2]));
     raw.close();
     return p;
   }
@@ -40,24 +39,22 @@ class HobberDriveSupportChecks {
       {
         label:p.label, missingMm3:v
       };
-    }
-    ];
+    }];
   }
   static function section(path:String, cells:Array<Array<Float>>, workX:Float):Void {
-    var x = workX - HobberSkeleton.reference().xNominal().bedCentre, parts =
-      ['<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1050" viewBox="0 0 1000 1050"><rect width="1000" height="1050" fill="white"/><g font-family="sans-serif" fill="#222"><text x="50" y="35" font-size="21">Bed transverse section: work X = '
-      + workX
-      + ' mm</text><text x="50" y="62" font-size="15">Dark: exact box intermediate BEFORE round socket and anchor cuts. Dimensions in mm.</text>'];
+    var x = workX - HobberSkeleton.reference().xNominal().bedCentre,
+      parts =
+        ['<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1050" viewBox="0 0 1000 1050"><rect width="1000" height="1050" fill="white"/><g font-family="sans-serif" fill="#222"><text x="50" y="35" font-size="21">Bed transverse section: work X = '
+        + workX
+        + ' mm</text><text x="50" y="62" font-size="15">Dark: exact box intermediate BEFORE round socket and anchor cuts. Dimensions in mm.</text>'];
     for (b in cells) if (x > b[0] && x < b[3]) parts.push('<rect x="' + (500 + b[1])
       + '" y="' + (920 - b[5]) + '" width="' + (b[4] - b[1]) + '" height="' + (b[5] - b[2]) + '" fill="#515862"/>');
     for (z in [0, 85, 660, 710, 720, 800]) {
       parts.push('<path d="M 80 ' + (920 - z) + ' H 920" stroke="#aab1ba" stroke-dasharray="3 5"/><text x="20" y="'
         + (925 - z) + '" font-size="14">' + z + '</text>');
     }
-    parts
-      .push('<g fill="#087eab" stroke="#087eab" stroke-width="1.5"><path d="M350 300 H650 M350 294 V306 M650 294 V306 M925 200 V260 M919 200 H931 M919 260 H931"/><text x="410" y="325" stroke="none" font-size="16">300 mm cap width</text><text x="934" y="236" stroke="none" font-size="16">60</text></g>');
-    parts
-      .push('<text x="50" y="970" font-size="16">Z measured from casting bottom; transverse Y spans -400 to +400.</text><text x="50" y="998" font-size="15">Cap Z=660..720; 35 mm webs at Y=±112.5. Structural/modal stiffness unqualified.</text></g></svg>');
+    parts.push('<g fill="#087eab" stroke="#087eab" stroke-width="1.5"><path d="M350 300 H650 M350 294 V306 M650 294 V306 M925 200 V260 M919 200 H931 M919 260 H931"/><text x="410" y="325" stroke="none" font-size="16">300 mm cap width</text><text x="934" y="236" stroke="none" font-size="16">60</text></g>');
+    parts.push('<text x="50" y="970" font-size="16">Z measured from casting bottom; transverse Y spans -400 to +400.</text><text x="50" y="998" font-size="15">Cap Z=660..720; 35 mm webs at Y=±112.5. Structural/modal stiffness unqualified.</text></g></svg>');
     sys.io.File.saveContent(path, parts.join("\n"));
   }
   public static function run():Void {
@@ -69,19 +66,16 @@ class HobberDriveSupportChecks {
     // This exact intermediate validates the shared BOX algebra. It is never published
     // as the final casting's collision hull or stiffness result.
     var values = source.values().copy().setToken("features",
-      materia.casting.CastingPatterns.encode(boxFeatures)).setToken(
-        "embeddedAnchors",
-        "[]"
-      );
+      materia.casting.CastingPatterns.encode(boxFeatures)).setToken("embeddedAnchors",
+      "[]");
     var intermediateSource = new machinekit.structural.MineralCasting(values),
       intermediate = intermediateSource.geometry();
     var cells = intermediateSource.materialBoxes(),
       nonbox = cavities.filter(cavity -> !CastingCavities.supportsBoxes(cavity));
     var row = machine.bed.insertLocations().filter(p -> p.id == "driveSeat")[0], size = row.part.boxDimensions(row.id);
-    var raw = Part.box(size.width, size.depth, 50), backing = PosedParts.moved(
-      raw,
-      F.compose(row.pose, F.translation(0, 0, -50))
-    );
+    var raw = Part.box(size.width, size.depth, 50),
+      backing = PosedParts.moved(raw,
+        F.compose(row.pose, F.translation(0, 0, -50)));
     raw.close();
     var missing = backing.subtract(composite), missingVolume = missing.volume(), required = backing.volume();
     missing.close();
@@ -118,11 +112,12 @@ class HobberDriveSupportChecks {
         }
       }
       var reconstructed = machinekit.component.Solids.building([new Part(intermediate.shape.cloneShape())],
-        parts -> {for (cavity in nonbox) parts.push(machinekit.structural.CastingCavityCad.part(cavity));
-      for (anchor in machinekit
-        .tooling.InsertAnchorGeometry.embeddedParts(source.embeddedAnchors())) parts.push(anchor);
-      return machinekit.component.Solids.cut(parts[0], parts.slice(1));
-      });
+        parts -> {
+          for (cavity in nonbox) parts.push(machinekit.structural.CastingCavityCad.part(cavity));
+          for (anchor in machinekit.tooling.InsertAnchorGeometry.embeddedParts(source.embeddedAnchors()))
+            parts.push(anchor);
+          return machinekit.component.Solids.cut(parts[0], parts.slice(1));
+        });
       try {
         var added = reconstructed.subtract(body), removed = body.subtract(reconstructed);
         try {
@@ -153,16 +148,12 @@ class HobberDriveSupportChecks {
         < 0).length > 0) throw "Final box-only section screen must name its unsupported anchor owners: " + unsupported;
       var output = Sys.getEnv("HOBBER_DRIVE_SUPPORT_EVIDENCE");
       if (output != null) {
-        section(
-          output + "-box-intermediate-motor-flange.svg",
+        section(output + "-box-intermediate-motor-flange.svg",
           [for (b in cells) BoxAlgebra.limits(b)],
-          HobberSkeleton.reference().xNominal().motorFace - 10
-        );
-        section(
-          output + "-box-intermediate-under-motor.svg",
+          HobberSkeleton.reference().xNominal().motorFace - 10);
+        section(output + "-box-intermediate-under-motor.svg",
           [for (b in cells) BoxAlgebra.limits(b)],
-          (HobberSkeleton.reference().xNominal().motorFace + HobberSkeleton.reference().xNominal().motorRear) / 2
-        );
+          (HobberSkeleton.reference().xNominal().motorFace + HobberSkeleton.reference().xNominal().motorRear) / 2);
       }
       var result = {
         assertions: n,

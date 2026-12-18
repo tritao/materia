@@ -18,17 +18,15 @@ class MotionAxisBlueprint {
   /** Explicit task-to-joint maps override model transmissions; deprecated. */
   public final hasExplicitMapping:Bool;
 
-  public function new(
-    id:String,
-    jointIds:Array<String>,
-    lowerLimit:Float,
-    upperLimit:Float,
-    ?maxVelocity:Float = 0.0,
-    ?maxAcceleration:Float = 0.0,
-    ?homePosition:Float,
-    ?jointScales:Array<Float>,
-    ?jointOffsets:Array<Float>
-  ) {
+  public function new(id:String,
+      jointIds:Array<String>,
+      lowerLimit:Float,
+      upperLimit:Float,
+      ?maxVelocity:Float = 0.0,
+      ?maxAcceleration:Float = 0.0,
+      ?homePosition:Float,
+      ?jointScales:Array<Float>,
+      ?jointOffsets:Array<Float>) {
     if (id == null || StringTools.trim(id).length == 0) throw "Motion axis needs a non-empty ID";
     if (jointIds == null || jointIds.length == 0) throw 'Motion axis "$id" needs at least one joint';
     if (!Math.isFinite(lowerLimit)

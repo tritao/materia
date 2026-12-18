@@ -20,7 +20,8 @@ class Same {
 
   public static function connectors(a:Array<Connector>, b:Array<Connector>):Bool {
     if (a.length != b.length) return false;
-    for (i in 0...a.length) if (a[i].name != b[i].name || a[i].role != b[i].role || !frame(a[i].frame, b[i].frame)) return false;
+    for (i in 0...a.length) if (a[i].name != b[i].name || a[i].role != b[i].role
+      || !frame(a[i].frame, b[i].frame)) return false;
     return true;
   }
 

@@ -12,11 +12,13 @@ class MandrelSleeve extends MachineComponent {
   ]);
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.hobbing.mandrel-sleeve",
+    return recipe.get(() -> new ComponentType("machinekit.hobbing.mandrel-sleeve",
       parameters(),
-      v -> new MandrelSleeve(v)
-    ).numbered(_ -> "MANDREL-SLEEVE").procured(_ -> NotSupplied).requiringInputs(["outside", "wall", "height"]));
+      v -> new MandrelSleeve(v)).numbered(_ -> "MANDREL-SLEEVE").procured(_ -> NotSupplied).requiringInputs([
+        "outside",
+        "wall",
+        "height"
+      ]));
   }
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
@@ -29,12 +31,10 @@ class MandrelSleeve extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):cadkit.modeling.Part return Solids.cut(
-    Solids.named(cadkit.modeling.Part.cylinderSpan(parameterNumber("outside") / 2, 0, parameterNumber("height")), "sleeve"),
-    [Solids.named(cadkit.modeling.Part.cylinderSpan(
-      parameterNumber("outside") / 2 - parameterNumber("wall"),
-      -0.1,
-      parameterNumber("height") + 0.1
-    ), "bore")]
-  );
+  override public function geometry(detail:ComponentDetail = Preview):cadkit.modeling
+    .Part return Solids.cut(Solids.named(cadkit.modeling.Part.cylinderSpan(parameterNumber("outside") / 2, 0,
+    parameterNumber("height")), "sleeve"),
+    [Solids.named(cadkit.modeling.Part.cylinderSpan(parameterNumber("outside") / 2 - parameterNumber("wall"),
+    -0.1,
+    parameterNumber("height") + 0.1), "bore")]);
 }

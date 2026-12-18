@@ -76,7 +76,7 @@ class ValidationLimits {
   public function withStartTolerance(tolerances:Array<Float>):ValidationLimits return copy(true, tolerances);
 
   /** The position bounds a joint starting at `start` is held to, by the validator's own start-at-limit rule. */
-  public function admittedBounds(joint:Int, start:Float, tolerance:Float): {lower: Float, upper: Float} {
+  public function admittedBounds(joint:Int, start:Float, tolerance:Float):{lower:Float, upper:Float} {
     validJoint(joint);
     if (native.get_position_claimed(joint) == 0) return {lower: Math.NEGATIVE_INFINITY, upper: Math.POSITIVE_INFINITY};
     var result = TrajectoryCore.mk_limits_admit_start(native, joint, start, tolerance);
@@ -92,10 +92,8 @@ class ValidationLimits {
         if (startTolerances != null) result.native.set_position_start_tolerance(joint, startTolerances[joint]);
       }
       if ((native.get_derivative_claimed(joint) & 1) != 0) result.velocity(joint, native.get_max_velocity(joint));
-      if ((native.get_derivative_claimed(joint) & 2) != 0) result.acceleration(
-        joint,
-        native.get_max_acceleration(joint)
-      );
+      if ((native.get_derivative_claimed(joint) & 2) != 0) result.acceleration(joint,
+        native.get_max_acceleration(joint));
       if (keepJerk && (native.get_derivative_claimed(joint) & 4) != 0) result.jerk(joint, native.get_max_jerk(joint));
     }
     for (order in 0...3) result.continuity(order, native.get_max_continuity_jump(order));

@@ -108,8 +108,7 @@ class PressBrakeInterface {
     };
     var owned = phase == Clamped
       || phase == Withdrawing || phase == Working || phase == Bottom || phase == Decompressing;
-    return new PressBrakeOutputs(
-      phase,
+    return new PressBrakeOutputs(phase,
       alarm,
       command,
       alarm == None && phase == Idle && input.atTop && input.decompressed
@@ -120,8 +119,7 @@ class PressBrakeInterface {
       input.atBottom,
       input.decompressed,
       owned || phase == Opening,
-      input.ramPositionMm
-    );
+      input.ramPositionMm);
   }
 
   /** Hosting faults enter the same latched hold state as an interlock failure. */

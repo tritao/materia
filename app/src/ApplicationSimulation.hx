@@ -70,8 +70,8 @@ class ApplicationSimulation implements Observable {
   public var virtualWelder:Bool = false;
   public var virtualNutrunner:Bool = false;
   var virtualDevicePrepared:Bool = false;
-  public var welderSupplyFactory:Null<processkit
-    .simulation.SimulatedWelder -> processkit.simulation.SimulationWelderSupply> = null;
+  public var welderSupplyFactory:Null<processkit.simulation.SimulatedWelder->processkit.simulation.SimulationWelderSupply>
+    = null;
   public var appliedRevision(default, null):Int = 0;
   public var appliedDocumentRevision(default, null):Int = -1;
   public var appliedEnvironmentRevision(default, null):Int = -1;
@@ -125,7 +125,7 @@ class ApplicationSimulation implements Observable {
   var playbackActive = false;
   var retirementFrame:Null<ApplicationPresentationSnapshot>;
   var playbackStop = false;
-  var playbackCommands:Array<Void -> Void> = [];
+  var playbackCommands:Array<Void->Void> = [];
   var playbackFailure:Null<String>;
   var playbackFrame:Null<ApplicationPresentationSnapshot>;
   var presentedPlaybackRevision = -1;
@@ -208,15 +208,18 @@ class ApplicationSimulation implements Observable {
   }
 
   /** Builds the complete candidate before changing any live world adapter. */
-  public function rebuild(
-    configuration:SensorConfiguration,
-    scene:EditorScene,
-    ?session:ProjectDocumentSession,
-    publishVisuals:Bool = true,
-    ?control:ProjectLoadControl,
-    ?preparedModels:Array<{id:String, model:robotkit.model.RobotModel, profile:robotkit.profile.RobotProfile,
-      position:Array<Float>, rotation:Array<Float>}>
-  ):Bool {
+  public function rebuild(configuration:SensorConfiguration,
+      scene:EditorScene,
+      ?session:ProjectDocumentSession,
+      publishVisuals:Bool = true,
+      ?control:ProjectLoadControl,
+      ?preparedModels:Array<{
+        id:String,
+        model:robotkit.model.RobotModel,
+        profile:robotkit.profile.RobotProfile,
+        position:Array<Float>,
+        rotation:Array<Float>
+      }>):Bool {
     var candidateSpace:Null<SimulationSpace> = null;
     var environmentTopologyOpen = false;
     var candidate:Null<Simulation> = null;
@@ -235,7 +238,7 @@ class ApplicationSimulation implements Observable {
     var candidateGuard:Null<EnclosureGuardPlayer> = null;
     var candidatePrint:Null<PrintProgramPlayer> = null;
     var pendingCnc:Null<{job:CncJob,
-      robot:AssemblyRobot, input:Null<String -> Null<EventValue>>, interfaceManaged:Bool}> = null;
+      robot:AssemblyRobot, input:Null<String->Null<EventValue>>, interfaceManaged:Bool}> = null;
     var candidateBelts:Array<BeltVisuals> = [];
     var candidateChains:Array<CableChainVisuals> = [];
     var candidateProgram:Null<MachineProgramPlayer> = null;
@@ -278,23 +281,24 @@ class ApplicationSimulation implements Observable {
       candidateSpace = createdSpace;
       candidate = Simulation.inSpace(createdSpace);
       if (session != null && session.signals.length > 0) {
-        candidateSignals = new CellSignals(session.signals, () -> createdSpace.session.simulationTime(), (
-          controller,
-          channel
-        ) -> {var source = candidateByController.get(controller);
-        if (source == null) throw 'Signal source controller "$controller" has no runtime';
-        return switch source.runtime.channelValue(channel) {
-          case Digital(on):
-            on;
-          case _:
-            throw 'Signal "$channel" is not a digital output';
-        };
-        }, (controller, channel, on, sequence, stamp) -> {var target = candidateByController.get(controller);
-        if (target == null) throw 'Signal target controller "$controller" has no runtime';
-        target.runtime.publishSensorFrame(channel, [on ? 1.0 : 0.0], sequence, stamp, "cell.controller.tick");
-        }, (controller, channel, on) -> {var source = candidateByController.get(controller);
-        if (source == null) throw 'Signal source controller "$controller" has no runtime';
-        source.runtime.writeDigitalOutput(channel, on);
+        candidateSignals = new CellSignals(session.signals, () -> createdSpace.session.simulationTime(), (controller,
+          channel) -> {
+            var source = candidateByController.get(controller);
+            if (source == null) throw 'Signal source controller "$controller" has no runtime';
+            return switch source.runtime.channelValue(channel) {
+              case Digital(on):
+                on;
+              case _:
+                throw 'Signal "$channel" is not a digital output';
+            };
+          }, (controller, channel, on, sequence, stamp) -> {
+          var target = candidateByController.get(controller);
+          if (target == null) throw 'Signal target controller "$controller" has no runtime';
+          target.runtime.publishSensorFrame(channel, [on ? 1.0 : 0.0], sequence, stamp, "cell.controller.tick");
+        }, (controller, channel, on) -> {
+          var source = candidateByController.get(controller);
+          if (source == null) throw 'Signal source controller "$controller" has no runtime';
+          source.runtime.writeDigitalOutput(channel, on);
         });
       }
       for (index in 0...models.length) {
@@ -303,13 +307,11 @@ class ApplicationSimulation implements Observable {
         var blueprint = RobotRuntimeCompiler.compile(editable.model, editable.profile, appliedRevision + 1);
         var runtime = candidate.addRobotAtPose(blueprint, editable.position, editable.rotation);
         var id = editable.id;
-        candidateRobots.push(new SimulatedRobot(
-          id,
+        candidateRobots.push(new SimulatedRobot(id,
           runtime,
           editable.model.name,
           [for (link in editable.model.links) link.id],
-          [for (joint in editable.model.joints) joint.id]
-        ));
+          [for (joint in editable.model.joints) joint.id]));
         candidateLinks.push([for (link in editable.model.links) link.id]);
         candidateRobotModels.push(editable.model);
         candidateRuntimes.push(runtime);
@@ -317,8 +319,8 @@ class ApplicationSimulation implements Observable {
       }
       var candidateMotions = session == null ? [] : session.robotMotions;
       if (assembly != null && session != null) {
-        var controls:Array<Null<materia.project.SceneArtifact.SceneArtifactCellController
-          >> = session.controllers.length == 0 ? [null] : [for (control in session.controllers) control];
+        var controls:Array<Null<materia.project.SceneArtifact.SceneArtifactCellController>> = session.controllers.length
+          == 0 ? [null] : [for (control in session.controllers) control];
         for (control in controls) {
           var id = AssemblyRobot.idFor(assembly,
             control == null || session.controllers.length == 1 ? null : control.id);
@@ -331,12 +333,9 @@ class ApplicationSimulation implements Observable {
           var ownsPress = pressConfig != null && (control == null || control.id == pressConfig.controllerId);
           if (ownsPress && ownsJob) throw "One controller cannot own both a press and a CNC job";
           var processChannels = ownsPress
-            ? processkit.pressbrake.PressBrakeChannels.declarations() : ownsJob ? CncProgramPlayer.processChannels(
-              job,
-              interfaceManaged
-            ) : null;
-          var built = AssemblyRobot.add(
-            candidate,
+            ? processkit.pressbrake.PressBrakeChannels.declarations() : ownsJob ? CncProgramPlayer.processChannels(job,
+            interfaceManaged) : null;
+          var built = AssemblyRobot.add(candidate,
             scene,
             session,
             assembly,
@@ -347,8 +346,7 @@ class ApplicationSimulation implements Observable {
             virtualWelder,
             control,
             restContactGroup,
-            virtualNutrunner
-          );
+            virtualNutrunner);
           candidateRobots.push(built.robot);
           var holding = ServoGravityFeedforward.of(candidate, robotIndex, built.robot, built.model, built.blueprint);
           if (holding != null) candidateGravity.push(holding);
@@ -379,7 +377,7 @@ class ApplicationSimulation implements Observable {
               job: job,
               robot: built,
               input: candidateSignals == null || control == null ? null : candidateSignals.inputFor(control.id),
-              interfaceManaged : interfaceManaged
+              interfaceManaged: interfaceManaged
             };
           }
           // A bad print program fails the rebuild here, before anything live changes.
@@ -396,23 +394,19 @@ class ApplicationSimulation implements Observable {
             if (ownedBelts.length > 0) candidateBelts.push(new BeltVisuals(session, built, candidate, ownedBelts));
             if (machine.cableChains != null) {
               var ownedChains = [for (chain in machine.cableChains) if (jointIds.indexOf(chain.axisJoint) >= 0) chain];
-              if (ownedChains.length > 0) candidateChains.push(new CableChainVisuals(
-                session,
+              if (ownedChains.length > 0) candidateChains.push(new CableChainVisuals(session,
                 built,
                 candidate,
-                ownedChains
-              ));
+                ownedChains));
             }
             if (machine.program != null
               && machine.program.axes.length > 0 && jointIds.indexOf(machine.program.axes[0]) >= 0) {
               if (ownsJob || ownsPress) throw "A controller cannot share CNC or press execution with an axis program";
-              candidateProgram = new MachineProgramPlayer(
-                machine.program,
+              candidateProgram = new MachineProgramPlayer(machine.program,
                 built,
                 createdSpace.session,
                 machine.virtualDevice == true,
-                candidateSignals == null || control == null ? null : candidateSignals.inputFor(control.id)
-              );
+                candidateSignals == null || control == null ? null : candidateSignals.inputFor(control.id));
             }
           }
           if (machine != null && machine.digitalProgram != null) {
@@ -427,14 +421,12 @@ class ApplicationSimulation implements Observable {
         if (session.machineMotion != null && session.machineMotion.pressBrake != null
           && candidatePress == null) throw "Press program has no controller owning its axes";
       }
-      var resolvedMotions = RobotMotionPlayer.resolve(
-        candidateMotions,
+      var resolvedMotions = RobotMotionPlayer.resolve(candidateMotions,
         [for (robot in candidateRobots) robot.id()],
-        candidateRobotModels
-      );
+        candidateRobotModels);
       if (candidateDigital != null
-        && candidateAssembly != null) for (track in resolvedMotions) if (track.robotId == candidateAssembly
-        .robot.id()) throw "Machine digital program cannot share its assembly with a robot motion track";
+        && candidateAssembly != null) for (track in resolvedMotions) if (track.robotId == candidateAssembly.robot.id())
+        throw "Machine digital program cannot share its assembly with a robot motion track";
       if (candidatePress != null) for (track in resolvedMotions) if (track.robotId
         == candidatePress.robotId()) throw "Press control cannot share its controller with a robot motion track";
       var environmentRecords = scene.records();
@@ -453,13 +445,11 @@ class ApplicationSimulation implements Observable {
       // it as a real free body that still rests on fixtures and contacts its vise; cutter contact is
       // excluded explicitly for the CNC link below.
       var unlayeredWorkpieceSurface = hasPneumaticActuator
-        ? SimulationContactSurfaces.environmentPart(SimContactFilter.PairsAndEnvironment) : new SimContactSurface(
-          null,
-          0,
-          0,
-          0,
-          SimContactFilter.PairsAndEnvironment
-        );
+        ? SimulationContactSurfaces.environmentPart(SimContactFilter.PairsAndEnvironment) : new SimContactSurface(null,
+        0,
+        0,
+        0,
+        SimContactFilter.PairsAndEnvironment);
       var assemblyOwned = new Map<String, Bool>();
       for (part in candidateAssemblyParts) assemblyOwned.set(part.id, true);
       createdSpace.session.beginTopologyUpdate();
@@ -509,16 +499,14 @@ class ApplicationSimulation implements Observable {
         var rotation = object.rotation == null ? [0.0, 0.0, 0.0, 1.0] : object.rotation;
         var surface = object.collisionEnabled
           ? (object.dynamicBody ? pneumaticWorkpieceSurface : null) : unlayeredWorkpieceSurface;
-        var created = createdSpace.session.createObject(
-          object.dynamicBody ? MotionType.Dynamic : MotionType.Static,
+        var created = createdSpace.session.createObject(object.dynamicBody ? MotionType.Dynamic : MotionType.Static,
           shape,
           new SimPose(centerX, centerY, centerZ, rotation[0], rotation[1], rotation[2], rotation[3]),
           object.dynamicBody ? object.mass : 0.0,
           !object.dynamicBody && assembly != null && [for (part in assembly.occurrences) if (object.id
           == "project:" + part.id) part].length == 1 ? restContactGroup : null,
           surface,
-          inertial
-        );
+          inertial);
         candidateObjects.push({id: object.id, object: created});
         if (!object.dynamicBody) heldBoxes.push({
           id: object.id,
@@ -528,33 +516,27 @@ class ApplicationSimulation implements Observable {
           halfX: halfX,
           halfY: halfY,
           halfZ: halfZ,
-          yaw: Math.atan2(
-            2 * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
-            1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2])
-          )
+          yaw: Math.atan2(2 * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
+            1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]))
         });
       }
       environmentTopologyOpen = false;
       createdSpace.session.endTopologyUpdate();
       // The robot's tools act on the free objects after each step, as their channels say.
       var candidateTools = new SimulatedTools([for (entry in candidateObjects) {
-        id:entry.id, object:entry.object
-      }
-      ], candidate);
+        id: entry.id, object: entry.object
+      }], candidate);
       if (control != null) {
         control.throwIfCancelled();
         control.phase("Preparing programs and mission");
       }
       var cncToBuild = pendingCnc;
       if (cncToBuild != null) {
-        var cncParts = new SimulationAssemblyParts(
-          candidate,
+        var cncParts = new SimulationAssemblyParts(candidate,
           [cncToBuild.robot],
           candidateTools.objectsByScene(),
-          session
-        );
-        candidateCnc = new CncProgramPlayer(
-          cncToBuild.job,
+          session);
+        candidateCnc = new CncProgramPlayer(cncToBuild.job,
           cncToBuild.robot,
           candidate,
           session,
@@ -562,38 +544,31 @@ class ApplicationSimulation implements Observable {
           cncParts,
           cncToBuild.input,
           null,
-          cncToBuild.interfaceManaged
-        );
+          cncToBuild.interfaceManaged);
         if (cncToBuild.interfaceManaged) {
           var cutterOccurrence = cncToBuild.job.toolPart == null ? cncToBuild.job.spindle : cncToBuild.job.toolPart;
           var cutter = cncToBuild.robot.part("project:" + cutterOccurrence);
-          for (stock in cncToBuild.job.stocks) cncParts.get("project:" + stock).excludeContactWith(
-            cutter.robotIndex,
-            cutter.linkIndex
-          );
+          for (stock in cncToBuild.job.stocks) cncParts.get("project:" + stock).excludeContactWith(cutter.robotIndex,
+            cutter.linkIndex);
         }
       }
       if (hobbingConfig != null) {
         if (candidateAssembly == null || session == null) throw "Hobbing needs its simulated assembly";
-        candidateHobbing = new HobbingProgramPlayer(
-          hobbingConfig,
+        candidateHobbing = new HobbingProgramPlayer(hobbingConfig,
           candidateAssembly,
           candidate,
           createdSpace.session,
-          session
-        );
+          session);
       }
       var guardConfig = session == null || session.machineMotion == null ? null : session.machineMotion.enclosureGuard;
       if (guardConfig != null) {
         if (candidateAssembly == null) throw "Enclosure guard needs one assembled machine runtime";
-        candidateGuard = new EnclosureGuardPlayer(
-          guardConfig,
+        candidateGuard = new EnclosureGuardPlayer(guardConfig,
           candidateAssembly,
           createdSpace.session,
           session,
           candidate,
-          candidateHobbing
-        );
+          candidateHobbing);
       }
 
       var freeObjects = [for (entry in candidateObjects) entry.object];
@@ -601,13 +576,11 @@ class ApplicationSimulation implements Observable {
         var hasPresenceInput = false;
         for (sensor in candidateBlueprints[index].externalSensorLayout()) if (sensor.kind
           == "presence_input") hasPresenceInput = true;
-        if (hasPresenceInput) candidate.addStepObserver(new SimulatedPresenceInputAdapter(
-          candidate,
+        if (hasPresenceInput) candidate.addStepObserver(new SimulatedPresenceInputAdapter(candidate,
           candidateRuntimes[index],
           candidateBlueprints[index],
           index,
-          freeObjects
-        ));
+          freeObjects));
         var hasZone = false;
         for (sensor in candidateBlueprints[index].externalSensorLayout()) if (sensor.kind
           == "zone_input") hasZone = true;
@@ -615,9 +588,8 @@ class ApplicationSimulation implements Observable {
         if (hasZone) {
           var zone = new SimulatedRobotZoneAdapter(candidate, candidateRuntimes[index],
             candidateBlueprints[index], index, [for (other in 0...candidateBlueprints.length) if (other != index) {
-            robotIndex:other, shapes:candidateBlueprints[other].linkCollisionShapes
-          }
-          ], freeObjects,
+              robotIndex: other, shapes: candidateBlueprints[other].linkCollisionShapes
+            }], freeObjects,
             robotkit.collision.CollisionClearance.MARGIN, () -> new collisionkit.native.NativeCollisionWorld());
           candidateZones.push(zone);
           candidate.addStepObserver(zone);
@@ -639,28 +611,24 @@ class ApplicationSimulation implements Observable {
         }
         if (tool.kind == "screwdriver") {
           var driver = candidateTools.screwdriverFor(candidate, toolRobot, toolIndex, tool, session);
-          if (virtualNutrunner) driver.supply = new processkit.simulation.VirtualNutrunnerSupply(
-            candidate,
+          if (virtualNutrunner) driver.supply = new processkit.simulation.VirtualNutrunnerSupply(candidate,
             toolRobot.runtime,
             toolIndex,
             tool.sensor,
             toolRobot.blueprint,
             driver.channels,
             @:privateAccess driver.feedJoint,
-            @:privateAccess driver.spindleJoint
-          );
+            @:privateAccess driver.spindleJoint);
           candidate.addStepObserver(candidateTools.addScrewdriver(driver));
           driverByChannel.set(tool.channel, driver);
           continue;
         }
         if (tool.kind == "torch") {
           var welder = candidateTools.welderFor(candidate, toolRobot, toolIndex, tool, session);
-          if (virtualWelder) welder.supply = new processkit.simulation.VirtualWelderSupply(
-            candidate,
+          if (virtualWelder) welder.supply = new processkit.simulation.VirtualWelderSupply(candidate,
             toolRobot.runtime,
             toolIndex,
-            tool.sensor
-          );
+            tool.sensor);
           else if (welderSupplyFactory != null) welder.supply = welderSupplyFactory(welder);
           candidate.addStepObserver(candidateTools.addWelder(welder));
           welderByChannel.set(tool.channel, welder);
@@ -668,24 +636,21 @@ class ApplicationSimulation implements Observable {
         }
         if (tool.kind == "gripper") {
           if (tool.sensor == null) throw 'Gripper tool "${tool.channel}" has no jaw switch';
-          candidate.addStepObserver(candidateTools.addGripper(new robotkit.runtime.SimulatedPneumaticGripper(
-            toolRobot.runtime,
+          candidate.addStepObserver(candidateTools.addGripper(new robotkit.runtime
+            .SimulatedPneumaticGripper(toolRobot.runtime,
             toolRobot.blueprint,
             tool.channel,
-            tool.sensor
-          )));
+            tool.sensor)));
           continue;
         }
         var carrier = toolRobot.part("project:" + tool.contact.occurrence);
-        candidate.addStepObserver(candidateTools.add(new robotkit.runtime.SimulatedSuctionTool(
-          candidate,
+        candidate.addStepObserver(candidateTools.add(new robotkit.runtime.SimulatedSuctionTool(candidate,
           toolRobot.runtime,
           toolIndex,
           carrier.linkIndex,
           tool.channel,
           freeObjects,
-          tool.sensor
-        )));
+          tool.sensor)));
       }
       var programs = session == null || session.missions == null ? [] : session.missions;
       var cellTools = session == null ? [] : session.robotTools;
@@ -713,12 +678,10 @@ class ApplicationSimulation implements Observable {
         var feeders:Array<SimulatedScrewFeeder> = [], deliveries:Array<SimulatedBlowFeed> = [];
         if (work.screwFeeders != null) {
           if (drivers.length != 1) throw "Screw feeding needs the program's one mounted screwdriver";
-          var feederParts = new SimulationAssemblyParts(
-            candidate,
+          var feederParts = new SimulationAssemblyParts(candidate,
             [programRobot],
             candidateTools.objectsByScene(),
-            session
-          );
+            session);
           for (definition in work.screwFeeders) {
             var feeder = new SimulatedScrewFeeder(definition, candidate, programRobot.runtime, feederParts, drivers[0]);
             candidateTools.screwFeeders.push(feeder);
@@ -760,18 +723,15 @@ class ApplicationSimulation implements Observable {
         var mobileProfile = session == null ? null : session.mobileBase;
         if (welds && mobileProfile != null && mobileProfile.energy != null) {
           if (welders.length != 1) throw "A powered mobile welding mission needs one simulated welder";
-          candidatePower = new SimulatedMobilePower(
-            mobileProfile.energy,
+          candidatePower = new SimulatedMobilePower(mobileProfile.energy,
             mobileProfile,
             programRobot,
             candidate,
             robotIndex,
             timestep,
-            welders[0]
-          );
+            welders[0]);
         }
-        var player = new MissionPlayer(
-          work,
+        var player = new MissionPlayer(work,
           programRobot,
           candidate,
           robotIndex,
@@ -788,37 +748,32 @@ class ApplicationSimulation implements Observable {
           candidatePower,
           drivers,
           feeders,
-          deliveries
-        );
+          deliveries);
         candidateMissions.push(player);
         // A program that welds lays the weld metal as its welder deposits it.
         if (welds) {
           var torch = [for (tool in ownTools) if (tool.kind == "torch") tool][0].torch;
           if (welders.length != 1 || torch == null) throw "A mission that welds needs the robot's one simulated welder";
           if (candidateBeads != null) throw "Only one program in a cell may weld";
-          candidateBeads = new WeldBeads(
-            player,
+          candidateBeads = new WeldBeads(player,
             welders[0],
             candidate,
             scene,
             timestep,
             torch.wireDiameterMm,
-            torch.depositionEfficiency
-          );
+            torch.depositionEfficiency);
         }
       }
 
       var objectsById:Map<String, SimObject> = new Map();
       for (entry in candidateObjects) objectsById.set(entry.id, entry.object);
-      candidateWorkforce = HumanWorkforce.build(
-        createdSpace.session,
+      candidateWorkforce = HumanWorkforce.build(createdSpace.session,
         scene,
         environmentRecords,
         objectsById,
         [for (robot in candidateRobots) robot.id()],
         candidateRobotModels,
-        candidate
-      );
+        candidate);
       for (warning in candidateWorkforce.warnings) candidateWarnings.push(warning);
 
       var previousSimulation = simulation;
@@ -910,8 +865,7 @@ class ApplicationSimulation implements Observable {
     } catch (failure:Dynamic) {
       error = Std.string(failure);
       if (environmentTopologyOpen
-        && candidateSpace != null) try candidateSpace.session.endTopologyUpdate() catch (_:Dynamic) {
-      }
+        && candidateSpace != null) try candidateSpace.session.endTopologyUpdate() catch (_:Dynamic) {}
       if (candidateHobbing != null) candidateHobbing.dispose();
       if (candidateWorkforce != null) candidateWorkforce.dispose();
       if (candidateSpace != null && candidateSpace != space) releaseSpace(candidateSpace, candidate);
@@ -1022,7 +976,7 @@ class ApplicationSimulation implements Observable {
    * to the body's mass.
    */
   static function projectInertial(session:Null<ProjectDocumentSession>,
-    id:String, mass:Float):Null<nativekit.sim.SimInertialProperties> {
+      id:String, mass:Float):Null<nativekit.sim.SimInertialProperties> {
     var definition = session == null ? null : session.projectAssemblyDefinition;
     var physical = session == null ? null : session.projectPhysical;
     if (session == null || definition == null || physical == null) return null;
@@ -1035,12 +989,10 @@ class ApplicationSimulation implements Observable {
     return null;
   }
 
-  static function cadInertial(
-    part:cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart,
-    centre:Array<Float>,
-    metresPerUnit:Float,
-    mass:Float
-  ):nativekit.sim.SimInertialProperties {
+  static function cadInertial(part:cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart,
+      centre:Array<Float>,
+      metresPerUnit:Float,
+      mass:Float):nativekit.sim.SimInertialProperties {
     if (!Math.isFinite(mass) || mass <= 0) throw 'Dynamic CAD part "${part.id}" needs a positive mass';
     var center = [for (axis in 0...3)(part.centerOfMass[axis] - centre[axis]) * metresPerUnit];
     var resolved = part.physicalInertiaKgM2, resolvedMass = part.physicalMassKg;
@@ -1066,10 +1018,8 @@ class ApplicationSimulation implements Observable {
       id: part.id,
       robotIndex: part.robotIndex,
       linkIndex: part.linkIndex,
-      offset: AssemblyFrames.compose(
-        part.offset,
-        AssemblyFrames.translation(part.center[0], part.center[1], part.center[2])
-      )
+      offset: AssemblyFrames.compose(part.offset,
+        AssemblyFrames.translation(part.center[0], part.center[1], part.center[2]))
     };
   }
 
@@ -1141,7 +1091,7 @@ class ApplicationSimulation implements Observable {
   public function isRunning():Bool return running;
 
   /** Operator changes execute between ticks on their playback owner. */
-  public function control(action:Void -> Void):Void {
+  public function control(action:Void->Void):Void {
     if (!playbackActive) {
       action();
       return;
@@ -1261,8 +1211,8 @@ class ApplicationSimulation implements Observable {
   /** The stock the project's CNC program is cutting, or null when it cuts none. */
   public function machiningStock():Null<MachiningStock> return cnc == null ? null : cnc.stock;
   public function humanWorker(id:String):Null<HumanWorker> return workforce == null ? null : workforce.worker(id);
-  public function humanSignals(id:String):Null<HumanWorkerSignals
-    > return workforce == null ? null : workforce.signals(id);
+  public function humanSignals(id:String):Null<HumanWorkerSignals> return workforce == null
+    ? null : workforce.signals(id);
   public function humanWarnings(id:String):Array<String> return workforce == null ? [] : workforce.warningsFor(id);
   public function humanWorkerIds():Array<String> return workforce == null ? [] : workforce.ids();
 
@@ -1369,8 +1319,7 @@ class ApplicationSimulation implements Observable {
         playbackMutex.release();
       }
       done.release();
-    }
-    );
+    });
   }
   #end
 
@@ -1476,11 +1425,21 @@ class ApplicationSimulation implements Observable {
     for (index in 0...simulatedIds.length) {
       var id = simulatedIds[index];
       var sensorFrames = robotSensorFrames[index];
-      robots.push({id: id, position: [0.0, 0.0, 0.0], rotation: [0.0, 0.0,
-        0.0, 1.0], sensors: sensorFrames == null ? [] : sensorFrames, links : [for (linkId in simulatedLinks[index]) {
-        id:linkId, position:[0.0, 0.0, 0.0], rotation:[0.0, 0.0, 0.0, 1.0]
-      }
-      ]});
+      robots.push({
+        id: id,
+        position: [0.0, 0.0, 0.0],
+        rotation: [0.0, 0.0,
+          0.0, 1.0],
+        sensors: sensorFrames == null ? [] : sensorFrames,
+        links: [for (linkId in simulatedLinks[index]) {
+          id: linkId, position: [0.0, 0.0, 0.0], rotation: [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }]
+      });
     }
     if (physics != null) for (pose in physics.poses) switch pose.kind {
       case SimulationPresentationSnapshot.ROBOT_BASE:
@@ -1570,8 +1529,8 @@ class ApplicationSimulation implements Observable {
   /** Scene/world changes stay on their owner; blocking releases can be deferred to a worker. */
   public function clear():Void clearWithReleases(null);
 
-  public function clearWithReleases(releases:Null<Array<Void -> Void>>):Void {
-    function release(action:Void -> Void):Void {
+  public function clearWithReleases(releases:Null<Array<Void->Void>>):Void {
+    function release(action:Void->Void):Void {
       if (releases == null) action();
       else releases.push(action);
     }

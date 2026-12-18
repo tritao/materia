@@ -8,18 +8,16 @@ class IsolatedDcConverter extends PowerSupply {
   public final inputVolts:Float;
   public final efficiency:Float;
   public final massKg:Float;
-  public function new(
-    inputVolts:Float,
-    outputVolts:Float,
-    outputAmps:Float,
-    outlets:Int,
-    width:Float = 120,
-    height:Float = 60,
-    depth:Float = 30,
-    efficiency:Float = 0.95,
-    massKg:Float = 2,
-    regenerativePower:Float = 0
-  ) {
+  public function new(inputVolts:Float,
+      outputVolts:Float,
+      outputAmps:Float,
+      outlets:Int,
+      width:Float = 120,
+      height:Float = 60,
+      depth:Float = 30,
+      efficiency:Float = 0.95,
+      massKg:Float = 2,
+      regenerativePower:Float = 0) {
     if (!Math.isFinite(inputVolts) || inputVolts <= 0 || !Math.isFinite(efficiency) || efficiency <= 0
       || efficiency > 1 || !Math.isFinite(massKg) || massKg <= 0) throw "Invalid isolated DC converter ratings";
     super(new DcVoltage(outputVolts), new DcCurrent(outputAmps), outlets, width, height, depth, regenerativePower);
@@ -50,9 +48,20 @@ class IsolatedDcConverter extends PowerSupply {
   }
   override public function revisionFingerprint():Null<String> {
     var key = machinekit.component.ComponentNumberKey.encode;
-    return machinekit.component.BomRevision.fingerprint(["isolated-dc-converter", materialSpec(), key(inputVolts),
-      key(voltage.volts()), key(current.amps()), Std.string(outlets), key(width), key(height), key(depth),
-      key(regenerativePower), key(efficiency), key(massKg)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([
+      "isolated-dc-converter",
+      materialSpec(),
+      key(inputVolts),
+      key(voltage.volts()),
+      key(current.amps()),
+      Std.string(outlets),
+      key(width),
+      key(height),
+      key(depth),
+      key(regenerativePower),
+      key(efficiency),
+      key(massKg)
+    ].join("|"), 1);
   }
   public function inputPower(watts:Float):Float {
     if (!Math.isFinite(watts)

@@ -23,27 +23,23 @@ class CncCompensator {
               true;
             case _:
               false;
-          }
-          ) end++;
+          }) end++;
           var after = end + 1;
           while (after < ops.length && geometry(pathOrNull(ops[after])) == null && !switch ops[after] {
             case Path(End(_)), CutterCompStart(_, _, _, _), CutterCompEnd(_):
               true;
             case _:
               false;
-          }
-          ) after++;
+          }) after++;
           try {
             if (end >= ops.length) fail(span, "G41/G42 requires G40 and lead-out");
             if (after >= ops.length) fail(span, "G40 requires a lead-out line");
-            var section = compensate(
-              [for (op in ops.slice(index + 1, end)) path(op)],
+            var section = compensate([for (op in ops.slice(index + 1, end)) path(op)],
               path(ops[after]),
               side,
               radius,
               plane,
-              span
-            );
+              span);
             var insertAt = section.length - 1;
             for (cursor in (end + 1)...after) section.insert(insertAt++, path(ops[cursor]));
             for (op in section) output.push(op);
@@ -78,29 +74,23 @@ class CncCompensator {
     return value;
   }
 
-  static function compensate(
-    section:Array<ToolpathOp>,
-    exit:ToolpathOp,
-    side:Int,
-    radius:Float,
-    plane:ArcPlane,
-    span:Provenance
-  ):Array<ToolpathOp> {
+  static function compensate(section:Array<ToolpathOp>,
+      exit:ToolpathOp,
+      side:Int,
+      radius:Float,
+      plane:ArcPlane,
+      span:Provenance):Array<ToolpathOp> {
     var positions:Array<Int> = [];
     for (cursor in 0...section.length) if (geometry(section[cursor]) != null) positions.push(cursor);
     if (positions.length < 2) fail(span, "cutter compensation needs a lead-in and contour");
     var entry = section[positions[0]], lead = geometry(entry);
     if (lead == null || !isLine(lead)) fail(span, "G41/G42 lead-in must be a line");
-    if (GeometryTools.length(lead) < radius - 1e-10) fail(
-      opSpan(entry),
-      "cutter compensation lead-in is shorter than tool radius"
-    );
+    if (GeometryTools.length(lead) < radius - 1e-10) fail(opSpan(entry),
+      "cutter compensation lead-in is shorter than tool radius");
     var exitGeometry = geometry(exit);
     if (exitGeometry == null || !isLine(exitGeometry)) fail(opSpan(exit), "G40 requires a linear lead-out");
-    if (GeometryTools.length(exitGeometry) < 2.0 * radius - 1e-10) fail(
-      opSpan(exit),
-      "G40 lead-out is shorter than tool diameter"
-    );
+    if (GeometryTools.length(exitGeometry) < 2.0 * radius - 1e-10) fail(opSpan(exit),
+      "G40 lead-out is shorter than tool diameter");
     var contours:Array<ToolpathOp> = [for (cursor in 1...positions.length) section[positions[cursor]]];
     var shifted:Array<PathGeometry> = [];
     for (op in contours) {
@@ -122,14 +112,10 @@ class CncCompensator {
         var endPoint = GeometryTools.pointAt(current, GeometryTools.length(current));
         var nextStart = GeometryTools.pointAt(next, 0.0);
         if (endPoint.distanceTo(nextStart) > 1e-9) {
-          var turn = cross(
-            tangent(geometry(contours[cursor]), true, plane),
-            tangent(geometry(contours[cursor + 1]), false, plane)
-          );
-          if (Math.abs(turn) < 1e-9) fail(
-            opSpan(contours[cursor + 1]),
-            "cutter compensation has an ambiguous tangent junction"
-          );
+          var turn = cross(tangent(geometry(contours[cursor]), true, plane),
+            tangent(geometry(contours[cursor + 1]), false, plane));
+          if (Math.abs(turn) < 1e-9) fail(opSpan(contours[cursor + 1]),
+            "cutter compensation has an ambiguous tangent junction");
           if (handed * turn > 0.0) {
             var meeting = intersection(current, next, corner, plane);
             if (meeting == null) fail(opSpan(contours[cursor + 1]), "cutter compensation gouge at inside corner");
@@ -155,7 +141,7 @@ class CncCompensator {
   }
 
   static function appendGap(output:Array<ToolpathOp>,
-    section:Array<ToolpathOp>, positions:Array<Int>, motionIndex:Int):Void {
+      section:Array<ToolpathOp>, positions:Array<Int>, motionIndex:Int):Void {
     var from = positions[motionIndex] + 1;
     var to = motionIndex + 1 < positions.length ? positions[motionIndex + 1] : section.length;
     for (cursor in from...to) output.push(section[cursor]);
@@ -179,10 +165,8 @@ class CncCompensator {
         if (shifted <= 1e-12) fail(span, "cutter compensation gouges arc radius");
         PathGeometry.Arc(center, shifted, angle, sweep);
       case Circular(center, r, angle, sweep, arcPlane, rise):
-        if (arcPlane != plane || Math.abs(rise) > 1e-9) fail(
-          span,
-          "cutter compensation requires arcs in its active plane"
-        );
+        if (arcPlane != plane || Math.abs(rise) > 1e-9) fail(span,
+          "cutter compensation requires arcs in its active plane");
         var shifted = r - handed * (sweep > 0.0 ? 1 : -1) * radius;
         if (shifted <= 1e-12) fail(span, "cutter compensation gouges arc radius");
         PathGeometry.Circular(center, shifted, angle, sweep, plane, 0.0);
@@ -272,10 +256,8 @@ class CncCompensator {
       if (candidate >= -1e-8 && candidate <= 1.0 + 1e-8 && (!Math.isFinite(fraction) || Math.abs(candidate - (atStart
         ? 0.0 : 1.0)) < Math.abs(fraction - (atStart ? 0.0 : 1.0)))) fraction = candidate;
     }
-    if (!Math.isFinite(fraction) || fraction <= 1e-8 && !atStart || fraction >= 1.0 - 1e-8 && atStart) fail(
-      span,
-      "cutter compensation gouges an arc segment"
-    );
+    if (!Math.isFinite(fraction) || fraction <= 1e-8 && !atStart || fraction >= 1.0 - 1e-8 && atStart) fail(span,
+      "cutter compensation gouges an arc segment");
     var newStart = atStart ? start + sweep * fraction : start;
     var newSweep = atStart ? sweep * (1.0 - fraction) : sweep * fraction;
     return switch g {
@@ -289,21 +271,19 @@ class CncCompensator {
   }
 
   static function roundJoin(corner:Point3,
-    from:Point3, to:Point3, plane:ArcPlane, direction:Int, radius:Float):PathGeometry {
+      from:Point3, to:Point3, plane:ArcPlane, direction:Int, radius:Float):PathGeometry {
     var c = coords(corner, plane), a = coords(from, plane), b = coords(to, plane);
     var start = Math.atan2(a[1] - c[1], a[0] - c[0]);
     var end = Math.atan2(b[1] - c[1], b[0] - c[0]);
     var sweep = end - start;
     if (direction > 0) while (sweep <= 0.0) sweep += 2.0 * Math.PI;
     else while (sweep >= 0.0) sweep -= 2.0 * Math.PI;
-    return plane == XY ? PathGeometry.Arc(corner, radius, start, sweep) : PathGeometry.Circular(
-      corner,
+    return plane == XY ? PathGeometry.Arc(corner, radius, start, sweep) : PathGeometry.Circular(corner,
       radius,
       start,
       sweep,
       plane,
-      0.0
-    );
+      0.0);
   }
 
   static function tangent(g:PathGeometry, atEnd:Bool, plane:ArcPlane):Array<Float> {
@@ -366,18 +346,12 @@ class CncCompensator {
       _, span), ToolChange(_, span), ToolLengthOffset(_, _, span), OptionalStop(span), ProgramStop(span), End(span):
       span;
     case Deposit(_,
-      _, _, span), DepositOff(span), FilamentMove(_, _, span), Heat(_, _, _, span), Fan(_, _, span), Layer(
-        _,
-        _,
-        span
-      ), Feature(
-        _,
-        span
-      ), PrintObject(
-        _,
-        _,
-        span
-      ):
+      _, _, span), DepositOff(span), FilamentMove(_, _, span), Heat(_, _, _, span), Fan(_, _, span), Layer(_,
+      _,
+      span), Feature(_,
+      span), PrintObject(_,
+      _,
+      span):
       span;
   };
   static function replaceGeometry(op:ToolpathOp, geometry:PathGeometry):ToolpathOp return switch op {

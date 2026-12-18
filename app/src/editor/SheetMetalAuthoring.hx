@@ -15,8 +15,7 @@ class SheetMetalAuthoring {
   public var radius:String = "1";
   public var length:String = "40";
   public var angleDegrees:String = "90";
-  public function new() {
-  }
+  public function new() {}
   public static function number(value:String, label:String):Float {
     var text = StringTools.trim(value);
     var index = 0;
@@ -60,27 +59,21 @@ class SheetMetalAuthoring {
     if (definition != null && definition.sheet != null) {
       var defaults = definition.sheet;
       if (defaults == null) throw "Missing sheet defaults";
-      var stock = SheetMaterial.fromDefinition(
-        definition,
+      var stock = SheetMaterial.fromDefinition(definition,
         number(thickness, "Thickness"),
-        defaults.grain ? number(grainDegrees, "Rolling direction") * Math.PI / 180 : null
-      );
+        defaults.grain ? number(grainDegrees, "Rolling direction") * Math.PI / 180 : null);
       if (StringTools.trim(kFactor).length == 0) return stock;
-      return new SheetMaterial(
-        stock.id,
+      return new SheetMaterial(stock.id,
         stock.thickness,
         BendRule.KFactor(new KFactorTable([0], [number(kFactor, "ANSI K factor")])),
         stock.mechanical,
         stock.defaultRadiusRatio,
         stock.minRadiusRatio,
-        stock.grainAngle
-      );
+        stock.grainAngle);
     }
-    return new SheetMaterial(
-      materialId,
+    return new SheetMaterial(materialId,
       number(thickness, "Thickness"),
       BendRule.KFactor(new KFactorTable([0], [number(kFactor, "ANSI K factor")])),
-      definition == null ? null : definition.mechanical
-    );
+      definition == null ? null : definition.mechanical);
   }
 }

@@ -31,9 +31,8 @@ class JointLimits {
   public function copy():JointLimits {
     var result = new JointLimits(lower, upper, velocity, effort, maxAcceleration);
     result.assumptions = [for (value in assumptions) {
-      quantity:value.quantity, label:value.label
-    }
-    ];
+      quantity: value.quantity, label: value.label
+    }];
     result.overtravel = overtravel;
     result.rackingTolerance = rackingTolerance;
     result.velocityLimiter = velocityLimiter;

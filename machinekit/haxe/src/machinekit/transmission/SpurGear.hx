@@ -50,15 +50,13 @@ class SpurGear extends MachineComponent {
   public final rootDiameter:Float;
   public final tipToothThickness:Float;
 
-  public function new(
-    moduleSize:Float,
-    teeth:Int,
-    faceWidth:Float,
-    pressureAngle:Float = STANDARD_PRESSURE_ANGLE,
-    profileShift:Float = 0,
-    backlash:Float = 0,
-    boreDiameter:Float = 0
-  ) {
+  public function new(moduleSize:Float,
+      teeth:Int,
+      faceWidth:Float,
+      pressureAngle:Float = STANDARD_PRESSURE_ANGLE,
+      profileShift:Float = 0,
+      backlash:Float = 0,
+      boreDiameter:Float = 0) {
     if (!(moduleSize > 0)) throw "Spur gear needs a positive module";
     if (teeth < 6) throw "Spur gear needs at least 6 teeth";
     if (!(faceWidth > 0)) throw "Spur gear needs a positive face width";
@@ -78,13 +76,9 @@ class SpurGear extends MachineComponent {
     if (!(toothThickness > 0)) throw "Spur gear backlash leaves no tooth thickness";
     if (!Math.isFinite(boreDiameter) || boreDiameter < 0 || boreDiameter
       >= rootDiameter) throw "Spur gear bore must be non-negative and leave material inside the tooth roots";
-    var tipToothThickness = outsideDiameter * (toothThickness / pitchDiameter + involuteRollAngle(
-      pitchDiameter / 2,
-      baseDiameter / 2
-    ) - involuteRollAngle(
-      outsideDiameter / 2,
-      baseDiameter / 2
-    ));
+    var tipToothThickness = outsideDiameter * (toothThickness / pitchDiameter + involuteRollAngle(pitchDiameter / 2,
+      baseDiameter / 2) - involuteRollAngle(outsideDiameter / 2,
+      baseDiameter / 2));
     if (!Math.isFinite(tipToothThickness)
       || tipToothThickness < 0.25 * moduleSize) throw "Spur gear tip tooth thickness must be at least 0.25 module";
     var moduleText = Dimension.format(moduleSize);
@@ -142,8 +136,8 @@ class SpurGear extends MachineComponent {
     var teethSum = teeth + other.teeth;
     var shiftedInvolute = involuteRollAngle(pitchDiameter / 2,
       baseDiameter / 2) + 2 * (profileShift + other.profileShift) * Math.tan(pressureAngle) / teethSum;
-    if (shiftedInvolute < -1e-12 || !Math.isFinite(shiftedInvolute)) throw new machinekit
-      .transmission.TransmissionDesignError("Gear profile shifts cannot mesh; choose compatible profile shifts");
+    if (shiftedInvolute < -1e-12 || !Math.isFinite(shiftedInvolute)) throw new machinekit.transmission
+      .TransmissionDesignError("Gear profile shifts cannot mesh; choose compatible profile shifts");
     var operatingAngle = solveInvolute(shiftedInvolute);
     return (pitchDiameter + other.pitchDiameter) / 2 * Math.cos(pressureAngle) / Math.cos(operatingAngle);
   }
@@ -190,63 +184,43 @@ class SpurGear extends MachineComponent {
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.transmission.spur-gear",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.transmission.spur-gear",
       [
         ComponentRecipeSupport.length("moduleSize", 2),
         ComponentRecipeSupport.count("teeth", 20),
         ComponentRecipeSupport.length("faceWidth", 10),
-        new ComponentParameter(
-          "pressureAngle",
+        new ComponentParameter("pressureAngle",
           Angle,
           Number(STANDARD_PRESSURE_ANGLE),
           "rad",
           MIN_PRESSURE_ANGLE,
-          MAX_PRESSURE_ANGLE
-        ),
+          MAX_PRESSURE_ANGLE),
         ComponentRecipeSupport.scalar("profileShift", 0, -0.999, 1.249),
         ComponentRecipeSupport.length("backlash", 0),
         ComponentRecipeSupport.length("boreDiameter", 0)
       ],
-      v -> new SpurGear(
-        v.number("moduleSize"),
-        v.integer("teeth"),
-        v.number("faceWidth"),
-        v.number("pressureAngle"),
-        v.number("profileShift"),
-        v.number("backlash"),
-        v.number("boreDiameter")
-      ),
-      true
-    ).procured(_ -> Make("gear hobbing and machining")));
+      v -> new SpurGear(v.number("moduleSize"),
+      v.integer("teeth"),
+      v.number("faceWidth"),
+      v.number("pressureAngle"),
+      v.number("profileShift"),
+      v.number("backlash"),
+      v.number("boreDiameter")),
+      true).procured(_ -> Make("gear hobbing and machining")));
   }
 
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     SpurGear) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setNumber("moduleSize",
-    moduleSize).setInteger(
-      "teeth",
-      teeth
-    ).setNumber(
-      "faceWidth",
-      faceWidth
-    ).setNumber(
-      "pressureAngle",
-      pressureAngle
-    ).setNumber(
-      "profileShift",
-      profileShift
-    ).setNumber(
-      "backlash",
-      backlash
-    ).setNumber(
-      "boreDiameter",
-      boreDiameter
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    moduleSize).setInteger("teeth",
+    teeth).setNumber("faceWidth",
+    faceWidth).setNumber("pressureAngle",
+    pressureAngle).setNumber("profileShift",
+    profileShift).setNumber("backlash",
+    backlash).setNumber("boreDiameter",
+    boreDiameter).setToken("material",
+    materialSpec());
 
   /**
    * The full-gear outline as one closed profile, one tooth centred on each multiple of 2*pi/teeth, its edges named after

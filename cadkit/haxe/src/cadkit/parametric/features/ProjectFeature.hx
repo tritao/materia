@@ -39,10 +39,8 @@ class ProjectFeature extends Feature {
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    return EvaluationResult.fromShape(Shape.fromOwnedHandle(CadKit.projectChecked(
-      context.shape(source).borrowHandle(),
+    return EvaluationResult.fromShape(Shape.fromOwnedHandle(CadKit.projectChecked(context.shape(source).borrowHandle(),
       context.shape(target).borrowHandle(),
-      new Vector(x.value, y.value, z.value).native()
-    )));
+      new Vector(x.value, y.value, z.value).native())));
   }
 }

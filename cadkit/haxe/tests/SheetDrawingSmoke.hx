@@ -161,18 +161,14 @@ class SheetDrawingSmoke {
       var drawing = Drawing2D.of(flat);
       compare(drawing, read(Dxf.write(drawing)));
       var svg = Svg.write(drawing);
-      for (owner in Drawing2D.layers()) check(
-        svg.indexOf('id="' + Drawing2D.layerName(owner) + '"') >= 0,
-        "SVG manufacturing layer"
-      );
+      for (owner in Drawing2D.layers()) check(svg.indexOf('id="' + Drawing2D.layerName(owner) + '"') >= 0,
+        "SVG manufacturing layer");
       check(svg.indexOf("mm\"") >= 0, "SVG dimensions in millimetres");
     }
     var curves:Array<DrawingEntity> = [];
     for (sweep in [Math.PI / 3,
-      -Math.PI / 3, 4 * Math.PI / 3, -4 * Math.PI / 3, 2 * Math.PI, -2 * Math.PI]) curves.push(Curve(
-        Outline,
-        Segment.arc(new Point2(17, -23), 4, 5.8, sweep)
-      ));
+      -Math.PI / 3, 4 * Math.PI / 3, -4 * Math.PI / 3, 2 * Math.PI, -2 * Math.PI]) curves.push(Curve(Outline,
+      Segment.arc(new Point2(17, -23), 4, 5.8, sweep)));
     var curved = new Drawing2D(curves);
     compare(curved, read(Dxf.write(curved)));
     var process = new Drawing2D([
@@ -208,21 +204,17 @@ class SheetDrawingSmoke {
     check(Svg.write(annotated).indexOf("A&lt;&amp;&quot;&apos;&gt;") >= 0, "SVG escapes authored text");
     compare(annotated, read(Dxf.write(annotated)));
     var stock = SheetDemoParts.materialA();
-    var grained = new Sheet(new SheetMaterial(
-      stock.id,
+    var grained = new Sheet(new SheetMaterial(stock.id,
       stock.thickness,
       stock.bendRule,
       stock.mechanical,
       stock.defaultRadiusRatio,
       stock.minRadiusRatio,
-      Math.PI / 4
-    ));
-    var wall = grained.addWall(WallOutline.rectangle(40, 20).withHole([Segment.arc(
-      new Point2(10, 10),
+      Math.PI / 4));
+    var wall = grained.addWall(WallOutline.rectangle(40, 20).withHole([Segment.arc(new Point2(10, 10),
       2,
       0,
-      -2 * Math.PI
-    )]));
+      -2 * Math.PI)]));
     var pattern = FlatPattern.of(grained);
     var drawing = Drawing2D.of(pattern);
     var decoded = read(Dxf.write(drawing));
@@ -233,10 +225,8 @@ class SheetDrawingSmoke {
       case Curve(owner, segment):
         if (owner == Outline) boundary.push(segment);
         if (owner == Etch) {
-          if (etches == 0) check(
-            segment.start.y == segment.end.y && segment.end.x > segment.start.x,
-            "grain arrow follows exported X"
-          );
+          if (etches == 0) check(segment.start.y == segment.end.y && segment.end.x > segment.start.x,
+            "grain arrow follows exported X");
           etches++;
         }
       case _:

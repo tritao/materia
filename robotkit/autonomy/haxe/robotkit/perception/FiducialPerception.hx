@@ -21,16 +21,14 @@ class FiducialPerception implements Perception {
   final targetsByMarkerId:Map<Int, FiducialTargetConfig>;
   final cameraMountPose3:Null<Pose3>;
 
-  public function new(
-    sensorId:String,
-    targets:Array<FiducialTargetConfig>,
-    ?minConfidence:Float = 0.5,
-    ?frameTree:FrameTree2,
-    ?outputFrameId:String,
-    ?sensorFrameId:String,
-    ?cameraMountPose3:Pose3,
-    ?bodyLinkId:String
-  ) {
+  public function new(sensorId:String,
+      targets:Array<FiducialTargetConfig>,
+      ?minConfidence:Float = 0.5,
+      ?frameTree:FrameTree2,
+      ?outputFrameId:String,
+      ?sensorFrameId:String,
+      ?cameraMountPose3:Pose3,
+      ?bodyLinkId:String) {
     if (sensorId == null || sensorId.length == 0 || targets == null
       || targets.length == 0 || !Math.isFinite(minConfidence) || minConfidence < 0.0 || minConfidence > 1.0
       || (sensorFrameId != null && sensorFrameId.length == 0)) throw "Fiducial perception configuration is invalid";
@@ -48,22 +46,20 @@ class FiducialPerception implements Perception {
     targetsByMarkerId = new Map<Int, FiducialTargetConfig>();
     for (target in targets) {
       if (target == null) throw "Fiducial target configuration cannot be null";
-      if (targetsByMarkerId
-        .exists(target.markerId)) throw 'Fiducial marker ID ${target.markerId} is configured more than once';
+      if (targetsByMarkerId.exists(target.markerId))
+        throw 'Fiducial marker ID ${target.markerId} is configured more than once';
       targetsByMarkerId.set(target.markerId, target);
     }
   }
 
   /** Builds camera mount handling and source-frame checks from the robot model. */
-  public static function fromRobotModel(
-    model:RobotModel,
-    sensorId:String,
-    bodyLinkId:String,
-    bodyFrameId:String,
-    outputFrameId:String,
-    targets:Array<FiducialTargetConfig>,
-    ?minConfidence:Float = 0.5
-  ):FiducialPerception {
+  public static function fromRobotModel(model:RobotModel,
+      sensorId:String,
+      bodyLinkId:String,
+      bodyFrameId:String,
+      outputFrameId:String,
+      targets:Array<FiducialTargetConfig>,
+      ?minConfidence:Float = 0.5):FiducialPerception {
     if (model == null || sensorId == null
       || sensorId.length == 0) throw "Model-driven fiducial configuration requires a robot model and sensor ID";
     var bodyCount = 0;
@@ -83,31 +79,27 @@ class FiducialPerception implements Perception {
     if (configuredSensor.frame != null
       && configuredSensor.frame.link.id != bodyLinkId) throw "Fiducial camera must be mounted on the body link";
     var sourceFrame = configuredSensor.frame == null ? bodyLinkId : configuredSensor.frame.id;
-    var mountPose = configuredSensor.frame == null ? new Pose3() : new Pose3(
-      configuredSensor.frame.position[0],
+    var mountPose = configuredSensor.frame == null ? new Pose3() : new Pose3(configuredSensor.frame.position[0],
       configuredSensor.frame.position[1],
       configuredSensor.frame.position[2],
       configuredSensor.frame.rotation[0],
       configuredSensor.frame.rotation[1],
       configuredSensor.frame.rotation[2],
-      configuredSensor.frame.rotation[3]
-    );
+      configuredSensor.frame.rotation[3]);
     var tree:Null<FrameTree2> = null;
     if (configuredSensor.frame != null
       && Math.abs(configuredSensor.frame.rotation[0]) < 1e-6 && Math.abs(configuredSensor.frame.rotation[1]) < 1e-6) {
       tree = new FrameTree2();
       tree.add(new FrameTransform2(bodyLinkId, sourceFrame, mountPose.planarPose()));
     }
-    return new FiducialPerception(
-      sensorId,
+    return new FiducialPerception(sensorId,
       targets,
       minConfidence,
       tree,
       tree == null ? null : bodyLinkId,
       sourceFrame,
       mountPose,
-      bodyLinkId
-    );
+      bodyLinkId);
   }
 
   /**
@@ -134,14 +126,12 @@ class FiducialPerception implements Perception {
         var confidence = frame.values.get(index * 5 + 4);
         if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(yaw) || !Math.isFinite(confidence) || confidence
           < minConfidence || confidence > 1.0 || !targetsByMarkerId.exists(Std.int(markerValue))) continue;
-        appendObservation(
-          frame,
+        appendObservation(frame,
           index,
           new FiducialMarkerObservation(Std.int(markerValue), new Pose2(x, y, yaw), confidence),
           detections,
           pallets,
-          dockingTargets
-        );
+          dockingTargets);
       }
     }
     return new PerceptionSnapshot(detections, [], pallets, dockingTargets);
@@ -167,14 +157,12 @@ class FiducialPerception implements Perception {
     return new PerceptionSnapshot(detections, [], pallets, dockingTargets);
   }
 
-  function appendObservation(
-    frame:SensorFrame,
-    index:Int,
-    observation:FiducialMarkerObservation,
-    detections:Array<Detection>,
-    pallets:Array<Pallet>,
-    dockingTargets:Array<DockingTarget>
-  ):Void {
+  function appendObservation(frame:SensorFrame,
+      index:Int,
+      observation:FiducialMarkerObservation,
+      detections:Array<Detection>,
+      pallets:Array<Pallet>,
+      dockingTargets:Array<DockingTarget>):Void {
     if (observation == null || observation.confidence < minConfidence) return;
     var target = targetsByMarkerId.get(observation.markerId);
     if (target == null) return;
@@ -191,8 +179,7 @@ class FiducialPerception implements Perception {
       var transforms:FrameTree2 = cast frameTree;
       pose = transforms.lookup(outputFrame, sourceFrame).compose(pose);
     }
-    var detection = new Detection(
-      '${sensorId}:${Std.string(frame.sequence)}:$index',
+    var detection = new Detection('${sensorId}:${Std.string(frame.sequence)}:$index',
       target.targetKind,
       observation.confidence,
       pose,
@@ -201,8 +188,7 @@ class FiducialPerception implements Perception {
       frame.sourceTimestampNs,
       frame.receivedTimestampNs,
       frame.sourceClockId,
-      frame.receivedClockId
-    );
+      frame.receivedClockId);
     detections.push(detection);
     switch target.targetKind {
       case "pallet":

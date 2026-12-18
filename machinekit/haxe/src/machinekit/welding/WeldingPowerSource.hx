@@ -27,22 +27,18 @@ class WeldingPowerSource extends MachineComponent {
   /** Arc power delivered per watt drawn from the mains: about 0.88 for an inverter source. */
   public final efficiency:Float;
 
-  public function new(
-    maxCurrentA:Float = 350,
-    width:Float = 600,
-    depth:Float = 300,
-    height:Float = 450,
-    efficiency:Float = 0.88
-  ) {
+  public function new(maxCurrentA:Float = 350,
+      width:Float = 600,
+      depth:Float = 300,
+      height:Float = 450,
+      efficiency:Float = 0.88) {
     if (!(efficiency > 0 && efficiency <= 1)) throw "Welding power source needs an efficiency in (0, 1]";
     if (!(maxCurrentA > 0) || !(width > 0)
       || !(depth > 0) || !(height > 0)) throw "Welding power source needs a positive rating and dimensions";
-    super(
-      'WELD-SOURCE-${Dimension.format(maxCurrentA)}A-230V',
+    super('WELD-SOURCE-${Dimension.format(maxCurrentA)}A-230V',
       'MIG/MAG power source, ${Dimension.format(maxCurrentA)} A, 230 V single-phase',
       "painted steel",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("process", "MIG/MAG"),
       machinekit.component.Procurement.ProcurementCodec.requirement("weldingCurrent", "A", maxCurrentA),
@@ -83,7 +79,15 @@ class WeldingPowerSource extends MachineComponent {
 
   override public function revisionFingerprint():Null<String> {
     var number = machinekit.component.ComponentNumberKey.encode;
-    var inputs = ["WeldingPowerSource", materialSpec(), number(width), number(depth), number(height), number(maxCurrentA), number(efficiency)];
+    var inputs = [
+      "WeldingPowerSource",
+      materialSpec(),
+      number(width),
+      number(depth),
+      number(height),
+      number(maxCurrentA),
+      number(efficiency)
+    ];
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;

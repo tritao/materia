@@ -16,7 +16,7 @@ class ReplicationJigTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function rejects(fn:Void -> Void, expected:String):Void {
+  static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
     try fn() catch (e:Dynamic) message = Std.string(e);
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
@@ -91,29 +91,23 @@ class ReplicationJigTests {
     }]
   };
   static function status(checks:Array<materia.tooling.ToolingValidation>,
-    suffix:String, value:ToolingCheckStatus):Bool return checks.filter(check -> StringTools.endsWith(
-      check.rule,
-      suffix
-    ) && check.status == value).length == 1;
+      suffix:String, value:ToolingCheckStatus):Bool return checks.filter(check -> StringTools.endsWith(check.rule,
+    suffix) && check.status == value).length == 1;
   static function placement():Void {
     var source = input(), j = jig(), context = source.interfaceContext;
     if (context == null) throw "Expected source context";
     var target = context.sources[0];
-    function measure():materia.tooling.ToolingValidation return materia.tooling.casting.ReplicationPlacement.check(
-      j,
+    function measure():materia.tooling.ToolingValidation return materia.tooling.casting.ReplicationPlacement.check(j,
       j.masters[0],
       target,
-      context
-    );
+      context);
     check(measure().status == ToolingCheckStatus.Pass, "nominal master plane matches the source plane");
     j.pose.z = 0.02;
     check(measure().status == ToolingCheckStatus.Fail, "normal translation exceeds the source position tolerance");
     j.pose.z = 0;
     j.pose.x = 100;
-    check(
-      measure().status == ToolingCheckStatus.Pass,
-      "tangential plane placement is separate from finite contact coverage"
-    );
+    check(measure().status == ToolingCheckStatus.Pass,
+      "tangential plane placement is separate from finite contact coverage");
     j = jig();
     j.masters[0].pose = F.compose(F.translation(0, 0, 20), F.turnY(0.001));
     check(measure().status == ToolingCheckStatus.Fail, "angular error is bounded over the finite master stock");
@@ -122,18 +116,14 @@ class ReplicationJigTests {
     j = jig();
     j.masters[0].reference = F.translation(0, 0, 10);
     j.masters[0].pose = F.translation(0, 0, 10);
-    check(
-      measure().status == ToolingCheckStatus.Pass,
-      "contact-reference placement is composed with the blank placement"
-    );
+    check(measure().status == ToolingCheckStatus.Pass,
+      "contact-reference placement is composed with the blank placement");
     j = jig();
     var common = F.compose(F.translation(100, -200, 300), F.turnY(0.4));
     j.pose = common;
     target = Precision("external", requirement("a", -10), common);
-    check(
-      measure().status == ToolingCheckStatus.Pass,
-      "nominal plane checks are invariant under a common rigid transform"
-    );
+    check(measure().status == ToolingCheckStatus.Pass,
+      "nominal plane checks are invariant under a common rigid transform");
     j = jig();
     var edge = requirement("edge", 0);
     edge.geometry = Line(F.translation(0, 0, 20));
@@ -143,25 +133,19 @@ class ReplicationJigTests {
     target = Precision("external", edge, F.identity());
     check(measure().status == ToolingCheckStatus.Pass, "line references use their declared positive-X direction");
     j.pose.x = 100;
-    check(
-      measure().status == ToolingCheckStatus.Pass,
-      "nominal line placement permits translation along the reference edge"
-    );
+    check(measure().status == ToolingCheckStatus.Pass,
+      "nominal line placement permits translation along the reference edge");
     j.pose.x = 0;
     j.pose.y = 0.02;
     check(measure().status == ToolingCheckStatus.Fail,
       "line lateral placement is checked against its source tolerance");
     j = jig();
-    j.masters[0].pose = F.fromRotationMatrix(
-      0,
+    j.masters[0].pose = F.fromRotationMatrix(0,
       0,
       20,
-      [Math.cos(0.001), -Math.sin(0.001), 0, Math.sin(0.001), Math.cos(0.001), 0, 0, 0, 1]
-    );
-    check(
-      measure().status == ToolingCheckStatus.Fail,
-      "reference-edge angular error is not mistaken for its plane normal"
-    );
+      [Math.cos(0.001), -Math.sin(0.001), 0, Math.sin(0.001), Math.cos(0.001), 0, 0, 0, 1]);
+    check(measure().status == ToolingCheckStatus.Fail,
+      "reference-edge angular error is not mistaken for its plane normal");
     var r = materia.tooling.casting.ReplicationPlacement.stockRadius(Cylinder(10, 80), F.translation(3, 4, 0));
     check(Math.abs(r - Math.sqrt(6500)) < 1e-10, "cylinder stock radius uses exact radial support and cap height");
     context.relationships[0].relationship.members = [ComponentInterface("casting", "a"), MachineAxis("Z")];
@@ -186,28 +170,22 @@ class ReplicationJigTests {
       "axis angular budget retains its declared span for longer stock");
     j.masters[0].pose = F.turnY(Math.PI / 4);
     context.relationships[0].relationship.tolerance = PerLength(80, 100);
-    check(
-      measure().status == ToolingCheckStatus.Fail,
-      "axis angular rise uses the source reference span rather than the tilted length"
-    );
+    check(measure().status == ToolingCheckStatus.Fail,
+      "axis angular rise uses the source reference span rather than the tilted length");
     j.masters[0].pose = F.identity();
     context.relationships[0].relationship.kind = Distance(0);
     context.relationships[0].relationship.tolerance = Linear(0.01);
-    check(
-      measure().status == ToolingCheckStatus.Unsupported,
-      "a linear distance tolerance supplies no angular manufacturing budget"
-    );
+    check(measure().status == ToolingCheckStatus.Unsupported,
+      "a linear distance tolerance supplies no angular manufacturing budget");
     context.relationships = [];
     check(measure().status == ToolingCheckStatus.Unsupported, "axis placement invents no missing design limit");
   }
 
   static function contactBoundary():Void {
     var source = input(), j = jig();
-    function contact(value:ToolingCheckStatus):Bool return status(
-      ReplicationJigs.analyze(source, [j], []),
+    function contact(value:ToolingCheckStatus):Bool return status(ReplicationJigs.analyze(source, [j], []),
       ".support-contact",
-      value
-    );
+      value);
     check(contact(ToolingCheckStatus.Pass), "box underside contacts lie on the actual master boundary");
     j.masters[0].jacks[0].position.x = 31;
     check(contact(ToolingCheckStatus.Fail), "a coplanar point outside box stock is not a support contact");
@@ -216,10 +194,8 @@ class ReplicationJigTests {
     check(contact(ToolingCheckStatus.Fail), "a jack point buried in solid stock fails");
     j = jig();
     j.masters[0].jacks[0].position = {x: 30, y: 0, z: 5};
-    check(
-      contact(ToolingCheckStatus.Pass),
-      "a declared side contact may locate the master without claiming a support force direction"
-    );
+    check(contact(ToolingCheckStatus.Pass),
+      "a declared side contact may locate the master without claiming a support force direction");
     j.pose = F.compose(F.translation(120, -40, 200), F.turnY(0.7));
     j.masters[0].pose = F.turnY(-0.2);
     check(contact(ToolingCheckStatus.Pass), "contact membership is unchanged by arbitrary jig and master placement");
@@ -243,14 +219,13 @@ class ReplicationJigTests {
     var a = source.interfaces[0], b = source.interfaces[1];
     source.interfaces = [];
     source.inserts = [for (r in [a, b]) {
-      id:r.id, body:materia.casting.InsertSpec.InsertBody.Primitive(Box(40,
-        30, 20)), holes:new Array<materia.casting.InsertHole>(),
-        interfaces:[r], anchorage:materia.casting.InsertAnchorage.Undeclared, origin:materia.casting.InsertOrigin
-        .Fabricated(materia.casting.InsertManufacturing.InsertManufacturingCodec.draft(material)), material:material,
-        pose:F.identity(), role:materia.casting.InsertSpec.InsertRole.GuideSeat, label:"synthetic jig selection",
-        positionTolerance:0.01, finish:materia.casting.InsertSpec.InsertFinish.ReplicatedAfterCasting
-    }
-    ];
+      id: r.id, body: materia.casting.InsertSpec.InsertBody.Primitive(Box(40,
+        30, 20)), holes: new Array<materia.casting.InsertHole>(),
+      interfaces: [r], anchorage: materia.casting.InsertAnchorage.Undeclared, origin: materia.casting.InsertOrigin
+        .Fabricated(materia.casting.InsertManufacturing.InsertManufacturingCodec.draft(material)), material: material,
+      pose: F.identity(), role: materia.casting.InsertSpec.InsertRole.GuideSeat, label: "synthetic jig selection",
+      positionTolerance: 0.01, finish: materia.casting.InsertSpec.InsertFinish.ReplicatedAfterCasting
+    }];
     var relation:InterfaceRelationship = {
       id: "rail-planes",
       kind: Coplanar,
@@ -275,41 +250,27 @@ class ReplicationJigTests {
     var independent = Codec.copy([common])[0];
     independent.id = "other-frame";
     var process:Array<materia.tooling.casting.CastingMoldPlan.PrecisionInterface> = [for (r in [a, b]) {
-      insertId:r.id, masterReference:null,
-        jigReference:"common-frame", masterFlatnessMm:null, releaseSpec:null, holeProtectionReference:null, evidence:[]
-    }
-    ];
-    check(
-      ReplicationJigs.analyze(source, [common, independent], process).filter(c -> StringTools.startsWith(
-        c.rule,
-        "tooling.replication.relationship-frame."
-      ) && c.status == ToolingCheckStatus.Pass).length == 1,
-      "both inserts select their common jig frame"
-    );
+      insertId: r.id, masterReference: null,
+      jigReference: "common-frame", masterFlatnessMm: null, releaseSpec: null, holeProtectionReference: null,
+      evidence: []
+    }];
+    check(ReplicationJigs.analyze(source, [common, independent], process).filter(c -> StringTools.startsWith(c.rule,
+      "tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pass).length == 1,
+      "both inserts select their common jig frame");
     process[1].jigReference = "other-frame";
-    check(
-      ReplicationJigs.analyze(source, [common, independent], process).filter(c -> StringTools.startsWith(
-        c.rule,
-        "tooling.replication.relationship-frame."
-      ) && c.status == ToolingCheckStatus.Pending).length == 1,
-      "unused complete inventory cannot hide inserts selecting different frames"
-    );
+    check(ReplicationJigs.analyze(source, [common, independent], process).filter(c -> StringTools.startsWith(c.rule,
+      "tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending).length == 1,
+      "unused complete inventory cannot hide inserts selecting different frames");
     process[1].jigReference = null;
-    check(
-      ReplicationJigs.analyze(source, [common, independent], process).filter(c -> StringTools.startsWith(
-        c.rule,
-        "tooling.replication.relationship-frame."
-      ) && c.status == ToolingCheckStatus.Pending).length == 1,
-      "unselected jig does not establish the relationship frame"
-    );
+    check(ReplicationJigs.analyze(source, [common, independent], process).filter(c -> StringTools.startsWith(c.rule,
+      "tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending).length == 1,
+      "unselected jig does not establish the relationship frame");
   }
 
   public static function run():Void {
     var source = input(), j = jig(), encoded = ToolingCodec.canonical(Codec.records([j]));
-    check(
-      ToolingCodec.canonical(Codec.records(Codec.snapshot(haxe.Json.parse(encoded)))) == encoded,
-      "strict jig records round trip"
-    );
+    check(ToolingCodec.canonical(Codec.records(Codec.snapshot(haxe.Json.parse(encoded)))) == encoded,
+      "strict jig records round trip");
     j.masters[0].members.reverse();
     j.masters[0].jacks.reverse();
     check(ToolingCodec.canonical(Codec.records([j])) == encoded, "member and jack order does not change jig encoding");
@@ -317,10 +278,9 @@ class ReplicationJigTests {
     copy[0].masters[0].pose.z = 999;
     check(j.masters[0].pose.z == 20, "jig poses are defensive copies");
     rejects(() -> Codec.copy([j, j]), "Duplicate replication jig");
-    var raw:Array<Dynamic> = cast haxe.Json.parse(encoded), masters:Array<Dynamic> = cast Reflect.field(
-      raw[0],
-      "masters"
-    );
+    var raw:Array<Dynamic> = cast haxe.Json.parse(encoded),
+      masters:Array<Dynamic> = cast Reflect.field(raw[0],
+        "masters");
     Reflect.setField(masters[0], "kind", "invented-master");
     rejects(() -> Codec.snapshot(raw), "Unknown replication master kind");
     j = jig();
@@ -331,86 +291,58 @@ class ReplicationJigTests {
     rejects(() -> Codec.copy([j]), "kind conflicts with its finish");
     j = jig();
     var checks = ReplicationJigs.analyze(source, [j], []);
-    check(
-      status(checks, ".supports", ToolingCheckStatus.Pass),
-      "three non-collinear jack contacts and lock references satisfy only layout prerequisites"
-    );
+    check(status(checks, ".supports", ToolingCheckStatus.Pass),
+      "three non-collinear jack contacts and lock references satisfy only layout prerequisites");
     check(status(checks, ".datum", ToolingCheckStatus.Pending), "missing source datum scheme stays pending");
-    check(
-      status(checks, ".contact-geometry", ToolingCheckStatus.Unsupported),
-      "stock records cannot claim native contact geometry qualification"
-    );
-    check(
-      status(checks, ".rigidity", ToolingCheckStatus.Pending) && status(
-        checks,
-        ".inspection",
-        ToolingCheckStatus.Pending
-      ),
-      "master geometry never proves rigidity or inspection evidence"
-    );
-    check(
-      checks.filter(c -> StringTools.startsWith(c.rule,
+    check(status(checks, ".contact-geometry", ToolingCheckStatus.Unsupported),
+      "stock records cannot claim native contact geometry qualification");
+    check(status(checks, ".rigidity", ToolingCheckStatus.Pending) && status(checks,
+      ".inspection",
+      ToolingCheckStatus.Pending),
+      "master geometry never proves rigidity or inspection evidence");
+    check(checks.filter(c -> StringTools.startsWith(c.rule,
       "tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pass).length == 1,
-      "both source faces are assigned to one declared frame"
-    );
-    check(
-      !materia.tooling.ToolingValidation.ToolingReadiness.evaluate(checks).ready,
-      "jig prerequisite checks have valid severity/status pairs and cannot fabricate readiness"
-    );
+      "both source faces are assigned to one declared frame");
+    check(!materia.tooling.ToolingValidation.ToolingReadiness.evaluate(checks).ready,
+      "jig prerequisite checks have valid severity/status pairs and cannot fabricate readiness");
     ReplicationJigs.validate(source, [j], [], checks);
     checks = checks.filter(c -> !StringTools.endsWith(c.rule, ".contact-geometry"));
     rejects(() -> ReplicationJigs.validate(source, [j], [], checks), "Replication jig validation differs");
     j.masters[0].jacks[2].position = {x: 0, y: -5, z: 0};
-    check(
-      status(ReplicationJigs.analyze(source, [j], []), ".supports", ToolingCheckStatus.Fail),
-      "collinear jack contacts fail"
-    );
+    check(status(ReplicationJigs.analyze(source, [j], []), ".supports", ToolingCheckStatus.Fail),
+      "collinear jack contacts fail");
     j = jig();
     j.masters[0].jacks[0].lockReference = null;
-    check(
-      status(ReplicationJigs.analyze(source, [j], []), ".supports", ToolingCheckStatus.Pending),
-      "missing lock identification stays pending"
-    );
+    check(status(ReplicationJigs.analyze(source, [j], []), ".supports", ToolingCheckStatus.Pending),
+      "missing lock identification stays pending");
     j = jig();
     j.masters[0].jacks.pop();
-    check(
-      status(ReplicationJigs.analyze(source, [j], []), ".supports", ToolingCheckStatus.Fail),
-      "two contacts fail the three-point support contract"
-    );
+    check(status(ReplicationJigs.analyze(source, [j], []), ".supports", ToolingCheckStatus.Fail),
+      "two contacts fail the three-point support contract");
     j = jig();
     source.interfaces[0].permittedFinishes = [InterfaceFinish.RailMaster];
     var permittedContext = source.interfaceContext;
     if (permittedContext == null) throw "Expected fixture context";
     permittedContext.sources[0] = Precision("casting", source.interfaces[0], F.identity());
-    check(
-      status(ReplicationJigs.analyze(source, [j], []), ".source-members", ToolingCheckStatus.Fail),
-      "master finishing method must be permitted by the source interface"
-    );
+    check(status(ReplicationJigs.analyze(source, [j], []), ".source-members", ToolingCheckStatus.Fail),
+      "master finishing method must be permitted by the source interface");
     source = input();
     j = jig();
     j.masters[0].members = [ComponentInterface("casting", "a")];
     var other = jig();
     other.id = "independent-frame";
     other.masters[0].members = [ComponentInterface("casting", "b")];
-    check(
-      ReplicationJigs.analyze(source, [j, other], []).filter(c -> StringTools.startsWith(
-        c.rule,
-        "tooling.replication.relationship-frame."
-      ) && c.status == ToolingCheckStatus.Pending).length == 1,
-      "two unrelated frames do not establish a shared relationship"
-    );
+    check(ReplicationJigs.analyze(source, [j, other], []).filter(c -> StringTools.startsWith(c.rule,
+      "tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending).length == 1,
+      "two unrelated frames do not establish a shared relationship");
     j = jig();
     j.masters[0].members.push(ComponentInterface("casting", "unknown"));
-    check(
-      status(ReplicationJigs.analyze(source, [j], []), ".source-members", ToolingCheckStatus.Fail),
-      "unknown source interfaces fail explicitly"
-    );
+    check(status(ReplicationJigs.analyze(source, [j], []), ".source-members", ToolingCheckStatus.Fail),
+      "unknown source interfaces fail explicitly");
     j = jig();
     source.interfaceContext = null;
-    check(
-      status(ReplicationJigs.analyze(source, [j], []), ".source-members", ToolingCheckStatus.Pending),
-      "missing assembly context never infers master source members"
-    );
+    check(status(ReplicationJigs.analyze(source, [j], []), ".source-members", ToolingCheckStatus.Pending),
+      "missing assembly context never infers master source members");
     source = input();
     var context = source.interfaceContext;
     if (context == null) throw "Expected fixture context";
@@ -431,18 +363,12 @@ class ReplicationJigTests {
     axis.body = Cylinder(10, 80);
     axis.members = [MachineAxis("Z")];
     j.masters.push(axis);
-    check(
-      ReplicationJigs.analyze(source, [j], []).filter(c -> StringTools.startsWith(
-        c.rule,
-        "tooling.replication.relationship-frame."
-      ) && c.status == ToolingCheckStatus.Pass).length == 1,
-      "axis master and replicated plane share the declared frame"
-    );
+    check(ReplicationJigs.analyze(source, [j], []).filter(c -> StringTools.startsWith(c.rule,
+      "tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pass).length == 1,
+      "axis master and replicated plane share the declared frame");
     axis.kind = ReplicationMasterKind.GroundBar;
-    check(
-      status(ReplicationJigs.analyze(source, [j], []), ".source-members", ToolingCheckStatus.Fail),
-      "machine axis cannot silently use a plane master"
-    );
+    check(status(ReplicationJigs.analyze(source, [j], []), ".source-members", ToolingCheckStatus.Fail),
+      "machine axis cannot silently use a plane master");
     placement();
     selectedFrame();
     contactBoundary();

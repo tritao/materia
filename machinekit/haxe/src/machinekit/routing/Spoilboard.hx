@@ -25,10 +25,12 @@ class Spoilboard extends AssumedCatalogComponent {
     return recipe.get(() -> new ComponentType("machinekit.routing.spoilboard", inputs(), v -> new Spoilboard(v))
       .numbered(_ -> "ROUTER-SPOILBOARD").procured(_ -> Buy(null, null, null)).requiring(v -> {
         var req = machinekit.component.Procurement.ProcurementCodec.requirement;
-        return [req("width", "mm", null, null, v.number("width")),
+        return [
+          req("width", "mm", null, null, v.number("width")),
           req("length", "mm", null, null, v.number("length")),
           req("thickness", "mm", null, null, v.number("thickness")),
-          req("permeability", "um2", v.number("permeability") * 1000000)];
+          req("permeability", "um2", v.number("permeability") * 1000000)
+        ];
       }));
   }
   override public function componentType():Null<ComponentType> return recipeType();

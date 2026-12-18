@@ -11,12 +11,10 @@ import haxe.Int64;
 
 class PathTimingStreamTests extends MotionKitTestSupport {
   function exercise():Void {
-    var geometry = new JointPathSamples(
-      [0.0, 0.5, 1.0],
+    var geometry = new JointPathSamples([0.0, 0.5, 1.0],
       [[0.0], [0.5], [1.0]],
       [[1.0], [1.0], [1.0]],
-      [[0.0], [0.0], [0.0]]
-    );
+      [[0.0], [0.0], [0.0]]);
     var stream = new ToppraPathTiming().prepareStream(geometry, new PathTimingLimits([2.0], [1.0]), 4);
     geometry.q[1][0] = 99;
     switch stream.step() {
@@ -38,12 +36,10 @@ class PathTimingStreamTests extends MotionKitTestSupport {
             var joined = Trajectory.concatenate([left, right]);
             left.dispose();
             right.dispose();
-            near(
-              joined.controlAcceleration[0],
+            near(joined.controlAcceleration[0],
               0.4,
               "native concatenation preserves the strictest explicit stop policy",
-              1e-12
-            );
+              1e-12);
             for (i in 0...21) {
               var reference = timed.trajectory.evaluate(i / 10), actual = joined.evaluate(i / 10);
               near(actual.positions[0], reference.positions[0], "native ranges preserve position", 1e-10);
@@ -66,27 +62,21 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     }
   }
   function motors():Void {
-    var path = new JointPathSamples(
-      [0.0, 0.5, 1.0],
+    var path = new JointPathSamples([0.0, 0.5, 1.0],
       [[0.0, 0.0], [0.5, 0.5], [1.0, 1.0]],
       [[1.0, 1.0], [1.0, 1.0], [1.0, 1.0]],
-      [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0]]
-    );
+      [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0]]);
     var backend = new ToppraPathTiming();
     var motors = new motionkit.robot.MotorSpaceConstraints([[1.0, 1.0], [1.0, -1.0]], [1.0, 1.0]);
     var limits = new PathTimingLimits([2.0, 2.0], [1.0, 1.0]);
     var ordinary = motors.time(backend, path, limits);
-    var augmented = new JointPathSamples(
-      path.s,
+    var augmented = new JointPathSamples(path.s,
       [for (q in path.q) q.concat([q[0] + q[1], q[0] - q[1]])],
       [for (q in path.qPrime) q.concat([q[0] + q[1], q[0] - q[1]])],
-      [for (q in path.qDoublePrime) q.concat([q[0] + q[1], q[0] - q[1]])]
-    );
-    var referenceStream = backend.prepareStream(
-      augmented,
+      [for (q in path.qDoublePrime) q.concat([q[0] + q[1], q[0] - q[1]])]);
+    var referenceStream = backend.prepareStream(augmented,
       new PathTimingLimits([2.0, 2.0, 1.0, 1.0], [1.0, 1.0, 1e12, 1e12]),
-      4
-    );
+      4);
     var reference:motionkit.planner.TimedPath = null;
     switch referenceStream.step() {
       case Ready(candidate):
@@ -104,16 +94,12 @@ class PathTimingStreamTests extends MotionKitTestSupport {
         for (i in 0...101) {
           var seconds = owned.trajectory.durationSeconds() * i / 100;
           var actual = owned.trajectory.evaluate(seconds), expected = reference.trajectory.evaluate(seconds);
-          near(
-            actual.positions[0],
+          near(actual.positions[0],
             expected.positions[0],
             "selected streaming motor timing preserves the augmented solution",
-            1e-8
-          );
-          check(
-            Math.abs(actual.velocities[0] + actual.velocities[1]) <= 1.0 + 1e-8,
-            "shared CoreXY motor rate is bounded"
-          );
+            1e-8);
+          check(Math.abs(actual.velocities[0] + actual.velocities[1]) <= 1.0 + 1e-8,
+            "shared CoreXY motor rate is bounded");
         }
         near(owned.distanceToTime(1.0), reference.distanceToTime(1.0), "selected result owns its time map", 1e-8);
         check(owned.bindingConstraints.length > 0, "selected result preserves lazy binding diagnostics");
@@ -127,12 +113,10 @@ class PathTimingStreamTests extends MotionKitTestSupport {
         throw "Expected single-window CoreXY timing result";
     }
     motors.validate(ordinary.trajectory);
-    near(
-      ordinary.trajectory.evaluate(ordinary.trajectory.durationSeconds()).positions[1],
+    near(ordinary.trajectory.evaluate(ordinary.trajectory.durationSeconds()).positions[1],
       1.0,
       "ordinary motor selection keeps its endpoint",
-      1e-9
-    );
+      1e-9);
     ordinary.releaseDistanceMap();
     ordinary.trajectory.dispose();
     reference.releaseDistanceMap();
@@ -140,35 +124,28 @@ class PathTimingStreamTests extends MotionKitTestSupport {
   }
   function authoredGeometryBound():Void {
     var limits = new motionkit.trajectory.ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0));
-    var compiler = new motionkit.robot.ProgramCompiler(
-      new MotionKitTestSupport.PlanarSolver(),
+    var compiler = new motionkit.robot.ProgramCompiler(new MotionKitTestSupport.PlanarSolver(),
       limits,
       "work",
       [for (_ in 0...6) 1.0],
       [for (_ in 0...6) 2.0],
       [for (_ in 0...6) 10.0],
-      motionkit.robot.StartTolerances.uniform(6, 0.02, 0.02, 0.02)
-    );
+      motionkit.robot.StartTolerances.uniform(6, 0.02, 0.02, 0.02));
     var geometry = motionkit.path.GeometricPath.lines([
       new motionkit.path.PathPoint(0, 0.001, 0),
       new motionkit.path.PathPoint(0.1, 0.001, 0)
     ]);
-    var path = new motionkit.path.PosePath(
-      "work",
-      [new motionkit.path.PoseLine(
-        new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0), 0.002, 0.02),
-        new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0.1), 0.002, 0.02),
-        motionkit.path.OrientationPolicy.Fixed,
-        0.02,
-        0.02
-      )]
-    );
+    var path = new motionkit.path.PosePath("work",
+      [new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0), 0.002, 0.02),
+      new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0.1), 0.002, 0.02),
+      motionkit.path.OrientationPolicy.Fixed,
+      0.02,
+      0.02)]);
     path.withAuthoredGeometry(geometry, 0.002, 0.001);
-    function compile() return compiler.compile(
-      new motionkit.program.MotionProgram([motionkit.program.MotionOp.FollowPath(path, "work", 0.02, [])]),
+    function compile() return compiler.compile(new motionkit.program
+      .MotionProgram([motionkit.program.MotionOp.FollowPath(path, "work", 0.02, [])]),
       [for (_ in 0...6) 0.0],
-      Int64.ofInt(100)
-    );
+      Int64.ofInt(100));
     var bounded = compile();
     check(@:privateAccess geometry.grid == null, "a sufficient authored certificate avoids a whole-path spatial index");
     var duration = bounded.blocks[0].plans[0].durationSeconds;
@@ -180,14 +157,16 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     queried.dispose();
   }
   function coupledJointEntry():Void {
-    var velocity = [1.0, 1.0, 1.4, 0.5, 1.0, 1.0], acceleration = [4.0, 1.0, 1.5, 4.0, 1.0, 1.0], jerk = [
-      20.0,
-      2.0,
-      3.0,
-      20.0,
-      2.0,
-      2.0
-    ];
+    var velocity = [1.0, 1.0, 1.4, 0.5, 1.0, 1.0],
+      acceleration = [4.0, 1.0, 1.5, 4.0, 1.0, 1.0],
+      jerk = [
+        20.0,
+        2.0,
+        3.0,
+        20.0,
+        2.0,
+        2.0
+      ];
     var limits = new motionkit.trajectory.ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0));
     for (i in 0...6) {
       limits.velocity(i, velocity[i]);
@@ -201,8 +180,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       new robotkit.model.JointCoupling("x-difference", "x", "difference", 1, 0),
       new robotkit.model.JointCoupling("y-difference", "y", "difference", -1, 0)
     ];
-    var compiler = new motionkit.robot.ProgramCompiler(
-      new MotionKitTestSupport.PlanarSolver(),
+    var compiler = new motionkit.robot.ProgramCompiler(new MotionKitTestSupport.PlanarSolver(),
       limits,
       "work",
       velocity,
@@ -218,15 +196,13 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       null,
       null,
       ids,
-      couplings
-    );
+      couplings);
     var origin = [for (_ in 0...6) 0.0], goal = [1.0, 1.0, 2.0, 0.0, 0.0, 0.0];
     var entry = compiler.generateEntry(origin, goal);
-    var program = new motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(
-      motionkit.program.MoveTarget.JointTarget(goal),
+    var program = new motionkit.program
+      .MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(goal),
       new motionkit.MotionOptions(),
-      motionkit.program.Blend.ExactStop
-    )]);
+      motionkit.program.Blend.ExactStop)]);
     var compiled = compiler.compile(program, origin, Int64.ofInt(100));
     var planned = compiled.blocks[0].plans[0];
     for (i in 0...101) {
@@ -247,18 +223,14 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       var dt = mode == 5 ? 0.01 : 0.001;
       var harness = new robotkit.runtime.SimulationHarness(dt);
       var blueprint = robotkit.runtime.RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
-      blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration(
-        "tool.enabled",
-        robotkit.execution.ProcessEventValue.Digital(false)
-      ));
+      blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration("tool.enabled",
+        robotkit.execution.ProcessEventValue.Digital(false)));
       var runtime = harness.simulation.addRobot(blueprint);
-      var robot:robotkit.core.Robot = new robotkit.simulation.SimulatedRobot(
-        "streamed-arm",
+      var robot:robotkit.core.Robot = new robotkit.simulation.SimulatedRobot("streamed-arm",
         runtime,
         fixture.model.name,
         [for (link in fixture.model.links) link.name],
-        [for (joint in fixture.model.joints) joint.name]
-      );
+        [for (joint in fixture.model.joints) joint.name]);
       var stale:Null<MotionKitTestSupport.SessionTransitionRobot> = null;
       if (mode == 5) {
         stale = new MotionKitTestSupport.SessionTransitionRobot(robot);
@@ -266,8 +238,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
         robot = stale;
       }
       var limits = new motionkit.trajectory.ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0));
-      var compiler = new motionkit.robot.ProgramCompiler(
-        new MotionKitTestSupport.PlanarSolver(),
+      var compiler = new motionkit.robot.ProgramCompiler(new MotionKitTestSupport.PlanarSolver(),
         limits,
         "work",
         [for (_ in 0...6) 2.0],
@@ -275,35 +246,26 @@ class PathTimingStreamTests extends MotionKitTestSupport {
         [for (_ in 0...6) mode == 5 ? 0.001 : 20.0],
         motionkit.robot.StartTolerances.uniform(6, 0.02, 0.02, 0.02),
         null,
-        0.05
-      );
+        0.05);
       compiler.maximumPathPlanSeconds = 0.05;
-      var path = new motionkit.path.PosePath(
-        "work",
-        [new motionkit.path.PoseLine(
-          new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0.0), 0.005, 0.02),
-          new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0.1), 0.005, 0.02),
-          motionkit.path.OrientationPolicy.Fixed,
-          0.1,
-          0.1
-        )]
-      );
+      var path = new motionkit.path.PosePath("work",
+        [new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0.0), 0.005, 0.02),
+        new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0.1), 0.005, 0.02),
+        motionkit.path.OrientationPolicy.Fixed,
+        0.1,
+        0.1)]);
       var program = new motionkit.program.MotionProgram([
-        motionkit.program.MotionOp.FollowPath(
-          path,
+        motionkit.program.MotionOp.FollowPath(path,
           "work",
           0.1,
-          [new motionkit.event.PathEvent(0.05, "tool.enabled", motionkit.event.EventValue.Digital(true))]
-        ),
+          [new motionkit.event.PathEvent(0.05, "tool.enabled", motionkit.event.EventValue.Digital(true))]),
         motionkit.program.MotionOp.SetOutput("tool.enabled", motionkit.event.EventValue.Digital(false)),
         motionkit.program.MotionOp.Dwell(0.01)
       ]);
       if (mode == 5) program = new motionkit.program.MotionProgram([
-        motionkit.program.MotionOp.MoveJ(
-          motionkit.program.MoveTarget.JointTarget([0.1, 0.0, 0.0, 0.0, 0.0, 0.0]),
+        motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget([0.1, 0.0, 0.0, 0.0, 0.0, 0.0]),
           new motionkit.MotionOptions(),
-          motionkit.program.Blend.ExactStop
-        ),
+          motionkit.program.Blend.ExactStop),
         motionkit.program.MotionOp.SetOutput("tool.enabled", motionkit.event.EventValue.Digital(true)),
         motionkit.program.MotionOp.SetOutput("tool.enabled", motionkit.event.EventValue.Digital(false)),
         motionkit.program.MotionOp.Dwell(10 * dt)
@@ -321,10 +283,8 @@ class PathTimingStreamTests extends MotionKitTestSupport {
           if (!faulted) try executor.update() catch (_:Dynamic) faulted = true;
           harness.step(Int64.ofInt(tick + 1));
         }
-        check(
-          faulted && robot.snapshot().faultCode == RobotKitRuntimeConstants.RK_FAULT_TRAJECTORY_UNDERFLOW,
-          "a missing moving successor faults through the runtime's bounded stop"
-        );
+        check(faulted && robot.snapshot().faultCode == RobotKitRuntimeConstants.RK_FAULT_TRAJECTORY_UNDERFLOW,
+          "a missing moving successor faults through the runtime's bounded stop");
         for (velocity in robot.snapshot().velocities.toArray()) near(velocity, 0.0, "starvation reaches rest", 1e-6);
         executor.clear();
         first.dispose();
@@ -357,7 +317,10 @@ class PathTimingStreamTests extends MotionKitTestSupport {
               motion.hold();
               held = true;
             }
-            if (held && !resumed && (switch (motion.sessionState()) { case motionkit.robot.SessionState.Held: true; default: false; }) &&++ heldTicks >= 20) {
+            if (held && !resumed && (switch (motion.sessionState()) {
+              case motionkit.robot.SessionState.Held: true;
+              default: false;
+            }) && ++heldTicks >= 20) {
               motion.resume();
               resumed = true;
             }
@@ -371,25 +334,19 @@ class PathTimingStreamTests extends MotionKitTestSupport {
           if (mode == 3 || mode == 4) Sys.sleep(0.001);
         }
         if (mode == 4) {
-          check(
-            stopped && !motion.running && !motion.completed && motion.failure == null,
-            'controlled stop releases queued successors without a fault: ${motion.failure}'
-          );
+          check(stopped && !motion.running && !motion.completed && motion.failure == null,
+            'controlled stop releases queued successors without a fault: ${motion.failure}');
           check(robot.snapshot().positions.get(0) < 0.1, "controlled stop discards the unpublished suffix");
-          for (velocity in robot.snapshot().velocities.toArray()) near(
-            velocity,
+          for (velocity in robot.snapshot().velocities.toArray()) near(velocity,
             0.0,
             "cancelled stream reaches rest",
-            1e-6
-          );
+            1e-6);
         } else {
           check(motion.completed && motion.failure == null, 'continuous execution completes: ${motion.failure}');
           check(samples > 100 && sawBarrier, "continuous execution retains the final exact-stop barrier");
           near(robot.snapshot().positions.get(0), 0.1, "continuous execution reaches the certified end", 1e-4);
-          check(
-            [for (event in motion.firedEvents()) if (event.channel == "tool.enabled") event].length == 2,
-            "moving publication cuts fire each event exactly once"
-          );
+          check([for (event in motion.firedEvents()) if (event.channel == "tool.enabled") event].length == 2,
+            "moving publication cuts fire each event exactly once");
           if (mode == 3) check(held && resumed, "a stream with queued successors holds and resumes");
         }
         motion.shutdownPlanning();
@@ -405,8 +362,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       limits.acceleration(i, 4.0);
       limits.jerk(i, 20.0);
     }
-    var compiler = new motionkit.robot.ProgramCompiler(
-      solver,
+    var compiler = new motionkit.robot.ProgramCompiler(solver,
       limits,
       "work",
       [for (_ in 0...6) 2.0],
@@ -414,24 +370,17 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       [for (_ in 0...6) 20.0],
       motionkit.robot.StartTolerances.uniform(6, 0.02, 0.02, 0.02),
       null,
-      0.05
-    );
-    var path = new motionkit.path.PosePath(
-      "work",
-      [new motionkit.path.PoseLine(
-        new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0.0), 0.005, 0.02),
-        new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0.1), 0.005, 0.02),
-        motionkit.path.OrientationPolicy.Fixed,
-        0.1,
-        0.1
-      )]
-    );
-    var program = new motionkit.program.MotionProgram([motionkit.program.MotionOp.FollowPath(
-      path,
+      0.05);
+    var path = new motionkit.path.PosePath("work",
+      [new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0.0), 0.005, 0.02),
+      new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0.1), 0.005, 0.02),
+      motionkit.path.OrientationPolicy.Fixed,
+      0.1,
+      0.1)]);
+    var program = new motionkit.program.MotionProgram([motionkit.program.MotionOp.FollowPath(path,
       "work",
       0.1,
-      [new motionkit.event.PathEvent(0.05, "tool.enabled", motionkit.event.EventValue.Digital(true), 0.02)]
-    )]);
+      [new motionkit.event.PathEvent(0.05, "tool.enabled", motionkit.event.EventValue.Digital(true), 0.02)])]);
     var start = [0.0, 0.0, 0.0, 0.0, 0.1, 0.0];
     var whole = compiler.compile(program, start, Int64.ofInt(700));
     compiler.maximumPathPlanSeconds = 0.1;
@@ -440,23 +389,19 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     var steps = 0, firstReady = -1;
     while (work.step()) {
       if (blocks.blocks[0].plans.length > 0 && firstReady < 0) firstReady = steps;
-      if (++ steps > 1000) throw "Streaming compilation failed to make bounded progress";
+      if (++steps > 1000) throw "Streaming compilation failed to make bounded progress";
     }
     check(firstReady >= 0 && firstReady < steps - 1, "compiler publishes before the full path finishes");
     var plans = blocks.blocks[0].plans;
     for (i in 0...plans.length) {
       var times = blocks.blocks[0].pathTimes[i], distances = blocks.blocks[0].pathDistances[i];
-      check(
-        times.length >= 2 && times.length == distances.length,
-        "every streaming chunk locates progress between source samples"
-      );
+      check(times.length >= 2 && times.length == distances.length,
+        "every streaming chunk locates progress between source samples");
       near(times[0], 0.0, "streamed progress starts at the chunk clock boundary", 1e-12);
-      near(
-        times[times.length - 1],
+      near(times[times.length - 1],
         plans[i].durationSeconds,
         "streamed progress ends at the chunk clock boundary",
-        1e-12
-      );
+        1e-12);
     }
     check(plans.length > 1, "compiler emits bounded continuous windows");
     var elapsed = 0.0, events = 0;
@@ -477,12 +422,10 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       }
       for (event in plan.events) {
         events++;
-        near(
-          elapsed + Int64.toFloat(event.timeNs) * 1e-9,
+        near(elapsed + Int64.toFloat(event.timeNs) * 1e-9,
           Int64.toFloat(whole.blocks[0].plans[0].events[0].timeNs) * 1e-9,
           "distance event keeps its global clock and lead",
-          2e-9
-        );
+          2e-9);
       }
       previous = plan.evaluate(plan.durationSeconds);
       elapsed += plan.durationSeconds;
@@ -514,12 +457,10 @@ class PathTimingStreamTests extends MotionKitTestSupport {
         var reference = whole.evaluate(begin + i / 1000), actual = shaped.evaluate(i / 1000);
         near(actual.positions[0], reference.positions[0], "pressure and shaping retain neighboring context", 1e-10);
         near(actual.velocities[0], reference.velocities[0], "context velocity matches whole-motion transforms", 1e-8);
-        near(
-          actual.accelerations[0],
+        near(actual.accelerations[0],
           reference.accelerations[0],
           "context acceleration matches whole-motion transforms",
-          1e-5
-        );
+          1e-5);
       }
       shaped.dispose();
     }
@@ -559,45 +500,35 @@ class PathTimingStreamTests extends MotionKitTestSupport {
           if (replacement == null) throw "Expected a replacement filter preview";
           var rejected = false;
           try state.retireCertified(candidate) catch (_:Dynamic) rejected = true;
-          check(
-            rejected && Int64.compare(state.publishedThrough(), published) == 0,
-            "stale filter retirement is atomic"
-          );
+          check(rejected && Int64.compare(state.publishedThrough(), published) == 0,
+            "stale filter retirement is atomic");
           candidate.dispose();
           candidate = replacement;
         }
         check(Int64.compare(candidate.startNs, published) == 0, "filter chunks share one global integer clock");
         var duration = candidate.trajectory.durationSeconds();
         check(duration <= 0.1 + 1e-9, "filter publication obeys its application budget");
-        if (!candidate.finalChunk) check(
-          duration >= 0.1 - 2e-9,
-          "moving filter suffix waits for a full publication budget"
-        );
+        if (!candidate.finalChunk) check(duration >= 0.1 - 2e-9,
+          "moving filter suffix waits for a full publication budget");
         var origin = Int64.toFloat(candidate.startNs) * 1e-9;
         for (sample in 0...11) {
           var time = duration * sample / 10;
           var reference = whole.evaluate(origin + time), actual = candidate.trajectory.evaluate(time);
-          near(
-            actual.positions[0],
+          near(actual.positions[0],
             reference.positions[0],
             "retained filter buffer preserves whole-motion position",
-            1e-9
-          );
-          near(
-            actual.velocities[0],
+            1e-9);
+          near(actual.velocities[0],
             reference.velocities[0],
             "retained filter buffer preserves whole-motion velocity",
-            1e-7
-          );
-          near(
-            actual.accelerations[0],
+            1e-7);
+          near(actual.accelerations[0],
             reference.accelerations[0],
             "retained filter buffer preserves whole-motion acceleration",
-            1e-4
-          );
+            1e-4);
         }
         published = candidate.endNs;
-        ++ chunks;
+        ++chunks;
         state.retireCertified(candidate);
         candidate.dispose();
       }
@@ -605,18 +536,16 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     check(state.finished() && chunks > 10, "final filter context flushes once across many publications");
     near(Int64.toFloat(published) * 1e-9, whole.durationSeconds(), "shaper tail is emitted only at the true end", 2e-9);
     state.dispose();
-    var a = new TimedMotionBuffer(
-      {pressureAdvance: 0.03, pressureAdvanceWindow: 0.04, shaping: null, shapingDelay: 0.0},
+    var a = new TimedMotionBuffer({pressureAdvance: 0.03, pressureAdvanceWindow: 0.04, shaping: null,
+      shapingDelay: 0.0},
       null,
       0,
-      0.1
-    );
-    var b = new TimedMotionBuffer(
-      {pressureAdvance: 0.03, pressureAdvanceWindow: 0.04, shaping: null, shapingDelay: 0.0},
+      0.1);
+    var b = new TimedMotionBuffer({pressureAdvance: 0.03, pressureAdvanceWindow: 0.04, shaping: null,
+      shapingDelay: 0.0},
       null,
       0,
-      0.1
-    );
+      0.1);
     var first = source.sliceTicks(Trajectory.nanoseconds(0), Trajectory.nanoseconds(0.2));
     a.append(first, false);
     b.append(first, false);
@@ -634,43 +563,44 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     check(refused, "appending invalidates old filter previews");
     a.dispose();
     b.dispose();
-    near(
-      left.trajectory.evaluate(0.0).positions[0],
+    near(left.trajectory.evaluate(0.0).positions[0],
       whole.evaluate(0.0).positions[0],
       "owned filter result survives cancellation",
-      1e-10
-    );
+      1e-10);
     left.dispose();
     right.dispose();
-    var events = new TimedMotionBuffer(
-      {pressureAdvance: 0.0, pressureAdvanceWindow: 0.04, shaping: null, shapingDelay: 0.0},
+    var events = new TimedMotionBuffer({
+      pressureAdvance: 0.0,
+      pressureAdvanceWindow: 0.04,
+      shaping: null,
+      shapingDelay: 0.0
+    },
       null,
       null,
       0.1,
-      0.3
-    );
+      0.3);
     var early = source.sliceTicks(Trajectory.nanoseconds(0), Trajectory.nanoseconds(0.2));
     events.append(early, false);
     early.dispose();
     check(events.preview() == null, "event lead prevents premature prefix publication");
     events.dispose();
-    var ticks = new TimedMotionBuffer(
-      {pressureAdvance: 0.0,
-      pressureAdvanceWindow: 0.04, shaping: [ShaperImpulses.delay(0.4e-9)], shapingDelay: 0.4e-9},
+    var ticks = new TimedMotionBuffer({
+      pressureAdvance: 0.0,
+      pressureAdvanceWindow: 0.04,
+      shaping: [ShaperImpulses.delay(0.4e-9)],
+      shapingDelay: 0.4e-9
+    },
       null,
       null,
       null,
-      1.6e-9
-    );
+      1.6e-9);
     var tiny = source.sliceTicks(Int64.ofInt(0), Int64.ofInt(10));
     ticks.append(tiny, false);
     tiny.dispose();
     var quantized = ticks.preview();
     if (quantized == null) throw "Expected a representable event-safe tick prefix";
-    check(
-      Int64.compare(quantized.endNs, Int64.ofInt(8)) <= 0,
-      "event lead and lag use separately quantized clock values"
-    );
+    check(Int64.compare(quantized.endNs, Int64.ofInt(8)) <= 0,
+      "event lead and lag use separately quantized clock values");
     ticks.dispose();
     quantized.dispose();
     source.dispose();

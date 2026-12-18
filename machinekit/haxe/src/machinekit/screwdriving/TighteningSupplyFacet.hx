@@ -18,8 +18,8 @@ class TighteningSupplyFacet implements ComponentFacet {
       || controlInterface == null) throw 'Tightening supply "${component.designation}" needs programs and an interface';
     var seen:Map<Int, Bool> = [];
     for (program in programs) {
-      if (program <= 0 || seen
-        .exists(program)) throw 'Tightening supply "${component.designation}" has an invalid or duplicate program $program';
+      if (program <= 0 || seen.exists(program))
+        throw 'Tightening supply "${component.designation}" has an invalid or duplicate program $program';
       seen.set(program, true);
     }
   }

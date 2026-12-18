@@ -26,11 +26,9 @@ class MillZBearingPlate extends MachineComponent {
     P.length("anchorSpacing", 180)
   ];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.milling.z-bearing-plate",
+    return recipe.get(() -> new ComponentType("machinekit.milling.z-bearing-plate",
       parameters(),
-      v -> new MillZBearingPlate(v)
-    ).numbered(_ -> "MILL-Z-BEARING-PLATE"));
+      v -> new MillZBearingPlate(v)).numbered(_ -> "MILL-Z-BEARING-PLATE"));
   }
   public function new(?values:ComponentValues) {
     var v = P.resolve(parameters(), values);
@@ -41,18 +39,17 @@ class MillZBearingPlate extends MachineComponent {
     var cross = v.number("crossShaftZ");
     if (cross > 0 && (cross < 18 || cross + 18 > v.number("height") || Math.abs(cross - v.number("bearingZ"))
       < 31)) throw "Cross-axis shaft passage leaves insufficient bearing-plate material";
-    super(
-      "MILL-Z-BEARING-PLATE",
+    super("MILL-Z-BEARING-PLATE",
       "Machined Z screw bearing crossplate",
       v.get("material") == null ? "steel" : v.token("material"),
       false,
-      v
-    );
+      v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var t = parameterNumber("thickness"), w = parameterNumber("width"), h = parameterNumber("height");
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     function across(r:Float, from:Float, x:Float, z:Float, label:String):Void {
@@ -61,8 +58,10 @@ class MillZBearingPlate extends MachineComponent {
     }
     var tap = parameterNumber("bearingTapDepth"), pitch = parameterNumber("bearingPitch") / 2;
     for (k => x in [-pitch, pitch])
-      across(parameterNumber("bearingHole") / 2, tap > 0 ? t / 2 - tap : -t / 2 - 1, x, parameterNumber("bearingZ"), 'bearing ${k + 1}');
-    for (k => side in [-1, 1]) across(3.3, -t / 2 - 1, side * parameterNumber("anchorSpacing") / 2, parameterNumber("anchorZ"), 'anchor ${k + 1}');
+      across(parameterNumber("bearingHole") / 2, tap > 0 ? t / 2 - tap : -t / 2 - 1, x, parameterNumber("bearingZ"),
+        'bearing ${k + 1}');
+    for (k => side in [-1, 1]) across(3.3, -t / 2 - 1, side * parameterNumber("anchorSpacing") / 2,
+      parameterNumber("anchorZ"), 'anchor ${k + 1}');
     if (parameterNumber("crossShaftZ") > 0) across(12, -t / 2 - 1, 0, parameterNumber("crossShaftZ"), "cross shaft");
     if (values().boolean("guideRelief")) for (k => side in [-1, 1]) {
       var x = side * parameterNumber("guideSpacing") / 2, half = (parameterNumber("guideWidth") + 6) / 2;

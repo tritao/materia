@@ -7,7 +7,7 @@ typedef CamPocketPass = {y:Float, left:Float, right:Float};
 /** Horizontal cutter-centre passes inside a face eroded by a disk. */
 class CamPocketPlanner {
   public static function plan(contour:CamContour,
-    radius:Float, stepOver:Float, ?islands:Array<CamContour>):Array<CamPocketPass> {
+      radius:Float, stepOver:Float, ?islands:Array<CamContour>):Array<CamPocketPass> {
     if (islands == null) islands = [];
     var vertices = contour.vertices;
     var minY = Math.POSITIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY;
@@ -69,10 +69,9 @@ class CamPocketPlanner {
     while (row <= last) {
       var y = row * spacing;
       var intervals = interiorIntervals(contour, y);
-      if (islands != null) for (island in islands) for (blocked in interiorIntervals(island, y)) intervals = subtract(
-        intervals,
-        blocked
-      );
+      if (islands != null) for (island in islands) for (blocked in interiorIntervals(island, y)) intervals =
+        subtract(intervals,
+        blocked);
       for (interval in intervals) if (interval.right - interval.left > 1e-8) passes.push({
         y: y,
         left: interval.left,
@@ -106,10 +105,8 @@ class CamPocketPlanner {
           var q = ((u.x - a.x) * (b.y - a.y) - (u.y - a.y) * (b.x - a.x)) / denominator;
           if (t >= 0 && t <= 1 && q >= 0 && q <= 1) return false;
         }
-        if (Math.min(
-          Math.min(pointDistance(a, u, v), pointDistance(b, u, v)),
-          Math.min(pointDistance(u, a, b), pointDistance(v, a, b))
-        ) < guardedRadius - 1e-9) return false;
+        if (Math.min(Math.min(pointDistance(a, u, v), pointDistance(b, u, v)),
+          Math.min(pointDistance(u, a, b), pointDistance(v, a, b))) < guardedRadius - 1e-9) return false;
       }
     }
     return true;
@@ -137,12 +134,11 @@ class CamPocketPlanner {
     crossings.sort((a, b) -> a < b ? -1 : (a > b ? 1 : 0));
     if (crossings.length % 2 != 0) throw "CAM pocket contour has unmatched scanline crossings";
     return [for (i in 0...Std.int(crossings.length / 2)) {
-      left:crossings[2 * i], right:crossings[2 * i + 1]
-    }
-    ];
+      left: crossings[2 * i], right: crossings[2 * i + 1]
+    }];
   }
 
-  static function subtract(intervals:Array<{left:Float, right:Float}>, forbidden: {left: Float, right: Float}):Array<{
+  static function subtract(intervals:Array<{left:Float, right:Float}>, forbidden:{left:Float, right:Float}):Array<{
     left:Float,
     right:Float
   }> {

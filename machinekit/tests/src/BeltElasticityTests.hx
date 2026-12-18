@@ -33,39 +33,31 @@ class BeltElasticityTests {
     var spindleLoad = DriveLoads.forAxis(spindle, "spindle");
     if (spindleLoad == null || spindleLoad.motors.length != 1) throw "Spindle belt needs one motor load";
     near(spindleLoad.motors[0].ratio, 2, "output-planned spindle keeps asymmetric tooth ratio");
-    near(
-      spindleLoad.motorTorqueWithoutDrag(spindleLoad.motors[0], 1, 0, 4),
+    near(spindleLoad.motorTorqueWithoutDrag(spindleLoad.motors[0], 1, 0, 4),
       2.5,
-      "motor supplies output torque plus belt losses"
-    );
-    near(
-      spindleLoad.motorTorqueWithoutDrag(spindleLoad.motors[0], 1, 0, -4),
+      "motor supplies output torque plus belt losses");
+    near(spindleLoad.motorTorqueWithoutDrag(spindleLoad.motors[0], 1, 0, -4),
       -1.6,
-      "back-driven spindle loses power before reaching motor"
-    );
+      "back-driven spindle loses power before reaching motor");
     var value = model(["a", "b", "motor"]);
     hold(value, "motor");
     var k = 1200.0;
-    value.elasticNetworks.push(new ElasticNetwork(
-      "loop",
+    value.elasticNetworks.push(new ElasticNetwork("loop",
       [],
       [
         {stiffness: k, terms: [{joint: "motor", coefficient: 1.0}, {joint: "a", coefficient: -1.0}]},
         {stiffness: k, terms: [{joint: "a", coefficient: 1.0}, {joint: "b", coefficient: -1.0}]},
         {stiffness: k, terms: [{joint: "b", coefficient: 1.0}, {joint: "motor", coefficient: -1.0}]}
-      ]
-    ));
+      ]));
     var axes = [new AxisLoad("a", false, 1, 0, false, 0), new AxisLoad("b", false, 1, 0, false, 0)];
     var solved = new ElasticSolve(value, axes);
     near(solved.compliance[0][0], 2 / (3 * k), "free-output stiffness is 1.5 k");
     near(solved.compliance[0][1], 1 / (3 * k), "shared span carries cross-output stretch");
     near(solved.compliance[1][0], solved.compliance[0][1], "span energy is symmetric");
     near(solved.compliance[0][0] + solved.compliance[0][1], 1 / k, "equal output loads include shared stretch");
-    near(
-      2 * solved.compliance[0][0] + solved.compliance[0][1],
+    near(2 * solved.compliance[0][0] + solved.compliance[0][1],
       5 / (3 * k),
-      "unequal output loads combine before solving"
-    );
+      "unequal output loads combine before solving");
     var restored = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(value));
     near(new ElasticSolve(restored,
       axes).compliance[0][1], 1 / (3 * k), "saved RobotKit network retains shared energy");
@@ -83,21 +75,17 @@ class BeltElasticityTests {
     common.addCoupling(new JointCoupling("screw-a", "z", "a", 2, 0));
     common.addCoupling(new JointCoupling("screw-b", "z", "b", 2, 0));
     hold(common, "motor");
-    near(
-      new ElasticSolve(common, [new AxisLoad("z", false, 1, 0, false, 0)]).compliance[0][0],
+    near(new ElasticSolve(common, [new AxisLoad("z", false, 1, 0, false, 0)]).compliance[0][0],
       1 / (8 * k),
-      "two constrained screws combine their actual span energies"
-    );
+      "two constrained screws combine their actual span energies");
 
     var series = model(["axis", "shaft", "motor"]);
     var carriage = series.addCoupling(new JointCoupling("carriage", "axis", "shaft", 2, 0));
     carriage.stiffness = 1000;
     series.addCoupling(new JointCoupling("reduction", "shaft", "motor", 3, 0));
-    series.elasticNetworks.push(new ElasticNetwork(
-      "reduction-belt",
+    series.elasticNetworks.push(new ElasticNetwork("reduction-belt",
       ["reduction"],
-      [{stiffness: 4000, terms: [{joint: "shaft", coefficient: 1.0}, {joint: "motor", coefficient: -1.0 / 3}]}]
-    ));
+      [{stiffness: 4000, terms: [{joint: "shaft", coefficient: 1.0}, {joint: "motor", coefficient: -1.0 / 3}]}]));
     hold(series, "motor");
     var load = DriveLoads.forAxis(series, "axis");
     if (load == null) throw "Series belt drive has no axis";
@@ -110,17 +98,13 @@ class BeltElasticityTests {
 
     var mixed = model(["screw", "shaft", "motor", "orphan", "orphanOutput"]);
     var reduction = mixed.addCoupling(new JointCoupling("reduction", "shaft", "motor", 2, 0));
-    mixed.elasticNetworks.push(new ElasticNetwork(
-      "driven-belt",
+    mixed.elasticNetworks.push(new ElasticNetwork("driven-belt",
       ["reduction"],
-      [{stiffness: 4000, terms: [{joint: "shaft", coefficient: 1.0}, {joint: "motor", coefficient: -0.5}]}]
-    ));
+      [{stiffness: 4000, terms: [{joint: "shaft", coefficient: 1.0}, {joint: "motor", coefficient: -0.5}]}]));
     mixed.elasticNetworks[0].assumptions.push({quantity: "stiffness", label: "belt stiffness with pretension"});
-    mixed.elasticNetworks.push(new ElasticNetwork(
-      "unbound-belt",
+    mixed.elasticNetworks.push(new ElasticNetwork("unbound-belt",
       [],
-      [{stiffness: 4000, terms: [{joint: "orphan", coefficient: 1.0}, {joint: "orphanOutput", coefficient: -1.0}]}]
-    ));
+      [{stiffness: 4000, terms: [{joint: "orphan", coefficient: 1.0}, {joint: "orphanOutput", coefficient: -1.0}]}]));
     hold(mixed, "screw");
     hold(mixed, "motor");
     var mixedLoads = DriveLoads.of(mixed);
@@ -159,38 +143,30 @@ class BeltElasticityTests {
     hold(sharedScalar, "left");
     hold(sharedScalar, "right");
     var xPlan = DriveLoads.of(sharedScalar, null, ["x"]);
-    near(
-      xPlan[0].elastic.deflections([1])[0],
+    near(xPlan[0].elastic.deflections([1])[0],
       (1.0 / 1000 + 1.0 / 4000) / 4,
-      "partial scalar CoreXY leaves Y free instead of using 1/(1000+4000)"
-    );
+      "partial scalar CoreXY leaves Y free instead of using 1/(1000+4000)");
 
     var summed = model(["out", "first", "second"]);
     var first = summed.addCoupling(new JointCoupling("first-path", "first", "out", 1, 0));
     first.backlash = 0.1;
     var second = summed.addCoupling(new JointCoupling("second-path", "second", "out", 1, 0));
     second.backlash = 0.2;
-    summed.elasticNetworks.push(new ElasticNetwork(
-      "other-belt",
+    summed.elasticNetworks.push(new ElasticNetwork("other-belt",
       [],
-      [{stiffness: 4000, terms: [{joint: "first", coefficient: 1.0}, {joint: "second", coefficient: -1.0}]}]
-    ));
+      [{stiffness: 4000, terms: [{joint: "first", coefficient: 1.0}, {joint: "second", coefficient: -1.0}]}]));
     hold(summed, "first");
     hold(summed, "second");
-    near(
-      new ElasticSolve(summed, [new AxisLoad("out", false, 1, 0, false, 0)]).backlash[0],
+    near(new ElasticSolve(summed, [new AxisLoad("out", false, 1, 0, false, 0)]).backlash[0],
       0.2,
-      "parallel coupling lost motion takes its largest bound"
-    );
+      "parallel coupling lost motion takes its largest bound");
 
     var partial = model(["x", "y", "motor", "screw", "screwMotor"]);
     partial.addCoupling(new JointCoupling("x-to-motor", "x", "motor", 2, 0));
     partial.addCoupling(new JointCoupling("y-to-motor", "y", "motor", 2, 0));
-    partial.elasticNetworks.push(new ElasticNetwork(
-      "one-belt",
+    partial.elasticNetworks.push(new ElasticNetwork("one-belt",
       [],
-      [{stiffness: 4000, terms: [{joint: "x", coefficient: 1.0}, {joint: "motor", coefficient: -0.5}]}]
-    ));
+      [{stiffness: 4000, terms: [{joint: "x", coefficient: 1.0}, {joint: "motor", coefficient: -0.5}]}]));
     var screwPath = partial.addCoupling(new JointCoupling("screw-path", "screw", "screwMotor", 2, 0));
     screwPath.stiffness = 1000;
     hold(partial, "motor");

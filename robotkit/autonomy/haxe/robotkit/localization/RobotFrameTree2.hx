@@ -16,12 +16,10 @@ class RobotFrameTree2 {
    * blueprint must describe the same revision. Nonplanar link/frame poses are
    * omitted because FrameTree2 cannot represent roll or pitch.
    */
-  public static function fromSnapshot(
-    model:RobotModel,
-    blueprint:RobotRuntimeBlueprint,
-    snapshot:RobotSnapshot,
-    bodyLinkId:String
-  ):FrameTree2 {
+  public static function fromSnapshot(model:RobotModel,
+      blueprint:RobotRuntimeBlueprint,
+      snapshot:RobotSnapshot,
+      bodyLinkId:String):FrameTree2 {
     if (model == null || blueprint == null || snapshot == null || bodyLinkId == null || bodyLinkId.length
       == 0) throw "Robot frame construction requires a model, blueprint, snapshot, and body link ID";
     if (blueprint.identity == null || blueprint.linkCount != model.links.length
@@ -124,10 +122,8 @@ class RobotFrameTree2 {
         SpatialPose3.identity();
       case JointType.Revolute, JointType.Continuous:
         var half = value * 0.5;
-        new SpatialPose3(
-          [0.0, 0.0, 0.0],
-          [axis[0] * Math.sin(half), axis[1] * Math.sin(half), axis[2] * Math.sin(half), Math.cos(half)]
-        );
+        new SpatialPose3([0.0, 0.0, 0.0],
+          [axis[0] * Math.sin(half), axis[1] * Math.sin(half), axis[2] * Math.sin(half), Math.cos(half)]);
       case JointType.Prismatic:
         new SpatialPose3([axis[0] * value, axis[1] * value, axis[2] * value], [0.0, 0.0, 0.0, 1.0]);
       case _:
@@ -157,10 +153,8 @@ private class SpatialPose3 {
 
   public function compose(local:SpatialPose3):SpatialPose3 {
     var offset = rotate(rotation, local.position);
-    return new SpatialPose3(
-      [position[0] + offset[0], position[1] + offset[1], position[2] + offset[2]],
-      multiply(rotation, local.rotation)
-    );
+    return new SpatialPose3([position[0] + offset[0], position[1] + offset[1], position[2] + offset[2]],
+      multiply(rotation, local.rotation));
   }
 
   public function inverse():SpatialPose3 {

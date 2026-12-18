@@ -34,20 +34,18 @@ class MoldPanels {
 	 * Board/grip qualification remains a physical shop input.
 	 */
   public static function formerBox(id:String,
-    width:Float, depth:Float, height:Float, r:ToolingRecipe):PanelAssemblyRecord {
+      width:Float, depth:Float, height:Float, r:ToolingRecipe):PanelAssemblyRecord {
     var t = r.panel.measuredThickness, c = r.jointClearance;
     if (width <= 2 * (t + c) + r.minimumLigament || depth <= 2 * (t + c) + r.minimumLigament
       || height <= 2 * t) throw "Former panel box has insufficient internal room: " + id;
     var result:PanelAssemblyRecord = {id: id, members: [], joints: []};
     function add(name:String, w:Float, h:Float, pose:AssemblyFrame):Void {
-      var panel = PanelJoints.blank(
-        materia.tooling.ToolingIds.derive("", id, "-" + name),
+      var panel = PanelJoints.blank(materia.tooling.ToolingIds.derive("", id, "-" + name),
         w,
         h,
         r.panel,
         r.routerDiameter,
-        r.minimumLigament
-      );
+        r.minimumLigament);
       panel.contactFace = ContactFace.None;
       result.members.push({panel: panel, pose: pose, withdrawal: {x: 0, y: 0, z: -1}});
     }
@@ -57,17 +55,15 @@ class MoldPanels {
     add("south", height - t, width - t, F.fromRotationMatrix(width - t / 2, t, 0, [0, -1, 0, 0, 0, -1, 1, 0, 0]));
     add("north", height - t, width - t, F.fromRotationMatrix(t / 2, depth - t, 0, [0, 1, 0, 0, 0, 1, 1, 0, 0]));
     function seat(fixed:Int,
-      moving:Int, name:String, x:Float, length:Float, memberLength:Float, side:MachiningSide):Void {
+        moving:Int, name:String, x:Float, length:Float, memberLength:Float, side:MachiningSide):Void {
       var a = result.members[fixed], b = result.members[moving];
-      var operation = PanelJoints.operation(
-        name,
+      var operation = PanelJoints.operation(name,
         Rebate,
         PanelContours.rectangle(x, 0, t + c, length),
         t / 2,
         r.routerDiameter,
         side,
-        false
-      );
+        false);
       a.panel.operations.push(operation);
       result.joints.push({
         id: materia.tooling.ToolingIds.derive("", id, "-joint-" + name),
@@ -111,14 +107,12 @@ class MoldPanels {
     var t = r.panel.measuredThickness, c = r.jointClearance, seat = t / 2;
     if (seat < r.minimumLigament) throw "Bed sockets leave insufficient stock";
     var margin = 2 * t + 2 * r.minimumLigament + r.routerDiameter, ox = b.x - margin, oy = b.y - margin;
-    var bed = PanelJoints.blank(
-      "bed",
+    var bed = PanelJoints.blank("bed",
       b.width + 2 * margin,
       b.depth + 2 * margin,
       r.panel,
       r.routerDiameter,
-      r.minimumLigament
-    );
+      r.minimumLigament);
     bed.contactFace = ContactFace.PositiveZ;
     bed.labelSide = MachiningSide.NegativeZ;
     bed.contactOpenings = [];
@@ -129,27 +123,23 @@ class MoldPanels {
     };
     var penetrations:Array<PenetrationPlan> = [];
     function wall(id:String, width:Float, pose:AssemblyFrame, sx:Float, sy:Float, sw:Float, sh:Float):Void {
-      var panel = PanelJoints.blank(
-        id,
+      var panel = PanelJoints.blank(id,
         width,
         b.height + (raised == RaisedWalls.NorthSouth && (id == "south"
         || id == "north") || raised == RaisedWalls.EastWest && (id == "east" || id == "west") ? 2 * seat : seat),
         r.panel,
         r.routerDiameter,
-        r.minimumLigament
-      );
+        r.minimumLigament);
       panel.contactFace = ContactFace.NegativeZ;
       panel.labelSide = MachiningSide.PositiveZ;
       panel.contactOpenings = ["bottom-land"];
-      panel.operations.push(PanelJoints.operation(
-        "bottom-land",
+      panel.operations.push(PanelJoints.operation("bottom-land",
         Rebate,
         PanelContours.rectangle(0, 0, width, seat),
         t / 2,
         r.routerDiameter,
         MachiningSide.NegativeZ,
-        false
-      ));
+        false));
       penetrations.push({
         panelId: id,
         operationId: "bottom-land",
@@ -161,16 +151,14 @@ class MoldPanels {
         sealingFace: null,
         plug: null
       });
-      var op = PanelJoints.operation(
-        materia.tooling.ToolingIds.derive("", id, "-socket"),
+      var op = PanelJoints.operation(materia.tooling.ToolingIds.derive("", id, "-socket"),
         Pocket,
         PanelContours.relievedRectangle(sx - ox + sw / 2, sy - oy + sh / 2, sw, sh, r.routerDiameter / 2),
         seat,
         r.routerDiameter,
         MachiningSide.PositiveZ,
         false,
-        r.routerDiameter
-      );
+        r.routerDiameter);
       bed.operations.push(op);
       bed.contactOpenings.push(op.id);
       penetrations.push({
@@ -212,43 +200,35 @@ class MoldPanels {
         closure: PanelClosure.ExternalClamps
       });
     }
-    wall(
-      "south",
+    wall("south",
       b.width + 2 * t,
       F.fromRotationMatrix(b.x - t, b.y, b.z - seat, [1, 0, 0, 0, 0, -1, 0, 1, 0]),
       b.x - t - c,
       b.y - t - c,
       b.width + 2 * t + 2 * c,
-      t / 2 + c
-    );
-    wall(
-      "north",
+      t / 2 + c);
+    wall("north",
       b.width + 2 * t,
       F.fromRotationMatrix(b.x + b.width + t, b.y + b.depth, b.z - seat, [-1, 0, 0, 0, 0, 1, 0, 1, 0]),
       b.x - t - c,
       b.y + b.depth + t / 2,
       b.width + 2 * t + 2 * c,
-      t / 2 + c
-    );
+      t / 2 + c);
     // Side sockets remain separate from long sockets; cutter reliefs stay outside contact lands.
-    wall(
-      "east",
+    wall("east",
       b.depth,
       F.fromRotationMatrix(b.x + b.width, b.y, b.z - seat, [0, 0, 1, 1, 0, 0, 0, 1, 0]),
       b.x + b.width + t / 2,
       b.y - c,
       t / 2 + c,
-      b.depth + 2 * c
-    );
-    wall(
-      "west",
+      b.depth + 2 * c);
+    wall("west",
       b.depth,
       F.fromRotationMatrix(b.x, b.y + b.depth, b.z - seat, [0, 0, -1, -1, 0, 0, 0, 1, 0]),
       b.x - t - c,
       b.y - c,
       t / 2 + c,
-      b.depth + 2 * c
-    );
+      b.depth + 2 * c);
     assembly.members[0].panel = PanelCodec.copy(bed);
     return {panels: assembly, penetrations: penetrations};
   }

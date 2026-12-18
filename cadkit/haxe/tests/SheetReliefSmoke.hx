@@ -70,8 +70,7 @@ class SheetReliefSmoke {
       var base = document.add(new SheetBaseFeature(source, SheetDemoParts.materialA()));
       document.recompute();
       var face = pick(base);
-      var flange = document.add(new SheetEdgeFlangeFeature(
-        base,
+      var flange = document.add(new SheetEdgeFlangeFeature(base,
         [face],
         10,
         Math.PI / 2,
@@ -89,8 +88,7 @@ class SheetReliefSmoke {
         type,
         sizing,
         sizing == Absolute ? 2 : 1,
-        sizing == Absolute ? 3 : 2
-      ));
+        sizing == Absolute ? 3 : 2));
       face.close();
       document.setOutput(flange);
       document.recompute();
@@ -98,16 +96,12 @@ class SheetReliefSmoke {
       var width = sizing == Absolute ? 2.0 : 1.5;
       var removed = type == Rectangular ? 2 * width * 3 : 2 * width * (3 - width / 2) + Math.PI * width * width / 4;
       near(graph.wall(1).outline.area(), 200 - removed, "document derives exact parent relief area");
-      near(
-        graph.wall(flange.wallIds()[0]).outline.area(),
+      near(graph.wall(flange.wallIds()[0]).outline.area(),
         130,
-        "reliefs preserve requested flange width through extensions"
-      );
-      near(
-        graph.evaluate(graph.folded()).bend(graph.bends()[0].id).width,
+        "reliefs preserve requested flange width through extensions");
+      near(graph.evaluate(graph.folded()).bend(graph.bends()[0].id).width,
         13 - 2 * width,
-        "reliefs trim bend ends explicitly"
-      );
+        "reliefs trim bend ends explicitly");
       check(CadKit.shapeValidChecked(flange.currentShape().borrowHandle()) != 0, "relieved folded solid is valid");
       var flat = SheetSolid.build(graph, graph.flat());
       check(CadKit.shapeValidChecked(flat.borrowHandle()) != 0, "relieved flat solid is valid");
@@ -117,29 +111,21 @@ class SheetReliefSmoke {
       if (restored == null) throw "unexpected restored relief feature";
       check(restored.reliefType == type && restored.reliefSizing == sizing, "typed relief enums round trip");
       near(restored.reliefWidth.value, flange.reliefWidth.value, "authored relief dimension round trips");
-      check(
-        restored.currentShape().elementNames(CadKit.ShapeKind.Face).join("|")
+      check(restored.currentShape().elementNames(CadKit.ShapeKind.Face).join("|")
         == flange.currentShape().elementNames(CadKit.ShapeKind.Face).join("|"),
-        "relief native names round trip"
-      );
+        "relief native names round trip");
       var originalNames = flange.currentShape().elementNames(CadKit.ShapeKind.Face).join("|");
       if (sizing == ThicknessRatio) {
         base.thickness.set(3);
         document.recompute();
         var changed = flange.sheet();
-        near(
-          changed.evaluate(changed.folded()).bend(changed.bends()[0].id).width,
+        near(changed.evaluate(changed.folded()).bend(changed.bends()[0].id).width,
           7,
-          "ratio relief width follows thickness"
-        );
-        check(
-          CadKit.shapeValidChecked(flange.currentShape().borrowHandle()) != 0,
-          "thickness-derived relief rebuild remains valid"
-        );
-        check(
-          flange.currentShape().elementNames(CadKit.ShapeKind.Face).join("|") == originalNames,
-          "relief names survive thickness-derived geometry edits"
-        );
+          "ratio relief width follows thickness");
+        check(CadKit.shapeValidChecked(flange.currentShape().borrowHandle()) != 0,
+          "thickness-derived relief rebuild remains valid");
+        check(flange.currentShape().elementNames(CadKit.ShapeKind.Face).join("|") == originalNames,
+          "relief names survive thickness-derived geometry edits");
       }
       var volume = flange.currentShape().volume();
       var parentArea = flange.sheet().wall(1).outline.area();
@@ -194,8 +180,7 @@ class SheetReliefSmoke {
     var base = builder.sheetBase(sourceFeature, SheetDemoParts.materialA());
     base.document.recompute();
     var face = pick(base);
-    var output = builder.sheetEdgeFlange(
-      base,
+    var output = builder.sheetEdgeFlange(base,
       [face],
       length,
       angle,
@@ -210,17 +195,14 @@ class SheetReliefSmoke {
       Obround,
       ThicknessRatio,
       1,
-      2
-    );
+      2);
     face.close();
     builder.output(output);
     var built = builder.finish();
     check(output.reliefType == Obround && output.reliefSizing == ThicknessRatio, "builder keeps typed relief choices");
-    near(
-      output.sheet().evaluate(output.sheet().folded()).bend(output.bendIds()[0]).width,
+    near(output.sheet().evaluate(output.sheet().folded()).bend(output.bendIds()[0]).width,
       10,
-      "builder derives attachment from ratio dimensions"
-    );
+      "builder derives attachment from ratio dimensions");
     built.close();
     documentCases();
     return assertions;

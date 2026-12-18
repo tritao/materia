@@ -24,20 +24,15 @@ class ParallelGripperJaw extends MachineComponent {
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.spec = spec;
     this.side = side;
-    addConnector(
-      "start",
+    addConnector("start",
       Axis,
-      AssemblyFrames.alongY(-spec.jawWidth / 2, 0, spec.cylinderAxisZ() - (spec.bodyLength - spec.jawHeight), 1, 0, 0)
-    );
+      AssemblyFrames.alongY(-spec.jawWidth / 2, 0, spec.cylinderAxisZ() - (spec.bodyLength - spec.jawHeight), 1, 0, 0));
     addConnector("cylinderSeat", Axis, AssemblyFrames.alongY(0, 0, 0, 1, 0, 0));
-    addConnector(
-      "rodMount",
+    addConnector("rodMount",
       Mount,
-      AssemblyFrames.compose(
-        AssemblyFrames.translation(-spec.jawWidth / 2, 0, spec.cylinderAxisZ() - (spec.bodyLength - spec.jawHeight)),
-        AssemblyFrames.compose(AssemblyFrames.turnY(Math.PI / 2.0), AssemblyFrames.axial(0, 0, 0))
-      )
-    );
+      AssemblyFrames.compose(AssemblyFrames.translation(-spec.jawWidth / 2, 0,
+      spec.cylinderAxisZ() - (spec.bodyLength - spec.jawHeight)),
+      AssemblyFrames.compose(AssemblyFrames.turnY(Math.PI / 2.0), AssemblyFrames.axial(0, 0, 0))));
     var foot = footSpan();
     addFacet(CollisionHullFacet.fromBoxes([
       [-spec.jawWidth / 2, -spec.bodyDepth / 2, 0, spec.jawWidth / 2, spec.bodyDepth / 2, spec.jawHeight],
@@ -48,8 +43,7 @@ class ParallelGripperJaw extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.robotics.parallel-gripper-jaw",
+    return recipe.get(() -> new ComponentType("machinekit.robotics.parallel-gripper-jaw",
       [
         ComponentRecipeSupport.count("size", 32),
         ComponentRecipeSupport.length("expectedPartWidth", 60),
@@ -57,42 +51,27 @@ class ParallelGripperJaw extends MachineComponent {
         ComponentRecipeSupport.choice("side", ["left", "right"], "left"),
         ComponentRecipeSupport.optionalLength("fingerWidth")
       ],
-      v -> new ParallelGripperJaw(
-        new ParallelGripperSpec(
-          v.integer("size"),
-          v.number("expectedPartWidth"),
-          60,
-          v.number("openingTravel"),
-          false,
-          null,
-          v.optionalNumber("fingerWidth")
-        ),
-        v.token("side") == "left" ? -1 : 1
-      ),
-      true
-    ));
+      v -> new ParallelGripperJaw(new ParallelGripperSpec(v.integer("size"),
+      v.number("expectedPartWidth"),
+      60,
+      v.number("openingTravel"),
+      false,
+      null,
+      v.optionalNumber("fingerWidth")),
+      v.token("side") == "left" ? -1 : 1),
+      true));
   }
 
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     ParallelGripperJaw) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setInteger("size",
-    spec.size).setNumber(
-      "expectedPartWidth",
-      spec.expectedPartWidth
-    ).setNumber(
-      "openingTravel",
-      spec.openingTravel
-    ).setToken(
-      "side",
-      side < 0 ? "left" : "right"
-    ).setNumber(
-      "fingerWidth",
-      spec.fingerWidth
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    spec.size).setNumber("expectedPartWidth",
+    spec.expectedPartWidth).setNumber("openingTravel",
+    spec.openingTravel).setToken("side",
+    side < 0 ? "left" : "right").setNumber("fingerWidth",
+    spec.fingerWidth).setToken("material",
+    materialSpec());
 
   /**
    * The carriage's foot along x: under the whole jaw and out past its inner face by the guide tongue's reach, so the carriage

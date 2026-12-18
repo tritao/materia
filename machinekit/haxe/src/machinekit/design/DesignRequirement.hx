@@ -41,13 +41,11 @@ typedef DesignJointValue = materia.assembly.AssemblyDefinition.AssemblyJointCoor
 }
 @:wire enum DesignRequirement {
   @:id(1) FastenerJoint(id:String, screw:String, target:DesignReference, through:Array<DesignReference>);
-  @:id(2) AccessPath(
-    id:String,
+  @:id(2) AccessPath(id:String,
     anchor:DesignReference,
     envelopes:Array<DesignEnvelope>,
     pose:Array<DesignJointValue>,
-    obstacles:DesignObstacles
-  );
+    obstacles:DesignObstacles);
   /** id identifies this assembly occurrence; relationship.id identifies the
 	 * design relationship referenced by the source interfaces, across occurrences.
 	 */
@@ -61,13 +59,11 @@ typedef DesignJointValue = materia.assembly.AssemblyDefinition.AssemblyJointCoor
 	 * that hold the removed and the prerequisite members are taken away too. `AssemblyIntegrity` sweeps it against the
 	 * rest and reports `integrity.service.<id>`.
 	 */
-  @:id(6) ServiceRemoval(
-    id:String,
+  @:id(6) ServiceRemoval(id:String,
     members:Array<String>,
     steps:Array<ServiceStep>,
     prerequisites:Array<String>,
-    pose:Array<DesignJointValue>
-  );
+    pose:Array<DesignJointValue>);
   /**
 	 * A channel (a trench, a cavity in member `channel`) that way covers protect. The chips and coolant that pass the covers
 	 * must be able to leave it: `drain` is absent when the design states no way out, which `AssemblyIntegrity` reports

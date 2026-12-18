@@ -71,8 +71,7 @@ class AssemblyMateDrag {
     snapshot = new KinematicSnapshot(model);
     snapshot.evaluate(preview);
     var offset = Transform.translation(grabPoint.x, grabPoint.y, grabPoint.z);
-    task = new FrameTask(
-      model,
+    task = new FrameTask(model,
       body,
       offset,
       snapshot.bodyPose(body).compose(offset),
@@ -80,8 +79,7 @@ class AssemblyMateDrag {
       setup.settings.angularTolerance,
       FrameTask.ALL_AXES,
       FrameOrientation.Free,
-      occurrence
-    );
+      occurrence);
     // A wish, not a constraint: the pull's rows are the distance (length unit), the mates' are divided by their
     // tolerance (a micrometre), so the weighted optimum bends a mate by about a tolerance-squared share of the
     // distance in any unit, and the projection that follows removes even that.
@@ -99,33 +97,29 @@ class AssemblyMateDrag {
   }
 
   /** An occurrence's world pose in the current preview (flattened id). */
-  public function previewPose(occurrenceId:String):AssemblyFrame return AssemblyKinematics
-    .toFrame(snapshot.bodyPose(setup.kinematics.body(occurrenceId)));
+  public function previewPose(occurrenceId:String):AssemblyFrame return AssemblyKinematics.toFrame(snapshot.bodyPose(setup.kinematics
+    .body(occurrenceId)));
 
   /** Moves the grabbed point towards `target` (world, assembly length unit) as far as the mates let it. */
   public function drag(target:Vector3, ?maxIterations:Int = 40):AssemblyMateDragResult {
     task.setTarget(Transform.translation(target.x, target.y, target.z));
     var settings = setup.settings;
-    var pulled = LevenbergMarquardt.solve(
-      pull,
+    var pulled = LevenbergMarquardt.solve(pull,
       preview,
       maxIterations,
       settings.initialDamping,
       settings.rankTolerance,
       setup.scale,
       workspace,
-      true
-    );
-    var held = LevenbergMarquardt.solve(
-      setup.problem,
+      true);
+    var held = LevenbergMarquardt.solve(setup.problem,
       pulled.state,
       maxIterations,
       settings.initialDamping,
       settings.rankTolerance,
       setup.scale,
       workspace,
-      true
-    );
+      true);
     if (held.converged()) {
       preview = held.state.copy();
       snapshot.evaluate(preview);
@@ -136,12 +130,10 @@ class AssemblyMateDrag {
     // On target to a thousandth of the assembly's size: the cursor's own precision, not the solver's.
     if (distance <= 1e-3 * setup.scale) return new AssemblyMateDragResult(true, "Following", distance);
     var unit = setup.flat.lengthUnit == null ? "mm" : setup.flat.lengthUnit;
-    return new AssemblyMateDragResult(
-      false,
+    return new AssemblyMateDragResult(false,
       held.converged()
       ? 'Held by its mates ${Math.round(distance * 10) / 10} $unit from the cursor' : "The mates cannot hold here",
-      distance
-    );
+      distance);
   }
 
   /** The configuration with the preview applied (every coordinate the mates do not move kept): the record to store. */

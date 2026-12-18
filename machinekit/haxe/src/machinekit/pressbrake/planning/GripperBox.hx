@@ -14,10 +14,9 @@ class GripperBox {
   public final height:Float;
   public function new(width:Float, length:Float, height:Float) {
     if (!Math.isFinite(width) || !Math.isFinite(length)
-      || !Math.isFinite(height) || width <= 0 || length <= 0 || height <= 0) throw new SheetDiagnosis(
-        "press.gripper-box",
-        "Gripper dimensions must be finite positive mm"
-      );
+      || !Math.isFinite(height) || width <= 0 || length <= 0
+      || height <= 0) throw new SheetDiagnosis("press.gripper-box",
+      "Gripper dimensions must be finite positive mm");
     this.width = width;
     this.length = length;
     this.height = height;
@@ -32,18 +31,14 @@ class GripperBox {
     ]);
   }
   /** The complete patch must be supported; checking its center would miss holes and notches. */
-  public function supported(sheet:Sheet, grip:SheetGrip):Bool return OutlineBoolean.regions(
-    patch(grip),
+  public function supported(sheet:Sheet, grip:SheetGrip):Bool return OutlineBoolean.regions(patch(grip),
     sheet.wall(grip.wall).outline,
-    "grip-patch"
-  ).length == 0;
+    "grip-patch").length == 0;
   public function at(sheet:Sheet, pose:PressSheetPose, grip:SheetGrip):ConvexPrism {
     var outline = patch(grip);
-    var points = [for (segment in outline.loops()[0]) new Vector(
-      segment.start.x - grip.center.x,
+    var points = [for (segment in outline.loops()[0]) new Vector(segment.start.x - grip.center.x,
       segment.start.y - grip.center.y,
-      0
-    )];
+      0)];
     return new ConvexPrism("gripper", points, new Vector(0, 0, height)).placed(grip.frame(sheet, pose));
   }
 }

@@ -32,14 +32,11 @@ class ConstrainedSlottedBracket {
       dimensions.set("hole.radius", holeRadius);
       profile = builder.constrainedSketch(makeSketch(width.value, height.value, holeRadius.value), dimensions);
       extrusion = builder.extrude(profile, thickness);
-      finish = builder.fillet(
-        extrusion,
+      finish = builder.fillet(extrusion,
         filletRadius,
-        new SelectionRecipe("edge", "line", Vector.Z(), "ends", Vector.X(), 4)
-      );
+        new SelectionRecipe("edge", "line", Vector.Z(), "ends", Vector.X(), 4));
       builder.output(finish);
-    }
-    );
+    });
   }
 
   private static function makeSketch(width:Float, height:Float, holeRadius:Float):ConstrainedSketch {
@@ -65,57 +62,35 @@ class ConstrainedSlottedBracket {
       new SketchPoint("hole.right", 28, 0)
     ]) sketch.addPoint(point);
 
-    sketch.addEntity(SketchEntity.line("body.bottom", "body.bl", "body.br")).addEntity(SketchEntity.line(
-      "body.right",
+    sketch.addEntity(SketchEntity.line("body.bottom", "body.bl", "body.br")).addEntity(SketchEntity.line("body.right",
       "body.br",
-      "body.tr"
-    )).addEntity(SketchEntity.line(
-      "body.top",
+      "body.tr")).addEntity(SketchEntity.line("body.top",
       "body.tr",
-      "body.tl"
-    )).addEntity(SketchEntity.line(
-      "body.left",
+      "body.tl")).addEntity(SketchEntity.line("body.left",
       "body.tl",
-      "body.bl"
-    )).addEntity(SketchEntity.line(
-      "axis.x",
+      "body.bl")).addEntity(SketchEntity.line("axis.x",
       "axis.x0",
       "axis.x1",
-      true
-    )).addEntity(SketchEntity.line(
-      "axis.y",
+      true)).addEntity(SketchEntity.line("axis.y",
       "axis.y0",
       "axis.y1",
-      true
-    )).addEntity(SketchEntity.line(
-      "slot.bottom",
+      true)).addEntity(SketchEntity.line("slot.bottom",
       "slot.bl",
-      "slot.br"
-    )).addEntity(SketchEntity.arc(
-      "slot.rightArc",
+      "slot.br")).addEntity(SketchEntity.arc("slot.rightArc",
       "slot.right",
       5,
       -Math.PI / 2,
-      Math.PI / 2
-    )).addEntity(SketchEntity.line(
-      "slot.top",
+      Math.PI / 2)).addEntity(SketchEntity.line("slot.top",
       "slot.tl",
-      "slot.tr"
-    )).addEntity(SketchEntity.arc(
-      "slot.leftArc",
+      "slot.tr")).addEntity(SketchEntity.arc("slot.leftArc",
       "slot.left",
       5,
       Math.PI / 2,
-      3 * Math.PI / 2
-    )).addEntity(SketchEntity.circle(
-      "hole.leftCircle",
+      3 * Math.PI / 2)).addEntity(SketchEntity.circle("hole.leftCircle",
       "hole.left",
-      holeRadius
-    )).addEntity(SketchEntity.circle(
-      "hole.rightCircle",
+      holeRadius)).addEntity(SketchEntity.circle("hole.rightCircle",
       "hole.right",
-      holeRadius
-    ));
+      holeRadius));
 
     for (id in [
       "axis.x0",
@@ -130,63 +105,37 @@ class ConstrainedSlottedBracket {
       "slot.tr",
       "hole.left",
       "hole.right"
-    ]) sketch.addConstraint(SketchConstraint.fixed(
-      "fixed." + id,
-      id
-    ));
+    ]) sketch.addConstraint(SketchConstraint.fixed("fixed." + id,
+      id));
     sketch.addConstraint(SketchConstraint.horizontal("body.bottom.horizontal",
-      "body.bottom")).addConstraint(SketchConstraint.horizontal(
-        "body.top.horizontal",
-        "body.top"
-      )).addConstraint(SketchConstraint.vertical(
-        "body.left.vertical",
-        "body.left"
-      )).addConstraint(SketchConstraint.vertical(
-        "body.right.vertical",
-        "body.right"
-      )).addConstraint(SketchConstraint.distance(
-        "body.width",
-        "body.bl",
-        "body.br",
-        width
-      )).addConstraint(SketchConstraint.distance(
-        "body.height",
-        "body.br",
-        "body.tr",
-        height
-      )).addConstraint(SketchConstraint.symmetric(
-        "body.bottom.centered",
-        "body.bl",
-        "body.br",
-        "axis.y"
-      )).addConstraint(SketchConstraint.symmetric(
-        "body.right.centered",
-        "body.br",
-        "body.tr",
-        "axis.x"
-      ));
+      "body.bottom")).addConstraint(SketchConstraint.horizontal("body.top.horizontal",
+      "body.top")).addConstraint(SketchConstraint.vertical("body.left.vertical",
+      "body.left")).addConstraint(SketchConstraint.vertical("body.right.vertical",
+      "body.right")).addConstraint(SketchConstraint.distance("body.width",
+      "body.bl",
+      "body.br",
+      width)).addConstraint(SketchConstraint.distance("body.height",
+      "body.br",
+      "body.tr",
+      height)).addConstraint(SketchConstraint.symmetric("body.bottom.centered",
+      "body.bl",
+      "body.br",
+      "axis.y")).addConstraint(SketchConstraint.symmetric("body.right.centered",
+      "body.br",
+      "body.tr",
+      "axis.x"));
     sketch.addConstraint(SketchConstraint.tangent("slot.tangent.bottomRight",
-      "slot.bottom", "slot.rightArc")).addConstraint(SketchConstraint.tangent(
-        "slot.tangent.topRight",
-        "slot.top",
-        "slot.rightArc"
-      )).addConstraint(SketchConstraint.tangent(
-        "slot.tangent.topLeft",
-        "slot.top",
-        "slot.leftArc"
-      )).addConstraint(SketchConstraint.tangent(
-        "slot.tangent.bottomLeft",
-        "slot.bottom",
-        "slot.leftArc"
-      )).addConstraint(SketchConstraint.radius(
-        "hole.radius",
-        "hole.leftCircle",
-        holeRadius
-      )).addConstraint(SketchConstraint.equal(
-        "hole.equal",
-        "hole.leftCircle",
-        "hole.rightCircle"
-      ));
+      "slot.bottom", "slot.rightArc")).addConstraint(SketchConstraint.tangent("slot.tangent.topRight",
+      "slot.top",
+      "slot.rightArc")).addConstraint(SketchConstraint.tangent("slot.tangent.topLeft",
+      "slot.top",
+      "slot.leftArc")).addConstraint(SketchConstraint.tangent("slot.tangent.bottomLeft",
+      "slot.bottom",
+      "slot.leftArc")).addConstraint(SketchConstraint.radius("hole.radius",
+      "hole.leftCircle",
+      holeRadius)).addConstraint(SketchConstraint.equal("hole.equal",
+      "hole.leftCircle",
+      "hole.rightCircle"));
     return sketch;
   }
 

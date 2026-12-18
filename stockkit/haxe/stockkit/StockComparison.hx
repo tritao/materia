@@ -17,14 +17,12 @@ class StockComparison {
   /** Source (history index) of the move that cut the largest gouge on each ray, or -1. */
   public final gougeSource:Array<Int>;
 
-  public function new(
-    grid:StockGrid,
-    leftover:Array<Float>,
-    gouge:Array<Float>,
-    largestLeftover:Array<Float>,
-    largestGouge:Array<Float>,
-    gougeSource:Array<Int>
-  ) {
+  public function new(grid:StockGrid,
+      leftover:Array<Float>,
+      gouge:Array<Float>,
+      largestLeftover:Array<Float>,
+      largestGouge:Array<Float>,
+      gougeSource:Array<Int>) {
     this.grid = grid;
     this.leftover = leftover;
     this.gouge = gouge;

@@ -123,17 +123,15 @@ class Path {
       }
     }
     if (bestPose == null) throw "Path projection could not find a non-degenerate segment";
-    return new PathProjection(
-      bestProgress,
+    return new PathProjection(bestProgress,
       bestSegment,
       cast bestPose,
       bestTangent,
       bestCrossTrack,
-      Math.pow(bestDistance, 0.5)
-    );
+      Math.pow(bestDistance, 0.5));
   }
 
   /** Compatibility helper returning only the projected arc length. */
   public function nearestDistance(pose:Pose2,
-    minimumDistance:Float):Float return project(pose, minimumDistance).distanceAlongPath;
+      minimumDistance:Float):Float return project(pose, minimumDistance).distanceAlongPath;
 }

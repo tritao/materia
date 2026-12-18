@@ -42,8 +42,7 @@ class HobberLoadingSizing {
       side < 0 ? -radius - 25 - pad : radius - 3 - pad,
       side < 0 ? -radius + 3 + pad : radius + 25 + pad,
       z + 30 - pad,
-      z + FRONT_LIFT + 55 + pad
-    ));
+      z + FRONT_LIFT + 55 + pad));
     // Wrist/palm is entirely in front, away from the column.
     parts.push(box(
       -600,
@@ -51,8 +50,7 @@ class HobberLoadingSizing {
       -radius - 25 - pad,
       radius + 25 + pad,
       z + 40 - pad,
-      z + FRONT_LIFT + 80 + pad
-    ));
+      z + FRONT_LIFT + 80 + pad));
     return parts;
   }
   static function group(machine:FlexsplineHobber, axis:String):Map<String, Bool> {
@@ -72,20 +70,22 @@ class HobberLoadingSizing {
     var model = new cadkit.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     var state = model.initialState(),
-      cache = new PosedParts(), canonical = F.inverse(hobber.HobberSkeleton.reference().workFrame());
+      cache = new PosedParts(),
+      canonical = F.inverse(hobber.HobberSkeleton.reference().workFrame());
     state.setJoint("X", machine.travel[0].upper);
     state.setJoint(FlexsplineHobber.Y, 0);
     state.setJoint("Z", 0);
     state.setJoint(FlexsplineHobber.A, 0);
     state.forwardKinematics();
-    var moving = group(machine, "X"), rotating = group(machine,
-      FlexsplineHobber.A), members = machine.components().filter(m -> moving.exists(m.id)), maxRadius = 0.0;
+    var moving = group(machine, "X"),
+      rotating = group(machine,
+        FlexsplineHobber.A),
+      members = machine.components().filter(m -> moving.exists(m.id)),
+      maxRadius = 0.0;
     for (m in members) if (rotating.exists(m.id)) {
       var b = cache.box(m.component, F.compose(canonical, state.worldPose(m.id)));
-      for (y in [b.minY, b.maxY]) for (z in [b.minZ, b.maxZ]) maxRadius = Math.max(
-        maxRadius,
-        Math.sqrt(y * y + (z - 363) * (z - 363))
-      );
+      for (y in [b.minY, b.maxY]) for (z in [b.minZ, b.maxZ]) maxRadius = Math.max(maxRadius,
+        Math.sqrt(y * y + (z - 363) * (z - 363)));
     }
     var angularPad = maxRadius * Math.PI / 360,
       poses:Array<{part:MachineComponent, id:String, pose:AssemblyFrame}> = [];
@@ -131,10 +131,10 @@ class HobberLoadingSizing {
         if (!clear(retract)) throw "rounded loading retract is obstructed";
         answers.push({
           direction: top ? "top" : "front",
-          minimumClearRetractMm : high,
-          roundedRetractMm : retract,
-          limitingPart : last,
-          exactCommonChecks : calls
+          minimumClearRetractMm: high,
+          roundedRetractMm: retract,
+          limitingPart: last,
+          exactCommonChecks: calls
         });
         for (v in volumes) v.close();
       }
@@ -160,8 +160,10 @@ class HobberLoadingSizing {
   }
   public static function run():Void {
     var rows:Array<Dynamic> = [];
-    for (spec in [new GearSpec(0.5, 48, 20, new Involute(20 * Math.PI / 180)),
-      new GearSpec(0.5, 278, 20, new Involute(20 * Math.PI / 180))]) rows.push(measure(new FlexsplineHobber(spec)));
+    for (spec in [
+      new GearSpec(0.5, 48, 20, new Involute(20 * Math.PI / 180)),
+      new GearSpec(0.5, 278, 20, new Involute(20 * Math.PI / 180))
+    ]) rows.push(measure(new FlexsplineHobber(spec)));
     var frontMax = 0.0, topMax = 0.0;
     for (row in rows) for (result in (cast row.results:Array<Dynamic>)) {
       var limit = result.direction
@@ -170,10 +172,12 @@ class HobberLoadingSizing {
       if (result.direction == "front") frontMax = Math.max(frontMax, result.roundedRetractMm);
       else topMax = Math.max(topMax, result.roundedRetractMm);
     }
-    if (frontMax != hobber.HobberSkeleton.reference().xRetract || topMax != hobber.HobberSkeleton.reference().topRetract) throw "loading retract must be the geometry-derived 5 mm round-up for the largest required corridor";
+    if (frontMax != hobber.HobberSkeleton.reference().xRetract || topMax != hobber.HobberSkeleton.reference()
+      .topRetract) throw "loading retract must be the geometry-derived 5 mm round-up for the largest required corridor";
     Sys.println(haxe.Json.stringify({
       mechanicalFront: hobber.HobberSkeleton.reference().xNominal(),
-      mechanicalTopAlternative: hobber.HobberSkeleton.reference().xDimensions(hobber.HobberSkeleton.reference().topRetract),
+      mechanicalTopAlternative: hobber.HobberSkeleton.reference()
+        .xDimensions(hobber.HobberSkeleton.reference().topRetract),
       basis: "Assumed side-jaw gripper and front wrist; actual head solids; all A enclosed by 1-degree samples plus R*half-angle displacement padding; B stopped, Y=Z=0; exact hollow-cup and unpadded jaw/fixture paths checked separately",
       configurations: rows
     }));

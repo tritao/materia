@@ -14,13 +14,17 @@ class HobberScenarioTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
   static function find(root:RenderNode, label:String):RenderNode {
     var found:Null<RenderNode> = null;
-    root.walk(node -> { if (node.semantics != null && node.semantics.role != AccessibilityRole.Text && node.semantics.label == label) found = node; });
+    root.walk(node -> {
+      if (node.semantics != null && node.semantics.role != AccessibilityRole.Text
+        && node.semantics.label == label) found = node;
+    });
     if (found == null) throw "Missing control: " + label;
     return found;
   }
   public static function main():Int {
     var runtime = Runtime.start();
-    var fonts = FontCollection.create(); fonts.addDefaultFonts();
+    var fonts = FontCollection.create();
+    fonts.addDefaultFonts();
     for (theme in [Theme.light(), Theme.dark()]) for (width in [200, 260, 439, 440, 640, 1000]) {
       var ui = new UiContext(null, fonts, theme);
       ui.buildContext.environment.reducedMotion = true;
@@ -51,7 +55,8 @@ class HobberScenarioTests {
         ui.pointerUp(bounds.x + 4, bounds.y + 4, 0);
         check(changes.length == 0, "clicking the current scenario resets playback");
         ui.focusWidget(idle.id);
-        ui.key(UiEventKind.KeyDown, UiKey.Enter); ui.key(UiEventKind.KeyUp, UiKey.Enter);
+        ui.key(UiEventKind.KeyDown, UiKey.Enter);
+        ui.key(UiEventKind.KeyUp, UiKey.Enter);
         check(changes.join(",") == "idle", "keyboard scenario selection failed");
       } else {
         var select = find(root, "Scenario");
@@ -59,21 +64,26 @@ class HobberScenarioTests {
         if (semantics == null) throw "missing dropdown semantics";
         check(semantics.role == AccessibilityRole.ComboBox, "narrow pane has no scenario dropdown");
         ui.focusWidget(select.id);
-        ui.key(UiEventKind.KeyDown, UiKey.Down); ui.key(UiEventKind.KeyUp, UiKey.Down);
+        ui.key(UiEventKind.KeyDown, UiKey.Down);
+        ui.key(UiEventKind.KeyUp, UiKey.Down);
         root = ui.submit(view, frame);
         var popup = find(root, "Idle / doors");
         ui.focusWidget(popup.id);
-        ui.key(UiEventKind.KeyDown, UiKey.Enter); ui.key(UiEventKind.KeyUp, UiKey.Enter);
+        ui.key(UiEventKind.KeyDown, UiKey.Enter);
+        ui.key(UiEventKind.KeyUp, UiKey.Enter);
         check(changes.join(",") == "idle", "dropdown scenario selection failed");
       }
-      ui.clearFocus(); ui.pointerLeave();
-      var disabled = HobberScenarioSelector.build(theme.tokens, "cutting", false, id -> changes.push(id), width, "Cutting");
+      ui.clearFocus();
+      ui.pointerLeave();
+      var disabled = HobberScenarioSelector.build(theme.tokens, "cutting", false, id -> changes.push(id), width,
+        "Cutting");
       root = ui.submit(disabled, frame);
       var target = find(root, width >= 440 ? "Scenario: Idle / doors" : "Scenario");
       check(!target.enabled, "scenario changes remain enabled during playback");
       ui.dispose();
     }
-    fonts.dispose(); runtime.dispose();
+    fonts.dispose();
+    runtime.dispose();
     Sys.println("PASS: scenario selection fits wide/narrow panes in both themes, supports keyboard input and preserves playback locks");
     return 0;
   }

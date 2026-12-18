@@ -59,8 +59,8 @@ class RobotArmChecks {
         var cx = dy * axis.z - dz * axis.y, cy = dz * axis.x - dx * axis.z, cz = dx * axis.y - dy * axis.x;
         near(Math.sqrt(cx * cx + cy * cy + cz * cz), 0, "all wrist axes pass through the clevis centre", 1e-6);
       }
-      var actuators:Array<materia.assembly.AssemblyDefinition.AssemblyActuator
-        > = cast model.definition("industrial-arm").actuators;
+      var actuators:Array<materia.assembly.AssemblyDefinition.AssemblyActuator> =
+        cast model.definition("industrial-arm").actuators;
       if (actuators == null || actuators.length != 6) throw "Industrial class must retain all six drive actuators";
       Sys.println('industrial arm ${arm.reference.designation}: zero and spherical axes passed');
     }
@@ -91,41 +91,35 @@ class RobotArmChecks {
       if (drive.length != 1
         || drive[0].drive != "servo") throw 'Robot arm joint ${spec.id} should have one servo drive';
       var peakValue = drive[0].peakTorque,
-        topValue = drive[0].maxSpeed, ratioValue = drive[0].gearRatio, efficiencyValue = drive[0].gearEfficiency;
+        topValue = drive[0].maxSpeed,
+        ratioValue = drive[0].gearRatio,
+        efficiencyValue = drive[0].gearEfficiency;
       if (peakValue == null || topValue == null
         || ratioValue == null || efficiencyValue == null) throw 'Robot arm joint ${spec.id} has an incomplete drive';
       var peak:Float = peakValue, top:Float = topValue, ratio:Float = ratioValue, efficiency:Float = efficiencyValue;
       near(ratio, spec.gearbox.ratio, '${spec.id} gearbox ratio');
       near(efficiency, RobotArm.GEARBOX_EFFICIENCY, '${spec.id} gearbox efficiency');
-      near(
-        spec.gearbox.jointSpeed(ServoMotor.model(spec.servo).rating.maxSpeed),
+      near(spec.gearbox.jointSpeed(ServoMotor.model(spec.servo).rating.maxSpeed),
         top / ratio,
         '${spec.id} speed limit is the servo\'s over the ratio',
-        1e-9
-      );
-      near(
-        spec.gearbox.jointTorque(ServoMotor.model(spec.servo).rating.peakTorque),
+        1e-9);
+      near(spec.gearbox.jointTorque(ServoMotor.model(spec.servo).rating.peakTorque),
         peak * ratio * efficiency,
         '${spec.id} torque limit is the servo\'s through the gearbox',
-        1e-9
-      );
+        1e-9);
       var edge = [for (joint in definition.joints) if (joint.id == spec.id) joint][0];
       var edgeSpeed = edge.limits.velocity, edgeEffort = edge.limits.effort;
       if (edgeSpeed != null
         || edgeEffort != null) throw 'Joint ${spec.id} should derive its drive limits at compilation';
     }
-    near(
-      robot.specs[0].gearbox.jointSpeed(ServoMotor.model(robot.specs[0].servo).rating.maxSpeed),
+    near(robot.specs[0].gearbox.jointSpeed(ServoMotor.model(robot.specs[0].servo).rating.maxSpeed),
       2.094,
       "j1 runs at about 2.1 rad/s",
-      1e-3
-    );
-    near(
-      robot.specs[0].gearbox.jointTorque(ServoMotor.model(robot.specs[0].servo).rating.peakTorque),
+      1e-3);
+    near(robot.specs[0].gearbox.jointTorque(ServoMotor.model(robot.specs[0].servo).rating.peakTorque),
       405.9,
       "and carries about 406 N m",
-      0.1
-    );
+      0.1);
     var model = new AssemblyModel("mm");
     robot.addTo(model, "");
     var straight = new AssemblyState(model.definition(RobotArmPreview.ASSEMBLY_ID));
@@ -136,19 +130,15 @@ class RobotArmChecks {
     // Industrial zero: upper arm vertical, forearm and tool forward (-Y).
     var tool = straight.worldPose("toolFlange");
     near(tool.x, 0, "spherical tool flange x at the straight pose", 1e-3);
-    near(
-      tool.y,
+    near(tool.y,
       -(robot.reference.forearm + robot.joints[3].length
       + robot.reference.wristBody + robot.reference.hand + robot.joints[5].length + robot.toolFlange.thickness),
       "tool flange forward reach at zero",
-      1e-3
-    );
-    near(
-      tool.z,
+      1e-3);
+    near(tool.z,
       base.z + robot.joints[0].length + robot.reference.turret + robot.reference.upperArm,
       "tool flange height at industrial zero",
-      1e-3
-    );
+      1e-3);
     near(AssemblyFrames.transformVector(tool, 0, 0, 1).y, -1, "tool axis points forward at industrial zero", 1e-6);
 
     var ready = new AssemblyState(model.definition(RobotArmPreview.ASSEMBLY_ID));
@@ -161,8 +151,7 @@ class RobotArmChecks {
     var lift = readyTool.z - contact.z;
     if (!(lift > 80)) throw 'Suction cup should hang well below the tool flange, got $lift mm';
     var approach = AssemblyFrames.transformVector(contact, 0, 1, 0);
-    Sys
-      .println('robot arm: cup contact at ${Math.round(contact.x)}, ${Math.round(contact.y)}, ${Math.round(contact.z)} mm, '
+    Sys.println('robot arm: cup contact at ${Math.round(contact.x)}, ${Math.round(contact.y)}, ${Math.round(contact.z)} mm, '
       + 'axis ${Math.round(approach.x * 100) / 100}, ${Math.round(approach.y * 100) / 100}, ${Math.round(approach.z * 100) / 100}');
     var moving = robot.toolFlange.massProperties().mass;
     for (joint in robot.joints) moving += joint.massProperties().mass;

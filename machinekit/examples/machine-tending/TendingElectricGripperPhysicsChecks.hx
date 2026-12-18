@@ -40,12 +40,10 @@ class TendingElectricGripperPhysicsChecks {
         link.collisionShapes = [shape];
       }
       for (i in 0...2) {
-        var joint = model.addJoint(new Joint(
-          i == 0 ? "jaw" : "follower",
+        var joint = model.addJoint(new Joint(i == 0 ? "jaw" : "follower",
           JointType.Prismatic,
           wrist,
-          i == 0 ? left : right
-        ));
+          i == 0 ? left : right));
         joint.parentFramePosition = [i == 0 ? -0.018 : 0.018, 0, 0];
         joint.axis = [i == 0 ? 1.0 : -1.0, 0, 0];
         joint.limits = new JointLimits(-0.03, 0, 0.05, 70, 1);
@@ -58,15 +56,13 @@ class TendingElectricGripperPhysicsChecks {
       blueprint.joints[1].servoStiffness = 10000;
       blueprint.joints[1].servoDamping = 100;
       var runtime = harness.simulation.addRobot(blueprint);
-      var stock = harness.space.session.createObject(
-        MotionType.Dynamic,
+      var stock = harness.space.session.createObject(MotionType.Dynamic,
         SimShape.box(0.03, 0.03, 0.03),
         new SimPose(0, 0, 0.03),
         0.1944,
         null,
         SimulatedContactSurfaces.environmentPart(),
-        new SimInertialProperties([0, 0, 0], [0.00011664, 0, 0, 0, 0.00011664, 0, 0, 0, 0.00011664])
-      );
+        new SimInertialProperties([0, 0, 0], [0.00011664, 0, 0, 0, 0.00011664, 0, 0, 0, 0.00011664]));
       var floor = harness.spawnPlane();
       harness.simulation.setJointPositions(0, [0, -0.025, -0.025]);
       runtime.submitTargets([JointTarget.servo(0, 0, 0, 1000, 20, 0)], 1);
@@ -110,46 +106,45 @@ class TendingElectricGripperPhysicsChecks {
       var dx = afterHold.x - heldPose.x, dy = afterHold.y - heldPose.y, dz = afterHold.z - heldPose.z;
       var holdDrift = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (holdDrift > 0.00001) throw "Frictional hold creeps under gravity: "
-        + holdDrift + " m; wrist=" + harness.simulation.jointSample(
-          0,
-          0
-        ).get_position();
+        + holdDrift + " m; wrist=" + harness.simulation.jointSample(0,
+        0).get_position();
       if (grip.grippedObjects(harness.simulation.robotContacts(runtime)).indexOf(stock.handle.rawValue)
         < 0) throw "Stop lost bilateral grasp";
       var initialWrist = harness.simulation.linkPose(0, 1).rotation;
       var initialRelative = new Quat(initialWrist[0],
-        initialWrist[1], initialWrist[2], initialWrist[3]).conjugate().multiply(new Quat(
-          afterHold.qx,
-          afterHold.qy,
-          afterHold.qz,
-          afterHold.qw
-        ));
+        initialWrist[1], initialWrist[2], initialWrist[3]).conjugate().multiply(new Quat(afterHold.qx,
+        afterHold.qy,
+        afterHold.qz,
+        afterHold.qw));
       for (i in 1...2001) {
-        var t = i * 0.005, angle = 0.25 * (1 - Math.cos(2 * Math.PI * t / 10)),
+        var t = i * 0.005,
+          angle = 0.25 * (1 - Math.cos(2 * Math.PI * t / 10)),
           rate = 0.25 * (2 * Math.PI / 10) * Math.sin(2 * Math.PI * t / 10);
-        runtime.submitTargets(
-          [JointTarget.servo(0, angle, rate, 1000, 20, -(0.2 + 0.1944) * 9.81 * 0.03 * Math.sin(angle))],
-          1000 + i
-        );
+        runtime.submitTargets([JointTarget.servo(0, angle, rate, 1000, 20,
+          -(0.2 + 0.1944) * 9.81 * 0.03 * Math.sin(angle))],
+          1000 + i);
         harness.step();
         if (grip.grippedObjects(harness.simulation.robotContacts(runtime)).indexOf(stock.handle.rawValue) < 0) {
-          Sys.println(haxe.Json.stringify({tick: i, wrist: harness.simulation.jointSample(0, 0).get_position(),
-            opening: grip.opening(), safety: runtime.snapshot().safety, stock: harness.simulation.objectPose(stock),
+          Sys.println(haxe.Json.stringify({
+            tick: i,
+            wrist: harness.simulation.jointSample(0, 0).get_position(),
+            opening: grip.opening(),
+            safety: runtime.snapshot().safety,
+            stock: harness.simulation.objectPose(stock),
             contacts: [for (c in harness.simulation.robotContacts(runtime)) {
-            link:c.linkIndex, object:c.otherObject, distance:c.distance, force:c.force.norm(), active:c.active
-          }
-          ]}));
+              link: c.linkIndex, object: c.otherObject, distance: c.distance, force: c.force.norm(), active: c.active
+            }]
+          }));
           throw "Wrist roll lost the physical grasp";
         }
       }
       var transported = harness.simulation.objectPose(stock);
       var finalWrist = harness.simulation.linkPose(0, 1).rotation;
-      var relative = new Quat(finalWrist[0], finalWrist[1], finalWrist[2], finalWrist[3]).conjugate().multiply(new Quat(
-        transported.qx,
+      var relative = new Quat(finalWrist[0], finalWrist[1], finalWrist[2],
+        finalWrist[3]).conjugate().multiply(new Quat(transported.qx,
         transported.qy,
         transported.qz,
-        transported.qw
-      ));
+        transported.qw));
       var dot = Math.abs(relative.x * initialRelative.x
         + relative.y * initialRelative.y + relative.z * initialRelative.z + relative.w * initialRelative.w);
       var rollDrift = 2 * Math.acos(Math.min(1, dot)) * 180 / Math.PI;
@@ -174,8 +169,7 @@ class TendingElectricGripperPhysicsChecks {
       var releasedPosition = release.opening();
       harness.stop();
       stock.teleport(new SimPose(2, 0, 0.03));
-      var empty = new SimulatedElectricGripper(
-        harness.simulation,
+      var empty = new SimulatedElectricGripper(harness.simulation,
         0,
         1,
         [2, 3],
@@ -183,8 +177,7 @@ class TendingElectricGripperPhysicsChecks {
         -0.017,
         70,
         0.005,
-        releasedPosition
-      );
+        releasedPosition);
       empty.command(true);
       for (_ in 0...500) {
         harness.step();

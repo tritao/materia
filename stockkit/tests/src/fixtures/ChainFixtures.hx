@@ -134,7 +134,7 @@ class ChainFixtures {
   }
 
   static function check(profile:CutterProfile,
-    moves:Array<PathGeometry>, origin:Vector, expected:Float, label:String):Void {
+      moves:Array<PathGeometry>, origin:Vector, expected:Float, label:String):Void {
     var width = 0.04, height = 0.03, thickness = 0.01;
     var box = Part.box(width, height, thickness, Min, Min, Max);
     var stock = box.translated(origin);
@@ -143,8 +143,7 @@ class ChainFixtures {
       var cutMoves = ExactOracle.pathMoves(profile, moves);
       var result = ExactOracle.cut(stock, cutMoves);
       var removed = stock.volume() - result.volume();
-      CoreComparison.againstOracle(
-        result,
+      CoreComparison.againstOracle(result,
         cutMoves,
         origin.x,
         origin.y,
@@ -152,8 +151,7 @@ class ChainFixtures {
         origin.x + width,
         origin.y + height,
         origin.z,
-        label
-      );
+        label);
       result.close();
       stock.close();
       Assert.near(removed / expected, 1.0, '$label removes a tube along its path', DEPTH_TOLERANCE);

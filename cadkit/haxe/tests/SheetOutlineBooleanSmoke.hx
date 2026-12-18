@@ -29,10 +29,8 @@ class SheetOutlineBooleanSmoke {
   public static function run():Int {
     assertions = 0;
     var tiny = OutlineBoolean.subtract(WallOutline.rectangle(2e-5, 2e-5), box(1, 1, 1, 1), "tiny");
-    check(
-      Math.abs(tiny.area() / 4e-10 - 1) < 1e-9,
-      "boundary assembly uses the wall's area tolerance rather than a length tolerance"
-    );
+    check(Math.abs(tiny.area() / 4e-10 - 1) < 1e-9,
+      "boundary assembly uses the wall's area tolerance rather than a length tolerance");
     var source = WallOutline.rectangle(20, 10);
     var hole = OutlineBoolean.subtract(source, box(5, 3, 4, 2), "hole");
     near(hole.area(), 192, "rectangular hole subtracts exact area");
@@ -56,11 +54,9 @@ class SheetOutlineBooleanSmoke {
     var touchingStrip = box(4, 0, 1, 10);
     for (reverse in [false, true]) {
       var clipped = reverse ? OutlineBoolean.intersection(touchingStrip,
-        hole, "touching-hole") : OutlineBoolean.intersection(
-          hole,
-          touchingStrip,
-          "touching-hole"
-        );
+        hole, "touching-hole") : OutlineBoolean.intersection(hole,
+        touchingStrip,
+        "touching-hole");
       check(clipped.length == 1, "partial coincident hole boundary retains one closed strip in either operand order");
       near(clipped[0].area(), 10, "partial coincident boundaries count their material interval once");
       check(clipped[0].loops().length == 1, "a hole touching only the clip boundary does not become an interior void");
@@ -69,18 +65,14 @@ class SheetOutlineBooleanSmoke {
     var disk = new WallOutline([Segment.arc(new Point2(0, 0), 5, 0, 2 * Math.PI)]);
     var secondDisk = new WallOutline([Segment.arc(new Point2(5, 0), 5, 0, 2 * Math.PI)]);
     var crescent = OutlineBoolean.subtract(disk, secondDisk, "lens");
-    near(
-      crescent.area(),
+    near(crescent.area(),
       25 * Math.PI - 50 * Math.acos(0.5) + 12.5 * Math.sqrt(3),
-      "circle-circle intersections retain exact lens area"
-    );
+      "circle-circle intersections retain exact lens area");
     var overlap = OutlineBoolean.subtract(hole, box(7, 2, 4, 4), "overlap");
     near(overlap.area(), 180, "overlapping cuts union their voids without double counting");
     var movedNotch = OutlineBoolean.subtract(source, box(-2, 3, 5, 3), "notch");
-    check(
-      notch.identities()[0].join("|") == movedNotch.identities()[0].join("|"),
-      "authored notch fragment roles survive depth edits"
-    );
+    check(notch.identities()[0].join("|") == movedNotch.identities()[0].join("|"),
+      "authored notch fragment roles survive depth edits");
     for (outline in [round, crescent, overlap]) {
       var graph = new Sheet(SheetDemoParts.materialA());
       var wall = graph.addWall(outline);

@@ -36,7 +36,7 @@ class AStarPlanner implements Planner {
 
     var count = costmap.grid.width * costmap.grid.height;
     var scores:Array<Float> = [for (_ in 0...count) 1.0e300];
-    var parents:Array<Int> = [for (_ in 0...count) - 1];
+    var parents:Array<Int> = [for (_ in 0...count) -1];
     var closed:Array<Bool> = [for (_ in 0...count) false];
     var open:Array<OpenNode> = [];
     scores[startIndex] = 0.0;
@@ -62,11 +62,9 @@ class AStarPlanner implements Planner {
         var nextY = currentY + direction[1];
         if (!enterable(nextX, nextY, escaping)) continue;
         var diagonal = direction[0] != 0 && direction[1] != 0;
-        if (diagonal && (!enterable(currentX + direction[0], currentY, escaping) || !enterable(
-          currentX,
+        if (diagonal && (!enterable(currentX + direction[0], currentY, escaping) || !enterable(currentX,
           currentY + direction[1],
-          escaping
-        ))) continue;
+          escaping))) continue;
         var nextIndex = nextY * costmap.grid.width + nextX;
         if (closed[nextIndex]) continue;
         var step = costmap.grid.resolutionMeters * (diagonal ? SQRT_TWO : 1.0);
@@ -87,10 +85,8 @@ class AStarPlanner implements Planner {
   function index(cell:GridCell2):Int return cell.y * costmap.grid.width + cell.x;
 
   function enterable(x:Int,
-    y:Int, escaping:Bool):Bool return costmap.isTraversable(x, y) || (escaping && !costmap.isLethal(
-      x,
-      y
-    ));
+      y:Int, escaping:Bool):Bool return costmap.isTraversable(x, y) || (escaping && !costmap.isLethal(x,
+    y));
 
   function heuristic(x:Int, y:Int, goalX:Int, goalY:Int):Float {
     var dx = Math.abs(goalX - x);

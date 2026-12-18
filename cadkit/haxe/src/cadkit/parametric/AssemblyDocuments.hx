@@ -53,18 +53,14 @@ class AssemblyDocuments {
   public static inline var MATE:String = "cadkit.mate";
   static inline var PREFIX:String = "cadkit.assembly.";
 
-  public static function fromDefinition(
-    document:Document,
-    definition:AssemblyDefinition,
-    ?resolve:AssemblyDefinitionResolver
-  ):Element {
+  public static function fromDefinition(document:Document,
+      definition:AssemblyDefinition,
+      ?resolve:AssemblyDefinitionResolver):Element {
     AssemblyDefinitionCodec.validate(definition);
-    try GeometricConnectors
-      .checkMates(definition) catch (error:GeometricConnectorError) throw new AssemblyDocumentDiagnostic(
-        "assembly." + error.code,
-        error.connector,
-        error.message
-      );
+    try GeometricConnectors.checkMates(definition) catch (error:GeometricConnectorError)
+      throw new AssemblyDocumentDiagnostic("assembly." + error.code,
+      error.connector,
+      error.message);
     var ownTransaction = !document.hasActiveTransaction();
     var transaction = ownTransaction ? document.beginTransaction() : null;
     try {
@@ -77,17 +73,13 @@ class AssemblyDocuments {
     }
   }
 
-  static function writeDefinition(
-    document:Document,
-    definition:AssemblyDefinition,
-    resolve:Null<AssemblyDefinitionResolver>
-  ):Element {
+  static function writeDefinition(document:Document,
+      definition:AssemblyDefinition,
+      resolve:Null<AssemblyDefinitionResolver>):Element {
     AssemblyMemberEvaluator.register();
     for (existing in document.allElements()) if (readOrNull(existing,
-      "kind") == "root" && readOrNull(existing, "id") == definition.id) removeAssembly(
-        document,
-        existing
-      );
+      "kind") == "root" && readOrNull(existing, "id") == definition.id) removeAssembly(document,
+      existing);
     var root = document.createObject(definition.id);
     put(root, "kind", "root");
     put(root, "id", definition.id);
@@ -95,8 +87,7 @@ class AssemblyDocuments {
     root.setProperty(TypedProperty.boolean(PREFIX + "hasAssemblies", definition.assemblies != null));
     if (definition.lengthUnit != null) put(root, "lengthUnit", definition.lengthUnit);
     if (definition.exposedConnectors != null) put(root, "exposed", JsonWire.encode(definition.exposedConnectors));
-    var rootMembers = writeScope(
-      document,
+    var rootMembers = writeScope(document,
       root,
       "",
       root,
@@ -105,8 +96,7 @@ class AssemblyDocuments {
       definition.couplings,
       definition.exposedConnectors,
       resolve,
-      ""
-    );
+      "");
     var scopes = new Map<String, Map<String, Element>>();
     scopes.set("", rootMembers);
     var scopePaths = new Map<String, String>();
@@ -120,41 +110,33 @@ class AssemblyDocuments {
       put(holder, "kind", "subdefinition");
       putOwner(holder, root);
       put(holder, "scope", nested.id);
-      scopes.set(
+      scopes.set(nested.id,
+        writeScope(document,
+        root,
         nested.id,
-        writeScope(
-          document,
-          root,
-          nested.id,
-          holder,
-          nested.definitions,
-          nested.occurrences,
-          nested.couplings,
-          nested.exposedConnectors,
-          resolve,
-          scopePaths.get(nested.id)
-        )
-      );
+        holder,
+        nested.definitions,
+        nested.occurrences,
+        nested.couplings,
+        nested.exposedConnectors,
+        resolve,
+        scopePaths.get(nested.id)));
     }
     writeJoints(document, root, "", definition.joints, definition.couplings, rootMembers, definition.mates);
-    if (definition.assemblies != null) for (nested in definition.assemblies) writeJoints(
-      document,
+    if (definition.assemblies != null) for (nested in definition.assemblies) writeJoints(document,
       root,
       nested.id,
       nested.joints,
       nested.couplings,
       scopes.get(nested.id),
-      nested.mates
-    );
+      nested.mates);
     return root;
   }
 
-  static function collectScopePaths(
-    occurrences:Array<AssemblyComponentOccurrence>,
-    byId:Map<String, AssemblySubdefinition>,
-    prefix:String,
-    paths:Map<String, String>
-  ):Void {
+  static function collectScopePaths(occurrences:Array<AssemblyComponentOccurrence>,
+      byId:Map<String, AssemblySubdefinition>,
+      prefix:String,
+      paths:Map<String, String>):Void {
     for (occurrence in occurrences) if (occurrence.assembly != null) {
       var nested = byId.get(occurrence.assembly);
       if (nested == null) throw 'Unknown nested assembly "${occurrence.assembly}"';
@@ -210,12 +192,19 @@ class AssemblyDocuments {
       var scopeName = read(element, "scope"), scope = scopes.get(scopeName);
       if (scope == null) throw 'Unknown assembly scope "$scopeName"';
       if (kind == "component") {
-        var record:AssemblyComponentDefinition = switch JsonWire.decode<AssemblyComponentDefinition>(read(element, "record")) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+        var record:AssemblyComponentDefinition = switch JsonWire.decode<AssemblyComponentDefinition>(read(element,
+          "record")) {
+            case Ok(value): value;
+            case Err(error): throw new WireFailure(error);
+          };
         scope.definitions.push(record);
       } else {
         var recordText = readOrNull(element, "record");
         if (recordText != null) {
-          var record:AssemblyComponentDefinition = switch JsonWire.decode<AssemblyComponentDefinition>(recordText) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+          var record:AssemblyComponentDefinition = switch JsonWire.decode<AssemblyComponentDefinition>(recordText) {
+            case Ok(value): value;
+            case Err(error): throw new WireFailure(error);
+          };
           var key = scopeName + "/" + record.id;
           if (!seenDefinitions.exists(key)) {
             scope.definitions.push(record);
@@ -226,10 +215,8 @@ class AssemblyDocuments {
           id: read(element, "id"),
           definition: read(element, "definition"),
           initialPose: element.kind
-          == "instance" ? PlacementFrames.toAssemblyFrame(element.localPlacement) : decodeFrame(read(
-            element,
-            "initialPose"
-          ))
+            == "instance" ? PlacementFrames.toAssemblyFrame(element.localPlacement) : decodeFrame(read(element,
+            "initialPose"))
         };
         var assembly = readOrNull(element, "assembly");
         if (assembly != null) occurrence.assembly = assembly;
@@ -240,7 +227,8 @@ class AssemblyDocuments {
         if (includePath != null) occurrence.includePath = includePath;
         if (visible != null) occurrence.visible = visible == "true";
         if (groupPath != null) occurrence.groupPath = groupPath;
-        if (kinds != null) occurrence.selectionKinds = [for (kind in (haxe.Json.parse(kinds) : Array<Dynamic>)) Std.string(kind)];
+        if (kinds != null) occurrence.selectionKinds =
+          [for (kind in (haxe.Json.parse(kinds):Array<Dynamic>)) Std.string(kind)];
         if (includeFolder != null) occurrence.includeFolder = includeFolder == "true";
         scope.occurrences.push(occurrence);
         byElement.set(element.id.value, {scope: scopeName, id: occurrence.id});
@@ -250,11 +238,10 @@ class AssemblyDocuments {
       var parent = byElement.get(relationship.source.elementId.value);
       var child = byElement.get(relationship.target.elementId.value);
       if (parent == null || child == null) {
-        if (readRelationshipOrNull(relationship, "owner") == root.id.value) throw new AssemblyDocumentDiagnostic(
-          "assembly.missing-joint-endpoint",
-          readRelationship(relationship, "id"),
-          "Joint endpoint is missing"
-        );
+        if (readRelationshipOrNull(relationship, "owner") == root.id.value)
+          throw new AssemblyDocumentDiagnostic("assembly.missing-joint-endpoint",
+            readRelationship(relationship, "id"),
+            "Joint endpoint is missing");
         continue;
       }
       var scopeName = readRelationship(relationship, "scope");
@@ -288,11 +275,10 @@ class AssemblyDocuments {
       var source = byElement.get(relationship.source.elementId.value);
       var target = byElement.get(relationship.target.elementId.value);
       if (source == null || target == null) {
-        if (readRelationshipOrNull(relationship, "owner") == root.id.value) throw new AssemblyDocumentDiagnostic(
-          "assembly.missing-coupling-endpoint",
-          readRelationship(relationship, "id"),
-          "Coupling endpoint is missing"
-        );
+        if (readRelationshipOrNull(relationship, "owner") == root.id.value)
+          throw new AssemblyDocumentDiagnostic("assembly.missing-coupling-endpoint",
+            readRelationship(relationship, "id"),
+            "Coupling endpoint is missing");
         continue;
       }
       var scopeName = readRelationship(relationship, "scope"), scope = scopes.get(scopeName);
@@ -310,11 +296,10 @@ class AssemblyDocuments {
       var first = byElement.get(relationship.source.elementId.value);
       var second = byElement.get(relationship.target.elementId.value);
       if (first == null || second == null) {
-        if (readRelationshipOrNull(relationship, "owner") == root.id.value) throw new AssemblyDocumentDiagnostic(
-          "assembly.missing-mate-endpoint",
-          readRelationship(relationship, "id"),
-          "Mate endpoint is missing"
-        );
+        if (readRelationshipOrNull(relationship, "owner") == root.id.value)
+          throw new AssemblyDocumentDiagnostic("assembly.missing-mate-endpoint",
+            readRelationship(relationship, "id"),
+            "Mate endpoint is missing");
         continue;
       }
       var scopeName = readRelationship(relationship, "scope"), scope = scopes.get(scopeName);
@@ -366,13 +351,9 @@ class AssemblyDocuments {
     var definition = toDefinition(root);
     var document = root.document;
     var instances = new Map<String, Array<InstanceElement>>();
-    for (element in document.allElements()) if (belongsTo(element, root) && element.kind == "instance" && read(
-      element,
-      "kind"
-    ) == "occurrence" && readOrNull(
-      element,
-      "assembly"
-    ) == null) {
+    for (element in document.allElements()) if (belongsTo(element, root) && element.kind == "instance" && read(element,
+      "kind") == "occurrence" && readOrNull(element,
+      "assembly") == null) {
       var key = read(element, "scope") + "/" + read(element, "definition");
       var list = instances.get(key);
       if (list == null) {
@@ -383,33 +364,28 @@ class AssemblyDocuments {
     }
     try {
       return GeometricConnectors.reframe(definition,
-        (scope, component) -> {var list = instances.get(scope + "/" + component);
-      if (list == null) return [];
-      return [for (instance in list) GeometricConnectors.GeometricCandidates.ofShape(document.definitionOutput(
-        instance,
-        document.definition(instance.definitionId).primaryGeometryOutput().name
-      ))];
-      });
+        (scope, component) -> {
+          var list = instances.get(scope + "/" + component);
+          if (list == null) return [];
+          return [for (instance in list)
+            GeometricConnectors.GeometricCandidates.ofShape(document.definitionOutput(instance,
+            document.definition(instance.definitionId).primaryGeometryOutput().name))];
+        });
     } catch (error:GeometricConnectorError) {
       throw new AssemblyDocumentDiagnostic("assembly." + error.code, error.connector, error.message);
     }
   }
 
-  static function writeScope(
-    document:Document,
-    root:Element,
-    scope:String,
-    holder:Element,
-    definitions:Array<AssemblyComponentDefinition>,
-    occurrences:Array<AssemblyComponentOccurrence>,
-    couplings:Array<AssemblyJointCoupling>,
-    exposed:Array<AssemblyExposedConnector>,
-    resolve:Null<AssemblyDefinitionResolver>,
-    path:Null<String>
-  ):Map<
-    String,
-    Element
-  > {
+  static function writeScope(document:Document,
+      root:Element,
+      scope:String,
+      holder:Element,
+      definitions:Array<AssemblyComponentDefinition>,
+      occurrences:Array<AssemblyComponentOccurrence>,
+      couplings:Array<AssemblyJointCoupling>,
+      exposed:Array<AssemblyExposedConnector>,
+      resolve:Null<AssemblyDefinitionResolver>,
+      path:Null<String>):Map<String, Element> {
     holder.setProperty(TypedProperty.boolean(PREFIX + "hasCouplings", couplings != null));
     if (scope != "" && exposed != null) put(holder, "exposed", JsonWire.encode(exposed));
     var definitionsById = new Map<String, AssemblyComponentDefinition>();
@@ -424,21 +400,15 @@ class AssemblyDocuments {
       if (instanceDefinition == null) {
         instanceDefinition = fallback.get(occurrence.definition);
         if (instanceDefinition == null) {
-          instanceDefinition = document.createDefinition(
-            occurrence.definition,
+          instanceDefinition = document.createDefinition(occurrence.definition,
             occurrence.assembly == null ? AssemblyMemberEvaluator.RECIPE : AssemblyMemberEvaluator.NESTED_RECIPE,
             [],
-            [new DefinitionOutput("body", DefinitionOutput.Geometry)]
-          );
+            [new DefinitionOutput("body", DefinitionOutput.Geometry)]);
           var noConnectors:Array<materia.assembly.AssemblyRecord.AssemblyConnector> = [];
-          instanceDefinition.setProperty(TypedProperty.text(
-            PREFIX + "connectors",
-            JsonWire.encode(component == null ? noConnectors : component.connectors)
-          ));
-          if (occurrence.assembly != null) instanceDefinition.setProperty(TypedProperty.text(
-            PREFIX + "subdefinition",
-            occurrence.assembly
-          ));
+          instanceDefinition.setProperty(TypedProperty.text(PREFIX + "connectors",
+            JsonWire.encode(component == null ? noConnectors : component.connectors)));
+          if (occurrence.assembly != null) instanceDefinition.setProperty(TypedProperty.text(PREFIX + "subdefinition",
+            occurrence.assembly));
           fallback.set(occurrence.definition, instanceDefinition);
         }
       }
@@ -457,29 +427,26 @@ class AssemblyDocuments {
       if (occurrence.includePath != null) put(element, "includePath", occurrence.includePath);
       if (occurrence.visible != null) put(element, "visible", occurrence.visible ? "true" : "false");
       if (occurrence.groupPath != null) put(element, "groupPath", occurrence.groupPath);
-      if (occurrence.selectionKinds != null) put(element, "selectionKinds", haxe.Json.stringify(occurrence.selectionKinds));
+      if (occurrence.selectionKinds != null) put(element, "selectionKinds",
+        haxe.Json.stringify(occurrence.selectionKinds));
       if (occurrence.includeFolder != null) put(element, "includeFolder", occurrence.includeFolder ? "true" : "false");
       members.set(occurrence.id, element);
     }
     return members;
   }
 
-  static function writeJoints(
-    document:Document,
-    root:Element,
-    scope:String,
-    joints:Array<KinematicJoint>,
-    couplings:Array<AssemblyJointCoupling>,
-    members:Map<String, Element>,
-    ?mates:Array<AssemblyMate>
-  ):Void {
+  static function writeJoints(document:Document,
+      root:Element,
+      scope:String,
+      joints:Array<KinematicJoint>,
+      couplings:Array<AssemblyJointCoupling>,
+      members:Map<String, Element>,
+      ?mates:Array<AssemblyMate>):Void {
     var children = new Map<String, Element>();
     for (joint in joints) {
-      var relationship = document.createRelationship(
-        JOINT,
+      var relationship = document.createRelationship(JOINT,
         reference(document, members.get(joint.parent)),
-        reference(document, members.get(joint.child))
-      );
+        reference(document, members.get(joint.child)));
       putRelationship(relationship, "owner", root.id.value);
       putRelationship(relationship, "scope", scope);
       putRelationship(relationship, "id", joint.id);
@@ -496,27 +463,21 @@ class AssemblyDocuments {
       if (joint.limits.effort != null) quantity(relationship, "limitEffort", joint.limits.effort);
       if (joint.limits.overtravel != null) quantity(relationship, "limitOvertravel", joint.limits.overtravel);
       if (joint.limits.acceleration != null) quantity(relationship, "limitAcceleration", joint.limits.acceleration);
-      relationship.setProperty(TypedProperty.quantity(
-        PREFIX + "defaultValue",
+      relationship.setProperty(TypedProperty.quantity(PREFIX + "defaultValue",
         QuantityKind.Scalar,
         joint.defaultValue,
-        "1"
-      ));
-      if (joint.closureTolerance != null) relationship.setProperty(TypedProperty.quantity(
-        PREFIX + "closureTolerance",
+        "1"));
+      if (joint.closureTolerance != null) relationship.setProperty(TypedProperty.quantity(PREFIX + "closureTolerance",
         QuantityKind.Scalar,
         joint.closureTolerance,
-        "1"
-      ));
+        "1"));
       if (joint.driven == true) relationship.setProperty(TypedProperty.boolean(PREFIX + "driven", true));
       children.set(joint.id, members.get(joint.child));
     }
     if (couplings != null) for (coupling in couplings) {
-      var relationship = document.createRelationship(
-        COUPLING,
+      var relationship = document.createRelationship(COUPLING,
         reference(document, children.get(coupling.source)),
-        reference(document, children.get(coupling.target))
-      );
+        reference(document, children.get(coupling.target)));
       putRelationship(relationship, "owner", root.id.value);
       putRelationship(relationship, "scope", scope);
       putRelationship(relationship, "id", coupling.id);
@@ -524,11 +485,9 @@ class AssemblyDocuments {
       relationship.setProperty(TypedProperty.quantity(PREFIX + "offset", QuantityKind.Scalar, coupling.offset, "1"));
     }
     if (mates != null) for (mate in mates) {
-      var relationship = document.createRelationship(
-        MATE,
+      var relationship = document.createRelationship(MATE,
         reference(document, members.get(mate.first)),
-        reference(document, members.get(mate.second))
-      );
+        reference(document, members.get(mate.second)));
       putRelationship(relationship, "owner", root.id.value);
       putRelationship(relationship, "scope", scope);
       putRelationship(relationship, "id", mate.id);
@@ -554,17 +513,21 @@ class AssemblyDocuments {
     throw 'Coupling endpoint "$child" has no driving joint';
   }
 
-  static function decodeExposed(value:String):Array<AssemblyExposedConnector> return switch JsonWire.decode<Array<AssemblyExposedConnector>>(value) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+  static function decodeExposed(value:String):Array<AssemblyExposedConnector> return switch JsonWire.decode<Array<AssemblyExposedConnector>>(value) {
+    case Ok(value): value;
+    case Err(error): throw new WireFailure(error);
+  };
 
-  static function decodeFrame(value:String):AssemblyFrame return switch JsonWire.decode<AssemblyFrame>(value) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+  static function decodeFrame(value:String):AssemblyFrame return switch JsonWire.decode<AssemblyFrame>(value) {
+    case Ok(value): value;
+    case Err(error): throw new WireFailure(error);
+  };
 
   static function quantity(relationship:Relationship,
-    name:String, value:Float):Void relationship.setProperty(TypedProperty.quantity(
-      PREFIX + name,
-      QuantityKind.Scalar,
-      value,
-      "1"
-    ));
+      name:String, value:Float):Void relationship.setProperty(TypedProperty.quantity(PREFIX + name,
+    QuantityKind.Scalar,
+    value,
+    "1"));
 
   static function optionalNumber(relationship:Relationship, name:String):Null<Float> {
     var property = relationship.property(PREFIX + name);
@@ -572,13 +535,21 @@ class AssemblyDocuments {
   }
 
   static function readAxis(relationship:Relationship):AssemblyVector {
-    if (relationship.property(PREFIX + "axisX") == null) return switch JsonWire.decode<AssemblyVector>(readRelationship(relationship, "axis")) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    if (relationship.property(PREFIX + "axisX") == null)
+      return switch JsonWire.decode<AssemblyVector>(readRelationship(relationship, "axis")) {
+        case Ok(value): value;
+        case Err(error): throw new WireFailure(error);
+      };
     return {x: number(relationship, "axisX"), y: number(relationship, "axisY"), z: number(relationship, "axisZ")};
   }
 
   static function readLimits(relationship:Relationship):AssemblyJointLimits {
-    if (relationship.property(PREFIX + "axisX") == null) return switch JsonWire.decode<AssemblyJointLimits>(readRelationship(relationship,
-      "limits")) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    if (relationship.property(PREFIX + "axisX") == null)
+      return switch JsonWire.decode<AssemblyJointLimits>(readRelationship(relationship,
+        "limits")) {
+          case Ok(value): value;
+          case Err(error): throw new WireFailure(error);
+        };
     return {
       lower: optionalNumber(relationship, "limitLower"),
       upper: optionalNumber(relationship, "limitUpper"),
@@ -597,15 +568,13 @@ class AssemblyDocuments {
     scope.mates.sort((a, b) -> Reflect.compare(a.id, b.id));
   }
 
-  static function put(element:Element, name:String, value:String):Void element.setProperty(TypedProperty.text(
-    PREFIX + name,
-    value
-  ));
+  static function put(element:Element, name:String,
+      value:String):Void element.setProperty(TypedProperty.text(PREFIX + name,
+    value));
 
-  static function putOwner(element:Element, root:Element):Void element.setProperty(TypedProperty.elementReference(
-    PREFIX + "owner",
-    new ElementReference(root.document.id, root.id)
-  ));
+  static function putOwner(element:Element,
+      root:Element):Void element.setProperty(TypedProperty.elementReference(PREFIX + "owner",
+    new ElementReference(root.document.id, root.id)));
 
   static function belongsTo(element:Element, root:Element):Bool {
     var property = element.property(PREFIX + "owner");
@@ -615,10 +584,8 @@ class AssemblyDocuments {
   }
 
   static function putRelationship(relationship:Relationship,
-    name:String, value:String):Void relationship.setProperty(TypedProperty.text(
-      PREFIX + name,
-      value
-    ));
+      name:String, value:String):Void relationship.setProperty(TypedProperty.text(PREFIX + name,
+    value));
 
   static function read(element:Element, name:String):String {
     var property = element.property(PREFIX + name);

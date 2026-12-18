@@ -8,8 +8,7 @@ class SkillRunner {
   var currentStatus:SkillStatus = Idle;
   var currentResult:Null<SkillResult> = null;
 
-  public function new() {
-  }
+  public function new() {}
 
   /** Starts a skill if this runner has no skill in progress. */
   public function start(skill:Skill):SkillStatus {
@@ -20,8 +19,7 @@ class SkillRunner {
         true;
       case _:
         false;
-    }
-    ) throw "SkillRunner cannot take ownership of an already running skill";
+    }) throw "SkillRunner cannot take ownership of an already running skill";
 
     currentSkill = skill;
     currentResult = null;
@@ -102,8 +100,7 @@ class SkillRunner {
           true;
         case _:
           false;
-      }
-      ) skill.cancel();
+      }) skill.cancel();
     } catch (_:Dynamic) {
       // Preserve the original failure as the runner's result.
     }

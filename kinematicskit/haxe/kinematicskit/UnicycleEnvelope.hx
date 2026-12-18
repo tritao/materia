@@ -14,7 +14,7 @@ class UnicycleEnvelope {
 
   public function pathSpeed(curvature:Float):Float return groundSpeed / (1 + Math.abs(curvature) * trackWidth / 2);
 
-  public function constrain(linear:Float, angular:Float): {linear: Float, angular: Float} {
+  public function constrain(linear:Float, angular:Float):{linear:Float, angular:Float} {
     var requested = Math.abs(linear) + Math.abs(angular) * trackWidth / 2;
     var scale = requested > groundSpeed ? groundSpeed / requested : 1.0;
     return {linear: linear * scale, angular: angular * scale};

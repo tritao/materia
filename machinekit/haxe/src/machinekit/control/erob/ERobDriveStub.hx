@@ -10,8 +10,7 @@ class ERobDriveStub implements ERobDriveInterface {
   var v:Array<Float> = [];
   var tau:Array<Float> = [];
   public var commands(default, null) = 0;
-  public function new() {
-  }
+  public function new() {}
   public function configure(joints:Int):Void {
     if (closed || joints != 6) throw "eRob reference stub requires six joints";
     count = joints;
@@ -42,12 +41,12 @@ class ERobDriveStub implements ERobDriveInterface {
     tau = torqueNm.copy();
     commands++;
   }
-  public function feedback(): {
-    timeSeconds: Float,
-    position: Array<Float>,
-    velocity: Array<Float>,
-    torqueNm: Array<Float>,
-    enabled: Bool
+  public function feedback():{
+    timeSeconds:Float,
+    position:Array<Float>,
+    velocity:Array<Float>,
+    torqueNm:Array<Float>,
+    enabled:Bool
   } return {
     timeSeconds: time,
     position: q.copy(),

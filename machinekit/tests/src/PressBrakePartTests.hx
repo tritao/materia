@@ -28,26 +28,21 @@ class PressBrakePartTests {
     rodEnvelope.close();
     var rodLength = cylinder.movingRod().length;
     near(cylinder.bodyLength + cylinder.stemLength - rodLength, cylinder.capLength, "Retracted rod end in bore");
-    near(
-      cylinder.bodyLength + cylinder.stemLength + cylinder.stroke - rodLength,
+    near(cylinder.bodyLength + cylinder.stemLength + cylinder.stroke - rodLength,
       cylinder.bodyLength - cylinder.capLength,
-      "Extended rod end in bore"
-    );
+      "Extended rod end in bore");
     body.close();
     rod.close();
     near(cylinder.connector("extension").frame.z, 230, "Retracted rod-tip datum");
     reject(function() {
       var invalid = new HydraulicCylinder(100, 100, 100);
-    }
-    );
+    });
     reject(function() {
       var invalid = new HydraulicCylinder(160, 100, Math.POSITIVE_INFINITY);
-    }
-    );
+    });
     reject(function() {
       var invalid = cylinder.extendForce(-1);
-    }
-    );
+    });
     trace("Press brake part tests passed");
   }
   static function checkPhaseSpeeds():Void {
@@ -60,51 +55,41 @@ class PressBrakePartTests {
     near(phases.extensionTime(0, 100), 4.79375, "Full no-load extension cycle");
     near(phases.extensionTime(60, 76.5), 1.10625, "Interval crossing speed change");
     near(phases.returnTime(100, 0), 10.0 / 7, "Full return cycle");
-    near(
-      phases.extensionTime(0, 68.5) + phases.extensionTime(68.5, 100),
+    near(phases.extensionTime(0, 68.5) + phases.extensionTime(68.5, 100),
       phases.extensionTime(0, 100),
-      "Phase times compose"
-    );
+      "Phase times compose");
     near(new CylinderPhaseSpeeds(100, 80, 8, 70, 0).extensionTime(0, 100), 12.5, "Entire stroke working");
     near(new CylinderPhaseSpeeds(100, 80, 8, 70, 100).extensionTime(0, 100), 1.25, "Entire stroke approaching");
     reject(function() {
       var invalid = new CylinderPhaseSpeeds(100, 80, 0, 70, 68.5);
-    }
-    );
+    });
     reject(function() {
       var invalid = new CylinderPhaseSpeeds(100, 80, 8, 70, 101);
-    }
-    );
+    });
     reject(function() {
       var invalid = new CylinderPhaseSpeeds(100, 80, 8, 70, -1);
-    }
-    );
+    });
     reject(function() {
       var invalid = new CylinderPhaseSpeeds(100, Math.POSITIVE_INFINITY, 8, 70, 68.5);
-    }
-    );
+    });
     reject(function() {
       var invalid = phases.extensionTime(10, 0);
-    }
-    );
+    });
     reject(function() {
       var invalid = phases.returnTime(0, 10);
-    }
-    );
+    });
     reject(function() {
       var invalid = phases.extensionTime(0, 101);
-    }
-    );
+    });
     reject(function() {
       var invalid = phases.extensionSpeed(Math.NaN);
-    }
-    );
+    });
   }
   static function near(actual:Float, expected:Float, label:String):Void {
     if (Math.abs(actual - expected) > 1e-6 * Math.max(1,
       Math.abs(expected))) throw '$label: $actual instead of $expected';
   }
-  static function reject(fn:Void -> Void):Void {
+  static function reject(fn:Void->Void):Void {
     var failed = false;
     try fn() catch (_:Dynamic) failed = true;
     if (!failed) throw "Invalid hydraulic dimensions or pressure accepted";

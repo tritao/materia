@@ -34,21 +34,18 @@ class CounterboredEnclosureLid {
       var spacingY = builder.dimension("holes.spacing-y", depth.value - 2 * EDGE_CLEARANCE);
 
       lid = builder.box(width, depth, thickness);
-      hole = builder.throughCounterbore(
-        lid,
+      hole = builder.throughCounterbore(lid,
         new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
         Vector.X(),
         localX,
         localY,
         boreDiameter,
         recessDiameter,
-        recessDepth
-      );
+        recessDepth);
       holes = builder.linearPattern(hole, columns, spacingX, Vector.X(), rows, spacingY, Vector.Y());
       finish = builder.subtract(lid, holes);
       builder.output(finish);
-    }
-    );
+    });
   }
 
   public function resize(width:Float, depth:Float, thickness:Float):Void {

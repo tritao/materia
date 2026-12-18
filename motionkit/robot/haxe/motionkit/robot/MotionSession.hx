@@ -27,19 +27,39 @@ class MotionSession {
   public var resumePending(default, null):Bool = false;
   public var faultCode(default, null):Int = 0;
 
-  public function new() {
-  }
+  public function new() {}
 
-  public function isFaulted():Bool return (switch (state) { case Faulted: true; default: false; });
-  public function isActive():Bool return !(switch (state) { case Idle: true; default: false; }) && !(switch (state) { case Faulted: true; default: false; });
-  public function isHolding():Bool return (switch (state) { case Holding: true; default: false; }) || (switch (state) { case Held: true; default: false; });
+  public function isFaulted():Bool return (switch (state) {
+    case Faulted: true;
+    default: false;
+  });
+  public function isActive():Bool return !(switch (state) {
+    case Idle: true;
+    default: false;
+  }) && !(switch (state) {
+    case Faulted: true;
+    default: false;
+  });
+  public function isHolding():Bool return (switch (state) {
+    case Holding: true;
+    default: false;
+  }) || (switch (state) {
+    case Held: true;
+    default: false;
+  });
   public function isStopping():Bool return switch state {
     case Stopping(_):
       true;
     case _:
       false;
   }
-  public function canStream():Bool return (switch (state) { case Running: true; default: false; }) || (switch (state) { case Idle: true; default: false; });
+  public function canStream():Bool return (switch (state) {
+    case Running: true;
+    default: false;
+  }) || (switch (state) {
+    case Idle: true;
+    default: false;
+  });
   public function hasPending():Bool return pending.length > 0;
 
   public function begin(?axis:Null<String>):Void {
@@ -50,11 +70,17 @@ class MotionSession {
 
   public function hold():Bool {
     requireReady();
-    if ((switch (state) { case Idle: true; default: false; })) {
+    if ((switch (state) {
+      case Idle: true;
+      default: false;
+    })) {
       state = Held;
       return false;
     }
-    if (!(switch (state) { case Running: true; default: false; })) return false;
+    if (!(switch (state) {
+      case Running: true;
+      default: false;
+    })) return false;
     state = Holding;
     resumePending = false;
     return true;
@@ -119,7 +145,10 @@ class MotionSession {
   }
 
   public function completed():Void {
-    if ((switch (state) { case Running: true; default: false; })) state = Idle;
+    if ((switch (state) {
+      case Running: true;
+      default: false;
+    })) state = Idle;
     jogAxis = null;
   }
 
@@ -139,5 +168,6 @@ class MotionSession {
     faultCode = 0;
   }
 
-  public function requireReady():Void if (isFaulted()) throw "Motion session is faulted; call reset() before new motion";
+  public function requireReady():Void if (isFaulted())
+    throw "Motion session is faulted; call reset() before new motion";
 }

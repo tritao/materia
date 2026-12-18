@@ -6,7 +6,7 @@ class RobotAuthorizationTests {
     assertions++;
     if (!value) throw "Robot authorization contract failed";
   }
-  static function refused(call:Void -> Void):Bool {
+  static function refused(call:Void->Void):Bool {
     try call() catch (_:Dynamic) return true;
     return false;
   }

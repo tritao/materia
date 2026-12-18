@@ -18,7 +18,7 @@ class PendantCompiler {
   public static inline final MAX_RULES:Int = 8;
 
   public static function compile(p:OperatorProfile,
-    stepUnits:Array<Int>, timeoutMs:Int, hostTimeoutMs:Int):CompiledPendant {
+      stepUnits:Array<Int>, timeoutMs:Int, hostTimeoutMs:Int):CompiledPendant {
     if (p == null) throw "A profile is required";
     if (stepUnits == null || stepUnits.length != 3) throw "Three step sizes are required";
     for (u in stepUnits) if (u <= 0) throw "Step sizes must be positive";

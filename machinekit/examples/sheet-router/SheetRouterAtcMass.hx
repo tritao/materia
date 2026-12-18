@@ -18,28 +18,23 @@ class SheetRouterAtcMass {
       for (member in machine.components()) {
         var id = member.id;
         if (id != "rackSupport" && id != "setterPad" && id != "setter"
-          && id != "chainYFixedBracket" && id != "toolRack" && id != "rackCover" && !StringTools.startsWith(
-            id,
-            "fork"
-          ) && !StringTools.startsWith(
-            id,
-            "rackCoverLift"
-          ) && !StringTools.startsWith(
-            id,
-            "atc"
-          )) continue;
+          && id != "chainYFixedBracket" && id != "toolRack" && id != "rackCover" && !StringTools.startsWith(id,
+          "fork") && !StringTools.startsWith(id,
+          "rackCoverLift") && !StringTools.startsWith(id,
+          "atc")) continue;
         var component = member.component,
-          pose = state.worldPose(id), mass = component.massProperties(), c = mass.centreOfMass;
+          pose = state.worldPose(id),
+          mass = component.massProperties(),
+          c = mass.centreOfMass;
         var cache = new PosedParts();
         var part = cache.posed(component, pose);
         try {
-          var physical = part.massProperties(), inertia = mass.inertia
-            == null ? physical.inertiaAtDensity(mass.mass / physical.volume) : mass.inertia.rotated(
-              pose.qx,
+          var physical = part.massProperties(),
+            inertia = mass.inertia
+              == null ? physical.inertiaAtDensity(mass.mass / physical.volume) : mass.inertia.rotated(pose.qx,
               pose.qy,
               pose.qz,
-              pose.qw
-            );
+              pose.qw);
           rows.push({
             id: id,
             parentId: parents.get(id),
@@ -64,10 +59,8 @@ class SheetRouterAtcMass {
           throw error;
         }
       }
-      File.saveContent(
-        'build/sheet-router-work/sr7/mass-y${Std.int(bed)}.json',
-        haxe.Json.stringify({workY: bed, parts: rows, guideAllowanceKg: 3}, null, "  ") + "\n"
-      );
+      File.saveContent('build/sheet-router-work/sr7/mass-y${Std.int(bed)}.json',
+        haxe.Json.stringify({workY: bed, parts: rows, guideAllowanceKg: 3}, null, "  ") + "\n");
       fixture.close();
       Sys.println('SR7 mass Y=$bed: ' + rows.length + ' parts');
     }

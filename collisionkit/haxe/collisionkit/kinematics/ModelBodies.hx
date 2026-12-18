@@ -38,14 +38,12 @@ class ModelBodies {
   final poseScratch:Array<Float> = [for (_ in 0...7) 0.0];
   var articulation = -1;
 
-  function new(
-    description:CollisionDescription,
-    model:KinematicModel,
-    name:String,
-    bodies:Array<Int>,
-    reference:KinematicState,
-    referenceName:String
-  ) {
+  function new(description:CollisionDescription,
+      model:KinematicModel,
+      name:String,
+      bodies:Array<Int>,
+      reference:KinematicState,
+      referenceName:String) {
     this.description = description;
     this.model = model;
     this.name = name;
@@ -62,9 +60,9 @@ class ModelBodies {
    * A rule the description already authors for a pair is kept.
    */
   public static function bind(description:CollisionDescription,
-    model:KinematicModel, reference:KinematicState):ModelBodies {
+      model:KinematicModel, reference:KinematicState):ModelBodies {
     if (reference.model != model) throw "Collision mapping needs a state of its model";
-    var direct = [for (_ in 0...model.bodyCount()) - 1];
+    var direct = [for (_ in 0...model.bodyCount()) -1];
     var result = new ModelBodies(description, model, "description", direct, reference, "authored reference");
     for (i in 0...description.bodies.length) {
       var body = description.bodies[i];
@@ -78,17 +76,14 @@ class ModelBodies {
       }
     }
     function structural(a:Int,
-      b:Int, reason:CollisionPairStatus):Void if (description.bodyRule(a, b) == null) description.setBodyRule(
-        a,
-        b,
-        CollisionPairRule.Allow,
-        reason
-      );
-    for (pair in KinematicBodyPairs.of(model)) if (direct[pair.a] >= 0 && direct[pair.b] >= 0) structural(
-      direct[pair.a],
+        b:Int, reason:CollisionPairStatus):Void if (description.bodyRule(a, b) == null) description.setBodyRule(a,
+      b,
+      CollisionPairRule.Allow,
+      reason);
+    for (pair in KinematicBodyPairs.of(model)) if (direct[pair.a] >= 0
+      && direct[pair.b] >= 0) structural(direct[pair.a],
       direct[pair.b],
-      reasonOf(pair.relation)
-    );
+      reasonOf(pair.relation));
     for (i in 0...result.followers.length) {
       var follower = result.followers[i], target = direct[result.followed[i]];
       structural(target, follower, CollisionPairStatus.Rigid);
@@ -107,29 +102,23 @@ class ModelBodies {
    * `fixedRoots`, bodies rigid to a root of the model are fixed in the cell
    * (a robot bolted down); otherwise only the model's structure decides.
    */
-  public static function describe(
-    description:CollisionDescription,
-    model:KinematicModel,
-    name:String,
-    group:Int,
-    reference:KinematicState,
-    referenceName:String,
-    fixedRoots:Bool
-  ):ModelBodies {
+  public static function describe(description:CollisionDescription,
+      model:KinematicModel,
+      name:String,
+      group:Int,
+      reference:KinematicState,
+      referenceName:String,
+      fixedRoots:Bool):ModelBodies {
     if (reference.model != model) throw 'Reference of "$name" must be a state of its model';
     var groups = KinematicBodyPairs.rigidGroups(model);
-    var bodies = [for (body in 0...model.bodyCount()) description.addBody(
-      '$name/${model.bodyIds[body]}',
+    var bodies = [for (body in 0...model.bodyCount()) description.addBody('$name/${model.bodyIds[body]}',
       group,
-      fixedRoots && model.bodyParentJoint[groups[body]] < 0
-    )];
+      fixedRoots && model.bodyParentJoint[groups[body]] < 0)];
     var result = new ModelBodies(description, model, name, bodies, reference, referenceName);
-    for (pair in KinematicBodyPairs.of(model)) description.setBodyRule(
-      bodies[pair.a],
+    for (pair in KinematicBodyPairs.of(model)) description.setBodyRule(bodies[pair.a],
       bodies[pair.b],
       CollisionPairRule.Allow,
-      reasonOf(pair.relation)
-    );
+      reasonOf(pair.relation));
     result.poseDescription();
     return result;
   }
@@ -152,12 +141,10 @@ class ModelBodies {
   function addFollower(body:Int, followerName:String, group:Int, structural:Bool):Int {
     if (articulation >= 0) throw 'Bodies of "$name" are already declared as an articulation';
     var target = bodies[body];
-    var follower = description.addBody(
-      '$name/$followerName',
+    var follower = description.addBody('$name/$followerName',
       group,
       description.bodies[target].fixed,
-      description.bodies[target].pose
-    );
+      description.bodies[target].pose);
     if (structural) description.setBodyRule(target, follower, CollisionPairRule.Allow, CollisionPairStatus.Rigid);
     if (structural) for (rule in description.bodyRules.copy()) {
       if (rule.rule != CollisionPairRule.Allow) continue;
@@ -197,16 +184,14 @@ class ModelBodies {
   }
 
   /** Transfer collision geometry and its mechanical follower together. */
-  public function transfer(
-    build:CollisionBuild,
-    body:Int,
-    current:CollisionPose,
-    target:CollisionPose,
-    fixed:Bool,
-    carrier:Int,
-    contacts:Array<Int>,
-    ?releasedPolicy:CollisionDescription
-  ):Void {
+  public function transfer(build:CollisionBuild,
+      body:Int,
+      current:CollisionPose,
+      target:CollisionPose,
+      fixed:Bool,
+      carrier:Int,
+      contacts:Array<Int>,
+      ?releasedPolicy:CollisionDescription):Void {
     if (build.description != description) throw "Transfer needs this mapping's live collision description";
     if (bodies.indexOf(body) >= 0 || carrier < -1
       || carrier >= model.bodyCount()) throw "Transfer needs an independent part and a valid mechanical carrier";
@@ -227,10 +212,8 @@ class ModelBodies {
   /** A state of the model at DOF values `q`, with the root poses of the reference (where the model sits in the cell). */
   public function state(q:Array<Float>):KinematicState {
     var state = new KinematicState(model, q);
-    for (body in 0...model.bodyCount()) if (model.bodyParentJoint[body] < 0) state.setRootPose(
-      body,
-      reference.rootPose(body)
-    );
+    for (body in 0...model.bodyCount()) if (model.bodyParentJoint[body] < 0) state.setRootPose(body,
+      reference.rootPose(body));
     return state;
   }
 
@@ -242,10 +225,8 @@ class ModelBodies {
       if (!Math.isFinite(q[i])) throw "Collision coordinates must be finite";
       state.q[i] = q[i];
     }
-    for (body in 0...model.bodyCount()) if (model.bodyParentJoint[body] < 0) state.setRootPose(
-      body,
-      reference.rootPose(body)
-    );
+    for (body in 0...model.bodyCount()) if (model.bodyParentJoint[body] < 0) state.setRootPose(body,
+      reference.rootPose(body));
     return state;
   }
 
@@ -286,7 +267,7 @@ class ModelBodies {
    * -1), with the pair's safety margin and influence distance.
    */
   public function avoidancePairs(build:CollisionBuild,
-    found:Array<CollisionDistance>, safety:Float, influence:Float):Array<AvoidancePair> {
+      found:Array<CollisionDistance>, safety:Float, influence:Float):Array<AvoidancePair> {
     function modelBody(worldBody:Int):Int {
       var described = build.bodyOf(worldBody);
       if (described < 0) return -1;
@@ -299,16 +280,14 @@ class ModelBodies {
     for (d in found) {
       var a = modelBody(d.bodyA), b = modelBody(d.bodyB);
       if (a < 0 && b < 0) continue;
-      pairs.push(new AvoidancePair(
-        a,
+      pairs.push(new AvoidancePair(a,
         b,
         new Vector3(d.pointA[0], d.pointA[1], d.pointA[2]),
         new Vector3(d.pointB[0], d.pointB[1], d.pointB[2]),
         new Vector3(d.normal[0], d.normal[1], d.normal[2]),
         d.distance,
         safety,
-        influence
-      ));
+        influence));
     }
     return pairs;
   }

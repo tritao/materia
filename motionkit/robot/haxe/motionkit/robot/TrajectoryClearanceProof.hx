@@ -61,19 +61,17 @@ class TrajectoryClearanceProof {
   final trajectory:TimedJointTrajectory;
   final velocity:Array<Float>;
   final contact:Bool;
-  final contactAt:Null<Array<Float> -> Bool>;
+  final contactAt:Null<Array<Float>->Bool>;
   final neighbourhood:Null<(Array<Float>, Float) -> Bool>;
   final depthLimit:Int;
 
-  function new(
-    world:ClearanceWorld,
-    trajectory:TimedJointTrajectory,
-    velocity:Array<Float>,
-    contact:Bool,
-    contactAt:Null<Array<Float> -> Bool>,
-    neighbourhood:Null<(Array<Float>, Float) -> Bool>,
-    depthLimit:Int
-  ) {
+  function new(world:ClearanceWorld,
+      trajectory:TimedJointTrajectory,
+      velocity:Array<Float>,
+      contact:Bool,
+      contactAt:Null<Array<Float>->Bool>,
+      neighbourhood:Null<(Array<Float>, Float) -> Bool>,
+      depthLimit:Int) {
     this.world = world;
     this.trajectory = trajectory;
     this.velocity = velocity;
@@ -89,17 +87,15 @@ class TrajectoryClearanceProof {
    * world that is a `ClearanceScene`; `closestSamples` closest-pair queries
    * are spread over the motion.
    */
-  public static function run(
-    world:ClearanceWorld,
-    trajectory:TimedJointTrajectory,
-    velocity:Array<Float>,
-    contact:Bool,
-    ?contactAt:Array<Float> -> Bool,
-    ?neighbourhood:(Array<Float>, Float) -> Bool,
-    ?events:Array<ClearanceEvent>,
-    depthLimit:Int = 16,
-    closestSamples:Int = 8
-  ):TrajectoryClearanceProof {
+  public static function run(world:ClearanceWorld,
+      trajectory:TimedJointTrajectory,
+      velocity:Array<Float>,
+      contact:Bool,
+      ?contactAt:Array<Float>->Bool,
+      ?neighbourhood:(Array<Float>, Float) -> Bool,
+      ?events:Array<ClearanceEvent>,
+      depthLimit:Int = 16,
+      closestSamples:Int = 8):TrajectoryClearanceProof {
     if (world == null || trajectory == null || velocity == null || depthLimit
       < 0) throw "A trajectory clearance proof needs a world, a motion, joint speed bounds and a depth limit";
     var proof = new TrajectoryClearanceProof(world,
@@ -129,11 +125,9 @@ class TrajectoryClearanceProof {
       if (end > start) {
         proof.piece(start, end, 0);
         if (proof.failure != null) break;
-        proof.sampleClosest(
-          start,
+        proof.sampleClosest(start,
           end,
-          Std.int(Math.max(1, Math.round(closestSamples * (end - start) / Math.max(duration, 1e-12))))
-        );
+          Std.int(Math.max(1, Math.round(closestSamples * (end - start) / Math.max(duration, 1e-12)))));
       } else {
         proof.check(start);
         if (proof.failure != null) break;

@@ -21,22 +21,18 @@ class LinearPatternFeature extends Feature {
   public final secondCount:Parameter;
   public final secondSpacing:Parameter;
 
-  public function new(
-    source:Feature,
-    countValue:Float,
-    spacingValue:Float,
-    direction:Vector,
-    secondCountValue:Float = 1,
-    secondSpacingValue:Float = 1,
-    ?secondDirection:Vector
-  ) {
+  public function new(source:Feature,
+      countValue:Float,
+      spacingValue:Float,
+      direction:Vector,
+      secondCountValue:Float = 1,
+      secondSpacingValue:Float = 1,
+      ?secondDirection:Vector) {
     super();
     this.source = source;
     this.direction = normalizedDirection(direction, "linear pattern direction");
-    this.secondDirection = secondDirection == null ? null : normalizedDirection(
-      secondDirection,
-      "linear pattern second direction"
-    );
+    this.secondDirection = secondDirection == null ? null : normalizedDirection(secondDirection,
+      "linear pattern second direction");
     if (this.secondDirection == null && secondCountValue
       != 1) throw new ParametricError("linear pattern needs a second direction when its second count exceeds one");
     if (this.secondDirection != null && Math.abs(this.direction.dot(this.secondDirection))
@@ -44,15 +40,13 @@ class LinearPatternFeature extends Feature {
     count = new Parameter(this, "linear.count", countValue, 0, true, 10000, ParameterKind.Count);
     spacing = new Parameter(this, "linear.spacing", spacingValue, 0, false, 1e300, ParameterKind.Length);
     secondCount = new Parameter(this, "linear.secondCount", secondCountValue, 0, true, 10000, ParameterKind.Count);
-    secondSpacing = new Parameter(
-      this,
+    secondSpacing = new Parameter(this,
       "linear.secondSpacing",
       secondSpacingValue,
       0,
       false,
       1e300,
-      ParameterKind.Length
-    );
+      ParameterKind.Length);
   }
 
   override public function serializationType():String {
@@ -78,10 +72,8 @@ class LinearPatternFeature extends Feature {
         for (index in 0...firstCount) {
           var firstOffset = (index - (firstCount - 1) / 2) * spacing.value;
           var translation = direction.scale(firstOffset).add(otherDirection.scale(secondOffset));
-          copies.push(Shape.instance(
-            context.shape(source).translate(translation.native()),
-            otherCount > 1 ? "i" + index + "." + other : "i" + index
-          ));
+          copies.push(Shape.instance(context.shape(source).translate(translation.native()),
+            otherCount > 1 ? "i" + index + "." + other : "i" + index));
         }
       }
       var result = EvaluationResult.fromShape(Shape.compound(copies));

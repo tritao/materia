@@ -85,10 +85,8 @@ class StockMeshes {
       normals.blit(vertexBase * 12, mesh.normals, 0, mesh.vertexCount * 12);
       colors.blit(vertexBase * 4, mesh.colors, 0, mesh.vertexCount * 4);
       if (vertexBase == 0) indices.blit(indexBase * 4, mesh.indices, 0, mesh.triangleCount * 12);
-      else for (index in 0...mesh.triangleCount * 3) indices.setInt32(
-        (indexBase + index) * 4,
-        mesh.indices.getInt32(index * 4) + vertexBase
-      );
+      else for (index in 0...mesh.triangleCount * 3) indices.setInt32((indexBase + index) * 4,
+        mesh.indices.getInt32(index * 4) + vertexBase);
       vertexBase += mesh.vertexCount;
       indexBase += mesh.triangleCount * 3;
     }

@@ -21,20 +21,18 @@ class PickingStationConfig {
   public final benchDepth:Float;
   public final shelfInclinationDegrees:Float;
 
-  public function new(
-    binWidth:Float = 220,
-    binDepth:Float = 300,
-    binHeight:Float = 180,
-    binWallThickness:Float = 3,
-    binsPerShelf:Int = 3,
-    shelfCount:Int = 2,
-    shelfSpacing:Float = 300,
-    rackDepth:Float = 380,
-    benchWidth:Float = 900,
-    benchHeight:Float = 850,
-    benchDepth:Float = 600,
-    shelfInclinationDegrees:Float = 0
-  ) {
+  public function new(binWidth:Float = 220,
+      binDepth:Float = 300,
+      binHeight:Float = 180,
+      binWallThickness:Float = 3,
+      binsPerShelf:Int = 3,
+      shelfCount:Int = 2,
+      shelfSpacing:Float = 300,
+      rackDepth:Float = 380,
+      benchWidth:Float = 900,
+      benchHeight:Float = 850,
+      benchDepth:Float = 600,
+      shelfInclinationDegrees:Float = 0) {
     for (value in [
       binWidth,
       binDepth,
@@ -104,13 +102,12 @@ class PickingStationConfig {
   public function indicatorY():Float return -rackDepth / 2 - INDICATOR_DEPTH / 2 - 4;
 
   public function positionId(shelfIndex:Int, binIndex:Int,
-    prefix:String = "rack-01"):String return '$prefix/shelf-${twoDigits(shelfIndex)}/bin-${twoDigits(binIndex)}';
+      prefix:String = "rack-01"):String return '$prefix/shelf-${twoDigits(shelfIndex)}/bin-${twoDigits(binIndex)}';
 
-  public function indicatorId(shelfIndex:Int, binIndex:Int, prefix:String = "rack-01"):String return positionId(
-    shelfIndex,
+  public function indicatorId(shelfIndex:Int, binIndex:Int,
+      prefix:String = "rack-01"):String return positionId(shelfIndex,
     binIndex,
-    prefix
-  ) + "/indicator";
+    prefix) + "/indicator";
 
   static function twoDigits(value:Int):String return value < 10 ? "0" + value : Std.string(value);
   static function finitePositive(value:Float):Bool return Math.isFinite(value) && value > 0;

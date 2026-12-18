@@ -13,7 +13,7 @@ class Dock implements Skill {
 
   public final navigator:Navigator;
   public final target:DockingTarget;
-  public final observePerception:RobotSnapshot -> PerceptionSnapshot;
+  public final observePerception:RobotSnapshot->PerceptionSnapshot;
   public final minimumConfidence:Float;
   public final positionTolerance:Float;
   public final headingTolerance:Float;
@@ -23,15 +23,13 @@ class Dock implements Skill {
   final lifecycle:SkillLifecycle = new SkillLifecycle();
   var approach:Null<GoTo> = null;
 
-  public function new(
-    navigator:Navigator,
-    target:DockingTarget,
-    observePerception:RobotSnapshot -> PerceptionSnapshot,
-    ?minimumConfidence:Float = 0.5,
-    ?positionTolerance:Float = DEFAULT_POSITION_TOLERANCE,
-    ?headingTolerance:Float = DEFAULT_HEADING_TOLERANCE,
-    ?blockedTimeoutSeconds:Float = 10.0
-  ) {
+  public function new(navigator:Navigator,
+      target:DockingTarget,
+      observePerception:RobotSnapshot->PerceptionSnapshot,
+      ?minimumConfidence:Float = 0.5,
+      ?positionTolerance:Float = DEFAULT_POSITION_TOLERANCE,
+      ?headingTolerance:Float = DEFAULT_HEADING_TOLERANCE,
+      ?blockedTimeoutSeconds:Float = 10.0) {
     if (navigator == null || target == null || observePerception == null || !Math.isFinite(minimumConfidence)
       || minimumConfidence < 0.0 || minimumConfidence > 1.0 || !Math.isFinite(positionTolerance)
       || positionTolerance <= 0.0 || !Math.isFinite(headingTolerance) || headingTolerance
@@ -52,12 +50,10 @@ class Dock implements Skill {
     if (target.detection.confidence < minimumConfidence) return lifecycle.fail("Docking target confidence is too low");
     if (estimate.referenceFrame
       != target.detection.frameId) return lifecycle.fail("Docking target and localization frames differ");
-    var value = new GoTo(
-      navigator,
+    var value = new GoTo(navigator,
       new NavigationGoal(target.approachPose, estimate.referenceFrame, positionTolerance, headingTolerance),
       observePerception,
-      blockedTimeoutSeconds
-    );
+      blockedTimeoutSeconds);
     approach = value;
     value.start();
     sync(value.status());

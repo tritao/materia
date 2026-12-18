@@ -10,10 +10,8 @@ class DraftedCorePlannerTests {
     assertions++;
     if (!value) throw message;
   }
-  static function near(actual:Float, expected:Float, message:String):Void check(
-    Math.abs(actual - expected) < 1e-5,
-    message + ": " + actual + " vs " + expected
-  );
+  static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 1e-5,
+    message + ": " + actual + " vs " + expected);
   static function volume(width:Float, depth:Float, radius:Float, height:Float, degrees:Float):Float {
     var inset = height * Math.tan(degrees * Math.PI / 180);
     var opening = width * depth - (4 - Math.PI) * radius * radius;
@@ -44,66 +42,50 @@ class DraftedCorePlannerTests {
     near(R.volume(core.cavity, core.id), expected, "gross rounded draft agrees with analytic frustum volume");
     var cover = document.recipe.linerThickness, glue = document.recipe.adhesiveLineThickness;
     var radians = 2 * Math.PI / 180, inset = cover / Math.cos(radians) + glue * Math.tan(radians);
-    near(
-      R.volume(core.foamEnvelope, core.id),
+    near(R.volume(core.foamEnvelope, core.id),
       volume(100 - 2 * inset, 80 - 2 * inset, 6 - inset, 60 - cover - glue, 2),
-      "foam includes normal lining thickness on drafted walls and the top adhesive line"
-    );
+      "foam includes normal lining thickness on drafted walls and the top adhesive line");
     var top = MoldCores.section(core.foamEnvelope, 100 - glue, core.id);
-    near(
-      materia.casting.CastingProfileGeometry.bounds(top[0].contour).width,
+    near(materia.casting.CastingProfileGeometry.bounds(top[0].contour).width,
       100 - 2 * inset,
-      "authored opening dimensions stay at withdrawal, with explicit foam allowances"
-    );
-    near(
-      R.volume(CastingRegion.Difference(MoldCores.foam(core), [core.foamEnvelope]), core.id),
+      "authored opening dimensions stay at withdrawal, with explicit foam allowances");
+    near(R.volume(CastingRegion.Difference(MoldCores.foam(core), [core.foamEnvelope]), core.id),
       0,
-      "every posed wire layer stays inside the finished lined foam envelope"
-    );
-    check(
-      R.volume(MoldCores.foam(core), core.id) < R.volume(core.foamEnvelope, core.id),
-      "adhesive gaps between drafted layers remain separate from EPS material"
-    );
+      "every posed wire layer stays inside the finished lined foam envelope");
+    check(R.volume(MoldCores.foam(core), core.id) < R.volume(core.foamEnvelope, core.id),
+      "adhesive gaps between drafted layers remain separate from EPS material");
     for (layer in core.layers) check(layer.block.height <= 16 + 1e-7,
       "drafted stock fits the declared block thickness");
     var drawings = machinekit.tooling.ToolingSectionReview.build(plan);
-    check(
-      drawings.records.length == 4 && drawings.validation.filter(row -> row.status != Status.Pass).length == 0,
-      "all drafted foam layers retain exact line/arc section drawings"
-    );
+    check(drawings.records.length == 4 && drawings.validation.filter(row -> row.status != Status.Pass).length == 0,
+      "all drafted foam layers retain exact line/arc section drawings");
     var review = machinekit.tooling.CastingMoldCad.review(plan);
     near(review.symmetricDifferenceMm3, 0, "drafted EPS reconstructs the actual source casting");
-    for (rule in ["coverage", "assembly-graph", "demolding-graph"]) check(
-      review.validation.filter(row -> row.rule == "tooling.cad." + rule && row.status == Status.Pass).length == 1,
-      "drafted EPS passes complete " + rule
-    );
+    for (rule in ["coverage", "assembly-graph", "demolding-graph"])
+      check(review.validation.filter(row -> row.rule == "tooling.cad." + rule && row.status == Status.Pass).length == 1,
+        "drafted EPS passes complete " + rule);
     var processSpec = ProcessTests.spec();
     processSpec.recipeFingerprint = ToolingCodec.recipeFingerprint(document.recipe);
-    var process = materia.tooling.process.CastingProcessAnalysis.analyze(
-      plan,
+    var process = materia.tooling.process.CastingProcessAnalysis.analyze(plan,
       processSpec,
       9.80665,
       null,
-      machinekit.tooling.CastingFillAnalysis.fromPlan
-    ), fill = process.fill;
+      machinekit.tooling.CastingFillAnalysis.fromPlan),
+      fill = process.fill;
     check(fill != null, "drafted EPS shares the native fill pipeline");
     if (fill == null) throw "Missing drafted EPS fill report";
     var uplift = fill.levels[fill.levels.length - 1].cores.filter(row -> row.id == core.id)[0];
     near(uplift.submergedVolumeMm3, expected, "drafted gross uplift uses the exact cavity volume");
     var effort = materia.tooling.export.ToolingFabrication.effort(plan, FabricationTests.spec());
-    near(
-      effort.mixMassKg,
+    near(effort.mixMassKg,
       (240 * 180 * 100 - expected) * document.recipe.mixDensityKgM3 * 1e-9,
-      "drafted orientation effort uses exact resin geometry"
-    );
+      "drafted orientation effort uses exact resin geometry");
     var shortStock = ToolingCodec.copy(document);
     shortStock.recipe.coreWireAxis = materia.tooling.ToolingRecipe.CoreWireAxis.Y;
     var message = "";
     try machinekit.tooling.CastingMoldCad.plan(shortStock, options) catch (error:Dynamic) message = Std.string(error);
-    check(
-      message.indexOf("EPS core pocket: Unsupported drafted EPS cross-profile tiling") >= 0,
-      "impossible cross-profile stock splitting fails with the source feature ID"
-    );
+    check(message.indexOf("EPS core pocket: Unsupported drafted EPS cross-profile tiling") >= 0,
+      "impossible cross-profile stock splitting fails with the source feature ID");
     Sys.println("DraftedCorePlannerTests: " + assertions + " assertions passed");
   }
 }

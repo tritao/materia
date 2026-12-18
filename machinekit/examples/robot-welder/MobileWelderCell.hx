@@ -28,11 +28,9 @@ class MobileWelderCell extends MachineAssembly {
     tableTop = RobotArm.TABLE_TOP + MobileBase.DECK_Z + MobileBase.DECK_THICKNESS;
     include("robot", robot, MobileBaseCell.floorFrame(ORIGIN));
     group("Room");
-    addComponent(
-      "floor",
+    addComponent("floor",
       new RoomBlock(8000, 6000, 50, "painted steel", "Floor"),
-      AssemblyFrames.translation(0, 0, -50)
-    );
+      AssemblyFrames.translation(0, 0, -50));
     group("Workholding");
     addComponent("table", new ArmTable(300, 900, tableTop), AssemblyFrames.translation(2000, 0, 0));
     group("Weldment");
@@ -49,18 +47,14 @@ class MobileWelderCell extends MachineAssembly {
       qw: Math.cos(Math.PI / 4)
     };
     var tableFrame = solvedPoses().get("table");
-    var seat = AssemblyFrames.compose(
-      AssemblyFrames.inverse(tableFrame),
-      AssemblyFrames.compose(desired, memberConnectorFrame("work/basePlate", "base"))
-    );
+    var seat = AssemblyFrames.compose(AssemblyFrames.inverse(tableFrame),
+      AssemblyFrames.compose(desired, memberConnectorFrame("work/basePlate", "base")));
     addMemberConnector("table", "weldmentSeat", seat);
     addMate("work-mount", "fixed", "table", "weldmentSeat", "work/basePlate", "base");
     addComponent("clamp", new WorkClamp());
-    addMemberConnector(
-      "work/basePlate",
+    addMemberConnector("work/basePlate",
       "clampSeat",
-      AssemblyFrames.axial(WeldingCell.CLAMP_X, WeldingCell.CLAMP_Y, WeldingWorkpiece.PLATE_THICKNESS)
-    );
+      AssemblyFrames.axial(WeldingCell.CLAMP_X, WeldingCell.CLAMP_Y, WeldingWorkpiece.PLATE_THICKNESS));
     addMate("work-clamp", "fixed", "work/basePlate", "clampSeat", "clamp", "contact");
     connectPorts("work-lead", "robot", "workLead", "clamp", "lead");
     var control = robot.port("control", "robot");

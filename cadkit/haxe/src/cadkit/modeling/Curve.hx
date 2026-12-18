@@ -52,59 +52,49 @@ class Curve extends Model {
   }
 
   public static function line(start:Vector, end:Vector):Curve {
-    return new Curve(leaf(
-      Shape.fromOwnedHandle(CadKit.lineChecked(start.native(), end.native())),
+    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.lineChecked(start.native(), end.native())),
       "line",
-      vec(start) + "|" + vec(end)
-    ));
+      vec(start) + "|" + vec(end)));
   }
 
   public static function arc(start:Vector, middle:Vector, end:Vector):Curve {
-    return new Curve(leaf(
-      Shape.fromOwnedHandle(CadKit.arcChecked(start.native(), middle.native(), end.native())),
+    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.arcChecked(start.native(), middle.native(), end.native())),
       "arc",
-      vec(start) + "|" + vec(middle) + "|" + vec(end)
-    ));
+      vec(start) + "|" + vec(middle) + "|" + vec(end)));
   }
 
   public static function circle(radius:Float, ?plane:Plane):Curve {
     if (plane == null) plane = Plane.XY();
-    return new Curve(leaf(
-      Shape.fromOwnedHandle(CadKit.circleChecked(plane.origin.native(), plane.normal.native(), radius)),
+    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.circleChecked(plane.origin.native(), plane.normal.native(),
+      radius)),
       "circle",
-      vec(plane.origin) + "|" + vec(plane.normal) + "|" + ShapeKey.number(radius)
-    ));
+      vec(plane.origin) + "|" + vec(plane.normal) + "|" + ShapeKey.number(radius)));
   }
 
   public static function spline(points:Array<Vector>):Curve {
     var values:Array<CadKit.Vec3> = [];
     for (p in points) values.push(p.native());
     // The same points give the same curve: keyed by their exact bits.
-    return new Curve(leaf(
-      Shape.fromOwnedHandle(CadKit.splineChecked(values)),
+    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.splineChecked(values)),
       "spline",
-      [for (p in points) vec(p)].join(";")
-    ));
+      [for (p in points) vec(p)].join(";")));
   }
 
   public static function polyline(points:Array<Vector>, closed:Bool = false):Curve {
     var values:Array<CadKit.Vec3> = [];
     for (p in points) values.push(p.native());
-    return new Curve(leaf(
-      Shape.fromOwnedHandle(CadKit.polylineChecked(values, closed ? 1 : 0)),
+    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.polylineChecked(values, closed ? 1 : 0)),
       "polyline",
-      (closed ? "closed" : "open") + "|" + [for (p in points) vec(p)].join(";")
-    ));
+      (closed ? "closed" : "open") + "|" + [for (p in points) vec(p)].join(";")));
   }
 
   public static function wire(curves:Array<Curve>):Curve {
     var edges:Array<Shape> = [];
     try {
       for (curve in curves) {
-        for (i in 0...curve.shape.subshapeCount(CadKit.ShapeKind.Edge)) edges.push(curve.shape.subshape(
-          CadKit.ShapeKind.Edge,
-          i
-        ));
+        for (i in 0...curve.shape.subshapeCount(CadKit.ShapeKind.Edge))
+          edges.push(curve.shape.subshape(CadKit.ShapeKind.Edge,
+            i));
       }
       var wireShape = Shape.fromOwnedHandle(CadKit.wireChecked(Model.refs(edges)));
       // The wire is made of every edge of the curves, in order: keyed by the curves' keys when they all have one.
@@ -132,12 +122,10 @@ class Curve extends Model {
   public function offset(distance:Float):Curve {
     var wire = asWire();
     try {
-      var result = fromOperation(new Operation(
-        CadKit.wireOffsetOperationChecked(wire.shape.borrowHandle(), distance),
+      var result = fromOperation(new Operation(CadKit.wireOffsetOperationChecked(wire.shape.borrowHandle(), distance),
         null,
         null,
-        "wire-offset"
-      ));
+        "wire-offset"));
       wire.close();
       return result;
     } catch (error:Dynamic) {
@@ -147,10 +135,8 @@ class Curve extends Model {
   }
 
   public function project(target:Model, direction:Vector):Curve {
-    return new Curve(Shape.fromOwnedHandle(CadKit.projectChecked(
-      shape.borrowHandle(),
+    return new Curve(Shape.fromOwnedHandle(CadKit.projectChecked(shape.borrowHandle(),
       target.shape.borrowHandle(),
-      direction.native()
-    )));
+      direction.native())));
   }
 }

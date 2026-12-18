@@ -2,8 +2,8 @@ import machinekit.assembly.MachineAssembly;
 
 private class BomExample {
   public final name:String;
-  public final create:Void -> MachineAssembly;
-  public function new(name:String, create:Void -> MachineAssembly) {
+  public final create:Void->MachineAssembly;
+  public function new(name:String, create:Void->MachineAssembly) {
     this.name = name;
     this.create = create;
   }
@@ -22,7 +22,8 @@ class BomExport {
     var releasePath = "machinekit/examples/" + args[0] + "/releases.json";
     var releases = sys.FileSystem.exists(releasePath)
       ? machinekit.component.BomReleases.parse(sys.io.File.getContent(releasePath)) : null;
-    sys.io.File.saveContent(args[3], haxe.Json.stringify(machine.bomDocument(args[0], args[1], args[2], releases), null, "  ") + "\n");
+    sys.io.File.saveContent(args[3],
+      haxe.Json.stringify(machine.bomDocument(args[0], args[1], args[2], releases), null, "  ") + "\n");
   }
 
   /** The names supported by the command and by example-BOM validation. */

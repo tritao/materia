@@ -17,7 +17,8 @@ class PinionPivotAnchor extends MachineComponent {
     super('PINION-PIVOT-ANCHOR-' + hostZ + '-' + topMount, "Machined pinion pivot anchor", "steel C45");
     declareDrawingNumber(drawing);
     addFacet(new ProcurementIntent(Make("machining")));
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source", "").setToken("ratingsBasis", "Stated")));
+    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
+      "").setToken("ratingsBasis", "Stated")));
     lockManufacturingMaterial("steel C45");
     this.hostZ = hostZ;
     this.topMount = topMount;
@@ -49,20 +50,25 @@ class PinionPivotAnchor extends MachineComponent {
     // X root screws sit outside the reach-arm side walls, with room for
     // the washer and socket. Bolting on a wall centre traps the head.
     for (x in (topMount ? [-6.0, 16.0] : [-28.0, 38.0])) for (row in 0...2) bores.push(topMount ? {
-      id:'host-$x-$row', frame:AxisBuilder.orient(x,
-        30, hostZ + (row == 0 ? 14 : 40), [1.0, 0, 0], [0.0, -1, 0]), diameter : 8.6, depth : 6.0
+      id: 'host-$x-$row', frame: AxisBuilder.orient(x,
+        30, hostZ + (row == 0 ? 14 : 40), [1.0, 0, 0], [0.0, -1, 0]), diameter: 8.6, depth: 6.0
     }
-    : {
-      id: 'host-$x-$row',
-      frame: AxisBuilder.orient(x, row == 0 ? -12.0 : 48.0, hostZ - 8, [1.0, 0, 0], [0.0, 0, 1]),
-      diameter : 8.6,
-      depth : 8.0
-    });
+      : {
+        id: 'host-$x-$row',
+        frame: AxisBuilder.orient(x, row == 0 ? -12.0 : 48.0, hostZ - 8, [1.0, 0, 0], [0.0, 0, 1]),
+        diameter: 8.6,
+        depth: 8.0
+      });
     for (bore in bores) addConnector(bore.id, Mount, bore.frame);
   }
   override public function revisionFingerprint():Null<String> {
     if (drawingNumber == null) return null;
-    return machinekit.component.BomRevision.fingerprint([drawingNumber, materialSpec(), machinekit.component.ComponentNumberKey.encode(hostZ), Std.string(topMount)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([
+      drawingNumber,
+      materialSpec(),
+      machinekit.component.ComponentNumberKey.encode(hostZ),
+      Std.string(topMount)
+    ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
   /** Canonical box bounds x0,x1,y0,y1,z0,z1, shared by CAD and local FE. */
@@ -88,10 +94,19 @@ class PinionPivotAnchor extends MachineComponent {
    * The stock blocks with every bore as one holes step, each 0.1 mm past its depth as before. Threaded bores use the
    * major-diameter collision envelope, as do the standard nuts; tap-drill and engagement checks are separate manufacturing data.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var stock = b.label(b.unionAll([for (r in stockRegions()) b.boxBetween(r[0], r[1], r[2], r[3], r[4], r[5])]), "Stock");
-    var holes:Array<cadkit.parametric.HoleSpec> = [for (bore in bores) {frame: bore.frame, x: 0, y: 0, diameter: bore.diameter, depth: bore.depth + 0.1,
-      kind: Bore, name: bore.id}];
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var stock = b.label(b.unionAll([for (r in stockRegions()) b.boxBetween(r[0], r[1], r[2], r[3], r[4], r[5])]),
+      "Stock");
+    var holes:Array<cadkit.parametric.HoleSpec> = [for (bore in bores) {
+      frame: bore.frame,
+      x: 0,
+      y: 0,
+      diameter: bore.diameter,
+      depth: bore.depth + 0.1,
+      kind: Bore,
+      name: bore.id
+    }];
     return b.label(b.holes(stock, holes), "Bores");
   }
 }

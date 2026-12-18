@@ -184,13 +184,9 @@ class RobotWorldTests {
           Reflect.setField(value, "profile", robotkit.profile.RobotProfileCodec.toRecord(profile));
           sys.io.File.saveContent(path, haxe.Json.stringify(value));
         } else if (Reflect.field(value,
-          "schemaVersion") == DeviceLayout.VERSION && Reflect.hasField(value, "channels") && !Reflect.hasField(
-            value,
-            "device"
-          ) && !Reflect.hasField(
-            value,
-            "model"
-          )) {
+          "schemaVersion") == DeviceLayout.VERSION && Reflect.hasField(value, "channels") && !Reflect.hasField(value,
+          "device") && !Reflect.hasField(value,
+          "model")) {
           var layout = DeviceLayout.decode(sys.io.File.getBytes(path));
           sys.io.File.saveBytes(path, DeviceLayout.encode(layout));
         }
@@ -327,21 +323,18 @@ class RobotWorldTests {
     var channel = channels.get(name);
     if (channel == null) throw 'Missing recording channel $name';
     var decoded = channel.decode(channel.encode(entry));
-    return new RobotRecordingEntry(
-      entry.ordinal,
+    return new RobotRecordingEntry(entry.ordinal,
       decoded.robotId,
       decoded.event,
       entry.sourceSequence,
       entry.sourceTimestampNs,
       entry.sourceClockId,
-      entry.recordingTimestampNs
-    );
+      entry.recordingTimestampNs);
   }
 
   static function testPolynomialExecutionPlan():Void {
     var segment = new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(100000000), [[0.0, 1.0], [0.0, -1.0]]);
-    var plan = new robotkit.execution.ExecutionPlanSubmission(
-      Int64.ofInt(7),
+    var plan = new robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(7),
       Int64.ofInt(1),
       Int64.ofInt(1),
       0,
@@ -354,25 +347,22 @@ class RobotWorldTests {
       null,
       null,
       null,
-      false
-    );
+      false);
     check(plan.segments.length == 1, "execution plan uses polynomial payload");
     check(plan.copy().segments[0].coefficients[1][1] == -1.0, "execution plan copy keeps coefficients");
     var gapRejected = false;
-    try new robotkit.execution.ExecutionPlanSubmission(
-      Int64.ofInt(8),
+    try new robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(8),
       Int64.ofInt(1),
       Int64.ofInt(1),
       0,
       [0.0, 0.0],
       [0.0, 0.0],
       [0.0, 0.0],
-      [segment, new TrajectorySegment(Int64.ofInt(100000001), Int64.ofInt(100000000), [[0.1, 1.0], [-0.1, -1.0]])]
-    ) catch (_:Dynamic) gapRejected = true;
+      [segment, new TrajectorySegment(Int64.ofInt(100000001), Int64.ofInt(100000000), [[0.1, 1.0], [-0.1, -1.0]])])
+    catch (_:Dynamic) gapRejected = true;
     check(gapRejected, "execution plan rejects a one-nanosecond segment gap");
     var eventRejected = false;
-    try new robotkit.execution.ExecutionPlanSubmission(
-      Int64.ofInt(8),
+    try new robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(8),
       Int64.ofInt(1),
       Int64.ofInt(1),
       0,
@@ -386,18 +376,16 @@ class RobotWorldTests {
       null,
       null,
       false,
-      [new ProcessTimedEvent(Int64.ofInt(100000001), "test", ProcessEventValue.Digital(true))]
-    ) catch (_:Dynamic) eventRejected = true;
+      [new ProcessTimedEvent(Int64.ofInt(100000001), "test", ProcessEventValue.Digital(true))]) catch (_:Dynamic)
+      eventRejected = true;
     check(eventRejected, "execution plan rejects an event beyond its payload duration");
     var recording = new RobotRecording();
     recording.recordCommand(RobotCommand.ExecutionPlan(plan));
     var replayed = roundTripRecording(recording.entries[0]);
     switch replayed.event {
       case Command(ExecutionPlan(value)):
-        check(
-          value.planId == Int64.ofInt(7) && value.segments[0].degree == 1,
-          "polynomial plan survives recording round trip"
-        );
+        check(value.planId == Int64.ofInt(7) && value.segments[0].degree == 1,
+          "polynomial plan survives recording round trip");
       case _:
         throw "Expected recorded polynomial plan";
     }
@@ -407,8 +395,7 @@ class RobotWorldTests {
     var longPath = '/tmp/robotkit-${Sys.getPid()}-long.mcap';
     var writer = new McapRobotRecording(longPath, 16 * 1024 * 1024, false);
     equal(writer.memory, null, "file-only recording disables in-memory retention");
-    for (index in 0...1000) writer.recordSnapshot(new RobotSnapshot(
-      "long",
+    for (index in 0...1000) writer.recordSnapshot(new RobotSnapshot("long",
       Int64.ofInt(index),
       Int64.ofInt(index),
       [index],
@@ -419,8 +406,7 @@ class RobotWorldTests {
       Int64.ofInt(index),
       [],
       "long.clock",
-      "host"
-    ));
+      "host"));
     writer.close();
     var terminal = McapRecordingReader.status(longPath);
     check(terminal != null, "terminal recording status survives close");
@@ -442,35 +428,27 @@ class RobotWorldTests {
 
     var overflowPath = '/tmp/robotkit-${Sys.getPid()}-overflow.mcap';
     var overflow = new McapRobotRecording(overflowPath, 1, false);
-    throws(
-      function() overflow.recordSnapshot(new RobotSnapshot(
-        "overflow",
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        [1.0],
-        [],
-        [],
-        1,
-        0
-      )),
-      "byte-bounded queue reports oversized payload overflow"
-    );
+    throws(function() overflow.recordSnapshot(new RobotSnapshot("overflow",
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      [1.0],
+      [],
+      [],
+      1,
+      0)),
+      "byte-bounded queue reports oversized payload overflow");
     throws(overflow.close, "close reports prior recording drop");
     var overflowStatus = McapRecordingReader.status(overflowPath);
     var overflowStatusValue:McapRecordingStatus = cast overflowStatus;
-    check(
-      overflowStatus != null && Int64.compare(overflowStatusValue.dropped, Int64.ofInt(1)) == 0,
-      "drop status survives reopening"
-    );
+    check(overflowStatus != null && Int64.compare(overflowStatusValue.dropped, Int64.ofInt(1)) == 0,
+      "drop status survives reopening");
     sys.FileSystem.deleteFile(overflowPath);
     sys.FileSystem.deleteFile(overflowPath + ".incomplete.status");
 
     var failurePath = '/tmp/robotkit-${Sys.getPid()}-write-failure';
     sys.FileSystem.createDirectory(failurePath);
-    throws(
-      function() new McapRobotRecording(failurePath, 1024, false),
-      "MCAP writer creation reports output open failure synchronously"
-    );
+    throws(function() new McapRobotRecording(failurePath, 1024, false),
+      "MCAP writer creation reports output open failure synchronously");
     check(!sys.FileSystem.exists(failurePath + ".incomplete"), "failed writer creation removes its incomplete marker");
     sys.FileSystem.deleteDirectory(failurePath);
 
@@ -479,8 +457,7 @@ class RobotWorldTests {
   static function testReplayCorrectness():Void {
     var recording = new RobotRecording();
     recording.recordCommand(RobotCommand.JointTargets([robotkit.core.JointTarget.position(0, 99.0)], null), "robot-a");
-    recording.recordSnapshot(new RobotSnapshot(
-      "robot-a",
+    recording.recordSnapshot(new RobotSnapshot("robot-a",
       Int64.ofInt(7),
       Int64.ofInt(100),
       [1.0],
@@ -491,10 +468,8 @@ class RobotWorldTests {
       Int64.ofInt(200),
       [],
       "robot-a.boot-1",
-      "host"
-    ));
-    recording.recordSnapshot(new RobotSnapshot(
-      "robot-b",
+      "host"));
+    recording.recordSnapshot(new RobotSnapshot("robot-b",
       Int64.ofInt(7),
       Int64.ofInt(100),
       [9.0],
@@ -505,34 +480,26 @@ class RobotWorldTests {
       Int64.ofInt(200),
       [],
       "robot-b.boot-1",
-      "host"
-    ));
-    recording.recordSensor(
-      "robot-b",
-      new SensorFrame("wrong", "imu", "b/frame", Int64.ofInt(1), Int64.ofInt(101), [9.0], Int64.ofInt(201), "b/link")
-    );
-    recording.recordSensor(
-      "robot-a",
-      new SensorFrame(
-        "imu",
-        "imu",
-        "a/frame",
-        Int64.ofInt(1),
-        Int64.ofInt(101),
-        [1.0],
-        Int64.ofInt(201),
-        "a/link",
-        null,
-        null,
-        "robot-a.boot-1",
-        "host"
-      )
-    );
+      "host"));
+    recording.recordSensor("robot-b",
+      new SensorFrame("wrong", "imu", "b/frame", Int64.ofInt(1), Int64.ofInt(101), [9.0], Int64.ofInt(201), "b/link"));
+    recording.recordSensor("robot-a",
+      new SensorFrame("imu",
+      "imu",
+      "a/frame",
+      Int64.ofInt(1),
+      Int64.ofInt(101),
+      [1.0],
+      Int64.ofInt(201),
+      "a/link",
+      null,
+      null,
+      "robot-a.boot-1",
+      "host"));
     recording.recordFault(new RobotFault("robot-b", 90, "wrong robot", true));
     recording.recordFault(new RobotFault("robot-a", 12, "selected fault", false));
     // The source sequence repeats after a reset; clock identity distinguishes the observation.
-    recording.recordSnapshot(new RobotSnapshot(
-      "robot-a",
+    recording.recordSnapshot(new RobotSnapshot("robot-a",
       Int64.ofInt(7),
       Int64.ofInt(1),
       [2.0],
@@ -543,8 +510,7 @@ class RobotWorldTests {
       Int64.ofInt(300),
       [],
       "robot-a.boot-2",
-      "host"
-    ));
+      "host"));
 
     var originalCommandCount = recording.commands.length;
     var replay = new ReplayRobot("robot-a", recording);
@@ -584,16 +550,12 @@ class RobotWorldTests {
       case JointTargets(targets, _):
         equal(targets.length, 3, "recording owns the full command batch");
         equal(targets[0].target, 0.4, "recording copies immutable target values");
-        equal(
-          Std.string(targets[1].mode),
+        equal(Std.string(targets[1].mode),
           Std.string(robotkit.core.JointTargetMode.Velocity),
-          "recording preserves velocity interpretation"
-        );
-        equal(
-          Std.string(targets[2].mode),
+          "recording preserves velocity interpretation");
+        equal(Std.string(targets[2].mode),
           Std.string(robotkit.core.JointTargetMode.Effort),
-          "recording preserves effort interpretation"
-        );
+          "recording preserves effort interpretation");
       case _:
         check(false, "recording retains a joint target batch");
     }
@@ -602,11 +564,9 @@ class RobotWorldTests {
     switch decoded.event {
       case Command(JointTargets(targets, _)):
         equal(targets.length, 3, "recording codec round-trips every target in a batch");
-        equal(
-          Std.string(targets[0].mode),
+        equal(Std.string(targets[0].mode),
           Std.string(robotkit.core.JointTargetMode.Position),
-          "recording codec preserves position mode"
-        );
+          "recording codec preserves position mode");
         equal(targets[1].target, -0.25, "recording codec preserves velocity values");
         equal(targets[2].target, 3.5, "recording codec preserves effort values");
       case _:
@@ -614,54 +574,45 @@ class RobotWorldTests {
     }
 
     var replay = new ReplayRobot("batch-robot", recording);
-    replay.submit(RobotCommand.JointTargets(
-      [robotkit.core.JointTarget.position(0, -0.1), robotkit.core.JointTarget.velocity(1, 0.5)],
-      null
-    ));
+    replay.submit(RobotCommand.JointTargets([
+      robotkit.core.JointTarget.position(0, -0.1),
+      robotkit.core.JointTarget.velocity(1, 0.5)
+    ],
+      null));
     switch replay.generatedCommands.commands[0] {
       case JointTargets(targets, _):
         equal(targets.length, 2, "replay captures generated commands as one batch");
-        equal(
-          Std.string(targets[1].mode),
+        equal(Std.string(targets[1].mode),
           Std.string(robotkit.core.JointTargetMode.Velocity),
-          "replay preserves generated target modes"
-        );
+          "replay preserves generated target modes");
       case _:
         check(false, "replay generated command keeps batch form");
     }
     replay.close();
-    throws(
-      function() robotkit.core.JointTarget.copyBatch([
-        robotkit.core.JointTarget.position(0, 0.0),
-        robotkit.core.JointTarget.effort(0, 1.0)
-      ]),
-      "duplicate joints rejected within one atomic batch"
-    );
+    throws(function() robotkit.core.JointTarget.copyBatch([
+      robotkit.core.JointTarget.position(0, 0.0),
+      robotkit.core.JointTarget.effort(0, 1.0)
+    ]),
+      "duplicate joints rejected within one atomic batch");
   }
 
   static function testMobileLayer():Void {
     var origin = new Pose2(1.0, 2.0, Math.PI * 0.5);
     var composed = origin.compose(new Pose2(1.0, 0.0, 0.0));
-    check(
-      Math.abs(composed.x - 1.0) < 1e-9 && Math.abs(composed.y - 3.0) < 1e-9,
-      "Pose2 composes local translation in the parent frame"
-    );
+    check(Math.abs(composed.x - 1.0) < 1e-9 && Math.abs(composed.y - 3.0) < 1e-9,
+      "Pose2 composes local translation in the parent frame");
     var roundTrip = composed.relativeTo(origin);
     check(Math.abs(roundTrip.x - 1.0) < 1e-9 && Math.abs(roundTrip.y) < 1e-9, "Pose2 computes frame-relative poses");
     var straight = new Pose2().integrate(new Twist2(1.0, 0.0), 2.0);
     check(Math.abs(straight.x - 2.0) < 1e-9 && Math.abs(straight.y) < 1e-9, "Pose2 integrates straight body motion");
     var curve = new Pose2().integrate(new Twist2(1.0, 1.0), Math.PI * 0.5);
-    check(
-      Math.abs(curve.x - 1.0) < 1e-9 && Math.abs(curve.y - 1.0) < 1e-9,
-      "Pose2 integrates constant-curvature motion"
-    );
+    check(Math.abs(curve.x - 1.0) < 1e-9 && Math.abs(curve.y - 1.0) < 1e-9,
+      "Pose2 integrates constant-curvature motion");
     var bodyArc = new Pose2(2.0, -1.0, 0.4).integrate(new Twist2(1.0, 0.5, 0.25), 2.0);
     var expectedBodyArc = new Pose2(2.0, -1.0, 0.4).integrateDisplacement(2.0, 1.0, 0.5);
-    check(
-      Math.abs(bodyArc.x - expectedBodyArc.x) < 1e-9 && Math.abs(bodyArc.y - expectedBodyArc.y) < 1e-9
+    check(Math.abs(bodyArc.x - expectedBodyArc.x) < 1e-9 && Math.abs(bodyArc.y - expectedBodyArc.y) < 1e-9
       && Math.abs(Pose2.wrapAngle(bodyArc.yaw - expectedBodyArc.yaw)) < 1e-9,
-      "Pose2 integrates forward, lateral, and yaw motion as one constant body twist"
-    );
+      "Pose2 integrates forward, lateral, and yaw motion as one constant body twist");
 
     var footprint = Footprint.rectangle(2.0, 1.0);
     equal(footprint.vertices().length, 4, "rectangular footprint exposes copied vertices");
@@ -669,28 +620,22 @@ class RobotWorldTests {
     var vertices = footprint.vertices();
     vertices.pop();
     equal(footprint.vertices().length, 4, "footprint vertex list is immutable to callers");
-    throws(
-      function() new Footprint([
-        new FootprintPoint(0.0, 0.0),
-        new FootprintPoint(1.0, 0.0),
-        new FootprintPoint(2.0, 0.0)
-      ]),
-      "degenerate footprint polygons are rejected"
-    );
+    throws(function() new Footprint([
+      new FootprintPoint(0.0, 0.0),
+      new FootprintPoint(1.0, 0.0),
+      new FootprintPoint(2.0, 0.0)
+    ]),
+      "degenerate footprint polygons are rejected");
 
     var differentialRobot = new FakeRobot("diff-base");
     differentialRobot.positions = [0.0, 0.0];
-    var differential = new MobileBase(
-      differentialRobot,
+    var differential = new MobileBase(differentialRobot,
       new DifferentialDrive(0, 1, 0.2, 0.6),
       new MotionLimits(1.0, 2.0, 0.5, 1.0),
-      footprint
-    );
+      footprint);
     var bounded = differential.command(new Twist2(2.0, 4.0), 1.0);
-    check(
-      Math.abs(bounded.linear - 0.5) < 1e-9 && Math.abs(bounded.angular - 1.0) < 1e-9,
-      "mobile command applies acceleration limits after speed limits"
-    );
+    check(Math.abs(bounded.linear - 0.5) < 1e-9 && Math.abs(bounded.angular - 1.0) < 1e-9,
+      "mobile command applies acceleration limits after speed limits");
     check(switch differentialRobot.lastCommand {
       case JointTargets(targets, _):
         targets.length == 2 && targets[0].joint == 0 && targets[1].joint == 1 && targets[0].mode
@@ -701,49 +646,39 @@ class RobotWorldTests {
     }, "differential drive submits both wheel velocities as one atomic command");
 
     var mobileBlueprint = new RobotRuntimeBlueprint(1, 2, 3);
-    mobileBlueprint.addJoint(new RobotRuntimeJointBlueprint(
-      0,
+    mobileBlueprint.addJoint(new RobotRuntimeJointBlueprint(0,
       RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
       0,
       1,
       -100.0,
       100.0,
       100.0,
-      50.0
-    ));
-    mobileBlueprint.addJoint(new RobotRuntimeJointBlueprint(
-      1,
+      50.0));
+    mobileBlueprint.addJoint(new RobotRuntimeJointBlueprint(1,
       RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
       0,
       2,
       -100.0,
       100.0,
       100.0,
-      50.0
-    ));
+      50.0));
     var mobileSimulationHarness = new SimulationHarness(0.01);
 
     var mobileSimulation = mobileSimulationHarness.simulation;
-    var simulatedRobot = new SimulatedRobot(
-      "mobile-sim",
+    var simulatedRobot = new SimulatedRobot("mobile-sim",
       mobileSimulation.addRobot(mobileBlueprint),
       "mobile simulation",
       ["base", "left-wheel", "right-wheel"],
-      ["left-wheel-joint", "right-wheel-joint"]
-    );
-    var simulatedBase = new MobileBase(
-      simulatedRobot,
+      ["left-wheel-joint", "right-wheel-joint"]);
+    var simulatedBase = new MobileBase(simulatedRobot,
       new DifferentialDrive(0, 1, 0.1, 0.5),
-      new MotionLimits(1.0, 2.0)
-    );
+      new MotionLimits(1.0, 2.0));
     simulatedBase.command(new Twist2(0.2, 0.0));
     mobileSimulationHarness.step(Int64.ofInt(100));
     var simulatedState = simulatedRobot.snapshot();
-    check(
-      Math.abs(simulatedState.velocities.get(0) - 2.0) < 1e-9
+    check(Math.abs(simulatedState.velocities.get(0) - 2.0) < 1e-9
       && Math.abs(simulatedState.velocities.get(1) - 2.0) < 1e-9,
-      "mobile base drives both simulated wheels through the shared Simulation runtime"
-    );
+      "mobile base drives both simulated wheels through the shared Simulation runtime");
     simulatedRobot.close();
     mobileSimulationHarness.dispose();
 
@@ -762,10 +697,8 @@ class RobotWorldTests {
     var ackermann = new MobileBase(ackermannRobot,
       new AckermannDrive(0, 1, 1.2, 0.25, 0.5), new MotionLimits(2.0, 2.0));
     var ackermannCommand = ackermann.command(new Twist2(1.0, 1.0));
-    check(
-      ackermannCommand.angular < 1.0 && ackermannCommand.angular > 0.0,
-      "Ackermann drive limits yaw rate to the configured steering angle"
-    );
+    check(ackermannCommand.angular < 1.0 && ackermannCommand.angular > 0.0,
+      "Ackermann drive limits yaw rate to the configured steering angle");
     check(switch ackermannRobot.lastCommand {
       case JointTargets(targets, _):
         targets.length == 2 && targets[0].mode == robotkit.core.JointTargetMode.Position && targets[1].mode
@@ -784,18 +717,14 @@ class RobotWorldTests {
     }, "Ackermann drive safely emits zero steering and wheel targets at rest");
     var wideAckermann = new AckermannDrive(0, 1, 1.2, 0.25, 1.2);
     var wideTargets = wideAckermann.targets(new Twist2(1.0, 2.0));
-    check(
-      wideTargets[0].target > 1.1 && wideTargets[0].target < 1.2,
-      "Ackermann curvature mapping handles steering ratios above one"
-    );
+    check(wideTargets[0].target > 1.1 && wideTargets[0].target < 1.2,
+      "Ackermann curvature mapping handles steering ratios above one");
 
     var holonomicRobot = new FakeRobot("holonomic-base");
     holonomicRobot.positions = [0.0, 0.0, 0.0];
-    var holonomic = new MobileBase(
-      holonomicRobot,
+    var holonomic = new MobileBase(holonomicRobot,
       new robotkit.mobile.HolonomicDrive([0, 1, 2], 0.05, 0.3),
-      new MotionLimits(1.0, 2.0)
-    );
+      new MotionLimits(1.0, 2.0));
     holonomic.command(new Twist2(0.4, 0.5));
     check(switch holonomicRobot.lastCommand {
       case JointTargets(targets, _):
@@ -807,40 +736,28 @@ class RobotWorldTests {
     }, "holonomic drive submits all three wheel velocities as one atomic command");
     var straightTargets = new robotkit.mobile.HolonomicDrive([0, 1, 2], 0.05, 0.3).targets(new Twist2(1.0, 0.0));
     var sumOfSpeeds = straightTargets[0].target + straightTargets[1].target + straightTargets[2].target;
-    check(
-      Math.abs(sumOfSpeeds) < 1e-9,
-      "holonomic wheel speeds sum to zero for pure translation (three wheels at 120 degrees)"
-    );
+    check(Math.abs(sumOfSpeeds) < 1e-9,
+      "holonomic wheel speeds sum to zero for pure translation (three wheels at 120 degrees)");
     var lateralTargets = new robotkit.mobile.HolonomicDrive([0, 1, 2], 0.05, 0.3).targets(new Twist2(0.0, 0.0, 1.0));
     for (i in 0...3) {
       var angle = Math.PI * 0.5 + i * Math.PI * 2.0 / 3.0;
-      check(
-        Math.abs(lateralTargets[i].target - Math.cos(angle) / 0.05) < 1e-9,
-        "holonomic drive maps body lateral velocity to each wheel's tangent"
-      );
+      check(Math.abs(lateralTargets[i].target - Math.cos(angle) / 0.05) < 1e-9,
+        "holonomic drive maps body lateral velocity to each wheel's tangent");
     }
     var spinTargets = new robotkit.mobile.HolonomicDrive([0, 1, 2], 0.05, 0.3).targets(new Twist2(0.0, 2.0));
-    for (target in spinTargets) check(
-      Math.abs(target.target - 0.3 * 2.0 / 0.05) < 1e-9,
-      "holonomic in-place rotation drives every wheel at the same tangential rate"
-    );
-    check(
-      new robotkit.mobile.HolonomicDrive([0, 1, 2], 0.05, 0.3).supportsInPlaceRotation(),
-      "holonomic drive supports in-place rotation"
-    );
-    throws(
-      function() new robotkit.mobile.HolonomicDrive([0, 1, 1], 0.05, 0.3),
-      "holonomic drive rejects duplicate wheel joint indices"
-    );
+    for (target in spinTargets) check(Math.abs(target.target - 0.3 * 2.0 / 0.05) < 1e-9,
+      "holonomic in-place rotation drives every wheel at the same tangential rate");
+    check(new robotkit.mobile.HolonomicDrive([0, 1, 2], 0.05, 0.3).supportsInPlaceRotation(),
+      "holonomic drive supports in-place rotation");
+    throws(function() new robotkit.mobile.HolonomicDrive([0, 1, 1], 0.05, 0.3),
+      "holonomic drive rejects duplicate wheel joint indices");
     throws(function() differential.command(new Twist2(0.0, 0.0, 0.1)), "differential drive rejects a lateral command");
 
     var reversedRobot = new FakeRobot("reversed-base");
     reversedRobot.positions = [0.0, 0.0];
-    var reversed = new MobileBase(
-      reversedRobot,
+    var reversed = new MobileBase(reversedRobot,
       new DifferentialDrive(0, 1, 0.2, 0.6, 1, -1),
-      new MotionLimits(1.0, 2.0, 0.5, 1.0)
-    );
+      new MotionLimits(1.0, 2.0, 0.5, 1.0));
     reversed.command(new Twist2(2.0, 4.0), 1.0);
     check(switch reversedRobot.lastCommand {
       case JointTargets(targets, _):
@@ -850,8 +767,7 @@ class RobotWorldTests {
     }, "a reversed wheel gets the negated rate for the same twist");
     throws(function() new DifferentialDrive(0, 1, 0.2, 0.6, 1, 0), "wheel directions must be 1 or -1");
     var reversedOdometry = new DifferentialOdometry(0, 1, 0.1, 0.5, null, 1, -1);
-    function reversedSample(time:Int, left:Float, right:Float):RobotSnapshot return new RobotSnapshot(
-      "odom",
+    function reversedSample(time:Int, left:Float, right:Float):RobotSnapshot return new RobotSnapshot("odom",
       Int64.ofInt(time),
       Int64.ofInt(time),
       [left, right],
@@ -862,18 +778,14 @@ class RobotWorldTests {
       null,
       [],
       "source-A",
-      "host"
-    );
+      "host");
     reversedOdometry.update(reversedSample(10, 0.0, 0.0));
     var reversedForward = reversedOdometry.update(reversedSample(20, 1.0, -1.0));
-    check(
-      Math.abs(reversedForward.x - 0.1) < 1e-9 && Math.abs(reversedForward.yaw) < 1e-9,
-      "wheel odometry reads a reversed wheel's opposite rotation as straight travel"
-    );
+    check(Math.abs(reversedForward.x - 0.1) < 1e-9 && Math.abs(reversedForward.yaw) < 1e-9,
+      "wheel odometry reads a reversed wheel's opposite rotation as straight travel");
 
     var odometry = new DifferentialOdometry(0, 1, 0.1, 0.5);
-    function sample(time:Int, left:Float, right:Float, clock:String):RobotSnapshot return new RobotSnapshot(
-      "odom",
+    function sample(time:Int, left:Float, right:Float, clock:String):RobotSnapshot return new RobotSnapshot("odom",
       Int64.ofInt(time),
       Int64.ofInt(time),
       [left, right],
@@ -884,35 +796,25 @@ class RobotWorldTests {
       null,
       [],
       clock,
-      "host"
-    );
+      "host");
     var initial = odometry.update(sample(10, 0.0, 0.0, "source-A"));
     var forward = odometry.update(sample(20, 1.0, 1.0, "source-A"));
-    check(
-      Math.abs(initial.x) < 1e-9 && Math.abs(forward.x - 0.1) < 1e-9,
-      "wheel odometry integrates straight wheel travel"
-    );
+    check(Math.abs(initial.x) < 1e-9 && Math.abs(forward.x - 0.1) < 1e-9,
+      "wheel odometry integrates straight wheel travel");
     var turning = odometry.update(sample(30, 1.0, 2.0, "source-A"));
-    check(
-      Math.abs(turning.yaw - 0.2) < 1e-9 && turning.y > forward.y,
-      "wheel odometry integrates differential wheel displacement"
-    );
+    check(Math.abs(turning.yaw - 0.2) < 1e-9 && turning.y > forward.y,
+      "wheel odometry integrates differential wheel displacement");
     odometry.update(sample(1, 4.0, 4.0, "source-B"));
     var afterClockReset = odometry.update(sample(2, 4.2, 4.2, "source-B"));
-    check(
-      Math.abs(afterClockReset.yaw - turning.yaw) < 1e-9 && Math.abs(afterClockReset.x - turning.x) < 0.03,
-      "wheel odometry resets its encoder baseline when the source clock changes"
-    );
+    check(Math.abs(afterClockReset.yaw - turning.yaw) < 1e-9 && Math.abs(afterClockReset.x - turning.x) < 0.03,
+      "wheel odometry resets its encoder baseline when the source clock changes");
     odometry.update(sample(1, 20.0, 20.0, "source-B"));
     var afterStale = odometry.update(sample(3, 4.3, 4.3, "source-B"));
-    check(
-      Math.abs(afterStale.x - afterClockReset.x) < 0.03,
-      "wheel odometry ignores stale timestamps without moving its baseline"
-    );
+    check(Math.abs(afterStale.x - afterClockReset.x) < 0.03,
+      "wheel odometry ignores stale timestamps without moving its baseline");
 
     var holonomicOdometry = new HolonomicOdometry([0, 1, 2], 0.05, 0.3);
-    function omniSample(time:Int, positions:Array<Float>):RobotSnapshot return new RobotSnapshot(
-      "omni-odom",
+    function omniSample(time:Int, positions:Array<Float>):RobotSnapshot return new RobotSnapshot("omni-odom",
       Int64.ofInt(time),
       Int64.ofInt(time),
       positions,
@@ -923,35 +825,28 @@ class RobotWorldTests {
       null,
       [],
       "omni-clock",
-      "host"
-    );
+      "host");
     holonomicOdometry.update(omniSample(10, [0.0, 0.0, 0.0]));
     var lateralDistance = 0.1;
     var lateralPositions = [for (i in 0...3) {
       var angle = Math.PI * 0.5 + i * Math.PI * 2.0 / 3.0;
       Math.cos(angle) * lateralDistance / 0.05;
-    }
-    ];
+    }];
     var lateralPose = holonomicOdometry.update(omniSample(20, lateralPositions));
-    check(
-      Math.abs(lateralPose.x) < 1e-9 && Math.abs(lateralPose.y - lateralDistance) < 1e-9
+    check(Math.abs(lateralPose.x) < 1e-9 && Math.abs(lateralPose.y - lateralDistance) < 1e-9
       && Math.abs(holonomicOdometry.lastLateralDistance - lateralDistance) < 1e-9,
-      "holonomic odometry recovers pure body lateral travel"
-    );
+      "holonomic odometry recovers pure body lateral travel");
     var forwardDistance = 0.2, nextLateral = 0.1, headingChange = 0.3;
     var diagonalPositions = [for (i in 0...3) {
       var angle = Math.PI * 0.5 + i * Math.PI * 2.0 / 3.0;
       var wheelDistance = -Math.sin(angle) * forwardDistance + Math.cos(angle) * nextLateral + 0.3 * headingChange;
       lateralPositions[i] + wheelDistance / 0.05;
-    }
-    ];
+    }];
     var diagonalPose = holonomicOdometry.update(omniSample(30, diagonalPositions));
     var expectedDiagonal = lateralPose.integrateDisplacement(forwardDistance, headingChange, nextLateral);
-    check(
-      Math.abs(diagonalPose.x - expectedDiagonal.x) < 1e-9 && Math.abs(diagonalPose.y - expectedDiagonal.y) < 1e-9
+    check(Math.abs(diagonalPose.x - expectedDiagonal.x) < 1e-9 && Math.abs(diagonalPose.y - expectedDiagonal.y) < 1e-9
       && Math.abs(Pose2.wrapAngle(diagonalPose.yaw - expectedDiagonal.yaw)) < 1e-9,
-      "holonomic odometry recovers diagonal translation and yaw"
-    );
+      "holonomic odometry recovers diagonal translation and yaw");
   }
 
   static function testModelDrivenConfiguration():Void {
@@ -977,15 +872,14 @@ class RobotWorldTests {
     addJoint("joint/lift", "mast lift", JointType.Prismatic, mast, 0.0, 2.0);
     addJoint("joint/tilt", "fork tilt", JointType.Revolute, tilt, -0.5, 0.7);
     addJoint("joint/spread", "fork spread", JointType.Prismatic, spread, 0.0, 0.8);
-    profile.mobileBase = new RobotMobileConfiguration(
-      RobotDriveConfiguration.Differential("joint/left-wheel", "joint/right-wheel", 0.1, 0.5),
+    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+      "joint/right-wheel", 0.1, 0.5),
       1.2,
       1.5,
       0.8,
       1.0,
       2.2,
-      1.1
-    );
+      1.1);
     profile.forkMechanism = new RobotForkConfiguration("joint/lift", 1000.0, 600.0, 1.8, "joint/tilt", "joint/spread");
 
     var blueprint = RobotRuntimeCompiler.compile(model, profile);
@@ -998,16 +892,14 @@ class RobotWorldTests {
     var mobileConfig:RobotRuntimeMobileConfiguration = cast mobileRuntime;
     var forkConfig:RobotRuntimeForkConfiguration = cast forkRuntime;
     check(switch mobileConfig.drive {
-      case robotkit.runtime.RobotRuntimeDriveConfiguration.Differential(
-        leftIndex,
+      case robotkit.runtime.RobotRuntimeDriveConfiguration.Differential(leftIndex,
         leftName,
         rightIndex,
         rightName,
         radius,
         track,
         leftDirection,
-        rightDirection
-      ):
+        rightDirection):
         leftIndex == 0 && leftName == "left wheel joint" && rightIndex == 1 && rightName == "right wheel joint"
           && radius == 0.1 && track == 0.5 && leftDirection == 1 && rightDirection == 1;
       case _:
@@ -1016,10 +908,8 @@ class RobotWorldTests {
     equal(forkConfig.lift.jointIndex, 2, "runtime compilation resolves the authored fork lift role");
     var tiltRuntime:RobotRuntimeForkAxisConfiguration = cast forkConfig.tilt;
     var spreadRuntime:RobotRuntimeForkAxisConfiguration = cast forkConfig.spread;
-    check(
-      tiltRuntime.jointIndex == 3 && spreadRuntime.jointIndex == 4,
-      "runtime compilation resolves optional fork axes"
-    );
+    check(tiltRuntime.jointIndex == 3 && spreadRuntime.jointIndex == 4,
+      "runtime compilation resolves optional fork axes");
 
     var robot = new FakeRobot("authored-forklift");
     robot.jointNames = [for (joint in model.joints) joint.name];
@@ -1028,10 +918,8 @@ class RobotWorldTests {
     robot.efforts = [0.0, 0.0, 2.0, 0.5, 0.25];
     var mobile = MobileBase.fromRobot(robot, model, profile);
     var footprint:Footprint = cast mobile.footprint;
-    check(
-      mobile.footprint != null && Math.abs(footprint.radius - 1.23) < 0.01,
-      "MobileBase factory applies the model-authored footprint"
-    );
+    check(mobile.footprint != null && Math.abs(footprint.radius - 1.23) < 0.01,
+      "MobileBase factory applies the model-authored footprint");
     mobile.command(new Twist2(0.4, 0.0));
     check(switch robot.lastCommand {
       case JointTargets(targets, _):
@@ -1043,32 +931,24 @@ class RobotWorldTests {
     check(mobile.velocityEnvelope != null, "wheel rates supply a coupled velocity envelope");
     var previousTwist = mobile.currentCommand();
     var turning = mobile.command(new Twist2(1.0, 2.0), 0.01);
-    check(
-      Math.abs(turning.linear - previousTwist.linear) <= mobile.motionLimits.maxLinearAcceleration * 0.01 + 1e-9
+    check(Math.abs(turning.linear - previousTwist.linear) <= mobile.motionLimits.maxLinearAcceleration * 0.01 + 1e-9
       && Math.abs(turning.angular - previousTwist.angular) <= mobile.motionLimits.maxAngularAcceleration * 0.01 + 1e-9,
-      "coupled wheel-speed limiting must not jump past the acceleration limit in one tick"
-    );
+      "coupled wheel-speed limiting must not jump past the acceleration limit in one tick");
     var wheelEnvelope = mobile.velocityEnvelope;
     if (wheelEnvelope == null) throw "Mobile base lost its wheel envelope";
-    check(
-      Math.abs(turning.linear) + Math.abs(turning.angular) * wheelEnvelope.trackWidth / 2
+    check(Math.abs(turning.linear) + Math.abs(turning.angular) * wheelEnvelope.trackWidth / 2
       <= wheelEnvelope.groundSpeed + 1e-9,
-      "the acceleration-limited command remains inside the wheel-speed envelope"
-    );
+      "the acceleration-limited command remains inside the wheel-speed envelope");
 
     var forks = Forks.fromRobot(robot, model, profile);
     var blueprintForks = Forks.fromBlueprint(robot, blueprint);
-    check(
-      forks.config.lift.jointName == blueprintForks.config.lift.jointName,
-      "Forks can be constructed from either the model or its compiled blueprint"
-    );
+    check(forks.config.lift.jointName == blueprintForks.config.lift.jointName,
+      "Forks can be constructed from either the model or its compiled blueprint");
     var forkState = forks.state();
     var tiltState:ForkAxisState = cast forkState.tilt;
     var spreadState:ForkAxisState = cast forkState.spread;
-    check(
-      forkState.lift.position == 0.25 && tiltState.position == 0.1 && spreadState.position == 0.3,
-      "Forks factory maps model roles and limits into live fork state"
-    );
+    check(forkState.lift.position == 0.25 && tiltState.position == 0.1 && spreadState.position == 0.3,
+      "Forks factory maps model roles and limits into live fork state");
     forks.raise(1.0);
     check(switch robot.lastCommand {
       case JointTargets(targets, _):
@@ -1079,11 +959,10 @@ class RobotWorldTests {
 
     var savedForkConfig = profile.forkMechanism;
     profile.forkMechanism = null;
-    profile.mobileBase = new RobotMobileConfiguration(
-      RobotDriveConfiguration.Ackermann("joint/tilt", "joint/left-wheel", 1.2, 0.1, 0.5),
+    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Ackermann("joint/tilt",
+      "joint/left-wheel", 1.2, 0.1, 0.5),
       1.2,
-      1.5
-    );
+      1.5);
     var ackermannBlueprint = RobotRuntimeCompiler.compile(model, profile);
     var ackermann = MobileBase.fromBlueprint(robot, ackermannBlueprint);
     ackermann.command(new Twist2(0.5, 0.2));
@@ -1098,43 +977,34 @@ class RobotWorldTests {
 
     var mismatched = new FakeRobot("wrong-joint-order");
     mismatched.jointNames = ["right wheel joint", "left wheel joint", "mast lift", "fork tilt", "fork spread"];
-    throws(
-      function() MobileBase.fromBlueprint(mismatched, blueprint),
-      "model-driven factory detects a runtime robot with a different joint order"
-    );
+    throws(function() MobileBase.fromBlueprint(mismatched, blueprint),
+      "model-driven factory detects a runtime robot with a different joint order");
     var ambiguous = new FakeRobot("ambiguous-joint-description");
     ambiguous.jointNames = ["mast lift", "right wheel joint", "mast lift", "fork tilt", "fork spread"];
-    throws(
-      function() Forks.fromBlueprint(ambiguous, blueprint),
-      "model-driven fork factory rejects ambiguous duplicate joint names"
-    );
+    throws(function() Forks.fromBlueprint(ambiguous, blueprint),
+      "model-driven fork factory rejects ambiguous duplicate joint names");
 
-    profile.mobileBase = new RobotMobileConfiguration(
-      RobotDriveConfiguration.Differential("missing-left", "joint/right-wheel", 0.1, 0.5),
+    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("missing-left",
+      "joint/right-wheel", 0.1, 0.5),
       1.2,
-      1.5
-    );
+      1.5);
     var missingDiagnostics = RobotRuntimeCompiler.validate(model, profile);
     var hasMissingRole = false;
     for (value in missingDiagnostics) if (value.code == "RK_ROLE_JOINT") hasMissingRole = true;
-    check(
-      missingDiagnostics.length > 0 && hasMissingRole,
-      "robot model validation rejects mechanism roles that reference missing joints"
-    );
-    profile.mobileBase = new RobotMobileConfiguration(
-      RobotDriveConfiguration.Differential("joint/lift", "joint/right-wheel", 0.1, 0.5),
+    check(missingDiagnostics.length > 0 && hasMissingRole,
+      "robot model validation rejects mechanism roles that reference missing joints");
+    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/lift",
+      "joint/right-wheel", 0.1, 0.5),
       1.2,
-      1.5
-    );
+      1.5);
     var typeDiagnostics = RobotRuntimeCompiler.validate(model, profile);
     var hasTypeError = false;
     for (value in typeDiagnostics) if (value.code == "RK_ROLE_TYPE") hasTypeError = true;
     check(hasTypeError, "robot model validation rejects joint types that cannot fill a mechanism role");
-    profile.mobileBase = new RobotMobileConfiguration(
-      RobotDriveConfiguration.Differential("joint/left-wheel", "joint/left-wheel", 0.1, 0.5),
+    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+      "joint/left-wheel", 0.1, 0.5),
       1.2,
-      1.5
-    );
+      1.5);
     var duplicateDiagnostics = RobotRuntimeCompiler.validate(model, profile);
     var hasDuplicateRole = false;
     for (value in duplicateDiagnostics) if (value.code == "RK_ROLE_DUPLICATE") hasDuplicateRole = true;
@@ -1142,11 +1012,10 @@ class RobotWorldTests {
 
     // Each wheel's direction comes from its joint axis in the base frame: a right wheel
     // turning about its outward motor shaft (-Y) rolls back on a positive rate.
-    profile.mobileBase = new RobotMobileConfiguration(
-      RobotDriveConfiguration.Differential("joint/left-wheel", "joint/right-wheel", 0.1, 0.5),
+    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+      "joint/right-wheel", 0.1, 0.5),
       1.2,
-      1.5
-    );
+      1.5);
     var rightWheel = model.joints[1];
     function directions():Array<Int> {
       var configuration:RobotRuntimeConfiguration = cast RobotRuntimeCompiler.compile(model, profile).configuration;
@@ -1186,31 +1055,25 @@ class RobotWorldTests {
     var plain = RobotModelCodec.encode(model).toString();
     check(plain.indexOf("encoders") < 0, "a model without encoders keeps its bytes");
     check(model.encoderFor(servo) == null, "feedback requires a wired encoder sensor");
-    var shaft = model.addEncoder(robotkit.model.Encoder.perRevolution(
-      "shaft",
+    var shaft = model.addEncoder(robotkit.model.Encoder.perRevolution("shaft",
       "turn",
       robotkit.model.EncoderKind.Incremental,
       4096.0,
-      true
-    ));
-    var absolute = model.addEncoder(robotkit.model.Encoder.perRevolution(
-      "pulley",
+      true));
+    var absolute = model.addEncoder(robotkit.model.Encoder.perRevolution("pulley",
       "turn",
       robotkit.model.EncoderKind.Absolute,
-      1024.0
-    ));
+      1024.0));
     servo.encoder = "shaft";
     servo.efficiency = 0.85;
     check(model.encoderFor(servo) == shaft, "a motor that names an encoder reads that one");
     check(RobotModelCodec.encode(model).toString() != plain, "encoders are saved");
     var restored = RobotModelCodec.decode(RobotModelCodec.encode(model));
-    check(
-      restored.encoders.length == 2 && restored.encoders[0].index
+    check(restored.encoders.length == 2 && restored.encoders[0].index
       && !restored.encoders[1].index && restored.encoders[1].kind == robotkit.model.EncoderKind.Absolute
       && restored.actuators[0].encoder == "shaft" && restored.actuators[0].efficiency == 0.85
       && Math.abs(restored.encoders[0].countsPerUnit - 4096.0 / (2.0 * Math.PI)) < 1e-9,
-      "encoders and a motor's reference round-trip"
-    );
+      "encoders and a motor's reference round-trip");
     equal(RobotModelCodec.encode(restored).toString(), RobotModelCodec.encode(model).toString(), "and byte for byte");
     model.addEncoder(robotkit.model.Encoder.perRevolution("shaft",
       "turn", robotkit.model.EncoderKind.Incremental, 1.0));
@@ -1233,10 +1096,8 @@ class RobotWorldTests {
     counts.sample(1.0);
     equal(counts.count,
       Math.fround(1.0 * 1024.0 / (2.0 * Math.PI)), "an absolute encoder counts from the joint's zero");
-    check(
-      Math.abs(counts.position() - 1.0) <= 0.5 * absolute.resolution(),
-      "its position is within half a count of the joint's"
-    );
+    check(Math.abs(counts.position() - 1.0) <= 0.5 * absolute.resolution(),
+      "its position is within half a count of the joint's");
     var invalid = false;
     try new robotkit.model.Encoder("bad",
       "turn", robotkit.model.EncoderKind.Incremental, 0.0) catch (_:Dynamic) invalid = true;
@@ -1247,11 +1108,9 @@ class RobotWorldTests {
     var model = new RobotModel("convex-codec");
     var link = model.addLink(new Link("base"));
     var points = [for (i in 0...8) for (axis in 0...3)((i >> axis) & 1) == 0 ? -0.1 : 0.1];
-    var shape = new CollisionShape(
-      CollisionGeometry.Convex(points),
+    var shape = new CollisionShape(CollisionGeometry.Convex(points),
       [0.2, 0.3, 0.4],
-      [0.0, 0.0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4)]
-    );
+      [0.0, 0.0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4)]);
     shape.name = "part";
     shape.inflation = 0.005;
     shape.surface = new ContactSurface([0.7, 0.01, 0.001], 4, 0.01, 0.9);
@@ -1260,11 +1119,9 @@ class RobotWorldTests {
     var encoded = RobotModelCodec.encode(model);
     var restored = RobotModelCodec.decode(encoded).links[0].collisionShapes[0];
     var surface:ContactSurface = cast restored.surface;
-    check(
-      restored.name == "part" && restored.inflation == 0.005
+    check(restored.name == "part" && restored.inflation == 0.005
       && restored.contact == ShapeContact.PairsAndEnvironment && surface.frictionDimensions == 4,
-      "convex link shapes retain inflation, identity and contact response"
-    );
+      "convex link shapes retain inflation, identity and contact response");
     check(switch restored.geometry {
       case Convex(value):
         value.join(",") == points.join(",");
@@ -1272,24 +1129,18 @@ class RobotWorldTests {
         false;
     }, "convex link geometry roundtrips without changing its points");
     var posed = restored.convexVertices();
-    check(
-      Math.abs(posed[0] - 0.3) < 1e-12 && Math.abs(posed[1] - 0.2) < 1e-12 && Math.abs(posed[2] - 0.3) < 1e-12,
-      "convex points include their shape's rotated and translated pose"
-    );
+    check(Math.abs(posed[0] - 0.3) < 1e-12 && Math.abs(posed[1] - 0.2) < 1e-12 && Math.abs(posed[2] - 0.3) < 1e-12,
+      "convex points include their shape's rotated and translated pose");
     var old = haxe.Json.parse(encoded.toString());
     Reflect.setField(old, "schemaVersion", 12);
-    throws(
-      function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(old))),
-      "the previous collision schema is rejected without migration"
-    );
+    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(old))),
+      "the previous collision schema is rejected without migration");
     for (geometry in [
       CollisionGeometry.Mesh(points, [0, 1, 2]),
       CollisionGeometry.HalfSpace(0, 0, 1, 0),
       CollisionGeometry.HeightField(1, 1, [0.0, 0, 0, 0], 2, -1)
-    ]) check(
-      new CollisionShape(geometry).validate() != null,
-      "scene geometry is rejected on links"
-    );
+    ]) check(new CollisionShape(geometry).validate() != null,
+      "scene geometry is rejected on links");
     shape.inflation = -0.001;
     check(shape.validate() != null, "negative link inflation is rejected");
   }
@@ -1304,25 +1155,19 @@ class RobotWorldTests {
     source.links[0].inertiaTensor = [2.0, 0.1, 0.0, 0.1, 3.0, 0.2, 0.0, 0.2, 4.0];
     source.links[0].visualGeometry = "meshes/base.glb";
     source.links[0].collisionGeometry = "colliders/base.obj";
-    source.addActuator(new Actuator(
-      "left-wheel-drive",
+    source.addActuator(new Actuator("left-wheel-drive",
       90.0,
       12.0,
-      Transmission.SimpleTransmission(source.joints[0].id, 2.0, 0.1)
-    ));
-    source.addActuator(new Actuator(
-      "left-wheel-assist",
+      Transmission.SimpleTransmission(source.joints[0].id, 2.0, 0.1)));
+    source.addActuator(new Actuator("left-wheel-assist",
       45.0,
       8.0,
-      Transmission.SimpleTransmission(source.joints[0].id, -3.0, 0.1)
-    ));
-    source.addCoupling(new robotkit.model.JointCoupling(
-      "paired-wheels",
+      Transmission.SimpleTransmission(source.joints[0].id, -3.0, 0.1)));
+    source.addCoupling(new robotkit.model.JointCoupling("paired-wheels",
       source.joints[0].id,
       source.joints[1].id,
       -2.0,
-      0.25
-    ));
+      0.25));
     source.joints[0].parentFramePosition = [0.0, 0.25, 0.1];
     source.joints[0].parentFrameRotation = [0.0, 0.1, 0.0, 0.99498743710662];
     source.joints[0].axis = [0.0, 1.0, 0.0];
@@ -1330,11 +1175,9 @@ class RobotWorldTests {
     source.sensors[0].startAngleRadians = -0.4;
     source.sensors[0].fieldOfViewRadians = 2.4;
     source.links[0].collisionShapes.push(new CollisionShape(CollisionGeometry.Sphere(0.05), [0.1, 0.0, -0.2]));
-    source.links[0].collisionShapes.push(new CollisionShape(
-      CollisionGeometry.Capsule(0.03, 0.12),
+    source.links[0].collisionShapes.push(new CollisionShape(CollisionGeometry.Capsule(0.03, 0.12),
       [0.0, 0.0, 0.0],
-      [0.70710678118654757, 0.0, 0.0, 0.70710678118654757]
-    ));
+      [0.70710678118654757, 0.0, 0.0, 0.70710678118654757]));
     source.links[1].collisionShapes.push(new CollisionShape(CollisionGeometry.Cylinder(0.04, 0.1)));
     source.links[1].collisionShapes.push(new CollisionShape(CollisionGeometry.Box(0.1, 0.2, 0.3), [0.0, 0.5, 0.0]));
     source.links[1].collisionShapes[1].surface = new ContactSurface([0.7, 0.01, 0.001], 4, 0.01, 0.9);
@@ -1356,32 +1199,23 @@ class RobotWorldTests {
     source.actuators[0].servoDamping = 2.0;
     // A bare stepper writes only its steps, as models did before drive kinds; one with ratings writes its drive.
     var bare = RobotModelCodec.decode(RobotModelCodec.encode(source));
-    check(
-      bare.actuators[0].drive != null && bare.actuators[0].fullStepsPerRevolution == 200.0 && !cast(
-        bare.actuators[0].drive,
-        robotkit.model.ActuatorDrive.StepperDrive
-      ).hasTorqueData(),
-      "a stepper known by its steps alone round-trips as such"
-    );
-    source.actuators[0].drive = new robotkit.model.ActuatorDrive.StepperDrive(
-      200.0,
+    check(bare.actuators[0].drive != null && bare.actuators[0].fullStepsPerRevolution == 200.0
+      && !cast(bare.actuators[0].drive,
+      robotkit.model.ActuatorDrive.StepperDrive).hasTorqueData(),
+      "a stepper known by its steps alone round-trips as such");
+    source.actuators[0].drive = new robotkit.model.ActuatorDrive.StepperDrive(200.0,
       3e-5,
       1.26,
-      new robotkit.model.TorqueSpeedCurve([0.0, 100.0, 400.0], [1.26, 1.26, 0.315])
-    );
-    if (source.actuators.length > 1) source.actuators[1].drive = new robotkit.model.ActuatorDrive.ServoDrive(
-      0.64,
+      new robotkit.model.TorqueSpeedCurve([0.0, 100.0, 400.0], [1.26, 1.26, 0.315]));
+    if (source.actuators.length > 1) source.actuators[1].drive = new robotkit.model.ActuatorDrive.ServoDrive(0.64,
       1.9,
       314.0,
       500.0,
       2e-5,
-      4096.0
-    );
+      4096.0);
 
-    check(
-      RobotModelCodec.encode(source).toString().indexOf('"assumed"') < 0,
-      "models without provenance keep the field absent"
-    );
+    check(RobotModelCodec.encode(source).toString().indexOf('"assumed"') < 0,
+      "models without provenance keep the field absent");
     source.couplings[0].assumed = ["belt stiffness", "belt drag"];
     source.couplings[0].assumptions = [
       {quantity: "stiffness", label: "belt stiffness"},
@@ -1394,11 +1228,9 @@ class RobotWorldTests {
     var restoredProfile =
       robotkit.profile.RobotProfileCodec.decode(robotkit.profile.RobotProfileCodec.encode(sourceProfile));
     equal(restored.schemaVersion, RobotModel.CURRENT_VERSION, "decoded RobotModel uses the current semantic schema");
-    equal(
-      RobotModelCodec.encode(restored).toString(),
+    equal(RobotModelCodec.encode(restored).toString(),
       encoded.toString(),
-      "canonical RobotModel artifact round-trips byte for byte"
-    );
+      "canonical RobotModel artifact round-trips byte for byte");
     equal(restored.links[0].mass, 42.5, "RobotModel codec preserves link mass");
     equal(restored.joints[1].limits.overtravel, 0.004, "RobotModel codec preserves joint overtravel");
     equal(restored.joints[0].limits.overtravel, 0.0, "a joint written without overtravel has none");
@@ -1407,11 +1239,9 @@ class RobotWorldTests {
     equal(restored.joints[0].parentFramePosition[1], 0.25, "RobotModel codec preserves joint frame transforms");
     equal(restored.actuators.length, 2, "v5 RobotModel accepts two actuators on one joint");
     equal(restored.couplings.length, 1, "v5 RobotModel preserves joint couplings");
-    check(
-      restored.couplings[0].assumed.join(",") == "belt stiffness,belt drag"
+    check(restored.couplings[0].assumed.join(",") == "belt stiffness,belt drag"
       && restored.actuators[0].assumed.join(",") == "rotor inertia",
-      "RobotModel codec preserves engineering assumptions"
-    );
+      "RobotModel codec preserves engineering assumptions");
     equal(restored.couplings[0].assumptions[0].quantity, "stiffness", "codec preserves quantity provenance");
     equal(restored.actuators[0].assumptions[0].quantity, "inertia", "codec preserves motor quantity provenance");
 
@@ -1422,20 +1252,14 @@ class RobotWorldTests {
         jointId == source.joints[0].id && ratio == -3.0 && offset == 0.1;
     }, "v5 RobotModel preserves independent transmission ratios");
     equal(restored.frames[0].link.id, "link/base", "RobotModel codec resolves frame link references");
-    check(
-      restored.sensors[0].frame == restored.frames[0],
-      "RobotModel codec resolves sensor frame references to shared frame objects"
-    );
+    check(restored.sensors[0].frame == restored.frames[0],
+      "RobotModel codec resolves sensor frame references to shared frame objects");
     equal(restored.sensors[0].startAngleRadians, -0.4, "RobotModel codec preserves LiDAR angular origin");
-    check(
-      restoredProfile.mobileBase != null && restoredProfile.forkMechanism != null,
-      "RobotProfile codec preserves mobile and fork configurations"
-    );
+    check(restoredProfile.mobileBase != null && restoredProfile.forkMechanism != null,
+      "RobotProfile codec preserves mobile and fork configurations");
     var mechanicalRecord:Dynamic = haxe.Json.parse(encoded.toString());
-    check(
-      !Reflect.hasField(mechanicalRecord, "mobileBase") && !Reflect.hasField(mechanicalRecord, "forkMechanism"),
-      "the canonical mechanical model has no interpretation fields"
-    );
+    check(!Reflect.hasField(mechanicalRecord, "mobileBase") && !Reflect.hasField(mechanicalRecord, "forkMechanism"),
+      "the canonical mechanical model has no interpretation fields");
     var wrongVersion = robotkit.profile.RobotProfileCodec.toRecord(restoredProfile);
     Reflect.setField(wrongVersion, "schemaVersion", 0);
     var oldProfileError = "";
@@ -1445,15 +1269,16 @@ class RobotWorldTests {
     var futureProfileError = "";
     try robotkit.profile.RobotProfileCodec.fromRecord(wrongVersion) catch (error:Dynamic) futureProfileError =
       Std.string(error);
-    check(
-      oldProfileError == "Unsupported RobotProfile schema version" && futureProfileError == oldProfileError,
-      "all unsupported profile versions have one rejection message"
-    );
-    var holonomicProfile = new robotkit.profile.RobotProfile(new RobotMobileConfiguration(
-      RobotDriveConfiguration.Holonomic(["wheel/left", "wheel/right", "wheel/back"], 0.1, 0.3),
+    check(oldProfileError == "Unsupported RobotProfile schema version" && futureProfileError == oldProfileError,
+      "all unsupported profile versions have one rejection message");
+    var holonomicProfile =
+      new robotkit.profile.RobotProfile(new RobotMobileConfiguration(RobotDriveConfiguration.Holonomic([
+        "wheel/left",
+        "wheel/right",
+        "wheel/back"
+      ], 0.1, 0.3),
       0.5,
-      1.0
-    ));
+      1.0));
     var restoredHolonomic =
       robotkit.profile.RobotProfileCodec.decode(robotkit.profile.RobotProfileCodec.encode(holonomicProfile));
     var holonomicConfiguration:RobotMobileConfiguration = cast restoredHolonomic.mobileBase;
@@ -1464,24 +1289,19 @@ class RobotWorldTests {
         false;
     }, "the profile's own record preserves all holonomic wheel IDs and geometry");
     Reflect.setField(mechanicalRecord, "mobileBase", null);
-    throws(
-      function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(mechanicalRecord))),
-      "a current mechanical model rejects interpretation fields even when null"
-    );
+    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(mechanicalRecord))),
+      "a current mechanical model rejects interpretation fields even when null");
 
-    equal(
-      RobotRuntimeCompiler.compile(restored, restoredProfile).jointCount,
+    equal(RobotRuntimeCompiler.compile(restored, restoredProfile).jointCount,
       source.joints.length,
-      "decoded canonical model compiles through the normal runtime path"
-    );
+      "decoded canonical model compiles through the normal runtime path");
     var ackermannSourceDefinition = configuredForkliftModel();
     var ackermannSource = ackermannSourceDefinition.model;
     var ackermannSourceProfile = ackermannSourceDefinition.profile;
-    ackermannSourceProfile.mobileBase = new RobotMobileConfiguration(
-      RobotDriveConfiguration.Ackermann("joint/tilt", "joint/left-wheel", 1.2, 0.1, 0.5),
+    ackermannSourceProfile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Ackermann("joint/tilt",
+      "joint/left-wheel", 1.2, 0.1, 0.5),
       1.2,
-      1.5
-    );
+      1.5);
     var ackermannRestored = RobotModelCodec.decode(RobotModelCodec.encode(ackermannSource));
     var ackermannProfile =
       robotkit.profile.RobotProfileCodec.decode(robotkit.profile.RobotProfileCodec.encode(ackermannSourceProfile));
@@ -1496,126 +1316,91 @@ class RobotWorldTests {
     equal(restored.floatingBase, false, "RobotModel codec preserves a fixed base");
     equal(restored.joints[2].damping, 1.5, "RobotModel codec preserves joint damping");
     equal(restored.joints[2].frictionLoss, 0.3, "RobotModel codec preserves joint friction loss");
-    check(
-      restored.joints[2].limitTimeConstant == 0.008 && restored.joints[2].limitImpedance[1] == 0.99,
-      "RobotModel codec preserves joint limit softness"
-    );
+    check(restored.joints[2].limitTimeConstant == 0.008 && restored.joints[2].limitImpedance[1] == 0.99,
+      "RobotModel codec preserves joint limit softness");
     equal(restored.actuators[0].servoStiffness, 75.0, "RobotModel codec preserves servo stiffness");
-    check(
-      restored.couplings[0].stiffness == 5.0e4
+    check(restored.couplings[0].stiffness == 5.0e4
       && restored.couplings[0].backlash == 1.0e-4 && restored.couplings[0].drag == 0.02,
-      "RobotModel codec preserves a coupling's stiffness, backlash and drag"
-    );
+      "RobotModel codec preserves a coupling's stiffness, backlash and drag");
     equal(restored.couplings[0].dampingRatio, 0.1, "RobotModel codec preserves a coupling's damping ratio");
     equal(restored.actuators[0].fullStepsPerRevolution, 200.0, "RobotModel codec preserves a stepper's full steps");
     var restoredStepper = restored.actuators[0].drive;
-    check(
-      restoredStepper != null && restoredStepper.kind() == "stepper" && restoredStepper.rotorInertia == 3e-5 && cast(
-        restoredStepper,
-        robotkit.model.ActuatorDrive.StepperDrive
-      ).holdingTorque == 1.26 && Math.abs(restoredStepper.curve.torqueAt(250.0) - 0.7875) < 1e-12
+    check(restoredStepper != null && restoredStepper.kind() == "stepper" && restoredStepper.rotorInertia == 3e-5
+      && cast(restoredStepper,
+      robotkit.model.ActuatorDrive.StepperDrive).holdingTorque == 1.26
+      && Math.abs(restoredStepper.curve.torqueAt(250.0) - 0.7875) < 1e-12
       && restoredStepper.curve.torqueAt(500.0) == 0.0,
-      "RobotModel codec preserves a stepper's torque-speed curve"
-    );
+      "RobotModel codec preserves a stepper's torque-speed curve");
     if (restored.actuators.length > 1) {
       var restoredServo = restored.actuators[1].drive;
-      check(
-        restoredServo != null && restoredServo.kind() == "servo" && restoredServo.peakTorque() == 1.9 && cast(
-          restoredServo,
-          robotkit.model.ActuatorDrive.ServoDrive
-        ).encoderCounts == 4096.0 && restored.actuators[1].requireEffort() == 1.9,
-        "RobotModel codec preserves a servo's drive"
-      );
+      check(restoredServo != null && restoredServo.kind() == "servo" && restoredServo.peakTorque() == 1.9
+        && cast(restoredServo,
+        robotkit.model.ActuatorDrive.ServoDrive).encoderCounts == 4096.0
+        && restored.actuators[1].requireEffort() == 1.9,
+        "RobotModel codec preserves a servo's drive");
     }
     var restoredSurface = restored.links[1].collisionShapes[1].surface;
-    check(
-      restoredSurface != null && restoredSurface.frictionDimensions == 4
+    check(restoredSurface != null && restoredSurface.frictionDimensions == 4
       && restoredSurface.friction[0] == 0.7 && restoredSurface.contactTimeConstant == 0.01,
-      "RobotModel codec preserves a collision shape's contact surface"
-    );
-    equal(
-      restored.links[1].collisionShapes[0].surface,
+      "RobotModel codec preserves a collision shape's contact surface");
+    equal(restored.links[1].collisionShapes[0].surface,
       null,
-      "a shape without a surface keeps the simulator's defaults"
-    );
+      "a shape without a surface keeps the simulator's defaults");
     var nativeDynamics = RobotRuntimeCompiler.compile(restored, restoredProfile).nativeValue().get_joint_dynamics(2);
-    check(
-      nativeDynamics.get_armature() == 0.02 && nativeDynamics.get_damping() == 1.5 && nativeDynamics.get_friction_loss()
+    check(nativeDynamics.get_armature() == 0.02 && nativeDynamics.get_damping() == 1.5
+      && nativeDynamics.get_friction_loss()
       == 0.3 && nativeDynamics.get_limit_time_constant() == 0.008 && nativeDynamics.get_limit_impedance(2) == 0.01,
-      "joint dynamics reach the native blueprint"
-    );
+      "joint dynamics reach the native blueprint");
     var negativeDamping = RobotModelCodec.decode(encoded);
     negativeDamping.joints[0].damping = -1.0;
-    check(
-      hasDiagnostic(
-        RobotRuntimeCompiler.validate(negativeDamping, new robotkit.profile.RobotProfile()),
-        "RK_JOINT_DYNAMICS"
-      ),
-      "compiler rejects negative joint damping"
-    );
+    check(hasDiagnostic(RobotRuntimeCompiler.validate(negativeDamping, new robotkit.profile.RobotProfile()),
+      "RK_JOINT_DYNAMICS"),
+      "compiler rejects negative joint damping");
     var badSurface = RobotModelCodec.decode(encoded);
     var badSurfaceValue:ContactSurface = cast badSurface.links[1].collisionShapes[1].surface;
     badSurfaceValue.frictionDimensions = 2;
-    check(
-      hasDiagnostic(
-        RobotRuntimeCompiler.validate(badSurface, new robotkit.profile.RobotProfile()),
-        "RK_COLLISION_SHAPE"
-      ),
-      "compiler rejects an invalid contact surface"
-    );
+    check(hasDiagnostic(RobotRuntimeCompiler.validate(badSurface, new robotkit.profile.RobotProfile()),
+      "RK_COLLISION_SHAPE"),
+      "compiler rejects an invalid contact surface");
 
     var paired = RobotModelCodec.decode(encoded);
     paired.links[0].collisionShapes[0].contact = ShapeContact.PairsAndEnvironment;
-    paired.contactPairs.push(new robotkit.model.ContactPair(
-      paired.links[0].id,
+    paired.contactPairs.push(new robotkit.model.ContactPair(paired.links[0].id,
       1,
       paired.links[1].id,
       0,
-      new ContactSurface([0.5, 0.0, 0.0], 3, 0.0, 0.0)
-    ));
+      new ContactSurface([0.5, 0.0, 0.0], 3, 0.0, 0.0)));
     var pairedRestored = RobotModelCodec.decode(RobotModelCodec.encode(paired));
-    check(
-      pairedRestored.links[0].collisionShapes[0].contact == ShapeContact.PairsAndEnvironment
+    check(pairedRestored.links[0].collisionShapes[0].contact == ShapeContact.PairsAndEnvironment
       && pairedRestored.contactPairs.length == 1
       && pairedRestored.contactPairs[0].shapeA == 1 && pairedRestored.contactPairs[0].surface.friction[0] == 0.5,
-      "RobotModel codec preserves shape contact modes and contact pairs"
-    );
+      "RobotModel codec preserves shape contact modes and contact pairs");
     paired.contactPairs[0].shapeB = 5;
-    check(
-      hasDiagnostic(RobotRuntimeCompiler.validate(paired, new robotkit.profile.RobotProfile()), "RK_CONTACT_PAIR"),
-      "compiler rejects a contact pair naming a missing shape"
-    );
+    check(hasDiagnostic(RobotRuntimeCompiler.validate(paired, new robotkit.profile.RobotProfile()), "RK_CONTACT_PAIR"),
+      "compiler rejects a contact pair naming a missing shape");
     throws(function() RobotModelCodec.encode(paired), "codec rejects a contact pair naming a missing shape");
 
     var servo = robotkit.core.JointTarget.servo(1, 0.3, 0.1, 100.0, 5.0, -2.0);
     var servoCopy = servo.copy();
-    check(
-      servoCopy.mode == robotkit.core.JointTargetMode.Servo
+    check(servoCopy.mode == robotkit.core.JointTargetMode.Servo
       && servoCopy.stiffness == 100.0 && servoCopy.servoVelocity == 0.1 && servoCopy.feedforward == -2.0,
-      "servo targets copy their terms"
-    );
-    throws(
-      function() robotkit.core.JointTarget.servo(0, 0.0, 0.0, -1.0, 0.0, 0.0),
-      "servo targets reject negative stiffness"
-    );
+      "servo targets copy their terms");
+    throws(function() robotkit.core.JointTarget.servo(0, 0.0, 0.0, -1.0, 0.0, 0.0),
+      "servo targets reject negative stiffness");
     var servoHarness = new SimulationHarness(0.02);
     var servoRuntime = servoHarness.simulation.addRobot(RobotRuntimeCompiler.compile(restored, restoredProfile));
     servoRuntime.submitTargets([robotkit.core.JointTarget.servo(2, 0.4, 0.0, 100.0, 5.0, 0.0)], 1);
     servoHarness.step(Int64.ofInt(0));
-    check(
-      Math.abs(servoRuntime.snapshot().q.get(2) - 0.4) < 1e-9,
-      "a servo target reaches the deterministic backend's joint"
-    );
+    check(Math.abs(servoRuntime.snapshot().q.get(2) - 0.4) < 1e-9,
+      "a servo target reaches the deterministic backend's joint");
     servoHarness.dispose();
     var servoRecording = new RobotRecording();
     servoRecording.recordCommand(RobotCommand.JointTargets([servo], null));
     switch roundTripRecording(servoRecording.entries[0]).event {
       case Command(JointTargets(targets, _)):
-        check(
-          targets[0].mode == robotkit.core.JointTargetMode.Servo
+        check(targets[0].mode == robotkit.core.JointTargetMode.Servo
           && targets[0].stiffness == 100.0 && targets[0].feedforward == -2.0,
-          "a recorded servo target replays with its terms"
-        );
+          "a recorded servo target replays with its terms");
       case _:
         throw "Expected recorded servo targets";
     }
@@ -1636,19 +1421,16 @@ class RobotWorldTests {
     shapeHarness.dispose();
     var badShape = RobotModelCodec.decode(encoded);
     badShape.links[1].collisionShapes.push(new CollisionShape(CollisionGeometry.Sphere(0.0)));
-    check(
-      hasDiagnostic(RobotRuntimeCompiler.validate(badShape, new robotkit.profile.RobotProfile()), "RK_COLLISION_SHAPE"),
-      "compiler rejects a non-positive collision shape size"
-    );
+    check(hasDiagnostic(RobotRuntimeCompiler.validate(badShape, new robotkit.profile.RobotProfile()),
+      "RK_COLLISION_SHAPE"),
+      "compiler rejects a non-positive collision shape size");
     throws(function() RobotModelCodec.encode(badShape), "codec rejects an invalid collision shape");
     var unknownShape:Dynamic = haxe.Json.parse(encoded.toString());
     var unknownLinks:Array<Dynamic> = cast Reflect.field(unknownShape, "links");
     var unknownShapes:Array<Dynamic> = cast Reflect.field(unknownLinks[0], "collisionShapes");
     Reflect.setField(unknownShapes[0], "kind", "cone");
-    throws(
-      function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(unknownShape))),
-      "codec rejects unknown collision shape kinds"
-    );
+    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(unknownShape))),
+      "codec rejects unknown collision shape kinds");
     var floatingDefinition = configuredForkliftModel();
     var floating = floatingDefinition.model;
     var floatingProfile = floatingDefinition.profile;
@@ -1660,51 +1442,37 @@ class RobotWorldTests {
     var floatingBlueprint = RobotRuntimeCompiler.compile(floatingRestored, floatingProfile);
     equal(floatingBlueprint.floatingBase, true, "a floating base compiles into the blueprint");
     equal(floatingBlueprint.nativeValue().get_floating_base(), 1, "a floating base reaches the native blueprint");
-    equal(
-      RobotRuntimeCompiler.compile(restored, restoredProfile).nativeValue().get_floating_base(),
+    equal(RobotRuntimeCompiler.compile(restored, restoredProfile).nativeValue().get_floating_base(),
       0,
-      "a fixed base stays kinematic in the native blueprint"
-    );
+      "a fixed base stays kinematic in the native blueprint");
     var wheeledFloatingDefinition = configuredForkliftModel();
     var wheeledFloating = wheeledFloatingDefinition.model;
     var wheeledFloatingProfile = wheeledFloatingDefinition.profile;
     wheeledFloating.floatingBase = true;
-    check(
-      hasDiagnostic(RobotRuntimeCompiler.validate(wheeledFloating, wheeledFloatingProfile), "RK_FLOATING_MOBILE"),
-      "a floating base cannot also be a wheeled mobile base"
-    );
+    check(hasDiagnostic(RobotRuntimeCompiler.validate(wheeledFloating, wheeledFloatingProfile), "RK_FLOATING_MOBILE"),
+      "a floating base cannot also be a wheeled mobile base");
     var missingFloating:Dynamic = haxe.Json.parse(encoded.toString());
     Reflect.deleteField(missingFloating, "floatingBase");
-    throws(
-      function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(missingFloating))),
-      "v6 RobotModel requires the floatingBase field"
-    );
+    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(missingFloating))),
+      "v6 RobotModel requires the floatingBase field");
 
     var oldVersion:Dynamic = haxe.Json.parse(encoded.toString());
     Reflect.setField(oldVersion, "schemaVersion", 5);
-    throws(
-      function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(oldVersion))),
-      "v6-only RobotModel codec rejects old schemas"
-    );
+    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(oldVersion))),
+      "v6-only RobotModel codec rejects old schemas");
     var legacyDrive:Dynamic = haxe.Json.parse(encoded.toString());
     var legacyJoints:Array<Dynamic> = cast Reflect.field(legacyDrive, "joints");
     Reflect.setField(legacyJoints[0], "drive", {name: "old-drive"});
-    throws(
-      function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(legacyDrive))),
-      "v5 codec rejects silently ignored joint-drive records"
-    );
+    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(legacyDrive))),
+      "v5 codec rejects silently ignored joint-drive records");
 
-    throws(
-      function() RobotModelCodec.decode(haxe.io.Bytes.ofString('{"schemaVersion":99}')),
-      "future RobotModel schema versions are rejected"
-    );
+    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString('{"schemaVersion":99}')),
+      "future RobotModel schema versions are rejected");
     var brokenReference:Dynamic = haxe.Json.parse(encoded.toString());
     var brokenJoints:Array<Dynamic> = cast Reflect.field(brokenReference, "joints");
     Reflect.setField(brokenJoints[0], "parentLink", "link/missing");
-    throws(
-      function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(brokenReference))),
-      "RobotModel codec rejects unresolved link references"
-    );
+    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(brokenReference))),
+      "RobotModel codec rejects unresolved link references");
   }
 
   /**
@@ -1730,27 +1498,19 @@ class RobotWorldTests {
     equal(hip.armature, 0.01, "joint armature from a default class is imported");
     equal(hip.damping, 0.5, "joint damping from a default class is imported");
     equal(model.actuators[1].servoStiffness, 50.0, "a position actuator's kp becomes its servo stiffness");
-    check(
-      model.links[3].collisionShapes[0].contact == ShapeContact.PairsOnly,
-      "a geom without contact bits collides only through its pairs"
-    );
-    check(
-      model.links[0].collisionShapes[0].contact == ShapeContact.Layers,
-      "a geom with contact bits collides by layers"
-    );
+    check(model.links[3].collisionShapes[0].contact == ShapeContact.PairsOnly,
+      "a geom without contact bits collides only through its pairs");
+    check(model.links[0].collisionShapes[0].contact == ShapeContact.Layers,
+      "a geom with contact bits collides by layers");
     equal(model.contactPairs.length, 2, "pairs between robot geoms become contact pairs");
     var toePair = model.contactPairs[0];
-    check(
-      toePair.linkA == "link/torso"
+    check(toePair.linkA == "link/torso"
       && toePair.linkB == "link/left_foot" && toePair.shapeB == 0 && toePair.surface.friction[0] == 0.8
       && toePair.surface.frictionDimensions == 4 && toePair.surface.contactTimeConstant == 0.01,
-      "a contact pair keeps its own surface"
-    );
-    equal(
-      RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()).contactPairs[0].shapeB,
+      "a contact pair keeps its own surface");
+    equal(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()).contactPairs[0].shapeB,
       3,
-      "compiled contact pairs index the robot's shapes in link order"
-    );
+      "compiled contact pairs index the robot's shapes in link order");
     equal(knee.parentFramePosition[2], -0.38, "the joint frame sits at the joint anchor in the parent");
     equal(knee.childFramePosition[2], 0.02, "the joint frame sits at the joint anchor in the child");
     equal(foot.type, JointType.Fixed, "a jointless body attaches through a fixed joint");
@@ -1762,11 +1522,9 @@ class RobotWorldTests {
         false;
     }, "a fromto capsule keeps its radius and half-length");
     equal(thigh.position[2], -0.2, "a fromto capsule is centred between its ends");
-    equal(
-      model.links[3].collisionShapes.length,
+    equal(model.links[3].collisionShapes.length,
       2,
-      "pair-only geoms collide and a geom that never collides is left out"
-    );
+      "pair-only geoms collide and a geom that never collides is left out");
     equal(model.links[0].visualGeometry, "meshes/torso.stl", "visual meshes merge into one file per link");
     equal(model.actuators.length, 2, "joint actuators import");
     check(switch model.actuators[0].transmission {
@@ -1807,30 +1565,22 @@ class RobotWorldTests {
     }, "a URDF cylinder length becomes a half-length");
     equal(model.links[1].collisionShapes[0].position[2], -0.2, "collision origins are kept");
     equal(model.links[2].collisionShapes.length, 1, "only primitive collision geometry becomes a shape");
-    equal(
-      model.links[2].collisionGeometry,
+    equal(model.links[2].collisionGeometry,
       "package://walker/meshes/foot.stl",
-      "a collision mesh is kept as a geometry reference"
-    );
-    check(
-      Math.abs(model.links[2].inertiaTensor[0] - 0.001) < 1e-12
+      "a collision mesh is kept as a geometry reference");
+    check(Math.abs(model.links[2].inertiaTensor[0] - 0.001) < 1e-12
       && Math.abs(model.links[2].inertiaTensor[4] - 0.002) < 1e-12,
-      "inertia in a rotated inertial frame is expressed in link axes"
-    );
-    equal(
-      model.links[3].mass,
+      "inertia in a rotated inertial frame is expressed in link axes");
+    equal(model.links[3].mass,
       robotkit.model.urdf.UrdfLoader.PLACEHOLDER_MASS,
-      "a link without inertial gets a placeholder mass"
-    );
+      "a link without inertial gets a placeholder mass");
     var hip = model.joints[0], knee = model.joints[1], toe = model.joints[2];
     equal(hip.axis[1], 1.0, "joint axes are normalised");
     equal(hip.limits.effort, 40.0, "limit effort is kept");
     equal(hip.parentFramePosition[1], 0.1, "the joint origin places the child frame in the parent");
-    check(
-      Math.abs(knee.parentFrameRotation[0] - Math.sqrt(0.5)) < 1e-12
+    check(Math.abs(knee.parentFrameRotation[0] - Math.sqrt(0.5)) < 1e-12
       && Math.abs(knee.parentFrameRotation[3] - Math.sqrt(0.5)) < 1e-12,
-      "rpy converts to an xyzw quaternion"
-    );
+      "rpy converts to an xyzw quaternion");
     equal(knee.childFramePosition[2], 0.0, "the URDF joint frame is the child link frame");
     equal(model.couplings.length, 1, "mimic becomes a joint coupling");
     equal(model.couplings[0].leader, knee.id, "the mimicked joint leads");
@@ -1844,43 +1594,30 @@ class RobotWorldTests {
     equal(model.actuators[0].maxEffort, 20.0, "actuator effort is the joint effort over the reduction");
     var warned = loaded.warnings.join("\n");
     equal(hip.damping, 0.5, "URDF dynamics damping becomes joint damping");
-    check(
-      warned.indexOf("placeholder") >= 0 && warned.indexOf("foot.stl") >= 0,
-      "skipped and approximated elements are reported"
-    );
-    equal(
-      RobotModelCodec.decode(RobotModelCodec.encode(model)).links.length,
+    check(warned.indexOf("placeholder") >= 0 && warned.indexOf("foot.stl") >= 0,
+      "skipped and approximated elements are reported");
+    equal(RobotModelCodec.decode(RobotModelCodec.encode(model)).links.length,
       4,
-      "a loaded URDF round-trips through the RobotModel codec"
-    );
-    equal(
-      RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()).linkCollisionShapes.length,
+      "a loaded URDF round-trips through the RobotModel codec");
+    equal(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()).linkCollisionShapes.length,
       3,
-      "a loaded URDF compiles"
-    );
+      "a loaded URDF compiles");
     var zeroEffort = robotkit.model.urdf.UrdfLoader
       .load("<robot name='zero'><link name='a'/><link name='b'/><joint name='j' type='revolute'><parent link='a'/><child link='b'/><limit lower='-1' upper='1' effort='0' velocity='1'/></joint></robot>")
       .model;
-    check(
-      zeroEffort.joints[0].limits.effort == null,
-      "URDF zero effort remains an unspecified rating, not an unpowered drive"
-    );
-    throws(
-      function() robotkit.model.urdf.UrdfLoader.load("<robot name='x'><link name='a'/>"),
-      "malformed URDF XML is rejected"
-    );
-    throws(
-      function() robotkit.model.urdf.UrdfLoader
+    check(zeroEffort.joints[0].limits.effort == null,
+      "URDF zero effort remains an unspecified rating, not an unpowered drive");
+    throws(function() robotkit.model.urdf.UrdfLoader.load("<robot name='x'><link name='a'/>"),
+      "malformed URDF XML is rejected");
+    throws(function() robotkit.model.urdf.UrdfLoader
       .load("<robot><link name='a'/><link name='b'/><joint name='j' type='planar'><parent link='a'/><child link='b'/></joint></robot>"),
-      "unsupported joint types are rejected"
-    );
+      "unsupported joint types are rejected");
   }
 
   static function testGnssLocalization():Void {
     // 8.9832e-6 degrees of longitude is one metre east at the equator.
     var oneMetreEast = 0.000008983152841195214;
-    var gnss = new GnssPoseLocalization(
-      "gnss-front",
+    var gnss = new GnssPoseLocalization("gnss-front",
       "map",
       "base",
       0.0,
@@ -1888,21 +1625,17 @@ class RobotWorldTests {
       new Pose2(1.0, 0.0, 0.0),
       0.04,
       0.01,
-      500000000.0
-    );
-    function fixSnapshot(
-      sequence:Int,
-      timestamp:Int,
-      latitude:Float,
-      longitude:Float,
-      yaw:Float,
-      sampleTimestamp:Int,
-      fixClock:String,
-      fixReceivedClock:String,
-      frameId:String
-    ):RobotSnapshot {
-      var fix = new SensorFrame(
-        "gnss-front",
+      500000000.0);
+    function fixSnapshot(sequence:Int,
+        timestamp:Int,
+        latitude:Float,
+        longitude:Float,
+        yaw:Float,
+        sampleTimestamp:Int,
+        fixClock:String,
+        fixReceivedClock:String,
+        frameId:String):RobotSnapshot {
+      var fix = new SensorFrame("gnss-front",
         "gnss_pose",
         frameId,
         Int64.ofInt(sequence),
@@ -1913,10 +1646,8 @@ class RobotWorldTests {
         null,
         null,
         fixClock,
-        fixReceivedClock
-      );
-      return new RobotSnapshot(
-        "gnss-base",
+        fixReceivedClock);
+      return new RobotSnapshot("gnss-base",
         Int64.ofInt(sequence),
         Int64.ofInt(timestamp),
         [],
@@ -1927,11 +1658,9 @@ class RobotWorldTests {
         Int64.ofInt(timestamp + 10),
         [fix],
         "gnss-clock",
-        "host-clock"
-      );
+        "host-clock");
     }
-    var state = gnss.update(fixSnapshot(
-      1,
+    var state = gnss.update(fixSnapshot(1,
       100,
       0.0,
       oneMetreEast,
@@ -1939,82 +1668,58 @@ class RobotWorldTests {
       100,
       "gnss-clock",
       "host-clock",
-      "gnss-antenna"
-    ));
-    check(
-      Math.abs(state.pose.x - 1.0) < 1e-4 && Math.abs(state.pose.y + 1.0) < 1e-4
+      "gnss-antenna"));
+    check(Math.abs(state.pose.x - 1.0) < 1e-4 && Math.abs(state.pose.y + 1.0) < 1e-4
       && Math.abs(state.pose.yaw - Math.PI * 0.5) < 1e-8 && state.referenceFrame == "map",
-      "GNSS converts a geodetic fix to local ENU and removes the antenna lever arm"
-    );
-    check(
-      Math.abs(state.covariance.xx - 0.05) < 1e-8
+      "GNSS converts a geodetic fix to local ENU and removes the antenna lever arm");
+    check(Math.abs(state.covariance.xx - 0.05) < 1e-8
       && Math.abs(state.covariance.xYaw - 0.01) < 1e-8 && state.sourceTimestampNs == Int64.ofInt(100),
-      "GNSS propagates heading variance through the lever arm and keeps the fix time"
-    );
-    check(
-      gnss.update(fixSnapshot(
-        2,
-        700000000,
-        0.0,
-        oneMetreEast,
-        Math.PI * 0.5,
-        100,
-        "gnss-clock",
-        "host-clock",
-        "gnss-antenna"
-      )).quality == LocalizationQuality.Invalid,
-      "GNSS rejects a fix outside its age window"
-    );
-    check(
-      gnss.update(fixSnapshot(3, 100, 0.0, oneMetreEast,
+      "GNSS propagates heading variance through the lever arm and keeps the fix time");
+    check(gnss.update(fixSnapshot(2,
+      700000000,
+      0.0,
+      oneMetreEast,
+      Math.PI * 0.5,
+      100,
+      "gnss-clock",
+      "host-clock",
+      "gnss-antenna")).quality == LocalizationQuality.Invalid,
+      "GNSS rejects a fix outside its age window");
+    check(gnss.update(fixSnapshot(3, 100, 0.0, oneMetreEast,
       Math.PI * 0.5, 150, "gnss-clock", "host-clock", "gnss-antenna")).quality != LocalizationQuality.Invalid,
-      "GNSS accepts a fix newer than the robot state"
-    );
-    check(
-      gnss.update(fixSnapshot(
-        4,
-        100,
-        0.0,
-        oneMetreEast,
-        Math.PI * 0.5,
-        900000000,
-        "receiver-clock",
-        "host-clock",
-        "gnss-antenna"
-      )).quality == LocalizationQuality.Invalid,
-      "GNSS ages a fix on its own receiver clock by the shared receive clock"
-    );
-    check(
-      gnss.update(fixSnapshot(
-        5,
-        100,
-        0.0,
-        oneMetreEast,
-        Math.PI * 0.5,
-        100,
-        "receiver-clock",
-        "host-clock",
-        "gnss-antenna"
-      )).quality != LocalizationQuality.Invalid,
-      "GNSS accepts a receiver-clock fix received close to the robot state"
-    );
-    check(
-      gnss.update(fixSnapshot(
-        6,
-        100,
-        0.0,
-        oneMetreEast,
-        Math.PI * 0.5,
-        100,
-        "receiver-clock",
-        "other-host",
-        "gnss-antenna"
-      )).quality == LocalizationQuality.Invalid,
-      "GNSS ignores a fix that shares no clock with the robot state"
-    );
+      "GNSS accepts a fix newer than the robot state");
+    check(gnss.update(fixSnapshot(4,
+      100,
+      0.0,
+      oneMetreEast,
+      Math.PI * 0.5,
+      900000000,
+      "receiver-clock",
+      "host-clock",
+      "gnss-antenna")).quality == LocalizationQuality.Invalid,
+      "GNSS ages a fix on its own receiver clock by the shared receive clock");
+    check(gnss.update(fixSnapshot(5,
+      100,
+      0.0,
+      oneMetreEast,
+      Math.PI * 0.5,
+      100,
+      "receiver-clock",
+      "host-clock",
+      "gnss-antenna")).quality != LocalizationQuality.Invalid,
+      "GNSS accepts a receiver-clock fix received close to the robot state");
+    check(gnss.update(fixSnapshot(6,
+      100,
+      0.0,
+      oneMetreEast,
+      Math.PI * 0.5,
+      100,
+      "receiver-clock",
+      "other-host",
+      "gnss-antenna")).quality == LocalizationQuality.Invalid,
+      "GNSS ignores a fix that shares no clock with the robot state");
     gnss.reset(new Pose2(4.0, 5.0, 0.25));
-    var aligned = gnss.update(fixSnapshot(
-      7,
+    var aligned = gnss.update(fixSnapshot(7,
       200,
       0.0,
       oneMetreEast,
@@ -2022,13 +1727,10 @@ class RobotWorldTests {
       200,
       "gnss-clock",
       "host-clock",
-      "gnss-antenna"
-    ));
-    check(
-      Math.abs(aligned.pose.x - 4.0) < 1e-8
+      "gnss-antenna"));
+    check(Math.abs(aligned.pose.x - 4.0) < 1e-8
       && Math.abs(aligned.pose.y - 5.0) < 1e-8 && Math.abs(aligned.pose.yaw - 0.25) < 1e-8,
-      "GNSS reset establishes a new local alignment"
-    );
+      "GNSS reset establishes a new local alignment");
 
     // Model-driven: the antenna lever arm and frame come from the authored mount.
     var model = new RobotModel("gnss robot");
@@ -2040,8 +1742,7 @@ class RobotWorldTests {
     antenna.position = [1.0, 0.0, 0.8];
     var sensor = model.addSensor(new Sensor("gnss", "gnss_pose", 10.0, "gnss-front"));
     sensor.frame = antenna;
-    var authored = GnssPoseLocalization.fromRobotModel(
-      model,
+    var authored = GnssPoseLocalization.fromRobotModel(model,
       "gnss-front",
       "gnss/base",
       "map",
@@ -2050,10 +1751,8 @@ class RobotWorldTests {
       0.0,
       0.04,
       0.01,
-      500000000.0
-    );
-    var authoredState = authored.update(fixSnapshot(
-      1,
+      500000000.0);
+    var authoredState = authored.update(fixSnapshot(1,
       100,
       0.0,
       oneMetreEast,
@@ -2061,33 +1760,24 @@ class RobotWorldTests {
       100,
       "gnss-clock",
       "host-clock",
-      "gnss-antenna"
-    ));
-    check(
-      Math.abs(authoredState.pose.x - 1.0) < 1e-4 && Math.abs(authoredState.pose.y + 1.0) < 1e-4,
-      "model-driven GNSS takes its lever arm from the authored antenna frame"
-    );
-    check(
-      authored.update(fixSnapshot(
-        2,
-        100,
-        0.0,
-        oneMetreEast,
-        Math.PI * 0.5,
-        100,
-        "gnss-clock",
-        "host-clock",
-        "other-antenna"
-      )).quality == LocalizationQuality.Invalid,
-      "model-driven GNSS rejects fixes from another sensor frame"
-    );
+      "gnss-antenna"));
+    check(Math.abs(authoredState.pose.x - 1.0) < 1e-4 && Math.abs(authoredState.pose.y + 1.0) < 1e-4,
+      "model-driven GNSS takes its lever arm from the authored antenna frame");
+    check(authored.update(fixSnapshot(2,
+      100,
+      0.0,
+      oneMetreEast,
+      Math.PI * 0.5,
+      100,
+      "gnss-clock",
+      "host-clock",
+      "other-antenna")).quality == LocalizationQuality.Invalid,
+      "model-driven GNSS rejects fixes from another sensor frame");
     var mastAntenna = model.addFrame(new Frame("mast antenna", mast, "mast-antenna"));
     var mastSensor = model.addSensor(new Sensor("mast gnss", "gnss_pose", 10.0, "mast-gnss"));
     mastSensor.frame = mastAntenna;
-    throws(
-      function() GnssPoseLocalization.fromRobotModel(model, "mast-gnss", "gnss/base", "map", "base", 0.0, 0.0),
-      "must be mounted on body link"
-    );
+    throws(function() GnssPoseLocalization.fromRobotModel(model, "mast-gnss", "gnss/base", "map", "base", 0.0, 0.0),
+      "must be mounted on body link");
 
     // End to end: a receiver publishes through the runtime, and the fix corrects fusion.
     var simulated = new RobotModel("gnss sim");
@@ -2103,23 +1793,18 @@ class RobotWorldTests {
     var robot = new SimulatedRobot("gnss-sim", runtime, simulated.name, [simBase.name], []);
     simulationHarness.step(Int64.ofInt(1));
     simulationHarness.step(Int64.ofInt(2));
-    runtime.publishSensorFrame(
-      "sim/gnss",
+    runtime.publishSensorFrame("sim/gnss",
       [0.0, oneMetreEast, Math.PI * 0.5],
       Int64.ofInt(1),
       Int64.ofInt(987654321),
-      "gnss.receiver"
-    );
+      "gnss.receiver");
     var observed = robot.snapshot();
     var receiver = GnssPoseLocalization.fromRobotModel(simulated, "sim/gnss", "sim/base", "map", "base", 0.0, 0.0);
     var fix = receiver.update(observed);
-    check(
-      fix.quality != LocalizationQuality.Invalid
+    check(fix.quality != LocalizationQuality.Invalid
       && Math.abs(fix.pose.x - 1.0) < 1e-4 && Math.abs(fix.pose.y + 1.0) < 1e-4,
-      "a fix published through the runtime localizes the robot despite its own receiver clock"
-    );
-    var odometry = new FixedLocalization(new LocalizationState(
-      observed.sourceSequence,
+      "a fix published through the runtime localizes the robot despite its own receiver clock");
+    var odometry = new FixedLocalization(new LocalizationState(observed.sourceSequence,
       new Pose2(),
       "odom",
       "base",
@@ -2128,16 +1813,13 @@ class RobotWorldTests {
       observed.sourceTimestampNs,
       observed.receivedTimestampNs,
       observed.sourceClockId,
-      observed.receivedClockId
-    ));
+      observed.receivedClockId));
     var fusion = new PoseFusionLocalization(odometry, new FrameTree2(), "map", "base");
     fusion.update(observed);
     var fused = fusion.fuse(fix);
-    check(
-      fused.quality != LocalizationQuality.Invalid
+    check(fused.quality != LocalizationQuality.Invalid
       && Math.abs(fused.pose.x - 1.0) < 1e-3 && Math.abs(fused.pose.y + 1.0) < 1e-3,
-      "GNSS fixes anchor pose fusion in the map frame"
-    );
+      "GNSS fixes anchor pose fusion in the map frame");
     robot.close();
     simulationHarness.dispose();
   }
@@ -2149,8 +1831,7 @@ class RobotWorldTests {
     mount.position = [0.5, 0.0, 1.0];
     var sensor = model.addSensor(new Sensor("front camera", "camera", 10.0, "fiducial/front"));
     sensor.frame = mount;
-    var perception = FiducialPerception.fromRobotModel(
-      model,
+    var perception = FiducialPerception.fromRobotModel(model,
       "fiducial/front",
       "fiducial/base",
       "base",
@@ -2159,44 +1840,34 @@ class RobotWorldTests {
         new FiducialTargetConfig(11, "pallet", 1.2, 0.8, 0.15),
         new FiducialTargetConfig(22, "dock", 0.0, 0.0, 0.0, new Pose2(-0.5, 0.0))
       ],
-      0.8
-    );
-    var detections = new SensorFrame(
-      "fiducial/front",
+      0.8);
+    var detections = new SensorFrame("fiducial/front",
       "camera_detections",
       "fiducial/camera",
       Int64.ofInt(1),
       Int64.ofInt(100),
       [11.0, 1.0, 0.0, 0.0, 0.95, 22.0, 2.0, 0.0, 0.0, 0.98, 99.0, 3.0, 0.0, 0.0, 0.99],
       Int64.ofInt(110),
-      "fiducial/base"
-    );
+      "fiducial/base");
     var mapped = perception.observe([detections]);
-    check(
-      mapped.pallets().length == 1
+    check(mapped.pallets().length == 1
       && mapped.dockingTargets().length == 1 && Math.abs(mapped.pallets()[0].detection.pose.x - 1.5) < 1e-8
       && Math.abs(mapped.dockingTargets()[0].approachPose.x - 2.0) < 1e-8
       && mapped.detections()[0].frameId == "fiducial/base",
-      "fiducial IDs map to framed pallet and dock targets"
-    );
-    throws(
-      function() perception.observe([new SensorFrame(
-        "fiducial/front",
-        "camera_detections",
-        "fiducial/camera",
-        Int64.ofInt(2),
-        Int64.ofInt(120),
-        [11.0, 1.0],
-        Int64.ofInt(130)
-      )]),
-      "fiducial records require complete values"
-    );
+      "fiducial IDs map to framed pallet and dock targets");
+    throws(function() perception.observe([new SensorFrame("fiducial/front",
+      "camera_detections",
+      "fiducial/camera",
+      Int64.ofInt(2),
+      Int64.ofInt(120),
+      [11.0, 1.0],
+      Int64.ofInt(130))]),
+      "fiducial records require complete values");
     var pixels = haxe.io.Bytes.alloc(3);
     pixels.set(0, 10);
     pixels.set(1, 20);
     pixels.set(2, 30);
-    var camera = new SensorFrame(
-      "fiducial/front",
+    var camera = new SensorFrame("fiducial/front",
       "camera",
       "fiducial/camera",
       Int64.ofInt(3),
@@ -2208,42 +1879,30 @@ class RobotWorldTests {
       null,
       "camera.clock",
       "host.clock",
-      new CameraImage(1, 1, "rgb8", pixels)
-    );
-    var typed = perception.observeCameraFrames(
-      [camera],
+      new CameraImage(1, 1, "rgb8", pixels));
+    var typed = perception.observeCameraFrames([camera],
       new PortFiducialDetector([
         new FiducialMarkerObservation(11, new Pose2(1.0, 0.0), 0.95),
         new FiducialMarkerObservation(22, new Pose2(2.0, 0.0), 0.98)
-      ])
-    );
-    check(
-      typed.pallets().length == 1 && typed.dockingTargets().length == 1,
-      "injected image detectors publish typed fiducial targets"
-    );
+      ]));
+    check(typed.pallets().length == 1 && typed.dockingTargets().length == 1,
+      "injected image detectors publish typed fiducial targets");
     mount.rotation = [Math.sqrt(0.5), 0.0, 0.0, Math.sqrt(0.5)];
-    var tilted = FiducialPerception.fromRobotModel(
-      model,
+    var tilted = FiducialPerception.fromRobotModel(model,
       "fiducial/front",
       "fiducial/base",
       "base",
       "fiducial/base",
-      [new FiducialTargetConfig(11, "pallet", 1.2, 0.8, 0.15)]
-    );
-    var tiltedResult = tilted.observeCameraFrames(
-      [camera],
-      new PortFiducialDetector([FiducialMarkerObservation.fromPose3(11, new Pose3(1.0, 0.0, 0.0), 0.95)])
-    );
-    check(
-      tiltedResult.pallets().length == 1 && Math.abs(tiltedResult.pallets()[0].detection.pose.x - 1.5) < 1e-8
+      [new FiducialTargetConfig(11, "pallet", 1.2, 0.8, 0.15)]);
+    var tiltedResult = tilted.observeCameraFrames([camera],
+      new PortFiducialDetector([FiducialMarkerObservation.fromPose3(11, new Pose3(1.0, 0.0, 0.0), 0.95)]));
+    check(tiltedResult.pallets().length == 1 && Math.abs(tiltedResult.pallets()[0].detection.pose.x - 1.5) < 1e-8
       && tiltedResult.pallets()[0].detection.frameId == "fiducial/base",
-      "3D fiducial poses compose through a tilted camera mount"
-    );
+      "3D fiducial poses compose through a tilted camera mount");
   }
 
   static function testDepthObstaclePerception():Void {
-    var cloudFrame = new SensorFrame(
-      "depth-front",
+    var cloudFrame = new SensorFrame("depth-front",
       "point_cloud",
       "depth-camera",
       Int64.ofInt(10),
@@ -2254,28 +1913,21 @@ class RobotWorldTests {
       null,
       null,
       "robot-boot",
-      "host-clock"
-    );
+      "host-clock");
     var cloudObstacles = new PointCloudObstaclePerception(5.0,
       0.15, 0.05, 0.9, 0.12, 0.1, 1.0, 2, 100).observe([cloudFrame]).obstacles();
-    check(
-      cloudObstacles.length == 2 && Math.abs(cloudObstacles[0].detection.pose.x - 1.0133333333) < 1e-6
+    check(cloudObstacles.length == 2 && Math.abs(cloudObstacles[0].detection.pose.x - 1.0133333333) < 1e-6
       && Math.abs(cloudObstacles[0].detection.pose.y - 0.0133333333) < 1e-6
       && cloudObstacles[0].detection.frameId == "depth-camera",
-      "point-cloud perception clusters XYZ returns in the source frame"
-    );
-    throws(
-      function() new PointCloudObstaclePerception(5.0, 0.15).observe([new SensorFrame(
-        "malformed-depth",
-        "point_cloud",
-        "camera",
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        [1.0, 2.0],
-        Int64.ofInt(1)
-      )]),
-      "point-cloud perception rejects incomplete XYZ triples"
-    );
+      "point-cloud perception clusters XYZ returns in the source frame");
+    throws(function() new PointCloudObstaclePerception(5.0, 0.15).observe([new SensorFrame("malformed-depth",
+      "point_cloud",
+      "camera",
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      [1.0, 2.0],
+      Int64.ofInt(1))]),
+      "point-cloud perception rejects incomplete XYZ triples");
 
     var depthModel = new RobotModel("mounted depth camera");
     var depthBaseLink = depthModel.addLink(new Link("base", "base-link"));
@@ -2286,8 +1938,7 @@ class RobotWorldTests {
     var depthSensor = new Sensor("front-depth", "camera");
     depthSensor.frame = opticalMount;
     depthModel.addSensor(depthSensor);
-    var depthPerception = DepthCameraObstaclePerception.fromRobotModel(
-      depthModel,
+    var depthPerception = DepthCameraObstaclePerception.fromRobotModel(depthModel,
       "front-depth",
       "base-link",
       "base",
@@ -2301,12 +1952,10 @@ class RobotWorldTests {
       -0.25,
       2.5,
       3,
-      8
-    );
+      8);
     var depthPixels = haxe.io.Bytes.alloc(4 * 4 * 4);
     for (index in 0...16) depthPixels.setFloat(index * 4, 2.0);
-    var depthFrame = new SensorFrame(
-      "front-depth",
+    var depthFrame = new SensorFrame("front-depth",
       "camera",
       "depth-optical",
       Int64.ofInt(7),
@@ -2318,15 +1967,12 @@ class RobotWorldTests {
       null,
       "camera-clock",
       "host-clock",
-      new CameraImage(4, 4, "depth32f", depthPixels)
-    );
+      new CameraImage(4, 4, "depth32f", depthPixels));
     var depthObstacles = depthPerception.observe([depthFrame]).obstacles();
-    check(
-      depthObstacles.length == 1 && Math.abs(depthObstacles[0].detection.pose.x - 2.5) < 1e-8
+    check(depthObstacles.length == 1 && Math.abs(depthObstacles[0].detection.pose.x - 2.5) < 1e-8
       && Math.abs(depthObstacles[0].detection.pose.y) < 1e-8 && depthObstacles[0].detection.frameId == "base-link"
       && depthObstacles[0].detection.sourceSequence == Int64.ofInt(7),
-      "depth images unproject through the authored mount into body-frame obstacles"
-    );
+      "depth images unproject through the authored mount into body-frame obstacles");
   }
 
   static function testWheelImuLocalization():Void {
@@ -2334,20 +1980,17 @@ class RobotWorldTests {
     robot.positions = [0.0, 0.0];
     var base = new MobileBase(robot, new DifferentialDrive(0, 1, 0.1, 0.5), new MotionLimits(1.0, 2.0));
     var localization = new WheelImuLocalization(base, "imu", "odom", "base", 1.0, 0.01, 200000000.0, "imu-frame");
-    function observation(
-      sequence:Int,
-      timestamp:Int,
-      left:Float,
-      right:Float,
-      gyro:Float,
-      ?frameId:String = "imu-frame",
-      ?sampleTimestamp:Int = -1,
-      ?sourceClock:String = "clock",
-      ?receiveClock:String = "host"
-    ):RobotSnapshot {
+    function observation(sequence:Int,
+        timestamp:Int,
+        left:Float,
+        right:Float,
+        gyro:Float,
+        ?frameId:String = "imu-frame",
+        ?sampleTimestamp:Int = -1,
+        ?sourceClock:String = "clock",
+        ?receiveClock:String = "host"):RobotSnapshot {
       if (sampleTimestamp < 0) sampleTimestamp = timestamp;
-      var sensor = new SensorFrame(
-        "imu",
+      var sensor = new SensorFrame("imu",
         "imu",
         frameId,
         Int64.ofInt(sequence),
@@ -2358,10 +2001,8 @@ class RobotWorldTests {
         null,
         null,
         sourceClock,
-        receiveClock
-      );
-      return new RobotSnapshot(
-        "wheel-imu",
+        receiveClock);
+      return new RobotSnapshot("wheel-imu",
         Int64.ofInt(sequence),
         Int64.ofInt(timestamp),
         [left, right],
@@ -2372,28 +2013,21 @@ class RobotWorldTests {
         Int64.ofInt(timestamp + 2),
         [sensor],
         "clock",
-        "host"
-      );
+        "host");
     }
     localization.update(observation(1, 100, 0.0, 0.0, 0.0, "imu-frame", -1, "clock", "host"));
     var corrected = localization.update(observation(2, 100000100, 0.0, 1.0, 2.0, "imu-frame", -1, "clock", "host"));
-    check(
-      Math.abs(corrected.pose.yaw - 0.2) < 1e-8 && Math.abs(corrected.pose.x - 0.05) < 0.01,
-      "IMU gyro rate corrects wheel heading while wheel travel supplies distance"
-    );
+    check(Math.abs(corrected.pose.yaw - 0.2) < 1e-8 && Math.abs(corrected.pose.x - 0.05) < 0.01,
+      "IMU gyro rate corrects wheel heading while wheel travel supplies distance");
     var fallback = localization.update(observation(3, 200000100, 0.0, 2.0, 9.0, "other-frame", -1, "clock", "host"));
-    check(
-      Math.abs(fallback.pose.yaw - 0.4) < 1e-8,
-      "IMU localization falls back to wheel heading for another sensor frame"
-    );
+    check(Math.abs(fallback.pose.yaw - 0.4) < 1e-8,
+      "IMU localization falls back to wheel heading for another sensor frame");
     var receiver = new WheelImuLocalization(base, "imu", "odom", "base", 1.0);
     receiver.update(observation(1, 100, 0.0, 0.0, 0.0, "imu-frame", -1, "clock", "host"));
     var received = receiver.update(observation(2,
       100000100, 0.0, 1.0, 2.0, "imu-frame", 100000100, "receiver", "host"));
-    check(
-      Math.abs(received.pose.yaw - 0.2) < 1e-8,
-      "IMU samples on a receiver clock use the shared local receive clock"
-    );
+    check(Math.abs(received.pose.yaw - 0.2) < 1e-8,
+      "IMU samples on a receiver clock use the shared local receive clock");
     var model = new RobotModel("imu robot");
     var body = model.addLink(new Link("base", "imu/base"));
     var frame = model.addFrame(new Frame("imu mount", body, "imu-frame"));
@@ -2401,16 +2035,13 @@ class RobotWorldTests {
     sensor.frame = frame;
     var authored = WheelImuLocalization.fromRobotModel(base, model, "imu", "imu/base");
     authored.update(observation(1, 100, 0.0, 0.0, 0.0, "imu-frame", -1, "clock", "host"));
-    check(
-      Math.abs(authored.update(observation(2,
+    check(Math.abs(authored.update(observation(2,
       100000100, 0.0, 1.0, 4.0, "imu-frame", -1, "clock", "host")).pose.yaw - 0.3) < 1e-8,
-      "model-driven IMU localization resolves its sensor frame and blends rate with wheels"
-    );
+      "model-driven IMU localization resolves its sensor frame and blends rate with wheels");
     frame.rotation = [Math.sqrt(0.5), 0.0, 0.0, Math.sqrt(0.5)];
     var tilted = WheelImuLocalization.fromRobotModel(base, model, "imu", "imu/base", "odom", "base", 1.0);
     tilted.update(observation(1, 100, 0.0, 0.0, 0.0, "imu-frame", -1, "clock", "host"));
-    var tiltedSample = new SensorFrame(
-      "imu",
+    var tiltedSample = new SensorFrame("imu",
       "imu",
       "imu-frame",
       Int64.ofInt(2),
@@ -2421,10 +2052,8 @@ class RobotWorldTests {
       null,
       null,
       "clock",
-      "host"
-    );
-    var tiltedSnapshot = new RobotSnapshot(
-      "wheel-imu",
+      "host");
+    var tiltedSnapshot = new RobotSnapshot("wheel-imu",
       Int64.ofInt(2),
       Int64.ofInt(100000100),
       [0.0, 1.0],
@@ -2435,12 +2064,9 @@ class RobotWorldTests {
       Int64.ofInt(100000102),
       [tiltedSample],
       "clock",
-      "host"
-    );
-    check(
-      Math.abs(tilted.update(tiltedSnapshot).pose.yaw - 0.2) < 1e-8,
-      "a tilted IMU mount rotates angular velocity into the body yaw axis"
-    );
+      "host");
+    check(Math.abs(tilted.update(tiltedSnapshot).pose.yaw - 0.2) < 1e-8,
+      "a tilted IMU mount rotates angular velocity into the body yaw axis");
   }
 
   static function testLocalization():Void {
@@ -2449,20 +2075,19 @@ class RobotWorldTests {
     var base = new MobileBase(robot, new DifferentialDrive(0, 1, 0.1, 0.5), new MotionLimits(1.0, 2.0));
     var localization = new WheelOdometryLocalization(base);
     function observation(sequence:Int,
-      timestamp:Int, left:Float, right:Float, sourceClock:String):RobotSnapshot return new RobotSnapshot(
-        "localized-base",
-        Int64.ofInt(sequence),
-        Int64.ofInt(timestamp),
-        [left, right],
-        [],
-        [],
-        1,
-        0,
-        Int64.ofInt(timestamp + 10),
-        [],
-        sourceClock,
-        "host-clock"
-      );
+        timestamp:Int, left:Float, right:Float,
+        sourceClock:String):RobotSnapshot return new RobotSnapshot("localized-base",
+      Int64.ofInt(sequence),
+      Int64.ofInt(timestamp),
+      [left, right],
+      [],
+      [],
+      1,
+      0,
+      Int64.ofInt(timestamp + 10),
+      [],
+      sourceClock,
+      "host-clock");
 
     var initial = localization.update(observation(1, 100, 0.0, 0.0, "boot-A"));
     equal(initial.referenceFrame, "odom", "wheel localization labels its reference frame");
@@ -2470,10 +2095,8 @@ class RobotWorldTests {
     equal(initial.sourceClockId, "boot-A", "localization preserves source clock identity");
     equal(initial.receivedClockId, "host-clock", "localization preserves receive clock identity");
     var moved = localization.update(observation(2, 200, 1.0, 1.0, "boot-A"));
-    check(
-      Math.abs(moved.pose.x - 0.1) < 1e-9 && moved.covariance.xx > 0.0 && moved.covariance.yawYaw == 0.0,
-      "wheel localization integrates pose and accumulates covariance"
-    );
+    check(Math.abs(moved.pose.x - 0.1) < 1e-9 && moved.covariance.xx > 0.0 && moved.covariance.yawYaw == 0.0,
+      "wheel localization integrates pose and accumulates covariance");
     check(switch moved.quality {
       case Degraded:
         true;
@@ -2481,17 +2104,14 @@ class RobotWorldTests {
         false;
     }, "wheel odometry marks its estimate degraded");
     var afterReset = localization.update(observation(1, 1, 4.0, 4.0, "boot-B"));
-    check(
-      Math.abs(afterReset.pose.x - moved.pose.x) < 1e-9,
-      "wheel localization avoids a pose jump across source clock changes"
-    );
+    check(Math.abs(afterReset.pose.x - moved.pose.x) < 1e-9,
+      "wheel localization avoids a pose jump across source clock changes");
     localization.update(observation(2, 2, 4.5, 4.5, "boot-B"));
     check(localization.state() != null, "localization retains its latest immutable state");
     localization.reset();
     equal(localization.state(), null, "localization reset clears its published state");
     var rebaseSnapshot = observation(3, 300, 4.5, 4.5, "boot-B");
-    var rebaseObservation = new LocalizationState(
-      Int64.ofInt(3),
+    var rebaseObservation = new LocalizationState(Int64.ofInt(3),
       new Pose2(2.0, -1.0, 0.25),
       "odom",
       "base",
@@ -2500,51 +2120,39 @@ class RobotWorldTests {
       Int64.ofInt(300),
       Int64.ofInt(310),
       "map-clock",
-      "host-clock"
-    );
+      "host-clock");
     var rebased = localization.rebase(rebaseObservation, rebaseSnapshot);
-    check(
-      Math.abs(rebased.pose.x - 2.0) < 1e-9
+    check(Math.abs(rebased.pose.x - 2.0) < 1e-9
       && Math.abs(rebased.pose.y + 1.0) < 1e-9 && Math.abs(rebased.pose.yaw - 0.25) < 1e-9
       && rebased.covariance.xx == 0.04 && rebased.covariance.xy == 0.01 && rebased.covariance.xYaw == 0.002
       && rebased.covariance.yy == 0.09 && rebased.covariance.yYaw == 0.003 && rebased.covariance.yawYaw == 0.01,
-      "wheel localization rebase seeds pose and preserves full localization covariance"
-    );
-    throws(
-      function() localization.rebase(rebaseObservation, observation(4, 400, 4.5, 4.5, "boot-B")),
-      "wheel localization rebase rejects an observation from another snapshot"
-    );
+      "wheel localization rebase seeds pose and preserves full localization covariance");
+    throws(function() localization.rebase(rebaseObservation, observation(4, 400, 4.5, 4.5, "boot-B")),
+      "wheel localization rebase rejects an observation from another snapshot");
     throws(function() new PoseCovariance2(-1.0), "pose covariance rejects negative variances");
 
     var frames = new FrameTree2();
     frames.add(new FrameTransform2("map", "facility", new Pose2(5.0, 0.0, 0.0)));
     frames.add(new FrameTransform2("base", "imu", new Pose2(0.2, 0.0, 0.0)));
-    check(
-      Math.abs(frames.lookup("map",
+    check(Math.abs(frames.lookup("map",
       "facility").x - 5.0) < 1e-9 && Math.abs(frames.lookup("imu", "base").x + 0.2) < 1e-9,
-      "Frame tree lookups preserve target/source transform direction"
-    );
+      "Frame tree lookups preserve target/source transform direction");
     var cyclicFrames = new FrameTree2();
     cyclicFrames.add(new FrameTransform2("map", "odom", new Pose2()));
     cyclicFrames.add(new FrameTransform2("odom", "base", new Pose2()));
-    throws(
-      function() cyclicFrames.add(new FrameTransform2("base", "map", new Pose2())),
-      "Frame tree rejects cyclic parent relationships"
-    );
+    throws(function() cyclicFrames.add(new FrameTransform2("base", "map", new Pose2())),
+      "Frame tree rejects cyclic parent relationships");
 
     var fusionRobot = new FakeRobot("fused-base");
     fusionRobot.positions = [0.0, 0.0];
     var fusionBase = new MobileBase(fusionRobot, new DifferentialDrive(0, 1, 0.1, 0.5), new MotionLimits(1.0, 2.0));
     var wheelSource = new WheelOdometryLocalization(fusionBase);
-    var fusion = new PoseFusionLocalization(
-      wheelSource,
+    var fusion = new PoseFusionLocalization(wheelSource,
       frames,
       "map",
       "base",
-      new PoseFusionOptions(0.00000002, 0.00000005, 2.0, 0.5, 0.25, 0.1, 0.05)
-    );
-    var fusedInput = new RobotSnapshot(
-      "fused-base",
+      new PoseFusionOptions(0.00000002, 0.00000005, 2.0, 0.5, 0.25, 0.1, 0.05));
+    var fusedInput = new RobotSnapshot("fused-base",
       Int64.ofInt(1),
       Int64.ofInt(100),
       [0.0, 0.0],
@@ -2555,8 +2163,7 @@ class RobotWorldTests {
       Int64.ofInt(110),
       [],
       "fused-clock",
-      "host-clock"
-    );
+      "host-clock");
     var unanchored = fusion.update(fusedInput);
     check(switch unanchored.quality {
       case Invalid:
@@ -2564,8 +2171,7 @@ class RobotWorldTests {
       case _:
         false;
     }, "Pose fusion marks output invalid until frames are connected by an absolute pose");
-    var externalPose = new LocalizationState(
-      Int64.ofInt(1),
+    var externalPose = new LocalizationState(Int64.ofInt(1),
       new Pose2(0.3, 0.0, 0.0),
       "facility",
       "imu",
@@ -2574,18 +2180,16 @@ class RobotWorldTests {
       Int64.ofInt(100),
       Int64.ofInt(110),
       "gps-clock",
-      "host-clock"
-    );
+      "host-clock");
     var fused = fusion.fuse(externalPose);
     check(fused.referenceFrame == "map"
       && fused.bodyFrame == "base" && Math.abs(fused.pose.x - 5.1) < 1e-9 && switch fused.quality {
-      case Good:
-        true;
-      case _:
-        false;
-    }, "Pose fusion transforms external sensor poses into the requested robot frame");
-    var secondExternalPose = new LocalizationState(
-      Int64.ofInt(2),
+        case Good:
+          true;
+        case _:
+          false;
+      }, "Pose fusion transforms external sensor poses into the requested robot frame");
+    var secondExternalPose = new LocalizationState(Int64.ofInt(2),
       new Pose2(0.5, 0.0, 0.0),
       "facility",
       "imu",
@@ -2594,15 +2198,11 @@ class RobotWorldTests {
       Int64.ofInt(120),
       Int64.ofInt(130),
       "gps-clock",
-      "host-clock"
-    );
+      "host-clock");
     var smoothed = fusion.fuse(secondExternalPose);
-    check(
-      Math.abs(smoothed.pose.x - 5.2) < 1e-9 && smoothed.covariance.xx < 0.04,
-      "Pose fusion weights repeated absolute observations by covariance"
-    );
-    var fusedMoved = fusion.update(new RobotSnapshot(
-      "fused-base",
+    check(Math.abs(smoothed.pose.x - 5.2) < 1e-9 && smoothed.covariance.xx < 0.04,
+      "Pose fusion weights repeated absolute observations by covariance");
+    var fusedMoved = fusion.update(new RobotSnapshot("fused-base",
       Int64.ofInt(2),
       Int64.ofInt(200),
       [1.0, 1.0],
@@ -2613,23 +2213,19 @@ class RobotWorldTests {
       Int64.ofInt(210),
       [],
       "fused-clock",
-      "host-clock"
-    ));
-    check(
-      Math.abs(fusedMoved.pose.x - 5.3) < 1e-9,
-      "Fused map pose continues to follow wheel odometry between absolute updates"
-    );
+      "host-clock"));
+    check(Math.abs(fusedMoved.pose.x - 5.3) < 1e-9,
+      "Fused map pose continues to follow wheel odometry between absolute updates");
     check(switch fusedMoved.quality {
       case Degraded:
         true;
       case _:
         false;
     }
-    && fusedMoved.covariance.xx > smoothed.covariance.xx,
+      && fusedMoved.covariance.xx > smoothed.covariance.xx,
       "absolute pose timeout degrades quality and grows uncertainty");
 
-    var outOfOrder = fusion.fuse(new LocalizationState(
-      Int64.ofInt(1),
+    var outOfOrder = fusion.fuse(new LocalizationState(Int64.ofInt(1),
       new Pose2(50.0, 0.0, 0.0),
       "map",
       "base",
@@ -2638,15 +2234,11 @@ class RobotWorldTests {
       Int64.ofInt(110),
       Int64.ofInt(210),
       "gps-clock",
-      "host-clock"
-    ));
-    check(
-      Math.abs(outOfOrder.pose.x - fusedMoved.pose.x) < 1e-9,
-      "pose fusion rejects duplicate or out-of-order absolute measurements"
-    );
+      "host-clock"));
+    check(Math.abs(outOfOrder.pose.x - fusedMoved.pose.x) < 1e-9,
+      "pose fusion rejects duplicate or out-of-order absolute measurements");
 
-    var impossibleJump = fusion.fuse(new LocalizationState(
-      Int64.ofInt(3),
+    var impossibleJump = fusion.fuse(new LocalizationState(Int64.ofInt(3),
       new Pose2(25.0, 0.0, 0.0),
       "map",
       "base",
@@ -2655,8 +2247,7 @@ class RobotWorldTests {
       Int64.ofInt(220),
       Int64.ofInt(210),
       "gps-clock",
-      "host-clock"
-    ));
+      "host-clock"));
     check(Math.abs(impossibleJump.pose.x - fusedMoved.pose.x) < 1e-9 && switch impossibleJump.quality {
       case Degraded:
         true;
@@ -2664,8 +2255,7 @@ class RobotWorldTests {
         false;
     }, "innovation gating rejects a large localization jump and degrades quality");
 
-    var recovered = fusion.fuse(new LocalizationState(
-      Int64.ofInt(4),
+    var recovered = fusion.fuse(new LocalizationState(Int64.ofInt(4),
       new Pose2(5.9, 0.0, 0.0),
       "map",
       "base",
@@ -2674,8 +2264,7 @@ class RobotWorldTests {
       Int64.ofInt(230),
       Int64.ofInt(210),
       "gps-clock",
-      "host-clock"
-    ));
+      "host-clock"));
     check(Math.abs(recovered.pose.x - impossibleJump.pose.x) <= 0.25 && switch recovered.quality {
       case Good:
         true;
@@ -2683,8 +2272,7 @@ class RobotWorldTests {
         false;
     }, "valid absolute localization recovers through bounded pose corrections");
 
-    var stale = fusion.fuse(new LocalizationState(
-      Int64.ofInt(5),
+    var stale = fusion.fuse(new LocalizationState(Int64.ofInt(5),
       new Pose2(6.0, 0.0, 0.0),
       "map",
       "base",
@@ -2693,8 +2281,7 @@ class RobotWorldTests {
       Int64.ofInt(240),
       Int64.ofInt(0),
       "gps-clock",
-      "host-clock"
-    ));
+      "host-clock"));
     check(Math.abs(stale.pose.x - recovered.pose.x) < 1e-9 && switch stale.quality {
       case Good:
         true;
@@ -2710,8 +2297,7 @@ class RobotWorldTests {
     var yaw = Math.PI * 0.5;
     simulationHarness.teleportRobot(0, [2.0, 3.0, 0.0], [0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)]);
     var truth = new SimulationTruthLocalization(simulation, 0);
-    var source = new RobotSnapshot(
-      "truth",
+    var source = new RobotSnapshot("truth",
       Int64.ofInt(5),
       Int64.ofInt(500),
       [],
@@ -2722,14 +2308,11 @@ class RobotWorldTests {
       Int64.ofInt(700),
       [],
       "simulation-clock",
-      "host-clock"
-    );
+      "host-clock");
     var trueState = truth.update(source);
-    check(
-      Math.abs(trueState.pose.x - 2.0) < 1e-9
+    check(Math.abs(trueState.pose.x - 2.0) < 1e-9
       && Math.abs(trueState.pose.y - 3.0) < 1e-9 && Math.abs(trueState.pose.yaw - yaw) < 1e-8,
-      "simulation truth localization projects a 3D simulation pose into Pose2"
-    );
+      "simulation truth localization projects a 3D simulation pose into Pose2");
     equal(trueState.referenceFrame, "map", "simulation truth uses an explicit map frame");
     check(switch trueState.quality {
       case Good:
@@ -2737,7 +2320,7 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && trueState.covariance.xx == 0.0, "simulation truth publishes exact quality and zero truth covariance");
+      && trueState.covariance.xx == 0.0, "simulation truth publishes exact quality and zero truth covariance");
     throws(function() truth.reset(new Pose2(9.0, 9.0, 0.0)), "simulation truth cannot be reset to a fabricated pose");
     simulationHarness.dispose();
   }
@@ -2746,41 +2329,31 @@ class RobotWorldTests {
     var points = [new Pose2(0.0, 0.0, 0.0), new Pose2(1.0, 0.0, 0.0)];
     var path = new Path(points, "odom");
     points[1] = new Pose2(9.0, 9.0, 1.0);
-    check(
-      Math.abs(path.length - 1.0) < 1e-9 && Math.abs(path.poseAt(0.5).x - 0.5) < 1e-9,
-      "Path owns waypoints and interpolates by arc length"
-    );
+    check(Math.abs(path.length - 1.0) < 1e-9 && Math.abs(path.poseAt(0.5).x - 0.5) < 1e-9,
+      "Path owns waypoints and interpolates by arc length");
     equal(path.count(), 2, "Path exposes a stable waypoint count");
     throws(function() new Path([new Pose2(), new Pose2()], ""), "Path requires an explicit frame ID");
 
-    var trajectory = new Trajectory(
-      [
-        new TrajectorySample(0.0, new Pose2(), new Twist2()),
-        new TrajectorySample(2.0, new Pose2(2.0, 0.0, 1.0), new Twist2(1.0, 0.5))
-      ],
-      "odom"
-    );
+    var trajectory = new Trajectory([
+      new TrajectorySample(0.0, new Pose2(), new Twist2()),
+      new TrajectorySample(2.0, new Pose2(2.0, 0.0, 1.0), new Twist2(1.0, 0.5))
+    ],
+      "odom");
     var midway = trajectory.sampleAt(1.0);
-    check(
-      Math.abs(trajectory.durationSeconds - 2.0) < 1e-9 && Math.abs(midway.pose.x - 1.0) < 1e-9
+    check(Math.abs(trajectory.durationSeconds - 2.0) < 1e-9 && Math.abs(midway.pose.x - 1.0) < 1e-9
       && Math.abs(midway.pose.yaw - 0.5) < 1e-9 && Math.abs(midway.twist.angular - 0.25) < 1e-9,
-      "Trajectory interpolates pose and velocity samples"
-    );
-    throws(
-      function() new Trajectory([
-        new TrajectorySample(0.0, new Pose2(), Twist2.zero()),
-        new TrajectorySample(0.0, new Pose2(), Twist2.zero())
-      ]),
-      "Trajectory requires strictly increasing sample times"
-    );
+      "Trajectory interpolates pose and velocity samples");
+    throws(function() new Trajectory([
+      new TrajectorySample(0.0, new Pose2(), Twist2.zero()),
+      new TrajectorySample(0.0, new Pose2(), Twist2.zero())
+    ]),
+      "Trajectory requires strictly increasing sample times");
 
     var profileRobot = new FakeRobot("trajectory-profile");
     profileRobot.positions = [0.0, 0.0];
-    var profileBase = new MobileBase(
-      profileRobot,
+    var profileBase = new MobileBase(profileRobot,
       new DifferentialDrive(0, 1, 0.1, 0.5),
-      new MotionLimits(1.0, 1.0, 0.8, 0.5)
-    );
+      new MotionLimits(1.0, 1.0, 0.8, 0.5));
     var profilePath = new Path([new Pose2(), new Pose2(2.0, 0.0, 0.0)], "odom");
     var profiled = Trajectory.fromPath(profilePath, profileBase, 1.0, 0.5, 0.1);
     var profiledSamples = profiled.samples();
@@ -2809,54 +2382,48 @@ class RobotWorldTests {
     trajectoryLocalization.reset(new Pose2());
     var trajectoryNavigation = new Navigation(profileBase, trajectoryLocalization, 0.2, 1.0, 1.0);
     trajectoryNavigation.followTrajectory(profiled);
-    var trajectoryStatus = trajectoryNavigation.updateObservation(
-      new RobotSnapshot(
-        "trajectory-profile",
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        [0.0, 0.0],
-        [],
-        [],
-        1,
-        0,
-        Int64.ofInt(2),
-        [],
-        "trajectory-clock",
-        "host"
-      ),
-      0.1
-    );
+    var trajectoryStatus = trajectoryNavigation.updateObservation(new RobotSnapshot("trajectory-profile",
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      [0.0, 0.0],
+      [],
+      [],
+      1,
+      0,
+      Int64.ofInt(2),
+      [],
+      "trajectory-clock",
+      "host"),
+      0.1);
     check(switch trajectoryStatus {
       case Following:
         true;
       case _:
         false;
     }
-    && switch profileRobot.lastCommand {
+      && switch profileRobot.lastCommand {
       case JointTargets(targets, _):
         targets.length == 2 && targets[0].target > 0.0 && targets[1].target > 0.0;
       case _:
         false;
     }, "Navigation tracks a time-parameterized trajectory through MobileBase");
 
-    var reverseTrajectory = Trajectory.fromPath(
-      new Path([new Pose2(), new Pose2(-1.0, 0.0, 0.0)], "odom"),
+    var reverseTrajectory = Trajectory.fromPath(new Path([new Pose2(), new Pose2(-1.0, 0.0, 0.0)], "odom"),
       profileBase,
       0.5,
       0.5,
-      0.1
-    );
-    check(
-      reverseTrajectory.sampleAt(reverseTrajectory.durationSeconds * 0.5).twist.linear < 0.0,
-      "Trajectory parameterization preserves reverse body velocity"
-    );
-    var reversingTrajectory = Trajectory.fromPath(
-      new Path([new Pose2(), new Pose2(-0.4, 0.0, 0.0), new Pose2(0.2, 0.0, 0.0)], "odom"),
+      0.1);
+    check(reverseTrajectory.sampleAt(reverseTrajectory.durationSeconds * 0.5).twist.linear < 0.0,
+      "Trajectory parameterization preserves reverse body velocity");
+    var reversingTrajectory = Trajectory.fromPath(new Path([
+      new Pose2(),
+      new Pose2(-0.4, 0.0, 0.0),
+      new Pose2(0.2, 0.0, 0.0)
+    ], "odom"),
       profileBase,
       0.5,
       0.5,
-      0.1
-    );
+      0.1);
     var reversedBeforeCusp = false;
     var stoppedAtCusp = false;
     var forwardAfterCusp = false;
@@ -2866,78 +2433,56 @@ class RobotWorldTests {
       if (Math.abs(sample.pose.x + 0.4) < 1e-9 && Math.abs(sample.twist.linear) < 1e-9) stoppedAtCusp = true;
       if (sample.pose.x > -0.35 && sample.twist.linear > 0.0) forwardAfterCusp = true;
     }
-    check(
-      reversedBeforeCusp && stoppedAtCusp && forwardAfterCusp,
-      "Trajectory stops at a gear-change cusp and resumes with the new travel direction"
-    );
-    var shortTrajectory = Trajectory.fromPath(
-      new Path([new Pose2(), new Pose2(0.04, 0.0, 0.0)], "odom"),
+    check(reversedBeforeCusp && stoppedAtCusp && forwardAfterCusp,
+      "Trajectory stops at a gear-change cusp and resumes with the new travel direction");
+    var shortTrajectory = Trajectory.fromPath(new Path([new Pose2(), new Pose2(0.04, 0.0, 0.0)], "odom"),
       profileBase,
       0.5,
       0.5,
-      0.1
-    );
-    check(
-      shortTrajectory.count() >= 3 && shortTrajectory.durationSeconds > 0.0,
-      "Trajectory profiles short paths with an interior acceleration sample"
-    );
-    var ackermannProfileBase = new MobileBase(
-      new FakeRobot("ackermann-profile"),
+      0.1);
+    check(shortTrajectory.count() >= 3 && shortTrajectory.durationSeconds > 0.0,
+      "Trajectory profiles short paths with an interior acceleration sample");
+    var ackermannProfileBase = new MobileBase(new FakeRobot("ackermann-profile"),
       new AckermannDrive(0, 1, 1.0, 0.1, 0.2),
-      new MotionLimits(1.0, 1.0)
-    );
-    throws(
-      function() Trajectory.fromPath(
-        new Path([new Pose2(), new Pose2(1.0, 0.0, 1.0)], "odom"),
-        ackermannProfileBase,
-        0.5,
-        0.5,
-        0.1
-      ),
-      "Trajectory rejects curvature beyond the authored Ackermann steering range"
-    );
-    throws(
-      function() Trajectory.fromPath(
-        new Path([new Pose2(), new Pose2(0.0, 0.0, 1.0), new Pose2(1.0, 0.0, 1.0)], "odom"),
-        profileBase
-      ),
-      "Trajectory rejects zero-distance pose changes that require an in-place rotation"
-    );
+      new MotionLimits(1.0, 1.0));
+    throws(function() Trajectory.fromPath(new Path([new Pose2(), new Pose2(1.0, 0.0, 1.0)], "odom"),
+      ackermannProfileBase,
+      0.5,
+      0.5,
+      0.1),
+      "Trajectory rejects curvature beyond the authored Ackermann steering range");
+    throws(function() Trajectory.fromPath(new Path([new Pose2(), new Pose2(0.0, 0.0, 1.0), new Pose2(1.0, 0.0, 1.0)],
+      "odom"),
+      profileBase),
+      "Trajectory rejects zero-distance pose changes that require an in-place rotation");
 
-    var cornerPath = new Path(
-      [new Pose2(0.0, 0.0, 0.0), new Pose2(1.0, 0.0, 0.0), new Pose2(1.0, 1.0, Math.PI * 0.5)],
-      "map"
-    );
+    var cornerPath = new Path([new Pose2(0.0, 0.0, 0.0), new Pose2(1.0, 0.0, 0.0), new Pose2(1.0, 1.0, Math.PI * 0.5)],
+      "map");
     var firstProjection = cornerPath.project(new Pose2(0.6, 0.2, 0.0), 0.0);
-    check(
-      Math.abs(firstProjection.distanceAlongPath - 0.6) < 1e-9 && Math.abs(firstProjection.crossTrackError - 0.2) < 1e-9
+    check(Math.abs(firstProjection.distanceAlongPath - 0.6) < 1e-9
+      && Math.abs(firstProjection.crossTrackError - 0.2) < 1e-9
       && Math.abs(firstProjection.distanceToPath - 0.2) < 1e-9,
-      "Path projection returns arc length and signed cross-track error"
-    );
+      "Path projection returns arc length and signed cross-track error");
     var forwardProjection = cornerPath.project(new Pose2(0.2, 0.3, 0.0), 1.2);
-    check(
-      forwardProjection.distanceAlongPath >= 1.2 && Math.abs(forwardProjection.crossTrackError - 0.8) < 1e-9,
-      "Path projection stays monotonic and signs cross-track relative to the active segment"
-    );
-    var loopPath = new Path(
-      [new Pose2(0.0, 0.0), new Pose2(1.0, 0.0), new Pose2(1.0, 1.0), new Pose2(0.0, 1.0), new Pose2(0.0, 0.05)],
-      "map"
-    );
+    check(forwardProjection.distanceAlongPath >= 1.2 && Math.abs(forwardProjection.crossTrackError - 0.8) < 1e-9,
+      "Path projection stays monotonic and signs cross-track relative to the active segment");
+    var loopPath = new Path([
+      new Pose2(0.0, 0.0),
+      new Pose2(1.0, 0.0),
+      new Pose2(1.0, 1.0),
+      new Pose2(0.0, 1.0),
+      new Pose2(0.0, 0.05)
+    ],
+      "map");
     var nearLoopStart = new Pose2(0.0, 0.04, 0.0);
     var globalLoopProjection = loopPath.project(nearLoopStart, 0.0);
-    check(
-      globalLoopProjection.distanceAlongPath > 3.9,
-      "unbounded path projection exposes a close future branch at a loop"
-    );
+    check(globalLoopProjection.distanceAlongPath > 3.9,
+      "unbounded path projection exposes a close future branch at a loop");
     var boundedLoopProjection = loopPath.project(nearLoopStart, 0.0, 0.2);
-    check(
-      boundedLoopProjection.distanceAlongPath <= 0.2 && boundedLoopProjection.segmentIndex == 0,
-      "bounded path projection stays on the nearby current branch"
-    );
-    throws(
-      function() loopPath.project(nearLoopStart, 0.5, 0.4),
-      "bounded path projection rejects an upper bound before its minimum"
-    );
+    check(boundedLoopProjection.distanceAlongPath <= 0.2 && boundedLoopProjection.segmentIndex == 0,
+      "bounded path projection stays on the nearby current branch");
+    throws(function() loopPath.project(nearLoopStart, 0.5, 0.4),
+      "bounded path projection rejects an upper bound before its minimum");
 
     var loopRobot = new FakeRobot("nav-loop");
     loopRobot.positions = [0.0, 0.0];
@@ -2947,38 +2492,28 @@ class RobotWorldTests {
     var loopNavigation = new Navigation(loopBase, loopLocalization);
     var loopGoal = new NavigationGoal(loopPath.goal(), "map", 0.001, 0.1);
     loopNavigation.follow(loopPath, loopGoal);
-    loopNavigation.updateObservation(
-      new RobotSnapshot(
-        "nav-loop",
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        [0.0, 0.0],
-        [],
-        [],
-        1,
-        0,
-        Int64.ofInt(2),
-        [],
-        "loop-clock",
-        "host"
-      ),
-      0.1
-    );
-    check(
-      loopNavigation.progressDistance <= 0.05,
-      "Navigation does not jump to a later loop branch from a small localization offset"
-    );
+    loopNavigation.updateObservation(new RobotSnapshot("nav-loop",
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      [0.0, 0.0],
+      [],
+      [],
+      1,
+      0,
+      Int64.ofInt(2),
+      [],
+      "loop-clock",
+      "host"),
+      0.1);
+    check(loopNavigation.progressDistance <= 0.05,
+      "Navigation does not jump to a later loop branch from a small localization offset");
     var resumedNavigation = new Navigation(loopBase, loopLocalization);
     resumedNavigation.follow(loopPath, loopGoal, null, 2.0);
-    equal(
-      resumedNavigation.progressDistance,
+    equal(resumedNavigation.progressDistance,
       2.0,
-      "Navigation accepts an explicit path distance when resuming mid-route"
-    );
-    throws(
-      function() resumedNavigation.follow(loopPath, loopGoal, null, loopPath.length + 0.1),
-      "Navigation rejects a resume distance outside its path"
-    );
+      "Navigation accepts an explicit path distance when resuming mid-route");
+    throws(function() resumedNavigation.follow(loopPath, loopGoal, null, loopPath.length + 0.1),
+      "Navigation rejects a resume distance outside its path");
 
     var robot = new FakeRobot("nav-base");
     robot.positions = [0.0, 0.0];
@@ -2987,8 +2522,8 @@ class RobotWorldTests {
     var navigation = new Navigation(base, localization, 0.25, 0.4, 0.8);
     var goal = new NavigationGoal(path.goal(), "odom", 0.15, 0.1);
     navigation.follow(path, goal);
-    function navSnapshot(sequence:Int, time:Int, left:Float, right:Float):RobotSnapshot return new RobotSnapshot(
-      "nav-base",
+    function navSnapshot(sequence:Int, time:Int, left:Float,
+        right:Float):RobotSnapshot return new RobotSnapshot("nav-base",
       Int64.ofInt(sequence),
       Int64.ofInt(time),
       [left, right],
@@ -2999,8 +2534,7 @@ class RobotWorldTests {
       Int64.ofInt(time + 5),
       [],
       "nav-boot",
-      "host"
-    );
+      "host");
     var firstStatus = navigation.updateObservation(navSnapshot(1, 10, 0.0, 0.0), 0.1);
     check(switch firstStatus {
       case Following:
@@ -3038,7 +2572,7 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && Math.abs(navigation.crossTrackError - 0.1) < 1e-9,
+      && Math.abs(navigation.crossTrackError - 0.1) < 1e-9,
       "Navigation exposes left-positive cross-track error from localization");
 
     localization.reset(new Pose2(0.0, 0.0, 0.0));
@@ -3051,7 +2585,7 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && switch robot.lastCommand {
+      && switch robot.lastCommand {
       case JointTargets(targets, _):
         targets.length == 2 && targets[0].target < 0.0 && targets[1].target < 0.0;
       case _:
@@ -3060,14 +2594,11 @@ class RobotWorldTests {
 
     var overshootRobot = new FakeRobot("nav-overshoot");
     overshootRobot.positions = [0.0, 0.0];
-    var overshootBase = new MobileBase(
-      overshootRobot,
+    var overshootBase = new MobileBase(overshootRobot,
       new DifferentialDrive(0, 1, 0.1, 0.5),
-      new MotionLimits(1.0, 2.0)
-    );
+      new MotionLimits(1.0, 2.0));
     var overshootLocalization = new WheelOdometryLocalization(overshootBase);
-    overshootLocalization.update(new RobotSnapshot(
-      "nav-overshoot",
+    overshootLocalization.update(new RobotSnapshot("nav-overshoot",
       Int64.ofInt(1),
       Int64.ofInt(10),
       [0.0, 0.0],
@@ -3078,52 +2609,43 @@ class RobotWorldTests {
       Int64.ofInt(11),
       [],
       "overshoot-clock",
-      "host"
-    ));
+      "host"));
     var overshootNavigation = new Navigation(overshootBase, overshootLocalization, 0.2, 0.5, 1.0);
     var straightGoal = new NavigationGoal(new Pose2(1.0, 0.0, 0.0), "odom", 0.01, 0.1);
     overshootNavigation.follow(new Path([new Pose2(), straightGoal.pose], "odom"), straightGoal);
-    overshootNavigation.updateObservation(
-      new RobotSnapshot(
-        "nav-overshoot",
-        Int64.ofInt(2),
-        Int64.ofInt(20),
-        [0.0, 0.0],
-        [],
-        [],
-        1,
-        0,
-        Int64.ofInt(21),
-        [],
-        "overshoot-clock",
-        "host"
-      ),
-      0.1
-    );
-    var overshootStatus = overshootNavigation.updateObservation(
-      new RobotSnapshot(
-        "nav-overshoot",
-        Int64.ofInt(3),
-        Int64.ofInt(30),
-        [12.0, 12.0],
-        [],
-        [],
-        1,
-        0,
-        Int64.ofInt(31),
-        [],
-        "overshoot-clock",
-        "host"
-      ),
-      0.1
-    );
+    overshootNavigation.updateObservation(new RobotSnapshot("nav-overshoot",
+      Int64.ofInt(2),
+      Int64.ofInt(20),
+      [0.0, 0.0],
+      [],
+      [],
+      1,
+      0,
+      Int64.ofInt(21),
+      [],
+      "overshoot-clock",
+      "host"),
+      0.1);
+    var overshootStatus = overshootNavigation.updateObservation(new RobotSnapshot("nav-overshoot",
+      Int64.ofInt(3),
+      Int64.ofInt(30),
+      [12.0, 12.0],
+      [],
+      [],
+      1,
+      0,
+      Int64.ofInt(31),
+      [],
+      "overshoot-clock",
+      "host"),
+      0.1);
     check(switch overshootStatus {
       case Following:
         true;
       case _:
         false;
     }
-    && switch overshootRobot.lastCommand {
+      && switch overshootRobot.lastCommand {
       case JointTargets(targets, _):
         targets.length == 2 && targets[0].target < 0.0 && targets[1].target < 0.0;
       case _:
@@ -3140,8 +2662,7 @@ class RobotWorldTests {
       case _:
         false;
     };
-    function wheelSample(name:String, tick:Int, wheel:Float):RobotSnapshot return new RobotSnapshot(
-      name,
+    function wheelSample(name:String, tick:Int, wheel:Float):RobotSnapshot return new RobotSnapshot(name,
       Int64.ofInt(tick),
       Int64.ofInt(tick * 10),
       [wheel, wheel],
@@ -3152,8 +2673,7 @@ class RobotWorldTests {
       Int64.ofInt(tick * 10 + 1),
       [],
       name + "-clock",
-      "host"
-    );
+      "host");
     var turnRobot = new FakeRobot("nav-turn");
     turnRobot.positions = [0.0, 0.0];
     var turnBase = new MobileBase(turnRobot, new DifferentialDrive(0, 1, 0.1, 0.5), new MotionLimits(1.0, 2.0));
@@ -3191,7 +2711,7 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && spinning(latchRobot), "Navigation keeps turning in place after rolling back out of the position tolerance");
+      && spinning(latchRobot), "Navigation keeps turning in place after rolling back out of the position tolerance");
 
     var noReverseNavigation = new Navigation(overshootBase, overshootLocalization, 0.2, 0.5, 1.0, false);
     noReverseNavigation.follow(new Path([new Pose2(), straightGoal.pose], "odom"), straightGoal);
@@ -3217,62 +2737,14 @@ class RobotWorldTests {
     function commandedSpeedAt(x:Float, id:String):Float {
       var speedRobot = new FakeRobot(id);
       speedRobot.positions = [0.0, 0.0];
-      var speedBase = new MobileBase(
-        speedRobot,
+      var speedBase = new MobileBase(speedRobot,
         new DifferentialDrive(0, 1, 0.1, 0.5),
-        new MotionLimits(1.0, 2.0, 2.0, 10.0)
-      );
+        new MotionLimits(1.0, 2.0, 2.0, 10.0));
       var speedLocalization = new WheelOdometryLocalization(speedBase);
       speedLocalization.reset(new Pose2(x, 0.0, 0.0));
       var speedNavigation = new Navigation(speedBase, speedLocalization, 0.2, 0.5, 1.0);
       speedNavigation.follow(path, new NavigationGoal(path.goal(), "odom", 0.005, 0.1));
-      speedNavigation.updateObservation(
-        new RobotSnapshot(
-          id,
-          Int64.ofInt(1),
-          Int64.ofInt(1),
-          [0.0, 0.0],
-          [],
-          [],
-          1,
-          0,
-          Int64.ofInt(2),
-          [],
-          "speed-clock",
-          "host"
-        ),
-        1.0
-      );
-      return switch speedRobot.lastCommand {
-        case JointTargets(targets, _):
-          (targets[0].target + targets[1].target) * 0.05;
-        case _:
-          0.0;
-      };
-    }
-    var farSpeed = commandedSpeedAt(0.0, "nav-speed-far");
-    var nearSpeed = commandedSpeedAt(0.98, "nav-speed-near");
-    check(
-      farSpeed > nearSpeed && nearSpeed > 0.0,
-      "Navigation profiles speed down using braking distance near the goal"
-    );
-
-    var zoneRobot = new FakeRobot("nav-speed-zone");
-    zoneRobot.positions = [0.0, 0.0];
-    var zoneBase = new MobileBase(
-      zoneRobot,
-      new DifferentialDrive(0, 1, 0.1, 0.5),
-      new MotionLimits(1.0, 2.0, 1.0, 10.0)
-    );
-    zoneBase.command(new Twist2(0.6, 0.0));
-    var zoneLocalization = new WheelOdometryLocalization(zoneBase);
-    zoneLocalization.reset(new Pose2());
-    var zoneNavigation = new Navigation(zoneBase, zoneLocalization, 0.2, 0.8, 1.0);
-    var zonePath = new Path([new Pose2(), new Pose2(2.0, 0.0, 0.0)], "odom");
-    zoneNavigation.follow(zonePath, null, [new PathSpeedLimit(0.01, 2.0, 0.05)]);
-    zoneNavigation.updateObservation(
-      new RobotSnapshot(
-        "nav-speed-zone",
+      speedNavigation.updateObservation(new RobotSnapshot(id,
         Int64.ofInt(1),
         Int64.ofInt(1),
         [0.0, 0.0],
@@ -3282,11 +2754,45 @@ class RobotWorldTests {
         0,
         Int64.ofInt(2),
         [],
-        "speed-zone-clock",
-        "host"
-      ),
-      1.0
-    );
+        "speed-clock",
+        "host"),
+        1.0);
+      return switch speedRobot.lastCommand {
+        case JointTargets(targets, _):
+          (targets[0].target + targets[1].target) * 0.05;
+        case _:
+          0.0;
+      };
+    }
+    var farSpeed = commandedSpeedAt(0.0, "nav-speed-far");
+    var nearSpeed = commandedSpeedAt(0.98, "nav-speed-near");
+    check(farSpeed > nearSpeed && nearSpeed > 0.0,
+      "Navigation profiles speed down using braking distance near the goal");
+
+    var zoneRobot = new FakeRobot("nav-speed-zone");
+    zoneRobot.positions = [0.0, 0.0];
+    var zoneBase = new MobileBase(zoneRobot,
+      new DifferentialDrive(0, 1, 0.1, 0.5),
+      new MotionLimits(1.0, 2.0, 1.0, 10.0));
+    zoneBase.command(new Twist2(0.6, 0.0));
+    var zoneLocalization = new WheelOdometryLocalization(zoneBase);
+    zoneLocalization.reset(new Pose2());
+    var zoneNavigation = new Navigation(zoneBase, zoneLocalization, 0.2, 0.8, 1.0);
+    var zonePath = new Path([new Pose2(), new Pose2(2.0, 0.0, 0.0)], "odom");
+    zoneNavigation.follow(zonePath, null, [new PathSpeedLimit(0.01, 2.0, 0.05)]);
+    zoneNavigation.updateObservation(new RobotSnapshot("nav-speed-zone",
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      [0.0, 0.0],
+      [],
+      [],
+      1,
+      0,
+      Int64.ofInt(2),
+      [],
+      "speed-zone-clock",
+      "host"),
+      1.0);
     var zoneSpeed = switch zoneRobot.lastCommand {
       case JointTargets(targets, _):
         (targets[0].target + targets[1].target) * 0.05;
@@ -3294,10 +2800,8 @@ class RobotWorldTests {
         0.0;
     };
     check(zoneSpeed > 0.14 && zoneSpeed <= 0.151, "Navigation brakes before an upcoming lane speed limit");
-    throws(
-      function() zoneNavigation.follow(zonePath, null, [new PathSpeedLimit(1.0, 2.1, 0.2)]),
-      "Navigation rejects speed-limit intervals beyond the path"
-    );
+    throws(function() zoneNavigation.follow(zonePath, null, [new PathSpeedLimit(1.0, 2.1, 0.2)]),
+      "Navigation rejects speed-limit intervals beyond the path");
 
     navigation.follow(path);
     navigation.cancel();
@@ -3331,15 +2835,14 @@ class RobotWorldTests {
     right.axis = [0.0, 1.0, 0.0];
     right.limits = new JointLimits(-100.0, 100.0, 20.0, 100.0);
     model.addJoint(right);
-    profile.mobileBase = new RobotMobileConfiguration(
-      RobotDriveConfiguration.Differential("joint/left-wheel", "joint/right-wheel", 0.1, 0.5),
+    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+      "joint/right-wheel", 0.1, 0.5),
       0.6,
       1.0,
       2.0,
       4.0,
       0.6,
-      0.4
-    );
+      0.4);
     var lidar = model.addSensor(new Sensor("front lidar", "lidar", 0.0, "sensor/front-lidar"));
     lidar.rayCount = 64;
     lidar.maxRange = 5.0;
@@ -3349,16 +2852,13 @@ class RobotWorldTests {
 
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint);
-    var robot = new SimulatedRobot(
-      "motion-guard-sim",
+    var robot = new SimulatedRobot("motion-guard-sim",
       runtime,
       model.name,
       [for (link in model.links) link.name],
-      [for (joint in model.joints) joint.name]
-    );
+      [for (joint in model.joints) joint.name]);
     var base = MobileBase.fromBlueprint(robot, blueprint);
-    var localization = new FixedLocalization(new LocalizationState(
-      Int64.ofInt(0),
+    var localization = new FixedLocalization(new LocalizationState(Int64.ofInt(0),
       new Pose2(),
       "map",
       "base",
@@ -3367,8 +2867,7 @@ class RobotWorldTests {
       Int64.ofInt(0),
       Int64.ofInt(0),
       "sim-clock",
-      "host-clock"
-    ));
+      "host-clock"));
     var lidarPerception = LidarObstaclePerception.fromBlueprint(blueprint, "sensor/front-lidar", 0.08, 0.05, 0.4);
     var framedPerception = new FrameAwarePerception(lidarPerception, localization);
     var navigation = new Navigation(base, localization, 0.2, 0.6, 1.0);
@@ -3390,7 +2889,7 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && base.currentCommand().linear > 0.5, "MotionGuard leaves navigation speed unchanged when the path is clear");
+      && base.currentCommand().linear > 0.5, "MotionGuard leaves navigation speed unchanged when the path is clear");
 
     var objectId = simulationHarness.spawnBox([1.0, 0.0, 0.0], [0.1, 0.1, 0.1]);
     var detected = observe(2);
@@ -3403,7 +2902,8 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && approachSpeed > 0.0 && approachSpeed < 0.6, "MotionGuard reduces navigation speed inside the stopping envelope");
+      && approachSpeed > 0.0 && approachSpeed < 0.6,
+      "MotionGuard reduces navigation speed inside the stopping envelope");
 
     simulationHarness.teleportObject(objectId, [0.55, 0.0, 0.0]);
     var blocked = observe(3);
@@ -3416,7 +2916,7 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && Math.abs(base.currentCommand().linear) < 1e-9,
+      && Math.abs(base.currentCommand().linear) < 1e-9,
       "MotionGuard commands a stop when obstacle clearance reaches its margin");
 
     simulationHarness.removeObject(objectId);
@@ -3429,22 +2929,18 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && base.currentCommand().linear > 0.0, "MotionGuard lets navigation resume after the obstacle is removed");
-    var unframedObstacle = new Obstacle(
-      new Detection(
-        "unframed-obstacle",
-        "obstacle",
-        1.0,
-        new Pose2(1.0, 0.0),
-        "camera-frame",
-        Int64.ofInt(1),
-        Int64.ofInt(10),
-        Int64.ofInt(10),
-        "sim-clock",
-        "host-clock"
-      ),
-      0.1
-    );
+      && base.currentCommand().linear > 0.0, "MotionGuard lets navigation resume after the obstacle is removed");
+    var unframedObstacle = new Obstacle(new Detection("unframed-obstacle",
+      "obstacle",
+      1.0,
+      new Pose2(1.0, 0.0),
+      "camera-frame",
+      Int64.ofInt(1),
+      Int64.ofInt(10),
+      Int64.ofInt(10),
+      "sim-clock",
+      "host-clock"),
+      0.1);
     guard.update(new PerceptionSnapshot([], [unframedObstacle]), 0.1);
     check(switch guard.state {
       case Blocked(_):
@@ -3456,21 +2952,17 @@ class RobotWorldTests {
 
     // Stopped short of an obstacle ahead and to the side, the base may turn away from it: it is held
     // only by an obstacle within reach of its turning circle, not by the corridor it is not driving down.
-    var corner = new Obstacle(
-      new Detection(
-        "corner",
-        "obstacle",
-        1.0,
-        new Pose2(0.5, 0.35),
-        "map",
-        Int64.ofInt(1),
-        Int64.ofInt(10),
-        Int64.ofInt(10),
-        "sim-clock",
-        "host-clock"
-      ),
-      0.1
-    );
+    var corner = new Obstacle(new Detection("corner",
+      "obstacle",
+      1.0,
+      new Pose2(0.5, 0.35),
+      "map",
+      Int64.ofInt(1),
+      Int64.ofInt(10),
+      Int64.ofInt(10),
+      "sim-clock",
+      "host-clock"),
+      0.1);
     var driving = new Navigation(base, localization, 0.2, 0.6, 1.0);
     var corridorGuard = new MotionGuard(driving, null, 0.2, 2.0, 0.1, 0.5);
     driving.follow(new Path([new Pose2(), new Pose2(5.0, 0.0, 0.0)], "map"));
@@ -3481,7 +2973,7 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && Math.abs(base.currentCommand().linear) < 1e-9,
+      && Math.abs(base.currentCommand().linear) < 1e-9,
       "MotionGuard stops a base driving at an obstacle inside its margin");
     driving.cancel();
     driving.follow(new Path([new Pose2(0.0, 0.0, Math.PI * 0.75), new Pose2(-3.0, 3.0, Math.PI * 0.75)], "map"));
@@ -3492,7 +2984,7 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && Math.abs(base.currentCommand().linear) < 1e-9 && Math.abs(base.currentCommand().angular) > 0.1,
+      && Math.abs(base.currentCommand().linear) < 1e-9 && Math.abs(base.currentCommand().angular) > 0.1,
       'MotionGuard lets a stopped base turn away from an obstacle it cannot drive at (${Std.string(corridorGuard.state)}, ${base.currentCommand().linear}, ${base.currentCommand().angular})');
     // Held short of it but asked to curve away, it pivots instead of stopping dead.
     driving.cancel();
@@ -3504,23 +2996,19 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && Math.abs(base.currentCommand().linear) < 1e-9 && base.currentCommand().angular < -0.05,
+      && Math.abs(base.currentCommand().linear) < 1e-9 && base.currentCommand().angular < -0.05,
       'MotionGuard lets a base held short of an obstacle pivot away along its route (${Std.string(corridorGuard.state)}, ${base.currentCommand().linear}, ${base.currentCommand().angular})');
-    var touching = new Obstacle(
-      new Detection(
-        "touching",
-        "obstacle",
-        1.0,
-        new Pose2(0.4, 0.3),
-        "map",
-        Int64.ofInt(1),
-        Int64.ofInt(10),
-        Int64.ofInt(10),
-        "sim-clock",
-        "host-clock"
-      ),
-      0.1
-    );
+    var touching = new Obstacle(new Detection("touching",
+      "obstacle",
+      1.0,
+      new Pose2(0.4, 0.3),
+      "map",
+      Int64.ofInt(1),
+      Int64.ofInt(10),
+      Int64.ofInt(10),
+      "sim-clock",
+      "host-clock"),
+      0.1);
     corridorGuard.update(new PerceptionSnapshot([], [touching]), 0.1);
     check(switch corridorGuard.state {
       case Blocked(_):
@@ -3528,36 +3016,31 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && Math.abs(base.currentCommand().angular) < 1e-9,
+      && Math.abs(base.currentCommand().angular) < 1e-9,
       "MotionGuard holds a stopped base whose turn would swing into an obstacle");
     corridorGuard.detach();
 
     // The guard judges the costmap's dynamic layer, so it holds for what the costmap remembers: an obstacle
     // seen and then out of view still slows the base until the memory times out or a scan sees through it.
-    function at(x:Float, y:Float, yaw:Float = 0.0, half:Float = 0.0):Obstacle return new Obstacle(
-      new Detection(
-        "remembered",
-        "obstacle",
-        1.0,
-        new Pose2(x, y, yaw),
-        "map",
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        "sim-clock",
-        "host-clock"
-      ),
+    function at(x:Float, y:Float, yaw:Float = 0.0,
+        half:Float = 0.0):Obstacle return new Obstacle(new Detection("remembered",
+      "obstacle",
+      1.0,
+      new Pose2(x, y, yaw),
+      "map",
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      "sim-clock",
+      "host-clock"),
       0.1,
-      half
-    );
-    var memoryMap = new Costmap2(
-      new OccupancyGrid2(0.5, new Pose2(-5.0, -5.0), 20, 20, "map", OccupancyCell.Free),
+      half);
+    var memoryMap = new Costmap2(new OccupancyGrid2(0.5, new Pose2(-5.0, -5.0), 20, 20, "map", OccupancyCell.Free),
       0.3,
       false,
       0.0,
       0.0,
-      3.0
-    );
+      3.0);
     var remembering = new Navigation(base, localization, 0.2, 0.6, 1.0);
     var rememberingGuard = new MotionGuard(remembering, null, 0.2, 2.0, 0.1, 0.5, memoryMap);
     remembering.follow(new Path([new Pose2(), new Pose2(5.0, 0.0, 0.0)], "map"));
@@ -3573,8 +3056,7 @@ class RobotWorldTests {
     memoryMap.senseObstacles([], null, 1.0);
     rememberingGuard.update(new PerceptionSnapshot(), 0.1);
     check(held(), "MotionGuard still holds for an obstacle the sensor has lost sight of");
-    var blank = new SensorFrame(
-      "scan",
+    var blank = new SensorFrame("scan",
       "lidar",
       "base",
       Int64.ofInt(1),
@@ -3585,14 +3067,11 @@ class RobotWorldTests {
       null,
       null,
       "sim-clock",
-      "host-clock"
-    );
+      "host-clock");
     memoryMap.senseObstacles([], new LidarFreeSpace(6.0).viewing(blank, new Pose2(-3.0, 0.0, 0.0)), 0.1);
     rememberingGuard.update(new PerceptionSnapshot(), 0.1);
-    check(
-      !held() && memoryMap.dynamicLayer().length == 0,
-      "MotionGuard lets go once a scan sees through the obstacle's place"
-    );
+    check(!held() && memoryMap.dynamicLayer().length == 0,
+      "MotionGuard lets go once a scan sees through the obstacle's place");
     memoryMap.senseObstacles([at(0.75, 0.0)], null, 0.1);
     memoryMap.senseObstacles([], null, 2.9);
     rememberingGuard.update(new PerceptionSnapshot(), 0.1);
@@ -3620,10 +3099,8 @@ class RobotWorldTests {
       var angle = ray * Math.PI / 180.0;
       var hit = Math.cos(angle) > 0.0 && Math.abs(2.0 * Math.tan(angle)) <= 0.6;
       hit ? 2.0 / Math.cos(angle) : 10.0;
-    }
-    ];
-    var scan = new SensorFrame(
-      "scan",
+    }];
+    var scan = new SensorFrame("scan",
       "lidar",
       "base",
       Int64.ofInt(1),
@@ -3634,18 +3111,14 @@ class RobotWorldTests {
       null,
       null,
       "sim-clock",
-      "host-clock"
-    );
+      "host-clock");
     var wall = scanner.observe([scan]).obstacles();
-    check(
-      wall.length == 1 && Math.abs(wall[0].halfLengthMeters - 0.6) < 0.05
+    check(wall.length == 1 && Math.abs(wall[0].halfLengthMeters - 0.6) < 0.05
       && wall[0].radiusMeters == 0.1 && Math.abs(Math.abs(wall[0].detection.pose.yaw) - Math.PI / 2) < 0.01
       && Math.abs(wall[0].detection.pose.x - 2.0) < 0.01,
-      "a flat wall seen face-on is one segment of its own length"
-    );
+      "a flat wall seen face-on is one segment of its own length");
     // Seen from the map frame it keeps its length and turns with the robot.
-    var estimate = new LocalizationState(
-      Int64.ofInt(1),
+    var estimate = new LocalizationState(Int64.ofInt(1),
       new Pose2(1.0, 1.0, Math.PI / 2),
       "map",
       "base",
@@ -3654,15 +3127,12 @@ class RobotWorldTests {
       Int64.ofInt(1),
       Int64.ofInt(1),
       "sim-clock",
-      "host-clock"
-    );
+      "host-clock");
     var inMap = new FrameAwarePerception(scanner, new FixedLocalization(estimate)).observe([scan]).obstacles();
-    check(
-      inMap.length == 1
+    check(inMap.length == 1
       && Math.abs(inMap[0].halfLengthMeters - 0.6) < 0.05 && Math.abs(inMap[0].detection.pose.x - 1.0) < 0.01
       && Math.abs(inMap[0].detection.pose.y - 3.0) < 0.01 && Math.abs(Math.sin(inMap[0].detection.pose.yaw)) < 0.01,
-      "a segment is carried into the map frame with its length and heading"
-    );
+      "a segment is carried into the map frame with its length and heading");
     // A corner is two segments.
     var corner = [for (ray in 0...360) 10.0];
     for (ray in 0...360) {
@@ -3679,8 +3149,7 @@ class RobotWorldTests {
       }
       corner[ray] = near;
     }
-    var bent = scanner.observe([new SensorFrame(
-      "scan",
+    var bent = scanner.observe([new SensorFrame("scan",
       "lidar",
       "base",
       Int64.ofInt(1),
@@ -3691,42 +3160,32 @@ class RobotWorldTests {
       null,
       null,
       "sim-clock",
-      "host-clock"
-    )]).obstacles();
+      "host-clock")]).obstacles();
     check(bent.length == 2, 'a corner is two segments (${bent.length})');
     // On the costmap a segment blocks the cells along it and not far past its ends.
-    var map = new Costmap2(
-      new OccupancyGrid2(0.1, new Pose2(), 100, 100, "map", OccupancyCell.Free),
+    var map = new Costmap2(new OccupancyGrid2(0.1, new Pose2(), 100, 100, "map", OccupancyCell.Free),
       0.0,
       false,
       0.0,
-      0.0
-    );
-    var along = new Obstacle(
-      new Detection(
-        "wall",
-        "obstacle",
-        1.0,
-        new Pose2(5.0, 5.0, 0.0),
-        "map",
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        "sim-clock",
-        "host-clock"
-      ),
+      0.0);
+    var along = new Obstacle(new Detection("wall",
+      "obstacle",
+      1.0,
+      new Pose2(5.0, 5.0, 0.0),
+      "map",
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      "sim-clock",
+      "host-clock"),
       0.1,
-      0.6
-    );
+      0.6);
     map.senseObstacles([along], null, 0.1);
-    check(
-      !map.isTraversable(54,
-      50) && !map.isTraversable(45, 50) && map.isTraversable(50, 53) && map.isTraversable(62, 50) && map.isTraversable(
-        37,
-        50
-      ),
-      "a segment blocks the cells along it and nothing far past its ends or sides"
-    );
+    check(!map.isTraversable(54,
+      50) && !map.isTraversable(45, 50) && map.isTraversable(50, 53) && map.isTraversable(62, 50)
+      && map.isTraversable(37,
+      50),
+      "a segment blocks the cells along it and nothing far past its ends or sides");
     var cells = 0;
     for (x in 0...100) for (y in 0...100) if (!map.isTraversable(x, y)) cells++;
     check(cells < 12 * 4 + 20, 'a 1.2 m segment blocks a strip, not a wide disk (${cells} cells)');
@@ -3740,14 +3199,10 @@ class RobotWorldTests {
       new Pose2(10.0, 20.0, Math.PI * 0.5), 4, 3, "rotated-map", OccupancyCell.Free);
     var worldCenter = rotated.cellCenter(2, 1);
     var roundTrip = rotated.worldToCell(worldCenter);
-    check(
-      roundTrip != null && roundTrip.x == 2 && roundTrip.y == 1,
-      "occupancy grid maps cell centers through rotated origins"
-    );
-    check(
-      rotated.worldToCell(rotated.origin.compose(new Pose2(-0.01, 0.0))) == null,
-      "occupancy grid rejects poses outside its lower-left boundary"
-    );
+    check(roundTrip != null && roundTrip.x == 2 && roundTrip.y == 1,
+      "occupancy grid maps cell centers through rotated origins");
+    check(rotated.worldToCell(rotated.origin.compose(new Pose2(-0.01, 0.0))) == null,
+      "occupancy grid rejects poses outside its lower-left boundary");
 
     var grid = new OccupancyGrid2(1.0, new Pose2(), 7, 7, "map", OccupancyCell.Free);
     for (y in 0...5) grid.setCell(3, y, OccupancyCell.Occupied);
@@ -3785,118 +3240,88 @@ class RobotWorldTests {
     unknownGrid.setCell(2, 0, OccupancyCell.Unknown);
     var unknownCostmap = new Costmap2(unknownGrid, 0.0, true, 0.0, 0.0);
     var unknownPlanner = new AStarPlanner(unknownCostmap);
-    throws(
-      function() unknownPlanner.plan(unknownGrid.cellCenter(0, 0), unknownGrid.cellCenter(4, 0)),
-      "A* treats unknown cells as blocked by default"
-    );
+    throws(function() unknownPlanner.plan(unknownGrid.cellCenter(0, 0), unknownGrid.cellCenter(4, 0)),
+      "A* treats unknown cells as blocked by default");
 
     var dynamicGrid = new OccupancyGrid2(1.0, new Pose2(), 5, 5, "map", OccupancyCell.Free);
     var dynamicCostmap = new Costmap2(dynamicGrid, 0.0, false, 1.0, 2.0);
-    var dynamicObstacle = new Obstacle(
-      new Detection(
-        "dynamic-obstacle",
-        "obstacle",
-        1.0,
-        new Pose2(2.5, 2.5),
-        "map",
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        "sim-clock",
-        "host-clock"
-      ),
-      0.1
-    );
+    var dynamicObstacle = new Obstacle(new Detection("dynamic-obstacle",
+      "obstacle",
+      1.0,
+      new Pose2(2.5, 2.5),
+      "map",
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      "sim-clock",
+      "host-clock"),
+      0.1);
     dynamicCostmap.setDynamicObstacles([dynamicObstacle]);
     check(!dynamicCostmap.isTraversable(2, 2), "costmap rasterizes dynamic perception obstacles");
-    check(
-      dynamicCostmap.isTraversable(3, 2) && dynamicCostmap.cellCost(3, 2) > 0.0,
-      "costmap assigns soft costs around dynamic obstacles"
-    );
+    check(dynamicCostmap.isTraversable(3, 2) && dynamicCostmap.cellCost(3, 2) > 0.0,
+      "costmap assigns soft costs around dynamic obstacles");
     dynamicCostmap.clearDynamicObstacles();
-    check(
-      dynamicCostmap.isTraversable(2, 2) && dynamicCostmap.cellCost(3, 2) == 0.0,
-      "costmap clears removed dynamic obstacles"
-    );
+    check(dynamicCostmap.isTraversable(2, 2) && dynamicCostmap.cellCost(3, 2) == 0.0,
+      "costmap clears removed dynamic obstacles");
     // The grid's own layer survives dynamic changes, and an unchanged set is not redrawn.
     dynamicGrid.setCell(0, 0, OccupancyCell.Occupied);
     dynamicCostmap.refresh();
     dynamicCostmap.setDynamicObstacles([dynamicObstacle]);
     var drawn = dynamicCostmap.revision;
     dynamicCostmap.setDynamicObstacles([dynamicObstacle]);
-    check(
-      dynamicCostmap.revision == drawn && dynamicCostmap.dynamicLayer().length == 1 && !dynamicCostmap.isTraversable(
-        0,
-        0
-      ) && !dynamicCostmap.isTraversable(
-        2,
-        2
-      ),
-      "costmap keeps an unchanged dynamic layer as it is"
-    );
+    check(dynamicCostmap.revision == drawn && dynamicCostmap.dynamicLayer().length == 1
+      && !dynamicCostmap.isTraversable(0,
+      0) && !dynamicCostmap.isTraversable(2,
+      2),
+      "costmap keeps an unchanged dynamic layer as it is");
     dynamicCostmap.clearDynamicObstacles();
-    check(
-      dynamicCostmap.revision == drawn + 1 && !dynamicCostmap.isTraversable(0, 0) && dynamicCostmap.isTraversable(2, 2),
-      "costmap clearing the dynamic layer leaves the grid's obstacles"
-    );
+    check(dynamicCostmap.revision == drawn + 1 && !dynamicCostmap.isTraversable(0, 0)
+      && dynamicCostmap.isTraversable(2, 2),
+      "costmap clearing the dynamic layer leaves the grid's obstacles");
 
     // Obstacles the sensor has lost sight of stay for the costmap's memory, unless a scan sees through their place.
-    function sightingAt(x:Float, y:Float):Obstacle return new Obstacle(
-      new Detection(
-        "sighting",
-        "obstacle",
-        1.0,
-        new Pose2(x, y),
-        "map",
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        "sim-clock",
-        "host-clock"
-      ),
-      0.3
-    );
-    function scanOf(ranges:Array<Float>):FreeSpaceView return new LidarFreeSpace(6.0).viewing(
-      new SensorFrame(
-        "lidar",
-        "lidar",
-        "base",
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        ranges,
-        Int64.ofInt(1),
-        "base",
-        null,
-        null,
-        "sim-clock",
-        "host-clock"
-      ),
-      new Pose2(0.0, 5.0, 0.0)
-    );
+    function sightingAt(x:Float, y:Float):Obstacle return new Obstacle(new Detection("sighting",
+      "obstacle",
+      1.0,
+      new Pose2(x, y),
+      "map",
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      "sim-clock",
+      "host-clock"),
+      0.3);
+    function scanOf(ranges:Array<Float>):FreeSpaceView return new LidarFreeSpace(6.0).viewing(new SensorFrame("lidar",
+      "lidar",
+      "base",
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      ranges,
+      Int64.ofInt(1),
+      "base",
+      null,
+      null,
+      "sim-clock",
+      "host-clock"),
+      new Pose2(0.0, 5.0, 0.0));
     var memoryGrid = new OccupancyGrid2(0.5, new Pose2(), 20, 20, "map", OccupancyCell.Free);
     var memory = new Costmap2(memoryGrid, 0.0, false, 0.0, 0.0, 5.0);
     memory.senseObstacles([sightingAt(5.0, 5.0)], null, 0.1);
     check(!memory.isTraversable(10, 10), "a sensed obstacle blocks the costmap");
     memory.senseObstacles([], null, 1.0);
-    check(
-      !memory.isTraversable(10, 10) && memory.dynamicLayer().length == 1,
-      "an obstacle out of view keeps blocking while the memory lasts"
-    );
+    check(!memory.isTraversable(10, 10) && memory.dynamicLayer().length == 1,
+      "an obstacle out of view keeps blocking while the memory lasts");
     var remembered = memory.revision;
     memory.senseObstacles([], null, 0.0);
     check(memory.revision == remembered, "an unchanged remembered layer costs nothing");
     memory.senseObstacles([sightingAt(5.2, 5.0)], null, 1.0);
-    check(
-      memory.dynamicLayer().length == 1 && memory.dynamicLayer()[0].detection.pose.x == 5.2,
-      "an obstacle seen again replaces its memory"
-    );
+    check(memory.dynamicLayer().length == 1 && memory.dynamicLayer()[0].detection.pose.x == 5.2,
+      "an obstacle seen again replaces its memory");
     memory.senseObstacles([], null, 4.5);
     check(!memory.isTraversable(10, 10), "a memory is counted from when the obstacle was last seen");
     memory.senseObstacles([], null, 1.0);
-    check(
-      memory.isTraversable(10, 10) && memory.dynamicLayer().length == 0,
-      "an obstacle out of view is forgotten when the memory runs out"
-    );
+    check(memory.isTraversable(10, 10) && memory.dynamicLayer().length == 0,
+      "an obstacle out of view is forgotten when the memory runs out");
     // The sensor at (0, 5) facing +x: 72 rays, one every five degrees, the first straight at the obstacle.
     memory.senseObstacles([sightingAt(5.0, 5.0)], null, 0.1);
     var nothing = [for (_ in 0...72) 6.0];
@@ -3909,17 +3334,13 @@ class RobotWorldTests {
     memory.senseObstacles([], scanOf(occluded), 0.1);
     check(!memory.isTraversable(10, 10), "a scan that is blocked short of the obstacle's place says nothing of it");
     memory.senseObstacles([], scanOf(nothing), 0.1);
-    check(
-      memory.isTraversable(10, 10) && memory.dynamicLayer().length == 0,
-      "a scan that sees through the obstacle's place clears it"
-    );
-    var forgetful = new Costmap2(
-      new OccupancyGrid2(0.5, new Pose2(), 20, 20, "map", OccupancyCell.Free),
+    check(memory.isTraversable(10, 10) && memory.dynamicLayer().length == 0,
+      "a scan that sees through the obstacle's place clears it");
+    var forgetful = new Costmap2(new OccupancyGrid2(0.5, new Pose2(), 20, 20, "map", OccupancyCell.Free),
       0.0,
       false,
       0.0,
-      0.0
-    );
+      0.0);
     forgetful.senseObstacles([sightingAt(5.0, 5.0)], null, 0.1);
     forgetful.senseObstacles([], null, 0.1);
     check(forgetful.isTraversable(10, 10), "without a memory only the latest observation counts");
@@ -3928,29 +3349,22 @@ class RobotWorldTests {
     // obstacle and blocked within 0.4 m plus half a 0.2 m cell diagonal.
     var marginGrid = new OccupancyGrid2(0.2, new Pose2(), 25, 25, "map", OccupancyCell.Free);
     var marginCostmap = new Costmap2(marginGrid, 0.3, false, 0.3, 2.0);
-    marginCostmap.setDynamicObstacles([new Obstacle(
-      new Detection(
-        "margin-obstacle",
-        "obstacle",
-        1.0,
-        new Pose2(2.0, 2.0),
-        "map",
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        "sim-clock",
-        "host-clock"
-      ),
-      0.1
-    )]);
-    check(
-      !marginCostmap.isTraversable(12,
+    marginCostmap.setDynamicObstacles([new Obstacle(new Detection("margin-obstacle",
+      "obstacle",
+      1.0,
+      new Pose2(2.0, 2.0),
+      "map",
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      "sim-clock",
+      "host-clock"),
+      0.1)]);
+    check(!marginCostmap.isTraversable(12,
       10) && !marginCostmap.isLethal(12, 10) && marginCostmap.isLethal(10, 10) && marginCostmap.isLethal(
-        -1,
-        0
-      ),
-      "costmap separates lethal cells from its blocked discretization margin"
-    );
+      -1,
+      0),
+      "costmap separates lethal cells from its blocked discretization margin");
     var marginPlanner = new AStarPlanner(marginCostmap);
     var marginGoal = new Pose2(4.3, 3.9);
     var escapePath = marginPlanner.plan(new Pose2(2.47, 2.0), marginGoal);
@@ -3964,10 +3378,8 @@ class RobotWorldTests {
       else if (reachedFree) escapeIsClean = false;
     }
     check(reachedFree && escapeIsClean, "A* escapes a start in the blocked margin without lethal cells or re-entry");
-    throws(
-      function() marginPlanner.plan(new Pose2(2.1, 2.0), marginGoal),
-      "A* finds no route out of a start surrounded by lethal cells"
-    );
+    throws(function() marginPlanner.plan(new Pose2(2.1, 2.0), marginGoal),
+      "A* finds no route out of a start surrounded by lethal cells");
     throws(function() marginPlanner.plan(marginGoal,
       new Pose2(2.47, 2.0)), "A* still rejects a goal in a blocked cell");
   }
@@ -3982,8 +3394,7 @@ class RobotWorldTests {
     var recoveryRobot = new FakeRobot("navigator-recovery");
     recoveryRobot.positions = [0.0, 0.0];
     var recoveryBase = new MobileBase(recoveryRobot, new DifferentialDrive(0, 1, 0.1, 0.5), new MotionLimits(1.0, 1.0));
-    var recoveryLocalization = new FixedLocalization(new LocalizationState(
-      Int64.ofInt(0),
+    var recoveryLocalization = new FixedLocalization(new LocalizationState(Int64.ofInt(0),
       new Pose2(0.5, 0.5),
       "map",
       "base",
@@ -3992,29 +3403,24 @@ class RobotWorldTests {
       Int64.ofInt(0),
       Int64.ofInt(0),
       "recovery-clock",
-      "host-clock"
-    ));
+      "host-clock"));
     var recoveryNavigation = new Navigation(recoveryBase, recoveryLocalization);
     var recoveryGrid = new OccupancyGrid2(1.0, new Pose2(), 7, 1, "map", OccupancyCell.Free);
     var recoveryCostmap = new Costmap2(recoveryGrid, 0.0, false, 0.0, 0.0);
     var recoveryNavigator = new Navigator(recoveryNavigation, new AStarPlanner(recoveryCostmap), recoveryCostmap, 0.1);
     var recoveryGoal = new NavigationGoal(recoveryGrid.cellCenter(6, 0), "map");
     recoveryNavigator.navigateTo(recoveryGoal);
-    var blockingObstacle = new Obstacle(
-      new Detection(
-        "recovery-blocker",
-        "obstacle",
-        1.0,
-        recoveryGrid.cellCenter(3, 0),
-        "map",
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        "recovery-clock",
-        "host-clock"
-      ),
-      0.1
-    );
+    var blockingObstacle = new Obstacle(new Detection("recovery-blocker",
+      "obstacle",
+      1.0,
+      recoveryGrid.cellCenter(3, 0),
+      "map",
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      "recovery-clock",
+      "host-clock"),
+      0.1);
     var blockedStatus = recoveryNavigator.update(new PerceptionSnapshot([], [blockingObstacle]), 0.1);
     check(switch blockedStatus {
       case NavigatorStatus.Blocked(_):
@@ -4022,17 +3428,18 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && switch recoveryRobot.lastStop {
+      && switch recoveryRobot.lastStop {
       case Normal:
         true;
       case _:
         false;
     }, "Navigator stops and reports blocked when no route exists");
     var recoveredStatus = recoveryNavigator.update(new PerceptionSnapshot(), 0.1);
-    check(
-      (switch (recoveredStatus) { case NavigatorStatus.Navigating: true; default: false; }) && recoveryNavigator.replanCount >= 2,
-      "Navigator retries and resumes when a blocked route becomes clear"
-    );
+    check((switch (recoveredStatus) {
+      case NavigatorStatus.Navigating: true;
+      default: false;
+    }) && recoveryNavigator.replanCount >= 2,
+      "Navigator retries and resumes when a blocked route becomes clear");
     recoveryNavigator.cancel();
 
     // A robot that has cut into an obstacle's blocked margin, touching
@@ -4041,8 +3448,7 @@ class RobotWorldTests {
     var marginRobot = new FakeRobot("navigator-margin");
     marginRobot.positions = [0.0, 0.0];
     var marginBase = new MobileBase(marginRobot, new DifferentialDrive(0, 1, 0.1, 0.5), new MotionLimits(1.0, 1.0));
-    var marginLocalization = new FixedLocalization(new LocalizationState(
-      Int64.ofInt(0),
+    var marginLocalization = new FixedLocalization(new LocalizationState(Int64.ofInt(0),
       new Pose2(2.47, 1.0),
       "map",
       "base",
@@ -4051,49 +3457,41 @@ class RobotWorldTests {
       Int64.ofInt(0),
       Int64.ofInt(0),
       "margin-clock",
-      "host-clock"
-    ));
+      "host-clock"));
     var marginNavigation = new Navigation(marginBase, marginLocalization);
     var marginGrid = new OccupancyGrid2(0.2, new Pose2(), 30, 10, "map", OccupancyCell.Free);
     var marginCostmap = new Costmap2(marginGrid, 0.3, false, 0.0, 0.0);
-    var marginObstacle = new Obstacle(
-      new Detection(
-        "margin-obstacle",
-        "obstacle",
-        1.0,
-        new Pose2(2.0, 1.0),
-        "map",
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        "margin-clock",
-        "host-clock"
-      ),
-      0.1
-    );
+    var marginObstacle = new Obstacle(new Detection("margin-obstacle",
+      "obstacle",
+      1.0,
+      new Pose2(2.0, 1.0),
+      "map",
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      "margin-clock",
+      "host-clock"),
+      0.1);
     marginCostmap.setDynamicObstacles([marginObstacle]);
     var marginNavigator = new Navigator(marginNavigation, new AStarPlanner(marginCostmap), marginCostmap, 0.1);
     var marginStatus = marginNavigator.navigateTo(new NavigationGoal(new Pose2(5.0, 1.0), "map"));
     for (_ in 0...5) marginStatus = marginNavigator.update(new PerceptionSnapshot([], [marginObstacle]), 0.1);
-    check(
-      (switch (marginStatus) { case NavigatorStatus.Navigating: true; default: false; }) && marginNavigator.replanCount == 0,
-      'Navigator escapes a blocked margin without deadlocking or replanning ($marginStatus)'
-    );
-    var wall = new Obstacle(
-      new Detection(
-        "margin-wall",
-        "obstacle",
-        1.0,
-        new Pose2(4.0, 1.0),
-        "map",
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        "margin-clock",
-        "host-clock"
-      ),
-      0.9
-    );
+    check((switch (marginStatus) {
+      case NavigatorStatus.Navigating: true;
+      default: false;
+    }) && marginNavigator.replanCount == 0,
+      'Navigator escapes a blocked margin without deadlocking or replanning ($marginStatus)');
+    var wall = new Obstacle(new Detection("margin-wall",
+      "obstacle",
+      1.0,
+      new Pose2(4.0, 1.0),
+      "map",
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      "margin-clock",
+      "host-clock"),
+      0.9);
     marginStatus = marginNavigator.update(new PerceptionSnapshot([], [marginObstacle, wall]), 0.1);
     check(switch marginStatus {
       case NavigatorStatus.Blocked(_):
@@ -4101,7 +3499,7 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && marginNavigator.replanCount == 1, "Navigator still replans when the route ahead of an escape becomes blocked");
+      && marginNavigator.replanCount == 1, "Navigator still replans when the route ahead of an escape becomes blocked");
     marginNavigator.cancel();
 
     var profile = new robotkit.profile.RobotProfile();
@@ -4117,15 +3515,14 @@ class RobotWorldTests {
     right.axis = [0.0, 1.0, 0.0];
     right.limits = new JointLimits(-100.0, 100.0, 20.0, 100.0);
     model.addJoint(right);
-    profile.mobileBase = new RobotMobileConfiguration(
-      RobotDriveConfiguration.Differential("joint/left-wheel", "joint/right-wheel", 0.1, 0.5),
+    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+      "joint/right-wheel", 0.1, 0.5),
       0.8,
       1.5,
       1.5,
       2.0,
       0.6,
-      0.4
-    );
+      0.4);
     var lidarFrame = model.addFrame(new Frame("lidar mount", baseLink, "frame/lidar"));
     lidarFrame.position = [0.3, 0.0, 0.2];
     var lidar = model.addSensor(new Sensor("front lidar", "lidar", 0.0, "sensor/front-lidar"));
@@ -4138,13 +3535,11 @@ class RobotWorldTests {
 
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint);
-    var robot = new SimulatedRobot(
-      "navigator-sim",
+    var robot = new SimulatedRobot("navigator-sim",
       runtime,
       model.name,
       [for (link in model.links) link.name],
-      [for (joint in model.joints) joint.name]
-    );
+      [for (joint in model.joints) joint.name]);
     var base = MobileBase.fromBlueprint(robot, blueprint);
     var localization = new SimulationTruthLocalization(simulation, 0, "map", baseLink.id);
     var scenarioLocalization = new QualityOverrideLocalization(localization);
@@ -4165,13 +3560,11 @@ class RobotWorldTests {
     var lastPerception = new PerceptionSnapshot();
     function robotObservation(tick:Int):RobotSnapshot return plant.step(Int64.ofInt(tick));
     function perceive(snapshot:RobotSnapshot):PerceptionSnapshot {
-      lastPerception = framedPerception.observeRobotSnapshot(
-        snapshot,
+      lastPerception = framedPerception.observeRobotSnapshot(snapshot,
         model,
         blueprint,
         baseLink.id,
-        robot.streams().latestFrames()
-      );
+        robot.streams().latestFrames());
       return lastPerception;
     }
     function observe(tick:Int):PerceptionSnapshot return perceive(robotObservation(tick));
@@ -4182,45 +3575,58 @@ class RobotWorldTests {
     var offPathGoal = new NavigationGoal(offPathGoalPose, "map", 0.12, 0.15);
     var goalRunner = new SkillRunner();
     var goalSkill = new GoTo(navigator, offPathGoal, perceive);
-    check(
-      (switch (goalRunner.start(goalSkill)) { case SkillStatus.Running: true; default: false; }) && (switch (navigator.status) { case NavigatorStatus.Navigating: true; default: false; }),
-      "GoTo plans and starts a goal through SkillRunner"
-    );
+    check((switch (goalRunner.start(goalSkill)) {
+      case SkillStatus.Running: true;
+      default: false;
+    }) && (switch (navigator.status) {
+      case NavigatorStatus.Navigating: true;
+      default: false;
+    }),
+      "GoTo plans and starts a goal through SkillRunner");
 
     plant.teleport(new Pose2(plant.pose.x, plant.pose.y + 0.6, plant.pose.yaw));
     var tick = 2;
     var goalStatus = goalRunner.update(robotObservation(tick++), 0.02);
     var status = navigator.status;
     var initialOffPathError = Math.abs(navigation.crossTrackError);
-    while (tick < 1000 && (switch (goalStatus) { case SkillStatus.Running: true; default: false; })) {
+    while (tick < 1000 && (switch (goalStatus) {
+      case SkillStatus.Running: true;
+      default: false;
+    })) {
       goalStatus = goalRunner.update(robotObservation(tick++), 0.02);
       status = navigator.status;
     }
     var offPathFinal = requireLocalizationState(localization);
-    check(
-      initialOffPathError >= 0.45 && (switch (goalStatus) { case SkillStatus.Succeeded: true; default: false; }) && (switch (status) { case NavigatorStatus.Succeeded: true; default: false; })
+    check(initialOffPathError >= 0.45 && (switch (goalStatus) {
+      case SkillStatus.Succeeded: true;
+      default: false;
+    }) && (switch (status) {
+      case NavigatorStatus.Succeeded: true;
+      default: false;
+    })
       && goalRunner.result() != null && Math.abs(offPathFinal.pose.x - offPathGoalPose.x) <= 0.16
       && Math.abs(offPathFinal.pose.y - offPathGoalPose.y) <= 0.16,
-      "SkillRunner GoTo reaches its goal after starting off the planned path"
-    );
+      "SkillRunner GoTo reaches its goal after starting off the planned path");
 
     var goalPose = new Pose2(initialState.pose.x + 4.0, initialState.pose.y, initialState.pose.yaw);
     var goal = new NavigationGoal(goalPose, "map", 0.12, 0.15);
     var obstacleGoalSkill = new GoTo(navigator, goal, perceive);
     var obstacleGoalStatus = goalRunner.start(obstacleGoalSkill);
-    check(
-      (switch (obstacleGoalStatus) { case SkillStatus.Running: true; default: false; }) && (switch (navigator.status) { case NavigatorStatus.Navigating: true; default: false; }),
-      "GoTo starts another simulated goal before an obstacle appears"
-    );
+    check((switch (obstacleGoalStatus) {
+      case SkillStatus.Running: true;
+      default: false;
+    }) && (switch (navigator.status) {
+      case NavigatorStatus.Navigating: true;
+      default: false;
+    }),
+      "GoTo starts another simulated goal before an obstacle appears");
     for (_ in 0...40) {
       obstacleGoalStatus = goalRunner.update(robotObservation(tick++), 0.02);
       status = navigator.status;
     }
     var movingState = requireLocalizationState(localization);
-    check(
-      movingState.pose.x > offPathFinal.pose.x + 0.05,
-      "Navigator advances the simulated robot before an obstacle appears"
-    );
+    check(movingState.pose.x > offPathFinal.pose.x + 0.05,
+      "Navigator advances the simulated robot before an obstacle appears");
     var obstaclePose = movingState.pose.compose(new Pose2(1.3, 0.0));
     simulationHarness.spawnBox([obstaclePose.x, obstaclePose.y, 0.2], [0.12, 0.12, 0.3]);
 
@@ -4234,7 +3640,10 @@ class RobotWorldTests {
       if (navigator.replanCount > 0 && currentPath != null) {
         for (point in currentPath.poses()) if (Math.abs(point.y - goalPose.y) > 0.45) pathDetoured = true;
       }
-      if ((switch (obstacleGoalStatus) { case SkillStatus.Succeeded: true; default: false; })) break;
+      if ((switch (obstacleGoalStatus) {
+        case SkillStatus.Succeeded: true;
+        default: false;
+      })) break;
     }
     check(detectedObstacle, "simulated LiDAR perception detects an obstacle during navigation");
     check(navigator.replanCount > 0 && pathDetoured, "Navigator replans onto a route around the detected obstacle");
@@ -4248,23 +3657,23 @@ class RobotWorldTests {
         routeSummary.push('${point.x},${point.y},${point.yaw}');
       }
     }
-    check(
-      (switch (obstacleGoalStatus) { case SkillStatus.Succeeded: true; default: false; }) && (switch (status) { case NavigatorStatus.Succeeded: true; default: false; }),
-      'GoTo reaches its goal through SkillRunner after replanning (state: ${Std.string(status)}, pose: ${finalState.pose.x},${finalState.pose.y},${finalState.pose.yaw}, goal: ${goalPose.x},${goalPose.y}, replans: ${navigator.replanCount}, guard: ${Std.string(guard.state)}, command: ${Std.string(base.currentCommand().linear)},${Std.string(base.currentCommand().angular)}, path: ${routeSummary.join(";")})'
-    );
+    check((switch (obstacleGoalStatus) {
+      case SkillStatus.Succeeded: true;
+      default: false;
+    }) && (switch (status) {
+      case NavigatorStatus.Succeeded: true;
+      default: false;
+    }),
+      'GoTo reaches its goal through SkillRunner after replanning (state: ${Std.string(status)}, pose: ${finalState.pose.x},${finalState.pose.y},${finalState.pose.yaw}, goal: ${goalPose.x},${goalPose.y}, replans: ${navigator.replanCount}, guard: ${Std.string(guard.state)}, command: ${Std.string(base.currentCommand().linear)},${Std.string(base.currentCommand().angular)}, path: ${routeSummary.join(";")})');
     var finalDx = finalState.pose.x - goalPose.x;
     var finalDy = finalState.pose.y - goalPose.y;
-    check(
-      Math.sqrt(finalDx * finalDx + finalDy * finalDy) <= 0.16,
-      "replanned simulated route ends inside the goal position tolerance"
-    );
+    check(Math.sqrt(finalDx * finalDx + finalDy * finalDy) <= 0.16,
+      "replanned simulated route ends inside the goal position tolerance");
 
-    var resumeGoal = new NavigationGoal(
-      new Pose2(finalState.pose.x + 0.8, finalState.pose.y, finalState.pose.yaw),
+    var resumeGoal = new NavigationGoal(new Pose2(finalState.pose.x + 0.8, finalState.pose.y, finalState.pose.yaw),
       "map",
       0.12,
-      0.15
-    );
+      0.15);
     check(switch navigator.navigateTo(resumeGoal) {
       case NavigatorStatus.Navigating:
         true;
@@ -4279,17 +3688,21 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && Math.abs(base.currentCommand().linear) < 1e-9 && Math.abs(base.currentCommand().angular) < 1e-9,
+      && Math.abs(base.currentCommand().linear) < 1e-9 && Math.abs(base.currentCommand().angular) < 1e-9,
       "simulated Navigator stops and blocks when localization becomes invalid");
     scenarioLocalization.setQualityOverride(Good);
     for (_ in 0...1000) {
-      if ((switch (status) { case NavigatorStatus.Succeeded: true; default: false; })) break;
+      if ((switch (status) {
+        case NavigatorStatus.Succeeded: true;
+        default: false;
+      })) break;
       status = navigator.update(observe(tick++), 0.02);
     }
-    check(
-      (switch (status) { case NavigatorStatus.Succeeded: true; default: false; }) && navigator.replanCount > 0,
-      "simulated Navigator replans and reaches its goal after localization recovers"
-    );
+    check((switch (status) {
+      case NavigatorStatus.Succeeded: true;
+      default: false;
+    }) && navigator.replanCount > 0,
+      "simulated Navigator replans and reaches its goal after localization recovers");
 
     navigator.cancel();
     var reverseStart = requireLocalizationState(localization);
@@ -4299,16 +3712,20 @@ class RobotWorldTests {
     var reverseStatus = navigation.update(0.02);
     var commandedReverse = base.currentCommand().linear < 0.0;
     for (_ in 0...500) {
-      if ((switch (reverseStatus) { case NavigationStatus.Succeeded: true; default: false; })) break;
+      if ((switch (reverseStatus) {
+        case NavigationStatus.Succeeded: true;
+        default: false;
+      })) break;
       observe(tick++);
       reverseStatus = navigation.update(0.02);
     }
     var reverseFinal = requireLocalizationState(localization);
-    check(
-      commandedReverse
-      && (switch (reverseStatus) { case NavigationStatus.Succeeded: true; default: false; }) && Math.abs(reverseFinal.pose.x - reverseGoalPose.x) <= 0.16,
-      "simulated path follower executes and completes a reverse section"
-    );
+    check(commandedReverse
+      && (switch (reverseStatus) {
+        case NavigationStatus.Succeeded: true;
+        default: false;
+      }) && Math.abs(reverseFinal.pose.x - reverseGoalPose.x) <= 0.16,
+        "simulated path follower executes and completes a reverse section");
 
     var wallColumn = 36;
     for (y in 0...grid.height) if (y < 7 || y > 17) grid.setCell(wallColumn, y, OccupancyCell.Occupied);
@@ -4330,14 +3747,18 @@ class RobotWorldTests {
       }
     }
     for (_ in 0...1200) {
-      if ((switch (status) { case NavigatorStatus.Succeeded: true; default: false; })) break;
+      if ((switch (status) {
+        case NavigatorStatus.Succeeded: true;
+        default: false;
+      })) break;
       status = navigator.update(observe(tick++), 0.02);
     }
     var narrowFinal = requireLocalizationState(localization);
-    check(
-      usedNarrowGap && (switch (status) { case NavigatorStatus.Succeeded: true; default: false; }) && Math.abs(narrowFinal.pose.x - narrowGoalPose.x) <= 0.18,
-      "simulated Navigator traverses the narrow passage and reaches its goal"
-    );
+    check(usedNarrowGap && (switch (status) {
+      case NavigatorStatus.Succeeded: true;
+      default: false;
+    }) && Math.abs(narrowFinal.pose.x - narrowGoalPose.x) <= 0.18,
+      "simulated Navigator traverses the narrow passage and reaches its goal");
     navigator.cancel();
     robot.close();
     simulationHarness.dispose();
@@ -4347,8 +3768,7 @@ class RobotWorldTests {
     var robot = new FakeRobot("goto-blocked");
     robot.positions = [0.0, 0.0];
     var base = new MobileBase(robot, new DifferentialDrive(0, 1, 0.1, 0.5), new MotionLimits(1.0, 1.0));
-    var localization = new FixedLocalization(new LocalizationState(
-      Int64.ofInt(0),
+    var localization = new FixedLocalization(new LocalizationState(Int64.ofInt(0),
       new Pose2(0.5, 0.5),
       "map",
       "base",
@@ -4357,28 +3777,23 @@ class RobotWorldTests {
       Int64.ofInt(0),
       Int64.ofInt(0),
       "blocked-clock",
-      "host-clock"
-    ));
+      "host-clock"));
     var navigation = new Navigation(base, localization);
     var grid = new OccupancyGrid2(1.0, new Pose2(), 7, 1, "map", OccupancyCell.Free);
     var costmap = new Costmap2(grid, 0.0, false, 0.0, 0.0);
     var navigator = new Navigator(navigation, new AStarPlanner(costmap), costmap, 0.1);
     var goal = new NavigationGoal(grid.cellCenter(6, 0), "map");
-    var blocker = new Obstacle(
-      new Detection(
-        "goto-blocker",
-        "obstacle",
-        1.0,
-        grid.cellCenter(3, 0),
-        "map",
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        "blocked-clock",
-        "host-clock"
-      ),
-      0.1
-    );
+    var blocker = new Obstacle(new Detection("goto-blocker",
+      "obstacle",
+      1.0,
+      grid.cellCenter(3, 0),
+      "map",
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      "blocked-clock",
+      "host-clock"),
+      0.1);
     var blocked = new PerceptionSnapshot([], [blocker]);
     var clear = new PerceptionSnapshot();
     var perception = blocked;
@@ -4391,16 +3806,15 @@ class RobotWorldTests {
     };
 
     var sustained = new GoTo(navigator, goal, function(_) return perception, 0.35);
-    throws(
-      function() new GoTo(navigator, goal, function(_) return perception, -1.0),
-      "GoTo rejects a negative blocked timeout"
-    );
+    throws(function() new GoTo(navigator, goal, function(_) return perception, -1.0),
+      "GoTo rejects a negative blocked timeout");
     sustained.start();
     for (_ in 0...3) sustained.update(observation, 0.1);
-    check(
-      (switch (sustained.status()) { case SkillStatus.Running: true; default: false; }) && isBlocked() && navigator.replanCount >= 2,
-      "GoTo keeps running while the Navigator retries within its blocked timeout"
-    );
+    check((switch (sustained.status()) {
+      case SkillStatus.Running: true;
+      default: false;
+    }) && isBlocked() && navigator.replanCount >= 2,
+      "GoTo keeps running while the Navigator retries within its blocked timeout");
     sustained.update(observation, 0.1);
     var sustainedMessage = switch sustained.status() {
       case Failed(message):
@@ -4410,7 +3824,10 @@ class RobotWorldTests {
     };
     check(sustainedMessage.indexOf("GoTo remained blocked beyond its timeout") == 0
       && sustainedMessage.length > "GoTo remained blocked beyond its timeout: ".length
-      && (switch (navigator.status) { case NavigatorStatus.Cancelled: true; default: false; }) && switch robot.lastStop {
+      && (switch (navigator.status) {
+        case NavigatorStatus.Cancelled: true;
+        default: false;
+      }) && switch robot.lastStop {
       case Normal:
         true;
       case _:
@@ -4422,24 +3839,36 @@ class RobotWorldTests {
     recovering.start();
     recovering.update(observation, 0.1);
     recovering.update(observation, 0.1);
-    check((switch (recovering.status()) { case SkillStatus.Running: true; default: false; }) && isBlocked(), "GoTo starts a second blocked interval");
+    check((switch (recovering.status()) {
+      case SkillStatus.Running: true;
+      default: false;
+    }) && isBlocked(), "GoTo starts a second blocked interval");
     perception = clear;
     recovering.update(observation, 0.1);
-    check(
-      (switch (recovering.status()) { case SkillStatus.Running: true; default: false; }) && (switch (navigator.status) { case NavigatorStatus.Navigating: true; default: false; }),
-      "GoTo resumes when the Navigator finds a clear route"
-    );
+    check((switch (recovering.status()) {
+      case SkillStatus.Running: true;
+      default: false;
+    }) && (switch (navigator.status) {
+      case NavigatorStatus.Navigating: true;
+      default: false;
+    }),
+      "GoTo resumes when the Navigator finds a clear route");
     perception = blocked;
     for (_ in 0...3) recovering.update(observation, 0.1);
-    check(
-      (switch (recovering.status()) { case SkillStatus.Running: true; default: false; }) && isBlocked(),
-      "GoTo restarts its blocked timeout after navigation resumes"
-    );
+    check((switch (recovering.status()) {
+      case SkillStatus.Running: true;
+      default: false;
+    }) && isBlocked(),
+      "GoTo restarts its blocked timeout after navigation resumes");
     recovering.cancel();
-    check(
-      (switch (recovering.status()) { case SkillStatus.Cancelled: true; default: false; }) && (switch (navigator.status) { case NavigatorStatus.Cancelled: true; default: false; }),
-      "GoTo cancels a blocked navigation cleanly"
-    );
+    check((switch (recovering.status()) {
+      case SkillStatus.Cancelled: true;
+      default: false;
+    }) && (switch (navigator.status) {
+      case NavigatorStatus.Cancelled: true;
+      default: false;
+    }),
+      "GoTo cancels a blocked navigation cleanly");
   }
 
   static function testDifferentialDrivePlantKinematics():Void {
@@ -4456,35 +3885,30 @@ class RobotWorldTests {
     right.axis = [0.0, 1.0, 0.0];
     right.limits = new JointLimits(-1000.0, 1000.0, 10.0, 100.0);
     model.addJoint(right);
-    profile.mobileBase = new RobotMobileConfiguration(
-      RobotDriveConfiguration.Differential("joint/left-wheel", "joint/right-wheel", 0.1, 0.5),
+    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+      "joint/right-wheel", 0.1, 0.5),
       0.8,
       1.5,
       100.0,
-      100.0
-    );
+      100.0);
     var imu = model.addSensor(new Sensor("base imu", "imu", 0.0, "sensor/imu"));
     imu.frame = model.addFrame(new Frame("imu mount", baseLink, "frame/imu"));
     var blueprint = RobotRuntimeCompiler.compile(model, profile);
     var simulationHarness = new SimulationHarness(0.02);
 
     var simulation = simulationHarness.simulation;
-    var robot = new SimulatedRobot(
-      "plant-kinematics",
+    var robot = new SimulatedRobot("plant-kinematics",
       simulation.addRobot(blueprint),
       model.name,
       [for (link in model.links) link.name],
-      [for (joint in model.joints) joint.name]
-    );
+      [for (joint in model.joints) joint.name]);
     var base = MobileBase.fromBlueprint(robot, blueprint);
     var startYaw = 0.5;
     simulationHarness.teleportRobot(0, [1.0, 2.0, 0.3], [0.0, 0.0, Math.sin(startYaw * 0.5), Math.cos(startYaw * 0.5)]);
     var plant = new DifferentialDrivePlant(simulationHarness, 0, base);
-    check(
-      Math.abs(plant.pose.x - 1.0) < 1e-9 && Math.abs(plant.pose.y - 2.0) < 1e-9
+    check(Math.abs(plant.pose.x - 1.0) < 1e-9 && Math.abs(plant.pose.y - 2.0) < 1e-9
       && Math.abs(plant.pose.yaw - startYaw) < 1e-9 && Math.abs(plant.baseHeight - 0.3) < 1e-9,
-      "DifferentialDrivePlant starts from the simulated base pose and authored height"
-    );
+      "DifferentialDrivePlant starts from the simulated base pose and authored height");
     var tick = 1;
     function imuFrame(snapshot:RobotSnapshot):Null<SensorFrame> {
       for (index in 0...snapshot.sensors.length) if (snapshot.sensors.get(index).sensorId
@@ -4506,96 +3930,69 @@ class RobotWorldTests {
     var firstImu = imuSequence(plant.step(Int64.ofInt(tick++)));
     var snapshot = plant.step(Int64.ofInt(tick++));
     for (_ in 0...8) snapshot = plant.step(Int64.ofInt(tick++));
-    check(
-      Math.abs(plant.pose.x - (1.0 + 0.1 * Math.cos(startYaw))) < 1e-9
+    check(Math.abs(plant.pose.x - (1.0 + 0.1 * Math.cos(startYaw))) < 1e-9
       && Math.abs(plant.pose.y - (2.0 + 0.1 * Math.sin(startYaw))) < 1e-9 && Math.abs(plant.pose.yaw - startYaw) < 1e-9,
-      "DifferentialDrivePlant rolls equal wheel rates straight along the heading for v*dt per tick"
-    );
+      "DifferentialDrivePlant rolls equal wheel rates straight along the heading for v*dt per tick");
     var physics = simulation.robotPose(0);
-    check(
-      Math.abs(physics.position[0] - plant.pose.x) < 1e-6
+    check(Math.abs(physics.position[0] - plant.pose.x) < 1e-6
       && Math.abs(physics.position[1] - plant.pose.y) < 1e-6 && Math.abs(physics.position[2] - 0.3) < 1e-6,
-      "DifferentialDrivePlant drives the physics base and preserves its authored height"
-    );
-    check(
-      Int64.compare(imuSequence(snapshot), Int64.add(firstImu, Int64.ofInt(9))) == 0,
-      "IMU keeps publishing every tick while the plant drives the base"
-    );
-    check(
-      Math.abs(imuValue(snapshot, 2)) < 1e-4 && Math.abs(imuValue(snapshot,
-      3)) < 1e-2 && Math.abs(imuValue(snapshot, 4)) < 1e-2 && Math.abs(imuValue(
-        snapshot,
-        5
-      ) - 9.81) < 1e-6,
-      "IMU measures a straight constant-speed run as no rotation and no acceleration"
-    );
+      "DifferentialDrivePlant drives the physics base and preserves its authored height");
+    check(Int64.compare(imuSequence(snapshot), Int64.add(firstImu, Int64.ofInt(9))) == 0,
+      "IMU keeps publishing every tick while the plant drives the base");
+    check(Math.abs(imuValue(snapshot, 2)) < 1e-4 && Math.abs(imuValue(snapshot,
+      3)) < 1e-2 && Math.abs(imuValue(snapshot, 4)) < 1e-2 && Math.abs(imuValue(snapshot,
+      5) - 9.81) < 1e-6,
+      "IMU measures a straight constant-speed run as no rotation and no acceleration");
 
     // Turn sign: a positive yaw rate spins the right wheel forward and turns
     // counter-clockwise at (vr - vl) / track.
     base.command(new Twist2(0.0, 1.0));
     var turnStart = plant.pose;
     for (_ in 0...10) snapshot = plant.step(Int64.ofInt(tick++));
-    check(
-      Math.abs(Pose2.wrapAngle(plant.pose.yaw - turnStart.yaw) - 0.2) < 1e-9
+    check(Math.abs(Pose2.wrapAngle(plant.pose.yaw - turnStart.yaw) - 0.2) < 1e-9
       && Math.abs(plant.pose.x - turnStart.x) < 1e-9 && Math.abs(plant.pose.y - turnStart.y) < 1e-9,
-      "DifferentialDrivePlant turns in place counter-clockwise at (vr-vl)/track"
-    );
-    check(
-      Math.abs(imuValue(snapshot, 2) - 1.0) < 1e-3 && Math.abs(imuValue(snapshot, 0)) < 1e-4 && Math.abs(imuValue(
-        snapshot,
-        1
-      )) < 1e-4 && Math.abs(imuValue(
-        snapshot,
-        3
-      )) < 1e-2 && Math.abs(imuValue(
-        snapshot,
-        4
-      )) < 1e-2,
-      "IMU gyro reads the in-place turn rate with no linear acceleration"
-    );
+      "DifferentialDrivePlant turns in place counter-clockwise at (vr-vl)/track");
+    check(Math.abs(imuValue(snapshot, 2) - 1.0) < 1e-3 && Math.abs(imuValue(snapshot, 0)) < 1e-4
+      && Math.abs(imuValue(snapshot,
+      1)) < 1e-4 && Math.abs(imuValue(snapshot,
+      3)) < 1e-2 && Math.abs(imuValue(snapshot,
+      4)) < 1e-2,
+      "IMU gyro reads the in-place turn rate with no linear acceleration");
 
     // An arc at 0.5 m/s and 1 rad/s pulls the IMU 0.5 m/s^2 to the left.
     base.command(new Twist2(0.5, 1.0));
     for (_ in 0...5) snapshot = plant.step(Int64.ofInt(tick++));
-    check(
-      Math.abs(imuValue(snapshot, 2) - 1.0) < 1e-3 && Math.abs(imuValue(snapshot, 3)) < 2e-2 && Math.abs(imuValue(
-        snapshot,
-        4
-      ) - 0.5) < 2e-2,
-      "IMU measures the arc's yaw rate and centripetal acceleration"
-    );
+    check(Math.abs(imuValue(snapshot, 2) - 1.0) < 1e-3 && Math.abs(imuValue(snapshot, 3)) < 2e-2
+      && Math.abs(imuValue(snapshot,
+      4) - 0.5) < 2e-2,
+      "IMU measures the arc's yaw rate and centripetal acceleration");
 
     // Combined motion is scaled before submission, preserving curvature at the wheel ceiling.
     base.command(new Twist2(0.8, 1.5));
     var saturatedStart = plant.pose;
     plant.step(Int64.ofInt(tick++));
-    var expectedSaturated = saturatedStart.integrateDisplacement(
-      (4.25 / 1.175 + 10.0) * 0.1 * 0.02 * 0.5,
-      (10.0 - 4.25 / 1.175) * 0.1 * 0.02 / 0.5
-    );
-    check(
-      Math.abs(plant.pose.x - expectedSaturated.x) < 1e-9
+    var expectedSaturated = saturatedStart.integrateDisplacement((4.25 / 1.175 + 10.0) * 0.1 * 0.02 * 0.5,
+      (10.0 - 4.25 / 1.175) * 0.1 * 0.02 / 0.5);
+    check(Math.abs(plant.pose.x - expectedSaturated.x) < 1e-9
       && Math.abs(plant.pose.y - expectedSaturated.y) < 1e-9 && Math.abs(plant.pose.yaw - expectedSaturated.yaw) < 1e-9
       && Math.abs(plant.appliedWheelRates().right - 10.0) < 1e-12,
-      "DifferentialDrivePlant preserves curvature within the compiled wheel envelope"
-    );
+      "DifferentialDrivePlant preserves curvature within the compiled wheel envelope");
 
     // Wheel targets submitted straight to the robot, bypassing MobileBase,
     // drive the chassis on the tick they are applied.
     base.stop();
     plant.step(Int64.ofInt(tick++));
     var directStart = plant.pose;
-    robot.submit(RobotCommand.JointTargets(
-      [robotkit.core.JointTarget.velocity(0, 3.0), robotkit.core.JointTarget.velocity(1, 3.0)],
-      null
-    ));
+    robot.submit(RobotCommand.JointTargets([
+      robotkit.core.JointTarget.velocity(0, 3.0),
+      robotkit.core.JointTarget.velocity(1, 3.0)
+    ],
+      null));
     plant.step(Int64.ofInt(tick++));
     var directExpected = directStart.integrateDisplacement(3.0 * 0.1 * 0.02, 0.0);
-    check(
-      base.currentCommand().linear == 0.0
+    check(base.currentCommand().linear == 0.0
       && Math.abs(plant.pose.x - directExpected.x) < 1e-9 && Math.abs(plant.pose.y - directExpected.y) < 1e-9,
-      "DifferentialDrivePlant moves with wheel targets submitted directly to the robot"
-    );
+      "DifferentialDrivePlant moves with wheel targets submitted directly to the robot");
 
     // A stop issued directly on the robot halts the chassis on the tick the
     // runtime applies it, even though MobileBase still caches its last command.
@@ -4604,37 +4001,31 @@ class RobotWorldTests {
     robot.stop(StopMode.Emergency);
     var stopped = plant.pose;
     for (_ in 0...4) plant.step(Int64.ofInt(tick++));
-    check(
-      base.currentCommand().linear > 0.0
+    check(base.currentCommand().linear > 0.0
       && Math.abs(plant.pose.x - stopped.x) < 1e-12 && Math.abs(plant.pose.y - stopped.y) < 1e-12,
-      "DifferentialDrivePlant does not move a robot under a direct emergency stop"
-    );
+      "DifferentialDrivePlant does not move a robot under a direct emergency stop");
     robot.resetSafety();
     for (_ in 0...3) plant.step(Int64.ofInt(tick++));
-    check(
-      Math.abs(plant.pose.x - stopped.x) < 1e-12 && Math.abs(plant.pose.y - stopped.y) < 1e-12,
-      "DifferentialDrivePlant ignores the stale cached command after a safety reset"
-    );
+    check(Math.abs(plant.pose.x - stopped.x) < 1e-12 && Math.abs(plant.pose.y - stopped.y) < 1e-12,
+      "DifferentialDrivePlant ignores the stale cached command after a safety reset");
     base.command(new Twist2(0.5, 0.0));
     for (_ in 0...3) plant.step(Int64.ofInt(tick++));
     check(Math.abs(plant.pose.x - stopped.x) > 1e-3, "DifferentialDrivePlant moves again after a new command");
     robot.stop(StopMode.Normal);
     var normalStopped = plant.pose;
     for (_ in 0...4) snapshot = plant.step(Int64.ofInt(tick++));
-    check(
-      base.currentCommand().linear > 0.0 && Math.abs(plant.pose.x - normalStopped.x) < 1e-12 && Math.abs(plant.pose.y
+    check(base.currentCommand().linear > 0.0 && Math.abs(plant.pose.x - normalStopped.x) < 1e-12
+      && Math.abs(plant.pose.y
       - normalStopped.y) < 1e-12 && snapshot.velocities.get(0) == 0.0 && snapshot.velocities.get(1) == 0.0,
-      "DifferentialDrivePlant and the wheels stop during a direct normal stop"
-    );
+      "DifferentialDrivePlant and the wheels stop during a direct normal stop");
 
     // Driving and teleporting never replace the reset pose chosen at add time.
     simulationHarness.resetRobot(0);
     simulationHarness.step(Int64.ofInt(tick++));
     var reset = simulation.robotPose(0);
-    check(
-      Math.abs(reset.position[0]) < 1e-6 && Math.abs(reset.position[1]) < 1e-6 && Math.abs(reset.position[2]) < 1e-6,
-      "resetRobot restores the addRobot default pose after driving and teleporting"
-    );
+    check(Math.abs(reset.position[0]) < 1e-6 && Math.abs(reset.position[1]) < 1e-6
+      && Math.abs(reset.position[2]) < 1e-6,
+      "resetRobot restores the addRobot default pose after driving and teleporting");
     robot.close();
     simulationHarness.dispose();
   }
@@ -4652,35 +4043,30 @@ class RobotWorldTests {
       model.addJoint(joint);
       wheelIds.push(joint.id);
     }
-    profile.mobileBase = new RobotMobileConfiguration(
-      RobotDriveConfiguration.Holonomic(wheelIds, wheelRadius, baseRadius),
+    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Holonomic(wheelIds, wheelRadius,
+      baseRadius),
       0.8,
       1.5,
       100.0,
-      100.0
-    );
+      100.0);
     var imu = model.addSensor(new Sensor("base imu", "imu", 0.0, "sensor/imu"));
     imu.frame = model.addFrame(new Frame("imu mount", baseLink, "frame/imu"));
     var blueprint = RobotRuntimeCompiler.compile(model, profile);
     var simulationHarness = new SimulationHarness(0.02);
 
     var simulation = simulationHarness.simulation;
-    var robot = new SimulatedRobot(
-      "omni-plant-kinematics",
+    var robot = new SimulatedRobot("omni-plant-kinematics",
       simulation.addRobot(blueprint),
       model.name,
       [for (link in model.links) link.name],
-      [for (joint in model.joints) joint.name]
-    );
+      [for (joint in model.joints) joint.name]);
     var base = MobileBase.fromBlueprint(robot, blueprint);
     var startYaw = 0.5;
     simulationHarness.teleportRobot(0, [1.0, 2.0, 0.3], [0.0, 0.0, Math.sin(startYaw * 0.5), Math.cos(startYaw * 0.5)]);
     var plant = new HolonomicDrivePlant(simulationHarness, 0, base);
-    check(
-      Math.abs(plant.pose.x - 1.0) < 1e-9 && Math.abs(plant.pose.y - 2.0) < 1e-9
+    check(Math.abs(plant.pose.x - 1.0) < 1e-9 && Math.abs(plant.pose.y - 2.0) < 1e-9
       && Math.abs(plant.pose.yaw - startYaw) < 1e-9 && Math.abs(plant.baseHeight - 0.3) < 1e-9,
-      "HolonomicDrivePlant starts from the simulated base pose and authored height"
-    );
+      "HolonomicDrivePlant starts from the simulated base pose and authored height");
     var tick = 1;
     function imuFrame(snapshot:RobotSnapshot):Null<SensorFrame> {
       for (index in 0...snapshot.sensors.length) if (snapshot.sensors.get(index).sensorId
@@ -4702,30 +4088,22 @@ class RobotWorldTests {
     var firstImu = imuSequence(plant.step(Int64.ofInt(tick++)));
     var snapshot = plant.step(Int64.ofInt(tick++));
     for (_ in 0...8) snapshot = plant.step(Int64.ofInt(tick++));
-    check(
-      Math.abs(plant.pose.x - (1.0 + 0.06 * Math.cos(startYaw))) < 1e-9 && Math.abs(plant.pose.y
+    check(Math.abs(plant.pose.x - (1.0 + 0.06 * Math.cos(startYaw))) < 1e-9 && Math.abs(plant.pose.y
       - (2.0 + 0.06 * Math.sin(startYaw))) < 1e-9 && Math.abs(plant.pose.yaw - startYaw) < 1e-9,
-      "HolonomicDrivePlant drives a forward twist along the heading for v*dt per tick"
-    );
+      "HolonomicDrivePlant drives a forward twist along the heading for v*dt per tick");
     var physics = simulation.robotPose(0);
-    check(
-      Math.abs(physics.position[0] - plant.pose.x) < 1e-6
+    check(Math.abs(physics.position[0] - plant.pose.x) < 1e-6
       && Math.abs(physics.position[1] - plant.pose.y) < 1e-6 && Math.abs(physics.position[2] - 0.3) < 1e-6,
-      "HolonomicDrivePlant drives the physics base and preserves its authored height"
-    );
-    check(
-      Int64.compare(imuSequence(snapshot), Int64.add(firstImu, Int64.ofInt(9))) == 0,
-      "IMU keeps publishing every tick while the holonomic plant drives the base"
-    );
+      "HolonomicDrivePlant drives the physics base and preserves its authored height");
+    check(Int64.compare(imuSequence(snapshot), Int64.add(firstImu, Int64.ofInt(9))) == 0,
+      "IMU keeps publishing every tick while the holonomic plant drives the base");
 
     // An arc at 0.3 m/s and 1 rad/s turns 0.02 rad per tick.
     base.command(new Twist2(0.3, 1.0));
     var arcStart = plant.pose;
     for (_ in 0...5) snapshot = plant.step(Int64.ofInt(tick++));
-    check(
-      Math.abs(plant.pose.yaw - arcStart.yaw - 0.1) < 1e-9 && Math.abs(imuValue(snapshot, 2) - 1.0) < 1e-3,
-      "HolonomicDrivePlant turns at the commanded yaw rate and the gyro reads it"
-    );
+    check(Math.abs(plant.pose.yaw - arcStart.yaw - 0.1) < 1e-9 && Math.abs(imuValue(snapshot, 2) - 1.0) < 1e-3,
+      "HolonomicDrivePlant turns at the commanded yaw rate and the gyro reads it");
 
     // Wheels driven straight on the robot can strafe, which Twist2 cannot
     // express: 0.3 m/s along body +Y for ten ticks is 0.06 m to the left.
@@ -4737,42 +4115,35 @@ class RobotWorldTests {
     base.command(new Twist2(0.0, 0.0, 0.3));
     for (_ in 0...10) snapshot = plant.step(Int64.ofInt(tick++));
     var expectedStrafe = strafeStart.integrate(new Twist2(0.0, 0.0, 0.3), 0.2);
-    check(
-      Math.abs(plant.pose.x - expectedStrafe.x) < 1e-9
+    check(Math.abs(plant.pose.x - expectedStrafe.x) < 1e-9
       && Math.abs(plant.pose.y - expectedStrafe.y) < 1e-9 && Math.abs(plant.pose.yaw - expectedStrafe.yaw) < 1e-9,
-      "HolonomicDrivePlant drives a pure lateral twist along body +Y"
-    );
+      "HolonomicDrivePlant drives a pure lateral twist along body +Y");
     strafeOdometry.update(snapshot);
-    check(
-      Math.abs(strafeOdometry.current().x - plant.pose.x) < 1e-9 && Math.abs(strafeOdometry.current().y - plant.pose.y)
+    check(Math.abs(strafeOdometry.current().x - plant.pose.x) < 1e-9
+      && Math.abs(strafeOdometry.current().y - plant.pose.y)
       < 1e-9 && Math.abs(strafeOdometry.current().yaw - plant.pose.yaw) < 1e-9,
-      "Holonomic odometry agrees with the simulated pure lateral drive"
-    );
+      "Holonomic odometry agrees with the simulated pure lateral drive");
     base.command(new Twist2(0.2, 0.5, 0.15));
     var diagonalStart = plant.pose;
     for (_ in 0...10) snapshot = plant.step(Int64.ofInt(tick++));
     var expectedDiagonal = diagonalStart.integrate(new Twist2(0.2, 0.5, 0.15), 0.2);
-    check(
-      Math.abs(plant.pose.x - expectedDiagonal.x) < 1e-9
+    check(Math.abs(plant.pose.x - expectedDiagonal.x) < 1e-9
       && Math.abs(plant.pose.y - expectedDiagonal.y) < 1e-9 && Math.abs(plant.pose.yaw - expectedDiagonal.yaw) < 1e-9,
-      "HolonomicDrivePlant integrates diagonal translation with yaw"
-    );
+      "HolonomicDrivePlant integrates diagonal translation with yaw");
     base.stop();
     plant.step(Int64.ofInt(tick++));
     var wheelStart = plant.pose;
     var strafe = [for (i in 0...3) {
       var angle = Math.PI * 0.5 + i * Math.PI * 2.0 / 3.0;
       robotkit.core.JointTarget.velocity(i, Math.cos(angle) * 0.3 / wheelRadius);
-    }
-    ];
+    }];
     robot.submit(RobotCommand.JointTargets(strafe, null));
     for (_ in 0...10) plant.step(Int64.ofInt(tick++));
-    check(
-      base.currentCommand().linear == 0.0 && Math.abs(plant.pose.x - (wheelStart.x - 0.06 * Math.sin(wheelStart.yaw)))
+    check(base.currentCommand().linear == 0.0
+      && Math.abs(plant.pose.x - (wheelStart.x - 0.06 * Math.sin(wheelStart.yaw)))
       < 1e-9 && Math.abs(plant.pose.y - (wheelStart.y + 0.06 * Math.cos(wheelStart.yaw))) < 1e-9
       && Math.abs(plant.pose.yaw - wheelStart.yaw) < 1e-9,
-      "HolonomicDrivePlant strafes with wheel targets submitted directly to the robot"
-    );
+      "HolonomicDrivePlant strafes with wheel targets submitted directly to the robot");
 
     // A stop issued directly on the robot halts the chassis at once, even
     // though MobileBase still caches its last command.
@@ -4782,20 +4153,16 @@ class RobotWorldTests {
     var stopped = plant.pose;
     for (_ in 0...4) plant.step(Int64.ofInt(tick++));
     var rates = plant.appliedWheelRates();
-    check(
-      base.currentCommand().linear > 0.0 && Math.abs(plant.pose.x - stopped.x) < 1e-12
+    check(base.currentCommand().linear > 0.0 && Math.abs(plant.pose.x - stopped.x) < 1e-12
       && Math.abs(plant.pose.y - stopped.y) < 1e-12 && rates[0] == 0.0 && rates[1] == 0.0 && rates[2] == 0.0,
-      "HolonomicDrivePlant does not move a robot under a direct emergency stop"
-    );
+      "HolonomicDrivePlant does not move a robot under a direct emergency stop");
 
     // Teleport keeps the authored height.
     plant.teleport(new Pose2(3.0, 4.0, 0.0));
     plant.step(Int64.ofInt(tick++));
-    check(
-      Math.abs(plant.pose.x - 3.0) < 1e-9
+    check(Math.abs(plant.pose.x - 3.0) < 1e-9
       && Math.abs(plant.pose.y - 4.0) < 1e-9 && Math.abs(simulation.robotPose(0).position[2] - 0.3) < 1e-6,
-      "HolonomicDrivePlant teleports to a planar pose at the authored height"
-    );
+      "HolonomicDrivePlant teleports to a planar pose at the authored height");
     robot.close();
     simulationHarness.dispose();
   }
@@ -4806,22 +4173,16 @@ class RobotWorldTests {
     robot.positions = [0.5, 0.1, 0.3];
     robot.velocities = [0.0, -0.02, 0.0];
     robot.efforts = [2.0, 0.5, 0.25];
-    var config = new ForkConfig(
-      new ForkAxisConfig("mast-lift", 0.0, 2.0),
+    var config = new ForkConfig(new ForkAxisConfig("mast-lift", 0.0, 2.0),
       new LoadLimits(1000.0, 600.0, 1.8),
       new ForkAxisConfig("fork-tilt", -0.5, 0.7),
-      new ForkAxisConfig("fork-spread", 0.0, 0.8)
-    );
+      new ForkAxisConfig("fork-spread", 0.0, 0.8));
     var forks = new Forks(robot, config);
     var state = forks.state();
-    check(
-      Math.abs(state.lift.position - 0.5) < 1e-9 && Math.abs(cast(state.tilt,
-      robotkit.material.ForkAxisState).velocity + 0.02) < 1e-9 && Math.abs(cast(
-        state.spread,
-        robotkit.material.ForkAxisState
-      ).effort - 0.25) < 1e-9,
-      "ForkState maps named axes to robot snapshot position, velocity, and effort"
-    );
+    check(Math.abs(state.lift.position - 0.5) < 1e-9 && Math.abs(cast(state.tilt,
+      robotkit.material.ForkAxisState).velocity + 0.02) < 1e-9 && Math.abs(cast(state.spread,
+      robotkit.material.ForkAxisState).effort - 0.25) < 1e-9,
+      "ForkState maps named axes to robot snapshot position, velocity, and effort");
     equal(state.sourceClockId, "unspecified", "ForkState retains source clock identity");
 
     var payload = new Payload(500.0, 1.0, 0.8, 0.7, 0.6, 0.0, 0.35);
@@ -4842,23 +4203,16 @@ class RobotWorldTests {
     forks.setLoadState(LoadState.carried(payload));
     throws(function() forks.raise(2.0), "Forks enforces the configured maximum lift height");
     throws(function() forks.spreadTo(1.0), "Forks enforces configured axis position limits");
-    throws(
-      function() new Forks(
-        robot,
-        new ForkConfig(new ForkAxisConfig("missing-lift", 0.0, 1.0), new LoadLimits(100.0, 100.0, 1.0))
-      ),
-      "Forks requires configured joint names to exist in the robot description"
-    );
+    throws(function() new Forks(robot,
+      new ForkConfig(new ForkAxisConfig("missing-lift", 0.0, 1.0), new LoadLimits(100.0, 100.0, 1.0))),
+      "Forks requires configured joint names to exist in the robot description");
     throws(function() LoadState.detected(null), "detected load state requires a payload value");
-    check(
-      !LoadState.unknown().observed && LoadState.empty().observed,
-      "load state distinguishes unknown from confirmed empty"
-    );
+    check(!LoadState.unknown().observed && LoadState.empty().observed,
+      "load state distinguishes unknown from confirmed empty");
   }
 
   static function testPerceptionSafetyPower():Void {
-    var lidar = new SensorFrame(
-      "front-lidar",
+    var lidar = new SensorFrame("front-lidar",
       "lidar",
       "base",
       Int64.ofInt(8),
@@ -4869,10 +4223,8 @@ class RobotWorldTests {
       null,
       null,
       "robot-boot",
-      "host-clock"
-    );
-    var imu = new SensorFrame(
-      "imu",
+      "host-clock");
+    var imu = new SensorFrame("imu",
       "imu",
       "base",
       Int64.ofInt(2),
@@ -4883,20 +4235,16 @@ class RobotWorldTests {
       null,
       null,
       "robot-boot",
-      "host-clock"
-    );
+      "host-clock");
     var perception = new LidarObstaclePerception(10.0, 0.2, 0.05, 0.85);
     var observed = perception.observe([lidar, imu]);
     var obstacles = observed.obstacles();
     equal(obstacles.length, 2, "LiDAR perception emits hits and ignores max-range and zero rays");
-    check(
-      Math.abs(obstacles[0].detection.pose.x - 1.0) < 1e-9
+    check(Math.abs(obstacles[0].detection.pose.x - 1.0) < 1e-9
       && Math.abs(obstacles[1].detection.pose.x + 0.5) < 1e-9 && obstacles[1].detection.frameId == "base",
-      "LiDAR obstacle values retain planar coordinates and source frame"
-    );
+      "LiDAR obstacle values retain planar coordinates and source frame");
     equal(obstacles[0].detection.sourceClockId, "robot-boot", "semantic obstacle preserves source clock identity");
-    var mapEstimate = new LocalizationState(
-      Int64.ofInt(4),
+    var mapEstimate = new LocalizationState(Int64.ofInt(4),
       new Pose2(5.0, 2.0, Math.PI * 0.5),
       "map",
       "base",
@@ -4905,8 +4253,7 @@ class RobotWorldTests {
       Int64.ofInt(140),
       Int64.ofInt(150),
       "robot-boot",
-      "host-clock"
-    );
+      "host-clock");
     var perceptionModel = new RobotModel("framed-perception");
     var perceptionBase = perceptionModel.addLink(new Link("base", "base"));
     var mast = perceptionModel.addLink(new Link("mast", "mast"));
@@ -4921,26 +4268,18 @@ class RobotWorldTests {
     mastCameraMount.position = [0.4, 0.0, 0.2];
     var perceptionFrames = FrameTree2.fromRobotModel(perceptionModel, "base");
     var authoredMount = perceptionFrames.lookup("base", "laser");
-    check(
-      Math.abs(authoredMount.x - 0.2) < 1e-9 && Math.abs(authoredMount.yaw - Math.PI * 0.5) < 1e-9,
-      "planar frame tree compiles body sensor mounts from the robot model"
-    );
-    throws(
-      function() perceptionFrames.lookup("base", "mast-camera"),
-      "model frame helper omits articulated-link mounts that need joint-state transforms"
-    );
+    check(Math.abs(authoredMount.x - 0.2) < 1e-9 && Math.abs(authoredMount.yaw - Math.PI * 0.5) < 1e-9,
+      "planar frame tree compiles body sensor mounts from the robot model");
+    throws(function() perceptionFrames.lookup("base", "mast-camera"),
+      "model frame helper omits articulated-link mounts that need joint-state transforms");
     var articulatedBlueprint = RobotRuntimeCompiler.compile(perceptionModel, new robotkit.profile.RobotProfile());
-    var articulatedTree = RobotFrameTree2.fromSnapshot(
-      perceptionModel,
+    var articulatedTree = RobotFrameTree2.fromSnapshot(perceptionModel,
       articulatedBlueprint,
       new RobotSnapshot("mast", Int64.ofInt(1), Int64.ofInt(100), [0.75], [0.0], [0.0], 1, 0),
-      "base"
-    );
+      "base");
     var mastCamera = articulatedTree.lookup("base", "mast-camera");
-    check(
-      Math.abs(mastCamera.x - 0.4) < 1e-9 && Math.abs(mastCamera.y) < 1e-9,
-      "snapshot frame tree resolves an elevated sensor through its current lift joint"
-    );
+    check(Math.abs(mastCamera.x - 0.4) < 1e-9 && Math.abs(mastCamera.y) < 1e-9,
+      "snapshot frame tree resolves an elevated sensor through its current lift joint");
 
     var rotatingModel = new RobotModel("rotating-frame");
     var rotatingBase = rotatingModel.addLink(new Link("base", "base"));
@@ -4950,22 +4289,17 @@ class RobotWorldTests {
     var turretFrame = rotatingModel.addFrame(new Frame("turret sensor", turret, "turret-sensor"));
     turretFrame.position = [1.0, 0.0, 0.0];
     var rotatingBlueprint = RobotRuntimeCompiler.compile(rotatingModel, new robotkit.profile.RobotProfile());
-    var rotatingTree = RobotFrameTree2.fromSnapshot(
-      rotatingModel,
+    var rotatingTree = RobotFrameTree2.fromSnapshot(rotatingModel,
       rotatingBlueprint,
       new RobotSnapshot("turret", Int64.ofInt(1), Int64.ofInt(100), [Math.PI * 0.5], [0.0], [0.0], 1, 0),
-      "base"
-    );
+      "base");
     var turretSensor = rotatingTree.lookup("base", "turret-sensor");
-    check(
-      Math.abs(turretSensor.x) < 1e-9
+    check(Math.abs(turretSensor.x) < 1e-9
       && Math.abs(turretSensor.y - 1.0) < 1e-9 && Math.abs(turretSensor.yaw - Math.PI * 0.5) < 1e-9,
-      "snapshot frame tree composes revolute joint motion with an authored sensor mount"
-    );
+      "snapshot frame tree composes revolute joint motion with an authored sensor mount");
     var fixedLocalization = new FixedLocalization(mapEstimate);
     var framed = new FrameAwarePerception(perception, fixedLocalization);
-    var framedSensor = new SensorFrame(
-      "front-lidar",
+    var framedSensor = new SensorFrame("front-lidar",
       "lidar",
       "laser",
       Int64.ofInt(9),
@@ -4976,35 +4310,28 @@ class RobotWorldTests {
       [0.2, 0.0, 0.3],
       laserMount.rotation,
       "robot-boot",
-      "host-clock"
-    );
-    var framedLidar = framed.observeRobotSnapshot(
-      new RobotSnapshot(
-        "framed-lidar",
-        Int64.ofInt(9),
-        Int64.ofInt(140),
-        [0.75],
-        [0.0],
-        [0.0],
-        1,
-        0,
-        Int64.ofInt(150),
-        [framedSensor],
-        "robot-boot",
-        "host-clock"
-      ),
+      "host-clock");
+    var framedLidar = framed.observeRobotSnapshot(new RobotSnapshot("framed-lidar",
+      Int64.ofInt(9),
+      Int64.ofInt(140),
+      [0.75],
+      [0.0],
+      [0.0],
+      1,
+      0,
+      Int64.ofInt(150),
+      [framedSensor],
+      "robot-boot",
+      "host-clock"),
       perceptionModel,
       articulatedBlueprint,
       "base",
-      [framedSensor]
-    );
+      [framedSensor]);
     var framedObstacle = framedLidar.obstacles()[0];
-    check(
-      framedObstacle.detection.frameId == "map" && Math.abs(framedObstacle.detection.pose.x - 4.0) < 1e-9
+    check(framedObstacle.detection.frameId == "map" && Math.abs(framedObstacle.detection.pose.x - 4.0) < 1e-9
       && Math.abs(framedObstacle.detection.pose.y - 2.2) < 1e-9
       && Math.abs(Pose2.wrapAngle(framedObstacle.detection.pose.yaw - Math.PI)) < 1e-9,
-      "frame-aware perception composes localization and sensor mount transforms"
-    );
+      "frame-aware perception composes localization and sensor mount transforms");
     equal(fixedLocalization.updateCount, 1, "robot-snapshot perception updates localization from the same observation");
     equal(framedObstacle.radiusMeters, obstacles[0].radiusMeters, "frame-aware perception retains obstacle geometry");
     equal(lidar.frameId, "base", "frame-aware perception does not mutate input sensor frames");
@@ -5013,8 +4340,7 @@ class RobotWorldTests {
     // return on free floor stays.
     var knownMap = new OccupancyGrid2(0.1, new Pose2(), 100, 50, "map", OccupancyCell.Free);
     knownMap.setCell(40, 22, OccupancyCell.Occupied);
-    var mappedFrame = new SensorFrame(
-      "front-lidar",
+    var mappedFrame = new SensorFrame("front-lidar",
       "lidar",
       "laser",
       Int64.ofInt(10),
@@ -5025,10 +4351,8 @@ class RobotWorldTests {
       [0.2, 0.0, 0.3],
       laserMount.rotation,
       "robot-boot",
-      "host-clock"
-    );
-    var mappedSnapshot = new RobotSnapshot(
-      "framed-lidar",
+      "host-clock");
+    var mappedSnapshot = new RobotSnapshot("framed-lidar",
       Int64.ofInt(10),
       Int64.ofInt(140),
       [0.75],
@@ -5039,34 +4363,26 @@ class RobotWorldTests {
       Int64.ofInt(150),
       [mappedFrame],
       "robot-boot",
-      "host-clock"
-    );
-    var unmapped = new FrameAwarePerception(perception, new FixedLocalization(mapEstimate)).observeRobotSnapshot(
-      mappedSnapshot,
+      "host-clock");
+    var unmapped = new FrameAwarePerception(perception,
+      new FixedLocalization(mapEstimate)).observeRobotSnapshot(mappedSnapshot,
       perceptionModel,
       articulatedBlueprint,
       "base",
-      [mappedFrame]
-    );
+      [mappedFrame]);
     equal(unmapped.obstacles().length, 2, "without a map both returns are obstacles");
-    var mappedPerception = new FrameAwarePerception(
-      perception,
+    var mappedPerception = new FrameAwarePerception(perception,
       new FixedLocalization(mapEstimate),
       null,
-      new LidarMapFilter(knownMap, 0.1, 10.0)
-    );
-    var leftOver = mappedPerception.observeRobotSnapshot(
-      mappedSnapshot,
+      new LidarMapFilter(knownMap, 0.1, 10.0));
+    var leftOver = mappedPerception.observeRobotSnapshot(mappedSnapshot,
       perceptionModel,
       articulatedBlueprint,
       "base",
-      [mappedFrame]
-    ).obstacles();
-    check(
-      leftOver.length == 1
+      [mappedFrame]).obstacles();
+    check(leftOver.length == 1
       && Math.abs(leftOver[0].detection.pose.x - 7.0) < 1e-9 && Math.abs(leftOver[0].detection.pose.y - 2.2) < 1e-9,
-      "a LiDAR map filter drops the returns the map explains and keeps the rest"
-    );
+      "a LiDAR map filter drops the returns the map explains and keeps the rest");
     equal(mappedFrame.values.get(0), 1.0, "the map filter does not change the frame it was given");
 
     var detections = observed.detections();
@@ -5076,8 +4392,7 @@ class RobotWorldTests {
     scanRanges[63] = 2.0;
     scanRanges[10] = 1.0;
     scanRanges[11] = 1.0;
-    var clustered = perception.observe([new SensorFrame(
-      "dense-lidar",
+    var clustered = perception.observe([new SensorFrame("dense-lidar",
       "lidar",
       "laser",
       Int64.ofInt(9),
@@ -5088,39 +4403,31 @@ class RobotWorldTests {
       null,
       null,
       "robot-boot",
-      "host-clock"
-    )]);
+      "host-clock")]);
     var clusteredObstacles = clustered.obstacles();
-    check(
-      clusteredObstacles.length == 2 && clusteredObstacles[0].detection.confidence > perception.minConfidence
+    check(clusteredObstacles.length == 2 && clusteredObstacles[0].detection.confidence > perception.minConfidence
       && clusteredObstacles[0].detection.pose.x > 1.9
       && Math.abs(clusteredObstacles[0].detection.pose.y) < 0.11 && clusteredObstacles[0].halfLengthMeters > 0.0,
-      "LiDAR clustering merges nearby returns across the circular scan seam"
-    );
+      "LiDAR clustering merges nearby returns across the circular scan seam");
     var partialScan = new LidarObstaclePerception(10.0,
-      0.1, 0.05, 0.5, 0.1, -Math.PI * 0.5, Math.PI).observe([new SensorFrame(
-        "front-scan",
-        "lidar",
-        "laser",
-        Int64.ofInt(10),
-        Int64.ofInt(140),
-        [1.0, 10.0, 10.0],
-        Int64.ofInt(145),
-        "base-link",
-        null,
-        null,
-        "robot-boot",
-        "host-clock"
-      )]);
-    check(
-      Math.abs(partialScan.obstacles()[0].detection.pose.x) < 1e-9
+      0.1, 0.05, 0.5, 0.1, -Math.PI * 0.5, Math.PI).observe([new SensorFrame("front-scan",
+      "lidar",
+      "laser",
+      Int64.ofInt(10),
+      Int64.ofInt(140),
+      [1.0, 10.0, 10.0],
+      Int64.ofInt(145),
+      "base-link",
+      null,
+      null,
+      "robot-boot",
+      "host-clock")]);
+    check(Math.abs(partialScan.obstacles()[0].detection.pose.x) < 1e-9
       && Math.abs(partialScan.obstacles()[0].detection.pose.y + 1.0) < 1e-9,
-      "LiDAR perception respects configured start angle and partial field of view"
-    );
+      "LiDAR perception respects configured start angle and partial field of view");
     equal(observed.detections().length, 2, "perception snapshot returns owned collections");
 
-    var palletDetection = new Detection(
-      "pallet-1",
+    var palletDetection = new Detection("pallet-1",
       "pallet",
       0.95,
       new Pose2(2.0, 1.0, 0.2),
@@ -5129,49 +4436,37 @@ class RobotWorldTests {
       Int64.ofInt(200),
       Int64.ofInt(220),
       "camera-boot",
-      "host-clock"
-    );
+      "host-clock");
     var pallet = new Pallet(palletDetection, 1.2, 0.8, 0.15);
-    var dock = new DockingTarget(
-      new Detection(
-        "dock-1",
-        "dock",
-        0.9,
-        new Pose2(4.0, 0.0, 0.0),
-        "laser",
-        Int64.ofInt(2),
-        Int64.ofInt(210),
-        Int64.ofInt(230),
-        "camera-boot",
-        "host-clock"
-      ),
-      new Pose2(3.0, 0.0, 0.0)
-    );
+    var dock = new DockingTarget(new Detection("dock-1",
+      "dock",
+      0.9,
+      new Pose2(4.0, 0.0, 0.0),
+      "laser",
+      Int64.ofInt(2),
+      Int64.ofInt(210),
+      Int64.ofInt(230),
+      "camera-boot",
+      "host-clock"),
+      new Pose2(3.0, 0.0, 0.0));
     var semantic = new PerceptionSnapshot([palletDetection], [], [pallet], [dock]);
-    check(
-      semantic.pallets()[0].lengthMeters == 1.2 && semantic.dockingTargets()[0].approachPose.x == 3.0,
-      "perception values represent pallet and docking targets"
-    );
+    check(semantic.pallets()[0].lengthMeters == 1.2 && semantic.dockingTargets()[0].approachPose.x == 3.0,
+      "perception values represent pallet and docking targets");
     var sceneTruth:PerceptionSnapshot = semantic;
     var truthPerception = new GroundTruthPerception(function() return sceneTruth);
     var truthObservation = truthPerception.observe([]);
-    check(
-      truthObservation.pallets()[0].detection.id == "pallet-1"
+    check(truthObservation.pallets()[0].detection.id == "pallet-1"
       && truthObservation.dockingTargets()[0].detection.id == "dock-1",
-      "ground-truth perception supplies semantic scene values through the perception API"
-    );
+      "ground-truth perception supplies semantic scene values through the perception API");
     var framedTruth = new FrameAwarePerception(truthPerception,
       new FixedLocalization(mapEstimate), perceptionFrames).observe([]);
     var framedPallet = framedTruth.pallets()[0];
     var framedDock = framedTruth.dockingTargets()[0];
-    check(
-      framedPallet.detection.frameId == "map"
+    check(framedPallet.detection.frameId == "map"
       && Math.abs(framedPallet.detection.pose.x - 3.0) < 1e-9 && framedDock.detection.frameId == "map"
       && Math.abs(framedDock.approachPose.x - 2.0) < 1e-9 && Math.abs(framedDock.approachPose.y - 2.2) < 1e-9,
-      "frame-aware perception transforms pallet poses and docking approach poses"
-    );
-    var invalidEstimate = new FixedLocalization(new LocalizationState(
-      Int64.ofInt(5),
+      "frame-aware perception transforms pallet poses and docking approach poses");
+    var invalidEstimate = new FixedLocalization(new LocalizationState(Int64.ofInt(5),
       new Pose2(),
       "map",
       "base",
@@ -5180,71 +4475,53 @@ class RobotWorldTests {
       Int64.ofInt(150),
       Int64.ofInt(160),
       "robot-boot",
-      "host-clock"
-    ));
-    throws(
-      function() new FrameAwarePerception(perception, invalidEstimate, perceptionFrames).observe([lidar]),
-      "frame-aware perception refuses to project detections from invalid localization"
-    );
-    throws(
-      function() new FrameAwarePerception(perception,
-      new FixedLocalization(mapEstimate), new FrameTree2()).observe([new SensorFrame(
-        "unframed-lidar",
-        "lidar",
-        "unconnected-laser",
-        Int64.ofInt(10),
-        Int64.ofInt(160),
-        [1.0],
-        Int64.ofInt(170),
-        "base-link",
-        null,
-        null,
-        "robot-boot",
-        "host-clock"
-      )]),
-      "frame-aware perception refuses disconnected sensor frames"
-    );
+      "host-clock"));
+    throws(function() new FrameAwarePerception(perception, invalidEstimate, perceptionFrames).observe([lidar]),
+      "frame-aware perception refuses to project detections from invalid localization");
+    throws(function() new FrameAwarePerception(perception,
+      new FixedLocalization(mapEstimate), new FrameTree2()).observe([new SensorFrame("unframed-lidar",
+      "lidar",
+      "unconnected-laser",
+      Int64.ofInt(10),
+      Int64.ofInt(160),
+      [1.0],
+      Int64.ofInt(170),
+      "base-link",
+      null,
+      null,
+      "robot-boot",
+      "host-clock")]),
+      "frame-aware perception refuses disconnected sensor frames");
     var tiltedModel = new RobotModel("tilted-sensor");
     var tiltedBase = tiltedModel.addLink(new Link("base", "base"));
     var tiltedMount = tiltedModel.addFrame(new Frame("tilted laser", tiltedBase, "tilted-laser"));
     tiltedMount.rotation = [Math.sin(0.1), 0.0, 0.0, Math.cos(0.1)];
-    throws(
-      function() FrameTree2.fromRobotModel(tiltedModel, "base"),
-      "planar frame tree rejects authored sensor mounts with roll or pitch"
-    );
+    throws(function() FrameTree2.fromRobotModel(tiltedModel, "base"),
+      "planar frame tree rejects authored sensor mounts with roll or pitch");
     sceneTruth = new PerceptionSnapshot([], [obstacles[0]], [], []);
-    check(
-      truthPerception.observe([lidar]).obstacles()[0].detection.id == obstacles[0].detection.id
+    check(truthPerception.observe([lidar]).obstacles()[0].detection.id == obstacles[0].detection.id
       && truthPerception.observe([]).pallets().length == 0,
-      "ground-truth perception reads current scene truth independently of sensor frames"
-    );
+      "ground-truth perception reads current scene truth independently of sensor frames");
 
     var envelope = new StoppingEnvelope(2.0, 0.5, 2.0);
-    check(
-      Math.abs(envelope.distanceMeters - 2.0) < 1e-9,
-      "stopping envelope includes reaction distance and braking distance"
-    );
+    check(Math.abs(envelope.distanceMeters - 2.0) < 1e-9,
+      "stopping envelope includes reaction distance and braking distance");
     var restrictions:Array<SafetyRestriction> = [SpeedLimited(0.4), StopRequired("aisle blocked")];
-    var safety = new SafetyState(
-      SafetyPhase.Restricted,
+    var safety = new SafetyState(SafetyPhase.Restricted,
       0.4,
       envelope,
       restrictions,
       Int64.ofInt(300),
       Int64.ofInt(320),
       "robot-boot",
-      "host-clock"
-    );
+      "host-clock");
     restrictions.pop();
     equal(safety.restrictions().length, 2, "safety state owns active restrictions");
-    check(
-      safety.speedLimitMetersPerSecond == 0.4 && safety.stoppingEnvelope.distanceMeters == 2.0,
-      "safety state exposes current speed limit and stopping envelope"
-    );
+    check(safety.speedLimitMetersPerSecond == 0.4 && safety.stoppingEnvelope.distanceMeters == 2.0,
+      "safety state exposes current speed limit and stopping envelope");
     throws(function() new StoppingEnvelope(1.0, 0.0, 0.0), "stopping envelope requires positive deceleration");
 
-    var battery = new BatteryState(
-      "traction-pack",
+    var battery = new BatteryState("traction-pack",
       0.75,
       48.0,
       12.0,
@@ -5253,16 +4530,12 @@ class RobotWorldTests {
       Int64.ofInt(420),
       "battery-boot",
       "host-clock",
-      720.0
-    );
-    check(
-      battery.chargeFraction == 0.75 && battery.currentAmps > 0.0 && battery.remainingEnergyWattHours == 720.0,
-      "battery state exposes charge, electrical state, and remaining energy"
-    );
-    throws(
-      function() new BatteryState("bad-pack", 1.1, 48.0, 0.0, 20.0, Int64.ofInt(0), Int64.ofInt(0), "battery", "host"),
-      "battery state rejects invalid charge fractions"
-    );
+      720.0);
+    check(battery.chargeFraction == 0.75 && battery.currentAmps > 0.0 && battery.remainingEnergyWattHours == 720.0,
+      "battery state exposes charge, electrical state, and remaining energy");
+    throws(function() new BatteryState("bad-pack", 1.1, 48.0, 0.0, 20.0, Int64.ofInt(0), Int64.ofInt(0), "battery",
+      "host"),
+      "battery state rejects invalid charge fractions");
   }
 
   static function testLoadSafetyPolicy():Void {
@@ -5271,39 +4544,32 @@ class RobotWorldTests {
     robot.positions = [0.0, 0.0, 0.0];
     robot.velocities = [0.0, 0.0, 0.0];
     robot.efforts = [0.0, 0.0, 0.0];
-    var base = new MobileBase(
-      robot,
+    var base = new MobileBase(robot,
       new DifferentialDrive(0, 1, 0.1, 0.5),
       new MotionLimits(1.0, 2.0, 2.0, 3.0),
-      Footprint.rectangle(0.8, 0.6)
-    );
-    var forks = new Forks(
-      robot,
-      new ForkConfig(new ForkAxisConfig("lift", 0.0, 2.0), new LoadLimits(1000.0, 600.0, 2.0))
-    );
+      Footprint.rectangle(0.8, 0.6));
+    var forks = new Forks(robot,
+      new ForkConfig(new ForkAxisConfig("lift", 0.0, 2.0), new LoadLimits(1000.0, 600.0, 2.0)));
     var policy = new LoadSafetyPolicy(base, forks, new LoadSafetyConfiguration());
     var unknown = policy.state();
     check(unknown.phase == SafetyPhase.Restricted && base.motionLimits.maxLinearSpeed
       < base.nominalMotionLimits.maxLinearSpeed && switch unknown.restrictions()[0] {
-      case LoadStateUnknown:
-        true;
-      case _:
-        false;
-    }, "Load safety applies conservative motion limits when load state is unknown");
+        case LoadStateUnknown:
+          true;
+        case _:
+          false;
+      }, "Load safety applies conservative motion limits when load state is unknown");
     var unknownFootprint:Footprint = cast unknown.footprint;
     var baseFootprint:Footprint = cast base.footprint;
-    check(
-      unknownFootprint.radius > baseFootprint.radius,
-      "Unknown load state expands the reported footprint by its configured margin"
-    );
+    check(unknownFootprint.radius > baseFootprint.radius,
+      "Unknown load state expands the reported footprint by its configured margin");
 
     forks.setLoadState(LoadState.empty());
     var empty = policy.refresh();
     var emptyLimits:MotionLimits = cast empty.effectiveMotionLimits;
-    check(
-      empty.phase == SafetyPhase.Normal && base.motionLimits.maxLinearSpeed == base.nominalMotionLimits.maxLinearSpeed,
-      "Confirmed empty forks restore nominal mobile limits"
-    );
+    check(empty.phase == SafetyPhase.Normal
+      && base.motionLimits.maxLinearSpeed == base.nominalMotionLimits.maxLinearSpeed,
+      "Confirmed empty forks restore nominal mobile limits");
     base.command(new Twist2(0.8, 0.0), 1.0);
     empty = policy.refresh();
 
@@ -5315,12 +4581,10 @@ class RobotWorldTests {
     var vertices = loadedFootprint.vertices();
     var maxX = vertices[0].x;
     for (point in vertices) maxX = Math.max(maxX, point.x);
-    check(
-      loaded.phase == SafetyPhase.Restricted && loadedLimits.maxLinearSpeed < emptyLimits.maxLinearSpeed
+    check(loaded.phase == SafetyPhase.Restricted && loadedLimits.maxLinearSpeed < emptyLimits.maxLinearSpeed
       && loadedLimits.maxLinearAcceleration < emptyLimits.maxLinearAcceleration
       && loaded.stoppingEnvelope.distanceMeters > empty.stoppingEnvelope.distanceMeters && maxX >= 1.19,
-      "Payload mass reduces driving limits and stopping margin while expanding the footprint"
-    );
+      "Payload mass reduces driving limits and stopping margin while expanding the footprint");
 
     robot.positions[2] = 1.5;
     var raised = policy.refresh();
@@ -5332,32 +4596,23 @@ class RobotWorldTests {
           true;
         case _:
           false;
-      }
-      ) hasHeightRestriction = true;
+      }) hasHeightRestriction = true;
     }
-    check(
-      raisedLimits.maxAngularSpeed < loadedLimits.maxAngularSpeed && hasHeightRestriction,
-      "Raised forks further reduce turning speed and report the height restriction"
-    );
+    check(raisedLimits.maxAngularSpeed < loadedLimits.maxAngularSpeed && hasHeightRestriction,
+      "Raised forks further reduce turning speed and report the height restriction");
 
     robot.positions[2] = 0.0;
     forks.setLoadState(LoadState.carried(new Payload(1200.0, 1.0, 0.8, 0.8, 0.4)));
     var invalid = policy.refresh();
-    check(
-      invalid.phase == SafetyPhase.ProtectiveStop
+    check(invalid.phase == SafetyPhase.ProtectiveStop
       && base.safetyStopRequired && invalid.speedLimitMetersPerSecond == 0.0,
-      "Load envelope violations latch a protective stop in the mobile view"
-    );
-    throws(
-      function() base.command(new Twist2(0.1, 0.0), 0.1),
-      "MobileBase blocks new motion commands while its load policy requires a stop"
-    );
+      "Load envelope violations latch a protective stop in the mobile view");
+    throws(function() base.command(new Twist2(0.1, 0.0), 0.1),
+      "MobileBase blocks new motion commands while its load policy requires a stop");
     forks.setLoadState(LoadState.empty());
     var recovered = policy.refresh();
-    check(
-      recovered.phase == SafetyPhase.Normal && !base.safetyStopRequired,
-      "A valid refreshed load state clears the policy stop and restores nominal limits"
-    );
+    check(recovered.phase == SafetyPhase.Normal && !base.safetyStopRequired,
+      "A valid refreshed load state clears the policy stop and restores nominal limits");
     base.command(new Twist2(0.1, 0.0), 0.1);
   }
 
@@ -5370,13 +4625,11 @@ class RobotWorldTests {
 
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint);
-    var robot = new SimulatedRobot(
-      "material-handling",
+    var robot = new SimulatedRobot("material-handling",
       runtime,
       model.name,
       [for (link in model.links) link.name],
-      [for (joint in model.joints) joint.name]
-    );
+      [for (joint in model.joints) joint.name]);
     var base = MobileBase.fromBlueprint(robot, blueprint);
     var forks = Forks.fromBlueprint(robot, blueprint);
     forks.setLoadState(LoadState.empty());
@@ -5404,8 +4657,7 @@ class RobotWorldTests {
     var chargerPose = new Pose2(3.4, 0.0, 0.0);
     var chargerApproach = new Pose2(3.0, 0.0, 0.0);
     function detection(id:String, kind:String, pose:Pose2):Detection {
-      return new Detection(
-        id,
+      return new Detection(id,
         kind,
         0.98,
         pose,
@@ -5414,8 +4666,7 @@ class RobotWorldTests {
         latestSnapshot.sourceTimestampNs,
         latestSnapshot.receivedTimestampNs,
         latestSnapshot.sourceClockId,
-        latestSnapshot.receivedClockId
-      );
+        latestSnapshot.receivedClockId);
     }
     // Scene truth and a deterministic load sensor make pallet interaction
     // repeatable; chassis and fork actuation still advance through SimKit.
@@ -5423,33 +4674,29 @@ class RobotWorldTests {
       var palletDetection = detection("pallet-17", "pallet", palletPose);
       var dockDetection = detection("pallet-staging", "dock", palletPose);
       var chargerDetection = detection("charger-1", "charger", chargerPose);
-      return new PerceptionSnapshot(
-        [],
+      return new PerceptionSnapshot([],
         [],
         [new Pallet(palletDetection, 1.2, 0.8, 0.15)],
-        [new DockingTarget(dockDetection, dockApproach), new DockingTarget(chargerDetection, chargerApproach)]
-      );
-    }
-    );
+        [new DockingTarget(dockDetection, dockApproach), new DockingTarget(chargerDetection, chargerApproach)]);
+    });
     var scene = groundTruth.observe(latestSnapshot.sensors.toArray());
-    check(
-      scene.dockingTargets().length == 2 && scene.pallets().length == 1,
-      "simulated scene supplies pallet and charger detections"
-    );
-    var observeNavigation:RobotSnapshot -> PerceptionSnapshot = function(snapshot) {
+    check(scene.dockingTargets().length == 2 && scene.pallets().length == 1,
+      "simulated scene supplies pallet and charger detections");
+    var observeNavigation:RobotSnapshot->PerceptionSnapshot = function(snapshot) {
       latestSnapshot = snapshot;
       localization.update(snapshot);
       return groundTruth.observe(snapshot.sensors.toArray());
     };
 
-    var observationHook:RobotSnapshot -> Void = function(_) {
-    };
-    var controlHook:Void -> Void = function() {
-    };
+    var observationHook:RobotSnapshot->Void = function(_) {};
+    var controlHook:Void->Void = function() {};
     function runSkill(skill:Skill):SkillStatus {
       var status = runner.start(skill);
       var steps = 0;
-      while ((switch (status) { case SkillStatus.Running: true; default: false; }) && steps < 1500) {
+      while ((switch (status) {
+        case SkillStatus.Running: true;
+        default: false;
+      }) && steps < 1500) {
         var snapshot = plant.step(Int64.ofInt(tick++));
         latestSnapshot = snapshot;
         observationHook(snapshot);
@@ -5462,16 +4709,16 @@ class RobotWorldTests {
     }
 
     var dock = new Dock(unloadedNavigator, scene.dockingTargets()[0], observeNavigation);
-    check(
-      (switch (runSkill(dock)) { case SkillStatus.Succeeded: true; default: false; }) && runner.result() != null,
-      "SkillRunner docks at the pallet staging pose in simulation"
-    );
+    check((switch (runSkill(dock)) {
+      case SkillStatus.Succeeded: true;
+      default: false;
+    }) && runner.result() != null,
+      "SkillRunner docks at the pallet staging pose in simulation");
 
     var payload = new Payload(500.0, 1.2, 0.8, 0.15, 0.6, 0.0, 0.35);
     var pickScene = groundTruth.observe(latestSnapshot.sensors.toArray());
     var pallet = pickScene.pallets()[0];
-    var pick = new PickPallet(
-      unloadedNavigator,
+    var pick = new PickPallet(unloadedNavigator,
       observeNavigation,
       forks,
       pallet,
@@ -5481,31 +4728,28 @@ class RobotWorldTests {
       0.1,
       0.45,
       0.06,
-      0.1
-    );
+      0.1);
     observationHook = function(_) {
       if (runner.activeSkill() == pick && forks.loadState.payload == payload && !forks.loadState.secured
         && forks.state().lift.position >= 0.49) forks.setLoadState(LoadState.carried(payload));
     };
     var pickStatus = runSkill(pick);
-    observationHook = function(_) {
-    };
-    check(
-      (switch (pickStatus) { case SkillStatus.Succeeded: true; default: false; }) && runner.result() != null && forks.loadState.secured
+    observationHook = function(_) {};
+    check((switch (pickStatus) {
+      case SkillStatus.Succeeded: true;
+      default: false;
+    }) && runner.result() != null && forks.loadState.secured
       && forks.loadState.payload == payload && Math.abs(forks.state().lift.position - 0.5) < 1e-6,
-      "SkillRunner picks and secures the pallet after simulated fork actuation"
-    );
+      "SkillRunner picks and secures the pallet after simulated fork actuation");
 
     var loadedState = loadSafety.refresh();
     var loadedLimits = base.motionLimits;
     var loadedFootprint = loadedState.footprint;
     if (loadedFootprint == null) throw "Forklift load policy did not provide both robot footprints";
-    check(
-      loadedState.phase == SafetyPhase.Restricted && loadedLimits.maxLinearSpeed < unloadedLimits.maxLinearSpeed
+    check(loadedState.phase == SafetyPhase.Restricted && loadedLimits.maxLinearSpeed < unloadedLimits.maxLinearSpeed
       && loadedLimits.maxLinearAcceleration < unloadedLimits.maxLinearAcceleration
       && loadedFootprint.radius > baseFootprint.radius,
-      "confirmed pallet load lowers driving limits and expands the planning footprint"
-    );
+      "confirmed pallet load lowers driving limits and expands the planning footprint");
 
     var costmap = new Costmap2(grid, loadedFootprint.radius, true, 0.3, 1.5);
     var planner = new AStarPlanner(costmap);
@@ -5518,18 +4762,17 @@ class RobotWorldTests {
       maxLoadedCommand = Math.max(maxLoadedCommand, Math.abs(base.currentCommand().linear));
     };
     var loadedStatus = runSkill(loadedGoal);
-    controlHook = function() {
-    };
+    controlHook = function() {};
     var loadedEstimate = localization.state();
-    check(
-      (switch (loadedStatus) { case SkillStatus.Succeeded: true; default: false; })
+    check((switch (loadedStatus) {
+      case SkillStatus.Succeeded: true;
+      default: false;
+    })
       && runner.result() != null && maxLoadedCommand > 0.05 && maxLoadedCommand <= loadedLimits.maxLinearSpeed + 1e-9
       && loadedEstimate != null && Math.abs(loadedEstimate.pose.x - loadedGoalPose.x) <= 0.14,
-      "goal-level GoTo reaches the delivery area within load-reduced speed limits"
-    );
+      "goal-level GoTo reaches the delivery area within load-reduced speed limits");
 
-    var place = new PlacePallet(
-      loadedNavigator,
+    var place = new PlacePallet(loadedNavigator,
       observeNavigation,
       forks,
       payload,
@@ -5538,29 +4781,26 @@ class RobotWorldTests {
       0.0,
       0.45,
       0.06,
-      0.1
-    );
+      0.1);
     observationHook = function(_) {
       if (runner.activeSkill() == place
         && forks.loadState.secured && forks.state().lift.position <= 0.01) forks.setLoadState(LoadState.empty());
     };
     var placeStatus = runSkill(place);
-    check(
-      (switch (placeStatus) { case SkillStatus.Succeeded: true; default: false; }) && runner.result() != null
+    check((switch (placeStatus) {
+      case SkillStatus.Succeeded: true;
+      default: false;
+    }) && runner.result() != null
       && forks.loadState.observed && !forks.loadState.secured && forks.loadState.payload == null,
-      "SkillRunner places the pallet after simulated release confirmation"
-    );
+      "SkillRunner places the pallet after simulated release confirmation");
     loadSafety.refresh();
-    check(
-      base.motionLimits.maxLinearSpeed == unloadedLimits.maxLinearSpeed && !base.safetyStopRequired,
-      "confirmed pallet release restores the unloaded motion limits"
-    );
+    check(base.motionLimits.maxLinearSpeed == unloadedLimits.maxLinearSpeed && !base.safetyStopRequired,
+      "confirmed pallet release restores the unloaded motion limits");
 
     var chargingScene = groundTruth.observe(latestSnapshot.sensors.toArray());
     var chargerTarget = chargingScene.dockingTargets()[1];
     var power = new FakePower();
-    power.battery = new BatteryState(
-      "traction-pack",
+    power.battery = new BatteryState("traction-pack",
       0.3,
       48.0,
       10.0,
@@ -5568,24 +4808,32 @@ class RobotWorldTests {
       latestSnapshot.sourceTimestampNs,
       latestSnapshot.receivedTimestampNs,
       latestSnapshot.sourceClockId,
-      latestSnapshot.receivedClockId
-    );
+      latestSnapshot.receivedClockId);
     var charge = new Charge(loadedNavigator, chargerTarget, power, 0.8, observeNavigation);
     var chargeStatus = runner.start(charge);
     var chargeTicks = 0;
-    while ((switch (chargeStatus) { case SkillStatus.Running: true; default: false; }) && (switch (charge.dock.status()) { case SkillStatus.Running: true; default: false; }) && chargeTicks < 1500) {
+    while ((switch (chargeStatus) {
+      case SkillStatus.Running: true;
+      default: false;
+    }) && (switch (charge.dock.status()) {
+      case SkillStatus.Running: true;
+      default: false;
+    }) && chargeTicks < 1500) {
       latestSnapshot = plant.step(Int64.ofInt(tick++));
       loadSafety.refresh();
       chargeStatus = runner.update(latestSnapshot, timestep);
       chargeTicks++;
     }
-    check(
-      (switch (chargeStatus) { case SkillStatus.Running: true; default: false; })
-      && (switch (charge.dock.status()) { case SkillStatus.Succeeded: true; default: false; }) && runner.activeSkill() == charge,
-      "Charge docks at the detected charger and waits while the battery is low"
-    );
-    power.battery = new BatteryState(
-      "traction-pack",
+    check((switch (chargeStatus) {
+      case SkillStatus.Running: true;
+      default: false;
+    })
+      && (switch (charge.dock.status()) {
+      case SkillStatus.Succeeded: true;
+      default: false;
+    }) && runner.activeSkill() == charge,
+      "Charge docks at the detected charger and waits while the battery is low");
+    power.battery = new BatteryState("traction-pack",
       0.85,
       48.0,
       -4.0,
@@ -5593,13 +4841,13 @@ class RobotWorldTests {
       latestSnapshot.sourceTimestampNs,
       latestSnapshot.receivedTimestampNs,
       latestSnapshot.sourceClockId,
-      latestSnapshot.receivedClockId
-    );
+      latestSnapshot.receivedClockId);
     chargeStatus = runner.update(latestSnapshot, timestep);
-    check(
-      (switch (chargeStatus) { case SkillStatus.Succeeded: true; default: false; }) && runner.result() != null && runner.activeSkill() == null,
-      "Charge completes through SkillRunner when the battery reaches its target"
-    );
+    check((switch (chargeStatus) {
+      case SkillStatus.Succeeded: true;
+      default: false;
+    }) && runner.result() != null && runner.activeSkill() == null,
+      "Charge completes through SkillRunner when the battery reaches its target");
 
     robot.close();
     simulationHarness.dispose();
@@ -5617,13 +4865,11 @@ class RobotWorldTests {
     var simulation = simulationHarness.simulation;
     var recordingPath = '/tmp/robotkit-${Sys.getPid()}-forklift-skills.mcap';
     var writer = new McapRobotRecording(recordingPath, 4 * 1024 * 1024);
-    var sourceRobot = new SimulatedRobot(
-      "forklift",
+    var sourceRobot = new SimulatedRobot("forklift",
       simulation.addRobot(blueprint),
       "simulated forklift",
       linkNames,
-      jointNames
-    );
+      jointNames);
     var simulatedRobot = new RecordingRobot(sourceRobot, writer);
     var base = MobileBase.fromRobot(simulatedRobot, model, modelProfile);
     var localization = new WheelOdometryLocalization(base);
@@ -5633,27 +4879,26 @@ class RobotWorldTests {
     var liveGrid = new OccupancyGrid2(0.1, new Pose2(-5.0, -5.0), 100, 100, "odom", OccupancyCell.Free);
     var liveCostmap = new Costmap2(liveGrid, liveFootprint.radius);
     var liveNavigator = new Navigator(navigation, new AStarPlanner(liveCostmap), liveCostmap);
-    var observeLive:RobotSnapshot -> PerceptionSnapshot = function(snapshot) {
+    var observeLive:RobotSnapshot->PerceptionSnapshot = function(snapshot) {
       localization.update(snapshot);
       return new PerceptionSnapshot();
     };
     var forks = Forks.fromRobot(simulatedRobot, model, modelProfile);
     simulationHarness.step(Int64.ofInt(1));
     var configuredScan = new robotkit.core.ImmutableSensorArray(sourceRobot.streams().latestFrames());
-    check(
-      configuredScan.length == 1
+    check(configuredScan.length == 1
       && configuredScan.get(0).sensorId == "sensor/front-lidar" && configuredScan.get(0).frameId == "frame/front-lidar"
       && configuredScan.get(0).linkId == "link/base" && configuredScan.get(0).mountPosition.get(0) == 0.35,
-      "authored sensor frame and mount reach the simulated forklift observation"
-    );
+      "authored sensor frame and mount reach the simulated forklift observation");
     var path = new Path([new Pose2(0.0, 0.0, 0.0), new Pose2(0.18, 0.0, 0.0)], "odom");
     var pathSkill = new FollowPath(navigation, path, new NavigationGoal(path.goal(), "odom", 0.02, 0.1));
     var skillRunner = new SkillRunner();
     var liveStatus = skillRunner.start(pathSkill);
-    check(
-      (switch (liveStatus) { case SkillStatus.Running: true; default: false; }) && skillRunner.activeSkill() == pathSkill,
-      "SkillRunner starts one robot-local skill and exposes it as active"
-    );
+    check((switch (liveStatus) {
+      case SkillStatus.Running: true;
+      default: false;
+    }) && skillRunner.activeSkill() == pathSkill,
+      "SkillRunner starts one robot-local skill and exposes it as active");
     var conflictingSkill = new FollowPath(navigation, path);
     throws(function() skillRunner.start(conflictingSkill), "SkillRunner rejects a second skill while one is running");
     var ticks = 0;
@@ -5663,7 +4908,7 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && ticks < 300) {
+      && ticks < 300) {
       var observation = simulatedRobot.snapshot();
       liveStatus = skillRunner.update(observation, 0.01);
       if (switch liveStatus {
@@ -5671,8 +4916,7 @@ class RobotWorldTests {
           true;
         case _:
           false;
-      }
-      ) simulationHarness.step(Int64.ofInt((ticks + 1) * 10000000));
+      }) simulationHarness.step(Int64.ofInt((ticks + 1) * 10000000));
       ticks++;
     }
     check(switch liveStatus {
@@ -5681,7 +4925,7 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && ticks < 300 && skillRunner.activeSkill() == null && skillRunner.result() != null,
+      && ticks < 300 && skillRunner.activeSkill() == null && skillRunner.result() != null,
       "SkillRunner completes FollowPath and retains its terminal result");
     var liveSnapshot = simulatedRobot.snapshot();
     var liveEstimate = localization.state();
@@ -5691,23 +4935,33 @@ class RobotWorldTests {
     var cancelledSkill = new FollowPath(navigation, cancelPath);
     skillRunner.start(cancelledSkill);
     skillRunner.cancel();
-    check(
-      (switch (skillRunner.status()) { case SkillStatus.Cancelled: true; default: false; })
+    check((switch (skillRunner.status()) {
+      case SkillStatus.Cancelled: true;
+      default: false;
+    })
       && skillRunner.activeSkill() == null && skillRunner.result() != null,
-      "SkillRunner cancels its active skill and records a terminal result"
-    );
+      "SkillRunner cancels its active skill and records a terminal result");
 
     // Every approach below is far outside its goal tolerance, so each skill must
     // plan and drive the forklift before it can complete.
     var liveTick = ticks + 1;
     function nextLiveTimestamp():Int64 return Int64.fromFloat((liveTick++) * 10000000.0);
-    function liveApproachReached():Bool return (switch (liveNavigator.status) { case NavigatorStatus.Succeeded: true; default: false; });
-    function runLive(initial:SkillStatus, update:RobotSnapshot -> SkillStatus, until:Void -> Bool):SkillStatus {
+    function liveApproachReached():Bool return (switch (liveNavigator.status) {
+      case NavigatorStatus.Succeeded: true;
+      default: false;
+    });
+    function runLive(initial:SkillStatus, update:RobotSnapshot->SkillStatus, until:Void->Bool):SkillStatus {
       var status = initial;
       var count = 0;
-      while ((switch (status) { case SkillStatus.Running: true; default: false; }) && !until() && count < 3000) {
+      while ((switch (status) {
+        case SkillStatus.Running: true;
+        default: false;
+      }) && !until() && count < 3000) {
         status = update(simulatedRobot.snapshot());
-        if ((switch (status) { case SkillStatus.Running: true; default: false; }) && !until()) simulationHarness.step(nextLiveTimestamp());
+        if ((switch (status) {
+          case SkillStatus.Running: true;
+          default: false;
+        }) && !until()) simulationHarness.step(nextLiveTimestamp());
         count++;
       }
       return status;
@@ -5720,8 +4974,7 @@ class RobotWorldTests {
 
     var dockStart = livePose();
     var dockPose = new Pose2(dockStart.x + 0.3, dockStart.y, dockStart.yaw);
-    var dockDetection = new Detection(
-      "charger-dock",
+    var dockDetection = new Detection("charger-dock",
       "dock",
       0.95,
       dockPose,
@@ -5730,29 +4983,24 @@ class RobotWorldTests {
       liveSnapshot.sourceTimestampNs,
       liveSnapshot.receivedTimestampNs,
       liveSnapshot.sourceClockId,
-      liveSnapshot.receivedClockId
-    );
+      liveSnapshot.receivedClockId);
     var dock = new Dock(liveNavigator, new DockingTarget(dockDetection, dockPose), observeLive);
-    var dockStatus = runLive(
-      skillRunner.start(dock),
+    var dockStatus = runLive(skillRunner.start(dock),
       function(snapshot) return skillRunner.update(snapshot, 0.01),
-      function() return false
-    );
+      function() return false);
     var dockEnd = livePose();
-    check(
-      (switch (dockStatus) { case SkillStatus.Succeeded: true; default: false; }) && skillRunner.activeSkill() == null && distance(dockEnd,
-      dockStart) > 0.2 && distance(
-        dockEnd,
-        dockPose
-      ) <= 0.06,
-      'SkillRunner runs Dock and drives the forklift to its approach (status ${Std.string(dockStatus)}, pose ${dockEnd.x},${dockEnd.y})'
-    );
+    check((switch (dockStatus) {
+      case SkillStatus.Succeeded: true;
+      default: false;
+    }) && skillRunner.activeSkill() == null && distance(dockEnd,
+      dockStart) > 0.2 && distance(dockEnd,
+      dockPose) <= 0.06,
+      'SkillRunner runs Dock and drives the forklift to its approach (status ${Std.string(dockStatus)}, pose ${dockEnd.x},${dockEnd.y})');
 
     var pickStart = livePose();
     var pickPose = new Pose2(pickStart.x + 0.3, pickStart.y, pickStart.yaw);
     liveSnapshot = simulatedRobot.snapshot();
-    var palletDetection = new Detection(
-      "pallet-17",
+    var palletDetection = new Detection("pallet-17",
       "pallet",
       0.98,
       new Pose2(pickPose.x + 0.5, pickPose.y, pickPose.yaw),
@@ -5761,33 +5009,25 @@ class RobotWorldTests {
       liveSnapshot.sourceTimestampNs,
       liveSnapshot.receivedTimestampNs,
       liveSnapshot.sourceClockId,
-      liveSnapshot.receivedClockId
-    );
+      liveSnapshot.receivedClockId);
     var pallet = new Pallet(palletDetection, 1.2, 0.8, 0.15);
     var payload = new Payload(500.0, 1.2, 0.8, 0.15, 0.6, 0.0, 0.35);
     var pick = new PickPallet(liveNavigator, observeLive, forks, pallet, payload, pickPose, 0.5, 0.1, 0.45, 0.05, 0.1);
     pick.start();
     var pickStatus = runLive(pick.status(), function(snapshot) return pick.update(snapshot, 0.01), liveApproachReached);
     var pickEnd = livePose();
-    check(
-      (switch (pickStatus) { case SkillStatus.Running: true; default: false; }) && forks.loadState.payload == payload && !forks.loadState.secured && distance(
-        pickEnd,
-        pickStart
-      ) > 0.2 && distance(
-        pickEnd,
-        pickPose
-      ) <= 0.06,
-      "PickPallet drives to its approach and then commands its simulated fork mechanism"
-    );
+    check((switch (pickStatus) {
+      case SkillStatus.Running: true;
+      default: false;
+    }) && forks.loadState.payload == payload && !forks.loadState.secured && distance(pickEnd,
+      pickStart) > 0.2 && distance(pickEnd,
+      pickPose) <= 0.06,
+      "PickPallet drives to its approach and then commands its simulated fork mechanism");
     simulationHarness.step(nextLiveTimestamp());
     var forkObservation = forks.state();
-    check(
-      Math.abs(forkObservation.lift.position - 0.5) < 1e-9 && Math.abs(cast(
-        forkObservation.tilt,
-        robotkit.material.ForkAxisState
-      ).position - 0.1) < 1e-9,
-      "simulated runtime applies the fork position batch"
-    );
+    check(Math.abs(forkObservation.lift.position - 0.5) < 1e-9 && Math.abs(cast(forkObservation.tilt,
+      robotkit.material.ForkAxisState).position - 0.1) < 1e-9,
+      "simulated runtime applies the fork position batch");
     forks.setLoadState(LoadState.carried(payload));
     pickStatus = pick.update(simulatedRobot.snapshot(), 0.01);
     check(switch pickStatus {
@@ -5796,7 +5036,7 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && pick.result() != null, "PickPallet completes only after secured-load confirmation");
+      && pick.result() != null, "PickPallet completes only after secured-load confirmation");
 
     var travelStart = localization.state();
     var travelStartValue:robotkit.localization.LocalizationState = cast travelStart;
@@ -5812,7 +5052,7 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && travelTicks < 300) {
+      && travelTicks < 300) {
       var observation = simulatedRobot.snapshot();
       travelStatus = travel.update(observation, 0.01);
       if (switch travelStatus {
@@ -5820,8 +5060,7 @@ class RobotWorldTests {
           true;
         case _:
           false;
-      }
-      ) simulationHarness.step(nextLiveTimestamp());
+      }) simulationHarness.step(nextLiveTimestamp());
       travelTicks++;
     }
     check(switch travelStatus {
@@ -5830,17 +5069,15 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && travelTicks < 300, "FollowPath drives the loaded forklift to a second location");
+      && travelTicks < 300, "FollowPath drives the loaded forklift to a second location");
 
     var placeStart = livePose();
     var placePose = new Pose2(placeStart.x + 0.3, placeStart.y, placeStart.yaw);
     var place = new PlacePallet(liveNavigator, observeLive, forks, payload, placePose, 0.0, 0.0, 0.35);
     place.start();
-    var placeStatus = runLive(
-      place.status(),
+    var placeStatus = runLive(place.status(),
       function(snapshot) return place.update(snapshot, 0.01),
-      liveApproachReached
-    );
+      liveApproachReached);
     var placeEnd = livePose();
     check(switch placeStatus {
       case Running:
@@ -5848,11 +5085,9 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && forks.loadState.secured && forks.loadState.payload == payload && distance(placeEnd,
-      placeStart) > 0.2 && distance(
-        placeEnd,
-        placePose
-      ) <= 0.09, "PlacePallet drives to its drop pose, commands the forks, and waits for release");
+      && forks.loadState.secured && forks.loadState.payload == payload && distance(placeEnd,
+      placeStart) > 0.2 && distance(placeEnd,
+      placePose) <= 0.09, "PlacePallet drives to its drop pose, commands the forks, and waits for release");
     simulationHarness.step(nextLiveTimestamp());
     forks.setLoadState(LoadState.empty());
     placeStatus = place.update(simulatedRobot.snapshot(), 0.01);
@@ -5866,8 +5101,7 @@ class RobotWorldTests {
     var chargeStart = livePose();
     var chargePose = new Pose2(chargeStart.x + 0.3, chargeStart.y, chargeStart.yaw);
     liveSnapshot = simulatedRobot.snapshot();
-    var chargeDetection = new Detection(
-      "charger-1",
+    var chargeDetection = new Detection("charger-1",
       "charger",
       0.95,
       chargePose,
@@ -5876,11 +5110,9 @@ class RobotWorldTests {
       liveSnapshot.sourceTimestampNs,
       liveSnapshot.receivedTimestampNs,
       liveSnapshot.sourceClockId,
-      liveSnapshot.receivedClockId
-    );
+      liveSnapshot.receivedClockId);
     var livePower = new FakePower();
-    livePower.battery = new BatteryState(
-      "traction-pack",
+    livePower.battery = new BatteryState("traction-pack",
       0.6,
       48.0,
       -4.0,
@@ -5888,29 +5120,25 @@ class RobotWorldTests {
       liveSnapshot.sourceTimestampNs,
       liveSnapshot.receivedTimestampNs,
       liveSnapshot.sourceClockId,
-      liveSnapshot.receivedClockId
-    );
+      liveSnapshot.receivedClockId);
     var charge = new Charge(liveNavigator, new DockingTarget(chargeDetection, chargePose), livePower, 0.8, observeLive);
     charge.start();
-    var chargeStatus = runLive(
-      charge.status(),
+    var chargeStatus = runLive(charge.status(),
       function(snapshot) return charge.update(snapshot, 0.01),
-      liveApproachReached
-    );
+      liveApproachReached);
     var chargeEnd = livePose();
-    check(
-      (switch (chargeStatus) { case SkillStatus.Running: true; default: false; }) && (switch (charge.dock.status()) { case SkillStatus.Succeeded: true; default: false; }) && distance(
-        chargeEnd,
-        chargeStart
-      ) > 0.2 && distance(
-        chargeEnd,
-        chargePose
-      ) <= 0.06,
-      "Charge docks at the charger and then waits while the battery is below its target"
-    );
+    check((switch (chargeStatus) {
+      case SkillStatus.Running: true;
+      default: false;
+    }) && (switch (charge.dock.status()) {
+      case SkillStatus.Succeeded: true;
+      default: false;
+    }) && distance(chargeEnd,
+      chargeStart) > 0.2 && distance(chargeEnd,
+      chargePose) <= 0.06,
+      "Charge docks at the charger and then waits while the battery is below its target");
     liveSnapshot = simulatedRobot.snapshot();
-    livePower.battery = new BatteryState(
-      "traction-pack",
+    livePower.battery = new BatteryState("traction-pack",
       0.85,
       48.0,
       -4.0,
@@ -5918,8 +5146,7 @@ class RobotWorldTests {
       liveSnapshot.sourceTimestampNs,
       liveSnapshot.receivedTimestampNs,
       liveSnapshot.sourceClockId,
-      liveSnapshot.receivedClockId
-    );
+      liveSnapshot.receivedClockId);
     check(switch charge.update(liveSnapshot, 0.01) {
       case Succeeded:
         true;
@@ -5928,20 +5155,15 @@ class RobotWorldTests {
     }, "Charge completes when the battery reaches its target fraction");
 
     check(simulatedRobot.recordingError == null, "recording adapter preserves an error-free forklift run");
-    check(
-      Int64.compare(writer.status().dropped, Int64.ofInt(0)) == 0,
-      "MCAP recording accepts the complete forklift run"
-    );
+    check(Int64.compare(writer.status().dropped, Int64.ofInt(0)) == 0,
+      "MCAP recording accepts the complete forklift run");
     writer.close();
     var recording = McapRecordingReader.load(recordingPath);
-    check(
-      recording.commands.length > 3 && recording.snapshots.length > 3,
-      "MCAP stores forklift target batches and the observation stream"
-    );
+    check(recording.commands.length > 3 && recording.snapshots.length > 3,
+      "MCAP stores forklift target batches and the observation stream");
 
     var replayDescription = new RobotDescription("forklift", "recorded forklift", linkNames, jointNames);
-    var replayCapabilities = new RobotCapabilities(
-      "forklift",
+    var replayCapabilities = new RobotCapabilities("forklift",
       5,
       [
         robotkit.core.JointTargetMode.Position,
@@ -5949,8 +5171,7 @@ class RobotWorldTests {
         robotkit.core.JointTargetMode.Effort
       ],
       robotkit.core.ExecutionCapabilities.unavailable(),
-      new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked)
-    );
+      new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
 
     var goalReplay = new ReplayRobot("forklift", recording, replayDescription, replayCapabilities);
     var goalReplayBase = MobileBase.fromBlueprint(goalReplay, blueprint);
@@ -5958,28 +5179,27 @@ class RobotWorldTests {
     var goalReplayNavigation = new Navigation(goalReplayBase, goalReplayLocalization, 0.2, 0.2, 0.8);
     var goalReplayGrid = new OccupancyGrid2(0.1, new Pose2(-5.0, -5.0), 100, 100, "odom", OccupancyCell.Free);
     var goalReplayCostmap = new Costmap2(goalReplayGrid, 0.25);
-    var goalReplayNavigator = new Navigator(
-      goalReplayNavigation,
+    var goalReplayNavigator = new Navigator(goalReplayNavigation,
       new AStarPlanner(goalReplayCostmap),
-      goalReplayCostmap
-    );
+      goalReplayCostmap);
     goalReplayLocalization.update(goalReplay.snapshot());
     var goalReplaySkill = new GoTo(goalReplayNavigator,
       new NavigationGoal(path.goal(), "odom", 0.02, 0.1), function(snapshot) {
-      goalReplayLocalization.update(snapshot);
-      return new PerceptionSnapshot();
-    }
-    );
+        goalReplayLocalization.update(snapshot);
+        return new PerceptionSnapshot();
+      });
     var goalReplayRunner = new SkillRunner();
     var goalReplayStatus = goalReplayRunner.start(goalReplaySkill);
-    while ((switch (goalReplayStatus) { case SkillStatus.Running: true; default: false; }) && goalReplay.advance()) goalReplayStatus = goalReplayRunner.update(
-      goalReplay.snapshot(),
-      0.01
-    );
-    check(
-      (switch (goalReplayStatus) { case SkillStatus.Succeeded: true; default: false; }) && goalReplayRunner.result() != null,
-      "goal-level GoTo completes against recorded ReplayRobot observations"
-    );
+    while ((switch (goalReplayStatus) {
+      case SkillStatus.Running: true;
+      default: false;
+    }) && goalReplay.advance()) goalReplayStatus = goalReplayRunner.update(goalReplay.snapshot(),
+      0.01);
+    check((switch (goalReplayStatus) {
+      case SkillStatus.Succeeded: true;
+      default: false;
+    }) && goalReplayRunner.result() != null,
+      "goal-level GoTo completes against recorded ReplayRobot observations");
     goalReplay.close();
 
     var replay = new ReplayRobot("forklift", recording, replayDescription, replayCapabilities);
@@ -5991,7 +5211,7 @@ class RobotWorldTests {
     var replayGrid = new OccupancyGrid2(0.1, new Pose2(-5.0, -5.0), 100, 100, "odom", OccupancyCell.Free);
     var replayCostmap = new Costmap2(replayGrid, replayFootprint.radius);
     var replayNavigator = new Navigator(replayNavigation, new AStarPlanner(replayCostmap), replayCostmap);
-    var observeReplay:RobotSnapshot -> PerceptionSnapshot = function(snapshot) {
+    var observeReplay:RobotSnapshot->PerceptionSnapshot = function(snapshot) {
       replayLocalization.update(snapshot);
       return new PerceptionSnapshot();
     };
@@ -6005,21 +5225,30 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && replay.advance()) replayStatus = replaySkillRunner.update(replay.snapshot(), 0.01);
+      && replay.advance()) replayStatus = replaySkillRunner.update(replay.snapshot(), 0.01);
     check(switch replayStatus {
       case Succeeded:
         true;
       case _:
         false;
     }
-    && replaySkillRunner.activeSkill() == null && replaySkillRunner.result() != null,
+      && replaySkillRunner.activeSkill() == null && replaySkillRunner.result() != null,
       "SkillRunner completes FollowPath against the recorded ReplayRobot observations");
-    function replayApproachReached():Bool return (switch (replayNavigator.status) { case NavigatorStatus.Succeeded: true; default: false; });
+    function replayApproachReached():Bool return (switch (replayNavigator.status) {
+      case NavigatorStatus.Succeeded: true;
+      default: false;
+    });
     // Mirrors runLive: one update per distinct recorded observation.
-    function runReplay(initial:SkillStatus, update:RobotSnapshot -> SkillStatus, until:Void -> Bool):SkillStatus {
+    function runReplay(initial:SkillStatus, update:RobotSnapshot->SkillStatus, until:Void->Bool):SkillStatus {
       var status = initial;
-      if ((switch (status) { case SkillStatus.Running: true; default: false; }) && !until()) status = update(replay.snapshot());
-      while ((switch (status) { case SkillStatus.Running: true; default: false; })
+      if ((switch (status) {
+        case SkillStatus.Running: true;
+        default: false;
+      }) && !until()) status = update(replay.snapshot());
+      while ((switch (status) {
+        case SkillStatus.Running: true;
+        default: false;
+      })
         && !until() && advanceReplaySample(replay)) status = update(replay.snapshot());
       return status;
     }
@@ -6030,8 +5259,7 @@ class RobotWorldTests {
     var replaySnapshot = replay.snapshot();
     var replayDockStart = replayPose();
     var replayDockPose = new Pose2(replayDockStart.x + 0.3, replayDockStart.y, replayDockStart.yaw);
-    var replayDockDetection = new Detection(
-      "charger-dock",
+    var replayDockDetection = new Detection("charger-dock",
       "dock",
       0.95,
       replayDockPose,
@@ -6040,44 +5268,35 @@ class RobotWorldTests {
       replaySnapshot.sourceTimestampNs,
       replaySnapshot.receivedTimestampNs,
       replaySnapshot.sourceClockId,
-      replaySnapshot.receivedClockId
-    );
+      replaySnapshot.receivedClockId);
     var replayDock = new Dock(replayNavigator, new DockingTarget(replayDockDetection, replayDockPose), observeReplay);
-    var replayDockStatus = runReplay(
-      replaySkillRunner.start(replayDock),
+    var replayDockStatus = runReplay(replaySkillRunner.start(replayDock),
       function(snapshot) return replaySkillRunner.update(snapshot, 0.01),
-      function() return false
-    );
-    check(
-      (switch (replayDockStatus) { case SkillStatus.Succeeded: true; default: false; }) && replaySkillRunner.activeSkill() == null && distance(
-        replayPose(),
-        dockEnd
-      ) < 1e-9,
-      "SkillRunner reproduces the recorded Dock approach through ReplayRobot"
-    );
+      function() return false);
+    check((switch (replayDockStatus) {
+      case SkillStatus.Succeeded: true;
+      default: false;
+    }) && replaySkillRunner.activeSkill() == null && distance(replayPose(),
+      dockEnd) < 1e-9,
+      "SkillRunner reproduces the recorded Dock approach through ReplayRobot");
     var replayForks = Forks.fromBlueprint(replay, blueprint);
     var replayPickStart = replayPose();
     var replayPickPose = new Pose2(replayPickStart.x + 0.3, replayPickStart.y, replayPickStart.yaw);
     replaySnapshot = replay.snapshot();
-    var replayPallet = new Pallet(
-      new Detection(
-        "pallet-17",
-        "pallet",
-        0.98,
-        new Pose2(replayPickPose.x + 0.5, replayPickPose.y, replayPickPose.yaw),
-        "odom",
-        replaySnapshot.sourceSequence,
-        replaySnapshot.sourceTimestampNs,
-        replaySnapshot.receivedTimestampNs,
-        replaySnapshot.sourceClockId,
-        replaySnapshot.receivedClockId
-      ),
+    var replayPallet = new Pallet(new Detection("pallet-17",
+      "pallet",
+      0.98,
+      new Pose2(replayPickPose.x + 0.5, replayPickPose.y, replayPickPose.yaw),
+      "odom",
+      replaySnapshot.sourceSequence,
+      replaySnapshot.sourceTimestampNs,
+      replaySnapshot.receivedTimestampNs,
+      replaySnapshot.sourceClockId,
+      replaySnapshot.receivedClockId),
       1.2,
       0.8,
-      0.15
-    );
-    var replayPick = new PickPallet(
-      replayNavigator,
+      0.15);
+    var replayPick = new PickPallet(replayNavigator,
       observeReplay,
       replayForks,
       replayPallet,
@@ -6087,21 +5306,17 @@ class RobotWorldTests {
       0.1,
       0.45,
       0.05,
-      0.1
-    );
+      0.1);
     replayPick.start();
-    var replayPickStatus = runReplay(
-      replayPick.status(),
+    var replayPickStatus = runReplay(replayPick.status(),
       function(snapshot) return replayPick.update(snapshot, 0.01),
-      replayApproachReached
-    );
-    check(
-      (switch (replayPickStatus) { case SkillStatus.Running: true; default: false; }) && replayForks.loadState.payload == payload && distance(
-        replayPose(),
-        pickEnd
-      ) < 1e-9,
-      "PickPallet reproduces the recorded approach before commanding the forks"
-    );
+      replayApproachReached);
+    check((switch (replayPickStatus) {
+      case SkillStatus.Running: true;
+      default: false;
+    }) && replayForks.loadState.payload == payload && distance(replayPose(),
+      pickEnd) < 1e-9,
+      "PickPallet reproduces the recorded approach before commanding the forks");
     check(advanceReplaySample(replay), "replay consumes the recorded fork-actuation tick");
     replayForks.setLoadState(LoadState.carried(payload));
     check(switch replayPick.update(replay.snapshot(), 0.01) {
@@ -6115,11 +5330,9 @@ class RobotWorldTests {
     var replayTravelStartValue:robotkit.localization.LocalizationState = cast replayTravelStart;
     var replayTravelPose = new Pose2(travelPose.x, travelPose.y, travelPose.yaw);
     var replayTravelPath = new Path([replayTravelStartValue.pose, replayTravelPose], "odom");
-    var replayTravel = new FollowPath(
-      replayNavigation,
+    var replayTravel = new FollowPath(replayNavigation,
       replayTravelPath,
-      new NavigationGoal(replayTravelPose, "odom", 0.02, 0.1)
-    );
+      new NavigationGoal(replayTravelPose, "odom", 0.02, 0.1));
     replayTravel.start();
     var replayTravelStatus = replayTravel.update(replay.snapshot(), 0.01);
     var replayTravelTicks = 0;
@@ -6129,7 +5342,7 @@ class RobotWorldTests {
       case _:
         false;
     }
-    && advanceReplaySample(replay) && replayTravelTicks < 300) {
+      && advanceReplaySample(replay) && replayTravelTicks < 300) {
       replaySnapshot = replay.snapshot();
       replayTravelStatus = replayTravel.update(replaySnapshot, 0.01);
       replayTravelTicks++;
@@ -6142,29 +5355,25 @@ class RobotWorldTests {
     }, "FollowPath reaches the second recorded location through ReplayRobot");
     var replayPlaceStart = replayPose();
     var replayPlacePose = new Pose2(replayPlaceStart.x + 0.3, replayPlaceStart.y, replayPlaceStart.yaw);
-    var replayPlace = new PlacePallet(
-      replayNavigator,
+    var replayPlace = new PlacePallet(replayNavigator,
       observeReplay,
       replayForks,
       payload,
       replayPlacePose,
       0.0,
       0.0,
-      0.35
-    );
+      0.35);
     replayPlace.start();
-    var replayPlaceStatus = runReplay(
-      replayPlace.status(),
+    var replayPlaceStatus = runReplay(replayPlace.status(),
       function(snapshot) return replayPlace.update(snapshot, 0.01),
-      replayApproachReached
-    );
+      replayApproachReached);
     check(switch replayPlaceStatus {
       case Running:
         true;
       case _:
         false;
     }
-    && replayForks.loadState.secured && distance(replayPose(),
+      && replayForks.loadState.secured && distance(replayPose(),
       placeEnd) < 1e-9, "PlacePallet replays the same approach and fork command and awaits release");
     check(advanceReplaySample(replay), "replay consumes the recorded fork-release tick");
     replayForks.setLoadState(LoadState.empty());
@@ -6178,8 +5387,7 @@ class RobotWorldTests {
     var replayChargeStart = replayPose();
     var replayChargePose = new Pose2(replayChargeStart.x + 0.3, replayChargeStart.y, replayChargeStart.yaw);
     replaySnapshot = replay.snapshot();
-    var replayChargeDetection = new Detection(
-      "charger-1",
+    var replayChargeDetection = new Detection("charger-1",
       "charger",
       0.95,
       replayChargePose,
@@ -6188,11 +5396,9 @@ class RobotWorldTests {
       replaySnapshot.sourceTimestampNs,
       replaySnapshot.receivedTimestampNs,
       replaySnapshot.sourceClockId,
-      replaySnapshot.receivedClockId
-    );
+      replaySnapshot.receivedClockId);
     var replayPower = new FakePower();
-    replayPower.battery = new BatteryState(
-      "traction-pack",
+    replayPower.battery = new BatteryState("traction-pack",
       0.6,
       48.0,
       -4.0,
@@ -6200,31 +5406,27 @@ class RobotWorldTests {
       replaySnapshot.sourceTimestampNs,
       replaySnapshot.receivedTimestampNs,
       replaySnapshot.sourceClockId,
-      replaySnapshot.receivedClockId
-    );
-    var replayCharge = new Charge(
-      replayNavigator,
+      replaySnapshot.receivedClockId);
+    var replayCharge = new Charge(replayNavigator,
       new DockingTarget(replayChargeDetection, replayChargePose),
       replayPower,
       0.8,
-      observeReplay
-    );
+      observeReplay);
     replayCharge.start();
-    var replayChargeStatus = runReplay(
-      replayCharge.status(),
+    var replayChargeStatus = runReplay(replayCharge.status(),
       function(snapshot) return replayCharge.update(snapshot, 0.01),
-      replayApproachReached
-    );
-    check(
-      (switch (replayChargeStatus) { case SkillStatus.Running: true; default: false; }) && (switch (replayCharge.dock.status()) { case SkillStatus.Succeeded: true; default: false; }) && distance(
-        replayPose(),
-        chargeEnd
-      ) < 1e-9,
-      "Charge reproduces the recorded docking and waits for the battery target"
-    );
+      replayApproachReached);
+    check((switch (replayChargeStatus) {
+      case SkillStatus.Running: true;
+      default: false;
+    }) && (switch (replayCharge.dock.status()) {
+      case SkillStatus.Succeeded: true;
+      default: false;
+    }) && distance(replayPose(),
+      chargeEnd) < 1e-9,
+      "Charge reproduces the recorded docking and waits for the battery target");
     replaySnapshot = replay.snapshot();
-    replayPower.battery = new BatteryState(
-      "traction-pack",
+    replayPower.battery = new BatteryState("traction-pack",
       0.85,
       48.0,
       -4.0,
@@ -6232,8 +5434,7 @@ class RobotWorldTests {
       replaySnapshot.sourceTimestampNs,
       replaySnapshot.receivedTimestampNs,
       replaySnapshot.sourceClockId,
-      replaySnapshot.receivedClockId
-    );
+      replaySnapshot.receivedClockId);
     check(switch replayCharge.update(replaySnapshot, 0.01) {
       case Succeeded:
         true;
@@ -6247,10 +5448,8 @@ class RobotWorldTests {
         if (targets.length == 3 && targets[0].joint == 2) generatedForkBatches++;
       case _:
     }
-    check(
-      generated.length >= 3 && generatedForkBatches == 2,
-      "ReplayRobot captures pick and place fork commands without altering source history"
-    );
+    check(generated.length >= 3 && generatedForkBatches == 2,
+      "ReplayRobot captures pick and place fork commands without altering source history");
     var forkliftCommandsMatch = generated.length == recording.commands.length;
     var firstMismatch = -1;
     for (commandIndex in 0...recording.commands.length) {
@@ -6283,8 +5482,7 @@ class RobotWorldTests {
     if (firstMismatch < 0 && generated.length != recording.commands.length) firstMismatch = generated.length
       < recording.commands.length ? generated.length : recording.commands.length;
     if (!forkliftCommandsMatch) {
-      Sys
-        .println('forklift command batches: live=${recording.commands.length}, replay=${generated.length}, first mismatch=$firstMismatch');
+      Sys.println('forklift command batches: live=${recording.commands.length}, replay=${generated.length}, first mismatch=$firstMismatch');
       var start = firstMismatch > 2 ? firstMismatch - 2 : 0;
       var end = Std.int(Math.min(firstMismatch + 3, Math.max(recording.commands.length, generated.length)));
       for (commandIndex in start...end) {
@@ -6312,15 +5510,13 @@ class RobotWorldTests {
     var mast = model.addLink(new Link("mast", "link/mast"));
     var carriage = model.addLink(new Link("fork carriage", "link/carriage"));
     var forks = model.addLink(new Link("forks", "link/forks"));
-    function addJoint(
-      id:String,
-      name:String,
-      type:JointType,
-      child:robotkit.model.Link,
-      lower:Float,
-      upper:Float,
-      velocity:Float
-    ):Void {
+    function addJoint(id:String,
+        name:String,
+        type:JointType,
+        child:robotkit.model.Link,
+        lower:Float,
+        upper:Float,
+        velocity:Float):Void {
       var joint = new Joint(name, type, base, child, id);
       // Wheels turn about the base's lateral axis.
       if (type == JointType.Continuous) joint.axis = [0.0, 1.0, 0.0];
@@ -6332,15 +5528,14 @@ class RobotWorldTests {
     addJoint("joint/lift", "lift", JointType.Prismatic, mast, 0.0, 1.5, 1000.0);
     addJoint("joint/tilt", "tilt", JointType.Revolute, carriage, -0.5, 0.5, 1000.0);
     addJoint("joint/spread", "spread", JointType.Prismatic, forks, 0.0, 0.8, 1000.0);
-    profile.mobileBase = new RobotMobileConfiguration(
-      RobotDriveConfiguration.Differential("joint/left-wheel", "joint/right-wheel", 0.1, 0.5),
+    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+      "joint/right-wheel", 0.1, 0.5),
       0.5,
       1.0,
       2.0,
       10.0,
       2.0,
-      1.0
-    );
+      1.0);
     profile.forkMechanism = new RobotForkConfiguration("joint/lift", 1000.0, 700.0, 1.5, "joint/tilt", "joint/spread");
     var lidarFrame = model.addFrame(new Frame("front lidar mount", base, "frame/front-lidar"));
     lidarFrame.position = [0.35, 0.0, 0.3];
@@ -6354,8 +5549,7 @@ class RobotWorldTests {
   static function testMcapRoundTrip():Void {
     var path = '/tmp/robotkit-${Sys.getPid()}-roundtrip.mcap';
     var writer = new McapRobotRecording(path, 1024 * 1024);
-    var sensor = new SensorFrame(
-      "lidar/front",
+    var sensor = new SensorFrame("lidar/front",
       "lidar",
       "frame/front",
       Int64.parseString("9007199254740993"),
@@ -6366,12 +5560,10 @@ class RobotWorldTests {
       [0.1, 0.2, 0.3],
       [0.0, 0.0, 0.0, 1.0],
       "robot-a.reset-2",
-      "host.monotonic"
-    );
+      "host.monotonic");
     var cameraBytes = haxe.io.Bytes.alloc(6);
     for (index in 0...6) cameraBytes.set(index, index + 1);
-    var camera = new SensorFrame(
-      "camera/front",
+    var camera = new SensorFrame("camera/front",
       "camera",
       "frame/camera-front",
       Int64.ofInt(9),
@@ -6383,8 +5575,7 @@ class RobotWorldTests {
       [0.0, 0.0, 0.0, 1.0],
       "robot-a.reset-2",
       "host.monotonic",
-      new CameraImage(2, 1, "rgb8", cameraBytes)
-    );
+      new CameraImage(2, 1, "rgb8", cameraBytes));
     var corruptSensor = robotkit.recording.RobotRecordingCodec.sensor(camera, "robot-a");
     corruptSensor.mountPosition = [0.0, 0.0];
     var decodeError = "";
@@ -6397,8 +5588,7 @@ class RobotWorldTests {
     try robotkit.recording.RobotRecordingCodec.readSensor(corruptSensor) catch (error:Dynamic) decodeError =
       Std.string(error);
     check(decodeError.indexOf("unit quaternion") >= 0, "recorded sensor mount rotation requires unit length");
-    var first = new RobotSnapshot(
-      "robot-a",
+    var first = new RobotSnapshot("robot-a",
       Int64.parseString("9007199254740995"),
       Int64.parseString("9223372036854775000"),
       [0.5],
@@ -6410,16 +5600,14 @@ class RobotWorldTests {
       [sensor, camera],
       "robot-a.reset-2",
       "host.monotonic",
-      RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP
-    );
+      RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP);
     var corruptSnapshot = robotkit.recording.RobotRecordingCodec.snapshot(first);
     corruptSnapshot.positions = [Math.sqrt(-1.0)];
     decodeError = "";
     try robotkit.recording.RobotRecordingCodec.readSnapshot(corruptSnapshot) catch (error:Dynamic) decodeError =
       Std.string(error);
     check(decodeError.indexOf("not finite") >= 0, "recorded snapshot rejects non-finite joint values");
-    var second = new RobotSnapshot(
-      "robot-b",
+    var second = new RobotSnapshot("robot-b",
       Int64.ofInt(3),
       Int64.ofInt(10),
       [0.75],
@@ -6430,19 +5618,14 @@ class RobotWorldTests {
       Int64.ofInt(20),
       [],
       "robot-b.boot-1",
-      "host.monotonic"
-    );
-    writer.recordCommand(
-      RobotCommand.JointTargets(
-        [
-          robotkit.core.JointTarget.position(0, 0.75),
-          robotkit.core.JointTarget.velocity(1, -0.25),
-          robotkit.core.JointTarget.effort(2, 3.5)
-        ],
-        Int64.parseString("9223372036854775003")
-      ),
-      "robot-a"
-    );
+      "host.monotonic");
+    writer.recordCommand(RobotCommand.JointTargets([
+      robotkit.core.JointTarget.position(0, 0.75),
+      robotkit.core.JointTarget.velocity(1, -0.25),
+      robotkit.core.JointTarget.effort(2, 3.5)
+    ],
+      Int64.parseString("9223372036854775003")),
+      "robot-a");
     writer.recordSnapshot(first);
     writer.recordSensor("robot-a", sensor);
     writer.recordSensor("robot-a", camera);
@@ -6452,17 +5635,13 @@ class RobotWorldTests {
     robots.set(second.id, second);
     writer.recordWorld(new robotkit.world.WorldSnapshot(7, 2, Int64.ofInt(0), robots, Int64.ofInt(50)));
     writer.recordEvent(RobotWorldEvent.RobotChanged("robot-a"));
-    writer.recordProcessEvent(
-      "robot-a",
-      new FiredProcessEvent(
-        Int64.ofInt(91),
-        "sprayer.flow",
-        ProcessEventValue.Analog(1.25),
-        Int64.ofInt(300),
-        Int64.ofInt(310),
-        RobotKitRuntimeConstants.RK_EVENT_SCHEDULED
-      )
-    );
+    writer.recordProcessEvent("robot-a",
+      new FiredProcessEvent(Int64.ofInt(91),
+      "sprayer.flow",
+      ProcessEventValue.Analog(1.25),
+      Int64.ofInt(300),
+      Int64.ofInt(310),
+      RobotKitRuntimeConstants.RK_EVENT_SCHEDULED));
     writer.close();
 
     var loaded = McapRecordingReader.load(path);
@@ -6479,17 +5658,13 @@ class RobotWorldTests {
     mismatch.close();
     check(schemaError.indexOf("schema mismatch") >= 0, "strict Haxe reader rejects an embedded schema mismatch");
     mismatch = new McapRecordingReader(mismatchPath);
-    check(
-      mismatch.next() == null && mismatch.skippedUnknown == 1,
-      "non-strict Haxe reader counts an embedded schema mismatch"
-    );
+    check(mismatch.next() == null && mismatch.skippedUnknown == 1,
+      "non-strict Haxe reader counts an embedded schema mismatch");
     mismatch.close();
     var foreignPath = fixtureRoot + "recording-foreign.mcap";
     var foreign = new McapRecordingReader(foreignPath);
-    check(
-      foreign.next() == null && foreign.skippedUnknown == 1,
-      "file-level v7 metadata permits a foreign MCAP channel"
-    );
+    check(foreign.next() == null && foreign.skippedUnknown == 1,
+      "file-level v7 metadata permits a foreign MCAP channel");
     foreign.close();
     equal(loaded.entries.length, 8, "MCAP reload preserves every event type");
     equal(loaded.processEvents.length, 1, "MCAP reload preserves process records");
@@ -6497,11 +5672,9 @@ class RobotWorldTests {
     switch loaded.commands[0] {
       case JointTargets(targets, expiry):
         equal(targets.length, 3, "MCAP preserves batched target count");
-        equal(
-          Std.string(targets[1].mode),
+        equal(Std.string(targets[1].mode),
           Std.string(robotkit.core.JointTargetMode.Velocity),
-          "MCAP preserves velocity mode"
-        );
+          "MCAP preserves velocity mode");
         equal(targets[2].target, 3.5, "MCAP preserves effort target value");
         equal(expiry, Int64.parseString("9223372036854775003"), "MCAP preserves command deadline integer");
       case _:
@@ -6520,17 +5693,13 @@ class RobotWorldTests {
     equal(recordedFrames[0].frameId, "frame/front", "MCAP preserves sensor frame identity");
     equal(recordedFrames[0].mountPosition.get(2), 0.3, "MCAP preserves sensor mount");
     var recordedCamera:CameraImage = cast recordedFrames[1].image;
-    check(
-      recordedCamera != null && recordedCamera.width == 2
+    check(recordedCamera != null && recordedCamera.width == 2
       && recordedCamera.encoding == "rgb8" && recordedCamera.bytes().get(0) == 1 && recordedCamera.bytes().get(5) == 6,
-      "MCAP preserves camera dimensions, encoding, and pixels"
-    );
+      "MCAP preserves camera dimensions, encoding, and pixels");
     equal(loaded.worlds[0].robotIds().length, 2, "MCAP preserves multiple robots");
-    for (index in 0...loaded.entries.length) equal(
-      loaded.entries[index].ordinal,
+    for (index in 0...loaded.entries.length) equal(loaded.entries[index].ordinal,
       Int64.ofInt(index),
-      "MCAP uses arrival ordinals"
-    );
+      "MCAP uses arrival ordinals");
     var replay = new ReplayRobot("robot-a", loaded);
     var behavior = new WorldBehaviorRunner(new HoldJointBehavior(0, 0.25));
     equal(behavior.update(replay), 1, "reloaded observations use unchanged behavior APIs");
@@ -6544,24 +5713,20 @@ class RobotWorldTests {
       var pixels = haxe.io.Bytes.alloc(512 * 1024 * 3);
       for (index in 0...pixels.length) pixels.set(index, index % 251);
       var variant = new McapRobotRecording(variantPath, 2 * 1024 * 1024, false, compression, channels);
-      variant.recordSensor(
-        "camera-robot",
-        new SensorFrame(
-          "camera",
-          "camera",
-          "optical",
-          Int64.ofInt(1),
-          Int64.ofInt(2),
-          [],
-          Int64.ofInt(3),
-          "mount",
-          null,
-          null,
-          "clock",
-          "host",
-          new CameraImage(512, 1024, "rgb8", pixels)
-        )
-      );
+      variant.recordSensor("camera-robot",
+        new SensorFrame("camera",
+        "camera",
+        "optical",
+        Int64.ofInt(1),
+        Int64.ofInt(2),
+        [],
+        Int64.ofInt(3),
+        "mount",
+        null,
+        null,
+        "clock",
+        "host",
+        new CameraImage(512, 1024, "rgb8", pixels)));
       var custom = new TestRecordingPayload();
       custom.robotId = "camera-robot";
       custom.value = 42;
@@ -6574,10 +5739,8 @@ class RobotWorldTests {
       switch decoded.entries[0].event {
         case Sensor(_, frame):
           var image:CameraImage = cast frame.image;
-          check(
-            image.bytes().length == pixels.length && image.bytes().get(1001) == pixels.get(1001),
-            "large raw camera image round-trips with " + compression
-          );
+          check(image.bytes().length == pixels.length && image.bytes().get(1001) == pixels.get(1001),
+            "large raw camera image round-trips with " + compression);
         case _:
           throw "Expected camera event";
       }
@@ -6595,10 +5758,8 @@ class RobotWorldTests {
       switch customEntry.event {
         case Channel(robotId, "custom", payload):
           var value:TestRecordingPayload = cast payload;
-          check(
-            robotId == "camera-robot" && value.value == 42,
-            "custom channel payload round-trips with " + compression
-          );
+          check(robotId == "camera-robot" && value.value == 42,
+            "custom channel payload round-trips with " + compression);
         case _:
           throw "Expected custom channel event";
       }
@@ -6620,20 +5781,14 @@ class RobotWorldTests {
     var gnss = model.addSensor(new Sensor("gnss", "gnss_pose", 10.0, "sensor/gnss"));
     gnss.frame = antennaMount;
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    equal(
-      blueprint.externalSensorLayout().length,
+    equal(blueprint.externalSensorLayout().length,
       2,
-      "model compilation keeps camera and GNSS sensors outside the native runtime"
-    );
-    equal(
-      blueprint.nativeSensorLayout().length,
+      "model compilation keeps camera and GNSS sensors outside the native runtime");
+    equal(blueprint.nativeSensorLayout().length,
       3,
-      "a robot with only external sensors keeps the native runtime's default slots"
-    );
-    check(
-      blueprint.sensorById("sensor/gnss") != null && blueprint.sensorById("imu") != null,
-      "compiled identity resolves both default native and authored external sensors"
-    );
+      "a robot with only external sensors keeps the native runtime's default slots");
+    check(blueprint.sensorById("sensor/gnss") != null && blueprint.sensorById("imu") != null,
+      "compiled identity resolves both default native and authored external sensors");
 
     var simulationHarness = new SimulationHarness();
 
@@ -6646,21 +5801,17 @@ class RobotWorldTests {
     var nativeCount = robot.streams().latestFrames().length;
     var pixels = haxe.io.Bytes.alloc(6);
     for (index in 0...pixels.length) pixels.set(index, index + 31);
-    runtime.publishCameraFrame(
-      "sensor/front-camera",
+    runtime.publishCameraFrame("sensor/front-camera",
       new CameraImage(2, 1, "rgb8", pixels),
       Int64.ofInt(1),
       Int64.ofInt(100),
-      "camera.boot-3"
-    );
+      "camera.boot-3");
     pixels.set(0, 255);
     runtime.publishSensorFrame("sensor/gnss", [48.1, 11.5, 0.3], Int64.ofInt(1), Int64.ofInt(100), "gnss.receiver");
     var snapshot = robot.snapshot();
-    equal(
-      robot.streams().latestFrames().length,
+    equal(robot.streams().latestFrames().length,
       nativeCount + 2,
-      "external frames merge with native sensors without a physics step"
-    );
+      "external frames merge with native sensors without a physics step");
     var cameraFrame:Null<SensorFrame> = null;
     var gnssFrame:Null<SensorFrame> = null;
     for (sensor in robot.streams().latestFrames()) {
@@ -6670,70 +5821,44 @@ class RobotWorldTests {
     if (cameraFrame == null || gnssFrame == null) throw "external frames are missing";
     var cameraSample:SensorFrame = cast cameraFrame;
     var gnssSample:SensorFrame = cast gnssFrame;
-    check(
-      cameraSample.frameId == "external/front-optical" && cameraSample.linkId == "external/base"
+    check(cameraSample.frameId == "external/front-optical" && cameraSample.linkId == "external/base"
       && cameraSample.mountPosition.get(2) == 0.7 && cameraSample.sourceClockId == "camera.boot-3",
-      "the runtime stamps the authored camera mount and keeps the source clock"
-    );
+      "the runtime stamps the authored camera mount and keeps the source clock");
     var image = cameraSample.image;
-    check(
-      image != null && image.width == 2 && image.bytes().get(0) == 31,
-      "a published camera image is owned by the frame"
-    );
-    check(
-      gnssSample.frameId == "external/antenna" && gnssSample.values.get(0) == 48.1 && gnssSample.image == null,
-      "a GNSS fix carries its values at the authored antenna mount"
-    );
-    throws(
-      function() runtime.publishCameraFrame(
-        "sensor/missing",
-        new CameraImage(1, 1, "jpeg", haxe.io.Bytes.ofString("x")),
-        Int64.ofInt(2),
-        Int64.ofInt(101)
-      ),
-      "externally sourced"
-    );
-    throws(
-      function() runtime.publishSensorFrame("imu", [0.0, 0.0, 0.0], Int64.ofInt(2), Int64.ofInt(101), "imu"),
-      "externally sourced"
-    );
-    throws(
-      function() runtime.publishCameraFrame(
-        "sensor/front-camera",
-        new CameraImage(1, 1, "jpeg", haxe.io.Bytes.ofString("x")),
-        Int64.ofInt(1),
-        Int64.ofInt(101)
-      ),
-      "stale sequence"
-    );
-    throws(
-      function() runtime.publishSensorFrame(
-        "sensor/gnss",
-        [48.1, 11.5],
-        Int64.ofInt(2),
-        Int64.ofInt(101),
-        "gnss.receiver"
-      ),
-      "latitude, longitude, and yaw"
-    );
-    throws(
-      function() runtime.publishSensorFrame(
-        "sensor/front-camera",
-        [],
-        Int64.ofInt(2),
-        Int64.ofInt(101),
-        "camera.boot-3"
-      ),
-      "requires an image"
-    );
+    check(image != null && image.width == 2 && image.bytes().get(0) == 31,
+      "a published camera image is owned by the frame");
+    check(gnssSample.frameId == "external/antenna" && gnssSample.values.get(0) == 48.1 && gnssSample.image == null,
+      "a GNSS fix carries its values at the authored antenna mount");
+    throws(function() runtime.publishCameraFrame("sensor/missing",
+      new CameraImage(1, 1, "jpeg", haxe.io.Bytes.ofString("x")),
+      Int64.ofInt(2),
+      Int64.ofInt(101)),
+      "externally sourced");
+    throws(function() runtime.publishSensorFrame("imu", [0.0, 0.0, 0.0], Int64.ofInt(2), Int64.ofInt(101), "imu"),
+      "externally sourced");
+    throws(function() runtime.publishCameraFrame("sensor/front-camera",
+      new CameraImage(1, 1, "jpeg", haxe.io.Bytes.ofString("x")),
+      Int64.ofInt(1),
+      Int64.ofInt(101)),
+      "stale sequence");
+    throws(function() runtime.publishSensorFrame("sensor/gnss",
+      [48.1, 11.5],
+      Int64.ofInt(2),
+      Int64.ofInt(101),
+      "gnss.receiver"),
+      "latitude, longitude, and yaw");
+    throws(function() runtime.publishSensorFrame("sensor/front-camera",
+      [],
+      Int64.ofInt(2),
+      Int64.ofInt(101),
+      "camera.boot-3"),
+      "requires an image");
     throws(function() new CameraImage(2, 2, "rgb8", haxe.io.Bytes.alloc(5)), "does not match its dimensions");
-    runtime.publishCameraFrame(
-      "sensor/front-camera",
+    runtime.publishCameraFrame("sensor/front-camera",
       new CameraImage(1, 1, "jpeg", haxe.io.Bytes.ofString("y")),
       Int64.ofInt(2),
       Int64.ofInt(102),
-      "camera.boot-3"
-    );
+      "camera.boot-3");
     var updated = 0;
     for (sensor in robot.streams().latestFrames()) if (sensor.sensorId
       == "sensor/front-camera") updated = Int64.toInt(sensor.sequence);
@@ -6748,11 +5873,9 @@ class RobotWorldTests {
     var contact = model.addSensor(new Sensor("cup contact", "tool_contact", 0.0, "tool-feedback/contact"));
     var pressure = model.addSensor(new Sensor("cup pressure", "tool_vacuum_kpa", 0.0, "tool-feedback/pressure"));
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    equal(
-      blueprint.externalSensorLayout().length,
+    equal(blueprint.externalSensorLayout().length,
       2,
-      "tool contact and vacuum pressure compile as external sensor inputs"
-    );
+      "tool contact and vacuum pressure compile as external sensor inputs");
     var simulationHarness = new SimulationHarness();
 
     var simulation = simulationHarness.simulation;
@@ -6760,11 +5883,10 @@ class RobotWorldTests {
     var robot = new SimulatedRobot("tool-feedback", runtime, model.name, [base.name], []);
     simulationHarness.step(Int64.ofInt(1));
     simulationHarness.step(Int64.ofInt(2));
-    var tool = new robotkit.tool.ToolRuntime(
-      new robotkit.tool.Tool("cup", "cup", robotkit.spatial.Transform3.identity()),
+    var tool = new robotkit.tool.ToolRuntime(new robotkit.tool.Tool("cup", "cup",
+      robotkit.spatial.Transform3.identity()),
       new robotkit.tool.SimulatedGripper(),
-      new robotkit.tool.SimulatedVacuum()
-    );
+      new robotkit.tool.SimulatedVacuum());
     tool.bindGripper("cup.close");
     tool.bindVacuum("cup.vacuum");
     var selection = new robotkit.tool.ToolRuntimeSelection();
@@ -6772,45 +5894,35 @@ class RobotWorldTests {
     adapter.bindGripperContact(tool, contact.id);
     adapter.bindVacuumPressure(tool, pressure.id);
     selection.select(tool, Int64.ofInt(3));
-    selection.apply(new FiredProcessEvent(
-      Int64.ofInt(1),
+    selection.apply(new FiredProcessEvent(Int64.ofInt(1),
       "cup.close",
       ProcessEventValue.Digital(true),
       Int64.ofInt(3),
       Int64.ofInt(3),
-      1
-    ));
-    selection.apply(new FiredProcessEvent(
-      Int64.ofInt(1),
+      1));
+    selection.apply(new FiredProcessEvent(Int64.ofInt(1),
       "cup.vacuum",
       ProcessEventValue.Digital(true),
       Int64.ofInt(3),
       Int64.ofInt(3),
-      1
-    ));
+      1));
     runtime.publishSensorFrame(contact.id, [1.0], Int64.ofInt(1), Int64.ofInt(4), "robotkit.monotonic");
     runtime.publishSensorFrame(pressure.id, [45.0], Int64.ofInt(1), Int64.ofInt(4), "robotkit.monotonic");
-    equal(
-      adapter.applySnapshot(robot.snapshot()),
+    equal(adapter.applySnapshot(robot.snapshot()),
       2,
-      "published tool sensor frames reach the selected tool through the robot snapshot"
-    );
-    check(
-      tool.gripper.isGrasped() && tool.vacuum.isHolding(),
-      "published contact and vacuum pressure confirm the pickup"
-    );
+      "published tool sensor frames reach the selected tool through the robot snapshot");
+    check(tool.gripper.isGrasped() && tool.vacuum.isHolding(),
+      "published contact and vacuum pressure confirm the pickup");
     runtime.publishSensorFrame(contact.id, [0.0], Int64.ofInt(2), Int64.ofInt(5), "robotkit.monotonic");
     runtime.publishSensorFrame(pressure.id, [10.0], Int64.ofInt(2), Int64.ofInt(5), "robotkit.monotonic");
     equal(adapter.applySnapshot(robot.snapshot()), 2, "later tool sensor frames update the selected tool");
     check(!tool.gripper.isGrasped() && !tool.vacuum.isHolding(), "lost contact and vacuum pressure clear the pickup");
-    throws(
-      function() runtime.publishSensorFrame(contact.id, [0.5], Int64.ofInt(3), Int64.ofInt(6), "robotkit.monotonic"),
-      "one digital value"
-    );
-    throws(
-      function() runtime.publishSensorFrame(pressure.id, [-1.0], Int64.ofInt(3), Int64.ofInt(6), "robotkit.monotonic"),
-      "non-negative kPa"
-    );
+    throws(function() runtime.publishSensorFrame(contact.id, [0.5], Int64.ofInt(3), Int64.ofInt(6),
+      "robotkit.monotonic"),
+      "one digital value");
+    throws(function() runtime.publishSensorFrame(pressure.id, [-1.0], Int64.ofInt(3), Int64.ofInt(6),
+      "robotkit.monotonic"),
+      "non-negative kPa");
     selection.select(null, Int64.ofInt(6));
     runtime.publishSensorFrame(contact.id, [1.0], Int64.ofInt(3), Int64.ofInt(7), "robotkit.monotonic");
     equal(adapter.applySnapshot(robot.snapshot()), 0, "tool sensor frames do not update a detached tool");
@@ -6821,8 +5933,7 @@ class RobotWorldTests {
   static function testCameraFrameProtocol():Void {
     var pixels = haxe.io.Bytes.alloc(12);
     for (index in 0...pixels.length) pixels.set(index, index + 1);
-    var metadata = new CameraFrame(
-      Int64.ofInt(42),
+    var metadata = new CameraFrame(Int64.ofInt(42),
       "camera/front",
       "camera",
       "robot/base/camera",
@@ -6837,8 +5948,7 @@ class RobotWorldTests {
       [0.2, 0.0, 0.8],
       [0.0, 0.0, 0.0, 1.0],
       "robot.boot-1",
-      "sensor.monotonic"
-    );
+      "sensor.monotonic");
     var outgoing = RobotProtocol.cameraFrame(metadata, pixels, Int64.ofInt(7), Int64.ofInt(8), Int64.ofInt(110));
     equal(outgoing.attachments.length, 1, "camera frame stores pixels in a separate RobotFrame attachment");
     equal(metadata.pixels.length, 0, "camera frame encoding does not mutate caller-owned metadata");
@@ -6852,11 +5962,9 @@ class RobotWorldTests {
     equal(decoded.frame.mountPosition[0], 0.2, "camera protocol preserves sensor mount");
     var received = decoded.pixels();
     equal(received.length, pixels.length, "camera protocol resolves the complete attachment");
-    for (index in 0...pixels.length) equal(
-      received.get(index),
+    for (index in 0...pixels.length) equal(received.get(index),
       index + 1,
-      "camera protocol preserves pixel byte $index"
-    );
+      "camera protocol preserves pixel byte $index");
     outgoing.attachments[0].set(0, 255);
     equal(decoded.pixels().get(0), 1, "decoded camera pixels own a copy independent of the frame attachment");
     var remote = new RemoteRobot("camera-remote");
@@ -6872,16 +5980,13 @@ class RobotWorldTests {
       equal(remoteImage.bytes().get(5), 6, "remote camera retains image bytes");
     }
     equal(remoteSensors[0].sourceClockId, "robot.boot-1", "remote camera retains the source clock");
-    equal(
-      remoteSensors[0].receivedClockId,
+    equal(remoteSensors[0].receivedClockId,
       "robotkit.monotonic",
-      "remote camera stamps receipt time with the local monotonic clock"
-    );
+      "remote camera stamps receipt time with the local monotonic clock");
 
     var padded = haxe.io.Bytes.alloc(16);
     for (index in 0...12) padded.set(index + 2, index + 21);
-    var offsetMetadata = new CameraFrame(
-      Int64.ofInt(42),
+    var offsetMetadata = new CameraFrame(Int64.ofInt(42),
       "camera/offset",
       "camera",
       "camera-frame",
@@ -6892,35 +5997,25 @@ class RobotWorldTests {
       2,
       PixelFormat.RGB8,
       new BufferRef(0, 2, 12),
-      "base"
-    );
+      "base");
     var offsetFrame = new RobotFrame(RobotMessageType.CameraFrame, MessagePack.encode(offsetMetadata), 0, [padded]);
-    equal(
-      RobotProtocol.decodeCameraFrame(offsetFrame).pixels().get(0),
+    equal(RobotProtocol.decodeCameraFrame(offsetFrame).pixels().get(0),
       21,
-      "camera protocol resolves a valid byte range inside an attachment"
-    );
+      "camera protocol resolves a valid byte range inside an attachment");
 
-    throws(
-      function() RobotProtocol.cameraFrame(
-        new CameraFrame(
-          Int64.ofInt(42),
-          "camera/bad",
-          "camera",
-          "camera-frame",
-          Int64.ofInt(1),
-          Int64.ofInt(2),
-          Int64.ofInt(3),
-          2,
-          2,
-          PixelFormat.RGB8
-        ),
-        haxe.io.Bytes.alloc(11)
-      ),
-      "camera protocol rejects pixel lengths inconsistent with dimensions"
-    );
-    var outside = new CameraFrame(
-      Int64.ofInt(42),
+    throws(function() RobotProtocol.cameraFrame(new CameraFrame(Int64.ofInt(42),
+      "camera/bad",
+      "camera",
+      "camera-frame",
+      Int64.ofInt(1),
+      Int64.ofInt(2),
+      Int64.ofInt(3),
+      2,
+      2,
+      PixelFormat.RGB8),
+      haxe.io.Bytes.alloc(11)),
+      "camera protocol rejects pixel lengths inconsistent with dimensions");
+    var outside = new CameraFrame(Int64.ofInt(42),
       "camera/outside",
       "camera",
       "camera-frame",
@@ -6930,19 +6025,13 @@ class RobotWorldTests {
       2,
       2,
       PixelFormat.RGB8,
-      new BufferRef(0, 8, 12)
-    );
-    throws(
-      function() RobotProtocol.decodeCameraFrame(new RobotFrame(
-        RobotMessageType.CameraFrame,
-        MessagePack.encode(outside),
-        0,
-        [haxe.io.Bytes.alloc(16)]
-      )),
-      "camera protocol rejects buffer ranges outside their attachments"
-    );
-    var missing = new CameraFrame(
-      Int64.ofInt(42),
+      new BufferRef(0, 8, 12));
+    throws(function() RobotProtocol.decodeCameraFrame(new RobotFrame(RobotMessageType.CameraFrame,
+      MessagePack.encode(outside),
+      0,
+      [haxe.io.Bytes.alloc(16)])),
+      "camera protocol rejects buffer ranges outside their attachments");
+    var missing = new CameraFrame(Int64.ofInt(42),
       "camera/missing",
       "camera",
       "camera-frame",
@@ -6952,19 +6041,13 @@ class RobotWorldTests {
       2,
       2,
       PixelFormat.RGB8,
-      new BufferRef(1, 0, 12)
-    );
-    throws(
-      function() RobotProtocol.decodeCameraFrame(new RobotFrame(
-        RobotMessageType.CameraFrame,
-        MessagePack.encode(missing),
-        0,
-        [haxe.io.Bytes.alloc(12)]
-      )),
-      "camera protocol rejects references to missing attachments"
-    );
-    var wrongLength = new CameraFrame(
-      Int64.ofInt(42),
+      new BufferRef(1, 0, 12));
+    throws(function() RobotProtocol.decodeCameraFrame(new RobotFrame(RobotMessageType.CameraFrame,
+      MessagePack.encode(missing),
+      0,
+      [haxe.io.Bytes.alloc(12)])),
+      "camera protocol rejects references to missing attachments");
+    var wrongLength = new CameraFrame(Int64.ofInt(42),
       "camera/wrong-size",
       "camera",
       "camera-frame",
@@ -6974,17 +6057,12 @@ class RobotWorldTests {
       2,
       2,
       PixelFormat.RGB8,
-      new BufferRef(0, 0, 11)
-    );
-    throws(
-      function() RobotProtocol.decodeCameraFrame(new RobotFrame(
-        RobotMessageType.CameraFrame,
-        MessagePack.encode(wrongLength),
-        0,
-        [haxe.io.Bytes.alloc(11)]
-      )),
-      "camera protocol rejects malformed raw image dimensions on receipt"
-    );
+      new BufferRef(0, 0, 11));
+    throws(function() RobotProtocol.decodeCameraFrame(new RobotFrame(RobotMessageType.CameraFrame,
+      MessagePack.encode(wrongLength),
+      0,
+      [haxe.io.Bytes.alloc(11)])),
+      "camera protocol rejects malformed raw image dimensions on receipt");
   }
 
   /**
@@ -7030,20 +6108,14 @@ class RobotWorldTests {
       if (ranges.values.get(ray) < 6.0) hits++;
       if (Math.abs(ranges.values.get(ray) - ranges.values.get((360 - ray) % 360)) > 1e-6) symmetric = false;
     }
-    check(
-      hits >= 10 && hits <= 25 && symmetric && ranges.values.get(180) == 6.0 && ranges.values.get(359) < 6.0,
-      "the rays on either side of the box read it, and the rest read their full range"
-    );
-    check(
-      Math.abs(cast(motion, SensorFrame).values.get(5) - 9.81) < 1e-6,
-      "the IMU's values are its own, not the scan's"
-    );
+    check(hits >= 10 && hits <= 25 && symmetric && ranges.values.get(180) == 6.0 && ranges.values.get(359) < 6.0,
+      "the rays on either side of the box read it, and the rest read their full range");
+    check(Math.abs(cast(motion, SensorFrame).values.get(5) - 9.81) < 1e-6,
+      "the IMU's values are its own, not the scan's");
     // Values live in a shared pool, not at every sensor's worst case: the snapshot is no larger than
     // it was when eight sensors could report 64 values each (21008 bytes).
-    check(
-      rk_robot_snapshot.byteSize() <= 21008,
-      "a robot snapshot is no larger than before sensors could report 360 values"
-    );
+    check(rk_robot_snapshot.byteSize() <= 21008,
+      "a robot snapshot is no larger than before sensors could report 360 values");
     robot.close();
     simulationHarness.dispose();
   }
@@ -7099,70 +6171,50 @@ class RobotWorldTests {
     var partialScan = streamFrame(firstFrames, "sensor/partial");
     equal(partialScan.values.length, 3, "partial field of view keeps configured ray count");
     equal(partialScan.values.get(0), 3.0, "partial scan starts at configured bearing");
-    check(
-      Math.abs(partialScan.values.get(1) - 1.75) < 0.000001,
-      "partial scan distributes rays across configured angular coverage"
-    );
+    check(Math.abs(partialScan.values.get(1) - 1.75) < 0.000001,
+      "partial scan distributes rays across configured angular coverage");
     equal(partialScan.values.get(2), 3.0, "partial scan includes its final bearing");
     var perception = LidarObstaclePerception.fromBlueprint(blueprint, "sensor/partial", 0.1);
-    throws(
-      function() LidarObstaclePerception.fromBlueprint(blueprint, "sensor/missing", 0.1),
-      "LiDAR perception rejects unknown authored sensor IDs"
-    );
+    throws(function() LidarObstaclePerception.fromBlueprint(blueprint, "sensor/missing", 0.1),
+      "LiDAR perception rejects unknown authored sensor IDs");
     var observations = perception.observe([partialScan]);
     equal(observations.obstacles().length, 1, "compiled LiDAR settings construct matching perception");
-    check(
-      Math.abs(observations.obstacles()[0].detection.pose.x - 1.75) < 0.000001,
-      "perception ray angles match simulated scan angles"
-    );
+    check(Math.abs(observations.obstacles()[0].detection.pose.x - 1.75) < 0.000001,
+      "perception ray angles match simulated scan angles");
     var noisyValue = streamFrame(firstFrames, "sensor/noisy").values.get(0);
     check(noisyValue != firstScan.values.get(0), "configured noise changes measurement");
     simulationHarness.step(Int64.ofInt(2));
     var second = robot.snapshot();
     var secondFrames = robot.streams().latestFrames();
-    equal(
-      streamFrame(secondFrames, "sensor/scan").sequence,
+    equal(streamFrame(secondFrames, "sensor/scan").sequence,
       firstScan.sequence,
-      "slow sensor sequence held between acquisitions"
-    );
-    equal(
-      streamFrame(secondFrames, "sensor/scan").receivedTimestampNs,
+      "slow sensor sequence held between acquisitions");
+    equal(streamFrame(secondFrames, "sensor/scan").receivedTimestampNs,
       firstScan.receivedTimestampNs,
-      "cached sensor receipt does not become fresh"
-    );
-    equal(
-      streamFrame(secondFrames, "sensor/scan").sourceTimestampNs,
+      "cached sensor receipt does not become fresh");
+    equal(streamFrame(secondFrames, "sensor/scan").sourceTimestampNs,
       firstScan.sourceTimestampNs,
-      "cached sensor source time preserved"
-    );
+      "cached sensor source time preserved");
     equal(streamFrame(secondFrames, "sensor/imu").values.get(5), 9.81, "configured mounted IMU is measured");
     for (_ in 0...8) simulationHarness.step(Int64.ofInt(3));
-    equal(
-      streamFrame(robot.streams().latestFrames(), "sensor/scan").sequence,
+    equal(streamFrame(robot.streams().latestFrames(), "sensor/scan").sequence,
       Int64.ofInt(2),
-      "10 Hz scan updates on source-clock schedule"
-    );
+      "10 Hz scan updates on source-clock schedule");
     var recording = new RobotRecording();
     recording.recordSnapshot(second);
     for (frame in secondFrames) recording.recordSensor("configured", frame);
     var replay = new ReplayRobot("configured", recording);
-    equal(
-      streamFrame(replay.streams().latestFrames(), "sensor/scan").frameId,
+    equal(streamFrame(replay.streams().latestFrames(), "sensor/scan").frameId,
       "frame/stable",
-      "recording retains frame identity"
-    );
-    equal(
-      streamFrame(replay.streams().latestFrames(), "sensor/scan").mountPosition.get(0),
+      "recording retains frame identity");
+    equal(streamFrame(replay.streams().latestFrames(), "sensor/scan").mountPosition.get(0),
       0.5,
-      "recording retains mount metadata"
-    );
+      "recording retains mount metadata");
     simulationHarness.reset();
     simulationHarness.step(Int64.ofInt(1));
-    equal(
-      streamFrame(robot.streams().latestFrames(), "sensor/noisy").values.get(0),
+    equal(streamFrame(robot.streams().latestFrames(), "sensor/noisy").values.get(0),
       noisyValue,
-      "reset repeats seeded noise deterministically"
-    );
+      "reset repeats seeded noise deterministically");
     robot.close();
     simulationHarness.dispose();
     replay.close();
@@ -7173,10 +6225,8 @@ class RobotWorldTests {
     check(hasDiagnostic(diagnostics, "RK_SENSOR_SCAN"), "oversized scans rejected before native lowering");
     scan.rayCount = 16;
     partial.fieldOfViewRadians = Math.PI * 2.1;
-    check(
-      hasDiagnostic(RobotRuntimeCompiler.validate(model, new robotkit.profile.RobotProfile()), "RK_SENSOR_SCAN"),
-      "LiDAR angular coverage beyond one revolution is rejected"
-    );
+    check(hasDiagnostic(RobotRuntimeCompiler.validate(model, new robotkit.profile.RobotProfile()), "RK_SENSOR_SCAN"),
+      "LiDAR angular coverage beyond one revolution is rejected");
     partial.fieldOfViewRadians = Math.PI;
     check(hasDiagnostic(diagnostics, "RK_FRAME_POSE"), "non-unit mount rotations rejected");
     check(hasDiagnostic(diagnostics, "RK_SENSOR_RATE"), "negative sample rates rejected");
@@ -7192,15 +6242,12 @@ class RobotWorldTests {
     equal(current.controller, "0123456789abcdef0123456789abcdef", "v5 names the board it is for");
     equal(current.binding.channels.length, 3, "the layout wires three channels");
     // 200 full steps at 16 microsteps a turn; the lift's 8 mm lead gives its ratio. The binding holds it as the wire carries it (f32).
-    check(
-      Math.abs(current.binding.channels[0].stepsPerUnit - 3200.0 / (2.0 * Math.PI)) < 3200.0 / (2.0 * Math.PI) * 6e-8,
-      "steps per radian come from the model and the wiring"
-    );
+    check(Math.abs(current.binding.channels[0].stepsPerUnit - 3200.0 / (2.0 * Math.PI))
+      < 3200.0 / (2.0 * Math.PI) * 6e-8,
+      "steps per radian come from the model and the wiring");
     equal(current.binding.channels[2].jointIndex, 2, "the lift's channel drives the lift joint");
-    check(
-      current.binding.model.actuators[2].requireRate() > 0.0,
-      "the binding's model carries the step tick's rate ceiling"
-    );
+    check(current.binding.model.actuators[2].requireRate() > 0.0,
+      "the binding's model carries the step tick's rate ceiling");
     // Deployments that named a compiled fingerprint say what to change.
     var legacy = sys.io.File.getContent(fixture + "deployment-v3.json");
     var legacyPath = fixture + "legacy-${Sys.getPid()}.json";
@@ -7212,17 +6259,13 @@ class RobotWorldTests {
       return message;
     }
     var v3 = loads(legacy);
-    check(
-      v3.indexOf("Unsupported robot deployment schema version") >= 0,
-      "old deployments have one schema rejection: " + v3
-    );
+    check(v3.indexOf("Unsupported robot deployment schema version") >= 0,
+      "old deployments have one schema rejection: " + v3);
     var v4 = loads(StringTools.replace(legacy, "\"schemaVersion\": 3", "\"schemaVersion\": 4"));
     check(v4.indexOf("Unsupported robot deployment schema version") >= 0, "v4 uses the same schema rejection");
-    var withFingerprint = loads(StringTools.replace(
-      sys.io.File.getContent(fixture + "deployment.json"),
+    var withFingerprint = loads(StringTools.replace(sys.io.File.getContent(fixture + "deployment.json"),
       "\"controller\"",
-      "\"fingerprint\""
-    ));
+      "\"fingerprint\""));
     check(withFingerprint.indexOf("fingerprint is gone") >= 0, "a v5 file with a fingerprint is rejected");
     var unwired = haxe.Json.parse(sys.io.File.getContent(fixture + "deployment.json"));
     var unwiredLayout = haxe.Json.parse(sys.io.File.getContent(fixture + "layout.json"));
@@ -7256,20 +6299,17 @@ class RobotWorldTests {
     var layout = new DeviceLayout([new DeviceChannel(0, motor.id)]);
     var robot:Null<SerialRobot> = null;
     var failed = false;
-    try robot = new SerialRobot(
-      "serial-probe",
+    try robot = new SerialRobot("serial-probe",
       model,
       new robotkit.profile.RobotProfile(),
       '/dev/robotkit-missing-${Sys.getPid()}',
       "000102030405060708090a0b0c0d0e0f",
       layout,
-      1e-6
-    ) catch (_:Dynamic) failed = true;
+      1e-6) catch (_:Dynamic) failed = true;
     if (robot != null) robot.close();
     check(failed, "serial adapter reports an unavailable device path through Haxe FFI");
     var timingMessage = "";
-    try new SerialRobot(
-      "under-period",
+    try new SerialRobot("under-period",
       model,
       new robotkit.profile.RobotProfile(),
       '/dev/robotkit-missing-${Sys.getPid()}',
@@ -7278,19 +6318,16 @@ class RobotWorldTests {
       1e-6,
       115200,
       Int64.ofInt(1000000),
-      Int64.ofInt(2000000)
-    ) catch (error:Dynamic) timingMessage = Std.string(error);
+      Int64.ofInt(2000000)) catch (error:Dynamic) timingMessage = Std.string(error);
     check(timingMessage.indexOf("serialEndpoint.create") >= 0, "serial construction reports an unavailable device");
     var unwiredMessage = "";
-    try new SerialRobot(
-      "unwired",
+    try new SerialRobot("unwired",
       model,
       new robotkit.profile.RobotProfile(),
       '/dev/robotkit-missing-${Sys.getPid()}',
       "000102030405060708090a0b0c0d0e0f",
       new DeviceLayout([]),
-      1e-6
-    ) catch (error:Dynamic) unwiredMessage = Std.string(error);
+      1e-6) catch (error:Dynamic) unwiredMessage = Std.string(error);
     check(unwiredMessage.indexOf("from 1 to 64") >= 0, "a serial robot needs a wired layout, not a default one");
   }
 
@@ -7306,13 +6343,11 @@ class RobotWorldTests {
 
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint);
-    var robot = new SimulatedRobot(
-      "process-channel",
+    var robot = new SimulatedRobot("process-channel",
       runtime,
       "process-channel",
       [for (link in deployment.robot.links) link.id],
-      [for (joint in deployment.robot.joints) joint.id]
-    );
+      [for (joint in deployment.robot.joints) joint.id]);
     equal(robot.description().channels.length, 1, "simulation description exposes its declared process channels");
     simulationHarness.dispose();
   }
@@ -7331,8 +6366,7 @@ class RobotWorldTests {
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint);
     var segment = new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(500000000), [[0.0, 0.0]]);
-    var plan = new ExecutionPlanSubmission(
-      Int64.ofInt(700),
+    var plan = new ExecutionPlanSubmission(Int64.ofInt(700),
       Int64.ofInt(blueprint.revision),
       Int64.ofInt(blueprint.calibrationRevision),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
@@ -7347,15 +6381,12 @@ class RobotWorldTests {
       null,
       true,
       [
-        new ProcessTimedEvent(
-          Int64.ofInt(100000000),
+        new ProcessTimedEvent(Int64.ofInt(100000000),
           "sprayer.flow",
           ProcessEventValue.Digital(true),
-          ProcessHoldPolicy.RestoreOnResume
-        ),
+          ProcessHoldPolicy.RestoreOnResume),
         new ProcessTimedEvent(Int64.ofInt(300000000), "sprayer.flow", ProcessEventValue.Digital(false))
-      ]
-    );
+      ]);
     runtime.submitPlan(plan, 1);
     var sprayer = new SimulatedSprayer();
     var adapter = new ChannelToolAdapter();
@@ -7381,16 +6412,12 @@ class RobotWorldTests {
     }
     equal(sprayer.history.length, 2, "runtime fires each process event once");
     equal(sprayer.history[0].timestampNs, Int64.ofInt(100000000), "sprayer receives the scheduled trajectory time");
-    equal(
-      sprayer.history[1].timestampNs,
+    equal(sprayer.history[1].timestampNs,
       Int64.ofInt(300000000),
-      "sprayer receives the later scheduled trajectory time"
-    );
+      "sprayer receives the later scheduled trajectory time");
     equal(recorded.processEvents.length, 2, "recording captures fired runtime events");
-    check(
-      seen.get(5) == false && seen.get(20) == true && seen.get(35) == false,
-      "a channel's value follows the events fired on it, without draining them"
-    );
+    check(seen.get(5) == false && seen.get(20) == true && seen.get(35) == false,
+      "a channel's value follows the events fired on it, without draining them");
     simulationHarness.dispose();
     // A commanded stop takes an ordinary channel to its safe value but leaves one that keeps on stop,
     // such as a vacuum holding a part; that one still goes safe on an emergency stop.
@@ -7406,29 +6433,25 @@ class RobotWorldTests {
         false;
     };
     var holdSegment = new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(500000000), [[0.0, 0.0]]);
-    holdRuntime.submitPlan(
-      new ExecutionPlanSubmission(
-        Int64.ofInt(701),
-        Int64.ofInt(holdBlueprint.revision),
-        Int64.ofInt(holdBlueprint.calibrationRevision),
-        RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-        [0.0],
-        [0.0],
-        [0.0],
-        [holdSegment],
-        null,
-        null,
-        null,
-        null,
-        null,
-        true,
-        [
-          new ProcessTimedEvent(Int64.ofInt(50000000), "sprayer.flow", ProcessEventValue.Digital(true)),
-          new ProcessTimedEvent(Int64.ofInt(50000000), "tool.vacuum", ProcessEventValue.Digital(true))
-        ]
-      ),
-      1
-    );
+    holdRuntime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(701),
+      Int64.ofInt(holdBlueprint.revision),
+      Int64.ofInt(holdBlueprint.calibrationRevision),
+      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
+      [0.0],
+      [0.0],
+      [0.0],
+      [holdSegment],
+      null,
+      null,
+      null,
+      null,
+      null,
+      true,
+      [
+        new ProcessTimedEvent(Int64.ofInt(50000000), "sprayer.flow", ProcessEventValue.Digital(true)),
+        new ProcessTimedEvent(Int64.ofInt(50000000), "tool.vacuum", ProcessEventValue.Digital(true))
+      ]),
+      1);
     for (tick in 1...11) simulationHarness.step(Int64.ofInt(tick * 10000000));
     check(on("sprayer.flow") && on("tool.vacuum"), "both channels turn on with the plan");
     holdRuntime.submitStop(2, false);
@@ -7453,26 +6476,18 @@ class RobotWorldTests {
     var runtime = harness.simulation.addRobot(blueprint);
     runtime.writeDigitalOutput("controller.ready", true);
     runtime.writeOutput("controller.alarm_code", ProcessEventValue.Analog(7.0));
-    check(
-      Equality.equals(runtime.channelValue("controller.ready"), ProcessEventValue.Digital(true)),
-      "controller logic writes a declared digital output while idle"
-    );
-    check(
-      Equality.equals(runtime.channelValue("controller.alarm_code"), ProcessEventValue.Analog(7.0)),
-      "controller logic writes a declared analog output while idle"
-    );
+    check(Equality.equals(runtime.channelValue("controller.ready"), ProcessEventValue.Digital(true)),
+      "controller logic writes a declared digital output while idle");
+    check(Equality.equals(runtime.channelValue("controller.alarm_code"), ProcessEventValue.Analog(7.0)),
+      "controller logic writes a declared analog output while idle");
     check(runtime.pollEvents().events.length == 2, "controller output writes enter the process event stream");
     runtime.submitStop(1, true);
     harness.step(Int64.ofInt(10000000));
-    throws(
-      () -> runtime.writeDigitalOutput("controller.ready", true),
-      "an emergency-stopped runtime rejects an energized controller output"
-    );
+    throws(() -> runtime.writeDigitalOutput("controller.ready", true),
+      "an emergency-stopped runtime rejects an energized controller output");
     runtime.writeDigitalOutput("controller.ready", false);
-    check(
-      Equality.equals(runtime.channelValue("controller.ready"), ProcessEventValue.Digital(false)),
-      "a stopped runtime still accepts a safe digital output"
-    );
+    check(Equality.equals(runtime.channelValue("controller.ready"), ProcessEventValue.Digital(false)),
+      "a stopped runtime still accepts a safe digital output");
     harness.dispose();
   }
 
@@ -7489,8 +6504,7 @@ class RobotWorldTests {
     viseJoint.limits.lower = 0.0;
     viseJoint.limits.upper = 0.006;
     viseJoint.axis = [1.0, 0.0, 0.0];
-    var drive = new PneumaticDrive(
-      0.025,
+    var drive = new PneumaticDrive(0.025,
       0.010,
       0.460,
       0.300,
@@ -7498,18 +6512,14 @@ class RobotWorldTests {
       "door-valve/coilA",
       "door-valve/coilB",
       false,
-      1.0
-    );
-    var actuator = new Actuator(
-      "door-cylinder",
+      1.0);
+    var actuator = new Actuator("door-cylinder",
       drive.extensionForce(),
       drive.ratedSpeed,
-      Transmission.SimpleTransmission(joint.id, 1.0, 0.0)
-    );
+      Transmission.SimpleTransmission(joint.id, 1.0, 0.0));
     actuator.drive = drive;
     model.addActuator(actuator);
-    var viseDrive = new PneumaticDrive(
-      0.032,
+    var viseDrive = new PneumaticDrive(0.032,
       0.012,
       0.006,
       0.030,
@@ -7517,50 +6527,35 @@ class RobotWorldTests {
       "vise-valve/coilA",
       "vise-valve/coilB",
       false,
-      1.0
-    );
-    var viseActuator = new Actuator(
-      "vise-cylinder",
+      1.0);
+    var viseActuator = new Actuator("vise-cylinder",
       viseDrive.extensionForce(),
       viseDrive.ratedSpeed,
-      Transmission.SimpleTransmission(viseJoint.id, 1.0, 0.0)
-    );
+      Transmission.SimpleTransmission(viseJoint.id, 1.0, 0.0));
     viseActuator.drive = viseDrive;
     model.addActuator(viseActuator);
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    check(
-      blueprint.cylinderDrives.length == 2 && blueprint.channels.length == 4,
-      "cylinder compilation binds process joints and declares digital valve coils"
-    );
-    check(
-      Math.abs(blueprint.cylinderDrives[0].ratedSpeed - drive.ratedSpeed) < 1e-9
+    check(blueprint.cylinderDrives.length == 2 && blueprint.channels.length == 4,
+      "cylinder compilation binds process joints and declares digital valve coils");
+    check(Math.abs(blueprint.cylinderDrives[0].ratedSpeed - drive.ratedSpeed) < 1e-9
       && Math.abs(blueprint.cylinderDrives[1].ratedSpeed - viseDrive.ratedSpeed) < 1e-9,
-      "cylinder rated speed remains simulation metadata for flow damping"
-    );
-    check(
-      model.actuators[0].planningEffort() == null && model.actuators[0].planningRate() == null,
-      "process-driven pneumatic axes are excluded from trajectory planning limits"
-    );
+      "cylinder rated speed remains simulation metadata for flow damping");
+    check(model.actuators[0].planningEffort() == null && model.actuators[0].planningRate() == null,
+      "process-driven pneumatic axes are excluded from trajectory planning limits");
     var encoded = RobotModelCodec.encode(model);
-    check(
-      RobotModelCodec.decode(encoded).actuators[0].drive.kind() == "pneumatic",
-      "Current RobotModel preserves pneumatic process drives"
-    );
+    check(RobotModelCodec.decode(encoded).actuators[0].drive.kind() == "pneumatic",
+      "Current RobotModel preserves pneumatic process drives");
 
     var simulationHarness = new SimulationHarness();
     var runtime = simulationHarness.simulation.addRobot(blueprint);
     function pressureForce(index:Int):Float return runtime.snapshot().effort.get(index);
-    check(
-      Math.abs(pressureForce(0)) < 1e-9 && Math.abs(pressureForce(1)) < 1e-9,
-      "cylinders start with no reported force before first tick"
-    );
+    check(Math.abs(pressureForce(0)) < 1e-9 && Math.abs(pressureForce(1)) < 1e-9,
+      "cylinders start with no reported force before first tick");
     var segment = new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(100000000), [[0.0, 0.0], [0.0, 0.0]]);
-    runtime.submitPlan(
-      new ExecutionPlanSubmission(
-        Int64.ofInt(1200),
-        Int64.ofInt(blueprint.revision),
-        Int64.ofInt(blueprint.calibrationRevision),
-        RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
+    runtime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(1200),
+      Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision),
+      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
       | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS,
       [0.0, 0.0],
       [0.0, 0.0],
@@ -7575,16 +6570,12 @@ class RobotWorldTests {
       [
         new ProcessTimedEvent(Int64.ofInt(20000000), "door-valve/coilA", ProcessEventValue.Digital(true)),
         new ProcessTimedEvent(Int64.ofInt(20000000), "vise-valve/coilA", ProcessEventValue.Digital(true))
-      ]
-    ),
-      1
-    );
+      ]),
+      1);
     for (tick in 1...5) simulationHarness.step(Int64.ofInt(tick * 10000000));
-    check(
-      Math.abs(pressureForce(0) - drive.extensionForce()) < 1e-6
+    check(Math.abs(pressureForce(0) - drive.extensionForce()) < 1e-6
       && Math.abs(pressureForce(1) - viseDrive.extensionForce()) < 1e-6,
-      "door and vise coils select their pressure forces"
-    );
+      "door and vise coils select their pressure forces");
     runtime.submitStop(2, true);
     simulationHarness.step(Int64.ofInt(50000000));
     var doorSafe = switch runtime.channelValue("door-valve/coilA") {
@@ -7611,36 +6602,30 @@ class RobotWorldTests {
       case _:
         false;
     };
-    check(
-      doorSafe && doorCoilBSafe && viseSafe && viseCoilBSafe && Math.abs(pressureForce(0) - drive.extensionForce())
+    check(doorSafe && doorCoilBSafe && viseSafe && viseCoilBSafe && Math.abs(pressureForce(0) - drive.extensionForce())
       < 1e-6 && Math.abs(pressureForce(1) - viseDrive.extensionForce()) < 1e-6,
-      "emergency stop drops door and vise coils while latched valves retain supply force"
-    );
+      "emergency stop drops door and vise coils while latched valves retain supply force");
     var rejected = false;
     try runtime.submitPosition(0, 0.1, 2) catch (_:Dynamic) rejected = true;
     check(rejected, "host position commands cannot take ownership of a process-driven joint");
     rejected = false;
     try {
       var moving = new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(100000000), [[0.0, 1.0], [0.0, 0.0]]);
-      runtime.submitPlan(
-        new ExecutionPlanSubmission(
-          Int64.ofInt(1201),
-          Int64.ofInt(blueprint.revision),
-          Int64.ofInt(blueprint.calibrationRevision),
-          RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-          [0.0, 0.0],
-          [0.0, 0.0],
-          [0.0, 0.0],
-          [moving],
-          null,
-          null,
-          null,
-          null,
-          null,
-          true
-        ),
-        3
-      );
+      runtime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(1201),
+        Int64.ofInt(blueprint.revision),
+        Int64.ofInt(blueprint.calibrationRevision),
+        RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
+        [0.0, 0.0],
+        [0.0, 0.0],
+        [0.0, 0.0],
+        [moving],
+        null,
+        null,
+        null,
+        null,
+        null,
+        true),
+        3);
     } catch (_:Dynamic) rejected = true;
     check(rejected, "trajectory validation rejects a moving process-driven joint");
     simulationHarness.dispose();
@@ -7665,38 +6650,29 @@ class RobotWorldTests {
     model.brakes.push(new robotkit.model.Brake("brake", joint.id, "brake.release", contact.id, 4, 0.05, 0.03, 250, 30));
     var profile = new robotkit.profile.RobotProfile();
     var blueprint = RobotRuntimeCompiler.compile(model, profile);
-    check(
-      blueprint.brakes.length == 1 && blueprint.brakePhysics.length == 1
+    check(blueprint.brakes.length == 1 && blueprint.brakePhysics.length == 1
       && blueprint.brakes[0].joint == 0 && blueprint.brakePhysics[0].holdingEffort == 4
       && blueprint.channels.length == 1 && blueprint.channels[0].keepOnStop,
-      "authored brake compiles to separate controller policy and physical device settings"
-    );
+      "authored brake compiles to separate controller policy and physical device settings");
     var encoded = RobotModelCodec.encode(model);
     var restored = RobotModelCodec.decode(encoded);
-    check(
-      restored.brakes.length == 1 && restored.brakes[0].applicationDelay == 0.03 && restored.brakes[0].releaseTimeoutMs
+    check(restored.brakes.length == 1 && restored.brakes[0].applicationDelay == 0.03
+      && restored.brakes[0].releaseTimeoutMs
       == 250 && RobotModelCodec.encode(restored).toString() == encoded.toString(),
-      "current robot model preserves the complete brake binding canonically"
-    );
+      "current robot model preserves the complete brake binding canonically");
     var old:Dynamic = haxe.Json.parse(encoded.toString());
     Reflect.setField(old, "schemaVersion", 11);
-    throws(
-      function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(old))),
-      "previous robot model schema is rejected rather than losing brake data"
-    );
+    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(old))),
+      "previous robot model schema is rejected rather than losing brake data");
     contact.joint = "absent";
-    check(
-      RobotRuntimeCompiler.validate(model, profile).length > 0,
-      "a contact on another joint cannot admit the braked servo"
-    );
+    check(RobotRuntimeCompiler.validate(model, profile).length > 0,
+      "a contact on another joint cannot admit the braked servo");
     throws(function() RobotModelCodec.encode(model), "saved brake data rejects a contact on another joint");
     contact.joint = joint.id;
     model.brakes.push(new robotkit.model.Brake("second",
       joint.id, "second.release", contact.id, 4, 0.05, 0.03, 250, 30));
-    check(
-      RobotRuntimeCompiler.validate(model, profile).length > 0,
-      "duplicate physical joint and contact ownership are rejected"
-    );
+    check(RobotRuntimeCompiler.validate(model, profile).length > 0,
+      "duplicate physical joint and contact ownership are rejected");
     throws(function() RobotModelCodec.encode(model), "saved brake data rejects duplicate mechanical ownership");
   }
 
@@ -7713,12 +6689,10 @@ class RobotWorldTests {
     spindleJoint.axis = [0.0, 0.0, 1.0];
     spindleJoint.limits = new robotkit.model.JointLimits(-100.0, 100.0, 10.0, 1000.0);
     model.addJoint(spindleJoint);
-    var spindleActuator = new Actuator(
-      "spindle-drive",
+    var spindleActuator = new Actuator("spindle-drive",
       5.0,
       20.0,
-      Transmission.SimpleTransmission(spindleJoint.id, 1.0, 0.0)
-    );
+      Transmission.SimpleTransmission(spindleJoint.id, 1.0, 0.0));
     spindleActuator.drive = new ServoDrive(2.0, 5.0, 10.0, 20.0, 0.001, 1000.0);
     spindleActuator.processVelocity = new ProcessVelocityDrive("spindle.speed", "spindle.direction", 1.0);
     model.addActuator(spindleActuator);
@@ -7728,12 +6702,10 @@ class RobotWorldTests {
     closed.windowLower = 0.1;
     closed.windowUpper = 0.2;
     closed.hysteresis = 0.05;
-    var atSpeed = model.addSensor(new robotkit.model.Sensor(
-      "spindle-at-speed",
+    var atSpeed = model.addSensor(new robotkit.model.Sensor("spindle-at-speed",
       "at_speed",
       0,
-      "sensor/spindle-at-speed"
-    ));
+      "sensor/spindle-at-speed"));
     atSpeed.joint = spindleJoint.id;
     atSpeed.windowLower = 0.25;
     var presenceFrame = model.addFrame(new robotkit.model.Frame("sensor-face", base, "frame/sensor-face"));
@@ -7744,50 +6716,38 @@ class RobotWorldTests {
 
     var simulationHarness = new SimulationHarness(0.01);
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    check(
-      blueprint.velocityDrives.length == 1 && blueprint.channels.length == 2,
-      "process spindle compiles to typed analog speed and direction channels"
-    );
+    check(blueprint.velocityDrives.length == 1 && blueprint.channels.length == 2,
+      "process spindle compiles to typed analog speed and direction channels");
     var encoded = RobotModelCodec.encode(model);
     var restored = RobotModelCodec.decode(encoded).actuators[0].processVelocity;
-    check(
-      RobotModelCodec.VERSION == RobotModel.CURRENT_VERSION
+    check(RobotModelCodec.VERSION == RobotModel.CURRENT_VERSION
       && restored != null && restored.speedChannel == "spindle.speed"
       && restored.directionChannel == "spindle.direction" && Math.abs(restored.radiansPerSpeedUnit - 1.0) < 1e-9,
-      "Current RobotModel preserves the typed spindle process binding"
-    );
+      "Current RobotModel preserves the typed spindle process binding");
     // A zone input's field is the union of its boxes; the codec and compiler keep and check every one.
     var zoneModel = RobotModelCodec.decode(encoded);
     var zone = zoneModel.addSensor(new robotkit.model.Sensor("cell-zone", "zone_input", 0, "sensor/cell-zone"));
     zone.zoneBoxes = [0.0, 0.0, 0.5, 0.2, 0.2, 0.2, 0.6, 0.0, 0.1, 0.1, 0.05, 0.05];
     var zoneRestored = RobotModelCodec.decode(RobotModelCodec.encode(zoneModel));
     var restoredZone = [for (sensor in zoneRestored.sensors) if (sensor.kind == "zone_input") sensor];
-    check(
-      restoredZone.length == 1 && restoredZone[0].zoneBoxes != null
+    check(restoredZone.length == 1 && restoredZone[0].zoneBoxes != null
       && restoredZone[0].zoneBoxes.length == 12 && restoredZone[0].zoneBoxes[6] == 0.6,
-      "a zone input keeps both of its boxes through the model codec"
-    );
+      "a zone input keeps both of its boxes through the model codec");
     var zoneLayout = [for (sensor in RobotRuntimeCompiler.compile(zoneRestored,
       new robotkit.profile.RobotProfile()).externalSensorLayout()) if (sensor.kind == "zone_input") sensor];
-    check(
-      zoneLayout.length == 1 && zoneLayout[0].zoneBoxes != null && zoneLayout[0].zoneBoxes.length == 12,
-      "a compiled zone input carries every box to the runtime"
-    );
+    check(zoneLayout.length == 1 && zoneLayout[0].zoneBoxes != null && zoneLayout[0].zoneBoxes.length == 12,
+      "a compiled zone input carries every box to the runtime");
     zone.zoneBoxes = [0.0, 0.0, 0.5, 0.2, 0.0, 0.2];
-    throws(
-      () -> RobotRuntimeCompiler.compile(zoneModel, new robotkit.profile.RobotProfile()),
-      "a zone box needs three positive half extents"
-    );
+    throws(() -> RobotRuntimeCompiler.compile(zoneModel, new robotkit.profile.RobotProfile()),
+      "a zone box needs three positive half extents");
     zone.zoneBoxes = null;
     throws(() -> RobotModelCodec.encode(zoneModel), "a zone input needs boxes");
     var runtime = simulationHarness.simulation.addRobot(blueprint);
-    var robot = new SimulatedRobot(
-      "discrete-process-sensors",
+    var robot = new SimulatedRobot("discrete-process-sensors",
       runtime,
       "discrete-process-sensors",
       ["base", "carriage", "spindle"],
-      ["slide", "spindle"]
-    );
+      ["slide", "spindle"]);
     function value(snapshot:RobotSnapshot, id:String):Float {
       for (index in 0...snapshot.sensors.length) {
         var sample = snapshot.sensors.get(index);
@@ -7806,11 +6766,9 @@ class RobotWorldTests {
     simulationHarness.spawnBox([0.5, 0.0, 2.0], [0.2, 0.2, 0.2], true, 1.0);
     simulationHarness.step(Int64.ofInt(3));
     snapshot = robot.snapshot();
-    equal(
-      value(snapshot, "sensor/stock-present"),
+    equal(value(snapshot, "sensor/stock-present"),
       1.0,
-      "presence reports an offset free box inside the connector volume"
-    );
+      "presence reports an offset free box inside the connector volume");
 
     runtime.submitPosition(0, 0.15, 1);
     for (tick in 4...33) simulationHarness.step(Int64.ofInt(tick));
@@ -7818,26 +6776,20 @@ class RobotWorldTests {
     equal(value(snapshot, "sensor/door-closed"), 1.0, "joint switch closes inside its authored position window");
     runtime.submitPosition(0, 0.23, 2);
     for (tick in 33...63) simulationHarness.step(Int64.ofInt(tick));
-    equal(
-      value(robot.snapshot(), "sensor/door-closed"),
+    equal(value(robot.snapshot(), "sensor/door-closed"),
       1.0,
-      "joint switch hysteresis holds its state just outside the window"
-    );
+      "joint switch hysteresis holds its state just outside the window");
     runtime.submitPosition(0, 0.27, 3);
     for (tick in 63...93) simulationHarness.step(Int64.ofInt(tick));
-    equal(
-      value(robot.snapshot(), "sensor/door-closed"),
+    equal(value(robot.snapshot(), "sensor/door-closed"),
       0.0,
-      "joint switch opens after crossing its hysteresis boundary"
-    );
+      "joint switch opens after crossing its hysteresis boundary");
 
     var spinSegment = new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(400000000), [[0.27, 0.0], [0.0, 0.0]]);
-    runtime.submitPlan(
-      new ExecutionPlanSubmission(
-        Int64.ofInt(1300),
-        Int64.ofInt(blueprint.revision),
-        Int64.ofInt(blueprint.calibrationRevision),
-        RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
+    runtime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(1300),
+      Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision),
+      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
       | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS,
       [0.27, 0.0],
       [0.0, 0.0],
@@ -7853,24 +6805,18 @@ class RobotWorldTests {
         new ProcessTimedEvent(Int64.ofInt(0), "spindle.speed", ProcessEventValue.Analog(5.0)),
         new ProcessTimedEvent(Int64.ofInt(0), "spindle.direction", ProcessEventValue.Analog(1.0)),
         new ProcessTimedEvent(Int64.ofInt(200000000), "spindle.speed", ProcessEventValue.Analog(8.0))
-      ]
-    ),
-      4
-    );
+      ]),
+      4);
     for (tick in 94...104) simulationHarness.step(Int64.ofInt(tick));
     var firstSpeed = robot.snapshot().velocities.get(1);
     var firstAtSpeed = value(robot.snapshot(), "sensor/spindle-at-speed");
-    check(
-      Math.abs(firstSpeed - 5.0) < 1e-3 && firstAtSpeed == 1.0,
-      'at-speed follows the lower commanded speed: velocity=$firstSpeed signal=$firstAtSpeed'
-    );
+    check(Math.abs(firstSpeed - 5.0) < 1e-3 && firstAtSpeed == 1.0,
+      'at-speed follows the lower commanded speed: velocity=$firstSpeed signal=$firstAtSpeed');
     for (tick in 104...125) simulationHarness.step(Int64.ofInt(tick));
     var secondSpeed = robot.snapshot().velocities.get(1);
     var secondAtSpeed = value(robot.snapshot(), "sensor/spindle-at-speed");
-    check(
-      Math.abs(secondSpeed - 8.0) < 1e-3 && secondAtSpeed == 1.0,
-      'at-speed follows an upward spindle command change: velocity=$secondSpeed signal=$secondAtSpeed'
-    );
+    check(Math.abs(secondSpeed - 8.0) < 1e-3 && secondAtSpeed == 1.0,
+      'at-speed follows an upward spindle command change: velocity=$secondSpeed signal=$secondAtSpeed');
     robot.close();
     simulationHarness.dispose();
   }
@@ -7890,22 +6836,18 @@ class RobotWorldTests {
     var runtime = simulation.addRobot(blueprint, null, options);
     for (tick in 1...21) simulationHarness.step(Int64.ofInt(tick));
     var segment = new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(1000000000), [[0.0, 0.0, 0.0, 5.0, -7.5, 3.0]]);
-    var plan = new ExecutionPlanSubmission(
-      Int64.ofInt(900),
+    var plan = new ExecutionPlanSubmission(Int64.ofInt(900),
       Int64.ofInt(blueprint.revision),
       Int64.ofInt(blueprint.calibrationRevision),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
       [0.0],
       [0.0],
       [0.0],
-      [segment]
-    );
+      [segment]);
     runtime.submitPlan(plan, 1);
     for (tick in 21...140) simulationHarness.step(Int64.ofInt(tick));
-    check(
-      Math.abs(runtime.snapshot().q.get(0) - 0.5) <= 0.0011,
-      "RKD6 virtual device runs a scheduled plan in Simulation"
-    );
+    check(Math.abs(runtime.snapshot().q.get(0) - 0.5) <= 0.0011,
+      "RKD6 virtual device runs a scheduled plan in Simulation");
     var toolPose = simulation.linkPose(0, 1);
     var plantAngle = 2.0 * Math.atan2(toolPose.rotation[2], toolPose.rotation[3]);
     check(Math.abs(plantAngle - 0.5) <= 0.0011, "virtual step position drives the SimKit joint");
@@ -7930,11 +6872,9 @@ class RobotWorldTests {
     simulationHarness.step(Int64.ofInt(100));
     var after = robot.snapshot();
     equal(after.sourceSequence, before.sourceSequence, "reset repeats source sequence");
-    equal(
-      streamKind(robot.streams().latestFrames(), "lidar").values.get(0),
+    equal(streamKind(robot.streams().latestFrames(), "lidar").values.get(0),
       0.75,
-      "adapter refreshes sensors even when reset repeats sequence"
-    );
+      "adapter refreshes sensors even when reset repeats sequence");
     equal(beforeScan.values.get(0), 1.75, "old sensor snapshot survives reset");
     simulationHarness.step(Int64.ofInt(200));
     equal(robot.streams().latestFrames().length, 3, "second sample publishes measured IMU");
@@ -7956,21 +6896,17 @@ class RobotWorldTests {
     simulationHarness.teleportRobot(0, [8.0, 9.0, 0.0], [0.0, 0.0, Math.sin(0.2), Math.cos(0.2)]);
     simulationHarness.resetRobot(0);
     var reset = simulation.robotPose(0);
-    check(
-      Math.abs(reset.position[0] - 3.0) < 1e-9 && Math.abs(reset.position[1] - 2.0) < 1e-9
+    check(Math.abs(reset.position[0] - 3.0) < 1e-9 && Math.abs(reset.position[1] - 2.0) < 1e-9
       && Math.abs(reset.position[2]) < 1e-9 && Math.abs(reset.rotation[2] - Math.sin(yaw * 0.5)) < 1e-9
       && Math.abs(reset.rotation[3] - Math.cos(yaw * 0.5)) < 1e-9,
-      "resetRobot restores the initial pose supplied to addRobot"
-    );
+      "resetRobot restores the initial pose supplied to addRobot");
     simulationHarness.teleportRobot(0, [5.0, 6.0, 0.0]);
     simulationHarness.reset();
     var resetAll = simulation.robotPose(0);
-    check(
-      Math.abs(resetAll.position[0] - 3.0) < 1e-9
+    check(Math.abs(resetAll.position[0] - 3.0) < 1e-9
       && Math.abs(resetAll.position[1] - 2.0) < 1e-9 && Math.abs(resetAll.rotation[2] - Math.sin(yaw * 0.5)) < 1e-9
       && Math.abs(resetAll.rotation[3] - Math.cos(yaw * 0.5)) < 1e-9,
-      "teleportRobot does not replace the stored reset pose"
-    );
+      "teleportRobot does not replace the stored reset pose");
     simulationHarness.dispose();
   }
 
@@ -7981,8 +6917,7 @@ class RobotWorldTests {
       new SensorFrame("imu", "imu", "base", Int64.ofInt(2), Int64.ofInt(3), input, Int64.ofInt(4)),
       new SensorFrame("lidar", "lidar", "base", Int64.ofInt(2), Int64.ofInt(3), [for (_ in 0...8) 2.0], Int64.ofInt(4))
     ];
-    var snapshot = new robotkit.runtime.RobotSnapshot(
-      Int64.ofInt(1),
+    var snapshot = new robotkit.runtime.RobotSnapshot(Int64.ofInt(1),
       Int64.ofInt(2),
       Int64.ofInt(3),
       0,
@@ -7993,8 +6928,7 @@ class RobotWorldTests {
       [],
       [],
       Int64.ofInt(4),
-      sourceFrames
-    );
+      sourceFrames);
     input[5] = -1.0;
     equal(snapshot.sensors.get(1).values.get(5), 9.81, "runtime sensor payload owns a copy");
     var copy = snapshot.withRobotId(Int64.ofInt(5));
@@ -8004,8 +6938,7 @@ class RobotWorldTests {
     mutable[5] = 0.0;
     equal(frames[1].values.get(5), 9.81, "sensor frames expose defensive copies");
     equal(frames[1].receivedTimestampNs, Int64.ofInt(4), "projection preserves receive time");
-    var absent = new robotkit.runtime.RobotSnapshot(
-      Int64.ofInt(1),
+    var absent = new robotkit.runtime.RobotSnapshot(Int64.ofInt(1),
       Int64.ofInt(0),
       Int64.ofInt(999),
       0,
@@ -8014,14 +6947,11 @@ class RobotWorldTests {
       0,
       [],
       [],
-      []
-    );
+      []);
     equal(absent.receivedTimestampNs, Int64.ofInt(0), "unknown receipt is not source time");
-    equal(
-      robotkit.core.RobotSensorFrames.fromRuntimeSnapshot(absent).length,
+    equal(robotkit.core.RobotSensorFrames.fromRuntimeSnapshot(absent).length,
       0,
-      "endpoints without sensors do not fabricate IMU or LiDAR"
-    );
+      "endpoints without sensors do not fabricate IMU or LiDAR");
     var intents = new robotkit.behavior.IntentBuffer();
     intents.publish(new robotkit.behavior.JointTargetIntent(0, 1, 0.5, Int64.ofInt(100)));
     check(intents.current(Int64.ofInt(99)) != null, "intent valid before local deadline");
@@ -8074,11 +7004,9 @@ class RobotWorldTests {
     equal(editedIds.frameIndex(frame.id), 1, "frame ID survives rename and reorder");
     equal(editedIds.frameLinkId(1), base.id, "frame attachment survives link reorder");
     equal(editedIds.frameId(-1), null, "invalid frame index rejected");
-    equal(
-      editedIds.linkId(edited.joints[0].parentLink),
+    equal(editedIds.linkId(edited.joints[0].parentLink),
       elbow.id,
-      "native parent index resolves to semantic parent after reorder"
-    );
+      "native parent index resolves to semantic parent after reorder");
     equal(editedIds.jointId(edited.joints[0].joint), wrist.id, "native joint index resolves to semantic joint");
     equal(editedIds.linkIndex("missing"), -1, "unknown ID has no runtime index");
     equal(editedIds.jointId(-1), null, "invalid index has no semantic ID");
@@ -8131,20 +7059,16 @@ class RobotWorldTests {
     var forest = new RobotModel("forest");
     forest.addLink(new Link("left"));
     forest.addLink(new Link("right"));
-    check(
-      hasDiagnostic(RobotRuntimeCompiler.validate(forest, new robotkit.profile.RobotProfile()), "RK_TOPOLOGY_ROOT"),
-      "compiler requires exactly one topology root"
-    );
+    check(hasDiagnostic(RobotRuntimeCompiler.validate(forest, new robotkit.profile.RobotProfile()), "RK_TOPOLOGY_ROOT"),
+      "compiler requires exactly one topology root");
     var threw = false;
     try {
       RobotRuntimeCompiler.compile(invalid, new robotkit.profile.RobotProfile());
     } catch (error:RobotCompileException) {
       threw = true;
       check(error.diagnostics.length >= 5, "compile exception retains all structured diagnostics");
-      check(
-        error.diagnostics[0].path != null && error.diagnostics[0].code != null,
-        "compile diagnostics expose paths and stable codes"
-      );
+      check(error.diagnostics[0].path != null && error.diagnostics[0].code != null,
+        "compile diagnostics expose paths and stable codes");
     }
     check(threw, "invalid topology refuses native lowering");
   }
@@ -8162,21 +7086,17 @@ class RobotWorldTests {
     var remote = host.addRemoteRobot("worldd-camera", false, new SerialDeployment(deploymentPath));
     var pixels = haxe.io.Bytes.alloc(8 * 4 * 3);
     for (index in 0...pixels.length) pixels.set(index, 51);
-    remote.onCamera(new robotkit.protocol.CameraFrameData(
-      new CameraFrame(
-        Int64.ofInt(42),
-        "front_camera",
-        "camera",
-        "frame/front",
-        Int64.ofInt(1),
-        Int64.ofInt(10),
-        Int64.ofInt(20),
-        8,
-        4,
-        PixelFormat.RGB8
-      ),
-      pixels
-    ));
+    remote.onCamera(new robotkit.protocol.CameraFrameData(new CameraFrame(Int64.ofInt(42),
+      "front_camera",
+      "camera",
+      "frame/front",
+      Int64.ofInt(1),
+      Int64.ofInt(10),
+      Int64.ofInt(20),
+      8,
+      4,
+      PixelFormat.RGB8),
+      pixels));
     var worldObservation = false;
     for (index in 0...500) {
       host.step(Int64.ofInt(4000 + index));
@@ -8275,8 +7195,7 @@ class RobotWorldTests {
       doneMutex.acquire();
       done = true;
       doneMutex.release();
-    }
-    );
+    });
     var completed = false;
     for (_ in 0...500) {
       doneMutex.acquire();
@@ -8338,11 +7257,9 @@ class RobotWorldTests {
     recording.recordFault(new RobotFault("fault-1", 7, "test fault", false));
     recording.recordWorld(world.snapshot());
     equal(recording.events.length, 6, "recording keeps one ordered typed event stream");
-    check(
-      recording.commands.length == 1
+    check(recording.commands.length == 1
       && recording.snapshots.length == 1 && recording.faults.length == 1 && recording.worlds.length == 1,
-      "recording retains typed indexes alongside the event stream"
-    );
+      "recording retains typed indexes alongside the event stream");
     subscription.dispose();
     world.detach(robot.id());
     world.pump();
@@ -8352,41 +7269,33 @@ class RobotWorldTests {
 
   static function testMixedSimulatedAndRemoteWorld():Void {
     var blueprint = new RobotRuntimeBlueprint(1, 2, 3);
-    blueprint.addJoint(new RobotRuntimeJointBlueprint(
-      0,
+    blueprint.addJoint(new RobotRuntimeJointBlueprint(0,
       RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
       0,
       1,
       -3.14,
       3.14,
-      100.0
-    ));
-    blueprint.addJoint(new RobotRuntimeJointBlueprint(
-      1,
+      100.0));
+    blueprint.addJoint(new RobotRuntimeJointBlueprint(1,
       RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
       1,
       2,
       -3.14,
       3.14,
-      100.0
-    ));
+      100.0));
     var simulationHarness = new SimulationHarness();
 
     var simulation = simulationHarness.simulation;
-    var first = new SimulatedRobot(
-      "sim-a",
+    var first = new SimulatedRobot("sim-a",
       simulation.addRobot(blueprint),
       "simulated A",
       ["base", "tool", "wrist"],
-      ["shoulder", "wrist"]
-    );
-    var second = new SimulatedRobot(
-      "sim-b",
+      ["shoulder", "wrist"]);
+    var second = new SimulatedRobot("sim-b",
       simulation.addRobot(blueprint),
       "simulated B",
       ["base", "tool", "wrist"],
-      ["shoulder", "wrist"]
-    );
+      ["shoulder", "wrist"]);
     var remote = new RemoteRobot("remote-c");
     var world = new RobotWorld();
     world.attach(first);
@@ -8394,21 +7303,16 @@ class RobotWorldTests {
     world.attach(remote);
 
     var duplicateRejected = false;
-    try world.submit(
-      "sim-a",
-      RobotCommand.JointTargets(
-        [robotkit.core.JointTarget.position(0, 0.1), robotkit.core.JointTarget.effort(0, 2.0)],
-        null
-      )
-    ) catch (_:Dynamic) duplicateRejected = true;
+    try world.submit("sim-a",
+      RobotCommand.JointTargets([robotkit.core.JointTarget.position(0, 0.1), robotkit.core.JointTarget.effort(0, 2.0)],
+      null)) catch (_:Dynamic) duplicateRejected = true;
     check(duplicateRejected, "simulated adapter rejects an ambiguous atomic batch");
-    world.submit(
-      "sim-a",
-      RobotCommand.JointTargets(
-        [robotkit.core.JointTarget.position(0, 0.4), robotkit.core.JointTarget.position(1, -0.2)],
-        null
-      )
-    );
+    world.submit("sim-a",
+      RobotCommand.JointTargets([
+        robotkit.core.JointTarget.position(0, 0.4),
+        robotkit.core.JointTarget.position(1, -0.2)
+      ],
+      null));
     world.submit("sim-b", RobotCommand.JointTargets([robotkit.core.JointTarget.position(0, -0.3)], null));
     simulationHarness.step(Int64.ofInt(1000));
 
@@ -8423,28 +7327,20 @@ class RobotWorldTests {
     var secondValue:RobotSnapshot = cast secondState;
     var remoteValue:RobotSnapshot = cast remoteState;
     check(Math.abs(firstValue.positions.get(0) - 0.4) < 0.000000001, "first simulated command routed independently");
-    check(
-      Math.abs(firstValue.positions.get(1) + 0.2) < 0.000000001,
-      "simulated adapter applies both targets in one batch"
-    );
+    check(Math.abs(firstValue.positions.get(1) + 0.2) < 0.000000001,
+      "simulated adapter applies both targets in one batch");
     check(Math.abs(secondValue.positions.get(0) + 0.3) < 0.000000001, "second simulated command routed independently");
     equal(firstValue.sourceTimestampNs, Int64.ofInt(10000000), "simulation clock reaches first robot");
     equal(secondValue.sourceTimestampNs, Int64.ofInt(10000000), "simulation clock reaches second robot");
-    check(
-      Int64.compare(firstValue.receivedTimestampNs, Int64.ofInt(1000)) > 0,
-      "runtime receive clock is not simulation tick argument"
-    );
-    check(
-      Int64.compare(value.receivedTimestampNs, secondValue.receivedTimestampNs) >= 0,
-      "world stamps its own publication after runtime acceptance"
-    );
+    check(Int64.compare(firstValue.receivedTimestampNs, Int64.ofInt(1000)) > 0,
+      "runtime receive clock is not simulation tick argument");
+    check(Int64.compare(value.receivedTimestampNs, secondValue.receivedTimestampNs) >= 0,
+      "world stamps its own publication after runtime acceptance");
     equal(value.sourceTimestampNs, Int64.ofInt(0), "mixed source clocks are not aggregated");
     equal(firstValue.sensors.length, 1, "first sample primes IMU derivative and publishes encoders plus LiDAR");
-    equal(
-      firstValue.sensors.get(0).sourceTimestampNs,
+    equal(firstValue.sensors.get(0).sourceTimestampNs,
       Int64.ofInt(10000000),
-      "sensor source clock matches robot source clock"
-    );
+      "sensor source clock matches robot source clock");
     equal(firstValue.streamSequences.length, 2, "sensor frame identity is explicit");
     var recording = new RobotRecording();
     recording.recordSnapshot(firstValue);
@@ -8504,15 +7400,11 @@ class RobotWorldTests {
     var runtime = simulation.addRobot(blueprint);
     runtime.submitPosition(0, 0.8, 1);
     simulationHarness.step(Int64.ofInt(100));
-    check(
-      Math.abs(runtime.snapshot().q.get(0) - 0.05) < 0.000000001,
-      "runtime applies the compiled rate limit on the first shared tick"
-    );
+    check(Math.abs(runtime.snapshot().q.get(0) - 0.05) < 0.000000001,
+      "runtime applies the compiled rate limit on the first shared tick");
     simulationHarness.step(Int64.ofInt(200));
-    check(
-      Math.abs(runtime.snapshot().q.get(0) - 0.1) < 0.000000001,
-      "runtime keeps advancing the same target on later shared ticks"
-    );
+    check(Math.abs(runtime.snapshot().q.get(0) - 0.1) < 0.000000001,
+      "runtime keeps advancing the same target on later shared ticks");
     simulationHarness.dispose();
 
     var segmentSimulationHarness = new SimulationHarness(0.1);
@@ -8520,26 +7412,20 @@ class RobotWorldTests {
 
     var segmentSimulation = segmentSimulationHarness.simulation;
     var segmentRuntime = segmentSimulation.addRobot(blueprint);
-    segmentRuntime.submitPlan(
-      new robotkit.execution.ExecutionPlanSubmission(
-        Int64.ofInt(1),
-        Int64.ofInt(blueprint.revision),
-        Int64.ofInt(blueprint.calibrationRevision),
-        RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-        [0.0],
-        [0.0],
-        [0.0],
-        [new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(200000000), [[0.0, 0.5]])]
-      ),
-      1
-    );
+    segmentRuntime.submitPlan(new robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(1),
+      Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision),
+      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
+      [0.0],
+      [0.0],
+      [0.0],
+      [new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(200000000), [[0.0, 0.5]])]),
+      1);
     segmentSimulationHarness.step(Int64.ofInt(100));
     check(segmentRuntime.snapshot().trajectoryQueueDepth == 1, "Haxe segment submission reaches native knot queue");
     segmentSimulationHarness.step(Int64.ofInt(200));
-    check(
-      Math.abs(segmentRuntime.snapshot().q.get(0) - 0.05) < 0.000000001,
-      "Haxe segment submission executes polynomial target"
-    );
+    check(Math.abs(segmentRuntime.snapshot().q.get(0) - 0.05) < 0.000000001,
+      "Haxe segment submission executes polynomial target");
     segmentSimulationHarness.dispose();
 
     var planSimulationHarness = new SimulationHarness(0.1);
@@ -8549,12 +7435,10 @@ class RobotWorldTests {
     var planRuntime = planSimulation.addRobot(blueprint);
     var planPath = '/tmp/robotkit-${Sys.getPid()}-plan-session.mcap';
     var writer = new McapRobotRecording(planPath, 1024 * 1024);
-    var recorded = new RecordingRobot(
-      new SimulatedRobot("plan-session", planRuntime, model.name, ["base", "tool"], ["shoulder"]),
-      writer
-    );
-    var plan = new robotkit.execution.ExecutionPlanSubmission(
-      Int64.ofInt(77),
+    var recorded = new RecordingRobot(new SimulatedRobot("plan-session", planRuntime, model.name, ["base", "tool"],
+      ["shoulder"]),
+      writer);
+    var plan = new robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(77),
       Int64.ofInt(blueprint.revision),
       Int64.ofInt(blueprint.calibrationRevision),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
@@ -8571,15 +7455,13 @@ class RobotWorldTests {
       null,
       false,
       null,
-      [0.4]
-    );
+      [0.4]);
     var portable = robotkit.protocol.PlanSubmission.fromWorld(Int64.ofInt(1), plan);
-    var decodedPortable:robotkit.protocol.PlanSubmission = MessagePack.decode<robotkit.protocol.PlanSubmission>(MessagePack.encode(portable)).unwrap();
-    equal(
-      decodedPortable.toWorld().controlAcceleration.get(0),
+    var decodedPortable:robotkit.protocol.PlanSubmission =
+      MessagePack.decode<robotkit.protocol.PlanSubmission>(MessagePack.encode(portable)).unwrap();
+    equal(decodedPortable.toWorld().controlAcceleration.get(0),
       0.4,
-      "wire plans preserve controlled stop acceleration independently of physical ratings"
-    );
+      "wire plans preserve controlled stop acceleration independently of physical ratings");
     equal(plan.copy().controlAcceleration.get(0), 0.4, "copied plans preserve stopping limits");
     recorded.submit(RobotCommand.ExecutionPlan(plan));
     var progress:Array<String> = [];
@@ -8626,12 +7508,10 @@ class RobotWorldTests {
     joint.limits.velocity = 2.0;
     var first = model.addActuator(new Actuator("first",
       100.0, 1.0, Transmission.SimpleTransmission(joint.id, 2.0, 0.0)));
-    var second = model.addActuator(new Actuator(
-      "second",
+    var second = model.addActuator(new Actuator("second",
       40.0,
       0.3,
-      Transmission.SimpleTransmission(joint.id, -1.0, 0.0)
-    ));
+      Transmission.SimpleTransmission(joint.id, -1.0, 0.0)));
     model.materializeLimits();
     var limits = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()).joints[0];
     equal(limits.maxRate, 0.3, "multiple actuators use the slowest joint rate");
@@ -8661,11 +7541,9 @@ class RobotWorldTests {
     equal(copied.joints[0].limits.velocity, 0.8, "saved mechanical facts survive a rebuild");
     mechanical.velocity = 0.0;
     model.materializeLimits();
-    equal(
-      RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()).joints[0].maxRate,
+    equal(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()).joints[0].maxRate,
       0.0,
-      "a stated zero velocity remains a stopped joint"
-    );
+      "a stated zero velocity remains a stopped joint");
   }
 
   static function check(value:Bool, message:String):Void {
@@ -8690,20 +7568,16 @@ class RobotWorldTests {
     var current = replay.snapshot();
     while (replay.advance()) {
       var next = replay.snapshot();
-      if (Int64.compare(next.sourceSequence, current.sourceSequence) != 0 || Int64.compare(
-        next.sourceTimestampNs,
-        current.sourceTimestampNs
-      ) != 0 || next.sourceClockId != current.sourceClockId) return true;
+      if (Int64.compare(next.sourceSequence, current.sourceSequence) != 0 || Int64.compare(next.sourceTimestampNs,
+        current.sourceTimestampNs) != 0 || next.sourceClockId != current.sourceClockId) return true;
     }
     return false;
   }
 
-  static function equal(actual:Dynamic, expected:Dynamic, message:String):Void check(
-    actual == expected,
-    '$message (expected ${Std.string(expected)}, got ${Std.string(actual)})'
-  );
+  static function equal(actual:Dynamic, expected:Dynamic, message:String):Void check(actual == expected,
+    '$message (expected ${Std.string(expected)}, got ${Std.string(actual)})');
 
-  static function throws(action:Void -> Void, message:String):Void {
+  static function throws(action:Void->Void, message:String):Void {
     var didThrow = false;
     try action() catch (_:Dynamic) didThrow = true;
     check(didThrow, message);
@@ -8716,7 +7590,7 @@ private class FakeRobot implements Robot {
   public var velocities:Array<Float> = [0.0];
   public var efforts:Array<Float> = [0.0];
   public var jointNames:Array<String> = [];
-  public var listener:Null<RobotId -> Void> = null;
+  public var listener:Null<RobotId->Void> = null;
   public var lastCommand:Null<RobotCommand> = null;
   public var lastStop:Null<StopMode> = null;
   public var resetCount = 0;
@@ -8727,8 +7601,7 @@ private class FakeRobot implements Robot {
   public function id():RobotId return logicalId;
   public function status():RobotStatus return Ready;
   public function description():RobotDescription return new RobotDescription(logicalId, logicalId, [], jointNames);
-  public function capabilities():RobotCapabilities return new RobotCapabilities(
-    logicalId,
+  public function capabilities():RobotCapabilities return new RobotCapabilities(logicalId,
     positions.length,
     [
       robotkit.core.JointTargetMode.Position,
@@ -8736,25 +7609,22 @@ private class FakeRobot implements Robot {
       robotkit.core.JointTargetMode.Effort
     ],
     robotkit.core.ExecutionCapabilities.unavailable(),
-    new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked)
-  );
-  public function snapshot():RobotSnapshot return new RobotSnapshot(
-    logicalId,
+    new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
+  public function snapshot():RobotSnapshot return new RobotSnapshot(logicalId,
     Int64.ofInt(1),
     Int64.ofInt(10),
     positions,
     velocities,
     efforts,
     1,
-    0
-  );
+    0);
   public function streams():robotkit.streams.SensorStreams return new robotkit.streams.SensorStreams();
   public function events(afterOrdinal:haxe.Int64, max:Int):Array<robotkit.core.RobotEvent> return [];
   public function fault():Null<RobotFault> return null;
   public function submit(command:RobotCommand):Void lastCommand = command;
   public function stop(mode:StopMode):Void lastStop = mode;
   public function resetSafety():Void resetCount++;
-  public function setChangeListener(value:Null<RobotId -> Void>):Void listener = value;
+  public function setChangeListener(value:Null<RobotId->Void>):Void listener = value;
   public function emitChange():Void if (listener != null) listener(logicalId);
   public function close():Void {
     closed = true;
@@ -8765,8 +7635,7 @@ private class FakeRobot implements Robot {
 private class FakePower implements Power {
   public var battery:Null<BatteryState> = null;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function batteryState():Null<BatteryState> return battery;
 }
@@ -8816,8 +7685,7 @@ private class QualityOverrideLocalization implements Localization {
 
   function applyOverride(value:LocalizationState):LocalizationState {
     var quality = hasQualityOverride ? qualityOverride : value.quality;
-    return new LocalizationState(
-      value.sequence,
+    return new LocalizationState(value.sequence,
       value.pose,
       value.referenceFrame,
       value.bodyFrame,
@@ -8826,8 +7694,7 @@ private class QualityOverrideLocalization implements Localization {
       value.sourceTimestampNs,
       value.receivedTimestampNs,
       value.sourceClockId,
-      value.receivedClockId
-    );
+      value.receivedClockId);
   }
 
   public function reset(?pose:Pose2):Void {

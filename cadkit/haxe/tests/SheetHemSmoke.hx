@@ -33,7 +33,7 @@ class SheetHemSmoke {
   static function near(actual:Float, expected:Float, message:String):Void {
     check(Math.abs(actual - expected) < 1e-7, message);
   }
-  static function diagnosis(code:String, action:Void -> Void):Void {
+  static function diagnosis(code:String, action:Void->Void):Void {
     var refused = false;
     try {
       action();
@@ -97,16 +97,12 @@ class SheetHemSmoke {
       var restored = Std.downcast(loaded.featureById(feature.id.toInt()), SheetHemFeature);
       if (restored == null) throw "unexpected saved hem type";
       check(restored.type == feature.type && restored.side == side, "typed hem choice and side round trip");
-      near(
-        restored.sheet().bend(restored.bendIds()[0]).radius,
+      near(restored.sheet().bend(restored.bendIds()[0]).radius,
         feature.sheet().bend(feature.bendIds()[0]).radius,
-        "derived hem radius round trips"
-      );
+        "derived hem radius round trips");
       check(names(restored) == originalNames, "hem face names round trip");
-      check(
-        restored.wallIds()[0] == feature.wallIds()[0] && restored.bendIds()[0] == feature.bendIds()[0],
-        "hem authored ids round trip"
-      );
+      check(restored.wallIds()[0] == feature.wallIds()[0] && restored.bendIds()[0] == feature.bendIds()[0],
+        "hem authored ids round trip");
       feature.length.set(11);
       document.recompute();
       near(feature.sheet().wall(feature.wallIds()[0]).outline.area(), 220, "hem length parameter edits return area");
@@ -150,11 +146,9 @@ class SheetHemSmoke {
       near(bend.radius, type == Closed ? 0 : 1, "hem radius follows its type");
       check((side == A && bend.angle > 0) || (side == B && bend.angle < 0), "hem side selects the fold sign");
       if (type == Teardrop) {
-        near(
-          bend.radius * (1 - Math.cos(Math.abs(bend.angle))) + 10 * Math.sin(Math.abs(bend.angle)),
+        near(bend.radius * (1 - Math.cos(Math.abs(bend.angle))) + 10 * Math.sin(Math.abs(bend.angle)),
           gap,
-          "teardrop tip reaches its authored gap"
-        );
+          "teardrop tip reaches its authored gap");
         check(Math.abs(bend.angle) > Math.PI, "teardrop return passes a half turn");
       }
       for (state in [hem.flat(), hem.flat().set(bend.id, bend.angle / 2), hem.folded()]) {
@@ -162,45 +156,34 @@ class SheetHemSmoke {
         check(CadKit.shapeValidChecked(solid.borrowHandle()) != 0, "exact hem flat/folded solid is valid");
         check(solid.subshapeCount(CadKit.ShapeKind.Solid) == 1, "hem material remains one solid");
         var currentAngle = Math.abs(state.angle(bend.id));
-        near(
-          solid.volume(),
+        near(solid.volume(),
           1200 + 20 * 1.5 * (Math.abs(bend.angle) * (bend.radius + 0.57) + currentAngle * 0.18),
-          "hem state volume follows independent neutral-length integral"
-        );
-        if (currentAngle > 0) near(
-          hem.evaluate(state).bend(bend.id).curvedNeutralRadius() * currentAngle,
+          "hem state volume follows independent neutral-length integral");
+        if (currentAngle > 0) near(hem.evaluate(state).bend(bend.id).curvedNeutralRadius() * currentAngle,
           Math.abs(bend.angle) * (bend.radius + 0.57),
-          "hem partial state conserves neutral length"
-        );
+          "hem partial state conserves neutral length");
         solid.close();
       }
     }
     var opened = HemGeometry.derive(Teardrop, 10, 0.2, 1.5, 1);
-    near(
-      opened.radius * (1 - Math.cos(opened.angle)) + 10 * Math.sin(opened.angle),
+    near(opened.radius * (1 - Math.cos(opened.angle)) + 10 * Math.sin(opened.angle),
       0.2,
-      "teardrop supports an explicit tip gap"
-    );
+      "teardrop supports an explicit tip gap");
     diagnosis("sheet.invalid-hem", function() {
       var value = HemGeometry.derive(Closed, 10, 1, 1.5, null);
-    }
-    );
+    });
     diagnosis("sheet.invalid-hem", function() {
       var value = HemGeometry.derive(Open, 10, 0, 1.5, null);
-    }
-    );
+    });
     diagnosis("sheet.invalid-hem", function() {
       var value = HemGeometry.derive(Teardrop, 10, 2, 1.5, 1);
-    }
-    );
+    });
     diagnosis("sheet.hem-clearance", function() {
       var value = HemGeometry.derive(Teardrop, 0.1, 0, 1.5, 1);
-    }
-    );
+    });
     diagnosis("sheet.invalid-angle", function() {
       cadkit.sheetmetal.BendDimensions.validate(1.5, 1, 2 * Math.PI);
-    }
-    );
+    });
     documentCases();
     return assertions;
   }

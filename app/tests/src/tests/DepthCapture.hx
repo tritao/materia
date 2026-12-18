@@ -60,7 +60,7 @@ import nativekit.scene.DepthPrecision;
         var xy = arg.substr(8).split(",");
         probes.push([Std.parseInt(xy[0]), Std.parseInt(xy[1])]);
       }
-      else launch.push(arg);
+        else launch.push(arg);
     }
     if (statePath == null || out == null) throw "DepthCapture requires --state=FILE and --out=DIR";
     var state = ViewportStates.decode(sys.io.File.getContent(statePath));
@@ -73,7 +73,8 @@ import nativekit.scene.DepthPrecision;
     while (live.tick()) {
       if (Sys.time() - started > TIMEOUT_SECONDS) throw 'DepthCapture timed out in phase $phase';
       var editor = app.Main.liveEditor;
-      if (editor == null || editor.openingProject() || editor.projectVariants.isLoading() || editor.documents.blocked()) continue;
+      if (editor == null || editor.openingProject() || editor.projectVariants.isLoading()
+        || editor.documents.blocked()) continue;
       var viewport = editor.perspectiveViewport;
       if (viewport == null) continue;
       switch phase {
@@ -94,12 +95,14 @@ import nativekit.scene.DepthPrecision;
           phase = 1;
         case 1:
           if (state.presentation != null && viewport.presentation == null) continue;
-          if (presentationCamera && state.presentation == null) throw "--presentation-camera needs a presentation in the state";
+          if (presentationCamera
+            && state.presentation == null) throw "--presentation-camera needs a presentation in the state";
           viewport.applyViewState(state);
           if (presentationCamera) viewport.pendingViewState = null;
           phase = 2;
         case 2:
-          if (viewport.viewStatePending() || (viewport.presentation != null && viewport.presentationCameraDirty)) continue;
+          if (viewport.viewStatePending()
+            || (viewport.presentation != null && viewport.presentationCameraDirty)) continue;
           // Let the frame that follows the camera publish its presentation poses.
           if (++settleFrames < 3) continue;
           var width = Std.int(Math.min(2048, Math.ceil(state.width)));
@@ -111,23 +114,30 @@ import nativekit.scene.DepthPrecision;
             var t = viewport.displayTransform(item);
             var hx = Math.abs(item.width) / 2, hy = Math.abs(item.height) / 2, hz = Math.abs(item.depth) / 2;
             var c = [t.element(12), t.element(13), t.element(14)];
-            var e = [for (r in 0...3) Math.abs(t.element(r)) * hx + Math.abs(t.element(4 + r)) * hy + Math.abs(t.element(8 + r)) * hz];
+            var e = [for (r in 0...3) Math.abs(t.element(r)) * hx + Math.abs(t.element(4 + r)) * hy
+              + Math.abs(t.element(8 + r)) * hz];
             Sys.println('bounds ${item.id}: x ${c[0] - e[0]}..${c[0] + e[0]} y ${c[1] - e[1]}..${c[1] + e[1]} z ${c[2] - e[2]}..${c[2] + e[2]}');
           }
           sys.io.File.saveBytes(outDir + "/depth.png", depthImage(depth));
           sys.io.File.saveBytes(outDir + "/steps.png", stepImage(depth, limit));
           sys.io.File.saveBytes(outDir + "/window-depth.f32", depth.windowBytes());
           if (depth.hasSurfaceIds()) sys.io.File.saveBytes(outDir + "/faces.png", faceImage(depth));
-          sys.io.File.saveBytes(outDir + "/frame.png", materia.image.Png.rgba(width, height, viewport.captureFrame(width, height)));
+          sys.io.File.saveBytes(outDir + "/frame.png",
+            materia.image.Png.rgba(width, height, viewport.captureFrame(width, height)));
           // The same frame without edge strokes separates stroke artefacts from surface ones.
           var edges = editor.scene.cadEdgeMode;
           editor.scene.setCadEdgeMode(Shaded);
-          sys.io.File.saveBytes(outDir + "/frame-shaded.png", materia.image.Png.rgba(width, height, viewport.captureFrame(width, height)));
+          sys.io.File.saveBytes(outDir + "/frame-shaded.png",
+            materia.image.Png.rgba(width, height, viewport.captureFrame(width, height)));
           editor.scene.setCadEdgeMode(edges);
           var density = strokeDensity(editor, viewport, depth);
           sys.io.File.saveBytes(outDir + "/density.png", density.image);
-          sys.io.File.saveContent(outDir + "/density.json", haxe.Json.stringify({pixels: density.pixels, single: density.single,
-            shared: density.shared, crowded: density.crowded}, null, "  "));
+          sys.io.File.saveContent(outDir + "/density.json", haxe.Json.stringify({
+            pixels: density.pixels,
+            single: density.single,
+            shared: density.shared,
+            crowded: density.crowded
+          }, null, "  "));
           Sys.println('stroke density: ${density.pixels} stroke pixels, ${density.shared} with two or more edges, ${density.crowded} with four or more');
           var result = depth.summary(limit);
           sys.io.File.saveContent(outDir + "/summary.json", haxe.Json.stringify(result, null, "  "));
@@ -178,9 +188,16 @@ import nativekit.scene.DepthPrecision;
    * density.png (white one edge, yellow two or three, red four or more).
    */
   static function strokeDensity(editor:app.Main.ReferenceEditorApp, viewport:app.EditorPerspectiveViewport,
-      depth:ViewportDepth):{image:Bytes, pixels:Int, single:Int, shared:Int, crowded:Int} {
+      depth:ViewportDepth):{
+        image:Bytes,
+        pixels:Int,
+        single:Int,
+        shared:Int,
+        crowded:Int
+      } {
     var width = depth.width, height = depth.height, m = captureViewProjection(viewport, depth);
-    function clip(p:Array<Float>):Array<Float> return [for (r in 0...4) m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]];
+    function clip(p:Array<Float>):Array<Float> return [for (r in 0...4) m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2]
+      + m[12 + r]];
     var horizontal = Math.sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]);
     var counts = [for (_ in 0...width * height) 0], last = [for (_ in 0...width * height) -1];
     var edge = 0, scene = editor.scene;
@@ -190,10 +207,15 @@ import nativekit.scene.DepthPrecision;
       var entry = scene.cadDisplayGeometry.get(haxe.Int64.toStr(runtime.geometry.id().get_value()));
       if (entry == null) continue;
       var t = viewport.displayTransform(item), tm = [for (i in 0...16) t.element(i)];
-      var scale = (Math.sqrt(tm[0] * tm[0] + tm[1] * tm[1] + tm[2] * tm[2]) + Math.sqrt(tm[4] * tm[4] + tm[5] * tm[5] + tm[6] * tm[6])
+      var scale = (Math.sqrt(tm[0] * tm[0] + tm[1] * tm[1] + tm[2] * tm[2])
+        + Math.sqrt(tm[4] * tm[4] + tm[5] * tm[5] + tm[6] * tm[6])
         + Math.sqrt(tm[8] * tm[8] + tm[9] * tm[9] + tm[10] * tm[10])) / 3;
       function world(x:Float, y:Float, z:Float):Array<Float>
-        return [tm[0] * x + tm[4] * y + tm[8] * z + tm[12], tm[1] * x + tm[5] * y + tm[9] * z + tm[13], tm[2] * x + tm[6] * y + tm[10] * z + tm[14]];
+        return [
+          tm[0] * x + tm[4] * y + tm[8] * z + tm[12],
+          tm[1] * x + tm[5] * y + tm[9] * z + tm[13],
+          tm[2] * x + tm[6] * y + tm[10] * z + tm[14]
+        ];
       var edgeNumbers = new Map<Int, Int>();
       for (stroke in @:privateAccess entry.data.cadStrokes) {
         var known = edgeNumbers.get(stroke.id), number = 0;
@@ -236,7 +258,13 @@ import nativekit.scene.DepthPrecision;
       rgba.set(i * 4 + 2, colour & 255);
       rgba.set(i * 4 + 3, 255);
     }
-    return {image: materia.image.Png.rgba(width, height, rgba), pixels: pixels, single: single, shared: shared, crowded: crowded};
+    return {
+      image: materia.image.Png.rgba(width, height, rgba),
+      pixels: pixels,
+      single: single,
+      shared: shared,
+      crowded: crowded
+    };
   }
 
   /** Projects every CAD stroke with the capture's camera and reports those near pixel (px, py). */
@@ -244,7 +272,8 @@ import nativekit.scene.DepthPrecision;
       depth:ViewportDepth, px:Int, py:Int):Void {
     var width = depth.width, height = depth.height;
     var m = captureViewProjection(viewport, depth);
-    function clip(p:Array<Float>):Array<Float> return [for (r in 0...4) m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]];
+    function clip(p:Array<Float>):Array<Float> return [for (r in 0...4) m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2]
+      + m[12 + r]];
     var surface = depth.covered(px, py) ? depth.viewDepth(px, py) : Math.POSITIVE_INFINITY;
     Sys.println('probe ($px,$py): surface window ${depth.windowDepth(px, py)} view ${surface} m, object ${depth.objectAt(px, py)} face ${depth.faceAt(px, py)}');
     var scene = editor.scene;
@@ -260,7 +289,11 @@ import nativekit.scene.DepthPrecision;
       var t = viewport.displayTransform(item);
       var tm = [for (i in 0...16) t.element(i)];
       function world(x:Float, y:Float, z:Float):Array<Float>
-        return [tm[0] * x + tm[4] * y + tm[8] * z + tm[12], tm[1] * x + tm[5] * y + tm[9] * z + tm[13], tm[2] * x + tm[6] * y + tm[10] * z + tm[14]];
+        return [
+          tm[0] * x + tm[4] * y + tm[8] * z + tm[12],
+          tm[1] * x + tm[5] * y + tm[9] * z + tm[13],
+          tm[2] * x + tm[6] * y + tm[10] * z + tm[14]
+        ];
       for (stroke in @:privateAccess entry.data.cadStrokes) {
         var q = stroke.points, a = world(q[0], q[1], q[2]), b = world(q[3], q[4], q[5]);
         var ca = clip(a), cb = clip(b);
@@ -280,7 +313,8 @@ import nativekit.scene.DepthPrecision;
         var s = (u / cb[3]) / ((1 - u) / ca[3] + u / cb[3]);
         var p = [for (k in 0...3) a[k] + s * (b[k] - a[k])], cp = clip(p);
         var window = (cp[2] / cp[3] + 1) * 0.5;
-        var ndc = window * 2 - 1, view = 2 * depth.far * depth.near / ((depth.far + depth.near) - ndc * (depth.far - depth.near));
+        var ndc = window * 2 - 1,
+          view = 2 * depth.far * depth.near / ((depth.far + depth.near) - ndc * (depth.far - depth.near));
         Sys.println('  ${item.id} edge ${stroke.id} feature ${stroke.feature} step ${stroke.step} '
           + 'from [${a.map(v -> Math.round(v * 1e5) / 1e5)}] to [${b.map(v -> Math.round(v * 1e5) / 1e5)}] '
           + 'off ${Math.round(Math.sqrt(ex * ex + ey * ey) * 100) / 100} px, window ${window}, view gap ${Math.round((view - surface) * 1e6) / 1e3} mm');
@@ -291,7 +325,8 @@ import nativekit.scene.DepthPrecision;
 
   static function depthImage(depth:ViewportDepth):Bytes {
     var summary = depth.summary(DepthPrecision.FOCUS_STEP_PIXELS);
-    var nearest = Math.max(1e-12, summary.nearestSurface), ratio = Math.max(1.0 + 1e-9, summary.farthestSurface / nearest);
+    var nearest = Math.max(1e-12, summary.nearestSurface),
+      ratio = Math.max(1.0 + 1e-9, summary.farthestSurface / nearest);
     var pixels = Bytes.alloc(depth.width * depth.height * 4);
     for (y in 0...depth.height) for (x in 0...depth.width) {
       var index = (y * depth.width + x) * 4;

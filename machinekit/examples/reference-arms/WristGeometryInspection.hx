@@ -12,7 +12,8 @@ class WristGeometryInspection {
     var directory = root + "/wrist-geometry-inspection";
     sys.FileSystem.createDirectory(directory);
     if (ReferenceWristInterfaces.digest(sys.io.File.getBytes(file))
-      != "d7a7e07f50a221dfba9ca807bc2a4241518fdfe162233b7c0d404341e78687be") throw "FR5 source STEP changed; review subshape evidence before inspection";
+      != "d7a7e07f50a221dfba9ca807bc2a4241518fdfe162233b7c0d404341e78687be")
+      throw "FR5 source STEP changed; review subshape evidence before inspection";
     var source = Shape.importStep(file), model = new AssemblyModel("mm");
     var parts:Array<SceneArtifactPart> = [], records:Array<Dynamic> = [];
     var count = source.subshapeCount(CadKit.ShapeKind.Solid);
@@ -85,13 +86,25 @@ class WristGeometryInspection {
         indexCount: mesh.indexCount
       });
       var shade = 0.35 + 0.06 * (i % 7);
-      parts.push({id: id, name: 'Supplier FR5 solid $i', red: shade,
-        green: shade, blue: shade + 0.05, physicalMassKg: 0, physicalMassDeclared: true, vertexCount: mesh.vertexCount,
-        indexCount: mesh.indexCount, vertices: mesh.vertices, normals: mesh.normals, indices: mesh.indices,
-        edgeSegments: mesh.edgeSegments, edgeIds: mesh.edgeIds, faceRanges: [for (r in mesh.faceRanges) {
-        faceIndex:r.faceIndex, firstIndex:r.firstIndex, indexCount:r.indexCount
-      }
-      ]});
+      parts.push({
+        id: id,
+        name: 'Supplier FR5 solid $i',
+        red: shade,
+        green: shade,
+        blue: shade + 0.05,
+        physicalMassKg: 0,
+        physicalMassDeclared: true,
+        vertexCount: mesh.vertexCount,
+        indexCount: mesh.indexCount,
+        vertices: mesh.vertices,
+        normals: mesh.normals,
+        indices: mesh.indices,
+        edgeSegments: mesh.edgeSegments,
+        edgeIds: mesh.edgeIds,
+        faceRanges: [for (r in mesh.faceRanges) {
+          faceIndex: r.faceIndex, firstIndex: r.firstIndex, indexCount: r.indexCount
+        }]
+      });
       model.add(id);
       model.ground(id);
       if (i == 36) {
@@ -101,40 +114,36 @@ class WristGeometryInspection {
         isolated.ground(id);
         var terminal = isolated.definition("fr5-source-terminal-wrist");
         for (d in terminal.definitions) d.collisionHulls = [];
-        sys.io.File.saveBytes(
-          directory + "/fr5-terminal-wrist.mtrg",
+        sys.io.File.saveBytes(directory + "/fr5-terminal-wrist.mtrg",
           SceneArtifact.encode({
             lengthUnit: "mm",
             metresPerUnit: 0.001,
             parts: [parts[parts.length - 1]],
             assemblyDefinition: terminal,
             assemblyState: isolated.initialState("fr5-source-terminal-wrist").record()
-          })
-        );
+          }));
       }
       solid.close();
     }
     source.close();
     var definition = model.definition("supplier-fr5-step-inspection");
     for (d in definition.definitions) d.collisionHulls = [];
-    sys.io.File.saveBytes(
-      directory + "/fr5-step.mtrg",
+    sys.io.File.saveBytes(directory + "/fr5-step.mtrg",
       SceneArtifact.encode({
         lengthUnit: "mm",
         metresPerUnit: 0.001,
         parts: parts,
         assemblyDefinition: definition,
         assemblyState: model.initialState("supplier-fr5-step-inspection").record()
-      })
-    );
-    sys.io.File.saveContent(
-      directory + "/fr5-step.json",
-      haxe.Json.stringify(
-        {source: file, sha256: ReferenceWristInterfaces.digest(sys.io.File.getBytes(file)), solids: records},
-        null,
-        "  "
-      )
-    );
+      }));
+    sys.io.File.saveContent(directory + "/fr5-step.json",
+      haxe.Json.stringify({
+        source: file,
+        sha256: ReferenceWristInterfaces.digest(sys.io.File.getBytes(file)),
+        solids: records
+      },
+      null,
+      "  "));
     Sys.println("Exported STEP geometry and exact cylindrical face observations");
   }
 }

@@ -15,15 +15,11 @@ class CadThreadGeometry {
   public final diameter:Float;
   public function new(source:ThreadRenderData, center:Array<Float>, scale:Float) {
     this.source = source;
-    frame = new Plane(
-      new Vector(
-        (source.origin[0] - center[0]) * scale,
-        (source.origin[1] - center[1]) * scale,
-        (source.origin[2] - center[2]) * scale
-      ),
+    frame = new Plane(new Vector((source.origin[0] - center[0]) * scale,
+      (source.origin[1] - center[1]) * scale,
+      (source.origin[2] - center[2]) * scale),
       new Vector(source.xDirection[0], source.xDirection[1], source.xDirection[2]),
-      new Vector(source.direction[0], source.direction[1], source.direction[2])
-    );
+      new Vector(source.direction[0], source.direction[1], source.direction[2]));
     length = source.length * scale;
     pitch = source.spec.pitch * CadSceneGeometry.METRES_PER_MILLIMETRE;
     diameter = source.spec.majorDiameter * CadSceneGeometry.METRES_PER_MILLIMETRE;
@@ -43,15 +39,11 @@ class CadDetailGeometry {
   public final height:Float;
   public function new(source:SurfaceDetailRenderData, center:Array<Float>, scale:Float) {
     this.source = source;
-    frame = new Plane(
-      new Vector(
-        (source.origin[0] - center[0]) * scale,
-        (source.origin[1] - center[1]) * scale,
-        (source.origin[2] - center[2]) * scale
-      ),
+    frame = new Plane(new Vector((source.origin[0] - center[0]) * scale,
+      (source.origin[1] - center[1]) * scale,
+      (source.origin[2] - center[2]) * scale),
       new Vector(source.xDirection[0], source.xDirection[1], source.xDirection[2]),
-      new Vector(source.direction[0], source.direction[1], source.direction[2])
-    );
+      new Vector(source.direction[0], source.direction[1], source.direction[2]));
     length = source.length * scale;
     var millimetres = scale / CadSceneGeometry.METRES_PER_MILLIMETRE;
     radiusMm = source.radius * millimetres;
@@ -72,10 +64,10 @@ class CadGeometryData extends GeometryData {
       repeated detail, 0 to always draw fully (see MeshFeatureEdges.sizes). `faceA` and `faceB` are the B-rep faces
       the edge bounds, as `addSubelement` numbers them (-1 unknown): the renderer draws a point of the edge where a pixel
       around it shows one of them. */
-  public function addCadStroke(points:Array<Float>, id:Int, feature:Bool, step:Float = 0.0, faceA:Int = -1, faceB:Int = -1):Void {
+  public function addCadStroke(points:Array<Float>, id:Int, feature:Bool, step:Float = 0.0, faceA:Int = -1,
+      faceB:Int = -1):Void {
     cadStrokes.push({points: points, id: id, feature: feature, step: step, faceA: faceA, faceB: faceB});
-    if (showsStroke(feature)) super.addStrokeSegment(
-      points[0],
+    if (showsStroke(feature)) super.addStrokeSegment(points[0],
       points[1],
       points[2],
       points[3],
@@ -84,8 +76,7 @@ class CadGeometryData extends GeometryData {
       id,
       step,
       faceA,
-      faceB
-    );
+      faceB);
   }
   inline function showsStroke(feature:Bool):Bool return edgeMode == All || edgeMode == Feature && feature;
 
@@ -99,12 +90,10 @@ class CadGeometryData extends GeometryData {
     }
   }
 
-  public function new(
-    threads:Array<ThreadRenderData>,
-    center:Array<Float>,
-    scale:Float,
-    ?details:Array<SurfaceDetailRenderData>
-  ) {
+  public function new(threads:Array<ThreadRenderData>,
+      center:Array<Float>,
+      scale:Float,
+      ?details:Array<SurfaceDetailRenderData>) {
     super();
     this.threads = threads == null ? [] : [for (thread in threads) new CadThreadGeometry(thread, center, scale)];
     this.details = details == null ? [] : [for (detail in details) new CadDetailGeometry(detail, center, scale)];

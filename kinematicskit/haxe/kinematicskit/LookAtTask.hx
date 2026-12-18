@@ -21,15 +21,13 @@ class LookAtTask implements KinematicTask {
   final pointJacobian:Array<Float> = [];
   var lastError = 0.0;
 
-  public function new(
-    model:KinematicModel,
-    body:Int,
-    offset:Null<Transform>,
-    axis:Vector3,
-    target:Vector3,
-    tolerance:Float,
-    ?name:String
-  ) {
+  public function new(model:KinematicModel,
+      body:Int,
+      offset:Null<Transform>,
+      axis:Vector3,
+      target:Vector3,
+      tolerance:Float,
+      ?name:String) {
     if (model == null || body < 0 || body >= model.bodyCount()) throw "Look-at task requires a body of the model";
     if (!(tolerance > 0.0)) throw "Look-at task tolerance must be positive";
     var norm = axis == null ? 0.0 : Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
@@ -38,28 +36,24 @@ class LookAtTask implements KinematicTask {
     ux = axis.x / norm;
     uy = axis.y / norm;
     uz = axis.z / norm;
-    FlatTransform.write(
-      offset == null ? Transform.identity() : Transform.checked(offset, "Look-at task offset"),
+    FlatTransform.write(offset == null ? Transform.identity() : Transform.checked(offset, "Look-at task offset"),
       offsetFlat,
-      0
-    );
+      0);
     setTarget(target);
     this.tolerance = tolerance;
     this.name = name == null ? model.bodyIds[body] : name;
   }
 
   public static function atFrame(model:KinematicModel,
-    frame:Int, axis:Vector3, target:Vector3, tolerance:Float):LookAtTask {
+      frame:Int, axis:Vector3, target:Vector3, tolerance:Float):LookAtTask {
     if (frame < 0 || frame >= model.frameCount()) throw "Look-at task requires a frame of the model";
-    return new LookAtTask(
-      model,
+    return new LookAtTask(model,
       model.frameBody[frame],
       model.frameTransform(frame),
       axis,
       target,
       tolerance,
-      model.frameIds[frame]
-    );
+      model.frameIds[frame]);
   }
 
   public function setTarget(target:Vector3):Void {
@@ -77,14 +71,12 @@ class LookAtTask implements KinematicTask {
   public function orientationError():Float return lastError;
   public function satisfied():Bool return lastError <= tolerance;
 
-  public function evaluate(
-    state:KinematicState,
-    snapshot:KinematicSnapshot,
-    layout:JacobianLayout,
-    residual:Array<Float>,
-    jacobian:Array<Float>,
-    row:Int
-  ):Void {
+  public function evaluate(state:KinematicState,
+      snapshot:KinematicSnapshot,
+      layout:JacobianLayout,
+      residual:Array<Float>,
+      jacobian:Array<Float>,
+      row:Int):Void {
     var w = layout.width;
     if (pointJacobian.length < 6 * w) pointJacobian.resize(6 * w);
     var s = scratch;

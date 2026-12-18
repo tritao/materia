@@ -30,12 +30,10 @@ class CastingMoldView {
       definition: REFERENCE_ID, initialPose: F.identity(), grounded: true});
   }
 
-  public static function presentation(
-    scene:SceneArtifactData,
-    embedded:Array<String>,
-    moldToService:materia.assembly.AssemblyRecord.AssemblyFrame,
-    liftingIds:Array<String>
-  ):Void {
+  public static function presentation(scene:SceneArtifactData,
+      embedded:Array<String>,
+      moldToService:materia.assembly.AssemblyRecord.AssemblyFrame,
+      liftingIds:Array<String>):Void {
     materia.assembly.AssemblyCodec.validateFrame(moldToService);
     var presentation = scene.presentation;
     if (presentation == null
@@ -48,62 +46,61 @@ class CastingMoldView {
       select: {occurrence: REFERENCE_ID, subtree: false},
       mode: Hidden
     });
-    presentation.views.push(new PresentationView(
-      REFERENCE_ID,
+    presentation.views.push(new PresentationView(REFERENCE_ID,
       "Finished casting — installed",
       Frame([for (id in shown) {
-      occurrence:id, subtree:false
-    }
-    ], -1.1, 0.35, 1.15),
+        occurrence: id, subtree: false
+      }], -1.1, 0.35, 1.15),
       [for (part in flat.occurrences) {
-      select: {occurrence: part.id, subtree: false}, mode:shown.indexOf(part.id) >= 0 ? Shown : Hidden
-    }
-    ],
+        select: {occurrence: part.id, subtree: false}, mode: shown.indexOf(part.id) >= 0 ? Shown : Hidden
+      }],
       [],
       0,
-      Generated("casting-mold")
-    ));
+      Generated("casting-mold")));
     var installed = presentation.views[presentation.views.length - 1];
     installed.displayTransform = moldToService;
-    presentation.views.push(new PresentationView(
-      AS_POURED_ID,
+    presentation.views.push(new PresentationView(AS_POURED_ID,
       "Finished casting — as poured",
       installed.camera,
       [for (rule in installed.visibility) {
-      select: {occurrence: rule.select.occurrence, subtree: rule.select.subtree}, mode:rule.mode
-    }
-    ],
+        select: {occurrence: rule.select.occurrence, subtree: rule.select.subtree}, mode: rule.mode
+      }],
       [],
       0,
-      Generated("casting-mold")
-    ));
+      Generated("casting-mold")));
     if (liftingIds.length > 0) {
       for (id in liftingIds) {
         if (embedded.indexOf(id) < 0) throw "Lifting point is not a source insert: " + id;
         for (part in scene.parts) if (part.id == id) part.name = "Lifting point · " + id + " (capacity pending)";
       }
-      presentation.views.push(new PresentationView(
-      LIFTING_ID,
-      "Lifting points — capacity pending",
-      installed.camera,
-      [for (part in flat.occurrences) {
-        select: {occurrence: part.id, subtree: false},
-          mode:part.id == REFERENCE_ID ? Transparent : liftingIds.indexOf(part.id) >= 0 ? Shown : Hidden
-      }
-      ],
-      [],
-      0,
-      Generated("casting-mold")
-    ));
-      presentation.views[presentation.views.length-1].displayTransform=moldToService;
-      presentation.procedures.push({id: "locate-casting-lifting-points", label: "Locate lifting points (unqualified)",
-        kind: Service, start: Assembled, source: Generated("casting-mold"),
-        steps: [{id: "identify-lifting-connections", title: "Source lifting connections",
-        instruction: "Identification only. Anchorage capacity, rated lifting hardware, rigging and the lift/flip procedure remain Pending.",
-        view: LIFTING_ID, highlight: [for (id in liftingIds) {
-        occurrence:id, subtree:false
-      }
-      ], action:Note}]});
+      presentation.views.push(new PresentationView(LIFTING_ID,
+        "Lifting points — capacity pending",
+        installed.camera,
+        [for (part in flat.occurrences) {
+          select: {occurrence: part.id, subtree: false},
+          mode: part.id == REFERENCE_ID ? Transparent : liftingIds.indexOf(part.id) >= 0 ? Shown : Hidden
+        }],
+        [],
+        0,
+        Generated("casting-mold")));
+      presentation.views[presentation.views.length - 1].displayTransform = moldToService;
+      presentation.procedures.push({
+        id: "locate-casting-lifting-points",
+        label: "Locate lifting points (unqualified)",
+        kind: Service,
+        start: Assembled,
+        source: Generated("casting-mold"),
+        steps: [{
+          id: "identify-lifting-connections",
+          title: "Source lifting connections",
+          instruction: "Identification only. Anchorage capacity, rated lifting hardware, rigging and the lift/flip procedure remain Pending.",
+          view: LIFTING_ID,
+          highlight: [for (id in liftingIds) {
+            occurrence: id, subtree: false
+          }],
+          action: Note
+        }]
+      });
     }
     materia.presentation.PresentationCodec.validate(scene.assemblyDefinition, presentation);
   }

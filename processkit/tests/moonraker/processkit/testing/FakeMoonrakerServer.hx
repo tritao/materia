@@ -92,8 +92,7 @@ class FakeMoonrakerServer {
         case _:
           return;
       }
-    }
-    );
+    });
     var server = new FakeMoonrakerServer(listener, token);
     holder.push(server);
     return server;
@@ -122,13 +121,10 @@ class FakeMoonrakerServer {
     return total;
   }
 
-  static function distance(a:Array<Float>, b:Array<Float>):Float return Math.sqrt(Math.pow(b[0] - a[0], 2) + Math.pow(
-    b[1] - a[1],
-    2
-  ) + Math.pow(
-    b[2] - a[2],
-    2
-  ));
+  static function distance(a:Array<Float>,
+      b:Array<Float>):Float return Math.sqrt(Math.pow(b[0] - a[0], 2) + Math.pow(b[1] - a[1],
+    2) + Math.pow(b[2] - a[2],
+    2));
 
   function progress():Float {
     var total = length();
@@ -136,7 +132,7 @@ class FakeMoonrakerServer {
   }
 
   /** The route's point `along` millimetres from its start, and its extruder travel per millimetre there. */
-  function routeAt(along:Float): {point: Array<Float>, feed: Float} {
+  function routeAt(along:Float):{point:Array<Float>, feed:Float} {
     var left = Math.max(0.0, along);
     for (index in 1...route.length) {
       var span = distance(route[index - 1], route[index]);
@@ -144,7 +140,7 @@ class FakeMoonrakerServer {
         var fraction = span <= 0.0 ? 0.0 : left / span;
         return {
           point: [for (axis in 0...4) route[index
-          - 1][axis] + fraction * (route[index][axis] - route[index - 1][axis])],
+            - 1][axis] + fraction * (route[index][axis] - route[index - 1][axis])],
           feed: span <= 0.0 ? 0.0 : (route[index][3] - route[index - 1][3]) / span
         };
       }
@@ -183,23 +179,20 @@ class FakeMoonrakerServer {
       for (field in fields) map.set(field[0], field[1]);
       table.set(name, map);
     }
-    put(
-      "motion_report",
+    put("motion_report",
       [
         ["live_position", position.copy()],
         ["live_velocity", printing() ? speed : 0.0],
         ["live_extruder_velocity", printing() ? here.feed * speed : 0.0]
-      ]
-    );
+      ]);
     put("toolhead", [["position", queued]]);
     put("extruder", [["temperature", extruder.temperature], ["target", extruder.target]]);
     put("heater_bed", [["temperature", bed.temperature], ["target", bed.target]]);
     put("print_stats", [["state", state], ["filename", filename], ["message", message]]);
     put("virtual_sdcard", [["progress", progress()]]);
     put("configfile", [["settings", settings], ["warnings", [for (text in warnings) {
-      type:"warning", message:text
-    }
-    ]]]);
+      type: "warning", message: text
+    }]]]);
     return table;
   }
 
@@ -211,20 +204,16 @@ class FakeMoonrakerServer {
       if (own == null) continue;
       var fields:Dynamic = {};
       var wanted = asked.get(name);
-      for (field in own.keys()) if (wanted.length == 0 || wanted.indexOf(field) >= 0) Reflect.setField(
-        fields,
+      for (field in own.keys()) if (wanted.length == 0 || wanted.indexOf(field) >= 0) Reflect.setField(fields,
         field,
-        own.get(field)
-      );
+        own.get(field));
       Reflect.setField(result, name, fields);
     }
     return result;
   }
 
-  function sendHttp(link:Link, status:Int, reason:String, value:Dynamic):Void TransportInterop.send(
-    link.transport,
-    FakeHttpResponse.encode(status, reason, "application/json", Bytes.ofString(Json.stringify(value)))
-  );
+  function sendHttp(link:Link, status:Int, reason:String, value:Dynamic):Void TransportInterop.send(link.transport,
+    FakeHttpResponse.encode(status, reason, "application/json", Bytes.ofString(Json.stringify(value))));
 
   function sendSocket(link:Link, value:Dynamic):Void {
     var payload = Bytes.ofString(Json.stringify(value));
@@ -296,10 +285,8 @@ class FakeMoonrakerServer {
           var message = socket.next();
           if (message == null) break;
           if (message.opcode == WebSocketMessage.TEXT) rpc(link, Json.parse(message.text()));
-          else if (message.opcode == WebSocketMessage.PING) TransportInterop.send(
-            link.transport,
-            WebSocketFrames.encode(WebSocketMessage.PONG, message.payload)
-          );
+          else if (message.opcode == WebSocketMessage.PING) TransportInterop.send(link.transport,
+            WebSocketFrames.encode(WebSocketMessage.PONG, message.payload));
           else if (message.opcode == WebSocketMessage.PONG) {
             if (message.text() == "alive") pongs++;
           } else if (message.opcode == WebSocketMessage.CLOSE) {
@@ -335,10 +322,8 @@ class FakeMoonrakerServer {
       var status = select(asked);
       for (name in Reflect.fields(status)) {
         var fields:Dynamic = Reflect.field(status, name);
-        for (field in Reflect.fields(fields)) link.sent.set(
-          name + "." + field,
-          Json.stringify(Reflect.field(fields, field))
-        );
+        for (field in Reflect.fields(fields)) link.sent.set(name + "." + field,
+          Json.stringify(Reflect.field(fields, field)));
       }
       sendSocket(link, {jsonrpc: "2.0", result: {eventtime: 0.0, status: status}, id: id});
     } else sendSocket(link, {jsonrpc: "2.0", error: {code: -32601, message: "Method not found"}, id: id});
@@ -361,8 +346,7 @@ class FakeMoonrakerServer {
           startupLeft--;
           answer = "startup";
         } else if (klippyState == "startup") klippyState = answer = "ready";
-        sendHttp(
-          link,
+        sendHttp(link,
           200,
           "OK",
           {result: {
@@ -370,8 +354,7 @@ class FakeMoonrakerServer {
             klippy_connected: answer != "error",
             state_message: stateMessage,
             moonraker_version: "fake"
-          }}
-        );
+          }});
       case ["GET", "/printer/objects/query"]:
         var asked = new Map<String, Array<String>>();
         for (name in query.keys()) asked.set(name, query.get(name).length == 0 ? [] : query.get(name).split(","));
@@ -415,10 +398,8 @@ class FakeMoonrakerServer {
           var name = [for (part in parts) percentDecode(part)].join("/");
           var content = root == "config" ? configFiles.get(name) : root == "gcodes" ? files.get(name) : null;
           if (content == null) sendHttp(link, 404, "Not Found", {error: {message: "file not found"}});
-          else TransportInterop.send(
-            link.transport,
-            FakeHttpResponse.encode(200, "OK", "text/csv", Bytes.ofString(content))
-          );
+          else TransportInterop.send(link.transport,
+            FakeHttpResponse.encode(200, "OK", "text/csv", Bytes.ofString(content)));
         } else sendHttp(link, 404, "Not Found", {error: {message: "no such endpoint"}});
     }
   }
@@ -429,11 +410,9 @@ class FakeMoonrakerServer {
       sendHttp(link, 400, "Bad Request", {error: {message: "not an upgrade"}});
       return;
     }
-    TransportInterop.send(
-      link.transport,
+    TransportInterop.send(link.transport,
       Bytes.ofString("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-      + "Sec-WebSocket-Accept: " + WebSocketFrames.acceptFor(key) + "\r\n\r\n")
-    );
+      + "Sec-WebSocket-Accept: " + WebSocketFrames.acceptFor(key) + "\r\n\r\n"));
     link.socket = new WebSocketReader();
   }
 

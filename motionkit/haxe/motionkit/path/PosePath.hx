@@ -73,12 +73,11 @@ class PosePath implements MotionPath {
       var driven = drive.slice(from, to);
       // The slice spans the pieces' lengths as summed from zero; keep the path's own.
       if (driven
-        != null) result.drive = Math.abs(driven.pathLength - result.length()) <= 1e-9 ? driven : new DistanceDrive(
-          driven.joint,
-          driven.intervals,
-          result.length(),
-          driven.ramp
-        );
+        != null) result.drive = Math.abs(driven.pathLength - result.length()) <= 1e-9
+        ? driven : new DistanceDrive(driven.joint,
+        driven.intervals,
+        result.length(),
+        driven.ramp);
     }
     return result;
   }

@@ -37,19 +37,15 @@ class CanonicalJson {
         quote(s);
       case JArray(items):
         if (items.length == 0) "[]" else if (flat(items)) "[" + [for (i in items) text(i,
-          digits, inner)].join(", ") + "]" else "[\n" + [for (i in items) inner + text(
-            i,
-            digits,
-            inner
-          )].join(",\n") + "\n" + indent + "]";
+          digits, inner)].join(", ") + "]" else "[\n" + [for (i in items) inner + text(i,
+          digits,
+          inner)].join(",\n") + "\n" + indent + "]";
       case JObject(fields):
         var keys = [for (k in fields.keys()) k];
         keys.sort((a, b) -> a < b ? -1 : (a > b ? 1 : 0));
-        if (keys.length == 0) "{}" else "{\n" + [for (k in keys) inner + quote(k) + ": " + text(
-          fields.get(k),
+        if (keys.length == 0) "{}" else "{\n" + [for (k in keys) inner + quote(k) + ": " + text(fields.get(k),
           digits,
-          inner
-        )].join(",\n") + "\n" + indent + "}";
+          inner)].join(",\n") + "\n" + indent + "}";
     };
   }
 

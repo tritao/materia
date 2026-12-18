@@ -31,9 +31,12 @@ class MandrelRadialSupport {
       && bandEnd <= sleeveEnd && bandStart >= 0 && bandEnd <= mandrel.parameterNumber("height")
       && radialGap >= 0 && radialGap <= mandrel.parameterNumber("expansion") / 2 + 1e-9;
     var t = mandrel.parameterNumber("sleeveWall"),
-      length = mandrel.parameterNumber("sleeveLength"), r = mandrel.parameterNumber("outside") / 2 - t / 2;
-    var e = mandrel.parameterNumber("sleeveYoungs"), nu = mandrel.parameterNumber("sleevePoisson"),
-      cavity = mandrel.parameterNumber("oilCavity"), bulk = mandrel.parameterNumber("oilBulkModulus");
+      length = mandrel.parameterNumber("sleeveLength"),
+      r = mandrel.parameterNumber("outside") / 2 - t / 2;
+    var e = mandrel.parameterNumber("sleeveYoungs"),
+      nu = mandrel.parameterNumber("sleevePoisson"),
+      cavity = mandrel.parameterNumber("oilCavity"),
+      bulk = mandrel.parameterNumber("oilBulkModulus");
     // Two conforming steel half spaces under a harmonic normal traction:
     // combined displacement = 4*p/(E_prime*q), E_prime=E/(1-nu²).
     // Finite sleeve geometry and surface roughness make this an estimate.
@@ -42,10 +45,8 @@ class MandrelRadialSupport {
     if (band <= 0 || r <= t || nu <= 0 || nu >= 0.5) throw "invalid mandrel support geometry";
     var rigidity = e * t * t * t / (12 * (1 - nu * nu));
     sleeveStiffness = rigidity * Math.PI * r * (Math.pow(Math.PI,
-      4) / (2 * Math.pow(length, 3)) + 9 * length / (2 * Math.pow(
-        r,
-        4
-      )) + (4 - nu) * Math.PI * Math.PI / (r * r * length));
+      4) / (2 * Math.pow(length, 3)) + 9 * length / (2 * Math.pow(r,
+      4)) + (4 - nu) * Math.PI * Math.PI / (r * r * length));
     var lo = bandStart - (sleeveStart + sleeveEnd) / 2, hi = bandEnd - (sleeveStart + sleeveEnd) / 2;
     var bandIntegral = band
       / 2 + length / (4 * Math.PI) * (Math.sin(2 * Math.PI * hi / length) - Math.sin(2 * Math.PI * lo / length));

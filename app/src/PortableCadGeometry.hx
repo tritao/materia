@@ -12,14 +12,12 @@ typedef PreparedCadGeometry = {
 };
 
 class PortableCadGeometry {
-  public static function prepare(
-    part:SceneArtifactPart,
-    minimum:Array<Float>,
-    maximum:Array<Float>,
-    scale:Float,
-    centered:Bool = true,
-    ?origin:Array<Float>
-  ):PreparedCadGeometry {
+  public static function prepare(part:SceneArtifactPart,
+      minimum:Array<Float>,
+      maximum:Array<Float>,
+      scale:Float,
+      centered:Bool = true,
+      ?origin:Array<Float>):PreparedCadGeometry {
     if (!finite(scale) || scale <= 0 || part.vertexCount <= 0 || part.indexCount <= 0 || part.indexCount % 3 != 0
       || part.vertices.length != part.vertexCount * 24 || part.normals.length != part.vertexCount * 24
       || part.indices.length != part.indexCount * 4) throw "CAD mesh has inconsistent streams";
@@ -34,7 +32,8 @@ class PortableCadGeometry {
       var y = (part.vertices.getDouble(source + 8) - centerY) * scale;
       var z = (part.vertices.getDouble(source + 16) - centerZ) * scale;
       var nx = part.normals.getDouble(source),
-        ny = part.normals.getDouble(source + 8), nz = part.normals.getDouble(source + 16);
+        ny = part.normals.getDouble(source + 8),
+        nz = part.normals.getDouble(source + 16);
       if (!finite(x) || !finite(y) || !finite(z)
         || !finite(nx) || !finite(ny) || !finite(nz)) throw "CAD mesh contains a non-finite vertex or normal";
       positions.setFloat(target, x);

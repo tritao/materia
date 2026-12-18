@@ -19,8 +19,7 @@ import materia.tooling.ToolingValidation;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingDiagnostic.ToolingSeverity;
 
-class InsertAnchorScreenDefect extends haxe.Exception {
-}
+class InsertAnchorScreenDefect extends haxe.Exception {}
 
 /** A remembered derivation: the anchored source's values, or why no pattern fits. */
 enum InsertAnchorDerivation {
@@ -63,13 +62,11 @@ class InsertAnchorGeometry {
   /** Proud steel is permitted only beyond the declared casting face. Inside
  * the envelope it must remain in resin and clear all other source inserts,
  * `neighbours`, whose steel is built once for every candidate tried. */
-  public static function checkSourceClearance(
-    candidate:machinekit.structural.MineralFoundation.CastInsertPlacement,
-    neighbours:SourceSteel,
-    resin:cadkit.modeling.Part,
-    dimensions:Array<Float>,
-    minimumClearance:Float
-  ):Void {
+  public static function checkSourceClearance(candidate:machinekit.structural.MineralFoundation.CastInsertPlacement,
+      neighbours:SourceSteel,
+      resin:cadkit.modeling.Part,
+      dimensions:Array<Float>,
+      minimumClearance:Float):Void {
     var others = neighbours.rows;
     // Source sheet/plate frames are signed axis permutations. Their
     // box-to-box distance is exact, so reject insufficient source lands before
@@ -131,50 +128,35 @@ class InsertAnchorGeometry {
           case Bolted(_, anchors):
             for (anchor in anchors) {
               var hole = spec.holes.filter(hole -> hole.id == anchor.holeId)[0];
-              var frame = F.compose(
-                other.pose,
-                materia.casting.InsertAnchorage.InsertAnchorageCodec.bearingFrame(hole, anchor)
-              );
+              var frame = F.compose(other.pose,
+                materia.casting.InsertAnchorage.InsertAnchorageCodec.bearingFrame(hole, anchor));
               var screw = anchor.screw, axis = F.transformVector(frame, 0, 0, 1);
-              var origin = F.transformPoint(frame, 0, 0, 0), flange = F.transformPoint(
-                frame,
-                0,
-                0,
-                -screw.flangeThicknessMm
-              );
+              var origin = F.transformPoint(frame, 0, 0, 0),
+                flange = F.transformPoint(frame,
+                  0,
+                  0,
+                  -screw.flangeThicknessMm);
               var distance = materia.casting.InsertAnchorage.InsertAnchorScreen.inside(origin,
                 faces) ? 0.0 : Math.POSITIVE_INFINITY;
               for (face in faces) {
-                distance = Math.min(
-                  distance,
-                  materia.casting.InsertAnchorage.InsertAnchorScreen.cylinderFace(
-                    origin,
-                    axis,
-                    screw.thread.majorDiameter / 2,
-                    screw.lengthMm,
-                    face
-                  )
-                );
-                distance = Math.min(
-                  distance,
-                  materia.casting.InsertAnchorage.InsertAnchorScreen.cylinderFace(
-                    flange,
-                    axis,
-                    screw.flangeDiameterMm / 2,
-                    screw.flangeThicknessMm,
-                    face
-                  )
-                );
-                distance = Math.min(
-                  distance,
-                  materia.casting.InsertAnchorage.InsertAnchorScreen.hexFace(
-                    frame,
-                    screw.headAcrossFlatsMm,
-                    -screw.headHeightMm,
-                    -screw.flangeThicknessMm,
-                    face
-                  )
-                );
+                distance = Math.min(distance,
+                  materia.casting.InsertAnchorage.InsertAnchorScreen.cylinderFace(origin,
+                  axis,
+                  screw.thread.majorDiameter / 2,
+                  screw.lengthMm,
+                  face));
+                distance = Math.min(distance,
+                  materia.casting.InsertAnchorage.InsertAnchorScreen.cylinderFace(flange,
+                  axis,
+                  screw.flangeDiameterMm / 2,
+                  screw.flangeThicknessMm,
+                  face));
+                distance = Math.min(distance,
+                  materia.casting.InsertAnchorage.InsertAnchorScreen.hexFace(frame,
+                  screw.headAcrossFlatsMm,
+                  -screw.headHeightMm,
+                  -screw.flangeThicknessMm,
+                  face));
               }
               if (distance + 1e-7 < minimumClearance) throw "Lifting blank lacks casting cover to source anchor: "
                 + candidate.id + " / " + other.id + "/" + anchor.id;
@@ -215,7 +197,9 @@ class InsertAnchorGeometry {
     if (components.length == 0) return [];
     var assembly = CastingMoldCad.assembly(plan), poses = assembly.solvedPoses();
     var parts:Array<Part> = [],
-      placed:Map<String, Part> = [], bounds:Map<String, Array<Float>> = [], checks:Array<ToolingValidation> = [];
+      placed:Map<String, Part> = [],
+      bounds:Map<String, Array<Float>> = [],
+      checks:Array<ToolingValidation> = [];
     try {
       for (member in assembly.components()) {
         var local = member.component.geometry();
@@ -236,10 +220,8 @@ class InsertAnchorGeometry {
           && part.anchorId == hardware.anchorId) part.id];
         var conflicts:Array<String> = [];
         for (member in assembly.components()) {
-          if (own.indexOf(member.id) >= 0 || member.id == materia.tooling.ToolingIds.derive(
-            "insert-",
-            hardware.insertId
-          )) continue;
+          if (own.indexOf(member.id) >= 0 || member.id == materia.tooling.ToolingIds.derive("insert-",
+            hardware.insertId)) continue;
           for (id in own) {
             var a = bounds.get(id), b = bounds.get(member.id), disjoint = false;
             for (axis in 0...3) if (Math.min(a[axis + 3], b[axis + 3]) <= Math.max(a[axis], b[axis])) disjoint = true;
@@ -256,14 +238,12 @@ class InsertAnchorGeometry {
           }
         }
         conflicts.sort(Reflect.compare);
-        var finding = check(
-          hardware.insertId,
+        var finding = check(hardware.insertId,
           hardware.anchorId,
           "tooling-interference",
           conflicts.length == 0,
           conflicts.length == 0 ? "Exact source anchor hardware clears all realized mold members."
-          : "Source anchor intersects mold members: " + conflicts.join(", ")
-        );
+          : "Source anchor intersects mold members: " + conflicts.join(", "));
         finding.affectedIds = finding.affectedIds.concat(conflicts);
         checks.push(finding);
       }
@@ -277,14 +257,13 @@ class InsertAnchorGeometry {
   }
 
   public static function review(input:CastingToolingInput,
-    ?bearingStrengthMPa:Float, ?tensileStrengthMPa:Float):Array<ToolingValidation> {
+      ?bearingStrengthMPa:Float, ?tensileStrengthMPa:Float):Array<ToolingValidation> {
     if (input.inserts.filter(insert -> switch insert.anchorage {
       case Bolted(_, _):
         true;
       default:
         false;
-    }
-    ).length == 0) return [];
+    }).length == 0) return [];
     var parts:Array<Part> = [], shapes:Array<cadkit.Shape> = [], result:Array<ToolingValidation> = [];
     function own(part:Part):Part {
       parts.push(part);
@@ -327,60 +306,51 @@ class InsertAnchorGeometry {
               metal.push(placed);
               if (component.kind == InsertAnchorComponentKind.Bolt) {
                 bolt = placed;
-                bearingPose = F.compose(
-                  insert.pose,
-                  C.bearingFrame(spec.holes.filter(h -> h.id == anchor.holeId)[0], anchor)
-                );
+                bearingPose = F.compose(insert.pose,
+                  C.bearingFrame(spec.holes.filter(h -> h.id == anchor.holeId)[0], anchor));
               }
             }
             var exposed = own(own(Part.fuseAll(metal)).subtractAll([exterior]));
             var outside = own(exposed.subtractAll([bulk]));
             var contained = outside.volume() <= 1e-6, cover = contained ? boundaryDistance(exposed, bulk) : 0.0;
-            result.push(check(
-              insert.id,
+            result.push(check(insert.id,
               anchor.id,
               "cover",
               contained && cover + 1e-7 >= rules.minimumCoverMm,
               contained ? "Minimum exposed-casting boundary cover " + cover + " mm; requires " + rules.minimumCoverMm
-              + " mm." : "Anchor hardware outside its steel insert extends into a source cavity or outside the casting."
-            ));
+              + " mm."
+              : "Anchor hardware outside its steel insert extends into a source cavity or outside the casting."));
             if (bolt == null) throw "Missing source flange anchor: " + insert.id + "/" + anchor.id;
             var placedBolt:Part = bolt;
             var point = F.transformPoint(bearingPose, 0, 0, 0);
             var normal = F.transformVector(bearingPose, 0, 0, 1);
             var embedment = InsertAnchorGeometry.axialEmbedment(point, normal, bulk);
-            result.push(check(
-              insert.id,
+            result.push(check(insert.id,
               anchor.id,
               "embedment",
               embedment + 1e-7 >= rules.minimumEmbedmentMm,
               "Axial depth from flange bearing plane to the exposed casting boundary toward the loaded insert face "
-              + embedment + " mm; requires " + rules.minimumEmbedmentMm + " mm."
-            ));
+              + embedment + " mm; requires " + rules.minimumEmbedmentMm + " mm."));
             var origin = cadkit.Geometry.vec3(point.x, point.y, point.z);
             var direction = cadkit.Geometry.vec3(normal.x, normal.y, normal.z);
             var face = ownShape(placedBolt.shape.section(origin, direction));
             var resinFace = ownShape(resin.shape.section(origin, direction));
             var contact = ownShape(face.planarCommon(resinFace)), area = contact.area();
-            result.push(check(
-              insert.id,
+            result.push(check(insert.id,
               anchor.id,
               "bearing-area",
               area + 1e-7 >= rules.minimumBearingAreaMm2,
               "Actual flange face bearing on nominal source resin "
               + area + " mm2; requires " + rules.minimumBearingAreaMm2
-              + " mm2. Tooling interference and physical capacity are not qualified by this source-only check."
-            ));
+              + " mm2. Tooling interference and physical capacity are not qualified by this source-only check."));
             capacityGeometry.push({anchorId: anchor.id, bearingAreaMm2: area, embedmentMm: embedment});
           }
-          result = result.concat(materia.casting.InsertAnchorage.InsertAnchorageChecks.materialChecks(
-            insert,
+          result = result.concat(materia.casting.InsertAnchorage.InsertAnchorageChecks.materialChecks(insert,
             capacityGeometry,
             bearingStrengthMPa == null ? materia.casting.CastingInput.Unresolved("Cured mix bearing strength")
             : materia.casting.CastingInput.Known(bearingStrengthMPa),
             tensileStrengthMPa == null ? materia.casting.CastingInput.Unresolved("Cured mix tensile strength")
-            : materia.casting.CastingInput.Known(tensileStrengthMPa)
-          ));
+            : materia.casting.CastingInput.Known(tensileStrengthMPa)));
       }
     } catch (error:Dynamic) {
       for (shape in shapes) shape.close();
@@ -408,25 +378,23 @@ class InsertAnchorGeometry {
   }
 
   static function check(insertId:String,
-    anchorId:String, suffix:String, passed:Bool, message:String):ToolingValidation return {
-      rule: "tooling.insert.anchorage." + insertId + "." + anchorId + ".cad." + suffix,
-      affectedIds: [insertId],
-      status: passed ? ToolingCheckStatus.Pass : ToolingCheckStatus.Fail,
-      severity : passed ? ToolingSeverity.Info : ToolingSeverity.Error,
-      message : message,
-      evidence : []
-    };
+      anchorId:String, suffix:String, passed:Bool, message:String):ToolingValidation return {
+        rule: "tooling.insert.anchorage." + insertId + "." + anchorId + ".cad." + suffix,
+        affectedIds: [insertId],
+        status: passed ? ToolingCheckStatus.Pass : ToolingCheckStatus.Fail,
+        severity: passed ? ToolingSeverity.Info : ToolingSeverity.Error,
+        message: message,
+        evidence: []
+      };
 
 
 
   /** Source authoring: add only the declared back-hole pattern. Existing bought-part
 	 * hole routes remain unchanged, including transfer drilling after casting. */
-  public static function backPattern(
-    source:CastInsert,
-    thread:cadkit.threads.ThreadSpec,
-    rules:InsertAnchorRules,
-    points:Array<InsertBackAnchorChoice>
-  ):CastInsert {
+  public static function backPattern(source:CastInsert,
+      thread:cadkit.threads.ThreadSpec,
+      rules:InsertAnchorRules,
+      points:Array<InsertBackAnchorChoice>):CastInsert {
     var spec = source.insertSpec();
     switch spec.anchorage {
       case Undeclared:
@@ -470,23 +438,17 @@ class InsertAnchorGeometry {
       });
     }
     var selected = choose(spec, rules, anchors), values = source.values().copy();
-    values.setToken("holes", InsertHoles.fromNeutral(spec.holes)).setToken(
-      "origin",
-      haxe.Json.stringify(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))
-    ).setToken(
-      "anchorage",
-      haxe.Json.stringify(C.record(selected))
-    );
+    values.setToken("holes", InsertHoles.fromNeutral(spec.holes)).setToken("origin",
+      haxe.Json.stringify(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))).setToken("anchorage",
+      haxe.Json.stringify(C.record(selected)));
     return new CastInsert(values);
   }
 
-  public static function demand(
-    spec:InsertSpec,
-    ruleId:String,
-    factor:Float,
-    liftingShareN:Float,
-    anchorHoleIds:Array<String>
-  ):InsertAnchorDemand {
+  public static function demand(spec:InsertSpec,
+      ruleId:String,
+      factor:Float,
+      liftingShareN:Float,
+      anchorHoleIds:Array<String>):InsertAnchorDemand {
     var occupied = C.occupiedHoleIds(spec.anchorage).concat(anchorHoleIds);
     var loads:Array<{holeId:String, preloadN:Float}> = [];
     for (hole in spec.holes) {
@@ -507,7 +469,7 @@ class InsertAnchorGeometry {
   }
 
   public static function choose(spec:InsertSpec,
-    rules:InsertAnchorRules, choices:Array<InsertAnchorChoice>):InsertAnchorage {
+      rules:InsertAnchorRules, choices:Array<InsertAnchorChoice>):InsertAnchorage {
     var anchors:Array<InsertBoltAnchor> = [];
     for (choice in choices) {
       var holes = spec.holes.filter(hole -> hole.id == choice.holeId);
@@ -540,26 +502,22 @@ class InsertAnchorGeometry {
         for (anchor in anchors) {
           var matches = holes.filter(hole -> hole.id == anchor.holeId);
           if (matches.length != 1) throw "Missing physical pre-cast anchor hole: " + anchor.id;
-          var hole = matches[0], service = source.holes.filter(h -> h.id == anchor.holeId)[0], bearing = C.bearingFrame(
-            service,
-            anchor
-          );
+          var hole = matches[0],
+            service = source.holes.filter(h -> h.id == anchor.holeId)[0],
+            bearing = C.bearingFrame(service,
+              anchor);
           var screw = HexFlangeBolt.metric(anchor.screw.thread.designation, anchor.screw.lengthMm, Steel88);
           if (!sameScrew(screwRecord(screw),
             anchor.screw)) throw "Anchor hardware differs from selected standard components: " + anchor.id;
           var headInRaw = F.compose(F.inverse(hole.frame), bearing);
           if (headInRaw.z > 1e-8) throw "Anchor flange intersects pre-cast steel: " + anchor.id;
-          var failures = materia.casting.ThreadedFastenerFit.checkIntervals(
-            service,
+          var failures = materia.casting.ThreadedFastenerFit.checkIntervals(service,
             service.frame,
             {shankLength: anchor.screw.lengthMm, threadedLength: anchor.screw.threadedLengthMm, bearingFrame: bearing},
-            anchor.id
-          ).concat(materia.casting.ThreadedFastenerFit.checkIntervals(
-            hole,
+            anchor.id).concat(materia.casting.ThreadedFastenerFit.checkIntervals(hole,
             hole.frame,
             {shankLength: anchor.screw.lengthMm, threadedLength: anchor.screw.threadedLengthMm, bearingFrame: bearing},
-            anchor.id
-          )).filter(finding -> !finding.passed);
+            anchor.id)).filter(finding -> !finding.passed);
           if (failures.length > 0) throw "Anchor source thread fit fails: "
             + anchor.id + ": " + [for (f in failures) f.message].join("; ");
           result.push({
@@ -577,10 +535,8 @@ class InsertAnchorGeometry {
   /** Both holes must retain their declared material wall. Screw diametral
 	 * clearance alone cannot protect the steel between intersecting bore spans. */
   public static function requiredHoleLigament(a:materia.casting.InsertHole,
-    b:materia.casting.InsertHole):Float return InsertAnchorSelection.requiredHoleLigament(
-      a,
-      b
-    );
+      b:materia.casting.InsertHole):Float return InsertAnchorSelection.requiredHoleLigament(a,
+    b);
 
   /** Exact separation of the declared bore/major-thread design envelopes, in
 	 * insert coordinates. Counterbores and reliefs retain their own axial spans.
@@ -612,16 +568,17 @@ class InsertAnchorGeometry {
     function envelope(hole:materia.casting.InsertHole):cadkit.modeling.Part {
       var cached = shapes.get(hole.id);
       if (cached != null) return cached;
-      var shape = machinekit.component.Solids.building([], owned -> {function add(radius: Float,
-        from: Float, to: Float): Void owned.push(machinekit.design.DesignGeometry.envelope({
-          id: hole.id,
-          frame: hole.frame,
-          volume: CylinderVolume(radius, from, to)
-        }));
-      add((hole.thread == null ? hole.diameter : hole.thread.majorDiameter) / 2, 0, hole.depth);
-      if (hole.counterbore != null) add(hole.counterbore.diameter / 2, 0, hole.counterbore.depth);
-      if (hole.relief != null) add(hole.relief.diameter / 2, hole.relief.start, hole.depth);
-      return machinekit.component.Solids.union(owned);
+      var shape = machinekit.component.Solids.building([], owned -> {
+        function add(radius:Float,
+            from:Float, to:Float):Void owned.push(machinekit.design.DesignGeometry.envelope({
+              id: hole.id,
+              frame: hole.frame,
+              volume: CylinderVolume(radius, from, to)
+            }));
+        add((hole.thread == null ? hole.diameter : hole.thread.majorDiameter) / 2, 0, hole.depth);
+        if (hole.counterbore != null) add(hole.counterbore.diameter / 2, 0, hole.counterbore.depth);
+        if (hole.relief != null) add(hole.relief.diameter / 2, hole.relief.start, hole.depth);
+        return machinekit.component.Solids.union(owned);
       });
       shapes.set(hole.id, shape);
       return shape;
@@ -681,22 +638,16 @@ class InsertAnchorGeometry {
   /** Exact ray exit to the exposed composite-casting boundary. Steel/resin
 	 * interfaces do not substitute for that surface. Used by source sizing and
 	 * its independent tooling review; source geometry is borrowed. */
-  public static function axialEmbedment(
-    point:materia.assembly.AssemblyDefinition.AssemblyVector,
-    direction:materia.assembly.AssemblyDefinition.AssemblyVector,
-    bulk:cadkit.modeling.Part
-  ):Float {
+  public static function axialEmbedment(point:materia.assembly.AssemblyDefinition.AssemblyVector,
+      direction:materia.assembly.AssemblyDefinition.AssemblyVector,
+      bulk:cadkit.modeling.Part):Float {
     var bounds = bulk.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
     var dx = hi.get_x() - lo.get_x(), dy = hi.get_y() - lo.get_y(), dz = hi.get_z() - lo.get_z();
     var length = 2 * Math.sqrt(dx * dx + dy * dy + dz * dz);
-    var ray = cadkit.modeling.Curve.line(
-      new cadkit.modeling.Vector(point.x, point.y, point.z),
-      new cadkit.modeling.Vector(
-        point.x + direction.x * length,
-        point.y + direction.y * length,
-        point.z + direction.z * length
-      )
-    );
+    var ray = cadkit.modeling.Curve.line(new cadkit.modeling.Vector(point.x, point.y, point.z),
+      new cadkit.modeling.Vector(point.x + direction.x * length,
+      point.y + direction.y * length,
+      point.z + direction.z * length));
     var depth = Math.POSITIVE_INFINITY;
     var intersection:Null<cadkit.Shape> = null;
     try {
@@ -724,11 +675,9 @@ class InsertAnchorGeometry {
 
   /** Square land for a central clearance bore and corner anchors. Both bore
 	 * walls survive: the corner bore must lie wholly outside the central wall. */
-  public static function minimumClearancePadSide(
-    diameter:Float,
-    thickness:Float,
-    material:materia.casting.InsertMaterial
-  ):Float {
+  public static function minimumClearancePadSide(diameter:Float,
+      thickness:Float,
+      material:materia.casting.InsertMaterial):Float {
     var central = machinekit.design.ThreadedHolePolicy.clearance(diameter);
     for (size in availableSizes()) {
       var hole:materia.casting.InsertHole;
@@ -744,15 +693,13 @@ class InsertAnchorGeometry {
   /** Resin land for the demand-admitted back pattern. Use the same footprint
 	 * rule as the final native selection, rather than the smallest catalogue
 	 * thread. Final casting containment and cover remain mandatory. */
-  public static function minimumOuterLand(
-    id:String,
-    source:CastInsert,
-    rule:InsertAnchorPatternRule,
-    liftingShareN:Float
-  ): {
-    x: Float,
-    y: Float
-  } {
+  public static function minimumOuterLand(id:String,
+      source:CastInsert,
+      rule:InsertAnchorPatternRule,
+      liftingShareN:Float):{
+        x:Float,
+        y:Float
+      } {
     var sized = derive(id, source, rule, FootprintOnly, liftingShareN).insertSpec();
     var raw = switch materia.casting.InsertFinishing.assess(sized.body, sized.interfaces) {
       case Resolved(result):
@@ -768,14 +715,10 @@ class InsertAnchorGeometry {
         for (anchor in anchors) {
           var hole = sized.holes.filter(h -> h.id == anchor.holeId)[0];
           var margin = anchor.screw.flangeDiameterMm / 2 + rules.minimumCoverMm;
-          land.x = Math.max(
-            land.x,
-            Math.max(stock.x - hole.frame.x + margin, hole.frame.x + margin - stock.x - stock.width)
-          );
-          land.y = Math.max(
-            land.y,
-            Math.max(stock.y - hole.frame.y + margin, hole.frame.y + margin - stock.y - stock.depth)
-          );
+          land.x = Math.max(land.x,
+            Math.max(stock.x - hole.frame.x + margin, hole.frame.x + margin - stock.x - stock.width));
+          land.y = Math.max(land.y,
+            Math.max(stock.y - hole.frame.y + margin, hole.frame.y + margin - stock.y - stock.depth));
         }
       default:
         throw "Missing demand-sized anchor pattern: " + id;
@@ -791,20 +734,18 @@ class InsertAnchorGeometry {
   }
 
   static function holeForStock(size:String,
-    thickness:Float, material:materia.casting.InsertMaterial):materia.casting.InsertHole {
+      thickness:Float, material:materia.casting.InsertMaterial):materia.casting.InsertHole {
     var nominal = HexFlangeBolt.catalog().get(size);
     var thread = machinekit.standard.FastenerThreads.coarse(nominal.diameter).mating();
     return InsertHoles.records(InsertHoles.tappedBlind(InsertHoles.metricThread(thread), thickness, material))[0];
   }
 
 
-  public static function derive(
-    id:String,
-    source:CastInsert,
-    rule:InsertAnchorPatternRule,
-    context:InsertAnchorContext,
-    liftingShareN:Float
-  ):CastInsert {
+  public static function derive(id:String,
+      source:CastInsert,
+      rule:InsertAnchorPatternRule,
+      context:InsertAnchorContext,
+      liftingShareN:Float):CastInsert {
     var known = derived.get(derivationKey(source, rule, context, liftingShareN), () -> {
       try return Built(build(source, rule, context, liftingShareN).values().copy()) catch (error:Dynamic) {
         if (Std.isOfType(error, InsertAnchorScreenDefect)) throw error;
@@ -822,14 +763,13 @@ class InsertAnchorGeometry {
    * derives the same fixed inserts in every pass and once more for the lifting layout, and the result (or the reason none
    * fits) depends on nothing else. Only component values are kept; each caller gets its own copy.
    */
-  static final derived:machinekit.cache.Memo<InsertAnchorDerivation> = new machinekit.cache.Memo<InsertAnchorDerivation>("anchor-derivations", 512);
+  static final derived:machinekit.cache.Memo<InsertAnchorDerivation> =
+    new machinekit.cache.Memo<InsertAnchorDerivation>("anchor-derivations", 512);
 
-  static function derivationKey(
-    source:CastInsert,
-    rule:InsertAnchorPatternRule,
-    context:InsertAnchorContext,
-    liftingShareN:Float
-  ):Null<String> {
+  static function derivationKey(source:CastInsert,
+      rule:InsertAnchorPatternRule,
+      context:InsertAnchorContext,
+      liftingShareN:Float):Null<String> {
     var where = switch context {
       case FootprintOnly: "footprint";
       case Casting(_, pose, bodyKey): bodyKey == null ? null : bodyKey + "|" + haxe.Json.stringify(pose);
@@ -838,12 +778,10 @@ class InsertAnchorGeometry {
       + "|" + where + "|" + Std.string(liftingShareN);
   }
 
-  static function build(
-    source:CastInsert,
-    rule:InsertAnchorPatternRule,
-    context:InsertAnchorContext,
-    liftingShareN:Float
-  ):CastInsert {
+  static function build(source:CastInsert,
+      rule:InsertAnchorPatternRule,
+      context:InsertAnchorContext,
+      liftingShareN:Float):CastInsert {
     InsertAnchorSelection.validateRule(rule);
     if (!Math.isFinite(liftingShareN) || liftingShareN < 0) throw "Invalid source lifting demand";
     var spec = source.insertSpec();
@@ -869,11 +807,9 @@ class InsertAnchorGeometry {
         continue;
       }
       var insertion = materia.casting.InsertHole.InsertHoleCodec.threadLimits(hole).minEngagement;
-      var lengths = rule.screwLengthsMm.filter(length -> length > insertion && HexFlangeBolt.metric(
-        size,
+      var lengths = rule.screwLengthsMm.filter(length -> length > insertion && HexFlangeBolt.metric(size,
         length,
-        Steel88
-      ).threadedLength() >= insertion);
+        Steel88).threadedLength() >= insertion);
       lengths.sort(Reflect.compare);
       if (lengths.length == 0) {
         failures.push(size + ": no declared screw length leaves the flange outside the insert");
@@ -907,64 +843,60 @@ class InsertAnchorGeometry {
     }
   }
 
-  static function selectPattern(
-    source:CastInsert,
-    spec:InsertSpec,
-    rule:InsertAnchorPatternRule,
-    context:InsertAnchorContext,
-    stock:materia.casting.Box3,
-    choices:Array<InsertAnchorStockChoice>,
-    failures:Array<String>,
-    liftingShareN:Float,
-    window:Null<AnchorWindow>
-  ):CastInsert {
+  static function selectPattern(source:CastInsert,
+      spec:InsertSpec,
+      rule:InsertAnchorPatternRule,
+      context:InsertAnchorContext,
+      stock:materia.casting.Box3,
+      choices:Array<InsertAnchorStockChoice>,
+      failures:Array<String>,
+      liftingShareN:Float,
+      window:Null<AnchorWindow>):CastInsert {
     var boundary = window == null ? [] : planarBoundary(window.region);
     var tested = new Map<String, Bool>(), screws = new Map<String, InsertAnchorScrew>();
     var candidate = InsertAnchorSelection.select(spec, rule, demand(spec,
-      rule.id, rule.demandFactor, liftingShareN, []), choices, failures, item -> {for (point in item.points) {
-      var selected = {
-        id: point.id,
-        xMm: point.xMm,
-        yMm: point.yMm,
-        lengthMm: item.lengthMm,
-        insertionMm: point.insertionMm,
-        locking: point.locking
-      };
-      var key = item.size + ":" + point.xMm + ":" + point.yMm + ":" + item.lengthMm;
-      if (!tested.exists(key)) {
-        var screwKey = item.size + ":" + item.lengthMm;
-        if (!screws.exists(screwKey)) screws.set(
-          screwKey,
-          screwRecord(HexFlangeBolt.metric(item.size, item.lengthMm, Steel88))
-        );
-        var accepted = switch context {
-          case FootprintOnly:
-            true;
-          case Casting(_, pose, _):
-            InsertAnchorScreen.accepts(
-              selected,
-              screws.get(screwKey),
-              stock.z,
-              pose,
-              boundary,
-              item.rules.minimumCoverMm,
-              item.rules.minimumEmbedmentMm
-            );
-        };
-        tested.set(key, accepted);
-      }
-      if (tested.get(key) != true) return false;
-    }
-    return true;
-    });
+      rule.id, rule.demandFactor, liftingShareN, []), choices, failures, item -> {
+        for (point in item.points) {
+          var selected = {
+            id: point.id,
+            xMm: point.xMm,
+            yMm: point.yMm,
+            lengthMm: item.lengthMm,
+            insertionMm: point.insertionMm,
+            locking: point.locking
+          };
+          var key = item.size + ":" + point.xMm + ":" + point.yMm + ":" + item.lengthMm;
+          if (!tested.exists(key)) {
+            var screwKey = item.size + ":" + item.lengthMm;
+            if (!screws.exists(screwKey)) screws.set(screwKey,
+              screwRecord(HexFlangeBolt.metric(item.size, item.lengthMm, Steel88)));
+            var accepted = switch context {
+              case FootprintOnly:
+                true;
+              case Casting(_, pose, _):
+                InsertAnchorScreen.accepts(selected,
+                  screws.get(screwKey),
+                  stock.z,
+                  pose,
+                  boundary,
+                  item.rules.minimumCoverMm,
+                  item.rules.minimumEmbedmentMm);
+            };
+            tested.set(key, accepted);
+          }
+          if (tested.get(key) != true) return false;
+        }
+        return true;
+      });
     var selected = [for (point in candidate.points) {
-      id:point.id,
-        xMm:point.xMm, yMm:point.yMm, lengthMm:candidate.lengthMm, insertionMm:point.insertionMm, locking:point.locking
-    }
-    ];
+      id: point.id,
+      xMm: point.xMm, yMm: point.yMm, lengthMm: candidate.lengthMm, insertionMm: point.insertionMm,
+      locking: point.locking
+    }];
     var result = backPattern(source, InsertHoles.threadSpec(candidate.thread), candidate.rules, selected);
     if (!confirmed(result, context, candidate.rules.minimumCoverMm, candidate.rules
-      .minimumEmbedmentMm, window)) throw new InsertAnchorScreenDefect("Analytic anchor screen disagrees with native confirmation; candidate must not fall back");
+      .minimumEmbedmentMm, window))
+      throw new InsertAnchorScreenDefect("Analytic anchor screen disagrees with native confirmation; candidate must not fall back");
     components(result.insertSpec());
     return result;
   }
@@ -975,14 +907,12 @@ class InsertAnchorGeometry {
 	 * Cropping once avoids unrelated curved faces elsewhere in the casting.
 	 * The caller owns the region.
 	 */
-  static function anchorWindow(
-    body:Part,
-    bodyKey:Null<String>,
-    pose:AssemblyFrame,
-    stock:materia.casting.Box3,
-    choices:Array<InsertAnchorStockChoice>,
-    rule:InsertAnchorPatternRule
-  ):Null<AnchorWindow> {
+  static function anchorWindow(body:Part,
+      bodyKey:Null<String>,
+      pose:AssemblyFrame,
+      stock:materia.casting.Box3,
+      choices:Array<InsertAnchorStockChoice>,
+      rule:InsertAnchorPatternRule):Null<AnchorWindow> {
     if (choices.length == 0) return null;
     var radius = 0.0, cover = 0.0, embedment = 0.0, length = 0.0, head = 0.0;
     for (choice in choices) {
@@ -1005,10 +935,8 @@ class InsertAnchorGeometry {
       var scope = new cadkit.modeling.Scope();
       try {
         var local = scope.own(Part.box(stock.width + 2 * margin, stock.depth + 2 * margin, high - low));
-        var window = scope.own(PosedParts.moved(
-          local,
-          F.compose(pose, F.translation(stock.x + stock.width / 2, stock.y + stock.depth / 2, low))
-        ));
+        var window = scope.own(PosedParts.moved(local,
+          F.compose(pose, F.translation(stock.x + stock.width / 2, stock.y + stock.depth / 2, low))));
         var cropped = body.intersect(window);
         scope.close();
         return cropped;
@@ -1066,13 +994,11 @@ class InsertAnchorGeometry {
    * `contained`, remembered in a keyed casting: the lifting passes re-derive an insert for a new weight share, and the
    * pattern they choose, whose confirmation depends on nothing else, is mostly the one confirmed before.
    */
-  static function confirmed(
-    source:CastInsert,
-    context:InsertAnchorContext,
-    cover:Float,
-    minimumEmbedment:Float,
-    window:Null<AnchorWindow>
-  ):Bool {
+  static function confirmed(source:CastInsert,
+      context:InsertAnchorContext,
+      cover:Float,
+      minimumEmbedment:Float,
+      window:Null<AnchorWindow>):Bool {
     var key:Null<String> = null;
     switch context {
       case FootprintOnly:
@@ -1084,13 +1010,11 @@ class InsertAnchorGeometry {
     return confirmations.get(key, () -> contained(source, context, cover, minimumEmbedment, window));
   }
 
-  static function contained(
-    source:CastInsert,
-    context:InsertAnchorContext,
-    cover:Float,
-    minimumEmbedment:Float,
-    window:Null<AnchorWindow>
-  ):Bool {
+  static function contained(source:CastInsert,
+      context:InsertAnchorContext,
+      cover:Float,
+      minimumEmbedment:Float,
+      window:Null<AnchorWindow>):Bool {
     return switch context {
       case FootprintOnly:
         true;
@@ -1172,15 +1096,13 @@ class InsertAnchorGeometry {
    * or on a test segment, and the hardware outside the window is empty: each native predicate gives the same answer on
    * the region as on the whole body.
    */
-  static function insideWindow(
-    window:AnchorWindow,
-    spec:InsertSpec,
-    anchors:Array<materia.casting.InsertAnchorage.InsertBoltAnchor>,
-    pose:AssemblyFrame,
-    hardware:Array<Part>,
-    cover:Float,
-    minimumEmbedment:Float
-  ):Bool {
+  static function insideWindow(window:AnchorWindow,
+      spec:InsertSpec,
+      anchors:Array<materia.casting.InsertAnchorage.InsertBoltAnchor>,
+      pose:AssemblyFrame,
+      hardware:Array<Part>,
+      cover:Float,
+      minimumEmbedment:Float):Bool {
     var slack = 1e-3;
     function inside(x:Float, y:Float, z:Float, grow:Float):Bool return x - grow >= window.min.x + slack
       && y - grow >= window.min.y + slack && z - grow >= window.min.z + slack && x + grow <= window.max.x - slack
@@ -1219,7 +1141,8 @@ class InsertAnchorGeometry {
           var occupancy = screws.posed(screw, pose);
           occupancy.shape.setThreadedFaces([]);
           return occupancy;
-        }});
+        }
+        });
       }
     }
     return result;
@@ -1234,7 +1157,8 @@ class InsertAnchorGeometry {
           + row.owner + ": " + Std.string(error);
         for (hardware in components) {
           // Named by the insert and its role, so every anchor's faces are told apart on the casting.
-          var occupancy = machinekit.component.Solids.named(cache.posed(hardware.part, F.compose(row.pose, hardware.pose)), row.owner + "." + hardware.role);
+          var occupancy = machinekit.component.Solids.named(cache.posed(hardware.part,
+            F.compose(row.pose, hardware.pose)), row.owner + "." + hardware.role);
           result.push(occupancy);
           // This owned copy represents excluded resin volume, not an external
           // screw machining interface on the resulting casting. Keep the exact

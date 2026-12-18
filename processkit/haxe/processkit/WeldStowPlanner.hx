@@ -17,13 +17,11 @@ class WeldStowPlanner {
    * Plan a stow from the observed joint state to the zero-relative CAD ready posture.
    * The caller supplies clearance built from the current cell poses, including deposited beads.
    */
-  public static function plan(
-    arm:Manipulator,
-    compiler:ProgramCompiler,
-    clearance:ClearanceWorld,
-    from:Array<Float>,
-    to:Array<Float>
-  ):MotionProgram {
+  public static function plan(arm:Manipulator,
+      compiler:ProgramCompiler,
+      clearance:ClearanceWorld,
+      from:Array<Float>,
+      to:Array<Float>):MotionProgram {
     if (arm == null || compiler == null || clearance == null || from == null || to == null
       || compiler.solver.jointCount() != arm.group.count() || from.length != arm.group.count() || to.length
       != from.length) throw "Weld stow needs matching arm, compiler, live clearance and endpoint configurations";
@@ -51,10 +49,8 @@ class WeldStowPlanner {
     }
 
     var route = JointRoute.plan(from, to, lower, upper, clearMove);
-    return new MotionProgram([for (index in 1...route.length) MotionOp.MoveJ(
-      MoveTarget.JointTarget(route[index]),
+    return new MotionProgram([for (index in 1...route.length) MotionOp.MoveJ(MoveTarget.JointTarget(route[index]),
       new MotionOptions(),
-      Blend.ExactStop
-    )]);
+      Blend.ExactStop)]);
   }
 }

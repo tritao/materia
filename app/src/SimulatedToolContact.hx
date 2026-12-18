@@ -20,14 +20,12 @@ class SimulatedToolContact implements SimulationStepObserver {
   final tcp:Transform3;
   var nextSequence:Int64 = Int64.ofInt(0);
 
-  public function new(
-    simulation:Simulation,
-    runtime:RobotRuntime,
-    robotIndex:Int,
-    linkIndex:Int,
-    sensorId:String,
-    tcp:Transform3
-  ) {
+  public function new(simulation:Simulation,
+      runtime:RobotRuntime,
+      robotIndex:Int,
+      linkIndex:Int,
+      sensorId:String,
+      tcp:Transform3) {
     if (simulation == null
       || runtime == null || !simulation.ownsRobot(runtime) || robotIndex < 0 || linkIndex < 0 || sensorId == null
       || sensorId.length == 0 || tcp == null) throw "Simulated contact needs its mounted robot link, sensor and TCP";
@@ -45,10 +43,8 @@ class SimulatedToolContact implements SimulationStepObserver {
     // the robot starts a new source-clock epoch at zero.
     var jointTime = runtime.jointObservation().sourceTimestampNs;
     var link = simulation.linkPose(robotIndex, linkIndex);
-    var worldLink = new Transform3(
-      new Vec3(link.position[0], link.position[1], link.position[2]),
-      new Quat(link.rotation[0], link.rotation[1], link.rotation[2], link.rotation[3])
-    );
+    var worldLink = new Transform3(new Vec3(link.position[0], link.position[1], link.position[2]),
+      new Quat(link.rotation[0], link.rotation[1], link.rotation[2], link.rotation[3]));
     var worldTcp = worldLink.compose(tcp);
     var touching = false;
     var contacts = simulation.robotContacts(runtime);

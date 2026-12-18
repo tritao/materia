@@ -9,11 +9,11 @@ import robotkit.core.RobotSnapshot;
 
 /** Acquire an accepted work frame through executed, source-identified contact probes. */
 class FindContactWork implements Skill {
-  final make:Void -> ContactRegistrationRunner;
-  final accept:ContactRegistrationRunner -> Void;
+  final make:Void->ContactRegistrationRunner;
+  final accept:ContactRegistrationRunner->Void;
   final lifecycle = new SkillLifecycle();
   var runner:Null<ContactRegistrationRunner> = null;
-  public function new(make:Void -> ContactRegistrationRunner, accept:ContactRegistrationRunner -> Void) {
+  public function new(make:Void->ContactRegistrationRunner, accept:ContactRegistrationRunner->Void) {
     if (make == null
       || accept == null) throw "Finding work needs an executed registration factory and evidence consumer";
     this.make = make;

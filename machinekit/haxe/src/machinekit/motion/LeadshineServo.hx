@@ -41,21 +41,36 @@ class LeadshineServo extends ServoMotor {
       for (series in ["ELM1", "ELM2"]) for (i in 0...powers.length) for (brake in [false, true]) {
         var frame = i < 2 ? 40 : i < 4 ? 60 : 80;
         var winding = series == "ELM1" ? "MA" : "LA";
-        rows
-          .push({designation: '${series}H-${StringTools.lpad(Std.string(powers[i]), "0", 4)}${winding}${frame}${brake ? "E" : "F"}',
-          series: series, brake: brake, watts: powers[i], voltage: 220, ratedRpm: 3000, maxRpm: 5000, face: frame,
-          bodyLength: brake ? brakedLengths[i] : lengths[i], shaftDiameter : frame == 40 ? 8 : frame == 60 ? 14 : 19,
-          shaftLength : frame == 40 ? 25 : frame == 60 ? 30 : 35, boltCircle : frame == 40 ? 46 : frame == 60 ? 70 : 90,
-          holeDiameter : frame == 40 ? 4.5 : frame == 60 ? 5.5 : 6.5,
-          flangeThickness : frame == 40 ? 5 : frame == 60 ? 6.6 : 8.1,
-          pilotDiameter : frame == 40 ? 30 : frame == 60 ? 50 : 70,
-          pilotHeight : 3, connectorHeight : frame == 40 ? 35 : frame == 60 ? 45 : 55,
-          keyLength : frame == 40 ? 14 : frame == 60 ? 22.5 : 25, keyWidth : frame == 40 ? 3 : frame == 60 ? 5 : 6,
-          keyHeight : frame == 40 ? 3 : frame == 60 ? 5 : 6, keyFloor : frame == 40 ? 6.2 : frame == 60 ? 11 : 15.5,
-          ratedTorque : torques[i], peakTorque : peaks[i], ratedCurrent : currents[i],
-          peakCurrent : peakCurrents[i], rotorInertia : (brake ? brakedInertias[i] : inertias[i]) * 1e-4,
-        // ELM2 50 W brake mass is truncated in the PDF; ELM1's identical frame is used explicitly.
-        mass:brake ? brakedMasses[i] : masses[i]});
+        rows.push({
+          designation: '${series}H-${StringTools.lpad(Std.string(powers[i]), "0", 4)}${winding}${frame}${brake ? "E" : "F"}',
+          series: series,
+          brake: brake,
+          watts: powers[i],
+          voltage: 220,
+          ratedRpm: 3000,
+          maxRpm: 5000,
+          face: frame,
+          bodyLength: brake ? brakedLengths[i] : lengths[i],
+          shaftDiameter: frame == 40 ? 8 : frame == 60 ? 14 : 19,
+          shaftLength: frame == 40 ? 25 : frame == 60 ? 30 : 35,
+          boltCircle: frame == 40 ? 46 : frame == 60 ? 70 : 90,
+          holeDiameter: frame == 40 ? 4.5 : frame == 60 ? 5.5 : 6.5,
+          flangeThickness: frame == 40 ? 5 : frame == 60 ? 6.6 : 8.1,
+          pilotDiameter: frame == 40 ? 30 : frame == 60 ? 50 : 70,
+          pilotHeight: 3,
+          connectorHeight: frame == 40 ? 35 : frame == 60 ? 45 : 55,
+          keyLength: frame == 40 ? 14 : frame == 60 ? 22.5 : 25,
+          keyWidth: frame == 40 ? 3 : frame == 60 ? 5 : 6,
+          keyHeight: frame == 40 ? 3 : frame == 60 ? 5 : 6,
+          keyFloor: frame == 40 ? 6.2 : frame == 60 ? 11 : 15.5,
+          ratedTorque: torques[i],
+          peakTorque: peaks[i],
+          ratedCurrent: currents[i],
+          peakCurrent: peakCurrents[i],
+          rotorInertia: (brake ? brakedInertias[i] : inertias[i]) * 1e-4,
+          // ELM2 50 W brake mass is truncated in the PDF; ELM1's identical frame is used explicitly.
+          mass: brake ? brakedMasses[i] : masses[i]
+        });
       }
       for (row in LeadshineServoLargeCatalog.rows()) rows.push(row);
       // Exact page variant; keep the older PDF row and saved designation intact.
@@ -66,18 +81,17 @@ class LeadshineServo extends ServoMotor {
       pageVariant.ratedCurrent = 4.5;
       pageVariant.peakCurrent = 13.5;
       rows.push(pageVariant);
-      return new Catalog(
-        "Leadshine servo",
+      return new Catalog("Leadshine servo",
         s -> s.designation,
         rows,
         s -> ({
           source: s.designation == pageVariant.designation ? MS1AE_SOURCE : SOURCE,
-          sources : s.designation == pageVariant.designation ? [SOURCE, MS1AE_SOURCE] : [SOURCE],
-          standard : null,
-          standardEdition : null,
-          dimensionKind : Mixed,
-          conformance : NominalEnvelope,
-          verifiedFields : [
+          sources: s.designation == pageVariant.designation ? [SOURCE, MS1AE_SOURCE] : [SOURCE],
+          standard: null,
+          standardEdition: null,
+          dimensionKind: Mixed,
+          conformance: NominalEnvelope,
+          verifiedFields: [
             "face",
             "bodyLength",
             "shaftDiameter",
@@ -101,8 +115,7 @@ class LeadshineServo extends ServoMotor {
             "peakCurrent",
             "rotorInertia"
           ]
-        })
-      );
+        }));
     });
   }
 
@@ -113,31 +126,28 @@ class LeadshineServo extends ServoMotor {
 	 * to it in a simulation. Leadshine publishes no winding constants and the ELM2H is a 220 V class motor: the voltage class
 	 * against the machine's supply is an open electrical decision, labelled assumed on its actuator.
 	 */
-  public static function driven(designation:String):LeadshineServo return new LeadshineServo(catalog().get(designation), true);
+  public static function driven(designation:String):LeadshineServo return new LeadshineServo(catalog().get(designation),
+    true);
 
   private function new(spec:LeadshineServoSpec, assumedWinding:Bool = false) {
     var rpm = 2 * Math.PI / 60;
-    super(
-      {
-        designation: spec.designation,
-        ratedTorque: spec.ratedTorque,
-        peakTorque: spec.peakTorque,
-        ratedSpeed: spec.ratedRpm * rpm,
-        maxSpeed: spec.maxRpm * rpm,
-        rotorInertia: spec.rotorInertia,
-        encoderCounts: 8388608,
-        bodyDiameter: spec.face,
-        bodyLength: spec.bodyLength,
-        shaftDiameter: spec.shaftDiameter,
-        shaftLength: spec.shaftLength,
-        electrical: spec.voltage > 220 || assumedWinding ? ServoMotor.highVoltageWinding(spec.ratedTorque,
-      spec.ratedRpm * rpm) : ServoMotor.acWinding(
-        spec.ratedTorque,
-        spec.ratedRpm * rpm
-      )
+    super({
+      designation: spec.designation,
+      ratedTorque: spec.ratedTorque,
+      peakTorque: spec.peakTorque,
+      ratedSpeed: spec.ratedRpm * rpm,
+      maxSpeed: spec.maxRpm * rpm,
+      rotorInertia: spec.rotorInertia,
+      encoderCounts: 8388608,
+      bodyDiameter: spec.face,
+      bodyLength: spec.bodyLength,
+      shaftDiameter: spec.shaftDiameter,
+      shaftLength: spec.shaftLength,
+      electrical: spec.voltage > 220 || assumedWinding ? ServoMotor.highVoltageWinding(spec.ratedTorque,
+        spec.ratedRpm * rpm) : ServoMotor.acWinding(spec.ratedTorque,
+        spec.ratedRpm * rpm)
     },
-      Catalog
-    );
+      Catalog);
     this.spec = spec;
     this.assumedWinding = assumedWinding;
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
@@ -154,34 +164,38 @@ class LeadshineServo extends ServoMotor {
   override public function massProperties():machinekit.component.MassProperties {
     if (!massDeclared) {
       var rotating = shaft().massProperties(), housingMass = spec.mass - rotating.mass;
-      declareMass(
-        housingMass,
+      declareMass(housingMass,
         new Vector(
-          -rotating.mass * rotating.centreOfMass.x / housingMass,
-          -rotating.mass * rotating.centreOfMass.y / housingMass,
-          (-spec.mass * spec.bodyLength / 2 - rotating.mass * rotating.centreOfMass.z) / housingMass
-        )
-      );
+        -rotating.mass * rotating.centreOfMass.x / housingMass,
+        -rotating.mass * rotating.centreOfMass.y / housingMass,
+        (-spec.mass * spec.bodyLength / 2 - rotating.mass * rotating.centreOfMass.z) / housingMass));
       massDeclared = true;
     }
     return super.massProperties();
   }
 
   /** No verified winding constants: prevent simulation from treating estimates as vendor data. */
-  override public function electricalRating():Null<ServoElectricalRating> return assumedWinding ? rating.electrical : null;
+  override public function electricalRating():Null<ServoElectricalRating> return assumedWinding
+    ? rating.electrical : null;
   override public function ratedPhaseCurrent():Float return spec.ratedCurrent;
-  public function torqueCurveEvidence():Array<LeadshineTorqueCurves.LeadshineTorqueCurve
-    > return LeadshineTorqueCurves.evidenceFor(spec.designation);
+  public function torqueCurveEvidence():Array<LeadshineTorqueCurves.LeadshineTorqueCurve> return LeadshineTorqueCurves.evidenceFor(spec.designation);
   /** Explicit study-only ordinate; null for unmatched variants and speeds outside the graph. */
   public function studyContinuousTorque(rpm:Float):Null<Float> {
     var curve = LeadshineTorqueCurves.studyCurve(spec.designation);
     return curve == null ? null : LeadshineTorqueCurves.studyTorque(curve, rpm);
   }
   override public function actuator(id:String,
-    joint:String, volts:Float, margin:Float, ?current:Float):AssemblyActuator {
+      joint:String, volts:Float, margin:Float, ?current:Float):AssemblyActuator {
     var result = super.actuator(id, joint, volts, margin, current);
-    var assumed = assumedWinding ? ["servo torque-speed interpolation", "servo winding constants"] : ["servo torque-speed interpolation"];
-    var assumptions = assumedWinding ? [{quantity: "motor curve", label: "servo torque-speed interpolation"}, {quantity: "winding", label: "servo winding constants"}] : [{quantity: "motor curve", label: "servo torque-speed interpolation"}];
+    var assumed = assumedWinding ? ["servo torque-speed interpolation",
+      "servo winding constants"] : ["servo torque-speed interpolation"];
+    var assumptions = assumedWinding ? [
+      {quantity: "motor curve", label: "servo torque-speed interpolation"},
+      {quantity: "winding", label: "servo winding constants"}
+    ] : [{
+      quantity: "motor curve",
+      label: "servo torque-speed interpolation"
+    }];
     if (spec.brake) {
       assumed.push("brake holding torque and delays");
       assumptions.push({quantity: "holding effort", label: "brake holding torque and delays"});
@@ -192,7 +206,8 @@ class LeadshineServo extends ServoMotor {
   }
 
   /** The built-in holding brake of an `E` row (null on an `F` row). Its rating is assumed: see `LeadshineBrake`. */
-  override public function motorBrakeSpec():Null<MotorBrakeSpec> return spec.brake ? new LeadshineBrake(spec.ratedTorque) : null;
+  override public function motorBrakeSpec():Null<MotorBrakeSpec> return spec.brake
+    ? new LeadshineBrake(spec.ratedTorque) : null;
 
   override public function mounting():Null<machinekit.motion.MotorFlange> return {
     face: spec.face,
@@ -212,22 +227,18 @@ class LeadshineServo extends ServoMotor {
   /** Shaft stays separate so assembly joints can rotate it independently of the housing. */
   override public function shaft():SteppedShaft {
     var depth = spec.shaftDiameter - spec.keyFloor;
-    var key = machinekit.standard.ParallelKey.custom(
-      {
-        minShaft: spec.shaftDiameter,
-        maxShaft: spec.shaftDiameter,
-        width: spec.keyWidth,
-        height: spec.keyHeight,
-        shaftDepth: depth,
-        hubDepth: spec.keyHeight - depth
-      },
-      spec.keyLength
-    );
-    return new SteppedShaft(
-      [{diameter: spec.shaftDiameter, length: spec.shaftLength}],
+    var key = machinekit.standard.ParallelKey.custom({
+      minShaft: spec.shaftDiameter,
+      maxShaft: spec.shaftDiameter,
+      width: spec.keyWidth,
+      height: spec.keyHeight,
+      shaftDepth: depth,
+      hubDepth: spec.keyHeight - depth
+    },
+      spec.keyLength);
+    return new SteppedShaft([{diameter: spec.shaftDiameter, length: spec.shaftLength}],
       null,
-      [{name: "key", z0: spec.shaftLength - 3 - spec.keyLength, key: key}]
-    );
+      [{name: "key", z0: spec.shaftLength - 3 - spec.keyLength, key: key}]);
   }
 
   /**
@@ -240,8 +251,24 @@ class LeadshineServo extends ServoMotor {
     var f = spec.face, l = spec.bodyLength, t = spec.flangeThickness, reach = 2 * (spec.connectorHeight - f / 2);
     return [
       {x0: -f / 2, x1: f / 2, y0: -f / 2, y1: f / 2, z0: -l, z1: 0.0, name: "body"},
-      {x0: -0.14 * f, x1: 0.14 * f, y0: f / 2 - reach / 2, y1: f / 2 + reach / 2, z0: -t - 0.30 * f, z1: -t - 0.08 * f, name: "powerConnector"},
-      {x0: -0.12 * f, x1: 0.12 * f, y0: f / 2 - reach / 2, y1: f / 2 + reach / 2, z0: -l + 0.08 * f, z1: -l + 0.27 * f, name: "encoderConnector"}
+      {
+        x0: -0.14 * f,
+        x1: 0.14 * f,
+        y0: f / 2 - reach / 2,
+        y1: f / 2 + reach / 2,
+        z0: -t - 0.30 * f,
+        z1: -t - 0.08 * f,
+        name: "powerConnector"
+      },
+      {
+        x0: -0.12 * f,
+        x1: 0.12 * f,
+        y0: f / 2 - reach / 2,
+        y1: f / 2 + reach / 2,
+        z0: -l + 0.08 * f,
+        z1: -l + 0.27 * f,
+        name: "encoderConnector"
+      }
     ];
   }
 
@@ -254,16 +281,22 @@ class LeadshineServo extends ServoMotor {
     var f = spec.face, l = spec.bodyLength, t = spec.flangeThickness, reach = 2 * (spec.connectorHeight - f / 2);
     return machinekit.component.PartRecordings.evaluate(b -> {
       var origin = new Vector(0, 0, 0), up = Vector.Z();
-      var pieces:Array<cadkit.parametric.Feature> = [b.boxBetween(-f / 2, f / 2, -f / 2, f / 2, -l + minOffset, maxOffset),
+      var pieces:Array<cadkit.parametric.Feature> = [
+        b.boxBetween(-f / 2, f / 2, -f / 2, f / 2, -l + minOffset, maxOffset),
         b.cylinderAlong(origin, up, spec.pilotDiameter / 2, minOffset, spec.pilotHeight + maxOffset),
-        b.boxBetween(-0.14 * f, 0.14 * f, f / 2 - reach / 2, f / 2 + reach / 2, -t - 0.30 * f + minOffset, -t - 0.08 * f + maxOffset),
-        b.boxBetween(-0.12 * f, 0.12 * f, f / 2 - reach / 2, f / 2 + reach / 2, -l + 0.08 * f + minOffset, -l + 0.27 * f + maxOffset)];
-      if (includeShaft) pieces.push(b.cylinderAlong(origin, up, spec.shaftDiameter / 2, minOffset, spec.shaftLength + maxOffset));
+        b.boxBetween(-0.14 * f, 0.14 * f, f / 2 - reach / 2, f / 2 + reach / 2, -t - 0.30 * f + minOffset,
+          -t - 0.08 * f + maxOffset),
+        b.boxBetween(-0.12 * f, 0.12 * f, f / 2 - reach / 2, f / 2 + reach / 2, -l + 0.08 * f + minOffset,
+          -l + 0.27 * f + maxOffset)
+      ];
+      if (includeShaft) pieces.push(b.cylinderAlong(origin, up, spec.shaftDiameter / 2, minOffset,
+        spec.shaftLength + maxOffset));
       b.unionAll(pieces);
     });
   }
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var f = spec.face, l = spec.bodyLength, t = spec.flangeThickness;
     function block(w:Float, d:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
       return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z0, z1);
@@ -271,56 +304,68 @@ class LeadshineServo extends ServoMotor {
     var parts:Array<cadkit.parametric.Feature> = [];
     if (detail == Envelope) parts.push(b.label(block(f, f, -l, 0), "Envelope"));
     else {
-      var holes:Array<cadkit.parametric.Feature> = [for (p in boltPattern()) b.cylinderAlong(new Vector(p.x, p.y, 0), up, spec.holeDiameter / 2, -t - 0.1, 0.1)];
+      var holes:Array<cadkit.parametric.Feature> = [for (p in boltPattern()) b.cylinderAlong(new Vector(p.x, p.y, 0),
+        up, spec.holeDiameter / 2, -t - 0.1, 0.1)];
       parts.push(b.label(b.cutAll(block(f, f, -t, 0), holes, [for (k in 0...holes.length) 'bolt ${k + 1}']), "Flange"));
       // Undimensioned cover proportions and longitudinal ribs are visual approximations.
       // Recessed extrusion corners leave the flange through-holes accessible.
       var rear = Math.min(0.22 * l, 0.3 * f), half = f / 2 - 1, c = 0.30 * f;
-      var outline = [new Vector(-half + c, -half), new Vector(half - c, -half), new Vector(half, -half + c), new Vector(half, half - c),
-        new Vector(half - c, half), new Vector(-half + c, half), new Vector(-half, half - c), new Vector(-half, -half + c)];
-      parts.push(b.label(b.extrude(b.polygon(outline, new cadkit.modeling.Plane(new Vector(0, 0, -l + rear), Vector.X(), Vector.Z())), l - rear - t),
+      var outline = [
+        new Vector(-half + c, -half),
+        new Vector(half - c, -half),
+        new Vector(half, -half + c),
+        new Vector(half, half - c),
+        new Vector(half - c, half),
+        new Vector(-half + c, half),
+        new Vector(-half, half - c),
+        new Vector(-half, -half + c)
+      ];
+      parts.push(b.label(b.extrude(b.polygon(outline,
+        new cadkit.modeling.Plane(new Vector(0, 0, -l + rear), Vector.X(), Vector.Z())), l - rear - t),
         "Housing"));
       parts.push(b.label(block(0.88 * f, 0.88 * f, -l, -l + rear), "Encoder cover"));
       for (side in [-1, 1]) for (i in 0...5) {
         var offset = (i - 2) * f * 0.09, at = (side < 0 ? "-" : "+") + Std.string(i + 1);
-        parts.push(b.label(block(f * 0.035, f * 0.055, -l + rear, -t, side * (f / 2 - f * 0.0175), offset), 'Rib X$at'));
-        parts.push(b.label(block(f * 0.055, f * 0.035, -l + rear, -t, offset, side * (f / 2 - f * 0.0175)), 'Rib Y$at'));
+        parts.push(b.label(block(f * 0.035, f * 0.055, -l + rear, -t, side * (f / 2 - f * 0.0175), offset),
+          'Rib X$at'));
+        parts.push(b.label(block(f * 0.055, f * 0.035, -l + rear, -t, offset, side * (f / 2 - f * 0.0175)),
+          'Rib Y$at'));
       }
     }
     var pilot = b.cylinderAlong(axis, up, spec.pilotDiameter / 2, 0, spec.pilotHeight);
-    parts.push(detail == Preview ? b.label(b.cutAll(pilot, [b.cylinderAlong(axis, up, spec.shaftDiameter / 2 + 0.05, -0.1, spec.pilotHeight + 0.1)],
+    parts.push(detail == Preview ? b.label(b.cutAll(pilot,
+      [b.cylinderAlong(axis, up, spec.shaftDiameter / 2 + 0.05, -0.1, spec.pilotHeight + 0.1)],
       ["shaft bore"]), "Pilot") : b.label(pilot, "Pilot"));
     // Two connector envelopes remain within published maximum LH; their exact positions are estimated.
-    parts.push(b.label(block(0.28 * f, 2 * (spec.connectorHeight - f / 2), -t - 0.30 * f, -t - 0.08 * f, 0, f / 2), "Power connector"));
-    parts.push(b.label(block(0.24 * f, 2 * (spec.connectorHeight - f / 2), -l + 0.08 * f, -l + 0.27 * f, 0, f / 2), "Encoder connector"));
+    parts.push(b.label(block(0.28 * f, 2 * (spec.connectorHeight - f / 2), -t - 0.30 * f, -t - 0.08 * f, 0, f / 2),
+      "Power connector"));
+    parts.push(b.label(block(0.24 * f, 2 * (spec.connectorHeight - f / 2), -l + 0.08 * f, -l + 0.27 * f, 0, f / 2),
+      "Encoder connector"));
     return b.label(b.unionAll(parts), "Servo motor");
   }
 
   /** The holes of a plate ahead of z = 0, `thickness` thick. Hole diameters follow the motor drawing. */
-  override public function mountingHoles(thickness:Float, pilotClearance:Float = 0.2):Array<cadkit.parametric.HoleSpec> {
+  override public function mountingHoles(thickness:Float,
+      pilotClearance:Float = 0.2):Array<cadkit.parametric.HoleSpec> {
     if (!Math.isFinite(thickness) || thickness <= 0 || !Math.isFinite(pilotClearance)
       || pilotClearance < 0) throw "Servo mounting cutout needs positive thickness and nonnegative pilot clearance";
-    return [machinekit.component.MountingHoles.bore("pilot", spec.pilotDiameter + pilotClearance, thickness)].concat(machinekit.component.MountingHoles.clearance(boltPattern(), spec.holeDiameter,
+    return [machinekit.component.MountingHoles.bore("pilot", spec.pilotDiameter + pilotClearance,
+      thickness)].concat(machinekit.component.MountingHoles.clearance(boltPattern(), spec.holeDiameter,
       thickness));
   }
 
-  override public function toolSpecs():Array<machinekit.component.ToolSpec> return [new machinekit.component.ToolSpec(
-    "mountingCutout",
-    [ComponentRecipeSupport.toolDepth(10), ComponentRecipeSupport.length("pilotClearance", 0.2)]
-  )];
+  override public function toolSpecs():Array<machinekit.component.ToolSpec> return [new machinekit.component
+    .ToolSpec("mountingCutout",
+    [ComponentRecipeSupport.toolDepth(10), ComponentRecipeSupport.length("pilotClearance", 0.2)])];
   override function buildTool(name:String, values:ComponentValues):Part {
     if (name == "mountingCutout") return mountingCutout(values.number("depth"), values.number("pilotClearance"));
     return super.buildTool(name, values);
   }
   /** A Leadshine motor saves as its row of the servo-motor recipe. */
   override public function componentType():Null<ComponentType> return ServoMotor.namedRecipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken(
-    "designation",
-    spec.designation
-  ).setToken("winding", assumedWinding ? "assumed" : "catalogue").setToken(
-    "material",
-    materialSpec()
-  );
+  override public function values():ComponentValues return new ComponentValues().setToken("designation",
+    spec.designation).setToken("winding", assumedWinding ? "assumed" : "catalogue").setToken("material",
+    materialSpec());
 }
 
 /**

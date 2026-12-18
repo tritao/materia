@@ -31,8 +31,7 @@ class FaceAttributeCodec {
           1;
         case LeftHand:
           2;
-      }
-      );
+      });
       out.writeByte(spec.internal ? 1 : 0);
       text(out, spec.toleranceClass);
       out.writeByte(switch spec.profile {
@@ -44,8 +43,7 @@ class FaceAttributeCodec {
           3;
         case Ball:
           4;
-      }
-      );
+      });
       out.writeDouble(attribute.start);
       out.writeInt32(attribute.direction);
       var length = attribute.length;
@@ -138,8 +136,7 @@ class FaceAttributeCodec {
           var bindings = [for (_ in 0...bindingCount) {
             var signal = readText(input, bytes);
             new DisplayBinding(signal, readText(input, bytes));
-          }
-          ];
+          }];
           var channel = readText(input, bytes);
           Display(new DisplaySpec(width,
             height, offsetX, offsetY, source, profileName, bindings, channel, flag(input)));

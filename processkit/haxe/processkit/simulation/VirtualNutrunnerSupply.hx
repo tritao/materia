@@ -29,17 +29,15 @@ class VirtualNutrunnerSupply implements SimulationScrewdriverSupply {
   var publicationSequence:Int64 = Int64.ofInt(0);
   var latest:ScrewdriverReading = ScrewdriverSensor.idle();
 
-  public function new(
-    simulation:Simulation,
-    runtime:RobotRuntime,
-    robotIndex:Int,
-    sensorId:String,
-    blueprint:RobotRuntimeBlueprint,
-    channels:ScrewdriverChannelNames,
-    feedJoint:Int,
-    spindleJoint:Int,
-    sensorSlot:Int = 0
-  ) {
+  public function new(simulation:Simulation,
+      runtime:RobotRuntime,
+      robotIndex:Int,
+      sensorId:String,
+      blueprint:RobotRuntimeBlueprint,
+      channels:ScrewdriverChannelNames,
+      feedJoint:Int,
+      spindleJoint:Int,
+      sensorSlot:Int = 0) {
     if (simulation == null || runtime == null || robotIndex < 0 || sensorId == null || sensorId.length == 0 || blueprint
       == null || channels == null || feedJoint < 0 || spindleJoint < 0 || feedJoint == spindleJoint || sensorSlot < 0
       || sensorSlot >= 8) throw "Virtual nutrunner needs its controller, physical joints and named sensor slot";
@@ -63,13 +61,11 @@ class VirtualNutrunnerSupply implements SimulationScrewdriverSupply {
     }
     return result;
   }
-  public static function configure(
-    options:VirtualDeviceOptions,
-    blueprint:RobotRuntimeBlueprint,
-    channels:ScrewdriverChannelNames,
-    maximumAge:Float,
-    sensorSlot:Int = 0
-  ):Void {
+  public static function configure(options:VirtualDeviceOptions,
+      blueprint:RobotRuntimeBlueprint,
+      channels:ScrewdriverChannelNames,
+      maximumAge:Float,
+      sensorSlot:Int = 0):Void {
     if (options == null
       || blueprint == null || channels == null || !Math.isFinite(maximumAge) || maximumAge <= 0 || sensorSlot < 0
       || sensorSlot >= 8) throw "Virtual nutrunner needs valid channels, acquisition age and sensor slot";
@@ -91,9 +87,11 @@ class VirtualNutrunnerSupply implements SimulationScrewdriverSupply {
   };
   public function joints():ScrewdriverJointState {
     var feed = simulation.jointSample(robotIndex,
-      feedJoint), spindle = simulation.jointSample(robotIndex, spindleJoint);
-    if (Int64.compare(feed.get_step_index(), spindle.get_step_index()) != 0 || feed.get_simulation_time() != spindle
-      .get_simulation_time()) throw "Virtual nutrunner feed and spindle came from different physics snapshots";
+      feedJoint),
+      spindle = simulation.jointSample(robotIndex, spindleJoint);
+    if (Int64.compare(feed.get_step_index(), spindle.get_step_index()) != 0
+      || feed.get_simulation_time() != spindle.get_simulation_time())
+      throw "Virtual nutrunner feed and spindle came from different physics snapshots";
     physicalStep = feed.get_step_index();
     return {
       feedPosition: feed.get_position(),
@@ -118,13 +116,11 @@ class VirtualNutrunnerSupply implements SimulationScrewdriverSupply {
       if (!ScrewdriverSensor.valid(acquired)) throw "Malformed virtual nutrunner sensor frame";
       runtime.snapshot();
       publicationSequence = Int64.add(publicationSequence, Int64.ofInt(1));
-      runtime.publishSensorFrame(
-        sensorId,
+      runtime.publishSensorFrame(sensorId,
         acquired,
         publicationSequence,
         sample.get_source_timestamp_ns(),
-        runtime.endpoint.sourceClockId()
-      );
+        runtime.endpoint.sourceClockId());
       sequence = sample.get_sequence();
       latest = ScrewdriverSensor.reading(acquired);
     }

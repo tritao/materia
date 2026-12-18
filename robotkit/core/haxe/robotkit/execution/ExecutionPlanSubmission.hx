@@ -31,27 +31,25 @@ class ExecutionPlanSubmission {
   public final replaceAfterPlanId:Int64;
   public final replaceAfterTimeNs:Int64;
 
-  public function new(
-    planId:Int64,
-    modelRevision:Int64,
-    calibrationRevision:Int64,
-    requiredCapabilities:Int,
-    startPosition:Array<Float>,
-    startVelocity:Array<Float>,
-    startAcceleration:Array<Float>,
-    segments:Null<Array<TrajectorySegment>>,
-    ?replaceAfterPlanId:Int64,
-    ?replaceAfterTimeNs:Int64,
-    ?positionTolerances:Array<Float>,
-    ?velocityTolerances:Array<Float>,
-    ?accelerationTolerances:Array<Float>,
-    ?endsAtRest:Bool = true,
-    ?events:Array<ProcessTimedEvent>,
-    ?jerkUnchecked:Bool = false,
-    ?arrays:SegmentArrays,
-    ?controlAcceleration:Array<Float>,
-    ?purpose:ExecutionPlanPurpose = Program
-  ) {
+  public function new(planId:Int64,
+      modelRevision:Int64,
+      calibrationRevision:Int64,
+      requiredCapabilities:Int,
+      startPosition:Array<Float>,
+      startVelocity:Array<Float>,
+      startAcceleration:Array<Float>,
+      segments:Null<Array<TrajectorySegment>>,
+      ?replaceAfterPlanId:Int64,
+      ?replaceAfterTimeNs:Int64,
+      ?positionTolerances:Array<Float>,
+      ?velocityTolerances:Array<Float>,
+      ?accelerationTolerances:Array<Float>,
+      ?endsAtRest:Bool = true,
+      ?events:Array<ProcessTimedEvent>,
+      ?jerkUnchecked:Bool = false,
+      ?arrays:SegmentArrays,
+      ?controlAcceleration:Array<Float>,
+      ?purpose:ExecutionPlanPurpose = Program) {
     var payloadJoints = arrays != null ? arrays.robotJointCount() : segments == null
       || segments.length == 0 || segments[0] == null ? -1 : segments[0].jointCount;
     if (planId == null || Int64.compare(planId,
@@ -68,10 +66,8 @@ class ExecutionPlanSubmission {
       var origin = arrays.starts.get(0);
       for (index in 0...count) {
         var duration = arrays.durations.get(index);
-        if (Int64.compare(Int64.sub(arrays.starts.get(index), origin), expected) != 0 || Int64.compare(
-          duration,
-          Int64.ofInt(0)
-        ) <= 0 || arrays.degrees.get(index) < 0
+        if (Int64.compare(Int64.sub(arrays.starts.get(index), origin), expected) != 0 || Int64.compare(duration,
+          Int64.ofInt(0)) <= 0 || arrays.degrees.get(index) < 0
           || arrays.degrees.get(index) > SegmentArrays.STRIDE - 1) throw "Execution plan segments must be contiguous";
         var end = Int64.add(expected, duration);
         if (Int64.compare(end, expected) <= 0) throw "Invalid execution plan duration";
@@ -132,24 +128,21 @@ class ExecutionPlanSubmission {
     A plan whose payload is native segment arrays, read in place by an
     in-process runtime and copied out for any other robot.
   **/
-  public static function ofArrays(
-    planId:Int64,
-    modelRevision:Int64,
-    calibrationRevision:Int64,
-    requiredCapabilities:Int,
-    startPosition:Array<Float>,
-    startVelocity:Array<Float>,
-    startAcceleration:Array<Float>,
-    arrays:SegmentArrays,
-    positionTolerances:Array<Float>,
-    velocityTolerances:Array<Float>,
-    accelerationTolerances:Array<Float>,
-    endsAtRest:Bool,
-    events:Array<ProcessTimedEvent>,
-    jerkUnchecked:Bool,
-    ?purpose:ExecutionPlanPurpose = Program
-  ):ExecutionPlanSubmission return new ExecutionPlanSubmission(
-    planId,
+  public static function ofArrays(planId:Int64,
+      modelRevision:Int64,
+      calibrationRevision:Int64,
+      requiredCapabilities:Int,
+      startPosition:Array<Float>,
+      startVelocity:Array<Float>,
+      startAcceleration:Array<Float>,
+      arrays:SegmentArrays,
+      positionTolerances:Array<Float>,
+      velocityTolerances:Array<Float>,
+      accelerationTolerances:Array<Float>,
+      endsAtRest:Bool,
+      events:Array<ProcessTimedEvent>,
+      jerkUnchecked:Bool,
+      ?purpose:ExecutionPlanPurpose = Program):ExecutionPlanSubmission return new ExecutionPlanSubmission(planId,
     modelRevision,
     calibrationRevision,
     requiredCapabilities,
@@ -167,8 +160,7 @@ class ExecutionPlanSubmission {
     jerkUnchecked,
     arrays,
     null,
-    purpose
-  );
+    purpose);
 
   function get_segments():Array<TrajectorySegment> {
     var stored = storedSegments;
@@ -187,8 +179,7 @@ class ExecutionPlanSubmission {
     return null;
   }
 
-  public function copy():ExecutionPlanSubmission return new ExecutionPlanSubmission(
-    planId,
+  public function copy():ExecutionPlanSubmission return new ExecutionPlanSubmission(planId,
     modelRevision,
     calibrationRevision,
     requiredCapabilities,
@@ -206,6 +197,5 @@ class ExecutionPlanSubmission {
     jerkUnchecked,
     arrays,
     controlAcceleration.toArray(),
-    purpose
-  );
+    purpose);
 }

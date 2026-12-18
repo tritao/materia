@@ -24,11 +24,9 @@ class InterfaceStockTests {
     var r = requirement();
     switch InterfaceStocks.assess(Primitive(Box(40, 30, 21)), r) {
       case Remove(layer):
-        check(
-          layer.x == -20
+        check(layer.x == -20
           && layer.y == -15 && layer.z == 20 && layer.width == 40 && layer.depth == 30 && layer.height == 1,
-          "exact whole-face removal layer"
-        );
+          "exact whole-face removal layer");
       default:
         throw "Expected finishing stock";
     }
@@ -113,11 +111,9 @@ class InterfaceStockTests {
         var box = materia.casting.InsertFinishing.box(steel);
         check(box != null && box.height == 20 && box.z == 0, "service steel excludes the finishing layer");
         check(materia.casting.BoxAlgebra.volume(steel.removedSteel) == 1200, "removal uses exact disjoint box algebra");
-        check(
-          steel.replicatedLayers.length == 1
+        check(steel.replicatedLayers.length == 1
           && steel.replicatedLayers[0].region.z == 20 && steel.replicatedLayers[0].region.height == 2,
-          "replication starts at the finished steel, not the raw stock"
-        );
+          "replication starts at the finished steel, not the raw stock");
       default:
         throw "Expected resolved steel and a separate replication region";
     }
@@ -137,14 +133,10 @@ class InterfaceStockTests {
     switch materia.casting.InsertFinishing.assess(raw, [ground, underside]) {
       case Resolved(steel):
         var box = materia.casting.InsertFinishing.box(steel);
-        check(
-          box != null && box.z == 1 && box.height == 19,
-          "opposed finishing faces preserve the authored coordinate frame"
-        );
-        check(
-          materia.casting.BoxAlgebra.volume(steel.removedSteel) == 2400,
-          "combined removal has no double-counted stock"
-        );
+        check(box != null && box.z == 1 && box.height == 19,
+          "opposed finishing faces preserve the authored coordinate frame");
+        check(materia.casting.BoxAlgebra.volume(steel.removedSteel) == 2400,
+          "combined removal has no double-counted stock");
       default:
         throw "Expected compatible opposite-face removal";
     }
@@ -164,10 +156,8 @@ class InterfaceStockTests {
       interfaces: [ground]
     };
     var before = materia.casting.InsertStages.holes(spec, materia.casting.InsertStages.InsertStage.BeforeCasting);
-    check(
-      before.length == 1 && before[0].frame.z == 21 && before[0].depth == 21,
-      "pre-cast drilling extends through disposable finishing stock"
-    );
+    check(before.length == 1 && before[0].frame.z == 21 && before[0].depth == 21,
+      "pre-cast drilling extends through disposable finishing stock");
     check(holes[0].frame.z == 20 && holes[0].depth == 20, "raw drilling derivation preserves the source service hole");
     var service = materia.casting.InsertStages.holes(spec, materia.casting.InsertStages.InsertStage.Service);
     check(service[0].frame.z == 20 && service[0].depth == 20, "service drilling remains on the finished steel face");

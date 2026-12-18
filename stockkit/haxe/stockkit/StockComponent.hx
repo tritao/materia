@@ -12,16 +12,14 @@ class StockComponent {
   public final max:Array<Float>;
   public final intervalSamples:Int;
   public final supportByRegion:Array<Float>;
-  public function new(
-    seedRay:Int,
-    seedZ:Float,
-    supportArea:Float,
-    volume:Float,
-    min:Array<Float>,
-    max:Array<Float>,
-    samples:Int,
-    regions:Array<Float>
-  ) {
+  public function new(seedRay:Int,
+      seedZ:Float,
+      supportArea:Float,
+      volume:Float,
+      min:Array<Float>,
+      max:Array<Float>,
+      samples:Int,
+      regions:Array<Float>) {
     this.seedRay = seedRay;
     this.seedZ = seedZ;
     this.supportArea = supportArea;

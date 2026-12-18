@@ -24,28 +24,26 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature {
   public final reliefWidth:Parameter;
   public final reliefDepth:Parameter;
 
-  public function new(
-    source:SheetFeature,
-    selectedFaces:Null<Array<Shape>>,
-    lengthValue:Float,
-    angleValue:Float,
-    ?radiusValue:Float,
-    lengthSpec:LengthSpec = Leg,
-    position:FlangePosition = BendOutside,
-    offsetValue:Float = 0,
-    gap1Value:Float = 0,
-    gap2Value:Float = 0,
-    extend1Value:Float = 0,
-    extend2Value:Float = 0,
-    ?savedFingerprints:Array<TopologyFingerprint>,
-    ?savedWallIds:Array<Int>,
-    ?savedBendIds:Array<Int>,
-    reliefType:ReliefType = None,
-    reliefSizing:ReliefSizing = Absolute,
-    reliefWidthValue:Float = 0,
-    reliefDepthValue:Float = 0,
-    ?namedEdges:Array<SheetEdgeFeature.SheetSelectedEdge>
-  ) {
+  public function new(source:SheetFeature,
+      selectedFaces:Null<Array<Shape>>,
+      lengthValue:Float,
+      angleValue:Float,
+      ?radiusValue:Float,
+      lengthSpec:LengthSpec = Leg,
+      position:FlangePosition = BendOutside,
+      offsetValue:Float = 0,
+      gap1Value:Float = 0,
+      gap2Value:Float = 0,
+      extend1Value:Float = 0,
+      extend2Value:Float = 0,
+      ?savedFingerprints:Array<TopologyFingerprint>,
+      ?savedWallIds:Array<Int>,
+      ?savedBendIds:Array<Int>,
+      reliefType:ReliefType = None,
+      reliefSizing:ReliefSizing = Absolute,
+      reliefWidthValue:Float = 0,
+      reliefDepthValue:Float = 0,
+      ?namedEdges:Array<SheetEdgeFeature.SheetSelectedEdge>) {
     super(source, selectedFaces, savedFingerprints, savedWallIds, savedBendIds, namedEdges);
     this.lengthSpec = lengthSpec;
     this.position = position;
@@ -57,15 +55,13 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature {
     useMaterialRadius = radiusValue == null;
     angle = new Parameter(this, "sheet.angle", angleValue, -1e300, false, 1e300, ParameterKind.Angle);
     length = new Parameter(this, "sheet.length", lengthValue, 0, false, 1e300, ParameterKind.Length);
-    radius = new Parameter(
-      this,
+    radius = new Parameter(this,
       "sheet.radius",
       radiusValue == null ? 0 : radiusValue,
       -1e300,
       false,
       1e300,
-      ParameterKind.Length
-    );
+      ParameterKind.Length);
     offset = new Parameter(this, "sheet.offset", offsetValue, -1e300, false, 1e300, ParameterKind.Length);
     gap1 = new Parameter(this, "sheet.gap1", gap1Value, -1e300, false, 1e300, ParameterKind.Length);
     gap2 = new Parameter(this, "sheet.gap2", gap2Value, -1e300, false, 1e300, ParameterKind.Length);
@@ -86,8 +82,7 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature {
     for (slot in 0...selected.length) {
       var selection = selected[slot];
       var attachment = SheetEdgeFeature.attachment(graph, selection);
-      graph = SheetFlange.add(
-        graph,
+      graph = SheetFlange.add(graph,
         selection.wall,
         attachment,
         length.value,
@@ -104,8 +99,7 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature {
         bends[slot],
         reliefType,
         reliefWidth.value * scale,
-        reliefDepth.value * scale
-      );
+        reliefDepth.value * scale);
     }
     return graph;
   }

@@ -19,11 +19,9 @@ class CutterGeometry {
 	 * `profile` in the tool's frame (metres, tip at the origin, axis along +Z). `place` maps a point of
 	 * that frame into the geometry's frame and `turn` maps a direction.
 	 */
-  public static function revolved(
-    profile:CutterProfile,
-    place:(Float, Float, Float) -> Array<Float>,
-    turn:(Float, Float, Float) -> Array<Float>
-  ):GeometryData {
+  public static function revolved(profile:CutterProfile,
+      place:(Float, Float, Float) -> Array<Float>,
+      turn:(Float, Float, Float) -> Array<Float>):GeometryData {
     // The half-section from the tip up its side, closed across the top back to the axis.
     var section:Array<{r:Float, z:Float}> = [{r: 0.0, z: 0.0}];
     for (segment in profile.segments) switch segment {
@@ -46,12 +44,10 @@ class CutterGeometry {
   }
 
   /** Display mesh for an ordered, optionally open radial/axial section. */
-  public static function sectionGeometry(
-    section:Array<{r:Float, z:Float}>,
-    place:(Float, Float, Float) -> Array<Float>,
-    turn:(Float, Float, Float) -> Array<Float>,
-    sides:Int = SIDES
-  ):GeometryData {
+  public static function sectionGeometry(section:Array<{r:Float, z:Float}>,
+      place:(Float, Float, Float) -> Array<Float>,
+      turn:(Float, Float, Float) -> Array<Float>,
+      sides:Int = SIDES):GeometryData {
     // Each section edge has its own normals; no smoothing across physical corners.
     var bands = [for (index in 0...section.length - 1) if (Math.abs(section[index].r
       - section[index + 1].r) + Math.abs(section[index].z - section[index + 1].z) > 1e-12) index];

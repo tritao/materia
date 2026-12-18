@@ -41,16 +41,14 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   final storedVelocityTolerances:Array<Float>;
   final storedAccelerationTolerances:Array<Float>;
 
-  private function new(
-    owner:Ownedmk_plan_handle,
-    report:ValidationReport,
-    positions:Array<Float>,
-    velocities:Array<Float>,
-    accelerations:Array<Float>,
-    pTol:Array<Float>,
-    vTol:Array<Float>,
-    aTol:Array<Float>
-  ) {
+  private function new(owner:Ownedmk_plan_handle,
+      report:ValidationReport,
+      positions:Array<Float>,
+      velocities:Array<Float>,
+      accelerations:Array<Float>,
+      pTol:Array<Float>,
+      vTol:Array<Float>,
+      aTol:Array<Float>) {
     super();
     this.owner = owner;
     this.report = report;
@@ -118,8 +116,8 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   /** Each segment's start, in nanoseconds from the plan's start. */
   public function segmentStarts():NativeSpan<Int64> return TrajectoryCore.mk_plan_segment_starts(live()).ownedBy(this);
 
-  public function segmentDurations():NativeSpan<Int64
-    > return TrajectoryCore.mk_plan_segment_durations(live()).ownedBy(this);
+  public function segmentDurations():NativeSpan<Int64> return TrajectoryCore.mk_plan_segment_durations(live())
+    .ownedBy(this);
 
   public function segmentDegrees():NativeSpan<Int> return TrajectoryCore.mk_plan_segment_degrees(live()).ownedBy(this);
 
@@ -127,19 +125,20 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     Joint `j`'s coefficient of power `p` in segment `i` is at
     `(i * jointCount + j) * COEFFICIENT_STRIDE + p`, zero above the segment's degree.
   **/
-  public function segmentCoefficients():NativeSpan<Float
-    > return TrajectoryCore.mk_plan_segment_coefficients(live()).ownedBy(this);
+  public function segmentCoefficients():NativeSpan<Float> return TrajectoryCore.mk_plan_segment_coefficients(live())
+    .ownedBy(this);
 
   /** Copies the segments out of native memory. */
   public function segments():Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> {
     var starts = segmentStarts(),
-      durations = segmentDurations(), degrees = segmentDegrees(), coefficients = segmentCoefficients();
+      durations = segmentDurations(),
+      degrees = segmentDegrees(),
+      coefficients = segmentCoefficients();
     return [for (index in 0...starts.length()) {
-      timeFromStartNs:starts.get(index), durationNs:durations.get(index),
-        coefficients:[for (joint in 0...jointCount)[for (power in 0...degrees.get(index)
+      timeFromStartNs: starts.get(index), durationNs: durations.get(index),
+      coefficients: [for (joint in 0...jointCount)[for (power in 0...degrees.get(index)
         + 1) coefficients.get((index * jointCount + joint) * COEFFICIENT_STRIDE + power)]]
-    }
-    ];
+    }];
   }
 
   function live():mk_plan_handle {
@@ -155,18 +154,16 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   public function copyAccelerationTolerances():Array<Float> return storedAccelerationTolerances.copy();
 
   /** Does not infer derivatives from degree-1 chords; callers supply the authored state. */
-  public static function create(
-    trajectory:Trajectory,
-    limits:ValidationLimits,
-    planId:Int64,
-    positions:Array<Float>,
-    velocities:Array<Float>,
-    accelerations:Array<Float>,
-    positionTolerances:Array<Float>,
-    velocityTolerances:Array<Float>,
-    accelerationTolerances:Array<Float>,
-    ?events:Array<TimedEvent>
-  ):ExecutionPlan {
+  public static function create(trajectory:Trajectory,
+      limits:ValidationLimits,
+      planId:Int64,
+      positions:Array<Float>,
+      velocities:Array<Float>,
+      accelerations:Array<Float>,
+      positionTolerances:Array<Float>,
+      velocityTolerances:Array<Float>,
+      accelerationTolerances:Array<Float>,
+      ?events:Array<TimedEvent>):ExecutionPlan {
     var count = trajectory.jointCount();
     if (count != limits.jointCount || positions.length != count || velocities.length != count
       || accelerations.length != count || positionTolerances.length != count || velocityTolerances.length != count
@@ -200,11 +197,9 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
       if (event == null || Int64.compare(event.timeNs, previous) < 0) throw "Timed events must be sorted";
       previous = event.timeNs;
       var nativeEvent = new mk_timed_event();
-      writeAscii(
-        event.channel,
+      writeAscii(event.channel,
         TrajectoryCoreConstants.MK_EVENT_CHANNEL_BYTES,
-        function(i, code) nativeEvent.set_channel(i, code)
-      );
+        function(i, code) nativeEvent.set_channel(i, code));
       nativeEvent.set_time_ns(event.timeNs);
       nativeEvent.set_hold_policy(switch event.holdPolicy {
         case Keep:
@@ -213,8 +208,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
           TrajectoryCoreConstants.MK_EVENT_SAFE_WHILE_HELD;
         case RestoreOnResume:
           TrajectoryCoreConstants.MK_EVENT_RESTORE_ON_RESUME;
-      }
-      );
+      });
       var nativeValue = new mk_event_value();
       switch event.value {
         case Digital(enabled):
@@ -225,11 +219,9 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
           nativeValue.set_analog(number);
         case Process(command, argument):
           nativeValue.set_kind(TrajectoryCoreConstants.MK_EVENT_PROCESS);
-          writeAscii(
-            command,
+          writeAscii(command,
             TrajectoryCoreConstants.MK_EVENT_COMMAND_BYTES,
-            function(i, code) nativeValue.set_command(i, code)
-          );
+            function(i, code) nativeValue.set_command(i, code));
           nativeValue.set_argument(argument);
       }
       nativeEvent.set_value(nativeValue);
@@ -243,26 +235,22 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     if (created.status
       == TrajectoryCoreConstants.MK_ERROR_LIMIT) throw new PlanLimitError(new ValidationReport(nativeReport));
     check(created.status, "plan.create");
-    return new ExecutionPlan(
-      created.out_plan,
+    return new ExecutionPlan(created.out_plan,
       new ValidationReport(nativeReport),
       positions,
       velocities,
       accelerations,
       positionTolerances,
       velocityTolerances,
-      accelerationTolerances
-    );
+      accelerationTolerances);
   }
 
   public function evaluate(timeSeconds:Float):TrajectoryState {
     if (isClosed()) throw "Native plan has been disposed";
     var state = TrajectoryStateBuffer.acquire();
     try {
-      check(
-        TrajectoryCore.mk_plan_evaluate(owner.borrow(), Trajectory.nanoseconds(timeSeconds), state),
-        "plan.evaluate"
-      );
+      check(TrajectoryCore.mk_plan_evaluate(owner.borrow(), Trajectory.nanoseconds(timeSeconds), state),
+        "plan.evaluate");
       var result = TrajectoryStateBuffer.copyOut();
       TrajectoryStateBuffer.release();
       return result;
@@ -279,7 +267,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     if (status != TrajectoryCoreConstants.MK_OK) throw '$operation failed with MotionKit error $status';
   }
 
-  static function writeAscii(value:String, capacity:Int, write:Int -> Int -> Void):Void {
+  static function writeAscii(value:String, capacity:Int, write:Int->Int->Void):Void {
     if (value == null || value.length == 0 || value.length >= capacity) throw "Event text does not fit native ABI";
     for (i in 0...value.length) {
       var code = value.charCodeAt(i);

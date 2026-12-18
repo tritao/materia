@@ -18,6 +18,5 @@ class MillPedestalDetails {
   public var cornerChamfer:Float = 30;
   public var capThickness:Float = 20;
   public var capEmbedment:Float = 12;
-  public function new() {
-  }
+  public function new() {}
 }

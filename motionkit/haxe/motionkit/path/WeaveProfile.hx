@@ -10,13 +10,11 @@ class WeaveProfile {
   final fall:Float;
 
   /** Amplitude in metres, frequency in cycles/metre, edge dwell in seconds at nominal seam speed. */
-  public function new(
-    pattern:WeavePattern,
-    amplitude:Float,
-    cyclesPerMetre:Float,
-    nominalSpeed:Float,
-    ?edgeDwellSeconds:Float = 0.0
-  ) {
+  public function new(pattern:WeavePattern,
+      amplitude:Float,
+      cyclesPerMetre:Float,
+      nominalSpeed:Float,
+      ?edgeDwellSeconds:Float = 0.0) {
     if (pattern == null
       || !Math.isFinite(amplitude) || amplitude < 0.0 || !Math.isFinite(cyclesPerMetre) || cyclesPerMetre <= 0.0
       || !Math.isFinite(nominalSpeed) || nominalSpeed <= 0.0 || !Math.isFinite(edgeDwellSeconds) || edgeDwellSeconds
@@ -31,33 +29,25 @@ class WeaveProfile {
     fall = moving - rise;
   }
 
-  public static function perSecond(
-    pattern:WeavePattern,
-    amplitude:Float,
-    cyclesPerSecond:Float,
-    nominalSpeed:Float,
-    ?edgeDwellSeconds:Float = 0.0
-  ):WeaveProfile return new WeaveProfile(
-    pattern,
+  public static function perSecond(pattern:WeavePattern,
+      amplitude:Float,
+      cyclesPerSecond:Float,
+      nominalSpeed:Float,
+      ?edgeDwellSeconds:Float = 0.0):WeaveProfile return new WeaveProfile(pattern,
     amplitude,
     cyclesPerSecond / nominalSpeed,
     nominalSpeed,
-    edgeDwellSeconds
-  );
+    edgeDwellSeconds);
 
-  public static function perMillimetre(
-    pattern:WeavePattern,
-    amplitude:Float,
-    cyclesPerMillimetre:Float,
-    nominalSpeed:Float,
-    ?edgeDwellSeconds:Float = 0.0
-  ):WeaveProfile return new WeaveProfile(
-    pattern,
+  public static function perMillimetre(pattern:WeavePattern,
+      amplitude:Float,
+      cyclesPerMillimetre:Float,
+      nominalSpeed:Float,
+      ?edgeDwellSeconds:Float = 0.0):WeaveProfile return new WeaveProfile(pattern,
     amplitude,
     cyclesPerMillimetre * 1000.0,
     nominalSpeed,
-    edgeDwellSeconds
-  );
+    edgeDwellSeconds);
 
   /** Interior cycle joins, in global seam coordinates. */
   public function breaks(from:Float, to:Float):Array<Float> {
@@ -81,16 +71,13 @@ class WeaveProfile {
     for (join in [0.0, rise, rise + hold, rise + hold + fall, period]) if (Math.abs(local - join) < 1e-12) local = join;
     if (arriving && local < 1e-12 && distance > 0.0) local = period;
     if (local < rise || (arriving && local <= rise)) return moving(local / rise, rise, true);
-    if (local < rise + hold || (arriving && local <= rise + hold && hold > 0.0)) return new WeaveSample(
-      amplitude,
+    if (local < rise + hold || (arriving && local <= rise + hold && hold > 0.0)) return new WeaveSample(amplitude,
       0.0,
-      0.0
-    );
-    if (local < rise + hold + fall || (arriving && local <= rise + hold + fall)) return moving(
-      (local - rise - hold) / fall,
+      0.0);
+    if (local < rise + hold + fall
+      || (arriving && local <= rise + hold + fall)) return moving((local - rise - hold) / fall,
       fall,
-      false
-    );
+      false);
     return new WeaveSample(-amplitude, 0.0, 0.0);
   }
 
@@ -101,8 +88,7 @@ class WeaveProfile {
       return new WeaveSample(
         -sign * amplitude * Math.cos(angle),
         sign * amplitude * Math.sin(angle) * rate,
-        sign * amplitude * Math.cos(angle) * rate * rate
-      );
+        sign * amplitude * Math.cos(angle) * rate * rate);
     }
     return new WeaveSample(sign * amplitude * (2.0 * u - 1.0), sign * 2.0 * amplitude / length, 0.0);
   }

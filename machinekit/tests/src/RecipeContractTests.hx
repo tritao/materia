@@ -28,17 +28,13 @@ class RecipeContractTests {
     check(new UnregisteredCup().componentType() == null, "Unregistered cup subclass must remain code-only");
     var hoseBom = new Bom();
     hoseBom.addComponent(new RoutedHose("STOCK-L100", [new Vector(), new Vector(0, 0, 100)], 4, 2, 0.011));
-    hoseBom.addComponent(new RoutedHose(
-      "STOCK-L100",
+    hoseBom.addComponent(new RoutedHose("STOCK-L100",
       [new Vector(), new Vector(50, 0, 0), new Vector(50, 50, 0)],
       4,
       2,
-      0.011
-    ));
-    check(
-      hoseBom.lines().length == 1 && hoseBom.lines()[0].quantity == 2,
-      "Equal-length hose routes must share one BOM line"
-    );
+      0.011));
+    check(hoseBom.lines().length == 1 && hoseBom.lines()[0].quantity == 2,
+      "Equal-length hose routes must share one BOM line");
     var cupBom = new Bom();
     cupBom.addComponent(new SuctionCup(40, 18));
     cupBom.addComponent(new SuctionCup(40, 18, null, null, PushIn(4)));
@@ -49,10 +45,8 @@ class RecipeContractTests {
     checkRebuild(VacuumGenerator.model("10.02.01.00563"));
     // Only MachineKit's own recipes: applications may register unclassified ones into the default registry.
     var builtIn = MachineKitComponents.standard();
-    for (type in builtIn.all()) check(
-      builtIn.category(type.id) != null && builtIn.kind(type.id) != null,
-      '${type.id}: built-in recipe has no catalogue category (ComponentClassification)'
-    );
+    for (type in builtIn.all()) check(builtIn.category(type.id) != null && builtIn.kind(type.id) != null,
+      '${type.id}: built-in recipe has no catalogue category (ComponentClassification)');
     // The preview is drawn inside the clearance envelope collision and layout checks use (COMPONENT_GEOMETRY_PLAN G2).
     for (type in builtIn.all()) {
       var component:MachineComponent;
@@ -66,13 +60,11 @@ class RecipeContractTests {
       for (thread in preview.shape.threadedFaces()) tolerance = Math.max(tolerance, thread.spec.pitch + 1e-3);
       preview.close();
       envelope.close();
-      check(
-        inner.get_min().get_x() >= outer.get_min().get_x() - tolerance && inner.get_min().get_y()
+      check(inner.get_min().get_x() >= outer.get_min().get_x() - tolerance && inner.get_min().get_y()
         >= outer.get_min().get_y() - tolerance && inner.get_min().get_z() >= outer.get_min().get_z() - tolerance
         && inner.get_max().get_x() <= outer.get_max().get_x() + tolerance && inner.get_max().get_y()
         <= outer.get_max().get_y() + tolerance && inner.get_max().get_z() <= outer.get_max().get_z() + tolerance,
-        '${type.id}: preview extends outside its envelope'
-      );
+        '${type.id}: preview extends outside its envelope');
     }
     for (type in MachineKitComponents.defaultRegistry().all()) {
       // A recipe with a required input and no fixture naming one has no part to check here.
@@ -81,14 +73,10 @@ class RecipeContractTests {
         case CatalogDesignation(index):
           for (designation in index.designations()) {
             var selection = type.create(fixtureValues(type).setToken(parameter.name, designation));
-            check(
-              selection.values().token(parameter.name) == designation,
-              '${type.id}: ${parameter.name} lost catalog entry $designation'
-            );
-            check(
-              type.create(selection.values()).values().token(parameter.name) == designation,
-              '${type.id}: ${parameter.name} changed catalog entry $designation on rebuild'
-            );
+            check(selection.values().token(parameter.name) == designation,
+              '${type.id}: ${parameter.name} lost catalog entry $designation');
+            check(type.create(selection.values()).values().token(parameter.name) == designation,
+              '${type.id}: ${parameter.name} changed catalog entry $designation on rebuild');
           }
         default:
       }
@@ -104,15 +92,11 @@ class RecipeContractTests {
 
         var rebuilt = type.create(component.values());
         check(type.key(rebuilt.values()) == key, '${type.id}: values changed after rebuild');
-        check(
-          rebuilt.designation == component.designation,
-          '${type.id}: designation changed after rebuild (${component.designation} -> ${rebuilt.designation})'
-        );
+        check(rebuilt.designation == component.designation,
+          '${type.id}: designation changed after rebuild (${component.designation} -> ${rebuilt.designation})');
         check(sameBom(component.bom, rebuilt.bom), '${type.id}: BOM changed after rebuild');
-        check(
-          Same.connectors(component.connectors(), rebuilt.connectors()),
-          '${type.id}: connectors changed after rebuild'
-        );
+        check(Same.connectors(component.connectors(), rebuilt.connectors()),
+          '${type.id}: connectors changed after rebuild');
         check(Same.ports(component.ports(), rebuilt.ports()), '${type.id}: ports changed after rebuild');
         check(Same.strings(facetWords(component), facetWords(rebuilt)), '${type.id}: facets changed after rebuild');
 
@@ -122,13 +106,12 @@ class RecipeContractTests {
         partNumbers.set(partNumber, key);
 
         // A supplier's model is its solids as shipped (a vise is many); generated geometry is one solid.
-        var solid = component.geometryFidelity() == machinekit.component.GeometryFidelity.Supplier ? checkValid : checkSolid;
+        var solid = component.geometryFidelity() == machinekit.component.GeometryFidelity.Supplier
+          ? checkValid : checkSolid;
         solid(component.geometry(Envelope), '${type.id} $key Envelope');
         solid(component.geometry(Preview), '${type.id} $key Preview');
-        for (tool in component.toolSpecs()) checkValid(
-          component.tool(tool.name, tool.defaults()),
-          '${type.id} $key tool "${tool.name}"'
-        );
+        for (tool in component.toolSpecs()) checkValid(component.tool(tool.name, tool.defaults()),
+          '${type.id} $key tool "${tool.name}"');
       }
 
       var baseline = type.create(fixtureValues(type));
@@ -144,37 +127,27 @@ class RecipeContractTests {
         var variant = type.create(baseline.values().copy().setToken("material", material));
         check(variant.materialSpec() == material, '${type.id}: material input was ignored');
         var rebuilt = type.create(variant.values());
-        check(
-          rebuilt.materialSpec() == material && sameBom(variant.bom, rebuilt.bom),
-          '${type.id}: material changed after rebuild'
-        );
-        check(
-          variant.bom.partNumber != baseline.bom.partNumber,
-          '${type.id}: material variants alias the same part number'
-        );
+        check(rebuilt.materialSpec() == material && sameBom(variant.bom, rebuilt.bom),
+          '${type.id}: material changed after rebuild');
+        check(variant.bom.partNumber != baseline.bom.partNumber,
+          '${type.id}: material variants alias the same part number');
       }
-      checkRebuild(new RoutedHose(
-        "TEST-ROUTE",
+      checkRebuild(new RoutedHose("TEST-ROUTE",
         [new Vector(), new Vector(0, 0, 100), new Vector(100, 0, 100)],
         4,
         2,
-        0.011
-      ));
+        0.011));
       checkRebuild(RoutedHose.stock("10.07.09.00001", [new Vector(), new Vector(0, 0, 100), new Vector(100, 0, 100)]));
       checkRebuild(new ShaftCoupling(5, 8, null, null, [{z: 6, angle: 0}]));
-      checkRebuild(new SteppedShaft(
-        [{diameter: 8, length: 51.5}, {diameter: 6, length: 8.5}],
+      checkRebuild(new SteppedShaft([{diameter: 8, length: 51.5}, {diameter: 6, length: 8.5}],
         [{name: "bearing", z: 10}],
         [{name: "key", z0: 52, key: ParallelKey.forShaft(6, 6)}],
-        [{name: "ring", z0: 50, width: 1.2, diameter: 7.6}]
-      ));
-      checkRebuild(new SteppedShaft(
-        [{diameter: 12, length: 20}, {diameter: 8, length: 20}],
+        [{name: "ring", z0: 50, width: 1.2, diameter: 7.6}]));
+      checkRebuild(new SteppedShaft([{diameter: 12, length: 20}, {diameter: 8, length: 20}],
         null,
         null,
         null,
-        {inputChamfer: 1, outputThread: {diameter: 6, pitch: 1, length: 5}}
-      ));
+        {inputChamfer: 1, outputThread: {diameter: 6, pitch: 1, length: 5}}));
     }
   }
 
@@ -183,28 +156,23 @@ class RecipeContractTests {
     check(type != null, '${component.designation}: recipe is missing');
     var rebuilt = type.create(component.values());
     check(component.designation == rebuilt.designation, '${component.designation}: custom designation changed');
-    check(
-      Same.connectors(component.connectors(), rebuilt.connectors()),
-      '${component.designation}: custom connectors changed'
-    );
+    check(Same.connectors(component.connectors(), rebuilt.connectors()),
+      '${component.designation}: custom connectors changed');
     check(Same.ports(component.ports(), rebuilt.ports()), '${component.designation}: custom ports changed');
-    check(
-      Same.strings(facetWords(component), facetWords(rebuilt)),
-      '${component.designation}: custom facets changed'
-    );
+    check(Same.strings(facetWords(component), facetWords(rebuilt)),
+      '${component.designation}: custom facets changed');
   }
 
-  static function facetWords(component:machinekit.component.MachineComponent):Array<String
-    > return [for (facet in component.facets()) facet.describe()];
+  static function facetWords(component:machinekit.component
+    .MachineComponent):Array<String> return [for (facet in component.facets()) facet.describe()];
 
-  static function hasFixture(type:machinekit.component.ComponentType):Bool return type.id == machinekit.structural.CastInsert.recipeType().id;
+  static function hasFixture(type:machinekit.component.ComponentType):Bool return type.id
+    == machinekit.structural.CastInsert.recipeType().id;
 
   static function fixtureValues(type:machinekit.component.ComponentType):ComponentValues {
     // A recipe with a required input has no default part: the fixture names one.
-    if (hasFixture(type)) return type.resolve(new ComponentValues().setToken(
-      "role",
-      materia.casting.InsertSpec.InsertRole.GenericMount
-    ));
+    if (hasFixture(type)) return type.resolve(new ComponentValues().setToken("role",
+      materia.casting.InsertSpec.InsertRole.GenericMount));
     return type.defaults();
   }
 
@@ -224,7 +192,7 @@ class RecipeContractTests {
   }
 
   static function sameBom(a:machinekit.component.BomItem,
-    b:machinekit.component.BomItem):Bool return a.partNumber == b.partNumber && a.description == b.description
+      b:machinekit.component.BomItem):Bool return a.partNumber == b.partNumber && a.description == b.description
     && a.material == b.material && a.typeId == b.typeId && a.valuesKey == b.valuesKey && a.quantity == b.quantity;
 
   static function checkSolid(part:Part, label:String):Void {

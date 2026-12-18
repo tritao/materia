@@ -7,13 +7,11 @@ import processkit.ToolWorkCollisionPolicy;
 
 /** Exact thread, clamp and driver contacts from one named CAD fastening. */
 class ScrewCollisionPolicy {
-  static function set(
-    scene:CollisionSceneBuilder,
-    screw:String,
-    member:String,
-    rule:CollisionPairRule,
-    reason:CollisionPairStatus
-  ):Void {
+  static function set(scene:CollisionSceneBuilder,
+      screw:String,
+      member:String,
+      rule:CollisionPairRule,
+      reason:CollisionPairStatus):Void {
     var screws = scene.memberObjects([screw]);
     if (screws.length == 0) throw 'Fastening contact has no CAD geometry for screw "$screw"';
     var targets = scene.memberObjects([member]);
@@ -25,13 +23,11 @@ class ScrewCollisionPolicy {
     }
   }
 
-  public static function apply(
-    scene:CollisionSceneBuilder,
-    connections:Array<{screw:String, member:String}>,
-    activeScrew:Null<String>,
-    activeBitMember:Null<String>,
-    sceneMargin:Float
-  ):Void {
+  public static function apply(scene:CollisionSceneBuilder,
+      connections:Array<{screw:String, member:String}>,
+      activeScrew:Null<String>,
+      activeBitMember:Null<String>,
+      sceneMargin:Float):Void {
     if (scene == null || connections == null || !Math.isFinite(sceneMargin)
       || sceneMargin < 0.0) throw "Screw collision policy needs named connections and a finite scene margin";
     var activeFound = activeScrew == null;
@@ -54,15 +50,13 @@ class ScrewCollisionPolicy {
       if (bit.length == 0) throw 'Fastening collision has no CAD geometry for screwdriver bit "$activeBitMember"';
       for (object in bit) if (!scene.description
         .objects[object].tool) throw 'Fastening screwdriver bit "$activeBitMember" is not a robot tool member';
-      ToolWorkCollisionPolicy.apply(
-        scene,
+      ToolWorkCollisionPolicy.apply(scene,
         target,
         sceneMargin,
         0.0,
         0.0,
         CollisionPairRule.Touch,
-        CollisionPairStatus.DeclaredContact
-      );
+        CollisionPairStatus.DeclaredContact);
       // The bit's exact CAD profile is designed to engage the screw drive socket.
       // Preserve collision checks for every other spindle member and the screw head.
       set(scene, activeScrew, activeBitMember, CollisionPairRule.Allow, CollisionPairStatus.DeclaredContact);

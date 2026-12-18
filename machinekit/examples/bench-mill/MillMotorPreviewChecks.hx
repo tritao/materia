@@ -14,11 +14,9 @@ class MillMotorPreviewChecks {
     MachineKitRecipes.register();
     var c = MillMotorStudy.context(), document = new Document();
     var selected = MillMotorStudy.selection(c.frame, "ELM2M-2000LB130F-H", 80, 25);
-    var definition = MachineKitDocuments.define(
-      document,
+    var definition = MachineKitDocuments.define(document,
       MillSpindleDrivePart.recipeType(),
-      MillMotorStudy.selection(c.frame).values()
-    );
+      MillMotorStudy.selection(c.frame).values());
     // The editor marks definition defaults as user edits; unedited old source
     // defaults are intentionally replaced by fresh source during reconciliation.
     definition.setUserEditedTypedDefault("motor", "ELM2M-2000LB130F-H");
@@ -26,23 +24,18 @@ class MillMotorPreviewChecks {
     definition.setUserEditedTypedDefault("spindleTeeth", 25);
     definition.setUserEditedTypedDefault("faceZ", selected.face());
     var instance = document.createInstance("spindle/motorCarrier", definition);
-    instance.restoreProperty(
-      "machinekit.occurrence",
-      TypedProperty.text("machinekit.occurrence", "spindle/motorCarrier")
-    );
+    instance.restoreProperty("machinekit.occurrence",
+      TypedProperty.text("machinekit.occurrence", "spindle/motorCarrier"));
     var saved = DocumentCodec.encode(document);
     MachineKitRecipes.forget(document);
     document.close();
-    var fresh = new Document(), freshDefinition = MachineKitDocuments.define(
-      fresh,
-      MillSpindleDrivePart.recipeType(),
-      MillMotorStudy.selection(c.frame).values()
-    );
+    var fresh = new Document(),
+      freshDefinition = MachineKitDocuments.define(fresh,
+        MillSpindleDrivePart.recipeType(),
+        MillMotorStudy.selection(c.frame).values());
     var freshInstance = fresh.createInstance("spindle/motorCarrier", freshDefinition), messages:Array<String> = [];
-    freshInstance.restoreProperty(
-      "machinekit.occurrence",
-      TypedProperty.text("machinekit.occurrence", "spindle/motorCarrier")
-    );
+    freshInstance.restoreProperty("machinekit.occurrence",
+      TypedProperty.text("machinekit.occurrence", "spindle/motorCarrier"));
     MachineKitRecipes.reconcileDocument(fresh, saved, messages);
     var rebuilt = MachineKitRecipes.component(freshInstance);
     if (rebuilt.values().token("motor")
@@ -59,9 +52,8 @@ class MillMotorPreviewChecks {
     for (part in scene.parts) if (part.name == "ELM2M-2000LB130F-H") found = true;
     if (!found) throw "Saved motor selection did not rebuild the visible model: "
       + haxe.Json.stringify([for (p in scene.parts) if (p.id.indexOf("motor") >= 0 || p.name.indexOf("ELM") >= 0) {
-      id:p.id, name:p.name
-    }
-    ]);
+        id: p.id, name: p.name
+      }]);
     if (scene.recipeDocument == null || scene.recipeDiagnostics == null
       || scene.recipeDiagnostics.length == 0) throw "Editable preview lost its recipe or engineering findings";
     var state = new AssemblyState(scene.assemblyDefinition);

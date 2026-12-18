@@ -39,15 +39,11 @@ class ZppComponent extends MachineComponent {
   public function new(role:String = "body") {
     if (roles().indexOf(role) < 0) throw "Unknown ZPP workholding member";
     this.role = role;
-    super(
-      "ZPP-" + (isLink() ? (role == "stud-link96" ? "TS96-M10-LINK" : "TS52-M8-LINK") : model()) + "-"
-      + role + "-" + (isLink() ? (role == "stud-link96" ? "NOMINAL-M10x20" : "NOMINAL-M8x16") : hash(model()).substr(
-        0,
-        12
-      )),
+    super("ZPP-" + (isLink() ? (role == "stud-link96" ? "TS96-M10-LINK" : "TS52-M8-LINK") : model()) + "-"
+      + role + "-" + (isLink() ? (role == "stud-link96" ? "NOMINAL-M10x20" : "NOMINAL-M8x16") : hash(model()).substr(0,
+      12)),
       isLink() ? "Nominal threaded pull-stud connection envelope" : "ZPP " + model() + " supplier STEP: " + role,
-      (role == "ar-body" || role.indexOf("soft-jaw") >= 0) ? "aluminium 6061" : "steel"
-    );
+      (role == "ar-body" || role.indexOf("soft-jaw") >= 0) ? "aluminium 6061" : "steel");
     addConnector("mount", Mount, F.axial(0, 0, 0));
     if (role == "ar-body") for (i in 0...2) {
       var name = i == 0 ? "airA" : "airB";
@@ -78,10 +74,9 @@ class ZppComponent extends MachineComponent {
       throw "Unknown ZPP CAD model";
   };
   function isLink():Bool return role == "stud-link" || role == "stud-link96";
-  function model():String return role == "plate96" ? "TS96-155" : role == "stud96" ? "ps20f" : StringTools.startsWith(
-    role,
-    "ar-"
-  ) ? "AR155_I" : role == "plate" ? "TS52-108" : role == "stud" ? "ps16f" : "CV15075";
+  function model():String return role == "plate96" ? "TS96-155" : role == "stud96"
+    ? "ps20f" : StringTools.startsWith(role,
+    "ar-") ? "AR155_I" : role == "plate" ? "TS52-108" : role == "stud" ? "ps16f" : "CV15075";
   static function source(model:String):Shape return sources.get(model, () -> {
     var path = directory() + "/" + model + ".stp";
     if (!sys.FileSystem.exists(path)) throw "Missing ZPP CAD; run python3 tools/suppliers/zppcnc.py --prepare";
@@ -95,25 +90,17 @@ class ZppComponent extends MachineComponent {
   override public function geometry(detail:ComponentDetail = Preview):Part {
     if (isLink()) return role == "stud-link96" ? Part.cylinderSpan(5, -10, 10) : Part.cylinderSpan(4, -8, 8);
     var group = groups.get(model() + "|" + role, () -> solids());
-    var pose = (role == "stud" || role == "stud96") ? F.fromRotationMatrix(
-      0,
+    var pose = (role == "stud" || role == "stud96") ? F.fromRotationMatrix(0,
       0,
       role == "stud" ? -24.638 : -29.083,
-      [0, 0, 1, 0, -1, 0, 1, 0, 0]
-    ) : StringTools.startsWith(
-      role,
-      "ar-"
-    ) ? F.fromRotationMatrix(
+      [0, 0, 1, 0, -1, 0, 1, 0, 0]) : StringTools.startsWith(role,
+      "ar-") ? F.fromRotationMatrix(0,
       0,
       0,
-      0,
-      [1, 0, 0, 0, 0, -1, 0, 1, 0]
-    ) : F.fromRotationMatrix(
-      0,
+      [1, 0, 0, 0, 0, -1, 0, 1, 0]) : F.fromRotationMatrix(0,
       0,
       (role == "plate" || role == "plate96") ? 0 : VISE_BOTTOM,
-      [0, 0, 1, 1, 0, 0, 0, 1, 0]
-    );
+      [0, 0, 1, 1, 0, 0, 0, 1, 0]);
     try {
       var result = machinekit.assembly.PosedParts.moved(group, pose);
       group.close();
@@ -171,22 +158,20 @@ class ZppComponent extends MachineComponent {
     }
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.milling.zpp-supplier-member",
+    return recipe.get(() -> new ComponentType("machinekit.milling.zpp-supplier-member",
       [P.choice("role", roles(), "body")],
       v -> new ZppComponent(v.token("role")),
       true,
       false,
       null,
-      false
-    ).numbered(v -> {
-      var member = v.token("role");
-      var product = member == "plate96" ? "TS96-155" : member == "stud96" ? "PS20F"
-        : member == "stud-link96" ? "TS96-M10-LINK" : member == "stud-link" ? "TS52-M8-LINK"
-        : StringTools.startsWith(member, "ar-") ? "AR155-I" : member == "plate" ? "TS52-108"
-        : member == "stud" ? "PS16F" : "CV15075";
-      return 'ZPP-$product-${member.toUpperCase()}';
-    }).procured(_ -> Buy(null, null, null)));
+      false).numbered(v -> {
+        var member = v.token("role");
+        var product = member == "plate96" ? "TS96-155" : member == "stud96" ? "PS20F"
+          : member == "stud-link96" ? "TS96-M10-LINK" : member == "stud-link" ? "TS52-M8-LINK"
+          : StringTools.startsWith(member, "ar-") ? "AR155-I" : member == "plate" ? "TS52-108"
+          : member == "stud" ? "PS16F" : "CV15075";
+        return 'ZPP-$product-${member.toUpperCase()}';
+      }).procured(_ -> Buy(null, null, null)));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setToken("role", role);

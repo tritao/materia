@@ -24,10 +24,8 @@ class SimFrame {
     ensureLive();
     var pose = new nksim_pose();
     pose.set_struct_size(nksim_pose.byteSize());
-    SimWorld.check(
-      NativeKitSim.nksim_frame_get_object_pose(owner.borrow(), object.handle, pose).status,
-      "frame.objectPose"
-    );
+    SimWorld.check(NativeKitSim.nksim_frame_get_object_pose(owner.borrow(), object.handle, pose).status,
+      "frame.objectPose");
     return SimPose.fromNative(pose);
   }
 
@@ -35,10 +33,8 @@ class SimFrame {
     ensureLive();
     var pose = new nksim_pose();
     pose.set_struct_size(nksim_pose.byteSize());
-    SimWorld.check(
-      NativeKitSim.nksim_frame_get_actor_pose(owner.borrow(), actor.handle, part, pose).status,
-      "frame.actorPose"
-    );
+    SimWorld.check(NativeKitSim.nksim_frame_get_actor_pose(owner.borrow(), actor.handle, part, pose).status,
+      "frame.actorPose");
     return SimPose.fromNative(pose);
   }
 

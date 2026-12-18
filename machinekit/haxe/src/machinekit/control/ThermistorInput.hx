@@ -30,11 +30,9 @@ class ThermistorInput extends MachineComponent {
     for (value in [pullupOhm, width, depth, height]) if (!Math.isFinite(value)
       || value <= 0) throw "Thermistor front-end resistance and dimensions must be finite and positive";
     if (channels < 1 || channels > 64) throw "Thermistor front end needs 1 to 64 channels";
-    super(
-      'THERMISTOR-INPUT-$channels',
+    super('THERMISTOR-INPUT-$channels',
       "Controller thermistor ADC front end (assumed ideal reference and envelope)",
-      "plastic"
-    );
+      "plastic");
     if (Std.isExactType(this, ThermistorInput)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.pullupOhm = pullupOhm;
     this.reference = reference;
@@ -67,8 +65,7 @@ class ThermistorInput extends MachineComponent {
     return pullupOhm * volts / (reference.volts() - volts);
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.control.thermistor-input",
+    return recipe.get(() -> new ComponentType("machinekit.control.thermistor-input",
       [
         new ComponentParameter("pullupOhm", Scalar, Number(4700), "ohm", 0),
         new ComponentParameter("referenceVolts", Scalar, Number(3.3), "V", 0),
@@ -77,43 +74,34 @@ class ThermistorInput extends MachineComponent {
         ComponentRecipeSupport.length("depth", 20),
         ComponentRecipeSupport.length("height", 4)
       ],
-      v -> new ThermistorInput(
-        v.number("pullupOhm"),
-        new DcVoltage(v.number("referenceVolts")),
-        v.integer("channels"),
-        v.number("width"),
-        v.number("depth"),
-        v.number("height")
-      )
-    ).numbered(v -> 'NTC-ADC-ASSUMED-${v.integer("channels")}CH-${Dimension.format(v.number("pullupOhm"))}R-${Dimension.format(v.number("referenceVolts"))}V')
+      v -> new ThermistorInput(v.number("pullupOhm"),
+      new DcVoltage(v.number("referenceVolts")),
+      v.integer("channels"),
+      v.number("width"),
+      v.number("depth"),
+      v.number("height")))
+      .numbered(v -> 'NTC-ADC-ASSUMED-${v.integer("channels")}CH-${Dimension.format(v.number("pullupOhm"))}R-${Dimension.format(v.number("referenceVolts"))}V')
       .procured(_ -> Buy(null, null, null)).requiringInputs(["pullupOhm", "referenceVolts"], ["channels"]));
   }
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     ThermistorInput) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setNumber("pullupOhm",
-    pullupOhm).setNumber(
-      "referenceVolts",
-      reference.volts()
-    ).setInteger(
-      "channels",
-      channels
-    ).setNumber(
-      "width",
-      width
-    ).setNumber(
-      "depth",
-      depth
-    ).setNumber(
-      "height",
-      height
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    pullupOhm).setNumber("referenceVolts",
+    reference.volts()).setInteger("channels",
+    channels).setNumber("width",
+    width).setNumber("depth",
+    depth).setNumber("height",
+    height).setToken("material",
+    materialSpec());
   override public function hasGeometry():Bool return true;
   /** A module with two screw terminals per channel along one end (`DeviceHousing.panelModule`). */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, depth, height) : machinekit.power.DeviceHousing.panelModule(b, width, depth, height, {vents: true, terminals: Std.int(Math.min(16, 2 * channels))});
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, depth,
+      height) : machinekit.power.DeviceHousing.panelModule(b, width, depth, height, {
+        vents: true,
+        terminals: Std.int(Math.min(16, 2 * channels))
+      });
   }
   override public function massGeometry():Null<Part> return geometry(Envelope);
 }

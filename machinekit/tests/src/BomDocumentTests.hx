@@ -44,15 +44,19 @@ class BomDocumentTests {
     nestedUndrawn.addComponent("bracket", new BomUndrawnPart());
     undrawn.include("axis", nestedUndrawn);
     var drawingError = "";
-    try undrawn.bomDocument("test", "abc", "2026-01-01T00:00:00Z") catch (error:Dynamic) drawingError = Std.string(error);
+    try undrawn.bomDocument("test", "abc",
+      "2026-01-01T00:00:00Z") catch (error:Dynamic) drawingError = Std.string(error);
     if (drawingError.indexOf("axis/bracket") < 0) throw "Missing drawing must identify its assembly path";
     var child = new MachineAssembly();
     var source = new machinekit.standard.Bushing(8, 12, 10);
     var fingerprint = source.bom.fingerprint;
     if (fingerprint == null) throw "Recipe fingerprint is missing";
-    var releases = machinekit.component.BomReleases.parse(haxe.Json.stringify({version:1, releases:[
-      {partNumber:source.bom.partNumber, revision:"A", fingerprint:fingerprint, date:"2026-01-02"}
-    ]}));
+    var releases = machinekit.component.BomReleases.parse(haxe.Json.stringify({
+      version: 1,
+      releases: [
+        {partNumber: source.bom.partNumber, revision: "A", fingerprint: fingerprint, date: "2026-01-02"}
+      ]
+    }));
     var releasedAssembly = new MachineAssembly();
     releasedAssembly.addComponent("bushing", source);
     var nested = new MachineAssembly();
@@ -61,17 +65,35 @@ class BomDocumentTests {
     var released = releasedAssembly.bomDocument("released", "abc", "2026-01-03T00:00:00Z", releases);
     if (released.procurement[0].item.fingerprint != fingerprint || released.procurement[0].item.releasedRevision != "A"
       || released.procurement[0].item.releaseCurrent != true || released.assembly.lines[0].item.releaseCurrent != true
-      || released.procurement[0].item.quantity.value != 3 || released.assembly.children[0].lines[0].item.fingerprint != fingerprint)
+      || released.procurement[0].item.quantity.value != 3
+      || released.assembly.children[0].lines[0].item.fingerprint != fingerprint)
       throw "Current release must be visible in engineering and procurement";
-    var stale = machinekit.component.BomReleases.parse(haxe.Json.stringify({version:1, releases:[
-      {partNumber:source.bom.partNumber, revision:"A", fingerprint:StringTools.lpad("", "0", 64), date:"2026-01-02"}
-    ]}));
-    if (releasedAssembly.bomDocument("released", "abc", "2026-01-03T00:00:00Z", stale).procurement[0].item.releaseCurrent != false)
+    var stale = machinekit.component.BomReleases.parse(haxe.Json.stringify({
+      version: 1,
+      releases: [
+        {
+          partNumber: source.bom.partNumber,
+          revision: "A",
+          fingerprint: StringTools.lpad("", "0", 64),
+          date: "2026-01-02"
+        }
+      ]
+    }));
+    if (releasedAssembly.bomDocument("released", "abc", "2026-01-03T00:00:00Z",
+      stale).procurement[0].item.releaseCurrent != false)
       throw "A release pinned to another fingerprint must be stale";
-    var history = machinekit.component.BomReleases.parse(haxe.Json.stringify({version:1, releases:[
-      {partNumber:source.bom.partNumber, revision:"A", fingerprint:StringTools.lpad("", "0", 64), date:"2026-01-02"},
-      {partNumber:source.bom.partNumber, revision:"B", fingerprint:fingerprint, date:"2026-01-03"}
-    ]}));
+    var history = machinekit.component.BomReleases.parse(haxe.Json.stringify({
+      version: 1,
+      releases: [
+        {
+          partNumber: source.bom.partNumber,
+          revision: "A",
+          fingerprint: StringTools.lpad("", "0", 64),
+          date: "2026-01-02"
+        },
+        {partNumber: source.bom.partNumber, revision: "B", fingerprint: fingerprint, date: "2026-01-03"}
+      ]
+    }));
     var latest = releasedAssembly.bomDocument("released", "abc", "2026-01-03T00:00:00Z", history).procurement[0].item;
     if (latest.releasedRevision != "B" || latest.releaseCurrent != true)
       throw "The latest issued release must determine the exported revision";
@@ -80,8 +102,14 @@ class BomDocumentTests {
     if (!releaseRejected) throw "Unknown release schema versions must be rejected";
     child.addComponent("first", new BomTestPart());
     child.addBomItem(new BomTestPart().bom, 2);
-    child.addBomItem({partNumber: "WIRE", description: "Wire", quantity: 2, material: null,
-      procurement:Buy(null, null, null), maturity:"Stated"}, 3);
+    child.addBomItem({
+      partNumber: "WIRE",
+      description: "Wire",
+      quantity: 2,
+      material: null,
+      procurement: Buy(null, null, null),
+      maturity: "Stated"
+    }, 3);
     var originalPanel = new machinekit.enclosure.EnclosurePanel(100, 200).bom;
     originalPanel.procurement = Buy(null, null, null);
     originalPanel.maturity = "Stated";
@@ -100,7 +128,8 @@ class BomDocumentTests {
     if (doc.version != 1 || doc.machineId != "example" || doc.assembly.children.length != 1
       || doc.assembly.children[0].path != "child" || doc.procurement.length != 3) throw "BOM document structure";
     var part = doc.procurement[0], wire = doc.procurement[1];
-    if (part.item.partNumber != "TEST-PART" || part.item.quantity.value != 4 || part.item.quantity.unit != "piece" || part.uses.length != 3
+    if (part.item.partNumber != "TEST-PART" || part.item.quantity.value != 4 || part.item.quantity.unit != "piece"
+      || part.uses.length != 3
       || part.uses[0].path != "second" || part.uses[1].path != "child/first"
       || part.uses[0].kind != "member" || part.uses[2].kind != "inventory"
       || part.uses[2].path != "child/@inventory/0" || part.uses[2].quantity.value != 2) throw "BOM member uses";
@@ -110,7 +139,8 @@ class BomDocumentTests {
     if (doc.assembly.lines[0].uses[0].quantity.value != 1)
       throw "Procurement uses must not alias the engineering tree";
     var panel = doc.procurement[2].item.properties;
-    if (doc.procurement[2].item.quantity.value != 0.02 || doc.procurement[2].item.quantity.unit != "m2") throw "Panel area quantity";
+    if (doc.procurement[2].item.quantity.value != 0.02
+      || doc.procurement[2].item.quantity.unit != "m2") throw "Panel area quantity";
     if (panel == null || panel.widthMm != 100 || panel.heightMm != 200
       || panel.construction.constructionId != "fr-acm-4") throw "Nested inventory must retain panel metadata";
     if (panel.construction.layers[0].thicknessMm != originalThickness) throw "Included panel must be a snapshot";
@@ -130,20 +160,38 @@ class BomDocumentTests {
       throw "BOM JSON reader";
     // Inspect the raw export: the typed reader deliberately copies known fields.
     var raw:Dynamic = haxe.Json.parse(json);
-    expectFields(raw, ["schema", "version", "machineId", "sourceCommit", "generatedAt", "assembly", "procurement"], "document");
+    expectFields(raw, ["schema", "version", "machineId", "sourceCommit", "generatedAt", "assembly", "procurement"],
+      "document");
     expectFields(raw.assembly, ["path", "lines", "children"], "assembly");
     var parsedLines:Array<Dynamic> = raw.procurement;
     var parsedLine:Dynamic = parsedLines[0];
     expectFields(parsedLine, ["item", "uses"], "line");
-    expectFields(parsedLine.item, ["partNumber", "description", "quantity", "material", "typeId", "valuesKey",
-      "familyId", "manufacturingVariant", "manufacturingProcess", "properties", "cuts", "includedIn",
-      "procurement", "maturity", "requirements", "fingerprint", "releasedRevision", "releaseCurrent"], "item");
+    expectFields(parsedLine.item, [
+      "partNumber",
+      "description",
+      "quantity",
+      "material",
+      "typeId",
+      "valuesKey",
+      "familyId",
+      "manufacturingVariant",
+      "manufacturingProcess",
+      "properties",
+      "cuts",
+      "includedIn",
+      "procurement",
+      "maturity",
+      "requirements",
+      "fingerprint",
+      "releasedRevision",
+      "releaseCurrent"
+    ], "item");
     expectFields(parsedLine.item.quantity, ["value", "unit"], "quantity");
     expectFields(parsedLine.item.procurement, ["kind", "process", "manufacturer", "mpn", "standard"], "procurement");
     var parsedUses:Array<Dynamic> = parsedLine.uses;
     expectFields(parsedUses[0], ["kind", "path", "quantity"], "use");
-    var requirementJson:Dynamic = haxe.Json.parse(haxe.Json.stringify(
-      machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, 1)));
+    var requirementJson:Dynamic = haxe.Json.parse(haxe.Json
+      .stringify(machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, 1)));
     expectFields(requirementJson, ["name", "min", "max", "nominal", "unit"], "requirement");
     for (invalid in [
       '{"schema":"machinekit.bom","version":0,"assembly":{},"procurement":[]}',
@@ -165,9 +213,16 @@ class BomDocumentTests {
       throw "Not-supplied occurrences remain in engineering and are excluded from procurement";
 
     var stock = new MachineAssembly();
-    var cable:machinekit.component.BomItem = {partNumber:"CABLE", description:"Cable", quantity:1,
-      material:null, procurement:Buy(null, null, null), maturity:"Stated",
-      measure:{value:2.5, unit:"m"}, cuts:[{length:1.2, count:2}]};
+    var cable:machinekit.component.BomItem = {
+      partNumber: "CABLE",
+      description: "Cable",
+      quantity: 1,
+      material: null,
+      procurement: Buy(null, null, null),
+      maturity: "Stated",
+      measure: {value: 2.5, unit: "m"},
+      cuts: [{length: 1.2, count: 2}]
+    };
     stock.addBomItem(cable, 2);
     var stockDoc = stock.bomDocument("stock", "abc", "2026-01-01T00:00:00Z");
     var stockLine = stockDoc.procurement[0].item;
@@ -181,8 +236,16 @@ class BomDocumentTests {
     if (stockLine.quantity.value != 5 || stockLine.cuts[0].count != 4)
       throw "Exported stock quantities must be snapshots";
     var invalid = new MachineAssembly();
-    invalid.addBomItem({partNumber:"BAD", description:"Bad cut", quantity:1, material:null,
-      procurement:Buy(null, null, null), maturity:"Stated", measure:{value:1, unit:"m"}, cuts:[{length:2, count:1}]});
+    invalid.addBomItem({
+      partNumber: "BAD",
+      description: "Bad cut",
+      quantity: 1,
+      material: null,
+      procurement: Buy(null, null, null),
+      maturity: "Stated",
+      measure: {value: 1, unit: "m"},
+      cuts: [{length: 2, count: 1}]
+    });
     var invalidRejected = false;
     try invalid.bomDocument("bad", "abc", "2026-01-01T00:00:00Z") catch (_:Dynamic) invalidRejected = true;
     if (!invalidRejected) throw "Cuts cannot exceed the ordered stock length";

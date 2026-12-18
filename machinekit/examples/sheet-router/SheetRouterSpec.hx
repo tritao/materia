@@ -25,8 +25,7 @@ class SheetRouterSpec {
   public function gantry():GantrySpec {
     var rack:GantryDrive = HelicalRack(1.5, 20, 20, Math.acos(3 * Math.PI / 10));
     var screw:GantryDrive = Screw(new LeadScrewThread(Ball, 16, 10, 1, RightHand, 13));
-    return new GantrySpec(
-      workX,
+    return new GantrySpec(workX,
       workY + rackZone,
       travelZ,
       rack,
@@ -70,28 +69,18 @@ class SheetRouterSpec {
         motorX: Servo("GENERIC-HV-SERVO-750W"),
         motorZ: BrakedServo("750"),
         reducer: new PlanetaryReducer(new ComponentValues().setNumber("backlash", 3)),
-        reducerX: new PlanetaryReducer(new ComponentValues().setNumber("bore", 19).setNumber("ratio", 7.5).setNumber(
-          "backlash",
-          3
-        )),
-        preload: new machinekit.transmission.PreloadedPinionMount(new ComponentValues().setToken(
-          "layout",
-          "radial-fork"
-        ).setNumber(
-          "springForce",
-          550
-        ).setNumber(
-          "springRate",
-          4000
-        ).setNumber(
-          "stroke",
-          0.5
-        )),
+        reducerX: new PlanetaryReducer(new ComponentValues().setNumber("bore", 19).setNumber("ratio",
+          7.5).setNumber("backlash",
+          3)),
+        preload: new machinekit.transmission.PreloadedPinionMount(new ComponentValues().setToken("layout",
+          "radial-fork").setNumber("springForce",
+          550).setNumber("springRate",
+          4000).setNumber("stroke",
+          0.5)),
         structure: Steel(new RectTube(100, 100, 6), new RectTube(100, 200, 6.3)),
         cableChain: new CableChain(),
         cableChainOffsetY: {x: -80.0, y: 0.0, z: 150.0},
         cableChainOffsetX: {x: 0.0, y: 200.0, z: 400.0}
-      }
-    );
+      });
   }
 }

@@ -39,7 +39,8 @@ class MachineKitNamingAudit {
   /** The weak or repeated face names of `id`'s default geometry, or null when it has none. */
   static function weakFaces(registry:ComponentRegistry, id:String):Null<Array<String>> {
     var component = registry.byId(id).create();
-    if (!component.hasGeometry() || component.geometryFidelity() == machinekit.component.GeometryFidelity.Supplier) return null;
+    if (!component.hasGeometry()
+      || component.geometryFidelity() == machinekit.component.GeometryFidelity.Supplier) return null;
     var part = component.geometry();
     var names = part.shape.elementNames(CadKit.ShapeKind.Face);
     part.close();

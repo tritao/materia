@@ -46,23 +46,19 @@ class BimDocument implements Observable {
   }
 
   public function createWindowDefinition(name:String,
-    width:Float, height:Float, frameThickness:Float, depth:Float):Definition return BimWindowDefinition.create(
-      cad,
-      name,
-      width,
-      height,
-      frameThickness,
-      depth
-    );
+      width:Float, height:Float, frameThickness:Float, depth:Float):Definition return BimWindowDefinition.create(cad,
+    name,
+    width,
+    height,
+    frameThickness,
+    depth);
 
   public function createDoorDefinition(name:String,
-    width:Float, height:Float, depth:Float):Definition return BimDoorDefinition.create(
-      cad,
-      name,
-      width,
-      height,
-      depth
-    );
+      width:Float, height:Float, depth:Float):Definition return BimDoorDefinition.create(cad,
+    name,
+    width,
+    height,
+    depth);
 
   /** Export the supported BIM subset as an IFC4 STEP file. */
   public function exportIfc(?timestamp:String):String return IfcExporter.encode(cad, timestamp);
@@ -77,13 +73,11 @@ class BimDocument implements Observable {
     return createOpeningInstance(name, definition, BimSchema.DoorType, BimSchema.Door, "Door");
   }
 
-  private function createOpeningInstance(
-    name:String,
-    definition:Definition,
-    expectedType:String,
-    elementClass:String,
-    label:String
-  ):InstanceElement {
+  private function createOpeningInstance(name:String,
+      definition:Definition,
+      expectedType:String,
+      elementClass:String,
+      label:String):InstanceElement {
     if (definition.document != cad) throw new BimError(label + " definition belongs to another document");
     var typeClass = definition.property("bim.class");
     if (typeClass == null || typeClass.type != TypedProperty.TypeToken
@@ -104,39 +98,30 @@ class BimDocument implements Observable {
   /** Create a BIM project as a generic persistent CadKit object. */
   public function createProject(name:String):Element return createClassifiedObject(name, BimSchema.Project);
 
-  public function createSite(name:String, projectId:ElementId):Element return createAggregatedObject(
-    name,
+  public function createSite(name:String, projectId:ElementId):Element return createAggregatedObject(name,
     BimSchema.Site,
     projectId,
-    BimSchema.Project
-  );
+    BimSchema.Project);
 
-  public function createBuilding(name:String, siteId:ElementId):Element return createAggregatedObject(
-    name,
+  public function createBuilding(name:String, siteId:ElementId):Element return createAggregatedObject(name,
     BimSchema.Building,
     siteId,
-    BimSchema.Site
-  );
+    BimSchema.Site);
 
-  public function createStorey(
-    name:String,
-    buildingId:ElementId,
-    ?baseLevel:ElementReference,
-    ?topLevel:ElementReference
-  ):Element {
+  public function createStorey(name:String,
+      buildingId:ElementId,
+      ?baseLevel:ElementReference,
+      ?topLevel:ElementReference):Element {
     validateStoreyLevels(baseLevel, topLevel);
     return createAggregatedObject(name, BimSchema.Storey, buildingId, BimSchema.Building, function(storey) {
       if (baseLevel != null) storey.setProperty(TypedProperty.elementReference(BimSchema.BaseLevel, baseLevel));
       if (topLevel != null) storey.setProperty(TypedProperty.elementReference(BimSchema.TopLevel, topLevel));
-    }
-    );
+    });
   }
 
-  public function createSpace(name:String, storeyId:ElementId):Element return createContainedObject(
-    name,
+  public function createSpace(name:String, storeyId:ElementId):Element return createContainedObject(name,
     BimSchema.Space,
-    storeyId
-  );
+    storeyId);
 
   public function createSlab(name:String, width:Float, depth:Float, thickness:Float):Element {
     var transaction = cad.beginTransaction();
@@ -203,13 +188,11 @@ class BimDocument implements Observable {
     }
   }
 
-  private function createAggregatedObject(
-    name:String,
-    classification:String,
-    parentId:ElementId,
-    parentClass:String,
-    ?configure:Element -> Void
-  ):Element {
+  private function createAggregatedObject(name:String,
+      classification:String,
+      parentId:ElementId,
+      parentClass:String,
+      ?configure:Element->Void):Element {
     var parent = cad.element(parentId);
     if (bimClass(parent)
       != parentClass) throw new BimError("expected " + parentClass + " aggregate parent: " + parentId.value);
@@ -218,11 +201,9 @@ class BimDocument implements Observable {
       var result = cad.createObject(name);
       result.setProperty(TypedProperty.token("bim.class", classification, BimSchema.ElementClass));
       if (configure != null) configure(result);
-      cad.createRelationship(
-        BimSchema.Aggregates,
+      cad.createRelationship(BimSchema.Aggregates,
         new ElementReference(cad.id, parentId),
-        new ElementReference(cad.id, result.id)
-      );
+        new ElementReference(cad.id, result.id));
       transaction.commit();
       return result;
     } catch (error:Dynamic) {
@@ -238,11 +219,9 @@ class BimDocument implements Observable {
     try {
       var result = cad.createObject(name);
       result.setProperty(TypedProperty.token("bim.class", classification, BimSchema.ElementClass));
-      cad.createRelationship(
-        BimSchema.Contains,
+      cad.createRelationship(BimSchema.Contains,
         new ElementReference(cad.id, storeyId),
-        new ElementReference(cad.id, result.id)
-      );
+        new ElementReference(cad.id, result.id));
       transaction.commit();
       return result;
     } catch (error:Dynamic) {
@@ -256,16 +235,15 @@ class BimDocument implements Observable {
     var storey = cad.element(storeyId);
     var child = cad.element(elementId);
     if (bimClass(storey) != BimSchema.Storey
-      || !isContainable(bimClass(child))) throw new BimError("bim.contains requires a Storey and a spatial BIM element");
+      || !isContainable(bimClass(child)))
+      throw new BimError("bim.contains requires a Storey and a spatial BIM element");
     if (storeyId.value == elementId.value) throw new BimError("a Storey cannot contain itself");
     ensureNoSpatialParent(elementId, BimSchema.Contains);
     var transaction = cad.beginTransaction();
     try {
-      var result = cad.createRelationship(
-        BimSchema.Contains,
+      var result = cad.createRelationship(BimSchema.Contains,
         new ElementReference(cad.id, storeyId),
-        new ElementReference(cad.id, elementId)
-      );
+        new ElementReference(cad.id, elementId));
       transaction.commit();
       return result;
     } catch (error:Dynamic) {
@@ -304,11 +282,9 @@ class BimDocument implements Observable {
     ensureNoSpatialParent(childId, BimSchema.Aggregates);
     var transaction = cad.beginTransaction();
     try {
-      var result = cad.createRelationship(
-        BimSchema.Aggregates,
+      var result = cad.createRelationship(BimSchema.Aggregates,
         new ElementReference(cad.id, parentId),
-        new ElementReference(cad.id, childId)
-      );
+        new ElementReference(cad.id, childId));
       transaction.commit();
       return result;
     } catch (error:Dynamic) {
@@ -334,36 +310,28 @@ class BimDocument implements Observable {
     }
   }
 
-  public function storeyBaseLevel(storeyId:ElementId):Null<ElementReference> return storeyLevel(
-    storeyId,
-    BimSchema.BaseLevel
-  );
+  public function storeyBaseLevel(storeyId:ElementId):Null<ElementReference> return storeyLevel(storeyId,
+    BimSchema.BaseLevel);
 
-  public function storeyTopLevel(storeyId:ElementId):Null<ElementReference> return storeyLevel(
-    storeyId,
-    BimSchema.TopLevel
-  );
+  public function storeyTopLevel(storeyId:ElementId):Null<ElementReference> return storeyLevel(storeyId,
+    BimSchema.TopLevel);
 
   private function storeyLevel(storeyId:ElementId, propertyName:String):Null<ElementReference> {
     var storey = cad.element(storeyId);
     if (bimClass(storey) != BimSchema.Storey) throw new BimError("element is not a Storey: " + storeyId.value);
     var property = storey.property(propertyName);
     if (property == null) return null;
-    if (property.type != TypedProperty
-      .TypeElementReference) throw new BimError("Storey level property has the wrong type: " + propertyName);
+    if (property.type != TypedProperty.TypeElementReference)
+      throw new BimError("Storey level property has the wrong type: " + propertyName);
     var reference:PersistentReference = cast property.value;
     if (reference.documentId != cad.id.value || reference.targetType
       != PersistentReference.ElementTarget) throw new BimError("Storey level reference is invalid: " + propertyName);
-    return new ElementReference(
-      new cadkit.parametric.DocumentId(reference.documentId),
-      new ElementId(reference.targetId)
-    );
+    return new ElementReference(new cadkit.parametric.DocumentId(reference.documentId),
+      new ElementId(reference.targetId));
   }
 
-  public function aggregateChildren(parentId:ElementId):Array<Element> return relationshipTargets(
-    parentId,
-    BimSchema.Aggregates
-  );
+  public function aggregateChildren(parentId:ElementId):Array<Element> return relationshipTargets(parentId,
+    BimSchema.Aggregates);
 
   public function containedElements(storeyId:ElementId):Array<Element> {
     if (bimClass(cad.element(storeyId))
@@ -399,7 +367,7 @@ class BimDocument implements Observable {
     || classification == BimSchema.Window || classification == BimSchema.Door || classification == BimSchema.Slab;
 
   private function canAggregate(parent:String,
-    child:String):Bool return (parent == BimSchema.Project && child == BimSchema.Site) || (parent == BimSchema.Site
+      child:String):Bool return (parent == BimSchema.Project && child == BimSchema.Site) || (parent == BimSchema.Site
     && child == BimSchema.Building) || (parent == BimSchema.Building && child == BimSchema.Storey);
 
   private function ensureNoSpatialParent(childId:ElementId, relationshipType:String):Void {
@@ -437,15 +405,13 @@ class BimDocument implements Observable {
     }
   }
 
-  public function createLevelWall(
-    name:String,
-    length:Float,
-    thickness:Float,
-    base:ElementReference,
-    top:ElementReference,
-    baseOffset:Float = 0,
-    topOffset:Float = 0
-  ):Element {
+  public function createLevelWall(name:String,
+      length:Float,
+      thickness:Float,
+      base:ElementReference,
+      top:ElementReference,
+      baseOffset:Float = 0,
+      topOffset:Float = 0):Element {
     var transaction = cad.beginTransaction();
     try {
       var body = cad.add(new LevelBoxFeature(length, thickness, base, top, baseOffset, topOffset));
@@ -468,10 +434,8 @@ class BimDocument implements Observable {
     var existing = element.property("bim.class");
     if (existing != null) throw new BimError("duplicate or conflicting BIM class: " + elementId.value);
     element.setProperty(TypedProperty.token("bim.class", "wall", "bim.element-class"));
-    element.setProperty(TypedProperty.featureReference(
-      "bim.authoredFeature",
-      PersistentReference.feature(cad, uncutOutput.id)
-    ));
+    element.setProperty(TypedProperty.featureReference("bim.authoredFeature",
+      PersistentReference.feature(cad, uncutOutput.id)));
   }
 
   public function wallRole(id:ElementId):WallRole {
@@ -482,8 +446,8 @@ class BimDocument implements Observable {
       != "bim.element-class" || classification.value != "wall" || authored == null || authored.type
       != TypedProperty.TypeFeatureReference) throw new BimError("element is not a hosted wall: " + id.value);
     var reference:PersistentReference = cast authored.value;
-    if (reference.documentId != cad.id.value || reference.targetType != PersistentReference
-      .FeatureTarget) throw new BimError("wall authored feature reference is invalid: " + id.value);
+    if (reference.documentId != cad.id.value || reference.targetType != PersistentReference.FeatureTarget)
+      throw new BimError("wall authored feature reference is invalid: " + id.value);
     var featureId = Std.parseInt(reference.targetId);
     var feature = featureId == null ? null : cad.featureById(featureId);
     if (feature == null) throw new BimError("wall authored feature is unresolved: " + id.value);
@@ -558,16 +522,14 @@ class BimDocument implements Observable {
         || depthProperty.unit != "mm") throw new BimError("BIM host relationship depth metadata is invalid");
       depth = cast depthProperty.value;
     }
-    return new HostRelationship(
-      openingId,
+    return new HostRelationship(openingId,
       wallId,
       hostLength(relationship, "along"),
       hostLength(relationship, "sill"),
       cast outputProperty.value,
       cast unhostPlacementProperty.value,
       parent,
-      depth
-    );
+      depth);
   }
 
   private function hostLength(relationship:Relationship, name:String):Float {
@@ -602,11 +564,9 @@ class BimDocument implements Observable {
         || opening.placementParent.elementId.value != value.wallId.value
         || plane.origin.x != value.along || plane.origin.y != 0
         || plane.origin.z != value.sill || plane.xDirection.x != 1 || plane.xDirection.y != 0 || plane.xDirection.z != 0
-        || plane.normal.x != 0 || plane.normal.y != 0 || plane.normal.z != 1) cad.restoreElementPlacement(
-          opening,
-          desired,
-          new ElementReference(cad.id, value.wallId)
-        );
+        || plane.normal.x != 0 || plane.normal.y != 0 || plane.normal.z != 1) cad.restoreElementPlacement(opening,
+        desired,
+        new ElementReference(cad.id, value.wallId));
     }
     for (element in cad.allElements()) {
       if (element.kind != "instance") continue;
@@ -619,37 +579,29 @@ class BimDocument implements Observable {
   public function hostOpening(opening:InstanceElement, wallId:ElementId, along:Float, sill:Float):Void {
     if (hostRelationshipForOpening(opening.id)
       != null) throw new BimError("opening is already hosted: " + opening.id.value);
-    applyHosting(
-      opening,
-      new HostRelationship(
-        opening.id,
-        wallId,
-        along,
-        sill,
-        "opening",
-        opening.localPlacement,
-        opening.placementParent,
-        opening.overrideValue("depth")
-      )
-    );
+    applyHosting(opening,
+      new HostRelationship(opening.id,
+      wallId,
+      along,
+      sill,
+      "opening",
+      opening.localPlacement,
+      opening.placementParent,
+      opening.overrideValue("depth")));
   }
 
   public function rehostOpening(openingId:ElementId, wallId:ElementId, along:Float, sill:Float):Void {
     var opening:InstanceElement = cast cad.element(openingId);
     var old = relationship(openingId);
-    applyHosting(
-      opening,
-      new HostRelationship(
-        openingId,
-        wallId,
-        along,
-        sill,
-        old.outputName,
-        old.unhostPlacement,
-        old.unhostParent,
-        old.unhostDepth
-      )
-    );
+    applyHosting(opening,
+      new HostRelationship(openingId,
+      wallId,
+      along,
+      sill,
+      old.outputName,
+      old.unhostPlacement,
+      old.unhostParent,
+      old.unhostDepth));
   }
 
   public function moveOpening(openingId:ElementId, along:Float, sill:Float):Void {
@@ -744,14 +696,12 @@ class BimDocument implements Observable {
     var hostedPlacement = opening.localPlacement;
     var hostedParent = opening.placementParent;
     cad.restoreElementPlacement(opening, relation.unhostPlacement, relation.unhostParent);
-    cad.recordDocumentChange(new PlacementChange(
-      cad,
+    cad.recordDocumentChange(new PlacementChange(cad,
       opening,
       hostedPlacement,
       hostedParent,
       relation.unhostPlacement,
-      relation.unhostParent
-    ));
+      relation.unhostParent));
     rebuildWall(relation.wallId);
   }
 
@@ -764,11 +714,9 @@ class BimDocument implements Observable {
     try {
       var source = new ElementReference(cad.id, opening.id);
       var parent = new ElementReference(cad.id, target.elementId);
-      if (opening.property("bim.class") == null) opening.setProperty(TypedProperty.token(
-        "bim.class",
+      if (opening.property("bim.class") == null) opening.setProperty(TypedProperty.token("bim.class",
         BimSchema.Window,
-        BimSchema.ElementClass
-      ));
+        BimSchema.ElementClass));
       if (coreRelationship == null) coreRelationship = cad.createRelationship("bim.host", source, parent);
       else cad.setRelationshipEndpoints(coreRelationship, source, parent);
       storeHostRelationship(coreRelationship, next);
@@ -791,12 +739,10 @@ class BimDocument implements Observable {
     }
   }
 
-  private function validateOpening(
-    opening:InstanceElement,
-    wall:WallRole,
-    candidate:HostRelationship,
-    checkDepth:Bool = true
-  ):Void {
+  private function validateOpening(opening:InstanceElement,
+      wall:WallRole,
+      candidate:HostRelationship,
+      checkDepth:Bool = true):Void {
     if (!Math.isFinite(candidate.along)
       || !Math.isFinite(candidate.sill)) throw new BimError("host coordinates must be finite for opening "
       + opening.id.value);
@@ -847,15 +793,11 @@ class BimDocument implements Observable {
       var element = cad.element(wall.elementId);
       var origin = element.localPlacement.location.plane.origin;
       var desired = wall.baseElevation();
-      if (origin.z != desired) cad.restoreElementPlacement(
-        element,
-        new Placement(new Plane(
-          new Vector(origin.x, origin.y, desired),
-          element.localPlacement.location.plane.xDirection,
-          element.localPlacement.location.plane.normal
-        )),
-        element.placementParent
-      );
+      if (origin.z != desired) cad.restoreElementPlacement(element,
+        new Placement(new Plane(new Vector(origin.x, origin.y, desired),
+        element.localPlacement.location.plane.xDirection,
+        element.localPlacement.location.plane.normal)),
+        element.placementParent);
     }
   }
 
@@ -897,23 +839,17 @@ class BimDocument implements Observable {
     var opening = cad.element(value.openingId);
     if (opening.kind != "instance") throw new BimError("hosted opening is not an instance: " + value.openingId.value);
     wallRole(value.wallId);
-    var relation = cad.installRelationship(
-      new RelationshipId(),
+    var relation = cad.installRelationship(new RelationshipId(),
       "bim.host",
       new ElementReference(cad.id, value.openingId),
-      new ElementReference(cad.id, value.wallId)
-    );
-    if (opening.property("bim.class") == null) opening.restoreProperty(
-      "bim.class",
-      TypedProperty.token("bim.class", BimSchema.Window, BimSchema.ElementClass)
-    );
+      new ElementReference(cad.id, value.wallId));
+    if (opening.property("bim.class") == null) opening.restoreProperty("bim.class",
+      TypedProperty.token("bim.class", BimSchema.Window, BimSchema.ElementClass));
     storeHostRelationship(relation, value);
     opening.restorePlacementDerived(true);
-    cad.restoreElementPlacement(
-      opening,
+    cad.restoreElementPlacement(opening,
       new Placement(new Plane(new Vector(value.along, 0, value.sill), Vector.X(), Vector.Z())),
-      new ElementReference(cad.id, value.wallId)
-    );
+      new ElementReference(cad.id, value.wallId));
   }
 
   public function undo():Bool {

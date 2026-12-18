@@ -34,17 +34,14 @@ class CastingRegionCad {
             CastingProfileCad.prism(profile, 0, height);
           case Insert(body):
             InsertBodies.part(body);
-        }
-        );
+        });
         scope.own(machinekit.assembly.PosedParts.moved(local, geometry.pose));
       case Drafted(id, opening, pose, depth, degrees):
-        scope.own(CastingProfileCad.drafted(materia.casting.CastingDraftSections.sections(
-          id,
+        scope.own(CastingProfileCad.drafted(materia.casting.CastingDraftSections.sections(id,
           opening,
           pose,
           depth,
-          degrees
-        )));
+          degrees)));
       case Union(children):
         var operands:Array<Part> = [];
         for (child in children) {
@@ -60,10 +57,9 @@ class CastingRegionCad {
           var common = scope.own(new Model(result.shape.common(tool.shape)));
           var solids:Array<Shape> = [];
           for (solidIndex in 0.
-            ..common.shape.subshapeCount(CadKit.ShapeKind.Solid)) solids.push(scope.own(new Model(common.shape.subshape(
-              CadKit.ShapeKind.Solid,
-              solidIndex
-            ))).shape);
+            ..common.shape.subshapeCount(CadKit.ShapeKind.Solid))
+            solids.push(scope.own(new Model(common.shape.subshape(CadKit.ShapeKind.Solid,
+              solidIndex))).shape);
           result = scope.own(new Part(Shape.compound(solids)));
         }
         result;

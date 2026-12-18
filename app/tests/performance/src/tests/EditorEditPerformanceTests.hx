@@ -47,19 +47,15 @@ import nativekit.scene.SceneView;
       check(changes != null, "colour edit emits a SceneKit change set");
       renderer.render(scene.renderSnapshot(), view, changes);
       var update = renderer.lastUpdate();
-      check(
-        update != null
+      check(update != null
         && update.get_plan_rebuilt() == 0 && haxe.Int64.toInt(update.get_updated_material_resources()) <= 1,
-        "renderer applies one incremental material update"
-      );
+        "renderer applies one incremental material update");
       changes.dispose();
       var content = scene.revision;
       check(scene.select("object-500"), "selection changes");
-      check(
-        scene.revision == content && scene.fullReconciliationCount == reconciliations
+      check(scene.revision == content && scene.fullReconciliationCount == reconciliations
         && scene.spatialFullRebuildCount == spatialRebuilds && scene.takeRenderChanges() == null,
-        "selection does not rebuild scene content or renderer resources"
-      );
+        "selection does not rebuild scene content or renderer resources");
     } catch (error:Dynamic) {
       renderer.dispose();
       scene.dispose();

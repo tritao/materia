@@ -23,26 +23,22 @@ class ClockMapping {
   /** Provenance of this measured or configured relationship. */
   public final source:String;
 
-  public function new(
-    fromClockId:String,
-    toClockId:String,
-    offsetNs:Int64,
-    skewPpb:Float,
-    errorBoundNs:Int64,
-    validFromNs:Int64,
-    source:String,
-    ?skewUncertaintyPpb:Float = 0.0,
-    ?validUntilNs:Int64
-  ) {
+  public function new(fromClockId:String,
+      toClockId:String,
+      offsetNs:Int64,
+      skewPpb:Float,
+      errorBoundNs:Int64,
+      validFromNs:Int64,
+      source:String,
+      ?skewUncertaintyPpb:Float = 0.0,
+      ?validUntilNs:Int64) {
     if (fromClockId == null || fromClockId.length == 0 || toClockId == null || toClockId.length == 0
       || fromClockId == toClockId || source == null || source.length == 0 || !Math.isFinite(skewPpb)
-      || skewPpb <= -1000000000.0 || !Math.isFinite(skewUncertaintyPpb) || skewUncertaintyPpb < 0 || Int64.compare(
-        errorBoundNs,
-        Int64.ofInt(0)
-      ) < 0 || (validUntilNs != null && Int64.compare(
-        validUntilNs,
-        validFromNs
-      ) < 0)) throw "Clock mapping requires distinct clocks, provenance, positive rate, and a non-negative bound";
+      || skewPpb <= -1000000000.0 || !Math.isFinite(skewUncertaintyPpb) || skewUncertaintyPpb < 0
+      || Int64.compare(errorBoundNs,
+      Int64.ofInt(0)) < 0 || (validUntilNs != null && Int64.compare(validUntilNs,
+      validFromNs) < 0))
+      throw "Clock mapping requires distinct clocks, provenance, positive rate, and a non-negative bound";
     this.fromClockId = fromClockId;
     this.toClockId = toClockId;
     this.offsetNs = offsetNs;
@@ -70,10 +66,8 @@ class ClockMapping {
     var shifted = checkedAdd(timestampNs, offsetNs);
     if (shifted == null) return null;
     var value = checkedAdd(shifted, Int64.fromFloat(correction));
-    if (value == null || Int64.compare(value, validFromNs) < 0 || (validUntilNs != null && Int64.compare(
-      value,
-      validUntilNs
-    ) > 0)) return null;
+    if (value == null || Int64.compare(value, validFromNs) < 0 || (validUntilNs != null && Int64.compare(value,
+      validUntilNs) > 0)) return null;
     var growth = Math.fceil(Math.abs(Int64.toFloat(delta)) * skewUncertaintyPpb / 1000000000.0);
     if (!Math.isFinite(growth) || growth > 9007199254740991.0) return null;
     var bound = checkedAdd(errorBoundNs, Int64.fromFloat(growth));
@@ -82,25 +76,17 @@ class ClockMapping {
 
   public static function checkedAdd(left:Int64, right:Int64):Null<Int64> {
     var result = Int64.add(left, right);
-    if (Int64.compare(right, Int64.ofInt(0)) > 0 && Int64.compare(result, left) < 0 || Int64.compare(
-      right,
-      Int64.ofInt(0)
-    ) < 0 && Int64.compare(
-      result,
-      left
-    ) > 0) return null;
+    if (Int64.compare(right, Int64.ofInt(0)) > 0 && Int64.compare(result, left) < 0 || Int64.compare(right,
+      Int64.ofInt(0)) < 0 && Int64.compare(result,
+      left) > 0) return null;
     return result;
   }
 
   public static function checkedSubtract(left:Int64, right:Int64):Null<Int64> {
     var result = Int64.sub(left, right);
-    if (Int64.compare(right, Int64.ofInt(0)) > 0 && Int64.compare(result, left) > 0 || Int64.compare(
-      right,
-      Int64.ofInt(0)
-    ) < 0 && Int64.compare(
-      result,
-      left
-    ) < 0) return null;
+    if (Int64.compare(right, Int64.ofInt(0)) > 0 && Int64.compare(result, left) > 0 || Int64.compare(right,
+      Int64.ofInt(0)) < 0 && Int64.compare(result,
+      left) < 0) return null;
     return result;
   }
 }

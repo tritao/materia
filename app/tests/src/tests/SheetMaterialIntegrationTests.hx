@@ -18,7 +18,7 @@ class SheetMaterialIntegrationTests {
   static function near(actual:Float, expected:Float, label:String):Void {
     check(Math.isFinite(actual) && Math.abs(actual - expected) < 1e-9, label);
   }
-  static function diagnosis(code:String, action:Void -> Void):Void {
+  static function diagnosis(code:String, action:Void->Void):Void {
     try {
       action();
     } catch (failure:SheetDiagnosis) {
@@ -32,12 +32,10 @@ class SheetMaterialIntegrationTests {
     var stock = SheetMaterial.fromDefinition(definition, 1.5, Math.PI / 3);
     diagnosis("sheet.no-grain-direction", function() {
       var invalid = SheetMaterial.fromDefinition(definition, 1.5);
-    }
-    );
+    });
     diagnosis("sheet.not-sheet-material", function() {
       var invalid = SheetMaterial.fromDefinition(MaterialLibrary.require("painted"), 1.5);
-    }
-    );
+    });
     near(stock.defaultRadius(), 1.5, "library radius scales with stock thickness");
     near(BendDimensions.allowance(stock, 1.5, Math.PI / 2), Math.PI / 2 * 2.07, "library K table drives development");
     var mechanical = stock.mechanical;
@@ -66,7 +64,8 @@ class SheetMaterialIntegrationTests {
     near(BendDimensions.allowance(aluminium, 1, 1), 1.4, "blank K field uses selected grade");
     form.kFactor = "0.35";
     near(BendDimensions.allowance(form.stock(), 1, 1), 1.35, "explicit K override keeps material properties");
-    var custom:MaterialDef = JsonWire.decode<MaterialDef>(JsonWire.encode(MaterialLibrary.require("mild-steel"))).unwrap();
+    var custom:MaterialDef =
+      JsonWire.decode<MaterialDef>(JsonWire.encode(MaterialLibrary.require("mild-steel"))).unwrap();
     custom.id = "custom-sheet-lot";
     custom.name = "Custom sheet lot";
     var scene = new EditorScene([]);

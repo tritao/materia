@@ -113,7 +113,7 @@ class LinearMountCompliance implements ComponentFacet {
     }
     return found;
   }
-  public function stiffnessNPerM(): {x: Float, y: Float, z: Float} {
+  public function stiffnessNPerM():{x:Float, y:Float, z:Float} {
     var x = 0.0, y = 0.0, z = 0.0;
     for (term in data.terms) {
       x += term.xMPerN;

@@ -15,13 +15,13 @@ import haxe.io.Bytes;
 class SceneFileDialogs {
   final host:DesktopUiHostContext;
   /** Cancels and stops observing the chooser in flight; the ticket tells a stale completion from the current one. */
-  var stopPending:Null<Void -> Void> = null;
+  var stopPending:Null<Void->Void> = null;
   var ticket = 0;
 
   public function new(host:DesktopUiHostContext) this.host = host;
 
   /** Native Save / Don't Save / Cancel; null asks the caller to use its fallback UI. */
-  public function confirmUnsaved(label:String, complete:Null<String> -> Void):Void {
+  public function confirmUnsaved(label:String, complete:Null<String>->Void):Void {
     var options = new haxeon.platform.dialog.MessageDialogOptions("Save changes to " + label + " before continuing?");
     options.title = "Unsaved changes";
     options.kind = MessageKind.Warning;
@@ -37,41 +37,36 @@ class SceneFileDialogs {
       stopPending = null;
       switch (outcome) {
         case Success(Ok(answer)):
-          complete(answer.button == MessageResult.Yes ? "save" : answer.button == MessageResult.No ? "discard" : "cancel");
+          complete(answer.button == MessageResult.Yes ? "save" : answer.button == MessageResult.No
+            ? "discard" : "cancel");
         case Success(Err(_)): complete(null);
         case Cancelled | Stopped: complete("cancel");
       }
     });
   }
 
-  public function choose(save:Bool, current:Null<String>, complete:Null<String> -> Null<String> -> Void):Void {
+  public function choose(save:Bool, current:Null<String>, complete:Null<String>->Null<String>->Void):Void {
     chooseResource(save, save ? "Save scene" : "Open scene", save ? "Untitled.materia.json" : null, current, complete);
   }
 
   public function chooseExport(title:String,
-    suggestedName:String, complete:Null<String> -> Null<String> -> Void):Void chooseResource(
-      true,
-      title,
-      suggestedName,
-      null,
-      complete
-    );
+      suggestedName:String, complete:Null<String>->Null<String>->Void):Void chooseResource(true,
+    title,
+    suggestedName,
+    null,
+    complete);
 
-  public function chooseImport(title:String, complete:Null<String> -> Null<String> -> Void):Void chooseResource(
-    false,
+  public function chooseImport(title:String, complete:Null<String>->Null<String>->Void):Void chooseResource(false,
     title,
     null,
     null,
-    complete
-  );
+    complete);
 
-  function chooseResource(
-    save:Bool,
-    title:String,
-    suggestedName:Null<String>,
-    current:Null<String>,
-    complete:Null<String> -> Null<String> -> Void
-  ):Void {
+  function chooseResource(save:Bool,
+      title:String,
+      suggestedName:Null<String>,
+      current:Null<String>,
+      complete:Null<String>->Null<String>->Void):Void {
     var options = new haxeon.platform.dialog.FileDialogOptions();
     options.title = title;
     if (save) {
@@ -122,12 +117,10 @@ class SceneFileDialogs {
    * a path. The document becomes /files/<name> in the editor's storage: a picked file is read into it first, and a
    * save target is linked to it, so the writes the editor makes there reach the user's file.
    */
-  function browserFile(
-    save:Bool,
-    item:Resource,
-    suggestedName:Null<String>,
-    complete:Null<String> -> Null<String> -> Void
-  ):Void {
+  function browserFile(save:Bool,
+      item:Resource,
+      suggestedName:Null<String>,
+      complete:Null<String>->Null<String>->Void):Void {
     var path = BrowserFiles.pathFor(item.displayName != null ? item.displayName : suggestedName);
     if (save) {
       BrowserFiles.link(path, item.uri);

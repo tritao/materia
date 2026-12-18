@@ -9,17 +9,15 @@ package gearkit;
     there, which reads as zero tooth thickness. */
 class CircularSplineEnvelope {
   /** `boundary` is the open tooth outline in the tooth frame (tooth centred on +Y). */
-  public static function sweep(
-    boundary:Array<Point2>,
-    motion:Float -> ToothPose,
-    from:Float,
-    to:Float,
-    steps:Int,
-    circularTeeth:Int,
-    rLo:Float,
-    rHi:Float,
-    bins:Int
-  ):SweptSpace {
+  public static function sweep(boundary:Array<Point2>,
+      motion:Float->ToothPose,
+      from:Float,
+      to:Float,
+      steps:Int,
+      circularTeeth:Int,
+      rLo:Float,
+      rHi:Float,
+      bins:Int):SweptSpace {
     var radii = [for (k in 0...bins) rLo + (rHi - rLo) * k / (bins - 1)];
     var pos = [for (_ in 0...bins) Math.NEGATIVE_INFINITY], neg = [for (_ in 0...bins) Math.NEGATIVE_INFINITY];
     var half = Math.PI / circularTeeth, n = boundary.length;
@@ -60,7 +58,8 @@ class CircularSplineEnvelope {
     }
     var halfAngles:Array<Float> = [], asym = 0.0;
     for (k in 0...bins) {
-      if (pos[k] == Math.NEGATIVE_INFINITY || neg[k] == Math.NEGATIVE_INFINITY) throw 'swept tooth never reaches radius ${radii[k]}';
+      if (pos[k] == Math.NEGATIVE_INFINITY
+        || neg[k] == Math.NEGATIVE_INFINITY) throw 'swept tooth never reaches radius ${radii[k]}';
       halfAngles.push(Math.max(pos[k], neg[k]));
       asym = Math.max(asym, Math.abs(pos[k] - neg[k]) * radii[k]);
     }
@@ -71,18 +70,16 @@ class CircularSplineEnvelope {
       returned with `deviationBound` set to four times its largest difference from the first. The
       factor is a conservative allowance, because the swept union converges more slowly than
       quadratically near the tip rounding (measured: re-sweep penetration up to 3.6 times the raw difference). */
-  public static function derive(
-    boundary:Array<Point2>,
-    refined:Array<Point2>,
-    motion:Float -> ToothPose,
-    from:Float,
-    to:Float,
-    steps:Int,
-    circularTeeth:Int,
-    rLo:Float,
-    rHi:Float,
-    bins:Int
-  ):SweptSpace {
+  public static function derive(boundary:Array<Point2>,
+      refined:Array<Point2>,
+      motion:Float->ToothPose,
+      from:Float,
+      to:Float,
+      steps:Int,
+      circularTeeth:Int,
+      rLo:Float,
+      rHi:Float,
+      bins:Int):SweptSpace {
     var coarse = sweep(boundary, motion, from, to, steps, circularTeeth, rLo, rHi, bins);
     var fine = sweep(refined, motion, from, to, 2 * steps, circularTeeth, rLo, rHi, 2 * bins - 1);
     var bound = 0.0;

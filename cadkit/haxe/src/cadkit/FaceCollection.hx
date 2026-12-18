@@ -18,7 +18,7 @@ class FaceCollection {
     return new Face(owner.subshape(CadKit.ShapeKind.Face, index), index);
   }
 
-  public function first(predicate:Face -> Bool):Null<Face> {
+  public function first(predicate:Face->Bool):Null<Face> {
     var index = 0;
     var total = count();
     while (index < total) {

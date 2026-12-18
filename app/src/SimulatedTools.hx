@@ -60,13 +60,11 @@ class SimulatedTools implements SessionMember {
 	 * tip is the tool's contact connector and the wire runs along its +Z. Grounded CAD hulls follow either their
 	 * robot link or their independent scene object. Missing or disabled collision geometry is refused.
 	 */
-  public function welderFor(
-    simulation:Simulation,
-    robot:AssemblyRobot,
-    robotIndex:Int,
-    tool:SceneArtifactRobotTool,
-    project:ProjectDocumentSession
-  ):SimulatedWelder {
+  public function welderFor(simulation:Simulation,
+      robot:AssemblyRobot,
+      robotIndex:Int,
+      tool:SceneArtifactRobotTool,
+      project:ProjectDocumentSession):SimulatedWelder {
     var welding = tool.torch;
     var sensor = tool.sensor;
     if (welding == null || sensor == null) throw 'Robot tool "${tool.channel}" is not a torch with a weld sensor';
@@ -82,8 +80,7 @@ class SimulatedTools implements SessionMember {
       == tool.contact.connector) contact = connector.frame;
     if (contact == null) throw 'Torch connector "${tool.contact.occurrence}/${tool.contact.connector}" does not exist';
     var part = robot.part("project:" + tool.contact.occurrence);
-    var tip = AssemblyFrames.compose(
-      part.offset,
+    var tip = AssemblyFrames.compose(part.offset,
       {
         x: contact.x * metres,
         y: contact.y * metres,
@@ -92,8 +89,7 @@ class SimulatedTools implements SessionMember {
         qy: contact.qy,
         qz: contact.qz,
         qw: contact.qw
-      }
-    );
+      });
     var wire = AssemblyRobot.rotate([tip.qx, tip.qy, tip.qz, tip.qw], [0.0, 0.0, 1.0]);
     var work = new GroundedWork();
     var parts = new SimulationAssemblyParts(simulation, [robot], objects, project);
@@ -102,8 +98,7 @@ class SimulatedTools implements SessionMember {
       if (body.pieces.length == 0) throw 'Grounded work "$id" has no CAD collision hull';
       for (piece in body.pieces) work.add(new ConvexSolid(piece), body.pose);
     }
-    return new SimulatedWelder(
-      simulation,
+    return new SimulatedWelder(simulation,
       robot.runtime,
       robotIndex,
       part.linkIndex,
@@ -119,24 +114,21 @@ class SimulatedTools implements SessionMember {
         efficiency: welding.efficiency,
         wireDiameterMm: welding.wireDiameterMm,
         stickoutMm: welding.stickoutMm
-      }
-    );
+      });
   }
 
-  public function addScrewdriver(driver:processkit
-    .simulation.SimulatedScrewdriver):processkit.simulation.SimulatedScrewdriver {
+  public function addScrewdriver(driver:processkit.simulation.SimulatedScrewdriver):processkit.simulation
+    .SimulatedScrewdriver {
     screwdrivers.push(driver);
     return driver;
   }
 
   /** An idle observer for the authored driver. A qualified joint is configured explicitly before use. */
-  public function screwdriverFor(
-    simulation:Simulation,
-    robot:AssemblyRobot,
-    robotIndex:Int,
-    tool:SceneArtifactRobotTool,
-    project:ProjectDocumentSession
-  ):processkit.simulation.SimulatedScrewdriver {
+  public function screwdriverFor(simulation:Simulation,
+      robot:AssemblyRobot,
+      robotIndex:Int,
+      tool:SceneArtifactRobotTool,
+      project:ProjectDocumentSession):processkit.simulation.SimulatedScrewdriver {
     var driver = tool.screwdriver, sensor = tool.sensor, definition = project.projectAssemblyDefinition;
     if (driver == null
       || sensor == null || definition == null) throw "A screwdriver needs its capability, sensor and assembly";
@@ -151,8 +143,7 @@ class SimulatedTools implements SessionMember {
     if (contact
       == null) throw 'Screwdriver connector "${tool.contact.occurrence}/${tool.contact.connector}" does not exist';
     var part = robot.part("project:" + tool.contact.occurrence);
-    var tip = AssemblyFrames.compose(
-      part.offset,
+    var tip = AssemblyFrames.compose(part.offset,
       {
         x: contact.x * metres,
         y: contact.y * metres,
@@ -161,8 +152,7 @@ class SimulatedTools implements SessionMember {
         qy: contact.qy,
         qz: contact.qz,
         qw: contact.qw
-      }
-    );
+      });
     var feed = -1, spindle = -1;
     for (i in 0...robot.model.joints.length) {
       if (robot.model.joints[i].id == driver.feedJoint) feed = i;
@@ -173,12 +163,10 @@ class SimulatedTools implements SessionMember {
     var spindleParent = robot.model.links.indexOf(spindleDefinition.parent);
     if (spindleParent < 0) throw "Screwdriver's spindle joint has no parent link in its robot";
     var parentPose = simulation.linkPose(robotIndex, spindleParent);
-    var parentRotation = new Quat(
-      parentPose.rotation[0],
+    var parentRotation = new Quat(parentPose.rotation[0],
       parentPose.rotation[1],
       parentPose.rotation[2],
-      parentPose.rotation[3]
-    );
+      parentPose.rotation[3]);
     var spindleFrameRotation = Quat.fromArray(spindleDefinition.parentFrameRotation);
     var spindleAxisWorld = parentRotation.rotate(spindleFrameRotation.rotate(Vec3.fromArray(spindleDefinition.axis)));
     var toolPose = simulation.linkPose(robotIndex, part.linkIndex);
@@ -191,14 +179,12 @@ class SimulatedTools implements SessionMember {
       && candidate.mount.occurrence == tool.contact.occurrence
       && candidate.mount.connector == tool.contact.connector) candidate];
     for (candidate in contactSensors) {
-      var probe = new SimulatedToolContact(
-        simulation,
+      var probe = new SimulatedToolContact(simulation,
         robot.runtime,
         robotIndex,
         part.linkIndex,
         candidate.id,
-        tcpFrame
-      );
+        tcpFrame);
       contactProbes.push(probe);
       simulation.addStepObserver(probe);
     }
@@ -208,8 +194,7 @@ class SimulatedTools implements SessionMember {
         == candidate.mount.occurrence) occurrence];
       if (sensorOccurrence.length != 1) continue;
       var sensorPart:Null<AssemblyPart> = null;
-      try sensorPart = robot.part("project:" + candidate.mount.occurrence) catch (_:Dynamic) {
-      }
+      try sensorPart = robot.part("project:" + candidate.mount.occurrence) catch (_:Dynamic) {}
       if (sensorPart == null) continue;
       var contactLinks = downstreamContactLinks(robot.model, sensorPart.linkIndex, part.linkIndex);
       if (contactLinks == null) continue;
@@ -219,8 +204,7 @@ class SimulatedTools implements SessionMember {
         == candidate.mount.connector) sensorConnector = connector.frame;
       if (sensorConnector
         == null) throw 'Force/torque sensor "${candidate.id}" has no connector "${candidate.mount.connector}"';
-      var sensorFrame = AssemblyFrames.compose(
-        sensorPart.offset,
+      var sensorFrame = AssemblyFrames.compose(sensorPart.offset,
         {
           x: sensorConnector.x * metres,
           y: sensorConnector.y * metres,
@@ -229,25 +213,19 @@ class SimulatedTools implements SessionMember {
           qy: sensorConnector.qy,
           qz: sensorConnector.qz,
           qw: sensorConnector.qw
-        }
-      );
-      var probe = new SimulatedToolForceTorque(
-        simulation,
+        });
+      var probe = new SimulatedToolForceTorque(simulation,
         robot.runtime,
         robotIndex,
         sensorPart.linkIndex,
         contactLinks,
         candidate.id,
-        new Transform3(
-          new Vec3(sensorFrame.x, sensorFrame.y, sensorFrame.z),
-          new Quat(sensorFrame.qx, sensorFrame.qy, sensorFrame.qz, sensorFrame.qw)
-        )
-      );
+        new Transform3(new Vec3(sensorFrame.x, sensorFrame.y, sensorFrame.z),
+        new Quat(sensorFrame.qx, sensorFrame.qy, sensorFrame.qz, sensorFrame.qw)));
       forceTorqueProbes.push(probe);
       simulation.addStepObserver(probe);
     }
-    return new processkit.simulation.SimulatedScrewdriver(
-      simulation,
+    return new processkit.simulation.SimulatedScrewdriver(simulation,
       robot.runtime,
       robotIndex,
       part.linkIndex,
@@ -268,13 +246,12 @@ class SimulatedTools implements SessionMember {
       driver.springRate,
       spindleAxisAlignment,
       robot.model.turningInertia(robot.model.joints[spindle]),
-      robot.model.turningInertia(robot.model.joints[feed])
-    );
+      robot.model.turningInertia(robot.model.joints[feed]));
   }
 
   /** Tool contact links below the sensor, stopping at the named sensor-bearing link. */
   static function downstreamContactLinks(model:robotkit.model.RobotModel,
-    sensorLink:Int, toolLink:Int):Null<Array<Int>> {
+      sensorLink:Int, toolLink:Int):Null<Array<Int>> {
     if (model == null || sensorLink < 0
       || toolLink < 0 || sensorLink >= model.links.length || toolLink >= model.links.length) return null;
     if (sensorLink == toolLink) return [toolLink];
@@ -347,6 +324,5 @@ class SimulatedTools implements SessionMember {
     for (feeder in blowFeeds) feeder.reset();
   }
 
-  public function present():Void {
-  }
+  public function present():Void {}
 }

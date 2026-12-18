@@ -15,13 +15,9 @@ class RadialPinionCarrier extends PreloadedPinionMount {
   public static inline final THICKNESS = 15.0;
   public function new(purchaseNumber:String, motor:MachineComponent, spec:PreloadedPinionMount, axialCentre:Float) {
     super(spec.values().setToken("layout",
-      "radial-fork").setNumber("leverArm", 80).setNumber("springArm", 56).setNumber(
-        "thickness",
-        THICKNESS
-      ).setNumber(
-        "pinionAxialOffset",
-        axialCentre - THICKNESS
-      ));
+      "radial-fork").setNumber("leverArm", 80).setNumber("springArm", 56).setNumber("thickness",
+      THICKNESS).setNumber("pinionAxialOffset",
+      axialCentre - THICKNESS));
     if (axialCentre <= THICKNESS) throw "Pinion must lie beyond the motor carrier";
     addFacet(new ProcurementIntent(Buy(null, null, null), PreloadedPinionMount.recipeType().requirements(values())));
     this.purchaseNumber = purchaseNumber;
@@ -41,8 +37,11 @@ class RadialPinionCarrier extends PreloadedPinionMount {
   override public function revisionFingerprint():Null<String> {
     var motorRevision = motor.bom.fingerprint;
     if (motorRevision == null) return null;
-    return BomRevision.fingerprint([PreloadedPinionMount.recipeType().bomKey(values()), motorRevision,
-      ComponentNumberKey.encode(axialCentre)].join("|"), 1);
+    return BomRevision.fingerprint([
+      PreloadedPinionMount.recipeType().bomKey(values()),
+      motorRevision,
+      ComponentNumberKey.encode(axialCentre)
+    ].join("|"), 1);
   }
   /** Canonical boxes; the concentric r14 boss and r7 through bore are separate. */
   public function stockRegions():Array<Array<Float>> {
@@ -56,8 +55,10 @@ class RadialPinionCarrier extends PreloadedPinionMount {
     ];
   }
   /** The stock blocks and the pinion boss, with the motor's mounting holes 80 mm out and the shaft bore, as one holes step. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var parts:Array<cadkit.parametric.Feature> = [for (r in stockRegions()) b.boxBetween(r[0], r[1], r[2], r[3], r[4], r[5])];
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var parts:Array<cadkit.parametric.Feature> = [for (r in stockRegions()) b.boxBetween(r[0], r[1], r[2], r[3], r[4],
+      r[5])];
     parts.insert(3, b.label(b.cylinderAlong(new Vector(0, 0, 0), Vector.Z(), 14, 0, 15), "Boss"));
     var stock = b.label(b.unionAll(parts), "Stock");
     var holes = MountingHoles.placed(AxisMotor.of(motor).mountingHoles(THICKNESS), F.translation(80, 0, 0));

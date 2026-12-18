@@ -30,19 +30,13 @@ class EnclosureGuardStatusTests {
   public static function run():Void {
     var o = observation(), paused = new EnclosureGuardStatus(o, false);
     check(paused.state == Paused && paused.canResume, "Unsampled prepared controller is explicitly paused");
-    check(
-      !paused.canOpen && !paused.canClose && !paused.canStartCut && !paused.canReset,
-      "Paused controller offers no live guard actions"
-    );
-    check(
-      paused.doorMessage.indexOf("not been sampled") >= 0 && paused.motionMessage.indexOf("not been sampled") >= 0,
-      "Unsampled status cannot claim moving doors or stopped axes"
-    );
+    check(!paused.canOpen && !paused.canClose && !paused.canStartCut && !paused.canReset,
+      "Paused controller offers no live guard actions");
+    check(paused.doorMessage.indexOf("not been sampled") >= 0 && paused.motionMessage.indexOf("not been sampled") >= 0,
+      "Unsampled status cannot claim moving doors or stopped axes");
     var initial = paused.withRunning(true);
-    check(
-      initial.state == Initializing && !initial.canResume && !initial.canStartCut,
-      "Starting before feedback explicitly initializes"
-    );
+    check(initial.state == Initializing && !initial.canResume && !initial.canStartCut,
+      "Starting before feedback explicitly initializes");
     check(paused.state == Paused, "Transport publication does not mutate an older snapshot");
     o.phase = "Open";
     o.open = true;
@@ -54,42 +48,30 @@ class EnclosureGuardStatusTests {
     o.axesStandstill = true;
     o.spindleStandstill = true;
     var opened = new EnclosureGuardStatus(o, true);
-    check(
-      opened.state == Ready && opened.canClose && !opened.canOpen && !opened.canStartCut,
-      "Ready open guard permits closing but never cutting"
-    );
+    check(opened.state == Ready && opened.canClose && !opened.canOpen && !opened.canStartCut,
+      "Ready open guard permits closing but never cutting");
     o.phase = "Secured";
     o.open = false;
     o.closed = true;
     o.locked = true;
     o.canStart = true;
     var secured = new EnclosureGuardStatus(o, true);
-    check(
-      secured.canOpen && secured.canStartCut && !secured.canClose,
-      "Ready secured guard publishes permitted actions"
-    );
-    check(
-      opened.withRunning(false).open && !opened.withRunning(false).closed,
-      "Published observation is insulated from caller mutation"
-    );
+    check(secured.canOpen && secured.canStartCut && !secured.canClose,
+      "Ready secured guard publishes permitted actions");
+    check(opened.withRunning(false).open && !opened.withRunning(false).closed,
+      "Published observation is insulated from caller mutation");
     var stopped = secured.withRunning(false);
-    check(
-      stopped.state == Paused && stopped.initialized && stopped.feedbackSampled && !stopped.canStartCut,
-      "Pause retains measured feedback while disabling live actions"
-    );
+    check(stopped.state == Paused && stopped.initialized && stopped.feedbackSampled && !stopped.canStartCut,
+      "Pause retains measured feedback while disabling live actions");
     check(stopped.withRunning(true).state == Ready, "Resume preserves completed initialization");
     o.phase = "Fault";
     o.fault = true;
     o.message = "Guard stopped: feedback lost";
     var fault = new EnclosureGuardStatus(o, false);
-    check(
-      fault.state == Faulted && fault.message == o.message && fault.canResume && fault.canResetSimulation,
-      "Fault is visible even while playback is paused"
-    );
-    check(
-      !fault.canOpen && !fault.canClose && !fault.canStartCut && !fault.canReset,
-      "Paused fault cannot grant guard actions"
-    );
+    check(fault.state == Faulted && fault.message == o.message && fault.canResume && fault.canResetSimulation,
+      "Fault is visible even while playback is paused");
+    check(!fault.canOpen && !fault.canClose && !fault.canStartCut && !fault.canReset,
+      "Paused fault cannot grant guard actions");
     check(fault.withRunning(true).canReset, "Running secured standstill fault can request reset");
     o.axesStandstill = false;
     check(!new EnclosureGuardStatus(o, true).canReset, "Reset permission requires measured standstill");

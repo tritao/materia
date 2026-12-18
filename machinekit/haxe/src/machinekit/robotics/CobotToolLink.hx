@@ -24,25 +24,29 @@ class CobotToolLink extends MachineComponent {
   public final outputRadius:Float;
   override public function revisionFingerprint():Null<String> {
     if (drawingNumber == null || module.bom.fingerprint == null || flange.bom.fingerprint == null) return null;
-    return machinekit.component.BomRevision.fingerprint([drawingNumber, materialSpec(), module.bom.fingerprint,
-      flange.bom.fingerprint, machinekit.component.ComponentNumberKey.encode(length)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([
+      drawingNumber,
+      materialSpec(),
+      module.bom.fingerprint,
+      flange.bom.fingerprint,
+      machinekit.component.ComponentNumberKey.encode(length)
+    ].join("|"), 1);
   }
 
   public function new(drawing:String, d:Float, module:CobotJoint, flange:RobotFlange) {
     var length = d - module.length - flange.thickness;
     if (!Math.isFinite(length) || length <= CobotWristLink.HUB_DEPTH
       + END_DEPTH + 2 * WALL) throw "Tool housing needs room for its mounting faces and hollow shell";
-    super(
-      drawing,
+    super(drawing,
       "Tapered rotating tool-flange housing",
       "aluminium 6061",
-      true
-    );
+      true);
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining"), [
       machinekit.component.Procurement.ProcurementCodec.requirement("offset", "mm", null, null, d),
       machinekit.component.Procurement.ProcurementCodec.requirement("moduleSize", "1", null, null, module.size),
-      machinekit.component.Procurement.ProcurementCodec.requirement("flangePitchCircle", "mm", null, null, flange.boltCircleDiameter)
+      machinekit.component.Procurement.ProcurementCodec.requirement("flangePitchCircle", "mm", null, null,
+        flange.boltCircleDiameter)
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.length = length;
@@ -62,11 +66,9 @@ class CobotToolLink extends MachineComponent {
         + 0.2) / 2 + 1) throw "Tool housing access holes collide with its flange mounting pattern";
     }
     var index = 1;
-    for (point in CobotWristMount.points(module, CLOCKING)) addConnector(
-      'inputBolt${index++}',
+    for (point in CobotWristMount.points(module, CLOCKING)) addConnector('inputBolt${index++}',
       Mount,
-      AssemblyFrames.axial(point.x, point.y, CobotWristLink.HUB_DEPTH)
-    );
+      AssemblyFrames.axial(point.x, point.y, CobotWristLink.HUB_DEPTH));
   }
 
   /** Smoothstep gives a straight tangent at both ends of the taper. */
@@ -86,7 +88,8 @@ class CobotToolLink extends MachineComponent {
   }
 
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var body = b.label(shell(b, 0), "Housing");
     var holes:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     if (detail != Envelope) {
@@ -105,6 +108,7 @@ class CobotToolLink extends MachineComponent {
       labels.push('Flange thread ${k + 1}');
     }
     var pilot = CobotWristMount.recordPilot(b, module, 0, 0, -CobotWristMount.PILOT_DEPTH);
-    return b.label(b.cutAll(b.label(b.unionAll([body, pilot]), "Housing and pilot"), holes, labels), "Terminal housing");
+    return b.label(b.cutAll(b.label(b.unionAll([body, pilot]), "Housing and pilot"), holes, labels),
+      "Terminal housing");
   }
 }

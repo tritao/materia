@@ -29,17 +29,15 @@ class WheelImuLocalization implements Localization {
   var currentState:Null<LocalizationState> = null;
 
   /** `mountRotation` is the sensor's xyzw orientation in the body frame. */
-  public function new(
-    base:MobileBase,
-    imuSensorId:String,
-    ?referenceFrame:String = "odom",
-    ?bodyFrame:String = "base",
-    ?fusionWeight:Float = 0.5,
-    ?imuYawVariance:Float = 0.01,
-    ?maximumAgeNs:Float = 200000000.0,
-    ?sensorFrameId:String,
-    ?mountRotation:Array<Float>
-  ) {
+  public function new(base:MobileBase,
+      imuSensorId:String,
+      ?referenceFrame:String = "odom",
+      ?bodyFrame:String = "base",
+      ?fusionWeight:Float = 0.5,
+      ?imuYawVariance:Float = 0.01,
+      ?maximumAgeNs:Float = 200000000.0,
+      ?sensorFrameId:String,
+      ?mountRotation:Array<Float>) {
     if (base == null
       || imuSensorId == null || imuSensorId.length == 0 || referenceFrame == null || referenceFrame.length == 0
       || bodyFrame == null || bodyFrame.length == 0 || referenceFrame == bodyFrame || !Math.isFinite(fusionWeight)
@@ -69,17 +67,15 @@ class WheelImuLocalization implements Localization {
   }
 
   /** Resolves the IMU and its mount from the authored model. */
-  public static function fromRobotModel(
-    base:MobileBase,
-    model:RobotModel,
-    imuSensorId:String,
-    bodyLinkId:String,
-    ?referenceFrame:String = "odom",
-    ?bodyFrame:String = "base",
-    ?fusionWeight:Float = 0.5,
-    ?imuYawVariance:Float = 0.01,
-    ?maximumAgeNs:Float = 200000000.0
-  ):WheelImuLocalization {
+  public static function fromRobotModel(base:MobileBase,
+      model:RobotModel,
+      imuSensorId:String,
+      bodyLinkId:String,
+      ?referenceFrame:String = "odom",
+      ?bodyFrame:String = "base",
+      ?fusionWeight:Float = 0.5,
+      ?imuYawVariance:Float = 0.01,
+      ?maximumAgeNs:Float = 200000000.0):WheelImuLocalization {
     if (model == null || imuSensorId == null
       || imuSensorId.length == 0) throw "Model-driven IMU localization requires a robot model and sensor ID";
     var sensor:Null<robotkit.model.Sensor> = null;
@@ -92,8 +88,7 @@ class WheelImuLocalization implements Localization {
     var frameId = configured.frame == null ? bodyLinkId : configured.frame.id;
     if (configured.frame != null && configured.frame.link.id
       != bodyLinkId) throw 'IMU sensor "$imuSensorId" must be mounted on body link "$bodyLinkId"';
-    return new WheelImuLocalization(
-      base,
+    return new WheelImuLocalization(base,
       imuSensorId,
       referenceFrame,
       bodyFrame,
@@ -101,18 +96,15 @@ class WheelImuLocalization implements Localization {
       imuYawVariance,
       maximumAgeNs,
       frameId,
-      configured.frame == null ? null : configured.frame.rotation
-    );
+      configured.frame == null ? null : configured.frame.rotation);
   }
 
   public function update(snapshot:RobotSnapshot):LocalizationState {
     if (snapshot == null) throw "Wheel and IMU localization requires a robot snapshot";
     odometry.update(snapshot);
     var clockChanged = previousClock != null && previousClock != snapshot.sourceClockId;
-    var advancing = previousTimestamp != null && !clockChanged && Int64.compare(
-      snapshot.sourceTimestampNs,
-      previousTimestamp
-    ) > 0;
+    var advancing = previousTimestamp != null && !clockChanged && Int64.compare(snapshot.sourceTimestampNs,
+      previousTimestamp) > 0;
     var wheelHeading = advancing ? odometry.lastHeadingChange : 0.0;
     var distance = advancing ? odometry.lastDistance : 0.0;
     var heading = wheelHeading;
@@ -130,8 +122,7 @@ class WheelImuLocalization implements Localization {
       previousTimestamp = snapshot.sourceTimestampNs;
       previousClock = snapshot.sourceClockId;
     } else if (advancing) previousTimestamp = snapshot.sourceTimestampNs;
-    currentState = new LocalizationState(
-      snapshot.sourceSequence,
+    currentState = new LocalizationState(snapshot.sourceSequence,
       pose,
       referenceFrame,
       bodyFrame,
@@ -140,8 +131,7 @@ class WheelImuLocalization implements Localization {
       snapshot.sourceTimestampNs,
       snapshot.receivedTimestampNs,
       snapshot.sourceClockId,
-      snapshot.receivedClockId
-    );
+      snapshot.receivedClockId);
     return currentState;
   }
 
@@ -163,14 +153,10 @@ class WheelImuLocalization implements Localization {
       if (frame == null || frame.sensorId != imuSensorId || frame.kind != "imu"
         || (sensorFrameId != null && frame.frameId != sensorFrameId) || frame.values.length < 3) continue;
       var age:Null<Int64> = null;
-      if (frame.sourceClockId == snapshot.sourceClockId) age = Int64.sub(
-        snapshot.sourceTimestampNs,
-        frame.sourceTimestampNs
-      );
-      else if (frame.receivedClockId == snapshot.receivedClockId) age = Int64.sub(
-        snapshot.receivedTimestampNs,
-        frame.receivedTimestampNs
-      );
+      if (frame.sourceClockId == snapshot.sourceClockId) age = Int64.sub(snapshot.sourceTimestampNs,
+        frame.sourceTimestampNs);
+      else if (frame.receivedClockId == snapshot.receivedClockId) age = Int64.sub(snapshot.receivedTimestampNs,
+        frame.receivedTimestampNs);
       if (age == null) continue;
       var absoluteAge:Int64 = cast age;
       if (Int64.compare(absoluteAge, Int64.ofInt(0)) < 0) absoluteAge = Int64.sub(Int64.ofInt(0), absoluteAge);

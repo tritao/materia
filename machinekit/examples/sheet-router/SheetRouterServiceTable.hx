@@ -12,11 +12,9 @@ class SheetRouterServiceTable extends machinekit.routing.VacuumTable {
     nominal = new machinekit.routing.VacuumTable(values);
   }
   override public function componentType():Null<machinekit.component.ComponentType> {
-    if (serviceRecipe == null) serviceRecipe = new machinekit.component.ComponentType(
-      "sheet-router-service-table",
+    if (serviceRecipe == null) serviceRecipe = new machinekit.component.ComponentType("sheet-router-service-table",
       machinekit.routing.VacuumTable.recipeType().parameters(),
-      v -> new SheetRouterServiceTable(v)
-    ).numbered(_ -> "SHEET-ROUTER-SERVICE-TABLE")
+      v -> new SheetRouterServiceTable(v)).numbered(_ -> "SHEET-ROUTER-SERVICE-TABLE")
       .procured(_ -> Buy(null, null, null))
       .requiringInputs(["width", "length", "height", "columns", "rows", "zonePortDiameter"], [], []);
     return serviceRecipe;

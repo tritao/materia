@@ -24,13 +24,11 @@ class PoseFusionLocalization implements Localization {
   var appliedStaleSeconds:Float = 0.0;
   final sourceOrders:Map<String, AbsoluteObservationOrder> = new Map();
 
-  public function new(
-    odometry:Localization,
-    frames:FrameTree2,
-    ?referenceFrame:String = "map",
-    ?bodyFrame:String = "base",
-    ?options:PoseFusionOptions
-  ) {
+  public function new(odometry:Localization,
+      frames:FrameTree2,
+      ?referenceFrame:String = "map",
+      ?bodyFrame:String = "base",
+      ?options:PoseFusionOptions) {
     if (odometry == null || frames == null
       || referenceFrame == null || referenceFrame.length == 0 || bodyFrame == null || bodyFrame.length == 0
       || referenceFrame == bodyFrame) throw "Pose fusion requires odometry, a frame tree, and distinct frame IDs";
@@ -65,19 +63,16 @@ class PoseFusionLocalization implements Localization {
     if (observationAge > options.maxObservationAgeSeconds) return publish(odom);
 
     var previousOrder = sourceOrders.get(observation.sourceClockId);
-    if (previousOrder != null && (Int64.compare(observation.sequence, previousOrder.sequence) <= 0 || Int64.compare(
-      observation.sourceTimestampNs,
-      previousOrder.timestampNs
-    ) < 0)) return publish(odom);
+    if (previousOrder != null && (Int64.compare(observation.sequence, previousOrder.sequence) <= 0
+      || Int64.compare(observation.sourceTimestampNs,
+      previousOrder.timestampNs) < 0)) return publish(odom);
 
-    var referenceFromObservation = observation.referenceFrame == referenceFrame ? new Pose2() : frames.lookup(
-      referenceFrame,
-      observation.referenceFrame
-    );
-    var observationBodyInTarget = observation.bodyFrame == bodyFrame ? new Pose2() : frames.lookup(
-      observation.bodyFrame,
-      bodyFrame
-    );
+    var referenceFromObservation = observation.referenceFrame == referenceFrame
+      ? new Pose2() : frames.lookup(referenceFrame,
+      observation.referenceFrame);
+    var observationBodyInTarget = observation.bodyFrame == bodyFrame
+      ? new Pose2() : frames.lookup(observation.bodyFrame,
+      bodyFrame);
     var absoluteBodyPose = referenceFromObservation.compose(observation.pose).compose(observationBodyInTarget);
 
     var poseForCorrection = absoluteBodyPose;
@@ -96,25 +91,21 @@ class PoseFusionLocalization implements Localization {
       var correctionScale = positionInnovation
         > options.maxCorrectionStepMeters ? options.maxCorrectionStepMeters / positionInnovation : 1.0;
       var correctionYaw = clamp(innovation.yaw, -options.maxCorrectionStepRadians, options.maxCorrectionStepRadians);
-      poseForCorrection = predictedPose.compose(new Pose2(
-        innovation.x * correctionScale,
+      poseForCorrection = predictedPose.compose(new Pose2(innovation.x * correctionScale,
         innovation.y * correctionScale,
-        correctionYaw
-      ));
+        correctionYaw));
     }
 
     var odometryInverse = new Pose2().relativeTo(odom.pose);
     var measuredCorrection = poseForCorrection.compose(odometryInverse);
     var summedCovariance = addCovariance(observation.covariance, odom.covariance);
     // This first planar fusion pass weights x, y, and yaw independently.
-    var measurementCovariance = new PoseCovariance2(
-      summedCovariance.xx,
+    var measurementCovariance = new PoseCovariance2(summedCovariance.xx,
       0.0,
       0.0,
       summedCovariance.yy,
       0.0,
-      summedCovariance.yawYaw
-    );
+      summedCovariance.yawYaw);
 
     if (referenceFromOdometry == null) {
       referenceFromOdometry = measuredCorrection;
@@ -130,10 +121,8 @@ class PoseFusionLocalization implements Localization {
     }
     hasAbsoluteObservation = true;
     absoluteQuality = observation.quality;
-    sourceOrders.set(
-      observation.sourceClockId,
-      new AbsoluteObservationOrder(observation.sequence, observation.sourceTimestampNs)
-    );
+    sourceOrders.set(observation.sourceClockId,
+      new AbsoluteObservationOrder(observation.sequence, observation.sourceTimestampNs));
     lastAbsoluteReceivedTimestampNs = observation.receivedTimestampNs;
     lastAbsoluteReceivedClockId = observation.receivedClockId;
     appliedStaleSeconds = 0.0;
@@ -180,16 +169,13 @@ class PoseFusionLocalization implements Localization {
         hasAbsoluteObservation && absoluteQuality == LocalizationQuality.Good
           && isAbsoluteFresh(odom) ? Good : (correction == null ? Invalid : Degraded);
     };
-    var covariance = new PoseCovariance2(
-      odom.covariance.xx + correctionCovariance.xx,
+    var covariance = new PoseCovariance2(odom.covariance.xx + correctionCovariance.xx,
       odom.covariance.xy + correctionCovariance.xy,
       odom.covariance.xYaw + correctionCovariance.xYaw,
       odom.covariance.yy + correctionCovariance.yy,
       odom.covariance.yYaw + correctionCovariance.yYaw,
-      odom.covariance.yawYaw + correctionCovariance.yawYaw
-    );
-    currentState = new LocalizationState(
-      odom.sequence,
+      odom.covariance.yawYaw + correctionCovariance.yawYaw);
+    currentState = new LocalizationState(odom.sequence,
       pose,
       referenceFrame,
       bodyFrame,
@@ -198,8 +184,7 @@ class PoseFusionLocalization implements Localization {
       odom.sourceTimestampNs,
       odom.receivedTimestampNs,
       odom.sourceClockId,
-      odom.receivedClockId
-    );
+      odom.receivedClockId);
     return currentState;
   }
 
@@ -211,14 +196,12 @@ class PoseFusionLocalization implements Localization {
     var newlyStaleSeconds = Math.max(0.0, staleSeconds - appliedStaleSeconds);
     if (newlyStaleSeconds > 0.0) {
       var growth = options.staleCovarianceGrowthPerSecond * newlyStaleSeconds;
-      correctionCovariance = new PoseCovariance2(
-        correctionCovariance.xx + growth,
+      correctionCovariance = new PoseCovariance2(correctionCovariance.xx + growth,
         correctionCovariance.xy,
         correctionCovariance.xYaw,
         correctionCovariance.yy + growth,
         correctionCovariance.yYaw,
-        correctionCovariance.yawYaw + growth
-      );
+        correctionCovariance.yawYaw + growth);
     }
     appliedStaleSeconds = Math.max(appliedStaleSeconds, staleSeconds);
   }
@@ -235,10 +218,8 @@ class PoseFusionLocalization implements Localization {
     return Int64.toFloat(Int64.sub(later, earlier)) / 1000000000.0;
   }
 
-  static function clamp(value:Float, minimum:Float, maximum:Float):Float return Math.max(
-    minimum,
-    Math.min(maximum, value)
-  );
+  static function clamp(value:Float, minimum:Float, maximum:Float):Float return Math.max(minimum,
+    Math.min(maximum, value));
 
   static function fuseAxis(prior:Float, priorVariance:Float, measurement:Float, measurementVariance:Float):FusedAxis {
     var sum = priorVariance + measurementVariance;
@@ -247,14 +228,13 @@ class PoseFusionLocalization implements Localization {
     return new FusedAxis(prior + gain * (measurement - prior), priorVariance * measurementVariance / sum);
   }
 
-  static function addCovariance(left:PoseCovariance2, right:PoseCovariance2):PoseCovariance2 return new PoseCovariance2(
-    left.xx + right.xx,
+  static function addCovariance(left:PoseCovariance2,
+      right:PoseCovariance2):PoseCovariance2 return new PoseCovariance2(left.xx + right.xx,
     left.xy + right.xy,
     left.xYaw + right.xYaw,
     left.yy + right.yy,
     left.yYaw + right.yYaw,
-    left.yawYaw + right.yawYaw
-  );
+    left.yawYaw + right.yawYaw);
 }
 
 private class AbsoluteObservationOrder {

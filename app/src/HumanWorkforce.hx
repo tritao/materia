@@ -55,15 +55,13 @@ class HumanWorkforce implements SessionMember {
 	 * among the environment objects. Throws when a worker cannot be built; nothing
 	 * made for the workers outlives a throw.
 	 */
-  public static function build(
-    session:SimSession,
-    scene:EditorScene,
-    environment:Array<SceneObjectData>,
-    objectsById:Map<String, SimObject>,
-    robotIds:Array<String>,
-    robotModels:Array<RobotModel>,
-    simulation:Simulation
-  ):HumanWorkforce {
+  public static function build(session:SimSession,
+      scene:EditorScene,
+      environment:Array<SceneObjectData>,
+      objectsById:Map<String, SimObject>,
+      robotIds:Array<String>,
+      robotModels:Array<RobotModel>,
+      simulation:Simulation):HumanWorkforce {
     var workforce = new HumanWorkforce(scene);
     try workforce.populate(session,
       environment, objectsById, robotIds, robotModels, simulation) catch (failure:Dynamic) {
@@ -73,14 +71,12 @@ class HumanWorkforce implements SessionMember {
     return workforce;
   }
 
-  function populate(
-    session:SimSession,
-    environment:Array<SceneObjectData>,
-    objectsById:Map<String, SimObject>,
-    robotIds:Array<String>,
-    robotModels:Array<RobotModel>,
-    simulation:Simulation
-  ):Void {
+  function populate(session:SimSession,
+      environment:Array<SceneObjectData>,
+      objectsById:Map<String, SimObject>,
+      robotIds:Array<String>,
+      robotModels:Array<RobotModel>,
+      simulation:Simulation):Void {
     var targets = new WorkerSceneTargets(environment, scene);
     for (record in scene.records()) if (record.type == "human-worker") {
       var data = record.worker;
@@ -101,12 +97,10 @@ class HumanWorkforce implements SessionMember {
       character.publish();
       var proxy = HumanBodyProxy.standard(character.pose, HumanDescription.measure(character.pose, character.height()));
       var rotation = record.rotation == null ? [0.0, 0.0, 0.0, 1.0] : record.rotation;
-      var worker = new HumanWorker(
-        session,
+      var worker = new HumanWorker(session,
         character,
         proxy,
-        new SimPose(record.x, record.y, 0.0, rotation[0], rotation[1], rotation[2], rotation[3])
-      );
+        new SimPose(record.x, record.y, 0.0, rotation[0], rotation[1], rotation[2], rotation[3]));
       entry.worker = worker;
       for (zoneId in data.zones) {
         var box = targets.box(zoneId);
@@ -169,8 +163,7 @@ class HumanWorkforce implements SessionMember {
     }
   }
 
-  public function beforeReset():Void {
-  }
+  public function beforeReset():Void {}
 
   public function reset():Void {
     for (entry in entries) {

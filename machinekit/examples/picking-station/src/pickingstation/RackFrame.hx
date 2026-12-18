@@ -21,14 +21,12 @@ class RackFrame extends MachineComponent {
   final assembly:FrameAssembly;
   final memberNames:Array<String>;
 
-  public function new(
-    width:Float,
-    depth:Float,
-    height:Float,
-    footHeight:Float = 25,
-    shelfCount:Int = 2,
-    shelfSpacing:Float = 300
-  ) {
+  public function new(width:Float,
+      depth:Float,
+      height:Float,
+      footHeight:Float = 25,
+      shelfCount:Int = 2,
+      shelfSpacing:Float = 300) {
     if (!positive(width) || !positive(depth)
       || !positive(height) || !positive(footHeight)) throw "Rack frame dimensions must be finite and positive";
     this.width = width;
@@ -41,23 +39,21 @@ class RackFrame extends MachineComponent {
     assembly = new FrameAssembly();
     memberNames = [];
     buildFrame();
-    super(
-      'RACK-FRAME-${fmt(width)}x${fmt(depth)}x${fmt(height)}',
+    super('RACK-FRAME-${fmt(width)}x${fmt(depth)}x${fmt(height)}',
       '2020 T-slot extrusion storage rack frame',
-      "aluminium 6061"
-    );
+      "aluminium 6061");
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
 
   public function cutList():Array<CutListLine> return assembly.cutList();
   public function memberCuts():Array<{name:String, length:Float}> return [for (name in memberNames) {
-    name:name, length:assembly.cutLength(name)
-  }
-  ];
+    name: name, length: assembly.cutLength(name)
+  }];
   public function memberGeometry(name:String):Part return assembly.geometry(name);
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var parts:Array<cadkit.parametric.Feature> = [];
     for (name in memberNames) b.group(name, () -> parts.push(b.label(assembly.recordMember(b, name), "Member")));
     return b.label(b.unionAll(parts), "Frame");

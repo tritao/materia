@@ -46,13 +46,11 @@ class MotorPlate extends MachineComponent {
     var plateSize = flange.face + 2 * margin;
     if (!Math.isFinite(plateSize)) throw "Motor plate size must be finite";
     if (profileMount != null) validateProfileMount(flange, boltRadius(flange), plateSize, profileMount);
-    super(
-      machinekit.component.PartNumbers.bounded('PLATE-${motor.designation}-${Dimension.format(thickness)}' + (margin
+    super(machinekit.component.PartNumbers.bounded('PLATE-${motor.designation}-${Dimension.format(thickness)}' + (margin
       == 10 ? "" : "-W" + Dimension.format(plateSize)) + (profileMount == null ? ""
       : '-${profileMount.systemId}-${profileMount.railSpacing}x${profileMount.alongPitch}-D${profileMount.holeDiameter}')),
       'Motor plate for ${motor.designation}',
-      "aluminium 6061"
-    );
+      "aluminium 6061");
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     this.motor = motor;
     this.axis = axis;
@@ -60,21 +58,19 @@ class MotorPlate extends MachineComponent {
     this.thickness = thickness;
     this.margin = margin;
     this.profileMount = profileMount == null ? null : {
-      systemId : profileMount.systemId,
-      railSpacing : profileMount.railSpacing,
-      alongPitch : profileMount.alongPitch,
-      holeDiameter : profileMount.holeDiameter
+      systemId: profileMount.systemId,
+      railSpacing: profileMount.railSpacing,
+      alongPitch: profileMount.alongPitch,
+      holeDiameter: profileMount.holeDiameter
     };
     size = plateSize;
     addConnector("motor", Mount, AssemblyFrames.axial(0, 0, 0));
     var i = 1;
     for (point in flange.holes) addConnector('bolt${i++}', Face, AssemblyFrames.axial(point.x, point.y, thickness));
     i = 1;
-    for (point in profileHolePositions()) addConnector(
-      'profileBolt${i++}',
+    for (point in profileHolePositions()) addConnector('profileBolt${i++}',
       Face,
-      AssemblyFrames.axial(point.x, point.y, thickness)
-    );
+      AssemblyFrames.axial(point.x, point.y, thickness));
   }
 
   /** Parallel extrusion rails run along local Y, on the plate's +Z face.
@@ -108,15 +104,13 @@ class MotorPlate extends MachineComponent {
     if (profileMount == null) return [];
     var m:ProfilePlateMount = cast profileMount;
     return [for (x in [-m.railSpacing / 2, m.railSpacing / 2]) for (y in [-m.alongPitch / 2, m.alongPitch / 2]) {
-      x:x, y:y
-    }
-    ];
+      x: x, y: y
+    }];
   }
   /** Plate-side radius of a motor bolt hole: the clearance of the flange's screw. */
-  static function boltRadius(flange:MotorFlange):Float return SocketHeadCapScrew.metric(
-    flange.thread != null ? flange.thread : flange.screw != null ? flange.screw : throughSize(flange),
-    10
-  ).clearanceDiameter(Medium) / 2;
+  static function boltRadius(flange:MotorFlange):Float return SocketHeadCapScrew.metric(flange.thread != null
+    ? flange.thread : flange.screw != null ? flange.screw : throughSize(flange),
+    10).clearanceDiameter(Medium) / 2;
 
   /** The largest metric screw size a drilled flange's holes clear. */
   static function throughSize(flange:MotorFlange):String {
@@ -133,8 +127,8 @@ class MotorPlate extends MachineComponent {
   }
 
   /** The motors a saved plate can name: NEMA stepper variants and Leadshine servos. */
-  static function motorModels():Array<String
-    > return NemaStepper.variantCatalog().designations().concat(LeadshineServo.catalog().designations());
+  static function motorModels():Array<String> return NemaStepper.variantCatalog().designations()
+    .concat(LeadshineServo.catalog().designations());
 
   static function namedMotor(model:String):MachineComponent return LeadshineServo.catalog().exists(model)
     ? LeadshineServo.model(model) : NemaStepper.model(model);
@@ -157,17 +151,18 @@ class MotorPlate extends MachineComponent {
       P.length("railSpacing", 0),
       P.length("alongPitch", 0),
       P.length("profileHoleDiameter", 0)
-    ], v -> {var mount: Null<ProfilePlateMount> = null;
-    if (v.token("profileSystem") == "None") {
-      if (v.number("railSpacing") != 0 || v.number("alongPitch") != 0
-        || v.number("profileHoleDiameter") != 0) throw "Profile hole dimensions require a profile mounting system";
-    } else mount = {
-      systemId: v.token("profileSystem"),
-      railSpacing: v.number("railSpacing"),
-      alongPitch: v.number("alongPitch"),
-      holeDiameter: v.number("profileHoleDiameter")
-    };
-    return new MotorPlate(namedMotor(v.token("motor")), v.number("thickness"), v.number("margin"), mount);
+    ], v -> {
+      var mount:Null<ProfilePlateMount> = null;
+      if (v.token("profileSystem") == "None") {
+        if (v.number("railSpacing") != 0 || v.number("alongPitch") != 0
+          || v.number("profileHoleDiameter") != 0) throw "Profile hole dimensions require a profile mounting system";
+      } else mount = {
+        systemId: v.token("profileSystem"),
+        railSpacing: v.number("railSpacing"),
+        alongPitch: v.number("alongPitch"),
+        holeDiameter: v.number("profileHoleDiameter")
+      };
+      return new MotorPlate(namedMotor(v.token("motor")), v.number("thickness"), v.number("margin"), mount);
     }).numbered(v -> 'MOTOR-PLATE-${v.token("motor")}-T${Dimension.format(v.number("thickness"))}'
       + (v.token("profileSystem") == "None" ? "" : '-${v.token("profileSystem")}')));
   }
@@ -177,22 +172,12 @@ class MotorPlate extends MachineComponent {
     if (model == null) throw "Custom/generic motor plate requires an explicit interface recipe";
     var m = profileMount;
     return new ComponentValues().setToken("motor",
-      model).setNumber("thickness", thickness).setNumber("margin", margin).setToken(
-        "profileSystem",
-        m == null ? "None" : m.systemId
-      ).setNumber(
-        "railSpacing",
-        m == null ? 0 : m.railSpacing
-      ).setNumber(
-        "alongPitch",
-        m == null ? 0 : m.alongPitch
-      ).setNumber(
-        "profileHoleDiameter",
-        m == null ? 0 : m.holeDiameter
-      ).setToken(
-        "material",
-        materialSpec()
-      );
+      model).setNumber("thickness", thickness).setNumber("margin", margin).setToken("profileSystem",
+      m == null ? "None" : m.systemId).setNumber("railSpacing",
+      m == null ? 0 : m.railSpacing).setNumber("alongPitch",
+      m == null ? 0 : m.alongPitch).setNumber("profileHoleDiameter",
+      m == null ? 0 : m.holeDiameter).setToken("material",
+      materialSpec());
   }
 
   /** The motor screws into a tapped flange, by the MotorShaftBearings rule: 0.5 mm tip clearance and at least 1.3 diameters of engagement. */
@@ -208,14 +193,19 @@ class MotorPlate extends MachineComponent {
   }
 
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var plate = b.label(b.boxBetween(-size / 2, size / 2, -size / 2, size / 2, 0, thickness), "Plate");
     if (detail == Envelope) return plate;
     var holes = [machinekit.component.MountingHoles.bore("pilot", flange.pilotDiameter + 0.2, thickness)]
-      .concat(machinekit.component.MountingHoles.clearance([for (p in flange.holes) {x: p.x, y: p.y}], 2 * boltRadius(flange), thickness));
+      .concat(machinekit.component.MountingHoles.clearance([for (p in flange.holes) {x: p.x, y: p.y}],
+      2 * boltRadius(flange), thickness));
     if (profileMount != null) {
       var m:ProfilePlateMount = cast profileMount;
-      holes = holes.concat(machinekit.component.MountingHoles.clearance([for (p in profileHolePositions()) {x: p.x, y: p.y}], m.holeDiameter, thickness, "profile"));
+      holes = holes.concat(machinekit.component.MountingHoles.clearance([for (p in profileHolePositions()) {
+        x: p.x,
+        y: p.y
+      }], m.holeDiameter, thickness, "profile"));
     }
     return b.label(b.holes(plate, holes), "Motor holes");
   }

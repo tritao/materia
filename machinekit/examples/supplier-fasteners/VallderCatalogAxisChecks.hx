@@ -20,9 +20,13 @@ class VallderCatalogAxisChecks {
   }
   static function main():Void {
     var root = Sys.getEnv("MATERIA_ROOT"),
-      directory = root + "/build/suppliers/vallder/", registry = MachineKitComponents.standard();
-    var text = sys.io.File.getContent(directory + "recipes.json"), bindings = new SupplierRecipeLibrary(text,
-      registry), data:Dynamic = haxe.Json.parse(text), rows:Array<Dynamic> = data.recipes;
+      directory = root + "/build/suppliers/vallder/",
+      registry = MachineKitComponents.standard();
+    var text = sys.io.File.getContent(directory + "recipes.json"),
+      bindings = new SupplierRecipeLibrary(text,
+        registry),
+      data:Dynamic = haxe.Json.parse(text),
+      rows:Array<Dynamic> = data.recipes;
     var bound = 0;
     for (row in rows) if ([
       "machinekit.motion.linear-rail",
@@ -42,16 +46,14 @@ class VallderCatalogAxisChecks {
     // All 20 support sizes bind to the one screw-support recipe; SFU1605 lengths and nut to the SFU family recipes.
     check(bound == 65, "Expected 65 supplier bindings");
     var layout = new ScrewAxisLayout(250, 500, 400, 160);
-    var selected = new ScrewAxisComponents(
-      MotorMount.of("RBK12-57", null, "vallder"),
+    var selected = new ScrewAxisComponents(MotorMount.of("RBK12-57", null, "vallder"),
       NemaStepper.model("23HS22-2804S"),
       new SfuDrawingScrew("SFU1605", 500, BallScrew.RACE_ROOT_DIAMETER),
       new SfuNut("SFU1605", 13),
       ScrewSupportUnit.model("BF12", "vallder"),
       LinearRail.metric("HGH15CA", 400, LinearRail.MEASURED),
       LinearRailBlock.metric("HGH15CA", LinearRailBlock.SUPPLIER),
-      false
-    );
+      false);
     var axis = new TwinRailScrewAxis(layout, selected);
     check(SourcingDocuments.procurement(axis).length > 0, "Axis exports a version-one procurement view");
     axis.validate();
@@ -70,7 +72,7 @@ class VallderCatalogAxisChecks {
     for (row in clearances) check(row.intersectionMm3 < 0.001, "Catalog axis clash " + row.a + "/" + row.b);
     var plan = new SourcingPlan();
     for (component in ([selected.rail, selected.block]:Array<MachineComponent>)) {
-      var sku = component == selected.rail ? "1058001" : "1055001", source : Dynamic = null;
+      var sku = component == selected.rail ? "1058001" : "1055001", source:Dynamic = null;
       for (row in rows) if (row.sku == sku) source = row;
       if (source == null) throw "Missing supplier binding";
       var offer:SupplierOffer = {
@@ -100,24 +102,18 @@ class VallderCatalogAxisChecks {
     check(count == 2, "Vallder offers selected for shared rail/block recipes");
     var output = root + "/build/suppliers/configurable-axis/";
     sys.io.File.saveContent(output + "vallder-catalog.assembly.json", saved);
-    sys.io.File.saveContent(
-      output + "vallder-catalog.bom.json",
-      haxe.Json.stringify(axis.billOfMaterials().lines(), null, "  ")
-    );
+    sys.io.File.saveContent(output + "vallder-catalog.bom.json",
+      haxe.Json.stringify(axis.billOfMaterials().lines(), null, "  "));
     sys.io.File.saveContent(output + "vallder-catalog.sourcing.json", haxe.Json.stringify(sourcing, null, "  "));
-    sys.io.File.saveContent(
-      output + "vallder-catalog.checks.json",
-      haxe.Json.stringify({checks: checks, boundRecipes: bound, clearances: clearances}, null, "  ")
-    );
+    sys.io.File.saveContent(output + "vallder-catalog.checks.json",
+      haxe.Json.stringify({checks: checks, boundRecipes: bound, clearances: clearances}, null, "  "));
     var scene = AssemblyPreview.scene(loaded, "vallder-catalog-axis"), definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing axis definition";
     for (joint in definition.joints) if (joint.id == "travel") joint.driven = true;
-    scene.presentation = materia.presentation.Presentations.assembled(
-      scene.assemblyDefinition,
+    scene.presentation = materia.presentation.Presentations.assembled(scene.assemblyDefinition,
       Math.PI - 0.9652516631899266,
       0.5639426413606289,
-      "supplier-fasteners"
-    );
+      "supplier-fasteners");
     sys.io.File.saveBytes(output + "vallder-catalog.mtrg", SceneArtifact.encode(scene));
     trace(checks + " catalog recipe, saved axis, sourcing and installation checks passed");
   }

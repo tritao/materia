@@ -78,27 +78,32 @@ class ToolingCodec {
     return document;
   }
 
-  public static function inputFingerprint(input:CastingToolingInput):String return Sha256
-    .encode(canonical(inputRecord(copyInput(input))));
+  public static function inputFingerprint(input:CastingToolingInput):String return Sha256.encode(canonical(inputRecord(copyInput(input))));
 
-  public static function recipeFingerprint(recipe:ToolingRecipe):String return Sha256
-    .encode(canonical(recipeRecord(copyRecipe(recipe))));
+  public static function recipeFingerprint(recipe:ToolingRecipe):String return Sha256.encode(canonical(recipeRecord(copyRecipe(recipe))));
 
   public static function documentFingerprint(document:ToolingDocument):String return Sha256.encode(encode(document));
 
   public static function copyInput(input:CastingToolingInput):CastingToolingInput return readInput(inputRecord(input));
 
   public static function inputRecord(input:CastingToolingInput):Dynamic {
-    return Json.parse(canonical({id: input.id, revision: input.revision,
-      lengthUnit: input.lengthUnit, envelope: input.envelope, features: input.features, datumScheme: input.datumScheme,
+    return Json.parse(canonical({
+      id: input.id,
+      revision: input.revision,
+      lengthUnit: input.lengthUnit,
+      envelope: input.envelope,
+      features: input.features,
+      datumScheme: input.datumScheme,
       liftingPoints: materia.casting.CastingLiftingPoint.CastingLiftingPoints.records(input.liftingPoints),
       interfaces: materia.casting.InterfaceRequirement.InterfaceRequirements.records(input.interfaces),
       interfaceContext: input.interfaceContext
-      == null ? null : materia.casting.CastingInterfaceContext.CastingInterfaceContexts.record(input.interfaceContext),
-      postCureInserts : [for (row in input.postCureInserts) {
-      insert:insertRecord(row.insert), bond:materia.casting.PostCureBond.PostCureBonds.records([row.bond])[0]
-    }
-    ], inserts:[for (i in input.inserts) insertRecord(i)]}));
+        == null
+        ? null : materia.casting.CastingInterfaceContext.CastingInterfaceContexts.record(input.interfaceContext),
+      postCureInserts: [for (row in input.postCureInserts) {
+        insert: insertRecord(row.insert), bond: materia.casting.PostCureBond.PostCureBonds.records([row.bond])[0]
+      }],
+      inserts: [for (i in input.inserts) insertRecord(i)]
+    }));
   }
 
   static function insertRecord(i:CastingToolingInsert):Dynamic {
@@ -134,8 +139,7 @@ class ToolingCodec {
   public static function inputSnapshot(raw:Dynamic):CastingToolingInput return readInput(raw);
 
   static function readInput(raw:Dynamic):CastingToolingInput {
-    object(
-      raw,
+    object(raw,
       [
         "id",
         "revision",
@@ -149,8 +153,7 @@ class ToolingCodec {
         "interfaceContext",
         "liftingPoints"
       ],
-      "input"
-    );
+      "input");
     if (string(raw, "lengthUnit") != "mm") throw "Tooling input requires explicit mm units";
     var envelope:Array<CastingPrism> = [for (p in array(raw, "envelope")) readPrism(p)];
     if (envelope.length == 0) throw "Tooling input needs an envelope";
@@ -159,15 +162,14 @@ class ToolingCodec {
     var lifting = materia.casting.CastingLiftingPoint.CastingLiftingPoints.snapshot(Reflect.field(raw,
       "liftingPoints"));
     materia.casting.CastingLiftingPoint.CastingLiftingPoints.validate(lifting, [for (insert in inserts) {
-      id:insert.id, role:insert.role, spec: {
+      id: insert.id, role: insert.role, spec: {
         body: insert.body,
         holes: insert.holes,
         origin: insert.origin,
         anchorage: insert.anchorage,
         interfaces: insert.interfaces
       }
-    }
-    ]);
+    }]);
     var postCure = [for (row in array(raw, "postCureInserts")) {
       object(row, ["insert", "bond"], "post-cure insert");
       var insert = readInsert(Reflect.field(row, "insert"));
@@ -177,8 +179,7 @@ class ToolingCodec {
       {
         insert:insert, bond:bond
       };
-    }
-    ];
+    }];
     unique(postCure, row -> row.insert.id, "post-cure inserts");
     unique(envelope, p -> p.id, "envelope");
     unique(features, f -> f.id, "features");
@@ -191,38 +192,29 @@ class ToolingCodec {
         var i = f.owner == null ? null : byId.get(f.owner);
         if (i == null || referenced.exists(f.owner)) throw 'Invalid insert reference on ${f.id}';
         if (canonical(f.geometry.solid) != canonical(materia.casting.CastingFeature.CastingGeometrySolid.Insert(i.body))
-          || !sameFrame(
-            f.geometry.pose,
-            i.pose
-          )) throw 'Insert recess ${f.id} does not match insert ${i.id}';
+          || !sameFrame(f.geometry.pose,
+          i.pose)) throw 'Insert recess ${f.id} does not match insert ${i.id}';
 
         referenced.set(i.id, true);
       }
     }
     for (i in inserts) if (!referenced.exists(i.id)) throw 'Missing recess for insert ${i.id}';
     materia.casting.CastingCavities.derive(envelope, features);
-    var interfaces = materia.casting.InterfaceRequirement.InterfaceRequirements.snapshot(Reflect.field(
-      raw,
-      "interfaces"
-    ));
+    var interfaces = materia.casting.InterfaceRequirement.InterfaceRequirements.snapshot(Reflect.field(raw,
+      "interfaces"));
     var datumScheme = Reflect.field(raw,
-      "datumScheme") == null ? null : materia.casting.FoundationDatumScheme.FoundationDatums.snapshot(Reflect.field(
-        raw,
-        "datumScheme"
-      ));
+      "datumScheme") == null ? null : materia.casting.FoundationDatumScheme.FoundationDatums.snapshot(Reflect.field(raw,
+      "datumScheme"));
     if (datumScheme != null) {
       if (datumScheme.foundationId != string(raw, "id")) throw "Foundation datum scheme belongs to a different source";
       materia.casting.FoundationDatumScheme.FoundationDatums.validateSource(datumScheme,
         envelope, features, [for (insert in inserts) {
-        id:insert.id, pose:insert.pose, holes:insert.holes, interfaces:insert.interfaces
-      }
-      ], interfaces);
+          id: insert.id, pose: insert.pose, holes: insert.holes, interfaces: insert.interfaces
+        }], interfaces);
     }
     var context = Reflect.field(raw, "interfaceContext")
-      == null ? null : materia.casting.CastingInterfaceContext.CastingInterfaceContexts.snapshot(Reflect.field(
-        raw,
-        "interfaceContext"
-      ));
+      == null ? null : materia.casting.CastingInterfaceContext.CastingInterfaceContexts.snapshot(Reflect.field(raw,
+      "interfaceContext"));
     if (context != null) {
       validateInterfaceBindings(context, interfaces, inserts);
       validateJointBindings(context, interfaces, inserts);
@@ -242,11 +234,9 @@ class ToolingCodec {
     };
   }
 
-  static function validateJointBindings(
-    context:materia.casting.CastingInterfaceContext,
-    interfaces:Array<materia.casting.InterfaceRequirement>,
-    inserts:Array<CastingToolingInsert>
-  ):Void {
+  static function validateJointBindings(context:materia.casting.CastingInterfaceContext,
+      interfaces:Array<materia.casting.InterfaceRequirement>,
+      inserts:Array<CastingToolingInsert>):Void {
     var sources = context.jointSources;
     for (body in sources.bodies) if (body.member == context.bodyMember) {
       var owners = [for (binding in context.inserts) binding.member];
@@ -283,11 +273,9 @@ class ToolingCodec {
     }
   }
 
-  static function validateInterfaceBindings(
-    context:materia.casting.CastingInterfaceContext,
-    interfaces:Array<materia.casting.InterfaceRequirement>,
-    inserts:Array<CastingToolingInsert>
-  ):Void {
+  static function validateInterfaceBindings(context:materia.casting.CastingInterfaceContext,
+      interfaces:Array<materia.casting.InterfaceRequirement>,
+      inserts:Array<CastingToolingInsert>):Void {
     if (context.inserts.length != inserts.length) throw "Interface context must bind every source insert";
     validateInterfaceOwner(context, context.bodyMember, materia.assembly.AssemblyFrames.identity(), interfaces);
     for (insert in inserts) {
@@ -297,12 +285,10 @@ class ToolingCodec {
     }
   }
 
-  static function validateInterfaceOwner(
-    context:materia.casting.CastingInterfaceContext,
-    member:String,
-    pose:AssemblyFrame,
-    requirements:Array<materia.casting.InterfaceRequirement>
-  ):Void {
+  static function validateInterfaceOwner(context:materia.casting.CastingInterfaceContext,
+      member:String,
+      pose:AssemblyFrame,
+      requirements:Array<materia.casting.InterfaceRequirement>):Void {
     var count = 0;
     for (source in context.sources) switch source {
       case Precision(owner, requirement, sourcePose):
@@ -311,10 +297,10 @@ class ToolingCodec {
         var expected = requirements.filter(expected -> expected.id == requirement.id);
         if (expected.length != 1
           || canonical(materia.casting.InterfaceRequirement.InterfaceRequirements.records(expected))
-          != canonical(materia.casting.InterfaceRequirement.InterfaceRequirements.records([requirement])) || !sameFrame(
-            pose,
-            sourcePose
-          )) throw "Interface context differs from source requirement or pose: " + member + "/" + requirement.id;
+          != canonical(materia.casting.InterfaceRequirement.InterfaceRequirements.records([requirement]))
+          || !sameFrame(pose,
+          sourcePose)) throw "Interface context differs from source requirement or pose: " + member + "/"
+          + requirement.id;
       case Axis(_, _, _):
     }
     if (count != requirements.length) throw "Interface context omits source requirements: " + member;
@@ -327,8 +313,7 @@ class ToolingCodec {
       {
         x:number(p, "x"), y:number(p, "y")
       };
-    }
-    ];
+    }];
     if (profile.length < 3) throw "Prism needs at least three profile vertices";
     // Every other vertex must lie strictly left of every directed edge. This
     // rejects clockwise, degenerate, concave and self-intersecting profiles.
@@ -343,8 +328,7 @@ class ToolingCodec {
   }
 
   static function readInsert(raw:Dynamic):CastingToolingInsert {
-    object(
-      raw,
+    object(raw,
       [
         "id",
         "body",
@@ -359,8 +343,7 @@ class ToolingCodec {
         "material",
         "finish"
       ],
-      "insert"
-    );
+      "insert");
     var source:materia.casting.InsertSpec;
     try source = materia.casting.InsertSpec.InsertSpecCodec.snapshot({
       body: Reflect.field(raw, "body"),
@@ -368,10 +351,8 @@ class ToolingCodec {
       origin: Reflect.field(raw, "origin"),
       anchorage: Reflect.field(raw, "anchorage"),
       interfaces: Reflect.field(raw, "interfaces")
-    }) catch (error:Dynamic) throw "Invalid insert " + string(
-      raw,
-      "id"
-    ) + ": " + Std.string(error);
+    }) catch (error:Dynamic) throw "Invalid insert " + string(raw,
+      "id") + ": " + Std.string(error);
     var body = source.body;
     var material = materia.casting.InsertMaterial.InsertMaterials.snapshot(Reflect.field(raw, "material"));
     switch source.origin {
@@ -423,8 +404,7 @@ class ToolingCodec {
   }
 
   public static function stockSnapshot(p:Dynamic):materia.tooling.panel.PanelStockSpec {
-    object(
-      p,
+    object(p,
       [
         "materialSpec",
         "nominalThickness",
@@ -436,8 +416,7 @@ class ToolingCodec {
         "allowedRotations",
         "directionConstraint"
       ],
-      "panel stock"
-    );
+      "panel stock");
     var thickness = positive(p, "measuredThickness"), variation = nonnegative(p, "thicknessVariation");
     if (variation >= thickness) throw "Panel thickness variation consumes stock";
     var face = coatedFace(string(p, "coatedFace"));
@@ -494,8 +473,7 @@ class ToolingCodec {
   public static function copyRecipe(recipe:ToolingRecipe):ToolingRecipe return readRecipe(recipeRecord(recipe));
 
   static function readRecipe(raw:Dynamic):ToolingRecipe {
-    object(
-      raw,
+    object(raw,
       [
         "featureRules",
         "former",
@@ -521,11 +499,9 @@ class ToolingCodec {
         "processEvidence",
         "designReview"
       ],
-      "recipe"
-    );
+      "recipe");
     var limits = Reflect.field(raw, "designReview");
-    object(
-      limits,
+    object(limits,
       [
         "minimumCornerRadiusMm",
         "minimumInsertCoverMm",
@@ -534,21 +510,16 @@ class ToolingCodec {
         "minimumLiftingPoints",
         "removalClearanceMm"
       ],
-      "casting review limits"
-    );
-    function optionalLimit(key:String):Null<Float> return Reflect.field(limits, key) == null ? null : nonnegative(
-      limits,
-      key
-    );
-    var lifting:Null<Int> = Reflect.field(limits, "minimumLiftingPoints") == null ? null : integer(
-      limits,
-      "minimumLiftingPoints"
-    );
+      "casting review limits");
+    function optionalLimit(key:String):Null<Float> return Reflect.field(limits, key) == null
+      ? null : nonnegative(limits,
+      key);
+    var lifting:Null<Int> = Reflect.field(limits, "minimumLiftingPoints") == null ? null : integer(limits,
+      "minimumLiftingPoints");
     if (lifting != null && lifting < 0) throw "Invalid minimum lifting points";
     var p = Reflect.field(raw, "panel"), c = Reflect.field(raw, "core");
     var hw = Reflect.field(raw, "hardware");
-    object(
-      hw,
+    object(hw,
       [
         "plugDepth",
         "plugMaterial",
@@ -571,8 +542,7 @@ class ToolingCodec {
         "fixtureReceiver",
         "fixtureSlotToolDiameter"
       ],
-      "tooling hardware"
-    );
+      "tooling hardware");
     var hardware:materia.tooling.ToolingRecipe.ToolingHardware = {
       plugDepth: positive(hw, "plugDepth"),
       plugMaterial: string(hw, "plugMaterial"),
@@ -597,8 +567,7 @@ class ToolingCodec {
     };
     if (hardware.supportClearanceDiameter
       <= hardware.supportScrewDiameter) throw "Hardware clearance must exceed screw diameter";
-    object(
-      c,
+    object(c,
       [
         "materialSpec",
         "width",
@@ -610,29 +579,22 @@ class ToolingCodec {
         "maximumTemperatureC",
         "evidence"
       ],
-      "core stock"
-    );
+      "core stock");
     var panel = stockSnapshot(p), variation = panel.thicknessVariation;
-    if (nonnegative(raw, "jointClearance") + 1e-8 < variation + nonnegative(raw, "jointLiningAllowance") + nonnegative(
-      raw,
-      "jointMachiningAllowance"
-    )) throw "Joint clearance below stock variation and allowances";
+    if (nonnegative(raw, "jointClearance") + 1e-8 < variation + nonnegative(raw,
+      "jointLiningAllowance") + nonnegative(raw,
+      "jointMachiningAllowance")) throw "Joint clearance below stock variation and allowances";
     if (positive(raw, "handlingLoadFactor") < 1) throw "Handling load factor must be at least one";
-    var strength = nullableNumber(c, "compressionStrengthPa", true), strain = nullableNumber(
-      c,
-      "compressionStrainFraction",
-      true
-    );
+    var strength = nullableNumber(c, "compressionStrengthPa", true),
+      strain = nullableNumber(c,
+        "compressionStrainFraction",
+        true);
     if ((strength == null) != (strain == null)
       || (strain != null && strain >= 1)) throw "Compression strength requires a strain fraction between zero and one";
     return {featureRules: materia.tooling.casting.CastingStrategies.snapshotRules(Reflect.field(raw,
-      "featureRules")), former: materia.tooling.casting.FormerConstruction.recipeSnapshot(Reflect.field(
-        raw,
-        "former"
-      )), id: string(
-        raw,
-        "id"
-      ), revision: revision(raw), panel: panel, core: {
+      "featureRules")), former: materia.tooling.casting.FormerConstruction.recipeSnapshot(Reflect.field(raw,
+      "former")), id: string(raw,
+      "id"), revision: revision(raw), panel: panel, core: {
         materialSpec: string(c, "materialSpec"),
         width: positive(c, "width"),
         depth: positive(c, "depth"),
@@ -642,66 +604,38 @@ class ToolingCodec {
         compressionStrainFraction: strain,
         maximumTemperatureC: nullableNumber(c, "maximumTemperatureC", false),
         evidence: evidence(c, "evidence")
-      }, adhesiveLineThickness: positive(
-        raw,
-        "adhesiveLineThickness"
-      ), mixDensityKgM3: positive(
-        raw,
-        "mixDensityKgM3"
-      ), steelDensityKgM3: positive(
-        raw,
-        "steelDensityKgM3"
-      ), handlingLoadFactor: positive(
-        raw,
-        "handlingLoadFactor"
-      ), coreWireAxis: switch string(
-        raw,
-        "coreWireAxis"
-      ) {
-      case "x":
-        materia.tooling.ToolingRecipe.CoreWireAxis.X;
-      case "y":
-        materia.tooling.ToolingRecipe.CoreWireAxis.Y;
-      case "z":
-        materia.tooling.ToolingRecipe.CoreWireAxis.Z;
-      default:
-        throw "Invalid core wire axis";
-    }, hardware:hardware,
-      jointLiningAllowance:nonnegative(raw, "jointLiningAllowance"), jointMachiningAllowance:nonnegative(
-        raw,
-        "jointMachiningAllowance"
-      ), jointClearance:nonnegative(
-        raw,
-        "jointClearance"
-      ), linerThickness:nonnegative(
-        raw,
-        "linerThickness"
-      ), routerDiameter:positive(
-        raw,
-        "routerDiameter"
-      ), minimumLigament:positive(
-        raw,
-        "minimumLigament"
-      ), resinSpec:string(
-        raw,
-        "resinSpec"
-      ), releaseSystem:materia.tooling.ReleaseSystem.ReleaseSystems.snapshot(Reflect.field(
-        raw,
-        "releaseSystem"
-      )), adhesiveSpec:string(
-        raw,
-        "adhesiveSpec"
-      ), processEvidence:evidence(
-        raw,
-        "processEvidence"
-      ), designReview: {
-        minimumCornerRadiusMm: optionalLimit("minimumCornerRadiusMm"),
-        minimumInsertCoverMm: optionalLimit("minimumInsertCoverMm"),
-        minimumInsertEdgeMm: optionalLimit("minimumInsertEdgeMm"),
-        minimumFixingAccessMm: optionalLimit("minimumFixingAccessMm"),
-        minimumLiftingPoints: lifting,
-        removalClearanceMm: optionalLimit("removalClearanceMm")
-      }};
+      }, adhesiveLineThickness: positive(raw,
+      "adhesiveLineThickness"), mixDensityKgM3: positive(raw,
+      "mixDensityKgM3"), steelDensityKgM3: positive(raw,
+      "steelDensityKgM3"), handlingLoadFactor: positive(raw,
+      "handlingLoadFactor"), coreWireAxis: switch string(raw,
+      "coreWireAxis") {
+        case "x":
+          materia.tooling.ToolingRecipe.CoreWireAxis.X;
+        case "y":
+          materia.tooling.ToolingRecipe.CoreWireAxis.Y;
+        case "z":
+          materia.tooling.ToolingRecipe.CoreWireAxis.Z;
+        default:
+          throw "Invalid core wire axis";
+      }, hardware: hardware,
+        jointLiningAllowance: nonnegative(raw, "jointLiningAllowance"), jointMachiningAllowance: nonnegative(raw,
+        "jointMachiningAllowance"), jointClearance: nonnegative(raw,
+        "jointClearance"), linerThickness: nonnegative(raw,
+        "linerThickness"), routerDiameter: positive(raw,
+        "routerDiameter"), minimumLigament: positive(raw,
+        "minimumLigament"), resinSpec: string(raw,
+        "resinSpec"), releaseSystem: materia.tooling.ReleaseSystem.ReleaseSystems.snapshot(Reflect.field(raw,
+        "releaseSystem")), adhesiveSpec: string(raw,
+        "adhesiveSpec"), processEvidence: evidence(raw,
+        "processEvidence"), designReview: {
+          minimumCornerRadiusMm: optionalLimit("minimumCornerRadiusMm"),
+          minimumInsertCoverMm: optionalLimit("minimumInsertCoverMm"),
+          minimumInsertEdgeMm: optionalLimit("minimumInsertEdgeMm"),
+          minimumFixingAccessMm: optionalLimit("minimumFixingAccessMm"),
+          minimumLiftingPoints: lifting,
+          removalClearanceMm: optionalLimit("removalClearanceMm")
+        }};
   }
 
   public static function coatedFace(value:String):CoatedFace return switch value {
@@ -762,10 +696,8 @@ class ToolingCodec {
   }
 
   static function nullableString(raw:Dynamic,
-    key:String):Null<String> return Reflect.field(raw, key) == null ? null : string(
-      raw,
-      key
-    );
+      key:String):Null<String> return Reflect.field(raw, key) == null ? null : string(raw,
+    key);
 
   static function number(raw:Dynamic, key:String):Float {
     var value:Dynamic = Reflect.field(raw, key);
@@ -798,16 +730,10 @@ class ToolingCodec {
     return n;
   }
 
-  static function nullableNumber(raw:Dynamic, key:String, mustBePositive:Bool):Null<Float> return Reflect.field(
-    raw,
-    key
-  ) == null ? null : (mustBePositive ? positive(
-    raw,
-    key
-  ) : number(
-    raw,
-    key
-  ));
+  static function nullableNumber(raw:Dynamic, key:String, mustBePositive:Bool):Null<Float> return Reflect.field(raw,
+    key) == null ? null : (mustBePositive ? positive(raw,
+    key) : number(raw,
+    key));
 
   static function evidence(raw:Dynamic, key:String):Array<String> {
     var result:Array<String> = [];
@@ -851,7 +777,7 @@ class ToolingCodec {
       || haxe.io.Bytes.ofString(text).length > MAX_TEXT_BYTES) throw "Tooling document exceeds size limit";
   }
 
-  static function unique<T>(items:Array<T>, key:T -> String, label:String):Void {
+  static function unique<T>(items:Array<T>, key:T->String, label:String):Void {
     var ids = new Map<String, Bool>();
     for (item in items) {
       var id = key(item);
@@ -863,53 +789,51 @@ class ToolingCodec {
 
   /** Sort object keys as well as named records so field construction order is irrelevant. */
   public static function canonical(value:Dynamic):String {
-    if (Std.isOfType(value, materia.tooling.process.CastingProcessSpec.CompoundThicknessLimit)) return canonical(materia
-      .tooling.process.CastingProcessSpec.ProcessSpecs.thicknessRecord(cast value));
+    if (Std.isOfType(value, materia.tooling.process.CastingProcessSpec.CompoundThicknessLimit))
+      return canonical(materia.tooling.process.CastingProcessSpec.ProcessSpecs.thicknessRecord(cast value));
     if (Std.isOfType(value,
       materia.casting.CastingInput)) return canonical(materia.casting.CastingInput.CastingInputs.record(cast value));
     if (Std.isOfType(value, materia.casting.CastingInput
       .CastingTextInput)) return canonical(materia.casting.CastingInput.CastingInputs.textRecord(cast value));
     if (Std.isOfType(value, materia.tooling.casting.FormerConstruction
       .FormerBuild)) return canonical(materia.tooling.casting.FormerConstruction.buildRecord(cast value));
-    if (Std.isOfType(value, materia
-      .casting.CastingRegion)) return canonical(materia.casting.CastingRegion.CastingRegionCodec.record(cast value));
-    if (Std.isOfType(value, materia.tooling.process.FillAnalysis.FillPocketGeometry)) return canonical(materia
-      .tooling.process.FillAnalysis.FillGeometryRecords.pocket(cast value));
-    if (Std.isOfType(value, materia.tooling.process.FillAnalysis.FillOpeningGeometry)) return canonical(materia
-      .tooling.process.FillAnalysis.FillGeometryRecords.opening(cast value));
-    if (Std.isOfType(value, materia.casting.InsertManufacturing.InsertBlank)) return canonical(materia
-      .casting.InsertManufacturing.InsertManufacturingCodec.blankRecord(cast value));
-    if (Std.isOfType(value, materia.casting.InsertManufacturing.InsertInspection)) return canonical(materia
-      .casting.InsertManufacturing.InsertManufacturingCodec.inspectionRecord(cast value));
-    if (Std.isOfType(value, materia.casting.CastingInterfaceContext.InterfaceContextSource)) return canonical(materia
-      .casting.CastingInterfaceContext.CastingInterfaceContexts.sourceRecord(cast value));
-    if (Std.isOfType(value, materia.casting.InterfaceRelationship.InterfaceMember)) return canonical(materia
-      .casting.InterfaceRelationship.InterfaceRelationships.memberRecord(cast value));
-    if (Std.isOfType(value, materia.casting.InterfaceRelationship.InterfaceRelationshipKind)) return canonical(materia
-      .casting.InterfaceRelationship.InterfaceRelationships.kindRecord(cast value));
-    if (Std.isOfType(value, materia.casting.InterfaceRelationship.RelationshipTolerance)) return canonical(materia
-      .casting.InterfaceRelationship.InterfaceRelationships.toleranceRecord(cast value));
-    if (Std.isOfType(value, materia.casting.FoundationDatumScheme.DatumReference)) return canonical(materia
-      .casting.FoundationDatumScheme.FoundationDatums.referenceRecord(cast value));
-    if (Std.isOfType(value, materia.casting.InterfaceRequirement.PrecisionGeometry)) return canonical(materia
-      .casting.InterfaceRequirement.InterfaceRequirements.geometryRecord(cast value));
-    if (Std.isOfType(value, materia
-      .casting.InsertSpec.InsertBody)) return canonical(materia.casting.InsertSpec.InsertBodyCodec.record(cast value));
+    if (Std.isOfType(value, materia.casting.CastingRegion))
+      return canonical(materia.casting.CastingRegion.CastingRegionCodec.record(cast value));
+    if (Std.isOfType(value, materia.tooling.process.FillAnalysis.FillPocketGeometry))
+      return canonical(materia.tooling.process.FillAnalysis.FillGeometryRecords.pocket(cast value));
+    if (Std.isOfType(value, materia.tooling.process.FillAnalysis.FillOpeningGeometry))
+      return canonical(materia.tooling.process.FillAnalysis.FillGeometryRecords.opening(cast value));
+    if (Std.isOfType(value, materia.casting.InsertManufacturing.InsertBlank))
+      return canonical(materia.casting.InsertManufacturing.InsertManufacturingCodec.blankRecord(cast value));
+    if (Std.isOfType(value, materia.casting.InsertManufacturing.InsertInspection))
+      return canonical(materia.casting.InsertManufacturing.InsertManufacturingCodec.inspectionRecord(cast value));
+    if (Std.isOfType(value, materia.casting.CastingInterfaceContext.InterfaceContextSource))
+      return canonical(materia.casting.CastingInterfaceContext.CastingInterfaceContexts.sourceRecord(cast value));
+    if (Std.isOfType(value, materia.casting.InterfaceRelationship.InterfaceMember))
+      return canonical(materia.casting.InterfaceRelationship.InterfaceRelationships.memberRecord(cast value));
+    if (Std.isOfType(value, materia.casting.InterfaceRelationship.InterfaceRelationshipKind))
+      return canonical(materia.casting.InterfaceRelationship.InterfaceRelationships.kindRecord(cast value));
+    if (Std.isOfType(value, materia.casting.InterfaceRelationship.RelationshipTolerance))
+      return canonical(materia.casting.InterfaceRelationship.InterfaceRelationships.toleranceRecord(cast value));
+    if (Std.isOfType(value, materia.casting.FoundationDatumScheme.DatumReference))
+      return canonical(materia.casting.FoundationDatumScheme.FoundationDatums.referenceRecord(cast value));
+    if (Std.isOfType(value, materia.casting.InterfaceRequirement.PrecisionGeometry))
+      return canonical(materia.casting.InterfaceRequirement.InterfaceRequirements.geometryRecord(cast value));
+    if (Std.isOfType(value, materia.casting.InsertSpec.InsertBody))
+      return canonical(materia.casting.InsertSpec.InsertBodyCodec.record(cast value));
     if (Std.isOfType(value, materia.casting.CastingFeature
       .CastingGeometrySolid)) return canonical(materia.casting.CastingFeature.CastingGeometrySolids.record(cast value));
-    if (Std.isOfType(value, materia.casting.InsertAnchorage.InsertAnchorLock)) return canonical(materia
-      .casting.InsertAnchorage.InsertAnchorageCodec.lockingRecord(cast value));
+    if (Std.isOfType(value, materia.casting.InsertAnchorage.InsertAnchorLock))
+      return canonical(materia.casting.InsertAnchorage.InsertAnchorageCodec.lockingRecord(cast value));
     if (Std.isOfType(value, materia.casting
       .InsertAnchorage)) return canonical(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(cast value));
-    if (Std.isOfType(value, materia
-      .casting.InsertOrigin)) return canonical(materia.casting.InsertOrigin.InsertOriginCodec.record(cast value));
+    if (Std.isOfType(value, materia.casting.InsertOrigin))
+      return canonical(materia.casting.InsertOrigin.InsertOriginCodec.record(cast value));
     if (Std.isOfType(value,
       CastingSolid)) return canonical(materia.casting.CastingSolid.CastingSolidCodec.record(cast value));
     if (value == null) return "null";
-    if (Std.isOfType(value, String) || Std.isOfType(value, Bool) || Std.isOfType(value, Float) || Std.isOfType(
-      value,
-      Int
-    )) return Json.stringify(value);
+    if (Std.isOfType(value, String) || Std.isOfType(value, Bool) || Std.isOfType(value, Float) || Std.isOfType(value,
+      Int)) return Json.stringify(value);
     if (Std.isOfType(value, Array)) {
       var values:Array<Dynamic> = cast value;
       return "[" + [for (v in values) canonical(v)].join(",") + "]";

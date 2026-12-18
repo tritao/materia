@@ -75,10 +75,8 @@ class HomingCycle {
     try beginAxis() catch (error:Dynamic) {
       fault = Std.string(error);
       phase = Fault;
-      try driver.stop(axes[index].joint, axes[index].acceleration) catch (_:Dynamic) {
-      }
-      try releaseSides() catch (_:Dynamic) {
-      }
+      try driver.stop(axes[index].joint, axes[index].acceleration) catch (_:Dynamic) {}
+      try releaseSides() catch (_:Dynamic) {}
       throw error;
     }
   }
@@ -209,10 +207,8 @@ class HomingCycle {
     } catch (error:Dynamic) {
       fault = Std.string(error);
       phase = Fault;
-      try driver.stop(axis.joint, axis.acceleration) catch (_:Dynamic) {
-      }
-      try releaseSides() catch (_:Dynamic) {
-      }
+      try driver.stop(axis.joint, axis.acceleration) catch (_:Dynamic) {}
+      try releaseSides() catch (_:Dynamic) {}
       throw error;
     }
   }
@@ -311,10 +307,8 @@ class HomingCycle {
     for (contact in axis.switches) {
       var signal = signalFor(contact.id, observation), previous = sequences.get(signal.id);
       if (Int64.toFloat(Int64.sub(observation.timestampNs,
-        signal.timestampNs)) > axis.timestep * 1e9 * (1 + 1e-9) || (previous != null && Int64.compare(
-          signal.sequence,
-          previous
-        ) <= 0)) return false;
+        signal.timestampNs)) > axis.timestep * 1e9 * (1 + 1e-9) || (previous != null && Int64.compare(signal.sequence,
+        previous) <= 0)) return false;
     }
     return true;
   }
@@ -329,13 +323,9 @@ class HomingCycle {
       var signal = signalFor(contact.id, observation);
       var previous = sequences.get(signal.id);
       if (signal.clockId != observation.clockId || Int64.compare(signal.timestampNs,
-        observation.timestampNs) > 0 || Int64.toFloat(Int64.sub(
-          observation.timestampNs,
-          signal.timestampNs
-        )) > axis.timestep * 1e9 * (1 + 1e-9) || (previous != null && Int64.compare(
-          signal.sequence,
-          previous
-        ) <= 0)) throw 'Homing switch "${signal.id}" has a stale or incompatible source observation';
+        observation.timestampNs) > 0 || Int64.toFloat(Int64.sub(observation.timestampNs,
+        signal.timestampNs)) > axis.timestep * 1e9 * (1 + 1e-9) || (previous != null && Int64.compare(signal.sequence,
+        previous) <= 0)) throw 'Homing switch "${signal.id}" has a stale or incompatible source observation';
     }
     for (contact in axis.switches) {
       var signal = signalFor(contact.id, observation);

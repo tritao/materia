@@ -32,10 +32,8 @@ class StraightBoundaryReview {
       joint.limits.lower = null;
       joint.limits.upper = null;
     }
-    var converted = AssemblySimulationBridge.toRobotModel(
-      scene.assemblyDefinition,
-      AssemblyPhysicalPartView.fromSceneArtifact(scene)
-    );
+    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+      AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var frames = [for (f in converted.model.frames) if (f.name == "toolFlange robot flange") f];
     if (frames.length != 1) throw "Missing semantic flange";
     var arm = new Manipulator(converted.model, converted.model.links[0].id, frames[0].id);
@@ -103,7 +101,7 @@ class StraightBoundaryReview {
       artifactSha256: digest(bytes),
       configSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(configPath)),
       producerSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY
-      + "/../StraightBoundaryReview.hx")),
+        + "/../StraightBoundaryReview.hx")),
       marginMm: config.marginMm,
       coarseStepDeg: config.coarseStepDeg,
       boundaryToleranceDeg: config.boundaryToleranceDeg,
@@ -112,9 +110,7 @@ class StraightBoundaryReview {
       hardwareQualified: false,
       scans: scans
     };
-    sys.io.File.saveContent(
-      directory + "/build/straight/clearance-boundaries-" + label + ".json",
-      haxe.Json.stringify(report, null, "  ")
-    );
+    sys.io.File.saveContent(directory + "/build/straight/clearance-boundaries-" + label + ".json",
+      haxe.Json.stringify(report, null, "  "));
   }
 }

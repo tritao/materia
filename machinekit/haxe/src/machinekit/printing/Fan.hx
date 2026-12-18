@@ -34,8 +34,7 @@ class Fan extends MachineComponent {
   public final spec:FanSpec;
 
   public static function catalog():Catalog<FanSpec> {
-    return table.get(() -> new Catalog(
-      "fan",
+    return table.get(() -> new Catalog("fan",
       s -> s.designation,
       [
         {designation: "FAN-4010-24V", blower: false, width: 40.0, depth: 40.0, height: 10.0, volts: 24.0, watts: 1.5},
@@ -48,17 +47,14 @@ class Fan extends MachineComponent {
         dimensionKind: Unverified,
         conformance: GenericApproximation,
         verifiedFields: []
-      })
-    ));
+      })));
   }
 
   public function new(designation:String = "FAN-4010-24V") {
     var row = catalog().get(designation);
-    super(
-      designation,
+    super(designation,
       '${row.blower ? "Blower" : "Fan"}, ${Std.string(Math.round(row.width))} x ${Std.string(Math.round(row.height))} mm, ${Std.string(Math.round(row.volts))} V',
-      "plastic"
-    );
+      "plastic");
     if (Std.isExactType(this, Fan)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -67,62 +63,51 @@ class Fan extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.printing.fan",
+    return recipe.get(() -> new ComponentType("machinekit.printing.fan",
       [ComponentRecipeSupport.catalog("designation", catalog(), "FAN-4010-24V")],
-      v -> new Fan(v.token("designation"))
-    ).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null, null)).requiring(v -> {
-      var row = catalog().get(v.token("designation"));
-      return [machinekit.component.Procurement.ProcurementCodec.choice("kind", row.blower ? "blower" : "fan"),
-        machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, row.width),
-        machinekit.component.Procurement.ProcurementCodec.requirement("depth", "mm", null, null, row.depth),
-        machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, null, row.height),
-        machinekit.component.Procurement.ProcurementCodec.requirement("voltage", "V", null, null, row.volts)];
-    }));
+      v -> new Fan(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null,
+      null)).requiring(v -> {
+        var row = catalog().get(v.token("designation"));
+        return [
+          machinekit.component.Procurement.ProcurementCodec.choice("kind", row.blower ? "blower" : "fan"),
+          machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, row.width),
+          machinekit.component.Procurement.ProcurementCodec.requirement("depth", "mm", null, null, row.depth),
+          machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, null, row.height),
+          machinekit.component.Procurement.ProcurementCodec.requirement("voltage", "V", null, null, row.volts)
+        ];
+      }));
   }
   override public function componentType():Null<ComponentType> return Std.isExactType(this, Fan) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
-    designation).setToken(
-      "material",
-      materialSpec()
-    );
+    designation).setToken("material",
+    materialSpec());
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part {
     if (detail == Envelope) return envelope();
     if (!spec.blower) {
       // The square frame around the rotor, its hub, and the four corner screw holes.
-      var pitch = 0.8 * spec.width, frame = Solids.cut(
-        envelope(),
-        [Solids.named(Part.cylinderSpan(0.47 * spec.width,
-        -0.1, spec.height + 0.1), "rotor-bore")].concat([for (i in 0...4) Solids.named(
-          Part.cylinderSpan(
-            1.6,
-            -0.1,
-            spec.height + 0.1,
-            (i % 2 == 0 ? -1 : 1) * pitch / 2,
-            (i < 2 ? -1 : 1) * pitch / 2
-          ),
-          "screw-hole" + (i + 1)
-        )])
-      );
+      var pitch = 0.8 * spec.width,
+        frame = Solids.cut(envelope(),
+          [Solids.named(Part.cylinderSpan(0.47 * spec.width,
+          -0.1, spec.height + 0.1), "rotor-bore")].concat([for (i in 0...4) Solids.named(Part.cylinderSpan(1.6,
+          -0.1,
+          spec.height + 0.1,
+          (i % 2 == 0 ? -1 : 1) * pitch / 2,
+          (i < 2 ? -1 : 1) * pitch / 2),
+          "screw-hole" + (i + 1))]));
       var hub = Solids.named(Part.cylinderSpan(0.2 * spec.width, 0.1 * spec.height, 0.9 * spec.height), "hub");
-      var struts = [for (i in 0...4) Solids.named(
-        Part.cylinderAlong(
-          0.08 * spec.height,
-          new Vector(0, 0, 0.3 * spec.height),
-          new Vector(Math.cos(i * Math.PI / 2), Math.sin(i * Math.PI / 2), 0),
-          0.49 * spec.width
-        ),
-        "strut" + (i + 1)
-      )];
+      var struts = [for (i in 0...4) Solids.named(Part.cylinderAlong(0.08 * spec.height,
+        new Vector(0, 0, 0.3 * spec.height),
+        new Vector(Math.cos(i * Math.PI / 2), Math.sin(i * Math.PI / 2), 0),
+        0.49 * spec.width),
+        "strut" + (i + 1))];
       return Solids.union([frame, hub].concat(struts));
     }
     // The volute is a cylinder with a duct leaving it towards +X.
     var wheel = Solids.named(Part.cylinderSpan(spec.width / 2 - 1, 0, spec.height), "volute");
-    var duct = Solids.named(
-      Part.box(spec.width / 2, spec.depth * 0.4, spec.height).translated(new Vector(spec.width / 4, 0, 0)),
-      "duct"
-    );
+    var duct = Solids.named(Part.box(spec.width / 2, spec.depth * 0.4,
+      spec.height).translated(new Vector(spec.width / 4, 0, 0)),
+      "duct");
     return Solids.union([wheel, duct]);
   }
 

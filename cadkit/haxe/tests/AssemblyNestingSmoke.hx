@@ -82,11 +82,10 @@ class AssemblyNestingSmoke {
     var state = new AssemblyState(restored);
     if (Math.abs(state.worldPose("module/body").x - 110) > 1e-9) throw "Nested assembly solved to the wrong pose";
     var saved = state.record();
-    var loadedState = AssemblyDefinitionCodec.decodeState(
-      restored,
-      AssemblyDefinitionCodec.encodeState(restored, saved)
-    );
-    if (AssemblyDefinitionCodec.encodeState(restored, loadedState) != AssemblyDefinitionCodec.encodeState(restored, saved)) throw "Nested assembly state JSON round trip changed the state";
+    var loadedState = AssemblyDefinitionCodec.decodeState(restored,
+      AssemblyDefinitionCodec.encodeState(restored, saved));
+    if (AssemblyDefinitionCodec.encodeState(restored, loadedState) != AssemblyDefinitionCodec.encodeState(restored,
+      saved)) throw "Nested assembly state JSON round trip changed the state";
     var deeper = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nested));
     deeper.occurrences[1].definition = "wrapper";
     deeper.occurrences[1].assembly = "wrapper";
@@ -130,7 +129,7 @@ class AssemblyNestingSmoke {
     reject(() -> AssemblyDefinitionCodec.validate(nested), "cycle");
   }
 
-  static function reject(action:Void -> Void, message:String):Void {
+  static function reject(action:Void->Void, message:String):Void {
     try action() catch (_:Dynamic) return;
     throw 'Expected invalid $message to be rejected';
   }

@@ -17,7 +17,8 @@ class PackedCableChainMeshTests {
       var volume = 0.0;
       for (i in 0...Std.int(mesh.indexCount / 3)) {
         var a = mesh.indices.getInt32(i * 12) * 12,
-          b = mesh.indices.getInt32(i * 12 + 4) * 12, c = mesh.indices.getInt32(i * 12 + 8) * 12;
+          b = mesh.indices.getInt32(i * 12 + 4) * 12,
+          c = mesh.indices.getInt32(i * 12 + 8) * 12;
         var ax = positions.getFloat(a), ay = positions.getFloat(a + 4), az = positions.getFloat(a + 8);
         var bx = positions.getFloat(b), by = positions.getFloat(b + 4), bz = positions.getFloat(b + 8);
         var cx = positions.getFloat(c), cy = positions.getFloat(c + 4), cz = positions.getFloat(c + 8);
@@ -45,20 +46,17 @@ class PackedCableChainMeshTests {
       near(path[path.length - 1].z, end.z, "moving centreline height follows source connector");
       var frame = F.fromRotationMatrix(100, 200, 300, [0, 0, 1, 1, 0, 0, 0, 1, 0]);
       mesh.update(chain, position, 0.001, [0.1, 0.2, 0.3], frame);
-      for (i in 0...mesh.vertexCount) for (axis in 0...3) check(
-        Math.isFinite(mesh.positions.getFloat(i * 12 + axis * 4)),
-        "transformed mesh finite"
-      );
+      for (i in 0...mesh.vertexCount) for (axis in 0...3)
+        check(Math.isFinite(mesh.positions.getFloat(i * 12 + axis * 4)),
+        "transformed mesh finite");
     }
     var routed = new machinekit.gantry.GantryCableChain(chain, "host", "carrier", "y");
     var registry = machinekit.component.MachineKitComponents.standard();
     var rebuilt = registry.byId(machinekit.gantry.GantryCableChain.recipeType().id).create(routed.values());
     check(Std.isOfType(rebuilt, machinekit.gantry.GantryCableChain), "routed chain recipe survives reload");
     var copy:machinekit.gantry.GantryCableChain = cast rebuilt;
-    check(
-      copy.fixedHost == "host" && copy.movingHost == "carrier" && copy.axis == "y",
-      "end bindings survive recipe reload"
-    );
+    check(copy.fixedHost == "host" && copy.movingHost == "carrier" && copy.axis == "y",
+      "end bindings survive recipe reload");
     Sys.println('PackedCableChainMeshTests: $checks assertions passed');
   }
 }

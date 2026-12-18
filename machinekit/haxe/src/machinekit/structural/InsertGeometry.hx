@@ -16,22 +16,19 @@ class InsertGeometry {
       case Cylinder(d, h):
         {width: d, depth: d, height: InsertBodyCodec.height(spec.body)};
     };
-    var drilling = InsertHoles.facet(
-      materia.casting.InsertStages.holes(spec, stage),
+    var drilling = InsertHoles.facet(materia.casting.InsertStages.holes(spec, stage),
       size.width,
       size.depth,
-      size.height
-    );
+      size.height);
     var physicalBody = spec.body, pose = materia.assembly.AssemblyFrames.identity();
-    if (stage == materia.casting.InsertStages.InsertStage.Service) switch materia.casting.InsertFinishing.assess(
-      spec.body,
-      spec.interfaces
-    ) {
-      case Resolved(steel):
-        physicalBody = steel.body;
-        pose = steel.pose;
-      case Invalid(_), Unsupported(_):
-    }
+    if (stage == materia.casting.InsertStages.InsertStage.Service)
+      switch materia.casting.InsertFinishing.assess(spec.body,
+        spec.interfaces) {
+        case Resolved(steel):
+          physicalBody = steel.body;
+          pose = steel.pose;
+        case Invalid(_), Unsupported(_):
+      }
     var local = InsertBodies.part(physicalBody);
     var placed:Part;
     try placed = machinekit.assembly.PosedParts.moved(local, pose) catch (error:Dynamic) {
@@ -40,9 +37,10 @@ class InsertGeometry {
     }
     local.close();
     var body = Solids.named(placed, "insert");
-    return Solids.building([body], owned -> {var tools = drilling.drillingTools();
-    for (tool in tools) owned.push(tool);
-    return tools.length == 0 ? body : Solids.cut(body, tools);
+    return Solids.building([body], owned -> {
+      var tools = drilling.drillingTools();
+      for (tool in tools) owned.push(tool);
+      return tools.length == 0 ? body : Solids.cut(body, tools);
     });
   }
 }

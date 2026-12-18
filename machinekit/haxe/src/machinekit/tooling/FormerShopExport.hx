@@ -83,12 +83,10 @@ class FormerShopExport {
       var source = scope.own(ToolingSourceCasting.fromInput(plan.document.input).geometry());
       var resin = scope.own(machinekit.assembly.PosedParts.moved(source, plan.document.setup.sourceToMold));
       for (former in plan.formers) {
-        var construction = FormerManufacturing.plan(
-          former,
+        var construction = FormerManufacturing.plan(former,
           plan.document.recipe,
           resin,
-          MoldRegions.envelope(plan.document)
-        );
+          MoldRegions.envelope(plan.document));
         var item:FormerShopItem = {
           id: former.volume.id,
           sourceIds: former.featureIds.copy(),
@@ -97,15 +95,14 @@ class FormerShopExport {
           reconstructionDifferenceMm3: null,
           minimumInteriorCoverMm: null
         };
-        var status:ToolingCheckStatus = Pending, message =
-          "Exact board construction and accessible sections resolved; controller CAM has not yet been checked. Shop/tool/workholding, sealing, pocket-jig and board/grip qualification remain Pending.";
-        function board(
-          id:String,
-          stock:PanelStockSpec,
-          region:CastingRegion,
-          pose:materia.assembly.AssemblyRecord.AssemblyFrame,
-          draft:Float
-        ):Void {
+        var status:ToolingCheckStatus = Pending,
+          message =
+            "Exact board construction and accessible sections resolved; controller CAM has not yet been checked. Shop/tool/workholding, sealing, pocket-jig and board/grip qualification remain Pending.";
+        function board(id:String,
+            stock:PanelStockSpec,
+            region:CastingRegion,
+            pose:materia.assembly.AssemblyRecord.AssemblyFrame,
+            draft:Float):Void {
           var job:FormerBoardJob = {
             id: id,
             stock: stock,
@@ -154,40 +151,32 @@ class FormerShopExport {
                 qualification: "Pending board/grip and jig trial; remove screws after withdrawal for storage"
               });
             }
-            var proof = FormerManufacturing.boxEvidence(
-              former,
+            var proof = FormerManufacturing.boxEvidence(former,
               construction,
               plan.document.recipe.minimumLigament,
-              resin
-            );
+              resin);
             item.reconstructionDifferenceMm3 = proof.differenceMm3;
             item.minimumInteriorCoverMm = proof.minimumWallMm;
-            for (member in panels.members) board(
-              member.panel.id,
+            for (member in panels.members) board(member.panel.id,
               stock,
               FormerManufacturing.boardRegion(former, member),
               member.pose,
-              0
-            );
-            for (attachment in construction.attachments) board(
-              attachment.id,
+              0);
+            for (attachment in construction.attachments) board(attachment.id,
               attachment.stock,
               attachment.region,
               attachment.pose,
-              0
-            );
+              0);
           case Unsupported(reason):
             status = ToolingCheckStatus.Unsupported;
             message = reason;
         }
         report.formers.push(item);
-        report.validation.push(materia.tooling.export.ToolingLoads.check(
-          "fabrication.former-machining." + item.id,
+        report.validation.push(materia.tooling.export.ToolingLoads.check("fabrication.former-machining." + item.id,
           [item.id].concat(item.sourceIds),
           status,
           message,
-          ["former-manufacturing.json"]
-        ));
+          ["former-manufacturing.json"]));
       }
       scope.close();
       return report;
@@ -238,11 +227,9 @@ class FormerShopExport {
     }
   }
 
-  public static function applyValidation(
-    report:FormerShopReport,
-    f:materia.tooling.export.ToolingFabrication.FabricationPlan,
-    plan:CastingMoldPlan
-  ):Void {
+  public static function applyValidation(report:FormerShopReport,
+      f:materia.tooling.export.ToolingFabrication.FabricationPlan,
+      plan:CastingMoldPlan):Void {
     if (report.sourceFingerprint != f.sourceFingerprint) throw "Stale former manufacturing report";
     var panels:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement> = [];
     for (item in report.formers) switch item.construction.build {
@@ -277,8 +264,7 @@ class FormerShopExport {
         var components:Map<String, machinekit.component.MachineComponent> = [];
         for (member in panels.members) {
           var board = item.boards.filter(board -> board.id == member.panel.id)[0];
-          components.set(
-            board.id,
+          components.set(board.id,
             ToolingVolume.fromVolume({
               id: board.id,
               material: FormerStock,
@@ -286,8 +272,7 @@ class FormerShopExport {
               cuts: [],
               pieces: [],
               regions: [MoldRegions.moved(board.region, F.inverse(member.pose))]
-            })
-          );
+            }));
         }
         var assembly = PanelKit.assembly(panels, "declared former board", components);
         for (attachment in item.construction.attachments) {
@@ -305,14 +290,12 @@ class FormerShopExport {
           var movingId = materia.tooling.ToolingIds.derive("", attachment.id, "-moving");
           assembly.addMemberConnector(fixed.panel.id, fixedId, F.compose(F.inverse(fixed.pose), attachment.pose));
           assembly.addMemberConnector(attachment.id, movingId, F.identity());
-          assembly.addMate(
-            materia.tooling.ToolingIds.derive("", attachment.id, "-joint"),
+          assembly.addMate(materia.tooling.ToolingIds.derive("", attachment.id, "-joint"),
             "fixed",
             fixed.panel.id,
             fixedId,
             attachment.id,
-            movingId
-          );
+            movingId);
         }
         sys.io.File.saveContent(dir + "/" + item.id + ".assembly.json", assembly.encode());
       case Solid(_, _, _), Unsupported(_):
@@ -333,30 +316,24 @@ class FormerShopExport {
       if (machining == null) continue;
       var part = machinekit.structural.CastingRegionCad.part(board.region),
         sheet:ToolingSectionDrawing.ToolingSectionSheet;
-      try sheet = ToolingSectionDrawing.draw(
-        part,
+      try sheet = ToolingSectionDrawing.draw(part,
         board.id,
         machining.stockToMold,
-        [0, machining.heightMm / 2, machining.heightMm]
-      ) catch (error:Dynamic) {
-        part.close();
-        throw error;
-      }
+        [0, machining.heightMm / 2, machining.heightMm]) catch (error:Dynamic) {
+          part.close();
+          throw error;
+        }
       part.close();
       var entities = sheet.drawing.entities();
-      entities.push(cadkit.drawing.DrawingEntity.Label(
-        Text,
+      entities.push(cadkit.drawing.DrawingEntity.Label(Text,
         new cadkit.sheetmetal.Point2(0, -18),
         2.5,
         "Stock: " + board.stock.materialSpec
-        + " / " + board.stock.measuredThickness + " mm; seal all routed edges and faced surfaces"
-      ));
-      entities.push(cadkit.drawing.DrawingEntity.Label(
-        Text,
+        + " / " + board.stock.measuredThickness + " mm; seal all routed edges and faced surfaces"));
+      entities.push(cadkit.drawing.DrawingEntity.Label(Text,
         new cadkit.sheetmetal.Point2(0, -25),
         2.5,
-        "Sealing face IDs and bounds: former-manufacturing.json; machine and sealing qualification pending"
-      ));
+        "Sealing face IDs and bounds: former-manufacturing.json; machine and sealing qualification pending"));
       var drawing = new cadkit.drawing.Drawing2D(entities), name = materia.tooling.ToolingIds.derive("shop-", board.id);
       sys.io.File.saveContent(dir + "/" + name + ".svg", cadkit.drawing.Svg.write(drawing));
       sys.io.File.saveContent(dir + "/" + name + ".dxf", cadkit.drawing.Dxf.write(drawing));

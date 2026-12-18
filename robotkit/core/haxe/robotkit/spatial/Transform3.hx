@@ -82,10 +82,9 @@ class Transform3 {
   }
 
   /** Reads the raw `position`/`rotation` (xyzw) arrays used by Joint and Frame. */
-  public static function fromArrays(position:Array<Float>, rotation:Array<Float>):Transform3 return new Transform3(
-    Vec3.fromArray(position),
-    Quat.fromArray(rotation)
-  );
+  public static function fromArrays(position:Array<Float>,
+      rotation:Array<Float>):Transform3 return new Transform3(Vec3.fromArray(position),
+    Quat.fromArray(rotation));
 
   /** Column-major 4x4 matrix (16 values), matching ARCHITECTURE.md/SceneKit storage. */
   public function toColumnMajorArray():Array<Float> {

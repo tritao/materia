@@ -52,10 +52,8 @@ class DxfReader {
     if (Math.abs(number(e, base + 20, 0)) > 1e-9) throw 'DXF nonplanar coordinate at line ${e.line}';
     return new Point2(number(e, base, 0), number(e, base + 10, 0));
   }
-  static function apply(t:Transform, p:Point2):Point2 return new Point2(
-    t.a * p.x + t.b * p.y + t.x,
-    t.c * p.x + t.d * p.y + t.y
-  );
+  static function apply(t:Transform, p:Point2):Point2 return new Point2(t.a * p.x + t.b * p.y + t.x,
+    t.c * p.x + t.d * p.y + t.y);
   static function compose(t:Transform, s:Transform):Transform return {
     a: t.a * s.a + t.b * s.c,
     b: t.a * s.b + t.b * s.d,
@@ -65,12 +63,10 @@ class DxfReader {
     y: t.c * s.x + t.d * s.y + t.y
   };
   static function extrusion(e:Entity):Transform {
-    if (Math.abs(number(e, 210, 0)) > 1e-12 || Math.abs(number(e, 220, 0)) > 1e-12 || Math.abs(Math.abs(number(
-      e,
+    if (Math.abs(number(e, 210, 0)) > 1e-12 || Math.abs(number(e, 220, 0)) > 1e-12 || Math.abs(Math.abs(number(e,
       230,
-      1
-    )) - 1) > 1e-12) throw 'DXF tilted extrusion is not a sheet at line ${e.line}';
-    return {a: number(e, 230, 1) < 0 ? -1 : 1, b : 0, c : 0, d : 1, x : 0, y : 0};
+      1)) - 1) > 1e-12) throw 'DXF tilted extrusion is not a sheet at line ${e.line}';
+    return {a: number(e, 230, 1) < 0 ? -1 : 1, b: 0, c: 0, d: 1, x: 0, y: 0};
   }
   static function emit(out:DxfDocument, t:Transform, segment:Segment, layer:String, source:String):Void {
     function push(s:Segment):Void {
@@ -84,12 +80,10 @@ class DxfReader {
     var u = t.a * t.a + t.c * t.c, v = t.b * t.b + t.d * t.d, dot = t.a * t.b + t.c * t.d;
     if (Math.abs(u - v) <= 1e-12 * Math.max(u, v) && Math.abs(dot) <= 1e-12 * Math.max(u, v)) {
       var center = apply(t, segment.arcCenter()), start = apply(t, segment.start);
-      push(Segment.arc(
-        center,
+      push(Segment.arc(center,
         segment.radius * Math.sqrt(u),
         Math.atan2(start.y - center.y, start.x - center.x),
-        segment.sweep * (t.a * t.d - t.b * t.c < 0 ? -1 : 1)
-      ));
+        segment.sweep * (t.a * t.d - t.b * t.c < 0 ? -1 : 1)));
     } else {
       // ||C''|| <= radius * ||A||F; linear interpolation error <= bound * dt²/8.
       var bound = segment.radius * Math.sqrt(u + v);
@@ -110,12 +104,10 @@ class DxfReader {
     if (chord <= 1e-9) throw "DXF bulge has coincident vertices";
     var offset = (1 - value * value) / (4 * value);
     var center = new Point2((a.x + b.x) / 2 - (b.y - a.y) * offset, (a.y + b.y) / 2 + (b.x - a.x) * offset);
-    return Segment.arc(
-      center,
+    return Segment.arc(center,
       chord * (1 + value * value) / (4 * Math.abs(value)),
       Math.atan2(a.y - center.y, a.x - center.x),
-      4 * Math.atan(value)
-    );
+      4 * Math.atan(value));
   }
   static function polyline(out:DxfDocument, e:Entity, t:Transform, layer:String):Void {
     var vertices:Array<{p:Point2, bulge:Float}> = [];
@@ -147,14 +139,12 @@ class DxfReader {
       emit(out, t, bulge(a.p, b.p, a.bulge), layer, e.kind + ":" + e.line);
     }
   }
-  static function expand(
-    out:DxfDocument,
-    entities:Array<Entity>,
-    blocks:Map<String, Block>,
-    t:Transform,
-    inherited:String,
-    stack:Array<String>
-  ):Void {
+  static function expand(out:DxfDocument,
+      entities:Array<Entity>,
+      blocks:Map<String, Block>,
+      t:Transform,
+      inherited:String,
+      stack:Array<String>):Void {
     for (e in entities) {
       var layer = value(e, 8, "0");
       if (layer == "0") layer = inherited;
@@ -164,7 +154,9 @@ class DxfReader {
           emit(out, t, Segment.line(point(e, 10), point(e, 11)), layer, id);
         case "ARC", "CIRCLE":
           var center = point(e,
-            10), radius = number(e, 40), start = e.kind == "CIRCLE" ? 0 : number(e, 50) * Math.PI / 180;
+            10),
+            radius = number(e, 40),
+            start = e.kind == "CIRCLE" ? 0 : number(e, 50) * Math.PI / 180;
           var sweep = e.kind == "CIRCLE" ? TAU : (number(e, 51) * Math.PI / 180 - start) % TAU;
           if (sweep <= 0) sweep += TAU;
           emit(out, compose(t, extrusion(e)), Segment.arc(center, radius, start, sweep), layer, id);
@@ -174,22 +166,25 @@ class DxfReader {
           var name = value(e, 2), block = blocks.get(name);
           if (block == null || stack.indexOf(name) >= 0
             || stack.length >= 32) throw 'DXF unresolved or recursive block "$name" at ${e.line}';
-          var origin = point(e, 10), angle = number(e, 50, 0) * Math.PI / 180, sx = number(e, 41, 1), sy = number(
-            e,
-            42,
-            1
-          );
+          var origin = point(e, 10),
+            angle = number(e, 50, 0) * Math.PI / 180,
+            sx = number(e, 41, 1),
+            sy = number(e,
+              42,
+              1);
           if (sx == 0 || sy == 0) throw "DXF singular INSERT scale";
           var columns = integer(e, 70, 1), rows = integer(e, 71, 1);
           if (columns < 1 || rows < 1 || columns * rows > 100000) throw "DXF INSERT array limit exceeded";
-          var c = Math.cos(angle), s = Math.sin(angle), base:Transform = {
-            a: c * sx,
-            b: -s * sy,
-            c: s * sx,
-            d: c * sy,
-            x: origin.x,
-            y: origin.y
-          };
+          var c = Math.cos(angle),
+            s = Math.sin(angle),
+            base:Transform = {
+              a: c * sx,
+              b: -s * sy,
+              c: s * sx,
+              d: c * sy,
+              x: origin.x,
+              y: origin.y
+            };
           for (row in 0...rows) for (column in 0...columns) {
             // Array spacing is rotated with the insert, independent of its scale.
             var item:Transform = {
@@ -198,15 +193,17 @@ class DxfReader {
               c: base.c,
               d: base.d,
               x: base.x + c * column * number(e,
-              44, 0) - s * row * number(e, 45, 0) - base.a * block.base.x - base.b * block.base.y,
+                44, 0) - s * row * number(e, 45, 0) - base.a * block.base.x - base.b * block.base.y,
               y: base.y + s * column * number(e,
-              44, 0) + c * row * number(e, 45, 0) - base.c * block.base.x - base.d * block.base.y
+                44, 0) + c * row * number(e, 45, 0) - base.c * block.base.x - base.d * block.base.y
             };
             expand(out, block.entities, blocks, compose(t, compose(extrusion(e), item)), layer, stack.concat([name]));
           }
         case "SPLINE":
           var points:Array<Point2> = [],
-            knots:Array<Float> = [], weights:Array<Float> = [], current:Null<Entity> = null;
+            knots:Array<Float> = [],
+            weights:Array<Float> = [],
+            current:Null<Entity> = null;
           for (p in e.fields) {
             if (p.code == 40) knots.push(numeric(p.value, p.line));
             if (p.code == 41) weights.push(numeric(p.value, p.line));
@@ -221,13 +218,11 @@ class DxfReader {
             73, points.length) != points.length) throw "DXF spline control count mismatch";
           if (weights.length == 0) weights = [for (_ in points) 1.0];
           var norm = Math.sqrt(t.a * t.a + t.b * t.b + t.c * t.c + t.d * t.d);
-          for (segment in DxfSpline.sample(points, weights, knots, integer(e, 71, 3), out.tolerance / norm)) emit(
-            out,
+          for (segment in DxfSpline.sample(points, weights, knots, integer(e, 71, 3), out.tolerance / norm)) emit(out,
             t,
             segment,
             layer,
-            id
-          );
+            id);
         case "TEXT":
           var height = number(e, 40), angle = number(e, 50, 0) * Math.PI / 180;
           var textFrame = compose(t, extrusion(e));
@@ -265,10 +260,14 @@ class DxfReader {
       return {kind: head.value, fields: fields, vertices: [], line: head.line};
     }
     var entities:Array<Entity> = [],
-      blocks:Map<String, Block> = new Map(), section = "", blockName:Null<String> = null, blockBase = new Point2(
-        0,
-        0
-      ), blockEntities:Array<Entity> = [], units = 0, eof = false;
+      blocks:Map<String, Block> = new Map(),
+      section = "",
+      blockName:Null<String> = null,
+      blockBase = new Point2(0,
+        0),
+      blockEntities:Array<Entity> = [],
+      units = 0,
+      eof = false;
     while (cursor < pairs.length) {
       if (pairs[cursor].code == 9 && section == "HEADER") {
         var variable = pairs[cursor++].value;

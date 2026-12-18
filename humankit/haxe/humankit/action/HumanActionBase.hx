@@ -8,13 +8,11 @@ class HumanActionBase implements HumanAction {
   var done:Bool = false;
   var error:Null<String> = null;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function start(worker:HumanBody):Void this.worker = worker;
 
-  public function advance(seconds:Float):Void {
-  }
+  public function advance(seconds:Float):Void {}
 
   public function isDone():Bool return done;
 

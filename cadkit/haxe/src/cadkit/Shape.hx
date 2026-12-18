@@ -44,19 +44,15 @@ class Shape {
   }
 
   public static function box(width:Float, depth:Float, height:Float):Shape {
-    return primitive(
-      new Shape(CadKit.boxChecked(width, depth, height)),
+    return primitive(new Shape(CadKit.boxChecked(width, depth, height)),
       "box",
-      ShapeKey.number(width) + "," + ShapeKey.number(depth) + "," + ShapeKey.number(height)
-    );
+      ShapeKey.number(width) + "," + ShapeKey.number(depth) + "," + ShapeKey.number(height));
   }
 
   public static function cylinder(radius:Float, height:Float):Shape {
-    return primitive(
-      new Shape(CadKit.cylinderChecked(radius, height)),
+    return primitive(new Shape(CadKit.cylinderChecked(radius, height)),
       "cylinder",
-      ShapeKey.number(radius) + "," + ShapeKey.number(height)
-    );
+      ShapeKey.number(radius) + "," + ShapeKey.number(height));
   }
 
   public static function sphere(radius:Float):Shape {
@@ -71,11 +67,9 @@ class Shape {
 
   /** Import an authored STEP text payload without relying on its original file path. */
   public static function importStepText(text:String):Shape {
-    return primitive(
-      new Shape(CadKit.stepImportTextChecked(text)),
+    return primitive(new Shape(CadKit.stepImportTextChecked(text)),
       "step",
-      ShapeKey.bytesHash(haxe.io.Bytes.ofString(text))
-    );
+      ShapeKey.bytesHash(haxe.io.Bytes.ofString(text)));
   }
 
   public function exportStep(path:String):Void {
@@ -87,12 +81,10 @@ class Shape {
   public function refined():Shape return operationShape(refineOperation());
 
   public function refineOperation():Operation {
-    return new Operation(
-      CadKit.shapeRefineOperationChecked(native.borrow()),
+    return new Operation(CadKit.shapeRefineOperationChecked(native.borrow()),
       [this],
       ShapeKey.op("refine-op", "", [this]),
-      "refine"
-    );
+      "refine");
   }
 
   /**
@@ -150,32 +142,26 @@ class Shape {
    * Compute volume, area, centroid, and unit-density centroidal inertia. A keyed shape's answer is kept on disk
    * (`OpCache.query`): it is the same whether or not the shape was meshed before (checked in ShapeKeySmoke).
    */
-  public function massProperties():PhysicalProperties return cadkit.cache.OpCache.query(
-    "mass",
+  public function massProperties():PhysicalProperties return cadkit.cache.OpCache.query("mass",
     "cadkit.Shape",
     this,
     "",
     () -> computeMassProperties(),
     properties -> properties.toBytes(),
-    PhysicalProperties.fromBytes
-  );
+    PhysicalProperties.fromBytes);
 
   private function computeMassProperties():PhysicalProperties {
     var nativeProperties = CadKit.shapePhysicalPropertiesChecked(native.borrow());
     var tensor = nativeProperties.get_inertia();
-    return new PhysicalProperties(
-      nativeProperties.get_volume(),
+    return new PhysicalProperties(nativeProperties.get_volume(),
       nativeProperties.get_surfaceArea(),
       cadkit.modeling.Vector.fromNative(nativeProperties.get_centerOfMass()),
-      new cadkit.InertiaTensor(
-        tensor.get_xx(),
-        tensor.get_xy(),
-        tensor.get_xz(),
-        tensor.get_yy(),
-        tensor.get_yz(),
-        tensor.get_zz()
-      )
-    );
+      new cadkit.InertiaTensor(tensor.get_xx(),
+      tensor.get_xy(),
+      tensor.get_xz(),
+      tensor.get_yy(),
+      tensor.get_yz(),
+      tensor.get_zz()));
   }
 
   public function kind():CadKit.ShapeKind {
@@ -301,12 +287,11 @@ class Shape {
 		wire edges and their vertices.
 	**/
   public function withElementNames(kind:CadKit.ShapeKind, ids:Array<String>):Shape {
-    return derived(
-      copiedAttributes(new Shape(CadKit.shapeSeedNamesChecked(native.borrow(), kind, ids.join("\n"))), true),
+    return derived(copiedAttributes(new Shape(CadKit.shapeSeedNamesChecked(native.borrow(), kind, ids.join("\n"))),
+      true),
       "names",
       Std.string(kind) + "\n" + ids.join("\n"),
-      [this]
-    );
+      [this]);
   }
 
   /** A copy whose names that no input has are prefixed by `tag:`: what was created from the inputs. */
@@ -317,12 +302,10 @@ class Shape {
       ref.set_shape(input.borrowHandle());
       refs.push(ref);
     }
-    return derived(
-      copiedAttributes(new Shape(CadKit.shapeStampNamesChecked(native.borrow(), tag, refs)), true),
+    return derived(copiedAttributes(new Shape(CadKit.shapeStampNamesChecked(native.borrow(), tag, refs)), true),
       "stamp",
       tag,
-      [this].concat(inputs)
-    );
+      [this].concat(inputs));
   }
 
   /**
@@ -409,15 +392,13 @@ class Shape {
     for (entry in meshCache) {
       if (entry.linearDeflection == linearDeflection && entry.angularDeflection == angularDeflection) return entry.mesh;
     }
-    var mesh = cadkit.cache.OpCache.query(
-      "tessellate",
+    var mesh = cadkit.cache.OpCache.query("tessellate",
       "cadkit.Shape",
       this,
       ShapeKey.number(linearDeflection) + "," + ShapeKey.number(angularDeflection),
       () -> meshOfCopy(linearDeflection, angularDeflection),
       value -> value.toBytes(),
-      Mesh.fromBytes
-    );
+      Mesh.fromBytes);
     meshCache.push({linearDeflection: linearDeflection, angularDeflection: angularDeflection, mesh: mesh});
     return mesh;
   }
@@ -425,11 +406,9 @@ class Shape {
   private function meshOfCopy(linearDeflection:Float, angularDeflection:Float):Mesh {
     var copy = CadKit.shapeTranslateChecked(native.borrow(), Geometry.vec3(0, 0, 0));
     try {
-      var mesh = Mesh.fromShape(
-        copy.borrow(),
+      var mesh = Mesh.fromShape(copy.borrow(),
         Geometry.meshOptions(linearDeflection, angularDeflection),
-        linearDeflection
-      );
+        linearDeflection);
       copy.close();
       return mesh;
     } catch (error:Dynamic) {
@@ -452,101 +431,79 @@ class Shape {
 
   public function translate(delta:CadKit.Vec3):Shape {
     if (threadAttributes.length > 0) return operationShape(translateOperation(delta));
-    return derived(
-      new Shape(CadKit.shapeTranslateChecked(native.borrow(), delta)),
+    return derived(new Shape(CadKit.shapeTranslateChecked(native.borrow(), delta)),
       "translate",
       ShapeKey.vec(delta),
-      [this]
-    );
+      [this]);
   }
 
   public function translateOperation(delta:CadKit.Vec3):Operation {
-    return new Operation(
-      CadKit.shapeTranslateOperationChecked(native.borrow(), delta),
+    return new Operation(CadKit.shapeTranslateOperationChecked(native.borrow(), delta),
       [this],
       ShapeKey.op("translate-op", ShapeKey.vec(delta), [this]),
-      "translate"
-    );
+      "translate");
   }
 
   public function extrude(delta:CadKit.Vec3):Shape {
     if (threadAttributes.length > 0) return operationShape(extrudeOperation(delta));
-    return derived(
-      new Shape(CadKit.shapeExtrudeChecked(native.borrow(), delta)),
+    return derived(new Shape(CadKit.shapeExtrudeChecked(native.borrow(), delta)),
       "extrude",
       ShapeKey.vec(delta),
-      [this]
-    );
+      [this]);
   }
 
   public function extrudeOperation(delta:CadKit.Vec3):Operation {
-    return new Operation(
-      CadKit.shapeExtrudeOperationChecked(native.borrow(), delta),
+    return new Operation(CadKit.shapeExtrudeOperationChecked(native.borrow(), delta),
       [this],
       ShapeKey.op("extrude-op", ShapeKey.vec(delta), [this]),
-      "extrude"
-    );
+      "extrude");
   }
 
   public function revolve(axisOrigin:CadKit.Vec3, axisDirection:CadKit.Vec3, angle:Float):Shape {
     if (threadAttributes.length > 0) return operationShape(revolveOperation(axisOrigin, axisDirection, angle));
-    return derived(
-      new Shape(CadKit.shapeRevolveChecked(native.borrow(), axisOrigin, axisDirection, angle)),
+    return derived(new Shape(CadKit.shapeRevolveChecked(native.borrow(), axisOrigin, axisDirection, angle)),
       "revolve",
       ShapeKey.vec(axisOrigin) + "|" + ShapeKey.vec(axisDirection) + "|" + ShapeKey.number(angle),
-      [this]
-    );
+      [this]);
   }
 
   public function revolveOperation(axisOrigin:CadKit.Vec3, axisDirection:CadKit.Vec3, angle:Float):Operation {
-    return new Operation(
-      CadKit.shapeRevolveOperationChecked(native.borrow(), axisOrigin, axisDirection, angle),
+    return new Operation(CadKit.shapeRevolveOperationChecked(native.borrow(), axisOrigin, axisDirection, angle),
       [this],
-      ShapeKey.op(
-        "revolve-op",
-        ShapeKey.vec(axisOrigin) + "|" + ShapeKey.vec(axisDirection) + "|" + ShapeKey.number(angle),
-        [this]
-      ),
-      "revolve"
-    );
+      ShapeKey.op("revolve-op",
+      ShapeKey.vec(axisOrigin) + "|" + ShapeKey.vec(axisDirection) + "|" + ShapeKey.number(angle),
+      [this]),
+      "revolve");
   }
 
   public function fillet(radius:Float):Shape {
     if (threadAttributes.length > 0) return operationShape(filletOperation(radius));
-    return derived(
-      new Shape(CadKit.shapeFilletChecked(native.borrow(), radius)),
+    return derived(new Shape(CadKit.shapeFilletChecked(native.borrow(), radius)),
       "fillet",
       ShapeKey.number(radius),
-      [this]
-    );
+      [this]);
   }
 
   public function filletOperation(radius:Float):Operation {
-    return new Operation(
-      CadKit.shapeFilletOperationChecked(native.borrow(), radius),
+    return new Operation(CadKit.shapeFilletOperationChecked(native.borrow(), radius),
       [this],
       ShapeKey.op("fillet-op", ShapeKey.number(radius), [this]),
-      "fillet"
-    );
+      "fillet");
   }
 
   public function chamfer(distance:Float):Shape {
     if (threadAttributes.length > 0) return operationShape(chamferOperation(distance));
-    return derived(
-      new Shape(CadKit.shapeChamferChecked(native.borrow(), distance)),
+    return derived(new Shape(CadKit.shapeChamferChecked(native.borrow(), distance)),
       "chamfer",
       ShapeKey.number(distance),
-      [this]
-    );
+      [this]);
   }
 
   public function chamferOperation(distance:Float):Operation {
-    return new Operation(
-      CadKit.shapeChamferOperationChecked(native.borrow(), distance),
+    return new Operation(CadKit.shapeChamferOperationChecked(native.borrow(), distance),
       [this],
       ShapeKey.op("chamfer-op", ShapeKey.number(distance), [this]),
-      "chamfer"
-    );
+      "chamfer");
   }
 
   public function filletEdges(edges:Array<Edge>, radius:Float):Shape {
@@ -555,12 +512,10 @@ class Shape {
   }
 
   public function filletEdgesOperation(edges:Array<Edge>, radius:Float):Operation {
-    return new Operation(
-      CadKit.shapeFilletEdgesOperationChecked(native.borrow(), edgeRefs(edges), radius),
+    return new Operation(CadKit.shapeFilletEdgesOperationChecked(native.borrow(), edgeRefs(edges), radius),
       [this],
       null,
-      "fillet-edges"
-    );
+      "fillet-edges");
   }
 
   public function chamferEdges(edges:Array<Edge>, distance:Float):Shape {
@@ -570,49 +525,39 @@ class Shape {
   }
 
   public function chamferEdgesOperation(edges:Array<Edge>, distance:Float):Operation {
-    return new Operation(
-      CadKit.shapeChamferEdgesOperationChecked(native.borrow(), edgeRefs(edges), distance),
+    return new Operation(CadKit.shapeChamferEdgesOperationChecked(native.borrow(), edgeRefs(edges), distance),
       [this],
       null,
-      "chamfer-edges"
-    );
+      "chamfer-edges");
   }
 
   public function rotateOperation(axis:CadKit.Vec3, angle:Float):Operation {
-    return new Operation(
-      CadKit.shapeRotateOperationChecked(native.borrow(), axis, angle),
+    return new Operation(CadKit.shapeRotateOperationChecked(native.borrow(), axis, angle),
       [this],
       ShapeKey.op("rotate-op", ShapeKey.vec(axis) + "|" + ShapeKey.number(angle), [this]),
-      "rotate"
-    );
+      "rotate");
   }
 
   public function mirror(planeOrigin:CadKit.Vec3, planeNormal:CadKit.Vec3):Shape {
     if (threadAttributes.length > 0) return operationShape(mirrorOperation(planeOrigin, planeNormal));
-    return derived(
-      new Shape(CadKit.shapeMirrorChecked(native.borrow(), planeOrigin, planeNormal)),
+    return derived(new Shape(CadKit.shapeMirrorChecked(native.borrow(), planeOrigin, planeNormal)),
       "mirror",
       ShapeKey.vec(planeOrigin) + "|" + ShapeKey.vec(planeNormal),
-      [this]
-    );
+      [this]);
   }
 
   public function mirrorOperation(planeOrigin:CadKit.Vec3, planeNormal:CadKit.Vec3):Operation {
-    return new Operation(
-      CadKit.shapeMirrorOperationChecked(native.borrow(), planeOrigin, planeNormal),
+    return new Operation(CadKit.shapeMirrorOperationChecked(native.borrow(), planeOrigin, planeNormal),
       [this],
       ShapeKey.op("mirror-op", ShapeKey.vec(planeOrigin) + "|" + ShapeKey.vec(planeNormal), [this]),
-      "mirror"
-    );
+      "mirror");
   }
 
   /** Kept on disk under the construction keys of both inputs when they have them (`OpCache`); the result is then the canonical form. */
-  public function fuse(other:Shape):Shape return cadkit.cache.OpCache.boolean(
-    "fuse",
+  public function fuse(other:Shape):Shape return cadkit.cache.OpCache.boolean("fuse",
     this,
     other,
-    () -> fuseDirect(other)
-  );
+    () -> fuseDirect(other));
 
   private function fuseDirect(other:Shape):Shape {
     if (threadAttributes.length > 0 || other.threadAttributes.length > 0) return operationShape(fuseOperation(other));
@@ -623,16 +568,12 @@ class Shape {
     // History-keeping booleans are keyed under their own name: their result is the built form, not the canonical one a cached
     // `fuse` gives, and a key must name one form only.
     var key = ShapeKey.op("fuse-history", "", [this, other]);
-    return cadkit.cache.OpCache.historyOperation(
-      "fuse",
+    return cadkit.cache.OpCache.historyOperation("fuse",
       key == null ? ShapeKey.gapOf("fuse", [this, other]) : null,
-      () -> new Operation(
-        CadKit.fuseOperationChecked(native.borrow(), other.native.borrow()),
-        [this, other],
-        key,
-        "fuse"
-      )
-    );
+      () -> new Operation(CadKit.fuseOperationChecked(native.borrow(), other.native.borrow()),
+      [this, other],
+      key,
+      "fuse"));
   }
 
   /** Kept on disk under the construction keys of both inputs when they have them (`OpCache`); the result is then the canonical form. */
@@ -682,18 +623,18 @@ class Shape {
     // History-keeping booleans are keyed under their own name: their result is the built form, not the canonical one a cached
     // `cut` gives, and a key must name one form only.
     var key = ShapeKey.op("cut-history", "", [this, other]);
-    return cadkit.cache.OpCache.historyOperation(
-      "cut",
+    return cadkit.cache.OpCache.historyOperation("cut",
       key == null ? ShapeKey.gapOf("cut", [this, other]) : null,
-      () -> new Operation(CadKit.cutOperationChecked(native.borrow(), other.native.borrow()), [this, other], key, "cut")
-    );
+      () -> new Operation(CadKit.cutOperationChecked(native.borrow(), other.native.borrow()), [this, other], key,
+      "cut"));
   }
 
   /** Kept on disk under the construction keys of both inputs when they have them (`OpCache`); the result is then the canonical form. */
   public function common(other:Shape):Shape {
     // Shapes whose bounding boxes are apart share nothing: the answer is the empty shape, without a boolean (a large part of the
     // common operations of a scene are overlap questions with this answer).
-    if (key != null && other.key != null && threadAttributes.length == 0 && other.threadAttributes.length == 0 && apartFrom(other)) {
+    if (key != null && other.key != null && threadAttributes.length == 0 && other.threadAttributes.length == 0
+      && apartFrom(other)) {
       var empty = Shape.compound([]).canonical();
       empty.key = ShapeKey.op("common", "", [this, other]);
       empty.gap = null;
@@ -734,16 +675,12 @@ class Shape {
     // History-keeping booleans are keyed under their own name: their result is the built form, not the canonical one a cached
     // `common` gives, and a key must name one form only.
     var key = ShapeKey.op("common-history", "", [this, other]);
-    return cadkit.cache.OpCache.historyOperation(
-      "common",
+    return cadkit.cache.OpCache.historyOperation("common",
       key == null ? ShapeKey.gapOf("common", [this, other]) : null,
-      () -> new Operation(
-        CadKit.commonOperationChecked(native.borrow(), other.native.borrow()),
-        [this, other],
-        key,
-        "common"
-      )
-    );
+      () -> new Operation(CadKit.commonOperationChecked(native.borrow(), other.native.borrow()),
+      [this, other],
+      key,
+      "common"));
   }
 
   /** The planar faces of this solid on the plane through `origin` with `normal`, holes kept; an empty region when it misses. */
@@ -855,12 +792,12 @@ class Shape {
   }
 
   /** The threads on this shape's faces. Semantic face attributes travel with the immutable B-rep owner. */
-  public function threadedFaces():Array<ThreadedFace
-    > return [for (attribute in threadAttributes) if (attribute.detail == null) attribute];
+  public function threadedFaces():Array<ThreadedFace> return [for (attribute in threadAttributes) if (attribute.detail
+    == null) attribute];
 
   /** The cosmetic surface details (knurling, scales) on this shape's faces. */
-  public function surfaceDetails():Array<ThreadedFace
-    > return [for (attribute in threadAttributes) if (attribute.detail != null) attribute];
+  public function surfaceDetails():Array<ThreadedFace> return [for (attribute in threadAttributes) if (attribute.detail
+    != null) attribute];
 
   /** Every face attribute, threads and details: what an operation carries from its inputs to its result. */
   public function faceAttributes():Array<ThreadedFace> return threadAttributes.copy();
@@ -943,17 +880,13 @@ class Shape {
   }
 
   private static function edgeRefs(edges:Array<Edge>):Array<CadKit.ShapeRef> {
-    if (edges == null || edges.length == 0) throw new SelectionError(
-      SelectionErrorKind.Empty,
-      "edge finishing requires at least one selected edge"
-    );
+    if (edges == null || edges.length == 0) throw new SelectionError(SelectionErrorKind.Empty,
+      "edge finishing requires at least one selected edge");
 
     var refs:Array<CadKit.ShapeRef> = [];
     for (edge in edges) {
-      if (edge == null) throw new SelectionError(
-        SelectionErrorKind.Invalid,
-        "edge finishing does not accept null edges"
-      );
+      if (edge == null) throw new SelectionError(SelectionErrorKind.Invalid,
+        "edge finishing does not accept null edges");
       var reference = new CadKit.ShapeRef();
       reference.set_shape(edge.borrowHandle());
       refs.push(reference);

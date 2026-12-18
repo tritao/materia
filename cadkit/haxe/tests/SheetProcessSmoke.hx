@@ -16,7 +16,7 @@ class SheetProcessSmoke {
   static function near(actual:Float, expected:Float, tolerance:Float, label:String):Void {
     check(Math.isFinite(actual) && Math.abs(actual - expected) <= tolerance, label + ": " + actual + " != " + expected);
   }
-  static function diagnosis(code:String, action:Void -> Void):Void {
+  static function diagnosis(code:String, action:Void->Void):Void {
     checks++;
     try {
       action();
@@ -53,12 +53,10 @@ class SheetProcessSmoke {
     near(AirBending.defaultOpening(1.5), 12, 1e-12, "thin-stock default die opening");
     diagnosis("sheet.no-default-tooling", function() {
       var opening = AirBending.defaultOpening(4);
-    }
-    );
+    });
     diagnosis("sheet.invalid-die-opening", function() {
       var minimum = AirBending.minimumFlange(0);
-    }
-    );
+    });
     for (opening in [8.0, 12.0, 16.0]) {
       var tooling = new ProcessTooling("acute-punch", "v" + opening, 0.5, Math.PI / 6, opening, Math.PI / 6, 0.5);
       var result = process.predict(steel, tooling, Math.PI / 2, 120);
@@ -69,21 +67,17 @@ class SheetProcessSmoke {
       check(!result.radiusBend && result.overbend > 0, "natural bend has positive springback compensation");
       var mechanical = steel.mechanical;
       if (mechanical == null) throw "missing steel properties";
-      near(
-        AirBending.unloadRadius(result.loadedRadius, steel.thickness, mechanical),
+      near(AirBending.unloadRadius(result.loadedRadius, steel.thickness, mechanical),
         result.innerRadius,
         1e-10,
-        "radius recovery"
-      );
+        "radius recovery");
       var released = result.loadedAngle
         * (result.loadedRadius + steel.thickness / 2) / (result.innerRadius + steel.thickness / 2);
       near(released, Math.PI / 2, 0.01 * Math.PI / 180, "loaded angle releases to target");
-      near(
-        result.bendAllowance,
+      near(result.bendAllowance,
         result.loadedAngle * (result.loadedRadius + steel.thickness / 2),
         1e-10,
-        "neutral length conserved"
-      );
+        "neutral length conserved");
       var down = process.predict(steel, tooling, -Math.PI / 2, 120);
       near(down.loadedAngle, -result.loadedAngle, 1e-12, "down loaded angle");
       near(down.depth, result.depth, 1e-12, "bend sign does not alter press depth");
@@ -101,29 +95,23 @@ class SheetProcessSmoke {
     var aluminiumAngle = Math.PI / 2 * 2.5 * aluminium.thickness / (aluminiumLoaded + aluminium.thickness / 2);
     check(aluminiumAngle > steelAngle, "material B needs more overbend at the same final R/T");
     var broadRadius = AirBending.loadRadius(1000, 1, aluminiumMechanical);
-    near(
-      AirBending.unloadRadius(broadRadius, 1, aluminiumMechanical),
+    near(AirBending.unloadRadius(broadRadius, 1, aluminiumMechanical),
       1000,
       1e-8,
-      "final radius beyond loaded branch still has a physical inverse"
-    );
+      "final radius beyond loaded branch still has a physical inverse");
     var ratio = 2 * steelMechanical.yield / (steelMechanical.youngs * 1.5);
-    near(
-      AirBending.unloadRadius(2, 1.5, steelMechanical),
+    near(AirBending.unloadRadius(2, 1.5, steelMechanical),
       2 / (4 * ratio * ratio * ratio - 3 * ratio + 1),
       1e-12,
-      "published cubic radius relation"
-    );
+      "published cubic radius relation");
     for (thickness in [0.5, 1.5, 2.0]) for (radius in [0.8, 1.5, 2.5]) {
       var tooling = new ProcessTooling("acute", "v16", 0.5, Math.PI / 9, 16, Math.PI / 9, 0.5);
       for (degrees in 20...151) {
         var angle = degrees * Math.PI / 180;
-        near(
-          AirBending.depth(thickness, radius, tooling, angle),
+        near(AirBending.depth(thickness, radius, tooling, angle),
           numericDepth(thickness, radius, tooling, angle),
           0.001,
-          "three-circle depth"
-        );
+          "three-circle depth");
       }
       near(AirBending.depth(thickness, radius, tooling, 0), -thickness, 1e-12, "flat sheet contact above die top");
     }
@@ -135,32 +123,25 @@ class SheetProcessSmoke {
     var rightAngleTools = new ProcessTooling("90-punch", "90-die", 0.5, Math.PI / 2, 12, Math.PI / 2, 0.5);
     diagnosis("sheet.tool-angle-limit", function() {
       var result = process.predict(steel, rightAngleTools, Math.PI / 2, 120);
-    }
-    );
+    });
     diagnosis("sheet.no-mechanical-data", function() {
       var result = process.predict(new SheetMaterial("visual", 1), largeTip, 1, 100);
-    }
-    );
+    });
     diagnosis("sheet.invalid-process-angle", function() {
       var result = process.predict(steel, largeTip, 0, 100);
-    }
-    );
+    });
     diagnosis("sheet.invalid-bend-length", function() {
       var result = process.predict(steel, largeTip, 1, -1);
-    }
-    );
+    });
     diagnosis("sheet.invalid-process-tooling", function() {
       var result = new ProcessTooling("p", "d", 0.5, 1, 0, 1, 0.5);
-    }
-    );
+    });
     diagnosis("sheet.springback-domain", function() {
       var result = AirBending.unloadRadius(1000, 1, aluminiumMechanical);
-    }
-    );
+    });
     diagnosis("sheet.tool-contact-limit", function() {
       var result = AirBending.depth(2, 8, largeTip, 1);
-    }
-    );
+    });
     var calibratedTools = new ProcessTooling("acute", "v12", 0.5, Math.PI / 6, 12, Math.PI / 6, 0.5);
     var entry = new CalibrationEntry("lot-a", 1.5, "acute", "v12", 1, 2, 0.125, 2);
     var rows = [entry];
@@ -180,12 +161,10 @@ class SheetProcessSmoke {
     var measured = measuredProcess.predict(steel, calibratedTools, Math.PI / 2, 120, "lot-a");
     check(measured.calibrated, "prediction reports measured correction");
     near(measured.innerRadius, 2, 1e-12, "measured radius overrides analytic radius");
-    near(
-      measured.depth,
+    near(measured.depth,
       AirBending.depth(1.5, measured.loadedRadius, calibratedTools, measured.loadedAngle) + 0.125,
       1e-12,
-      "depth correction applies after measured-radius reconstruction"
-    );
+      "depth correction applies after measured-radius reconstruction");
     near(measured.depthOffset, 0.125, 1e-12, "depth correction remains explicit");
     near(measured.bendAllowance, Math.PI / 2 * 2.75, 1e-12, "measured radius changes development");
     var unmeasured = measuredProcess.predict(steel, calibratedTools, Math.PI / 2, 120);
@@ -196,30 +175,24 @@ class SheetProcessSmoke {
     check(adjacentTable.find("lot-a", 1.5, calibratedTools, 2) == adjacent, "adjacent bands meet without ambiguity");
     diagnosis("sheet.ambiguous-calibration", function() {
       var result = new CalibrationTable([entry, entry]);
-    }
-    );
+    });
     diagnosis("sheet.invalid-calibration", function() {
       var result = new CalibrationEntry("lot-a", 1.5, "p", "d", 2, 1, 0, 2);
-    }
-    );
+    });
     diagnosis("sheet.invalid-calibration-key", function() {
       var result = table.find("", 1.5, calibratedTools, 1.5);
-    }
-    );
-    var impossible = new AirBending(new CalibrationTable([new CalibrationEntry(
-      "lot-a",
+    });
+    var impossible = new AirBending(new CalibrationTable([new CalibrationEntry("lot-a",
       1.5,
       "radius-punch",
       "v16",
       1,
       2,
       0,
-      2
-    )]));
+      2)]));
     diagnosis("sheet.calibration-tool-radius", function() {
       var result = impossible.predict(steel, largeTip, Math.PI / 2, 120, "lot-a");
-    }
-    );
+    });
     return checks;
   }
   static function main():Void {

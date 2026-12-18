@@ -8,6 +8,5 @@ package robotkit.protocol;
   @:id(4) public var receivedTimestampNs:haxe.Int64;
   @:id(5) public var robots:Array<RecordingSnapshotMsg>;
 
-  public function new() {
-  }
+  public function new() {}
 }

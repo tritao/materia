@@ -39,11 +39,9 @@ class TendingSeatPolicy {
   }
   public static function checks():Int {
     var identity = [0.0, 0, 0, 1], yaw = [0.0, 0, Math.sin(0.00125), Math.cos(0.00125)];
-    if (orientationError(yaw, identity, TendingSeatOrientation.SupportNormal) > 1e-7 || orientationError(
-      yaw,
+    if (orientationError(yaw, identity, TendingSeatOrientation.SupportNormal) > 1e-7 || orientationError(yaw,
       identity,
-      TendingSeatOrientation.FullPose
-    ) < 0.0024) throw "Support-normal seating must not claim final jaw alignment";
+      TendingSeatOrientation.FullPose) < 0.0024) throw "Support-normal seating must not claim final jaw alignment";
     var tilt = [Math.sin(0.0006), 0.0, 0, Math.cos(0.0006)];
     if (orientationError(tilt,
       identity, TendingSeatOrientation.SupportNormal) <= 0.001) throw "Support-normal seating accepted excessive tilt";

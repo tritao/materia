@@ -15,11 +15,9 @@ class GizmoVec3 {
   public function subtract(b:GizmoVec3):GizmoVec3 return new GizmoVec3(x - b.x, y - b.y, z - b.z);
   public function scaled(s:Float):GizmoVec3 return new GizmoVec3(x * s, y * s, z * s);
   public function dot(b:GizmoVec3):Float return x * b.x + y * b.y + z * b.z;
-  public function cross(b:GizmoVec3):GizmoVec3 return new GizmoVec3(
-    y * b.z - z * b.y,
+  public function cross(b:GizmoVec3):GizmoVec3 return new GizmoVec3(y * b.z - z * b.y,
     z * b.x - x * b.z,
-    x * b.y - y * b.x
-  );
+    x * b.y - y * b.x);
   public function normalized():GizmoVec3 {
     var maximum = Math.max(Math.abs(x), Math.max(Math.abs(y), Math.abs(z)));
     if (maximum == 0) throw "Degenerate gizmo direction";

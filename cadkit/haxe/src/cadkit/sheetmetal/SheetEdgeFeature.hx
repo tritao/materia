@@ -24,19 +24,19 @@ class SheetEdgeFeature extends SheetFeature {
   var outputBendIds:Array<Int>;
   final restoreIdentities:Bool;
 
-  public function new(
-    source:SheetFeature,
-    selectedFaces:Null<Array<Shape>>,
-    ?savedFingerprints:Array<TopologyFingerprint>,
-    ?savedWallIds:Array<Int>,
-    ?savedBendIds:Array<Int>,
-    ?namedEdges:Array<SheetSelectedEdge>
-  ) {
+  public function new(source:SheetFeature,
+      selectedFaces:Null<Array<Shape>>,
+      ?savedFingerprints:Array<TopologyFingerprint>,
+      ?savedWallIds:Array<Int>,
+      ?savedBendIds:Array<Int>,
+      ?namedEdges:Array<SheetSelectedEdge>) {
     super();
     var sources = (selectedFaces == null ? 0 : 1) + (savedFingerprints == null ? 0 : 1) + (namedEdges == null ? 0 : 1);
-    if (sources != 1) throw new ParametricError("sheet edge feature requires exactly one of side faces, saved face fingerprints or named edges");
+    if (sources != 1)
+      throw new ParametricError("sheet edge feature requires exactly one of side faces, saved face fingerprints or named edges");
     if ((selectedFaces != null && selectedFaces.length == 0) || (savedFingerprints != null
-      && savedFingerprints.length == 0) || (namedEdges != null && namedEdges.length == 0)) throw new ParametricError("sheet edge selection must not be empty");
+      && savedFingerprints.length == 0) || (namedEdges != null && namedEdges.length == 0))
+      throw new ParametricError("sheet edge selection must not be empty");
     var count:Int;
     if (selectedFaces != null) count = selectedFaces.length;
     else if (savedFingerprints != null) count = savedFingerprints.length;
@@ -76,12 +76,10 @@ class SheetEdgeFeature extends SheetFeature {
       for (face in pendingFaces) references.push(TopologyReference.fromShape(this, face, source));
       pendingFaces = null;
     } else if (pendingFingerprints != null) {
-      for (fingerprint in pendingFingerprints) references.push(TopologyReference.fromFingerprint(
-        this,
+      for (fingerprint in pendingFingerprints) references.push(TopologyReference.fromFingerprint(this,
         CadKit.ShapeKind.Face,
         fingerprint,
-        source
-      ));
+        source));
       pendingFingerprints = null;
     }
     var identities = identityLedger();
@@ -121,7 +119,8 @@ class SheetEdgeFeature extends SheetFeature {
       var seen:Map<String, Bool> = new Map();
       for (edge in named) {
         var key = edge.wall + ":" + edge.identity;
-        if (seen.exists(key)) throw new SheetDiagnosis("sheet.duplicate-edge-selection", "Sheet edge feature selects one edge more than once", [key]);
+        if (seen.exists(key)) throw new SheetDiagnosis("sheet.duplicate-edge-selection",
+          "Sheet edge feature selects one edge more than once", [key]);
         seen.set(key, true);
         attachment(graph, edge);
       }
@@ -136,11 +135,9 @@ class SheetEdgeFeature extends SheetFeature {
         var edge = SheetEdgeSelection.identify(graph, face);
         var identity = graph.wall(edge.wall).outline.identity(edge.edge.loop, edge.edge.segment);
         var key = edge.wall + ":" + identity;
-        if (seen.exists(key)) throw new SheetDiagnosis(
-          "sheet.duplicate-edge-selection",
+        if (seen.exists(key)) throw new SheetDiagnosis("sheet.duplicate-edge-selection",
           "Sheet edge feature selects one edge more than once",
-          [key]
-        );
+          [key]);
         seen.set(key, true);
         selected.push({wall: edge.wall, identity: identity});
         face.close();
@@ -155,15 +152,11 @@ class SheetEdgeFeature extends SheetFeature {
     var identities = graph.wall(selection.wall).outline.identities();
     var attachment:Null<WallEdge> = null;
     for (i in 0...identities.length) for (j in 0...identities[i].length) if (identities[i][j]
-      == selection.identity) attachment = new WallEdge(
-        j,
-        i
-      );
-    if (attachment == null) throw new SheetDiagnosis(
-      "sheet.edge-selection",
+      == selection.identity) attachment = new WallEdge(j,
+      i);
+    if (attachment == null) throw new SheetDiagnosis("sheet.edge-selection",
       "An earlier graph edit removed the selected edge",
-      [selection.identity]
-    );
+      [selection.identity]);
     return attachment;
   }
   override public function onClose():Void {

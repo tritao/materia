@@ -29,13 +29,11 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
   var calibrating:Null<Array<String>> = null;
   var ending:Bool = false;
 
-  public function new(
-    runtime:RobotRuntime,
-    endpoint:NativeRuntimeEndpoint,
-    blueprint:RobotRuntimeBlueprint,
-    binding:DeviceBinding,
-    skewBound:Float
-  ) {
+  public function new(runtime:RobotRuntime,
+      endpoint:NativeRuntimeEndpoint,
+      blueprint:RobotRuntimeBlueprint,
+      binding:DeviceBinding,
+      skewBound:Float) {
     if (runtime == null
       || endpoint == null || blueprint == null || binding == null || !Math.isFinite(skewBound) || skewBound <= 0
       || skewBound > 3.4028234663852886e38) throw "Device homing requires explicit wiring and a finite skew bound";
@@ -47,20 +45,16 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
       drives.set(contact.id, SwitchDriveBinding.resolve(blueprint, contact));
       for (i in 0...blueprint.jointCount) if (blueprint.identity.jointId(i) == contact.joint) leaders.set(contact.id,
         i);
-      for (input in binding.inputs) if (input.wiring.switchId == contact.id) channels.set(
-        contact.id,
-        input.actuatorChannel
-      );
+      for (input in binding.inputs) if (input.wiring.switchId == contact.id) channels.set(contact.id,
+        input.actuatorChannel);
     }
   }
 
   /** Bind protocol-backed input sensors and side control to a serial or virtual runtime. */
-  public static function install(
-    runtime:RobotRuntime,
-    blueprint:RobotRuntimeBlueprint,
-    binding:DeviceBinding,
-    skewBound:Float
-  ):DeviceHomingSides {
+  public static function install(runtime:RobotRuntime,
+      blueprint:RobotRuntimeBlueprint,
+      binding:DeviceBinding,
+      skewBound:Float):DeviceHomingSides {
     if (!Std.isOfType(runtime.endpoint, NativeRuntimeEndpoint)) throw "Device homing requires a native device runtime";
     var endpoint:NativeRuntimeEndpoint = cast runtime.endpoint;
     var sides = new DeviceHomingSides(runtime, endpoint, blueprint, binding, skewBound);
@@ -136,10 +130,9 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
     squaring = [];
     held.clear();
     if (group.length == 0) return;
-    RobotRuntime.check(
-      endpoint.deviceHomingControl(5, sequence, scope, channel(group[0]), channel(group[1]), skewBound),
-      "cancel device homing"
-    );
+    RobotRuntime.check(endpoint.deviceHomingControl(5, sequence, scope, channel(group[0]), channel(group[1]),
+      skewBound),
+      "cancel device homing");
   }
 
   public function endSquaring():Void {
@@ -178,10 +171,8 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
     }
     if (pending.length > 0) {
       var control = pending[0];
-      RobotRuntime.check(
-        RobotKitRuntime.rk_robot_runtime_device_homing_control(endpoint.nativeHandle(), control),
-        "device homing control"
-      );
+      RobotRuntime.check(RobotKitRuntime.rk_robot_runtime_device_homing_control(endpoint.nativeHandle(), control),
+        "device homing control");
       outstanding = control.get_sequence();
       pending.shift();
       return false;

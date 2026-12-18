@@ -83,10 +83,9 @@ class AssemblyDocumentsSmoke {
     // Keep the joint and its document reference, but remove one endpoint
     // from the assembly's set of recognized occurrences.
     var damaged = DocumentCodec.decode(savedText, false, false);
-    for (element in damaged.allElements()) if (element.name == "follower") element.setProperty(TypedProperty.text(
-      "cadkit.assembly.kind",
-      "damaged"
-    ));
+    for (element in damaged.allElements()) if (element.name == "follower")
+      element.setProperty(TypedProperty.text("cadkit.assembly.kind",
+      "damaged"));
     var broken = DocumentCodec.decode(DocumentCodec.encode(damaged), false, false);
     var caught = false;
     try AssemblyDocuments.toDefinition(broken.element(root.id)) catch (problem:AssemblyDocumentDiagnostic) {
@@ -102,18 +101,18 @@ class AssemblyDocumentsSmoke {
     var reopened = DocumentCodec.decode(savedText, false, false);
     var loadedRoot = reopened.element(root.id);
     var rebuilt = AssemblyDocuments.toDefinition(loadedRoot);
-    if (!AssemblyDefinitionCodec.same(rebuilt, original)) throw "Saved assembly document changed the mechanical definition";
+    if (!AssemblyDefinitionCodec.same(rebuilt, original))
+      throw "Saved assembly document changed the mechanical definition";
     var joints = 0, couplings = 0;
     for (relationship in reopened.allRelationships()) {
       if (relationship.typeName == AssemblyDocuments.JOINT) {
         joints++;
         var idProperty = relationship.property("cadkit.assembly.id");
-        if (idProperty != null && idProperty.value == "slide") relationship.setProperty(TypedProperty.quantity(
-          "cadkit.assembly.defaultValue",
-          QuantityKind.Scalar,
-          25,
-          "1"
-        ));
+        if (idProperty != null && idProperty.value == "slide")
+          relationship.setProperty(TypedProperty.quantity("cadkit.assembly.defaultValue",
+            QuantityKind.Scalar,
+            25,
+            "1"));
       } else if (relationship.typeName == AssemblyDocuments.COUPLING) couplings++;
     }
     if (joints != 2 || couplings != 1) throw "Assembly relationships were not saved";

@@ -26,16 +26,20 @@ class Contactor extends AssumedCatalogComponent {
       name: name,
       kind: ElectricalPower,
       role: name == "line" ? Consumer : Supply,
-      iface : Plug("power", parameterCount("poles")),
-      required : true
+      iface: Plug("power", parameterCount("poles")),
+      required: true
     });
     addPort({name: "coil", kind: ElectricalPower, role: Consumer, iface: Plug("24V", 2), required: true});
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.power.contactor", inputs(), v -> new Contactor(v))
       .numbered(v -> 'CONTACTOR-ASSUMED-${Dimension.format(v.number("ratedCurrent"))}A-'
-        + '${Dimension.format(v.number("ratedVoltage"))}V-${Dimension.format(v.number("coilVoltage"))}V-'
-        + '${v.integer("poles")}P').procured(_ -> Buy(null, null, null)).requiringInputs(["ratedVoltage", "coilVoltage", "poles"], ["ratedCurrent"], []));
+      + '${Dimension.format(v.number("ratedVoltage"))}V-${Dimension.format(v.number("coilVoltage"))}V-'
+      + '${v.integer("poles")}P').procured(_ -> Buy(null, null, null)).requiringInputs([
+        "ratedVoltage",
+        "coilVoltage",
+        "poles"
+      ], ["ratedCurrent"], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   /** A housing, not a solid block: mass from the envelope at an assumed effective density. */
@@ -43,8 +47,10 @@ class Contactor extends AssumedCatalogComponent {
 
   override public function presentationView():Null<machinekit.component.ComponentView> return DinRailDevice.view();
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, n("width"), n("depth"), n("height")) : machinekit.power.DinRailDevice.record(b, n("width"), n("depth"), n("height"));
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, n("width"), n("depth"),
+      n("height")) : machinekit.power.DinRailDevice.record(b, n("width"), n("depth"), n("height"));
   }
   override public function io():MachineIo return {inputs: ["feedback"], outputs: ["coil"], analogOutputs: []};
 

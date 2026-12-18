@@ -10,8 +10,7 @@ package robotkit.spatial;
 class FrameTree3 {
   final transforms:Array<FrameTransform3> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   /** Adds one parent-child edge; each child may have only one parent. */
   public function add(edge:FrameTransform3):Void {

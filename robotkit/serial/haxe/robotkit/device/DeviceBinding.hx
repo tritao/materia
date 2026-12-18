@@ -30,23 +30,21 @@ class BoundChannel {
   public final holdStiffness:Float;
   public final holdInertia:Float;
 
-  public function new(
-    channel:Int,
-    actuatorId:String,
-    jointIndex:Int,
-    ratio:Float,
-    offset:Float,
-    stepsPerUnit:Float,
-    maxRate:Float,
-    minStepTicks:Int,
-    directionSetupTicks:Int,
-    skewBound:Float,
-    feedbackJointIndex:Int,
-    feedbackRatio:Float,
-    feedbackOffset:Float,
-    holdStiffness:Float = 0.0,
-    holdInertia:Float = 0.0
-  ) {
+  public function new(channel:Int,
+      actuatorId:String,
+      jointIndex:Int,
+      ratio:Float,
+      offset:Float,
+      stepsPerUnit:Float,
+      maxRate:Float,
+      minStepTicks:Int,
+      directionSetupTicks:Int,
+      skewBound:Float,
+      feedbackJointIndex:Int,
+      feedbackRatio:Float,
+      feedbackOffset:Float,
+      holdStiffness:Float = 0.0,
+      holdInertia:Float = 0.0) {
     this.channel = channel;
     this.actuatorId = actuatorId;
     this.jointIndex = jointIndex;
@@ -102,19 +100,18 @@ class DeviceBinding {
   /** Controller rate ceilings for host planning; GPIO deployment is not implied. */
   public static function planningModel(robot:RobotModel, stepTickHz:Int):RobotModel {
     var layout = DeviceLayout.forSteppers(robot);
-    var model = layout.channels.length == 0 ? RobotModelCodec.decode(RobotModelCodec.encode(robot)) : bindActuators(
-      robot,
+    var model = layout.channels.length == 0
+      ? RobotModelCodec.decode(RobotModelCodec.encode(robot)) : bindActuators(robot,
       layout,
-      stepTickHz
-    ).model;
+      stepTickHz).model;
     model.materializeLimits();
     return model;
   }
 
-  static function bindActuators(robot:RobotModel, layout:DeviceLayout, stepTickHz:Int): {
-    model: RobotModel,
-    channels: Array<BoundChannel>,
-    wired: Map<String, Int>
+  static function bindActuators(robot:RobotModel, layout:DeviceLayout, stepTickHz:Int):{
+    model:RobotModel,
+    channels:Array<BoundChannel>,
+    wired:Map<String, Int>
   } {
     if (robot == null || layout == null) throw "Device binding requires a model and a layout";
     if (stepTickHz <= 0) throw "Device binding requires a positive step tick rate";
@@ -128,14 +125,15 @@ class DeviceBinding {
         != position) throw 'Device layout channel ${channel.index} is out of order: expected channel $position';
       var name = channel.actuator;
       if (name == null) throw 'Device layout channel $position names no actuator; a joint-only channel cannot be wired';
-      if (wired
-        .exists(name)) throw 'Device layout drives actuator "$name" from channels ${wired.get(name)} and $position';
+      if (wired.exists(name))
+        throw 'Device layout drives actuator "$name" from channels ${wired.get(name)} and $position';
       wired.set(name, position);
       var actuator = find(robot, name);
       if (actuator
         == null) throw 'Device layout channel $position names actuator "$name", which the model does not have';
       if (actuator.fullStepsPerRevolution
-        <= 0.0) throw 'Actuator "$name" on channel $position is not a stepper: the model gives it no full steps per revolution';
+        <= 0.0)
+        throw 'Actuator "$name" on channel $position is not a stepper: the model gives it no full steps per revolution';
       var mapping = DeviceTransmission.of(robot, actuator);
       if (!mapping.singleLeader
         && channel.skewBound > 0) throw "RKD6 cannot guard skew on a multiple-input transmission";
@@ -152,10 +150,8 @@ class DeviceBinding {
       var rate = motorRate == null ? ceiling : Math.min(motorRate, ceiling);
       // The device steps at most once per `ticks` (an integer chosen here, from the driver's ceiling and the
       // motor's speed in deployed steps), so planning uses the rate those ticks reach, never more.
-      var ticks = StepTicks.forLimit(
-        motorRate == null ? driverRate : Math.min(driverRate, motorRate * stepsPerUnit),
-        stepTickHz
-      );
+      var ticks = StepTicks.forLimit(motorRate == null ? driverRate : Math.min(driverRate, motorRate * stepsPerUnit),
+        stepTickHz);
       var feedbackJoint = -1, feedbackRatio = 0.0, feedbackOffset = 0.0;
       switch actuator.transmission {
         case SimpleTransmission(shaft, directRatio, directOffset):
@@ -173,13 +169,10 @@ class DeviceBinding {
       var stepper = actuator.drive == null ? null : actuator.drive.stepper();
       if (stepper != null && stepper.hasTorqueData() && robot.followsSpring(robot.joints[feedbackJoint].id)) {
         holdStiffness = stepper.holdingTorque * stepper.fullStepsPerRevolution * 0.25 * feedbackRatio * feedbackRatio;
-        holdInertia = Math.max(
-          robot.turningInertia(robot.joints[feedbackJoint]),
-          stepper.rotorInertia * feedbackRatio * feedbackRatio
-        );
+        holdInertia = Math.max(robot.turningInertia(robot.joints[feedbackJoint]),
+          stepper.rotorInertia * feedbackRatio * feedbackRatio);
       }
-      bound.push(new BoundChannel(
-        position,
+      bound.push(new BoundChannel(position,
         name,
         jointIndex,
         ratio * channel.direction,
@@ -193,8 +186,7 @@ class DeviceBinding {
         feedbackRatio,
         feedbackOffset,
         holdStiffness,
-        holdInertia
-      ));
+        holdInertia));
       var capped = find(tightened, name);
       if (capped != null) {
         if ((stepTickHz < driverRate)
@@ -263,34 +255,30 @@ class DeviceBinding {
         || Math.abs(raw) > 9007199254740991.0) throw "Virtual switch step threshold exceeds exact integer precision";
       var above = contact.side * channel.ratio > 0;
       var quantized = above ? Math.fceil(raw) : Math.ffloor(raw);
-      result.push(new robotkit.runtime.VirtualInputOptions(
-        contact.id,
+      result.push(new robotkit.runtime.VirtualInputOptions(contact.id,
         input.actuatorChannel,
         haxe.Int64.fromFloat(quantized),
         above,
-        input.wiring.activeHigh
-      ));
+        input.wiring.activeHigh));
     }
     return result;
   }
 
   /** The channels as an in-process virtual device's actuators. */
-  public function virtualActuators():Array<VirtualActuatorOptions
-    > return [for (channel in channels) new VirtualActuatorOptions(
-      channel.actuatorId,
-      channel.jointIndex,
-      channel.ratio,
-      channel.offset,
-      channel.stepsPerUnit,
-      channel.minStepTicks,
-      channel.directionSetupTicks,
-      channel.skewBound,
-      channel.feedbackJointIndex,
-      channel.feedbackRatio,
-      channel.feedbackOffset,
-      channel.holdStiffness,
-      channel.holdInertia
-    )];
+  public function virtualActuators():Array<VirtualActuatorOptions> return [for (channel in channels)
+    new VirtualActuatorOptions(channel.actuatorId,
+    channel.jointIndex,
+    channel.ratio,
+    channel.offset,
+    channel.stepsPerUnit,
+    channel.minStepTicks,
+    channel.directionSetupTicks,
+    channel.skewBound,
+    channel.feedbackJointIndex,
+    channel.feedbackRatio,
+    channel.feedbackOffset,
+    channel.holdStiffness,
+    channel.holdInertia)];
 
   static function find(robot:RobotModel, id:String):Null<Actuator> {
     for (actuator in robot.actuators) if (actuator.id == id) return actuator;

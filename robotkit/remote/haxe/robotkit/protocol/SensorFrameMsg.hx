@@ -16,19 +16,17 @@ import haxe.Int64;
   @:id(10) public var mountPosition:Array<Float>;
   @:id(11) public var mountRotation:Array<Float>;
 
-  public function new(
-    ?robotId:Int64 = null,
-    ?sensorId:String = "",
-    ?kind:String = "",
-    ?frameId:String = "",
-    ?sequence:Int64 = null,
-    ?sourceTimestampNs:Int64 = null,
-    ?receivedTimestampNs:Int64 = null,
-    ?values:Array<Float> = null,
-    ?linkId:String = "",
-    ?mountPosition:Array<Float> = null,
-    ?mountRotation:Array<Float> = null
-  ) {
+  public function new(?robotId:Int64 = null,
+      ?sensorId:String = "",
+      ?kind:String = "",
+      ?frameId:String = "",
+      ?sequence:Int64 = null,
+      ?sourceTimestampNs:Int64 = null,
+      ?receivedTimestampNs:Int64 = null,
+      ?values:Array<Float> = null,
+      ?linkId:String = "",
+      ?mountPosition:Array<Float> = null,
+      ?mountRotation:Array<Float> = null) {
     this.robotId = robotId == null ? Int64.ofInt(0) : robotId;
     this.sensorId = sensorId;
     this.kind = kind;

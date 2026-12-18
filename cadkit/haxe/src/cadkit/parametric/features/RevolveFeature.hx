@@ -20,16 +20,14 @@ class RevolveFeature extends Feature {
   public final axisZ:Parameter;
   public final angle:Parameter;
 
-  public function new(
-    source:Feature,
-    originXValue:Float,
-    originYValue:Float,
-    originZValue:Float,
-    axisXValue:Float,
-    axisYValue:Float,
-    axisZValue:Float,
-    angleValue:Float
-  ) {
+  public function new(source:Feature,
+      originXValue:Float,
+      originYValue:Float,
+      originZValue:Float,
+      axisXValue:Float,
+      axisYValue:Float,
+      axisZValue:Float,
+      angleValue:Float) {
     super();
     this.source = source;
     // Axis components may be zero; OCCT validates that the complete axis is non-zero.
@@ -55,11 +53,10 @@ class RevolveFeature extends Feature {
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var operation:Operation = context.shape(source).revolveOperation(
-      Geometry.vec3(originX.value, originY.value, originZ.value),
+    var operation:Operation = context.shape(source).revolveOperation(Geometry.vec3(originX.value, originY.value,
+      originZ.value),
       Geometry.vec3(axisX.value, axisY.value, axisZ.value),
-      angle.value
-    );
+      angle.value);
     return EvaluationResult.fromOperation(operation);
   }
 }

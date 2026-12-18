@@ -10,15 +10,13 @@ class ToolingFastenerFitTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function rejects(fn:Void -> Void, expected:String):Void {
+  static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Dynamic) message = Std.string(error);
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
   }
-  static function near(actual:Float, expected:Float, message:String):Void check(
-    Math.abs(actual - expected) < 1e-7,
-    message + ": " + actual + " vs " + expected
-  );
+  static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 1e-7,
+    message + ": " + actual + " vs " + expected);
 
   static function fixtureCounterbore():Void {
     var source = SinglePocketSetup.foundation().insertLocations()[0].part.insertSpec();
@@ -27,54 +25,40 @@ class ToolingFastenerFitTests {
     var pose = F.compose(F.translation(0, 0, -18), F.turnY(Math.PI));
     var a = new machinekit.assembly.MachineAssembly();
     var minimum = materia.casting.InsertHole.InsertHoleCodec.threadLimits(hole).minEngagement;
-    rejects(
-      () -> machinekit.tooling.ToolingHardwareCad.fixtureScrew(
-        a,
-        "short-fixture",
-        hole,
-        18 + minimum,
-        pose,
-        F.identity()
-      ),
-      "thread-engagement"
-    );
+    rejects(() -> machinekit.tooling.ToolingHardwareCad.fixtureScrew(a,
+      "short-fixture",
+      hole,
+      18 + minimum,
+      pose,
+      F.identity()),
+      "thread-engagement");
     check(a.components().length == 0, "invalid actual fixture screws add no partial assembly components");
-    machinekit.tooling.ToolingHardwareCad.fixtureScrew(
-      a,
+    machinekit.tooling.ToolingHardwareCad.fixtureScrew(a,
       "source-fixture",
       hole,
       18 + materia.tooling.casting.InsertFixturePlanner.minimumInsertion(hole),
       pose,
-      F.identity()
-    );
+      F.identity());
     check(a.components().length == 2,
       "actual standard screw and washer include the source counterbore insertion depth");
     var unresolved = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
     unresolved.threadDepth = null;
-    rejects(
-      () -> machinekit.tooling.ToolingHardwareCad.fixtureScrew(
-        new machinekit.assembly.MachineAssembly(),
-        "unresolved",
-        unresolved,
-        30,
-        pose,
-        F.identity()
-      ),
-      "resolved source thread"
-    );
+    rejects(() -> machinekit.tooling.ToolingHardwareCad.fixtureScrew(new machinekit.assembly.MachineAssembly(),
+      "unresolved",
+      unresolved,
+      30,
+      pose,
+      F.identity()),
+      "resolved source thread");
     var invalid = F.identity();
     invalid.qw = 0;
-    rejects(
-      () -> machinekit.tooling.ToolingHardwareCad.fixtureScrew(
-        new machinekit.assembly.MachineAssembly(),
-        "invalid-frame",
-        hole,
-        30,
-        pose,
-        invalid
-      ),
-      "finite position and unit rotation"
-    );
+    rejects(() -> machinekit.tooling.ToolingHardwareCad.fixtureScrew(new machinekit.assembly.MachineAssembly(),
+      "invalid-frame",
+      hole,
+      30,
+      pose,
+      invalid),
+      "finite position and unit rotation");
   }
   public static function run():Void {
     var screw = SocketHeadCapScrew.metric("M6", 50, Steel88), nut = HexNut.metric("M6");
@@ -95,35 +79,29 @@ class ToolingFastenerFitTests {
     pose = F.compose(F.translation(0, 0, -40 + nut.height), F.turnY(Math.PI));
     near(Fit.nutOverlap(screw, origin, nut, pose), nut.height, "reversed nut has the same finite overlap");
     var common = F.compose(F.translation(200, -100, 300), F.turnY(0.6));
-    near(
-      Fit.nutOverlap(screw, common, nut, F.compose(common, pose)),
+    near(Fit.nutOverlap(screw, common, nut, F.compose(common, pose)),
       nut.height,
-      "common rigid placement preserves engagement"
-    );
+      "common rigid placement preserves engagement");
     pose = F.translation(0.01, 0, -40);
     rejects(() -> Fit.nutOverlap(screw, origin, nut, pose), "not coaxial");
     pose = F.compose(F.translation(0, 0, -40), F.turnY(0.001));
     rejects(() -> Fit.nutOverlap(screw, origin, nut, pose), "not coaxial");
     pose = F.translation(0, 0, -40);
     rejects(() -> Fit.nutOverlap(screw, origin, HexNut.metric("M8"), pose), "threads do not match");
-    var fine = new cadkit.threads.ThreadSpec(
-      "M6x0.75",
+    var fine = new cadkit.threads.ThreadSpec("M6x0.75",
       6,
       0.75,
       1,
       materia.project.ThreadSpecData.ThreadHand.RightHand,
       true,
       "6H",
-      materia.project.ThreadSpecData.ThreadProfile.Metric
-    );
+      materia.project.ThreadSpecData.ThreadProfile.Metric);
     var differentPitch = HexNut.custom(nut.spec, fine);
     rejects(() -> Fit.nutOverlap(screw, origin, differentPitch, pose), "threads do not match");
     var shortScrew = SocketHeadCapScrew.metric("M6", 12, Steel88);
-    near(
-      Fit.nutOverlap(shortScrew, origin, nut, F.translation(0, 0, -8)),
+    near(Fit.nutOverlap(shortScrew, origin, nut, F.translation(0, 0, -8)),
       nut.height,
-      "short screws clip threaded length at actual screw length"
-    );
+      "short screws clip threaded length at actual screw length");
     pose = F.identity();
     pose.qw = 0;
     rejects(() -> Fit.nutOverlap(screw, origin, nut, pose), "finite position and unit rotation");

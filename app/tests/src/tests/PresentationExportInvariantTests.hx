@@ -7,12 +7,10 @@ import machinekit.assembly.PosedParts;
 
 /** Compare actual CAD/BOM outputs with fixed export metadata, without normalizing output bytes. */
 class PresentationExportInvariantTests {
-  public static function run(
-    session:app.ProjectDocumentSession,
-    assembly:machinekit.assembly.MachineAssembly,
-    viewport:app.EditorPerspectiveViewport,
-    directory:String
-  ):Void {
+  public static function run(session:app.ProjectDocumentSession,
+      assembly:machinekit.assembly.MachineAssembly,
+      viewport:app.EditorPerspectiveViewport,
+      directory:String):Void {
     var controller = viewport.presentation;
     if (controller == null) throw "Missing export-test presentation";
     var stepPath = directory + "/engineering.step", bomPath = directory + "/engineering-bom.json";
@@ -69,10 +67,8 @@ class PresentationExportInvariantTests {
       check(baseline.toString().indexOf("1970-01-01T00:00:00") >= 0, "STEP export honors the fixed creation timestamp");
       function unchanged():Void {
         viewport.presentationFrame();
-        check(
-          exportStep().compare(baseline) == 0,
-          "Complete exported STEP bytes are identical across presentation changes"
-        );
+        check(exportStep().compare(baseline) == 0,
+          "Complete exported STEP bytes are identical across presentation changes");
         check(exportBom() == bom, "Complete exported BOM bytes are identical across presentation changes");
       }
       for (view in controller.record.views) for (amount in [0.0, 1.0]) {
@@ -90,10 +86,8 @@ class PresentationExportInvariantTests {
       Sys.putEnv("SOURCE_DATE_EPOCH", "invalid");
       var rejected = false;
       try exportStep() catch (_:Dynamic) rejected = true;
-      check(
-        rejected && File.getBytes(stepPath).compare(baseline) == 0,
-        "An invalid timestamp is rejected before changing an existing export"
-      );
+      check(rejected && File.getBytes(stepPath).compare(baseline) == 0,
+        "An invalid timestamp is rejected before changing an existing export");
       restore();
       viewport.resetPresentation();
       Sys.println('Presentation exports: $checks checks passed');

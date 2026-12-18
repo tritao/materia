@@ -12,7 +12,7 @@ class EnvelopeCholesky {
 		RCM over an adjacency list (symmetric, no self loops). Returns each
 		vertex's row (`position`) and each row's first nonzero column (`first`).
 	*/
-  public static function order(neighbours:Array<Array<Int>>): {position: Array<Int>, first: Array<Int>} {
+  public static function order(neighbours:Array<Array<Int>>):{position:Array<Int>, first:Array<Int>} {
     var k = neighbours.length;
     var order:Array<Int> = [], visited = [for (_ in 0...k) false];
     while (order.length < k) {
@@ -44,8 +44,8 @@ class EnvelopeCholesky {
   }
 
   /** A zero matrix with the given envelope. */
-  public static function zero(first:Array<Int
-    >):Array<Array<Float>> return [for (row in 0...first.length)[for (_ in first[row]...(row + 1)) 0.0]];
+  public static function zero(first:Array<Int>):Array<Array<Float>> return [for (row in 0...first.length)
+    [for (_ in first[row]...(row + 1)) 0.0]];
 
   /**
 		In-place Cholesky; L keeps the envelope. False when a pivot is not

@@ -31,7 +31,7 @@ class Quadrature {
   }
 
   /** Integral of f over [a, b] on one panel (exact for polynomials up to degree 31). */
-  public static function panel(f:Float -> Float, a:Float, b:Float):Float {
+  public static function panel(f:Float->Float, a:Float, b:Float):Float {
     init();
     var mid = (a + b) / 2, half = (b - a) / 2, sum = 0.0;
     for (i in 0...ORDER) sum += weights[i] * f(mid + half * nodes[i]);
@@ -39,7 +39,7 @@ class Quadrature {
   }
 
   /** Integral over [a, b], split at the given interior breakpoints and at panels no longer than `maxPanel`. */
-  public static function integrate(f:Float -> Float, a:Float, b:Float, breaks:Array<Float>, maxPanel:Float):Float {
+  public static function integrate(f:Float->Float, a:Float, b:Float, breaks:Array<Float>, maxPanel:Float):Float {
     if (b == a) return 0;
     if (b < a) return -integrate(f, b, a, breaks, maxPanel);
     var cuts = [a];

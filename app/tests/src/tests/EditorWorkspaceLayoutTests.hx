@@ -9,22 +9,16 @@ import haxeon.ui.docking.DockWorkspaceModel;
 class EditorWorkspaceLayoutTests {
   public static function main():Int {
     var layoutValid = switch (EditorWorkspaceLayout.defaultLayout()) {
-      case DockNode.Split(
-        DockSplitAxis.Horizontal,
+      case DockNode.Split(DockSplitAxis.Horizontal,
         leftRatio,
         DockNode.Tabs(left, "hierarchy"),
-        DockNode.Split(
-          DockSplitAxis.Vertical,
-          upperRatio,
-          DockNode.Split(
-            DockSplitAxis.Horizontal,
-            centerRatio,
-            DockNode.Panel("perspective"),
-            DockNode.Tabs(right, "inspector")
-          ),
-          DockNode.Tabs(bottom, "console")
-        )
-      ):
+        DockNode.Split(DockSplitAxis.Vertical,
+        upperRatio,
+        DockNode.Split(DockSplitAxis.Horizontal,
+        centerRatio,
+        DockNode.Panel("perspective"),
+        DockNode.Tabs(right, "inspector")),
+        DockNode.Tabs(bottom, "console"))):
         if (Math.abs(leftRatio - 0.20) > 0.001 || Math.abs((1.0 - leftRatio) * centerRatio - 0.58) > 0.001
           || Math.abs((1.0 - leftRatio) * (1.0 - centerRatio) - 0.22) > 0.001
           || upperRatio < 0.70 || upperRatio > 0.85 || left.join(",") != "hierarchy,bim,sensors"
@@ -48,12 +42,10 @@ class EditorWorkspaceLayoutTests {
     for (active in ["viewport", "perspective"]) {
       var workspace = new DockWorkspaceModel();
       for (id in ["viewport", "perspective", "inspector"]) workspace.register(new DockPanelDescriptor(id, id));
-      workspace.setDefaultLayout(DockNode.Split(
-        DockSplitAxis.Horizontal,
+      workspace.setDefaultLayout(DockNode.Split(DockSplitAxis.Horizontal,
         0.75,
         DockNode.Tabs(["viewport", "perspective"], active),
-        DockNode.Panel("inspector")
-      ));
+        DockNode.Panel("inspector")));
       workspace.activate(active);
       EditorWorkspaceLayout.migrateLegacyViewport(workspace);
       if (workspace.isOpen("viewport") || !workspace.isOpen("perspective")
@@ -61,12 +53,10 @@ class EditorWorkspaceLayoutTests {
     }
     var oldWorkspace = new DockWorkspaceModel();
     for (id in ["viewport", "perspective", "inspector"]) oldWorkspace.register(new DockPanelDescriptor(id, id));
-    oldWorkspace.setDefaultLayout(DockNode.Split(
-      DockSplitAxis.Horizontal,
+    oldWorkspace.setDefaultLayout(DockNode.Split(DockSplitAxis.Horizontal,
       0.75,
       DockNode.Panel("viewport"),
-      DockNode.Panel("inspector")
-    ));
+      DockNode.Panel("inspector")));
     EditorWorkspaceLayout.migrateLegacyViewport(oldWorkspace);
     return oldWorkspace.isOpen("perspective")
       && !oldWorkspace.isOpen("viewport") && oldWorkspace.activePanelId == "perspective" ? 0 : 1;

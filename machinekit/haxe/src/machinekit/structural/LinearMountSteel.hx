@@ -37,15 +37,13 @@ class LinearMountSteel extends MachineComponent {
   ];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.structural.linear-mount-steel",
+    return recipe.get(() -> new ComponentType("machinekit.structural.linear-mount-steel",
       inputs(),
       v -> new LinearMountSteel(v),
       false,
       false,
       null,
-      false
-    ).numbered(numberFor)
+      false).numbered(numberFor)
       .procured(v -> Make(v.token("stock") == "C45" ? "CNC machining" : "steel fabrication and machining")));
   }
 
@@ -61,7 +59,8 @@ class LinearMountSteel extends MachineComponent {
     var exact = true;
     for (size in sizes) if (Std.parseFloat(Dimension.format(size)) != size) exact = false;
     if (exact && readable.length <= machinekit.component.PartNumberLint.MAX_LENGTH) return readable;
-    return machinekit.component.PartNumbers.geometry("LM-" + stock, role, machinekit.component.PartNumbers.exactKey(sizes));
+    return machinekit.component.PartNumbers.geometry("LM-" + stock, role,
+      machinekit.component.PartNumbers.exactKey(sizes));
   }
 
   public function new(?overrides:ComponentValues) {
@@ -88,8 +87,7 @@ class LinearMountSteel extends MachineComponent {
       try {
         materia.casting.InsertStages.validateServiceHole(hole, box);
         valid = true;
-      } catch (_:Dynamic) {
-      }
+      } catch (_:Dynamic) {}
       if (!valid && flangeWidth > 0) {
         var foot = {
           x: -width / 2 - flangeThickness,
@@ -116,48 +114,37 @@ class LinearMountSteel extends MachineComponent {
     if (compliance != null) addFacet(compliance);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, thickness));
-    for (hole in drilling) addConnector(
-      "hole-" + hole.id,
+    for (hole in drilling) addConnector("hole-" + hole.id,
       Mount,
-      materia.assembly.AssemblyFrames.compose(
-        hole.frame,
-        materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0])
-      )
-    );
+      materia.assembly.AssemblyFrames.compose(hole.frame,
+      materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0])));
   }
 
-  public static function receiver(
-    width:Float,
-    length:Float,
-    thickness:Float,
-    derived:MountHoleDerivation.DerivedMountHoles
-  ):LinearMountSteel return new LinearMountSteel(new ComponentValues().setNumber(
-    "width",
-    width
-  ).setNumber(
-    "length",
-    length
-  ).setNumber(
-    "thickness",
-    thickness
-  ).setToken(
-    "holes",
-    InsertHoles.fromNeutral(derived.holes)
-  ).setToken(
-    "mountingRequirements",
-    haxe.Json.stringify(InsertMountHoleRequirements.records(derived.requirements))
-  ));
+  public static function receiver(width:Float,
+      length:Float,
+      thickness:Float,
+      derived:MountHoleDerivation.DerivedMountHoles):LinearMountSteel return new LinearMountSteel(new ComponentValues()
+    .setNumber("width",
+    width).setNumber("length",
+    length).setNumber("thickness",
+    thickness).setToken("holes",
+    InsertHoles.fromNeutral(derived.holes)).setToken("mountingRequirements",
+    haxe.Json.stringify(InsertMountHoleRequirements.records(derived.requirements))));
 
-  public function mountingRequirements():Array<InsertMountHoleRequirement
-    > return InsertMountHoleRequirements.copy(lineage);
+  public function mountingRequirements():Array<InsertMountHoleRequirement> return InsertMountHoleRequirements.copy(lineage);
 
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     // Drilling is structural at every detail; no solid blind hole in Envelope.
-    var body:cadkit.parametric.Feature = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, thickness), "Steel");
-    if (flangeWidth > 0) body = b.label(b.unionAll([body, b.label(b.boxBetween(-width / 2 - flangeThickness, -width / 2, -length / 2, length / 2,
-      0, flangeWidth), "Flange")]), "Steel and flange");
+    var body:cadkit.parametric.Feature = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0,
+      thickness), "Steel");
+    if (flangeWidth > 0) body = b.label(b.unionAll([
+      body,
+      b.label(b.boxBetween(-width / 2 - flangeThickness, -width / 2, -length / 2, length / 2,
+        0, flangeWidth), "Flange")
+    ]), "Steel and flange");
     return InsertHoles.recordDrilled(b, body, drilling, width, length, thickness);
   }
 

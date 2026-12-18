@@ -11,11 +11,9 @@ class SheetCutGeometry {
     var result = source.copy();
     var seen = new Map<Int, Bool>();
     for (edit in edits) {
-      if (seen.exists(edit.wall)) throw new SheetDiagnosis(
-        "sheet.duplicate-contour-edit",
+      if (seen.exists(edit.wall)) throw new SheetDiagnosis("sheet.duplicate-contour-edit",
         "One material transaction cannot replace a wall twice",
-        ["wall:" + edit.wall]
-      );
+        ["wall:" + edit.wall]);
       seen.set(edit.wall, true);
       var changed = result.updateWallMaterial(edit.wall, edit.outline);
     }
@@ -24,16 +22,12 @@ class SheetCutGeometry {
       for (target in result.walls()) {
         var local = SheetProfile.transform(cut.tool, plane, developed.wall(target.id).plane);
         var regions = OutlineBoolean.regions(target.outline, local, cut.owner, cut.origin);
-        if (regions.length == 0) throw new SheetDiagnosis(
-          "sheet.cut-empty",
+        if (regions.length == 0) throw new SheetDiagnosis("sheet.cut-empty",
           "Cut removes an entire wall",
-          ["wall:" + target.id]
-        );
-        if (regions.length != 1) throw new SheetDiagnosis(
-          "sheet.cut-disconnected",
+          ["wall:" + target.id]);
+        if (regions.length != 1) throw new SheetDiagnosis("sheet.cut-disconnected",
           "Cut splits a wall into separate regions",
-          ["wall:" + target.id]
-        );
+          ["wall:" + target.id]);
         if (regions[0].area() < target.outline.area() - 1e-9) {
           var changed = result.updateWallMaterial(target.id, regions[0]);
         }

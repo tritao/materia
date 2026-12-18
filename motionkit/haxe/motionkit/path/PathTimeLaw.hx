@@ -69,12 +69,10 @@ class PathTimeLaw {
         case _:
           BindingConstraintKind.SpeedCap;
       };
-      bindings.push(new BindingConstraint(
-        native.get_stage_index(),
+      bindings.push(new BindingConstraint(native.get_stage_index(),
         native.get_kind() == MotionKitNativeConstants.MK_TIMING_BINDING_FEED_CAP ? -1 : native.get_joint(),
         kind,
-        native.get_limit()
-      ));
+        native.get_limit()));
     }
     return bindings;
   }

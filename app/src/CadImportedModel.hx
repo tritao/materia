@@ -58,10 +58,8 @@ class CadImportedModel implements CadSessionModel {
     }
   }
 
-  public function collisionBoundsFor(source:Shape):CadCollisionBounds return CadCollisionBounds.fromKernelBounds(
-    source.bounds(),
-    CadSceneGeometry.METRES_PER_MILLIMETRE
-  );
+  public function collisionBoundsFor(source:Shape):CadCollisionBounds return CadCollisionBounds.fromKernelBounds(source.bounds(),
+    CadSceneGeometry.METRES_PER_MILLIMETRE);
 
   public function tessellationSeconds():Float return lastTessellationSeconds;
 
@@ -72,20 +70,17 @@ class CadImportedModel implements CadSessionModel {
   }
 
   public function setSceneDimensions(width:Float,
-    height:Float, depth:Float):Void throw "Imported STEP geometry has fixed dimensions; edit it with authored features";
+      height:Float,
+      depth:Float):Void throw "Imported STEP geometry has fixed dimensions; edit it with authored features";
 
   public function featureNames():Array<String> return [for (index in 0
     ...document.featureCount()) if (document.featureAt(index).active) document.featureAt(index).serializationType()];
 
-  public function faceFingerprint(index:Int):TopologyFingerprint return CadModelTopology.faceFingerprint(
-    document.result(),
-    index
-  );
+  public function faceFingerprint(index:Int):TopologyFingerprint return CadModelTopology.faceFingerprint(document.result(),
+    index);
 
-  public function remapFace(fingerprint:TopologyFingerprint):Int return CadModelTopology.remapFace(
-    document.result(),
-    fingerprint
-  );
+  public function remapFace(fingerprint:TopologyFingerprint):Int return CadModelTopology.remapFace(document.result(),
+    fingerprint);
 
   public function exportStep(path:String):Void document.result().exportStep(path);
 }

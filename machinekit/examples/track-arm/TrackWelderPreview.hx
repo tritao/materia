@@ -23,8 +23,7 @@ class TrackWelderPreview {
     var seams = [for (seam in found) if (seam.name() == "work/basePlate:box.+z|work/upright:box.+y") seam];
     if (seams.length != 1) throw "The long T-joint must have one near-side seam";
     var feeder = cell.feeder;
-    scene.missions = [{steps: [WeldingRecipe.passStep(
-      5,
+    scene.missions = [{steps: [WeldingRecipe.passStep(5,
       {
         diameterMm: feeder.wireDiameterMm,
         depositionEfficiency: feeder.depositionEfficiency,
@@ -33,8 +32,7 @@ class TrackWelderPreview {
       seams,
       weldment.reference,
       WeldMetal.carrierOf(cell, weldment),
-      scene.metresPerUnit
-    )]}];
+      scene.metresPerUnit)]}];
     return SceneArtifact.encode(scene);
   }
 }

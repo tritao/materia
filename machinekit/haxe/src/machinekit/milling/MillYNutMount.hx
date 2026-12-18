@@ -22,9 +22,8 @@ class MillYNutMount extends MachineComponent {
   public static inline var BOSS_WIDTH:Float = 116;
   public static inline var BOSS_DEPTH:Float = 28;
   public static function anchors():Array<{x:Float, y:Float}> return [for (x in [-40.0, 40.0]) for (y in [14.0, 48.0]) {
-    x:x, y:y
-  }
-  ];
+    x: x, y: y
+  }];
   public static function pilots():Array<{x:Float, y:Float}> return [{x: -32, y: 32}, {x: 32, y: 32}];
   public static function parameters():Array<ComponentParameter> return [
     P.flag("reinforced", false),
@@ -32,22 +31,18 @@ class MillYNutMount extends MachineComponent {
   ];
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.milling.y-nut-mount",
+    return recipe.get(() -> new ComponentType("machinekit.milling.y-nut-mount",
       parameters(),
-      v -> new MillYNutMount(v)
-    ).numbered(_ -> "MILL-Y-NUT-MOUNT"));
+      v -> new MillYNutMount(v)).numbered(_ -> "MILL-Y-NUT-MOUNT"));
   }
   public function new(?v:ComponentValues) {
     v = P.resolve(parameters(), v);
     if (v.boolean("serviceAccess") && !v.boolean("reinforced")) throw "Nut service slot requires reinforced adapter";
-    super(
-      "MILL-Y-NUT-MOUNT",
+    super("MILL-Y-NUT-MOUNT",
       v.boolean("reinforced") ? "Registered Y nut saddle adapter" : "Compact Y nut saddle mounting plate",
       "steel",
       false,
-      v
-    );
+      v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     if (v.boolean("serviceAccess")) addFacet(makeInterfaces());
   }
@@ -99,7 +94,8 @@ class MillYNutMount extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var up = Vector.Z();
     function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
       return b.cylinderAlong(new Vector(x, y, 0), up, r, z0, z1);
@@ -118,11 +114,20 @@ class MillYNutMount extends MachineComponent {
     }
     // Shallow rear lip locates the nut flange without moving its axial seat.
     var gap = service ? SERVICE_WIDTH : 10;
-    var register = b.label(b.cutAll(post(nut.flangeDiameter / 2 + 3.5, -1.5, 1), [post(nut.flangeDiameter / 2 + 0.05, -2, 2),
-      b.boxBetween(-gap / 2, gap / 2, 22, 34, -2, 1)], ["register bore", "register gap"]), "Flange register");
-    var pieces:Array<cadkit.parametric.Feature> = [b.label(b.boxBetween(-50, 50, -28, 64, 0, THICKNESS), "Plate"), register];
+    var register = b.label(b.cutAll(post(nut.flangeDiameter / 2 + 3.5, -1.5, 1), [
+      post(nut.flangeDiameter / 2 + 0.05, -2, 2),
+      b.boxBetween(-gap / 2, gap / 2, 22, 34, -2, 1)
+    ], [
+      "register bore",
+      "register gap"
+    ]), "Flange register");
+    var pieces:Array<cadkit.parametric.Feature> = [
+      b.label(b.boxBetween(-50, 50, -28, 64, 0, THICKNESS), "Plate"),
+      register
+    ];
     for (k => p in pilots()) pieces.push(b.label(post(3, -8, 1, p.x, p.y), 'Pilot ${k + 1}'));
-    var tools:Array<cadkit.parametric.Feature> = [post((nut.screwDiameter + 2) / 2, -1, THICKNESS + 1)], labels = ["shaft clearance"];
+    var tools:Array<cadkit.parametric.Feature> = [post((nut.screwDiameter + 2) / 2, -1, THICKNESS + 1)],
+      labels = ["shaft clearance"];
     if (service) {
       // Open, end-milled service slot, not a drilled hole tangent to an edge.
       var root = SERVICE_BOTTOM + SERVICE_WIDTH / 2;
@@ -145,6 +150,7 @@ class MillYNutMount extends MachineComponent {
         labels.push('anchor seat ${k + 1}');
       }
     }
-    return b.label(b.cutAll(b.label(b.unionAll(pieces), "Plate, register and pilots"), tools, labels), "Bores, slot and anchors");
+    return b.label(b.cutAll(b.label(b.unionAll(pieces), "Plate, register and pilots"), tools, labels),
+      "Bores, slot and anchors");
   }
 }

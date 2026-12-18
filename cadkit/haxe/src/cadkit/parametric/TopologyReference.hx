@@ -29,14 +29,12 @@ class TopologyReference {
   private var resolvedByValue:ResolutionMethod;
   private var candidatesValue:Array<TopologyFingerprint>;
 
-  public function new(
-    feature:Feature,
-    topology:Null<Shape>,
-    ?savedKind:CadKit.ShapeKind,
-    ?savedFingerprint:TopologyFingerprint,
-    ?remapFeature:Feature,
-    ?fallbackSelection:SelectionRecipe
-  ) {
+  public function new(feature:Feature,
+      topology:Null<Shape>,
+      ?savedKind:CadKit.ShapeKind,
+      ?savedFingerprint:TopologyFingerprint,
+      ?remapFeature:Feature,
+      ?fallbackSelection:SelectionRecipe) {
     this.feature = feature;
     this.remapFeature = remapFeature == null ? feature : remapFeature;
     this.fallbackSelection = fallbackSelection;
@@ -61,22 +59,18 @@ class TopologyReference {
     feature.registerTopologyReference(this);
   }
 
-  public static function fromFingerprint(
-    feature:Feature,
-    kind:CadKit.ShapeKind,
-    fingerprint:TopologyFingerprint,
-    ?remapFeature:Feature,
-    ?fallbackSelection:SelectionRecipe
-  ):TopologyReference {
+  public static function fromFingerprint(feature:Feature,
+      kind:CadKit.ShapeKind,
+      fingerprint:TopologyFingerprint,
+      ?remapFeature:Feature,
+      ?fallbackSelection:SelectionRecipe):TopologyReference {
     return new TopologyReference(feature, null, kind, fingerprint, remapFeature, fallbackSelection);
   }
 
-  public static function fromShape(
-    feature:Feature,
-    topology:Shape,
-    ?remapFeature:Feature,
-    ?fallbackSelection:SelectionRecipe
-  ):TopologyReference {
+  public static function fromShape(feature:Feature,
+      topology:Shape,
+      ?remapFeature:Feature,
+      ?fallbackSelection:SelectionRecipe):TopologyReference {
     return new TopologyReference(feature, topology, null, null, remapFeature, fallbackSelection);
   }
 
@@ -161,34 +155,27 @@ class TopologyReference {
       markAmbiguous();
       // Name what it could mean, so an edit rolled back on this error still tells the user what happened.
       var choices = [for (candidate in candidatesValue) candidate.describe()];
-      throw new ParametricError(
-        "topology reference is Ambiguous" + (choices.length > 0 ? " between " + choices.join(" and ") : ""),
-        ReferenceState.Ambiguous
-      );
+      throw new ParametricError("topology reference is Ambiguous"
+        + (choices.length > 0 ? " between " + choices.join(" and ") : ""),
+        ReferenceState.Ambiguous);
     }
     if (creatorRemoved()) {
       markDeleted();
-      throw new ParametricError(
-        "topology reference is Deleted: the feature that made it is gone",
-        ReferenceState.Deleted
-      );
+      throw new ParametricError("topology reference is Deleted: the feature that made it is gone",
+        ReferenceState.Deleted);
     }
     markUnresolved();
-    throw new ParametricError(
-      "topology reference could not be matched with sufficient confidence",
-      ReferenceState.Unresolved
-    );
+    throw new ParametricError("topology reference could not be matched with sufficient confidence",
+      ReferenceState.Unresolved);
   }
 
   public function prepareRemap(result:Null<Shape>):TopologyReferenceUpdate {
-    if (state == ReferenceState.Closed) return new TopologyReferenceUpdate(
-      this,
+    if (state == ReferenceState.Closed) return new TopologyReferenceUpdate(this,
       null,
       fingerprint,
       state,
       fallbackAmbiguous,
-      true
-    );
+      true);
 
     var next:Null<Shape> = null;
     var nextState:ReferenceState = ReferenceState.Unresolved;
@@ -234,16 +221,14 @@ class TopologyReference {
         nextState = nextAmbiguous
           ? ReferenceState.Ambiguous : creatorRemoved() ? ReferenceState.Deleted : ReferenceState.Unresolved;
       }
-      return new TopologyReferenceUpdate(
-        this,
+      return new TopologyReferenceUpdate(this,
         next,
         nextFingerprint,
         nextState,
         nextAmbiguous,
         false,
         method,
-        candidates
-      );
+        candidates);
     } catch (error:Dynamic) {
       if (next != null) next.close();
       throw error;

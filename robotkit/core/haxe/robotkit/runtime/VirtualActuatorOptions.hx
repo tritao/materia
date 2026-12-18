@@ -29,21 +29,19 @@ class VirtualActuatorOptions {
   public function holdInterval():Float return holdStiffness
     > 0.0 ? 0.5 * Math.sqrt(holdInertia / holdStiffness) : Math.POSITIVE_INFINITY;
 
-  public function new(
-    id:String,
-    jointIndex:Int,
-    ratio:Float,
-    offset:Float,
-    stepsPerUnit:Float,
-    minStepTicks:Int = 1,
-    directionSetupTicks:Int = 0,
-    skewBound:Float = 0.0,
-    feedbackJointIndex:Int = -1,
-    feedbackRatio:Float = 1.0,
-    feedbackOffset:Float = 0.0,
-    holdStiffness:Float = 0.0,
-    holdInertia:Float = 0.0
-  ) {
+  public function new(id:String,
+      jointIndex:Int,
+      ratio:Float,
+      offset:Float,
+      stepsPerUnit:Float,
+      minStepTicks:Int = 1,
+      directionSetupTicks:Int = 0,
+      skewBound:Float = 0.0,
+      feedbackJointIndex:Int = -1,
+      feedbackRatio:Float = 1.0,
+      feedbackOffset:Float = 0.0,
+      holdStiffness:Float = 0.0,
+      holdInertia:Float = 0.0) {
     if (id == null || id.length == 0 || id.length > 63 || jointIndex < 0 || jointIndex >= 64
       || !Math.isFinite(ratio) || ratio == 0.0 || !Math.isFinite(offset) || !Math.isFinite(stepsPerUnit)
       || stepsPerUnit <= 0.0 || minStepTicks < 1 || directionSetupTicks < 0 || directionSetupTicks > 65535

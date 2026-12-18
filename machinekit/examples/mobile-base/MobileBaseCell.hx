@@ -16,12 +16,10 @@ class RoomBlock extends MachineComponent {
 
   public function new(length:Float, width:Float, height:Float, material:String, name:String) {
     if (!(length > 0) || !(width > 0) || !(height > 0)) throw "Room block needs positive dimensions";
-    super(
-      '${name.toUpperCase()}-${Dimension.format(length)}x${Dimension.format(width)}x${Dimension.format(height)}',
+    super('${name.toUpperCase()}-${Dimension.format(length)}x${Dimension.format(width)}x${Dimension.format(height)}',
       name,
       material,
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
@@ -33,7 +31,13 @@ class RoomBlock extends MachineComponent {
 
   override public function revisionFingerprint():Null<String> {
     var number = machinekit.component.ComponentNumberKey.encode;
-    return machinekit.component.BomRevision.fingerprint(["RoomBlock", materialSpec(), number(length), number(width), number(height)].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([
+      "RoomBlock",
+      materialSpec(),
+      number(length),
+      number(width),
+      number(height)
+    ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
 
@@ -98,11 +102,9 @@ class MobileBaseCell extends MachineAssembly {
     var wallX = new RoomBlock(ROOM_LENGTH + 2 * WALL, WALL, WALL_HEIGHT, "painted steel", "Wall");
     var wallY = new RoomBlock(WALL, ROOM_WIDTH, WALL_HEIGHT, "painted steel", "Wall");
     // The floor is a slab the walls stand on the edge of, lowered so its top is z = 0: what is dropped in the room lands on it.
-    addComponent(
-      "floor",
+    addComponent("floor",
       new RoomBlock(ROOM_LENGTH + 2 * WALL, ROOM_WIDTH + 2 * WALL, FLOOR, "painted steel", "Floor"),
-      AssemblyFrames.translation(0, 0, -FLOOR)
-    );
+      AssemblyFrames.translation(0, 0, -FLOOR));
     addComponent("wallNorth", wallX, AssemblyFrames.translation(0, hy + WALL / 2, 0));
     addComponent("wallSouth", wallX, AssemblyFrames.translation(0, -hy - WALL / 2, 0));
     addComponent("wallEast", wallY, AssemblyFrames.translation(hx + WALL / 2, 0, 0));
@@ -111,22 +113,16 @@ class MobileBaseCell extends MachineAssembly {
     table("tableNorth", 800, 500, AT_NORTH);
     table("tableEast", 500, 800, AT_EAST);
     var seat = seatAhead(AT_NORTH);
-    addComponent(
-      "workpiece",
-      new ArmBlock(
-        RobotArm.WORKPIECE_WIDTH,
-        RobotArm.WORKPIECE_WIDTH,
-        RobotArm.WORKPIECE_HEIGHT,
-        "birch plywood",
-        "Workpiece", true
-      ),
-      AssemblyFrames.translation(seat.x, seat.y, TABLE_TOP)
-    );
-    addComponent(
-      "pillar",
+    addComponent("workpiece",
+      new ArmBlock(RobotArm.WORKPIECE_WIDTH,
+      RobotArm.WORKPIECE_WIDTH,
+      RobotArm.WORKPIECE_HEIGHT,
+      "birch plywood",
+      "Workpiece", true),
+      AssemblyFrames.translation(seat.x, seat.y, TABLE_TOP));
+    addComponent("pillar",
       new RoomBlock(300, 300, 1000, "painted steel", "Pillar"),
-      AssemblyFrames.translation(0, 0, 0)
-    );
+      AssemblyFrames.translation(0, 0, 0));
     addComponent("dock", new RoomBlock(200, 500, 300, "plastic", "Dock"), AssemblyFrames.translation(-2350, 1000, 0));
   }
 
@@ -149,7 +145,7 @@ class MobileBaseCell extends MachineAssembly {
   public static inline var SEAT_INSET:Float = 100;
 
   /** The point the arm reaches when the robot stands at `at`. */
-  public static function seatAhead(at:FloorPose): {x: Float, y: Float} return {
+  public static function seatAhead(at:FloorPose):{x:Float, y:Float} return {
     x: at.x + Math.cos(at.yaw) * (MobileBase.PAYLOAD_X + REACH),
     y: at.y + Math.sin(at.yaw) * (MobileBase.PAYLOAD_X + REACH)
   };

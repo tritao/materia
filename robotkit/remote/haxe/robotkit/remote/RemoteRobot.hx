@@ -43,7 +43,7 @@ class RemoteRobot implements Robot {
   final sensorStreams = new robotkit.streams.SensorStreams();
   var lastWireObservationOrdinal:Int64 = Int64.ofInt(0);
   final sensorSourceReceipts:Map<String, Int64> = [];
-  var changeListener:Null<RobotId -> Void> = null;
+  var changeListener:Null<RobotId->Void> = null;
 
   public function new(id:RobotId, ?credentials:robotkit.auth.ClientCredentials) {
     if (id == null || id.length == 0) throw "RemoteRobot requires a non-empty logical ID";
@@ -112,30 +112,23 @@ class RemoteRobot implements Robot {
 
   public function description():RobotDescription {
     var value = client.description;
-    return value == null ? new RobotDescription(logicalId, logicalId, [], []) : new RobotDescription(
-      logicalId,
+    return value == null ? new RobotDescription(logicalId, logicalId, [], []) : new RobotDescription(logicalId,
       value.name,
       value.links,
-      value.joints
-    );
+      value.joints);
   }
 
   public function capabilities():RobotCapabilities {
     var value = client.capabilities;
-    return value == null ? new RobotCapabilities(
-      logicalId,
+    return value == null ? new RobotCapabilities(logicalId,
       0,
       [],
       ExecutionCapabilities.unavailable(),
-      new TimingCapabilities(false, false, Unchecked)
-    ) : robotkit.protocol.CapabilityCodec.decode(
-      value,
-      logicalId
-    );
+      new TimingCapabilities(false, false, Unchecked)) : robotkit.protocol.CapabilityCodec.decode(value,
+      logicalId);
   }
 
-  public function snapshot():RobotSnapshot return new RobotSnapshot(
-    currentSnapshot.id,
+  public function snapshot():RobotSnapshot return new RobotSnapshot(currentSnapshot.id,
     currentSnapshot.sourceSequence,
     currentSnapshot.sourceTimestampNs,
     currentSnapshot.positions.toArray(),
@@ -159,8 +152,7 @@ class RemoteRobot implements Robot {
     currentSnapshot.committedUntilNs,
     currentSnapshot.queueEndTimeNs,
     null,
-    currentSnapshot.streamSequences
-  );
+    currentSnapshot.streamSequences);
 
   public function streams():robotkit.streams.SensorStreams return sensorStreams;
 
@@ -214,7 +206,7 @@ class RemoteRobot implements Robot {
 
   public function resetSafety():Void client.resetSafety();
 
-  public function setChangeListener(listener:Null<RobotId -> Void>):Void {
+  public function setChangeListener(listener:Null<RobotId->Void>):Void {
     changeListener = listener;
   }
 
@@ -226,8 +218,7 @@ class RemoteRobot implements Robot {
 
   function onState(value:RobotStateMsg):Void {
     connectBulk();
-    currentSnapshot = new RobotSnapshot(
-      logicalId,
+    currentSnapshot = new RobotSnapshot(logicalId,
       value.sequence,
       value.sourceTimestampNs,
       value.q,
@@ -251,8 +242,7 @@ class RemoteRobot implements Robot {
       value.committedUntilNs,
       value.queueEndTimeNs,
       null,
-      robotkit.protocol.StreamSequenceMsg.values(value.streamSequences)
-    );
+      robotkit.protocol.StreamSequenceMsg.values(value.streamSequences));
     notifyChanged();
   }
 
@@ -264,8 +254,7 @@ class RemoteRobot implements Robot {
   function onSensor(value:SensorFrameMsg):Void {
     var welcome = client.welcome;
     if (welcome != null && Int64.compare(value.robotId, welcome.robotId) != 0) return;
-    var frame = new SensorFrame(
-      value.sensorId,
+    var frame = new SensorFrame(value.sensorId,
       value.kind,
       value.frameId,
       value.sequence,
@@ -274,8 +263,7 @@ class RemoteRobot implements Robot {
       NativeKit.nk_time_now_ns(),
       value.linkId,
       value.mountPosition,
-      value.mountRotation
-    );
+      value.mountRotation);
     updateSensor(frame, value.receivedTimestampNs);
   }
 
@@ -284,8 +272,7 @@ class RemoteRobot implements Robot {
     var welcome = client.welcome;
     if (welcome != null && Int64.compare(metadata.robotId, welcome.robotId) != 0) return;
     var image = value.image();
-    var frame = new SensorFrame(
-      metadata.sensorId,
+    var frame = new SensorFrame(metadata.sensorId,
       metadata.kind,
       metadata.frameId,
       metadata.sequence,
@@ -297,8 +284,7 @@ class RemoteRobot implements Robot {
       metadata.mountRotation,
       metadata.sourceClockId,
       "robotkit.monotonic",
-      image
-    );
+      image);
     updateSensor(frame, metadata.receivedTimestampNs);
   }
 

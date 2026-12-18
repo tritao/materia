@@ -107,7 +107,7 @@ typedef MachineAssemblyMassProperties = {
   /** Functional folder for subsequently added local members and includes. */
   public function group(path:String):Void activeGroup = checkedGroup(path);
 
-  public function withGroup(path:String, build:Void -> Void):Void {
+  public function withGroup(path:String, build:Void->Void):Void {
     var previous = activeGroup;
     activeGroup = checkedGroup(path);
     try build() catch (error:Dynamic) {
@@ -144,7 +144,8 @@ typedef MachineAssemblyMassProperties = {
       var path = folder == "" ? local : local == "Ungrouped" ? folder : folder + "/" + local;
       var memberId = prefix == "" ? id : prefix + "/" + id;
       if (mechanical.member(id) != null) result.set(memberId, path);
-      else mechanical.requireSubassembly(id).assembly.collectGroups(result, memberId, groupIncludes.exists(id) ? path : path + "/" + id);
+      else mechanical.requireSubassembly(id).assembly.collectGroups(result, memberId,
+        groupIncludes.exists(id) ? path : path + "/" + id);
     }
   }
 
@@ -177,10 +178,11 @@ typedef MachineAssemblyMassProperties = {
   /** Transfer a local removal to a containing machine which owns its payload.
    * The parent must declare the replacement with the complete member bundle. */
   public function takeServiceRemoval(id:String):machinekit.design.DesignRequirement {
-    for(i in 0...designRequirementList.length)switch designRequirementList[i] {
-      case ServiceRemoval(name,_,_,_,_) if(name==id):
-        var taken=designRequirementList.splice(i,1)[0];changed();
-        return machinekit.design.DesignRequirements.copy(taken,same);
+    for (i in 0...designRequirementList.length) switch designRequirementList[i] {
+      case ServiceRemoval(name, _, _, _, _) if (name == id):
+        var taken = designRequirementList.splice(i, 1)[0];
+        changed();
+        return machinekit.design.DesignRequirements.copy(taken, same);
       case _:
     }
     throw 'No local service procedure "$id"';
@@ -191,20 +193,18 @@ typedef MachineAssemblyMassProperties = {
       case ServiceRemoval(name, movers, legs, prerequisites, at) if (name == id):
         var combined = prerequisites.copy();
         for (member in off) if (combined.indexOf(member) < 0) combined.push(member);
-        designRequirementList[i] = machinekit.design.DesignRequirements.copy(ServiceRemoval(name, movers, legs, combined, at), same);
+        designRequirementList[i] = machinekit.design.DesignRequirements.copy(ServiceRemoval(name, movers, legs,
+          combined, at), same);
         changed();
         return;
       case _:
     }
     throw 'No local service procedure "$id"';
   }
-  public function designRequirements():Array<machinekit.design.DesignRequirement
-    > return [for (r in flat().designRequirements) machinekit.design.DesignRequirements.copy(
-      r,
-      same
-    )];
-  public function new() {
-  }
+  public function designRequirements():Array<machinekit.design.DesignRequirement> return [for (r in flat()
+    .designRequirements) machinekit.design.DesignRequirements.copy(r,
+    same)];
+  public function new() {}
 
   // Saved form ------------------------------------------------------------------------------
 
@@ -214,14 +214,13 @@ typedef MachineAssemblyMassProperties = {
   /** Generated wire codec; reject every unbuildable member before emitting a file. */
   public function encode():String return MachineAssemblyCodec.encode(describe());
 
-  public static function decode(text:String, ?registry:ComponentRegistry):MachineAssembly return fromDescription(
-    MachineAssemblyCodec.decode(text),
-    registry
-  );
+  public static function decode(text:String,
+      ?registry:ComponentRegistry):MachineAssembly return fromDescription(MachineAssemblyCodec.decode(text),
+    registry);
 
   /** Rebuild through registered recipes; no component object is stored in the description. */
   public static function fromDescription(description:MachineAssemblyDescription,
-    ?registry:ComponentRegistry):MachineAssembly {
+      ?registry:ComponentRegistry):MachineAssembly {
     var result = new MachineAssembly();
     MachineAssemblyCodec.read(description, result, registry);
     return result;
@@ -256,10 +255,8 @@ typedef MachineAssemblyMassProperties = {
       connectorName: entry.connectorName
     });
     for (joint in mechanical.joints) target.mechanical.joints.push(MechanicalAssembly.copyJoint(joint, same));
-    for (coupling in mechanical.couplings) target.mechanical.couplings.push(MechanicalAssembly.copyCoupling(
-      coupling,
-      same
-    ));
+    for (coupling in mechanical.couplings) target.mechanical.couplings.push(MechanicalAssembly.copyCoupling(coupling,
+      same));
     for (entry in services.connections) target.services.connections.push({
       id: entry.id,
       fromInstance: entry.fromInstance,
@@ -349,10 +346,8 @@ typedef MachineAssemblyMassProperties = {
     for (port in entry.component.ports()) {
       var replacement = component.port(port.name);
       if (replacement.kind != port.kind
-        || replacement.role != port.role || !machinekit.component.PortInterfaces.compatible(
-          replacement.iface,
-          port.iface
-        )) throw 'Replacement changes the port interface "$id/${port.name}"';
+        || replacement.role != port.role || !machinekit.component.PortInterfaces.compatible(replacement.iface,
+        port.iface)) throw 'Replacement changes the port interface "$id/${port.name}"';
     }
     entry.component = component;
     changed();
@@ -400,11 +395,12 @@ typedef MachineAssemblyMassProperties = {
    * Its groups go below `path`; the containing assembly chooses which service ports to expose.
    */
   public function includeAsGroup(path:String, id:String, assembly:MachineAssembly, ?pose:AssemblyFrame,
-    keepMemberIds:Bool = false):Void {
+      keepMemberIds:Bool = false):Void {
     if (keepMemberIds) {
       // Inline a unit whose placements are already in this assembly's frame.
       // Its physical IDs stay authoritative; no second namespace or aliases.
-      if (assembly == null || assembly == this || pose != null) throw "Inline group needs a distinct assembly in the containing frame";
+      if (assembly == null || assembly == this
+        || pose != null) throw "Inline group needs a distinct assembly in the containing frame";
       InstancePath.segment(id);
       checkedGroup(path);
       var exposedPorts = services.exposures.length;
@@ -428,92 +424,78 @@ typedef MachineAssemblyMassProperties = {
 
   public function subassemblies():Array<MachineSubassembly> return mechanical.subassemblies.copy();
 
-  public function addMate(
-    id:String,
-    kind:AssemblyJointType,
-    parent:String,
-    parentConnector:String,
-    child:String,
-    childConnector:String,
-    value:Float = 0
-  ):Void addMateOnAxis(
-    id,
+  public function addMate(id:String,
+      kind:AssemblyJointType,
+      parent:String,
+      parentConnector:String,
+      child:String,
+      childConnector:String,
+      value:Float = 0):Void addMateOnAxis(id,
     kind,
     parent,
     parentConnector,
     child,
     childConnector,
     {x: 0, y: 1, z: 0},
-    value
-  );
+    value);
 
-  public function addMateOnAxis(
-    id:String,
-    kind:AssemblyJointType,
-    parent:String,
-    parentConnector:String,
-    child:String,
-    childConnector:String,
-    axis:AssemblyVector,
-    value:Float = 0,
-    ?limits:AssemblyJointLimits
-  ):Void addJoint({
-    id: id,
-    type: kind,
-    role: AssemblyJointRole.Tree,
-    parent: parent,
-    parentConnector: parentConnector,
-    child: child,
-    childConnector: childConnector,
-    axis: axis,
-    limits: resolvedLimits(limits),
-    defaultValue: value
-  });
+  public function addMateOnAxis(id:String,
+      kind:AssemblyJointType,
+      parent:String,
+      parentConnector:String,
+      child:String,
+      childConnector:String,
+      axis:AssemblyVector,
+      value:Float = 0,
+      ?limits:AssemblyJointLimits):Void addJoint({
+        id: id,
+        type: kind,
+        role: AssemblyJointRole.Tree,
+        parent: parent,
+        parentConnector: parentConnector,
+        child: child,
+        childConnector: childConnector,
+        axis: axis,
+        limits: resolvedLimits(limits),
+        defaultValue: value
+      });
 
-  public function addConstraint(
-    id:String,
-    kind:AssemblyJointType,
-    parent:String,
-    parentConnector:String,
-    child:String,
-    childConnector:String,
-    ?tolerance:Float
-  ):Void addConstraintOnAxis(
-    id,
+  public function addConstraint(id:String,
+      kind:AssemblyJointType,
+      parent:String,
+      parentConnector:String,
+      child:String,
+      childConnector:String,
+      ?tolerance:Float):Void addConstraintOnAxis(id,
     kind,
     parent,
     parentConnector,
     child,
     childConnector,
     {x: 0, y: 1, z: 0},
-    tolerance
-  );
+    tolerance);
 
-  public function addConstraintOnAxis(
-    id:String,
-    kind:AssemblyJointType,
-    parent:String,
-    parentConnector:String,
-    child:String,
-    childConnector:String,
-    axis:AssemblyVector,
-    ?tolerance:Float,
-    ?limits:AssemblyJointLimits
-  ):Void addJoint(
-    {
-      id: id,
-      type: kind,
-      role: AssemblyJointRole.Closure,
-      parent: parent,
-      parentConnector: parentConnector,
-      child: child,
-      childConnector: childConnector,
-      axis: axis,
-      limits: resolvedLimits(limits),
-      defaultValue: 0
-    },
-    tolerance
-  );
+  public function addConstraintOnAxis(id:String,
+      kind:AssemblyJointType,
+      parent:String,
+      parentConnector:String,
+      child:String,
+      childConnector:String,
+      axis:AssemblyVector,
+      ?tolerance:Float,
+      ?limits:AssemblyJointLimits):Void addJoint({
+        id: id,
+        type: kind,
+        role: AssemblyJointRole.Closure,
+        parent: parent,
+        parentConnector: parentConnector,
+        child: child,
+        childConnector: childConnector,
+        axis: axis,
+        limits: resolvedLimits(limits),
+        defaultValue: 0
+      },
+    tolerance);
 
   function addJoint(joint:KinematicJoint, ?tolerance:Float):Void {
     requireOperationId(joint.id);
@@ -560,22 +542,20 @@ typedef MachineAssemblyMassProperties = {
     throw 'Missing assembly joint "$jointId"';
   }
 
-  public function addCoupling(
-    id:String,
-    source:String,
-    target:String,
-    ratio:Float,
-    offset:Float = 0,
-    ?efficiency:Float,
-    ?stiffness:Float,
-    ?backlash:Float,
-    ?drag:Float,
-    ?assumed:haxe.ds.ReadOnlyArray<String>,
-    ?assumptions:haxe.ds.ReadOnlyArray<materia.assembly.AssemblyDefinition.QuantityAssumption>,
-    ?dampingRatio:Float,
-    ?stiffnessLaw:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring>,
-    ?calibration:materia.assembly.BeltCalibration
-  ):Void {
+  public function addCoupling(id:String,
+      source:String,
+      target:String,
+      ratio:Float,
+      offset:Float = 0,
+      ?efficiency:Float,
+      ?stiffness:Float,
+      ?backlash:Float,
+      ?drag:Float,
+      ?assumed:haxe.ds.ReadOnlyArray<String>,
+      ?assumptions:haxe.ds.ReadOnlyArray<materia.assembly.AssemblyDefinition.QuantityAssumption>,
+      ?dampingRatio:Float,
+      ?stiffnessLaw:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring>,
+      ?calibration:materia.assembly.BeltCalibration):Void {
     if (drives.transmission(id) != null) throw 'Transmission coupling "$id" is read-only; edit its parts or allowances';
     requireOperationId(id);
     if (source == null || source.length == 0
@@ -589,21 +569,17 @@ typedef MachineAssemblyMassProperties = {
     };
     if (efficiency != null) coupling.efficiency = efficiency;
     if (stiffness != null) coupling.stiffness = stiffness;
-    if (stiffnessLaw != null) coupling.stiffnessLaw = materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(
-      stiffnessLaw,
-      id -> id
-    );
-    if (calibration != null) coupling.calibration = materia.assembly.BeltCalibration.BeltCalibrations.copy(
-      calibration,
-      same
-    );
+    if (stiffnessLaw != null) coupling.stiffnessLaw =
+      materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(stiffnessLaw,
+      id -> id);
+    if (calibration != null) coupling.calibration = materia.assembly.BeltCalibration.BeltCalibrations.copy(calibration,
+      same);
     if (dampingRatio != null) coupling.dampingRatio = dampingRatio;
     if (backlash != null) coupling.backlash = backlash;
     if (drag != null) coupling.drag = drag;
     if (assumptions != null && assumptions.length > 0) coupling.assumptions = [for (value in assumptions) {
-      quantity:value.quantity, label:value.label
-    }
-    ];
+      quantity: value.quantity, label: value.label
+    }];
     if (assumed != null && assumed.length > 0) coupling.assumed = [for (label in assumed) label];
     mechanical.couplings.push(coupling);
     changed();
@@ -649,15 +625,13 @@ typedef MachineAssemblyMassProperties = {
 
   // Services ---------------------------------------------------------------------------------
 
-  public function connectPorts(
-    id:String,
-    fromInstance:String,
-    fromPort:String,
-    toInstance:String,
-    toPort:String,
-    ?line:BomItem,
-    lineMass:AssemblyBomMass = Unknown
-  ):Void {
+  public function connectPorts(id:String,
+      fromInstance:String,
+      fromPort:String,
+      toInstance:String,
+      toPort:String,
+      ?line:BomItem,
+      lineMass:AssemblyBomMass = Unknown):Void {
     var from = resolvePort(fromInstance, fromPort), to = resolvePort(toInstance, toPort);
     var first = requirePort(from), second = requirePort(to);
     if ((first.role == Consumer && second.role != Consumer) || (first.role == Passive && second.role == Supply)) {
@@ -698,10 +672,9 @@ typedef MachineAssemblyMassProperties = {
   }
 
   public function port(name:String, prefix:String = ""):PortRef {
-    for (entry in services.exposures) if (entry.name == name) return ServiceNetwork.portRef(
-      join(prefix, entry.instanceId),
-      entry.portName
-    );
+    for (entry in services.exposures) if (entry.name == name) return ServiceNetwork.portRef(join(prefix,
+      entry.instanceId),
+      entry.portName);
     throw 'Missing assembly port "$name"';
   }
 
@@ -712,10 +685,8 @@ typedef MachineAssemblyMassProperties = {
   }
 
   /** Ordered member/port path from a consumer to its supplied boundary. */
-  public function upstreamChain(instanceId:String, portName:String):Array<String> return suppliedTrace(
-    instanceId,
-    portName
-  ).chain.copy();
+  public function upstreamChain(instanceId:String, portName:String):Array<String> return suppliedTrace(instanceId,
+    portName).chain.copy();
 
   function suppliedTrace(instanceId:String, portName:String):ServiceNetwork.ServiceTrace {
     var flat = flat();
@@ -734,14 +705,12 @@ typedef MachineAssemblyMassProperties = {
 	 * follower sits at zero where the leader is at `leaderZero`. Rebuilding the assembly from its
 	 * description works the ratio out again from the parts' values then. Returns the ratio.
 	 */
-  public function addTransmission(
-    id:String,
-    leader:String,
-    follower:String,
-    source:Transmission,
-    sense:Sense,
-    leaderZero:Float = 0
-  ):Float {
+  public function addTransmission(id:String,
+      leader:String,
+      follower:String,
+      source:Transmission,
+      sense:Sense,
+      leaderZero:Float = 0):Float {
     var record:TransmissionRecord = {coupling: id, source: source, sense: sense, leaderZero: leaderZero};
     var relation = DriveSystem.resolve(derived(), record, leader, false, follower);
     var ratio = relation.ratio;
@@ -768,12 +737,10 @@ typedef MachineAssemblyMassProperties = {
   }
 
   /** Change each stated allowance independently; rebuilding keeps the fields left alone. */
-  public function setTransmissionOverrides(
-    id:String,
-    stiffness:AllowanceEdit = Leave,
-    backlash:AllowanceEdit = Leave,
-    drag:AllowanceEdit = Leave
-  ):Void {
+  public function setTransmissionOverrides(id:String,
+      stiffness:AllowanceEdit = Leave,
+      backlash:AllowanceEdit = Leave,
+      drag:AllowanceEdit = Leave):Void {
     var entry = ownTransmission(id);
     var proposed = DriveSystem.copyTransmission(entry, same);
     proposed.stiffness = editAllowance(entry.stiffness, stiffness);
@@ -839,20 +806,17 @@ typedef MachineAssemblyMassProperties = {
 	 * bending speed (`LeadScrew.criticalSpeed`); the cap flows through `RobotModel.coupledLimits` to
 	 * its axis. Call it once the screw's joint exists. Returns the cap in rad/s.
 	 */
-  public function supportScrew(
-    id:String,
-    near:machinekit.motion.ScrewSupport,
-    far:machinekit.motion.ScrewSupport,
-    ?unsupported:Float
-  ):Float {
+  public function supportScrew(id:String,
+      near:machinekit.motion.ScrewSupport,
+      far:machinekit.motion.ScrewSupport,
+      ?unsupported:Float):Float {
     var entry = ownTransmission(id);
     if (!switch entry.source {
       case LeadScrew(_, _):
         true;
       default:
         false;
-    }
-    ) throw 'Transmission "$id" is not a lead screw';
+    }) throw 'Transmission "$id" is not a lead screw';
     var proposed = DriveSystem.copyTransmission(entry, same);
     proposed.near = near;
     proposed.far = far;
@@ -898,23 +862,21 @@ typedef MachineAssemblyMassProperties = {
 	 * speed up to where pull-out torque falls to that, for a servo its peak torque and maximum speed.
 	 * Rebuilding the assembly works them out again from the motor and driver settings.
 	 */
-  public function addMotor(
-    id:String,
-    joint:String,
-    motor:String,
-    driver:String,
-    margin:Float = 0.5,
-    ?gearbox:String,
-    ?processVelocity:materia.assembly.AssemblyDefinition.AssemblyProcessVelocityDrive
-  ):Void addMotorRecord({
-    actuator: id,
-    joint: joint,
-    motor: motor,
-    driver: driver,
-    margin: margin,
-    gearbox: gearbox,
-    processVelocity: processVelocity
-  });
+  public function addMotor(id:String,
+      joint:String,
+      motor:String,
+      driver:String,
+      margin:Float = 0.5,
+      ?gearbox:String,
+      ?processVelocity:materia.assembly.AssemblyDefinition.AssemblyProcessVelocityDrive):Void addMotorRecord({
+        actuator: id,
+        joint: joint,
+        motor: motor,
+        driver: driver,
+        margin: margin,
+        gearbox: gearbox,
+        processVelocity: processVelocity
+      });
 
   function addMotorRecord(record:MotorRecord):Void {
     for (joint in mechanical.joints) if (joint.id == record.joint
@@ -954,14 +916,12 @@ typedef MachineAssemblyMassProperties = {
   }
 
   /** Bind the installed brake to a direct servo's motor joint. Ratings are rebuilt from the part. */
-  public function bindMotorBrake(
-    actuator:String,
-    part:String,
-    releaseChannel:String,
-    releasedSensor:String,
-    releaseTimeoutMs:Int,
-    feedbackMaxAgeMs:Int
-  ):Void {
+  public function bindMotorBrake(actuator:String,
+      part:String,
+      releaseChannel:String,
+      releasedSensor:String,
+      releaseTimeoutMs:Int,
+      feedbackMaxAgeMs:Int):Void {
     var spec = requireMember(part).motorBrakeSpec();
     if (spec == null) throw 'Brake "$part" has no typed physical specification';
     if (releaseChannel == null || releaseChannel.length == 0
@@ -990,13 +950,11 @@ typedef MachineAssemblyMassProperties = {
 
 
   /** Bind a cylinder to an existing prismatic guide joint; pressure and direction are rebuilt from parts. */
-  public function addCylinder(
-    id:String,
-    joint:String,
-    cylinderMember:String,
-    valveMember:String,
-    ?phases:CylinderPhaseSpeeds
-  ):Void {
+  public function addCylinder(id:String,
+      joint:String,
+      cylinderMember:String,
+      valveMember:String,
+      ?phases:CylinderPhaseSpeeds):Void {
     requireOperationId(id);
     var record:CylinderRecord = {actuator: id, joint: joint, cylinder: cylinderMember, valve: valveMember};
     if (phases != null) record.phases = {
@@ -1016,41 +974,33 @@ typedef MachineAssemblyMassProperties = {
     var cylinder = requireMember(record.cylinder).cylinderSpec();
     if (cylinder == null) throw "Cylinder binding lost its typed cylinder part";
     var saved = record.phases;
-    var phases = saved == null ? null : new CylinderPhaseSpeeds(
-      cylinder.strokeMm(),
+    var phases = saved == null ? null : new CylinderPhaseSpeeds(cylinder.strokeMm(),
       saved.approach,
       saved.working,
       saved.returning,
-      saved.changePoint
-    );
+      saved.changePoint);
     addCylinder(record.actuator, record.joint, record.cylinder, record.valve, phases);
   }
 
   /** Gauge pressure at a pneumatic consumer, resolved from its current service wiring. */
-  public function airPressure(instanceId:String, portName:String):Float return DriveSystem.airPressure(
-    flat(),
+  public function airPressure(instanceId:String, portName:String):Float return DriveSystem.airPressure(flat(),
     instanceId,
-    portName
-  );
+    portName);
 
   /** Gauge pressure at a fluid consumer, resolved from its current service wiring. */
-  public function fluidPressure(instanceId:String, portName:String):Float return DriveSystem.fluidPressure(
-    flat(),
+  public function fluidPressure(instanceId:String, portName:String):Float return DriveSystem.fluidPressure(flat(),
     instanceId,
-    portName
-  );
+    portName);
 
   /** A physical switch whose trip travel follows its fixed housing and moving trigger. */
-  public function addTripSwitch(
-    id:String,
-    joint:String,
-    part:String,
-    trigger: {instanceId: String, connectorName: String},
-    side:Int,
-    role:String = "home",
-    seed:Int = 1,
-    ?driveJoint:String
-  ):Void {
+  public function addTripSwitch(id:String,
+      joint:String,
+      part:String,
+      trigger:{instanceId:String, connectorName:String},
+      side:Int,
+      role:String = "home",
+      seed:Int = 1,
+      ?driveJoint:String):Void {
     if (trigger == null) throw "Switch registration requires a trigger connector";
     var member = requireMember(part);
     if (!Std.isOfType(member, machinekit.motion.SwitchPart)) throw 'Part "$part" is not a switch';
@@ -1197,7 +1147,8 @@ typedef MachineAssemblyMassProperties = {
     var members = new Map<String, MachineComponent>();
     for (entry in components()) members.set(entry.id, entry.component);
     JointFasteners.slip(derivation, loads, members);
-    var errors = [for (item in derivation.diagnostics.items.slice(before)) if (item.severity == machinekit.assembly.Diagnostics.DiagnosticSeverity.Error) item.message];
+    var errors = [for (item in derivation.diagnostics.items.slice(before)) if (item.severity
+      == machinekit.assembly.Diagnostics.DiagnosticSeverity.Error) item.message];
     if (errors.length > 0) throw errors.join("\n");
   }
 
@@ -1236,8 +1187,10 @@ typedef MachineAssemblyMassProperties = {
       if (route == null) continue;
       var item = member.component.bom;
       var procurement = item.procurement;
-      var process = procurement == null ? null : machinekit.component.Procurement.ProcurementCodec.document(procurement).process;
-      if (process != route.process()) throw 'Part "${item.partNumber}" routes as "${route.process()}" but its Make process is "$process"';
+      var process = procurement == null
+        ? null : machinekit.component.Procurement.ProcurementCodec.document(procurement).process;
+      if (process != route.process())
+        throw 'Part "${item.partNumber}" routes as "${route.process()}" but its Make process is "$process"';
       if (seen.exists(item.partNumber)) continue;
       seen.set(item.partNumber, true);
       result.push({partNumber: item.partNumber, route: route});
@@ -1247,7 +1200,7 @@ typedef MachineAssemblyMassProperties = {
 
   /** Snapshot the engineering tree and derive the procurement view from its occurrences. */
   public function bomDocument(machineId:String, sourceCommit:String, generatedAt:String,
-    ?releases:machinekit.component.BomReleases):BomDocument {
+      ?releases:machinekit.component.BomReleases):BomDocument {
     return new BomDocument(machineId, sourceCommit, generatedAt, bomTree(""), releases);
   }
 
@@ -1282,12 +1235,9 @@ typedef MachineAssemblyMassProperties = {
   public function massProperties(?state:AssemblyState):MachineAssemblyMassProperties return massPropertiesFromPoses(solvedPoses(state));
 
   /** Mass using poses already solved for this assembly. */
-  public function massPropertiesFromPoses(poses:Map<String,
-    AssemblyFrame>):MachineAssemblyMassProperties return AssemblyInventory.massProperties(
-      flat(),
-      poses,
-      massByDefinition
-    );
+  public function massPropertiesFromPoses(poses:Map<String, AssemblyFrame>):MachineAssemblyMassProperties return AssemblyInventory.massProperties(flat(),
+    poses,
+    massByDefinition);
 
   // Checks and exports -----------------------------------------------------------------------
 
@@ -1340,15 +1290,12 @@ typedef MachineAssemblyMassProperties = {
       var localPose = pose == null ? occurrence.initialPose : AssemblyFrames.compose(pose, occurrence.initialPose);
       var id = join(prefix, occurrence.id);
       model.add(id, localPose);
-      for (connector in flat.requireDefinition(occurrence.definition).connectors) model.connector(
-        id,
+      for (connector in flat.requireDefinition(occurrence.definition).connectors) model.connector(id,
         connector.name,
-        connector.frame
-      );
+        connector.frame);
     }
     for (joint in mechanical.joints) {
-      if (joint.role == AssemblyJointRole.Tree) model.mateOnAxis(
-        join(prefix, joint.id),
+      if (joint.role == AssemblyJointRole.Tree) model.mateOnAxis(join(prefix, joint.id),
         joint.type,
         join(prefix, joint.parent),
         joint.parentConnector,
@@ -1356,10 +1303,8 @@ typedef MachineAssemblyMassProperties = {
         joint.childConnector,
         joint.axis,
         joint.defaultValue,
-        joint.limits
-      );
-      else model.constrainOnAxis(
-        join(prefix, joint.id),
+        joint.limits);
+      else model.constrainOnAxis(join(prefix, joint.id),
         joint.type,
         join(prefix, joint.parent),
         joint.parentConnector,
@@ -1367,15 +1312,13 @@ typedef MachineAssemblyMassProperties = {
         joint.childConnector,
         joint.axis,
         joint.closureTolerance,
-        joint.limits
-      );
+        joint.limits);
       if (joint.passive == true) model.setPassive(join(prefix, joint.id));
       if (joint.stop != null) model.setJointStop(join(prefix, joint.id), joint.stop);
     }
     for (occurrence in mechanical.occurrences) if (occurrence.grounded == true) model.ground(join(prefix,
       occurrence.id));
-    if (mechanical.couplings != null) for (coupling in mechanical.couplings) model.couple(
-      join(prefix, coupling.id),
+    if (mechanical.couplings != null) for (coupling in mechanical.couplings) model.couple(join(prefix, coupling.id),
       join(prefix, coupling.source),
       join(prefix, coupling.target),
       coupling.ratio,
@@ -1387,45 +1330,33 @@ typedef MachineAssemblyMassProperties = {
       coupling.assumed,
       coupling.assumptions,
       coupling.dampingRatio,
-      coupling.stiffnessLaw == null ? null : materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(
-        coupling.stiffnessLaw,
-        id -> join(prefix, id)
-      ),
-      coupling.calibration == null ? null : materia.assembly.BeltCalibration.BeltCalibrations.copy(
-        coupling.calibration,
-        id -> join(prefix, id)
-      )
-    );
-    if (mechanical.elasticNetworks != null) for (network in mechanical
-      .elasticNetworks) model.addElasticNetwork(materia.assembly.AssemblyDefinitionFlattener.copyElasticNetwork(
-        network,
-        id -> join(prefix, id)
-      ));
-    if (mechanical.switches != null) for (contact in mechanical.switches) model.addSwitch(DriveSystem.copySwitch(
-      contact,
-      id -> join(prefix, id)
-    ));
+      coupling.stiffnessLaw == null
+      ? null : materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(coupling.stiffnessLaw,
+      id -> join(prefix, id)),
+      coupling.calibration == null ? null : materia.assembly.BeltCalibration.BeltCalibrations.copy(coupling.calibration,
+      id -> join(prefix, id)));
+    if (mechanical.elasticNetworks != null) for (network in mechanical.elasticNetworks)
+      model.addElasticNetwork(materia.assembly.AssemblyDefinitionFlattener.copyElasticNetwork(network,
+      id -> join(prefix, id)));
+    if (mechanical.switches != null) for (contact in mechanical.switches)
+      model.addSwitch(DriveSystem.copySwitch(contact,
+      id -> join(prefix, id)));
     var compiled = DriveSystem.compileMotors(flat);
     for (actuator in compiled.actuators) {
-      var copy = materia.assembly.AssemblyDefinitionFlattener.copyActuator(
-        actuator,
+      var copy = materia.assembly.AssemblyDefinitionFlattener.copyActuator(actuator,
         join(prefix, actuator.id),
         join(prefix, actuator.joint),
-        prefix.length == 0 ? "" : prefix + "/"
-      );
+        prefix.length == 0 ? "" : prefix + "/");
       if (actuator.encoder != null) copy.encoder = join(prefix, actuator.encoder);
       model.actuateDrive(copy);
     }
-    for (encoder in compiled.encoders) model.addEncoder(materia.assembly.AssemblyDefinitionFlattener.copyEncoder(
-      encoder,
-      join(prefix, encoder.id),
-      join(prefix, encoder.joint)
-    ));
-    for (sensor in compiled.sensors) model.addSensor(materia.assembly.AssemblyDefinitionFlattener.copySensor(
-      sensor,
+    for (encoder in compiled.encoders)
+      model.addEncoder(materia.assembly.AssemblyDefinitionFlattener.copyEncoder(encoder,
+        join(prefix, encoder.id),
+        join(prefix, encoder.joint)));
+    for (sensor in compiled.sensors) model.addSensor(materia.assembly.AssemblyDefinitionFlattener.copySensor(sensor,
       sensor.id,
-      prefix
-    ));
+      prefix));
   }
 
   /** A member's declared construction placement, before this level's joints
@@ -1444,24 +1375,20 @@ typedef MachineAssemblyMassProperties = {
 
   /** Every member, subassembly members included, by path. */
   public function components():Array<MachineAssemblyComponent> return [for (member in flat().members) {
-    id:member.id, component:member.component
-  }
-  ];
+    id: member.id, component: member.component
+  }];
 
   /** Every port connection, subassemblies' included, with both ends as member paths (as `components` names them). */
   public function portConnections():Array<MachinePortConnection> return [for (entry in flat().connections) {
-    id:entry.id,
-      fromInstance:entry.fromInstance, fromPort:entry.fromPort, toInstance:entry.toInstance, toPort:entry.toPort
-  }
-  ];
+    id: entry.id,
+    fromInstance: entry.fromInstance, fromPort: entry.fromPort, toInstance: entry.toInstance, toPort: entry.toPort
+  }];
 
   /** Parent links in the mate tree; constraints do not attach members. */
   public function mateParents():Map<String, String> {
     var result:Map<String, String> = [];
-    for (joint in flat().definition.joints) if (joint.role == AssemblyJointRole.Tree) result.set(
-      joint.child,
-      joint.parent
-    );
+    for (joint in flat().definition.joints) if (joint.role == AssemblyJointRole.Tree) result.set(joint.child,
+      joint.parent);
     return result;
   }
 
@@ -1483,10 +1410,8 @@ typedef MachineAssemblyMassProperties = {
   }
 
   public function hasMemberConnector(instanceId:String,
-    connectorName:String):Bool return memberAt(instanceId) != null && connectorFrame(
-      instanceId,
-      connectorName
-    ) != null;
+      connectorName:String):Bool return memberAt(instanceId) != null && connectorFrame(instanceId,
+    connectorName) != null;
 
   /** Solve every member pose from one AssemblyState, or read them from a supplied state. */
   public function solvedPoses(?state:AssemblyState):Map<String, AssemblyFrame> {
@@ -1530,26 +1455,22 @@ typedef MachineAssemblyMassProperties = {
   }
 
   function flattenInto(flat:FlatAssembly, prefix:String, pose:Null<AssemblyFrame>, top:Bool):Void {
-    var map = prefix.length == 0 ? same : (id : String) -> prefix + "/" + id;
+    var map = prefix.length == 0 ? same : (id:String) -> prefix + "/" + id;
     for (id in mechanical.order) {
       var member = mechanical.member(id);
       if (member != null) {
-        flat.addMember(
-          map(id),
+        flat.addMember(map(id),
           member.component,
           pose == null ? copyFrame(member.pose) : AssemblyFrames.compose(pose, member.pose),
-          prefix
-        );
+          prefix);
         continue;
       }
       var entry = mechanical.requireSubassembly(id);
       var local = entry.pose == null ? AssemblyFrames.identity() : entry.pose;
-      entry.assembly.flattenInto(
-        flat,
+      entry.assembly.flattenInto(flat,
         map(id),
         pose == null ? copyFrame(local) : AssemblyFrames.compose(pose, local),
-        false
-      );
+        false);
     }
     for (entry in mechanical.memberConnectors) flat.addConnector(map(entry.instanceId), entry.name, entry.frame);
     for (joint in mechanical.joints) {
@@ -1572,7 +1493,8 @@ typedef MachineAssemblyMassProperties = {
       portName: entry.portName
     });
     for (entry in drives.transmissions) flat.transmissions.push(DriveSystem.copyTransmission(entry, map));
-    for (r in designRequirementList) flat.designRequirements.push(machinekit.design.DesignRequirements.copy(r, map, pose));
+    for (r in designRequirementList) flat.designRequirements.push(machinekit.design.DesignRequirements.copy(r, map,
+      pose));
     for (entry in drives.beltPaths) flat.beltPaths.push(DriveSystem.copyBeltPath(entry, map));
     for (entry in drives.motors) flat.motors.push(DriveSystem.copyMotor(entry, map));
     for (entry in drives.encoders) flat.encoders.push(DriveSystem.copyEncoder(entry, map));
@@ -1581,17 +1503,17 @@ typedef MachineAssemblyMassProperties = {
     for (entry in drives.switches) flat.switches.push(DriveSystem.copySwitch(entry, map));
     for (entry in inventory.items) flat.bomItems.push({item: entry.item,
       quantity: entry.quantity, mass: switch entry.mass {
-      case Unknown:
-        Unknown;
-      case Attached(kg, instanceId, centre):
-        Attached(kg, map(instanceId), centre);
-      case Point(kg, centre):
-        if (pose == null) Point(kg, centre);
-        else {
-          var point = AssemblyFrames.transformPoint(pose, centre.x, centre.y, centre.z);
-          Point(kg, new Vector(point.x, point.y, point.z));
-        }
-    }
+        case Unknown:
+          Unknown;
+        case Attached(kg, instanceId, centre):
+          Attached(kg, map(instanceId), centre);
+        case Point(kg, centre):
+          if (pose == null) Point(kg, centre);
+          else {
+            var point = AssemblyFrames.transformPoint(pose, centre.x, centre.y, centre.z);
+            Point(kg, new Vector(point.x, point.y, point.z));
+          }
+      }
     });
   }
 
@@ -1672,9 +1594,9 @@ typedef MachineAssemblyMassProperties = {
   }
 
   static function resolvedLimits(limits:Null<AssemblyJointLimits>):AssemblyJointLimits return limits == null ? {
-    lower:null, upper:null, velocity:null, effort:null
+    lower: null, upper: null, velocity: null, effort: null
   }
-  :limits;
+    : limits;
 
   /** Members with the same recipe values, material and connectors share one definition. */
   public static function definitionKey(id:String, component:MachineComponent):String {

@@ -37,23 +37,21 @@ class SerialDeployment {
   public final cameras:Map<String, CameraCalibration>;
   public final perception:Array<PerceptionPipelineConfig>;
 
-  public function openRobot(id:robotkit
-    .core.RobotId):robotkit.serial.SerialRobot return new robotkit.serial.SerialRobot(
-      id,
-      robot,
-      profile,
-      serialPath,
-      controller,
-      layout,
-      targetError,
-      baud,
-      ownerPeriodNs,
-      processingAllowanceNs,
-      channels,
-      stepTickHz,
-      linkLossTimeoutNs,
-      clockSyncBoundNs
-    );
+  public function openRobot(id:robotkit.core.RobotId):robotkit.serial.SerialRobot return new robotkit.serial
+    .SerialRobot(id,
+    robot,
+    profile,
+    serialPath,
+    controller,
+    layout,
+    targetError,
+    baud,
+    ownerPeriodNs,
+    processingAllowanceNs,
+    channels,
+    stepTickHz,
+    linkLossTimeoutNs,
+    clockSyncBoundNs);
 
   public function new(path:String) {
     var directory = Path.directory(path);
@@ -94,8 +92,8 @@ class SerialDeployment {
           .getBytes(calibrationPath) catch (_:Dynamic) throw 'robotd: camera $sensorId calibration file cannot be read';
         if (sha256Hex(bytes) != hash) throw 'robotd: camera $sensorId calibration SHA-256 mismatch';
         var parsedCalibration:CameraCalibration;
-        try parsedCalibration = CameraCalibration
-          .fromJson(bytes.toString()) catch (_:Dynamic) throw 'robotd: camera $sensorId calibration JSON is invalid';
+        try parsedCalibration = CameraCalibration.fromJson(bytes.toString()) catch (_:Dynamic)
+          throw 'robotd: camera $sensorId calibration JSON is invalid';
         cameras.set(sensorId, parsedCalibration);
       }
     }
@@ -106,11 +104,9 @@ class SerialDeployment {
       var rows:Array<Dynamic> = cast configured;
       for (entry in rows) {
         if (entry == null) throw "robotd: perception entry cannot be null";
-        exactKeys(
-          entry,
+        exactKeys(entry,
           ["id", "input", "pipeline", "model", "modelSha256", "host", "consumers", "options"],
-          "perception"
-        );
+          "perception");
         var id = requiredString(entry, "id");
         for (existing in perception) if (existing.id == id) throw 'robotd: duplicate perception id $id';
         var input = requiredString(entry, "input");
@@ -140,11 +136,9 @@ class SerialDeployment {
           >= 0) throw 'robotd: worldd perception cannot serve a local consumer without a network round trip';
         var options:Dynamic = Reflect.field(entry, "options");
         if (options == null) options = {};
-        exactKeys(
-          options,
+        exactKeys(options,
           ["scoreThreshold", "maxRateHz", "iouThreshold", "threads", "dynamicWidth", "dynamicHeight"],
-          "perception options"
-        );
+          "perception options");
         var score = optionalNumber(options, "scoreThreshold", 0.4);
         var rate = optionalNumber(options, "maxRateHz", 0.0);
         var iou = optionalNumber(options, "iouThreshold", 0.5);
@@ -156,8 +150,7 @@ class SerialDeployment {
         if (threads < 1 || threads > 64 || threads != Math.floor(threads) || dynamicWidth < 0 || dynamicWidth > 8192
           || dynamicWidth != Math.floor(dynamicWidth) || dynamicHeight < 0 || dynamicHeight > 8192 || dynamicHeight
           != Math.floor(dynamicHeight)) throw 'robotd: inference dimensions or threads for $id are invalid';
-        perception.push(new PerceptionPipelineConfig(
-          id,
+        perception.push(new PerceptionPipelineConfig(id,
           input,
           pipeline,
           modelFile,
@@ -169,8 +162,7 @@ class SerialDeployment {
           iou,
           Std.int(threads),
           Std.int(dynamicWidth),
-          Std.int(dynamicHeight)
-        ));
+          Std.int(dynamicHeight)));
       }
     }
     channels = [];
@@ -212,7 +204,8 @@ class SerialDeployment {
     if (device == null) throw "robotd: deployment requires device";
     if (Reflect.field(device, "protocol") != null) throw "robotd: deployment must omit protocol (RKD6 is implied)";
     if (Reflect.field(device, "fingerprint")
-      != null) throw "robotd: device.fingerprint is gone; name the board with device.controller (see `robotd identify`)";
+      != null)
+      throw "robotd: device.fingerprint is gone; name the board with device.controller (see `robotd identify`)";
     protocol = "rkd6";
     var stepRate:Dynamic = Reflect.field(device, "step_tick_hz");
     if (!Std.isOfType(stepRate,

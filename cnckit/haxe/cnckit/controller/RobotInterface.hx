@@ -43,10 +43,8 @@ class RobotInterface {
     holdRequested = false;
 
     if (alarmCode == RobotInterfaceAlarm.None && activeCycle && !input.doorClosed) fail(DoorOpenedDuringCycle, true);
-    else if (alarmCode == RobotInterfaceAlarm.None && activeCycle && input.toolChangeRequired) fail(
-      ToolChangeRequired,
-      true
-    );
+    else if (alarmCode == RobotInterfaceAlarm.None && activeCycle && input.toolChangeRequired) fail(ToolChangeRequired,
+      true);
     else if (alarmCode == RobotInterfaceAlarm.None && activeCycle && unclampEdge) fail(UnclampInterlock, false);
     else if (alarmCode == RobotInterfaceAlarm.None && activeCycle && !input.clear) fail(RobotInZone, true);
     else if (alarmCode == RobotInterfaceAlarm.None && state == CLOSING_DOOR && !input.clear) fail(RobotInZone, false);
@@ -77,8 +75,7 @@ class RobotInterface {
 
     if (alarmCode == RobotInterfaceAlarm.None && state == IDLE && !activeCycle) {
       if (openEdge) {
-        if (input.doorOpen) {
-        }
+        if (input.doorOpen) {}
         // Opening is safe from any partially open position once the spindle is
         // stopped and the axes are parked; requiring the closed switch here
         // would prevent recovery after a door jam just beyond that switch.
@@ -86,23 +83,21 @@ class RobotInterface {
         else begin(OPENING_DOOR);
       } else if (closeEdge) {
         // The robot may ask while it leaves: the door moves only once the zone reads clear.
-        if (input.doorClosed) {
-        } else if (!input.spindleStopped || !input.doorOpen) fail(DoorCloseInterlock, false);
+        if (input.doorClosed) {} else if (!input.spindleStopped || !input.doorOpen) fail(DoorCloseInterlock, false);
         else begin(input.clear ? CLOSING_DOOR : AWAITING_CLEAR);
       } else if (clampEdge) {
-        if (input.clamped && input.partPresent) {
-        } else if (!input.doorOpen || !input.partPresent) fail(ClampInterlock, false);
+        if (input.clamped && input.partPresent) {} else if (!input.doorOpen || !input.partPresent) fail(ClampInterlock,
+          false);
         else begin(CLAMPING);
       } else if (unclampEdge) {
-        if (input.unclamped) {
-        } else if (!input.doorOpen || !input.spindleStopped || !input.axesAtLoad) fail(UnclampInterlock, false);
+        if (input.unclamped) {} else if (!input.doorOpen || !input.spindleStopped
+          || !input.axesAtLoad) fail(UnclampInterlock, false);
         else begin(UNCLAMPING);
       } else if (startEdge) {
         if (!input.doorClosed
-          || !input.clamped || !input.partPresent || !input.clear || !input.spindleStopped || !input.axesAtLoad) fail(
-            CycleInterlock,
-            false
-          );
+          || !input.clamped || !input.partPresent || !input.clear || !input.spindleStopped
+          || !input.axesAtLoad) fail(CycleInterlock,
+          false);
         else {
           activeCycle = true;
           complete = false;
@@ -116,8 +111,7 @@ class RobotInterface {
       complete = true;
     }
 
-    return new RobotInterfaceOutputs(
-      alarmCode == RobotInterfaceAlarm.None
+    return new RobotInterfaceOutputs(alarmCode == RobotInterfaceAlarm.None
       && state == IDLE && !activeCycle && input.spindleStopped && input.axesAtLoad,
       input.doorOpen,
       input.doorClosed,
@@ -132,8 +126,7 @@ class RobotInterface {
       alarmCode == RobotInterfaceAlarm.None && state == CLAMPING,
       alarmCode == RobotInterfaceAlarm.None && state == UNCLAMPING,
       startCycle,
-      holdRequested
-    );
+      holdRequested);
   }
 
   function begin(next:Int):Void {

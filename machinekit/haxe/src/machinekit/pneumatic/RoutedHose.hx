@@ -30,8 +30,7 @@ class RoutedHose extends MachineComponent {
   static final table = new machinekit.cache.Once<Catalog<HoseStockRow>>();
 
   public static function catalog():Catalog<HoseStockRow> {
-    return table.get(() -> new Catalog(
-      "hose stock",
+    return table.get(() -> new Catalog("hose stock",
       row -> row.designation,
       [{
         maker: "Schmalz",
@@ -49,8 +48,7 @@ class RoutedHose extends MachineComponent {
         dimensionKind: Nominal,
         conformance: NominalEnvelope,
         verifiedFields: ["outerDiameterMm", "innerDiameterMm", "massPerMetreKg"]
-      })
-    ));
+      })));
   }
 
   /** A cut of stock `designation` along `route`; its part number is the stock and cut length. */
@@ -58,8 +56,7 @@ class RoutedHose extends MachineComponent {
     var row = catalog().get(designation), length = 0.0;
     if (route != null) for (i in 0...route.length - 1) if (route[i] != null
       && route[i + 1] != null) length += route[i + 1].subtract(route[i]).length();
-    return new RoutedHose(
-      '${row.designation}-L${Dimension.format(length)}',
+    return new RoutedHose('${row.designation}-L${Dimension.format(length)}',
       route,
       row.outerDiameterMm,
       row.innerDiameterMm,
@@ -67,8 +64,7 @@ class RoutedHose extends MachineComponent {
       serviceKind,
       row.material,
       false,
-      row
-    );
+      row);
   }
 
   /** The stock it is cut from, or null for a custom hose. */
@@ -81,17 +77,15 @@ class RoutedHose extends MachineComponent {
   public final massPerMetreKg:Float;
   public final serviceKind:PortKind;
 
-  public function new(
-    designation:String,
-    route:Array<Vector>,
-    outerDiameterMm:Float,
-    innerDiameterMm:Float,
-    massPerMetreKg:Float,
-    serviceKind:PortKind = Vacuum,
-    material:String = "polyurethane PU",
-    codeOnly:Bool = true,
-    ?stockRow:HoseStockRow
-  ) {
+  public function new(designation:String,
+      route:Array<Vector>,
+      outerDiameterMm:Float,
+      innerDiameterMm:Float,
+      massPerMetreKg:Float,
+      serviceKind:PortKind = Vacuum,
+      material:String = "polyurethane PU",
+      codeOnly:Bool = true,
+      ?stockRow:HoseStockRow) {
     if (route == null || route.length < 2 || !Math.isFinite(outerDiameterMm) || outerDiameterMm <= 0
       || !Math.isFinite(innerDiameterMm) || innerDiameterMm <= 0 || innerDiameterMm >= outerDiameterMm
       || !Math.isFinite(massPerMetreKg) || massPerMetreKg <= 0 || (serviceKind != Vacuum && serviceKind != Pneumatic
@@ -109,12 +103,10 @@ class RoutedHose extends MachineComponent {
       if (!(extent > 0)) throw "Routed hose has a zero-length segment";
       length += extent;
     }
-    super(
-      designation,
+    super(designation,
       'Routed ${serviceKind == Vacuum ? "vacuum" : serviceKind == Pneumatic ? "air" : "screw delivery"} hose, ${Math.round(length)} mm cut',
       material,
-      codeOnly
-    );
+      codeOnly);
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", stockRow == null ? "Assumed" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", stockRow == null ? "" : catalog().metadata(stockRow.designation).source)));
@@ -167,19 +159,15 @@ class RoutedHose extends MachineComponent {
       var centreX = (a.x + b.x) / 2 - weightedX;
       var centreY = (a.y + b.y) / 2 - weightedY;
       var centreZ = (a.z + b.z) / 2 - weightedZ;
-      tensor = tensor.add(new InertiaTensor(
-        perpendicular + difference * ux * ux,
+      tensor = tensor.add(new InertiaTensor(perpendicular + difference * ux * ux,
         difference * ux * uy,
         difference * ux * uz,
         perpendicular + difference * uy * uy,
         difference * uy * uz,
-        perpendicular + difference * uz * uz
-      ).shifted(
-        segmentMass,
+        perpendicular + difference * uz * uz).shifted(segmentMass,
         centreX,
         centreY,
-        centreZ
-      ));
+        centreZ));
     }
     declareMass(mass, new Vector(weightedX, weightedY, weightedZ), tensor);
     // The CAD union follows the routed centreline, but a single convex hull of
@@ -223,20 +211,19 @@ class RoutedHose extends MachineComponent {
       ComponentRecipeSupport.length("innerDiameterMm", 2),
       ComponentRecipeSupport.scalar("massPerMetreKg", 0.01),
       ComponentRecipeSupport.choice("service", ["Vacuum", "Pneumatic", "ScrewFeed"], "Vacuum")
-    ], v -> {var service = v.token("service") == "Vacuum" ? machinekit.component.PortKind.Vacuum : v.token("service")
-      == "Pneumatic" ? machinekit.component.PortKind.Pneumatic : machinekit.component.PortKind.ScrewFeed;
-    // Stock sets the tube and part number; only the route and service are the cut's own.
-    return v.token("stock") != CUSTOM ? stock(v.token("stock"),
-      ComponentRecipeSupport.route(v.token("route")), service) : new RoutedHose(
-        v.token("designation"),
+    ], v -> {
+      var service = v.token("service") == "Vacuum" ? machinekit.component.PortKind.Vacuum : v.token("service")
+        == "Pneumatic" ? machinekit.component.PortKind.Pneumatic : machinekit.component.PortKind.ScrewFeed;
+      // Stock sets the tube and part number; only the route and service are the cut's own.
+      return v.token("stock") != CUSTOM ? stock(v.token("stock"),
+        ComponentRecipeSupport.route(v.token("route")), service) : new RoutedHose(v.token("designation"),
         ComponentRecipeSupport.route(v.token("route")),
         v.number("outerDiameterMm"),
         v.number("innerDiameterMm"),
         v.number("massPerMetreKg"),
         service,
         "polyurethane PU",
-        false
-      );
+        false);
     }, true, false, ["route"]).procured(v -> {
       var selected = v.token("stock");
       if (selected == CUSTOM) return Buy(null, null, null);
@@ -250,7 +237,8 @@ class RoutedHose extends MachineComponent {
         machinekit.component.Procurement.ProcurementCodec.requirement("innerDiameter", "mm", null, null,
           row == null ? v.number("innerDiameterMm") : row.innerDiameterMm),
         machinekit.component.Procurement.ProcurementCodec.choice("service", v.token("service")),
-        machinekit.component.Procurement.ProcurementCodec.choice("material", row == null ? v.token("material") : row.material)
+        machinekit.component.Procurement.ProcurementCodec.choice("material",
+          row == null ? v.token("material") : row.material)
       ];
     }));
   }
@@ -259,36 +247,21 @@ class RoutedHose extends MachineComponent {
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     RoutedHose) ? recipeType() : null;
 
-  override public function values():machinekit
-    .component.ComponentValues return new machinekit.component.ComponentValues().setToken(
-      "stock",
-      stockRow == null ? CUSTOM : stockRow.designation
-    ).setToken(
-      "designation",
-      designation
-    ).setToken(
-      "route",
-      ComponentRecipeSupport.routeText(route)
-    ).setNumber(
-      "outerDiameterMm",
-      outerDiameterMm
-    ).setNumber(
-      "innerDiameterMm",
-      innerDiameterMm
-    ).setNumber(
-      "massPerMetreKg",
-      massPerMetreKg
-    ).setToken(
-      "service",
-      Std.string(serviceKind)
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+  override public function values():machinekit.component.ComponentValues return new machinekit.component
+    .ComponentValues().setToken("stock",
+    stockRow == null ? CUSTOM : stockRow.designation).setToken("designation",
+    designation).setToken("route",
+    ComponentRecipeSupport.routeText(route)).setNumber("outerDiameterMm",
+    outerDiameterMm).setNumber("innerDiameterMm",
+    innerDiameterMm).setNumber("massPerMetreKg",
+    massPerMetreKg).setToken("service",
+    Std.string(serviceKind)).setToken("material",
+    materialSpec());
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var radius = outerDiameterMm / 2;
     // Segments overlap at bends but stop flush at the authored ports: extending the first or last end would bury the hose
     // in the part it connects to.

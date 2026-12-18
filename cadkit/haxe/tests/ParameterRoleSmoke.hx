@@ -25,7 +25,8 @@ class ParameterRoleSmoke {
   public static function run():Void {
     var document = DocumentBuilder.build(function(builder) {
       var length = builder.length("plate.length", 326);
-      var halfWidth = builder.length("plate.halfWidth", 255).derivedBy("rail centre + block bolt spacing / 2 + edge, up to 5 mm");
+      var halfWidth = builder.length("plate.halfWidth",
+        255).derivedBy("rail centre + block bolt spacing / 2 + edge, up to 5 mm");
       var thickness = builder.length("plate.thickness", 20).fixedBy("ground flat stock 20 mm");
       builder.area("plate.area", 0);
       builder.output(builder.box(length, halfWidth, thickness));
@@ -40,7 +41,8 @@ class ParameterRoleSmoke {
     check(half.role == ParameterRole.Derived && half.basis == "Derived", "derivedBy sets role and basis");
     check(half.note.indexOf("block bolt spacing") >= 0, "the rule is the note");
     var thick = document.parameter("plate.thickness");
-    check(thick.role == ParameterRole.Fixed && thick.basis == "Catalog" && thick.note == "ground flat stock 20 mm", "fixedBy");
+    check(thick.role == ParameterRole.Fixed && thick.basis == "Catalog" && thick.note == "ground flat stock 20 mm",
+      "fixedBy");
     var area = document.parameter("plate.area");
     check(area.role == ParameterRole.Derived, "an expression parameter is derived");
     throws(() -> area.editable(), "is derived, not editable", "making an expression editable");

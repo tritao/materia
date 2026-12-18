@@ -13,7 +13,7 @@ import materia.project.SceneArtifact;
     Does not inherit their collision verdicts or claim a new reach certificate. */
 class DhExpertRouteAudit {
   static var boundsCache:haxe.ds.ObjectMap<Shape, {low:Vector, high:Vector}> = new haxe.ds.ObjectMap();
-  static function bounds(s:Shape): {low: Vector, high: Vector} {
+  static function bounds(s:Shape):{low:Vector, high:Vector} {
     var b = boundsCache.get(s);
     if (b != null) return b;
     var raw = s.bounds();
@@ -22,13 +22,13 @@ class DhExpertRouteAudit {
     return b;
   }
   static function bound(a:Shape, b:Shape):Float {
-    var x = bounds(a), y = bounds(b), dx = Math.max(0, Math.max(x.low.x - y.high.x, y.low.x - x.high.x)), dy = Math.max(
-      0,
-      Math.max(x.low.y - y.high.y, y.low.y - x.high.y)
-    ), dz = Math.max(
-      0,
-      Math.max(x.low.z - y.high.z, y.low.z - x.high.z)
-    );
+    var x = bounds(a),
+      y = bounds(b),
+      dx = Math.max(0, Math.max(x.low.x - y.high.x, y.low.x - x.high.x)),
+      dy = Math.max(0,
+        Math.max(x.low.y - y.high.y, y.low.y - x.high.y)),
+      dz = Math.max(0,
+        Math.max(x.low.z - y.high.z, y.low.z - x.high.z));
     return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
   static function hashFile(path:String):String {
@@ -48,11 +48,9 @@ class DhExpertRouteAudit {
   };
   static function place(s:Shape, p:AssemblyFrame):Shape {
     var r = AssemblyFrames.toRotationMatrix(p);
-    var result = new Location(new Plane(
-      new Vector(p.x, p.y, p.z),
+    var result = new Location(new Plane(new Vector(p.x, p.y, p.z),
       new Vector(r[0], r[3], r[6]),
-      new Vector(r[2], r[5], r[8])
-    )).apply(s);
+      new Vector(r[2], r[5], r[8]))).apply(s);
     var b = bounds(s), low = new Vector(1e30, 1e30, 1e30), high = new Vector(-1e30, -1e30, -1e30);
     for (x in [b.low.x, b.high.x]) for (y in [b.low.y, b.high.y]) for (z in [b.low.z, b.high.z]) {
       var v = AssemblyFrames.transformPoint(p, x, y, z);
@@ -74,7 +72,8 @@ class DhExpertRouteAudit {
     if (currentAccess && Sys.args().indexOf("--approved-only") >= 0) {
       var provenance:Dynamic = Reflect.field(report, "provenance");
       if (Std.string(Reflect.field(provenance, "toolSha256")) != hashFile(directory
-        + "/dual-expert-tool.mtrg")) throw "Access approvals were computed for different tool geometry; rerun Expert access study";
+        + "/dual-expert-tool.mtrg"))
+        throw "Access approvals were computed for different tool geometry; rerun Expert access study";
     }
     var arm = new CobotArm(Reach1300), model = new AssemblyModel("mm");
     arm.addTo(model, "");
@@ -111,10 +110,9 @@ class DhExpertRouteAudit {
         ts.setJoint("a-" + DhGripperJaws.MASTER, opening);
         ts.setJoint("b-" + DhGripperJaws.MASTER, opening);
         for (o in toolDefinition.occurrences) {
-          if (opening > 0 && (o.id == "adapter" || StringTools.endsWith(o.id, "pgc-140-50") || StringTools.endsWith(
-            o.id,
-            "blank-60"
-          ))) continue;
+          if (opening > 0
+            && (o.id == "adapter" || StringTools.endsWith(o.id, "pgc-140-50") || StringTools.endsWith(o.id,
+            "blank-60"))) continue;
           var file = o.id == "adapter" ? "/build/dual/adapter.step" : "";
           if (StringTools.startsWith(o.id, "a-") || StringTools.startsWith(o.id, "b-")) {
             var local = o.id.substr(2);
@@ -143,25 +141,21 @@ class DhExpertRouteAudit {
               tool: o.id,
               distanceMm: gap,
               distanceKind: lower > 5 ? "bounds lower limit" : "exact CAD",
-              overlapMm3 : volume
+              overlapMm3: volume
             });
           }
           target.close();
         }
       }
       for (raw in toolCad) raw.close();
-      sys.io.File.saveContent(
-        directory + "/tool-cad-audit.json",
-        haxe.Json.stringify(
-          {
-            sourceSceneSha256: hashFile(directory + "/dual-expert-tool.mtrg"),
-            scope: "Retained tool CAD at three jaw openings; supplier housing is a surface reference",
-            checks: toolChecks
-          },
-          null,
-          "  "
-        )
-      );
+      sys.io.File.saveContent(directory + "/tool-cad-audit.json",
+        haxe.Json.stringify({
+          sourceSceneSha256: hashFile(directory + "/dual-expert-tool.mtrg"),
+          scope: "Retained tool CAD at three jaw openings; supplier housing is a surface reference",
+          checks: toolChecks
+        },
+        null,
+        "  "));
     }
     if (Sys.args().indexOf("--tool-only") >= 0) {
       for (s in services) s.shape.close();
@@ -187,10 +181,8 @@ class DhExpertRouteAudit {
       var q:Array<Dynamic> = cast Reflect.field(row, "q");
       if (q.length != 6) continue;
       if (Sys.args().indexOf("--approved-only") >= 0 && (Std.string(Reflect.field(row,
-        "geometricClear")) != "true" || Std.string(Reflect.field(
-          row,
-          "ikStatus"
-        )) != "sampled route solved and clear")) continue;
+        "geometricClear")) != "true" || Std.string(Reflect.field(row,
+        "ikStatus")) != "sampled route solved and clear")) continue;
       var key = haxe.Json.stringify(q);
       if (used.exists(key)) continue;
       used.set(key, true);
@@ -199,16 +191,17 @@ class DhExpertRouteAudit {
       var wrist = AssemblyFrames.compose(placement, state.worldPose("toolFlange"));
       if (currentAccess && Sys.args().indexOf("--approved-only") >= 0) {
         var wanted = f(Reflect.field(row,
-          "wrist")), dx = wrist.x - wanted.x, dy = wrist.y - wanted.y, dz = wrist.z - wanted.z;
+          "wrist")),
+          dx = wrist.x - wanted.x,
+          dy = wrist.y - wanted.y,
+          dz = wrist.z - wanted.z;
         var dot = Math.abs(wrist.qx * wanted.qx + wrist.qy * wanted.qy + wrist.qz * wanted.qz + wrist.qw * wanted.qw);
         if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 0.06 || 2 * Math.acos(Math.min(1,
           dot)) > 0.0003) throw "Saved approved joints no longer reach the source wrist pose";
       }
       var name = Std.string(Reflect.field(row,
-        "profile")) + "/" + Std.string(Reflect.field(row, "station")) + "/" + Std.string(Reflect.field(
-          row,
-          "side"
-        ));
+        "profile")) + "/" + Std.string(Reflect.field(row, "station")) + "/" + Std.string(Reflect.field(row,
+        "side"));
       configurations.push({pose: name, q: [for (v in q) n(v)], wrist: wrist});
       Sys.println("Expert service CAD check: " + name);
       Sys.stdout().flush();
@@ -216,7 +209,9 @@ class DhExpertRouteAudit {
         var tool = place(s.shape, wrist);
         for (a in armParts) {
           var body = place(a.shape, AssemblyFrames.compose(placement, state.worldPose(a.id))),
-            lower = bound(tool, body), gap = lower > 5 ? lower : tool.distance(body), volume = 0.0;
+            lower = bound(tool, body),
+            gap = lower > 5 ? lower : tool.distance(body),
+            volume = 0.0;
           if (gap < 0.01) {
             var common = tool.common(body);
             if (common.subshapeCount(CadKit.ShapeKind.Solid) > 0) volume = common.volume();
@@ -228,7 +223,7 @@ class DhExpertRouteAudit {
             arm: a.id,
             distanceMm: gap,
             distanceKind: lower > 5 ? "bounds lower limit" : "exact CAD",
-            overlapMm3 : volume
+            overlapMm3: volume
           });
           body.close();
         }
@@ -238,29 +233,24 @@ class DhExpertRouteAudit {
     for (s in services) s.shape.close();
     for (a in armParts) a.shape.close();
     if (count == 0) throw "No solved tending poses to audit";
-    sys.io.File.saveContent(
-      directory + (viseAccess ? "/vise-tending-pose-audit.json"
+    sys.io.File.saveContent(directory + (viseAccess ? "/vise-tending-pose-audit.json"
       : currentAccess ? "/current-tending-pose-audit.json" : "/tending-pose-audit.json"),
-      haxe.Json.stringify(
-        {
-          status
-      : "CAD service checks at saved solved poses; bounds separation beyond 5 mm, exact CAD for closer pairs; no full-motion or flexible-cable certificate",
-      approvedOnly : Sys.args().indexOf("--approved-only") >= 0,
-      sourceReportPath : sourceReport,
-      armSourceDirectory : armDirectory,
-      configurations : configurations,
-      armSources : armHashes,
-      sources : sourceHashes,
-      sourceSceneSha256 : hashFile(directory + "/dual-expert-tool.mtrg"),
-      sourceReportSha256 : haxe.crypto.Sha256.encode(text),
-      profileSelection : Sys.args().indexOf("--all-profiles") < 0 ? "tending-top-entry" : "all",
-      uniquePoses : count,
-      checks : checks
-    },
+      haxe.Json.stringify({
+        status: "CAD service checks at saved solved poses; bounds separation beyond 5 mm, exact CAD for closer pairs; no full-motion or flexible-cable certificate",
+        approvedOnly: Sys.args().indexOf("--approved-only") >= 0,
+        sourceReportPath: sourceReport,
+        armSourceDirectory: armDirectory,
+        configurations: configurations,
+        armSources: armHashes,
+        sources: sourceHashes,
+        sourceSceneSha256: hashFile(directory + "/dual-expert-tool.mtrg"),
+        sourceReportSha256: haxe.crypto.Sha256.encode(text),
+        profileSelection: Sys.args().indexOf("--all-profiles") < 0 ? "tending-top-entry" : "all",
+        uniquePoses: count,
+        checks: checks
+      },
       null,
-      "  "
-    )
-    );
+      "  "));
     Sys.println('Audited $count poses, ${checks.length} CAD pairs');
   }
 }

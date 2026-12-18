@@ -56,26 +56,22 @@ class SheetSimulationChecks {
         var observed = motion.atDepth(contact.depth);
         near(observed.evaluation.bend(bend.id).angle,
           angle, 1e-9, "Signed depth inversion survives reversed insertion");
-        near(
-          observed.evaluation.bend(other.id).angle,
+        near(observed.evaluation.bend(other.id).angle,
           prior,
           1e-12,
-          "The next stroke preserves prior manufacturing error"
-        );
+          "The next stroke preserves prior manufacturing error");
       }
     }
   }
   static function exercise(id:String, thickness:Float, density:Float, uts:Float, yield:Float, youngs:Float):Float {
     var punch = ToolingCatalogue.acute(), die = ToolingCatalogue.dies()[1];
-    var tooling = new ProcessTooling(
-      punch.id,
+    var tooling = new ProcessTooling(punch.id,
       die.id,
       punch.tipRadius,
       punch.includedAngle,
       die.groove.vWidth,
       die.groove.includedAngle,
-      die.groove.shoulderRadius
-    );
+      die.groove.shoulderRadius);
     var rule = new ProcessBendRule(tooling);
     var stock = new SheetMaterial(id, thickness, BendRule.Process(rule), {uts: uts, yield: yield, youngs: youngs});
     var sheet = SheetDemoParts.p1(stock), bend = sheet.bends()[0];
@@ -94,13 +90,11 @@ class SheetSimulationChecks {
       diePieces.push(vertices);
     }
     var carrier = session.createObject(MotionType.Static, SimShape.compoundConvex(diePieces), new SimPose(0, 0, 0.4));
-    var part = new SimulatedSheet(
-      session,
+    var part = new SimulatedSheet(session,
       sheet,
       sheet.flat(),
       new Transform3(new Vec3(0, 0, 0.4), Quat.identity()),
-      density
-    );
+      density);
     var root = part.root.handle, area = 0.0;
     for (wall in sheet.walls()) area += wall.outline.area();
     var developed = sheet.evaluate(sheet.flat());
@@ -111,36 +105,30 @@ class SheetSimulationChecks {
     if (found.status != 0) throw "Missing physical carrier";
     var initialBody = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), part.root.handle);
     if (initialBody.status != 0) throw "Missing physical sheet root";
-    part.beginStroke(
-      bend.id,
+    part.beginStroke(bend.id,
       tooling,
       new PressStationGeometry("v12", 400, 0, 480),
       new BendOrientation(true, false, 0),
       Transform3.identity(),
-      found.out_body
-    );
+      found.out_body);
     for (i in 0...101) {
       var angle = process.loadedAngle * i / 100;
       var actual = new ManufacturedSheetState(sheet.flat()).set(bend.id, angle);
-      var pose = machinekit.pressbrake.planning.PressSheetPose.manufactured(
-        sheet,
+      var pose = machinekit.pressbrake.planning.PressSheetPose.manufactured(sheet,
         actual,
         bend.id,
         tooling,
         new PressStationGeometry("v12", 400, 0, 480),
-        new BendOrientation(true, false, 0)
-      );
+        new BendOrientation(true, false, 0));
       part.driveAtDepth(pose.depth);
       var time = session.step();
       near(part.measuredAngle(bend.id), angle, Math.PI / 1800, "Native wall angle follows supplied depth");
       var expected = pose.wall(bend.wallA).plane.origin;
       var measured = part.wallFrame(bend.wallA).translation;
-      near(
-        measured.sub(new Vec3(expected.x * 0.001, expected.y * 0.001, expected.z * 0.001)).norm(),
+      near(measured.sub(new Vec3(expected.x * 0.001, expected.y * 0.001, expected.z * 0.001)).norm(),
         0,
         0.00005,
-        "Native root placement follows the contact construction"
-      );
+        "Native root placement follows the contact construction");
     }
     var clock = session.stepIndex(), loaded = part.measuredAngle(bend.id);
     var released = part.release();
@@ -170,22 +158,19 @@ class SheetSimulationChecks {
     var resting = part.wallFrame(bend.wallA);
     checks++;
     if (resting.translation.z < -0.01 || resting.translation.z
-      > 0.15) throw 'The released part must actually reach the table: ${resting.translation.x},${resting.translation.y},${resting.translation.z}';
+      > 0.15)
+      throw 'The released part must actually reach the table: ${resting.translation.x},${resting.translation.y},${resting.translation.z}';
     for (_ in 0...1000) {
       var tick = session.step();
     }
-    near(
-      part.wallFrame(bend.wallA).translation.sub(resting.translation).norm(),
+    near(part.wallFrame(bend.wallA).translation.sub(resting.translation).norm(),
       0,
       0.00005,
-      "A free bent part rests stably on the table"
-    );
-    near(
-      part.wallFrame(bend.wallA).rotation.angularDistance(resting.rotation),
+      "A free bent part rests stably on the table");
+    near(part.wallFrame(bend.wallA).rotation.angularDistance(resting.rotation),
       0,
       Math.PI / 1800,
-      "The resting part keeps its orientation"
-    );
+      "The resting part keeps its orientation");
     // A completed part can transfer to a carrier with its fixed children intact.
     session.stop();
     session.holdObject(part.root, found.out_body, new SimPose(0.8, 0, 0.2));

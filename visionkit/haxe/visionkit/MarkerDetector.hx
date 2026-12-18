@@ -22,23 +22,19 @@ class MarkerDetector {
   }
 
   public function detect(image:ImageView,
-    model:CameraModel, markerSizeMetres:Float, capacity:Int = 64):Array<MarkerObservation> {
+      model:CameraModel, markerSizeMetres:Float, capacity:Int = 64):Array<MarkerObservation> {
     if (disposed) throw "Marker detector has been disposed";
     if (capacity <= 0) throw "Marker capacity must be positive";
-    var result = VisionKitNative.vk_marker_detect(
-      owner.borrow(),
+    var result = VisionKitNative.vk_marker_detect(owner.borrow(),
       image.native(),
       model.native(),
       markerSizeMetres,
-      capacity
-    );
-    if (result.status == VkResult.ErrorLimit) result = VisionKitNative.vk_marker_detect(
-      owner.borrow(),
+      capacity);
+    if (result.status == VkResult.ErrorLimit) result = VisionKitNative.vk_marker_detect(owner.borrow(),
       image.native(),
       model.native(),
       markerSizeMetres,
-      result.out_count
-    );
+      result.out_count);
     if (result.status != VkResult.Ok) throw 'Marker detection failed with VisionKit error ${result.status}';
     var output:Array<MarkerObservation> = [];
     for (i in 0...result.out_count) {
@@ -48,13 +44,11 @@ class MarkerDetector {
         var corner = marker.get_corners(j);
         corners.push({x: corner.get_x(), y: corner.get_y()});
       }
-      output.push(new MarkerObservation(
-        marker.get_id(),
+      output.push(new MarkerObservation(marker.get_id(),
         corners,
         Pose3.fromNative(marker.get_camera_T_marker()),
         marker.get_rms_reprojection_error(),
-        marker.get_confidence()
-      ));
+        marker.get_confidence()));
     }
     return output;
   }

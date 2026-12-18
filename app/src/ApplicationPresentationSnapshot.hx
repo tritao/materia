@@ -11,12 +11,10 @@ class ApplicationPresentationSnapshot {
   public final robots:Array<SimulationRobotVisual>;
   public final environment:Array<SimulationPoseVisual>;
 
-  public function new(
-    nativeSnapshot:Null<SimulationPresentationSnapshot>,
-    robots:Array<SimulationRobotVisual>,
-    environment:Array<SimulationPoseVisual>,
-    presentationEpoch:Int = 0
-  ) {
+  public function new(nativeSnapshot:Null<SimulationPresentationSnapshot>,
+      robots:Array<SimulationRobotVisual>,
+      environment:Array<SimulationPoseVisual>,
+      presentationEpoch:Int = 0) {
     this.revision = (nativeSnapshot
       == null ? 0 : haxe.Int64.toInt(nativeSnapshot.stepIndex)) + presentationEpoch * 1000000;
     this.simulationTime = nativeSnapshot == null ? 0.0 : nativeSnapshot.simulationTime;

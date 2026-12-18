@@ -24,10 +24,15 @@ class BomReleases {
       var key = record.partNumber + "|" + record.revision;
       if (seen.exists(key)) throw 'Duplicate BOM release: $key';
       var previous = latest.get(record.partNumber);
-      if (previous != null && previous.date > record.date) throw 'BOM releases are not chronological: ${record.partNumber}';
+      if (previous != null
+        && previous.date > record.date) throw 'BOM releases are not chronological: ${record.partNumber}';
       seen.set(key, true);
-      latest.set(record.partNumber, {partNumber:record.partNumber, revision:record.revision,
-        fingerprint:record.fingerprint, date:record.date});
+      latest.set(record.partNumber, {
+        partNumber: record.partNumber,
+        revision: record.revision,
+        fingerprint: record.fingerprint,
+        date: record.date
+      });
     }
   }
 
@@ -39,7 +44,7 @@ class BomReleases {
     var records:Array<BomRelease> = [];
     for (row in raw) {
       if (row == null) throw "Invalid BOM release record";
-      records.push({partNumber:row.partNumber, revision:row.revision, fingerprint:row.fingerprint, date:row.date});
+      records.push({partNumber: row.partNumber, revision: row.revision, fingerprint: row.fingerprint, date: row.date});
     }
     return new BomReleases(records);
   }

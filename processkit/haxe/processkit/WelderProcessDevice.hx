@@ -32,12 +32,10 @@ class WelderProcessDevice implements ProcessDevice {
   final feedback:WelderFeedback;
   var prepared = false;
 
-  public function new(
-    outputs:WelderOutputs,
-    feedback:WelderFeedback,
-    channels:WelderChannels,
-    setpoints:WelderSetpoints
-  ) {
+  public function new(outputs:WelderOutputs,
+      feedback:WelderFeedback,
+      channels:WelderChannels,
+      setpoints:WelderSetpoints) {
     if (outputs == null || feedback == null || channels == null
       || setpoints == null) throw "Welder process device needs outputs, feedback, channels and setpoints";
     for (name in [channels.arc, channels.wireSpeed, channels.voltage]) if (name == null
@@ -78,8 +76,7 @@ class WelderProcessDevice implements ProcessDevice {
           rate > 0.0;
         case Process(_, _):
           throw "The arc channel needs a digital or analog event";
-      }
-      );
+      });
       else if (record.channel == channels.wireSpeed) outputs.setWireSpeed(analog(value, record.channel));
       else if (record.channel == channels.voltage) outputs.setVoltage(analog(value, record.channel));
       else throw 'The welder has no channel ${record.channel}';

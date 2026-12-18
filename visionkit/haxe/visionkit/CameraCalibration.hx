@@ -12,13 +12,11 @@ class CameraCalibration {
   public final boardDescription:String;
   public final source:String;
 
-  public function new(
-    model:CameraModel,
-    rmsReprojectionError:Float,
-    calibrationTime:String,
-    boardDescription:String,
-    source:String
-  ) {
+  public function new(model:CameraModel,
+      rmsReprojectionError:Float,
+      calibrationTime:String,
+      boardDescription:String,
+      source:String) {
     if (model == null || !Math.isFinite(rmsReprojectionError)
       || rmsReprojectionError < 0 || calibrationTime == null || calibrationTime == "" || boardDescription == null
       || boardDescription == "" || source == null || source == "") throw "Invalid camera calibration";
@@ -78,8 +76,7 @@ class CameraCalibration {
       Array) || Reflect.field(root, "version") != VERSION) throw "Unsupported camera calibration version";
     var m:Dynamic = Reflect.field(root, "cameraModel");
     if (m == null || Std.isOfType(m, Array)) throw "Missing camera model";
-    var model = new CameraModel(
-      integer(m, "width"),
+    var model = new CameraModel(integer(m, "width"),
       integer(m, "height"),
       number(m, "fx"),
       number(m, "fy"),
@@ -90,14 +87,11 @@ class CameraCalibration {
       number(m, "k2"),
       number(m, "p1"),
       number(m, "p2"),
-      number(m, "k3")
-    );
-    return new CameraCalibration(
-      model,
+      number(m, "k3"));
+    return new CameraCalibration(model,
       number(root, "rmsReprojectionError"),
       string(root, "calibrationTime"),
       string(root, "boardDescription"),
-      string(root, "source")
-    );
+      string(root, "source"));
   }
 }

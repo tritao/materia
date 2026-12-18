@@ -49,33 +49,31 @@ class RobotSnapshot {
   /** Compatibility alias; new code should name the clock explicitly. */
   public var timestampNs(get, never):Int64;
 
-  public function new(
-    id:RobotId,
-    sourceSequence:Int64,
-    sourceTimestampNs:Int64,
-    positions:Array<Float>,
-    velocities:Array<Float>,
-    efforts:Array<Float>,
-    mode:Int,
-    faultCode:Int,
-    ?receivedTimestampNs:Int64,
-    ?sensors:Array<SensorFrame>,
-    ?sourceClockId:String = "unspecified",
-    ?receivedClockId:String = "robotkit.monotonic",
-    ?safety:Int = 0,
-    ?trajectoryQueueDepth:Int = 0,
-    ?trajectoryActive:Bool = false,
-    ?trajectoryTimeNs:Int64,
-    ?trajectoryDurationNs:Int64,
-    ?trajectoryTag:Int64,
-    ?trajectoryTagTimeNs:Int64,
-    ?sessionState:Int = 0,
-    ?activePlanId:Int64,
-    ?committedUntilNs:Int64,
-    ?queueEndTimeNs:Int64,
-    ?setpointPositions:Array<Float>,
-    ?streamSequences:Array<robotkit.streams.StreamSequence>
-  ) {
+  public function new(id:RobotId,
+      sourceSequence:Int64,
+      sourceTimestampNs:Int64,
+      positions:Array<Float>,
+      velocities:Array<Float>,
+      efforts:Array<Float>,
+      mode:Int,
+      faultCode:Int,
+      ?receivedTimestampNs:Int64,
+      ?sensors:Array<SensorFrame>,
+      ?sourceClockId:String = "unspecified",
+      ?receivedClockId:String = "robotkit.monotonic",
+      ?safety:Int = 0,
+      ?trajectoryQueueDepth:Int = 0,
+      ?trajectoryActive:Bool = false,
+      ?trajectoryTimeNs:Int64,
+      ?trajectoryDurationNs:Int64,
+      ?trajectoryTag:Int64,
+      ?trajectoryTagTimeNs:Int64,
+      ?sessionState:Int = 0,
+      ?activePlanId:Int64,
+      ?committedUntilNs:Int64,
+      ?queueEndTimeNs:Int64,
+      ?setpointPositions:Array<Float>,
+      ?streamSequences:Array<robotkit.streams.StreamSequence>) {
     this.id = id;
     this.sourceSequence = sourceSequence;
     this.sourceTimestampNs = sourceTimestampNs;
@@ -86,14 +84,12 @@ class RobotSnapshot {
     this.velocities = new ImmutableFloatArray(velocities);
     this.efforts = new ImmutableFloatArray(efforts);
     var frames = sensors == null ? [] : sensors;
-    this.sensors = new ImmutableSensorArray([for (frame in frames) if (robotkit
-      .streams.SensorStreamSample.smallControlFrame(frame)) frame]);
-    sequences = streamSequences == null ? [for (frame in frames) new robotkit.streams.StreamSequence(
-      frame.sensorId,
+    this.sensors = new ImmutableSensorArray([for (frame in frames)
+      if (robotkit.streams.SensorStreamSample.smallControlFrame(frame)) frame]);
+    sequences = streamSequences == null ? [for (frame in frames) new robotkit.streams.StreamSequence(frame.sensorId,
       frame.kind,
       frame.sequence,
-      frame.sourceClockId
-    )] : streamSequences.copy();
+      frame.sourceClockId)] : streamSequences.copy();
     this.mode = mode;
     this.faultCode = faultCode;
     this.safety = safety;

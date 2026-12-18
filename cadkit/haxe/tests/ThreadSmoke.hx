@@ -21,10 +21,8 @@ class ThreadSmoke {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
-  static function near(value:Float, expected:Float):Void check(
-    Math.abs(value - expected) < 1e-5,
-    'thread: expected $expected, got $value'
-  );
+  static function near(value:Float, expected:Float):Void check(Math.abs(value - expected) < 1e-5,
+    'thread: expected $expected, got $value');
 
   public static function main():Void run();
   public static function run():Void {
@@ -147,8 +145,7 @@ class ThreadSmoke {
     bore.close();
     stock.close();
     var rejected = false;
-    try new HoleFeature(
-      plate,
+    try new HoleFeature(plate,
       top,
       Vector.X(),
       "counterbore",
@@ -163,8 +160,7 @@ class ThreadSmoke {
       false,
       Math.PI / 2,
       spec,
-      5
-    ) catch (_:Dynamic) rejected = true;
+      5) catch (_:Dynamic) rejected = true;
     check(rejected, "counterbored tapped hole rejected");
     Sys.println("Named thread tests passed");
   }

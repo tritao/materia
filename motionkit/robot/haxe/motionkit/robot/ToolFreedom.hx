@@ -39,11 +39,9 @@ class ToolFreedom {
           qw = 0.0;
         }
         var norm = Math.sqrt(qx * qx + qy * qy + qw * qw);
-        new ToolFreedom(
-          new Pose3(target.x, target.y, target.z, qx / norm, qy / norm, 0, qw / norm),
+        new ToolFreedom(new Pose3(target.x, target.y, target.z, qx / norm, qy / norm, 0, qw / norm),
           Axis(0, 0, 1),
-          halfAngle
-        );
+          halfAngle);
     };
   }
 
@@ -106,7 +104,7 @@ class ToolFreedom {
 
   /** Angular path rate that the hard task actually requires, in the path frame. */
   public static function requiredAngular(actual:Pose3,
-    angular:Array<Float>, policy:Null<OrientationPolicy>):Array<Float> {
+      angular:Array<Float>, policy:Null<OrientationPolicy>):Array<Float> {
     if (isFull(policy)) return angular;
     switch policy {
       case Cone(_, _):
@@ -134,7 +132,8 @@ class ToolFreedom {
   }
 
   static function coneAxis(axis:motionkit.path.Direction3, halfAngle:Float):Array<Float> {
-    if (axis == null || !Math.isFinite(halfAngle) || halfAngle < 0 || halfAngle > Math.PI) throw "Invalid orientation cone";
+    if (axis == null || !Math.isFinite(halfAngle) || halfAngle < 0
+      || halfAngle > Math.PI) throw "Invalid orientation cone";
     return axis.components();
   }
 }

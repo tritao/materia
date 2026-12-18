@@ -41,8 +41,10 @@ import nativekit.scene.GeometryData;
     if (map == null) throw "The pendant scene has no source map";
     try {
       var plate = "project:case/plate";
-      check(scene.histories.has(plate) && scene.histories.has("project:case/shell"), "Parts carry their recorded histories");
-      var base:Null<materia.project.SceneSourceMap.SceneSourceFeature> = null, later:Null<materia.project.SceneSourceMap.SceneSourceFeature> = null;
+      check(scene.histories.has(plate) && scene.histories.has("project:case/shell"),
+        "Parts carry their recorded histories");
+      var base:Null<materia.project.SceneSourceMap.SceneSourceFeature> = null,
+        later:Null<materia.project.SceneSourceMap.SceneSourceFeature> = null;
       for (feature in map.features) {
         if (feature.occurrence != "case/plate") continue;
         if (base == null && StringTools.endsWith(feature.label, "Face plate")) base = feature;
@@ -60,24 +62,30 @@ import nativekit.scene.GeometryData;
       var rolled = scene.histories.session(plate).geometry();
       check(rolled.vertexCount() < fullVertices, "The shown geometry is the smaller, earlier shape");
       var scale = generated.metresPerUnit, rolledZ = zRange(rolled);
-      check(Math.abs(rolledZ.low - (0.0 - centre[2]) * scale) < 1e-6 && Math.abs(rolledZ.high - (3.0 - centre[2]) * scale) < 1e-6, "The earlier shape sits in the static geometry's frame: " + rolledZ.low + ".." + rolledZ.high);
+      check(Math.abs(rolledZ.low - (0.0 - centre[2]) * scale) < 1e-6 && Math.abs(rolledZ.high - (3.0 - centre[2])
+        * scale) < 1e-6, "The earlier shape sits in the static geometry's frame: " + rolledZ.low + ".." + rolledZ.high);
       check(fullZ.low < rolledZ.low - 1e-6, "The full plate reaches below the base, where the bosses are");
-      check(StringTools.startsWith(later.label, "Rolled back · ") && later.faces.length == 0, "Later steps are marked and own no faces");
+      check(StringTools.startsWith(later.label, "Rolled back · ") && later.faces.length == 0,
+        "Later steps are marked and own no faces");
       var shown = scene.histories.session(plate).copyPublishedShape();
       var shownFaces = shown.subshapeCount(CadKit.ShapeKind.Face);
       shown.close();
-      check(base.faces.length == shownFaces, "The base step owns all " + shownFaces + " faces of the shown shape, not " + base.faces.length);
+      check(base.faces.length == shownFaces,
+        "The base step owns all " + shownFaces + " faces of the shown shape, not " + base.faces.length);
       tree.selectKey("source:" + baseId);
       scene.renderSnapshot();
-      check(scene.presentation.sourceFaces.active.length == shownFaces, "Selecting the base step lights the shown shape's faces");
-      check(!scene.canRollBackToStep(baseId) && scene.isHistoryRolledBack(plate), "Rolling to the shown step again is not offered");
+      check(scene.presentation.sourceFaces.active.length == shownFaces,
+        "Selecting the base step lights the shown shape's faces");
+      check(!scene.canRollBackToStep(baseId) && scene.isHistoryRolledBack(plate),
+        "Rolling to the shown step again is not offered");
 
       check(scene.rollHistoryForward(plate), "Rolling forward succeeds");
       check(!scene.isHistoryRolledBack(plate), "The marker is cleared");
       check(later.label == laterLabel && later.faces.length == laterFaces.length, "Later steps are restored");
       check(base.faces.length == baseFaces.length, "The base step's faces are restored");
       var forward = zRange(scene.histories.session(plate).geometry());
-      check(Math.abs(forward.low - fullZ.low) < 1e-6 && Math.abs(forward.high - fullZ.high) < 1e-6, "The full plate is shown again");
+      check(Math.abs(forward.low - fullZ.low) < 1e-6 && Math.abs(forward.high - fullZ.high) < 1e-6,
+        "The full plate is shown again");
     } catch (error:Dynamic) {
       session.dispose();
       throw error;

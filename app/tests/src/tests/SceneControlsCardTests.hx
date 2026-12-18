@@ -36,7 +36,8 @@ class SceneControlsCardTests {
     check(card.collapsed(), "the chevron collapses it");
     card.toggleCollapsed();
     check(!card.collapsed(), "and expands it again");
-    check(SceneControlsCard.summary("Assembled", "Machine") == "Assembled · Machine", "summary joins view and configuration");
+    check(SceneControlsCard.summary("Assembled", "Machine") == "Assembled · Machine",
+      "summary joins view and configuration");
     check(SceneControlsCard.summary("Assembled", null) == "Assembled", "summary without a configuration");
     check(SceneControlsCard.summary(null, null) == "Scene", "summary falls back");
   }
@@ -51,8 +52,10 @@ class SceneControlsCardTests {
     // The view-angle control holds the top-left: that drop goes to the next nearest corner.
     var blocked = [SceneCardModel.TOP_LEFT];
     check(SceneCardModel.nearestCorner(100, 100, w, h, blocked) != SceneCardModel.TOP_LEFT, "top left is excluded");
-    check(SceneCardModel.nearestCorner(600, 100, w, h, blocked) == SceneCardModel.TOP_RIGHT, "nearer of the remaining, top");
-    check(SceneCardModel.nearestCorner(100, 400, w, h, blocked) == SceneCardModel.BOTTOM_LEFT, "nearer of the remaining, left");
+    check(SceneCardModel.nearestCorner(600, 100, w, h, blocked) == SceneCardModel.TOP_RIGHT,
+      "nearer of the remaining, top");
+    check(SceneCardModel.nearestCorner(100, 400, w, h, blocked) == SceneCardModel.BOTTOM_LEFT,
+      "nearer of the remaining, left");
 
     var card = new SceneCardModel();
     card.beginDrag(500, 300, w, h, 300, 200);
@@ -79,7 +82,8 @@ class SceneControlsCardTests {
     check(a.x == 690 && a.y == 390, "bottom right sits a margin from both edges");
     check(b.x == 390 && b.y == 290, "and follows the new edges");
     var tiny = SceneCardModel.restingPosition(SceneCardModel.BOTTOM_RIGHT, 200, 100, 300, 200);
-    check(tiny.x == SceneCardModel.MARGIN && tiny.y == SceneCardModel.MARGIN, "a viewport smaller than the card keeps it on screen");
+    check(tiny.x == SceneCardModel.MARGIN && tiny.y == SceneCardModel.MARGIN,
+      "a viewport smaller than the card keeps it on screen");
     var tl = SceneCardModel.restingPosition(SceneCardModel.TOP_LEFT, 1000, 600, 300, 200);
     check(tl.x == SceneCardModel.MARGIN && tl.y == SceneCardModel.MARGIN, "top left");
   }

@@ -22,15 +22,13 @@ import processkit.work.Point2;
  * bow itself remains visible as a spatial pattern in a `DeviationMap`.
  */
 class SimulatedSurfaceScanner {
-  public static function scan(
-    design:WorkSurface,
-    surface_T_trueSurface:Transform3,
-    bowAmplitude:Float,
-    pointSpacing:Float,
-    noiseStdDev:Float,
-    seed:Int,
-    sourceTimestampNs:Int64
-  ):PointCloud {
+  public static function scan(design:WorkSurface,
+      surface_T_trueSurface:Transform3,
+      bowAmplitude:Float,
+      pointSpacing:Float,
+      noiseStdDev:Float,
+      seed:Int,
+      sourceTimestampNs:Int64):PointCloud {
     if (design == null) throw "Simulated surface scan requires a design work surface";
     if (surface_T_trueSurface == null) throw "Simulated surface scan requires a surface_T_trueSurface transform";
     if (!Math.isFinite(bowAmplitude)) throw "Simulated surface scan bow amplitude must be finite";

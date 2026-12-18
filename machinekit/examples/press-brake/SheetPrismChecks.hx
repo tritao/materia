@@ -20,16 +20,14 @@ class SheetPrismChecks {
     check(Math.isFinite(actual) && Math.abs(actual - expected) < 1e-8, label + ": " + actual + " != " + expected);
   }
   static function probe(x:Float, y:Float):ConvexPrism {
-    return new ConvexPrism(
-      "probe",
+    return new ConvexPrism("probe",
       [
         new Vector(x - 0.1, y - 0.1, -1),
         new Vector(x + 0.1, y - 0.1, -1),
         new Vector(x + 0.1, y + 0.1, -1),
         new Vector(x - 0.1, y + 0.1, -1)
       ],
-      new Vector(0, 0, 0.5)
-    );
+      new Vector(0, 0, 0.5));
   }
   static function overlaps(profile:SheetPrismProfile, point:ConvexPrism):Bool {
     var query = new CoalPrismQuery();
@@ -85,16 +83,12 @@ class SheetPrismChecks {
     var hit = false;
     for (piece in holed.pieces()) if (query.overlap(piece.placed(transform), transformedProbe)) hit = true;
     check(!hit, "Rigid placement preserves the hole");
-    var annulusOutline = new WallOutline(
-      [Segment.arc(new Point2(5, 5), 5, 0, 2 * Math.PI)],
-      [[Segment.arc(new Point2(5, 5), 2, 0, -2 * Math.PI)]]
-    );
+    var annulusOutline = new WallOutline([Segment.arc(new Point2(5, 5), 5, 0, 2 * Math.PI)],
+      [[Segment.arc(new Point2(5, 5), 2, 0, -2 * Math.PI)]]);
     var annulus = SheetPrismProfile.of("annulus", annulusOutline, 1.5, 0.01);
     check(annulus.curveError > 0 && annulus.curveError <= 0.01 + 1e-12, "Circular chord error is explicit and bounded");
-    check(
-      Math.abs(annulus.area - 21 * Math.PI) <= 2 * Math.PI * 7 * 0.01,
-      "Annulus area lies within independent perimeter/error bound"
-    );
+    check(Math.abs(annulus.area - 21 * Math.PI) <= 2 * Math.PI * 7 * 0.01,
+      "Annulus area lies within independent perimeter/error bound");
     check(!overlaps(annulus, probe(5, 5)), "Circular hole remains empty");
     check(overlaps(annulus, probe(8.5, 5)), "Circular wall material is present");
     check(!overlaps(annulus, probe(10.2, 5)), "Outside circle remains empty");

@@ -22,8 +22,7 @@ import haxeon.ui.widgets.text.Text;
   var zoom = 1.0;
   var simulationRevision = -1;
   var simulationActive = false;
-  public function new() {
-  }
+  public function new() {}
   public function showDocked():Void setOverlay(false);
   function setOverlay(value:Bool):Void {
     if (overlay == value) return;
@@ -54,18 +53,17 @@ import haxeon.ui.widgets.text.Text;
       viewport.setPlacementOptions(false, 0, false);
       viewport.setSimulationOverlays(false);
       viewport.setCosmeticThreads(false);
-      viewport.onInspectionZoom = next -> {zoom = next;
-      app.invalidateView();
+      viewport.onInspectionZoom = next -> {
+        zoom = next;
+        app.invalidateView();
       };
       this.viewport = viewport;
     }
-    viewport.setPresentation(
-      presentation,
+    viewport.setPresentation(presentation,
       app.session.projectAssemblyDefinition,
       app.session.presentationCenters(),
       app.session.assemblyUnitMetres(),
-      true
-    );
+      true);
     viewport.solvePresentationJoints = app.session.presentationJointPoses;
     viewport.presentationGeometryFingerprint = app.session.presentationGeometryFingerprint;
     var frame = app.currentFramePresentation();
@@ -88,39 +86,40 @@ import haxeon.ui.widgets.text.Text;
     style.childGap = 4;
     var rows:Array<Keyed> = [];
     if (overlay && !inOverlay) {
-      var dock = new Button("Dock camera here", null, () -> {setOverlay(false);
-      app.invalidateView();
+      var dock = new Button("Dock camera here", null, () -> {
+        setOverlay(false);
+        app.invalidateView();
       });
-      return new Column(
-        [new Keyed("notice", new Text("Camera is shown in the main viewport.")), new Keyed("dock", dock)],
-        style
-      );
+      return new Column([
+        new Keyed("notice", new Text("Camera is shown in the main viewport.")),
+        new Keyed("dock", dock)
+      ],
+        style);
     }
     if (app.session.presentation == null) return new Text("Open an assembly to inspect its views.");
     if (app.hostContext == null) return new Text("Inspection rendering requires the desktop GPU host.");
-    rows.push(new Keyed(
-      "views",
-      PresentationControls.build(viewport, () -> app.invalidateView())
-    ));
+    rows.push(new Keyed("views",
+      PresentationControls.build(viewport, () -> app.invalidateView())));
     var tools:Array<Keyed> = [];
-    function action(id:String, label:String, fn:Void -> Void):Void tools.push(new Keyed(
-      id,
-      new Button(label, null, fn)
-    ));
-    action("zoom-in", "Zoom +", () -> {zoom = Math.max(0.2, viewport.presentationZoom() / 1.4);
-    viewport.setPresentationZoom(zoom);
-    app.invalidateView();
-    });
-    action("zoom-out", "Zoom -", () -> {zoom = Math.min(8, viewport.presentationZoom() * 1.4);
-    viewport.setPresentationZoom(zoom);
-    app.invalidateView();
-    });
-    action("presentation", inOverlay ? "Dock" : "Picture in picture", () -> {setOverlay(!inOverlay);
-    if (overlay) {
-      app.workspace.close("inspection-camera");
-      app.workspace.activate("perspective");
+    function action(id:String, label:String, fn:Void->Void):Void tools.push(new Keyed(id,
+      new Button(label, null, fn)));
+    action("zoom-in", "Zoom +", () -> {
+      zoom = Math.max(0.2, viewport.presentationZoom() / 1.4);
+      viewport.setPresentationZoom(zoom);
       app.invalidateView();
-    } else app.openInspectionCamera();
+    });
+    action("zoom-out", "Zoom -", () -> {
+      zoom = Math.min(8, viewport.presentationZoom() * 1.4);
+      viewport.setPresentationZoom(zoom);
+      app.invalidateView();
+    });
+    action("presentation", inOverlay ? "Dock" : "Picture in picture", () -> {
+      setOverlay(!inOverlay);
+      if (overlay) {
+        app.workspace.close("inspection-camera");
+        app.workspace.activate("perspective");
+        app.invalidateView();
+      } else app.openInspectionCamera();
     });
     rows.push(new Keyed("tools", new Row(tools)));
     rows.push(new Keyed("camera",

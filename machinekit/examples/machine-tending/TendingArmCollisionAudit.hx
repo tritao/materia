@@ -54,10 +54,9 @@ class TendingArmCollisionAudit {
     raw.close();
     var checks:Array<Dynamic> = [];
     for (entry in source.components()) if (entry.id == "joint4" || entry.id == "link4") {
-      var part = entry.component.geometry(), shape = placed(
-        part.shape,
-        AssemblyFrames.compose(placement, state.worldPose(entry.id))
-      );
+      var part = entry.component.geometry(),
+        shape = placed(part.shape,
+          AssemblyFrames.compose(placement, state.worldPose(entry.id)));
       part.close();
       var gap = adapter.distance(shape), overlap = 0.0;
       if (gap < 0.001) {
@@ -72,14 +71,10 @@ class TendingArmCollisionAudit {
       Sys.stdout().flush();
     }
     adapter.close();
-    sys.io.File.saveContent(
-      directory + (current ? "/adapter-current-cad-audit.json" : "/adapter-collision-audit.json"),
-      haxe.Json.stringify(
-        {sourceReportSha256 : haxe.crypto.Sha256.encode(bytes.toString()), checks : checks},
-        null,
-        "  "
-      )
-    );
+    sys.io.File.saveContent(directory + (current ? "/adapter-current-cad-audit.json" : "/adapter-collision-audit.json"),
+      haxe.Json.stringify({sourceReportSha256: haxe.crypto.Sha256.encode(bytes.toString()), checks: checks},
+      null,
+      "  "));
   }
   static function tableAudit(source:CobotArm):Void {
     var directory = DhGripperPreview.directory() + "/../machine-tending/build/electric-expert-vise-setback-50";
@@ -97,22 +92,17 @@ class TendingArmCollisionAudit {
       var a = placed(armPart.shape, armPose), b = placed(top.shape, tablePose);
       var gap = a.distance(b), overlap = 0.0;
       var world = new NativeCollisionWorld(), armBody = world.addBody(0), tableBody = world.addBody(1);
-      world.setBodyPose(
-        armBody,
-        new CollisionPose(armPose.x, armPose.y, armPose.z, armPose.qx, armPose.qy, armPose.qz, armPose.qw)
-      );
-      world.setBodyPose(
-        tableBody,
-        new CollisionPose(tablePose.x, tablePose.y, tablePose.z, tablePose.qx, tablePose.qy, tablePose.qz, tablePose.qw)
-      );
+      world.setBodyPose(armBody,
+        new CollisionPose(armPose.x, armPose.y, armPose.z, armPose.qx, armPose.qy, armPose.qz, armPose.qw));
+      world.setBodyPose(tableBody,
+        new CollisionPose(tablePose.x, tablePose.y, tablePose.z, tablePose.qx, tablePose.qy, tablePose.qz,
+        tablePose.qw));
       var facet:CollisionHullFacet = CollisionHullFacet.of(armComponent);
       for (hull in facet.hulls) world.add(armBody, CollisionPose.identity(), Convex(hull));
       var mesh = top.shape.tessellate(0.01);
-      world.add(
-        tableBody,
+      world.add(tableBody,
         CollisionPose.identity(),
-        Convex(cadkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.001, 0.001).vertices)
-      );
+        Convex(cadkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.001, 0.001).vertices));
       var proxy = Math.POSITIVE_INFINITY;
       for (distance in world.distances(1000)) proxy = Math.min(proxy, distance.distance);
       world.dispose();
@@ -140,19 +130,15 @@ class TendingArmCollisionAudit {
     }
     armPart.close();
     top.close();
-    sys.io.File.saveContent(
-      directory + "/table-collision-audit.json",
-      haxe.Json.stringify(
-        {
-          witnessFile: witnessFile,
-          witnessSha256: haxe.crypto.Sha256.encode(bytes.toString()),
-          scope: "Exact CAD at failed continuous-edge endpoint; not a swept-edge certificate",
-          checks: checks
-        },
-        null,
-        "  "
-      )
-    );
+    sys.io.File.saveContent(directory + "/table-collision-audit.json",
+      haxe.Json.stringify({
+        witnessFile: witnessFile,
+        witnessSha256: haxe.crypto.Sha256.encode(bytes.toString()),
+        scope: "Exact CAD at failed continuous-edge endpoint; not a swept-edge certificate",
+        checks: checks
+      },
+      null,
+      "  "));
   }
   public static function main():Void {
     var directory = DhGripperPreview.directory() + "/../machine-tending/build/electric-expert-vise";
@@ -180,12 +166,10 @@ class TendingArmCollisionAudit {
       var facet = CollisionHullFacet.of(entry.component), mesh = shape.tessellate(0.01);
       if (entry.id != "link5"
         && (facet == null || facet.hulls.length < 2)) throw "Long arm needs routed collision pieces";
-      var pieces = facet == null ? [cadkit.ConvexHullVertices.enclosingFromMesh(
-        mesh.vertices,
+      var pieces = facet == null ? [cadkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices,
         mesh.vertexCount,
         0.001,
-        0.05
-      ).vertices] : facet.hulls;
+        0.05).vertices] : facet.hulls;
       hulls.set(entry.id, pieces);
       if (entry.id != "link5") {
         var link:machinekit.robotics.CobotArmLink = cast entry.component;
@@ -200,10 +184,8 @@ class TendingArmCollisionAudit {
         var planes:Array<Float> = [];
         for (d in directions) {
           var most = Math.NEGATIVE_INFINITY;
-          for (i in 0...Std.int(hull.length / 3)) most = Math.max(
-            most,
-            d[0] * hull[i * 3] + d[1] * hull[i * 3 + 1] + d[2] * hull[i * 3 + 2]
-          );
+          for (i in 0...Std.int(hull.length / 3)) most = Math.max(most,
+            d[0] * hull[i * 3] + d[1] * hull[i * 3 + 1] + d[2] * hull[i * 3 + 2]);
           planes.push(most);
         }
         supports.push(planes);
@@ -211,7 +193,9 @@ class TendingArmCollisionAudit {
       var membership:Array<Int> = [];
       for (i in 0...mesh.vertexCount) {
         var x = mesh.vertices.getDouble(i * 24),
-          y = mesh.vertices.getDouble(i * 24 + 8), z = mesh.vertices.getDouble(i * 24 + 16), mask = 0;
+          y = mesh.vertices.getDouble(i * 24 + 8),
+          z = mesh.vertices.getDouble(i * 24 + 16),
+          mask = 0;
         for (h in 0...supports.length) {
           var inside = true;
           for (j in 0...directions.length) {
@@ -229,7 +213,8 @@ class TendingArmCollisionAudit {
       var common = 0;
       for (i in 0...Std.int(mesh.indexCount / 3)) {
         var a = mesh.indices.getInt32(i * 12),
-          b = mesh.indices.getInt32(i * 12 + 4), c = mesh.indices.getInt32(i * 12 + 8);
+          b = mesh.indices.getInt32(i * 12 + 4),
+          c = mesh.indices.getInt32(i * 12 + 8);
         if ((membership[a] & membership[b] & membership[c]) != 0) common++;
       }
       if (common
@@ -250,29 +235,27 @@ class TendingArmCollisionAudit {
         values:Array<Dynamic> = cast route[Std.int(number(row.failedApproachEdge)) + 1];
       for (j in 0...6) state.setJoint("j" + (j + 1), number(values[j]));
       var world = new NativeCollisionWorld(), a = world.addBody(0), b = world.addBody(1);
-      var first = AssemblyFrames.compose(placement, state.worldPose("link3")), second = AssemblyFrames.compose(
-        placement,
-        state.worldPose("link5")
-      );
+      var first = AssemblyFrames.compose(placement, state.worldPose("link3")),
+        second = AssemblyFrames.compose(placement,
+          state.worldPose("link5"));
       for (pair in [{id: "link3", body: a, pose: first}, {id: "link5", body: b, pose: second}]) {
-        world.setBodyPose(
-          pair.body,
-          new CollisionPose(
-            pair.pose.x,
-            pair.pose.y,
-            pair.pose.z,
-            pair.pose.qx,
-            pair.pose.qy,
-            pair.pose.qz,
-            pair.pose.qw
-          )
-        );
+        world.setBodyPose(pair.body,
+          new CollisionPose(pair.pose.x,
+          pair.pose.y,
+          pair.pose.z,
+          pair.pose.qx,
+          pair.pose.qy,
+          pair.pose.qz,
+          pair.pose.qw));
         for (hull in hulls.get(pair.id)) world.add(pair.body, CollisionPose.identity(), Convex(hull));
       }
       var gap = Math.POSITIVE_INFINITY;
       for (distance in world.distances(1000)) gap = Math.min(gap, distance.distance);
       var x = placed(locals.get("link3"),
-        first), y = placed(locals.get("link5"), second), exact = x.distance(y), overlap = 0.0;
+        first),
+        y = placed(locals.get("link5"), second),
+        exact = x.distance(y),
+        overlap = 0.0;
       if (exact < 0.001) {
         var shared = x.common(y);
         if (shared.subshapeCount(CadKit.ShapeKind.Solid) > 0) overlap = shared.volume();
@@ -296,9 +279,7 @@ class TendingArmCollisionAudit {
     }
     tableAudit(source);
     for (shape in locals) shape.close();
-    sys.io.File.saveContent(
-      directory + "/arm-collision-audit.json",
-      haxe.Json.stringify({coverage: coverage, checks: checks}, null, "  ")
-    );
+    sys.io.File.saveContent(directory + "/arm-collision-audit.json",
+      haxe.Json.stringify({coverage: coverage, checks: checks}, null, "  "));
   }
 }

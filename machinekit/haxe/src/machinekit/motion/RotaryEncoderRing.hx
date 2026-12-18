@@ -17,27 +17,27 @@ class RotaryEncoderRing extends MachineComponent implements machinekit.motion.En
   ]);
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.motion.rotary-encoder-ring",
+    return recipe.get(() -> new ComponentType("machinekit.motion.rotary-encoder-ring",
       parameters(),
-      v -> new RotaryEncoderRing(v)
-    ).numbered(v -> 'ENCODER-ASSUMED-${v.integer("countsPerRevolution")}CPR-${Dimension.format(v.number("bore"))}B')
+      v -> new RotaryEncoderRing(v))
+      .numbered(v -> 'ENCODER-ASSUMED-${v.integer("countsPerRevolution")}CPR-${Dimension.format(v.number("bore"))}B')
       .procured(_ -> Buy(null, null, null)).requiring(v -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("bore", "mm", null, null, v.number("bore")),
         machinekit.component.Procurement.ProcurementCodec.requirement("outside", "mm", null, null, v.number("outside")),
         machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, null, v.number("height")),
-        machinekit.component.Procurement.ProcurementCodec.requirement("resolution", "count/rev", v.integer("countsPerRevolution")),
-        machinekit.component.Procurement.ProcurementCodec.requirement("angularAccuracy", "arcsec", null, v.number("angularAccuracy") * 180 * 3600 / Math.PI),
-        machinekit.component.Procurement.ProcurementCodec.requirement("eccentricity", "um", null, v.number("eccentricity") * 1000)
+        machinekit.component.Procurement.ProcurementCodec.requirement("resolution", "count/rev",
+          v.integer("countsPerRevolution")),
+        machinekit.component.Procurement.ProcurementCodec.requirement("angularAccuracy", "arcsec", null,
+          v.number("angularAccuracy") * 180 * 3600 / Math.PI),
+        machinekit.component.Procurement.ProcurementCodec.requirement("eccentricity", "um", null,
+          v.number("eccentricity") * 1000)
       ]));
   }
-  public static function catalog():machinekit.catalog.Catalog<ComponentValues
-    > return EngineeringMetadata.assumedCatalog(
-      "Rotary ring encoder",
-      "RING-ENCODER-23BIT",
-      parameters(),
-      "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)"
-    );
+  public static function catalog():machinekit.catalog
+    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Rotary ring encoder",
+    "RING-ENCODER-23BIT",
+    parameters(),
+    "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
     super("RING-ENCODER-23BIT", "Rotary ring encoder (reference envelope)", "steel", false, v);
@@ -65,10 +65,13 @@ class RotaryEncoderRing extends MachineComponent implements machinekit.motion.En
   public function quantum():Float return 2 * Math.PI / parameterCount("countsPerRevolution");
   override public function hasGeometry():Bool return true;
   /** Hub and graduated scale band (`RingParts.encoder`). Envelope detail is the annulus, which also sets the mass. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var outside = parameterNumber("outside"), bore = parameterNumber("bore"), height = parameterNumber("height");
-    return detail == Envelope ? RingParts.annulus(b, outside, bore, height) : RingParts.encoder(b, outside, bore, height);
+    return detail == Envelope ? RingParts.annulus(b, outside, bore, height) : RingParts.encoder(b, outside, bore,
+      height);
   }
   override public function massGeometry():Null<cadkit.modeling.Part>
-    return machinekit.component.PartRecordings.evaluate(b -> RingParts.annulus(b, parameterNumber("outside"), parameterNumber("bore"), parameterNumber("height")));
+    return machinekit.component.PartRecordings.evaluate(b -> RingParts.annulus(b, parameterNumber("outside"),
+      parameterNumber("bore"), parameterNumber("height")));
 }

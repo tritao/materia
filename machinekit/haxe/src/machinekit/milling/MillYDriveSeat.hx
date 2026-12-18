@@ -13,26 +13,24 @@ class MillYDriveSeat extends MachineComponent {
   public final floating:Bool;
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.milling.hzmotion-y-drive-seat",
+    return recipe.get(() -> new ComponentType("machinekit.milling.hzmotion-y-drive-seat",
       [P.flag("floating", false)],
-      v -> new MillYDriveSeat(v.boolean("floating"))
-    ).numbered(v -> v.boolean("floating") ? "MILL-Y-BF12-SEAT" : "MILL-Y-BK12-C-SEAT"));
+      v -> new MillYDriveSeat(v.boolean("floating"))).numbered(v -> v.boolean("floating")
+      ? "MILL-Y-BF12-SEAT" : "MILL-Y-BK12-C-SEAT"));
   }
   public function new(floating:Bool = false) {
     this.floating = floating;
-    super(
-      floating ? "MILL-Y-BF12-SEAT-v1" : "MILL-Y-BK12-C-SEAT-v1",
+    super(floating ? "MILL-Y-BF12-SEAT-v1" : "MILL-Y-BK12-C-SEAT-v1",
       "Machined steel seat for selected HZMotion Y drive",
-      "steel"
-    );
+      "steel");
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setBoolean("floating", floating)
     .setToken("material", materialSpec());
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var depth = floating ? 20.0 : 83.0, up = Vector.Z();
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     function post(r:Float, z0:Float, z1:Float, x:Float, y:Float, label:String):Void {
@@ -44,8 +42,10 @@ class MillYDriveSeat extends MachineComponent {
       labels.push("pocket");
     }
     if (floating) for (k => x in [-23.0, 23]) post(2.5, 0, 16, x, 0, 'support tap ${k + 1}');
-    else for (k => hole in machinekit.assembly.HzMotionCatalog.get("M60D-BK12-C").baseHoles) post(2.5, 0, 16, hole.x, 41.5 - hole.z, 'support tap ${k + 1}');
+    else for (k => hole in machinekit.assembly.HzMotionCatalog.get("M60D-BK12-C").baseHoles) post(2.5, 0, 16, hole.x,
+      41.5 - hole.z, 'support tap ${k + 1}');
     for (k => x in [-42.0, 42]) post(3.3, -1, 16, x, floating ? 0 : -10, 'anchor ${k + 1}');
-    return b.label(b.cutAll(b.label(b.boxBetween(-50, 50, -depth / 2, depth / 2, 0, 15), "Seat"), tools, labels), "Pocket and taps");
+    return b.label(b.cutAll(b.label(b.boxBetween(-50, 50, -depth / 2, depth / 2, 0, 15), "Seat"), tools, labels),
+      "Pocket and taps");
   }
 }

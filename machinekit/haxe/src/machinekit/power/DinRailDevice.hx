@@ -16,10 +16,12 @@ class DinRailDevice {
   public static inline var FRONT_WINDOW:Float = 45;
 
   /** Seen as fitted: up the panel, its front window (+Y) towards the viewer. */
-  public static function view():machinekit.component.ComponentView return new machinekit.component.ComponentView(
-    [0, 0, 1],
-    [0, 1, 0]
-  );
+  public static function view():machinekit.component.ComponentView return new machinekit.component.ComponentView([
+    0,
+    0,
+    1
+  ],
+    [0, 1, 0]);
 
   /** The device drawn in its frame. */
   public static function record(b:DocumentBuilder, width:Float, depth:Float, height:Float):Feature {
@@ -35,14 +37,19 @@ class DinRailDevice {
       b.label(b.boxBetween(-width / 2, width / 2, back + rear, face, shoulderLow, shoulderHigh), "Terminal shoulder"),
       b.label(b.boxBetween(-width / 2, width / 2, face, depth / 2, middle - window / 2, middle + window / 2), "Front")
     ]);
-    var tools:Array<Feature> = [b.label(b.boxBetween(-width / 2 - 0.5, width / 2 + 0.5, back - 0.1, back - 0.1 + RAIL_DEPTH, middle - RAIL_WIDTH / 2,
+    var tools:Array<Feature> = [b.label(b.boxBetween(-width / 2 - 0.5, width / 2 + 0.5, back - 0.1,
+      back - 0.1 + RAIL_DEPTH, middle - RAIL_WIDTH / 2,
       middle + RAIL_WIDTH / 2), "Rail slot")];
     for (index in 0...terminals) {
       var x = -width / 2 + pitch * (index + 0.5);
-      for (z in [shoulderLow + (middle - window / 2 - shoulderLow) * 0.5, shoulderHigh - (shoulderHigh - middle - window / 2) * 0.5])
+      for (z in [
+        shoulderLow + (middle - window / 2 - shoulderLow) * 0.5,
+        shoulderHigh - (shoulderHigh - middle - window / 2) * 0.5
+      ])
         tools.push(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), screw, face - shoulder * 0.45, face + 0.1));
     }
-    tools.push(b.boxBetween(-width * 0.35, width * 0.35, depth / 2 - 0.5, depth / 2 + 0.1, middle - window * 0.05, middle + window * 0.4));
+    tools.push(b.boxBetween(-width * 0.35, width * 0.35, depth / 2 - 0.5, depth / 2 + 0.1, middle - window * 0.05,
+      middle + window * 0.4));
     return b.label(b.cutAll(body, tools), "Rail slot, terminals and label");
   }
 }

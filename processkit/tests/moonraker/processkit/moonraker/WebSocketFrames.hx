@@ -80,8 +80,7 @@ class WebSocketReader {
   var fragmentOpcode = 0;
   var fragmentLength = 0;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function feed(bytes:Bytes):Void {
     if (bytes.length == 0) return;
@@ -116,10 +115,8 @@ class WebSocketReader {
       if (masked) at += 4;
       if (buffer.length < at + length) return null;
       var payload = Bytes.alloc(length);
-      for (index in 0...length) payload.set(
-        index,
-        masked ? buffer.get(at + index) ^ buffer.get(maskAt + (index & 3)) : buffer.get(at + index)
-      );
+      for (index in 0...length) payload.set(index,
+        masked ? buffer.get(at + index) ^ buffer.get(maskAt + (index & 3)) : buffer.get(at + index));
       var rest = Bytes.alloc(buffer.length - at - length);
       rest.blit(0, buffer, at + length, rest.length);
       buffer = rest;

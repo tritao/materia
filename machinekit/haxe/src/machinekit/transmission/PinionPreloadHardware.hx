@@ -13,18 +13,28 @@ class PinionPreloadAdjuster extends MachineComponent {
     super("PINION-SPRING-ADJUSTER-M10X1.5", "M10 pinion spring seat adjuster", "steel C45");
     declareDrawingNumber(drawing);
     addFacet(new ProcurementIntent(Make("machining")));
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source", "").setToken("ratingsBasis", "Stated")));
+    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
+      "").setToken("ratingsBasis", "Stated")));
   }
-  override public function revisionFingerprint():Null<String> return BomRevision.fingerprint(
-    [drawingNumber, materialSpec()].join("|"), 1);
+  override public function revisionFingerprint():Null<String> return BomRevision.fingerprint([
+    drawingNumber,
+    materialSpec()
+  ].join("|"), 1);
   override public function hasGeometry():Bool return true;
   /** The threaded stem below the head, the head with real 20 mm wrench flats (a plain round seat cannot set preload), the guide pilot. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var stem = new cadkit.parametric.recording.Outline(0, -30).line(5, -30).to("stem", 5, 0).line(0, 0).close().turned(b);
-    var threaded = b.thread(stem, cadkit.parametric.recording.DocumentBuilder.sweptFace(stem, "stem"), machinekit.standard.FastenerThreads.coarse(10),
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var stem = new cadkit.parametric.recording.Outline(0, -30).line(5, -30).to("stem", 5, 0).line(0,
+      0).close().turned(b);
+    var threaded = b.thread(stem, cadkit.parametric.recording.DocumentBuilder.sweptFace(stem, "stem"),
+      machinekit.standard.FastenerThreads.coarse(10),
       AxisMaximum, 30);
     var head = b.extrude(b.polygonSketch(cadkit.modeling.Polygon.regular(6, WRENCH_AF)), HEAD_HEIGHT);
-    return b.label(b.unionAll([b.label(threaded, "Threaded stem"), b.label(head, "Hex head"), b.label(b.cylinderZ(4, 4, 17), "Pilot")]), "Adjuster");
+    return b.label(b.unionAll([
+      b.label(threaded, "Threaded stem"),
+      b.label(head, "Hex head"),
+      b.label(b.cylinderZ(4, 4, 17), "Pilot")
+    ]), "Adjuster");
   }
 }
 
@@ -49,11 +59,16 @@ class PinionDiscSpringPack extends MachineComponent {
     item.partNumber = "PINION-DISC-PACK-ASSUMED-" + Dimension.format(loadedHeight);
     return item;
   }
-  override public function revisionFingerprint():Null<String> return BomRevision.fingerprint(
-    ["PINION-DISC-PACK", materialSpec(), ComponentNumberKey.encode(loadedHeight)].join("|"), 1);
+  override public function revisionFingerprint():Null<String> return BomRevision.fingerprint([
+    "PINION-DISC-PACK",
+    materialSpec(),
+    ComponentNumberKey.encode(loadedHeight)
+  ].join("|"), 1);
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
-    return b.label(new cadkit.parametric.recording.Outline(5, 0).line(11, 0).to("outside", 11, loadedHeight).line(5, loadedHeight).close("bore").turned(b),
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(new cadkit.parametric.recording.Outline(5, 0).line(11, 0).to("outside", 11, loadedHeight).line(5,
+      loadedHeight).close("bore").turned(b),
       "Disc pack");
 }
 
@@ -64,11 +79,16 @@ class PinionSpringCup extends MachineComponent {
     super("PINION-SPRING-CUP-24X3", "Machined pinion spring cup", "steel C45");
     declareDrawingNumber(drawing);
     addFacet(new ProcurementIntent(Make("machining")));
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source", "").setToken("ratingsBasis", "Stated")));
+    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
+      "").setToken("ratingsBasis", "Stated")));
   }
-  override public function revisionFingerprint():Null<String> return BomRevision.fingerprint(
-    [drawingNumber, materialSpec()].join("|"), 1);
+  override public function revisionFingerprint():Null<String> return BomRevision.fingerprint([
+    drawingNumber,
+    materialSpec()
+  ].join("|"), 1);
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
-    return b.label(new cadkit.parametric.recording.Outline(4.25, 0).line(12, 0).to("outside", 12, 3).line(4.25, 3).close("bore").turned(b), "Spring cup");
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(new cadkit.parametric.recording.Outline(4.25, 0).line(12, 0).to("outside", 12, 3).line(4.25,
+      3).close("bore").turned(b), "Spring cup");
 }

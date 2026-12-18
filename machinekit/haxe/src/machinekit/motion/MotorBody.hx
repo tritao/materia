@@ -13,20 +13,19 @@ import cadkit.parametric.recording.DocumentBuilder;
  * diameter the housing and cap are relieved round each bolt axis, as a servo's corners are behind its flange.
  */
 class MotorBody {
-  public static function record(
-    b:DocumentBuilder,
-    face:Float,
-    length:Float,
-    flange:Float,
-    holeDiameter:Float,
-    holes:Array<{x:Float, y:Float}>,
-    ?relief:Float
-  ):Feature {
+  public static function record(b:DocumentBuilder,
+      face:Float,
+      length:Float,
+      flange:Float,
+      holeDiameter:Float,
+      holes:Array<{x:Float, y:Float}>,
+      ?relief:Float):Feature {
     if (!(face > 0)
       || !(length > flange) || !(flange > 0)) throw "Motor body needs a positive face, flange and a longer body";
     var housing = face * 0.9, cap = face * 0.84, capLength = Math.min(length * 0.22, face * 0.5);
     function prism(side:Float, chamfer:Float, z0:Float, z1:Float):Feature
-      return b.extrude(b.polygon(chamfered(side, chamfer), new Plane(new Vector(0, 0, z0), Vector.X(), Vector.Z())), z1 - z0);
+      return b.extrude(b.polygon(chamfered(side, chamfer), new Plane(new Vector(0, 0, z0), Vector.X(), Vector.Z())),
+        z1 - z0);
     // Power and feedback connector on the housing's +Y face, inside the flange's footprint.
     var boss = face * 0.18, bossZ = -(length - capLength) + face * 0.06;
     var body = b.label(b.unionAll([

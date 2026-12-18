@@ -42,8 +42,12 @@ class FlexsplineHobberBudget {
   public static function run(args:Array<String>):Void {
     if (args.length != 3) throw "reference-budget INPUTS.json OUTPUT_DIRECTORY pilot|engaged|baseline|SOURCE|all";
     var inputs:Dynamic = haxe.Json.parse(sys.io.File.getContent(args[0]));
-    var output = args[1], mode = args[2],
-      machine = new FlexsplineHobber(), s = machine.spec, cam = FlexsplineHobberCam.job(machine), path = cam.passes[0];
+    var output = args[1],
+      mode = args[2],
+      machine = new FlexsplineHobber(),
+      s = machine.spec,
+      cam = FlexsplineHobberCam.job(machine),
+      path = cam.passes[0];
     if (inputs.force.referenceForceAccepted != true
       || inputs.force.forceToleranceValidated != true) throw "HB10 accepted full-reference force inputs required";
     if (Math.abs(inputs.force.seconds - cam.cuttingSeconds) > 1e-6
@@ -58,28 +62,24 @@ class FlexsplineHobberBudget {
         if (i > 0 && rows[i][0] <= rows[i - 1][0]) throw "history times must increase";
       }
     }
-    if (inputs.masterCounts != machine.spindle.encoder.countsPerRevolution) throw "sync trace master encoder differs from installed part";
+    if (inputs.masterCounts != machine.spindle.encoder.countsPerRevolution)
+      throw "sync trace master encoder differs from installed part";
     var support = FlexsplineHobberChecks.installedSupport(machine);
     if (!support.supportsRim) throw "reference sleeve does not support tooth band";
-    var wall = new RingCompliance(
-      s.rootRadius() - 0.3,
+    var wall = new RingCompliance(s.rootRadius() - 0.3,
       0.6,
       s.faceWidth,
       210000,
       support.stiffness,
-      "Assumed sleeve/contact estimate; supported rim checked; oil n=2 stiffness zero"
-    );
-    var syncSource = HobbingErrorSource.measuredSync(
-      "HB7 electronic gearbox",
+      "Assumed sleeve/contact estimate; supported rim checked; oil n=2 stiffness zero");
+    var syncSource = HobbingErrorSource.measuredSync("HB7 electronic gearbox",
       t -> lookup(sync, 1, t),
-      inputs.syncBasis
-    );
+      inputs.syncBasis);
     var sources = FlexsplineHobberErrors.sources(machine, t -> Math.max(0, lookup(force, 1, t)), wall, syncSource);
     var motion = new IdealHobbingJob(s, machine.hob.design, cam.rpm, path.revolutions, 0.5, path.zStart);
-    var profile = s.profile(), inspection = new GearInspection(
-      s,
-      profile.rootJoinRadius() + 0.01 * (profile.tipJoinRadius() - profile.rootJoinRadius())
-    );
+    var profile = s.profile(),
+      inspection = new GearInspection(s,
+        profile.rootJoinRadius() + 0.01 * (profile.tipJoinRadius() - profile.rootJoinRadius()));
     var radialStep = 0.0015, axialStep = 0.04, tolerance = 0.000025, threads = 8;
     var configuredThreads = Sys.getEnv("HOBBER_BUDGET_THREADS");
     if (configuredThreads != null) {
@@ -111,35 +111,33 @@ class FlexsplineHobberBudget {
       supportStiffnessNPerMm: support.stiffness,
       scope: "complete HB8 feed stroke; fixed baseline HB10 load history; simulated HB7 servo, assumed plant; m0.3 ISO extrapolation only"
     };
-    sys.io.File.saveContent(
-      output + "/" + (mode == "all" ? "settings" : mode + "-settings") + ".json",
-      haxe.Json.stringify(metadata)
-    );
+    sys.io.File.saveContent(output + "/" + (mode == "all" ? "settings" : mode + "-settings") + ".json",
+      haxe.Json.stringify(metadata));
     Sys.println("REFERENCE_BUDGET_SETTINGS " + haxe.Json.stringify(metadata));
     Sys.stdout().flush();
     if (mode == "geometry-speed") {
-      var reference = InspectionRingStock.create(
-        new RingGrid(s.rootRadius() - wall.wall, s.tipRadius(), 0, s.faceWidth, radialStep, axialStep),
-        inspection
-      );
-      var candidate = InspectionRingStock.create(
-        new RingGrid(s.rootRadius() - wall.wall, s.tipRadius(), 0, s.faceWidth, radialStep, axialStep),
-        inspection
-      );
+      var reference = InspectionRingStock.create(new RingGrid(s.rootRadius() - wall.wall, s.tipRadius(), 0, s.faceWidth,
+        radialStep, axialStep),
+        inspection);
+      var candidate = InspectionRingStock.create(new RingGrid(s.rootRadius() - wall.wall, s.tipRadius(), 0, s.faceWidth,
+        radialStep, axialStep),
+        inspection);
       if (reference == null || candidate == null) throw "reference inspection domains unavailable";
       var a = new FaceEndpointStock(reference,
-        reference.stocks, reference.grid, s.faceWidth), b = new FaceEndpointStock(
-          candidate,
+        reference.stocks, reference.grid, s.faceWidth),
+        b = new FaceEndpointStock(candidate,
           candidate.stocks,
           candidate.grid,
-          s.faceWidth
-        );
+          s.faceWidth);
       for (part in a.stocks.concat(b.stocks)) part.setThreads(threads);
       var previous = Sys.getEnv("STOCKKIT_RAKE_BATCH_DOMAINS");
       Sys.putEnv("STOCKKIT_RAKE_BATCH_DOMAINS", "1");
       var span = Std.int(Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch))) + 2;
       var seed = new HobbingSweep(machine.hob.design,
-        -span, span, 0.002), first = 30000, count = 100, started = Sys.time();
+        -span, span, 0.002),
+        first = 30000,
+        count = 100,
+        started = Sys.time();
       for (pass in passes.slice(first - 2400, first)) seed.cutPassMany(a.stocks, motion.axesAt, pass, 0.002 / 16);
       seed.dispose();
       for (i in 0...a.stocks.length) {
@@ -245,8 +243,7 @@ class FlexsplineHobberBudget {
       cross.dispose();
       blank.dispose();
       var span = Std.int(Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch))) + 2;
-      var endJob = new HobbingErrorJob(
-        s,
+      var endJob = new HobbingErrorJob(s,
         machine.hob.design,
         motion.axesAt,
         passes,
@@ -262,8 +259,7 @@ class FlexsplineHobberBudget {
         threads,
         false,
         true,
-        leadGrid
-      );
+        leadGrid);
       if (mode != "lead-ends") {
         var label = mode.substr(5),
           ids = label == "baseline" ? [] : label == "combined" ? [for (source in sources) source.id] : [label];
@@ -278,13 +274,11 @@ class FlexsplineHobberBudget {
       for (m in [base, combined]) if (m.warnings.indexOf("Face endpoints not sampled; end excess material unchecked")
         >= 0) throw "face-end coverage was not measured";
       var leadKeys = ["Fbeta",
-        "ffbeta", "fHbeta"], failed = [for (key in leadKeys) if (combined.value(key) > Iso1328.tolerance(
-          s,
+        "ffbeta", "fHbeta"],
+        failed = [for (key in leadKeys) if (combined.value(key) > Iso1328.tolerance(s,
           key,
-          6
-        )) key];
-      sys.io.File.saveContent(
-        output + "/face-end-result.json",
+          6)) key];
+      sys.io.File.saveContent(output + "/face-end-result.json",
         haxe.Json.stringify({
           baseline: measurement(base),
           combined: measurement(combined),
@@ -293,10 +287,9 @@ class FlexsplineHobberBudget {
           sweepToleranceMm: tolerance,
           pathToleranceMm: tolerance / 16,
           endpointZMm: [0.0,
-        s.faceWidth],
-        scope: "complete HB8 stroke; lead-only baseline and combined physical inspections with exact face-end samples; profile budget and per-source end superposition are separate"
-      })
-      );
+            s.faceWidth],
+          scope: "complete HB8 stroke; lead-only baseline and combined physical inspections with exact face-end samples; profile budget and per-source end superposition are separate"
+        }));
       Sys.println("FACE_END_ACCEPTANCE " + haxe.Json.stringify({
         failedClass6LeadParameters: failed,
         baselineFbetaUm: base.value("Fbeta"),
@@ -397,10 +390,9 @@ class FlexsplineHobberBudget {
         crossSeconds: crossSeconds,
         crossExact: cross != null,
         hashScope: cross == null ? "all circles" : "all inspected circles verified against dense stock",
-        stockHash : haxe.crypto.Sha256.encode(hashes.toString()),
-        intervalCount : stock.intervalCount(),
-        scope
-        : "common-precut entry band on full fine grid; all endpoints/provenance hashed; performance/equality fixture, not complete-stroke acceptance"
+        stockHash: haxe.crypto.Sha256.encode(hashes.toString()),
+        intervalCount: stock.intervalCount(),
+        scope: "common-precut entry band on full fine grid; all endpoints/provenance hashed; performance/equality fixture, not complete-stroke acceptance"
       };
       sys.io.File.saveContent(output + "/engaged.json", haxe.Json.stringify(report));
       Sys.println("ENGAGED_RESULT " + haxe.Json.stringify(report));
@@ -438,8 +430,7 @@ class FlexsplineHobberBudget {
     }
     var span = Std.int(Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch))) + 2;
     var useCross = Sys.getEnv("HOBBER_BUDGET_DENSE") != "1";
-    var job = new HobbingErrorJob(
-      s,
+    var job = new HobbingErrorJob(s,
       machine.hob.design,
       motion.axesAt,
       passes,
@@ -454,8 +445,7 @@ class FlexsplineHobberBudget {
       knots,
       threads,
       useCross,
-      faceEndpoints
-    );
+      faceEndpoints);
     function runCut(ids:Array<String>):GearMeasurement {
       var label = ids.length == 0 ? "baseline" : ids.length == 1 ? ids[0] : "combined", measured = job.run(ids);
       sys.io.File.saveContent(output + "/" + label + ".json", haxe.Json.stringify(measurement(measured)));
@@ -467,16 +457,14 @@ class FlexsplineHobberBudget {
       return;
     }
     var budget = new ErrorBudget([for (source in sources) {
-      id:source.id, part:source.part, basis:source.basis
-    }
-    ], runCut);
+      id: source.id, part: source.part, basis: source.basis
+    }], runCut);
     sys.io.File.saveContent(output + "/budget.txt", budget.report());
     var dominant:Dynamic = {}, interaction:Dynamic = {};
     for (k in budget.dominant.keys()) Reflect.setField(dominant, k, budget.dominant.get(k));
     for (k in budget.interaction.keys()) Reflect.setField(interaction, k, budget.interaction.get(k));
     var failures = [for (k in Iso1328.parameters) if (budget.combined.value(k) > Iso1328.tolerance(s, k, 6)) k];
-    sys.io.File.saveContent(
-      output + "/result.json",
+    sys.io.File.saveContent(output + "/result.json",
       haxe.Json.stringify({
         additive: budget.additive,
         dominant: dominant,
@@ -486,10 +474,9 @@ class FlexsplineHobberBudget {
         combined: measurement(budget.combined),
         scope: metadata.scope,
         acceptance: failures.length
-      == 0 ? "extrapolated class-6 parameter limits fit; qualification warnings and assumptions remain"
-      : "open: combined parameters exceed class-6 limits"
-    })
-    );
+          == 0 ? "extrapolated class-6 parameter limits fit; qualification warnings and assumptions remain"
+          : "open: combined parameters exceed class-6 limits"
+      }));
     Sys.println(budget.report());
   }
 }

@@ -65,12 +65,10 @@ class ReplicationRelationshipTests {
       pose: F.identity(),
       masters: [master("a", 0), master("b", 50)]
     };
-    function evaluate():materia.tooling.ToolingValidation return ReplicationRelationships.check(
-      j,
+    function evaluate():materia.tooling.ToolingValidation return ReplicationRelationships.check(j,
       "instance",
       r,
-      context
-    );
+      context);
     check(evaluate().status == ToolingCheckStatus.Pass, "aligned nominal planes are coplanar");
     j.masters[1].pose.z = 0.02;
     check(evaluate().status == ToolingCheckStatus.Fail, "common frame cannot hide a plane-height error");
@@ -103,10 +101,8 @@ class ReplicationRelationshipTests {
       "relationship results and affected IDs are order independent");
     var common = F.compose(F.translation(100, -30, 70), F.turnY(0.4));
     j.pose = common;
-    check(
-      evaluate().status == ToolingCheckStatus.Pass,
-      "pairwise nominal relation is invariant under a common rigid transform"
-    );
+    check(evaluate().status == ToolingCheckStatus.Pass,
+      "pairwise nominal relation is invariant under a common rigid transform");
     j.pose = F.identity();
     a.geometry = Line(F.identity());
     a.route = InterfaceRoute.AdjustedAtAssembly;
@@ -119,80 +115,56 @@ class ReplicationRelationshipTests {
     context.sources = [Precision("casting", a, F.identity()), Precision("casting", b, F.identity())];
     j.masters = [master("a", 0), master("b", 0)];
     j.masters[1].pose = F.translation(0, 10, 0);
-    check(
-      evaluate().status == ToolingCheckStatus.Pass,
-      "parallel reference edges have their exact nominal line distance"
-    );
+    check(evaluate().status == ToolingCheckStatus.Pass,
+      "parallel reference edges have their exact nominal line distance");
     j.masters[1].pose = F.fromRotationMatrix(0, 10, 0, [-1, 0, 0, 0, -1, 0, 0, 0, 1]);
-    check(
-      evaluate().status == ToolingCheckStatus.Pass,
-      "antiparallel line distance does not collapse through floating-point cross products"
-    );
-    j.masters[1].pose = F.fromRotationMatrix(
-      0,
+    check(evaluate().status == ToolingCheckStatus.Pass,
+      "antiparallel line distance does not collapse through floating-point cross products");
+    j.masters[1].pose = F.fromRotationMatrix(0,
       10,
       0,
-      [Math.cos(0.001), -Math.sin(0.001), 0, Math.sin(0.001), Math.cos(0.001), 0, 0, 0, 1]
-    );
-    check(
-      evaluate().status == ToolingCheckStatus.Unsupported,
-      "skew edge distance does not invent a gage plane or use a distant intersection"
-    );
+      [Math.cos(0.001), -Math.sin(0.001), 0, Math.sin(0.001), Math.cos(0.001), 0, 0, 0, 1]);
+    check(evaluate().status == ToolingCheckStatus.Unsupported,
+      "skew edge distance does not invent a gage plane or use a distant intersection");
     r.kind = Coplanar;
-    check(
-      evaluate().status == ToolingCheckStatus.Unsupported,
-      "reference edges are not substituted for plane interfaces"
-    );
+    check(evaluate().status == ToolingCheckStatus.Unsupported,
+      "reference edges are not substituted for plane interfaces");
     r.kind = Straightness;
     r.members = [ComponentInterface("casting", "a")];
     context.sources = [Precision("casting", a, F.identity())];
-    check(
-      evaluate().status == ToolingCheckStatus.Unsupported,
-      "an ideal straight line cannot certify physical straightness"
-    );
+    check(evaluate().status == ToolingCheckStatus.Unsupported,
+      "an ideal straight line cannot certify physical straightness");
     r.kind = InPlaneParallelism;
     r.members = [ComponentInterface("casting", "a"), ComponentInterface("casting", "b")];
     r.tolerance = PerLength(0.01, 100);
     context.sources = [Precision("casting", a, F.identity()), Precision("casting", b, F.identity())];
-    check(
-      evaluate().status == ToolingCheckStatus.Unsupported,
-      "in-plane alignment does not silently infer a normal from a line frame"
-    );
+    check(evaluate().status == ToolingCheckStatus.Unsupported,
+      "in-plane alignment does not silently infer a normal from a line frame");
     r.kind = Parallel;
     r.members = [ComponentInterface("casting", "a"), MachineAxis("C")];
     context.sources = [Precision("casting", a, F.identity()), Axis("C", F.turnY(Math.PI / 2), {x: 0, y: 0, z: 1})];
     j.masters[1].members = [MachineAxis("C")];
     j.masters[1].kind = ReplicationMasterKind.AxisMaster;
     j.masters[1].pose = F.turnY(Math.PI / 2);
-    check(
-      evaluate().status == ToolingCheckStatus.Pass,
-      "reference edge and machine-axis master use their distinct local directions"
-    );
+    check(evaluate().status == ToolingCheckStatus.Pass,
+      "reference edge and machine-axis master use their distinct local directions");
     j.masters[1].pose = F.identity();
-    check(
-      evaluate().status == ToolingCheckStatus.Fail,
-      "wrong axis-master direction cannot pass a shared-frame relationship"
-    );
+    check(evaluate().status == ToolingCheckStatus.Fail,
+      "wrong axis-master direction cannot pass a shared-frame relationship");
     a.geometry = Plane(F.identity());
     a.route = InterfaceRoute.Replicated;
     a.allowanceMm = 1;
     a.permittedFinishes = [InterfaceFinish.JigMaster];
     context.sources = [Precision("casting", a, F.identity()), Axis("C", F.identity(), {x: 0, y: 0, z: 1})];
     r.kind = Perpendicular;
-    check(
-      evaluate().status == ToolingCheckStatus.Pass,
-      "a table plane is perpendicular to an axis parallel to its normal"
-    );
+    check(evaluate().status == ToolingCheckStatus.Pass,
+      "a table plane is perpendicular to an axis parallel to its normal");
     r.kind = Parallel;
-    check(
-      evaluate().status == ToolingCheckStatus.Fail,
-      "a plane normal parallel to an axis does not make the plane parallel to it"
-    );
+    check(evaluate().status == ToolingCheckStatus.Fail,
+      "a plane normal parallel to an axis does not make the plane parallel to it");
     j.masters[1].pose = F.turnY(Math.PI / 2);
-    check(
-      evaluate().status == ToolingCheckStatus.Pass,
-      "a vertical rail plane can be parallel to an axis lying along that plane"
-    );
+    check(evaluate().status == ToolingCheckStatus.Pass,
+      "a vertical rail plane can be parallel to an axis lying along that plane");
     Sys.println('ReplicationRelationshipTests: $assertions assertions passed');
   }
 }

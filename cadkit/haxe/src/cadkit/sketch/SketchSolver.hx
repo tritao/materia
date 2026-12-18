@@ -24,13 +24,11 @@ class SketchSolver {
   /** How lightly a drag target pulls against the constraints (see `SketchPartSolver.pull`). */
   static inline var DRAG_WEIGHT:Float = 1e-3;
 
-  function new(
-    sketch:ConstrainedSketch,
-    seed:Null<SolvedSketch>,
-    cancellationCheck:Null<Void -> Bool>,
-    diagnose:Bool,
-    ?targets:Map<String, Array<Float>>
-  ) {
+  function new(sketch:ConstrainedSketch,
+      seed:Null<SolvedSketch>,
+      cancellationCheck:Null<Void->Bool>,
+      diagnose:Bool,
+      ?targets:Map<String, Array<Float>>) {
     this.targets = targets;
     layout = new SketchLayout(sketch, cancellationCheck);
     equations = new SketchEquations(layout);
@@ -42,13 +40,11 @@ class SketchSolver {
 		With `diagnose` false (while dragging), parts that re-solve report their
 		previous diagnosis (`SolveDiagnostic.diagnosed` is then false).
 	*/
-  public static function solve(
-    sketch:ConstrainedSketch,
-    seed:Null<SolvedSketch> = null,
-    cancellationCheck:Null<Void -> Bool> = null,
-    diagnose:Bool = true,
-    ?targets:Map<String, Array<Float>>
-  ):SolvedSketch {
+  public static function solve(sketch:ConstrainedSketch,
+      seed:Null<SolvedSketch> = null,
+      cancellationCheck:Null<Void->Bool> = null,
+      diagnose:Bool = true,
+      ?targets:Map<String, Array<Float>>):SolvedSketch {
     return new SketchSolver(sketch, seed, cancellationCheck, diagnose, targets).run();
   }
 
@@ -59,12 +55,12 @@ class SketchSolver {
 		residual a solve accepts as satisfied. Tangent sides and branches are
 		fixed from the authored pose, as a solve would fix them.
 	*/
-  public static function probe(sketch:ConstrainedSketch): {
-    variables: Array<Float>,
-    residuals: Array<Float> -> Array<Float>,
-    jacobian: Array<Float> -> Array<Float>,
-    owners: Array<String>,
-    satisfiedWithin: Float
+  public static function probe(sketch:ConstrainedSketch):{
+    variables:Array<Float>,
+    residuals:Array<Float>->Array<Float>,
+    jacobian:Array<Float>->Array<Float>,
+    owners:Array<String>,
+    satisfiedWithin:Float
   } {
     var solver = new SketchSolver(sketch, null, null, true);
     var layout = solver.layout, equations = solver.equations;
@@ -75,18 +71,17 @@ class SketchSolver {
     equations.fixTangentBranches(x);
     var writer = new SketchRowWriter();
     return {variables: x, residuals: values -> equations.residuals(values,
-      layout.allConstraints).values, jacobian: values -> {var rows = equations.rows(
-        values,
-        layout.allConstraints,
-        equations.residuals(values, layout.allConstraints).values.length,
-        writer
-      );
-    // Entries are with respect to x / s; dividing by s gives them with respect to x.
-    var dense = [for (_ in 0...rows.length * layout.variableCount) 0.0];
-    for (row in 0...rows.length) for (e in 0...rows[row].index.length) dense[row
-      * layout.variableCount + rows[row].index[e]] += rows[row].value[e] / layout.normalizationScale;
-    return dense;
-    }, owners:equations.residuals(x, layout.allConstraints).owners, satisfiedWithin:sketch.settings.tolerance * 10};
+      layout.allConstraints).values, jacobian: values -> {
+        var rows = equations.rows(values,
+          layout.allConstraints,
+          equations.residuals(values, layout.allConstraints).values.length,
+          writer);
+        // Entries are with respect to x / s; dividing by s gives them with respect to x.
+        var dense = [for (_ in 0...rows.length * layout.variableCount) 0.0];
+        for (row in 0...rows.length) for (e in 0...rows[row].index.length) dense[row
+          * layout.variableCount + rows[row].index[e]] += rows[row].value[e] / layout.normalizationScale;
+        return dense;
+      }, owners: equations.residuals(x, layout.allConstraints).owners, satisfiedWithin: sketch.settings.tolerance * 10};
   }
 
   function run():SolvedSketch {
@@ -150,8 +145,7 @@ class SketchSolver {
         for (variable in known.free) free.push(variable);
         if (known.degenerate) degenerate = true;
         diagnosed = false;
-        structures.set(
-          key,
+        structures.set(key,
           {
             position: part.position,
             first: part.first,
@@ -159,14 +153,11 @@ class SketchSolver {
             report: known.report,
             degenerate: known.degenerate,
             free: known.free
-          }
-        );
+          });
         continue;
       }
-      var rows = known != null && known.rows != null ? known.rows : diagnosis.structuralRows(
-        part,
-        solved.set.values.length
-      );
+      var rows = known != null && known.rows != null ? known.rows : diagnosis.structuralRows(part,
+        solved.set.values.length);
       var report = diagnosis.diagnose(x, part, solved.set, rows), partDegenerate = false, diagnosedAt = x;
       if (solved.norm > tolerance) {
         failed = true;
@@ -190,12 +181,9 @@ class SketchSolver {
       // What still moves, at the pose whose rank the report gives.
       var partFree = diagnosis.freeVariables(diagnosedAt, part, solved.set, partDegenerate ? null : rows);
       for (variable in partFree) free.push(variable);
-      if (solved.norm <= tolerance) cache.set(
-        key,
-        {values: values, report: report, degenerate: partDegenerate, free: partFree}
-      );
-      structures.set(
-        key,
+      if (solved.norm <= tolerance) cache.set(key,
+        {values: values, report: report, degenerate: partDegenerate, free: partFree});
+      structures.set(key,
         {
           position: part.position,
           first: part.first,
@@ -203,8 +191,7 @@ class SketchSolver {
           report: report,
           degenerate: partDegenerate,
           free: partFree
-        }
-      );
+        });
       reports.push(report);
     }
 
@@ -218,24 +205,21 @@ class SketchSolver {
       var message = stationary
         ? "solve stopped at a locally stationary residual; the listed constraints are locally incompatible, which is not proof of global inconsistency"
         : "constraint solve exhausted its iteration limit while a local descent direction remained";
-      throw new SketchSolveError(new SolveDiagnostic(
-        status,
+      throw new SketchSolveError(new SolveDiagnostic(status,
         false,
         currentNorm,
         dof,
         iterations,
         badIds,
         message,
-        report
-      ));
+        report));
     }
     var redundant = report.redundantOwners();
     var status = redundant.length > 0 ? "redundant" : (dof == 0 ? "fully-constrained" : "under-constrained");
     var message = status
       == "redundant" ? "solution converged with locally redundant constraints" : "solution converged";
     if (degenerate) message += "; the constraints are independent in general but the solved pose is degenerate";
-    var diagnostic = new SolveDiagnostic(
-      status,
+    var diagnostic = new SolveDiagnostic(status,
       true,
       currentNorm,
       dof,
@@ -244,8 +228,7 @@ class SketchSolver {
       message,
       report,
       degenerate,
-      diagnosed
-    );
+      diagnosed);
     layout.checkCancelled();
     var coordinates:Map<String, Array<Float>> = new Map();
     for (point in layout.sketch.points()) {
@@ -264,8 +247,7 @@ class SketchSolver {
     var freePoints = [for (point in layout.sketch.points()) {
       var i:Int = cast layout.pointIndex.get(point.id);
       if (isFree[i] || isFree[i + 1]) point.id;
-    }
-    ];
+    }];
     var freeEntities:Array<String> = [];
     for (entity in layout.sketch.entities()) {
       var moves = freePoints.indexOf(entity.first) >= 0
@@ -274,16 +256,14 @@ class SketchSolver {
       if (r != null && isFree[r]) moves = true;
       if (moves) freeEntities.push(entity.id);
     }
-    return new SolvedSketch(
-      coordinates,
+    return new SolvedSketch(coordinates,
       radii,
       diagnostic,
       cache,
       structures,
       freePoints,
       freeEntities,
-      measureReferences(coordinates, radii)
-    );
+      measureReferences(coordinates, radii));
   }
 
   /**
@@ -292,14 +272,14 @@ class SketchSolver {
 	*/
   function measureReferences(coordinates:Map<String, Array<Float>>, radii:Map<String, Float>):Map<String, Float> {
     var result = new Map<String, Float>();
-    var direction = (id:String, owner:String) -> {var entity = layout.entities.get(id);
-    if (entity == null || entity.kind != "line" || entity.second == null) throw layout.invalid(
-      "an angle measures two lines",
-      [owner]
-    );
-    var a = coordinates.get(entity.first), b = coordinates.get(entity.second);
-    if (a == null || b == null) throw layout.invalid("a reference dimension names a missing point", [owner]);
-    return [b[0] - a[0], b[1] - a[1]];
+    var direction = (id:String, owner:String) -> {
+      var entity = layout.entities.get(id);
+      if (entity == null || entity.kind != "line"
+        || entity.second == null) throw layout.invalid("an angle measures two lines",
+        [owner]);
+      var a = coordinates.get(entity.first), b = coordinates.get(entity.second);
+      if (a == null || b == null) throw layout.invalid("a reference dimension names a missing point", [owner]);
+      return [b[0] - a[0], b[1] - a[1]];
     };
     for (constraint in layout.referenceList) {
       switch constraint.kind {

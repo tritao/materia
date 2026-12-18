@@ -22,13 +22,11 @@ class WheelOdometryLocalization implements Localization {
   var varianceYaw:Float = 0.0;
   var currentState:Null<LocalizationState> = null;
 
-  public function new(
-    base:MobileBase,
-    ?referenceFrame:String = "odom",
-    ?bodyFrame:String = "base",
-    ?variancePerMeter:Float = 0.01,
-    ?yawVariancePerRadian:Float = 0.02
-  ) {
+  public function new(base:MobileBase,
+      ?referenceFrame:String = "odom",
+      ?bodyFrame:String = "base",
+      ?variancePerMeter:Float = 0.01,
+      ?yawVariancePerRadian:Float = 0.02) {
     if (base == null) throw "Wheel odometry requires a MobileBase";
     var configuredOdometry = base.driveModel.createOdometry();
     if (configuredOdometry == null) throw "Wheel odometry localization requires a drive model with wheel odometry";
@@ -47,8 +45,7 @@ class WheelOdometryLocalization implements Localization {
     varianceX += variancePerMeter * Math.abs(odometry.lastDistance);
     varianceY += variancePerMeter * Math.abs(odometry.lastDistance);
     varianceYaw += yawVariancePerRadian * Math.abs(odometry.lastHeadingChange);
-    currentState = new LocalizationState(
-      snapshot.sourceSequence,
+    currentState = new LocalizationState(snapshot.sourceSequence,
       pose,
       referenceFrame,
       bodyFrame,
@@ -57,8 +54,7 @@ class WheelOdometryLocalization implements Localization {
       snapshot.sourceTimestampNs,
       snapshot.receivedTimestampNs,
       snapshot.sourceClockId,
-      snapshot.receivedClockId
-    );
+      snapshot.receivedClockId);
     return currentState;
   }
 
@@ -70,15 +66,14 @@ class WheelOdometryLocalization implements Localization {
       || snapshot == null) throw "Wheel odometry rebase requires a localization observation and robot snapshot";
     if (observation.referenceFrame != referenceFrame || observation.bodyFrame
       != bodyFrame) throw "Wheel odometry rebase localization frames do not match its configured frames";
-    if (observation.sequence != snapshot
-      .sourceSequence) throw "Wheel odometry rebase requires a localization observation from the same snapshot";
+    if (observation.sequence != snapshot.sourceSequence)
+      throw "Wheel odometry rebase requires a localization observation from the same snapshot";
     if (switch observation.quality {
       case Invalid:
         true;
       case _:
         false;
-    }
-    ) throw "Wheel odometry cannot rebase from an invalid localization observation";
+    }) throw "Wheel odometry cannot rebase from an invalid localization observation";
 
     odometry.reset(observation.pose);
     varianceX = observation.covariance.xx;

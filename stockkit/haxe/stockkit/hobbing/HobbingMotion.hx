@@ -39,15 +39,13 @@ class HobbingMotion {
       offset.toolY = mix(oa.toolY, ob.toolY);
       offset.toolZ = mix(oa.toolZ, ob.toolZ);
     }
-    return new HobbingAxes(
-      mix(a.axes.x, b.axes.x),
+    return new HobbingAxes(mix(a.axes.x, b.axes.x),
       mix(a.axes.y, b.axes.y),
       mix(a.axes.z, b.axes.z),
       mix(a.axes.a, b.axes.a),
       mix(a.axes.b, b.axes.b),
       mix(a.axes.c, b.axes.c),
-      offset
-    );
+      offset);
   }
   /** Monotone measured master; extrapolation only locates the centres of partial
       engagement windows outside the run, never poses outside sampled time. */

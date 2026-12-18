@@ -34,12 +34,10 @@ class PerspectiveCamera {
    * Fits depth to world bounds; a positive aspect excludes boxes outside the view.
    * `precision` floors the near plane so the focus keeps sub-pixel depth steps.
    */
-  public function fitClipRange(
-    bounds:Array<Array<Float>>,
-    precision:DepthPrecision,
-    aspect:Float = 0.0,
-    fovYOverride:Float = 0.0
-  ):Void {
+  public function fitClipRange(bounds:Array<Array<Float>>,
+      precision:DepthPrecision,
+      aspect:Float = 0.0,
+      fovYOverride:Float = 0.0):Void {
     var eye = eyePosition(), backward = viewDirection();
     var forward = [-backward[0], -backward[1], -backward[2]];
     var sidePlanes:Array<Array<Float>> = [];
@@ -234,15 +232,13 @@ class PerspectiveCamera {
     return [ray.originX + ray.directionX * t, ray.originY + ray.directionY * t, ray.originZ + ray.directionZ * t];
   }
 
-  public function frame(
-    centerX:Float,
-    centerY:Float,
-    centerZ:Float,
-    width:Float,
-    height:Float,
-    depth:Float,
-    aspect:Float
-  ):Void {
+  public function frame(centerX:Float,
+      centerY:Float,
+      centerZ:Float,
+      width:Float,
+      height:Float,
+      depth:Float,
+      aspect:Float):Void {
     targetX = centerX;
     targetY = centerY;
     targetZ = centerZ;
@@ -255,22 +251,18 @@ class PerspectiveCamera {
     var required = 0.05;
     for (ix in 0...2) for (iy in 0...2) for (iz in 0...2) {
       var corner = [(ix - 0.5) * width, (iy - 0.5) * height, (iz - 0.5) * depth];
-      required = Math.max(
-        required,
-        dot(corner, backward) + Math.max(Math.abs(dot(corner, right)) / tanX, Math.abs(dot(corner, up)) / tanY)
-      );
+      required = Math.max(required,
+        dot(corner, backward) + Math.max(Math.abs(dot(corner, right)) / tanX, Math.abs(dot(corner, up)) / tanY));
     }
     distance = clamp(required * 1.15, 0.05, 1000000.0);
     resetClipRange();
     revision++;
   }
 
-  public function viewProjection(
-    aspect:Float,
-    nearOverride:Float = -1.0,
-    farOverride:Float = -1.0,
-    fovYOverride:Float = 0.0
-  ):Transform {
+  public function viewProjection(aspect:Float,
+      nearOverride:Float = -1.0,
+      farOverride:Float = -1.0,
+      fovYOverride:Float = 0.0):Transform {
     var eye = eyePosition();
     var forward = normalize([targetX - eye[0], targetY - eye[1], targetZ - eye[2]]);
     var side = normalize(cross(forward, [0.0, 0.0, 1.0]));
@@ -359,18 +351,17 @@ class PerspectiveCamera {
   }
 
   public function project(x:Float,
-    y:Float, z:Float, width:Float, height:Float):Null<PerspectiveScreenPoint> return projectWithMatrix(
-      viewProjection(width / Math.max(1.0, height)),
-      x,
-      y,
-      z,
-      width,
-      height
-    );
+      y:Float, z:Float, width:Float,
+      height:Float):Null<PerspectiveScreenPoint> return projectWithMatrix(viewProjection(width / Math.max(1.0, height)),
+    x,
+    y,
+    z,
+    width,
+    height);
 
   /** Projects a point using the same immutable matrix as the other points in this paint. */
   public function projectWithMatrix(matrix:Transform,
-    x:Float, y:Float, z:Float, width:Float, height:Float):Null<PerspectiveScreenPoint> {
+      x:Float, y:Float, z:Float, width:Float, height:Float):Null<PerspectiveScreenPoint> {
     var w = matrix.element(3) * x + matrix.element(7) * y + matrix.element(11) * z + matrix.element(15);
     if (w <= 0.000001) return null;
     var cx = matrix.element(0) * x + matrix.element(4) * y + matrix.element(8) * z + matrix.element(12);
@@ -381,24 +372,22 @@ class PerspectiveCamera {
 
   /** Projects the visible part of a world-space line after clipping it to the camera frustum. */
   public function projectSegment(x0:Float,
-    y0:Float, z0:Float, x1:Float, y1:Float, z1:Float, width:Float, height:Float):Null<Array<PerspectiveScreenPoint>> {
+      y0:Float, z0:Float, x1:Float, y1:Float, z1:Float, width:Float, height:Float):Null<Array<PerspectiveScreenPoint>> {
     width = Math.max(1.0, width);
     height = Math.max(1.0, height);
     return projectSegmentWithMatrix(viewProjection(width / height), x0, y0, z0, x1, y1, z1, width, height);
   }
 
   /** Uses one frame's projection for multiple lines in the same viewport. */
-  public function projectSegmentWithMatrix(
-    matrix:Transform,
-    x0:Float,
-    y0:Float,
-    z0:Float,
-    x1:Float,
-    y1:Float,
-    z1:Float,
-    width:Float,
-    height:Float
-  ):Null<Array<PerspectiveScreenPoint>> {
+  public function projectSegmentWithMatrix(matrix:Transform,
+      x0:Float,
+      y0:Float,
+      z0:Float,
+      x1:Float,
+      y1:Float,
+      z1:Float,
+      width:Float,
+      height:Float):Null<Array<PerspectiveScreenPoint>> {
     width = Math.max(1.0, width);
     height = Math.max(1.0, height);
     var start = clipPoint(matrix, x0, y0, z0);
@@ -421,16 +410,14 @@ class PerspectiveCamera {
   }
 
   public function intersectPlaneZ(x:Float,
-    y:Float, width:Float, height:Float, planeZ:Float):Null<PerspectivePlanePoint> {
+      y:Float, width:Float, height:Float, planeZ:Float):Null<PerspectivePlanePoint> {
     var ray = screenRay(x, y, width, height);
     if (Math.abs(ray.directionZ) < 0.000001) return null;
     var distance = (planeZ - ray.originZ) / ray.directionZ;
     if (distance < 0.0) return null;
-    return new PerspectivePlanePoint(
-      ray.originX + ray.directionX * distance,
+    return new PerspectivePlanePoint(ray.originX + ray.directionX * distance,
       ray.originY + ray.directionY * distance,
-      planeZ
-    );
+      planeZ);
   }
 
   public function eyePosition():Array<Float> {
@@ -477,11 +464,9 @@ class PerspectiveCamera {
   }
 
   static function screenPoint(clip:Array<Float>, width:Float, height:Float):PerspectiveScreenPoint {
-    return new PerspectiveScreenPoint(
-      (clip[0] / clip[3] * 0.5 + 0.5) * width,
+    return new PerspectiveScreenPoint((clip[0] / clip[3] * 0.5 + 0.5) * width,
       (0.5 - clip[1] / clip[3] * 0.5) * height,
-      clip[2] / clip[3]
-    );
+      clip[2] / clip[3]);
   }
 
   static inline function clamp(value:Float, low:Float, high:Float):Float return Math.max(low, Math.min(high, value));
@@ -490,7 +475,7 @@ class PerspectiveCamera {
     return [value[0] / length, value[1] / length, value[2] / length];
   }
   static function dot(left:Array<Float>,
-    right:Array<Float>):Float return left[0] * right[0] + left[1] * right[1] + left[2] * right[2];
+      right:Array<Float>):Float return left[0] * right[0] + left[1] * right[1] + left[2] * right[2];
   static function cross(left:Array<Float>, right:Array<Float>):Array<Float> return [
     left[1] * right[2] - left[2] * right[1],
     left[2] * right[0] - left[0] * right[2],
@@ -506,7 +491,7 @@ class PerspectiveRay {
   public final directionY:Float;
   public final directionZ:Float;
   public function new(originX:Float,
-    originY:Float, originZ:Float, directionX:Float, directionY:Float, directionZ:Float) {
+      originY:Float, originZ:Float, directionX:Float, directionY:Float, directionZ:Float) {
     this.originX = originX;
     this.originY = originY;
     this.originZ = originZ;

@@ -96,18 +96,15 @@ class GeometricPath implements MotionPath {
       var previous = primitive.pointAt(0.0);
       for (piece in 1...(pieces + 1)) {
         var at = primitive.pointAt(piece == pieces ? length : length * piece / pieces);
-        var x0 = Std.int(Math.floor((Math.min(previous.x, at.x) - pad) / CELL)), x1 = Std.int(Math.floor((Math.max(
-          previous.x,
-          at.x
-        ) + pad) / CELL));
-        var y0 = Std.int(Math.floor((Math.min(previous.y, at.y) - pad) / CELL)), y1 = Std.int(Math.floor((Math.max(
-          previous.y,
-          at.y
-        ) + pad) / CELL));
-        var z0 = Std.int(Math.floor((Math.min(previous.z, at.z) - pad) / CELL)), z1 = Std.int(Math.floor((Math.max(
-          previous.z,
-          at.z
-        ) + pad) / CELL));
+        var x0 = Std.int(Math.floor((Math.min(previous.x, at.x) - pad) / CELL)),
+          x1 = Std.int(Math.floor((Math.max(previous.x,
+            at.x) + pad) / CELL));
+        var y0 = Std.int(Math.floor((Math.min(previous.y, at.y) - pad) / CELL)),
+          y1 = Std.int(Math.floor((Math.max(previous.y,
+            at.y) + pad) / CELL));
+        var z0 = Std.int(Math.floor((Math.min(previous.z, at.z) - pad) / CELL)),
+          z1 = Std.int(Math.floor((Math.max(previous.z,
+            at.z) + pad) / CELL));
         for (x in x0...(x1 + 1)) for (y in y0...(y1 + 1)) for (z in z0...(z1 + 1)) {
           var key = cellKey(x, y, z);
           var list = cells.get(key);
@@ -155,12 +152,11 @@ class GeometricPath implements MotionPath {
   static function segmentDistance(point:PathPoint, start:PathPoint, end:PathPoint):Float {
     var dx = end.x - start.x, dy = end.y - start.y, dz = end.z - start.z;
     var lengthSquared = dx * dx + dy * dy + dz * dz;
-    var fraction = lengthSquared <= 0.0 ? 0.0 : Math.max(
-      0.0,
-      Math.min(1.0, ((point.x - start.x) * dx + (point.y - start.y) * dy + (point.z - start.z) * dz) / lengthSquared)
-    );
+    var fraction = lengthSquared <= 0.0 ? 0.0 : Math.max(0.0,
+      Math.min(1.0, ((point.x - start.x) * dx + (point.y - start.y) * dy + (point.z - start.z) * dz) / lengthSquared));
     var x = point.x - start.x - fraction * dx,
-      y = point.y - start.y - fraction * dy, z = point.z - start.z - fraction * dz;
+      y = point.y - start.y - fraction * dy,
+      z = point.z - start.z - fraction * dz;
     return Math.sqrt(x * x + y * y + z * z);
   }
 }

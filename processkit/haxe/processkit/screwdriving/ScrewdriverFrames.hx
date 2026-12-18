@@ -24,7 +24,7 @@ class ScrewdriverFrames {
     for (index in 0...snapshot.sensors.length) {
       var frame = snapshot.sensors.get(index);
       if (frame.sensorId == sensor) {
-        if (++ matches > 1) throw 'Screwdriver sensor "$sensor" has duplicate frames';
+        if (++matches > 1) throw 'Screwdriver sensor "$sensor" has duplicate frames';
         if (frame.kind != ScrewdriverContract.SENSOR_KIND) throw 'Sensor "$sensor" is not a screwdriver';
         var previous = lastSequence;
         if (previous != null && Int64.compare(frame.sequence,

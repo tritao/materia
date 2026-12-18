@@ -15,13 +15,11 @@ class PrismCollisionChecks {
     if (!value) throw label;
   }
   static function box(id:String, x:Float, y:Float, z:Float):ConvexPrism {
-    return new ConvexPrism(
-      id,
+    return new ConvexPrism(id,
       [new Vector(-x, -y, -z), new Vector(x, -y, -z), new Vector(x, y, -z), new Vector(-x, y, -z)],
-      new Vector(0, 0, 2 * z)
-    );
+      new Vector(0, 0, 2 * z));
   }
-  static function invalid(action:Void -> Void):Void {
+  static function invalid(action:Void->Void):Void {
     checks++;
     try {
       action();
@@ -56,28 +54,23 @@ class PrismCollisionChecks {
     var rodInset = rod.inset(0.1);
     check(rodInset != null, "Inset retains a sufficiently thick prism");
     if (rodInset == null) throw "Missing retained inset fixture";
-    for (point in rodInset.vertices()) check(
-      Math.abs(point.x) <= 1.9 + 1e-8 && Math.abs(point.y) <= 0.1 + 1e-8 && Math.abs(point.z) <= 0.1 + 1e-8,
-      "Euclidean inset moves every box face inward by the declared distance"
-    );
+    for (point in rodInset.vertices()) check(Math.abs(point.x) <= 1.9 + 1e-8 && Math.abs(point.y) <= 0.1 + 1e-8
+      && Math.abs(point.z) <= 0.1 + 1e-8,
+      "Euclidean inset moves every box face inward by the declared distance");
     check(rod.inset(0.2) == null, "Collapsed thickness has no inset material");
     check(rod.inset(0.2 - 1e-9) == null, "Subresolution cap thickness does not construct an invalid prism");
     var longThin = box("long-thin-inset", 10000, 0.2, 1);
     check(longThin.inset(0.2 - 1e-9) == null, "Large area does not hide subresolution side edges");
     check(rod.inset(0) == rod, "Zero inset preserves immutable material");
-    var insetFixture = new ConvexPrism(
-      "oblique-inset",
+    var insetFixture = new ConvexPrism("oblique-inset",
       [new Vector(-1, -1, 0), new Vector(1, -1, 0), new Vector(1, 1, 0), new Vector(-1, 1, 0)],
-      new Vector(1, 0, 2)
-    );
+      new Vector(1, 0, 2));
     var obliqueInner = insetFixture.inset(0.1);
     check(obliqueInner != null, "Oblique extrusion retains its face inset");
     if (obliqueInner == null) throw "Missing oblique inset fixture";
-    for (point in obliqueInner.vertices()) check(
-      point.z >= 0.1 - 1e-8 && point.z <= 1.9 + 1e-8
+    for (point in obliqueInner.vertices()) check(point.z >= 0.1 - 1e-8 && point.z <= 1.9 + 1e-8
       && Math.abs(point.y) <= 0.9 + 1e-8 && Math.abs(2 * point.x - point.z) <= 2 - 0.1 * Math.sqrt(5) + 1e-8,
-      "Oblique inset respects Euclidean side planes rather than shrinking vertex coordinates"
-    );
+      "Oblique inset respects Euclidean side planes rather than shrinking vertex coordinates");
     check(query.overlap(rod, rod), "A prism overlaps itself");
     check(query.overlap(rod, contained), "Containment is overlap");
     check(query.overlap(contained, rod), "Containment is symmetric");
@@ -98,26 +91,20 @@ class PrismCollisionChecks {
     check(!new CoalPrismQuery(0.01).overlap(rod, tiny), "Declared mm penetration tolerance is applied");
     check(Math.abs(query.separation(rod, penetrating) + 0.1) < 1e-8, "Signed distance measures penetration in mm");
     var diagonal = rod.placed(Location.translation(new Vector(4.3, 0.8, 0)));
-    check(
-      Math.abs(query.separation(rod, diagonal) - 0.5) < 1e-8,
-      "Separated corners have Euclidean distance rather than a projection gap"
-    );
+    check(Math.abs(query.separation(rod, diagonal) - 0.5) < 1e-8,
+      "Separated corners have Euclidean distance rather than a projection gap");
     check(Math.abs(query.separation(diagonal, rod) - 0.5) < 1e-8, "Metric distance is symmetric");
     var farDiagonal = rod.placed(Location.translation(new Vector(400.3, 0.8, 0)));
     var analyticGap = Math.sqrt(396.3 * 396.3 + 0.4 * 0.4), certifiedGap = query.separation(rod, farDiagonal);
-    check(
-      certifiedGap > 396 && certifiedGap <= analyticGap + 1e-8,
-      "A distant directional certificate never overstates the analytic Euclidean gap"
-    );
+    check(certifiedGap > 396 && certifiedGap <= analyticGap + 1e-8,
+      "A distant directional certificate never overstates the analytic Euclidean gap");
     var slender = box("unresolvable-slender", 10000, 0.2, 0.000001), diagnosed = false;
     try {
       var result = query.overlap(slender, rod);
     } catch (failure:SheetDiagnosis) {
-      check(
-        failure.code == "press.collision-query"
+      check(failure.code == "press.collision-query"
         && failure.elements.length == 2 && failure.elements[0] == slender.id && failure.elements[1] == rod.id,
-        "Native geometry rejection names both queried prisms"
-      );
+        "Native geometry rejection names both queried prisms");
       diagnosed = true;
     }
     check(diagnosed, "An unresolvable native hull never becomes unchecked clearance");
@@ -127,30 +114,23 @@ class PrismCollisionChecks {
     check(!query.overlap(rod, skew), "Convex distance separates the skew rods");
     check(!query.overlap(skew, rod), "Skew separation is symmetric");
     check(query.separation(rod, skew) > 0, "Skew separation certifies a positive convex distance");
-    var common = Location.translation(new Vector(1000, 2000, 3000)).compose(Location.rotation(
-      new Axis(new Vector(), new Vector(3, 1, 2)),
-      0.7
-    ));
+    var common = Location.translation(new Vector(1000, 2000,
+      3000)).compose(Location.rotation(new Axis(new Vector(), new Vector(3, 1, 2)),
+      0.7));
     check(query.overlap(rod.placed(common), penetrating.placed(common)), "Rigid transform preserves penetration");
     check(!query.overlap(rod.placed(common), skew.placed(common)), "Rigid transform preserves edge-axis separation");
-    check(
-      Math.abs(query.separation(rod.placed(common), separated.placed(common)) - 0.1) < 1e-8,
-      "Rigid transform preserves convex distance"
-    );
+    check(Math.abs(query.separation(rod.placed(common), separated.placed(common)) - 0.1) < 1e-8,
+      "Rigid transform preserves convex distance");
     check(query.overlap(rod.placed(common), contained.placed(common)), "Rigid transform preserves containment");
     var almostParallel = separated.placed(Location.rotation(Axis.Z(), 1e-13));
     check(!query.overlap(rod, almostParallel), "Nearly parallel edges retain a stable separation");
-    var oblique = new ConvexPrism(
-      "oblique",
+    var oblique = new ConvexPrism("oblique",
       [new Vector(0, 0), new Vector(0, 2), new Vector(2, 2), new Vector(2, 0)],
-      new Vector(1, 0.3, 2)
-    );
+      new Vector(1, 0.3, 2));
     var inner = contained.placed(Location.translation(new Vector(1.5, 1.15, 1)));
     check(query.overlap(oblique, inner), "Oblique extrusion with clockwise winding contains its centre");
-    check(
-      !query.overlap(oblique, inner.placed(Location.translation(new Vector(10, 0, 0)))),
-      "Oblique face axes reject separation"
-    );
+    check(!query.overlap(oblique, inner.placed(Location.translation(new Vector(10, 0, 0)))),
+      "Oblique face axes reject separation");
     var polygon = [new Vector(0, 0, 0), new Vector(2, 0, 0), new Vector(2, 2, 0), new Vector(0, 2, 0)];
     var owned = new ConvexPrism("owned", polygon, Vector.Z());
     polygon[0] = new Vector(999, 0, 0);
@@ -159,33 +139,23 @@ class PrismCollisionChecks {
     var removed = exposed.pop();
     check(owned.vertices().length == 8, "Returned vertex arrays cannot change the prism");
     invalid(function() {
-      var result = new ConvexPrism(
-        "concave",
+      var result = new ConvexPrism("concave",
         [new Vector(0, 0), new Vector(2, 0), new Vector(1, 1), new Vector(2, 2), new Vector(0, 2)],
-        Vector.Z()
-      );
-    }
-    );
+        Vector.Z());
+    });
     invalid(function() {
-      var result = new ConvexPrism(
-        "nonplanar",
+      var result = new ConvexPrism("nonplanar",
         [new Vector(0, 0), new Vector(2, 0), new Vector(2, 2), new Vector(0, 2, 0.1)],
-        Vector.Z()
-      );
-    }
-    );
+        Vector.Z());
+    });
     invalid(function() {
       var result = new ConvexPrism("flat", [new Vector(0, 0), new Vector(2, 0), new Vector(0, 2)], Vector.X());
-    }
-    );
+    });
     invalid(function() {
-      var result = new ConvexPrism(
-        "duplicate",
+      var result = new ConvexPrism("duplicate",
         [new Vector(0, 0), new Vector(2, 0), new Vector(2, 0), new Vector(0, 2)],
-        Vector.Z()
-      );
-    }
-    );
+        Vector.Z());
+    });
     trace("Prism collision checks passed (" + checks + " assertions)");
   }
 }

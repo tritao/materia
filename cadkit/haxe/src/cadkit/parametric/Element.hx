@@ -114,9 +114,7 @@ class Element implements Observable {
 
   public function setPlacement(value:Placement):Void document.setElementPlacement(this, value);
 
-  public function reparent(parent:Null<ElementReference>, preserveWorld:Bool):Void document.reparentElement(
-    this,
+  public function reparent(parent:Null<ElementReference>, preserveWorld:Bool):Void document.reparentElement(this,
     parent,
-    preserveWorld
-  );
+    preserveWorld);
 }

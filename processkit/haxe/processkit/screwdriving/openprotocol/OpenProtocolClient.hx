@@ -2,8 +2,8 @@ package processkit.screwdriving.openprotocol;
 
 private class Command {
   public final frame:OpenProtocolFrame;
-  public final complete:Void -> Void;
-  public function new(frame:OpenProtocolFrame, complete:Void -> Void) {
+  public final complete:Void->Void;
+  public function new(frame:OpenProtocolFrame, complete:Void->Void) {
     this.frame = frame;
     this.complete = complete;
   }
@@ -44,10 +44,8 @@ class OpenProtocolClient {
       enqueue(42, "", function() {
         disabledAcknowledged = true;
         enqueue(60, "", function() initialized = true);
-      }
-      );
-    }
-    );
+      });
+    });
   }
   static function checkedTimeout(value:Float):Float {
     if (!Math.isFinite(value)
@@ -59,7 +57,7 @@ class OpenProtocolClient {
     var responseTimeout = checkedTimeout(timeout);
     return new OpenProtocolClient(new OpenProtocolTcp(host, port), responseTimeout);
   }
-  function enqueue(mid:Int, data:String, complete:Void -> Void):Void {
+  function enqueue(mid:Int, data:String, complete:Void->Void):Void {
     if (closed || fault != null) throw "Open Protocol client is disconnected";
     if (queue.length >= 64) throw "Open Protocol command backlog exceeded";
     queue.push(new Command(new OpenProtocolFrame(mid, data), complete));
@@ -89,8 +87,7 @@ class OpenProtocolClient {
     enqueue(42, "", function() {
       enabled = false;
       disabledAcknowledged = true;
-    }
-    );
+    });
     // During initialization the communication-start callback always disables first.
   }
   public function safeAcknowledged():Bool return initialized
@@ -141,15 +138,11 @@ class OpenProtocolClient {
     }
     if (command.frame.mid == 1) {
       if (frame.mid != 2 || bytes.length != 58 || OpenProtocolFrame.number(bytes,
-        20, 2) != 1 || OpenProtocolFrame.number(
-          bytes,
-          26,
-          2
-        ) != 2 || OpenProtocolFrame.number(
-          bytes,
-          30,
-          2
-        ) != 3) throw "Open Protocol communication acknowledgement differs from revision 1";
+        20, 2) != 1 || OpenProtocolFrame.number(bytes,
+        26,
+        2) != 2 || OpenProtocolFrame.number(bytes,
+        30,
+        2) != 3) throw "Open Protocol communication acknowledgement differs from revision 1";
       var cell = OpenProtocolFrame.number(bytes, 22, 4);
       var channel = OpenProtocolFrame.number(bytes, 28, 2);
       if (channel > 20) throw "Open Protocol acknowledgement has invalid channel";
@@ -188,8 +181,7 @@ class OpenProtocolClient {
       }
     } catch (error:Dynamic) {
       fault = Std.string(error);
-      try close() catch (_:Dynamic) {
-      }
+      try close() catch (_:Dynamic) {}
     }
   }
 }

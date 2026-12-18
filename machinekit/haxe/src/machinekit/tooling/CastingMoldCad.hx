@@ -156,23 +156,23 @@ class CastingMoldCad {
     if (p.construction == SinglePocket) return BoxMoldCad.reconstructed(p);
     var pieces:Array<Part> = [box(p.cavity)];
     return Solids.building(pieces,
-      parts -> {for (c in p.cores) parts.push(machinekit.structural.CastingRegionCad.part(MoldCores.occupied(c)));
-    for (f in p.formers) parts.push(ToolingVolume.geometryOf(f.volume));
-    for (seal in p.seals) parts.push(ToolingVolume.geometryOf(seal.volume));
-    // Fixture receivers are enclosed by the bed and sealed insert faces.
-    // They remain real clearance holes in the tooling, but are not pour
-    // space. The planner validates these full occupied volumes against resin.
-    for (volume in MoldFixtures.allVolumes(p)) for (piece in volume.pieces) parts.push(box(piece));
-    // Full envelopes include bores protected during pouring. Their actual
-    // masks are separate members in the assembly and demolding graphs.
-    for (i in p.document
-      .input.inserts) parts.push(machinekit.structural.CastingRegionCad.part(materia.tooling.casting.MoldRegions.insert(
-        p.document,
-        i.id
-      )));
-    for (part in anchorParts(p)) parts.push(part);
-    return Solids.cut(parts[0], parts.slice(1));
-    });
+      parts -> {
+        for (c in p.cores) parts.push(machinekit.structural.CastingRegionCad.part(MoldCores.occupied(c)));
+        for (f in p.formers) parts.push(ToolingVolume.geometryOf(f.volume));
+        for (seal in p.seals) parts.push(ToolingVolume.geometryOf(seal.volume));
+        // Fixture receivers are enclosed by the bed and sealed insert faces.
+        // They remain real clearance holes in the tooling, but are not pour
+        // space. The planner validates these full occupied volumes against resin.
+        for (volume in MoldFixtures.allVolumes(p)) for (piece in volume.pieces) parts.push(box(piece));
+        // Full envelopes include bores protected during pouring. Their actual
+        // masks are separate members in the assembly and demolding graphs.
+        for (i in p.document
+          .input.inserts)
+          parts.push(machinekit.structural.CastingRegionCad.part(materia.tooling.casting.MoldRegions.insert(p.document,
+            i.id)));
+        for (part in anchorParts(p)) parts.push(part);
+        return Solids.cut(parts[0], parts.slice(1));
+      });
   }
 
   public static function steel(p:CastingMoldPlan, id:String):Part {
@@ -198,10 +198,9 @@ class CastingMoldCad {
     CastingMoldPlanner.validate(p);
     var diagnostics = ToolingDiagnostics.fromValidation(p.validation);
     if (p.features.filter(f -> f.kind == UnsupportedFeature).length > 0
-      || p.validation.filter(v -> StringTools.startsWith(
-        v.rule,
-        "tooling.fixture.hole-protection."
-      ) && v.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length > 0) return {
+      || p.validation.filter(v -> StringTools.startsWith(v.rule,
+      "tooling.fixture.hole-protection.")
+      && v.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length > 0) return {
         diagnostics: diagnostics,
         geometry: null
       };
@@ -209,28 +208,22 @@ class CastingMoldCad {
   }
 
   public static function threadedMask(p:CastingMoldPlan,
-    h:materia.tooling.casting.CoreSupport.SupportHardware):Bool return h.kind == SupportHardwareKind.BoreMask
-    && boreMaskRecord(
-      p,
-      h.id
-    ).hole.thread != null;
+      h:materia.tooling.casting.CoreSupport.SupportHardware):Bool return h.kind == SupportHardwareKind.BoreMask
+    && boreMaskRecord(p,
+    h.id).hole.thread != null;
 
   public static function looseHardware(p:CastingMoldPlan,
-    h:materia.tooling.casting.CoreSupport.SupportHardware):Bool return h.kind != SupportHardwareKind.FixturePin
-    && (h.kind != SupportHardwareKind.BoreMask || threadedMask(
-      p,
-      h
-    ));
+      h:materia.tooling.casting.CoreSupport.SupportHardware):Bool return h.kind != SupportHardwareKind.FixturePin
+    && (h.kind != SupportHardwareKind.BoreMask || threadedMask(p,
+    h));
 
   public static function steps(p:CastingMoldPlan, order:Array<String>):Array<MoldDemoldingStep> {
     var result:Array<MoldDemoldingStep> = [{
       id: "release-loose-tooling",
       kind: ReleaseHardware,
       memberIds: [for (h in p.hardware) if (looseHardware(p,
-      h) && h.kind != SupportHardwareKind.BorePlug && !threadedMask(
-        p,
-        h
-      )) h.id],
+        h) && h.kind != SupportHardwareKind.BorePlug && !threadedMask(p,
+        h)) h.id],
       dependsOn: [],
       status: materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending
     }];
@@ -290,8 +283,8 @@ class CastingMoldCad {
       memberIds: ["cured-casting"],
       dependsOn: [previous],
       status: materia.tooling.casting.CastHandling.qualified(p.document,
-      p.options, p.handling) ? materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass
-      : materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending
+        p.options, p.handling) ? materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass
+        : materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending
     });
     var dependency = result[result.length - 1].id;
     for (core in p.cores) if (core.support.breakoutAfterLift) {
@@ -311,11 +304,9 @@ class CastingMoldCad {
   /** A plain through mask above a bed datum can enter from the still-open
 	 * cavity before casting. After cure it leaves at the entry once the datum
 	 * and bed have been removed. Blind/stepped masks have no such far-end route. */
-  static function maskAssemblyDirection(
-    hole:materia.casting.InsertHole,
-    mask:BoreMaskProtection,
-    support:MoldFixtureSupport
-  ):Vector {
+  static function maskAssemblyDirection(hole:materia.casting.InsertHole,
+      mask:BoreMaskProtection,
+      support:MoldFixtureSupport):Vector {
     var v = mask.withdrawal;
     if (hole.thread == null
       && hole.extent == materia.casting.InsertHole.HoleExtent.Through && hole.counterbore == null) switch support {
@@ -326,10 +317,10 @@ class CastingMoldCad {
     return new Vector(v.x, v.y, v.z);
   }
 
-  static function boreMaskRecord(p:CastingMoldPlan, id:String): {
-    protection: BoreMaskProtection,
-    hole: materia.casting.InsertHole,
-    fixture: MoldInsertFixture
+  static function boreMaskRecord(p:CastingMoldPlan, id:String):{
+    protection:BoreMaskProtection,
+    hole:materia.casting.InsertHole,
+    fixture:MoldInsertFixture
   } {
     for (fixture in p.fixtures) for (protection in fixture.boreMasks) if (protection.hardwareId == id) {
       var insert = p.document.input.inserts.filter(source -> source.id == fixture.insertId)[0];
@@ -354,7 +345,7 @@ class CastingMoldCad {
   }
 
   public static function presentation(p:CastingMoldPlan,
-    definition:materia.assembly.AssemblyDefinition):materia.presentation.AssemblyPresentation {
+      definition:materia.assembly.AssemblyDefinition):materia.presentation.AssemblyPresentation {
     if (p.construction == SinglePocket) return BoxMoldCad.presentation(p, definition);
     var b = p.cavity, offsets = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
     for (m in p.panels.members) offsets.set(m.panel.id, switch m.panel.id {
@@ -370,33 +361,20 @@ class CastingMoldCad {
         {x: 0.0, y: -b.depth * 0.4, z: 0.0};
       case _:
         {x: 0.0, y: 0.0, z: 0.0};
-    }
-    );
-    for (i in 0...p.supportPanels.length) offsets.set(
-      p.supportPanels[i].panel.id,
-      {x: 0, y: 0, z: b.height * (0.5 + i * 0.15)}
-    );
-    for (i in 0...p.cores.length) for (id in MoldCores.assemblyMembers(p.cores[i])) offsets.set(
-      id,
-      {x: 0, y: 0, z: b.height * (0.8 + i * 0.12)}
-    );
+    });
+    for (i in 0...p.supportPanels.length) offsets.set(p.supportPanels[i].panel.id,
+      {x: 0, y: 0, z: b.height * (0.5 + i * 0.15)});
+    for (i in 0...p.cores.length) for (id in MoldCores.assemblyMembers(p.cores[i])) offsets.set(id,
+      {x: 0, y: 0, z: b.height * (0.8 + i * 0.12)});
     for (seal in p.seals) offsets.set(seal.volume.id, offsets.get(seal.panelId));
-    for (f in p.formers) offsets.set(
-      f.volume.id,
-      {x: f.withdrawal.x * b.width * 0.7, y: f.withdrawal.y * b.depth * 0.4, z: f.withdrawal.z * b.height * 0.7}
-    );
-    for (f in p.fixtures) for (volume in MoldFixtures.volumes(f)) offsets.set(
-      volume.id,
-      {x: MoldFixtures.withdrawal(f).x * b.width, y: 0, z: MoldFixtures.withdrawal(f).z * b.height * 1.4}
-    );
-    for (i in p.document.input.inserts) offsets.set(
-      materia.tooling.ToolingIds.derive("insert-", i.id),
-      {x: b.width * 1.8, y: 0, z: 0}
-    );
-    for (hardware in anchorComponents(p)) offsets.set(
-      hardware.id,
-      offsets.get(materia.tooling.ToolingIds.derive("insert-", hardware.insertId))
-    );
+    for (f in p.formers) offsets.set(f.volume.id,
+      {x: f.withdrawal.x * b.width * 0.7, y: f.withdrawal.y * b.depth * 0.4, z: f.withdrawal.z * b.height * 0.7});
+    for (f in p.fixtures) for (volume in MoldFixtures.volumes(f)) offsets.set(volume.id,
+      {x: MoldFixtures.withdrawal(f).x * b.width, y: 0, z: MoldFixtures.withdrawal(f).z * b.height * 1.4});
+    for (i in p.document.input.inserts) offsets.set(materia.tooling.ToolingIds.derive("insert-", i.id),
+      {x: b.width * 1.8, y: 0, z: 0});
+    for (hardware in anchorComponents(p)) offsets.set(hardware.id,
+      offsets.get(materia.tooling.ToolingIds.derive("insert-", hardware.insertId)));
     return ToolingExplode.presentation(definition, "casting-mold", offsets);
   }
 
@@ -412,11 +390,9 @@ class CastingMoldCad {
     for (i in 0...p.cores.length) {
       var c = p.cores[i], pose = F.identity();
       if (c.support.assemblyByLayer) {
-        for (index in 0...c.layers.length) a.addComponent(
-          MoldCores.assemblyLayerId(c, index),
+        for (index in 0...c.layers.length) a.addComponent(MoldCores.assemblyLayerId(c, index),
           ToolingVolume.fromCoreCutting(MoldCores.layerId(c, index), c.layers[index]),
-          c.layers[index].stockToMold
-        );
+          c.layers[index].stockToMold);
         var foot = c.support.foot;
         if (foot != null) {
           var id = materia.tooling.ToolingIds.derive("", c.id, "-foot");
@@ -424,8 +400,7 @@ class CastingMoldCad {
         }
         continue;
       }
-      a.addComponent(
-        c.id,
+      a.addComponent(c.id,
         ToolingVolume.fromVolume({
           id: c.id,
           material: EPSStock,
@@ -434,8 +409,7 @@ class CastingMoldCad {
           profiles: [],
           pieces: []
         }),
-        pose
-      );
+        pose);
     }
     for (f in p.formers) {
       var pose = F.identity();
@@ -460,13 +434,10 @@ class CastingMoldCad {
         a.addComponent(h.id, mask, F.compose(h.pose, ToolingPin.boreSeat(mask)));
       } else if (h.kind == SupportHardwareKind.BorePlug) {
         var protections = [for (fixture in p.fixtures) for (pen in MoldOpenings.records(p,
-          fixture.insertId)) if (pen.sourceHoleId != null && materia.tooling.ToolingIds.derive(
-            "resin-plug-",
-            fixture.insertId + "-" + pen.sourceHoleId
-          ) == h.id) {
-          insertId:fixture.insertId, holeId:pen.sourceHoleId
-        }
-        ];
+          fixture.insertId)) if (pen.sourceHoleId != null && materia.tooling.ToolingIds.derive("resin-plug-",
+          fixture.insertId + "-" + pen.sourceHoleId) == h.id) {
+            insertId: fixture.insertId, holeId: pen.sourceHoleId
+          }];
         for (fixture in p.fixtures) for (mask in fixture.boreMasks) if (mask.farEndId == h.id) protections.push({
           insertId: fixture.insertId,
           holeId: mask.sourceHoleId
@@ -475,37 +446,30 @@ class CastingMoldCad {
         var source = p.document.input.inserts.filter(i -> i.id == protections[0].insertId)[0];
         var hole = materia.tooling.casting.InsertFixturePlanner.holes(source).filter(hole -> hole.id
           == protections[0].holeId)[0];
-        a.addComponent(
-          h.id,
-          machinekit.standard.SocketSetScrew.forThread(
-            machinekit.structural.InsertHoles.threadSpec(hole.thread).mating(),
-            h.length
-          ),
-          F.compose(h.pose, machinekit.standard.SocketSetScrew.boreSeat())
-        );
-      } else if (h.kind == SupportHardwareKind.LocatingPin || h.kind == SupportHardwareKind.FixturePin) a.addComponent(
-        h.id,
+        a.addComponent(h.id,
+          machinekit.standard.SocketSetScrew
+          .forThread(machinekit.structural.InsertHoles.threadSpec(hole.thread).mating(),
+          h.length),
+          F.compose(h.pose, machinekit.standard.SocketSetScrew.boreSeat()));
+      } else if (h.kind == SupportHardwareKind.LocatingPin
+        || h.kind == SupportHardwareKind.FixturePin) a.addComponent(h.id,
         new ToolingPin(new ComponentValues().setNumber("diameter", h.diameter).setNumber("length", h.length)),
-        h.pose
-      );
+        h.pose);
       else if (h.kind == SupportHardwareKind.FixtureScrew) {
         var fixings = [for (fixture in p.fixtures) for (fixing in fixture.fixings) if (fixing.hardwareId == h.id) {
-          sourceId:fixture.insertId, fixing:fixing
-        }
-        ];
+          sourceId: fixture.insertId, fixing: fixing
+        }];
         if (fixings.length != 1) throw "Fixture screw has no unique source thread: " + h.id;
         var source = p.document.input.inserts.filter(insert -> insert.id == fixings[0].sourceId)[0];
         var fixing = fixings[0].fixing;
         var hole = materia.tooling.casting.InsertFixturePlanner.holes(source).filter(hole -> hole.id
           == fixing.sourceHoleId)[0];
-        ToolingHardwareCad.fixtureScrew(
-          a,
+        ToolingHardwareCad.fixtureScrew(a,
           h.id,
           hole,
           ToolingHardwareCad.purchasableFixtureLength(hole, h.length),
           h.pose,
-          fixing.entry
-        );
+          fixing.entry);
       } else {
         ToolingHardwareCad.throughBolt(a, h.id, h.diameter, h.length, h.pose);
       }
@@ -514,26 +478,26 @@ class CastingMoldCad {
     a.addMemberConnector("bed", "tooling-origin", F.identity());
     for (row in a.components()) if (p.panels.members.filter(m -> m.panel.id == row.id).length == 0) {
       a.addMemberConnector(row.id, "tooling-datum", F.inverse(F.compose(inverse, poses.get(row.id))));
-      a.addMate(
-        materia.tooling.ToolingIds.derive("", row.id, "-positioned"),
+      a.addMate(materia.tooling.ToolingIds.derive("", row.id, "-positioned"),
         "fixed",
         "bed",
         "tooling-origin",
         row.id,
-        "tooling-datum"
-      );
+        "tooling-datum");
     }
     return a;
   }
 
   static function coverage(p:CastingMoldPlan, tooling:Array<Part>, casting:Part):Void {
-    var b = p.cavity, s = 0.1, faces:Array<MoldBox> = [
-      {x: b.x - s, y: b.y, z: b.z, width: s, depth: b.depth, height: b.height},
-      {x: b.x + b.width, y: b.y, z: b.z, width: s, depth: b.depth, height: b.height},
-      {x: b.x, y: b.y - s, z: b.z, width: b.width, depth: s, height: b.height},
-      {x: b.x, y: b.y + b.depth, z: b.z, width: b.width, depth: s, height: b.height},
-      {x: b.x, y: b.y, z: b.z - s, width: b.width, depth: b.depth, height: s}
-    ];
+    var b = p.cavity,
+      s = 0.1,
+      faces:Array<MoldBox> = [
+        {x: b.x - s, y: b.y, z: b.z, width: s, depth: b.depth, height: b.height},
+        {x: b.x + b.width, y: b.y, z: b.z, width: s, depth: b.depth, height: b.height},
+        {x: b.x, y: b.y - s, z: b.z, width: b.width, depth: s, height: b.height},
+        {x: b.x, y: b.y + b.depth, z: b.z, width: b.width, depth: s, height: b.height},
+        {x: b.x, y: b.y, z: b.z - s, width: b.width, depth: b.depth, height: s}
+      ];
     var directions = [
       new Vector(-s, 0, 0),
       new Vector(s, 0, 0),
@@ -587,13 +551,11 @@ class CastingMoldCad {
           var overlap = scope.own(solid.intersect(panel));
           if (overlap.volume() > 1e-4) throw "EPS access intersects receiver: " + core.id + "/" + panelId;
         }
-        checks.push(materia.tooling.export.ToolingLoads.check(
-          "tooling.cad.core-panel-fit." + core.id,
+        checks.push(materia.tooling.export.ToolingLoads.check("tooling.cad.core-panel-fit." + core.id,
           [core.id, core.featureId, panelId],
           materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass,
           "Finished EPS and its sealed neck clear the machined receiver; the external flange remains outside.",
-          [CastingMoldPlanner.fingerprint(p)]
-        ));
+          [CastingMoldPlanner.fingerprint(p)]));
         scope.close();
       } catch (error:Dynamic) {
         scope.close();
@@ -649,7 +611,9 @@ class CastingMoldCad {
       throw e;
     }
     var parts:Array<Part> = [],
-      members:Array<RemovalMember> = [], permanent:Array<{id:String, members:Array<String>}> = [], groups:Array<{
+      members:Array<RemovalMember> = [],
+      permanent:Array<{id:String, members:Array<String>}> = [],
+      groups:Array<{
         id:String,
         members:Array<String>
       }> = [];
@@ -684,9 +648,10 @@ class CastingMoldCad {
         for (core in bridgeCores) if (MoldCores.bridgeId(core)
           == id) for (member in core.support.bondedPanelIds) if (panelIds.indexOf(member) < 0) panelIds.push(member);
         var shape = Solids.building(shapes,
-          owned -> {for (m in p.supportPanels) if (panelIds.indexOf(m.panel.id) >= 0) owned.push(panelWorld(m));
-        return Solids.union(owned);
-        });
+          owned -> {
+            for (m in p.supportPanels) if (panelIds.indexOf(m.panel.id) >= 0) owned.push(panelWorld(m));
+            return Solids.union(owned);
+          });
         parts.push(shape);
         members.push({
           id: materia.tooling.ToolingIds.derive("", id, "-fixture"),
@@ -716,11 +681,9 @@ class CastingMoldCad {
         members.push({
           id: volume.id,
           part: shape,
-          direction: new Vector(
-            MoldFixtures.withdrawal(f).x,
+          direction: new Vector(MoldFixtures.withdrawal(f).x,
             MoldFixtures.withdrawal(f).y,
-            MoldFixtures.withdrawal(f).z
-          )
+            MoldFixtures.withdrawal(f).z)
         });
       }
       var coreShapes = new Map<String, Part>();
@@ -734,20 +697,12 @@ class CastingMoldCad {
         }
       }
       for (h in p.hardware) if (h.kind == SupportHardwareKind.FixturePin
-        || (h.kind == SupportHardwareKind.BoreMask && !threadedMask(
-          p,
-          h
-        ))) {
-        var component = h.kind == SupportHardwareKind.BoreMask ? ToolingPin.boreMask(
-          boreMaskRecord(p, h.id).hole,
-          boreMaskRecord(p, h.id).protection.plugLength
-        ) : new ToolingPin(new ComponentValues().setNumber(
-          "diameter",
-          h.diameter
-        ).setNumber(
-          "length",
-          h.length
-        ));
+        || (h.kind == SupportHardwareKind.BoreMask && !threadedMask(p,
+        h))) {
+        var component = h.kind == SupportHardwareKind.BoreMask ? ToolingPin.boreMask(boreMaskRecord(p, h.id).hole,
+          boreMaskRecord(p, h.id).protection.plugLength) : new ToolingPin(new ComponentValues().setNumber("diameter",
+          h.diameter).setNumber("length",
+          h.length));
         var local = component.geometry(machinekit.component.ComponentDetail.Envelope);
         parts.push(local);
         var shape = PosedParts.moved(local, h.pose);
@@ -781,9 +736,8 @@ class CastingMoldCad {
       members.push({id: "cured-casting", part: cured, direction: new Vector(0, 0, 1)});
       Sys.println("Checking full demolding sweeps for " + members.length + " members");
       var demoldingMotions = [for (m in members) {
-        id:m.id, x:m.direction.x, y:m.direction.y, z:m.direction.z
-      }
-      ];
+        id: m.id, x: m.direction.x, y: m.direction.y, z: m.direction.z
+      }];
       var demolding = SweptRemoval.analyze(members, 1e-4);
       members.pop();
       // These are actual wire-cut stock pieces before bonding. Check their
@@ -820,7 +774,8 @@ class CastingMoldCad {
         var ids = [materia.tooling.ToolingIds.derive("",
           id, "-fixture")].concat([for (c in bridgeCores) if (c.support.kind
           == materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge && MoldCores.bridgeId(c)
-          == id) for (member in MoldCores.bridgeAssemblyMembers(c)) member]), pieces:Array<Part> = [];
+          == id) for (member in MoldCores.bridgeAssemblyMembers(c)) member]),
+          pieces:Array<Part> = [];
         var n = members.length - 1;
         while (n >= 0) {
           if (ids.indexOf(members[n].id) >= 0) {
@@ -901,9 +856,10 @@ class CastingMoldCad {
         var ids = [root].concat(steel), selected = members.filter(member -> ids.indexOf(member.id) >= 0);
         var panel = selected.filter(member -> member.id == root)[0];
         var shape = Solids.building([],
-          owned -> {for (member in selected) owned.push(new Part(member.part.shape.cloneShape()));
-        return Solids.union(owned);
-        });
+          owned -> {
+            for (member in selected) owned.push(new Part(member.part.shape.cloneShape()));
+            return Solids.union(owned);
+          });
         parts.push(shape);
         var id = materia.tooling.ToolingIds.derive("", root, "-insert-loaded");
         var group = {id: id, members: ids};
@@ -923,11 +879,9 @@ class CastingMoldCad {
           member.direction = new Vector(v.x, v.y, v.z);
         }
         if (p.hardware.filter(h -> h.id == member.id
-          && h.kind == SupportHardwareKind.FixturePin).length == 1) member.direction = new Vector(
-            0,
-            0,
-            -1
-          );
+          && h.kind == SupportHardwareKind.FixturePin).length == 1) member.direction = new Vector(0,
+          0,
+          -1);
         if (p.hardware.filter(h -> h.id == member.id && h.kind == SupportHardwareKind.BoreMask && !threadedMask(p,
           h)).length == 1) {
           var record = boreMaskRecord(p, member.id);
@@ -938,39 +892,31 @@ class CastingMoldCad {
       // fill side. After cure those same pieces leave below the released bed.
       for (m in members) if (m.direction.z < -0.9
         && p.hardware.filter(h -> h.id == m.id && (h.kind == SupportHardwareKind.FixturePin
-        || h.kind == SupportHardwareKind.BoreMask)).length == 0) m.direction = new Vector(
-          0,
-          0,
-          1
-        );
+        || h.kind == SupportHardwareKind.BoreMask)).length == 0) m.direction = new Vector(0,
+        0,
+        1);
       var assemblyMotions = [for (m in members) {
-        id:m.id, x:m.direction.x, y:m.direction.y, z:m.direction.z
-      }
-      ];
+        id: m.id, x: m.direction.x, y: m.direction.y, z: m.direction.z
+      }];
       Sys.println("Checking full assembly sweeps for " + members.length + " members");
       var assembly = SweptRemoval.analyze(members, 1e-4);
-      var assemblyPlan = materia.tooling.casting.MoldAssemblyPlanner.build(
-        p,
+      var assemblyPlan = materia.tooling.casting.MoldAssemblyPlanner.build(p,
         assembly,
         assemblyMotions,
-        groups.concat(permanent)
-      );
+        groups.concat(permanent));
       for (part in parts) if (!part.shape.isClosed()) part.close();
       var validation = p.validation.concat(coreFits).concat([for (name in [
         "reconstruction",
         "coverage",
         "assembly-graph",
         "demolding-graph"
-      ]) materia.tooling.export.ToolingLoads.check(
-        "tooling.cad." + name,
+      ]) materia.tooling.export.ToolingLoads.check("tooling.cad." + name,
         [p.document.input.id],
         materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass,
         "Exact CAD " + name + " check passed.",
-        [materia.tooling.casting.CastingMoldPlanner.fingerprint(p)]
-      )]).concat(ReplicationContactCad.review(
-        p.document.input,
-        p.options.replicationJigs
-      )).concat(FoundationJointCad.review(p.document
+        [materia.tooling.casting.CastingMoldPlanner.fingerprint(p)])])
+        .concat(ReplicationContactCad.review(p.document.input,
+        p.options.replicationJigs)).concat(FoundationJointCad.review(p.document
         .input)).concat(InsertAnchorGeometry.review(p.document.input)).concat(InsertAnchorGeometry.reviewMold(p));
       return {
         fingerprint: materia.tooling.casting.CastingMoldPlanner.fingerprint(p),

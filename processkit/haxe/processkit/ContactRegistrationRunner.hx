@@ -81,8 +81,8 @@ class ContactRegistrationRunner {
       if (!probe.completed()) return;
       var measurement = probe.contactMeasurement;
       if (measurement == null || measurement.sensorId != probe.sensor
-        || measurement.sensorKind != probe.sensorKind || measurement.coordinateFrame != probe
-        .coordinateFrame) throw "Contact registration lost the identified, framed measurement from its selected probe sensor";
+        || measurement.sensorKind != probe.sensorKind || measurement.coordinateFrame != probe.coordinateFrame)
+        throw "Contact registration lost the identified, framed measurement from its selected probe sensor";
       var next = sequence.observeMeasurement(measurement);
       if (next != null) {
         probe.start(next);
@@ -144,10 +144,8 @@ class ContactRegistrationRunner {
     failure = reason;
     active = false;
     if (returning) {
-      try probe.motion.robot.stop(robotkit.core.StopMode.Normal) catch (_:Dynamic) {
-      }
-      try probe.motion.abort() catch (_:Dynamic) {
-      }
+      try probe.motion.robot.stop(robotkit.core.StopMode.Normal) catch (_:Dynamic) {}
+      try probe.motion.abort() catch (_:Dynamic) {}
     }
     acceptedFrame = null;
     returning = false;

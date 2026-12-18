@@ -43,8 +43,8 @@ class TendingCyclePlanChecks {
       != expected.length) throw "Four-part production needs inventory, tray approach, startup and vise routes";
     for (index in 0...expected.length) {
       var actual = closed[index], fixture = expected[index];
-      if (actual.station != fixture.station || actual.tool != fixture.tool || actual.fromTool != fixture
-        .fromTool) throw 'Wrong tray inventory transition $index: ${actual.station}/${actual.tool}/${actual.fromTool}';
+      if (actual.station != fixture.station || actual.tool != fixture.tool || actual.fromTool != fixture.fromTool)
+        throw 'Wrong tray inventory transition $index: ${actual.station}/${actual.tool}/${actual.fromTool}';
     }
     var cycles = 0, unloads = 0, deliveries = 0, exchanges = 0;
     for (operation in plan.operations()) switch operation {
@@ -112,7 +112,7 @@ class TendingCyclePlanChecks {
     trace("Tending production plan passed: 23 requested transfers, 17 closed-door routes");
   }
 
-  static function reject(make:Void -> TendingCyclePlan):Void {
+  static function reject(make:Void->TendingCyclePlan):Void {
     var refused = false;
     try {
       var rejected = make();
@@ -259,7 +259,7 @@ class TendingCyclePlan {
     == 0 ? DualArmGripperTool.TOOL_CHANNEL_A : DualArmGripperTool.TOOL_CHANNEL_B;
 
   function trayStation(slot:Int,
-    outfeed:Bool):String return (outfeed ? "outfeed-" : "infeed-") + rowOf(slot) + "-" + columnOf(slot);
+      outfeed:Bool):String return (outfeed ? "outfeed-" : "infeed-") + rowOf(slot) + "-" + columnOf(slot);
   public static function approachRoute(station:String):String return "approach/" + station;
   public static function startupRoute(station:String):String return "startup/" + station;
 
@@ -269,8 +269,7 @@ class TendingCyclePlan {
     for (operation in sequence) switch operation {
       case Collect(slot, tool, fromTool, initial):
         var station = trayStation(slot, false);
-        add(
-          result,
+        add(result,
           {
             station: station,
             tool: tool,
@@ -279,11 +278,9 @@ class TendingCyclePlan {
             toPose: station + "-clearance",
             door: Closed,
             role: Inventory
-          }
-        );
+          });
         trayApproach(result, station, tool);
-        if (initial) add(
-          result,
+        if (initial) add(result,
           {
             station: startupRoute(station),
             tool: tool,
@@ -292,13 +289,11 @@ class TendingCyclePlan {
             toPose: station + "-clearance",
             door: Closed,
             role: Startup
-          }
-        );
+          });
       case Load(tool, fromTool):
         // Loading always leaves through this route, including after an exchange.
         vise(result, "vise-load", tool);
-        if (fromTool != null) add(
-          result,
+        if (fromTool != null) add(result,
           {
             station: "exchange",
             tool: tool,
@@ -307,8 +302,7 @@ class TendingCyclePlan {
             toPose: "vise-load-approach",
             door: Open,
             role: Exchange
-          }
-        );
+          });
       case LeaveVise(tool):
         vise(result, "vise-load", tool);
       case Unload(_, tool):
@@ -317,8 +311,7 @@ class TendingCyclePlan {
         vise(result, "vise", tool);
       case Deliver(slot, tool, fromTool, _):
         var station = trayStation(slot, true);
-        add(
-          result,
+        add(result,
           {
             station: station,
             tool: tool,
@@ -327,8 +320,7 @@ class TendingCyclePlan {
             toPose: station + "-clearance",
             door: Closed,
             role: Inventory
-          }
-        );
+          });
         trayApproach(result, station, tool);
       case _:
         {}
@@ -336,8 +328,7 @@ class TendingCyclePlan {
     return result;
   }
 
-  static function vise(result:Array<TendingTransferRequest>, station:String, tool:String):Void add(
-    result,
+  static function vise(result:Array<TendingTransferRequest>, station:String, tool:String):Void add(result,
     {
       station: station,
       tool: tool,
@@ -346,10 +337,8 @@ class TendingCyclePlan {
       toPose: station + "-approach",
       door: Open,
       role: ViseEntry
-    }
-  );
-  static function trayApproach(result:Array<TendingTransferRequest>, station:String, tool:String):Void add(
-    result,
+    });
+  static function trayApproach(result:Array<TendingTransferRequest>, station:String, tool:String):Void add(result,
     {
       station: approachRoute(station),
       tool: tool,
@@ -358,8 +347,7 @@ class TendingCyclePlan {
       toPose: station + "-approach",
       door: Closed,
       role: TrayApproach
-    }
-  );
+    });
 
   static function add(result:Array<TendingTransferRequest>, request:TendingTransferRequest):Void {
     for (previous in result) if (previous.station == request.station

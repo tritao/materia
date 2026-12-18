@@ -3,7 +3,7 @@ package motionkit.planner;
 /** A saved route is only a proposal: endpoints, bounds, points and whole edges are rechecked. */
 class SavedPathValidation {
   public static function failure(space:PlannerSpace,
-    path:Null<Array<Array<Float>>>, from:Array<Float>, to:Array<Float>):Null<String> {
+      path:Null<Array<Array<Float>>>, from:Array<Float>, to:Array<Float>):Null<String> {
     if (path == null || path.length < 2) return "missing complete route";
     var n = space.dimension(), low = space.lower(), high = space.upper();
     for (q in path) {

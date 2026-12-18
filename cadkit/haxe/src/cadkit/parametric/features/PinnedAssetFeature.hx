@@ -34,7 +34,8 @@ class PinnedAssetFeature extends Feature {
     if (solids == 0) return EvaluationResult.fromShape(whole);
     try {
       var count = whole.subshapeCount(CadKit.ShapeKind.Solid);
-      if (count < solids) throw new ParametricError('pinned asset $sha256 has $count solids, fewer than the $solids it keeps');
+      if (count < solids)
+        throw new ParametricError('pinned asset $sha256 has $count solids, fewer than the $solids it keeps');
       var kept = [for (i in 0...solids) new cadkit.modeling.Part(whole.subshape(CadKit.ShapeKind.Solid, i))];
       var fused = cadkit.modeling.Part.fuseAll(kept);
       for (part in kept) part.close();

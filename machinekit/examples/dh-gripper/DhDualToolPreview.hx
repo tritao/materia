@@ -16,7 +16,7 @@ class DhDualToolPreview {
   // Optimal OCCT bounds of imported spline faces are expensive. Cache source
   // bounds and transform their eight corners conservatively for each placement.
   static var envelopes:haxe.ds.ObjectMap<Shape, {low:Vector, high:Vector}> = new haxe.ds.ObjectMap();
-  static function envelope(shape:Shape): {low: Vector, high: Vector} {
+  static function envelope(shape:Shape):{low:Vector, high:Vector} {
     var found = envelopes.get(shape);
     if (found != null) return found;
     var bounds = shape.bounds(), a = bounds.get_min(), b = bounds.get_max();
@@ -43,21 +43,17 @@ class DhDualToolPreview {
   }
   static function location(frame:AssemblyFrame):Location {
     var m = AssemblyFrames.toRotationMatrix(frame);
-    return new Location(new Plane(
-      new Vector(frame.x, frame.y, frame.z),
+    return new Location(new Plane(new Vector(frame.x, frame.y, frame.z),
       new Vector(m[0], m[3], m[6]),
-      new Vector(m[2], m[5], m[8])
-    ));
+      new Vector(m[2], m[5], m[8])));
   }
   static function seat(side:Int):AssemblyFrame {
     // Source +Y is approach. A: +Z, cable -X. B: +X, cable +Y.
     return side == 0 ? AssemblyFrames.fromRotationMatrix(0,
-      0, 16, [-1, 0, 0, 0, 0, 1, 0, 1, 0]) : AssemblyFrames.fromRotationMatrix(
-        75,
-        0,
-        60,
-        [0, 1, 0, 1, 0, 0, 0, 0, -1]
-      );
+      0, 16, [-1, 0, 0, 0, 0, 1, 0, 1, 0]) : AssemblyFrames.fromRotationMatrix(75,
+      0,
+      60,
+      [0, 1, 0, 1, 0, 0, 0, 0, -1]);
   }
   static function adapter():Part {
     // R3 internal root can be reached with a 6 mm cutter; the plate is machined
@@ -127,13 +123,11 @@ class DhDualToolPreview {
       result = fuse([result, rear]);
     }
     var tools:Array<Part> = [];
-    tools.push(side == 0 ? Part.cylinderAlong(3.3, new Vector(-149, 0, 33), Vector.X(), 12) : Part.cylinderAlongY(
-      3.3,
+    tools.push(side == 0 ? Part.cylinderAlong(3.3, new Vector(-149, 0, 33), Vector.X(), 12) : Part.cylinderAlongY(3.3,
       137,
       149,
       96,
-      60
-    ));
+      60));
     for (radial in [-6.0, 6.0]) {
       var x = side == 0 ? -143.0 : 96 + radial, y = side == 0 ? radial : 143.0, z = side == 0 ? 33.0 : 60.0;
       tools.push(Part.cylinderSpan(cap ? 1.7 : 1.25, z - 6, z + 9, x, y));
@@ -179,19 +173,16 @@ class DhDualToolPreview {
       118,
       128,
       60.2,
-      68
-    ) : fuse([
-      box(-22, 96, 118, 128, 43, 50),
-      box(-22, -6, 118, 128, 50, 60)
-    ]));
+      68) : fuse([
+        box(-22, 96, 118, 128, 43, 50),
+        box(-22, -6, 118, 128, 50, 60)
+      ]));
     var tools:Array<Part> = [side == 0 ? Part.cylinderAlong(3.3,
-      new Vector(-129, 0, -73), Vector.X(), 12) : Part.cylinderAlongY(
-        3.3,
-        117,
-        129,
-        -14,
-        60
-      )];
+      new Vector(-129, 0, -73), Vector.X(), 12) : Part.cylinderAlongY(3.3,
+      117,
+      129,
+      -14,
+      60)];
     for (radial in [-6.0, 6.0]) {
       var x = side == 0 ? -123.0 : -14 + radial, y = side == 0 ? radial : 123.0, z = side == 0 ? -73.0 : 60.0;
       tools.push(Part.cylinderSpan(cap ? 1.7 : 1.25, z - 9, z + 9, x, y));
@@ -269,18 +260,14 @@ class DhDualToolPreview {
     }
     try {
       addMetal("adapter", "Prototype machined dual-wrist adapter", adapter(), [0.38, 0.44, 0.52]);
-      for (side in 0...2) for (cap in [false, true]) addMetal(
-        'support-$side-' + (cap ? "cap" : "base"),
+      for (side in 0...2) for (cap in [false, true]) addMetal('support-$side-' + (cap ? "cap" : "base"),
         'Cable ${side==0 ? "A" : "B"} ' + (cap ? "split-clamp cap" : "support and lower clamp"),
         support(side, cap),
-        [0.58, 0.6, 0.63]
-      );
-      for (side in 0...2) addMetal(
-        'return-$side-cap',
+        [0.58, 0.6, 0.63]);
+      for (side in 0...2) addMetal('return-$side-cap',
         'Cable return saddle cap ' + side,
         returnSupport(side, true),
-        [0.58, 0.6, 0.63]
-      );
+        [0.58, 0.6, 0.63]);
       var metalCount = owned.length;
       var definition = source.assemblyDefinition;
       if (definition == null) throw "Single gripper lost its kinematic definition";
@@ -290,26 +277,25 @@ class DhDualToolPreview {
           var copy:SceneArtifactPart = {
             id: prefix + part.id,
             name: (side == 0 ? "A / " : "B / ") + part.name,
-            red : part.red,
-            green : part.green,
-            blue : part.blue,
-            physicalMassKg : 0,
-            physicalMassDeclared : true,
-            vertexCount : part.vertexCount,
-            indexCount : part.indexCount,
-            vertices : part.vertices,
-            normals : part.normals,
-            indices : part.indices,
-            edgeSegments : part.edgeSegments,
-            edgeIds : part.edgeIds,
-            faceRanges : part.faceRanges
+            red: part.red,
+            green: part.green,
+            blue: part.blue,
+            physicalMassKg: 0,
+            physicalMassDeclared: true,
+            vertexCount: part.vertexCount,
+            indexCount: part.indexCount,
+            vertices: part.vertices,
+            normals: part.normals,
+            indices: part.indices,
+            edgeSegments: part.edgeSegments,
+            edgeIds: part.edgeIds,
+            faceRanges: part.faceRanges
           };
           parts.push(copy);
         }
         for (o in definition.occurrences) model.add(prefix + o.id);
         for (d in definition.definitions) for (c in d.connectors) model.connector(prefix + d.id, c.name, c.frame);
-        for (j in definition.joints) model.mateOnAxis(
-          prefix + j.id,
+        for (j in definition.joints) model.mateOnAxis(prefix + j.id,
           j.type,
           prefix + j.parent,
           j.parentConnector,
@@ -317,15 +303,12 @@ class DhDualToolPreview {
           j.childConnector,
           j.axis,
           j.defaultValue,
-          j.limits
-        );
-        for (c in definition.couplings) model.couple(
-          prefix + c.id,
+          j.limits);
+        for (c in definition.couplings) model.couple(prefix + c.id,
           prefix + c.source,
           prefix + c.target,
           c.ratio,
-          c.offset
-        );
+          c.offset);
         // Attach every independent supplier root, preserving connector placement exactly.
         for (o in definition.occurrences) {
           var attached = false;
@@ -336,19 +319,15 @@ class DhDualToolPreview {
             model.mate(prefix + "root-" + o.id, "fixed", "adapter", prefix + o.id, prefix + o.id, "dual-root");
           }
         }
-        model.connector(
-          prefix + "pgc-140-50",
+        model.connector(prefix + "pgc-140-50",
           "grasp",
-          AssemblyFrames.translation(frame.grasp[0], frame.grasp[1], frame.grasp[2])
-        );
+          AssemblyFrames.translation(frame.grasp[0], frame.grasp[1], frame.grasp[2]));
         // Supplier CoG is unavailable: centre of housing envelope is an explicit planning estimate.
         var centre = AssemblyFrames.transformPoint(placement, frame.flange[0], frame.flange[1] + 70, frame.flange[2]);
-        addMass(
-          prefix + "gripper",
+        addMass(prefix + "gripper",
           1,
           new Vector(centre.x, centre.y, centre.z),
-          "1 kg planning allowance; housing-centre CoG assumed; includes original fingers"
-        );
+          "1 kg planning allowance; housing-centre CoG assumed; includes original fingers");
         var grasp = AssemblyFrames.transformPoint(placement, frame.grasp[0], frame.grasp[1], frame.grasp[2]);
         addMass(prefix + "blank", 0.1944, new Vector(grasp.x, grasp.y, grasp.z), "60 x 60 x 20 mm aluminium blank");
         for (left in [true, false]) {
@@ -362,12 +341,10 @@ class DhDualToolPreview {
           world.close();
           // Mass is correct at any opening. CoG budget uses the held-blank (q=17) state below.
           var shift = location(placement).direction(new Vector(left ? -17 : 17, 0, 0));
-          addMass(
-            prefix + (left ? "finger-left" : "finger-right"),
+          addMass(prefix + (left ? "finger-left" : "finger-right"),
             properties.volume * 2700e-9,
             properties.centerOfMass.add(shift),
-            "CNC finger CAD; conservatively added to full vendor allowance"
-          );
+            "CNC finger CAD; conservatively added to full vendor allowance");
         }
       }
       var wrist = new machinekit.robotics.RobotFlange(50);
@@ -419,22 +396,22 @@ class DhDualToolPreview {
         state.setJoint("b-" + DhGripperJaws.MASTER, b * 2.5);
         var world:Array<Array<Shape>> = [];
         for (side in 0...2) {
-          var prefix = side == 0 ? "a-" : "b-", ids = [
-            "pgc-140-50",
-            "electrical-cable",
-            "jaw-left",
-            "jaw-right",
-            "finger-left",
-            "finger-right",
-            "cable-end-connector",
-            "blank-60"
-          ];
+          var prefix = side == 0 ? "a-" : "b-",
+            ids = [
+              "pgc-140-50",
+              "electrical-cable",
+              "jaw-left",
+              "jaw-right",
+              "finger-left",
+              "finger-right",
+              "cable-end-connector",
+              "blank-60"
+            ];
           var sample = side == 0 ? a : b;
           if (cached[side].length <= sample) {
-            var placed = [for (i in 0...ids.length) sample > 0 && (i < 2 || i > 5) ? cached[side][0][i] : shapeAt(
-              groups[side][i],
-              state.worldPose(prefix + ids[i])
-            )];
+            var placed = [for (i in 0...ids.length) sample > 0
+              && (i < 2 || i > 5) ? cached[side][0][i] : shapeAt(groups[side][i],
+              state.worldPose(prefix + ids[i]))];
             cached[side].push(placed);
             for (i in 0...placed.length) if (sample == 0 || (i >= 2 && i <= 5)) owned.push(placed[i]);
           }
@@ -450,14 +427,10 @@ class DhDualToolPreview {
             }
           }
           var left = state.worldPose(prefix + "finger-left"), jaw = state.worldPose(prefix + "jaw-left");
-          var relativeLeft = AssemblyFrames.compose(
-            AssemblyFrames.inverse(state.worldPose(prefix + "pgc-140-50")),
-            left
-          );
-          var relativeRight = AssemblyFrames.compose(
-            AssemblyFrames.inverse(state.worldPose(prefix + "pgc-140-50")),
-            state.worldPose(prefix + "finger-right")
-          );
+          var relativeLeft = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(prefix + "pgc-140-50")),
+            left);
+          var relativeRight = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(prefix + "pgc-140-50")),
+            state.worldPose(prefix + "finger-right"));
           var expected = (side == 0 ? a : b) * 2.5;
           near(relativeLeft.x, -expected, "Independent left jaw opening");
           near(relativeRight.x, expected, "Synchronized right jaw opening");
@@ -473,7 +446,8 @@ class DhDualToolPreview {
             // Resolve a tight conservative envelope with the actual surface/solid distance.
             distance = x.distance(y);
             if (distance
-              < 0.5) throw 'Cross-gripper clearance below 0.5 mm at samples $a/$b: A ${world[0].indexOf(x)} / B ${world[1].indexOf(y)}';
+              < 0.5)
+              throw 'Cross-gripper clearance below 0.5 mm at samples $a/$b: A ${world[0].indexOf(x)} / B ${world[1].indexOf(y)}';
           }
           minimum = Math.min(minimum, distance);
         }
@@ -495,12 +469,10 @@ class DhDualToolPreview {
       }
       // Reserve includes mounting/clamp screws, liners and unweighed cable/connectors.
       var reserve = 0.25;
-      addMass(
-        "hardware-and-service-reserve",
+      addMass("hardware-and-service-reserve",
         reserve,
         new Vector(0, 0, 60),
-        "Planning allowance, not a detailed fastener/cable BOM"
-      );
+        "Planning allowance, not a detailed fastener/cable BOM");
       mass += reserve;
       weighted = weighted.add(new Vector(0, 0, 60).scale(reserve));
       var cog = weighted.scale(1 / mass);
@@ -509,10 +481,8 @@ class DhDualToolPreview {
       var servicePurchases = new machinekit.assembly.MachineAssembly();
       servicePurchases.group("Tool services");
       machinekit.robotics.DhDualGripperServices.addPurchases(servicePurchases);
-      sys.io.File.saveContent(
-        directory + "/service-bom.json",
-        haxe.Json.stringify(servicePurchases.billOfMaterials().lines(), null, "  ")
-      );
+      sys.io.File.saveContent(directory + "/service-bom.json",
+        haxe.Json.stringify(servicePurchases.billOfMaterials().lines(), null, "  "));
       var report = {
         selectedServiceAdapter: {
           manufacturerPartNumber: serviceAdapter.manufacturerPartNumber,
@@ -563,8 +533,7 @@ class DhDualToolPreview {
         assemblyState: state.record()
       });
       sys.io.File.saveBytes(directory + "/dual-electric-tool.mtrg", bytes);
-      Sys
-        .println('Dual wrist: 121 jaw combinations checked; minimum cross-tool clearance >= $minimum mm; loaded budget $mass kg; gravity moment bound $moment Nm');
+      Sys.println('Dual wrist: 121 jaw combinations checked; minimum cross-tool clearance >= $minimum mm; loaded budget $mass kg; gravity moment bound $moment Nm');
       for (shape in owned) shape.close();
       envelopes = new haxe.ds.ObjectMap();
       return bytes;

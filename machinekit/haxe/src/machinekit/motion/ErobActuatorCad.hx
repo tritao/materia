@@ -11,7 +11,8 @@ import machinekit.component.SupplierCadComponent;
  * solid set whose frame relative to the nominal CAD frame has not been reviewed, so it is for visual checks only.
  */
 class ErobActuatorCad {
-  public static function path():String return SupplierLibraries.asset(SupplierLibraries.zeroerr(), ErobActuatorData.STEP_SHA256);
+  public static function path():String return SupplierLibraries.asset(SupplierLibraries.zeroerr(),
+    ErobActuatorData.STEP_SHA256);
 
   public static function available():Bool return sys.FileSystem.exists(path());
 
@@ -19,11 +20,9 @@ class ErobActuatorCad {
   public static function load():Null<SupplierCadComponent> {
     if (!available()) return null;
     PinnedCad.require(path(), ErobActuatorData.STEP_SHA256, "machinekit/scripts/prepare-erob-cad");
-    return new SupplierCadComponent(
-      path(),
+    return new SupplierCadComponent(path(),
       ErobActuatorData.STEP_SHA256,
       "EROB110I-V6D-SUPPLIER-CAD",
-      "ZeroErr eRob 110 V6 rev D supplier CAD (visual reference)"
-    );
+      "ZeroErr eRob 110 V6 rev D supplier CAD (visual reference)");
   }
 }

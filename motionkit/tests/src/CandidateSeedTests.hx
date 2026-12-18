@@ -66,7 +66,7 @@ private class SeedRecorder extends ManipulatorKinematics {
   public final seeds:Array<Array<Float>> = [];
   public function new(group:KinematicGroup) super(group);
   override public function solvePose(target:Pose3,
-    seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
+      seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     seeds.push(seed.copy());
     return null;
   }

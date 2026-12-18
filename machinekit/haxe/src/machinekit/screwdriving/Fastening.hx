@@ -31,18 +31,16 @@ class Fastening {
   public final tightening:TighteningTableRow;
   public final angleWindow:Null<TighteningAngleWindow>;
 
-  public function new(
-    screw:FasteningFace,
-    clamped:FasteningFace,
-    threaded:FasteningFace,
-    frame:Plane,
-    tip:Vector,
-    engagementLength:Float,
-    minimumEngagement:Float,
-    thread:ThreadSpec,
-    tightening:TighteningTableRow,
-    angleWindow:Null<TighteningAngleWindow>
-  ) {
+  public function new(screw:FasteningFace,
+      clamped:FasteningFace,
+      threaded:FasteningFace,
+      frame:Plane,
+      tip:Vector,
+      engagementLength:Float,
+      minimumEngagement:Float,
+      thread:ThreadSpec,
+      tightening:TighteningTableRow,
+      angleWindow:Null<TighteningAngleWindow>) {
     this.screw = screw;
     this.clamped = clamped;
     this.threaded = threaded;
@@ -52,7 +50,7 @@ class Fastening {
     this.minimumEngagement = minimumEngagement;
     this.thread = thread;
     this.tightening = tightening;
-    this.angleWindow = angleWindow == null ? null : {minimum : angleWindow.minimum, maximum : angleWindow.maximum};
+    this.angleWindow = angleWindow == null ? null : {minimum: angleWindow.minimum, maximum: angleWindow.maximum};
   }
 
   /** Length prefixes make occurrence/face combinations unambiguous even when names contain separators. */

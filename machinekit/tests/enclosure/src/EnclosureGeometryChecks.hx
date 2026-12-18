@@ -10,16 +10,14 @@ import materia.project.SceneArtifact;
 
 class EnclosureGeometryChecks {
   static function posed(assembly:machinekit.assembly.MachineAssembly,
-    state:cadkit.modeling.AssemblyState, id:String):Part {
+      state:cadkit.modeling.AssemblyState, id:String):Part {
     var pose = state.worldPose(id);
     var x = AssemblyFrames.transformVector(pose, 1, 0, 0), z = AssemblyFrames.transformVector(pose, 0, 0, 1);
     for (entry in assembly.components()) if (entry.id == id) {
       var local = entry.component.geometry();
-      var result = local.placed(new Location(new Plane(
-        new Vector(pose.x, pose.y, pose.z),
+      var result = local.placed(new Location(new Plane(new Vector(pose.x, pose.y, pose.z),
         new Vector(x.x, x.y, x.z),
-        new Vector(z.x, z.y, z.z)
-      )));
+        new Vector(z.x, z.y, z.z))));
       local.close();
       return result;
     }
@@ -56,7 +54,8 @@ class EnclosureGeometryChecks {
       properties: metadata
     };
     var savedAgain:machinekit.assembly.MachineAssemblyDescription.SavedBomItem =
-      std.wire.JsonWire.decode<machinekit.assembly.MachineAssemblyDescription.SavedBomItem>(std.wire.JsonWire.encode(saved)).unwrap();
+      std.wire.JsonWire
+      .decode<machinekit.assembly.MachineAssemblyDescription.SavedBomItem>(std.wire.JsonWire.encode(saved)).unwrap();
     var savedMetadata:machinekit.component.BomItem.BomProperties = savedAgain.properties;
     if (savedMetadata == null
       || savedMetadata.construction.layers.length != 3) throw "Saved BOM lost construction metadata";

@@ -37,18 +37,14 @@ class SheetBendCutSmoke {
     if (!value) throw label;
   }
   static function near(actual:Float, expected:Float, label:String):Void {
-    check(
-      Math.isFinite(actual) && Math.abs(actual - expected) <= 1e-5,
-      label + ": expected " + expected + ", got " + actual
-    );
+    check(Math.isFinite(actual) && Math.abs(actual - expected) <= 1e-5,
+      label + ": expected " + expected + ", got " + actual);
   }
   static function names(shape:Shape):String {
     var names = shape.elementNames(CadKit.ShapeKind.Face);
     names.sort(Reflect.compare);
-    for (i in 0...names.length) check(
-      names[i] != "" && (i == 0 || names[i] != names[i - 1]),
-      "trimmed faces have unique identities"
-    );
+    for (i in 0...names.length) check(names[i] != "" && (i == 0 || names[i] != names[i - 1]),
+      "trimmed faces have unique identities");
     return names.join("|");
   }
   static function partitionAndConnectivity():Void {
@@ -56,11 +52,9 @@ class SheetBendCutSmoke {
     var bend = source.bends()[0];
     var allowance = source.bendAllowance(bend);
     var center = new Point2(allowance / 2, 50);
-    var ring = new WallOutline(
-      [Segment.arc(center, 0.6, 0, 2 * Math.PI)],
+    var ring = new WallOutline([Segment.arc(center, 0.6, 0, 2 * Math.PI)],
       [[Segment.arc(center, 0.2, 0, -2 * Math.PI)]],
-      [["outer"], ["inner"]]
-    );
+      [["outer"], ["inner"]]);
     var cut = source.cutBend(bend.id, ring, "ring");
     var area = 0.0;
     for (region in BendRadialCuts.regions(cut, allowance)) {
@@ -102,20 +96,16 @@ class SheetBendCutSmoke {
       var bend = hem.bends()[0];
       var allowance = hem.bendAllowance(bend);
       for (radius in [0.3, 2.0]) {
-        var tool = new WallOutline(
-          [Segment.arc(new Point2(30 + allowance / 2, 50), radius, 0, 2 * Math.PI)],
+        var tool = new WallOutline([Segment.arc(new Point2(30 + allowance / 2, 50), radius, 0, 2 * Math.PI)],
           [],
-          [["closed-hole"]]
-        );
+          [["closed-hole"]]);
         var cut = SheetCutGeometry.apply(hem, base.id, tool, "closed-hole");
         for (fraction in [0.0, 0.5, 1.0]) {
           var state = new SheetState().set(bend.id, bend.angle * fraction);
           var evaluated = cut.evaluate(state);
           var solid = SheetSolid.build(cut, state);
-          check(
-            CadKit.shapeValidChecked(solid.borrowHandle()) != 0,
-            "cut closed hem is valid without an artificial gap"
-          );
+          check(CadKit.shapeValidChecked(solid.borrowHandle()) != 0,
+            "cut closed hem is valid without an artificial gap");
           near(solid.subshapeCount(CadKit.ShapeKind.Solid), 1, "cut closed hem remains one solid");
           var area = 0.0;
           for (region in cut.bend(bend.id).materialRegions(allowance)) area += region.area();
@@ -151,11 +141,9 @@ class SheetBendCutSmoke {
         check(CadKit.shapeValidChecked(solid.borrowHandle()) != 0, "cut open/teardrop return is valid");
         var factor = fraction
           == 0 ? 1 : Math.abs(zone.angle) * (zone.curvedInnerRadius() + cut.thickness() / 2) / allowance;
-        near(
-          solid.volume(1e-10),
+        near(solid.volume(1e-10),
           (4000 + (allowance * 100 - Math.PI * 0.09) * factor) * cut.thickness(),
-          "cut open/teardrop volume"
-        );
+          "cut open/teardrop volume");
         var current = names(solid);
         if (fraction == 0) identity = current;
         else check(current == identity, "cut open/teardrop identities survive folding");
@@ -228,10 +216,8 @@ class SheetBendCutSmoke {
     check(names(cut.currentShape()) == originalNames, "closed-hem cut names survive hole-radius edit");
     check(document.undo(), "undo closed-hem cut radius");
     document.recompute();
-    check(
-      CadKit.shapeValidChecked(cut.currentShape().borrowHandle()) != 0,
-      "closed-hem cut rebuild stays valid after undo"
-    );
+    check(CadKit.shapeValidChecked(cut.currentShape().borrowHandle()) != 0,
+      "closed-hem cut rebuild stays valid after undo");
     loaded.close();
     document.close();
   }
@@ -324,11 +310,9 @@ class SheetBendCutSmoke {
         originalWallArea += wall.outline.area();
         removedWallArea += wall.outline.area() - cut.wall(wall.id).outline.area();
       }
-      near(
-        removedWallArea,
+      near(removedWallArea,
         Math.PI * radius * radius - stripCutArea,
-        "one circle is shared exactly by all developed domains"
-      );
+        "one circle is shared exactly by all developed domains");
       var identity = "";
       for (fraction in [0.0, 0.5, 1.0]) {
         var state = new SheetState().set(changed.id, changed.angle * fraction);

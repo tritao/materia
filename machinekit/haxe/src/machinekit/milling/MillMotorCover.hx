@@ -15,11 +15,9 @@ class MillMotorCover extends MachineComponent {
     P.length("height", 110)
   ];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.milling.motor-cover",
+    return recipe.get(() -> new ComponentType("machinekit.milling.motor-cover",
       parameters(),
-      v -> new MillMotorCover(v)
-    ).numbered(_ -> "MILL-MOTOR-HOOD"));
+      v -> new MillMotorCover(v)).numbered(_ -> "MILL-MOTOR-HOOD"));
   }
   public function new(?values:ComponentValues) {
     var v = P.resolve(parameters(), values);
@@ -31,7 +29,8 @@ class MillMotorCover extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   /** A sheet cover 2 thick, open at the back and the bottom: the block it covers less its inside. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var w = parameterNumber("width"), d = parameterNumber("depth"), h = parameterNumber("height");
     return b.label(b.cutAll(b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h), "Block"),
       [b.boxBetween(-w / 2 + 2, w / 2 - 2, -d / 2 + 2, d / 2 + 1, -1, h - 2)], ["inside"]), "Cover");

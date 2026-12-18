@@ -25,22 +25,20 @@ import processkit.skill.FinishSurface.FinishSpec;
 class Sand implements Skill {
   public final finish:FinishSurface;
 
-  public function new(
-    navigator:Navigator,
-    manipulator:Manipulator,
-    robot:Robot,
-    map_T_surface:Transform3,
-    surface:WorkSurface,
-    spec:FinishSpec,
-    observePerception:RobotSnapshot -> PerceptionSnapshot,
-    sander:Sander,
-    speedRpm:Float,
-    contactForceNewtons:Float,
-    seed:Array<Float>,
-    runner:SurfacePlanRunner,
-    ?obstacles:CollisionDescription,
-    ?toolPlanning:ToolPlanningContext
-  ) {
+  public function new(navigator:Navigator,
+      manipulator:Manipulator,
+      robot:Robot,
+      map_T_surface:Transform3,
+      surface:WorkSurface,
+      spec:FinishSpec,
+      observePerception:RobotSnapshot->PerceptionSnapshot,
+      sander:Sander,
+      speedRpm:Float,
+      contactForceNewtons:Float,
+      seed:Array<Float>,
+      runner:SurfacePlanRunner,
+      ?obstacles:CollisionDescription,
+      ?toolPlanning:ToolPlanningContext) {
     if (sander == null) throw "Sand requires a sander";
     var adapter = new ChannelToolAdapter();
     adapter.bind("surface.process", function(event) {
@@ -54,10 +52,8 @@ class Sand implements Skill {
       };
       sander.setSpeed(on ? speedRpm : 0.0, event.scheduledTimeNs);
       sander.setContactForce(on ? contactForceNewtons : 0.0, event.scheduledTimeNs);
-    }
-    );
-    finish = new FinishSurface(
-      navigator,
+    });
+    finish = new FinishSurface(navigator,
       manipulator,
       robot,
       map_T_surface,
@@ -69,17 +65,14 @@ class Sand implements Skill {
       "surface.process",
       seed,
       obstacles,
-      toolPlanning
-    );
+      toolPlanning);
   }
 
   public function coverage():Null<CoverageMap> return finish.coverage;
 
   public function start():Void finish.start();
-  public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus return finish.update(
-    snapshot,
-    durationSeconds
-  );
+  public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus return finish.update(snapshot,
+    durationSeconds);
   public function cancel():Void finish.cancel();
   public function hold():Void finish.hold();
   public function resume():Void finish.resume();

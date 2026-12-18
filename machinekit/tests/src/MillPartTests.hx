@@ -20,24 +20,18 @@ class MillPartTests {
     near(new BallScrew(200).axialStiffness(), 2 * screw.axialStiffness(), "Shorter shaft stiffness");
     // The coupling carries it in the linear axis's units, N/m (it once took the N/mm value as N/m: a thousand times soft).
     var journalEA = 200000 * Math.PI * 12 * 12 / 4, raceEA = 200000 * Math.PI * 13 * 13 / 4;
-    near(
-      screw.axialComplianceBetween(37.5, 200),
+    near(screw.axialComplianceBetween(37.5, 200),
       12.5 / journalEA + 150 / raceEA,
-      "actual shaft path integrates its journal and race"
-    );
-    near(
-      screw.axialComplianceBetween(200, 37.5),
+      "actual shaft path integrates its journal and race");
+    near(screw.axialComplianceBetween(200, 37.5),
       screw.axialComplianceBetween(37.5, 200),
-      "shaft path is independent of direction"
-    );
+      "shaft path is independent of direction");
     var stiffness = relation.stiffness;
     // The shaft, the preloaded nut (300 N/um) and the support bearings (200 N/um) are springs in series, in N/m.
     var series = 1.0 / (1.0 / screw.axialStiffness() + 1.0 / 200000.0 + 1.0 / 300000.0);
-    near(
-      stiffness == null ? 0 : stiffness,
+    near(stiffness == null ? 0 : stiffness,
       series * 1000,
-      "a ball screw coupling's stiffness is in N/m, with the nut and bearings in series"
-    );
+      "a ball screw coupling's stiffness is in N/m, with the nut and bearings in series");
     if (!((stiffness == null ? 0 : stiffness)
       < screw.axialStiffness() * 1000 * 0.8)) throw "the nut and bearings make the drive softer than its shaft alone";
     if (relation.assumptions().filter(a -> a.label.indexOf("ball screw drive stiffness")

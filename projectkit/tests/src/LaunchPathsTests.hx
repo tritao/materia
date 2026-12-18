@@ -18,11 +18,9 @@ class LaunchPathsTests {
     try {
       Sys.putEnv(LaunchPaths.variable, "/work/repo");
       same(LaunchPaths.invokedFrom(), "/work/repo", "the start directory comes from HAXEON_INVOKED_FROM");
-      same(
-        LaunchPaths.resolve("machinekit/examples/hobber/materia.project.json"),
+      same(LaunchPaths.resolve("machinekit/examples/hobber/materia.project.json"),
         "/work/repo/machinekit/examples/hobber/materia.project.json",
-        "a relative path is taken from the start directory"
-      );
+        "a relative path is taken from the start directory");
       same(LaunchPaths.resolve("./a/../b/project.json"), "/work/repo/b/project.json", "dots are folded");
       same(LaunchPaths.resolve("/abs/project.json"), "/abs/project.json", "an absolute path is left alone");
       same(LaunchPaths.resolve("dir/"), "/work/repo/dir", "a trailing slash is dropped");
@@ -32,20 +30,16 @@ class LaunchPathsTests {
       // Unset or empty: the working directory is the start directory.
       Sys.putEnv(LaunchPaths.variable, "");
       same(LaunchPaths.invokedFrom(), Sys.getCwd(), "an empty variable means the working directory");
-      same(
-        LaunchPaths.resolve("x.json"),
+      same(LaunchPaths.resolve("x.json"),
         LaunchPaths.resolve(Sys.getCwd() + "/x.json"),
-        "so relative paths are taken from it"
-      );
+        "so relative paths are taken from it");
 
       // A path that does not exist still resolves, so the message can name it (it used to print "null").
       Sys.putEnv(LaunchPaths.variable, "/work/repo");
       var missing = LaunchPaths.existing("machines/flexspline-hobber/materia.project.json");
-      same(
-        missing,
+      same(missing,
         "/work/repo/machines/flexspline-hobber/materia.project.json",
-        "a missing project file is named by its resolved path"
-      );
+        "a missing project file is named by its resolved path");
       assertions++;
       if (missing == null) throw "existing never returns null";
 
@@ -59,11 +53,9 @@ class LaunchPathsTests {
       File.saveContent(start + "/p.json", "{}");
       Sys.putEnv(LaunchPaths.variable, start);
       Sys.setCwd(elsewhere);
-      same(
-        LaunchPaths.existing("p.json"),
+      same(LaunchPaths.existing("p.json"),
         FileSystem.fullPath(start + "/p.json"),
-        "an existing file is found from the start directory, not the working directory"
-      );
+        "an existing file is found from the start directory, not the working directory");
       assertions++;
       if (FileSystem.exists("p.json")) throw "the working directory must not hold the file for this to prove anything";
     } catch (error:Dynamic) {

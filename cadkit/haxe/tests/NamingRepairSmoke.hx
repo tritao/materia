@@ -34,52 +34,38 @@ class NamingRepairSmoke {
     face.close();
     document.recompute();
     var reference:cadkit.parametric.TopologyReference = sketch.supportFaceReference;
-    check(
-      reference.resolvedBy() == ResolutionMethod.Name && document.brokenReferences().length == 0,
-      "the sketch sits on the top face"
-    );
+    check(reference.resolvedBy() == ResolutionMethod.Name && document.brokenReferences().length == 0,
+      "the sketch sits on the top face");
 
     // The slot moves across the plate: the top face splits and the recompute stops, reporting both pieces.
     slot.x.set(28);
     var failed = false;
     try document.recompute() catch (_:Dynamic) failed = true;
     var candidates = reference.candidates();
-    check(
-      failed && reference.state == ReferenceState.Ambiguous && candidates.length == 2,
-      "a split support face is ambiguous between its pieces"
-    );
-    check(
-      document.brokenReferences().length == 1 && document.brokenReferences()[0] == reference,
-      "the document lists the broken reference"
-    );
+    check(failed && reference.state == ReferenceState.Ambiguous && candidates.length == 2,
+      "a split support face is ambiguous between its pieces");
+    check(document.brokenReferences().length == 1 && document.brokenReferences()[0] == reference,
+      "the document lists the broken reference");
     var right = candidates[0].x > candidates[1].x ? candidates[0] : candidates[1];
-    check(
-      right.describe().indexOf("planar face at (") == 0 && right.describe().indexOf("mm²") > 0,
-      "candidates describe themselves: " + right.describe()
-    );
+    check(right.describe().indexOf("planar face at (") == 0 && right.describe().indexOf("mm²") > 0,
+      "candidates describe themselves: " + right.describe());
 
     // Choosing the right-hand piece is one change; the next recompute finds it by name.
     reference.retarget(right);
     document.recompute();
-    check(
-      reference.isResolved()
+    check(reference.isResolved()
       && reference.resolvedBy() == ResolutionMethod.Name && reference.currentShape().center().get_x() > 30,
-      "the retargeted reference resolves to the chosen piece"
-    );
+      "the retargeted reference resolves to the chosen piece");
     check(document.brokenReferences().length == 0, "nothing is broken after the repair");
 
     // Undo puts the broken identity back; redo the choice.
     check(document.undo(), "undo the repair");
-    check(
-      reference.state == ReferenceState.Ambiguous && reference.fingerprintData().name == "f1:box.+z",
-      "undo restores the broken reference"
-    );
+    check(reference.state == ReferenceState.Ambiguous && reference.fingerprintData().name == "f1:box.+z",
+      "undo restores the broken reference");
     check(document.redo(), "redo the repair");
     document.recompute();
-    check(
-      reference.isResolved() && reference.currentShape().center().get_x() > 30,
-      "redo resolves the chosen piece again"
-    );
+    check(reference.isResolved() && reference.currentShape().center().get_x() > 30,
+      "redo resolves the chosen piece again");
     document.close();
   }
 

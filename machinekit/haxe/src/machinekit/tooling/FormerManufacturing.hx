@@ -17,14 +17,12 @@ class FormerManufacturing {
   /** A work frame is selected from the two board faces by exact accessibility,
 	 * not by sampled tool poses. Every zero-draft band is proved to be a prism.
 	 */
-  public static function machining(
-    id:String,
-    region:CastingRegion,
-    pose:materia.assembly.AssemblyRecord.AssemblyFrame,
-    stock:materia.tooling.panel.PanelStockSpec,
-    draftDegrees:Float,
-    recipe:ToolingRecipe
-  ):FormerMachiningPlan {
+  public static function machining(id:String,
+      region:CastingRegion,
+      pose:materia.assembly.AssemblyRecord.AssemblyFrame,
+      stock:materia.tooling.panel.PanelStockSpec,
+      draftDegrees:Float,
+      recipe:ToolingRecipe):FormerMachiningPlan {
     var kernel = new NativeCastingMoldKernel();
     var bounds = kernel.bounds(MoldRegions.moved(region, F.inverse(pose)), id);
     pose = F.compose(pose, F.translation(bounds.x, bounds.y, bounds.z));
@@ -63,7 +61,7 @@ class FormerManufacturing {
   }
 
   static function machiningBands(region:CastingRegion,
-    width:Float, depth:Float, height:Float, id:String):Array<CastingSectionBand> {
+      width:Float, depth:Float, height:Float, id:String):Array<CastingSectionBand> {
     var kernel = new NativeCastingMoldKernel(), bands = kernel.prismaticBands(region, width, depth, height, id);
     var previous:Null<CastingRegion> = null;
     for (band in bands) {
@@ -76,19 +74,17 @@ class FormerManufacturing {
   }
 
   public static function boardRegion(former:MoldFormer,
-    member:materia.tooling.panel.PanelAssemblyPlan.PanelPlacement):CastingRegion return Intersection([
-      MoldRegions.tooling(former.volume),
-      panelRegion(member)
-    ]);
+      member:materia.tooling.panel.PanelAssemblyPlan.PanelPlacement):CastingRegion return Intersection([
+        MoldRegions.tooling(former.volume),
+        panelRegion(member)
+      ]);
 
   public static function plan(former:MoldFormer,
-    recipe:ToolingRecipe, ?resin:Part, ?castingEnvelope:CastingRegion):FormerConstructionPlan {
+      recipe:ToolingRecipe, ?resin:Part, ?castingEnvelope:CastingRegion):FormerConstructionPlan {
     var direction = former.withdrawal;
     // The closed end is machined from above; the open withdrawal end is Z0.
-    var frame = CastingSectionContours.normalFrame(
-      {x: -direction.x, y: -direction.y, z: -direction.z},
-      former.volume.id
-    );
+    var frame = CastingSectionContours.normalFrame({x: -direction.x, y: -direction.y, z: -direction.z},
+      former.volume.id);
     var region = MoldRegions.tooling(former.volume);
     var bounds = MoldRegions.exactBounds(MoldRegions.moved(region, F.inverse(frame)), former.volume.id);
     frame = F.compose(frame, F.translation(bounds.x, bounds.y, bounds.z));
@@ -107,11 +103,9 @@ class FormerManufacturing {
       var cutter = FormerConstruction.cutter(recipe.former, former.draftDegrees, former.volume.id);
       result.build = cutter == null ? Unsupported("No declared cutter matches source draft "
         + former.draftDegrees + " degrees") : cutter.fluteLengthMm + 1e-7
-        < bounds.height ? Unsupported("Declared cutter cannot reach the former height") : Solid(
-          stock,
-          Math.max(0, stock.measuredThickness - bounds.height),
-          cutter
-        );
+        < bounds.height ? Unsupported("Declared cutter cannot reach the former height") : Solid(stock,
+        Math.max(0, stock.measuredThickness - bounds.height),
+        cutter);
       return result;
     }
     var thickest = 0.0;
@@ -143,13 +137,11 @@ class FormerManufacturing {
       try {
         var selected = materia.tooling.ToolingCodec.copyRecipe(recipe);
         selected.panel = sheet;
-        var panels = materia.tooling.casting.MoldPanels.formerBox(
-          former.volume.id,
+        var panels = materia.tooling.casting.MoldPanels.formerBox(former.volume.id,
           body.widthMm,
           body.depthMm,
           body.heightMm,
-          selected
-        );
+          selected);
         for (member in panels.members) {
           member.pose = F.compose(body.pose, member.pose);
           member.withdrawal = direction;
@@ -158,13 +150,11 @@ class FormerManufacturing {
         result.attachments = [];
         result.airRegions = [];
         result.sealingRegions = [];
-        if (castingEnvelope != null && former.volume.profiles.length > 0) attachments(
-          former,
+        if (castingEnvelope != null && former.volume.profiles.length > 0) attachments(former,
           result,
           bodyRegion,
           bodyBounds,
-          recipe
-        );
+          recipe);
         boxEvidence(former, result, recipe.minimumLigament, resin);
         return result;
       } catch (error:Dynamic) reasons.push(Std.string(error));
@@ -174,13 +164,11 @@ class FormerManufacturing {
   }
 
   /** Neck and flange are removable sheet parts, not a laminated blank. */
-  static function attachments(
-    former:MoldFormer,
-    construction:FormerConstructionPlan,
-    bodyRegion:CastingRegion,
-    body:materia.casting.Box3,
-    recipe:ToolingRecipe
-  ):Void {
+  static function attachments(former:MoldFormer,
+      construction:FormerConstructionPlan,
+      bodyRegion:CastingRegion,
+      body:materia.casting.Box3,
+      recipe:ToolingRecipe):Void {
     var source = MoldRegions.tooling(former.volume), frame = construction.stockToMold;
     var sheet = switch construction.build {
       case PanelBox(stock, _, _):
@@ -189,13 +177,11 @@ class FormerManufacturing {
         throw "Expected panel former";
     };
     var t = sheet.measuredThickness;
-    var inner = materia.tooling.panel.PanelContours.roundedRectangle(
-      body.x + t,
+    var inner = materia.tooling.panel.PanelContours.roundedRectangle(body.x + t,
       body.y + t,
       body.width - 2 * t,
       body.depth - 2 * t,
-      recipe.routerDiameter / 2
-    );
+      recipe.routerDiameter / 2);
     var air:CastingRegion = Placed({solid: Prism(inner, body.z), pose: frame});
     construction.airRegions.push(air);
     function add(id:String, region:CastingRegion):Void {
@@ -218,11 +204,15 @@ class FormerManufacturing {
       var region:CastingRegion = Intersection([source, MoldRegions.profile(profile)]);
       profiles.push(region);
       var bounds = MoldRegions.exactBounds(MoldRegions.moved(region, F.inverse(frame)), former.volume.id);
-      var neckBox = MoldRegions.moved(
-        MoldRegions.box({x: body.x,
-        y: body.y, z: bounds.z, width: body.width, depth: body.depth, height: bounds.height}),
-        frame
-      );
+      var neckBox = MoldRegions.moved(MoldRegions.box({
+        x: body.x,
+        y: body.y,
+        z: bounds.z,
+        width: body.width,
+        depth: body.depth,
+        height: bounds.height
+      }),
+        frame);
       var board:CastingRegion = Difference(Intersection([region, neckBox]), [air]);
       add(materia.tooling.ToolingIds.derive("", former.volume.id, "-neck-" + index), board);
       construction.sealingRegions.push(Difference(region, [board, air]));
@@ -250,17 +240,15 @@ class FormerManufacturing {
   /** Exact reconstruction includes the open air volume and only the declared
 	 * rabbet gaps as seal material. It cannot excuse an arbitrary missing board.
 	 */
-  public static function boxEvidence(
-    former:MoldFormer,
-    construction:FormerConstructionPlan,
-    minimumWall:Float,
-    ?resin:Part
-  ): {
-    differenceMm3: Float,
-    minimumWallMm: Float,
-    interior: CastingRegion,
-    seals: CastingRegion
-  } {
+  public static function boxEvidence(former:MoldFormer,
+      construction:FormerConstructionPlan,
+      minimumWall:Float,
+      ?resin:Part):{
+        differenceMm3:Float,
+        minimumWallMm:Float,
+        interior:CastingRegion,
+        seals:CastingRegion
+      } {
     var selected = switch construction.build {
       case PanelBox(stock, panels, body):
         {stock: stock, panels: panels, body: body};
@@ -269,21 +257,19 @@ class FormerManufacturing {
     };
     var t = selected.stock.measuredThickness, frame = selected.body.pose;
     var envelope = MoldRegions.tooling(former.volume);
-    var airBox = MoldRegions.moved(
-      MoldRegions.box({
-        x: t,
-        y: t,
-        z: 0,
-        width: selected.body.widthMm - 2 * t,
-        depth: selected.body.depthMm - 2 * t,
-        height: selected.body.heightMm - t
-      }),
-      frame
-    );
+    var airBox = MoldRegions.moved(MoldRegions.box({
+      x: t,
+      y: t,
+      z: 0,
+      width: selected.body.widthMm - 2 * t,
+      depth: selected.body.depthMm - 2 * t,
+      height: selected.body.heightMm - t
+    }),
+      frame);
     airBox = Union([airBox].concat(construction.airRegions));
     var interior:CastingRegion = Intersection([envelope, airBox]);
-    var boardUnion:CastingRegion = Union([for (member in selected
-      .panels.members) panelRegion(member)].concat([for (attachment in construction.attachments) attachment.region]));
+    var boardUnion:CastingRegion = Union([for (member in selected.panels.members) panelRegion(member)]
+      .concat([for (attachment in construction.attachments) attachment.region]));
     var boards:CastingRegion = Intersection([envelope, boardUnion]);
     var rebateCuts:Array<CastingRegion> = [];
     for (member in selected.panels.members) for (operation in member.panel.operations) if (operation.kind

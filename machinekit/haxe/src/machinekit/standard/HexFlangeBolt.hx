@@ -39,8 +39,7 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
   public final thread:ThreadSpec;
 
   public static function catalog():Catalog<HexFlangeBoltSpec> {
-    return table.get(() -> new Catalog(
-      "ISO 4162 flange bolt",
+    return table.get(() -> new Catalog("ISO 4162 flange bolt",
       row -> row.size,
       [
         row("M5", 5, 0.8, 7, 5.6, 11.4, 1, 5.7, 9.4, 16),
@@ -69,41 +68,37 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
           "bearingOuterDiameter",
           "threadLength"
         ]
-      })
-    ));
+      })));
   }
   static function row(size:String,
-    d:Float, p:Float, s:Float, k:Float, dc:Float, c:Float, da:Float, dw:Float, b:Float):HexFlangeBoltSpec return {
-      size: size,
-      diameter: d,
-      pitch: p,
-      acrossFlats: s,
-      headHeight: k,
-      flangeDiameter: dc,
-      flangeThickness: c,
-      bearingInnerDiameter: da,
-      bearingOuterDiameter: dw,
-      threadLength: b
-    };
+      d:Float, p:Float, s:Float, k:Float, dc:Float, c:Float, da:Float, dw:Float, b:Float):HexFlangeBoltSpec return {
+        size: size,
+        diameter: d,
+        pitch: p,
+        acrossFlats: s,
+        headHeight: k,
+        flangeDiameter: dc,
+        flangeThickness: c,
+        bearingInnerDiameter: da,
+        bearingOuterDiameter: dw,
+        threadLength: b
+      };
 
   public static function metric(size:String,
-    length:Float, propertyClass:PropertyClass = Steel88):HexFlangeBolt return new HexFlangeBolt(
-      catalog().get(size),
-      length,
-      propertyClass
-    );
+      length:Float, propertyClass:PropertyClass = Steel88):HexFlangeBolt return new HexFlangeBolt(catalog().get(size),
+    length,
+    propertyClass);
 
   function new(spec:HexFlangeBoltSpec, length:Float, propertyClass:PropertyClass) {
     if (!Math.isFinite(length) || length <= THREAD_RUNOUT_PITCHES * spec.pitch
       || length > 125) throw "ISO 4162 component currently requires a positive length up to 125 mm";
     if (propertyClass != Steel88
       && propertyClass != Steel109) throw "ISO 4162 component requires property class 8.8 or 10.9";
-    super(
-      "ISO4162-F-FULL-HEAD-" + spec.size + "x" + Dimension.format(length) + "-" + PropertyClasses.token(propertyClass),
+    super("ISO4162-F-FULL-HEAD-" + spec.size + "x" + Dimension.format(length) + "-"
+      + PropertyClasses.token(propertyClass),
       "Full-form hex flange bolt " + spec.size + "x" + Dimension.format(length),
       PropertyClasses.material(propertyClass),
-      false
-    );
+      false);
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed").setToken("source", "ISO 4162")));
     this.spec = spec;
@@ -115,26 +110,22 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
     addFacet(new machinekit.component.CollisionHullFacet([
       machinekit.component.CollisionHullFacet.cylinder(spec.diameter / 2, -length, 0),
       machinekit.component.CollisionHullFacet.cylinder(spec.flangeDiameter / 2, 0, spec.flangeThickness),
-      machinekit.component.CollisionHullFacet.prism(
-        Polygon.regular(6, spec.acrossFlats),
+      machinekit.component.CollisionHullFacet.prism(Polygon.regular(6, spec.acrossFlats),
         spec.flangeThickness,
-        spec.headHeight
-      )
+        spec.headHeight)
     ]));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometryFidelity():machinekit
-    .component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
+    .GeometryFidelity.Datasheet;
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var shank = Solids.named(Part.cylinderSpan(spec.diameter / 2, -length, 0), "shank");
-    var threaded = new Part(Threads.attach(
-      shank.shape,
+    var threaded = new Part(Threads.attach(shank.shape,
       "shank:cyl.side",
       thread,
       cadkit.threads.ThreadedFace.ThreadStart.AxisMaximum,
       threadedLength(),
-      length - threadedLength()
-    ));
+      length - threadedLength()));
     shank.close();
     return Solids.union([
       threaded,
@@ -159,10 +150,8 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
   public function shankLength():Float return length;
   public function threadedLength():Float return Math.min(length,
     spec.threadLength) - THREAD_RUNOUT_PITCHES * spec.pitch;
-  public function tightening():FastenerTightening.TighteningTableRow return FastenerTightening.forThread(
-    thread,
-    propertyClass
-  );
+  public function tightening():FastenerTightening.TighteningTableRow return FastenerTightening.forThread(thread,
+    propertyClass);
   public function driveFrame():materia.assembly.AssemblyRecord.AssemblyFrame return {
     x: 0,
     y: 0,
@@ -177,22 +166,17 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
     super.setMaterial(material);
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.standard.hex-flange-bolt",
+    return recipe.get(() -> new ComponentType("machinekit.standard.hex-flange-bolt",
       [P.catalog("size", catalog(), "M6"), P.length("length", 20), P.choice("propertyClass", ["8.8", "10.9"], "8.8")],
       v -> metric(v.token("size"), v.number("length"), PropertyClasses.parse(v.token("propertyClass"))),
       true,
       true,
       null,
-      false
-    ).procured(_ -> Buy(null, null, "ISO 4162")));
+      false).procured(_ -> Buy(null, null, "ISO 4162")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("size", spec.size).setNumber(
-    "length",
-    length
-  ).setToken(
-    "propertyClass",
-    PropertyClasses.token(propertyClass)
-  );
+  override public function values():ComponentValues return new ComponentValues().setToken("size",
+    spec.size).setNumber("length",
+    length).setToken("propertyClass",
+    PropertyClasses.token(propertyClass));
 }

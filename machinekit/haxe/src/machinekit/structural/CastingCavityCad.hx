@@ -23,32 +23,31 @@ class CastingCavityCad {
 
   /** Exact physical drilling tool, shared by source and installed views. */
   public static function receiver(hole:materia.casting.InsertHole):Part {
-    return Scope.run(scope -> {var local = scope.own(Part.cylinder(hole.diameter / 2, hole.depth));
-    return scope.own(PosedParts.moved(local, hole.frame));
+    return Scope.run(scope -> {
+      var local = scope.own(Part.cylinder(hole.diameter / 2, hole.depth));
+      return scope.own(PosedParts.moved(local, hole.frame));
     });
   }
 
   /** One prism, its faces named by the prism's id (an envelope's prisms share profiles, so their walls would otherwise repeat). */
   public static function prism(prism:CastingPrism):Part {
-    return Scope.run(scope -> {var raw = scope.own(Part.prism(
-      [for (point in prism.profile) new Vector(point.x, point.y)],
-      0,
-      prism.height
-    ));
-    var local = scope.own(raw.named(prism.id));
-    return scope.own(PosedParts.moved(local, prism.pose));
+    return Scope.run(scope -> {
+      var raw = scope.own(Part.prism([for (point in prism.profile) new Vector(point.x, point.y)],
+        0,
+        prism.height));
+      var local = scope.own(raw.named(prism.id));
+      return scope.own(PosedParts.moved(local, prism.pose));
     });
   }
 
   static function cut(feature:CastingFeature,
-    body:Array<CastingPrism>):Part return CastingRegionCad.part(CastingCavities.cutRegion(
-      body,
-      feature
-    ));
+      body:Array<CastingPrism>):Part return CastingRegionCad.part(CastingCavities.cutRegion(body,
+    feature));
 
   static function union(prisms:Array<CastingPrism>):Part {
-    return Scope.run(scope -> {var parts = [for (prism in prisms) scope.own(CastingCavityCad.prism(prism))];
-    return scope.own(Part.fuseAll(parts));
+    return Scope.run(scope -> {
+      var parts = [for (prism in prisms) scope.own(CastingCavityCad.prism(prism))];
+      return scope.own(Part.fuseAll(parts));
     });
   }
 
@@ -87,24 +86,23 @@ class CastingCavityCad {
   }
 
   static function intersection(body:Array<CastingPrism>, feature:CastingFeature, features:Array<CastingFeature>):Part {
-    return Scope.run(scope -> {var envelope = scope.own(union(body)), tool = scope.own(cut(feature, body));
-    var common = scope.own(new Model(envelope.shape.common(tool.shape)));
-    if (common.shape.volume() <= CONTACT_VOLUME) throw "Casting feature does not reach body: " + feature.id;
-    var finished = scope.own(new Part(common.shape.cloneShape()));
-    validateOpenings(scope, body, feature, features, envelope, tool, finished);
-    return finished;
+    return Scope.run(scope -> {
+      var envelope = scope.own(union(body)), tool = scope.own(cut(feature, body));
+      var common = scope.own(new Model(envelope.shape.common(tool.shape)));
+      if (common.shape.volume() <= CONTACT_VOLUME) throw "Casting feature does not reach body: " + feature.id;
+      var finished = scope.own(new Part(common.shape.cloneShape()));
+      validateOpenings(scope, body, feature, features, envelope, tool, finished);
+      return finished;
     });
   }
 
-  static function validateOpenings(
-    scope:Scope,
-    body:Array<CastingPrism>,
-    feature:CastingFeature,
-    features:Array<CastingFeature>,
-    envelope:Part,
-    tool:Part,
-    finished:Part
-  ):Void {
+  static function validateOpenings(scope:Scope,
+      body:Array<CastingPrism>,
+      feature:CastingFeature,
+      features:Array<CastingFeature>,
+      envelope:Part,
+      tool:Part,
+      finished:Part):Void {
     var reached = new Map<String, Bool>(), declared = new Map<String, Bool>();
     var throughFeatures:Array<Model> = [];
     for (opening in feature.openings) {

@@ -47,13 +47,13 @@ class RobotClient {
   public var capabilities:Null<RobotCapabilities> = null;
   public var latestState:Null<RobotStateMsg> = null;
   public var lastFault:Null<Fault> = null;
-  public var stateListener:Null<RobotStateMsg -> Void> = null;
-  public var faultListener:Null<Fault -> Void> = null;
-  public var sensorListener:Null<SensorFrameMsg -> Void> = null;
-  public var cameraListener:Null<CameraFrameData -> Void> = null;
-  public var imageDetectionListener:Null<ImageDetectionObservationMsg -> Void> = null;
+  public var stateListener:Null<RobotStateMsg->Void> = null;
+  public var faultListener:Null<Fault->Void> = null;
+  public var sensorListener:Null<SensorFrameMsg->Void> = null;
+  public var cameraListener:Null<CameraFrameData->Void> = null;
+  public var imageDetectionListener:Null<ImageDetectionObservationMsg->Void> = null;
   public var subscribeObservations:Bool = false;
-  public var statusListener:Null<Void -> Void> = null;
+  public var statusListener:Null<Void->Void> = null;
   /** Add camera before connect when full images are needed. */
   public var subscribeCamera:Null<Bool> = null;
   public var sensorMaxRateHz:Float = 0.0;
@@ -75,11 +75,9 @@ class RobotClient {
   var failure:Null<String> = null;
   var closed:Bool = false;
 
-  public function new(
-    ?clientName:String = "materia",
-    ?requestedRole:String = "controller",
-    ?credentials:robotkit.auth.ClientCredentials
-  ) {
+  public function new(?clientName:String = "materia",
+      ?requestedRole:String = "controller",
+      ?credentials:robotkit.auth.ClientCredentials) {
     this.credentials = credentials;
     this.clientName = clientName;
     this.requestedRole = requestedRole;
@@ -214,14 +212,12 @@ class RobotClient {
       || current.permissions.indexOf("deployment") < 0) throw "RobotKit identity cannot change deployment";
     if (name == null || name.length == 0) throw "Deployment name is required";
     raiseFailure();
-    send(new RobotFrame(
-      RobotMessageType.DeploymentChange,
+    send(new RobotFrame(RobotMessageType.DeploymentChange,
       MessagePack.encode(new robotkit.protocol.DeploymentChange(name)),
       0,
       null,
       sessionId,
-      nextCommandSequence()
-    ));
+      nextCommandSequence()));
   }
 
   public function sendJointTarget(joint:Int, mode:Int, target:Float, ?expiryNs:Int64):Int64 {
@@ -275,12 +271,10 @@ class RobotClient {
   public function submitPlan(plan:robotkit.execution.ExecutionPlanSubmission):Int64 {
     ensureReady();
     var sequence = nextCommandSequence();
-    send(RobotProtocol.planSubmission(
-      PlanSubmission.fromWorld(robotId(), plan),
+    send(RobotProtocol.planSubmission(PlanSubmission.fromWorld(robotId(), plan),
       sessionId,
       sequence,
-      NativeKit.nk_time_now_ns()
-    ));
+      NativeKit.nk_time_now_ns()));
     return sequence;
   }
 
@@ -336,21 +330,17 @@ class RobotClient {
             var requested = [new StreamSubscription("essential")];
             if (subscribeSensors) requested.push(new StreamSubscription("sensor", sensorMaxRateHz));
             if (subscribeCamera == true
-              || (subscribeCamera == null && cameraListener != null)) requested.push(new StreamSubscription(
-                "camera",
-                cameraMaxRateHz
-              ));
+              || (subscribeCamera == null && cameraListener != null)) requested.push(new StreamSubscription("camera",
+              cameraMaxRateHz));
             if (subscribeObservations) requested.push(new StreamSubscription("observation"));
             var authenticated = requireCredentials();
-            send(RobotProtocol.hello(new Hello(
-              RobotFrame.VERSION,
+            send(RobotProtocol.hello(new Hello(RobotFrame.VERSION,
               clientName,
               "robotkit-v3",
               requestedRole,
               requested,
               authenticated.identity,
-              authenticated.token
-            )));
+              authenticated.token)));
           } else if (kind == EventKind.TransportData) {
             receive(currentTransport);
           } else if (kind == EventKind.TransportClosed || kind == EventKind.TransportFailed) {
@@ -375,20 +365,15 @@ class RobotClient {
 
   function renewControlLeaseIfDue():Void {
     var currentWelcome = welcome;
-    if (!connected || closed || currentWelcome == null || !currentWelcome.controlGranted || Int64.compare(
-      leaseRenewalIntervalNs,
-      Int64.ofInt(0)
-    ) <= 0 || Int64.compare(
-      nextLeaseRenewalNs,
-      Int64.ofInt(0)
-    ) <= 0) return;
+    if (!connected || closed || currentWelcome == null || !currentWelcome.controlGranted
+      || Int64.compare(leaseRenewalIntervalNs,
+      Int64.ofInt(0)) <= 0 || Int64.compare(nextLeaseRenewalNs,
+      Int64.ofInt(0)) <= 0) return;
     var now = NativeKit.nk_time_now_ns();
     if (Int64.compare(now, nextLeaseRenewalNs) < 0) return;
-    send(RobotProtocol.controlHeartbeat(
-      new ControlHeartbeat(currentWelcome.robotId, currentWelcome.leaseId),
+    send(RobotProtocol.controlHeartbeat(new ControlHeartbeat(currentWelcome.robotId, currentWelcome.leaseId),
       sessionId,
-      now
-    ));
+      now));
     nextLeaseRenewalNs = Int64.add(now, leaseRenewalIntervalNs);
   }
 
@@ -471,10 +456,9 @@ class RobotClient {
     return value.robotId;
   }
 
-  function validSession(frame:RobotFrame):Bool return Int64.compare(frame.sessionId, sessionId) == 0 && Int64.compare(
-    sessionId,
-    Int64.ofInt(0)
-  ) != 0;
+  function validSession(frame:RobotFrame):Bool return Int64.compare(frame.sessionId, sessionId) == 0
+    && Int64.compare(sessionId,
+    Int64.ofInt(0)) != 0;
 
   function ensureReady():Void {
     if (!isReady()) throw "RobotKit client is not ready; wait for Welcome first";

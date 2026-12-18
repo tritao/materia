@@ -22,14 +22,12 @@ class Inertia3 {
 
   public static function zero():Inertia3 return new Inertia3(0, 0, 0, 0, 0, 0);
 
-  public function add(other:Inertia3):Inertia3 return new Inertia3(
-    xx + other.xx,
+  public function add(other:Inertia3):Inertia3 return new Inertia3(xx + other.xx,
     xy + other.xy,
     xz + other.xz,
     yy + other.yy,
     yz + other.yz,
-    zz + other.zz
-  );
+    zz + other.zz);
 
   public function rotated(rotation:Quat):Inertia3 {
     var basis = [
@@ -46,27 +44,23 @@ class Inertia3 {
     var result = [for (_ in 0...3)[0.0, 0.0, 0.0]];
     for (i in 0...3) for (j in 0...3) for (k in 0...3) for (l in 0...3) result[i][j] += r[i][k]
       * tensor[k][l] * r[j][l];
-    return new Inertia3(
-      result[0][0],
+    return new Inertia3(result[0][0],
       (result[0][1] + result[1][0]) * 0.5,
       (result[0][2] + result[2][0]) * 0.5,
       result[1][1],
       (result[1][2] + result[2][1]) * 0.5,
-      result[2][2]
-    );
+      result[2][2]);
   }
 
   /** Shift centroidal inertia to a parallel axis offset by `delta`. */
   public function shifted(massKg:Float, delta:Vec3):Inertia3 {
     if (!Math.isFinite(massKg)
       || massKg < 0 || delta == null) throw "Inertia shift requires non-negative mass and an offset";
-    return new Inertia3(
-      xx + massKg * (delta.y * delta.y + delta.z * delta.z),
+    return new Inertia3(xx + massKg * (delta.y * delta.y + delta.z * delta.z),
       xy - massKg * delta.x * delta.y,
       xz - massKg * delta.x * delta.z,
       yy + massKg * (delta.x * delta.x + delta.z * delta.z),
       yz - massKg * delta.y * delta.z,
-      zz + massKg * (delta.x * delta.x + delta.y * delta.y)
-    );
+      zz + massKg * (delta.x * delta.x + delta.y * delta.y));
   }
 }

@@ -24,18 +24,19 @@ import materia.project.SceneArtifact.SceneArtifactMission;
 class SceneScrewFeeders {
   public static function decode(value:Dynamic):Array<SceneScrewFeeder> {
     var source = SceneWireJson.preserveNumbers(haxe.Json.stringify(value));
-    var result:Array<SceneScrewFeeder> = switch JsonWire.decode<Array<SceneScrewFeeder>>(source) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var result:Array<SceneScrewFeeder> = switch JsonWire.decode<Array<SceneScrewFeeder>>(source) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     var raw:Dynamic = Reflect.field(haxe.Json.parse(source), "value");
     var canonical:Dynamic = Reflect.field(haxe.Json.parse(JsonWire.encode(result)), "value");
     var inputs:Array<Dynamic> = cast raw, outputs:Array<Dynamic> = cast canonical;
     for (i in 0...result.length) SceneWireJson.integerFields(inputs[i], outputs[i], ["bufferCapacity"]);
     return result;
   }
-  public static function validate(
-    feeders:Array<SceneScrewFeeder>,
-    mission:SceneArtifactMission,
-    scene:SceneArtifactData
-  ):Void {
+  public static function validate(feeders:Array<SceneScrewFeeder>,
+      mission:SceneArtifactMission,
+      scene:SceneArtifactData):Void {
     if (feeders == null) return;
     var definition = scene.assemblyDefinition;
     if (definition == null
@@ -93,7 +94,8 @@ class SceneScrewFeeders {
         if (Math.abs(socket.x - pickup.x) > 1e-8
           || Math.abs(socket.y - pickup.y) > 1e-8 || Math.abs(socket.z - pickup.z) > 1e-8 || Math.abs(Math.abs(socket.qx
           * pickup.qx + socket.qy * pickup.qy + socket.qz * pickup.qz + socket.qw * pickup.qw) - 1)
-          > 1e-8) throw 'Screw feeder "${feeder.id}" deposit does not match fastening "${job.fastening}" pickup calibration';
+          > 1e-8)
+          throw 'Screw feeder "${feeder.id}" deposit does not match fastening "${job.fastening}" pickup calibration';
       }
     }
   }

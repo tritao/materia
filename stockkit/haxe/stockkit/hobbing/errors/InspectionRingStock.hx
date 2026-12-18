@@ -35,7 +35,7 @@ class InspectionRingStock implements GearRings {
     return lo;
   }
   static function slice(min:Float,
-    max:Float, step:Float, values:Array<Float>, first:Int, last:Int):Null<InspectionSlice> {
+      max:Float, step:Float, values:Array<Float>, first:Int, last:Int):Null<InspectionSlice> {
     // Additional border cells may make the translated grid arithmetic exact.
     // Fall back to dense computation if a compact exact slice is unavailable.
     function ulp(v:Float):Float return v == 0 ? 0 : Math.pow(2, Math.floor(Math.log(Math.abs(v)) / Math.log(2)) - 52);
@@ -46,7 +46,9 @@ class InspectionRingStock implements GearRings {
       // Search nearby bounds, accepting ONLY exact original sample coordinates.
       for (da in -2...3) for (db in -2...3) {
         var a = baseLow + da * ulp(baseLow),
-          b = baseHigh + db * ulp(baseHigh), delta = (b - a) / (hi - lo + 1), same = true;
+          b = baseHigh + db * ulp(baseHigh),
+          delta = (b - a) / (hi - lo + 1),
+          same = true;
         for (i in lo...hi + 1) if (a + (i - lo + 0.5) * delta != values[i]) {
           same = false;
           break;
@@ -64,22 +66,18 @@ class InspectionRingStock implements GearRings {
     var radial = slice(grid.radiusMin, grid.radiusMax, grid.radialStep, rs, r, r + 1);
     var axial = slice(grid.zMin, grid.zMax, grid.axialStep, zs, Std.int(Math.min(a, b)), Std.int(Math.max(a, b)) + 1);
     if (radial == null || axial == null) return null;
-    var pg = new RingGrid(
-      grid.radiusMin,
+    var pg = new RingGrid(grid.radiusMin,
       grid.radiusMax,
       axial.low,
       axial.high,
       grid.radialStep,
-      (axial.high - axial.low) / (axial.last - axial.first + 1)
-    );
-    var lg = new RingGrid(
-      radial.low,
+      (axial.high - axial.low) / (axial.last - axial.first + 1));
+    var lg = new RingGrid(radial.low,
       radial.high,
       grid.zMin,
       grid.zMax,
       (radial.high - radial.low) / (radial.last - radial.first + 1),
-      grid.axialStep
-    );
+      grid.axialStep);
     if (pg.radialCount != grid.radialCount || pg.axialCount != axial.last - axial.first + 1
       || lg.radialCount != radial.last - radial.first + 1 || lg.axialCount != grid.axialCount) return null;
     for (i in 0...pg.radialCount) if (pg.radius(i) != rs[i]) return null;
@@ -97,7 +95,7 @@ class InspectionRingStock implements GearRings {
   public function radii():Array<Float> return [for (i in 0...grid.radialCount) grid.radius(i)];
   public function axialPositions():Array<Float> return [for (i in 0...grid.axialCount) grid.z(i)];
   public function contains(r:Int,
-    z:Int):Bool return (z >= axial.first && z <= axial.last) || (r >= radial.first && r <= radial.last);
+      z:Int):Bool return (z >= axial.first && z <= axial.last) || (r >= radial.first && r <= radial.last);
   public function circle(r:Int, z:Int):Array<RingInterval> {
     grid.radius(r);
     grid.z(z);

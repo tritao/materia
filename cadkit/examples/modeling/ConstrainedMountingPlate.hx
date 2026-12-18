@@ -29,16 +29,13 @@ class ConstrainedMountingPlate {
       dimensions.set("clearance.x", clearance);
       dimensions.set("clearance.y", clearance);
       dimensions.set("hole.radius", radius);
-      profile = builder.constrainedSketch(
-        makeSketch(width.value, height.value, clearance.value, radius.value),
-        dimensions
-      );
+      profile = builder.constrainedSketch(makeSketch(width.value, height.value, clearance.value, radius.value),
+        dimensions);
       extrusion = builder.extrude(profile, thickness);
       finish = builder.fillet(extrusion,
         fillet, new SelectionRecipe("edge", "line", Vector.Z(), "ends", Vector.X(), 4));
       builder.output(finish);
-    }
-    );
+    });
   }
 
   private static function makeSketch(width:Float, height:Float, clearance:Float, radius:Float):ConstrainedSketch {
@@ -60,105 +57,63 @@ class ConstrainedMountingPlate {
       new SketchPoint("bottomAnchor", -hw + clearance, -hh)
     ]) s.addPoint(p);
     s.addEntity(SketchEntity.line("bottom",
-      "q0", "q1")).addEntity(SketchEntity.line("right", "q1", "q2")).addEntity(SketchEntity.line(
-        "top",
-        "q2",
-        "q3"
-      )).addEntity(SketchEntity.line(
-        "left",
-        "q3",
-        "q0"
-      )).addEntity(SketchEntity.line(
-        "xaxis",
-        "xa",
-        "xb",
-        true
-      )).addEntity(SketchEntity.line(
-        "yaxis",
-        "ya",
-        "yb",
-        true
-      )).addEntity(SketchEntity.line(
-        "clearanceHorizontal",
-        "leftAnchor",
-        "bl",
-        true
-      )).addEntity(SketchEntity.line(
-        "clearanceVertical",
-        "bottomAnchor",
-        "bl",
-        true
-      ));
+      "q0", "q1")).addEntity(SketchEntity.line("right", "q1", "q2")).addEntity(SketchEntity.line("top",
+      "q2",
+      "q3")).addEntity(SketchEntity.line("left",
+      "q3",
+      "q0")).addEntity(SketchEntity.line("xaxis",
+      "xa",
+      "xb",
+      true)).addEntity(SketchEntity.line("yaxis",
+      "ya",
+      "yb",
+      true)).addEntity(SketchEntity.line("clearanceHorizontal",
+      "leftAnchor",
+      "bl",
+      true)).addEntity(SketchEntity.line("clearanceVertical",
+      "bottomAnchor",
+      "bl",
+      true));
     for (id in ["bl", "br", "tl", "tr"]) s.addEntity(SketchEntity.circle("hole." + id, id, radius));
     for (id in ["xa", "xb", "ya", "yb"]) s.addConstraint(SketchConstraint.fixed("fixed." + id, id));
     s.addConstraint(SketchConstraint.horizontal("bottom.horizontal",
-      "bottom")).addConstraint(SketchConstraint.horizontal(
-        "top.horizontal",
-        "top"
-      )).addConstraint(SketchConstraint.vertical(
-        "left.vertical",
-        "left"
-      )).addConstraint(SketchConstraint.vertical(
-        "right.vertical",
-        "right"
-      )).addConstraint(SketchConstraint.distance(
-        "width",
-        "q0",
-        "q1",
-        width
-      )).addConstraint(SketchConstraint.distance(
-        "height",
-        "q1",
-        "q2",
-        height
-      )).addConstraint(SketchConstraint.symmetric(
-        "bottom.centered",
-        "q0",
-        "q1",
-        "yaxis"
-      )).addConstraint(SketchConstraint.symmetric(
-        "right.centered",
-        "q1",
-        "q2",
-        "xaxis"
-      ));
+      "bottom")).addConstraint(SketchConstraint.horizontal("top.horizontal",
+      "top")).addConstraint(SketchConstraint.vertical("left.vertical",
+      "left")).addConstraint(SketchConstraint.vertical("right.vertical",
+      "right")).addConstraint(SketchConstraint.distance("width",
+      "q0",
+      "q1",
+      width)).addConstraint(SketchConstraint.distance("height",
+      "q1",
+      "q2",
+      height)).addConstraint(SketchConstraint.symmetric("bottom.centered",
+      "q0",
+      "q1",
+      "yaxis")).addConstraint(SketchConstraint.symmetric("right.centered",
+      "q1",
+      "q2",
+      "xaxis"));
     s.addConstraint(SketchConstraint.pointOn("left.anchor",
-      "leftAnchor", "left")).addConstraint(SketchConstraint.horizontal(
-        "clearance.horizontal",
-        "clearanceHorizontal"
-      )).addConstraint(SketchConstraint.distance(
-        "clearance.x",
-        "leftAnchor",
-        "bl",
-        clearance
-      )).addConstraint(SketchConstraint.pointOn(
-        "bottom.anchor",
-        "bottomAnchor",
-        "bottom"
-      )).addConstraint(SketchConstraint.vertical(
-        "clearance.vertical",
-        "clearanceVertical"
-      )).addConstraint(SketchConstraint.distance(
-        "clearance.y",
-        "bottomAnchor",
-        "bl",
-        clearance
-      )).addConstraint(SketchConstraint.symmetric(
-        "holes.bottom",
-        "bl",
-        "br",
-        "yaxis"
-      )).addConstraint(SketchConstraint.symmetric(
-        "holes.left",
-        "bl",
-        "tl",
-        "xaxis"
-      )).addConstraint(SketchConstraint.symmetric(
-        "holes.top",
-        "tl",
-        "tr",
-        "yaxis"
-      ));
+      "leftAnchor", "left")).addConstraint(SketchConstraint.horizontal("clearance.horizontal",
+      "clearanceHorizontal")).addConstraint(SketchConstraint.distance("clearance.x",
+      "leftAnchor",
+      "bl",
+      clearance)).addConstraint(SketchConstraint.pointOn("bottom.anchor",
+      "bottomAnchor",
+      "bottom")).addConstraint(SketchConstraint.vertical("clearance.vertical",
+      "clearanceVertical")).addConstraint(SketchConstraint.distance("clearance.y",
+      "bottomAnchor",
+      "bl",
+      clearance)).addConstraint(SketchConstraint.symmetric("holes.bottom",
+      "bl",
+      "br",
+      "yaxis")).addConstraint(SketchConstraint.symmetric("holes.left",
+      "bl",
+      "tl",
+      "xaxis")).addConstraint(SketchConstraint.symmetric("holes.top",
+      "tl",
+      "tr",
+      "yaxis"));
     s.addConstraint(SketchConstraint.radius("hole.radius", "hole.bl", radius));
     for (id in ["br", "tl", "tr"]) s.addConstraint(SketchConstraint.equal("hole.equal." + id, "hole.bl", "hole." + id));
     return s;
@@ -167,7 +122,8 @@ class ConstrainedMountingPlate {
   /** Grouped edit; validation or recompute failure restores parameters and the last solid. */
   public function resize(width:Float, height:Float, clearance:Float, radius:Float):Void {
     if (width <= 2 * (clearance + radius) || height <= 2 * (clearance
-      + radius)) throw new ParametricError("constraints width, height, clearance.x, clearance.y, and hole.radius conflict");
+      + radius))
+      throw new ParametricError("constraints width, height, clearance.x, clearance.y, and hole.radius conflict");
     var transaction = document.beginTransaction();
     try {
       document.parameter("plate.width").set(width);

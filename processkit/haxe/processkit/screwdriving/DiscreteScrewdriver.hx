@@ -32,23 +32,21 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
     safe();
   }
   public function ready():Bool return !closed
-    && fault == null && controllerReady && slot > 0 && selectedProgramCode == profile.code(slot) && Int64.compare(
-      sequence,
-      selectedAfter
-    ) > 0;
+    && fault == null && controllerReady && slot > 0 && selectedProgramCode == profile.code(slot)
+    && Int64.compare(sequence,
+    selectedAfter) > 0;
   public function outputs():ScrewdriverOutputs return this;
   public function feedback():ScrewdriverFeedback return this;
   public function acquisition():Null<ScrewdriverAcquisition> return Int64.compare(sequence,
     Int64.ofInt(0)) <= 0 ? null : {
-      sequence : sequence,
-      acquiredAt : acquiredAt,
-      clockId : profile.clockId,
-      values : lastValues.copy()
+      sequence: sequence,
+      acquiredAt: acquiredAt,
+      clockId: profile.clockId,
+      values: lastValues.copy()
     };
-  public function safeAcknowledged():Bool return !closed && fault == null && !running && !reversing && Int64.compare(
-    sequence,
-    stoppedAfter
-  ) > 0 && latest.speed == 0;
+  public function safeAcknowledged():Bool return !closed && fault == null && !running && !reversing
+    && Int64.compare(sequence,
+    stoppedAfter) > 0 && latest.speed == 0;
   public function close():Void {
     if (!closed) {
       safe();
@@ -129,10 +127,9 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
       if (sample != null) {
         if (sample.selectedProgramCode < 0
           || sample.selectedProgramCode >= (1 << profile.programBits.length) || sample.clockId != profile.clockId
-          || !Math.isFinite(sample.acquiredAt) || sample.acquiredAt < 0 || sample.acquiredAt > now || Int64.compare(
-            sample.sequence,
-            Int64.ofInt(0)
-          ) <= 0) throw "Discrete screwdriver acquisition has invalid clock, time or sequence";
+          || !Math.isFinite(sample.acquiredAt) || sample.acquiredAt < 0 || sample.acquiredAt > now
+          || Int64.compare(sample.sequence,
+          Int64.ofInt(0)) <= 0) throw "Discrete screwdriver acquisition has invalid clock, time or sequence";
         if (Int64.compare(sample.sequence,
           sequence) < 0) throw "Discrete screwdriver acquisition sequence moved backwards";
         if (Int64.compare(sample.sequence, sequence) > 0) {
@@ -167,8 +164,7 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
     } catch (error:Dynamic) {
       fault = Std.string(error);
       controllerReady = false;
-      try safe() catch (_:Dynamic) {
-      }
+      try safe() catch (_:Dynamic) {}
     }
   }
 }

@@ -41,5 +41,5 @@ class ToolSpec {
   }
 
   public static function inputName(toolName:String,
-    parameterName:String):String return 'tool_${toolName}_$parameterName';
+      parameterName:String):String return 'tool_${toolName}_$parameterName';
 }

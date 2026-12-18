@@ -15,16 +15,14 @@ class KinematicSolution {
   /** Active DOFs sitting on a limit at `state`. */
   public final limitHits:Array<Int>;
 
-  public function new(
-    status:KinematicStatus,
-    state:KinematicState,
-    iterations:Int,
-    residualNorm:Float,
-    tasks:Array<TaskResult>,
-    rank:Int,
-    freeDofs:Int,
-    limitHits:Array<Int>
-  ) {
+  public function new(status:KinematicStatus,
+      state:KinematicState,
+      iterations:Int,
+      residualNorm:Float,
+      tasks:Array<TaskResult>,
+      rank:Int,
+      freeDofs:Int,
+      limitHits:Array<Int>) {
     this.status = status;
     this.state = state;
     this.iterations = iterations;

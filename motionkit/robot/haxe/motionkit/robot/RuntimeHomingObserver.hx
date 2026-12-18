@@ -14,15 +14,13 @@ import RobotKitRuntime;
 class RuntimeHomingObserver {
   final robot:Robot;
   final axes:Map<Int, HomingAxis> = new Map();
-  final translatePosition:Int -> Float -> Float;
-  final translateEdge:Int -> Float -> Float;
+  final translatePosition:Int->Float->Float;
+  final translateEdge:Int->Float->Float;
 
-  public function new(
-    robot:Robot,
-    axes:Array<HomingAxis>,
-    translatePosition:Int -> Float -> Float,
-    translateEdge:Int -> Float -> Float
-  ) {
+  public function new(robot:Robot,
+      axes:Array<HomingAxis>,
+      translatePosition:Int->Float->Float,
+      translateEdge:Int->Float->Float) {
     if (robot == null || axes == null || axes.length == 0 || translatePosition == null
       || translateEdge == null) throw "Runtime homing observation requires robot, axes and coordinate translation";
     this.robot = robot;
@@ -46,8 +44,9 @@ class RuntimeHomingObserver {
     if (snapshot == null || joint < 0 || joint >= snapshot.positions.length || snapshot.velocities.length
       != snapshot.positions.length) throw "Homing runtime returned an invalid joint observation";
     if (snapshot.faultCode != 0
-      || snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT || snapshot.safety == RobotKitRuntimeConstants
-      .RK_SAFETY_EMERGENCY_STOP) throw 'Homing runtime has a safety fault ${snapshot.faultCode} on joint $joint';
+      || snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
+      || snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP)
+      throw 'Homing runtime has a safety fault ${snapshot.faultCode} on joint $joint';
     var frames = new Map<String, SensorFrame>();
     for (frame in snapshot.sensors.toArray()) {
       if (frame == null || frames.exists(frame.sensorId)) throw "Homing snapshot has duplicate or null sensor frames";
@@ -63,27 +62,23 @@ class RuntimeHomingObserver {
       var translatedEdge:Null<Float> = edge == null ? null : translateEdge(joint, edge);
       // A digital-only source has no edge identity; it uses sampled-position budgets.
       var count:Null<Int> = frame.values.length == 4 ? reading.closingEdges : null;
-      signals.push(new HomingSwitchObservation(
-        contact.id,
+      signals.push(new HomingSwitchObservation(contact.id,
         reading.active,
         frame.sequence,
         frame.sourceTimestampNs,
         frame.sourceClockId,
         translatedEdge,
         count,
-        reading.capturesEdges
-      ));
+        reading.capturesEdges));
     }
     var ready = snapshot.sessionState == RobotKitRuntimeConstants.RK_SESSION_IDLE
       && snapshot.trajectoryQueueDepth == 0 && !snapshot.trajectoryActive;
     for (velocity in snapshot.velocities.toArray()) if (Math.abs(velocity) > 1e-6) ready = false;
-    return new HomingObservation(
-      translatePosition(joint, snapshot.positions.get(joint)),
+    return new HomingObservation(translatePosition(joint, snapshot.positions.get(joint)),
       snapshot.velocities.get(joint),
       signals,
       snapshot.sourceTimestampNs,
       snapshot.sourceClockId,
-      ready
-    );
+      ready);
   }
 }

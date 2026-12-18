@@ -8,6 +8,5 @@ package robotkit.protocol;
   @:id(4) public var expiryNs:haxe.Int64;
   @:id(7) public var plan:Null<RecordingPlanMsg>;
 
-  public function new() {
-  }
+  public function new() {}
 }

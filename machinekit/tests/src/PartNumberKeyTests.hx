@@ -29,10 +29,10 @@ private class NumberedTestPart extends MachineComponent {
 class PartNumberKeyTests {
   public static function main():Void run();
   public static function run():Void {
-    if (machinekit.component.PartNumbers.exactKey({x:1, y:0.0})
-      != machinekit.component.PartNumbers.exactKey({y:-0.0, x:1.0})
-      || machinekit.component.PartNumbers.exactKey({size:1.000001})
-        == machinekit.component.PartNumbers.exactKey({size:1.000002}))
+    if (machinekit.component.PartNumbers.exactKey({x: 1, y: 0.0})
+      != machinekit.component.PartNumbers.exactKey({y: -0.0, x: 1.0})
+      || machinekit.component.PartNumbers.exactKey({size: 1.000001})
+      == machinekit.component.PartNumbers.exactKey({size: 1.000002}))
       throw "Exact defining keys must normalize record order and zero while preserving dimensions";
     var customFine = machinekit.standard.SocketHeadCapScrew.lowHead("M8", 25.000001);
     var customOther = machinekit.standard.SocketHeadCapScrew.lowHead("M8", 25.000002);
@@ -41,8 +41,11 @@ class PartNumberKeyTests {
       || customFine.bom.partNumber != customFine.designation
       || PartNumberLint.problems(customFine.designation).length != 0)
       throw "Custom fastener numbers must preserve exact dimensions and stable BOM identity";
-    var sourceDefaults = ["machinekit.structural.cast-in-steel-insert",
-      "machinekit.structural.linear-mount-nut-cassette", "machinekit.tooling.source-casting"];
+    var sourceDefaults = [
+      "machinekit.structural.cast-in-steel-insert",
+      "machinekit.structural.linear-mount-nut-cassette",
+      "machinekit.tooling.source-casting"
+    ];
     var defaultCount = 0;
     var defaultFailures:Array<String> = [];
     for (type in machinekit.component.MachineKitComponents.standard().all()) {
@@ -79,18 +82,22 @@ class PartNumberKeyTests {
       || compact != machinekit.component.PartNumbers.geometry("BRACKET", longRole, "exact-input-a")
       || compact == machinekit.component.PartNumbers.geometry("BRACKET", longRole, "exact-input-b"))
       throw "Geometry numbers must be bounded, stable and distinguish defining inputs";
-    var readableA = "MOLD-" + StringTools.lpad("A", "CORE-", 60), readableB = "MOLD-" + StringTools.lpad("B", "CORE-", 60);
+    var readableA = "MOLD-" + StringTools.lpad("A", "CORE-", 60),
+      readableB = "MOLD-" + StringTools.lpad("B", "CORE-", 60);
     var boundedA = machinekit.component.PartNumbers.bounded(readableA);
     if (machinekit.component.PartNumbers.bounded(atCap) != atCap || boundedA.length > PartNumberLint.MAX_LENGTH
-      || !StringTools.startsWith(boundedA, "MOLD-CORE-") || boundedA != machinekit.component.PartNumbers.bounded(readableA)
+      || !StringTools.startsWith(boundedA, "MOLD-CORE-")
+      || boundedA != machinekit.component.PartNumbers.bounded(readableA)
       || boundedA == machinekit.component.PartNumbers.bounded(readableB))
       throw "Bounded numbers keep what fits, keep their readable start and distinguish what differed";
-    var bracketA:machinekit.structural.BlockBracket.BracketBlock = {min:[0.0, 0.0, 0.0], max:[10.0, 10.0, 10.0]};
-    var bracketB:machinekit.structural.BlockBracket.BracketBlock = {min:[10.0, 0.0, 0.0], max:[20.0, 10.0, 10.0]};
+    var bracketA:machinekit.structural.BlockBracket.BracketBlock = {min: [0.0, 0.0, 0.0], max: [10.0, 10.0, 10.0]};
+    var bracketB:machinekit.structural.BlockBracket.BracketBlock = {min: [10.0, 0.0, 0.0], max: [20.0, 10.0, 10.0]};
     var original = new machinekit.structural.BlockBracket("seat", [bracketA, bracketB]);
     var reordered = new machinekit.structural.BlockBracket("seat", [bracketB, bracketA]);
-    var changed = new machinekit.structural.BlockBracket("seat", [bracketA,
-      {min:[10.0, 0.0, 0.0], max:[20.000001, 10.0, 10.0]}]);
+    var changed = new machinekit.structural.BlockBracket("seat", [
+      bracketA,
+      {min: [10.0, 0.0, 0.0], max: [20.000001, 10.0, 10.0]}
+    ]);
     if (original.designation != reordered.designation || original.bom.partNumber != reordered.bom.partNumber
       || original.bom.valuesKey != reordered.bom.valuesKey || original.bom.fingerprint != reordered.bom.fingerprint
       || original.designation == changed.designation || original.bom.partNumber == changed.bom.partNumber)
@@ -102,7 +109,8 @@ class PartNumberKeyTests {
     if (plate.bom.partNumber != changedPlate.bom.partNumber || plate.bom.fingerprint == null
       || plate.bom.fingerprint == changedPlate.bom.fingerprint || plate.bom.partNumber == otherDesign.bom.partNumber)
       throw "A gantry drawing must be stable across dimensions and scoped to its design";
-    var cover = new machinekit.robotics.CobotLinkCover("CB850-LINKCOVER2", 100, 40), changedCover = new machinekit.robotics.CobotLinkCover("CB850-LINKCOVER2", 101, 40);
+    var cover = new machinekit.robotics.CobotLinkCover("CB850-LINKCOVER2", 100, 40),
+      changedCover = new machinekit.robotics.CobotLinkCover("CB850-LINKCOVER2", 101, 40);
     if (cover.bom.partNumber != changedCover.bom.partNumber || cover.bom.fingerprint == null
       || cover.bom.fingerprint == changedCover.bom.fingerprint)
       throw "A cobot cover drawing must retain its number when its geometry changes";
@@ -158,7 +166,8 @@ class PartNumberKeyTests {
       || beltA.bom.valuesKey != beltB.bom.valuesKey || beltA.geometryKey(Preview) == beltB.geometryKey(Preview))
       throw "Belt purchase identity must ignore layout while geometry keys retain it";
     var belts = new machinekit.component.Bom();
-    belts.addComponent(beltA); belts.addComponent(beltB);
+    belts.addComponent(beltA);
+    belts.addComponent(beltB);
     if (belts.lines().length != 1 || belts.lines()[0].quantity != 2) throw "Equivalent belts must roll up";
     for (teeth in [12, 16, 24, 36]) {
       var unequal = machinekit.transmission.TimingBelt.twoPulley(HTD5M, 20, teeth, 150, 15);
@@ -201,7 +210,8 @@ class PartNumberKeyTests {
       || PartNumberLint.problems(axisServo.bom.partNumber).length != 0)
       throw "Generic servo representations must use the same assumed identity";
     var servos = new machinekit.component.Bom();
-    servos.addComponent(axisServo); servos.addComponent(servo);
+    servos.addComponent(axisServo);
+    servos.addComponent(servo);
     if (servos.lines().length != 1 || servos.lines()[0].quantity != 2)
       throw "Servo representations must roll up to the same purchase";
     var bushing = machinekit.standard.Bushing.recipeType().create().bom.partNumber;
@@ -241,7 +251,8 @@ class PartNumberKeyTests {
     var groovedShaft = shaft.create(new ComponentValues().setToken("grooves",
       '[{"name":"ringA","z0":2,"width":1.1,"diameter":9.6}]')).bom.partNumber;
     if (plainShaft != "SHAFT-10x100" || !~/^SHAFT-STEPPED-[A-F0-9]{8}$/.match(groovedShaft)
-      || PartNumberLint.problems(groovedShaft).length != 0) throw 'Stepped shaft identities: $plainShaft, $groovedShaft';
+      || PartNumberLint.problems(groovedShaft).length != 0)
+      throw 'Stepped shaft identities: $plainShaft, $groovedShaft';
     var shiftedShaft = shaft.create(new ComponentValues().setToken("grooves",
       '[{"name":"ringA","z0":3,"width":1.1,"diameter":9.6}]')).bom.partNumber;
     var sameShaft = shaft.create(new ComponentValues().setToken("grooves",
@@ -259,90 +270,148 @@ class PartNumberKeyTests {
       throw "Pneumatic identities must distinguish requirements from catalogue designations";
     var chainA = new machinekit.gantry.GantryCableChain(new machinekit.motion.CableChain(), "base", "x", "x", 0);
     var chainB = new machinekit.gantry.GantryCableChain(new machinekit.motion.CableChain(), "frame", "y", "y", 100);
-    if (chainA.bom.partNumber != chain || chainB.bom.partNumber != chain || chainA.bom.valuesKey != chainB.bom.valuesKey)
+    if (chainA.bom.partNumber != chain || chainB.bom.partNumber != chain
+      || chainA.bom.valuesKey != chainB.bom.valuesKey)
       throw "Chain routing must not change its purchase identity";
     var chains = new machinekit.component.Bom();
-    chains.addComponent(chainA); chains.addComponent(chainB);
+    chains.addComponent(chainA);
+    chains.addComponent(chainB);
     if (chains.lines().length != 1 || chains.lines()[0].quantity != 2) throw "Equivalent routed chains must roll up";
-    var electrical = [machinekit.power.BrakeResistor.recipeType().create().bom.partNumber,
+    var electrical = [
+      machinekit.power.BrakeResistor.recipeType().create().bom.partNumber,
       machinekit.power.CircuitBreaker.recipeType().create().bom.partNumber,
       machinekit.power.Contactor.recipeType().create().bom.partNumber,
-      machinekit.control.SafetyRelay.recipeType().create().bom.partNumber];
-    var expected = ["BRK-RESISTOR-ASSUMED-80OHM-1000W-15000J", "BREAKER-ASSUMED-32A-400V-6000A-3P",
-      "CONTACTOR-ASSUMED-32A-400V-24V-3P", "SAFETY-RELAY-ASSUMED-24V-2S-2I-2D"];
-    for (i in 0...electrical.length) if (electrical[i] != expected[i] || PartNumberLint.problems(electrical[i]).length != 0)
+      machinekit.control.SafetyRelay.recipeType().create().bom.partNumber
+    ];
+    var expected = [
+      "BRK-RESISTOR-ASSUMED-80OHM-1000W-15000J",
+      "BREAKER-ASSUMED-32A-400V-6000A-3P",
+      "CONTACTOR-ASSUMED-32A-400V-24V-3P",
+      "SAFETY-RELAY-ASSUMED-24V-2S-2I-2D"
+    ];
+    for (i in 0...electrical.length) if (electrical[i] != expected[i]
+      || PartNumberLint.problems(electrical[i]).length != 0)
       throw 'Electrical identity from recipe values: ${electrical[i]}';
-    var routing = [machinekit.routing.AtcSpindle.recipeType().create().bom.partNumber,
+    var routing = [
+      machinekit.routing.AtcSpindle.recipeType().create().bom.partNumber,
       machinekit.routing.Collet.recipeType().create().bom.partNumber,
       machinekit.routing.ToolHolder.recipeType().create().bom.partNumber,
       machinekit.routing.ToolLengthSetter.recipeType().create().bom.partNumber,
       machinekit.routing.VacuumBlower.recipeType().create().bom.partNumber,
       machinekit.routing.VacuumZoneValve.recipeType().create().bom.partNumber,
       machinekit.motion.PlanetaryReducer.recipeType().create().bom.partNumber,
-      machinekit.motion.BrakeServo.recipeType().create().bom.partNumber];
-    var routingExpected = ["ATC-SPINDLE-ASSUMED-6000W-24000RPM", "COLLET-ASSUMED-ER32-8MM",
-      "ISO30-ER32-HOLDER-ASSUMED-L60", "TOOL-SETTER-ASSUMED-40x60-S5-R0.005",
-      "VAC-BLOWER-ASSUMED-5500W-300M3H-25000PA", "VAC-VALVE-ASSUMED-50MM-40000PA-300M3H",
-      "PLANETARY-ASSUMED-5R-80NM-5AM-19B", "SERVO-BRAKE-ASSUMED-400W-2.5NM-35MM"];
-    for (i in 0...routing.length) if (routing[i] != routingExpected[i] || PartNumberLint.problems(routing[i]).length != 0)
+      machinekit.motion.BrakeServo.recipeType().create().bom.partNumber
+    ];
+    var routingExpected = [
+      "ATC-SPINDLE-ASSUMED-6000W-24000RPM",
+      "COLLET-ASSUMED-ER32-8MM",
+      "ISO30-ER32-HOLDER-ASSUMED-L60",
+      "TOOL-SETTER-ASSUMED-40x60-S5-R0.005",
+      "VAC-BLOWER-ASSUMED-5500W-300M3H-25000PA",
+      "VAC-VALVE-ASSUMED-50MM-40000PA-300M3H",
+      "PLANETARY-ASSUMED-5R-80NM-5AM-19B",
+      "SERVO-BRAKE-ASSUMED-400W-2.5NM-35MM"
+    ];
+    for (i in 0...routing.length) if (routing[i] != routingExpected[i]
+      || PartNumberLint.problems(routing[i]).length != 0)
       throw 'Routing identity from recipe values: ${routing[i]}';
     var pinionMount = machinekit.transmission.PreloadedPinionMount.recipeType().create().bom.partNumber;
     if (pinionMount != "PIN-MOUNT-ASSUMED-PLATE-700N" || PartNumberLint.problems(pinionMount).length != 0)
       throw 'Pinion-mount identity: $pinionMount';
-    var additional = [machinekit.motion.LimitSwitch.recipeType().create().bom.partNumber,
+    var additional = [
+      machinekit.motion.LimitSwitch.recipeType().create().bom.partNumber,
       machinekit.motion.ProximitySwitch.recipeType().create().bom.partNumber,
       machinekit.motion.SfuNut.familyRecipeType().create().bom.partNumber,
       machinekit.motion.SfuDrawingScrew.drawingRecipeType().create().bom.partNumber,
       machinekit.transmission.HelicalRack.recipeType().create().bom.partNumber,
-      machinekit.transmission.HelicalPinion.recipeType().create().bom.partNumber];
-    var additionalExpected = ["SWITCH-ASSUMED-ROLLER-MICROSWITCH", "SWITCH-ASSUMED-INDUCTIVE-M8",
-      "SFU1605-NUT-R13", "SFU2005-DRAWING-L500-R16",
-      "RACK-ASSUMED-M1.5-20T-W20-H0.341-L", "PIN-ASSUMED-M1.5-20T-B14-H0.341-R"];
+      machinekit.transmission.HelicalPinion.recipeType().create().bom.partNumber
+    ];
+    var additionalExpected = [
+      "SWITCH-ASSUMED-ROLLER-MICROSWITCH",
+      "SWITCH-ASSUMED-INDUCTIVE-M8",
+      "SFU1605-NUT-R13",
+      "SFU2005-DRAWING-L500-R16",
+      "RACK-ASSUMED-M1.5-20T-W20-H0.341-L",
+      "PIN-ASSUMED-M1.5-20T-B14-H0.341-R"
+    ];
     for (i in 0...additional.length) if (additional[i] != additionalExpected[i]
       || PartNumberLint.problems(additional[i]).length != 0) throw 'Identity from recipe values: ${additional[i]}';
-    var precision = [machinekit.motion.AngularContactBearing.recipeType().create().bom.partNumber,
+    var precision = [
+      machinekit.motion.AngularContactBearing.recipeType().create().bom.partNumber,
       machinekit.motion.CrossedRollerBearing.recipeType().create().bom.partNumber,
       machinekit.motion.TorqueMotor.recipeType().create().bom.partNumber,
       machinekit.motion.RotaryEncoderRing.recipeType().create().bom.partNumber,
-      machinekit.pneumatic.PneumaticCylinder.recipeType().create().bom.partNumber];
-    var precisionExpected = ["AC-BEARING-ASSUMED-25x62x17-P4", "CR-BEARING-ASSUMED-80x120x16-P4",
-      "TORQUE-MOTOR-ASSUMED-10NM-30NM", "ENCODER-ASSUMED-8388608CPR-100B", "ISO6432-25x100-ASSUMED-300MMS"];
+      machinekit.pneumatic.PneumaticCylinder.recipeType().create().bom.partNumber
+    ];
+    var precisionExpected = [
+      "AC-BEARING-ASSUMED-25x62x17-P4",
+      "CR-BEARING-ASSUMED-80x120x16-P4",
+      "TORQUE-MOTOR-ASSUMED-10NM-30NM",
+      "ENCODER-ASSUMED-8388608CPR-100B",
+      "ISO6432-25x100-ASSUMED-300MMS"
+    ];
     for (i in 0...precision.length) if (precision[i] != precisionExpected[i]
       || PartNumberLint.problems(precision[i]).length != 0) throw 'Precision component identity: ${precision[i]}';
-    var printing = [machinekit.printing.Thermistor.recipeType().create().bom.partNumber,
+    var printing = [
+      machinekit.printing.Thermistor.recipeType().create().bom.partNumber,
       machinekit.printing.HeaterCartridge.recipeType().create().bom.partNumber,
       machinekit.printing.Nozzle.recipeType().create().bom.partNumber,
       machinekit.printing.Hotend.recipeType().create().bom.partNumber,
       machinekit.printing.Extruder.recipeType().create().bom.partNumber,
       machinekit.printing.HeatedBed.recipeType().create().bom.partNumber,
-      machinekit.printing.Fan.recipeType().create().bom.partNumber];
-    var printingExpected = ["NTC-100K-B3950", "CARTRIDGE-6x20-24V-40W", "BRASS-M6-0.4",
-      "GENERIC-V6-STYLE", "GEARED-HOB-7.3", "BED-ALU-235-24V-300W", "FAN-4010-24V"];
+      machinekit.printing.Fan.recipeType().create().bom.partNumber
+    ];
+    var printingExpected = [
+      "NTC-100K-B3950",
+      "CARTRIDGE-6x20-24V-40W",
+      "BRASS-M6-0.4",
+      "GENERIC-V6-STYLE",
+      "GEARED-HOB-7.3",
+      "BED-ALU-235-24V-300W",
+      "FAN-4010-24V"
+    ];
     for (i in 0...printing.length) if (printing[i] != printingExpected[i]
       || PartNumberLint.problems(printing[i]).length != 0) throw 'Printing component identity: ${printing[i]}';
-    var controls = [machinekit.hmi.HandWheel.recipeType().create().bom.partNumber,
+    var controls = [
+      machinekit.hmi.HandWheel.recipeType().create().bom.partNumber,
       machinekit.hmi.EmergencyStop.recipeType().create().bom.partNumber,
       machinekit.hmi.RotarySwitch.recipeType().create().bom.partNumber,
       machinekit.hmi.PushButton.recipeType().create().bom.partNumber,
-      machinekit.hmi.OledModule.recipeType().create().bom.partNumber];
-    var controlsExpected = ["YUMO-ISM6045-100B", "XB2-ES542-1NC", "ROTARY-SWITCH-ASSUMED-12POS",
-      "PUSHBUTTON-ASSUMED-WHITE-LIT", "WAVESHARE-25742"];
+      machinekit.hmi.OledModule.recipeType().create().bom.partNumber
+    ];
+    var controlsExpected = [
+      "YUMO-ISM6045-100B",
+      "XB2-ES542-1NC",
+      "ROTARY-SWITCH-ASSUMED-12POS",
+      "PUSHBUTTON-ASSUMED-WHITE-LIT",
+      "WAVESHARE-25742"
+    ];
     for (i in 0...controls.length) if (controls[i] != controlsExpected[i]
       || PartNumberLint.problems(controls[i]).length != 0) throw 'Operator control identity: ${controls[i]}';
-    var controllers = [machinekit.control.CncController.recipeType().create().bom.partNumber,
+    var controllers = [
+      machinekit.control.CncController.recipeType().create().bom.partNumber,
       machinekit.control.RobotController.recipeType().create().bom.partNumber,
       machinekit.control.DigitalSensor.recipeType().create().bom.partNumber,
-      machinekit.control.ThermistorInput.recipeType().create().bom.partNumber];
-    var controllersExpected = ["CNC-CTRL-ASSUMED-4A-16I-16O-8V", "ROBOT-CTRL-ASSUMED-6A-16I-16O-4V",
-      "SENSOR-ASSUMED-REED", "NTC-ADC-ASSUMED-2CH-4700R-3.3V"];
+      machinekit.control.ThermistorInput.recipeType().create().bom.partNumber
+    ];
+    var controllersExpected = [
+      "CNC-CTRL-ASSUMED-4A-16I-16O-8V",
+      "ROBOT-CTRL-ASSUMED-6A-16I-16O-4V",
+      "SENSOR-ASSUMED-REED",
+      "NTC-ADC-ASSUMED-2CH-4700R-3.3V"
+    ];
     for (i in 0...controllers.length) if (controllers[i] != controllersExpected[i]
       || PartNumberLint.problems(controllers[i]).length != 0) throw 'Controller identity: ${controllers[i]}';
     var source = machinekit.tooling.ToolingSourceCasting.fromInput({
       id: "recipe-unit-sample", revision: 1,
       lengthUnit: materia.tooling.ToolingEnums.ToolingLengthUnit.Millimetres,
       datumScheme: null, interfaces: [], interfaceContext: null, postCureInserts: [], liftingPoints: [],
-      envelope: [{id: "body", height: 1, pose: materia.assembly.AssemblyFrames.identity(),
-        profile: [{x: -0.5, y: -0.5}, {x: 0.5, y: -0.5}, {x: 0.5, y: 0.5}, {x: -0.5, y: 0.5}]}],
+      envelope: [{
+        id: "body",
+        height: 1,
+        pose: materia.assembly.AssemblyFrames.identity(),
+        profile: [{x: -0.5, y: -0.5}, {x: 0.5, y: -0.5}, {x: 0.5, y: 0.5}, {x: -0.5, y: 0.5}]
+      }],
       features: [], inserts: []
     }).bom.partNumber;
     if (source != "CASTING-RECIPE-UNIT-SAMPLE" || PartNumberLint.problems(source).length != 0)
@@ -354,16 +423,24 @@ class PartNumberKeyTests {
       throw 'Tooling drawing identities: $toolingPanel, $toolingVolume';
     var toolingPin = machinekit.tooling.ToolingPin.recipeType();
     var plainPin = toolingPin.create().bom.partNumber;
-    var headedPin = toolingPin.create(new ComponentValues().setNumber("headDiameter", 10).setNumber("headLength", 5)).bom.partNumber;
+    var headedPin = toolingPin.create(new ComponentValues().setNumber("headDiameter", 10).setNumber("headLength",
+      5)).bom.partNumber;
     if (plainPin != "TOOL-PIN-6x40" || headedPin != "TOOL-PIN-6x40-H10x5"
       || PartNumberLint.problems(plainPin).length != 0 || PartNumberLint.problems(headedPin).length != 0)
       throw 'Tooling pin identities: $plainPin, $headedPin';
-    var pressParts = [machinekit.pressbrake.ToolClamp.recipeType().create().bom.partNumber,
+    var pressParts = [
+      machinekit.pressbrake.ToolClamp.recipeType().create().bom.partNumber,
       machinekit.pressbrake.GaugeFinger.recipeType().create().bom.partNumber,
       machinekit.pressbrake.ToolSegment.recipeType().create().bom.partNumber,
-      machinekit.pressbrake.ToolSegment.recipeType().create(new ComponentValues().setToken("horn", "Left")).bom.partNumber];
-    var pressExpected = ["TOOL-CLAMP-MANUAL-50x40x60", "PRESS-GAUGE-FINGER-ASSUMED",
-      "TOOL-STRAIGHT-88-R06-L100", "TOOL-STRAIGHT-88-R06-L100-L20x25"];
+      machinekit.pressbrake.ToolSegment.recipeType().create(new ComponentValues().setToken("horn",
+        "Left")).bom.partNumber
+    ];
+    var pressExpected = [
+      "TOOL-CLAMP-MANUAL-50x40x60",
+      "PRESS-GAUGE-FINGER-ASSUMED",
+      "TOOL-STRAIGHT-88-R06-L100",
+      "TOOL-STRAIGHT-88-R06-L100-L20x25"
+    ];
     for (i in 0...pressParts.length) if (pressParts[i] != pressExpected[i]
       || PartNumberLint.problems(pressParts[i]).length != 0) throw 'Press tooling identity: ${pressParts[i]}';
     var pneumaticRod = machinekit.pneumatic.PneumaticCylinderRod.recipeType().create().bom.partNumber;
@@ -371,36 +448,52 @@ class PartNumberKeyTests {
     if (pneumaticRod != "PNEUMATIC-ROD-10x115" || hydraulicRod != "HYDRAULIC-ROD-100x190"
       || PartNumberLint.problems(pneumaticRod).length != 0 || PartNumberLint.problems(hydraulicRod).length != 0)
       throw 'Cylinder rod identities: $pneumaticRod, $hydraulicRod';
-    var hydraulics = [machinekit.pressbrake.HydraulicCylinder.recipeType().create().bom.partNumber,
+    var hydraulics = [
+      machinekit.pressbrake.HydraulicCylinder.recipeType().create().bom.partNumber,
       machinekit.pressbrake.HydraulicSupply.recipeType().create().bom.partNumber,
       machinekit.pressbrake.HydraulicValve.recipeType().create().bom.partNumber,
-      machinekit.pressbrake.HydraulicManifold.recipeType().create().bom.partNumber];
-    var hydraulicsExpected = ["HYD-CYL-ASSUMED-160x100x100", "HYD-SUPPLY-ASSUMED-0PA",
-      "HYD-VALVE-ASSUMED-4/3-CLOSED", "HYD-MANIFOLD-ASSUMED-2OUT"];
+      machinekit.pressbrake.HydraulicManifold.recipeType().create().bom.partNumber
+    ];
+    var hydraulicsExpected = [
+      "HYD-CYL-ASSUMED-160x100x100",
+      "HYD-SUPPLY-ASSUMED-0PA",
+      "HYD-VALVE-ASSUMED-4/3-CLOSED",
+      "HYD-MANIFOLD-ASSUMED-2OUT"
+    ];
     for (i in 0...hydraulics.length) if (hydraulics[i] != hydraulicsExpected[i]
       || PartNumberLint.problems(hydraulics[i]).length != 0) throw 'Hydraulic identity: ${hydraulics[i]}';
     var cutter = machinekit.milling.FlatEndMill.recipeType().create();
-    var retractedCutter = machinekit.milling.FlatEndMill.recipeType().create(new ComponentValues().setNumber("stickout", 30));
+    var retractedCutter = machinekit.milling.FlatEndMill.recipeType().create(new ComponentValues().setNumber("stickout",
+      30));
     if (cutter.bom.partNumber != "ENDMILL-ASSUMED-D6-F22-S35" || cutter.bom.partNumber == retractedCutter.bom.partNumber
       || PartNumberLint.problems(cutter.bom.partNumber).length != 0)
       throw "Cutter identity must retain the modeled reach while overall tool length is unknown";
-    var spindle = [machinekit.milling.SpindleMotor.recipeType().create().bom.partNumber,
+    var spindle = [
+      machinekit.milling.SpindleMotor.recipeType().create().bom.partNumber,
       machinekit.milling.SpindleCartridge.recipeType().create().bom.partNumber,
       machinekit.milling.SpindleCartridge.Er20Holder.recipeType().create().bom.partNumber,
       machinekit.milling.Bt30Cartridge.recipeType().create().bom.partNumber,
-      machinekit.milling.Bt30SpindleMotor.recipeType().create().bom.partNumber];
-    var spindleExpected = ["SPINDLE-MOTOR-ASSUMED-1100W-LV", "SPINDLE-CARTRIDGE-ASSUMED-ER20-D70",
-      "HOLDER-ASSUMED-ER20-D6", "BT30-CARTRIDGE-ASSUMED-D90", "BT30-MOTOR-ASSUMED-2200W-8000RPM"];
+      machinekit.milling.Bt30SpindleMotor.recipeType().create().bom.partNumber
+    ];
+    var spindleExpected = [
+      "SPINDLE-MOTOR-ASSUMED-1100W-LV",
+      "SPINDLE-CARTRIDGE-ASSUMED-ER20-D70",
+      "HOLDER-ASSUMED-ER20-D6",
+      "BT30-CARTRIDGE-ASSUMED-D90",
+      "BT30-MOTOR-ASSUMED-2200W-8000RPM"
+    ];
     for (i in 0...spindle.length) if (spindle[i] != spindleExpected[i]
       || PartNumberLint.problems(spindle[i]).length != 0) throw 'Spindle identity: ${spindle[i]}';
     var smallCobot = new machinekit.robotics.CobotJoint(0);
     var steelGearbox = smallCobot.gearbox.bom.partNumber;
     if (steelGearbox != "GEARBOX-100-0.85-39x24-B8-ASSUMED-STL" || PartNumberLint.problems(steelGearbox).length != 0)
       throw 'Cobot gearbox material identity: $steelGearbox';
-    var robotParts = [machinekit.robotics.GearedArmJoint.recipeType().create().bom.partNumber,
+    var robotParts = [
+      machinekit.robotics.GearedArmJoint.recipeType().create().bom.partNumber,
       machinekit.robotics.EndEffectorPlate.recipeType().create().bom.partNumber,
       machinekit.robotics.Pedestal.recipeType().create().bom.partNumber,
-      machinekit.robotics.ArmWristFork.recipeType().create().bom.partNumber];
+      machinekit.robotics.ArmWristFork.recipeType().create().bom.partNumber
+    ];
     if (!~/^ARM-JOINT-GEARED-[A-F0-9]{8}$/.match(robotParts[0])) throw "Bounded geared housing number";
     var robotExpected = [robotParts[0], "EOAT-40-4-12-65-4M5", "PEDESTAL-F40-D60-L150", "ARM-FORK-60x70-W8-D24"];
     for (i in 0...robotParts.length) if (robotParts[i] != robotExpected[i]
@@ -410,7 +503,8 @@ class PartNumberKeyTests {
       throw 'Cobot joint identity: $cobot';
     var finger = machinekit.robotics.OffsetGripperFinger.family().recipe;
     var leftFinger = finger.create().bom.partNumber;
-    var rightFinger = finger.create(new ComponentValues().setToken("side", "right").setToken("variant", "sls-pa12")).bom.partNumber;
+    var rightFinger = finger.create(new ComponentValues().setToken("side", "right").setToken("variant",
+      "sls-pa12")).bom.partNumber;
     if (leftFinger != "OFFSET-FINGER-L-CNC-ALUMINIUM" || rightFinger != "OFFSET-FINGER-R-SLS-PA12"
       || PartNumberLint.problems(leftFinger).length != 0 || PartNumberLint.problems(rightFinger).length != 0)
       throw 'Finger manufacturing variant identities: $leftFinger, $rightFinger';
@@ -418,28 +512,45 @@ class PartNumberKeyTests {
     var robotFlangeNumber = flangeType.create().bom.partNumber;
     var nonstandardFlange = flangeType.create(new ComponentValues().setInteger("boltCount", 3)).bom.partNumber;
     if (robotFlangeNumber != "ISO9409-STYLE-40-4-M6" || nonstandardFlange != "FLANGE-40-3-M6"
-      || PartNumberLint.problems(robotFlangeNumber).length != 0 || PartNumberLint.problems(nonstandardFlange).length != 0)
+      || PartNumberLint.problems(robotFlangeNumber).length != 0
+      || PartNumberLint.problems(nonstandardFlange).length != 0)
       throw 'Robot flange identities: $robotFlangeNumber, $nonstandardFlange';
-    var millParts = [machinekit.milling.MillMotorCover.recipeType().create().bom.partNumber,
+    var millParts = [
+      machinekit.milling.MillMotorCover.recipeType().create().bom.partNumber,
       machinekit.milling.MillZBearingPlate.recipeType().create().bom.partNumber,
       machinekit.milling.MillScrewPedestal.recipeType().create().bom.partNumber,
       machinekit.milling.MillServoMount.recipeType().create().bom.partNumber,
-      machinekit.milling.MillDriveHatch.recipeType().create().bom.partNumber];
-    var millPartsExpected = ["MILL-MOTOR-HOOD", "MILL-Z-BEARING-PLATE",
-      "MILL-SCREW-PEDESTAL", "MILL-SERVO-MOUNT", "MILL-Y-DRIVE-HATCH"];
+      machinekit.milling.MillDriveHatch.recipeType().create().bom.partNumber
+    ];
+    var millPartsExpected = [
+      "MILL-MOTOR-HOOD",
+      "MILL-Z-BEARING-PLATE",
+      "MILL-SCREW-PEDESTAL",
+      "MILL-SERVO-MOUNT",
+      "MILL-Y-DRIVE-HATCH"
+    ];
     for (i in 0...millParts.length) if (millParts[i] != millPartsExpected[i]
       || PartNumberLint.problems(millParts[i]).length != 0) throw 'Mill recipe identity: ${millParts[i]}';
-    var moreMillParts = [machinekit.milling.MillZCarriage.recipeType().create().bom.partNumber,
+    var moreMillParts = [
+      machinekit.milling.MillZCarriage.recipeType().create().bom.partNumber,
       machinekit.milling.MillZHead.recipeType().create().bom.partNumber,
       machinekit.milling.MillCrossSaddle.recipeType().create().bom.partNumber,
       machinekit.milling.MillSupportTray.recipeType().create().bom.partNumber,
       machinekit.milling.MillBallNutBracket.recipeType().create().bom.partNumber,
       machinekit.milling.MillZCouplingGuard.recipeType().create().bom.partNumber,
       machinekit.milling.MillZDriveAdapter.recipeType().create().bom.partNumber,
-      machinekit.milling.MillZMotorStand.recipeType().create().bom.partNumber];
-    var moreMillExpected = ["MILL-Z-CARRIAGE", "MILL-Z-RIBBED-HEAD", "MILL-CROSS-SADDLE",
-      "MILL-SUPPORT-TRAY", "MILL-BALL-NUT-BRACKET",
-      "MILL-Z-COUPLING-GUARD", "MILL-Z-DRIVE-ADAPTER", "MILL-Z-MOTOR-STAND"];
+      machinekit.milling.MillZMotorStand.recipeType().create().bom.partNumber
+    ];
+    var moreMillExpected = [
+      "MILL-Z-CARRIAGE",
+      "MILL-Z-RIBBED-HEAD",
+      "MILL-CROSS-SADDLE",
+      "MILL-SUPPORT-TRAY",
+      "MILL-BALL-NUT-BRACKET",
+      "MILL-Z-COUPLING-GUARD",
+      "MILL-Z-DRIVE-ADAPTER",
+      "MILL-Z-MOTOR-STAND"
+    ];
     for (i in 0...moreMillParts.length) if (moreMillParts[i] != moreMillExpected[i]
       || PartNumberLint.problems(moreMillParts[i]).length != 0) throw 'Mill recipe identity: ${moreMillParts[i]}';
     var zppType = machinekit.milling.ZppComponent.recipeType();
@@ -470,21 +581,35 @@ class PartNumberKeyTests {
     if (castingBase != "MILL-BASE" || castingHead != "MILL-HEAD"
       || PartNumberLint.problems(castingBase).length != 0 || PartNumberLint.problems(castingHead).length != 0)
       throw 'Mill casting identities: $castingBase, $castingHead';
-    var studyParts = [machinekit.milling.MillPowerDrawbarPart.recipeType().create().bom.partNumber,
+    var studyParts = [
+      machinekit.milling.MillPowerDrawbarPart.recipeType().create().bom.partNumber,
       machinekit.milling.Rke92VisePart.recipeType().create().bom.partNumber,
       machinekit.milling.MillSpindleDrivePart.recipeType().create().bom.partNumber,
-      machinekit.milling.MillSpindleDrivePart.recipeType("guard").create().bom.partNumber];
-    var studyPartsExpected = ["BT30-STUDY-DRAWBAR", "RKE92-REFERENCE-BODY", "MILL-SPINDLE-DRIVE-CARRIER",
-      "MILL-SPINDLE-DRIVE-GUARD"];
+      machinekit.milling.MillSpindleDrivePart.recipeType("guard").create().bom.partNumber
+    ];
+    var studyPartsExpected = [
+      "BT30-STUDY-DRAWBAR",
+      "RKE92-REFERENCE-BODY",
+      "MILL-SPINDLE-DRIVE-CARRIER",
+      "MILL-SPINDLE-DRIVE-GUARD"
+    ];
     for (i in 0...studyParts.length) if (studyParts[i] != studyPartsExpected[i]
       || PartNumberLint.problems(studyParts[i]).length != 0) throw 'Mill study identity: ${studyParts[i]}';
-    var driveParts = [machinekit.milling.MillYNutMount.recipeType().create().bom.partNumber,
+    var driveParts = [
+      machinekit.milling.MillYNutMount.recipeType().create().bom.partNumber,
       machinekit.milling.MillYDriveSeat.recipeType().create().bom.partNumber,
-      machinekit.milling.MillYDriveSeat.recipeType().create(new ComponentValues().setBoolean("floating", true)).bom.partNumber,
+      machinekit.milling.MillYDriveSeat.recipeType().create(new ComponentValues().setBoolean("floating",
+        true)).bom.partNumber,
       machinekit.milling.MillBeltMotorPlate.recipeType().create().bom.partNumber,
-      machinekit.milling.MillCrossTable.recipeType().create().bom.partNumber];
-    var drivePartsExpected = ["MILL-Y-NUT-MOUNT", "MILL-Y-BK12-C-SEAT",
-      "MILL-Y-BF12-SEAT", "MILL-X-RETURN-PLATE-ELM2H-0400LA60F", "MILL-CROSS-TABLE"];
+      machinekit.milling.MillCrossTable.recipeType().create().bom.partNumber
+    ];
+    var drivePartsExpected = [
+      "MILL-Y-NUT-MOUNT",
+      "MILL-Y-BK12-C-SEAT",
+      "MILL-Y-BF12-SEAT",
+      "MILL-X-RETURN-PLATE-ELM2H-0400LA60F",
+      "MILL-CROSS-TABLE"
+    ];
     for (i in 0...driveParts.length) if (driveParts[i] != drivePartsExpected[i]
       || PartNumberLint.problems(driveParts[i]).length != 0) throw 'Mill drive identity: ${driveParts[i]}';
     var pedestal = machinekit.milling.MillScrewPedestal.recipeType();
@@ -500,12 +625,18 @@ class PartNumberKeyTests {
     if (foot != "FOOT-ASSUMED-M20-D100-L100" || PartNumberLint.problems(foot).length != 0)
       throw 'Leveling foot identity: $foot';
     var thread = machinekit.standard.FastenerThreads.metric(20, 2.5);
-    var footParts = [machinekit.structural.LevelingFoot.of(Pad(100, 20)).bom.partNumber,
+    var footParts = [
+      machinekit.structural.LevelingFoot.of(Pad(100, 20)).bom.partNumber,
       machinekit.structural.LevelingFoot.of(Screw(thread, 100, Nominal)).bom.partNumber,
       machinekit.structural.LevelingFoot.of(Plate(80, 80, 10, 21)).bom.partNumber,
-      machinekit.structural.LevelingFoot.of(Nut(Hexagon(30), 15, thread)).bom.partNumber];
-    var footPartsExpected = ["FOOT-PAD-ASSUMED-100x20", "FOOT-SCREW-ASSUMED-M20-L100",
-      "FOOT-PLATE-ASSUMED-80x80x10-D21", "FOOT-NUT-ASSUMED-M20-H30x15"];
+      machinekit.structural.LevelingFoot.of(Nut(Hexagon(30), 15, thread)).bom.partNumber
+    ];
+    var footPartsExpected = [
+      "FOOT-PAD-ASSUMED-100x20",
+      "FOOT-SCREW-ASSUMED-M20-L100",
+      "FOOT-PLATE-ASSUMED-80x80x10-D21",
+      "FOOT-NUT-ASSUMED-M20-H30x15"
+    ];
     for (i in 0...footParts.length) if (footParts[i] != footPartsExpected[i]
       || PartNumberLint.problems(footParts[i]).length != 0) throw 'Leveling foot part identity: ${footParts[i]}';
     var finePanel = new machinekit.enclosure.EnclosurePanel(600.000001, 800);
@@ -531,13 +662,16 @@ class PartNumberKeyTests {
       throw 'Drawing-profile identity: $drawnProfile';
     var slotProfile = machinekit.structural.ProfileMember.tslotRecipeType();
     var steelProfile = slotProfile.create().bom.partNumber;
-    var aluminiumProfile = slotProfile.create(new ComponentValues().setToken("material", "aluminium 6061")).bom.partNumber;
+    var aluminiumProfile = slotProfile.create(new ComponentValues().setToken("material",
+      "aluminium 6061")).bom.partNumber;
     if (steelProfile != "TSLOT-40-SLOT8-40x40-L100" || aluminiumProfile != "TSLOT-40-SLOT8-40x40-L100-ALUMINIUM"
       || PartNumberLint.problems(steelProfile).length != 0 || PartNumberLint.problems(aluminiumProfile).length != 0)
       throw 'T-slot profile identities: $steelProfile, $aluminiumProfile';
-    var insert = machinekit.structural.CastInsert.recipeType().create(new ComponentValues().setToken("role", "generic-mount")).bom.partNumber;
+    var insert = machinekit.structural.CastInsert.recipeType().create(new ComponentValues().setToken("role",
+      "generic-mount")).bom.partNumber;
     var cassette = machinekit.structural.LinearMountNutCassette.recipeType().create(new ComponentValues()
-      .setToken("sourceFingerprint", haxe.crypto.Sha256.encode("metadata-only; derive production source from MountedElement"))
+      .setToken("sourceFingerprint",
+      haxe.crypto.Sha256.encode("metadata-only; derive production source from MountedElement"))
       .setToken("stations", '[{"connector":"metadata-example","x":0,"y":0}]')).bom.partNumber;
     if (insert != "CAST-INSERT-RAIL-SEAT" || cassette != "NUT-CASSETTE-M6-END-SERVICE"
       || PartNumberLint.problems(insert).length != 0 || PartNumberLint.problems(cassette).length != 0)
@@ -555,17 +689,26 @@ class PartNumberKeyTests {
       if (PartNumberLint.problems(number).length != 0) throw 'Lifting insert identity: $number';
     }
     var bedSeat = "", columnSeat = "";
-    for (row in hobber.HobberSkeleton.reference().foundationInserts("bed")) if (row.id == "railLeft") bedSeat = row.part.bom.partNumber;
-    for (row in hobber.HobberSkeleton.reference().foundationInserts("column")) if (row.id == "railLeft") columnSeat = row.part.bom.partNumber;
+    for (row in hobber.HobberSkeleton.reference().foundationInserts("bed")) if (row.id == "railLeft") bedSeat =
+      row.part.bom.partNumber;
+    for (row in hobber.HobberSkeleton.reference().foundationInserts("column")) if (row.id == "railLeft") columnSeat =
+      row.part.bom.partNumber;
     if (bedSeat != "CAST-INSERT-HOBBER-BED-RAILLEFT" || columnSeat != "CAST-INSERT-HOBBER-COLUMN-RAILLEFT"
       || bedSeat == columnSeat) throw "Foundation scope must distinguish repeated local insert IDs";
-    var structural = [machinekit.structural.RectTubeMember.recipeType().create().bom.partNumber,
+    var structural = [
+      machinekit.structural.RectTubeMember.recipeType().create().bom.partNumber,
       machinekit.structural.BlockBracket.recipeType().create().bom.partNumber,
       machinekit.structural.SlideInSlotNut.recipeType().create().bom.partNumber,
       machinekit.structural.MineralCasting.recipeType().create().bom.partNumber,
-      machinekit.structural.MountDrilledPlate.recipeType().create().bom.partNumber];
-    var structuralExpected = ["TUBE-30x30x2-L750", "BRACKET-BRACKET-D3BD5D94", "SLIDE-M6-15.9x15.5x5.9-R8x1.9",
-      "MINERAL-650x550x120", "HOST-PAD-100x500x12-MACHINED-STEEL"];
+      machinekit.structural.MountDrilledPlate.recipeType().create().bom.partNumber
+    ];
+    var structuralExpected = [
+      "TUBE-30x30x2-L750",
+      "BRACKET-BRACKET-D3BD5D94",
+      "SLIDE-M6-15.9x15.5x5.9-R8x1.9",
+      "MINERAL-650x550x120",
+      "HOST-PAD-100x500x12-MACHINED-STEEL"
+    ];
     for (i in 0...structural.length) if (structural[i] != structuralExpected[i]
       || PartNumberLint.problems(structural[i]).length != 0) throw 'Structural identity: ${structural[i]}';
     var leftTube = new machinekit.structural.RectTubeMember(100, 100, 6, 750, null, "RACK-left");
@@ -579,10 +722,13 @@ class PartNumberKeyTests {
     if (leftPad != "HOST-PAD-RACK-LEFT" || rightPad != "HOST-PAD-RACK-RIGHT" || leftPad == rightPad)
       throw "Drilled host pads must retain their source member IDs";
     var mountSteel = machinekit.structural.LinearMountSteel.recipeType();
-    var mountParts = [mountSteel.create().bom.partNumber,
-      mountSteel.create(new ComponentValues().setToken("stock", "weldable-mild-steel").setToken("role", "adjustment-bar")).bom.partNumber,
+    var mountParts = [
+      mountSteel.create().bom.partNumber,
+      mountSteel.create(new ComponentValues().setToken("stock", "weldable-mild-steel").setToken("role",
+        "adjustment-bar")).bom.partNumber,
       machinekit.structural.LinearMountCleat.recipeType().create().bom.partNumber,
-      machinekit.structural.LinearMountReplication.recipeType().create().bom.partNumber];
+      machinekit.structural.LinearMountReplication.recipeType().create().bom.partNumber
+    ];
     var cleatRecipe = machinekit.structural.LinearMountCleat.recipeType();
     var cleatFront = cleatRecipe.create(new ComponentValues().setToken("endBias", "front"));
     var cleatBack = cleatRecipe.create(new ComponentValues().setToken("endBias", "back"));
@@ -596,7 +742,12 @@ class PartNumberKeyTests {
     for (cleat in [cleatFront, cleatBack, cleatFine, cleatOther])
       if (cleat.designation != cleat.bom.partNumber || PartNumberLint.problems(cleat.bom.partNumber).length != 0)
         throw "Cleat scene and BOM must share one bounded identity";
-    var mountExpected = ["LM-C45-RECEIVER-28x500x20", "LM-MILD-ADJUSTMENT-BAR-28x500x20", "LM-C45-CLEAT-H32-MIDDLE", mountParts[3]];
+    var mountExpected = [
+      "LM-C45-RECEIVER-28x500x20",
+      "LM-MILD-ADJUSTMENT-BAR-28x500x20",
+      "LM-C45-CLEAT-H32-MIDDLE",
+      mountParts[3]
+    ];
     for (i in 0...mountParts.length) if (mountParts[i] != mountExpected[i]
       || PartNumberLint.problems(mountParts[i]).length != 0) throw 'Mount part identity: ${mountParts[i]}';
     if (!~/^LM-REPLICATION-[A-F0-9]{8}$/.match(mountParts[3])) throw "Bounded replication geometry identity";
@@ -640,19 +791,28 @@ class PartNumberKeyTests {
       throw 'Axis mount identities: $motorPlate, $carriage';
     var twinRail = machinekit.assembly.ScrewAxisPart.recipeType();
     var sfuAxis = machinekit.assembly.Sfu20AxisPart.recipeType();
-    var axisParts = [twinRail.create().bom.partNumber,
+    var axisParts = [
+      twinRail.create().bom.partNumber,
       twinRail.create(new ComponentValues().setToken("kind", "carriage")).bom.partNumber,
       sfuAxis.create().bom.partNumber,
-      sfuAxis.create(new ComponentValues().setToken("kind", "riserLeft")).bom.partNumber];
+      sfuAxis.create(new ComponentValues().setToken("kind", "riserLeft")).bom.partNumber
+    ];
     for (number in axisParts) if (!~/^(TWIN-RAIL-SCREW|SFU20-AXIS)-[A-Z]+-[A-F0-9]{8}$/.match(number)
       || PartNumberLint.problems(number).length != 0) throw 'Axis part identity: $number';
-    var routerParts = [machinekit.routing.ToolFork.recipeType().create().bom.partNumber,
+    var routerParts = [
+      machinekit.routing.ToolFork.recipeType().create().bom.partNumber,
       machinekit.routing.ToolRack.recipeType().create().bom.partNumber,
       machinekit.routing.DustShoe.recipeType().create().bom.partNumber,
       machinekit.routing.Spoilboard.recipeType().create().bom.partNumber,
-      machinekit.routing.VacuumTable.recipeType().create().bom.partNumber];
-    var routerExpected = ["ROUTER-TOOL-FORK", "ROUTER-TOOL-RACK", "ROUTER-DUST-SHOE", "ROUTER-SPOILBOARD",
-      "ROUTER-VACUUM-TABLE"];
+      machinekit.routing.VacuumTable.recipeType().create().bom.partNumber
+    ];
+    var routerExpected = [
+      "ROUTER-TOOL-FORK",
+      "ROUTER-TOOL-RACK",
+      "ROUTER-DUST-SHOE",
+      "ROUTER-SPOILBOARD",
+      "ROUTER-VACUUM-TABLE"
+    ];
     for (i in 0...routerParts.length) if (routerParts[i] != routerExpected[i]
       || PartNumberLint.problems(routerParts[i]).length != 0) throw 'Router part identity: ${routerParts[i]}';
     var mandrel = machinekit.hobbing.ExpandingMandrel.recipeType().create().bom.partNumber;
@@ -669,7 +829,8 @@ class PartNumberKeyTests {
       || PartNumberLint.problems(saddleZ).length != 0 || PartNumberLint.problems(saddleX).length != 0
       || PartNumberLint.problems(spindlePart).length != 0 || PartNumberLint.problems(floatingBearing).length != 0)
       throw "Hobber design and bearing identities must reflect their specified roles";
-    var hobberParts = [machinekit.hobbing.MandrelSleeve.recipeType().create().bom.partNumber,
+    var hobberParts = [
+      machinekit.hobbing.MandrelSleeve.recipeType().create().bom.partNumber,
       machinekit.hobbing.TableHousing.recipeType().create().bom.partNumber,
       machinekit.hobbing.SpindleHousing.recipeType().create().bom.partNumber,
       machinekit.hobbing.TablePlaten.recipeType().create().bom.partNumber,
@@ -677,10 +838,19 @@ class PartNumberKeyTests {
       machinekit.hobbing.HobberBracket.recipeType().create().bom.partNumber,
       machinekit.hobbing.OutboardSupport.recipeType().create().bom.partNumber,
       machinekit.hobbing.SwivelHousing.recipeType().create().bom.partNumber,
-      machinekit.hobbing.HobArbor.recipeType().create().bom.partNumber];
-    var hobberExpected = ["MANDREL-SLEEVE", "HOBBER-TABLE-HOUSING", "ROBOTDIGG-2049-BT30-D80-6000",
-      "HOBBER-TABLE-PLATEN", "FLEXSPLINE-CUP-BLANK", "HOBBER-BRACKET", "HOB-OUTBOARD-HOUSING-D40-DB7002",
-      "SWIVEL-HOUSING", "HOB-ARBOR-BT30"];
+      machinekit.hobbing.HobArbor.recipeType().create().bom.partNumber
+    ];
+    var hobberExpected = [
+      "MANDREL-SLEEVE",
+      "HOBBER-TABLE-HOUSING",
+      "ROBOTDIGG-2049-BT30-D80-6000",
+      "HOBBER-TABLE-PLATEN",
+      "FLEXSPLINE-CUP-BLANK",
+      "HOBBER-BRACKET",
+      "HOB-OUTBOARD-HOUSING-D40-DB7002",
+      "SWIVEL-HOUSING",
+      "HOB-ARBOR-BT30"
+    ];
     for (i in 0...hobberParts.length) if (hobberParts[i] != hobberExpected[i]
       || PartNumberLint.problems(hobberParts[i]).length != 0) throw 'Hobber part identity: ${hobberParts[i]}';
     var toolService = machinekit.robotics.ToolServiceModule.recipeType().create().bom.partNumber;
@@ -700,8 +870,10 @@ class PartNumberKeyTests {
       || cabinetA.bom.partNumber != cabinetB.bom.partNumber || cabinetA.bom.valuesKey != cabinetB.bom.valuesKey)
       throw "Derived I/O must not change the cabinet purchase identity";
     var purchases = new machinekit.component.Bom();
-    purchases.addComponent(driverA); purchases.addComponent(driverB);
-    purchases.addComponent(cabinetA); purchases.addComponent(cabinetB);
+    purchases.addComponent(driverA);
+    purchases.addComponent(driverB);
+    purchases.addComponent(cabinetA);
+    purchases.addComponent(cabinetB);
     if (purchases.lines().length != 2 || purchases.lines()[0].quantity != 2 || purchases.lines()[1].quantity != 2)
       throw "Equivalent purchases must roll up despite different settings";
   }

@@ -46,31 +46,23 @@ import materia.project.SceneArtifact;
       check(tree.childCount("project:casting") == 2, "Source row is under its reference casting");
       check(tree.childKeyAt("project:casting", 0) == "source:seat", "Source rows retain authored feature IDs");
       tree.selectKey("project:former");
-      check(
-        tree.sourceFeatures().length == 1 && tree.sourceFeatures()[0].id == "seat",
-        "Tooling selection resolves casting feature"
-      );
+      check(tree.sourceFeatures().length == 1 && tree.sourceFeatures()[0].id == "seat",
+        "Tooling selection resolves casting feature");
       scene.renderSnapshot();
       check(scene.presentation.sourceFaces.active.length == 1, "Only the declared source face is highlighted");
       tree.selectKey("source:seat");
       check(tree.selectionKey() == "source:seat", "Feature selection survives the physical reference selection");
       check(tree.selectedObjects().join(",") == "project:former", "Source selection highlights its forming tooling");
       var path = tree.selectionPath();
-      check(
-        path[path.length - 2] == "project:casting" && path[path.length - 1] == "source:seat",
-        "Feature path includes casting ownership"
-      );
+      check(path[path.length - 2] == "project:casting" && path[path.length - 1] == "source:seat",
+        "Feature path includes casting ownership");
       scene.renderSnapshot();
       check(scene.items().length == 2, "Highlight overlays add no physical occurrence");
-      check(
-        haxe.Json.stringify(scene.records()) == before && scene.document.history.undoCount == history,
-        "Cross-highlighting leaves engineering and history unchanged"
-      );
+      check(haxe.Json.stringify(scene.records()) == before && scene.document.history.undoCount == history,
+        "Cross-highlighting leaves engineering and history unchanged");
       var navigation = session.navigation;
-      check(
-        navigation != null && navigation[0].target == "frame/casting",
-        "Generated navigation survives session installation"
-      );
+      check(navigation != null && navigation[0].target == "frame/casting",
+        "Generated navigation survives session installation");
       tree.selectKey("project:casting");
       scene.selection.selectedCadFaceIndex = face;
       check(tree.selectedObjects().join(",") == "project:former", "Picking a source face resolves its forming tooling");
@@ -81,10 +73,8 @@ import materia.project.SceneArtifact;
       raw.set_node(@:privateAccess faceNode.nativeValue());
       raw.set_subelement(12345);
       var hit = @:privateAccess new nativekit.scene.PickResult(raw);
-      check(
-        scene.selectHit(hit) == "project:casting" && scene.selectedCadFaceIndex == face,
-        "Overlay picks retain the source occurrence and original CAD face"
-      );
+      check(scene.selectHit(hit) == "project:casting" && scene.selectedCadFaceIndex == face,
+        "Overlay picks retain the source occurrence and original CAD face");
       var map = scene.sourceMap;
       scene.sourceMap = null;
       scene.selectHit(hit);
@@ -99,10 +89,8 @@ import materia.project.SceneArtifact;
       check(borrowed, "Whole-part highlights reuse the existing geometry resource");
       scene.replaceObjects([], "scene");
       scene.renderSnapshot();
-      check(
-        !scene.presentation.sourceFaces.entries.keys().hasNext(),
-        "Removed source occurrences retire owned overlays without disposing borrowed geometry twice"
-      );
+      check(!scene.presentation.sourceFaces.entries.keys().hasNext(),
+        "Removed source occurrences retire owned overlays without disposing borrowed geometry twice");
     } catch (error:Dynamic) {
       session.dispose();
       throw error;

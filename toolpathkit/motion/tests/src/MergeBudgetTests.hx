@@ -16,15 +16,13 @@ class MergeBudgetTests {
   static function geometry(primitive:ToolpathPosePrimitive, from:Float, to:Float):Void {
     var a = primitive.waypointAt(from).pose, b = primitive.waypointAt(to).pose;
     var da = primitive.derivativesAt(from), db = primitive.derivativesAt(to);
-    var control = QuinticPolynomial.bernstein(QuinticPolynomial.hermite(
-      a.positionArray(),
+    var control = QuinticPolynomial.bernstein(QuinticPolynomial.hermite(a.positionArray(),
       b.positionArray(),
       da.linear,
       db.linear,
       da.linearSecond,
       db.linearSecond,
-      to - from
-    ));
+      to - from));
     var bound = primitive.positionErrorBound(control, from, to);
     check(Math.isFinite(bound) && bound >= 0, "Geometry has no finite bound");
     for (sample in 0...1001) {
@@ -34,22 +32,18 @@ class MergeBudgetTests {
         var values = row.copy();
         for (level in 1...6) values = [for (i in 0...values.length - 1)(1 - u) * values[i] + u * values[i + 1]];
         values[0];
-      }
-      ];
+      }];
       var expected = primitive.waypointAt(from + (to - from) * u).pose;
-      var error = Math.sqrt(Math.pow(point[0] - expected.x, 2) + Math.pow(point[1] - expected.y, 2) + Math.pow(
-        point[2] - expected.z,
-        2
-      ));
+      var error = Math.sqrt(Math.pow(point[0] - expected.x, 2) + Math.pow(point[1] - expected.y,
+        2) + Math.pow(point[2] - expected.z,
+        2));
       check(error <= bound + 1e-14, 'Geometry error $error exceeds $bound');
     }
     // Translating the whole candidate must consume the same positional allowance.
     var moved = [for (row in control) row.copy()];
     for (i in 0...6) moved[1][i] += 0.001;
-    check(
-      primitive.positionErrorBound(moved, from, to) >= 0.001 - bound - 1e-12,
-      "Candidate displacement was not counted"
-    );
+    check(primitive.positionErrorBound(moved, from, to) >= 0.001 - bound - 1e-12,
+      "Candidate displacement was not counted");
   }
   public static function main():Void {
     for (duration in [0.001, 0.01, 0.2]) for (epsilon in [1e-8, 1e-5, 0.001]) {
@@ -58,10 +52,8 @@ class MergeBudgetTests {
       for (sample in 0...1001) {
         var t = duration * sample / 1000;
         check((2 * epsilon / duration) * Math.min(t, duration - t) <= epsilon + 1e-15, "Velocity integral bound");
-        check(
-          (8 * epsilon / (duration * duration)) * t * (duration - t) / 2 <= epsilon + 1e-15,
-          "Acceleration Green-function bound"
-        );
+        check((8 * epsilon / (duration * duration)) * t * (duration - t) / 2 <= epsilon + 1e-15,
+          "Acceleration Green-function bound");
       }
     }
     for (bad in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {

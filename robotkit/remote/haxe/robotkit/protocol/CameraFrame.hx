@@ -18,24 +18,22 @@ package robotkit.protocol;
   @:id(15) public var sourceClockId:String;
   @:id(16) public var receivedClockId:String;
 
-  public function new(
-    ?robotId:haxe.Int64 = null,
-    ?sensorId:String = "",
-    ?kind:String = "camera",
-    ?frameId:String = "",
-    ?sequence:haxe.Int64 = null,
-    ?sourceTimestampNs:haxe.Int64 = null,
-    ?receivedTimestampNs:haxe.Int64 = null,
-    ?width:Int = 0,
-    ?height:Int = 0,
-    ?format:PixelFormat = PixelFormat.RGB8,
-    ?pixels:BufferRef = null,
-    ?linkId:String = "",
-    ?mountPosition:Array<Float>,
-    ?mountRotation:Array<Float>,
-    ?sourceClockId:String = "unspecified",
-    ?receivedClockId:String = "robotkit.monotonic"
-  ) {
+  public function new(?robotId:haxe.Int64 = null,
+      ?sensorId:String = "",
+      ?kind:String = "camera",
+      ?frameId:String = "",
+      ?sequence:haxe.Int64 = null,
+      ?sourceTimestampNs:haxe.Int64 = null,
+      ?receivedTimestampNs:haxe.Int64 = null,
+      ?width:Int = 0,
+      ?height:Int = 0,
+      ?format:PixelFormat = PixelFormat.RGB8,
+      ?pixels:BufferRef = null,
+      ?linkId:String = "",
+      ?mountPosition:Array<Float>,
+      ?mountRotation:Array<Float>,
+      ?sourceClockId:String = "unspecified",
+      ?receivedClockId:String = "robotkit.monotonic") {
     this.robotId = robotId == null ? haxe.Int64.ofInt(0) : robotId;
     this.sensorId = sensorId;
     this.kind = kind;

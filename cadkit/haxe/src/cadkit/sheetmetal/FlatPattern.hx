@@ -12,13 +12,11 @@ class FlatPattern {
   final domainData:Array<FlatDomain>;
   final regionData:Array<WallOutline>;
   final bendData:Array<FlatBend>;
-  function new(
-    material:SheetMaterial,
-    plane:Plane,
-    domains:Array<FlatDomain>,
-    regions:Array<WallOutline>,
-    bends:Array<FlatBend>
-  ) {
+  function new(material:SheetMaterial,
+      plane:Plane,
+      domains:Array<FlatDomain>,
+      regions:Array<WallOutline>,
+      bends:Array<FlatBend>) {
     this.material = material;
     this.plane = plane;
     domainData = domains.copy();
@@ -41,11 +39,9 @@ class FlatPattern {
   }
   public function bounds():SheetBounds {
     var result = new SheetBounds();
-    for (region in regionData) for (segment in region
-      .loops()[0]) for (point in segment.extrema()) result.include(new Vector(
-        point.x,
-        point.y
-      ));
+    for (region in regionData) for (segment in region.loops()[0]) for (point in segment.extrema())
+      result.include(new Vector(point.x,
+      point.y));
     return result;
   }
   static function identified(outline:WallOutline, owner:String):WallOutline {
@@ -59,24 +55,18 @@ class FlatPattern {
     var evaluated = sheet.evaluate(sheet.flat());
     var plane = sheet.placement.plane;
     var grain = sheet.material.grainAngle;
-    if (grain != null) plane = new Plane(
-      plane.origin,
+    if (grain != null) plane = new Plane(plane.origin,
       plane.xDirection.scale(Math.cos(grain)).add(plane.yDirection.scale(Math.sin(grain))),
-      plane.normal
-    );
+      plane.normal);
     var domains:Array<FlatDomain> = [];
     var bends:Array<FlatBend> = [];
-    for (wall in sheet.walls()) domains.push(new FlatDomain(
-      FlatOwner.Wall(wall.id),
-      identified(SheetProfile.transform(wall.outline, evaluated.wall(wall.id).plane, plane), "wall:" + wall.id)
-    ));
+    for (wall in sheet.walls()) domains.push(new FlatDomain(FlatOwner.Wall(wall.id),
+      identified(SheetProfile.transform(wall.outline, evaluated.wall(wall.id).plane, plane), "wall:" + wall.id)));
     for (bend in sheet.bends()) {
       var zone = evaluated.bend(bend.id);
       var material = bend.materialRegions(zone.allowance);
-      for (region in material) domains.push(new FlatDomain(
-        FlatOwner.Bend(bend.id),
-        identified(SheetProfile.transform(region, zone.frame.plane, plane), "bend:" + bend.id)
-      ));
+      for (region in material) domains.push(new FlatDomain(FlatOwner.Bend(bend.id),
+        identified(SheetProfile.transform(region, zone.frame.plane, plane), "bend:" + bend.id)));
       var guide = Segment.line(new Point2(zone.allowance / 2, 0), new Point2(zone.allowance / 2, zone.width));
       var intervals:Array<SeamInterval> = [];
       for (region in material) for (interval in BendSeam.materialIntervals(region, guide)) intervals.push(interval);
@@ -88,20 +78,17 @@ class FlatPattern {
         var end = plane.toLocal(zone.frame.plane.toWorld(new Vector(b.x, b.y)));
         lines.push(Segment.line(new Point2(start.x, start.y), new Point2(end.x, end.y)));
       }
-      bends.push(new FlatBend(
-        bend.id,
+      bends.push(new FlatBend(bend.id,
         bend.angle,
         bend.radius,
         zone.allowance,
         zone.width,
         sheet.isRipped(bend.id),
-        lines
-      ));
+        lines));
     }
     bends.sort(function(a:FlatBend, b:FlatBend):Int {
       return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-    }
-    );
+    });
     var regions = OutlineBoolean.unionMany([for (domain in domains) domain.outline]);
     return new FlatPattern(sheet.material, plane, domains, regions, bends);
   }

@@ -16,8 +16,9 @@ class HobberEnclosureGuardChecks {
     assembly.addTo(model, "");
     var state = model.initialState();
     var cutEnabled = false, stop = true, locked = true, lockDelay = 0.0;
-    var controller = new HobberEnclosureControl(state, stroke, o -> {cutEnabled = o.allowCut;
-    stop = o.stop;
+    var controller = new HobberEnclosureControl(state, stroke, o -> {
+      cutEnabled = o.allowCut;
+      stop = o.stop;
     });
     var input = new GuardInput();
     input.safetyReady = true;
@@ -48,10 +49,8 @@ class HobberEnclosureGuardChecks {
     input.spindleStandstill = false;
     input.openRequest = true;
     output = tick();
-    require(
-      stop && !cutEnabled && output.lock && state.joint(HobberEnclosureControl.JOINT) == 0,
-      "Spinning spindle keeps door stationary and locked"
-    );
+    require(stop && !cutEnabled && output.lock && state.joint(HobberEnclosureControl.JOINT) == 0,
+      "Spinning spindle keeps door stationary and locked");
     input.openRequest = false;
     for (_ in 0...25) {
       tick();
@@ -67,18 +66,14 @@ class HobberEnclosureGuardChecks {
     while (!input.open && elapsed < 10) {
       output = tick();
       var now = state.joint(HobberEnclosureControl.JOINT);
-      require(
-        now >= previous && now - previous <= SlidingDoor.SPEED_MM_PER_SECOND * dt + 1e-8,
-        "Door respects actuator rate"
-      );
+      require(now >= previous && now - previous <= SlidingDoor.SPEED_MM_PER_SECOND * dt + 1e-8,
+        "Door respects actuator rate");
       require(!cutEnabled, "Cutting stays inhibited throughout opening");
       previous = now;
       elapsed += dt;
     }
-    require(
-      input.open && !input.closed && Math.abs(state.joint(HobberEnclosureControl.JOINT) - stroke) < 1e-8,
-      "Actual joint reaches full open travel"
-    );
+    require(input.open && !input.closed && Math.abs(state.joint(HobberEnclosureControl.JOINT) - stroke) < 1e-8,
+      "Actual joint reaches full open travel");
     require(elapsed >= stroke / SlidingDoor.SPEED_MM_PER_SECOND, "Open feedback cannot arrive before physical travel");
     input.setupMode = true;
     input.holdToRun = true;
@@ -117,17 +112,13 @@ class HobberEnclosureGuardChecks {
     var switches = [for (sensor in definition.sensors) if (sensor.id == "enclosure/door/closed"
       || sensor.id == "enclosure/door/open") sensor];
     require(switches.length == 2, "Exported assembly contains both door end switches");
-    for (sensor in switches) require(
-      sensor.joint == HobberEnclosureControl.JOINT && sensor.kind == "joint_switch",
-      "Door feedback binds to the actual sliding joint"
-    );
+    for (sensor in switches) require(sensor.joint == HobberEnclosureControl.JOINT && sensor.kind == "joint_switch",
+      "Door feedback binds to the actual sliding joint");
     var roundtrip = machinekit.assembly.MachineAssembly.decode(assembly.encode()), reopened = new AssemblyModel("mm");
     roundtrip.addTo(reopened, "");
-    require(
-      [for (s in reopened.definition("reopened").sensors) if (s.id == "enclosure/door/closed"
+    require([for (s in reopened.definition("reopened").sensors) if (s.id == "enclosure/door/closed"
       || s.id == "enclosure/door/open") s].length == 2,
-      "Door switches survive assembly save/reopen"
-    );
+      "Door switches survive assembly save/reopen");
     Sys.println('Hobber door guard: $checks joint travel and interlock checks passed');
     return {
       checks: checks,

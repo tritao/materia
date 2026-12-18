@@ -23,7 +23,7 @@ class SimulatedPneumaticGripper implements SimulationStepObserver {
   var pulseEnds:Null<Int64>;
 
   public function new(runtime:RobotRuntime,
-    blueprint:RobotRuntimeBlueprint, commandChannel:String, graspSensor:String) {
+      blueprint:RobotRuntimeBlueprint, commandChannel:String, graspSensor:String) {
     if (runtime == null
       || blueprint == null || commandChannel == null || commandChannel.length == 0 || graspSensor == null
       || graspSensor.length == 0) throw "Simulated pneumatic gripper needs a runtime, logical command and jaw switch";
@@ -54,8 +54,8 @@ class SimulatedPneumaticGripper implements SimulationStepObserver {
     if (!confirmed) return [];
     var left:Array<Int> = [], right:Array<Int> = [];
     for (contact in contacts) if (contact.active && contact.otherKind == RobotContactOtherKind.Object) {
-      var pad:Null<Array<Int
-        >> = contact.linkIndex == contactLinks[0] ? left : contact.linkIndex == contactLinks[1] ? right : null;
+      var pad:Null<Array<Int>> = contact.linkIndex == contactLinks[0] ? left : contact.linkIndex == contactLinks[1]
+        ? right : null;
       if (pad != null && pad.indexOf(contact.otherObject) < 0) pad.push(contact.otherObject);
     }
     return [for (object in left) if (right.indexOf(object) >= 0) object];

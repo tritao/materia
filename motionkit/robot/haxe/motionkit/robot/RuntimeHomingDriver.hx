@@ -21,19 +21,17 @@ class RuntimeHomingDriver implements HomingDriver {
   final planner:AxisPlanner;
   final axes:Map<Int, HomingAxis> = new Map();
   final mappings:Map<Int, MotionAxis> = new Map();
-  final afterLatch:Void -> Void;
-  final deviceStop:Null<Void -> Bool>;
+  final afterLatch:Void->Void;
+  final deviceStop:Null<Void->Bool>;
 
   /** afterLatch resets the caller-owned encoder and stepper-slip monitors. */
-  public function new(
-    robot:Robot,
-    runtime:RobotRuntime,
-    homes:Array<HomingAxis>,
-    motionAxes:Array<MotionAxis>,
-    afterLatch:Void -> Void,
-    ?deviceStop:Void -> Bool,
-    ?derived:CouplingProjection
-  ) {
+  public function new(robot:Robot,
+      runtime:RobotRuntime,
+      homes:Array<HomingAxis>,
+      motionAxes:Array<MotionAxis>,
+      afterLatch:Void->Void,
+      ?deviceStop:Void->Bool,
+      ?derived:CouplingProjection) {
     if (robot == null || runtime == null || homes == null || homes.length == 0
       || motionAxes == null || afterLatch == null) throw "Homing driver requires runtime, axes and latch monitor reset";
     this.robot = robot;
@@ -55,20 +53,16 @@ class RuntimeHomingDriver implements HomingDriver {
       if (home != null && (axis.id != home.id
         || axis.jointScale(0) != 1.0)) throw "Homing requires the independent joint in SI coordinates";
       if (home != null) mappings.set(home.joint, axis);
-      expanded.push(new MotionAxis(
-        new MotionAxisBlueprint(
-          axis.id,
-          axis.jointIds,
-          home == null ? axis.lowerLimit : home.lowerTravel - axis.jointOffset(0),
-          home == null ? axis.upperLimit : home.upperTravel - axis.jointOffset(0),
-          axis.maxVelocity,
-          axis.maxAcceleration,
-          axis.homePosition,
-          [for (i in 0...axis.jointIndices.length) axis.jointScale(i)],
-          [for (i in 0...axis.jointIndices.length) axis.jointOffset(i)]
-        ),
-        names
-      ));
+      expanded.push(new MotionAxis(new MotionAxisBlueprint(axis.id,
+        axis.jointIds,
+        home == null ? axis.lowerLimit : home.lowerTravel - axis.jointOffset(0),
+        home == null ? axis.upperLimit : home.upperTravel - axis.jointOffset(0),
+        axis.maxVelocity,
+        axis.maxAcceleration,
+        axis.homePosition,
+        [for (i in 0...axis.jointIndices.length) axis.jointScale(i)],
+        [for (i in 0...axis.jointIndices.length) axis.jointOffset(i)]),
+        names));
     }
     for (home in homes) {
       var matched = false;
@@ -100,19 +94,16 @@ class RuntimeHomingDriver implements HomingDriver {
     afterLatch();
   }
 
-  public function moveTo(joint:Int, position:Float, velocity:Float, acceleration:Float):Void move(
-    requireAxis(joint),
+  public function moveTo(joint:Int, position:Float, velocity:Float, acceleration:Float):Void move(requireAxis(joint),
     position,
     velocity,
-    acceleration
-  );
+    acceleration);
 
-  public function returnHome(joint:Int, position:Float, velocity:Float, acceleration:Float):Void move(
-    requireAxis(joint),
+  public function returnHome(joint:Int, position:Float, velocity:Float,
+      acceleration:Float):Void move(requireAxis(joint),
     position,
     velocity,
-    acceleration
-  );
+    acceleration);
 
   function requireAxis(joint:Int):HomingAxis {
     var axis = axes.get(joint);
@@ -129,13 +120,11 @@ class RuntimeHomingDriver implements HomingDriver {
     // sub-period segments that a serial device cannot qualify or stream.
     var boundedAcceleration = Math.min(acceleration, axis.dynamics.planAcceleration(velocity));
     // Native plans anchor on held commanded coordinates, including measured following error.
-    var trajectory = planner.plan(
-      snapshot.setpointPositions.toArray(),
+    var trajectory = planner.plan(snapshot.setpointPositions.toArray(),
       {
         targets: [new AxisTarget(axis.id, position - mappings.get(axis.joint).jointOffset(0))],
         options: new MotionOptions(velocity, boundedAcceleration, axis.dynamics.planJerk(velocity))
-      }
-    ).trajectory;
+      }).trajectory;
     try {
       var stream = new TrajectoryStream(robot);
       var segments = trajectory.segments();
@@ -144,8 +133,7 @@ class RuntimeHomingDriver implements HomingDriver {
       var tag = nextTag;
       nextTag = Int64.add(nextTag, Int64.ofInt(1));
       var tolerances = [for (_ in snapshot.positions.toArray()) 1e-6];
-      var plan = stream.motionSubmission(
-        trajectory,
+      var plan = stream.motionSubmission(trajectory,
         0,
         segments.length,
         tag,
@@ -154,8 +142,7 @@ class RuntimeHomingDriver implements HomingDriver {
         native.calibrationRevision,
         false,
         tolerances,
-        ExecutionPlanPurpose.Homing
-      );
+        ExecutionPlanPurpose.Homing);
       robot.submit(RobotCommand.ExecutionPlan(plan));
     } catch (error:Dynamic) {
       trajectory.dispose();

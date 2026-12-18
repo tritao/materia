@@ -86,142 +86,106 @@ class AutomationTests {
       facility.addZone(new Zone("main", "Main floor", "map", Footprint.rectangle(40.0, 20.0)));
       var inbound = new Station("inbound", "Inbound", "main", "map", new Pose2(0.0, 0.0));
       var outbound = new Station("outbound", "Outbound", "main", "map", new Pose2(4.0, 0.0));
-      var rack = new Rack(
-        "rack-4",
+      var rack = new Rack("rack-4",
         "Rack 4",
         "main",
         "map",
         new Pose2(2.0, 1.0, Math.PI / 2),
-        [new RackSlot("A1", new RackSlotPose(0.2, 0.1, 0.8)), new RackSlot("A2", new RackSlotPose(0.2, -0.1, 1.2))]
-      );
+        [new RackSlot("A1", new RackSlotPose(0.2, 0.1, 0.8)), new RackSlot("A2", new RackSlotPose(0.2, -0.1, 1.2))]);
       var charger = new Charger("charger-2", "Charger 2", "main", "map", new Pose2(-1.0, 0.0), "type-2", 11.0);
       facility.addStation(inbound);
       facility.addStation(outbound);
       facility.addRack(rack);
       facility.addCharger(charger);
-      facility.addLane(new Lane(
-        "inbound-outbound",
+      facility.addLane(new Lane("inbound-outbound",
         inbound.id,
         outbound.id,
         new Path([inbound.pose, outbound.pose], "map"),
         2.0,
         0.2,
-        false
-      ));
-      facility.addLane(new Lane(
-        "inbound-rack",
+        false));
+      facility.addLane(new Lane("inbound-rack",
         inbound.id,
         rack.id,
         new Path([inbound.pose, new Pose2(2.0, 0.0), rack.pose], "map"),
         1.5,
-        1.5
-      ));
-      facility.addLane(new Lane(
-        "rack-outbound",
+        1.5));
+      facility.addLane(new Lane("rack-outbound",
         rack.id,
         outbound.id,
         new Path([rack.pose, new Pose2(3.0, 1.0), outbound.pose], "map"),
         1.5,
-        0.3
-      ));
-      facility.addIntersection(new Intersection(
-        "crossing",
+        0.3));
+      facility.addIntersection(new Intersection("crossing",
         "Main crossing",
         "main",
         "map",
-        ["inbound-outbound", "inbound-rack"]
-      ));
+        ["inbound-outbound", "inbound-rack"]));
       var lane:Lane = cast facility.lane("inbound-outbound");
       var storedRack:Rack = cast facility.rack("rack-4");
       equal(facility.stations().length, 4, "facility indexes stations and specialized locations");
       check(storedRack.hasSlot("A2"), "rack exposes a known slot");
       var slotPose = storedRack.slotPose("A2");
-      check(
-        Math.abs(slotPose.x - 2.1) < 1e-9 && Math.abs(slotPose.y - 1.2) < 1e-9
+      check(Math.abs(slotPose.x - 2.1) < 1e-9 && Math.abs(slotPose.y - 1.2) < 1e-9
         && Math.abs(slotPose.z - 1.2) < 1e-9 && Math.abs(slotPose.yaw - Math.PI / 2) < 1e-9,
-        "rack transforms its relative slot into the facility frame"
-      );
+        "rack transforms its relative slot into the facility frame");
       equal(lane.centerline.frameId, "map", "lane preserves its facility frame");
-      throws(
-        function() facility.addLane(new Lane(
-          "bad-frame",
-          inbound.id,
-          outbound.id,
-          new Path([inbound.pose, outbound.pose], "odom"),
-          1.0,
-          0.5
-        )),
-        "facility rejects a lane whose frame differs from its stations"
-      );
-      throws(
-        function() new Rack(
-          "bad-rack",
-          "Bad",
-          "main",
-          "map",
-          new Pose2(),
-          [new RackSlot("A", new RackSlotPose(0, 0, 1)), new RackSlot("A", new RackSlotPose(0, 0, 2))]
-        ),
-        "rack rejects duplicate slot IDs"
-      );
+      throws(function() facility.addLane(new Lane("bad-frame",
+        inbound.id,
+        outbound.id,
+        new Path([inbound.pose, outbound.pose], "odom"),
+        1.0,
+        0.5)),
+        "facility rejects a lane whose frame differs from its stations");
+      throws(function() new Rack("bad-rack",
+        "Bad",
+        "main",
+        "map",
+        new Pose2(),
+        [new RackSlot("A", new RackSlotPose(0, 0, 1)), new RackSlot("A", new RackSlotPose(0, 0, 2))]),
+        "rack rejects duplicate slot IDs");
       // A surface is the top a worker reaches over, positioned relative to its owner and turning with it.
       var top = new Surface(0.3, 0.2, 1.05, 0.5, 0.0, 0.25);
       var topCenter = top.centerIn(new Pose2(2.0, 1.0, Math.PI / 2));
-      check(
-        Math.abs(topCenter.x - 2.0) < 1e-9
+      check(Math.abs(topCenter.x - 2.0) < 1e-9
         && Math.abs(topCenter.y - 1.5) < 1e-9 && Math.abs(topCenter.yaw - (Math.PI / 2 + 0.25)) < 1e-9,
-        "a surface's centre and turn follow the pose of its owner"
-      );
+        "a surface's centre and turn follow the pose of its owner");
       throws(function() new Surface(0.0, 0.2, 1.0), "a surface needs a positive width");
       throws(function() new Surface(0.3, Math.NaN, 1.0), "a surface needs a finite depth");
       var bench = new Station("bench", "Bench", "main", "map", new Pose2(1.0, 0.0), top);
       check(bench.surface == top && outbound.surface == null, "a station keeps the surface it was given, or none");
-      var shelf = new Rack(
-        "shelf",
+      var shelf = new Rack("shelf",
         "Shelf",
         "main",
         "map",
         new Pose2(6.0, 0.0),
         [new RackSlot("S1", new RackSlotPose(0, 0, 1.0), [0.05, 0.04, 0.03])],
-        new Surface(0.4, 0.3, 0.9)
-      );
+        new Surface(0.4, 0.3, 0.9));
       var shelfSlot = shelf.slot("S1"), plainSlot = storedRack.slot("A1");
       var shelfItem = shelfSlot == null ? null : shelfSlot.itemHalfExtents;
-      check(
-        shelf.surface != null && shelfItem != null
+      check(shelf.surface != null && shelfItem != null
         && shelfItem[1] == 0.04 && storedRack.surface == null && plainSlot != null && plainSlot.itemHalfExtents == null,
-        "a rack keeps its surface, and its slots keep the size of what they hold, through its defensive copy"
-      );
-      throws(
-        function() new RackSlot("S", new RackSlotPose(0, 0, 1), [0.05, 0.04]),
-        "a slot's item extents need x, y, and z"
-      );
-      throws(
-        function() new RackSlot("S", new RackSlotPose(0, 0, 1), [0.05, -0.04, 0.03]),
-        "a slot's item extents must be positive"
-      );
+        "a rack keeps its surface, and its slots keep the size of what they hold, through its defensive copy");
+      throws(function() new RackSlot("S", new RackSlotPose(0, 0, 1), [0.05, 0.04]),
+        "a slot's item extents need x, y, and z");
+      throws(function() new RackSlot("S", new RackSlotPose(0, 0, 1), [0.05, -0.04, 0.03]),
+        "a slot's item extents must be positive");
       var router = new FacilityRouter(facility);
       var route = router.route(inbound.id, outbound.id);
       var routeLegs = route.legs();
-      check(
-        routeLegs.length == 2 && routeLegs[0].lane.id == "inbound-rack"
+      check(routeLegs.length == 2 && routeLegs[0].lane.id == "inbound-rack"
         && route.maximumSpeedMetersPerSecond == 0.3 && route.path.frameId == "map"
         && route.path.start().x == inbound.pose.x && route.path.goal().x == outbound.pose.x,
-        "facility router chooses the fastest lane sequence and composes its framed path"
-      );
+        "facility router chooses the fastest lane sequence and composes its framed path");
       var routeSpeedLimits = route.speedLimits();
-      check(
-        routeSpeedLimits.length == 2 && routeSpeedLimits[0].maximumSpeedMetersPerSecond == 1.5
+      check(routeSpeedLimits.length == 2 && routeSpeedLimits[0].maximumSpeedMetersPerSecond == 1.5
         && routeSpeedLimits[1].maximumSpeedMetersPerSecond == 0.3
         && Math.abs(routeSpeedLimits[0].endDistanceMeters - routeSpeedLimits[1].startDistanceMeters) < 1e-9,
-        "facility route preserves each lane speed interval along the composed path"
-      );
+        "facility route preserves each lane speed interval along the composed path");
       var reverseRoute = router.route(outbound.id, inbound.id);
       var reverseLegs = reverseRoute.legs();
-      check(
-        reverseLegs.length == 2 && reverseLegs[0].reversed && reverseLegs[1].reversed,
-        "facility router traverses bidirectional lanes while excluding one-way lanes"
-      );
+      check(reverseLegs.length == 2 && reverseLegs[0].reversed && reverseLegs[1].reversed,
+        "facility router traverses bidirectional lanes while excluding one-way lanes");
 
       var tasks:Array<Task> = [
         new Pick("pick-1", rack.id, "A1", payload),
@@ -242,10 +206,8 @@ class AutomationTests {
       fleet.addRobot(robot.id());
       var dispatcher = new Dispatcher(fleet);
       var assignment:FleetAssignment = cast dispatcher.dispatch(mission);
-      check(
-        assignment != null && assignment.robotId == robot.id(),
-        "dispatcher assigns a pending mission to the first ready robot"
-      );
+      check(assignment != null && assignment.robotId == robot.id(),
+        "dispatcher assigns a pending mission to the first ready robot");
       check(switch mission.status {
         case Running:
           true;
@@ -264,49 +226,30 @@ class AutomationTests {
       var traffic = new TrafficManager(facility, fleet);
       check(traffic.reserve("inbound-outbound", robot.id()), "fleet member reserves a free lane");
       check(traffic.reserve("inbound-outbound", robot.id()), "lane reservation is idempotent for its owner");
-      check(
-        !traffic.reserve("inbound-outbound", secondRobot.id()),
-        "traffic manager prevents a second robot from entering an occupied lane"
-      );
+      check(!traffic.reserve("inbound-outbound", secondRobot.id()),
+        "traffic manager prevents a second robot from entering an occupied lane");
       equal(traffic.owner("inbound-outbound"), robot.id(), "traffic manager reports the lane owner");
       check(traffic.release("inbound-outbound", robot.id()), "owner releases its lane");
       check(traffic.reserve("inbound-outbound", secondRobot.id()), "waiting robot can reserve the released lane");
       check(traffic.release("inbound-outbound", secondRobot.id()), "second lane owner releases its reservation");
-      check(
-        traffic.reserve("inbound-outbound", robot.id()) && !traffic.reserve("inbound-rack",
-        secondRobot.id()) && traffic.conflictRegionOwner("crossing") == robot.id() && traffic.release(
-          "inbound-outbound",
-          robot.id()
-        ) && traffic.reserve(
-          "inbound-rack",
-          secondRobot.id()
-        ) && traffic.release(
-          "inbound-rack",
-          secondRobot.id()
-        ),
-        "intersecting lanes require exclusive passage through their shared region"
-      );
+      check(traffic.reserve("inbound-outbound", robot.id()) && !traffic.reserve("inbound-rack",
+        secondRobot.id()) && traffic.conflictRegionOwner("crossing") == robot.id()
+        && traffic.release("inbound-outbound",
+        robot.id()) && traffic.reserve("inbound-rack",
+        secondRobot.id()) && traffic.release("inbound-rack",
+        secondRobot.id()),
+        "intersecting lanes require exclusive passage through their shared region");
       traffic.setSpeedZone(new TrafficSpeedZone("slow-rack", ["inbound-rack"], 0.1));
       var slowed = traffic.route(inbound.id, outbound.id);
-      check(
-        slowed.legs().length == 1
+      check(slowed.legs().length == 1
         && slowed.legs()[0].lane.id == "inbound-outbound" && traffic.clearSpeedZone("slow-rack"),
-        "a temporary speed cap changes the fastest route and can be cleared"
-      );
-      check(
-        traffic.reserve("inbound-outbound",
-        robot.id()) && !traffic.reserveIntersection(rack.id, robot.id()) && traffic.release(
-          "inbound-outbound",
-          robot.id()
-        ) && traffic.reserveIntersection(
-          rack.id,
-          robot.id()
-        ) && traffic.releaseIntersection(
-          rack.id,
-          robot.id()
-        ),
-        "individual resource locks reject acquisition that violates global deadlock order"
-      );
+        "a temporary speed cap changes the fastest route and can be cleared");
+      check(traffic.reserve("inbound-outbound",
+        robot.id()) && !traffic.reserveIntersection(rack.id, robot.id()) && traffic.release("inbound-outbound",
+        robot.id()) && traffic.reserveIntersection(rack.id,
+        robot.id()) && traffic.releaseIntersection(rack.id,
+        robot.id()),
+        "individual resource locks reject acquisition that violates global deadlock order");
 
       for (index in 0...4) mission.completeCurrentTask();
       check(switch mission.status {
@@ -330,65 +273,41 @@ class AutomationTests {
       var thirdRobot = new AutomationFakeRobot("forklift-3", robotModel);
       world.attach(thirdRobot);
       fleet.addRobot(thirdRobot.id());
-      check(
-        traffic.reserveRoute(route, robot.id(), 1),
-        "traffic manager atomically reserves every lane and intermediate junction for a route"
-      );
+      check(traffic.reserveRoute(route, robot.id(), 1),
+        "traffic manager atomically reserves every lane and intermediate junction for a route");
       equal(traffic.owner("inbound-rack"), robot.id(), "route reservation owns its first lane");
       equal(traffic.intersectionOwner(rack.id), robot.id(), "route reservation owns the shared rack junction");
-      check(
-        !traffic.reserveRoute(reverseRoute, secondRobot.id(), 5) && !traffic.reserveRoute(
-          reverseRoute,
-          thirdRobot.id(),
-          10
-        ),
-        "conflicting route reservations wait without holding partial resources"
-      );
+      check(!traffic.reserveRoute(reverseRoute, secondRobot.id(), 5) && !traffic.reserveRoute(reverseRoute,
+        thirdRobot.id(),
+        10),
+        "conflicting route reservations wait without holding partial resources");
       var routeQueue = traffic.waitingForLane("inbound-rack");
-      check(
-        routeQueue.length == 2 && routeQueue[0] == thirdRobot.id() && routeQueue[1] == secondRobot.id(),
-        "traffic route waiters are ordered by priority and then arrival"
-      );
-      check(
-        !traffic.releaseRoute(reverseRoute, secondRobot.id()) && traffic.waitingForLane("inbound-rack").length == 1
+      check(routeQueue.length == 2 && routeQueue[0] == thirdRobot.id() && routeQueue[1] == secondRobot.id(),
+        "traffic route waiters are ordered by priority and then arrival");
+      check(!traffic.releaseRoute(reverseRoute, secondRobot.id()) && traffic.waitingForLane("inbound-rack").length == 1
         && traffic.waitingForLane("inbound-rack")[0] == thirdRobot.id(),
-        "cancelling a pending route request removes its waiter without releasing another robot's route"
-      );
-      check(
-        traffic.releaseRoute(route, robot.id()) && traffic.reserveRoute(reverseRoute, thirdRobot.id(), 10),
-        "highest-priority route acquires the complete resource bundle when released"
-      );
-      check(
-        !traffic.reserveRoute(reverseRoute, secondRobot.id(), 5),
-        "lower-priority route remains queued behind an active reservation"
-      );
-      check(
-        traffic.releaseRoute(reverseRoute,
-        thirdRobot.id()) && traffic.reserveRoute(reverseRoute, secondRobot.id(), 5) && traffic.releaseRoute(
-          reverseRoute,
-          secondRobot.id()
-        ),
-        "queued route proceeds after the higher-priority robot releases its bundle"
-      );
+        "cancelling a pending route request removes its waiter without releasing another robot's route");
+      check(traffic.releaseRoute(route, robot.id()) && traffic.reserveRoute(reverseRoute, thirdRobot.id(), 10),
+        "highest-priority route acquires the complete resource bundle when released");
+      check(!traffic.reserveRoute(reverseRoute, secondRobot.id(), 5),
+        "lower-priority route remains queued behind an active reservation");
+      check(traffic.releaseRoute(reverseRoute,
+        thirdRobot.id()) && traffic.reserveRoute(reverseRoute, secondRobot.id(), 5)
+        && traffic.releaseRoute(reverseRoute,
+        secondRobot.id()),
+        "queued route proceeds after the higher-priority robot releases its bundle");
       traffic.blockLane("inbound-rack", "pallet spill");
-      check(
-        !traffic.reserveRoute(route, robot.id(), 10)
+      check(!traffic.reserveRoute(route, robot.id(), 10)
         && traffic.laneBlockReason("inbound-rack") == "pallet spill" && traffic.reservedLanes(robot.id()).length == 0,
-        "blocked lanes reject route acquisition without partial reservations"
-      );
-      check(
-        traffic.unblockLane("inbound-rack") && traffic.reserveRoute(route, robot.id()) && traffic.releaseRoute(
-          route,
-          robot.id()
-        ),
-        "clearing a lane block allows a complete route reservation"
-      );
+        "blocked lanes reject route acquisition without partial reservations");
+      check(traffic.unblockLane("inbound-rack") && traffic.reserveRoute(route, robot.id())
+        && traffic.releaseRoute(route,
+        robot.id()),
+        "clearing a lane block allows a complete route reservation");
 
-      var executableMission = new Mission(
-        "mission-19",
+      var executableMission = new Mission("mission-19",
         "Execute work order",
-        [new Transport("move-2", inbound.id, outbound.id, payload), new Charge("charge-3", charger.id, 0.95)]
-      );
+        [new Transport("move-2", inbound.id, outbound.id, payload), new Charge("charge-3", charger.id, 0.95)]);
       var executableAssignment:FleetAssignment = cast dispatcher.dispatch(executableMission);
       var skillFactory = new ScriptedTaskSkillFactory();
       var executor = new MissionExecutor(fleet, executableAssignment, facility, skillFactory);
@@ -420,11 +339,9 @@ class AutomationTests {
         case _:
           false;
       }, "skill completion propagates to the mission lifecycle");
-      equal(
-        fleet.assignmentForMission(executableMission.id),
+      equal(fleet.assignmentForMission(executableMission.id),
         null,
-        "mission executor releases its fleet assignment at completion"
-      );
+        "mission executor releases its fleet assignment at completion");
 
       var rejectedMission = new Mission("mission-20", "Rejected task", [new Charge("charge-4", charger.id, 0.8)]);
       var rejectedAssignment:FleetAssignment = cast dispatcher.dispatch(rejectedMission);
@@ -445,11 +362,9 @@ class AutomationTests {
       }, "executor failure propagates to mission status");
       equal(fleet.assignmentForMission(rejectedMission.id), null, "failed mission releases its fleet assignment");
 
-      var cancellableMission = new Mission(
-        "mission-22",
+      var cancellableMission = new Mission("mission-22",
         "Cancellable order",
-        [new Charge("charge-5", charger.id, 0.85)]
-      );
+        [new Charge("charge-5", charger.id, 0.85)]);
       var cancellableAssignment:FleetAssignment = cast dispatcher.dispatch(cancellableMission);
       var pendingSkillFactory = new ScriptedTaskSkillFactory(false, false);
       var cancellableExecutor = new MissionExecutor(fleet, cancellableAssignment, facility, pendingSkillFactory);
@@ -475,18 +390,14 @@ class AutomationTests {
       }, "executor cancellation reaches the active RobotKit skill");
       equal(fleet.assignmentForMission(cancellableMission.id), null, "cancelled mission releases its fleet assignment");
 
-      var transportMission = new Mission(
-        "mission-21",
+      var transportMission = new Mission("mission-21",
         "Drive between stations",
-        [new Transport("move-3", inbound.id, outbound.id, payload)]
-      );
+        [new Transport("move-3", inbound.id, outbound.id, payload)]);
       var transportAssignment:FleetAssignment = cast dispatcher.dispatch(transportMission);
-      var transportExecutor = new MissionExecutor(
-        fleet,
+      var transportExecutor = new MissionExecutor(fleet,
         transportAssignment,
         facility,
-        new FacilityTransportSkillFactory(robotModel, robotDefinition.profile)
-      );
+        new FacilityTransportSkillFactory(robotModel, robotDefinition.profile));
       transportExecutor.start();
       check(switch transportExecutor.update(0.02) {
         case MissionExecutionStatus.Succeeded:
@@ -519,12 +430,10 @@ class AutomationTests {
     if (!value) throw 'assertion failed: $message';
   }
 
-  static function equal(actual:Dynamic, expected:Dynamic, message:String):Void check(
-    actual == expected,
-    '$message (expected ${Std.string(expected)}, got ${Std.string(actual)})'
-  );
+  static function equal(actual:Dynamic, expected:Dynamic, message:String):Void check(actual == expected,
+    '$message (expected ${Std.string(expected)}, got ${Std.string(actual)})');
 
-  static function throws(action:Void -> Void, message:String):Void {
+  static function throws(action:Void->Void, message:String):Void {
     var didThrow = false;
     try action() catch (_:Dynamic) didThrow = true;
     check(didThrow, message);
@@ -539,29 +448,24 @@ class AutomationTests {
     var rightWheel = model.addLink(new Link("right wheel", "link/right-wheel"));
     var liftJoint = model.addJoint(new Joint("mast lift", JointType.Prismatic, base, lift, "joint/lift"));
     liftJoint.limits = new JointLimits(0.0, 1.0, 1.0, 100.0);
-    var leftJoint = model.addJoint(new Joint(
-      "left wheel joint",
+    var leftJoint = model.addJoint(new Joint("left wheel joint",
       JointType.Continuous,
       base,
       leftWheel,
-      "joint/left-wheel"
-    ));
+      "joint/left-wheel"));
     leftJoint.axis = [0.0, 1.0, 0.0];
     leftJoint.limits = new JointLimits(-100.0, 100.0, 100.0, 100.0);
-    var rightJoint = model.addJoint(new Joint(
-      "right wheel joint",
+    var rightJoint = model.addJoint(new Joint("right wheel joint",
       JointType.Continuous,
       base,
       rightWheel,
-      "joint/right-wheel"
-    ));
+      "joint/right-wheel"));
     rightJoint.axis = [0.0, 1.0, 0.0];
     rightJoint.limits = new JointLimits(-100.0, 100.0, 100.0, 100.0);
-    profile.mobileBase = new RobotMobileConfiguration(
-      RobotDriveConfiguration.Differential("joint/left-wheel", "joint/right-wheel", 0.1, 0.5),
+    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+      "joint/right-wheel", 0.1, 0.5),
       1.0,
-      1.0
-    );
+      1.0);
     return new robotkit.model.RobotDefinition(model, profile);
   }
 
@@ -579,13 +483,11 @@ class AutomationTests {
       var linkNames = [for (link in model.links) link.name];
       var jointNames = [for (joint in model.joints) joint.name];
       var blueprint = RobotRuntimeCompiler.compile(model, profile);
-      var simulationRobot = new SimulatedRobot(
-        "mission-forklift",
+      var simulationRobot = new SimulatedRobot("mission-forklift",
         simulation.addRobot(blueprint),
         "mission forklift",
         linkNames,
-        jointNames
-      );
+        jointNames);
       var liveRobot = new RecordingRobot(simulationRobot, cast writer);
       world.attach(liveRobot);
 
@@ -595,14 +497,12 @@ class AutomationTests {
       var destination = new Station("destination", "Destination", "floor", "map", new Pose2(0.18, 0.0, 0.0));
       facility.addStation(origin);
       facility.addStation(destination);
-      facility.addLane(new Lane(
-        "main-lane",
+      facility.addLane(new Lane("main-lane",
         origin.id,
         destination.id,
         new Path([origin.pose, destination.pose], "map"),
         1.5,
-        0.5
-      ));
+        0.5));
 
       var fleet = new Fleet("test-fleet", world);
       fleet.addRobot(liveRobot.id());
@@ -616,10 +516,8 @@ class AutomationTests {
       fleet.addRobot(trafficRobot.id());
       var traffic = new TrafficManager(facility, fleet);
       var route = new FacilityRouter(facility).route(origin.id, destination.id);
-      check(
-        traffic.reserveRoute(route, trafficRobot.id()),
-        "another fleet robot can hold a transport route before mission execution"
-      );
+      check(traffic.reserveRoute(route, trafficRobot.id()),
+        "another fleet robot can hold a transport route before mission execution");
       var executor = new MissionExecutor(fleet, assignment, facility, liveFactory, traffic);
       executor.start();
       var waitingNavigation:Navigation = cast liveFactory.lastNavigation;
@@ -629,13 +527,14 @@ class AutomationTests {
         case _:
           false;
       }
-      && switch waitingNavigation.status {
+        && switch waitingNavigation.status {
         case robotkit.navigation.NavigationStatus.Idle:
           true;
         case _:
           false;
       }
-      && traffic.owner("main-lane") == trafficRobot.id() && traffic.waitingForLane("main-lane").indexOf(liveRobot.id())
+        && traffic.owner("main-lane") == trafficRobot.id()
+        && traffic.waitingForLane("main-lane").indexOf(liveRobot.id())
         >= 0, "mission waits for an occupied route before starting its transport skill");
       traffic.releaseRoute(route, trafficRobot.id());
       var acquiredStatus = executor.update(0.01);
@@ -645,7 +544,7 @@ class AutomationTests {
         case _:
           false;
       }
-      && traffic.owner("main-lane") == liveRobot.id() && switch waitingNavigation.status {
+        && traffic.owner("main-lane") == liveRobot.id() && switch waitingNavigation.status {
         case robotkit.navigation.NavigationStatus.Following:
           true;
         case _:
@@ -659,15 +558,14 @@ class AutomationTests {
         case _:
           false;
       }
-      && ticks < 300) {
+        && ticks < 300) {
         executionStatus = executor.update(0.01);
         if (switch executionStatus {
           case MissionExecutionStatus.Running:
             true;
           case _:
             false;
-        }
-        ) simulationHarness.step(Int64.ofInt((ticks + 1) * 10000000));
+        }) simulationHarness.step(Int64.ofInt((ticks + 1) * 10000000));
         ticks++;
       }
       check(switch executionStatus {
@@ -676,7 +574,7 @@ class AutomationTests {
         case _:
           false;
       }
-      && ticks < 300, "fleet mission drives the simulated robot to its facility destination");
+        && ticks < 300, "fleet mission drives the simulated robot to its facility destination");
       check(switch mission.status {
         case MissionStatus.Succeeded:
           true;
@@ -685,62 +583,50 @@ class AutomationTests {
       }, "simulated skill completion closes the assigned mission");
       equal(traffic.owner("main-lane"), null, "mission completion releases its route reservation");
 
-      check(
-        traffic.reserveRoute(route, trafficRobot.id()),
-        "another robot can reserve the route for a pending-mission cancellation check"
-      );
+      check(traffic.reserveRoute(route, trafficRobot.id()),
+        "another robot can reserve the route for a pending-mission cancellation check");
       var cancelledMission = new Mission("cancelled-transport", "Cancel a queued transport", [task]);
       var cancelledAssignment:FleetAssignment = cast dispatcher.dispatch(cancelledMission);
       var cancelledFactory = new MobileTransportSkillFactory(model, profile);
       var cancelledExecutor = new MissionExecutor(fleet, cancelledAssignment, facility, cancelledFactory, traffic);
       cancelledExecutor.start();
-      check(
-        traffic.waitingForLane("main-lane").indexOf(liveRobot.id()) >= 0,
-        "queued transport records its robot in the route waiter list"
-      );
+      check(traffic.waitingForLane("main-lane").indexOf(liveRobot.id()) >= 0,
+        "queued transport records its robot in the route waiter list");
       cancelledExecutor.cancel();
       check(traffic.waitingForLane("main-lane").length == 0
         && traffic.owner("main-lane") == trafficRobot.id() && switch cancelledMission.status {
-        case MissionStatus.Cancelled:
-          true;
-        case _:
-          false;
-      }, "cancelling a queued mission removes its waiter and preserves the route owner");
+          case MissionStatus.Cancelled:
+            true;
+          case _:
+            false;
+        }, "cancelling a queued mission removes its waiter and preserves the route owner");
       traffic.releaseRoute(route, trafficRobot.id());
       var liveNavigation:Navigation = cast liveFactory.lastNavigation;
       var liveEstimateValue:LocalizationState = cast liveNavigation.localization.state();
-      check(
-        Math.abs(liveEstimateValue.pose.x - destination.pose.x) <= 0.02,
-        "mission executor leaves the live odometry at the station goal"
-      );
+      check(Math.abs(liveEstimateValue.pose.x - destination.pose.x) <= 0.02,
+        "mission executor leaves the live odometry at the station goal");
       check(liveRobot.recordingError == null, "recording adapter preserves an error-free live run");
 
       var liveWriter:McapRobotRecording = cast writer;
-      check(
-        Int64.compare(liveWriter.status().dropped, Int64.ofInt(0)) == 0,
-        "MCAP writer has no dropped mission events before shutdown"
-      );
+      check(Int64.compare(liveWriter.status().dropped, Int64.ofInt(0)) == 0,
+        "MCAP writer has no dropped mission events before shutdown");
       liveWriter.close();
       writer = null;
       var recording = McapRecordingReader.load(recordingPath);
       check(recording.commands.length > 0, "RecordingRobot captures the skill's joint target batches in MCAP");
       check(recording.snapshots.length > 1, "RecordingRobot captures the mission's observation stream in MCAP");
-      var replay = new ReplayRobot(
-        liveRobot.id(),
+      var replay = new ReplayRobot(liveRobot.id(),
         recording,
         new RobotDescription(liveRobot.id(), "recorded mission forklift", linkNames, jointNames),
-        new RobotCapabilities(
-          liveRobot.id(),
-          jointNames.length,
-          [
-            robotkit.core.JointTargetMode.Position,
-            robotkit.core.JointTargetMode.Velocity,
-            robotkit.core.JointTargetMode.Effort
-          ],
-          robotkit.core.ExecutionCapabilities.unavailable(),
-          new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked)
-        )
-      );
+        new RobotCapabilities(liveRobot.id(),
+        jointNames.length,
+        [
+          robotkit.core.JointTargetMode.Position,
+          robotkit.core.JointTargetMode.Velocity,
+          robotkit.core.JointTargetMode.Effort
+        ],
+        robotkit.core.ExecutionCapabilities.unavailable(),
+        new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked)));
       replayWorld = new RobotWorld();
       replayWorld.attach(replay);
       var replayFleet = new Fleet("replay-fleet", replayWorld);
@@ -760,7 +646,7 @@ class AutomationTests {
         case _:
           false;
       }
-      && replayTicks < 300) {
+        && replayTicks < 300) {
         replayStatus = replayExecutor.update(0.01);
         replayTicks++;
         if (switch replayStatus {
@@ -768,8 +654,7 @@ class AutomationTests {
             true;
           case _:
             false;
-        }
-        ) {
+        }) {
           if (!replay.advance()) break;
         }
       }
@@ -779,16 +664,12 @@ class AutomationTests {
         case _:
           false;
       }
-      && replayTicks < 300, "the recorded facility mission succeeds through ReplayRobot");
+        && replayTicks < 300, "the recorded facility mission succeeds through ReplayRobot");
       equal(replayTraffic.owner("main-lane"), null, "replayed mission releases its route reservation");
-      check(
-        replay.generatedCommands.commands.length > 0,
-        "ReplayRobot captures commands generated by the same task skill factory"
-      );
-      check(
-        replay.generatedCommands.commands.length == recording.commands.length,
-        "replayed mission emits the same number of target batches as the MCAP run"
-      );
+      check(replay.generatedCommands.commands.length > 0,
+        "ReplayRobot captures commands generated by the same task skill factory");
+      check(replay.generatedCommands.commands.length == recording.commands.length,
+        "replayed mission emits the same number of target batches as the MCAP run");
       var commandsMatch = replay.generatedCommands.commands.length == recording.commands.length;
       for (commandIndex in 0...recording.commands.length) {
         switch recording.commands[commandIndex] {
@@ -813,10 +694,8 @@ class AutomationTests {
       check(commandsMatch, "MCAP skill commands replay with the same joint targets and values");
       var replayNavigation:Navigation = cast replayFactory.lastNavigation;
       var replayEstimateValue:LocalizationState = cast replayNavigation.localization.state();
-      check(
-        Math.abs(replayEstimateValue.pose.x - destination.pose.x) <= 0.02,
-        "replayed mission reaches the same facility station pose"
-      );
+      check(Math.abs(replayEstimateValue.pose.x - destination.pose.x) <= 0.02,
+        "replayed mission reaches the same facility station pose");
 
       replayWorld.close();
       replayWorld = null;
@@ -828,8 +707,7 @@ class AutomationTests {
       if (replayWorld != null) replayWorld.close();
       world.close();
       if (!closed) simulationHarness.dispose();
-      if (writer != null) try cast(writer, McapRobotRecording).close() catch (_:Dynamic) {
-      }
+      if (writer != null) try cast(writer, McapRobotRecording).close() catch (_:Dynamic) {}
       cleanupRecording(recordingPath);
       throw error;
     }
@@ -848,15 +726,14 @@ private class AutomationFakeRobot implements Robot {
   final descriptionValue:RobotDescription;
   final capabilitiesValue:RobotCapabilities;
   final snapshotValue:RobotSnapshot;
-  var changeListener:Null<RobotId -> Void> = null;
+  var changeListener:Null<RobotId->Void> = null;
 
   public function new(id:RobotId, model:RobotModel) {
     logicalId = id;
     var links = [for (link in model.links) link.name];
     var joints = [for (joint in model.joints) joint.name];
     descriptionValue = new RobotDescription(logicalId, model.name, links, joints);
-    capabilitiesValue = new RobotCapabilities(
-      logicalId,
+    capabilitiesValue = new RobotCapabilities(logicalId,
       joints.length,
       [
         robotkit.core.JointTargetMode.Position,
@@ -864,18 +741,15 @@ private class AutomationFakeRobot implements Robot {
         robotkit.core.JointTargetMode.Effort
       ],
       robotkit.core.ExecutionCapabilities.unavailable(),
-      new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked)
-    );
-    snapshotValue = new RobotSnapshot(
-      logicalId,
+      new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
+    snapshotValue = new RobotSnapshot(logicalId,
       Int64.ofInt(0),
       Int64.ofInt(0),
       [for (_ in joints) 0.0],
       [for (_ in joints) 0.0],
       [for (_ in joints) 0.0],
       0,
-      0
-    );
+      0);
   }
   public function id():RobotId return logicalId;
   public function status():RobotStatus return Ready;
@@ -885,13 +759,10 @@ private class AutomationFakeRobot implements Robot {
   public function streams():robotkit.streams.SensorStreams return new robotkit.streams.SensorStreams();
   public function events(afterOrdinal:Int64, max:Int):Array<robotkit.core.RobotEvent> return [];
   public function fault():Null<RobotFault> return null;
-  public function submit(command:RobotCommand):Void {
-  }
-  public function stop(mode:StopMode):Void {
-  }
-  public function resetSafety():Void {
-  }
-  public function setChangeListener(listener:Null<RobotId -> Void>):Void changeListener = listener;
+  public function submit(command:RobotCommand):Void {}
+  public function stop(mode:StopMode):Void {}
+  public function resetSafety():Void {}
+  public function setChangeListener(listener:Null<RobotId->Void>):Void changeListener = listener;
   public function close():Void changeListener = null;
 }
 
@@ -926,8 +797,7 @@ private class ScriptedTaskSkill implements Skill {
         true;
       case _:
         false;
-    }
-    ) currentStatus = Succeeded;
+    }) currentStatus = Succeeded;
     return currentStatus;
   }
   public function cancel():Void {
@@ -936,8 +806,7 @@ private class ScriptedTaskSkill implements Skill {
         true;
       case _:
         false;
-    }
-    ) currentStatus = Cancelled;
+    }) currentStatus = Cancelled;
   }
   public function status():SkillStatus return currentStatus;
   public function result():Null<SkillResult> return null;
@@ -963,12 +832,10 @@ private class FacilityTransportSkillFactory implements TaskSkillFactory {
         var localization = new FixedPoseLocalization(destination.pose);
         var navigation = new Navigation(base, localization, 0.2, 0.2, 0.8);
         var route = new FacilityRouter(facility).route(pickup.id, destination.id);
-        new FollowPath(
-          navigation,
+        new FollowPath(navigation,
           route.path,
           new NavigationGoal(destination.pose, destination.frameId),
-          route.speedLimits()
-        );
+          route.speedLimits());
       case _:
         throw 'unsupported task kind ${Std.string(task.kind)}';
     }
@@ -982,8 +849,7 @@ private class FixedPoseLocalization implements Localization {
   public function new(pose:Pose2) this.pose = pose;
 
   public function update(snapshot:RobotSnapshot):LocalizationState {
-    currentState = new LocalizationState(
-      snapshot.sourceSequence,
+    currentState = new LocalizationState(snapshot.sourceSequence,
       pose,
       "map",
       "base",
@@ -992,8 +858,7 @@ private class FixedPoseLocalization implements Localization {
       snapshot.sourceTimestampNs,
       snapshot.receivedTimestampNs,
       snapshot.sourceClockId,
-      snapshot.receivedClockId
-    );
+      snapshot.receivedClockId);
     return currentState;
   }
 
@@ -1023,12 +888,10 @@ private class MobileTransportSkillFactory implements TaskSkillFactory {
         var navigation = new Navigation(base, localization, 0.2, 0.2, 0.8);
         lastNavigation = navigation;
         var route = new FacilityRouter(facility).route(pickup.id, destination.id);
-        new FollowPath(
-          navigation,
+        new FollowPath(navigation,
           route.path,
           new NavigationGoal(destination.pose, destination.frameId, 0.02, 0.1),
-          route.speedLimits()
-        );
+          route.speedLimits());
       case _:
         throw 'unsupported task kind ${Std.string(task.kind)}';
     }

@@ -36,41 +36,29 @@ import haxeon.ui.widgets.text.Text;
   public static function build(app:ReferenceEditorApp, context:BuildContext, width:Float = 1000.0):View {
     var tokens = app.appearance.theme.tokens;
     var interactive = app.startLoading == null && !app.documents.blocked();
-    var rows:Array<Keyed> = [new Keyed(
-      "title",
-      new Text("Start", null, tokens.textPrimary, TextStyleOverride.text(22.0))
-    )];
+    var rows:Array<Keyed> = [new Keyed("title",
+      new Text("Start", null, tokens.textPrimary, TextStyleOverride.text(22.0)))];
     var loading = app.startLoading;
     if (loading != null) rows.push(new Keyed("loading", loadingRow(app, loading)));
-    else if (app.startFailure != null) rows.push(new Keyed(
-      "failure",
-      new Text(app.startFailure, null, tokens.danger, TextStyleOverride.text(13.0))
-    ));
+    else if (app.startFailure != null) rows.push(new Keyed("failure",
+      new Text(app.startFailure, null, tokens.danger, TextStyleOverride.text(13.0))));
 
     rows.push(new Keyed("new-heading", app.sectionHeading("NEW FILE")));
-    rows.push(new Keyed(
-      "new",
-      cardRow(
-        [
-          commandCard(
-            "empty",
-            "editor.new",
-            "Empty scene",
-            IconName.NewFile,
-            ["Start with a blank scene"],
-            app
-          ),
-          commandCard(
-            "open",
-            "editor.open",
-            "Open file...",
-            IconName.FolderOpen,
-            ["Open a saved scene or project"],
-            app
-          )
-        ]
-      )
-    ));
+    rows.push(new Keyed("new",
+      cardRow([
+        commandCard("empty",
+          "editor.new",
+          "Empty scene",
+          IconName.NewFile,
+          ["Start with a blank scene"],
+          app),
+        commandCard("open",
+          "editor.open",
+          "Open file...",
+          IconName.FolderOpen,
+          ["Open a saved scene or project"],
+          app)
+      ])));
 
     rows.push(new Keyed("recent-heading", app.sectionHeading("RECENT FILES")));
     var recentCards:Array<Keyed> = [];
@@ -78,25 +66,16 @@ import haxeon.ui.widgets.text.Text;
     for (path in recent) {
       var target = path;
       recentCards.push(new Keyed("recent:" + path,
-        card(app, StartPath.withoutDirectory(path), IconName.NewFile, [shorten(
-          StartPath.directory(path),
-          34
-        )], null, interactive, function() {
-        app.requestOpenPath(target);
-      }
-      )));
+        card(app, StartPath.withoutDirectory(path), IconName.NewFile, [shorten(StartPath.directory(path),
+        34)], null, interactive, function() {
+          app.requestOpenPath(target);
+        })));
     }
-    rows.push(new Keyed(
-      "recent",
-      recentCards.length == 0 ? new Text(
-        "Files you open or save appear here.",
-        null,
-        tokens.textSecondary,
-        TextStyleOverride.text(12.0)
-      ) : cardRow(
-        recentCards
-      )
-    ));
+    rows.push(new Keyed("recent",
+      recentCards.length == 0 ? new Text("Files you open or save appear here.",
+      null,
+      tokens.textSecondary,
+      TextStyleOverride.text(12.0)) : cardRow(recentCards)));
 
     rows.push(new Keyed("examples-heading", app.sectionHeading("EXAMPLES")));
     var browser = app.startExamples;
@@ -111,23 +90,19 @@ import haxeon.ui.widgets.text.Text;
       var button = new Button(category, null, function() {
         browser.selectCategory(chosenCategory);
         app.invalidateView();
-      }, null, browser.category == category ? ButtonVariant.Primary : ButtonVariant.Secondary, browser.category == category
-      );
+      }, null, browser.category == category ? ButtonVariant.Primary : ButtonVariant.Secondary,
+        browser.category == category);
       filters.push(new Keyed(category, button));
     }
     rows.push(new Keyed("categories", cardRow(filters)));
     var families = browser.filtered(available);
     var count = 0;
     for (family in families) count += family.examples.length;
-    rows.push(new Keyed(
-      "count",
-      new Text(
-        count + (count == 1 ? " example" : " examples"),
-        null,
-        tokens.textSecondary,
-        TextStyleOverride.text(12.0)
-      )
-    ));
+    rows.push(new Keyed("count",
+      new Text(count + (count == 1 ? " example" : " examples"),
+      null,
+      tokens.textSecondary,
+      TextStyleOverride.text(12.0))));
     var contentWidth = Math.max(1.0, width - 48.0);
     var cardWidth = Math.min(CARD_WIDTH, contentWidth);
     var columns = Std.int(Math.max(1.0, Math.floor((contentWidth + 10.0) / (CARD_WIDTH + 10.0))));
@@ -136,10 +111,8 @@ import haxeon.ui.widgets.text.Text;
       if (category == "All") continue;
       var categoryFamilies = [for (family in families) if (family.category == category) family];
       if (categoryFamilies.length == 0) continue;
-      if (browser.category == "All") rows.push(new Keyed(
-        "category-heading:" + category,
-        new Text(category, null, tokens.textPrimary, TextStyleOverride.text(18.0))
-      ));
+      if (browser.category == "All") rows.push(new Keyed("category-heading:" + category,
+        new Text(category, null, tokens.textPrimary, TextStyleOverride.text(18.0))));
       var singles:Array<Keyed> = [];
       var groupedFamilies:Array<ExampleFamily> = [];
       for (family in categoryFamilies) {
@@ -151,33 +124,23 @@ import haxeon.ui.widgets.text.Text;
           singles.push(new Keyed(entry.id, exampleCard(app, family, entry, cardWidth, false, interactive)));
         }
       }
-      if (singles.length > 0) rows.push(new Keyed(
-        "singles:" + category,
-        cardGrid(singles, columns)
-      ));
+      if (singles.length > 0) rows.push(new Keyed("singles:" + category,
+        cardGrid(singles, columns)));
       for (family in groupedFamilies) {
-        rows.push(new Keyed(
-          "family-heading:" + family.id,
-          new Text(family.title, null, tokens.textSecondary, TextStyleOverride.text(14.0))
-        ));
-        var variants = [for (entry in family.examples) new Keyed(
-          entry.id,
-          exampleCard(app, family, entry, cardWidth, true, interactive)
-        )];
+        rows.push(new Keyed("family-heading:" + family.id,
+          new Text(family.title, null, tokens.textSecondary, TextStyleOverride.text(14.0))));
+        var variants = [for (entry in family.examples) new Keyed(entry.id,
+          exampleCard(app, family, entry, cardWidth, true, interactive))];
         rows.push(new Keyed("family:" + family.id, cardGrid(variants, columns)));
       }
     }
     if (count == 0) {
-      rows.push(new Keyed(
-        "empty",
-        new Text(
-          available.length == 0
+      rows.push(new Keyed("empty",
+        new Text(available.length == 0
         ? "No bundled examples were found next to this build." : "No examples match. Try another search or category.",
         null,
         tokens.textSecondary,
-        TextStyleOverride.text(12.0)
-      )
-      ));
+        TextStyleOverride.text(12.0))));
       if (available.length > 0) rows.push(new Keyed("clear", new Button("Clear filters", null, function() {
         browser.search("");
         browser.selectCategory("All");
@@ -189,8 +152,7 @@ import haxeon.ui.widgets.text.Text;
     rows.push(new Keyed("startup", new Checkbox("Show this page at startup", showAtStartup, function(value) {
       app.preferences.setShowStartPage(value);
       app.invalidateView();
-    }
-    )));
+    })));
 
     var content = new Column(rows, contentStyle(app));
     var scrollStyle = ReferenceEditorApp.fillStyle();
@@ -217,14 +179,12 @@ import haxeon.ui.widgets.text.Text;
   }
 
   /** One semantic button covers the preview, title and description. */
-  static function exampleCard(
-    app:ReferenceEditorApp,
-    family:ExampleFamily,
-    entry:ExampleEntry,
-    width:Float,
-    variant:Bool,
-    enabled:Bool
-  ):View {
+  static function exampleCard(app:ReferenceEditorApp,
+      family:ExampleFamily,
+      entry:ExampleEntry,
+      width:Float,
+      variant:Bool,
+      enabled:Bool):View {
     var tokens = app.appearance.theme.tokens;
     var title = variant ? ExampleBrowser.variantTitle(entry) : entry.title;
     var detailsStyle = new LayoutStyle();
@@ -242,16 +202,12 @@ import haxeon.ui.widgets.text.Text;
     var actionStyle = new LayoutStyle();
     actionStyle.childAlignY = LayoutAlignmentY.Center;
     actionStyle.childGap = 4.0;
-    details.push(new Keyed(
-      "open-label",
-      new Row(
-        [
-          new Keyed("label", new Text(actionLabel, null, tokens.accent, TextStyleOverride.text(12.0))),
-          new Keyed("icon", new Icon(IconName.ArrowRight, 12.0, tokens.accent))
-        ],
-        actionStyle
-      )
-    ));
+    details.push(new Keyed("open-label",
+      new Row([
+        new Keyed("label", new Text(actionLabel, null, tokens.accent, TextStyleOverride.text(12.0))),
+        new Keyed("icon", new Icon(IconName.ArrowRight, 12.0, tokens.accent))
+      ],
+      actionStyle)));
     var labelStyle = new LayoutStyle();
     labelStyle.width = LayoutAxis.grow();
     labelStyle.height = LayoutAxis.fit();
@@ -259,14 +215,12 @@ import haxeon.ui.widgets.text.Text;
     style.width = LayoutAxis.fixed(width);
     style.height = LayoutAxis.fit();
     style.padding = new Insets(0, 0, 0, 0);
-    var button = new Button(title, style, function() app.requestExample(entry), enabled, ButtonVariant.Secondary, null, null, null, null, null, null, new Column(
-      [
+    var button = new Button(title, style, function() app.requestExample(entry), enabled, ButtonVariant.Secondary, null,
+      null, null, null, null, null, new Column([
         new Keyed("preview", StartExamplePreview.build(family, tokens.accent, Math.max(1.0, width - 24.0))),
         new Keyed("details", new Column(details, detailsStyle))
       ],
-      labelStyle
-    )
-    , null, null, "Open " + entry.title);
+      labelStyle), null, null, "Open " + entry.title);
     return button;
   }
 
@@ -278,10 +232,8 @@ import haxeon.ui.widgets.text.Text;
       var rowStyle = new LayoutStyle();
       rowStyle.width = LayoutAxis.grow();
       rowStyle.childGap = 10.0;
-      rows.push(new Keyed(
-        "row:" + index,
-        new Row(cards.slice(index, index + columns), rowStyle)
-      ));
+      rows.push(new Keyed("row:" + index,
+        new Row(cards.slice(index, index + columns), rowStyle)));
       index += columns;
     }
     var style = new LayoutStyle();
@@ -306,8 +258,8 @@ import haxeon.ui.widgets.text.Text;
       new Keyed("text", new Text(text, null, tokens.accent, TextStyleOverride.text(13.0)))
     ];
     if (status != null) {
-      var cancel = new Button("Cancel", null, function() app.cancelExampleLoad(), !status.cancelling, ButtonVariant.Secondary
-      );
+      var cancel = new Button("Cancel", null, function() app.cancelExampleLoad(), !status.cancelling,
+        ButtonVariant.Secondary);
       items.push(new Keyed("cancel", cancel));
     }
     return new Row(items, rowStyle);
@@ -345,43 +297,35 @@ import haxeon.ui.widgets.text.Text;
   }
 
   static function description(app:ReferenceEditorApp,
-    lines:Array<String>, tag:Null<String>):Array<Keyed> {
+      lines:Array<String>, tag:Null<String>):Array<Keyed> {
     var secondary = app.appearance.theme.tokens.textSecondary;
-    var result:Array<Keyed> = [for (index in 0...lines.length) new Keyed(
-      "line:" + index,
-      new Text(lines[index], null, secondary, TextStyleOverride.text(12.0))
-    )];
-    if (tag != null) result.push(new Keyed(
-      "tag",
-      new Text(tag, null, app.appearance.theme.tokens.accent, TextStyleOverride.text(11.0))
-    ));
+    var result:Array<Keyed> = [for (index in 0...lines.length) new Keyed("line:" + index,
+      new Text(lines[index], null, secondary, TextStyleOverride.text(12.0)))];
+    if (tag != null) result.push(new Keyed("tag",
+      new Text(tag, null, app.appearance.theme.tokens.accent, TextStyleOverride.text(11.0))));
     return result;
   }
 
-  static function card(
-    app:ReferenceEditorApp,
-    title:String,
-    icon:IconName,
-    lines:Array<String>,
-    tag:Null<String>,
-    enabled:Bool,
-    onClick:Void -> Void
-  ):View {
-    var button = new Button(shorten(title, 28), null, onClick, enabled
-    , ButtonVariant.Secondary, null, null, icon);
+  static function card(app:ReferenceEditorApp,
+      title:String,
+      icon:IconName,
+      lines:Array<String>,
+      tag:Null<String>,
+      enabled:Bool,
+      onClick:Void->Void):View {
+    var button = new Button(shorten(title, 28), null, onClick, enabled, ButtonVariant.Secondary, null, null, icon);
     var rows = [new Keyed("action", button)].concat(description(app, lines, tag));
     return new Column(rows, cardStyle(app));
   }
 
-  static function commandCard(
-    key:String,
-    commandId:String,
-    title:String,
-    icon:IconName,
-    lines:Array<String>,
-    app:ReferenceEditorApp
-  ):Keyed {
-    var button = new CommandButton(commandId, app.commands, variant: ButtonVariant.Secondary, displayLabel: title, leadingIcon: icon);
+  static function commandCard(key:String,
+      commandId:String,
+      title:String,
+      icon:IconName,
+      lines:Array<String>,
+      app:ReferenceEditorApp):Keyed {
+    var button = new CommandButton(commandId, app.commands, variant: ButtonVariant.Secondary, displayLabel: title,
+      leadingIcon: icon);
     var rows = [new Keyed("action", button)].concat(description(app, lines, null));
     return new Keyed(key, new Column(rows, cardStyle(app)));
   }
@@ -394,5 +338,5 @@ import haxeon.ui.widgets.text.Text;
   };
 
   static function shorten(value:String,
-    maximum:Int):String return value.length <= maximum ? value : "..." + value.substr(value.length - maximum + 3);
+      maximum:Int):String return value.length <= maximum ? value : "..." + value.substr(value.length - maximum + 3);
 }

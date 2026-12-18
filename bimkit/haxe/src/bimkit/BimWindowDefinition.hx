@@ -14,14 +14,12 @@ import cadkit.parametric.features.PlaceFeature;
 
 /** Factory for an authored reusable window type built from a CadKit feature subgraph. */
 class BimWindowDefinition {
-  public static function create(
-    document:Document,
-    name:String,
-    width:Float,
-    height:Float,
-    frameThickness:Float,
-    depth:Float
-  ):Definition {
+  public static function create(document:Document,
+      name:String,
+      width:Float,
+      height:Float,
+      frameThickness:Float,
+      depth:Float):Definition {
     var transaction = document.beginTransaction();
     var graph = new Document(null, false);
     try {
@@ -52,8 +50,7 @@ class BimWindowDefinition {
       var outputFeatures = new Map<String, Int>();
       outputFeatures.set("body", body.id.toInt());
       outputFeatures.set("opening", opening.id.toInt());
-      var definition = document.createSubgraphDefinition(
-        name,
+      var definition = document.createSubgraphDefinition(name,
         graph,
         [
           new DefinitionInput("width", ParameterKind.Length, "mm", width),
@@ -66,8 +63,7 @@ class BimWindowDefinition {
           new DefinitionOutput("opening", DefinitionOutput.Tool)
         ],
         bindings,
-        outputFeatures
-      );
+        outputFeatures);
       definition.setProperty(TypedProperty.token("bim.class", "window-type", BimSchema.DefinitionClass));
       definition.setProperty(TypedProperty.token("bim.element-class", BimSchema.Window, BimSchema.ElementClass));
       graph.close();
@@ -80,25 +76,21 @@ class BimWindowDefinition {
     }
   }
 
-  private static function bindInput(
-    graph:Document,
-    bindings:Map<String, String>,
-    name:String,
-    value:Float,
-    parameter:cadkit.parametric.Parameter
-  ):Void {
+  private static function bindInput(graph:Document,
+      bindings:Map<String, String>,
+      name:String,
+      value:Float,
+      parameter:cadkit.parametric.Parameter):Void {
     var named = graph.defineTypedParameter(name, value, QuantityKind.Length, "mm");
     named.bind(parameter);
     bindings.set(name, name);
   }
 
-  private static function bindExpression(
-    graph:Document,
-    name:String,
-    kind:String,
-    expression:String,
-    parameter:cadkit.parametric.Parameter
-  ):Void {
+  private static function bindExpression(graph:Document,
+      name:String,
+      kind:String,
+      expression:String,
+      parameter:cadkit.parametric.Parameter):Void {
     graph.defineExpression(name, kind, "mm", expression).bind(parameter);
   }
 }

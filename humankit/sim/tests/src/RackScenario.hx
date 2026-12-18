@@ -44,17 +44,15 @@ class RackScenario {
   public final layout:RackLayout;
   final world:MujocoSimWorld;
 
-  function new(
-    session:SimSession,
-    world:MujocoSimWorld,
-    worker:HumanWorker,
-    part:nativekit.sim.SimObject,
-    partStart:Array<Float>,
-    placePoint:Array<Float>,
-    rack:HumanTargetBox,
-    table:HumanTargetBox,
-    layout:RackLayout
-  ) {
+  function new(session:SimSession,
+      world:MujocoSimWorld,
+      worker:HumanWorker,
+      part:nativekit.sim.SimObject,
+      partStart:Array<Float>,
+      placePoint:Array<Float>,
+      rack:HumanTargetBox,
+      table:HumanTargetBox,
+      layout:RackLayout) {
     this.session = session;
     this.world = world;
     this.worker = worker;
@@ -72,15 +70,13 @@ class RackScenario {
   /** Every hand that does the work. */
   public function limbs():Array<HumanLimb> return layout.hand == "both" ? [ArmL, ArmR] : [limb()];
 
-  static function yawPose(x:Float, y:Float, z:Float, yaw:Float):SimPose return new SimPose(
-    x,
+  static function yawPose(x:Float, y:Float, z:Float, yaw:Float):SimPose return new SimPose(x,
     y,
     z,
     0.0,
     0.0,
     Math.sin(yaw * 0.5),
-    Math.cos(yaw * 0.5)
-  );
+    Math.cos(yaw * 0.5));
 
   public static function build(restingOn:Bool = true, ?layout:RackLayout):RackScenario {
     if (layout == null) layout = {hand: "right", surface: 1.06, yaw: 0.0};
@@ -99,28 +95,23 @@ class RackScenario {
     var partHalf = half[2], surface = layout.surface, top = layout.surfaceHalf == null ? 0.2 : layout.surfaceHalf;
     // The layout is built facing +X with the part on the working hand's side, then turned about the start.
     var side = layout.hand == "left" ? 1.0 : layout.hand == "both" ? 0.0 : -1.0,
-      cosine = Math.cos(layout.yaw), sine = Math.sin(layout.yaw);
+      cosine = Math.cos(layout.yaw),
+      sine = Math.sin(layout.yaw);
     var turned = function(x:Float, y:Float):Array<Float> return [cosine * x - sine * y, sine * x + cosine * y];
     var rackXY = turned(0.9, side * 0.2), tableXY = turned(1.9, side * 0.2);
     var partStart = [rackXY[0], rackXY[1], surface + partHalf];
-    var part = session.createObject(
-      MotionType.Dynamic,
+    var part = session.createObject(MotionType.Dynamic,
       SimShape.box(half[0], half[1], half[2]),
       new SimPose(partStart[0], partStart[1], partStart[2]),
-      0.1
-    );
-    session.createObject(
-      MotionType.Static,
+      0.1);
+    session.createObject(MotionType.Static,
       SimShape.box(top, top, 0.05),
-      yawPose(partStart[0], partStart[1], surface - 0.05, layout.yaw)
-    );
+      yawPose(partStart[0], partStart[1], surface - 0.05, layout.yaw));
     session.createObject(MotionType.Static, SimShape.box(4.0, 4.0, 0.1), new SimPose(0.0, 0.0, -0.05));
     var placePoint = [tableXY[0], tableXY[1], surface + partHalf];
-    var tableObject = session.createObject(
-      MotionType.Static,
+    var tableObject = session.createObject(MotionType.Static,
       SimShape.box(top, top, 0.05),
-      yawPose(placePoint[0], placePoint[1], surface - 0.05, layout.yaw)
-    );
+      yawPose(placePoint[0], placePoint[1], surface - 0.05, layout.yaw));
     var targets = new JobTargets();
     var rackBox:HumanTargetBox = {
       center: [partStart[0], partStart[1], surface - 0.05],
@@ -139,12 +130,11 @@ class RackScenario {
     objects.set("part", part);
     objects.set("table", tableObject);
     var hand = ',"hand":"' + layout.hand + '"';
-    worker.runSpec(
-      HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"pick","object":"part"' + hand + (restingOn
+    worker.runSpec(HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"pick","object":"part"' + hand
+      + (restingOn
       ? ',"from":"rack"' : '') + '},{"action":"place","onto":"table"' + hand + '}]}'),
       targets,
-      objects
-    );
+      objects);
     return new RackScenario(session, world, worker, part, partStart, placePoint, rackBox, tableBox, layout);
   }
 

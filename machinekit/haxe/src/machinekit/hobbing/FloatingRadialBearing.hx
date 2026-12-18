@@ -16,22 +16,20 @@ class FloatingRadialBearing extends MachineComponent {
     P.quantity("radialClearance", 0, "mm")
   ]);
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.hobbing.floating-radial-bearing",
+    return recipe.get(() -> new ComponentType("machinekit.hobbing.floating-radial-bearing",
       parameters(),
-      v -> new FloatingRadialBearing(v)
-    ).numbered(v -> 'FLOAT-BRG-ASSUMED-${Dimension.format(v.number("bore"))}x${Dimension.format(v.number("outside"))}x${Dimension.format(v.number("height"))}')
-      .procured(_ -> Buy(null, null, null)).requiringInputs(["bore", "outside", "height", "axialFloat"], ["radialStiffness"]));
+      v -> new FloatingRadialBearing(v))
+      .numbered(v -> 'FLOAT-BRG-ASSUMED-${Dimension.format(v.number("bore"))}x${Dimension.format(v.number("outside"))}x${Dimension.format(v.number("height"))}')
+      .procured(_ -> Buy(null, null, null)).requiringInputs(["bore", "outside", "height", "axialFloat"],
+      ["radialStiffness"]));
   }
   public function new(?values:ComponentValues) {
     var v = P.resolve(parameters(), values);
-    super(
-      "FLOATING-RADIAL-15-32",
+    super("FLOATING-RADIAL-15-32",
       "Assumed preloaded radial roller support; axially floating +/-1 mm, not a second thrust locator",
       "bearing steel",
       false,
-      v
-    );
+      v);
     ComponentEnvelopes.validateAnnular(v);
     if (v.number("axialFloat") <= 0
       || v.number("radialStiffness") <= 0 || v.number("radialClearance") < 0) throw "invalid floating radial support";

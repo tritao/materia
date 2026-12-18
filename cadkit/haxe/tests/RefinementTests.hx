@@ -47,10 +47,8 @@ class RefinementTests {
     var again = refined.refined();
     invariant(refined, again);
     check(again.shape.subshapeCount(Edge) == refined.shape.subshapeCount(Edge), "Idempotent edge count");
-    check(
-      haxe.Json.stringify(again.shape.elementNames(Face)) == haxe.Json.stringify(names),
-      "Stable repeated face names"
-    );
+    check(haxe.Json.stringify(again.shape.elementNames(Face)) == haxe.Json.stringify(names),
+      "Stable repeated face names");
     var path = "/tmp/cadkit-refinement-roundtrip.step";
     refined.exportStep(path);
     var imported = new Part(Shape.importStep(path));
@@ -89,7 +87,6 @@ class RefinementTests {
     joined.close();
     b.close();
     a.close();
-    Sys
-      .println("Refinement passed: geometry, naming aliases, idempotence, source ownership, STEP roundtrip, threads, separate solids");
+    Sys.println("Refinement passed: geometry, naming aliases, idempotence, source ownership, STEP roundtrip, threads, separate solids");
   }
 }

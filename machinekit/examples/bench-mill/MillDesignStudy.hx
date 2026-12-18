@@ -80,8 +80,7 @@ class MillDesignStudy {
         var points = [for (id in study.blocks) {
           var p = state.worldConnector(id, "top");
           F.transformPoint(inverse, p.x, p.y, p.z);
-        }
-        ];
+        }];
         var cx = 0.0, cy = 0.0, cz = 0.0;
         var minX = points[0].x, maxX = minX, minZ = points[0].z, maxZ = minZ;
         for (p in points) {
@@ -94,18 +93,17 @@ class MillDesignStudy {
           maxZ = Math.max(maxZ, p.z);
         }
         var shaft = state.worldPose(study.screw), drive = F.transformPoint(inverse, shaft.x, shaft.y, shaft.z);
-        var support = new GuideSupport(
-          (maxX - minX) * 0.001,
+        var support = new GuideSupport((maxX - minX) * 0.001,
           (maxZ - minZ) * 0.001,
           (drive.x - cx) * 0.001,
-          (drive.y - cy) * 0.001
-        );
+          (drive.y - cy) * 0.001);
         var tool = state.worldConnector("spindle/tool", "tip");
         var tip = F.transformPoint(inverse, tool.x, tool.y, study.id == "z" ? tool.z : l.tableTop + 50);
         for (loadCase in 0...8) {
           var w:GuideSupportWrench = {fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0};
           var ax = (loadCase & 1) == 0 ? -1.0 : 1.0,
-            ay = (loadCase & 2) == 0 ? -1.0 : 1.0, az = (loadCase & 4) == 0 ? -1.0 : 1.0;
+            ay = (loadCase & 2) == 0 ? -1.0 : 1.0,
+            az = (loadCase & 4) == 0 ? -1.0 : 1.0;
           for (i in 0...moving.length) {
             var mass = masses[i], c = mass.centreOfMass;
             var world = F.transformPoint(state.worldPose(moving[i].id), c.x, c.y, c.z);
@@ -120,21 +118,15 @@ class MillDesignStudy {
           }
           for (cuttingCase in 0...8) {
             var cut:GuideSupportWrench = {fx: w.fx, fy: w.fy, fz: w.fz, mx: w.mx, my: w.my, mz: w.mz};
-            var force = F.transformVector(
-              inverse,
+            var force = F.transformVector(inverse,
               (cuttingCase & 1) == 0 ? -500 : 500,
               (cuttingCase & 2) == 0 ? -500 : 500,
-              (cuttingCase & 4) == 0 ? -500 : 500
-            );
+              (cuttingCase & 4) == 0 ? -500 : 500);
             add(cut, force.x, force.y, force.z, (tip.x - cx) * 0.001, (tip.y - cy) * 0.001, (tip.z - cz) * 0.001);
-            worst = Math.max(
-              worst,
-              support.requireCapacity(
-                cut,
-                machinekit.motion.LinearRailSystem.rating(study.id == "z" ? z.block.spec : l.block.spec).staticLoad,
-                2
-              )
-            );
+            worst = Math.max(worst,
+              support.requireCapacity(cut,
+              machinekit.motion.LinearRailSystem.rating(study.id == "z" ? z.block.spec : l.block.spec).staticLoad,
+              2));
           }
         }
       }
@@ -145,7 +137,8 @@ class MillDesignStudy {
 
   public static function write(assembly:MachineAssembly, frame:BenchMillFrame, directory:String):Void {
     var folder = directory + "/design-review";
-    function member(id:String):machinekit.component.MachineComponent return assembly.components().filter(row -> row.id == id)[0].component;
+    function member(id:String):machinekit.component.MachineComponent return assembly.components().filter(row -> row.id
+      == id)[0].component;
     var drive = cast(member("spindle/motorCarrier"), MillSpindleDrivePart), motor = drive.motor().rating;
     var belt = cast(member("spindle/belt"), machinekit.transmission.TimingBelt);
     if (!sys.FileSystem.exists(folder)) sys.FileSystem.createDirectory(folder);
@@ -184,13 +177,10 @@ class MillDesignStudy {
     var deckI = depth * Math.pow(40, 3) / 12;
     var ribbedI = deckI + depth * 40 * Math.pow(20 - centroid, 2) + 2 * (34 * Math.pow(48, 3) / 12 + 34 * 48 * Math.pow(
       -24 - centroid,
-      2
-    ));
-    var casting = machinekit.structural.FoundationIntegrity.castingReview(
-      frame.base,
+      2));
+    var casting = machinekit.structural.FoundationIntegrity.castingReview(frame.base,
       MillMoldSetup.document(frame),
-      MillMoldSetup.input(frame).interfaceContext
-    );
+      MillMoldSetup.input(frame).interfaceContext);
     var report = {
       castingDesign: {
         metrics: casting.metrics,
@@ -250,19 +240,19 @@ class MillDesignStudy {
         beltLengthMm: belt.toothLength(),
         motorOffsetXmm: 0,
         motorCentresMm: drive.centres(),
-      motorAdjustmentMm: MillSpindleMotorLayout.ADJUSTMENT,
-      source: "https://daiya.co.jp/en/product/spindle/atc/",
-      compatibility: "axial cartridge, motor, gripper and cylinder interfaces are explicit project assumptions",
-      missing: [
-        "controlled supplier drawings and gauge datum",
-        "release force/stroke/pressure and spring preload",
-        "reaction-path and bearing-load qualification",
-        "pulley/journal fits and retention",
-        "mass and bearing limits",
-        "clamp/release feedback and orientation controls"
-      ],
-      note: "Compact cylinder provisionally compared with DAIYA unclamping force at assumed pressure and losses; supplier matching remains pending. Release joints are rigid inspection motions, not a tool-change simulation."
-    },
+        motorAdjustmentMm: MillSpindleMotorLayout.ADJUSTMENT,
+        source: "https://daiya.co.jp/en/product/spindle/atc/",
+        compatibility: "axial cartridge, motor, gripper and cylinder interfaces are explicit project assumptions",
+        missing: [
+          "controlled supplier drawings and gauge datum",
+          "release force/stroke/pressure and spring preload",
+          "reaction-path and bearing-load qualification",
+          "pulley/journal fits and retention",
+          "mass and bearing limits",
+          "clamp/release feedback and orientation controls"
+        ],
+        note: "Compact cylinder provisionally compared with DAIYA unclamping force at assumed pressure and losses; supplier matching remains pending. Release joints are rigid inspection motions, not a tool-change simulation."
+      },
       services: {
         status: "interface requirements; hardware and controller integration pending",
         lubrication: [
@@ -364,10 +354,8 @@ class MillDesignStudy {
         "material, mould, cure and post-cast machining process qualification"
       ]
     };
-    sys.io.File.saveContent(
-      folder + "/interfaces.csv",
-      "interface,pattern,status\nBK12 and BF12 pedestal bolts,2 x M5 x 55 per housing,nominal modeled\nX motor plate anchors,4 x M6 x 25,nominal modeled\nY rear service hatch,4 x M4 x 10 into column steel anchors,nominal modeled\nZ head flange,4 x M6 x 16 with counterbores and blind carriage taps,nominal modeled\nLeveling feet,M16 stem through 18 mm steel bore,concept geometry and supplier rating pending\nY saddle blocks,16 x M4 x 16 with side-entry pockets,nominal modeled; other guide fasteners pending\nY nut adapter,4 x M6 x 25 recessed anchors and 6 x M5 x 16 flange screws,study pattern; registered boss and service passage; supplier drawing pending\nColumn clamps,4 x M12 x 35 into embedded steel pads,nominal modeled; anchorage/preload pending\nSpindle and actuator,nominal cartridge/reaction-frame/cylinder fasteners,concept only; selected supplier drawings required\n"
-    );
+    sys.io.File.saveContent(folder + "/interfaces.csv",
+      "interface,pattern,status\nBK12 and BF12 pedestal bolts,2 x M5 x 55 per housing,nominal modeled\nX motor plate anchors,4 x M6 x 25,nominal modeled\nY rear service hatch,4 x M4 x 10 into column steel anchors,nominal modeled\nZ head flange,4 x M6 x 16 with counterbores and blind carriage taps,nominal modeled\nLeveling feet,M16 stem through 18 mm steel bore,concept geometry and supplier rating pending\nY saddle blocks,16 x M4 x 16 with side-entry pockets,nominal modeled; other guide fasteners pending\nY nut adapter,4 x M6 x 25 recessed anchors and 6 x M5 x 16 flange screws,study pattern; registered boss and service passage; supplier drawing pending\nColumn clamps,4 x M12 x 35 into embedded steel pads,nominal modeled; anchorage/preload pending\nSpindle and actuator,nominal cartridge/reaction-frame/cylinder fasteners,concept only; selected supplier drawings required\n");
     sys.io.File.saveContent(folder + "/review.json", haxe.Json.stringify(report, null, "  "));
     Sys.println("Mill concept design review: " + folder + "/review.json");
   }

@@ -68,8 +68,7 @@ class WaitForScrewFeeder implements Skill {
   public function status():SkillStatus return lifecycle.status();
   public function result():Null<SkillResult> return lifecycle.result();
   function fail(message:String):Void {
-    try feeder.safe() catch (_:Dynamic) {
-    }
+    try feeder.safe() catch (_:Dynamic) {}
     lifecycle.fail(message);
   }
 }

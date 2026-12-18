@@ -51,7 +51,8 @@ class FeaturePartEquivalence {
 
   static function frame(prefix:String, f:AssemblyFrame):String {
     var m = F.toRotationMatrix(f);
-    return '${prefix}x=${n(f.x)} ${prefix}y=${n(f.y)} ${prefix}z=${n(f.z)} ' + [for (i in 0...9) '${prefix}r$i=${n(m[i])}'].join(" ");
+    return '${prefix}x=${n(f.x)} ${prefix}y=${n(f.y)} ${prefix}z=${n(f.z)} '
+      + [for (i in 0...9) '${prefix}r$i=${n(m[i])}'].join(" ");
   }
 
   static function point(name:String, pose:AssemblyFrame, p:Array<Float>):String {
@@ -64,7 +65,8 @@ class FeaturePartEquivalence {
     return '$name=${n(q.x)},${n(q.y)},${n(q.z)}';
   }
 
-  static function token(s:Null<String>):String return s == null ? "-" : StringTools.replace(StringTools.replace(s, "\t", " "), " ", "_");
+  static function token(s:Null<String>):String return s == null
+    ? "-" : StringTools.replace(StringTools.replace(s, "\t", " "), " ", "_");
 
   public static function snapshot(machine:FlexsplineHobber):Array<String> {
     var lines:Array<String> = [];
@@ -88,27 +90,31 @@ class FeaturePartEquivalence {
         + 'cx=${n(props.centerOfMass.x)} cy=${n(props.centerOfMass.y)} cz=${n(props.centerOfMass.z)} '
         + 'ixx=${n(i.xx)} ixy=${n(i.xy)} ixz=${n(i.xz)} iyy=${n(i.yy)} iyz=${n(i.yz)} izz=${n(i.zz)} '
         + 'lo=${n(box.minX)} lo=${n(box.minY)} lo=${n(box.minZ)} hi=${n(box.maxX)} hi=${n(box.maxY)} hi=${n(box.maxZ)} faces=$faces');
-      for (h in c.derivedRouteHoles()) lines.push('hole\t${member.id}#${h.id}\tkind=${token(h.kind)} thread=${token(h.thread)} '
-        + 'd=${n(h.diameter)} nominal=${n(h.nominal)} fit=${token(h.fit)} depth=${n(h.depth)} '
-        + point("at", pose, h.position) + " " + vector("dir", pose, h.direction)
-        + (h.slotLength == null ? "" : ' slot=${n(h.slotLength)} ' + vector("slotAxis", pose, h.slotAxis)));
+      for (h in c.derivedRouteHoles())
+        lines.push('hole\t${member.id}#${h.id}\tkind=${token(h.kind)} thread=${token(h.thread)} '
+          + 'd=${n(h.diameter)} nominal=${n(h.nominal)} fit=${token(h.fit)} depth=${n(h.depth)} '
+          + point("at", pose, h.position) + " " + vector("dir", pose, h.direction)
+          + (h.slotLength == null ? "" : ' slot=${n(h.slotLength)} ' + vector("slotAxis", pose, h.slotAxis)));
       for (b in c.fasteningFaces()) {
         var holes = b.holes == null ? "holes=-" : [for (h in b.holes) 'hole=${n(h.x)},${n(h.y)}'].join(" ");
         lines.push('face\t${member.id}#${b.id}\trole=${token(Std.string(b.role))} w=${n(b.width)} h=${n(b.height)} '
           + frame("f", F.compose(pose, b.frame)) + " " + holes);
       }
-      for (p in c.pinnedFaces()) lines.push('pin\t${member.id}#${p.id}\td=${n(p.diameter)} depth=${n(p.depth)} through=${p.through} '
-        + 'fit=${token(p.fit)} ' + frame("f", F.compose(pose, p.frame)) + " " + [for (h in p.holes) 'hole=${n(h.x)},${n(h.y)}'].join(" "));
+      for (p in c.pinnedFaces())
+        lines.push('pin\t${member.id}#${p.id}\td=${n(p.diameter)} depth=${n(p.depth)} through=${p.through} '
+          + 'fit=${token(p.fit)} ' + frame("f",
+          F.compose(pose, p.frame)) + " " + [for (h in p.holes) 'hole=${n(h.x)},${n(h.y)}'].join(" "));
     }
     if (seen == 0) throw "No designed parts found";
     lines.sort(Reflect.compare);
     return lines;
   }
 
-  static function fields(rest:String):Array<{name:String, value:String}> return [for (t in rest.split(" ")) if (t != "") {
-    var eq = t.indexOf("=");
-    eq < 0 ? {name: t, value: ""} : {name: t.substr(0, eq), value: t.substr(eq + 1)};
-  }];
+  static function fields(rest:String):Array<{name:String,
+    value:String}> return [for (t in rest.split(" ")) if (t != "") {
+      var eq = t.indexOf("=");
+      eq < 0 ? {name: t, value: ""} : {name: t.substr(0, eq), value: t.substr(eq + 1)};
+    }];
 
   static function sameValue(name:String, a:String, b:String):Bool {
     if (a == b) return true;
@@ -124,7 +130,10 @@ class FeaturePartEquivalence {
   }
 
   /** Differences between two snapshots: failures, and topology notes that are reported only. */
-  public static function compare(expected:Array<String>, actual:Array<String>):{failures:Array<String>, notes:Array<String>} {
+  public static function compare(expected:Array<String>, actual:Array<String>):{
+    failures:Array<String>,
+    notes:Array<String>
+  } {
     function index(lines:Array<String>):Map<String, String> {
       var m = new Map<String, String>();
       for (l in lines) {

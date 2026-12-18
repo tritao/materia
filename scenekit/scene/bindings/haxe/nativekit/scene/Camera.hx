@@ -29,10 +29,8 @@ class Camera {
 
   @:allow(nativekit.scene.Scene) function setData(data:CameraData):Void {
     ensureLive();
-    Scene.check(
-      NativeKitScene.nkscene_camera_set_data(scene.nativeHandle(), value, data.nativeValue()),
-      "scene.setCameraData"
-    );
+    Scene.check(NativeKitScene.nkscene_camera_set_data(scene.nativeHandle(), value, data.nativeValue()),
+      "scene.setCameraData");
   }
 
   function ensureLive():Void {

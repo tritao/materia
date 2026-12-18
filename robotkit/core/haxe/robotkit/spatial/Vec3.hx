@@ -25,11 +25,9 @@ class Vec3 {
 
   public function dot(other:Vec3):Float return x * other.x + y * other.y + z * other.z;
 
-  public function cross(other:Vec3):Vec3 return new Vec3(
-    y * other.z - z * other.y,
+  public function cross(other:Vec3):Vec3 return new Vec3(y * other.z - z * other.y,
     z * other.x - x * other.z,
-    x * other.y - y * other.x
-  );
+    x * other.y - y * other.x);
 
   public function norm():Float return Math.sqrt(dot(this));
 

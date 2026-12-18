@@ -18,7 +18,7 @@ private enum PickStage {
 /** Plans to a pallet approach, positions forks, and waits for secured-load confirmation. */
 class PickPallet implements Skill {
   public final navigator:Navigator;
-  public final observePerception:RobotSnapshot -> PerceptionSnapshot;
+  public final observePerception:RobotSnapshot->PerceptionSnapshot;
   public final forks:Forks;
   public final pallet:Pallet;
   public final payload:Payload;
@@ -35,20 +35,18 @@ class PickPallet implements Skill {
   var stage:PickStage = Approach;
   var approach:Null<GoTo> = null;
 
-  public function new(
-    navigator:Navigator,
-    observePerception:RobotSnapshot -> PerceptionSnapshot,
-    forks:Forks,
-    pallet:Pallet,
-    payload:Payload,
-    approachPose:Pose2,
-    liftHeightMeters:Float,
-    ?tiltRadians:Float,
-    ?spreadMeters:Float,
-    ?positionTolerance:Float = 0.08,
-    ?headingTolerance:Float = 0.08,
-    ?blockedTimeoutSeconds:Float = 10.0
-  ) {
+  public function new(navigator:Navigator,
+      observePerception:RobotSnapshot->PerceptionSnapshot,
+      forks:Forks,
+      pallet:Pallet,
+      payload:Payload,
+      approachPose:Pose2,
+      liftHeightMeters:Float,
+      ?tiltRadians:Float,
+      ?spreadMeters:Float,
+      ?positionTolerance:Float = 0.08,
+      ?headingTolerance:Float = 0.08,
+      ?blockedTimeoutSeconds:Float = 10.0) {
     if (navigator == null || observePerception == null || forks == null || pallet == null || payload == null
       || approachPose == null || !Math.isFinite(liftHeightMeters) || !Math.isFinite(positionTolerance)
       || positionTolerance <= 0.0 || !Math.isFinite(headingTolerance) || headingTolerance
@@ -77,12 +75,10 @@ class PickPallet implements Skill {
       != pallet.detection.frameId) return lifecycle.fail("Pallet and localization frames differ");
     var violation = forks.config.loadLimits.violation(payload, liftHeightMeters);
     if (violation != null) return lifecycle.fail(violation);
-    var value = new GoTo(
-      navigator,
+    var value = new GoTo(navigator,
       new NavigationGoal(approachPose, estimate.referenceFrame, positionTolerance, headingTolerance),
       observePerception,
-      blockedTimeoutSeconds
-    );
+      blockedTimeoutSeconds);
     approach = value;
     value.start();
     syncApproach(value.status());
@@ -108,8 +104,7 @@ class PickPallet implements Skill {
     if (!lifecycle.isRunning()) return;
     var value:Null<GoTo> = approach;
     if (value != null) value.cancel();
-    try forks.robot.stop(robotkit.core.StopMode.Normal) catch (_:Dynamic) {
-    }
+    try forks.robot.stop(robotkit.core.StopMode.Normal) catch (_:Dynamic) {}
     lifecycle.cancel();
   }
 

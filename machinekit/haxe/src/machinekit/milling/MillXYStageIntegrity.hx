@@ -28,21 +28,13 @@ class MillXYStageIntegrity {
   }
 
   public static function tableMember(id:String):Bool return id == "table" || StringTools.startsWith(id,
-    "riser") || StringTools.startsWith(
-      id,
-      "blockX"
-    ) || id == "nutX" || id == "nutBracketX";
+    "riser") || StringTools.startsWith(id,
+    "blockX") || id == "nutX" || id == "nutBracketX";
 
-  public static function yFixed(id:String):Bool return !tableMember(id) && id != "saddle" && !StringTools.startsWith(
-    id,
-    "nutY"
-  ) && !StringTools.startsWith(
-    id,
-    "nutBracketY"
-  ) && !StringTools.startsWith(
-    id,
-    "blockY"
-  ) && id.indexOf("X") < 0;
+  public static function yFixed(id:String):Bool return !tableMember(id) && id != "saddle" && !StringTools.startsWith(id,
+    "nutY") && !StringTools.startsWith(id,
+    "nutBracketY") && !StringTools.startsWith(id,
+    "blockY") && id.indexOf("X") < 0;
 
   static function sweep(axis:MillXYStage, id:String, dx:Float, dy:Float, owned:Array<Part>, cache:PosedParts):Part {
     var l = axis.layout;
@@ -50,11 +42,9 @@ class MillXYStageIntegrity {
       // Split the swept ribbed section to preserve the central drive corridor.
       var pieces = [Part.box(400 + dx, l.tableDepth + dy, MillXYStageLayout.TABLE_HEIGHT)];
       for (side in [-1,
-        1]) pieces.push(Part.box(400 + dx, 34 + dy, MillXYStageLayout.RISER_HEIGHT).translated(new Vector(
-          0,
-          side * l.xRailSpacing / 2,
-          -MillXYStageLayout.RISER_HEIGHT
-        )));
+        1]) pieces.push(Part.box(400 + dx, 34 + dy, MillXYStageLayout.RISER_HEIGHT).translated(new Vector(0,
+        side * l.xRailSpacing / 2,
+        -MillXYStageLayout.RISER_HEIGHT)));
       var local = Solids.union(pieces);
       owned.push(local);
       var moved = local.translated(new Vector(0, l.centreY, l.tableBottom));
@@ -63,22 +53,13 @@ class MillXYStageIntegrity {
     }
     if (id == "saddle") {
       // Extrude the saddle section over the full Y interval.
-      var saddle = new MillCrossSaddle(axis.saddle.values().setNumber("depth", l.saddleDepth + dy).setBoolean(
-        "motorPocket",
-        false
-      ).setBoolean(
-        "ribbed",
-        false
-      ).setBoolean(
-        "blockAccess",
-        false
-      ).setBoolean(
-        "nutBoss",
-        false
-      ).setBoolean(
-        "nutServiceAccess",
-        false
-      ));
+      var saddle = new MillCrossSaddle(axis.saddle.values().setNumber("depth",
+        l.saddleDepth + dy).setBoolean("motorPocket",
+        false).setBoolean("ribbed",
+        false).setBoolean("blockAccess",
+        false).setBoolean("nutBoss",
+        false).setBoolean("nutServiceAccess",
+        false));
       var part = cache.posed(saddle, axis.zeroPose(id));
       owned.push(part);
       return part;
@@ -162,33 +143,28 @@ class MillXYStageIntegrity {
         zParts.push({id: member.id, part: part});
       }
       for (member in components) {
-        var part = yFixed(member.id) ? cache.posed(member.component, axis.zeroPose(member.id)) : sweep(
-          axis,
+        var part = yFixed(member.id) ? cache.posed(member.component, axis.zeroPose(member.id)) : sweep(axis,
           member.id,
           tableMember(member.id) ? 2 * l.xHalfTravel : 0,
           2 * l.yHalfTravel,
           owned,
-          cache
-        );
+          cache);
         owned.push(part);
         for (other in zParts) noOverlap(out, part, other.part, 'XYZ structural sweep ${member.id}/zAxis/${other.id}');
         part.close();
       }
     }
-    if (frame.zAxis != null && l.tableTop + l.clearance > frame.zAxis.headBottom + frame.zAxis.lower) out.error(
-      "mill-xy.z-envelope",
+    if (frame.zAxis != null
+      && l.tableTop + l.clearance > frame.zAxis.headBottom + frame.zAxis.lower) out.error("mill-xy.z-envelope",
       "table/head",
-      "Table enters the lower Z head envelope"
-    );
+      "Table enters the lower Z head envelope");
     var design = MillYNutDesignChecks.check(axis, frame);
     for (item in design.items) out.add(item.severity, item.code, item.subject, item.message);
-    var mounts = FoundationIntegrity.checkMounts(
-      frame,
+    var mounts = FoundationIntegrity.checkMounts(frame,
       [
         {name: "Y fixed bearing pedestal", parent: "base/driveYFixed"},
         {name: "Y floating bearing pedestal", parent: "base/driveYFloating"}
-      ]
-    );
+      ]);
     for (item in mounts.items) out.add(item.severity, item.code, item.subject, item.message);
     return out;
   }
@@ -199,38 +175,30 @@ class MillXYStageIntegrity {
   * every travel position. Other parts still use the conservative swept boxes.
   */
   static function checkedRunningPair(axis:MillXYStage,
-    blockId:String, railId:String, out:Diagnostics, cache:PosedParts):Bool {
+      blockId:String, railId:String, out:Diagnostics, cache:PosedParts):Bool {
     var block = axis.component(blockId), railComponent = axis.component(railId);
-    if (!Std.isOfType(block, machinekit.motion.LinearRailBlock) || !Std.isOfType(
-      railComponent,
-      machinekit.motion.LinearRail
-    )) return false;
-    var carriage = cast(block, machinekit.motion.LinearRailBlock), rail = cast(
-      railComponent,
-      machinekit.motion.LinearRail
-    );
+    if (!Std.isOfType(block, machinekit.motion.LinearRailBlock) || !Std.isOfType(railComponent,
+      machinekit.motion.LinearRail)) return false;
+    var carriage = cast(block, machinekit.motion.LinearRailBlock),
+      rail = cast(railComponent,
+        machinekit.motion.LinearRail);
     if (carriage.drawing != machinekit.motion.LinearRailBlock.SUPPLIER || carriage.spec.rail != rail.spec.rail
       || !machinekit.motion.LinearRail.hasMeasuredSection(rail.spec)) return false;
     var railPose = axis.zeroPose(railId), blockPose = axis.zeroPose(blockId);
     var relative = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(railPose),
       blockPose);
     var along = materia.assembly.AssemblyFrames.transformVector(relative,
-      0, 0, 1), up = materia.assembly.AssemblyFrames.transformVector(
-        relative,
+      0, 0, 1),
+      up = materia.assembly.AssemblyFrames.transformVector(relative,
         0,
         1,
-        0
-      );
+        0);
     if (Math.abs(relative.x) > 1e-6
       || Math.abs(relative.y) > 1e-6 || Math.abs(along.z - 1) > 1e-6 || Math.abs(up.y - 1) > 1e-6) return false;
     var raw = machinekit.motion.LinearRail.measuredSection(rail.spec.rail, 200);
-    var uniform = PosedParts.moved(
-      raw,
-      materia.assembly.AssemblyFrames.compose(
-        railPose,
-        materia.assembly.AssemblyFrames.translation(0, 0, relative.z - 100)
-      )
-    );
+    var uniform = PosedParts.moved(raw,
+      materia.assembly.AssemblyFrames.compose(railPose,
+      materia.assembly.AssemblyFrames.translation(0, 0, relative.z - 100)));
     raw.close();
     var detailed = cache.posed(block, blockPose);
     try {

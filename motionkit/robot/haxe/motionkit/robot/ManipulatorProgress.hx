@@ -10,7 +10,7 @@ class ManipulatorProgress {
   public final barrier:Null<ProgramBarrier>;
   public final guarantees:Null<ValidationGuarantees>;
   public function new(block:Int,
-    op:Int, pathDistance:Float, ?guarantees:ValidationGuarantees, ?barrier:ProgramBarrier) {
+      op:Int, pathDistance:Float, ?guarantees:ValidationGuarantees, ?barrier:ProgramBarrier) {
     this.block = block;
     this.op = op;
     this.pathDistance = pathDistance;

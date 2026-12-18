@@ -38,48 +38,40 @@ class ProbePosePlanner {
   }
 
   /** Prefer configurations reached by continuation from observed joints; global discovery remains a separate fallback. */
-  public function hasClearObservedApproachConfiguration(
-    point:Vec3,
-    outward:Vec3,
-    normalTravel:Float,
-    start:Array<Float>
-  ):Bool {
+  public function hasClearObservedApproachConfiguration(point:Vec3,
+      outward:Vec3,
+      normalTravel:Float,
+      start:Array<Float>):Bool {
     return observedApproachLift(point, outward, normalTravel, start) != null;
   }
 
   /** Additional standoff lift that lets a geometric candidate pass the inexpensive reach/clearance screen. */
-  public function checkedApproachLift(
-    point:Vec3,
-    outward:Vec3,
-    normalTravel:Float,
-    start:Array<Float>,
-    maxLift:Float = 0.04,
-    airMargin:Float = 0.003
-  ):Null<Float> {
+  public function checkedApproachLift(point:Vec3,
+      outward:Vec3,
+      normalTravel:Float,
+      start:Array<Float>,
+      maxLift:Float = 0.04,
+      airMargin:Float = 0.003):Null<Float> {
     return clearApproachLift(point, outward, normalTravel, start, true, maxLift, airMargin);
   }
 
   /** The corresponding lift on the observed IK branch, without global discovery. */
-  public function observedApproachLift(
-    point:Vec3,
-    outward:Vec3,
-    normalTravel:Float,
-    start:Array<Float>,
-    maxLift:Float = 0.04,
-    airMargin:Float = 0.003
-  ):Null<Float> {
+  public function observedApproachLift(point:Vec3,
+      outward:Vec3,
+      normalTravel:Float,
+      start:Array<Float>,
+      maxLift:Float = 0.04,
+      airMargin:Float = 0.003):Null<Float> {
     return clearApproachLift(point, outward, normalTravel, start, false, maxLift, airMargin);
   }
 
-  function clearApproachLift(
-    point:Vec3,
-    outward:Vec3,
-    normalTravel:Float,
-    start:Array<Float>,
-    discover:Bool,
-    maxLift:Float,
-    airMargin:Float
-  ):Null<Float> {
+  function clearApproachLift(point:Vec3,
+      outward:Vec3,
+      normalTravel:Float,
+      start:Array<Float>,
+      discover:Bool,
+      maxLift:Float,
+      airMargin:Float):Null<Float> {
     if (point == null || outward == null || Math.abs(outward.norm() - 1) > 1e-8
       || !Math.isFinite(normalTravel) || normalTravel < 0 || start == null || start.length != motion.arm.group.count()
       || !Math.isFinite(maxLift) || maxLift < 0 || maxLift > 0.04 || !Math.isFinite(airMargin) || !(airMargin
@@ -93,13 +85,11 @@ class ProbePosePlanner {
     // plans the air move and proves the complete sensing corridor. A global
     // screen gets one free-roll sample; exhaustive branch search belongs to
     // the selected point, not every lattice candidate.
-    var screenTolerance = new IkTolerance(
-      fullTolerance.position,
+    var screenTolerance = new IkTolerance(fullTolerance.position,
       fullTolerance.orientation,
       Std.int(Math.min(64, fullTolerance.maxIterations)),
       fullTolerance.damping,
-      fullTolerance.candidateSeparation
-    );
+      fullTolerance.candidateSeparation);
     for (lift in [0.0, 0.005, 0.01, 0.02, 0.04]) {
       if (lift > maxLift + 1e-9) break;
       var at = point.add(outward.scale(normalTravel + airMargin + lift + motion.airPoseReserve));
@@ -116,17 +106,15 @@ class ProbePosePlanner {
   }
 
   function axisGoals(target:Pose3,
-    start:Array<Float>, discover:Bool, maxCandidates:Int = 12, ?tolerance:IkTolerance):Array<Array<Float>> {
+      start:Array<Float>, discover:Bool, maxCandidates:Int = 12, ?tolerance:IkTolerance):Array<Array<Float>> {
     // EAIK solves fixed orientations. The shared roll grid below supplies
     // that freedom; do not route a supported arm back through numeric IK.
     if (Std.isOfType(motion.inverse, motionkit.robot.EaikKinematics)) return [];
     var solveTolerance = tolerance == null ? motion.compiler.ikTolerance : tolerance;
-    if (discover) return motion.inverse.sampleCandidates(
-      target,
+    if (discover) return motion.inverse.sampleCandidates(target,
       maxCandidates,
       solveTolerance,
-      OrientationPolicy.FreeAboutTool
-    );
+      OrientationPolicy.FreeAboutTool);
     var q = motion.inverse.solvePose(target, start, solveTolerance, OrientationPolicy.FreeAboutTool);
     return q == null ? [] : [q];
   }
@@ -140,44 +128,38 @@ class ProbePosePlanner {
   }
 
   /** Wire +Z points inward; roll is chosen by reach and clearance, nearest the observed torch orientation first. */
-  public function prepare(
-    point:Vec3,
-    outward:Vec3,
-    normalTravel:Float,
-    start:Array<Float>,
-    contactOffset:Float,
-    airMargin:Float = 0.003,
-    rolls:Int = 16,
-    initialLift:Float = 0.0
-  ):ContactProbeRequest {
+  public function prepare(point:Vec3,
+      outward:Vec3,
+      normalTravel:Float,
+      start:Array<Float>,
+      contactOffset:Float,
+      airMargin:Float = 0.003,
+      rolls:Int = 16,
+      initialLift:Float = 0.0):ContactProbeRequest {
     return prepareChecked(point, outward, normalTravel, start, contactOffset, airMargin, rolls, initialLift, true);
   }
 
   /** Local refinement must not trigger global discovery when a checked continuation fails. */
-  public function prepareObserved(
-    point:Vec3,
-    outward:Vec3,
-    normalTravel:Float,
-    start:Array<Float>,
-    contactOffset:Float,
-    airMargin:Float = 0.003,
-    rolls:Int = 16,
-    initialLift:Float = 0.0
-  ):ContactProbeRequest {
+  public function prepareObserved(point:Vec3,
+      outward:Vec3,
+      normalTravel:Float,
+      start:Array<Float>,
+      contactOffset:Float,
+      airMargin:Float = 0.003,
+      rolls:Int = 16,
+      initialLift:Float = 0.0):ContactProbeRequest {
     return prepareChecked(point, outward, normalTravel, start, contactOffset, airMargin, rolls, initialLift, false);
   }
 
-  function prepareChecked(
-    point:Vec3,
-    outward:Vec3,
-    normalTravel:Float,
-    start:Array<Float>,
-    contactOffset:Float,
-    airMargin:Float,
-    rolls:Int,
-    initialLift:Float,
-    discover:Bool
-  ):ContactProbeRequest {
+  function prepareChecked(point:Vec3,
+      outward:Vec3,
+      normalTravel:Float,
+      start:Array<Float>,
+      contactOffset:Float,
+      airMargin:Float,
+      rolls:Int,
+      initialLift:Float,
+      discover:Bool):ContactProbeRequest {
     if (point == null || outward == null || Math.abs(outward.norm() - 1) > 1e-8 || !Math.isFinite(normalTravel)
       || normalTravel < 0 || start == null || start.length != motion.arm.group.count() || !Math.isFinite(airMargin)
       || !(airMargin > 0) || !Math.isFinite(initialLift) || initialLift < 0 || initialLift > 0.04 || rolls < 1
@@ -211,16 +193,14 @@ class ProbePosePlanner {
             var checked = pass == 0 ? motion.observedApproachJoints(q, start) : motion.approachJoints(q, start);
             if (!motion.corridorReachable(checked.endJoints,
               outward.scale(-1), distance)) throw "Probe sensing corridor leaves the reachable IK branch";
-            return new ContactProbeRequest(
-              motion.arm.tcpPose(checked.endJoints),
+            return new ContactProbeRequest(motion.arm.tcpPose(checked.endJoints),
               outward.scale(-1),
               distance,
               0.01,
               0.0005,
               0.002,
               contactOffset,
-              checked.endJoints
-            );
+              checked.endJoints);
           } catch (error:Dynamic) note(error);
         }
         // Position-only candidates keep search cheap when they work. If none
@@ -234,16 +214,14 @@ class ProbePosePlanner {
             // Check corridor kinematics here; CAD region screening and measured servo/brake checks own obstruction checks.
             if (!motion.corridorReachable(checked.endJoints,
               outward.scale(-1), distance)) throw "Probe sensing corridor leaves the reachable IK branch";
-            return new ContactProbeRequest(
-              approach,
+            return new ContactProbeRequest(approach,
               outward.scale(-1),
               distance,
               0.01,
               0.0005,
               0.002,
               contactOffset,
-              checked.endJoints
-            );
+              checked.endJoints);
           } catch (error:Dynamic) note(error);
         }
       }

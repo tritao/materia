@@ -45,13 +45,11 @@ class PlaneFit {
    * `inlierThreshold`, then refits (`fit`) over just that consensus set for
    * the final estimate. Deterministic for a fixed `seed`.
    */
-  public static function fitRansac(
-    points:Array<Vec3>,
-    seed:Int,
-    ?maxIterations:Int = 500,
-    ?inlierThreshold:Float = 0.01,
-    ?referenceNormal:Vec3
-  ):PlaneEstimate {
+  public static function fitRansac(points:Array<Vec3>,
+      seed:Int,
+      ?maxIterations:Int = 500,
+      ?inlierThreshold:Float = 0.01,
+      ?referenceNormal:Vec3):PlaneEstimate {
     if (points == null || points.length < 3) throw "RANSAC plane fit requires at least three points";
     if (!Math.isFinite(inlierThreshold)
       || inlierThreshold <= 0.0) throw "RANSAC plane fit inlier threshold must be positive and finite";

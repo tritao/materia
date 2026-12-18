@@ -10,7 +10,7 @@ package robotkit.perception;
  */
 class JacobiEigenSolver {
   public static function solveSymmetric(matrix:Array<Array<Float>>,
-    ?maxSweeps:Int = 100, ?tolerance:Float = 1e-12):EigenDecomposition {
+      ?maxSweeps:Int = 100, ?tolerance:Float = 1e-12):EigenDecomposition {
     if (matrix == null || matrix.length == 0) throw "Jacobi eigensolver requires a non-empty matrix";
     var n = matrix.length;
     for (row in matrix) if (row == null || row.length != n) throw "Jacobi eigensolver requires a square matrix";

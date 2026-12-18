@@ -13,8 +13,7 @@ class CameraFrameData {
     var resolvedLength = length < 0 ? pixels.length - offset : length;
     if (offset < 0 || offset > pixels.length || resolvedLength <= 0
       || resolvedLength > pixels.length - offset) throw "Camera frame data references bytes outside the pixel buffer";
-    this.frame = new CameraFrame(
-      frame.robotId,
+    this.frame = new CameraFrame(frame.robotId,
       frame.sensorId,
       frame.kind,
       frame.frameId,
@@ -29,8 +28,7 @@ class CameraFrameData {
       frame.mountPosition,
       frame.mountRotation,
       frame.sourceClockId,
-      frame.receivedClockId
-    );
+      frame.receivedClockId);
     pixelBytes = copySlice(pixels, offset, resolvedLength);
   }
 

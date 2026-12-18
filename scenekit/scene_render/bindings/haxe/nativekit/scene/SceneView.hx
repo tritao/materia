@@ -64,7 +64,7 @@ class SceneView {
 
   /** Supplies the exact eye and view direction for an explicit projection. */
   public function setCameraViewPose(position:Array<Float>,
-    viewDirection:Array<Float>, orthographic:Bool = false):SceneView {
+      viewDirection:Array<Float>, orthographic:Bool = false):SceneView {
     if (position.length != 3 || viewDirection.length != 3) throw "invalid camera view pose";
     value.set_camera_view_pose_enabled(1);
     for (axis in 0...3) {
@@ -78,14 +78,12 @@ class SceneView {
   /** Renders an infinite z=0 grid behind scene geometry for editor views.
 	 *  Forward, right, and up are world-space ray basis vectors; right/up include
 	 *  the camera's field-of-view scale for clip-space coordinates in [-1, 1]. */
-  public function setWorkplaneGrid(
-    eye:Array<Float>,
-    forward:Array<Float>,
-    right:Array<Float>,
-    up:Array<Float>,
-    spacing:Float,
-    cameraDistance:Float
-  ):SceneView {
+  public function setWorkplaneGrid(eye:Array<Float>,
+      forward:Array<Float>,
+      right:Array<Float>,
+      up:Array<Float>,
+      spacing:Float,
+      cameraDistance:Float):SceneView {
     if (eye.length != 3 || forward.length != 3
       || right.length != 3 || up.length != 3 || spacing <= 0.0) throw "invalid workplane grid data";
     value.set_workplane_grid_enabled(1);
@@ -101,20 +99,16 @@ class SceneView {
   }
 
   /** Sets three world-space directions, intensities, and optional RGB light colors. */
-  public function setStudioLighting(
-    directions:Array<Float>,
-    sky:Array<Float>,
-    ground:Array<Float>,
-    ?colors:Array<Float>
-  ):SceneView {
+  public function setStudioLighting(directions:Array<Float>,
+      sky:Array<Float>,
+      ground:Array<Float>,
+      ?colors:Array<Float>):SceneView {
     if (directions.length != 12 || sky.length != 3 || ground.length != 3) throw "invalid studio lighting data";
     if (colors != null && colors.length != 12) throw "invalid studio light colors";
     value.set_studio_lighting_enabled(1);
     for (index in 0...12) value.set_studio_light_directions(index, directions[index]);
-    for (index in 0...12) value.set_studio_light_colors(
-      index,
-      colors == null ? (index % 4 == 3 ? 0.0 : 1.0) : colors[index]
-    );
+    for (index in 0...12) value.set_studio_light_colors(index,
+      colors == null ? (index % 4 == 3 ? 0.0 : 1.0) : colors[index]);
     for (index in 0...3) {
       value.set_studio_ambient_sky(index, sky[index]);
       value.set_studio_ambient_ground(index, ground[index]);
@@ -155,7 +149,7 @@ class SceneView {
 
   /** Display-only depth AO and highlight broadening. Radius uses scene world units; zero strength disables AO. */
   public function setStudioDetail(radius:Float,
-    strength:Float = 0.6, bias:Float = 0.08, roughnessFloor:Float = 0.4):SceneView {
+      strength:Float = 0.6, bias:Float = 0.08, roughnessFloor:Float = 0.4):SceneView {
     for (parameter in [radius,
       strength, bias, roughnessFloor]) if (!Math.isFinite(parameter) || parameter < 0) throw "Invalid studio detail";
     if (strength > 1 || bias > 1 || roughnessFloor > 1) throw "Invalid studio detail";
@@ -179,7 +173,7 @@ class SceneView {
 
   /** Adds a conservative node-level section plane. Kept side is normal * p + distance >= 0. */
   public function addClipPlane(normalX:Float,
-    normalY:Float, normalZ:Float, distance:Float, enabled:Bool = true):SceneView {
+      normalY:Float, normalZ:Float, distance:Float, enabled:Bool = true):SceneView {
     var plane = new nkscene_render_clip_plane();
     plane.set_normal(0, normalX);
     plane.set_normal(1, normalY);
@@ -451,8 +445,7 @@ class SceneView {
     return this;
   }
 
-  public function visibilityOverrideValues():Array<nkscene_render_visibility_override
-    > return visibilityOverrides.copy();
+  public function visibilityOverrideValues():Array<nkscene_render_visibility_override> return visibilityOverrides.copy();
 
   public function materialOverrideValues():Array<nkscene_render_material_override> return materialOverrides.copy();
 
@@ -484,7 +477,8 @@ class SceneView {
   /** Whether the view carries a studio environment (setStudioEnvironment). */
   public function studioEnvironmentEnabled():Bool return value.get_studio_environment_enabled() != 0;
 
-  @:allow(nativekit.scene.SceneRenderer, nativekit.scene.SpatialIndex) function nativeValue():nkscene_render_view return value;
+  @:allow(nativekit.scene.SceneRenderer,
+    nativekit.scene.SpatialIndex) function nativeValue():nkscene_render_view return value;
 
   function setMaterialOverride(overrides:Array<nkscene_render_material_override>, node:NodeId, material:Material):Void {
     var stable = node.stableValue(), materialValue = material.id();

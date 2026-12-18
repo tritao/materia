@@ -35,13 +35,25 @@ class WristPlugCandidate {
   }
   static function rendered(id:String, name:String, shape:Shape, color:Array<Float>):SceneArtifactPart {
     var m = shape.tessellate(0.1);
-    return {id: id,
-      name: name, red: color[0], green: color[1], blue: color[2], physicalMassKg: 0, physicalMassDeclared: true,
-      vertexCount: m.vertexCount, indexCount: m.indexCount, vertices: m.vertices, normals: m.normals,
-      indices: m.indices, edgeSegments: m.edgeSegments, edgeIds: m.edgeIds, faceRanges: [for (r in m.faceRanges) {
-      faceIndex:r.faceIndex, firstIndex:r.firstIndex, indexCount:r.indexCount
-    }
-    ]};
+    return {
+      id: id,
+      name: name,
+      red: color[0],
+      green: color[1],
+      blue: color[2],
+      physicalMassKg: 0,
+      physicalMassDeclared: true,
+      vertexCount: m.vertexCount,
+      indexCount: m.indexCount,
+      vertices: m.vertices,
+      normals: m.normals,
+      indices: m.indices,
+      edgeSegments: m.edgeSegments,
+      edgeIds: m.edgeIds,
+      faceRanges: [for (r in m.faceRanges) {
+        faceIndex: r.faceIndex, firstIndex: r.firstIndex, indexCount: r.indexCount
+      }]
+    };
   }
   static function writeScene(file:String, parts:Array<SceneArtifactPart>):Void {
     var model = new AssemblyModel("mm");
@@ -51,18 +63,15 @@ class WristPlugCandidate {
     }
     var definition = model.definition("unqualified-wrist-plug-layout");
     for (d in definition.definitions) d.collisionHulls = [];
-    sys.io.File.saveBytes(
-      file,
+    sys.io.File.saveBytes(file,
       SceneArtifact.encode({
         lengthUnit: "mm",
         metresPerUnit: 0.001,
         parts: parts,
         assemblyDefinition: definition,
-        assemblyState: model
-      .initialState("unqualified-wrist-plug-layout").record(),
-      recipeDiagnostics: ["COMMERCIAL CANDIDATE ONLY: seating, key clocking, electrical mapping and cable suitability unqualified. No tool or flexible cable modeled."]
-    })
-    );
+        assemblyState: model.initialState("unqualified-wrist-plug-layout").record(),
+        recipeDiagnostics: ["COMMERCIAL CANDIDATE ONLY: seating, key clocking, electrical mapping and cable suitability unqualified. No tool or flexible cable modeled."]
+      }));
   }
   static function collisionMesh(mesh:cadkit.Mesh, scale:Float):CollisionGeometry {
     var vertices:Array<Float> = [], indices:Array<Int> = [];
@@ -104,16 +113,12 @@ class WristPlugCandidate {
     // Exclude the complete mating/coupling region; its overlap is not evidence of a housing clash.
     var envelope = plug.bounds(), low = envelope.get_min(), high = envelope.get_max();
     if (high.get_z() <= config.externalBodyStartZMm) throw "Exterior cutoff excludes the whole connector";
-    var clip = Part.box(
-      high.get_x() - low.get_x() + 2,
+    var clip = Part.box(high.get_x() - low.get_x() + 2,
       high.get_y() - low.get_y() + 2,
-      high.get_z() - config.externalBodyStartZMm + 1
-    );
-    var clipMoved = clip.shape.translate(new Vector(
-      (low.get_x() + high.get_x()) / 2,
+      high.get_z() - config.externalBodyStartZMm + 1);
+    var clipMoved = clip.shape.translate(new Vector((low.get_x() + high.get_x()) / 2,
       (low.get_y() + high.get_y()) / 2,
-      config.externalBodyStartZMm
-    ).native());
+      config.externalBodyStartZMm).native());
     var body = plug.common(clipMoved);
     clipMoved.close();
     clip.close();
@@ -123,29 +128,26 @@ class WristPlugCandidate {
     var envelopeMesh = plug.tessellate(0.1), bodyLow = bodyBounds.get_min(), bodyHigh = bodyBounds.get_max();
     for (i in 0...envelopeMesh.vertexCount) {
       var x = envelopeMesh.vertices.getDouble(i * 24),
-        y = envelopeMesh.vertices.getDouble(i * 24 + 8), z = envelopeMesh.vertices.getDouble(i * 24 + 16);
+        y = envelopeMesh.vertices.getDouble(i * 24 + 8),
+        z = envelopeMesh.vertices.getDouble(i * 24 + 16);
       if (z < config.externalBodyStartZMm) continue;
       if (x < bodyLow.get_x() - 0.001
         || x > bodyHigh.get_x() + 0.001 || y < bodyLow.get_y() - 0.001 || y > bodyHigh.get_y() + 0.001
         || z > bodyHigh.get_z() + 0.001) throw "Exterior clip truncated the connector envelope";
     }
     if (Sys.args().indexOf("--exterior-check-only") >= 0) {
-      sys.io.File.saveContent(
-        directory + "/exterior-envelope-check.json",
-        haxe.Json.stringify(
-          {
-            candidate: config.id,
-            cutoffZMm: config.externalBodyStartZMm,
-            sourceLow: vector(low),
-            sourceHigh: vector(high),
-            exteriorLow: vector(bodyLow),
-            exteriorHigh: vector(bodyHigh),
-            allExteriorSourceVerticesContained: true
-          },
-          null,
-          "  "
-        )
-      );
+      sys.io.File.saveContent(directory + "/exterior-envelope-check.json",
+        haxe.Json.stringify({
+          candidate: config.id,
+          cutoffZMm: config.externalBodyStartZMm,
+          sourceLow: vector(low),
+          sourceHigh: vector(high),
+          exteriorLow: vector(bodyLow),
+          exteriorHigh: vector(bodyHigh),
+          allExteriorSourceVerticesContained: true
+        },
+        null,
+        "  "));
       body.close();
       wrist.close();
       step.close();
@@ -155,16 +157,18 @@ class WristPlugCandidate {
     var cad:Array<Dynamic> = [], nominalPlug:Shape = null;
     for (offset in config.offsetsMm) {
       var angle = config.preferredClockDeg * Math.PI / 180;
-      var at = AssemblyFrames.compose(
-        nominal,
-        {x: 0, y: 0, z: offset, qx: 0, qy: 0, qz: Math.sin(angle / 2), qw: Math.cos(angle / 2)}
-      );
+      var at = AssemblyFrames.compose(nominal,
+        {x: 0, y: 0, z: offset, qx: 0, qy: 0, qz: Math.sin(angle / 2), qw: Math.cos(angle / 2)});
       var exterior = pose(body, at), complete = pose(plug, at), checks:Array<Dynamic> = [];
       for (i in 0...step.subshapeCount(CadKit.ShapeKind.Solid)) {
         var original = step.subshape(CadKit.ShapeKind.Solid, i), obstacle = original.translate(shift.native());
         original.close();
         var eb = exterior.bounds(),
-          ob = obstacle.bounds(), el = eb.get_min(), eh = eb.get_max(), ol = ob.get_min(), oh = ob.get_max();
+          ob = obstacle.bounds(),
+          el = eb.get_min(),
+          eh = eb.get_max(),
+          ol = ob.get_min(),
+          oh = ob.get_max();
         var dx = Math.max(0, Math.max(el.get_x() - oh.get_x(), ol.get_x() - eh.get_x()));
         var dy = Math.max(0, Math.max(el.get_y() - oh.get_y(), ol.get_y() - eh.get_y()));
         var dz = Math.max(0, Math.max(el.get_z() - oh.get_z(), ol.get_z() - eh.get_z()));
@@ -199,21 +203,17 @@ class WristPlugCandidate {
         entirePlugToWristGapMm: wholeGap,
         entirePlugToWristOverlapMm3: wholeVolume,
         note: config.inspectMatingZone
-        ? "Whole-plug overlap includes unqualified mating region; it is not a functional fit test."
-        : "Mating zone intentionally unevaluated; seating/key interface is unqualified."
+          ? "Whole-plug overlap includes unqualified mating region; it is not a functional fit test."
+          : "Mating zone intentionally unevaluated; seating/key interface is unqualified."
       });
-      writeScene(
-        directory + "/fr5-candidate-offset-" + Std.int(offset) + ".mtrg",
+      writeScene(directory + "/fr5-candidate-offset-" + Std.int(offset) + ".mtrg",
         [
           rendered("fr5-wrist", "Supplier FR5 terminal wrist", wrist, [0.55, 0.57, 0.6]),
-          rendered(
-            "binder-candidate",
+          rendered("binder-candidate",
             "UNQUALIFIED " + config.description + "; assumed offset " + offset + " mm",
             complete,
-            [0.15, 0.5, 0.8]
-          )
-        ]
-      );
+            [0.15, 0.5, 0.8])
+        ]);
       if (offset == 0) {
         nominalPlug = complete.cloneShape();
         complete.exportStep(directory + "/candidate-nominal-wrist-local.step");
@@ -233,11 +233,10 @@ class WristPlugCandidate {
       var rb = world.addBody(objects.length);
       objects.push({id: part.id, body: rb, object: world.add(rb, CollisionPose.identity(), Mesh(vertices, indices))});
     }
-    var candidateBody = world.addBody(objects.length), candidateObject = world.add(
-      candidateBody,
-      CollisionPose.identity(),
-      collisionMesh(body.tessellate(0.1), 0.001)
-    );
+    var candidateBody = world.addBody(objects.length),
+      candidateObject = world.add(candidateBody,
+        CollisionPose.identity(),
+        collisionMesh(body.tessellate(0.1), 0.001));
     var definition:materia.assembly.AssemblyDefinition = robot.scene.assemblyDefinition;
     var state = new AssemblyState(definition), joints = [for (j in robot.manifest.joints) if (j.type != "fixed") j];
     var screens:Array<Dynamic> = [];
@@ -247,10 +246,8 @@ class WristPlugCandidate {
       for (object in objects) world.setBodyPose(object.body, cp(state.worldPose(object.id)));
       for (offset in config.offsetsMm) for (clock in config.clocksDeg) {
         var angle = clock * Math.PI / 180;
-        var local = AssemblyFrames.compose(
-          frame,
-          {x: 0, y: 0, z: offset * 0.001, qx: 0, qy: 0, qz: Math.sin(angle / 2), qw: Math.cos(angle / 2)}
-        );
+        var local = AssemblyFrames.compose(frame,
+          {x: 0, y: 0, z: offset * 0.001, qx: 0, qy: 0, qz: Math.sin(angle / 2), qw: Math.cos(angle / 2)});
         world.setBodyPose(candidateBody, cp(AssemblyFrames.compose(robot.linkPose(state, binding.parentLink), local)));
         var pairs = [for (o in objects) new CollisionPair(candidateObject, o.object, candidateBody, o.body)];
         var distances = world.pairDistances(pairs), results:Array<Dynamic> = [];
@@ -272,39 +269,32 @@ class WristPlugCandidate {
     body.close();
     wrist.close();
     step.close();
-    sys.io.File.saveContent(
-      directory + "/layout-report.json",
-      haxe.Json.stringify(
-        {
-          status: "Unqualified commercial candidate envelope study",
-          candidate: config
-      .id,
-      preferredClockDeg: config.preferredClockDeg,
-      sourceStepSha256: binding.sourceStepSha256,
-      parentUrdfSha256: robot.manifest.urdfSha256,
-      placement: "Plug CAD leading Z=0 plane referenced to observed socket insert; sensitivity offsets are assumptions, not measured seating depths. Clock zero follows wrist-up, not key clocking.",
-      exactCadScope: "External geometry above the recorded normalized cutoff against all 37 static supplier solids. Separated boxes provide conservative distance lower bounds; nearby pairs use exact BRep distance/overlap. See distanceKind per pair.",
-      separationBoundThresholdMm: config.separationBoundMm,
-      matingZoneEvaluated: config.inspectMatingZone,
-      cadCases: cad,
-      meshScope: "External body triangle surfaces against imported ROS visual triangle surfaces over all prepared FK probes and four assumed clockings; positive surface distance does not rule out containment. No swept motion or flexible harness certificate.",
-      meshCases: screens,
-      flexibleCableModeled: false,
-      toolModeled: false,
-      matingFrameQualified: false
-    },
+    sys.io.File.saveContent(directory + "/layout-report.json",
+      haxe.Json.stringify({
+        status: "Unqualified commercial candidate envelope study",
+        candidate: config.id,
+        preferredClockDeg: config.preferredClockDeg,
+        sourceStepSha256: binding.sourceStepSha256,
+        parentUrdfSha256: robot.manifest.urdfSha256,
+        placement: "Plug CAD leading Z=0 plane referenced to observed socket insert; sensitivity offsets are assumptions, not measured seating depths. Clock zero follows wrist-up, not key clocking.",
+        exactCadScope: "External geometry above the recorded normalized cutoff against all 37 static supplier solids. Separated boxes provide conservative distance lower bounds; nearby pairs use exact BRep distance/overlap. See distanceKind per pair.",
+        separationBoundThresholdMm: config.separationBoundMm,
+        matingZoneEvaluated: config.inspectMatingZone,
+        cadCases: cad,
+        meshScope: "External body triangle surfaces against imported ROS visual triangle surfaces over all prepared FK probes and four assumed clockings; positive surface distance does not rule out containment. No swept motion or flexible harness certificate.",
+        meshCases: screens,
+        flexibleCableModeled: false,
+        toolModeled: false,
+        matingFrameQualified: false
+      },
       null,
-      "  "
-    )
-    );
+      "  "));
     Sys.println("Saved candidate/wrist scenes, static supplier-CAD separation checks and "
       + screens.length + " representative-pose mesh screens; mating remains unqualified");
   }
-  public static function inspectFile(
-    file:String,
-    directory:String,
-    name:String = "Binder five-pin M12-A straight plug candidate"
-  ):Shape {
+  public static function inspectFile(file:String,
+      directory:String,
+      name:String = "Binder five-pin M12-A straight plug candidate"):Shape {
     sys.FileSystem.createDirectory(directory);
     var source = Shape.importStep(file), bounds = source.bounds();
     var cylinders:Array<Dynamic> = [], planes:Array<Dynamic> = [];
@@ -334,44 +324,50 @@ class WristPlugCandidate {
     var mesh = source.tessellate(0.1);
     sys.io.File.saveBytes(directory + "/plug.vertices", mesh.vertices);
     sys.io.File.saveBytes(directory + "/plug.indices", mesh.indices);
-    var part:SceneArtifactPart = {id: "binder-candidate", name: name,
-      red: 0.2, green: 0.45, blue: 0.7, physicalMassKg: 0, physicalMassDeclared: true, vertexCount: mesh.vertexCount,
-      indexCount: mesh.indexCount, vertices: mesh.vertices, normals: mesh.normals, indices: mesh.indices,
-      edgeSegments: mesh.edgeSegments, edgeIds: mesh.edgeIds, faceRanges: [for (r in mesh.faceRanges) {
-      faceIndex:r.faceIndex, firstIndex:r.firstIndex, indexCount:r.indexCount
-    }
-    ]};
+    var part:SceneArtifactPart = {
+      id: "binder-candidate",
+      name: name,
+      red: 0.2,
+      green: 0.45,
+      blue: 0.7,
+      physicalMassKg: 0,
+      physicalMassDeclared: true,
+      vertexCount: mesh.vertexCount,
+      indexCount: mesh.indexCount,
+      vertices: mesh.vertices,
+      normals: mesh.normals,
+      indices: mesh.indices,
+      edgeSegments: mesh.edgeSegments,
+      edgeIds: mesh.edgeIds,
+      faceRanges: [for (r in mesh.faceRanges) {
+        faceIndex: r.faceIndex, firstIndex: r.firstIndex, indexCount: r.indexCount
+      }]
+    };
     var model = new AssemblyModel("mm");
     model.add(part.id);
     model.ground(part.id);
     var definition = model.definition("binder-plug-candidate");
     for (d in definition.definitions) d.collisionHulls = [];
-    sys.io.File.saveBytes(
-      directory + "/supplier-plug.mtrg",
+    sys.io.File.saveBytes(directory + "/supplier-plug.mtrg",
       SceneArtifact.encode({
         lengthUnit: "mm",
         metresPerUnit: 0.001,
         parts: [part],
         assemblyDefinition: definition,
         assemblyState: model.initialState("binder-plug-candidate").record()
-      })
-    );
-    sys.io.File.saveContent(
-      directory + "/supplier-geometry.json",
-      haxe.Json.stringify(
-        {
-          sha256: ReferenceWristInterfaces.digest(sys.io.File.getBytes(file)),
-          low: vector(bounds.get_min()),
-          high: vector(bounds.get_max()),
-          solids: source.subshapeCount(CadKit.ShapeKind.Solid),
-          faces: source.subshapeCount(CadKit.ShapeKind.Face),
-          cylinders: cylinders,
-          planes: planes
-        },
-        null,
-        "  "
-      )
-    );
+      }));
+    sys.io.File.saveContent(directory + "/supplier-geometry.json",
+      haxe.Json.stringify({
+        sha256: ReferenceWristInterfaces.digest(sys.io.File.getBytes(file)),
+        low: vector(bounds.get_min()),
+        high: vector(bounds.get_max()),
+        solids: source.subshapeCount(CadKit.ShapeKind.Solid),
+        faces: source.subshapeCount(CadKit.ShapeKind.Face),
+        cylinders: cylinders,
+        planes: planes
+      },
+      null,
+      "  "));
     return source;
   }
   public static function main():Void {

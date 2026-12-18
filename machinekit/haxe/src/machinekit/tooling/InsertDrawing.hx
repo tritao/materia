@@ -37,10 +37,8 @@ class InsertDrawing {
       {axis: 1, x: dimensions.width + 20, y: 0.0, name: "XZ entry projection"},
       {axis: 0, x: 2 * dimensions.width + dimensions.depth + 40, y: 0.0, name: "YZ entry projection"}
     ];
-    function line(layer:DrawingLayer, x1:Float, y1:Float, x2:Float, y2:Float):Void entities.push(Curve(
-      layer,
-      Segment.line(new Point2(x1, y1), new Point2(x2, y2))
-    ));
+    function line(layer:DrawingLayer, x1:Float, y1:Float, x2:Float, y2:Float):Void entities.push(Curve(layer,
+      Segment.line(new Point2(x1, y1), new Point2(x2, y2))));
     function circle(layer:DrawingLayer, x:Float, y:Float, radius:Float):Void {
       entities.push(Curve(layer, Segment.arc(new Point2(x, y), radius, 0, Math.PI)));
       entities.push(Curve(layer, Segment.arc(new Point2(x, y), radius, Math.PI, Math.PI)));
@@ -59,26 +57,22 @@ class InsertDrawing {
       entities.push(Label(Text, new Point2(x, y - 6), 2.5, view.name + " / " + width + " x " + height + " mm"));
     }
     var row = 0, ymax = Math.max(dimensions.depth / 2, dimensions.height) + 10;
-    function note(text:String):Void entities.push(Label(
-      Text,
+    function note(text:String):Void entities.push(Label(Text,
       new Point2(-dimensions.width / 2, ymax + 5 * row++),
       2.5,
-      text
-    ));
+      text));
     note(insert.id + " / " + insert.material.grade + " / nominal raw insert / mm / review drawing");
     note(dimensions.round ? "Datums: cylinder axis at XY=0; back face Z=0."
       : "Datums: left edge X=-W/2, end Y=-D/2, back Z=0. Entry offsets below are from these datums.");
     note("Raw views exclude post-cast or undecided holes; the schedule includes the complete service hole pattern.");
-    var precastHoles = materia.casting.InsertStages.holes(
-      {
-        body: insert.body,
-        holes: insert.holes,
-        origin: insert.origin,
-        anchorage: insert.anchorage,
-        interfaces: insert.interfaces
-      },
-      materia.casting.InsertStages.InsertStage.BeforeCasting
-    );
+    var precastHoles = materia.casting.InsertStages.holes({
+      body: insert.body,
+      holes: insert.holes,
+      origin: insert.origin,
+      anchorage: insert.anchorage,
+      interfaces: insert.interfaces
+    },
+      materia.casting.InsertStages.InsertStage.BeforeCasting);
     var unsupported:Array<String> = [];
     var manufacturing = switch insert.origin {
       case Fabricated(plan):
@@ -113,7 +107,7 @@ class InsertDrawing {
       note(hole.id + " datum offsets XYZ=" + datumX + "," + datumY + "," + hole.frame.z
         + " axis=" + normal.x + "," + normal.y + "," + normal.z + " / " + (hole.thread == null ? "D" + hole.diameter
         : hole.thread.designation) + " / depth=" + hole.depth + " / " + hole.extent + " / route=" + (routes.length
-        == 0 ? "undecided" : (routes[0].route : String)));
+        == 0 ? "undecided" : (routes[0].route:String)));
       for (requirement in manufacturing.mountingRequirements) if (requirement.holeId
         == hole.id) note(hole.id + " derived from " + requirement.componentPath + "/" + requirement.connectorId);
       if (hole.thread != null) note(hole.id + " tap drill="
@@ -128,12 +122,11 @@ class InsertDrawing {
       note(requirement.id + " finished reference XYZ="
         + frame.x + "," + frame.y + "," + frame.z + " / " + requirement.route + " / stock or layer="
         + requirement.allowanceMm + " / finishing error allocation=" + (switch requirement.finishingProcessErrorMm {
-        case Known(value):
-          Std.string(value);
-        case Unresolved(_):
-          "pending";
-      }
-      ) + " / foundation datum=" + requirement.datumReference);
+          case Known(value):
+            Std.string(value);
+          case Unresolved(_):
+            "pending";
+        }) + " / foundation datum=" + requirement.datumReference);
     }
     if (unsupported.length > 0) note("Oblique entry projections not rendered: " + unsupported.join(", "));
     return {
@@ -142,13 +135,13 @@ class InsertDrawing {
         rule: "fabrication.insert.drawing." + insert.id,
         affectedIds: [insert.id],
         status: unsupported.length > 0 ? materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported
-      : materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending,
-      severity : materia.tooling.ToolingDiagnostic.ToolingSeverity.Warning,
-      message
-      : unsupported.length > 0 ? "Oblique hole entry views require exact ellipse projection: " + unsupported.join(", ")
-      : "Review and release the nominal insert drawing, datum dimensions and inspection limits before making the insert.",
-      evidence : []
-    }
+          : materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending,
+        severity: materia.tooling.ToolingDiagnostic.ToolingSeverity.Warning,
+        message: unsupported.length > 0
+          ? "Oblique hole entry views require exact ellipse projection: " + unsupported.join(", ")
+          : "Review and release the nominal insert drawing, datum dimensions and inspection limits before making the insert.",
+        evidence: []
+      }
     };
   }
 }

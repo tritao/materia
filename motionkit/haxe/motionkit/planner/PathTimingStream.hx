@@ -29,12 +29,10 @@ enum TimingStreamStep {
   var result:Null<TimedPath>;
   var disposed = false;
 
-  function new(
-    stream:PathTimingStream,
-    token:Ownedmk_path_timing_preview_handle,
-    progress:mk_path_timing_stream_progress,
-    result:TimedPath
-  ) {
+  function new(stream:PathTimingStream,
+      token:Ownedmk_path_timing_preview_handle,
+      progress:mk_path_timing_stream_progress,
+      result:TimedPath) {
     this.stream = stream;
     this.token = token;
     this.result = result;
@@ -81,11 +79,11 @@ enum TimingStreamStep {
 /** One planning worker's bounded native timing queue. Returned candidates own
  * their results independently of the source path and this stream's lifetime.
  */
-@:allow(motionkit.path.NativeJointPath) @:allow(motionkit
-  .planner.ToppraPathTiming) @:allow(motionkit.planner.PathTimingPreview) class PathTimingStream {
+@:allow(motionkit.path.NativeJointPath) @:allow(motionkit.planner.ToppraPathTiming) @:allow(motionkit.planner
+  .PathTimingPreview) class PathTimingStream {
   final owner:Ownedmk_path_timing_stream_handle;
   final requireFeasible:Bool;
-  var windowObserver:Null<Int -> Void> = null;
+  var windowObserver:Null<Int->Void> = null;
   var disposed = false;
   var started = false;
   var selectedJoints:Null<Array<Int>>;
@@ -110,7 +108,8 @@ enum TimingStreamStep {
     started = true;
     var created = MotionKitNative.mk_path_timing_stream_step(owner.borrow());
     if (created.status != TrajectoryCoreConstants.MK_OK && created.out_report.get_derivative()
-      != 0) throw '${requireFeasible ? "Refined process" : "Streamed path"} timing requires an adjustment: joint ${created.out_report.get_joint()}, derivative ${created.out_report.get_derivative()}, ${created.out_report.get_value()} > ${created.out_report.get_limit()}, sustainable feed scale ${created.out_report.get_sustainable_scale()}';
+      != 0)
+      throw '${requireFeasible ? "Refined process" : "Streamed path"} timing requires an adjustment: joint ${created.out_report.get_joint()}, derivative ${created.out_report.get_derivative()}, ${created.out_report.get_value()} > ${created.out_report.get_limit()}, sustainable feed scale ${created.out_report.get_sustainable_scale()}';
     if (created.status
       != TrajectoryCoreConstants.MK_OK) throw 'path.timing.stream.step failed with MotionKit error ${created.status}';
     var observer = windowObserver;
@@ -123,10 +122,8 @@ enum TimingStreamStep {
       case MotionKitNativeConstants.MK_TIMING_STREAM_READY:
         var result:Null<TimedPath> = null;
         try {
-          result = ToppraPathTiming.ownResult(
-            new PathTimeLaw([], created.out_law),
-            new Trajectory(created.out_trajectory)
-          );
+          result = ToppraPathTiming.ownResult(new PathTimeLaw([], created.out_law),
+            new Trajectory(created.out_trajectory));
           if (selectedJoints != null) result = result.takeSelectedJoints(selectedJoints);
           return Ready(new PathTimingPreview(this, created.out_preview, created.out_progress, result));
         } catch (error:Dynamic) {

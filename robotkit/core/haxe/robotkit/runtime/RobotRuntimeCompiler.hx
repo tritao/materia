@@ -27,12 +27,10 @@ class RobotRuntimeCompiler {
    * This is the domain-typing boundary: it checks topology and backend
    * support before assigning deterministic runtime indices.
    */
-  public static function compile(
-    robot:RobotModel,
-    profile:RobotProfile,
-    ?revision:Int = 1,
-    ?calibrationRevision:Int = 0
-  ):RobotRuntimeBlueprint {
+  public static function compile(robot:RobotModel,
+      profile:RobotProfile,
+      ?revision:Int = 1,
+      ?calibrationRevision:Int = 0):RobotRuntimeBlueprint {
     var diagnostics = validate(robot, profile, revision, calibrationRevision);
     if (diagnostics.length > 0) throw new RobotCompileException(robot == null ? "<null>" : robot.name, diagnostics);
     // A robot whose authored sensors are all external still gets the native
@@ -42,24 +40,20 @@ class RobotRuntimeCompiler {
       true;
     var sensorIdentityIds = [for (sensor in robot.sensors) sensor.id];
     if (!authoredNativeSensors) sensorIdentityIds = ["joint_encoders", "imu", "lidar"].concat(sensorIdentityIds);
-    var result = new RobotRuntimeBlueprint(
-      revision,
+    var result = new RobotRuntimeBlueprint(revision,
       robot.joints.length,
       robot.links.length,
       robot.frames.length,
-      new RobotRuntimeIdentity(
-        [for (link in robot.links) link.id],
-        [for (joint in robot.joints) joint.id],
-        sensorIdentityIds,
-        [for (frame in robot.frames) frame.id],
-        [for (frame in robot.frames) frame.link.id],
-        [for (link in robot.links) link.visualGeometry],
-        [for (link in robot.links) link.collisionGeometry],
-        robot.collisionApproximation
-      ),
+      new RobotRuntimeIdentity([for (link in robot.links) link.id],
+      [for (joint in robot.joints) joint.id],
+      sensorIdentityIds,
+      [for (frame in robot.frames) frame.id],
+      [for (frame in robot.frames) frame.link.id],
+      [for (link in robot.links) link.visualGeometry],
+      [for (link in robot.links) link.collisionGeometry],
+      robot.collisionApproximation),
       compileConfiguration(robot, profile),
-      calibrationRevision
-    );
+      calibrationRevision);
     for (actuator in robot.actuators) {
       var drive = actuator.drive;
       var cylinder = drive == null ? null : drive.cylinder();
@@ -76,8 +70,7 @@ class RobotRuntimeCompiler {
       }
     }
 
-    for (contact in robot.switches) result.switches.push(new robotkit.model.JointSwitch(
-      contact.id,
+    for (contact in robot.switches) result.switches.push(new robotkit.model.JointSwitch(contact.id,
       contact.joint,
       contact.frameId,
       contact.role,
@@ -87,8 +80,7 @@ class RobotRuntimeCompiler {
       contact.repeatability,
       contact.seed,
       contact.driveJoint,
-      contact.homeAfter
-    ));
+      contact.homeAfter));
     result.floatingBase = robot.floatingBase;
     result.collisionApproximation = switch (robot.collisionApproximation) {
       case CollisionApproximation.None:
@@ -125,8 +117,7 @@ class RobotRuntimeCompiler {
         default:
           throw 'Joint ${joint.name} has unknown type ${joint.type}';
       };
-      var compiled = new RobotRuntimeJointBlueprint(
-        index,
+      var compiled = new RobotRuntimeJointBlueprint(index,
         nativeType,
         parent,
         child,
@@ -139,8 +130,7 @@ class RobotRuntimeCompiler {
         joint.childFramePosition,
         joint.childFrameRotation,
         joint.axis,
-        joint.limits.maxAcceleration
-      );
+        joint.limits.maxAcceleration);
       compiled.overtravel = joint.limits.overtravel;
       compiled.passive = joint.passive;
       for (actuator in robot.actuators) switch actuator.transmission {
@@ -152,14 +142,12 @@ class RobotRuntimeCompiler {
           }
           if (actuator.processVelocity != null) {
             var process = actuator.processVelocity;
-            result.velocityDrives.push(new RobotRuntimeVelocityDriveBlueprint(
-              index,
+            result.velocityDrives.push(new RobotRuntimeVelocityDriveBlueprint(index,
               process.speedChannel,
               process.directionChannel,
               process.radiansPerSpeedUnit,
               requiredProcessLimit(actuator.maxEffort, actuator.id, "effort") * Math.abs(ratio) * actuator.efficiency,
-              requiredProcessLimit(actuator.maxRate, actuator.id, "rate") / Math.abs(ratio)
-            ));
+              requiredProcessLimit(actuator.maxRate, actuator.id, "rate") / Math.abs(ratio)));
           }
         case _:
       }
@@ -224,19 +212,16 @@ class RobotRuntimeCompiler {
       compiledCoupling.stiffness = coupling.stiffness / (coupling.ratio * coupling.ratio);
       compiledCoupling.dampingRatio = coupling.dampingRatio;
       if (coupling.stiffnessLaw
-        != null) compiledCoupling.stiffnessLaw = [for (spring in coupling.stiffnessLaw.springs) {
-        compliance:spring.compliance * coupling.ratio * coupling.ratio,
-          coordinates:[for (coordinate in spring.coordinates) {
+        != null) compiledCoupling.stiffnessLaw =
+        [for (spring in coupling.stiffnessLaw.springs) {compliance: spring.compliance * coupling.ratio * coupling.ratio,
+        coordinates: [for (coordinate in spring.coordinates) {
           var joint = -1;
           for (index in 0...robot.joints.length) if (robot.joints[index].id == coordinate.joint) joint = index;
           if (joint < 0) throw 'Unknown stiffness joint "${coordinate.joint}"';
           {
             joint:joint, coefficient:coordinate.coefficient * coupling.ratio * coupling.ratio
           };
-        }
-        ]
-      }
-      ];
+        }]}];
       result.couplings.push(compiledCoupling);
     }
     var children = [for (joint in robot.joints) joint.child];
@@ -253,8 +238,7 @@ class RobotRuntimeCompiler {
       var sensorJoint = -1;
       if (sensor.joint != null) for (jointIndex in 0...robot.joints.length) if (robot.joints[jointIndex].id
         == sensor.joint) sensorJoint = jointIndex;
-      result.sensors.push(new RobotRuntimeSensorBlueprint(
-        sensor.id,
+      result.sensors.push(new RobotRuntimeSensorBlueprint(sensor.id,
         sensor.kind,
         frame == null ? link.id : frame.id,
         link.id,
@@ -272,26 +256,21 @@ class RobotRuntimeCompiler {
         sensor.windowLower,
         sensor.windowUpper,
         sensor.hysteresis,
-        sensor.zoneBoxes
-      ));
+        sensor.zoneBoxes));
     }
     for (brake in robot.brakes) {
       var jointIndex = -1;
       for (i in 0...robot.joints.length) if (robot.joints[i].id == brake.joint) jointIndex = i;
       ensureDigitalChannel(result, brake.releaseChannel, true);
-      result.brakes.push(new RobotRuntimeBrakeBlueprint(
-        jointIndex,
+      result.brakes.push(new RobotRuntimeBrakeBlueprint(jointIndex,
         brake.releaseChannel,
         brake.releasedSensor,
         haxe.Int64.ofInt(brake.releaseTimeoutMs) * haxe.Int64.ofInt(1000000),
-        haxe.Int64.ofInt(brake.feedbackMaxAgeMs) * haxe.Int64.ofInt(1000000)
-      ));
-      result.brakePhysics.push(new RobotRuntimeBrakePhysicsBlueprint(
-        jointIndex,
+        haxe.Int64.ofInt(brake.feedbackMaxAgeMs) * haxe.Int64.ofInt(1000000)));
+      result.brakePhysics.push(new RobotRuntimeBrakePhysicsBlueprint(jointIndex,
         brake.holdingEffort,
         brake.releaseDelay,
-        brake.applicationDelay
-      ));
+        brake.applicationDelay));
     }
     return result;
   }
@@ -316,32 +295,34 @@ class RobotRuntimeCompiler {
   /** Whether a joint is the follower of a spring coupling (stiffness and a damping ratio, simulated as a spring): a belt's pulley. */
   static function ensureDigitalChannel(blueprint:RobotRuntimeBlueprint, id:String, keepOnStop:Bool):Void {
     for (channel in blueprint.channels) if (channel.id == id) {
-      if (!(switch (channel.safeValue) { case robotkit.execution.ProcessEventValue.Digital(false): true; default: false; })) throw 'Cylinder valve channel "$id" must be digital and safe when de-energized';
+      if (!(switch (channel.safeValue) {
+        case robotkit.execution.ProcessEventValue.Digital(false): true;
+        default: false;
+      })) throw 'Cylinder valve channel "$id" must be digital and safe when de-energized';
       if (channel.keepOnStop != keepOnStop) throw 'Cylinder valve channel "$id" has the wrong normal-stop policy';
       return;
     }
-    blueprint.channels.push(new ProcessChannelDeclaration(
-      id,
+    blueprint.channels.push(new ProcessChannelDeclaration(id,
       robotkit.execution.ProcessEventValue.Digital(false),
-      keepOnStop
-    ));
+      keepOnStop));
   }
 
   static function ensureAnalogChannel(blueprint:RobotRuntimeBlueprint, id:String):Void {
     for (channel in blueprint.channels) if (channel.id == id) {
-      if (!(switch (channel.safeValue) { case ProcessEventValue.Analog(0.0): true; default: false; })) throw 'Process velocity channel "$id" must be analog and safe at zero';
+      if (!(switch (channel.safeValue) {
+        case ProcessEventValue.Analog(0.0): true;
+        default: false;
+      })) throw 'Process velocity channel "$id" must be analog and safe at zero';
       return;
     }
     blueprint.channels.push(new ProcessChannelDeclaration(id, ProcessEventValue.Analog(0.0), false));
   }
 
   /** Returns all semantic diagnostics without attempting native lowering. */
-  public static function validate(
-    robot:RobotModel,
-    profile:RobotProfile,
-    ?revision:Int = 1,
-    ?calibrationRevision:Int = 0
-  ):Array<RobotCompileDiagnostic> {
+  public static function validate(robot:RobotModel,
+      profile:RobotProfile,
+      ?revision:Int = 1,
+      ?calibrationRevision:Int = 0):Array<RobotCompileDiagnostic> {
     var diagnostics:Array<RobotCompileDiagnostic> = [];
     if (robot == null) {
       diagnostics.push(new RobotCompileDiagnostic("RK_MODEL_NULL", "robot", "robot model is null"));
@@ -366,49 +347,37 @@ class RobotRuntimeCompiler {
       for (sensor in robot.sensors) if (sensor != null && sensor.id == contact.id && sensor.kind == "trip_switch"
         && sensor.frame != null && sensor.frame.id == contact.frameId) sensorFound = true;
       if (switchIds.exists(contact.id)
-        || !jointFound || !frameFound || !sensorFound || !driveFound) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_SWITCH_BINDING",
-          path,
-          "switch needs a unique ID, monitored joint and matching mounted external digital sensor"
-        ));
+        || !jointFound || !frameFound || !sensorFound
+        || !driveFound) diagnostics.push(new RobotCompileDiagnostic("RK_SWITCH_BINDING",
+        path,
+        "switch needs a unique ID, monitored joint and matching mounted external digital sensor"));
       switchIds.set(contact.id, true);
     }
-    if (revision < 0) diagnostics.push(new RobotCompileDiagnostic(
-      "RK_REVISION",
+    if (revision < 0) diagnostics.push(new RobotCompileDiagnostic("RK_REVISION",
       "revision",
-      "runtime revision must be non-negative"
-    ));
-    if (calibrationRevision < 0) diagnostics.push(new RobotCompileDiagnostic(
-      "RK_CALIBRATION_REVISION",
+      "runtime revision must be non-negative"));
+    if (calibrationRevision < 0) diagnostics.push(new RobotCompileDiagnostic("RK_CALIBRATION_REVISION",
       "calibrationRevision",
-      "runtime calibration revision must be non-negative"
-    ));
-    if (robot.name == null || robot.name.length == 0) diagnostics.push(new RobotCompileDiagnostic(
-      "RK_MODEL_NAME",
+      "runtime calibration revision must be non-negative"));
+    if (robot.name == null || robot.name.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_MODEL_NAME",
       "robot.name",
-      "robot name is empty"
-    ));
-    if (robot.links.length == 0) diagnostics.push(new RobotCompileDiagnostic(
-      "RK_TOPOLOGY_EMPTY",
+      "robot name is empty"));
+    if (robot.links.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_TOPOLOGY_EMPTY",
       "links",
-      "robot must contain at least one link"
-    ));
-    if (robot.joints.length > RobotKitRuntimeConstants.RK_MAX_JOINTS) diagnostics.push(new RobotCompileDiagnostic(
-      "RK_JOINT_LIMIT",
+      "robot must contain at least one link"));
+    if (robot.joints.length
+      > RobotKitRuntimeConstants.RK_MAX_JOINTS) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_LIMIT",
       "joints",
-      'robot contains ${robot.joints.length} joints, but the runtime supports at most ${RobotKitRuntimeConstants.RK_MAX_JOINTS}'
-    ));
-    if (robot.links.length > RobotKitRuntimeConstants.RK_MAX_LINKS) diagnostics.push(new RobotCompileDiagnostic(
-      "RK_LINK_LIMIT",
+      'robot contains ${robot.joints.length} joints, but the runtime supports at most ${RobotKitRuntimeConstants.RK_MAX_JOINTS}'));
+    if (robot.links.length
+      > RobotKitRuntimeConstants.RK_MAX_LINKS) diagnostics.push(new RobotCompileDiagnostic("RK_LINK_LIMIT",
       "links",
-      'robot contains ${robot.links.length} links, but the runtime supports at most ${RobotKitRuntimeConstants.RK_MAX_LINKS}'
-    ));
+      'robot contains ${robot.links.length} links, but the runtime supports at most ${RobotKitRuntimeConstants.RK_MAX_LINKS}'));
     if (robot.collisionApproximation != CollisionApproximation.None
-      && robot.collisionApproximation != CollisionApproximation.BoundsBox) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_COLLISION_APPROXIMATION",
+      && robot.collisionApproximation != CollisionApproximation.BoundsBox)
+      diagnostics.push(new RobotCompileDiagnostic("RK_COLLISION_APPROXIMATION",
         "collisionApproximation",
-        "unsupported collision approximation"
-      ));
+        "unsupported collision approximation"));
 
     var linkIds = new Map<String, Bool>();
     var linkNames = new Map<String, Bool>();
@@ -419,62 +388,43 @@ class RobotRuntimeCompiler {
         diagnostics.push(new RobotCompileDiagnostic("RK_LINK_NULL", path, "link is null"));
         continue;
       }
-      if (link.id == null || link.id.length == 0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_LINK_ID",
+      if (link.id == null || link.id.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_LINK_ID",
         '$path.id',
-        "link ID is empty"
-      ));
-      else if (linkIds.exists(link.id)) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_LINK_ID_DUPLICATE",
+        "link ID is empty"));
+      else if (linkIds.exists(link.id)) diagnostics.push(new RobotCompileDiagnostic("RK_LINK_ID_DUPLICATE",
         '$path.id',
-        'duplicate link ID "${link.id}"'
-      ));
+        'duplicate link ID "${link.id}"'));
       else linkIds.set(link.id, true);
-      if (link.name == null || link.name.length == 0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_LINK_NAME",
+      if (link.name == null || link.name.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_LINK_NAME",
         '$path.name',
-        "link name is empty"
-      ));
-      else if (linkNames.exists(link.name)) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_LINK_DUPLICATE",
+        "link name is empty"));
+      else if (linkNames.exists(link.name)) diagnostics.push(new RobotCompileDiagnostic("RK_LINK_DUPLICATE",
         '$path.name',
-        'duplicate link name "${link.name}"'
-      ));
+        'duplicate link name "${link.name}"'));
       else linkNames.set(link.name, true);
-      if (!Math.isFinite(link.mass) || link.mass <= 0.0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_LINK_MASS",
+      if (!Math.isFinite(link.mass) || link.mass <= 0.0) diagnostics.push(new RobotCompileDiagnostic("RK_LINK_MASS",
         '$path.mass',
-        "link mass must be finite and positive"
-      ));
-      if (!validVector(link.centerOfMass, 3)) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_LINK_COM",
+        "link mass must be finite and positive"));
+      if (!validVector(link.centerOfMass, 3)) diagnostics.push(new RobotCompileDiagnostic("RK_LINK_COM",
         '$path.centerOfMass',
-        "center of mass requires three finite values"
-      ));
-      if (!validInertia(link.inertiaTensor)) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_LINK_INERTIA",
+        "center of mass requires three finite values"));
+      if (!validInertia(link.inertiaTensor)) diagnostics.push(new RobotCompileDiagnostic("RK_LINK_INERTIA",
         '$path.inertiaTensor',
-        "inertia tensor must be finite, symmetric, and positive definite"
-      ));
+        "inertia tensor must be finite, symmetric, and positive definite"));
       if (!validGeometryReference(link.visualGeometry)
-        || !validGeometryReference(link.collisionGeometry)) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_LINK_GEOMETRY",
+        || !validGeometryReference(link.collisionGeometry))
+        diagnostics.push(new RobotCompileDiagnostic("RK_LINK_GEOMETRY",
           path,
-          "geometry reference must be null or a non-empty string"
-        ));
-      if (link.collisionShapes == null) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_COLLISION_SHAPE",
+          "geometry reference must be null or a non-empty string"));
+      if (link.collisionShapes == null) diagnostics.push(new RobotCompileDiagnostic("RK_COLLISION_SHAPE",
         '$path.collisionShapes',
-        "collision shape list is missing"
-      ));
+        "collision shape list is missing"));
       else for (shapeIndex in 0...link.collisionShapes.length) {
         var shape = link.collisionShapes[shapeIndex];
         var error = shape == null ? "collision shape is null" : shape.validate();
-        if (error != null) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_COLLISION_SHAPE",
+        if (error != null) diagnostics.push(new RobotCompileDiagnostic("RK_COLLISION_SHAPE",
           '$path.collisionShapes[$shapeIndex]',
-          error
-        ));
+          error));
       }
     }
 
@@ -494,57 +444,39 @@ class RobotRuntimeCompiler {
         diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_NULL", path, "joint is null"));
         continue;
       }
-      if (joint.id == null || joint.id.length == 0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_JOINT_ID",
+      if (joint.id == null || joint.id.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_ID",
         '$path.id',
-        "joint ID is empty"
-      ));
-      else if (jointIds.exists(joint.id)) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_JOINT_ID_DUPLICATE",
+        "joint ID is empty"));
+      else if (jointIds.exists(joint.id)) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_ID_DUPLICATE",
         '$path.id',
-        'duplicate joint ID "${joint.id}"'
-      ));
+        'duplicate joint ID "${joint.id}"'));
       else jointIds.set(joint.id, true);
-      if (joint.name == null || joint.name.length == 0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_JOINT_NAME",
+      if (joint.name == null || joint.name.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_NAME",
         '$path.name',
-        "joint name is empty"
-      ));
-      else if (jointNames.exists(joint.name)) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_JOINT_DUPLICATE",
+        "joint name is empty"));
+      else if (jointNames.exists(joint.name)) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_DUPLICATE",
         '$path.name',
-        'duplicate joint name "${joint.name}"'
-      ));
+        'duplicate joint name "${joint.name}"'));
       else jointNames.set(joint.name, true);
 
       var parent = joint.parent == null ? -1 : robot.links.indexOf(joint.parent);
       var child = joint.child == null ? -1 : robot.links.indexOf(joint.child);
-      if (joint.parent == null) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_PARENT_NULL",
+      if (joint.parent == null) diagnostics.push(new RobotCompileDiagnostic("RK_PARENT_NULL",
         '$path.parent',
-        "joint parent is null"
-      ));
-      else if (parent < 0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_PARENT_FOREIGN",
+        "joint parent is null"));
+      else if (parent < 0) diagnostics.push(new RobotCompileDiagnostic("RK_PARENT_FOREIGN",
         '$path.parent',
-        "joint parent does not belong to this robot"
-      ));
-      if (joint.child == null) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_CHILD_NULL",
+        "joint parent does not belong to this robot"));
+      if (joint.child == null) diagnostics.push(new RobotCompileDiagnostic("RK_CHILD_NULL",
         '$path.child',
-        "joint child is null"
-      ));
-      else if (child < 0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_CHILD_FOREIGN",
+        "joint child is null"));
+      else if (child < 0) diagnostics.push(new RobotCompileDiagnostic("RK_CHILD_FOREIGN",
         '$path.child',
-        "joint child does not belong to this robot"
-      ));
+        "joint child does not belong to this robot"));
       if (parent >= 0 && child >= 0) {
-        if (parent == child) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_SELF_JOINT",
+        if (parent == child) diagnostics.push(new RobotCompileDiagnostic("RK_SELF_JOINT",
           path,
-          "joint parent and child must be different links"
-        ));
+          "joint parent and child must be different links"));
         else {
           adjacency[parent].push(child);
           indegree[child]++;
@@ -552,55 +484,39 @@ class RobotRuntimeCompiler {
       }
 
       if (joint.passive && (joint.type == JointType.Fixed
-        || joint.type == JointType.Floating)) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_PASSIVE_JOINT",
-          path,
-          "passive ownership requires a movable single-axis joint"
-        ));
-      if (joint.limits == null) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_LIMITS_NULL",
+        || joint.type == JointType.Floating)) diagnostics.push(new RobotCompileDiagnostic("RK_PASSIVE_JOINT",
+        path,
+        "passive ownership requires a movable single-axis joint"));
+      if (joint.limits == null) diagnostics.push(new RobotCompileDiagnostic("RK_LIMITS_NULL",
         '$path.limits',
-        "joint limits are missing"
-      ));
+        "joint limits are missing"));
       else {
         var limitError = joint.limits.validate();
         if (limitError != null) diagnostics.push(new RobotCompileDiagnostic("RK_LIMITS", '$path.limits', limitError));
       }
-      if (!validVector(joint.parentFramePosition, 3) || !validRotation(joint.parentFrameRotation) || !validVector(
-        joint.childFramePosition,
-        3
-      ) || !validRotation(joint.childFrameRotation)) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_JOINT_FRAME",
+      if (!validVector(joint.parentFramePosition, 3) || !validRotation(joint.parentFrameRotation)
+        || !validVector(joint.childFramePosition,
+        3) || !validRotation(joint.childFrameRotation)) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_FRAME",
         path,
-        "joint frames require finite translations and unit xyzw quaternions"
-      ));
-      if (!validUnitVector(joint.axis)) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_JOINT_AXIS",
+        "joint frames require finite translations and unit xyzw quaternions"));
+      if (!validUnitVector(joint.axis)) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_AXIS",
         '$path.axis',
-        "joint axis must be a finite unit vector"
-      ));
+        "joint axis must be a finite unit vector"));
       if (!(joint.armature >= 0.0) || !(joint.damping >= 0.0)
         || !(joint.frictionLoss >= 0.0) || !Math.isFinite(joint.armature) || !Math.isFinite(joint.damping)
         || !Math.isFinite(joint.frictionLoss) || !(joint.limitTimeConstant >= 0.0) || !(joint.limitDampingRatio >= 0.0)
-        || !Math.isFinite(joint.limitTimeConstant) || !Math.isFinite(joint.limitDampingRatio) || !validVector(
-          joint.limitImpedance,
-          5
-        )) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_JOINT_DYNAMICS",
-          path,
-          "joint armature, damping and friction loss must be finite and non-negative"
-        ));
-      if (joint.type == JointType.Floating) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_JOINT_UNSUPPORTED",
+        || !Math.isFinite(joint.limitTimeConstant) || !Math.isFinite(joint.limitDampingRatio)
+        || !validVector(joint.limitImpedance,
+        5)) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_DYNAMICS",
+        path,
+        "joint armature, damping and friction loss must be finite and non-negative"));
+      if (joint.type == JointType.Floating) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_UNSUPPORTED",
         '$path.type',
-        "floating joints are not supported; set RobotModel.floatingBase to free the root link"
-      ));
+        "floating joints are not supported; set RobotModel.floatingBase to free the root link"));
       else if (joint.type != JointType.Fixed && joint.type != JointType.Revolute && joint.type != JointType.Continuous
-        && joint.type != JointType.Prismatic) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_JOINT_TYPE",
-          '$path.type',
-          'unknown joint type "${joint.type}"'
-        ));
+        && joint.type != JointType.Prismatic) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_TYPE",
+        '$path.type',
+        'unknown joint type "${joint.type}"'));
     }
 
     for (index in 0...robot.contactPairs.length) {
@@ -613,11 +529,9 @@ class RobotRuntimeCompiler {
       }
       if (pair == null || a == null
         || b == null || a == b || pair.shapeA < 0 || pair.shapeB < 0 || pair.shapeA >= a.collisionShapes.length
-        || pair.shapeB >= b.collisionShapes.length) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_CONTACT_PAIR",
-          path,
-          "contact pair must name one shape on each of two different links"
-        ));
+        || pair.shapeB >= b.collisionShapes.length) diagnostics.push(new RobotCompileDiagnostic("RK_CONTACT_PAIR",
+        path,
+        "contact pair must name one shape on each of two different links"));
       else {
         var error = pair.surface == null ? "contact pair surface is missing" : pair.surface.validate();
         if (error != null) diagnostics.push(new RobotCompileDiagnostic("RK_CONTACT_PAIR", path, error));
@@ -626,11 +540,10 @@ class RobotRuntimeCompiler {
 
     var actuatorIds = new Map<String, Bool>();
     if (robot.couplings.length
-      > RobotKitRuntimeConstants.RK_MAX_JOINT_COUPLINGS) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_COUPLING_LIMIT",
+      > RobotKitRuntimeConstants.RK_MAX_JOINT_COUPLINGS)
+      diagnostics.push(new RobotCompileDiagnostic("RK_COUPLING_LIMIT",
         "couplings",
-        "too many joint couplings"
-      ));
+        "too many joint couplings"));
     var couplingIds = new Map<String, Bool>();
     var pairs = new Map<String, Bool>();
     for (index in 0...robot.couplings.length) {
@@ -640,48 +553,38 @@ class RobotRuntimeCompiler {
         diagnostics.push(new RobotCompileDiagnostic("RK_COUPLING_NULL", path, "joint coupling is null"));
         continue;
       }
-      if (couplingIds.exists(coupling.id)) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_COUPLING_ID",
+      if (couplingIds.exists(coupling.id)) diagnostics.push(new RobotCompileDiagnostic("RK_COUPLING_ID",
         path,
-        "duplicate joint coupling ID"
-      ));
+        "duplicate joint coupling ID"));
       couplingIds.set(coupling.id, true);
-      if (pairs.exists(coupling.follower + "\n" + coupling.leader)) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_COUPLING_FOLLOWER",
-        path,
-        "joint is coupled to the same leader twice"
-      ));
+      if (pairs.exists(coupling.follower + "\n" + coupling.leader))
+        diagnostics.push(new RobotCompileDiagnostic("RK_COUPLING_FOLLOWER",
+          path,
+          "joint is coupled to the same leader twice"));
       pairs.set(coupling.follower + "\n" + coupling.leader, true);
       if (!jointIds.exists(coupling.leader)
-        || !jointIds.exists(coupling.follower)) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_COUPLING_JOINT",
-          path,
-          "coupling references an unknown joint"
-        ));
-      for (joint in robot.joints) if (joint != null && (joint.id == coupling.leader
-        || joint.id == coupling.follower) && joint.type == JointType.Fixed) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_COUPLING_FIXED",
-          path,
-          "joint coupling requires movable joints"
-        ));
-      try coupling.validateStiffnessLaw(robot.joints) catch (error:Dynamic) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_COUPLING_STIFFNESS",
+        || !jointIds.exists(coupling.follower)) diagnostics.push(new RobotCompileDiagnostic("RK_COUPLING_JOINT",
         path,
-        Std.string(error)
-      ));
+        "coupling references an unknown joint"));
+      for (joint in robot.joints) if (joint != null && (joint.id == coupling.leader
+        || joint.id == coupling.follower)
+        && joint.type == JointType.Fixed) diagnostics.push(new RobotCompileDiagnostic("RK_COUPLING_FIXED",
+        path,
+        "joint coupling requires movable joints"));
+      try coupling.validateStiffnessLaw(robot.joints) catch (error:Dynamic)
+        diagnostics.push(new RobotCompileDiagnostic("RK_COUPLING_STIFFNESS",
+        path,
+        Std.string(error)));
       if (!Math.isFinite(coupling.ratio)
-        || coupling.ratio == 0.0 || !Math.isFinite(coupling.offset)) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_COUPLING_VALUE",
-          path,
-          "invalid coupling ratio or offset"
-        ));
+        || coupling.ratio == 0.0
+        || !Math.isFinite(coupling.offset)) diagnostics.push(new RobotCompileDiagnostic("RK_COUPLING_VALUE",
+        path,
+        "invalid coupling ratio or offset"));
     }
     var cycle = JointCoupling.cycleThrough([for (coupling in robot.couplings) if (coupling != null) coupling]);
-    if (cycle != null) diagnostics.push(new RobotCompileDiagnostic(
-      "RK_COUPLING_CYCLE",
+    if (cycle != null) diagnostics.push(new RobotCompileDiagnostic("RK_COUPLING_CYCLE",
       "couplings",
-      'joint $cycle depends on itself through its couplings'
-    ));
+      'joint $cycle depends on itself through its couplings'));
     for (index in 0...robot.actuators.length) {
       var actuator = robot.actuators[index];
       var path = 'actuators[$index]';
@@ -689,66 +592,50 @@ class RobotRuntimeCompiler {
         diagnostics.push(new RobotCompileDiagnostic("RK_ACTUATOR_NULL", path, "actuator is null"));
         continue;
       }
-      if (actuator.id == null || actuator.id.length == 0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_ACTUATOR_ID",
+      if (actuator.id == null || actuator.id.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_ACTUATOR_ID",
         '$path.id',
-        "actuator ID is empty"
-      ));
-      else if (actuatorIds.exists(actuator.id)) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_ACTUATOR_ID_DUPLICATE",
+        "actuator ID is empty"));
+      else if (actuatorIds.exists(actuator.id)) diagnostics.push(new RobotCompileDiagnostic("RK_ACTUATOR_ID_DUPLICATE",
         '$path.id',
-        'duplicate actuator ID "${actuator.id}"'
-      ));
+        'duplicate actuator ID "${actuator.id}"'));
       else actuatorIds.set(actuator.id, true);
       if ((actuator.maxEffort != null
         && (!Math.isFinite(actuator.maxEffort) || actuator.maxEffort < 0.0)) || (actuator.maxRate != null
-        && (!Math.isFinite(actuator.maxRate) || actuator.maxRate < 0.0))) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_ACTUATOR_LIMIT",
+        && (!Math.isFinite(actuator.maxRate) || actuator.maxRate < 0.0)))
+        diagnostics.push(new RobotCompileDiagnostic("RK_ACTUATOR_LIMIT",
           path,
-          "actuator limits must be finite and non-negative"
-        ));
+          "actuator limits must be finite and non-negative"));
       if (actuator.fullStepsPerRevolution > 0.0
-        && (actuator.microsteps == null || actuator.maxStepRate == null)) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_STEPPER_DRIVER",
+        && (actuator.microsteps == null || actuator.maxStepRate == null))
+        diagnostics.push(new RobotCompileDiagnostic("RK_STEPPER_DRIVER",
           path,
-          "stepper requires microsteps and a driver step-rate ceiling"
-        ));
+          "stepper requires microsteps and a driver step-rate ceiling"));
       if (actuator.microsteps != null
-        && (actuator.microsteps < 1 || actuator.microsteps > 1024)) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_STEPPER_DRIVER",
+        && (actuator.microsteps < 1 || actuator.microsteps > 1024))
+        diagnostics.push(new RobotCompileDiagnostic("RK_STEPPER_DRIVER",
           path,
-          "microsteps must be from 1 to 1024"
-        ));
+          "microsteps must be from 1 to 1024"));
       if (actuator.maxStepRate != null && (!Math.isFinite(actuator.maxStepRate)
-        || actuator.maxStepRate <= 0.0)) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_STEPPER_DRIVER",
-          path,
-          "driver step-rate ceiling must be positive"
-        ));
-      if (actuator.transmission == null) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_TRANSMISSION_NULL",
+        || actuator.maxStepRate <= 0.0)) diagnostics.push(new RobotCompileDiagnostic("RK_STEPPER_DRIVER",
+        path,
+        "driver step-rate ceiling must be positive"));
+      if (actuator.transmission == null) diagnostics.push(new RobotCompileDiagnostic("RK_TRANSMISSION_NULL",
         '$path.transmission',
-        "actuator transmission is missing"
-      ));
+        "actuator transmission is missing"));
       else switch actuator.transmission {
         case SimpleTransmission(jointId, ratio, offset):
           for (joint in robot.joints) if (joint != null
-            && joint.id == jointId && joint.passive) diagnostics.push(new RobotCompileDiagnostic(
-              "RK_PASSIVE_ACTUATOR",
-              '$path.transmission.jointId',
-              'an actuator cannot drive passive joint "$jointId"'
-            ));
-          if (!jointIds.exists(jointId)) diagnostics.push(new RobotCompileDiagnostic(
-            "RK_TRANSMISSION_JOINT",
+            && joint.id == jointId && joint.passive) diagnostics.push(new RobotCompileDiagnostic("RK_PASSIVE_ACTUATOR",
             '$path.transmission.jointId',
-            'unknown joint ID "$jointId"'
-          ));
+            'an actuator cannot drive passive joint "$jointId"'));
+          if (!jointIds.exists(jointId)) diagnostics.push(new RobotCompileDiagnostic("RK_TRANSMISSION_JOINT",
+            '$path.transmission.jointId',
+            'unknown joint ID "$jointId"'));
           if (!Math.isFinite(ratio)
-            || ratio == 0.0 || !Math.isFinite(offset)) diagnostics.push(new RobotCompileDiagnostic(
-              "RK_TRANSMISSION_VALUE",
-              '$path.transmission',
-              "transmission ratio must be finite and nonzero, and offset finite"
-            ));
+            || ratio == 0.0
+            || !Math.isFinite(offset)) diagnostics.push(new RobotCompileDiagnostic("RK_TRANSMISSION_VALUE",
+            '$path.transmission',
+            "transmission ratio must be finite and nonzero, and offset finite"));
       }
       var cylinderDrive = actuator.drive == null ? null : actuator.drive.cylinder();
       if (cylinderDrive != null) {
@@ -759,26 +646,22 @@ class RobotRuntimeCompiler {
           case _:
         }
         if (cylinderJoint == null
-          || cylinderJoint.type != JointType.Prismatic) diagnostics.push(new RobotCompileDiagnostic(
-            "RK_CYLINDER_JOINT",
-            '$path.drive',
-            "a cylinder process drive needs a prismatic joint in this model"
-          ));
+          || cylinderJoint.type != JointType.Prismatic) diagnostics.push(new RobotCompileDiagnostic("RK_CYLINDER_JOINT",
+          '$path.drive',
+          "a cylinder process drive needs a prismatic joint in this model"));
         var hydraulic = cylinderDrive.hydraulic();
         if (hydraulic != null && cylinderJoint != null) {
           var lower = cylinderJoint.limits.lower, upper = cylinderJoint.limits.upper;
           if (!Math.isFinite(lower + upper)
-            || Math.abs(upper - lower - hydraulic.stroke) > 1e-9) diagnostics.push(new RobotCompileDiagnostic(
-              "RK_HYDRAULIC_TRAVEL",
+            || Math.abs(upper - lower - hydraulic.stroke) > 1e-9)
+            diagnostics.push(new RobotCompileDiagnostic("RK_HYDRAULIC_TRAVEL",
               '$path.drive.stroke',
-              "hydraulic stroke must match the guide's nominal travel"
-            ));
+              "hydraulic stroke must match the guide's nominal travel"));
           var home = hydraulic.extendSign > 0.0 ? lower : upper;
-          if (Math.abs(hydraulic.retractedPosition - home) > 1e-9) diagnostics.push(new RobotCompileDiagnostic(
-            "RK_HYDRAULIC_HOME",
-            '$path.drive.retractedPosition',
-            "hydraulic retracted position must be its guide's extension-side limit"
-          ));
+          if (Math.abs(hydraulic.retractedPosition - home) > 1e-9)
+            diagnostics.push(new RobotCompileDiagnostic("RK_HYDRAULIC_HOME",
+              '$path.drive.retractedPosition',
+              "hydraulic retracted position must be its guide's extension-side limit"));
         }
       }
       if (actuator.processVelocity != null) {
@@ -793,23 +676,19 @@ class RobotRuntimeCompiler {
           || process.directionChannel == null || process.directionChannel.length == 0
           || process.speedChannel == process.directionChannel || !(process.radiansPerSpeedUnit > 0.0)
           || !Math.isFinite(process.radiansPerSpeedUnit) || !positiveFinite(actuator.maxRate)
-          || !positiveFinite(actuator.maxEffort)) diagnostics.push(new RobotCompileDiagnostic(
-            "RK_PROCESS_VELOCITY",
-            '$path.processVelocity',
-            "process velocity needs distinct channels, positive finite speed scale, effort and rate"
-          ));
-        if (processJoint == null
-          || processJoint.type != JointType.Continuous) diagnostics.push(new RobotCompileDiagnostic(
-            "RK_PROCESS_VELOCITY_JOINT",
-            '$path.processVelocity',
-            "process velocity drive needs a continuous joint in this model"
-          ));
-        var drive = actuator.drive;
-        if (drive != null && drive.cylinder() != null) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_PROCESS_VELOCITY_DRIVE",
+          || !positiveFinite(actuator.maxEffort)) diagnostics.push(new RobotCompileDiagnostic("RK_PROCESS_VELOCITY",
           '$path.processVelocity',
-          "a process velocity joint cannot also be a cylinder joint"
-        ));
+          "process velocity needs distinct channels, positive finite speed scale, effort and rate"));
+        if (processJoint == null
+          || processJoint.type != JointType.Continuous)
+          diagnostics.push(new RobotCompileDiagnostic("RK_PROCESS_VELOCITY_JOINT",
+            '$path.processVelocity',
+            "process velocity drive needs a continuous joint in this model"));
+        var drive = actuator.drive;
+        if (drive != null
+          && drive.cylinder() != null) diagnostics.push(new RobotCompileDiagnostic("RK_PROCESS_VELOCITY_DRIVE",
+          '$path.processVelocity',
+          "a process velocity joint cannot also be a cylinder joint"));
       }
     }
 
@@ -821,33 +700,24 @@ class RobotRuntimeCompiler {
         diagnostics.push(new RobotCompileDiagnostic("RK_FRAME_NULL", path, "frame is null"));
         continue;
       }
-      if (frame.id == null || frame.id.length == 0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_FRAME_ID",
+      if (frame.id == null || frame.id.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_FRAME_ID",
         '$path.id',
-        "frame ID is empty"
-      ));
-      else if (frameIds.exists(frame.id)) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_FRAME_ID_DUPLICATE",
+        "frame ID is empty"));
+      else if (frameIds.exists(frame.id)) diagnostics.push(new RobotCompileDiagnostic("RK_FRAME_ID_DUPLICATE",
         '$path.id',
-        "duplicate frame ID"
-      ));
+        "duplicate frame ID"));
       else frameIds.set(frame.id, true);
-      if (frame.name == null || frame.name.length == 0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_FRAME_NAME",
+      if (frame.name == null || frame.name.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_FRAME_NAME",
         '$path.name',
-        "frame name is empty"
-      ));
-      if (frame.link == null || robot.links.indexOf(frame.link) < 0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_FRAME_LINK",
+        "frame name is empty"));
+      if (frame.link == null
+        || robot.links.indexOf(frame.link) < 0) diagnostics.push(new RobotCompileDiagnostic("RK_FRAME_LINK",
         '$path.link',
-        "frame link does not belong to this robot"
-      ));
+        "frame link does not belong to this robot"));
       if (!validVector(frame.position,
-        3) || !validRotation(frame.rotation)) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_FRAME_POSE",
-          path,
-          "mount requires finite translation and unit xyzw quaternion"
-        ));
+        3) || !validRotation(frame.rotation)) diagnostics.push(new RobotCompileDiagnostic("RK_FRAME_POSE",
+        path,
+        "mount requires finite translation and unit xyzw quaternion"));
     }
 
     // The sensors' values share one pool in every state, so what they report together must fit it.
@@ -855,21 +725,19 @@ class RobotRuntimeCompiler {
     for (sensor in robot.sensors) if (sensor != null) pooledValues += sensor.kind == "lidar" ? sensor.rayCount
       : sensor.kind == "imu" ? 6 : sensor.kind == "joint_encoder" ? robot.joints.length : sensor.kind == "joint_switch"
       || sensor.kind == "at_speed" || sensor.kind == "presence" || sensor.kind == "brake_released" ? 1 : 0;
-    if (pooledValues > RobotKitRuntimeConstants.RK_SENSOR_VALUE_POOL) diagnostics.push(new RobotCompileDiagnostic(
-      "RK_SENSOR_VALUES",
-      "sensors",
-      "sensors report more values together than a state holds"
-    ));
+    if (pooledValues > RobotKitRuntimeConstants.RK_SENSOR_VALUE_POOL)
+      diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_VALUES",
+        "sensors",
+        "sensors report more values together than a state holds"));
     var sensorIds = new Map<String, Bool>();
     var sensorNames = new Map<String, Bool>();
     var nativeSensorCount = 0;
     for (sensor in robot.sensors) if (sensor != null
       && RobotRuntimeSensorBlueprint.isNativeKind(sensor.kind)) nativeSensorCount++;
-    if (nativeSensorCount > RobotKitRuntimeConstants.RK_MAX_SENSORS) diagnostics.push(new RobotCompileDiagnostic(
-      "RK_SENSOR_LIMIT",
-      "sensors",
-      "too many sensors"
-    ));
+    if (nativeSensorCount > RobotKitRuntimeConstants.RK_MAX_SENSORS)
+      diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_LIMIT",
+        "sensors",
+        "too many sensors"));
     for (index in 0...robot.sensors.length) {
       var sensor = robot.sensors[index];
       var path = 'sensors[$index]';
@@ -877,115 +745,90 @@ class RobotRuntimeCompiler {
         diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_NULL", path, "sensor is null"));
         continue;
       }
-      if (sensor.id == null || sensor.id.length == 0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_SENSOR_ID",
+      if (sensor.id == null || sensor.id.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_ID",
         '$path.id',
-        "sensor ID is empty"
-      ));
-      else if (sensorIds.exists(sensor.id)) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_SENSOR_ID_DUPLICATE",
+        "sensor ID is empty"));
+      else if (sensorIds.exists(sensor.id)) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_ID_DUPLICATE",
         '$path.id',
-        'duplicate sensor ID "${sensor.id}"'
-      ));
+        'duplicate sensor ID "${sensor.id}"'));
       else sensorIds.set(sensor.id, true);
-      if (sensor.name == null || sensor.name.length == 0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_SENSOR_NAME",
+      if (sensor.name == null || sensor.name.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_NAME",
         '$path.name',
-        "sensor name is empty"
-      ));
-      else if (sensorNames.exists(sensor.name)) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_SENSOR_DUPLICATE",
+        "sensor name is empty"));
+      else if (sensorNames.exists(sensor.name)) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_DUPLICATE",
         '$path.name',
-        'duplicate sensor name "${sensor.name}"'
-      ));
+        'duplicate sensor name "${sensor.name}"'));
       else sensorNames.set(sensor.name, true);
-      if (sensor.kind == null || sensor.kind.length == 0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_SENSOR_KIND",
+      if (sensor.kind == null || sensor.kind.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_KIND",
         '$path.kind',
-        "sensor kind is empty"
-      ));
+        "sensor kind is empty"));
       if (!RobotRuntimeSensorBlueprint.isNativeKind(sensor.kind)
-        && !RobotRuntimeSensorBlueprint.isExternalKind(sensor.kind)) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_SENSOR_UNSUPPORTED",
+        && !RobotRuntimeSensorBlueprint.isExternalKind(sensor.kind))
+        diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_UNSUPPORTED",
           '$path.kind',
-          "unsupported sensor kind"
-        ));
-      if (sensor.frame != null && robot.frames.indexOf(sensor.frame) < 0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_SENSOR_FRAME",
+          "unsupported sensor kind"));
+      if (sensor.frame != null
+        && robot.frames.indexOf(sensor.frame) < 0) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_FRAME",
         '$path.frame',
-        "sensor frame does not belong to model"
-      ));
-      if (!Math.isFinite(sensor.noiseStddev) || sensor.noiseStddev < 0.0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_SENSOR_NOISE",
+        "sensor frame does not belong to model"));
+      if (!Math.isFinite(sensor.noiseStddev)
+        || sensor.noiseStddev < 0.0) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_NOISE",
         path,
-        "invalid noise standard deviation"
-      ));
+        "invalid noise standard deviation"));
       if (sensor.kind == "lidar"
         && (sensor.rayCount < 1 || sensor.rayCount > RobotKitRuntimeConstants.RK_MAX_SENSOR_VALUES
         || !Math.isFinite(sensor.maxRange) || sensor.maxRange <= 0.0 || !Math.isFinite(sensor.startAngleRadians)
         || !Math.isFinite(sensor.fieldOfViewRadians) || sensor.fieldOfViewRadians <= 0.0
-        || sensor.fieldOfViewRadians > Math.PI * 2.0 + 1e-6)) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_SENSOR_SCAN",
+        || sensor.fieldOfViewRadians > Math.PI * 2.0 + 1e-6))
+        diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_SCAN",
           path,
-          "invalid LiDAR resolution, range, or angular coverage"
-        ));
+          "invalid LiDAR resolution, range, or angular coverage"));
       if (sensor.kind == "joint_switch" || sensor.kind == "at_speed" || sensor.kind == "brake_released") {
         var index = -1;
         for (jointIndex in 0...robot.joints.length) if (robot.joints[jointIndex].id == sensor.joint) index = jointIndex;
-        if (index < 0) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_SENSOR_JOINT",
+        if (index < 0) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_JOINT",
           '$path.joint',
-          "native joint sensor needs a joint in this model"
-        ));
+          "native joint sensor needs a joint in this model"));
         if (!Math.isFinite(sensor.windowLower) || !Math.isFinite(sensor.windowUpper)
           || !Math.isFinite(sensor.hysteresis) || sensor.hysteresis < 0.0 || (sensor.kind == "joint_switch"
           && sensor.windowLower > sensor.windowUpper) || (sensor.kind == "at_speed" && (sensor.windowLower <= 0.0
-          || sensor.windowLower >= 1.0 || sensor.hysteresis >= 1.0))) diagnostics.push(new RobotCompileDiagnostic(
-            "RK_SENSOR_WINDOW",
+          || sensor.windowLower >= 1.0 || sensor.hysteresis >= 1.0)))
+          diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_WINDOW",
             path,
-            "invalid joint sensor window or speed threshold"
-          ));
+            "invalid joint sensor window or speed threshold"));
       }
       if (sensor.kind == "presence"
-        && (!Math.isFinite(sensor.maxRange) || sensor.maxRange <= 0.0)) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_SENSOR_RANGE",
+        && (!Math.isFinite(sensor.maxRange) || sensor.maxRange <= 0.0))
+        diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_RANGE",
           '$path.maxRange',
-          "presence range must be positive"
-        ));
+          "presence range must be positive"));
       if (sensor.kind == "presence_input"
-        && (!Math.isFinite(sensor.maxRange) || sensor.maxRange <= 0.0)) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_SENSOR_RANGE",
+        && (!Math.isFinite(sensor.maxRange) || sensor.maxRange <= 0.0))
+        diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_RANGE",
           '$path.maxRange',
-          "presence input range must be positive"
-        ));
+          "presence input range must be positive"));
       var zone = sensor.zoneBoxes;
       if ((sensor.kind == "zone_input") != (zone != null)
-        || (zone != null && !Sensor.validZoneBoxes(zone))) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_SENSOR_ZONE",
-          '$path.zoneBoxes',
-          "a zone input needs boxes of a centre and three positive half extents, and only a zone input has them"
-        ));
-      if (!Math.isFinite(sensor.updateRate) || sensor.updateRate < 0.0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_SENSOR_RATE",
+        || (zone != null && !Sensor.validZoneBoxes(zone))) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_ZONE",
+        '$path.zoneBoxes',
+        "a zone input needs boxes of a centre and three positive half extents, and only a zone input has them"));
+      if (!Math.isFinite(sensor.updateRate)
+        || sensor.updateRate < 0.0) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_RATE",
         '$path.updateRate',
-        "sensor update rate must be non-negative"
-      ));
+        "sensor update rate must be non-negative"));
     }
 
     validateUserConfiguration(robot, profile, diagnostics);
 
     var roots:Array<Int> = [];
     for (index in 0...indegree.length) if (indegree[index] == 0) roots.push(index);
-    if (robot.links.length > 0 && roots.length != 1) diagnostics.push(new RobotCompileDiagnostic(
-      "RK_TOPOLOGY_ROOT",
+    if (robot.links.length > 0 && roots.length != 1) diagnostics.push(new RobotCompileDiagnostic("RK_TOPOLOGY_ROOT",
       "links",
-      'robot must have exactly one root link, found ${roots.length}'
-    ));
-    for (index in 0...indegree.length) if (indegree[index] > 1) diagnostics.push(new RobotCompileDiagnostic(
-      "RK_TOPOLOGY_PARENT",
+      'robot must have exactly one root link, found ${roots.length}'));
+    for (index in 0...indegree.length) if (indegree[index] > 1)
+      diagnostics.push(new RobotCompileDiagnostic("RK_TOPOLOGY_PARENT",
       'links[$index]',
-      "link has more than one parent joint"
-    ));
+      "link has more than one parent joint"));
 
     // Kahn's algorithm detects cycles without recursion, keeping validation
     // safe for imported models with very deep link chains.
@@ -1001,11 +844,9 @@ class RobotRuntimeCompiler {
         if (remainingIndegree[child] == 0) queue.push(child);
       }
     }
-    if (processed < robot.links.length) diagnostics.push(new RobotCompileDiagnostic(
-      "RK_TOPOLOGY_CYCLE",
+    if (processed < robot.links.length) diagnostics.push(new RobotCompileDiagnostic("RK_TOPOLOGY_CYCLE",
       "joints",
-      "joint graph contains a cycle"
-    ));
+      "joint graph contains a cycle"));
     if (roots.length == 1) {
       var reachable:Array<Bool> = [];
       for (_ in 0...robot.links.length) reachable.push(false);
@@ -1016,11 +857,10 @@ class RobotRuntimeCompiler {
         reachable[node] = true;
         for (child in adjacency[node]) pending.push(child);
       }
-      for (index in 0...reachable.length) if (!reachable[index]) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_TOPOLOGY_DISCONNECTED",
+      for (index in 0...reachable.length) if (!reachable[index])
+        diagnostics.push(new RobotCompileDiagnostic("RK_TOPOLOGY_DISCONNECTED",
         'links[$index]',
-        "link is not reachable from the robot root"
-      ));
+        "link is not reachable from the robot root"));
     }
     var brakeIds = new Map<String, Bool>(), brakeJoints = new Map<String, Bool>();
     var brakeOutputs = new Map<String, Bool>(), brakeContacts = new Map<String, Bool>();
@@ -1031,11 +871,9 @@ class RobotRuntimeCompiler {
         continue;
       }
       if (brakeIds.exists(brake.id) || brakeJoints.exists(brake.joint) || brakeOutputs.exists(brake.releaseChannel)
-        || brakeContacts.exists(brake.releasedSensor)) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_BRAKE_DUPLICATE",
-          path,
-          "brakes need distinct identities, joints, release outputs and contact sensors"
-        ));
+        || brakeContacts.exists(brake.releasedSensor)) diagnostics.push(new RobotCompileDiagnostic("RK_BRAKE_DUPLICATE",
+        path,
+        "brakes need distinct identities, joints, release outputs and contact sensors"));
       brakeIds.set(brake.id, true);
       brakeJoints.set(brake.joint, true);
       brakeOutputs.set(brake.releaseChannel, true);
@@ -1047,39 +885,32 @@ class RobotRuntimeCompiler {
         case SimpleTransmission(joint, _, _):
           if (joint == brake.joint && actuator.drive != null && actuator.drive.servo() != null) servo = true;
       }
-      if (jointIndex < 0 || jointIndex >= 64 || !servo) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_BRAKE_JOINT",
+      if (jointIndex < 0 || jointIndex >= 64 || !servo) diagnostics.push(new RobotCompileDiagnostic("RK_BRAKE_JOINT",
         path,
-        "brake needs a servo motor joint in the native servo range"
-      ));
+        "brake needs a servo motor joint in the native servo range"));
       var contact = false;
       for (sensor in robot.sensors) if (sensor != null && sensor.id == brake.releasedSensor
         && sensor.kind == "brake_released" && sensor.joint == brake.joint) contact = true;
-      if (!contact) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_BRAKE_CONTACT",
+      if (!contact) diagnostics.push(new RobotCompileDiagnostic("RK_BRAKE_CONTACT",
         path,
-        "brake needs its dedicated released-contact sensor on the same joint"
-      ));
+        "brake needs its dedicated released-contact sensor on the same joint"));
       for (actuator in robot.actuators) if (actuator != null) {
         var pneumatic = actuator.drive == null ? null : actuator.drive.pneumatic();
         var process = actuator.processVelocity;
         if ((pneumatic != null && (pneumatic.channelA == brake.releaseChannel || pneumatic.channelB
           == brake.releaseChannel)) || (process != null && (process.speedChannel == brake.releaseChannel
-          || process.directionChannel == brake.releaseChannel))) diagnostics.push(new RobotCompileDiagnostic(
-            "RK_BRAKE_CHANNEL",
+          || process.directionChannel == brake.releaseChannel)))
+          diagnostics.push(new RobotCompileDiagnostic("RK_BRAKE_CHANNEL",
             path,
-            "brake release cannot share a pneumatic or speed output"
-          ));
+            "brake release cannot share a pneumatic or speed output"));
       }
     }
     return diagnostics;
   }
 
-  static function validateUserConfiguration(
-    robot:RobotModel,
-    profile:RobotProfile,
-    diagnostics:Array<RobotCompileDiagnostic>
-  ):Void {
+  static function validateUserConfiguration(robot:RobotModel,
+      profile:RobotProfile,
+      diagnostics:Array<RobotCompileDiagnostic>):Void {
     var roleOwners = new Map<String, String>();
     function resolveRole(id:Null<String>, path:String, allowed:Array<JointType>):Null<Int> {
       if (id == null || id.length == 0) {
@@ -1099,45 +930,35 @@ class RobotRuntimeCompiler {
         return null;
       }
       var joint = robot.joints[index];
-      if (allowed.indexOf(joint.type) < 0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_ROLE_TYPE",
+      if (allowed.indexOf(joint.type) < 0) diagnostics.push(new RobotCompileDiagnostic("RK_ROLE_TYPE",
         path,
-        'joint "${joint.name}" has type ${joint.type}, which cannot fill this role'
-      ));
+        'joint "${joint.name}" has type ${joint.type}, which cannot fill this role'));
       var previous = roleOwners.get(id);
-      if (previous != null) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_ROLE_DUPLICATE",
+      if (previous != null) diagnostics.push(new RobotCompileDiagnostic("RK_ROLE_DUPLICATE",
         path,
-        'joint "$id" is already assigned to $previous'
-      ));
+        'joint "$id" is already assigned to $previous'));
       else roleOwners.set(id, path);
       return index;
     }
     function positive(value:Float, path:String):Void {
-      if (!Math.isFinite(value) || value <= 0.0) diagnostics.push(new RobotCompileDiagnostic(
-        "RK_ROLE_VALUE",
+      if (!Math.isFinite(value) || value <= 0.0) diagnostics.push(new RobotCompileDiagnostic("RK_ROLE_VALUE",
         path,
-        "value must be finite and positive"
-      ));
+        "value must be finite and positive"));
     }
 
     var mobile = profile.mobileBase;
-    if (mobile != null && robot.floatingBase) diagnostics.push(new RobotCompileDiagnostic(
-      "RK_FLOATING_MOBILE",
+    if (mobile != null && robot.floatingBase) diagnostics.push(new RobotCompileDiagnostic("RK_FLOATING_MOBILE",
       "mobileBase",
-      "a floating base moves under physics and cannot also be a wheeled mobile base"
-    ));
+      "a floating base moves under physics and cannot also be a wheeled mobile base"));
     if (mobile != null) {
       positive(mobile.maxLinearSpeed, "mobileBase.maxLinearSpeed");
       positive(mobile.maxAngularSpeed, "mobileBase.maxAngularSpeed");
       positive(mobile.maxLinearAcceleration, "mobileBase.maxLinearAcceleration");
       positive(mobile.maxAngularAcceleration, "mobileBase.maxAngularAcceleration");
       if ((mobile.footprintLength
-        == null) != (mobile.footprintWidth == null)) diagnostics.push(new RobotCompileDiagnostic(
-          "RK_ROLE_FOOTPRINT",
-          "mobileBase.footprint",
-          "footprint length and width must both be set or both be omitted"
-        ));
+        == null) != (mobile.footprintWidth == null)) diagnostics.push(new RobotCompileDiagnostic("RK_ROLE_FOOTPRINT",
+        "mobileBase.footprint",
+        "footprint length and width must both be set or both be omitted"));
       if (mobile.footprintLength != null) positive(mobile.footprintLength, "mobileBase.footprint.length");
       if (mobile.footprintWidth != null) positive(mobile.footprintWidth, "mobileBase.footprint.width");
       switch mobile.drive {
@@ -1147,11 +968,10 @@ class RobotRuntimeCompiler {
             {id: rightId, path: "mobileBase.drive.rightWheelJointId"}
           ]) {
             var index = resolveRole(role.id, role.path, [JointType.Revolute, JointType.Continuous]);
-            if (index != null && wheelDirection(robot, index) == 0) diagnostics.push(new RobotCompileDiagnostic(
-              "RK_ROLE_WHEEL_AXIS",
+            if (index != null
+              && wheelDirection(robot, index) == 0) diagnostics.push(new RobotCompileDiagnostic("RK_ROLE_WHEEL_AXIS",
               role.path,
-              'wheel joint "${robot.joints[index].name}" must turn about the base\'s lateral (Y) axis'
-            ));
+              'wheel joint "${robot.joints[index].name}" must turn about the base\'s lateral (Y) axis'));
           }
           positive(radius, "mobileBase.drive.wheelRadius");
           positive(trackWidth, "mobileBase.drive.trackWidth");
@@ -1161,30 +981,22 @@ class RobotRuntimeCompiler {
           positive(wheelBase, "mobileBase.drive.wheelBase");
           positive(radius, "mobileBase.drive.wheelRadius");
           if (!Math.isFinite(maxSteeringAngle) || maxSteeringAngle <= 0.0
-            || maxSteeringAngle >= Math.PI * 0.5) diagnostics.push(new RobotCompileDiagnostic(
-              "RK_ROLE_VALUE",
-              "mobileBase.drive.maxSteeringAngle",
-              "steering angle must be finite and between zero and pi/2"
-            ));
+            || maxSteeringAngle >= Math.PI * 0.5) diagnostics.push(new RobotCompileDiagnostic("RK_ROLE_VALUE",
+            "mobileBase.drive.maxSteeringAngle",
+            "steering angle must be finite and between zero and pi/2"));
         case Holonomic(wheelIds, radius, baseRadius):
-          if (wheelIds == null || wheelIds.length != 3) diagnostics.push(new RobotCompileDiagnostic(
-            "RK_ROLE_JOINT",
+          if (wheelIds == null || wheelIds.length != 3) diagnostics.push(new RobotCompileDiagnostic("RK_ROLE_JOINT",
             "mobileBase.drive.wheelJointIds",
-            "holonomic drive requires exactly three wheel joint IDs"
-          ));
-          else for (index in 0...wheelIds.length) resolveRole(
-            wheelIds[index],
+            "holonomic drive requires exactly three wheel joint IDs"));
+          else for (index in 0...wheelIds.length) resolveRole(wheelIds[index],
             'mobileBase.drive.wheelJointIds[$index]',
-            [JointType.Revolute, JointType.Continuous]
-          );
+            [JointType.Revolute, JointType.Continuous]);
           positive(radius, "mobileBase.drive.wheelRadius");
           positive(baseRadius, "mobileBase.drive.baseRadius");
         case null:
-          diagnostics.push(new RobotCompileDiagnostic(
-            "RK_ROLE_DRIVE",
+          diagnostics.push(new RobotCompileDiagnostic("RK_ROLE_DRIVE",
             "mobileBase.drive",
-            "mobile base drive configuration is missing"
-          ));
+            "mobile base drive configuration is missing"));
       }
     }
 
@@ -1211,27 +1023,23 @@ class RobotRuntimeCompiler {
       var drive:RobotRuntimeDriveConfiguration = switch mobile.drive {
         case Differential(leftId, rightId, radius, trackWidth):
           var leftIndex = jointIndex(leftId), rightIndex = jointIndex(rightId);
-          RobotRuntimeDriveConfiguration.Differential(
-            leftIndex,
+          RobotRuntimeDriveConfiguration.Differential(leftIndex,
             robot.joints[leftIndex].name,
             rightIndex,
             robot.joints[rightIndex].name,
             radius,
             trackWidth,
             wheelDirection(robot, leftIndex),
-            wheelDirection(robot, rightIndex)
-          );
+            wheelDirection(robot, rightIndex));
         case Ackermann(steeringId, driveId, wheelBase, radius, maxAngle):
           var steeringIndex = jointIndex(steeringId), driveIndex = jointIndex(driveId);
-          RobotRuntimeDriveConfiguration.Ackermann(
-            steeringIndex,
+          RobotRuntimeDriveConfiguration.Ackermann(steeringIndex,
             robot.joints[steeringIndex].name,
             driveIndex,
             robot.joints[driveIndex].name,
             wheelBase,
             radius,
-            maxAngle
-          );
+            maxAngle);
         case Holonomic(wheelIds, radius, baseRadius):
           var indices = [for (id in wheelIds) jointIndex(id)];
           var names = [for (index in indices) robot.joints[index].name];
@@ -1239,15 +1047,13 @@ class RobotRuntimeCompiler {
         case null:
           throw "Validated robot configuration has no drive";
       };
-      mobileConfig = new RobotRuntimeMobileConfiguration(
-        drive,
+      mobileConfig = new RobotRuntimeMobileConfiguration(drive,
         mobile.maxLinearSpeed,
         mobile.maxAngularSpeed,
         mobile.maxLinearAcceleration,
         mobile.maxAngularAcceleration,
         mobile.footprintLength,
-        mobile.footprintWidth
-      );
+        mobile.footprintWidth);
     }
     var forkConfig:Null<RobotRuntimeForkConfiguration> = null;
     var forks = profile.forkMechanism;
@@ -1256,14 +1062,12 @@ class RobotRuntimeCompiler {
         var index = jointIndex(id), joint = robot.joints[index];
         return new RobotRuntimeForkAxisConfiguration(index, joint.name, joint.limits.lower, joint.limits.upper);
       }
-      forkConfig = new RobotRuntimeForkConfiguration(
-        axis(forks.liftJointId),
+      forkConfig = new RobotRuntimeForkConfiguration(axis(forks.liftJointId),
         forks.tiltJointId == null ? null : axis(forks.tiltJointId),
         forks.spreadJointId == null ? null : axis(forks.spreadJointId),
         forks.maxMassKg,
         forks.maxLoadMomentKgMeters,
-        forks.maxLiftHeightMeters
-      );
+        forks.maxLiftHeightMeters);
     }
     return new RobotRuntimeConfiguration(mobileConfig, forkConfig);
   }
@@ -1283,8 +1087,8 @@ class RobotRuntimeCompiler {
       var above:Null<Joint> = null;
       for (candidate in robot.joints) if (candidate != null && candidate.child == link) above = candidate;
       if (above == null) break;
-      rotation = Quat.fromArray(above
-        .parentFrameRotation).multiply(Quat.fromArray(above.childFrameRotation).conjugate()).multiply(rotation);
+      rotation = Quat.fromArray(above.parentFrameRotation)
+        .multiply(Quat.fromArray(above.childFrameRotation).conjugate()).multiply(rotation);
       link = above.parent;
     }
     var axis = rotation.rotate(new Vec3(joint.axis[0], joint.axis[1], joint.axis[2]));

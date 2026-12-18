@@ -47,7 +47,7 @@ class BuildLine {
     curves.truncate(0);
   }
 
-  public static function build(callback:BuildLine -> Void, ?plane:Plane):Curve {
+  public static function build(callback:BuildLine->Void, ?plane:Plane):Curve {
     var builder = new BuildLine(plane);
     try {
       callback(builder);

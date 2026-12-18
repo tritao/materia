@@ -56,14 +56,12 @@ class GeometricConnector {
   public final radius:Float;
   public final flip:Bool;
 
-  public function new(
-    name:String,
-    fingerprint:TopologyFingerprint,
-    feature:GeometricFeatureKind,
-    direction:Array<Float>,
-    radius:Float,
-    flip:Bool = false
-  ) {
+  public function new(name:String,
+      fingerprint:TopologyFingerprint,
+      feature:GeometricFeatureKind,
+      direction:Array<Float>,
+      radius:Float,
+      flip:Bool = false) {
     if (name == null || name.length == 0) throw "A geometric connector needs a name";
     if (fingerprint.kind != CadKit.ShapeKind.Face && fingerprint.kind
       != CadKit.ShapeKind.Edge) throw 'Geometric connector "$name" must reference a face or an edge';
@@ -103,14 +101,12 @@ private class GeometricFeature {
   /** Its direction's sign is the geometry's own (a plane's outward normal), not an arbitrary parametrisation. */
   public final signed:Bool;
 
-  public function new(
-    kind:GeometricFeatureKind,
-    origin:Array<Float>,
-    direction:Array<Float>,
-    reference:Null<Array<Float>>,
-    radius:Float,
-    signed:Bool
-  ) {
+  public function new(kind:GeometricFeatureKind,
+      origin:Array<Float>,
+      direction:Array<Float>,
+      reference:Null<Array<Float>>,
+      radius:Float,
+      signed:Bool) {
     this.kind = kind;
     this.origin = origin;
     this.direction = direction;
@@ -152,10 +148,8 @@ class GeometricCandidates {
   /** Candidates measured on `shape` when first needed; the caller keeps owning `shape`. */
   public static function ofShape(shape:Shape):GeometricCandidates return new GeometricCandidates(shape, null);
 
-  public static function ofDescriptors(descriptors:String):GeometricCandidates return new GeometricCandidates(
-    null,
-    @:privateAccess GeometricConnectors.parseDescriptors(descriptors)
-  );
+  public static function ofDescriptors(descriptors:String):GeometricCandidates return new GeometricCandidates(null,
+    @:privateAccess GeometricConnectors.parseDescriptors(descriptors));
 
   @:allow(cadkit.parametric.GeometricConnectors) function among(kind:CadKit.ShapeKind):Array<GeometricCandidate> {
     var descriptorFaces = faces;
@@ -189,7 +183,7 @@ class GeometricConnectors {
 
   /** A connector on subshape `index` of `kind` in `shape` (the component's unplaced geometry). */
   public static function capture(name:String,
-    shape:Shape, kind:CadKit.ShapeKind, index:Int, flip:Bool = false):GeometricConnector {
+      shape:Shape, kind:CadKit.ShapeKind, index:Int, flip:Bool = false):GeometricConnector {
     var subshape = shape.subshape(kind, index);
     try {
       var feature = describe(subshape); // refuses what offers no frame before it is persisted
@@ -213,11 +207,11 @@ class GeometricConnectors {
     var record:Dynamic = {
       format: REFERENCE_FORMAT,
       kind: geometric.fingerprint.kind == CadKit.ShapeKind.Edge ? "edge" : "face",
-      feature : (geometric.feature : String),
-      direction : geometric.direction,
-      radius : geometric.radius,
-      flip : geometric.flip,
-      fingerprint : DocumentCodec.encodeFingerprint(geometric.fingerprint)
+      feature: (geometric.feature: String),
+      direction: geometric.direction,
+      radius: geometric.radius,
+      flip: geometric.flip,
+      fingerprint: DocumentCodec.encodeFingerprint(geometric.fingerprint)
     };
     return Json.stringify(record);
   }
@@ -227,29 +221,25 @@ class GeometricConnectors {
     var text = connector.reference;
     if (text == null) return null;
     var record:Dynamic = null;
-    try record = Json.parse(text) catch (_:Dynamic) {
-    }
+    try record = Json.parse(text) catch (_:Dynamic) {}
     if (record == null || Reflect.field(record, "format") != REFERENCE_FORMAT) return null;
     var kind = Reflect.field(record, "kind") == "edge" ? CadKit.ShapeKind.Edge : CadKit.ShapeKind.Face;
     var feature:String = Reflect.field(record, "feature");
     var direction:Array<Float> = Reflect.field(record, "direction");
     var radius:Float = Reflect.field(record, "radius");
     var flip:Null<Bool> = Reflect.field(record, "flip");
-    return new GeometricConnector(
-      connector.name,
+    return new GeometricConnector(connector.name,
       DocumentCodec.decodeFingerprint(Reflect.field(record, "fingerprint"), kind),
       featureKind(feature),
       direction,
       radius,
-      flip == true
-    );
+      flip == true);
   }
 
   /** The connector's frame in `shape`; throws `GeometricConnectorError` when its face or edge is gone or ambiguous. */
-  public static function frame(shape:Shape, connector:GeometricConnector):AssemblyFrame return frameAmong(
-    GeometricCandidates.ofShape(shape),
-    connector
-  );
+  public static function frame(shape:Shape,
+      connector:GeometricConnector):AssemblyFrame return frameAmong(GeometricCandidates.ofShape(shape),
+    connector);
 
   /**
 		The connector's frame among `candidates`: its face or edge found by fingerprint (the same one, up to
@@ -258,29 +248,22 @@ class GeometricConnectors {
 	*/
   public static function frameAmong(candidates:GeometricCandidates, connector:GeometricConnector):AssemblyFrame {
     var list = candidates.among(connector.fingerprint.kind);
-    var resolution = TopologyResolver.resolveAmong(
-      [for (candidate in list) candidate.fingerprint],
-      connector.fingerprint
-    );
+    var resolution = TopologyResolver.resolveAmong([for (candidate in list) candidate.fingerprint],
+      connector.fingerprint);
     // A connector with a strong name is found by it (or reported); matching by kind, direction and radius is for
     // connectors without one, where it can only guess among look-alikes (plans/TOPOLOGICAL_NAMING.md, TN4).
     var name = connector.fingerprint.name;
     var named = name != null && ElementNames.isStrong(name);
     var found = resolution.state == ReferenceState.Resolved
-      ? resolution.index : named ? (resolution.state == ReferenceState.Ambiguous ? AMBIGUOUS : -1) : matchByProperties(
-        list,
-        connector
-      );
-    if (found == AMBIGUOUS) throw new GeometricConnectorError(
-      "ambiguous",
+      ? resolution.index : named
+      ? (resolution.state == ReferenceState.Ambiguous ? AMBIGUOUS : -1) : matchByProperties(list,
+      connector);
+    if (found == AMBIGUOUS) throw new GeometricConnectorError("ambiguous",
       connector.name,
-      "several faces or edges match it"
-    );
-    if (found < 0) throw new GeometricConnectorError(
-      "unresolved",
+      "several faces or edges match it");
+    if (found < 0) throw new GeometricConnectorError("unresolved",
       connector.name,
-      "its face or edge is no longer in the geometry"
-    );
+      "its face or edge is no longer in the geometry");
     var feature = list[found].feature;
     // An axis or a line has no sign of its own: keep the one captured, so the frame does not turn over.
     var direction = feature.direction;
@@ -293,15 +276,13 @@ class GeometricConnectors {
 		faces that have a feature (index, feature, frame data, fingerprint). Read with
 		`GeometricCandidates.ofDescriptors`, captured with `captureDescribed`.
 	*/
-  public static function describeFaces(shape:Shape):String return cadkit.cache.OpCache.query(
-    "describe-faces",
+  public static function describeFaces(shape:Shape):String return cadkit.cache.OpCache.query("describe-faces",
     "cadkit.parametric.GeometricConnectors",
     shape,
     "",
     () -> computeDescribeFaces(shape),
     text -> haxe.io.Bytes.ofString(text),
-    bytes -> bytes.toString()
-  );
+    bytes -> bytes.toString());
 
   static function computeDescribeFaces(shape:Shape):String {
     var records:Array<Dynamic> = [for (candidate in measure(shape, CadKit.ShapeKind.Face)) {
@@ -311,8 +292,7 @@ class GeometricConnectors {
           origin:feature.origin, direction:feature.direction, reference:feature.reference, radius:feature.radius,
           signed:feature.signed, fingerprint:DocumentCodec.encodeFingerprint(candidate.fingerprint)
       };
-    }
-    ];
+    }];
     return Json.stringify(records);
   }
 
@@ -333,17 +313,15 @@ class GeometricConnectors {
 
   /** A connector on face `faceIndex` of a component described by `descriptors` (see `describeFaces`), as an assembly connector. */
   public static function captureDescribed(name:String,
-    descriptors:String, faceIndex:Int, flip:Bool = false):AssemblyConnector {
+      descriptors:String, faceIndex:Int, flip:Bool = false):AssemblyConnector {
     var candidates = GeometricCandidates.ofDescriptors(descriptors);
     for (candidate in candidates.among(CadKit.ShapeKind.Face)) if (candidate.index == faceIndex) {
-      var geometric = new GeometricConnector(
-        name,
+      var geometric = new GeometricConnector(name,
         candidate.fingerprint,
         candidate.feature.kind,
         candidate.feature.direction,
         candidate.feature.radius,
-        flip
-      );
+        flip);
       return {name: name, frame: frameAmong(candidates, geometric), reference: referenceText(geometric)};
     }
     throw new GeometricConnectorError("unresolved", name, 'face $faceIndex offers no frame for a mate');
@@ -371,7 +349,7 @@ class GeometricConnectors {
 		the features they name (see `checkMates`). Throws `GeometricConnectorError`.
 	*/
   public static function reframe(definition:AssemblyDefinition,
-    geometry:(String, String) -> Array<GeometricCandidates>):AssemblyDefinition {
+      geometry:(String, String) -> Array<GeometricCandidates>):AssemblyDefinition {
     var copy:AssemblyDefinition = JsonWire.decode<AssemblyDefinition>(JsonWire.encode(definition)).unwrap();
     reframeScope("", copy.definitions, geometry);
     var nestedScopes = copy.assemblies;
@@ -397,11 +375,10 @@ class GeometricConnectors {
       if (component == null) continue;
       for (connector in component.connectors) if (connector.name == name) {
         var geometric = reference(connector);
-        if (geometric != null && !compatible(geometric.feature, mate.kind)) throw new GeometricConnectorError(
-          "incompatible-mate",
+        if (geometric != null
+          && !compatible(geometric.feature, mate.kind)) throw new GeometricConnectorError("incompatible-mate",
           name,
-          'mate "${mate.id}" (${mate.kind}) needs ${needs(mate.kind)}, which a ${geometric.feature} does not define'
-        );
+          'mate "${mate.id}" (${mate.kind}) needs ${needs(mate.kind)}, which a ${geometric.feature} does not define');
       }
     }
   }
@@ -442,11 +419,9 @@ class GeometricConnectors {
       "a direction";
   };
 
-  static function reframeScope(
-    scope:String,
-    components:Array<AssemblyComponentDefinition>,
-    geometry:(String, String) -> Array<GeometricCandidates>
-  ):Void {
+  static function reframeScope(scope:String,
+      components:Array<AssemblyComponentDefinition>,
+      geometry:(String, String) -> Array<GeometricCandidates>):Void {
     for (component in components) {
       var shapes:Array<GeometricCandidates> = [];
       var fetched = false;
@@ -461,11 +436,9 @@ class GeometricConnectors {
         if (shapes.length == 0) continue;
         var resolved = frameAmong(shapes[0], geometric);
         for (k in 1...shapes.length) if (!sameFrame(resolved,
-          frameAmong(shapes[k], geometric))) throw new GeometricConnectorError(
-            "instance-dependent",
-            connector.name,
-            'occurrences of "${component.id}" place it differently'
-          );
+          frameAmong(shapes[k], geometric))) throw new GeometricConnectorError("instance-dependent",
+          connector.name,
+          'occurrences of "${component.id}" place it differently');
         component.connectors[index] = {name: connector.name, frame: resolved, reference: connector.reference};
       }
     }
@@ -477,25 +450,21 @@ class GeometricConnectors {
       var center = vector(subshape.center());
       if (surface == CadKit.SurfaceKind.Plane) {
         var plane = subshape.faceAxis();
-        return new GeometricFeature(
-          Plane,
+        return new GeometricFeature(Plane,
           center,
           unit(vector(subshape.faceNormal())),
           unit(vector(plane.get_reference())),
           0,
-          true
-        );
+          true);
       }
       if (surface == CadKit.SurfaceKind.Sphere) {
         var sphere = subshape.faceAxis();
-        return new GeometricFeature(
-          Sphere,
+        return new GeometricFeature(Sphere,
           vector(sphere.get_origin()),
           unit(vector(sphere.get_direction())),
           unit(vector(sphere.get_reference())),
           sphere.get_radius(),
-          false
-        );
+          false);
       }
       if (surface == CadKit.SurfaceKind.Cylinder
         || surface == CadKit.SurfaceKind.Cone || surface == CadKit.SurfaceKind.Torus) {
@@ -503,14 +472,12 @@ class GeometricConnectors {
         var point = vector(axis.get_origin()), direction = unit(vector(axis.get_direction()));
         var along = (center[0]
           - point[0]) * direction[0] + (center[1] - point[1]) * direction[1] + (center[2] - point[2]) * direction[2];
-        return new GeometricFeature(
-          Axis,
+        return new GeometricFeature(Axis,
           [point[0] + along * direction[0], point[1] + along * direction[1], point[2] + along * direction[2]],
           direction,
           unit(vector(axis.get_reference())),
           axis.get_radius(),
-          false
-        );
+          false);
       }
       throw "A geometric connector needs a planar or axially symmetric face";
     }
@@ -518,23 +485,19 @@ class GeometricConnectors {
       var curve = subshape.curveKind();
       if (curve == CadKit.CurveKind.Circle || curve == CadKit.CurveKind.Ellipse) {
         var axis = subshape.edgeAxis();
-        return new GeometricFeature(
-          Circle,
+        return new GeometricFeature(Circle,
           vector(axis.get_origin()),
           unit(vector(axis.get_direction())),
           unit(vector(axis.get_reference())),
           axis.get_radius(),
-          false
-        );
+          false);
       }
-      if (curve == CadKit.CurveKind.Line) return new GeometricFeature(
-        Line,
+      if (curve == CadKit.CurveKind.Line) return new GeometricFeature(Line,
         vector(subshape.positionAt(0.5)),
         unit(vector(subshape.tangentAt(0.5))),
         null,
         0,
-        false
-      );
+        false);
       throw "A geometric connector needs a straight or circular edge";
     }
     throw "A geometric connector needs a face or an edge";
@@ -548,10 +511,9 @@ class GeometricConnectors {
       if (feature.kind != connector.feature) continue;
       var agreement = dot(feature.direction, connector.direction);
       if (!feature.signed) agreement = Math.abs(agreement);
-      if (agreement < DIRECTION_AGREEMENT || Math.abs(feature.radius - connector.radius) > RADIUS_TOLERANCE * Math.max(
-        1,
-        connector.radius
-      )) continue;
+      if (agreement < DIRECTION_AGREEMENT
+        || Math.abs(feature.radius - connector.radius) > RADIUS_TOLERANCE * Math.max(1,
+        connector.radius)) continue;
       if (found >= 0) return AMBIGUOUS;
       found = position;
     }
@@ -565,8 +527,7 @@ class GeometricConnectors {
       var subshape = shape.subshape(kind, index);
       try {
         result.push(new GeometricCandidate(index, describe(subshape), TopologyFingerprint.capture(subshape)));
-      } catch (_:Dynamic) {
-      }
+      } catch (_:Dynamic) {}
       subshape.close();
     }
     return result;
@@ -575,20 +536,16 @@ class GeometricConnectors {
   static function parseDescriptors(text:String):Array<GeometricCandidate> {
     var records:Array<Dynamic> = Json.parse(text);
     return [for (record in records) {
-      var origin:Array<Float> = Reflect.field(record, "origin"), direction:Array<Float> = Reflect.field(
-        record,
-        "direction"
-      );
+      var origin:Array<Float> = Reflect.field(record, "origin"),
+        direction:Array<Float> = Reflect.field(record,
+          "direction");
       var reference:Null<Array<Float>> = Reflect.field(record, "reference");
       var radius:Float = Reflect.field(record, "radius"), signed:Bool = Reflect.field(record, "signed") == true;
       var index:Int = Reflect.field(record, "index"), feature:String = Reflect.field(record, "feature");
-      new GeometricCandidate(
-        index,
+      new GeometricCandidate(index,
         new GeometricFeature(featureKind(feature), origin, direction, reference, radius, signed),
-        DocumentCodec.decodeFingerprint(Reflect.field(record, "fingerprint"), CadKit.ShapeKind.Face)
-      );
-    }
-    ];
+        DocumentCodec.decodeFingerprint(Reflect.field(record, "fingerprint"), CadKit.ShapeKind.Face));
+    }];
   }
 
   static function featureKind(name:String):GeometricFeatureKind return switch name {
@@ -623,12 +580,10 @@ class GeometricConnectors {
     }
     var xs:Array<Float> = x == null ? [1.0, 0.0, 0.0] : x;
     var y = [z[1] * xs[2] - z[2] * xs[1], z[2] * xs[0] - z[0] * xs[2], z[0] * xs[1] - z[1] * xs[0]];
-    return AssemblyFrames.fromRotationMatrix(
-      origin[0],
+    return AssemblyFrames.fromRotationMatrix(origin[0],
       origin[1],
       origin[2],
-      [xs[0], y[0], z[0], xs[1], y[1], z[1], xs[2], y[2], z[2]]
-    );
+      [xs[0], y[0], z[0], xs[1], y[1], z[1], xs[2], y[2], z[2]]);
   }
 
   /** `value` without its component along unit `z`, normalised; null when `value` is (nearly) along z. */

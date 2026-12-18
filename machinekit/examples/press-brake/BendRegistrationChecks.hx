@@ -20,7 +20,7 @@ class BendRegistrationChecks {
   static function near(actual:Float, expected:Float, label:String):Void {
     if (!Math.isFinite(actual) || Math.abs(actual - expected) > 1e-8) throw label + ": " + actual + " != " + expected;
   }
-  static function diagnosis(code:String, action:Void -> Void):Void {
+  static function diagnosis(code:String, action:Void->Void):Void {
     try {
       action();
     } catch (failure:SheetDiagnosis) {
@@ -33,39 +33,33 @@ class BendRegistrationChecks {
     var sheet = new Sheet(stock);
     var base = sheet.addWall(WallOutline.rectangle(60, 120));
     var child = sheet.addWall(outline);
-    var bend = sheet.addBend(
-      base.id,
+    var bend = sheet.addBend(base.id,
       new WallEdge(1),
       child.id,
       new WallEdge(3),
       Math.PI / 2,
-      stock.defaultRadius(Math.PI / 2)
-    );
+      stock.defaultRadius(Math.PI / 2));
     return sheet;
   }
   public static function run():Void {
     var press = new PressBrake(true, null, null, 30);
     var geometry = PressGeometry.of(press), station = press.toolLayout.stations()[0];
     var tooling = station.processTooling(), rule = new ProcessBendRule(tooling);
-    var stock = new SheetMaterial(
-      "registration-steel",
+    var stock = new SheetMaterial("registration-steel",
       1.5,
       BendRule.Process(rule),
-      {uts: 400, yield: 250, youngs: 205000}
-    );
+      {uts: 400, yield: 250, youngs: 205000});
     var sheet = SheetDemoParts.p2(stock), bends = sheet.bends();
     var first = bends[0], second = bends[1];
     var forward = new BendOrientation(true, false, 0);
     var firstProcess = rule.predict(stock, first.angle, first.edgeA.span.length());
-    var initial = PressSheetPose.at(
-      sheet,
+    var initial = PressSheetPose.at(sheet,
       sheet.flat(),
       first.id,
       firstProcess,
       tooling,
       geometry.station(station.id),
-      forward
-    );
+      forward);
     var edge = new GaugeEdge(first.wallB, new WallEdge(1));
     var registered = BendRegistration.plan(sheet, initial, edge, forward, geometry);
     var expected = 40 - first.radius - stock.thickness + firstProcess.bendAllowance / 2;
@@ -78,96 +72,74 @@ class BendRegistrationChecks {
     var reverse = new BendOrientation(true, true, 0);
     var secondProcess = rule.predict(stock, second.angle, second.edgeA.span.length());
     var laterState = sheet.flat().set(first.id, first.angle);
-    var laterPose = PressSheetPose.at(
-      sheet,
+    var laterPose = PressSheetPose.at(sheet,
       laterState,
       second.id,
       secondProcess,
       tooling,
       geometry.station(station.id),
-      reverse
-    );
+      reverse);
     var later = BendRegistration.plan(sheet, laterPose, edge, reverse, geometry);
     near(later.x, expected + 20, "Later bend equals first setting plus outside flange difference");
     near(later.r, 40, "Lift follows the folded flange's outside height");
     diagnosis("press.gauge-edge-miss", function() {
       var result = BendRegistration.plan(sheet, initial, edge, forward, PressGeometry.of(new PressBrake()));
-    }
-    );
+    });
     diagnosis("press.gauge-edge-miss", function() {
       var result = BendRegistration.plan(sheet,
         initial, new GaugeEdge(first.wallA, new WallEdge(0)), forward, geometry);
-    }
-    );
-    var wrongEnd = PressSheetPose.at(
-      sheet,
+    });
+    var wrongEnd = PressSheetPose.at(sheet,
       sheet.flat(),
       first.id,
       firstProcess,
       tooling,
       geometry.station(station.id),
-      reverse
-    );
+      reverse);
     diagnosis("press.gauge-travel", function() {
       var result = BendRegistration.plan(sheet, wrongEnd, edge, reverse, geometry);
-    }
-    );
-    var tapered = shaped(
-      stock,
-      WallOutline.polygon([new Point2(0, 0), new Point2(40, 0), new Point2(60, 120), new Point2(0, 120)])
-    );
+    });
+    var tapered = shaped(stock,
+      WallOutline.polygon([new Point2(0, 0), new Point2(40, 0), new Point2(60, 120), new Point2(0, 120)]));
     var taperedBend = tapered.bends()[0];
     var taperedProcess = rule.predict(stock, taperedBend.angle, 120);
-    var taperedPose = PressSheetPose.at(
-      tapered,
+    var taperedPose = PressSheetPose.at(tapered,
       tapered.flat(),
       taperedBend.id,
       taperedProcess,
       tooling,
       geometry.station(station.id),
-      forward
-    );
+      forward);
     diagnosis("press.gauge-incompatible", function() {
-      var result = BendRegistration.plan(
-        tapered,
+      var result = BendRegistration.plan(tapered,
         taperedPose,
         new GaugeEdge(taperedBend.wallB, new WallEdge(1)),
         forward,
-        geometry
-      );
-    }
-    );
-    var rounded = shaped(
-      stock,
+        geometry);
+    });
+    var rounded = shaped(stock,
       new WallOutline([
         Segment.line(new Point2(0, 0), new Point2(40, 0)),
         Segment.arc(new Point2(40, 60), 60, -Math.PI / 2, Math.PI),
         Segment.line(new Point2(40, 120), new Point2(0, 120)),
         Segment.line(new Point2(0, 120), new Point2(0, 0))
-      ])
-    );
+      ]));
     var roundedBend = rounded.bends()[0], roundedProcess = rule.predict(stock, roundedBend.angle, 120);
-    var roundedPose = PressSheetPose.at(
-      rounded,
+    var roundedPose = PressSheetPose.at(rounded,
       rounded.flat(),
       roundedBend.id,
       roundedProcess,
       tooling,
       geometry.station(station.id),
-      forward
-    );
-    var arc = BendRegistration.plan(
-      rounded,
+      forward);
+    var arc = BendRegistration.plan(rounded,
       roundedPose,
       new GaugeEdge(roundedBend.wallB, new WallEdge(1)),
       forward,
-      geometry
-    );
-    near(
-      arc.x,
+      geometry);
+    near(arc.x,
       roundedProcess.bendAllowance / 2 + 40 + Math.sqrt(60 * 60 - 30 * 30),
-      "Arc contacts use exact circle intersections"
-    );
+      "Arc contacts use exact circle intersections");
     near(arc.r, 0, "Arc boundary remains in the stock plane");
     trace("Press backgauge registration checks passed");
   }

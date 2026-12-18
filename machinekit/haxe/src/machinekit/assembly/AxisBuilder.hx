@@ -42,8 +42,8 @@ typedef TwoPulleyAxis = {
   strand:Int,
   travelX:Float,
   travelY:Float,
-  mountIdler:Void -> String,
-  driverForMotor:String -> String
+  mountIdler:Void->String,
+  driverForMotor:String->String
 };
 
 /** Shared member placement and rail travel for assemblies built from linear axes. */
@@ -109,11 +109,9 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
   public function seat(parent:String, name:String, frame:AssemblyFrame):Void addMemberConnector(parent, name, frame);
 
   /** Declares seat `name` on member `parent` at `world`, a frame in assembly coordinates with every axis at zero. */
-  public function seatAt(parent:String, name:String, world:AssemblyFrame):Void seat(
-    parent,
+  public function seatAt(parent:String, name:String, world:AssemblyFrame):Void seat(parent,
     name,
-    localFrame(zeroPose(parent), world)
-  );
+    localFrame(zeroPose(parent), world));
 
   /**
 	 * Mounts `component` as `id` by its connector `connector` on a seat of `parent` that the design puts where that connector
@@ -121,7 +119,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
 	 * member's id, so members that share one definition (a left and a right column) keep their seats apart.
 	 */
   public function mountAt(id:String,
-    component:MachineComponent, connector:String, parent:String, pose:AssemblyFrame):Void {
+      component:MachineComponent, connector:String, parent:String, pose:AssemblyFrame):Void {
     var seat = 'seat-$id';
     seatAt(parent, seat, AssemblyFrames.compose(pose, component.connector(connector).frame));
     mount(id, component, connector, parent, seat);
@@ -129,20 +127,16 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
 
   /** `world` (a frame in assembly coordinates) in the frame of something at `pose`: how a part's seat is written in its own coordinates. */
   public static function localFrame(pose:AssemblyFrame,
-    world:AssemblyFrame):AssemblyFrame return AssemblyFrames.compose(
-      AssemblyFrames.inverse(pose),
-      world
-    );
+      world:AssemblyFrame):AssemblyFrame return AssemblyFrames.compose(AssemblyFrames.inverse(pose),
+    world);
 
   /** A frame at (x, y, z) whose local +X and +Z point along `xAxis` and `zAxis` (square to each other); +Y is Z x X. */
   public static function axes(x:Float, y:Float, z:Float, xAxis:Array<Float>, zAxis:Array<Float>):AssemblyFrame {
     var yAxis = cross(zAxis, xAxis);
-    return AssemblyFrames.fromRotationMatrix(
-      x,
+    return AssemblyFrames.fromRotationMatrix(x,
       y,
       z,
-      [xAxis[0], yAxis[0], zAxis[0], xAxis[1], yAxis[1], zAxis[1], xAxis[2], yAxis[2], zAxis[2]]
-    );
+      [xAxis[0], yAxis[0], zAxis[0], xAxis[1], yAxis[1], zAxis[1], xAxis[2], yAxis[2], zAxis[2]]);
   }
 
   /**
@@ -154,13 +148,9 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     var seatFrame = connectorFrame(parent, seat);
     if (seatFrame == null) throw '$parent has no seat "$seat" for $id';
     addComponent(id, component);
-    zeroPoses.set(
-      id,
-      AssemblyFrames.compose(
-        AssemblyFrames.compose(zeroPose(parent), seatFrame),
-        AssemblyFrames.inverse(component.connector(connector).frame)
-      )
-    );
+    zeroPoses.set(id,
+      AssemblyFrames.compose(AssemblyFrames.compose(zeroPose(parent), seatFrame),
+      AssemblyFrames.inverse(component.connector(connector).frame)));
     addMate('$id-mount', "fixed", parent, seat, id, connector);
   }
 
@@ -187,15 +177,10 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     var seatFrame = AssemblyFrames.compose(AssemblyFrames.translation(0, 0, at), guide.connector("axis").frame);
     seat(rail, seatName, seatFrame);
     addComponent(id, block);
-    zeroPoses.set(
-      id,
-      AssemblyFrames.compose(
-        AssemblyFrames.compose(zeroPose(rail), seatFrame),
-        AssemblyFrames.inverse(block.connector("rail").frame)
-      )
-    );
-    addMateOnAxis(
-      spec.id,
+    zeroPoses.set(id,
+      AssemblyFrames.compose(AssemblyFrames.compose(zeroPose(rail), seatFrame),
+      AssemblyFrames.inverse(block.connector("rail").frame)));
+    addMateOnAxis(spec.id,
       "prismatic",
       rail,
       seatName,
@@ -211,11 +196,10 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
         overtravel: room,
         rackingTolerance: spec.rackingTolerance,
         assumptions: spec.rackingTolerance == null ? null : [{
-          quantity : "racking tolerance",
-          label : "stated axis design assumption"
+          quantity: "racking tolerance",
+          label: "stated axis design assumption"
         }]
-      }
-    );
+      });
   }
 
   public function component(id:String):MachineComponent {
@@ -230,42 +214,34 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
 	 * rigid multi-block carriage use the most restrictive block at either end.
 	 * An optional overtravelLimit further restricts reserve for bearings or other hardware.
 	 */
-  public function slide(
-    spec:AxisSpec,
-    parent:String,
-    id:String,
-    component:MachineComponent,
-    pose:AssemblyFrame,
-    axis: {x: Float, y: Float, z: Float},
-    ?additionalBlockPoses:Array<AssemblyFrame>,
-    ?overtravelLimit:Float
-  ):Void {
+  public function slide(spec:AxisSpec,
+      parent:String,
+      id:String,
+      component:MachineComponent,
+      pose:AssemblyFrame,
+      axis:{x:Float, y:Float, z:Float},
+      ?additionalBlockPoses:Array<AssemblyFrame>,
+      ?overtravelLimit:Float):Void {
     var rail = [for (entry in components()) if (entry.id == parent) entry.component][0];
     if (!Std.isOfType(rail, LinearRail)) throw 'Axis ${spec.id} must slide on a rail';
     var guide:LinearRail = cast rail;
     var railFrame = AssemblyFrames.inverse(zeroPose(parent));
-    function alongRail(coordinate:Float):Float return AssemblyFrames.transformPoint(
-      railFrame,
+    function alongRail(coordinate:Float):Float return AssemblyFrames.transformPoint(railFrame,
       pose.x + axis.x * coordinate,
       pose.y + axis.y * coordinate,
-      pose.z + axis.z * coordinate
-    ).z;
+      pose.z + axis.z * coordinate).z;
     var reach = guide.spec.railEndMargin + guide.spec.blockLength / 2;
     var first = alongRail(spec.lower), last = alongRail(spec.upper);
     var room = Math.min(Math.min(first, last) - reach, guide.length - reach - Math.max(first, last));
     if (additionalBlockPoses != null) for (blockPose in additionalBlockPoses) {
-      var low = AssemblyFrames.transformPoint(
-        railFrame,
+      var low = AssemblyFrames.transformPoint(railFrame,
         blockPose.x + axis.x * spec.lower,
         blockPose.y + axis.y * spec.lower,
-        blockPose.z + axis.z * spec.lower
-      ).z;
-      var high = AssemblyFrames.transformPoint(
-        railFrame,
+        blockPose.z + axis.z * spec.lower).z;
+      var high = AssemblyFrames.transformPoint(railFrame,
         blockPose.x + axis.x * spec.upper,
         blockPose.y + axis.y * spec.upper,
-        blockPose.z + axis.z * spec.upper
-      ).z;
+        blockPose.z + axis.z * spec.upper).z;
       room = Math.min(room, Math.min(Math.min(low, high) - reach, guide.length - reach - Math.max(low, high)));
     }
     if (room < 0) throw 'Axis ${spec.id} runs its block off its rail by ${Dimension.format(-room)} mm';
@@ -281,8 +257,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     addComponent(id, component);
     zeroPoses.set(id, pose);
     connect(parent, id);
-    addMateOnAxis(
-      spec.id,
+    addMateOnAxis(spec.id,
       "prismatic",
       parent,
       'to-$id',
@@ -298,23 +273,20 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
         overtravel: room,
         rackingTolerance: spec.rackingTolerance,
         assumptions: spec.rackingTolerance == null ? null : [{
-          quantity : "racking tolerance",
-          label : "stated axis design assumption"
+          quantity: "racking tolerance",
+          label: "stated axis design assumption"
         }]
-      }
-    );
+      });
   }
 
   /** Moving rail on stationary blocks. Travel is checked at both ends for every block. */
-  public function slideRail(
-    spec:AxisSpec,
-    parent:String,
-    id:String,
-    rail:LinearRail,
-    pose:AssemblyFrame,
-    axis: {x: Float, y: Float, z: Float},
-    blockPoses:Array<AssemblyFrame>
-  ):Void {
+  public function slideRail(spec:AxisSpec,
+      parent:String,
+      id:String,
+      rail:LinearRail,
+      pose:AssemblyFrame,
+      axis:{x:Float, y:Float, z:Float},
+      blockPoses:Array<AssemblyFrame>):Void {
     if (blockPoses.length == 0) throw "A moving rail needs fixed block positions";
     var norm = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
     var local = AssemblyFrames.transformVector(AssemblyFrames.inverse(pose), axis.x, axis.y, axis.z);
@@ -331,8 +303,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     overtravel.set(spec.id, room);
     axisDirections.set(spec.id, [axis.x, axis.y, axis.z]);
     hang(id, rail, pose, parent);
-    addMateOnAxis(
-      spec.id,
+    addMateOnAxis(spec.id,
       "prismatic",
       parent,
       'to-$id',
@@ -340,8 +311,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       'attach-$id',
       axis,
       spec.initial,
-      {lower: spec.lower, upper: spec.upper, velocity: null, effort: null, overtravel: room, rackingTolerance: null}
-    );
+      {lower: spec.lower, upper: spec.upper, velocity: null, effort: null, overtravel: room, rackingTolerance: null});
   }
 
   /**
@@ -369,18 +339,16 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
 	 * sense follows from the thread and from the direction the axis slides (`slide` comes first).
 	 * The coupling is centred on the shaft tip and turns inside the mount's pilot bore.
 	 */
-  public function driveScrew(
-    axis:AxisSpec,
-    id:String,
-    motor:String,
-    screw:LeadScrew,
-    pose:AssemblyFrame,
-    along:Array<Float>,
-    flangedNut:Bool,
-    driverForMotor:String -> String,
-    ?coupling:ShaftCoupling,
-    ?reducer:MachineComponent
-  ):Void {
+  public function driveScrew(axis:AxisSpec,
+      id:String,
+      motor:String,
+      screw:LeadScrew,
+      pose:AssemblyFrame,
+      along:Array<Float>,
+      flangedNut:Bool,
+      driverForMotor:String->String,
+      ?coupling:ShaftCoupling,
+      ?reducer:MachineComponent):Void {
     var mount = AxisMotor.of(component(motor));
     var stage = mountReducer(id, motor, pose, reducer);
     var gearing = reducer == null ? null : reducer.reducerSpec();
@@ -391,8 +359,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     var grip = coupling.length / 2;
     var couplingId = id + "Coupling";
     addComponent(couplingId, coupling);
-    zeroPoses.set(
-      couplingId,
+    zeroPoses.set(couplingId,
       {
         x: pose.x - along[0] * grip,
         y: pose.y - along[1] * grip,
@@ -401,37 +368,30 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
         qy: pose.qy,
         qz: pose.qz,
         qw: pose.qw
-      }
-    );
+      });
     connect(stage.parent, couplingId);
     attach(id, screw, pose, couplingId);
     // The screw's thread sets the ratio; the joint starts where the axis puts it.
-    var nut = new LeadScrewNut(
-      screw.thread,
+    var nut = new LeadScrewNut(screw.thread,
       4,
       flangedNut,
       screw.thread.family == machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball
-      ? machinekit.motion.LeadScrewNutKind.BallNut : machinekit.motion.LeadScrewNutKind.AntiBacklash
-    );
+      ? machinekit.motion.LeadScrewNutKind.BallNut : machinekit.motion.LeadScrewNutKind.AntiBacklash);
     if (screw.thread.family == machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball) nut.setMaterial("steel");
     addComponent(id + "Nut", nut);
-    var ratio = addTransmission(
-      '$id-lead',
+    var ratio = addTransmission('$id-lead',
       axis.id,
       '$id-turn',
       Transmission.LeadScrew(id, id + "Nut"),
-      screwSense(axis.id, along)
-    );
-    addMateOnAxis(
-      '$id-turn',
+      screwSense(axis.id, along));
+    addMateOnAxis('$id-turn',
       "continuous",
       stage.parent,
       'to-$couplingId',
       couplingId,
       'attach-$couplingId',
       {x: along[0], y: along[1], z: along[2]},
-      ratio * axis.initial
-    );
+      ratio * axis.initial);
     // The input is fixed and the far end free; the moving nut is no bending support. Use the whole
     // shaft as a conservative unsupported length. Ball-screw layouts must also place the physical
     // fixed bearing whose axial load path is resolved by ScrewStretch.
@@ -440,78 +400,66 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     mountOutputShaft(id, couplingId, pose, stage.id, mount);
   }
 
-  function mountReducer(id:String, motor:String, tip:AssemblyFrame, reducer:Null<MachineComponent>): {
-    id: Null<String>,
-    parent: String
+  function mountReducer(id:String, motor:String, tip:AssemblyFrame, reducer:Null<MachineComponent>):{
+    id:Null<String>,
+    parent:String
   } {
     if (reducer == null) return {id: null, parent: motor};
     var shaft = AxisMotor.of(component(motor)), spec = reducer.reducerSpec();
     if (spec == null
       || Math.abs(spec.bore - shaft.shaftDiameter) > 1e-9) throw "Reducer input bore does not match axis motor shaft";
     var stageId = id + "Reducer";
-    attach(
-      stageId,
+    attach(stageId,
       reducer,
       AssemblyFrames.compose(tip, AssemblyFrames.translation(0, 0, -shaft.shaftLength - spec.length)),
-      motor
-    );
+      motor);
     return {id: stageId, parent: stageId};
   }
   function mountOutputShaft(id:String, parent:String, tip:AssemblyFrame, stage:Null<String>, motor:AxisMotor):Void {
     if (stage == null && motor.part.motorDrive().electricalRating() == null) return;
-    attach(
-      id + "OutputShaft",
+    attach(id + "OutputShaft",
       new machinekit.motion.SteppedShaft([{diameter: motor.shaftDiameter, length: motor.shaftLength}]),
       AssemblyFrames.compose(tip, AssemblyFrames.translation(0, 0, -motor.shaftLength)),
-      parent
-    );
+      parent);
   }
 
   /** Attach the source nut to its carriage once the bracket exists. */
   public function mountNut(screw:String, parent:String, face:AssemblyFrame):Void {
     var id = screw + "Nut";
     var nut:LeadScrewNut = cast component(id);
-    zeroPoses.set(
-      id,
-      AssemblyFrames.compose(face, AssemblyFrames.translation(0, 0, -nut.bodyLength - nut.flangeThickness))
-    );
+    zeroPoses.set(id,
+      AssemblyFrames.compose(face, AssemblyFrames.translation(0, 0, -nut.bodyLength - nut.flangeThickness)));
     connect(parent, id);
     addMate('$id-mount', "fixed", parent, 'to-$id', id, 'attach-$id');
   }
 
   /** A pulley follows one linear axis, or several for a CoreXY belt. */
-  public function turnWithBelt(
-    id:String,
-    parent:String,
-    about:Array<Float>,
-    beltId:String,
-    motions:Array<BeltAxisMotion>,
-    defaultAngle:Null<Float>
-  ):Void {
+  public function turnWithBelt(id:String,
+      parent:String,
+      about:Array<Float>,
+      beltId:String,
+      motions:Array<BeltAxisMotion>,
+      defaultAngle:Null<Float>):Void {
     if (motions.length == 0) throw "A driven belt pulley needs a linear leader";
     var angle = 0.0;
     for (index in 0...motions.length) {
       var motion = motions[index];
-      var ratio = addTransmission(
-        motion.id,
+      var ratio = addTransmission(motion.id,
         motion.leader,
         '$id-turn',
         motion.idler ? Transmission.BeltIdler(beltId, id) : Transmission.TimingBelt(beltId, id),
-        SenseTools.fromAlignment(motion.rotation)
-      );
+        SenseTools.fromAlignment(motion.rotation));
       var term = ratio * motion.initial;
       angle = index == 0 ? term : angle + term;
     }
-    addMateOnAxis(
-      '$id-turn',
+    addMateOnAxis('$id-turn',
       "continuous",
       parent,
       'to-$id',
       id,
       'attach-$id',
       {x: about[0], y: about[1], z: about[2]},
-      defaultAngle == null ? angle : defaultAngle
-    );
+      defaultAngle == null ? angle : defaultAngle);
   }
 
   /**
@@ -521,17 +469,15 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
 	 * gantry sees only the carriage moving, so follows `x` alone; a pulley on the frame follows both. `driving` is
 	 * the motor's own pulley, which carries torque; every other pulley is an idler.
 	 */
-  public function turnCoreXyPulley(
-    id:String,
-    parent:String,
-    beltId:String,
-    belt:TimingBelt,
-    wrap:BeltWrap,
-    onFrame:Bool,
-    driving:Bool,
-    ?initialX:Float = 0.0,
-    ?initialY:Float = 0.0
-  ):Void {
+  public function turnCoreXyPulley(id:String,
+      parent:String,
+      beltId:String,
+      belt:TimingBelt,
+      wrap:BeltWrap,
+      onFrame:Bool,
+      driving:Bool,
+      ?initialX:Float = 0.0,
+      ?initialY:Float = 0.0):Void {
     var strands = belt.strands();
     var signs = [coreXySign(strands[0].dx)];
     if (onFrame) signs.push(coreXySign(strands[1].dy));
@@ -554,8 +500,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     if (layout.beltParent == null) place(layout.beltId, layout.belt, layout.beltPose);
     else attach(layout.beltId, layout.belt, layout.beltPose, layout.beltParent);
     hang(layout.pulleyId, layout.pulley, layout.beltPose, layout.motorId);
-    turnWithBelt(
-      layout.pulleyId,
+    turnWithBelt(layout.pulleyId,
       layout.motorId,
       layout.about,
       layout.beltId,
@@ -566,12 +511,10 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
         rotation: layout.belt.rotation(0, layout.strand, layout.travelX, layout.travelY),
         idler: false
       }],
-      null
-    );
+      null);
     var parent = layout.mountIdler();
     hang(layout.idlerId, layout.idler, layout.idlerPose, parent);
-    turnWithBelt(
-      layout.idlerId,
+    turnWithBelt(layout.idlerId,
       parent,
       layout.about,
       layout.beltId,
@@ -582,8 +525,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
         rotation: layout.belt.rotation(1, layout.strand, layout.travelX, layout.travelY),
         idler: true
       }],
-      null
-    );
+      null);
     addMotor(layout.motorId, layout.pulleyId + "-turn", layout.motorId, layout.driverForMotor(layout.motorId));
   }
 
@@ -593,19 +535,17 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
 	 * side declared by the mount face. The rack's pose comes from `rackPlacement`, and the coupling's sense from the pinion rolling
 	 * on it as the axis slides (`slide` comes first).
 	 */
-  public function driveRack(
-    axis:AxisSpec,
-    id:String,
-    motor:String,
-    pinion:MachineComponent,
-    pose:AssemblyFrame,
-    rackMount:RackMount,
-    rackId:String,
-    rack:MachineComponent,
-    driverForMotor:String -> String,
-    ?reducer:MachineComponent,
-    ?preload:PreloadedPinionMount
-  ):Void {
+  public function driveRack(axis:AxisSpec,
+      id:String,
+      motor:String,
+      pinion:MachineComponent,
+      pose:AssemblyFrame,
+      rackMount:RackMount,
+      rackId:String,
+      rack:MachineComponent,
+      driverForMotor:String->String,
+      ?reducer:MachineComponent,
+      ?preload:PreloadedPinionMount):Void {
     var placement = rackPlacement(axis, pinion, pose, rackMount, rack);
     var mount = AxisMotor.of(component(motor)), wheel = RackGeometry.pinion(pinion);
     RackGeometry.relation(pinion, rack, 1);
@@ -613,13 +553,11 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     var stage = mountReducer(id, motor, tip, reducer);
     attach(rackId, rack, placement.pose, rackMount.attachment);
     hang(id, pinion, pose, stage.parent);
-    var ratio = addTransmission(
-      '$id-rack',
+    var ratio = addTransmission('$id-rack',
       axis.id,
       '$id-turn',
       Transmission.RackAndPinion(id, rackId),
-      placement.sense
-    );
+      placement.sense);
     var about = AssemblyFrames.transformVector(pose, 0, 0, 1);
     addMateOnAxis('$id-turn', "continuous", stage.parent, 'to-$id', id, 'attach-$id', about, ratio * axis.initial);
     addMotor(motor, '$id-turn', motor, driverForMotor(motor), 0.5, stage.id);
@@ -642,29 +580,23 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
         attach(id + "Preload", preload, location, motor);
       }
     }
-    if (Std.isOfType(pinion, machinekit.transmission.HelicalPinion) && (preload != null || Std.isOfType(
-      reducer,
-      machinekit.motion.PlanetaryReducer
-    ))) setRackDriveParts(
-      id + "-rack",
+    if (Std.isOfType(pinion, machinekit.transmission.HelicalPinion) && (preload != null || Std.isOfType(reducer,
+      machinekit.motion.PlanetaryReducer))) setRackDriveParts(id + "-rack",
       stage.id,
-      preload == null ? null : id + "Preload"
-    );
+      preload == null ? null : id + "Preload");
   }
 
   /** Mesh placement from the required physical mount's back plane. Its normal
      * fixes the side even for mirrored motors. Reject plane/tangent disagreement
      * and broken native contact paths before installing the drive. */
-  public function rackPlacement(
-    axis:AxisSpec,
-    pinion:MachineComponent,
-    pose:AssemblyFrame,
-    rackMount:RackMount,
-    rack:MachineComponent
-  ): {
-    pose: AssemblyFrame,
-    sense: Sense
-  } {
+  public function rackPlacement(axis:AxisSpec,
+      pinion:MachineComponent,
+      pose:AssemblyFrame,
+      rackMount:RackMount,
+      rack:MachineComponent):{
+        pose:AssemblyFrame,
+        sense:Sense
+      } {
     if (rackMount == null) throw 'Rack of axis ${axis.id} requires a physical mount';
     var datum = AssemblyFrames.compose(zeroPose(rackMount.host), rackMount.datum);
     var room = axisOvertravel(axis.id);
@@ -697,45 +629,40 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
 	 * zero) of the part of `fixed` the mount is bolted to, when that is not the whole member (one tube of a welded frame).
 	 * Returns the switch's member id, `home<suffix>`.
 	 */
-  public function addHomeSwitch(
-    drawingNamespace:String,
-    axis:AxisSpec,
-    suffix:String,
-    fixed:String,
-    moving:String,
-    point:Array<Float>,
-    size:Array<Float>,
-    direction:Array<Float>,
-    side:Int,
-    transverse:Array<Float>,
-    inductive:Bool = false,
-    ?shaft:String,
-    seed:Int = 1,
-    ?host: {min: Array<Float>, max: Array<Float>}
-  ):String {
+  public function addHomeSwitch(drawingNamespace:String,
+      axis:AxisSpec,
+      suffix:String,
+      fixed:String,
+      moving:String,
+      point:Array<Float>,
+      size:Array<Float>,
+      direction:Array<Float>,
+      side:Int,
+      transverse:Array<Float>,
+      inductive:Bool = false,
+      ?shaft:String,
+      seed:Int = 1,
+      ?host:{min:Array<Float>, max:Array<Float>}):String {
     var room = axisOvertravel(axis.id);
     var sensor:MachineComponent = inductive
       ? new machinekit.motion.ProximitySwitch() : new machinekit.motion.LimitSwitch();
     var contact:machinekit.motion.SwitchPart = cast sensor;
-    if (!Math.isFinite(room) || room <= 4 * contact
-      .switchRepeatability()) throw 'Home switch of axis ${axis.id}: its uncertainty does not fit the guide overtravel';
+    if (!Math.isFinite(room) || room <= 4 * contact.switchRepeatability())
+      throw 'Home switch of axis ${axis.id}: its uncertainty does not fit the guide overtravel';
     var trigger = "homeTrigger" + suffix;
-    var flag = new machinekit.gantry.GantryParts.GantryPlate(drawingNamespace + "-HOME-" + suffix.toUpperCase(), "Home flag " + suffix, size[0], size[1], size[2]);
+    var flag = new machinekit.gantry.GantryParts.GantryPlate(drawingNamespace + "-HOME-" + suffix.toUpperCase(),
+      "Home flag " + suffix, size[0], size[1], size[2]);
     if (inductive) flag.setMaterial("steel");
     attach(trigger, flag, AssemblyFrames.translation(point[0], point[1], point[2] - size[2] / 2), moving);
     var half = 0.0;
     for (i in 0...3) half += Math.abs(direction[i]) * size[i] / 2;
-    addMemberConnector(
-      trigger,
+    addMemberConnector(trigger,
       "trip",
-      AssemblyFrames.translation(
-        direction[0] * side * half,
-        direction[1] * side * half,
-        size[2] / 2 + direction[2] * side * half
-      )
-    );
+      AssemblyFrames.translation(direction[0] * side * half,
+      direction[1] * side * half,
+      size[2] / 2 + direction[2] * side * half));
     var travel = (side < 0 ? axis.lower : axis.upper) + side * room * 0.25;
-    var normal = [for (value in direction) - side * value];
+    var normal = [for (value in direction) -side * value];
     var face = [for (i in 0...3) point[i] + direction[i] * (travel + side * half)];
     var tripLocal = if (inductive) {
       var spec = cast(sensor, machinekit.motion.ProximitySwitch).spec;
@@ -758,9 +685,8 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     var corner = blocks[0].min;
     var id = "home" + suffix, mount = id + "Mount";
     attach(mount, new machinekit.structural.BlockBracket("Home switch bracket " + axis.id, [for (block in blocks) {
-      min:[for (i in 0...3) block.min[i] - corner[i]], max:[for (i in 0...3) block.max[i] - corner[i]]
-    }
-    ]), AssemblyFrames.translation(corner[0], corner[1], corner[2]), fixed);
+      min: [for (i in 0...3) block.min[i] - corner[i]], max: [for (i in 0...3) block.max[i] - corner[i]]
+    }]), AssemblyFrames.translation(corner[0], corner[1], corner[2]), fixed);
     attach(id, sensor, pose, mount);
     addTripSwitch(id, axis.id, id, {instanceId: trigger, connectorName: "trip"}, side, "home", seed, shaft);
     return id;
@@ -774,16 +700,14 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
 	 * through the part. Across the leg's other axes it overlaps the host's face by up to `contact`, a face contact rather
 	 * than an edge, while stopping at the face in its own axis, so it never enters the host.
 	 */
-  public static function switchBracket(
-    part: {min: Array<Float>, max: Array<Float>},
-    normal:Array<Float>,
-    host: {min: Array<Float>, max: Array<Float>},
-    thickness:Float = 5,
-    contact:Float = 20
-  ):Array<{
-    min:Array<Float>,
-    max:Array<Float>
-  }> {
+  public static function switchBracket(part:{min:Array<Float>, max:Array<Float>},
+      normal:Array<Float>,
+      host:{min:Array<Float>, max:Array<Float>},
+      thickness:Float = 5,
+      contact:Float = 20):Array<{
+        min:Array<Float>,
+        max:Array<Float>
+      }> {
     var axis = 0;
     for (i in 1...3) if (Math.abs(normal[i]) > Math.abs(normal[axis])) axis = i;
     if (Math.abs(Math.abs(normal[axis]) - 1)
@@ -832,7 +756,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
   }
 
   /** World bounds of `component` at `pose`, from its geometry. */
-  static function posedBounds(component:MachineComponent, pose:AssemblyFrame): {min: Array<Float>, max: Array<Float>} {
+  static function posedBounds(component:MachineComponent, pose:AssemblyFrame):{min:Array<Float>, max:Array<Float>} {
     var posed = new PosedParts();
     try {
       var part = posed.posed(component, pose);
@@ -847,7 +771,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
   }
 
   /** World bounds of member `id` at the zero pose, from its geometry. */
-  function memberBounds(id:String): {min: Array<Float>, max: Array<Float>} {
+  function memberBounds(id:String):{min:Array<Float>, max:Array<Float>} {
     var posed = new PosedParts();
     try {
       var part = posed.posed(component(id), zeroPose(id));

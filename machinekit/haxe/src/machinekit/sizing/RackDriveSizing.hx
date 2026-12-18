@@ -17,23 +17,20 @@ typedef RackCompliance = {
 
 /** Explicit screening assumptions; excludes tooth root fillet/life factors and full ISO/JGMA certification. */
 class RackDriveSizing {
-  public static function compliance(
-    pinion:HelicalPinion,
-    rack:HelicalRack,
-    ?reducer:PlanetaryReducer,
-    ?preload:PreloadedPinionMount,
-    beltMPerN:Float = 0
-  ):RackCompliance {
+  public static function compliance(pinion:HelicalPinion,
+      rack:HelicalRack,
+      ?reducer:PlanetaryReducer,
+      ?preload:PreloadedPinionMount,
+      beltMPerN:Float = 0):RackCompliance {
     rack.relation(pinion);
     if (!Math.isFinite(beltMPerN) || beltMPerN < 0) throw "Invalid belt compliance";
     var radius = pinion.pitchDiameter() / 2000;
     var mesh = 1 / (rack.n("meshStiffness") * 1000);
     var gear = reducer == null ? 0 : radius * radius / reducer.n("torsionalStiffness");
     // Radial displacement of a spring hinge maps to tangential lost travel by tan(alpha_t).
-    var radial = preload == null ? 0 : preload.n("springRate") * 1000 * Math.pow(
-      preload.n("springArm") / preload.n("leverArm"),
-      2
-    );
+    var radial = preload == null
+      ? 0 : preload.n("springRate") * 1000 * Math.pow(preload.n("springArm") / preload.n("leverArm"),
+      2);
     var hinge = preload == null ? 0 : Math.pow(Math.tan(pinion.transversePressureAngle()), 2) / radial;
     var backlash = (rack.n("backlash") + pinion.n("backlash")) / 1000 + (reducer
       == null ? 0 : radius * reducer.backlashRadians());
@@ -59,15 +56,15 @@ class RackDriveSizing {
      * Steel E=210 GPa, nu=.3; 1.5 load factor; assumed root/contact limits 200/700 MPa.
      */
   public static function strength(pinion:HelicalPinion,
-    tangentialN:Float, loadFactor:Float = 1.5, preloadN:Float = 0): {
-      bendingMPa: Float,
-      contactMPa: Float,
-      separatingN: Float,
-      axialN: Float,
-      radialBearingN: Float,
-      flankNormalN: Float,
-      failures: Array<String>
-    } {
+      tangentialN:Float, loadFactor:Float = 1.5, preloadN:Float = 0):{
+        bendingMPa:Float,
+        contactMPa:Float,
+        separatingN:Float,
+        axialN:Float,
+        radialBearingN:Float,
+        flankNormalN:Float,
+        failures:Array<String>
+      } {
     if (!Math.isFinite(tangentialN)
       || tangentialN < 0 || !Math.isFinite(loadFactor) || loadFactor < 1) throw "Invalid tooth load";
     if (!Math.isFinite(preloadN) || preloadN < 0) throw "Invalid tooth preload";

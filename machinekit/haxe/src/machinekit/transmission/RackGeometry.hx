@@ -4,13 +4,13 @@ import machinekit.component.MachineComponent;
 
 /** The pitch geometry shared by straight and normal-module helical rack drives. */
 class RackGeometry {
-  public static function pinion(part:MachineComponent): {
-    diameter: Float,
-    moduleSize: Float,
-    teeth: Int,
-    width: Float,
-    helix: Float,
-    hand: Int
+  public static function pinion(part:MachineComponent):{
+    diameter:Float,
+    moduleSize:Float,
+    teeth:Int,
+    width:Float,
+    helix:Float,
+    hand:Int
   } {
     if (Std.isOfType(part, SpurGear)) {
       var p:SpurGear = cast part;
@@ -36,8 +36,8 @@ class RackGeometry {
     }
     throw new TransmissionDesignError('Rack drive needs a straight or helical pinion');
   }
-  public static function rack(part:MachineComponent): {length: Float,
-    width: Float, teeth: Int, helix: Float, hand: Int} {
+  public static function rack(part:MachineComponent):{length:Float,
+    width:Float, teeth:Int, helix:Float, hand:Int} {
     if (Std.isOfType(part, GearRackRun)) {
       var run:GearRackRun = cast part;
       return {
@@ -76,7 +76,7 @@ class RackGeometry {
     throw new TransmissionDesignError("Rack has no helical mesh model");
   }
   public static function relation(pinion:MachineComponent,
-    rack:Null<MachineComponent>, alignment:Float):TransmissionRelation {
+      rack:Null<MachineComponent>, alignment:Float):TransmissionRelation {
     if (Std.isOfType(rack, GearRackRun)) return relation(pinion, cast(rack, GearRackRun).nominalRack(), alignment);
     if (Std.isOfType(rack, GearRack)) return relation(pinion, cast(rack, GearRack).nominalRack(), alignment);
     if (Std.isOfType(pinion, SpurGear)) {

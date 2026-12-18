@@ -4,7 +4,7 @@ package cadkit.modeling;
 class RoundedRectangle {
   /** Plan area, for volume checks. */
   public static function area(width:Float,
-    height:Float, radius:Float):Float return width * height - (4.0 - Math.PI) * radius * radius;
+      height:Float, radius:Float):Float return width * height - (4.0 - Math.PI) * radius * radius;
 
   /** The rounded box spanning z0 to z1; the radius must be below half the smaller side. */
   public static function box(width:Float, height:Float, radius:Float, z0:Float, z1:Float):Part {
@@ -15,13 +15,11 @@ class RoundedRectangle {
       shifted(Part.box(width - 2 * radius, height, h), z0),
       shifted(Part.box(width, height - 2 * radius, h), z0)
     ];
-    for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) pieces.push(Part.cylinderSpan(
-      radius,
+    for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) pieces.push(Part.cylinderSpan(radius,
       z0,
       z1,
       sx * (width / 2 - radius),
-      sy * (height / 2 - radius)
-    ));
+      sy * (height / 2 - radius)));
     var union = pieces[0];
     for (i in 1...pieces.length) {
       var next = union.combine(pieces[i]);

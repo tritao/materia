@@ -10,11 +10,11 @@ class InsertHoles {
   public static function threadRecord(spec:cadkit.threads.ThreadSpec):InsertThread {
     return {designation: spec.designation, majorDiameter: spec.majorDiameter, pitch: spec.pitch,
       starts: spec.starts, internal: spec.internal, toleranceClass: spec.toleranceClass, hand: switch spec.hand {
-      case RightHand:
-        Right;
-      case LeftHand:
-        Left;
-    }, profile:switch spec.profile {
+        case RightHand:
+          Right;
+        case LeftHand:
+          Left;
+      }, profile: switch spec.profile {
       case Metric:
         InsertThreadProfile.Metric;
       case Trapezoidal:
@@ -32,18 +32,17 @@ class InsertHoles {
       record.majorDiameter, record.pitch, record.starts, record.hand == Right
       ? materia.project.ThreadSpecData.ThreadHand.RightHand : materia.project.ThreadSpecData.ThreadHand.LeftHand,
       record.internal, record.toleranceClass, switch record.profile {
-      case Metric:
-        materia.project.ThreadSpecData.ThreadProfile.Metric;
-      case Trapezoidal:
-        materia.project.ThreadSpecData.ThreadProfile.Trapezoidal;
-      case Acme:
-        materia.project.ThreadSpecData.ThreadProfile.Acme;
-      case Ball:
-        materia.project.ThreadSpecData.ThreadProfile.Ball;
-      default:
-        throw "Invalid insert thread profile";
-    }
-    );
+        case Metric:
+          materia.project.ThreadSpecData.ThreadProfile.Metric;
+        case Trapezoidal:
+          materia.project.ThreadSpecData.ThreadProfile.Trapezoidal;
+        case Acme:
+          materia.project.ThreadSpecData.ThreadProfile.Acme;
+        case Ball:
+          materia.project.ThreadSpecData.ThreadProfile.Ball;
+        default:
+          throw "Invalid insert thread profile";
+      });
   }
 
   public static function metricThread(thread:cadkit.threads.ThreadSpec):ThreadedHoleChoice {
@@ -63,11 +62,9 @@ class InsertHoles {
   /** Flat-bottom blind bore (flat-bottom drill or end mill), followed by tapping.
 	 * Cylindrical depth includes the tip gap and bottoming-tap runout; back wall is
 	 * checked against the actual insert thickness before a recipe is emitted. */
-  public static function tappedBlind(
-    choice:ThreadedHoleChoice,
-    thickness:Float,
-    material:materia.casting.InsertMaterial = C45Bright
-  ):String {
+  public static function tappedBlind(choice:ThreadedHoleChoice,
+      thickness:Float,
+      material:materia.casting.InsertMaterial = C45Bright):String {
     var limits = machinekit.design.ThreadedHolePolicy.resolve(choice.thread, material);
     var depth = thickness - limits.minBack;
     var usable = depth - choice.thread.pitch * machinekit.design.ThreadedHolePolicy.TAP_RUNOUT_PITCHES;
@@ -93,18 +90,16 @@ class InsertHoles {
         depth: depth,
         extent: "through",
         thread: thread == null ? null : threadRecord(thread),
-        tapDrill : thread == null ? null : diameter,
-        threadDepth : thread == null ? null : depth,
-        relief : null,
-        clearanceDiameter : thread
-      == null ? diameter : machinekit.standard.SocketHeadCapScrew.catalog().get(thread.designation).clearanceMedium,
-      counterbore : null,
-      limits : thread == null ? machinekit.design.ThreadedHolePolicy.clearance(diameter)
-      : machinekit.design.ThreadedHolePolicy.neutral(machinekit.design.ThreadedHolePolicy.resolve(
-        thread,
-        C45Bright
-      ))
-    }]
+        tapDrill: thread == null ? null : diameter,
+        threadDepth: thread == null ? null : depth,
+        relief: null,
+        clearanceDiameter: thread
+          == null ? diameter : machinekit.standard.SocketHeadCapScrew.catalog().get(thread.designation).clearanceMedium,
+        counterbore: null,
+        limits: thread == null ? machinekit.design.ThreadedHolePolicy.clearance(diameter)
+          : machinekit.design.ThreadedHolePolicy.neutral(machinekit.design.ThreadedHolePolicy.resolve(thread,
+          C45Bright))
+      }]
     });
   }
 
@@ -157,11 +152,11 @@ class InsertHoles {
         through: h.extent == Through,
         thread: thread,
         counterbore: h.counterbore == null ? null : {
-          radius : h.counterbore.diameter / 2,
-          depth : h.counterbore.depth,
-          bearingDepth : h.counterbore.depth
+          radius: h.counterbore.diameter / 2,
+          depth: h.counterbore.depth,
+          bearingDepth: h.counterbore.depth
         },
-        approach : null
+        approach: null
       });
     }
     return new DesignInterfaces(rows, [], []);
@@ -171,7 +166,8 @@ class InsertHoles {
    * `target` (a part `width` x `depth` x `height`, centred in X/Y on its base) cut by `holes` as one labelled step, or
    * `target` itself when there are none.
    */
-  public static function recordDrilled(b:cadkit.parametric.recording.DocumentBuilder, target:cadkit.parametric.Feature, holes:Array<InsertHole>,
+  public static function recordDrilled(b:cadkit.parametric.recording.DocumentBuilder, target:cadkit.parametric.Feature,
+      holes:Array<InsertHole>,
       width:Float, depth:Float, height:Float):cadkit.parametric.Feature {
     if (holes.length == 0) return target;
     var drilled = facet(holes, width, depth, height).recordDrilling(b);
@@ -180,17 +176,16 @@ class InsertHoles {
 
   public static function copy(facet:DesignInterfaces):Array<InsertHole> {
     return InsertHoleCodec.snapshot([for (h in facet.holes) {
-      id:h.id, limits:h.insertLimits, frame:h.frame, diameter:2 * h.radius, depth:h.depth,
-        extent:h.through == true ? Through : Blind, thread : h.thread == null ? null : threadRecord(h.thread.spec),
-        tapDrill : h.thread == null ? null : h.thread.tapDrill,
-        threadDepth : h.thread == null ? null : h.thread.usableDepth, relief : h.relief == null ? null : {
-          diameter : h.relief.diameter,
-          start : h.relief.start
-        }, clearanceDiameter : h.insertClearanceDiameter, counterbore : h.counterbore == null ? null : {
-          diameter : 2 * h.counterbore.radius,
-          depth : h.counterbore.depth
-        }
-    }
-    ]);
+      id: h.id, limits: h.insertLimits, frame: h.frame, diameter: 2 * h.radius, depth: h.depth,
+      extent: h.through == true ? Through : Blind, thread: h.thread == null ? null : threadRecord(h.thread.spec),
+      tapDrill: h.thread == null ? null : h.thread.tapDrill,
+      threadDepth: h.thread == null ? null : h.thread.usableDepth, relief: h.relief == null ? null : {
+        diameter: h.relief.diameter,
+        start: h.relief.start
+      }, clearanceDiameter: h.insertClearanceDiameter, counterbore: h.counterbore == null ? null : {
+        diameter: 2 * h.counterbore.radius,
+        depth: h.counterbore.depth
+      }
+    }]);
   }
 }

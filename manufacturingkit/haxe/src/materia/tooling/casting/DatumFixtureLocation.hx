@@ -50,34 +50,28 @@ class DatumFixtureLocation {
   static inline var EPS = 1e-7;
   static inline var RANK_TOLERANCE = 1e-9;
 
-  public static function plan(
-    source:CastingToolingInsert,
-    sourceToMold:materia.assembly.AssemblyRecord.AssemblyFrame,
-    fixture:DatumLocationInput
-  ):DatumLocationPlan {
-    return contactPlan(
-      source,
+  public static function plan(source:CastingToolingInsert,
+      sourceToMold:materia.assembly.AssemblyRecord.AssemblyFrame,
+      fixture:DatumLocationInput):DatumLocationPlan {
+    return contactPlan(source,
       sourceToMold,
       fixture.mountingFace,
       fixture.datum.id,
       fixture.datum.pieces,
       fixture.datum.cuts,
       fixture.datum.profiles.length > 0,
-      fixture.fixings
-    );
+      fixture.fixings);
   }
 
   /** Contact witnesses stay inside a rectangle proved in the finished panel
 	 * outline. Cut bounds exclude any witness that a real operation might remove.
 	 * The support bounding prism is only a witness-search domain, not panel CAD.
 	 */
-  public static function onPanel(
-    source:CastingToolingInsert,
-    sourceToMold:materia.assembly.AssemblyRecord.AssemblyFrame,
-    face:materia.assembly.AssemblyRecord.AssemblyFrame,
-    panel:materia.tooling.panel.PanelAssemblyPlan.PanelPlacement,
-    fixings:Array<InsertFixtureFixing>
-  ):DatumLocationPlan {
+  public static function onPanel(source:CastingToolingInsert,
+      sourceToMold:materia.assembly.AssemblyRecord.AssemblyFrame,
+      face:materia.assembly.AssemblyRecord.AssemblyFrame,
+      panel:materia.tooling.panel.PanelAssemblyPlan.PanelPlacement,
+      fixings:Array<InsertFixtureFixing>):DatumLocationPlan {
     var thickness = panel.panel.stock.measuredThickness;
     var surface = DatumFixtures.contactSurface(panel, face);
     if (surface == null) throw "Insert face is not on its panel contact plane: " + source.id;
@@ -98,12 +92,10 @@ class DatumFixtureLocation {
         xs[3] - xs[0], ys[3] - ys[0])) throw "Insert contact footprint is outside its receiver panel: " + source.id;
     }
     var bounds = materia.casting.CastingProfileGeometry.bounds(outline);
-    var piece = materia.tooling.casting.CastingMoldPlanner.box(
-      bounds.width,
+    var piece = materia.tooling.casting.CastingMoldPlanner.box(bounds.width,
       bounds.height,
       thickness,
-      F.compose(panel.pose, F.translation(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0))
-    );
+      F.compose(panel.pose, F.translation(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0)));
     var cuts:Array<MoldVolumeCut> = [];
     for (operation in panel.panel.operations) if (operation.kind
       != materia.tooling.panel.PanelPlan.PanelOperationKind.OutsideProfile) {
@@ -114,16 +106,15 @@ class DatumFixtureLocation {
     return contactPlan(source, sourceToMold, face, panel.panel.id, [piece], cuts, false, fixings);
   }
 
-  static function contactBasis(
-    source:CastingToolingInsert,
-    sourceToMold:materia.assembly.AssemblyRecord.AssemblyFrame,
-    face:materia.assembly.AssemblyRecord.AssemblyFrame
-  ):ContactBasis {
+  static function contactBasis(source:CastingToolingInsert,
+      sourceToMold:materia.assembly.AssemblyRecord.AssemblyFrame,
+      face:materia.assembly.AssemblyRecord.AssemblyFrame):ContactBasis {
     var normal = F.transformVector(face, 0, 0, 1);
     var downward = Math.abs(normal.x) < EPS && Math.abs(normal.y) < EPS && Math.abs(normal.z + 1) < EPS;
     var frame = downward ? F.identity() : F.compose(face, F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]));
     var stock = F.compose(sourceToMold,
-      source.pose), mouth = materia.casting.InsertSpec.InsertBodyCodec.mouth(source.body);
+      source.pose),
+      mouth = materia.casting.InsertSpec.InsertBodyCodec.mouth(source.body);
     var scale = switch mouth {
       case Box(width, depth, height):
         Math.max(width, Math.max(depth, height));
@@ -134,12 +125,10 @@ class DatumFixtureLocation {
     switch mouth {
       case Box(width, depth, height):
         try {
-          var bounds = materia.tooling.casting.CastingMoldPlanner.box(
-            width,
+          var bounds = materia.tooling.casting.CastingMoldPlanner.box(width,
             depth,
             height,
-            F.compose(F.inverse(frame), stock)
-          );
+            F.compose(F.inverse(frame), stock));
           footprint = ContactFootprint.Rectangle({
             x: bounds.x,
             y: bounds.y,
@@ -156,7 +145,7 @@ class DatumFixtureLocation {
         var center = F.transformPoint(F.inverse(frame), face.x, face.y, face.z);
         footprint = ContactFootprint.Disk(center.x, center.y, diameter / 2);
     };
-    return {frame: frame, planeZ: downward ? face.z : 0, footprint : footprint, referenceLengthMm : scale};
+    return {frame: frame, planeZ: downward ? face.z : 0, footprint: footprint, referenceLengthMm: scale};
   }
 
   /** A search bound is never credited as circular steel. */
@@ -192,16 +181,14 @@ class DatumFixtureLocation {
     }
   }
 
-  static function contactPlan(
-    source:CastingToolingInsert,
-    sourceToMold:materia.assembly.AssemblyRecord.AssemblyFrame,
-    face:materia.assembly.AssemblyRecord.AssemblyFrame,
-    datumId:String,
-    pieces:Array<CastingMoldPlan.MoldBox>,
-    cuts:Array<MoldVolumeCut>,
-    hasProfiles:Bool,
-    fixings:Array<InsertFixtureFixing>
-  ):DatumLocationPlan {
+  static function contactPlan(source:CastingToolingInsert,
+      sourceToMold:materia.assembly.AssemblyRecord.AssemblyFrame,
+      face:materia.assembly.AssemblyRecord.AssemblyFrame,
+      datumId:String,
+      pieces:Array<CastingMoldPlan.MoldBox>,
+      cuts:Array<MoldVolumeCut>,
+      hasProfiles:Bool,
+      fixings:Array<InsertFixtureFixing>):DatumLocationPlan {
     var pose = F.compose(sourceToMold, source.pose), basis = contactBasis(source, sourceToMold, face);
     var inverse = F.inverse(basis.frame), localPose = F.compose(inverse, pose), plane = basis.planeZ;
     var origin:FixtureVector = {x: face.x, y: face.y, z: face.z};
@@ -216,17 +203,13 @@ class DatumFixtureLocation {
     if (reasons.length == 0) {
       var footprint:Box3 = cast footprintBounds(basis.footprint);
       for (world in pieces) {
-        var piece = materia.tooling.casting.CastingMoldPlanner.box(
-          world.width,
+        var piece = materia.tooling.casting.CastingMoldPlanner.box(world.width,
           world.depth,
           world.height,
-          F.compose(inverse, F.translation(world.x + world.width / 2, world.y + world.depth / 2, world.z))
-        );
+          F.compose(inverse, F.translation(world.x + world.width / 2, world.y + world.depth / 2, world.z)));
         if (Math.abs(piece.z + piece.height - plane) <= EPS) {
-          var patch = BoxAlgebra.intersection(
-            footprint,
-            {x: piece.x, y: piece.y, z: 0, width: piece.width, depth: piece.depth, height: 1}
-          );
+          var patch = BoxAlgebra.intersection(footprint,
+            {x: piece.x, y: piece.y, z: 0, width: piece.width, depth: piece.depth, height: 1});
           if (patch != null) patches.push(patch);
         }
       }
@@ -272,21 +255,18 @@ class DatumFixtureLocation {
           height: 1
         });
       }
-      for (boxes in [patches, excluded]) boxes.sort((a, b) -> Reflect.compare(
-        materia.tooling.ToolingCodec.canonical(a),
-        materia.tooling.ToolingCodec.canonical(b)
-      ));
+      for (boxes in [patches, excluded]) boxes.sort((a, b) -> Reflect.compare(materia.tooling.ToolingCodec.canonical(a),
+        materia.tooling.ToolingCodec.canonical(b)));
       var certified:Array<Box3> = [];
       for (candidate in BoxAlgebra.subtract(patches, excluded)) {
         var patch = certifiedPatch(basis.footprint, candidate);
         if (patch != null) certified.push(patch);
       }
       patches = certified;
-      patches.sort((a, b) -> {var area = Reflect.compare(b.width * b.depth, a.width * a.depth);
-      return area != 0 ? area : Reflect.compare(
-        materia.tooling.ToolingCodec.canonical(a),
-        materia.tooling.ToolingCodec.canonical(b)
-      );
+      patches.sort((a, b) -> {
+        var area = Reflect.compare(b.width * b.depth, a.width * a.depth);
+        return area != 0 ? area : Reflect.compare(materia.tooling.ToolingCodec.canonical(a),
+          materia.tooling.ToolingCodec.canonical(b));
       });
       if (patches.length
         == 0) reasons.push("No finite contact patch certified outside the source holes and datum cuts");
@@ -297,13 +277,11 @@ class DatumFixtureLocation {
           id: materia.tooling.ToolingIds.derive("contact-", source.id, "-" + index),
           sourceId: datumId,
           role: Location,
-          point: F.transformPoint(
-            basis.frame,
+          point: F.transformPoint(basis.frame,
             patch.x + patch.width * (index == 1 ? 0.75 : 0.25),
             patch.y + patch.depth * (index == 2 ? 0.75 : 0.25),
-            plane
-          ),
-          normal : F.transformVector(basis.frame, 0, 0, 1)
+            plane),
+          normal: F.transformVector(basis.frame, 0, 0, 1)
         });
       }
     }
@@ -338,13 +316,11 @@ class DatumFixtureLocation {
       evidence: []
     };
     var directions:Array<String> = [];
-    for (motion in location.report.freeMotions) for (coordinate in motion
-      .affectedCoordinates) if (directions.indexOf(coordinate) < 0) directions.push(coordinate);
-    return ToolingReadiness.pending(
-      rule,
+    for (motion in location.report.freeMotions) for (coordinate in motion.affectedCoordinates)
+      if (directions.indexOf(coordinate) < 0) directions.push(coordinate);
+    return ToolingReadiness.pending(rule,
       [insertId],
       "Insert location rank " + location.report.rank + "/6; free directions: " + directions.join(", ")
-      + ". Datum-to-bed pins and clearance fixing screws provide no insert-to-datum lateral location."
-    );
+      + ". Datum-to-bed pins and clearance fixing screws provide no insert-to-datum lateral location.");
   }
 }

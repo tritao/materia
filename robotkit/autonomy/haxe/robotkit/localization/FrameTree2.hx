@@ -7,8 +7,7 @@ import robotkit.model.RobotModel;
 class FrameTree2 {
   final transforms:Array<FrameTransform2> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   /**
    * Builds planar transforms for model frames attached to one body link.
@@ -27,10 +26,10 @@ class FrameTree2 {
       if (frame == null || frame.link == null || frame.link.id != bodyLinkId) continue;
       if (frame.position == null || frame.position.length != 3 || frame.rotation == null
         || frame.rotation.length != 4) throw 'Model frame "${frame.id}" has an invalid planar mount';
-      for (value in frame
-        .position) if (!Math.isFinite(value)) throw 'Model frame "${frame.id}" has a non-finite mount position';
-      for (value in frame
-        .rotation) if (!Math.isFinite(value)) throw 'Model frame "${frame.id}" has a non-finite mount rotation';
+      for (value in frame.position) if (!Math.isFinite(value))
+        throw 'Model frame "${frame.id}" has a non-finite mount position';
+      for (value in frame.rotation) if (!Math.isFinite(value))
+        throw 'Model frame "${frame.id}" has a non-finite mount rotation';
 
       var qx = frame.rotation[0];
       var qy = frame.rotation[1];

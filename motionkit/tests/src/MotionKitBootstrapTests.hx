@@ -207,7 +207,7 @@ class MotionKitBootstrapTests {
       },
       {name: "CoreXyTests.testTwoBeltCompliance", run: () -> new CoreXyTests().testTwoBeltCompliance(), weight: 0.05},
       {name: "CoreXyTests.testPlotterDrawsASquare",
-      run: () -> new CoreXyTests().testPlotterDrawsASquare(), weight: 0.5},
+        run: () -> new CoreXyTests().testPlotterDrawsASquare(), weight: 0.5},
       {
         name: "CoreXyTests.testDerivedPulleysFollowBothAxes",
         run: () -> new CoreXyTests().testDerivedPulleysFollowBothAxes(),

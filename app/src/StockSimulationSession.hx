@@ -84,19 +84,17 @@ class StockSimulationSession {
     operations = [for (op in program.program.ops) {
       var index = provenanceOf(op).operationIndex;
       index == null ? 0 : index;
-    }
-    ];
+    }];
     // Work coordinates put the block's top corner at the origin; the object centres the
     // block, so object = work - (width / 2, height / 2, -depth / 2).
     moves = CutMoves.fromProgram(compiled.program, new Point3(width / 2, height / 2, -depth / 2));
     // Rays at cell centres, so none lies exactly on the program's millimetre-round walls,
     // where cut stock and the finished part's mesh could disagree about which side it is on.
     var lattice = StockLattice.covering(-width / 2, -height / 2, -depth / 2, width / 2, height / 2, depth / 2, SPACING);
-    timeline = new StockTimeline(
-      Stock.box(lattice, -width / 2, -height / 2, -depth / 2, width / 2, height / 2, depth / 2),
+    timeline = new StockTimeline(Stock.box(lattice, -width / 2, -height / 2, -depth / 2, width / 2, height / 2,
+      depth / 2),
       moves,
-      250
-    );
+      250);
     var part = finishedPart(program);
     try {
       target = Stock.fromMesh(lattice, part.shape.tessellate(1e-6, 0.1));
@@ -125,21 +123,18 @@ class StockSimulationSession {
   /** The stock as it is now, in the object's frame, coloured by the current mode. */
   public function geometry():GeometryData {
     var stock = timeline.stock;
-    var mesh = colorBy == "operation" ? stock.contour(
-      0,
-      0,
-      stock.tilesX(),
-      stock.tilesY(),
-      BySource(operationColour, UNTOUCHED)
-    ) : stock.contour(
-      0,
+    var mesh = colorBy == "operation" ? stock.contour(0,
       0,
       stock.tilesX(),
       stock.tilesY(),
-      ByDeviation(target, TOLERANCE, ON_TARGET, LEFTOVER, GOUGE)
-    );
+      BySource(operationColour, UNTOUCHED)) : stock.contour(0,
+      0,
+      stock.tilesX(),
+      stock.tilesY(),
+      ByDeviation(target, TOLERANCE, ON_TARGET, LEFTOVER, GOUGE));
     var geometry = new GeometryData();
-    geometry.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, mesh.positions, mesh.vertexCount, 12);
+    geometry.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, mesh.positions, mesh.vertexCount,
+      12);
     geometry.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, mesh.normals, mesh.vertexCount, 12);
     geometry.addStream(NksceneVertexSemantic.Color0, NksceneVertexFormat.Unorm8x4, mesh.colors, mesh.vertexCount, 4);
     geometry.setIndexBuffer(mesh.indices, mesh.triangleCount * 3);
@@ -199,75 +194,41 @@ class StockSimulationSession {
   }
 
   static function provenanceOf(op:ToolpathOp):toolpathkit.path.Provenance return switch op {
-    case SetSetup(_, provenance), Move(_, _, _, _, provenance), MachineMove(_, _, _, _, provenance), PositionJoint(
+    case SetSetup(_, provenance), Move(_, _, _, _, provenance), MachineMove(_, _, _, _, provenance), PositionJoint(_,
+      _,
+      provenance), WaitSignal(_,
       _,
       _,
-      provenance
-    ), WaitSignal(
+      provenance), FeedPerRevolution(_,
       _,
       _,
+      provenance), ElectronicGear(_,
       _,
-      provenance
-    ), FeedPerRevolution(
+      provenance), ReleaseGear(_,
+      provenance), Dwell(_,
+      provenance), Spindle(_,
       _,
+      provenance), Coolant(_,
       _,
+      provenance), ToolChange(_,
+      provenance), ToolLengthOffset(_,
       _,
-      provenance
-    ), ElectronicGear(
-      _,
-      _,
-      provenance
-    ), ReleaseGear(
-      _,
-      provenance
-    ), Dwell(
-      _,
-      provenance
-    ), Spindle(
+      provenance), OptionalStop(provenance), ProgramStop(provenance), End(provenance), Deposit(_,
       _,
       _,
-      provenance
-    ), Coolant(
+      provenance), DepositOff(provenance), FilamentMove(_,
+      _,
+      provenance), Heat(_,
       _,
       _,
-      provenance
-    ), ToolChange(
+      provenance), Fan(_,
       _,
-      provenance
-    ), ToolLengthOffset(
+      provenance), Layer(_,
       _,
+      provenance), Feature(_,
+      provenance), PrintObject(_,
       _,
-      provenance
-    ), OptionalStop(provenance), ProgramStop(provenance), End(provenance), Deposit(
-      _,
-      _,
-      _,
-      provenance
-    ), DepositOff(provenance), FilamentMove(
-      _,
-      _,
-      provenance
-    ), Heat(
-      _,
-      _,
-      _,
-      provenance
-    ), Fan(
-      _,
-      _,
-      provenance
-    ), Layer(
-      _,
-      _,
-      provenance
-    ), Feature(
-      _,
-      provenance
-    ), PrintObject(
-      _,
-      _,
-      provenance
-    ):
+      provenance):
       provenance;
   };
 
@@ -275,15 +236,15 @@ class StockSimulationSession {
     - 1) % OPERATION_COLOURS.length];
 
   /** Work-coordinate geometry of the demo, in metres. */
-  function demoProgram(): {
-    program: ToolpathProgram,
-    safeZ: Float,
-    outer: Array<Float>,
-    boss: Array<Float>,
-    pocketDepth: Float,
-    holes: Array<Point3>,
-    holeDiameter: Float,
-    holeDepth: Float
+  function demoProgram():{
+    program:ToolpathProgram,
+    safeZ:Float,
+    outer:Array<Float>,
+    boss:Array<Float>,
+    pocketDepth:Float,
+    holes:Array<Point3>,
+    holeDiameter:Float,
+    holeDepth:Float
   } {
     var size = Math.min(width, height);
     var margin = 0.15 * size;
@@ -304,21 +265,18 @@ class StockSimulationSession {
       new Point3(inset, height - inset, 0)
     ];
     var mm = 1000.0;
-    function rectangle(r:Array<Float>):Curve return Curve.polyline(
-      [
-        new Vector(r[0] * mm, r[1] * mm),
-        new Vector(r[2] * mm, r[1] * mm),
-        new Vector(r[2] * mm, r[3] * mm),
-        new Vector(r[0] * mm, r[3] * mm)
-      ],
-      true
-    );
+    function rectangle(r:Array<Float>):Curve return Curve.polyline([
+      new Vector(r[0] * mm, r[1] * mm),
+      new Vector(r[2] * mm, r[1] * mm),
+      new Vector(r[2] * mm, r[3] * mm),
+      new Vector(r[0] * mm, r[3] * mm)
+    ],
+      true);
     var outerCurve = rectangle(outer), bossCurve = rectangle(boss);
     var sketch = Sketch.face(outerCurve, [bossCurve]);
     var face = sketch.shape.faces().at(0);
     var safeZ = 0.005;
-    var program = new CamJob(safeZ, 10000).pocketFace(
-      face,
+    var program = new CamJob(safeZ, 10000).pocketFace(face,
       mill,
       -pocketDepth,
       0.005,
@@ -326,14 +284,11 @@ class StockSimulationSession {
       0.001,
       "mm",
       0.00005,
-      0.001
-    ).drill(
-      holes,
+      0.001).drill(holes,
       drill,
       -holeDepth,
       0.002,
-      0.002
-    ).finish();
+      0.002).finish();
     face.close();
     sketch.close();
     outerCurve.close();
@@ -356,15 +311,15 @@ class StockSimulationSession {
     fillets there, which show as leftover) and minus the drilled holes as
     cylinders (the drill's cone tip shows as leftover below them).
   **/
-  function finishedPart(program: {
-    program: ToolpathProgram,
-    safeZ: Float,
-    outer: Array<Float>,
-    boss: Array<Float>,
-    pocketDepth: Float,
-    holes: Array<Point3>,
-    holeDiameter: Float,
-    holeDepth: Float
+  function finishedPart(program:{
+    program:ToolpathProgram,
+    safeZ:Float,
+    outer:Array<Float>,
+    boss:Array<Float>,
+    pocketDepth:Float,
+    holes:Array<Point3>,
+    holeDiameter:Float,
+    holeDepth:Float
   }):Part {
     var parts:Array<Part> = [];
     function place(part:Part, x:Float, y:Float, z:Float):Part {
@@ -376,29 +331,23 @@ class StockSimulationSession {
     var ox = -width / 2, oy = -height / 2, top = depth / 2;
     var outer = program.outer, boss = program.boss;
     var result = place(Part.box(width, height, depth, Min, Min, Min), ox, oy, -depth / 2);
-    var cavity = place(
-      Part.box(outer[2] - outer[0], outer[3] - outer[1], program.pocketDepth + 0.001, Min, Min, Min),
+    var cavity = place(Part.box(outer[2] - outer[0], outer[3] - outer[1], program.pocketDepth + 0.001, Min, Min, Min),
       ox + outer[0],
       oy + outer[1],
-      top - program.pocketDepth
-    );
-    var island = place(
-      Part.box(boss[2] - boss[0], boss[3] - boss[1], program.pocketDepth + 0.002, Min, Min, Min),
+      top - program.pocketDepth);
+    var island = place(Part.box(boss[2] - boss[0], boss[3] - boss[1], program.pocketDepth + 0.002, Min, Min, Min),
       ox + boss[0],
       oy + boss[1],
-      top - program.pocketDepth - 0.001
-    );
+      top - program.pocketDepth - 0.001);
     var pocket = cavity.subtract(island);
     parts.push(pocket);
     var next = result.subtract(pocket);
     for (hole in program.holes) {
-      var cylinder = Part.cylinderSpan(
-        program.holeDiameter / 2,
+      var cylinder = Part.cylinderSpan(program.holeDiameter / 2,
         top - program.holeDepth,
         top + 0.001,
         ox + hole.x,
-        oy + hole.y
-      );
+        oy + hole.y);
       parts.push(cylinder);
       parts.push(next);
       next = next.subtract(cylinder);

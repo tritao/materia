@@ -72,16 +72,14 @@ class InsertBodyCodec {
         CastingFeatureCodec.fields(raw, ["kind", "mouth", "tail"]);
         var tail = Reflect.field(raw, "tail");
         CastingFeatureCodec.fields(tail, ["length", "width", "thickness", "wave", "blend"]);
-        CrimpedSocket(
-          CastingSolid.CastingSolidCodec.snapshot(Reflect.field(raw, "mouth")),
+        CrimpedSocket(CastingSolid.CastingSolidCodec.snapshot(Reflect.field(raw, "mouth")),
           {
             length: CastingRecordCodec.number(tail, "length"),
             width: CastingRecordCodec.number(tail, "width"),
             thickness: CastingRecordCodec.number(tail, "thickness"),
             wave: CastingRecordCodec.number(tail, "wave"),
             blend: CastingRecordCodec.number(tail, "blend")
-          }
-        );
+          });
       default:
         throw "Unknown insert body kind";
     };
@@ -117,13 +115,12 @@ class InsertBodyCodec {
         if (tail == null) throw "Missing insert crimped tail";
         for (value in [tail.length, tail.width, tail.thickness, tail.wave, tail.blend]) if (!Math.isFinite(value)
           || value <= 0) throw "Insert tail dimensions must be finite and positive";
-        if (tail.width < dimensions.diameter || tail.thickness >= dimensions.diameter || tail.blend >= Math.min(
-          dimensions.height,
-          tail.length
-        )) throw "Inconsistent insert crimped tail";
+        if (tail.width < dimensions.diameter || tail.thickness >= dimensions.diameter
+          || tail.blend >= Math.min(dimensions.height,
+          tail.length)) throw "Inconsistent insert crimped tail";
     }
   }
-  public static function box(body:InsertBody, id:String): {width: Float, depth: Float, height: Float} {
+  public static function box(body:InsertBody, id:String):{width:Float, depth:Float, height:Float} {
     validate(body);
     return switch body {
       case Primitive(solid):

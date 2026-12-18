@@ -56,7 +56,8 @@ class MainWeb {
       options.onError = error -> record(error);
       started = true;
       UiHost.run(function(context) {
-        var created = new ReferenceEditorApp(context.fonts, null, darkTheme ? Theme.dark() : Theme.light(), null, context,
+        var created = new ReferenceEditorApp(context.fonts, null, darkTheme ? Theme.dark() : Theme.light(), null,
+          context,
           files: new SceneFileDialogs(context));
         if (created.preferences.showStartPage) created.showStartPage();
         #if wasm
@@ -147,21 +148,31 @@ class MainWeb {
       #if wasm
       stored = storedFiles("/");
       #end
-      Sys.println("materia-report " + haxe.Json.stringify({mode: app.mode.id,
+      Sys.println("materia-report " + haxe.Json.stringify({
+        mode: app.mode.id,
         examples: [for (entry in ExampleCatalog.available()) entry.id],
-        exampleFailure: @: privateAccess app.startFailure, projectVariant: app.session.projectVariant,
-        projectJob: app.session.projectJob, robotMotionCount: app.session.robotMotions.length,
+        exampleFailure: @: privateAccess app.startFailure,
+        projectVariant: app.session.projectVariant,
+        projectJob: app.session.projectJob,
+        robotMotionCount: app.session.robotMotions.length,
         dynamicParts: [for (record in app.scene.records()) if (record.dynamicBody == true) record.id],
-        simulationRunning: app.simulation.isRunning(), simulationActive: app.simulation.isActive(),
-        simulationError: app.simulation.error, collisions: app.collisionSummary,
+        simulationRunning: app.simulation.isRunning(),
+        simulationActive: app.simulation.isActive(),
+        simulationError: app.simulation.error,
+        collisions: app.collisionSummary,
         mission: app.simulation.missionPlayer() == null ? null : app.simulation.missionPlayer().progress(),
-        objects : [for (record in app.scene.records()) {
-        id:record.id, label:record.label, type:record.type, x:record.x, y:record.y
-      }
-      ], selected:app.scene.selectedId, commands:[for (id in REPORTED_COMMANDS) {
-        id:id, enabled:commandEnabled(app, id)
-      }
-      ], state:state, stateError:stateError, files:stored, widgets:widgets}));
+        objects: [for (record in app.scene.records()) {
+          id: record.id, label: record.label, type: record.type, x: record.x, y: record.y
+        }],
+        selected: app.scene.selectedId,
+        commands: [for (id in REPORTED_COMMANDS) {
+          id: id, enabled: commandEnabled(app, id)
+        }],
+        state: state,
+        stateError: stateError,
+        files: stored,
+        widgets: widgets
+      }));
       return 0;
     } catch (error:Dynamic) {
       record(error);

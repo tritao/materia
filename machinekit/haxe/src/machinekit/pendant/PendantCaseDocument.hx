@@ -38,53 +38,45 @@ class PendantCaseDocument {
 
     b.group("Body", function() {
       var outer = r.rounded("Outer shape", width, height, corner, -depth, 0.0);
-      var cavity = r.rounded(
-        "Cavity",
+      var cavity = r.rounded("Cavity",
         face.width - 2 * face.wall,
         face.height - 2 * face.wall,
         corner - face.wall,
         -face.caseInnerDepth,
-        1.0
-      );
+        1.0);
       body = r.cut("Hollow the case", outer, cavity);
     });
 
     b.group("Cable and strap", function() {
-      var receptacle = r.cylinderTurned(
-        "Receptacle hole tool",
+      var receptacle = r.cylinderTurned("Receptacle hole tool",
         PendantCase.RECEPTACLE_HOLE / 2,
         face.wall + 2.0,
         new Vector(1, 0, 0),
         -Math.PI / 2,
         pendantCase.connectorX,
         -face.height / 2 - 1.0,
-        pendantCase.connectorZ
-      );
+        pendantCase.connectorZ);
       body = r.cut("Cable receptacle hole", body, receptacle);
       for (s in pendantCase.strapSlots) {
-        var slot = r.boxAt(
-          "Strap slot tool",
+        var slot = r.boxAt("Strap slot tool",
           s.x - PendantCase.STRAP_SLOT_WIDTH / 2,
           s.y - PendantCase.STRAP_SLOT_HEIGHT / 2,
           -depth - 1.0,
           PendantCase.STRAP_SLOT_WIDTH,
           PendantCase.STRAP_SLOT_HEIGHT,
-          depth - face.caseInnerDepth + 2.0
-        );
+          depth - face.caseInnerDepth + 2.0);
         body = r.cut("Strap slot", body, slot);
       }
       if (pendantCase.enabling != null) {
         var side = pendantCase.enabling.x < 0 ? -1.0 : 1.0;
-        var tool = r.cylinderTurned(
-          "Enabling switch hole tool",
+        var tool = r.cylinderTurned("Enabling switch hole tool",
           PendantCase.ENABLING_HOLE / 2,
           face.wall + 2.0,
           new Vector(0, 1, 0),
           -side * Math.PI / 2,
           side * (face.width / 2 + 1.0),
           pendantCase.enabling.y,
-          PendantCase.enablingZ(face)
-        );
+          PendantCase.enablingZ(face));
         body = r.cut("Enabling switch opening", body, tool);
       }
     });
@@ -99,19 +91,15 @@ class PendantCaseDocument {
 
     b.group("Reinforcement", function() {
       var top = PendantCase.ribTop(pendantCase.boardTop);
-      for (rib in pendantCase.ribs) body = r.fuse(
-        "Rib",
+      for (rib in pendantCase.ribs) body = r.fuse("Rib",
         body,
-        r.boxAt(
-          "Rib",
-          rib.x - rib.w / 2,
-          rib.y - rib.h / 2,
-          -face.caseInnerDepth - 0.5,
-          rib.w,
-          rib.h,
-          top + face.caseInnerDepth + 0.5
-        )
-      );
+        r.boxAt("Rib",
+        rib.x - rib.w / 2,
+        rib.y - rib.h / 2,
+        -face.caseInnerDepth - 0.5,
+        rib.w,
+        rib.h,
+        top + face.caseInnerDepth + 0.5));
     });
     return body;
   }
@@ -144,102 +132,77 @@ class PendantCaseDocument {
       pilotDepth: boss.pilotDepth
     });
     b.group("Bosses", function() {
-      for (boss in bosses) body = r.fuse(
-        "Boss",
+      for (boss in bosses) body = r.fuse("Boss",
         body,
-        r.cylinderZ("Boss", boss.diameter / 2, -boss.height, 0.5, boss.x, boss.y)
-      );
-      for (boss in bosses) body = r.cut(
-        "Boss pilot hole",
+        r.cylinderZ("Boss", boss.diameter / 2, -boss.height, 0.5, boss.x, boss.y));
+      for (boss in bosses) body = r.cut("Boss pilot hole",
         body,
-        r.cylinderZ(
-          "Boss pilot",
-          boss.pilotDiameter / 2,
-          -boss.height - 1.0,
-          -boss.height + boss.pilotDepth,
-          boss.x,
-          boss.y
-        )
-      );
+        r.cylinderZ("Boss pilot",
+        boss.pilotDiameter / 2,
+        -boss.height - 1.0,
+        -boss.height + boss.pilotDepth,
+        boss.x,
+        boss.y));
     });
 
     b.group("Control cutouts", function() {
       for (c in face.controls) {
-        body = r.cut("Cutout for " + c.id, body, r.footprint("Cutout tool", c.cutout(), c.x, c.y, -1.0, face.thickness + 1.0));
-        for (hole in c.holes()) body = r.cut(
-          "Mounting hole for " + c.id,
+        body = r.cut("Cutout for " + c.id, body,
+          r.footprint("Cutout tool", c.cutout(), c.x, c.y, -1.0, face.thickness + 1.0));
+        for (hole in c.holes()) body = r.cut("Mounting hole for " + c.id,
           body,
-          r.footprint("Hole tool", Circle(hole.diameter), c.x + hole.x, c.y + hole.y, -1.0, face.thickness + 1.0)
-        );
+          r.footprint("Hole tool", Circle(hole.diameter), c.x + hole.x, c.y + hole.y, -1.0, face.thickness + 1.0));
       }
     });
 
     b.group("Fasteners", function() {
       for (p in pendantCase.posts) {
-        body = r.cut(
-          "Screw hole",
+        body = r.cut("Screw hole",
           body,
-          r.cylinderZ("Screw hole tool", PanelFacePlate.SCREW_HOLE / 2, -1.0, face.thickness + 1.0, p.x, p.y)
-        );
-        body = r.cut(
-          "Counterbore",
+          r.cylinderZ("Screw hole tool", PanelFacePlate.SCREW_HOLE / 2, -1.0, face.thickness + 1.0, p.x, p.y));
+        body = r.cut("Counterbore",
           body,
-          r.cylinderZ(
-            "Counterbore tool",
-            PanelFacePlate.COUNTERBORE / 2,
-            face.thickness - PanelFacePlate.COUNTERBORE_DEPTH,
-            face.thickness + 1.0,
-            p.x,
-            p.y
-          )
-        );
+          r.cylinderZ("Counterbore tool",
+          PanelFacePlate.COUNTERBORE / 2,
+          face.thickness - PanelFacePlate.COUNTERBORE_DEPTH,
+          face.thickness + 1.0,
+          p.x,
+          p.y));
       }
     });
 
     b.group("Perimeter tongue", function() {
       var inset = face.wall + PendantCase.TONGUE_CLEARANCE;
       var radius = Math.max(corner - inset, 1.0);
-      var tongue = r.rounded(
-        "Tongue outline",
+      var tongue = r.rounded("Tongue outline",
         face.width - 2 * inset,
         face.height - 2 * inset,
         radius,
         -PendantCase.TONGUE_HEIGHT,
-        0.0
-      );
-      var inner = r.rounded(
-        "Tongue inner",
+        0.0);
+      var inner = r.rounded("Tongue inner",
         face.width - 2 * (inset + PendantCase.TONGUE_WIDTH),
         face.height - 2 * (inset + PendantCase.TONGUE_WIDTH),
         Math.max(radius - PendantCase.TONGUE_WIDTH, 0.5),
         -PendantCase.TONGUE_HEIGHT - 1.0,
-        1.0
-      );
+        1.0);
       tongue = r.cut("Hollow the tongue", tongue, inner);
-      for (c in face.controls) tongue = r.cut(
-        "Tongue relief for " + c.id,
+      for (c in face.controls) tongue = r.cut("Tongue relief for " + c.id,
         tongue,
-        r.footprint(
-          "Relief tool",
-          FootprintGeometry.grow(c.body(), 1.0),
-          c.x,
-          c.y,
-          -PendantCase.TONGUE_HEIGHT - 1.0,
-          1.0
-        )
-      );
-      for (p in pendantCase.posts) tongue = r.cut(
-        "Tongue relief for post",
+        r.footprint("Relief tool",
+        FootprintGeometry.grow(c.body(), 1.0),
+        c.x,
+        c.y,
+        -PendantCase.TONGUE_HEIGHT - 1.0,
+        1.0));
+      for (p in pendantCase.posts) tongue = r.cut("Tongue relief for post",
         tongue,
-        r.footprint(
-          "Relief tool",
-          Circle(PendantCase.POST_DIAMETER + 2.0),
-          p.x,
-          p.y,
-          -PendantCase.TONGUE_HEIGHT - 1.0,
-          1.0
-        )
-      );
+        r.footprint("Relief tool",
+        Circle(PendantCase.POST_DIAMETER + 2.0),
+        p.x,
+        p.y,
+        -PendantCase.TONGUE_HEIGHT - 1.0,
+        1.0));
       body = r.fuse("Join the tongue", body, tongue);
     });
     return body;
@@ -258,16 +221,13 @@ class PendantCaseDocument {
     var body:Feature = null;
     b.group("Board", function() {
       body = r.rounded("Board outline", half.x * 2, half.y * 2, 3.0, top - PendantCase.BOARD_THICKNESS, top);
-      for (n in pendantCase.notches()) body = r.cut(
-        "Notch",
+      for (n in pendantCase.notches()) body = r.cut("Notch",
         body,
-        r.footprint("Notch tool", n.f, n.x, n.y, top - PendantCase.BOARD_THICKNESS - 1.0, top + 1.0)
-      );
-      for (s in pendantCase.standoffs) body = r.cut(
-        "Mounting hole",
+        r.footprint("Notch tool", n.f, n.x, n.y, top - PendantCase.BOARD_THICKNESS - 1.0, top + 1.0));
+      for (s in pendantCase.standoffs) body = r.cut("Mounting hole",
         body,
-        r.cylinderZ("Mounting hole tool", PendantCase.BOARD_HOLE / 2, top - PendantCase.BOARD_THICKNESS - 1.0, top + 1.0, s.x, s.y)
-      );
+        r.cylinderZ("Mounting hole tool", PendantCase.BOARD_HOLE / 2, top - PendantCase.BOARD_THICKNESS - 1.0,
+        top + 1.0, s.x, s.y));
     });
     return body;
   }

@@ -19,13 +19,11 @@ class ThreadPreview {
       var hole = Part.cylinderSpan(2.5, -0.1, 30.1, (index - 1) * 15);
       if (index < 2) {
         var spec = new ThreadSpec("M6", 6, 1, 1, index == 1 ? LeftHand : RightHand, true);
-        var threaded = new Part(Threads.attach(
-          hole.shape,
+        var threaded = new Part(Threads.attach(hole.shape,
           "cyl.side",
           spec,
           AxisMaximum,
-          (index == 0 ? 20.0 : 12.0) + 0.1
-        ));
+          (index == 0 ? 20.0 : 12.0) + 0.1));
         hole.close();
         hole = threaded;
       }

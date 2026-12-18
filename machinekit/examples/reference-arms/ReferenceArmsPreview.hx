@@ -69,28 +69,22 @@ class ReferenceArmsPreview {
     for (id in models) {
       check(~/^[a-zA-Z0-9_]+$/.match(id), "Invalid model ID");
       var source = new ReferenceRobot(ROOT + id);
-      sys.io.File.saveContent(
-        ROOT + id + "/" + id + ".wrist-interfaces.json",
-        haxe.Json.stringify(
-          {
-            model: id,
-            catalogSha256: source.manifest.wristInterfaceCatalogSha256,
-            profiles: source.wristInterfaces,
-            selection: "No hardware revision or power-rating edition automatically selected"
-          },
-          null,
-          "  "
-        )
-      );
+      sys.io.File.saveContent(ROOT + id + "/" + id + ".wrist-interfaces.json",
+        haxe.Json.stringify({
+          model: id,
+          catalogSha256: source.manifest.wristInterfaceCatalogSha256,
+          profiles: source.wristInterfaces,
+          selection: "No hardware revision or power-rating edition automatically selected"
+        },
+        null,
+        "  "));
       // Exercise the exact saved format consumed by the application.
       var bytes = SceneArtifact.encode(source.scene);
       sys.io.File.saveBytes(ROOT + id + "/" + id + ".scene", bytes);
       sys.io.File.saveBytes(ROOT + id + "/" + id + ".mtrg", bytes);
       var scene = SceneArtifact.decode(bytes);
-      var converted = AssemblySimulationBridge.toRobotModel(
-        scene.assemblyDefinition,
-        AssemblyPhysicalPartView.fromSceneArtifact(scene)
-      );
+      var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+        AssemblyPhysicalPartView.fromSceneArtifact(scene));
       var expectedMass = 0.001, expectedCollisions = 0;
       for (link in source.manifest.links) if (link.visuals.length > 0) {
         expectedMass += (cast link.massKg:Float);
@@ -132,60 +126,44 @@ class ReferenceArmsPreview {
           var expected = [for (row in probe.links) if (row.id == link.id) row.pose][0];
           var point = AssemblyFrames.transformPoint(actual, 0.017, -0.011, 0.007);
           var wanted = AssemblyFrames.transformPoint(expected, 0.017, -0.011, 0.007);
-          check(
-            Math.abs(point.x - wanted.x) < 1e-8
+          check(Math.abs(point.x - wanted.x) < 1e-8
             && Math.abs(point.y - wanted.y) < 1e-8 && Math.abs(point.z - wanted.z) < 1e-8,
-            '$id: source URDF joint jog differs for ${link.id}'
-          );
+            '$id: source URDF joint jog differs for ${link.id}');
           var a = AssemblyFrames.toRotationMatrix(actual), b = AssemblyFrames.toRotationMatrix(expected);
           for (i in 0...9) check(Math.abs(a[i] - b[i]) < 1e-8, "Source link orientation differs");
         }
         var target = numeric.forward(q);
-        var f = source.manifest.flangeOffset == null ? probe.tip : AssemblyFrames.compose(
-          probe.tip,
-          source.manifest.flangeOffset
-        );
+        var f = source.manifest.flangeOffset == null ? probe.tip : AssemblyFrames.compose(probe.tip,
+          source.manifest.flangeOffset);
         var independent = new motionkit.kinematics.Pose3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
-        check(
-          PoseMath.distance(target, independent) < 1e-8 && PoseMath.angle(target, independent) < 1e-7,
-          '$id: source URDF FK differs at sample $sample'
-        );
-        var candidates:Array<motionkit.robot.AnalyticIk.AnalyticBranch
-          > = solver.exact == null ? [] : solver.exact.branches(
-            target,
-            q
-          );
+        check(PoseMath.distance(target, independent) < 1e-8 && PoseMath.angle(target, independent) < 1e-7,
+          '$id: source URDF FK differs at sample $sample');
+        var candidates:Array<motionkit.robot.AnalyticIk.AnalyticBranch> = solver.exact == null
+          ? [] : solver.exact.branches(target,
+          q);
         if (candidates.length == 0) {
           var seed = [for (i in 0...6) q[i] + 0.025 * Math.sin(i + 1)];
           var solved = solver.solvePose(target, seed, new motionkit.kinematics.IkTolerance(1e-6, 1e-6, 400, 0.005));
           check(solved != null, '$id: analytic and numerical inverse lost sample $sample: ${solver.lastFailure}');
           var pose = numeric.forward(solved);
-          check(
-            PoseMath.distance(target, pose) < 1e-6 && PoseMath.angle(target, pose) < 1e-6,
-            "Numerical fallback fails FK"
-          );
+          check(PoseMath.distance(target, pose) < 1e-6 && PoseMath.angle(target, pose) < 1e-6,
+            "Numerical fallback fails FK");
           for (i in 0...6) {
             var bounds = arm.group.limitsOf(i);
-            check(
-              solved[i] >= bounds.lower - 1e-8 && solved[i] <= bounds.upper + 1e-8,
-              "Numerical fallback violates limits"
-            );
+            check(solved[i] >= bounds.lower - 1e-8 && solved[i] <= bounds.upper + 1e-8,
+              "Numerical fallback violates limits");
           }
           numericFallbacks++;
         }
         maxBranches = Std.int(Math.max(maxBranches, candidates.length));
         for (candidate in candidates) {
           var pose = numeric.forward(candidate.q);
-          check(
-            PoseMath.distance(target, pose) < 1e-6 && PoseMath.angle(target, pose) < 1e-6,
-            "IK branch fails independent compiled FK"
-          );
+          check(PoseMath.distance(target, pose) < 1e-6 && PoseMath.angle(target, pose) < 1e-6,
+            "IK branch fails independent compiled FK");
           for (i in 0...6) {
             var bounds = arm.group.limitsOf(i);
-            check(
-              candidate.q[i] >= bounds.lower - 1e-8 && candidate.q[i] <= bounds.upper + 1e-8,
-              "IK branch violates limits"
-            );
+            check(candidate.q[i] >= bounds.lower - 1e-8 && candidate.q[i] <= bounds.upper + 1e-8,
+              "IK branch violates limits");
           }
         }
         roundTrips++;
@@ -195,12 +173,12 @@ class ReferenceArmsPreview {
         roundTrips: roundTrips,
         maxBranches: maxBranches,
         solver: solver.exact == null ? "numeric-fallback" : "EAIK with numerical fallback",
-        unsupportedDiagnostic : solver.unsupportedDiagnostic,
-        numericFallbacks : numericFallbacks,
-        continuousPlanningWindows : planningWindows,
-        sceneBytes : bytes.length,
-        tipStatus : source.manifest.tipStatus,
-        hardwareConnected : false
+        unsupportedDiagnostic: solver.unsupportedDiagnostic,
+        numericFallbacks: numericFallbacks,
+        continuousPlanningWindows: planningWindows,
+        sceneBytes: bytes.length,
+        tipStatus: source.manifest.tipStatus,
+        hardwareConnected: false
       };
       sys.io.File.saveContent(ROOT + id + "/validation.json", haxe.Json.stringify(report, null, "  "));
       Sys.println(haxe.Json.stringify(report));

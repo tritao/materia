@@ -16,7 +16,8 @@ class RectTubeMember extends MachineComponent {
   public final partId:String;
   static final recipe = new machinekit.cache.Once<ComponentType>();
 
-  public function new(width:Float, depth:Float, wall:Float, length:Float, ?holes:Array<materia.casting.InsertHole>, ?partId:String) {
+  public function new(width:Float, depth:Float, wall:Float, length:Float, ?holes:Array<materia.casting.InsertHole>,
+      ?partId:String) {
     if (!Math.isFinite(width + depth + wall + length)
       || !(length > 0)) throw "Tube member needs finite positive dimensions";
     var section = new RectTube(width, depth, wall);
@@ -35,21 +36,19 @@ class RectTubeMember extends MachineComponent {
       var low = [-width / 2, -depth / 2, 0.0], size = [width, depth, length];
       if (normal[index] < 0) low[index] += size[index] - wall;
       size[index] = wall;
-      materia.casting.InsertStages.validateServiceHole(
-        hole,
-        {x: low[0], y: low[1], z: low[2], width: size[0], depth: size[1], height: size[2]}
-      );
+      materia.casting.InsertStages.validateServiceHole(hole,
+        {x: low[0], y: low[1], z: low[2], width: size[0], depth: size[1], height: size[2]});
     }
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature>
     return InsertHoles.recordDrilled(b, profile.record(b, length), drilling, profile.width, profile.height, length);
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.structural.rect-tube-member",
+    return recipe.get(() -> new ComponentType("machinekit.structural.rect-tube-member",
       [
         ComponentRecipeSupport.length("width", 30),
         ComponentRecipeSupport.length("depth", 30),
@@ -58,39 +57,24 @@ class RectTubeMember extends MachineComponent {
         ComponentRecipeSupport.text("holes", InsertHoles.fromNeutral([])),
         ComponentRecipeSupport.text("partId", "")
       ],
-      v -> new RectTubeMember(
-        v.number("width"),
-        v.number("depth"),
-        v.number("wall"),
-        v.number("length"),
-        InsertHoles.records(v.token("holes")),
-        v.token("partId")
-      )
-    ).numbered(v -> v.token("partId") != "" ? 'TUBE-${v.token("partId").toUpperCase()}'
+      v -> new RectTubeMember(v.number("width"),
+      v.number("depth"),
+      v.number("wall"),
+      v.number("length"),
+      InsertHoles.records(v.token("holes")),
+      v.token("partId"))).numbered(v -> v.token("partId") != "" ? 'TUBE-${v.token("partId").toUpperCase()}'
       : 'TUBE-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("wall"))}-L${Dimension.format(v.number("length"))}'
-        + (InsertHoles.records(v.token("holes")).length == 0 ? "" : "-DRILLED"))
+      + (InsertHoles.records(v.token("holes")).length == 0 ? "" : "-DRILLED"))
       .procured(v -> InsertHoles.records(v.token("holes")).length == 0
-        ? Buy(null, null, null) : Make("cutting and drilling")));
+      ? Buy(null, null, null) : Make("cutting and drilling")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setNumber("width",
-    profile.width).setNumber(
-      "depth",
-      profile.height
-    ).setNumber(
-      "wall",
-      profile.wall
-    ).setNumber(
-      "length",
-      length
-    ).setToken(
-      "material",
-      materialSpec()
-    ).setToken(
-      "holes",
-      InsertHoles.fromNeutral(drilling)
-    ).setToken(
-      "partId",
-      partId
-    );
+    profile.width).setNumber("depth",
+    profile.height).setNumber("wall",
+    profile.wall).setNumber("length",
+    length).setToken("material",
+    materialSpec()).setToken("holes",
+    InsertHoles.fromNeutral(drilling)).setToken("partId",
+    partId);
 }

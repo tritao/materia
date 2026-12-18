@@ -12,17 +12,15 @@ class LoadSafetyConfiguration {
   public final reactionTimeSeconds:Float;
   public final unknownPayloadMarginMeters:Float;
 
-  public function new(
-    ?payloadSpeedReduction:Float = 0.4,
-    ?payloadAccelerationReduction:Float = 0.5,
-    ?raisedForkSpeedReduction:Float = 0.5,
-    ?raisedForkAccelerationReduction:Float = 0.5,
-    ?unknownLoadSpeedScale:Float = 0.35,
-    ?unknownLoadAccelerationScale:Float = 0.35,
-    ?raisedForkThresholdMeters:Float = 0.4,
-    ?reactionTimeSeconds:Float = 0.25,
-    ?unknownPayloadMarginMeters:Float = 0.25
-  ) {
+  public function new(?payloadSpeedReduction:Float = 0.4,
+      ?payloadAccelerationReduction:Float = 0.5,
+      ?raisedForkSpeedReduction:Float = 0.5,
+      ?raisedForkAccelerationReduction:Float = 0.5,
+      ?unknownLoadSpeedScale:Float = 0.35,
+      ?unknownLoadAccelerationScale:Float = 0.35,
+      ?raisedForkThresholdMeters:Float = 0.4,
+      ?reactionTimeSeconds:Float = 0.25,
+      ?unknownPayloadMarginMeters:Float = 0.25) {
     for (reduction in [
       payloadSpeedReduction,
       payloadAccelerationReduction,

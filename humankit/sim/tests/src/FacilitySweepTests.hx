@@ -10,10 +10,10 @@ class FacilitySweepTests {
   static var surfaces:Array<Float> = [1.0, 1.06, 1.16];
 
   /** Runs one facility layout and reports the belly clearance, the deepest lean, and how far the part ended from the station. */
-  static function measure(layout:FacilityLayout, describe:FacilityDescription): {
-    clearance: Float,
-    lean: Float,
-    rest: Float
+  static function measure(layout:FacilityLayout, describe:FacilityDescription):{
+    clearance:Float,
+    lean:Float,
+    rest:Float
   } {
     var scenario = FacilityScenario.build(layout, describe);
     var gate = new JobGate(scenario.worker, scenario.session, [scenario.limb()], scenario.surfaces);
@@ -61,8 +61,7 @@ class FacilitySweepTests {
         > 0.06) failures.push('$label: the part came to rest ${Math.round(miss * 1000) / 1000} m from the station');
       gate.check(label, failures);
       var worst = gate.worst();
-      report
-        .push('$label clearance ${Math.round(gate.clearance * 100) / 100} lean ${Math.round(gate.lean * 100) / 100} turn ${Math.round(worst.turn * 100) / 100}');
+      report.push('$label clearance ${Math.round(gate.clearance * 100) / 100} lean ${Math.round(gate.lean * 100) / 100} turn ${Math.round(worst.turn * 100) / 100}');
       runs++;
     }
     if (failures.length > 0) throw "Facility sweep failures:\n" + failures.join("\n") + "\n" + report.join("\n");
@@ -71,10 +70,12 @@ class FacilitySweepTests {
     var described = measure(layout, Modelled), handed = measure(layout, Explicit);
     if (Math.abs(described.clearance - handed.clearance) > 1e-6
       || Math.abs(described.lean - handed.lean) > 1e-6 || Math.abs(described.rest - handed.rest)
-      > 1e-6) throw 'A facility that describes its surfaces did not match one whose job was handed them: $described against $handed';
+      > 1e-6)
+      throw 'A facility that describes its surfaces did not match one whose job was handed them: $described against $handed';
     var plain = measure(layout, Undescribed);
     if (!(described.clearance > plain.clearance
-      + 0.005)) throw 'Describing the facility kept the belly no further from its surfaces: ${described.clearance} against ${plain.clearance}';
+      + 0.005))
+      throw 'Describing the facility kept the belly no further from its surfaces: ${described.clearance} against ${plain.clearance}';
     Sys.println('facility sweep: $runs jobs within the gates');
   }
 }

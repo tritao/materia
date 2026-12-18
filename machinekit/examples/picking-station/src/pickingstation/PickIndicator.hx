@@ -41,10 +41,8 @@ class PickIndicator extends MachineComponent {
       Solids.named(housing, "housing"),
       Solids.named(display, "display"),
       Solids.named(Part.cylinderAlongY(width * 0.12, -depth / 2 - 3, -depth / 2, 0, height * 0.78), "light"),
-      Solids.named(
-        Part.cylinderAlongY(confirmationDiameter / 2, -depth / 2 - 3, -depth / 2, 0, height * 0.22),
-        "confirmation"
-      )
+      Solids.named(Part.cylinderAlongY(confirmationDiameter / 2, -depth / 2 - 3, -depth / 2, 0, height * 0.22),
+        "confirmation")
     ]);
   }
 

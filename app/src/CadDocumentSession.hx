@@ -145,7 +145,7 @@ class CadDocumentSession {
   }
 
   /** Run an authored edit, stage its render result, then clear CadKit-local history. */
-  public function perform(edit:CadDocumentSession -> Void):Void {
+  public function perform(edit:CadDocumentSession->Void):Void {
     ensureOpen();
     var ticket = beginEvaluation();
     var previousCancellationCheck = document.evaluationCancellationCheck;
@@ -170,8 +170,7 @@ class CadDocumentSession {
         try {
           document.recompute();
           document.clearHistory();
-        } catch (_:Dynamic) {
-        }
+        } catch (_:Dynamic) {}
       }
       throw error;
     }
@@ -196,8 +195,7 @@ class CadDocumentSession {
     } catch (error:Dynamic) {
       diagnostics = [Std.string(error)];
       document.rollTo(previous);
-      try document.recompute() catch (_:Dynamic) {
-      }
+      try document.recompute() catch (_:Dynamic) {}
       throw error;
     }
   }

@@ -28,40 +28,32 @@ import toolpathkit.tool.ToolLibrary;
 
 class MachiningRunTests {
   public static function run():Void {
-    var blueprint = MachineKitRobotCompiler.compileGantry(
-      new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
+    var blueprint = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
+      .Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
       0.02,
-      0.08
-    );
+      0.08);
     for (channel in ["spindle.speed",
-      "spindle.direction"]) blueprint.runtime.channels.push(new ProcessChannelDeclaration(
-        channel,
-        ProcessEventValue.Analog(0.0)
-      ));
-    for (channel in ["coolant.mist", "coolant.flood"]) blueprint.runtime.channels.push(new ProcessChannelDeclaration(
-      channel,
-      ProcessEventValue.Digital(false)
-    ));
+      "spindle.direction"]) blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
+      ProcessEventValue.Analog(0.0)));
+    for (channel in ["coolant.mist", "coolant.flood"])
+      blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
+        ProcessEventValue.Digital(false)));
     var simulationHarness = new SimulationHarness(0.01);
 
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot(
-      "cam-pocket",
+    var robot = new SimulatedRobot("cam-pocket",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
-      [for (joint in blueprint.model.joints) joint.name]
-    );
+      [for (joint in blueprint.model.joints) joint.name]);
     homeFixture(robot, blueprint, runtime, simulationHarness);
     var binding = new MachineBinding("work", "x", "y", "z", 0.02, new toolpathkit.motion.ToolpathChannels(""));
     var revisions = runtime.snapshot();
-    var robotBinding = new ToolpathMotionBinding(
-      binding,
+    var robotBinding = new ToolpathMotionBinding(binding,
       blueprint,
       revisions.modelRevision,
-      revisions.calibrationRevision
-    );
+      revisions.calibrationRevision);
     var contour = new CamContour([
       new Point3(0.004, 0.004, 0.01),
       new Point3(0.012, 0.004, 0.01),
@@ -103,13 +95,11 @@ class MachiningRunTests {
       case _:
     }
     if (target < 0) throw "CAM pocket needs a restartable cutting path";
-    var motion = new ManipulatorMotion(
-      robot,
+    var motion = new ManipulatorMotion(robot,
       robotBinding.compiler,
       function(channel) return channel == "spindle.at_speed" || StringTools.startsWith(channel,
       "cnc.tool_change.") ? EventValue.Digital(true) : null,
-      function() return runtime.pollEvents()
-    );
+      function() return runtime.pollEvents());
     var run = new MachiningRun(new MachiningRecipe(0.01, 0.0, 0.014), program, motion, binding.channels);
     run.start();
     var tick = 0, heldAt = -1.0;
@@ -128,9 +118,15 @@ class MachiningRunTests {
     for (_ in 0...1000) {
       motion.update(0.01);
       simulationHarness.step(Int64.ofInt(tick++));
-      if ((switch (motion.sessionState()) { case SessionState.Held: true; default: false; })) break;
+      if ((switch (motion.sessionState()) {
+        case SessionState.Held: true;
+        default: false;
+      })) break;
     }
-    if (!(switch (motion.sessionState()) { case SessionState.Held: true; default: false; })) throw "machining feed hold did not reach rest";
+    if (!(switch (motion.sessionState()) {
+      case SessionState.Held: true;
+      default: false;
+    })) throw "machining feed hold did not reach rest";
     var continuation = run.prepareRestart(target, heldAt);
     // A held stop can be beyond the restart point. Clear the work and allow a
     // traverse at clearance before reloading the tool and restoring process outputs.
@@ -163,7 +159,10 @@ class MachiningRunTests {
       motion.update(0.01);
       simulationHarness.step(Int64.ofInt(tick++));
       var snapshot = robot.snapshot();
-      if ((switch (motion.sessionState()) { case SessionState.Idle: true; default: false; })
+      if ((switch (motion.sessionState()) {
+        case SessionState.Idle: true;
+        default: false;
+      })
         && !snapshot.trajectoryActive && snapshot.trajectoryQueueDepth == 0 && snapshot.safety == 0) {
         settled = true;
         break;
@@ -180,18 +179,14 @@ class MachiningRunTests {
     var position = robot.snapshot().positions;
     var start = new Point3(position.get(0), position.get(1), position.get(2));
     var finish = new Point3(start.x + 0.01, start.y, start.z);
-    var faultPath = ToolpathMotion.lower(
-      new ToolpathProgram(
-        [
-          ToolpathOp.Spindle(Clockwise, 12000, Provenance.cam(91)),
-          ToolpathOp.Coolant(true, false, Provenance.cam(91)),
-          ToolpathOp.Move(Cut, PathGeometry.Line(start, finish), 0.01, 0.0, Provenance.cam(91))
-        ],
-        new ToolLibrary(),
-        [setup]
-      ),
-      binding
-    );
+    var faultPath = ToolpathMotion.lower(new ToolpathProgram([
+      ToolpathOp.Spindle(Clockwise, 12000, Provenance.cam(91)),
+      ToolpathOp.Coolant(true, false, Provenance.cam(91)),
+      ToolpathOp.Move(Cut, PathGeometry.Line(start, finish), 0.01, 0.0, Provenance.cam(91))
+    ],
+      new ToolLibrary(),
+      [setup]),
+      binding);
     var faultRun = new MachiningRun(new MachiningRecipe(0.01), cast faultPath.program, motion, binding.channels);
     faultRun.start();
     var active = false;
@@ -212,7 +207,10 @@ class MachiningRunTests {
       motion.update(0.01);
       simulationHarness.step(Int64.ofInt(tick++));
       var snapshot = robot.snapshot();
-      if ((switch (motion.sessionState()) { case SessionState.Idle: true; default: false; })
+      if ((switch (motion.sessionState()) {
+        case SessionState.Idle: true;
+        default: false;
+      })
         && !snapshot.trajectoryActive && snapshot.trajectoryQueueDepth == 0 && snapshot.safety == 0) {
         settled = true;
         break;
@@ -227,12 +225,10 @@ class MachiningRunTests {
     Sys.println("Machining run tests passed (12 assertions)");
   }
 
-  static function homeFixture(
-    robot:SimulatedRobot,
-    blueprint:motionkit.robot.MotionSystemBlueprint,
-    runtime:robotkit.runtime.RobotRuntime,
-    harness:SimulationHarness
-  ):Void {
+  static function homeFixture(robot:SimulatedRobot,
+      blueprint:motionkit.robot.MotionSystemBlueprint,
+      runtime:robotkit.runtime.RobotRuntime,
+      harness:SimulationHarness):Void {
     var homing = new motionkit.robot.MotionSystem(robot, blueprint);
     homing.configureRuntimeHoming(runtime, () -> {}, harness.simulation.homingSides(0));
     harness.step();
@@ -250,25 +246,20 @@ class MachiningRunTests {
     is set to `override` a little way in, so the rest is planned again.
   **/
   static function pocketTicks(override:Float):Int {
-    var blueprint = MachineKitRobotCompiler.compileGantry(
-      new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
+    var blueprint = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
+      .Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
       0.02,
-      0.08
-    );
+      0.08);
     for (channel in ["spindle.speed",
-      "spindle.direction"]) blueprint.runtime.channels.push(new ProcessChannelDeclaration(
-        channel,
-        ProcessEventValue.Analog(0.0)
-      ));
+      "spindle.direction"]) blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
+      ProcessEventValue.Analog(0.0)));
     var harness = new SimulationHarness(0.01);
     var runtime = harness.simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot(
-      "override-pocket",
+    var robot = new SimulatedRobot("override-pocket",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
-      [for (joint in blueprint.model.joints) joint.name]
-    );
+      [for (joint in blueprint.model.joints) joint.name]);
     homeFixture(robot, blueprint, runtime, harness);
     var binding = new MachineBinding("work", "x", "y", "z", 0.02, new toolpathkit.motion.ToolpathChannels(""));
     var contour = new CamContour([
@@ -277,23 +268,18 @@ class MachiningRunTests {
       new Point3(0.012, 0.012, 0.01),
       new Point3(0.004, 0.012, 0.01)
     ]);
-    var cam = new CamJob(0.014, 12000).pocket(contour, new Tool(3, 0.0, 0.002), 0.009, 0.01, 0.001).finish(new Setup(
-      "1",
-      new Point3(0, 0, 0)
-    ));
+    var cam = new CamJob(0.014, 12000).pocket(contour, new Tool(3, 0.0, 0.002), 0.009, 0.01,
+      0.001).finish(new Setup("1",
+      new Point3(0, 0, 0)));
     var program:MotionProgram = cast ToolpathMotion.lower(cam, binding).program;
-    var motion = new ManipulatorMotion(
-      robot,
-      new ToolpathMotionBinding(
-        binding,
-        blueprint,
-        runtime.snapshot().modelRevision,
-        runtime.snapshot().calibrationRevision
-      ).compiler,
+    var motion = new ManipulatorMotion(robot,
+      new ToolpathMotionBinding(binding,
+      blueprint,
+      runtime.snapshot().modelRevision,
+      runtime.snapshot().calibrationRevision).compiler,
       channel -> channel == "spindle.at_speed" || StringTools.startsWith(channel,
       "cnc.tool_change.") ? EventValue.Digital(true) : null,
-      () -> runtime.pollEvents()
-    );
+      () -> runtime.pollEvents());
     motion.run(program);
     var tick = 0, lastOp = -1;
     while (tick < 20000 && (motion.running || tick == 0)) {

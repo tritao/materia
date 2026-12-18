@@ -17,7 +17,6 @@ class TendingPresentationChecks {
     if (presentation.views.length != 4
       || presentation.procedures[0].steps.length != 3) throw "Tending review lost its views or steps";
     if (AssemblyDefinitionCodec.encode(definition) != before) throw "Review changed the engineering cell";
-    Sys
-      .println("Tending presentation: real cell selectors, wire round trip, engineering isolation and end-effector service view passed");
+    Sys.println("Tending presentation: real cell selectors, wire round trip, engineering isolation and end-effector service view passed");
   }
 }

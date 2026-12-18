@@ -6,8 +6,7 @@ import motionkit.robot.PlanCheck;
 
 /** Qualified-input seam for SR4/SR8; all numeric cutting inputs remain assumptions. */
 class SheetRouterCutting {
-  public static function bit():RouterBit return new RouterBit(
-    1,
+  public static function bit():RouterBit return new RouterBit(1,
     0.006,
     0.025,
     0.060,
@@ -17,14 +16,12 @@ class SheetRouterCutting {
     "ER32-6",
     "ISO30",
     0.050,
-    0.060
-  );
+    0.060);
   public static function cut(material:String, depthMm:Float, widthMm:Float, ?feedChipMm:Float):RouterCutResult {
     var data = MaterialLibrary.require(material).routerCutting;
     if (data == null) throw "No router cutting data: " + material;
     var row = data.chipLoads[0];
-    var result = RouterCut.evaluate(
-      material + " profile",
+    var result = RouterCut.evaluate(material + " profile",
       bit(),
       18000,
       feedChipMm == null ? row.nominalChipMm : feedChipMm,
@@ -34,8 +31,7 @@ class SheetRouterCutting {
       depthMm,
       widthMm,
       20,
-      24000
-    );
+      24000);
     // Assumed 6 kW constant-torque spindle below 24 krpm: 2.387 Nm.
     var torque = 6000 / (24000 * 2 * Math.PI / 60);
     if (result.forceEnvelopeN

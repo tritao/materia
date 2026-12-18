@@ -7,18 +7,16 @@ import motionkit.kinematics.PathDriveLimits;
 /** Native banded QP over redundancy values and path derivatives. The arm
  * supplies local linear bounds, then exact IK checks the resulting geometry. */
 class DriveAwareRefinement {
-  public static function fit(
-    distances:Array<Float>,
-    route:Array<Array<Float>>,
-    seed:Array<Array<Float>>,
-    lower:Array<Float>,
-    upper:Array<Float>,
-    velocity:Array<Float>,
-    acceleration:Array<Float>,
-    drives:PathDriveLimits,
-    bounds:Array<mk_refinement_bound>,
-    ?gradient:Array<Array<Float>>
-  ):Array<RedundancyCurve> {
+  public static function fit(distances:Array<Float>,
+      route:Array<Array<Float>>,
+      seed:Array<Array<Float>>,
+      lower:Array<Float>,
+      upper:Array<Float>,
+      velocity:Array<Float>,
+      acceleration:Array<Float>,
+      drives:PathDriveLimits,
+      bounds:Array<mk_refinement_bound>,
+      ?gradient:Array<Array<Float>>):Array<RedundancyCurve> {
     var n = distances.length, d = route.length;
     if (n < 2 || d < 1 || seed.length != d || lower.length != d || upper.length != d || velocity.length != d
       || acceleration.length != d) throw "Constrained refinement requires aligned redundant coordinates";
@@ -63,23 +61,22 @@ class DriveAwareRefinement {
           var travel = Math.abs(cast(to, Float) - cast(from, Float)), seconds = 0.0;
           for (i in 0...n - 1) seconds += (distances[i + 1] - distances[i]) / drives.feed[i];
           if (travel > velocity[j] * seconds * (1
-            + 1e-8)) throw 'Refinement coordinate $j cannot sustain the planned feed; sustainable feed scale at most ${velocity[j]*seconds/travel}';
+            + 1e-8))
+            throw 'Refinement coordinate $j cannot sustain the planned feed; sustainable feed scale at most ${velocity[j]*seconds/travel}';
         }
       }
-      if (solved.status == TrajectoryCoreConstants
-        .MK_ERROR_LIMIT) throw "Drive-aware refinement QP did not converge within its deterministic iteration budget";
+      if (solved.status == TrajectoryCoreConstants.MK_ERROR_LIMIT)
+        throw "Drive-aware refinement QP did not converge within its deterministic iteration budget";
       throw 'Drive-aware refinement could not satisfy its constraints at the requested feed (native status ${solved.status}); change the path or feed';
     }
-    return [for (j in 0...d) new CubicRedundancyCurve(
-      distances,
+    return [for (j in 0...d) new CubicRedundancyCurve(distances,
       [for (i in 0...n) solved.out_solutions[i].get_value(j)],
       [for (i in 0...n) solved.out_solutions[i].get_first(j)],
       lower[j],
-      upper[j]
-    )];
+      upper[j])];
   }
   public static function bound(sample:Int,
-    coefficients:Array<Float>, lower:Float, upper:Float, derivative:Int = 0):mk_refinement_bound {
+      coefficients:Array<Float>, lower:Float, upper:Float, derivative:Int = 0):mk_refinement_bound {
     var result = new mk_refinement_bound();
     result.set_struct_size(mk_refinement_bound.byteSize());
     result.set_sample(sample);

@@ -25,18 +25,16 @@ class ProjectKitTests {
     assertions++;
     if (!value) throw message;
   }
-  static function near(actual:Float, expected:Float, message:String):Void check(
-    Math.abs(actual - expected) < 1e-8,
-    message
-  );
-  static function rejects(action:Void -> Void, message:String):Void {
+  static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 1e-8,
+    message);
+  static function rejects(action:Void->Void, message:String):Void {
     var threw = false;
     try action() catch (_:Dynamic) threw = true;
     check(threw, message);
   }
 
   /** The message of the error `action` throws, or empty when it does not throw. */
-  static function refusal(action:Void -> Void):String {
+  static function refusal(action:Void->Void):String {
     try action() catch (error:Dynamic) return Std.string(error);
     return "";
   }
@@ -104,26 +102,20 @@ class ProjectKitTests {
     };
     function accepted(hasScrews:Bool, approachMeters:Float = 0.04):Bool {
       try {
-        @:privateAccess SceneArtifact.validateScrewEntrySearch(
-          profile,
+        @:privateAccess SceneArtifact.validateScrewEntrySearch(profile,
           hasScrews,
           approachMeters,
           data,
-          function(detail:String):Void throw detail
-        );
+          function(detail:String):Void throw detail);
         return true;
       } catch (_:Dynamic) return false;
     }
     var spiral = ScrewEntrySearchBounds.spiralLengthMeters(0.0016, 0.0004);
-    check(
-      Math.abs(spiral - Math.PI * 0.0016 * 0.0016 / 0.0004) < 0.0004,
-      "an Archimedean spiral's length is close to the area it covers over its pitch"
-    );
-    check(
-      Math.abs(ScrewEntrySearchBounds.minimumRunSeconds(0.04,
+    check(Math.abs(spiral - Math.PI * 0.0016 * 0.0016 / 0.0004) < 0.0004,
+      "an Archimedean spiral's length is close to the area it covers over its pitch");
+    check(Math.abs(ScrewEntrySearchBounds.minimumRunSeconds(0.04,
       0.0003, 0.002, 0.0016, 0.0004, 0.002) - (20.15 + spiral / 0.002)) < 1e-9,
-      "the run bound covers the guarded descent and one full spiral"
-    );
+      "the run bound covers the guarded descent and one full spiral");
     check(accepted(true), "a bounded force-search profile matches one mounted screwdriver sensor");
     check(!accepted(false), "force-search profile requires a screw step");
     check(!accepted(true, 0.045), "force-search travel covers the authored approach, entry advance and region");
@@ -176,16 +168,14 @@ class ProjectKitTests {
     var serialized = @:privateAccess SceneArtifact.encodeMission(mission);
     var decoded:materia.project.SceneArtifact.SceneArtifactMission =
       @:privateAccess SceneArtifact.decodeMission(haxe.Json.parse(serialized));
-    check(
-      decoded.screwEntrySearch != null && decoded.screwEntrySearch.sensor == profile.sensor
+    check(decoded.screwEntrySearch != null && decoded.screwEntrySearch.sensor == profile.sensor
       && decoded.screwEntrySearch.contactForceN == 5 && decoded.screwEntrySearch.spiralPitchMeters == 0.0004
       && decoded.screwEntrySearch.entryAdvanceMeters == profile.entryAdvanceMeters
       && decoded.screwEntrySearch.stallSeconds == profile.stallSeconds && decoded.screwEntrySearch.damping[2] == 4000
       && decoded.screwEntrySearch.confirmationSamples == 2 && decoded.screwEngagement != null
       && decoded.screwEngagement.mode == engagement.mode && decoded.screwEngagement.maximumAxialForceN
       == engagement.maximumAxialForceN && decoded.screwEngagement.threadStiffnessNPerM == 1.0e7,
-      "mission force-search and physical-thread selections survive their independent JSON fields"
-    );
+      "mission force-search and physical-thread selections survive their independent JSON fields");
     var toolChanger:materia.project.SceneArtifact.SceneArtifactToolChanger = {
       master: {occurrence: "robot/master", connector: "tool"},
       lockOutput: "changer.lock",
@@ -219,70 +209,44 @@ class ProjectKitTests {
     var changerJson = @:privateAccess SceneArtifact.encodeMission(changerMission);
     var changerDecoded:materia.project.SceneArtifact.SceneArtifactMission =
       @:privateAccess SceneArtifact.decodeMission(haxe.Json.parse(changerJson));
-    check(
-      changerDecoded.toolChanger != null && changerDecoded.toolChanger.initialToolId == "gripper"
+    check(changerDecoded.toolChanger != null && changerDecoded.toolChanger.initialToolId == "gripper"
       && changerDecoded.toolChanger.identityInputs[1] == "changer.id1"
       && changerDecoded.toolChanger.tools[1].identityCode == 2 && changerDecoded.steps[0].targetToolId == "screwdriver",
-      "tool changer CAD interfaces, measured identity and change step round trip independently"
-    );
-    rejects(
-      () -> @:privateAccess SceneArtifact.decodeMission(haxe.Json.parse(StringTools.replace(
-        changerJson,
-        "\"identityCode\":2",
-        "\"identityCode\":2.5"
-      ))),
-      "tool changer decoder rejects fractional physical identity codes"
-    );
+      "tool changer CAD interfaces, measured identity and change step round trip independently");
+    rejects(() -> @:privateAccess SceneArtifact.decodeMission(haxe.Json.parse(StringTools.replace(changerJson,
+      "\"identityCode\":2",
+      "\"identityCode\":2.5"))),
+      "tool changer decoder rejects fractional physical identity codes");
     var noThreadForce:materia.project.SceneArtifact.SceneArtifactScrewEngagement =
       {mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread};
-    rejects(
-      () -> @:privateAccess SceneArtifact.validateScrewEngagement(
-        noThreadForce,
-        true,
-        function(detail:String):Void throw detail
-      ),
-      "Physical thread mode requires an explicit force cap"
-    );
+    rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement(noThreadForce,
+      true,
+      function(detail:String):Void throw detail),
+      "Physical thread mode requires an explicit force cap");
     engagement.maximumAxialForceN = 0;
-    rejects(
-      () -> @:privateAccess SceneArtifact.validateScrewEngagement(
-        engagement,
-        true,
-        function(detail:String):Void throw detail
-      ),
-      "Physical thread mode rejects a non-positive force cap"
-    );
+    rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement(engagement,
+      true,
+      function(detail:String):Void throw detail),
+      "Physical thread mode rejects a non-positive force cap");
     engagement.maximumAxialForceN = 25;
     engagement.threadStiffnessNPerM = null;
-    rejects(
-      () -> @:privateAccess SceneArtifact.validateScrewEngagement(
-        engagement,
-        true,
-        function(detail:String):Void throw detail
-      ),
-      "Physical thread mode requires an explicit thread stiffness"
-    );
+    rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement(engagement,
+      true,
+      function(detail:String):Void throw detail),
+      "Physical thread mode requires an explicit thread stiffness");
     engagement.threadStiffnessNPerM = 1.0e7;
-    rejects(
-      () -> @:privateAccess SceneArtifact.validateScrewEngagement(
-        engagement,
-        false,
-        function(detail:String):Void throw detail
-      ),
-      "Physical thread mode requires a screw mission"
-    );
+    rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement(engagement,
+      false,
+      function(detail:String):Void throw detail),
+      "Physical thread mode requires a screw mission");
     var processWithForce:materia.project.SceneArtifact.SceneArtifactScrewEngagement = {
       mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.ProcessModel,
       maximumAxialForceN: 25
     };
-    rejects(
-      () -> @:privateAccess SceneArtifact.validateScrewEngagement(
-        processWithForce,
-        true,
-        function(detail:String):Void throw detail
-      ),
-      "Process-model mode cannot declare a physical thread force cap"
-    );
+    rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement(processWithForce,
+      true,
+      function(detail:String):Void throw detail),
+      "Process-model mode cannot declare a physical thread force cap");
   }
 
   static function definition():AssemblyDefinition {
@@ -354,23 +318,17 @@ class ProjectKitTests {
     };
     var flatSpring =
       AssemblyDefinitionFlattener.flatten(AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nestedSpring)));
-    check(
-      flatSpring.couplings[0].stiffnessLaw[0].coordinates[0].joint == "printer/hinge",
-      "nested compliance coordinate follows joint scope"
-    );
+    check(flatSpring.couplings[0].stiffnessLaw[0].coordinates[0].joint == "printer/hinge",
+      "nested compliance coordinate follows joint scope");
     nestedSpring.occurrences[0].visible = false;
     var hiddenInclude =
       AssemblyDefinitionFlattener.flatten(AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nestedSpring)));
-    for (occurrence in hiddenInclude.occurrences) check(
-      occurrence.visible == false,
-      "Hidden include propagates to leaf occurrences"
-    );
+    for (occurrence in hiddenInclude.occurrences) check(occurrence.visible == false,
+      "Hidden include propagates to leaf occurrences");
     flatSpring.couplings[0].stiffnessLaw[0].coordinates[0].coefficient = 1.0;
-    near(
-      springModel.couplings[0].stiffnessLaw[0].coordinates[0].coefficient,
+    near(springModel.couplings[0].stiffnessLaw[0].coordinates[0].coefficient,
       0.0001,
-      "flattened compliance owns its data"
-    );
+      "flattened compliance owns its data");
     var response:AssemblyJointStop = {timeConstantSec: 0.001, dampingRatio: 1.0};
     model.joints[0].stop = response;
     var stopped = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model));
@@ -379,10 +337,8 @@ class ProjectKitTests {
     near(stop.timeConstantSec, 0.001, "end-stop response time round trip");
     near(stop.dampingRatio, 1, "end-stop damping round trip");
     var flattenedStop = AssemblyDefinitionFlattener.flatten(stopped).joints[0].stop;
-    check(
-      flattenedStop != null && flattenedStop.timeConstantSec == stop.timeConstantSec,
-      "flattening retains the authored mechanical end stop"
-    );
+    check(flattenedStop != null && flattenedStop.timeConstantSec == stop.timeConstantSec,
+      "flattening retains the authored mechanical end stop");
     for (value in [0.0, -1.0, Math.NaN]) {
       var invalid = definition();
       var badResponse:AssemblyJointStop = {timeConstantSec: value, dampingRatio: 1.0};
@@ -407,10 +363,9 @@ class ProjectKitTests {
     rejects(function() AssemblyDefinitionCodec.encode(model), "fixed joint cannot be passive");
     model = definition();
     model.joints[0].role = AssemblyJointRole.Closure;
-    check(
-      AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model)).joints[0].role == AssemblyJointRole.Closure,
-      "closure role round trip"
-    );
+    check(AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model)).joints[0].role
+      == AssemblyJointRole.Closure,
+      "closure role round trip");
     model = definition();
     var state:AssemblyStateRecord = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
@@ -456,10 +411,8 @@ class ProjectKitTests {
         extendSign: 1.0
       }
     }];
-    rejects(
-      function() AssemblyDefinitionCodec.encode(model),
-      "a pneumatic block without a pneumatic drive kind is invalid"
-    );
+    rejects(function() AssemblyDefinitionCodec.encode(model),
+      "a pneumatic block without a pneumatic drive kind is invalid");
   }
 
   static function homingDependencies():Void {
@@ -512,10 +465,8 @@ class ProjectKitTests {
     var restored = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model));
     check(restored.switches[1].homeAfter[0] == "hinge", "home dependency survives assembly serialization");
     var scoped = materia.assembly.AssemblyDefinitionFlattener.copySwitch(restored.switches[1], id -> "cell/" + id);
-    check(
-      scoped.joint == "cell/slide" && scoped.homeAfter[0] == "cell/hinge",
-      "included machines scope home dependencies with their joints"
-    );
+    check(scoped.joint == "cell/slide" && scoped.homeAfter[0] == "cell/hinge",
+      "included machines scope home dependencies with their joints");
     model.switches[0].homeAfter = ["slide"];
     rejects(() -> AssemblyDefinitionCodec.encode(model), "cyclic home dependencies are invalid design data");
     model.switches[0].homeAfter = ["missing"];
@@ -570,7 +521,7 @@ class ProjectKitTests {
     return model;
   }
 
-  static function rejectHydraulic(change:AssemblyHydraulicDrive -> Void, message:String):Void {
+  static function rejectHydraulic(change:AssemblyHydraulicDrive->Void, message:String):Void {
     var model = hydraulicDefinition();
     var hydraulic = model.actuators[0].hydraulic;
     if (hydraulic == null) throw "Missing hydraulic fixture data";
@@ -584,10 +535,8 @@ class ProjectKitTests {
     var restored = AssemblyDefinitionCodec.decode(encoded);
     var h = restored.actuators[0].hydraulic;
     if (h == null) throw "Hydraulic round trip lost its typed drive";
-    check(
-      restored.schemaVersion == AssemblyDefinitionCodec.VERSION && restored.actuators[0].drive == "hydraulic",
-      "current hydraulic format"
-    );
+    check(restored.schemaVersion == AssemblyDefinitionCodec.VERSION && restored.actuators[0].drive == "hydraulic",
+      "current hydraulic format");
     near(h.bore, 160, "hydraulic bore round trip");
     near(h.rod, 100, "hydraulic rod round trip");
     near(h.stroke, 100, "hydraulic stroke round trip");
@@ -600,10 +549,8 @@ class ProjectKitTests {
     var copy = AssemblyDefinitionFlattener.copyActuator(restored.actuators[0], "press/ram", "press/hinge", "press/");
     var copied = copy.hydraulic;
     if (copied == null) throw "Hydraulic copy lost its drive";
-    check(
-      copied.channelA == "press/valve/coilA" && copied.channelB == "press/valve/coilB",
-      "hydraulic channels follow nested member scope"
-    );
+    check(copied.channelA == "press/valve/coilA" && copied.channelB == "press/valve/coilB",
+      "hydraulic channels follow nested member scope");
     copied.pressurePa = 1;
     near(h.pressurePa, 10e6, "hydraulic copies own their data");
     var nested:AssemblyDefinition = {
@@ -626,16 +573,12 @@ class ProjectKitTests {
     check(flat.actuators[0].joint == "press/hinge", "nested hydraulic joint scope");
     var flatDrive = flat.actuators[0].hydraulic;
     if (flatDrive == null) throw "Flattening lost hydraulic data";
-    check(
-      flatDrive.channelA == "press/valve/coilA" && flatDrive.channelB == "press/valve/coilB",
-      "nested hydraulic valve channels scope"
-    );
+    check(flatDrive.channelA == "press/valve/coilA" && flatDrive.channelB == "press/valve/coilB",
+      "nested hydraulic valve channels scope");
     var fixture = "fixtures/hydraulic-assembly.json";
     if (Sys.getEnv("PROJECTKIT_WRITE_FIXTURES") == "1") File.saveContent(fixture, encoded + "\n");
-    check(
-      AssemblyDefinitionCodec.encode(AssemblyDefinitionCodec.decode(File.getContent(fixture))) == encoded,
-      "hydraulic fixture is generated by the current codec"
-    );
+    check(AssemblyDefinitionCodec.encode(AssemblyDefinitionCodec.decode(File.getContent(fixture))) == encoded,
+      "hydraulic fixture is generated by the current codec");
     for (version in [3, 4, 5, 6, 7, 8, 9, 10]) {
       var old = hydraulicDefinition();
       old.schemaVersion = version;
@@ -721,18 +664,12 @@ class ProjectKitTests {
     var encoded = SceneArtifact.encode(data), decoded = SceneArtifact.decode(encoded);
     var project:materia.project.SceneArtifact.SceneArtifactProject = cast decoded.project;
     var copied:materia.project.SceneSourceMap = cast project.sources;
-    check(
-      materia.project.SceneSourceMap.SceneSourceMaps.tooling(copied, "seat")[0] == "arm",
-      "Source resolves forming tooling"
-    );
-    check(
-      materia.project.SceneSourceMap.SceneSourceMaps.sources(copied, "arm")[0] == "seat",
-      "Tooling resolves source intent"
-    );
-    check(
-      copied.features[0].faces[0] == 0 && project.navigation[0].target == "finished-casting",
-      "Face and navigation links round trip"
-    );
+    check(materia.project.SceneSourceMap.SceneSourceMaps.tooling(copied, "seat")[0] == "arm",
+      "Source resolves forming tooling");
+    check(materia.project.SceneSourceMap.SceneSourceMaps.sources(copied, "arm")[0] == "seat",
+      "Tooling resolves source intent");
+    check(copied.features[0].faces[0] == 0 && project.navigation[0].target == "finished-casting",
+      "Face and navigation links round trip");
     map.features[0].faces = [1];
     rejects(() -> SceneArtifact.encode(data), "Unknown source face rejected");
     map.features[0].faces = [0];
@@ -760,11 +697,9 @@ class ProjectKitTests {
     var rejectedVersion = SceneArtifact.VERSION - 1;
     legacy.setInt32(4, rejectedVersion);
     var oldRefusal = refusal(() -> SceneArtifact.decodeView(legacy));
-    check(
-      oldRefusal.indexOf('schema v$rejectedVersion is unsupported') >= 0
+    check(oldRefusal.indexOf('schema v$rejectedVersion is unsupported') >= 0
       && oldRefusal.indexOf('expected v${SceneArtifact.VERSION}') >= 0,
-      "clean scene format break rejects the previous schema and names the current version"
-    );
+      "clean scene format break rejects the previous schema and names the current version");
     data.parts[0].id = "body";
     data.assemblyDefinition = definition();
     data.robotSensors = [{
@@ -773,11 +708,9 @@ class ProjectKitTests {
       mount: {occurrence: "base", connector: "pin"}
     }];
     var contactSensor = SceneArtifact.decode(SceneArtifact.encode(data)).robotSensors[0];
-    check(
-      contactSensor.kind == "tool_contact" && contactSensor.id == "arm/tool/tip-contact"
+    check(contactSensor.kind == "tool_contact" && contactSensor.id == "arm/tool/tip-contact"
       && contactSensor.mount.occurrence == "base" && contactSensor.rayCount == null && contactSensor.maxRange == null,
-      "A mounted digital contact source round trips without LiDAR scan fields"
-    );
+      "A mounted digital contact source round trips without LiDAR scan fields");
     data.robotSensors[0].updateRate = 10;
     rejects(() -> SceneArtifact.encode(data), "Digital contact sources cannot carry LiDAR scan settings");
     data.parts[0].id = "part";
@@ -806,16 +739,12 @@ class ProjectKitTests {
     data.parts[0].faceRanges = [{faceIndex: 7, firstIndex: 0, indexCount: 12}];
     data.parts[0].threads = [thread];
     var threaded = SceneArtifact.decodeView(SceneArtifact.encode(data)).parts[0].threads;
-    check(
-      threaded != null && threaded.length == 1 && threaded[0].faceName == thread.faceName
+    check(threaded != null && threaded.length == 1 && threaded[0].faceName == thread.faceName
       && threaded[0].faceIndex == 7 && threaded[0].length == 20 && threaded[0].origin[2] == 6
       && threaded[0].direction[2] == -1 && threaded[0].ringAtEnd && !threaded[0].ringAtStart,
-      "named thread interval and frame round trip"
-    );
-    check(
-      threaded[0].spec.starts == 2 && threaded[0].spec.pitch == 1 && threaded[0].spec.hand == thread.spec.hand,
-      "nominal thread facts round trip without a kernel"
-    );
+      "named thread interval and frame round trip");
+    check(threaded[0].spec.starts == 2 && threaded[0].spec.pitch == 1 && threaded[0].spec.hand == thread.spec.hand,
+      "nominal thread facts round trip without a kernel");
     thread.faceIndex = 8;
     rejects(function() SceneArtifact.encode(data), "thread must reference a base face range");
     thread.faceIndex = 7;
@@ -856,11 +785,10 @@ class ProjectKitTests {
     };
     data.parts[0].details = [detail];
     var detailed = SceneArtifact.decodeView(SceneArtifact.encode(data)).parts[0].details;
-    check(
-      detailed != null && detailed.length == 1 && detailed[0].faceName == detail.faceName && detailed[0].count == 120
+    check(detailed != null && detailed.length == 1 && detailed[0].faceName == detail.faceName
+      && detailed[0].count == 120
       && detailed[0].depth == 0.5 && detailed[0].length == 9 && detailed[0].origin[2] == 17 && detailed[0].surface == 9,
-      "surface detail round trips"
-    );
+      "surface detail round trips");
     detail.faceIndex = 8;
     rejects(function() SceneArtifact.encode(data), "a surface detail must reference a base face range");
     detail.faceIndex = 7;
@@ -895,13 +823,11 @@ class ProjectKitTests {
     };
     data.parts[0].details = [display];
     var shown = SceneArtifact.decodeView(SceneArtifact.encode(data)).parts[0].details;
-    check(
-      shown != null && shown.length == 1
+    check(shown != null && shown.length == 1
       && shown[0].kind == materia.project.SurfaceDetailRenderData.SurfaceDetailKinds.DISPLAY && shown[0].width == 57.01
       && shown[0].height == 29.49 && shown[0].source == "pendant-oled" && shown[0].profile == "hobber"
       && shown[0].bindings.length == 1 && shown[0].bindings[0].joint == "selectors/axis/position",
-      "a display round trips with its size, source, profile and bindings"
-    );
+      "a display round trips with its size, source, profile and bindings");
     check(shown[0].channel == "start" && shown[0].round, "a display round trips with its channel and its shape");
     display.source = "";
     rejects(function() SceneArtifact.encode(data), "a display needs a source");
@@ -917,10 +843,8 @@ class ProjectKitTests {
     data.parts[0].faceRanges.truncate(0);
     data.project = {job: "fixture", dynamicParts: ["part"], motions: []};
     var bundled = SceneArtifact.decode(SceneArtifact.encode(data));
-    check(
-      bundled.project != null && bundled.project.job == "fixture" && bundled.project.dynamicParts[0] == "part",
-      "published project job and dynamic parts round trip"
-    );
+    check(bundled.project != null && bundled.project.job == "fixture" && bundled.project.dynamicParts[0] == "part",
+      "published project job and dynamic parts round trip");
     var project = data.project;
     if (project == null) throw "The fixture has no project settings";
     project.dynamicParts = ["missing"];
@@ -940,10 +864,8 @@ class ProjectKitTests {
     moving.project = publishedMotion;
     var moved = SceneArtifact.decode(SceneArtifact.encode(moving));
     var movedProject:materia.project.SceneArtifact.SceneArtifactProject = cast moved.project;
-    check(
-      movedProject.motions[0].joint == "hinge" && movedProject.motions[0].keys[1].position == 0.25,
-      "published joint motion round trips"
-    );
+    check(movedProject.motions[0].joint == "hinge" && movedProject.motions[0].keys[1].position == 0.25,
+      "published joint motion round trips");
     publishedMotion.motions[0].joint = "missing";
     rejects(function() SceneArtifact.encode(moving), "project settings reject unknown joints");
     publishedMotion.motions[0].joint = "hinge";
@@ -951,11 +873,9 @@ class ProjectKitTests {
     rejects(function() SceneArtifact.encode(moving), "project settings reject discontinuous loops");
     var restored = SceneArtifact.decode(encoded);
     check(restored.parts[0].id == "part", "scene part round trip");
-    check(
-      restored.parts[0].physicalMassKg == 2.4 && restored.parts[0].physicalMassDeclared == true
+    check(restored.parts[0].physicalMassKg == 2.4 && restored.parts[0].physicalMassDeclared == true
       && restored.parts[0].physicalInertiaKgM2[0] == 0.2 && restored.parts[0].physicalInertiaKgM2[8] == 0.4,
-      "resolved physical mass and inertia round trip"
-    );
+      "resolved physical mass and inertia round trip");
     var appearance = restored.parts[0].appearance;
     check(appearance != null && appearance.finish == "machined-steel", "scene appearance round trip");
     check(restored.recipeDocument == "cube", "scene source round trip");
@@ -974,20 +894,14 @@ class ProjectKitTests {
     invalidScale.setDouble(8, -1);
     rejects(function() SceneArtifact.decode(invalidScale), "invalid scene unit scale");
     var borrowed = SceneArtifact.decodeView(encoded);
-    check(
-      borrowed.parts[0].vertices.getDouble(24) == restored.parts[0].vertices.getDouble(24),
-      "borrowed mesh matches copied decoding"
-    );
-    check(
-      borrowed.recipeDocument == restored.recipeDocument
+    check(borrowed.parts[0].vertices.getDouble(24) == restored.parts[0].vertices.getDouble(24),
+      "borrowed mesh matches copied decoding");
+    check(borrowed.recipeDocument == restored.recipeDocument
       && borrowed.parts[0].faceDescriptors == restored.parts[0].faceDescriptors,
-      "borrowed metadata round trip"
-    );
+      "borrowed metadata round trip");
     borrowed.parts[0].vertices.setDouble(24, 2);
-    check(
-      SceneArtifact.decode(encoded).parts[0].vertices.getDouble(24) == 2,
-      "borrowed meshes retain and share source storage"
-    );
+    check(SceneArtifact.decode(encoded).parts[0].vertices.getDouble(24) == 2,
+      "borrowed meshes retain and share source storage");
     check(restored.parts[0].vertices.getDouble(24) == 1, "ordinary decoding owns independent mesh buffers");
     borrowed.parts[0].vertices.setDouble(24, Math.NaN);
     rejects(() -> SceneArtifact.decodeView(encoded), "borrowed decoder rejects nonfinite vertices");
@@ -1003,15 +917,11 @@ class ProjectKitTests {
     var original = definition();
     var beforeValidation = AssemblyDefinitionCodec.encode(original);
     AssemblyDefinitionCodec.validate(original);
-    AssemblyDefinitionCodec.validateState(
-      original,
-      {schemaVersion: AssemblyDefinitionCodec.VERSION, definition: original.id, jointCoordinates: [], rootPoses: []}
-    );
+    AssemblyDefinitionCodec.validateState(original,
+      {schemaVersion: AssemblyDefinitionCodec.VERSION, definition: original.id, jointCoordinates: [], rootPoses: []});
     check(AssemblyDefinitionCodec.encode(original) == beforeValidation, "validation leaves its input unchanged");
-    check(
-      materia.assembly.AssemblyDefinitionFlattener.flattenView(original) == original,
-      "flat read-only view borrows the definition"
-    );
+    check(materia.assembly.AssemblyDefinitionFlattener.flattenView(original) == original,
+      "flat read-only view borrows the definition");
     var independent = materia.assembly.AssemblyDefinitionFlattener.flatten(original);
     independent.id = "edited";
     check(original.id == "fixture", "flatten still returns an independent editable copy");
@@ -1094,10 +1004,8 @@ class ProjectKitTests {
     if (restoredProgram == null || restoredContacts == null) throw "Machine metadata disappeared";
     near(restoredProgram.waypoints[0][0], 0.2, "typed axis waypoint round trip");
     check(restored.virtualDevice == true, "typed virtual axis device round trip");
-    check(
-      restoredContacts[0].surface.filter == materia.project.SceneContactFilter.PairsAndEnvironment,
-      "typed hull contact filter round trip"
-    );
+    check(restoredContacts[0].surface.filter == materia.project.SceneContactFilter.PairsAndEnvironment,
+      "typed hull contact filter round trip");
     near(restoredContacts[0].surface.contactTimeConstant, 0.002, "typed hull compliance round trip");
     motion.program = null;
     motion.virtualDevice = false;
@@ -1111,10 +1019,8 @@ class ProjectKitTests {
     if (saved == null) throw "Digital program disappeared";
     var savedProgram = saved.digitalProgram;
     if (savedProgram == null) throw "Digital program disappeared";
-    check(
-      savedProgram.events[1].channel == "valve/A" && !savedProgram.events[1].value,
-      "typed digital terminal output round trip"
-    );
+    check(savedProgram.events[1].channel == "valve/A" && !savedProgram.events[1].value,
+      "typed digital terminal output round trip");
     near(savedProgram.durationSec, 2, "typed digital duration round trip");
     contacts.push(contacts[0]);
     rejects(function() SceneArtifact.encode(data), "duplicate hull contact occurrence");
@@ -1158,9 +1064,8 @@ class ProjectKitTests {
       });
     }
     pressAssembly.sensors = [for (id in ["top", "left", "right"]) {
-      id:id, kind:"joint_switch", joint:"hinge", windowLower:-0.1, windowUpper:0.1, hysteresis:0.001
-    }
-    ];
+      id: id, kind: "joint_switch", joint: "hinge", windowLower: -0.1, windowUpper: 0.1, hysteresis: 0.001
+    }];
     data.assemblyDefinition = pressAssembly;
     var press:materia.project.SceneArtifact.SceneArtifactPressBrake = {
       ramJoint: "hinge",
@@ -1209,10 +1114,8 @@ class ProjectKitTests {
     }];
     data.signals = [];
     var cabinetPress = SceneArtifact.decode(SceneArtifact.encode(data)).machineMotion;
-    check(
-      cabinetPress != null && cabinetPress.pressBrake != null && cabinetPress.pressBrake.controllerId == "press",
-      "press controller ownership round trip"
-    );
+    check(cabinetPress != null && cabinetPress.pressBrake != null && cabinetPress.pressBrake.controllerId == "press",
+      "press controller ownership round trip");
     data.controllers[0].joints = ["hinge", "depth"];
     data.controllers.push({id: "robot", kind: "robot", joints: ["X"], sensors: [], channels: []});
     rejects(function() SceneArtifact.encode(data), "press cannot drive another cabinet's gauge axis");
@@ -1227,35 +1130,40 @@ class ProjectKitTests {
     for (i in 0...corners.length) indices.setInt32(i * 4, corners[i]);
     var frame = AssemblyFrames.identity();
     function wheel(id:String,
-      child:String, type:AssemblyJointType):materia.assembly.AssemblyDefinition.KinematicJoint return {
-        id: id,
-        type: type,
-        role: AssemblyJointRole.Tree,
-        parent: "chassis",
-        parentConnector: "pin",
-        child: child,
-        childConnector: "pin",
-        axis: {x: 0.0, y: 1.0, z: 0.0},
-        limits: {lower: null, upper: null, velocity: 10.0, effort: 1.0},
-        defaultValue: 0.0
-      };
-    var robot:AssemblyDefinition = {schemaVersion: AssemblyDefinitionCodec.VERSION,
-      id: "robot", lengthUnit: "mm", definitions: [{
+        child:String, type:AssemblyJointType):materia.assembly.AssemblyDefinition.KinematicJoint return {
+          id: id,
+          type: type,
+          role: AssemblyJointRole.Tree,
+          parent: "chassis",
+          parentConnector: "pin",
+          child: child,
+          childConnector: "pin",
+          axis: {x: 0.0, y: 1.0, z: 0.0},
+          limits: {lower: null, upper: null, velocity: 10.0, effort: 1.0},
+          defaultValue: 0.0
+        };
+    var robot:AssemblyDefinition = {
+      schemaVersion: AssemblyDefinitionCodec.VERSION,
+      id: "robot",
+      lengthUnit: "mm",
+      definitions: [{
         id: "body",
         connectors: [{name: "pin", frame: frame}]
-      }], occurrences: [for (id in [
+      }],
+      occurrences: [for (id in [
         "chassis",
         "left",
         "right",
         "mast"
       ]) {
-      id:id, definition:"body", initialPose:frame
-    }
-    ], joints:[
-      wheel("wheel_l", "left", AssemblyJointType.Continuous),
-      wheel("wheel_r", "right", AssemblyJointType.Continuous),
-      wheel("lift", "mast", AssemblyJointType.Prismatic)
-    ]};
+        id: id, definition: "body", initialPose: frame
+      }],
+      joints: [
+        wheel("wheel_l", "left", AssemblyJointType.Continuous),
+        wheel("wheel_r", "right", AssemblyJointType.Continuous),
+        wheel("lift", "mast", AssemblyJointType.Prismatic)
+      ]
+    };
     var base:materia.project.SceneArtifact.SceneArtifactMobileBase = {
       leftWheel: "wheel_l",
       rightWheel: "wheel_r",
@@ -1289,11 +1197,9 @@ class ProjectKitTests {
     };
     var restored = SceneArtifact.decode(SceneArtifact.encode(data)).mobileBase;
     if (restored == null) throw "mobile base round trip lost the base";
-    check(
-      restored.leftWheel == "wheel_l" && restored.rightWheel == "wheel_r" && restored.wheelRadius == 0.075
+    check(restored.leftWheel == "wheel_l" && restored.rightWheel == "wheel_r" && restored.wheelRadius == 0.075
       && restored.trackWidth == 0.3 && restored.maxAngularAcceleration == 1.5 && restored.footprintWidth == 0.44,
-      "mobile base round trip"
-    );
+      "mobile base round trip");
     robot.occurrences.push({id: "battery", definition: "body", initialPose: frame});
     robot.occurrences.push({id: "charger", definition: "body", initialPose: frame});
     base.energy = {
@@ -1325,14 +1231,12 @@ class ProjectKitTests {
     };
     var energyRestored = SceneArtifact.decode(SceneArtifact.encode(data)).mobileBase;
     if (energyRestored == null || energyRestored.energy == null) throw "mobile battery profile round trip lost data";
-    check(
-      energyRestored.energy.batteryOccurrence == "battery"
+    check(energyRestored.energy.batteryOccurrence == "battery"
       && energyRestored.energy.chargerOccurrence == "charger" && energyRestored.energy.capacityWh == 25000
       && energyRestored.energy.inverterContinuousWatts == 10000 && energyRestored.energy.inverterEfficiency == 0.92
       && energyRestored.energy.dockPose.yaw == Math.PI / 2 && energyRestored.energy.dockPositionToleranceMeters == 0.015
       && energyRestored.energy.dockHeadingToleranceRadians == 0.02 && energyRestored.energy.initialChargeFraction == 1,
-      "mobile battery, conversion and CAD dock profile round trip"
-    );
+      "mobile battery, conversion and CAD dock profile round trip");
     var energy = base.energy;
     if (energy == null) throw "The mobile base fixture has no energy profile";
     energy.batteryOccurrence = "missing";
@@ -1370,11 +1274,9 @@ class ProjectKitTests {
     };
     data.missions = [{steps: [jointStep]}];
     var jointBack = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
-    check(
-      jointBack != null
+    check(jointBack != null
       && jointBack.steps[0].joints[0].position == 0.02 && jointBack.steps[0].joints[0].joint == "lift",
-      "absolute joint mission round trip in metres"
-    );
+      "absolute joint mission round trip in metres");
     jointStep.configuration = {shoulder: "front", elbow: "up", wrist: "no-flip", turns: [0, 0, 0, 0, 0, 2]};
     var pinnedMission = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
     if (pinnedMission == null || pinnedMission.steps[0].configuration == null) throw "Mission configuration was lost";
@@ -1412,11 +1314,9 @@ class ProjectKitTests {
       || placed.origin == null || restoredMission == null) throw "mobile base mission round trip lost data";
     var firstPose:materia.project.SceneArtifact.SceneArtifactFloorPose = cast restoredMission.steps[0].pose;
     var origin:materia.project.SceneArtifact.SceneArtifactFloorPose = cast placed.origin;
-    check(
-      origin.yaw == 0.25 && restoredMission.steps.length == 2
+    check(origin.yaw == 0.25 && restoredMission.steps.length == 2
       && restoredMission.steps[0].kind == "goTo" && firstPose.yaw == Math.PI && restoredMission.loop == true,
-      "mobile base origin and mission round trip"
-    );
+      "mobile base origin and mission round trip");
     var secondPose:materia.project.SceneArtifact.SceneArtifactFloorPose = cast mission.steps[1].pose;
     secondPose.y = Math.NaN;
     rejects(function() SceneArtifact.encode(data), "mission pose that is not finite");
@@ -1438,12 +1338,10 @@ class ProjectKitTests {
     var picking = picked.missions[0], tools = picked.robotTools;
     if (picking == null || tools == null || picking.steps[2].at == null) throw "picking mission round trip lost data";
     var pickAt:materia.project.SceneArtifact.SceneArtifactPlace = cast picking.steps[2].at;
-    check(
-      pickAt.occurrence == "mast" && picking.steps[2].yaw == 0.3
+    check(pickAt.occurrence == "mast" && picking.steps[2].yaw == 0.3
       && picking.steps[2].toolYaw == Math.PI / 2 && tools.length == 1 && tools[0].channel == "tool/cup.enable"
       && tools[0].contact.connector == "pin" && tools[0].sensor == "tool/sensor.pressureSignal",
-      "picking mission and tool round trip"
-    );
+      "picking mission and tool round trip");
     data.robotTools.push({
       kind: "suction",
       members: ["mast"],
@@ -1452,10 +1350,8 @@ class ProjectKitTests {
     });
     mission.steps[2].tool = "tool/cup2.enable";
     var selectedTool = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
-    check(
-      selectedTool != null && selectedTool.steps[2].tool == "tool/cup2.enable",
-      "handling mission can select one of multiple physical tools"
-    );
+    check(selectedTool != null && selectedTool.steps[2].tool == "tool/cup2.enable",
+      "handling mission can select one of multiple physical tools");
     mission.steps[2].tool = null;
     rejects(function() SceneArtifact.encode(data), "multi-tool handling step must select a tool");
     mission.steps[2].tool = "tool/cup.enable";
@@ -1493,11 +1389,9 @@ class ProjectKitTests {
     }];
     var sensed = SceneArtifact.decode(SceneArtifact.encode(data)).robotSensors;
     if (sensed == null || sensed.length != 1) throw "robot sensor round trip lost data";
-    check(
-      sensed[0].id == "chassis/scanner" && sensed[0].mount.connector == "pin"
+    check(sensed[0].id == "chassis/scanner" && sensed[0].mount.connector == "pin"
       && sensed[0].rayCount == 64 && sensed[0].maxRange == 6.0 && sensed[0].updateRate == 10.0,
-      "robot sensor round trip"
-    );
+      "robot sensor round trip");
     data.robotSensors[0].mount.connector = "nowhere";
     rejects(function() SceneArtifact.encode(data), "sensor mounted on a missing connector");
     data.robotSensors[0].mount.connector = "pin";
@@ -1525,10 +1419,8 @@ class ProjectKitTests {
     var zoneDefinition = SceneArtifact.decode(SceneArtifact.encode(data)).assemblyDefinition;
     var zoneSensors = zoneDefinition == null ? null : zoneDefinition.sensors;
     var zoneBoxes = zoneSensors == null || zoneSensors.length != 1 ? null : zoneSensors[0].zoneBoxes;
-    check(
-      zoneBoxes != null && zoneBoxes.length == 12 && zoneBoxes[6] == 50 && zoneBoxes[11] == 5,
-      "robot zone round trip keeps every box"
-    );
+    check(zoneBoxes != null && zoneBoxes.length == 12 && zoneBoxes[6] == 50 && zoneBoxes[11] == 5,
+      "robot zone round trip keeps every box");
     var zone = robot.sensors[0];
     zone.zoneBoxes = [0, 0, 0, 10, 20];
     rejects(function() SceneArtifact.encode(data), "robot zone box of fewer than six numbers");
@@ -1571,10 +1463,8 @@ class ProjectKitTests {
     var localInputWait = localInputMission.steps[0].waitFor;
     localInputWait.name = "unowned/presence";
     var unownedInput = refusal(function() SceneArtifact.encode(data));
-    check(
-      unownedInput.indexOf("reads no input signal or sensor") >= 0,
-      "robot mission cannot wait on an input owned by no signal or sensor"
-    );
+    check(unownedInput.indexOf("reads no input signal or sensor") >= 0,
+      "robot mission cannot wait on an input owned by no signal or sensor");
     data.missions = [mission];
     data.controllers = null;
     data.signals = null;
@@ -1637,10 +1527,8 @@ class ProjectKitTests {
       {kind: "suction", members: ["toolB"], contact: {occurrence: "toolB", connector: "pin"}, channel: "grip-b"}
     ];
     materia.project.SceneArtifact.assignToolControllers(data);
-    check(
-      data.robotTools[0].controller == "handler" && data.robotTools[1].controller == "driver",
-      "Each tool belongs to the controller whose arm carries it"
-    );
+    check(data.robotTools[0].controller == "handler" && data.robotTools[1].controller == "driver",
+      "Each tool belongs to the controller whose arm carries it");
     var handling:materia.project.SceneArtifact.SceneArtifactMission = {
       controllerId: "handler",
       steps: [
@@ -1657,11 +1545,9 @@ class ProjectKitTests {
     };
     data.missions = [handling, driving];
     var back = SceneArtifact.decode(SceneArtifact.encode(data));
-    check(
-      back.missions != null && back.missions.length == 2 && back.missions[0].controllerId == "handler"
+    check(back.missions != null && back.missions.length == 2 && back.missions[0].controllerId == "handler"
       && back.missions[1].controllerId == "driver" && back.robotTools[1].controller == "driver",
-      "Two robot controllers keep their own programs and tools through the wire"
-    );
+      "Two robot controllers keep their own programs and tools through the wire");
     driving.steps[1].tool = "grip-a";
     rejects(() -> SceneArtifact.encode(data), "A program cannot use another controller's tool");
     driving.steps[1].tool = null;
@@ -1775,11 +1661,9 @@ class ProjectKitTests {
     };
     data.missions = [mission];
     var restored = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
-    check(
-      restored != null && restored.toolChanger != null && restored.steps.length == 3
+    check(restored != null && restored.toolChanger != null && restored.steps.length == 3
       && restored.steps[1].kind == "changeTool" && restored.steps[1].targetToolId == "cup",
-      "CAD tool changer validates and round trips an explicit handling-tool exchange"
-    );
+      "CAD tool changer validates and round trips an explicit handling-tool exchange");
 
     mission.steps[2].tool = "grip-a";
     rejects(function() SceneArtifact.encode(data), "handling step cannot select a parked physical tool channel");
@@ -1803,18 +1687,23 @@ class ProjectKitTests {
     var corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
     for (i in 0...corners.length) indices.setInt32(i * 4, corners[i]);
     var frame = AssemblyFrames.identity();
-    var cell:AssemblyDefinition = {schemaVersion: AssemblyDefinitionCodec.VERSION,
-      id: "cell", lengthUnit: "mm", definitions: [{
+    var cell:AssemblyDefinition = {
+      schemaVersion: AssemblyDefinitionCodec.VERSION,
+      id: "cell",
+      lengthUnit: "mm",
+      definitions: [{
         id: "body",
         connectors: [{name: "tcp", frame: frame}]
-      }], occurrences: [for (id in [
+      }],
+      occurrences: [for (id in [
         "torch",
         "plate",
         "upright"
       ]) {
-      id:id, definition:"body", initialPose:frame
-    }
-    ], joints:[]};
+        id: id, definition: "body", initialPose: frame
+      }],
+      joints: []
+    };
     function welder():materia.project.SceneArtifact.SceneArtifactTorch return {
       wireSpeedChannel: "tool/torch.wire_speed",
       voltageChannel: "tool/torch.voltage",
@@ -1857,13 +1746,12 @@ class ProjectKitTests {
     if (restored == null
       || restored.length != 1 || restored[0].torch == null) throw "torch tool round trip lost the tool";
     var back:materia.project.SceneArtifact.SceneArtifactTorch = cast restored[0].torch;
-    check(
-      restored[0].kind == "torch" && restored[0].channel == "tool/torch.arc" && restored[0].sensor == "tool/torch.weld"
+    check(restored[0].kind == "torch" && restored[0].channel == "tool/torch.arc"
+      && restored[0].sensor == "tool/torch.weld"
       && restored[0].contact.connector == "tcp" && back.wireSpeedChannel == "tool/torch.wire_speed"
       && back.voltageChannel == "tool/torch.voltage" && back.groundedWork.join(",") == "plate,upright"
       && back.maxCurrentA == 350.0 && back.efficiency == 0.88 && back.wireDiameterMm == 1.2 && back.stickoutMm == 15.0,
-      "torch tool round trip"
-    );
+      "torch tool round trip");
     // A suction tool beside it keeps working, and the torch's channels may not collide with it.
     data.robotTools = [
       torch(),
@@ -1872,11 +1760,9 @@ class ProjectKitTests {
     var both = SceneArtifact.decode(SceneArtifact.encode(data)).robotTools;
     check(both != null && both.length == 2, "torch beside a suction tool");
     data.robotTools = [torch()];
-    function bad(
-      change:(materia.project.SceneArtifact.SceneArtifactRobotTool,
+    function bad(change:(materia.project.SceneArtifact.SceneArtifactRobotTool,
       materia.project.SceneArtifact.SceneArtifactTorch) -> Void,
-      message:String
-    ):Void {
+        message:String):Void {
       var tool = torch(), welding = welder();
       tool.torch = welding;
       change(tool, welding);
@@ -1928,46 +1814,38 @@ class ProjectKitTests {
    * A `weld` step is a path of line segments, each naming the seam of two occurrences it lies along, relative to the
    * workpiece's reference member; it carries its process, and needs the robot's torch.
    */
-  static function weldMission(
-    data:materia.project.SceneArtifact.SceneArtifactData,
-    torch:Void -> materia.project.SceneArtifact.SceneArtifactRobotTool
-  ):Void {
+  static function weldMission(data:materia.project.SceneArtifact.SceneArtifactData,
+      torch:Void->materia.project.SceneArtifact.SceneArtifactRobotTool):Void {
     // Wires pointing down into the corner from the open side: 30 degrees off the plate's normal toward the upright (or the
     // second upright, whose face looks along -X).
     var intoY = [0.96593, 0.0, 0.0, -0.25882];
     var intoX = [0.0, 0.96593, 0.0, 0.25882];
-    function segment(
-      seam:String,
-      faces:Array<materia.project.SceneArtifact.SceneArtifactWeldFace>,
-      from:Array<Float>,
-      to:Array<Float>,
-      normals:Array<Array<Float>>,
-      rotation:Array<Float>
-    ):materia.project.SceneArtifact.SceneArtifactWeldSegment return {
-      kind: "line",
-      seam: seam,
-      faces: faces,
-      joint: "fillet",
-      start: {position: from, rotation: rotation},
-      stop: {position: to, rotation: rotation},
-      normals: normals
-    };
-    function line():materia.project.SceneArtifact.SceneArtifactWeldSegment return segment(
-      "plate:f3|upright:f7",
+    function segment(seam:String,
+        faces:Array<materia.project.SceneArtifact.SceneArtifactWeldFace>,
+        from:Array<Float>,
+        to:Array<Float>,
+        normals:Array<Array<Float>>,
+        rotation:Array<Float>):materia.project.SceneArtifact.SceneArtifactWeldSegment return {
+          kind: "line",
+          seam: seam,
+          faces: faces,
+          joint: "fillet",
+          start: {position: from, rotation: rotation},
+          stop: {position: to, rotation: rotation},
+          normals: normals
+        };
+    function line():materia.project.SceneArtifact.SceneArtifactWeldSegment return segment("plate:f3|upright:f7",
       [{member: "plate", face: "f3"}, {member: "upright", face: "f7"}],
       [0.0, 0.0, 0.01],
       [0.18, 0.0, 0.01],
       [[0.0, 0.0, 1.0], [0.0, -1.0, 0.0]],
-      intoY
-    );
-    function second():materia.project.SceneArtifact.SceneArtifactWeldSegment return segment(
-      "plate:f3|plate:f9",
+      intoY);
+    function second():materia.project.SceneArtifact.SceneArtifactWeldSegment return segment("plate:f3|plate:f9",
       [{member: "plate", face: "f3"}, {member: "plate", face: "f9"}],
       [0.18, 0.0, 0.01],
       [0.18, 0.06, 0.01],
       [[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0]],
-      intoX
-    );
+      intoX);
     function seam():materia.project.SceneArtifact.SceneArtifactWeld return {
       frame: "plate",
       metal: "plate",
@@ -1988,8 +1866,8 @@ class ProjectKitTests {
         }
       }]
     };
-    function mission(weld:materia
-      .project.SceneArtifact.SceneArtifactWeld):materia.project.SceneArtifact.SceneArtifactMission return {steps: [{
+    function mission(weld:materia.project.SceneArtifact.SceneArtifactWeld):materia.project.SceneArtifact
+      .SceneArtifactMission return {steps: [{
         kind: "weld",
         weld: weld
       }]};
@@ -1999,21 +1877,17 @@ class ProjectKitTests {
     if (back == null
       || back.steps.length != 1 || back.steps[0].weld == null) throw "weld mission round trip lost the weld";
     var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast back.steps[0].weld;
-    check(
-      weld.frame == "plate" && weld.path.length == 1 && weld.path[0].seam == "plate:f3|upright:f7"
+    check(weld.frame == "plate" && weld.path.length == 1 && weld.path[0].seam == "plate:f3|upright:f7"
       && weld.path[0].joint == "fillet" && weld.path[0].faces[0].member == "plate" && weld.path[0].faces[1].face == "f7"
       && weld.path[0].kind == "line" && weld.metal == "plate" && weld.path[0].stop.position[0] == 0.18
       && weld.path[0].normals[1][1] == -1.0 && weld.legSize == 0.005 && weld.passes[0].process.wireSpeed == 8.0
       && weld.passes[0].process.travelSpeed == 0.01 && weld.passes[0].process.startDwell == 0.2
       && weld.passes[0].process.craterDwell == 0.3 && weld.passes[0].process.burnback == 0.1,
-      "weld mission round trip including both dwells"
-    );
+      "weld mission round trip including both dwells");
     data.missions = [{steps: [{kind: "weld", weld: seam()}, {kind: "stow"}]}];
     var stowBack = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
-    check(
-      stowBack != null && stowBack.steps.length == 2 && stowBack.steps[1].kind == "stow",
-      "welding stow mission round trip"
-    );
+    check(stowBack != null && stowBack.steps.length == 2 && stowBack.steps[1].kind == "stow",
+      "welding stow mission round trip");
     // A chained seam is one weld of several segments, each with its own faces.
     var chain = seam();
     chain.path = [line(), second()];
@@ -2021,10 +1895,8 @@ class ProjectKitTests {
     var chainBack = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
     if (chainBack == null) throw "chained weld round trip lost the mission";
     var chained:materia.project.SceneArtifact.SceneArtifactWeld = cast chainBack.steps[0].weld;
-    check(
-      chained.path.length == 2 && chained.path[1].normals[1][0] == -1.0 && chained.path[1].stop.position[1] == 0.06,
-      "a chained weld keeps its segments"
-    );
+    check(chained.path.length == 2 && chained.path[1].normals[1][0] == -1.0 && chained.path[1].stop.position[1] == 0.06,
+      "a chained weld keeps its segments");
     // A weld without a path is rejected.
     var legacy = haxe.Json
       .parse('{"seam":"plate:f3|upright:f7","joint":"fillet","metal":"plate","start":{"position":[0,0,0.01],"rotation":[0.96593,0,0,-0.25882]},'
@@ -2033,9 +1905,9 @@ class ProjectKitTests {
     rejects(function() {
       @:privateAccess SceneArtifact.decodeMission({steps: [{kind: "weld", weld: legacy}]});
     }, "a weld without a path");
-    function first(w:materia
-      .project.SceneArtifact.SceneArtifactWeld):materia.project.SceneArtifact.SceneArtifactWeldSegment return w.path[0];
-    function bad(change:materia.project.SceneArtifact.SceneArtifactWeld -> Void, message:String):Void {
+    function first(w:materia.project.SceneArtifact.SceneArtifactWeld):materia.project.SceneArtifact
+      .SceneArtifactWeldSegment return w.path[0];
+    function bad(change:materia.project.SceneArtifact.SceneArtifactWeld->Void, message:String):Void {
       var weld = seam();
       change(weld);
       data.missions = [mission(weld)];
@@ -2089,20 +1961,16 @@ class ProjectKitTests {
       g.start.rotation = [0.0, 0.0, 0.0, 1.0];
       g.stop.rotation = [0.0, 0.0, 0.0, 1.0];
     }, "weld whose wire points out of the corner");
-    bad(
-      w -> w.path = [
-        line(),
-        segment(
-          "plate:f3|plate:f9",
-          [{member: "plate", face: "f3"}, {member: "plate", face: "f9"}],
-          [0.5, 0.0, 0.01],
-          [0.5, 0.06, 0.01],
-          [[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0]],
-          intoX
-        )
-      ],
-      "a path whose segments do not join"
-    );
+    bad(w -> w.path = [
+      line(),
+      segment("plate:f3|plate:f9",
+        [{member: "plate", face: "f3"}, {member: "plate", face: "f9"}],
+        [0.5, 0.0, 0.01],
+        [0.5, 0.06, 0.01],
+        [[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0]],
+        intoX)
+    ],
+      "a path whose segments do not join");
     bad(w -> w.legSize = 0.0, "weld with no leg");
     bad(w -> w.passes = [], "weld with no passes");
     bad(function(w) {
@@ -2138,11 +2006,9 @@ class ProjectKitTests {
     if (passesBack == null || passesBack.steps[0].weld == null) throw "multi-pass weld lost";
     var restored:materia.project.SceneArtifact.SceneArtifactWeld = cast passesBack.steps[0].weld;
     var cap = restored.passes[1];
-    check(
-      restored.passes.length == 2 && cap.name == "cap" && cap.offset[1] == 0.003 && cap.interpassDwell == 0.5
+    check(restored.passes.length == 2 && cap.name == "cap" && cap.offset[1] == 0.003 && cap.interpassDwell == 0.5
       && cap.weave != null && cap.weave.pattern == "triangle" && cap.weave.cyclesPerMetre == 100,
-      "pass schedule round trip"
-    );
+      "pass schedule round trip");
 
     bad(function(w) {
       var process = w.passes[0].process;
@@ -2217,19 +2083,24 @@ class ProjectKitTests {
       limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
       defaultValue: 0.0
     };
-    var machine:AssemblyDefinition = {schemaVersion: AssemblyDefinitionCodec.VERSION,
-      id: "machine", lengthUnit: "mm", definitions: [{
+    var machine:AssemblyDefinition = {
+      schemaVersion: AssemblyDefinitionCodec.VERSION,
+      id: "machine",
+      lengthUnit: "mm",
+      definitions: [{
         id: "body",
         connectors: [{name: "pin", frame: frame}]
-      }], occurrences: [for (id in [
+      }],
+      occurrences: [for (id in [
         "bed",
         "gantry",
         "carriage",
         "spindle"
       ]) {
-      id:id, definition:"body", initialPose:frame
-    }
-    ], joints:[slide("y", "bed", "gantry"), slide("x", "gantry", "carriage"), slide("z", "carriage", "spindle")]};
+        id: id, definition: "body", initialPose: frame
+      }],
+      joints: [slide("y", "bed", "gantry"), slide("x", "gantry", "carriage"), slide("z", "carriage", "spindle")]
+    };
     var job:materia.project.SceneArtifact.SceneArtifactMachining = {
       program: "G0 X1\nM2\n",
       axes: ["x", "y", "z"],
@@ -2258,24 +2129,18 @@ class ProjectKitTests {
     };
     var restored = SceneArtifact.decode(SceneArtifact.encode(data)).machining;
     if (restored == null) throw "machining job round trip lost the job";
-    check(
-      restored.program == job.program && restored.axes.join(",") == "x,y,z"
+    check(restored.program == job.program && restored.axes.join(",") == "x,y,z"
       && restored.channelScope == "cabinet/process" && restored.spindle == "spindle" && restored.toolPart == "spindle"
       && restored.loadedTool == 1 && restored.stocks.length == 1 && restored.stocks[0] == "bed"
       && restored.sacrificial[0] == "gantry" && restored.target == "finished" && restored.loop == true,
-      "machining job round trip"
-    );
-    check(
-      restored.tools.length == 1
+      "machining job round trip");
+    check(restored.tools.length == 1
       && restored.tools[0].number == 1 && restored.tools[0].length == 0.03 && restored.tools[0].profile[1][5] == 0.02,
-      "machining tool table round trip"
-    );
+      "machining tool table round trip");
     var wiring = restored.controller;
     check(wiring != null && wiring.stepTickHz == 40000, "machining controller round trip");
-    check(
-      haxe.Json.stringify(restored.controller).indexOf("microsteps") < 0,
-      "machining jobs do not save driver microstepping"
-    );
+    check(haxe.Json.stringify(restored.controller).indexOf("microsteps") < 0,
+      "machining jobs do not save driver microstepping");
     job.controller = {stepTickHz: 0};
     rejects(function() SceneArtifact.encode(data), "machining controller with no step rate");
     Reflect.deleteField(job, "controller");
@@ -2303,11 +2168,9 @@ class ProjectKitTests {
       part: "finished", stock: "bed", position: [0.1, 0.2, 0.0], angle: 1.5707963267948966}];
     var sheet:materia.project.SceneArtifact.SceneArtifactMachining =
       cast SceneArtifact.decode(SceneArtifact.encode(data)).machining;
-    check(
-      sheet.workOffsets[0].number == 55 && sheet.workOffsets[0].offset[2] == 0.4
+    check(sheet.workOffsets[0].number == 55 && sheet.workOffsets[0].offset[2] == 0.4
       && sheet.stockSpacing == 0.001 && sheet.targets[0].id == "door-1" && sheet.targets[0].position[0] == 0.1,
-      "sheet machining metadata round trip"
-    );
+      "sheet machining metadata round trip");
     job.workOffsets.push(job.workOffsets[0]);
     rejects(function() SceneArtifact.encode(data), "duplicate work offsets");
     job.workOffsets.pop();
@@ -2325,14 +2188,10 @@ class ProjectKitTests {
     var packet = SceneArtifact.encode(data);
     check(packet.length < 100000, "large program is outside the metadata section");
     sheet = cast SceneArtifact.decode(packet).machining;
-    check(
-      materia.project.SceneArtifactProgram.resolve(sheet, p -> program).length == 20000000,
-      "20 MB program loads by checked sidecar"
-    );
-    rejects(
-      function() materia.project.SceneArtifactProgram.resolve(sheet, p -> Bytes.ofString("changed")),
-      "changed program digest"
-    );
+    check(materia.project.SceneArtifactProgram.resolve(sheet, p -> program).length == 20000000,
+      "20 MB program loads by checked sidecar");
+    rejects(function() materia.project.SceneArtifactProgram.resolve(sheet, p -> Bytes.ofString("changed")),
+      "changed program digest");
     rejects(function() materia.project.SceneArtifactProgram.resolve(sheet), "missing program reader");
     job.programFile = "../cabinet.nc";
     rejects(function() SceneArtifact.encode(data), "program path traversal");
@@ -2369,23 +2228,27 @@ class ProjectKitTests {
     };
     var frame = AssemblyFrames.identity();
     function joint(id:String,
-      type:AssemblyJointType, parent:String, child:String):materia.assembly.AssemblyDefinition.KinematicJoint return {
-        id: id,
-        type: type,
-        role: AssemblyJointRole.Tree,
-        parent: parent,
-        parentConnector: "pin",
-        child: child,
-        childConnector: "pin",
-        axis: {x: 0.0, y: 0.0, z: 1.0},
-        limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
-        defaultValue: 0.0
-      };
-    var printer:AssemblyDefinition = {schemaVersion: AssemblyDefinitionCodec.VERSION,
-      id: "printer", lengthUnit: "mm", definitions: [{
+        type:AssemblyJointType, parent:String, child:String):materia.assembly.AssemblyDefinition.KinematicJoint return {
+          id: id,
+          type: type,
+          role: AssemblyJointRole.Tree,
+          parent: parent,
+          parentConnector: "pin",
+          child: child,
+          childConnector: "pin",
+          axis: {x: 0.0, y: 0.0, z: 1.0},
+          limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
+          defaultValue: 0.0
+        };
+    var printer:AssemblyDefinition = {
+      schemaVersion: AssemblyDefinitionCodec.VERSION,
+      id: "printer",
+      lengthUnit: "mm",
+      definitions: [{
         id: "body",
         connectors: [{name: "pin", frame: frame}]
-      }], occurrences: [for (id in [
+      }],
+      occurrences: [for (id in [
         "bed",
         "gantry",
         "carriage",
@@ -2394,16 +2257,17 @@ class ProjectKitTests {
         "sensor",
         "bedSensor"
       ]) {
-      id:id, definition:"body", initialPose:frame
-    }
-    ], joints:[
-      joint("y", AssemblyJointType.Prismatic, "bed", "gantry"),
-      joint("x", AssemblyJointType.Prismatic, "gantry", "carriage"),
-      joint("z", AssemblyJointType.Prismatic, "carriage", "block"),
-      joint("e", AssemblyJointType.Continuous, "block", "gear")
-    ]};
+        id: id, definition: "body", initialPose: frame
+      }],
+      joints: [
+        joint("y", AssemblyJointType.Prismatic, "bed", "gantry"),
+        joint("x", AssemblyJointType.Prismatic, "gantry", "carriage"),
+        joint("z", AssemblyJointType.Prismatic, "carriage", "block"),
+        joint("e", AssemblyJointType.Continuous, "block", "gear")
+      ]
+    };
     function heater(name:String,
-      slot:Int, mount:String, ?fan:String):materia.project.SceneArtifact.SceneArtifactHeater {
+        slot:Int, mount:String, ?fan:String):materia.project.SceneArtifact.SceneArtifactHeater {
       var made:materia.project.SceneArtifact.SceneArtifactHeater = {
         name: name,
         sensor: name,
@@ -2460,30 +2324,24 @@ class ProjectKitTests {
     };
     var restored = SceneArtifact.decode(SceneArtifact.encode(data)).printing;
     if (restored == null) throw "print job round trip lost the job";
-    check(
-      restored.source == job.source && restored.axes.join(",") == "x,y,z"
+    check(restored.source == job.source && restored.axes.join(",") == "x,y,z"
       && restored.extruder == "e" && restored.filamentDiameter == 1.75e-3 && restored.gearRadius == 3.65e-3
       && restored.maxFlow == 15e-9 && restored.pressureAdvance == 0.04 && restored.meltLag == 0.04
       && restored.minExtrusionTemperature == 170.0 && restored.controller.stepTickHz == 40000,
-      "print job round trip"
-    );
-    check(
-      restored.heaters.length == 2 && restored.heaters[0].fan == "fan.part" && restored.heaters[1].fan == null
+      "print job round trip");
+    check(restored.heaters.length == 2 && restored.heaters[0].fan == "fan.part" && restored.heaters[1].fan == null
       && restored.heaters[0].feedsExtruder && !restored.heaters[1].feedsExtruder && restored.heaters[1].slot == 1
       && restored.heaters[0].heatCapacity == 13.5 && restored.heaters[0].mount == "sensor",
-      "print job heaters round trip"
-    );
+      "print job heaters round trip");
     check(restored.shaping == null, "a job without shapers has none");
     job.shaping = [
       {axis: "x", kind: "mzv", frequency: 52.5, damping: 0.1},
       {axis: "y", kind: "ei", frequency: 40.0, damping: 0.05}
     ];
     var shaped = SceneArtifact.decode(SceneArtifact.encode(data)).printing;
-    check(
-      shaped != null && shaped.shaping != null && shaped.shaping.length == 2 && shaped.shaping[0].axis == "x"
+    check(shaped != null && shaped.shaping != null && shaped.shaping.length == 2 && shaped.shaping[0].axis == "x"
       && shaped.shaping[0].kind == "mzv" && shaped.shaping[0].frequency == 52.5 && shaped.shaping[1].damping == 0.05,
-      "input shapers round trip"
-    );
+      "input shapers round trip");
     job.shaping = [{axis: "e", kind: "mzv", frequency: 50.0, damping: 0.1}];
     rejects(function() SceneArtifact.encode(data), "a shaper on a joint that is no print axis");
     job.shaping = [
@@ -2545,39 +2403,44 @@ class ProjectKitTests {
   static function bodies():Void {
     var frame = AssemblyFrames.identity();
     function joint(id:String, type:AssemblyJointType,
-      parent:String, child:String, ?role:AssemblyJointRole):materia.assembly.AssemblyDefinition.KinematicJoint return {
-        id: id,
-        type: type,
-        role: role == null ? AssemblyJointRole.Tree : role,
-        parent : parent,
-        parentConnector : "pin",
-        child : child,
-        childConnector : "pin",
-        axis : {x : 0.0, y : 0.0, z : 1.0},
-        limits : {lower : null, upper : null, velocity : null, effort : null},
-        defaultValue : 0.0
-      };
-    var chain:AssemblyDefinition = {schemaVersion: AssemblyDefinitionCodec.VERSION,
-      id: "chain", lengthUnit: "mm", definitions: [{
+        parent:String, child:String,
+        ?role:AssemblyJointRole):materia.assembly.AssemblyDefinition.KinematicJoint return {
+          id: id,
+          type: type,
+          role: role == null ? AssemblyJointRole.Tree : role,
+          parent: parent,
+          parentConnector: "pin",
+          child: child,
+          childConnector: "pin",
+          axis: {x: 0.0, y: 0.0, z: 1.0},
+          limits: {lower: null, upper: null, velocity: null, effort: null},
+          defaultValue: 0.0
+        };
+    var chain:AssemblyDefinition = {
+      schemaVersion: AssemblyDefinitionCodec.VERSION,
+      id: "chain",
+      lengthUnit: "mm",
+      definitions: [{
         id: "body",
         connectors: [{name: "pin", frame: frame}]
-      }], occurrences: [for (id in [
+      }],
+      occurrences: [for (id in [
         "tip",
         "base",
         "plate",
         "arm",
         "spare"
       ]) {
-      id:id, definition:"body", initialPose:frame
-    }
-    ],
-    // Listed out of order on purpose: a body's root need not be its first occurrence.
-    joints:[
-      joint("tip-seat", AssemblyJointType.Fixed, "arm", "tip"),
-      joint("plate-seat", AssemblyJointType.Fixed, "base", "plate"),
-      joint("hinge", AssemblyJointType.Revolute, "plate", "arm"),
-      joint("loop", AssemblyJointType.Revolute, "tip", "base", AssemblyJointRole.Closure)
-    ]};
+        id: id, definition: "body", initialPose: frame
+      }],
+      // Listed out of order on purpose: a body's root need not be its first occurrence.
+      joints: [
+        joint("tip-seat", AssemblyJointType.Fixed, "arm", "tip"),
+        joint("plate-seat", AssemblyJointType.Fixed, "base", "plate"),
+        joint("hinge", AssemblyJointType.Revolute, "plate", "arm"),
+        joint("loop", AssemblyJointType.Revolute, "tip", "base", AssemblyJointRole.Closure)
+      ]
+    };
     var found = AssemblyBodies.of(chain);
     check(found.length == 3, "fixed joints merge occurrences into bodies");
     var byId = new Map<String, materia.assembly.AssemblyBodies.AssemblyBody>();
@@ -2587,19 +2450,13 @@ class ProjectKitTests {
       if (body == null) throw 'missing body "$id"';
       return body;
     }
-    check(
-      named("base").occurrences.join(",") == "base,plate" && named("base").parent == null,
-      "a body lists its root first and has no parent when nothing carries it"
-    );
-    check(
-      named("arm").occurrences.join(",") == "arm,tip" && named("arm").parent == "base"
+    check(named("base").occurrences.join(",") == "base,plate" && named("base").parent == null,
+      "a body lists its root first and has no parent when nothing carries it");
+    check(named("arm").occurrences.join(",") == "arm,tip" && named("arm").parent == "base"
       && named("arm").joint == "hinge" && named("arm").jointType == AssemblyJointType.Revolute,
-      "a moving joint separates bodies and names the parent"
-    );
-    check(
-      named("spare").occurrences.join(",") == "spare" && named("spare").parent == null,
-      "an unjoined occurrence is a body of its own"
-    );
+      "a moving joint separates bodies and names the parent");
+    check(named("spare").occurrences.join(",") == "spare" && named("spare").parent == null,
+      "an unjoined occurrence is a body of its own");
     check(found[0].id == "arm", "bodies follow the order their first occurrence appears");
     check(AssemblyBodies.displayName("upperArm") == "Upper arm", "camel case words");
     check(AssemblyBodies.displayName("joint1") == "Joint 1", "trailing digits");
@@ -2676,7 +2533,10 @@ class ProjectKitTests {
     if (aluminiumMechanical == null) throw "missing aluminium properties";
     near(aluminiumMechanical.yield, 193, "plan material B yield in MPa");
     var encoded = JsonWire.encode(sheetGrades);
-    var decoded:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(encoded) { case Ok(value): value; case Err(error): throw new WireFailure(error); };
+    var decoded:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(encoded) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     check(decoded.length == 2, "typed material array round trip");
     var decodedSheet = decoded[0].sheet;
     if (decodedSheet == null) throw "missing decoded sheet defaults";

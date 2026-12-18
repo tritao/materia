@@ -32,23 +32,30 @@ class ShelfAssembly extends MachineComponent {
     addConnector("support", ConnectorRole.Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    function box(w:Float, d:Float, h:Float, x:Float, y:Float, z:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    function box(w:Float, d:Float, h:Float, x:Float, y:Float,
+        z:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
     var panel = b.label(box(width, depth, thickness, 0, 0, 0), "Panel");
     if (detail == Envelope) return incline(b, panel);
     var supportWidth = Math.min(40, width / 4);
     var supportHeight = Math.max(20, thickness * 1.5);
     var supportDepth = Math.max(20, depth - 30);
-    var supportA = b.label(box(supportWidth, supportDepth, supportHeight, -width / 2 + supportWidth, 0, -supportHeight), "Left support");
-    var supportB = b.label(box(supportWidth, supportDepth, supportHeight, width / 2 - supportWidth, 0, -supportHeight), "Right support");
-    var lip = b.label(box(width, RETAINING_LIP_THICKNESS, RETAINING_LIP_HEIGHT, 0, -depth / 2 + RETAINING_LIP_THICKNESS / 2, thickness), "Retaining lip");
+    var supportA = b.label(box(supportWidth, supportDepth, supportHeight, -width / 2 + supportWidth, 0, -supportHeight),
+      "Left support");
+    var supportB = b.label(box(supportWidth, supportDepth, supportHeight, width / 2 - supportWidth, 0, -supportHeight),
+      "Right support");
+    var lip = b.label(box(width, RETAINING_LIP_THICKNESS, RETAINING_LIP_HEIGHT, 0,
+      -depth / 2 + RETAINING_LIP_THICKNESS / 2, thickness), "Retaining lip");
     return incline(b, b.label(b.unionAll([panel, supportA, supportB, lip]), "Shelf"));
   }
 
   /** `feature` turned about X by the shelf's inclination. */
-  function incline(b:cadkit.parametric.recording.DocumentBuilder, feature:cadkit.parametric.Feature):cadkit.parametric.Feature {
+  function incline(b:cadkit.parametric.recording.DocumentBuilder,
+      feature:cadkit.parametric.Feature):cadkit.parametric.Feature {
     if (inclinationDegrees == 0) return feature;
-    return b.label(b.rotate(feature, new cadkit.modeling.Vector(0, 0, 0), cadkit.modeling.Vector.X(), inclinationDegrees * Math.PI / 180), "Inclined");
+    return b.label(b.rotate(feature, new cadkit.modeling.Vector(0, 0, 0), cadkit.modeling.Vector.X(),
+      inclinationDegrees * Math.PI / 180), "Inclined");
   }
 
   static function positive(value:Float):Bool return Math.isFinite(value) && value > 0;

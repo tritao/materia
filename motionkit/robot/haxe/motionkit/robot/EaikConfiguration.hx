@@ -74,7 +74,7 @@ class EaikConfiguration {
     if (a.norm() < 1e-12 || b.norm() < 1e-12) throw "Degenerate six-axis configuration reference";
     return Math.atan2(axis.dot(a.cross(b)), a.dot(b));
   }
-  function geometry(q:Array<Float>): {origins: Array<Vec3>, axes: Array<Vec3>} {
+  function geometry(q:Array<Float>):{origins:Array<Vec3>, axes:Array<Vec3>} {
     var at = Transform3.identity(), origins:Array<Vec3> = [], axes:Array<Vec3> = [], i = 0;
     for (joint in path) {
       var frame = at.compose(Transform3.fromArrays(joint.parentFramePosition, joint.parentFrameRotation));
@@ -94,10 +94,8 @@ class EaikConfiguration {
       ? g.origins[3].add(g.axes[3].scale(g.origins[4].sub(g.origins[3]).dot(g.axes[3]))) : g.origins[5];
     var wrist = base.inverse().transformPoint(center);
     var front = spherical
-      ? wrist.x * Math.cos(t[0]) + wrist.y * Math.sin(t[0]) - shoulderOffset >= 0 : Math.sin(t[0] - Math.atan2(
-        wrist.x,
-        -wrist.y
-      )) >= 0;
+      ? wrist.x * Math.cos(t[0]) + wrist.y * Math.sin(t[0]) - shoulderOffset >= 0 : Math.sin(t[0] - Math.atan2(wrist.x,
+      -wrist.y)) >= 0;
     var up = Math.sin(t[2] + elbowOffset) >= 0, flip = Math.sin(t[4]) < 0;
     // One normalized transport convention: shoulder bit 2, elbow bit 1, wrist bit 4.
     return (front ? 0 : 2) + (up ? 0 : 1) + (flip ? 4 : 0);

@@ -16,24 +16,28 @@ class PickPlaceFastenMission {
       at: {occurrence: part, connector: "grasp"},
       tool: tool,
       toolYaw: tool == plateTool ? Math.PI / 2 : Math.PI,
-      approachDistance : 0.08,
-      timeoutSeconds : 60
+      approachDistance: 0.08,
+      timeoutSeconds: 60
     });
     function place(part:String, connector:String, tool:String):Void steps.push({
       kind: "place",
       at: {occurrence: part, connector: connector},
       tool: tool,
       toolYaw: tool == plateTool ? Math.PI / 2 : Math.PI,
-      approachDistance : 0.08,
-      timeoutSeconds : 60
+      approachDistance: 0.08,
+      timeoutSeconds: 60
     });
-    function park():Void steps.push({kind: "moveJoints", at: {
-      occurrence: "handling/tool/gripperA/body",
-      connector: "tcp"
-    }, joints: [for (i in 0...6) {
-      joint:'handling/j${i+1}', position:cell.handlingPark[i]
-    }
-    ], timeoutSeconds:60});
+    function park():Void steps.push({
+      kind: "moveJoints",
+      at: {
+        occurrence: "handling/tool/gripperA/body",
+        connector: "tcp"
+      },
+      joints: [for (i in 0...6) {
+        joint: 'handling/j${i+1}', position: cell.handlingPark[i]
+      }],
+      timeoutSeconds: 60
+    });
     signal(PickPlaceFastenCell.PART_READY, false);
     if (!housingOnly) {
       wait("plate-present", true);

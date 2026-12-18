@@ -37,10 +37,8 @@ class SimActor {
     }
     var values:Array<nksim_pose> = pushScratch;
     for (index in 0...partCount) poses[index].writeNative(values[index]);
-    SimWorld.check(
-      NativeKitSim.nksim_session_push_actor_keyframe(session.nativeHandle(), handle, time, values),
-      "actor.pushKeyframe"
-    );
+    SimWorld.check(NativeKitSim.nksim_session_push_actor_keyframe(session.nativeHandle(), handle, time, values),
+      "actor.pushKeyframe");
   }
 
   /** The session body for a capsule or other actor part. */
@@ -52,8 +50,7 @@ class SimActor {
   }
 
   /** Removes the actor while stopped. */
-  public function dispose():Void SimWorld.check(
-    NativeKitSim.nksim_session_destroy_actor(session.nativeHandle(), handle),
-    "actor.dispose"
-  );
+  public function dispose():Void SimWorld.check(NativeKitSim.nksim_session_destroy_actor(session.nativeHandle(),
+    handle),
+    "actor.dispose");
 }

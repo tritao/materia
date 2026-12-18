@@ -67,11 +67,12 @@ class InsertStages {
       var normal = F.transformVector(frame, 0, 0, 1), axis = CastingBounds.axis(normal);
       if (axis == null) throw "Unsupported finishing extension for non-axial insert hole: " + hole.id;
       var direction = [normal.x, normal.y, normal.z], position = [frame.x, frame.y, frame.z];
-      var low = [service.x, service.y, service.z], high = [
-        service.x + service.width,
-        service.y + service.depth,
-        service.z + service.height
-      ];
+      var low = [service.x, service.y, service.z],
+        high = [
+          service.x + service.width,
+          service.y + service.depth,
+          service.z + service.height
+        ];
       var positive = direction[axis] > 0;
       var entry = positive
         ? (position[axis] - rawLow[axis]) / direction[axis] : (rawHigh[axis] - position[axis]) / -direction[axis];

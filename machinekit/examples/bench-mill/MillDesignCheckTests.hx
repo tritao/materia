@@ -57,21 +57,17 @@ class MillDesignCheckTests {
     seated.close();
     approach.close();
     var axes = new Diagnostics();
-    D.coaxial(
-      axes,
+    D.coaxial(axes,
       "shifted screw",
       materia.assembly.AssemblyFrames.translation(0, 0, 0),
-      materia.assembly.AssemblyFrames.translation(1, 0, 0)
-    );
+      materia.assembly.AssemblyFrames.translation(1, 0, 0));
     if (!axes.hasErrors()) throw "Shifted fastener axis accepted";
     count++;
     var angles = new Diagnostics();
-    D.coaxial(
-      angles,
+    D.coaxial(angles,
       "tilted screw",
       materia.assembly.AssemblyFrames.translation(0, 0, 0),
-      materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [0, 0, 1, 0, 1, 0, -1, 0, 0])
-    );
+      materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [0, 0, 1, 0, 1, 0, -1, 0, 0]));
     if (!angles.hasErrors()) throw "Tilted fastener axis accepted";
     count++;
     return count;

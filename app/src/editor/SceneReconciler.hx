@@ -51,13 +51,11 @@ import app.CadDocumentSession;
       if (record == null || existing == null || !EditorScene.isFaceHoverKind(record.type) || existing.kind
         != record.type || existing.cadGraph != record.cadGraph || sourceChanged) staleFaceHoverIds.push(id);
     }
-    var prepared = new PreparedSceneEdit(
-      owner.scene.beginTransaction(),
+    var prepared = new PreparedSceneEdit(owner.scene.beginTransaction(),
       [],
       owner.bridge.copyEntries(),
       owner.bridge.copyNodeEntries(),
-      owner.cadSessions.copy()
-    );
+      owner.cadSessions.copy());
     var committedChanges:Null<ChangeSet> = null;
     for (id in staleFaceHoverIds) {
       var node = owner.faceHoverNodes.get(id);
@@ -86,48 +84,40 @@ import app.CadDocumentSession;
         if (session != null) prepared.cadSessions.set(record.id, session);
         else prepared.cadSessions.remove(record.id);
         if (item == null) {
-          var geometry = record.type == "cad-preview" ? owner.sharedPreviewGeometry(
-            record.meshSnapshot,
+          var geometry = record.type == "cad-preview" ? owner.sharedPreviewGeometry(record.meshSnapshot,
             prepared.bridgeEntries,
             owner.objects,
-            prepared.objects
-          ) : null;
+            prepared.objects) : null;
           if (geometry == null) {
             geometry = owner.scene.createGeometry();
             prepared.createdGeometry.push(geometry);
             var geometryData = session != null ? session.geometry()
-              : (record.type == "cad-preview" ? owner.previewGeometry(record.meshSnapshot) : owner.plainGeometry(
-                record.id,
-                record.type,
-                record.width,
-                record.height,
-                record.depth
-              ));
+              : (record.type == "cad-preview"
+              ? owner.previewGeometry(record.meshSnapshot) : owner.plainGeometry(record.id,
+              record.type,
+              record.width,
+              record.height,
+              record.depth));
             owner.scene.setGeometryData(geometry, geometryData);
             owner.failIfInjected("prepare.new-geometry");
           }
           if (geometry == null) throw 'No geometry resource was prepared for "${record.id}"';
           var material = owner.scene.createMaterial();
           prepared.createdMaterials.push(material);
-          owner.scene.setMaterialData(
-            material,
-            ScenePresentation.materialFor(record.red, record.green, record.blue, record.appearance, record.type)
-          );
+          owner.scene.setMaterialData(material,
+            ScenePresentation.materialFor(record.red, record.green, record.blue, record.appearance, record.type));
           owner.failIfInjected("prepare.new-material");
           var node = prepared.transaction.createNode();
           prepared.transaction.setName(node, record.label);
           prepared.transaction.setVisibility(node, SceneVisibility.shown(record.visible, record.hiddenBy));
           prepared.transaction.setGeometry(node, geometry);
           prepared.transaction.setMaterial(node, material);
-          prepared.transaction.setTransform(
-            node,
-            EditorScene.objectTransform(record.x, record.y, record.z, record.rotation)
-          );
+          prepared.transaction.setTransform(node,
+            EditorScene.objectTransform(record.x, record.y, record.z, record.rotation));
           prepared.bridgeEntries.set(record.id, new EditorSceneRuntimeObject(node, geometry, material));
           prepared.nodeEntries.set(SceneBridge.nodeKey(node), record.id);
           owner.failIfInjected("prepare.bridge-attach");
-          item = new EditorSceneObject(
-            record.id,
+          item = new EditorSceneObject(record.id,
             record.label,
             record.type,
             record.width,
@@ -148,8 +138,7 @@ import app.CadDocumentSession;
             record.rotation,
             record.appearance,
             record.materialId,
-            record.hiddenBy
-          );
+            record.hiddenBy);
           item.worker = record.worker;
           prepared.objects.push(item);
           owner.failIfInjected("prepare.new-object");
@@ -158,67 +147,51 @@ import app.CadDocumentSession;
           var runtime = prepared.bridgeEntries.get(record.id);
           if (runtime == null) throw "Missing runtime scene node: " + record.id;
           var candidate = item;
-          var objectChanged = item.label != record.label || item.visible != record.visible || !SceneVisibility.same(
-            item.hiddenBy,
-            record.hiddenBy
-          ) || item.x != record.x || item.y != record.y || item.z != record.z || item.width != record.width
+          var objectChanged = item.label != record.label || item.visible != record.visible
+            || !SceneVisibility.same(item.hiddenBy,
+            record.hiddenBy) || item.x != record.x || item.y != record.y || item.z != record.z
+            || item.width != record.width
             || item.height != record.height || item.depth != record.depth || item.kind != record.type
-            || item.cadGraph != storedGraph || item.meshSnapshot != record.meshSnapshot || !EditorScene.sameRotation(
-              item.rotation,
-              record.rotation
-            ) || item.collisionEnabled != record.collisionEnabled || item.dynamicBody != record.dynamicBody
+            || item.cadGraph != storedGraph || item.meshSnapshot != record.meshSnapshot
+            || !EditorScene.sameRotation(item.rotation,
+            record.rotation) || item.collisionEnabled != record.collisionEnabled
+            || item.dynamicBody != record.dynamicBody
             || item.mass != record.mass || item.materialId != record.materialId || item.red != record.red
-            || item.green != record.green || item.blue != record.blue || !EditorScene.sameFinish(
-              item.appearance,
-              record.appearance
-            ) || !sameWorker(
-              item.worker,
-              record.worker
-            );
+            || item.green != record.green || item.blue != record.blue || !EditorScene.sameFinish(item.appearance,
+            record.appearance) || !sameWorker(item.worker,
+            record.worker);
           if (objectChanged) candidate = SceneModel.copyEditorSceneObject(item);
           if (item.label != record.label) prepared.transaction.setName(runtime.node, record.label);
           if (item.visible != record.visible || !SceneVisibility.same(item.hiddenBy,
-            record.hiddenBy)) prepared.transaction.setVisibility(
-              runtime.node,
-              SceneVisibility.shown(record.visible, record.hiddenBy)
-            );
-          if (item.x != record.x || item.y != record.y || item.z != record.z || !EditorScene.sameRotation(
-            item.rotation,
-            record.rotation
-          )) {
-            prepared.transaction.setTransform(
-              runtime.node,
-              EditorScene.objectTransform(record.x, record.y, record.z, record.rotation)
-            );
+            record.hiddenBy)) prepared.transaction.setVisibility(runtime.node,
+            SceneVisibility.shown(record.visible, record.hiddenBy));
+          if (item.x != record.x || item.y != record.y || item.z != record.z || !EditorScene.sameRotation(item.rotation,
+            record.rotation)) {
+            prepared.transaction.setTransform(runtime.node,
+              EditorScene.objectTransform(record.x, record.y, record.z, record.rotation));
             prepared.changedBounds.push(runtime.node);
           }
-          if (item.label != record.label || item.visible != record.visible || !SceneVisibility.same(
-            item.hiddenBy,
-            record.hiddenBy
-          ) || item.x != record.x || item.y != record.y || item.z != record.z || !EditorScene.sameRotation(
-            item.rotation,
-            record.rotation
-          )) prepared.changed = true;
+          if (item.label != record.label || item.visible != record.visible || !SceneVisibility.same(item.hiddenBy,
+            record.hiddenBy) || item.x != record.x || item.y != record.y || item.z != record.z
+            || !EditorScene.sameRotation(item.rotation,
+            record.rotation)) prepared.changed = true;
           if (item.width != record.width || item.height != record.height || item.depth != record.depth
             || item.kind != record.type || item.cadGraph != storedGraph || item.meshSnapshot != record.meshSnapshot) {
-            var geometry = record.type == "cad-preview" ? owner.sharedPreviewGeometry(
-              record.meshSnapshot,
+            var geometry = record.type == "cad-preview" ? owner.sharedPreviewGeometry(record.meshSnapshot,
               prepared.bridgeEntries,
               owner.objects,
               prepared.objects,
-              record.id
-            ) : null;
+              record.id) : null;
             if (geometry == null) {
               geometry = owner.scene.createGeometry();
               prepared.createdGeometry.push(geometry);
               var geometryData = session != null ? session.geometry()
-                : (record.type == "cad-preview" ? owner.previewGeometry(record.meshSnapshot) : owner.plainGeometry(
-                  record.id,
-                  record.type,
-                  record.width,
-                  record.height,
-                  record.depth
-                ));
+                : (record.type == "cad-preview"
+                ? owner.previewGeometry(record.meshSnapshot) : owner.plainGeometry(record.id,
+                record.type,
+                record.width,
+                record.height,
+                record.depth));
               owner.scene.setGeometryData(geometry, geometryData);
             }
             if (geometry == null) throw 'No geometry resource was prepared for "${record.id}"';
@@ -230,16 +203,12 @@ import app.CadDocumentSession;
             prepared.changed = true;
           }
           if (item.red != record.red
-            || item.green != record.green || item.blue != record.blue || !EditorScene.sameFinish(
-              item.appearance,
-              record.appearance
-            )) {
+            || item.green != record.green || item.blue != record.blue || !EditorScene.sameFinish(item.appearance,
+            record.appearance)) {
             var material = owner.scene.createMaterial();
             prepared.createdMaterials.push(material);
-            owner.scene.setMaterialData(
-              material,
-              ScenePresentation.materialFor(record.red, record.green, record.blue, record.appearance, record.type)
-            );
+            owner.scene.setMaterialData(material,
+              ScenePresentation.materialFor(record.red, record.green, record.blue, record.appearance, record.type));
             prepared.transaction.setMaterial(runtime.node, material);
             prepared.retiredMaterials.push(runtime.material);
             runtime = new EditorSceneRuntimeObject(runtime.node, runtime.geometry, material);
@@ -342,16 +311,14 @@ import app.CadDocumentSession;
         }
       }
     }
-    if (restoredFace < 0) try owner.clearSelectedCadFace() catch (_:Dynamic) {
-    }
+    if (restoredFace < 0) try owner.clearSelectedCadFace() catch (_:Dynamic) {}
     prepared.retire();
     var nextSelected = owner.object(selection);
     var propertySchemaChanged = previousSelectedId != selection
       || previousSelectedFeatureKey != null || previousSelectedKind != (nextSelected == null ? null : nextSelected.kind)
-      || (previousSelected != null && nextSelected != null && nextSelected.kind == "human-worker" && !sameWorker(
-        previousSelected.worker,
-        nextSelected.worker
-      ));
+      || (previousSelected != null && nextSelected != null && nextSelected.kind == "human-worker"
+      && !sameWorker(previousSelected.worker,
+      nextSelected.worker));
     if (propertySchemaChanged) owner.selection.changed(owner);
   }
 
@@ -372,13 +339,11 @@ private class PreparedSceneEdit {
   public final retiredMaterials:Array<Material> = [];
   public var changed:Bool = false;
 
-  public function new(
-    transaction:Transaction,
-    objects:Array<EditorSceneObject>,
-    bridgeEntries:Map<String, EditorSceneRuntimeObject>,
-    nodeEntries:Map<String, String>,
-    cadSessions:Map<String, CadDocumentSession>
-  ) {
+  public function new(transaction:Transaction,
+      objects:Array<EditorSceneObject>,
+      bridgeEntries:Map<String, EditorSceneRuntimeObject>,
+      nodeEntries:Map<String, String>,
+      cadSessions:Map<String, CadDocumentSession>) {
     this.transaction = transaction;
     this.objects = objects;
     this.bridgeEntries = bridgeEntries;
@@ -387,14 +352,10 @@ private class PreparedSceneEdit {
   }
 
   public function abort():Void {
-    try transaction.dispose() catch (_:Dynamic) {
-    }
-    for (geometry in createdGeometry) try geometry.dispose() catch (_:Dynamic) {
-    }
-    for (material in createdMaterials) try material.dispose() catch (_:Dynamic) {
-    }
-    for (session in stagedCadSessions) try session.close() catch (_:Dynamic) {
-    }
+    try transaction.dispose() catch (_:Dynamic) {}
+    for (geometry in createdGeometry) try geometry.dispose() catch (_:Dynamic) {}
+    for (material in createdMaterials) try material.dispose() catch (_:Dynamic) {}
+    for (session in stagedCadSessions) try session.close() catch (_:Dynamic) {}
   }
 
   /** Retirement happens only after the native scene no longer references these handles. */
@@ -405,13 +366,10 @@ private class PreparedSceneEdit {
     var disposedGeometry:Array<Geometry> = [];
     for (geometry in retiredGeometry) if (activeGeometry.indexOf(geometry) < 0
       && disposedGeometry.indexOf(geometry) < 0) {
-      try geometry.dispose() catch (_:Dynamic) {
-      }
+      try geometry.dispose() catch (_:Dynamic) {}
       disposedGeometry.push(geometry);
     }
-    for (material in retiredMaterials) try material.dispose() catch (_:Dynamic) {
-    }
-    for (session in retiredCadSessions) try session.close() catch (_:Dynamic) {
-    }
+    for (material in retiredMaterials) try material.dispose() catch (_:Dynamic) {}
+    for (session in retiredCadSessions) try session.close() catch (_:Dynamic) {}
   }
 }

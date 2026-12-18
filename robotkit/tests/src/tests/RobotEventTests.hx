@@ -22,15 +22,13 @@ import robotkit.recording.RobotRecording;
 
 private class EventBehavior implements WorldBehavior {
   public var seen:Int = 0;
-  public function new() {
-  }
+  public function new() {}
   public function update(context:WorldBehaviorContext):Void seen += context.events.length;
 }
 
 private class LocalEventBehavior implements robotkit.behavior.RobotBehavior {
   public var observations:Int = 0;
-  public function new() {
-  }
+  public function new() {}
   public function update(context:robotkit.behavior.RobotContext):Void for (event in context.events) switch event {
     case Observation(_, _):
       observations++;
@@ -44,8 +42,7 @@ class RobotEventTests {
     assertions++;
     if (!value) throw message;
   }
-  static function observation(sequence:Int):ImageDetectionObservation return new ImageDetectionObservation(
-    "robotd/front",
+  static function observation(sequence:Int):ImageDetectionObservation return new ImageDetectionObservation("robotd/front",
     "front",
     "camera",
     "model",
@@ -59,8 +56,7 @@ class RobotEventTests {
     Int64.ofInt(30),
     "host.clock",
     [new ImageDetection("box", 0.9, 1, 2, 3, 4)],
-    0
-  );
+    0);
 
   public static function run():Int {
     var ring = new RobotEventRing(2);
@@ -73,32 +69,24 @@ class RobotEventTests {
         false;
     }, "slow consumer receives one overflow marker");
     var retained = ring.events(RobotEventRing.ordinalOf(first[0]), 4);
-    check(
-      retained.length == 2 && Int64.compare(RobotEventRing.ordinalOf(retained[1]), Int64.ofInt(3)) == 0,
-      "retained event order is monotonic"
-    );
+    check(retained.length == 2 && Int64.compare(RobotEventRing.ordinalOf(retained[1]), Int64.ofInt(3)) == 0,
+      "retained event order is monotonic");
 
     var message = ImageDetectionObservationMsg.fromObservation(Int64.ofInt(42), Int64.ofInt(9), observation(7));
     var frame = RobotProtocol.imageDetectionObservation(message);
     check(frame.messageType == RobotMessageType.ImageDetectionObservation, "detection uses message type 19");
     var decoded = RobotProtocol.decodeImageDetectionObservation(frame);
-    check(
-      decoded.ordinal == message.ordinal && decoded.toObservation().detections[0].width == 3,
-      "wire round trip keeps ordinal and pixel box"
-    );
+    check(decoded.ordinal == message.ordinal && decoded.toObservation().detections[0].width == 3,
+      "wire round trip keeps ordinal and pixel box");
 
     var remote = new RemoteRobot("robot-events");
     var wireRemote = new RemoteRobot("wire-events");
-    wireRemote.onImageDetection(ImageDetectionObservationMsg.fromObservation(
-      Int64.ofInt(42),
+    wireRemote.onImageDetection(ImageDetectionObservationMsg.fromObservation(Int64.ofInt(42),
       Int64.ofInt(1),
-      observation(1)
-    ));
-    wireRemote.onImageDetection(ImageDetectionObservationMsg.fromObservation(
-      Int64.ofInt(42),
+      observation(1)));
+    wireRemote.onImageDetection(ImageDetectionObservationMsg.fromObservation(Int64.ofInt(42),
       Int64.ofInt(3),
-      observation(3)
-    ));
+      observation(3)));
     var wireGap = wireRemote.events(Int64.ofInt(1), 10);
     check(wireGap.length == 2 && switch wireGap[0] {
       case Overflow(ordinal, count):
@@ -106,7 +94,7 @@ class RobotEventTests {
       case _:
         false;
     }
-    && switch wireGap[1] {
+      && switch wireGap[1] {
       case Observation(ordinal, _):
         Int64.compare(ordinal, Int64.ofInt(3)) == 0;
       case _:
@@ -144,10 +132,9 @@ class RobotEventTests {
     var persisted = McapRecordingReader.load(path);
     check(persisted.entries.length == 2 && switch persisted.entries[1].event {
       case Channel(id, name, payload):
-        id == "robot-events" && name == "perception.image_detections" && Int64.compare(
-          RobotEventRing.ordinalOf(cast payload),
-          Int64.ofInt(1)
-        ) == 0;
+        id == "robot-events" && name == "perception.image_detections"
+          && Int64.compare(RobotEventRing.ordinalOf(cast payload),
+          Int64.ofInt(1)) == 0;
       case _:
         false;
     }, "MCAP persists the typed detection channel and ordinal");
@@ -156,10 +143,8 @@ class RobotEventTests {
     check(replay.events(Int64.ofInt(0), 10).length == 0, "replay waits for recorded event");
     check(replay.advance(), "replay advances to event");
     var replayed = replay.events(Int64.ofInt(0), 10);
-    check(
-      replayed.length == 1 && Int64.compare(RobotEventRing.ordinalOf(replayed[0]), Int64.ofInt(1)) == 0,
-      "replay restores original event ordinal"
-    );
+    check(replayed.length == 1 && Int64.compare(RobotEventRing.ordinalOf(replayed[0]), Int64.ofInt(1)) == 0,
+      "replay restores original event ordinal");
     replay.close();
     recording.close();
     var gapRecording = new RobotRecording();
@@ -174,7 +159,7 @@ class RobotEventTests {
       case _:
         false;
     }
-    && switch gapEvents[1] {
+      && switch gapEvents[1] {
       case Observation(ordinal, _):
         Int64.compare(ordinal, Int64.ofInt(3)) == 0;
       case _:
@@ -183,8 +168,7 @@ class RobotEventTests {
     gapReplay.close();
     var localBehavior = new LocalEventBehavior();
     var localRunner = new robotkit.behavior.RobotBehaviorRunner(localBehavior);
-    var runtimeSnapshot = new robotkit.runtime.RobotSnapshot(
-      Int64.ofInt(1),
+    var runtimeSnapshot = new robotkit.runtime.RobotSnapshot(Int64.ofInt(1),
       Int64.ofInt(1),
       Int64.ofInt(10),
       1,
@@ -194,8 +178,7 @@ class RobotEventTests {
       [],
       [],
       [],
-      Int64.ofInt(20)
-    );
+      Int64.ofInt(20));
     localRunner.update(runtimeSnapshot, Int64.ofInt(20));
     localRunner.offerEvent(RobotEvent.Observation(Int64.ofInt(1), observation(1)));
     localRunner.update(runtimeSnapshot, Int64.ofInt(21));

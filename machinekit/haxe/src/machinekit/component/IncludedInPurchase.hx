@@ -6,8 +6,7 @@ class IncludedInPurchase implements ComponentFacet {
     if (ownerPartNumber == null || ownerPartNumber == "") throw "Purchase owner required";
     this.ownerPartNumber = ownerPartNumber;
   }
-  public function check(component:MachineComponent):Void {
-  }
+  public function check(component:MachineComponent):Void {}
   public function describe():String return 'Included in purchase $ownerPartNumber';
   public static function of(component:MachineComponent):Null<IncludedInPurchase> {
     for (f in component.facets()) if (Std.isOfType(f, IncludedInPurchase)) return cast f;

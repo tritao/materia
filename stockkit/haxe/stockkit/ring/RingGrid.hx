@@ -12,7 +12,7 @@ class RingGrid {
   public final radialStep:Float;
   public final axialStep:Float;
   public function new(radiusMin:Float,
-    radiusMax:Float, zMin:Float, zMax:Float, radialSpacing:Float, axialSpacing:Float) {
+      radiusMax:Float, zMin:Float, zMax:Float, radialSpacing:Float, axialSpacing:Float) {
     if (!Math.isFinite(radiusMin) || !Math.isFinite(radiusMax)
       || radiusMin <= 0 || radiusMax <= radiusMin || !Math.isFinite(zMin) || !Math.isFinite(zMax)
       || zMax <= zMin) throw "ring grid needs finite increasing bounds and positive inner radius";

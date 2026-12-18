@@ -18,12 +18,10 @@ class EditorAppearance {
     canvas = dark ? rgb(0.075, 0.09, 0.11) : rgb(0.945, 0.955, 0.97);
     toolbar = theme.tokens.surfaceRaised;
     var accent = theme.tokens.accent;
-    toolbarSimulating = Color.rgba(
-      toolbar.red + (accent.red - toolbar.red) * 0.22,
+    toolbarSimulating = Color.rgba(toolbar.red + (accent.red - toolbar.red) * 0.22,
       toolbar.green + (accent.green - toolbar.green) * 0.22,
       toolbar.blue + (accent.blue - toolbar.blue) * 0.22,
-      1.0
-    );
+      1.0);
 
     // Button labels take their size from the editor's sheet (EditorStyles).
     theme.tokens.bodyFontSize = 14.0;

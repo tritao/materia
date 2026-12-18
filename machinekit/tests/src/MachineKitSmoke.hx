@@ -110,11 +110,9 @@ private class MassTestBlock extends MachineComponent {
     super("TEST-BLOCK", "10 mm test block", "aluminium 6061", true);
     addConnector("origin", Mount, AssemblyFrames.identity());
     addConnector("right", Mount, {x: 20, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1});
-    if (declared != null) declareMass(
-      declared,
+    if (declared != null) declareMass(declared,
       new Vector(1, 2, 3),
-      withInertia ? new InertiaTensor(2, 0, 0, 3, 0, 4) : null
-    );
+      withInertia ? new InertiaTensor(2, 0, 0, 3, 0, 4) : null);
   }
 
   override public function hasGeometry():Bool return true;
@@ -147,21 +145,19 @@ private class PortTestComponent extends MachineComponent {
 
   override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(1, 1, 1);
 
-  public function definePort(
-    name:String,
-    kind:PortKind,
-    role:PortRole,
-    iface:PortInterface,
-    required:Bool = false,
-    ?connector:String
-  ):Void addPort({
-    name: name,
-    kind: kind,
-    role: role,
-    iface: iface,
-    required: required,
-    connector: connector
-  });
+  public function definePort(name:String,
+      kind:PortKind,
+      role:PortRole,
+      iface:PortInterface,
+      required:Bool = false,
+      ?connector:String):Void addPort({
+        name: name,
+        kind: kind,
+        role: role,
+        iface: iface,
+        required: required,
+        connector: connector
+      });
 
   public function defineBridge(from:String, to:String):Void addBridge(from, to);
   public function defineConversion(from:String, to:String):Void addConversion(from, to);
@@ -224,17 +220,13 @@ class MachineKitSmoke {
     near(combinedInertia.zz, 0.63, "parallel axis inertia about z", 1e-8);
     check(combined.unaccountedInertia.length == 0, "computed inertia is fully accounted");
     check(combined.unaccounted.length == 1 && combined.unaccounted[0] == "RAIL-CUT", "unaccounted BOM extras");
-    assembly.addBomItem(
-      {partNumber: "TUBE-MASS", description: "Tube", quantity: 1, material: "polyurethane"},
+    assembly.addBomItem({partNumber: "TUBE-MASS", description: "Tube", quantity: 1, material: "polyurethane"},
       2,
-      Point(0.001, new Vector(10, 0, 5))
-    );
+      Point(0.001, new Vector(10, 0, 5)));
     var withTube = assembly.massProperties();
     near(withTube.mass, combined.mass + 0.002, "BOM extra mass uses quantity");
-    check(
-      withTube.unaccounted.length == 1 && withTube.unaccounted[0] == "RAIL-CUT",
-      "mass-accounted BOM line is not unaccounted"
-    );
+    check(withTube.unaccounted.length == 1 && withTube.unaccounted[0] == "RAIL-CUT",
+      "mass-accounted BOM line is not unaccounted");
 
     var inner = new MachineAssembly();
     inner.addComponent("a", block);
@@ -243,11 +235,9 @@ class MachineKitSmoke {
     var outer = new MachineAssembly();
     outer.include("unit", inner);
     near(outer.massProperties().mass, inner.massProperties().mass, "included assembly mass", 1e-9);
-    near(
-      outer.massProperties().centreOfMass.x,
+    near(outer.massProperties().centreOfMass.x,
       inner.massProperties().centreOfMass.x,
-      "included assembly centre of mass"
-    );
+      "included assembly centre of mass");
     var outerInertia:InertiaTensor = cast outer.massProperties().inertia;
     var innerInertia:InertiaTensor = cast inner.massProperties().inertia;
     near(outerInertia.yy, innerInertia.yy, "included assembly inertia");
@@ -267,45 +257,35 @@ class MachineKitSmoke {
     near(movingInertia.yy, 1.305, "configured moving inertia", 1e-8);
     var tubeItem:BomItem = {partNumber: "MOVING-TUBE", description: "Tube", quantity: 1, material: "polyurethane"};
     moving.addBomItem(tubeItem, 1, Attached(0.001, "b", new Vector(0, 0, 0)));
-    moving.addBomItem(
-      {partNumber: "FIXED-TUBE", description: "Fixed tube", quantity: 1, material: "polyurethane"},
+    moving.addBomItem({partNumber: "FIXED-TUBE", description: "Fixed tube", quantity: 1, material: "polyurethane"},
       1,
-      Point(0.001, new Vector(0, 0, 0))
-    );
+      Point(0.001, new Vector(0, 0, 0)));
     var at30 = moving.massProperties(state);
     state.setJoint("slide", 40);
     var at40 = moving.massProperties(state);
-    near(
-      at40.centreOfMass.x - at30.centreOfMass.x,
+    near(at40.centreOfMass.x - at30.centreOfMass.x,
       10 * (block.massProperties().mass + 0.001) / at40.mass,
       "moving member and attached tube shift centre of mass",
-      1e-9
-    );
+      1e-9);
     throws(() -> moving.addBomItem(tubeItem, 1, Attached(0.001, "missing", new Vector())), "Unknown assembly member");
     var offsetInner = new MachineAssembly();
     offsetInner.addComponent("part", block);
     offsetInner.addBomItem(tubeItem, 1, Attached(0.001, "part", new Vector(2, 0, 0)));
     var offsetOuter = new MachineAssembly();
     offsetOuter.include("unit", offsetInner, {x: 50, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1});
-    near(
-      offsetOuter.massProperties().centreOfMass.x,
+    near(offsetOuter.massProperties().centreOfMass.x,
       50 + (0.001 * 2) / (block.massProperties().mass + 0.001),
-      "included attached mass follows include pose"
-    );
+      "included attached mass follows include pose");
 
     var missing = new MachineAssembly();
     missing.addComponent("declared", new MassTestBlock(0.5));
     var incomplete = missing.massProperties();
-    check(
-      incomplete.inertia == null && incomplete.unaccountedInertia[0] == "declared",
-      "declared mass reports missing inertia"
-    );
+    check(incomplete.inertia == null && incomplete.unaccountedInertia[0] == "declared",
+      "declared mass reports missing inertia");
     var rotated = new MachineAssembly();
-    rotated.addComponent(
-      "declared",
+    rotated.addComponent("declared",
       new MassTestBlock(1, true),
-      {x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: Math.sqrt(0.5), qw: Math.sqrt(0.5)}
-    );
+      {x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: Math.sqrt(0.5), qw: Math.sqrt(0.5)});
     var rotatedInertia:InertiaTensor = cast rotated.massProperties().inertia;
     near(rotatedInertia.xx, 3, "declared tensor rotates into assembly frame");
     near(rotatedInertia.yy, 2, "declared tensor y moment rotates into assembly frame");
@@ -313,28 +293,18 @@ class MachineKitSmoke {
 
   public static function ports():Void {
     var path = InstancePath.of("robot/tool/cup");
-    check(
-      path.segments().join(",") == "robot,tool,cup" && path.parent() == "robot/tool",
-      "instance path exposes segments and parent"
-    );
+    check(path.segments().join(",") == "robot,tool,cup" && path.parent() == "robot/tool",
+      "instance path exposes segments and parent");
     throws(() -> new InstancePath("bad/name"), "cannot contain");
     var pathAssembly = new MachineAssembly();
     pathAssembly.group("Test");
     throws(() -> pathAssembly.addComponent("bad/name", new MassTestBlock()), "cannot contain");
-    check(
-      PortInterfaces.compatible(PushIn(6),
-      PushIn(6)) && !PortInterfaces.compatible(PushIn(6), PushIn(8)) && PortInterfaces.compatible(
-        Plug("M12", 4),
-        Plug("M12", 4)
-      ) && !PortInterfaces.compatible(
-        Plug("M12", 4),
-        Plug("M12", 5)
-      ) && PortInterfaces.compatible(
-        Thread("G1/8-M"),
-        Thread("G1/8-F")
-      ),
-      "port interfaces compare by value with thread mating rules"
-    );
+    check(PortInterfaces.compatible(PushIn(6),
+      PushIn(6)) && !PortInterfaces.compatible(PushIn(6), PushIn(8)) && PortInterfaces.compatible(Plug("M12", 4),
+      Plug("M12", 4)) && !PortInterfaces.compatible(Plug("M12", 4),
+      Plug("M12", 5)) && PortInterfaces.compatible(Thread("G1/8-M"),
+      Thread("G1/8-F")),
+      "port interfaces compare by value with thread mating rules");
 
     var changer = new PortTestComponent("CHANGER");
     changer.defineConnector("airFace");
@@ -375,15 +345,13 @@ class MachineKitSmoke {
     throws(() -> tool.connectPorts("missing", "none", "air", "cup", "vacuum"), "Unknown assembly member");
     throws(() -> tool.connectPorts("missing", "changer", "none", "cup", "vacuum"), "Unknown port");
     throws(() -> tool.exposePort("bad", "cup", "none"), "Unknown port");
-    tool.connectPorts(
-      "supply",
+    tool.connectPorts("supply",
       "changer",
       "toolAir",
       "manifold",
       "in",
       {partNumber: "TUBE-6", description: "6 mm tube", quantity: 1, material: "polyurethane"},
-      Attached(0.001, "changer", new Vector(0, 0, 0))
-    );
+      Attached(0.001, "changer", new Vector(0, 0, 0)));
     tool.connectPorts("air", "manifold", "out", "generator", "air");
     tool.connectPorts("vacuum", "generator", "vacuum", "cup", "vacuum");
     tool.exposePort("robotAir", "changer", "robotAir");
@@ -391,10 +359,8 @@ class MachineKitSmoke {
     check(toolProblems.length == 0, "compatible service path validates: " + Std.string(toolProblems.slice(0, 3)));
     check(tool.billOfMaterials().quantity("TUBE-6") == 1, "connection line reaches BOM");
     var source = tool.upstream("cup", "vacuum");
-    check(
-      source.port.instanceId == "changer" && source.port.portName == "robotAir" && source.external,
-      "cup vacuum traces through generator, manifold, and changer bridge"
-    );
+    check(source.port.instanceId == "changer" && source.port.portName == "robotAir" && source.external,
+      "cup vacuum traces through generator, manifold, and changer bridge");
     var model = new AssemblyModel();
     tool.addTo(model, "tool");
     check(model.definition().joints.length == 0, "port connections are not CAD mates");
@@ -411,11 +377,9 @@ class MachineKitSmoke {
     check(station.port("airSupply").instanceId == "tool/changer", "port can be re-exposed under a new name");
     check(top.portNames().length == 0, "a containing assembly does not inherit exposed ports");
     var includedSource = station.upstream("tool/cup", "vacuum");
-    check(
-      includedSource.port.instanceId == "tool/changer"
+    check(includedSource.port.instanceId == "tool/changer"
       && includedSource.port.portName == "robotAir" && includedSource.external,
-      "included service path retains its source"
-    );
+      "included service path retains its source");
     check(station.billOfMaterials().quantity("TUBE-6") == 1, "included line is counted once");
     var vacuumSource = new PortTestComponent("VACUUM-SOURCE");
     vacuumSource.definePort("vacuum", Vacuum, Supply, PushIn(6));
@@ -424,20 +388,16 @@ class MachineKitSmoke {
     reversed.addComponent("generator", vacuumSource);
     reversed.addComponent("cup", cup);
     reversed.connectPorts("reverse", "cup", "vacuum", "generator", "vacuum");
-    check(
-      reversed.upstream("cup", "vacuum").port.instanceId == "generator",
-      "consumer-first connection traces to its supply"
-    );
+    check(reversed.upstream("cup", "vacuum").port.instanceId == "generator",
+      "consumer-first connection traces to its supply");
     var unfinished = new MachineAssembly();
     unfinished.group("Test");
     unfinished.addComponent("source", vacuumSource);
     unfinished.addComponent("cup", cup);
     unfinished.addComponent("gripper", generator);
     unfinished.connectPorts("vacuum", "source", "vacuum", "cup", "vacuum");
-    check(
-      unfinished.upstream("cup", "vacuum").port.instanceId == "source",
-      "upstream works while another required input is unconnected"
-    );
+    check(unfinished.upstream("cup", "vacuum").port.instanceId == "source",
+      "upstream works while another required input is unconnected");
     throws(() -> unfinished.validate(), "Required consumer port");
     var incompleteTool = new MachineAssembly();
     incompleteTool.group("Vacuum tool");
@@ -472,10 +432,8 @@ class MachineKitSmoke {
     misleading.addComponent("device", unrelated);
     misleading.addComponent("power", power);
     misleading.connectPorts("feed", "power", "output", "device", "power");
-    check(
-      misleading.upstream("device", "air").port.instanceId == "device",
-      "upstream does not infer service conversion from unrelated power"
-    );
+    check(misleading.upstream("device", "air").port.instanceId == "device",
+      "upstream does not infer service conversion from unrelated power");
 
     var diagnosticsAssembly = new MachineAssembly();
 
@@ -487,11 +445,9 @@ class MachineKitSmoke {
     diagnosticsAssembly.addComponent("source", diagnosticsSource);
     diagnosticsAssembly.connectPorts("bad-kind", "source", "air", "cupA", "vacuum");
     var findings = diagnosticsAssembly.check().items;
-    check(
-      findings.length == 2 && findings[0].code == "port.kind-mismatch" && findings[0].subject == "bad-kind"
+    check(findings.length == 2 && findings[0].code == "port.kind-mismatch" && findings[0].subject == "bad-kind"
       && findings[1].code == "port.required-unconnected" && findings[1].subject == "cupB/vacuum",
-      "diagnostics collect independent connection and required-port faults"
-    );
+      "diagnostics collect independent connection and required-port faults");
     throws(() -> diagnosticsAssembly.validate(), "mismatched kinds");
     var structure = new MachineAssembly();
     structure.group("Test");
@@ -501,12 +457,10 @@ class MachineKitSmoke {
     structure.addMate("second", "fixed", "root", "origin", "child", "right");
     structure.addCoupling("missing-joints", "absent-a", "absent-b", 1);
     var structuralFindings = structure.check().items;
-    check(
-      structuralFindings.length == 2 && structuralFindings[0].code == "assembly.multiple-parents"
+    check(structuralFindings.length == 2 && structuralFindings[0].code == "assembly.multiple-parents"
       && structuralFindings[0].subject == "child" && structuralFindings[1].code == "assembly.missing-coupling-joint"
       && structuralFindings[1].subject == "missing-joints",
-      "diagnostics collect independent structural faults"
-    );
+      "diagnostics collect independent structural faults");
     throws(() -> structure.validateStructure(), "two parent joints");
 
 
@@ -572,19 +526,18 @@ class MachineKitSmoke {
       var original = try recipe.create() catch (error:Dynamic) throw '${recipe.id}: creating with its defaults: $error';
       check(original.type == recipe, 'recipe type mismatch ${recipe.id}');
       var values = original.values();
-      var restored = try recipe.create(values) catch (error:Dynamic) throw '${recipe.id}: rebuilding from its own values: $error';
+      var restored = try recipe.create(values) catch (error:Dynamic)
+        throw '${recipe.id}: rebuilding from its own values: $error';
       check(recipe.key(values) == recipe.key(restored.values()), 'recipe values mismatch ${recipe.id}');
       check(original.designation == restored.designation, 'recipe designation mismatch ${recipe.id}');
       var a = original.connectors(), b = restored.connectors();
       check(a.length == b.length, 'recipe connector count mismatch ${recipe.id}');
       for (i in 0...a.length) {
         check(a[i].name == b[i].name && a[i].role == b[i].role, 'recipe connector mismatch ${recipe.id}');
-        check(
-          a[i].frame.x == b[i].frame.x
+        check(a[i].frame.x == b[i].frame.x
           && a[i].frame.y == b[i].frame.y && a[i].frame.z == b[i].frame.z && a[i].frame.qx == b[i].frame.qx
           && a[i].frame.qy == b[i].frame.qy && a[i].frame.qz == b[i].frame.qz && a[i].frame.qw == b[i].frame.qw,
-          'recipe connector frame mismatch ${recipe.id}'
-        );
+          'recipe connector frame mismatch ${recipe.id}');
       }
       var first = original.geometry(), second = restored.geometry();
       near(first.massProperties().volume, second.massProperties().volume, 'recipe volume mismatch ${recipe.id}');
@@ -593,54 +546,45 @@ class MachineKitSmoke {
       second.close();
     }
     var bearing = MachineKitComponents.defaultRegistry().byId("machinekit.standard.deep-groove-bearing");
-    throws(
-      () -> bearing.create(new ComponentValues().setToken("designation", "NO-BEARING")),
-      "Unknown catalog designation"
-    );
+    throws(() -> bearing.create(new ComponentValues().setToken("designation", "NO-BEARING")),
+      "Unknown catalog designation");
     var pulley = MachineKitComponents.defaultRegistry().byId("machinekit.transmission.timing-pulley");
     throws(() -> pulley.create(new ComponentValues().setToken("profile", "UNKNOWN")), "Invalid choice");
-    var angleType = new ComponentType(
-      "test.angle",
+    var angleType = new ComponentType("test.angle",
       [new ComponentParameter("angle", ComponentParameterType.Angle, ComponentValue.Number(3))],
-      function(_:ComponentValues) return DeepGrooveBearing.metric("608")
-    );
+      function(_:ComponentValues) return DeepGrooveBearing.metric("608"));
     // Numbers are keyed by their exact 64-bit pattern, so an angle never overflows or rounds into another one.
     var angleKey = machinekit.component.ComponentNumberKey.encode(3);
-    check(angleType.key(null).indexOf('angle:${angleKey.length}:$angleKey') >= 0, "angle keys are exact 64-bit values: " + angleType.key(null));
-    var scalarType = new ComponentType(
-      "test.scalar",
+    check(angleType.key(null).indexOf('angle:${angleKey.length}:$angleKey') >= 0,
+      "angle keys are exact 64-bit values: " + angleType.key(null));
+    var scalarType = new ComponentType("test.scalar",
       [new ComponentParameter("scalar", ComponentParameterType.Scalar, ComponentValue.Number(3))],
-      function(_:ComponentValues) return DeepGrooveBearing.metric("608")
-    );
-    check(scalarType.key(null).indexOf('scalar:${angleKey.length}:$angleKey') >= 0, "scalar keys are exact 64-bit values: " + scalarType.key(null));
+      function(_:ComponentValues) return DeepGrooveBearing.metric("608"));
+    check(scalarType.key(null).indexOf('scalar:${angleKey.length}:$angleKey') >= 0,
+      "scalar keys are exact 64-bit values: " + scalarType.key(null));
     var screwRecipe = MachineKitComponents.defaultRegistry().byId("machinekit.standard.socket-head-cap-screw");
     var steelScrew = screwRecipe.create(new ComponentValues().setToken("propertyClass", "8.8"));
     check(steelScrew.bom.material == "steel 8.8", "non-default screw class supplies the BOM material");
-    check(
-      steelScrew.designation == "ISO4762-M5x20-8.8" && steelScrew.bom.partNumber != screwRecipe.create().bom.partNumber,
-      "non-default screw class has its own designation and BOM identity"
-    );
-    var customBearing = DeepGrooveBearing.custom(
-      {designation: "608", bore: 8, outside: 22, width: 7, chamfer: 0.3},
-      false
-    );
-    check(
-      customBearing.componentType() == null && StringTools.startsWith(
-        customBearing.designation,
-        "CUSTOM-BEARING-608-"
-      ) && customBearing.bom.partNumber == customBearing.designation && customBearing.bom.typeId == null,
-      "custom catalog dimensions produce a code-only, prefixed component"
-    );
-    var customBearingVariant = DeepGrooveBearing.custom(
-      {designation: "608", bore: 8.2, outside: 22, width: 7, chamfer: 0.3},
-      false
-    );
-    check(
-      customBearingVariant.bom.partNumber != customBearing.bom.partNumber,
-      "custom bearing dimensions retain distinct BOM identities"
-    );
-    var customMotor = NemaStepper.custom(
-      NemaStepper.catalog().get("17"),
+    check(steelScrew.designation == "ISO4762-M5x20-8.8"
+      && steelScrew.bom.partNumber != screwRecipe.create().bom.partNumber,
+      "non-default screw class has its own designation and BOM identity");
+    var customBearing = DeepGrooveBearing.custom({designation: "608", bore: 8, outside: 22, width: 7, chamfer: 0.3},
+      false);
+    check(customBearing.componentType() == null && StringTools.startsWith(customBearing.designation,
+      "CUSTOM-BEARING-608-") && customBearing.bom.partNumber == customBearing.designation
+      && customBearing.bom.typeId == null,
+      "custom catalog dimensions produce a code-only, prefixed component");
+    var customBearingVariant = DeepGrooveBearing.custom({
+      designation: "608",
+      bore: 8.2,
+      outside: 22,
+      width: 7,
+      chamfer: 0.3
+    },
+      false);
+    check(customBearingVariant.bom.partNumber != customBearing.bom.partNumber,
+      "custom bearing dimensions retain distinct BOM identities");
+    var customMotor = NemaStepper.custom(NemaStepper.catalog().get("17"),
       {
         designation: "17HS19-custom",
         frame: 17,
@@ -652,17 +596,12 @@ class MachineKitSmoke {
         mountScrew: "M3",
         tappedMount: true,
         mountHoleDepth: 4.5
-      }
-    );
-    check(
-      customMotor.componentType() == null && StringTools.startsWith(customMotor.designation, "CUSTOM-STEPPER-"),
-      "custom NEMA variants are code-only and prefixed"
-    );
+      });
+    check(customMotor.componentType() == null && StringTools.startsWith(customMotor.designation, "CUSTOM-STEPPER-"),
+      "custom NEMA variants are code-only and prefixed");
     customCodeOnly(HexBolt.custom(HexBolt.catalog().get("M5"), 20), "hex bolt");
-    customCodeOnly(
-      HexNut.custom(HexNut.catalog().get("M5"), machinekit.standard.FastenerThreads.coarse(5).mating()),
-      "hex nut"
-    );
+    customCodeOnly(HexNut.custom(HexNut.catalog().get("M5"), machinekit.standard.FastenerThreads.coarse(5).mating()),
+      "hex nut");
     customCodeOnly(FlatWasher.custom(FlatWasher.catalog().get("M5")), "flat washer");
     customCodeOnly(ParallelKey.custom(ParallelKey.catalog().get("2x2"), 10), "parallel key");
     customCodeOnly(RetainingRing.custom(RetainingRing.catalog().get("8")), "retaining ring");
@@ -685,28 +624,22 @@ class MachineKitSmoke {
       typeId: "test",
       valuesKey: "a"
     });
-    throws(
-      () -> conflicted.add({
-        partNumber: "X",
-        description: "same",
-        quantity: 1,
-        material: "steel",
-        typeId: "test",
-        valuesKey: "b"
-      }),
-      "conflicting"
-    );
+    throws(() -> conflicted.add({
+      partNumber: "X",
+      description: "same",
+      quantity: 1,
+      material: "steel",
+      typeId: "test",
+      valuesKey: "b"
+    }),
+      "conflicting");
   }
 
   static function customCodeOnly(component:MachineComponent, label:String):Void {
-    check(
-      component.componentType() == null && StringTools.startsWith(component.designation, "CUSTOM-"),
-      '$label custom spec is code-only and prefixed'
-    );
-    check(
-      component.bom.partNumber == component.designation && component.bom.typeId == null,
-      '$label custom spec has a code-only BOM line'
-    );
+    check(component.componentType() == null && StringTools.startsWith(component.designation, "CUSTOM-"),
+      '$label custom spec is code-only and prefixed');
+    check(component.bom.partNumber == component.designation && component.bom.typeId == null,
+      '$label custom spec has a code-only BOM line');
   }
 
   static function documentRecipes():Void {
@@ -722,79 +655,55 @@ class MachineKitSmoke {
       var toolInputCount = 0;
       for (tool in defaultComponent.toolSpecs()) toolInputCount += tool.parameters().length;
       check(recipeDefinition.output("body").purpose == DefinitionOutput.Geometry, "MachineKit recipe geometry output");
-      check(
-        recipeDefinition.outputs().length == defaultComponent.toolSpecs().length + 1,
-        "MachineKit stores geometry and type-level tool outputs"
-      );
-      check(
-        recipeDefinition.inputs().length == registered.parameters().length + toolInputCount + 1,
-        "MachineKit defines typed tool inputs with defaults"
-      );
+      check(recipeDefinition.outputs().length == defaultComponent.toolSpecs().length + 1,
+        "MachineKit stores geometry and type-level tool outputs");
+      check(recipeDefinition.inputs().length == registered.parameters().length + toolInputCount + 1,
+        "MachineKit defines typed tool inputs with defaults");
     }
     registryDocument.close();
     var routeDocument = new Document();
     var routeType = MachineKitComponents.defaultRegistry().byId("machinekit.pneumatic.routed-hose");
-    var routeDefinition = MachineKitDocuments.define(
-      routeDocument,
+    var routeDefinition = MachineKitDocuments.define(routeDocument,
       routeType,
-      routeType.defaults().setToken("route", '[{"x":0,"y":0,"z":0},{"x":0,"y":0,"z":80},{"x":30,"y":0,"z":80}]')
-    );
+      routeType.defaults().setToken("route", '[{"x":0,"y":0,"z":0},{"x":0,"y":0,"z":80},{"x":30,"y":0,"z":80}]'));
     var routeInstance = routeDocument.createInstance("Hose", routeDefinition);
-    check(
-      MachineKitRecipes.component(routeInstance).connector("end").frame.x == 30,
-      "text route input builds the saved connector frame"
-    );
+    check(MachineKitRecipes.component(routeInstance).connector("end").frame.x == 30,
+      "text route input builds the saved connector frame");
     var reloadedRoute = DocumentCodec.decode(DocumentCodec.encode(routeDocument));
     var reloadedInstance:cadkit.parametric.InstanceElement = cast reloadedRoute.element(routeInstance.id);
-    check(
-      MachineKitRecipes.component(reloadedInstance).connector("end").frame.x == 30,
-      "text route input survives document save and reload"
-    );
+    check(MachineKitRecipes.component(reloadedInstance).connector("end").frame.x == 30,
+      "text route input survives document save and reload");
     reloadedRoute.close();
     routeDocument.close();
     var document = new Document();
     var type = MachineKitComponents.defaultRegistry().byId("machinekit.standard.deep-groove-bearing");
     var definition = MachineKitDocuments.define(document, type);
-    check(
-      definition.property("machinekit.type") != null && definition.properties().length == 1,
-      "only recipe identity is stored"
-    );
+    check(definition.property("machinekit.type") != null && definition.properties().length == 1,
+      "only recipe identity is stored");
     var first = document.createInstance("Bearing A", definition);
     var second = document.createInstance("Bearing B", definition);
-    check(
-      MachineKitDocuments.partNumber(first) == "608-2Z" && MachineKitDocuments.catalogSource(first) != null,
-      "recipe metadata is computed from the instance"
-    );
+    check(MachineKitDocuments.partNumber(first) == "608-2Z" && MachineKitDocuments.catalogSource(first) != null,
+      "recipe metadata is computed from the instance");
     var firstVolume = first.shape().volume();
     var secondVolume = second.shape().volume();
     check(firstVolume == secondVolume, "shared bearing geometry");
     first.setTypedOverride("detail", "envelope");
-    check(
-      first.shape().volume() != firstVolume && second.shape().volume() == secondVolume,
-      "detail input selects geometry fidelity per instance"
-    );
+    check(first.shape().volume() != firstVolume && second.shape().volume() == secondVolume,
+      "detail input selects geometry fidelity per instance");
     first.removeOverride("detail");
     var bearingSeat = document.definitionOutput(first, "bearingSeat").volume();
     check(bearingSeat > 0, "bearing seat tool output");
-    check(
-      definition.input("tool_bearingSeat_fit").defaultValue == "Slip",
-      "bearing seat fit has a typed definition default"
-    );
-    check(
-      definition.input("tool_bearingSeat_depth").defaultValue == 7,
-      "bearing seat depth has a typed definition default"
-    );
+    check(definition.input("tool_bearingSeat_fit").defaultValue == "Slip",
+      "bearing seat fit has a typed definition default");
+    check(definition.input("tool_bearingSeat_depth").defaultValue == 7,
+      "bearing seat depth has a typed definition default");
     first.setTypedOverride("tool_bearingSeat_fit", "Interference");
-    check(
-      document.definitionOutput(first, "bearingSeat").volume() != bearingSeat,
-      "bearing seat fit override changes tool geometry"
-    );
+    check(document.definitionOutput(first, "bearingSeat").volume() != bearingSeat,
+      "bearing seat fit override changes tool geometry");
     first.removeOverride("tool_bearingSeat_fit");
     first.setTypedOverride("tool_bearingSeat_depth", 3.0);
-    check(
-      document.definitionOutput(first, "bearingSeat").volume() != bearingSeat,
-      "bearing seat depth override changes tool geometry"
-    );
+    check(document.definitionOutput(first, "bearingSeat").volume() != bearingSeat,
+      "bearing seat depth override changes tool geometry");
     first.removeOverride("tool_bearingSeat_depth");
     var firstBack = first.connector("back").location.plane.origin.z;
     document.setElementPlacement(first, new Placement(new Plane(new Vector(10, 20, 30), Vector.X(), Vector.Z())));
@@ -809,11 +718,9 @@ class MachineKitSmoke {
     check(MachineKitDocuments.partNumber(second) == "6000-2Z", "part number follows the instance override");
     check(second.shape().volume() != firstVolume, "bearing override updates one instance");
     near(first.shape().volume(), firstVolume, "other bearing retains its volume");
-    check(
-      second.connector("back").location.plane.origin.z != firstBack
+    check(second.connector("back").location.plane.origin.z != firstBack
       && first.connector("back").location.plane.origin.z == firstBack + 30,
-      "bearing override updates one connector set"
-    );
+      "bearing override updates one connector set");
     var bom = MachineKitDocuments.bom(document);
     check(bom.quantity("608-2Z") == 1 && bom.quantity("6000-2Z") == 1,
       "document BOM groups recipe instances by values");
@@ -826,10 +733,8 @@ class MachineKitSmoke {
     check(MachineKitDocuments.bom(document).quantity("608-2Z") == 2, "BOM follows undo");
     check(document.redo() && second.resolvedToken("designation") == "6000", "recipe override redo");
     var unique = second.makeUnique();
-    check(
-      unique.id.value != definition.id.value && first.definitionId.value == definition.id.value,
-      "makeUnique isolates one recipe instance"
-    );
+    check(unique.id.value != definition.id.value && first.definitionId.value == definition.id.value,
+      "makeUnique isolates one recipe instance");
     var uniqueSaved = DocumentCodec.decode(DocumentCodec.encode(document));
     check(MachineKitDocuments.bom(uniqueSaved).lines().length == 2, "unique recipe survives reload");
     uniqueSaved.close();
@@ -838,54 +743,39 @@ class MachineKitSmoke {
     var tools = new Document();
     var screwType = MachineKitComponents.defaultRegistry().byId("machinekit.standard.socket-head-cap-screw");
     var screw = tools.createInstance("Screw", MachineKitDocuments.define(tools, screwType));
-    for (name in ["clearanceHole", "tapHole", "counterboreHole"]) check(
-      tools.definitionOutput(screw, name).volume() > 0,
-      "screw tool output " + name
-    );
+    for (name in ["clearanceHole", "tapHole", "counterboreHole"]) check(tools.definitionOutput(screw, name).volume()
+      > 0,
+      "screw tool output " + name);
     var mediumClearance = tools.definitionOutput(screw, "clearanceHole").volume();
     screw.setTypedOverride("tool_clearanceHole_fit", "Coarse");
-    check(
-      tools.definitionOutput(screw, "clearanceHole").volume() != mediumClearance,
-      "screw clearance fit override changes tool geometry"
-    );
+    check(tools.definitionOutput(screw, "clearanceHole").volume() != mediumClearance,
+      "screw clearance fit override changes tool geometry");
     var screwComponent = SocketHeadCapScrew.metric("M5", 2);
     var counterbore:Null<machinekit.component.ToolSpec> = null;
     for (tool in screwComponent.toolSpecs()) if (tool.name == "counterboreHole") counterbore = tool;
-    check(
-      counterbore != null && counterbore.defaults().number("depth") > screwComponent.spec.counterboreDepth,
-      "counterbore default depth covers the screw head"
-    );
+    check(counterbore != null && counterbore.defaults().number("depth") > screwComponent.spec.counterboreDepth,
+      "counterbore default depth covers the screw head");
     var nutType = MachineKitComponents.defaultRegistry().byId("machinekit.standard.hex-nut");
     var nut = tools.createInstance("Nut", MachineKitDocuments.define(tools, nutType));
     check(tools.definitionOutput(nut, "pocket").volume() > 0, "HexNut exposes a valid pocket tool output");
     var slipHousing = new FlangeBearingHousing(DeepGrooveBearing.metric("608"), BearingHousingFit.Slip);
     var interferenceHousing = new FlangeBearingHousing(DeepGrooveBearing.metric("608"), BearingHousingFit.Interference);
-    check(
-      slipHousing.tool("bearingSeat", new ComponentValues()).volume() != interferenceHousing.tool(
-        "bearingSeat",
-        new ComponentValues()
-      ).volume(),
-      "flange bearing housing tool uses its selected fit"
-    );
+    check(slipHousing.tool("bearingSeat", new ComponentValues()).volume() != interferenceHousing.tool("bearingSeat",
+      new ComponentValues()).volume(),
+      "flange bearing housing tool uses its selected fit");
     var motorType = MachineKitComponents.defaultRegistry().byId("machinekit.motion.nema-stepper");
     var motor = tools.createInstance("Motor", MachineKitDocuments.define(tools, motorType));
     check(tools.definitionOutput(motor, "mountingCutout").volume() > 0, "motor cutout output");
     var flangeType = MachineKitComponents.defaultRegistry().byId("machinekit.robotics.robot-flange");
     var flange = tools.createInstance("Flange", MachineKitDocuments.define(tools, flangeType));
-    check(
-      flange.connectorNames().indexOf("bolt4") >= 0 && flange.connectorNames().indexOf("bolt5") < 0,
-      "flange starts with four bolt connectors"
-    );
+    check(flange.connectorNames().indexOf("bolt4") >= 0 && flange.connectorNames().indexOf("bolt5") < 0,
+      "flange starts with four bolt connectors");
     flange.setTypedOverride("boltCount", 6);
-    check(
-      flange.connectorNames().indexOf("bolt5") >= 0 && flange.connectorNames().indexOf("bolt6") >= 0,
-      "flange grows its connector set"
-    );
+    check(flange.connectorNames().indexOf("bolt5") >= 0 && flange.connectorNames().indexOf("bolt6") >= 0,
+      "flange grows its connector set");
     flange.setTypedOverride("boltCount", 3);
-    check(
-      flange.connectorNames().indexOf("bolt3") >= 0 && flange.connectorNames().indexOf("bolt4") < 0,
-      "flange shrinks its connector set"
-    );
+    check(flange.connectorNames().indexOf("bolt3") >= 0 && flange.connectorNames().indexOf("bolt4") < 0,
+      "flange shrinks its connector set");
     var railType = MachineKitComponents.defaultRegistry().byId("machinekit.motion.linear-rail");
     var rail = tools.createInstance("Rail", MachineKitDocuments.define(tools, railType));
     var shortMounts = rail.connectorNames().length;
@@ -915,10 +805,9 @@ class MachineKitSmoke {
     if (!value) throw message;
   }
 
-  static function near(actual:Float, expected:Float, message:String, tolerance:Float = 1e-6):Void check(
-    Math.abs(actual - expected) <= tolerance * Math.max(1, Math.abs(expected)),
-    '$message: $actual != $expected'
-  );
+  static function near(actual:Float, expected:Float, message:String,
+      tolerance:Float = 1e-6):Void check(Math.abs(actual - expected) <= tolerance * Math.max(1, Math.abs(expected)),
+    '$message: $actual != $expected');
 
   static function throws(action:() -> Void, fragment:String):Void {
     try {
@@ -936,7 +825,7 @@ class MachineKitSmoke {
     check(part.solidCount() == 1, '$message has ${part.solidCount()} solids');
   }
 
-  static function bounds(part:Part): {minX: Float, minZ: Float, maxX: Float, maxZ: Float} {
+  static function bounds(part:Part):{minX:Float, minZ:Float, maxX:Float, maxZ:Float} {
     var box = part.shape.bounds();
     return {
       minX: box.get_min().get_x(),
@@ -947,7 +836,7 @@ class MachineKitSmoke {
   }
 
   static function annulus(outside:Float,
-    inside:Float, length:Float):Float return Math.PI * (outside * outside - inside * inside) / 4 * length;
+      inside:Float, length:Float):Float return Math.PI * (outside * outside - inside * inside) / 4 * length;
 
   static function bearings():Void {
     var bearing = DeepGrooveBearing.metric("6204");
@@ -955,10 +844,8 @@ class MachineKitSmoke {
     check(bearing.bore == 20 && bearing.outside == 47 && bearing.width == 14, "6204 dimensions");
     for (designation in DeepGrooveBearing.catalog().designations()) DeepGrooveBearing.metric(designation, false);
     throws(() -> DeepGrooveBearing.metric("6299"), 'Unknown deep groove bearing "6299"');
-    throws(
-      () -> DeepGrooveBearing.custom({designation: "invalid", bore: 10, outside: 20, width: 6, chamfer: 2}, false),
-      "Invalid deep groove bearing"
-    );
+    throws(() -> DeepGrooveBearing.custom({designation: "invalid", bore: 10, outside: 20, width: 6, chamfer: 2}, false),
+      "Invalid deep groove bearing");
 
     var envelope = bearing.geometry(Envelope);
     solid(envelope, "bearing envelope");
@@ -1167,17 +1054,13 @@ class MachineKitSmoke {
     throws(() -> ParallelKey.forShaft(100, 10), "No DIN 6885-1 key fits shaft diameter 100");
     throws(() -> ParallelKey.forShaft(0, 10), "positive shaft diameter");
     throws(() -> ParallelKey.forShaft(5.9, 10), "No DIN 6885-1 key fits shaft diameter 5.9");
-    throws(
-      () -> ParallelKey.custom({minShaft: 6, maxShaft: 8, width: 2, height: 2, shaftDepth: 2.1, hubDepth: 1}, 10),
-      "inconsistent DIN 6885 dimensions"
-    );
+    throws(() -> ParallelKey.custom({minShaft: 6, maxShaft: 8, width: 2, height: 2, shaftDepth: 2.1, hubDepth: 1}, 10),
+      "inconsistent DIN 6885 dimensions");
 
-    var shaft = new SteppedShaft(
-      [{diameter: 8, length: 51.5}, {diameter: 6, length: 8.5}],
+    var shaft = new SteppedShaft([{diameter: 8, length: 51.5}, {diameter: 6, length: 8.5}],
       [{name: "bearingA", z: 10}, {name: "bearingB", z: 43}],
       [{name: "outputKey", z0: 52, key: key}],
-      [{name: "ring", z0: 50, width: 1.2, diameter: 7.6}]
-    );
+      [{name: "ring", z0: 50, width: 1.2, diameter: 7.6}]);
     near(shaft.totalLength, 60, "shaft total length");
     near(shaft.diameterAt(0), 8, "shaft start diameter");
     near(shaft.diameterAt(51.5), 6, "shaft boundary belongs to the next section");
@@ -1194,25 +1077,25 @@ class MachineKitSmoke {
     // Groove: an outer annulus 7.6..8 wide 1.2. Keyway: the 2 mm slot's circular segment above y=1.8.
     var grooveVolume = Math.PI * (16 - 3.8 * 3.8) * 1.2;
     var keywayVolume = 6 * (Math.sqrt(8) + 9 * Math.atan2(1, Math.sqrt(8)) - 3.6);
-    near(
-      preview.volume(),
+    near(preview.volume(),
       Math.PI * 16 * 51.5 + Math.PI * 9 * 8.5 - grooveVolume - keywayVolume,
       "preview removes the outer groove annulus and keyway",
-      1e-3
-    );
+      1e-3);
     var previewBox = bounds(preview);
     near(previewBox.maxX, 4, "groove leaves the shaft's outer surface elsewhere");
     preview.close();
     // A shaft with faces, a keyway or a groove has a capped geometry identity, which those features change.
-    var plain = new SteppedShaft([{diameter: 8, length: 51.5}, {diameter: 6, length: 8.5}], [{name: "bearingA", z: 10}, {name: "bearingB", z: 43}],
+    var plain = new SteppedShaft([{diameter: 8, length: 51.5}, {diameter: 6, length: 8.5}], [
+      {name: "bearingA", z: 10},
+      {name: "bearingB", z: 43}
+    ],
       [], [{name: "ring", z0: 50, width: 1.2, diameter: 7.6}]);
     check(StringTools.startsWith(shaft.designation, "SHAFT-STEPPED-")
-      && shaft.designation.length <= machinekit.component.PartNumberLint.MAX_LENGTH && shaft.designation != plain.designation,
+      && shaft.designation.length <= machinekit.component.PartNumberLint.MAX_LENGTH
+      && shaft.designation != plain.designation,
       "shaft designation identifies its faces, keyway and groove: " + shaft.designation);
-    check(
-      new SteppedShaft([{diameter: 6.35, length: 20}]).designation == "SHAFT-6.35x20",
-      "fractional shaft designation is rounded, not a raw float"
-    );
+    check(new SteppedShaft([{diameter: 6.35, length: 20}]).designation == "SHAFT-6.35x20",
+      "fractional shaft designation is rounded, not a raw float");
 
     near(shaft.connector("input").frame.z, 0, "shaft input connector");
     near(shaft.connector("output").frame.z, 60, "shaft output connector");
@@ -1224,8 +1107,7 @@ class MachineKitSmoke {
     near(shaft.journalDiameterAt(10, BearingShaftFit.Slip), 7.99, "shaft slip journal fit");
     near(shaft.journalDiameterAllowance(10, 0.02), 8.02, "shaft explicit journal allowance");
 
-    var detailedShaft = new SteppedShaft(
-      [{diameter: 12, length: 20}, {diameter: 8, length: 20}],
+    var detailedShaft = new SteppedShaft([{diameter: 12, length: 20}, {diameter: 8, length: 20}],
       null,
       null,
       null,
@@ -1235,16 +1117,14 @@ class MachineKitSmoke {
         inputThread: {diameter: 10, pitch: 1.5, length: 6},
         outputThread: {diameter: 6, pitch: 1, length: 5},
         shoulders: [{z: 20, reliefWidth: 2, reliefDiameter: 7.5}]
-      }
-    );
+      });
     // Chamfers, shoulders and threads are part of the shaft's capped geometry identity.
     var undetailedShaft = new SteppedShaft([{diameter: 12, length: 20}, {diameter: 8, length: 20}]);
     check(StringTools.startsWith(detailedShaft.designation, "SHAFT-STEPPED-")
       && detailedShaft.designation.length <= machinekit.component.PartNumberLint.MAX_LENGTH
       && detailedShaft.designation != undetailedShaft.designation,
       "detailed shaft designation identifies chamfers, shoulders and threads: " + detailedShaft.designation);
-    var otherDetailedShaft = new SteppedShaft(
-      [{diameter: 12, length: 20}, {diameter: 8, length: 20}],
+    var otherDetailedShaft = new SteppedShaft([{diameter: 12, length: 20}, {diameter: 8, length: 20}],
       null,
       null,
       null,
@@ -1254,12 +1134,9 @@ class MachineKitSmoke {
         inputThread: {diameter: 10, pitch: 1.5, length: 6},
         outputThread: {diameter: 6, pitch: 1, length: 5},
         shoulders: [{z: 20, reliefWidth: 2, reliefDiameter: 7.5}]
-      }
-    );
-    check(
-      otherDetailedShaft.bom.partNumber != detailedShaft.bom.partNumber,
-      "different shaft features have different BOM part numbers"
-    );
+      });
+    check(otherDetailedShaft.bom.partNumber != detailedShaft.bom.partNumber,
+      "different shaft features have different BOM part numbers");
     var shaftBom = new machinekit.component.Bom();
     shaftBom.addComponent(detailedShaft);
     shaftBom.addComponent(otherDetailedShaft);
@@ -1275,110 +1152,75 @@ class MachineKitSmoke {
     check(detailedPreview.shape.threadedFaces().length == 2, "detailed shaft marks both threaded ends");
     var shaftFaces = detailedPreview.shape.elementNames(CadKit.ShapeKind.Face);
     for (edge in ["input-thread", "output-thread", "undercut-1", "input-chamfer", "section-1", "section-2"])
-      check([for (name in shaftFaces) if (name.indexOf(':e.$edge)') >= 0) name].length == 1, 'detailed shaft names its $edge face: $shaftFaces');
+      check([for (name in shaftFaces) if (name.indexOf(':e.$edge)') >= 0) name].length == 1,
+        'detailed shaft names its $edge face: $shaftFaces');
     detailedPreview.close();
     detailedEnvelope.close();
 
     throws(() -> new SteppedShaft([{diameter: -1, length: 10}]), "positive diameter and length");
-    throws(
-      () -> new SteppedShaft([{diameter: 12, length: 20}, {diameter: 8, length: 20}], null, null, null,
-        {shoulders: [{z: 20, fillet: 0.5, reliefWidth: 2, reliefDiameter: 7.5}]}),
-      "takes a root fillet or an undercut, not both"
-    );
+    throws(() -> new SteppedShaft([{diameter: 12, length: 20}, {diameter: 8, length: 20}], null, null, null,
+      {shoulders: [{z: 20, fillet: 0.5, reliefWidth: 2, reliefDiameter: 7.5}]}),
+      "takes a root fillet or an undercut, not both");
     throws(() -> new SteppedShaft([{diameter: 8,
       length: 10}], [{name: "x", z: 20}]), 'Face "x" lies outside the shaft');
-    throws(
-      () -> new SteppedShaft([{diameter: 8, length: 10}], null, [{name: "k", z0: 5, key: ParallelKey.forShaft(6, 8)}]),
-      'Keyway "k" lies outside the shaft'
-    );
-    throws(
-      () -> new SteppedShaft(
-        [{diameter: 8, length: 10}, {diameter: 6, length: 10}],
-        null,
-        [{name: "k", z0: 8, key: ParallelKey.forShaft(6, 4)}]
-      ),
-      'Keyway "k" must lie within one shaft section'
-    );
-    throws(
-      () -> new SteppedShaft([{diameter: 2, length: 10}], null, [{name: "k", z0: 0, key: ParallelKey.forShaft(6, 4)}]),
-      'Keyway "k" is deeper than the shaft radius'
-    );
-    throws(
-      () -> new SteppedShaft([{diameter: 8, length: 10}], null, null, [{z0: 0, width: 20, diameter: 6}]),
-      "Retaining ring groove lies outside the shaft"
-    );
-    throws(
-      () -> new SteppedShaft(
-        [{diameter: 8, length: 10}, {diameter: 6, length: 10}],
-        null,
-        null,
-        [{z0: 8, width: 4, diameter: 5}]
-      ),
-      "Retaining ring groove must lie within one shaft section"
-    );
-    throws(
-      () -> new SteppedShaft([{diameter: 8, length: 10}], null, null, [{z0: 0, width: 2, diameter: 9}]),
-      "Retaining ring groove diameter must be smaller than the shaft"
-    );
-    throws(
-      () -> new SteppedShaft(
-        [{diameter: 10, length: 10}, {diameter: 12, length: 2}, {diameter: 10, length: 10}],
-        null,
-        [{name: "k", z0: 8, key: ParallelKey.forShaft(10, 6)}]
-      ),
-      'Keyway "k" must lie within one shaft section'
-    );
-    throws(
-      () -> new SteppedShaft(
-        [{diameter: 10, length: 10}, {diameter: 12, length: 2}, {diameter: 10, length: 10}],
-        null,
-        null,
-        [{z0: 9, width: 4, diameter: 9}]
-      ),
-      "Retaining ring groove must lie within one shaft section"
-    );
-    throws(
-      () -> new SteppedShaft(
-        [{diameter: 12, length: 40}],
-        null,
-        [{name: "k", z0: 0, key: ParallelKey.metric("10x8", 20)}]
-      ),
-      'Keyway "k" is too wide for the shaft'
-    );
-    throws(
-      () -> new SteppedShaft([{diameter: 8, length: 10}], null, null, null, {inputChamfer: 4.1}),
-      "smaller than its radius"
-    );
-    throws(
-      () -> new SteppedShaft(
-        [{diameter: 8, length: 10}],
-        null,
-        null,
-        null,
-        {inputThread: {diameter: 8, pitch: 1, length: 4}}
-      ),
-      "below the shaft diameter"
-    );
-    throws(
-      () -> new SteppedShaft(
-        [{diameter: 12, length: 20}, {diameter: 8, length: 20}],
-        null,
-        null,
-        null,
-        {shoulders: [{z: 20, fillet: 2}]}
-      ),
-      "fillet at z=20 is too large"
-    );
-    throws(
-      () -> new SteppedShaft(
-        [{diameter: 8, length: 10}, {diameter: 6, length: 10}],
-        null,
-        null,
-        null,
-        {shoulders: [{z: 5, reliefWidth: 1, reliefDiameter: 4}]}
-      ),
-      "not a section boundary"
-    );
+    throws(() -> new SteppedShaft([{diameter: 8, length: 10}], null, [{
+      name: "k",
+      z0: 5,
+      key: ParallelKey.forShaft(6, 8)
+    }]),
+      'Keyway "k" lies outside the shaft');
+    throws(() -> new SteppedShaft([{diameter: 8, length: 10}, {diameter: 6, length: 10}],
+      null,
+      [{name: "k", z0: 8, key: ParallelKey.forShaft(6, 4)}]),
+      'Keyway "k" must lie within one shaft section');
+    throws(() -> new SteppedShaft([{diameter: 2, length: 10}], null, [{
+      name: "k",
+      z0: 0,
+      key: ParallelKey.forShaft(6, 4)
+    }]),
+      'Keyway "k" is deeper than the shaft radius');
+    throws(() -> new SteppedShaft([{diameter: 8, length: 10}], null, null, [{z0: 0, width: 20, diameter: 6}]),
+      "Retaining ring groove lies outside the shaft");
+    throws(() -> new SteppedShaft([{diameter: 8, length: 10}, {diameter: 6, length: 10}],
+      null,
+      null,
+      [{z0: 8, width: 4, diameter: 5}]),
+      "Retaining ring groove must lie within one shaft section");
+    throws(() -> new SteppedShaft([{diameter: 8, length: 10}], null, null, [{z0: 0, width: 2, diameter: 9}]),
+      "Retaining ring groove diameter must be smaller than the shaft");
+    throws(() -> new SteppedShaft([{diameter: 10, length: 10}, {diameter: 12, length: 2}, {diameter: 10, length: 10}],
+      null,
+      [{name: "k", z0: 8, key: ParallelKey.forShaft(10, 6)}]),
+      'Keyway "k" must lie within one shaft section');
+    throws(() -> new SteppedShaft([{diameter: 10, length: 10}, {diameter: 12, length: 2}, {diameter: 10, length: 10}],
+      null,
+      null,
+      [{z0: 9, width: 4, diameter: 9}]),
+      "Retaining ring groove must lie within one shaft section");
+    throws(() -> new SteppedShaft([{diameter: 12, length: 40}],
+      null,
+      [{name: "k", z0: 0, key: ParallelKey.metric("10x8", 20)}]),
+      'Keyway "k" is too wide for the shaft');
+    throws(() -> new SteppedShaft([{diameter: 8, length: 10}], null, null, null, {inputChamfer: 4.1}),
+      "smaller than its radius");
+    throws(() -> new SteppedShaft([{diameter: 8, length: 10}],
+      null,
+      null,
+      null,
+      {inputThread: {diameter: 8, pitch: 1, length: 4}}),
+      "below the shaft diameter");
+    throws(() -> new SteppedShaft([{diameter: 12, length: 20}, {diameter: 8, length: 20}],
+      null,
+      null,
+      null,
+      {shoulders: [{z: 20, fillet: 2}]}),
+      "fillet at z=20 is too large");
+    throws(() -> new SteppedShaft([{diameter: 8, length: 10}, {diameter: 6, length: 10}],
+      null,
+      null,
+      null,
+      {shoulders: [{z: 5, reliefWidth: 1, reliefDiameter: 4}]}),
+      "not a section boundary");
   }
 
   static function shaftHardware():Void {
@@ -1581,10 +1423,8 @@ class MachineKitSmoke {
     near(detailedPart.volume(), (40 * 40 - 34 * 34) * 100, "node-centred mitre preserves full stock volume");
     detailedPart.close();
     near(detailedFrame.cutList()[0].totalLength, 105, "mitre cut list includes its long point");
-    throws(
-      () -> detailedFrame.member("badSetback", "A", "B", tube, null, Mitre(0), null),
-      "end-cut setback must be positive"
-    );
+    throws(() -> detailedFrame.member("badSetback", "A", "B", tube, null, Mitre(0), null),
+      "end-cut setback must be positive");
 
     var mitreCorner = new FrameAssembly(), mitreTube = new RectTube(20, 20, 2);
     mitreCorner.point("A", -100, 0, 0);
@@ -1596,11 +1436,9 @@ class MachineKitSmoke {
     near(mitreCorner.cutLength("vertical"), 110, "vertical mitre cut length to long point");
     var horizontalMiter = mitreCorner.geometry("horizontal"), verticalMiter = mitreCorner.geometry("vertical");
     var analyticCornerVolume = 2 * (20 * 20 - 16 * 16) * 100;
-    near(
-      horizontalMiter.volume() + verticalMiter.volume(),
+    near(horizontalMiter.volume() + verticalMiter.volume(),
       analyticCornerVolume,
-      "two 20 mm mitred tubes preserve analytic stock volume"
-    );
+      "two 20 mm mitred tubes preserve analytic stock volume");
     checkOverlap(horizontalMiter, verticalMiter, 0, "L-corner mitres meet without overlap");
     var miterUnion = Solids.union([mitreCorner.geometry("horizontal"), mitreCorner.geometry("vertical")]);
     near(miterUnion.volume(), analyticCornerVolume, "mitred L-corner union matches analytic stock volume");
@@ -1637,16 +1475,12 @@ class MachineKitSmoke {
     check(shifted.designation == "SPUR-M2-17T-X0.1-B0.2", "profile-shifted gear designation");
     near(shifted.outsideDiameter, 38.4, "profile-shifted gear outside diameter");
     near(shifted.rootDiameter, 29.4, "profile-shifted gear root diameter");
-    near(
-      shifted.pitchToothThickness(),
+    near(shifted.pitchToothThickness(),
       Math.PI + 0.4 * Math.tan(SpurGear.STANDARD_PRESSURE_ANGLE) - 0.2,
-      "profile-shifted gear tooth thickness"
-    );
-    near(
-      SpurGear.minimumProfileShift(17),
+      "profile-shifted gear tooth thickness");
+    near(SpurGear.minimumProfileShift(17),
       1 - 17 * Math.pow(Math.sin(SpurGear.STANDARD_PRESSURE_ANGLE), 2) / 2,
-      "profile-shift minimum"
-    );
+      "profile-shift minimum");
     throws(() -> new SpurGear(2, 20, 12, SpurGear.STANDARD_PRESSURE_ANGLE, -1), "between -1 and 1.25");
     throws(() -> new SpurGear(2, 20, 12, SpurGear.STANDARD_PRESSURE_ANGLE, 0, -0.1), "non-negative");
     throws(() -> new SpurGear(2, 20, 12, SpurGear.STANDARD_PRESSURE_ANGLE, 0, 4), "leaves no tooth thickness");
@@ -1671,69 +1505,47 @@ class MachineKitSmoke {
     var pairModel = new AssemblyModel();
     pair.addTo(pairModel, "gearbox");
     var pairState = pairModel.initialState("gear-pair");
-    check(
-      pair.connector("inputAxis", "gearbox").instanceId == "gearbox/a",
-      "gear pair exposes its input axis through the prefix"
-    );
-    near(
-      pairState.worldConnector("gearbox/b", "axis").x,
+    check(pair.connector("inputAxis", "gearbox").instanceId == "gearbox/a",
+      "gear pair exposes its input axis through the prefix");
+    near(pairState.worldConnector("gearbox/b", "axis").x,
       pair.centerDistance,
-      "gear pair places output gear through MachineAssembly.addTo"
-    );
-    check(
-      pair.billOfMaterials().quantity(pinion.designation) == 1
+      "gear pair places output gear through MachineAssembly.addTo");
+    check(pair.billOfMaterials().quantity(pinion.designation) == 1
       && pair.billOfMaterials().quantity(gear.designation) == 1,
-      "gear pair BOM counts both gears"
-    );
-    var shiftedPair = GearPair.mesh(
-      new SpurGear(2, 17, 12, SpurGear.STANDARD_PRESSURE_ANGLE, 0.1, 0.1),
-      new SpurGear(2, 20, 12, SpurGear.STANDARD_PRESSURE_ANGLE, 0.2, 0.05)
-    );
+      "gear pair BOM counts both gears");
+    var shiftedPair = GearPair.mesh(new SpurGear(2, 17, 12, SpurGear.STANDARD_PRESSURE_ANGLE, 0.1, 0.1),
+      new SpurGear(2, 20, 12, SpurGear.STANDARD_PRESSURE_ANGLE, 0.2, 0.05));
     near(shiftedPair.profileShiftSum, 0.3, "shifted gear pair profile shift");
     near(shiftedPair.backlash, 0.15, "shifted gear pair backlash");
-    near(
-      Math.tan(shiftedPair.operatingPressureAngle) - shiftedPair.operatingPressureAngle,
+    near(Math.tan(shiftedPair.operatingPressureAngle) - shiftedPair.operatingPressureAngle,
       Math.tan(SpurGear.STANDARD_PRESSURE_ANGLE)
       - SpurGear.STANDARD_PRESSURE_ANGLE + 2 * 0.3 * Math.tan(SpurGear.STANDARD_PRESSURE_ANGLE) / (17 + 20),
-      "shifted gear pair involute operating angle"
-    );
-    near(
-      shiftedPair.centerDistance,
+      "shifted gear pair involute operating angle");
+    near(shiftedPair.centerDistance,
       (17 + 20) * Math.cos(SpurGear.STANDARD_PRESSURE_ANGLE) / Math.cos(shiftedPair.operatingPressureAngle),
-      "shifted gear pair centre distance"
-    );
+      "shifted gear pair centre distance");
     near(shiftedPair.pose().x, shiftedPair.centerDistance, "shifted gear pair pose offset");
-    var shiftedTwenty = GearPair.mesh(
-      new SpurGear(1, 20, 10, SpurGear.STANDARD_PRESSURE_ANGLE, 0.5),
-      new SpurGear(1, 20, 10, SpurGear.STANDARD_PRESSURE_ANGLE, 0.5)
-    );
+    var shiftedTwenty = GearPair.mesh(new SpurGear(1, 20, 10, SpurGear.STANDARD_PRESSURE_ANGLE, 0.5),
+      new SpurGear(1, 20, 10, SpurGear.STANDARD_PRESSURE_ANGLE, 0.5));
     near(shiftedTwenty.centerDistance, 20.88, "20+20 shifted gear centre distance", 0.02);
     near(shiftedTwenty.operatingPressureAngle, 25.8 * Math.PI / 180, "20+20 shifted gear operating angle", 0.001);
     var minimumSixShift = SpurGear.minimumProfileShift(6);
     throws(() -> new SpurGear(1, 6, 6, SpurGear.STANDARD_PRESSURE_ANGLE, minimumSixShift), "tip tooth thickness");
     throws(() -> new SpurGear(1, 20, 10, SpurGear.STANDARD_PRESSURE_ANGLE, 1.2), "tip tooth thickness");
-    throws(
-      () -> GearPair.mesh(
-        new SpurGear(2, 40, 12, SpurGear.STANDARD_PRESSURE_ANGLE, -0.9),
-        new SpurGear(2, 40, 12, SpurGear.STANDARD_PRESSURE_ANGLE, -0.9)
-      ),
-      "compatible profile shifts"
-    );
+    throws(() -> GearPair.mesh(new SpurGear(2, 40, 12, SpurGear.STANDARD_PRESSURE_ANGLE, -0.9),
+      new SpurGear(2, 40, 12, SpurGear.STANDARD_PRESSURE_ANGLE, -0.9)),
+      "compatible profile shifts");
     var shiftedASolid = shiftedPair.a.geometry(), shiftedBSolid = shiftedPair.b.geometry();
     var shiftedMaxPenetration = 0.0;
     for (sample in 0...9) {
       var aAngle = 2 * Math.PI * sample / (shiftedPair.a.teeth * 8);
       var bAngle = shiftedPair.bRotation - aAngle * shiftedPair.a.teeth / shiftedPair.b.teeth;
-      var aPlaced = shiftedASolid.placed(new Location(new Plane(
-        new Vector(0, 0, 0),
+      var aPlaced = shiftedASolid.placed(new Location(new Plane(new Vector(0, 0, 0),
         new Vector(Math.cos(aAngle), Math.sin(aAngle), 0),
-        Vector.Z()
-      )));
-      var bPlaced = shiftedBSolid.placed(new Location(new Plane(
-        new Vector(shiftedPair.centerDistance, 0, 0),
+        Vector.Z())));
+      var bPlaced = shiftedBSolid.placed(new Location(new Plane(new Vector(shiftedPair.centerDistance, 0, 0),
         new Vector(Math.cos(bAngle), Math.sin(bAngle), 0),
-        Vector.Z()
-      )));
+        Vector.Z())));
       var overlap = aPlaced.intersect(bPlaced);
       shiftedMaxPenetration = Math.max(shiftedMaxPenetration, overlap.volume());
       overlap.close();
@@ -1742,25 +1554,19 @@ class MachineKitSmoke {
     }
     shiftedASolid.close();
     shiftedBSolid.close();
-    check(
-      shiftedMaxPenetration <= 0.05,
-      'shifted gear mesh penetrates by $shiftedMaxPenetration mm^3 over one tooth pitch'
-    );
+    check(shiftedMaxPenetration <= 0.05,
+      'shifted gear mesh penetrates by $shiftedMaxPenetration mm^3 over one tooth pitch');
     var aSolid = pinion.geometry(), bSolid = gear.geometry();
     var maxPenetration = 0.0;
     for (sample in 0...17) {
       var aAngle = 2 * Math.PI * sample / (pinion.teeth * 16);
       var bAngle = pair.bRotation - aAngle * pinion.teeth / gear.teeth;
-      var aPlaced = aSolid.placed(new Location(new Plane(
-        new Vector(0, 0, 0),
+      var aPlaced = aSolid.placed(new Location(new Plane(new Vector(0, 0, 0),
         new Vector(Math.cos(aAngle), Math.sin(aAngle), 0),
-        Vector.Z()
-      )));
-      var bPlaced = bSolid.placed(new Location(new Plane(
-        new Vector(pair.centerDistance, 0, 0),
+        Vector.Z())));
+      var bPlaced = bSolid.placed(new Location(new Plane(new Vector(pair.centerDistance, 0, 0),
         new Vector(Math.cos(bAngle), Math.sin(bAngle), 0),
-        Vector.Z()
-      )));
+        Vector.Z())));
       var overlap = aPlaced.intersect(bPlaced);
       maxPenetration = Math.max(maxPenetration, overlap.volume());
       overlap.close();
@@ -1773,11 +1579,9 @@ class MachineKitSmoke {
     check(maxPenetration <= 0.05, 'gear mesh penetrates by $maxPenetration mm^3 over one tooth pitch');
     var badA = pinion.geometry();
     var badBBase = gear.geometry();
-    var badB = badBBase.placed(new Location(new Plane(
-      new Vector(pair.centerDistance, 0, 0),
+    var badB = badBBase.placed(new Location(new Plane(new Vector(pair.centerDistance, 0, 0),
       new Vector(Math.cos(pair.bRotation + Math.PI / gear.teeth), Math.sin(pair.bRotation + Math.PI / gear.teeth), 0),
-      Vector.Z()
-    )));
+      Vector.Z())));
     var badOverlap = badA.intersect(badB);
     check(badOverlap.volume() > 1, "wrong tooth phase must produce detectable interference");
     badOverlap.close();
@@ -1824,12 +1628,10 @@ class MachineKitSmoke {
       slab.close();
       var cap = rackPart.intersect(placedSlab);
       placedSlab.close();
-      near(
-        cap.volume(),
+      near(cap.volume(),
         12 * rack.barHeight * 0.01,
         end == 0 ? "rack start face is square" : "rack end face is square",
-        1e-3
-      );
+        1e-3);
       cap.close();
     }
     rackPart.close();
@@ -1859,11 +1661,9 @@ class MachineKitSmoke {
     var envelope = block.housing.geometry(Envelope);
     solid(envelope, "flange housing envelope");
     var envelopeVolume = envelope.volume();
-    near(
-      envelopeVolume,
+    near(envelopeVolume,
       68.4 * 68.4 * 23.4 - Math.PI * Math.pow((47 + block.housing.allowance) / 2, 2) * 23.4,
-      "flange housing envelope volume"
-    );
+      "flange housing envelope volume");
     envelope.close();
     var preview = block.housing.geometry();
     solid(preview, "flange housing preview");
@@ -1880,15 +1680,11 @@ class MachineKitSmoke {
     var state = model.initialState("flange-bearing-assembly");
     var depth = block.housing.depth;
     near(state.worldConnector("flange/bearing", "axis").z, depth / 2, "bearing centred in the housing depth");
-    near(
-      state.worldConnector("flange/bearing", "front").z,
+    near(state.worldConnector("flange/bearing", "front").z,
       depth / 2 - bearing.width / 2,
-      "bearing front inside the housing"
-    );
-    check(
-      block.connector("bearingAxis", "flange").instanceId == "flange/bearing",
-      "flange assembly exposes its named bearing axis with the caller prefix"
-    );
+      "bearing front inside the housing");
+    check(block.connector("bearingAxis", "flange").instanceId == "flange/bearing",
+      "flange assembly exposes its named bearing axis with the caller prefix");
     // Screws seat on the outer face and reach through the mounting face into the frame.
     near(block.screw.length, 35, "flange assembly screw: next standard length over depth + 1.5 d");
     check(block.screw.length >= depth + 1.5 * block.screw.diameter, "flange assembly screw engagement");
@@ -1924,10 +1720,8 @@ class MachineKitSmoke {
     check(solid.volume() < envelope.volume(), "the bore and dish come out of the drive wheel");
     solid.close();
     envelope.close();
-    check(
-      DriveWheel.recipeType().create(wheel.values()).designation == wheel.designation,
-      "a drive wheel rebuilds from its recipe values"
-    );
+    check(DriveWheel.recipeType().create(wheel.values()).designation == wheel.designation,
+      "a drive wheel rebuilds from its recipe values");
     throws(() -> new DriveWheel(150, 40, 40, 40, 10), "bore inside its hub");
     throws(() -> new DriveWheel(60, 40, 8, 40, 10), "hub inside its tread");
 
@@ -1941,10 +1735,8 @@ class MachineKitSmoke {
     near(extent.minZ, -110, "the caster wheel reaches the floor", 1e-3);
     near(extent.maxZ, 0, "the caster plate tops out at its mount", 1e-3);
     body.close();
-    check(
-      CasterWheel.recipeType().create(caster.values()).designation == caster.designation,
-      "a caster rebuilds from its recipe values"
-    );
+    check(CasterWheel.recipeType().create(caster.values()).designation == caster.designation,
+      "a caster rebuilds from its recipe values");
     throws(() -> new CasterWheel(100, 25, 110, 30, 60), "room above its wheel");
   }
 
@@ -2020,15 +1812,11 @@ class MachineKitSmoke {
       near(candidate.shaftHeight, reference.height, reference.name + " shaft height");
       near(candidate.boltSpacing, reference.boltSpacing, reference.name + " bolt spacing");
       check(candidate.mountScrew == reference.screw, reference.name + " mounting screw");
-      check(
-        candidate.mountScrewPart(40).designation == 'ISO4762-${reference.screw}x40',
-        reference.name + " mounting screw companion"
-      );
+      check(candidate.mountScrewPart(40).designation == 'ISO4762-${reference.screw}x40',
+        reference.name + " mounting screw companion");
       var candidateBom = candidate.billOfMaterials(true, 40);
-      check(
-        candidateBom.quantity('ISO4762-${reference.screw}x40') == 2,
-        reference.name + " mounting screw BOM quantity"
-      );
+      check(candidateBom.quantity('ISO4762-${reference.screw}x40') == 2,
+        reference.name + " mounting screw BOM quantity");
       var candidatePart = candidate.geometry(Envelope);
       solid(candidatePart, reference.name + " envelope");
       candidatePart.close();
@@ -2051,25 +1839,19 @@ class MachineKitSmoke {
     check(axis.guideSystem.bearingDesignation == "LM8UU", "linear axis guide catalog row");
     check(axis.guideSystem.rodFit == BearingShaftFit.Slip, "linear axis guide rod fit");
     check(axis.guideSystem.housingFit == BearingHousingFit.Slip, "linear axis guide seat fit");
-    check(
-      axis.guideSpacing
+    check(axis.guideSpacing
       >= axis.flangeBearingA.housing.face / 2 + axis.guideBearingA.boreDiameter / 2 + LinearAxis.RAIL_GAP,
-      "linear axis guide rods clear the flange housing width"
-    );
+      "linear axis guide rods clear the flange housing width");
     near(axis.guideSystem.rodDiameter, 7.99, "linear axis guide rod fit diameter");
     near(axis.guideSystem.seatDiameter, 15.0375, "linear axis guide seat fit diameter");
     near(axis.carriage.guideSeatDiameter, axis.guideSystem.seatDiameter, "carriage uses guide seat fit");
     near(axis.guideSystem.rodLength, axis.length, "guide rods span the axis");
-    check(
-      axis.guideRodA == axis.guideSystem.rodA && axis.guideBearingA == axis.guideSystem.bearingA,
-      "axis exposes guide system components"
-    );
+    check(axis.guideRodA == axis.guideSystem.rodA && axis.guideBearingA == axis.guideSystem.bearingA,
+      "axis exposes guide system components");
     var carriagePreview = axis.carriage.geometry();
     solid(carriagePreview, "carriage with nut and guide seats");
-    check(
-      carriagePreview.volume() < axis.carriage.width * axis.carriage.width * axis.carriage.length,
-      "carriage preview cuts mounting and guide holes"
-    );
+    check(carriagePreview.volume() < axis.carriage.width * axis.carriage.width * axis.carriage.length,
+      "carriage preview cuts mounting and guide holes");
     carriagePreview.close();
     // Layout from the screw input: coupling half (15) + gap (2) + housing (depth), margin (20),
     // carriage (60) + stroke (200), margin (20), housing (depth) flush with the screw end.
@@ -2086,10 +1868,8 @@ class MachineKitSmoke {
     throws(() -> new LinearAxis(23, 66), "No catalog deep groove bearing has a 66 mm bore");
     throws(() -> new LinearAxis(23, 10, 200, null, 2), "must clear the flange housing screw heads and lead nut");
     throws(() -> new LinearAxis(23, 8), "explicit thread for a nondefault screw diameter");
-    throws(
-      () -> new LinearAxis(23, 8, 200, null, 30, new LeadScrewThread(MetricTrapezoidal, 10, 2)),
-      "thread diameter must match the screw diameter"
-    );
+    throws(() -> new LinearAxis(23, 8, 200, null, 30, new LeadScrewThread(MetricTrapezoidal, 10, 2)),
+      "thread diameter must match the screw diameter");
 
     for (entry in axis.components()) {
       var part = entry.component.geometry(Envelope);
@@ -2104,10 +1884,8 @@ class MachineKitSmoke {
     // Beside the screw, clear of the housings (and their screw heads) and the carriage.
     var housing = axis.flangeBearingA.housing;
     check(railBox.get_max().get_y() <= -housing.face / 2 - 1, "rail clears the flange housings");
-    check(
-      railBox.get_max().get_y() <= -(housing.boltSpacing + axis.flangeBearingA.screw.spec.headDiameter) / 2 - 1,
-      "rail clears the flange housing screw heads"
-    );
+    check(railBox.get_max().get_y() <= -(housing.boltSpacing + axis.flangeBearingA.screw.spec.headDiameter) / 2 - 1,
+      "rail clears the flange housing screw heads");
     check(railBox.get_max().get_y() <= -axis.carriage.width / 2 - 1, "rail clears the carriage");
     rail.close();
     var cutList = axis.frame.cutList();
@@ -2125,23 +1903,17 @@ class MachineKitSmoke {
     near(state.worldConnector("coupling", "axis").z, 21, "coupling centred on the motor shaft tip");
     near(state.worldConnector("screw", "input").z, 21, "screw seats on the motor shaft");
     near(state.worldConnector("carriage", "bore").z, 21 + axis.travelMin, "carriage starts at its lower travel limit");
-    near(
-      state.worldConnector("guideBearingA", "axis").z,
+    near(state.worldConnector("guideBearingA", "axis").z,
       state.worldConnector("carriage", "bore").z,
-      "first guide bearing is aligned at the lower stroke end"
-    );
-    near(
-      state.worldConnector("guideBearingB", "axis").z,
+      "first guide bearing is aligned at the lower stroke end");
+    near(state.worldConnector("guideBearingB", "axis").z,
       state.worldConnector("carriage", "bore").z,
-      "second guide bearing is aligned at the lower stroke end"
-    );
+      "second guide bearing is aligned at the lower stroke end");
     near(state.worldConnector("guideRodA", "input").x, -axis.guideSpacing, "first guide rod offset");
     near(state.worldConnector("guideBearingA", "axis").x, -axis.guideSpacing, "first bearing follows guide rod");
-    near(
-      state.worldConnector("leadNut", "mountFace").z,
+    near(state.worldConnector("leadNut", "mountFace").z,
       state.worldConnector("carriage", "nutMount").z,
-      "lead nut mounts to the carriage face"
-    );
+      "lead nut mounts to the carriage face");
     near(state.worldConnector("flangeA-bearing",
       "axis").z, 21 + axis.bearingAPosition, "flange bearing A on the screw");
     near(state.worldConnector("flangeB-bearing",
@@ -2150,41 +1922,27 @@ class MachineKitSmoke {
     near(state.worldConnector("flangeB-bearing", "axis").z, 379, "flange bearing B position");
     // Housing A mounts toward the motor, housing B is turned over to mount toward the far end:
     // both screw heads face the carriage and their tips point outboard.
-    near(
-      state.worldConnector("flangeA-screw1", "head").z,
+    near(state.worldConnector("flangeA-screw1", "head").z,
       21 + axis.bearingAPosition + depth / 2,
-      "flange A screw heads inboard"
-    );
-    check(
-      state.worldConnector("flangeA-screw1", "tip").z < 21 + axis.bearingAPosition - depth / 2,
-      "flange A screw tips outboard"
-    );
-    near(
-      state.worldConnector("flangeB-screw1", "head").z,
+      "flange A screw heads inboard");
+    check(state.worldConnector("flangeA-screw1", "tip").z < 21 + axis.bearingAPosition - depth / 2,
+      "flange A screw tips outboard");
+    near(state.worldConnector("flangeB-screw1", "head").z,
       21 + axis.bearingBPosition - depth / 2,
-      "flange B screw heads inboard"
-    );
+      "flange B screw heads inboard");
     check(state.worldConnector("flangeB-screw1", "tip").z > 21 + axis.length, "flange B screw tips outboard");
     var prefixedModel = new AssemblyModel();
     axis.addTo(prefixedModel, "axis-x");
     var prefixedState = prefixedModel.initialState("prefixed-linear-axis");
-    check(
-      axis.connector("carriageBore", "axis-x").instanceId == "axis-x/carriage",
-      "linear axis exposes a prefix-aware carriage connector"
-    );
-    check(
-      Lambda.exists(
-        prefixedModel.definition("prefixed-linear-axis").joints,
-        joint -> joint.id == "axis-x/carriage-slide"
-      ),
-      "linear axis prefixes its joints"
-    );
+    check(axis.connector("carriageBore", "axis-x").instanceId == "axis-x/carriage",
+      "linear axis exposes a prefix-aware carriage connector");
+    check(Lambda.exists(prefixedModel.definition("prefixed-linear-axis").joints,
+      joint -> joint.id == "axis-x/carriage-slide"),
+      "linear axis prefixes its joints");
     axis.setTravel(prefixedState, 5, "axis-x");
-    near(
-      prefixedState.worldConnector("axis-x/carriage", "bore").z,
+    near(prefixedState.worldConnector("axis-x/carriage", "bore").z,
       21 + axis.travelMin + 5,
-      "linear axis setTravel accepts the same instance prefix"
-    );
+      "linear axis setTravel accepts the same instance prefix");
 
     axis.setTravel(state, 100);
     near(state.joint("coupling"), axis.nut.rotationFor(100), "screw rotation follows nut lead");
@@ -2202,40 +1960,30 @@ class MachineKitSmoke {
     var multiAxis = new LinearAxis(23, 10, 200, null, 30, new LeadScrewThread(MetricTrapezoidal, 10, 2, 4));
     var multiState = multiAxis.assembly().initialState("linear-axis");
     multiAxis.setTravel(multiState, 8);
-    near(
-      multiState.joint("coupling"),
+    near(multiState.joint("coupling"),
       -2 * Math.PI,
-      "right-hand multi-start axis rotates negative to move 8 mm along +Z"
-    );
+      "right-hand multi-start axis rotates negative to move 8 mm along +Z");
     near(multiState.worldConnector("carriage", "bore").z, 21 + multiAxis.travelMin + 8, "multi-start carriage travel");
     var leftAxis = new LinearAxis(23, 10, 200, null, 30, new LeadScrewThread(MetricTrapezoidal, 10, 2, 4, LeftHand));
     var leftState = leftAxis.assembly().initialState("linear-axis");
     leftAxis.setTravel(leftState, 8);
     near(leftState.joint("coupling"), 2 * Math.PI, "left-hand axis rotates positive about +Z to advance along +Z");
     state.setJoint("carriage-slide", axis.travelMax);
-    near(
-      state.joint("coupling"),
+    near(state.joint("coupling"),
       axis.nut.rotationFor(axis.stroke),
-      "assembly coupling drives screw rotation from carriage travel"
-    );
+      "assembly coupling drives screw rotation from carriage travel");
     throws(() -> state.setJoint("coupling", 0), "driven by coupled joint");
     state.forwardKinematics();
-    near(
-      state.worldConnector("guideBearingA", "axis").z,
+    near(state.worldConnector("guideBearingA", "axis").z,
       state.worldConnector("carriage", "bore").z,
-      "first guide bearing is aligned at the upper stroke end"
-    );
-    near(
-      state.worldConnector("guideBearingB", "axis").z,
+      "first guide bearing is aligned at the upper stroke end");
+    near(state.worldConnector("guideBearingB", "axis").z,
       state.worldConnector("carriage", "bore").z,
-      "second guide bearing is aligned at the upper stroke end"
-    );
+      "second guide bearing is aligned at the upper stroke end");
     var carriageEnd = state.worldConnector("carriage", "bore").z + axis.carriage.length / 2;
-    near(
-      state.worldConnector("flangeB-bearing", "axis").z - depth / 2 - carriageEnd,
+    near(state.worldConnector("flangeB-bearing", "axis").z - depth / 2 - carriageEnd,
       30,
-      "carriage stops a margin short of flange bearing B"
-    );
+      "carriage stops a margin short of flange bearing B");
 
     var bom = axis.bom();
     var lines = bom.lines();
@@ -2263,16 +2011,12 @@ class MachineKitSmoke {
     var railDefinition = railModel.definition("linear-rail-axis");
     check(railDefinition.joints.length == 16, "profile rail axis joint count");
     var railState = railModel.initialState("linear-rail-axis");
-    near(
-      railState.worldConnector("profileBlock1", "rail").z,
+    near(railState.worldConnector("profileBlock1", "rail").z,
       21 + railAxis.travelMin,
-      "profile block follows carriage at lower travel"
-    );
-    near(
-      railState.worldConnector("profileRail", "axis").z + railGuide.travelMin,
+      "profile block follows carriage at lower travel");
+    near(railState.worldConnector("profileRail", "axis").z + railGuide.travelMin,
       21 + railAxis.travelMin,
-      "profile rail lower limit aligns with axis"
-    );
+      "profile rail lower limit aligns with axis");
     check(railState.closureResiduals().length == 1, "profile rail closure recorded");
     near(railState.closureResiduals()[0].position, 0, "profile rail closure has no transverse error");
     var frameRail = railAxis.frame.geometry("rail");
@@ -2282,16 +2026,12 @@ class MachineKitSmoke {
     var profileBlock = placedAt(railGuide.blocks[0].geometry(Envelope), railState.worldPose("profileBlock1"));
     checkOverlap(frameRail2, profileBlock, 0, "frame rail clears the profile block envelope");
     railAxis.setTravel(railState, railAxis.stroke);
-    near(
-      railState.worldConnector("profileBlock1", "rail").z,
+    near(railState.worldConnector("profileBlock1", "rail").z,
       21 + railAxis.travelMax,
-      "profile block follows carriage at upper travel"
-    );
-    near(
-      railState.worldConnector("profileRail", "axis").z + railGuide.travelMax,
+      "profile block follows carriage at upper travel");
+    near(railState.worldConnector("profileRail", "axis").z + railGuide.travelMax,
       21 + railAxis.travelMax,
-      "profile rail upper limit aligns with axis"
-    );
+      "profile rail upper limit aligns with axis");
     var railBom = railAxis.bom();
     check(railBom.quantity(railGuide.rail.bom.partNumber) == 1, "profile rail axis rail in BOM");
     check(railBom.quantity(railGuide.blocks[0].bom.partNumber) == 1, "profile rail axis block in BOM");
@@ -2305,77 +2045,54 @@ class MachineKitSmoke {
     var clearWidth = config.rackWidth - 2 * frame.profile.size;
     var clearDepth = config.rackDepth - 2 * frame.profile.size;
     for (cut in frame.memberCuts()) {
-      if (cut.name.indexOf("front-rail-") == 0 || cut.name.indexOf("back-rail-") == 0) near(
-        cut.length,
+      if (cut.name.indexOf("front-rail-") == 0 || cut.name.indexOf("back-rail-") == 0) near(cut.length,
         clearWidth,
-        cut.name + " is trimmed to the post faces"
-      );
-      else if (cut.name.indexOf("left-rail-") == 0 || cut.name.indexOf("right-rail-") == 0) near(
-        cut.length,
+        cut.name + " is trimmed to the post faces");
+      else if (cut.name.indexOf("left-rail-") == 0 || cut.name.indexOf("right-rail-") == 0) near(cut.length,
         clearDepth,
-        cut.name + " is trimmed to the post faces"
-      );
+        cut.name + " is trimmed to the post faces");
     }
     var feet = 0;
     for (entry in rack.instances()) if (entry.id.indexOf("rack-01/feet/") == 0) {
       feet++;
-      near(
-        Math.abs(entry.pose.x),
+      near(Math.abs(entry.pose.x),
         config.rackWidth / 2 - frame.profile.size / 2,
-        "adjustable foot aligns with its post in X"
-      );
-      near(
-        Math.abs(entry.pose.y),
+        "adjustable foot aligns with its post in X");
+      near(Math.abs(entry.pose.y),
         config.rackDepth / 2 - frame.profile.size / 2,
-        "adjustable foot aligns with its post in Y"
-      );
+        "adjustable foot aligns with its post in Y");
     }
     check(feet == 4, "rack has one foot aligned to each post");
     check(rack.instances("rack-02")[0].id == "rack-02/frame", "storage rack instance listing accepts a caller prefix");
     var secondRackPosition = rack.positions("rack-02")[0];
-    check(
-      secondRackPosition.id == "rack-02/shelf-01/bin-01"
+    check(secondRackPosition.id == "rack-02/shelf-01/bin-01"
       && secondRackPosition.indicatorId == "rack-02/shelf-01/bin-01/indicator",
-      "storage rack positions and indicators accept the caller prefix"
-    );
+      "storage rack positions and indicators accept the caller prefix");
     var rackModel = new AssemblyModel();
     rack.addTo(rackModel, "rack-02");
     var rackOccurrences = rackModel.definition("storage-rack").occurrences;
-    check(
-      Lambda.exists(rackOccurrences, occurrence -> occurrence.id == "rack-02/frame") && Lambda.exists(
-        rackOccurrences,
-        occurrence -> occurrence.id == "rack-02/shelf-01/bin-01/indicator"
-      ),
-      "storage rack adds all occurrences below the caller prefix"
-    );
-    check(
-      rack.billOfMaterials().quantity("ISO4762-M5x12") == config.shelfCount * 4,
-      "storage rack BOM includes shelf fasteners"
-    );
-    checkOverlap(
-      frame.memberGeometry("front-rail-0"),
+    check(Lambda.exists(rackOccurrences, occurrence -> occurrence.id == "rack-02/frame")
+      && Lambda.exists(rackOccurrences,
+      occurrence -> occurrence.id == "rack-02/shelf-01/bin-01/indicator"),
+      "storage rack adds all occurrences below the caller prefix");
+    check(rack.billOfMaterials().quantity("ISO4762-M5x12") == config.shelfCount * 4,
+      "storage rack BOM includes shelf fasteners");
+    checkOverlap(frame.memberGeometry("front-rail-0"),
       frame.memberGeometry("front-left"),
       0,
-      "rack front rail terminates at the post face"
-    );
-    checkOverlap(
-      frame.memberGeometry("front-rail-0"),
+      "rack front rail terminates at the post face");
+    checkOverlap(frame.memberGeometry("front-rail-0"),
       frame.memberGeometry("front-right"),
       0,
-      "rack front rail clears the opposite post"
-    );
-    checkOverlap(
-      frame.memberGeometry("back-rail-0"),
+      "rack front rail clears the opposite post");
+    checkOverlap(frame.memberGeometry("back-rail-0"),
       frame.memberGeometry("back-right"),
       0,
-      "rack back rail terminates at the post face"
-    );
-    checkOverlap(
-      frame.memberGeometry("left-rail-0"),
+      "rack back rail terminates at the post face");
+    checkOverlap(frame.memberGeometry("left-rail-0"),
       frame.memberGeometry("front-left"),
       0,
-      "rack side rail terminates at the post face"
-    );
+      "rack side rail terminates at the post face");
   }
 
   static function linearRailGuide():Void {
@@ -2396,11 +2113,9 @@ class MachineKitSmoke {
     near(guide.rail.holePositions[0], 10, "profile rail first mounting hole");
     near(guide.rail.holePositions[guide.rail.holePositions.length - 1], 285, "profile rail last mounting hole");
     near(guide.rail.connector("mount1").frame.z, 10, "profile rail mount connector");
-    near(
-      guide.blocks[0].connector("mount1").frame.z,
+    near(guide.blocks[0].connector("mount1").frame.z,
       -7.5,
-      "profile block first mount connector (C = 15 along the rail)"
-    );
+      "profile block first mount connector (C = 15 along the rail)");
 
     var railPart = guide.rail.geometry(Envelope);
     solid(railPart, "profile rail envelope");
@@ -2439,11 +2154,9 @@ class MachineKitSmoke {
     check(definition.joints.length == 1, "profile rail joint count");
     var state = model.initialState("linear-rail");
     near(state.worldConnector("block1", "rail").z, guide.travelMin, "profile block starts at lower travel");
-    near(
-      state.worldConnector("block1", "mount1").z,
+    near(state.worldConnector("block1", "mount1").z,
       guide.travelMin - guide.spec.blockHoleSpacingAlong / 2,
-      "profile block mounting pattern at lower travel"
-    );
+      "profile block mounting pattern at lower travel");
     guide.setTravel(state, guide.travelMax);
     near(state.worldConnector("block1", "rail").z, guide.travelMax, "profile block reaches upper travel");
     guide.setTravel(state, guide.travelMin);
@@ -2462,10 +2175,8 @@ class MachineKitSmoke {
   static function catalogExtras():Void {
     var bushing = new Bushing(8);
     check(bushing.designation == "BUSHING-8x11x12", "bushing designation");
-    check(
-      Bushing.recipeType().create(bushing.values()).designation == bushing.designation,
-      "bushing designation survives a recipe round trip"
-    );
+    check(Bushing.recipeType().create(bushing.values()).designation == bushing.designation,
+      "bushing designation survives a recipe round trip");
     throws(() -> new Bushing(-1), "positive bore diameter");
     var bushingPart = bushing.geometry();
     solid(bushingPart, "bushing");
@@ -2486,11 +2197,9 @@ class MachineKitSmoke {
     check(couplingPart.volume() < Math.PI * 7.2 * 7.2 * 24, "shaft coupling removes both bores");
     check(couplingPart.volume() < couplingEnvelope.volume(), "shaft coupling set screw holes");
     check(coupling.connector("setScrew1").role == Mount, "shaft coupling set screw connector");
-    near(
-      AssemblyFrames.transformVector(coupling.connector("setScrew1").frame, 0, 1, 0).x,
+    near(AssemblyFrames.transformVector(coupling.connector("setScrew1").frame, 0, 1, 0).x,
       1,
-      "shaft coupling set screw radial axis"
-    );
+      "shaft coupling set screw radial axis");
     couplingPart.close();
     couplingEnvelope.close();
     near(coupling.connector("sideB").frame.z, 24, "shaft coupling sideB connector");
@@ -2520,11 +2229,9 @@ class MachineKitSmoke {
     var linearBearingPart = linearBearing.geometry();
     solid(linearBearingPart, "linear bearing preview");
     check(linearBearingPart.volume() < linearEnvelope.volume(), "linear bearing preview seal tracks");
-    near(
-      bounds(linearBearingPart).maxX,
+    near(bounds(linearBearingPart).maxX,
       bounds(linearEnvelope).maxX,
-      "linear bearing retaining rims stay inside the outside diameter"
-    );
+      "linear bearing retaining rims stay inside the outside diameter");
     linearBearingPart.close();
     linearEnvelope.close();
 
@@ -2533,11 +2240,9 @@ class MachineKitSmoke {
     near(sprocket.pitchDiameter, 12.7 / Math.sin(Math.PI / 20), "sprocket pitch diameter");
     near(sprocket.rollerDiameter, 0.625 * 12.7, "sprocket default roller diameter");
     near(sprocket.rootDiameter, sprocket.pitchDiameter - 0.625 * 12.7, "sprocket root = pitch - roller diameter");
-    near(
-      sprocket.outsideDiameter,
+    near(sprocket.outsideDiameter,
       12.7 * (0.6 + Math.cos(Math.PI / 20) / Math.sin(Math.PI / 20)),
-      "sprocket outside diameter p(0.6 + cot(pi/z))"
-    );
+      "sprocket outside diameter p(0.6 + cot(pi/z))");
     near(new Sprocket(12.7, 20, 8, 6, 7.92).rootDiameter, sprocket.pitchDiameter - 7.92, "sprocket roller override");
     var ansi40 = Sprocket.forChain("ANSI40", 20, 8, 6);
     check(ansi40.designation == "SPROCKET-ANSI40-20T", "chain family designation");
@@ -2566,11 +2271,9 @@ class MachineKitSmoke {
     check(new TimingPulley(T5, 20, 5, 6).designation == "PULLEY-T5-20T", "T5 family has its own designation");
     near(new TimingPulley(T5, 20, 5, 6).pitchLineDifferential, 0.5, "T5 PLD differs from HTD5M");
     near(new TimingPulley(XL, 20, 5, 6).outsideDiameter, 5.08 * 20 / Math.PI - 0.508, "explicit PLD");
-    check(
-      new TimingPulley(Custom("CUSTOM",
+    check(new TimingPulley(Custom("CUSTOM",
       2.032, 0.254), 20, 5, 6).designation == "PULLEY-CUSTOM-CUSTOM-P2.032-PLD0.254-20T",
-      "fractional pulley designation"
-    );
+      "fractional pulley designation");
     throws(() -> new TimingPulley(Custom("CUSTOM2032", 2.032, 0.254), 20, 5, 6), "must be \"CUSTOM\"");
     throws(() -> new TimingPulley(GT2, 5, 5, 6), "at least 8 teeth");
     throws(() -> new TimingPulley(GT2, 8, 11, 6), "must clear the bore");
@@ -2594,36 +2297,26 @@ class MachineKitSmoke {
     near(strand.startY, -(2 * 20 / (2 * Math.PI)), "the first strand runs below the pulleys");
     near(belt.pointAt(belt.length + 10).x, belt.pointAt(10).x, "the path wraps round at its length");
     near(belt.pointAt(belt.strands()[0].length + 10).x, 100 + 20 / Math.PI, "the path follows the far pulley", 1e-9);
-    check(
-      belt.rotation(0, 0, 1, 0) == 1 && belt.rotation(0, 0, -1, 0) == -1,
-      "a pulley turns with the strand it carries"
-    );
+    check(belt.rotation(0, 0, 1, 0) == 1 && belt.rotation(0, 0, -1, 0) == -1,
+      "a pulley turns with the strand it carries");
     var triangle = new TimingBelt(GT2, 6, [new BeltWrap(0, 0, 10), new BeltWrap(100, 0, 10), new BeltWrap(50, 60, 10)]);
-    near(
-      triangle.length,
+    near(triangle.length,
       100 + 2 * Math.sqrt(50 * 50 + 60 * 60) + 2 * Math.PI * 10,
       "a belt round three equal pulleys is their triangle plus one circle",
-      1e-6
-    );
+      1e-6);
     var beltPart = belt.geometry();
     solid(beltPart, "timing belt");
     var beltBox = bounds(beltPart);
-    near(
-      beltBox.maxX,
+    near(beltBox.maxX,
       100 + 2 * 20 / (2 * Math.PI) + 1.38 / 2,
       "timing belt band reaches past the pitch line by half its thickness",
-      0.01
-    );
+      0.01);
     beltPart.close();
-    check(
-      MachineKitComponents.defaultRegistry().byId("machinekit.transmission.timing-belt")
+    check(MachineKitComponents.defaultRegistry().byId("machinekit.transmission.timing-belt")
       .create(MachineKitComponents.defaultRegistry().byId("machinekit.transmission.timing-belt").defaults()) != null,
-      "timing belt recipe builds"
-    );
-    check(
-      belt.componentType() != null && belt.componentType().create(belt.values()).designation == belt.designation,
-      "belt rebuilds from its recipe"
-    );
+      "timing belt recipe builds");
+    check(belt.componentType() != null && belt.componentType().create(belt.values()).designation == belt.designation,
+      "belt rebuilds from its recipe");
 
     var thread = new LeadScrewThread(MetricTrapezoidal, 8, 2);
     var nut = new LeadScrewNut(thread);
@@ -2646,11 +2339,9 @@ class MachineKitSmoke {
 
     var nutEnvelope = nut.geometry(Envelope);
     solid(nutEnvelope, "lead screw nut envelope");
-    near(
-      nutEnvelope.volume(),
+    near(nutEnvelope.volume(),
       Math.PI * 5.2 * 5.2 * 16 + Math.PI * 12 * 12 * 3 - Math.PI * 4 * 4 * 19,
-      "lead screw nut envelope volume"
-    );
+      "lead screw nut envelope volume");
     nutEnvelope.close();
     var nutPreview = nut.geometry();
     solid(nutPreview, "lead screw nut preview");
@@ -2661,34 +2352,24 @@ class MachineKitSmoke {
     for (size in [6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 25.0]) {
       var sized = new LeadScrewNut(new LeadScrewThread(MetricTrapezoidal, size, 2));
       var screw = sized.mountScrewPart(10).spec, r = sized.boltCircleDiameter / 2;
-      check(
-        r - screw.clearanceMedium / 2 >= sized.bodyDiameter / 2 + 1 - 1e-9,
-        'lead screw nut D$size mount holes clear the body'
-      );
-      check(
-        r + screw.headDiameter / 2 <= sized.flangeDiameter / 2 - 1 + 1e-9,
-        'lead screw nut D$size mount screw heads stay on the flange'
-      );
+      check(r - screw.clearanceMedium / 2 >= sized.bodyDiameter / 2 + 1 - 1e-9,
+        'lead screw nut D$size mount holes clear the body');
+      check(r + screw.headDiameter / 2 <= sized.flangeDiameter / 2 - 1 + 1e-9,
+        'lead screw nut D$size mount screw heads stay on the flange');
     }
-    throws(
-      () -> new LeadScrewNut(new LeadScrewThread(MetricTrapezoidal, 10, 2), 100),
-      "too little material between mounting holes"
-    );
-    check(
-      new LeadScrewNut(new LeadScrewThread(Acme, 6.35, 3.175)).designation == "LEADNUT-ACME-D6.35-P3.175-S1-RH",
-      "fractional nut designation"
-    );
+    throws(() -> new LeadScrewNut(new LeadScrewThread(MetricTrapezoidal, 10, 2), 100),
+      "too little material between mounting holes");
+    check(new LeadScrewNut(new LeadScrewThread(Acme, 6.35, 3.175)).designation == "LEADNUT-ACME-D6.35-P3.175-S1-RH",
+      "fractional nut designation");
   }
 
   /** `part` (closed) moved to the assembly pose `frame`. */
   static function placedAt(part:Part, frame:AssemblyFrame):Part {
     var x = AssemblyFrames.transformVector(frame, 1, 0, 0), z = AssemblyFrames.transformVector(frame, 0, 0, 1);
     try {
-      var result = part.placed(new Location(new Plane(
-        new Vector(frame.x, frame.y, frame.z),
+      var result = part.placed(new Location(new Plane(new Vector(frame.x, frame.y, frame.z),
         new Vector(x.x, x.y, x.z),
-        new Vector(z.x, z.y, z.z)
-      )));
+        new Vector(z.x, z.y, z.z))));
       part.close();
       return result;
     } catch (error:Dynamic) {
@@ -2707,8 +2388,8 @@ class MachineKitSmoke {
     fused.close();
   }
 
-  static function connectorNames(component:MachineComponent):String return [for (connector in component
-    .connectors()) connector.name].join(",");
+  static function connectorNames(component:MachineComponent):String return [for (connector in component.connectors())
+    connector.name].join(",");
 
   static function armParts():Void {
     var joint = new ArmJoint(100, 70);
@@ -2723,19 +2404,15 @@ class MachineKitSmoke {
     var link = new ArmLink(320, 80, 5, 100, PlusX, MinusX, 90);
     near(link.connector("end").frame.z, 320, "a lateral end joint stays at the tube end");
     near(link.connector("end").frame.x, 45, "a lateral end joint is centred on the tube end");
-    near(
-      new ArmLink(90, 90, 5, 100, PlusZ, PlusZ, 70).connector("end").frame.z,
+    near(new ArmLink(90, 90, 5, 100, PlusZ, PlusZ, 70).connector("end").frame.z,
       90,
-      "an axial end joint sits on the tube end"
-    );
+      "an axial end joint sits on the tube end");
     throws(() -> new ArmLink(8, 80, 5, 100, PlusZ, PlusZ, 0), "wall thinner");
     throws(() -> ArmLink.axisFromToken("+Y"), "Unknown arm axis");
     var rebuilt = ArmLink.recipeType().create(link.values());
     check(rebuilt.designation == link.designation, "an arm link rebuilds from its recipe values");
-    check(
-      ArmJoint.recipeType().create(last.values()).designation == last.designation,
-      "a flanged joint module rebuilds from its recipe values"
-    );
+    check(ArmJoint.recipeType().create(last.values()).designation == last.designation,
+      "a flanged joint module rebuilds from its recipe values");
     var solid = link.geometry();
     check(solid.valid() && solid.solidCount() == 1, "an arm link is one solid");
     solid.close();
@@ -2802,11 +2479,9 @@ class MachineKitSmoke {
     solid(eoatPreview, "end effector plate preview");
     // Every hole removes its own full volume: the pilot recess (31.7 x 3.2 deep), 4 flange bolt
     // holes (6.6), the pin hole (6.2), and 4 tool bolt holes (5.5), none overlapping.
-    near(
-      eoatEnvelopeVolume - eoatPreview.volume(),
+    near(eoatEnvelopeVolume - eoatPreview.volume(),
       Math.PI * (15.85 * 15.85 * 3.2 + (4 * 3.3 * 3.3 + 3.1 * 3.1 + 4 * 2.75 * 2.75) * 9),
-      "end effector plate tool bolt holes remove material"
-    );
+      "end effector plate tool bolt holes remove material");
     eoatPreview.close();
     throws(() -> new EndEffectorPlate(flange, 5), "must be thicker than the flange's pilot boss");
     throws(() -> new EndEffectorPlate(flange, null, 30), "must clear the flange's pilot recess");
@@ -2823,12 +2498,10 @@ class MachineKitSmoke {
     near(platePose.z, 0, "plate sits on the flange face");
     checkOverlap(flange.geometry(), placedAt(eoat.geometry(), platePose), 0, "flange and plate stack without overlap");
     // A plate without the recess would overlap exactly the boss: the boss engages the recess.
-    checkOverlap(
-      flange.geometry(Envelope),
+    checkOverlap(flange.geometry(Envelope),
       placedAt(eoat.geometry(Envelope), platePose),
       Math.PI * 15.75 * 15.75 * 3,
-      "flange pilot boss reaches into the plate"
-    );
+      "flange pilot boss reaches into the plate");
 
     var pedestal = new Pedestal(flange, 300);
     check(pedestal.designation == "PEDESTAL-50-D70x300-B14-A102-G0x5.6x4-F0x0-C0", "pedestal designation");
@@ -2837,10 +2510,8 @@ class MachineKitSmoke {
     near(pedestal.floorBoltCircleDiameter, 70 + 2 * 16, "pedestal floor bolt circle");
     near(pedestal.baseDiameter, 102 + 2 * 16, "pedestal base diameter");
     // Floor screw heads (16 mm) clear the column and stay on the base.
-    check(
-      pedestal.floorBoltCircleDiameter / 2 - 8 >= pedestal.columnDiameter / 2 + 1,
-      "floor bolt heads clear the column"
-    );
+    check(pedestal.floorBoltCircleDiameter / 2 - 8 >= pedestal.columnDiameter / 2 + 1,
+      "floor bolt heads clear the column");
     check(pedestal.floorBoltCircleDiameter / 2 + 8 <= pedestal.baseDiameter / 2, "floor bolt heads stay on the base");
     throws(() -> new Pedestal(flange, 15), "must clear the flange's pilot boss");
     throws(() -> new Pedestal(flange, 300, 55), "wider than the flange bolt circle plus a screw head");
@@ -2851,13 +2522,10 @@ class MachineKitSmoke {
     solid(pedestalPreview, "pedestal preview");
     pedestalPreview.close();
     near(pedestal.connector("top").frame.z, 300, "pedestal top connector");
-    near(
-      AssemblyFrames.transformVector(pedestal.connector("top").frame, 0, 1, 0).z,
+    near(AssemblyFrames.transformVector(pedestal.connector("top").frame, 0, 1, 0).z,
       -1,
-      "pedestal top points into the pedestal"
-    );
-    var detailedPedestal = new Pedestal(
-      flange,
+      "pedestal top points into the pedestal");
+    var detailedPedestal = new Pedestal(flange,
       300,
       70,
       4,
@@ -2870,12 +2538,9 @@ class MachineKitSmoke {
         levelingFootDiameter: 24,
         levelingFootHeight: 6,
         cablePathDiameter: 20
-      }
-    );
-    check(
-      detailedPedestal.designation == "PEDESTAL-50-D70x300-B18-A120-G80x6x4-F24x6-C20",
-      "detailed pedestal designation"
-    );
+      });
+    check(detailedPedestal.designation == "PEDESTAL-50-D70x300-B18-A120-G80x6x4-F24x6-C20",
+      "detailed pedestal designation");
     var pedestalRoundTrip = Pedestal.recipeType().create(pedestal.values());
     check(pedestalRoundTrip.designation == pedestal.designation, "pedestal designation survives a recipe round trip");
     near(detailedPedestal.baseThickness, 18, "detailed pedestal base thickness");
@@ -2894,13 +2559,11 @@ class MachineKitSmoke {
     check(detailedPedestal.connector("anchor1").role == Mount, "detailed pedestal anchor connector");
     near(detailedPedestal.connector("floor").frame.z, -6, "detailed pedestal floor connector");
     for (point in detailedPedestal.floorBoltPattern()) {
-      var holeVolume = Part.cylinderSpan(
-        detailedPedestal.anchorHoleDiameter / 2,
+      var holeVolume = Part.cylinderSpan(detailedPedestal.anchorHoleDiameter / 2,
         detailedPedestal.baseThickness + 0.1,
         detailedPedestal.gussetHeight + 0.1,
         point.x,
-        point.y
-      );
+        point.y);
       var gussetOverlap = detailedPreview.intersect(holeVolume);
       holeVolume.close();
       near(gussetOverlap.volume(), 0, "pedestal gussets clear the anchor-hole envelope", 1e-6);
@@ -2931,12 +2594,10 @@ class MachineKitSmoke {
     near(pinWorld.y, -flange.pinPoint().y, "flange pin y mirrored on the pedestal");
     near(pinWorld.z, 300, "flange pin on the pedestal top face");
     checkOverlap(mountedFlange, pedestal.geometry(), 0, "flange and pedestal stack without overlap");
-    checkOverlap(
-      placedAt(flange.geometry(Envelope), flangePose),
+    checkOverlap(placedAt(flange.geometry(Envelope), flangePose),
       pedestal.geometry(Envelope),
       Math.PI * 15.75 * 15.75 * 3,
-      "flange pilot boss reaches into the pedestal"
-    );
+      "flange pilot boss reaches into the pedestal");
   }
 
   static function assembly():Void {
@@ -3029,11 +2690,9 @@ class MachineKitSmoke {
     outer.include("unit", inner);
     outer.validate();
     throws(() -> outer.include("unit", inner), "Duplicate included assembly");
-    check(
-      outer.subassemblies().length == 1 && outer.subassemblies()[0].id == "unit"
+    check(outer.subassemblies().length == 1 && outer.subassemblies()[0].id == "unit"
       && outer.subassemblies()[0].assembly != inner && outer.subassemblies()[0].assembly.components().length == 2,
-      "included assembly keeps an identified snapshot"
-    );
+      "included assembly keeps an identified snapshot");
     var model = new AssemblyModel();
     outer.addTo(model, "");
     check(model.definition().joints.length == 1, "included joint is prefixed and valid");
@@ -3042,14 +2701,10 @@ class MachineKitSmoke {
   static function catalogMetadata():Void {
     check(ParallelKey.catalog().metadata("2x2").standard == "DIN 6885-1", "key standard metadata");
     check(RetainingRing.catalog().metadata("8").dimensionKind == Nominal, "ring dimension metadata");
-    check(
-      RobotFlange.catalog().metadata("50").conformance == GenericApproximation,
-      "raised-pilot ISO-style flange is a generic approximation"
-    );
-    check(
-      NemaStepper.catalog().metadata("17").dimensionKind == Mixed,
-      "NEMA frame dimensions carry manufacturer drawing provenance"
-    );
+    check(RobotFlange.catalog().metadata("50").conformance == GenericApproximation,
+      "raised-pilot ISO-style flange is a generic approximation");
+    check(NemaStepper.catalog().metadata("17").dimensionKind == Mixed,
+      "NEMA frame dimensions carry manufacturer drawing provenance");
     metadataComplete(DeepGrooveBearing.catalog());
     metadataComplete(FlatWasher.catalog());
     metadataComplete(HexBolt.catalog());
@@ -3063,10 +2718,8 @@ class MachineKitSmoke {
     metadataComplete(NemaStepper.variantCatalog());
     metadataComplete(RobotFlange.catalog());
     metadataComplete(Sprocket.chainCatalog());
-    check(
-      TSlotExtrusion.catalog().metadata("HFS5-2020").conformance == NominalEnvelope,
-      "HFS5 profile carries nominal-envelope metadata"
-    );
+    check(TSlotExtrusion.catalog().metadata("HFS5-2020").conformance == NominalEnvelope,
+      "HFS5 profile carries nominal-envelope metadata");
     metadataComplete(TSlotExtrusion.catalog());
     metadataComplete(LinearRailSystem.catalog());
     metadataComplete(PillowBlock.catalog());
@@ -3076,10 +2729,8 @@ class MachineKitSmoke {
     for (designation in catalog.designations()) {
       var metadata = catalog.metadata(designation);
       check(metadata.source != null && metadata.source.length > 0, 'catalog metadata source missing for $designation');
-      if (metadata.sources != null) for (source in metadata.sources) check(
-        source != null && source.length > 0,
-        'catalog metadata supplementary source missing for $designation'
-      );
+      if (metadata.sources != null) for (source in metadata.sources) check(source != null && source.length > 0,
+        'catalog metadata supplementary source missing for $designation');
     }
   }
 
@@ -3129,10 +2780,8 @@ class MachineKitSmoke {
     names.sort(Reflect.compare);
     check(names.join(",") == "onlyA,onlyB,shared", 'shared definition carries every connector, got $names');
     check([for (occurrence in merged.occurrences) occurrence.definition].join(",") == "a,a", "both occurrences use it");
-    throws(
-      () -> AssemblyPreview.shareDefinitions(model(AssemblyFrames.axial(0, 0, 5)), ["b" => "a"]),
-      'give connector "shared" different frames'
-    );
+    throws(() -> AssemblyPreview.shareDefinitions(model(AssemblyFrames.axial(0, 0, 5)), ["b" => "a"]),
+      'give connector "shared" different frames');
     var assembly = new MachineAssembly();
     for (id in ["a", "b", "c"]) assembly.addComponent(id, new MassTestBlock());
     assembly.addMemberConnector("a", "seat", AssemblyFrames.axial(0, 0, 10));
@@ -3140,10 +2789,8 @@ class MachineKitSmoke {
     assembly.addMemberConnector("c", "seat", AssemblyFrames.axial(0, 0, 20));
     var scene = SceneArtifact.decode(SceneArtifact.encode(AssemblyPreview.scene(assembly, "different-seats")));
     var saved:materia.assembly.AssemblyDefinition = cast scene.assemblyDefinition;
-    check(
-      scene.parts.length == 2 && saved.definitions.length == 2,
-      "Automatic sharing splits incompatible seat frames while retaining compatible geometry sharing"
-    );
+    check(scene.parts.length == 2 && saved.definitions.length == 2,
+      "Automatic sharing splits incompatible seat frames while retaining compatible geometry sharing");
     var state = new cadkit.modeling.AssemblyState(saved, scene.assemblyState);
     near(state.worldConnector("a", "seat").z, 10, "First occurrence retains its own seat");
     near(state.worldConnector("b", "seat").z, 20, "Second occurrence retains its different seat");
@@ -3155,7 +2802,27 @@ class MachineKitSmoke {
    * run can pick a few: `-- --only BomExampleTests,Pendant*`, `-- --list`, `-- --keep-going` (see `haxeon.test.Shards`).
    */
   static function main():Void {
-    var everything = Shards.run([{name: "PartRecordingTests", run: PartRecordingTests.run, weight: 0.01}, {name: "BomDocumentTests", run: BomDocumentTests.run, weight: 0.01}, {name: "BomExampleTests", run: BomExampleTests.run, weight: 0.01}, {name: "PartNumberKeyTests", run: PartNumberKeyTests.run, weight: 0.01}, {name: "ProcurementTests", run: ProcurementTests.run, weight: 0.01}, {name: "ControllerWiringTests", run: ControllerWiringTests.run, weight: 0.01}, {
+    var everything = Shards.run([{name: "PartRecordingTests", run: PartRecordingTests.run, weight: 0.01}, {
+      name: "BomDocumentTests",
+      run: BomDocumentTests.run,
+      weight: 0.01
+    }, {
+      name: "BomExampleTests",
+      run: BomExampleTests.run,
+      weight: 0.01
+    }, {
+      name: "PartNumberKeyTests",
+      run: PartNumberKeyTests.run,
+      weight: 0.01
+    }, {
+      name: "ProcurementTests",
+      run: ProcurementTests.run,
+      weight: 0.01
+    }, {
+      name: "ControllerWiringTests",
+      run: ControllerWiringTests.run,
+      weight: 0.01
+    }, {
       name: "OperatorProfileTests",
       run: OperatorProfileTests.run,
       weight: 0.05
@@ -3271,9 +2938,10 @@ class MachineKitSmoke {
       name: "BenchMillPreview.EnclosedMillChecks",
       run: () -> BenchMillPreview.EnclosedMillChecks.run(),
       weight: 1.0
-    }, {name: "BenchMillGuideLoads.enclosed", run: () -> {var cell = new EnclosedBenchMill();
-    BenchMillGuideLoads.run(cell.mill, SceneArtifact.decode(BenchMillPreview.enclosure()), "mill/");
-    }, weight:1.0}, {name: "GuideSupportTests", run: () -> GuideSupportTests.run(), weight: 1.0}, {
+    }, {name: "BenchMillGuideLoads.enclosed", run: () -> {
+      var cell = new EnclosedBenchMill();
+      BenchMillGuideLoads.run(cell.mill, SceneArtifact.decode(BenchMillPreview.enclosure()), "mill/");
+    }, weight: 1.0}, {name: "GuideSupportTests", run: () -> GuideSupportTests.run(), weight: 1.0}, {
       name: "TendingReach",
       run: () -> TendingReach.run(),
       weight: 1.0

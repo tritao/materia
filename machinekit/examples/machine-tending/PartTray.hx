@@ -48,7 +48,8 @@ class PartTray extends MachineAssembly {
     group("Parts storage");
     if (rows < 1 || columns < 1 || !positive(partWidth) || !positive(partDepth)
       || !positive(pitchX) || !positive(pitchY) || pitchX < partWidth + PAD_EDGE_WIDTH || pitchY < partDepth
-      + PAD_EDGE_DEPTH) throw 'Part tray ${rows}x${columns} needs positive stock sizes and room for its chamfered seats';
+      + PAD_EDGE_DEPTH)
+      throw 'Part tray ${rows}x${columns} needs positive stock sizes and room for its chamfered seats';
     this.rows = rows;
     this.columns = columns;
     this.partWidth = partWidth;
@@ -68,15 +69,13 @@ class PartTray extends MachineAssembly {
         addBox('rail-r$row-$side', width, PAD_EDGE_DEPTH, RAIL_HEIGHT, 0, railY, 0);
       }
     }
-    for (side in [-1, 1]) addBox(
-      'side-rail-$side',
+    for (side in [-1, 1]) addBox('side-rail-$side',
       PAD_EDGE_WIDTH,
       depth,
       RAIL_HEIGHT,
       side * (width * 0.5 - PAD_EDGE_WIDTH * 0.5),
       0,
-      0
-    );
+      0);
     for (row in 0...rows) for (column in 0...columns) {
       var slotX = (column - (columns - 1) * 0.5) * pitchX;
       var slotY = (row - (rows - 1) * 0.5) * pitchY;
@@ -91,8 +90,7 @@ class PartTray extends MachineAssembly {
       var member = padMember;
       if (member == null) throw 'Part tray slot $row-$column has no datum pad';
       var name = slot(row, column);
-      addMemberConnector(
-        member,
+      addMemberConnector(member,
         "seat",
         {
           x: partWidth * 0.5 - PAD_EDGE_WIDTH * 0.5,
@@ -102,8 +100,7 @@ class PartTray extends MachineAssembly {
           qy: 0,
           qz: 0,
           qw: 1
-        }
-      );
+        });
       exposeConnector(name, member, "seat");
     }
   }
@@ -143,20 +140,19 @@ class PartTray extends MachineAssembly {
   /** Exact convex box hulls for the independent rail and seat members, in tray coordinates. */
   public function collisionPieces():Array<{id:String,
     frame:AssemblyFrame, vertices:Array<Float>}> return [for (piece in pieces) {
-    var vertices:Array<Float> = [];
-    for (x in [-piece.width * 0.5, piece.width * 0.5]) for (y in [-piece.depth * 0.5, piece.depth * 0.5]) for (z in [
-      0.0,
-      piece.height
-    ]) {
-      vertices.push(x);
-      vertices.push(y);
-      vertices.push(z);
-    }
-    {
-      id:piece.id, frame:piece.frame, vertices:vertices
-    };
-  }
-  ];
+      var vertices:Array<Float> = [];
+      for (x in [-piece.width * 0.5, piece.width * 0.5]) for (y in [-piece.depth * 0.5, piece.depth * 0.5]) for (z in [
+        0.0,
+        piece.height
+      ]) {
+        vertices.push(x);
+        vertices.push(y);
+        vertices.push(z);
+      }
+      {
+        id:piece.id, frame:piece.frame, vertices:vertices
+      };
+    }];
 
   public function collisionFrames():Array<PartTrayCollisionPiece> return pieces.copy();
 
@@ -202,11 +198,18 @@ class PartTraySeatPad extends MachineComponent {
     addFacet(new machinekit.component.CollisionHullFacet([vertices]));
   }
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     function section(z:Float, x:Float, y:Float):cadkit.parametric.Feature {
       var hx = x * 0.5, hy = y * 0.5;
-      return b.wire(b.polygon([new cadkit.modeling.Vector(-hx, -hy), new cadkit.modeling.Vector(hx, -hy), new cadkit.modeling.Vector(hx, hy), new cadkit.modeling.Vector(-hx, hy)],
-        new cadkit.modeling.Plane(new cadkit.modeling.Vector(0, 0, z), cadkit.modeling.Vector.X(), cadkit.modeling.Vector.Z())));
+      return b.wire(b.polygon([
+        new cadkit.modeling.Vector(-hx, -hy),
+        new cadkit.modeling.Vector(hx, -hy),
+        new cadkit.modeling.Vector(hx, hy),
+        new cadkit.modeling.Vector(-hx, hy)
+      ],
+        new cadkit.modeling.Plane(new cadkit.modeling.Vector(0, 0, z), cadkit.modeling.Vector.X(),
+        cadkit.modeling.Vector.Z())));
     }
     return b.label(b.loft([section(0, width, depth), section(height, width - 2 * chamfer, depth)], true), "Seat pad");
   }

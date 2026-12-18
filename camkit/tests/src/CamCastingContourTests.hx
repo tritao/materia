@@ -11,11 +11,9 @@ class CamCastingContourTests {
     assertions++;
     if (!value) throw message;
   }
-  static function near(actual:Float, expected:Float, message:String):Void check(
-    Math.abs(actual - expected) < 1e-9,
-    message + ": " + actual + " vs " + expected
-  );
-  static function rejects(action:Void -> Void, expected:String):Void {
+  static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 1e-9,
+    message + ": " + actual + " vs " + expected);
+  static function rejects(action:Void->Void, expected:String):Void {
     var message = "";
     try action() catch (error:Dynamic) message = Std.string(error);
     check(message.indexOf(expected) >= 0, 'Expected "' + expected + '", got "' + message + '"');
@@ -53,10 +51,8 @@ class CamCastingContourTests {
     near(lowY, 0.017, "translated minimum Y");
     near(highY, 0.042, "translated maximum Y");
     near(converted.z, 0.0123, "a tooling section keeps its declared work-plane height");
-    check(
-      converted.signedArea < 0 && converted.chordTolerance == tolerance,
-      "the chordal contour retains reflection and its declared tolerance"
-    );
+    check(converted.signedArea < 0 && converted.chordTolerance == tolerance,
+      "the chordal contour retains reflection and its declared tolerance");
     check(haxe.Json.stringify(profile) == original, "CAM conversion leaves neutral finished geometry intact");
 
     var circle = CastingProfiles.circle(30, 40, 10);
@@ -65,26 +61,22 @@ class CamCastingContourTests {
     check(fine.vertices.length > coarse.vertices.length, "tighter chord tolerance refines only the CAM representation");
     for (index in 0...fine.vertices.length) {
       var a = fine.vertices[index], b = fine.vertices[(index + 1) % fine.vertices.length];
-      near(
-        Math.sqrt(Math.pow(a.x - 0.03, 2) + Math.pow(a.y - 0.04, 2)),
+      near(Math.sqrt(Math.pow(a.x - 0.03, 2) + Math.pow(a.y - 0.04, 2)),
         0.01,
-        "each sampled circle vertex lies on the analytic source boundary"
-      );
+        "each sampled circle vertex lies on the analytic source boundary");
       var x = (a.x + b.x) / 2 - 0.03, y = (a.y + b.y) / 2 - 0.04;
       check(0.01 - Math.sqrt(x * x + y * y) <= tolerance + 1e-12,
         "every chord respects the declared sagitta tolerance");
     }
     var tool = new Tool(9, 0, 0.006);
-    var program = new CamJob(0.005, 10000, new Point3(0.05, 0.05, 0.02), 0, tolerance).profile(
-      fine,
+    var program = new CamJob(0.005, 10000, new Point3(0.05, 0.05, 0.02), 0, tolerance).profile(fine,
       tool,
       -0.002,
       0.005,
       "outside",
       0.002,
       0.001,
-      "neutral-prism"
-    ).finish();
+      "neutral-prism").finish();
     var compensatedArcs = 0;
     for (operation in program.ops) switch operation {
       case Move(Cut, Arc(_, radius, _, _), _, _, span):
@@ -98,10 +90,8 @@ class CamCastingContourTests {
     rejects(() -> CamCastingContours.fromProfile(circle, tolerance, false, 0, 0, 0, 0, Math.NaN), "finite work plane");
     var damaged = CastingProfiles.circle(30, 40, 10);
     damaged[0].end.x += 0.2;
-    rejects(
-      () -> CamCastingContours.fromProfile(damaged, tolerance, false, 0, 0, 0, 0, 0, "former-pocket"),
-      "former-pocket: Invalid profile arc"
-    );
+    rejects(() -> CamCastingContours.fromProfile(damaged, tolerance, false, 0, 0, 0, 0, 0, "former-pocket"),
+      "former-pocket: Invalid profile arc");
     return assertions;
   }
 }

@@ -30,14 +30,12 @@ class RingCompliance {
     if (!Math.isFinite(force) || force < 0) throw "invalid radial ring load";
     return force / stiffness;
   }
-  public function source(part:String, force:Float -> Float):HobbingErrorSource {
+  public function source(part:String, force:Float->Float):HobbingErrorSource {
     var source = HobbingErrorSource.wall(part, stiffness, force);
-    return new HobbingErrorSource(
-      source.id,
+    return new HobbingErrorSource(source.id,
       part,
       'n=2 ring: R=$radius mm, wall=$wall mm, width=$width mm, E=$youngs N/mm²; '
       + 'support $supportStiffness N/mm ($basis); local quasistatic recession only',
-      source.apply
-    );
+      source.apply);
   }
 }

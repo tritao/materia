@@ -37,13 +37,13 @@ class MillPanel extends MachineComponent {
     addConnector("top", Face, AssemblyFrames.axial(0, 0, height));
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     return b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Panel");
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.milling.panel",
+    return recipe.get(() -> new ComponentType("machinekit.milling.panel",
       [
         ComponentRecipeSupport.length("width", 100),
         ComponentRecipeSupport.length("depth", 2),
@@ -51,19 +51,14 @@ class MillPanel extends MachineComponent {
       ],
       v -> new MillPanel(v.number("width"), v.number("depth"), v.number("height")),
       false,
-      true
-    ).numbered(v -> 'MILL-PANEL-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}-${materia.project.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()}')
+      true)
+      .numbered(v -> 'MILL-PANEL-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}-${materia.project.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()}')
       .procured(_ -> Make("cutting and machining")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber("width", width).setNumber(
-    "depth",
-    depth
-  ).setNumber(
-    "height",
-    height
-  ).setToken(
-    "material",
-    materialSpec()
-  );
+  override public function values():ComponentValues return new ComponentValues().setNumber("width",
+    width).setNumber("depth",
+    depth).setNumber("height",
+    height).setToken("material",
+    materialSpec());
 }

@@ -14,10 +14,10 @@ class MillSpindleChecks {
   }
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-6, '$label ($a vs $b)');
   public static function main():Void {
-    var reference = new BenchMill(false, false), f = MillFramePreview.layout(reference), l = MillFramePreview.zLayout(
-      reference,
-      f
-    );
+    var reference = new BenchMill(false, false),
+      f = MillFramePreview.layout(reference),
+      l = MillFramePreview.zLayout(reference,
+        f);
     var frame = BenchMillFrame.create(f, l, new MillXYStageLayout(f, l.spindleY, BenchMill.RAIL));
     var assembly = MillFramePreview.concept(reference, frame);
     assembly.validate();
@@ -42,27 +42,22 @@ class MillSpindleChecks {
       part.close();
     }
     var capProbe = cadkit.modeling.Part.cylinderSpan(5,
-      cb.maxZ - 6, cb.maxZ - 2), capCommon = compact.intersect(capProbe);
+      cb.maxZ - 6, cb.maxZ - 2),
+      capCommon = compact.intersect(capProbe);
     check(capCommon.volume() > 1, "upper pressure cap is closed above piston");
     capCommon.close();
     capProbe.close();
     compact.close();
     near(MillDrawbarLayout.theoreticalPushForce(6), Math.PI * 1600 * 0.6, "80 mm piston force at 6 bar");
-    check(
-      MillDrawbarLayout.theoreticalPushForce(MillDrawbarLayout.PRESSURE_BAR) * MillDrawbarLayout.FORCE_ALLOWANCE
+    check(MillDrawbarLayout.theoreticalPushForce(MillDrawbarLayout.PRESSURE_BAR) * MillDrawbarLayout.FORCE_ALLOWANCE
       > MillDrawbarLayout.REFERENCE_RELEASE_FORCE,
-      "provisional derated force exceeds reference unclamping force"
-    );
-    check(
-      MillDrawbarLayout.PISTON_BOTTOM - MillDrawbarLayout.STUDY_STROKE
+      "provisional derated force exceeds reference unclamping force");
+    check(MillDrawbarLayout.PISTON_BOTTOM - MillDrawbarLayout.STUDY_STROKE
       > MillDrawbarLayout.CYLINDER_BOTTOM + MillDrawbarLayout.CAP,
-      "piston retains lower-cap clearance through full study stroke"
-    );
-    check(
-      MillDrawbarLayout.PISTON_BOTTOM + MillDrawbarLayout.PISTON_THICKNESS
+      "piston retains lower-cap clearance through full study stroke");
+    check(MillDrawbarLayout.PISTON_BOTTOM + MillDrawbarLayout.PISTON_THICKNESS
       < MillDrawbarLayout.CYLINDER_BOTTOM + MillDrawbarLayout.HEIGHT - MillDrawbarLayout.CAP,
-      "retracted piston clears upper cap"
-    );
+      "retracted piston clears upper cap");
     near(motorPose.x, 0, "spindle motor lies on machine centerline");
     var installedDrive = MillSpindleDrivePart.installed(l.headHeight);
     near(motorPose.y - l.spindleY, installedDrive.centres(), "selected motor sits behind release assembly");
@@ -72,11 +67,9 @@ class MillSpindleChecks {
       var state = new AssemblyState(model.definition("bt30-package"));
       state.setJoint("spindle/rotor-turn", 1.25);
       state.forwardKinematics();
-      near(
-        state.joint("spindle/motor-turn"),
+      near(state.joint("spindle/motor-turn"),
         1.25 / installedDrive.speedRatio(),
-        "motor follows selected belt ratio after recipe rebuild"
-      );
+        "motor follows selected belt ratio after recipe rebuild");
       state.setJoint("spindle/rotor-turn", 0);
       state.forwardKinematics();
       var rod = state.worldPose("spindle/pistonRod").z, drawbar = state.worldPose("spindle/drawbar").z;
@@ -85,11 +78,9 @@ class MillSpindleChecks {
       state.forwardKinematics();
       near(state.worldPose("spindle/drawbar").z, drawbar - 4.5, "drawbar release inspection stroke");
       near(state.worldPose("spindle/pistonRod").z, rod - 6.5, "rod takes up gap then releases");
-      near(
-        state.worldPose("spindle/drawbar").z + 285,
+      near(state.worldPose("spindle/drawbar").z + 285,
         state.worldPose("spindle/pistonRod").z + 287,
-        "release rod contacts drawbar after gap take-up"
-      );
+        "release rod contacts drawbar after gap take-up");
       near(state.worldPose("spindle/gripper").z, drawbar - 4.5, "gripper follows drawbar release");
       var motionCache = new PosedParts();
       for (movingId in ["spindle/piston", "spindle/pistonRod"]) {
@@ -110,11 +101,9 @@ class MillSpindleChecks {
       state.setJoint("zAxis/z", l.lower);
       state.forwardKinematics();
       near(state.worldPose("spindle/tool").z, zeroTool + l.lower, "complete spindle follows Z");
-      near(
-        state.worldPose("spindle/tool").z,
+      near(state.worldPose("spindle/tool").z,
         (new MillXYStageLayout(f, l.spindleY, BenchMill.RAIL)).tableTop,
-        "lower Z stop preserves original tool-tip/table datum"
-      );
+        "lower Z stop preserves original tool-tip/table datum");
     }
     for (adjustment in [-MillSpindleMotorLayout.ADJUSTMENT, MillSpindleMotorLayout.ADJUSTMENT]) {
       var packageStudy = MillFramePreview.concept(reference, frame, new MillBeltSpindle(adjustment));
@@ -132,7 +121,8 @@ class MillSpindleChecks {
       ["spindle/beltGuard", "spindle/motorCarrier"]
     ]) {
       var members = assembly.components(),
-        a = members.filter(m -> m.id == pair[0])[0], b = members.filter(m -> m.id == pair[1])[0];
+        a = members.filter(m -> m.id == pair[0])[0],
+        b = members.filter(m -> m.id == pair[1])[0];
       var first = cache.posed(a.component, poses.get(a.id)), second = cache.posed(b.component, poses.get(b.id));
       near(first.distance(second), 0, 'physical support ${pair[0]}/${pair[1]}');
       first.close();
@@ -144,13 +134,11 @@ class MillSpindleChecks {
       MillSpindleMotorLayout.FOOT_BOLT_FRONT,
       MillSpindleMotorLayout.FOOT_BOLT_REAR
     ]) {
-      var tool = cadkit.modeling.Part.cylinderSpan(
-        3,
+      var tool = cadkit.modeling.Part.cylinderSpan(3,
         l.headBottom + l.headHeight + 13,
         l.headBottom + l.headHeight + 110,
         x,
-        l.spindleY + y
-      );
+        l.spindleY + y);
       var common = carrier.intersect(tool);
       near(common.volume(), 0, "carrier anchor has vertical Allen-key access");
       common.close();
@@ -170,22 +158,16 @@ class MillSpindleChecks {
       p.close();
     }
     var probe = new MachineAssembly(), fixed = new MachineAssembly(), blocked = new MachineAssembly();
-    probe.addComponent(
-      "probe",
+    probe.addComponent("probe",
       new MillPanel(20, 20, 20),
-      materia.assembly.AssemblyFrames.translation(0, l.spindleY, l.headBottom + l.headHeight + 150)
-    );
-    fixed.addComponent(
-      "obstruction",
+      materia.assembly.AssemblyFrames.translation(0, l.spindleY, l.headBottom + l.headHeight + 150));
+    fixed.addComponent("obstruction",
       new MillPanel(20, 20, 20),
-      materia.assembly.AssemblyFrames.translation(0, l.spindleY, l.headBottom + l.headHeight - 50)
-    );
+      materia.assembly.AssemblyFrames.translation(0, l.spindleY, l.headBottom + l.headHeight - 50));
     blocked.include("spindle", probe);
     blocked.include("frame", fixed);
-    check(
-      MillSpindleIntegrity.checkPayload(blocked, l).hasErrors(),
-      "continuous spindle sweep detects obstruction away from zero pose"
-    );
+    check(MillSpindleIntegrity.checkPayload(blocked, l).hasErrors(),
+      "continuous spindle sweep detects obstruction away from zero pose");
     Sys.println('BT30 spindle package: $assertions assertions passed');
   }
 }

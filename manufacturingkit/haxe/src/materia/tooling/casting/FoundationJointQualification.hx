@@ -24,15 +24,13 @@ class FoundationJointQualification {
     }
     if (missing.length == 0) return null;
     missing.sort(Reflect.compare);
-    return ToolingReadiness.pending(
-      "tooling.foundation-joint.source",
+    return ToolingReadiness.pending("tooling.foundation-joint.source",
       missing,
       "Declare the assembly foundation joint for these source mounting interfaces, including gap, jacks, anchor holes and cure-before-final-torque: "
-      + missing.join(", ")
-    );
+      + missing.join(", "));
   }
   public static function analyze(input:CastingToolingInput,
-    processes:Array<CastingMoldPlan.FoundationJointProcess>):Array<ToolingValidation> {
+      processes:Array<CastingMoldPlan.FoundationJointProcess>):Array<ToolingValidation> {
     var context = input.interfaceContext, result:Array<ToolingValidation> = [];
     for (process in processes) if (context == null || context.foundationJoints.filter(j -> j.id
       == process.jointId).length != 1) throw "Unknown source foundation joint process: " + process.jointId;
@@ -46,8 +44,8 @@ class FoundationJointQualification {
           affectedIds: ids.copy(),
           status: status,
           severity: finding.passed ? ToolingSeverity.Info : ToolingSeverity.Error,
-          message : instance.id + ": " + finding.message,
-          evidence : []
+          message: instance.id + ": " + finding.message,
+          evidence: []
         });
       }
       result.push({
@@ -56,17 +54,15 @@ class FoundationJointQualification {
         status: ToolingCheckStatus.Unsupported,
         severity: ToolingSeverity.Error,
         message: instance.id
-        + ": finite joint contact, jack restraint and the complete anchor/grout stack are not geometrically qualified.",
+          + ": finite joint contact, jack restraint and the complete anchor/grout stack are not geometrically qualified.",
         evidence: []
       });
       var choices = processes.filter(process -> process.jointId == instance.id);
-      result.push(ToolingReadiness.pending(
-        prefix + ".process",
+      result.push(ToolingReadiness.pending(prefix + ".process",
         ids,
         instance.id + ": " + (choices.length
         == 0 ? "Declare the joint compound and bind its cure-before-final-torque evidence to the actual joint."
-        : "Joint process references are recorded; qualify the compound, cure and final torque against the actual joint geometry.")
-      ));
+        : "Joint process references are recorded; qualify the compound, cure and final torque against the actual joint geometry.")));
     }
     result.sort((a, b) -> Reflect.compare(a.rule, b.rule));
     return result;
@@ -77,11 +73,9 @@ class FoundationJointQualification {
     result.sort((a, b) -> Reflect.compare(a.rule, b.rule));
     return result;
   }
-  public static function validate(
-    input:CastingToolingInput,
-    processes:Array<CastingMoldPlan.FoundationJointProcess>,
-    actual:Array<ToolingValidation>
-  ):Void {
+  public static function validate(input:CastingToolingInput,
+      processes:Array<CastingMoldPlan.FoundationJointProcess>,
+      actual:Array<ToolingValidation>):Void {
     var expected = analyze(input, processes), missing = missingSource(input);
     if (missing != null) expected.push(missing);
     expected.sort((a, b) -> Reflect.compare(a.rule, b.rule));

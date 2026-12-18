@@ -34,22 +34,20 @@ class EditableMountingPlate {
       holes = builder.grid(hole, 2, 2, spacingX, spacingY);
       var profile = builder.subtract(outline, holes);
       extrusion = builder.extrude(profile, thickness);
-      finish = builder.fillet(
-        extrusion,
+      finish = builder.fillet(extrusion,
         filletRadius,
-        new SelectionRecipe("edge", "line", Vector.Z(), "ends", Vector.X(), 4)
-      );
+        new SelectionRecipe("edge", "line", Vector.Z(), "ends", Vector.X(), 4));
       builder.output(finish);
-    }
-    );
+    });
   }
 
   /** Validate a grouped edit through staged recompute before committing undo history. */
   public function resize(width:Float, depth:Float, spacingX:Float, spacingY:Float):Void {
     if (!Math.isFinite(width) || !Math.isFinite(depth) || !Math.isFinite(spacingX)
       || !Math.isFinite(spacingY) || spacingX <= 2 * hole.width.value || spacingY <= 2 * hole.width.value || width
-      <= spacingX + 2 * (hole.width.value + finish.radius.value) || depth <= spacingY + 2 * (hole.width.value + finish
-      .radius.value)) throw new ParametricError("holes must be separated and clear of the rounded plate boundary");
+      <= spacingX + 2 * (hole.width.value + finish.radius.value)
+      || depth <= spacingY + 2 * (hole.width.value + finish.radius.value))
+      throw new ParametricError("holes must be separated and clear of the rounded plate boundary");
     var transaction = document.beginTransaction();
     try {
       document.parameter("plate.width").set(width);

@@ -31,8 +31,7 @@ class ParallelGripper extends MachineAssembly {
       addComponent(FINGER_LEFT, new ParallelGripperFinger(spec, -1));
       addComponent(FINGER_RIGHT, new ParallelGripperFinger(spec, 1));
     });
-    addMateOnAxis(
-      "jaw-left-slide",
+    addMateOnAxis("jaw-left-slide",
       "prismatic",
       "body",
       "leftGuide",
@@ -40,10 +39,8 @@ class ParallelGripper extends MachineAssembly {
       "start",
       {x: 0, y: 1, z: 0},
       0,
-      {lower: 0, upper: spec.jawTravel(), velocity: spec.cylinderSpeed, effort: null, overtravel: cushion}
-    );
-    addMateOnAxis(
-      "jaw-right-slide",
+      {lower: 0, upper: spec.jawTravel(), velocity: spec.cylinderSpeed, effort: null, overtravel: cushion});
+    addMateOnAxis("jaw-right-slide",
       "prismatic",
       "body",
       "rightGuide",
@@ -51,21 +48,18 @@ class ParallelGripper extends MachineAssembly {
       "start",
       {x: 0, y: 1, z: 0},
       0,
-      {lower: -spec.jawTravel(), upper: 0, velocity: spec.cylinderSpeed, effort: null, overtravel: cushion}
-    );
+      {lower: -spec.jawTravel(), upper: 0, velocity: spec.cylinderSpeed, effort: null, overtravel: cushion});
     addCoupling("jaw-mirror", "jaw-left-slide", "jaw-right-slide", -1);
     addMate("finger-left-mount", "fixed", "jawLeft", "fingerSeat", FINGER_LEFT, "mount");
     addMate("finger-right-mount", "fixed", "jawRight", "fingerSeat", FINGER_RIGHT, "mount");
-    var cylinderPose = AssemblyFrames.compose(
-      AssemblyFrames.translation(spec.cylinderStartX(), 0, spec.cylinderAxisZ()),
-      AssemblyFrames.turnY(Math.PI / 2)
-    );
+    var cylinderPose = AssemblyFrames.compose(AssemblyFrames.translation(spec.cylinderStartX(), 0,
+      spec.cylinderAxisZ()),
+      AssemblyFrames.turnY(Math.PI / 2));
     withGroup("Actuator", () -> addComponent("cylinder", cylinder, cylinderPose));
     // A side bracket carries the barrel without blocking its underside air ports.
     var supportZ = spec.cylinderAxisZ() - cylinder.bodyWidth / 2;
     var outsideY = spec.supportSideReach();
-    var bracket = new BlockBracket(
-      "gripper cylinder support",
+    var bracket = new BlockBracket("gripper cylinder support",
       [
         {
           min: [spec.cylinderStartX(), spec.bodyDepth / 2, supportZ],
@@ -79,14 +73,12 @@ class ParallelGripper extends MachineAssembly {
           min: [spec.cylinderStartX(), cylinder.bodyWidth / 2, supportZ],
           max: [spec.cylinderStartX() + cylinder.bodyLength, outsideY, spec.cylinderAxisZ() + 1]
         }
-      ]
-    );
+      ]);
     withGroup("Actuator", () -> addComponent("cylinderBracket", bracket));
     var bracketSeat = AssemblyFrames.axial(
       -spec.bodyWidth / 2 + ParallelGripperSpec.CYLINDER_BRACKET_LAP / 2,
       spec.bodyDepth / 2,
-      supportZ + ParallelGripperSpec.CYLINDER_BRACKET_LAP
-    );
+      supportZ + ParallelGripperSpec.CYLINDER_BRACKET_LAP);
     addMemberConnector("body", "cylinderBracketSeat", bracketSeat);
     addMemberConnector("cylinderBracket", "mount", bracketSeat);
     addMemberConnector("cylinderBracket", "cylinderSeat", body.connector("cylinderMount").frame);
@@ -100,14 +92,11 @@ class ParallelGripper extends MachineAssembly {
     exposePort("close", "body", "close");
     exposeConnector("mount", "body", "mount");
     exposeConnector("tcp", "body", "tcp");
-    addSwitch(
-      "jaw-open",
+    addSwitch("jaw-open",
       "jaw-left-slide",
       {lower: -cushion, upper: ParallelGripperSpec.SWITCH_EDGE_CLEARANCE, velocity: null, effort: null},
-      0.25
-    );
-    addSwitch(
-      "jaw-closed-empty",
+      0.25);
+    addSwitch("jaw-closed-empty",
       "jaw-left-slide",
       {
         lower: spec.jawTravel() - ParallelGripperSpec.SWITCH_EDGE_CLEARANCE,
@@ -115,14 +104,11 @@ class ParallelGripper extends MachineAssembly {
         velocity: null,
         effort: null
       },
-      0.25
-    );
+      0.25);
     var gripWindow = spec.grippedTravelWindow();
-    addSwitch(
-      "gripped",
+    addSwitch("gripped",
       "jaw-left-slide",
       {lower: gripWindow.lower, upper: gripWindow.upper, velocity: null, effort: null},
-      0.25
-    );
+      0.25);
   }
 }

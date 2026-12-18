@@ -19,8 +19,7 @@ import cadkit.sketch.SolvedSketch;
   public var savedSketchDraftRevision:Int = 0;
   public var savedSketchDraftPresent:Bool = false;
 
-  public function new() {
-  }
+  public function new() {}
 
   public function canAddRectangle():Bool {
     var draft:CadSketchEditSession = cast activeSketchEdit;
@@ -37,8 +36,7 @@ import cadkit.sketch.SolvedSketch;
       for (point in template.points()) sketch.addPoint(point);
       for (entity in template.entities()) sketch.addEntity(entity);
       for (constraint in template.constraints()) sketch.addConstraint(constraint);
-    }
-    );
+    });
     return true;
   }
 
@@ -49,10 +47,8 @@ import cadkit.sketch.SolvedSketch;
       || !Math.isFinite(startX) || !Math.isFinite(startY) || !Math.isFinite(endX) || !Math.isFinite(endY)) return false;
     var minX = Math.min(startX, endX), maxX = Math.max(startX, endX);
     var minY = Math.min(startY, endY), maxY = Math.max(startY, endY);
-    if (maxX - minX < 0.000001 || maxY - minY < 0.000001 || Math.max(
-      Math.max(Math.abs(minX), Math.abs(maxX)),
-      Math.max(Math.abs(minY), Math.abs(maxY))
-    ) > 1000000.0) return false;
+    if (maxX - minX < 0.000001 || maxY - minY < 0.000001 || Math.max(Math.max(Math.abs(minX), Math.abs(maxX)),
+      Math.max(Math.abs(minY), Math.abs(maxY))) > 1000000.0) return false;
     var sketch = draft.sketch.snapshot();
     var prefixIndex = 1;
     var prefix = "rect" + prefixIndex;
@@ -77,8 +73,7 @@ import cadkit.sketch.SolvedSketch;
       value.addConstraint(SketchConstraint.vertical(prefix + ".left-vertical", prefix + ".left"));
       value.addConstraint(SketchConstraint.distance(prefix + ".width", p0, p1, maxX - minX));
       value.addConstraint(SketchConstraint.distance(prefix + ".height", p1, p2, maxY - minY));
-    }
-    );
+    });
     return true;
   }
 
@@ -107,24 +102,20 @@ import cadkit.sketch.SolvedSketch;
       for (constraint in snapshot.constraints()) sketch.removeConstraint(constraint.id);
       for (entity in snapshot.entities()) sketch.removeEntity(entity.id);
       for (point in snapshot.points()) sketch.removePoint(point.id);
-    }
-    );
+    });
     return true;
   }
 
-  public function runCadEdit(
-    session:CadDocumentSession,
-    sync:Void -> Void,
-    edit:CadDocumentSession -> Void,
-    rollback:CadDocumentSession -> Void
-  ):Void {
+  public function runCadEdit(session:CadDocumentSession,
+      sync:Void->Void,
+      edit:CadDocumentSession->Void,
+      rollback:CadDocumentSession->Void):Void {
     session.perform(edit);
     try sync() catch (error:Dynamic) {
       try {
         session.perform(rollback);
         sync();
-      } catch (_:Dynamic) {
-      }
+      } catch (_:Dynamic) {}
       throw error;
     }
   }

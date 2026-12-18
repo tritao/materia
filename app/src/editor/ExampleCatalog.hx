@@ -346,8 +346,7 @@ typedef ExampleEntry = {
     try {
       var name:Dynamic = Reflect.field(Json.parse(File.getContent(projectPath)), "name");
       if (Std.isOfType(name, String) && StringTools.trim(name).length > 0) return name;
-    } catch (_:Dynamic) {
-    }
+    } catch (_:Dynamic) {}
     var folder = Path.withoutDirectory(Path.directory(projectPath));
     return folder.length > 0 ? folder : projectPath;
   }
@@ -397,7 +396,7 @@ typedef ExampleEntry = {
 
   /** Replaces the current document with a built project example. */
   public static function finish(app:ReferenceEditorApp,
-    entry:ExampleEntry, generated:Null<GeneratedAssemblyScene>):Void {
+      entry:ExampleEntry, generated:Null<GeneratedAssemblyScene>):Void {
     var path = switch (entry.kind) {
       case Project(projectPath):
         projectPath;

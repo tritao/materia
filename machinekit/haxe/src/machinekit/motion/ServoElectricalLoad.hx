@@ -26,17 +26,13 @@ class ServoElectricalLoad {
     while (index < curve.length) {
       var rate = curve[index], torque = curve[index + 1], current = torque / winding.torqueConstant;
       var mechanical = rate * torque;
-      peak = Math.max(
-        peak,
+      peak = Math.max(peak,
         (mechanical
-        / winding.mechanicalEfficiency + 3 * winding.phaseResistance * current * current) / driver.rating.efficiency
-      );
+        / winding.mechanicalEfficiency + 3 * winding.phaseResistance * current * current) / driver.rating.efficiency);
       regeneration = Math.max(regeneration, mechanical);
       amps = Math.max(amps, current);
-      volts = Math.max(
-        volts,
-        Math.sqrt(2.0) * (winding.backEmfConstant * rate + Math.sqrt(3.0) * winding.phaseResistance * current)
-      );
+      volts = Math.max(volts,
+        Math.sqrt(2.0) * (winding.backEmfConstant * rate + Math.sqrt(3.0) * winding.phaseResistance * current));
       index += 2;
     }
     peakPower = peak;
@@ -47,8 +43,10 @@ class ServoElectricalLoad {
 
   public function check(driver:MotorDriver, voltage:machinekit.power.DcVoltage, id:String):Void {
     if (driver.current.amps() + 1e-9
-      < phaseCurrent) throw 'Servo "$id" needs $phaseCurrent A phase RMS, but its driver is limited to ${driver.current.amps()} A';
+      < phaseCurrent)
+      throw 'Servo "$id" needs $phaseCurrent A phase RMS, but its driver is limited to ${driver.current.amps()} A';
     if (voltage.volts() + 1e-9
-      < minimumBusVoltage) throw 'Servo "$id" needs at least $minimumBusVoltage V DC for its curve, but its bus supplies ${voltage.volts()} V';
+      < minimumBusVoltage)
+      throw 'Servo "$id" needs at least $minimumBusVoltage V DC for its curve, but its bus supplies ${voltage.volts()} V';
   }
 }

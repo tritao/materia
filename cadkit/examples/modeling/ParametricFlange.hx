@@ -27,8 +27,7 @@ class ParametricFlange {
       holes = builder.polarPattern(hole, count, circleRadius, span, new Vector(), Vector.Z(), Vector.X());
       finish = builder.subtract(body, holes);
       builder.output(finish);
-    }
-    );
+    });
   }
 
   public function resize(flangeRadius:Float, boltCount:Int, boltCircleRadius:Float):Void {

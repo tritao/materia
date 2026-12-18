@@ -36,17 +36,25 @@ class IndustrialArmReference {
         lengths = [110, 520, 440, 120, 70];
         travel = [135, -55, 125];
     }
-    return {designation: name, nominalReach: reach,
-      turret: lengths[0], upperArm: lengths[1], forearm: lengths[2], wristBody: lengths[3], hand: lengths[4],
-    // Conservative assumed travel: one-axis excursions from ready must
-    // clear the pedestal/tool and wrist body in every size class.
-    lowerDegrees:[-170, -100, travel[1], -190, -travel[2], -360], upperDegrees:[
-      170,
-      travel[0],
-      200,
-      190,
-      travel[2],
-      360
-    ]};
+    return {
+      designation: name,
+      nominalReach: reach,
+      turret: lengths[0],
+      upperArm: lengths[1],
+      forearm: lengths[2],
+      wristBody: lengths[3],
+      hand: lengths[4],
+      // Conservative assumed travel: one-axis excursions from ready must
+      // clear the pedestal/tool and wrist body in every size class.
+      lowerDegrees: [-170, -100, travel[1], -190, -travel[2], -360],
+      upperDegrees: [
+        170,
+        travel[0],
+        200,
+        190,
+        travel[2],
+        360
+      ]
+    };
   }
 }

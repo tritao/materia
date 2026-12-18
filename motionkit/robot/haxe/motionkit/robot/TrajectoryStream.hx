@@ -102,10 +102,9 @@ class TrajectoryStream {
     this.programTags = programTags;
   }
 
-  public function begin(segments:Array<StreamSegment>, durationSeconds:Float):Void beginSegments(
-    new ArrayStreamSegments(segments),
-    durationSeconds
-  );
+  public function begin(segments:Array<StreamSegment>,
+      durationSeconds:Float):Void beginSegments(new ArrayStreamSegments(segments),
+    durationSeconds);
 
   public function beginSegments(segments:StreamSegments, durationSeconds:Float):Void {
     checkedTrajectory = null;
@@ -201,7 +200,7 @@ class TrajectoryStream {
     || !snapshot.trajectoryActive) && snapshot.sessionState != RobotKitRuntimeConstants.RK_SESSION_STOPPING;
 
   public static function elapsedFromSnapshot(observation:RobotSnapshot,
-    startSeconds:Float, durationSeconds:Float):Float {
+      startSeconds:Float, durationSeconds:Float):Float {
     var runtimeSeconds = Int64.toFloat(observation.trajectoryTagTimeNs) * 1e-9;
     return Math.isFinite(runtimeSeconds) ? Math.min(durationSeconds,
       Math.max(0.0, startSeconds + runtimeSeconds)) : 0.0;
@@ -224,30 +223,24 @@ class TrajectoryStream {
     call, of `CHUNK_SECONDS` or as much as brings the robot's lead to
     `MIN_LEAD_SECONDS`, until `BUFFER_SECONDS` is ahead.
   **/
-  public function fill(
-    session:MotionSession,
-    build:Int -> Int -> Int64 -> Int64 -> Int64 -> ExecutionPlanSubmission,
-    describeFailure:Int -> Int -> Dynamic -> String
-  ):Void {
+  public function fill(session:MotionSession,
+      build:Int->Int->Int64->Int64->Int64->ExecutionPlanSubmission,
+      describeFailure:Int->Int->Dynamic->String):Void {
     var total = segments.count();
     var ahead = chunkEndSeconds - elapsedSeconds;
     if (nextSegment >= total || ahead >= BUFFER_SECONDS) return;
     // A submission is bounded only by the room left in the runtime's queue. The depth the snapshot reports lags the
     // submissions still on their way to it, and a dense path (a shaped curve) can fill the queue in a tick or two, so what
     // was submitted and has not run yet is counted as well (and a margin: the runtime counts a knot at the end of every chunk it holds).
-    while (finishedSegments < nextSegment && Int64.toFloat(Int64.add(
-      segments.startNs(finishedSegments),
-      segments.durationNs(finishedSegments)
-    )) * 1e-9 <= elapsedSeconds) finishedSegments++;
+    while (finishedSegments < nextSegment && Int64.toFloat(Int64.add(segments.startNs(finishedSegments),
+      segments.durationNs(finishedSegments))) * 1e-9 <= elapsedSeconds) finishedSegments++;
     var queued = Std.int(Math.max(robot.snapshot().trajectoryQueueDepth, nextSegment - finishedSegments));
     var available = RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_QUEUE_POINTS - queued - QUEUE_MARGIN;
     var room = Std.int(Math.min(available, total - nextSegment));
     // A queue with no room to speak of is waited on rather than fed a segment at a time.
     if (room < Math.min(16, total - nextSegment)) return;
-    var horizonNs = Trajectory.nanoseconds(Math.max(elapsedSeconds, chunkEndSeconds) + Math.max(
-      CHUNK_SECONDS,
-      MIN_LEAD_SECONDS - ahead
-    ));
+    var horizonNs = Trajectory.nanoseconds(Math.max(elapsedSeconds, chunkEndSeconds) + Math.max(CHUNK_SECONDS,
+      MIN_LEAD_SECONDS - ahead));
     var count = 1;
     while (count < room && Int64.compare(segments.startNs(nextSegment + count), horizonNs) < 0) count++;
     var first = nextSegment;
@@ -279,31 +272,26 @@ class TrajectoryStream {
     }
   }
 
-  public function motionSubmission(
-    trajectory:Trajectory,
-    first:Int,
-    last:Int,
-    tag:Int64,
-    startNs:Int64,
-    modelRevision:Int64,
-    calibrationRevision:Int64,
-    jerkUnchecked:Bool,
-    jointTolerances:Array<Float>,
-    ?purpose:ExecutionPlanPurpose = Program,
-    ?positionTolerances:Array<Float>
-  ):ExecutionPlanSubmission {
+  public function motionSubmission(trajectory:Trajectory,
+      first:Int,
+      last:Int,
+      tag:Int64,
+      startNs:Int64,
+      modelRevision:Int64,
+      calibrationRevision:Int64,
+      jerkUnchecked:Bool,
+      jointTolerances:Array<Float>,
+      ?purpose:ExecutionPlanPurpose = Program,
+      ?positionTolerances:Array<Float>):ExecutionPlanSubmission {
     checkMotion(trajectory);
     var startSeconds = Int64.toFloat(startNs) * 1e-9;
     var payload:Array<TrajectorySegment> = [];
-    for (index in first...last) payload.push(new TrajectorySegment(
-      Int64.sub(segments.startNs(index), startNs),
+    for (index in first...last) payload.push(new TrajectorySegment(Int64.sub(segments.startNs(index), startNs),
       segments.durationNs(index),
-      [for (joint in 0...segments.jointCount())[for (power in 0...segments.degree(index) + 1) segments.coefficient(
-        index,
-        joint,
-        power
-      )]]
-    ));
+      [for (joint in 0...segments.jointCount())
+      [for (power in 0...segments.degree(index) + 1) segments.coefficient(index,
+      joint,
+      power)]]));
     var state = trajectory.evaluate(startSeconds);
     var velocity = state.velocities;
     var acceleration = state.accelerations;
@@ -321,15 +309,12 @@ class TrajectoryStream {
         + 0.5e-9 * (Math.abs(previous.jerks[joint]) + Math.abs(state.jerks[joint]));
     }
     if (jerkUnchecked && segments.degree(first) != 1) {
-      var previousAcceleration = first == 0 ? [for (_ in state.positions) 0.0] : trajectory.evaluate(Math.max(
-        0.0,
-        startSeconds - 1e-9
-      )).accelerations;
+      var previousAcceleration = first == 0 ? [for (_ in state.positions) 0.0] : trajectory.evaluate(Math.max(0.0,
+        startSeconds - 1e-9)).accelerations;
       for (joint in 0...state.positions.length) accelerationTolerance[joint] = Math.abs(acceleration[joint]
         - previousAcceleration[joint]) + 10.0 * jointTolerances[joint];
     }
-    return new ExecutionPlanSubmission(
-      tag,
+    return new ExecutionPlanSubmission(tag,
       modelRevision,
       calibrationRevision,
       1,
@@ -347,26 +332,23 @@ class TrajectoryStream {
       jerkUnchecked,
       null,
       trajectory.controlAcceleration,
-      purpose
-    );
+      purpose);
   }
 
   /**
     Build a program chunk over the robot's joints from the plan's segment
     arrays, which go to the robot in place, after the caller selects events.
   **/
-  public function programSubmission(
-    plan:ExecutionPlan,
-    arrays:SegmentArrays,
-    first:Int,
-    last:Int,
-    tag:Int64,
-    startNs:Int64,
-    endNs:Int64,
-    selectEvents:Int64 -> Int64 -> Bool -> Array<ProcessTimedEvent>,
-    endsAtRest:Bool,
-    jerkUnchecked:Bool
-  ):ExecutionPlanSubmission {
+  public function programSubmission(plan:ExecutionPlan,
+      arrays:SegmentArrays,
+      first:Int,
+      last:Int,
+      tag:Int64,
+      startNs:Int64,
+      endNs:Int64,
+      selectEvents:Int64->Int64->Bool->Array<ProcessTimedEvent>,
+      endsAtRest:Bool,
+      jerkUnchecked:Bool):ExecutionPlanSubmission {
     var startSeconds = Int64.toFloat(startNs) * 1e-9;
     var state = plan.evaluate(startSeconds);
     var chunk = arrays.slice(first, last);
@@ -376,19 +358,15 @@ class TrajectoryStream {
     var positions = arrays.robotValues(state.positions, fixedPositions, true);
     var zero = [for (_ in fixedPositions) 0.0];
     var startVelocity = arrays.robotValues(first == 0 ? plan.copyStartVelocities() : state.velocities, zero, false);
-    var startAcceleration = arrays.robotValues(
-      first == 0 ? plan.copyStartAccelerations() : state.accelerations,
+    var startAcceleration = arrays.robotValues(first == 0 ? plan.copyStartAccelerations() : state.accelerations,
       zero,
-      false
-    );
+      false);
     // Linear chunks promise the preceding chord at a continuation anchor.
     if (chunk.degrees.get(0) == 1) {
       startAcceleration = zero.copy();
-      startVelocity = first == 0 ? zero.copy() : [for (joint in 0...fixedPositions.length) arrays.coefficient(
-        first - 1,
+      startVelocity = first == 0 ? zero.copy() : [for (joint in 0...fixedPositions.length) arrays.coefficient(first - 1,
         joint,
-        1
-      )];
+        1)];
     }
     // A coupled joint allows its leader's error, scaled by the ratio: a lead screw's turns are
     // its axis's travel times thousands.
@@ -412,20 +390,15 @@ class TrajectoryStream {
         var polynomialAcceleration = 2.0 * chunk.coefficient(0, joint, 2);
         var clock = 1e-9 * (Math.abs(precedingJerk[joint]) + Math.abs(startJerk[joint]));
         if (jerkUnchecked || first == 0) {
-          aTol[joint] = Math.max(
-            aTol[joint],
-            Math.abs(polynomialAcceleration - startAcceleration[joint]) + 1e-5 * scale[joint] + clock
-          );
-          aTol[joint] = Math.max(
-            aTol[joint],
-            Math.abs(polynomialAcceleration - precedingAcceleration[joint]) + 1e-5 * scale[joint] + clock
-          );
+          aTol[joint] = Math.max(aTol[joint],
+            Math.abs(polynomialAcceleration - startAcceleration[joint]) + 1e-5 * scale[joint] + clock);
+          aTol[joint] = Math.max(aTol[joint],
+            Math.abs(polynomialAcceleration - precedingAcceleration[joint]) + 1e-5 * scale[joint] + clock);
         }
         startAcceleration[joint] = polynomialAcceleration;
       }
     }
-    return ExecutionPlanSubmission.ofArrays(
-      tag,
+    return ExecutionPlanSubmission.ofArrays(tag,
       plan.modelRevision,
       plan.calibrationRevision,
       1,
@@ -438,16 +411,13 @@ class TrajectoryStream {
       aTol,
       last == segments.count() && endsAtRest,
       events,
-      jerkUnchecked
-    );
+      jerkUnchecked);
   }
 
   public function finishedMotion(observation:RobotSnapshot):Bool {
     if (!submitted || Int64.compare(finalTag,
-      Int64.ofInt(0)) == 0 || finalEndSeconds < durationSeconds - 1e-9 || Int64.compare(
-        observation.trajectoryTag,
-        finalTag
-      ) != 0) return false;
+      Int64.ofInt(0)) == 0 || finalEndSeconds < durationSeconds - 1e-9 || Int64.compare(observation.trajectoryTag,
+      finalTag) != 0) return false;
     var finalTime = Int64.toFloat(observation.trajectoryTagTimeNs) * 1e-9;
     return Math.isFinite(finalTime) && finalEndSeconds - chunkStartSeconds <= finalTime + 1e-9
       && !observation.trajectoryActive && observation.trajectoryQueueDepth == 0;
@@ -485,25 +455,20 @@ class TrajectoryStream {
     referenceTags.push(tag);
   }
 
-  public function submitSmoothReplacement(
-    planned:Trajectory,
-    state:TrajectoryState,
-    observation:RobotSnapshot,
-    anchorNs:Int64,
-    modelRevision:Int64,
-    calibrationRevision:Int64,
-    jointTolerances:Array<Float>,
-    ?purpose:ExecutionPlanPurpose = Program
-  ):Int64 {
+  public function submitSmoothReplacement(planned:Trajectory,
+      state:TrajectoryState,
+      observation:RobotSnapshot,
+      anchorNs:Int64,
+      modelRevision:Int64,
+      calibrationRevision:Int64,
+      jointTolerances:Array<Float>,
+      ?purpose:ExecutionPlanPurpose = Program):Int64 {
     checkMotion(planned);
     var tag = nextMotionTag;
-    var payload = [for (segment in planned.segments()) new TrajectorySegment(
-      segment.timeFromStartNs,
+    var payload = [for (segment in planned.segments()) new TrajectorySegment(segment.timeFromStartNs,
       segment.durationNs,
-      segment.coefficients
-    )];
-    robot.submit(RobotCommand.ExecutionPlan(new ExecutionPlanSubmission(
-      tag,
+      segment.coefficients)];
+    robot.submit(RobotCommand.ExecutionPlan(new ExecutionPlanSubmission(tag,
       modelRevision,
       calibrationRevision,
       1,
@@ -521,21 +486,18 @@ class TrajectoryStream {
       false,
       null,
       planned.controlAcceleration,
-      purpose
-    )));
+      purpose)));
     nextMotionTag = Int64.add(nextMotionTag, Int64.ofInt(1));
     return tag;
   }
 
   /** Reobserve the committed horizon after a rejected replacement. */
-  public function replaceWithRetry(
-    executing:Trajectory,
-    observe:Void -> RobotSnapshot,
-    ownerPeriodSeconds:Float,
-    marginPeriods:Int,
-    planFromState:TrajectoryState -> Trajectory,
-    submit:Trajectory -> TrajectoryState -> RobotSnapshot -> Int64 -> Trajectory
-  ):Null<Trajectory> {
+  public function replaceWithRetry(executing:Trajectory,
+      observe:Void->RobotSnapshot,
+      ownerPeriodSeconds:Float,
+      marginPeriods:Int,
+      planFromState:TrajectoryState->Trajectory,
+      submit:Trajectory->TrajectoryState->RobotSnapshot->Int64->Trajectory):Null<Trajectory> {
     for (_ in 0...2) {
       var observation = observe();
       if (!observation.trajectoryActive || Int64.compare(observation.activePlanId, Int64.ofInt(0)) == 0) return null;

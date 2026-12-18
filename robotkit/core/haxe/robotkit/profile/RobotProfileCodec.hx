@@ -12,7 +12,7 @@ class RobotProfileCodec {
     var result:Dynamic = {
       schemaVersion: RobotProfile.CURRENT_VERSION,
       mobileBase: profile.mobileBase == null ? null : mobileRecord(profile.mobileBase),
-      forkMechanism : profile.forkMechanism == null ? null : forkRecord(profile.forkMechanism)
+      forkMechanism: profile.forkMechanism == null ? null : forkRecord(profile.forkMechanism)
     };
     // Validate authored values by the same contract used to read them.
     fromRecord(result);
@@ -57,20 +57,16 @@ class RobotProfileCodec {
     var source = required(value, "drive");
     var drive:RobotDriveConfiguration = switch text(source, "kind") {
       case "differential":
-        Differential(
-          text(source, "leftWheelJoint"),
+        Differential(text(source, "leftWheelJoint"),
           text(source, "rightWheelJoint"),
           positive(source, "wheelRadius"),
-          positive(source, "trackWidth")
-        );
+          positive(source, "trackWidth"));
       case "ackermann":
-        Ackermann(
-          text(source, "steeringJoint"),
+        Ackermann(text(source, "steeringJoint"),
           text(source, "driveWheelJoint"),
           positive(source, "wheelBase"),
           positive(source, "wheelRadius"),
-          positive(source, "maxSteeringAngle")
-        );
+          positive(source, "maxSteeringAngle"));
       case "holonomic":
         var raw:Dynamic = required(source, "wheelJointIds");
         if (!Std.isOfType(raw, Array)) throw "Invalid RobotProfile wheels";
@@ -87,15 +83,13 @@ class RobotProfileCodec {
     };
     var length = optionalPositive(value, "footprintLength"), width = optionalPositive(value, "footprintWidth");
     if ((length == null) != (width == null)) throw "Invalid RobotProfile footprint";
-    return new RobotMobileConfiguration(
-      drive,
+    return new RobotMobileConfiguration(drive,
       positive(value, "maxLinearSpeed"),
       positive(value, "maxAngularSpeed"),
       positive(value, "maxLinearAcceleration"),
       positive(value, "maxAngularAcceleration"),
       length,
-      width
-    );
+      width);
   }
   static function forkRecord(value:RobotForkConfiguration):Dynamic return {
     liftJoint: value.liftJointId,
@@ -105,14 +99,13 @@ class RobotProfileCodec {
     maxLoadMomentKgMeters: value.maxLoadMomentKgMeters,
     maxLiftHeightMeters: value.maxLiftHeightMeters
   };
-  static function readFork(value:Dynamic):RobotForkConfiguration return new RobotForkConfiguration(
-    text(value, "liftJoint"),
+  static function readFork(value:Dynamic):RobotForkConfiguration return new RobotForkConfiguration(text(value,
+    "liftJoint"),
     positive(value, "maxMassKg"),
     positive(value, "maxLoadMomentKgMeters"),
     positive(value, "maxLiftHeightMeters"),
     optionalText(value, "tiltJoint"),
-    optionalText(value, "spreadJoint")
-  );
+    optionalText(value, "spreadJoint"));
   static function required(value:Dynamic, name:String):Dynamic {
     if (value == null || !Reflect.hasField(value, name)) throw "Missing RobotProfile field";
     return Reflect.field(value, name);
@@ -123,10 +116,8 @@ class RobotProfileCodec {
     return result;
   }
   static function optionalText(value:Dynamic,
-    name:String):Null<String> return required(value, name) == null ? null : text(
-      value,
-      name
-    );
+      name:String):Null<String> return required(value, name) == null ? null : text(value,
+    name);
   static function positive(value:Dynamic, name:String):Float {
     var result:Dynamic = required(value, name);
     if ((!Std.isOfType(result, Int) && !Std.isOfType(result,
@@ -134,8 +125,6 @@ class RobotProfileCodec {
     return result;
   }
   static function optionalPositive(value:Dynamic,
-    name:String):Null<Float> return required(value, name) == null ? null : positive(
-      value,
-      name
-    );
+      name:String):Null<Float> return required(value, name) == null ? null : positive(value,
+    name);
 }

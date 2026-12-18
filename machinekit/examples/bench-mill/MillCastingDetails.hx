@@ -37,16 +37,14 @@ class MillCastingDetails {
   public var levelingFoot(get, never):machinekit.structural.LevelingFootSpec;
   public var levelingPadDiameter:Float = 70;
   public var levelingPadHeight:Float = 20;
-  function get_levelingFoot():machinekit.structural.LevelingFootSpec return Foot(
-    levelingPadDiameter,
+  function get_levelingFoot():machinekit.structural.LevelingFootSpec return Foot(levelingPadDiameter,
     levelingPadHeight,
     levelingThread,
     levelingPadHeight,
     footGroundClearance + footRoof - footStemEndClearance,
     footGroundClearance + footRoof - footPlateThickness,
     Nominal,
-    NoCollar
-  );
+    NoCollar);
   public var levelingThread:cadkit.threads.ThreadSpec;
   public var selectedShaftClearance:Float = 22;
   /** 30 mm stock accommodates the selected M12 service screw, full thread,
@@ -82,13 +80,9 @@ class MillCastingDetails {
     var clearance = machinekit.design.ThreadedHolePolicy.clearance(columnAnchorThread.clearanceDiameter);
     var jack = machinekit.design.ThreadedHolePolicy.resolve(jointJackThread.thread, C45Bright);
     var fixture = machinekit.design.ThreadedHolePolicy.resolve(jointFixtureThread.thread, C45Bright);
-    var separation = columnAnchorThread.clearanceDiameter / 2 + Math.max(
-      jointJackThread.clearanceDiameter,
-      jointFixtureThread.clearanceDiameter
-    ) / 2 + Math.max(
-      Math.max(clearance.minWall, clearance.minClearance),
-      Math.max(Math.max(jack.minWall, jack.minClearance), Math.max(fixture.minWall, fixture.minClearance))
-    );
+    var separation = columnAnchorThread.clearanceDiameter / 2 + Math.max(jointJackThread.clearanceDiameter,
+      jointFixtureThread.clearanceDiameter) / 2 + Math.max(Math.max(clearance.minWall, clearance.minClearance),
+      Math.max(Math.max(jack.minWall, jack.minClearance), Math.max(fixture.minWall, fixture.minClearance)));
     return columnBoltLengthIncrement * Math.ceil(separation / columnBoltLengthIncrement);
   }
   public var columnBoltAccessDepth(get, never):Float;

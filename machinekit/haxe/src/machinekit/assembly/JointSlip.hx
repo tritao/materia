@@ -110,21 +110,26 @@ class JointSlip {
   }
 
   /** The preload one screw leaves at `utilisation` of the proof load, N. */
-  public static function preload(size:String, propertyClass:PropertyClass, utilisation:Float):Float return utilisation * proofStress(propertyClass) * stressArea(size);
+  public static function preload(size:String, propertyClass:PropertyClass,
+      utilisation:Float):Float return utilisation * proofStress(propertyClass) * stressArea(size);
 
-  static function distance(a:SlipPoint, b:SlipPoint):Float return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z));
+  static function distance(a:SlipPoint, b:SlipPoint):Float return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y)
+    * (a.y - b.y) + (a.z - b.z) * (a.z - b.z));
 
   /** One result per kind of load `load` declares (torque, shear), against the screws and pins of the joints it meets. */
-  public static function check(load:JointLoad, screws:Array<SlipScrew>, pins:Array<SlipPin>, ?keys:Array<SlipKey>):Array<JointSlipResult> {
+  public static function check(load:JointLoad, screws:Array<SlipScrew>, pins:Array<SlipPin>,
+      ?keys:Array<SlipKey>):Array<JointSlipResult> {
     var out:Array<JointSlipResult> = [];
-    var mu = load.friction == null ? FRICTION : load.friction, utilisation = load.utilisation == null ? UTILISATION : load.utilisation;
+    var mu = load.friction == null ? FRICTION : load.friction,
+      utilisation = load.utilisation == null ? UTILISATION : load.utilisation;
     var yieldMpa = load.bearingYield == null ? BEARING_YIELD : load.bearingYield;
     var all:Array<SlipPoint> = [];
     for (s in screws) for (p in s.points) all.push(p);
     for (s in pins) for (p in s.points) all.push(p);
     if (all.length == 0) return out;
     var keyForce = 0.0;
-    if (keys != null) for (k in keys) keyForce += Math.min(yieldMpa * k.height * k.length, KEY_SHEAR_STRENGTH * k.thickness * k.length);
+    if (keys != null) for (k in keys) keyForce += Math.min(yieldMpa * k.height * k.length,
+      KEY_SHEAR_STRENGTH * k.thickness * k.length);
     var centre:SlipPoint = {x: 0.0, y: 0.0, z: 0.0};
     for (p in all) {
       centre.x += p.x / all.length;
@@ -143,7 +148,8 @@ class JointSlip {
     }
     var nPins = 0, sumR2 = 0.0, maxR = 0.0, pinForce = Math.POSITIVE_INFINITY;
     for (s in pins) {
-      var shear = PIN_SHEAR_STRENGTH * Math.PI / 4 * s.diameter * s.diameter, bearing = yieldMpa * s.diameter * s.engagement;
+      var shear = PIN_SHEAR_STRENGTH * Math.PI / 4 * s.diameter * s.diameter,
+        bearing = yieldMpa * s.diameter * s.engagement;
       pinForce = Math.min(pinForce, Math.min(shear, bearing));
       for (p in s.points) {
         var r = distance(p, centre) / 1000;
@@ -158,13 +164,19 @@ class JointSlip {
       var pinCapacity = 0.0;
       if (nPins > 0) pinCapacity = torque ? (maxR > 1e-9 ? pinForce * sumR2 / maxR : 0.0) : pinForce * nPins;
       var keyed = torque ? 0.0 : keyForce, located = pinCapacity + keyed;
-      var primary = nPins > 0 && keyed > 0 ? "pins+key" : nPins > 0 ? "pins" : keyed > 0 ? "key" : "friction", capacity = located > 0 ? located : friction;
-      var peakFactor = capacity / cases.peak, momentaryFactor = cases.momentary == null ? null : capacity / cases.momentary;
+      var primary = nPins > 0 && keyed > 0 ? "pins+key" : nPins > 0 ? "pins" : keyed > 0 ? "key" : "friction",
+        capacity = located > 0 ? located : friction;
+      var peakFactor = capacity / cases.peak,
+        momentaryFactor = cases.momentary == null ? null : capacity / cases.momentary;
       return {
-        label: load.label, kind: kind, joints: [for (s in screws) s.id].concat([for (s in pins) s.id]), screws: nScrews, pins: nPins,
-        preload: nScrews > 0 ? leastPreload : 0.0, friction: mu, frictionCapacity: friction, pinCapacity: pinCapacity, keyCapacity: keyed, primary: primary,
-        capacity: capacity, peak: cases.peak, momentary: cases.momentary, peakFactor: peakFactor, momentaryFactor: momentaryFactor,
-        passes: peakFactor >= PEAK_FACTOR - 1e-9 && (momentaryFactor == null || momentaryFactor >= MOMENTARY_FACTOR - 1e-9)
+        label: load.label, kind: kind, joints: [for (s in screws) s.id].concat([for (s in pins) s.id]), screws: nScrews,
+        pins: nPins,
+        preload: nScrews > 0 ? leastPreload : 0.0, friction: mu, frictionCapacity: friction, pinCapacity: pinCapacity,
+        keyCapacity: keyed, primary: primary,
+        capacity: capacity, peak: cases.peak, momentary: cases.momentary, peakFactor: peakFactor,
+        momentaryFactor: momentaryFactor,
+        passes: peakFactor >= PEAK_FACTOR - 1e-9
+          && (momentaryFactor == null || momentaryFactor >= MOMENTARY_FACTOR - 1e-9)
       };
     }
     if (load.torque != null) out.push(result("torque", load.torque));
@@ -178,10 +190,14 @@ class JointSlip {
   public static function describe(slip:JointSlipResult):String {
     var unit = slip.kind == "torque" ? "N m" : "N";
     var text = '${slip.label}: ${slip.screws} screws';
-    if (slip.screws > 0) text += ' (preload ${Math.round(slip.preload)} N each, mu ${slip.friction}, friction ${Math.round(slip.frictionCapacity)} $unit)';
-    if (slip.pins > 0) text += ', ${slip.pins} dowels carry ${Math.round(slip.pinCapacity)} $unit (friction not counted)';
-    if (slip.keyCapacity > 0) text += ', a locating key carries ${Math.round(slip.keyCapacity)} $unit (friction not counted)';
-    text += '; ${slip.primary} ${Math.round(slip.capacity)} $unit against peak ${r(slip.peak)} = x${r(slip.peakFactor)}';
+    if (slip.screws > 0) text +=
+      ' (preload ${Math.round(slip.preload)} N each, mu ${slip.friction}, friction ${Math.round(slip.frictionCapacity)} $unit)';
+    if (slip.pins > 0) text +=
+      ', ${slip.pins} dowels carry ${Math.round(slip.pinCapacity)} $unit (friction not counted)';
+    if (slip.keyCapacity > 0) text +=
+      ', a locating key carries ${Math.round(slip.keyCapacity)} $unit (friction not counted)';
+    text +=
+      '; ${slip.primary} ${Math.round(slip.capacity)} $unit against peak ${r(slip.peak)} = x${r(slip.peakFactor)}';
     var momentary:Null<Float> = slip.momentary, factor:Null<Float> = slip.momentaryFactor;
     if (momentary != null && factor != null) text += ', momentary ${r(cast momentary)} = x${r(cast factor)}';
     return text + (slip.passes ? "" : " FAILS");

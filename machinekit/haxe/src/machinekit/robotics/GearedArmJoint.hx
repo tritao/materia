@@ -16,71 +16,60 @@ class GearedArmJoint extends ArmJoint {
   public final pocketDiameter:Float;
   public final pocketLength:Float;
 
-  public function new(
-    diameter:Float,
-    length:Float,
-    pocketDiameter:Float,
-    pocketLength:Float,
-    ?flange:RobotFlange,
-    ?servo:ServoMotor
-  ) {
+  public function new(diameter:Float,
+      length:Float,
+      pocketDiameter:Float,
+      pocketLength:Float,
+      ?flange:RobotFlange,
+      ?servo:ServoMotor) {
     if (!Math.isFinite(pocketDiameter)
       || !Math.isFinite(pocketLength) || !(pocketDiameter > 0) || !(pocketDiameter < diameter)
       || !(pocketLength > 1) || !(pocketLength < length)) throw "A geared arm joint needs a pocket inside its housing";
-    super(
-      diameter,
+    super(diameter,
       length,
       flange,
       servo,
-      {diameter:pocketDiameter, length:pocketLength}
-    );
-    if (Std.isExactType(this, GearedArmJoint)) addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
+      {diameter: pocketDiameter, length: pocketLength});
+    if (Std.isExactType(this, GearedArmJoint))
+      addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+        .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.pocketDiameter = pocketDiameter;
     this.pocketLength = pocketLength;
     addConnector("gearbox", Mount, AssemblyFrames.axial(0, 0, 0.5));
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.robotics.geared-arm-joint",
+    return recipe.get(() -> new ComponentType("machinekit.robotics.geared-arm-joint",
       [
         ComponentRecipeSupport.length("diameter", 100),
         ComponentRecipeSupport.length("length", 70),
         ComponentRecipeSupport.length("pocketDiameter", 61),
         ComponentRecipeSupport.length("pocketLength", 36),
         ComponentRecipeSupport.scalar("flangePitchCircle", 0),
-        ComponentRecipeSupport.choice(
-          "servo",
+        ComponentRecipeSupport.choice("servo",
           ["none"].concat([for (rating in ServoMotor.ratings()) rating.designation]),
-          "GENERIC-SERVO-200W"
-        ),
+          "GENERIC-SERVO-200W"),
         ComponentRecipeSupport.choice("servoBasis", ["derived", "catalog", "stated", "assumed", "measured"], "assumed")
       ],
-      fromRecipe
-    ).numbered(v -> fromRecipe(v).designation)
+      fromRecipe).numbered(v -> fromRecipe(v).designation)
       .procured(_ -> Make("CNC machining")));
   }
   static function fromRecipe(v:ComponentValues):GearedArmJoint {
-    return new GearedArmJoint(
-        v.number("diameter"),
-        v.number("length"),
-        v.number("pocketDiameter"),
-        v.number("pocketLength"),
-        v.number("flangePitchCircle") == 0 ? null : new RobotFlange(v.number("flangePitchCircle")),
-        v.token("servo") == "none" ? null : ServoMotor.model(
-          v.token("servo"),
-          ServoMotor.basisFromToken(v.token("servoBasis"))
-        )
-      );
+    return new GearedArmJoint(v.number("diameter"),
+      v.number("length"),
+      v.number("pocketDiameter"),
+      v.number("pocketLength"),
+      v.number("flangePitchCircle") == 0 ? null : new RobotFlange(v.number("flangePitchCircle")),
+      v.token("servo") == "none" ? null : ServoMotor.model(v.token("servo"),
+      ServoMotor.basisFromToken(v.token("servoBasis"))));
   }
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     GearedArmJoint) ? recipeType() : null;
   override public function values():ComponentValues return super.values().setNumber("pocketDiameter",
-    pocketDiameter).setNumber(
-      "pocketLength",
-      pocketLength
-    );
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
-    return b.label(b.cutAll(super.record(b, detail), [b.cylinderZ(pocketDiameter / 2, -1, pocketLength)], ["Pocket"]), "Gearbox pocket");
+    pocketDiameter).setNumber("pocketLength",
+    pocketLength);
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(b.cutAll(super.record(b, detail), [b.cylinderZ(pocketDiameter / 2, -1, pocketLength)], ["Pocket"]),
+      "Gearbox pocket");
 }

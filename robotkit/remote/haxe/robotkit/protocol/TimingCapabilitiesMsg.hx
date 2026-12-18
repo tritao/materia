@@ -4,6 +4,5 @@ package robotkit.protocol;
   @:id(2) public var clockMapping:Bool;
   @:id(3) public var prediction:String;
   @:id(4) public var samplingResolutionNs:haxe.Int64;
-  public function new() {
-  }
+  public function new() {}
 }

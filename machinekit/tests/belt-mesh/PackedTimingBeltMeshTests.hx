@@ -8,10 +8,9 @@ import machinekit.transmission.PackedTimingBeltMesh;
 /** Compare the streaming animator with the authored mesh, including seam phases and winding. */
 class PackedTimingBeltMeshTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
-  static function near(actual:Float, expected:Float, message:String):Void check(
-    Math.abs(actual - expected) < 1e-5 * Math.max(1.0, Math.abs(expected)),
-    '$message: $actual != $expected'
-  );
+  static function near(actual:Float, expected:Float,
+      message:String):Void check(Math.abs(actual - expected) < 1e-5 * Math.max(1.0, Math.abs(expected)),
+    '$message: $actual != $expected');
 
   public static function main():Int {
     var mesh = new PackedTimingBeltMesh();
@@ -42,37 +41,27 @@ class PackedTimingBeltMeshTests {
         near(target.dx, expected.dx, "reused sample tangent x");
         near(target.dy, expected.dy, "reused sample tangent y");
       }
-      check(
-        snapshot != target && snapshot.x == originalX && snapshot.y == originalY,
-        "ordinary samples remain independent snapshots"
-      );
+      check(snapshot != target && snapshot.x == originalX && snapshot.y == originalY,
+        "ordinary samples remain independent snapshots");
 
       for (side in [-1, 1]) for (phase in [-3.17, 0.0, 1e-9, 0.4, 0.7, 1.3, 1.6, 2.0 - 1e-9, 2.0, 5.17]) {
         var reference = TimingBeltMesh.build(belt, phase, side, belt.thickness);
         mesh.update(belt, phase, side, belt.thickness, 0.001, center);
-        check(
-          mesh.vertexCount * 3 == reference.positions.length && mesh.indexCount == reference.indices.length,
-          'packed tooth topology matches at phase $phase, side $side'
-        );
+        check(mesh.vertexCount * 3 == reference.positions.length && mesh.indexCount == reference.indices.length,
+          'packed tooth topology matches at phase $phase, side $side');
         for (i in 0...reference.positions.length) {
           var value = reference.positions[i] * 0.001 - center[i % 3];
           near(mesh.positions.getFloat(i * 4), value, "packed position");
           near(mesh.normals.getFloat(i * 4), reference.normals[i], "packed normal and winding");
-          check(
-            value >= mesh.minimum[i % 3] - 1e-9 && value <= mesh.maximum[i % 3] + 1e-9,
-            "bounds enclose every vertex"
-          );
+          check(value >= mesh.minimum[i % 3] - 1e-9 && value <= mesh.maximum[i % 3] + 1e-9,
+            "bounds enclose every vertex");
         }
-        for (i in 0...reference.indices.length) check(
-          mesh.indices.getInt32(i * 4) == reference.indices[i],
-          "packed triangle index"
-        );
+        for (i in 0...reference.indices.length) check(mesh.indices.getInt32(i * 4) == reference.indices[i],
+          "packed triangle index");
         var positions = mesh.positions, normals = mesh.normals, indices = mesh.indices;
         mesh.update(belt, phase, side, belt.thickness, 0.001, center);
-        check(
-          mesh.positions == positions && mesh.normals == normals && mesh.indices == indices,
-          "repeated updates retain their backing buffers"
-        );
+        check(mesh.positions == positions && mesh.normals == normals && mesh.indices == indices,
+          "repeated updates retain their backing buffers");
       }
     }
     Sys.println("Packed timing belt mesh tests passed");

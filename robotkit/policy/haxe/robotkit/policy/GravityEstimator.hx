@@ -84,10 +84,8 @@ class GravityEstimator {
     if (measured != null) {
       // Trust the accelerometer only while the robot is still: walking accelerates the body in step
       // with its bobbing, and the accelerometer then reads a gravity that leans with the gait.
-      var weight = Math.max(0.0, 1.0 - Math.abs(norm - gravity) / (trust * gravity)) * Math.max(
-        0.0,
-        1.0 - speed / stillRate
-      );
+      var weight = Math.max(0.0, 1.0 - Math.abs(norm - gravity) / (trust * gravity)) * Math.max(0.0,
+        1.0 - speed / stillRate);
       var pull = Math.min(1.0, gain * seconds * weight);
       for (i in 0...3) rotated[i] += pull * (measured[i] - rotated[i]);
     }

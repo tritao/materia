@@ -19,12 +19,10 @@ import toolpathkit.path.ToolpathProgram;
 **/
 class PrinterWriter {
   /** `home` writes a leading `G28`: the printer homes before the program. */
-  public static function write(
-    program:ToolpathProgram,
-    controller:CncController,
-    ?flavour:PrinterFlavour = Klipper,
-    ?home:Bool = true
-  ):String {
+  public static function write(program:ToolpathProgram,
+      controller:CncController,
+      ?flavour:PrinterFlavour = Klipper,
+      ?home:Bool = true):String {
     if (program == null || controller == null) throw "printer G-code export needs a program and controller";
     if (controller.dialect != Printer
       || controller.printer == null) throw "printer G-code export needs a printer controller";
@@ -102,11 +100,9 @@ class PrinterWriter {
                   case _:
                     0.0;
                 };
-                var text = (sweep < 0.0 ? "G2" : "G3") + axis(0, finish.x, "X") + axis(1, finish.y, "Y") + axis(
-                  2,
+                var text = (sweep < 0.0 ? "G2" : "G3") + axis(0, finish.x, "X") + axis(1, finish.y, "Y") + axis(2,
                   finish.z,
-                  "Z"
-                ) + ' I${CncWriter.millimetres(center.x - begin.x)} J${CncWriter.millimetres(center.y - begin.y)}';
+                  "Z") + ' I${CncWriter.millimetres(center.x - begin.x)} J${CncWriter.millimetres(center.y - begin.y)}';
                 if (extrude) text += extrusion(GeometryTools.length(geometry));
                 lines.push(text + feedWord(speed));
               } else {
@@ -139,10 +135,8 @@ class PrinterWriter {
         case Dwell(seconds, _):
           lines.push('G4 P${CncWriter.number(seconds * 1000.0)}');
         case PositionJoint(_,
-          _, _), WaitSignal(_, _, _, _), FeedPerRevolution(_, _, _, _), ElectronicGear(_, _, _), ReleaseGear(
-            _,
-            _
-          ):
+          _, _), WaitSignal(_, _, _, _), FeedPerRevolution(_, _, _, _), ElectronicGear(_, _, _), ReleaseGear(_,
+          _):
           throw "Printer has no electronic gearbox export binding";
         case Spindle(_, _, _):
           throw "printer G-code has no spindle";

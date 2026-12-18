@@ -32,32 +32,30 @@ class CoreXyPrinterKlipper {
 	 * Klipper jumps velocity at a corner by up to it, and this stack plans corners with no velocity jump (AM-D4), so the
 	 * smallest value Klipper accepts keeps its planner as near to that as it can be.
 	 */
-  public static function printer(
-    source:CoreXyPrinter,
-    job:SceneArtifactPrinting,
-    x:PrinterAxisLimit,
-    y:PrinterAxisLimit,
-    z:PrinterAxisLimit,
-    cartesianSpeed:Float,
-    cartesianAcceleration:Float
-  ):KlipperPrinter {
+  public static function printer(source:CoreXyPrinter,
+      job:SceneArtifactPrinting,
+      x:PrinterAxisLimit,
+      y:PrinterAxisLimit,
+      z:PrinterAxisLimit,
+      cartesianSpeed:Float,
+      cartesianAcceleration:Float):KlipperPrinter {
     function homing(limit:PrinterAxisLimit):Float return Math.min(HOMING_CAP, HOMING_FRACTION * limit.speed * 1000.0);
     var belt = 2.0 * Math.PI * source.pulleyRadius;
     var screw = CoreXyPrinter.zThread().lead;
     var current = CoreXyPrinter.DRIVER_CURRENT;
     function stepper(name:String,
-      distance:Float, limit:PrinterAxisLimit, max:Float, positive:Bool, leads:Bool = true):KlipperStepper return {
-        name: name,
-        rotationDistance: distance,
-        microsteps: CoreXyPrinter.MICROSTEPS,
-        runCurrent: current,
-        leads: leads,
-        positionMin: 0.0,
-        positionMax: max,
-        positionEndstop: positive ? max : 0.0,
-        homesPositive : positive,
-        homingSpeed : homing(limit)
-      };
+        distance:Float, limit:PrinterAxisLimit, max:Float, positive:Bool, leads:Bool = true):KlipperStepper return {
+          name: name,
+          rotationDistance: distance,
+          microsteps: CoreXyPrinter.MICROSTEPS,
+          runCurrent: current,
+          leads: leads,
+          positionMin: 0.0,
+          positionMax: max,
+          positionEndstop: positive ? max : 0.0,
+          homesPositive: positive,
+          homingSpeed: homing(limit)
+        };
     function heater(name:String):SceneArtifactHeater {
       for (item in job.heaters) if (item.name == name) return item;
       throw 'The print job has no heater "$name"';
@@ -110,21 +108,17 @@ class CoreXyPrinterKlipper {
   }
 
   /** The config as text. */
-  public static function config(
-    source:CoreXyPrinter,
-    job:SceneArtifactPrinting,
-    x:PrinterAxisLimit,
-    y:PrinterAxisLimit,
-    z:PrinterAxisLimit,
-    cartesianSpeed:Float,
-    cartesianAcceleration:Float
-  ):String return KlipperConfig.render(printer(
-    source,
+  public static function config(source:CoreXyPrinter,
+      job:SceneArtifactPrinting,
+      x:PrinterAxisLimit,
+      y:PrinterAxisLimit,
+      z:PrinterAxisLimit,
+      cartesianSpeed:Float,
+      cartesianAcceleration:Float):String return KlipperConfig.render(printer(source,
     job,
     x,
     y,
     z,
     cartesianSpeed,
-    cartesianAcceleration
-  ));
+    cartesianAcceleration));
 }

@@ -24,11 +24,9 @@ typedef FormerCamProgram = {
  * Coordinates in the neutral record are mm; CamJob receives metres.
  */
 class CamToolingFormers {
-  public static function build(
-    plan:FormerMachiningPlan,
-    settings:CamToolingPanels.PanelCamSettings,
-    ?measuredTools:Map<String, Tool>
-  ):Array<FormerCamProgram> {
+  public static function build(plan:FormerMachiningPlan,
+      settings:CamToolingPanels.PanelCamSettings,
+      ?measuredTools:Map<String, Tool>):Array<FormerCamProgram> {
     var blankHeight = plan.stock.measuredThickness * 0.001, finishedHeight = plan.heightMm * 0.001;
     var declaredPlane = settings.spoilboardPlane;
     if (declaredPlane == null) throw "Former CAM needs a declared spoilboard plane: " + plan.id;
@@ -55,17 +53,12 @@ class CamToolingFormers {
       && depth * 1000 <= plan.stock.width && width * 1000 <= plan.stock.height);
     if (!fits) throw "Former raw blank and machining margin exceed the declared sheet: " + plan.id;
     // Vertical error on a shallow drafted wall amplifies radial chord error.
-    var contourTolerance = plan.draftDegrees == 0 ? settings.chordTolerance : Math.min(
-      settings.chordTolerance,
-      plan.toleranceMm * 0.001 * Math.tan(plan.draftDegrees * Math.PI / 180) / 20
-    );
-    var setup = new Setup(
-      "1",
+    var contourTolerance = plan.draftDegrees == 0 ? settings.chordTolerance : Math.min(settings.chordTolerance,
+      plan.toleranceMm * 0.001 * Math.tan(plan.draftDegrees * Math.PI / 180) / 20);
+    var setup = new Setup("1",
       settings.workOrigin,
-      new SetupStock(0, width, 0, depth, top, base, safe, settings.fixtures, base, breakthrough)
-    );
-    function job():CamJob return new CamJob(
-      safe,
+      new SetupStock(0, width, 0, depth, top, base, safe, settings.fixtures, base, breakthrough));
+    function job():CamJob return new CamJob(safe,
       settings.spindleRpm,
       new Point3(0, 0, safe),
       Math.min(settings.blendTolerance, contourTolerance),
@@ -73,11 +66,9 @@ class CamToolingFormers {
       settings.spindleSpinUpSeconds,
       true,
       settings.cutDirection,
-      settings.approachClearance
-    );
+      settings.approachClearance);
     var roughing = job();
-    if (top > height + 1e-10) roughing.surface(
-      new Point3(0, 0, top),
+    if (top > height + 1e-10) roughing.surface(new Point3(0, 0, top),
       new Point3(width, depth, top),
       rough,
       height,
@@ -85,19 +76,16 @@ class CamToolingFormers {
       rough.diameter * settings.stepOverFraction,
       settings.stepDown,
       settings.plungeFeed,
-      materia.tooling.ToolingIds.derive("", plan.id, "-facing")
-    );
+      materia.tooling.ToolingIds.derive("", plan.id, "-facing"));
     for (band in plan.bands) {
       if (band.topMm <= band.bottomMm
         || band.bottomMm < 0 || band.topMm > plan.heightMm + 1e-7) throw "Invalid former band depth: " + plan.id;
       for (row in band.contours) {
-        var operation = PanelJoints.operation(
-          "former-profile",
+        var operation = PanelJoints.operation("former-profile",
           row.depth % 2 == 0 ? OutsideProfile : InsideProfile,
           row.contour,
           band.topMm - band.bottomMm,
-          tipDiameter(finish) * 1000
-        );
+          tipDiameter(finish) * 1000);
         try materia.tooling.panel.PanelCodec.cutterFit(operation,
           []) catch (error:Dynamic) throw "Former " + plan.id + ": " + Std.string(error);
       }
@@ -112,8 +100,7 @@ class CamToolingFormers {
       if (plan.bands.length != 1) throw "Drafted former needs one source wall contour: " + plan.id;
       var finishing = job();
       for (row in plan.bands[0].contours) {
-        var contour = CamCastingContours.fromProfile(
-          row.contour,
+        var contour = CamCastingContours.fromProfile(row.contour,
           contourTolerance,
           false,
           0,
@@ -121,10 +108,8 @@ class CamToolingFormers {
           0,
           margin,
           height,
-          "Former " + plan.id
-        );
-        finishing.profile(
-          contour,
+          "Former " + plan.id);
+        finishing.profile(contour,
           finish,
           base - breakthrough,
           settings.feed,
@@ -133,8 +118,7 @@ class CamToolingFormers {
           settings.plungeFeed,
           materia.tooling.ToolingIds.derive("", plan.id, "-draft-finish"),
           height,
-          breakthrough
-        );
+          breakthrough);
       }
       result.push({id: materia.tooling.ToolingIds.derive("", plan.id, "-finish"), program: finishing.finish(setup)});
     }
@@ -148,12 +132,10 @@ class CamToolingFormers {
       throw "Former contour finishing needs a flat cutting tip";
   };
 
-  static function tool(
-    spec:FormerCutter,
-    number:Int,
-    settings:CamToolingPanels.PanelCamSettings,
-    measuredTools:Null<Map<String, Tool>>
-  ):Tool {
+  static function tool(spec:FormerCutter,
+      number:Int,
+      settings:CamToolingPanels.PanelCamSettings,
+      measuredTools:Null<Map<String, Tool>>):Tool {
     var radius = spec.tipDiameterMm * 0.0005, flute = spec.fluteLengthMm * 0.001;
     var outer = radius + flute * Math.tan(spec.taperDegrees * Math.PI / 180);
     if (measuredTools != null) {
@@ -179,30 +161,23 @@ class CamToolingFormers {
     return new Tool(number, 0, 2 * outer, profile, flute, spec.stickOutMm * 0.001, 2 * outer);
   }
 
-  static function clear(
-    job:CamJob,
-    plan:FormerMachiningPlan,
-    band:CastingSectionBand,
-    tool:Tool,
-    settings:CamToolingPanels.PanelCamSettings,
-    allowance:Float,
-    width:Float,
-    depth:Float,
-    margin:Float,
-    base:Float
-  ):Void {
+  static function clear(job:CamJob,
+      plan:FormerMachiningPlan,
+      band:CastingSectionBand,
+      tool:Tool,
+      settings:CamToolingPanels.PanelCamSettings,
+      allowance:Float,
+      width:Float,
+      depth:Float,
+      margin:Float,
+      base:Float):Void {
     var z = base + band.topMm * 0.001;
     var bottom = base + band.bottomMm * 0.001 - (band.bottomMm == 0 ? settings.breakthroughAllowance : 0);
     function contour(row:CastingSectionContour):CamContour {
-      var profile = allowance == 0 ? row.contour : row.depth % 2 == 0 ? CastingProfileOffsets.outward(
-        row.contour,
-        allowance
-      ) : CastingProfileOffsets.inward(
-        row.contour,
-        allowance
-      );
-      return CamCastingContours.fromProfile(
-        profile,
+      var profile = allowance == 0 ? row.contour : row.depth % 2 == 0 ? CastingProfileOffsets.outward(row.contour,
+        allowance) : CastingProfileOffsets.inward(row.contour,
+        allowance);
+      return CamCastingContours.fromProfile(profile,
         settings.chordTolerance,
         false,
         0,
@@ -210,30 +185,25 @@ class CamToolingFormers {
         0,
         margin,
         z,
-        "Former " + plan.id
-      );
+        "Former " + plan.id);
     }
     // Clearing reaches beyond the raw edges, so it leaves no fictitious
     // corner stock from treating the blank perimeter as a pocket wall.
     var padding = 2 * tool.diameter;
-    var outer = CamCastingContours.fromProfile(
-      CastingProfiles.rectangle(
-        -padding * 1000,
-        -padding * 1000,
-        (width + 2 * padding) * 1000,
-        (depth + 2 * padding) * 1000
-      ),
+    var outer = CamCastingContours.fromProfile(CastingProfiles.rectangle(
+      -padding * 1000,
+      -padding * 1000,
+      (width + 2 * padding) * 1000,
+      (depth + 2 * padding) * 1000),
       settings.chordTolerance,
       false,
       0,
       0,
       0,
       0,
-      z
-    );
+      z);
     var islands = [for (row in band.contours) if (row.depth == 0) contour(row)];
-    job.pocketContours(
-      outer,
+    job.pocketContours(outer,
       islands,
       tool,
       bottom,
@@ -241,17 +211,13 @@ class CamToolingFormers {
       tool.diameter * settings.stepOverFraction,
       settings.stepDown,
       settings.plungeFeed,
-      materia.tooling.ToolingIds.derive("", plan.id, "-outside")
-    );
+      materia.tooling.ToolingIds.derive("", plan.id, "-outside"));
     for (hole in band.contours) if (hole.depth % 2 == 1) {
       var children = [for (row in band.contours) if (row.depth == hole.depth + 1
-        && materia.casting.CastingProfileGeometry.inside(
-          hole.contour,
-          row.contour[0].start.x,
-          row.contour[0].start.y
-        )) contour(row)];
-      job.pocketContours(
-        contour(hole),
+        && materia.casting.CastingProfileGeometry.inside(hole.contour,
+        row.contour[0].start.x,
+        row.contour[0].start.y)) contour(row)];
+      job.pocketContours(contour(hole),
         children,
         tool,
         bottom,
@@ -259,8 +225,7 @@ class CamToolingFormers {
         tool.diameter * settings.stepOverFraction,
         settings.stepDown,
         settings.plungeFeed,
-        materia.tooling.ToolingIds.derive("", plan.id, "-inside")
-      );
+        materia.tooling.ToolingIds.derive("", plan.id, "-inside"));
     }
   }
 }

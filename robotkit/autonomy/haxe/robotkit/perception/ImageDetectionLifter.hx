@@ -15,17 +15,15 @@ class ImageDetectionLifter implements Perception {
   public final depthSensorId:Null<String>;
   public final parentFrameId:Null<String>;
   public final parentFromCamera:Null<Pose3>;
-  final observations:SensorFrame -> ImageDetectionObservation;
+  final observations:SensorFrame->ImageDetectionObservation;
 
   /** Supply depthSensorId for aligned depth, or a camera mount and parent frame for floor intersection. */
-  public function new(
-    camera:CameraModel,
-    cameraSensorId:String,
-    observations:SensorFrame -> ImageDetectionObservation,
-    ?depthSensorId:String,
-    ?parentFrameId:String,
-    ?parentFromCamera:Pose3
-  ) {
+  public function new(camera:CameraModel,
+      cameraSensorId:String,
+      observations:SensorFrame->ImageDetectionObservation,
+      ?depthSensorId:String,
+      ?parentFrameId:String,
+      ?parentFromCamera:Pose3) {
     if (camera == null || cameraSensorId == null || cameraSensorId.length == 0
       || observations == null) throw "Image lifter requires a camera, sensor ID, and observation source";
     if ((depthSensorId == null || depthSensorId.length == 0) == (parentFrameId == null || parentFrameId.length == 0
@@ -56,29 +54,20 @@ class ImageDetectionLifter implements Perception {
       || source.image.height != camera.height) throw "Image lifter requires a matching rgb8 camera frame";
     var observation = observations(source);
     if (observation == null
-      || observation.sensorId != source.sensorId || observation.sourceFrameId != source.frameId || Int64.compare(
-        observation.sequence,
-        source.sequence
-      ) != 0 || Int64.compare(
-        observation.sourceTimestampNs,
-        source.sourceTimestampNs
-      ) != 0 || Int64.compare(
-        observation.receivedTimestampNs,
-        source.receivedTimestampNs
-      ) != 0 || observation.sourceClockId != source.sourceClockId || observation.receivedClockId
+      || observation.sensorId != source.sensorId || observation.sourceFrameId != source.frameId
+      || Int64.compare(observation.sequence,
+      source.sequence) != 0 || Int64.compare(observation.sourceTimestampNs,
+      source.sourceTimestampNs) != 0 || Int64.compare(observation.receivedTimestampNs,
+      source.receivedTimestampNs) != 0 || observation.sourceClockId != source.sourceClockId
+      || observation.receivedClockId
       != source.receivedClockId) throw "Image detection observation does not match camera frame";
     if (depthSensorId != null) {
       if (depth == null || depth.image == null || depth.image.encoding != "depth32f" || depth.image.width
-        != camera.width || depth.image.height != camera.height || depth.frameId != source.frameId || Int64.compare(
-          depth.sequence,
-          source.sequence
-        ) != 0 || Int64.compare(
-          depth.sourceTimestampNs,
-          source.sourceTimestampNs
-        ) != 0 || Int64.compare(
-          depth.receivedTimestampNs,
-          source.receivedTimestampNs
-        ) != 0 || depth.sourceClockId != source.sourceClockId
+        != camera.width || depth.image.height != camera.height || depth.frameId != source.frameId
+        || Int64.compare(depth.sequence,
+        source.sequence) != 0 || Int64.compare(depth.sourceTimestampNs,
+        source.sourceTimestampNs) != 0 || Int64.compare(depth.receivedTimestampNs,
+        source.receivedTimestampNs) != 0 || depth.sourceClockId != source.sourceClockId
         || depth.receivedClockId != source.receivedClockId) throw "Aligned depth frame does not match camera frame";
     }
     var result:Array<Detection> = [];
@@ -86,7 +75,7 @@ class ImageDetectionLifter implements Perception {
     for (box in observation.detections) {
       var pixel = {x: box.x + box.width * 0.5, y: depth == null ? box.y + box.height : box.y + box.height * 0.5};
       var ray = camera.unproject([pixel])[0];
-      var point: {x: Float, y: Float, z: Float};
+      var point:{x:Float, y:Float, z:Float};
       var frameId:String;
       if (depth != null) {
         var values:Array<Float> = [];
@@ -117,8 +106,7 @@ class ImageDetectionLifter implements Perception {
         point = {x: mount.x + scale * rotated.x, y: mount.y + scale * rotated.y, z: 0};
         frameId = parentFrameId;
       }
-      result.push(new Detection(
-        observation.pipelineId + "/" + Std.string(index),
+      result.push(new Detection(observation.pipelineId + "/" + Std.string(index),
         box.label,
         box.score,
         new Pose2(point.x, point.y, 0),
@@ -127,8 +115,7 @@ class ImageDetectionLifter implements Perception {
         observation.sourceTimestampNs,
         observation.receivedTimestampNs,
         observation.sourceClockId,
-        observation.receivedClockId
-      ));
+        observation.receivedClockId));
       index++;
     }
     return new PerceptionSnapshot(result);

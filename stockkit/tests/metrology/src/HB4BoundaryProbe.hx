@@ -25,14 +25,25 @@ class HB4BoundaryProbe {
     if (inputPath == null) inputPath = output + "/input.json";
     var raw:Dynamic = haxe.Json.parse(sys.io.File.getContent(inputPath));
     var rawPasses:Array<Dynamic> = cast raw.passes, rawExpected:Array<Dynamic> = cast raw.expected;
-    var input:BoundaryProbeInput = {radius: raw.radius,
-      z: raw.z, targetAngle: raw.targetAngle, radialLow: raw.radialLow, radialHigh: raw.radialHigh,
-      zLow: raw.zLow, zHigh: raw.zHigh, passes: [for (p in rawPasses) Std.int(p)], expected: [for (e in rawExpected) {
-      lo:(e.lo:Float), hi:(e.hi:Float), loPass:Std.int(e.loPass), hiPass:Std.int(e.hiPass)
-    }
-    ], source:raw.source};
+    var input:BoundaryProbeInput = {
+      radius: raw.radius,
+      z: raw.z,
+      targetAngle: raw.targetAngle,
+      radialLow: raw.radialLow,
+      radialHigh: raw.radialHigh,
+      zLow: raw.zLow,
+      zHigh: raw.zHigh,
+      passes: [for (p in rawPasses) Std.int(p)],
+      expected: [for (e in rawExpected) {
+        lo: (e.lo: Float), hi: (e.hi: Float), loPass: Std.int(e.loPass), hiPass: Std.int(e.hiPass)
+      }],
+      source: raw.source
+    };
     var spec = new GearSpec(0.3, 200,
-      8, new Involute(20 * Math.PI / 180)), p = spec.profile(), lo = p.rootJoinRadius() + 0.002, hi = p.tipJoinRadius() - 0.002;
+      8, new Involute(20 * Math.PI / 180)),
+      p = spec.profile(),
+      lo = p.rootJoinRadius() + 0.002,
+      hi = p.tipJoinRadius() - 0.002;
     var original = new RingGrid(lo, hi, -0.02, 8.02, (hi - lo) / 185, 0.04);
     var hob = new HobDesign(ConjugateRack.of(p), 1, 32, 12), motion = new IdealHobbingJob(spec, hob, 3000, 1.1, 0, 4);
     var grid = new RingGrid(input.radialLow, input.radialHigh, input.zLow, input.zHigh, 1, 1);
@@ -69,13 +80,11 @@ class HB4BoundaryProbe {
           pathToleranceMm: step,
           seconds: Sys.time() - started,
           interval: interval,
-          maximumEndpointShiftMm: previous == null ? null : Math.max(
-            Math.abs(interval.lo - previous.lo),
-            Math.abs(interval.hi - previous.hi)
-          ) * input.radius,
-          sumEndpointShiftsMm : previous
-          == null ? null : (Math.abs(interval.lo - previous.lo) + Math.abs(interval.hi - previous.hi)) * input.radius,
-          fullStrokeEndpointValidated : level < input.expected.length
+          maximumEndpointShiftMm: previous == null ? null : Math.max(Math.abs(interval.lo - previous.lo),
+            Math.abs(interval.hi - previous.hi)) * input.radius,
+          sumEndpointShiftsMm: previous
+            == null ? null : (Math.abs(interval.lo - previous.lo) + Math.abs(interval.hi - previous.hi)) * input.radius,
+          fullStrokeEndpointValidated: level < input.expected.length
         };
         results.push(row);
         sys.io.File.saveContent(output + "/levels.json", haxe.Json.stringify(results));
@@ -83,8 +92,7 @@ class HB4BoundaryProbe {
         Sys.stdout().flush();
         previous = interval;
       }
-      sys.io.File.saveContent(
-        output + "/result.json",
+      sys.io.File.saveContent(output + "/result.json",
         haxe.Json.stringify({
           levels: results,
           seconds: Sys.time() - began,
@@ -94,8 +102,7 @@ class HB4BoundaryProbe {
           sweepToleranceMm: 0.00005,
           source: input.source,
           scope: "one boundary neighbourhood, diagnostic only; no full-circle convergence or reference acceptance claim"
-        })
-      );
+        }));
     } catch (error:Dynamic) {
       initial.dispose();
       stock.dispose();

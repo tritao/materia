@@ -14,10 +14,8 @@ class MillVisualDetailChecks {
   public static function main():Void {
     for (size in [{d: 3.0, f: 10.0, s: 20.0}, {d: 6.0, f: 22.0, s: 35.0}, {d: 10.0, f: 20.0, s: 20.0}]) {
       var tool = new FlatEndMill(new ComponentValues().setNumber("diameter",
-        size.d).setNumber("fluteLength", size.f).setNumber(
-          "stickout",
-          size.s
-        ));
+        size.d).setNumber("fluteLength", size.f).setNumber("stickout",
+        size.s));
       var preview = tool.geometry(Preview), envelope = tool.geometry(Envelope);
       check(preview.valid(), "fluted cutter is valid");
       check(preview.solidCount() == 1, "flutes leave a connected cutting core");

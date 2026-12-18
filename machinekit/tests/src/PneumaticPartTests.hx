@@ -42,26 +42,18 @@ class PneumaticPartTests {
     if (valve.routesToA(false,
       false, true) || !valve.routesToA(true, false, false)) throw "Spring-return valve routing";
     var latched = new SolenoidValve(true, true);
-    if (!latched.routesToA(false, false, true) || latched.routesToA(false, false, false) || !latched.routesToA(
-      true,
+    if (!latched.routesToA(false, false, true) || latched.routesToA(false, false, false) || !latched.routesToA(true,
       false,
-      false
-    ) || latched.routesToA(
-      false,
+      false) || latched.routesToA(false,
       true,
-      true
-    ) || !latched.routesToA(
+      true) || !latched.routesToA(true,
       true,
-      true,
-      true
-    )) throw "Double-solenoid valve latching";
-    var routedHose = new RoutedHose(
-      "CHECK-HOSE",
+      true)) throw "Double-solenoid valve latching";
+    var routedHose = new RoutedHose("CHECK-HOSE",
       [new cadkit.modeling.Vector(), new cadkit.modeling.Vector(0, 100, 0), new cadkit.modeling.Vector(100, 100, 0)],
       6,
       4,
-      0.03
-    );
+      0.03);
     var hoseCollision = CollisionHullFacet.of(routedHose);
     if (hoseCollision == null
       || hoseCollision.hulls.length != 2 || hoseCollision.hulls[0].length != 72 || hoseCollision.hulls[1].length
@@ -100,8 +92,7 @@ class PneumaticPartTests {
     bound.addComponent("carriage", new MillPanel(20, 20, 20));
     bound.addMemberConnector("base", "guide", AssemblyFrames.identity());
     bound.addMemberConnector("carriage", "guide", AssemblyFrames.identity());
-    bound.addMateOnAxis(
-      "door-guide",
+    bound.addMateOnAxis("door-guide",
       "prismatic",
       "base",
       "guide",
@@ -109,8 +100,7 @@ class PneumaticPartTests {
       "guide",
       {x: 0, y: 0, z: 1},
       0,
-      {lower: 0, upper: 460, velocity: null, effort: null, overtravel: 0}
-    );
+      {lower: 0, upper: 460, velocity: null, effort: null, overtravel: 0});
     bound.addComponent("cylinder", door, AssemblyFrames.translation(0, 0, -door.bodyLength - door.stemLength));
     bound.addComponent("supply", new AirSupply());
     bound.addComponent("manifold", new machinekit.pneumatic.PneumaticManifold(1));
@@ -149,8 +139,7 @@ class PneumaticPartTests {
     crossed.addComponent("carriage", new MillPanel(20, 20, 20));
     crossed.addMemberConnector("base", "guide", AssemblyFrames.identity());
     crossed.addMemberConnector("carriage", "guide", AssemblyFrames.identity());
-    crossed.addMateOnAxis(
-      "guide",
+    crossed.addMateOnAxis("guide",
       "prismatic",
       "base",
       "guide",
@@ -158,8 +147,7 @@ class PneumaticPartTests {
       "guide",
       {x: 0, y: 0, z: 1},
       0,
-      {lower: 0, upper: 460, velocity: null, effort: null}
-    );
+      {lower: 0, upper: 460, velocity: null, effort: null});
     crossed.addComponent("cylinder", door, AssemblyFrames.translation(0, 0, -door.bodyLength - door.stemLength));
     crossed.addComponent("supply", new AirSupply());
     crossed.addComponent("valve", new SolenoidValve(true, false));

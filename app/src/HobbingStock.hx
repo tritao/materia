@@ -58,7 +58,8 @@ class HobbingStock {
     stream = new HobbingStream(stock, sweep, Math.min(Math.PI / 2 - 1e-6, half));
     // HB10 assumed effective edge width; changing it requires force calibration.
     forces = new HobbingForces(stock, spec.pitchRadius(), spec.form.pressureAngle(), 1);
-    stream.onPass = (pass, start, end) -> {forces.afterPass(pass, start, end, config.outside / 2);
+    stream.onPass = (pass, start, end) -> {
+      forces.afterPass(pass, start, end, config.outside / 2);
     };
     preview = new RingPreviewWorker(stock);
     maxBytes = stock.bytes() + forces.retainedBytes();
@@ -69,22 +70,18 @@ class HobbingStock {
     else {
       var cupHeight:Float = cast height, end:Float = thickness == null ? 2 : cast thickness;
       if (!Math.isFinite(cupHeight) || end <= 0 || cupHeight <= config.width + end) throw "Invalid cup body dimensions";
-      cupBody = HobbingCupDisplay.body(
-        stock.grid.radiusMin,
+      cupBody = HobbingCupDisplay.body(stock.grid.radiusMin,
         spec.rootRadius(),
         config.width,
         cupHeight,
         end,
-        centerMetres
-      );
+        centerMetres);
     }
-    blankGeometry = cupBody == null ? initialBand : HobbingCupDisplay.combine(
-      initialBand,
+    blankGeometry = cupBody == null ? initialBand : HobbingCupDisplay.combine(initialBand,
       cupBody,
       centerMetres,
       spec.rootRadius(),
-      config.width
-    );
+      config.width);
     cutGeometry = blankGeometry;
   }
   public function follow(time:Float, axes:HobbingAxes, spindleReady:Bool):Void {
@@ -167,22 +164,19 @@ class HobbingStock {
     if (presented && lastBlank == blank && (blank || mesh == null)) return null;
     presented = true;
     lastBlank = blank;
-    if (!blank && cutGeometry == null) cutGeometry = cupBody == null ? displayedBand : HobbingCupDisplay.combine(
-      displayedBand,
+    if (!blank && cutGeometry == null) cutGeometry = cupBody == null
+      ? displayedBand : HobbingCupDisplay.combine(displayedBand,
       cupBody,
       centerMetres,
       spec.rootRadius(),
-      config.width
-    );
+      config.width);
     displayMeshUpdates++;
     return blank ? blankGeometry : cutGeometry;
   }
   function ringGeometry(mesh:stockkit.StockMesh):GeometryData {
     var positions = Bytes.alloc(mesh.vertexCount * 12);
-    for (i in 0...mesh.vertexCount) for (axis in 0...3) positions.setFloat(
-      i * 12 + axis * 4,
-      mesh.positions.getFloat(i * 12 + axis * 4) / 1000 - centerMetres[axis]
-    );
+    for (i in 0...mesh.vertexCount) for (axis in 0...3) positions.setFloat(i * 12 + axis * 4,
+      mesh.positions.getFloat(i * 12 + axis * 4) / 1000 - centerMetres[axis]);
     var g = new GeometryData();
     g.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, positions, mesh.vertexCount, 12);
     g.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, mesh.normals, mesh.vertexCount, 12);
@@ -194,8 +188,7 @@ class HobbingStock {
       stock.grid.zMin / 1000 - centerMetres[2],
       stock.grid.radiusMax / 1000 - centerMetres[0],
       stock.grid.radiusMax / 1000 - centerMetres[1],
-      stock.grid.zMax / 1000 - centerMetres[2]
-    );
+      stock.grid.zMax / 1000 - centerMetres[2]);
     return g;
   }
   public function dispose():Void {

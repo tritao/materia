@@ -14,12 +14,10 @@ import materia.casting.FoundationDatumScheme.FoundationDatumInsert;
   static inline var POSITION_EPS_MM = 1e-7;
   static inline var DIRECTION_EPS = 1e-8;
 
-  static function validate(
-    scheme:FoundationDatumScheme,
-    envelope:Array<CastingPrism>,
-    features:Array<CastingFeature>,
-    inserts:Array<FoundationDatumInsert>
-  ):Void {
+  static function validate(scheme:FoundationDatumScheme,
+      envelope:Array<CastingPrism>,
+      features:Array<CastingFeature>,
+      inserts:Array<FoundationDatumInsert>):Void {
     var bodyFaces = CastingCavities.boundary(envelope);
     var cavities = CastingCavities.derive(envelope, features);
     for (datum in FoundationDatumScheme.FoundationDatums.ordered(scheme)) switch datum.reference {
@@ -89,7 +87,8 @@ import materia.casting.FoundationDatumScheme.FoundationDatumInsert;
       normal.y /= length;
       normal.z /= length;
       var dx = direction.x - materialNormalSign * normal.x,
-        dy = direction.y - materialNormalSign * normal.y, dz = direction.z - materialNormalSign * normal.z;
+        dy = direction.y - materialNormalSign * normal.y,
+        dz = direction.z - materialNormalSign * normal.z;
       if (Math.sqrt(dx * dx + dy * dy + dz * dz) > DIRECTION_EPS) continue;
       var origin = points[0];
       var planeDistance = normal.x

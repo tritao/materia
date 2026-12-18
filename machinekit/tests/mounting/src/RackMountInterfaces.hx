@@ -39,28 +39,24 @@ class RackMountInterfaces {
     }
     if (!sameFitAssembly(machine, a, b)) return null;
     var reducerId:String, shaftId:String;
-    if (Std.isOfType(machine.component(a), machinekit.motion.PlanetaryReducer) && Std.isOfType(
-      machine.component(b),
-      machinekit.motion.SteppedShaft
-    )) {
+    if (Std.isOfType(machine.component(a), machinekit.motion.PlanetaryReducer) && Std.isOfType(machine.component(b),
+      machinekit.motion.SteppedShaft)) {
       reducerId = a;
       shaftId = b;
-    } else if (Std.isOfType(machine.component(b), machinekit.motion.PlanetaryReducer) && Std.isOfType(
-      machine.component(a),
-      machinekit.motion.SteppedShaft
-    )) {
+    } else if (Std.isOfType(machine.component(b), machinekit.motion.PlanetaryReducer)
+      && Std.isOfType(machine.component(a),
+      machinekit.motion.SteppedShaft)) {
       reducerId = b;
       shaftId = a;
     } else return null;
     var reducer:machinekit.motion.PlanetaryReducer = cast machine.component(reducerId),
       shaft:machinekit.motion.SteppedShaft = cast machine.component(shaftId);
     var relative = F.compose(F.inverse(machine.zeroPose(reducerId)),
-      machine.zeroPose(shaftId)), axis = F.transformVector(
-        relative,
+      machine.zeroPose(shaftId)),
+      axis = F.transformVector(relative,
         0,
         0,
-        1
-      );
+        1);
     if (Math.abs(relative.x) + Math.abs(relative.y) + Math.abs(axis.x) + Math.abs(axis.y) > 1e-6) return null;
     var z = relative.z, overlap = false;
     for (section in shaft.sections) {
@@ -90,10 +86,8 @@ class RackMountInterfaces {
       var inB = StringTools.startsWith(b, prefix) || b == "motor" + suffix;
       if (inA && inB) return true;
       if ((a == "rack" + suffix && StringTools.startsWith(b,
-        "rackMount" + suffix + "Section")) || (b == "rack" + suffix && StringTools.startsWith(
-          a,
-          "rackMount" + suffix + "Section"
-        ))) return true;
+        "rackMount" + suffix + "Section")) || (b == "rack" + suffix && StringTools.startsWith(a,
+        "rackMount" + suffix + "Section"))) return true;
     }
     return false;
   }
@@ -115,15 +109,11 @@ class RackMountInterfaces {
     return false;
   }
   public static function validateThreadSolid(machine:AxisBuilder,
-    cache:machinekit.assembly.PosedParts, fit:Dynamic):Void {
+      cache:machinekit.assembly.PosedParts, fit:Dynamic):Void {
     var host = machine.component(fit.host), screw = machine.component(fit.screw);
-    var holes = Std.isOfType(host, MountDrilledPlate) ? cast(host, MountDrilledPlate).holes() : Std.isOfType(
-      host,
-      LinearMountNutCassette
-    ) ? cast(
-      host,
-      LinearMountNutCassette
-    ).serviceThreads() : InsertHoles.records(host.values().token("holes"));
+    var holes = Std.isOfType(host, MountDrilledPlate) ? cast(host, MountDrilledPlate).holes() : Std.isOfType(host,
+      LinearMountNutCassette) ? cast(host,
+      LinearMountNutCassette).serviceThreads() : InsertHoles.records(host.values().token("holes"));
     var matches = [for (h in holes) if (h.id == fit.hole) h];
     if (matches.length != 1) throw "Thread identity lost";
     var h = matches[0], relative = F.compose(F.inverse(machine.zeroPose(fit.host)), machine.zeroPose(fit.screw));
@@ -177,7 +167,8 @@ class RackMountInterfaces {
         || Math.abs(axis.x) + Math.abs(axis.y) > 1e-6 || Math.abs(axis.z + 1) > 1e-6) continue;
       var counterbore = h.counterbore;
       var tip = p.z + length,
-        plainEnd = tip - threadLength, threadStart = counterbore == null ? 0.0 : counterbore.depth;
+        plainEnd = tip - threadLength,
+        threadStart = counterbore == null ? 0.0 : counterbore.depth;
       var fullEnd:Float = cast h.threadDepth, rules = materia.casting.InsertHole.InsertHoleCodec.threadLimits(h);
       var engagement = Math.min(tip, fullEnd) - Math.max(plainEnd, Math.max(0, threadStart));
       if (engagement + 1e-6 < rules.minEngagement

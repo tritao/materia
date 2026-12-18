@@ -9,7 +9,7 @@ class SuctionCapacityChecker {
   public static inline var GRAVITY:Float = 9.80665;
 
   public static function checkPath(workpiece:WorkpieceLoad,
-    grip:SuctionGrip, samples:Array<SuctionMotionSample>):SuctionCapacityResult {
+      grip:SuctionGrip, samples:Array<SuctionMotionSample>):SuctionCapacityResult {
     if (workpiece == null || grip == null
       || samples == null || samples.length == 0) throw "Suction check requires a workpiece, grip and motion samples";
     var capacity = grip.normalCapacityN();
@@ -45,15 +45,13 @@ class SuctionCapacityChecker {
       else if (grip.ratedMomentNm == null
         && moment > 1e-9) reason = "Cup overturning moment is unverified without a rating";
       else if (worstMoment != null && worstMoment < -1e-9) reason = "Cup overturning moment exceeds its rating";
-      if (reason != null) return new SuctionCapacityResult(
-        false,
+      if (reason != null) return new SuctionCapacityResult(false,
         index,
         reason,
         capacity,
         worstNormal,
         worstShear,
-        worstMoment
-      );
+        worstMoment);
     }
     return new SuctionCapacityResult(true, -1, null, capacity, worstNormal, worstShear, worstMoment);
   }

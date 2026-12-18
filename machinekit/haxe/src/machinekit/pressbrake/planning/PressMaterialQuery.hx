@@ -17,27 +17,23 @@ class PressMaterialQuery {
   }
   /** False proves clearance, true proves material overlap, null requests geometric refinement. */
   public function overlap(sheet:Sheet,
-    pose:PressSheetPose, material:PressCollisionBody, obstacle:PressCollisionBody):Null<Bool> {
+      pose:PressSheetPose, material:PressCollisionBody, obstacle:PressCollisionBody):Null<Bool> {
     switch material.owner {
       case SheetWall(id):
         if (obstacle.error == 0) {
-          for (piece in obstacle.pieces()) if (walls.overlap(
-            sheet.wall(id).outline,
+          for (piece in obstacle.pieces()) if (walls.overlap(sheet.wall(id).outline,
             sheet.thickness(),
             pose.wall(id),
-            piece
-          )) return true;
+            piece)) return true;
           return false;
         }
       case SheetBend(id):
         if (obstacle.error == 0 && !sheet.bend(id).hasCuts()) {
           for (piece in obstacle.pieces()) {
             var overlap = bends.overlap(sheet.bend(id), pose.evaluation.bend(id), pose.placement, piece);
-            if (overlap == null) throw new SheetDiagnosis(
-              "press.material-query",
+            if (overlap == null) throw new SheetDiagnosis("press.material-query",
               "Uncut exact bend query unexpectedly requested refinement",
-              ["bend:" + id]
-            );
+              ["bend:" + id]);
             if (overlap) return true;
           }
           return false;

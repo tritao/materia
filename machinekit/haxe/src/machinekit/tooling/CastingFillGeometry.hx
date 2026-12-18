@@ -97,33 +97,29 @@ class CastingFillGeometry {
   }
 
   function plane(height:Float):Sketch {
-    return Sketch.rectangle(
-      high.x - low.x + 2 * padding,
+    return Sketch.rectangle(high.x - low.x + 2 * padding,
       high.y - low.y + 2 * padding,
-      new Plane(new Vector((low.x + high.x) / 2, (low.y + high.y) / 2, height), Vector.X(), Vector.Z())
-    );
+      new Plane(new Vector((low.x + high.x) / 2, (low.y + high.y) / 2, height), Vector.X(), Vector.Z()));
   }
 
   function clipped(minZ:Float, maxZ:Float):Part {
     ensureOpen();
     if (!Math.isFinite(minZ + maxZ) || maxZ <= minZ) throw "Invalid fill clipping interval: " + sourceId;
-    return Scope.run(scope -> {var local = scope.own(Part.box(
-      high.x - low.x + 2 * padding,
-      high.y - low.y + 2 * padding,
-      maxZ - minZ
-    ));
-    var tool = scope.own(local.translated(new Vector((low.x + high.x) / 2, (low.y + high.y) / 2, minZ)));
-    var common = scope.own(new Model(source.shape.common(tool.shape)));
-    // At an exact event plane the common may also contain a cap face or
-    // edge. Only solids are air/resin volume; retain no lower-dimensional
-    // contact as a connection or as a stand-in solid.
-    var solids:Array<Shape> = [];
-    for (index in 0
-      ...common.shape.subshapeCount(CadKit.ShapeKind.Solid)) solids.push(scope.own(new Model(common.shape.subshape(
-        CadKit.ShapeKind.Solid,
-        index
-      ))).shape);
-    return scope.own(new Part(Shape.compound(solids)));
+    return Scope.run(scope -> {
+      var local = scope.own(Part.box(high.x - low.x + 2 * padding,
+        high.y - low.y + 2 * padding,
+        maxZ - minZ));
+      var tool = scope.own(local.translated(new Vector((low.x + high.x) / 2, (low.y + high.y) / 2, minZ)));
+      var common = scope.own(new Model(source.shape.common(tool.shape)));
+      // At an exact event plane the common may also contain a cap face or
+      // edge. Only solids are air/resin volume; retain no lower-dimensional
+      // contact as a connection or as a stand-in solid.
+      var solids:Array<Shape> = [];
+      for (index in 0
+        ...common.shape.subshapeCount(CadKit.ShapeKind.Solid))
+        solids.push(scope.own(new Model(common.shape.subshape(CadKit.ShapeKind.Solid,
+          index))).shape);
+      return scope.own(new Part(Shape.compound(solids)));
     });
   }
 
@@ -161,14 +157,15 @@ class CastingFillGeometry {
         else part.close();
       }
       region.close();
-      parts.sort((a, b) -> {var x = a.massProperties(), y = b.massProperties();
-      for (difference in [
-        x.centerOfMass.x - y.centerOfMass.x,
-        x.centerOfMass.y - y.centerOfMass.y,
-        x.centerOfMass.z - y.centerOfMass.z,
-        x.volume - y.volume
-      ]) if (Math.abs(difference) > EPS) return difference < 0 ? -1 : 1;
-      return 0;
+      parts.sort((a, b) -> {
+        var x = a.massProperties(), y = b.massProperties();
+        for (difference in [
+          x.centerOfMass.x - y.centerOfMass.x,
+          x.centerOfMass.y - y.centerOfMass.y,
+          x.centerOfMass.z - y.centerOfMass.z,
+          x.volume - y.volume
+        ]) if (Math.abs(difference) > EPS) return difference < 0 ? -1 : 1;
+        return 0;
       });
       return parts;
     } catch (error:Dynamic) {
@@ -201,9 +198,8 @@ class CastingFillGeometry {
     // Canonical strings determine the existing order; compute each once,
     // rather than allocating two JSON trees on every sort comparison.
     var keyed = [for (vertex in vertices) {
-      vertex:vertex, key:materia.tooling.ToolingCodec.canonical(vertex)
-    }
-    ];
+      vertex: vertex, key: materia.tooling.ToolingCodec.canonical(vertex)
+    }];
     keyed.sort((a, b) -> Reflect.compare(a.key, b.key));
     vertices = [for (row in keyed) row.vertex];
     // No bounding box enters identity: native bounds may include triangulation
@@ -211,10 +207,8 @@ class CastingFillGeometry {
     return "region-" + haxe.crypto.Sha256.encode(materia.tooling.ToolingCodec.canonical({
       moments: quantized,
       vertices: vertices
-    })).substr(
-      0,
-      24
-    );
+    })).substr(0,
+      24);
   }
 
   public function highestPoint():Vector {
@@ -246,11 +240,12 @@ class CastingFillGeometry {
 	 */
   public function projectedOpening(height:Float):Model {
     ensureOpen();
-    return Scope.run(scope -> {var contact = scope.own(section(height)), upper = scope.own(above(height));
-    if (upper.volume() <= EPS) return contact;
-    var sweep = scope.own(SweptRemoval.sweep(upper, new Vector(0, 0, -(high.z - height + padding))));
-    var projected = scope.own(new Model(sweep.shape.section(new Vector(0, 0, height).native(), Vector.Z().native())));
-    return scope.own(new Model(projected.shape.fuse(contact.shape)));
+    return Scope.run(scope -> {
+      var contact = scope.own(section(height)), upper = scope.own(above(height));
+      if (upper.volume() <= EPS) return contact;
+      var sweep = scope.own(SweptRemoval.sweep(upper, new Vector(0, 0, -(high.z - height + padding))));
+      var projected = scope.own(new Model(sweep.shape.section(new Vector(0, 0, height).native(), Vector.Z().native())));
+      return scope.own(new Model(projected.shape.fuse(contact.shape)));
     });
   }
 

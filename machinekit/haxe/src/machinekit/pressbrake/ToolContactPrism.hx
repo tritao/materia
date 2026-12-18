@@ -20,15 +20,12 @@ class ToolContactPrism {
     var loops:Array<Array<Segment>> = [];
     for (loop in section.loops()) {
       var edges:Array<Segment> = [];
-      for (edge in loop) edges.push(edge.isLine() ? Segment.line(
-        new Point2(edge.start.x + y, edge.start.y + z),
-        new Point2(edge.end.x + y, edge.end.y + z)
-      ) : Segment.arc(
-        new Point2(edge.arcCenter().x + y, edge.arcCenter().y + z),
+      for (edge in loop) edges.push(edge.isLine() ? Segment.line(new Point2(edge.start.x + y, edge.start.y + z),
+        new Point2(edge.end.x + y, edge.end.y + z))
+        : Segment.arc(new Point2(edge.arcCenter().x + y, edge.arcCenter().y + z),
         edge.radius,
         edge.startAngle,
-        edge.sweep
-      ));
+        edge.sweep));
       loops.push(edges);
     }
     return new ToolContactPrism(new WallOutline(loops[0], loops.slice(1)), start + x, end + x);

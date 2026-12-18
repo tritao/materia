@@ -55,18 +55,17 @@ class TendingElectricSimCell {
   var lastOutput:Null<cnckit.controller.RobotInterfaceOutputs> = null;
   var tickCount = 0;
   var releasing:Null<String> = null;
-  public function new(
-    scene:TendingElectricSimScene,
-    fixturesScene:SceneArtifactData,
-    park:Array<Float>,
-    placement:AssemblyFrame,
-    load:Array<Float>,
-    backend:Int,
-    ?initialOpenSide:String,
-    initialDoorOpen:Bool = false
-  ) {
+  public function new(scene:TendingElectricSimScene,
+      fixturesScene:SceneArtifactData,
+      park:Array<Float>,
+      placement:AssemblyFrame,
+      load:Array<Float>,
+      backend:Int,
+      ?initialOpenSide:String,
+      initialDoorOpen:Bool = false) {
     this.scene = scene;
-    scene.gravity.mount(new kinematicskit.Transform(placement.x * 0.001, placement.y * 0.001, placement.z * 0.001, placement.qx, placement.qy, placement.qz,
+    scene.gravity.mount(new kinematicskit.Transform(placement.x * 0.001, placement.y * 0.001, placement.z * 0.001,
+      placement.qx, placement.qy, placement.qz,
       placement.qw));
     solverOptions = {
       integrator: 2,
@@ -99,20 +98,16 @@ class TendingElectricSimCell {
     var sensor = [for (s in sensorDefinitions) if (s.id == "mill/stock-present") s][0];
     var stockMount = fixtureState.worldConnector(sensor.occurrence, sensor.connector);
     var centre = AssemblyFrames.transformPoint(stockMount, 0, 0, 12.5);
-    stockField = new SimPose(
-      centre.x * 0.001,
+    stockField = new SimPose(centre.x * 0.001,
       centre.y * 0.001,
       centre.z * 0.001,
       stockMount.qx,
       stockMount.qy,
       stockMount.qz,
-      stockMount.qw
-    );
-    runtime = harness.simulation.addRobotAtPose(
-      scene.blueprint,
+      stockMount.qw);
+    runtime = harness.simulation.addRobotAtPose(scene.blueprint,
       [placement.x * 0.001, placement.y * 0.001, placement.z * 0.001],
-      [placement.qx, placement.qy, placement.qz, placement.qw]
-    );
+      [placement.qx, placement.qy, placement.qz, placement.qw]);
     harness.space.session.beginTopologyUpdate();
     var physical = AssemblyPhysicalPartView.fromSceneArtifact(fixturesScene);
     var moving:Map<String, Bool> = [];
@@ -149,15 +144,14 @@ class TendingElectricSimCell {
         var c = properties.centerOfMass, t:robotkit.spatial.Inertia3 = cast properties.inertia;
         inertial = new SimInertialProperties([c.x, c.y, c.z], [t.xx, t.xy, t.xz, t.xy, t.yy, t.yz, t.xz, t.yz, t.zz]);
       }
-      var object = harness.space.session.createObject(
-        blank ? MotionType.Dynamic : moving.exists(o.id) ? MotionType.Kinematic : MotionType.Static,
+      var object = harness.space.session.createObject(blank ? MotionType.Dynamic : moving.exists(o.id)
+        ? MotionType.Kinematic : MotionType.Static,
         shape,
         pose,
         properties == null ? 0 : properties.massKg,
         null,
         surface,
-        inertial
-      );
+        inertial);
       names.set(object.handle.rawValue, o.id);
       bodyNames.set(harness.simulation.objectBody(object).rawValue, o.id);
       if (blank) {
@@ -176,20 +170,16 @@ class TendingElectricSimCell {
       var leader:Int = cast scene.jawJoints.get(side);
       q[leader] = scene.jawTarget(side, side == initialOpenSide ? 25 : 17);
       for (c in scene.blueprint.couplings) if (c.leader == leader) q[c.follower] = c.ratio * q[leader] + c.offset;
-      grips.set(
-        side,
-        new SimulatedElectricGripper(
-          harness.simulation,
-          0,
-          leader,
-          cast scene.jawLinks.get(side),
-          scene.jawTarget(side, 25),
-          scene.jawTarget(side, 0),
-          70,
-          0.005,
-          scene.jawTarget(side, side == initialOpenSide ? 25 : 17)
-        )
-      );
+      grips.set(side,
+        new SimulatedElectricGripper(harness.simulation,
+        0,
+        leader,
+        cast scene.jawLinks.get(side),
+        scene.jawTarget(side, 25),
+        scene.jawTarget(side, 0),
+        70,
+        0.005,
+        scene.jawTarget(side, side == initialOpenSide ? 25 : 17)));
     }
     harness.simulation.setJointPositions(0, q);
     scene.gravity.check(q, scene.armJoints);
@@ -198,8 +188,7 @@ class TendingElectricSimCell {
       var j = scene.armJoints[i], drive = scene.blueprint.joints[j];
       if (drive.servoStiffness <= 0) throw "Electric arm requires an explicit servo loop";
       JointTarget.servo(j, park[i], 0, drive.servoStiffness, drive.servoDamping, gravity[j]);
-    }
-    ], 1);
+    }], 1);
     for (side in ["a", "b"]) {
       var grip:SimulatedElectricGripper = cast grips.get(side);
       grip.position(scene.jawTarget(side, side == initialOpenSide ? 25 : 17));
@@ -209,15 +198,13 @@ class TendingElectricSimCell {
     zone = new TendingElectricZone(scene, harness.simulation, fixtureState, stock);
     tick();
   }
-  public static function pose(f:AssemblyFrame):SimPose return new SimPose(
-    f.x * 0.001,
+  public static function pose(f:AssemblyFrame):SimPose return new SimPose(f.x * 0.001,
     f.y * 0.001,
     f.z * 0.001,
     f.qx,
     f.qy,
     f.qz,
-    f.qw
-  );
+    f.qw);
   public function wristFrame():AssemblyFrame {
     var p = harness.simulation.linkPose(0, scene.flangeLink);
     return {
@@ -365,19 +352,17 @@ class TendingElectricSimCell {
       edges = returning.concat(edges);
       stoppedSearches.remove(profile.caseReference);
     }
-    if (measuredRelease) releasedStockReturnChecks.push(TendingReleasedStockReturnCheck.run(
-      scene,
+    if (measuredRelease) releasedStockReturnChecks.push(TendingReleasedStockReturnCheck.run(scene,
       harness.simulation,
       cast stock.get(slot),
       driver.carriedObjects(),
-      edges
-    ));
+      edges));
     executeEdges(profile, withdrawal, edges);
     if (placing) placeAtEntry(profile, slot);
   }
   function executeEdges(profile:Dynamic,
-    withdrawal:Bool, edges:Array<Dynamic>, ?pointSpeedLimitMmPerSecond:Float):Void {
-    var pointLimit = pointSpeedLimitMmPerSecond == null ? 0.0 : (cast pointSpeedLimitMmPerSecond : Float);
+      withdrawal:Bool, edges:Array<Dynamic>, ?pointSpeedLimitMmPerSecond:Float):Void {
+    var pointLimit = pointSpeedLimitMmPerSecond == null ? 0.0 : (cast pointSpeedLimitMmPerSecond:Float);
     if (!Math.isFinite(pointLimit) || pointLimit < 0) throw "Invalid carried point-speed limit";
     lastExecutionPointSpeed = 0;
     var executor = new TendingElectricEdgeExecutor(edges, driver, 0.00001, driver.configure);
@@ -408,8 +393,7 @@ class TendingElectricSimCell {
         }
       }
       if (iteration % 100 == 0) {
-        sys.io.File.saveContent(
-          progressPath,
+        sys.io.File.saveContent(progressPath,
           haxe.Json.stringify({
             caseReference: profile.caseReference,
             withdrawal: withdrawal,
@@ -419,8 +403,7 @@ class TendingElectricSimCell {
             joints: driver.joints(),
             stopped: executor.stopped,
             failure: executor.failure
-          })
-        );
+          }));
       }
       if (executor.stopped) throw executor.failure;
       if (executor.complete) return;
@@ -437,10 +420,9 @@ class TendingElectricSimCell {
     if (policy == null || !driver.carryingObject(object)
       || fixtureState.joint("mill/mill/vise/jaw") != 0 || fixtureState.joint("mill/door")
       != doorStroke) throw "Registered extraction needs an open vise, open door and confirmed grasp";
-    var seat = fixtureState.worldConnector("mill/mill/vise/body", "seat"), load = fixtureState.worldConnector(
-      "mill/mill/vise/body",
-      "load"
-    );
+    var seat = fixtureState.worldConnector("mill/mill/vise/body", "seat"),
+      load = fixtureState.worldConnector("mill/mill/vise/body",
+        "load");
     var x = AssemblyFrames.transformVector(seat, 1, 0, 0), up = AssemblyFrames.transformVector(seat, 0, 0, 1);
     var clearance:Float = policy.clearanceXmm;
     var delta:Array<Float> = [
@@ -452,20 +434,20 @@ class TendingElectricSimCell {
     for (v in delta) length += v * v;
     length = Math.sqrt(length);
     var samples = TendingGraspRegistration.escape(scene,
-      harness.simulation, delta, policy.maximumStepMm), step = length / (samples.length - 1);
+      harness.simulation, delta, policy.maximumStepMm),
+      step = length / (samples.length - 1);
     var slowCount = Std.int(Math.ceil(policy.slowSeparationDistanceMm / step));
     slowCount = Std.int(Math.max(1, Math.min(samples.length - 1, slowCount)));
     var nominal:Array<Dynamic> = cast profile.outgoing,
       contacts:Array<String> = cast nominal[0].contactPolicy.expectedContacts;
-    var slow = samples.slice(0, slowCount + 1), workingProof = TendingGraspRegistration.checkPath(
-      scene,
-      harness.simulation,
-      observedFixedObjects(),
-      driver.carriedGrasps(),
-      slow,
-      object.handle.rawValue,
-      contacts
-    );
+    var slow = samples.slice(0, slowCount + 1),
+      workingProof = TendingGraspRegistration.checkPath(scene,
+        harness.simulation,
+        observedFixedObjects(),
+        driver.carriedGrasps(),
+        slow,
+        object.handle.rawValue,
+        contacts);
     var guard = {
       expectedContacts: contacts,
       approach: {maxTravelMm: slowCount * step + 0.12, requireContactAtArrival: false},
@@ -487,14 +469,14 @@ class TendingElectricSimCell {
     driver.minimumMotionSeconds = 1.875 * step / policy.commandSpeedMmPerSecond;
     executeEdges(profile, true, edges, policy.totalPointSpeedLimitMmPerSecond);
     driver.minimumMotionSeconds = 0;
-    var peak = lastExecutionPointSpeed, relative = AssemblyFrames.compose(
-      AssemblyFrames.inverse(wristFrame()),
-      observedObjectFrame(object)
-    );
+    var peak = lastExecutionPointSpeed,
+      relative = AssemblyFrames.compose(AssemblyFrames.inverse(wristFrame()),
+        observedObjectFrame(object));
     var top = -1e100;
     for (id in fixtures.keys()) if (StringTools.startsWith(id, "mill/mill/vise/")) {
       var fixture:SimObject = cast fixtures.get(id),
-        frame = observedObjectFrame(fixture), vertices = fixture.shape.convexVertices();
+        frame = observedObjectFrame(fixture),
+        vertices = fixture.shape.convexVertices();
       for (i in 0...Std.int(vertices.length / 3)) {
         var p = AssemblyFrames.transformPoint(frame, vertices[i * 3], vertices[i * 3 + 1], vertices[i * 3 + 2]);
         top = Math.max(top, p.x * up.x + p.y * up.y + p.z * up.z);
@@ -503,10 +485,10 @@ class TendingElectricSimCell {
     if (top < -1e90) throw "Missing physical vise height for extraction";
     var rejoin = -1, vertices = object.shape.convexVertices();
     for (i in 0...nominal.length) if (rejoin < 0) {
-      var frame = AssemblyFrames.compose(
-        TendingGraspRegistration.wristAt(scene, harness.simulation, cast nominal[i].to),
-        relative
-      ), bottom = 1e100;
+      var frame = AssemblyFrames.compose(TendingGraspRegistration.wristAt(scene, harness.simulation,
+        cast nominal[i].to),
+        relative),
+        bottom = 1e100;
       for (j in 0...Std.int(vertices.length / 3)) {
         var p = AssemblyFrames.transformPoint(frame, vertices[j * 3], vertices[j * 3 + 1], vertices[j * 3 + 2]);
         bottom = Math.min(bottom, p.x * up.x + p.y * up.y + p.z * up.z);
@@ -518,15 +500,13 @@ class TendingElectricSimCell {
     for (i in slowCount + 1...samples.length) path.push(samples[i]);
     path.push(cast nominal[rejoin].to);
     for (i in rejoin + 1...nominal.length) path.push(cast nominal[i].to);
-    var freeProof = TendingGraspRegistration.checkPath(
-      scene,
+    var freeProof = TendingGraspRegistration.checkPath(scene,
       harness.simulation,
       observedFixedObjects(),
       driver.carriedGrasps(),
       path,
       -1,
-      []
-    );
+      []);
     extractionObservations.push({
       caseReference: profile.caseReference,
       deltaMm: delta,
@@ -553,64 +533,54 @@ class TendingElectricSimCell {
   public function locate(profile:Dynamic, slot:Int, startIndex:Int = 0):Void {
     var samples:Array<Array<Float>> = cast profile.locating.samples;
     if (startIndex < 0 || startIndex >= samples.length - 1) throw "Invalid seeded search entry";
-    var seat = fixtureState.worldConnector("mill/mill/vise/body", "seat"), axis = AssemblyFrames.transformVector(
-      seat,
-      1,
-      0,
-      0
-    );
-    contactSearch(
-      profile,
+    var seat = fixtureState.worldConnector("mill/mill/vise/body", "seat"),
+      axis = AssemblyFrames.transformVector(seat,
+        1,
+        0,
+        0);
+    contactSearch(profile,
       slot,
       profile.locating.limits,
       samples.slice(startIndex),
       axis,
       locatingObservations,
-      samples
-    );
+      samples);
   }
   /** Seeded tests and production share exactly the same final support-search action. */
   public function placeAtEntry(profile:Dynamic, slot:Int):Void {
     if (profile.placing == null) throw "Support placement requires its reviewed final approach";
     var object:SimObject = cast stock.get(slot),
-      target = seatingTarget("outfeedTray", slot), axis = AssemblyFrames.transformVector(
-        target,
+      target = seatingTarget("outfeedTray", slot),
+      axis = AssemblyFrames.transformVector(target,
         0,
         0,
-        1
-      );
+        1);
     var at = harness.simulation.objectPose(object), vertices = object.shape.convexVertices(), clearance = 1e100;
     var observed:AssemblyFrame = {x: at.x, y: at.y, z: at.z, qx: at.qx, qy: at.qy, qz: at.qz, qw: at.qw};
     for (i in 0...Std.int(vertices.length / 3)) {
       var world = AssemblyFrames.transformPoint(observed, vertices[i * 3], vertices[i * 3 + 1], vertices[i * 3 + 2]);
-      clearance = Math.min(
-        clearance,
+      clearance = Math.min(clearance,
         ((world.x - target.x
-        * 0.001) * axis.x + (world.y - target.y * 0.001) * axis.y + (world.z - target.z * 0.001) * axis.z) * 1000
-      );
+        * 0.001) * axis.x + (world.y - target.y * 0.001) * axis.y + (world.z - target.z * 0.001) * axis.z) * 1000);
     }
     if (vertices.length < 12 || clearance < profile.placing
       .limits.minimumPresearchClearanceMm) throw "Measured stock lacks its required clearance before support search: "
       + clearance;
-    contactSearch(
-      profile,
+    contactSearch(profile,
       slot,
       profile.placing.limits,
       cast profile.placing.samples,
       axis,
       placingObservations,
-      cast profile.placing.samples
-    );
+      cast profile.placing.samples);
   }
-  function contactSearch(
-    profile:Dynamic,
-    slot:Int,
-    policy:Dynamic,
-    samples:Array<Array<Float>>,
-    axis:Dynamic,
-    observations:Array<Dynamic>,
-    returnSamples:Array<Array<Float>>
-  ):Void {
+  function contactSearch(profile:Dynamic,
+      slot:Int,
+      policy:Dynamic,
+      samples:Array<Array<Float>>,
+      axis:Dynamic,
+      observations:Array<Dynamic>,
+      returnSamples:Array<Array<Float>>):Void {
     var action = new TendingContactSearchAction(policy), object:SimObject = cast stock.get(slot);
     var expected:Array<String> = Reflect.hasField(policy,
       "expectedContacts") ? cast policy.expectedContacts : [policy.contact];
@@ -629,11 +599,9 @@ class TendingElectricSimCell {
     driver.minimumMotionSeconds = 1.875 * stepTravel / commandSpeed;
     var selectedHandle = harness.simulation.objectBody(object), selectedBody = selectedHandle.rawValue;
     var stockStart = harness.simulation.objectPose(object), radius = 0.0, vertices = object.shape.convexVertices();
-    for (i in 0...Std.int(vertices.length / 3)) radius = Math.max(
-      radius,
+    for (i in 0...Std.int(vertices.length / 3)) radius = Math.max(radius,
       Math.sqrt(vertices[i
-      * 3] * vertices[i * 3] + vertices[i * 3 + 1] * vertices[i * 3 + 1] + vertices[i * 3 + 2] * vertices[i * 3 + 2])
-    );
+      * 3] * vertices[i * 3] + vertices[i * 3 + 1] * vertices[i * 3 + 1] + vertices[i * 3 + 2] * vertices[i * 3 + 2]));
     if (!(radius > 0)) throw "Contact search needs the physical stock hull's motion bound";
     for (iteration in 0...40000) {
       routeObservation = {
@@ -644,10 +612,9 @@ class TendingElectricSimCell {
       };
       var observed = driver.feedback(), at = wristFrame();
       var dx = (at.x - start.x) * 1000, dy = (at.y - start.y) * 1000, dz = (at.z - start.z) * 1000;
-      var travel = -(dx * axis.x + dy * axis.y + dz * axis.z), transverse = Math.sqrt(Math.max(
-        0,
-        dx * dx + dy * dy + dz * dz - travel * travel
-      ));
+      var travel = -(dx * axis.x + dy * axis.y + dz * axis.z),
+        transverse = Math.sqrt(Math.max(0,
+          dx * dx + dy * dy + dz * dz - travel * travel));
       if (travel < -0.001 || transverse > 0.12) {
         driver.stopAndHold();
         throw "Contact search left its approved Cartesian corridor";
@@ -668,8 +635,10 @@ class TendingElectricSimCell {
         selectedContacts.push(contact);
       }
       var load = TendingContactSearchAction.contactLoad(selectedContacts, selectedBody, [axis.x, axis.y, axis.z]);
-      var force = load.axialN, totalForce = load.resultantN,
-        maximumContactForce = load.maximumContactN, sumContactMagnitudes = load.summedMagnitudesN;
+      var force = load.axialN,
+        totalForce = load.resultantN,
+        maximumContactForce = load.maximumContactN,
+        sumContactMagnitudes = load.summedMagnitudesN;
       var selectedStopContact = selectedContacts.length > 0;
       if (Math.max(totalForce, maximumContactForce) > policy.forceLimitN) {
         observations.push({
@@ -706,11 +675,10 @@ class TendingElectricSimCell {
         + body.angularVelocityY * body.angularVelocityY + body.angularVelocityZ * body.angularVelocityZ);
       // Bound every stock point, including rotation about a stationary flange.
       var pointSpeed = (linear + radius * angular) * 1000;
-      var closingSpeed = TendingContactSearchAction.closingPointSpeed(
-        body.linearVelocityX * axis.x + body.linearVelocityY * axis.y + body.linearVelocityZ * axis.z,
+      var closingSpeed = TendingContactSearchAction.closingPointSpeed(body.linearVelocityX * axis.x
+        + body.linearVelocityY * axis.y + body.linearVelocityZ * axis.z,
         angular,
-        radius
-      ) * 1000;
+        radius) * 1000;
       var speed = Math.max(closingSpeed, cast observed.speedMmPerSecond);
       peakTotalPoint = Math.max(peakTotalPoint, pointSpeed);
       if (held) peakHeldPoint = Math.max(peakHeldPoint, pointSpeed);
@@ -724,8 +692,7 @@ class TendingElectricSimCell {
           || !fixtures.exists(expected[0])) throw "Touch-and-rest locating needs its physical stop";
         gap = TendingGraspRegistration.observedGapMm(harness.simulation, object, cast fixtures.get(expected[0]));
       }
-      action.observe(
-        0.01,
+      action.observe(0.01,
         Math.max(0, Math.max(travel, stockTravel)),
         observed.contacts,
         force,
@@ -733,8 +700,7 @@ class TendingElectricSimCell {
         speed,
         rest,
         pointSpeed,
-        gap
-      );
+        gap);
       if (action.stopped) {
         observations.push({
           caseReference: profile.caseReference,
@@ -812,8 +778,7 @@ class TendingElectricSimCell {
           edgeStarted = true;
         }
       }
-      if (iteration % 100 == 0) sys.io.File.saveContent(
-        progressPath,
+      if (iteration % 100 == 0) sys.io.File.saveContent(progressPath,
         haxe.Json.stringify({
           phase: "contact-search",
           caseReference: profile.caseReference,
@@ -823,8 +788,7 @@ class TendingElectricSimCell {
           travelMm: travel,
           forceN: force,
           holding: held
-        })
-      );
+        }));
       tick();
     }
     driver.stopAndHold();
@@ -839,41 +803,34 @@ class TendingElectricSimCell {
     });
     return result;
   }
-  public function registrationQueryControls():Dynamic return TendingGraspRegistration.controls(
-    scene,
+  public function registrationQueryControls():Dynamic return TendingGraspRegistration.controls(scene,
     harness.simulation,
     observedFixedObjects(),
-    driver.carriedGrasps()
-  );
+    driver.carriedGrasps());
   function registerGrasp(profile:Dynamic, slot:Int):Void {
-    var side = sideOf(profile), policy:Dynamic = profile.registration,
-      object:SimObject = cast stock.get(slot), grip:SimulatedElectricGripper = cast grips.get(side);
+    var side = sideOf(profile),
+      policy:Dynamic = profile.registration,
+      object:SimObject = cast stock.get(slot),
+      grip:SimulatedElectricGripper = cast grips.get(side);
     if (policy == null || driver.carryingObject(object)
       || Math.abs(fixtureState.joint("mill/mill/vise/jaw") - viseClosedPositionMm) > 1e-9
-      || Math.abs(fixtureState.joint("mill/door") - doorStroke) > 1e-9 || scene.jawOpeningMm(
-        side,
-        grip.opening()
-      ) < 24.9) throw "Observed vise grasp registration needs a clamped part, open door and open jaws";
+      || Math.abs(fixtureState.joint("mill/door") - doorStroke) > 1e-9 || scene.jawOpeningMm(side,
+      grip.opening()) < 24.9) throw "Observed vise grasp registration needs a clamped part, open door and open jaws";
     var observed = harness.simulation.objectPose(object), target = seatingTarget("vise", slot);
     var dx = observed.x * 1000 - target.x, dy = observed.y * 1000 - target.y, dz = observed.z * 1000 - target.z;
-    var angle = TendingSeatPolicy.orientationError(
-      [observed.qx, observed.qy, observed.qz, observed.qw],
+    var angle = TendingSeatPolicy.orientationError([observed.qx, observed.qy, observed.qz, observed.qw],
       [target.qx, target.qy, target.qz, target.qw],
-      TendingSeatOrientation.FullPose
-    );
+      TendingSeatOrientation.FullPose);
     if (Math.sqrt(dx * dx + dy * dy + dz * dz) > policy.positionToleranceMm || angle
       > policy.orientationToleranceRad) throw "Observed vise stock differs from its registered full-pose admission";
-    var alignment = TendingGraspRegistration.plan(
-      scene,
+    var alignment = TendingGraspRegistration.plan(scene,
       harness.simulation,
       object,
       side,
       observedFixedObjects(),
       driver.carriedGrasps(),
-      policy.maximumPointMotionMm
-    );
-    executeEdges(
-      profile,
+      policy.maximumPointMotionMm);
+    executeEdges(profile,
       false,
       [{
         kind: "jointEdge",
@@ -883,8 +840,7 @@ class TendingElectricSimCell {
         separating: false,
         stockOwner: "fixture",
         jawOpeningMm: 25
-      }]
-    );
+      }]);
     registrationObservations.push({
       caseReference: profile.caseReference,
       phase: "open-jaw grasp registration",
@@ -901,8 +857,7 @@ class TendingElectricSimCell {
       tick();
       var contacts = harness.simulation.robotContacts(runtime);
       checkJawMotion(contacts, grip, object);
-      if (_ % 100 == 0) sys.io.File.saveContent(
-        progressPath,
+      if (_ % 100 == 0) sys.io.File.saveContent(progressPath,
         haxe.Json.stringify({
           phase: "grasp",
           side: side,
@@ -911,14 +866,11 @@ class TendingElectricSimCell {
           commandComplete: grip.commandComplete(),
           openingMm: scene.jawOpeningMm(side, grip.opening()),
           objectPose: harness.simulation.objectPose(object)
-        })
-      );
+        }));
       // Transient first contact is not a completed clamp: finish the bounded force ramp first.
       if (grip.commandComplete()
-        && grip.grippedObjects(contacts).indexOf(object.handle.rawValue) >= 0 && Math.abs(scene.jawOpeningMm(
-          side,
-          grip.opening()
-        ) - 17) <= 0.2) stable++;
+        && grip.grippedObjects(contacts).indexOf(object.handle.rawValue) >= 0 && Math.abs(scene.jawOpeningMm(side,
+        grip.opening()) - 17) <= 0.2) stable++;
       else stable = 0;
       if (stable >= 10) {
         graspObservations.push({
@@ -964,27 +916,23 @@ class TendingElectricSimCell {
     for (grip in grips) for (id in grip.grippedObjects(contacts)) held.push(id);
     var present = false;
     for (object in stock) if (object.overlapsVolume(stockField, [0.025, 0.025, 0.0125])) present = true;
-    var output = plc.update(
-      new cnckit.controller.RobotInterfaceInput(
-        request == 1,
-        request == 2,
-        request == 3,
-        request == 4,
-        request == 5,
-        zone.clear(held),
-        false,
-        at("mill/doorSlider", doorOpenFrame),
-        at("mill/doorSlider", doorClosedFrame),
-        at("mill/mill/vise/movingJaw", viseClosedFrame),
-        at("mill/mill/vise/movingJaw", viseOpenFrame),
-        present,
-        !running,
-        !running,
-        completePulse,
-        false
-      ),
-      0.01
-    );
+    var output = plc.update(new cnckit.controller.RobotInterfaceInput(request == 1,
+      request == 2,
+      request == 3,
+      request == 4,
+      request == 5,
+      zone.clear(held),
+      false,
+      at("mill/doorSlider", doorOpenFrame),
+      at("mill/doorSlider", doorClosedFrame),
+      at("mill/mill/vise/movingJaw", viseClosedFrame),
+      at("mill/mill/vise/movingJaw", viseOpenFrame),
+      present,
+      !running,
+      !running,
+      completePulse,
+      false),
+      0.01);
     plcAlarm = output.alarm;
     lastOutput = output;
     if (plcAlarm != 0) {
@@ -1016,12 +964,11 @@ class TendingElectricSimCell {
       == "vise" ? "mill/mill/vise/body" : station + "/seat-r" + Std.int(slot / 3) + "-c" + (slot % 3) + "-x-1-y-1";
     var target = fixtureState.worldConnector(occurrence, "seat");
     if (station == "vise" && datum == "supported-load") {
-      var loading = fixtureState.worldConnector(occurrence, "load"), up = AssemblyFrames.transformVector(
-        target,
-        0,
-        0,
-        1
-      );
+      var loading = fixtureState.worldConnector(occurrence, "load"),
+        up = AssemblyFrames.transformVector(target,
+          0,
+          0,
+          1);
       var height = (loading.x - target.x) * up.x + (loading.y - target.y) * up.y + (loading.z - target.z) * up.z;
       target = {
         x: loading.x - height * up.x,
@@ -1050,11 +997,11 @@ class TendingElectricSimCell {
     else for (x in [-1, 1]) for (y in [-1,
       1]) expected.push(station + "/seat-r" + Std.int(slot / 3) + "-c" + (slot % 3) + "-x" + x + "-y" + y);
     if (policy != null) expected = cast policy.supportContacts;
-    var positionTolerance = policy == null ? 1.0 : (cast policy.positionToleranceMm : Float);
-    var orientationTolerance = policy == null ? 0.001 : (cast policy.orientationToleranceRad : Float);
+    var positionTolerance = policy == null ? 1.0 : (cast policy.positionToleranceMm:Float);
+    var orientationTolerance = policy == null ? 0.001 : (cast policy.orientationToleranceRad:Float);
     var stableRequired = policy == null ? 10 : Std.int(policy.stableSamples);
     var ticks = policy == null ? 200 : Std.int(policy.timeoutSeconds / 0.01);
-    var minimumForce = policy == null ? 0.01 : (cast policy.minimumSupportForceN : Float);
+    var minimumForce = policy == null ? 0.01 : (cast policy.minimumSupportForceN:Float);
     if (expected.length == 0 || stableRequired < 1 || ticks < stableRequired || !Math.isFinite(positionTolerance)
       || positionTolerance <= 0 || !Math.isFinite(orientationTolerance) || orientationTolerance <= 0
       || !Math.isFinite(minimumForce) || minimumForce <= 0) throw "Invalid post-release support policy";
@@ -1076,11 +1023,9 @@ class TendingElectricSimCell {
       }
       var dx = measured.x * 1000 - target.x, dy = measured.y * 1000 - target.y, dz = measured.z * 1000 - target.z;
       var error = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      var angle = TendingSeatPolicy.orientationError(
-        [measured.qx, measured.qy, measured.qz, measured.qw],
+      var angle = TendingSeatPolicy.orientationError([measured.qx, measured.qy, measured.qz, measured.qw],
         [target.qx, target.qy, target.qz, target.qw],
-        orientation
-      );
+        orientation);
       if (error > positionTolerance) {
         driver.stopAndHold();
         throw 'Released/present stock is outside its fixture datum: $error mm';

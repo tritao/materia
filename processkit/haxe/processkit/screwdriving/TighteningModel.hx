@@ -189,10 +189,8 @@ class TighteningModel {
       return finish(ScrewdriverContract.EARLY_HIGH_TORQUE);
     }
     var stopAngle = Math.min(input.angle, Math.min(snugAngle, settings.maximumRunDownAngle));
-    advanceMm = stopAngle >= snugAngle ? contactRunDownMm : Math.max(
-      0,
-      (stopAngle - (snugAngle - expectedRunDownAngle)) * joint.leadMm / (2 * Math.PI)
-    );
+    advanceMm = stopAngle >= snugAngle ? contactRunDownMm : Math.max(0,
+      (stopAngle - (snugAngle - expectedRunDownAngle)) * joint.leadMm / (2 * Math.PI));
     if (snugAngle > settings.maximumRunDownAngle && input.angle >= settings.maximumRunDownAngle) {
       reading.angle = settings.maximumRunDownAngle;
       return finish(ScrewdriverContract.RUN_DOWN_TOO_LONG);

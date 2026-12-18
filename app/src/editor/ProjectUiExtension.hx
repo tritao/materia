@@ -45,11 +45,13 @@ class ProjectUiExtension {
     if (Reflect.field(declaration, "kind") != "haxeon-command" || Reflect.field(declaration,
       "protocol") != "materia.project-ui.v1") throw "Unsupported project UI extension";
     var projectRoot = absolute.parent();
-    var manifest = requiredPath(projectRoot == null ? std.fs.Path.of("/") : projectRoot, Reflect.field(declaration, "manifest"));
+    var manifest = requiredPath(projectRoot == null ? std.fs.Path.of("/") : projectRoot,
+      Reflect.field(declaration, "manifest"));
     var command = requiredText(declaration, "command");
     #if wasm
     // The guard keeps the following statements reachable for the compiler's no-return analysis.
-    if (command.length >= 0) throw "Project UI extensions are built by a child process, which the browser build cannot start";
+    if (command.length >= 0)
+      throw "Project UI extensions are built by a child process, which the browser build cannot start";
     return null;
     #else
     var program = HaxeonLaunchPlan.build(manifest, "Could not build project UI extension");
@@ -70,7 +72,8 @@ class ProjectUiExtension {
     this.projectPath = projectPath;
     this.program = program;
     this.command = command;
-    temporaryDirectory = Environment.temporaryDirectory().join("materia-project-ui-" + Environment.id() + "-" + Std.random(1000000000));
+    temporaryDirectory =
+      Environment.temporaryDirectory().join("materia-project-ui-" + Environment.id() + "-" + Std.random(1000000000));
     switch Files.createDirectory(temporaryDirectory) {
       case Ok(_):
       case Err(error): throw 'Could not create $temporaryDirectory: $error';
@@ -104,32 +107,28 @@ class ProjectUiExtension {
     }
   }
 
-  public function panel(onAction:String -> Void):View {
+  public function panel(onAction:String->Void):View {
     var panel:Dynamic = Reflect.field(response, "panel");
     var rows:Array<Keyed> = [new Keyed("heading", new Text(Std.string(Reflect.field(panel, "title"))))];
     var buttons:Array<Keyed> = [];
     var declarations:Array<Dynamic> = Reflect.field(panel, "actions");
     if (declarations != null) for (entry in declarations) {
       var id:String = Reflect.field(entry, "id");
-      var button = new Button(Std.string(Reflect.field(entry, "label")), null, function() onAction(id), Reflect.field(entry, "enabled") == true
-      );
+      var button = new Button(Std.string(Reflect.field(entry, "label")), null, function() onAction(id),
+        Reflect.field(entry, "enabled") == true);
       buttons.push(new Keyed(id, button));
     }
     var lines:Array<Dynamic> = Reflect.field(panel, "rows");
     var actionAfter:Null<Int> = Reflect.field(panel, "actionAfter");
     if (lines != null) for (index in 0...lines.length) {
-      if (buttons.length > 0 && actionAfter == index) rows.push(new Keyed(
-        "actions",
-        new Row(buttons, ReferenceEditorApp.actionRowStyle())
-      ));
+      if (buttons.length > 0 && actionAfter == index) rows.push(new Keyed("actions",
+        new Row(buttons, ReferenceEditorApp.actionRowStyle())));
       var line = lines[index];
       rows.push(new Keyed("line-" + index, new Text(Std.string(Reflect.field(line, "text")))));
     }
     if (buttons.length > 0 && (lines == null
-      || actionAfter == null || actionAfter < 0 || actionAfter >= lines.length)) rows.push(new Keyed(
-        "actions",
-        new Row(buttons, ReferenceEditorApp.actionRowStyle())
-      ));
+      || actionAfter == null || actionAfter < 0 || actionAfter >= lines.length)) rows.push(new Keyed("actions",
+      new Row(buttons, ReferenceEditorApp.actionRowStyle())));
     return new Column(rows);
   }
 

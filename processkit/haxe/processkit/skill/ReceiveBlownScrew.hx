@@ -23,10 +23,8 @@ class ReceiveBlownScrew implements Skill {
     outputs.vacuum(true);
     wait.start();
   }
-  public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus return wait.update(
-    snapshot,
-    durationSeconds
-  );
+  public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus return wait.update(snapshot,
+    durationSeconds);
   public function cancel():Void {
     wait.cancel();
     outputs.start(false);

@@ -25,7 +25,7 @@ class SheetCornerSmoke {
   static function near(actual:Float, expected:Float, label:String):Void {
     check(Math.isFinite(actual) && Math.abs(actual - expected) < 1e-8, label + ": " + actual + " != " + expected);
   }
-  static function diagnosis(code:String, action:Void -> Void):Void {
+  static function diagnosis(code:String, action:Void->Void):Void {
     checks++;
     try {
       action();
@@ -56,27 +56,19 @@ class SheetCornerSmoke {
         var firstPoint = closed.wall(2).outline.segment(a.loop, a.segment).point(0.5);
         var secondPoint = closed.wall(3).outline.segment(b.loop, b.segment).point(0.5);
         // R=1, T=1.5: mate near face is base edge +1; far face is base edge +2.5.
-        near(
-          folded.wall(2).plane.toWorld(new Vector(firstPoint.x, firstPoint.y)).y,
+        near(folded.wall(2).plane.toWorld(new Vector(firstPoint.x, firstPoint.y)).y,
           join == OverlapFirst ? 104.5 : 100.5,
-          "first end clears or overlaps the real mate slab"
-        );
-        near(
-          folded.wall(3).plane.toWorld(new Vector(secondPoint.x, secondPoint.y)).x,
+          "first end clears or overlaps the real mate slab");
+        near(folded.wall(3).plane.toWorld(new Vector(secondPoint.x, secondPoint.y)).x,
           join == OverlapSecond ? 84.5 : 80.5,
-          "second end clears or overlaps the real mate slab"
-        );
+          "second end clears or overlaps the real mate slab");
         for (bend in closed.bends()) {
-          near(
-            bend.edgeA.span.length(),
+          near(bend.edgeA.span.length(),
             graph.bend(bend.id).edgeA.span.length(),
-            "closure preserves nominal parent seam"
-          );
-          near(
-            bend.edgeB.span.length(),
+            "closure preserves nominal parent seam");
+          near(bend.edgeB.span.length(),
             graph.bend(bend.id).edgeB.span.length(),
-            "closure preserves nominal child seam"
-          );
+            "closure preserves nominal child seam");
         }
         var flat = FlatPattern.of(closed);
         var area = 0.0;
@@ -103,8 +95,7 @@ class SheetCornerSmoke {
     check(trimmed.wall(3).outline.area() < graph.wall(3).outline.area(), "large gap trims the second flange");
     var verified = trimmed.evaluate(trimmed.folded());
     diagnosis("sheet.corner-selection", function() {
-      var invalid = SheetCorner.apply(
-        graph,
+      var invalid = SheetCorner.apply(graph,
         new SheetCornerEdge(2, "removed"),
         second,
         Gap,
@@ -112,26 +103,19 @@ class SheetCornerSmoke {
         0,
         Round,
         8,
-        "invalid"
-      );
-    }
-    );
+        "invalid");
+    });
     diagnosis("sheet.corner-adjacency", function() {
       var invalid = SheetCorner.apply(graph, first, first, Gap, 0.5, 0, Round, 8, "invalid");
-    }
-    );
+    });
     diagnosis("sheet.cut-seam-mismatch", function() {
       var invalid = SheetCorner.apply(graph, first, second, Gap, 5, 0, Round, 8, "insufficient-relief");
-    }
-    );
+    });
     diagnosis("sheet.duplicate-contour-edit", function() {
-      var invalid = SheetCutGeometry.applyEdits(
-        graph,
+      var invalid = SheetCutGeometry.applyEdits(graph,
         [new SheetContourEdit(2, graph.wall(2).outline), new SheetContourEdit(2, graph.wall(2).outline)],
-        []
-      );
-    }
-    );
+        []);
+    });
     near(graph.wall(1).outline.area(), 8000, "closure and rejected edits leave source root unchanged");
     near(graph.wall(2).outline.area(), 2500, "closure and rejected edits leave source first flange unchanged");
     near(graph.wall(3).outline.area(), 2000, "closure and rejected edits leave source second flange unchanged");

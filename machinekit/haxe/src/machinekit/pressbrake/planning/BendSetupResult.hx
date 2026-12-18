@@ -13,17 +13,15 @@ class BendSetupResult {
   public final ramTravel:Float;
   public final sampledSwing:PressEnvelope;
   final strokePoses:Array<PressSheetPose>;
-  public function new(
-    bend:Int,
-    station:String,
-    orientation:BendOrientation,
-    gaugeEdge:GaugeEdge,
-    registration:BendRegistration,
-    process:BendProcessResult,
-    ramTravel:Float,
-    sampledSwing:PressEnvelope,
-    stroke:Array<PressSheetPose>
-  ) {
+  public function new(bend:Int,
+      station:String,
+      orientation:BendOrientation,
+      gaugeEdge:GaugeEdge,
+      registration:BendRegistration,
+      process:BendProcessResult,
+      ramTravel:Float,
+      sampledSwing:PressEnvelope,
+      stroke:Array<PressSheetPose>) {
     this.bend = bend;
     this.station = station;
     this.orientation = orientation;

@@ -22,7 +22,7 @@ enum abstract ReplicationMasterKind(String) to String {
 typedef ReplicationJack = {
   var id:String;
   /** Contact position in the master's blank coordinates. */
-  var position: {x: Float, y: Float, z: Float};
+  var position:{x:Float, y:Float, z:Float};
   var lockReference:Null<String>;
 }
 
@@ -73,8 +73,7 @@ class ReplicationJigCodec {
       ids.set(jig.id, true);
       var masterIds:Map<String, Bool> = [], members:Map<String, Bool> = [];
       for (m in bounded(row, "masters", 128)) {
-        Fields.fields(
-          m,
+        Fields.fields(m,
           [
             "id",
             "kind",
@@ -87,8 +86,7 @@ class ReplicationJigCodec {
             "releaseSpec",
             "flatnessMm",
             "inspectionReference"
-          ]
-        );
+          ]);
         var master:ReplicationMaster = {
           id: id(m, "id"),
           kind: kind(C.string(m, "kind")),
@@ -153,15 +151,13 @@ class ReplicationJigCodec {
   public static function records(jigs:Array<ReplicationJig>):Array<Dynamic> return rawRecords(copy(jigs));
 
   static function rawRecords(jigs:Array<ReplicationJig>):Array<Dynamic> return [for (jig in jigs) {
-    id:jig.id, datumSchemeId:jig.datumSchemeId,
-      frameReference:jig.frameReference, pose:jig.pose, masters:[for (m in jig.masters) {
-      id:m.id, kind:(m.kind:String), body:CastingSolidCodec.record(m.body), pose:m.pose, reference:m.reference,
-        members:[for (member in m.members) Relationships.memberRecord(member)], finish:(m.finish:String),
-        jacks:m.jacks, releaseSpec:m.releaseSpec, flatnessMm:m.flatnessMm, inspectionReference:m.inspectionReference
-    }
-    ]
-  }
-  ];
+    id: jig.id, datumSchemeId: jig.datumSchemeId,
+    frameReference: jig.frameReference, pose: jig.pose, masters: [for (m in jig.masters) {
+      id: m.id, kind: (m.kind: String), body: CastingSolidCodec.record(m.body), pose: m.pose, reference: m.reference,
+      members: [for (member in m.members) Relationships.memberRecord(member)], finish: (m.finish: String),
+      jacks: m.jacks, releaseSpec: m.releaseSpec, flatnessMm: m.flatnessMm, inspectionReference: m.inspectionReference
+    }]
+  }];
 
   static function bounded(row:Dynamic, name:String, maximum:Int):Array<Dynamic> {
     var values = C.array(row, name);
@@ -180,10 +176,8 @@ class ReplicationJigCodec {
     return result;
   }
   static function optionalReference(row:Dynamic,
-    name:String):Null<String> return Reflect.field(row, name) == null ? null : reference(
-      row,
-      name
-    );
+      name:String):Null<String> return Reflect.field(row, name) == null ? null : reference(row,
+    name);
   static function kind(token:String):ReplicationMasterKind return switch token {
     case "ground-bar":
       ReplicationMasterKind.GroundBar;

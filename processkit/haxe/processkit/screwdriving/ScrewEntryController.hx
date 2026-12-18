@@ -40,27 +40,26 @@ class ScrewEntryLimits {
   /** Time the spiral may make no progress before the search fails. */
   public final stallSeconds:Float;
 
-  public function new(
-    contactForceN:Float,
-    contactThresholdN:Float,
-    confirmationSamples:Int,
-    approachSpeed:Float,
-    maximumLinearSpeed:Float,
-    spiralRadius:Float,
-    spiralPitch:Float,
-    spiralSpeed:Float,
-    trackingGainPerSecond:Float,
-    trackingTolerance:Float,
-    entryAdvance:Float,
-    stallSeconds:Float
-  ) {
+  public function new(contactForceN:Float,
+      contactThresholdN:Float,
+      confirmationSamples:Int,
+      approachSpeed:Float,
+      maximumLinearSpeed:Float,
+      spiralRadius:Float,
+      spiralPitch:Float,
+      spiralSpeed:Float,
+      trackingGainPerSecond:Float,
+      trackingTolerance:Float,
+      entryAdvance:Float,
+      stallSeconds:Float) {
     function positive(value:Float):Bool return Math.isFinite(value) && value > 0;
     if (!positive(contactForceN) || !positive(contactThresholdN) || contactThresholdN >= contactForceN
       || confirmationSamples < 1 || !positive(approachSpeed) || !positive(maximumLinearSpeed)
       || approachSpeed > maximumLinearSpeed || !positive(spiralRadius) || !positive(spiralPitch)
       || spiralPitch > spiralRadius || !positive(spiralSpeed) || spiralSpeed > maximumLinearSpeed
       || !positive(trackingGainPerSecond) || !positive(trackingTolerance) || !positive(entryAdvance)
-      || !positive(stallSeconds)) throw "Screw entry needs explicit positive forces, speeds, spiral, entry and stall bounds that agree";
+      || !positive(stallSeconds))
+      throw "Screw entry needs explicit positive forces, speeds, spiral, entry and stall bounds that agree";
     this.contactForceN = contactForceN;
     this.contactThresholdN = contactThresholdN;
     this.confirmationSamples = confirmationSamples;
@@ -113,19 +112,17 @@ class ScrewEntryController {
   var contactSamples = 0;
 
   /** `admittance` works in the search axes (u, v, n, then rotations about them), with a target of `-contactForceN` on n. */
-  public function new(
-    limits:ScrewEntryLimits,
-    axisU:Vec3,
-    axisV:Vec3,
-    entryDepth:Float,
-    depthTolerance:Float,
-    admittance:CartesianAdmittance
-  ) {
+  public function new(limits:ScrewEntryLimits,
+      axisU:Vec3,
+      axisV:Vec3,
+      entryDepth:Float,
+      depthTolerance:Float,
+      admittance:CartesianAdmittance) {
     if (limits == null || axisU == null || axisV == null || admittance == null
       || Math.abs(axisU.norm() - 1.0) > 1e-8 || Math.abs(axisV.norm() - 1.0) > 1e-8 || Math.abs(axisU.dot(axisV))
       > 1e-8) throw "Screw entry needs its limits, orthonormal hole-plane axes and an admittance";
-    if (!Math.isFinite(depthTolerance) || depthTolerance < 0 || depthTolerance >= limits
-      .entryAdvance) throw "Screw entry depth tolerance must be below the entry advance, or a flat surface would pass for a hole";
+    if (!Math.isFinite(depthTolerance) || depthTolerance < 0 || depthTolerance >= limits.entryAdvance)
+      throw "Screw entry depth tolerance must be below the entry advance, or a flat surface would pass for a hole";
     if (!Math.isFinite(entryDepth)
       || !(entryDepth > depthTolerance)) throw "Screw entry plane must lie ahead of the approach origin";
     var target = admittance.target;
@@ -157,10 +154,8 @@ class ScrewEntryController {
     if (displacement == null || wrench == null
       || !Math.isFinite(dt) || !(dt > 0)) throw "Screw entry needs a measured displacement, wrench and positive period";
     var u = displacement.dot(axisU), v = displacement.dot(axisV), depth = displacement.dot(axisN);
-    var local = new Wrench3(
-      new Vec3(wrench.force.dot(axisU), wrench.force.dot(axisV), wrench.force.dot(axisN)),
-      new Vec3(wrench.torque.dot(axisU), wrench.torque.dot(axisV), wrench.torque.dot(axisN))
-    );
+    var local = new Wrench3(new Vec3(wrench.force.dot(axisU), wrench.force.dot(axisV), wrench.force.dot(axisN)),
+      new Vec3(wrench.torque.dot(axisU), wrench.torque.dot(axisV), wrench.torque.dot(axisN)));
     compressionN = -local.force.z;
     contactSamples = compressionN >= limits.contactThresholdN ? contactSamples + 1 : 0;
     var touching = contactSamples >= limits.confirmationSamples;
@@ -224,10 +219,10 @@ class ScrewEntryController {
         lateralV += speed * tangentV;
       } else {
         stalledSeconds += dt;
-        if (stalledSeconds >= limits
-          .stallSeconds) return fail('spiral made no progress for ${limits.stallSeconds} s: ${millimetres(Math.sqrt(lagU * lagU +
+        if (stalledSeconds >= limits.stallSeconds)
+          return fail('spiral made no progress for ${limits.stallSeconds} s: ${millimetres(Math.sqrt(lagU * lagU +
             lagV * lagV))} mm behind its reference at radius ${millimetres(radius)} mm, '
-          + '${Math.round(compressionN * 100) / 100} N compression');
+            + '${Math.round(compressionN * 100) / 100} N compression');
       }
       referenceU = targetU + radius * Math.cos(theta);
       referenceV = targetV + radius * Math.sin(theta);

@@ -56,12 +56,10 @@ typedef FixtureConstraintReport = {
  * check, not proof of preload, strength, pour access or post-cure removal.
  */
 class FixtureConstraints {
-  public static function analyze(
-    contacts:Array<FixtureConstraint>,
-    origin:FixtureVector,
-    referenceLengthMm:Float,
-    rankTolerance:Float
-  ):FixtureConstraintReport {
+  public static function analyze(contacts:Array<FixtureConstraint>,
+      origin:FixtureVector,
+      referenceLengthMm:Float,
+      rankTolerance:Float):FixtureConstraintReport {
     vector(origin);
     if (!Math.isFinite(referenceLengthMm) || referenceLengthMm <= 0 || !Math.isFinite(rankTolerance)
       || rankTolerance <= 0 || rankTolerance >= 1) throw "Invalid fixture rank scale or tolerance";
@@ -127,8 +125,8 @@ class FixtureConstraints {
       pivots.push(column);
       rank++;
     }
-    for (matrix in [a, combinations]) for (row in matrix) for (value in row) if (!Math
-      .isFinite(value)) throw "Ill-conditioned fixture constraints; revise the reference scale";
+    for (matrix in [a, combinations]) for (row in matrix) for (value in row) if (!Math.isFinite(value))
+      throw "Ill-conditioned fixture constraints; revise the reference scale";
     var free:Array<FixtureMotion> = [];
     for (column in 0...6) if (pivots.indexOf(column) < 0) {
       var motion = [0.0, 0, 0, 0, 0, 0];

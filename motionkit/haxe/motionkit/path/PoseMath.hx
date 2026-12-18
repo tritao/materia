@@ -17,27 +17,23 @@ class PoseMath {
     return 2.0 * Math.atan2(Math.sqrt(x * x + y * y + z * z), dot);
   }
 
-  public static function interpolate(
-    a:PoseWaypoint,
-    b:PoseWaypoint,
-    t:Float,
-    policy:OrientationPolicy,
-    x:Float,
-    y:Float,
-    z:Float
-  ):PoseWaypoint {
+  public static function interpolate(a:PoseWaypoint,
+      b:PoseWaypoint,
+      t:Float,
+      policy:OrientationPolicy,
+      x:Float,
+      y:Float,
+      z:Float):PoseWaypoint {
     var q = quaternion(a.pose, b.pose, t, policy);
-    return new PoseWaypoint(
-      new Pose3(x, y, z, q[0], q[1], q[2], q[3]),
+    return new PoseWaypoint(new Pose3(x, y, z, q[0], q[1], q[2], q[3]),
       a.positionTolerance + t * (b.positionTolerance - a.positionTolerance),
-      a.orientationTolerance + t * (b.orientationTolerance - a.orientationTolerance)
-    );
+      a.orientationTolerance + t * (b.orientationTolerance - a.orientationTolerance));
   }
 
   /** Spatial angular derivatives of the exact interpolation used below. */
-  public static function angularRates(a:Pose3, b:Pose3, t:Float, policy:OrientationPolicy, length:Float): {
-    first: Array<Float>,
-    second: Array<Float>
+  public static function angularRates(a:Pose3, b:Pose3, t:Float, policy:OrientationPolicy, length:Float):{
+    first:Array<Float>,
+    second:Array<Float>
   } {
     if (!Math.isFinite(t) || t < 0 || t > 1
       || !Math.isFinite(length) || length <= 0) throw "Orientation derivatives require a valid interpolation distance";

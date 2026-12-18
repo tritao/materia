@@ -32,59 +32,41 @@ class EndEffectorExampleChecks {
   public static function run():Void {
     var set = EndEffectorExample.build();
     var rebuiltSet = EndEffectorSet.decode(set.encode());
-    check(
-      JsonWire.encode(set.describe()) == JsonWire.encode(rebuiltSet.describe()),
-      "EOAT changer description changed after save and rebuild"
-    );
+    check(JsonWire.encode(set.describe()) == JsonWire.encode(rebuiltSet.describe()),
+      "EOAT changer description changed after save and rebuild");
     var short = set.configuration("short");
     var long = set.configuration("long");
-    check(
-      short.components().length == 7 && long.components().length == 7,
-      "EOAT configuration should include only one tool"
-    );
-    check(
-      short.billOfMaterials().quantity("VACUUM-GENERATOR") == 1
+    check(short.components().length == 7 && long.components().length == 7,
+      "EOAT configuration should include only one tool");
+    check(short.billOfMaterials().quantity("VACUUM-GENERATOR") == 1
       && long.billOfMaterials().quantity("VACUUM-GENERATOR") == 1,
-      "EOAT BOM should include one generator"
-    );
+      "EOAT BOM should include one generator");
     check(short.billOfMaterials().quantity("ISO9409-STYLE-50-4-M6") == 0, "Robot flange must not be in the EOAT BOM");
-    check(
-      short.massPropertiesAtMount().mass > 0 && long.massPropertiesAtMount().mass > short.massPropertiesAtMount().mass,
-      "Longer EOAT should have greater mass"
-    );
+    check(short.massPropertiesAtMount().mass > 0
+      && long.massPropertiesAtMount().mass > short.massPropertiesAtMount().mass,
+      "Longer EOAT should have greater mass");
     var shortContact = short.mountTFrame("contact"), longContact = long.mountTFrame("contact");
     var dx = longContact.raw().x - shortContact.raw().x,
-      dy = longContact.raw().y - shortContact.raw().y, dz = longContact.raw().z - shortContact.raw().z;
+      dy = longContact.raw().y - shortContact.raw().y,
+      dz = longContact.raw().z - shortContact.raw().z;
     check(Math.abs(Math.sqrt(dx * dx + dy * dy + dz * dz) - 50) < 1e-6, "Tool contact should move with bar length");
     for (configuration in [short, long]) {
       var rebuilt = EndEffector.decode(configuration.encode());
-      check(
-        JsonWire.encode(configuration.describe()) == JsonWire.encode(rebuilt.describe()),
-        "EOAT configuration description changed after save and rebuild"
-      );
+      check(JsonWire.encode(configuration.describe()) == JsonWire.encode(rebuilt.describe()),
+        "EOAT configuration description changed after save and rebuild");
       // A saved description lists members by sorted id, so a rebuild adds them in that order
       // rather than the order the original was assembled in.
-      check(
-        Same.bom(
-          sortedLines(configuration.billOfMaterials().lines()),
-          sortedLines(rebuilt.billOfMaterials().lines())
-        ),
-        "EOAT configuration BOM changed after save and rebuild"
-      );
-      check(
-        Same.frame(configuration.mountTFrame("contact").raw(), rebuilt.mountTFrame("contact").raw()),
-        "EOAT contact frame changed after save and rebuild"
-      );
+      check(Same.bom(sortedLines(configuration.billOfMaterials().lines()),
+        sortedLines(rebuilt.billOfMaterials().lines())),
+        "EOAT configuration BOM changed after save and rebuild");
+      check(Same.frame(configuration.mountTFrame("contact").raw(), rebuilt.mountTFrame("contact").raw()),
+        "EOAT contact frame changed after save and rebuild");
       var source = configuration.upstream("tool/cup", "vacuum");
-      check(
-        source.port.instanceId == "robot/master" && source.port.portName == "airIn1" && source.external,
-        "Cup vacuum should trace to robot-side air"
-      );
+      check(source.port.instanceId == "robot/master" && source.port.portName == "airIn1" && source.external,
+        "Cup vacuum should trace to robot-side air");
       var signal = configuration.upstream("tool/changer", "signalIn");
-      check(
-        signal.port.instanceId == "robot/master" && signal.port.portName == "signalIn" && signal.external,
-        "Tool signal should trace to robot-side signal"
-      );
+      check(signal.port.instanceId == "robot/master" && signal.port.portName == "signalIn" && signal.external,
+        "Tool signal should trace to robot-side signal");
     }
     var cell = new MachineAssembly();
     cell.includeAsGroup("Tool", "tool", short);
@@ -95,10 +77,8 @@ class EndEffectorExampleChecks {
     var problems = cell.validate();
     check(problems.length == 0, "Cell with an air source validates: " + Std.string(problems.slice(0, 3)));
     var supplied = cell.upstream("tool/tool/cup", "vacuum");
-    check(
-      !supplied.external && supplied.port.instanceId == "airSource" && supplied.port.portName == "air",
-      "Cell vacuum trace reaches its air source"
-    );
+    check(!supplied.external && supplied.port.instanceId == "airSource" && supplied.port.portName == "air",
+      "Cell vacuum trace reaches its air source");
 
     var unfed = new MachineAssembly();
     unfed.include("tool", short);
@@ -106,11 +86,9 @@ class EndEffectorExampleChecks {
     unfed.exposePort("lock", "tool/robot/master", "lock");
     var failure = "";
     try unfed.validate() catch (error:Dynamic) failure = Std.string(error);
-    check(
-      failure.indexOf("tool/tool/cup/vacuum") >= 0
+    check(failure.indexOf("tool/tool/cup/vacuum") >= 0
       && failure.indexOf("tool/robot/master/airIn1") >= 0 && failure.indexOf("is not supplied") >= 0,
-      "Unfed cell reports the complete cup service chain"
-    );
+      "Unfed cell reports the complete cup service chain");
   }
 
   public static function main():Void {

@@ -27,18 +27,16 @@ class RackMesh {
     }
     throw "Rack recipe has no back datum";
   }
-  public static function layout(
-    axis:AxisSpec,
-    direction:Array<Float>,
-    pinion:MachineComponent,
-    pose:AssemblyFrame,
-    datum:AssemblyFrame,
-    rack:MachineComponent,
-    phaseOffsetMm:Float = 0
-  ): {
-    pose: AssemblyFrame,
-    sense: Sense
-  } {
+  public static function layout(axis:AxisSpec,
+      direction:Array<Float>,
+      pinion:MachineComponent,
+      pose:AssemblyFrame,
+      datum:AssemblyFrame,
+      rack:MachineComponent,
+      phaseOffsetMm:Float = 0):{
+        pose:AssemblyFrame,
+        sense:Sense
+      } {
     if (datum == null) throw "Rack mesh requires a declared back datum";
     machinekit.design.DesignGeometry.validateFrame(datum);
     var normal = AssemblyFrames.transformVector(datum, 0, 1, 0);
@@ -73,26 +71,24 @@ class RackMesh {
     // Rack gaps are centred on multiples of the pitch from its start: start the rack a whole number of pitches before
     // the tooth, as near as that comes to centring the rack on the pitch point's travel.
     var travel = dot(t, z);
-    var low = Math.min(axis.lower * travel, axis.upper * travel), high = Math.max(
-      axis.lower * travel,
-      axis.upper * travel
-    );
+    var low = Math.min(axis.lower * travel, axis.upper * travel),
+      high = Math.max(axis.lower * travel,
+        axis.upper * travel);
     var centred = (low + high) / 2 - bar.length / 2 + phaseOffsetMm * travel;
     var start = tooth - Math.round((tooth - centred) / pitch) * pitch;
     if (start > low - 2 * pitch || start + bar.length < high + 2
-      * pitch) throw 'Rack of axis ${axis.id} is too short: it needs ${Math.ceil((high - low) / pitch) + 5} teeth, has ${bar.teeth}';
+      * pitch)
+      throw 'Rack of axis ${axis.id} is too short: it needs ${Math.ceil((high - low) / pitch) + 5} teeth, has ${bar.teeth}';
     var origin = [contact[0] + start * z[0], contact[1] + start * z[1], contact[2] + start * z[2]];
     // Rolling: the pinion's centre moves along a x n per unit turn of radius; it turns by (t . z) / radius per unit
     // travel, and Rack.relation gives alignment * 2 / pitch diameter.
     var sense = SenseTools.fromAlignment(travel > 0 ? 1 : -1);
     if (Math.abs(Math.abs(travel) - 1) > 1e-9) throw 'Rack of axis ${axis.id} must run along the travel';
     var result = {
-      pose: AssemblyFrames.fromRotationMatrix(
-        origin[0],
+      pose: AssemblyFrames.fromRotationMatrix(origin[0],
         origin[1],
         origin[2],
-        [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]
-      ),
+        [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]),
       sense: sense
     };
     var up = AssemblyFrames.transformVector(datum, 0, 1, 0), along = AssemblyFrames.transformVector(datum, 0, 0, 1);

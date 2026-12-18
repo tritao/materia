@@ -52,8 +52,8 @@ class PhysicalJoints {
     this.joints = joints.copy();
     for (index in joints) {
       var joint = model.joints[index];
-      if (joint.type != JointType.Prismatic && joint.type != JointType.Revolute && joint.type != JointType
-        .Continuous) throw 'Joint "${joint.id}" is not prismatic, revolute or continuous: its physical value is not read from its links';
+      if (joint.type != JointType.Prismatic && joint.type != JointType.Revolute && joint.type != JointType.Continuous)
+        throw 'Joint "${joint.id}" is not prismatic, revolute or continuous: its physical value is not read from its links';
       parents.push(model.links.indexOf(joint.parent));
       children.push(model.links.indexOf(joint.child));
       var axis = Vec3.fromArray(joint.axis).normalized();
@@ -72,10 +72,9 @@ class PhysicalJoints {
   public function read(reported:Array<Float>, time:Float):Array<Float> {
     var offsets = [], rotations = [];
     for (slot in 0...joints.length) {
-      var parent = simulation.linkPose(robotIndex, parents[slot]), child = simulation.linkPose(
-        robotIndex,
-        children[slot]
-      );
+      var parent = simulation.linkPose(robotIndex, parents[slot]),
+        child = simulation.linkPose(robotIndex,
+          children[slot]);
       var inverse = Quat.fromArray(parent.rotation).conjugate();
       offsets.push(inverse.rotate(Vec3.fromArray(child.position).sub(Vec3.fromArray(parent.position))));
       rotations.push(inverse.multiply(Quat.fromArray(child.rotation)));

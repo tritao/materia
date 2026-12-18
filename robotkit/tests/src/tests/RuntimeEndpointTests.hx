@@ -10,15 +10,13 @@ import robotkit.runtime.RobotRuntimeJointBlueprint;
 class RuntimeEndpointTests {
   public static function run():Int {
     var blueprint = new RobotRuntimeBlueprint(1, 1, 2);
-    blueprint.addJoint(new RobotRuntimeJointBlueprint(
-      0,
+    blueprint.addJoint(new RobotRuntimeJointBlueprint(0,
       RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
       0,
       1,
       -1.0,
       1.0,
-      1.0
-    ));
+      1.0));
     var result = RobotKitRuntime.rk_robot_runtime_create(blueprint.nativeValue());
     RobotRuntime.check(result.status, "endpointTest.create");
     var endpoint = new TrackingEndpoint(result.out_runtime);
@@ -65,8 +63,7 @@ class RuntimeEndpointTests {
     var authoredPosition = [1.0, 2.0, 3.0];
     var mount = new robotkit.core.SensorMount(authoredPosition, [0.0, 0.0, 0.0, 1.0]);
     var values = [0.25];
-    var firstFrame = new robotkit.core.SensorFrame(
-      "sensor",
+    var firstFrame = new robotkit.core.SensorFrame("sensor",
       "imu",
       "frame",
       haxe.Int64.ofInt(1),
@@ -79,10 +76,8 @@ class RuntimeEndpointTests {
       "source",
       "received",
       null,
-      mount
-    );
-    var secondFrame = new robotkit.core.SensorFrame(
-      "sensor",
+      mount);
+    var secondFrame = new robotkit.core.SensorFrame("sensor",
       "imu",
       "frame",
       haxe.Int64.ofInt(2),
@@ -95,8 +90,7 @@ class RuntimeEndpointTests {
       "source",
       "received",
       null,
-      mount
-    );
+      mount);
     authoredPosition[0] = 999.0;
     values[0] = 999.0;
     var exposedMount = firstFrame.mountPosition.toArray();
@@ -120,14 +114,14 @@ class RuntimeEndpointTests {
       std.wire.MessagePack.decode<robotkit.protocol.RobotCapabilities>(std.wire.MessagePack.encode(encoded)).unwrap();
     var decoded = robotkit.protocol.CapabilityCodec.decode(wire, "test/remote");
     if (decoded.execution.maximumSegments != 4096 || !decoded.execution.holdResume
-      || !decoded.execution.timedEvents || !decoded.execution.replacementBoundaries || !decoded
-      .accepts(robotkit.core.JointTargetMode.Servo)) throw "Remote capability round trip lost limits or contracts";
+      || !decoded.execution.timedEvents || !decoded.execution.replacementBoundaries
+      || !decoded.accepts(robotkit.core.JointTargetMode.Servo))
+      throw "Remote capability round trip lost limits or contracts";
     encoded.controlModes.push("unknown");
     var invalidModeRejected = false;
     try robotkit.protocol.CapabilityCodec.decode(encoded, "test/remote") catch (_:Dynamic) invalidModeRejected = true;
     if (!invalidModeRejected) throw "Unknown remote control mode was accepted";
-    var bounded = new robotkit.runtime.RuntimeRobotAdapter(
-      "test/bounded",
+    var bounded = new robotkit.runtime.RuntimeRobotAdapter("test/bounded",
       runtime,
       "bounded",
       [],
@@ -135,33 +129,27 @@ class RuntimeEndpointTests {
       false,
       false,
       "bounded fault",
-      new robotkit.core.ExecutionCapabilities(
-        true,
-        0,
-        1,
-        1,
-        false,
-        false,
-        false,
-        trajectorykit.validation.ValidationGuarantee.Unchecked
-      )
-    );
-    var tooLarge = new robotkit.execution.ExecutionPlanSubmission(
-      haxe.Int64.ofInt(1),
+      new robotkit.core.ExecutionCapabilities(true,
+      0,
+      1,
+      1,
+      false,
+      false,
+      false,
+      trajectorykit.validation.ValidationGuarantee.Unchecked));
+    var tooLarge = new robotkit.execution.ExecutionPlanSubmission(haxe.Int64.ofInt(1),
       haxe.Int64.ofInt(1),
       haxe.Int64.ofInt(1),
       0,
       [0.0],
       [0.0],
       [0.0],
-      [new robotkit.execution.TrajectorySegment(haxe.Int64.ofInt(0), haxe.Int64.ofInt(1000000), [[0.0, 0.1]])]
-    );
+      [new robotkit.execution.TrajectorySegment(haxe.Int64.ofInt(0), haxe.Int64.ofInt(1000000), [[0.0, 0.1]])]);
     var limitRejected = false;
     try bounded.submit(robotkit.core.RobotCommand.ExecutionPlan(tooLarge)) catch (_:Dynamic) limitRejected = true;
     if (!limitRejected) throw "Adapter accepted a plan above its advertised polynomial degree";
     var inflatedRejected = false;
-    try new robotkit.runtime.RuntimeRobotAdapter(
-      "test/inflated",
+    try new robotkit.runtime.RuntimeRobotAdapter("test/inflated",
       runtime,
       "inflated",
       [],
@@ -169,17 +157,14 @@ class RuntimeEndpointTests {
       false,
       false,
       "inflated fault",
-      new robotkit.core.ExecutionCapabilities(
-        true,
-        6,
-        64,
-        4096,
-        true,
-        true,
-        true,
-        trajectorykit.validation.ValidationGuarantee.Unchecked
-      )
-    ) catch (_:Dynamic) inflatedRejected = true;
+      new robotkit.core.ExecutionCapabilities(true,
+      6,
+      64,
+      4096,
+      true,
+      true,
+      true,
+      trajectorykit.validation.ValidationGuarantee.Unchecked)) catch (_:Dynamic) inflatedRejected = true;
     if (!inflatedRejected) throw "Adapter allowed a policy to invent endpoint capabilities";
     if (bounded.status() != robotkit.core.RobotStatus.Ready) throw "Adapter lost ready status";
     endpoint.forceSafetyFault = true;

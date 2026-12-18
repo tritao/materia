@@ -9,24 +9,19 @@ import materia.tooling.casting.InsertFixturePlanner.InsertPlatePlan;
 
 /** Adapts planner order and world withdrawal directions; the viewer never sorts the steps. */
 class ToolingPresentation {
-  public static function socket(
-    plan:InsertPlatePlan,
-    artifact:SceneArtifactData,
-    review:InsertFixtureCad.InsertFixtureReview,
-    retainedScrewVolume:Float
-  ):AssemblyPresentation {
+  public static function socket(plan:InsertPlatePlan,
+      artifact:SceneArtifactData,
+      review:InsertFixtureCad.InsertFixtureReview,
+      retainedScrewVolume:Float):AssemblyPresentation {
     var definition = artifact.assemblyDefinition;
     if (definition == null) throw "Tooling presentation requires an assembly";
     var result = SocketFixtureCad.presentation(plan,
-      definition), fingerprint = PresentationGeometry.fingerprint(artifact);
-    var travel = review.removal.travelMm, displacements = new Map<
-      String,
-      materia.assembly.AssemblyDefinition.AssemblyVector
-    >();
-    for (direction in review.directions) displacements.set(
-      direction.id,
-      {x: direction.x * travel, y: direction.y * travel, z: direction.z * travel}
-    );
+      definition),
+      fingerprint = PresentationGeometry.fingerprint(artifact);
+    var travel = review.removal.travelMm,
+      displacements = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
+    for (direction in review.directions) displacements.set(direction.id,
+      {x: direction.x * travel, y: direction.y * travel, z: direction.z * travel});
     var offsets = ToolingExplode.presentation(definition, "swept-removal", displacements).explode;
     var depths = new Map<String, Int>(), visiting = new Map<String, Bool>();
     function depth(id:String):Int {
@@ -35,10 +30,8 @@ class ToolingPresentation {
       if (visiting.exists(id)) throw "Cyclic tooling withdrawal dependencies";
       visiting.set(id, true);
       var value = 1;
-      for (edge in review.removal.blocking) if (edge.movingId == id) value = Std.int(Math.max(
-        value,
-        1 + depth(edge.blockerId)
-      ));
+      for (edge in review.removal.blocking) if (edge.movingId == id) value = Std.int(Math.max(value,
+        1 + depth(edge.blockerId)));
       visiting.remove(id);
       depths.set(id, value);
       return value;
@@ -46,9 +39,8 @@ class ToolingPresentation {
     for (offset in offsets) offset.stage = depth(offset.select.occurrence);
     result.explode = offsets;
     var release:Array<PartSelector> = [for (id in review.releaseBeforeTranslation) {
-      occurrence:id, subtree:false
-    }
-    ];
+      occurrence: id, subtree: false
+    }];
     var steps:Array<ProcedureStep> = [
       {
         id: "cure",
@@ -76,16 +68,14 @@ class ToolingPresentation {
         instruction: "Withdraw " + id + " along the checked straight path.",
         view: "assembled",
         highlight: [offset.select],
-        action: Remove(
-          offset.select,
+        action: Remove(offset.select,
           {
             path: [
               {x: 0, y: 0, z: 0},
               {x: offset.direction.x * travel, y: offset.direction.y * travel, z: offset.direction.z * travel}
             ],
             evidence: Checked("swept-removal", Passed, fingerprint, haxe.Json.stringify(review.removal))
-          }
-        )
+          })
       });
     }
     var disassembly:Procedure = {
@@ -121,24 +111,20 @@ class ToolingPresentation {
         instruction: "The screw heads obstruct this withdrawal. Release the screws before removing the plate.",
         view: "socket-mounting",
         highlight: [offset.select],
-        action: Remove(
-          offset.select,
+        action: Remove(offset.select,
           {
             path: [
               {x: 0, y: 0, z: 0},
               {x: offset.direction.x * travel, y: offset.direction.y * travel, z: offset.direction.z * travel}
             ],
-            evidence: Checked(
-              "swept-removal",
+            evidence: Checked("swept-removal",
               Failed,
               fingerprint,
               haxe.Json.stringify({
                 retainedScrewIntersectionMm3: retainedScrewVolume,
                 retained: review.releaseBeforeTranslation
-              })
-            )
-          }
-        )
+              }))
+          })
       }]
     });
     materia.presentation.PresentationCodec.validate(definition, result);
@@ -166,23 +152,19 @@ class ToolingPresentation {
   }
 
   /** Shared adapter for flat parts and rigid groups already verified together by SweptRemoval. */
-  static function planned(
-    artifact:SceneArtifactData,
-    result:AssemblyPresentation,
-    report:SweptRemoval.RemovalReport,
-    directions:Array<{id:String, x:Float, y:Float, z:Float}>,
-    groups:Array<{id:String, members:Array<String>}>,
-    id:String,
-    label:String,
-    semantic:Array<ProcedureStep>
-  ):AssemblyPresentation {
+  static function planned(artifact:SceneArtifactData,
+      result:AssemblyPresentation,
+      report:SweptRemoval.RemovalReport,
+      directions:Array<{id:String, x:Float, y:Float, z:Float}>,
+      groups:Array<{id:String, members:Array<String>}>,
+      id:String,
+      label:String,
+      semantic:Array<ProcedureStep>):AssemblyPresentation {
     var definition = artifact.assemblyDefinition;
     if (definition == null) throw "Tooling presentation requires an assembly";
     var fingerprint = PresentationGeometry.fingerprint(artifact), travel = report.travelMm;
-    var resolved = new Map<String, Array<String>>(), deltas = new Map<
-      String,
-      materia.assembly.AssemblyDefinition.AssemblyVector
-    >();
+    var resolved = new Map<String, Array<String>>(),
+      deltas = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
     for (direction in directions) {
       var parts = [direction.id];
       for (group in groups) if (group.id == direction.id) parts = group.members.copy();
@@ -202,10 +184,8 @@ class ToolingPresentation {
       if (visiting.exists(member)) throw "Cyclic tooling withdrawal dependencies";
       visiting.set(member, true);
       var value = 1;
-      for (edge in report.blocking) if (edge.movingId == member) value = Std.int(Math.max(
-        value,
-        1 + depth(edge.blockerId)
-      ));
+      for (edge in report.blocking) if (edge.movingId == member) value = Std.int(Math.max(value,
+        1 + depth(edge.blockerId)));
       visiting.remove(member);
       depths.set(member, value);
       return value;
@@ -232,8 +212,7 @@ class ToolingPresentation {
                 z: offset.direction.z * offset.distance
               }
             ],
-            evidence: Checked(
-              "swept-removal",
+            evidence: Checked("swept-removal",
               Passed,
               fingerprint,
               haxe.Json.stringify({
@@ -242,23 +221,20 @@ class ToolingPresentation {
                 travelMm: travel,
                 contactVolumeToleranceMm3: report.contactVolumeToleranceMm3,
                 blockers: [for (edge in report.blocking) if (edge.movingId == member) edge.blockerId]
-              })
-            )
+              }))
           }
         });
       }
-      var action:StepAction = motions.length == 0 ? Note : motions.length == 1 ? Remove(
-        motions[0].select,
-        motions[0].motion
-      ) : RemoveGroup(motions);
+      var action:StepAction = motions.length == 0 ? Note : motions.length == 1 ? Remove(motions[0].select,
+        motions[0].motion) : RemoveGroup(motions);
       steps.push({
         id: "withdraw-" + member,
         title: "Withdraw " + member,
         instruction: motions.length == 0
-        ? "Remove the cured casting after the surrounding tooling is released. The casting check solid is not included in this tooling scene."
-        : "Withdraw the highlighted tooling together along the checked straight path.",
-        highlight : [for (motion in motions) motion.select],
-        action : action
+          ? "Remove the cured casting after the surrounding tooling is released. The casting check solid is not included in this tooling scene."
+          : "Withdraw the highlighted tooling together along the checked straight path.",
+        highlight: [for (motion in motions) motion.select],
+        action: action
       });
     }
     var procedure:Procedure = {
@@ -274,13 +250,10 @@ class ToolingPresentation {
     return result;
   }
 
-  public static function box(
-    plan:materia.tooling.casting.CastingMoldPlan,
-    artifact:SceneArtifactData,
-    review:BoxMoldCad.BoxMoldReview
-  ):AssemblyPresentation {
-    var result = planned(
-      artifact,
+  public static function box(plan:materia.tooling.casting.CastingMoldPlan,
+      artifact:SceneArtifactData,
+      review:BoxMoldCad.BoxMoldReview):AssemblyPresentation {
+    var result = planned(artifact,
       BoxMoldCad.presentation(plan, artifact.assemblyDefinition),
       review.demolding,
       review.demoldingMotions,
@@ -293,18 +266,15 @@ class ToolingPresentation {
         instruction: "Release loose fasteners and the declared adhesive bonds before straight withdrawal. EPS breakup is a manual operation.",
         highlight: [],
         action: Note
-      }]
-    );
+      }]);
     result.procedures = [result.procedures[0], assemblyProcedure(artifact, review.assemblyPlan)];
     materia.presentation.PresentationCodec.validate(artifact.assemblyDefinition, result);
     return result;
   }
 
   /** Adapt the ordered manufacturing plan without inventing operations, dependencies or paths. */
-  static function assemblyProcedure(
-    artifact:SceneArtifactData,
-    plan:materia.tooling.casting.MoldAssemblyPlanner.MoldAssemblyPlan
-  ):Procedure {
+  static function assemblyProcedure(artifact:SceneArtifactData,
+      plan:materia.tooling.casting.MoldAssemblyPlanner.MoldAssemblyPlan):Procedure {
     var definition = artifact.assemblyDefinition;
     if (definition == null) throw "Assembly presentation requires a definition";
     var displacements = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
@@ -327,13 +297,13 @@ class ToolingPresentation {
       for (id in planned.memberIds) {
         var offset = byPart.get(id);
         var clearance = offset == null ? {
-          x:0.0, y:0.0, z:0.0
+          x: 0.0, y: 0.0, z: 0.0
         }
-        : {
-          x: offset.direction.x * offset.distance,
-          y: offset.direction.y * offset.distance,
-          z: offset.direction.z * offset.distance
-        };
+          : {
+            x: offset.direction.x * offset.distance,
+            y: offset.direction.y * offset.distance,
+            z: offset.direction.z * offset.distance
+          };
         var evidence:MotionEvidence = switch planned.evidence.kind {
           case CheckedSweep:
             Checked("swept-removal", Passed, fingerprint, haxe.Json.stringify(planned.evidence));
@@ -347,15 +317,17 @@ class ToolingPresentation {
           motion: {path: [{x: 0, y: 0, z: 0}, clearance], evidence: evidence}
         });
       }
-      var action:StepAction = movements.length == 0 ? Note : movements.length == 1 ? Install(
-        movements[0].select,
-        movements[0].motion
-      ) : InstallGroup(movements);
-      steps.push({id: planned.id,
-        title: planned.title, instruction: planned.instruction, highlight: [for (id in planned.highlightIds) {
-        occurrence:id, subtree:false
-      }
-      ], action:action});
+      var action:StepAction = movements.length == 0 ? Note : movements.length == 1 ? Install(movements[0].select,
+        movements[0].motion) : InstallGroup(movements);
+      steps.push({
+        id: planned.id,
+        title: planned.title,
+        instruction: planned.instruction,
+        highlight: [for (id in planned.highlightIds) {
+          occurrence: id, subtree: false
+        }],
+        action: action
+      });
     }
     return {
       id: "assemble",
@@ -367,21 +339,17 @@ class ToolingPresentation {
     };
   }
 
-  public static function casting(
-    plan:materia.tooling.casting.CastingMoldPlan,
-    artifact:SceneArtifactData,
-    review:CastingMoldCad.CastingMoldReview
-  ):AssemblyPresentation {
-    var result = planned(
-      artifact,
+  public static function casting(plan:materia.tooling.casting.CastingMoldPlan,
+      artifact:SceneArtifactData,
+      review:CastingMoldCad.CastingMoldReview):AssemblyPresentation {
+    var result = planned(artifact,
       CastingMoldCad.presentation(plan, artifact.assemblyDefinition),
       review.demolding,
       review.demoldingMotions,
       review.permanentGroups,
       "demould",
       "Demould the casting mould",
-      []
-    );
+      []);
     var procedure = result.procedures[0], withdrawals = new Map<String, ProcedureStep>();
     for (step in procedure.steps) withdrawals.set(step.id, step);
     var steps:Array<ProcedureStep> = [];
@@ -401,14 +369,14 @@ class ToolingPresentation {
         id: plannedStep.id,
         title: plannedStep.id,
         instruction: plannedStep.kind == CastingMoldCad.DemoldingStepKind.FlipToService
-        ? "Flip the cured casting using the qualified handling plan. This is a manual handling operation."
-        : plannedStep.kind == CastingMoldCad.DemoldingStepKind.BreakoutEPS
-        ? "Break up and remove the sacrificial EPS through its declared opening after lifting the casting. This manual process requires qualification; no intact withdrawal is claimed."
-        : plannedStep.kind == CastingMoldCad.DemoldingStepKind.ReleaseEPSBonds
-        ? "Release the declared EPS-to-bed or carrier bonds before rigid tooling withdrawal. Qualify this manual release process before pouring."
-        : "Release the highlighted loose hardware and threaded protection before withdrawing tooling. This is a manual operation.",
-        highlight : highlights,
-        action : Note
+          ? "Flip the cured casting using the qualified handling plan. This is a manual handling operation."
+          : plannedStep.kind == CastingMoldCad.DemoldingStepKind.BreakoutEPS
+          ? "Break up and remove the sacrificial EPS through its declared opening after lifting the casting. This manual process requires qualification; no intact withdrawal is claimed."
+          : plannedStep.kind == CastingMoldCad.DemoldingStepKind.ReleaseEPSBonds
+          ? "Release the declared EPS-to-bed or carrier bonds before rigid tooling withdrawal. Qualify this manual release process before pouring."
+          : "Release the highlighted loose hardware and threaded protection before withdrawing tooling. This is a manual operation.",
+        highlight: highlights,
+        action: Note
       });
     }
     procedure.steps = steps;

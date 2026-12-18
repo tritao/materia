@@ -57,8 +57,7 @@ class HoleSmoke {
 
     var counterboreDocument = new Document();
     var counterboreTarget = counterboreDocument.add(BlockFeature.corner(30, 30, 10));
-    var counterboreTool = counterboreDocument.add(HoleFeature.counterbore(
-      counterboreTarget,
+    var counterboreTool = counterboreDocument.add(HoleFeature.counterbore(counterboreTarget,
       top,
       Vector.X(),
       "through-all",
@@ -67,22 +66,17 @@ class HoleSmoke {
       4,
       1,
       8,
-      2
-    ));
-    var counterbores = counterboreDocument.add(new LinearPatternFeature(
-      counterboreTool,
+      2));
+    var counterbores = counterboreDocument.add(new LinearPatternFeature(counterboreTool,
       2,
       16,
       Vector.X(),
       2,
       16,
-      Vector.Y()
-    ));
-    var counterboreCut = counterboreDocument.add(new BooleanFeature(
-      counterboreTarget,
+      Vector.Y()));
+    var counterboreCut = counterboreDocument.add(new BooleanFeature(counterboreTarget,
       counterbores,
-      BooleanOperation.Cut
-    ));
+      BooleanOperation.Cut));
     counterboreDocument.setOutput(counterboreCut);
     counterboreDocument.recompute();
     var oneCounterbore = Math.PI * 2 * 2 * 10 + Math.PI * (4 * 4 - 2 * 2) * 2;
@@ -91,10 +85,8 @@ class HoleSmoke {
     counterboreTool.recessDiameter.set(3);
     var failed = false;
     try counterboreDocument.recompute() catch (error:Dynamic) failed = true;
-    check(
-      failed && counterboreDocument.result() == committedCounterbores,
-      "invalid counterbore recompute preserves committed geometry"
-    );
+    check(failed && counterboreDocument.result() == committedCounterbores,
+      "invalid counterbore recompute preserves committed geometry");
     counterboreDocument.close();
 
     var lid = new CounterboredEnclosureLid();
@@ -110,8 +102,7 @@ class HoleSmoke {
 
     var countersinkDocument = new Document();
     var countersinkTarget = countersinkDocument.add(BlockFeature.corner(30, 30, 10));
-    var countersinkTool = countersinkDocument.add(HoleFeature.countersink(
-      countersinkTarget,
+    var countersinkTool = countersinkDocument.add(HoleFeature.countersink(countersinkTarget,
       top,
       Vector.X(),
       "through-all",
@@ -120,15 +111,12 @@ class HoleSmoke {
       4,
       1,
       10,
-      Math.PI / 2
-    ));
+      Math.PI / 2));
     var countersinkAngle = countersinkDocument.defineParameter("countersink.angle", Math.PI / 2);
     countersinkAngle.bind(countersinkTool.includedAngle);
-    var countersinkCut = countersinkDocument.add(new BooleanFeature(
-      countersinkTarget,
+    var countersinkCut = countersinkDocument.add(new BooleanFeature(countersinkTarget,
       countersinkTool,
-      BooleanOperation.Cut
-    ));
+      BooleanOperation.Cut));
     countersinkDocument.setOutput(countersinkCut);
     countersinkDocument.recompute();
     near(countersinkDocument.result().volume(), 30 * 30 * 10 - 67 * Math.PI);
@@ -139,10 +127,8 @@ class HoleSmoke {
     countersinkAngle.set(Math.PI);
     failed = false;
     try countersinkDocument.recompute() catch (error:Dynamic) failed = true;
-    check(
-      failed && countersinkDocument.result() == committedCountersink,
-      "invalid countersink angle preserves committed geometry"
-    );
+    check(failed && countersinkDocument.result() == committedCountersink,
+      "invalid countersink angle preserves committed geometry");
     countersinkDocument.close();
 
     var countersunkFlange = new CountersunkFlange();

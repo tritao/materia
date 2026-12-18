@@ -37,7 +37,8 @@ class InsertFinishing {
   public static function assess(body:InsertBody, authored:Array<InterfaceRequirement>):InsertFinishResult {
     InsertSpec.InsertBodyCodec.validate(body);
     var requirements = InterfaceRequirements.copy(authored),
-      invalid:Array<InsertFinishIssue> = [], unsupported:Array<InsertFinishIssue> = [];
+      invalid:Array<InsertFinishIssue> = [],
+      unsupported:Array<InsertFinishIssue> = [];
     var raw:Null<Box3> = switch body {
       case Primitive(solid):
         switch solid {
@@ -63,12 +64,12 @@ class InsertFinishing {
         case Replicate(_):
           throw "Replication must follow steel finishing";
         case Remove(_):
-          var frame = InterfaceRequirements.geometryFrame(requirement.geometry), normal = F.transformVector(
-            frame,
-            0,
-            0,
-            1
-          ), axis = CastingBounds.axis(normal);
+          var frame = InterfaceRequirements.geometryFrame(requirement.geometry),
+            normal = F.transformVector(frame,
+              0,
+              0,
+              1),
+            axis = CastingBounds.axis(normal);
           if (axis == null) throw "Supported stock layer has no axis";
           var position = [frame.x, frame.y, frame.z], direction = [normal.x, normal.y, normal.z];
           if (direction[axis] > 0) high[axis] = Math.min(high[axis], position[axis]);

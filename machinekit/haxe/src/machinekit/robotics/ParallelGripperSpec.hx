@@ -41,30 +41,29 @@ class ParallelGripperSpec {
   public final cylinderBore:Float;
   public final cylinderSpeed:Float;
 
-  public function new(
-    size:Int,
-    expectedPartWidth:Float = 60.0,
-    fingerLength:Float = 60.0,
-    openingTravel:Float = 16.0,
-    supportStep:Bool = false,
-    ?fingerDepth:Float,
-    ?fingerWidth:Float
-  ) {
+  public function new(size:Int,
+      expectedPartWidth:Float = 60.0,
+      fingerLength:Float = 60.0,
+      openingTravel:Float = 16.0,
+      supportStep:Bool = false,
+      ?fingerDepth:Float,
+      ?fingerWidth:Float) {
     if (size != 25 && size != 32 && size != 40) throw 'Unsupported assumed gripper size $size; use 25, 32 or 40 mm';
     if (!(expectedPartWidth > openingTravel)
       || !(fingerLength > 0) || !(openingTravel > 2.0) || !Math.isFinite(expectedPartWidth + fingerLength
-      + openingTravel)) throw "Gripper width and finger length must be finite and positive, with more than 2 mm of opening travel";
+      + openingTravel))
+      throw "Gripper width and finger length must be finite and positive, with more than 2 mm of opening travel";
     this.size = size;
     this.bodyDepth = size == 25 ? 48 : size == 32 ? 50 : 58;
     var actualFingerDepth = fingerDepth == null ? bodyDepth : fingerDepth;
-    if (!(actualFingerDepth > 0 && actualFingerDepth <= bodyDepth) || !Math
-      .isFinite(actualFingerDepth)) throw 'Gripper contact finger depth must be positive and fit its ${bodyDepth} mm housing';
+    if (!(actualFingerDepth > 0 && actualFingerDepth <= bodyDepth) || !Math.isFinite(actualFingerDepth))
+      throw 'Gripper contact finger depth must be positive and fit its ${bodyDepth} mm housing';
     this.bodyLength = 80;
     this.jawWidth = 10;
     this.jawHeight = 20;
     var actualFingerWidth = fingerWidth == null ? 8.0 : fingerWidth;
-    if (!(actualFingerWidth > 0 && actualFingerWidth <= jawWidth) || !Math
-      .isFinite(actualFingerWidth)) throw 'Gripper contact finger width must be positive and fit its ${jawWidth} mm jaw';
+    if (!(actualFingerWidth > 0 && actualFingerWidth <= jawWidth) || !Math.isFinite(actualFingerWidth))
+      throw 'Gripper contact finger width must be positive and fit its ${jawWidth} mm jaw';
     this.totalJawTravel = openingTravel * 2;
     this.openingTravel = openingTravel;
     this.expectedPartWidth = expectedPartWidth;
@@ -93,7 +92,7 @@ class ParallelGripperSpec {
       "300 mm/s flow-limited cylinder speed",
       'finger-pad friction coefficient ${FINGER_PAD_FRICTION_COEFFICIENT} (assumed)',
       supportStep ? 'fingertip support step ${FINGER_SUPPORT_STEP_PROJECTION} mm reach (assumed)'
-      : "flat replaceable fingers, no support step"
+        : "flat replaceable fingers, no support step"
     ];
   }
 
@@ -101,19 +100,18 @@ class ParallelGripperSpec {
   public function jawTravel():Float return totalJawTravel / 2.0;
 
   /** The only physical cylinder specification used by the gripper assembly and housing frames. */
-  public function cylinder():machinekit.pneumatic.PneumaticCylinder return new machinekit.pneumatic.PneumaticCylinder(
-    cylinderFamily,
+  public function cylinder():machinekit.pneumatic.PneumaticCylinder return new machinekit.pneumatic
+    .PneumaticCylinder(cylinderFamily,
     cylinderBore,
     jawTravel(),
-    cylinderSpeed
-  );
+    cylinderSpeed);
 
   /** Part-width limits derived from the open jaw gap and the cylinder's mirrored travel. */
   public function minimumPartWidth():Float return expectedPartWidth - openingTravel;
   public function maximumPartWidth():Float return expectedPartWidth + openingTravel;
 
   /** Jaw positions that correspond to a supported part width, excluding the open and empty end stops. */
-  public function grippedTravelWindow(): {lower: Float, upper: Float} {
+  public function grippedTravelWindow():{lower:Float, upper:Float} {
     var openGap = maximumPartWidth();
     var endTravel = (openGap - minimumPartWidth()) / 2.0;
     var lower = 2.0 * SWITCH_EDGE_CLEARANCE;
@@ -124,13 +122,9 @@ class ParallelGripperSpec {
   /** Symmetric clearance envelope around the flange axis, including the inline cylinder and open jaws. */
   public function overallHalfWidth():Float {
     var cylinder = this.cylinder();
-    return Math.max(
-      bodyWidth / 2,
-      Math.max(
-        openJawCentre() + jawWidth / 2,
-        openJawCentre() + jawWidth / 2 + cylinder.bodyLength + cylinder.stemLength
-      )
-    );
+    return Math.max(bodyWidth / 2,
+      Math.max(openJawCentre() + jawWidth / 2,
+      openJawCentre() + jawWidth / 2 + cylinder.bodyLength + cylinder.stemLength));
   }
 
   /** Jaw centre distance at maximum opening, including the jaw carriage thickness. */
@@ -140,10 +134,8 @@ class ParallelGripperSpec {
     cylinder().bodyWidth / 2) + CYLINDER_BRACKET_THICKNESS;
 
   /** Wide commissioned openings need longer guide tongues to reach the housing. */
-  public function guideTongueReach():Float return Math.max(
-    GUIDE_TONGUE_REACH,
-    openJawCentre() - jawWidth / 2 - bodyWidth / 2 + HOUSING_SIDE_CLEARANCE
-  );
+  public function guideTongueReach():Float return Math.max(GUIDE_TONGUE_REACH,
+    openJawCentre() - jawWidth / 2 - bodyWidth / 2 + HOUSING_SIDE_CLEARANCE);
 
   /** Rod clears the guide floor throughout closure, and meets the carriage's outside face. */
   public function cylinderAxisZ():Float return bodyLength - jawHeight + cylinder().rod / 2 + HOUSING_SIDE_CLEARANCE;

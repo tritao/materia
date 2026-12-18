@@ -23,11 +23,9 @@ class ScrewdrivingExecution {
     var initialTarget = materia.assembly.AssemblyFrames.compose(pick, cell.presenter.screw.driveFrame());
     var initialDirection = materia.assembly.AssemblyFrames.transformVector(initialTarget, 0, 0, 1);
     var initialLimits = [for (spec in cell.arm.specs) {
-      lower:spec.lower, upper:spec.upper
-    }
-    ];
-    var initial = machinekit.robot.ToolAxisReach.solve(
-      state,
+      lower: spec.lower, upper: spec.upper
+    }];
+    var initial = machinekit.robot.ToolAxisReach.solve(state,
       initialJoints,
       initialLimits,
       {
@@ -38,8 +36,7 @@ class ScrewdrivingExecution {
       initialDirection,
       cell.readyPose(),
       "arm/tool/driver/carrier",
-      "tcp"
-    );
+      "tcp");
     if (initial == null) throw "Drive-one presenter approach has no initial arm pose";
     for (i in 0...6) state.setJoint(initialJoints[i], initial[i]);
     var initialTcp = state.worldConnector("arm/tool/driver/carrier", "tcp");
@@ -50,17 +47,14 @@ class ScrewdrivingExecution {
       y: initialX.z * desiredX.x - initialX.x * desiredX.z,
       z: initialX.x * desiredX.y - initialX.y * desiredX.x
     };
-    var roll = Math.atan2(
-      initialDirection.x * crossX.x + initialDirection.y * crossX.y + initialDirection.z * crossX.z,
-      initialX.x * desiredX.x + initialX.y * desiredX.y + initialX.z * desiredX.z
-    );
+    var roll = Math.atan2(initialDirection.x * crossX.x + initialDirection.y * crossX.y + initialDirection.z * crossX.z,
+      initialX.x * desiredX.x + initialX.y * desiredX.y + initialX.z * desiredX.z);
     state.setJoint(initialJoints[5], initial[5] + 0.001);
-    var rotatedX = materia.assembly.AssemblyFrames.transformVector(
-      state.worldConnector("arm/tool/driver/carrier", "tcp"),
+    var rotatedX = materia.assembly.AssemblyFrames.transformVector(state.worldConnector("arm/tool/driver/carrier",
+      "tcp"),
       1,
       0,
-      0
-    );
+      0);
     var sense = initialDirection.x
       * (initialX.y * rotatedX.z - initialX.z * rotatedX.y) + initialDirection.y * (initialX.z * rotatedX.x
       - initialX.x * rotatedX.z) + initialDirection.z * (initialX.x * rotatedX.y - initialX.y * rotatedX.x);
@@ -87,24 +81,24 @@ class ScrewdrivingExecution {
     }
     scene.assemblyDefinition = flat;
     materia.project.SceneOccurrences.remove(scene, removed);
-    flat.joints = [for (joint in flat.joints) if (freed.indexOf(joint.parent) < 0 && freed.indexOf(joint.child) < 0) joint];
+    flat.joints =
+      [for (joint in flat.joints) if (freed.indexOf(joint.parent) < 0 && freed.indexOf(joint.child) < 0) joint];
     var mates = flat.mates;
-    if (mates != null) flat.mates = [for (mate in mates) if (freed.indexOf(mate.first) < 0 && freed.indexOf(mate.second) < 0) mate];
+    if (mates != null) flat.mates =
+      [for (mate in mates) if (freed.indexOf(mate.first) < 0 && freed.indexOf(mate.second) < 0) mate];
     var previous = scene.assemblyState;
     if (previous == null) throw "Screw execution lost its initial state";
     // Restore a configuration through the record boundary, including coupled follower coordinates.
     // Calling setJoint on each saved coordinate incorrectly commands the gripper's driven jaw.
     var joints = [for (joint in flat.joints) joint.id];
-    var execution = new AssemblyState(
-      flat,
+    var execution = new AssemblyState(flat,
       {
         schemaVersion: previous.schemaVersion,
         definition: flat.id,
         jointCoordinates: [for (coordinate in previous.jointCoordinates) if (joints.indexOf(coordinate.joint)
-      >= 0) coordinate],
-      rootPoses: [for (root in previous.rootPoses) if (freed.indexOf(root.occurrence) < 0) root]
-    }
-    );
+          >= 0) coordinate],
+        rootPoses: [for (root in previous.rootPoses) if (freed.indexOf(root.occurrence) < 0) root]
+      });
     scene.assemblyState = execution.record();
   }
 }

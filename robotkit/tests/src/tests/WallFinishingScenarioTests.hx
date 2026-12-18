@@ -116,13 +116,11 @@ class WallFinishingScenarioTests {
 
   static function testSimulatedWallFinishingScenarioMuJoCo():Void runScenario(1, 0.01, 2, false, 0.97);
 
-  static function runScenario(
-    backend:Int,
-    physicsTimestep:Float,
-    physicsSubsteps:Int,
-    strictFkCrossCheck:Bool,
-    minCoverage:Float
-  ):Void {
+  static function runScenario(backend:Int,
+      physicsTimestep:Float,
+      physicsSubsteps:Int,
+      strictFkCrossCheck:Bool,
+      minCoverage:Float):Void {
     var fixture = buildWallFinishingRobotModel();
     var model = fixture.model;
     var manipulator = fixture.arm.withTool(fixture.flangeTTcp);
@@ -202,37 +200,31 @@ class WallFinishingScenarioTests {
     // in the wall's local Y range spanning both sides of Z = 0.
     var mapTSurfaceRotation = Quat.fromRotationMatrix([0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]);
     var mapTSurface = new Transform3(new Vec3(-0.47, 0.0, 0.0), mapTSurfaceRotation);
-    var design = new WorkSurface(
-      "finish-wall",
+    var design = new WorkSurface("finish-wall",
       "map",
       mapTSurface,
       boundary,
       [exclusion],
       0.002,
       "gypsum",
-      new Provenance("bim:wall-1", SourceKind.Design)
-    );
+      new Provenance("bim:wall-1", SourceKind.Design));
 
     // -- scan --
     var trueOffset = new Transform3(new Vec3(0.0, 0.0, 0.004), Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0), 0.005));
-    var cloud = SimulatedSurfaceScanner.scan(
-      design,
+    var cloud = SimulatedSurfaceScanner.scan(design,
       trueOffset,
       0.002,
       0.02,
       0.0005,
       42,
-      latestSnapshot.sourceTimestampNs
-    );
+      latestSnapshot.sourceTimestampNs);
     check(cloud.size() > 100, 'Simulated scan samples the design surface (got ${cloud.size()} points)');
 
     // -- registration --
     var registration = SurfaceRegistration.register(design, cloud, 42, 500, 0.02);
     check(registration.accepted, 'Registration accepts the injected offset (${registration.rejectionReason})');
-    check(
-      Math.abs(registration.translationCorrection - 0.004) < 0.001,
-      'Registration recovers the injected 4mm offset (got ${registration.translationCorrection})'
-    );
+    check(Math.abs(registration.translationCorrection - 0.004) < 0.001,
+      'Registration recovers the injected 4mm offset (got ${registration.translationCorrection})');
     var registered:WorkSurface = registration.registered;
     // The registered surface's own frame_T_surface (design's transform
     // composed with the recovered correction) is the actual map_T_surface
@@ -242,8 +234,7 @@ class WallFinishingScenarioTests {
     var registeredMapTSurface = registered.frame_T_surface;
 
     // -- patch plan --
-    var plan = WorkPatchPlanner.plan(
-      registered,
+    var plan = WorkPatchPlanner.plan(registered,
       registeredMapTSurface,
       manipulator,
       0.35,
@@ -257,8 +248,7 @@ class WallFinishingScenarioTests {
       seed,
       4,
       5,
-      0.05
-    );
+      0.05);
     check(plan.patches.length >= 1, "Wall splits into at least one patch");
     check(plan.fullyPlanned, "Every patch is fully reachable from its chosen base pose");
 
@@ -286,8 +276,7 @@ class WallFinishingScenarioTests {
         latestSnapshot = snapshot;
         localization.update(snapshot);
         return new PerceptionSnapshot();
-      }
-      );
+      });
       var status = runner.start(goTo);
       var navSteps = 0;
       // A fixed tick budget must scale with the timestep so every backend
@@ -295,14 +284,20 @@ class WallFinishingScenarioTests {
       // uses a smaller physicsTimestep, per the plan's `new SimulationHarness(0.01,
       // 2, 1)`, so it needs proportionally more ticks for the same 40s).
       var maxNavSteps = Std.int(40.0 / timestep);
-      while ((switch (status) { case SkillStatus.Running: true; default: false; }) && navSteps < maxNavSteps) {
+      while ((switch (status) {
+        case SkillStatus.Running: true;
+        default: false;
+      }) && navSteps < maxNavSteps) {
         var snapshot = plant.step(Int64.ofInt(tick++));
         latestSnapshot = snapshot;
         localization.update(snapshot);
         status = runner.update(snapshot, timestep);
         navSteps++;
       }
-      check((switch (status) { case SkillStatus.Succeeded: true; default: false; }), 'Base navigates to patch base pose (status $status)');
+      check((switch (status) {
+        case SkillStatus.Succeeded: true;
+        default: false;
+      }), 'Base navigates to patch base pose (status $status)');
       // Let the runtime finish the navigation stop before submitting the arm
       // plan. MuJoCo can need several owner cycles to settle the stop ramp.
       var stopSteps = 0;
@@ -312,10 +307,8 @@ class WallFinishingScenarioTests {
         stopSteps++;
       } while (latestSnapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY
         && stopSteps < Std.int(2.0 / timestep));
-      check(
-        latestSnapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_READY,
-        "Base stop finishes before the patch plan"
-      );
+      check(latestSnapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_READY,
+        "Base stop finishes before the patch plan");
 
       // -- execute --
       var localizationState = localization.state();
@@ -327,8 +320,7 @@ class WallFinishingScenarioTests {
       if (backend == 0 && !timingCompared) {
         var program = planRunner.programForPatch(patch, baseTWork, seed);
         var toppraCompiler = planRunner.motion.compiler;
-        var simpleCompiler = new ProgramCompiler(
-          toppraCompiler.solver,
+        var simpleCompiler = new ProgramCompiler(toppraCompiler.solver,
           toppraCompiler.limits,
           toppraCompiler.frameId,
           toppraCompiler.maxVelocity,
@@ -340,8 +332,7 @@ class WallFinishingScenarioTests {
           toppraCompiler.maxJointJump,
           toppraCompiler.positionTolerance,
           toppraCompiler.orientationTolerance,
-          toppraCompiler.ikTolerance
-        );
+          toppraCompiler.ikTolerance);
         var initial = [for (index in planRunner.motion.jointIndices) robot.snapshot().positions.get(index)];
         var toppraProgram = toppraCompiler.compile(program, initial, Int64.ofInt(100000));
         var simpleProgram = simpleCompiler.compile(program, initial, Int64.ofInt(200000));
@@ -352,10 +343,8 @@ class WallFinishingScenarioTests {
         simpleProgram.dispose();
         // The 1 ms task-space check can require a denser Cartesian path;
         // allow a small timing spread between the two validated profiles.
-        check(
-          toppraSeconds <= simpleSeconds * 1.05,
-          'TOPP-RA patch cycle time $toppraSeconds exceeds simple timing $simpleSeconds'
-        );
+        check(toppraSeconds <= simpleSeconds * 1.05,
+          'TOPP-RA patch cycle time $toppraSeconds exceeds simple timing $simpleSeconds');
         timingCompared = true;
       }
 
@@ -383,10 +372,8 @@ class WallFinishingScenarioTests {
       }
       planRunner.runPatch(patch, baseTWork, seed);
       var planStartSnapshot = robot.snapshot();
-      check(
-        planRunner.running(),
-        'Patch plan starts (${planRunner.failure()}, safety=${planStartSnapshot.safety}, active=${planStartSnapshot.trajectoryActive}, queue=${planStartSnapshot.trajectoryQueueDepth})'
-      );
+      check(planRunner.running(),
+        'Patch plan starts (${planRunner.failure()}, safety=${planStartSnapshot.safety}, active=${planStartSnapshot.trajectoryActive}, queue=${planStartSnapshot.trajectoryQueueDepth})');
       var eventCursor = 0;
       var timedEventsChecked = 0;
       var executeTicks = 0;
@@ -400,15 +387,11 @@ class WallFinishingScenarioTests {
         while (eventCursor < fired.length) {
           var event = fired[eventCursor++];
           adapter.apply(event);
-          if (event.cause == RobotKitRuntimeConstants.RK_EVENT_SCHEDULED && Int64.compare(
-            snapshot.activePlanId,
-            event.planId
-          ) == 0) {
+          if (event.cause == RobotKitRuntimeConstants.RK_EVENT_SCHEDULED && Int64.compare(snapshot.activePlanId,
+            event.planId) == 0) {
             var offset = Int64.toFloat(Int64.sub(snapshot.trajectoryTimeNs, event.scheduledTimeNs)) * 1e-9;
-            check(
-              offset >= -1e-6 && offset <= timestep + 1e-6,
-              'Spray event follows path position within one owner cycle ($offset s)'
-            );
+            check(offset >= -1e-6 && offset <= timestep + 1e-6,
+              'Spray event follows path position within one owner cycle ($offset s)');
             timedEventsChecked++;
           }
         }
@@ -455,32 +438,24 @@ class WallFinishingScenarioTests {
       // simulator's own link pose must match RobotKit's FK to numerical
       // precision -- this is the cross-check the plan requires between
       // SimKit and robotkit.manipulation's forward kinematics.
-      check(
-        maxPositionTrackingError < 1e-6,
-        'Simulator link pose matches base pose . FK(reported joints) . flange_T_tcp (max error $maxPositionTrackingError)'
-      );
+      check(maxPositionTrackingError < 1e-6,
+        'Simulator link pose matches base pose . FK(reported joints) . flange_T_tcp (max error $maxPositionTrackingError)');
     } else {
       // MuJoCo has real per-joint computed-torque dynamics and finite
       // settling time (M8.5 F2), so commanded and observed joint positions
       // never match exactly; a loose sanity bound still catches an actuator
       // regression (e.g. a stalled or diverging joint) without asserting
       // simulator-vs-FK agreement to default-backend precision.
-      check(
-        maxPositionTrackingError < 0.02,
-        'Simulator link pose stays within a loose sanity bound of base pose . FK(reported joints) . flange_T_tcp (max error $maxPositionTrackingError)'
-      );
+      check(maxPositionTrackingError < 0.02,
+        'Simulator link pose stays within a loose sanity bound of base pose . FK(reported joints) . flange_T_tcp (max error $maxPositionTrackingError)');
     }
 
     var coverageFraction = coverage.coverageFraction();
     var exclusionCoverageFraction = coverage.exclusionCoverageFraction();
-    check(
-      coverageFraction >= minCoverage,
-      'Observed coverage reaches the design target (got $coverageFraction, need >= $minCoverage)'
-    );
-    check(
-      exclusionCoverageFraction < 0.01,
-      'No process-on footprint touches the excluded opening (got $exclusionCoverageFraction)'
-    );
+    check(coverageFraction >= minCoverage,
+      'Observed coverage reaches the design target (got $coverageFraction, need >= $minCoverage)');
+    check(exclusionCoverageFraction < 0.01,
+      'No process-on footprint touches the excluded opening (got $exclusionCoverageFraction)');
     var rms = 0.0;
     for (value in trackingErrors) rms += value * value;
     rms = trackingErrors.length == 0 ? 0.0 : Math.sqrt(rms / trackingErrors.length);
@@ -507,20 +482,15 @@ class WallFinishingScenarioTests {
     check(robot.recordingError == null, "recording adapter preserves an error-free wall-finishing run");
     writer.close();
     var recording = McapRecordingReader.load(recordingPath);
-    check(
-      recording.commands.length > 3 && recording.snapshots.length > 3,
-      "MCAP stores the wall-finishing command batches and observation stream"
-    );
+    check(recording.commands.length > 3 && recording.snapshots.length > 3,
+      "MCAP stores the wall-finishing command batches and observation stream");
 
     // -- replay: re-run the same command stream against a ReplayRobot --
-    var replayDescription = new RobotDescription(
-      "wall-finishing-robot",
+    var replayDescription = new RobotDescription("wall-finishing-robot",
       "recorded wall-finishing robot",
       linkNames,
-      jointNames
-    );
-    var replayCapabilities = new RobotCapabilities(
-      "wall-finishing-robot",
+      jointNames);
+    var replayCapabilities = new RobotCapabilities("wall-finishing-robot",
       jointNames.length,
       [
         robotkit.core.JointTargetMode.Position,
@@ -528,18 +498,15 @@ class WallFinishingScenarioTests {
         robotkit.core.JointTargetMode.Effort
       ],
       robotkit.core.ExecutionCapabilities.unavailable(),
-      new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked)
-    );
+      new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
     var replay = new ReplayRobot("wall-finishing-robot", recording, replayDescription, replayCapabilities);
     var replayed = 0;
     for (command in recording.commands) {
       replay.submit(command);
       if (replay.advance()) replayed++;
     }
-    check(
-      replay.generatedCommands.commands.length == recording.commands.length,
-      "replay reproduces every recorded plan and mobile base command"
-    );
+    check(replay.generatedCommands.commands.length == recording.commands.length,
+      "replay reproduces every recorded plan and mobile base command");
     var commandsMatch = true;
     for (index in 0...recording.commands.length) {
       switch [recording.commands[index], replay.generatedCommands.commands[index]] {
@@ -579,12 +546,12 @@ class WallFinishingScenarioTests {
    * fixture, attached directly to the base link) + sprayer flange offset +
    * a base-mounted lidar-kind "scanner" sensor.
    */
-  static function buildWallFinishingRobotModel(): {
-    model: RobotModel,
-    profile: robotkit.profile.RobotProfile,
-    arm: Manipulator,
-    flangeTTcp: Transform3,
-    linkTFlange: Transform3
+  static function buildWallFinishingRobotModel():{
+    model:RobotModel,
+    profile:robotkit.profile.RobotProfile,
+    arm:Manipulator,
+    flangeTTcp:Transform3,
+    linkTFlange:Transform3
   } {
     var profile = new robotkit.profile.RobotProfile();
     var model = new RobotModel("wall-finishing-robot");
@@ -603,18 +570,23 @@ class WallFinishingScenarioTests {
       model.addJoint(joint);
       wheelIds.push(joint.id);
     }
-    profile.mobileBase = new RobotMobileConfiguration(
-      RobotDriveConfiguration.Holonomic(wheelIds, wheelRadius, baseRadius),
+    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Holonomic(wheelIds, wheelRadius,
+      baseRadius),
       0.4,
       0.6,
       0.5,
       1.0,
       0.5,
-      0.5
-    );
+      0.5);
 
-    var d1 = 0.089159, shoulderOffset = 0.13585,
-      elbowOffset = -0.1197, a2 = 0.425, a3 = 0.39225, d4 = 0.10915, d5 = 0.09465, d6 = 0.0823;
+    var d1 = 0.089159,
+      shoulderOffset = 0.13585,
+      elbowOffset = -0.1197,
+      a2 = 0.425,
+      a3 = 0.39225,
+      d4 = 0.10915,
+      d5 = 0.09465,
+      d6 = 0.0823;
     var linkNames = ["shoulder_link", "upper_arm_link", "forearm_link", "wrist_1_link", "wrist_2_link", "wrist_3_link"];
     var links = [base].concat([for (name in linkNames) model.addLink(new Link(name, 'link/$name'))]);
     var offsets = [
@@ -635,13 +607,11 @@ class WallFinishingScenarioTests {
       "wrist_3_joint"
     ];
     for (i in 0...6) {
-      var joint = model.addJoint(new Joint(
-        jointNames[i],
+      var joint = model.addJoint(new Joint(jointNames[i],
         JointType.Revolute,
         links[i],
         links[i + 1],
-        'joint/${jointNames[i]}'
-      ));
+        'joint/${jointNames[i]}'));
       joint.parentFramePosition = offsets[i].toArray();
       joint.axis = axes[i];
       joint.limits.lower = -2.0 * Math.PI;

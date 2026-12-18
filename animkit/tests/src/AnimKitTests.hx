@@ -140,10 +140,8 @@ class AnimKitTests {
 
   static function matrixGap(a:haxe.io.Bytes, b:haxe.io.Bytes):Float {
     var worst = 0.0;
-    for (index in 0...Std.int(a.length / 4)) worst = Math.max(
-      worst,
-      Math.abs(a.getFloat(index * 4) - b.getFloat(index * 4))
-    );
+    for (index in 0...Std.int(a.length / 4)) worst = Math.max(worst,
+      Math.abs(a.getFloat(index * 4) - b.getFloat(index * 4)));
     return worst;
   }
 

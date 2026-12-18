@@ -21,19 +21,17 @@ class ScrewdriverIoProfile {
   public final reverseNeedsStart:Bool;
   public final clockId:String;
   public final maximumAge:Float;
-  public function new(
-    programBits:Array<Int>,
-    programs:Array<ScrewdriverIoProgram>,
-    start:Int,
-    reverse:Int,
-    vacuum:Int,
-    ready:Int,
-    ok:Int,
-    nok:Int,
-    reverseNeedsStart:Bool,
-    clockId:String,
-    maximumAge:Float
-  ) {
+  public function new(programBits:Array<Int>,
+      programs:Array<ScrewdriverIoProgram>,
+      start:Int,
+      reverse:Int,
+      vacuum:Int,
+      ready:Int,
+      ok:Int,
+      nok:Int,
+      reverseNeedsStart:Bool,
+      clockId:String,
+      maximumAge:Float) {
     if (programBits == null || programBits.length < 1 || programBits.length > 16 || programs == null
       || programs.length == 0 || clockId == null || StringTools.trim(clockId).length == 0 || !Math.isFinite(maximumAge)
       || maximumAge <= 0) throw "Screwdriver I/O needs commissioned program bits, slots, clock and feedback age";
@@ -73,8 +71,7 @@ class ScrewdriverIoProfile {
     for (program in programs) if (program.slot == slot) return program.code;
     throw 'Screwdriver I/O has no commissioned program slot $slot';
   }
-  public function copy():ScrewdriverIoProfile return new ScrewdriverIoProfile(
-    programBits,
+  public function copy():ScrewdriverIoProfile return new ScrewdriverIoProfile(programBits,
     programs,
     start,
     reverse,
@@ -84,6 +81,5 @@ class ScrewdriverIoProfile {
     nok,
     reverseNeedsStart,
     clockId,
-    maximumAge
-  );
+    maximumAge);
 }

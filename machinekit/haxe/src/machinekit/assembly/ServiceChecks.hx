@@ -32,7 +32,8 @@ class ServiceChecks {
   public static inline var MIN_FALL:Float = 0.01;
 
   public static function run(assembly:MachineAssembly, flat:FlatAssembly, state:AssemblyState, posed:PosedParts,
-      diagnostics:Diagnostics, overlapLimit:Float, runningGap:Null<Float>, rest:Map<String, Float>, ?allowed:String -> String -> Float,
+      diagnostics:Diagnostics, overlapLimit:Float, runningGap:Null<Float>, rest:Map<String, Float>,
+      ?allowed:String->String->Float,
       ?procedures:Array<String>):Void {
     if (procedures != null) {
       var known = new Map<String, Bool>();
@@ -44,19 +45,24 @@ class ServiceChecks {
         'Unknown service removal "$id"');
     }
     for (requirement in flat.designRequirements) switch requirement {
-      case ServiceRemoval(id, members, steps, prerequisites, pose) if (procedures == null || procedures.indexOf(id) >= 0):
-        try removal(flat, state, posed, diagnostics, overlapLimit, runningGap, rest, id, members, steps, prerequisites, pose, allowed) catch (error:Dynamic)
-          diagnostics.error("integrity.service." + id, id, 'Service removal "$id" could not be checked: ' + Std.string(error));
+      case ServiceRemoval(id, members, steps, prerequisites,
+        pose) if (procedures == null || procedures.indexOf(id) >= 0):
+        try removal(flat, state, posed, diagnostics, overlapLimit, runningGap, rest, id, members, steps, prerequisites,
+          pose, allowed) catch (error:Dynamic)
+          diagnostics.error("integrity.service." + id, id,
+          'Service removal "$id" could not be checked: ' + Std.string(error));
       case GuardedChannel(id, channel, covers, drain):
         try channelDrain(flat, state, posed, diagnostics, id, channel, covers, drain) catch (error:Dynamic)
-          diagnostics.error("integrity.drain." + id, id, 'Guarded channel "$id" could not be checked: ' + Std.string(error));
+          diagnostics.error("integrity.drain." + id, id,
+          'Guarded channel "$id" could not be checked: ' + Std.string(error));
       case _:
     }
   }
 
-  static function removal(flat:FlatAssembly, state:AssemblyState, posed:PosedParts, diagnostics:Diagnostics, overlapLimit:Float,
+  static function removal(flat:FlatAssembly, state:AssemblyState, posed:PosedParts, diagnostics:Diagnostics,
+      overlapLimit:Float,
       runningGap:Null<Float>, rest:Map<String, Float>, id:String, members:Array<String>, steps:Array<ServiceStep>,
-      prerequisites:Array<String>, pose:Array<{joint:String, value:Float}>, ?allowed:String -> String -> Float):Void {
+      prerequisites:Array<String>, pose:Array<{joint:String, value:Float}>, ?allowed:String->String->Float):Void {
     var code = "integrity.service." + id;
     if (members.length == 0 || steps.length == 0) throw "a removal needs members and at least one step";
     var known = new Map<String, Bool>();
@@ -70,7 +76,8 @@ class ServiceChecks {
     for (name in prerequisites) away.set(name, true);
     var moving = new Map<String, Bool>();
     for (name in members) moving.set(name, true);
-    for (joint in flat.definition.joints) if (joint.role == AssemblyJointRole.Tree && joint.type == AssemblyJointType.Fixed) {
+    for (joint in flat.definition.joints) if (joint.role == AssemblyJointRole.Tree
+      && joint.type == AssemblyJointType.Fixed) {
       var parentScrew = Std.isOfType(flat.member(joint.parent), machinekit.standard.ScrewFastener);
       var childScrew = Std.isOfType(flat.member(joint.child), machinekit.standard.ScrewFastener);
       if (childScrew && (away.exists(joint.parent) || moving.exists(joint.parent))) away.set(joint.child, true);
@@ -105,7 +112,8 @@ class ServiceChecks {
       var blocked = new Map<String, Bool>();
       var travelled = 0.0, offset = [0.0, 0.0, 0.0];
       for (step in steps) {
-        var length = Math.sqrt(step.direction[0] * step.direction[0] + step.direction[1] * step.direction[1] + step.direction[2] * step.direction[2]);
+        var length = Math.sqrt(step.direction[0] * step.direction[0] + step.direction[1] * step.direction[1]
+          + step.direction[2] * step.direction[2]);
         if (!(length > 1e-9) || !(step.distance > 0)) throw "a step needs a direction and a positive distance";
         var unit = [for (c in step.direction) c / length];
         var count = Math.ceil(step.distance / STEP);
@@ -137,14 +145,20 @@ class ServiceChecks {
               blocked.set(key, true);
               diagnostics.error(code, other.id,
                 'Removing ${mover.id} (' + members.join(", ") + ') is blocked by ${other.id}: '
-                + (shared > (allowed == null ? overlapLimit : allowed(mover.id, other.id)) ? 'they share ${round(shared)} mm3' : 'only ${round(measured)} mm apart (running gap ${round(margin)} mm)')
+                + (shared > (allowed == null ? overlapLimit : allowed(mover.id, other.id))
+                ? 'they share ${round(shared)} mm3'
+                : 'only ${round(measured)} mm apart (running gap ${round(margin)} mm)')
                 + ' after ${round(travelled + d)} mm of the path, at ${round(now[0])}, ${round(now[1])}, ${round(now[2])} from the installed position'
                 + (prerequisites.length > 0 ? '; prerequisites off: ' + prerequisites.join(", ") : ""));
             }
             shifted.close();
           }
         }
-        offset = [origin[0] + unit[0] * step.distance, origin[1] + unit[1] * step.distance, origin[2] + unit[2] * step.distance];
+        offset = [
+          origin[0] + unit[0] * step.distance,
+          origin[1] + unit[1] * step.distance,
+          origin[2] + unit[2] * step.distance
+        ];
         travelled += step.distance;
       }
     } catch (error:Dynamic) {
@@ -157,7 +171,8 @@ class ServiceChecks {
     state.forwardKinematics();
   }
 
-  static function channelDrain(flat:FlatAssembly, state:AssemblyState, posed:PosedParts, diagnostics:Diagnostics, id:String,
+  static function channelDrain(flat:FlatAssembly, state:AssemblyState, posed:PosedParts, diagnostics:Diagnostics,
+      id:String,
       channel:String, covers:Array<String>, drain:Array<ChannelDrain>):Void {
     var code = "integrity.drain." + id;
     var known = new Map<String, Bool>();
@@ -165,17 +180,20 @@ class ServiceChecks {
     if (!known.exists(channel)) throw 'unknown channel member "$channel"';
     for (cover in covers) if (!known.exists(cover)) throw 'unknown cover member "$cover"';
     if (drain.length == 0) {
-      diagnostics.error(code, channel, 'Channel $channel is guarded by ${covers.join(", ")} but declares no drain path to a chip/coolant drain');
+      diagnostics.error(code, channel,
+        'Channel $channel is guarded by ${covers.join(", ")} but declares no drain path to a chip/coolant drain');
       return;
     }
     for (path in drain) {
-      var dx = path.low[0] - path.high[0], dy = path.low[1] - path.high[1], run = Math.sqrt(dx * dx + dy * dy), fall = path.high[2] - path.low[2];
-      if (!(fall > 0) || (run > 1e-9 && fall / run < MIN_FALL - 1e-12)) diagnostics.error(
-        code, channel,
-        'The floor of $channel falls ${round(fall)} mm over ${round(run)} mm (${round(run > 0 ? 100 * fall / run : 0)} %): at least ${round(100 * MIN_FALL)} % is needed to carry chips and coolant to the drain'
-      );
+      var dx = path.low[0] - path.high[0],
+        dy = path.low[1] - path.high[1],
+        run = Math.sqrt(dx * dx + dy * dy),
+        fall = path.high[2] - path.low[2];
+      if (!(fall > 0) || (run > 1e-9 && fall / run < MIN_FALL - 1e-12)) diagnostics.error(code, channel,
+        'The floor of $channel falls ${round(fall)} mm over ${round(run)} mm (${round(run > 0 ? 100 * fall / run : 0)} %): at least ${round(100 * MIN_FALL)} % is needed to carry chips and coolant to the drain');
       if (!known.exists(path.drain)) throw 'unknown drain member "${path.drain}"';
-      if (!(path.diameter > 0) || !(path.outletZ < path.low[2])) throw "the drain needs a diameter and an outlet below the floor";
+      if (!(path.diameter > 0)
+        || !(path.outletZ < path.low[2])) throw "the drain needs a diameter and an outlet below the floor";
       var drainPart = posed.posed(flat.member(path.drain), state.worldPose(path.drain));
       var box = PosedParts.boxOf(drainPart);
       var radius = path.diameter / 2;
@@ -186,12 +204,10 @@ class ServiceChecks {
       bore.close();
       wall.close();
       drainPart.close();
-      if (clear > overlapLimitForBore()) diagnostics.error(
-        code, path.drain, 'The drain bore (diameter ${round(path.diameter)} mm from z ${round(path.low[2])} down to ${round(path.outletZ)}) is blocked: ${round(clear)} mm3 of ${path.drain} stands in it'
-      );
-      else if (!(around > 1.0)) diagnostics.error(
-        code, path.drain, 'No drain bore exists at (${round(path.low[0])}, ${round(path.low[1])}): ${path.drain} has no material around that axis, so there is no hole through it'
-      );
+      if (clear > overlapLimitForBore()) diagnostics.error(code, path.drain,
+        'The drain bore (diameter ${round(path.diameter)} mm from z ${round(path.low[2])} down to ${round(path.outletZ)}) is blocked: ${round(clear)} mm3 of ${path.drain} stands in it');
+      else if (!(around > 1.0)) diagnostics.error(code, path.drain,
+        'No drain bore exists at (${round(path.low[0])}, ${round(path.low[1])}): ${path.drain} has no material around that axis, so there is no hole through it');
     }
   }
 

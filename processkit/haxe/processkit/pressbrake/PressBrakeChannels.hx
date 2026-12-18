@@ -17,11 +17,9 @@ class PressBrakeChannels {
 
   public static function declarations():Array<ProcessChannelDeclaration> {
     var result = [for (id in [READY,
-      BACKGAUGE_IN_POSITION, AT_TOP, CLAMPING, AT_BOTTOM, DECOMPRESSED]) new ProcessChannelDeclaration(
-        id,
-        Digital(false),
-        true
-      )];
+      BACKGAUGE_IN_POSITION, AT_TOP, CLAMPING, AT_BOTTOM, DECOMPRESSED]) new ProcessChannelDeclaration(id,
+      Digital(false),
+      true)];
     // A stopped controller reports a runtime alarm through the native safe-output image.
     result.push(new ProcessChannelDeclaration(ALARM, Digital(true), true));
     result.push(new ProcessChannelDeclaration(ALARM_CODE, Analog(alarmCode(RuntimeFailure)), true));

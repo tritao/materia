@@ -32,13 +32,11 @@ class HobbingForces {
   public var peakActiveWindows(default, null):Int = 0;
   /** edgeWidth is an explicitly assumed effective engaged cutting-edge width, mm;
       interval volume alone cannot identify chip width and thickness separately. */
-  public function new(
-    stock:RingStock,
-    workRadius:Float,
-    pressureAngle:Float,
-    edgeWidth:Float,
-    ?material:KienzleMaterial
-  ) {
+  public function new(stock:RingStock,
+      workRadius:Float,
+      pressureAngle:Float,
+      edgeWidth:Float,
+      ?material:KienzleMaterial) {
     for (v in [workRadius, pressureAngle, edgeWidth]) if (!Math.isFinite(v)) throw "invalid force setup";
     if (workRadius <= 0
       || pressureAngle < 0 || pressureAngle >= Math.PI / 2 || edgeWidth <= 0) throw "invalid force setup";
@@ -66,16 +64,14 @@ class HobbingForces {
     var change = previous.compareStock(stock);
     if (change.gougeVolume() > 1e-9) throw "force observer stock gained material";
     var travel = hobRadius * Math.abs(end.b - start.b);
-    var sample = new HobbingForceSample(
-      pass,
+    var sample = new HobbingForceSample(pass,
       change.leftoverVolume(),
       travel,
       hobRadius,
       workRadius,
       edgeWidth,
       pressureAngle,
-      material
-    );
+      material);
     save();
     passes++;
     volume += sample.removedVolume;

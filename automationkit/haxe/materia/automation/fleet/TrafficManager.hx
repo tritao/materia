@@ -77,7 +77,8 @@ class TrafficManager {
         != signature) throw 'Robot "$robotId" must release its current route before reserving another';
       return true;
     }
-    if (ownsAnyResource(robotId)) throw 'Robot "$robotId" must release individual reservations before reserving a route';
+    if (ownsAnyResource(robotId))
+      throw 'Robot "$robotId" must release individual reservations before reserving a route';
     return acquire(resources, robotId, priority, signature);
   }
 
@@ -116,10 +117,8 @@ class TrafficManager {
     var limits = new Map<String, Float>();
     for (zone in speedZones()) for (laneId in zone.lanes()) {
       var current = limits.get(laneId);
-      if (current == null || zone.maximumSpeedMetersPerSecond < current) limits.set(
-        laneId,
-        zone.maximumSpeedMetersPerSecond
-      );
+      if (current == null || zone.maximumSpeedMetersPerSecond < current) limits.set(laneId,
+        zone.maximumSpeedMetersPerSecond);
     }
     return new FacilityRouter(facility).route(fromStationId, toStationId, unavailable, limits);
   }
@@ -221,8 +220,7 @@ class TrafficManager {
 
   public function waitingForLane(laneId:String):Array<String> return waitingRobots(laneKey(laneId));
 
-  public function waitingForIntersection(stationId:String):Array<String
-    > return waitingRobots(intersectionKey(stationId));
+  public function waitingForIntersection(stationId:String):Array<String> return waitingRobots(intersectionKey(stationId));
 
   function acquire(resources:Array<String>, robotId:String, priority:Int, signature:Null<String>):Bool {
     var waiter = findWaiter(robotId, resources);
@@ -314,10 +312,8 @@ class TrafficManager {
 
   function removeWaiter(robotId:String, ?resources:Array<String>):Void {
     var kept:Array<TrafficWaiter> = [];
-    for (waiter in waiters) if (waiter.robotId != robotId || (resources != null && !sameResources(
-      waiter.resources,
-      resources
-    ))) kept.push(waiter);
+    for (waiter in waiters) if (waiter.robotId != robotId || (resources != null && !sameResources(waiter.resources,
+      resources))) kept.push(waiter);
     waiters.splice(0, waiters.length);
     for (waiter in kept) waiters.push(waiter);
   }

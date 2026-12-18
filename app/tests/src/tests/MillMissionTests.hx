@@ -20,18 +20,15 @@ class MillMissionTests {
     return false;
   }
   static function programView(panel:app.editor.CncPanel, simulation:ApplicationSimulation,
-    tokens:haxeon.ui.theme.ThemeTokens, printer:Null<String>, session:ProjectDocumentSession):haxeon.ui.core.View {
+      tokens:haxeon.ui.theme.ThemeTokens, printer:Null<String>, session:ProjectDocumentSession):haxeon.ui.core.View {
     panel.update(simulation, session);
     return panel.build(simulation, tokens, printer);
   }
-  static function checkSpeedSlider(
-    simulation:ApplicationSimulation,
-    session:ProjectDocumentSession,
-    fonts:haxeon.ui.FontCollection,
-    id:String
-  ):Void {
-    var editor = new app.Main.ReferenceEditorApp(
-      fonts,
+  static function checkSpeedSlider(simulation:ApplicationSimulation,
+      session:ProjectDocumentSession,
+      fonts:haxeon.ui.FontCollection,
+      id:String):Void {
+    var editor = new app.Main.ReferenceEditorApp(fonts,
       RepositoryFiles.resolve("build/mill-speed-ui-" + Std.random(100000000) + ".json"),
       null,
       null,
@@ -39,8 +36,7 @@ class MillMissionTests {
       null,
       null,
       null,
-      true
-    );
+      true);
     var panel = new app.editor.CncPanel(), frame = new haxeon.ui.LayoutFrame(800, 600);
     var player = simulation.cncPlayer();
     if (player == null) throw "Missing CNC player";
@@ -55,38 +51,34 @@ class MillMissionTests {
       var x = bounds.x + 10 + (scale - 0.05) / 1.95 * (bounds.width - 20), y = bounds.y + bounds.height / 2;
       editor.ui.pointerDown(x, y, 0);
       editor.ui.pointerUp(x, y, 0);
-      var refreshed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session), frame);
-      check(
-        Math.abs(player.speedOverride - scale) < 1e-9,
-        id + " slider reaches " + scale + ", observed " + player.speedOverride
-      );
+      var refreshed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+        frame);
+      check(Math.abs(player.speedOverride - scale) < 1e-9,
+        id + " slider reaches " + scale + ", observed " + player.speedOverride);
       var updated = UiQuery.find(refreshed, "Speed override", AccessibilityRole.Slider);
-      check(
-        updated != null && updated.semantics != null && Math.abs(updated.semantics.numericValue - scale) < 1e-9,
-        "slider thumb agrees with player"
-      );
+      check(updated != null && updated.semantics != null && Math.abs(updated.semantics.numericValue - scale) < 1e-9,
+        "slider thumb agrees with player");
     }
     try {
       var diagnostic = "Motion program op 4: path.timing.stream.step failed with MotionKit error -6";
       @:privateAccess player.fail(diagnostic);
-      var failed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session), frame);
-      check(
-        find(failed, "Could not plan the next move") && !find(failed, diagnostic),
-        "failure is explained with diagnostics initially hidden"
-      );
+      var failed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+        frame);
+      check(find(failed, "Could not plan the next move") && !find(failed, diagnostic),
+        "failure is explained with diagnostics initially hidden");
       var detailButton = UiQuery.find(failed, "Technical details", AccessibilityRole.Button);
       if (detailButton == null || detailButton.resolved == null) throw "Missing error details action";
       var detailBounds = detailButton.resolved.clippedViewportBounds();
       editor.ui.pointerDown(detailBounds.x + detailBounds.width / 2, detailBounds.y + detailBounds.height / 2, 0);
       editor.ui.pointerUp(detailBounds.x + detailBounds.width / 2, detailBounds.y + detailBounds.height / 2, 0);
-      var expanded = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session), frame);
+      var expanded = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+        frame);
       check(find(expanded, diagnostic), "technical details disclose the exact diagnostic");
       check(simulation.reset(), "failed program can be reset");
-      var recovered = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session), frame);
-      check(
-        !find(recovered, diagnostic) && !find(recovered, "Could not plan the next move"),
-        "reset clears the error presentation"
-      );
+      var recovered = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+        frame);
+      check(!find(recovered, diagnostic) && !find(recovered, "Could not plan the next move"),
+        "reset clears the error presentation");
       for (scale in [0.05, 0.5, 1.0, 2.0]) select(scale);
       var timings:Array<Int> = [];
       for (scale in [0.5, 1.0, 2.0]) {
@@ -144,13 +136,10 @@ class MillMissionTests {
       var controller = new MissionController(session, simulation, () -> {}, _ -> {});
       var ready = controller.snapshot(), mission = ready.machining;
       if (mission == null) throw "Missing machining mission";
-      check(
-        ready.hasWork && ready.machiningPreview
+      check(ready.hasWork && ready.machiningPreview
         && ready.mission == null && mission.id == "bearing-block" && ready.machiningStatus == "Ready · Play to start",
-        id + " CNC mission ready without a robot mission"
-      );
-      var uiEditor = new app.Main.ReferenceEditorApp(
-        fonts,
+        id + " CNC mission ready without a robot mission");
+      var uiEditor = new app.Main.ReferenceEditorApp(fonts,
         RepositoryFiles.resolve("build/mill-mission-ui-" + Std.random(100000000) + ".json"),
         null,
         null,
@@ -158,49 +147,35 @@ class MillMissionTests {
         null,
         null,
         null,
-        true
-      );
-      var panel = uiEditor.ui.submit(
-        new MissionPanel().build(controller, uiEditor.appearance.theme.tokens),
-        new haxeon.ui.LayoutFrame(800, 600)
-      );
-      check(
-        find(panel, "Machine bearing block") && !find(panel, "This project has no mission."),
-        id + " Mission panel displays the CNC mission"
-      );
+        true);
+      var panel = uiEditor.ui.submit(new MissionPanel().build(controller, uiEditor.appearance.theme.tokens),
+        new haxeon.ui.LayoutFrame(800, 600));
+      check(find(panel, "Machine bearing block") && !find(panel, "This project has no mission."),
+        id + " Mission panel displays the CNC mission");
       var cncPanel = new app.editor.CncPanel();
-      var preview = uiEditor.ui.submit(
-        programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null, session),
-        new haxeon.ui.LayoutFrame(800, 600)
-      );
+      var preview = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null,
+        session),
+        new haxeon.ui.LayoutFrame(800, 600));
       var job = session.cncJob;
       if (job == null) throw "Missing CNC source";
       var originalSource = job.source;
-      check(
-        find(preview, "Ready · Play to start") && find(preview, "    1  " + originalSource.split("\n")[0]),
-        id + " program is readable before Play"
-      );
+      check(find(preview, "Ready · Play to start") && find(preview, "    1  " + originalSource.split("\n")[0]),
+        id + " program is readable before Play");
       check(!find(preview, "Hold"), id + " preview has no live execution controls");
       var replacement = originalSource.split("\n");
       replacement[0] = "; Changed preview";
       job.source = replacement.join("\n");
-      var changed = uiEditor.ui.submit(
-        programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null, session),
-        new haxeon.ui.LayoutFrame(800, 600)
-      );
-      check(
-        find(changed, "    1  ; Changed preview"),
-        id + " same-length program replacements refresh the displayed source"
-      );
+      var changed = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null,
+        session),
+        new haxeon.ui.LayoutFrame(800, 600));
+      check(find(changed, "    1  ; Changed preview"),
+        id + " same-length program replacements refresh the displayed source");
       job.source = originalSource;
-      var empty = uiEditor.ui.submit(
-        programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null, uiEditor.session),
-        new haxeon.ui.LayoutFrame(800, 600)
-      );
-      check(
-        find(empty, "This project has no machining or print program.") && !find(empty, "Ready · Play to start"),
-        id + " empty document clears prior source"
-      );
+      var empty = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null,
+        uiEditor.session),
+        new haxeon.ui.LayoutFrame(800, 600));
+      check(find(empty, "This project has no machining or print program.") && !find(empty, "Ready · Play to start"),
+        id + " empty document clears prior source");
       uiEditor.dispose();
       check(simulation.rebuild(session.sensors,
         session.scene, session), id + " simulation builds: " + simulation.error);
@@ -213,19 +188,15 @@ class MillMissionTests {
       var expected = conditions[0].position;
       conditions[0].position = expected + 0.01;
       simulation.step();
-      check(
-        player.failure != null && player.failure.indexOf("Workholding setup changed") >= 0,
-        id + " rejects an unclamped setup"
-      );
+      check(player.failure != null && player.failure.indexOf("Workholding setup changed") >= 0,
+        id + " rejects an unclamped setup");
       conditions[0].position = expected;
       check(simulation.reset(), id + " recovers after restoring workholding");
       for (i in 0...20) simulation.step();
       conditions[0].position = expected + 0.01;
       simulation.step();
-      check(
-        player.failure != null && player.failure.indexOf("Workholding setup changed") >= 0,
-        id + " detects setup changes during execution"
-      );
+      check(player.failure != null && player.failure.indexOf("Workholding setup changed") >= 0,
+        id + " detects setup changes during execution");
       conditions[0].position = expected;
       check(simulation.reset(), id + " resets after setup change during execution");
       for (i in 0...20) simulation.step();
@@ -236,11 +207,9 @@ class MillMissionTests {
         heldSteps++;
       }
       simulation.start();
-      check(
-        player.held() && controller.snapshot().machiningStatus == "Held",
+      check(player.held() && controller.snapshot().machiningStatus == "Held",
         id + " mission follows actual feed hold: "
-        + player.failure + " / held=" + player.held() + " / " + controller.snapshot().machiningStatus
-      );
+        + player.failure + " / held=" + player.held() + " / " + controller.snapshot().machiningStatus);
       simulation.stop();
       player.resume();
       check(controller.snapshot().machiningStatus == "Paused", id + " mission follows transport pause");
@@ -258,10 +227,8 @@ class MillMissionTests {
       check(controller.snapshot().machiningStatus == "Completed", id + " mission reports actual completion");
       for (i in 0...10) simulation.step();
       check(player.passes == 1, id + " completed mission does not restart automatically");
-      check(
-        simulation.reset() && controller.snapshot().machiningStatus == "Ready · Play to start",
-        id + " reset makes mission ready again"
-      );
+      check(simulation.reset() && controller.snapshot().machiningStatus == "Ready · Play to start",
+        id + " reset makes mission ready again");
       checkSpeedSlider(simulation, session, fonts, id);
       simulation.stop();
       simulation.dispose();

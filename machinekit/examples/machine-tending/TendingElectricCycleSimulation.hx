@@ -33,27 +33,23 @@ class TendingElectricCycleSimulation {
     if (!value) throw message;
   }
   function tick(request:Int = 0, complete:Bool = false):RobotInterfaceOutputs {
-    var output = plc.update(
-      new RobotInterfaceInput(
-        request == 1,
-        request == 2,
-        request == 3,
-        request == 4,
-        request == 5,
-        !inside,
-        false,
-        doorOpen,
-        !doorOpen,
-        clamped,
-        !clamped,
-        part != null,
-        !running,
-        !running,
-        complete,
-        false
-      ),
-      0.01
-    );
+    var output = plc.update(new RobotInterfaceInput(request == 1,
+      request == 2,
+      request == 3,
+      request == 4,
+      request == 5,
+      !inside,
+      false,
+      doorOpen,
+      !doorOpen,
+      clamped,
+      !clamped,
+      part != null,
+      !running,
+      !running,
+      complete,
+      false),
+      0.01);
     require(output.alarm == 0, 'PLC interlock alarm ${output.alarm}');
     return output;
   }
@@ -71,31 +67,25 @@ class TendingElectricCycleSimulation {
     if (!needed && !inject) return;
     var limits:Dynamic = separating ? row.guardLimits.withdrawal : row.guardLimits.approach;
     var expected:Array<String> = cast row.guardLimits.expectedContacts;
-    var action = new TendingGuardedAction(
-      expected,
+    var action = new TendingGuardedAction(expected,
       Math.max(0.12, limits.maxTravelMm),
       90,
       null,
       null,
       !Reflect.hasField(row.guardLimits.approach,
-      "requireContactAtArrival") || row.guardLimits.approach.requireContactAtArrival == true
-    );
-    action.observe(
-      0.01,
+      "requireContactAtArrival") || row.guardLimits.approach.requireContactAtArrival == true);
+    action.observe(0.01,
       0,
       inject ? ["unexpected robot/fixture"] : separating ? [expected[0]] : [],
       0,
       false,
-      separating
-    );
-    if (!action.stopped) action.observe(
-      0.01,
+      separating);
+    if (!action.stopped) action.observe(0.01,
       Math.min(action.maxTravelMm, limits.maxTravelMm),
       separating ? [] : [expected[0]],
       0,
       true,
-      separating
-    );
+      separating);
     if (inject) injected = true;
     require(action.complete && !action.stopped, 'Guarded action stopped: ${action.failure}');
     guards++;
@@ -113,10 +103,8 @@ class TendingElectricCycleSimulation {
       for (operation in production.operations()) {
         switch (operation) {
           case Collect(slot, tool, _, _):
-            require(
-              parked && !closing && !doorOpen && !held.exists(side(tool)) && !collected.exists(slot),
-              "Invalid collect state"
-            );
+            require(parked && !closing && !doorOpen && !held.exists(side(tool)) && !collected.exists(slot),
+              "Invalid collect state");
             var row = route('infeedTray-${production.rowOf(slot)}-${production.columnOf(slot)}', tool);
             guard(row, false);
             held.set(side(tool), slot);
@@ -133,10 +121,9 @@ class TendingElectricCycleSimulation {
             clamped = false;
             tick();
           case Load(tool, fromTool):
-            require(
-              parked && doorOpen && !closing && !clamped && part == null && held.exists(side(tool)) && fromTool == null,
-              "Invalid electric load state"
-            );
+            require(parked && doorOpen && !closing && !clamped && part == null && held.exists(side(tool))
+              && fromTool == null,
+              "Invalid electric load state");
             var row = route("vise-load", tool);
             inside = true;
             parked = false;
@@ -148,18 +135,14 @@ class TendingElectricCycleSimulation {
             require(inside && part != null && !clamped && !held.exists(side(tool)), "Release must precede withdrawal");
             withdraw(route("vise-load", tool));
           case Clamp:
-            require(
-              parked && doorOpen && part != null && !running && !closing,
-              "Clamp must follow withdrawal and precede door closure"
-            );
+            require(parked && doorOpen && part != null && !running && !closing,
+              "Clamp must follow withdrawal and precede door closure");
             tick(3);
             clamped = true;
             tick();
           case RequestDoorClose:
-            require(
-              parked && !inside && doorOpen && !closing && !running && (part == null || clamped),
-              "Unsafe door request"
-            );
+            require(parked && !inside && doorOpen && !closing && !running && (part == null || clamped),
+              "Unsafe door request");
             tick(2);
             closing = true;
           case DoorClosed:
@@ -180,11 +163,9 @@ class TendingElectricCycleSimulation {
             require(tick(0, true).cycleComplete, "PLC did not acknowledge cut completion");
             tick();
           case Unload(slot, tool):
-            require(
-              parked
+            require(parked
               && doorOpen && !running && clamped && part == slot && finished.exists(slot) && !held.exists(side(tool)),
-              "Invalid unload state"
-            );
+              "Invalid unload state");
             var row = route("vise-seat", tool);
             inside = true;
             parked = false;
@@ -206,11 +187,9 @@ class TendingElectricCycleSimulation {
             require(inside && held.exists(side(tool)) && !clamped, "Pickup withdrawal before confirmed grasp/unclamp");
             withdraw(route("vise-seat", tool));
           case Deliver(slot, tool, _, returnToPark):
-            require(
-              parked && !closing && !doorOpen && held.get(side(tool)) == slot
+            require(parked && !closing && !doorOpen && held.get(side(tool)) == slot
               && held.exists(side(tool)) && finished.exists(slot) && !delivered.exists(slot) && returnToPark,
-              "Invalid delivery state"
-            );
+              "Invalid delivery state");
             var row = route('outfeedTray-${production.rowOf(slot)}-${production.columnOf(slot)}', tool);
             guard(row, false);
             held.remove(side(tool));
@@ -230,10 +209,8 @@ class TendingElectricCycleSimulation {
       }
     } catch (error:Dynamic) {
       if (injectGraspFailure && injected) {
-        require(
-          clamped && part == 0 && !held.exists("a") && held.exists("b") && held.get("b") == 1 && cuts == 1,
-          "Grasp failure opened the vise or lost a part"
-        );
+        require(clamped && part == 0 && !held.exists("a") && held.exists("b") && held.get("b") == 1 && cuts == 1,
+          "Grasp failure opened the vise or lost a part");
         return {
           passed: true,
           injectedGraspFailureStopped: true,
@@ -244,17 +221,13 @@ class TendingElectricCycleSimulation {
         };
       }
       if (!injectLoadFailure || !injected) throw error;
-      require(
-        held.exists("a") && held.get("a") == 0 && part == null && cuts == 0 && !clamped,
-        "Contact fault lost or released payload"
-      );
+      require(held.exists("a") && held.get("a") == 0 && part == null && cuts == 0 && !clamped,
+        "Contact fault lost or released payload");
       return {passed: true, injectedFaultStopped: true, payloadRetained: true, automaticRetry: false, events: events};
     }
-    require(
-      !injectLoadFailure && !injectGraspFailure
+    require(!injectLoadFailure && !injectGraspFailure
       && cuts == 4 && part == null && !running && parked && !doorOpen && !held.exists("a") && !held.exists("b"),
-      "Cycle did not finish in a safe final model state"
-    );
+      "Cycle did not finish in a safe final model state");
     for (slot in [0, 1, 2, 3]) require(delivered.exists(slot) && finished.exists(slot), "Production lost a part");
     return {
       passed: true,

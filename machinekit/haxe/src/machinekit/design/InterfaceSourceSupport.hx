@@ -6,12 +6,10 @@ import materia.assembly.AssemblyDefinition.KinematicJoint;
 
 /** One reference resolver for design diagnostics and detached tooling snapshots. */
 class InterfaceSourceSupport {
-  public static function precision(
-    members:Map<String, MachineComponent>,
-    partId:String,
-    interfaceId:String,
-    definitionId:String
-  ):materia.casting.InterfaceRequirement {
+  public static function precision(members:Map<String, MachineComponent>,
+      partId:String,
+      interfaceId:String,
+      definitionId:String):materia.casting.InterfaceRequirement {
     var component = members.get(partId);
     if (component == null) throw "Unknown relationship component: " + partId;
     var interfaces = DesignInterfaces.of(component);

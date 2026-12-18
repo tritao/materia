@@ -23,16 +23,14 @@ class HolonomicOdometryLocalization implements Localization {
   var varianceYaw:Float = 0.0;
   var currentState:Null<LocalizationState> = null;
 
-  public function new(
-    wheelJoints:Array<Int>,
-    wheelRadius:Float,
-    baseRadius:Float,
-    ?referenceFrame:String = "odom",
-    ?bodyFrame:String = "base",
-    ?variancePerMeter:Float = 0.01,
-    ?yawVariancePerRadian:Float = 0.02,
-    ?initialPose:Pose2
-  ) {
+  public function new(wheelJoints:Array<Int>,
+      wheelRadius:Float,
+      baseRadius:Float,
+      ?referenceFrame:String = "odom",
+      ?bodyFrame:String = "base",
+      ?variancePerMeter:Float = 0.01,
+      ?yawVariancePerRadian:Float = 0.02,
+      ?initialPose:Pose2) {
     if (!Math.isFinite(variancePerMeter) || variancePerMeter < 0.0 || !Math.isFinite(yawVariancePerRadian)
       || yawVariancePerRadian < 0.0) throw "Holonomic odometry noise rates must be finite and non-negative";
     this.referenceFrame = referenceFrame;
@@ -47,8 +45,7 @@ class HolonomicOdometryLocalization implements Localization {
     varianceX += variancePerMeter * Math.abs(odometry.lastDistance);
     varianceY += variancePerMeter * Math.abs(odometry.lastLateralDistance);
     varianceYaw += yawVariancePerRadian * Math.abs(odometry.lastHeadingChange);
-    currentState = new LocalizationState(
-      snapshot.sourceSequence,
+    currentState = new LocalizationState(snapshot.sourceSequence,
       pose,
       referenceFrame,
       bodyFrame,
@@ -57,8 +54,7 @@ class HolonomicOdometryLocalization implements Localization {
       snapshot.sourceTimestampNs,
       snapshot.receivedTimestampNs,
       snapshot.sourceClockId,
-      snapshot.receivedClockId
-    );
+      snapshot.receivedClockId);
     return currentState;
   }
 

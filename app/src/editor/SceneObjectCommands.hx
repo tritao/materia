@@ -29,39 +29,32 @@ import haxeon.ui.core.UiEvent.UiModifier;
       app.runSceneEdit("Could not create extrusion", function() app.scene.createExtrusion());
     }, null, function() return app.canEditObjects() && app.scene.canCreateExtrusion()));
     app.commands.register(new Command("scene.create-sheet-base", "Create sheet base", function() {
-      app.runSceneEdit(
-        "Could not create sheet base",
-        function() return app.scene.createSheetBase(app.scene.sheetAuthoring.stock(app.session.customMaterials))
-      );
+      app.runSceneEdit("Could not create sheet base",
+        function() return app.scene.createSheetBase(app.scene.sheetAuthoring.stock(app.session.customMaterials)));
     }, null, function() return app.canEditObjects() && app.scene.canCreateExtrusion()));
     app.commands.register(new Command("scene.create-sheet-flange", "Create edge flange", function() {
       var input = app.scene.sheetAuthoring;
-      app.runSceneEdit(
-        "Could not create sheet flange",
-        function() return app.scene.createSheetFlange(
-          SheetMetalAuthoring.number(input.length, "Flange length"),
-          SheetMetalAuthoring.number(input.angleDegrees, "Bend angle") * Math.PI / 180,
-          SheetMetalAuthoring.number(input.radius, "Inner radius")
-        )
-      );
+      app.runSceneEdit("Could not create sheet flange",
+        function() return app.scene.createSheetFlange(SheetMetalAuthoring.number(input.length, "Flange length"),
+        SheetMetalAuthoring.number(input.angleDegrees, "Bend angle") * Math.PI / 180,
+        SheetMetalAuthoring.number(input.radius, "Inner radius")));
     }, null, function() return app.canEditObjects() && app.scene.canCreateSheetFlange()));
     for (format in ["dxf", "svg"]) {
       var extension = format;
       app.commands.register(new Command("scene.export-sheet-" + extension,
         "Export flat " + extension.toUpperCase(), function() {
-        var chooser = app.files;
-        if (chooser == null) return;
-        chooser.chooseExport("Export flat pattern", "Flat pattern." + extension, function(path, error) {
-          if (error != null) {
-            app.log(error);
-            return;
-          }
-          if (path == null) return;
-          try app.scene.exportSelectedSheet(path,
-            extension == "svg") catch (failure:Dynamic) app.log("Flat export failed: " + Std.string(failure));
-        }
-        );
-      }, null, function() return app.files != null && app.scene.selectedSheetFeature() != null));
+          var chooser = app.files;
+          if (chooser == null) return;
+          chooser.chooseExport("Export flat pattern", "Flat pattern." + extension, function(path, error) {
+            if (error != null) {
+              app.log(error);
+              return;
+            }
+            if (path == null) return;
+            try app.scene.exportSelectedSheet(path,
+              extension == "svg") catch (failure:Dynamic) app.log("Flat export failed: " + Std.string(failure));
+          });
+        }, null, function() return app.files != null && app.scene.selectedSheetFeature() != null));
     }
     app.commands.register(new Command("scene.roll-back-to-feature", "Roll back to selected feature", function() {
       var step = selectedStep(app);
@@ -109,14 +102,11 @@ import haxeon.ui.core.UiEvent.UiModifier;
           "Move job step up";
         default:
           "Move job step down";
-      }, function() app.runSceneEdit(
-        "Could not edit worker job",
-        function() return HumanWorkerKind.command(app.scene, selected)
-      ), null, function() {
-        var selectedObject = app.scene.object(app.scene.selectedId);
-        return app.canEditObjects() && selectedObject != null && selectedObject.kind == HumanWorkerKind.KIND;
-      }
-      ));
+      }, function() app.runSceneEdit("Could not edit worker job",
+        function() return HumanWorkerKind.command(app.scene, selected)), null, function() {
+          var selectedObject = app.scene.object(app.scene.selectedId);
+          return app.canEditObjects() && selectedObject != null && selectedObject.kind == HumanWorkerKind.KIND;
+        }));
     }
     app.commands.register(new Command("scene.create-bracket", "Add L bracket", function() {
       app.runSceneEdit("Could not add L bracket", function() app.scene.createBracket());
@@ -129,9 +119,10 @@ import haxeon.ui.core.UiEvent.UiModifier;
     }, null, function() return app.canEditObjects() && app.scene.canBeginSelectedSketchEdit()));
     app.commands.register(new Command("scene.repair-sketch-support-face",
       "Repair selected sketch support face", function() {
-      app.runSceneEdit("Could not repair sketch support face", function() app.scene.repairSelectedSketchSupportFace());
+        app.runSceneEdit("Could not repair sketch support face",
+          function() app.scene.repairSelectedSketchSupportFace());
 
-    }, null, function() return app.canEditObjects() && app.scene.canRepairSelectedSketchSupportFace()));
+      }, null, function() return app.canEditObjects() && app.scene.canRepairSelectedSketchSupportFace()));
     app.commands.register(new Command("scene.apply-sketch", "Apply sketch draft", function() {
       app.runSceneEdit("Could not apply sketch draft", function() app.scene.applySelectedSketchEdit());
 
@@ -162,8 +153,7 @@ import haxeon.ui.core.UiEvent.UiModifier;
           app.log("Imported STEP part: " + path);
         } catch (failure:Dynamic) app.log("STEP import failed: " + Std.string(failure));
 
-      }
-      );
+      });
     }, null, function() return app.canEditObjects() && app.files != null && app.scene.canCreate()));
     app.commands.register(new Command("scene.add-face-hole", "Add hole on selected face", function() {
       app.runSceneEdit("Could not add hole", function() app.scene.addHoleOnSelectedFace());
@@ -182,13 +172,11 @@ import haxeon.ui.core.UiEvent.UiModifier;
           app.log("Exported STEP: " + path);
         } catch (failure:Dynamic) app.log("STEP export failed: " + Std.string(failure));
 
-      }
-      );
+      });
     }, null, function() {
       var selected = app.scene.object(app.scene.selectedId);
       return !app.documents.blocked() && app.files != null && selected != null && app.scene.isCadPart(selected.id);
-    }
-    ));
+    }));
     app.commands.register(new Command("scene.duplicate", "Duplicate", function() {
       app.runSceneEdit("Could not duplicate object", function() app.scene.duplicateSelected());
     }, new Shortcut(UiKey.D, UiModifier.Control), function() return app.canEditObjects()

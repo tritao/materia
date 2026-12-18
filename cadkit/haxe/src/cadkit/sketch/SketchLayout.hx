@@ -25,9 +25,9 @@ class SketchLayout {
   /** Lengths are solved divided by this (see `characteristicScale`). */
   public var normalizationScale:Float = 1;
   public final solveTolerance:Float;
-  final cancellationCheck:Null<Void -> Bool>;
+  final cancellationCheck:Null<Void->Bool>;
 
-  public function new(sketch:ConstrainedSketch, cancellationCheck:Null<Void -> Bool>) {
+  public function new(sketch:ConstrainedSketch, cancellationCheck:Null<Void->Bool>) {
     this.sketch = sketch;
     this.cancellationCheck = cancellationCheck;
     constraintList = [for (constraint in sketch.constraints()) if (!constraint.reference) constraint];
@@ -56,15 +56,13 @@ class SketchLayout {
   }
 
   public function invalid(message:String,
-    ids:Array<String>):SketchSolveError return new SketchSolveError(new SolveDiagnostic(
-      "invalid",
-      false,
-      1e300,
-      variableCount,
-      0,
-      ids,
-      message
-    ));
+      ids:Array<String>):SketchSolveError return new SketchSolveError(new SolveDiagnostic("invalid",
+    false,
+    1e300,
+    variableCount,
+    0,
+    ids,
+    message));
 
   /** Checks settings, points, entities and constraint values (references are checked by evaluating once). */
   public function validate():Void {
@@ -73,34 +71,28 @@ class SketchLayout {
     if (!Math.isFinite(sketch.settings.tolerance)
       || sketch.settings.tolerance <= 0 || !Math.isFinite(sketch.settings.rankTolerance)
       || sketch.settings.rankTolerance <= 0 || sketch.settings.maxIterations <= 0
-      || !Math.isFinite(sketch.settings.initialDamping) || sketch.settings.initialDamping <= 0) throw invalid(
-        "solver tolerances, iteration limit, and damping must be finite and positive",
-        []
-      );
-    for (point in sketch.points()) if (!Math.isFinite(point.x) || !Math.isFinite(point.y)) throw invalid(
-      "point coordinates must be finite",
-      [point.id]
-    );
+      || !Math.isFinite(sketch.settings.initialDamping) || sketch.settings.initialDamping <= 0)
+      throw invalid("solver tolerances, iteration limit, and damping must be finite and positive",
+        []);
+    for (point in sketch.points()) if (!Math.isFinite(point.x)
+      || !Math.isFinite(point.y)) throw invalid("point coordinates must be finite",
+      [point.id]);
     for (entity in sketch.entities()) {
       if (!points.exists(entity.first)
-        || (entity.kind == "line" && (entity.second == null || !points.exists(entity.second)))) throw invalid(
-          "entity references a missing point",
-          [entity.id]
-        );
-      if (entity.kind != "line" && entity.kind != "circle" && entity.kind != "arc") throw invalid(
-        "unsupported entity kind",
-        [entity.id]
-      );
+        || (entity.kind == "line" && (entity.second == null || !points.exists(entity.second))))
+        throw invalid("entity references a missing point",
+          [entity.id]);
+      if (entity.kind != "line" && entity.kind != "circle"
+        && entity.kind != "arc") throw invalid("unsupported entity kind",
+        [entity.id]);
       if ((entity.kind == "circle"
-        || entity.kind == "arc") && (!Math.isFinite(entity.radius) || entity.radius <= 0)) throw invalid(
-          "circle and arc radii must be positive",
-          [entity.id]
-        );
+        || entity.kind == "arc")
+        && (!Math.isFinite(entity.radius) || entity.radius <= 0)) throw invalid("circle and arc radii must be positive",
+        [entity.id]);
       if (entity.kind == "arc" && (!Math.isFinite(entity.startAngle)
-        || !Math.isFinite(entity.endAngle) || Math.abs(entity.endAngle - entity.startAngle) < 1e-12)) throw invalid(
-          "arc angles must be finite and span a nonzero angle",
-          [entity.id]
-        );
+        || !Math.isFinite(entity.endAngle) || Math.abs(entity.endAngle - entity.startAngle) < 1e-12))
+        throw invalid("arc angles must be finite and span a nonzero angle",
+          [entity.id]);
       if (entity.kind == "line") {
         var a:SketchPoint = cast points.get(entity.first);
         var b:SketchPoint = cast points.get(entity.second);
@@ -111,15 +103,13 @@ class SketchLayout {
     for (constraint in constraintList) {
       if (constraintIndex++ % 16 == 0) checkCancelled();
       if (!Math.isFinite(constraint.value)) throw invalid("constraint values must be finite", [constraint.id]);
-      if (SketchConstraint.mustBePositive(constraint.kind) && constraint.value <= 0) throw invalid(
-        "distance and radius constraints must be positive",
-        [constraint.id]
-      );
+      if (SketchConstraint.mustBePositive(constraint.kind)
+        && constraint.value <= 0) throw invalid("distance and radius constraints must be positive",
+        [constraint.id]);
     }
-    for (constraint in referenceList) if (!SketchConstraint.isDimension(constraint.kind)) throw invalid(
-      "only distances, radii and angles can be reference dimensions",
-      [constraint.id]
-    );
+    for (constraint in referenceList) if (!SketchConstraint.isDimension(constraint.kind))
+      throw invalid("only distances, radii and angles can be reference dimensions",
+      [constraint.id]);
   }
 
   /** The authored pose: point x/y pairs, then radii. */
@@ -138,15 +128,13 @@ class SketchLayout {
     var x:Array<Float> = [];
     for (point in sketch.points()) {
       var value = [point.x, point.y];
-      if (seed != null) try value = seed.point(point.id) catch (_:Dynamic) {
-      }
+      if (seed != null) try value = seed.point(point.id) catch (_:Dynamic) {}
       x.push(value[0]);
       x.push(value[1]);
     }
     for (entity in sketch.entities()) if (entity.kind == "circle" || entity.kind == "arc") {
       var radius = entity.radius;
-      if (seed != null) try radius = seed.radius(entity.id) catch (_:Dynamic) {
-      }
+      if (seed != null) try radius = seed.radius(entity.id) catch (_:Dynamic) {}
       x.push(radius);
     }
     return x;
@@ -167,10 +155,8 @@ class SketchLayout {
       var index:Int = cast radiusIndex.get(entity.id);
       scale = Math.max(scale, Math.abs(x[index]));
     }
-    for (constraint in constraintList) if (SketchConstraint.isLengthDimension(constraint.kind)) scale = Math.max(
-        scale,
-        Math.abs(constraint.value)
-      );
+    for (constraint in constraintList) if (SketchConstraint.isLengthDimension(constraint.kind)) scale = Math.max(scale,
+      Math.abs(constraint.value));
     return scale > 0 ? scale : 1;
   }
 

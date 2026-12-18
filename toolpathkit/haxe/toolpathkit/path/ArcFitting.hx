@@ -47,14 +47,12 @@ class ArcFitting {
   }
 
   /** The lines through `points`, with every long enough stretch on a circle as one arc. */
-  static function emitRun(
-    points:Array<Point3>,
-    feed:Float,
-    blend:Float,
-    span:Provenance,
-    tolerance:Float,
-    result:Array<ToolpathOp>
-  ):Void {
+  static function emitRun(points:Array<Point3>,
+      feed:Float,
+      blend:Float,
+      span:Provenance,
+      tolerance:Float,
+      result:Array<ToolpathOp>):Void {
     var i = 0, last = points.length - 1;
     while (i < last) {
       var best:Null<PathGeometry> = null, bestEnd = -1;
@@ -100,10 +98,8 @@ class ArcFitting {
       if (chord >= 2.0 * radius) return null;
       // How far the arc bulges from this chord.
       if (radius - Math.sqrt(radius * radius - chord * chord / 4.0) > tolerance) return null;
-      var turn = Math.atan2(
-        (q.x - cx) * (p.y - cy) - (q.y - cy) * (p.x - cx),
-        (q.x - cx) * (p.x - cx) + (q.y - cy) * (p.y - cy)
-      );
+      var turn = Math.atan2((q.x - cx) * (p.y - cy) - (q.y - cy) * (p.x - cx),
+        (q.x - cx) * (p.x - cx) + (q.y - cy) * (p.y - cy));
       var sign = turn > 0.0 ? 1.0 : -1.0;
       if (direction != 0.0 && sign != direction) return null;
       direction = sign;

@@ -57,12 +57,10 @@ class PlannerTests extends MotionKitTestSupport {
   }
 
   public function testNativePathLowering():Void {
-    var samples = new JointPathSamples(
-      [0.0, 1.0, 2.0],
+    var samples = new JointPathSamples([0.0, 1.0, 2.0],
       [[0.0], [1.0], [4.0]],
       [[0.0], [2.0], [4.0]],
-      [[2.0], [2.0], [2.0]]
-    );
+      [[2.0], [2.0], [2.0]]);
     var path = new NativeJointPath(samples);
     var law = new PathTimeLaw([
       new PathTimeStage(Trajectory.nanoseconds(0.0), Trajectory.nanoseconds(1.0), 0.0, 1.0, 0.0),
@@ -73,12 +71,10 @@ class PlannerTests extends MotionKitTestSupport {
     var distances = law.timesToDistances([0.0, 0.5, 1.0, 1.5, 2.0, 3.0, -1.0]);
     var expected = [0.0, 0.5, 1.0, 1.5, 2.0, 2.0, 0.0];
     check(distances.length == expected.length, "time-to-distance returns one distance per time");
-    for (index in 0...expected.length) near(
-      distances[index],
+    for (index in 0...expected.length) near(distances[index],
       expected[index],
       "time-to-distance follows the stages",
-      1e-12
-    );
+      1e-12);
     check(law.timesToDistances([]).length == 0, "time-to-distance accepts an empty batch");
     throws(function() law.timesToDistances([0.5, Math.NaN]), "time-to-distance rejects non-finite times");
     var trajectory = path.lower(law, 1e-6);
@@ -91,10 +87,8 @@ class PlannerTests extends MotionKitTestSupport {
   public function testToppraPathTiming():Void {
     var path = new JointPathSamples([0.0, 1.0], [[0.0], [1.0]], [[1.0], [1.0]], [[0.0], [0.0]]);
     var timed = new ToppraPathTiming(1e-8).time(path, new PathTimingLimits([0.4], [1.0]));
-    check(
-      timed.trajectory.durationSeconds() > 2.8 && timed.trajectory.durationSeconds() < 3.1,
-      'TOPP-RA respects velocity limit (${timed.trajectory.durationSeconds()})'
-    );
+    check(timed.trajectory.durationSeconds() > 2.8 && timed.trajectory.durationSeconds() < 3.1,
+      'TOPP-RA respects velocity limit (${timed.trajectory.durationSeconds()})');
     near(timed.distanceToTime(1.0), timed.trajectory.durationSeconds(), "TOPP-RA end distance maps to end time", 1e-6);
     check(timed.bindingConstraints.length > 0, "TOPP-RA reports binding constraints");
     // The direct inverse must agree with the forward map at every sample: time -> distance -> time.
@@ -115,35 +109,27 @@ class PlannerTests extends MotionKitTestSupport {
   }
 
   public function testSimplePathTimingContract():Void {
-    var path = new JointPathSamples(
-      [0.0, 0.4, 1.0],
+    var path = new JointPathSamples([0.0, 0.4, 1.0],
       [[0.0], [0.4], [1.0]],
       [[1.0], [1.0], [1.0]],
-      [[0.0], [0.0], [0.0]]
-    );
+      [[0.0], [0.0], [0.0]]);
     var limits = new PathTimingLimits([0.4], [0.8], [0.3, 0.25], 0.0, 0.0);
     var backend:PathTimingBackend = new SimplePathTiming(0.01);
     var timed = backend.time(path, limits);
-    near(
-      timed.trajectory.evaluate(0.0).positions[0],
+    near(timed.trajectory.evaluate(0.0).positions[0],
       0.0,
       "simple path timing starts at the authored joint position",
-      1e-12
-    );
-    near(
-      timed.trajectory.evaluate(timed.trajectory.durationSeconds()).positions[0],
+      1e-12);
+    near(timed.trajectory.evaluate(timed.trajectory.durationSeconds()).positions[0],
       1.0,
       "simple path timing reaches the authored joint endpoint",
-      1e-12
-    );
+      1e-12);
     check(!timed.hasDirectInverse(), "simple path timing has no closed-form inverse, so callers search");
     near(timed.distanceToTime(0.0), 0.0, "distance-to-time map hits the path start exactly", 1e-12);
-    near(
-      timed.distanceToTime(1.0),
+    near(timed.distanceToTime(1.0),
       timed.trajectory.durationSeconds(),
       "distance-to-time map hits the path end exactly",
-      1e-9
-    );
+      1e-9);
     var previousTime = -1.0;
     for (sample in 0...21) {
       var time = timed.distanceToTime(sample / 20.0);
@@ -158,10 +144,8 @@ class PlannerTests extends MotionKitTestSupport {
       var duration = Int64.toFloat(segment.durationNs) * 1e-9;
       if (previousVelocity != null) {
         var averageDuration = 0.5 * (previousDuration + duration);
-        check(
-          Math.abs(velocity - previousVelocity) <= 0.8 * averageDuration + 0.001,
-          "simple path timing respects joint-derived acceleration between chords"
-        );
+        check(Math.abs(velocity - previousVelocity) <= 0.8 * averageDuration + 0.001,
+          "simple path timing respects joint-derived acceleration between chords");
       }
       previousVelocity = velocity;
       previousDuration = duration;
@@ -169,10 +153,8 @@ class PlannerTests extends MotionKitTestSupport {
     check(timed.bindingConstraints.length > 0, "simple path timing reports a binding constraint");
     timed.trajectory.dispose();
 
-    throws(
-      function() new JointPathSamples([0.0, 0.0], [[0.0], [1.0]], [[1.0], [1.0]], [[0.0], [0.0]]),
-      "joint path samples require strictly increasing path positions"
-    );
+    throws(function() new JointPathSamples([0.0, 0.0], [[0.0], [1.0]], [[1.0], [1.0]], [[0.0], [0.0]]),
+      "joint path samples require strictly increasing path positions");
     throws(function() new PathTimingLimits([0.0], [1.0]), "path timing requires positive joint velocity limits");
   }
 
@@ -203,21 +185,13 @@ class PlannerTests extends MotionKitTestSupport {
           var line:LineSegment = cast primitive;
           var dx = line.end.x - line.start.x, dy = line.end.y - line.start.y, dz = line.end.z - line.start.z;
           var length2 = dx * dx + dy * dy + dz * dz;
-          var t = length2 <= 0.0 ? 0.0 : Math.max(
-            0.0,
-            Math.min(
-              1.0,
-              ((point.x - line.start.x) * dx + (point.y - line.start.y) * dy + (point.z - line.start.z) * dz) / length2
-            )
-          );
-          best = Math.min(
-            best,
-            point.distanceTo(new PathPoint(line.start.x + t * dx, line.start.y + t * dy, line.start.z + t * dz))
-          );
-        } else for (step in 0...4001) best = Math.min(
-          best,
-          point.distanceTo(primitive.pointAt(primitive.length() * step / 4000))
-        );
+          var t = length2 <= 0.0 ? 0.0 : Math.max(0.0,
+            Math.min(1.0,
+            ((point.x - line.start.x) * dx + (point.y - line.start.y) * dy + (point.z - line.start.z) * dz) / length2));
+          best = Math.min(best,
+            point.distanceTo(new PathPoint(line.start.x + t * dx, line.start.y + t * dy, line.start.z + t * dz)));
+        } else for (step in 0...4001) best = Math.min(best,
+          point.distanceTo(primitive.pointAt(primitive.length() * step / 4000)));
       }
       return best;
     }
@@ -240,58 +214,43 @@ class PlannerTests extends MotionKitTestSupport {
     for (_ in 0...200) {
       var point = new PathPoint(random() * 0.6 - 0.2, random() * 0.6 - 0.2, random() * 0.3 - 0.3);
       var dx = rapid.end.x - rapid.start.x, dy = rapid.end.y - rapid.start.y, dz = rapid.end.z - rapid.start.z;
-      var t = Math.max(
-        0.0,
-        Math.min(
-          1.0,
-          ((point.x - rapid.start.x)
-        * dx + (point.y - rapid.start.y) * dy + (point.z - rapid.start.z) * dz) / (dx * dx + dy * dy + dz * dz)
-      )
-      );
+      var t = Math.max(0.0,
+        Math.min(1.0,
+        ((point.x - rapid.start.x)
+        * dx + (point.y - rapid.start.y) * dy + (point.z - rapid.start.z) * dz) / (dx * dx + dy * dy + dz * dz)));
       var scan = point.distanceTo(new PathPoint(rapid.start.x + t * dx,
         rapid.start.y + t * dy, rapid.start.z + t * dz));
       // Samples 9.4 um apart along the arc: the scan is at most 4.7 um long of the exact distance.
       for (step in 0...100001) scan = Math.min(scan, point.distanceTo(wide.pointAt(wide.length() * step / 100000)));
       longWorst = Math.max(longWorst, Math.abs(longPath.distanceTo(point) - scan));
     }
-    check(
-      longWorst < 5e-6,
-      'a full-travel three-axis rapid and a 200 mm arc are indexed and measured like a scan: $longWorst'
-    );
+    check(longWorst < 5e-6,
+      'a full-travel three-axis rapid and a 200 mm arc are indexed and measured like a scan: $longWorst');
 
     var feed = 0.05;
     function waypoint(x:Float):PoseWaypoint return new PoseWaypoint(new Pose3(x, 0.0, 0.0), 1e-6, 1e-3);
-    var lines:Array<motionkit.path.PosePrimitive> = [for (i in 0...8010) new PoseLine(
-      waypoint(i * 0.001),
+    var lines:Array<motionkit.path.PosePrimitive> = [for (i in 0...8010) new PoseLine(waypoint(i * 0.001),
       waypoint((i + 1) * 0.001),
       OrientationPolicy.Fixed,
       0.1,
-      feed
-    )];
+      feed)];
     var pose = new PosePath("work", lines);
-    check(
-      pose.indexAt(0.0) == 0 && pose.indexAt(0.001) == 0 && pose.indexAfter(0.001) == 1 && pose.indexAt(0.0015) == 1,
-      "a distance on a boundary belongs to the primitive that ends there, or the one that starts there"
-    );
-    check(
-      pose.indexAt(pose.length()) == lines.length - 1 && pose.indexAfter(pose.length()) == lines.length - 1,
-      "the end of the path is in its last primitive"
-    );
+    check(pose.indexAt(0.0) == 0 && pose.indexAt(0.001) == 0 && pose.indexAfter(0.001) == 1
+      && pose.indexAt(0.0015) == 1,
+      "a distance on a boundary belongs to the primitive that ends there, or the one that starts there");
+    check(pose.indexAt(pose.length()) == lines.length - 1 && pose.indexAfter(pose.length()) == lines.length - 1,
+      "the end of the path is in its last primitive");
     near(pose.startOf(2500), 2.5, "primitives start where the ones before them end", 1e-9);
     near(pose.waypointAt(2.5004).pose.x, 2.5004, "a pose along a long path", 1e-9);
     var sections = ProgramCompiler.timingSections(pose);
-    check(
-      sections.length == 1 && sections[0].path.primitives.length == lines.length && sections[0].offset == 0.0,
-      'a straight path of ${lines.length} primitives is one section: a path rests where it turns, not where it is long'
-    );
+    check(sections.length == 1 && sections[0].path.primitives.length == lines.length && sections[0].offset == 0.0,
+      'a straight path of ${lines.length} primitives is one section: a path rests where it turns, not where it is long');
     var turning:Array<motionkit.path.PosePrimitive> = lines.slice(0, 5000);
-    turning.push(new PoseLine(
-      waypoint(5.0),
+    turning.push(new PoseLine(waypoint(5.0),
       new PoseWaypoint(new Pose3(5.0, 0.001, 0.0), 1e-6, 1e-3),
       OrientationPolicy.Fixed,
       0.1,
-      feed
-    ));
+      feed));
     var corner = ProgramCompiler.timingSections(new PosePath("work", turning));
     check(corner.length == 2 && corner[0].path.primitives.length == 5000, "a turn still ends a section");
     near(corner[1].offset, 5.0, "each section knows where it starts", 1e-9);
@@ -302,18 +261,14 @@ class PlannerTests extends MotionKitTestSupport {
     run, joint position the integral of the rate, slices that start and end at rest.
   **/
   public function testDistanceDrive():Void {
-    var drive = new motionkit.path.DistanceDrive(
-      7,
+    var drive = new motionkit.path.DistanceDrive(7,
       [{start: 0.01, end: 0.05, rate: 2.0}, {start: 0.05, end: 0.08, rate: 3.0}, {start: 0.09, end: 0.095, rate: 1.0}],
       0.1,
-      0.002
-    );
-    near(
-      drive.total(),
+      0.002);
+    near(drive.total(),
       2.0 * 0.04 + 3.0 * 0.03 + 1.0 * 0.005,
       "the position change is the nominal feed, whatever the ramps",
-      1e-12
-    );
+      1e-12);
     near(drive.offsetAt(0.1), drive.total(), "the offset at the end is the total", 1e-12);
     near(drive.offsetAt(0.01), 0.0, "nothing is fed before the first run", 1e-15);
     near(drive.rateAt(0.0), 0.0, "the plan starts at rest", 1e-15);
@@ -332,15 +287,11 @@ class PlannerTests extends MotionKitTestSupport {
     check(worstStep < 3.0 * spacing / 0.001 * 1.01, 'the rate changes smoothly: $worstStep');
     near(integral, drive.total(), "the rate integrates to the position change", 1e-6);
     // A joint's second derivative is the rate's slope, with the corners' two sides apart.
-    check(
-      Math.abs(drive.curvatureAt(0.01 + 0.002, true) - drive.curvatureAt(0.01 + 0.002, false)) > 100.0,
-      "the rate's slope jumps at a ramp's corner, and the two sides say so"
-    );
+    check(Math.abs(drive.curvatureAt(0.01 + 0.002, true) - drive.curvatureAt(0.01 + 0.002, false)) > 100.0,
+      "the rate's slope jumps at a ramp's corner, and the two sides say so");
     var stations = drive.stations();
-    check(
-      stations.length > 10 && stations[0] == 0.0 && stations[stations.length - 1] == 0.1,
-      "the path is sampled at the ramp corners"
-    );
+    check(stations.length > 10 && stations[0] == 0.0 && stations[stations.length - 1] == 0.1,
+      "the path is sampled at the ramp corners");
     // Callers may edit their snapshot without invalidating the indexed intervals.
     var exported = drive.intervals;
     exported[0].end = 0.1;
@@ -399,21 +350,19 @@ class PlannerTests extends MotionKitTestSupport {
     var deduplicated = Trajectory.fromPositionSamples([0.0, 0.0, 1.0], [[0.0], [0.0], [1.0]]);
     check(deduplicated.segments().length == 1, "identical coincident samples do not create zero-duration segments");
     deduplicated.dispose();
-    throws(() -> {Trajectory.fromPositionSamples([0.0, 0.0, 1.0], [[0.0], [0.1], [1.0]]);
+    throws(() -> {
+      Trajectory.fromPositionSamples([0.0, 0.0, 1.0], [[0.0], [0.1], [1.0]]);
     }, "conflicting positions at one timestamp remain invalid");
 
     var longTrajectory = Trajectory.fromPositionSamples([0.0, 3.0], [[0.0], [3.0]]);
-    check(
-      Int64.compare(Trajectory.nanoseconds(2.21), Int64.parseString("2210000000")) == 0,
+    check(Int64.compare(Trajectory.nanoseconds(2.21), Int64.parseString("2210000000")) == 0,
       'times past the signed 32-bit nanosecond boundary retain their value: '
-      + '${Int64.toStr(Trajectory.nanoseconds(2.21))}'
-    );
+      + '${Int64.toStr(Trajectory.nanoseconds(2.21))}');
     near(longTrajectory.evaluate(2.5).positions[0], 2.5, "long native trajectory evaluates beyond 2.147 seconds");
     var longLimits = new ValidationLimits(1, Int64.ofInt(12), Int64.ofInt(3));
     longLimits.position(0, 0.0, 3.0);
     longLimits.velocity(0, 1.1);
-    var longPlan = ExecutionPlan.create(
-      longTrajectory,
+    var longPlan = ExecutionPlan.create(longTrajectory,
       longLimits,
       Int64.ofInt(45),
       [0.0],
@@ -421,8 +370,7 @@ class PlannerTests extends MotionKitTestSupport {
       [0.0],
       [0.01],
       [0.01],
-      [0.01]
-    );
+      [0.01]);
     near(longPlan.evaluate(2.5).positions[0], 2.5, "long execution plan evaluates beyond 2.147 seconds");
     longPlan.dispose();
     longTrajectory.dispose();
@@ -436,61 +384,42 @@ class PlannerTests extends MotionKitTestSupport {
     var report = trajectory.validate(limits);
     check(report.hasFailure(), "chord speed above claimed limit fails validation");
     var initialGuarantees = report.guarantees();
-    check(
-      initialGuarantees.jointPosition == Proven && initialGuarantees.jointVelocity == Failed
+    check(initialGuarantees.jointPosition == Proven && initialGuarantees.jointVelocity == Failed
       && initialGuarantees.jerk == Unchecked && initialGuarantees.taskSpace == Unchecked,
-      "guarantee summary separates exact, failed, and unchecked checks"
-    );
+      "guarantee summary separates exact, failed, and unchecked checks");
     near(report.checks[TrajectoryCoreConstants.MK_CHECK_VELOCITY].value, 1.0, "validation records chord speed");
-    near(
-      report.checks[TrajectoryCoreConstants.MK_CHECK_VELOCITY].margin,
+    near(report.checks[TrajectoryCoreConstants.MK_CHECK_VELOCITY].margin,
       -0.2,
-      "validation reports signed limit margin"
-    );
-    near(
-      report.checks[TrajectoryCoreConstants.MK_CHECK_VELOCITY].tolerance,
+      "validation reports signed limit margin");
+    near(report.checks[TrajectoryCoreConstants.MK_CHECK_VELOCITY].tolerance,
       0.8e-9,
       "validation reports comparison tolerance",
-      1e-12
-    );
-    check(
-      report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status == TrajectoryCoreConstants.MK_CHECK_UNCHECKED,
-      "unclaimed jerk is unchecked"
-    );
-    check(
-      report.checks[TrajectoryCoreConstants.MK_CHECK_TASK_SPACE].status == TrajectoryCoreConstants.MK_CHECK_UNCHECKED,
-      "task-space slot is reserved"
-    );
-    check(
-      Int64.compare(report.checks[TrajectoryCoreConstants.MK_CHECK_TASK_SPACE].resolutionNs, Int64.ofInt(0)) == 0,
-      "unset task-space check has no sampling resolution"
-    );
+      1e-12);
+    check(report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status == TrajectoryCoreConstants.MK_CHECK_UNCHECKED,
+      "unclaimed jerk is unchecked");
+    check(report.checks[TrajectoryCoreConstants.MK_CHECK_TASK_SPACE].status
+      == TrajectoryCoreConstants.MK_CHECK_UNCHECKED,
+      "task-space slot is reserved");
+    check(Int64.compare(report.checks[TrajectoryCoreConstants.MK_CHECK_TASK_SPACE].resolutionNs, Int64.ofInt(0)) == 0,
+      "unset task-space check has no sampling resolution");
     report.setTaskSpace(TrajectoryCoreConstants.MK_CHECK_FAILED, 0.006, 0.75, 0.005, Int64.ofInt(1000000));
     var taskSpace = report.checks[TrajectoryCoreConstants.MK_CHECK_TASK_SPACE];
     check(taskSpace.status == TrajectoryCoreConstants.MK_CHECK_FAILED, "Haxe wrapper records task-space status");
-    check(
-      taskSpace.method == TrajectoryCoreConstants.MK_CHECK_METHOD_SAMPLED,
-      "task-space report identifies sampled validation"
-    );
+    check(taskSpace.method == TrajectoryCoreConstants.MK_CHECK_METHOD_SAMPLED,
+      "task-space report identifies sampled validation");
     near(taskSpace.value, 0.006, "Haxe wrapper records worst task-space deviation");
     near(taskSpace.timeSeconds, 0.75, "Haxe wrapper records worst task-space time");
     near(taskSpace.limit, 0.005, "Haxe wrapper records task-space tolerance");
-    check(
-      Int64.compare(taskSpace.resolutionNs, Int64.ofInt(1000000)) == 0,
-      "Haxe wrapper records task-space sampling resolution"
-    );
+    check(Int64.compare(taskSpace.resolutionNs, Int64.ofInt(1000000)) == 0,
+      "Haxe wrapper records task-space sampling resolution");
     check(report.guarantees().taskSpace == Failed, "failed sampled task-space check remains a failure in the summary");
     check(Int64.compare(report.executorTimeResolutionNs, Int64.ofInt(1)) == 0, "host validation defaults to 1 ns");
     limits.timeResolutionNs(Int64.ofInt(2));
     report = trajectory.validate(limits);
-    check(
-      Int64.compare(report.executorTimeResolutionNs, Int64.ofInt(2)) == 0,
-      "validation reports requested executor resolution"
-    );
-    check(
-      report.unresolvedAssumptions.length > 0 && report.unresolvedAssumptions[0].length > 0,
-      "unresolved assumptions are available to Haxe callers"
-    );
+    check(Int64.compare(report.executorTimeResolutionNs, Int64.ofInt(2)) == 0,
+      "validation reports requested executor resolution");
+    check(report.unresolvedAssumptions.length > 0 && report.unresolvedAssumptions[0].length > 0,
+      "unresolved assumptions are available to Haxe callers");
     try {
       ExecutionPlan.create(trajectory, limits, Int64.ofInt(44), [0.0], [0.0], [0.0], [0.01], [0.01], [0.01]);
       throw "expected plan limit rejection";
@@ -498,14 +427,11 @@ class PlannerTests extends MotionKitTestSupport {
       check(error.report.hasFailure(), "plan rejection carries validation report");
     }
     limits.velocity(0, 1.1);
-    var timed = new TimedEvent(
-      Int64.ofInt(500000000),
+    var timed = new TimedEvent(Int64.ofInt(500000000),
       "sprayer.flow",
       EventValue.Analog(1.25),
-      HoldPolicy.RestoreOnResume
-    );
-    var plan = ExecutionPlan.create(
-      trajectory,
+      HoldPolicy.RestoreOnResume);
+    var plan = ExecutionPlan.create(trajectory,
       limits,
       Int64.ofInt(44),
       [0.0],
@@ -514,13 +440,10 @@ class PlannerTests extends MotionKitTestSupport {
       [0.01],
       [0.01],
       [0.01],
-      [timed]
-    );
+      [timed]);
     check(!plan.report.hasFailure(), "valid plan has no failed check");
-    check(
-      plan.events.length == 1 && plan.events[0].channel == "sprayer.flow",
-      "native execution plan retains timed events"
-    );
+    check(plan.events.length == 1 && plan.events[0].channel == "sprayer.flow",
+      "native execution plan retains timed events");
     near(plan.evaluate(0.5).positions[0], 0.5, "plan owns evaluable trajectory");
     trajectory.dispose();
     near(plan.evaluate(0.75).positions[0], 0.75, "plan deep copies trajectory");
@@ -529,15 +452,13 @@ class PlannerTests extends MotionKitTestSupport {
 
   public function testPlannerIsDeterministicAndBounded():Void {
     var limits = new MotionLimits(1.0, 2.0, 10.0);
-    function generate():Trajectory return Trajectory.generateStateToState(
-      [0.0, 0.0],
+    function generate():Trajectory return Trajectory.generateStateToState([0.0, 0.0],
       [0.0, 0.0],
       [0.0, 0.0],
       [1.0, -0.25],
       [limits.maxVelocity, limits.maxVelocity],
       [limits.maxAcceleration, limits.maxAcceleration],
-      [limits.maxJerk, limits.maxJerk]
-    );
+      [limits.maxJerk, limits.maxJerk]);
     var first = generate();
     var second = generate();
     check(first.durationSeconds() > 0.0, "planner produces a timed trajectory");
@@ -578,20 +499,16 @@ class PlannerTests extends MotionKitTestSupport {
       speed += acceleration * dt;
     }
     var ramp = motionkit.trajectory.Trajectory.fromSegments(segments);
-    var merged = ramp.mergeSegments(
-      [1e-6, 2e-6],
+    var merged = ramp.mergeSegments([1e-6, 2e-6],
       [0.01, 0.02],
       [1.0, 2.0],
       [100.0, 200.0],
       [1000.0, 2000.0],
       [-1e9, -1e9],
       [1e9, 1e9],
-      0.01
-    );
-    check(
-      merged.segments().length <= 8,
-      'the ramp merges to a few segments, got ${merged.segments().length} of $pieces'
-    );
+      0.01);
+    check(merged.segments().length <= 8,
+      'the ramp merges to a few segments, got ${merged.segments().length} of $pieces');
     check(merged.durationSeconds() == ramp.durationSeconds(), "and keeps its duration");
     var worst = 0.0, worstSpeed = 0.0, worstAcceleration = 0.0;
     for (step in 0...2000) {
@@ -603,50 +520,41 @@ class PlannerTests extends MotionKitTestSupport {
         worstAcceleration = Math.max(worstAcceleration, Math.abs(a.accelerations[joint] - b.accelerations[joint]));
       }
     }
-    check(
-      worst <= 2e-6 && worstSpeed <= 0.02 && worstAcceleration <= 2.0,
-      'the merged ramp follows the original: $worst m, $worstSpeed m/s, $worstAcceleration m/s^2'
-    );
+    check(worst <= 2e-6 && worstSpeed <= 0.02 && worstAcceleration <= 2.0,
+      'the merged ramp follows the original: $worst m, $worstSpeed m/s, $worstAcceleration m/s^2');
     // A limit the original keeps to is kept: the ramp accelerates at exactly its acceleration limits (10 and 20), and no
     // merged quintic may overshoot them where it turns from speeding up to slowing down.
-    var limited = ramp.mergeSegments(
-      [1e-6, 2e-6],
+    var limited = ramp.mergeSegments([1e-6, 2e-6],
       [0.01, 0.02],
       [1.0, 2.0],
       [100.0, 200.0],
       [10.0, 20.0],
       [-1e9, -1e9],
       [1e9, 1e9],
-      0.01
-    );
+      0.01);
     var peak = [0.0, 0.0];
     for (step in 0...4000) {
       var state = limited.evaluate(limited.durationSeconds() * (step + 0.5) / 4000);
       for (joint in 0...2) peak[joint] = Math.max(peak[joint], Math.abs(state.accelerations[joint]));
     }
-    check(
-      peak[0] <= 10.0 * (1 + 1e-9) && peak[1] <= 20.0 * (1 + 1e-9) && limited.segments().length < pieces,
-      'a merge keeps to the limits the pieces keep to: peaks ${peak[0]} and ${peak[1]} in ${limited.segments().length} segments'
-    );
+    check(peak[0] <= 10.0 * (1 + 1e-9) && peak[1] <= 20.0 * (1 + 1e-9) && limited.segments().length < pieces,
+      'a merge keeps to the limits the pieces keep to: peaks ${peak[0]} and ${peak[1]} in ${limited.segments().length} segments');
     // A zigzag of 0.1 ms pieces turns more often than a quintic can follow.
     var zigzag = [for (i in 0...100) {
-      timeFromStartNs:Int64.ofInt(i * 100000), durationNs:Int64.ofInt(100000), coefficients:[
+      timeFromStartNs: Int64.ofInt(i * 100000), durationNs: Int64.ofInt(100000), coefficients: [
         [i % 2 == 0 ? 0.0 : 0.0005, i % 2 == 0 ? 5.0 : -5.0, 0.0],
         [0.0, 0.0, 0.0]
       ]
-    }
-    ];
+    }];
     var saw = motionkit.trajectory.Trajectory.fromSegments(zigzag);
-    var kept = saw.mergeSegments(
-      [1e-6, 1e-6],
+    var kept = saw.mergeSegments([1e-6, 1e-6],
       [0.01, 0.01],
       [1.0, 1.0],
       [100.0, 100.0],
       [1000.0, 1000.0],
       [-1e9, -1e9],
       [1e9, 1e9],
-      0.01
-    );
+      0.01);
     check(kept.segments().length > 40, 'a zigzag stays mostly as it was, ${kept.segments().length} of 100 segments');
     ramp.dispose();
     merged.dispose();
@@ -687,17 +595,13 @@ class PlannerTests extends MotionKitTestSupport {
     var impulses = shaper.impulses;
     var delayOnly = motionkit.trajectory.ShaperImpulses.delay(impulses.meanDelay());
     var shaped = original.shape([impulses.delays, delayOnly.delays], [impulses.amplitudes, delayOnly.amplitudes]);
-    near(
-      shaped.durationSeconds(),
+    near(shaped.durationSeconds(),
       original.durationSeconds() + impulses.tail(),
       "shaping ends the shaper's tail later",
-      2e-9
-    );
+      2e-9);
     function held(trajectory:motionkit.trajectory.Trajectory,
-      joint:Int, time:Float):Float return trajectory.evaluate(Math.min(
-        Math.max(time, 0.0),
-        trajectory.durationSeconds()
-      )).positions[joint];
+        joint:Int, time:Float):Float return trajectory.evaluate(Math.min(Math.max(time, 0.0),
+      trajectory.durationSeconds())).positions[joint];
     var worst = 0.0, fastest = 0.0, hardest = 0.0, original_fastest = 0.0, original_hardest = 0.0;
     for (step in 0...2000) {
       var t = shaped.durationSeconds() * (step + 0.5) / 2000;
@@ -713,10 +617,8 @@ class PlannerTests extends MotionKitTestSupport {
       original_hardest = Math.max(original_hardest, Math.abs(before.accelerations[0]));
     }
     check(worst < 1e-9, 'the shaped joints are the weighted sums of the delayed originals, off by $worst m');
-    check(
-      fastest <= original_fastest * (1.0 + 1e-9) && hardest <= original_hardest * (1.0 + 1e-9),
-      'shaping raises no velocity or acceleration: $fastest of $original_fastest m/s, $hardest of $original_hardest m/s^2'
-    );
+    check(fastest <= original_fastest * (1.0 + 1e-9) && hardest <= original_hardest * (1.0 + 1e-9),
+      'shaping raises no velocity or acceleration: $fastest of $original_fastest m/s, $hardest of $original_hardest m/s^2');
     var end = shaped.evaluate(shaped.durationSeconds());
     near(end.positions[0], d1 * 2.0 + d2, "the shaped move ends where the original does", 1e-9);
     near(end.velocities[0], 0.0, "at rest", 1e-9);
@@ -728,17 +630,12 @@ class PlannerTests extends MotionKitTestSupport {
         return false;
       } catch (_:Dynamic) return true;
     }
-    check(
-      rejects([0.0, 0.01], [0.5, -0.5]) && rejects([-0.01], [1.0]) && rejects([], []) && rejects(
-        [for (i in 0...9) i * 0.001],
-        [for (i in 0...9) 1.0]
-      ),
-      "impulses with a non-positive amplitude, a negative delay, none or nine are refused"
-    );
-    check(
-      rejects([0.01, 0.0], [1.0, 1.0]) && rejects([0.0], [Math.POSITIVE_INFINITY]),
-      "unordered delays and infinite amplitudes cannot invalidate the continuous residual bound"
-    );
+    check(rejects([0.0, 0.01], [0.5, -0.5]) && rejects([-0.01], [1.0]) && rejects([], [])
+      && rejects([for (i in 0...9) i * 0.001],
+      [for (i in 0...9) 1.0]),
+      "impulses with a non-positive amplitude, a negative delay, none or nine are refused");
+    check(rejects([0.01, 0.0], [1.0, 1.0]) && rejects([0.0], [Math.POSITIVE_INFINITY]),
+      "unordered delays and infinite amplitudes cannot invalidate the continuous residual bound");
     var refused = false;
     try original.shape([impulses.delays], [impulses.amplitudes]) catch (_:Dynamic) refused = true;
     check(refused, "shaping needs impulses for every joint");
@@ -753,83 +650,60 @@ class PlannerTests extends MotionKitTestSupport {
       for (amplitude in each.impulses.amplitudes) total += amplitude;
       near(total, 1.0, 'the $kind amplitudes add up to one', 1e-12);
       var residual = each.impulses.residual(50.0, 0.1);
-      check(
-        residual <= (kind == motionkit.trajectory.InputShaper.InputShaperKind.EI
+      check(residual <= (kind == motionkit.trajectory.InputShaper.InputShaperKind.EI
         ? 0.0501 : kind == motionkit.trajectory.InputShaper.InputShaperKind.MZV ? 0.03 : 1e-9),
-        'the $kind shaper leaves $residual of its own mode'
-      );
-      if (kind == motionkit.trajectory.InputShaper.InputShaperKind.MZV) check(
-        each.impulses.residual(45.0, 0.1) < 0.1 && each.impulses.residual(55.0, 0.1) < 0.1,
-        "MZV keeps under 10 % for a frequency 10 % off"
-      );
+        'the $kind shaper leaves $residual of its own mode');
+      if (kind == motionkit.trajectory.InputShaper.InputShaperKind.MZV) check(each.impulses.residual(45.0, 0.1) < 0.1
+        && each.impulses.residual(55.0, 0.1) < 0.1,
+        "MZV keeps under 10 % for a frequency 10 % off");
     }
-    var band = motionkit.trajectory.InputShaper.forFrequencyBand(
-      motionkit.trajectory.InputShaper.InputShaperKind.EI,
+    var band = motionkit.trajectory.InputShaper.forFrequencyBand(motionkit.trajectory.InputShaper.InputShaperKind.EI,
       50.0,
       60.0,
-      0.1
-    );
+      0.1);
     var bound = band.impulses.residualBound(45.0, 66.0, 0.1);
     check(bound <= 0.2, "a fixed EI shaper covers the physical band and frequency uncertainty");
-    for (index in 0...1001) check(
-      band.impulses.residual(45.0 + 21.0 * index / 1000, 0.1) <= bound,
-      "continuous residual bound encloses a dense independent scan"
-    );
+    for (index in 0...1001) check(band.impulses.residual(45.0 + 21.0 * index / 1000, 0.1) <= bound,
+      "continuous residual bound encloses a dense independent scan");
     var bandRefused = false;
-    try motionkit.trajectory.InputShaper.forFrequencyBand(
-      motionkit.trajectory.InputShaper.InputShaperKind.ZV,
+    try motionkit.trajectory.InputShaper.forFrequencyBand(motionkit.trajectory.InputShaper.InputShaperKind.ZV,
       10.0,
       200.0,
-      0.1
-    ) catch (_:Dynamic) bandRefused = true;
+      0.1) catch (_:Dynamic) bandRefused = true;
     check(bandRefused, "an impulse family that cannot suppress the requested band must be refused");
     original.dispose();
     shaped.dispose();
   }
 
   public function testToppraExactStopsAndBindings():Void {
-    var path = new JointPathSamples(
-      [0.0, 0.05, 0.1],
+    var path = new JointPathSamples([0.0, 0.05, 0.1],
       [[0.0], [0.05], [0.1]],
       [[1.0], [1.0], [1.0]],
-      [[0.0], [0.0], [0.0]]
-    );
+      [[0.0], [0.0], [0.0]]);
     var timed = new ToppraPathTiming(1e-8).time(path, new PathTimingLimits([0.2], [1.0]));
     near(timed.trajectory.evaluate(0.0).velocities[0], 0.0, "TOPP-RA exact stop begins at rest", 1e-8);
-    near(
-      timed.trajectory.evaluate(timed.trajectory.durationSeconds()).velocities[0],
+    near(timed.trajectory.evaluate(timed.trajectory.durationSeconds()).velocities[0],
       0.0,
       "TOPP-RA exact stop ends at rest",
-      1e-8
-    );
+      1e-8);
     check(timed.bindingConstraints.length > 0, "TOPP-RA records a binding joint constraint");
-    check(
-      Lambda.exists(
-        timed.bindingConstraints,
-        binding -> binding.jointIndex == 0 && binding.kind == BindingConstraintKind.JointVelocity
-      ),
-      "TOPP-RA names the saturated joint and velocity limit"
-    );
+    check(Lambda.exists(timed.bindingConstraints,
+      binding -> binding.jointIndex == 0 && binding.kind == BindingConstraintKind.JointVelocity),
+      "TOPP-RA names the saturated joint and velocity limit");
     timed.releaseDistanceMap();
     timed.trajectory.dispose();
     var sprint = new ToppraPathTiming(1e-8).time(path, new PathTimingLimits([10.0], [2.0]));
     var analyticTwoLegs = 4.0 * Math.sqrt(0.1 / 2.0);
     var sprintDuration = sprint.trajectory.durationSeconds();
-    check(
-      2.0 * sprintDuration <= analyticTwoLegs * 1.01,
-      "TOPP-RA straight exact stops stay within 1% of analytic minimum"
-    );
+    check(2.0 * sprintDuration <= analyticTwoLegs * 1.01,
+      "TOPP-RA straight exact stops stay within 1% of analytic minimum");
     sprint.releaseDistanceMap();
     sprint.trajectory.dispose();
     var capped = new ToppraPathTiming(1e-8).time(path, new PathTimingLimits([10.0], [2.0], [0.2, 0.2]));
     check(capped.trajectory.durationSeconds() > sprintDuration, "TOPP-RA feed cap lengthens a straight move");
-    check(
-      Lambda.exists(
-        capped.bindingConstraints,
-        binding -> binding.kind == BindingConstraintKind.SpeedCap && binding.jointIndex == -1
-      ),
-      "TOPP-RA identifies an authored feed cap"
-    );
+    check(Lambda.exists(capped.bindingConstraints,
+      binding -> binding.kind == BindingConstraintKind.SpeedCap && binding.jointIndex == -1),
+      "TOPP-RA identifies an authored feed cap");
     capped.releaseDistanceMap();
     capped.trajectory.dispose();
   }
@@ -848,10 +722,8 @@ class PlannerTests extends MotionKitTestSupport {
       first.push([-Math.sin(angle), Math.cos(angle)]);
       second.push([-Math.cos(angle) / radius, -Math.sin(angle) / radius]);
     }
-    var timed = new ToppraPathTiming().time(
-      new JointPathSamples(distances, positions, first, second),
-      new PathTimingLimits([2.0, 2.0], [1.0, 1.0])
-    );
+    var timed = new ToppraPathTiming().time(new JointPathSamples(distances, positions, first, second),
+      new PathTimingLimits([2.0, 2.0], [1.0, 1.0]));
     var peak = 0.0;
     var peakAngle = 0.0;
     for (index in 0...201) {
@@ -861,10 +733,8 @@ class PlannerTests extends MotionKitTestSupport {
         peak = speed;
         peakAngle = Math.atan2(state.positions[1], state.positions[0]);
       }
-      check(
-        Math.abs(state.accelerations[0]) <= 1.001 && Math.abs(state.accelerations[1]) <= 1.001,
-        "TOPP-RA circle respects both joint acceleration budgets"
-      );
+      check(Math.abs(state.accelerations[0]) <= 1.001 && Math.abs(state.accelerations[1]) <= 1.001,
+        "TOPP-RA circle respects both joint acceleration budgets");
     }
     var peakBound = Math.sqrt(radius / Math.max(Math.abs(Math.cos(peakAngle)), Math.abs(Math.sin(peakAngle))));
     check(peak <= peakBound * 1.01, 'TOPP-RA circle peak speed $peak respects per-joint bound $peakBound');
@@ -873,29 +743,24 @@ class PlannerTests extends MotionKitTestSupport {
   }
 
   public function testMoveLinearUsesPlannerLimits():Void {
-    var blueprint = MachineKitRobotCompiler.compileGantry(
-      new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(80, 80, 80)),
+    var blueprint =
+      MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(80, 80, 80)),
       0.2,
-      2.0
-    );
+      2.0);
     var simulationHarness = new SimulationHarness(0.01);
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot(
-      "linear-planner-limits",
+    var robot = new SimulatedRobot("linear-planner-limits",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
-      [for (joint in blueprint.model.joints) joint.name]
-    );
+      [for (joint in blueprint.model.joints) joint.name]);
     var machine = MotionSystem.fromBlueprint(robot, blueprint);
     homeGantryFixture(blueprint, runtime, simulationHarness, robot, machine);
     var options = new MotionOptions(0.2, 2.0);
-    var gentle = planned(machine.moveLinear(
-      Pose.xyz(0.02, 0.0, 0.0),
+    var gentle = planned(machine.moveLinear(Pose.xyz(0.02, 0.0, 0.0),
       Feed.metresPerSecond(0.2),
-      new MotionOptions(0.2, 0.4)
-    ));
+      new MotionOptions(0.2, 0.4)));
     var gentleAcceleration = peakChordAcceleration(gentle, 0);
     check(gentleAcceleration <= 0.4 + 1e-6, "moveLinear obeys the lower authored acceleration");
     runMotion(machine, simulationHarness);
@@ -905,18 +770,14 @@ class PlannerTests extends MotionKitTestSupport {
     var peakAcceleration = peakChordAcceleration(xOnly, 0);
     // At the motor's 43.7 mm/s cap, the retiming grid need not reach 2 m/s².
     // Raising the authored cap must still raise acceleration, within that cap.
-    check(
-      peakAcceleration > 2.0 * gentleAcceleration && peakAcceleration <= 2.0 + 1e-6,
-      'moveLinear uses its authored acceleration cap ($gentleAcceleration -> $peakAcceleration)'
-    );
+    check(peakAcceleration > 2.0 * gentleAcceleration && peakAcceleration <= 2.0 + 1e-6,
+      'moveLinear uses its authored acceleration cap ($gentleAcceleration -> $peakAcceleration)');
 
     runMotion(machine, simulationHarness);
 
     var diagonal = planned(machine.moveLinear(Pose.xyz(0.03, 0.03, 0.03), Feed.metresPerSecond(0.2), options));
-    for (joint in 0...3) check(
-      peakChordAcceleration(diagonal, joint) <= 2.0 + 1e-6,
-      "diagonal moveLinear chords stay within per-axis acceleration caps"
-    );
+    for (joint in 0...3) check(peakChordAcceleration(diagonal, joint) <= 2.0 + 1e-6,
+      "diagonal moveLinear chords stay within per-axis acceleration caps");
     throws(function() {
       var outside = machine.moveLinear(Pose.xyz(0.080000001, 0.0, 0.0), Feed.metresPerSecond(0.2), options);
     }, "path limits reject a 1 nm excursion while accepting homing roundoff");
@@ -946,45 +807,33 @@ class PlannerTests extends MotionKitTestSupport {
       var worst = 0.0;
       for (sample in 0...1001) {
         var point = fillet.pointAt(fillet.length() * sample / 1000.0);
-        worst = Math.max(
-          worst,
-          Math.min(
-            segmentDistance(point.x, point.y, 0.0, 0.0, corner.x, corner.y),
-            segmentDistance(point.x, point.y, corner.x, corner.y, end.x, end.y)
-          )
-        );
+        worst = Math.max(worst,
+          Math.min(segmentDistance(point.x, point.y, 0.0, 0.0, corner.x, corner.y),
+          segmentDistance(point.x, point.y, corner.x, corner.y, end.x, end.y)));
       }
       check(worst <= tolerance * 1.01, '$degrees degree fillet stays within the authored corner polyline');
     }
     // The tightest worthwhile arc comes from the machine: (half the speed)^2 over the acceleration it gives.
-    near(
-      CornerBlender.minimumRadius(0.1, 12.5),
+    near(CornerBlender.minimumRadius(0.1, 12.5),
       0.0025 / 12.5,
-      "a corner is worth rounding if the machine keeps half the speed"
-    );
+      "a corner is worth rounding if the machine keeps half the speed");
     near(CornerBlender.minimumRadius(0.1, 0.0), 0.0, "an unknown acceleration sets no minimum");
     // Lines of 0.1 mm meeting at a right angle can only be rounded by an arc of 45 um, under half of the 121 um that a
     // 50 um tolerance wanted, and tighter than the machine takes at 0.1 m/s (200 um).
     var shortCorner = GeometricPath.lines([new PathPoint(), new PathPoint(0.0001, 0.0), new PathPoint(0.0001, 0.0001)]);
     var untried = CornerBlender.blend(shortCorner, 0.00005, Math.PI * 0.9);
     var judged = CornerBlender.blend(shortCorner, 0.00005, Math.PI * 0.9, CornerBlender.minimumRadius(0.1, 12.5));
-    check(
-      untried.path.primitives.length == 3 && untried.diagnostics.length == 0,
-      "without a minimum a short corner is rounded"
-    );
-    check(
-      judged.path.primitives.length == 2 && judged.diagnostics.length == 1,
-      "a corner the machine cannot take at a good speed is stopped at: " + judged.diagnostics
-    );
+    check(untried.path.primitives.length == 3 && untried.diagnostics.length == 0,
+      "without a minimum a short corner is rounded");
+    check(judged.path.primitives.length == 2 && judged.diagnostics.length == 1,
+      "a corner the machine cannot take at a good speed is stopped at: " + judged.diagnostics);
     var mixedCorner = new GeometricPath([
       new LineSegment(new PathPoint(0.0, 0.0), new PathPoint(0.05, 0.0)),
       new ArcSegment(new PathPoint(0.07, 0.0), 0.02, Math.PI, -Math.PI * 0.5)
     ]);
     var mixedGeometry = CornerBlender.blend(mixedCorner, 0.0004, Math.PI * 5.0 / 6.0);
-    check(
-      mixedGeometry.path.primitives.length == 3 && mixedGeometry.diagnostics.length == 0,
-      "line-to-arc corner receives a tolerance blend"
-    );
+    check(mixedGeometry.path.primitives.length == 3 && mixedGeometry.diagnostics.length == 0,
+      "line-to-arc corner receives a tolerance blend");
     for (index in 0...2) {
       var a = mixedGeometry.path.primitives[index];
       var b = mixedGeometry.path.primitives[index + 1];
@@ -1008,31 +857,23 @@ class PlannerTests extends MotionKitTestSupport {
       mixedCorner.primitives[1],
       new ArcSegment(new PathPoint(0.09, 0.02), 0.02, Math.PI, -Math.PI * 0.5)
     ]);
-    check(
-      CornerBlender.blend(arcToLine, 0.0004, Math.PI * 5.0 / 6.0).path.primitives.length == 3,
-      "arc-to-line corner receives a blend"
-    );
-    check(
-      CornerBlender.blend(arcToArc, 0.0004, Math.PI * 5.0 / 6.0).path.primitives.length == 3,
-      "arc-to-arc corner receives a blend"
-    );
+    check(CornerBlender.blend(arcToLine, 0.0004, Math.PI * 5.0 / 6.0).path.primitives.length == 3,
+      "arc-to-line corner receives a blend");
+    check(CornerBlender.blend(arcToArc, 0.0004, Math.PI * 5.0 / 6.0).path.primitives.length == 3,
+      "arc-to-arc corner receives a blend");
     var mixedAtHome = new GeometricPath([
       new LineSegment(origin, new PathPoint(origin.x + 0.05, origin.y, origin.z)),
       new ArcSegment(new PathPoint(origin.x + 0.07, origin.y, origin.z), 0.02, Math.PI, -Math.PI * 0.5)
     ]);
     var mixedRig = gantryRig(true);
-    var mixedTimed = mixedRig.machine.movePath(
-      mixedAtHome,
+    var mixedTimed = mixedRig.machine.movePath(mixedAtHome,
       PathPlanningOptions.blend(0.0005),
-      new MotionOptions(0.08, 0.4)
-    );
+      new MotionOptions(0.08, 0.4));
     var mixedReport = mixedRig.machine.lastPathValidationReport;
     if (mixedReport == null) throw "Mixed blend did not record validation";
-    check(
-      mixedTimed.durationSeconds() > 0.0 && mixedReport.checks[TrajectoryCoreConstants.MK_CHECK_TASK_SPACE].status
+    check(mixedTimed.durationSeconds() > 0.0 && mixedReport.checks[TrajectoryCoreConstants.MK_CHECK_TASK_SPACE].status
       == TrajectoryCoreConstants.MK_CHECK_PASSED,
-      "mixed blend times and validates through the runtime plan"
-    );
+      "mixed blend times and validates through the runtime plan");
     runMotion(mixedRig.machine, mixedRig.harness);
     near(mixedRig.robot.snapshot().positions.get(0), origin.x + 0.07, "mixed blend executes to its X endpoint", 1e-5);
     near(mixedRig.robot.snapshot().positions.get(1), origin.y + 0.02, "mixed blend executes to its Y endpoint", 1e-5);
@@ -1048,22 +889,17 @@ class PlannerTests extends MotionKitTestSupport {
     // larger permitted deviation demonstrates the speed/tolerance tradeoff.
     var widerRig = gantryRig(true);
     var wider = widerRig.machine.movePath(path, PathPlanningOptions.blend(0.002), new MotionOptions(0.08, 0.4));
-    check(
-      wider.durationSeconds() < exact.durationSeconds(),
-      '2 mm fillet ${wider.durationSeconds()} is faster than exact stop ${exact.durationSeconds()}'
-    );
-    Sys
-      .println('cartesian blends: exact ${exact.durationSeconds()} s, 0.5 mm ${blended.durationSeconds()} s, 2 mm ${wider.durationSeconds()} s');
+    check(wider.durationSeconds() < exact.durationSeconds(),
+      '2 mm fillet ${wider.durationSeconds()} is faster than exact stop ${exact.durationSeconds()}');
+    Sys.println('cartesian blends: exact ${exact.durationSeconds()} s, 0.5 mm ${blended.durationSeconds()} s, 2 mm ${wider.durationSeconds()} s');
     widerRig.harness.dispose();
     var closestCorner = 1.0;
     var cornerSpeed = 0.0;
     for (index in 0...501) {
       var state = blended.evaluate(blended.durationSeconds() * index / 500.0);
       var x = state.positions[0], y = state.positions[1];
-      var deviation = Math.min(
-        segmentDistance(x, y, origin.x, origin.y, east.x, east.y),
-        segmentDistance(x, y, east.x, east.y, northeast.x, northeast.y)
-      );
+      var deviation = Math.min(segmentDistance(x, y, origin.x, origin.y, east.x, east.y),
+        segmentDistance(x, y, east.x, east.y, northeast.x, northeast.y));
       check(deviation <= 0.0005 + 1e-5, "0.5 mm fillet stays within its authored path tolerance");
       var cornerDistance = Math.sqrt((x - east.x) * (x - east.x) + (y - east.y) * (y - east.y));
       if (cornerDistance < closestCorner) {
@@ -1075,10 +911,8 @@ class PlannerTests extends MotionKitTestSupport {
     var blendReport = blendedRig.machine.lastPathValidationReport;
     if (blendReport == null) throw "Blend path did not record validation";
     var taskCheck = blendReport.checks[TrajectoryCoreConstants.MK_CHECK_TASK_SPACE];
-    check(
-      taskCheck.status == TrajectoryCoreConstants.MK_CHECK_PASSED && Math.abs(taskCheck.limit - 0.0005) < 1e-12,
-      "blend validation checks the authored 0.5 mm tolerance"
-    );
+    check(taskCheck.status == TrajectoryCoreConstants.MK_CHECK_PASSED && Math.abs(taskCheck.limit - 0.0005) < 1e-12,
+      "blend validation checks the authored 0.5 mm tolerance");
     runMotion(blendedRig.machine, blendedRig.harness);
     near(blendedRig.robot.snapshot().positions.get(0), northeast.x, "blended path executes to its X endpoint", 1e-5);
     near(blendedRig.robot.snapshot().positions.get(1), northeast.y, "blended path executes to its Y endpoint", 1e-5);
@@ -1089,20 +923,16 @@ class PlannerTests extends MotionKitTestSupport {
     var reverse = GeometricPath.lines([
       origin,
       reverseCorner,
-      new PathPoint(
-        origin.x + 0.05 + 0.05 * Math.cos(Math.PI * 170.0 / 180.0),
+      new PathPoint(origin.x + 0.05 + 0.05 * Math.cos(Math.PI * 170.0 / 180.0),
         origin.y + 0.05 * Math.sin(Math.PI * 170.0 / 180.0),
-        origin.z
-      )
+        origin.z)
     ]);
     var reverseRig = gantryRig(true);
     var fallback = reverseRig.machine.movePath(reverse,
       PathPlanningOptions.blend(0.0005), new MotionOptions(0.08, 0.4));
-    check(
-      reverseRig.machine.lastPathPlanningDiagnostics.length > 0
+    check(reverseRig.machine.lastPathPlanningDiagnostics.length > 0
       && reverseRig.machine.lastPathPlanningDiagnostics[0].indexOf("turn angle") >= 0,
-      "near reversal reports an exact-stop fallback"
-    );
+      "near reversal reports an exact-stop fallback");
     var stoppedAtCorner = false;
     for (segment in fallback.segments()) {
       var state = fallback.evaluate(Int64.toFloat(segment.timeFromStartNs) * 1e-9);
@@ -1129,39 +959,28 @@ class PlannerTests extends MotionKitTestSupport {
       new PathPoint(origin.x + 0.001, origin.y, origin.z)
     ]);
     for (sign in [-1, 1]) {
-      var result = planner.plan(
-        start,
+      var result = planner.plan(start,
         {
           path: path(sign * budget * 0.5),
           pathOptions: PathPlanningOptions.exactStopMode(),
           motionOptions: new MotionOptions(0.04, 0.4)
-        }
-      );
-      near(
-        x.logicalPosition(result.trajectory.evaluate(0).positions),
+        });
+      near(x.logicalPosition(result.trajectory.evaluate(0).positions),
         origin.x + sign * budget * 0.5,
         "admitted quantized start preserves authored geometry",
-        1e-10
-      );
+        1e-10);
       result.trajectory.dispose();
-      throws(
-        () -> planner.plan(start, {path: path(sign * budget * 2), pathOptions: null, motionOptions: null}),
-        "path start beyond the snapshotted drive budget is rejected"
-      );
+      throws(() -> planner.plan(start, {path: path(sign * budget * 2), pathOptions: null, motionOptions: null}),
+        "path start beyond the snapshotted drive budget is rejected");
     }
     var strict = new motionkit.robot.PathPlanner(axes, 0.01, Int64.ofInt(1), Int64.ofInt(0));
-    throws(
-      () -> strict.plan(start, {path: path(budget * 0.5), pathOptions: null, motionOptions: null}),
-      "unconfigured path admission retains its original 10 nm bound"
-    );
-    for (invalid in [-1.0, Math.NaN, Math.POSITIVE_INFINITY]) throws(
-      () -> new motionkit.robot.PathPlanner(axes, 0.01, Int64.ofInt(1), Int64.ofInt(0), ["x" => invalid]),
-      "invalid path-start budgets are rejected"
-    );
-    throws(
-      () -> new motionkit.robot.PathPlanner(axes, 0.01, Int64.ofInt(1), Int64.ofInt(0), ["absent" => budget]),
-      "unknown-axis path-start budgets are rejected"
-    );
+    throws(() -> strict.plan(start, {path: path(budget * 0.5), pathOptions: null, motionOptions: null}),
+      "unconfigured path admission retains its original 10 nm bound");
+    for (invalid in [-1.0, Math.NaN, Math.POSITIVE_INFINITY]) throws(() -> new motionkit.robot.PathPlanner(axes, 0.01,
+      Int64.ofInt(1), Int64.ofInt(0), ["x" => invalid]),
+      "invalid path-start budgets are rejected");
+    throws(() -> new motionkit.robot.PathPlanner(axes, 0.01, Int64.ofInt(1), Int64.ofInt(0), ["absent" => budget]),
+      "unknown-axis path-start budgets are rejected");
     rig.harness.dispose();
   }
 
@@ -1174,11 +993,9 @@ class PlannerTests extends MotionKitTestSupport {
       if (xAxis == null) throw "Homed gantry has no X axis";
       if (yAxis == null) throw "Homed gantry has no Y axis";
       if (zAxis == null) throw "Homed gantry has no Z axis";
-      var origin = new PathPoint(
-        xAxis.logicalPosition(measured),
+      var origin = new PathPoint(xAxis.logicalPosition(measured),
         yAxis.logicalPosition(measured),
-        zAxis.logicalPosition(measured)
-      );
+        zAxis.logicalPosition(measured));
       var center = switch plane {
         case XY:
           new PathPoint(origin.x + 0.02, origin.y, origin.z);
@@ -1190,11 +1007,9 @@ class PlannerTests extends MotionKitTestSupport {
       var circular = new CircularSegment(center, 0.02, Math.PI, -Math.PI * 0.5, plane, 0.01);
       near(circular.length(), Math.sqrt(Math.pow(Math.PI * 0.01, 2) + 0.0001), 'helical $plane length');
       var tangent = circular.tangentAt(circular.length() * 0.5);
-      near(
-        Math.sqrt(tangent[0] * tangent[0] + tangent[1] * tangent[1] + tangent[2] * tangent[2]),
+      near(Math.sqrt(tangent[0] * tangent[0] + tangent[1] * tangent[1] + tangent[2] * tangent[2]),
         1.0,
-        'helical $plane tangent is unit'
-      );
+        'helical $plane tangent is unit');
       var midpoint = circular.pointAt(circular.length() * 0.5);
       near(circular.distanceTo(midpoint), 0.0, 'helical $plane distance', 1e-9);
       var authored = new GeometricPath([circular]);
@@ -1207,8 +1022,7 @@ class PlannerTests extends MotionKitTestSupport {
       var ordinary = [for (_ in measured) 1e-6];
       var quantized = [for (_ in measured) 1e-5];
       for (first in 0...2) {
-        var plain = stream.motionSubmission(
-          timed,
+        var plain = stream.motionSubmission(timed,
           first,
           first + 1,
           Int64.ofInt(1),
@@ -1216,10 +1030,8 @@ class PlannerTests extends MotionKitTestSupport {
           Int64.ofInt(1),
           Int64.ofInt(0),
           true,
-          ordinary
-        );
-        var bounded = stream.motionSubmission(
-          timed,
+          ordinary);
+        var bounded = stream.motionSubmission(timed,
           first,
           first + 1,
           Int64.ofInt(1),
@@ -1229,27 +1041,20 @@ class PlannerTests extends MotionKitTestSupport {
           true,
           ordinary,
           robotkit.execution.ExecutionPlanPurpose.Program,
-          quantized
-        );
+          quantized);
         for (joint in 0...measured.length) {
-          near(
-            bounded.positionTolerances.get(joint),
+          near(bounded.positionTolerances.get(joint),
             first == 0 ? quantized[joint] : ordinary[joint],
             "only the startup chunk receives drive-position admission",
-            0
-          );
-          near(
-            bounded.velocityTolerances.get(joint),
+            0);
+          near(bounded.velocityTolerances.get(joint),
             plain.velocityTolerances.get(joint),
             "drive-position admission preserves velocity tolerance",
-            0
-          );
-          near(
-            bounded.accelerationTolerances.get(joint),
+            0);
+          near(bounded.accelerationTolerances.get(joint),
             plain.accelerationTolerances.get(joint),
             "drive-position admission preserves acceleration tolerance",
-            0
-          );
+            0);
         }
       }
       var timedEnd = timed.evaluate(timed.durationSeconds()).positions;
@@ -1257,45 +1062,34 @@ class PlannerTests extends MotionKitTestSupport {
       near(rig.machine.axis("y").logicalPosition(timedEnd), circular.end.y, 'helical $plane reaches Y', 1e-5);
       near(rig.machine.axis("z").logicalPosition(timedEnd), circular.end.z, 'helical $plane reaches Z', 1e-5);
       rig.harness.dispose();
-      var blended = CornerBlender.blend(
-        new GeometricPath([
-          circular,
-          new LineSegment(circular.end, new PathPoint(circular.end.x + 0.01, circular.end.y, circular.end.z))
-        ]),
+      var blended = CornerBlender.blend(new GeometricPath([
+        circular,
+        new LineSegment(circular.end, new PathPoint(circular.end.x + 0.01, circular.end.y, circular.end.z))
+      ]),
         0.001,
-        Math.PI * 0.9
-      );
-      check(
-        blended.diagnostics.length == 1 && blended.diagnosticCorners.length == 1
+        Math.PI * 0.9);
+      check(blended.diagnostics.length == 1 && blended.diagnosticCorners.length == 1
         && blended.diagnosticCorners[0] == 1 && blended.path.primitives.length == 2,
-        'helical $plane corner is an exact stop'
-      );
+        'helical $plane corner is an exact stop');
       var blendedRig = gantryRig(true);
-      var blendedRun = blendedRig.machine.movePath(
-        new GeometricPath([
-          circular,
-          new LineSegment(circular.end, new PathPoint(circular.end.x + 0.01, circular.end.y, circular.end.z))
-        ]),
+      var blendedRun = blendedRig.machine.movePath(new GeometricPath([
+        circular,
+        new LineSegment(circular.end, new PathPoint(circular.end.x + 0.01, circular.end.y, circular.end.z))
+      ]),
         PathPlanningOptions.blend(0.001),
-        new MotionOptions(0.04, 0.4)
-      );
-      check(
-        blendedRun.durationSeconds() > 0.0 && blendedRig.machine.lastPathPlanningDiagnostics.length == 1,
-        'helical $plane stays executable with an exact-stop blend fallback'
-      );
+        new MotionOptions(0.04, 0.4));
+      check(blendedRun.durationSeconds() > 0.0 && blendedRig.machine.lastPathPlanningDiagnostics.length == 1,
+        'helical $plane stays executable with an exact-stop blend fallback');
       blendedRig.harness.dispose();
-      var blueprint = MachineKitRobotCompiler.compileGantry(
-        new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
+      var blueprint = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
+        .Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
         0.1,
-        0.4
-      );
+        0.4);
       var solver = new AxisKinematics(blueprint, "x", "y", "z");
       var count = solver.jointCount();
-      var limits = new ValidationLimits(
-        count,
+      var limits = new ValidationLimits(count,
         Int64.ofInt(blueprint.runtime.revision),
-        Int64.ofInt(blueprint.runtime.calibrationRevision)
-      );
+        Int64.ofInt(blueprint.runtime.calibrationRevision));
       var ids = [for (joint in blueprint.model.joints) joint.id];
       var scales = [for (_ in ids) 0.0];
       for (axis in blueprint.axes) for (slot in 0...axis.jointIds.length) scales[ids.indexOf(axis.jointIds[slot])] =
@@ -1310,18 +1104,15 @@ class PlannerTests extends MotionKitTestSupport {
         limits.acceleration(joint, acceleration[joint]);
         limits.jerk(joint, jerk[joint]);
       }
-      var compiler = new ProgramCompiler(
-        solver,
+      var compiler = new ProgramCompiler(solver,
         limits,
         "work",
         velocity,
         acceleration,
         jerk,
-        new StartTolerances(
-          [for (scale in scales) 0.0005 * scale],
-          [for (scale in scales) 0.004 * scale],
-          [for (scale in scales) 0.01 * scale]
-        ),
+        new StartTolerances([for (scale in scales) 0.0005 * scale],
+        [for (scale in scales) 0.004 * scale],
+        [for (scale in scales) 0.01 * scale]),
         null,
         0.01,
         0.5,
@@ -1331,15 +1122,12 @@ class PlannerTests extends MotionKitTestSupport {
         null,
         [for (scale in scales) 0.5 * scale],
         ids,
-        blueprint.model.couplings
-      );
+        blueprint.model.couplings);
       var primitive = new TestCircularPosePrimitive(circular, 0.05);
       var path = new PosePath("work", [primitive]).withAuthoredGeometry(authored, 0.001);
-      var compiled = compiler.compile(
-        new MotionProgram([MotionOp.FollowPath(path, "work", 0.05, [])]),
+      var compiled = compiler.compile(new MotionProgram([MotionOp.FollowPath(path, "work", 0.05, [])]),
         [for (_ in blueprint.model.joints) 0.0],
-        Int64.ofInt(901)
-      );
+        Int64.ofInt(901));
       check(compiled.blocks.length == 1, 'helical $plane compiles through TOPP-RA');
       compiled.dispose();
     }

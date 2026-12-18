@@ -15,23 +15,20 @@ class PerspectiveSceneDrag {
   var currentY:Float;
   var finished:Bool = false;
 
-  public static function begin(
-    scene:EditorScene,
-    camera:PerspectiveCamera,
-    id:String,
-    x:Float,
-    y:Float,
-    width:Float,
-    height:Float,
-    snap:Bool,
-    gridStep:Float
-  ):Null<PerspectiveSceneDrag> {
+  public static function begin(scene:EditorScene,
+      camera:PerspectiveCamera,
+      id:String,
+      x:Float,
+      y:Float,
+      width:Float,
+      height:Float,
+      snap:Bool,
+      gridStep:Float):Null<PerspectiveSceneDrag> {
     var item = scene.object(id);
     if (item == null || !scene.canMoveObject(id)) return null;
     var point = camera.intersectPlaneZ(x, y, width, height, item.z);
     if (point == null) return null;
-    return new PerspectiveSceneDrag(
-      scene,
+    return new PerspectiveSceneDrag(scene,
       id,
       item.z,
       item.x,
@@ -39,21 +36,18 @@ class PerspectiveSceneDrag {
       item.x - point.x,
       item.y - point.y,
       snap,
-      gridStep
-    );
+      gridStep);
   }
 
-  function new(
-    scene:EditorScene,
-    id:String,
-    planeZ:Float,
-    startX:Float,
-    startY:Float,
-    offsetX:Float,
-    offsetY:Float,
-    snap:Bool,
-    gridStep:Float
-  ) {
+  function new(scene:EditorScene,
+      id:String,
+      planeZ:Float,
+      startX:Float,
+      startY:Float,
+      offsetX:Float,
+      offsetY:Float,
+      snap:Bool,
+      gridStep:Float) {
     this.scene = scene;
     this.id = id;
     this.planeZ = planeZ;

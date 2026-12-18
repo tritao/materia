@@ -18,17 +18,15 @@ class BatteryStorage implements ComponentFacet {
   public final maxChargePowerW:Float;
   public final chargeEfficiency:Float;
 
-  public function new(
-    nominalVolts:Float,
-    capacityWh:Float,
-    ?fullVoltage:Float,
-    ?emptyVoltage:Float,
-    ?cutoffVoltage:Float,
-    internalResistanceOhms:Float = 0.02,
-    maxDischargeCurrentA:Float = 250.0,
-    maxChargePowerW:Float = 5000.0,
-    chargeEfficiency:Float = 0.95
-  ) {
+  public function new(nominalVolts:Float,
+      capacityWh:Float,
+      ?fullVoltage:Float,
+      ?emptyVoltage:Float,
+      ?cutoffVoltage:Float,
+      internalResistanceOhms:Float = 0.02,
+      maxDischargeCurrentA:Float = 250.0,
+      maxChargePowerW:Float = 5000.0,
+      chargeEfficiency:Float = 0.95) {
     var full = fullVoltage == null ? nominalVolts * 1.1375 : fullVoltage;
     var empty = emptyVoltage == null ? nominalVolts * 0.8333333333333334 : emptyVoltage;
     var cutoff = cutoffVoltage == null ? nominalVolts * 0.875 : cutoffVoltage;

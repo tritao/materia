@@ -3,12 +3,12 @@ package app;
 /** One named project-source check, or a named group of other cases. */
 class ProjectSourceCase {
   public final name:String;
-  public final run:Null<String -> Void>;
+  public final run:Null<String->Void>;
   public final members:Array<String>;
   /** Part of the default suite, which runs these in registry order. */
   public final full:Bool;
 
-  function new(name:String, run:Null<String -> Void>, members:Array<String>, full:Bool) {
+  function new(name:String, run:Null<String->Void>, members:Array<String>, full:Bool) {
     this.name = name;
     this.run = run;
     this.members = members;
@@ -16,28 +16,22 @@ class ProjectSourceCase {
   }
 
   /** A check of the default suite. */
-  public static function suite(name:String, run:String -> Void):ProjectSourceCase return new ProjectSourceCase(
-    name,
+  public static function suite(name:String, run:String->Void):ProjectSourceCase return new ProjectSourceCase(name,
     run,
     [],
-    true
-  );
+    true);
 
   /** A check run only when named: a variant, a slower long form or a fixture for iterating. */
-  public static function focused(name:String, run:String -> Void):ProjectSourceCase return new ProjectSourceCase(
-    name,
+  public static function focused(name:String, run:String->Void):ProjectSourceCase return new ProjectSourceCase(name,
     run,
     [],
-    false
-  );
+    false);
 
   /** A name for several cases, run in the order given. */
-  public static function group(name:String, members:Array<String>):ProjectSourceCase return new ProjectSourceCase(
-    name,
+  public static function group(name:String, members:Array<String>):ProjectSourceCase return new ProjectSourceCase(name,
     null,
     members,
-    false
-  );
+    false);
 }
 
 /**
@@ -102,7 +96,7 @@ class ProjectSourceSuite {
   }
 
   /** Current and peak resident set of this process from `/proc/self/status`; -1 where unavailable. */
-  static function residentMegabytes(): {rss: Int, peak: Int} {
+  static function residentMegabytes():{rss:Int, peak:Int} {
     var rss = -1, peak = -1;
     try {
       for (line in sys.io.File.getContent("/proc/self/status").split("\n")) {
@@ -111,8 +105,7 @@ class ProjectSourceSuite {
         if (fields[0] == "VmRSS:") rss = Math.round(Std.parseFloat(fields[1]) / 1024);
         if (fields[0] == "VmHWM:") peak = Math.round(Std.parseFloat(fields[1]) / 1024);
       }
-    } catch (_:Dynamic) {
-    }
+    } catch (_:Dynamic) {}
     return {rss: rss, peak: peak};
   }
 

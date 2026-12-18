@@ -14,19 +14,19 @@ class SwivelHousing extends MachineComponent {
   ]);
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.hobbing.swivel-housing",
+    return recipe.get(() -> new ComponentType("machinekit.hobbing.swivel-housing",
       parameters(),
-      v -> new SwivelHousing(v)
-    ).numbered(_ -> "SWIVEL-HOUSING").procured(_ -> Make("CNC machining")).requiringInputs(["outside", "bore", "height"]));
+      v -> new SwivelHousing(v)).numbered(_ -> "SWIVEL-HOUSING").procured(_ -> Make("CNC machining")).requiringInputs([
+        "outside",
+        "bore",
+        "height"
+      ]));
   }
-  public static function catalog():machinekit.catalog.Catalog<ComponentValues
-    > return EngineeringMetadata.assumedCatalog(
-      "Swivel-head housing",
-      "SWIVEL-HOUSING",
-      parameters(),
-      "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)"
-    );
+  public static function catalog():machinekit.catalog
+    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Swivel-head housing",
+    "SWIVEL-HOUSING",
+    parameters(),
+    "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
     super("SWIVEL-HOUSING", "Swivel-head housing (reference envelope)", "cast iron", false, v);
@@ -40,8 +40,15 @@ class SwivelHousing extends MachineComponent {
 
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature>
-    return b.label(b.cutAll(ComponentEnvelopes.recordAnnular(b, values()), [b.cylinderZ(90, 5, 15), b.cylinderZ(100, 15, 25.1)], ["Seat", "Upper seat"]),
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+    return b.label(b.cutAll(ComponentEnvelopes.recordAnnular(b, values()), [
+      b.cylinderZ(90, 5, 15),
+      b.cylinderZ(100, 15, 25.1)
+    ], [
+      "Seat",
+      "Upper seat"
+    ]),
       "Seats");
   override public function componentType():Null<ComponentType> return recipeType();
 

@@ -16,7 +16,7 @@ class PressureAdvanceLimitsTests {
       var driveV = 2.0, driveA = 70.0;
       var bounds = PressureAdvanceLimits.planning(driveV, driveA, lead, window);
       var peak = Math.min(bounds.velocity, bounds.acceleration * duration / Math.PI);
-      function state(t:Float): {p: Float, v: Float, a: Float} {
+      function state(t:Float):{p:Float, v:Float, a:Float} {
         if (t <= 0) return {p: 0, v: 0, a: 0};
         if (t >= duration) return {p: peak * duration / 2, v: 0, a: 0};
         var phase = 2 * Math.PI * t / duration;
@@ -26,7 +26,7 @@ class PressureAdvanceLimitsTests {
           a: peak * Math.PI * Math.sin(phase) / duration
         };
       }
-      function ramp(x:Float): {v: Float, d: Float, dd: Float} {
+      function ramp(x:Float):{v:Float, d:Float, dd:Float} {
         if (x >= 1) return {v: 1, d: 0, dd: 0};
         return {
           v: x * x * x * (10 + x * (-15 + 6 * x)),

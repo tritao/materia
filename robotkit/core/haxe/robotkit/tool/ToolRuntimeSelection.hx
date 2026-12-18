@@ -12,8 +12,7 @@ class ToolRuntimeSelection {
   var selectedAt:Int64 = Int64.ofInt(0);
   var clockId:String = "robotkit.monotonic";
 
-  public function new() {
-  }
+  public function new() {}
 
   public function active():Null<ToolRuntime> return current;
   /** Process identity that currently owns the mounted tool's live outputs, if any. */
@@ -72,12 +71,13 @@ class ToolRuntimeSelection {
         if (observed.sourceClockId == null
           || observed.sourceClockId.length == 0) throw "Changer feedback has no source clock identity";
         if (observed.sourceClockId
-          != sourceClockId) throw 'Changer feedback clock "${observed.sourceClockId}" does not match selection clock "$sourceClockId"';
+          != sourceClockId)
+          throw 'Changer feedback clock "${observed.sourceClockId}" does not match selection clock "$sourceClockId"';
         if (Int64.compare(observed.sourceTimestampNs,
           timestampNs) > 0) throw "Changer feedback is newer than the tool selection event";
         if (!observed.locked) throw 'Cannot select tool "${next.tool.id}" before changer state reports engagement';
-        if (observed.toolId == null || observed.toolId != next
-          .changerToolId) throw 'Changer reports tool "${observed.toolId}"; selection requested "${next.changerToolId}"';
+        if (observed.toolId == null || observed.toolId != next.changerToolId)
+          throw 'Changer reports tool "${observed.toolId}"; selection requested "${next.changerToolId}"';
       } else if (currentLock != null) {
         throw "Tool configuration change would lose the active changer lock feedback";
       }

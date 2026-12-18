@@ -63,20 +63,16 @@ class EndEffectorContactMuJoCo {
     var simulationHarness = new SimulationHarness(0.01, 2, 1);
 
     var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobotAtPose(
-      new RobotRuntimeBlueprint(1, 0, 1),
+    var runtime = simulation.addRobotAtPose(new RobotRuntimeBlueprint(1, 0, 1),
       [0, 0, 0],
       [0, 0, 0, 1],
       null,
       null,
       null,
       tool.collision,
-      0
-    );
-    var obstacle = simulationHarness.spawnBox(
-      [cup.centre.x, cup.centre.y, cup.centre.z + cup.halfExtents.z + 0.007],
-      [0.005, 0.005, 0.005]
-    );
+      0);
+    var obstacle = simulationHarness.spawnBox([cup.centre.x, cup.centre.y, cup.centre.z + cup.halfExtents.z + 0.007],
+      [0.005, 0.005, 0.005]);
     simulationHarness.step(Int64.ofInt(0));
     var contacts = runtime.toolProximity();
     if (contacts.length == 0) throw "Example cup proximity was not reported";
@@ -120,8 +116,7 @@ class EndEffectorContactMuJoCo {
     var simulationHarness = new SimulationHarness(0.01, 2, 1);
 
     var simulation = simulationHarness.simulation;
-    var robot = simulation.addRobotAtPose(
-      blueprint,
+    var robot = simulation.addRobotAtPose(blueprint,
       [0, 0, 0],
       [0, 0, 0, 1],
       null,
@@ -130,33 +125,30 @@ class EndEffectorContactMuJoCo {
       bundle.runtime.tool.collision,
       0,
       0,
-      0.01
-    );
+      0.01);
     var selection = new ToolRuntimeSelection();
     selection.select(bundle.runtime, simulation.sourceTimestampNs(), robot.sourceClockId);
     var feedback = new EndEffectorVacuumFeedback(set, "sensed", selection, bundle, robot, 55);
     feedback.attach(simulation);
-    selection.apply(new FiredProcessEvent(
-      Int64.ofInt(1),
+    selection.apply(new FiredProcessEvent(Int64.ofInt(1),
       "sensed/tool/generator.enable",
       ProcessEventValue.Digital(true),
       Int64.ofInt(1),
       Int64.ofInt(1),
-      1
-    ));
-    simulationHarness.spawnBox(
-      [bounds.centre.x, bounds.centre.y, bounds.centre.z + bounds.halfExtents.z + 0.007],
-      [0.005, 0.005, 0.005]
-    );
+      1));
+    simulationHarness.spawnBox([bounds.centre.x, bounds.centre.y, bounds.centre.z + bounds.halfExtents.z + 0.007],
+      [0.005, 0.005, 0.005]);
     simulationHarness.step(Int64.ofInt(2));
     var nearbyStep = simulation.stepIndex();
     var nearbyFrame = pressureFrame(robot, authored.id);
     if (nearbyFrame.values.get(0) != 0 || vacuum.isHolding() || vacuum.vacuumKpa() != 0
       || nearbyFrame.sourceClockId != robot.sourceClockId) throw "Cup proximity must not produce a seal pressure";
-    var touchingObject = simulationHarness.spawnBox(
-      [bounds.centre.x, bounds.centre.y, bounds.centre.z + bounds.halfExtents.z + 0.003],
-      [0.005, 0.005, 0.005]
-    );
+    var touchingObject = simulationHarness.spawnBox([
+      bounds.centre.x,
+      bounds.centre.y,
+      bounds.centre.z + bounds.halfExtents.z + 0.003
+    ],
+      [0.005, 0.005, 0.005]);
     simulationHarness.step(Int64.ofInt(3));
     var touching = false;
     for (contact in robot.contacts()) if (contact.toolPieceIndex == cupIndex && contact.distance <= 0) {
@@ -169,7 +161,8 @@ class EndEffectorContactMuJoCo {
     var touchingFrame = pressureFrame(robot, authored.id);
     if (!touching || touchingFrame.values.get(0) != 55 || Int64.compare(touchingFrame.sequence,
       nearbyFrame.sequence) <= 0 || !vacuum.isHolding() || vacuum.vacuumKpa()
-      != 55) throw 'Touching cup must produce simulated pressure feedback (touching=$touching, pressure=${touchingFrame.values.get(0)}, holding=${vacuum.isHolding()}, contacts=${robot.contacts().length})';
+      != 55)
+      throw 'Touching cup must produce simulated pressure feedback (touching=$touching, pressure=${touchingFrame.values.get(0)}, holding=${vacuum.isHolding()}, contacts=${robot.contacts().length})';
     var simulatedRobot = new SimulatedRobot("sensed-robot", robot, "sensed robot", ["base_link"], []);
     var recording = new RobotRecording();
     recording.recordSnapshot(simulatedRobot.snapshot());
@@ -180,10 +173,9 @@ class EndEffectorContactMuJoCo {
       || vacuum.vacuumKpa() != 0) throw "Losing cup contact must release simulated vacuum holding";
     recording.recordSnapshot(simulatedRobot.snapshot());
     var replay = new ReplayRobot("sensed-robot", recording);
-    if (sensorValue(replay.streams().latestFrames(), authored.id) != 55 || !replay.advance() || sensorValue(
-      replay.streams().latestFrames(),
-      authored.id
-    ) != 0) throw "Recorded pressure frames must replay in order";
+    if (sensorValue(replay.streams().latestFrames(), authored.id) != 55 || !replay.advance()
+      || sensorValue(replay.streams().latestFrames(),
+      authored.id) != 0) throw "Recorded pressure frames must replay in order";
     selection.select(null, simulation.sourceTimestampNs(), robot.sourceClockId);
     simulationHarness.step(Int64.ofInt(5));
     if (vacuum.isHolding() || pressureFrame(robot,

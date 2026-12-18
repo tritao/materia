@@ -28,11 +28,9 @@ class CoalPrismQuery implements SheetCollisionQuery {
     if (distance <= 0) return distance;
     var direction = new Vector(sampled.normal[0], sampled.normal[1], sampled.normal[2]);
     var length = direction.length();
-    if (!Math.isFinite(length) || length <= 0) throw new SheetDiagnosis(
-      "press.collision-query",
+    if (!Math.isFinite(length) || length <= 0) throw new SheetDiagnosis("press.collision-query",
       "CollisionKit returned no separating direction",
-      [a.id, b.id]
-    );
+      [a.id, b.id]);
     var normal = direction.scale(1 / length), pointsA = a.vertices(), pointsB = b.vertices(), origin = pointsA[0];
     var lowA = Math.POSITIVE_INFINITY, highA = Math.NEGATIVE_INFINITY;
     var lowB = Math.POSITIVE_INFINITY, highB = Math.NEGATIVE_INFINITY;
@@ -71,11 +69,9 @@ class CoalPrismQuery implements SheetCollisionQuery {
       }
     } catch (failure:Dynamic) {
       world.dispose();
-      throw new SheetDiagnosis(
-        "press.collision-query",
+      throw new SheetDiagnosis("press.collision-query",
         "CollisionKit convex query failed: " + Std.string(failure),
-        [a.id, b.id]
-      );
+        [a.id, b.id]);
     }
     world.dispose();
     return sampled;

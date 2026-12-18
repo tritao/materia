@@ -10,12 +10,10 @@ class WeldingSupplyFacet implements ComponentFacet {
   public final controlInterface:WeldingControlInterface;
   public final efficiency:Float;
 
-  public function new(
-    processes:Array<WeldingProcess>,
-    maxCurrentA:Float,
-    controlInterface:WeldingControlInterface,
-    efficiency:Float
-  ) {
+  public function new(processes:Array<WeldingProcess>,
+      maxCurrentA:Float,
+      controlInterface:WeldingControlInterface,
+      efficiency:Float) {
     this.processes = processes;
     this.maxCurrentA = maxCurrentA;
     this.controlInterface = controlInterface;

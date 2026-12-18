@@ -40,19 +40,17 @@ struct SceneTreeRow implements Component implements Equatable {
   final visible:Bool;
   final ownVisible:Bool;
   final mixed:Bool;
-  final toggle:Null<Void -> Void>;
-  final isolate:Null<Void -> Void>;
-  public function new(
-    key:String,
-    label:String,
-    icon:IconName,
-    detail:Null<String>,
-    visible:Bool,
-    ownVisible:Bool,
-    mixed:Bool,
-    toggle:Null<Void -> Void>,
-    ?isolate:Void -> Void
-  ) {
+  final toggle:Null<Void->Void>;
+  final isolate:Null<Void->Void>;
+  public function new(key:String,
+      label:String,
+      icon:IconName,
+      detail:Null<String>,
+      visible:Bool,
+      ownVisible:Bool,
+      mixed:Bool,
+      toggle:Null<Void->Void>,
+      ?isolate:Void->Void) {
     this.key = key;
     this.label = label;
     this.icon = icon;
@@ -68,7 +66,8 @@ struct SceneTreeRow implements Component implements Equatable {
 
   /** Equal rows look the same; their handlers call the newest description's callbacks. */
   public function equals(other:SceneTreeRow):Bool {
-    return key == other.key && label == other.label && icon == other.icon && detail == other.detail && visible == other.visible
+    return key == other.key && label == other.label && icon == other.icon && detail == other.detail
+      && visible == other.visible
       && ownVisible == other.ownVisible && mixed == other.mixed && (toggle == null) == (other.toggle == null)
       && (isolate == null) == (other.isolate == null);
   }
@@ -78,7 +77,8 @@ struct SceneTreeRow implements Component implements Equatable {
   function buildRow(context:BuildContext, rowId:NodeId):RenderNode {
     var color = visible ? context.theme.tokens.textPrimary : context.theme.tokens.textSecondary;
     var text = new MiddleEllipsisText(label, true, TextStyleOverride.foreground(color));
-    var tooltip = new Tooltip(text, new Text(detail == null ? label : detail), placement: TooltipPlacement.Right, fillAnchor: true, showWhen: () -> detail != null || text.truncated);
+    var tooltip = new Tooltip(text, new Text(detail == null ? label : detail), placement: TooltipPlacement.Right,
+      fillAnchor: true, showWhen: () -> detail != null || text.truncated);
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.direction = LayoutDirection.LeftToRight;
@@ -104,14 +104,15 @@ struct SceneTreeRow implements Component implements Equatable {
       if (ownVisible && !visible) hint += " · Hidden by object, group or set visibility";
       else if (mixed) hint += " · Some descendants hidden";
       var hintView = new Tooltip(new VisibilityEye(hint, ownVisible, visible, mixed, () -> {
-          var change = latest().toggle;
-          if (change != null) change();
-        }), new Text(hint), placement: TooltipPlacement.Right);
+        var change = latest().toggle;
+        if (change != null) change();
+      }), new Text(hint), placement: TooltipPlacement.Right);
       children.push(new Keyed("eye", hintView));
     }
     var rowKey = "item-row:" + key;
     var flags = context.interactionStates.get(rowId);
-    var computed = context.resolveStyle(new StyleTarget(haxeon.ui.widgets.layout.Row.Kind, rowKey, [RowClass], flags), style);
+    var computed = context.resolveStyle(new StyleTarget(haxeon.ui.widgets.layout.Row.Kind, rowKey, [RowClass], flags),
+      style);
     var node = context.createResolvedNode(rowId, LayoutVisualKind.Box, computed.toNodeStyle());
     node.setStyleIdentity(new StyleIdentity(haxeon.ui.widgets.layout.Row.Kind, rowKey, [RowClass]));
     node.states = flags;
@@ -120,7 +121,7 @@ struct SceneTreeRow implements Component implements Equatable {
     var isolateAction = action;
     if (isolateAction != null) {
       // The glyph reads this row's hover while painting, so invalidate only that small display list.
-      var repaint:UiEvent -> Void = event -> {
+      var repaint:UiEvent->Void = event -> {
         if (event.target.equals(rowId)) isolateAction.invalidatePaint();
       };
       node.on(UiEventKind.HoverEnter, repaint);
@@ -135,8 +136,8 @@ private class IsolateAction implements View {
   final label:String;
   final rowId:NodeId;
   var paintNode:Null<RenderNode> = null;
-  final activate:Void -> Void;
-  public function new(label:String, rowId:NodeId, activate:Void -> Void) {
+  final activate:Void->Void;
+  public function new(label:String, rowId:NodeId, activate:Void->Void) {
     this.label = label;
     this.rowId = rowId;
     this.activate = activate;
@@ -174,7 +175,8 @@ private class IsolateAction implements View {
       var focusColor = context.theme.tokens.focusRing;
       node.onPaint((canvas, _) -> {
         var shown = focused || context.interactionStates.get(rowId).contains(StyleState.Hovered);
-        if (focused) canvas.strokeTransient(new PathBuilder().roundRect(0.75, 0.75, 22.5, 22.5, 4).build(), focusColor, 1.5);
+        if (focused) canvas.strokeTransient(new PathBuilder().roundRect(0.75, 0.75, 22.5, 22.5, 4).build(), focusColor,
+          1.5);
         if (shown) canvas.withState(target -> {
           target.translate(5, 5);
           target.scale(14 / 24, 14 / 24);
@@ -194,8 +196,8 @@ private class VisibilityEye implements View {
   final open:Bool;
   final effective:Bool;
   final mixed:Bool;
-  final toggle:Void -> Void;
-  public function new(label:String, open:Bool, effective:Bool, mixed:Bool, toggle:Void -> Void) {
+  final toggle:Void->Void;
+  public function new(label:String, open:Bool, effective:Bool, mixed:Bool, toggle:Void->Void) {
     this.label = label;
     this.open = open;
     this.effective = effective;
@@ -203,59 +205,54 @@ private class VisibilityEye implements View {
     this.toggle = toggle;
   }
   public function build(context:BuildContext):ViewRoot {
-  var style = new LayoutStyle();
-  style.width = LayoutAxis.fixed(24);
-  style.height = LayoutAxis.fixed(24);
-  var node = context.createNode(context.rootId("visibility"), LayoutVisualKind.Custom, style);
-  node.focusable = true;
-  node.states = context.interactionStates.get(node.id);
-  node.semantics = new Semantics(AccessibilityRole.Button, label);
-  node.semantics.actions = AccessibilityAction.Activate;
-  node.semantics.states |= AccessibilityState.Focusable;
-  var activate = function(event:UiEvent) {
-    event.preventDefault();
-    event.stopPropagation();
-    toggle();
-  };
-  node.on(UiEventKind.PointerDown, function(event) {
-    if (event.button == 0) {
-      context.requestFocus(node.id);
-      event.stopPropagation();
-    }
-  }
-  );
-  node.on(UiEventKind.Click, function(event) {
-    if (event.button == 0) activate(event);
-  }
-  );
-  node.on(UiEventKind.Activate, function(event) {
-    if (event.modifiers.isEmpty()) activate(event);
-    else event.stopPropagation();
-  }
-  );
-  node.on(UiEventKind.KeyDown, function(event) {
-    if (event.modifiers.isEmpty() && (event.key == UiKey.Space || event.key == UiKey.Enter)) activate(event);
-  }
-  );
-  node.on(UiEventKind.KeyRepeat, function(event) {
-    if (event.key == UiKey.Space || event.key == UiKey.Enter) {
+    var style = new LayoutStyle();
+    style.width = LayoutAxis.fixed(24);
+    style.height = LayoutAxis.fixed(24);
+    var node = context.createNode(context.rootId("visibility"), LayoutVisualKind.Custom, style);
+    node.focusable = true;
+    node.states = context.interactionStates.get(node.id);
+    node.semantics = new Semantics(AccessibilityRole.Button, label);
+    node.semantics.actions = AccessibilityAction.Activate;
+    node.semantics.states |= AccessibilityState.Focusable;
+    var activate = function(event:UiEvent) {
       event.preventDefault();
       event.stopPropagation();
-    }
-  }
-  );
-  var color = effective ? context.theme.tokens.textPrimary : context.theme.tokens.textSecondary;
-  var focused = node.states.contains(haxeon.ui.style.StyleState.Focused);
-  var focusColor = context.theme.tokens.focusRing;
-  node.onPaint(function(canvas, _) {
-    if (focused) canvas.strokeTransient(new PathBuilder().roundRect(0.75,
-      0.75, 22.5, 22.5, 4).build(), focusColor, 1.5);
-    var path = new PathBuilder().moveTo(3, 12).cubicTo(7, 4, 17, 4, 21, 12).cubicTo(17, 20, 7, 20, 3, 12).close();
-    if (open && mixed) path.moveTo(9, 12).lineTo(15, 12);
-    else if (open) path.roundRect(9, 9, 6, 6, 3);
-    else path.moveTo(4, 4).lineTo(20, 20);
-    canvas.strokeTransient(path.build(), color, 1.5);
-  });
-  return node;
+      toggle();
+    };
+    node.on(UiEventKind.PointerDown, function(event) {
+      if (event.button == 0) {
+        context.requestFocus(node.id);
+        event.stopPropagation();
+      }
+    });
+    node.on(UiEventKind.Click, function(event) {
+      if (event.button == 0) activate(event);
+    });
+    node.on(UiEventKind.Activate, function(event) {
+      if (event.modifiers.isEmpty()) activate(event);
+      else event.stopPropagation();
+    });
+    node.on(UiEventKind.KeyDown, function(event) {
+      if (event.modifiers.isEmpty() && (event.key == UiKey.Space || event.key == UiKey.Enter)) activate(event);
+    });
+    node.on(UiEventKind.KeyRepeat, function(event) {
+      if (event.key == UiKey.Space || event.key == UiKey.Enter) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    });
+    var color = effective ? context.theme.tokens.textPrimary : context.theme.tokens.textSecondary;
+    var focused = node.states.contains(haxeon.ui.style.StyleState.Focused);
+    var focusColor = context.theme.tokens.focusRing;
+    node.onPaint(function(canvas, _) {
+      if (focused) canvas.strokeTransient(new PathBuilder().roundRect(0.75,
+        0.75, 22.5, 22.5, 4).build(), focusColor, 1.5);
+      var path = new PathBuilder().moveTo(3, 12).cubicTo(7, 4, 17, 4, 21, 12).cubicTo(17, 20, 7, 20, 3, 12).close();
+      if (open && mixed) path.moveTo(9, 12).lineTo(15, 12);
+      else if (open) path.roundRect(9, 9, 6, 6, 3);
+      else path.moveTo(4, 4).lineTo(20, 20);
+      canvas.strokeTransient(path.build(), color, 1.5);
+    });
+    return node;
   }
 }

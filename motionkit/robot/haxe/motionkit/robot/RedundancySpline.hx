@@ -63,11 +63,9 @@ class RedundancySpline implements RedundancyCurve {
       else lo = mid;
     }
     var x = distance - distances[lo], c = coefficients[lo];
-    var sample = new SplineSample(
-      c[0] + x * (c[1] + x * (c[2] + x * c[3])),
+    var sample = new SplineSample(c[0] + x * (c[1] + x * (c[2] + x * c[3])),
       c[1] + x * (2 * c[2] + 3 * x * c[3]),
-      2 * c[2] + 6 * x * c[3]
-    );
+      2 * c[2] + 6 * x * c[3]);
     if (!Math.isFinite(sample.value)
       || !Math.isFinite(sample.first) || !Math.isFinite(sample.second)) throw "Spline sample is unrepresentable";
     return sample;

@@ -10,15 +10,13 @@ class Payload {
   public final centerOfMassLateralMeters:Float;
   public final centerOfMassAboveBaseMeters:Float;
 
-  public function new(
-    massKg:Float,
-    lengthMeters:Float,
-    widthMeters:Float,
-    heightMeters:Float,
-    centerOfMassForwardMeters:Float,
-    ?centerOfMassLateralMeters:Float = 0.0,
-    ?centerOfMassAboveBaseMeters:Float = 0.0
-  ) {
+  public function new(massKg:Float,
+      lengthMeters:Float,
+      widthMeters:Float,
+      heightMeters:Float,
+      centerOfMassForwardMeters:Float,
+      ?centerOfMassLateralMeters:Float = 0.0,
+      ?centerOfMassAboveBaseMeters:Float = 0.0) {
     for (value in [
       massKg,
       lengthMeters,

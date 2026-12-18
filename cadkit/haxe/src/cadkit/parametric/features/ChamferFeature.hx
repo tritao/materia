@@ -24,13 +24,11 @@ class ChamferFeature extends Feature {
   private var pendingEdges:Null<Array<Shape>>;
   private var pendingFingerprints:Null<Array<TopologyFingerprint>>;
 
-  public function new(
-    source:Feature,
-    distanceValue:Float,
-    ?selectedEdges:Array<Edge>,
-    ?savedFingerprints:Array<TopologyFingerprint>,
-    ?selection:SelectionRecipe
-  ) {
+  public function new(source:Feature,
+      distanceValue:Float,
+      ?selectedEdges:Array<Edge>,
+      ?savedFingerprints:Array<TopologyFingerprint>,
+      ?selection:SelectionRecipe) {
     super();
     if (selection != null && (selectedEdges != null || savedFingerprints != null || selection.kind
       != "edge")) throw new ParametricError("finishing requires either edge references or an edge selection recipe");
@@ -71,12 +69,10 @@ class ChamferFeature extends Feature {
       for (topology in pendingEdges) edgeReferences.push(TopologyReference.fromShape(this, topology, source));
       pendingEdges = null;
     } else if (pendingFingerprints != null) {
-      for (fingerprint in pendingFingerprints) edgeReferences.push(TopologyReference.fromFingerprint(
-        this,
+      for (fingerprint in pendingFingerprints) edgeReferences.push(TopologyReference.fromFingerprint(this,
         CadKit.ShapeKind.Edge,
         fingerprint,
-        source
-      ));
+        source));
       pendingFingerprints = null;
     }
   }

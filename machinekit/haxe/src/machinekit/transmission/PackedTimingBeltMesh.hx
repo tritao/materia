@@ -30,7 +30,7 @@ class PackedTimingBeltMesh {
 
   /** Same tooth profile and face winding as TimingBeltMesh, without per-tooth temporary arrays. */
   public function update(belt:TimingBelt,
-    phase:Float, toothSide:Int, thickness:Float, scale:Float, center:Array<Float>):Void {
+      phase:Float, toothSide:Int, thickness:Float, scale:Float, center:Array<Float>):Void {
     if (!Math.isFinite(phase) || (toothSide != 1 && toothSide != -1)) throw "Invalid belt mesh phase or tooth side";
     if (!Math.isFinite(thickness) || thickness <= 0.0) throw "Invalid belt mesh thickness";
     if (belt.teeth > 200000) throw "Belt display mesh has too many teeth";
@@ -97,18 +97,16 @@ class PackedTimingBeltMesh {
     }
   }
 
-  function ring(
-    belt:TimingBelt,
-    distance:Float,
-    phase:Float,
-    pitch:Float,
-    thickness:Float,
-    toothSide:Int,
-    target:Array<Float>,
-    packed:Bytes,
-    scale:Float,
-    center:Array<Float>
-  ):Void {
+  function ring(belt:TimingBelt,
+      distance:Float,
+      phase:Float,
+      pitch:Float,
+      thickness:Float,
+      toothSide:Int,
+      target:Array<Float>,
+      packed:Bytes,
+      scale:Float,
+      center:Array<Float>):Void {
     var p = belt.pointAt(distance, samplePoint);
     var fraction = (distance - phase) / pitch;
     fraction -= Math.floor(fraction);

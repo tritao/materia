@@ -60,13 +60,11 @@ class AxisPlanner {
     };
   }
 
-  public function planJog(
-    start:Array<Float>,
-    axisValue:MotionAxis,
-    velocity:Float,
-    durationSeconds:Float,
-    acceleration:Float
-  ):PlanningResult {
+  public function planJog(start:Array<Float>,
+      axisValue:MotionAxis,
+      velocity:Float,
+      durationSeconds:Float,
+      acceleration:Float):PlanningResult {
     var startLogical = axisValue.logicalPosition(start);
     var requestedEnd = startLogical + velocity * durationSeconds;
     var endLogical = Math.max(axisValue.lowerLimit, Math.min(axisValue.upperLimit, requestedEnd));
@@ -77,13 +75,11 @@ class AxisPlanner {
     };
   }
 
-  public function planContinuedJog(
-    state:TrajectoryState,
-    axisValue:MotionAxis,
-    velocity:Float,
-    durationSeconds:Float,
-    acceleration:Float
-  ):PlanningResult {
+  public function planContinuedJog(state:TrajectoryState,
+      axisValue:MotionAxis,
+      velocity:Float,
+      durationSeconds:Float,
+      acceleration:Float):PlanningResult {
     var target = state.positions.copy();
     var logical = axisValue.logicalPosition(target);
     var end = Math.max(axisValue.lowerLimit, Math.min(axisValue.upperLimit, logical + velocity * durationSeconds));
@@ -91,20 +87,18 @@ class AxisPlanner {
     var currentLogicalVelocity = axisValue.logicalPosition([for (joint in 0
       ...state.velocities.length) state.positions[joint] + state.velocities[joint]]) - logical;
     return {
-      trajectory: nativeLogicalPlan(
-        state.positions,
+      trajectory: nativeLogicalPlan(state.positions,
         state.velocities,
         state.accelerations,
         target,
-        new MotionLimits(Math.max(Math.abs(velocity), Math.abs(currentLogicalVelocity)), acceleration)
-      ),
+        new MotionLimits(Math.max(Math.abs(velocity), Math.abs(currentLogicalVelocity)), acceleration)),
       report: null,
       diagnostics: []
     };
   }
 
   public function planRetarget(state:TrajectoryState,
-    targets:Array<AxisTarget>, options:Null<MotionOptions>):PlanningResult {
+      targets:Array<AxisTarget>, options:Null<MotionOptions>):PlanningResult {
     var target = state.positions.copy();
     var seen = new Map<String, Bool>();
     for (requested in targets) {
@@ -132,7 +126,7 @@ class AxisPlanner {
    * in proportion throughout the move. Joints of other axes keep `start`.
    */
   function planLogical(start:Array<Float>,
-    movedAxes:Array<MotionAxis>, logicalGoal:Array<Float>, limits:MotionLimits):Trajectory {
+      movedAxes:Array<MotionAxis>, logicalGoal:Array<Float>, limits:MotionLimits):Trajectory {
     var target = start.copy();
     for (index in 0...movedAxes.length) movedAxes[index].writeLogicalPosition(target, logicalGoal[index]);
     var stationary = true;
@@ -141,13 +135,11 @@ class AxisPlanner {
     return nativeLogicalPlan(start, [for (_ in start) 0.0], [for (_ in start) 0.0], target, limits);
   }
 
-  function nativeLogicalPlan(
-    start:Array<Float>,
-    velocity:Array<Float>,
-    acceleration:Array<Float>,
-    target:Array<Float>,
-    limits:MotionLimits
-  ):Trajectory {
+  function nativeLogicalPlan(start:Array<Float>,
+      velocity:Array<Float>,
+      acceleration:Array<Float>,
+      target:Array<Float>,
+      limits:MotionLimits):Trajectory {
     var logicalStart:Array<Float> = [], logicalVelocity:Array<Float> = [];
     var logicalAcceleration:Array<Float> = [], logicalTarget:Array<Float> = [];
     var maxVelocity:Array<Float> = [], maxAcceleration:Array<Float> = [], maxJerk:Array<Float> = [];
@@ -177,15 +169,13 @@ class AxisPlanner {
     for (joint in 0...start.length) if (!mapped[joint]
       && (Math.abs(target[joint] - start[joint]) > 1e-12 || Math.abs(velocity[joint]) > 1e-12
       || Math.abs(acceleration[joint]) > 1e-12)) throw 'Moving joint $joint needs a logical axis mapping';
-    var native = Trajectory.generateStateToState(
-      logicalStart,
+    var native = Trajectory.generateStateToState(logicalStart,
       logicalVelocity,
       logicalAcceleration,
       logicalTarget,
       maxVelocity,
       maxAcceleration,
-      maxJerk
-    );
+      maxJerk);
     var lowered = native.segments();
     var physical:Array<{timeFromStartNs:haxe.Int64, durationNs:haxe.Int64, coefficients:Array<Array<Float>>}> = [];
     for (segment in lowered) {
@@ -229,10 +219,9 @@ class AxisPlanner {
       var axisVelocity = resolvedAxis.maxVelocity;
       var axisAcceleration = resolvedAxis.maxAcceleration;
       if (axisVelocity > 0.0) maxVelocity = maxVelocity <= 0.0 ? axisVelocity : Math.min(maxVelocity, axisVelocity);
-      if (axisAcceleration > 0.0) maxAcceleration = maxAcceleration <= 0.0 ? axisAcceleration : Math.min(
-        maxAcceleration,
-        axisAcceleration
-      );
+      if (axisAcceleration > 0.0) maxAcceleration = maxAcceleration <= 0.0
+        ? axisAcceleration : Math.min(maxAcceleration,
+        axisAcceleration);
     }
     return new MotionLimits(maxVelocity, maxAcceleration, maxJerk);
   }

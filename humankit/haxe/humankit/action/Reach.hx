@@ -14,13 +14,11 @@ class Reach extends HumanActionBase {
   /** How long the reach takes to blend in: at least `ramp`, longer when the hand has far to go. */
   var seconds:Float = 0.0;
 
-  public function new(
-    limb:HumanLimb,
-    target:Array<Float>,
-    ramp:Float = 0.4,
-    modelSpace:Bool = false,
-    ?pole:Array<Float>
-  ) {
+  public function new(limb:HumanLimb,
+      target:Array<Float>,
+      ramp:Float = 0.4,
+      modelSpace:Bool = false,
+      ?pole:Array<Float>) {
     super();
     this.limb = limb;
     this.target = target.copy();
@@ -31,13 +29,11 @@ class Reach extends HumanActionBase {
 
   /** Keeps HumanReachTask's historical model-space target semantics. */
   public static function inModelSpace(limb:HumanLimb,
-    target:Array<Float>, ramp:Float, ?pole:Array<Float>):Reach return new Reach(
-      limb,
-      target,
-      ramp,
-      true,
-      pole
-    );
+      target:Array<Float>, ramp:Float, ?pole:Array<Float>):Reach return new Reach(limb,
+    target,
+    ramp,
+    true,
+    pole);
 
   override public function start(worker:HumanBody):Void {
     super.start(worker);
@@ -47,10 +43,9 @@ class Reach extends HumanActionBase {
     }
     setWeight(0.0);
     var wrist = worker.wristWorld(limb), goal = modelSpace ? worker.toWorld(target) : target;
-    seconds = worker.blendSeconds(
-      Math.sqrt(Math.pow(wrist[0] - goal[0], 2) + Math.pow(wrist[1] - goal[1], 2) + Math.pow(wrist[2] - goal[2], 2)),
-      ramp
-    );
+    seconds = worker.blendSeconds(Math.sqrt(Math.pow(wrist[0] - goal[0], 2) + Math.pow(wrist[1] - goal[1],
+      2) + Math.pow(wrist[2] - goal[2], 2)),
+      ramp);
   }
 
   override public function advance(seconds:Float):Void {

@@ -34,21 +34,19 @@ import motionkit.program.MotionProgram;
   var sectionIndex:Int = 0;
   var sectionCursor:Null<motionkit.robot.PathSampler.TimingSectionCursor> = null;
   var streaming:Null<StreamingPathMotion> = null;
-  var streamingComplete:Null<Void -> Void> = null;
-  var streamingCleanup:Null<Void -> Void> = null;
+  var streamingComplete:Null<Void->Void> = null;
+  var streamingCleanup:Null<Void->Void> = null;
   var sectionCurves:Null<Array<motionkit.planner.JointPathSamples>> = null;
   var sectionFeed:Float = 0.0;
   var sectionEvents:Array<PathEvent> = [];
 
-  public function new(
-    compiler:ProgramCompiler,
-    program:MotionProgram,
-    initialQ:Array<Float>,
-    firstPlanId:Int64,
-    firstOp:Int,
-    speedScale:Float,
-    sink:ProgramSink
-  ) {
+  public function new(compiler:ProgramCompiler,
+      program:MotionProgram,
+      initialQ:Array<Float>,
+      firstPlanId:Int64,
+      firstOp:Int,
+      speedScale:Float,
+      sink:ProgramSink) {
     if (sink == null) throw "Program compilation needs a sink";
     if (program == null || initialQ == null || initialQ.length
       != compiler.solver.jointCount()) throw "Program compiler needs a program and complete start position";

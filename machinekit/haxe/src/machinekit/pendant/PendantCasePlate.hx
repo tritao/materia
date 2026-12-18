@@ -26,8 +26,7 @@ class PendantCasePlate extends PanelSolid {
   public static function recipeType():ComponentType {
     return recipe.get(() -> {
       var reference = ReferencePendant.size();
-      return new ComponentType(
-        "machinekit.pendant.plate",
+      return new ComponentType("machinekit.pendant.plate",
         [
           ComponentRecipeSupport.length("width", reference.width),
           ComponentRecipeSupport.length("height", reference.height),
@@ -39,8 +38,7 @@ class PendantCasePlate extends PanelSolid {
         false,
         false,
         null,
-        false
-      ).numbered(_ -> "PENDANT-PLATE");
+        false).numbered(_ -> "PENDANT-PLATE");
     });
   }
 
@@ -55,8 +53,7 @@ class PendantCasePlate extends PanelSolid {
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function values():ComponentValues return new ComponentValues().setNumber("width", size.width).setNumber(
-    "height",
-    size.height
-  ).setNumber("thickness", size.thickness).setNumber("wall", size.wall).setNumber("depth", size.depth);
+  override public function values():ComponentValues return new ComponentValues().setNumber("width",
+    size.width).setNumber("height",
+    size.height).setNumber("thickness", size.thickness).setNumber("wall", size.wall).setNumber("depth", size.depth);
 }

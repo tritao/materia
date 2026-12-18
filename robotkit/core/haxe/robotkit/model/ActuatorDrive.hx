@@ -62,12 +62,10 @@ class StepperDrive extends ActuatorDrive {
   }
 
   /** A stepper with a stated step count and no torque ratings. */
-  public static function stepsOnly(fullStepsPerRevolution:Float):StepperDrive return new StepperDrive(
-    fullStepsPerRevolution,
+  public static function stepsOnly(fullStepsPerRevolution:Float):StepperDrive return new StepperDrive(fullStepsPerRevolution,
     0.0,
     0.0,
-    TorqueSpeedCurve.flat(0.0, 1.0)
-  );
+    TorqueSpeedCurve.flat(0.0, 1.0));
 
   /** Whether this drive knows its torque, or only its steps. */
   public function hasTorqueData():Bool return holdingTorque > 0.0;
@@ -88,22 +86,18 @@ class ServoDrive extends ActuatorDrive {
   public final maxSpeedValue:Float;
   public final encoderCounts:Float;
 
-  public function new(
-    ratedTorque:Float,
-    peakTorque:Float,
-    ratedSpeed:Float,
-    maxSpeed:Float,
-    rotorInertia:Float,
-    encoderCounts:Float,
-    ?envelope:TorqueSpeedCurve
-  ) {
-    super(
-      rotorInertia,
-      envelope == null ? ServoDrive.defaultEnvelope(ratedTorque, peakTorque, ratedSpeed, maxSpeed) : envelope
-    );
+  public function new(ratedTorque:Float,
+      peakTorque:Float,
+      ratedSpeed:Float,
+      maxSpeed:Float,
+      rotorInertia:Float,
+      encoderCounts:Float,
+      ?envelope:TorqueSpeedCurve) {
+    super(rotorInertia,
+      envelope == null ? ServoDrive.defaultEnvelope(ratedTorque, peakTorque, ratedSpeed, maxSpeed) : envelope);
     if (!(ratedTorque > 0.0) || !(peakTorque >= ratedTorque)
-      || !(ratedSpeed > 0.0) || !(maxSpeed >= ratedSpeed) || !Math.isFinite(peakTorque) || !Math
-      .isFinite(maxSpeed)) throw "A servo needs 0 < rated torque <= peak torque and 0 < rated speed <= max speed";
+      || !(ratedSpeed > 0.0) || !(maxSpeed >= ratedSpeed) || !Math.isFinite(peakTorque) || !Math.isFinite(maxSpeed))
+      throw "A servo needs 0 < rated torque <= peak torque and 0 < rated speed <= max speed";
     if (!Math.isFinite(encoderCounts) || encoderCounts < 0.0) throw "Encoder counts must be finite and non-negative";
     this.ratedTorque = ratedTorque;
     this.peakTorqueValue = peakTorque;
@@ -117,7 +111,7 @@ class ServoDrive extends ActuatorDrive {
    * maximum speed: the usual shape of a servo's intermittent-duty envelope.
    */
   public static function defaultEnvelope(ratedTorque:Float,
-    peakTorque:Float, ratedSpeed:Float, maxSpeed:Float):TorqueSpeedCurve {
+      peakTorque:Float, ratedSpeed:Float, maxSpeed:Float):TorqueSpeedCurve {
     if (maxSpeed <= ratedSpeed) return TorqueSpeedCurve.flat(peakTorque, maxSpeed);
     return new TorqueSpeedCurve([0.0, ratedSpeed, maxSpeed], [peakTorque, peakTorque, ratedTorque]);
   }
@@ -149,17 +143,15 @@ class CylinderDrive extends ActuatorDrive {
   public final normallyToA:Bool;
   public final extendSign:Float;
 
-  function new(
-    bore:Float,
-    rod:Float,
-    stroke:Float,
-    ratedSpeed:Float,
-    pressurePa:Float,
-    channelA:String,
-    channelB:Null<String>,
-    normallyToA:Bool,
-    extendSign:Float
-  ) {
+  function new(bore:Float,
+      rod:Float,
+      stroke:Float,
+      ratedSpeed:Float,
+      pressurePa:Float,
+      channelA:String,
+      channelB:Null<String>,
+      normallyToA:Bool,
+      extendSign:Float) {
     super(0.0, TorqueSpeedCurve.flat(0.0, ratedSpeed));
     if (!(bore > rod && rod > 0 && stroke > 0 && ratedSpeed > 0 && pressurePa >= 0) || !Math.isFinite(bore
       + rod + stroke + ratedSpeed + pressurePa) || channelA == null || channelA.length == 0 || (channelB != null
@@ -187,17 +179,15 @@ class CylinderDrive extends ActuatorDrive {
 
 /** Pressure effort with a spring-return or latched directional valve. */
 class PneumaticDrive extends CylinderDrive {
-  public function new(
-    bore:Float,
-    rod:Float,
-    stroke:Float,
-    ratedSpeed:Float,
-    pressurePa:Float,
-    channelA:String,
-    channelB:Null<String>,
-    normallyToA:Bool,
-    extendSign:Float
-  ) {
+  public function new(bore:Float,
+      rod:Float,
+      stroke:Float,
+      ratedSpeed:Float,
+      pressurePa:Float,
+      channelA:String,
+      channelB:Null<String>,
+      normallyToA:Bool,
+      extendSign:Float) {
     super(bore, rod, stroke, ratedSpeed, pressurePa, channelA, channelB, normallyToA, extendSign);
   }
   /** A critically damped end stop: static deflection uses one quarter of the cushion's allowance. */
@@ -219,22 +209,19 @@ class HydraulicDrive extends CylinderDrive {
   /** Joint coordinate at which the cylinder is retracted, in metres. */
   public final retractedPosition:Float;
 
-  public function new(
-    bore:Float,
-    rod:Float,
-    stroke:Float,
-    pressurePa:Float,
-    approachSpeed:Float,
-    workingSpeed:Float,
-    returnSpeed:Float,
-    changePoint:Float,
-    channelA:String,
-    channelB:String,
-    extendSign:Float,
-    retractedPosition:Float = 0.0
-  ) {
-    super(
-      bore,
+  public function new(bore:Float,
+      rod:Float,
+      stroke:Float,
+      pressurePa:Float,
+      approachSpeed:Float,
+      workingSpeed:Float,
+      returnSpeed:Float,
+      changePoint:Float,
+      channelA:String,
+      channelB:String,
+      extendSign:Float,
+      retractedPosition:Float = 0.0) {
+    super(bore,
       rod,
       stroke,
       Math.max(approachSpeed, Math.max(workingSpeed, returnSpeed)),
@@ -242,8 +229,7 @@ class HydraulicDrive extends CylinderDrive {
       channelA,
       channelB,
       false,
-      extendSign
-    );
+      extendSign);
     if (!(approachSpeed > 0.0 && workingSpeed > 0.0 && returnSpeed > 0.0) || changePoint < 0.0 || changePoint > stroke
       || channelB == null || channelA == channelB || !Math.isFinite(approachSpeed + workingSpeed + returnSpeed
       + changePoint + retractedPosition)) throw "Invalid hydraulic phase speeds, change point or valve channels";

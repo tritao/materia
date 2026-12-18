@@ -29,10 +29,8 @@ class Texture {
 
   @:allow(nativekit.scene.Scene) function setData(data:TextureData):Void {
     ensureLive();
-    Scene.check(
-      NativeKitScene.nkscene_texture_set_data(scene.nativeHandle(), value, data.nativeValue()),
-      "scene.setTextureData"
-    );
+    Scene.check(NativeKitScene.nkscene_texture_set_data(scene.nativeHandle(), value, data.nativeValue()),
+      "scene.setTextureData");
   }
 
   function ensureLive():Void {

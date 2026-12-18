@@ -32,15 +32,13 @@ class CadPlateHoleEdit {
   public var holeFeatureId:Int;
   public var cutFeatureId:Int;
 
-  public function new(
-    fingerprint:TopologyFingerprint,
-    x:Float,
-    y:Float,
-    diameter:Float,
-    previousOutputId:Int,
-    holeFeatureId:Int,
-    cutFeatureId:Int
-  ) {
+  public function new(fingerprint:TopologyFingerprint,
+      x:Float,
+      y:Float,
+      diameter:Float,
+      previousOutputId:Int,
+      holeFeatureId:Int,
+      cutFeatureId:Int) {
     this.fingerprint = fingerprint;
     this.x = x;
     this.y = y;
@@ -72,14 +70,12 @@ class CadPlateModel implements CadSessionModel {
 
   function new(document:Document) this.document = document;
 
-  public static function create(
-    widthMetres:Float,
-    heightMetres:Float,
-    thicknessMetres:Float,
-    holeDiameterMetres:Float,
-    holeXMetres:Float = 0.0,
-    holeYMetres:Float = 0.0
-  ):CadPlateModel {
+  public static function create(widthMetres:Float,
+      heightMetres:Float,
+      thicknessMetres:Float,
+      holeDiameterMetres:Float,
+      holeXMetres:Float = 0.0,
+      holeYMetres:Float = 0.0):CadPlateModel {
     var scale = 1.0 / CadSceneGeometry.METRES_PER_MILLIMETRE;
     var width = widthMetres * scale, height = heightMetres * scale;
     var thickness = thicknessMetres * scale, diameter = holeDiameterMetres * scale;
@@ -166,30 +162,26 @@ class CadPlateModel implements CadSessionModel {
     var scale = 1.0 / CadSceneGeometry.METRES_PER_MILLIMETRE;
     var transaction = document.beginTransaction();
     try {
-      var hole = document.add(HoleFeature.plain(
-        source,
+      var hole = document.add(HoleFeature.plain(source,
         top,
         Vector.X(),
         "through-all",
         xMetres * scale,
         yMetres * scale,
-        diameterMetres * scale
-      ));
+        diameterMetres * scale));
       document.trackFeatureCreation(hole);
       var cut = document.add(new BooleanFeature(source, hole, BooleanOperation.Cut));
       document.trackFeatureCreation(cut);
       document.setOutputTracked(cut);
       document.recompute();
       transaction.commit();
-      return new CadPlateHoleEdit(
-        face,
+      return new CadPlateHoleEdit(face,
         xMetres,
         yMetres,
         diameterMetres,
         source.id.toInt(),
         hole.id.toInt(),
-        cut.id.toInt()
-      );
+        cut.id.toInt());
     } catch (error:Dynamic) {
       transaction.cancel();
       throw error;
@@ -248,8 +240,7 @@ class CadPlateModel implements CadSessionModel {
     var centred = source.translate(Geometry.vec3(
       -values.width * 500.0,
       -values.height * 500.0,
-      -values.thickness * 500.0
-    ));
+      -values.thickness * 500.0));
     var tessellationStarted = Sys.time();
     var mesh:cadkit.Mesh;
     try {
@@ -275,13 +266,11 @@ class CadPlateModel implements CadSessionModel {
 
   public function collisionBoundsFor(source:Shape):CadCollisionBounds {
     var values = parameters();
-    return CadCollisionBounds.fromKernelBounds(
-      source.bounds(),
+    return CadCollisionBounds.fromKernelBounds(source.bounds(),
       CadSceneGeometry.METRES_PER_MILLIMETRE,
       -values.width * 0.5,
       -values.height * 0.5,
-      -values.thickness * 0.5
-    );
+      -values.thickness * 0.5);
   }
 
   public function tessellationSeconds():Float return lastTessellationSeconds;
@@ -293,8 +282,7 @@ class CadPlateModel implements CadSessionModel {
     var centred:Shape = document.result().translate(Geometry.vec3(
       -values.width * 500.0,
       -values.height * 500.0,
-      -values.thickness * 500.0
-    ));
+      -values.thickness * 500.0));
     try {
       centred.exportStep(path);
       centred.close();

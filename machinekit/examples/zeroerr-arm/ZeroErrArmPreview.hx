@@ -16,18 +16,14 @@ class ZeroErrArmPreview {
     ? "/build/straight" : revised() ? "/build/revised" : "/build");
   static function layoutPath():String return straight() ? StraightArmPreparation.paths().layoutPath
     : DIRECTORY + (revised() ? "/revised-layout.json" : "/reference-layout.json");
-  public static function make():ZeroErrReferenceArm return new ZeroErrReferenceArm(
-    layoutPath(),
-    straight() ? StraightArmPreparation.paths().vendorDirectory : buildDirectory() + "/vendor"
-  );
+  public static function make():ZeroErrReferenceArm return new ZeroErrReferenceArm(layoutPath(),
+    straight() ? StraightArmPreparation.paths().vendorDirectory : buildDirectory() + "/vendor");
 
   /** Independent world-axis product of exponentials, using Rodrigues rotations. */
-  static function expected(
-    arm:ZeroErrReferenceArm,
-    id:String,
-    q:Array<Float>,
-    definition:materia.assembly.AssemblyDefinition
-  ):Array<Float> {
+  static function expected(arm:ZeroErrReferenceArm,
+      id:String,
+      q:Array<Float>,
+      definition:materia.assembly.AssemblyDefinition):Array<Float> {
     var frame:AssemblyFrame = arm.referencePoses.get(id);
     // An off-axis local point also detects an incorrect wrist roll or orientation.
     var point = AssemblyFrames.transformPoint(frame, 17, -11, 7);
@@ -62,7 +58,7 @@ class ZeroErrArmPreview {
   }
 
   static function near(a:Float, b:Float, label:String,
-    tolerance:Float = 1e-5):Void if (!Math.isFinite(a) || Math.abs(a - b) > tolerance) throw '$label: $a != $b';
+      tolerance:Float = 1e-5):Void if (!Math.isFinite(a) || Math.abs(a - b) > tolerance) throw '$label: $a != $b';
 
   public static function check(arm:ZeroErrReferenceArm):Void {
     Sys.println("Checking reference assembly and supplier solids");
@@ -85,34 +81,35 @@ class ZeroErrArmPreview {
       var a = AssemblyFrames.toRotationMatrix(actual), b = AssemblyFrames.toRotationMatrix(ref);
       for (i in 0...9) near(a[i], b[i], entry.id + " zero orientation");
     }
-    PosedParts.scope(parts -> {var checked: Array<machinekit.component.MachineComponent> = [];
-    for (entry in arm.components()) if (checked.indexOf(entry.component) < 0) {
-      var part = parts.local(entry.component);
-      if (!part.valid() || part.solidCount() != 1) throw 'Invalid supplier solid: ${entry.id}';
-      checked.push(entry.component);
-    }
-    if (!revised()) {
-      // Actual supplier geometry must reproduce the complete supplier assembly bounds.
-      var whole = new Part(cadkit.Shape.importStep(DIRECTORY + "/build/vendor/assembly.STEP"));
-      var supplied = PosedParts.boxOf(whole);
-      whole.close();
-      var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-      var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-      for (entry in arm.components()) {
-        var placed = parts.posed(entry.component, state.worldPose(entry.id));
-        var box = PosedParts.boxOf(placed);
-        placed.close();
-        var l = [box.minX, box.minY, box.minZ], h = [box.maxX, box.maxY, box.maxZ];
+    PosedParts.scope(parts -> {
+      var checked:Array<machinekit.component.MachineComponent> = [];
+      for (entry in arm.components()) if (checked.indexOf(entry.component) < 0) {
+        var part = parts.local(entry.component);
+        if (!part.valid() || part.solidCount() != 1) throw 'Invalid supplier solid: ${entry.id}';
+        checked.push(entry.component);
+      }
+      if (!revised()) {
+        // Actual supplier geometry must reproduce the complete supplier assembly bounds.
+        var whole = new Part(cadkit.Shape.importStep(DIRECTORY + "/build/vendor/assembly.STEP"));
+        var supplied = PosedParts.boxOf(whole);
+        whole.close();
+        var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+        var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+        for (entry in arm.components()) {
+          var placed = parts.posed(entry.component, state.worldPose(entry.id));
+          var box = PosedParts.boxOf(placed);
+          placed.close();
+          var l = [box.minX, box.minY, box.minZ], h = [box.maxX, box.maxY, box.maxZ];
+          for (i in 0...3) {
+            low[i] = Math.min(low[i], l[i]);
+            high[i] = Math.max(high[i], h[i]);
+          }
+        }
         for (i in 0...3) {
-          low[i] = Math.min(low[i], l[i]);
-          high[i] = Math.max(high[i], h[i]);
+          near(low[i], [supplied.minX, supplied.minY, supplied.minZ][i], "Supplier bounds minimum", 0.02);
+          near(high[i], [supplied.maxX, supplied.maxY, supplied.maxZ][i], "Supplier bounds maximum", 0.02);
         }
       }
-      for (i in 0...3) {
-        near(low[i], [supplied.minX, supplied.minY, supplied.minZ][i], "Supplier bounds minimum", 0.02);
-        near(high[i], [supplied.maxX, supplied.maxY, supplied.maxZ][i], "Supplier bounds maximum", 0.02);
-      }
-    }
     });
     var poses:Array<Array<Float>> = [[0, 0, 0, 0, 0, 0], ready(), [0.2, -0.4, 0.7, 0.2, -0.3, 0.4]];
     Sys.println("Checking independent six-axis kinematics");
@@ -144,19 +141,17 @@ class ZeroErrArmPreview {
     for (q in poses) {
       for (i in 0...6) state.setJoint('j${i+1}', q[i]);
       for (id in probes) {
-        var actual = AssemblyFrames.transformPoint(state.worldPose(id), 17, -11, 7), wanted = expected(
-          arm,
-          id,
-          q,
-          definition
-        );
+        var actual = AssemblyFrames.transformPoint(state.worldPose(id), 17, -11, 7),
+          wanted = expected(arm,
+            id,
+            q,
+            definition);
         near(actual.x, wanted[0], id + " FK x");
         near(actual.y, wanted[1], id + " FK y");
         near(actual.z, wanted[2], id + " FK z");
       }
     }
-    Sys
-      .println('ZeroErr reference: ${arm.components().length} valid source-derived solids, zero placements, six articulated joints, independent FK at ${poses.length} poses');
+    Sys.println('ZeroErr reference: ${arm.components().length} valid source-derived solids, zero placements, six articulated joints, independent FK at ${poses.length} poses');
   }
 
   public static function ready():Array<Float> return [0.2, -0.8, 1.0, 0.1, -0.6, 0.2];
@@ -313,63 +308,62 @@ class ZeroErrArmPreview {
       roots.set(id, cursor);
     }
     var fixedVolumes:Map<String, Float> = [];
-    PosedParts.scope(parts -> {for (q in samples) {
-      Sys.println('Checking structural overlap at $q');
-      Sys.stdout().flush();
-      for (i in 0...6) state.setJoint('j${i+1}', q[i]);
-      var overlaps:Array<Dynamic> = [], indeterminate:Array<Dynamic> = [];
-      var poses = [for (e in entries) state.worldPose(e.id)];
-      var boxes = [for (i in 0...entries.length) parts.box(entries[i].component, poses[i])];
-      var placed:Array<Null<Part>> = [for (_ in entries) null];
-      try {
-        for (i in 0...entries.length) for (j in i + 1...entries.length) {
-          if (coversOnly && !StringTools.endsWith(entries[i].id, "-cover") && !StringTools.endsWith(
-            entries[j].id,
-            "-cover"
-          )) continue;
-          var key = entries[i].id + "/" + entries[j].id;
-          var fixedPair = roots.get(entries[i].id) == roots.get(entries[j].id);
-          if (fixedPair && fixedVolumes.exists(key)) {
-            var v:Float = cast fixedVolumes.get(key);
-            if (v > 1e-3) overlaps.push({a: entries[i].id, b: entries[j].id, volumeMm3: v});
-            continue;
-          }
-          if (PosedParts.apart(boxes[i], boxes[j])) {
-            if (fixedPair) fixedVolumes.set(key, 0);
-            continue;
-          }
-          if (placed[i] == null) placed[i] = parts.posed(entries[i].component, poses[i]);
-          if (placed[j] == null) placed[j] = parts.posed(entries[j].component, poses[j]);
-          var first:Part = cast placed[i], second:Part = cast placed[j];
-          // Face-only contact is legal; it need not construct a solid Part.
-          var v:Float;
-          try {
-            var common = first.shape.common(second.shape);
-            try {
-              v = common.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0 : common.volume(1e-8);
-              common.close();
-            } catch (error:Dynamic) {
-              common.close();
-              throw error;
+    PosedParts.scope(parts -> {
+      for (q in samples) {
+        Sys.println('Checking structural overlap at $q');
+        Sys.stdout().flush();
+        for (i in 0...6) state.setJoint('j${i+1}', q[i]);
+        var overlaps:Array<Dynamic> = [], indeterminate:Array<Dynamic> = [];
+        var poses = [for (e in entries) state.worldPose(e.id)];
+        var boxes = [for (i in 0...entries.length) parts.box(entries[i].component, poses[i])];
+        var placed:Array<Null<Part>> = [for (_ in entries) null];
+        try {
+          for (i in 0...entries.length) for (j in i + 1...entries.length) {
+            if (coversOnly && !StringTools.endsWith(entries[i].id, "-cover") && !StringTools.endsWith(entries[j].id,
+              "-cover")) continue;
+            var key = entries[i].id + "/" + entries[j].id;
+            var fixedPair = roots.get(entries[i].id) == roots.get(entries[j].id);
+            if (fixedPair && fixedVolumes.exists(key)) {
+              var v:Float = cast fixedVolumes.get(key);
+              if (v > 1e-3) overlaps.push({a: entries[i].id, b: entries[j].id, volumeMm3: v});
+              continue;
             }
-          } catch (error:Dynamic) {
-            indeterminate.push({a: entries[i].id, b: entries[j].id, error: Std.string(error)});
-            continue;
+            if (PosedParts.apart(boxes[i], boxes[j])) {
+              if (fixedPair) fixedVolumes.set(key, 0);
+              continue;
+            }
+            if (placed[i] == null) placed[i] = parts.posed(entries[i].component, poses[i]);
+            if (placed[j] == null) placed[j] = parts.posed(entries[j].component, poses[j]);
+            var first:Part = cast placed[i], second:Part = cast placed[j];
+            // Face-only contact is legal; it need not construct a solid Part.
+            var v:Float;
+            try {
+              var common = first.shape.common(second.shape);
+              try {
+                v = common.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0 : common.volume(1e-8);
+                common.close();
+              } catch (error:Dynamic) {
+                common.close();
+                throw error;
+              }
+            } catch (error:Dynamic) {
+              indeterminate.push({a: entries[i].id, b: entries[j].id, error: Std.string(error)});
+              continue;
+            }
+            if (fixedPair) fixedVolumes.set(key, v);
+            if (v > 1e-3) overlaps.push({a: entries[i].id, b: entries[j].id, volumeMm3: v});
           }
-          if (fixedPair) fixedVolumes.set(key, v);
-          if (v > 1e-3) overlaps.push({a: entries[i].id, b: entries[j].id, volumeMm3: v});
+        } catch (error:Dynamic) {
+          for (p in placed) if (p != null) p.close();
+          throw error;
         }
-      } catch (error:Dynamic) {
         for (p in placed) if (p != null) p.close();
-        throw error;
+        report.push({joints: q, overlaps: overlaps, indeterminatePairs: indeterminate});
+        // Preserve completed observations even if a subsequent pose fails.
+        sys.io.File.saveContent(reportPath, haxe.Json.stringify(report, null, "  "));
+        Sys.println('${overlaps.length} positive overlap observations; ${indeterminate.length} indeterminate pairs');
+        Sys.stdout().flush();
       }
-      for (p in placed) if (p != null) p.close();
-      report.push({joints: q, overlaps: overlaps, indeterminatePairs: indeterminate});
-      // Preserve completed observations even if a subsequent pose fails.
-      sys.io.File.saveContent(reportPath, haxe.Json.stringify(report, null, "  "));
-      Sys.println('${overlaps.length} positive overlap observations; ${indeterminate.length} indeterminate pairs');
-      Sys.stdout().flush();
-    }
     });
     sys.io.File.saveContent(reportPath, haxe.Json.stringify(report, null, "  "));
     if (coversOnly) {
@@ -385,17 +379,18 @@ class ZeroErrArmPreview {
     arm.addTo(model, "");
     var definition = model.definition("engineering-input");
     var records:Array<Dynamic> = [];
-    PosedParts.scope(parts -> {for (entry in arm.components()) {
-      var p = parts.posed(entry.component, arm.referencePoses.get(entry.id));
-      var props = p.massProperties(), c = props.centerOfMass, t = props.inertia;
-      records.push({
-        id: entry.id,
-        volumeMm3: props.volume,
-        centroidMm: [c.x, c.y, c.z],
-        inertiaMm5: [[t.xx, t.xy, t.xz], [t.xy, t.yy, t.yz], [t.xz, t.yz, t.zz]]
-      });
-      p.close();
-    }
+    PosedParts.scope(parts -> {
+      for (entry in arm.components()) {
+        var p = parts.posed(entry.component, arm.referencePoses.get(entry.id));
+        var props = p.massProperties(), c = props.centerOfMass, t = props.inertia;
+        records.push({
+          id: entry.id,
+          volumeMm3: props.volume,
+          centroidMm: [c.x, c.y, c.z],
+          inertiaMm5: [[t.xx, t.xy, t.xz], [t.xy, t.yy, t.yz], [t.xz, t.yz, t.zz]]
+        });
+        p.close();
+      }
     });
     var axes:Array<Dynamic> = [];
     for (i in 0...6) {
@@ -405,32 +400,26 @@ class ZeroErrArmPreview {
     }
     var tool:AssemblyFrame = arm.referencePoses.get("toolFlange");
     var normal = AssemblyFrames.transformVector(tool, 0, -1, 0);
-    sys.io.File.saveContent(
-      buildDirectory() + "/engineering-input.json",
-      haxe.Json.stringify(
-        {
-          layoutSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(layoutPath())),
-          solids: records,
-          joints: definition.joints,
-          axes: axes,
-          toolFaceMm: [tool.x, tool.y, tool.z],
-          toolNormal: [normal.x, normal.y, normal.z]
-        },
-        null,
-        "  "
-      )
-    );
+    sys.io.File.saveContent(buildDirectory() + "/engineering-input.json",
+      haxe.Json.stringify({
+        layoutSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(layoutPath())),
+        solids: records,
+        joints: definition.joints,
+        axes: axes,
+        toolFaceMm: [tool.x, tool.y, tool.z],
+        toolNormal: [normal.x, normal.y, normal.z]
+      },
+      null,
+      "  "));
     Sys.println("Exported exterior engineering properties; supplier actuator masses must replace CAD mass");
   }
 
   public static function export(arm:ZeroErrReferenceArm):Void {
     Sys.println("Building review scene from supplier CAD");
     Sys.stdout().flush();
-    var scene:materia.project.SceneArtifact.SceneArtifactData = AssemblyPreview.scene(
-      arm,
+    var scene:materia.project.SceneArtifact.SceneArtifactData = AssemblyPreview.scene(arm,
       straight() ? "zeroerr-straight80-prototype"
-      : revised() ? "zeroerr-wrist80-engineering-revision" : "zeroerr-erobot5-reference"
-    );
+      : revised() ? "zeroerr-wrist80-engineering-revision" : "zeroerr-erobot5-reference");
     var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
     var planningHash:Null<String> = null;
     var geometryReview = Sys.args().indexOf("--geometry-review-export") >= 0;
@@ -460,31 +449,25 @@ class ZeroErrArmPreview {
     sys.io.File.saveBytes(stem + ".mtrg", artifact);
     var hash = haxe.crypto.Sha256.make(artifact), hex = new StringBuf();
     for (i in 0...hash.length) hex.add(StringTools.hex(hash.get(i), 2).toLowerCase());
-    sys.io.File.saveContent(
-      stem + ".provenance.json",
-      haxe.Json.stringify(
-        {
-          artifactSha256: hex.toString(),
-          layoutSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(layoutPath())),
-          planningWindowSha256: planningHash,
-          exporterSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY + "/ZeroErrArmPreview.hx"))
-        },
-        null,
-        "  "
-      )
-    );
+    sys.io.File.saveContent(stem + ".provenance.json",
+      haxe.Json.stringify({
+        artifactSha256: hex.toString(),
+        layoutSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(layoutPath())),
+        planningWindowSha256: planningHash,
+        exporterSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY + "/ZeroErrArmPreview.hx"))
+      },
+      null,
+      "  "));
     var meshes:Array<Dynamic> = [];
     for (occurrence in definition.occurrences) {
       var pose = state.worldPose(occurrence.id);
       for (part in scene.parts) if (part.id == occurrence.definition) {
         var v:Array<Float> = [];
         for (i in 0...part.vertexCount) {
-          var p = AssemblyFrames.transformPoint(
-            pose,
+          var p = AssemblyFrames.transformPoint(pose,
             part.vertices.getDouble(i * 24),
             part.vertices.getDouble(i * 24 + 8),
-            part.vertices.getDouble(i * 24 + 16)
-          );
+            part.vertices.getDouble(i * 24 + 16));
           v.push(p.x);
           v.push(p.y);
           v.push(p.z);
@@ -527,19 +510,15 @@ class ZeroErrArmPreview {
     for (i in 0...hash.length) hex.add(StringTools.hex(hash.get(i), 2).toLowerCase());
     sys.io.File.saveBytes(directory + ".mtrg", bytes);
     sys.io.File.saveBytes(directory + ".scene", bytes);
-    sys.io.File.saveContent(
-      directory + ".provenance.json",
-      haxe.Json.stringify(
-        {
-          artifactSha256: hex.toString(),
-          layoutSha256: Std.string(record.layoutSha256),
-          planningWindowSha256: planningHash,
-          exporterSha256: Std.string(record.exporterSha256)
-        },
-        null,
-        "  "
-      )
-    );
+    sys.io.File.saveContent(directory + ".provenance.json",
+      haxe.Json.stringify({
+        artifactSha256: hex.toString(),
+        layoutSha256: Std.string(record.layoutSha256),
+        planningWindowSha256: planningHash,
+        exporterSha256: Std.string(record.exporterSha256)
+      },
+      null,
+      "  "));
     sys.io.File.saveBytes(directory + ".mesh.json", sys.io.File.getBytes(directory + "-geometry.mesh.json"));
     Sys.println("Applied reviewed J3/J4 simulation restrictions; CAD geometry unchanged");
   }

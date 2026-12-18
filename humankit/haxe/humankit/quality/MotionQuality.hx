@@ -43,8 +43,7 @@ class MotionQuality {
   final velocities:Array<Null<Array<Float>>> = [null, null];
   public var samples(default, null):Int = 0;
 
-  public function new() {
-  }
+  public function new() {}
 
   static function fresh():ArmQuality return {
     planeTurnRate: 0.0,

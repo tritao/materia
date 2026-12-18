@@ -16,16 +16,14 @@ class RapidClearanceTests {
     var setup = new Setup("work", new Point3(0.1, 0.2, 0));
     var stocks = [{minimum: [0.09, 0.19, 0.0], maximum: [0.11, 0.21, 0.02]}];
     function protect(op:ToolpathOp, length:Float = 0.03):Array<ToolpathOp> {
-      var program = new ToolpathProgram(
-        [
-          ToolChange(1, span),
-          ToolLengthOffset(1, length, span),
-          op,
-          Move(Cut, Line(new Point3(0, 0, 0.01), new Point3(0, 0, 0)), 0.003, 0.0001, span)
-        ],
+      var program = new ToolpathProgram([
+        ToolChange(1, span),
+        ToolLengthOffset(1, length, span),
+        op,
+        Move(Cut, Line(new Point3(0, 0, 0.01), new Point3(0, 0, 0)), 0.003, 0.0001, span)
+      ],
         tools,
-        [setup]
-      );
+        [setup]);
       return RapidClearance.apply(program, stocks, [0.001, 0.001, 0.002]).ops;
     }
     var down = protect(Move(Rapid, Line(new Point3(0, 0, 0.06), new Point3(0, 0, 0.01)), 0, 0, span));
@@ -45,10 +43,8 @@ class RapidClearanceTests {
         throw "Expected feed approach";
     }
     // G53 ignores G54/G43 geometry translation but the real 30 mm tool still hangs from the gauge line.
-    var absolute = protect(
-      MachineMove(Rapid, Line(new Point3(0.1, 0.2, 0.09), new Point3(0.1, 0.2, 0.04)), 0, 0, span),
-      0.1
-    );
+    var absolute = protect(MachineMove(Rapid, Line(new Point3(0.1, 0.2, 0.09), new Point3(0.1, 0.2, 0.04)), 0, 0, span),
+      0.1);
     switch absolute[2] {
       case MachineMove(Rapid, Line(_, end), _, _, _):
         if (Math.abs(end.z - 0.052) > 1e-12) throw "G53 clearance used a work or H offset";
@@ -97,18 +93,16 @@ class RapidClearanceTests {
     // Without a cutting feed, an unsafe rapid cannot silently become a zero-speed or full-speed approach.
     var refused = false;
     try {
-      RapidClearance.apply(
-        new ToolpathProgram(
-          [ToolChange(1, span), Move(Rapid, Line(new Point3(0, 0, 0.06), new Point3(0, 0, 0.01)), 0, 0, span)],
-          tools,
-          [setup]
-        ),
+      RapidClearance.apply(new ToolpathProgram([
+        ToolChange(1, span),
+        Move(Rapid, Line(new Point3(0, 0, 0.06), new Point3(0, 0, 0.01)), 0, 0, span)
+      ],
+        tools,
+        [setup]),
         stocks,
-        [0.001, 0.001, 0.002]
-      );
+        [0.001, 0.001, 0.002]);
     } catch (_:Dynamic) refused = true;
     if (!refused) throw "A risky rapid with no machining feed must be refused";
-    Sys
-      .println("Rapid clearance checks passed: work/G53 frames, actual tool length, cutter radius, approach/retract/traverse and source identity");
+    Sys.println("Rapid clearance checks passed: work/G53 frames, actual tool length, cutter radius, approach/retract/traverse and source identity");
   }
 }

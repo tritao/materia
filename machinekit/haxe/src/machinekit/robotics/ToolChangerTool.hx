@@ -22,12 +22,10 @@ class ToolChangerTool extends MachineComponent {
   public function new(airChannels:Int, diameter:Float = 60, thickness:Float = 12) {
     if (airChannels < 1 || !Math.isFinite(diameter) || diameter <= 0
       || !Math.isFinite(thickness) || thickness <= 0) throw "Tool changer tool needs positive channels and dimensions";
-    super(
-      'CHANGER-TOOL-$airChannels-${Dimension.format(diameter)}',
+    super('CHANGER-TOOL-$airChannels-${Dimension.format(diameter)}',
       'Generic $airChannels-channel tool-side changer',
       "aluminium 6061",
-      true
-    );
+      true);
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.airChannels = airChannels;
     this.diameter = diameter;
@@ -48,36 +46,26 @@ class ToolChangerTool extends MachineComponent {
   static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.robotics.tool-changer-tool",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.robotics.tool-changer-tool",
       [
         ComponentRecipeSupport.count("airChannels", 2),
         ComponentRecipeSupport.length("diameter", 60),
         ComponentRecipeSupport.length("thickness", 12)
       ],
       v -> new ToolChangerTool(v.integer("airChannels"), v.number("diameter"), v.number("thickness")),
-      true
-    ));
+      true));
   }
 
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return Std.isExactType(this,
     ToolChangerTool) ? recipeType() : null;
 
-  override public function values():machinekit
-    .component.ComponentValues return new machinekit.component.ComponentValues().setInteger(
-      "airChannels",
-      airChannels
-    ).setNumber(
-      "diameter",
-      diameter
-    ).setNumber(
-      "thickness",
-      thickness
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+  override public function values():machinekit.component.ComponentValues return new machinekit.component
+    .ComponentValues().setInteger("airChannels",
+    airChannels).setNumber("diameter",
+    diameter).setNumber("thickness",
+    thickness).setToken("material",
+    materialSpec());
 
   override public function hasGeometry():Bool return true;
 
@@ -85,19 +73,14 @@ class ToolChangerTool extends MachineComponent {
   override public function geometry(detail:ComponentDetail = Preview):Part {
     if (detail == Envelope || thickness < 6) return Part.cylinderSpan(diameter / 2, 0, thickness);
     var r = diameter / 2;
-    var shape = Solids.cut(
-      Solids.named(Part.cylinderSpan(r, 0, thickness), "body"),
-      [Solids.named(Part.cylinderSpan(0.6 * r + 0.2, -0.1, Math.min(3.0, thickness - 1)), "coupling-recess")]
-    );
+    var shape = Solids.cut(Solids.named(Part.cylinderSpan(r, 0, thickness), "body"),
+      [Solids.named(Part.cylinderSpan(0.6 * r + 0.2, -0.1, Math.min(3.0, thickness - 1)), "coupling-recess")]);
     return Solids.cut(shape, [for (i in 0...airChannels) {
       var angle = 2 * Math.PI * i / airChannels, dir = new cadkit.modeling.Vector(Math.cos(angle), Math.sin(angle), 0);
-      Solids.named(
-        Part.cylinderAlong(1.5,
+      Solids.named(Part.cylinderAlong(1.5,
         new cadkit.modeling.Vector(dir.x * (r - 6), dir.y * (r - 6), 0.4 * thickness), dir, 6.1),
-        "air-port" + (i + 1)
-      );
-    }
-    ]);
+        "air-port" + (i + 1));
+    }]);
   }
 
   override public function massGeometry():Null<Part> return Part.cylinderSpan(diameter / 2, 0, thickness);

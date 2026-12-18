@@ -8,39 +8,35 @@ import sys.io.File;
 /** Document workflow shared by commands, native close requests and confirmation UI. */
 class SceneDocumentController implements Observable {
   public final session:ProjectDocumentSession;
-  final choosePath:Bool -> Null<String> -> (Null<String> -> Null<String> -> Void) -> Void;
-  final changed:Void -> Void;
-  final commitPendingEdit:Void -> Void;
-  final cancelPendingEdit:Void -> Void;
-  var pending:Null<Void -> Void> = null;
+  final choosePath:Bool->Null<String>-> (Null<String> -> Null<String> -> Void) -> Void;
+  final changed:Void->Void;
+  final commitPendingEdit:Void->Void;
+  final cancelPendingEdit:Void->Void;
+  var pending:Null<Void->Void> = null;
   var nativeConfirmation = false;
   /** A null result falls back to the in-app prompt when native dialogs are unavailable. */
-  public var confirmUnsaved:Null<String -> (Null<String> -> Void) -> Void> = null;
+  public var confirmUnsaved:Null<String-> (Null<String> -> Void) -> Void> = null;
   var trustedOpen:Null<String> = null;
   public var trustReference(default, null):Null<String> = null;
   public var choosing(default, null):Bool = false;
   public var error(default, null):Null<String> = null;
   /** Set by the host while something outside the controller, such as a background project load, owns the document. */
-  public var busy:Null<Void -> Bool> = null;
+  public var busy:Null<Void->Bool> = null;
   /** Hosted artifact opening can report progress before replacing the current document. */
-  public var openArtifact:Null<String -> Void> = null;
+  public var openArtifact:Null<String->Void> = null;
 
-  public function new(
-    session:ProjectDocumentSession,
-    choosePath:Bool -> Null<String> -> (Null<String> -> Null<String> -> Void) -> Void,
-    changed:Void -> Void,
-    ?commitPendingEdit:Void -> Void,
-    ?cancelPendingEdit:Void -> Void
-  ) {
+  public function new(session:ProjectDocumentSession,
+      choosePath:Bool->Null<String>-> (Null<String> -> Null<String> -> Void) -> Void,
+      changed:Void->Void,
+      ?commitPendingEdit:Void->Void,
+      ?cancelPendingEdit:Void->Void) {
     this.session = session;
     this.choosePath = choosePath;
     this.changed = changed;
-    this.commitPendingEdit = commitPendingEdit == null ? function() {
-    }
-    :commitPendingEdit;
-    this.cancelPendingEdit = cancelPendingEdit == null ? function() {
-    }
-    :cancelPendingEdit;
+    this.commitPendingEdit = commitPendingEdit == null ? function() {}
+      : commitPendingEdit;
+    this.cancelPendingEdit = cancelPendingEdit == null ? function() {}
+      : cancelPendingEdit;
   }
 
   public function needsConfirmation():Bool return pending != null && !nativeConfirmation;
@@ -54,26 +50,23 @@ class SceneDocumentController implements Observable {
       return;
     }
     changed();
-  }
-  );
+  });
 
   public function requestOpen():Void interrupt(function() {
     choose(false, openAccepted);
-  }
-  );
+  });
 
   /** Opens a known path (for example a recent file) with the same prompts as File > Open. */
   public function requestOpenPath(path:String):Void interrupt(function() openAccepted(path));
 
   /** Runs a document-replacing action after the unsaved-change prompt, reporting failures as errors. */
-  public function requestRun(action:Void -> Void):Void interrupt(function() {
+  public function requestRun(action:Void->Void):Void interrupt(function() {
     try action() catch (failure:Dynamic) {
       fail(failure);
       return;
     }
     changed();
-  }
-  );
+  });
 
   function openAccepted(path:String):Void {
     try {
@@ -119,7 +112,7 @@ class SceneDocumentController implements Observable {
     changed();
   }
 
-  public function requestClose(close:Void -> Void):Void interrupt(close);
+  public function requestClose(close:Void->Void):Void interrupt(close);
 
   public function save(as:Bool = false):Void {
     if (!blocked()) {
@@ -149,7 +142,7 @@ class SceneDocumentController implements Observable {
     changed();
   }
 
-  function protect(action:Void -> Void):Void {
+  function protect(action:Void->Void):Void {
     if (blocked()) return;
     if (session.isDirty()) {
       pending = action;
@@ -167,13 +160,13 @@ class SceneDocumentController implements Observable {
     } else action();
   }
 
-  function interrupt(action:Void -> Void):Void {
+  function interrupt(action:Void->Void):Void {
     if (blocked()) return;
     cancelPendingEdit();
     protect(action);
   }
 
-  function saveThen(as:Bool, after:Null<Void -> Void>):Void {
+  function saveThen(as:Bool, after:Null<Void->Void>):Void {
     var write = function(path:String) {
       try session.save(path) catch (failure:Dynamic) {
         fail(failure);
@@ -187,7 +180,7 @@ class SceneDocumentController implements Observable {
     else choose(true, write);
   }
 
-  function choose(save:Bool, accepted:String -> Void):Void {
+  function choose(save:Bool, accepted:String->Void):Void {
     choosing = true;
     changed();
     try choosePath(save, session.path, function(path, message) {
@@ -198,8 +191,7 @@ class SceneDocumentController implements Observable {
       }
       changed();
       if (path != null) accepted(path);
-    }
-    ) catch (failure:Dynamic) {
+    }) catch (failure:Dynamic) {
       choosing = false;
       fail(failure);
     }

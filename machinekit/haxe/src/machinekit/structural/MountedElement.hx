@@ -22,7 +22,7 @@ class MountedElement {
   public final thread:ThreadSpec;
 
   public function new(component:MachineComponent,
-    connectors:Array<Connector>, bore:ElementMountBore, thread:ThreadSpec) {
+      connectors:Array<Connector>, bore:ElementMountBore, thread:ThreadSpec) {
     if (connectors.length == 0
       || !thread.internal) throw "Mounted element requires connectors and an internal receiving thread";
     if (!Math.isFinite(bore.diameter + bore.counterboreDiameter + bore.counterboreDepth)
@@ -56,12 +56,10 @@ class MountedElement {
     }
     if (Std.isOfType(component, machinekit.transmission.GearRackRun)) {
       var run:machinekit.transmission.GearRackRun = cast component;
-      return new MountedElement(
-        run,
+      return new MountedElement(run,
         [for (i in 0...run.count) for (c in run.section.mountingConnectors()) run.connector('section${i+1}-' + c.name)],
         run.section.mountingHole(),
-        run.section.mountingThread()
-      );
+        run.section.mountingThread());
     }
     if (Std.isOfType(component, machinekit.transmission.GearRack)) {
       var rack:machinekit.transmission.GearRack = cast component;
@@ -70,8 +68,8 @@ class MountedElement {
     throw "Element recipe has no declared mounting drilling: " + component.designation;
   }
 
-  public function fingerprint(memberId:String):String return haxe
-    .crypto.Sha256.encode(materia.tooling.ToolingCodec.canonical({
+  public function fingerprint(memberId:String):String return haxe.crypto.Sha256
+    .encode(materia.tooling.ToolingCodec.canonical({
       definition: machinekit.assembly.MachineAssembly.definitionKey(memberId, component),
       mountingHole: bore,
       thread: InsertHoles.threadRecord(thread),

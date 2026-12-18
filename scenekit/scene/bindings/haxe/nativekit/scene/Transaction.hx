@@ -28,18 +28,14 @@ class Transaction {
   public function setParent(node:NodeId, parent:Null<NodeId>):Void {
     ensureOpen();
     var parentValue = parent == null ? new nkscene_node_id() : parent.nativeValue();
-    check(
-      NativeKitScene.nkscene_tx_set_parent(owner.borrow(), node.nativeValue(), parentValue),
-      "transaction.setParent"
-    );
+    check(NativeKitScene.nkscene_tx_set_parent(owner.borrow(), node.nativeValue(), parentValue),
+      "transaction.setParent");
   }
 
   public function setTransform(node:NodeId, transform:Transform):Void {
     ensureOpen();
-    check(
-      NativeKitScene.nkscene_tx_set_transform(owner.borrow(), node.nativeValue(), transform.nativeValue()),
-      "transaction.setTransform"
-    );
+    check(NativeKitScene.nkscene_tx_set_transform(owner.borrow(), node.nativeValue(), transform.nativeValue()),
+      "transaction.setTransform");
   }
 
   public function setTransforms(updates:Array<TransformUpdate>):Void {
@@ -63,18 +59,14 @@ class Transaction {
 
   public function setGeometry(node:NodeId, geometry:Geometry):Void {
     ensureOpen();
-    check(
-      NativeKitScene.nkscene_tx_set_geometry(owner.borrow(), node.nativeValue(), geometry.id()),
-      "transaction.setGeometry"
-    );
+    check(NativeKitScene.nkscene_tx_set_geometry(owner.borrow(), node.nativeValue(), geometry.id()),
+      "transaction.setGeometry");
   }
 
   public function setMaterial(node:NodeId, material:Material):Void {
     ensureOpen();
-    check(
-      NativeKitScene.nkscene_tx_set_material(owner.borrow(), node.nativeValue(), material.id()),
-      "transaction.setMaterial"
-    );
+    check(NativeKitScene.nkscene_tx_set_material(owner.borrow(), node.nativeValue(), material.id()),
+      "transaction.setMaterial");
   }
 
   public function setCamera(node:NodeId, camera:Null<Camera>):Void {
@@ -91,10 +83,8 @@ class Transaction {
 
   public function setVisibility(node:NodeId, visible:Bool):Void {
     ensureOpen();
-    check(
-      NativeKitScene.nkscene_tx_set_visibility(owner.borrow(), node.nativeValue(), visible ? 1 : 0),
-      "transaction.setVisibility"
-    );
+    check(NativeKitScene.nkscene_tx_set_visibility(owner.borrow(), node.nativeValue(), visible ? 1 : 0),
+      "transaction.setVisibility");
   }
 
   /** Associates an node with a source entity; zero clears the association. */
@@ -102,10 +92,8 @@ class Transaction {
     ensureOpen();
     var entity = new nkscene_entity_id();
     entity.set_value(source);
-    check(
-      NativeKitScene.nkscene_tx_set_source_entity(owner.borrow(), node.nativeValue(), entity),
-      "transaction.setSourceEntity"
-    );
+    check(NativeKitScene.nkscene_tx_set_source_entity(owner.borrow(), node.nativeValue(), entity),
+      "transaction.setSourceEntity");
   }
 
   public function commit():Void {

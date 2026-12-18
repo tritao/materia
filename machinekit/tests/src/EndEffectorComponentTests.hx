@@ -57,21 +57,17 @@ class EndEffectorComponentTests {
     var sxtMaster = new BayonetChangerMaster("10.07.13.00013");
     var sxtTool = new BayonetChangerTool("10.07.13.00018");
     var masterHalf = sxtMaster.coupling(), toolHalf = sxtTool.coupling();
-    if (masterHalf == null || toolHalf == null || masterHalf.key != toolHalf.key || !PortInterfaces.compatible(
-      sxtMaster.port("airOut2").iface,
-      sxtTool.port("airIn2").iface
-    ) || PortInterfaces.compatible(
-      sxtMaster.port("airOut2").iface,
-      sxtTool.port("airIn3").iface
-    ) || Math.abs(sxtMaster.massProperties().mass - 1.7) > 1e-9 || Math.abs(sxtTool.massProperties().mass - 0.55)
+    if (masterHalf == null || toolHalf == null || masterHalf.key != toolHalf.key
+      || !PortInterfaces.compatible(sxtMaster.port("airOut2").iface,
+      sxtTool.port("airIn2").iface) || PortInterfaces.compatible(sxtMaster.port("airOut2").iface,
+      sxtTool.port("airIn3").iface) || Math.abs(sxtMaster.massProperties().mass - 1.7) > 1e-9
+      || Math.abs(sxtTool.massProperties().mass - 0.55)
       > 1e-9) throw "Schmalz SXT pair has incorrect fit, channels or mass";
     var hose = RoutedHose.stock("10.07.09.00001",
       [new Vector(0, 0, 0), new Vector(0, 0, 100), new Vector(100, 0, 100)]);
     if (Math.abs(hose.lengthMm - 200) > 1e-9 || Math.abs(hose.massProperties().mass - 0.0022) > 1e-9
-      || hose.bom.partNumber.indexOf("10.07.09.00001-L200") != 0 || !PortInterfaces.compatible(
-        hose.port("input").iface,
-        vendorFitting.port("hose").iface
-      )) throw "Cut hose must retain routed length, mass and tube fit";
+      || hose.bom.partNumber.indexOf("10.07.09.00001-L200") != 0 || !PortInterfaces.compatible(hose.port("input").iface,
+      vendorFitting.port("hose").iface)) throw "Cut hose must retain routed length, mass and tube fit";
     var mismatch = new MachineAssembly();
     mismatch.addComponent("fitting", vendorFitting);
     mismatch.addComponent("hose", hose);
@@ -82,13 +78,9 @@ class EndEffectorComponentTests {
     try mismatch.validate() catch (error:Dynamic) rejectedFit = Std.string(error).indexOf("mismatched interfaces") >= 0;
     if (!rejectedFit) throw "Mismatched physical service interfaces must fail validation";
     if (!PortInterfaces.compatible(vendorCup.port("vacuum").iface,
-      vendorFitting.port("thread").iface) || PortInterfaces.compatible(
-        Thread("G1/4-F"),
-        Thread("G1/4-F")
-      ) || PortInterfaces.compatible(
-        Thread("G1/4-F"),
-        Thread("G1/8-M")
-      )) throw "Threaded vacuum connections need matching size and opposite sex";
+      vendorFitting.port("thread").iface) || PortInterfaces.compatible(Thread("G1/4-F"),
+      Thread("G1/4-F")) || PortInterfaces.compatible(Thread("G1/4-F"),
+      Thread("G1/8-M"))) throw "Threaded vacuum connections need matching size and opposite sex";
     if (vendorCup.codeOnly || vendorEjector.codeOnly || vendorFitting.codeOnly
       || vendorCup.bom.description.indexOf("SAF 40") < 0 || vendorEjector.bom.description.indexOf("SBP 05") < 0
       || vendorCup.bom.material != "nitrile rubber NBR" || vendorEjector.bom.material != "plastic"
@@ -117,8 +109,8 @@ class EndEffectorComponentTests {
       ParallelGripperFinger)) throw "Saved gripper fingers must rebuild as physical finger parts";
     var rebuiltFingerSpec = (cast rebuiltFinger:ParallelGripperFinger).spec;
     if (rebuiltFingerSpec.expectedPartWidth != 50
-      || rebuiltFingerSpec.openingTravel != 12 || rebuiltFingerSpec.fingerDepth != gripper
-      .spec.fingerDepth) throw "A saved finger recipe must retain its gripper width and opening-derived envelope";
+      || rebuiltFingerSpec.openingTravel != 12 || rebuiltFingerSpec.fingerDepth != gripper.spec.fingerDepth)
+      throw "A saved finger recipe must retain its gripper width and opening-derived envelope";
     var toolJawAxis = AssemblyFrames.transformVector(gripperHousing.connector("tcp").frame, 1, 0, 0);
     var toolFingerAxis = AssemblyFrames.transformVector(gripperHousing.connector("tcp").frame, 0, 0, 1);
     var gripperState = new cadkit.modeling.AssemblyState(gripper.definition());
@@ -174,10 +166,8 @@ class EndEffectorComponentTests {
         leftToeMaxZ = Math.max(leftToeMaxZ, value);
       }
     }
-    for (valueIndex in 0...rightStep.hulls[1].length) if (valueIndex % 3 == 0) rightToeMaxX = Math.max(
-      rightToeMaxX,
-      rightStep.hulls[1][valueIndex]
-    );
+    for (valueIndex in 0...rightStep.hulls[1].length) if (valueIndex % 3 == 0) rightToeMaxX = Math.max(rightToeMaxX,
+      rightStep.hulls[1][valueIndex]);
     if (leftToeMinX <= 0 || rightToeMaxX >= 0 || Math.abs(leftToeMinZ - 60) > 1e-9
       || Math.abs(leftToeMaxZ - (60 + ParallelGripperSpec.FINGER_SUPPORT_STEP_PROJECTION))
       > 1e-9) throw "The mirrored support steps must extend inward beneath the fingertip plane";
@@ -187,8 +177,9 @@ class EndEffectorComponentTests {
     if (gripperControls.grippers.length != 1 || gripperControls.grippers[0].sensor != "tool/gripper/gripped"
       || gripperControls.gripperChannel(gripperControls.grippers[0].member) != "tool/gripper/body.close"
       || gripperControls.grippers[0].minimumPartWidthMm != 38 || gripperControls.grippers[0].maximumPartWidthMm != 62
-      || gripperControls.grippers[0].fingerPadFrictionCoefficient != ParallelGripperSpec
-      .FINGER_PAD_FRICTION_COEFFICIENT) throw "Arm gripper tool must publish its logical command and physical jaw switch";
+      || gripperControls.grippers[0].fingerPadFrictionCoefficient
+      != ParallelGripperSpec.FINGER_PAD_FRICTION_COEFFICIENT)
+      throw "Arm gripper tool must publish its logical command and physical jaw switch";
     var gripperSceneTools = RobotScene.robotTools(gripperTool, "tool");
     if (gripperSceneTools.length != 1 || gripperSceneTools[0].kind != "gripper"
       || gripperSceneTools[0].contact.occurrence != "tool/gripper/body" || gripperSceneTools[0].sensor
@@ -201,8 +192,8 @@ class EndEffectorComponentTests {
       case _:
         false;
     };
-    if (logicalDeclaration.id != "tool/gripper/body.close" || !safeOpen || !logicalDeclaration
-      .keepOnStop) throw "Gripper command must default open on a fault and retain a grasp through an ordinary stop";
+    if (logicalDeclaration.id != "tool/gripper/body.close" || !safeOpen || !logicalDeclaration.keepOnStop)
+      throw "Gripper command must default open on a fault and retain a grasp through an ordinary stop";
     var faces:Array<GraspPlane> = [
       {origin: new Vec3(-30, 0, 15), normal: new Vec3(-1, 0, 0)},
       {origin: new Vec3(30, 0, 15), normal: new Vec3(1, 0, 0)},
@@ -218,7 +209,8 @@ class EndEffectorComponentTests {
     var fingerAxis = grasp.toolRotation.rotate(new Vec3(0, 0, 1));
     if (Math.abs(grasp.widthMm - 60) > 1e-6
       || Math.abs(grasp.contact.z) > 1e-6 || Math.abs(jawAxis.x - 1) > 1e-6 || Math.abs(fingerAxis.z + 1)
-      > 1e-6) throw "Grasp must choose nominal opposing faces and put the inserted finger TCP at the far-side plane, pointing into the blank";
+      > 1e-6)
+      throw "Grasp must choose nominal opposing faces and put the inserted finger TCP at the far-side plane, pointing into the blank";
     var sideGrasp = Grasp.find(faces, hull, new Vec3(0, 1, 0), 44, 60, 76, 60, new Vec3(1, 0, 0));
     var sideJawAxis = sideGrasp.toolRotation.rotate(new Vec3(1, 0, 0));
     var sideFingerAxis = sideGrasp.toolRotation.rotate(new Vec3(0, 0, 1));
@@ -246,8 +238,7 @@ class EndEffectorComponentTests {
     measuredBox.close();
     if (measuredFaces.length != 6) throw "Saved CAD face descriptors must decode as typed planar faces";
     var dualTool = new DualArmGripperTool(32, 60, 60, 16);
-    var mixedTool = new DualArmGripperTool(
-      32,
+    var mixedTool = new DualArmGripperTool(32,
       50,
       60,
       16,
@@ -255,8 +246,7 @@ class EndEffectorComponentTests {
       20,
       6,
       null,
-      new ParallelGripperSpec(25, 90, 45, 12, false, 15, 6)
-    );
+      new ParallelGripperSpec(25, 90, 45, 12, false, 15, 6));
     var mixedEffector = mixedTool.build(new RobotFlange(50));
     var mixedTools = RobotScene.robotTools(mixedEffector, "tool");
     var mixedA = [for (tool in mixedTools) if (tool.channel == "tool/gripperA/body.close") tool.gripper][0];
@@ -271,7 +261,8 @@ class EndEffectorComponentTests {
     if (dualA == null || dualB == null) throw "Dual gripper adapter lost one of its two mounted bodies";
     if (dualControls.grippers.length != 2 || dualControls.gripperChannel("gripperA/body") != "tool/gripperA/body.close"
       || dualControls.gripperChannel("gripperB/body")
-      != "tool/gripperB/body.close") throw "Dual gripper controls must derive two independently supplied close channels";
+      != "tool/gripperB/body.close")
+      throw "Dual gripper controls must derive two independently supplied close channels";
     var dualSceneTools = RobotScene.robotTools(dualEffector, "tool");
     if (dualSceneTools.length != 2
       || dualSceneTools[0].channel != "tool/gripperA/body.close" || dualSceneTools[1].channel
@@ -295,8 +286,9 @@ class EndEffectorComponentTests {
       != 1) throw "Physical gripper tool capability must survive scene artifact validation and round trip";
     var restoredTool = restoredTools[0], restoredCapability = restoredTool.gripper;
     if (restoredTool.kind != "gripper" || restoredCapability == null || restoredTool.sensor
-      != "arm/tool/gripper/gripped" || restoredCapability.fingerPadFrictionCoefficient != ParallelGripperSpec
-      .FINGER_PAD_FRICTION_COEFFICIENT) throw "Physical gripper tool capability must survive scene artifact validation and round trip";
+      != "arm/tool/gripper/gripped"
+      || restoredCapability.fingerPadFrictionCoefficient != ParallelGripperSpec.FINGER_PAD_FRICTION_COEFFICIENT)
+      throw "Physical gripper tool capability must survive scene artifact validation and round trip";
     var savedAssemblyDefinition = restoredGripper.assemblyDefinition;
     if (savedAssemblyDefinition == null) throw "Physical gripper round trip lost its assembly definition";
     var savedLeftFinger = [for (entry in savedAssemblyDefinition.definitions) if (entry.id
@@ -306,11 +298,9 @@ class EndEffectorComponentTests {
     if (savedLeftFinger.collisionHulls == null || savedRightFinger.collisionHulls == null
       || savedLeftFinger.collisionHulls.length != 2 || savedRightFinger.collisionHulls.length
       != 2) throw "Scene artifact round trips must retain both convex support-step collision pieces per finger";
-    var convertedTool = AssemblySimulationBridge.toRobotModel(
-      restoredGripper.assemblyDefinition,
+    var convertedTool = AssemblySimulationBridge.toRobotModel(restoredGripper.assemblyDefinition,
       AssemblyPhysicalPartView.fromSceneArtifact(restoredGripper),
-      restoredGripper.assemblyState
-    );
+      restoredGripper.assemblyState);
     if (convertedTool.jointInterfaces.filter(pair -> (pair.first == "arm/tool/gripper/body"
       && pair.second == "arm/tool/gripper/rod")
       || (pair.first == "arm/tool/gripper/rod" && pair.second == "arm/tool/gripper/body")).length
@@ -320,7 +310,8 @@ class EndEffectorComponentTests {
       != 1) throw "A valve mounted on the cylinder body is recognized against the moving piston rod";
     var suppliedGripper = new MachineAssembly();
     suppliedGripper.includeAsGroup("Tool", "tool", gripperTool);
-    suppliedGripper.withGroup("Air supply", () -> suppliedGripper.addComponent("airSupply", new machinekit.pneumatic.AirSupply()));
+    suppliedGripper.withGroup("Air supply",
+      () -> suppliedGripper.addComponent("airSupply", new machinekit.pneumatic.AirSupply()));
     suppliedGripper.addMate("air-source-mount", "fixed", "tool/plate", "robot", "airSupply", "mount");
     suppliedGripper.connectPorts("tool-air", "airSupply", "air", "tool", "compressedAir");
     if (suppliedGripper.validate().length != 0) throw "Pneumatic gripper and routed hoses do not validate";
@@ -343,8 +334,9 @@ class EndEffectorComponentTests {
     var emptySwitch = [for (sensor in switches) if (sensor.id == "tool/gripper/jaw-closed-empty") sensor];
     var openSwitch = [for (sensor in switches) if (sensor.id == "tool/gripper/jaw-open") sensor];
     if (gripSwitch.length != 1 || emptySwitch.length != 1
-      || openSwitch.length != 1 || gripSwitch[0].joint != physicalDrive.joint || openSwitch[0].joint != physicalDrive
-      .joint) throw "Jaw feedback must distinguish the expected blank width from an empty full-stroke close";
+      || openSwitch.length != 1 || gripSwitch[0].joint != physicalDrive.joint
+      || openSwitch[0].joint != physicalDrive.joint)
+      throw "Jaw feedback must distinguish the expected blank width from an empty full-stroke close";
     var gripLower = gripSwitch[0].windowLower, gripUpper = gripSwitch[0].windowUpper;
     var emptyLower = emptySwitch[0].windowLower, emptyUpper = emptySwitch[0].windowUpper;
     var openUpper = openSwitch[0].windowUpper;
@@ -354,7 +346,8 @@ class EndEffectorComponentTests {
       || Math.abs(gripUpper - expectedGripWindow.upper) > 1e-9 || gripLower <= 0.0
       || gripUpper >= gripper.spec.jawTravel() || gripLower - openUpper < ParallelGripperSpec.SWITCH_EDGE_CLEARANCE
       || emptyLower - gripUpper < ParallelGripperSpec.SWITCH_EDGE_CLEARANCE || gripUpper
-      >= emptyUpper) throw "Jaw feedback must span supported part widths while excluding open and empty end-switch bands";
+      >= emptyUpper)
+      throw "Jaw feedback must span supported part widths while excluding open and empty end-switch bands";
     var components:Array<MachineComponent> = [
       master,
       tool,
@@ -367,10 +360,8 @@ class EndEffectorComponentTests {
     var ratedCup = new SuctionCup(40, 18, 1000, 5);
     var ratedGenerator = new VacuumGenerator(60);
     if ((cast ratedCup.effectiveAreaMm2:Float) != 1000 || (cast ratedCup.ratedMomentNm:Float) != 5
-      || (cast ratedGenerator.ratedVacuumKpa:Float) != 60 || ratedCup.designation == new SuctionCup(
-        40,
-        18
-      ).designation || ratedGenerator.designation
+      || (cast ratedGenerator.ratedVacuumKpa:Float) != 60 || ratedCup.designation == new SuctionCup(40,
+      18).designation || ratedGenerator.designation
       == new VacuumGenerator().designation) throw "Rated suction components must retain distinct design data";
     var rejected = false;
     try new SuctionCup(40, 18, 2000) catch (_:Dynamic) rejected = true;

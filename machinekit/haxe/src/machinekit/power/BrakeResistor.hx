@@ -23,20 +23,24 @@ class BrakeResistor extends AssumedCatalogComponent {
     addPort({name: "brake", kind: ElectricalPower, role: Consumer, iface: Plug("DC-brake", 2), required: true});
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.power.brake-resistor",
+    return recipe.get(() -> new ComponentType("machinekit.power.brake-resistor",
       inputs(),
-      v -> new BrakeResistor(v)
-    ).numbered(v -> 'BRK-RESISTOR-ASSUMED-${Dimension.format(v.number("resistance"))}OHM-'
-      + '${Dimension.format(v.number("continuousPower"))}W-${Dimension.format(v.number("pulseEnergy"))}J').procured(_ -> Buy(null, null, null)).requiringInputs(["resistance"], ["continuousPower", "pulseEnergy"], []));
+      v -> new BrakeResistor(v)).numbered(v -> 'BRK-RESISTOR-ASSUMED-${Dimension.format(v.number("resistance"))}OHM-'
+      + '${Dimension.format(v.number("continuousPower"))}W-${Dimension.format(v.number("pulseEnergy"))}J')
+      .procured(_ -> Buy(null, null, null)).requiringInputs(["resistance"], [
+        "continuousPower",
+        "pulseEnergy"
+      ], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   /** A housing, not a solid block: mass from the envelope at an assumed effective density. */
   override function effectiveDensity():Null<Float> return machinekit.component.EffectiveDensities.BrakeResistor;
 
   /** A finned aluminium extrusion on slotted mounting tabs (`DeviceHousing.finnedResistor`). */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, n("width"), n("length"), n("height")) : machinekit.power.DeviceHousing.finnedResistor(b, n("width"), n("length"), n("height"));
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, n("width"), n("length"),
+      n("height")) : machinekit.power.DeviceHousing.finnedResistor(b, n("width"), n("length"), n("height"));
   }
 
 }

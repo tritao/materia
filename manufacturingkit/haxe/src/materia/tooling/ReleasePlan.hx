@@ -77,12 +77,10 @@ class ReleasePlans {
   public static function isBonding(substrate:ReleaseSubstrate):Bool return substrate == BondingSteel
     || substrate == BondingCompound;
 
-  public static function build(
-    sourceId:String,
-    system:ReleaseSystem,
-    coveringThicknessMm:Float,
-    faces:Array<ReleaseFace>
-  ):ReleasePlan {
+  public static function build(sourceId:String,
+      system:ReleaseSystem,
+      coveringThicknessMm:Float,
+      faces:Array<ReleaseFace>):ReleasePlan {
     var sorted = faces.copy();
     sorted.sort((a, b) -> Reflect.compare(a.id, b.id));
     var coated = [for (face in sorted) if (face.wettedAreaMm2 > 0 && !isBonding(face.substrate)) face.id];
@@ -158,7 +156,9 @@ class ReleasePlans {
 
   public static function validate(plan:ReleasePlan):Array<ToolingValidation> {
     var ids = [plan.sourceId],
-      expectedCoated:Array<String> = [], expectedProtected:Array<String> = [], eps:Array<String> = [];
+      expectedCoated:Array<String> = [],
+      expectedProtected:Array<String> = [],
+      eps:Array<String> = [];
     var all:Array<String> = [], bad:Array<String> = [];
     for (face in plan.faces) {
       if (all.indexOf(face.id) >= 0
@@ -190,13 +190,9 @@ class ReleasePlans {
       return true;
     }
     var pvaCoats = plan.system.pva == null ? 0 : plan.system.pva.coats;
-    var coverage = bad.length == 0 && agrees(plan.coatedFaceIds, expectedCoated) && coatsMatch(
-      ApplyAgent,
-      plan.system.agent.coats
-    ) && coatsMatch(
-      ApplyPVA,
-      pvaCoats
-    );
+    var coverage = bad.length == 0 && agrees(plan.coatedFaceIds, expectedCoated) && coatsMatch(ApplyAgent,
+      plan.system.agent.coats) && coatsMatch(ApplyPVA,
+      pvaCoats);
     var badCoating = [for (step in plan.steps) if (step.action == Seal || step.action == ApplyAgent
       || step.action == ApplyPVA) for (id in step.faceIds) if (expectedProtected.indexOf(id) >= 0) id];
     var bonding = agrees(plan.mustNotCoatFaceIds, expectedProtected)
@@ -216,28 +212,22 @@ class ReleasePlans {
       if (!masked) assembly = false;
     }
     var result = [
-      ToolingLoads.check(
-        "fabrication.release.coverage",
+      ToolingLoads.check("fabrication.release.coverage",
         bad.length > 0 ? bad : ids,
         coverage ? Pass : Fail,
         "Every geometrically wetted tooling face must receive exactly one release-system assignment.",
-        []
-      ),
-      ToolingLoads.check(
-        "fabrication.release.bonding",
+        []),
+      ToolingLoads.check("fabrication.release.bonding",
         ids,
         bonding ? Pass : Fail,
         "Insert and anchor steel is never coated; adjacent bonding faces are masked before tooling preparation.",
-        []
-      ),
-      ToolingLoads.check(
-        "fabrication.release.assembly",
+        []),
+      ToolingLoads.check("fabrication.release.assembly",
         ids,
         assembly
-      ? Pass : Fail,
-      "Complete all release preparation before fitting any source insert or anchor assembly; mask adjacent bonding faces before coating.",
-      []
-    )
+        ? Pass : Fail,
+        "Complete all release preparation before fitting any source insert or anchor assembly; mask adjacent bonding faces before coating.",
+        [])
     ];
     var safety:ToolingCheckStatus = Pass, message = "No release-agent exposure to EPS.";
     if (eps.length > 0) {
@@ -256,29 +246,31 @@ class ReleasePlans {
       }
     }
     result.push(ToolingLoads.check("fabrication.release.eps-safety", eps.length > 0 ? eps : ids, safety, message, []));
-    for (input in ReleaseSystems.missing(
-      plan.system,
+    for (input in ReleaseSystems.missing(plan.system,
       plan.faces.filter(face -> face.needsSealing).length > 0,
       eps.length > 0,
-      expectedCoated.length > 0
-    )) {
-      result.push(ToolingLoads.check(
-        "fabrication.release.input." + haxe.crypto.Sha256.encode(input.reason).substr(0, 16),
+      expectedCoated.length > 0)) {
+      result.push(ToolingLoads.check("fabrication.release.input." + haxe.crypto.Sha256.encode(input.reason).substr(0,
+        16),
         ids,
         Pending,
         input.reason + "; blocks " + input.blocks.join(", ") + ".",
-        []
-      ));
+        []));
     }
     return result;
   }
 
-  public static function record(plan:ReleasePlan):Dynamic return {sourceId: plan.sourceId,
-    system: ReleaseSystems.record(plan.system), coveringThicknessMm: plan.coveringThicknessMm,
-    faces: plan.faces, coatedFaceIds: plan.coatedFaceIds, mustNotCoatFaceIds: plan.mustNotCoatFaceIds,
-    prepareBeforePartIds: plan.prepareBeforePartIds, steps: [for (step in plan.steps) {
-    id:step.id, partId:step.partId, action:(step.action:String), faceIds:step.faceIds,
-      coat:step.coat, seconds:step.seconds == null ? null : CastingInputs.record(cast step.seconds)
-  }
-  ]};
+  public static function record(plan:ReleasePlan):Dynamic return {
+    sourceId: plan.sourceId,
+    system: ReleaseSystems.record(plan.system),
+    coveringThicknessMm: plan.coveringThicknessMm,
+    faces: plan.faces,
+    coatedFaceIds: plan.coatedFaceIds,
+    mustNotCoatFaceIds: plan.mustNotCoatFaceIds,
+    prepareBeforePartIds: plan.prepareBeforePartIds,
+    steps: [for (step in plan.steps) {
+      id: step.id, partId: step.partId, action: (step.action: String), faceIds: step.faceIds,
+      coat: step.coat, seconds: step.seconds == null ? null : CastingInputs.record(cast step.seconds)
+    }]
+  };
 }

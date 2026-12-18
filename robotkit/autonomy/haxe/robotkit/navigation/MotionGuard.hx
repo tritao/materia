@@ -37,15 +37,13 @@ class MotionGuard {
   var observations:Null<PerceptionSnapshot> = null;
   var attached:Bool = true;
 
-  public function new(
-    navigation:Navigation,
-    ?footprint:Footprint,
-    ?reactionTimeSeconds:Float = 0.2,
-    ?decelerationMetersPerSecondSquared:Float,
-    ?marginMeters:Float = 0.1,
-    ?slowdownDistanceMeters:Float = 0.5,
-    ?costmap:Costmap2
-  ) {
+  public function new(navigation:Navigation,
+      ?footprint:Footprint,
+      ?reactionTimeSeconds:Float = 0.2,
+      ?decelerationMetersPerSecondSquared:Float,
+      ?marginMeters:Float = 0.1,
+      ?slowdownDistanceMeters:Float = 0.5,
+      ?costmap:Costmap2) {
     if (navigation == null) throw "MotionGuard requires Navigation";
     var selectedFootprint = footprint == null ? navigation.base.footprint : footprint;
     if (selectedFootprint == null) throw "MotionGuard requires a robot footprint";
@@ -75,11 +73,9 @@ class MotionGuard {
   }
 
   /** Updates localization and obstacle data from the same robot observation. */
-  public function updateObservation(
-    snapshot:robotkit.core.RobotSnapshot,
-    perception:PerceptionSnapshot,
-    durationSeconds:Float
-  ):MotionGuardState {
+  public function updateObservation(snapshot:robotkit.core.RobotSnapshot,
+      perception:PerceptionSnapshot,
+      durationSeconds:Float):MotionGuardState {
     updatePerception(perception);
     navigation.updateObservation(snapshot, durationSeconds);
     return state;
@@ -103,8 +99,8 @@ class MotionGuard {
   }
 
   /** What the guard judges: the costmap's dynamic layer, which remembers, when it has one; else the latest observation. */
-  function obstacleSet(latest:PerceptionSnapshot):Array<Obstacle
-    > return costmap == null ? latest.obstacles() : costmap.dynamicLayer();
+  function obstacleSet(latest:PerceptionSnapshot):Array<Obstacle> return costmap == null
+    ? latest.obstacles() : costmap.dynamicLayer();
 
   function filterCommand(desired:Twist2):Twist2 return evaluate(desired);
 

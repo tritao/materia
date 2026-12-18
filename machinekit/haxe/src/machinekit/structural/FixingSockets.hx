@@ -46,16 +46,14 @@ class FixingSockets {
   public static function pfeiferStudy(exterior:SocketExteriorStudy, positionToleranceMm:Float):CastInsert {
     var choice = InsertHoles.metricThread(FastenerThreads.coarse(6).mating());
     var thread = choice.thread;
-    var body = CrimpedSocket(
-      Cylinder(exterior.outsideDiameter, BORE_DEPTH),
+    var body = CrimpedSocket(Cylinder(exterior.outsideDiameter, BORE_DEPTH),
       {
         length: LENGTH - BORE_DEPTH,
         width: exterior.tailWidth,
         thickness: exterior.tailThickness,
         wave: exterior.tailWave,
         blend: exterior.tailBlend
-      }
-    );
+      });
     InsertBodyCodec.validate(body);
     var hole:InsertHole = {
       id: "mounting",
@@ -88,30 +86,15 @@ class FixingSockets {
       geometryFingerprint: null,
       evidence: []
     });
-    return new CastInsert(new ComponentValues().setToken("body", InsertBodyCodec.encode(body)).setToken(
-      "holes",
-      InsertHoles.fromNeutral([hole])
-    ).setToken(
-      "origin",
-      haxe.Json.stringify(InsertOrigin.InsertOriginCodec.record(origin))
-    ).setToken(
-      "anchorage",
-      haxe.Json.stringify(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(CatalogueRetention))
-    ).setToken(
-      "stockMaterial",
-      Stainless14571
-    ).setToken(
-      "role",
-      ThreadedAnchor
-    ).setToken(
-      "finish",
-      AsSupplied
-    ).setToken(
-      "label",
-      "catalogue fixing socket"
-    ).setNumber(
-      "positionTolerance",
-      positionToleranceMm
-    ));
+    return new CastInsert(new ComponentValues().setToken("body", InsertBodyCodec.encode(body)).setToken("holes",
+      InsertHoles.fromNeutral([hole])).setToken("origin",
+      haxe.Json.stringify(InsertOrigin.InsertOriginCodec.record(origin))).setToken("anchorage",
+      haxe.Json.stringify(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(CatalogueRetention)))
+      .setToken("stockMaterial",
+      Stainless14571).setToken("role",
+      ThreadedAnchor).setToken("finish",
+      AsSupplied).setToken("label",
+      "catalogue fixing socket").setNumber("positionTolerance",
+      positionToleranceMm));
   }
 }

@@ -47,25 +47,17 @@ class CastingWallReview {
   }
   static function lo(b:Box3, axis:Int):Float return axis == 0 ? b.x : axis == 1 ? b.y : b.z;
   static function size(b:Box3, axis:Int):Float return axis == 0 ? b.width : axis == 1 ? b.depth : b.height;
-  static function overlap(a:Box3, b:Box3, axis:Int):Float return Math.min(
-    lo(a, axis) + size(a, axis),
-    lo(b, axis) + size(b, axis)
-  ) - Math.max(
-    lo(a, axis),
-    lo(b, axis)
-  );
-  static function vector(axis:Int, value:Float):Vector return new Vector(
-    axis == 0 ? value : 0,
+  static function overlap(a:Box3, b:Box3, axis:Int):Float return Math.min(lo(a, axis) + size(a, axis),
+    lo(b, axis) + size(b, axis)) - Math.max(lo(a, axis),
+    lo(b, axis));
+  static function vector(axis:Int, value:Float):Vector return new Vector(axis == 0 ? value : 0,
     axis == 1 ? value : 0,
-    axis == 2 ? value : 0
-  );
+    axis == 2 ? value : 0);
   static function separation(a:Box3, b:Box3):Float {
     var squared = 0.0;
     for (axis in 0...3) {
-      var d = Math.max(
-        0,
-        Math.max(lo(a, axis) - lo(b, axis) - size(b, axis), lo(b, axis) - lo(a, axis) - size(a, axis))
-      );
+      var d = Math.max(0,
+        Math.max(lo(a, axis) - lo(b, axis) - size(b, axis), lo(b, axis) - lo(a, axis) - size(a, axis)));
       squared += d * d;
     }
     return Math.sqrt(squared);
@@ -81,14 +73,12 @@ class CastingWallReview {
       var body = scope.own(machinekit.assembly.PosedParts.moved(bodyLocal, plan.document.setup.sourceToMold));
       var coverage:Array<materia.tooling.ToolingValidation> = [];
       var gaps = measure(plan.document.input.id, source, obstacles, limits, scope, body, coverage);
-      var report = AggregateGate.evaluate(
-        plan.document.input.id,
+      var report = AggregateGate.evaluate(plan.document.input.id,
         materia.tooling.casting.CastingMoldPlanner.fingerprint(plan),
         limits,
         gaps,
         null,
-        coverage
-      );
+        coverage);
       scope.close();
       return report;
     } catch (error:Dynamic) {
@@ -109,10 +99,10 @@ class CastingWallReview {
         insert: feature.kind == materia.casting.CastingFeature.CastingFeatureKind.InsertRecess,
         featureIds: [feature.id],
         assemblyIds: feature.kind == materia.casting.CastingFeature.CastingFeatureKind.InsertRecess
-        && feature.owner != null ? [feature.owner] : [],
-        tooling : feature.kind != materia.casting.CastingFeature.CastingFeatureKind.InsertRecess,
-        part : world,
-        box : bounds(world)
+          && feature.owner != null ? [feature.owner] : [],
+        tooling: feature.kind != materia.casting.CastingFeature.CastingFeatureKind.InsertRecess,
+        part: world,
+        box: bounds(world)
       });
     }
     for (anchor in CastingMoldCad.anchorComponents(plan)) {
@@ -127,23 +117,21 @@ class CastingWallReview {
         ids: [anchor.id, anchor.insertId, anchor.anchorId],
         insert: true,
         featureIds: features.length == 0 ? [anchor.insertId] : [for (feature in features) feature.id],
-        assemblyIds : [anchor.insertId],
-        tooling : false,
-        part : world,
-        box : bounds(world)
+        assemblyIds: [anchor.insertId],
+        tooling: false,
+        part: world,
+        box: bounds(world)
       });
     }
     return obstacles;
   }
-  public static function measure(
-    sourceId:String,
-    source:Part,
-    obstacles:Array<WallObstacle>,
-    limits:CastabilityLimits,
-    scope:Scope,
-    ?body:Part,
-    ?coverage:Array<materia.tooling.ToolingValidation>
-  ):Array<AggregateGap> {
+  public static function measure(sourceId:String,
+      source:Part,
+      obstacles:Array<WallObstacle>,
+      limits:CastabilityLimits,
+      scope:Scope,
+      ?body:Part,
+      ?coverage:Array<materia.tooling.ToolingValidation>):Array<AggregateGap> {
     var maximum = AggregateGate.captureLimit(limits);
     var rows = new Map<String, AggregateGap>(), faces:Array<Model> = [], faceBoxes:Array<Box3> = [];
     var vertexKeys:Array<Map<String, Bool>> = [];
@@ -199,16 +187,14 @@ class CastingWallReview {
       assemblies.sort(Reflect.compare);
       return {ids: ids, featureIds: features, assemblyIds: assemblies, insert: insert, tooling: tooling};
     }
-    function add(
-      a:AggregateBoundary,
-      b:AggregateBoundary,
-      distance:Float,
-      region:Box3,
-      method:String,
-      witness:Null<{first: {x:Float, y:Float, z:Float}, second: {x:Float, y:Float, z:Float}}>,
-      ?axis:materia.tooling.process.OrthogonalSections.SectionAxis,
-      allowContact:Bool = false
-    ):Void {
+    function add(a:AggregateBoundary,
+        b:AggregateBoundary,
+        distance:Float,
+        region:Box3,
+        method:String,
+        witness:Null<{first:{x:Float, y:Float, z:Float}, second:{x:Float, y:Float, z:Float}}>,
+        ?axis:materia.tooling.process.OrthogonalSections.SectionAxis,
+        allowContact:Bool = false):Void {
       if (distance < 0 || distance <= EPS && !allowContact || distance >= maximum - EPS) return;
       var sourceIds = a.ids.copy();
       for (id in b.ids) if (sourceIds.indexOf(id) < 0) sourceIds.push(id);
@@ -227,10 +213,8 @@ class CastingWallReview {
           method: method,
           witness: witness
         };
-        row.id = materia.tooling.ToolingIds.derive(
-          "aggregate-gap-",
-          haxe.crypto.Sha256.encode(ToolingCodec.canonical(row)).substr(0, 24)
-        );
+        row.id = materia.tooling.ToolingIds.derive("aggregate-gap-",
+          haxe.crypto.Sha256.encode(ToolingCodec.canonical(row)).substr(0, 24));
         rows.set(row.id, row);
       }
     }
@@ -275,34 +259,28 @@ class CastingWallReview {
           for (missing in outsideParts(prism, local)) if (missing.shape.volume() > EPS) {
             // Remove the entire exact shadow of this intervening void.
             var swept:Part;
-            try swept = local.own(SweptRemoval.sweep(
-              local.own(new Part(missing.shape.cloneShape())),
-              vector(lower.axis, -2 * delta)
-            )) catch (error:Dynamic) {
-              if (Std.string(error).indexOf("Unsupported removal boundary surface") < 0) throw error;
-              var owner = ownership(missing), region = bounds(prism);
-              var id = haxe.crypto.Sha256.encode(ToolingCodec.canonical({
-                source: sourceId,
-                owners: owner.ids,
-                region: region
-              })).substr(
-                0,
-                24
-              );
-              var check = materia.tooling.process.FillAnalysis.check(
-                "process.castability.aggregate-coverage." + id,
-                owner.ids,
-                materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported,
-                "Exact opposing-plane gap coverage is unavailable across this lofted boundary: "
-                + ToolingCodec.canonical(region) + ". " + Std.string(error)
-                + ". Exact closest-segment checks continue; no bound or sampled replacement is credited.",
-                []
-              );
-              if (coverage == null) throw check.message;
-              if (coverage.filter(row -> row.rule == check.rule).length == 0) coverage.push(check);
-              local.close();
-              return false;
-            }
+            try swept = local.own(SweptRemoval.sweep(local.own(new Part(missing.shape.cloneShape())),
+              vector(lower.axis, -2 * delta))) catch (error:Dynamic) {
+                if (Std.string(error).indexOf("Unsupported removal boundary surface") < 0) throw error;
+                var owner = ownership(missing), region = bounds(prism);
+                var id = haxe.crypto.Sha256.encode(ToolingCodec.canonical({
+                  source: sourceId,
+                  owners: owner.ids,
+                  region: region
+                })).substr(0,
+                  24);
+                var check = materia.tooling.process.FillAnalysis.check("process.castability.aggregate-coverage." + id,
+                  owner.ids,
+                  materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported,
+                  "Exact opposing-plane gap coverage is unavailable across this lofted boundary: "
+                  + ToolingCodec.canonical(region) + ". " + Std.string(error)
+                  + ". Exact closest-segment checks continue; no bound or sampled replacement is credited.",
+                  []);
+                if (coverage == null) throw check.message;
+                if (coverage.filter(row -> row.rule == check.rule).length == 0) coverage.push(check);
+                local.close();
+                return false;
+              }
             var shadow = local.own(new Model(patch.shape.common(swept.shape)));
             patch = local.own(new Model(patch.shape.cut(shadow.shape)));
           }
@@ -327,8 +305,7 @@ class CastingWallReview {
             for (piece in pieces) if (piece.shape.area() > EPS) {
               var top = local.own(new Model(piece.shape.translate(vector(lower.axis, delta).native())));
               var volume = local.own(new Part(piece.shape.extrude(vector(lower.axis, delta).native())));
-              add(
-                ownership(piece),
+              add(ownership(piece),
                 ownership(top),
                 delta,
                 bounds(volume),
@@ -338,8 +315,7 @@ class CastingWallReview {
                   materia.tooling.process.OrthogonalSections.SectionAxis.X,
                   materia.tooling.process.OrthogonalSections.SectionAxis.Y,
                   materia.tooling.process.OrthogonalSections.SectionAxis.Z
-                ][lower.axis]
-              );
+                ][lower.axis]);
             }
           }
         }
@@ -355,10 +331,9 @@ class CastingWallReview {
     // the actual solids clipped to the source envelope, not a fictitious ray.
     if (body != null) for (left in 0...obstacles.length) for (right in left + 1...obstacles.length) {
       var a = obstacles[left], b = obstacles[right];
-      if (!a.insert || !b.insert || a.assemblyIds.filter(id -> b.assemblyIds.indexOf(id) >= 0).length > 0 || separation(
-        a.box,
-        b.box
-      ) > EPS) continue;
+      if (!a.insert || !b.insert || a.assemblyIds.filter(id -> b.assemblyIds.indexOf(id) >= 0).length > 0
+        || separation(a.box,
+        b.box) > EPS) continue;
       if (a.part.shape.distance(b.part.shape) > EPS) continue;
       var local = new Scope();
       try {
@@ -369,16 +344,20 @@ class CastingWallReview {
           var shared = local.own(new Model(face.shape.common(b.part.shape)));
           var contact = local.own(new Model(shared.shape.common(body.shape)));
           if (contact.shape.subshapeCount(CadKit.ShapeKind.Vertex) + contact.shape.subshapeCount(CadKit.ShapeKind.Edge)
-            + contact.shape.subshapeCount(CadKit.ShapeKind.Face) > 0) add(
-              {ids: a.ids, featureIds: a.featureIds, assemblyIds: a.assemblyIds, insert: true, tooling: false},
-              {ids: b.ids, featureIds: b.featureIds, assemblyIds: b.assemblyIds, insert: true, tooling: false},
-              0,
-              bounds(contact),
-              "Exact contact between separate steel assemblies inside the casting envelope",
-              null,
-              null,
-              true
-            );
+            + contact.shape.subshapeCount(CadKit.ShapeKind.Face) > 0) add({
+              ids: a.ids,
+              featureIds: a.featureIds,
+              assemblyIds: a.assemblyIds,
+              insert: true,
+              tooling: false
+            },
+            {ids: b.ids, featureIds: b.featureIds, assemblyIds: b.assemblyIds, insert: true, tooling: false},
+            0,
+            bounds(contact),
+            "Exact contact between separate steel assemblies inside the casting envelope",
+            null,
+            null,
+            true);
         }
         local.close();
       } catch (error:Dynamic) {
@@ -391,15 +370,15 @@ class CastingWallReview {
       var face = faces[index];
       if (face.shape.surfaceKind() != CadKit.SurfaceKind.Plane) continue;
       var n = face.shape.faceNormal(),
-        c = face.shape.center(), normal = [n.get_x(), n.get_y(), n.get_z()], coordinate = [
+        c = face.shape.center(),
+        normal = [n.get_x(), n.get_y(), n.get_z()],
+        coordinate = [
           c.get_x(),
           c.get_y(),
           c.get_z()
         ];
-      for (axis in 0...3) if (Math.abs(Math.abs(normal[axis]) - 1) < 1e-9) planeByIndex.set(
-        index,
-        {face: face, box: faceBoxes[index], axis: axis, coordinate: coordinate[axis], normal: normal[axis]}
-      );
+      for (axis in 0...3) if (Math.abs(Math.abs(normal[axis]) - 1) < 1e-9) planeByIndex.set(index,
+        {face: face, box: faceBoxes[index], axis: axis, coordinate: coordinate[axis], normal: normal[axis]});
     }
     if (Sys.getEnv("MATERIA_AGGREGATE_PROGRESS") == "1") Sys.println("Aggregate faces: " + faces.length);
     for (left in 0...faces.length) {
@@ -429,7 +408,8 @@ class CastingWallReview {
         for (index in 0...first.get_count()) {
           var pair = index == 0 ? first : faces[left].shape.distanceWitness(faces[right].shape, index);
           var start = Vector.fromNative(pair.get_first()),
-            end = Vector.fromNative(pair.get_second()), local = new Scope();
+            end = Vector.fromNative(pair.get_second()),
+            local = new Scope();
           try {
             var segment = local.own(cadkit.modeling.Curve.line(start, end));
             var clear = true;
@@ -448,14 +428,12 @@ class CastingWallReview {
               if (length(contact.shape) <= EPS) {
                 var firstVertex = local.own(new Model(segment.shape.subshape(CadKit.ShapeKind.Vertex, 0)));
                 var secondVertex = local.own(new Model(segment.shape.subshape(CadKit.ShapeKind.Vertex, 1)));
-                add(
-                  ownership(firstVertex, true),
+                add(ownership(firstVertex, true),
                   ownership(secondVertex, true),
                   pair.get_distance(),
                   bounds(segment),
                   "Exact closest segment inside resin",
-                  {first: {x: start.x, y: start.y, z: start.z}, second: {x: end.x, y: end.y, z: end.z}}
-                );
+                  {first: {x: start.x, y: start.y, z: start.z}, second: {x: end.x, y: end.y, z: end.z}});
               }
             }
             local.close();

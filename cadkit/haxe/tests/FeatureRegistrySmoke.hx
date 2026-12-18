@@ -50,15 +50,20 @@ class CornerDrillCodec implements FeatureCodec {
 
   public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var drill:CornerDrillFeature = cast feature;
-    return {source: context.featureId(drill.source), radius: drill.radius.value, depth: drill.depth.value, note: drill.note};
+    return {
+      source: context.featureId(drill.source),
+      radius: drill.radius.value,
+      depth: drill.depth.value,
+      note: drill.note
+    };
   }
 
-  public function decode(data:Dynamic, context:FeatureCodecContext):Feature return new CornerDrillFeature(
-    context.feature(Std.int(context.number(data, "source"))),
+  public function decode(data:Dynamic,
+      context:FeatureCodecContext):Feature return new CornerDrillFeature(context.feature(Std.int(context.number(data,
+    "source"))),
     context.number(data, "radius"),
     context.number(data, "depth"),
-    context.string(data, "note")
-  );
+    context.string(data, "note"));
 
   public function ownedReferences(feature:Feature):Array<TopologyReference> return [];
 
@@ -103,21 +108,35 @@ class FeatureRegistrySmoke {
     var probe = new Document();
     var box = probe.add(BlockFeature.corner(20, 20, 10));
     probe.add(new CornerDrillFeature(box, 4, 10, "probe"));
-    throws(() -> DocumentCodec.encode(probe), "unsupported feature type: test-corner-drill", "encoding an unregistered type");
+    throws(() -> DocumentCodec.encode(probe), "unsupported feature type: test-corner-drill",
+      "encoding an unregistered type");
     probe.close();
 
     var codec = new CornerDrillCodec();
     FeatureTypeRegistry.register(codec);
     FeatureTypeRegistry.register(codec);
     check(FeatureTypeRegistry.isRegistered("test-corner-drill"), "type is registered");
-    throws(() -> FeatureTypeRegistry.register(new RivalCodec()), "already registered: test-corner-drill", "a second codec");
-    throws(() -> FeatureTypeRegistry.register(new ConstrainedSketchNameCodec()), "feature type is already registered: constrained-sketch",
+    throws(() -> FeatureTypeRegistry.register(new RivalCodec()), "already registered: test-corner-drill",
+      "a second codec");
+    throws(() -> FeatureTypeRegistry.register(new ConstrainedSketchNameCodec()),
+      "feature type is already registered: constrained-sketch",
       "a name CadKit registers itself");
 
     // Every type, CadKit's own included, arrives through the registry.
-    for (type in ["extrude", "constrained-sketch", "hole", "sheet-base", "sheet-edge-flange", "sheet-hem", "sheet-rip", "sheet-corner",
-      "sheet-cut", "sheet-holes"]) check(FeatureTypeRegistry.isRegistered(type), '$type is registered');
-    throws(() -> FeatureTypeRegistry.register(new SheetNameCodec()), "already registered: sheet-base", "a sheet-metal name");
+    for (type in [
+      "extrude",
+      "constrained-sketch",
+      "hole",
+      "sheet-base",
+      "sheet-edge-flange",
+      "sheet-hem",
+      "sheet-rip",
+      "sheet-corner",
+      "sheet-cut",
+      "sheet-holes"
+    ]) check(FeatureTypeRegistry.isRegistered(type), '$type is registered');
+    throws(() -> FeatureTypeRegistry.register(new SheetNameCodec()), "already registered: sheet-base",
+      "a sheet-metal name");
 
     var document = new Document();
     var plate = document.add(BlockFeature.corner(20, 20, 10));

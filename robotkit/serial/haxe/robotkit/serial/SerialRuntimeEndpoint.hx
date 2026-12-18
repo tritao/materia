@@ -13,16 +13,14 @@ class SerialRuntimeEndpoint {
    * binding's model so its limits are the device's. The board must be that controller and agree
    * with the configuration, or this throws with the device's reason on stderr.
    */
-  public static function create(
-    blueprint:RobotRuntimeBlueprint,
-    devicePath:String,
-    controllerHex:String,
-    binding:DeviceBinding,
-    maxTargetError:Float,
-    ?baud:Int = 115200,
-    ?linkLossTimeoutNs:haxe.Int64,
-    ?clockSyncBoundNs:haxe.Int64
-  ):RuntimeEndpoint {
+  public static function create(blueprint:RobotRuntimeBlueprint,
+      devicePath:String,
+      controllerHex:String,
+      binding:DeviceBinding,
+      maxTargetError:Float,
+      ?baud:Int = 115200,
+      ?linkLossTimeoutNs:haxe.Int64,
+      ?clockSyncBoundNs:haxe.Int64):RuntimeEndpoint {
     if (blueprint == null) throw "Serial runtime requires a compiled blueprint";
     if (devicePath == null || StringTools.trim(devicePath).length == 0) throw "Serial runtime requires a device path";
     if (binding == null) throw "Serial runtime requires a device binding";
@@ -50,10 +48,8 @@ class SerialRuntimeEndpoint {
       device.set_actuator_direction_setup_ticks(i, channel.directionSetupTicks);
       device.set_actuator_skew_bound(i, channel.skewBound);
       if (channel.actuatorId.length > 63) throw "Serial actuator ID is longer than 63 characters";
-      for (byte in 0...channel.actuatorId.length) device.set_actuator_ids(
-        i * 64 + byte,
-        channel.actuatorId.charCodeAt(byte)
-      );
+      for (byte in 0...channel.actuatorId.length) device.set_actuator_ids(i * 64 + byte,
+        channel.actuatorId.charCodeAt(byte));
     }
     device.set_input_count(binding.inputs.length);
     for (i in 0...binding.inputs.length) {
@@ -64,8 +60,7 @@ class SerialRuntimeEndpoint {
       if (id.length > 63) throw "Serial switch ID is longer than 63 characters";
       for (byte in 0...id.length) device.set_input_switch_ids(i * 64 + byte, id.charCodeAt(byte));
     }
-    var result = RobotKitRuntime.rk_robot_runtime_create_serial6(
-      blueprint.nativeValue(),
+    var result = RobotKitRuntime.rk_robot_runtime_create_serial6(blueprint.nativeValue(),
       devicePath,
       baud,
       device,
@@ -73,36 +68,29 @@ class SerialRuntimeEndpoint {
       binding.stepTickHz,
       linkLossTimeoutNs,
       clockSyncBoundNs,
-      haxe.Int64.ofInt(100000)
-    );
+      haxe.Int64.ofInt(100000));
     RobotRuntime.check(result.status, "serialEndpoint.create");
-    return new NativeRuntimeEndpoint(
-      result.out_runtime,
-      new robotkit.time.SourceClock("robotkit.device." + controllerHex.toLowerCase())
-    );
+    return new NativeRuntimeEndpoint(result.out_runtime,
+      new robotkit.time.SourceClock("robotkit.device." + controllerHex.toLowerCase()));
   }
 
   /** Create a runtime with its physical device switches published during observation. */
-  public static function createRuntime(
-    blueprint:RobotRuntimeBlueprint,
-    devicePath:String,
-    controllerHex:String,
-    binding:DeviceBinding,
-    maxTargetError:Float,
-    baud:Int = 115200,
-    ?linkLossTimeoutNs:haxe.Int64,
-    ?clockSyncBoundNs:haxe.Int64
-  ):RobotRuntime {
-    var endpoint = create(
-      blueprint,
+  public static function createRuntime(blueprint:RobotRuntimeBlueprint,
+      devicePath:String,
+      controllerHex:String,
+      binding:DeviceBinding,
+      maxTargetError:Float,
+      baud:Int = 115200,
+      ?linkLossTimeoutNs:haxe.Int64,
+      ?clockSyncBoundNs:haxe.Int64):RobotRuntime {
+    var endpoint = create(blueprint,
       devicePath,
       controllerHex,
       binding,
       maxTargetError,
       baud,
       linkLossTimeoutNs,
-      clockSyncBoundNs
-    );
+      clockSyncBoundNs);
     var runtime = RobotRuntime.create(blueprint, endpoint);
     try {
       var switches = new robotkit.device.DeviceSwitchSensorAdapter(blueprint, runtime, binding);

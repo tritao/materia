@@ -44,14 +44,12 @@ class EmergencyStop extends HmiPart {
   ];
 
   public function new(?v:ComponentValues) {
-    super(
-      "hmi-emergency-stop",
+    super("hmi-emergency-stop",
       "twist-release emergency stop with " + (v == null
       || v.get("blocks") == null ? 1 : v.integer("blocks")) + " NC contact block(s)",
       "ABS red",
       inputs(),
-      ControlCatalogs.withModel(ControlCatalogs.eStops(), ControlCatalogs.XB2, v)
-    );
+      ControlCatalogs.withModel(ControlCatalogs.eStops(), ControlCatalogs.XB2, v));
     addFacet(EngineeringMetadata.assumed(""));
     positive([
       "headDiameter",
@@ -71,23 +69,17 @@ class EmergencyStop extends HmiPart {
       "blockLength",
       "massGrams"
     ]);
-    require(
-      n("collarDiameter") < n("headDiameter") && n("panelHole") < n("collarDiameter"),
-      "the head is wider than its collar and the collar wider than the opening"
-    );
+    require(n("collarDiameter") < n("headDiameter") && n("panelHole") < n("collarDiameter"),
+      "the head is wider than its collar and the collar wider than the opening");
     require(n("pressTravel") + 1 < n("collarHeight"), "the collar stands taller than the head's travel");
     require(count("blocks") >= 1 && count("blocks") <= 3, "one to three contact blocks");
-    require(
-      n("blockThickness") * count("blocks") <= n("baseDepth") + 1e-9 && n("blockWidth") <= n("baseWidth"),
-      "the blocks fit the base"
-    );
+    require(n("blockThickness") * count("blocks") <= n("baseDepth") + 1e-9 && n("blockWidth") <= n("baseWidth"),
+      "the blocks fit the base");
     addConnector("panel", Mount, AssemblyFrames.axial(0, 0, 0));
     mount(panelCutout(), panelKeepOut(), [], aboveFace(), behindFace(), rearBody(), 1e9);
-    for (i in 1...count("blocks") + 1) addConnector(
-      "block" + i,
+    for (i in 1...count("blocks") + 1) addConnector("block" + i,
       Terminal,
-      AssemblyFrames.rearward(0, blockY(i - 1), blockRear())
-    );
+      AssemblyFrames.rearward(0, blockY(i - 1), blockRear()));
     for (port in contactPorts()) addPort(port);
     declareMassOverGeometry(n("massGrams") / 1000.0);
   }
@@ -95,7 +87,7 @@ class EmergencyStop extends HmiPart {
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.hmi.emergency-stop",
       inputs(), v -> new EmergencyStop(v)).numbered(v -> v.token("model") == "CUSTOM"
-        ? 'ESTOP-ASSUMED-${v.integer("blocks")}NC' : '${v.token("model")}-${v.integer("blocks")}NC')
+      ? 'ESTOP-ASSUMED-${v.integer("blocks")}NC' : '${v.token("model")}-${v.integer("blocks")}NC')
       .procured(_ -> Buy(null, null, null)).requiringInputs(["panelHole", "blocks"], [], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
@@ -105,9 +97,8 @@ class EmergencyStop extends HmiPart {
    * device, and on the blocks when it is expanded.
    */
   function contactPorts():Array<ComponentPort> return [for (i in 1...count("blocks") + 1) {
-    name:"nc" + i, kind:Signal, role:Passive, iface:Plug("dry-contact", 2), required:true, connector:"block" + i
-  }
-  ];
+    name: "nc" + i, kind: Signal, role: Passive, iface: Plug("dry-contact", 2), required: true, connector: "block" + i
+  }];
 
   function panelCutout():Footprint return Circle(n("panelHole"));
   function panelKeepOut():Footprint return Circle(n("headDiameter"));
@@ -137,52 +128,58 @@ class EmergencyStop extends HmiPart {
       b.label(b.unionAll([
         b.label(HmiPart.post(b, n("panelHole") / 2, -t - nut, 0.0), "Stem"),
         b.label(HmiPart.post(b, postRadius(), -1.0, postTop()), "Post"),
-        b.label(HmiPart.roundedBlock(b, n("baseWidth"), n("baseDepth"), 3.0, -t - nut - n("baseLength"), -t - nut), "Latching base")
+        b.label(HmiPart.roundedBlock(b, n("baseWidth"), n("baseDepth"), 3.0, -t - nut - n("baseLength"), -t - nut),
+          "Latching base")
       ]), "Operator");
     }),
-      new DeviceBodySpec("nut", "emergency stop ring nut", "stainless A2-70", b -> b.label(HmiPart.tube(b, n("nutDiameter") / 2,
-        n("panelHole") / 2, -t - nut, -t), "Ring nut")),
+      new DeviceBodySpec("nut", "emergency stop ring nut", "stainless A2-70",
+      b -> b.label(HmiPart.tube(b, n("nutDiameter") / 2,
+      n("panelHole") / 2, -t - nut, -t), "Ring nut")),
       new DeviceBodySpec("blocks", "emergency stop contact blocks", "device housing dark", b -> {
-        // Contact blocks side by side across the base's depth, centred. Each has a shoulder at one rear corner and four shallow
-        // counterbores in its rear face for the terminal screws, and its terminal numbers inlaid flush in that face.
-        var w = n("blockWidth"), th = n("blockThickness"), rear = blockRear();
-        var blocks:Array<Feature> = [];
-        for (i in 0...count("blocks")) {
-          var y = blockY(i), which = 'block ${i + 1}';
-          var body = HmiPart.block(b, w, th, n("blockLength"), 0.0, y, rear);
-          var tools:Array<Feature> = [b.boxBetween(w / 2 - 2.0, w / 2, y - th / 2 - 1.0, y + th / 2 + 1.0, rear, rear + 5.0)];
-          var labels = ['$which shoulder'];
-          for (k => spot in terminalSpots()) {
-            tools.push(HmiPart.post(b, 3.1, rear - 1.0, rear + TERMINAL_POCKET, spot.x, y + spot.y));
-            labels.push('$which terminal ${k + 1} counterbore');
-          }
-          tools.push(legend(b, y, rear));
-          labels.push('$which terminal numbers');
-          blocks.push(b.label(b.cutAll(body, tools, labels), 'Contact block ${i + 1}'));
+      // Contact blocks side by side across the base's depth, centred. Each has a shoulder at one rear corner and four shallow
+      // counterbores in its rear face for the terminal screws, and its terminal numbers inlaid flush in that face.
+      var w = n("blockWidth"), th = n("blockThickness"), rear = blockRear();
+      var blocks:Array<Feature> = [];
+      for (i in 0...count("blocks")) {
+        var y = blockY(i), which = 'block ${i + 1}';
+        var body = HmiPart.block(b, w, th, n("blockLength"), 0.0, y, rear);
+        var tools:Array<Feature> = [b.boxBetween(w / 2 - 2.0, w / 2, y - th / 2 - 1.0, y + th / 2 + 1.0, rear,
+          rear + 5.0)];
+        var labels = ['$which shoulder'];
+        for (k => spot in terminalSpots()) {
+          tools.push(HmiPart.post(b, 3.1, rear - 1.0, rear + TERMINAL_POCKET, spot.x, y + spot.y));
+          labels.push('$which terminal ${k + 1} counterbore');
         }
-        b.label(b.unionAll(blocks), "Contact blocks");
-      }, contactPorts()),
+        tools.push(legend(b, y, rear));
+        labels.push('$which terminal numbers');
+        blocks.push(b.label(b.cutAll(body, tools, labels), 'Contact block ${i + 1}'));
+      }
+      b.label(b.unionAll(blocks), "Contact blocks");
+    }, contactPorts()),
       new DeviceBodySpec("contact-screws", "emergency stop terminal screws", "stainless A2-70", b -> {
-        var heads:Array<Feature> = [];
-        for (i in 0...count("blocks")) for (spot in terminalSpots())
-          heads.push(ScrewHeads.pan(b, 2.2, 1.2, 2.6, 0.7, spot.x, blockY(i) + spot.y, blockRear() + TERMINAL_POCKET));
-        b.label(b.unionAll(heads), "Terminal screws");
-      }),
+      var heads:Array<Feature> = [];
+      for (i in 0...count("blocks")) for (spot in terminalSpots())
+        heads.push(ScrewHeads.pan(b, 2.2, 1.2, 2.6, 0.7, spot.x, blockY(i) + spot.y, blockRear() + TERMINAL_POCKET));
+      b.label(b.unionAll(heads), "Terminal screws");
+    }),
       new DeviceBodySpec("legend", "emergency stop terminal numbers", "ABS white", b -> {
-        // The terminal numbers are an inlay, flush with the rear face: the same shape is cut from the block.
-        var pieces:Array<Feature> = [for (i in 0...count("blocks")) legend(b, blockY(i), blockRear())];
-        b.label(b.unionAll(pieces), "Terminal numbers");
-      }),
+      // The terminal numbers are an inlay, flush with the rear face: the same shape is cut from the block.
+      var pieces:Array<Feature> = [for (i in 0...count("blocks")) legend(b, blockY(i), blockRear())];
+      b.label(b.unionAll(pieces), "Terminal numbers");
+    }),
       new DeviceBodySpec("head", "emergency stop mushroom head", materialSpec(), b -> {
-        // Drawn released: the collar's foot stands `pressTravel` above the panel and reaches it when the head is pushed in. The head is
-        // hollow underneath and slides over the operator's post, on its wall, at both ends of the travel.
-        var above = aboveFace(), c = n("collarHeight"), h = n("headDiameter") / 2, travel = n("pressTravel");
-        var post = postRadius();
-        var socket = postTop() + travel + 1.0, collar = n("collarDiameter") / 2;
-        b.label(new cadkit.parametric.recording.Outline(post, travel).to("collar-foot", collar, travel).to("collar", collar, c).to("underside", h - 1.5, c + 1.5)
-          .to("lower-edge", h, c + 4.0).to("side", h, above - 3.0).to("shoulder", h - 3.0, above - 0.6).to("crown", h - 8.0, above)
-          .to("top", 0.0, above).to("axis", 0.0, socket).to("socket-floor", post, socket).close("socket-wall").turned(b), "Mushroom head");
-      })];
+      // Drawn released: the collar's foot stands `pressTravel` above the panel and reaches it when the head is pushed in. The head is
+      // hollow underneath and slides over the operator's post, on its wall, at both ends of the travel.
+      var above = aboveFace(), c = n("collarHeight"), h = n("headDiameter") / 2, travel = n("pressTravel");
+      var post = postRadius();
+      var socket = postTop() + travel + 1.0, collar = n("collarDiameter") / 2;
+      b.label(new cadkit.parametric.recording.Outline(post, travel).to("collar-foot", collar, travel).to("collar",
+        collar, c).to("underside", h - 1.5, c + 1.5)
+        .to("lower-edge", h, c + 4.0).to("side", h, above - 3.0).to("shoulder", h - 3.0, above - 0.6).to("crown",
+        h - 8.0, above)
+        .to("top", 0.0, above).to("axis", 0.0, socket).to("socket-floor", post, socket).close("socket-wall").turned(b),
+        "Mushroom head");
+    })];
   }
 
   /** The post the head slides over: a little narrower than the opening, and as tall as the head's travel plus the length it stays engaged. */
@@ -191,12 +188,12 @@ class EmergencyStop extends HmiPart {
 
   /** Where each block's four terminal screws sit on its rear face, from the block's centre. */
   function terminalSpots():Array<{x:Float, y:Float}> return [for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) {
-    x:sx * 9.0, y:sy * (n("blockThickness") / 2 - 4.0)
-  }
-  ];
+    x: sx * 9.0, y: sy * (n("blockThickness") / 2 - 4.0)
+  }];
 
   /** A block's terminal numbers, 0.3 mm deep in its rear face at `rear`, centred on y: 11 and 12, the NC pair, mirrored to read from behind. */
-  function legend(b:DocumentBuilder, y:Float, rear:Float):Feature return b.strokeText("11 12", 2.4, 0.3, rear, rear + 0.3, true, 0.0, y - 1.2);
+  function legend(b:DocumentBuilder, y:Float, rear:Float):Feature return b.strokeText("11 12", 2.4, 0.3, rear,
+    rear + 0.3, true, 0.0, y - 1.2);
 
   /** One block's centre across the base's depth. */
   function blockY(i:Int):Float return (i - (count("blocks") - 1) / 2) * n("blockThickness");

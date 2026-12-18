@@ -54,7 +54,8 @@ class MeshingTests {
     }
     // D2 bottoms in the root above kappa ~1.12 (root clearance hf - ha = 0.122 m); named as kappa too large.
     var d2hi = MeshingAnalysis.run(new StrainWavePair(ToothDesigns.d2Scaled(1.2)), THRESHOLD, 16);
-    check(d2hi.interference.length > 0 && d2hi.interference[0].indexOf("kappa too large") >= 0, "D2 at kappa 1.2 is refused, naming kappa");
+    check(d2hi.interference.length > 0 && d2hi.interference[0].indexOf("kappa too large") >= 0,
+      "D2 at kappa 1.2 is refused, naming kappa");
 
     // D4: a deliberately bad design is refused, naming kappa, with tooth index and wave-generator angle.
     var d4 = new StrainWavePair(ToothDesigns.d4());
@@ -71,7 +72,8 @@ class MeshingTests {
       var input = new StrainWaveInput("D1k", "involute", 0.3, 200, 202, k, "cosine", 20 * ToothDesigns.DEG);
       var r = MeshingAnalysis.run(new StrainWavePair(input), THRESHOLD, 16);
       Sys.println('    D1 kappa $k: flank engaged ${f(r.flankEngagedFraction * 100, 1)}%, tip edge ${f(r.tipContactFraction * 100, 1)}%, rootClr ${f(r.rootClearance * 1000, 1)} um, derivedTip ${f(r.derivedTipRadius, 4)}');
-      check(r.interference.length == 0 && r.flankEngagedFraction > 0 && r.flankEngagedFraction < 1, 'D1 at kappa $k meshes');
+      check(r.interference.length == 0 && r.flankEngagedFraction > 0 && r.flankEngagedFraction < 1,
+        'D1 at kappa $k meshes');
     }
     Sys.println('MeshingTests: $assertions assertions passed');
   }

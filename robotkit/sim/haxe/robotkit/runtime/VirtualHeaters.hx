@@ -113,17 +113,14 @@ class VirtualHeaters {
     sequences = [for (_ in setups) Int64.ofInt(0)];
     publications = [for (_ in setups) Int64.ofInt(0)];
     latest = [for (_ in setups) {
-      celsius:0.0, targetCelsius:0.0, duty:0.0, atTarget:false, fault:0
-    }
-    ];
+      celsius: 0.0, targetCelsius: 0.0, duty: 0.0, atTarget: false, fault: 0
+    }];
   }
 
   /** Sets up the board's heater profile (peripheral 2) and the sensor slots it feeds; before the robot is added. */
-  public static function configure(
-    options:VirtualDeviceOptions,
-    blueprint:RobotRuntimeBlueprint,
-    setups:Array<HeaterSetup>
-  ):Void {
+  public static function configure(options:VirtualDeviceOptions,
+      blueprint:RobotRuntimeBlueprint,
+      setups:Array<HeaterSetup>):Void {
     if (setups.length < 1 || setups.length > 2) throw "A virtual device has one or two heaters";
     function channelIndex(name:String):Int {
       for (i in 0...blueprint.channels.length) if (blueprint.channels[i].id == name) return i;
@@ -180,13 +177,11 @@ class VirtualHeaters {
       publications[index] = Int64.add(publications[index], Int64.ofInt(1));
       // The board and the runtime share one oscillator; observe the runtime first so a reset has advanced its clock epoch.
       runtime.snapshot();
-      runtime.publishSensorFrame(
-        setups[index].sensorId,
+      runtime.publishSensorFrame(setups[index].sensorId,
         values,
         publications[index],
         sample.get_source_timestamp_ns(),
-        runtime.endpoint.sourceClockId()
-      );
+        runtime.endpoint.sourceClockId());
       sequences[index] = sample.get_sequence();
       latest[index] = HeaterSensor.reading(values);
     }
@@ -204,12 +199,10 @@ class VirtualHeaters {
   }
 
   /** Reaches the plant of heater `name`: see the kinds above. */
-  public function setInput(name:String, kind:Int, value:Float):Void simulation.setVirtualDeviceInput(
-    robotIndex,
+  public function setInput(name:String, kind:Int, value:Float):Void simulation.setVirtualDeviceInput(robotIndex,
     2,
     indexOf(name) * INPUTS_PER_HEATER + kind,
-    value
-  );
+    value);
 
   function indexOf(name:String):Int {
     for (i in 0...setups.length) if (setups[i].name == name) return i;

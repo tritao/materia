@@ -10,7 +10,7 @@ class Scope {
     closed = false;
   }
 
-  public function own < T:Model > (model:T):T {
+  public function own<T:Model>(model:T):T {
     if (closed) {
       model.close();
       throw "scope is closed";
@@ -19,7 +19,7 @@ class Scope {
     return model;
   }
 
-  public function release < T:Model > (model:T):T {
+  public function release<T:Model>(model:T):T {
     models.remove(model);
     return model;
   }
@@ -35,7 +35,7 @@ class Scope {
     models.truncate(0);
   }
 
-  public static function run < T:Model > (callback:Scope -> T):T {
+  public static function run<T:Model>(callback:Scope->T):T {
     var scope = new Scope();
     try {
       var result = callback(scope);

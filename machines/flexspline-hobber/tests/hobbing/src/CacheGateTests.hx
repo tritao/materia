@@ -40,7 +40,8 @@ class CacheGateTests {
     var spec = new GearSpec(1, 20, 8, new Involute(20 * Math.PI / 180));
     var design = new HobDesign(ConjugateRack.of(spec.profile()), 1, 32, 4, 0.12);
     var tool = Hob.fromDesign(design, spec, 4, 16, false, true);
-    var hob = new Hob(tool.values().copy().setNumber("keywayWidth", 5).setNumber("surfaceTolerance", 0.2).setNumber("edgeTolerance", 0.02));
+    var hob = new Hob(tool.values().copy().setNumber("keywayWidth", 5).setNumber("surfaceTolerance",
+      0.2).setNumber("edgeTolerance", 0.02));
     var part = HobSolid.build(hob);
     var shape = part.shape;
     check(part.solidCount() == 1, "the model is one solid");
@@ -87,8 +88,10 @@ class CacheGateTests {
       var c = OpCache.snapshot();
       Sys.println('cache gate cold: ${c.misses} misses, ${c.hits} hits, ${c.unkeyedCount} unkeyed, ${c.historyKeyed}+${c.historyUnkeyed} history (${Math.round((Sys.time() - began) * 1000)} ms)');
       check(c.misses > 0, "the cold run computes keyed booleans");
-      check(c.historyUnkeyed == 0, 'every history-keeping boolean of the model is keyed (unkeyed: ${c.historyUnkeyed}; ' + OpCache.report().join("; ") + ")");
-      check(c.unkeyedCount == 0, 'every boolean of the model is keyed (unkeyed: ${c.unkeyedCount}; ' + OpCache.report().join("; ") + ")");
+      check(c.historyUnkeyed == 0, 'every history-keeping boolean of the model is keyed (unkeyed: ${c.historyUnkeyed}; '
+        + OpCache.report().join("; ") + ")");
+      check(c.unkeyedCount == 0,
+        'every boolean of the model is keyed (unkeyed: ${c.unkeyedCount}; ' + OpCache.report().join("; ") + ")");
 
       OpCache.resetStats();
       began = Sys.time();

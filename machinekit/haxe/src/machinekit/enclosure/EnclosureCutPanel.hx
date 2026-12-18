@@ -18,16 +18,14 @@ class EnclosureCutPanel extends EnclosurePanel {
   public final openingZ:Float;
   public final diameter:Float;
   static final cutRecipe = new machinekit.cache.Once<ComponentType>();
-  public function new(
-    width:Float,
-    height:Float,
-    construction:String,
-    ow:Float,
-    oh:Float,
-    ox:Float,
-    oz:Float,
-    diameter:Float = 0
-  ) {
+  public function new(width:Float,
+      height:Float,
+      construction:String,
+      ow:Float,
+      oh:Float,
+      ox:Float,
+      oz:Float,
+      diameter:Float = 0) {
     if (!Math.isFinite(ow + oh + ox + oz + diameter) || diameter < 0 || (diameter == 0 && (!(ow > 0)
       || !(oh > 0))) || (diameter > 0 && (ow != 0 || oh != 0))) throw "Panel opening needs one valid shape";
     var w = diameter > 0 ? diameter : ow, h = diameter > 0 ? diameter : oh;
@@ -41,22 +39,24 @@ class EnclosureCutPanel extends EnclosurePanel {
     this.diameter = diameter;
     var removed = diameter > 0 ? Math.PI * diameter * diameter / 4 : ow * oh;
     var base = massProperties(), ratio = removed / (width * height), mass = base.mass * (1 - ratio);
-    declareMass(
-      mass,
-      new Vector(-ox * ratio / (1 - ratio), base.centreOfMass.y, (height / 2 - oz * ratio) / (1 - ratio))
-    );
+    declareMass(mass,
+      new Vector(-ox * ratio / (1 - ratio), base.centreOfMass.y, (height / 2 - oz * ratio) / (1 - ratio)));
   }
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var t = construction.thicknessMm();
-    var tool:cadkit.parametric.Feature = diameter > 0 ? b.cylinderAlong(new cadkit.modeling.Vector(openingX, 0, openingZ), cadkit.modeling.Vector.Y(), diameter / 2, -t, t)
-      : b.boxBetween(openingX - openingWidth / 2, openingX + openingWidth / 2, -t, t, openingZ - openingHeight / 2, openingZ + openingHeight / 2);
+    var tool:cadkit.parametric.Feature = diameter > 0 ? b.cylinderAlong(new cadkit.modeling.Vector(openingX, 0,
+      openingZ), cadkit.modeling.Vector.Y(), diameter / 2, -t, t)
+      : b.boxBetween(openingX - openingWidth / 2, openingX + openingWidth / 2, -t, t, openingZ - openingHeight / 2,
+      openingZ + openingHeight / 2);
     return b.label(b.cutAll(super.record(b, detail), [tool], ["Opening"]), "Cut panel");
   }
   /** Exact rectangular opening proxy; a round port uses its circumscribed square, matching other plate proxies. */
   override public function facets():Array<ComponentFacet> {
     var result = [for (f in super.facets()) if (!Std.isOfType(f, CollisionHullFacet)) f];
     var w = diameter > 0 ? diameter : openingWidth,
-      h = diameter > 0 ? diameter : openingHeight, t = construction.thicknessMm() / 2;
+      h = diameter > 0 ? diameter : openingHeight,
+      t = construction.thicknessMm() / 2;
     var x0 = openingX - w / 2, x1 = openingX + w / 2, z0 = openingZ - h / 2, z1 = openingZ + h / 2;
     result.push(CollisionHullFacet.fromBoxes([
       [-width / 2, -t, 0, x0, t, height],
@@ -74,8 +74,7 @@ class EnclosureCutPanel extends EnclosurePanel {
     return item;
   }
   public static function cutRecipeType():ComponentType {
-    return cutRecipe.get(() -> new ComponentType(
-      "machinekit.enclosure.cut-panel",
+    return cutRecipe.get(() -> new ComponentType("machinekit.enclosure.cut-panel",
       [
         R.length("width", 600),
         R.length("height", 800),
@@ -86,39 +85,28 @@ class EnclosureCutPanel extends EnclosurePanel {
         R.length("openingZ", 400),
         R.length("diameter", 0)
       ],
-      v -> new EnclosureCutPanel(
-        v.number("width"),
-        v.number("height"),
-        v.token("construction"),
-        v.number("openingWidth"),
-        v.number("openingHeight"),
-        v.number("openingX"),
-        v.number("openingZ"),
-        v.number("diameter")
-      ),
+      v -> new EnclosureCutPanel(v.number("width"),
+      v.number("height"),
+      v.token("construction"),
+      v.number("openingWidth"),
+      v.number("openingHeight"),
+      v.number("openingX"),
+      v.number("openingZ"),
+      v.number("diameter")),
       false,
       false,
       null,
-      false
-    ).numbered(v -> {
-      var opening = v.number("diameter") > 0 ? 'D${Dimension.format(v.number("diameter"))}'
-        : 'R${Dimension.format(v.number("openingWidth"))}x${Dimension.format(v.number("openingHeight"))}';
-      return '${EnclosurePanel.numberFor(v)}-$opening-X${Dimension.format(v.number("openingX"))}-Z${Dimension.format(v.number("openingZ"))}';
-    }).procured(_ -> Make("panel cutting")));
+      false).numbered(v -> {
+        var opening = v.number("diameter") > 0 ? 'D${Dimension.format(v.number("diameter"))}'
+          : 'R${Dimension.format(v.number("openingWidth"))}x${Dimension.format(v.number("openingHeight"))}';
+        return '${EnclosurePanel.numberFor(v)}-$opening-X${Dimension.format(v.number("openingX"))}-Z${Dimension.format(v.number("openingZ"))}';
+      }).procured(_ -> Make("panel cutting")));
   }
   override public function componentType():Null<ComponentType> return cutRecipeType();
   override public function values():ComponentValues return super.values().setNumber("openingWidth",
-    openingWidth).setNumber(
-      "openingHeight",
-      openingHeight
-    ).setNumber(
-      "openingX",
-      openingX
-    ).setNumber(
-      "openingZ",
-      openingZ
-    ).setNumber(
-      "diameter",
-      diameter
-    );
+    openingWidth).setNumber("openingHeight",
+    openingHeight).setNumber("openingX",
+    openingX).setNumber("openingZ",
+    openingZ).setNumber("diameter",
+    diameter);
 }

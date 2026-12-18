@@ -74,14 +74,12 @@ class Weldment {
   }
 
   /** Declares that members `a` and `b` are welded, with a leg of `legSize` millimetres in `passes` passes. */
-  public function join(
-    a:String,
-    b:String,
-    legSize:Float,
-    passes:Int = 1,
-    travelAngle:Float = WeldSeam.PUSH_ANGLE,
-    workAngle:Float = 0
-  ):Weldment {
+  public function join(a:String,
+      b:String,
+      legSize:Float,
+      passes:Int = 1,
+      travelAngle:Float = WeldSeam.PUSH_ANGLE,
+      workAngle:Float = 0):Weldment {
     for (id in [a, b]) if (members.indexOf(id) < 0) throw 'Weldment joint names "$id", which is not a member';
     if (a == b) throw "A weld joint joins two different members";
     joints.push({a: a, b: b, legSize: legSize, passes: passes, travelAngle: travelAngle, workAngle: workAngle});
@@ -91,14 +89,12 @@ class Weldment {
   /** The same weldment for an assembly that includes the workpiece under `prefix`, such as `work/`. */
   public function prefixed(prefix:String):Weldment {
     var result = new Weldment(prefix + reference, [for (id in members) prefix + id]);
-    for (joint in joints) result.join(
-      prefix + joint.a,
+    for (joint in joints) result.join(prefix + joint.a,
       prefix + joint.b,
       joint.legSize,
       joint.passes,
       joint.travelAngle,
-      joint.workAngle
-    );
+      joint.workAngle);
     return result;
   }
 
@@ -114,30 +110,24 @@ class Weldment {
     for (joint in joints) {
       var a = parts.get(joint.a), b = parts.get(joint.b);
       if (a == null || b == null) {
-        diagnostics.error(
-          "weld.missing-geometry",
+        diagnostics.error("weld.missing-geometry",
           '${joint.a}|${joint.b}',
-          'Welded joint ${joint.a} to ${joint.b} has no geometry for ${a == null ? joint.a : joint.b}'
-        );
+          'Welded joint ${joint.a} to ${joint.b} has no geometry for ${a == null ? joint.a : joint.b}');
         continue;
       }
-      var found = WeldSeams.find(
-        {id: joint.a, part: a},
+      var found = WeldSeams.find({id: joint.a, part: a},
         {id: joint.b, part: b},
         joint.legSize,
         joint.passes,
         joint.travelAngle,
-        joint.workAngle
-      );
+        joint.workAngle);
       if (found.length == 0) {
         var apart = gap(a, b);
-        diagnostics.error(
-          "weld.no-seam",
+        diagnostics.error("weld.no-seam",
           '${joint.a}|${joint.b}',
           'No seam between ${joint.a} and ${joint.b}: ' + (apart
           > 0 ? 'their bounds are ${Math.round(apart * 100) / 100} mm apart'
-          : 'they do not meet in a corner a weld can fill')
-        );
+          : 'they do not meet in a corner a weld can fill'));
         continue;
       }
       for (seam in found) seams.push(inverse == null ? seam : seam.transformed(inverse));
@@ -182,11 +172,9 @@ class Weldment {
   /** `local` moved to `pose`; takes ownership of `local`. */
   static function posed(local:Part, pose:AssemblyFrame):Part {
     var x = AssemblyFrames.transformVector(pose, 1, 0, 0), z = AssemblyFrames.transformVector(pose, 0, 0, 1);
-    var placed = local.placed(new Location(new Plane(
-      new Vector(pose.x, pose.y, pose.z),
+    var placed = local.placed(new Location(new Plane(new Vector(pose.x, pose.y, pose.z),
       new Vector(x.x, x.y, x.z),
-      new Vector(z.x, z.y, z.z)
-    )));
+      new Vector(z.x, z.y, z.z))));
     local.close();
     return placed;
   }

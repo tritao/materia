@@ -12,8 +12,8 @@ import nativekit.scene.Scene;
 class SimSession {
   final owner:Ownednksim_session;
   final world:nksim_world;
-  final stepObservers:Array<{id:Int, callback:Void -> Void}> = [];
-  final resetObservers:Array<{id:Int, callback:Void -> Void}> = [];
+  final stepObservers:Array<{id:Int, callback:Void->Void}> = [];
+  final resetObservers:Array<{id:Int, callback:Void->Void}> = [];
   var nextStepObserverId:Int = 1;
   var disposed:Bool = false;
 
@@ -38,11 +38,9 @@ class SimSession {
     ensureLive();
     var clock = new nksim_clock();
     clock.set_struct_size(nksim_clock.byteSize());
-    var result = NativeKitSim.nksim_session_step(
-      owner.borrow(),
+    var result = NativeKitSim.nksim_session_step(owner.borrow(),
       ownerTimeNs == null ? haxe.Int64.ofInt(0) : ownerTimeNs,
-      clock
-    );
+      clock);
     SimWorld.check(result.status, "session.step");
     notifyStepObservers();
     return clock.get_time();
@@ -81,7 +79,7 @@ class SimSession {
   }
 
   /** Runs after each successful explicit step, once the shared contacts are available. */
-  public function addStepObserver(callback:Void -> Void):Int {
+  public function addStepObserver(callback:Void->Void):Int {
     ensureLive();
     if (callback == null) throw "Simulation session step observer is required";
     var id = nextStepObserverId++;
@@ -117,7 +115,7 @@ class SimSession {
   }
 
   /** Runs after a successful reset. Clock owners invalidate the preceding observation epoch. */
-  public function addResetObserver(callback:Void -> Void):Int {
+  public function addResetObserver(callback:Void->Void):Int {
     ensureLive();
     if (callback == null) throw "Simulation session reset observer is required";
     var id = nextStepObserverId++;
@@ -153,15 +151,13 @@ class SimSession {
     SimWorld.check(NativeKitSim.nksim_world_end_topology_update(world), "session.endTopologyUpdate");
   }
 
-  public function createObject(
-    motion:MotionType,
-    shape:SimShape,
-    pose:SimPose,
-    mass:Float = 0.0,
-    ?restContactGroup:haxe.Int64,
-    ?surface:SimContactSurface,
-    ?inertial:SimInertialProperties
-  ):SimObject {
+  public function createObject(motion:MotionType,
+      shape:SimShape,
+      pose:SimPose,
+      mass:Float = 0.0,
+      ?restContactGroup:haxe.Int64,
+      ?surface:SimContactSurface,
+      ?inertial:SimInertialProperties):SimObject {
     ensureLive();
     var desc = new nksim_object_desc();
     desc.set_struct_size(nksim_object_desc.byteSize());
@@ -178,12 +174,10 @@ class SimSession {
     desc.set_surface(nativeSurface);
     var handle:nksim_object;
     if (shape.type == ShapeType.Compound) {
-      var result = NativeKitSim.nksim_session_create_compound_convex_object(
-        owner.borrow(),
+      var result = NativeKitSim.nksim_session_create_compound_convex_object(owner.borrow(),
         desc,
         shape.convexVertices(),
-        shape.convexPieceCounts()
-      );
+        shape.convexPieceCounts());
       SimWorld.check(result.status, "session.createCompoundConvexObject");
       handle = result.out_object;
     } else if (shape.type == ShapeType.Convex) {
@@ -221,18 +215,16 @@ class SimSession {
 
   /** Tests one free dynamic object against an oriented query box. */
   @:allow(nativekit.sim.SimObject) private function objectOverlapsVolume(object:SimObject,
-    pose:SimPose, halfExtents:Array<Float>):Bool {
+      pose:SimPose, halfExtents:Array<Float>):Bool {
     ensureLive();
     if (object.session != this || halfExtents == null
       || halfExtents.length != 3) throw "Object volume query needs this session's object and three half extents";
-    var result = NativeKitSim.nksim_session_object_overlaps_volume(
-      owner.borrow(),
+    var result = NativeKitSim.nksim_session_object_overlaps_volume(owner.borrow(),
       object.handle,
       pose.toNative(),
       halfExtents[0],
       halfExtents[1],
-      halfExtents[2]
-    );
+      halfExtents[2]);
     SimWorld.check(result.status, "session.objectOverlapsVolume");
     return result.out_overlaps != 0;
   }
@@ -242,19 +234,15 @@ class SimSession {
     ensureLive();
     if (object.session != this || object.motion != MotionType.Dynamic || !Math.isFinite(mass)
       || mass <= 0.0) throw "Object mass update needs this session's dynamic object and a positive finite mass";
-    SimWorld.check(
-      NativeKitSim.nksim_session_set_object_mass(owner.borrow(), object.handle, mass),
-      "session.setObjectMass"
-    );
+    SimWorld.check(NativeKitSim.nksim_session_set_object_mass(owner.borrow(), object.handle, mass),
+      "session.setObjectMass");
   }
 
   /** Excludes contacts between two simulation bodies before this session's first tick. */
   public function excludeContactPair(first:nksim_body, second:nksim_body):Void {
     ensureLive();
-    SimWorld.check(
-      NativeKitSim.nksim_session_exclude_body_pair(owner.borrow(), first, second),
-      "session.excludeContactPair"
-    );
+    SimWorld.check(NativeKitSim.nksim_session_exclude_body_pair(owner.borrow(), first, second),
+      "session.excludeContactPair");
   }
 
   /** Excludes a robot body from a session-owned object without exposing the object's body handle. */
@@ -270,10 +258,8 @@ class SimSession {
   public function holdObject(object:SimObject, carrier:nksim_body, ?offset:SimPose):Void {
     ensureLive();
     var local = offset == null ? new SimPose(0, 0, 0) : offset;
-    SimWorld.check(
-      NativeKitSim.nksim_session_hold_object(owner.borrow(), object.handle, carrier, local.toNative()),
-      "session.holdObject"
-    );
+    SimWorld.check(NativeKitSim.nksim_session_hold_object(owner.borrow(), object.handle, carrier, local.toNative()),
+      "session.holdObject");
   }
 
   public function releaseObject(object:SimObject):Void {
@@ -337,10 +323,8 @@ class SimSession {
     // Releasing a free object reports INVALID_STATE; a held object stages its release before
     // the body-state write, so both commands take effect in order on the next physics tick.
     var releaseStatus = NativeKitSim.nksim_session_release_object(owner.borrow(), object.handle);
-    if (releaseStatus != NativeKitSimConstants.NKSIM_ERROR_INVALID_STATE) SimWorld.check(
-      releaseStatus,
-      "session.releaseObjectForPlacement"
-    );
+    if (releaseStatus != NativeKitSimConstants.NKSIM_ERROR_INVALID_STATE) SimWorld.check(releaseStatus,
+      "session.releaseObjectForPlacement");
     var found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), object.handle);
     SimWorld.check(found.status, "session.objectBody");
     var state = new nksim_body_state();
@@ -358,10 +342,8 @@ class SimSession {
       state.set_angular_velocity(axis, 0.0);
     }
     state.set_sleeping(0);
-    SimWorld.check(
-      NativeKitSim.nksim_session_set_body_states(owner.borrow(), [state]),
-      "session.setObjectPoseForNextTick"
-    );
+    SimWorld.check(NativeKitSim.nksim_session_set_body_states(owner.borrow(), [state]),
+      "session.setObjectPoseForNextTick");
   }
 
   /** Zero means the object is free. */

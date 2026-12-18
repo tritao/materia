@@ -6,8 +6,7 @@ import toolpathkit.path.Provenance;
 class ToolpathSourceMap {
   public final entries:Array<ToolpathSourceMapEntry> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   public function add(opIndex:Int, startDistance:Float, endDistance:Float, provenance:Provenance):Void {
     var entry = new ToolpathSourceMapEntry(opIndex, startDistance, endDistance, provenance);

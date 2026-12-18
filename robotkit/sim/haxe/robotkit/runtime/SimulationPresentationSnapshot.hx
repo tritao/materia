@@ -20,20 +20,16 @@ class SimulationPresentationSnapshot {
     this.owner = owner;
     var info = new rk_simulation_presentation_info();
     info.set_struct_size(rk_simulation_presentation_info.byteSize());
-    check(
-      RobotKitSimKit.rk_simulation_presentation_get_info(owner.borrow(), info).status,
-      "simulation.presentation.info"
-    );
+    check(RobotKitSimKit.rk_simulation_presentation_get_info(owner.borrow(), info).status,
+      "simulation.presentation.info");
     stepIndex = info.get_step_index();
     simulationTime = info.get_simulation_time();
     poses = [];
     for (index in 0...info.get_pose_count()) {
       var value = new rk_simulation_presentation_pose();
       value.set_struct_size(rk_simulation_presentation_pose.byteSize());
-      check(
-        RobotKitSimKit.rk_simulation_presentation_get_pose(owner.borrow(), index, value).status,
-        "simulation.presentation.pose"
-      );
+      check(RobotKitSimKit.rk_simulation_presentation_get_pose(owner.borrow(), index, value).status,
+        "simulation.presentation.pose");
       var pose:SimulationPresentationPose = {
         kind: value.get_kind(),
         robotIndex: value.get_robot_index(),

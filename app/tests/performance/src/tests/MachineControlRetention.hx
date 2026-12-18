@@ -29,14 +29,16 @@ import tests.HeadlessEditorProfile.Target;
       {lower: null, upper: null, velocity: null, effort: null, detents: [0, Math.PI / 2, Math.PI]});
     var data:Array<app.SceneObjectData> = [for (id in ids) {
       id: "project:" + id, label: id, type: "rectangle", x: 0.0, y: 0.0, z: 0.0, width: 0.01, height: 0.01,
-      depth: 0.01, collisionEnabled: false, dynamicBody: false, mass: 1.0, red: 0.5, green: 0.5, blue: 0.5, visible: true
+      depth: 0.01, collisionEnabled: false, dynamicBody: false, mass: 1.0, red: 0.5, green: 0.5, blue: 0.5,
+      visible: true
     }];
     editor.session.openGeneratedScene(data, null, null, model.definition("retained-machine"), null, centers, 0.001);
     editor.documentChanged();
   }
 
   public static function run(fonts:haxeon.ui.FontCollection, output:String, cycles:Int, frames:Array<String>):Void {
-    var editor = new ReferenceEditorApp(fonts, output + "/machine-workspace.json", null, null, null, null, null, null, true);
+    var editor = new ReferenceEditorApp(fonts, output + "/machine-workspace.json", null, null, null, null, null, null,
+      true);
     var frame = new LayoutFrame(900, 1100);
     function step(action:String, cycle:Int):Void {
       editor.invalidateView();
@@ -72,7 +74,8 @@ import tests.HeadlessEditorProfile.Target;
       throw "Missing machine axis " + id;
     }
     function near(actual:Float, expected:Float, message:String):Void {
-      if (!Math.isFinite(actual) || Math.abs(actual - expected) > 0.01) throw message + ": " + actual + " != " + expected;
+      if (!Math.isFinite(actual) || Math.abs(actual - expected) > 0.01) throw message + ": " + actual + " != "
+        + expected;
     }
     function fieldValue():Float {
       var semantics = positionField().semantics;
@@ -99,11 +102,13 @@ import tests.HeadlessEditorProfile.Target;
         if (editor.ui.verifyRetentionEvery == 0 && savePose() != before)
           throw "Unchanged machine controls rebuilt";
         enter("not-a-number", cycle);
-        if (!HeadlessEditorProfile.showsText(editor, "Enter a numeric axis position")) throw "Machine entry error is missing";
+        if (!HeadlessEditorProfile.showsText(editor, "Enter a numeric axis position"))
+          throw "Machine entry error is missing";
         enter(Std.string(10 + cycle), cycle);
         near(position("x"), 10 + cycle, "Machine numeric edit did not apply");
         near(fieldValue(), 10 + cycle, "Machine numeric field is stale");
-        if (HeadlessEditorProfile.showsText(editor, "Enter a numeric axis position")) throw "Machine error did not clear";
+        if (HeadlessEditorProfile.showsText(editor, "Enter a numeric axis position"))
+          throw "Machine error did not clear";
         var history = editor.session.document.history.undoCount, start = position("x");
         var external = editor.session.beginAssemblyJointEdit("x");
         external.update(25);
@@ -122,7 +127,8 @@ import tests.HeadlessEditorProfile.Target;
         near(position("x"), 50, "Machine slider stopped following its retained listener");
         editor.ui.pointerUp(x + width * 0.75, y, 0);
         step("machine-slider-up", cycle);
-        if (editor.session.document.history.undoCount != history + 1) throw "Machine slider did not commit exactly once";
+        if (editor.session.document.history.undoCount != history + 1)
+          throw "Machine slider did not commit exactly once";
         editor.session.document.undo();
         step("machine-undo", cycle);
         near(fieldValue(), start, "Machine undo field is stale");
@@ -153,7 +159,8 @@ import tests.HeadlessEditorProfile.Target;
         // Locking a document cancels an active gesture before deciding whether the panel can be reused.
         slider = positionSlider();
         bounds = slider.globalBounds();
-        x = bounds.x + bounds.width * 0.6; y = bounds.y + bounds.height / 2;
+        x = bounds.x + bounds.width * 0.6;
+        y = bounds.y + bounds.height / 2;
         editor.ui.pointerDown(x, y, 0);
         step("machine-gesture-before-lock", cycle);
         var busy = editor.documents.busy;

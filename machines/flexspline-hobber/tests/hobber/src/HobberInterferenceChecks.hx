@@ -10,10 +10,9 @@ class HobberInterferenceChecks {
     var output = Sys.getEnv("HOBBER_INTERFERENCE_EVIDENCE");
     if (output == null) throw "HOBBER_INTERFERENCE_EVIDENCE required";
     var reference = Sys.args().indexOf("reference") >= 0, sweep = Sys.args().indexOf("sweep") >= 0;
-    var machine = reference ? new FlexsplineHobber() : new FlexsplineHobber(
-      new GearSpec(1, 40, 4, new Involute(20 * Math.PI / 180)),
-      4
-    );
+    var machine = reference
+      ? new FlexsplineHobber() : new FlexsplineHobber(new GearSpec(1, 40, 4, new Involute(20 * Math.PI / 180)),
+      4);
     var model = new AssemblyModel("mm");
     machine.addTo(model, "");
     var state = model.initialState();
@@ -35,7 +34,12 @@ class HobberInterferenceChecks {
     var overlaps:Array<Dynamic> = [], checked = 0, began = Sys.time(), completed = 0, unexpected = 0;
     var samples = [{x: machine.travel[0].initial, y: 0.0, z: 0.0, a: 0.0}];
     var setup = FlexsplineHobberPreview.inspectionState(machine);
-    samples.push({x: setup.joint("X"), y: setup.joint(FlexsplineHobber.Y), z: setup.joint("Z"), a: setup.joint(FlexsplineHobber.A)});
+    samples.push({
+      x: setup.joint("X"),
+      y: setup.joint(FlexsplineHobber.Y),
+      z: setup.joint("Z"),
+      a: setup.joint(FlexsplineHobber.A)
+    });
     var job = FlexsplineHobberCam.job(machine);
     for (pass in job.passes) for (z in [pass.zStart, pass.zEnd]) samples.push({
       x: pass.centreDistance,
@@ -65,23 +69,21 @@ class HobberInterferenceChecks {
       z: z,
       a: a
     });
-    function save():Void sys.io.File.saveContent(
-      output + "/overlaps.json",
+    function save():Void sys.io.File.saveContent(output + "/overlaps.json",
       haxe.Json.stringify({
         reference: reference,
         scope: sweep
-      ? "cutting zone (hob, arbor, outboard support, cup, mandrel, sleeve, table) against every part: exact CAD common volumes on a 3x3x3x3 travel grid plus initial, CAM inspection and pass endpoints; sampled clearance, not continuous swept-volume proof"
-      : "cutting zone (hob, arbor, outboard support, cup, mandrel, sleeve, table) against every part: exact CAD common volume at initial, CAM inspection and pass endpoints",
-      samples : samples,
-      completed : completed,
-      members : members.length,
-      checked : checked,
-      thresholdMm3 : 0.001,
-      unexpected : unexpected,
-      seconds : Sys.time() - began,
-      overlaps : overlaps
-    })
-    );
+          ? "cutting zone (hob, arbor, outboard support, cup, mandrel, sleeve, table) against every part: exact CAD common volumes on a 3x3x3x3 travel grid plus initial, CAM inspection and pass endpoints; sampled clearance, not continuous swept-volume proof"
+          : "cutting zone (hob, arbor, outboard support, cup, mandrel, sleeve, table) against every part: exact CAD common volume at initial, CAM inspection and pass endpoints",
+        samples: samples,
+        completed: completed,
+        members: members.length,
+        checked: checked,
+        thresholdMm3: 0.001,
+        unexpected: unexpected,
+        seconds: Sys.time() - began,
+        overlaps: overlaps
+      }));
     try {
       for (index in 0...samples.length) {
         var s = samples[index];
@@ -90,10 +92,9 @@ class HobberInterferenceChecks {
         state.setJoint("Z", s.z);
         state.setJoint(FlexsplineHobber.A, s.a);
         state.forwardKinematics();
-        var poses = [for (m in members) state.worldPose(m.id)], boxes = [for (i in 0...members.length) cache.box(
-          members[i].component,
-          poses[i]
-        )];
+        var poses = [for (m in members) state.worldPose(m.id)],
+          boxes = [for (i in 0...members.length) cache.box(members[i].component,
+            poses[i])];
         for (a in 0...members.length) for (b in a + 1...members.length) {
           if (!inCuttingZone(members[a].id) && !inCuttingZone(members[b].id)) continue;
           if (PosedParts.apart(boxes[a], boxes[b], 0)) continue;
@@ -101,10 +102,8 @@ class HobberInterferenceChecks {
           checked++;
           var key = first.id + ":" + second.id, rigid = groups.get(first.id) == groups.get(second.id);
           // Identical relative poses reuse the exact solid result; no rounding or tolerance relaxation.
-          var relative = materia.assembly.AssemblyFrames.compose(
-            materia.assembly.AssemblyFrames.inverse(poses[a]),
-            poses[b]
-          );
+          var relative = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(poses[a]),
+            poses[b]);
           var relativeKey = key + ":" + haxe.Json.stringify(relative);
           var prior = rigid ? rigidVolumes.get(key) : relativeVolumes.get(relativeKey);
           var volume:Float = prior == null ? cache.overlap(first.component,
@@ -123,18 +122,18 @@ class HobberInterferenceChecks {
               volumeMm3: volume,
               cutting: cutting,
               directJoints: [for (j in definition.joints) if ((j.parent == first.id
-              && j.child == second.id) || (j.child == first.id && j.parent == second.id)) j.id]
+                && j.child == second.id) || (j.child == first.id && j.parent == second.id)) j.id]
             };
             overlaps.push(row);
             if (!cutting) {
               var sa = cache.posed(first.component,
-                poses[a]), sb = cache.posed(second.component, poses[b]), common = sa.intersect(sb);
+                poses[a]),
+                sb = cache.posed(second.component, poses[b]),
+                common = sa.intersect(sb);
               sa.close();
               sb.close();
-              var local = PosedParts.moved(
-                common,
-                materia.assembly.AssemblyFrames.inverse(hobber.HobberSkeleton.reference().workFrame())
-              );
+              var local = PosedParts.moved(common,
+                materia.assembly.AssemblyFrames.inverse(hobber.HobberSkeleton.reference().workFrame()));
               common.close();
               var bb = PosedParts.boxOf(local);
               local.close();
@@ -144,8 +143,7 @@ class HobberInterferenceChecks {
         }
         completed++;
         save();
-        Sys
-          .println('HOBBER_INTERFERENCE_PROGRESS samples=$completed/${samples.length} unexpected=$unexpected seconds=${Sys.time()-began}');
+        Sys.println('HOBBER_INTERFERENCE_PROGRESS samples=$completed/${samples.length} unexpected=$unexpected seconds=${Sys.time()-began}');
         Sys.stdout().flush();
       }
       save();

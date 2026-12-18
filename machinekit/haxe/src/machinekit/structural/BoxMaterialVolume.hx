@@ -37,7 +37,8 @@ class BoxMaterialVolume {
    * The same for solids each named by `key` (its shape and pose, or null for one not kept) and built by `build` only when
    * something about it is not yet known. The solids built here are closed here.
    */
-  public static function ofKeyed(boxes:Array<Box3>, tools:Array<KeyedSolid>):Null<VolumeProperties> return integrate(boxes,
+  public static function ofKeyed(boxes:Array<Box3>,
+      tools:Array<KeyedSolid>):Null<VolumeProperties> return integrate(boxes,
     tools, true);
 
   static function integrate(boxes:Array<Box3>, tools:Array<KeyedSolid>, owned:Bool):Null<VolumeProperties> {

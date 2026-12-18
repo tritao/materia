@@ -195,14 +195,14 @@ class PickingScenario {
     return {
       status: status,
       currentSku: line == null ? null : line.sku,
-      requestedQuantity : line == null ? 0 : line.requestedQuantity,
-      sourcePositionId : line == null ? null : line.sourcePositionId,
-      selectedPositionId : selectedPositionId,
-      highlightedPositionId : highlightedPositionId(),
-      illuminatedIndicatorId : illuminatedIndicatorId(),
-      completedLines : currentLineIndex,
-      totalLines : orderLines.length,
-      feedback : feedback
+      requestedQuantity: line == null ? 0 : line.requestedQuantity,
+      sourcePositionId: line == null ? null : line.sourcePositionId,
+      selectedPositionId: selectedPositionId,
+      highlightedPositionId: highlightedPositionId(),
+      illuminatedIndicatorId: illuminatedIndicatorId(),
+      completedLines: currentLineIndex,
+      totalLines: orderLines.length,
+      feedback: feedback
     };
   }
 

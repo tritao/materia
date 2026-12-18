@@ -15,12 +15,10 @@ class Operation {
    * `key` is the construction key of the result (see `ShapeKey`), null when an input has none; `name` says what the operation
    * is, for coverage reports of unkeyed results.
    */
-  public function new(
-    native:CadKit.OwnedOperationHandle,
-    inputs:Array<Shape> = null,
-    key:Null<String> = null,
-    name:Null<String> = null
-  ) {
+  public function new(native:CadKit.OwnedOperationHandle,
+      inputs:Array<Shape> = null,
+      key:Null<String> = null,
+      name:Null<String> = null) {
     this.native = native;
     resultKey = key;
     resultGap = key != null ? "" : inputs == null ? (name ?? "operation") : ShapeKey.gapOf(name ?? "operation", inputs);
@@ -62,10 +60,8 @@ class Operation {
           target.close();
         }
         if (targets.length > 0) {
-          for (index in targets) attributes.push(source.attribute.renamed(result.elementName(
-            CadKit.ShapeKind.Face,
-            index
-          )));
+          for (index in targets) attributes.push(source.attribute.renamed(result.elementName(CadKit.ShapeKind.Face,
+            index)));
           continue;
         }
         var deleted = false;

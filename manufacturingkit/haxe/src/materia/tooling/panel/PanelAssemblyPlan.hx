@@ -11,7 +11,7 @@ import materia.tooling.panel.PanelJoints.PanelJointPair;
 typedef PanelPlacement = {
   var panel:PanelPlan;
   var pose:AssemblyFrame;
-  var withdrawal: {x: Float, y: Float, z: Float};
+  var withdrawal:{x:Float, y:Float, z:Float};
 }
 
 typedef PanelAssemblyRecord = {
@@ -30,7 +30,8 @@ typedef PanelBlockingRelation = {
 class PanelAssemblyPlan {
   public static function pair(pair:PanelJointPair, ?pose:AssemblyFrame):PanelAssemblyRecord {
     var base = pose == null ? F.identity() : F.compose(F.identity(),
-      pose), direction = F.transformVector(base, 0, 0, 1);
+      pose),
+      direction = F.transformVector(base, 0, 0, 1);
     return {
       id: pair.joint.id,
       joints: [pair.joint],
@@ -68,12 +69,10 @@ class PanelAssemblyPlan {
       frame(j.fixedFrame);
       frame(j.movingFrame);
       if (!Math.isFinite(j.clearance) || j.clearance < 0) throw "Invalid panel joint clearance";
-      PanelJoints.validateClearance(
-        j.clearance,
+      PanelJoints.validateClearance(j.clearance,
         b.panel.stock.thicknessVariation,
         j.liningAllowance,
-        j.machiningAllowance
-      );
+        j.machiningAllowance);
       if (j.fits == null) throw "Missing joint mating dimensions";
       for (fit in j.fits) {
         var operations = a.panel.operations.filter(o -> o.id == fit.fixedOperationId);
@@ -85,10 +84,8 @@ class PanelAssemblyPlan {
           || Math.abs(fit.slotWidth - fit.tabWidth - j.clearance) > 1e-7 || Math.abs(fit.slotThickness
           - fit.tabThickness - j.clearance) > 1e-7) throw "Joint slot/tab dimensions disagree: " + j.id;
         var outline = PanelContours.outside(b.panel);
-        var section = PanelContours.line(
-          {x: fit.tabCenter - fit.tabWidth, y: fit.tabSectionY},
-          {x: fit.tabCenter + fit.tabWidth, y: fit.tabSectionY}
-        );
+        var section = PanelContours.line({x: fit.tabCenter - fit.tabWidth, y: fit.tabSectionY},
+          {x: fit.tabCenter + fit.tabWidth, y: fit.tabSectionY});
         var hits:Array<Float> = [];
         for (edge in outline) for (hit in CastingProfileGeometry.intersections(section,
           edge)) if (hits.filter(x -> Math.abs(x - hit.x) < 1e-7).length == 0) hits.push(hit.x);
@@ -119,17 +116,16 @@ class PanelAssemblyPlan {
         var bounds = CastingProfileGeometry.bounds(fixedOps[0].contour);
         var cx = bounds.x + bounds.width / 2, cy = bounds.y + bounds.height / 2;
         var expectedFixed = PanelContours.circle(cx, cy, pin.openingDiameter / 2);
-        var expectedMoving = pin.travel == 0 ? expectedFixed : PanelContours.placed(
-          PanelContours.obround(0, 0, pin.openingDiameter + pin.travel, pin.openingDiameter),
+        var expectedMoving = pin.travel == 0 ? expectedFixed
+          : PanelContours.placed(PanelContours.obround(0, 0, pin.openingDiameter + pin.travel, pin.openingDiameter),
           pin.angle,
           cx,
-          cy
-        );
+          cy);
         if (pin.pinDiameter <= 0 || pin.travel < 0 || Math.abs(pin.openingDiameter - pin.pinDiameter - j.clearance)
           > 1e-7 || materia.tooling.ToolingCodec.canonical(expectedFixed)
           != materia.tooling.ToolingCodec.canonical(fixedOps[0].contour)
-          || materia.tooling.ToolingCodec.canonical(expectedMoving) != materia
-          .tooling.ToolingCodec.canonical(movingOps[0].contour)) throw "Joint pin dimensions disagree: " + j.id;
+          || materia.tooling.ToolingCodec.canonical(expectedMoving) != materia.tooling.ToolingCodec
+          .canonical(movingOps[0].contour)) throw "Joint pin dimensions disagree: " + j.id;
       }
       if (j.fits.length == 0 && seat == null && j.pins.length == 0) throw "Missing joint mating dimensions";
       var expected = PanelJoints.movingPose(j, a.pose), delta = F.compose(F.inverse(expected), b.pose);
@@ -181,10 +177,8 @@ class PanelAssemblyPlan {
         }
         var cyclic = [for (id in ids) if (!done.exists(id) && reaches(id, id)) id];
         var edges = [for (edge in blocking) if (cyclic.indexOf(edge.movingId) >= 0
-          && cyclic.indexOf(edge.blockerId) >= 0 && reaches(
-            edge.blockerId,
-            edge.movingId
-          )) edge.movingId + " -> " + edge.blockerId];
+          && cyclic.indexOf(edge.blockerId) >= 0 && reaches(edge.blockerId,
+          edge.movingId)) edge.movingId + " -> " + edge.blockerId];
         edges.sort(Reflect.compare);
         throw "Cyclic panel blocking graph: " + cyclic.join(", ") + "; edges: " + edges.join(", ");
       }

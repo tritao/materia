@@ -40,7 +40,10 @@ class TendingElectricCollisionAudit {
     cadOverlapMm3:Float
   }> {
     var cube = Part.box(10,
-      10, 10), t = cube.shape.tessellate(0.05), vertices:Array<Float> = [], indices:Array<Int> = [];
+      10, 10),
+      t = cube.shape.tessellate(0.05),
+      vertices:Array<Float> = [],
+      indices:Array<Int> = [];
     for (i in 0...t.vertexCount * 3) vertices.push(t.vertices.getDouble(i * 8));
     for (i in 0...t.indexCount) indices.push(t.indices.getInt32(i * 4));
     var points:Array<Float> = [];
@@ -50,11 +53,10 @@ class TendingElectricCollisionAudit {
       points.push(z);
     }
     var world = new NativeCollisionWorld(), a = world.addBody(0), b = world.addBody(1);
-    var ao = world.add(a, CollisionPose.identity(), Mesh(vertices, indices)), bo = world.add(
-      b,
-      CollisionPose.identity(),
-      Convex(points)
-    );
+    var ao = world.add(a, CollisionPose.identity(), Mesh(vertices, indices)),
+      bo = world.add(b,
+        CollisionPose.identity(),
+        Convex(points));
     var solidBody = world.addBody(2), solidObject = world.add(solidBody, CollisionPose.identity(), Convex(points));
     var out = [];
     for (dx in [20.0, 10.4, 10.0, 8.0]) {
@@ -62,7 +64,9 @@ class TendingElectricCollisionAudit {
       var distance = world.pairDistances([new CollisionPair(ao, bo, a, b)])[0].distance;
       var solidDistance = world.pairDistances([new CollisionPair(solidObject, bo, solidBody, b)])[0].distance;
       var other = cube.shape.translate(new Vector(dx,
-        0, 0).native()), cad = cube.shape.distance(other), common = cube.shape.common(other);
+        0, 0).native()),
+        cad = cube.shape.distance(other),
+        common = cube.shape.common(other);
       var volume = common.subshapeCount(CadKit.ShapeKind.Solid) > 0 ? common.volume() : 0;
       common.close();
       other.close();
@@ -117,10 +121,9 @@ class TendingElectricCollisionAudit {
     source.addTo(model, "");
     var state = model.initialState("cable-cad-audit");
     for (i in 0...6) state.setJoint("j" + (i + 1), value(q[i]));
-    var placement = frame(Reflect.field(report, "armPlacement")), wrist = AssemblyFrames.compose(
-      placement,
-      state.worldPose("toolFlange")
-    );
+    var placement = frame(Reflect.field(report, "armPlacement")),
+      wrist = AssemblyFrames.compose(placement,
+        state.worldPose("toolFlange"));
     var tool = SceneArtifact.decode(sys.io.File.getBytes(DhGripperPreview.directory()
       + "/build/dual/dual-electric-tool.mtrg"));
     var ts = new AssemblyState(tool.assemblyDefinition, tool.assemblyState);
@@ -167,21 +170,17 @@ class TendingElectricCollisionAudit {
       service.close();
     }
     for (entry in armSolids) entry.shape.close();
-    sys.io.File.saveContent(
-      directory + "/service-cad-audit.json",
-      haxe.Json.stringify(
-        {
-          scope: "One solved robot pose; actual static service cable/support CAD. No flexible harness or motion clearance certification.",
-          profile: Reflect.field(chosen, "profile"),
-          station: Reflect.field(chosen, "station"),
-          side: Reflect.field(chosen, "side"),
-          sourceReportSha256: haxe.crypto.Sha256.encode(reportText),
-          pairs: serviceChecks
-        },
-        null,
-        "  "
-      )
-    );
+    sys.io.File.saveContent(directory + "/service-cad-audit.json",
+      haxe.Json.stringify({
+        scope: "One solved robot pose; actual static service cable/support CAD. No flexible harness or motion clearance certification.",
+        profile: Reflect.field(chosen, "profile"),
+        station: Reflect.field(chosen, "station"),
+        side: Reflect.field(chosen, "side"),
+        sourceReportSha256: haxe.crypto.Sha256.encode(reportText),
+        pairs: serviceChecks
+      },
+      null,
+      "  "));
     var cableLocal = Shape.importStep(DhGripperPreview.directory() + "/build/electrical-cable-local.step");
     var cableCheck = new Part(cableLocal.cloneShape());
     if (!cableCheck.valid() || cableCheck.solidCount() != 1) throw "Cable CAD audit needs one valid solid";
@@ -204,28 +203,23 @@ class TendingElectricCollisionAudit {
     var conclusion = overlap > 1 ? "CAD confirms physical interference"
       : exactDistance < 0.01 ? "CAD confirms touch or very small interference; no cable clearance" : exactDistance < 5
       ? "No solid overlap; CAD confirms less than 5 mm clearance" : "Conservative hull flag; actual CAD clears 5 mm";
-    sys.io.File.saveContent(
-      directory + "/collision-audit.json",
-      haxe.Json.stringify(
-        {
-          calibration: calibrated,
-          sourceReport: reportFile,
-          sourceReportSha256: haxe.crypto.Sha256.encode(reportText),
-          profile: Reflect.field(chosen, "profile"),
-          station: Reflect.field(chosen, "station"),
-          side: Reflect.field(chosen, "side"),
-          tool: toolName,
-          arm: armName,
-          reportedMeshHullDistanceMm: reportedDistance,
-          exactCadDistanceMm: exactDistance,
-          exactCadOverlapMm3: overlap,
-          conclusion: conclusion
-        },
-        null,
-        "  "
-      )
-    );
-    Sys
-      .println('$conclusion: $toolName / $armName; CAD gap $exactDistance mm, overlap $overlap mm3; hull result $reportedDistance mm');
+    sys.io.File.saveContent(directory + "/collision-audit.json",
+      haxe.Json.stringify({
+        calibration: calibrated,
+        sourceReport: reportFile,
+        sourceReportSha256: haxe.crypto.Sha256.encode(reportText),
+        profile: Reflect.field(chosen, "profile"),
+        station: Reflect.field(chosen, "station"),
+        side: Reflect.field(chosen, "side"),
+        tool: toolName,
+        arm: armName,
+        reportedMeshHullDistanceMm: reportedDistance,
+        exactCadDistanceMm: exactDistance,
+        exactCadOverlapMm3: overlap,
+        conclusion: conclusion
+      },
+      null,
+      "  "));
+    Sys.println('$conclusion: $toolName / $armName; CAD gap $exactDistance mm, overlap $overlap mm3; hull result $reportedDistance mm');
   }
 }

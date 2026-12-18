@@ -105,10 +105,8 @@ class HoleClearanceBudgetTests {
       budget: budget()
     };
     var copied = InsertMountHoleRequirements.copy([requirement]);
-    check(
-      copied[0].componentPath == requirement.componentPath && copied[0].connectorFrame.z == 35,
-      "placed component and connector lineage survive the strict codec"
-    );
+    check(copied[0].componentPath == requirement.componentPath && copied[0].connectorFrame.z == 35,
+      "placed component and connector lineage survive the strict codec");
     var hole:InsertHole = {
       id: "rail-mount-1",
       frame: F.fromRotationMatrix(0, 200, 20, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
@@ -146,10 +144,8 @@ class HoleClearanceBudgetTests {
     holes[0].frame.y = Math.sqrt(200 * 200 - 1);
     error = "";
     try InsertMountHoleRequirements.references(copied, holes) catch (e:Dynamic) error = Std.string(e);
-    check(
-      error.indexOf("not coaxial") >= 0,
-      "a shifted hole breaks only the connector line, preserving its datum distance"
-    );
+    check(error.indexOf("not coaxial") >= 0,
+      "a shifted hole breaks only the connector line, preserving its datum distance");
     holes[0].frame.x = 0;
     holes[0].frame.y = 200;
     holes[0].frame = F.alongY(0, 200, 20, 0, 0, 1);
@@ -187,38 +183,34 @@ class HoleClearanceBudgetTests {
       finish: materia.casting.InsertSpec.InsertFinish.AsSupplied
     };
     var job = materia.tooling.casting.InsertManufacturingPlan.build(insert);
-    check(
-      job.holeBudgets.length == 1
+    check(job.holeBudgets.length == 1
       && job.holeBudgets[0].status == "pass" && job.holeBudgets[0].route == InsertHoleRoute.BeforeCasting,
-      "source budget drives the manufacturing report"
-    );
+      "source budget drives the manufacturing report");
     manufacturing.mountingRequirements[0].budget.machiningErrorMm = Unresolved("machiningErrorMm");
     manufacturing.mountingRequirements[0].budget.requiredMarginMm = Unresolved("requiredMarginMm");
     error = "";
     try materia.casting.InsertManufacturing.InsertManufacturingCodec.references(manufacturing,
       holes, []) catch (e:Dynamic) error = Std.string(e);
-    check(
-      error.indexOf("differs from clearance budget") >= 0,
-      "stale pre-cast route cannot survive missing budget inputs"
-    );
+    check(error.indexOf("differs from clearance budget") >= 0,
+      "stale pre-cast route cannot survive missing budget inputs");
     manufacturing.holeRoutes = [{holeId: hole.id, route: InsertHoleRoute.TransferAfterCasting}];
     job = materia.tooling.casting.InsertManufacturingPlan.build(insert);
-    check(
-      job.holeBudgets[0].status == "pending" && job.holeBudgets[0].missingInputs.indexOf("machiningErrorMm") >= 0,
-      "post-cast proposal retains unresolved guide accuracy"
-    );
+    check(job.holeBudgets[0].status == "pending" && job.holeBudgets[0].missingInputs.indexOf("machiningErrorMm") >= 0,
+      "post-cast proposal retains unresolved guide accuracy");
     var transfer = job.operations.filter(operation -> operation.kind
       == materia.tooling.casting.InsertManufacturingPlan.InsertOperationKind.TransferDrill);
-    check(
-      transfer.length == 1
+    check(transfer.length == 1
       && materia.tooling.casting.InsertManufacturingPlan.instructions(transfer[0]).join(" ").indexOf("guide bushing")
       >= 0,
-      "transfer operation names the bushing and swarf protection"
-    );
-    var before = materia.casting.InsertStages.holes(
-      {body: insert.body, holes: holes, origin: insert.origin, anchorage: insert.anchorage, interfaces: []},
-      materia.casting.InsertStages.InsertStage.BeforeCasting
-    );
+      "transfer operation names the bushing and swarf protection");
+    var before = materia.casting.InsertStages.holes({
+      body: insert.body,
+      holes: holes,
+      origin: insert.origin,
+      anchorage: insert.anchorage,
+      interfaces: []
+    },
+      materia.casting.InsertStages.InsertStage.BeforeCasting);
     check(before.length == 0, "proposed transfer holes never enter pre-cast geometry");
     var raw:Dynamic = materia.casting.InsertManufacturing.InsertManufacturingCodec.record(manufacturing);
     Reflect.deleteField(raw, "mountingRequirements");

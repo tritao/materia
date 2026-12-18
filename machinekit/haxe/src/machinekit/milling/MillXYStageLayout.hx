@@ -68,14 +68,12 @@ class MillXYStageLayout {
     * LinearRailBlock.metric(profile).spec.blockHeight + SADDLE_HEIGHT + RISER_HEIGHT + TABLE_HEIGHT;
 
   /** `drive` defaults to `MillXYDrive.bk12()`; `yDrive` replaces it on Y with an HZMotion-supported screw. */
-  public function new(
-    frame:MillFrameLayout,
-    centreY:Float,
-    profile:String = "HGH15CA",
-    guideBlock:Null<LinearRailBlock> = null,
-    ?yDrive:SupportedScrewDrive,
-    ?drive:MillXYDrive
-  ) {
+  public function new(frame:MillFrameLayout,
+      centreY:Float,
+      profile:String = "HGH15CA",
+      guideBlock:Null<LinearRailBlock> = null,
+      ?yDrive:SupportedScrewDrive,
+      ?drive:MillXYDrive) {
     if (frame == null || !Math.isFinite(centreY)) throw "XY stage needs finite matching frame datums";
     this.frame = frame;
     this.drive = drive ?? MillXYDrive.bk12();
@@ -131,30 +129,21 @@ class MillXYStageLayout {
     yScrew = new BallScrew(yScrewStart - frame.yRailStart);
     yDriveScrew = yDrive == null ? yScrew : new HzMotionDrawingScrew(yScrew.totalLength, yDrive.endProfile);
     if (centreY + yHalfTravel + tableDepth / 2 + clearance > frame.columnFront - block.spec
-      .railHeight) throw "Y travel/table depth exceeds spindle reach: increase column-to-spindle clearance before increasing Y stroke";
+      .railHeight)
+      throw "Y travel/table depth exceeds spindle reach: increase column-to-spindle clearance before increasing Y stroke";
     var xReach = xBlockSpan + block.spec.blockLength / 2 + block.spec.railEndMargin;
     var yReach = yBlockSpan + block.spec.blockLength / 2 + block.spec.railEndMargin;
-    var yRailRoom = Math.min(
-      centreY - yHalfTravel - yReach - frame.yRailStart,
-      frame.yRailStart + frame.yRailLength - centreY - yHalfTravel - yReach
-    );
+    var yRailRoom = Math.min(centreY - yHalfTravel - yReach - frame.yRailStart,
+      frame.yRailStart + frame.yRailLength - centreY - yHalfTravel - yReach);
     // Hardware, not merely rail length, limits overrun. Keep 3 mm before the nut bracket or saddle reaches an end bearing.
-    var yRoom = Math.min(
-      yRailRoom,
-      Math.min(
-        centreY - yHalfTravel - saddleDepth / 2 - 12 - (yFloatingY + yFloatingDepth / 2) - clearance,
-        yFixedY - yFixedDepth / 2 - (centreY + yHalfTravel + saddleDepth / 2) - clearance
-      )
-    );
+    var yRoom = Math.min(yRailRoom,
+      Math.min(centreY - yHalfTravel - saddleDepth / 2 - 12 - (yFloatingY + yFloatingDepth / 2) - clearance,
+      yFixedY - yFixedDepth / 2 - (centreY + yHalfTravel + saddleDepth / 2) - clearance));
     // Retain 1 mm geometric separation at the overrun boundary; nominal separation is 3 mm.
-    yOvertravel = Math.min(
-      yRoom,
-      frame.columnFront - block.spec.railHeight - (centreY + yHalfTravel + tableDepth / 2) - 1
-    );
-    xOvertravel = Math.min(
-      xRailLength / 2 - xHalfTravel - xReach,
-      -xHalfTravel - nut.bodyLength - nut.flangeThickness - (xFixedX + fixed.length / 2) - clearance
-    );
+    yOvertravel = Math.min(yRoom,
+      frame.columnFront - block.spec.railHeight - (centreY + yHalfTravel + tableDepth / 2) - 1);
+    xOvertravel = Math.min(xRailLength / 2 - xHalfTravel - xReach,
+      -xHalfTravel - nut.bodyLength - nut.flangeThickness - (xFixedX + fixed.length / 2) - clearance);
     if (frame.baseWidth / 2 < 245 + clearance || yMountPlane < frame.insertThickness + frame.wall || yMotorFace
       + yMotor.rating.bodyLength + clearance > yServiceRear || yBayWidth / 2 + frame.wall > frame.columnWidth
       / 2 - 1.5 * frame.wall) throw "Rear Y drive bay leaves insufficient column support, floor or service space";

@@ -25,7 +25,8 @@ class RoundHousing {
    * `holeCircle` diameter through the step at index `holeStep` (the first at 45 degrees); none when `holes` is zero. `bore`
    * zero leaves the housing solid.
    */
-  public static function record(b:DocumentBuilder, steps:Array<HousingStep>, bore:Float, holeStep:Int = -1, holes:Int = 0, holeCircle:Float = 0,
+  public static function record(b:DocumentBuilder, steps:Array<HousingStep>, bore:Float, holeStep:Int = -1,
+      holes:Int = 0, holeCircle:Float = 0,
       holeDiameter:Float = 0):Feature {
     if (steps.length == 0) throw "A round housing needs at least one step";
     for (k => step in steps) {
@@ -43,7 +44,8 @@ class RoundHousing {
     var body = b.label((bore > 0 ? section.close("bore") : section.close()).turned(b), "Housing");
     if (holes <= 0 || holeStep < 0) return body;
     var flange = steps[holeStep];
-    return b.label(b.holes(body, MountingHoles.placed(MountingHoles.clearance(HolePattern.polar(holes, holeCircle, Math.PI / 4), holeDiameter,
+    return b.label(b.holes(body,
+      MountingHoles.placed(MountingHoles.clearance(HolePattern.polar(holes, holeCircle, Math.PI / 4), holeDiameter,
       flange.z1 - flange.z0), AssemblyFrames.translation(0, 0, flange.z0))), "Bolt holes");
   }
 }

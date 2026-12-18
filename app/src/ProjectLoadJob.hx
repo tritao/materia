@@ -16,7 +16,7 @@ class ProjectLoadJob {
   var failure:Null<String> = null;
 
   #if wasm
-  var programReader:Null<String -> haxe.io.Bytes>;
+  var programReader:Null<String->haxe.io.Bytes>;
   var workerId:Int = 0;
   var artifactBytes:Null<haxe.io.Bytes>;
   var workerPhase:String = "";
@@ -37,10 +37,8 @@ class ProjectLoadJob {
       var bytes = sys.io.File.getBytes(projectPath);
       artifactBytes = bytes;
       programReader = ProjectSourceLoader.programReader(projectPath);
-      var cachedScene = new ProjectArtifactLoader(PreparedSceneCaches.current(), programReader).tryLoadCached(
-        bytes,
-        control
-      );
+      var cachedScene = new ProjectArtifactLoader(PreparedSceneCaches.current(), programReader).tryLoadCached(bytes,
+        control);
       if (cachedScene != null) {
         result = cachedScene;
         artifactBytes = null;
@@ -56,8 +54,7 @@ class ProjectLoadJob {
         self.failure = ProjectLoadControl.CANCELLED;
         self.control.detach();
         self.finished = true;
-      }
-      );
+      });
     } catch (error:Dynamic) {
       failure = Std.string(error);
       finished = true;
@@ -74,8 +71,7 @@ class ProjectLoadJob {
       self.failure = problem;
       self.finished = true;
       self.mutex.release();
-    }
-    );
+    });
     #end
   }
 
@@ -115,12 +111,10 @@ class ProjectLoadJob {
       control.throwIfCancelled();
       var bytes = artifactBytes;
       if (bytes == null) throw "Missing artifact input";
-      result = new ProjectArtifactLoader(PreparedSceneCaches.current(), programReader).load(
-        bytes,
+      result = new ProjectArtifactLoader(PreparedSceneCaches.current(), programReader).load(bytes,
         control,
         response.data,
-        true
-      );
+        true);
     } catch (error:Dynamic) failure = Std.string(error);
     MateriaWebFiles.materia_worker_cancel(workerId);
     artifactBytes = null;

@@ -27,17 +27,14 @@ class RecordingBuilderSmoke {
       builder.output(feature);
       // Output selection is explicit and need not be the last recorded feature.
       builder.polyline([new Vector(), new Vector(1, 0, 0)]);
-    }
-    );
+    });
     var cubeFeature:BlockFeature = cast cube;
     check(document.namedParameters().length == 1, "one shared dimension");
     check(document.parameter("cube.size").bindings().length == 3, "shared dimension bindings");
     near(document.result().volume(), 125);
     document.parameter("cube.size").set(7);
-    check(
-      cubeFeature.x.value == 7 && cubeFeature.y.value == 7 && cubeFeature.z.value == 7,
-      "shared direct edit propagation"
-    );
+    check(cubeFeature.x.value == 7 && cubeFeature.y.value == 7 && cubeFeature.z.value == 7,
+      "shared direct edit propagation");
     document.recompute();
     near(document.result().volume(), 343);
     check(document.undo(), "shared dimension undo");
@@ -82,10 +79,8 @@ class RecordingBuilderSmoke {
     restored.parameter("holes.spacingY").set(40);
     restored.recompute();
     near(restoredOutline.width.value, 100);
-    check(
-      restoredFinish.selection != null && restoredFinish.selection.expectedCount == 4,
-      "recorded selector persistence"
-    );
+    check(restoredFinish.selection != null && restoredFinish.selection.expectedCount == 4,
+      "recorded selector persistence");
     near(restored.result().volume(), (100 * 60 - (4 - Math.PI) * 4 - 36 * Math.PI) * 6);
     check(restored.undo(), "last named edit undo");
     restored.recompute();
@@ -108,8 +103,7 @@ class RecordingBuilderSmoke {
     try {
       DocumentBuilder.build(function(value) {
         value.dimension("unused", 1);
-      }
-      );
+      });
     } catch (error:Dynamic) {
       rejected = true;
     }
@@ -120,8 +114,7 @@ class RecordingBuilderSmoke {
       var radius = value.dimension("radius", 2);
       var circle = value.circle(radius);
       value.extrude(circle, amount, new Vector(1, 0, 1));
-    }
-    );
+    });
     near(arbitraryDirection.result().volume(), Math.PI * 4 * 5 / Math.pow(2, 0.5));
     arbitraryDirection.close();
 
@@ -130,10 +123,8 @@ class RecordingBuilderSmoke {
       DocumentBuilder.build(function(value) {
         failedBuilder = value;
         value.unsupported("test operation");
-      }
-      );
-    } catch (error:Dynamic) {
-    }
+      });
+    } catch (error:Dynamic) {}
     var closedRejected = false;
     try {
       var closedBuilder:DocumentBuilder = cast failedBuilder;
@@ -152,12 +143,12 @@ class RecordingBuilderSmoke {
       var body = builder.label(builder.box(size, size, size), "Block");
       var cut:Feature = null;
       builder.group("Holes", function() {
-        var tool = builder.label(builder.translate(builder.label(builder.cylinder(2.0, 12.0), "Drill"), 5, 5, -1), "Drill placed");
+        var tool = builder.label(builder.translate(builder.label(builder.cylinder(2.0, 12.0), "Drill"), 5, 5, -1),
+          "Drill placed");
         cut = builder.label(builder.subtract(body, tool), "Drill the block");
       });
       builder.output(cut);
-    }
-    );
+    });
     check(document.namedParameters().length == 1, "plain numbers add no named parameters");
     var rows = TimelineModel.of(document);
     check(rows.length == 4, "one timeline row per feature");
@@ -172,7 +163,8 @@ class RecordingBuilderSmoke {
     check(seen == document.result().subshapeCount(CadKit.ShapeKind.Face), "every output face has one owner");
     var reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
     var reloadedRows = TimelineModel.of(reloaded);
-    check(reloadedRows[3].label == "Drill the block" && reloadedRows[1].group == "Holes", "labels and groups survive a reload");
+    check(reloadedRows[3].label == "Drill the block" && reloadedRows[1].group == "Holes",
+      "labels and groups survive a reload");
     reloaded.close();
     rollback(document);
     document.close();
@@ -200,7 +192,8 @@ class RecordingBuilderSmoke {
     document.recompute();
     close(document.displayedShape().volume(), 1728);
     var rejected = false;
-    try document.add(cadkit.parametric.features.BlockFeature.corner(1, 1, 1)) catch (error:ParametricError) rejected = true;
+    try document.add(cadkit.parametric.features.BlockFeature.corner(1, 1, 1)) catch (error:ParametricError) rejected =
+      true;
     check(rejected, "features cannot be added while rolled back");
     document.rollTo(-1);
     document.recompute();

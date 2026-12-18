@@ -82,15 +82,13 @@ class ServoMotor extends MachineComponent implements MotorDrive {
   public static function ratings():Array<ServoRating> {
     return table.get(() -> {
       var rpm = 2.0 * Math.PI / 60.0;
-      function generic(
-        name:String,
-        watts:Float,
-        inertia:Float,
-        face:Float,
-        length:Float,
-        shaftDiameter:Float,
-        shaftLength:Float
-      ):ServoRating {
+      function generic(name:String,
+          watts:Float,
+          inertia:Float,
+          face:Float,
+          length:Float,
+          shaftDiameter:Float,
+          shaftLength:Float):ServoRating {
         var rated = watts / (3000.0 * rpm);
         return {
           designation: name,
@@ -153,37 +151,39 @@ class ServoMotor extends MachineComponent implements MotorDrive {
 
   static final namedRecipe = new machinekit.cache.Once<machinekit.component.ComponentType>();
   public static function namedRecipeType():machinekit.component.ComponentType {
-    return namedRecipe.get(() -> new machinekit.component.ComponentType(
-      "machinekit.motion.servo-motor",
+    return namedRecipe.get(() -> new machinekit.component.ComponentType("machinekit.motion.servo-motor",
       [
-        machinekit.component.ComponentRecipeSupport.choice(
-          "designation",
+        machinekit.component.ComponentRecipeSupport.choice("designation",
           [for (row in ratings()) row.designation],
-          "GENERIC-SERVO-200W"
-        ),
+          "GENERIC-SERVO-200W"),
         // A Leadshine row wired to a driver in a simulation carries an assumed winding (LeadshineServo.driven).
         machinekit.component.ComponentRecipeSupport.choice("winding", ["catalogue", "assumed"], "catalogue")
       ],
-      v -> v.token("winding") == "assumed" && LeadshineServo.catalog().exists(v.token("designation")) ? LeadshineServo.driven(v.token("designation")) : model(v.token("designation")),
+      v -> v.token("winding") == "assumed" && LeadshineServo.catalog().exists(v.token("designation"))
+      ? LeadshineServo.driven(v.token("designation")) : model(v.token("designation")),
       true,
       false,
-      ["winding"]
-    ).numbered(partNumberFor).procured(procurementFor).requiring(requirementsFor));
+      ["winding"]).numbered(partNumberFor).procured(procurementFor).requiring(requirementsFor));
   }
 
   /** Selection data comes from the same rating row used by the motor. */
-  public static function requirementsFor(v:machinekit.component.ComponentValues):Array<machinekit.component.Procurement.ProcurementRequirement> {
+  public static function requirementsFor(v:machinekit.component
+    .ComponentValues):Array<machinekit.component.Procurement.ProcurementRequirement> {
     for (row in ratings()) if (row.designation == v.token("designation")) return requirementsForRating(row);
     throw 'Unknown servo rating "${v.token("designation")}"';
   }
 
   public static function requirementsForRating(row:ServoRating):Array<machinekit.component.Procurement.ProcurementRequirement> {
     var req = machinekit.component.Procurement.ProcurementCodec.requirement;
-    return [req("ratedTorque", "N m", row.ratedTorque), req("peakTorque", "N m", row.peakTorque),
-      req("ratedSpeed", "rad/s", row.ratedSpeed), req("maxSpeed", "rad/s", row.maxSpeed),
+    return [
+      req("ratedTorque", "N m", row.ratedTorque),
+      req("peakTorque", "N m", row.peakTorque),
+      req("ratedSpeed", "rad/s", row.ratedSpeed),
+      req("maxSpeed", "rad/s", row.maxSpeed),
       req("encoderResolution", "count/rev", row.encoderCounts),
       req("shaftDiameter", "mm", null, null, row.shaftDiameter),
-      req("shaftLength", "mm", row.shaftLength)];
+      req("shaftLength", "mm", row.shaftLength)
+    ];
   }
 
   public static function procurementFor(v:machinekit.component.ComponentValues):machinekit.component.Procurement {
@@ -201,10 +201,8 @@ class ServoMotor extends MachineComponent implements MotorDrive {
   public static function model(designation:String, basis:machinekit.transmission.ValueBasis = Assumed):ServoMotor {
     if (LeadshineServo.catalog().exists(designation)) return LeadshineServo.model(designation);
     for (rating in ratings()) if (rating.designation
-      == designation) return basis == Assumed ? new CatalogServoMotor(rating) : new ServoMotor(
-        rating,
-        basis
-      );
+      == designation) return basis == Assumed ? new CatalogServoMotor(rating) : new ServoMotor(rating,
+      basis);
     throw 'Unknown servo motor "$designation"; known: ${[for (rating in ratings()) rating.designation].join(", ")}';
   }
 
@@ -261,8 +259,8 @@ class ServoMotor extends MachineComponent implements MotorDrive {
           .setToken("ratingsBasis", basis).setToken("errorsBasis", basis).setToken("source", "")));
       default:
     }
-    if (Std.isExactType(this, ServoMotor)) addFacet(new machinekit.component.ProcurementIntent(
-      Buy(null, null, null), requirementsForRating(rating)));
+    if (Std.isExactType(this, ServoMotor)) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null),
+      requirementsForRating(rating)));
     addConnector("mountFace", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("shaftAxis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("shaftEnd", Axis, AssemblyFrames.axial(0, 0, rating.shaftLength));
@@ -287,10 +285,10 @@ class ServoMotor extends MachineComponent implements MotorDrive {
     encoderCounts: rating.encoderCounts,
     torqueSpeed: [0, rating.peakTorque, rating.ratedSpeed, rating.peakTorque, rating.maxSpeed, rating.ratedTorque],
     assumed: ratingsBasis == Assumed ? ["servo ratings"] : null,
-    assumptions : ratingsBasis == Assumed ? [
-      {quantity : "motor curve", label : "servo ratings"},
-      {quantity : "inertia", label : "servo ratings"},
-      {quantity : "speed limit", label : "servo ratings"}
+    assumptions: ratingsBasis == Assumed ? [
+      {quantity: "motor curve", label: "servo ratings"},
+      {quantity: "inertia", label: "servo ratings"},
+      {quantity: "speed limit", label: "servo ratings"}
     ] : null
   };
 
@@ -302,14 +300,12 @@ class ServoMotor extends MachineComponent implements MotorDrive {
   override public function axisMotor():Null<AxisMotor> {
     var face = mounting();
     if (face == null) return null;
-    return new AxisMotor(
-      this,
+    return new AxisMotor(this,
       face,
       rating.shaftDiameter,
       rating.shaftLength,
       depth -> mountingHoles(depth),
-      face.holeDiameter > 0 ? depth -> mountingTappedHoles(depth) : null
-    );
+      face.holeDiameter > 0 ? depth -> mountingTappedHoles(depth) : null);
   }
 
   /**
@@ -318,9 +314,11 @@ class ServoMotor extends MachineComponent implements MotorDrive {
 	 */
   public function mountingTappedHoles(depth:Float, pilotClearance:Float = -0.1):Array<cadkit.parametric.HoleSpec> {
     var face = mounting();
-    if (face == null || !Math.isFinite(depth) || depth <= 0) throw "Servo needs declared mounting data and positive cutout depth";
+    if (face == null || !Math.isFinite(depth)
+      || depth <= 0) throw "Servo needs declared mounting data and positive cutout depth";
     var bolt = machinekit.component.MountingFace.boltFor(face.holeDiameter);
-    return [machinekit.component.MountingHoles.bore("pilot", face.pilotDiameter + pilotClearance, depth)].concat(machinekit.component.MountingHoles.tapped(face.holes, bolt.name, depth));
+    return [machinekit.component.MountingHoles.bore("pilot", face.pilotDiameter + pilotClearance,
+      depth)].concat(machinekit.component.MountingHoles.tapped(face.holes, bolt.name, depth));
   }
 
   /** Pilot and fastener clearances from the declared interface, in the mounting face, for a plate `depth` thick. */
@@ -328,11 +326,13 @@ class ServoMotor extends MachineComponent implements MotorDrive {
     var face = mounting();
     if (face == null
       || !Math.isFinite(depth) || depth <= 0) throw "Servo needs declared mounting data and positive cutout depth";
-    return [machinekit.component.MountingHoles.bore("pilot", face.pilotDiameter + pilotClearance, depth)].concat(machinekit.component.MountingHoles.clearance(face.holes, face.holeDiameter, depth));
+    return [machinekit.component.MountingHoles.bore("pilot", face.pilotDiameter + pilotClearance,
+      depth)].concat(machinekit.component.MountingHoles.clearance(face.holes, face.holeDiameter, depth));
   }
 
   /** The mounting holes' tools as one owned solid in the mounting face; the caller closes it. */
-  public function mountingCutout(depth:Float, pilotClearance:Float = 0.2):Part return machinekit.component.MountingHoles.tool(mountingHoles(depth, pilotClearance));
+  public function mountingCutout(depth:Float, pilotClearance:Float = 0.2):Part return machinekit.component.MountingHoles
+    .tool(mountingHoles(depth, pilotClearance));
 
   /**
 	 * The flange face of a drilled flange: clearance holes in the flange, screws entering from the flange's back face into a
@@ -342,23 +342,20 @@ class ServoMotor extends MachineComponent implements MotorDrive {
     var flange = mounting();
     if (flange == null || !(flange.holeDiameter > 0)) return [];
     // The flange lies behind its face (-Z); the face frame looks into the motor, so its y axis is -Y.
-    return [machinekit.component.BoltedFace.clamped(
-      "flange",
+    return [machinekit.component.BoltedFace.clamped("flange",
       machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
       [for (hole in flange.holes) {x: hole.x, y: -hole.y}],
       flange.holeDiameter,
       flange.flangeThickness,
-      flange.screw
-    )];
+      flange.screw)];
   }
 
   /** Explicit, unverified flange rows for the generic motor families. */
   public static function assumedMounting(designation:String):MotorFlange {
     var face = 0.0, pilot = 0.0, pitch = 0.0, hole = 0.0;
-    if (StringTools.endsWith(designation, "50W") && !StringTools.endsWith(designation, "750W") || StringTools.endsWith(
-      designation,
-      "100W"
-    )) {
+    if (StringTools.endsWith(designation, "50W") && !StringTools.endsWith(designation, "750W")
+      || StringTools.endsWith(designation,
+      "100W")) {
       face = 40;
       pilot = 30;
       pitch = 31;
@@ -380,17 +377,22 @@ class ServoMotor extends MachineComponent implements MotorDrive {
       pitch = 70;
       hole = 6.6;
     } else throw "No assumed flange row for " + designation;
-    return {face: face,
-      flangeThickness: 6, pilotDiameter: pilot, pilotHeight: 2, holeDiameter: hole, holes: [for (x in [
+    return {
+      face: face,
+      flangeThickness: 6,
+      pilotDiameter: pilot,
+      pilotHeight: 2,
+      holeDiameter: hole,
+      holes: [for (x in [
         -1,
         1
       ]) for (y in [
         -1,
         1
       ]) {
-      x:x * pitch / 2, y:y * pitch / 2
-    }
-    ]};
+        x: x * pitch / 2, y: y * pitch / 2
+      }]
+    };
   }
 
   /** Continuous local-Z clearance sweep. The default bounds the actual envelope;
@@ -403,7 +405,8 @@ class ServoMotor extends MachineComponent implements MotorDrive {
     var bounds = envelope.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
     envelope.close();
     var top = includeShaft ? Math.max(high.get_z(), rating.shaftLength) : high.get_z();
-    return machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(low.get_x(), high.get_x(), low.get_y(), high.get_y(),
+    return machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(low.get_x(), high.get_x(), low.get_y(),
+      high.get_y(),
       low.get_z() + minOffset, top + maxOffset));
   }
 
@@ -419,19 +422,19 @@ class ServoMotor extends MachineComponent implements MotorDrive {
 	 * The envelope is the box behind the mounting face, square to the flange; the preview the motor body
 	 * (`MotorBody`), with bolt holes only where the mounting interface is declared. A family may record its own.
 	 */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var face = rating.bodyDiameter, length = rating.bodyLength;
-    if (detail == Envelope) return b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, -length, 0), "Envelope");
+    if (detail == Envelope) return b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, -length, 0),
+      "Envelope");
     var declared = mounting();
-    return MotorBody.record(
-      b,
+    return MotorBody.record(b,
       face,
       length,
       declared == null ? Math.max(6, face * 0.1) : declared.flangeThickness,
       declared == null ? 0 : declared.holeDiameter,
       declared == null ? [] : declared.holes,
-      declared == null ? null : reliefDiameter(declared)
-    );
+      declared == null ? null : reliefDiameter(declared));
   }
 
   /** Room left round a flange screw head for its driver, mm (assumed: no maker's drawing gives the corner relief). */
@@ -463,12 +466,8 @@ private class CatalogServoMotor extends ServoMotor {
   public function new(rating:ServoRating) super(rating, Assumed);
   override public function mounting():Null<MotorFlange> return ServoMotor.assumedMounting(rating.designation);
   override public function componentType():Null<machinekit.component.ComponentType> return ServoMotor.namedRecipeType();
-  override public function values():machinekit
-    .component.ComponentValues return new machinekit.component.ComponentValues().setToken(
-      "designation",
-      rating.designation
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+  override public function values():machinekit.component.ComponentValues return new machinekit.component
+    .ComponentValues().setToken("designation",
+    rating.designation).setToken("material",
+    materialSpec());
 }

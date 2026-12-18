@@ -31,12 +31,13 @@ class MotorShaftBearings {
   public function new() {
     plate = new MotorPlate(motor, PLATE_THICKNESS);
     screw = plate.mountScrew();
-    shaft = new SteppedShaft(
-      [{diameter: bearing.bore, length: COLLAR_LENGTH}, {diameter: 6, length: SHAFT_LENGTH - COLLAR_LENGTH}],
+    shaft = new SteppedShaft([
+      {diameter: bearing.bore, length: COLLAR_LENGTH},
+      {diameter: 6, length: SHAFT_LENGTH - COLLAR_LENGTH}
+    ],
       [{name: "bearingA", z: 10}, {name: "bearingB", z: SHAFT_LENGTH - 10 - bearing.width}],
       [{name: "outputKey", z0: 52, key: key}],
-      [{name: "bearingBRing", z0: 50, width: ring.thickness, diameter: ring.spec.grooveDiameter}]
-    );
+      [{name: "bearingBRing", z0: 50, width: ring.thickness, diameter: ring.spec.grooveDiameter}]);
   }
 
   public function assembly(?instances:Map<String, InstanceElement>):AssemblyModel {
@@ -63,12 +64,10 @@ class MotorShaftBearings {
     return model;
   }
 
-  static function add(
-    model:AssemblyModel,
-    id:String,
-    component:MachineComponent,
-    instances:Map<String, InstanceElement>
-  ):Void {
+  static function add(model:AssemblyModel,
+      id:String,
+      component:MachineComponent,
+      instances:Map<String, InstanceElement>):Void {
     var instance = instances.get(id);
     if (instance == null) component.addTo(model, id);
     else MachineKitDocumentAssembly.add(model, id, instance);

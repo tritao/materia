@@ -74,10 +74,8 @@ class TendingElectricAccess {
     return out.toString();
   }
   static function cp(f:AssemblyFrame):CollisionPose return new CollisionPose(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
-  static function metric(f:AssemblyFrame):Transform3 return new Transform3(
-    new Vec3(f.x / 1000, f.y / 1000, f.z / 1000),
-    new Quat(f.qx, f.qy, f.qz, f.qw)
-  );
+  static function metric(f:AssemblyFrame):Transform3 return new Transform3(new Vec3(f.x / 1000, f.y / 1000, f.z / 1000),
+    new Quat(f.qx, f.qy, f.qz, f.qw));
   static function yaw(a:Float):AssemblyFrame return {
     x: 0,
     y: 0,
@@ -87,10 +85,9 @@ class TendingElectricAccess {
     qz: Math.sin(a / 2),
     qw: Math.cos(a / 2)
   };
-  static function shift(f:AssemblyFrame, x:Float, y:Float, z:Float):AssemblyFrame return AssemblyFrames.compose(
-    AssemblyFrames.translation(x, y, z),
-    f
-  );
+  static function shift(f:AssemblyFrame, x:Float, y:Float,
+      z:Float):AssemblyFrame return AssemblyFrames.compose(AssemblyFrames.translation(x, y, z),
+    f);
   static function find(scene:SceneArtifactData, id:String):SceneArtifactPart {
     for (p in scene.parts) if (p.id == id) return p;
     throw 'Missing scene mesh $id';
@@ -111,10 +108,8 @@ class TendingElectricAccess {
     var na = a.qx * a.qx + a.qy * a.qy + a.qz * a.qz + a.qw * a.qw,
       nb = b.qx * b.qx + b.qy * b.qy + b.qz * b.qz + b.qw * b.qw;
     if (!(Math.abs(na - 1) < 0.000001
-      && Math.abs(nb - 1) < 0.000001 && Math.sqrt(dx * dx + dy * dy + dz * dz) <= 0.06 && 2 * Math.acos(Math.min(
-        1,
-        dot
-      )) <= 0.0003)) throw 'Saved approach needs new IK: $label';
+      && Math.abs(nb - 1) < 0.000001 && Math.sqrt(dx * dx + dy * dy + dz * dz) <= 0.06 && 2 * Math.acos(Math.min(1,
+      dot)) <= 0.0003)) throw 'Saved approach needs new IK: $label';
   }
   static function progress(s:String):Void {
     Sys.println(s);
@@ -135,34 +130,32 @@ class TendingElectricAccess {
     id: id,
     name: name,
     red: red ? 0.9 : p.red,
-    green : red ? 0.18 : p.green,
-    blue : red ? 0.12 : p.blue,
-    physicalMassKg : 0,
-    physicalMassDeclared : true,
-    vertexCount : p.vertexCount,
-    indexCount : p.indexCount,
-    vertices : p.vertices,
-    normals : p.normals,
-    indices : p.indices,
-    edgeSegments : p.edgeSegments,
-    edgeIds : p.edgeIds,
-    faceRanges : p.faceRanges
+    green: red ? 0.18 : p.green,
+    blue: red ? 0.12 : p.blue,
+    physicalMassKg: 0,
+    physicalMassDeclared: true,
+    vertexCount: p.vertexCount,
+    indexCount: p.indexCount,
+    vertices: p.vertices,
+    normals: p.normals,
+    indices: p.indices,
+    edgeSegments: p.edgeSegments,
+    edgeIds: p.edgeIds,
+    faceRanges: p.faceRanges
   };
-  static function snapshot(
-    path:String,
-    fixtures:SceneArtifactData,
-    fs:AssemblyState,
-    arm:SceneArtifactData,
-    as_:AssemblyState,
-    placement:AssemblyFrame,
-    tool:SceneArtifactData,
-    ts:AssemblyState,
-    wrist:AssemblyFrame,
-    hits:Array<AccessHit>,
-    includeArm:Bool,
-    hidden:Null<String>,
-    ?work:TendingElectricApproach
-  ):Void {
+  static function snapshot(path:String,
+      fixtures:SceneArtifactData,
+      fs:AssemblyState,
+      arm:SceneArtifactData,
+      as_:AssemblyState,
+      placement:AssemblyFrame,
+      tool:SceneArtifactData,
+      ts:AssemblyState,
+      wrist:AssemblyFrame,
+      hits:Array<AccessHit>,
+      includeArm:Bool,
+      hidden:Null<String>,
+      ?work:TendingElectricApproach):Void {
     var parts:Array<SceneArtifactPart> = [], model = new AssemblyModel("mm");
     function add(scene:SceneArtifactData, state:AssemblyState, prefix:String, root:AssemblyFrame):Void {
       for (o in state.definition.occurrences) {
@@ -172,10 +165,8 @@ class TendingElectricAccess {
         var p = find(scene, o.definition);
         parts.push(copyPart(p, id, id, red));
         var placed = prefix == "tool/" && work != null
-          && work.stockFixed() && o.id == work.side + "-blank-60" ? work.stockPose(state) : AssemblyFrames.compose(
-            root,
-            state.worldPose(o.id)
-          );
+          && work.stockFixed() && o.id == work.side + "-blank-60" ? work.stockPose(state) : AssemblyFrames.compose(root,
+          state.worldPose(o.id));
         model.add(id, placed);
         model.ground(id);
       }
@@ -185,16 +176,14 @@ class TendingElectricAccess {
     add(tool, ts, "tool/", wrist);
     var definition = model.definition("electric-access-static-snapshot");
     for (d in definition.definitions) d.collisionHulls = [];
-    sys.io.File.saveBytes(
-      path,
+    sys.io.File.saveBytes(path,
       SceneArtifact.encode({
         lengthUnit: "mm",
         metresPerUnit: 0.001,
         parts: parts,
         assemblyDefinition: definition,
         assemblyState: model.initialState("electric-access-static-snapshot").record()
-      })
-    );
+      }));
   }
   /** Same physical 60 x 60 x 20 blank, turned within the existing finger pair for top entry. */
   static function topEntry(tool:SceneArtifactData, offset:Array<Float>):Void {
@@ -218,23 +207,19 @@ class TendingElectricAccess {
     if (n < 1) n = 1;
     return [for (i in 0...n + 1) shift(from, dx * i / n, dy * i / n, dz * i / n)];
   }
-  static function route(
-    wrist:AssemblyFrame,
-    station:AccessStation,
-    tool:SceneArtifactData,
-    ts:AssemblyState,
-    cell:EnclosedBenchMill,
-    side:String
-  ):Array<AssemblyFrame> {
+  static function route(wrist:AssemblyFrame,
+      station:AccessStation,
+      tool:SceneArtifactData,
+      ts:AssemblyState,
+      cell:EnclosedBenchMill,
+      side:String):Array<AssemblyFrame> {
     var approach = AssemblyFrames.transformVector(ts.worldPose(side + "-pgc-140-50"), 0, -1, 0);
     var direction = AssemblyFrames.transformVector(wrist, approach.x, approach.y, approach.z);
     var approachDistance = station.vise ? VISE_APPROACH : 100.0;
-    var start = shift(
-      wrist,
+    var start = shift(wrist,
       approachDistance * direction.x,
       approachDistance * direction.y,
-      approachDistance * direction.z
-    );
+      approachDistance * direction.z);
     if (!station.vise) return path(start, wrist);
     // Fit the complete open-jaw tool and service envelope through the actual
     // aperture, then sample its crossing and transfer to the vise approach.
@@ -243,12 +228,10 @@ class TendingElectricAccess {
     for (o in ts.definition.occurrences) {
       var p = find(tool, o.definition), pose = AssemblyFrames.compose(relative, ts.worldPose(o.id));
       for (i in 0...p.vertexCount) {
-        var point = AssemblyFrames.transformPoint(
-          pose,
+        var point = AssemblyFrames.transformPoint(pose,
           p.vertices.getDouble(i * 24),
           p.vertices.getDouble(i * 24 + 8),
-          p.vertices.getDouble(i * 24 + 16)
-        );
+          p.vertices.getDouble(i * 24 + 16));
         low[0] = Math.min(low[0], point.x);
         low[1] = Math.min(low[1], point.y);
         low[2] = Math.min(low[2], point.z);
@@ -266,12 +249,10 @@ class TendingElectricAccess {
       z1 = cell.opening.z + cell.openingHeight - high[2] - apertureMargin;
     if (x0 > x1 || z0 > z1) return []; // conservative whole-envelope aperture screen
     var x = (x0 + x1) / 2, z = Math.max(z0, Math.min(station.pose.z + VISE_GATE_LIFT, z1));
-    function at(x:Float, y:Float, z:Float):AssemblyFrame return shift(
-      wrist,
+    function at(x:Float, y:Float, z:Float):AssemblyFrame return shift(wrist,
       x - station.pose.x,
       y - station.pose.y,
-      z - station.pose.z
-    );
+      z - station.pose.z);
     var outside = at(x, cell.opening.y - high[1] - 50, z), inside = at(x, cell.opening.y - low[1] + 50, z);
     // Align laterally beside the parked head before advancing. A diagonal transfer
     // brings the companion blank past the head before it has reached this clearance.
@@ -281,10 +262,9 @@ class TendingElectricAccess {
     // That clears the bare table; defer the full approach lift until the arm is inside.
     var stockSafeZ = Math.max(z, station.pose.z), clearTable = at(station.pose.x, insideY, stockSafeZ);
     var stageY = Math.max(insideY, station.pose.y - 100);
-    var stage = at(station.pose.x, stageY, stockSafeZ), transferZ = Math.max(
-      stockSafeZ,
-      station.pose.z + approachDistance
-    );
+    var stage = at(station.pose.x, stageY, stockSafeZ),
+      transferZ = Math.max(stockSafeZ,
+        station.pose.z + approachDistance);
     var lift = at(station.pose.x, stageY, transferZ), over = at(station.pose.x, station.pose.y, transferZ);
     var points = [outside, inside, lateral, clearTable, stage, lift, over, start, wrist], out:Array<AssemblyFrame> = [];
     for (i in 0...points.length - 1) {
@@ -379,44 +359,33 @@ class TendingElectricAccess {
       fixtures.include(tray.id, new PartTray(2, 3, 60, 60, tray.pitchX, tray.pitchY), tray.frame);
       for (slot in tray.slots) {
         var name = slot.name.substr(5), local = AssemblyFrames.compose(AssemblyFrames.inverse(tray.frame), slot.frame);
-        if (tray.id == "infeedTray" || fillOutfeed) inventory.addComponent(
-          "blank-" + name,
+        if (tray.id == "infeedTray" || fillOutfeed) inventory.addComponent("blank-" + name,
           new TendingBlank(60, 60, 20),
-          local
-        );
-        fixtures.addComponent(
-          tray.id + "-sensor-" + name,
+          local);
+        fixtures.addComponent(tray.id + "-sensor-" + name,
           new DigitalSensor("presence"),
-          TendingReach.presenceHeadFrame(slot.frame)
-        );
+          TendingReach.presenceHeadFrame(slot.frame));
         stations.push({
           id: tray.id + "-" + name,
           pose: slot.frame,
           blank: tray.id == "infeedTray" ? "infeed/blank-" + name : fillOutfeed ? "outfeed/blank-" + name : null,
-          vise : false
+          vise: false
         });
       }
-      if (tray.id == "infeedTray" || fillOutfeed) fixtures.include(
-        tray.id == "infeedTray" ? "infeed" : "outfeed",
+      if (tray.id == "infeedTray" || fillOutfeed) fixtures.include(tray.id == "infeedTray" ? "infeed" : "outfeed",
         inventory,
-        tray.frame
-      );
+        tray.frame);
     }
-    fixtures.include(
-      "cellTable",
+    fixtures.include("cellTable",
       new TendingCellTable(layout.tableWidth, layout.tableDepth, layout.tableTop, layout.tableOffset),
-      layout.tableFrame
-    );
-    fixtures.addComponent(
-      "armRiser",
+      layout.tableFrame);
+    fixtures.addComponent("armRiser",
       new TendingCellRiser(layout.riser),
-      AssemblyFrames.translation(layout.armPlacement.x, layout.armPlacement.y, 0)
-    );
+      AssemblyFrames.translation(layout.armPlacement.x, layout.armPlacement.y, 0));
     var fixtureScene = clearanceFirst ? SceneArtifact.decode(sys.io.File.getBytes(snapshotRoot
-      + "electric-simulation-inputs/fixtures.mtrg")) : geometryCache.scene(
-        "electric-access-fixtures-setback-" + setback + "-inventory-" + fillOutfeed,
-        () -> AssemblyPreview.scene(fixtures, "electric-access-fixtures")
-      ).data;
+      + "electric-simulation-inputs/fixtures.mtrg"))
+      : geometryCache.scene("electric-access-fixtures-setback-" + setback + "-inventory-" + fillOutfeed,
+      () -> AssemblyPreview.scene(fixtures, "electric-access-fixtures")).data;
     var fs = new AssemblyState(fixtureScene.assemblyDefinition);
     for (i in 0...3) fs.setJoint("mill/mill/" + cell.mill.specs[i].id, cell.loadPosition[i]);
     fs.setJoint("mill/door", cell.doorStroke);
@@ -433,10 +402,8 @@ class TendingElectricAccess {
     }
     var arm = new CobotArm(Reach1300),
       armScene = clearanceFirst ? SceneArtifact.decode(sys.io.File.getBytes(snapshotRoot
-      + "electric-simulation-inputs/arm.mtrg")) : geometryCache.scene(
-        "electric-access-bare-arm",
-        () -> AssemblyPreview.scene(arm, "electric-access-bare-arm")
-      ).data;
+        + "electric-simulation-inputs/arm.mtrg")) : geometryCache.scene("electric-access-bare-arm",
+        () -> AssemblyPreview.scene(arm, "electric-access-bare-arm")).data;
     if (clearanceFirst) {
       var reviewed:Dynamic = haxe.Json.parse(sys.io.File.getContent(snapshotRoot + "electric-cycle-review.json"));
       if (digest(toolBytes) != reviewed.provenance.toolSha256 || digest(SceneArtifact.encode(armScene))
@@ -467,8 +434,7 @@ class TendingElectricAccess {
       var tool = SceneArtifact.decode(toolBytes);
       if (profile == "tending-top-entry") topEntry(tool, reference.offset);
       var ts = new AssemblyState(tool.assemblyDefinition, tool.assemblyState);
-      var exact = exactVise ? new TendingExactCad(
-        fixtures,
+      var exact = exactVise ? new TendingExactCad(fixtures,
         fs,
         arm,
         armState,
@@ -476,10 +442,11 @@ class TendingElectricAccess {
         layout.armPlacement,
         reference.offset,
         profile == "tending-top-entry",
-        Sys.args().indexOf("--plan-saved") >= 0 ? directory + "/planner-native" : directory
-      ) : null;
+        Sys.args().indexOf("--plan-saved") >= 0 ? directory + "/planner-native" : directory) : null;
       var world = new NativeCollisionWorld(),
-        names:Map<Int, String> = [], env:Array<AccessBody> = [], armBodies:Array<AccessBody> = [];
+        names:Map<Int, String> = [],
+        env:Array<AccessBody> = [],
+        armBodies:Array<AccessBody> = [];
       var toolBody = world.addBody(1), toolObjects:Map<String, Int> = [];
       function toolObject(id:String):Int {
         var value = toolObjects.get(id);
@@ -490,10 +457,9 @@ class TendingElectricAccess {
         var rendered = find(tool, o.definition);
         // Stock is a solid cuboid: convex/convex signed penetration is reliable.
         // A mesh surface's zero distance cannot distinguish contact from overlap.
-        var geometry = StringTools.endsWith(o.id, "blank-60") ? Convex(cadkit.ConvexHullVertices.fromMesh(
-          rendered.vertices,
-          rendered.vertexCount
-        )) : mesh(rendered);
+        var geometry = StringTools.endsWith(o.id, "blank-60")
+          ? Convex(cadkit.ConvexHullVertices.fromMesh(rendered.vertices,
+          rendered.vertexCount)) : mesh(rendered);
         var object = world.add(toolBody, cp(ts.worldPose(o.id)), geometry);
         names.set(object, "tool/" + o.id);
         toolObjects.set(o.id, object);
@@ -505,16 +471,12 @@ class TendingElectricAccess {
         if (cached != null) pieces = cached;
         else {
           var rendered = find(fixtureScene, o.definition);
-          pieces = d.collisionHulls == null ? [cadkit.ConvexHullVertices.enclosingFromMesh(
-            rendered.vertices,
+          pieces = d.collisionHulls == null ? [cadkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
             rendered.vertexCount,
             0.001,
-            0.001
-          ).vertices] : AssemblySimulationBridge.collisionPieces(
-            o.id,
+            0.001).vertices] : AssemblySimulationBridge.collisionPieces(o.id,
             d,
-            p
-          );
+            p);
           hullCache.set("cell:" + o.definition, pieces);
         }
         var objects:Array<Int> = [];
@@ -535,16 +497,12 @@ class TendingElectricAccess {
         if (cached != null) pieces = cached;
         else {
           var rendered = find(armScene, o.definition);
-          pieces = d.collisionHulls == null ? [cadkit.ConvexHullVertices.enclosingFromMesh(
-            rendered.vertices,
+          pieces = d.collisionHulls == null ? [cadkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
             rendered.vertexCount,
             0.001,
-            0.001
-          ).vertices] : AssemblySimulationBridge.collisionPieces(
-            o.id,
+            0.001).vertices] : AssemblySimulationBridge.collisionPieces(o.id,
             d,
-            p
-          );
+            p);
           hullCache.set("arm:" + o.definition, pieces);
         }
         var objects:Array<Int> = [];
@@ -562,25 +520,20 @@ class TendingElectricAccess {
       }
       // Only the adapter/flange mounting interface is excluded. Cables and the
       // unused gripper still check the wrist and every other arm member.
-      for (body in armBodies) if (body.id == "toolFlange") for (object in body.objects) world.setObjectRule(
-        toolObject("adapter"),
+      for (body in armBodies) if (body.id == "toolFlange") for (object in body.objects)
+        world.setObjectRule(toolObject("adapter"),
         object,
         Allow,
-        DeclaredContact
-      );
+        DeclaredContact);
       for (fixture in env) if (fixture.id
-        == "armRiser") for (body in armBodies) if (body.id == "baseFlange") world.setBodyRule(
-          fixture.body,
-          body.body,
-          Allow,
-          DeclaredContact
-        );
+        == "armRiser") for (body in armBodies) if (body.id == "baseFlange") world.setBodyRule(fixture.body,
+        body.body,
+        Allow,
+        DeclaredContact);
       function fixturePoses(station:AccessStation):Void {
         fs.setJoint("mill/door", station.vise ? cell.doorStroke : 0);
-        fs.setJoint(
-          "mill/mill/vise/jaw",
-          Sys.args().indexOf("--plan-saved") >= 0 && station.id == "vise-seat" ? vise.grippedPosition : 0
-        );
+        fs.setJoint("mill/mill/vise/jaw",
+          Sys.args().indexOf("--plan-saved") >= 0 && station.id == "vise-seat" ? vise.grippedPosition : 0);
         for (body in env) {
           world.setBodyPose(body.body, cp(fs.worldPose(body.id)));
           world.setBodyRule(toolBody, body.body, body.id == station.blank ? Allow : Check, Allowed);
@@ -612,22 +565,16 @@ class TendingElectricAccess {
           var other = a == active ? b : b == active ? a : "";
           var intentional = contact && other != ""
             && (station.vise ? [for (member in vise.stockContacts()) "cell/mill/mill/vise/" + member].indexOf(other)
-            >= 0 : StringTools.startsWith(
-              other,
-              "cell/" + station.id.substr(0, station.id.lastIndexOf("-", station.id.lastIndexOf("-") - 1)) + "/seat-"
-            ));
+            >= 0 : StringTools.startsWith(other,
+            "cell/" + station.id.substr(0, station.id.lastIndexOf("-", station.id.lastIndexOf("-") - 1)) + "/seat-"));
           if (intentional && distance.distance >= -0.02) continue;
           var member = StringTools.startsWith(a,
-            "tool/" + side + "-") ? a.substr(("tool/" + side + "-").length) : StringTools.startsWith(
-              b,
-              "tool/" + side + "-"
-            ) ? b.substr(("tool/" + side + "-").length) : "";
+            "tool/" + side + "-") ? a.substr(("tool/" + side + "-").length) : StringTools.startsWith(b,
+            "tool/" + side + "-") ? b.substr(("tool/" + side + "-").length) : "";
           var fixture = StringTools.startsWith(a, "cell/") ? a : StringTools.startsWith(b, "cell/") ? b : "";
           var selectedFixture = station.vise ? StringTools.startsWith(fixture,
-            "cell/mill/mill/vise/") : StringTools.startsWith(
-              fixture,
-              "cell/" + station.id.split("-")[0] + "/"
-            );
+            "cell/mill/mill/vise/") : StringTools.startsWith(fixture,
+            "cell/" + station.id.split("-")[0] + "/");
           var closeMember = ["pgc-140-50",
             "jaw-left", "jaw-right", "finger-left", "finger-right", "blank-60"].indexOf(member) >= 0;
           // Reuse the tending planner's scoped working clearance. Unused tools,
@@ -652,10 +599,9 @@ class TendingElectricAccess {
           armSha256: digest(SceneArtifact.encode(armScene)),
           placementSeedSha256: haxe.crypto.Sha256.encode(TendingReachCertificate.JSON)
         };
-        for (key in ["toolSha256", "placementSeedSha256"]) if (Reflect.field(saved.provenance, key) != Reflect.field(
-          currentProvenance,
-          key
-        )) throw 'Saved access geometry is stale ($key): regenerate before planning';
+        for (key in ["toolSha256", "placementSeedSha256"]) if (Reflect.field(saved.provenance, key)
+          != Reflect.field(currentProvenance,
+          key)) throw 'Saved access geometry is stale ($key): regenerate before planning';
         var planned:Array<Dynamic> = [], rows:Array<Dynamic> = cast saved.results;
         var transportWorlds:Map<String, TendingElectricPlanner> = [];
         var transportRoutes:Map<String, Array<Array<Array<Float>>>> = [];
@@ -688,11 +634,9 @@ class TendingElectricAccess {
             };
             for (i in 0...row.path.length) {
               row.path[i] = shift(row.path[i], axis.x * 0.5, axis.y * 0.5, axis.z * 0.5);
-              var answer = manipulator.solve(
-                metric(layout.armPlacement).inverse().compose(metric(row.path[i])),
+              var answer = manipulator.solve(metric(layout.armPlacement).inverse().compose(metric(row.path[i])),
                 row.routeQ[i],
-                new IkOptions(0.000000001, 0.00000001, 200).reaching()
-              );
+                new IkOptions(0.000000001, 0.00000001, 200).reaching());
               if (!answer.converged) throw "Clearance insertion IK failed";
               row.routeQ[i] = answer.q;
             }
@@ -701,11 +645,9 @@ class TendingElectricAccess {
             locatingQ.push(seed.copy());
             for (i in 1...14) {
               var at = shift(row.wrist, -axis.x * 0.05 * i, -axis.y * 0.05 * i, -axis.z * 0.05 * i);
-              var answer = manipulator.solve(
-                metric(layout.armPlacement).inverse().compose(metric(at)),
+              var answer = manipulator.solve(metric(layout.armPlacement).inverse().compose(metric(at)),
                 seed,
-                new IkOptions(0.000000001, 0.00000001, 200).reaching()
-              );
+                new IkOptions(0.000000001, 0.00000001, 200).reaching());
               if (!answer.converged) throw "Locating envelope IK failed";
               seed = answer.q;
               locatingQ.push(seed.copy());
@@ -723,7 +665,8 @@ class TendingElectricAccess {
           var turnOffsets = [for (_ in 0...6) 0.0];
           for (j in [0, 5]) {
             var limits = manipulator.group.limitsOf(j),
-              best = 0.0, cost = Math.abs(row.routeQ[0][j] - layout.parkPose[j]);
+              best = 0.0,
+              cost = Math.abs(row.routeQ[0][j] - layout.parkPose[j]);
             for (offset in [-2 * Math.PI, 2 * Math.PI]) {
               var valid = true;
               for (q in row.routeQ) if (q[j] + offset < limits.lower || q[j] + offset > limits.upper) valid = false;
@@ -740,10 +683,9 @@ class TendingElectricAccess {
           // Saved joint samples are proposals. Validate limits, current CAD FK,
           // compiled-model FK and the live target before fresh collision checks.
           var localBlank = TendingStockDatum.local(reference, profile);
-          var desiredWrist = AssemblyFrames.compose(
-            AssemblyFrames.compose(station.pose, yaw(Std.parseFloat(Std.string(raw.yawDegrees)) * Math.PI / 180)),
-            AssemblyFrames.inverse(AssemblyFrames.compose(ts.worldPose(row.side + "-blank-60"), localBlank))
-          );
+          var desiredWrist = AssemblyFrames.compose(AssemblyFrames.compose(station.pose,
+            yaw(Std.parseFloat(Std.string(raw.yawDegrees)) * Math.PI / 180)),
+            AssemblyFrames.inverse(AssemblyFrames.compose(ts.worldPose(row.side + "-blank-60"), localBlank)));
           requirePose(row.wrist, desiredWrist, row.station + " target changed");
           for (i in 0...row.routeQ.length) {
             var q = row.routeQ[i];
@@ -755,8 +697,7 @@ class TendingElectricAccess {
             var actual = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
             requirePose(actual, row.path[i], row.station + " sample " + i);
             var computed = metric(layout.armPlacement).compose(manipulator.forwardKinematics(q));
-            requirePose(
-              actual,
+            requirePose(actual,
               {
                 x: computed.translation.x * 1000,
                 y: computed.translation.y * 1000,
@@ -766,27 +707,21 @@ class TendingElectricAccess {
                 qz: computed.rotation.z,
                 qw: computed.rotation.w
               },
-              "planner/assembly FK"
-            );
+              "planner/assembly FK");
           }
           fixturePoses(station);
           var states:Array<TendingElectricPlanner> = [], workingStates:Array<TendingElectricPlanner> = [];
           var prefix = station.vise ? "mill/mill/vise/" : station.id.split("-")[0] + "/";
           var contacts = station.vise ? [for (member in vise.stockContacts()) "mill/mill/vise/" + member]
-            : [for (o in fs.definition.occurrences) if (StringTools.startsWith(
-              o.id,
-              prefix + "seat-"
-            )) o.id];
-          var work = new TendingElectricApproach(
-            station.id,
+            : [for (o in fs.definition.occurrences) if (StringTools.startsWith(o.id,
+            prefix + "seat-")) o.id];
+          var work = new TendingElectricApproach(station.id,
             row.side,
             row.wrist,
-            converted.model.links[carrier.link].id
-          );
+            converted.model.links[carrier.link].id);
           if (Sys.args().indexOf("--audit-process") >= 0) {
             for (j in 0...6) armState.setJoint("j" + (j + 1), row.routeQ[row.routeQ.length - 1][j]);
-            var jaw = TendingJawStrokeAudit.run(
-              tool,
+            var jaw = TendingJawStrokeAudit.run(tool,
               ts,
               row.wrist,
               armState,
@@ -796,8 +731,7 @@ class TendingElectricAccess {
               station.blank,
               row.side,
               prefix,
-              reference.offset
-            );
+              reference.offset);
             planned.push({station: row.station, side: row.side, jawStroke: jaw});
             progress('Jaw stroke ${row.station}/${row.side}: ${jaw.clear}; ${jaw.failure}');
             continue;
@@ -812,8 +746,7 @@ class TendingElectricAccess {
           for (opening in [work.jawOpeningMm]) {
             ts.setJoint("a-jaw-opening", row.side == "a" ? opening : 17);
             ts.setJoint("b-jaw-opening", row.side == "b" ? opening : 17);
-            states.push(new TendingElectricPlanner(
-              manipulator,
+            states.push(new TendingElectricPlanner(manipulator,
               converted,
               layout.armPlacement,
               armState,
@@ -826,10 +759,8 @@ class TendingElectricAccess {
               false,
               contacts,
               prefix,
-              work
-            ));
-            workingStates.push(new TendingElectricPlanner(
-              manipulator,
+              work));
+            workingStates.push(new TendingElectricPlanner(manipulator,
               converted,
               layout.armPlacement,
               armState,
@@ -842,8 +773,7 @@ class TendingElectricAccess {
               true,
               contacts,
               prefix,
-              work
-            ));
+              work));
           }
           progress('Automatic transfer and continuous approach: ${row.station}/${row.side}');
           var insertionStart = row.path.length - Std.int(Math.ceil((station.vise ? VISE_APPROACH : 100.0) / STEP)) - 1;
@@ -870,8 +800,7 @@ class TendingElectricAccess {
             var envelopeState = new AssemblyState(ts.definition, ts.record());
             envelopeState.setJoint("a-jaw-opening", 17);
             envelopeState.setJoint("b-jaw-opening", 17);
-            transport = new TendingElectricPlanner(
-              manipulator,
+            transport = new TendingElectricPlanner(manipulator,
               converted,
               layout.armPlacement,
               armState,
@@ -884,8 +813,7 @@ class TendingElectricAccess {
               false,
               [],
               "",
-              TendingElectricApproach.transport(converted.model.links[carrier.link].id)
-            );
+              TendingElectricApproach.transport(converted.model.links[carrier.link].id));
             transportWorlds.set(key, transport);
             transportRoutes.set(key, []);
           }
@@ -902,23 +830,21 @@ class TendingElectricAccess {
             proposals.push([layout.parkPose.copy(), q, row.routeQ[0].copy()]);
           }
           var transfer:Dynamic = (failedEdge < 0
-            || guarded) && Sys.args().indexOf("--approaches-only") < 0 ? transport.plan(
-              layout.parkPose,
-              row.routeQ[0],
-              transport,
-              proposals
-            ) : {
-              found : false,
-              failure : failedEdge < 0 || guarded ? "transfer search deferred by --approaches-only"
-            : "transfer search skipped: mandatory approach is blocked",
-            waypoints : null,
-            iterations : 0,
-            nodes : 0,
-            edgeChecks : 0,
-            checkSeconds : 0.0,
-            totalSeconds : 0.0,
-            buildSeconds : transport.buildSeconds
-          };
+            || guarded) && Sys.args().indexOf("--approaches-only") < 0 ? transport.plan(layout.parkPose,
+            row.routeQ[0],
+            transport,
+            proposals) : {
+              found: false,
+              failure: failedEdge < 0 || guarded ? "transfer search deferred by --approaches-only"
+                : "transfer search skipped: mandatory approach is blocked",
+              waypoints: null,
+              iterations: 0,
+              nodes: 0,
+              edgeChecks: 0,
+              checkSeconds: 0.0,
+              totalSeconds: 0.0,
+              buildSeconds: transport.buildSeconds
+            };
           if (transfer.found == true) {
             var path:Array<Array<Float>> = cast transfer.waypoints;
             savedRoutes.push(path);
@@ -942,30 +868,25 @@ class TendingElectricAccess {
           if (Sys.args().indexOf("--check-withdrawal") >= 0) {
             var releasedWrist = row.wrist;
             if (clearanceOffset != null) {
-              var seat = fs.worldConnector("mill/mill/vise/body", "seat"), load = fs.worldConnector(
-                "mill/mill/vise/body",
-                "load"
-              );
+              var seat = fs.worldConnector("mill/mill/vise/body", "seat"),
+                load = fs.worldConnector("mill/mill/vise/body",
+                  "load");
               var up = AssemblyFrames.transformVector(seat, 0, 0, 1);
               var lift = (load.x - seat.x) * up.x + (load.y - seat.y) * up.y + (load.z - seat.z) * up.z;
               releasedWrist = shift(stopWrist, -up.x * lift, -up.y * lift, -up.z * lift);
             }
-            var exitWork = TendingElectricApproach.withdrawal(
-              station.id,
+            var exitWork = TendingElectricApproach.withdrawal(station.id,
               row.side,
               releasedWrist,
-              converted.model.links[carrier.link].id
-            );
-            var exitTool = new AssemblyState(ts.definition, ts.record()), exitFixture = new AssemblyState(
-              fs.definition,
-              fs.record()
-            );
+              converted.model.links[carrier.link].id);
+            var exitTool = new AssemblyState(ts.definition, ts.record()),
+              exitFixture = new AssemblyState(fs.definition,
+                fs.record());
             exitTool.setJoint(row.side + "-jaw-opening", exitWork.jawOpeningMm);
             // Pickup unclamps before leaving. Placement releases and withdraws
             // before clamping, so the vise cannot drag stock inside closed fingers.
             exitFixture.setJoint("mill/mill/vise/jaw", 0);
-            var air = new TendingElectricPlanner(
-              manipulator,
+            var air = new TendingElectricPlanner(manipulator,
               converted,
               layout.armPlacement,
               armState,
@@ -978,10 +899,8 @@ class TendingElectricAccess {
               false,
               contacts,
               prefix,
-              exitWork
-            );
-            var local = new TendingElectricPlanner(
-              manipulator,
+              exitWork);
+            var local = new TendingElectricPlanner(manipulator,
               converted,
               layout.armPlacement,
               armState,
@@ -994,13 +913,11 @@ class TendingElectricAccess {
               true,
               contacts,
               prefix,
-              exitWork
-            );
+              exitWork);
             if (locatingQ.length > 0) {
               var searchTool = new AssemblyState(ts.definition, ts.record());
               searchTool.setJoint(row.side + "-jaw-opening", 17);
-              var search = new TendingElectricPlanner(
-                manipulator,
+              var search = new TendingElectricPlanner(manipulator,
                 converted,
                 layout.armPlacement,
                 armState,
@@ -1014,8 +931,7 @@ class TendingElectricAccess {
                 contacts,
                 prefix,
                 work,
-                "mill/mill/vise/endStop"
-              );
+                "mill/mill/vise/endStop");
               for (i in 1...locatingQ.length) if (!search.edge(locatingQ[i - 1],
                 locatingQ[i])) throw "Locating command corridor has a non-stop collision: "
                 + search.invalid(locatingQ[i]);
@@ -1059,15 +975,15 @@ class TendingElectricAccess {
             }
             withdrawal = {
               stockOwner: exitWork.stockFixed() ? "fixture" : "tool",
-              jawOpeningMm : exitWork.jawOpeningMm,
-              viseJawMm : 0,
-              ordering : work.stockFixed() ? "grasp, unclamp, withdraw" : "release, withdraw, then clamp",
-              freeEdgesClear : exitFailed < 0,
-              guardedEdges : guardedEdges,
-              failedEdge : exitFailed,
-              failure : exitFailure,
-              complete : exitFailed < 0 && guardedEdges.length == 0,
-              graspReleaseCertified : false
+              jawOpeningMm: exitWork.jawOpeningMm,
+              viseJawMm: 0,
+              ordering: work.stockFixed() ? "grasp, unclamp, withdraw" : "release, withdraw, then clamp",
+              freeEdgesClear: exitFailed < 0,
+              guardedEdges: guardedEdges,
+              failedEdge: exitFailed,
+              failure: exitFailure,
+              complete: exitFailed < 0 && guardedEdges.length == 0,
+              graspReleaseCertified: false
             };
             air.close();
             local.close();
@@ -1076,25 +992,25 @@ class TendingElectricAccess {
             station: row.station,
             side: row.side,
             operation: work.stockFixed() ? "pickup" : "place",
-            activeStockOwner : work.stockFixed() ? "fixture" : "tool",
-            jawOpeningMm : work.jawOpeningMm,
-            jointTurnOffsetsRad : turnOffsets,
-            transfer : transfer,
-            approachStateTransferClear : otherStateClear,
-            constrainedApproachClear : failedEdge < 0,
-            contactPhaseStartSample : insertionStart,
-            failedApproachEdge : failedEdge,
-            approachFailure : reason,
-            failedJawOpeningMm : failedOpening,
-            requiresGuardedContact : guarded,
-            withdrawal : withdrawal,
-            locating : locatingReview,
-            rigidQualifications : states[0].rigidQualifications,
-            transportRigidQualifications : transport.rigidQualifications,
-            approachCheckSeconds : approachSeconds,
-            plannerPositiveControl : smoke,
-            routeQ : row.routeQ,
-            complete : (transfer.found == true) && otherStateClear && failedEdge < 0
+            activeStockOwner: work.stockFixed() ? "fixture" : "tool",
+            jawOpeningMm: work.jawOpeningMm,
+            jointTurnOffsetsRad: turnOffsets,
+            transfer: transfer,
+            approachStateTransferClear: otherStateClear,
+            constrainedApproachClear: failedEdge < 0,
+            contactPhaseStartSample: insertionStart,
+            failedApproachEdge: failedEdge,
+            approachFailure: reason,
+            failedJawOpeningMm: failedOpening,
+            requiresGuardedContact: guarded,
+            withdrawal: withdrawal,
+            locating: locatingReview,
+            rigidQualifications: states[0].rigidQualifications,
+            transportRigidQualifications: transport.rigidQualifications,
+            approachCheckSeconds: approachSeconds,
+            plannerPositiveControl: smoke,
+            routeQ: row.routeQ,
+            complete: (transfer.found == true) && otherStateClear && failedEdge < 0
           });
           if (failedEdge >= 0) {
             ts.setJoint("a-jaw-opening", row.side == "a" ? failedOpening : 17);
@@ -1102,8 +1018,7 @@ class TendingElectricAccess {
             var blocked = row.routeQ[failedEdge + 1];
             for (j in 0...6) armState.setJoint("j" + (j + 1), blocked[j]);
             var wrist = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
-            snapshot(
-              directory + "/planner-approach-" + row.station + "-" + row.side + ".mtrg",
+            snapshot(directory + "/planner-approach-" + row.station + "-" + row.side + ".mtrg",
               fixtureScene,
               fs,
               armScene,
@@ -1115,8 +1030,7 @@ class TendingElectricAccess {
               [],
               true,
               station.blank,
-              work
-            );
+              work);
           }
           for (state in states.concat(workingStates)) state.close();
           progress('Transfer: ${transfer.failure}; constrained approach failed edge: $failedEdge; $reason');
@@ -1128,31 +1042,25 @@ class TendingElectricAccess {
           sys.io.File.saveBytes(proposalFile, sourceBytes);
         }
         if (Sys.args().indexOf("--audit-process") >= 0) {
-          var door = TendingDoorSweepAudit.run(
-            fs,
+          var door = TendingDoorSweepAudit.run(fs,
             armState,
             layout.armPlacement,
             tool,
             ts,
             hullCache,
             layout.parkPose,
-            cell.doorStroke
-          );
-          sys.io.File.saveContent(
-            directory + "/process-report.json",
-            haxe.Json.stringify(
-              {
-                provenance: currentProvenance,
-                sourceReport: proposalFile,
-                sourceReportSha256: digest(sourceBytes),
-                traySetbackMm: setback,
-                results: planned,
-                doorSweep: door
-              },
-              null,
-              "  "
-            )
-          );
+            cell.doorStroke);
+          sys.io.File.saveContent(directory + "/process-report.json",
+            haxe.Json.stringify({
+              provenance: currentProvenance,
+              sourceReport: proposalFile,
+              sourceReportSha256: digest(sourceBytes),
+              traySetbackMm: setback,
+              results: planned,
+              doorSweep: door
+            },
+            null,
+            "  "));
           progress('Door full sweep at park: ${door.clear}; ${door.failure}');
           if (exact != null) exact.close();
           world.dispose();
@@ -1160,50 +1068,42 @@ class TendingElectricAccess {
         }
         for (space in transportWorlds) space.close();
         if (planned.length == 0) throw "No current solved routes available for automatic planning";
-        sys.io.File.saveContent(
-          directory + (Sys.args().indexOf("--approaches-only") >= 0 ? "/approach-report.json" : "/planner-report.json"),
-          haxe.Json.stringify(
-            {
-              planner : "RRT-Connect",
-              seed : 17,
-              vampDeferred : true,
-              sourceReport : proposalFile,
-              sourceReportSha256 : digest(sourceBytes),
-              geometrySeconds : geometrySeconds,
-              traySetbackMm : setback,
-              inventoryPolicy
-          : "all non-target pockets occupied; transport also includes both held stock and both jaw endpoints",
-          marginMm : MARGIN,
-          workingContactMarginMm : CONTACT_MARGIN,
-          armProxyPolicy : "authored construction pieces, 0.03 mm mesh / 0.05 mm support offset",
-          provenance : currentProvenance,
-          proposalProvenance : saved.provenance,
-          results : planned,
-          limitations : [
-            "Conservative continuous edges in the modeled geometry; supplier meshes remain surfaces",
-            "Pickup: active stock fixed and jaws 25 mm; placement: active stock held and jaws 17 mm; companion stock held conservatively",
-            "Grasp closure, release, contact separation and withdrawal are separate transitions, not certified by an approach",
-            "Flexible cable motion, real connector dimensions, grip retention, dynamics and execution remain unqualified"
-          ]
-        },
+        sys.io.File.saveContent(directory
+          + (Sys.args().indexOf("--approaches-only") >= 0 ? "/approach-report.json" : "/planner-report.json"),
+          haxe.Json.stringify({
+            planner: "RRT-Connect",
+            seed: 17,
+            vampDeferred: true,
+            sourceReport: proposalFile,
+            sourceReportSha256: digest(sourceBytes),
+            geometrySeconds: geometrySeconds,
+            traySetbackMm: setback,
+            inventoryPolicy: "all non-target pockets occupied; transport also includes both held stock and both jaw endpoints",
+            marginMm: MARGIN,
+            workingContactMarginMm: CONTACT_MARGIN,
+            armProxyPolicy: "authored construction pieces, 0.03 mm mesh / 0.05 mm support offset",
+            provenance: currentProvenance,
+            proposalProvenance: saved.provenance,
+            results: planned,
+            limitations: [
+              "Conservative continuous edges in the modeled geometry; supplier meshes remain surfaces",
+              "Pickup: active stock fixed and jaws 25 mm; placement: active stock held and jaws 17 mm; companion stock held conservatively",
+              "Grasp closure, release, contact separation and withdrawal are separate transitions, not certified by an approach",
+              "Flexible cable motion, real connector dimensions, grip retention, dynamics and execution remain unqualified"
+            ]
+          },
           null,
-          "  "
-        )
-        );
+          "  "));
         if (exact != null) {
-          sys.io.File.saveContent(
-            directory + "/planner-stock-targets.json",
-            haxe.Json.stringify(
-              {
-                purpose: "Exact static stock/fixture fit before pickup",
-                nativeCadDirectory: "planner-native",
-                sources: exact.sources,
-                checks: exact.checks
-              },
-              null,
-              "  "
-            )
-          );
+          sys.io.File.saveContent(directory + "/planner-stock-targets.json",
+            haxe.Json.stringify({
+              purpose: "Exact static stock/fixture fit before pickup",
+              nativeCadDirectory: "planner-native",
+              sources: exact.sources,
+              checks: exact.checks
+            },
+            null,
+            "  "));
           exact.close();
         }
         world.dispose();
@@ -1220,18 +1120,15 @@ class TendingElectricAccess {
           var wrist = AssemblyFrames.compose(desiredBlank, AssemblyFrames.inverse(blankInTool));
           // Independent mesh/unit check: both profiles must still place a flat
           // 60 x 60 x 20 mm blank on the station's bottom datum.
-          var stockMesh = find(tool, side + "-blank-60"), stockPose = AssemblyFrames.compose(
-            wrist,
-            ts.worldPose(side + "-blank-60")
-          );
+          var stockMesh = find(tool, side + "-blank-60"),
+            stockPose = AssemblyFrames.compose(wrist,
+              ts.worldPose(side + "-blank-60"));
           var lo = [1e30, 1e30, 1e30], hi = [-1e30, -1e30, -1e30];
           for (i in 0...stockMesh.vertexCount) {
-            var p = AssemblyFrames.transformPoint(
-              stockPose,
+            var p = AssemblyFrames.transformPoint(stockPose,
               stockMesh.vertices.getDouble(i * 24),
               stockMesh.vertices.getDouble(i * 24 + 8),
-              stockMesh.vertices.getDouble(i * 24 + 16)
-            );
+              stockMesh.vertices.getDouble(i * 24 + 16));
             lo[0] = Math.min(lo[0], p.x);
             lo[1] = Math.min(lo[1], p.y);
             lo[2] = Math.min(lo[2], p.z);
@@ -1239,11 +1136,12 @@ class TendingElectricAccess {
             hi[1] = Math.max(hi[1], p.y);
             hi[2] = Math.max(hi[2], p.z);
           }
-          var expectedLow = [station.pose.x - 30, station.pose.y - 30, station.pose.z], expectedHigh = [
-            station.pose.x + 30,
-            station.pose.y + 30,
-            station.pose.z + 20
-          ];
+          var expectedLow = [station.pose.x - 30, station.pose.y - 30, station.pose.z],
+            expectedHigh = [
+              station.pose.x + 30,
+              station.pose.y + 30,
+              station.pose.z + 20
+            ];
           for (i in 0...3) if (Math.abs(lo[i] - expectedLow[i]) > 0.001
             || Math.abs(hi[i] - expectedHigh[i]) > 0.001) throw "Stock mesh/target frames or units disagree";
           var result:AccessResult = {
@@ -1303,8 +1201,7 @@ class TendingElectricAccess {
         for (j in 0...6) armState.setJoint("j" + (j + 1), layout.parkPose[j]);
         var parked = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
         toolPose(parked, 17);
-        snapshot(
-          directory + "/layout.mtrg",
+        snapshot(directory + "/layout.mtrg",
           fixtureScene,
           fs,
           armScene,
@@ -1315,17 +1212,15 @@ class TendingElectricAccess {
           parked,
           [],
           true,
-          null
-        );
-        sys.io.File.saveContent(
-          directory + "/geometry-report.json",
-          haxe.Json.stringify(
-            {status: "Tool/fixture screen only; no IK or arm motion approval",
-          traySetbackMm: setback, results: results},
+          null);
+        sys.io.File.saveContent(directory + "/geometry-report.json",
+          haxe.Json.stringify({
+            status: "Tool/fixture screen only; no IK or arm motion approval",
+            traySetbackMm: setback,
+            results: results
+          },
           null,
-          "  "
-        )
-        );
+          "  "));
         if (exact != null) exact.close();
         world.dispose();
         return;
@@ -1396,10 +1291,8 @@ class TendingElectricAccess {
             if (!solution.converged) continue;
             for (j in 0...6) armState.setJoint("j" + (j + 1), solution.q[j]);
             var mounted = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
-            for (body in armBodies) world.setBodyPose(
-              body.body,
-              cp(AssemblyFrames.compose(layout.armPlacement, armState.worldPose(body.id)))
-            );
+            for (body in armBodies) world.setBodyPose(body.body,
+              cp(AssemblyFrames.compose(layout.armPlacement, armState.worldPose(body.id))));
             toolPose(mounted, 17);
             var count = hits(station, side, true).length;
             if (count > 0 && !branchSeedsAdded) {
@@ -1440,10 +1333,8 @@ class TendingElectricAccess {
             + actual.qy * selected.wrist.qy + actual.qz * selected.wrist.qz + actual.qw * selected.wrist.qw);
           if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 0.06 || 2 * Math.acos(Math.min(1,
             dot)) > 0.0003) throw "IK/assembly flange position or orientation disagree";
-          for (body in armBodies) world.setBodyPose(
-            body.body,
-            cp(AssemblyFrames.compose(layout.armPlacement, armState.worldPose(body.id)))
-          );
+          for (body in armBodies) world.setBodyPose(body.body,
+            cp(AssemblyFrames.compose(layout.armPlacement, armState.worldPose(body.id))));
           toolPose(actual, 17);
           var checked = hits(station, side, true);
           if (checked.length > 0) {
@@ -1467,19 +1358,15 @@ class TendingElectricAccess {
             while (seedIndex < endSeeds.length || (station.vise && initialIndex < routeInitials.length)) {
               if (seedIndex >= endSeeds.length) {
                 var initial = routeInitials[initialIndex++];
-                var solution = manipulator.solve(
-                  metric(layout.armPlacement).inverse().compose(metric(selected.wrist)),
+                var solution = manipulator.solve(metric(layout.armPlacement).inverse().compose(metric(selected.wrist)),
                   initial,
-                  new IkOptions(0.0000001, 0.000001, 200).reaching()
-                );
+                  new IkOptions(0.0000001, 0.000001, 200).reaching());
                 if (!solution.converged) continue;
                 var duplicate = false;
                 for (existing in endSeeds) {
                   var difference = 0.0;
-                  for (j in 0...6) difference = Math.max(
-                    difference,
-                    Math.abs(Math.atan2(Math.sin(existing[j] - solution.q[j]), Math.cos(existing[j] - solution.q[j])))
-                  );
+                  for (j in 0...6) difference = Math.max(difference,
+                    Math.abs(Math.atan2(Math.sin(existing[j] - solution.q[j]), Math.cos(existing[j] - solution.q[j]))));
                   if (difference < 0.01) duplicate = true;
                 }
                 if (duplicate) continue;
@@ -1523,10 +1410,8 @@ class TendingElectricAccess {
                 trial.routeQ.push(seed.copy());
                 for (j in 0...6) armState.setJoint("j" + (j + 1), seed[j]);
                 var mounted = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
-                for (body in armBodies) world.setBodyPose(
-                  body.body,
-                  cp(AssemblyFrames.compose(layout.armPlacement, armState.worldPose(body.id)))
-                );
+                for (body in armBodies) world.setBodyPose(body.body,
+                  cp(AssemblyFrames.compose(layout.armPlacement, armState.worldPose(body.id))));
                 for (opening in [17.0, 25.0]) {
                   toolPose(mounted, opening);
                   var found = hits(station, side, nearSeat(mounted, trial.wrist));
@@ -1565,8 +1450,7 @@ class TendingElectricAccess {
             wrist = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
           }
           toolPose(wrist, selected.openingAtSnapshot);
-          snapshot(
-            directory + "/" + profile + "-" + station.id + "-" + side + ".mtrg",
+          snapshot(directory + "/" + profile + "-" + station.id + "-" + side + ".mtrg",
             fixtureScene,
             fs,
             armScene,
@@ -1577,28 +1461,26 @@ class TendingElectricAccess {
             wrist,
             selected.hits,
             solved,
-            station.blank
-          );
+            station.blank);
         }
         for (body in armBodies) {
           world.setBodyStatic(body.body, true);
           world.setBodyRule(toolBody, body.body, Allow, Allowed);
         }
-        sys.io.File.saveContent(
-          directory + "/progress.json",
-          haxe.Json.stringify(
-            {status: "partial sampled study; proposals only", traySetbackMm: setback, results: results},
-            null,
-            "  "
-          )
-        );
+        sys.io.File.saveContent(directory + "/progress.json",
+          haxe.Json.stringify({
+            status: "partial sampled study; proposals only",
+            traySetbackMm: setback,
+            results: results
+          },
+          null,
+          "  "));
         progress('$profile ${station.id}/$side: ${selected.geometricClear ? "geometry clear" : selected.hits.length+" conservative clearance flags"}; ${selected.ikStatus}');
       }
       if (exact != null) {
-        sys.io.File.saveContent(
-          directory + "/exact-vise-checks.json",
-          haxe.Json.stringify({toolSha256: digest(toolBytes), sources: exact.sources, checks: exact.checks}, null, "  ")
-        );
+        sys.io.File.saveContent(directory + "/exact-vise-checks.json",
+          haxe.Json.stringify({toolSha256: digest(toolBytes), sources: exact.sources, checks: exact.checks}, null,
+          "  "));
         exact.close();
       }
       world.dispose();
@@ -1613,20 +1495,20 @@ class TendingElectricAccess {
       stockMm: [60, 60, 20],
       traySetbackMm: setback,
       inventoryPolicy: fillOutfeed ? "all non-target pockets occupied" : "input pockets occupied",
-      millLoadPosition : cell.loadPosition,
-      viseGateLiftMm : VISE_GATE_LIFT,
-      viseApproachMm : VISE_APPROACH,
-      apertureReserveMm : APERTURE_RESERVE,
-      exactQueryReserveMm : EXACT_QUERY_RESERVE,
-      armPlacement : layout.armPlacement,
-      results : results,
-      provenance : {
-        toolSha256 : digest(toolBytes),
-        fixtureSha256 : digest(SceneArtifact.encode(fixtureScene)),
-        armSha256 : digest(SceneArtifact.encode(armScene)),
-        placementSeedSha256 : haxe.crypto.Sha256.encode(TendingReachCertificate.JSON)
+      millLoadPosition: cell.loadPosition,
+      viseGateLiftMm: VISE_GATE_LIFT,
+      viseApproachMm: VISE_APPROACH,
+      apertureReserveMm: APERTURE_RESERVE,
+      exactQueryReserveMm: EXACT_QUERY_RESERVE,
+      armPlacement: layout.armPlacement,
+      results: results,
+      provenance: {
+        toolSha256: digest(toolBytes),
+        fixtureSha256: digest(SceneArtifact.encode(fixtureScene)),
+        armSha256: digest(SceneArtifact.encode(armScene)),
+        placementSeedSha256: haxe.crypto.Sha256.encode(TendingReachCertificate.JSON)
       },
-      limitations : [
+      limitations: [
         "Fixture convex hulls are conservative; tool meshes are surfaces with 0.15 mm tessellation tolerance",
         "10 mm Cartesian samples: 50 mm vise and 100 mm tray approaches, staged full-envelope doorway routes; no continuous-motion certificate",
         "IK bounded to saved placement and finite seeds; failures do not prove global unreachability",

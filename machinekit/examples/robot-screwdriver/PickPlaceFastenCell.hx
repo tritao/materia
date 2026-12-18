@@ -23,8 +23,7 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
   final wiredPresenters:Map<String, Bool> = [];
 
   public function new() {
-    super(
-      new ScrewdriverBit(HexSocket(5), 45, 6, 0.05),
+    super(new ScrewdriverBit(HexSocket(5), 45, 6, 0.05),
       0,
       DeepGrooveBearing.metric("6003"),
       false,
@@ -35,12 +34,10 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
       -450,
       false,
       false,
-      true
-    );
+      true);
     replaceComponent("table", new ArmTable(800, 400, RobotArm.TABLE_TOP));
     var housing = work.flange.housing;
-    gripper = new DualArmGripperTool(
-      32,
+    gripper = new DualArmGripperTool(32,
       housing.face,
       60,
       16,
@@ -48,15 +45,12 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
       12,
       6,
       null,
-      new ParallelGripperSpec(32, work.plate.width, 60, 16, false, 12, 6)
-    );
+      new ParallelGripperSpec(32, work.plate.width, 60, 16, false, 12, 6));
     handling = new RobotArm(false, gripper);
     group("Handling robot");
-    include(
-      "handling",
+    include("handling",
       handling,
-      {x: -550, y: -450, z: 0, qx: 0, qy: 0, qz: Math.sin(Math.PI / 4), qw: Math.cos(Math.PI / 4)}
-    );
+      {x: -550, y: -450, z: 0, qx: 0, qy: 0, qz: Math.sin(Math.PI / 4), qw: Math.cos(Math.PI / 4)});
     // Keep a 25 mm gap from the fastening table while supporting all three tray footprints.
     group("Material handling");
     addComponent("handlingTable",
@@ -79,13 +73,11 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
       connectPorts('handling-axis$axis', HANDLING_CONTROLLER, 'axis$axis', 'handling/driver$axis', "bus");
       connectPorts('fastening-axis$axis', FASTENING_CONTROLLER, 'axis$axis', 'arm/driver$axis', "bus");
     }
-    for (index in 0...4) connectPorts(
-      'handling-valve${index+1}',
+    for (index in 0...4) connectPorts('handling-valve${index+1}',
       HANDLING_CONTROLLER,
       'valve${index+1}',
       index < 2 ? "handling/tool/valveA" : "handling/tool/valveB",
-      index % 2 == 0 ? "coilA" : "coilB"
-    );
+      index % 2 == 0 ? "coilA" : "coilB");
     addComponent("handlingAir", new AirSupply(), AssemblyFrames.translation(-1100, -250, 0));
     connectPorts("handling-air", "handlingAir", "air", "handling", "compressedAir");
     connectPorts(PART_READY, HANDLING_CONTROLLER, "output1", FASTENING_CONTROLLER, "input1");
@@ -96,21 +88,17 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
       "outfeedTray", work.plate.width, work.plate.thickness + 5, 4, gripper.specB.fingerDepth);
     // Leave the middle of the plate edge clear for B's contact pad during unload.
     var fixtureHeadX = gripper.specB.fingerDepth / 2 + DigitalSensor.BODY_WIDTH / 2 + 5;
-    addComponent(
-      "fixture-present",
+    addComponent("fixture-present",
       new DigitalSensor("presence"),
-      AssemblyFrames.translation(fixtureHeadX, -500 - work.plate.width / 2 - 9, RobotArm.TABLE_TOP)
-    );
+      AssemblyFrames.translation(fixtureHeadX, -500 - work.plate.width / 2 - 9, RobotArm.TABLE_TOP));
     addPresence("fixture-present", "table/plateSeat", work.plate.thickness + 5);
     connectPorts("fixture-presence-input", "fixture-present", "signal", HANDLING_CONTROLLER, "input5");
     configureSupplies();
   }
 
   override public function configureSupplies():Void {
-    var names = [for (entry in components()) if (StringTools.endsWith(entry.id, "/escapement")) entry.id.substr(
-      0,
-      entry.id.length - "/escapement".length
-    )];
+    var names = [for (entry in components()) if (StringTools.endsWith(entry.id, "/escapement")) entry.id.substr(0,
+      entry.id.length - "/escapement".length)];
     names.sort(Reflect.compare);
     for (name in names) if (!wiredPresenters.exists(name)) {
       var terminal = [for (_ in wiredPresenters) true].length + 2;
@@ -122,20 +110,14 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
 
   function presence(name:String, tray:String, depth:Float, range:Float, input:Int, fingerDepth:Float):Void {
     var seat = connector(tray + "/slot-0-0");
-    var frame = AssemblyFrames.compose(
-      solvedPoses().get(seat.instanceId),
-      memberConnectorFrame(seat.instanceId, seat.connectorName)
-    );
+    var frame = AssemblyFrames.compose(solvedPoses().get(seat.instanceId),
+      memberConnectorFrame(seat.instanceId, seat.connectorName));
     // Keep the physical head outside the finger sweep; the sensed volume stays on the pocket datum.
-    addComponent(
-      name,
+    addComponent(name,
       new DigitalSensor("presence"),
-      AssemblyFrames.translation(
-        frame.x + fingerDepth / 2 + DigitalSensor.BODY_WIDTH / 2 + 5,
-        frame.y - depth / 2 - 9,
-        frame.z
-      )
-    );
+      AssemblyFrames.translation(frame.x + fingerDepth / 2 + DigitalSensor.BODY_WIDTH / 2 + 5,
+      frame.y - depth / 2 - 9,
+      frame.z));
     addPresence(name, tray + "/slot-0-0", range);
     connectPorts(name + "-input", name, "signal", HANDLING_CONTROLLER, 'input$input');
   }
@@ -144,11 +126,9 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
     super.initializeState(state);
     var joints = [for (i in 1...7) 'handling/j$i'];
     var limits = [for (spec in handling.specs) {
-      lower:spec.lower, upper:spec.upper
-    }
-    ];
-    var park = machinekit.robot.ToolAxisReach.solve(
-      state,
+      lower: spec.lower, upper: spec.upper
+    }];
+    var park = machinekit.robot.ToolAxisReach.solve(state,
       joints,
       limits,
       {x: -450, y: -850, z: 500},
@@ -156,8 +136,7 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
       [for (spec in handling.specs) spec.initial],
       "handling/tool/gripperA/body",
       "tcp",
-      {x: -1, y: 0, z: 0}
-    );
+      {x: -1, y: 0, z: 0});
     if (park == null) throw "Handling arm has no reachable park clear of the fastening fixture";
     handlingPark = park;
     for (i in 0...park.length) state.setJoint(joints[i], park[i]);

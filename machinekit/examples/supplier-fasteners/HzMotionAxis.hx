@@ -35,17 +35,14 @@ class HzMotionAxis extends MachineAssembly {
     attach("floating", support, supportPose, "mount");
     var seat = support.ringSeatZ();
     if (seat == null) throw "BF12 has no reviewed ring seat";
-    attach(
-      "floatingRing",
+    attach("floatingRing",
       machinekit.standard.RetainingRing.forShaft(support.boreDiameter),
       F.compose(supportPose, F.translation(0, 0, seat)),
-      "floating"
-    );
+      "floating");
     addComponent("nut", nut, F.translation(0, 25, 120));
     addMemberConnector("mount", "nutTravel", F.translation(0, 25, 120));
     addMemberConnector("nut", "travelSeat", F.identity());
-    addMateOnAxis(
-      "travel",
+    addMateOnAxis("travel",
       "prismatic",
       "mount",
       "nutTravel",
@@ -53,16 +50,13 @@ class HzMotionAxis extends MachineAssembly {
       "travelSeat",
       {x: 0, y: 0, z: 1},
       0,
-      {lower: 0, upper: 200, velocity: null, effort: null}
-    );
+      {lower: 0, upper: 200, velocity: null, effort: null});
     addCoupling("screw-lead", "travel", "screw-turn", 2 * Math.PI / screw.thread.signedLead());
     var i = 0;
-    for (p in motor.boltPattern()) attach(
-      'motorBolt${++i}',
+    for (p in motor.boltPattern()) attach('motorBolt${++i}',
       SocketHeadCapScrew.metric("M5", 12),
       F.fromRotationMatrix(p.x, 25 + p.y, -motor.spec.flangeThickness, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
-      "mount"
-    );
+      "mount");
   }
   function attach(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String):Void {
     var parentPose = solvedPoses().get(parent);
@@ -98,23 +92,17 @@ class HzMotionAxis extends MachineAssembly {
       assert(v < 1e-5, 'Drive stack clash ${a.id}/${b.id}: $v');
     }
     cache.close();
-    assert(
-      axis.screw.designation != new BallScrew(400).designation,
-      "Required machining profile has a distinct BOM identity"
-    );
+    assert(axis.screw.designation != new BallScrew(400).designation,
+      "Required machining profile has a distinct BOM identity");
     var saved = axis.encode(), rebuilt = MachineAssembly.decode(saved, MachineKitComponents.standard());
     var before = axis.billOfMaterials().lines(), after = rebuilt.billOfMaterials().lines();
     before.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
     after.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
-    assert(
-      haxe.Json.stringify(before) == haxe.Json.stringify(after),
-      "Complete drive BOM survives saved reconstruction"
-    );
+    assert(haxe.Json.stringify(before) == haxe.Json.stringify(after),
+      "Complete drive BOM survives saved reconstruction");
     assert(new LeadScrew(BallScrew.race(), 400).componentType() != null, "Default base screw recipe remains available");
-    assert(
-      new LeadScrew(BallScrew.race(), 400, "CUSTOM-END").componentType() == null,
-      "Code-only base screw identity cannot silently reconstruct as generic"
-    );
+    assert(new LeadScrew(BallScrew.race(), 400, "CUSTOM-END").componentType() == null,
+      "Code-only base screw identity cannot silently reconstruct as generic");
     var rebuiltModel = new AssemblyModel("mm");
     rebuilt.addTo(rebuiltModel, "");
     var reopened = new AssemblyState(rebuiltModel.definition("saved-y-drive"));
@@ -124,11 +112,9 @@ class HzMotionAxis extends MachineAssembly {
       assert(Math.abs(reopened.joint("screw-turn") + travel * 2 * Math.PI / 5) < 1e-7, "Saved screw lead retained");
       var p = reopened.worldPose("nut");
       assert(Math.abs(p.z - 120 - travel) < 1e-6, "Nut follows travel");
-      assert(
-        p.z > axis.mount.connector("screwShoulder").frame.z
+      assert(p.z > axis.mount.connector("screwShoulder").frame.z
         && p.z + axis.nut.bodyLength < 34 + axis.screw.totalLength - 11,
-        "Nut stays on race"
-      );
+        "Nut stays on race");
     }
     var tip = axis.mount.connector("screwShoulder").frame.z - HzMotionDrawingScrew.FIXED_END;
     assert(Math.abs(tip - 34) < 1e-6, "HZMotion prescribed end locates coupling tip");
@@ -138,16 +124,12 @@ class HzMotionAxis extends MachineAssembly {
     var motorEngagement = Math.min(motorEnd, couplingStart + axis.coupling.length / 2) - couplingStart;
     var screwEngagement = couplingStart + axis.coupling.length - Math.max(tip,
       couplingStart + axis.coupling.length / 2);
-    assert(
-      Math.abs(motorEngagement - 14) < 1e-6 && Math.abs(screwEngagement - 14) < 1e-6,
-      "Actual shafts engage their respective coupling halves"
-    );
+    assert(Math.abs(motorEngagement - 14) < 1e-6 && Math.abs(screwEngagement - 14) < 1e-6,
+      "Actual shafts engage their respective coupling halves");
     for (hole in axis.coupling.setScrews) {
       var station = couplingStart + hole.z;
-      assert(
-        station < couplingStart + axis.coupling.length / 2 ? station < motorEnd : station > tip,
-        "Each clamp acts on a shaft, not the end gap"
-      );
+      assert(station < couplingStart + axis.coupling.length / 2 ? station < motorEnd : station > tip,
+        "Each clamp acts on a shaft, not the end gap");
     }
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT to the repository root";
@@ -155,45 +137,41 @@ class HzMotionAxis extends MachineAssembly {
     if (!sys.FileSystem.exists(dir)) sys.FileSystem.createDirectory(dir);
     sys.io.File.saveContent(dir + "/y-drive.assembly.json", saved);
     sys.io.File.saveContent(dir + "/y-drive.bom.json", haxe.Json.stringify(axis.billOfMaterials().lines(), null, "  "));
-    sys.io.File.saveContent(
-      dir + "/checks.json",
-      haxe.Json.stringify(
-        {
-          status: "nominal drawing-based geometry checks only; procurement and manufacturing not qualified",
-          catalog: catalogRows,
-          driveClearances: report,
-          travelChecksMm: [0,
-      100, 200],
-      shaftEndGapMm: 4,
-      motorEngagementMm: 14,
-      screwEngagementMm: 14,
-      screwRequiredProfile: {
-        source: "Motor_Bracket.pdf p10",
-        fixedEndMm: 51,
-        bearingJournalMm: 12,
-        couplingSeatMm: 10,
-        couplingSeatLengthMm: 15,
-        lockThread: "M12x1",
-        threadLengthMm: 12
+    sys.io.File.saveContent(dir + "/checks.json",
+      haxe.Json.stringify({
+        status: "nominal drawing-based geometry checks only; procurement and manufacturing not qualified",
+        catalog: catalogRows,
+        driveClearances: report,
+        travelChecksMm: [0,
+          100, 200],
+        shaftEndGapMm: 4,
+        motorEngagementMm: 14,
+        screwEngagementMm: 14,
+        screwRequiredProfile: {
+          source: "Motor_Bracket.pdf p10",
+          fixedEndMm: 51,
+          bearingJournalMm: 12,
+          couplingSeatMm: 10,
+          couplingSeatLengthMm: 15,
+          lockThread: "M12x1",
+          threadLengthMm: 12
+        },
+        vallderCompatibility: {
+          dropIn: false,
+          fixedEndMm: 54,
+          reason: "Different prescribed end stack; no Vallder model was changed"
+        },
+        unresolved: [
+          "Supplier BK12-C/BF12 geometry; BF12 housing and bearing from the STEP, its DIN 471 ring a separate installed part",
+          "Webs, bearing internals, pilot recess and external fillets are simplified",
+          "M5 engagement is nominal 5.4 mm; bracket effective thread depth is unpublished",
+          "Coupling D25 L32 14/10 is a custom reference geometry, not a selected supplier SKU",
+          "Supplier locknut/collars and bearing preload are included metadata, not independently articulated parts",
+          "First Y stack has no mill frame attachment or guide/carriage structure",
+          "BF12 mass and adapter masses are unknown; no axis sizing result uses guessed masses"
+        ]
       },
-      vallderCompatibility: {
-        dropIn: false,
-        fixedEndMm: 54,
-        reason: "Different prescribed end stack; no Vallder model was changed"
-      },
-      unresolved: [
-        "Supplier BK12-C/BF12 geometry; BF12 housing and bearing from the STEP, its DIN 471 ring a separate installed part",
-        "Webs, bearing internals, pilot recess and external fillets are simplified",
-        "M5 engagement is nominal 5.4 mm; bracket effective thread depth is unpublished",
-        "Coupling D25 L32 14/10 is a custom reference geometry, not a selected supplier SKU",
-        "Supplier locknut/collars and bearing preload are included metadata, not independently articulated parts",
-        "First Y stack has no mill frame attachment or guide/carriage structure",
-        "BF12 mass and adapter masses are unknown; no axis sizing result uses guessed masses"
-      ]
-    },
       null,
-      "  "
-    )
-    );
+      "  "));
   }
 }

@@ -16,11 +16,18 @@ class HobberZDriveChecks {
     m.addTo(model, "");
     var state = model.initialState();
     state.forwardKinematics();
-    var members = m.components(), work = F.inverse(hobber.HobberSkeleton.reference().workFrame()), cache = new PosedParts();
+    var members = m.components(),
+      work = F.inverse(hobber.HobberSkeleton.reference().workFrame()),
+      cache = new PosedParts();
     function pose(id:String):materia.assembly.AssemblyRecord.AssemblyFrame return F.compose(work, state.worldPose(id));
-    var a = pose("railZLeft"), b = pose("railZRight"),
-      screw = pose("Zscrew"), fixed = pose("Zfixed"), floating = pose("Zfloating"), motor = pose("Zmotor");
-    near(screw.y, (a.y + b.y) / 2 + HobberSkeleton.reference().zAxisY(), "screw between rails, offset clear of the A actuator housing");
+    var a = pose("railZLeft"),
+      b = pose("railZRight"),
+      screw = pose("Zscrew"),
+      fixed = pose("Zfixed"),
+      floating = pose("Zfloating"),
+      motor = pose("Zmotor");
+    near(screw.y, (a.y + b.y) / 2 + HobberSkeleton.reference().zAxisY(),
+      "screw between rails, offset clear of the A actuator housing");
     near(screw.x - a.x, 15, "screw 15 mm behind guide axis plane");
     near(screw.z, HobberSkeleton.reference().zShaftTop, "top drive journal");
     near(motor.z, 764, "motor mounting face: 34 mm above the screw start");
@@ -31,10 +38,9 @@ class HobberZDriveChecks {
     near(part.totalLength, 420, "screw length");
     var flange = m.column.insertLocations().filter(p -> p.id == "driveSeat")[0], body = m.column.body.geometry();
     var raw = Part.box(flange.part.boxDimensions(flange.id).width,
-      flange.part.boxDimensions(flange.id).depth, 125), back = PosedParts.moved(
-        raw,
-        F.compose(flange.pose, F.translation(0, 0, -125))
-      );
+      flange.part.boxDimensions(flange.id).depth, 125),
+      back = PosedParts.moved(raw,
+        F.compose(flange.pose, F.translation(0, 0, -125)));
     raw.close();
     // Backing means as-cast occupancy: resin plus the permanent steel and anchors cast into the pockets
     // (the finished body alone has the anchor pockets cut out, which is not thinner casting).
@@ -48,7 +54,7 @@ class HobberZDriveChecks {
     body.close();
     var coupling = cache.posed(members.filter(p -> p.id == "Zcoupling")[0].component, state.worldPose("Zcoupling"));
     var couplingClearance = 1e30;
-    for (id in ["ZdriveFixedBar","ZdriveFloatingBar"]) {
+    for (id in ["ZdriveFixedBar", "ZdriveFloatingBar"]) {
       var bracket = cache.posed(members.filter(p -> p.id == id)[0].component, state.worldPose(id));
       couplingClearance = Math.min(couplingClearance, coupling.distance(bracket));
       bracket.close();
@@ -63,19 +69,16 @@ class HobberZDriveChecks {
         state.forwardKinematics();
         var nutWorld = F.compose(delta, state.worldPose("Znut"));
         var nut = F.compose(F.inverse(state.worldPose("Zscrew")), nutWorld);
-        var far = nut.z + 45, margin = Math.min(
-          nut.z - part.fixedEnd,
-          part.totalLength - part.floatingEnd - far
-        );
+        var far = nut.z + 45, margin = Math.min(nut.z - part.fixedEnd,
+          part.totalLength - part.floatingEnd - far);
         minimumRaceMargin = Math.min(minimumRaceMargin, margin);
         check(margin >= 10, "nut stays on race with 10 mm allowance at " + z);
         check(pose("Zfixed").z > F.compose(work, nutWorld).z, "gravity-loaded segment hangs below fixed bearing");
-        for (id in ["Zfixed", "Zfloating", "ZdriveFixedBar","ZdriveFloatingBar"]) {
+        for (id in ["Zfixed", "Zfloating", "ZdriveFixedBar", "ZdriveFloatingBar"]) {
           var component = members.filter(p -> p.id == id)[0].component;
-          var p = cache.posed(component, state.worldPose(id)), saddle = cache.posed(
-            members.filter(p -> p.id == "Zplate")[0].component,
-            F.compose(delta, state.worldPose("Zplate"))
-          );
+          var p = cache.posed(component, state.worldPose(id)),
+            saddle = cache.posed(members.filter(p -> p.id == "Zplate")[0].component,
+              F.compose(delta, state.worldPose("Zplate")));
           var gap = p.distance(saddle);
           p.close();
           saddle.close();
@@ -119,7 +122,8 @@ class HobberZDriveChecks {
       driveInsertMissingBackingMm3: missingMm3,
       castingBackingMm: 125,
       columnCastingKg: m.column.castingByWeight().kg,
-      columnCells: [for (b in materia.casting.BoxAlgebra.material(m.column.body.castingEnvelope(), m.column.body.castingFeatures())) materia.casting.BoxAlgebra.limits(b)],
+      columnCells: [for (b in materia.casting.BoxAlgebra.material(m.column.body.castingEnvelope(),
+        m.column.body.castingFeatures())) materia.casting.BoxAlgebra.limits(b)],
       scope: "Geometry, mechanical travel and thread sign only; structural stiffness and brake performance unqualified."
     };
     var output = Sys.getEnv("HOBBER_Z_DRIVE_EVIDENCE");

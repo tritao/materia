@@ -15,7 +15,8 @@ class RingParts {
   /** The envelope: the plain annulus (a disc without a bore). */
   public static function annulus(b:DocumentBuilder, outside:Float, bore:Float, height:Float):Feature {
     if (bore <= 0) return b.label(b.cylinderZ(outside / 2, 0, height), "Envelope");
-    return b.label(new Outline(bore / 2, 0).line(outside / 2, 0).to("outside", outside / 2, height).line(bore / 2, height).close("bore").turned(b),
+    return b.label(new Outline(bore / 2, 0).line(outside / 2, 0).to("outside", outside / 2, height).line(bore / 2,
+      height).close("bore").turned(b),
       "Envelope");
   }
 
@@ -27,13 +28,17 @@ class RingParts {
   public static function bearing(b:DocumentBuilder, outside:Float, bore:Float, height:Float, holes:Int = 0):Feature {
     var outer = outside / 2, inner = bore / 2, wall = (outer - inner) / 3;
     var c = Math.min(height, wall) * 0.1, recess = Math.min(0.4, height * 0.05), a = inner + wall, z = outer - wall;
-    var section = b.label(new Outline(inner + c, 0).line(a, 0).line(a, recess).line(z, recess).line(z, 0).line(outer - c, 0).line(outer, c)
-      .to("outside", outer, height - c).line(outer - c, height).line(z, height).line(z, height - recess).line(a, height - recess).line(a, height)
+    var section = b.label(new Outline(inner + c, 0).line(a, 0).line(a, recess).line(z, recess).line(z,
+      0).line(outer - c, 0).line(outer, c)
+      .to("outside", outer, height - c).line(outer - c, height).line(z, height).line(z, height - recess).line(a,
+      height - recess).line(a, height)
       .line(inner + c, height).line(inner, height - c).to("bore", inner, c).close().turned(b), "Rings and shield");
     if (holes <= 0) return section;
     var diameter = Math.min(wall * 0.45, 9), start = Math.PI / holes;
-    return b.label(b.holes(section, MountingHoles.clearance(HolePattern.polar(holes, 2 * (outer - wall / 2), start), diameter, height, "outer-bolt")
-      .concat(MountingHoles.clearance(HolePattern.polar(holes, 2 * (inner + wall / 2), start), diameter, height, "inner-bolt"))), "Mounting holes");
+    return b.label(b.holes(section,
+      MountingHoles.clearance(HolePattern.polar(holes, 2 * (outer - wall / 2), start), diameter, height, "outer-bolt")
+      .concat(MountingHoles.clearance(HolePattern.polar(holes, 2 * (inner + wall / 2), start), diameter, height,
+      "inner-bolt"))), "Mounting holes");
   }
 
   /**
@@ -42,10 +47,12 @@ class RingParts {
    */
   public static function encoder(b:DocumentBuilder, outside:Float, bore:Float, height:Float, holes:Int = 6):Feature {
     var outer = outside / 2, inner = bore / 2, hub = inner + (outer - inner) * 0.45, band = height * 0.2;
-    var body = b.label(new Outline(inner, 0).line(hub, 0).line(hub, band).line(outer, band).to("scale", outer, height - band).line(hub, height - band)
+    var body = b.label(new Outline(inner, 0).line(hub, 0).line(hub, band).line(outer, band).to("scale", outer,
+      height - band).line(hub, height - band)
       .line(hub, height).line(inner, height).close("bore").turned(b), "Hub and scale band");
     var circle = (inner + hub) / 2, diameter = Math.min(3.4, (hub - inner) * 0.5);
-    return b.label(b.holes(body, MountingHoles.clearance(HolePattern.polar(holes, 2 * circle), diameter, height)), "Mounting holes");
+    return b.label(b.holes(body, MountingHoles.clearance(HolePattern.polar(holes, 2 * circle), diameter, height)),
+      "Mounting holes");
   }
 
   /**
@@ -56,16 +63,27 @@ class RingParts {
   public static function framelessMotor(b:DocumentBuilder, outside:Float, bore:Float, height:Float):Feature {
     var outer = outside / 2, inner = bore / 2, section = outer - inner;
     var stator = outer - section * 0.4, rotor = inner + section * 0.4, gap = Math.min(0.5, (stator - rotor) / 2);
-    var c = Math.min(height, section) * 0.04, turns = height * 0.12, step = height * 0.08, hub = inner + (rotor - inner) * 0.5;
+    var c = Math.min(height, section) * 0.04,
+      turns = height * 0.12,
+      step = height * 0.08,
+      hub = inner + (rotor - inner) * 0.5;
     // The stator iron runs to its inner face; the end turns stand off it, recessed from both faces.
-    var statorIron = new Outline(stator, 0).line(outer - c, 0).line(outer, c).to("outside", outer, height - c).line(outer - c, height)
+    var statorIron = new Outline(stator, 0).line(outer - c, 0).line(outer, c).to("outside", outer,
+      height - c).line(outer - c, height)
       .line(stator, height).close().turned(b);
-    var teeth = new Outline(rotor + gap, turns).line(stator, turns).line(stator, height - turns).line(rotor + gap, height - turns).close().turned(b);
-    var rotorBody = new Outline(inner, 0).line(hub, 0).line(hub, step).line(rotor, step).line(rotor, height - step).line(inner, height - step)
+    var teeth = new Outline(rotor + gap, turns).line(stator, turns).line(stator, height - turns).line(rotor + gap,
+      height - turns).close().turned(b);
+    var rotorBody = new Outline(inner, 0).line(hub, 0).line(hub, step).line(rotor, step).line(rotor,
+      height - step).line(inner, height - step)
       .close("bore").turned(b);
-    var sleeve = new Outline(rotor - 0.01, step).line(rotor + gap + 0.01, step).line(rotor + gap + 0.01, turns).line(rotor - 0.01, turns).close()
+    var sleeve = new Outline(rotor - 0.01, step).line(rotor + gap + 0.01, step).line(rotor + gap + 0.01,
+      turns).line(rotor - 0.01, turns).close()
       .turned(b);
-    return b.label(b.unionAll([b.label(statorIron, "Stator"), b.label(teeth, "End turns"), b.label(rotorBody, "Rotor"),
-      b.label(sleeve, "Shipping sleeve")]), "Frameless motor");
+    return b.label(b.unionAll([
+      b.label(statorIron, "Stator"),
+      b.label(teeth, "End turns"),
+      b.label(rotorBody, "Rotor"),
+      b.label(sleeve, "Shipping sleeve")
+    ]), "Frameless motor");
   }
 }

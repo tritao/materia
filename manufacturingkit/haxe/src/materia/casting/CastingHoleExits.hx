@@ -9,14 +9,12 @@ import materia.casting.CastingPrism.CastingPoint2;
  * Sections use the authoritative finished cavities; no design cut is clipped here.
  */
 class CastingHoleExits {
-  public static function intersectsMaterial(
-    body:Array<CastingPrism>,
-    cavities:Array<FinishedCastingCavity>,
-    features:Array<CastingFeature>,
-    exit:AssemblyFrame,
-    radius:Float,
-    owner:String
-  ):Bool {
+  public static function intersectsMaterial(body:Array<CastingPrism>,
+      cavities:Array<FinishedCastingCavity>,
+      features:Array<CastingFeature>,
+      exit:AssemblyFrame,
+      radius:Float,
+      owner:String):Bool {
     var material:Array<Array<CastingPoint2>> = [];
     for (prism in body) {
       var polygon = section(prism, exit);

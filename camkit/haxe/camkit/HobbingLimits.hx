@@ -42,7 +42,10 @@ class HobbingLimits {
   }
   function point(p:Point3):Void {
     var value = [p.x * 1000,
-      p.y * 1000, p.z * 1000], lo = [lower.x, lower.y, lower.z], hi = [upper.x, upper.y, upper.z], axis = [
+      p.y * 1000, p.z * 1000],
+      lo = [lower.x, lower.y, lower.z],
+      hi = [upper.x, upper.y, upper.z],
+      axis = [
         "X",
         "Y",
         "Z"

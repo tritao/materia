@@ -59,12 +59,10 @@ class AppSettings {
     antialiasing.minimum = 1;
     antialiasing.maximum = 16;
     antialiasing.step = 1;
-    registry.define(
-      ANTIALIASING,
+    registry.define(ANTIALIASING,
       PropertyType.Int,
       PropertyValue.Int(AppPreferences.DEFAULT_ANTIALIASING),
-      antialiasing
-    );
+      antialiasing);
 
     var scheme = new SettingOptions();
     scheme.options = [new PropertyOption("light", "Light"), new PropertyOption("dark", "Dark")];
@@ -100,12 +98,23 @@ class AppSettings {
       "Show enabled inspection annotations and live mission overlays.";
     registry.define(SIMULATION_OVERLAYS, PropertyType.Bool, PropertyValue.Bool(true), overlays);
     for (entry in [
-      {path: COLLISION_DETAILS, label: "Collision details", tooltip: "Show closest-point markers for all collision and proximity pairs; selection reveals related pairs automatically."},
-      {path: SENSOR_MOUNTS, label: "Sensors", tooltip: "Show all sensor mounts; the inspected sensor is shown automatically."},
+      {
+        path: COLLISION_DETAILS,
+        label: "Collision details",
+        tooltip: "Show closest-point markers for all collision and proximity pairs; selection reveals related pairs automatically."
+      },
+      {
+        path: SENSOR_MOUNTS,
+        label: "Sensors",
+        tooltip: "Show all sensor mounts; the inspected sensor is shown automatically."
+      },
       {path: SENSOR_READINGS, label: "Sensor readings", tooltip: "Show available sensor readings in the viewport."},
       {path: LINK_FRAMES, label: "Link frames", tooltip: "Show robot link origins and orientation axes."},
-      {path: ANNOTATIONS_THROUGH_GEOMETRY, label: "Show annotations through geometry",
-        tooltip: "Reveal inspection aids hidden behind machine geometry."}
+      {
+        path: ANNOTATIONS_THROUGH_GEOMETRY,
+        label: "Show annotations through geometry",
+        tooltip: "Reveal inspection aids hidden behind machine geometry."
+      }
     ]) {
       var option = new SettingOptions();
       option.label = entry.label;

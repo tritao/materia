@@ -59,13 +59,21 @@ class WayCoverPlan {
    * part. The cover must fold into `space` and reach `space + stroke`, which fixes its folds (or sections): the fewest that
    * extend far enough, and then they must fold short enough.
    */
-  public static function ring():CoverShape return {open: false, hostMin: 0, hostMax: 100000, hostHalfWidth: 100000, reversed: false};
+  public static function ring():CoverShape return {
+    open: false,
+    hostMin: 0,
+    hostMax: 100000,
+    hostHalfWidth: 100000,
+    reversed: false
+  };
 
-  public static function boxCover(hostMin:Float = 0, hostMax:Float = 100000, hostHalfWidth:Float = 100000, reversed:Bool = false):CoverShape
+  public static function boxCover(hostMin:Float = 0, hostMax:Float = 100000, hostHalfWidth:Float = 100000,
+      reversed:Bool = false):CoverShape
     return {open: true, hostMin: hostMin, hostMax: hostMax, hostHalfWidth: hostHalfWidth, reversed: reversed};
 
   public function new(row:WayCoverRow, width:Float, height:Float, stroke:Float, space:Float, ?shape:CoverShape) {
-    if (!(width > 0) || !(height > 0) || !(stroke > 0) || !(space > 0) || !Math.isFinite(width + height + stroke + space)) throw "A way cover needs a positive opening, stroke and space";
+    if (!(width > 0) || !(height > 0) || !(stroke > 0) || !(space > 0) || !Math.isFinite(width + height + stroke
+      + space)) throw "A way cover needs a positive opening, stroke and space";
     this.row = row;
     this.shape = shape == null ? ring() : shape;
     this.width = width;
@@ -87,7 +95,8 @@ class WayCoverPlan {
         body = row.sectionLength + (sections - 1) * row.stackStep;
     }
     compressed = body + 2 * row.flangeThickness;
-    if (compressed > space + 1e-9) throw 'Way cover ${row.id} needs ${folds > 0 ? '$folds folds' : '$sections sections'} to reach ${r(extended)} mm and folds to ${r(compressed)} mm, but only ${r(space)} mm is free at the end stop';
+    if (compressed > space + 1e-9)
+      throw 'Way cover ${row.id} needs ${folds > 0 ? '$folds folds' : '$sections sections'} to reach ${r(extended)} mm and folds to ${r(compressed)} mm, but only ${r(space)} mm is free at the end stop';
     var skin = body - 2 * AXIAL_GAP;
     if (!(skin > LIP + 1)) throw 'Way cover ${row.id} folds to ${body} mm: too short for its skins';
     // Each loose skin keeps its lip on the next smaller skin: neighbours are no farther apart than a skin is long less the lip.
@@ -114,7 +123,8 @@ class WayCoverPlan {
    */
   public function innerLow(level:Int):Float return shape.open ? -1 : -innerHalfHeight(level);
 
-  public function innerHigh(level:Int):Float return shape.open ? height + row.gap + level * step() : innerHalfHeight(level);
+  public function innerHigh(level:Int):Float return shape.open
+    ? height + row.gap + level * step() : innerHalfHeight(level);
 
   /** The nominal opening up the frame (below the surface for an open cover, so a cut goes through), mm. */
   public function openingLow():Float return shape.open ? -1 : -height / 2;

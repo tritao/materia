@@ -6,7 +6,7 @@ import materia.tooling.panel.PanelPlan.PanelOperation;
  * cannot worsen a precedence-only schedule; every level is exactly one load.
  */
 class PanelToolOrder {
-  public static function order(operations:Array<PanelOperation>, number:PanelOperation -> Int):Array<PanelOperation> {
+  public static function order(operations:Array<PanelOperation>, number:PanelOperation->Int):Array<PanelOperation> {
     var tools = [for (op in operations) number(op)], unique:Array<Int> = [];
     for (tool in tools) if (unique.indexOf(tool) < 0) unique.push(tool);
     unique.sort((a, b) -> a - b);

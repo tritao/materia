@@ -20,8 +20,7 @@ private class ClockRoute {
 class ClockMappings {
   final mappings:Array<ClockMapping> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   /** Replaces an older mapping for the same directed clock pair. */
   public function add(mapping:ClockMapping):Void {
@@ -59,10 +58,8 @@ class ClockMappings {
             ambiguous = false;
           } else {
             var difference = ClockMapping.checkedSubtract(mapped.valueNs, best.valueNs);
-            if (difference == null || Int64.compare(difference, Int64.ofInt(1)) > 0 || Int64.compare(
-              difference,
-              Int64.ofInt(-1)
-            ) < 0) ambiguous = true;
+            if (difference == null || Int64.compare(difference, Int64.ofInt(1)) > 0 || Int64.compare(difference,
+              Int64.ofInt(-1)) < 0) ambiguous = true;
           }
         } else {
           var visited = route.visited.copy();

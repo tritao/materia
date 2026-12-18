@@ -20,10 +20,8 @@ class SafetyRelay extends AssumedCatalogComponent {
   public function new(?v:ComponentValues) {
     super("safety-relay", "dual-channel safety relay with delayed contacts", "device housing", inputs(), v);
     positive(["supplyVoltage", "stopDelay", "width", "depth", "height"]);
-    require(
-      parameterCount("immediateContacts") > 0 && parameterCount("delayedContacts") > 0,
-      "relay needs immediate and delayed contacts"
-    );
+    require(parameterCount("immediateContacts") > 0 && parameterCount("delayedContacts") > 0,
+      "relay needs immediate and delayed contacts");
     addConnector("din", Mount, F.translation(0, 0, 0));
     for (i in 1...3) addPort({
       name: "safety_input" + i,
@@ -50,18 +48,25 @@ class SafetyRelay extends AssumedCatalogComponent {
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.control.safety-relay",
-      inputs(), v -> new SafetyRelay(v)).numbered(v -> 'SAFETY-RELAY-ASSUMED-${Dimension.format(v.number("supplyVoltage"))}V-'
-        + '${Dimension.format(v.number("stopDelay"))}S-${v.integer("immediateContacts")}I-${v.integer("delayedContacts")}D').procured(_ -> Buy(null, null, null)).requiringInputs(["supplyVoltage"], ["immediateContacts", "delayedContacts"], ["stopDelay"]));
+      inputs(),
+      v -> new SafetyRelay(v)).numbered(v -> 'SAFETY-RELAY-ASSUMED-${Dimension.format(v.number("supplyVoltage"))}V-'
+      + '${Dimension.format(v.number("stopDelay"))}S-${v.integer("immediateContacts")}I-${v.integer("delayedContacts")}D')
+      .procured(_ -> Buy(null, null, null)).requiringInputs(["supplyVoltage"], [
+        "immediateContacts",
+        "delayedContacts"
+      ], ["stopDelay"]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   /** A housing, not a solid block: mass from the envelope at an assumed effective density. */
   override function effectiveDensity():Null<Float> return machinekit.component.EffectiveDensities.DinRailElectronics;
 
-  override public function presentationView():Null<machinekit.component.ComponentView
-    > return machinekit.power.DinRailDevice.view();
+  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.power
+    .DinRailDevice.view();
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, n("width"), n("depth"), n("height")) : machinekit.power.DinRailDevice.record(b, n("width"), n("depth"), n("height"));
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, n("width"), n("depth"),
+      n("height")) : machinekit.power.DinRailDevice.record(b, n("width"), n("depth"), n("height"));
   }
   override public function io():MachineIo return {inputs: ["healthy"], outputs: [], analogOutputs: []};
 

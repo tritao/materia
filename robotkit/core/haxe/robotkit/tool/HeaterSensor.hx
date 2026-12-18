@@ -52,7 +52,8 @@ class HeaterSensor {
     if (code == SENSOR_SHORT) return "heater: the thermistor reads shorted";
     if (code == OVER_TEMPERATURE) return "heater: over temperature";
     if (code
-      == NOT_HEATING) return "heater: thermal runaway, it is not heating (the heater or thermistor is disconnected, or a draught takes the heat)";
+      == NOT_HEATING)
+      return "heater: thermal runaway, it is not heating (the heater or thermistor is disconnected, or a draught takes the heat)";
     if (code == LEFT_BAND) return "heater: thermal runaway, it left its target and did not come back";
     if (code
       == COLD_EXTRUSION) return "heater: cold extrusion, the extruder pushed filament below the minimum temperature";

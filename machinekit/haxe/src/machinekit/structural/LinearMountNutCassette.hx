@@ -35,27 +35,27 @@ class LinearMountNutCassette extends MachineComponent {
     P.requiredText("sourceFingerprint")
   ];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.structural.linear-mount-nut-cassette",
+    return recipe.get(() -> new ComponentType("machinekit.structural.linear-mount-nut-cassette",
       inputs(),
       v -> new LinearMountNutCassette(v),
       false,
       false,
       null,
       false,
-      new ComponentValues().setToken(
-        "sourceFingerprint",
-        haxe.crypto.Sha256.encode("metadata-only; derive production source from MountedElement")
-      ).setToken(
-        "stations",
-        '[{"connector":"metadata-example","x":0,"y":0}]'
-      )
-    ).numbered(v -> 'NUT-CASSETTE-${v.token("size")}-${v.token("layout").toUpperCase()}').purchaseKeyed(v -> {
-      var rows:Array<Dynamic> = haxe.Json.parse(v.token("stations"));
-      var coordinates = [for (row in rows) ComponentNumberKey.encode(row.x) + "," + ComponentNumberKey.encode(row.y)];
-      return [ComponentNumberKey.encode(v.number("length")), ComponentNumberKey.encode(v.number("width")),
-        v.token("size"), v.token("layout"), coordinates.join(";")].join("|");
-    }).procured(_ -> Make("machining")));
+      new ComponentValues().setToken("sourceFingerprint",
+      haxe.crypto.Sha256.encode("metadata-only; derive production source from MountedElement")).setToken("stations",
+      '[{"connector":"metadata-example","x":0,"y":0}]'))
+      .numbered(v -> 'NUT-CASSETTE-${v.token("size")}-${v.token("layout").toUpperCase()}').purchaseKeyed(v -> {
+        var rows:Array<Dynamic> = haxe.Json.parse(v.token("stations"));
+        var coordinates = [for (row in rows) ComponentNumberKey.encode(row.x) + "," + ComponentNumberKey.encode(row.y)];
+        return [
+          ComponentNumberKey.encode(v.number("length")),
+          ComponentNumberKey.encode(v.number("width")),
+          v.token("size"),
+          v.token("layout"),
+          coordinates.join(";")
+        ].join("|");
+      }).procured(_ -> Make("machining")));
   }
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(inputs(), overrides, false);
@@ -89,20 +89,19 @@ class LinearMountNutCassette extends MachineComponent {
       || Math.abs(stations[0].y) < 18)) throw "Compact cassette requires the opposed two-bolt cleat pattern";
     v.setToken("stations", haxe.Json.stringify(stations));
     super("LINEAR-MOUNT-NUT-CASSETTE", "Removable M6 mount nut cassette", "steel C45", false, v);
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source", "").setToken("ratingsBasis", "Stated")));
+    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
+      "").setToken("ratingsBasis", "Stated")));
     lockManufacturingMaterial("steel C45");
     var stock = {x: -width / 2, y: -length / 2, z: 0.0, width: width, depth: length, height: height};
     for (hole in serviceThreads()) materia.casting.InsertStages.validateServiceHole(hole, stock);
     addFacet(InsertHoles.facet(serviceThreads(), width, length, height));
     addConnector("mount", Mount, F.axial(0, 0, 0));
   }
-  public static function fromElement(
-    element:MountedElement,
-    placement:materia.assembly.AssemblyRecord.AssemblyFrame,
-    length:Float,
-    width:Float = 24,
-    compact:Bool = false
-  ):LinearMountNutCassette {
+  public static function fromElement(element:MountedElement,
+      placement:materia.assembly.AssemblyRecord.AssemblyFrame,
+      length:Float,
+      width:Float = 24,
+      compact:Bool = false):LinearMountNutCassette {
     machinekit.design.DesignGeometry.validateFrame(placement);
     var rows:Array<MountNutStation> = [];
     for (c in element.connectors) {
@@ -112,19 +111,11 @@ class LinearMountNutCassette extends MachineComponent {
       rows.push({connector: c.name, x: pose.x, y: pose.y});
     }
     return new LinearMountNutCassette(new ComponentValues().setNumber("length",
-      length).setNumber("width", width).setToken(
-        "layout",
-        compact ? "compact-centre-service" : "end-service"
-      ).setToken(
-        "size",
-        element.thread.designation
-      ).setToken(
-        "stations",
-        haxe.Json.stringify(rows)
-      ).setToken(
-        "sourceFingerprint",
-        element.fingerprint("nut-cassette")
-      ));
+      length).setNumber("width", width).setToken("layout",
+      compact ? "compact-centre-service" : "end-service").setToken("size",
+      element.thread.designation).setToken("stations",
+      haxe.Json.stringify(rows)).setToken("sourceFingerprint",
+      element.fingerprint("nut-cassette")));
   }
   public function pocketStations():Array<MountNutStation> return stations.map(s -> ({
     connector: s.connector,
@@ -136,14 +127,11 @@ class LinearMountNutCassette extends MachineComponent {
     return [for (end in [-1, 1]) {
       var hole = InsertHoles.records(InsertHoles.tappedBlind(choice, height, C45Bright))[0];
       hole.id = end < 0 ? "cover-front" : "cover-back";
-      hole.frame = compact ? F.translation(0, end * 4, 0) : F.translation(
-        end < 0 ? 6.5 : -6.5,
+      hole.frame = compact ? F.translation(0, end * 4, 0) : F.translation(end < 0 ? 6.5 : -6.5,
         end * (length / 2 - 8),
-        0
-      );
+        0);
       hole;
-    }
-    ];
+    }];
   }
   public function serviceThreads():Array<materia.casting.InsertHole> {
     var holes = coverThreads();
@@ -152,12 +140,10 @@ class LinearMountNutCassette extends MachineComponent {
     for (end in [-1, 1]) {
       var hole = InsertHoles.records(InsertHoles.tappedBlind(choice, 7.75, C45Bright))[0];
       hole.id = end < 0 ? "pull-front" : "pull-back";
-      hole.frame = F.fromRotationMatrix(
-        0,
+      hole.frame = F.fromRotationMatrix(0,
         end * length / 2,
         height / 2,
-        end < 0 ? [1, 0, 0, 0, 0, 1, 0, -1, 0] : [1, 0, 0, 0, 0, -1, 0, 1, 0]
-      );
+        end < 0 ? [1, 0, 0, 0, 0, 1, 0, -1, 0] : [1, 0, 0, 0, 0, -1, 0, 1, 0]);
       holes.push(hole);
     }
     return holes;
@@ -185,27 +171,24 @@ class LinearMountNutCassette extends MachineComponent {
       hole.frame.y = h.frame.y;
       holes.push(hole);
     }
-    return new LinearMountSteel(new ComponentValues().setNumber("width", width).setNumber("length", length).setNumber(
-      "thickness",
-      2
-    ).setToken(
-      "role",
-      "carrier"
-    ).setToken(
-      "holes",
-      InsertHoles.fromNeutral(holes)
-    ));
+    return new LinearMountSteel(new ComponentValues().setNumber("width", width).setNumber("length",
+      length).setNumber("thickness",
+      2).setToken("role",
+      "carrier").setToken("holes",
+      InsertHoles.fromNeutral(holes)));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var cage = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, height), "Cage");
     var drilled = InsertHoles.recordDrilled(b, cage, serviceThreads(), width, length, height);
     if (stations.length == 0) return drilled;
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     for (k => s in stations) {
       var plane = new cadkit.modeling.Plane(new Vector(s.x, s.y, -0.1), Vector.X(), Vector.Z());
-      tools.push(b.extrude(b.polygon(cadkit.modeling.Polygon.regular(6, nut.acrossFlats + 0.5), plane), height - washer.thickness + 0.1));
+      tools.push(b.extrude(b.polygon(cadkit.modeling.Polygon.regular(6, nut.acrossFlats + 0.5), plane),
+        height - washer.thickness + 0.1));
       labels.push('Nut pocket ${k + 1}');
       tools.push(b.cylinderZ((washer.outerDiameter + 0.5) / 2, height - washer.thickness, height + 0.1, s.x, s.y));
       labels.push('Washer seat ${k + 1}');

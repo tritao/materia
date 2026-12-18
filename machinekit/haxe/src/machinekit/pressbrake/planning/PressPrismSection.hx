@@ -23,7 +23,7 @@ class PressPrismSection {
       crossings(points, vertices[i], vertices[i + count], first, last);
     }
     points.sort(function(a:Point2,
-      b:Point2):Int return a.x < b.x ? -1 : a.x > b.x ? 1 : a.y < b.y ? -1 : a.y > b.y ? 1 : 0);
+        b:Point2):Int return a.x < b.x ? -1 : a.x > b.x ? 1 : a.y < b.y ? -1 : a.y > b.y ? 1 : 0);
     var unique:Array<Point2> = [];
     for (point in points) if (unique.length == 0
       || point.distance(unique[unique.length - 1]) > 1e-10) unique.push(point);
@@ -48,10 +48,8 @@ class PressPrismSection {
     if (a.x == b.x) return;
     for (x in [first, last]) {
       var fraction = (x - a.x) / (b.x - a.x);
-      if (fraction >= 0 && fraction <= 1) points.push(new Point2(
-        a.y + fraction * (b.y - a.y),
-        a.z + fraction * (b.z - a.z)
-      ));
+      if (fraction >= 0 && fraction <= 1) points.push(new Point2(a.y + fraction * (b.y - a.y),
+        a.z + fraction * (b.z - a.z)));
     }
   }
 }

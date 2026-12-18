@@ -17,11 +17,17 @@ class SheetHolesSmoke {
     if (!value) throw "SheetHolesSmoke: " + label;
   }
 
-  static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)), '$label: $a vs $b');
+  static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)),
+    '$label: $a vs $b');
 
   /** A 100 x 60 x 2 plate (material z -2..0) with a 10 mm flange up along y = 0 (its wall at y -4..-2, z 2..12). */
   static function plate(b:DocumentBuilder):SheetFeature {
-    var base = b.sheetBase(b.polygonSketch([new Vector(0, 0), new Vector(100, 0), new Vector(100, 60), new Vector(0, 60)]),
+    var base = b.sheetBase(b.polygonSketch([
+      new Vector(0, 0),
+      new Vector(100, 0),
+      new Vector(100, 60),
+      new Vector(0, 60)
+    ]),
       SheetDemoParts.materialA(), b.length("thickness", 2));
     return b.sheetFlange(base, [{wall: 1, identity: "sketch:e0"}], 10, Math.PI / 2, 2);
   }
@@ -59,7 +65,13 @@ class SheetHolesSmoke {
     document.close();
 
     var failures = 0;
-    var blind:HoleSpec = {frame: F.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]), x: 30, y: -30, diameter: 6, depth: 1};
+    var blind:HoleSpec = {
+      frame: F.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]),
+      x: 30,
+      y: -30,
+      diameter: 6,
+      depth: 1
+    };
     var misses:HoleSpec = {frame: F.identity(), x: 500, y: 500, diameter: 6, depth: 2, through: true};
     for (hole in [blind, misses]) {
       var bad = new DocumentBuilder();

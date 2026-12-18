@@ -45,13 +45,11 @@ class SimulatedToolSensorAdapter {
     if (binding == null || selection.active() != binding.runtime) return false;
     if (frame.kind != binding.kind
       || frame.image != null || frame.values.length != 1) throw 'Tool sensor "${frame.sensorId}" has the wrong payload';
-    if (frame.sourceClockId != selection
-      .selectedClockId()) throw 'Tool sensor "${frame.sensorId}" uses a different source clock from tool selection';
+    if (frame.sourceClockId != selection.selectedClockId())
+      throw 'Tool sensor "${frame.sensorId}" uses a different source clock from tool selection';
     if (Int64.compare(frame.sourceTimestampNs,
-      selection.selectedAtNs()) < 0 || (binding.lastSequence != null && Int64.compare(
-        frame.sequence,
-        binding.lastSequence
-      ) <= 0)) return false;
+      selection.selectedAtNs()) < 0 || (binding.lastSequence != null && Int64.compare(frame.sequence,
+      binding.lastSequence) <= 0)) return false;
     var value = frame.values.get(0);
     switch binding.kind {
       case "tool_contact":

@@ -40,8 +40,7 @@ class LinearBearing extends MachineComponent {
   ];
 
   public static function catalog():Catalog<LinearBearingSpec> {
-    return table.get(() -> new Catalog(
-      "linear bearing",
+    return table.get(() -> new Catalog("linear bearing",
       spec -> spec.designation,
       rows(),
       _ -> ({
@@ -51,8 +50,7 @@ class LinearBearing extends MachineComponent {
         dimensionKind: Nominal,
         conformance: NominalEnvelope,
         verifiedFields: ["boreDiameter", "outerDiameter", "length"]
-      })
-    ));
+      })));
   }
 
   public static function metric(designation:String):LinearBearing return new LinearBearing(catalog().get(designation));
@@ -62,12 +60,10 @@ class LinearBearing extends MachineComponent {
   private function new(spec:LinearBearingSpec, codeOnly:Bool = false) {
     if (!(spec.boreDiameter > 0) || !(spec.outerDiameter > spec.boreDiameter)
       || !(spec.length > 0)) throw 'Linear bearing ${spec.designation} has inconsistent dimensions';
-    super(
-      codeOnly ? machinekit.component.MachineComponent.customDesignation("LINEAR-BEARING", spec) : spec.designation,
+    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("LINEAR-BEARING", spec) : spec.designation,
       'Linear ball bearing ${spec.designation}',
       "steel",
-      codeOnly
-    );
+      codeOnly);
     this.spec = spec;
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, spec.length / 2));
@@ -80,7 +76,8 @@ class LinearBearing extends MachineComponent {
    * One turned section from the bore out. The preview steps the outside down at both ends (retaining-ring style rims) and
    * recesses a seal track into each end face, all within the catalogue diameter; the envelope is the plain annulus.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     if (detail == Envelope) return RingParts.annulus(b, outerDiameter, boreDiameter, length);
     var bore = boreDiameter / 2, outer = outerDiameter / 2, l = length;
     var rimWidth = Math.min(1.2, l / 8), rimInner = outer - Math.min(0.2, outerDiameter * 0.02);
@@ -88,24 +85,23 @@ class LinearBearing extends MachineComponent {
     var sealOuter = Math.min(outer - 0.5, sealInner + 0.8), seals = sealOuter > sealInner;
     var section = new cadkit.parametric.recording.Outline(bore, 0);
     if (seals) section.line(sealInner, 0).line(sealInner, sealWidth).line(sealOuter, sealWidth).line(sealOuter, 0);
-    section.line(rimInner, 0).line(rimInner, rimWidth).line(outer, rimWidth).to("outside", outer, l - rimWidth).line(rimInner, l - rimWidth)
+    section.line(rimInner, 0).line(rimInner, rimWidth).line(outer, rimWidth).to("outside", outer,
+      l - rimWidth).line(rimInner, l - rimWidth)
       .line(rimInner, l);
-    if (seals) section.line(sealOuter, l).line(sealOuter, l - sealWidth).line(sealInner, l - sealWidth).line(sealInner, l);
+    if (seals) section.line(sealOuter, l).line(sealOuter, l - sealWidth).line(sealInner, l - sealWidth).line(sealInner,
+      l);
     return b.label(section.line(bore, l).close("bore").turned(b), "Bearing");
   }
 
   /** Diameter of the round guide rod for a named shaft fit. The allowance is diametral. */
-  public function guideRodDiameter(fit:BearingShaftFit = Slip):Float return boreDiameter + BearingFit.shaftAllowance(
-    fit,
-    boreDiameter
-  );
+  public function guideRodDiameter(fit:BearingShaftFit = Slip):Float return boreDiameter
+    + BearingFit.shaftAllowance(fit,
+    boreDiameter);
 
   /** Diameter of the carriage seat for a named housing fit. The allowance is diametral. */
   public function housingSeatDiameter(fit:BearingHousingFit = Slip):Float return outerDiameter
-    + BearingFit.housingAllowance(
-      fit,
-      outerDiameter
-    );
+    + BearingFit.housingAllowance(fit,
+    outerDiameter);
 
   /** Cylindrical carriage seat tool for this bearing and housing fit. */
   public function housingSeat(?depth:Float, fit:BearingHousingFit = Slip):Part {
@@ -121,12 +117,10 @@ class LinearBearing extends MachineComponent {
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
-      "machinekit.motion.linear-bearing",
+    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.linear-bearing",
       [ComponentRecipeSupport.catalog("designation", LinearBearing.catalog(), "LM8UU")],
       v -> LinearBearing.metric(v.token("designation")),
-      true
-    ));
+      true));
   }
 
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();

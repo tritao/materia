@@ -24,30 +24,26 @@ class SceneInteraction {
 
   /** Replaces any pending request with a new asynchronous GPU hover query. */
   public function requestHover(renderer:SceneRenderer,
-    snapshot:SceneSnapshot, width:Int, height:Int, x:Int, y:Int):Void {
+      snapshot:SceneSnapshot, width:Int, height:Int, x:Int, y:Int):Void {
     ensureLive();
-    var result = NativeKitSceneInteraction.nkscene_interaction_request_hover(
-      owner.borrow(),
+    var result = NativeKitSceneInteraction.nkscene_interaction_request_hover(owner.borrow(),
       renderer.nativeExecutor(),
       renderer.nativePlan(),
       snapshot.nativeHandle(),
       width,
       height,
       x,
-      y
-    );
+      y);
     check(result, "sceneInteraction.requestHover");
   }
 
   /** Polls the current hover request without blocking. */
   public function pollHover(renderer:SceneRenderer, snapshot:SceneSnapshot):InteractionHoverResult {
     ensureLive();
-    var result = NativeKitSceneInteraction.nkscene_interaction_poll_hover(
-      owner.borrow(),
+    var result = NativeKitSceneInteraction.nkscene_interaction_poll_hover(owner.borrow(),
       renderer.nativeExecutor(),
       renderer.nativePlan(),
-      snapshot.nativeHandle()
-    );
+      snapshot.nativeHandle());
     check(result.status, "sceneInteraction.pollHover");
     return switch (result.out_state) {
       case 0:
@@ -70,18 +66,14 @@ class SceneInteraction {
 
   public function applyPick(pick:PickResult, mode:SelectionMode):Void {
     ensureLive();
-    check(
-      NativeKitSceneInteraction.nkscene_interaction_apply_pick(owner.borrow(), pick.nativeValue(), mode),
-      "sceneInteraction.applyPick"
-    );
+    check(NativeKitSceneInteraction.nkscene_interaction_apply_pick(owner.borrow(), pick.nativeValue(), mode),
+      "sceneInteraction.applyPick");
   }
 
   public function select(node:NodeId, mode:SelectionMode):Void {
     ensureLive();
-    check(
-      NativeKitSceneInteraction.nkscene_interaction_select(owner.borrow(), node.nativeValue(), mode),
-      "sceneInteraction.select"
-    );
+    check(NativeKitSceneInteraction.nkscene_interaction_select(owner.borrow(), node.nativeValue(), mode),
+      "sceneInteraction.select");
   }
 
   public function clearSelection():Void {
@@ -92,10 +84,8 @@ class SceneInteraction {
   /** Removes selected or hovered nodes that are absent from this snapshot. */
   public function synchronize(snapshot:SceneSnapshot):Void {
     ensureLive();
-    check(
-      NativeKitSceneInteraction.nkscene_interaction_synchronize(owner.borrow(), snapshot.nativeHandle()),
-      "sceneInteraction.synchronize"
-    );
+    check(NativeKitSceneInteraction.nkscene_interaction_synchronize(owner.borrow(), snapshot.nativeHandle()),
+      "sceneInteraction.synchronize");
   }
 
   public function hovered():Null<PickResult> {
@@ -126,10 +116,9 @@ class SceneInteraction {
   }
 
   /** Applies the current selection as material overrides on a view builder. */
-  public function applySelection(view:SceneView, highlight:Material):SceneView return view.applySelection(
-    selectionSet(),
-    highlight
-  );
+  public function applySelection(view:SceneView,
+      highlight:Material):SceneView return view.applySelection(selectionSet(),
+    highlight);
 
   /** Applies the current hover as a higher-priority material layer. */
   public function applyHover(view:SceneView, highlight:Material):SceneView {

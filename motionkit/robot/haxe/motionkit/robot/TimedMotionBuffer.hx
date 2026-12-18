@@ -6,8 +6,7 @@ import motionkit.trajectory.ShaperImpulses;
 import motionkit.trajectory.Trajectory;
 
 private class BufferRevision {
-  public function new() {
-  }
+  public function new() {}
 }
 
 /** Independently owned output and speculative retained context. */
@@ -22,16 +21,14 @@ private class BufferRevision {
   var nextBuffer:Null<Trajectory>;
   var disposed = false;
 
-  function new(
-    trajectory:Trajectory,
-    start:Int64,
-    end:Int64,
-    finalChunk:Bool,
-    shaped:Bool,
-    revision:BufferRevision,
-    retainedFrom:Int64,
-    nextBuffer:Null<Trajectory>
-  ) {
+  function new(trajectory:Trajectory,
+      start:Int64,
+      end:Int64,
+      finalChunk:Bool,
+      shaped:Bool,
+      revision:BufferRevision,
+      retainedFrom:Int64,
+      nextBuffer:Null<Trajectory>) {
     this.trajectory = trajectory;
     startNs = start;
     endNs = end;
@@ -76,13 +73,11 @@ class TimedMotionBuffer {
   var done = false;
   var revision:Null<BufferRevision>;
 
-  public function new(
-    settings:MotionFilterSettings,
-    projection:Null<CouplingProjection>,
-    drivenJoint:Null<Int>,
-    ?maximumChunkSeconds:Float,
-    eventLeadSeconds:Float = 0.0
-  ) {
+  public function new(settings:MotionFilterSettings,
+      projection:Null<CouplingProjection>,
+      drivenJoint:Null<Int>,
+      ?maximumChunkSeconds:Float,
+      eventLeadSeconds:Float = 0.0) {
     if (settings == null || !Math.isFinite(settings.pressureAdvance) || settings.pressureAdvance < 0
       || !Math.isFinite(settings.pressureAdvanceWindow) || settings.pressureAdvanceWindow <= 0
       || !Math.isFinite(settings.shapingDelay) || settings.shapingDelay < 0 || !Math.isFinite(eventLeadSeconds)
@@ -123,10 +118,9 @@ class TimedMotionBuffer {
     if (finalInput) throw "Cannot append after the final filter input";
     if (raw == null) throw "Motion filter input is required";
     var duration = raw.durationNanoseconds(), nextEnd = Int64.add(end, duration);
-    if (Int64.compare(duration, Int64.ofInt(0)) <= 0 || Int64.compare(nextEnd, end) <= 0 || Int64.compare(
-      Int64.add(nextEnd, tailNs),
-      nextEnd
-    ) < 0) throw "Motion filter input duration is empty or overflows the clock";
+    if (Int64.compare(duration, Int64.ofInt(0)) <= 0 || Int64.compare(nextEnd, end) <= 0
+      || Int64.compare(Int64.add(nextEnd, tailNs),
+      nextEnd) < 0) throw "Motion filter input duration is empty or overflows the clock";
     var previous = buffer;
     var copied = previous == null ? raw.sliceTicks(Int64.ofInt(0), duration) : Trajectory.concatenate([previous, raw]);
     buffer = copied;
@@ -203,10 +197,9 @@ class TimedMotionBuffer {
   /** The caller has certified output and owns its execution plan independently. */
   public function retireCertified(chunk:TimedMotionChunk):Void {
     ensureLive();
-    if (chunk == null || chunk.disposed || revision == null || chunk.revision != revision || Int64.compare(
-      chunk.startNs,
-      published
-    ) != 0) throw "Motion filter preview is stale or foreign";
+    if (chunk == null || chunk.disposed || revision == null || chunk.revision != revision
+      || Int64.compare(chunk.startNs,
+      published) != 0) throw "Motion filter preview is stale or foreign";
     var previous = buffer;
     buffer = chunk.nextBuffer;
     chunk.nextBuffer = null;

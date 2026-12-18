@@ -9,18 +9,18 @@ import materia.project.SceneArtifact.SceneArtifactData;
 /** Robot/tool clearance through the entire prismatic door stroke, at park. Units: mm. */
 class TendingDoorSweepAudit {
   static function pose(f:AssemblyFrame):CollisionPose return new CollisionPose(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
-  public static function run(
-    fixtures:AssemblyState,
-    arm:AssemblyState,
-    placement:AssemblyFrame,
-    tool:SceneArtifactData,
-    ts:AssemblyState,
-    hulls:Map<String, Array<Array<Float>>>,
-    park:Array<Float>,
-    stroke:Float
-  ):Dynamic {
+  public static function run(fixtures:AssemblyState,
+      arm:AssemblyState,
+      placement:AssemblyFrame,
+      tool:SceneArtifactData,
+      ts:AssemblyState,
+      hulls:Map<String, Array<Array<Float>>>,
+      park:Array<Float>,
+      stroke:Float):Dynamic {
     var world = new NativeCollisionWorld(),
-      fixed = world.addBody(0), moving = world.addBody(0), names:Map<Int, String> = [];
+      fixed = world.addBody(0),
+      moving = world.addBody(0),
+      names:Map<Int, String> = [];
     world.setBodyStatic(fixed, true);
     var parked = new AssemblyState(arm.definition, arm.record());
     for (j in 0...6) parked.setJoint("j" + (j + 1), park[j]);
@@ -41,41 +41,36 @@ class TendingDoorSweepAudit {
     for (o in closed.definition.occurrences) {
       var part = [for (p in tool.parts) if (p.id == o.definition) p][0],
         vertices = haxe.io.Bytes.alloc(part.vertexCount * 48);
-      var from = AssemblyFrames.compose(wrist, closed.worldPose(o.id)), to = AssemblyFrames.compose(
-        wrist,
-        open.worldPose(o.id)
-      );
+      var from = AssemblyFrames.compose(wrist, closed.worldPose(o.id)),
+        to = AssemblyFrames.compose(wrist,
+          open.worldPose(o.id));
       for (end in 0...2) for (i in 0...part.vertexCount) {
-        var f = end == 0 ? from : to, p = AssemblyFrames.transformPoint(
-          f,
-          part.vertices.getDouble(i * 24),
-          part.vertices.getDouble(i * 24 + 8),
-          part.vertices.getDouble(i * 24 + 16)
-        );
+        var f = end == 0 ? from : to,
+          p = AssemblyFrames.transformPoint(f,
+            part.vertices.getDouble(i * 24),
+            part.vertices.getDouble(i * 24 + 8),
+            part.vertices.getDouble(i * 24 + 16));
         var index = (end * part.vertexCount + i) * 24;
         vertices.setDouble(index, p.x);
         vertices.setDouble(index + 8, p.y);
         vertices.setDouble(index + 16, p.z);
       }
-      var id = world.add(
-        fixed,
+      var id = world.add(fixed,
         CollisionPose.identity(),
-        Convex(cadkit.ConvexHullVertices.enclosingFromMesh(vertices, part.vertexCount * 2, 0.001, 0.151).vertices)
-      );
+        Convex(cadkit.ConvexHullVertices.enclosingFromMesh(vertices, part.vertexCount * 2, 0.001, 0.151).vertices));
       names.set(id, "tool/" + o.id);
     }
-    var shut = new AssemblyState(fixtures.definition, fixtures.record()), openDoor = new AssemblyState(
-      fixtures.definition,
-      fixtures.record()
-    );
+    var shut = new AssemblyState(fixtures.definition, fixtures.record()),
+      openDoor = new AssemblyState(fixtures.definition,
+        fixtures.record());
     shut.setJoint("mill/door", 0);
     openDoor.setJoint("mill/door", stroke);
     var count = 0;
     for (o in shut.definition.occurrences) {
-      var a = shut.worldPose(o.id), b = openDoor.worldPose(o.id), delta = AssemblyFrames.compose(
-        AssemblyFrames.inverse(a),
-        b
-      );
+      var a = shut.worldPose(o.id),
+        b = openDoor.worldPose(o.id),
+        delta = AssemblyFrames.compose(AssemblyFrames.inverse(a),
+          b);
       if (Math.abs(delta.x) + Math.abs(delta.y) + Math.abs(delta.z) < 1e-8) continue;
       if (Math.abs(delta.qx) + Math.abs(delta.qy) + Math.abs(delta.qz)
         > 1e-9) throw "Door sweep needs prismatic motion";

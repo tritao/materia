@@ -75,10 +75,8 @@ class OutboundScheduler {
       if (item == null
         || item.maxRateHz < 0 || !Math.isFinite(item.maxRateHz)) throw "invalid RKF1 stream subscription";
       if (item.family == OutboundFamily.Essential || item.family == OutboundFamily.Sensor
-        || item.family == OutboundFamily.Camera || item.family == OutboundFamily.Observation) validated.set(
-          item.family,
-          item.maxRateHz
-        );
+        || item.family == OutboundFamily.Camera || item.family == OutboundFamily.Observation) validated.set(item.family,
+        item.maxRateHz);
     }
     rates.clear();
     lastOfferNs.clear();
@@ -201,10 +199,9 @@ class OutboundScheduler {
         keys.splice(nextKey, 1);
         continue;
       }
-      if (Int64.compare(queue.queuedBytes, Int64.ofInt(budgetBytes)) >= 0 || Int64.compare(
-        Int64.add(queue.queuedBytes, Int64.ofInt(frameBytes)),
-        Int64.ofInt(capacityBytes - MIN_ESSENTIAL_RESERVE)
-      ) > 0) {
+      if (Int64.compare(queue.queuedBytes, Int64.ofInt(budgetBytes)) >= 0
+        || Int64.compare(Int64.add(queue.queuedBytes, Int64.ofInt(frameBytes)),
+        Int64.ofInt(capacityBytes - MIN_ESSENTIAL_RESERVE)) > 0) {
         nextKey++;
         continue;
       }

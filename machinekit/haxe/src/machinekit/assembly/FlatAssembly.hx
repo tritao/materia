@@ -63,10 +63,12 @@ class FlatAssembly {
   public function addMember(id:String, component:MachineComponent, pose:AssemblyFrame, includePath:String = ""):Void {
     members.push({id: id, component: component});
     memberById.set(id, component);
-    var entry:AssemblyComponentDefinition = {id: id, connectors: [for (connector in component.connectors()) {
-      name:connector.name, frame:MachineAssembly.copyFrame(connector.frame)
-    }
-    ]};
+    var entry:AssemblyComponentDefinition = {
+      id: id,
+      connectors: [for (connector in component.connectors()) {
+        name: connector.name, frame: MachineAssembly.copyFrame(connector.frame)
+      }]
+    };
     definition.definitions.push(entry);
     var flange = machinekit.robotics.RobotFlangeFacet.of(component);
     if (flange != null) entry.robotFlangeConnector = flange.connector;

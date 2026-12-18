@@ -22,18 +22,15 @@ class PickingStationWorkflow {
           init(required(args, 1));
         case "register":
           var inventory = SheetInventory.open(required(args, 1));
-          var piece = inventory.registerSheet(
-            required(args, 2),
+          var piece = inventory.registerSheet(required(args, 2),
             "birch-ply-18-2440x1220",
             null,
             null,
             null,
             null,
             args.length > 3 ? args[3] : null,
-            args.length > 4 ? args[4] : null
-          );
-          Sys
-            .println('Registered ${piece.id} (${piece.width} × ${piece.height} × ${piece.thickness} ${piece.lengthUnit})');
+            args.length > 4 ? args[4] : null);
+          Sys.println('Registered ${piece.id} (${piece.width} × ${piece.height} × ${piece.thickness} ${piece.lengthUnit})');
         case "allocate":
           var inventory = SheetInventory.open(required(args, 1));
           inventory.allocate(required(args, 2), required(args, 3));
@@ -49,8 +46,7 @@ class PickingStationWorkflow {
             || args[5] != "CONFIRM") throw 'Usage: execute <project> <piece-id> <plan-id> <execution-id> CONFIRM';
           var inventory = SheetInventory.open(args[1]);
           var execution = inventory.execute(args[3], args[2], args[4], true);
-          Sys
-            .println('Recorded ${execution.id}: consumed ${execution.consumedPieceId}, produced ${execution.blanks.length} blanks and ${execution.remnantPieceIds.length} remnants');
+          Sys.println('Recorded ${execution.id}: consumed ${execution.consumedPieceId}, produced ${execution.blanks.length} blanks and ${execution.remnantPieceIds.length} remnants');
         case "status":
           status(required(args, 1));
         case "bom":
@@ -97,14 +93,10 @@ class PickingStationWorkflow {
     if (exportPrefix != null) {
       var targetPlan = inventory.plan(planId), stock = inventory.stockSpec(targetPlan.stockSpecId);
       var requirements = [for (reference in targetPlan.requirements) inventory.requirement(reference.id)];
-      AtomicWrite.text(
-        exportPrefix + ".csv",
-        SheetPlanExporter.csv(targetPlan, stock, requirements, validation, inventory.piece(pieceId))
-      );
-      AtomicWrite.text(
-        exportPrefix + ".svg",
-        SheetPlanExporter.svg(targetPlan, stock, requirements, validation, inventory.piece(pieceId))
-      );
+      AtomicWrite.text(exportPrefix + ".csv",
+        SheetPlanExporter.csv(targetPlan, stock, requirements, validation, inventory.piece(pieceId)));
+      AtomicWrite.text(exportPrefix + ".svg",
+        SheetPlanExporter.svg(targetPlan, stock, requirements, validation, inventory.piece(pieceId)));
       Sys.println('Exported ${exportPrefix}.csv and ${exportPrefix}.svg');
     }
   }
@@ -122,18 +114,18 @@ class PickingStationWorkflow {
   static function status(path:String):Void {
     var inventory = SheetInventory.open(path);
     Sys.println('Stock pieces: ${inventory.record.stockPieces.length}');
-    for (piece in inventory.record.stockPieces) Sys
-      .println('${piece.id} · ${piece.state} · ${piece.width} × ${piece.height} × ${piece.thickness} ${piece.lengthUnit}'
-      + (piece.parentPieceId == null ? "" : ' · from ${piece.parentPieceId}'));
+    for (piece in inventory.record.stockPieces)
+      Sys.println('${piece.id} · ${piece.state} · ${piece.width} × ${piece.height} × ${piece.thickness} ${piece.lengthUnit}'
+        + (piece.parentPieceId == null ? "" : ' · from ${piece.parentPieceId}'));
     Sys.println('Executions: ${inventory.record.executions.length}');
-    for (execution in inventory.record.executions) Sys
-      .println('${execution.id} · ${execution.blanks.length} blanks · ${execution.remnantPieceIds.length} remnants');
+    for (execution in inventory.record.executions)
+      Sys.println('${execution.id} · ${execution.blanks.length} blanks · ${execution.remnantPieceIds.length} remnants');
   }
 
   static function bom():Void {
     Sys.println("Finished-part BOM (separate from consumed sheet stock):");
-    for (line in PickingStationDesign
-      .finishedBom().lines()) Sys.println('${line.partNumber},${line.quantity},${line.material},${line.description}');
+    for (line in PickingStationDesign.finishedBom().lines())
+      Sys.println('${line.partNumber},${line.quantity},${line.material},${line.description}');
   }
 
   static function layoutCheck():Void {
@@ -149,8 +141,7 @@ class PickingStationWorkflow {
     if (station.storagePositions().length != 6
       || preview.assemblyDefinition == null || preview.assemblyDefinition.occurrences.length
       != station.instances().length) throw "Station assembly occurrence count does not match the layout";
-    Sys
-      .println('Virtual station contains ${station.storagePositions().length} addressed positions and ${station.instances().length} selectable occurrences');
+    Sys.println('Virtual station contains ${station.storagePositions().length} addressed positions and ${station.instances().length} selectable occurrences');
   }
 
   static function stationArtifact(path:String):Void {
@@ -201,14 +192,10 @@ class PickingStationWorkflow {
     FileSystem.createDirectory(exportDirectory);
     var firstPlan = inventory.plan("station-default-sheet-1"), firstStock = inventory.stockSpec(firstPlan.stockSpecId);
     var firstRequirements = [for (reference in firstPlan.requirements) inventory.requirement(reference.id)];
-    AtomicWrite.text(
-      exportDirectory + "/station-cut-list.csv",
-      SheetPlanExporter.csv(firstPlan, firstStock, firstRequirements, firstValidation, inventory.piece("sheet-001"))
-    );
-    AtomicWrite.text(
-      exportDirectory + "/station-layout.svg",
-      SheetPlanExporter.svg(firstPlan, firstStock, firstRequirements, firstValidation, inventory.piece("sheet-001"))
-    );
+    AtomicWrite.text(exportDirectory + "/station-cut-list.csv",
+      SheetPlanExporter.csv(firstPlan, firstStock, firstRequirements, firstValidation, inventory.piece("sheet-001")));
+    AtomicWrite.text(exportDirectory + "/station-layout.svg",
+      SheetPlanExporter.svg(firstPlan, firstStock, firstRequirements, firstValidation, inventory.piece("sheet-001")));
     inventory.execute(firstPlan.id, "sheet-001", "station-cut-001", true);
     inventory = SheetInventory.open(path);
     Sys.println('Reopened project after ${inventory.record.executions.length} cutting execution');

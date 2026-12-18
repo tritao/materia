@@ -8,10 +8,8 @@ class FlangeGeometry {
     var edge = outline.segment(selected.loop, selected.segment);
     if (!edge.isLine()) throw new SheetDiagnosis("sheet.bend-edge-mismatch", "A flange span requires a straight edge");
     var length = edge.length();
-    if (gap1 + gap2 >= length - 1e-9) throw new SheetDiagnosis(
-      "sheet.invalid-flange-gap",
-      "End gaps consume the entire bend edge"
-    );
+    if (gap1 + gap2 >= length - 1e-9) throw new SheetDiagnosis("sheet.invalid-flange-gap",
+      "End gaps consume the entire bend edge");
     if (gap1 == 0 && gap2 == 0) return new FlangeBoundary(outline, selected);
     var loops = outline.loops();
     var identities = outline.identities();
@@ -51,10 +49,8 @@ class FlangeGeometry {
     loops[selected.loop] = boundary;
     identities[selected.loop] = boundaryIds;
     origins[selected.loop] = boundaryOrigins;
-    return new FlangeBoundary(
-      new WallOutline(loops[0], loops.slice(1), identities, origins),
-      new WallEdge(attachment, selected.loop)
-    );
+    return new FlangeBoundary(new WallOutline(loops[0], loops.slice(1), identities, origins),
+      new WallEdge(attachment, selected.loop));
   }
   public static function wall(leg:Float, width:Float, extend1:Float, extend2:Float):FlangeBoundary {
     nonnegative(extend1, "extend1");
@@ -81,10 +77,8 @@ class FlangeGeometry {
     return new FlangeBoundary(new WallOutline(segments, [], [ids]), new WallEdge(attachment));
   }
   static function nonnegative(value:Float, name:String):Void {
-    if (!Math.isFinite(value) || value < 0) throw new SheetDiagnosis(
-      "sheet.invalid-flange-dimension",
-      name + " must be finite and nonnegative"
-    );
+    if (!Math.isFinite(value) || value < 0) throw new SheetDiagnosis("sheet.invalid-flange-dimension",
+      name + " must be finite and nonnegative");
   }
 }
 

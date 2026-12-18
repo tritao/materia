@@ -17,22 +17,24 @@ class LinearModulePreview {
   static function preview(module:ScrewLinearModule, title:String):Bytes {
     // Derive the internal module joints without the host's exposed spindle/
     // actuator interfaces, whose mating parts are absent in this standalone view.
-    var internal=new ScrewLinearModule(module.spec);
-    var hardware=internal.deriveFasteners();
-    for(member in module.components()) {
-      var source=internal.component(member.id);
-      var cuts=source.machinedCuts();
-      if(cuts.length>0)member.component.machine(cuts);
+    var internal = new ScrewLinearModule(module.spec);
+    var hardware = internal.deriveFasteners();
+    for (member in module.components()) {
+      var source = internal.component(member.id);
+      var cuts = source.machinedCuts();
+      if (cuts.length > 0) member.component.machine(cuts);
     }
-    for(line in hardware.lines())module.addBomItem(line.item,line.quantity);
+    for (line in hardware.lines()) module.addBomItem(line.item, line.quantity);
     return SceneArtifact.encode(AssemblyPreview.scene(module, title));
   }
 
-  public static function standard():Bytes return preview(new ScrewLinearModule(new ScrewLinearModuleSpec()), "Screw linear module v2 (20 mm)");
+  public static function standard():Bytes return preview(new ScrewLinearModule(new ScrewLinearModuleSpec()),
+    "Screw linear module v2 (20 mm)");
 
   public static function hobberY():Bytes {
     HobberComponents.install();
-    var module = new ScrewLinearModule(HobberSkeleton.reference().moduleSpec(), new HobberYPart(HobberSkeleton.reference(), new ComponentValues().setToken("role", "base")),
+    var module = new ScrewLinearModule(HobberSkeleton.reference().moduleSpec(),
+      new HobberYPart(HobberSkeleton.reference(), new ComponentValues().setToken("role", "base")),
       new HobberYPart(HobberSkeleton.reference(), new ComponentValues().setToken("role", "carriage")));
     return preview(module, "Hobber Y module v2 (30 mm)");
   }

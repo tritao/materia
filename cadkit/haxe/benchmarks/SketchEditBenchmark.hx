@@ -15,14 +15,12 @@ class SketchEditBenchmark {
   static function setDimension(sketch:ConstrainedSketch, id:String, value:Float):Void {
     for (constraint in sketch.constraints()) {
       if (constraint.id == id) {
-        sketch.replaceConstraint(SketchConstraint.raw(
-          constraint.id,
+        sketch.replaceConstraint(SketchConstraint.raw(constraint.id,
           constraint.kind,
           constraint.first,
           constraint.second,
           constraint.third,
-          value
-        ));
+          value));
         return;
       }
     }
@@ -82,8 +80,7 @@ class SketchEditBenchmark {
       authored.solve(null, function() {
         cancellationChecks++;
         return cancellationChecks >= 8;
-      }
-      );
+      });
     } catch (_:EvaluationCancelled) {
       cancelled = true;
     }
@@ -170,53 +167,35 @@ class SketchEditBenchmark {
   }
 
   static function rectangles(count:Int,
-    chained:Bool, width:Float, ?settings:cadkit.sketch.SolverSettings):ConstrainedSketch {
+      chained:Bool, width:Float, ?settings:cadkit.sketch.SolverSettings):ConstrainedSketch {
     var sketch = new ConstrainedSketch(null, "mm", settings);
     for (r in 0...count) {
       var p = [for (i in 0...4) 'r$r.p$i'], x = r * (width + (chained ? 0 : 5)), y = 0.0;
       sketch.addPoint(new SketchPoint(p[0],
-        x + 0.1, y - 0.1)).addPoint(new SketchPoint(p[1], x + width - 0.2, y + 0.2)).addPoint(new SketchPoint(
-          p[2],
-          x + width + 0.3,
-          y + 5.1
-        )).addPoint(new SketchPoint(
-          p[3],
-          x - 0.2,
-          y + 4.9
-        ));
+        x + 0.1, y - 0.1)).addPoint(new SketchPoint(p[1], x + width - 0.2, y + 0.2)).addPoint(new SketchPoint(p[2],
+        x + width + 0.3,
+        y + 5.1)).addPoint(new SketchPoint(p[3],
+        x - 0.2,
+        y + 4.9));
       sketch.addEntity(SketchEntity.line('r$r.bottom',
-        p[0], p[1])).addEntity(SketchEntity.line('r$r.right', p[1], p[2])).addEntity(SketchEntity.line(
-          'r$r.top',
-          p[2],
-          p[3]
-        )).addEntity(SketchEntity.line(
-          'r$r.left',
-          p[3],
-          p[0]
-        ));
+        p[0], p[1])).addEntity(SketchEntity.line('r$r.right', p[1], p[2])).addEntity(SketchEntity.line('r$r.top',
+        p[2],
+        p[3])).addEntity(SketchEntity.line('r$r.left',
+        p[3],
+        p[0]));
       if (chained && r > 0) sketch.addConstraint(SketchConstraint.coincident('r$r.joint', p[0], 'r${r - 1}.p1'));
       else sketch.addConstraint(SketchConstraint.fixed('r$r.origin', p[0]));
       sketch.addConstraint(SketchConstraint.horizontal('r$r.h0',
-        'r$r.bottom')).addConstraint(SketchConstraint.horizontal(
-          'r$r.h1',
-          'r$r.top'
-        )).addConstraint(SketchConstraint.vertical(
-          'r$r.v0',
-          'r$r.right'
-        )).addConstraint(SketchConstraint.vertical(
-          'r$r.v1',
-          'r$r.left'
-        )).addConstraint(SketchConstraint.distance(
-          'r$r.width',
-          p[0],
-          p[1],
-          width
-        )).addConstraint(SketchConstraint.distance(
-          'r$r.height',
-          p[1],
-          p[2],
-          5
-        ));
+        'r$r.bottom')).addConstraint(SketchConstraint.horizontal('r$r.h1',
+        'r$r.top')).addConstraint(SketchConstraint.vertical('r$r.v0',
+        'r$r.right')).addConstraint(SketchConstraint.vertical('r$r.v1',
+        'r$r.left')).addConstraint(SketchConstraint.distance('r$r.width',
+        p[0],
+        p[1],
+        width)).addConstraint(SketchConstraint.distance('r$r.height',
+        p[1],
+        p[2],
+        5));
     }
     return sketch;
   }

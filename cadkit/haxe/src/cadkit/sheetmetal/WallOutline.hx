@@ -6,51 +6,39 @@ class WallOutline {
   final segmentIds:Array<Array<String>>;
   final boundaryOrigins:Array<Array<BoundaryOrigin>>;
 
-  public function new(
-    outer:Array<Segment>,
-    ?holes:Array<Array<Segment>>,
-    ?identities:Array<Array<String>>,
-    ?origins:Array<Array<BoundaryOrigin>>
-  ) {
+  public function new(outer:Array<Segment>,
+      ?holes:Array<Array<Segment>>,
+      ?identities:Array<Array<String>>,
+      ?origins:Array<Array<BoundaryOrigin>>) {
     boundaries = [outer.copy()];
     if (holes != null) for (hole in holes) boundaries.push(hole.copy());
-    if (identities != null && identities.length != boundaries.length) throw new SheetDiagnosis(
-      "sheet.invalid-outline-identity",
-      "Segment identities must cover every loop"
-    );
-    if (origins != null && origins.length != boundaries.length) throw new SheetDiagnosis(
-      "sheet.invalid-boundary-origin",
-      "Boundary origins must cover every loop"
-    );
+    if (identities != null
+      && identities.length != boundaries.length) throw new SheetDiagnosis("sheet.invalid-outline-identity",
+      "Segment identities must cover every loop");
+    if (origins != null
+      && origins.length != boundaries.length) throw new SheetDiagnosis("sheet.invalid-boundary-origin",
+      "Boundary origins must cover every loop");
     segmentIds = [];
     boundaryOrigins = [];
     var seen:Map<String, Bool> = new Map();
     for (i in 0...boundaries.length) {
       var ids = identities == null ? [for (j in 0...boundaries[i].length) i + ":" + j] : identities[i].copy();
-      if (ids.length != boundaries[i].length) throw new SheetDiagnosis(
-        "sheet.invalid-outline-identity",
-        "Segment identities must cover every segment"
-      );
+      if (ids.length != boundaries[i].length) throw new SheetDiagnosis("sheet.invalid-outline-identity",
+        "Segment identities must cover every segment");
       for (id in ids) {
-        if (id == null || id.length == 0 || seen.exists(id)) throw new SheetDiagnosis(
-          "sheet.invalid-outline-identity",
+        if (id == null || id.length == 0 || seen.exists(id)) throw new SheetDiagnosis("sheet.invalid-outline-identity",
           "Segment identities must be nonempty and unique",
-          [id]
-        );
+          [id]);
         seen.set(id, true);
       }
       segmentIds.push(ids);
       var roles:Array<BoundaryOrigin> = origins == null ? [for (segment in boundaries[i]) Authored] : origins[i].copy();
-      if (roles.length != boundaries[i].length) throw new SheetDiagnosis(
-        "sheet.invalid-boundary-origin",
-        "Boundary origins must cover every segment"
-      );
+      if (roles.length != boundaries[i].length) throw new SheetDiagnosis("sheet.invalid-boundary-origin",
+        "Boundary origins must cover every segment");
       for (role in roles) switch (role) {
         case Cut(owner), Relief(owner):
-          if (owner == null || owner.length == 0) throw new SheetDiagnosis(
-            "sheet.invalid-boundary-origin",
-            "Cut and relief boundaries need an authored owner"
-          );
+          if (owner == null || owner.length == 0) throw new SheetDiagnosis("sheet.invalid-boundary-origin",
+            "Cut and relief boundaries need an authored owner");
         case Authored:
           {}
       }
@@ -61,25 +49,21 @@ class WallOutline {
       if (loop.length == 0) throw new SheetDiagnosis("sheet.invalid-outline", "An outline loop cannot be empty");
       var area = 0.0;
       for (j in 0...loop.length) {
-        if (loop[j].end.distance(loop[(j + 1) % loop.length].start) > 1e-8) throw new SheetDiagnosis(
-          "sheet.invalid-outline",
-          "Outline segments must join in authored order"
-        );
+        if (loop[j].end.distance(loop[(j + 1) % loop.length].start) > 1e-8)
+          throw new SheetDiagnosis("sheet.invalid-outline",
+            "Outline segments must join in authored order");
         area += loop[j].area();
       }
-      if ((i == 0 && area <= 1e-12) || (i > 0 && area >= -1e-12)) throw new SheetDiagnosis(
-        "sheet.invalid-outline",
-        "Outer loops must be CCW and holes CW, with nonzero area"
-      );
+      if ((i == 0 && area <= 1e-12) || (i > 0 && area >= -1e-12)) throw new SheetDiagnosis("sheet.invalid-outline",
+        "Outer loops must be CCW and holes CW, with nonzero area");
     }
     if (area() <= 1e-12) throw new SheetDiagnosis("sheet.invalid-outline", "Holes cannot consume the entire wall");
     OutlineGeometry.validate(boundaries);
   }
   public static function rectangle(width:Float, height:Float):WallOutline {
-    if (!Math.isFinite(width) || !Math.isFinite(height) || width <= 0 || height <= 0) throw new SheetDiagnosis(
-      "sheet.invalid-outline",
-      "Rectangle dimensions must be finite and positive"
-    );
+    if (!Math.isFinite(width) || !Math.isFinite(height) || width <= 0
+      || height <= 0) throw new SheetDiagnosis("sheet.invalid-outline",
+      "Rectangle dimensions must be finite and positive");
     return polygon([new Point2(0, 0), new Point2(width, 0), new Point2(width, height), new Point2(0, height)]);
   }
   public static function polygon(points:Array<Point2>):WallOutline {
@@ -92,10 +76,9 @@ class WallOutline {
   }
   public function segment(loop:Int, index:Int):Segment {
     if (loop < 0
-      || loop >= boundaries.length || index < 0 || index >= boundaries[loop].length) throw new SheetDiagnosis(
-        "sheet.bend-edge-mismatch",
-        "The referenced wall segment does not exist"
-      );
+      || loop >= boundaries.length || index < 0
+      || index >= boundaries[loop].length) throw new SheetDiagnosis("sheet.bend-edge-mismatch",
+      "The referenced wall segment does not exist");
     return boundaries[loop][index];
   }
   /** Authored identity for naming; it need not equal the segment's current contour index. */

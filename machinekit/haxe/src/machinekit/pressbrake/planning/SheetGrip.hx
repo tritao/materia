@@ -13,19 +13,16 @@ class SheetGrip {
   public final center:Point2;
   public final faceA:Bool;
   public function new(wall:Int, center:Point2, faceA:Bool) {
-    if (wall <= 0 || center == null) throw new SheetDiagnosis(
-      "press.grip",
-      "A grip needs an authored wall and finite local center"
-    );
+    if (wall <= 0 || center == null) throw new SheetDiagnosis("press.grip",
+      "A grip needs an authored wall and finite local center");
     this.wall = wall;
     this.center = center;
     this.faceA = faceA;
   }
   /** The grip frame follows wall FK; its normal always points away from stock material. */
   public function frame(sheet:Sheet,
-    pose:PressSheetPose):Location return pose.wall(wall).compose(new Location(new Plane(
-      new Vector(center.x, center.y, faceA ? 0 : -sheet.thickness()),
-      Vector.X(),
-      faceA ? Vector.Z() : Vector.Z().scale(-1)
-    )));
+      pose:PressSheetPose):Location return pose.wall(wall)
+    .compose(new Location(new Plane(new Vector(center.x, center.y, faceA ? 0 : -sheet.thickness()),
+    Vector.X(),
+    faceA ? Vector.Z() : Vector.Z().scale(-1))));
 }

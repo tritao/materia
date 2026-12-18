@@ -122,7 +122,7 @@ class SupplierPackageExport {
       },
       // Closed normal-section cutter tooth: x across the tooth (centred), y = height
       // above the pitch line of the generated gear (hob tip is the most negative y).
-      rackTooth: [for (p in region) [p.x, p.y]],
+      rackTooth: [for (p in region)[p.x, p.y]],
       rackRootHasFold: rack.hasRootFold
     };
     sys.io.File.saveContent(args[0], haxe.Json.stringify(data, null, "  "));

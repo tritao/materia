@@ -19,12 +19,10 @@ class SheetBaseFeature extends SheetFeature {
   public final defaultRadiusRatio:Null<Float>;
   public final minRadiusRatio:Null<Float>;
   public final grainAngle:Null<Float>;
-  public function new(
-    source:ConstrainedSketchFeature,
-    stock:SheetMaterial,
-    side:SheetSide = A,
-    ?identities:SheetIdentityLedger
-  ) {
+  public function new(source:ConstrainedSketchFeature,
+      stock:SheetMaterial,
+      side:SheetSide = A,
+      ?identities:SheetIdentityLedger) {
     super(identities);
     this.source = source;
     this.side = side;
@@ -37,15 +35,13 @@ class SheetBaseFeature extends SheetFeature {
     thickness = new Parameter(this, "sheet.thickness", stock.thickness, 0, false, 1e300, ParameterKind.Length);
   }
   public function stock():SheetMaterial {
-    return new SheetMaterial(
-      materialId,
+    return new SheetMaterial(materialId,
       thickness.value,
       bendRule,
       mechanical,
       defaultRadiusRatio,
       minRadiusRatio,
-      grainAngle
-    );
+      grainAngle);
   }
   override public function serializationType():String {
     return "sheet-base";
@@ -59,11 +55,9 @@ class SheetBaseFeature extends SheetFeature {
   override public function buildSheet(context:EvaluationContext):Sheet {
     var geometry = source.profileForEvaluation(context);
     var regions = geometry.regions();
-    if (regions.length != 1) throw new SheetDiagnosis(
-      "sheet.base-region-count",
+    if (regions.length != 1) throw new SheetDiagnosis("sheet.base-region-count",
       "A sheet base requires one connected region, got " + regions.length,
-      ["feature:" + source.id.toInt()]
-    );
+      ["feature:" + source.id.toInt()]);
     var plane = side == SheetSide.A ? geometry.plane : geometry.plane.offset(thickness.value);
     var graph = new Sheet(stock(), plane.location());
     var wall = graph.addWall(SheetProfile.region(regions[0], geometry.plane, geometry.plane));

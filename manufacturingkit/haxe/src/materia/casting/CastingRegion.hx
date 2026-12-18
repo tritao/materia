@@ -30,8 +30,8 @@ class CastingRegionCodec {
 
   public static function record(region:CastingRegion):Dynamic return write(copy(region));
 
-  static function read(raw:Dynamic, depth:Int, budget: {nodes: Int}):CastingRegion {
-    if (depth > MAX_DEPTH ||++ budget.nodes > MAX_NODES) throw "Casting region expression exceeds limit";
+  static function read(raw:Dynamic, depth:Int, budget:{nodes:Int}):CastingRegion {
+    if (depth > MAX_DEPTH || ++budget.nodes > MAX_NODES) throw "Casting region expression exceeds limit";
     return switch CastingRecordCodec.string(raw, "kind") {
       case "placed":
         CastingFeatureCodec.fields(raw, ["kind", "geometry"]);
@@ -44,10 +44,9 @@ class CastingRegionCodec {
       case "drafted":
         CastingFeatureCodec.fields(raw, ["kind", "featureId", "opening", "pose", "depth", "degrees"]);
         var id = CastingRecordCodec.string(raw,
-          "featureId"), opening = CastingProfile.CastingProfileCodec.snapshot(Reflect.field(
-            raw,
-            "opening"
-          ));
+          "featureId"),
+          opening = CastingProfile.CastingProfileCodec.snapshot(Reflect.field(raw,
+            "opening"));
         var pose = CastingRecordCodec.frame(Reflect.field(raw, "pose"));
         var height = CastingRecordCodec.number(raw, "depth"), degrees = CastingRecordCodec.number(raw, "degrees");
         CastingDraftSections.sections(id, opening, pose, height, degrees);
@@ -67,16 +66,16 @@ class CastingRegionCodec {
     };
   }
   static function children(raw:Dynamic,
-    field:String, depth:Int, budget: {nodes: Int}, required:Bool):Array<CastingRegion> {
+      field:String, depth:Int, budget:{nodes:Int}, required:Bool):Array<CastingRegion> {
     var rows = CastingRecordCodec.array(raw, field);
     if (rows.length > MAX_NODES || (required && rows.length == 0)) throw "Invalid casting region operand count";
     var result = [for (row in rows) read(row, depth + 1, budget)];
     result.sort((a, b) -> Reflect.compare(key(write(a)), key(write(b))));
     return result;
   }
-  static function write(region:CastingRegion, depth:Int = 0, ?budget: {nodes: Int}):Dynamic {
+  static function write(region:CastingRegion, depth:Int = 0, ?budget:{nodes:Int}):Dynamic {
     if (budget == null) budget = {nodes: 0};
-    if (depth > MAX_DEPTH ||++ budget.nodes > MAX_NODES) throw "Casting region expression exceeds limit";
+    if (depth > MAX_DEPTH || ++budget.nodes > MAX_NODES) throw "Casting region expression exceeds limit";
     return switch region {
       case Placed(geometry):
         {

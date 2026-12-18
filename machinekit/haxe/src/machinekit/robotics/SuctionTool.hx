@@ -18,19 +18,15 @@ class SuctionTool extends EndEffector {
     addComponent("cup", SuctionCup.model("10.01.01.11401"));
     addComponent("fitting", new PushInFitting("10.08.02.00203"));
     addComponent("sensor", new VacuumPressureSensor(4));
-    addComponent(
-      "hose",
-      RoutedHose.stock(
-        "10.07.09.00001",
-        [
-          new Vector(20, 0, 40),
-          new Vector(35, 0, 60),
-          new Vector(35, 0, 100),
-          new Vector(-30, 0, 100),
-          new Vector(0, 0, 90)
-        ]
-      )
-    );
+    addComponent("hose",
+      RoutedHose.stock("10.07.09.00001",
+      [
+        new Vector(20, 0, 40),
+        new Vector(35, 0, 60),
+        new Vector(35, 0, 100),
+        new Vector(-30, 0, 100),
+        new Vector(0, 0, 90)
+      ]));
     mount("plate", "robot");
     addMate("bar-mate", "fixed", "plate", "tool", "bar", "base");
     addMemberConnector("bar", "ejector-seat", AssemblyFrames.axial(20, 0, 20));

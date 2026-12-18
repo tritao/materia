@@ -44,7 +44,7 @@ class HumanWorker {
   public final body:HumanBody;
   public final actor:HumanActor;
   public final zones:Array<HumanZone> = [];
-  public var onTick:Null<HumanWorker -> HumanWorkerSignals -> Void>;
+  public var onTick:Null<HumanWorker->HumanWorkerSignals->Void>;
   /** Farthest an object's origin may be from the hand's grip point when a hold starts, in metres. */
   public var maxHoldDistance:Float = 0.15;
   /**
@@ -76,7 +76,7 @@ class HumanWorker {
   var bindings:Array<{action:Dynamic, object:SimObject, hand:HumanLimb, both:Bool, grasp:Array<Float>}> = [];
   var lastPick:Null<Pick> = null;
   var lastPlace:Null<Place> = null;
-  var links:Array<{id:String, pose:Void -> SimPose, radius:Float}> = [];
+  var links:Array<{id:String, pose:Void->SimPose, radius:Float}> = [];
   /**
 	 * What one tick's pin, hold, free and re-hold decisions do. The decisions are
 	 * all made first and carried out together at the end of the tick, so none of
@@ -101,10 +101,8 @@ class HumanWorker {
     body = new HumanBody(character);
     startX = startPose.x;
     startY = startPose.y;
-    startHeading = Math.atan2(
-      2 * (startPose.qw * startPose.qz + startPose.qx * startPose.qy),
-      1 - 2 * (startPose.qy * startPose.qy + startPose.qz * startPose.qz)
-    );
+    startHeading = Math.atan2(2 * (startPose.qw * startPose.qz + startPose.qx * startPose.qy),
+      1 - 2 * (startPose.qy * startPose.qy + startPose.qz * startPose.qz));
     body.walker.place(startX, startY, startHeading);
     body.advance(0.0);
     actor = new HumanActor(session, proxy, character.pose, body.rootTransform());
@@ -114,38 +112,32 @@ class HumanWorker {
   }
 
   /** Associates a Pick with a dynamic object and its world grasp point. */
-  public function bindPick(action:Pick, object:SimObject, graspPoint:Array<Float>, hand:HumanLimb = ArmR):Void bind(
-    action,
+  public function bindPick(action:Pick, object:SimObject, graspPoint:Array<Float>,
+      hand:HumanLimb = ArmR):Void bind(action,
     object,
     graspPoint,
     hand,
-    false
-  );
+    false);
 
-  public function bindBothPick(action:Pick, object:SimObject, graspPoint:Array<Float>):Void bind(
-    action,
+  public function bindBothPick(action:Pick, object:SimObject, graspPoint:Array<Float>):Void bind(action,
     object,
     graspPoint,
     ArmL,
-    true
-  );
+    true);
 
   /** Associates a Place with the object to release at its world target. */
-  public function bindPlace(action:Place, object:SimObject, graspPoint:Array<Float>, hand:HumanLimb = ArmR):Void bind(
-    action,
+  public function bindPlace(action:Place, object:SimObject, graspPoint:Array<Float>,
+      hand:HumanLimb = ArmR):Void bind(action,
     object,
     graspPoint,
     hand,
-    false
-  );
+    false);
 
-  public function bindBothPlace(action:Place, object:SimObject, graspPoint:Array<Float>):Void bind(
-    action,
+  public function bindBothPlace(action:Place, object:SimObject, graspPoint:Array<Float>):Void bind(action,
     object,
     graspPoint,
     ArmL,
-    true
-  );
+    true);
 
   function bind(action:Dynamic, object:SimObject, graspPoint:Array<Float>, hand:HumanLimb, both:Bool):Void {
     if (graspPoint.length < 3 || (hand != ArmL && hand != ArmR)) throw "A binding needs a grasp point and hand";
@@ -289,7 +281,7 @@ class HumanWorker {
   }
 
   /** Samples a robot runtime link's collision center after each physics tick. */
-  public function addRobotLinkPose(id:String, pose:Void -> SimPose, radius:Float):Void {
+  public function addRobotLinkPose(id:String, pose:Void->SimPose, radius:Float):Void {
     if (radius < 0.0) throw "Robot link radius must be non-negative";
     links.push({id: id, pose: pose, radius: radius});
   }
@@ -351,7 +343,7 @@ class HumanWorker {
       for (binding in bindings) {
         if (binding.action == current) {
           var grip = Std.isOfType(current,
-            Pick) ? (cast current : Pick).grip : Std.isOfType(current, Place) ? (cast current : Place).grip : false;
+            Pick) ? (cast current:Pick).grip : Std.isOfType(current, Place) ? (cast current:Place).grip : false;
           if (current != lastAction) {
             lastGrip = Std.isOfType(current, Place);
             if (Std.isOfType(current, Pick)) tickEvents.push({
@@ -371,8 +363,8 @@ class HumanWorker {
               hand: binding.hand,
               both: binding.both,
               kind: grip ? HOLD : PIN,
-              carrier : grip ? (binding.both ? twoHandPose() : handPlacement(binding.hand)) : null,
-              touch : grip ? body.gripPoint(binding.hand) : null
+              carrier: grip ? (binding.both ? twoHandPose() : handPlacement(binding.hand)) : null,
+              touch: grip ? body.gripPoint(binding.hand) : null
             });
             if (!grip) placing = {action: current, object: binding.object, hand: binding.hand, both: binding.both};
           }
@@ -397,14 +389,12 @@ class HumanWorker {
       var carrier = [hand.qx, hand.qy, hand.qz, hand.qw];
       var offset = [entry.offset.qx, entry.offset.qy, entry.offset.qz, entry.offset.qw];
       var world = multiply(carrier, offset);
-      var yaw = Math.atan2(
-        2 * (world[3] * world[2] + world[0] * world[1]),
-        1 - 2 * (world[1] * world[1] + world[2] * world[2])
-      );
+      var yaw = Math.atan2(2 * (world[3] * world[2] + world[0] * world[1]),
+        1 - 2 * (world[1] * world[1] + world[2] * world[2]));
       var upright = [0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)];
       var dot = world[0] * upright[0] + world[1] * upright[1] + world[2] * upright[2] + world[3] * upright[3];
       if (dot < 0.0) {
-        upright = [for (value in upright) - value];
+        upright = [for (value in upright) -value];
         dot = -dot;
       }
       var angle = 2 * Math.acos(Math.min(1.0, dot));
@@ -452,11 +442,9 @@ class HumanWorker {
         forgetHeld(event.object);
       } else if (event.kind == REHOLD) {
         var offset = event.carrier;
-        if (offset != null) session.holdObject(
-          event.object,
+        if (offset != null) session.holdObject(event.object,
           event.both ? twoHandCarrier.partBody(0) : handBody(event.hand),
-          offset
-        );
+          offset);
       } else if (event.kind == HOLD) {
         var index = handIndex(event.hand);
         var carrierPose = event.carrier;
@@ -467,10 +455,9 @@ class HumanWorker {
         var offset = relative(carrierPose, objectPose);
         var touch = event.touch;
         if (touch == null) throw "A hold needs the hand's grip point at its grip time";
-        var reach = Math.sqrt(Math.pow(objectPose.x - touch[0], 2) + Math.pow(objectPose.y - touch[1], 2) + Math.pow(
-          objectPose.z - touch[2],
-          2
-        ));
+        var reach = Math.sqrt(Math.pow(objectPose.x - touch[0], 2) + Math.pow(objectPose.y - touch[1],
+          2) + Math.pow(objectPose.z - touch[2],
+          2));
         if (reach > maxHoldDistance) {
           if (job != null) job.abort('the object is $reach m from the hand, beyond the $maxHoldDistance m hold limit');
           events.truncate(0);
@@ -479,10 +466,8 @@ class HumanWorker {
         if (event.both) {
           var right = body.gripPoint(ArmR);
           var rightReach = Math.sqrt(Math.pow(objectPose.x - right[0],
-            2) + Math.pow(objectPose.y - right[1], 2) + Math.pow(
-              objectPose.z - right[2],
-              2
-            ));
+            2) + Math.pow(objectPose.y - right[1], 2) + Math.pow(objectPose.z - right[2],
+            2));
           if (rightReach > maxHoldDistance) {
             if (job != null) job.abort('the object is $rightReach m from the right hand');
             events.truncate(0);
@@ -502,15 +487,13 @@ class HumanWorker {
           var root = body.rootTransform();
           var side = both ? 0.08 : 0.0;
           return [carrier.x + point[0] + root[4] * side, carrier.y + point[1] + root[5] * side, carrier.z + point[2]];
-        }
-        );
+        });
         if (event.both) body.setHeldPoint(ArmR, function() {
           var carrier = twoHandPose();
           var point = rotate(carrier, offset.x, offset.y, offset.z);
           var root = body.rootTransform();
           return [carrier.x + point[0] - root[4] * 0.08, carrier.y + point[1] - root[5] * 0.08, carrier.z + point[2]];
-        }
-        );
+        });
       } else if (pinned.remove(event.object)) {
         session.releaseObject(event.object);
       }
@@ -523,7 +506,7 @@ class HumanWorker {
 	 * a hand is still held out by IK, the retreat is under way and the arm's pose can still swing
 	 * back toward the part, so a part freed on one moment of clearance could be knocked off a table.
 	 */
-  function armsReleased(waiting: {object: SimObject, hand: HumanLimb, both: Bool}):Bool {
+  function armsReleased(waiting:{object:SimObject, hand:HumanLimb, both:Bool}):Bool {
     if (job == null || job.isDone()) return true;
     for (hand in waiting.both ? [ArmL, ArmR] : [waiting.hand]) if (body.reachWeight(hand) > 0.0) return false;
     return true;
@@ -543,20 +526,19 @@ class HumanWorker {
       var capsule = actor.proxy.capsules[index];
       if (capsule.name.indexOf("hand") < 0 && capsule.name.indexOf("forearm") < 0) continue;
       var placement = placements[index];
-      var centre = new SimPose(
-        placement.center[0],
+      var centre = new SimPose(placement.center[0],
         placement.center[1],
         placement.center[2],
         placement.rotation[0],
         placement.rotation[1],
         placement.rotation[2],
-        placement.rotation[3]
-      );
+        placement.rotation[3]);
       var axis = axisZ(centre), half = capsule.length * 0.5;
       var along = (pose.x - centre.x) * axis[0] + (pose.y - centre.y) * axis[1] + (pose.z - centre.z) * axis[2];
       along = Math.max(-half, Math.min(half, along));
       var dx = pose.x - centre.x - axis[0] * along,
-        dy = pose.y - centre.y - axis[1] * along, dz = pose.z - centre.z - axis[2] * along;
+        dy = pose.y - centre.y - axis[1] * along,
+        dz = pose.z - centre.z - axis[2] * along;
       if (Math.sqrt(dx * dx + dy * dy + dz * dz) < capsule.radius + reach) return false;
     }
     return true;
@@ -568,15 +550,13 @@ class HumanWorker {
   /** The hand capsule's world pose for the current animation pose. */
   function handPlacement(hand:HumanLimb):SimPose {
     var placement = actor.proxy.place(body.character.pose, body.rootTransform())[handIndex(hand)];
-    return new SimPose(
-      placement.center[0],
+    return new SimPose(placement.center[0],
       placement.center[1],
       placement.center[2],
       placement.rotation[0],
       placement.rotation[1],
       placement.rotation[2],
-      placement.rotation[3]
-    );
+      placement.rotation[3]);
   }
 
   /** A kinematic midpoint carrier driven by the left and right hand capsules. */
@@ -584,15 +564,13 @@ class HumanWorker {
     var left = handPlacement(ArmL), right = handPlacement(ArmR);
     var root = body.rootTransform();
     var yaw = Math.atan2(root[1], root[0]) * 0.5;
-    return new SimPose(
-      (left.x + right.x) * 0.5,
+    return new SimPose((left.x + right.x) * 0.5,
       (left.y + right.y) * 0.5,
       (left.z + right.z) * 0.5,
       0.0,
       0.0,
       Math.sin(yaw),
-      Math.cos(yaw)
-    );
+      Math.cos(yaw));
   }
 
   function handIndex(hand:HumanLimb):Int {
@@ -628,10 +606,9 @@ class HumanWorker {
       for (zone in zones) {
         if (occupied.indexOf(zone.id) >= 0) continue;
         if (zone.contains(pose.x,
-          pose.y) || zone.contains(pose.x + axis[0] * half, pose.y + axis[1] * half) || zone.contains(
-            pose.x - axis[0] * half,
-            pose.y - axis[1] * half
-          )) occupied.push(zone.id);
+          pose.y) || zone.contains(pose.x + axis[0] * half, pose.y + axis[1] * half)
+          || zone.contains(pose.x - axis[0] * half,
+          pose.y - axis[1] * half)) occupied.push(zone.id);
       }
       for (link in links) {
         var other = link.pose();
@@ -680,14 +657,12 @@ class HumanWorker {
   static function relative(parent:SimPose, child:SimPose):SimPose {
     var inverse = new SimPose(0, 0, 0, -parent.qx, -parent.qy, -parent.qz, parent.qw);
     var point = rotate(inverse, child.x - parent.x, child.y - parent.y, child.z - parent.z);
-    return new SimPose(
-      point[0],
+    return new SimPose(point[0],
       point[1],
       point[2],
       inverse.qw * child.qx + inverse.qx * child.qw + inverse.qy * child.qz - inverse.qz * child.qy,
       inverse.qw * child.qy - inverse.qx * child.qz + inverse.qy * child.qw + inverse.qz * child.qx,
       inverse.qw * child.qz + inverse.qx * child.qy - inverse.qy * child.qx + inverse.qz * child.qw,
-      inverse.qw * child.qw - inverse.qx * child.qx - inverse.qy * child.qy - inverse.qz * child.qz
-    );
+      inverse.qw * child.qw - inverse.qx * child.qx - inverse.qy * child.qy - inverse.qz * child.qz);
   }
 }

@@ -45,35 +45,27 @@ class StockKitTests {
     Assert.near(ball.volume(), 2 / 3 * Math.PI * Math.pow(0.003, 3), "ball tip is a hemisphere", 1e-18);
     var bull = CutterProfile.bullNose(0.006, 0.001, 0.001);
     // Pappus: a quarter disc of the corner radius at distance r - rc + 4rc/3pi.
-    Assert.near(
-      bull.volume(),
+    Assert.near(bull.volume(),
       Math.PI * 0.002 * 0.002 * 0.001 + 2 * Math.PI * (0.002 + 4 * 0.001 / (3 * Math.PI)) * Math.PI * 0.001 * 0.001 / 4,
       "bull-nose corner volume by Pappus",
-      1e-18
-    );
+      1e-18);
 
     var ballTip = CutterProfile.ball(0.006, 0.02).below(0.001);
     // Spherical cap of height h on a sphere of radius R: pi h^2 (3R - h) / 3.
-    Assert.near(
-      ballTip.volume(),
+    Assert.near(ballTip.volume(),
       Math.PI * 0.001 * 0.001 * (3 * 0.003 - 0.001) / 3,
       "ball tip clipped below its equator is a spherical cap",
-      1e-18
-    );
-    Assert.near(
-      ballTip.topRadius(),
+      1e-18);
+    Assert.near(ballTip.topRadius(),
       Math.sqrt(0.003 * 0.003 - 0.002 * 0.002),
       "clipped ball radius at the cut height",
-      1e-15
-    );
+      1e-15);
     var veeTip = CutterProfile.vee(0.006, Math.PI / 2, 0.02).below(0.002);
     Assert.near(veeTip.volume(), Math.PI * 0.002 * 0.002 * 0.002 / 3, "clipped 90 degree V-bit is a cone", 1e-18);
-    Assert.near(
-      CutterProfile.flat(0.006, 0.02).below(0.005).height(),
+    Assert.near(CutterProfile.flat(0.006, 0.02).below(0.005).height(),
       0.005,
       "clipped flat mill keeps only the cut height",
-      1e-15
-    );
+      1e-15);
 
     var held = CutterProfile.ball(0.006, 0.015).withShank(0.006, 0.01).withHolder(0.02, 0.03);
     Assert.near(held.fluteLength(), 0.015, "shank and holder do not cut");

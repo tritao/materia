@@ -30,14 +30,12 @@ class RootDampingTask implements KinematicTask {
   public function orientationError():Float return 0.0;
   public function satisfied():Bool return true;
 
-  public function evaluate(
-    state:KinematicState,
-    snapshot:KinematicSnapshot,
-    layout:JacobianLayout,
-    residual:Array<Float>,
-    jacobian:Array<Float>,
-    row:Int
-  ):Void {
+  public function evaluate(state:KinematicState,
+      snapshot:KinematicSnapshot,
+      layout:JacobianLayout,
+      residual:Array<Float>,
+      jacobian:Array<Float>,
+      row:Int):Void {
     var w = layout.width;
     for (r in 0...6) {
       residual[row + r] = 0.0;

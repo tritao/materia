@@ -8,14 +8,12 @@ class ManufacturingVariant {
   public final status:String;
   final requiredHardware:Array<{partNumber:String, quantity:Int, description:String, material:String}>;
   final pending:Array<String>;
-  public function new(
-    id:String,
-    process:String,
-    material:String,
-    status:String,
-    hardware:Array<{partNumber:String, quantity:Int, description:String, material:String}>,
-    pendingChecks:Array<String>
-  ) {
+  public function new(id:String,
+      process:String,
+      material:String,
+      status:String,
+      hardware:Array<{partNumber:String, quantity:Int, description:String, material:String}>,
+      pendingChecks:Array<String>) {
     if (id == null || id.length == 0 || process == null || process.length == 0 || material == null || material.length
       == 0 || (status != "prototype" && status != "validated")) throw "Invalid manufacturing variant";
     if (hardware == null || pendingChecks == null
@@ -29,15 +27,13 @@ class ManufacturingVariant {
     this.material = material;
     this.status = status;
     requiredHardware = [for (item in hardware) {
-      partNumber:item.partNumber, quantity:item.quantity, description:item.description, material:item.material
-    }
-    ];
+      partNumber: item.partNumber, quantity: item.quantity, description: item.description, material: item.material
+    }];
     pending = pendingChecks.copy();
   }
   public function hardware():Array<{partNumber:String,
     quantity:Int, description:String, material:String}> return [for (item in requiredHardware) {
-    partNumber:item.partNumber, quantity:item.quantity, description:item.description, material:item.material
-  }
-  ];
+      partNumber: item.partNumber, quantity: item.quantity, description: item.description, material: item.material
+    }];
   public function pendingChecks():Array<String> return pending.copy();
 }

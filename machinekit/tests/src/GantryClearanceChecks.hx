@@ -84,19 +84,11 @@ class GantryClearanceChecks {
   }
 
   static function boxesOverlap(a:PartBox,
-    b:PartBox):Bool return Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX) > 1e-7 && Math.min(
-      a.maxY,
-      b.maxY
-    ) - Math.max(
-      a.minY,
-      b.minY
-    ) > 1e-7 && Math.min(
-      a.maxZ,
-      b.maxZ
-    ) - Math.max(
-      a.minZ,
-      b.minZ
-    ) > 1e-7;
+      b:PartBox):Bool return Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX) > 1e-7 && Math.min(a.maxY,
+    b.maxY) - Math.max(a.minY,
+    b.minY) > 1e-7 && Math.min(a.maxZ,
+    b.maxZ) - Math.max(a.minZ,
+    b.minZ) > 1e-7;
 
   /** Members are moved to their poses only for pairs whose boxes, the local boxes carried to the poses, overlap. */
   public function check(state:AssemblyState):Void {
@@ -116,13 +108,12 @@ class GantryClearanceChecks {
       return moved;
     }
     function signature(a:String, b:String):String {
-      var relative = materia.assembly.AssemblyFrames.compose(
-        materia.assembly.AssemblyFrames.inverse(state.worldPose(a)),
-        state.worldPose(b)
-      );
+      var relative =
+        materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(state.worldPose(a)),
+        state.worldPose(b));
       var rotation = [relative.qx, relative.qy, relative.qz, relative.qw], largest = 0;
       for (i in 1...4) if (Math.abs(rotation[i]) > Math.abs(rotation[largest])) largest = i;
-      if (rotation[largest] < 0) rotation = [for (value in rotation) - value];
+      if (rotation[largest] < 0) rotation = [for (value in rotation) -value];
       var values = [relative.x, relative.y, relative.z].concat(rotation);
       return a + "|" + b + "|" + [for (value in values) Std.string(Math.ffloor(value
         * 1e12 + 0.5))].join(",") + "|" + Std.string(chainPositions.get(a)) + "|" + Std.string(chainPositions.get(b));
@@ -192,10 +183,9 @@ class GantryClearanceChecks {
         var part = pinions.get(pair.pinion);
         if (part == null) throw "Missing rack pinion";
         var wheel = machinekit.transmission.RackGeometry.pinion(part);
-        var relative = materia.assembly.AssemblyFrames.compose(
-          materia.assembly.AssemblyFrames.inverse(state.worldPose(pair.rack)),
-          state.worldPose(pair.pinion)
-        );
+        var relative =
+          materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(state.worldPose(pair.rack)),
+          state.worldPose(pair.pinion));
         var joint = shaftJoints.get(pair.pinion);
         if (joint == null) throw "Rack pinion has no shaft joint";
         function periodic(value:Float, period:Float):Float {

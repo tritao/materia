@@ -14,7 +14,7 @@ class SimulationTruthLocalization implements Localization {
   var currentState:Null<LocalizationState> = null;
 
   public function new(simulation:Simulation,
-    robotIndex:Int, ?referenceFrame:String = "map", ?bodyFrame:String = "base") {
+      robotIndex:Int, ?referenceFrame:String = "map", ?bodyFrame:String = "base") {
     if (simulation == null
       || robotIndex < 0) throw "Simulation truth localization requires a simulation and valid robot index";
     this.simulation = simulation;
@@ -41,8 +41,7 @@ class SimulationTruthLocalization implements Localization {
     var sinYaw = 2.0 * (qw * qz + qx * qy);
     var cosYaw = 1.0 - 2.0 * (qy * qy + qz * qz);
     var pose = new Pose2(value.position[0], value.position[1], PlanarMath.atan2(sinYaw, cosYaw));
-    currentState = new LocalizationState(
-      snapshot.sourceSequence,
+    currentState = new LocalizationState(snapshot.sourceSequence,
       pose,
       referenceFrame,
       bodyFrame,
@@ -51,8 +50,7 @@ class SimulationTruthLocalization implements Localization {
       snapshot.sourceTimestampNs,
       snapshot.receivedTimestampNs,
       snapshot.sourceClockId,
-      snapshot.receivedClockId
-    );
+      snapshot.receivedClockId);
     return currentState;
   }
 

@@ -20,11 +20,9 @@ class FinePitchNut extends MachineComponent {
   public function new(diameter:Float = 15, pitch:Float = 1, acrossFlats:Float = 22, height:Float = 6) {
     if (!Math.isFinite(diameter + pitch + acrossFlats + height) || diameter <= 0
       || pitch <= 0 || acrossFlats <= diameter || height <= 0) throw "Invalid fine-pitch nut dimensions";
-    super(
-      'FINE-NUT-M${Dimension.format(diameter)}x${Dimension.format(pitch)}-AF${Dimension.format(acrossFlats)}-H${Dimension.format(height)}',
+    super('FINE-NUT-M${Dimension.format(diameter)}x${Dimension.format(pitch)}-AF${Dimension.format(acrossFlats)}-H${Dimension.format(height)}',
       "Fine-pitch retaining nut (explicit dimensions)",
-      "steel 8"
-    );
+      "steel 8");
     addFacet(EngineeringMetadata.assumed(""));
     this.diameter = diameter;
     this.pitch = pitch;
@@ -35,45 +33,31 @@ class FinePitchNut extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part {
-    var thread = new ThreadSpec(
-      'M${Dimension.format(diameter)}x${Dimension.format(pitch)}',
+    var thread = new ThreadSpec('M${Dimension.format(diameter)}x${Dimension.format(pitch)}',
       diameter,
       pitch,
       1,
       RightHand,
-      true
-    );
-    return HexNut.custom(
-      {size: thread.designation, diameter: diameter, acrossFlats: acrossFlats, height: height},
-      thread
-    ).geometry(detail);
+      true);
+    return HexNut.custom({size: thread.designation, diameter: diameter, acrossFlats: acrossFlats, height: height},
+      thread).geometry(detail);
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.standard.fine-pitch-nut",
+    return recipe.get(() -> new ComponentType("machinekit.standard.fine-pitch-nut",
       [P.length("diameter", 15), P.length("pitch", 1), P.length("acrossFlats", 22), P.length("height", 6)],
       v -> new FinePitchNut(v.number("diameter"), v.number("pitch"), v.number("acrossFlats"), v.number("height")),
-      true
-    ).procured(_ -> Buy(null, null, null)).requiring(v -> {
-      var terms = [for (name in ["diameter", "pitch", "acrossFlats", "height"])
-        machinekit.component.Procurement.ProcurementCodec.requirement(name, "mm", null, null, v.number(name))];
-      terms.push(machinekit.component.Procurement.ProcurementCodec.choice("propertyClass", "8"));
-      return terms;
-    }));
+      true).procured(_ -> Buy(null, null, null)).requiring(v -> {
+        var terms = [for (name in ["diameter", "pitch", "acrossFlats", "height"])
+          machinekit.component.Procurement.ProcurementCodec.requirement(name, "mm", null, null, v.number(name))];
+        terms.push(machinekit.component.Procurement.ProcurementCodec.choice("propertyClass", "8"));
+        return terms;
+      }));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setNumber("diameter",
-    diameter).setNumber(
-      "pitch",
-      pitch
-    ).setNumber(
-      "acrossFlats",
-      acrossFlats
-    ).setNumber(
-      "height",
-      height
-    ).setToken(
-      "material",
-      materialSpec()
-    );
+    diameter).setNumber("pitch",
+    pitch).setNumber("acrossFlats",
+    acrossFlats).setNumber("height",
+    height).setToken("material",
+    materialSpec());
 }

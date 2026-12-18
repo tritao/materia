@@ -19,8 +19,8 @@ private typedef BeltAttachment = {
   var y:Float;
   var z:Float;
   var frame:AssemblyFrame;
-  var world: {x: Float, y: Float, z: Float};
-  var local: {x: Float, y: Float, z: Float};
+  var world:{x:Float, y:Float, z:Float};
+  var local:{x:Float, y:Float, z:Float};
   var currentX:Float;
   var currentY:Float;
 }
@@ -38,7 +38,7 @@ private class BeltDisplay {
   public var route:Array<BeltWrap> = [];
   public var phase:Float = Math.NaN;
   public function new(visual:SceneArtifactBeltVisual,
-    part:AssemblyPart, attachments:Array<BeltAttachment>, driver:Int) {
+      part:AssemblyPart, attachments:Array<BeltAttachment>, driver:Int) {
     this.visual = visual;
     this.part = part;
     this.attachments = attachments;
@@ -58,12 +58,10 @@ class BeltVisuals {
   static inline var DISPLAY_TOLERANCE:Float = 0.01;
   public var updates(default, null):Int = 0;
 
-  public function new(
-    project:ProjectDocumentSession,
-    robot:AssemblyRobot,
-    simulation:robotkit.runtime.Simulation,
-    belts:Array<SceneArtifactBeltVisual>
-  ) {
+  public function new(project:ProjectDocumentSession,
+      robot:AssemblyRobot,
+      simulation:robotkit.runtime.Simulation,
+      belts:Array<SceneArtifactBeltVisual>) {
     this.project = project;
     this.robot = robot;
     this.simulation = simulation;
@@ -127,20 +125,16 @@ class BeltVisuals {
       var routeChanged = display.belt == null;
       for (i in 0...display.attachments.length) {
         var attachment = display.attachments[i], wrap = visual.wraps[i];
-        AssemblyFrames.transformPointInto(
-          frame(attachment.part, poses, attachment.frame),
+        AssemblyFrames.transformPointInto(frame(attachment.part, poses, attachment.frame),
           attachment.x,
           attachment.y,
           attachment.z,
-          attachment.world
-        );
-        AssemblyFrames.transformPointInto(
-          display.inverseFrame,
+          attachment.world);
+        AssemblyFrames.transformPointInto(display.inverseFrame,
           attachment.world.x,
           attachment.world.y,
           attachment.world.z,
-          attachment.local
-        );
+          attachment.local);
         var x = attachment.currentX = attachment.local.x / scale;
         var y = attachment.currentY = attachment.local.y / scale;
         if (display.belt != null && (Math.abs(x - display.route[i].x) > DISPLAY_TOLERANCE
@@ -157,27 +151,25 @@ class BeltVisuals {
           var attachment = display.attachments[i], wrap = visual.wraps[i];
           wraps.push(new BeltWrap(attachment.currentX, attachment.currentY, wrap.radius, wrap.side));
         }
-        display.belt = new TimingBelt(
-          machinekit.transmission.TimingBeltProfile.Custom("CUSTOM", visual.pitch, 0.0),
+        display.belt = new TimingBelt(machinekit.transmission.TimingBeltProfile.Custom("CUSTOM", visual.pitch, 0.0),
           visual.width,
-          wraps
-        );
+          wraps);
         display.route = wraps;
       }
       var mesh = display.mesh;
       mesh.update(display.belt, phase, side, visual.thickness, scale, display.part.center);
       var geometry = new GeometryData();
-      geometry.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, mesh.positions, mesh.vertexCount, 12);
-      geometry.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, mesh.normals, mesh.vertexCount, 12);
+      geometry.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, mesh.positions,
+        mesh.vertexCount, 12);
+      geometry.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, mesh.normals, mesh.vertexCount,
+        12);
       geometry.setIndexBuffer(mesh.indices, mesh.indexCount);
-      geometry.setBounds(
-        mesh.minimum[0],
+      geometry.setBounds(mesh.minimum[0],
         mesh.minimum[1],
         mesh.minimum[2],
         mesh.maximum[0],
         mesh.maximum[1],
-        mesh.maximum[2]
-      );
+        mesh.maximum[2]);
       changed.set("project:" + visual.occurrence, geometry);
       display.phase = phase;
       count++;

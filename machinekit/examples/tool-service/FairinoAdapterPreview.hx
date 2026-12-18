@@ -34,16 +34,12 @@ class FairinoAdapterPreview {
     for (variant in ["Standard", "Expert"]) {
       var adapter = new FairinoDualToolAdapter(variant);
       var restored:FairinoDualToolAdapter = cast FairinoDualToolAdapter.recipeType().create(adapter.values());
-      check(
-        restored.designation == adapter.designation && restored.externalPower == adapter.externalPower,
-        "Recipe round trip"
-      );
+      check(restored.designation == adapter.designation && restored.externalPower == adapter.externalPower,
+        "Recipe round trip");
       check(!adapter.codeOnly && adapter.bom.typeId != null, "Purchased registered BOM component");
       check(adapter.hasPort("powerIn") && adapter.bridges().length == 0, "Unverified wiring must not become a circuit");
-      check(
-        adapter.port("powerIn").connector == (adapter.externalPower ? "externalPower" : "robot"),
-        "Power source distinction"
-      );
+      check(adapter.port("powerIn").connector == (adapter.externalPower ? "externalPower" : "robot"),
+        "Power source distinction");
       var part = adapter.geometry();
       check(part.valid() && part.volume() > 0, "Invalid adapter CAD");
       part.exportStep(dir + "/" + variant.toLowerCase() + ".step");
@@ -53,10 +49,8 @@ class FairinoAdapterPreview {
       single.addComponent("adapter", adapter);
       single.exposePort("robotSignal", "adapter", "robotSignal");
       single.exposePort("powerIn", "adapter", "powerIn");
-      sys.io.File.saveBytes(
-        dir + "/" + variant.toLowerCase() + ".mtrg",
-        SceneArtifact.encode(AssemblyPreview.scene(single, "Fairino " + variant + " estimated layout"))
-      );
+      sys.io.File.saveBytes(dir + "/" + variant.toLowerCase() + ".mtrg",
+        SceneArtifact.encode(AssemblyPreview.scene(single, "Fairino " + variant + " estimated layout")));
       assembly.addComponent(variant, adapter, AssemblyFrames.translation(variant == "Expert" ? 100 : 0, 0, 0));
       records.push({
         variant: variant,
@@ -77,20 +71,14 @@ class FairinoAdapterPreview {
     selected.group("Tool adapters");
     machinekit.robotics.DhDualGripperServices.addPurchases(selected);
     var selectedBom = selected.billOfMaterials();
-    check(
-      selectedBom.lines().length == 1
+    check(selectedBom.lines().length == 1
       && selectedBom.quantity("ICACX1500GSCEXP") == 1 && selectedBom.quantity("ICACX1500GSCSTA") == 0,
-      "Dual PGC selection must purchase one Expert"
-    );
-    sys.io.File.saveContent(
-      dir + "/selected-dual-gripper-bom.json",
-      haxe.Json.stringify(selectedBom.lines(), null, "  ")
-    );
+      "Dual PGC selection must purchase one Expert");
+    sys.io.File.saveContent(dir + "/selected-dual-gripper-bom.json",
+      haxe.Json.stringify(selectedBom.lines(), null, "  "));
     var bom = assembly.billOfMaterials();
-    check(
-      bom.lines().length == 2 && bom.quantity("ICACX1500GSCSTA") == 2 && bom.quantity("ICACX1500GSCEXP") == 1,
-      "Assembly BOM aggregation"
-    );
+    check(bom.lines().length == 2 && bom.quantity("ICACX1500GSCSTA") == 2 && bom.quantity("ICACX1500GSCEXP") == 1,
+      "Assembly BOM aggregation");
     sys.io.File.saveContent(dir + "/bom-check.json", haxe.Json.stringify(bom.lines(), null, "  "));
     sys.io.File.saveContent(dir + "/products.json", haxe.Json.stringify(records, null, "  "));
     Sys.println("Both adapter CAD exports, recipe round trips, power endpoints and assembly BOM aggregation passed: "

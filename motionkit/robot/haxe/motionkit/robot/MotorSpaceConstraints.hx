@@ -145,13 +145,11 @@ class MotorSpaceConstraints {
   }
 
   /** A straight joint move with one jerk-limited progress profile, so all motor sums remain bounded. */
-  public function move(
-    start:Array<Float>,
-    goal:Array<Float>,
-    velocity:Array<Float>,
-    acceleration:Array<Float>,
-    jerk:Array<Float>
-  ):Trajectory {
+  public function move(start:Array<Float>,
+      goal:Array<Float>,
+      velocity:Array<Float>,
+      acceleration:Array<Float>,
+      jerk:Array<Float>):Trajectory {
     var delta = [for (i in 0...start.length) goal[i] - start[i]];
     var moving = false;
     for (value in delta) if (Math.abs(value) > 1e-12) moving = true;
@@ -169,11 +167,10 @@ class MotorSpaceConstraints {
     var progress = Trajectory.generateStateToState([0.0], [0.0], [0.0], [1.0], [speed], [accel], [jolt]);
     try {
       var segments = [for (segment in progress.segments()) {
-        timeFromStartNs:segment.timeFromStartNs, durationNs:segment.durationNs,
-          coefficients:[for (i in 0...start.length)[for (p in 0...segment.coefficients[0].length)(p
+        timeFromStartNs: segment.timeFromStartNs, durationNs: segment.durationNs,
+        coefficients: [for (i in 0...start.length)[for (p in 0...segment.coefficients[0].length)(p
           == 0 ? start[i] : 0.0) + delta[i] * segment.coefficients[0][p]]]
-      }
-      ];
+      }];
       var result = Trajectory.fromSegments(segments);
       progress.dispose();
       return result;
@@ -197,12 +194,10 @@ class MotorSpaceConstraints {
   }
 
   /** Keep shared-drive rows in every streaming solve, selecting physical joints only after timing. */
-  public function prepareStream(
-    backend:ToppraPathTiming,
-    path:JointPathSamples,
-    limits:PathTimingLimits,
-    maximumPendingWindows:Int
-  ):PathTimingStream {
+  public function prepareStream(backend:ToppraPathTiming,
+      path:JointPathSamples,
+      limits:PathTimingLimits,
+      maximumPendingWindows:Int):PathTimingStream {
     if (rows.length == 0) return backend.prepareStream(path, limits, maximumPendingWindows);
     var problem = augmented(path, limits);
     var stream = backend.prepareStream(problem.path, problem.limits, maximumPendingWindows);
@@ -214,28 +209,22 @@ class MotorSpaceConstraints {
   }
 
   function augmented(path:JointPathSamples,
-    limits:PathTimingLimits): {path: JointPathSamples, limits: PathTimingLimits} {
-    function augment(samples:Array<Array<Float
-      >>):Array<Array<Float>> return [for (sample in samples) sample.concat([for (row in rows) dot(
-        row,
-        sample
-      )])];
+      limits:PathTimingLimits):{path:JointPathSamples, limits:PathTimingLimits} {
+    function augment(samples:Array<Array<Float>>):Array<Array<Float>> return [for (sample in samples)
+      sample.concat([for (row in rows) dot(row,
+      sample)])];
     return {
-      path: new JointPathSamples(
-        path.s,
+      path: new JointPathSamples(path.s,
         augment(path.q),
         augment(path.qPrime),
         augment(path.qDoublePrime),
-        augment(path.qDoublePrimeBefore)
-      ),
-      limits: new PathTimingLimits(
-        limits.maxVelocity.concat(rates),
+        augment(path.qDoublePrimeBefore)),
+      limits: new PathTimingLimits(limits.maxVelocity.concat(rates),
         limits.maxAcceleration.concat([for (_ in rows) 1e12]),
         limits.speedCaps,
         limits.startPathSpeed,
         limits.endPathSpeed,
-        limits.requireFeasiblePath
-      )
+        limits.requireFeasiblePath)
     };
   }
 
@@ -243,13 +232,10 @@ class MotorSpaceConstraints {
   public function validate(trajectory:Trajectory):Void {
     if (rows.length == 0) return;
     var motors = Trajectory.fromSegments([for (segment in trajectory.segments()) {
-      timeFromStartNs:segment.timeFromStartNs, durationNs:segment.durationNs,
-        coefficients:[for (row in rows)[for (power in 0...segment.coefficients[0].length) dot(
-          row,
-          [for (joint in segment.coefficients) joint[power]]
-        )]]
-    }
-    ]);
+      timeFromStartNs: segment.timeFromStartNs, durationNs: segment.durationNs,
+      coefficients: [for (row in rows)[for (power in 0...segment.coefficients[0].length) dot(row,
+        [for (joint in segment.coefficients) joint[power]])]]
+    }]);
     try {
       var limits = new ValidationLimits(rows.length, Int64.ofInt(1), Int64.ofInt(0));
       for (i in 0...rows.length) limits.velocity(i, rates[i]);

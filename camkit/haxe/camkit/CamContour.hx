@@ -72,12 +72,10 @@ class CamContour {
           var count = Std.int(Math.max(16, Math.ceil(Math.abs(sweep) * 32.0)));
           for (step in 0...(count + 1)) {
             var angle = start + sweep * step / count;
-            sampled.push(sketchPoint(
-              authored,
+            sampled.push(sketchPoint(authored,
               center[0] + radius * Math.cos(angle),
               center[1] + radius * Math.sin(angle),
-              scale
-            ));
+              scale));
           }
         case _:
           throw 'Unsupported CAM sketch entity "${entity.kind}"';
@@ -89,7 +87,7 @@ class CamContour {
 
   /** CAD edge positions are sampled adaptively to the requested chord tolerance. */
   public static function fromEdges(edges:Array<Edge>,
-    ?unit:String = "mm", ?chordToleranceMetres:Float = 0.00005):CamContour {
+      ?unit:String = "mm", ?chordToleranceMetres:Float = 0.00005):CamContour {
     if (edges == null || edges.length == 0 || !Math.isFinite(chordToleranceMetres)
       || chordToleranceMetres <= 0.0) throw "CAM needs edges and a positive chord tolerance";
     var scale = unitScale(unit), segments:Array<Array<Point3>> = [];
@@ -132,7 +130,7 @@ class CamContour {
 
   /** Returns the outer face contour first, followed by its inner boundaries. */
   public static function fromFaceBoundaries(face:Face,
-    ?unit:String = "mm", ?chordToleranceMetres:Float = 0.00005):Array<CamContour> {
+      ?unit:String = "mm", ?chordToleranceMetres:Float = 0.00005):Array<CamContour> {
     if (face == null) throw "CAM needs a face";
     var shape = face.cloneShape(), result:Array<CamContour> = [];
     try {
@@ -140,10 +138,9 @@ class CamContour {
         var wire = shape.subshape(CadKit.ShapeKind.Wire, wireIndex);
         var edges:Array<Edge> = [];
         try {
-          for (edgeIndex in 0...wire.subshapeCount(CadKit.ShapeKind.Edge)) edges.push(new Edge(wire.subshape(
-            CadKit.ShapeKind.Edge,
-            edgeIndex
-          )));
+          for (edgeIndex in 0...wire.subshapeCount(CadKit.ShapeKind.Edge))
+            edges.push(new Edge(wire.subshape(CadKit.ShapeKind.Edge,
+              edgeIndex)));
           result.push(fromEdges(edges, unit, chordToleranceMetres));
         } catch (error:Dynamic) {
           for (edge in edges) edge.close();
@@ -154,8 +151,9 @@ class CamContour {
         wire.close();
       }
       if (result.length == 0) throw "CAD face has no boundaries";
-      result.sort((a, b) -> {var first = Math.abs(a.signedArea), second = Math.abs(b.signedArea);
-      return first > second ? -1 : (first < second ? 1 : 0);
+      result.sort((a, b) -> {
+        var first = Math.abs(a.signedArea), second = Math.abs(b.signedArea);
+        return first > second ? -1 : (first < second ? 1 : 0);
       });
       shape.close();
       return result;

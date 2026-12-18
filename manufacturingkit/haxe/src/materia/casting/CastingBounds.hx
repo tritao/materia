@@ -6,7 +6,7 @@ import materia.casting.CastingFeature.CastingGeometry;
 
 /** Exact bounds of axis-permuted box features. General profiles are not approximated. */
 class CastingBounds {
-  public static function axis(direction: {x: Float, y: Float, z: Float}):Null<Int> {
+  public static function axis(direction:{x:Float, y:Float, z:Float}):Null<Int> {
     var values = [direction.x, direction.y, direction.z];
     for (index in 0...3) {
       if (Math.abs(Math.abs(values[index]) - 1) > 1e-8) continue;

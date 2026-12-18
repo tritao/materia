@@ -40,14 +40,13 @@ class LinearMountCleat extends MachineComponent {
     };
     if (!Math.isFinite(height) || height < 29 || height > 120) throw "Cleat web height must be 29..120 mm";
     super(numberFor(v), "C45 discrete bolted mount cleat", "steel C45", false, v);
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source", "").setToken("ratingsBasis", "Stated")));
+    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
+      "").setToken("ratingsBasis", "Stated")));
     lockManufacturingMaterial("steel C45");
     for (y in [-18.0, 18.0]) addConnector('base-' + y, Mount, F.axial(BOLT_X, y, BASE - 8 + 1.6));
-    for (y in [-14.0, 14.0]) addConnector(
-      'web-' + y,
+    for (y in [-14.0, 14.0]) addConnector('web-' + y,
       Mount,
-      AxisBuilder.orient(webBoltSeat(), y, height - 10, [0.0, 1, 0], [1.0, 0, 0])
-    );
+      AxisBuilder.orient(webBoltSeat(), y, height - 10, [0.0, 1, 0], [1.0, 0, 0]));
     addConnector("base", Mount, F.axial(BASE_WIDTH / 2, bodyShift, 0));
     addConnector("receiver", Mount, AxisBuilder.orient(0, 0, height - 10, [0.0, 1, 0], [-1.0, 0, 0]));
   }
@@ -61,15 +60,13 @@ class LinearMountCleat extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.structural.linear-mount-cleat",
+    return recipe.get(() -> new ComponentType("machinekit.structural.linear-mount-cleat",
       inputs(),
       v -> new LinearMountCleat(v),
       false,
       false,
       null,
-      false
-    ).numbered(numberFor).procured(_ -> Make("machining")));
+      false).numbered(numberFor).procured(_ -> Make("machining")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
@@ -98,36 +95,40 @@ class LinearMountCleat extends MachineComponent {
     }
     return result;
   }
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var blocks:Array<cadkit.parametric.Feature> = [for (k => r in stockRegions()) b.label(b.boxBetween(r[0], r[1], r[2], r[3], r[4], r[5]), k == 0 ? "Base" : "Wall")];
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var blocks:Array<cadkit.parametric.Feature> = [for (k => r in stockRegions()) b.label(b.boxBetween(r[0], r[1], r[2],
+      r[3], r[4], r[5]), k == 0 ? "Base" : "Wall")];
     var bores = cutBores(), tools:Array<cadkit.parametric.Feature> = [];
     for (h in bores) {
       var axis = F.transformVector(h.frame, 0, 0, 1);
-      tools.push(b.cylinderAlong(new Vector(h.frame.x, h.frame.y, h.frame.z), new Vector(axis.x, axis.y, axis.z), h.diameter / 2, 0, h.depth));
+      tools.push(b.cylinderAlong(new Vector(h.frame.x, h.frame.y, h.frame.z), new Vector(axis.x, axis.y, axis.z),
+        h.diameter / 2, 0, h.depth));
     }
-    return b.label(b.cutAll(b.label(b.unionAll(blocks), "Cleat"), tools, [for (k in 0...bores.length) 'Bore ${k + 1}']), "Bores");
+    return b.label(b.cutAll(b.label(b.unionAll(blocks), "Cleat"), tools, [for (k in 0...bores.length) 'Bore ${k + 1}']),
+      "Bores");
   }
 
   /** Design-envelope engineering screen, N/mm/MPa. No fatigue or final J7
      * reaction qualification. Minimum installed preload must be verified. */
-  public function connection(tangentialN:Float, radialN:Float, axialN:Float): {
-    bearingMPa: Float,
-    netMPa: Float,
-    webBendingMPa: Float,
-    boltTensionN: Float,
-    boltTensionCapacityN: Float,
-    slipDemandN: Float,
-    slipCapacityN: Float,
-    washerBearingMPa: Float,
-    washerBearingLimitMPa: Float,
-    punchingDemandN: Float,
-    punchingCapacityN: Float,
-    boltInteraction: Float,
-    baseTearoutCapacityN: Float,
-    baseBearingMPa: Float,
-    webThreadEngagementMm: Float,
-    webThreadStrippingCapacityN: Float,
-    pass: Bool
+  public function connection(tangentialN:Float, radialN:Float, axialN:Float):{
+    bearingMPa:Float,
+    netMPa:Float,
+    webBendingMPa:Float,
+    boltTensionN:Float,
+    boltTensionCapacityN:Float,
+    slipDemandN:Float,
+    slipCapacityN:Float,
+    washerBearingMPa:Float,
+    washerBearingLimitMPa:Float,
+    punchingDemandN:Float,
+    punchingCapacityN:Float,
+    boltInteraction:Float,
+    baseTearoutCapacityN:Float,
+    baseBearingMPa:Float,
+    webThreadEngagementMm:Float,
+    webThreadStrippingCapacityN:Float,
+    pass:Bool
   } {
     for (v in [tangentialN, radialN, axialN]) if (!Math.isFinite(v) || v < 0) throw "Invalid cleat load envelope";
     var force = Math.sqrt(tangentialN * tangentialN + axialN * axialN);
@@ -180,8 +181,8 @@ class LinearMountCleat extends MachineComponent {
       webThreadEngagementMm: engagement,
       webThreadStrippingCapacityN: threadCapacity,
       pass: bearing <= 235 / 1.5 && net <= 235 / 1.5 && bending <= 235 / 1.5 && tension <= capacity && force <= slip
-      && force <= tearout && baseBearing <= 235 / 1.5 && tension < preload && punchDemand < proof * area
-      && washerBearing <= 235 && punchDemand <= punchCapacity && interaction <= 1 && punchDemand <= threadCapacity
+        && force <= tearout && baseBearing <= 235 / 1.5 && tension < preload && punchDemand < proof * area
+        && washerBearing <= 235 && punchDemand <= punchCapacity && interaction <= 1 && punchDemand <= threadCapacity
     };
   }
 }

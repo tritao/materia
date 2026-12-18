@@ -17,13 +17,11 @@ class PressContactQuery {
         return exactPrisms(body.pieces(), tool);
       case SheetBend(id):
         for (contact in tool.prisms()) {
-          var material = PressBendSection.of(
-            sheet.bend(id),
+          var material = PressBendSection.of(sheet.bend(id),
             pose.evaluation.bend(id),
             pose.placement,
             contact.start,
-            contact.end
-          );
+            contact.end);
           if (material == null) {
             if (PressBendToolSeparation.clear(pose.evaluation.bend(id), pose.placement, contact)) continue;
             return null;

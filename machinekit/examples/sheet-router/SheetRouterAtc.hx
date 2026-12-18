@@ -50,14 +50,13 @@ class SheetRouterAtc {
   public static function decodeTools(value:Dynamic):Array<RouterTool> {
     var rows:Array<Dynamic> = cast value;
     return [for (row in rows) {
-      number:cast row.number,
-        pocket:cast row.pocket, diameterMm:cast row.diameterMm, nominalGaugeTipMm:cast row.nominalGaugeTipMm,
-        measuredGaugeTipMm:row.measuredGaugeTipMm == null ? null : cast row.measuredGaugeTipMm,
-        description : cast row.description, holderId : row.holderId == null ? "nominal-ISO30-ER32" : cast row.holderId,
-        cutterId : row.cutterId == null ? "unqualified-cutter" : cast row.cutterId,
-        lifeCount : row.lifeCount == null ? 0 : cast row.lifeCount
-    }
-    ];
+      number: cast row.number,
+      pocket: cast row.pocket, diameterMm: cast row.diameterMm, nominalGaugeTipMm: cast row.nominalGaugeTipMm,
+      measuredGaugeTipMm: row.measuredGaugeTipMm == null ? null : cast row.measuredGaugeTipMm,
+      description: cast row.description, holderId: row.holderId == null ? "nominal-ISO30-ER32" : cast row.holderId,
+      cutterId: row.cutterId == null ? "unqualified-cutter" : cast row.cutterId,
+      lifeCount: row.lifeCount == null ? 0 : cast row.lifeCount
+    }];
   }
   public final machine:SheetRouter;
   public final tools:Array<RouterTool>;
@@ -81,12 +80,12 @@ class SheetRouterAtc {
   final queue:Array<RouterAtcAction> = [];
   var previousTime:Float = -1;
   var measurementStartS:Float = 0;
-  final checkpoint:Null<String -> Void>;
+  final checkpoint:Null<String->Void>;
   public static inline var minimumAirPa:Float = 600000;
   public static inline var maximumObservationAgeS:Float = 0.1;
   public static inline var taperClearanceMm:Float = 55;
 
-  public function new(machine:SheetRouter, tools:Array<RouterTool>, loaded:Int = 1, ?checkpoint:String -> Void) {
+  public function new(machine:SheetRouter, tools:Array<RouterTool>, loaded:Int = 1, ?checkpoint:String->Void) {
     this.machine = machine;
     this.tools = tools;
     this.loaded = loaded;
@@ -314,11 +313,9 @@ class SheetRouterAtc {
     queue.push(Move("pickup_raise", [seat[0], seat[1], 0], 10000 / 60));
     queue.push(Move("leave_fork", approachGauge(number, 0), 40000 / 60));
     var setter = F.compose(machine.zeroPose("setter"), machine.component("setter").connector("trigger").frame);
-    var q = checked(machine.gaugeCoordinates(F.translation(
-      setter.x,
+    var q = checked(machine.gaugeCoordinates(F.translation(setter.x,
       setter.y,
-      setter.z + incoming.nominalGaugeTipMm + 5
-    )));
+      setter.z + incoming.nominalGaugeTipMm + 5)));
     queue.push(Move("setter_approach", [q[0], q[1], 0], 40000 / 60));
     queue.push(Move("setter_lower", q, 10000 / 60));
     queue.push(Wait("setter_clear", 1));
@@ -475,20 +472,18 @@ class SheetRouterAtc {
     }
     return true;
   }
-  public function stateJson():String return haxe.Json.stringify(
-    {
-      version: 1,
-      loaded: loaded,
-      pocketOwner: pocketOwner,
-      tools: tools,
-      recoveryRequired: recoveryRequired || action != null || queue.length > 0,
-      target: target,
-      requestSerial: requestSerial,
-      actionSerial: actionSerial
-    },
+  public function stateJson():String return haxe.Json.stringify({
+    version: 1,
+    loaded: loaded,
+    pocketOwner: pocketOwner,
+    tools: tools,
+    recoveryRequired: recoveryRequired || action != null || queue.length > 0,
+    target: target,
+    requestSerial: requestSerial,
+    actionSerial: actionSerial
+  },
     null,
-    "  "
-  );
+    "  ");
   /** Probe only 1 mm past the coarse nominal trigger. Tools must be preset
      * within ±0.5 mm; even the longest allowed tool retains 1 mm setter stroke.
      */
@@ -496,7 +491,7 @@ class SheetRouterAtc {
     var p = F.compose(machine.zeroPose("setter"), machine.component("setter").connector("trigger").frame);
     return checked(machine.gaugeCoordinates(F.translation(p.x, p.y, p.z + tool(number).nominalGaugeTipMm - 1)));
   }
-  public static function fromJson(machine:SheetRouter, json:String, checkpoint:String -> Void):SheetRouterAtc {
+  public static function fromJson(machine:SheetRouter, json:String, checkpoint:String->Void):SheetRouterAtc {
     var saved:Dynamic = haxe.Json.parse(json);
     if (saved.version != 1 || (saved.recoveryRequired != true
       && saved.recoveryRequired != false)) throw "Unsupported or incomplete router tool-state version";

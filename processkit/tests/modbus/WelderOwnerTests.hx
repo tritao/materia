@@ -13,7 +13,7 @@ import processkit.WelderDeviceOwner;
 
 class WelderOwnerTests {
   static function clock():Float return haxe.Int64.toFloat(NativeKit.nk_time_now_ns()) * 1e-9;
-  static function await(test:Void -> Bool, message:String):Void {
+  static function await(test:Void->Bool, message:String):Void {
     var deadline = clock() + 3.0;
     while (!test() && clock() < deadline) Sys.sleep(0.002);
     if (!test()) throw message;
@@ -30,8 +30,7 @@ class WelderOwnerTests {
         case _:
           return;
       }
-    }
-    );
+    });
     var client = new ModbusTcpClient("127.0.0.1", 36279, 1, 0.3);
     var deadline = clock() + 3.0;
     while (accepted.length == 0 && clock() < deadline) {
@@ -39,8 +38,7 @@ class WelderOwnerTests {
       native.events.wait(0.001);
     }
     if (accepted.length == 0) throw "Welder owner accept timed out";
-    var map = new ModbusWelderMap(
-      1,
+    var map = new ModbusWelderMap(1,
       100,
       1,
       new ModbusRegister(101, 0.01),
@@ -53,8 +51,7 @@ class WelderOwnerTests {
       new ModbusRegister(202, 0.01),
       new ModbusRegister(203),
       103,
-      1000
-    );
+      1000);
     var server = new FakeModbusServer(map, accepted[0]);
     server.modelEnabled = true;
     var hardware = new FakeModbusOwner(server, clock);
@@ -82,10 +79,8 @@ class WelderOwnerTests {
       rejected = false;
       try owner.setArc(true) catch (_:Dynamic) rejected = true;
       if (!rejected) throw "Stop did not invalidate ignition";
-      await(
-        function() return !hardware.arc() && hardware.wire() == 0 && !owner.reading().arc,
-        "Stop did not turn the device off"
-      );
+      await(function() return !hardware.arc() && hardware.wire() == 0 && !owner.reading().arc,
+        "Stop did not turn the device off");
       owner.reset();
       Sys.sleep(0.2);
       if (hardware.arc()) throw "Reset replayed an old ignition";

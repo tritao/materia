@@ -113,15 +113,15 @@ class FormInterfaceTests {
       }
       check(!mo.values.exists("Fr") && mp.values.exists("Fr"), "involute-only runout is skipped for other forms");
       check(mo.warnings.length == mp.warnings.length + 1, "skipped runout is disclosed");
-      for (g in Iso1328.parameters) if (g != "Fr") check(
-        mo.grades.get(g) == mp.grades.get(g), 'grade $g');
+      for (g in Iso1328.parameters) if (g != "Fr") check(mo.grades.get(g) == mp.grades.get(g), 'grade $g');
       check(Iso1328.tolerance(opaque, "Falpha", 5) == Iso1328.tolerance(plain, "Falpha", 5), "ISO tolerance");
     }
     var rejected = "";
     try new GearSpec(0.3, 200, 8, null) catch (e:Dynamic) rejected = Std.string(e);
     check(rejected.indexOf("tooth form") >= 0, "a gear needs a tooth form");
     rejected = "";
-    try Involute.baseRadius(new GearSpec(0.3, 200, 8, new OpaqueForm(new Involute(alpha)))) catch (e:Dynamic) rejected = Std.string(e);
+    try Involute.baseRadius(new GearSpec(0.3, 200, 8, new OpaqueForm(new Involute(alpha)))) catch (e:Dynamic) rejected =
+      Std.string(e);
     check(rejected.indexOf("no base circle") >= 0, "base circle only exists for involute forms");
     Sys.println('FormInterfaceTests: $assertions assertions passed');
   }

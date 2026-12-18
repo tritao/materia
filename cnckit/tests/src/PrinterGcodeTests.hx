@@ -25,26 +25,22 @@ class PrinterGcodeTests {
     if (!ok) throw message;
   }
 
-  static function near(actual:Float, expected:Float, message:String, ?tolerance:Float = 1e-9):Void check(
-    Math.abs(actual - expected) <= tolerance,
-    '$message: expected $expected, got $actual'
-  );
+  static function near(actual:Float, expected:Float, message:String,
+      ?tolerance:Float = 1e-9):Void check(Math.abs(actual - expected) <= tolerance,
+    '$message: expected $expected, got $actual');
 
-  static function relative(actual:Float, expected:Float, message:String, tolerance:Float):Void check(
-    Math.abs(actual - expected) <= tolerance * Math.abs(expected),
-    '$message: expected $expected, got $actual'
-  );
+  static function relative(actual:Float, expected:Float, message:String,
+      tolerance:Float):Void check(Math.abs(actual - expected) <= tolerance * Math.abs(expected),
+    '$message: expected $expected, got $actual');
 
   static function controller(?settings:PrinterSettings):CncController return new CncController(Printer, null, settings);
 
   static function compile(source:String,
-    ?settings:PrinterSettings):cnckit.CncCompileResult return CncCompiler.compileDetailed(
-      source,
-      controller(settings)
-    );
+      ?settings:PrinterSettings):cnckit.CncCompileResult return CncCompiler.compileDetailed(source,
+    controller(settings));
 
-  static function errors(result:cnckit.CncCompileResult):Array<CncDiagnostic
-    > return [for (item in result.diagnostics) if (item.severity == Error) item];
+  static function errors(result:cnckit.CncCompileResult):Array<CncDiagnostic> return [for (item in result.diagnostics)
+    if (item.severity == Error) item];
 
   static function warnings(result:cnckit.CncCompileResult, code:String):Int {
     var count = 0;
@@ -155,20 +151,16 @@ class PrinterGcodeTests {
     check(errors(result).length == 0, "a PrusaSlicer file has no errors: " + errors(result));
     check(result.homes, "G28 asks the player to home");
     var ops = result.program.ops;
-    check(
-      tags(ops).slice(0,
+    check(tags(ops).slice(0,
       5).join("|") == "heat hotend 210|heat bed 60|heat bed 60 wait|heat hotend 210 wait|fan part 127",
-      "temperatures and the fan come first, in order: " + tags(ops).slice(0, 8)
-    );
+      "temperatures and the fan come first, in order: " + tags(ops).slice(0, 8));
     var layers = layersOf(ops);
     check(layers.length == 2 && layers[0].index == 0 && layers[1].index == 1, "two layers");
     near(layers[0].z, 0.0002, "the first layer's height from ;Z:", 1e-12);
     near(layers[1].z, 0.0004, "the second layer's height from ;Z:", 1e-12);
     var features = featuresOf(ops);
-    check(
-      features.join(",") == "External perimeter,Internal infill,Perimeter",
-      "feature comments become markers: " + features
-    );
+    check(features.join(",") == "External perimeter,Internal infill,Perimeter",
+      "feature comments become markers: " + features);
     // 0.37 mm of 1.75 mm filament over 10 mm.
     var area = Math.PI * 1.75 * 1.75 / 4.0 * 0.37 / 10.0;
     var areas = beadAreas(ops);
@@ -183,10 +175,8 @@ class PrinterGcodeTests {
         moves++;
       case _:
     }
-    check(
-      moves == 4 && deposits == 2,
-      'four cutting moves under two deposits (layer one is deposited, retract ends it): $moves, $deposits'
-    );
+    check(moves == 4 && deposits == 2,
+      'four cutting moves under two deposits (layer one is deposited, retract ends it): $moves, $deposits');
     // Retract and unretract are filament moves; the layer-change travel deposits nothing.
     var filament = filamentOf(ops);
     check(filament.length == 2, "retract and unretract");
@@ -209,16 +199,12 @@ class PrinterGcodeTests {
       + ";LAYER_COUNT:2\n;LAYER:0\n;TYPE:WALL-OUTER\n;MESH:cube.stl\nG1 F1800 X20 Y10 E0.37\nG1 X20 Y20 E0.74\n;TYPE:SKIN\n"
       + "G1 F2100 E-0.06\nG0 F3600 X5 Y5 Z0.6\nG1 F2100 E0.74\n;LAYER:1\n;TYPE:FILL\nG1 F1800 X15 Y5 E1.11\nM140 S0\nM2\n");
     check(errors(result).length == 0, "a Cura file has no errors: " + errors(result));
-    check(
-      tags(result.program.ops).join("|").indexOf("layer 0") >= 0
+    check(tags(result.program.ops).join("|").indexOf("layer 0") >= 0
       && tags(result.program.ops).join("|").indexOf("layer 1") >= 0,
-      "Cura layer numbers are kept"
-    );
+      "Cura layer numbers are kept");
     var features = featuresOf(result.program.ops);
-    check(
-      features.join(",") == "External perimeter,Solid infill,Internal infill",
-      "Cura feature names map: " + features
-    );
+    check(features.join(",") == "External perimeter,Solid infill,Internal infill",
+      "Cura feature names map: " + features);
     var objects = [];
     for (op in result.program.ops) switch op {
       case PrintObject(name, true, _):
@@ -228,10 +214,8 @@ class PrinterGcodeTests {
     check(objects.join(",") == "cube.stl", ";MESH: starts an object");
     // Absolute E: the 0.37 steps are deltas, the retract and the re-prime a filament move each.
     var filament = [for (item in filamentOf(result.program.ops)) Math.round(item.length * 1e6)];
-    check(
-      filament.join(",") == "-800,800",
-      "absolute E: 0.74 to -0.06 retracts .8 mm, back to 0.74 primes it: " + filament
-    );
+    check(filament.join(",") == "-800,800",
+      "absolute E: 0.74 to -0.06 retracts .8 mm, back to 0.74 primes it: " + filament);
     // The layer's height is the first move's Z when only ;LAYER: says it is a layer.
     var layerZ = [for (item in layersOf(result.program.ops)) item.z];
     near(layerZ[0], 0.0003, "layer 0 sits where the first move put the nozzle", 1e-12);
@@ -243,15 +227,11 @@ class PrinterGcodeTests {
       + ";LAYER:1\nM106 S255\nG0 F3600 X10 Y10 Z0.6\nG1 F1800 X20 Y10 E0.37\nM2\n");
     check(errors(fan).length == 0, "the fan between ;LAYER: and its move: no errors: " + errors(fan));
     var fanLayers = [for (item in layersOf(fan.program.ops)) Math.round(item.z * 1e7)];
-    check(
-      fanLayers.join(",") == "3000,6000",
-      "the layer after the fan command sits at its first move's Z: " + fanLayers
-    );
+    check(fanLayers.join(",") == "3000,6000",
+      "the layer after the fan command sits at its first move's Z: " + fanLayers);
     var order = tags(fan.program.ops);
-    check(
-      order.indexOf("layer 1") >= 0 && order.indexOf("layer 1") < order.indexOf("fan part 255"),
-      "the layer marker precedes its fan command: " + order.join("|")
-    );
+    check(order.indexOf("layer 1") >= 0 && order.indexOf("layer 1") < order.indexOf("fan part 255"),
+      "the layer marker precedes its fan command: " + order.join("|"));
     var heights:Array<Int> = [];
     for (op in fan.program.ops) switch op {
       case Deposit(_, _, height, _):
@@ -271,18 +251,14 @@ class PrinterGcodeTests {
       + "EXCLUDE_OBJECT_END NAME=Part_1\n; stop printing object Part_1 id:0 copy 0\nSET_FAN_SPEED FAN=chamber_fan SPEED=0.5\nM486 S0 A\"Thing\"\nM486 S-1\n");
     check(errors(result).length == 0, "an Orca file has no errors: " + errors(result));
     var list = tags(result.program.ops).join("|");
-    check(
-      list.indexOf("heat hotend 210 wait") >= 0,
-      "TEMPERATURE_WAIT after SET_HEATER_TEMPERATURE makes the wait: " + list
-    );
+    check(list.indexOf("heat hotend 210 wait") >= 0,
+      "TEMPERATURE_WAIT after SET_HEATER_TEMPERATURE makes the wait: " + list);
     check(list.indexOf("object Part_1 start") >= 0 && list.indexOf("object Part_1 end") >= 0,
       "object markers: " + list);
     check(list.indexOf("object Thing start") >= 0, "M486 names an object with A\"...\": " + list);
     check(list.indexOf("fan chamber_fan 128") >= 0, "SET_FAN_SPEED: " + list);
-    check(
-      warnings(result, "CNC_PRINTER_IGNORED") == 2,
-      "the macro and the pressure advance are reported once each: " + warnings(result, "CNC_PRINTER_IGNORED")
-    );
+    check(warnings(result, "CNC_PRINTER_IGNORED") == 2,
+      "the macro and the pressure advance are reported once each: " + warnings(result, "CNC_PRINTER_IGNORED"));
     var radii:Array<Float> = [], sweeps:Array<Float> = [];
     for (op in result.program.ops) switch op {
       case Move(Cut, Arc(_, radius, _, sweep), _, _, _):
@@ -320,10 +296,8 @@ class PrinterGcodeTests {
     check(warnings(other, "CNC_PRINTER_WIPE") == 1, "a retract while moving is reported");
     var list = tags(other.program.ops);
     check(list[0] == "filament 2000", "an E-only move primes: " + list);
-    check(
-      list.indexOf("filament -800") >= 0 && list.indexOf("filament 800") >= 0,
-      "G10 and G11 use the firmware retract: " + list
-    );
+    check(list.indexOf("filament -800") >= 0 && list.indexOf("filament 800") >= 0,
+      "G10 and G11 use the firmware retract: " + list);
     check(list.indexOf("filament -250") >= 0, "the wipe's retract is a filament move: " + list);
     var last = other.program.ops[other.program.ops.length - 1];
     var tip:Point3 = cast endOf(last);
@@ -332,10 +306,8 @@ class PrinterGcodeTests {
     check(errors(compile("G1 X10\n")).length == 1, "a move before any F is refused");
     var bad = compile("G1 X1 F100\nG92 X0\nM999\nG1 X2 G1 Y3\nG1 X3\n");
     var failed = errors(bad);
-    check(
-      failed.length == 3 && failed[0].span.line == 2 && failed[1].span.line == 3 && failed[2].span.line == 4,
-      "each refused line is reported once and the rest still compile: " + failed
-    );
+    check(failed.length == 3 && failed[0].span.line == 2 && failed[1].span.line == 3 && failed[2].span.line == 4,
+      "each refused line is reported once and the rest still compile: " + failed);
     check(bad.program.ops.length == 2, "the good lines survive");
   }
 
@@ -351,11 +323,9 @@ class PrinterGcodeTests {
     check(failed.length == 2, "LinuxCNC refuses E words and M104: " + failed);
     // The LinuxCNC writer never sees a printer program (AM1), and the printer writer refuses CNC operations.
     var span = Provenance.cam(1);
-    var cncOnly = new ToolpathProgram(
-      [ToolpathOp.Spindle(Clockwise, 1000, span)],
+    var cncOnly = new ToolpathProgram([ToolpathOp.Spindle(Clockwise, 1000, span)],
       new ToolLibrary(),
-      [new Setup("1", new Point3(0, 0, 0))]
-    );
+      [new Setup("1", new Point3(0, 0, 0))]);
     var message = "";
     try PrinterWriter.write(cncOnly, controller()) catch (error:Dynamic) message = Std.string(error);
     check(message.indexOf("no spindle") >= 0, "the printer writer refuses a spindle: " + message);
@@ -363,17 +333,14 @@ class PrinterGcodeTests {
     try PrinterWriter.write(cncOnly, new CncController(LinuxCnc)) catch (error:Dynamic) message = Std.string(error);
     check(message.indexOf("printer controller") >= 0, "and a CNC controller");
     message = "";
-    var heater = new ToolpathProgram(
-      [ToolpathOp.Heat("tank", 40, false, span)],
+    var heater = new ToolpathProgram([ToolpathOp.Heat("tank", 40, false, span)],
       new ToolLibrary(),
-      [new Setup("1", new Point3(0, 0, 0))]
-    );
+      [new Setup("1", new Point3(0, 0, 0))]);
     try PrinterWriter.write(heater, controller(), Marlin) catch (error:Dynamic) message = Std.string(error);
     check(message.indexOf("no heater") >= 0, "Marlin has no generic heater: " + message);
-    check(
-      PrinterWriter.write(heater, controller(), Klipper).indexOf("SET_HEATER_TEMPERATURE HEATER=tank TARGET=40") >= 0,
-      "Klipper has"
-    );
+    check(PrinterWriter.write(heater, controller(), Klipper).indexOf("SET_HEATER_TEMPERATURE HEATER=tank TARGET=40")
+      >= 0,
+      "Klipper has");
   }
 
   /** A hand-built layer with a rounded rectangle, an arc and every printing operation. */
@@ -382,13 +349,11 @@ class PrinterGcodeTests {
     var bead = 0.00000008, width = 0.00045, height = 0.0002;
     var z = 0.0002;
     function p(x:Float, y:Float):Point3 return new Point3(x * 0.001, y * 0.001, z);
-    function line(a:Point3, b:Point3, kind:toolpathkit.path.MoveKind = Cut):ToolpathOp return ToolpathOp.Move(
-      kind,
+    function line(a:Point3, b:Point3, kind:toolpathkit.path.MoveKind = Cut):ToolpathOp return ToolpathOp.Move(kind,
       PathGeometry.Line(a, b),
       kind == Cut ? 0.04 : 0.15,
       0.0001,
-      span
-    );
+      span);
     var ops:Array<ToolpathOp> = [
       ToolpathOp.Heat("bed", 60, true, span),
       ToolpathOp.Heat("hotend", 210, true, span),
@@ -449,31 +414,21 @@ class PrinterGcodeTests {
         var kept = [for (op in ops) if (markers.indexOf(tag(op).split(" ")[0]) >= 0) tag(op)];
         return kept.join("|");
       }
-      check(
-        markerTags(back.program.ops) == markerTags(program.ops),
-        '$label: markers survive in order:\n${markerTags(back.program.ops)}\n${markerTags(program.ops)}'
-      );
+      check(markerTags(back.program.ops) == markerTags(program.ops),
+        '$label: markers survive in order:\n${markerTags(back.program.ops)}\n${markerTags(program.ops)}');
       check(back.homes, '$label: the leading G28 is the program asking to home');
       // The same file read twice gives the same program.
       check(tags(compile(text).program.ops).join("|") == tags(back.program.ops).join("|"), '$label: deterministic');
     }
-    check(
-      PrinterWriter.write(program, controller(), Klipper).indexOf("EXCLUDE_OBJECT_DEFINE NAME=tab") >= 0,
-      "Klipper defines the objects first"
-    );
+    check(PrinterWriter.write(program, controller(), Klipper).indexOf("EXCLUDE_OBJECT_DEFINE NAME=tab") >= 0,
+      "Klipper defines the objects first");
     check(PrinterWriter.write(program, controller(), Marlin).indexOf('M486 S0 A"tab"') >= 0, "Marlin numbers them");
     // A controller without arcs gets chords, with the volume still right.
-    var flat = PrinterWriter.write(
-      program,
-      controller(new PrinterSettings(0.00175, 0.0008, 0.035, 0.0, 0.035, 0.005, 0.0001, 0.0002, false))
-    );
-    check(
-      ("\n" + flat).indexOf("\nG3 ") < 0 && ("\n" + flat).indexOf("\nG2 ") < 0 && PrinterWriter.write(
-        program,
-        controller()
-      ).indexOf("\nG3 ") > 0,
-      "no arcs for a controller without them, and arcs for one with"
-    );
+    var flat = PrinterWriter.write(program,
+      controller(new PrinterSettings(0.00175, 0.0008, 0.035, 0.0, 0.035, 0.005, 0.0001, 0.0002, false)));
+    check(("\n" + flat).indexOf("\nG3 ") < 0 && ("\n" + flat).indexOf("\nG2 ") < 0 && PrinterWriter.write(program,
+      controller()).indexOf("\nG3 ") > 0,
+      "no arcs for a controller without them, and arcs for one with");
     relative(compile(flat).program.depositedVolume(), original, "chords keep the volume", 0.001);
     // Reading rounds E to six decimals and merges beads within the tolerance; after that, writing is stable.
     var once = PrinterWriter.write(compile(PrinterWriter.write(program, controller())).program, controller());

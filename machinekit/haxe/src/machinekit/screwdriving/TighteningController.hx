@@ -12,7 +12,8 @@ class TighteningController extends MachineComponent {
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("controlInterface", Std.string(controlInterface)),
       machinekit.component.Procurement.ProcurementCodec.requirement("inputVoltage", "V", null, null, 230),
-      machinekit.component.Procurement.ProcurementCodec.requirement("programs", "1", programs == null ? 4 : programs.length)
+      machinekit.component.Procurement.ProcurementCodec.requirement("programs", "1",
+        programs == null ? 4 : programs.length)
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -43,8 +44,12 @@ class TighteningController extends MachineComponent {
   override public function revisionFingerprint():Null<String> {
     var supply = TighteningSupplyFacet.of(this);
     if (supply == null) return null;
-    return machinekit.component.BomRevision.fingerprint(["TighteningController", materialSpec(),
-      Std.string(supply.controlInterface), supply.programs.join(",")].join("|"), 1);
+    return machinekit.component.BomRevision.fingerprint([
+      "TighteningController",
+      materialSpec(),
+      Std.string(supply.controlInterface),
+      supply.programs.join(",")
+    ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part return Part.box(250, 200, 400);

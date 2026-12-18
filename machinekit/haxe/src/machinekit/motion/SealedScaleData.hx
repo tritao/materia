@@ -90,8 +90,10 @@ typedef SealedScaleSeries = {
  * datasheets `JFT-40.pdf` and `JFT-10.pdf` (build/suppliers/yuheng, not committed).
  */
 class SealedScaleData {
-  public static inline final SOURCE = "Yuheng Optics JFT-40 and JFT-10 datasheets (build/suppliers/yuheng/JFT-40.pdf, JFT-10.pdf); JFT-40 section, holes, head and ports from supplier STEP "
-    + YuhengScaleCad.STEP_70 + " sha " + YuhengScaleCad.STEP_70_SHA256 + ", " + YuhengScaleCad.STEP_120 + " sha " + YuhengScaleCad.STEP_120_SHA256 + ", "
+  public static inline final SOURCE =
+    "Yuheng Optics JFT-40 and JFT-10 datasheets (build/suppliers/yuheng/JFT-40.pdf, JFT-10.pdf); JFT-40 section, holes, head and ports from supplier STEP "
+    + YuhengScaleCad.STEP_70 + " sha " + YuhengScaleCad.STEP_70_SHA256 + ", " + YuhengScaleCad.STEP_120 + " sha "
+    + YuhengScaleCad.STEP_120_SHA256 + ", "
     + YuhengScaleCad.STEP_220 + " sha " + YuhengScaleCad.STEP_220_SHA256;
   public static inline final MAKER = "Yuheng Optics";
   public static inline final GRID_PITCH_UM = 40.96;

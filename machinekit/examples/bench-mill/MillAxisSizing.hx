@@ -103,16 +103,14 @@ class MillAxisSizing {
   /** q is metres of travel per motor radian; rotary inertia is already referred
   * to the motor. Efficiency penalizes load inertia, not the motor's own rotor.
   */
-  static function demand(
-    mass:Float,
-    q:Float,
-    efficiency:Float,
-    rotary:Float,
-    rotor:Float,
-    gravity:Float,
-    drag:Float,
-    stroke:Float
-  ):Demand {
+  static function demand(mass:Float,
+      q:Float,
+      efficiency:Float,
+      rotary:Float,
+      rotor:Float,
+      gravity:Float,
+      drag:Float,
+      stroke:Float):Demand {
     if (!(mass > 0) || !(q > 0) || !(efficiency > 0
       && efficiency <= 1) || !(rotor > 0) || rotary < 0 || !Math.isFinite(mass + q + rotary + rotor + gravity + drag)
       || gravity < 0 || drag < 0 || !(stroke > 0)) throw "Invalid axis sizing input";
@@ -171,12 +169,10 @@ class MillAxisSizing {
     var relation = LeadScrew.relation(screw, nut, 1), ratio = 1.0, beltEfficiency = 1.0, beltDrag = 0.0;
     if (data.axis == "x") {
       var belt = cast(member(a, "xyStage/beltX"), TimingBelt);
-      var transmission = TimingBelt.reduction(
-        belt,
+      var transmission = TimingBelt.reduction(belt,
         cast(member(a, "xyStage/motorPulleyX"), TimingPulley),
         cast(member(a, "xyStage/screwPulleyX"), TimingPulley),
-        1
-      );
+        1);
       ratio = Math.abs(transmission.ratio);
       beltEfficiency = transmission.efficiency;
       beltDrag = transmission.drag == null ? 0 : transmission.drag;
@@ -226,32 +222,50 @@ class MillAxisSizing {
         brakeHoldingCapacityConfirmed: false
       });
     }
-    return {axis: data.axis,
+    return {
+      axis: data.axis,
       status: powerPass ? "preliminary torque/speed screen passes; supplier qualification pending"
-      : "preliminary screen fails or needs speed-dependent curve", motor : motor.designation,
-      ratingsBasis : Std.string(motor.ratingsBasis), cadMovingMassKg : mass, payloadKg : data.vertical ? 0 : PAYLOAD_KG,
-      totalTranslatingMassKg : loaded, movingMembers : masses, rotatingInertiaMembers : inertias,
-      rotaryLoadInertiaAtMotorKgM2 : rotary, leadMm : Math.abs(screw.thread.signedLead()),
-      screwRevolutionsPerMotorRevolution : ratio, efficiency : efficiency, runningRotaryDragNm : drag,
-      dutyStrokeMm : data.stroke, travelMm : data.travel, demand : d, ratedTorqueNm : motor.rating.ratedTorque,
-      peakTorqueNm : motor.rating.peakTorque, rmsUtilizationWithReserve : d.rmsNm * RESERVE / motor.rating.ratedTorque,
-      peakUtilizationWithReserve : d.peakNm * RESERVE / motor.rating.peakTorque,
-      motorRatedRpm : ratedSpeed, motorMaxRpm : maxSpeed, requiredScrewRpm : screwRpm,
-      screwSpeedLimitRpm : critical, bearingSpanMm : data.bearingSpan, sustainedCutTorqueNm : sustainedCut,
-      sustainedCutUtilizationWithReserve : sustainedCut * RESERVE / motor.rating.ratedTorque,
-      sustainedCutScreenPass : sustainedCut * RESERVE <= motor.rating.ratedTorque,
-      ratedSpeedRegion : d.maximumRpm <= ratedSpeed, torqueAndSpeedScreenPass : powerPass,
-      studyInertiaTargetPass : d.inertiaRatio <= INERTIA_RATIO_TARGET, zHolding : data.vertical ? {
-      frictionlessHoldingNm:hold, requiredHoldingWithReserveNm:hold * RESERVE, internalBrakePresent:Std.isOfType(
-        motor,
-        LeadshineServo
-      ) && cast(
-        motor,
-        LeadshineServo
-      ).spec.brake, holdingCapacityQualified:false,
-        qualification:"Internal Leadshine brake torque and timing are unpublished locally; dynamic stopping, release sequencing and power-loss safety unqualified"
-    }
-    :null, leadshineCandidates:candidates};
+        : "preliminary screen fails or needs speed-dependent curve",
+      motor: motor.designation,
+      ratingsBasis: Std.string(motor.ratingsBasis),
+      cadMovingMassKg: mass,
+      payloadKg: data.vertical ? 0 : PAYLOAD_KG,
+      totalTranslatingMassKg: loaded,
+      movingMembers: masses,
+      rotatingInertiaMembers: inertias,
+      rotaryLoadInertiaAtMotorKgM2: rotary,
+      leadMm: Math.abs(screw.thread.signedLead()),
+      screwRevolutionsPerMotorRevolution: ratio,
+      efficiency: efficiency,
+      runningRotaryDragNm: drag,
+      dutyStrokeMm: data.stroke,
+      travelMm: data.travel,
+      demand: d,
+      ratedTorqueNm: motor.rating.ratedTorque,
+      peakTorqueNm: motor.rating.peakTorque,
+      rmsUtilizationWithReserve: d.rmsNm * RESERVE / motor.rating.ratedTorque,
+      peakUtilizationWithReserve: d.peakNm * RESERVE / motor.rating.peakTorque,
+      motorRatedRpm: ratedSpeed,
+      motorMaxRpm: maxSpeed,
+      requiredScrewRpm: screwRpm,
+      screwSpeedLimitRpm: critical,
+      bearingSpanMm: data.bearingSpan,
+      sustainedCutTorqueNm: sustainedCut,
+      sustainedCutUtilizationWithReserve: sustainedCut * RESERVE / motor.rating.ratedTorque,
+      sustainedCutScreenPass: sustainedCut * RESERVE <= motor.rating.ratedTorque,
+      ratedSpeedRegion: d.maximumRpm <= ratedSpeed,
+      torqueAndSpeedScreenPass: powerPass,
+      studyInertiaTargetPass: d.inertiaRatio <= INERTIA_RATIO_TARGET,
+      zHolding: data.vertical ? {
+        frictionlessHoldingNm: hold, requiredHoldingWithReserveNm: hold * RESERVE,
+        internalBrakePresent: Std.isOfType(motor,
+          LeadshineServo) && cast(motor,
+          LeadshineServo).spec.brake, holdingCapacityQualified: false,
+        qualification: "Internal Leadshine brake torque and timing are unpublished locally; dynamic stopping, release sequencing and power-loss safety unqualified"
+      }
+        : null,
+      leadshineCandidates: candidates
+    };
   }
   public static function main():Void {
     checks();
@@ -292,15 +306,12 @@ class MillAxisSizing {
         vertical: true
       }
     ];
-    var baseline = MillFramePreview.concept(c.reference, c.frame), baseReports = [for (axis in axes) axisReport(
-      baseline,
-      axis
-    )];
-    near(
-      baseReports[2].cadMovingMassKg,
+    var baseline = MillFramePreview.concept(c.reference, c.frame),
+      baseReports = [for (axis in axes) axisReport(baseline,
+        axis)];
+    near(baseReports[2].cadMovingMassKg,
       MillMotorStudy.movingMass(baseline),
-      "Z moving subtree agrees with spindle study"
-    );
+      "Z moving subtree agrees with spindle study");
     if (baseReports[1].cadMovingMassKg <= baseReports[0].cadMovingMassKg) throw "Y must include nested X stage mass";
     for (axis in baseReports) {
       near(axis.requiredScrewRpm, 2000, "5 mm lead and 10 m/min direct or equal-pulley drive");
@@ -312,11 +323,11 @@ class MillAxisSizing {
       {name: "ELM2M-2000LB130F-H", motor: 80, spindle: 25},
       {name: "ELM2M-2900LD180FT-H", motor: 96, spindle: 18}
     ]) {
-      var drive = MillMotorStudy.selection(c.frame, p.name, p.motor, p.spindle), a = MillFramePreview.concept(
-        c.reference,
-        c.frame,
-        new MillBeltSpindle(0, drive)
-      ), m = drive.motor();
+      var drive = MillMotorStudy.selection(c.frame, p.name, p.motor, p.spindle),
+        a = MillFramePreview.concept(c.reference,
+          c.frame,
+          new MillBeltSpindle(0, drive)),
+        m = drive.motor();
       var variantZ = axisReport(a, axes[2]);
       if (variantZ.cadMovingMassKg
         <= baseReports[2].cadMovingMassKg) throw "Larger spindle arrangement should increase Z mass";
@@ -336,9 +347,9 @@ class MillAxisSizing {
       });
     }
     var compactLayout = new MillCapacityLayout(),
-      compact = MillCapacityStudy.build(compactLayout, false), compactZ = compactLayout.zLayout();
-    var compactZReport = axisReport(
-      compact,
+      compact = MillCapacityStudy.build(compactLayout, false),
+      compactZ = compactLayout.zLayout();
+    var compactZReport = axisReport(compact,
       {
         axis: "z",
         root: "zAxis/blockLeftLower",
@@ -349,8 +360,7 @@ class MillAxisSizing {
         stroke: 50,
         travel: Math.abs(compactZ.lower),
         vertical: true
-      }
-    );
+      });
     var installedDrive = MillSpindleDrivePart.installed(z.headHeight), installedMotor = installedDrive.motor();
     var installedWatts = installedMotor.rating.ratedTorque * installedMotor.rating.ratedSpeed * 0.95;
     var report = {

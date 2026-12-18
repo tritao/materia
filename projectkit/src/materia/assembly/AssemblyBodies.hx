@@ -48,8 +48,8 @@ class AssemblyBodies {
           id: root,
           occurrences: [root],
           parent: carrier == null ? null : rootOf(carrier.parent),
-          joint : carrier == null ? null : carrier.id,
-          jointType : carrier == null ? null : carrier.type
+          joint: carrier == null ? null : carrier.id,
+          jointType: carrier == null ? null : carrier.type
         };
         byRoot.set(root, body);
         bodies.push(body);
@@ -120,7 +120,8 @@ class AssemblyBodies {
       }
       var next = segment.charAt(index + 1);
       var boundary = previous != ""
-        && previous != " " && ((isUpper(c) && (!isUpper(previous) || next != next.toUpperCase())) || isDigit(c) != isDigit(previous));
+        && previous != " "
+        && ((isUpper(c) && (!isUpper(previous) || next != next.toUpperCase())) || isDigit(c) != isDigit(previous));
       if (boundary) out.add(" ");
       out.add(c.toLowerCase());
       previous = c;

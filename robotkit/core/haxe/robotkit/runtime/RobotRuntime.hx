@@ -45,7 +45,7 @@ class RobotRuntime {
   final externalMutex = new Mutex();
   final externalFrames:Map<String, SensorFrame> = new Map();
   final sensorPollMutex = new Mutex();
-  var sensorPoller:Null<RobotSnapshot -> Void> = null;
+  var sensorPoller:Null<RobotSnapshot->Void> = null;
   final limitJoints:Map<String, Int> = new Map();
 
   /**
@@ -68,12 +68,10 @@ class RobotRuntime {
     defaultMaxEfforts = [for (joint in blueprint.joints) joint.maxEffort];
     sensorLayout = blueprint.nativeSensorLayout();
     channels = blueprint.channels.copy();
-    couplings = [for (coupling in blueprint.couplings) new robotkit.core.CoupledJoint(
-      coupling.follower,
+    couplings = [for (coupling in blueprint.couplings) new robotkit.core.CoupledJoint(coupling.follower,
       coupling.leader,
       coupling.ratio,
-      coupling.offset
-    )];
+      coupling.offset)];
     externalSensorLayout = blueprint.externalSensorLayout();
     references = new JointReferenceState(blueprint);
     for (contact in blueprint.switches) if (contact.role == "limit") {
@@ -84,10 +82,9 @@ class RobotRuntime {
       limitJoints.set(contact.id, index);
     }
     // Configure before any worker or shared simulation tick can admit motion.
-    for (joint in 0...blueprint.jointCount) if (references.requiresHome(joint)) check(
-      endpoint.requireReference(joint, true),
-      'runtime.requireReference[$joint]'
-    );
+    for (joint in 0...blueprint.jointCount) if (references.requiresHome(joint)) check(endpoint.requireReference(joint,
+      true),
+      'runtime.requireReference[$joint]');
   }
 
   /** Contacts from the latest simulation tick. Standalone runtimes have none. */
@@ -140,23 +137,19 @@ class RobotRuntime {
     if (value.get_supports_velocity_targets() != 0) modes.push(Velocity);
     if (value.get_supports_effort_targets() != 0) modes.push(Effort);
     if (value.get_supports_position_targets() != 0 && value.get_supports_effort_targets() != 0) modes.push(Servo);
-    var execution = value.get_supports_execution_plans() != 0 ? new robotkit.core.ExecutionCapabilities(
-      true,
+    var execution = value.get_supports_execution_plans() != 0 ? new robotkit.core.ExecutionCapabilities(true,
       TrajectoryCoreConstants.MK_MAX_DEGREE,
       RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_JOINTS,
       RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_QUEUE_POINTS,
       true,
       true,
       true,
-      Proven
-    ) : robotkit.core.ExecutionCapabilities.unavailable();
-    return new robotkit.core.RobotCapabilities(
-      id,
+      Proven) : robotkit.core.ExecutionCapabilities.unavailable();
+    return new robotkit.core.RobotCapabilities(id,
       value.get_joint_count(),
       modes,
       execution,
-      new robotkit.core.TimingCapabilities(true, true, Unchecked)
-    );
+      new robotkit.core.TimingCapabilities(true, true, Unchecked));
   }
 
   /**
@@ -164,21 +157,17 @@ class RobotRuntime {
    * `expiresAtNs` (robot source clock, as in snapshots) makes the batch's
    * velocity targets lapse then: the runtime brakes those joints to zero.
    */
-  public function submitTargets(
-    targets:Array<robotkit.core.JointTarget>,
-    sequence:Int,
-    ?timestampNs:haxe.Int64,
-    ?expiresAtNs:haxe.Int64
-  ):Void {
+  public function submitTargets(targets:Array<robotkit.core.JointTarget>,
+      sequence:Int,
+      ?timestampNs:haxe.Int64,
+      ?expiresAtNs:haxe.Int64):Void {
     submitTargets64(targets, haxe.Int64.ofInt(sequence), timestampNs, expiresAtNs);
   }
 
-  public function submitTargets64(
-    targets:Array<robotkit.core.JointTarget>,
-    sequence:haxe.Int64,
-    ?timestampNs:haxe.Int64,
-    ?expiresAtNs:haxe.Int64
-  ):Void {
+  public function submitTargets64(targets:Array<robotkit.core.JointTarget>,
+      sequence:haxe.Int64,
+      ?timestampNs:haxe.Int64,
+      ?expiresAtNs:haxe.Int64):Void {
     ensureLive();
     var batch = robotkit.core.JointTarget.copyBatch(targets);
     var command = new rk_robot_command();
@@ -201,8 +190,7 @@ class RobotRuntime {
           RobotKitRuntimeConstants.RK_TARGET_EFFORT;
         case robotkit.core.JointTargetMode.Servo:
           RobotKitRuntimeConstants.RK_TARGET_SERVO;
-      }
-      );
+      });
       if (targetValue.mode == robotkit.core.JointTargetMode.Servo) {
         var servo = new rk_joint_servo();
         servo.set_velocity(targetValue.servoVelocity);
@@ -241,26 +229,22 @@ class RobotRuntime {
         jointMapScratch.reset();
         var map:RawPtr<Int> = jointMapScratch.alloc(arrays.jointMap.length);
         for (joint in 0...arrays.jointMap.length) map.offset(joint).store(arrays.jointMap[joint]);
-        endpoint.submitPlanSpan(
-          header,
+        endpoint.submitPlanSpan(header,
           arrays.starts,
           arrays.durations,
           arrays.degrees,
           arrays.coefficients,
           new NativeSpan<Int>(map, arrays.jointMap.length),
-          events
-        );
+          events);
       } else {
         var values = SegmentValues.of(plan.segments);
-        endpoint.submitPlanArrays(
-          header,
+        endpoint.submitPlanArrays(header,
           values.starts,
           values.durations,
           values.degrees,
           values.coefficients,
           [for (joint in 0...plan.startPosition.length) joint],
-          events
-        );
+          events);
       }
       check(status, "runtime.submitPlan");
     } catch (error:Dynamic) {
@@ -294,8 +278,10 @@ class RobotRuntime {
     header.set_replace_after_plan_id(plan.replaceAfterPlanId);
     header.set_replace_after_time_ns(plan.replaceAfterTimeNs);
     var positions = plan.startPosition.toArray(),
-      velocities = plan.startVelocity.toArray(), accelerations = plan.startAcceleration.toArray(),
-      positionTolerances = plan.positionTolerances.toArray(), velocityTolerances = plan.velocityTolerances.toArray(),
+      velocities = plan.startVelocity.toArray(),
+      accelerations = plan.startAcceleration.toArray(),
+      positionTolerances = plan.positionTolerances.toArray(),
+      velocityTolerances = plan.velocityTolerances.toArray(),
       accelerationTolerances = plan.accelerationTolerances.toArray();
     for (joint in 0...RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_JOINTS) {
       var used = joint < positions.length;
@@ -322,13 +308,12 @@ class RobotRuntime {
         RobotKitRuntimeConstants.RK_EVENT_SAFE_WHILE_HELD;
       case RestoreOnResume:
         RobotKitRuntimeConstants.RK_EVENT_RESTORE_ON_RESUME;
-    }
-    );
+    });
     return event;
   }
 
   /** Drains output changes produced by the runtime owner clock. */
-  public function pollEvents(): {events: Array<FiredProcessEvent>, overflow: Bool} {
+  public function pollEvents():{events:Array<FiredProcessEvent>, overflow:Bool} {
     ensureLive();
     var result:Array<FiredProcessEvent> = [];
     var overflow = false;
@@ -338,14 +323,12 @@ class RobotRuntime {
       check(endpoint.pollEvents(eventBatchScratch), "runtime.pollEvents");
       for (index in 0...eventBatchScratch.get_count()) {
         var record = eventBatchScratch.get_records(index);
-        result.push(new FiredProcessEvent(
-          record.get_plan_id(),
+        result.push(new FiredProcessEvent(record.get_plan_id(),
           ProcessEventCodec.readChannel(record),
           ProcessEventCodec.decode(record.get_value()),
           record.get_scheduled_time_ns(),
           record.get_applied_owner_time_ns(),
-          record.get_cause()
-        ));
+          record.get_cause()));
       }
       overflow = eventBatchScratch.get_overflow() != 0;
     } catch (error:Dynamic) {
@@ -406,10 +389,8 @@ class RobotRuntime {
     check(endpoint.writeOutput(channel, native), 'runtime.writeOutput("$channel")');
   }
 
-  public function writeDigitalOutput(channel:String, value:Bool):Void writeOutput(
-    channel,
-    ProcessEventValue.Digital(value)
-  );
+  public function writeDigitalOutput(channel:String, value:Bool):Void writeOutput(channel,
+    ProcessEventValue.Digital(value));
 
   /** Submits all position targets in one native call. */
   public function submitPositions(positions:Array<Float>, sequence:Int, ?timestampNs:haxe.Int64):Void {
@@ -616,7 +597,7 @@ class RobotRuntime {
   }
 
   /** Install a device sensor source before exposing the runtime to consumers. */
-  public function installSensorPoller(poll:RobotSnapshot -> Void):Void {
+  public function installSensorPoller(poll:RobotSnapshot->Void):Void {
     ensureLive();
     if (poll == null || sensorPoller != null) throw "Runtime device sensor source is already installed or missing";
     sensorPoller = poll;
@@ -648,10 +629,9 @@ class RobotRuntime {
     try {
       snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observe(snapshotScratch), "runtime.jointObservation");
-      result = new RuntimeJointObservation(
-        [for (index in 0...snapshotScratch.get_joint_count()) snapshotScratch.get_position(index)],
-        snapshotScratch.get_source_timestamp_ns()
-      );
+      result = new RuntimeJointObservation([for (index in 0...snapshotScratch.get_joint_count())
+        snapshotScratch.get_position(index)],
+        snapshotScratch.get_source_timestamp_ns());
     } catch (error:Dynamic) {
       scratchMutex.release();
       throw error;
@@ -717,8 +697,7 @@ class RobotRuntime {
       if (frame != null) frames.push(frame);
     }
     externalMutex.release();
-    return new RobotSnapshot(
-      native.robotId,
+    return new RobotSnapshot(native.robotId,
       native.sequence,
       native.sourceTimestampNs,
       native.mode,
@@ -742,8 +721,7 @@ class RobotRuntime {
       native.activePlanId,
       native.committedUntilNs,
       native.queueEndTimeNs,
-      native.setpoint.toArray()
-    );
+      native.setpoint.toArray());
   }
 
   /**
@@ -757,34 +735,26 @@ class RobotRuntime {
    * XYZ newton-metres in the mounted sensor frame; tool vacuum carries one
    * non-negative kPa value.
    */
-  public function publishSensorFrame(
-    sensorId:String,
-    values:Array<Float>,
-    sequence:Int64,
-    sourceTimestampNs:Int64,
-    sourceClockId:String,
-    ?image:CameraImage
-  ):Void {
+  public function publishSensorFrame(sensorId:String,
+      values:Array<Float>,
+      sequence:Int64,
+      sourceTimestampNs:Int64,
+      sourceClockId:String,
+      ?image:CameraImage):Void {
     publishSensorFrameAndGet(sensorId, values, sequence, sourceTimestampNs, sourceClockId, image);
   }
 
   /** Publish and return the exact frame retained by the runtime snapshot. */
-  public function publishSensorFrameAndGet(
-    sensorId:String,
-    values:Array<Float>,
-    sequence:Int64,
-    sourceTimestampNs:Int64,
-    sourceClockId:String,
-    ?image:CameraImage
-  ):SensorFrame {
+  public function publishSensorFrameAndGet(sensorId:String,
+      values:Array<Float>,
+      sequence:Int64,
+      sourceTimestampNs:Int64,
+      sourceClockId:String,
+      ?image:CameraImage):SensorFrame {
     ensureLive();
-    if (sensorId == null || sensorId.length == 0 || values == null || sequence == null || Int64.compare(
-      sequence,
-      Int64.ofInt(0)
-    ) <= 0 || sourceTimestampNs == null || Int64.compare(
-      sourceTimestampNs,
-      Int64.ofInt(0)
-    ) < 0 || sourceClockId == null || sourceClockId.length
+    if (sensorId == null || sensorId.length == 0 || values == null || sequence == null || Int64.compare(sequence,
+      Int64.ofInt(0)) <= 0 || sourceTimestampNs == null || Int64.compare(sourceTimestampNs,
+      Int64.ofInt(0)) < 0 || sourceClockId == null || sourceClockId.length
       == 0) throw "Sensor publication requires a sensor ID, values, positive sequence, and source clock";
     for (value in values) if (!Math.isFinite(value)) throw 'Sensor "$sensorId" publication has a non-finite value';
     var config:Null<RobotRuntimeSensorBlueprint> = null;
@@ -801,8 +771,8 @@ class RobotRuntime {
         if (image != null
           || values.length != 3) throw 'GNSS "$sensorId" publication requires latitude, longitude, and yaw';
       case "trip_switch":
-        if (image != null || !JointSwitchFrame
-          .valid(values)) throw 'Switch "$sensorId" publication requires digital state and optional closing-edge capture';
+        if (image != null || !JointSwitchFrame.valid(values))
+          throw 'Switch "$sensorId" publication requires digital state and optional closing-edge capture';
       case "tool_contact":
         if (image != null || values.length != 1
           || (values[0] != 0.0 && values[0] != 1.0)) throw 'Contact "$sensorId" publication requires one digital value';
@@ -823,17 +793,19 @@ class RobotRuntime {
           || values[0] < 0.0) throw 'Vacuum "$sensorId" publication requires one non-negative kPa value';
       case "tool_screwdriver":
         if (image != null || !robotkit.tool.ScrewdriverContract
-          .valid(values)) throw 'Screwdriver sensor "$sensorId" publication requires torque, angle, speed, stroke, phase, result and vacuum';
+          .valid(values))
+          throw 'Screwdriver sensor "$sensorId" publication requires torque, angle, speed, stroke, phase, result and vacuum';
       case "tool_weld":
         if (image != null
-          || !validExternalWeldFrame(values)) throw 'Weld sensor "$sensorId" publication requires arc, current, voltage, touch, fault and power values';
+          || !validExternalWeldFrame(values))
+          throw 'Weld sensor "$sensorId" publication requires arc, current, voltage, touch, fault and power values';
       case "tool_heater":
         if (image != null || !robotkit.tool.HeaterSensor
-          .valid(values)) throw 'Heater sensor "$sensorId" publication requires temperature, target, duty, at-target and fault values';
+          .valid(values))
+          throw 'Heater sensor "$sensorId" publication requires temperature, target, duty, at-target and fault values';
       case _:
     }
-    var frame = new SensorFrame(
-      mounted.id,
+    var frame = new SensorFrame(mounted.id,
       mounted.kind,
       mounted.frameId,
       sequence,
@@ -846,8 +818,7 @@ class RobotRuntime {
       sourceClockId,
       "robotkit.monotonic",
       image,
-      mounted.mount
-    );
+      mounted.mount);
     externalMutex.acquire();
     var previous = externalFrames.get(sensorId);
     if (previous != null && Int64.compare(sequence, previous.sequence) <= 0) {
@@ -874,13 +845,11 @@ class RobotRuntime {
   }
 
   /** Publishes one camera image; see `publishSensorFrame`. */
-  public function publishCameraFrame(
-    sensorId:String,
-    image:CameraImage,
-    sequence:Int64,
-    sourceTimestampNs:Int64,
-    ?sourceClockId:String = "unspecified"
-  ):Void {
+  public function publishCameraFrame(sensorId:String,
+      image:CameraImage,
+      sequence:Int64,
+      sourceTimestampNs:Int64,
+      ?sourceClockId:String = "unspecified"):Void {
     publishSensorFrame(sensorId, [], sequence, sourceTimestampNs, sourceClockId, image);
   }
 
@@ -918,8 +887,7 @@ private class SegmentValues {
   public final degrees:Array<Int> = [];
   public final coefficients:Array<Float> = [];
 
-  function new() {
-  }
+  function new() {}
 
   public static function of(segments:Array<TrajectorySegment>):SegmentValues {
     var values = new SegmentValues();

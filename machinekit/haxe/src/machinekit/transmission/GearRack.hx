@@ -17,79 +17,65 @@ import materia.assembly.AssemblyFrames as F;
 class GearRack extends MachineComponent {
   public final spec:GearRackSpec;
   static final recipe = new machinekit.cache.Once<ComponentType>();
-  static function inputs():Array<ComponentParameter> return [P.choice(
-    "designation",
+  static function inputs():Array<ComponentParameter> return [P.choice("designation",
     GearRackCatalog.catalog().designations(),
-    "29-15-105"
-  )];
-  public static function catalogue(designation:String):GearRack return new GearRack(new ComponentValues().setToken(
-    "designation",
-    designation
-  ));
+    "29-15-105")];
+  public static function catalogue(designation:String):GearRack return new GearRack(new ComponentValues()
+    .setToken("designation",
+    designation));
   public function new(?values:ComponentValues) {
     var v = P.resolve(inputs(), values), s = GearRackCatalog.catalog().get(v.token("designation"));
     super("ATLANTA-" + s.designation, "ATLANTA HPR helical rack " + s.designation, "steel", true, v);
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("ratingsBasis", "Catalog").setToken("source", GearRackCatalog.SOURCE)));
+    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("ratingsBasis",
+      "Catalog").setToken("source", GearRackCatalog.SOURCE)));
     spec = s;
     // Like LinearRail, mount connectors lie on the screw-entry face and
     // point out of the part. Counterbores start at x=0; receiver steel is
     // beyond x=faceWidth. Do not seat heads from the support-side face.
-    for (i in 0...spec.holeCount) addConnector(
-      'mount${i+1}',
+    for (i in 0...spec.holeCount) addConnector('mount${i+1}',
       Mount,
-      AxisBuilder.orient(
-        0,
-        -spec.pitchHeightMm + spec.holeHeightMm,
-        spec.holeEndMm + i * spec.holePitchMm,
-        [-1.0, 0, 0],
-        [0.0, 0, 1]
-      )
-    );
-    for (i in 0...2) addConnector(
-      'pinPilot${i+1}',
+      AxisBuilder.orient(0,
+      -spec.pitchHeightMm + spec.holeHeightMm,
+      spec.holeEndMm + i * spec.holePitchMm,
+      [-1.0, 0, 0],
+      [0.0, 0, 1]));
+    for (i in 0...2) addConnector('pinPilot${i+1}',
       Mount,
-      AxisBuilder.orient(
-        0,
-        -spec.pitchHeightMm + spec.holeHeightMm,
-        i == 0 ? spec.pinEndMm : spec.lengthMm - spec.pinEndMm,
-        [-1.0, 0, 0],
-        [0.0, 0, 1]
-      )
-    );
+      AxisBuilder.orient(0,
+      -spec.pitchHeightMm + spec.holeHeightMm,
+      i == 0 ? spec.pinEndMm : spec.lengthMm - spec.pinEndMm,
+      [-1.0, 0, 0],
+      [0.0, 0, 1]));
     addConnector("back", Mount, F.translation(0, -spec.pitchHeightMm, 0));
     addConnector("referenceSide", Mount, AxisBuilder.orient(spec.faceWidthMm, 0, 0, [-1.0, 0, 0], [0.0, 0, 1]));
     addConnector("pitch", Pitch, F.axial(spec.faceWidthMm / 2, 0, 0));
     addConnector("end", Mount, F.axial(spec.faceWidthMm / 2, 0, spec.lengthMm));
     // Datasheet mass; envelope inertia is an explicit nominal approximation.
     var m = spec.massKg, b = spec.faceWidthMm, h = spec.overallHeightMm, l = spec.lengthMm;
-    declareMass(
-      m,
+    declareMass(m,
       new Vector(b / 2, -spec.pitchHeightMm + h / 2, l / 2),
-      new InertiaTensor(m * (h * h + l * l) / 12, 0, 0, m * (b * b + l * l) / 12, 0, m * (b * b + h * h) / 12)
-    );
+      new InertiaTensor(m * (h * h + l * l) / 12, 0, 0, m * (b * b + l * l) / 12, 0, m * (b * b + h * h) / 12));
   }
   /** The maker the catalogue sections are bought from. */
   public static inline var SUPPLIER:String = "ATLANTA";
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.transmission.gear-rack",
+    return recipe.get(() -> new ComponentType("machinekit.transmission.gear-rack",
       inputs(),
       v -> new GearRack(v),
       true,
-      false
-    ).procured(v -> Buy(SUPPLIER, v.token("designation"), null)));
+      false).procured(v -> Buy(SUPPLIER, v.token("designation"), null)));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function presentationView():Null<ComponentView> return ComponentView.lengthAlongZ();
   override public function hasGeometry():Bool return true;
   public function helixAngle():Float return Math.acos(Math.PI * spec.normalModule / (spec.lengthMm / spec.teeth));
   public function mountingConnectors():Array<Connector> return [for (i in 0...spec.holeCount) connector('mount${i+1}')];
-  public function mountingHole(): {
-    diameter: Float,
-    counterboreDiameter: Float,
-    counterboreDepth: Float,
-    reference: String
+  public function mountingHole():{
+    diameter:Float,
+    counterboreDiameter:Float,
+    counterboreDepth:Float,
+    reference:String
   } return {
     diameter: spec.boreMm,
     counterboreDiameter: spec.counterboreMm,
@@ -115,25 +101,13 @@ class GearRack extends MachineComponent {
   }
   /** Engineering relation fields (stiffness/backlash/efficiency) remain assumptions,
      * separate from the catalogue capacity and dimensional data above. */
-  public function nominalRack():HelicalRack return new HelicalRack(new ComponentValues().setNumber(
-    "normalModule",
-    spec.normalModule
-  ).setInteger(
-    "teeth",
-    spec.teeth
-  ).setNumber(
-    "faceWidth",
-    spec.faceWidthMm
-  ).setNumber(
-    "helixAngle",
-    helixAngle()
-  ).setNumber(
-    "barHeight",
-    spec.pitchHeightMm - 1.25 * spec.normalModule
-  ).setToken(
-    "hand",
-    "right"
-  ));
+  public function nominalRack():HelicalRack return new HelicalRack(new ComponentValues().setNumber("normalModule",
+    spec.normalModule).setInteger("teeth",
+    spec.teeth).setNumber("faceWidth",
+    spec.faceWidthMm).setNumber("helixAngle",
+    helixAngle()).setNumber("barHeight",
+    spec.pitchHeightMm - 1.25 * spec.normalModule).setToken("hand",
+    "right"));
   static function bore(radius:Float, start:Float, end:Float, y:Float, z:Float):Part {
     var raw = Part.cylinder(radius, end - start);
     try {
@@ -152,15 +126,14 @@ class GearRack extends MachineComponent {
       for (i in 0...spec.holeCount) {
         var z = spec.holeEndMm + i * spec.holePitchMm;
         tools.push(Solids.named(bore(spec.boreMm / 2, -0.1, spec.faceWidthMm + 0.1, y, z), "bolt" + (i + 1)));
-        tools.push(Solids.named(bore(spec.counterboreMm / 2, -0.1, spec.counterboreDepthMm, y, z), "counterbore" + (i + 1)));
+        tools.push(Solids.named(bore(spec.counterboreMm / 2, -0.1, spec.counterboreDepthMm, y, z),
+          "counterbore" + (i + 1)));
       }
-      for (k => z in [spec.pinEndMm, spec.lengthMm - spec.pinEndMm]) tools.push(Solids.named(bore(
-        spec.pinPilotMm / 2,
+      for (k => z in [spec.pinEndMm, spec.lengthMm - spec.pinEndMm]) tools.push(Solids.named(bore(spec.pinPilotMm / 2,
         -0.1,
         spec.faceWidthMm + 0.1,
         y,
-        z
-      ), "pin-pilot" + (k + 1)));
+        z), "pin-pilot" + (k + 1)));
     } catch (e:Dynamic) {
       body.close();
       for (t in tools) t.close();

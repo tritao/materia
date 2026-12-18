@@ -25,16 +25,15 @@ class JointLifts {
   public function enumerate(q:Array<Float>):Array<JointLift> {
     if (q == null || q.length != count) throw "Joint lifts require a complete geometric configuration";
     var size = MotionKitNative.mk_joint_lift_count(request, q);
-    if (size.status != TrajectoryCoreConstants
-      .MK_OK) throw "Joint lifts require finite planning limits and representable counts and wrap indices";
+    if (size.status != TrajectoryCoreConstants.MK_OK)
+      throw "Joint lifts require finite planning limits and representable counts and wrap indices";
     if (size.out_count == 0) return [];
     var result = MotionKitNative.mk_enumerate_joint_lifts(request, q, size.out_count);
     if (result.status != TrajectoryCoreConstants.MK_OK) throw 'Native joint lift enumeration failed: ${result.status}';
     return [for (i in 0...result.out_count) {
       var value = result.out_lifts[i];
       new JointLift([for (j in 0...count) value.get_joints(j)], [for (j in 0...count) value.get_wraps(j)]);
-    }
-    ];
+    }];
   }
 }
 class JointLift {

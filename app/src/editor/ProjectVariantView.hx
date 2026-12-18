@@ -35,11 +35,9 @@ class ProjectVariantView {
       };
       var active = variants.filter(v -> v.id == state.selected).length == 1;
       var options = [new SelectOption<String>("choose", "Choose " + label.toLowerCase() + "…", "")];
-      for (variant in variants) options.push(new SelectOption<String>(
-        "variant-" + variant.id,
+      for (variant in variants) options.push(new SelectOption<String>("variant-" + variant.id,
         variant.label,
-        variant.id
-      ));
+        variant.id));
       var style = new LayoutStyle();
       style.width = LayoutAxis.grow();
       var select = new Select<String>(options, active ? state.selected : "", function(id) {
@@ -48,39 +46,27 @@ class ProjectVariantView {
       rows.push(new Keyed(group + "-label", new Text(label, null, tokens.textSecondary)));
       rows.push(new Keyed(group, select));
     }
-    if (state.summary != "") rows.push(new Keyed(
-      "summary",
-      new Text(state.summary, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))
-    ));
-    if (state.simulationActive) rows.push(new Keyed(
-      "locked",
-      new Text("Stop simulation to change the project selection.", null, tokens.textSecondary)
-    ));
+    if (state.summary != "") rows.push(new Keyed("summary",
+      new Text(state.summary, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    if (state.simulationActive) rows.push(new Keyed("locked",
+      new Text("Stop simulation to change the project selection.", null, tokens.textSecondary)));
     if (state.loading) {
       var progressStyle = new LayoutStyle();
       progressStyle.width = LayoutAxis.grow();
       progressStyle.childAlignY = LayoutAlignmentY.Center;
       progressStyle.childGap = 8;
-      rows.push(new Keyed(
-        "progress",
-        new Row(
-          [
-            new Keyed("spinner", new Spinner("Loading project selection")),
-            new Keyed(
-              "status",
-              new Text(state.status, null, tokens.accent, TextStyleOverride.paragraph(TextWrap.WordCharacter))
-            )
-          ],
-          progressStyle
-        )
-      ));
+      rows.push(new Keyed("progress",
+        new Row([
+          new Keyed("spinner", new Spinner("Loading project selection")),
+          new Keyed("status",
+            new Text(state.status, null, tokens.accent, TextStyleOverride.paragraph(TextWrap.WordCharacter)))
+        ],
+        progressStyle)));
       rows.push(new Keyed("cancel", new Button("Cancel", null, controller.cancel)));
     }
     if (state.error != null) rows.push(new Keyed("error", new Text(state.error, null, tokens.danger)));
-    if (state.variants.length == 0 && state.error == null) rows.push(new Keyed(
-      "empty",
-      new Text("This scene has no source project variants.")
-    ));
+    if (state.variants.length == 0 && state.error == null) rows.push(new Keyed("empty",
+      new Text("This scene has no source project variants.")));
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.childGap = 6;
@@ -89,8 +75,10 @@ class ProjectVariantView {
 
   /** Everything the view shows of a state; its variants are listed by id, label and kind. */
   static function stateKey(state:app.ProjectVariantController.ProjectVariantState):String {
-    return [for (variant in state.variants) variant.id + "\t" + variant.label + "\t" + variant.kind].join("\n") + "|" + state.selected
-      + "|" + state.summary + "|" + state.switchAllowed + "|" + state.simulationActive + "|" + state.loading + "|" + state.status
+    return [for (variant in state.variants) variant.id + "\t" + variant.label + "\t" + variant.kind].join("\n") + "|"
+      + state.selected
+      + "|" + state.summary + "|" + state.switchAllowed + "|" + state.simulationActive + "|" + state.loading + "|"
+      + state.status
       + "|" + state.error;
   }
 }

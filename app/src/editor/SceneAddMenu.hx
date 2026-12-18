@@ -6,7 +6,8 @@ import haxeon.ui.widgets.overlays.Menu.MenuItem;
 
 /** Creation and import choices; selected-object operations belong to the inspector/context menu. */
 class SceneAddMenu {
-  public static function items(commands:CommandRegistry, context:CommandContext, onSelected:Void->Void):Array<MenuItem> {
+  public static function items(commands:CommandRegistry, context:CommandContext,
+      onSelected:Void->Void):Array<MenuItem> {
     var result:Array<MenuItem> = [MenuItem.section("geometry-heading", "Geometry")];
     function addKinds(sections:Array<String>, separator:Bool):Void {
       var first = true;

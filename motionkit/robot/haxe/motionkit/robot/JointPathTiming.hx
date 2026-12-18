@@ -29,16 +29,14 @@ class JointPathTiming {
     var segments:Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> = [];
     var offset = Int64.ofInt(0);
     for (index in 1...path.length) {
-      var edge = Trajectory.generateStateToState(
-        path[index - 1],
+      var edge = Trajectory.generateStateToState(path[index - 1],
         zero,
         zero,
         path[index],
         velocity,
         acceleration,
         jerk,
-        true
-      );
+        true);
       var last = Int64.ofInt(0);
       for (segment in edge.segments()) {
         segments.push({
@@ -63,41 +61,35 @@ class JointPathTiming {
 	 * `trajectory(path)`; it is used only when it is also faster.
 	 */
   public function blended(path:Array<Array<Float>>,
-    space:motionkit.planner.BoxClearanceSpace, depthLimit:Int = 14):Trajectory {
+      space:motionkit.planner.BoxClearanceSpace, depthLimit:Int = 14):Trajectory {
     if (path == null || path.length < 2) throw "Joint path timing needs its two endpoints";
     if (space.dimension() != velocity.length) throw "Blended joint timing needs a space of its joint dimension";
     var count = velocity.length, last = path.length - 1;
     if (last < 2) return trajectory(path);
     var zero = [for (_ in 0...count) 0.0];
     var restSeconds = [for (index in 1...path.length) {
-      var edge = Trajectory.generateStateToState(
-        path[index - 1],
+      var edge = Trajectory.generateStateToState(path[index - 1],
         zero,
         zero,
         path[index],
         velocity,
         acceleration,
         jerk,
-        true
-      );
+        true);
       var seconds = edge.durationSeconds();
       edge.dispose();
       seconds;
-    }
-    ];
+    }];
     var pass = [for (index in 0...path.length) {
       if (index == 0 || index == last || restSeconds[index - 1] <= 0 || restSeconds[index] <= 0) zero.copy();
       else [for (joint in 0...count) {
         var incoming = (path[index][joint] - path[index - 1][joint]) / restSeconds[index - 1];
         var outgoing = (path[index + 1][joint] - path[index][joint]) / restSeconds[index];
-        incoming * outgoing <= 0 ? 0.0 : (incoming > 0 ? 1.0 : -1.0) * Math.min(
-          Math.min(Math.abs(incoming), Math.abs(outgoing)),
-          velocity[joint]
-        );
-      }
-      ];
-    }
-    ];
+        incoming * outgoing <= 0
+          ? 0.0 : (incoming > 0 ? 1.0 : -1.0) * Math.min(Math.min(Math.abs(incoming), Math.abs(outgoing)),
+          velocity[joint]);
+      }];
+    }];
     var scale = [for (_ in 0...path.length) 1.0];
     function moving(index:Int):Bool {
       if (scale[index] == 0.0) return false;
@@ -118,17 +110,14 @@ class JointPathTiming {
         var from = index - 1;
         var straight = !moving(from) && !moving(index);
         // Stopped at both ends, the segment is the certified straight edge itself.
-        var motion = straight ? Trajectory.generateStateToState(
-          position,
+        var motion = straight ? Trajectory.generateStateToState(position,
           zero,
           zero,
           path[index],
           velocity,
           acceleration,
           jerk,
-          true
-        ) : Trajectory.generateStateToState(
-          position,
+          true) : Trajectory.generateStateToState(position,
           current,
           accelerationNow,
           path[index],
@@ -136,8 +125,7 @@ class JointPathTiming {
           acceleration,
           jerk,
           false,
-          velocityAt(index)
-        );
+          velocityAt(index));
         if (!straight && !certified(space, motion, velocity, depthLimit)) {
           motion.dispose();
           settled = false;
@@ -175,12 +163,10 @@ class JointPathTiming {
 	 * spans its midpoint ± each joint's speed limit times half the interval. Intervals that are
 	 * not proven are halved to `depthLimit`; one whose midpoint itself collides fails at once.
 	 */
-  static function certified(
-    space:motionkit.planner.BoxClearanceSpace,
-    motion:Trajectory,
-    speed:Array<Float>,
-    depthLimit:Int
-  ):Bool {
+  static function certified(space:motionkit.planner.BoxClearanceSpace,
+      motion:Trajectory,
+      speed:Array<Float>,
+      depthLimit:Int):Bool {
     var count = speed.length, lower = space.lower(), upper = space.upper();
     var pending:Array<{start:Float, end:Float, depth:Int}> = [{start: 0.0, end: motion.durationSeconds(), depth: 0}];
     while (pending.length > 0) {
@@ -246,7 +232,7 @@ class JointPathTiming {
 
   /** Improve bends using executed edge time, while certifying every replacement edge. */
   public function refine(space:motionkit.planner.PlannerSpace,
-    path:Array<Array<Float>>, passes:Int = 4):Array<Array<Float>> {
+      path:Array<Array<Float>>, passes:Int = 4):Array<Array<Float>> {
     if (path == null || path.length < 2 || passes < 0 || space.dimension()
       != velocity.length) throw "Joint path refinement needs a path, matching space and nonnegative pass count";
     var result = [for (point in path) point.copy()], originalEdges:Array<Float> = [];
@@ -285,10 +271,9 @@ class JointPathTiming {
       var index = 1;
       while (index < result.length - 1) {
         var before = result[index - 1], current = result[index], after = result[index + 1];
-        if (duration([before, after]) < duration([before, current, after]) - 1e-6 && space.edgesClear(
-          before.concat(after),
-          1
-        )[0]) {
+        if (duration([before, after]) < duration([before, current, after]) - 1e-6
+          && space.edgesClear(before.concat(after),
+          1)[0]) {
           result.splice(index, 1);
           improved = true;
         } else index++;
@@ -309,16 +294,14 @@ class JointPathTiming {
     }
     var seconds = 0.0;
     for (joint in 0...velocity.length) {
-      var motion = Trajectory.generateStateToState(
-        [from[joint]],
+      var motion = Trajectory.generateStateToState([from[joint]],
         [0.0],
         [0.0],
         [to[joint]],
         [velocity[joint]],
         [acceleration[joint]],
         [jerk[joint]],
-        true
-      );
+        true);
       seconds = Math.max(seconds, motion.durationSeconds());
       motion.dispose();
     }

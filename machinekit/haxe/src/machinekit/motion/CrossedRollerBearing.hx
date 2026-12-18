@@ -18,38 +18,36 @@ class CrossedRollerBearing extends MachineComponent {
   ]);
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
-      "machinekit.motion.crossed-roller-bearing",
+    return recipe.get(() -> new ComponentType("machinekit.motion.crossed-roller-bearing",
       parameters(),
-      v -> new CrossedRollerBearing(v)
-    ).numbered(v -> 'CR-BEARING-ASSUMED-${Dimension.format(v.number("bore"))}x${Dimension.format(v.number("outside"))}x${Dimension.format(v.number("height"))}-${v.token("precisionClass")}')
+      v -> new CrossedRollerBearing(v))
+      .numbered(v -> 'CR-BEARING-ASSUMED-${Dimension.format(v.number("bore"))}x${Dimension.format(v.number("outside"))}x${Dimension.format(v.number("height"))}-${v.token("precisionClass")}')
       .procured(_ -> Buy(null, null, null)).requiring(v -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("bore", "mm", null, null, v.number("bore")),
         machinekit.component.Procurement.ProcurementCodec.requirement("outside", "mm", null, null, v.number("outside")),
         machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, null, v.number("height")),
         machinekit.component.Procurement.ProcurementCodec.choice("precisionClass", v.token("precisionClass")),
-        machinekit.component.Procurement.ProcurementCodec.requirement("radialRunout", "um", null, v.number("radialRunout") * 1000),
-        machinekit.component.Procurement.ProcurementCodec.requirement("axialRunout", "um", null, v.number("axialRunout") * 1000),
-        machinekit.component.Procurement.ProcurementCodec.requirement("momentStiffness", "N m/rad", v.number("momentStiffness"))
+        machinekit.component.Procurement.ProcurementCodec.requirement("radialRunout", "um", null,
+          v.number("radialRunout") * 1000),
+        machinekit.component.Procurement.ProcurementCodec.requirement("axialRunout", "um", null,
+          v.number("axialRunout") * 1000),
+        machinekit.component.Procurement.ProcurementCodec.requirement("momentStiffness", "N m/rad",
+          v.number("momentStiffness"))
       ]));
   }
-  public static function catalog():machinekit.catalog.Catalog<ComponentValues
-    > return EngineeringMetadata.assumedCatalog(
-      "Crossed-roller precision bearing",
-      "CROSSED-ROLLER-80-120-16",
-      parameters(),
-      "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)"
-    );
+  public static function catalog():machinekit.catalog
+    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Crossed-roller precision bearing",
+    "CROSSED-ROLLER-80-120-16",
+    parameters(),
+    "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
-    super(
-      "CROSSED-ROLLER-" + machinekit.component.Dimension.format(v.number("bore")) + "-" + machinekit.component
+    super("CROSSED-ROLLER-" + machinekit.component.Dimension.format(v.number("bore")) + "-" + machinekit.component
       .Dimension.format(v.number("outside")) + "-" + machinekit.component.Dimension.format(v.number("height")),
       "Crossed-roller precision bearing (reference envelope)",
       "bearing steel",
       false,
-      v
-    );
+      v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -69,10 +67,13 @@ class CrossedRollerBearing extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
   /** Chamfered rings and shields with eight mounting holes through each ring, as RU-type units (`RingParts.bearing`). Envelope detail is the annulus, which also sets the mass. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var outside = parameterNumber("outside"), bore = parameterNumber("bore"), height = parameterNumber("height");
-    return detail == Envelope ? RingParts.annulus(b, outside, bore, height) : RingParts.bearing(b, outside, bore, height, 8);
+    return detail == Envelope ? RingParts.annulus(b, outside, bore, height) : RingParts.bearing(b, outside, bore,
+      height, 8);
   }
   override public function massGeometry():Null<cadkit.modeling.Part>
-    return machinekit.component.PartRecordings.evaluate(b -> RingParts.annulus(b, parameterNumber("outside"), parameterNumber("bore"), parameterNumber("height")));
+    return machinekit.component.PartRecordings.evaluate(b -> RingParts.annulus(b, parameterNumber("outside"),
+      parameterNumber("bore"), parameterNumber("height")));
 }

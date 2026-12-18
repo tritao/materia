@@ -22,14 +22,12 @@ class WeldProbeFace {
   public final u:Vector;
   public final v:Vector;
 
-  public function new(
-    member:String,
-    face:String,
-    target:Bool,
-    normal:Vector,
-    centre:Vector,
-    chords:Array<Array<Vector>>
-  ) {
+  public function new(member:String,
+      face:String,
+      target:Bool,
+      normal:Vector,
+      centre:Vector,
+      chords:Array<Array<Vector>>) {
     this.member = member;
     this.face = face;
     this.target = target;
@@ -128,29 +126,28 @@ class WeldProbeGeometry {
       value.z * metresPerUnit
     ];
     return [for (face in faces) {
-      member:face.member, face:face.face, target:face.target, normal:[face.normal.x, face.normal.y, face.normal.z],
-        centre:point(face.centre), chords:[for (edge in face.chords)[for (vertex in edge) point(vertex)]]
-    }
-    ];
+      member: face.member, face: face.face, target: face.target, normal: [
+        face.normal.x,
+        face.normal.y,
+        face.normal.z
+      ],
+      centre: point(face.centre), chords: [for (edge in face.chords)[for (vertex in edge) point(vertex)]]
+    }];
   }
 
   /** Reconstruct polygonal probe geometry from a validated contact job, without reopening CAD solids. */
   public static function fromContactFaces(faces:Array<SceneContactFace>, metresPerUnit:Float):WeldProbeGeometry {
     if (faces == null
       || !Math.isFinite(metresPerUnit) || !(metresPerUnit > 0)) throw "Contact faces need a positive CAD unit scale";
-    function point(value:Array<Float>):Vector return new Vector(
-      value[0] / metresPerUnit,
+    function point(value:Array<Float>):Vector return new Vector(value[0] / metresPerUnit,
       value[1] / metresPerUnit,
-      value[2] / metresPerUnit
-    );
-    return new WeldProbeGeometry([for (face in faces) new WeldProbeFace(
-      face.member,
+      value[2] / metresPerUnit);
+    return new WeldProbeGeometry([for (face in faces) new WeldProbeFace(face.member,
       face.face,
       face.target,
       new Vector(face.normal[0], face.normal[1], face.normal[2]),
       point(face.centre),
-      [for (edge in face.chords)[for (vertex in edge) point(vertex)]]
-    )]);
+      [for (edge in face.chords)[for (vertex in edge) point(vertex)]])]);
   }
 
   /** Borrowed parts already posed in a common reference frame. Curved boundaries are deliberately unsupported. */
@@ -163,14 +160,12 @@ class WeldProbeGeometry {
         var polygonal = true;
         for (loop in face.loops) for (edge in loop) if (!solid.edges[edge].line) polygonal = false;
         if (!polygonal) throw 'Contact probe geometry requires polygonal solids: "$member" has a curved boundary';
-        if (face.chords.length > 0) faces.push(new WeldProbeFace(
-          member,
+        if (face.chords.length > 0) faces.push(new WeldProbeFace(member,
           face.name,
           targets.indexOf(member) >= 0,
           face.normal,
           face.centre,
-          face.chords
-        ));
+          face.chords));
       }
     }
     faces.sort((a, b) -> Reflect.compare(a.name(), b.name()));
@@ -178,12 +173,10 @@ class WeldProbeGeometry {
   }
 
   /** Collect actual B-rep faces in the weldment frame, with optional table/clamp obstruction geometry. */
-  public static function findIn(
-    assembly:MachineAssembly,
-    weldment:Weldment,
-    poses:Map<String, AssemblyFrame>,
-    ?obstacles:Array<String>
-  ):WeldProbeGeometry {
+  public static function findIn(assembly:MachineAssembly,
+      weldment:Weldment,
+      poses:Map<String, AssemblyFrame>,
+      ?obstacles:Array<String>):WeldProbeGeometry {
     var reference = poses.get(weldment.reference);
     if (reference == null) throw 'Probe geometry has no weldment reference "${weldment.reference}"';
     var inverse = AssemblyFrames.inverse(reference);
@@ -196,17 +189,16 @@ class WeldProbeGeometry {
         if (pose == null) throw 'Probe geometry has no pose for "${entry.id}"';
         var relative = AssemblyFrames.compose(inverse, pose);
         var x = AssemblyFrames.transformVector(relative,
-          1, 0, 0), z = AssemblyFrames.transformVector(relative, 0, 0, 1);
+          1, 0, 0),
+          z = AssemblyFrames.transformVector(relative, 0, 0, 1);
         var local = entry.component.geometry(ComponentDetail.Preview);
         var placed:Part;
-        try placed = local.placed(new Location(new Plane(
-          new Vector(relative.x, relative.y, relative.z),
+        try placed = local.placed(new Location(new Plane(new Vector(relative.x, relative.y, relative.z),
           new Vector(x.x, x.y, x.z),
-          new Vector(z.x, z.y, z.z)
-        ))) catch (error:Dynamic) {
-          local.close();
-          throw error;
-        }
+          new Vector(z.x, z.y, z.z)))) catch (error:Dynamic) {
+            local.close();
+            throw error;
+          }
         local.close();
         parts.set(entry.id, placed);
       }
@@ -221,14 +213,12 @@ class WeldProbeGeometry {
   }
 
   /** Conservative obstruction mask over a full uncertain approach prism, rather than its centre ray. */
-  public function exposedRegion(
-    face:WeldProbeFace,
-    point:Vector,
-    halfU:Float,
-    halfV:Float,
-    approach:Float,
-    inset:Float = 1
-  ):Bool {
+  public function exposedRegion(face:WeldProbeFace,
+      point:Vector,
+      halfU:Float,
+      halfV:Float,
+      approach:Float,
+      inset:Float = 1):Bool {
     if (!Math.isFinite(approach) || !(approach > 0)) throw "Probe-region visibility needs a positive finite approach";
     if (!face.target || !face.containsRegion(point, halfU, halfV, inset)) return false;
     for (other in faces) if (other != face) {

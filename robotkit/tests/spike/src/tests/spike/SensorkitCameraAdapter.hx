@@ -33,8 +33,7 @@ class SensorkitCameraAdapter {
     }
     var frameId = sensor.frame == null ? "" : sensor.frame.id;
     var linkId = sensor.frame == null ? "" : sensor.frame.link.id;
-    return new SensorFrame(
-      sensorId,
+    return new SensorFrame(sensorId,
       "camera",
       frameId,
       packed.sequence,
@@ -46,8 +45,7 @@ class SensorkitCameraAdapter {
       sensor.frame == null ? null : sensor.frame.rotation,
       "sensorkit.sim",
       "sensorkit.sim",
-      new CameraImage(width, height, "rgb8", rgb)
-    );
+      new CameraImage(width, height, "rgb8", rgb));
   }
 
   static function checkedDimension(value:Int64):Int {

@@ -18,15 +18,13 @@ class LoadedSheetMotion {
   public final loadedDepth:Float;
   final inverse:PressDepthInversion;
 
-  public function new(
-    sheet:Sheet,
-    initial:SheetState,
-    bend:Int,
-    process:BendProcessResult,
-    tooling:ProcessTooling,
-    station:PressStationGeometry,
-    orientation:BendOrientation
-  ) {
+  public function new(sheet:Sheet,
+      initial:SheetState,
+      bend:Int,
+      process:BendProcessResult,
+      tooling:ProcessTooling,
+      station:PressStationGeometry,
+      orientation:BendOrientation) {
     this.sheet = sheet.copy();
     this.initial = new SheetState();
     for (id in initial.ids()) this.initial.set(id, initial.angle(id));

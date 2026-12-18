@@ -48,11 +48,9 @@ class PendantRecipeTests {
     check(text != null, "The scene carries its recipe");
     var recipe = DocumentCodec.decode(text);
     var instance = instanceOf(recipe);
-    check(
-      instance.resolved("width") == 114 && instance.resolved("height") == 210 && instance.resolved("thickness") == 3
+    check(instance.resolved("width") == 114 && instance.resolved("height") == 210 && instance.resolved("thickness") == 3
       && instance.resolved("wall") == 3 && instance.resolved("depth") == 48,
-      "The recipe starts at the reference case"
-    );
+      "The recipe starts at the reference case");
     recipe.close();
     check(Math.abs(extent(scene, "case/plate", 0) - 114) < 1e-6, "The plate is 114 mm wide");
     check(Math.abs(extent(scene, "case/shell", 0) - 114) < 1e-6, "The shell is 114 mm wide");

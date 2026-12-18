@@ -34,13 +34,11 @@ class DxfSpline {
     flatten(left, tolerance, out, depth + 1);
     flatten(right, tolerance, out, depth + 1);
   }
-  public static function sample(
-    points:Array<Point2>,
-    weights:Array<Float>,
-    knots:Array<Float>,
-    degree:Int,
-    tolerance:Float
-  ):Array<Segment> {
+  public static function sample(points:Array<Point2>,
+      weights:Array<Float>,
+      knots:Array<Float>,
+      degree:Int,
+      tolerance:Float):Array<Segment> {
     if (degree < 1 || degree > 16
       || points.length <= degree || knots.length != points.length + degree + 1 || weights.length != points.length
       || !Math.isFinite(tolerance) || tolerance <= 0) throw "Invalid DXF spline dimensions";
@@ -76,12 +74,11 @@ class DxfSpline {
       }
     }
     var out:Array<Segment> = [];
-    for (k in degree...p.length) if (u[k] >= lo && u[k + 1] <= hi && u[k + 1] > u[k]) flatten(
-      [for (i in k - degree...k + 1) p[i]],
+    for (k in degree...p.length) if (u[k] >= lo && u[k + 1] <= hi
+      && u[k + 1] > u[k]) flatten([for (i in k - degree...k + 1) p[i]],
       tolerance,
       out,
-      0
-    );
+      0);
     if (out.length == 0) throw "DXF spline is degenerate at the requested tolerance";
     return out;
   }

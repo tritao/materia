@@ -38,8 +38,7 @@ class PosedParts {
   final locals:Map<String, Part> = [];
   final localBoxes:Map<String, PartBox> = [];
 
-  public function new() {
-  }
+  public function new() {}
 
   /** `component`'s geometry in its own frame, built on first use and kept by this object (do not close it). */
   public function local(component:MachineComponent, detail:ComponentDetail = Preview):Part {
@@ -53,20 +52,16 @@ class PosedParts {
 
   /** `component`'s geometry moved to `pose`: a new owned part. */
   public function posed(component:MachineComponent,
-    pose:AssemblyFrame, detail:ComponentDetail = Preview):Part return moved(
-      local(component, detail),
-      pose
-    );
+      pose:AssemblyFrame, detail:ComponentDetail = Preview):Part return moved(local(component, detail),
+    pose);
 
   /** `part` moved to `pose`: a new owned part. */
   public static function moved(part:Part, pose:AssemblyFrame):Part {
     var x = AssemblyFrames.transformVector(pose, 1, 0, 0), z = AssemblyFrames.transformVector(pose, 0, 0, 1);
     // A posed part is displayed and measured, never edited, so it keeps no operation history: placing the shape does not record one.
-    return new Part(new Location(new Plane(
-      new Vector(pose.x, pose.y, pose.z),
+    return new Part(new Location(new Plane(new Vector(pose.x, pose.y, pose.z),
       new Vector(x.x, x.y, x.z),
-      new Vector(z.x, z.y, z.z)
-    )).apply(part.shape));
+      new Vector(z.x, z.y, z.z))).apply(part.shape));
   }
 
   /**
@@ -87,13 +82,11 @@ class PosedParts {
 	 * The volume (mm³) `a` at `poseA` shares with `b` at `poseB`. Pairs whose posed boxes are `apart` share none, which is
 	 * settled without moving either part.
 	 */
-  public function overlap(
-    a:MachineComponent,
-    poseA:AssemblyFrame,
-    b:MachineComponent,
-    poseB:AssemblyFrame,
-    detail:ComponentDetail = Preview
-  ):Float {
+  public function overlap(a:MachineComponent,
+      poseA:AssemblyFrame,
+      b:MachineComponent,
+      poseB:AssemblyFrame,
+      detail:ComponentDetail = Preview):Float {
     if (apart(box(a, poseA, detail), box(b, poseB, detail))) return 0;
     var first = posed(a, poseA, detail), second = posed(b, poseB, detail);
     var shared = sharedVolume(first, second);
@@ -103,34 +96,29 @@ class PosedParts {
   }
 
   /** The member `id` of `assembly` at its pose in `state`: a new owned part. `label` names the assembly in the error for an unknown id. */
-  public function member(assembly:MachineAssembly, state:AssemblyState, label:String, id:String):Part return posed(
-    component(assembly, label, id),
-    state.worldPose(id)
-  );
+  public function member(assembly:MachineAssembly, state:AssemblyState, label:String,
+      id:String):Part return posed(component(assembly, label, id),
+    state.worldPose(id));
 
   /** The volume (mm³) members `a` and `b` of `assembly` share at the poses in `state`. */
   public function volume(assembly:MachineAssembly,
-    state:AssemblyState, label:String, a:String, b:String):Float return overlap(
-      component(assembly, label, a),
-      state.worldPose(a),
-      component(assembly, label, b),
-      state.worldPose(b)
-    );
+      state:AssemblyState, label:String, a:String, b:String):Float return overlap(component(assembly, label, a),
+    state.worldPose(a),
+    component(assembly, label, b),
+    state.worldPose(b));
 
   /**
 	 * Throws, worded by `describe(moving, other, volume)`, for the first member of `moving` that shares more than `limit` mm³
 	 * with a member of `others`, trying pairs in order. Each member is posed at most once for all its pairs, and only when a
 	 * pair's boxes are not apart.
 	 */
-  public function checkClear(
-    assembly:MachineAssembly,
-    state:AssemblyState,
-    label:String,
-    moving:Array<String>,
-    others:Array<String>,
-    describe:(String, String, Float) -> String,
-    limit:Float = 1e-3
-  ):Void {
+  public function checkClear(assembly:MachineAssembly,
+      state:AssemblyState,
+      label:String,
+      moving:Array<String>,
+      others:Array<String>,
+      describe:(String, String, Float) -> String,
+      limit:Float = 1e-3):Void {
     var ids = moving.concat(others), components = [for (id in ids) component(assembly, label, id)];
     var poses = [for (id in ids) state.worldPose(id)];
     var boxes = [for (index in 0...ids.length) box(components[index], poses[index])];
@@ -163,7 +151,7 @@ class PosedParts {
   }
 
   /** Runs `body` with a new `PosedParts` and closes it afterwards, including when `body` throws. */
-  public static function scope(body:PosedParts -> Void):Void {
+  public static function scope(body:PosedParts->Void):Void {
     var parts = new PosedParts();
     try body(parts) catch (error:Dynamic) {
       parts.close();
@@ -200,7 +188,7 @@ class PosedParts {
 	 * are always tested exactly.
 	 */
   public static function apart(a:PartBox,
-    b:PartBox, margin:Float = APART_MARGIN):Bool return a.minX > b.maxX + margin || b.minX > a.maxX + margin
+      b:PartBox, margin:Float = APART_MARGIN):Bool return a.minX > b.maxX + margin || b.minX > a.maxX + margin
     || a.minY > b.maxY + margin || b.minY > a.maxY + margin || a.minZ > b.maxZ + margin || b.minZ > a.maxZ + margin;
 
   /**
@@ -208,13 +196,10 @@ class PosedParts {
 	 * expensive part of a check across many pairs. The boxes are the parts' own (see `boxOf`), computed once by a caller that
 	 * tests a part against several others.
 	 */
-  public static function commonVolume(first:Part, firstBox:PartBox, second:Part, secondBox:PartBox):Float return apart(
-    firstBox,
-    secondBox
-  ) ? 0 : sharedVolume(
-    first,
-    second
-  );
+  public static function commonVolume(first:Part, firstBox:PartBox, second:Part,
+      secondBox:PartBox):Float return apart(firstBox,
+    secondBox) ? 0 : sharedVolume(first,
+    second);
 
   @:allow(FlexsplineHobberChecks) @:allow(HobberLoadingChecks) @:allow(HobberLoadingSizing)
   @:allow(HobberPurchasedTableChecks) static function sharedVolume(first:Part, second:Part):Float {

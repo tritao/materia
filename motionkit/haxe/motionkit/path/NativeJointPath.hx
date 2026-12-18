@@ -48,11 +48,10 @@ class NativeJointPath {
 
   /** Snapshot into a bounded queue. The caller owns certification/publication. */
   public function prepareTimingStream(limits:PathTimingLimits,
-    loweringTolerance:Float, maxPendingWindows:Int):motionkit.planner.PathTimingStream {
+      loweringTolerance:Float, maxPendingWindows:Int):motionkit.planner.PathTimingStream {
     if (disposed) throw "Native joint path has been disposed";
     if (maxPendingWindows <= 0) throw "Timing stream needs a positive pending-window budget";
-    var created = MotionKitNative.mk_path_timing_stream_create(
-      owner.borrow(),
+    var created = MotionKitNative.mk_path_timing_stream_create(owner.borrow(),
       limits.maxVelocity,
       limits.maxAcceleration,
       limits.speedCaps,
@@ -60,8 +59,7 @@ class NativeJointPath {
       limits.endPathSpeed,
       loweringTolerance,
       limits.requireFeasiblePath ? 1 : 0,
-      maxPendingWindows
-    );
+      maxPendingWindows);
     check(created.status, "path.timing.stream.prepare");
     return new motionkit.planner.PathTimingStream(created.out_stream, limits.requireFeasiblePath);
   }

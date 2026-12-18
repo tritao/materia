@@ -25,17 +25,15 @@ class HumanDescription {
   /** Uniform scale from the measured rig to this description. */
   public final scale:Float;
 
-  public function new(
-    stature:Float,
-    shoulderWidth:Float,
-    hipWidth:Float,
-    torso:Float,
-    upperArm:Float,
-    forearm:Float,
-    thigh:Float,
-    shin:Float,
-    scale:Float = 1.0
-  ) {
+  public function new(stature:Float,
+      shoulderWidth:Float,
+      hipWidth:Float,
+      torso:Float,
+      upperArm:Float,
+      forearm:Float,
+      thigh:Float,
+      shin:Float,
+      scale:Float = 1.0) {
     if (!(stature > 0.0) || !(scale > 0.0)) throw "A human description needs a positive stature and scale";
     this.stature = stature;
     this.shoulderWidth = shoulderWidth;
@@ -50,24 +48,21 @@ class HumanDescription {
 
   /** Measures a rest pose; stature is the model's rest height (floor to crown). */
   public static function measure(rest:HumanPose, stature:Float):HumanDescription {
-    return new HumanDescription(
-      stature,
+    return new HumanDescription(stature,
       distance(rest, UpperArmL, UpperArmR),
       distance(rest, ThighL, ThighR),
       distance(rest, Pelvis, Neck),
       bilateral(rest, UpperArmL, ForearmL, UpperArmR, ForearmR),
       bilateral(rest, ForearmL, HandL, ForearmR, HandR),
       bilateral(rest, ThighL, ShinL, ThighR, ShinR),
-      bilateral(rest, ShinL, FootL, ShinR, FootR)
-    );
+      bilateral(rest, ShinL, FootL, ShinR, FootR));
   }
 
   /** The same body proportions at another stature. */
   public function scaledTo(targetStature:Float):HumanDescription {
     if (!(targetStature > 0.0)) throw "A human stature must be positive";
     var k = targetStature / stature;
-    return new HumanDescription(
-      targetStature,
+    return new HumanDescription(targetStature,
       shoulderWidth * k,
       hipWidth * k,
       torso * k,
@@ -75,25 +70,18 @@ class HumanDescription {
       forearm * k,
       thigh * k,
       shin * k,
-      scale * k
-    );
+      scale * k);
   }
 
-  static function bilateral(
-    pose:HumanPose,
-    leftFrom:HumanBone,
-    leftTo:HumanBone,
-    rightFrom:HumanBone,
-    rightTo:HumanBone
-  ):Float return (distance(
-    pose,
+  static function bilateral(pose:HumanPose,
+      leftFrom:HumanBone,
+      leftTo:HumanBone,
+      rightFrom:HumanBone,
+      rightTo:HumanBone):Float return (distance(pose,
     leftFrom,
-    leftTo
-  ) + distance(
-    pose,
+    leftTo) + distance(pose,
     rightFrom,
-    rightTo
-  )) * 0.5;
+    rightTo)) * 0.5;
 
   static function distance(pose:HumanPose, a:HumanBone, b:HumanBone):Float {
     var from = pose.bonePosition(a), to = pose.bonePosition(b);

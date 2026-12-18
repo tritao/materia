@@ -36,7 +36,8 @@ class ProjectUiFrameTests {
       File.saveContent(plain, '{}');
       editor.session.projectReference = plain;
       editor.submit(frame);
-      check(editor.projectUiError == null && editor.projectUiExtension == null, "replacement clears extension error state");
+      check(editor.projectUiError == null && editor.projectUiExtension == null,
+        "replacement clears extension error state");
       editor.session.projectReference = null;
       editor.submit(frame);
       check(editor.projectUiReference == null, "closing the project clears its prepared extension reference");

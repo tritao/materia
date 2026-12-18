@@ -20,18 +20,16 @@ class TSlotFamilyChecks {
       check(count == c.slots && profile.boreCentres().length == c.bores, "Shared system slot/bore layout");
       var shape = profile.geometry(50), bounds = shape.shape.bounds();
       check(shape.valid() && shape.solidCount() == 1, "Generic multi-slot profile remains one valid solid");
-      check(
-        Math.abs(bounds.get_max().get_x() - c.width / 2) < 0.001
+      check(Math.abs(bounds.get_max().get_x() - c.width / 2) < 0.001
         && Math.abs(bounds.get_max().get_y() - c.height / 2) < 0.001,
-        "Generic profile dimensions"
-      );
+        "Generic profile dimensions");
       if (c.height == 80 && c.width == 40) {
         var probe = Part.box(0.2,
-          0.2, 1), slotProbe = probe.translated(new Vector(19.9, 20, 25)), webProbe = probe.translated(new Vector(
-            19.9,
+          0.2, 1),
+          slotProbe = probe.translated(new Vector(19.9, 20, 25)),
+          webProbe = probe.translated(new Vector(19.9,
             0,
-            25
-          ));
+            25));
         var gap = shape.intersect(slotProbe), web = shape.intersect(webProbe);
         check(gap.volume() < 0.000001 && web.volume() > 0.001, "Long face has two slots and an intervening web");
         gap.close();
@@ -50,19 +48,15 @@ class TSlotFamilyChecks {
     check(rejected, "Reject dimensions outside the modular grid");
     // Existing table hardware retains the legacy geometry and catalog interface.
     var legacy = TSlotExtrusion.forProfile("HFS5-2020"), old = legacy.geometry(25);
-    check(
-      old.valid() && old.solidCount() == 1
+    check(old.valid() && old.solidCount() == 1
       && legacy.designation == "HFS5-2020" && legacy.slotWidth == 6 && legacy.slotPositions(0).length == 1,
-      "Legacy catalog profile remains supported"
-    );
+      "Legacy catalog profile remains supported");
     check(Math.abs(legacy.modeledSlotDepth() - 3.5) < 0.000001, "Legacy hardware pocket depth remains unchanged");
     old.close();
     for (name in ["HFS5-2040", "HFS5-2060", "HFS5-4040"]) {
       var profile = TSlotExtrusion.forProfile(name), part = profile.geometry(25);
-      check(
-        part.valid() && part.solidCount() == 1 && profile.designation == name,
-        "Legacy rectangular/profile catalog geometry"
-      );
+      check(part.valid() && part.solidCount() == 1 && profile.designation == name,
+        "Legacy rectangular/profile catalog geometry");
       part.close();
     }
   }

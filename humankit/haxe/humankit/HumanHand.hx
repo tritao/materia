@@ -34,7 +34,7 @@ class HumanHand {
   /** Each finger's kind, its curling joints with the largest turn of each, and its last joint (the tip). */
   final fingers:Array<{kind:Int, segments:Array<{joint:Int, angle:Float}>, tip:Int, axis:Array<Float>}> = [];
   /** How curled each finger is now (by kind), or -1 before the first curl. */
-  final curls:Array<Float> = [for (_ in 0...FINGERS) - 1.0];
+  final curls:Array<Float> = [for (_ in 0...FINGERS) -1.0];
   /** How curled the hand is now on average, or -1 before the first curl. */
   public var curl(default, null):Float = -1.0;
 
@@ -44,14 +44,12 @@ class HumanHand {
   }
 
   /** The fingers below a rig's wrist bone, or null when the skeleton has none. */
-  public static function find(
-    asset:AnimationAsset,
-    rig:HumanoidRig,
-    instance:AnimationInstance,
-    wrist:HumanBone,
-    source:Int,
-    ?pose:HumanPose
-  ):Null<HumanHand> {
+  public static function find(asset:AnimationAsset,
+      rig:HumanoidRig,
+      instance:AnimationInstance,
+      wrist:HumanBone,
+      source:Int,
+      ?pose:HumanPose):Null<HumanHand> {
     var root = rig.joint(wrist);
     if (root < 0) return null;
     var hand = new HumanHand(instance, source);

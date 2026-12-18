@@ -18,7 +18,8 @@ class OpenBuildsNema23Geometry {
   public static function record(b:DocumentBuilder, length:Float):Feature {
     if (!Math.isFinite(length) || length <= 0) throw "Invalid OpenBuilds motor length";
     var cap = Math.min(length / 2, 11), flangeDepth = Math.min(length, 4.8);
-    var section = Nema23Outline.edges(HALF, FILLET, HOLE, RELIEF), core = Nema23Outline.edges(HALF, FILLET, HOLE, RELIEF, 0.1);
+    var section = Nema23Outline.edges(HALF, FILLET, HOLE, RELIEF),
+      core = Nema23Outline.edges(HALF, FILLET, HOLE, RELIEF, 0.1);
     var up = Vector.Z(), axis = new Vector(0, 0, 0);
     var parts:Array<Feature> = [
       b.label(Nema23Outline.prism(b, section, 0, cap), "Front cap"),
@@ -26,8 +27,10 @@ class OpenBuildsNema23Geometry {
       // Upstream's inset stack starts at the front plane and overlaps the caps.
       b.label(Nema23Outline.prism(b, core, 0, length - cap), "Core")
     ];
-    var flange = b.extrude(b.roundedRectangle(56.4, 56.4, 4.6, new Plane(new Vector(0, 0, -flangeDepth), Vector.X(), up)), flangeDepth);
-    var holes:Array<Feature> = [for (x in [-HOLE, HOLE]) for (y in [-HOLE, HOLE]) b.cylinderAlong(new Vector(x, y, 0), up, 2.55, -flangeDepth - 0.1, 0.1)];
+    var flange = b.extrude(b.roundedRectangle(56.4, 56.4, 4.6,
+      new Plane(new Vector(0, 0, -flangeDepth), Vector.X(), up)), flangeDepth);
+    var holes:Array<Feature> = [for (x in [-HOLE, HOLE]) for (y in [-HOLE, HOLE]) b.cylinderAlong(new Vector(x, y, 0),
+      up, 2.55, -flangeDepth - 0.1, 0.1)];
     parts.push(b.label(b.cutAll(flange, holes, [for (k in 0...holes.length) 'mounting hole ${k + 1}']), "Flange"));
     parts.push(b.label(b.cylinderAlong(axis, up, 19.05, 0, 1.6), "Pilot"));
     var shaft = b.cylinderAlong(axis, up, 3.175, 0, 20.6);
