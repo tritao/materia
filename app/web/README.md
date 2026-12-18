@@ -5,14 +5,19 @@ share one linear memory:
 
 - **Guest**, `materia_guest.wasm`: the editor itself, compiled by Haxeon from
   `app.MainWeb` (see [Guest target](#guest-target)).
-- **Host**, `materia_web.{js,wasm}`: an Emscripten executable linking NativeKit,
-  UIKit, SceneKit, SimKit with MuJoCo, RobotKit's runtime and, when given OCCT,
-  CadKit. It provides WebGL2, input, fonts and the C functions the guest
-  imports.
+- **Host**, `host/host.{js,wasm}`: Haxeon's SDK web host
+  (`haxeon_add_web_host`, `haxeon/cmake/sdk/HaxeonWebHost.cmake`), an Emscripten
+  executable linking NativeKit, UIKit, SceneKit, SimKit with MuJoCo, RobotKit's
+  runtime and, when given OCCT, CadKit. It provides WebGL2, input, fonts and the
+  C functions the guest imports, and its `haxeon_memory_contract_*` exports
+  describe the memory contract.
 
-`materia.js` loads both, checks that they agree on the
-[memory contract](../../haxeon/vendor/nativekit/docs/wasm-host-memory.md), and drives
-`app.MainWeb.frame` from `requestAnimationFrame`.
+`materia.js` loads both through `haxeon-host.js` (`HaxeonWasmHost.instantiateEmscripten`
+and `emscriptenContract`), which checks that they agree on the
+[memory contract](../../haxeon/vendor/nativekit/docs/wasm-host-memory.md), starts the
+editor (`app.MainWeb.main`, on Haxeon's shared app loop) and, from each
+`requestAnimationFrame`, runs the loop's frame (`haxeon.platform.BrowserHost.tick`)
+and the editor's own work (`app.MainWeb.tick`).
 
 ## Build and run
 
@@ -84,14 +89,15 @@ and startup (under half a second to the first frame) were about the same.
 
 `build.sh` generates the downloadable example catalog, then builds the editor:
 
-1. Generates wasm32 FFI interfaces for every kit into `app/build/web/hxi`, by
-   running each kit's own `check-hxi.sh` with the wasm32 targets. They describe
-   the host's C ABI, which both guest targets call.
-2. Compiles the guest with arguments derived from `app/haxeon.json`
-   (`tools/guest-arguments.py`). `haxeon build` cannot target wasm32 yet,
-   because native providers only build for the host and Android.
-3. Links the host and exports every C function the guest imports from it.
-4. Runs `tools/check-imports.js`, which lists every guest import whose Wasm
+1. Compiles the guest with arguments derived from `app/haxeon.json`
+   (`tools/web/guest-arguments.py`). `haxeon build` cannot target wasm32 yet,
+   because native providers only build for the host and Android. The guest
+   loads the kits' committed interfaces, the same files as desktop: each is
+   generated with `@target("portable")` (every kit's `update-haxeon-hxi.sh`
+   audits the desktop and wasm32 targets), so it describes the host's C ABI for
+   both guest targets.
+2. Links the host and exports every C function the guest imports from it.
+3. Runs `tools/check-imports.js`, which lists every guest import whose Wasm
    type differs from the host function it binds to.
 
 ## Examples and local storage

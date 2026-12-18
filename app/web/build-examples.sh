@@ -11,4 +11,4 @@ native_paths=""
 for directory in "$app_dir"/build/host/native/*/ "$app_dir"/web/examples/build/host/native/*/; do native_paths="$native_paths:${directory%/}"; done
 export LD_LIBRARY_PATH="$materia_dir/haxeon/out$native_paths${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 cd "$materia_dir"
-exec "$materia_dir/haxeon/scripts/hl" "$app_dir/web/examples/build/host/main.hl" "$output" "${@:2}"
+exec "$materia_dir/haxeon/out/sdk/bin/hl" "$app_dir/web/examples/build/host/main.hl" "$output" "${@:2}"

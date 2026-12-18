@@ -18,7 +18,7 @@ import runtime.MemoryFileSystem.MemoryFileSystemObserver;
  * and each write there is also written to the user's file: every write for a retained file handle (the File System
  * Access API), and only the next one for a download, which would otherwise start one per save.
  */
-class BrowserFiles implements MemoryFileSystemObserver {
+internal class BrowserFiles implements MemoryFileSystemObserver {
   static inline final DIRECTORY = "/files";
   /** Save targets by the path linked to them. */
   static final links:Map<String, String> = [];
@@ -30,9 +30,16 @@ class BrowserFiles implements MemoryFileSystemObserver {
     return DIRECTORY + "/" + file;
   }
 
+  /** Creates the directory `path` and those above it that are missing. */
+  static function createDirectories(path:String):Void {
+    if (path == "" || path == "/" || MemoryFileSystem.isDirectory(path)) return;
+    createDirectories(haxe.io.Path.directory(path));
+    MemoryFileSystem.createDirectory(path);
+  }
+
   /** Keeps a picked file's content at `path`. */
   public static function store(path:String, content:Bytes):Void {
-    MemoryFileSystem.createDirectory(haxe.io.Path.directory(path), true);
+    createDirectories(haxe.io.Path.directory(path));
     MemoryFileSystem.saveBytes(path, content);
   }
 
@@ -46,7 +53,7 @@ class BrowserFiles implements MemoryFileSystemObserver {
 
   /** Sends later writes to `path` to the chooser's save target `uri` as well. */
   public static function link(path:String, uri:String):Void {
-    MemoryFileSystem.createDirectory(DIRECTORY, true);
+    createDirectories(DIRECTORY);
     links.set(MemoryFileSystem.normalize(path), uri);
   }
 
@@ -57,13 +64,13 @@ class BrowserFiles implements MemoryFileSystemObserver {
       if (path.status < 0) continue;
       var name = path.data.toString();
       if (path.status == 0) {
-        MemoryFileSystem.createDirectory(name, true);
+        createDirectories(name);
         continue;
       }
       var content = MateriaWebFiles.materia_files_restore_content(index);
       if (content.status != 0) continue;
       var separator = name.lastIndexOf("/");
-      if (separator > 0) MemoryFileSystem.createDirectory(name.substr(0, separator), true);
+      if (separator > 0) createDirectories(name.substr(0, separator));
       MemoryFileSystem.saveBytes(name, content.data);
     }
     MateriaWebFiles.materia_files_restore_done();

@@ -1,4 +1,4 @@
-// Starts the browser editor: the Emscripten host (materia_web.js/.wasm) owns the linear memory and the
+// Starts the browser editor: the Emscripten host (host/host.js and host.wasm, Haxeon's SDK web host) owns the linear memory and the
 // NativeKit, UIKit and SceneKit C ABIs; the Haxeon guest (materia_guest.wasm, wasm32 or wasm-gc) is the editor.
 // haxeon-host.js connects them. window.materia reports progress for tests: {state, frames, error, unavailable, restoredFiles}, and
 // window.materia.inspect() prints the editor's state as a `materia-report` console line (app.MainWeb.report).
@@ -37,33 +37,23 @@ function nativeError() {
   return new TextDecoder().decode(bytes.subarray(pointer, end));
 }
 
-// The host's half of the linear-memory partition the guest was compiled against.
-function hostContract() {
-  const read = name => Module["_nkui_haxeon_memory_contract_" + name]() >>> 0;
-  if (Module["_nkui_haxeon_memory_contract_status"]() !== 0)
-    throw new Error("the native heap crossed into the guest's memory");
-  const contract = {
-    version: read("version"), pageSize: read("page_size"), hostBase: read("host_base"), hostLimit: read("host_limit"),
-    guestBase: read("guest_base"), guestLimit: read("guest_limit"), memorySize: read("memory_size")
-  };
-  if (hostMemory.buffer.byteLength !== contract.memorySize)
-    throw new Error("the host memory does not have the contract's size");
-  return contract;
-}
+// The guest's app loop (haxeon.platform.BrowserHost): Starting, Presented once a frame is on screen, Stopped.
+const APP_PRESENTED = 1, APP_STOPPED = 2;
 
-function frame(time) {
+function frame() {
   try {
-    const result = guest["app.MainWeb.frame"](time);
-    if (result < 0) {
+    const status = guest["haxeon.platform.BrowserHost.tick"]();
+    // The editor's own work for the frame: background loads, simulation and file sync.
+    if (status !== APP_STOPPED && guest["app.MainWeb.tick"]() < 0) {
       fail("The editor stopped with an error; see the console. " + nativeError());
       return;
     }
     report.frames++;
-    if (report.state === "loading") {
+    if (report.state === "loading" && status === APP_PRESENTED) {
       report.state = "running";
       statusLine.hidden = true;
     }
-    if (result > 0) requestAnimationFrame(frame);
+    if (status !== APP_STOPPED) requestAnimationFrame(frame);
     else report.state = "stopped";
   } catch (error) {
     fail("The editor failed: " + (error.stack || error.message));
@@ -297,7 +287,8 @@ async function startGuest() {
     value => value.toString(16).padStart(2, "0")).join("");
   if (!/^[a-f0-9]{64}$/.test(buildIdentity)) throw new Error("the guest build identity is invalid");
   const started = await HaxeonWasmHost.instantiate(fetch("materia_guest.wasm"),
-    {emscripten: Module, memory: hostMemory, contract: hostContract(), print: printGuest});
+    {emscripten: Module, memory: hostMemory, contract: HaxeonWasmHost.emscriptenContract(Module, hostMemory),
+      print: printGuest});
   guest = started.exports;
   report.unavailable = started.unavailable;
   const dark = matchMedia("(prefers-color-scheme: dark)").matches ? 1 : 0;
@@ -311,10 +302,10 @@ async function startGuest() {
 var Module = {
   canvas,
   instantiateWasm(imports, receiveInstance) {
-    WebAssembly.instantiateStreaming(fetch("materia_web.wasm"), imports)
-      .then(result => {
-        hostMemory = Object.values(result.instance.exports).find(value => value instanceof WebAssembly.Memory);
-        receiveInstance(result.instance);
+    HaxeonWasmHost.instantiateEmscripten("host/host.wasm", imports)
+      .then(({instance, memory}) => {
+        hostMemory = memory;
+        receiveInstance(instance);
       })
       .catch(error => fail("The NativeKit host failed to load: " + error.message));
     return {};

@@ -5,28 +5,26 @@ import app.editor.ExampleCatalog;
 import haxeon.ui.FontCollection.FontFamily;
 import app.Main.ReferenceEditorApp;
 import haxe.CallStack;
-import haxeon.ui.host.BrowserUiHost;
-import haxeon.ui.host.BrowserUiHostOptions;
-import haxeon.ui.host.BrowserUiHostOptions.BrowserUiFontAsset;
-import haxeon.ui.host.BrowserUiHostSession;
-import haxeon.ui.host.UiHostContext;
-import haxeon.ui.host.UiHostRuntime.UiHostLifecycle;
+import haxeon.ui.host.UiHost;
+import haxeon.ui.host.UiHostOptions;
+import haxeon.ui.host.UiHostOptions.UiFontAsset;
 import haxeon.ui.theme.Theme;
 
 /**
- * Browser entry point for the reference editor. The page calls the exposed `configure`, then `main` once, then
- * `frame` from each requestAnimationFrame tick; the editor itself is the one `Main.open` hosts on the desktop.
+ * Browser entry point for the reference editor. The page calls the exposed `configure`, then `main` once, which starts
+ * the editor on the shared app loop; from each requestAnimationFrame tick it then calls `haxeon.platform.BrowserHost.tick`
+ * and `tick`. The editor itself is the one `Main.open` hosts on the desktop.
  */
 class MainWeb {
   static var width = 1280;
   static var height = 800;
   static var darkTheme = false;
-  static var session:Null<BrowserUiHostSession>;
+  static var started = false;
   static var editor:Null<ReferenceEditorApp>;
 
   /** Sets the initial canvas size in CSS pixels and the theme (0 = light, 1 = dark) before `main`. */
   @:expose public static function configure(canvasWidth:Int, canvasHeight:Int, theme:Int):Int {
-    if (session != null || canvasWidth <= 0 || canvasHeight <= 0) return 1;
+    if (started || canvasWidth <= 0 || canvasHeight <= 0) return 1;
     width = canvasWidth;
     height = canvasHeight;
     darkTheme = theme == 1;
@@ -43,28 +41,21 @@ class MainWeb {
       if (identity.status != 0) throw "Browser build identity is unavailable";
       PreparedSceneCaches.configureBrowser(identity.data.toString());
       #end
-      var options = new BrowserUiHostOptions();
+      var options = new UiHostOptions();
       options.title = "Materia";
       options.onFrameRendered = function() {
         if (editor != null) editor.projectFrameRendered();
       };
       options.width = width;
       options.height = height;
+      // Fetched from the site beside the page (build.sh copies them into assets/).
       options.fonts = [
-        new BrowserUiFontAsset(
-          "IBMPlexSans-Regular",
-          "assets/IBMPlexSans-Regular.ttf",
-          "/assets/IBMPlexSans-Regular.ttf",
-          FontFamily.Default
-        ),
-        new BrowserUiFontAsset(
-          "NotoEmoji-Regular",
-          "assets/NotoEmoji-Regular.ttf",
-          "/assets/NotoEmoji-Regular.ttf",
-          FontFamily.Emoji
-        )
+        new UiFontAsset("IBMPlexSans-Regular", "assets/IBMPlexSans-Regular.ttf", FontFamily.Default),
+        new UiFontAsset("NotoEmoji-Regular", "assets/NotoEmoji-Regular.ttf", FontFamily.Emoji)
       ];
-      var started = BrowserUiHost.start(options, function(context) {
+      options.onError = error -> record(error);
+      started = true;
+      UiHost.run(function(context) {
         var created = new ReferenceEditorApp(context.fonts, null, darkTheme ? Theme.dark() : Theme.light(), null, context,
           files: new SceneFileDialogs(context));
         if (created.preferences.showStartPage) created.showStartPage();
@@ -75,29 +66,24 @@ class MainWeb {
         #end
         editor = created;
         return created;
-      }
-      );
-      session = started;
-      return started.state == UiHostLifecycle.Failed ? 2 : 0;
+      }, options);
+      return 0;
     } catch (error:Dynamic) {
       record(error);
       return 1;
     }
   }
 
-  /** Advances the host and the editor; returns 1 while running, 0 once stopped, and a negative value on failure. */
-  @:expose public static function frame(time:Float):Int {
-    var active = session;
+  /**
+   * The editor's own work for one animation frame (background loads, simulation, file sync), after the page's
+   * `BrowserHost.tick`: 1 while it runs, 0 before it starts, and -1 once it failed.
+   */
+  @:expose public static function tick():Int {
+    var active = editor;
     if (active == null) return 0;
     try {
-      var advanced = active.advance(time);
-      if (advanced < 0) {
-        var failure = active.error;
-        Sys.println("materia: " + (failure == null ? "the UI host failed" : failure.toString() + "\n" + failure.stack));
-        return advanced;
-      }
-      if (editor != null) editor.tick();
-      return advanced;
+      active.tick();
+      return 1;
     } catch (error:Dynamic) {
       record(error);
       return -1;
@@ -210,13 +196,13 @@ class MainWeb {
     if (semantics != null) {
       label = semantics.label;
       value = semantics.value;
-      // The page reports NativeKit's role code, which the browser tests look up (tools/tour.py ROLES).
-      role = haxeon.ui.NativeEnums.accessibilityRole(semantics.role).rawValue;
+      // The page reports NativeKit's role code, which the browser tests look up (tools/tour.py ROLES): the role is NativeKit's.
+      role = semantics.role.rawValue;
     }
-    if (resolved != null && (node.styleKey != null || label != null)) {
+    if (resolved != null && (node.styleId != null || label != null)) {
       var bounds = resolved.clippedViewportBounds();
       if (bounds.width > 0 && bounds.height > 0) into.push({
-        key: node.styleKey,
+        key: node.styleId,
         label: label,
         role: role,
         value: value,

@@ -24,7 +24,7 @@ builds. This page says what is shared, what differs and what is still missing.
 flowchart TB
   page["materia.js<br/>page loader"]
   guest["Guest<br/>materia_guest.wasm<br/>the editor (Haxe)"]
-  host["Host<br/>materia_web.wasm<br/>native kits (C/C++)"]
+  host["Host<br/>host/host.wasm (SDK web host)<br/>native kits (C/C++)"]
   worker["Web Worker<br/>project preparation"]
   memory["One linear memory<br/>host heap, then guest heap"]
   page --> guest
@@ -42,8 +42,10 @@ In the browser the editor is two WebAssembly modules.
 - The **guest** is the editor itself, compiled by Haxeon from the browser entry
   point (`app.MainWeb`). It builds the same `ReferenceEditorApp` the desktop
   entry point opens; only the host around it differs.
-- The **host** is an Emscripten program that links the native kits and supplies
-  WebGL2, input and fonts. It exports every C function the guest imports.
+- The **host** is Haxeon's SDK web host (`haxeon_add_web_host`), an Emscripten
+  program that links the native kits and supplies WebGL2, input and fonts. It
+  exports every C function the guest imports, and the memory contract through
+  its `haxeon_memory_contract_*` functions.
 
 They share one fixed-size linear memory, split by a **memory contract**: the
 host's heap comes first, the guest's region follows, and the memory never
@@ -119,10 +121,10 @@ in the browser with bounded lookahead.
 
 | Piece | Where |
 |---|---|
-| Browser entry point | `app.MainWeb` (`configure`, `main`, `frame`, `openArtifact`, `report`) |
+| Browser entry point | `app.MainWeb` (`configure`, `main`, `tick`, `openArtifact`, `report`), with `haxeon.platform.BrowserHost.tick` driving frames |
 | Shared editor | `app.Main.ReferenceEditorApp`, `haxeon.ui.host.BrowserUiHost` and `DesktopUiHost` |
 | Page loader and file mirror | `app/web/materia.js`, `app/web/MateriaWebFiles.hxi`, `app.BrowserFiles` |
-| Host program and linked kits | `app/web/CMakeLists.txt`, `app/web/host.cpp` |
+| Host program and linked kits | `app/web/CMakeLists.txt` (`haxeon_add_web_host`, `haxeon/cmake/sdk/HaxeonWebHost.cmake`) |
 | Build, memory contract, import check | `app/web/build.sh`, `app/web/tools/check-imports.js` |
 | Guest-to-host glue, `HostError` | `haxeon/stdlib/haxeon/wasm/haxeon-host.js`, `HostError.hx` |
 | Host heap allocator | `NativeKit::wasm_host_allocator` |
@@ -166,10 +168,9 @@ themselves are described in [Haxeon](haxeon.md).
   host list omits CollisionKit.
 - **Example count.** `app/web/README.md` (line 99) says the Start page has all
   25 examples; `ExampleCatalog.entries` now lists 40.
-- **Interfaces generated for kits the host does not link.**
-  `app/web/tools/generate-wasm-hxi.sh` (lines 19-21) generates browser
-  interfaces for RobotKit policy and inference and for VisionKit, but neither
-  `build.sh`'s linked set (line 120) nor the host links them, and the README
+- **Interfaces of kits the host does not link.** The guest loads the
+  interfaces of RobotKit policy and VisionKit through `app/haxeon.json`, but
+  neither `build.sh`'s linked set nor the host links them, and the README
   does not list them as missing.
 - **"Build-only" status.** `haxeon/README.md` (line 66) calls the Wasm targets
   experimental and build-only, while the editor runs on them with browser tests

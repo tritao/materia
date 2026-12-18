@@ -111,10 +111,10 @@ function readModule(path) {
 
 const [guestPath, hostPath, hostScript] = process.argv.slice(2);
 const guest = readModule(guestPath), host = readModule(hostPath);
-// Emscripten minifies export names; its JS binds Module["_name"] = wasmExports["xy"].
+// Emscripten minifies export names; its JS binds Module["_name"] = wasmExports["xy"], or, after Closure (the SDK web
+// host's release builds), m._name=w.xy.
 const hostNames = new Map();
-for (const match of fs.readFileSync(hostScript, "utf8").matchAll(/Module\["_(\w+)"\]\s*=\s*wasmExports\["([\w$]+)"\]/g))
-  hostNames.set(match[1], match[2]);
+for (const [name, field] of hostExportBindings(fs.readFileSync(hostScript, "utf8"))) hostNames.set(name, field);
 const mismatches = [];
 for (const entry of guest.imports) {
   const exported = hostNames.get(entry.field);
@@ -129,3 +129,10 @@ if (mismatches.length > 0) {
   process.exit(1);
 }
 console.log(`check-imports: ${guest.imports.length} guest imports, all host-bound ones match`);
+
+/** The host's exported C functions, by name, with the Wasm export each is bound to. */
+function hostExportBindings(script) {
+  const pattern = /Module\["_(\w+)"\]\s*=\s*wasmExports\["([\w$]+)"\]|\b[\w$]+\._(\w+)\s*=\s*[\w$]+\.([\w$]+)\b/g;
+  return [...script.matchAll(pattern)].map(match => match[1] ? [match[1], match[2]] : [match[3], match[4]]);
+}
+module.exports = {hostExportBindings};

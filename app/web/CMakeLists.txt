@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.21)
 
-# Emscripten host for the browser build of the reference editor. The editor
-# itself is a separate Haxeon guest module (see build.sh); this executable
-# supplies the browser runtime and the native C ABIs the guest imports, all in
-# one linear memory that the guest shares through the Haxeon memory contract.
+# Emscripten host for the browser build of the reference editor: Haxeon's SDK web host
+# (haxeon/cmake/sdk/HaxeonWebHost.cmake), linking the native kits the guest imports. The editor
+# itself is a separate Haxeon guest module (see build.sh); the host writes host/host.js and
+# host/host.wasm, whose memory the guest shares through the Haxeon memory contract.
 project(materia_web_host VERSION 0.1.0 LANGUAGES C CXX)
 
 if(NOT EMSCRIPTEN)
@@ -12,7 +12,7 @@ endif()
 
 set(MATERIA_WEB_GUEST_WASM "" CACHE FILEPATH "Haxeon guest module the host exports functions to")
 set(MATERIA_WEB_EXPORTS_FILE "" CACHE FILEPATH
-    "Emscripten response file listing the C functions the guest imports from linked libraries")
+    "JSON list of the C functions the host exports: those the guest imports from linked libraries")
 if(NOT EXISTS "${MATERIA_WEB_GUEST_WASM}" OR NOT EXISTS "${MATERIA_WEB_EXPORTS_FILE}")
     message(FATAL_ERROR "Build the browser editor with app/web/build.sh, which compiles the guest first")
 endif()
@@ -27,12 +27,14 @@ string(APPEND CMAKE_C_FLAGS " -fwasm-exceptions")
 
 set(NK_BUILD_SHARED OFF CACHE BOOL "Emscripten links one static host" FORCE)
 set(NK_BUILD_GPU ON CACHE BOOL "The editor viewport renders through NativeKit GPU" FORCE)
+set(NK_BUILD_CANVAS ON CACHE BOOL "UIKit draws through NativeKit Canvas" FORCE)
+set(NKCANVAS_EXPORT_INTERNALS OFF CACHE BOOL "Emscripten links one static host" FORCE)
 set(NK_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(NK_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(NK_SOKOL_BACKEND gles3 CACHE STRING "WebGL2" FORCE)
 add_subdirectory("${MATERIA_SOURCE_ROOT}/haxeon/vendor/nativekit" nativekit)
 set(NKUI_NATIVEKIT_DIR "${MATERIA_SOURCE_ROOT}/haxeon/vendor/nativekit" CACHE PATH "NativeKit source for the UI package" FORCE)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/haxeon/packages/ui" uikit)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/haxeon/packages/ui/native" uikit)
 
 set(NKSCENE_NATIVEKIT_DIR "${MATERIA_SOURCE_ROOT}/haxeon/vendor/nativekit")
 set(NK_LIBRARY_TYPE STATIC)
@@ -90,44 +92,27 @@ if(MATERIA_WEB_OCCT_DIR)
     add_subdirectory("${MATERIA_SOURCE_ROOT}/cadkit" cadkit)
 endif()
 
-# The host heap ends where the guest's managed heap begins; the guest owns the
-# rest of the fixed-size memory. Values are byte offsets, multiples of 64 KiB.
-set(MATERIA_WEB_GUEST_MEMORY_LIMIT 805306368 CACHE STRING "Total linear memory in bytes")
-set(NKUI_HAXEON_MEMORY_CONTRACT_VERSION 1)
-set(NKUI_HAXEON_WASM_PAGE_SIZE 65536)
-set(NKUI_HAXEON_HOST_HEAP_BASE 0)
-set(NKUI_HAXEON_HOST_HEAP_LIMIT ${NK_WASM_HOST_HEAP_LIMIT})
-set(NKUI_HAXEON_GUEST_MEMORY_BASE ${NKUI_HAXEON_HOST_HEAP_LIMIT})
-set(NKUI_HAXEON_GUEST_MEMORY_LIMIT ${MATERIA_WEB_GUEST_MEMORY_LIMIT})
-set(NKUI_HAXEON_MEMORY_LIMIT ${MATERIA_WEB_GUEST_MEMORY_LIMIT})
-configure_file("${MATERIA_SOURCE_ROOT}/haxeon/packages/ui/cmake/wasm_memory_contract.h.in"
-    "${CMAKE_CURRENT_BINARY_DIR}/nativekit_haxeon_memory_contract.h" @ONLY)
-
-add_executable(materia_web
-    host.cpp
-    "${MATERIA_SOURCE_ROOT}/haxeon/packages/ui/src/platform/wasm/haxeon_memory_contract.cpp")
-target_include_directories(materia_web PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
-target_link_libraries(materia_web PRIVATE
-    NativeKit::nativekit NativeKit::gpu NativeKit::ui NativeKit::scene NativeKit::scene_render
-    NativeKit::sim_core NativeKit::sim_mujoco RobotKit::runtime motionkit_core kinematicskit_core animkit_core stockkit::core collisionkit::core
-    NativeKit::wasm_host_allocator)
+# The SDK host: the memory contract's exports and the module's entry, linked with the kits. The host heap ends at
+# NK_WASM_HOST_HEAP_LIMIT and the guest's managed heap fills the rest of the fixed memory (HAXEON_WEB_MEMORY_SIZE);
+# build.sh derives both and compiles the guest against the same contract.
+include("${MATERIA_SOURCE_ROOT}/haxeon/cmake/sdk/HaxeonWebHost.cmake")
+set(materia_web_libraries
+    NativeKit::nativekit NativeKit::gpu NativeKit::canvas NativeKit::ui NativeKit::scene NativeKit::scene_render
+    NativeKit::sim_core NativeKit::sim_mujoco RobotKit::runtime motionkit_core kinematicskit_core animkit_core stockkit::core
+    collisionkit::core)
 if(MATERIA_WEB_OCCT_DIR)
-    target_link_libraries(materia_web PRIVATE cadkit::core)
+    list(APPEND materia_web_libraries cadkit::core)
 endif()
+haxeon_add_web_host(materia_web EXPORTS "${MATERIA_WEB_EXPORTS_FILE}" NATIVE_TARGETS ${materia_web_libraries})
 target_link_options(materia_web PRIVATE
-    "-sINITIAL_MEMORY=${MATERIA_WEB_GUEST_MEMORY_LIMIT}"
-    "-sALLOW_MEMORY_GROWTH=0"
-    "-sEXPORTED_FUNCTIONS=@${MATERIA_WEB_EXPORTS_FILE}"
-    # The page adds the guest's native callbacks to the function table.
+    # The page mirrors the editor's files into Emscripten's filesystem (materia.js) and the guest's native callbacks
+    # go into the function table.
     "-sEXPORTED_RUNTIME_METHODS=addFunction,removeFunction,FS"
-    "-sALLOW_TABLE_GROWTH=1"
-    "-sNO_EXIT_RUNTIME=1"
     "-fwasm-exceptions"
     # Emscripten defaults to 64 KiB; 1 MiB matches the smallest desktop main thread (Windows). The cookie check
     # turns an overflow into an abort instead of silent corruption of static data.
     "-sSTACK_SIZE=1MB"
     "-sSTACK_OVERFLOW_CHECK=1")
-set_property(TARGET materia_web APPEND PROPERTY LINK_DEPENDS "${MATERIA_WEB_EXPORTS_FILE}")
 # Files the kits open by path, embedded into the in-memory filesystem where desktop builds find them relative to the
 # working directory (the filesystem root here): AnimKit's default worker model.
 foreach(asset animkit/assets/quaternius/worker.glb)

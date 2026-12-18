@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # Builds the reference editor for the browser into app/build/web/site.
 #
-#   1. Generates the wasm32 FFI interfaces of every native kit.
-#   2. Compiles the editor to a Haxeon guest module (entry app.MainWeb), wasm-gc by default or
-#      wasm32 with MATERIA_WEB_TARGET=wasm32.
-#   3. Links the Emscripten host (NativeKit, UIKit, SceneKit) and exports every C
+#   1. Compiles the editor to a Haxeon guest module (entry app.MainWeb), wasm-gc by default or
+#      wasm32 with MATERIA_WEB_TARGET=wasm32, against the same portable FFI interfaces as desktop.
+#   2. Links the Emscripten host, Haxeon's SDK web host with the native kits, and exports every C
 #      function the guest imports from those libraries.
-#   4. Assembles the page, both modules and the fonts.
+#   3. Assembles the page, both modules and the fonts.
 #
 # Serve the result over HTTP: python3 -m http.server --directory app/build/web/site 8080
 set -euo pipefail
@@ -53,9 +52,6 @@ else
   "$app_dir/web/build-examples.sh" "$site_dir/examples"
 fi
 
-echo "== wasm32 FFI interfaces"
-"$app_dir/web/tools/generate-wasm-hxi.sh" "$build_dir/hxi"
-
 echo "== Haxeon $guest_target guest"
 contract="$build_dir/memory_contract.json"
 cat > "$contract" <<JSON
@@ -71,13 +67,10 @@ cat > "$contract" <<JSON
   "memory_size": $memory_size
 }
 JSON
-# The compiler runs as HashLink bytecode; rebuild it when its sources change.
-compiler="$build_dir/haxeon-compiler.hl"
-if [[ ! -f "$compiler" ]] || [[ -n $(find "$haxeon_dir/src" "$haxeon_dir/lib" -name '*.hx' -newer "$compiler" -print -quit) ]]; then
-	"$haxeon_dir/.tools/haxe/haxe" --cwd "$haxeon_dir" common.hxml -hl "$compiler" -main compiler.tools.HaxeonCompiler
-fi
+# The compiler runs as HashLink bytecode, built once per content of its sources.
+compiler=$("$haxeon_dir/scripts/haxeon" dev tool-path compiler.driver.CompilerMain)
 # The pendant's firmware core is Rust with no wasm32 build yet; Main registers its drivers only off wasm.
-python3 "$app_dir/web/tools/guest-arguments.py" "$app_dir/haxeon.json" "$build_dir/hxi" \
+python3 "$materia_dir/tools/web/guest-arguments.py" "$app_dir/haxeon.json" \
 	--omit=machinekit-pendant-native > "$build_dir/guest-arguments.txt"
 guest_arguments=()
 while IFS= read -r argument; do
@@ -85,9 +78,10 @@ while IFS= read -r argument; do
 done < "$build_dir/guest-arguments.txt"
 # The page's own services (materia.js), which only the browser guest imports.
 guest_arguments+=("--ffi-interface=$app_dir/web/MateriaWebFiles.hxi")
-(cd "$haxeon_dir" && LD_LIBRARY_PATH="$haxeon_dir/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+(cd "$haxeon_dir" && LD_LIBRARY_PATH="$haxeon_dir/out:$hashlink_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
 	HAXEON_WASM_LEGACY_EXCEPTIONS=1 \
-	"$haxeon_dir/scripts/hl" "$compiler" --target="$guest_target" --output="$guest" --entry=app.MainWeb \
+	"$hashlink_dir/hl" "$compiler" --target="$guest_target" --output="$guest" --entry=app.MainWeb \
+	--export=haxeon.platform.BrowserHost.tick \
 	--wasm-import-memory --wasm-memory-contract="$contract" \
 	"${guest_arguments[@]}") > "$build_dir/guest-compile.log" 2>&1 || true
 grep -E '^compiled' "$build_dir/guest-compile.log" || true
@@ -104,9 +98,9 @@ for argument in "${guest_arguments[@]}"; do
   [[ "$argument" == --* && "$argument" != "--ffi-interface=$app_dir/web/MateriaPreparation.hxi" && "$argument" != "--ffi-interface=$app_dir/web/MateriaWebFiles.hxi" ]] && worker_arguments+=("$argument")
 done
 worker_guest="$build_dir/materia_preparation.wasm"
-(cd "$haxeon_dir" && LD_LIBRARY_PATH="$haxeon_dir/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+(cd "$haxeon_dir" && LD_LIBRARY_PATH="$haxeon_dir/out:$hashlink_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   HAXEON_WASM_LEGACY_EXCEPTIONS=1 \
-  "$haxeon_dir/scripts/hl" "$compiler" --target="$guest_target" --output="$worker_guest" \
+  "$hashlink_dir/hl" "$compiler" --target="$guest_target" --output="$worker_guest" \
   --entry=app.PreparationWorkerMain --wasm-import-memory \
   "${worker_arguments[@]}" --ffi-interface="$app_dir/web/MateriaPreparation.hxi" \
   "$app_dir/src/PreparationWorkerMain.hx") > "$build_dir/worker-compile.log" 2>&1
@@ -120,18 +114,19 @@ exports="$build_dir/exports.json"
 node - "$guest" "$exports" <<'NODE'
 const fs = require("fs");
 const [guestPath, exportsPath] = process.argv.slice(2);
-const linked = new Set(["nativekit", "nativekit_gpu", "nativekit_ui", "nativekit_scene", "nativekit_scene_render",
+const linked = new Set(["nativekit", "nativekit_gpu", "nativekit_canvas", "nativekit_ui", "nativekit_scene", "nativekit_scene_render",
   "nativekit_sim_core", "nativekit_sim_mujoco", "robotkit_runtime", "animkit_core", "stockkit_core", "motionkit_core", "trajectory_core", "kinematicskit_core",
   "collisionkit_core"]);
 // CadKit links only with a browser build of OCCT (MATERIA_WEB_OCCT_DIR); otherwise it stays unavailable.
 if (process.env.MATERIA_WEB_OCCT_DIR) linked.add("cadkit-core");
 const module = new WebAssembly.Module(fs.readFileSync(guestPath));
 // haxeon-host.js allocates with malloc/free to hand the guest a host error message (haxeon.wasm.HostError).
-const names = new Set(["_main", "_malloc", "_free", "_nk_last_error", "_nkgpu_last_error", "_nkui_haxeon_memory_contract_status",
-  "_nkui_haxeon_memory_contract_version", "_nkui_haxeon_memory_contract_page_size",
-  "_nkui_haxeon_memory_contract_host_base", "_nkui_haxeon_memory_contract_host_limit",
-  "_nkui_haxeon_memory_contract_guest_base", "_nkui_haxeon_memory_contract_guest_limit",
-  "_nkui_haxeon_memory_contract_memory_size", "_nk_wasm_host_allocator_statistic"]);
+// haxeon-host.js reads the memory contract through the SDK host's haxeon_memory_contract_* exports.
+const names = new Set(["_main", "_malloc", "_free", "_nk_last_error", "_nkgpu_last_error", "_haxeon_memory_contract_status",
+  "_haxeon_memory_contract_version", "_haxeon_memory_contract_page_size",
+  "_haxeon_memory_contract_host_base", "_haxeon_memory_contract_host_limit",
+  "_haxeon_memory_contract_guest_base", "_haxeon_memory_contract_guest_limit",
+  "_haxeon_memory_contract_memory_size", "_nk_wasm_host_allocator_statistic"]);
 for (const entry of WebAssembly.Module.imports(module))
   if (entry.kind === "function" && linked.has(entry.module)) names.add("_" + entry.name);
 fs.writeFileSync(exportsPath, JSON.stringify([...names].sort()));
@@ -155,17 +150,19 @@ done
 source "$emsdk_dir/emsdk_env.sh" >/dev/null 2>&1
 emcmake cmake -S "$app_dir/web" -B "$build_dir/host" -G Ninja -DCMAKE_BUILD_TYPE="$build_type" \
 	-DMATERIA_WEB_GUEST_WASM="$guest" -DMATERIA_WEB_EXPORTS_FILE="$exports" \
-	-DNK_WASM_HOST_HEAP_LIMIT="$host_limit" -DMATERIA_WEB_GUEST_MEMORY_LIMIT="$memory_size" \
+	-DNK_WASM_HOST_HEAP_LIMIT="$host_limit" -DHAXEON_WEB_MEMORY_SIZE="$memory_size" \
 	-DMATERIA_WEB_OCCT_DIR="${MATERIA_WEB_OCCT_DIR:-}" "${deps_args[@]}" >/dev/null
 cmake --build "$build_dir/host" --target materia_web
 # Instantiation stops at the first mismatched import; report them all here.
-node "$app_dir/web/tools/check-imports.js" "$guest" "$build_dir/host/materia_web.wasm" "$build_dir/host/materia_web.js"
+node "$app_dir/web/tools/check-imports.js" "$guest" "$build_dir/host/host/host.wasm" "$build_dir/host/host/host.js"
 
 echo "== Site"
-cp "$build_dir/host/materia_web.js" "$build_dir/host/materia_web.wasm" "$guest" "$guest.build-id" "$site_dir/"
+mkdir -p "$site_dir/host"
+cp "$build_dir/host/host/host.js" "$build_dir/host/host/host.wasm" "$site_dir/host/"
+cp "$guest" "$guest.build-id" "$site_dir/"
 cp "$worker_guest" "$worker_guest.build-id" "$app_dir/web/preparation-worker.js" "$site_dir/"
 cp "$app_dir/web/index.html" "$app_dir/web/materia.js" "$app_dir/web/examples.js" "$haxeon_dir/stdlib/haxeon/wasm/haxeon-host.js" "$site_dir/"
-fonts="$materia_dir/haxeon/packages/ui/vendor/skribidi/example/data"
+fonts="$materia_dir/haxeon/packages/ui/native/vendor/skribidi/example/data"
 cp "$fonts/IBMPlexSans-Regular.ttf" "$fonts/NotoEmoji-Regular.ttf" "$site_dir/assets/"
 echo "Built $site_dir"
 echo "Serve it with: python3 -m http.server --directory \"$site_dir\" 8080"

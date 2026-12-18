@@ -2,7 +2,9 @@ package machinekit.catalog;
 
 import std.fs.Files;
 import std.fs.Path;
+#if !wasm
 import std.process.Environment;
+#end
 
 /**
  * Where the repository is, for data that lives in the checkout (`build/suppliers`) and must be found from any working directory:
@@ -20,6 +22,10 @@ class RepositoryRoot {
 
   /** The root, or null when `MATERIA_ROOT` is unset and no directory above the program or the working directory holds the marker. */
   public static function find():Null<String> {
+    #if wasm
+    // A browser guest has no checkout, environment or program path: data is found relative to its files.
+    return null;
+    #else
     var configured = Environment.variable("MATERIA_ROOT");
     if (configured != null && configured != "") return configured;
     if (!searched) {
@@ -29,6 +35,7 @@ class RepositoryRoot {
       if (found == null) found = search(Files.workingDirectory().toString());
     }
     return found;
+    #end
   }
 
   /** `relative` inside the repository, else `relative` itself (found from the working directory as before). */
