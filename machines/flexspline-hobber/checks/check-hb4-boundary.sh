@@ -27,7 +27,7 @@ for name in ['result.json','levels.json','exit-status.txt']:
 PYMETA
 ulimit -s 65536
 status=0
-/usr/bin/time -v -o "$evidence/time.log" haxeon/scripts/hl "$evidence/main.hl" boundary-probe > "$evidence/run.log" 2>&1 || status=$?
+/usr/bin/time -v -o "$evidence/time.log" haxeon/out/sdk/bin/hl "$evidence/main.hl" boundary-probe > "$evidence/run.log" 2>&1 || status=$?
 printf '%s\n' "$status" > "$evidence/exit-status.txt"
 cat "$evidence/run.log"
 exit "$status"

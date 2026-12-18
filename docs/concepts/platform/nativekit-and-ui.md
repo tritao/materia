@@ -163,7 +163,7 @@ Other NativeKit services have their own Haxeon packages: `haxeon-audio`,
 - **The UI layer has five names.** The package is `haxeon-ui` with Haxe
   package `haxeon.ui`; its README is titled "Haxeon UI" and calls it
   "NativeKit UI" (`haxeon/packages/ui/README.md:1,3`); its CMake project is
-  `UIKit` (`haxeon/packages/ui/CMakeLists.txt:3`), its targets
+  `UIKit` (`haxeon/packages/ui/native/CMakeLists.txt`), its targets
   `NativeKit::ui` and `nativekit_ui`, its C prefix `nkui_`; doc comments say
   UIKit (`haxeon/packages/ui/haxe/haxeon/ui/host/DesktopUiHost.hx:20`), as do
   the root README (`README.md:5`) and this page's title. "UIKit" also

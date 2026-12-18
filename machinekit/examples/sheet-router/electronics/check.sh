@@ -8,6 +8,6 @@ router_libs="$router_repo/haxeon/out"
 for router_provider in "$router_repo/machinekit/tests/build/host/native"/*; do
  [[ ! -d "$router_provider" ]] || router_libs+=":$router_provider"
 done
-"$router_heavy" --mem 6G --need 1G --label router-electrical-export env LD_LIBRARY_PATH="$router_libs" haxeon/scripts/hl build/sheet-router-work/sr17/host/main.hl build/sheet-router-work/sr17/model-channels.json
+"$router_heavy" --mem 6G --need 1G --label router-electrical-export env LD_LIBRARY_PATH="$router_libs" haxeon/out/sdk/bin/hl build/sheet-router-work/sr17/host/main.hl build/sheet-router-work/sr17/model-channels.json
 python3 machinekit/examples/sheet-router/electronics/schematic.py build/sheet-router-work/sr17/model-channels.json
 python3 machinekit/examples/sheet-router/electronics/check.py

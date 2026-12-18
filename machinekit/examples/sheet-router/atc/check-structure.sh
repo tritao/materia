@@ -18,7 +18,7 @@ export LD_LIBRARY_PATH="$router_repo/haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_P
 for router_provider in "$router_repo/machinekit/tests/build/host/native"/*; do
   [[ ! -d "$router_provider" ]] || LD_LIBRARY_PATH+=":$router_provider"
 done
-"$router_heavy" --mem 3G --need 1G --label router-atc-mass haxeon/scripts/hl "$router_output/mass.hl"
+"$router_heavy" --mem 3G --need 1G --label router-atc-mass haxeon/out/sdk/bin/hl "$router_output/mass.hl"
 export OPENBLAS_NUM_THREADS=1
 export LD_LIBRARY_PATH="$(dirname "$router_ccx")/../lib/x86_64-linux-gnu"
 "$router_heavy" --mem 6G --need 1G --label router-atc-structure python3 machinekit/examples/sheet-router/atc/structural_check.py \

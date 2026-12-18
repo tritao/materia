@@ -6,11 +6,8 @@ haxeon_root="${HAXEON_ROOT:-$repo_root/../haxeon}"
 build_root="${CADKIT_BUILD_ROOT:-$repo_root/build/debug}"
 
 haxe="$haxeon_root/.tools/haxe/haxe"
-# The checkout-built HashLink matches the bytecode the compiler writes; the bootstrapped one can be older.
-hashlink="$haxeon_root/out/cmake/release/hashlink-runtime/hl"
-if [[ ! -x "$hashlink" ]]; then
-	hashlink="$haxeon_root/.tools/hashlink/hl"
-fi
+# The checkout-built HashLink (the SDK's) matches the bytecode the compiler writes.
+hashlink="$("$haxeon_root/scripts/hashlink-path.sh")/hl"
 entry="${CADKIT_SMOKE_ENTRY:-HaxeonSmoke}"
 output="$repo_root/build/haxeon/${entry}.hl"
 
@@ -19,7 +16,7 @@ mkdir -p "$(dirname -- "$output")"
 "$haxe" \
 	--cwd "$haxeon_root" \
 	common.hxml \
-	--run compiler.tools.HaxeonCompiler \
+	--run compiler.driver.CompilerMain \
 	--target=hl \
 	"--output=$output" \
 	"--entry=$entry" \
@@ -36,7 +33,7 @@ mkdir -p "$(dirname -- "$output")"
 	"--ffi-projection=$repo_root/haxe/abi/CadKit.hxmap" \
 	"$repo_root/haxe/tests/$entry.hx"
 
-native_paths="$build_root:$build_root/core:$build_root/lin64/gcc/libd:$haxeon_root/out:$haxeon_root/out/cmake/release/hashlink-runtime:$haxeon_root/.tools/hashlink"
+native_paths="$build_root:$build_root/core:$build_root/lin64/gcc/libd:$haxeon_root/out"
 if [[ -n "${LD_LIBRARY_PATH:-}" ]]; then
 	native_paths="$native_paths:$LD_LIBRARY_PATH"
 fi

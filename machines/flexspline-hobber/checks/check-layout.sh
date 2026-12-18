@@ -21,10 +21,10 @@ mkdir -p "$layout_evidence"
   git diff --binary HEAD -- machinekit | sha256sum
   sha256sum "$layout_evidence/main.hl" machinekit/haxe/src/machinekit/hobbing/HobberSaddle.hx
 } > "$layout_evidence/provenance.txt"
-haxeon/scripts/hl "$layout_evidence/main.hl" > "$layout_evidence/mechanical.log" 2>&1
+haxeon/out/sdk/bin/hl "$layout_evidence/main.hl" > "$layout_evidence/mechanical.log" 2>&1
 cat "$layout_evidence/mechanical.log"
 export HOBBER_INSTALLATION_EVIDENCE="$layout_evidence"
-haxeon/scripts/hl "$layout_evidence/main.hl" installation > "$layout_evidence/installation.log" 2>&1
+haxeon/out/sdk/bin/hl "$layout_evidence/main.hl" installation > "$layout_evidence/installation.log" 2>&1
 cat "$layout_evidence/installation.log"
 for configuration in coarse reference; do
   mkdir -p "$layout_evidence/$configuration"
@@ -32,6 +32,6 @@ for configuration in coarse reference; do
   args=(interferences)
   [[ "$configuration" != reference ]] || args+=(reference)
   [[ "$mode" != all ]] || args+=(sweep)
-  haxeon/scripts/hl "$layout_evidence/main.hl" "${args[@]}" > "$layout_evidence/$configuration/run.log" 2>&1
+  haxeon/out/sdk/bin/hl "$layout_evidence/main.hl" "${args[@]}" > "$layout_evidence/$configuration/run.log" 2>&1
   tail -n 1 "$layout_evidence/$configuration/run.log"
 done

@@ -9,10 +9,9 @@ repo=$(cd "$here/../.." && pwd)
 haxeon="$repo/haxeon"
 out="$here/build"
 mkdir -p "$out"
-compiler="$out/haxeon-compiler.hl"
-if [[ ! -f "$compiler" ]] || [[ -n $(find "$haxeon/src" -name '*.hx' -newer "$compiler" -print -quit) ]]; then
-	"$haxeon/.tools/haxe/haxe" --cwd "$haxeon" common.hxml -hl "$compiler" -main compiler.tools.HaxeonCompiler
-fi
+# The compiler runs as HashLink bytecode, built once per content of its sources.
+compiler=$("$haxeon/scripts/haxeon" dev tool-path compiler.driver.CompilerMain)
+hashlink=$("$haxeon/scripts/hashlink-path.sh")
 kits=("$repo/cnckit/haxe" "$repo/toolpathkit/haxe")
 # RobotKit's model is reached through its imports alone; its runtime needs the native core, which the docs
 # runtime does not link.
@@ -24,9 +23,9 @@ done
 roots=(--root="$here/src")
 for kit in "${kits[@]}" "${libraries[@]}"; do roots+=(--root="$kit"); done
 rm -f "$out/docs-runtime.wasm"
-(cd "$haxeon" && LD_LIBRARY_PATH="$haxeon/out:$haxeon/.tools/hashlink${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+(cd "$haxeon" && LD_LIBRARY_PATH="$haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
 	HAXEON_WASM_LEGACY_EXCEPTIONS=1 \
-	"$haxeon/.tools/hashlink/hl" "$compiler" --target=wasm-gc --output="$out/docs-runtime.wasm" --entry=DocsRuntime \
+	"$hashlink/hl" "$compiler" --target=wasm-gc --output="$out/docs-runtime.wasm" --entry=DocsRuntime \
 	"${roots[@]}" "${sources[@]}") | grep -vE '^(loading|compiler|driver) ' || true
 [[ -f "$out/docs-runtime.wasm" ]] || { echo "docs runtime did not compile" >&2; exit 1; }
 cp "$out/docs-runtime.wasm" "$here/docs-runtime.wasm"

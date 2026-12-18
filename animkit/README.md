@@ -84,7 +84,7 @@ soldier through a real scene.
 After changing Haxeon’s `packages/animation/native/include/animkit.h`, regenerate its committed FFI interface:
 
 ```sh
-animkit/native/tools/check-hxi.sh
+haxeon/packages/animation/native/tools/update-haxeon-hxi.sh
 ```
 
 ## Editor preview

@@ -28,7 +28,7 @@ def main():
     directory = args.output / "cad/validation"
     directory.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
-    libraries = [ROOT / "haxeon/out", ROOT / "haxeon/.tools/hashlink",
+    libraries = [ROOT / "haxeon/out", ROOT / "haxeon/out/sdk/bin",
                  host / "native/cadkit", host / "native/collisionkit-native"]
     env["LD_LIBRARY_PATH"] = ":".join(map(str, libraries)) + ":" + env.get("LD_LIBRARY_PATH", "")
     results = []
@@ -46,7 +46,7 @@ def main():
             log = directory / (digest + ".log")
             try:
                 with log.open("w") as stream:
-                    process = subprocess.run([str(ROOT / "haxeon/.tools/hashlink/hl"), str(worker)],
+                    process = subprocess.run([str(ROOT / "haxeon/out/sdk/bin/hl"), str(worker)],
                                              cwd=ROOT, env=env, stdout=stream, stderr=subprocess.STDOUT,
                                              timeout=args.timeout)
                 if process.returncode != 0:

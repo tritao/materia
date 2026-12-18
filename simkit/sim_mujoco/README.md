@@ -56,7 +56,7 @@ Haxeon consumers use `bindings/nativekit-sim-mujoco.hxi` and the thin
 returning the engine-neutral `Shape`, `Body`, `Joint`, `StepResult`, and
 `SimSnapshot` types from `sim_core`; joint targets are staged and sent in one
 native batch at the next step. Binding checks are available through
-`tools/check-hxi.sh`, `tools/check-haxeon.sh`, and
+`tools/update-haxeon-hxi.sh`, `tools/check-haxeon.sh`, and
 `tools/check-haxeon-runtime.sh`.
 
 With examples enabled, the headless falling-body/hinge and stacking demos are

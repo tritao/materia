@@ -111,8 +111,8 @@ cmake --build <build>/rk -j 6 && ctest --test-dir <build>/rk -j 4
 ```
 
 Regenerate Haxe FFI bindings after changing a C header:
-`bash simkit/sim_core/tools/check-hxi.sh` (and `simkit/sim_mujoco/tools/check-hxi.sh`,
-`robotkit/runtime/tools/check-simkit-hxi.sh` if their headers change). Never
+`bash simkit/sim_core/tools/update-haxeon-hxi.sh` (and `simkit/sim_mujoco/tools/update-haxeon-hxi.sh`,
+`robotkit/runtime/tools/update-haxeon-simkit-hxi.sh` if their headers change). Never
 hand-edit `.hxi` files.
 
 Haxe suites: `./haxeon/scripts/haxeon run --project <dir>/haxeon.json` for

@@ -128,8 +128,8 @@ the source alone (see [Determinism](../foundations/determinism.md)).
 | Project CLI | `haxeon/scripts/haxeon`, `src/tools/HaxeonCli.hx`; manifests and resolution in `src/project` |
 | Build planning | `src/build` (`BuildPlanner`, `WorkspaceBuild`) |
 | Materia's workspace | `materia.workspace.json`: every kit's test project, run with `haxeon workspace test` |
-| FFI tools | `scripts/haxeon-ffi-import`, `scripts/haxeon-ffi-audit` |
-| A kit's interface | `cadkit/haxe/abi/CadKit.hxi` (generated, `portable-abi64`) and `CadKit.hxmap` (projection) |
+| FFI tools | `haxeon ffi import`, `haxeon ffi audit`; each kit's `tools/update-haxeon-hxi.sh [--check]` |
+| A kit's interface | `cadkit/haxe/abi/CadKit.hxi` (generated, `portable`: one file for native and Web builds) and `CadKit.hxmap` (projection) |
 | Packages | `haxeon/packages`: `haxeon-platform`, `-gpu`, `-ui`, `-audio`, `-animation`, `-editor`, `-filesystem`, `-credentials` |
 | Live editor | `app/haxeon.live.json` with entry `app.DevEntry`; host `src/tools/LiveHost.hx` |
 | Editor tooling | `haxeon fmt`, the language server (`src/LspMain.hx`), the sampling profiler |
@@ -176,9 +176,9 @@ guest. The UI and platform packages are described in
   poses has not happened.
 - **The CLI knows only `wasm32`.** `src/build/Target.hx:88,129` rejects any
   other Wasm target, so `wasm-gc`, the browser default, is reachable only by
-  calling the compiler directly. `app/web/build.sh:56,78,87` does that,
-  regenerating HXI and turning `app/haxeon.json` into compiler arguments with
-  `app/web/tools/guest-arguments.py`, outside the package graph.
+  calling the compiler directly. `app/web/build.sh` does that, turning
+  `app/haxeon.json` into compiler arguments with `tools/web/guest-arguments.py`,
+  outside the package graph.
 - **Reference Haxe is still on the editor's path.**
   `app/src/MateriaProjectRunner.hx:159-161,353` needs the pinned reference
   Haxe to bootstrap the project tools that compile example entrypoints, and

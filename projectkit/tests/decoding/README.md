@@ -8,8 +8,8 @@ From the repository root, build and run the native benchmark:
 
 ```sh
 ./haxeon/scripts/haxeon build --project=projectkit/tests/decoding/haxeon.json --compiler-only
-LD_LIBRARY_PATH=haxeon/out:haxeon/.tools/hashlink \
-  haxeon/.tools/hashlink/hl projectkit/tests/decoding/build/host/main.hl /path/to/artifact.mtrg
+LD_LIBRARY_PATH=haxeon/out:haxeon/out/sdk/bin \
+  haxeon/out/sdk/bin/hl projectkit/tests/decoding/build/host/main.hl /path/to/artifact.mtrg
 ```
 
 Each JSON line reports decoding time, GC-tracked allocation bytes, and a separate

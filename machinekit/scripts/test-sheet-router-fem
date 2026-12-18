@@ -12,4 +12,4 @@ for directory in "$materia_root"/app/build/host/native/*; do
     [[ -d "$directory" ]] && native_paths="$native_paths:$directory"
 done
 export LD_LIBRARY_PATH="$native_paths${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-exec "$materia_root/haxeon/scripts/hl" "$output" "$@"
+exec "$materia_root/haxeon/out/sdk/bin/hl" "$output" "$@"

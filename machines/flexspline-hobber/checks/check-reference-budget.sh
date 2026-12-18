@@ -74,7 +74,7 @@ rm -f "$evidence/$mode-exit-status.txt"
 status=0
 systemd-run --user --scope --quiet --collect -p MemoryMax=6G -p MemorySwapMax=0 \
   --unit="flexspline-hb11-$mode-$$" /usr/bin/time -v -o "$evidence/$mode-time.log" \
-  ./haxeon/scripts/hl "$evidence/main.hl" reference-budget "$evidence/inputs.json" "$evidence" "$mode" \
+  ./haxeon/out/sdk/bin/hl "$evidence/main.hl" reference-budget "$evidence/inputs.json" "$evidence" "$mode" \
   > "$evidence/$mode.log" 2>&1 || status=$?
 printf '%s\n' "$status" > "$evidence/$mode-exit-status.txt"
 tail -n 8 "$evidence/$mode.log"

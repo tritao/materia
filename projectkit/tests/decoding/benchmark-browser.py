@@ -22,15 +22,15 @@ haxeon = root / 'haxeon'
 fixture = Path(__file__).resolve().parent
 sources = root / 'projectkit/src'
 env = os.environ.copy()
-env['LD_LIBRARY_PATH'] = ':'.join([str(haxeon / 'out'), str(haxeon / '.tools/hashlink'), env.get('LD_LIBRARY_PATH', '')])
+env['LD_LIBRARY_PATH'] = ':'.join([str(haxeon / 'out'), str(haxeon / 'out/sdk/bin'), env.get('LD_LIBRARY_PATH', '')])
 with tempfile.TemporaryDirectory(prefix='materia-artifact-browser-') as directory:
     directory = Path(directory)
     compiler = directory / 'compiler.hl'
-    subprocess.run([str(haxeon / '.tools/haxe/haxe'), 'common.hxml', '-main', 'compiler.tools.HaxeonCompiler', '-hl', str(compiler)], cwd=haxeon, env=env, check=True)
+    subprocess.run([str(haxeon / '.tools/haxe/haxe'), 'common.hxml', '-main', 'compiler.driver.CompilerMain', '-hl', str(compiler)], cwd=haxeon, env=env, check=True)
     modules = {}
     for target in ['wasm32', 'wasm-gc']:
         output = directory / (target + '.wasm')
-        command = [str(haxeon / '.tools/hashlink/hl'), str(compiler), '--target=' + target, '--output=' + str(output),
+        command = [str(haxeon / 'out/sdk/bin/hl'), str(compiler), '--target=' + target, '--output=' + str(output),
                    '--entry=ArtifactDecodingBrowserBenchmark', '--root=' + str(sources), '--root=' + str(fixture)]
         command += ['--export=ArtifactDecodingBrowserBenchmark.' + name for name in ['initialize', 'setWord', 'setByte', 'decode']]
         command += sorted(str(path) for path in sources.rglob('*.hx')) + [str(fixture / 'ArtifactDecodingBrowserBenchmark.hx')]

@@ -12,6 +12,6 @@ for router_provider in "$router_repo/machinekit/tests/build/host/native"/*; do
 done
 # Reuse the SR9 core. Build it with sheet-scale/check.sh if this working directory was cleaned.
 export LD_PRELOAD="$router_repo/build/sheet-router-work/sr9/compact/libstockkit_core.so"
-"$router_heavy" --mem 3G --need 1G --label router-sheet-cam-tests haxeon/scripts/hl build/sheet-router-work/sr11/core/host/main.hl
-"$router_heavy" --mem 3G --need 1G --label router-sheet-legacy-tests haxeon/scripts/hl build/sheet-router-work/sr11/legacy/host/main.hl
-"$router_heavy" --mem 6G --need 1G --label router-sheet-cabinet-tests haxeon/scripts/hl build/sheet-router-work/sr11/router/host/main.hl build/sheet-router-work/sr11/cabinet-validation.json
+"$router_heavy" --mem 3G --need 1G --label router-sheet-cam-tests haxeon/out/sdk/bin/hl build/sheet-router-work/sr11/core/host/main.hl
+"$router_heavy" --mem 3G --need 1G --label router-sheet-legacy-tests haxeon/out/sdk/bin/hl build/sheet-router-work/sr11/legacy/host/main.hl
+"$router_heavy" --mem 6G --need 1G --label router-sheet-cabinet-tests haxeon/out/sdk/bin/hl build/sheet-router-work/sr11/router/host/main.hl build/sheet-router-work/sr11/cabinet-validation.json

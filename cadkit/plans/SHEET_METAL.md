@@ -822,7 +822,7 @@ the press brake. SM5a remains available; recognition and STEP conversion remain 
 This changes the implementation order, not the required correctness of a future conversion.
 - Native: `cad_shape_ancestors(shape, sub, kind, ...)` (edge → faces) with an indexed
   Haxe-friendly variant, a C smoke test in `cadkit/tests/core_smoke.cpp`, regenerate
-  `CadKit.hxi` with `cadkit/scripts/generate-haxeon-hxi`.
+  `CadKit.hxi` with `cadkit/scripts/update-haxeon-hxi.sh`.
 - `SheetConvert.fromShape(shape, rootFace):Sheet` per SM-D7, plus a `sheet-convert` feature
   that takes any solid feature or imported STEP.
 - Tests: round trip P1–P5 (`Sheet → SheetSolid → STEP export → import → convert`) gives equal

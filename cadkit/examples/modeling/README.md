@@ -12,14 +12,14 @@ standalone after building CadKit:
 repo_root="$PWD"
 haxeon_root="$repo_root/../haxeon"
 "$haxeon_root/.tools/haxe/haxe" --cwd "$haxeon_root" -cp src \
-  --run compiler.tools.HaxeonCompiler --target=hl \
+  --run compiler.driver.CompilerMain --target=hl \
   "--output=$repo_root/build/haxeon/mounting-plate.hl" --entry=MountingPlate \
   "--root=$repo_root/haxe/src" "--root=$repo_root/examples/modeling" \
   "--ffi-interface=$repo_root/haxe/abi/CadKit.hxi" \
   "--ffi-projection=$repo_root/haxe/abi/CadKit.hxmap" \
   "$repo_root/examples/modeling/MountingPlate.hx"
-LD_LIBRARY_PATH="$repo_root/build/debug/core:$repo_root/build/debug/lin64/gcc/libd:$haxeon_root/out:$haxeon_root/.tools/hashlink" \
-  "$haxeon_root/.tools/hashlink/hl" "$repo_root/build/haxeon/mounting-plate.hl"
+LD_LIBRARY_PATH="$repo_root/build/debug/core:$repo_root/build/debug/lin64/gcc/libd:$haxeon_root/out:$haxeon_root/out/sdk/bin" \
+  "$haxeon_root/out/sdk/bin/hl" "$repo_root/build/haxeon/mounting-plate.hl"
 ```
 
 See [the modeling API](../../haxe/MODELING.md) for ownership, selections,
@@ -83,7 +83,7 @@ Run it after building CadKit and Haxeon:
 repo_root="$PWD"
 haxeon_root="$repo_root/../haxeon"
 "$haxeon_root/.tools/haxe/haxe" --cwd "$haxeon_root" -cp src \
-  --run compiler.tools.HaxeonCompiler --target=hl \
+  --run compiler.driver.CompilerMain --target=hl \
   "--output=$repo_root/build/haxeon/procedural-excavator.hl" \
   --entry=ProceduralExcavator \
   "--root=$repo_root/haxe/src" \
@@ -91,8 +91,8 @@ haxeon_root="$repo_root/../haxeon"
   "--ffi-interface=$repo_root/haxe/abi/CadKit.hxi" \
   "--ffi-projection=$repo_root/haxe/abi/CadKit.hxmap" \
   "$repo_root/examples/modeling/ProceduralExcavator.hx"
-LD_LIBRARY_PATH="$repo_root/build/debug/core:$repo_root/build/debug/lin64/gcc/libd:$haxeon_root/out:$haxeon_root/.tools/hashlink" \
-  "$haxeon_root/.tools/hashlink/hl" \
+LD_LIBRARY_PATH="$repo_root/build/debug/core:$repo_root/build/debug/lin64/gcc/libd:$haxeon_root/out:$haxeon_root/out/sdk/bin" \
+  "$haxeon_root/out/sdk/bin/hl" \
   "$repo_root/build/haxeon/procedural-excavator.hl"
 ```
 

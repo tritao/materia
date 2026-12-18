@@ -50,7 +50,7 @@ def main():
             # project's staged libraries. The compiler-only project shares
             # the already-built native workspace outputs.
             paths.append(ROOT / "build/workspace/host/cmake/robotkit-robotd-native-mujoco--robotd_native/out")
-        paths.extend([ROOT / "haxeon/out", ROOT / "haxeon/.tools/hashlink"])
+        paths.extend([ROOT / "haxeon/out", ROOT / "haxeon/out/sdk/bin"])
         for native in (directory / "build/host/native", ROOT / "robotkit/tests/build/host/native"):
             if native.exists():
                 paths.extend(sorted({p.parent for pattern in ("*.hdll", "*.so", "*.so.*") for p in native.rglob(pattern)}))
@@ -58,7 +58,7 @@ def main():
             paths.extend(env["LD_LIBRARY_PATH"].split(":"))
         env["LD_LIBRARY_PATH"] = ":".join(map(str, dict.fromkeys(paths)))
         module = args.app_module if project == "app" else args.robot_module
-        command = [str(ROOT / "haxeon/.tools/hashlink/hl"), str(directory / "build/host" / module)]
+        command = [str(ROOT / "haxeon/out/sdk/bin/hl"), str(directory / "build/host" / module)]
         started = time.monotonic()
         records = []
         log = args.output / (name + ".log")

@@ -9,7 +9,7 @@ haxeon_dir=${HAXEON_DIR:-"$materia_dir/haxeon"}
 nativekit_build=${NATIVEKIT_BUILD:-"$scenekit_dir/build"}
 target=${NATIVEKIT_HAXE_TARGET:-x86_64-linux-gnu}
 haxe_bin=${HAXEON_HAXE_BIN:-"$haxeon_dir/.tools/haxe/haxe"}
-hashlink_bin=${HAXEON_HASHLINK_BIN:-"$haxeon_dir/.tools/hashlink/hl"}
+hashlink_bin=${HAXEON_HASHLINK_BIN:-"$haxeon_dir/out/sdk/bin/hl"}
 haxeon_runtime_dir=${HAXEON_RUNTIME_DIR:-"$haxeon_dir/out"}
 generated_dir=${NATIVEKIT_SCENE_HAXEON_OUTPUT_DIR:-"$scenekit_dir/out/scene-haxeon"}
 mkdir -p "$generated_dir"
@@ -114,7 +114,7 @@ output="$generated_dir/nativekit-scene.hx.hl"
 )
 
 set +e
-LD_LIBRARY_PATH="$haxeon_runtime_dir:$haxeon_dir/.tools/hashlink:$nativekit_build/scene_interaction:$nativekit_build/scene_render:$nativekit_build/scene:$nativekit_build/nativekit/modules/gpu:$nativekit_build/nativekit:${LD_LIBRARY_PATH:-}" \
+LD_LIBRARY_PATH="$haxeon_runtime_dir:$haxeon_dir/out/sdk/bin:$nativekit_build/scene_interaction:$nativekit_build/scene_render:$nativekit_build/scene:$nativekit_build/nativekit/modules/gpu:$nativekit_build/nativekit:${LD_LIBRARY_PATH:-}" \
 	xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$hashlink_bin" "$output"
 status=$?
 set -e

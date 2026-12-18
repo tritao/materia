@@ -226,7 +226,7 @@ build/stockkit-core/stockkit_core_bench        # optional ray spacing in mm, the
 ```
 
 After changing `native/include/stockkit.h`, regenerate the Haxe binding with
-`stockkit/native/tools/check-hxi.sh`. Variable-length results come back in one
+`stockkit/native/tools/update-haxeon-hxi.sh`. Variable-length results come back in one
 call: the caller's capacity goes in through an in/out count, and a count too
 small comes back as the size needed (haxeon's queried outputs, with an
 initial capacity so small reads take one call). So `sk_stock_read_rays`

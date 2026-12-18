@@ -38,8 +38,8 @@ and where they differ, this file wins.
    - `struct_size`-versioned structs;
    - `RK_ERROR_*` codes;
    - `RK_API_VERSION` bumps;
-   - FFI bindings regenerated with `robotkit/runtime/tools/check-hxi.sh`
-     (a wrapper around `haxeon/scripts/haxeon-ffi-audit`). Never hand-edit
+   - FFI bindings regenerated with `robotkit/runtime/tools/update-haxeon-hxi.sh`
+     (a wrapper around `haxeon/scripts/haxeon ffi audit`). Never hand-edit
      a `.hxi`.
 
 ## Test commands (from the repo root)
@@ -266,8 +266,8 @@ Do:
   reported rather than enforced.
 - Bindings:
   - `motionkit/native/bindings/motionkit_import.h`;
-  - `motionkit/native/tools/check-hxi.sh`, modelled on
-    `robotkit/runtime/tools/check-hxi.sh` with library `motionkit_core` and
+  - `motionkit/native/tools/update-haxeon-hxi.sh`, modelled on
+    `robotkit/runtime/tools/update-haxeon-hxi.sh` with library `motionkit_core` and
     interface `MotionKitNative`;
   - the generated `.hxi` registered under `"ffi"` in `motionkit/haxeon.json`.
 - Haxe wrapper `motionkit.trajectory.Trajectory`, which owns a native handle

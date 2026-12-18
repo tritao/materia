@@ -5,7 +5,7 @@ script_dir=$(cd "$(dirname "$0")" && pwd)
 sensor_root=$(cd "$script_dir/../../.." && pwd)
 haxeon_root=${HAXEON_ROOT:-"$sensor_root/../haxeon"}
 haxe="$haxeon_root/.tools/haxe/haxe"
-hl="$haxeon_root/.tools/hashlink/hl"
+hl="$haxeon_root/out/sdk/bin/hl"
 output="${TMPDIR:-/tmp}/sensorkit-wire-vectors-$$.hl"
 vectors="$sensor_root/sensor_io/tests/fixtures/sensor_wire_vectors.tsv"
 
@@ -15,7 +15,7 @@ if [[ ! -x "$haxe" || ! -x "$hl" ]]; then
 fi
 trap 'rm -f "$output"' EXIT
 
-"$haxe" --cwd "$haxeon_root" common.hxml --run compiler.tools.HaxeonCompiler \
+"$haxe" --cwd "$haxeon_root" common.hxml --run compiler.driver.CompilerMain \
 	--output="$output" --entry=SensorWireVectorCheck \
 	--root=stdlib \
 	--root="$sensor_root/sensor_io/haxe" \
@@ -24,10 +24,10 @@ trap 'rm -f "$output"' EXIT
 
 set +e
 if [[ "$(uname -s)" == "Darwin" ]]; then
-	DYLD_LIBRARY_PATH="$haxeon_root/out:$haxeon_root/.tools/hashlink${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" \
+	DYLD_LIBRARY_PATH="$haxeon_root/out:$haxeon_root/out/sdk/bin${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" \
 		"$hl" "$output" "$vectors"
 else
-	LD_LIBRARY_PATH="$haxeon_root/out:$haxeon_root/.tools/hashlink${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+	LD_LIBRARY_PATH="$haxeon_root/out:$haxeon_root/out/sdk/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
 		"$hl" "$output" "$vectors"
 fi
 status=$?

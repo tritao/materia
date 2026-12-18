@@ -23,10 +23,8 @@ export LD_LIBRARY_PATH="$build_root/cad/core:$CADKIT_OCCT_DIR/lib${LD_LIBRARY_PA
 
 if [[ "$stage" == all || "$stage" == workspace ]]; then
 python3 tools/check-robotkit-packages.py
-trajectorykit/native/tools/check-hxi.sh "$build_root/trajectory-core.hxi"
-cmake -E compare_files "$build_root/trajectory-core.hxi" trajectorykit/native/bindings/trajectory-core.hxi
-motionkit/native/tools/check-hxi.sh "$build_root/motionkit.hxi"
-cmake -E compare_files "$build_root/motionkit.hxi" motionkit/native/bindings/motionkit.hxi
+trajectorykit/native/tools/update-haxeon-hxi.sh --check
+motionkit/native/tools/update-haxeon-hxi.sh --check
 
 # This is the maintained successor to the untracked x7-suite.sh.
 haxeon/scripts/haxeon workspace test --workspace materia.workspace.json \

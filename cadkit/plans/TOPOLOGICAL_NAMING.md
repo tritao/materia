@@ -73,7 +73,7 @@ Environment:
   populated. Populate the others from a local clone at the pinned sha when
   a MachineKit or app suite needs them (TN4).
 - ABI changes: regenerate `haxe/abi/CadKit.hxi` with
-  `scripts/generate-haxeon-hxi`.
+  `scripts/update-haxeon-hxi.sh`.
 
 ## Decisions
 

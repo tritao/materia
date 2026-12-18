@@ -272,7 +272,7 @@ interface KinematicsSolver {
   - Don't let a lane run more than a few items ahead of `main`.
 - **ABI version bumps** (`RK_API_VERSION`, `MK_API_VERSION`, RKD protocol
   version) conflict across lanes. On conflict, take `max(both) + 1`,
-  regenerate the `.hxi` with the lane's `check-hxi.sh`, and re-run the FFI
+  regenerate the `.hxi` with the lane's `update-haxeon-hxi.sh`, and re-run the FFI
   audits.
 - **Shared files touched by several lanes:**
   - `robotkit/runtime/src/runtime.cpp`: Lanes A and B;

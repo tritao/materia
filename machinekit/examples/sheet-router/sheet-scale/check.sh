@@ -33,9 +33,9 @@ for router_provider in "$router_repo/machinekit/tests/build/host/native"/*; do
 done
 (
   cd "$router_repo/projectkit/tests"
-  "$router_heavy" --mem 3G --need 1G --label router-sheet-program-tests "$router_repo/haxeon/scripts/hl" build/host/main.hl
+  "$router_heavy" --mem 3G --need 1G --label router-sheet-program-tests "$router_repo/haxeon/out/sdk/bin/hl" build/host/main.hl
 )
 "$router_heavy" --mem 3G --need 1G --label router-sheet-preview-tests env LD_PRELOAD="$router_output/compact/libstockkit_core.so" \
-  haxeon/scripts/hl "$router_output/preview/host/main.hl"
+  haxeon/out/sdk/bin/hl "$router_output/preview/host/main.hl"
 "$router_heavy" --mem 3G --need 1G --label router-sheet-app-tests \
-  haxeon/scripts/hl "$router_output/artifact-app/host/main.hl"
+  haxeon/out/sdk/bin/hl "$router_output/artifact-app/host/main.hl"

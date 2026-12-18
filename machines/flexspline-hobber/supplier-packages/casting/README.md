@@ -15,8 +15,8 @@ export HAXEON_COMPILER_SERVER=0; ulimit -s 65536
 N=$PWD/app/build/host/native
 export LD_LIBRARY_PATH=$PWD/haxeon/out:$N/cadkit:$N/app:$N/collisionkit-native:$N/kinematicskit-native:$N/stockkit:$N/motionkit:$N/trajectorykit
 HL=machines/flexspline-hobber/supplier-packages/casting
-./haxeon/scripts/hl $HL/build/host/main.hl /tmp/casting bed
-./haxeon/scripts/hl $HL/build/host/main.hl /tmp/casting column
+./haxeon/out/sdk/bin/hl $HL/build/host/main.hl /tmp/casting bed
+./haxeon/out/sdk/bin/hl $HL/build/host/main.hl /tmp/casting column
 python3 $HL/casting_package.py /tmp/casting
 ```
 

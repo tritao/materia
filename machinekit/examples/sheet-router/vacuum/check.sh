@@ -11,5 +11,5 @@ export LD_LIBRARY_PATH="$router_repo/haxeon/out:$router_repo/stockkit/tests/buil
 for router_provider in "$router_repo/machinekit/tests/build/host/native"/*; do
   [[ ! -d "$router_provider" ]] || LD_LIBRARY_PATH+=":$router_provider"
 done
-"$router_heavy" --mem 3G --need 1G --label stock-components-native haxeon/scripts/hl "$router_output/core.hl"
-"$router_heavy" --mem 3G --need 1G --label router-vacuum-native haxeon/scripts/hl "$router_output/vacuum.hl"
+"$router_heavy" --mem 3G --need 1G --label stock-components-native haxeon/out/sdk/bin/hl "$router_output/core.hl"
+"$router_heavy" --mem 3G --need 1G --label router-vacuum-native haxeon/out/sdk/bin/hl "$router_output/vacuum.hl"

@@ -12,5 +12,5 @@ mkdir -p build/sheet-router-work/sr13
 for router_case in cutting sizing force-vacuum force-sheet; do
  "$router_heavy" --mem 6G --need 1G --label "router-$router_case-build" haxeon/scripts/haxeon build --compiler-only --project "machinekit/examples/sheet-router/haxeon.$router_case.json"
  if [[ "$router_case" == sizing ]]; then export SHEET_ROUTER_SIZING_OUTPUT=build/sheet-router-work/sr13/sizing; fi
- "$router_heavy" --mem 6G --need 1G --label "router-$router_case-check" haxeon/scripts/hl "build/sheet-router-work/sr13/$router_case/host/main.hl" "build/sheet-router-work/sr13/$router_case.json"
+ "$router_heavy" --mem 6G --need 1G --label "router-$router_case-check" haxeon/out/sdk/bin/hl "build/sheet-router-work/sr13/$router_case/host/main.hl" "build/sheet-router-work/sr13/$router_case.json"
 done

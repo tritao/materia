@@ -51,7 +51,7 @@ for test_case in force errors app; do
   printf 'Running %s check...\n' "$test_case"
   if run_capped "compile-$test_case" ./haxeon/scripts/haxeon build --compiler-only --project="$manifest" > "$evidence/logs/$test_case-build.log" 2>&1 \
     && run_capped "$test_case" /usr/bin/time -v -o "$evidence/logs/$test_case-time.log" \
-      env PROJECT_SOURCE_ONLY=flexspline-hobber ./haxeon/scripts/hl "$binary" "${args[@]}" > "$evidence/logs/$test_case.log" 2>&1; then
+      env PROJECT_SOURCE_ONLY=flexspline-hobber ./haxeon/out/sdk/bin/hl "$binary" "${args[@]}" > "$evidence/logs/$test_case.log" 2>&1; then
     printf '%s: PASS\n' "$test_case"
     sed -n '/QUICK_FORCE /p; /QUICK_ERRORS /p; /HOBBER_ACCEPTANCE /p' "$evidence/logs/$test_case.log"
   else

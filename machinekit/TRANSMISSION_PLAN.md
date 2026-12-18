@@ -281,7 +281,7 @@ Kinematics through the whole stack, with ratios still given as numbers.
   SimKit coupling keep their layout, so every single-leader file, document and blueprint reads and
   writes byte for byte as before (the common case), and each term keeps its own efficiency, stiffness,
   backlash and drag. The ABI change is in meaning: `RK_API_VERSION` is 24 (a follower may have several
-  couplings), the `.hxi` regenerated with `runtime/tools/check-hxi.sh`. Validation, everywhere: a
+  couplings), the `.hxi` regenerated with `runtime/tools/update-haxeon-hxi.sh`. Validation, everywhere: a
   leader appears once per follower, no cycle through any chain of terms, finite non-zero ratios, and a
   follower is still never `driven`. The old "one coupling per follower" rule is gone.
 - **Assembly, CadKit.** `AssemblyDefinitionCodec` checks pairs and cycles and sums the terms for a

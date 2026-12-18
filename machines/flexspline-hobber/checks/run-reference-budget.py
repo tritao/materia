@@ -275,7 +275,7 @@ def main():
                             rss = 0
                         pending += max(0, worker_memory - rss)
                     if available >= pending + worker_memory + 3 * 1024**3:
-                        child = subprocess.Popen([str(root / 'haxeon/scripts/hl'), str(binary),
+                        child = subprocess.Popen([str(root / 'haxeon/out/sdk/bin/hl'), str(binary),
                             'reference-budget', str(directory / 'inputs.json'), str(directory), mode], cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT)
                         children.add(child)
                         break

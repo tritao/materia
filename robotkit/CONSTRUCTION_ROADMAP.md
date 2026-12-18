@@ -285,7 +285,7 @@ Also stop dropping frame rotations: extend `nksim_joint_desc`
 (`sim_core/src/PhysicsBackend.hpp`) with `rotation_a[4]` / `rotation_b[4]`
 (xyzw), appended after existing fields and before `reserved`, honoring
 `struct_size` (old-size callers get identity). Update `.hxi`/`.hxmap`
-bindings and run `sim_core/tools/check-hxi.sh` / `check-haxeon.sh`.
+bindings and run `sim_core/tools/update-haxeon-hxi.sh` / `check-haxeon.sh`.
 In MuJoCo, place the hinge/slide at the joint frame (child-local
 `anchor_b`/`rotation_b`) and verify that parent-side `anchor_a` agrees with
 the rest poses (assert or diagnose, don't silently ignore).
@@ -634,7 +634,7 @@ round-tripping through the two bodies' world rest rotations; a new
 `joint_frame_matches_rest_pose` check rejects (`NKSIM_ERROR_INVALID_STATE`)
 a joint whose `anchor_a`/`rotation_a` side disagrees with the bodies' actual
 rest poses instead of silently ignoring `anchor_a` as before. Regenerated
-`simkit/sim_core/bindings/nativekit-sim.hxi` via `check-hxi.sh` and verified
+`simkit/sim_core/bindings/nativekit-sim.hxi` via `update-haxeon-hxi.sh` and verified
 with `check-haxeon.sh` (no other `.hxi`/binding needed regeneration — the
 public MuJoCo and RobotKit-runtime ABIs are unchanged). Two low-level
 `simkit/sim_mujoco/tests/mujoco.cpp` fixtures pinned a body 1 unit from its

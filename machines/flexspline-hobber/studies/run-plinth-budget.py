@@ -114,7 +114,7 @@ def main():
             with mutex:
                 if stopping.is_set():
                     raise RuntimeError('scheduler stopped')
-                child = subprocess.Popen([str(root / 'haxeon/scripts/hl'), str(directory / 'main.hl'),
+                child = subprocess.Popen([str(root / 'haxeon/out/sdk/bin/hl'), str(directory / 'main.hl'),
                     'reference-budget', str(directory / 'inputs.json'), str(directory), label], cwd=root,
                     env=env, stdout=log, stderr=subprocess.STDOUT)
                 children.add(child)

@@ -4,11 +4,12 @@ This directory contains the Haxeon projection of CadKit's C ABI. It is not a
 generic Haxe binding and does not add a dependency from `cadkit-core` to
 Haxeon.
 
-The checked-in `abi/CadKit.hxi` is generated for
-`x86_64-linux-gnu`. Regenerate it for another Haxeon target with:
+The checked-in `abi/CadKit.hxi` is portable: one audit across the desktop and
+wasm32 targets publishes it for native and Web builds alike. Regenerate it, or
+check that it is current, with:
 
 ```sh
-HAXEON_TARGET=arm64-apple-darwin ./scripts/generate-haxeon-hxi
+./scripts/update-haxeon-hxi.sh [--check]
 ```
 
 The projection uses Haxeon value types for `cad_vec3`, `cad_bounds`, and

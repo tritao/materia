@@ -675,7 +675,7 @@ Profiled 20 drag steps (width +0.01 each, seeded) at 1000 points:
   about the normal at the anchor. Spherical is one connect at the anchor.
 - RobotKit runtime: matching `RK_RUNTIME_JOINT_*` constants (values equal
   simkit's; the runtime passes closure types through); bindings regenerated
-  with `tools/check-hxi.sh`. The app maps the assembly types; the cadbridge
+  with `tools/update-haxeon-hxi.sh`. The app maps the assembly types; the cadbridge
   no longer refuses them.
 - Built simkit with MuJoCo in the worktree (submodule cloned from the shared
   checkout at the pin; `_deps` copied, `FETCHCONTENT_FULLY_DISCONNECTED=ON`).

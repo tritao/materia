@@ -7,4 +7,4 @@ for task_native in "$task_root/machinekit/examples/reference-arms/build/host/nat
   [[ -d "$task_native" ]] && task_libraries="$task_libraries:$task_native"
 done
 export LD_LIBRARY_PATH="$task_libraries${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-exec "$task_root/haxeon/scripts/hl" machinekit/examples/reference-arms/build/host/main.hl "$@"
+exec "$task_root/haxeon/out/sdk/bin/hl" machinekit/examples/reference-arms/build/host/main.hl "$@"

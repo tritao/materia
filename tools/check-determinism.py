@@ -35,7 +35,7 @@ HAXEON = ROOT / "haxeon/scripts/haxeon"
 def find_hldump(explicit=None):
     if explicit or os.environ.get("HLDUMP"):
         return Path(explicit or os.environ["HLDUMP"])
-    for candidate in (ROOT / "haxeon/out/cmake/release/hashlink/bin/hldump", ROOT / "haxeon/.tools/hashlink/hldump"):
+    for candidate in (ROOT / "haxeon/out/cmake/release/hashlink/bin/hldump",):
         if candidate.exists():
             return candidate
     return None

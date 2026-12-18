@@ -5,7 +5,7 @@ repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 haxeon_root="${HAXEON_ROOT:-$repo_root/../haxeon}"
 build_root="${CADKIT_BUILD_ROOT:-$repo_root/build/debug}"
 haxe="$haxeon_root/.tools/haxe/haxe"
-hashlink="$haxeon_root/.tools/hashlink/hl"
+hashlink="$haxeon_root/out/sdk/bin/hl"
 output="$repo_root/build/haxeon/sketch-edit-benchmark.hl"
 
 mkdir -p "$(dirname -- "$output")"
@@ -13,7 +13,7 @@ mkdir -p "$(dirname -- "$output")"
 "$haxe" \
 	--cwd "$haxeon_root" \
 	common.hxml \
-	--run compiler.tools.HaxeonCompiler \
+	--run compiler.driver.CompilerMain \
 	--target=hl \
 	"--output=$output" \
 	--entry=SketchEditBenchmark \
@@ -27,7 +27,7 @@ mkdir -p "$(dirname -- "$output")"
 	"--ffi-projection=$repo_root/haxe/abi/CadKit.hxmap" \
 	"$repo_root/haxe/benchmarks/SketchEditBenchmark.hx"
 
-native_paths="$build_root/core:$build_root/lin64/gcc/libd:$haxeon_root/out:$haxeon_root/.tools/hashlink"
+native_paths="$build_root/core:$build_root/lin64/gcc/libd:$haxeon_root/out:$haxeon_root/out/sdk/bin"
 if [[ -n "${LD_LIBRARY_PATH:-}" ]]; then
 	native_paths="$native_paths:$LD_LIBRARY_PATH"
 fi

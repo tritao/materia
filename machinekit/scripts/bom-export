@@ -24,5 +24,5 @@ fi
 native_paths=$(printf '%s:' "$native_root"/*/)
 export LD_LIBRARY_PATH="${native_paths}$root/haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export DYLD_LIBRARY_PATH="${native_paths}$root/haxeon/out${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
-exec "$root/haxeon/scripts/hl" "$root/machinekit/build/bom-export/host/main.hl" \
+exec "$root/haxeon/out/sdk/bin/hl" "$root/machinekit/build/bom-export/host/main.hl" \
   "$machine" "$commit" "$generated" "$root/build/bom/$machine.json"

@@ -47,7 +47,7 @@ def main():
     native = sorted(artifact.parent.glob("native/*"))
     environment = os.environ.copy()
     environment["LD_LIBRARY_PATH"] = ":".join(map(str, [root / "haxeon/out", *native])) + ":" + environment.get("LD_LIBRARY_PATH", "")
-    command = [str(root / "haxeon/scripts/hl"), str(artifact), "--profile-memory"]
+    command = [str(root / "haxeon/out/sdk/bin/hl"), str(artifact), "--profile-memory"]
     command.append("--store" if args.store else "--profile-search" if args.search else "--profile-setup")
     if args.census:
         command.append("--profile-census=" + str(output / "allocations.json"))

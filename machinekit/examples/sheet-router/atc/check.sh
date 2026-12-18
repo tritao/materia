@@ -28,5 +28,5 @@ export LD_LIBRARY_PATH="$router_repo/haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_P
 for router_provider in "$router_repo/machinekit/tests/build/host/native"/*; do
   [[ ! -d "$router_provider" ]] || LD_LIBRARY_PATH+=":$router_provider"
 done
-"$router_heavy" --mem 3G --need 1G --label router-atc-policy haxeon/scripts/hl "$router_output/full.hl" --policy-only
-"$router_heavy" --mem 5G --need 1G --label router-atc-clearance haxeon/scripts/hl "$router_output/full.hl" --sequence-only
+"$router_heavy" --mem 3G --need 1G --label router-atc-policy haxeon/out/sdk/bin/hl "$router_output/full.hl" --policy-only
+"$router_heavy" --mem 5G --need 1G --label router-atc-clearance haxeon/out/sdk/bin/hl "$router_output/full.hl" --sequence-only

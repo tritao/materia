@@ -7,14 +7,25 @@ materia_dir=$(dirname "$simkit_dir")
 scenekit_dir=${SCENEKIT_DIR:-"$materia_dir/scenekit"}
 nativekit_dir=${NATIVEKIT_DIR:-"$materia_dir/haxeon/vendor/nativekit"}
 haxeon_dir=${HAXEON_DIR:-"$materia_dir/haxeon"}
-output=${1:-"$module_dir/bindings/nativekit-sim-mujoco.hxi"}
+output="$module_dir/bindings/nativekit-sim-mujoco.hxi"
+destination=$output
+
+if [[ ${1:-} == "--check" ]]; then
+    destination=$(mktemp)
+    trap 'rm -f -- "$destination"' EXIT
+elif [[ $# -ne 0 ]]; then
+    echo "usage: tools/update-haxeon-hxi.sh [--check]" >&2
+    exit 2
+fi
 
 "$haxeon_dir/scripts/haxeon" ffi audit \
     --target=x86_64-linux-gnu \
     --target=x86_64-w64-windows-gnu \
     --target=x86_64-apple-darwin \
     --target=arm64-apple-darwin \
-    --profile=portable-abi64 \
+    --target=wasm32-unknown-wasi \
+    --target=wasm32-unknown-emscripten \
+    --profile=portable \
     --library=nativekit_sim_mujoco \
     --interface=NativeKitSimMujoco \
     --depends=NativeKitSim \
@@ -29,7 +40,11 @@ output=${1:-"$module_dir/bindings/nativekit-sim-mujoco.hxi"}
     --exclude-header="$scenekit_dir/scene/include/nativekit_scene.h" \
     --exclude-header="$nativekit_dir/include/nativekit.h" \
     --source-label=sim_mujoco/bindings/nativekit_sim_mujoco_import.h \
-    --output="$output" \
+    --output="$destination" \
     "$module_dir/bindings/nativekit_sim_mujoco_import.h"
 
-echo "check-hxi: wrote $output"
+if [[ ${1:-} == "--check" ]] && ! cmp -s "$output" "$destination"; then
+    echo "NativeKitSimMujoco binding is stale; run tools/update-haxeon-hxi.sh" >&2
+    diff -u "$output" "$destination" || true
+    exit 1
+fi

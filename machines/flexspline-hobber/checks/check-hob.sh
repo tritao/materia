@@ -14,11 +14,11 @@ export HAXEON_COMPILER_SERVER=0
 ulimit -s 65536
 mkdir -p "$hob_evidence"
 ./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/hobbing/haxeon.json > "$hob_evidence/build.log" 2>&1
-./haxeon/scripts/hl machines/flexspline-hobber/tests/hobbing/build/host/main.hl > "$hob_evidence/parts.log" 2>&1
-./haxeon/scripts/hl machines/flexspline-hobber/tests/hobbing/build/host/main.hl hob-mesh > "$hob_evidence/mesh.log" 2>&1
+./haxeon/out/sdk/bin/hl machines/flexspline-hobber/tests/hobbing/build/host/main.hl > "$hob_evidence/parts.log" 2>&1
+./haxeon/out/sdk/bin/hl machines/flexspline-hobber/tests/hobbing/build/host/main.hl hob-mesh > "$hob_evidence/mesh.log" 2>&1
 args=(hob-detail short keyed two-start rake)
 [[ "$mode" != reference ]] || args=(hob-detail reference)
-./haxeon/scripts/hl machines/flexspline-hobber/tests/hobbing/build/host/main.hl "${args[@]}" > "$hob_evidence/$mode.log" 2>&1
+./haxeon/out/sdk/bin/hl machines/flexspline-hobber/tests/hobbing/build/host/main.hl "${args[@]}" > "$hob_evidence/$mode.log" 2>&1
 cat "$hob_evidence/parts.log"
 cat "$hob_evidence/mesh.log"
 cat "$hob_evidence/$mode.log"
