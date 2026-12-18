@@ -32,7 +32,7 @@ class Scope {
       i--;
       models[i].close();
     }
-    models.resize(0);
+    models.truncate(0);
   }
 
   public static function run < T:Model > (callback:Scope -> T):T {

@@ -55,8 +55,8 @@ class ScrewFeederModel implements ScrewFeederDevice {
   /** Restore the authored inventory with the physical session's reset poses; never replay a request. */
   public function reset():Void {
     safe();
-    stock.resize(0);
-    buffer.resize(0);
+    stock.truncate(0);
+    buffer.truncate(0);
     for (id in identities.keys()) identities.remove(id);
     for (id in initial) {
       identities.set(id, true);

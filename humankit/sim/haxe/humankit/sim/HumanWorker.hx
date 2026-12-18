@@ -473,7 +473,7 @@ class HumanWorker {
         ));
         if (reach > maxHoldDistance) {
           if (job != null) job.abort('the object is $reach m from the hand, beyond the $maxHoldDistance m hold limit');
-          events.resize(0);
+          events.truncate(0);
           return;
         }
         if (event.both) {
@@ -485,7 +485,7 @@ class HumanWorker {
             ));
           if (rightReach > maxHoldDistance) {
             if (job != null) job.abort('the object is $rightReach m from the right hand');
-            events.resize(0);
+            events.truncate(0);
             return;
           }
         }
@@ -515,7 +515,7 @@ class HumanWorker {
         session.releaseObject(event.object);
       }
     }
-    events.resize(0);
+    events.truncate(0);
   }
 
   /**

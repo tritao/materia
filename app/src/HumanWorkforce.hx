@@ -213,6 +213,6 @@ class HumanWorkforce implements SessionMember {
       entry.character.dispose();
       entry.asset.dispose();
     }
-    entries.resize(0);
+    entries.truncate(0);
   }
 }

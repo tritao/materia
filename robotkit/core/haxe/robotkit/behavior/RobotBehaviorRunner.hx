@@ -24,7 +24,7 @@ class RobotBehaviorRunner {
       hasSnapshot = true;
       lastSequence = snapshot.sequence;
       var delivered = pendingEvents.copy();
-      pendingEvents.resize(0);
+      pendingEvents.truncate(0);
       behavior.update(new RobotContext(snapshot, intents, delivered));
     }
     return intents.current(nowNs);
@@ -36,6 +36,6 @@ class RobotBehaviorRunner {
     hasSnapshot = false;
     lastSequence = Int64.ofInt(0);
     intents.clear();
-    pendingEvents.resize(0);
+    pendingEvents.truncate(0);
   }
 }

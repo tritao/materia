@@ -122,7 +122,7 @@ class RealRackMountTests {
     check(built.connectionScreens.length == 5, "each actual cleat has a connection check");
     for (row in built.connectionScreens) check(row.result.pass, "all installed cleat variants pass");
     var originalCount = built.mount.contacts.length, copy = built.mount.contacts;
-    copy.resize(0);
+    copy.truncate(0);
     check(built.mount.contacts.length == originalCount, "contact graph is immutable through its public view");
     var changedDatum = built.mount.datum, originalZ = changedDatum.z;
     changedDatum.z += 100;

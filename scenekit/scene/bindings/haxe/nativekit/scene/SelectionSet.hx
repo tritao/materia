@@ -26,7 +26,7 @@ class SelectionSet {
   }
 
   public function clear():SelectionSet {
-    entries.resize(0);
+    entries.truncate(0);
     return this;
   }
 

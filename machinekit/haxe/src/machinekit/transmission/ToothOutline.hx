@@ -94,6 +94,6 @@ class ToothOutline {
 
   function dispose():Void {
     for (piece in pieces) piece.close();
-    pieces.resize(0);
+    pieces.truncate(0);
   }
 }

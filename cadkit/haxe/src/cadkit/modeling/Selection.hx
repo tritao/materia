@@ -69,7 +69,7 @@ class Selection {
     if (closed) return;
     closed = true;
     for (value in values) value.close();
-    values.resize(0);
+    values.truncate(0);
   }
 
   public function count():Int {

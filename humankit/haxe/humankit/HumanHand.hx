@@ -112,7 +112,7 @@ class HumanHand {
           chosen = [for (index in 0...3) index == axis ? sign : 0.0];
         }
       }
-      finger.axis.resize(0);
+      finger.axis.truncate(0);
       for (value in chosen) finger.axis.push(value);
     }
     instance.clearJointRotations(source);

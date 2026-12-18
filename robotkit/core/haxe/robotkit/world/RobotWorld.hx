@@ -245,7 +245,7 @@ class RobotWorld {
       robot.close();
     }
     for (id in robotIds()) robotMap.remove(id);
-    observers.resize(0);
+    observers.truncate(0);
   }
 
   function onRobotChanged(id:RobotId):Void {

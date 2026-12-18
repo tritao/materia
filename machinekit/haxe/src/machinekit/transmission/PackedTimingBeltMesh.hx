@@ -37,7 +37,7 @@ class PackedTimingBeltMesh {
     var pitch = belt.length / belt.teeth;
     // The teeth repeat every pitch; keep long-running simulation phases bounded.
     phase = (phase / belt.pitch - Math.floor(phase / belt.pitch)) * pitch;
-    distances.resize(0);
+    distances.truncate(0);
     distances.push(0.0);
     for (tooth in -1...belt.teeth + 1) for (sample in 0...5) {
       var fraction = switch sample {

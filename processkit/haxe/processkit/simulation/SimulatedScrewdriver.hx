@@ -292,7 +292,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     activeSlot = 0;
     lastStart = false;
     observed = ScrewdriverSensor.idle();
-    retained.resize(0);
+    retained.truncate(0);
     pendingEngagement = null;
     if (supply != null) supply.reset();
   }

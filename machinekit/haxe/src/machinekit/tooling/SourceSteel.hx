@@ -91,7 +91,7 @@ class SourceSteel {
 
   public function close():Void {
     for (part in solids) if (part != null) part.close();
-    solids.resize(0);
+    solids.truncate(0);
     screws.close();
   }
 }

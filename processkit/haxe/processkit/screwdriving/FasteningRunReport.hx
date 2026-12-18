@@ -40,7 +40,7 @@ class FasteningRunReport {
     this.pass = pass;
   }
   public function reset():Void {
-    attempts.resize(0);
+    attempts.truncate(0);
     finished = false;
     failed = false;
     fault = null;

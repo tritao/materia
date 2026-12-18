@@ -186,8 +186,8 @@ class SketchPartSolver {
       if (row % 16 == 0) layout.checkCancelled();
       // The row's entries by envelope position, repeated variables merged, in reused scratch arrays.
       var source = jacobian[row];
-      positions.resize(0);
-      values.resize(0);
+      positions.truncate(0);
+      values.truncate(0);
       for (e in 0...source.index.length) {
         var variable = source.index[e];
         if (partition.partOf(variable) != part.id) continue;

@@ -3087,7 +3087,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       sceneInspector = null;
       inspectorModels.clear();
       inspectorModelIds.clear();
-      inspectorModelOrder.resize(0);
+      inspectorModelOrder.truncate(0);
     }
     scene.onSelectionChanged = updateCommandContext;
     updateCommandContext();

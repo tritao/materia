@@ -846,7 +846,7 @@ class Shape {
   }
 
   public function close():Bool {
-    meshCache.resize(0);
+    meshCache.truncate(0);
     return native.close();
   }
 

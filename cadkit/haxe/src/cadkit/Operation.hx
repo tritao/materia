@@ -111,7 +111,7 @@ class Operation {
 
   public function close():Bool {
     for (source in threadSources) source.face.close();
-    threadSources.resize(0);
+    threadSources.truncate(0);
     return native.close();
   }
 

@@ -77,14 +77,14 @@ class SceneViewPolicy {
 
   /** Replaces the source isolation set with one source. */
   public function isolateSource(source:haxe.Int64):SceneViewPolicy {
-    isolatedSources.resize(0);
+    isolatedSources.truncate(0);
     isolatedSources.push(source);
     return this;
   }
 
   /** Replaces the source isolation set with the supplied sources. */
   public function isolateSources(sources:Array<haxe.Int64>):SceneViewPolicy {
-    isolatedSources.resize(0);
+    isolatedSources.truncate(0);
     for (source in sources) {
       var found = false;
       for (existing in isolatedSources) if (existing == source) {
@@ -97,19 +97,19 @@ class SceneViewPolicy {
   }
 
   public function clearIsolation():SceneViewPolicy {
-    isolatedSources.resize(0);
+    isolatedSources.truncate(0);
     return this;
   }
 
   public function clear():SceneViewPolicy {
     visibility.clear();
-    materialNodes.resize(0);
-    materialValues.resize(0);
-    isolatedSources.resize(0);
-    sourceVisibilitySources.resize(0);
-    sourceVisibilityValues.resize(0);
-    sourceMaterialSources.resize(0);
-    sourceMaterialValues.resize(0);
+    materialNodes.truncate(0);
+    materialValues.truncate(0);
+    isolatedSources.truncate(0);
+    sourceVisibilitySources.truncate(0);
+    sourceVisibilityValues.truncate(0);
+    sourceMaterialSources.truncate(0);
+    sourceMaterialValues.truncate(0);
     return this;
   }
 

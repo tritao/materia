@@ -45,7 +45,7 @@ class PassiveDynamicsReview {
       converted.model.collisionApproximation = robotkit.model.CollisionApproximation.None;
       for (link in converted.model.links) link.collisionShapes = [];
       var blueprint = RobotRuntimeCompiler.compile(converted.model, converted.profile, 1);
-      blueprint.linkCollisionShapes.resize(0);
+      blueprint.linkCollisionShapes.truncate(0);
       var harness = new SimulationHarness(test.dt, 1, SimulationSpace.MUJOCO);
       var samples:Array<Dynamic> = [], failure:Null<String> = null;
       var robot = harness.simulation.addRobot(blueprint);

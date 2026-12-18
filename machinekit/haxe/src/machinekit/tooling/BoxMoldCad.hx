@@ -66,7 +66,7 @@ class BoxMoldCad {
       items.push(world);
     }
     var body = Solids.union(items);
-    items.resize(0);
+    items.truncate(0);
     items.push(body);
     for (c in materia.casting.CastingCavities.derive(p.document.input.envelope,
       p.document.input.features)) for (piece in materia.casting.CastingCavities.prisms(c)) {

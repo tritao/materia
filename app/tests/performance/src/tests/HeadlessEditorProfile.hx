@@ -295,9 +295,9 @@ private typedef InputProbe = {
 				hl.Gc.censusDump(output + "/census.json");
 			}
 			if (heapDumpPath != null) {
-				frames.resize(0);
-				actions.resize(0);
-				retained.resize(0);
+				frames.truncate(0);
+				actions.truncate(0);
+				retained.truncate(0);
 				hl.Gc.major();
 				hl.Gc.dumpMemory(heapDumpPath);
 			}

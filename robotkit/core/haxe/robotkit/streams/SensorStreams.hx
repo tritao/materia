@@ -53,7 +53,7 @@ class SensorStreams {
   }
   public function clear():Void {
     latest.clear();
-    listeners.resize(0);
+    listeners.truncate(0);
   }
 }
 private class StreamListener {

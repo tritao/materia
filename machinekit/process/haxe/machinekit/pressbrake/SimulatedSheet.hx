@@ -244,7 +244,7 @@ class SimulatedSheet {
   }
   function disconnect():Void {
     editTopology(() -> {for (joint in joints) joint.dispose();
-    joints.resize(0);
+    joints.truncate(0);
     });
   }
   function editTopology(edit:Void -> Void):Void {

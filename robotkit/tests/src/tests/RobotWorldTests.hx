@@ -8255,7 +8255,7 @@ class RobotWorldTests {
     var secondRobot = second.robot("arm");
     check(firstRobot != null && firstRobot.positions.get(0) == 1.0, "old snapshot owns copied arrays");
     check(secondRobot != null && secondRobot.positions.get(0) == 9.0, "new snapshot observes new state");
-    first.robots().resize(0);
+    first.robots().truncate(0);
     check(second.robot("arm") != null, "snapshot maps are independent");
     world.close();
   }

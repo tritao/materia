@@ -58,7 +58,7 @@ class ManipulatorPlannerSpace implements BoxClearanceSpace {
 
   public function edgesClear(edges:Array<Float>, count:Int):Array<Bool> {
     var n = dimension(), mapped = mappedBuffer;
-    mapped.resize(0);
+    mapped.truncate(0);
     if (edges == null || edges.length != count * n * 2) throw "Manipulator planner edges have the wrong dimension";
     for (edge in 0...count) for (endpoint in 0...2) {
       var offset = mapped.length;
@@ -70,8 +70,8 @@ class ManipulatorPlannerSpace implements BoxClearanceSpace {
 
   public function boxesClear(centres:Array<Float>, halfWidths:Array<Float>, count:Int):Array<Bool> {
     var n = dimension(), fullCentres = mappedBuffer, fullWidths = widthBuffer;
-    fullCentres.resize(0);
-    fullWidths.resize(0);
+    fullCentres.truncate(0);
+    fullWidths.truncate(0);
     if (centres == null || halfWidths == null || centres.length != count * n
       || halfWidths.length != count * n) throw "Manipulator planner boxes have the wrong dimension";
     for (box in 0...count) {

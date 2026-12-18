@@ -44,7 +44,7 @@ class BuildLine {
     if (closed) return;
     closed = true;
     for (curve in curves) curve.close();
-    curves.resize(0);
+    curves.truncate(0);
   }
 
   public static function build(callback:BuildLine -> Void, ?plane:Plane):Curve {

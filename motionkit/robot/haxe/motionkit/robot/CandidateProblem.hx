@@ -42,7 +42,7 @@ class CandidateProblem {
           || candidate.q[joint] > upper[joint] + request.maxJump[joint] + 1e-12) legal = false;
         if (legal) layer[retained++] = candidate;
       }
-      layer.resize(retained);
+      layer.truncate(retained);
     }
   }
 

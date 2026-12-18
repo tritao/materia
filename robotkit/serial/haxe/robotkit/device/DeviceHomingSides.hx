@@ -128,7 +128,7 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
   }
 
   public function cancelSquaring():Void {
-    pending.resize(0);
+    pending.truncate(0);
     calibrating = null;
     outstanding = Int64.ofInt(0);
     ending = false;

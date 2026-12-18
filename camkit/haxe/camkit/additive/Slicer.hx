@@ -111,7 +111,7 @@ private class SliceRun {
 
   public function close():Void {
     for (region in regions) region.close();
-    regions.resize(0);
+    regions.truncate(0);
     if (placed != null) placed.close();
     placed = null;
   }

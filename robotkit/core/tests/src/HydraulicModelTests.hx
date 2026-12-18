@@ -160,7 +160,7 @@ class HydraulicModelTests {
     reject(function() {
       var encoded = RobotModelCodec.encode(source);
     }, "passive joint cannot retain a cylinder actuator");
-    source.actuators.resize(0);
+    source.actuators.truncate(0);
     var restored = RobotModelCodec.decode(RobotModelCodec.encode(source));
     check(restored.joints[0].passive, "saved passive ownership");
     var blueprint = RobotRuntimeCompiler.compile(restored, new RobotProfile());

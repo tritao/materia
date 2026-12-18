@@ -24,7 +24,7 @@ class VisibilityFilter {
   public function hide(node:NodeId):VisibilityFilter return set(node, false);
 
   public function clear():VisibilityFilter {
-    entries.resize(0);
+    entries.truncate(0);
     return this;
   }
 

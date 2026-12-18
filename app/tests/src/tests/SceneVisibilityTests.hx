@@ -136,7 +136,7 @@ import sys.FileSystem;
       );
       var info = tree.groupInfo(machine);
       check(info != null && info.count == 5 && info.shown == 5, "group inspector reports authored membership");
-      authored.joints.resize(0);
+      authored.joints.truncate(0);
       var reparented = new EditorSceneTree(scene, authored);
       check(
         reparented.objectPath("project:tool").join("|") == path.join("|"),

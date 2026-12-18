@@ -68,7 +68,7 @@ class ClockObservationTests {
     var joint = model.addJoint(new Joint("axis", JointType.Revolute, base, tool));
     joint.limits = new JointLimits(-2, 2, 3, 10, 10);
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    blueprint.sensors.resize(0);
+    blueprint.sensors.truncate(0);
     if (!device) blueprint.sensors.push(new RobotRuntimeSensorBlueprint(
       "encoder",
       "joint_encoder",

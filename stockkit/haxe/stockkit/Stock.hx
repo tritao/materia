@@ -212,7 +212,7 @@ class Stock {
   public function restore(snapshot:StockSnapshot):Void {
     alive();
     check(StockKitNative.sk_stock_restore(owner.borrow(), snapshot.borrow()), "stock.restore");
-    history.resize(0);
+    history.truncate(0);
     for (move in snapshot.history) history.push(move);
   }
 

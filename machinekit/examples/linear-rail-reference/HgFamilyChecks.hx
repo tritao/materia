@@ -26,7 +26,7 @@ class HgFamilyChecks {
         referenceLength,
         LinearRail.MEASURED
       );
-      shortRail.holePositions.resize(0);
+      shortRail.holePositions.truncate(0);
       var pitch = shortRail.spec.railHolePitch,
         first = referenceLength / 2 - Math.floor(referenceLength / 2 / pitch) * pitch;
       for (i in 0...Std.int(referenceLength / pitch) + 1) if (first + i * pitch

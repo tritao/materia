@@ -151,7 +151,7 @@ class DocumentModelingSmoke {
     check(reported, "missing selector must fail explicitly");
     // Dependency arrays are immutable from the caller's perspective.
     var deps = loft.dependencyFeatures();
-    deps.resize(0);
+    deps.truncate(0);
     check(loft.dependencies().length == 2, "loft dependencies must be copied");
     document.close();
 

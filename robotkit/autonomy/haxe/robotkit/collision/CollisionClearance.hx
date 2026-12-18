@@ -181,14 +181,14 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
   /** Rebuild the original description, with no transfer or window applied. */
   function build():Void {
     world = makeWorld();
-    names.resize(0);
-    bodyLinks.resize(0);
-    corners.resize(0);
-    moving.resize(0);
-    bodies.resize(0);
-    objects.resize(0);
-    poses.resize(0);
-    windows.resize(0);
+    names.truncate(0);
+    bodyLinks.truncate(0);
+    corners.truncate(0);
+    moving.truncate(0);
+    bodies.truncate(0);
+    objects.truncate(0);
+    poses.truncate(0);
+    windows.truncate(0);
     airMarginCache = null;
     contactMarginCache = null;
     checkedPairs = 0;

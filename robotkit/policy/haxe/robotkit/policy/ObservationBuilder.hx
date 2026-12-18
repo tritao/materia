@@ -31,7 +31,7 @@ class ObservationBuilder {
     this.spec = spec;
   }
 
-  public function reset():Void history.resize(0);
+  public function reset():Void history.truncate(0);
 
   /** Size of the stacked input vector. */
   public function inputSize():Int return spec.observationSize() * spec.historyLength;

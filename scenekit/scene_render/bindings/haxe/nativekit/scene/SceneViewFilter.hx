@@ -46,14 +46,14 @@ class SceneViewFilter {
 
   /** Replaces the isolation set with one source. */
   public function isolateSource(source:haxe.Int64):SceneViewFilter {
-    isolatedSources.resize(0);
+    isolatedSources.truncate(0);
     isolatedSources.push(source);
     return this;
   }
 
   /** Replaces the isolation set with the supplied sources. */
   public function isolateSources(sources:Array<haxe.Int64>):SceneViewFilter {
-    isolatedSources.resize(0);
+    isolatedSources.truncate(0);
     for (source in sources) {
       var found = false;
       for (existing in isolatedSources) if (existing == source) {
@@ -66,16 +66,16 @@ class SceneViewFilter {
   }
 
   public function clearIsolation():SceneViewFilter {
-    isolatedSources.resize(0);
+    isolatedSources.truncate(0);
     return this;
   }
 
   public function clear():SceneViewFilter {
-    visibilitySources.resize(0);
-    visibilityValues.resize(0);
-    materialSources.resize(0);
-    materialValues.resize(0);
-    isolatedSources.resize(0);
+    visibilitySources.truncate(0);
+    visibilityValues.truncate(0);
+    materialSources.truncate(0);
+    materialValues.truncate(0);
+    isolatedSources.truncate(0);
     return this;
   }
 

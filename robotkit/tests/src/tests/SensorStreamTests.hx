@@ -48,7 +48,7 @@ class SensorStreamTests {
     var published:RobotSnapshot = cast world.robot("robot");
     check(published.streamSequences.length == 3);
     var copy = snapshot.streamSequences;
-    copy.resize(0);
+    copy.truncate(0);
     check(snapshot.streamSequences.length == 3);
     var streams = new SensorStreams();
     var received = 0;

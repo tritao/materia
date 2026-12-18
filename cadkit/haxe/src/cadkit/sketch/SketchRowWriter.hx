@@ -18,8 +18,8 @@ class SketchRowWriter {
   public function reset(count:Int):Void {
     while (storage.length < count) storage.push({index: [], value: []});
     for (r in 0...count) {
-      storage[r].index.resize(0);
-      storage[r].value.resize(0);
+      storage[r].index.truncate(0);
+      storage[r].value.truncate(0);
     }
     rows = count == storage.length ? storage : storage.slice(0, count);
   }

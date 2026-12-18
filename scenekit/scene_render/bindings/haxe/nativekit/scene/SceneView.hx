@@ -192,7 +192,7 @@ class SceneView {
   }
 
   public function clearClipPlanes():SceneView {
-    clipPlanes.resize(0);
+    clipPlanes.truncate(0);
     value.set_clip_planes(clipPlanes);
     return this;
   }
@@ -260,13 +260,13 @@ class SceneView {
     }
     value.set_pose_overrides_packed(replacements);
     packedPoses = replacements;
-    poseOverrides.resize(0);
+    poseOverrides.truncate(0);
     return this;
   }
 
   public function clearPoses():SceneView {
     packedPoses = null;
-    poseOverrides.resize(0);
+    poseOverrides.truncate(0);
     value.set_pose_overrides(poseOverrides);
     value.set_pose_override_count(0);
     return this;
@@ -280,7 +280,7 @@ class SceneView {
   }
 
   public function clearDiagnosticTints():SceneView {
-    diagnosticOverrides.resize(0);
+    diagnosticOverrides.truncate(0);
     value.set_diagnostic_overrides(diagnosticOverrides);
     return this;
   }
@@ -372,17 +372,17 @@ class SceneView {
 
   /** Clears source and explicit node isolation while preserving rules. */
   public function clearIsolation():SceneView {
-    isolatedSources.resize(0);
-    isolatedNodes.resize(0);
+    isolatedSources.truncate(0);
+    isolatedNodes.truncate(0);
     value.set_isolated_sources(isolatedSources);
     value.set_isolated_nodes(isolatedNodes);
     return this;
   }
 
   public function clearSourceFilter():SceneView {
-    isolatedSources.resize(0);
-    sourceVisibilityOverrides.resize(0);
-    sourceMaterialOverrides.resize(0);
+    isolatedSources.truncate(0);
+    sourceVisibilityOverrides.truncate(0);
+    sourceMaterialOverrides.truncate(0);
     value.set_isolated_sources(isolatedSources);
     value.set_source_visibility_overrides(sourceVisibilityOverrides);
     value.set_source_material_overrides(sourceMaterialOverrides);
@@ -390,27 +390,27 @@ class SceneView {
   }
 
   public function clearSelectionOverrides():SceneView {
-    selectionOverrides.resize(0);
+    selectionOverrides.truncate(0);
     value.set_selection_overrides(selectionOverrides);
     return this;
   }
 
   public function clearHoverOverrides():SceneView {
-    hoverOverrides.resize(0);
+    hoverOverrides.truncate(0);
     value.set_hover_overrides(hoverOverrides);
     return this;
   }
 
   public function clearOverrides():SceneView {
     clearDiagnosticTints();
-    visibilityOverrides.resize(0);
-    materialOverrides.resize(0);
-    selectionOverrides.resize(0);
-    hoverOverrides.resize(0);
-    isolatedSources.resize(0);
-    isolatedNodes.resize(0);
-    sourceVisibilityOverrides.resize(0);
-    sourceMaterialOverrides.resize(0);
+    visibilityOverrides.truncate(0);
+    materialOverrides.truncate(0);
+    selectionOverrides.truncate(0);
+    hoverOverrides.truncate(0);
+    isolatedSources.truncate(0);
+    isolatedNodes.truncate(0);
+    sourceVisibilityOverrides.truncate(0);
+    sourceMaterialOverrides.truncate(0);
     value.set_visibility_overrides(visibilityOverrides);
     value.set_material_overrides(materialOverrides);
     value.set_selection_overrides(selectionOverrides);

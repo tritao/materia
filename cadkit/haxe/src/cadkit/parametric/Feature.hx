@@ -197,7 +197,7 @@ class Feature {
   public function close():Void {
     onClose();
     for (reference in topologyReferences) reference.close();
-    topologyReferences.resize(0);
+    topologyReferences.truncate(0);
     if (shape != null) shape.close();
     if (provenance != null) provenance.close();
     shape = null;

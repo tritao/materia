@@ -914,7 +914,7 @@ class ProjectKitTests {
     data.parts[0].details = new Array<materia.project.SurfaceDetailRenderData>();
     SceneScrewTests.namedFace(data, thread);
     data.parts[0].threads = new Array<materia.project.ThreadRenderData>();
-    data.parts[0].faceRanges.resize(0);
+    data.parts[0].faceRanges.truncate(0);
     data.project = {job: "fixture", dynamicParts: ["part"], motions: []};
     var bundled = SceneArtifact.decode(SceneArtifact.encode(data));
     check(

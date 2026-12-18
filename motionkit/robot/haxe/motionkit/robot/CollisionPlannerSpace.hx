@@ -139,8 +139,8 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
       }
       if (live.length == 0) break;
       var poses = poseBuffer, inflation = inflationBuffer, middles:Array<Array<Float>> = [];
-      poses.resize(0);
-      inflation.resize(0);
+      poses.truncate(0);
+      inflation.truncate(0);
       for (p in live) {
         var middle = [for (k in 0...n) 0.5 * (p.a[k] + p.b[k])];
         middles.push(middle);
@@ -159,7 +159,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
       var flagged = [for (k in 0...live.length) if (inflated[k]) k];
       if (flagged.length == 0) continue;
       var exact = exactBuffer;
-      exact.resize(0);
+      exact.truncate(0);
       for (k in flagged) appendWorld(middles[k], exact);
       var real = build.world.violations(exact, margins);
       for (i in 0...flagged.length) {
@@ -182,8 +182,8 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
     if (count == 0) return [];
     var worldBodies = build.bodies.length, all = bodies.all();
     var poses = poseBuffer, inflation = inflationBuffer;
-    poses.resize(0);
-    inflation.resize(0);
+    poses.truncate(0);
+    inflation.truncate(0);
     for (box in 0...count) {
       var travel = [for (k in 0...n) {
         var half = halfWidths[box * n + k];

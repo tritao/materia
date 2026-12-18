@@ -601,7 +601,7 @@ class AssemblyRobot {
     else if (printJob != null) {
       // The printer's heaters run on the device. Its board has no switch inputs for a CoreXY (a switch joint driven by
       // two motors), so the machine is referenced where its initial pose has it, and its home switches are not wired.
-      converted.model.switches.resize(0);
+      converted.model.switches.truncate(0);
       var binding = robotkit.device.DeviceBinding.bind(
         converted.model,
         robotkit.device.DeviceLayout.forActuators(converted.model),
@@ -651,7 +651,7 @@ class AssemblyRobot {
       case _:
     }
     var blueprint = RobotRuntimeCompiler.compile(converted.model, converted.profile, revision);
-    blueprint.linkCollisionShapes.resize(0);
+    blueprint.linkCollisionShapes.truncate(0);
     for (source in simulationShapes) blueprint.linkCollisionShapes.push(source);
     if (control != null) for (name in control.channels) {
       var found = false;

@@ -1824,32 +1824,32 @@ class Document implements Observable {
   public function clearHistory():Void {
     ensureOpen();
     if (activeTransaction != null) throw new ParametricError("finish the active transaction before clearing history");
-    undoStack.resize(0);
-    redoStack.resize(0);
+    undoStack.truncate(0);
+    redoStack.truncate(0);
   }
 
   public function close():Void {
     if (closed) return;
     for (callback in closeHooks) callback();
-    closeHooks.resize(0);
+    closeHooks.truncate(0);
     if (activeTransaction != null) activeTransaction.cancel();
     for (feature in features) feature.close();
-    features.resize(0);
+    features.truncate(0);
     byId = new Map<Int, Feature>();
-    dimensions.resize(0);
+    dimensions.truncate(0);
     definitions = [];
     for (element in elements) element.clearPlacedShape();
     relationships = [];
     relationshipsById = new Map<String, Relationship>();
     issuedRelationshipIds = new Map<String, Bool>();
-    beforeHooks.resize(0);
-    afterHooks.resize(0);
+    beforeHooks.truncate(0);
+    afterHooks.truncate(0);
     for (shape in definitionCache) shape.close();
     elements = [];
     elementsById = new Map<String, Element>();
     issuedElementIds = new Map<String, Bool>();
-    undoStack.resize(0);
-    redoStack.resize(0);
+    undoStack.truncate(0);
+    redoStack.truncate(0);
     beforeRecompute = null;
     afterRecompute = null;
     selectedOutput = null;
@@ -1870,7 +1870,7 @@ class Document implements Observable {
 
     var change = new ParameterChange(parameter, oldValue, parameter.value);
     undoStack.push(new ChangeSet([change]));
-    redoStack.resize(0);
+    redoStack.truncate(0);
   }
 
   public function recordDocumentChange(change:DocumentChange):Void {
@@ -1879,7 +1879,7 @@ class Document implements Observable {
       return;
     }
     undoStack.push(new ChangeSet([], [change]));
-    redoStack.resize(0);
+    redoStack.truncate(0);
   }
 
   public function commitTransaction(transaction:Transaction):Void {
@@ -1888,7 +1888,7 @@ class Document implements Observable {
     activeTransaction = null;
     if (transaction.changes.length == 0 && transaction.documentChanges.length == 0) return;
     undoStack.push(new ChangeSet(transaction.changes.copy(), transaction.documentChanges.copy()));
-    redoStack.resize(0);
+    redoStack.truncate(0);
   }
 
   public function cancelTransaction(transaction:Transaction):Void {

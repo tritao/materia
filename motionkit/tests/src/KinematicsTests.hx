@@ -1448,7 +1448,7 @@ class KinematicsTests extends MotionKitTestSupport {
     near(collisionRoute.cost, selected.cost, "clear route retains native ladder cost", 1e-12);
     check(collisionChecks == problem.samples.length, "lazy collision checks only selected samples");
     var unreachableExitProblem = new motionkit.robot.CandidateProblem(fixture.arm, request);
-    unreachableExitProblem.samples[1].candidates.resize(0);
+    unreachableExitProblem.samples[1].candidates.truncate(0);
     var unreachableChecks = 0;
     var unreachableExit = motionkit.robot.LazyCollisionLadder.selectWithChecks(unreachableExitProblem,
       q -> {unreachableChecks++;
@@ -2318,7 +2318,7 @@ class KinematicsTests extends MotionKitTestSupport {
       "pinned cone start remains exact",
       1e-12
     );
-    problem.samples[1].candidates.resize(0);
+    problem.samples[1].candidates.truncate(0);
     var empty = motionkit.robot.StructuredLadder.search(problem);
     check(
       empty.failedSample == 1 && empty.diagnostic == "no candidates (unreachable or joint limits)",

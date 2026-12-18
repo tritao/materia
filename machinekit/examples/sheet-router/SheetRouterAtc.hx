@@ -137,7 +137,7 @@ class SheetRouterAtc {
     recoveryRequired = true;
     complete = false;
     trace.push('FAULT:$name');
-    queue.resize(0);
+    queue.truncate(0);
     action = null;
   }
   function observe(now:Float, s:RouterAtcSignals):Bool {

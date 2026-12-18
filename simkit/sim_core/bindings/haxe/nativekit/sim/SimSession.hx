@@ -447,8 +447,8 @@ class SimSession {
 
   public function dispose():Void {
     if (disposed) return;
-    stepObservers.resize(0);
-    resetObservers.resize(0);
+    stepObservers.truncate(0);
+    resetObservers.truncate(0);
     owner.close();
     disposed = true;
   }

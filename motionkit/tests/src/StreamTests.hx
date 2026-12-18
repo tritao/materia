@@ -106,7 +106,7 @@ class StreamTests extends MotionKitTestSupport {
     var tick = homeGantryFixture(blueprint, runtime, simulationHarness, instrumented, machine) + 1;
     var jobStartTick = tick;
     // The assertions below count buffered job submissions after setup homing.
-    recording.commands.resize(0);
+    recording.commands.truncate(0);
     var options = new MotionOptions(0.05, 0.2);
     check(machine.robot.capabilities().execution.plans, "simulation runtime advertises trajectory queue support");
 

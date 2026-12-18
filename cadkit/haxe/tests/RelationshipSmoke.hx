@@ -97,7 +97,7 @@ class RelationshipSmoke {
     );
     hooks.removeBeforeRecomputeHook(beforeOne);
     hooks.removeAfterRecomputeHook(afterOne);
-    calls.resize(0);
+    calls.truncate(0);
     hooks.recompute();
     check(
       calls.join(",") == "legacy-before,before-two,legacy-after,after-two",
