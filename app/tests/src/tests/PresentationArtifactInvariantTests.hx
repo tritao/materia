@@ -5,11 +5,8 @@ import haxe.Json;
 
 /** Run the same transport and engineering invariants on any producer artifact. */
 @:access(tests.PresentationRuntimeTests) @:access(app.SceneCollision) class PresentationArtifactInvariantTests {
-  public static function run(path:String):Void {
-    TestEventRuntime.withEvents(events -> runWithEvents(path, events));
-  }
-
-  static function runWithEvents(path:String, events:haxeon.platform.event.EventPump):Void {
+  /** Checks the artifact at `path` on the caller's event runtime. */
+  public static function run(path:String, events:haxeon.platform.event.EventPump):Void {
     var session = new app.ProjectDocumentSession(null, false);
     session.openGeneratedProject(new app.ProjectArtifactLoader().load(sys.io.File.getBytes(path)), path);
     var definition = session.projectAssemblyDefinition,

@@ -136,11 +136,14 @@ import haxeon.ui.widgets.layout.Spacer;
       throw error;
     }
   }
+  /** The viewport-coordinates entry: owns the event runtime for `run`. */
   public static function main():Int {
-    return TestEventRuntime.withEvents(events -> mainWithEvents(events));
+    TestEventRuntime.withEvents(run);
+    return 0;
   }
 
-  static function mainWithEvents(events:haxeon.platform.event.EventPump):Int {
+  /** The checks on a runtime the caller started, so another entry can run them inside its own. */
+  public static function run(events:haxeon.platform.event.EventPump):Void {
     var scene = new EditorScene([{
       id: "target",
       label: "Target",
@@ -305,6 +308,5 @@ import haxeon.ui.widgets.layout.Spacer;
     SceneEditingTests.perspectiveHoverInputWithEvents(events);
     SceneEditingTests.dockedNavigationInputWithEvents(events);
     Sys.println('Viewport coordinates: $assertions assertions passed, plus hover and docked navigation regressions');
-    return 0;
   }
 }

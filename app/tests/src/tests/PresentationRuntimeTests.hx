@@ -40,8 +40,10 @@ import sys.FileSystem;
   }
   public static function main():Int {
     try {
-      run();
-      for (path in Sys.args()) PresentationArtifactInvariantTests.run(path);
+      TestEventRuntime.withEvents(events -> {
+        run(events);
+        for (path in Sys.args()) PresentationArtifactInvariantTests.run(path, events);
+      });
       Sys.println('Presentation runtime: $checks checks passed');
       return 0;
     } catch (error:Dynamic) {
@@ -50,11 +52,8 @@ import sys.FileSystem;
       return 1;
     }
   }
-  public static function run():Void {
-    TestEventRuntime.withEvents(events -> runWithEvents(events));
-  }
-
-  static function runWithEvents(events:haxeon.platform.event.EventPump):Void {
+  /** The presentation checks on the entry's event runtime, which `main` starts once for every check it runs. */
+  static function run(events:haxeon.platform.event.EventPump):Void {
     var rawCap = new NativeKitSceneRender.nkscene_render_pick_result();
     rawCap.set_subelement(0x80000003);
     var capHit = @:privateAccess new nativekit.scene.PickResult(rawCap);
@@ -464,7 +463,7 @@ import sys.FileSystem;
     dock.dispose();
     viewport.dispose();
     session.dispose();
-    tests.ViewportCoordinatesTests.main();
+    tests.ViewportCoordinatesTests.run(events);
     noPresentationPicking(host);
   }
   static function offsetSelectionDismissal(session:ProjectDocumentSession,
