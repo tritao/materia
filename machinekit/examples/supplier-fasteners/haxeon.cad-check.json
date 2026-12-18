@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "machinekit-supplier-cad-check"},
   "entry": "SupplierCadCheck",
   "sourceRoots": ["."],

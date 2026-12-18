@@ -1,5 +1,6 @@
 {
 	"version": 1,
+	"nullSafety": "warn",
 	"package": { "name": "procedural-excavator-example" },
 	"entry": "ProceduralExcavatorPreview",
 	"sources": ["ProceduralExcavator.hx", "ProceduralExcavatorAssembly.hx", "ProceduralExcavatorPreview.hx"],

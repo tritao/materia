@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "machinekit-enclosure-geometry-checks"},
   "entry": "EnclosureGeometryChecks",
   "sourceRoots": ["src", "../../examples/enclosure-kit"],

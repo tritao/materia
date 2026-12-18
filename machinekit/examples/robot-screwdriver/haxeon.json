@@ -1,5 +1,6 @@
 {
 	"version": 1,
+	"nullSafety": "warn",
 	"package": {"name": "machinekit-thread-preview"},
 	"entry": "ThreadPreview",
 	"sources": ["ThreadPreview.hx"],

@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "machinekit-proposal-replan-tests"},
   "entry": "ProposalReplanTests",
   "sourceRoots": ["src", "../../examples/box-mold", "../../../manufacturingkit/tests/tooling/src", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies"],

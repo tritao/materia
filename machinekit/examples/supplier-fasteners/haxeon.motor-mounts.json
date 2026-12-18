@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "machinekit-motor-mount-checks"},
   "entry": "MotorMountChecks",
   "sources": ["MotorMountChecks.hx", "SourcingDocuments.hx"],

@@ -1,5 +1,6 @@
 {
 	"version": 1,
+	"nullSafety": "warn",
 	"package": { "name": "machinekit-corexy-printer-example" },
 	"entry": "CoreXyPrinterPreview",
 	"sources": ["CoreXyPrinter.hx", "CoreXyPrinterPreview.hx"],

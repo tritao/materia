@@ -1,1 +1,1 @@
-{"version":1,"entry":"EnclosureGuardTests","sourceRoots":["."],"dependencies":{"processkit":{"path":"../.."}},"target":"host","outputDir":"build"}
+{"version":1,"nullSafety":"warn","entry":"EnclosureGuardTests","sourceRoots":["."],"dependencies":{"processkit":{"path":"../.."}},"target":"host","outputDir":"build"}

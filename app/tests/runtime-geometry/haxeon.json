@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "entry": "tests.RuntimeGeometryTests",
   "sourceRoots": [
     "../src"

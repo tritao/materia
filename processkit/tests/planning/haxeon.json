@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "processkit-weld-planning-tests"},
   "entry": "WeldPlanningMain",
   "sourceRoots": [".", "../src", "../../../robotkit/tests/support"],

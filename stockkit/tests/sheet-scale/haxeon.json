@@ -1,5 +1,6 @@
 {
   "version":1,
+  "nullSafety": "warn",
   "package":{"name":"sheet-preview-checks"},
   "entry":"SheetPreviewChecks",
   "sourceRoots":["src"],

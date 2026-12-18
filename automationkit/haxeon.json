@@ -1,5 +1,7 @@
 {
 	"version": 1,
+	"nullSafety": "warn",
+	"scopeSourceRoots": false,
 	"package": { "name": "materia-automation" },
 	"sourceRoots": ["haxe"],
 	"dependencies": {

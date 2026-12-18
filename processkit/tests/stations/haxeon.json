@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "processkit-weld-station-tests"},
   "entry": "WeldStationTests",
   "sourceRoots": ["."],

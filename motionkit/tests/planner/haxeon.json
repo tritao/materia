@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "motionkit-planner-tests"},
   "entry": "PlannerTests",
   "sourceRoots": ["src", "../../../processkit/tests/src", "../../../robotkit/tests/support"],

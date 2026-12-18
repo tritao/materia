@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "entry": "tests.MissionJobsTests",
   "sourceRoots": ["../src"],
   "scopeSourceRoots": false,

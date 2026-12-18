@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": { "name": "scenekit-translation-gizmo-tests" },
   "entry": "TranslationGizmoTests",
   "sourceRoots": [".", "../../haxe/src"],

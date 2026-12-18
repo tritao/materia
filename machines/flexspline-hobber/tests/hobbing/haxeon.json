@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "machinekit-hobber-parts-tests"},
   "entry": "HobberPartTests",
   "sourceRoots": ["src", "../../machine", "../../scenes", "../../checks", "../../studies"],

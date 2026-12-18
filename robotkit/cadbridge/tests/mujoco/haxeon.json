@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "cadbridge-mujoco-tests"},
   "entry": "tests.EndEffectorContactMuJoCo",
   "sourceRoots": ["src", "../../../../machinekit/examples", "../../../../machines/flexspline-hobber/machine", "../../../../machines/flexspline-hobber/scenes", "../../../../machines/flexspline-hobber/checks", "../../../../machines/flexspline-hobber/studies"],

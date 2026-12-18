@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "manufacturingkit-core-cutting-tests"},
   "entry": "BoxPlannerTests",
   "sourceRoots": ["src"],

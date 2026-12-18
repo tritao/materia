@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "machinekit-linear-mount-tests"},
   "entry": "LinearMountTests",
   "sourceRoots": ["src"],

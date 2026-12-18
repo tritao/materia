@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "machinekit-enclosure-catalogue-checks"},
   "entry": "PanelCatalogueChecks",
   "sourceRoots": ["src", "../../haxe/src", "../../../projectkit/src"],

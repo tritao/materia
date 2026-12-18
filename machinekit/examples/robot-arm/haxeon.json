@@ -1,5 +1,6 @@
 {
 	"version": 1,
+	"nullSafety": "warn",
 	"package": { "name": "machinekit-robot-arm-example" },
 	"entry": "RobotArmPreview",
 	"sources": ["RobotArm.hx", "RobotArmPreview.hx"],

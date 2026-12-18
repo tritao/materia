@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "machinekit-reference-arms"},
   "entry": "ReferenceArmsPreview",
   "sourceRoots": [".", "build/assets"],

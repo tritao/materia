@@ -1,5 +1,6 @@
 {
 	"version": 1,
+	"nullSafety": "warn",
 	"package": {"name": "machinekit-screwdriving-drawing-preview"},
 	"entry": "ThreadDrawingPreview",
 	"sources": ["ThreadPreview.hx", "ThreadDrawingPreview.hx"],

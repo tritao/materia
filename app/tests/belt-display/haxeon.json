@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "belt-display-tests"},
   "entry": "BeltDisplayTests",
   "sourceRoots": ["."],

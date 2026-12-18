@@ -1,5 +1,6 @@
 {
   "version":1,
+  "nullSafety": "warn",
   "package":{"name":"stock-components-tests"},
   "entry":"StockComponentsChecks",
   "sourceRoots":["src"],

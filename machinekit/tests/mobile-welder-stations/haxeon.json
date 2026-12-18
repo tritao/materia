@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "machinekit-mobile-welder-stations-tests"},
   "entry": "MobileWelderStationTests",
   "sourceRoots": [".", "../../examples/robot-welder", "../../examples/robot-arm", "../../examples/mobile-base"],

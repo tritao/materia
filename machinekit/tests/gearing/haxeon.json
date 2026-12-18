@@ -1,5 +1,5 @@
 {
-  "version":1, "package":{"name":"hobber-gearing-checks"}, "entry":"GearChecks",
+  "version":1,"nullSafety":"warn", "package":{"name":"hobber-gearing-checks"}, "entry":"GearChecks",
   "sourceRoots":["src"], "dependencies":{"toolpathkit-motion":{"path":"../../../toolpathkit/motion"}},
   "target":"host", "outputDir":"build"
 }

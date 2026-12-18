@@ -1,5 +1,6 @@
 {
 	"version": 1,
+	"nullSafety": "warn",
 	"package": { "name": "machinekit-cnc-router-example" },
 	"entry": "CncRouterPreview",
 	"sources": ["CncRouter.hx", "CncRouterPreview.hx", "NemaMountPlate.hx", "MountPlateJob.hx"],

@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "nullSafety": "warn",
   "package": {"name": "stockkit-metrology-tests"},
   "entry": "RingMetrologyTests",
   "sourceRoots": ["src"],
