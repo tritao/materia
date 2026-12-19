@@ -7777,7 +7777,21 @@
        "kind": "method",
        "signature": "(value:Dynamic):String",
        "static": true,
-       "doc": "Sort object keys as well as named records so field construction order is irrelevant."
+       "doc": "`value` as tooling text: each tooling type as its record, object keys sorted and every field spelled, null included,\nso field construction order is irrelevant (`CanonicalJson.write`). The tooling files are written in it."
+      },
+      {
+       "name": "digest",
+       "kind": "method",
+       "signature": "(value:Dynamic):String",
+       "static": true,
+       "doc": "The identity of `value`: the canonical digest of its record (`CanonicalJson.digest`), which a null field and an\nabsent one share. Every tooling id and fingerprint taken from a value's content is this."
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(value:Dynamic):Dynamic",
+       "static": true,
+       "doc": "`value` as plain JSON data: each tooling type as its record, arrays and objects through their items."
       }
      ]
     },

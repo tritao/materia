@@ -6766,6 +6766,13 @@
        "static": true
       },
       {
+       "name": "record",
+       "kind": "method",
+       "signature": "(document:Document):Dynamic",
+       "static": true,
+       "doc": "`document` as the JSON value `encode` writes. Its identity is `materia.project.CanonicalJson.digest` of this value,\nwhich does not depend on how a JSON writer orders or spells it."
+      },
+      {
        "name": "definitionRecipes",
        "kind": "method",
        "signature": "(text:String):Array<String>",
@@ -14083,10 +14090,10 @@
        "signature": "(operation:String):Feature"
       },
       {
-       "name": "encoded",
+       "name": "digest",
        "kind": "method",
        "signature": "():String",
-       "doc": "The steps recorded so far, saved, without evaluating them: what the document is, before it is computed."
+       "doc": "The identity of the steps recorded so far, without evaluating them: the canonical digest of the document as saved\n(`materia.project.CanonicalJson`), so two recordings of the same steps have the same digest whatever wrote them."
       },
       {
        "name": "finish",
