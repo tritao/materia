@@ -120,7 +120,9 @@ class FoundationDesignTests {
         false;
     });
     assertions++;
-    if (sockets.length != 12) throw "Hobber tray needs twelve catalogue sockets without duplicate box seats";
+    // Ten tray clamps since the X motor bay opened (758a9ae92 removed the two inner clamp/socket pairs).
+    if (sockets.length != 10) throw "Hobber tray needs ten catalogue sockets without duplicate box seats: "
+      + sockets.length;
   }
 
   static function sourceGeometrySupport():Void {
