@@ -50,14 +50,15 @@
       "3 mm base-column gap, four M12 clamps and three fully threaded ISO 4026 M8 jacks; source access and retained roof",
       "Post-cure bonded D12 x 12 mm hatch inserts in D12.2 x 12 mm receivers",
       "Structural 12 mm column-step inside radius, replacing router-derived 3.2 mm (user, 2026-10-26); service-hole positions unchanged",
-      "5 mm aggregate correction (user, 2026-10-28): 25 mm foot floors, merged shoulder/bearing and motor/Z-channel openings, source-hole-aligned resized joint steel, 10 mm anchor cover and clear lifting placements; all service-hole and datum frames preserved"
+      "5 mm aggregate correction (user, 2026-10-28): 25 mm foot floors, merged shoulder/bearing and motor/Z-channel openings, source-hole-aligned resized joint steel, 10 mm anchor cover and clear lifting placements; all service-hole and datum frames preserved",
+      "Rear Y drive recess (118 mm wide, 12 mm deep) continued from the column service bay to the base rear edge so the Y motor withdraws along it (dd064ee54); removes 118 x 39 x 12 mm behind the column, nothing else changes"
     ],
     "files": [
       {
         "id": "mill-base",
-        "stepSha256": "42a52f0239a4322e094b0f93f1108e4e0005b2dd9e4147694b50c9613724f049",
-        "stepBytes": 3711103,
-        "compressedBytes": 556798
+        "stepSha256": "14000c4002969c14dd6178d8701713d6d72dd18d28c9e03f939d3a58b164c6c7",
+        "stepBytes": 3710553,
+        "compressedBytes": 557434
       },
       {
         "id": "mill-column",
