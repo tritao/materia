@@ -706,7 +706,7 @@ private class ReferenceEditorLaunchOptions {
 class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements Observable {
   static final NoCollisionPairs:Array<SceneCollision.SceneCollisionPair> = [];
   public static inline var WORKSPACE_KEY:String = "reference-editor";
-  static inline var FILE_BAR_HEIGHT:Float = 34.0;
+  static inline var FILE_BAR_HEIGHT:Float = 38.0;
   static inline var CONTEXT_BAR_HEIGHT:Float = 40.0;
   // File tier, one-pixel divider, and mode/transport tier.
   static inline var TOOLBAR_HEIGHT:Float = 75.0;
@@ -2197,7 +2197,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     // The toolbars' actions are flat, so the one primary action (Save) is the filled button among them.
     var action = new CommandButton(commandId, commands, variant: primary
       ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: compact ? "" : label, leadingIcon: icon,
-      classes: primary ? null : [EditorStyles.ToolbarButton]);
+      classes: [primary ? EditorStyles.ToolbarPrimary : EditorStyles.ToolbarButton]);
     return action;
   }
 

@@ -20,6 +20,9 @@ class EditorStyles {
    */
   public static final ToolbarButton = new StyleClass("toolbar-button");
 
+  /** The toolbar's one filled action (Save): the theme's primary button at a toolbar button's height. */
+  public static final ToolbarPrimary = new StyleClass("toolbar-primary");
+
   /** The console's log: a sunken text area that the panel around it already frames, so it draws no outline. */
   public static final ConsoleLog = new StyleClass("console-log");
 
@@ -51,6 +54,10 @@ class EditorStyles {
     sheet.rule(select(StyleState.Selected).state(StyleState.Focused),
       [StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.selection)]);
     sheet.rule(select(StyleState.Disabled), [StyleValue.background(ThemeRules.Clear), StyleValue.borderWidth(0.0)]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolbarPrimary), [
+      StyleValue.height(LayoutAxis.fixed(28.0)),
+      StyleValue.padding(new Insets(10.0, 5.0, 10.0, 5.0))
+    ]);
     sheet.rule(ThemeRules.select(haxeon.ui.widgets.text.TextField.Kind, ConsoleLog), [
       StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceSunken),
       StyleValue.borderWidth(0.0)
