@@ -161,7 +161,8 @@ class Main {
 
   public static function main():Int {
     var args = Sys.args();
-    for (arg in args) if (!Runtime.ownsArgument(arg) && arg != "--reset-workspace" && arg != "--snapshot" && arg != "--simulate"
+    for (arg in args) if (!Runtime.ownsArgument(arg) && arg != "--reset-workspace" && arg != "--snapshot"
+      && arg != "--simulate"
       && arg != "--orbit-benchmark" && arg != "--lab" && arg != "--dark" && arg != "--inspection-camera"
       && arg != "--perspective" && arg != "--demo"
       && arg.indexOf("--story=") != 0 && arg.indexOf("--width=") != 0 && arg.indexOf("--height=") != 0
