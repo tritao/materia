@@ -124,7 +124,7 @@ class SheetRouterNewAxesChecks {
       'pinionYRightReducer',
       'pinionXPreload',
       'pinionXOutputShaft',
-      'pinionXAnchor'
+      'motorXPlate'
     ]) {
       var part = gantry.component(id).geometry();
       check(part.valid() && part.volume() > 0, 'new axis hardware geometry ' + id);
