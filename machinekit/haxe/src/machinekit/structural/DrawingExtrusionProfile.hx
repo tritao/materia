@@ -19,15 +19,12 @@ class DrawingExtrusionProfile implements StructuralProfile {
     this.section = validatedSection(section);
     this.sectionId = this.section.section_id;
     // Geometry identity excludes supplier, price, download URL and other provenance fields.
-    var geometryText = haxe.Json.stringify({
+    configurationHash = materia.project.CanonicalJson.digest({
       loops: this.section.loops,
       circles: this.section.circles,
       dimensions: this.section.dimensions_mm,
       area: this.section.area_mm2
     });
-    var digest = haxe.crypto.Sha256.make(haxe.io.Bytes.ofString(geometryText)), hex = new StringBuf();
-    for (i in 0...digest.length) hex.add(StringTools.hex(digest.get(i), 2).toLowerCase());
-    configurationHash = hex.toString();
   }
   /** Declared identity and geometry for portable recipes; excludes supplier metadata. */
   public function sectionText():String {

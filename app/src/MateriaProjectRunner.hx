@@ -189,7 +189,8 @@ class MateriaProjectRunner {
     // what ran (the plan's identity) and the document, whose content joins the key so an unchanged document hits.
     var store = declaration == null ? null : DiskStore.process();
     var key = store == null
-      ? null : plan.identity + "\n" + (recipeDocument == null ? "" : Sha256.encode(recipeDocument));
+      ? null : plan.identity + "\n"
+      + (recipeDocument == null ? "" : materia.project.CanonicalJson.digestText(recipeDocument));
     // `MATERIA_CACHE_VERIFY=1` regenerates even a cached output and compares, which is the check that it is deterministic.
     var stored = store == null || key == null ? null : readCachedArtifact(store, key, control);
     if (stored != null && !DiskStore.verifying()) return stored;

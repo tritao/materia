@@ -25,7 +25,13 @@ class DocumentCodec {
   public static inline var FORMAT:String = "cadkit.document";
   public static inline var VERSION:Int = 19;
 
-  public static function encode(document:Document):String {
+  public static function encode(document:Document):String return Json.stringify(record(document));
+
+  /**
+   * `document` as the JSON value `encode` writes. Its identity is `materia.project.CanonicalJson.digest` of this value,
+   * which does not depend on how a JSON writer orders or spells it.
+   */
+  public static function record(document:Document):Dynamic {
     var encodedFeatures:Array<Dynamic> = [];
     for (index in 0...document.featureCount()) {
       var feature = document.featureAt(index);
@@ -177,7 +183,7 @@ class DocumentCodec {
       target: encodeElementReference(relationship.target),
       properties: encodeProperties(relationship.properties())
     });
-    return Json.stringify({
+    return {
       format: FORMAT,
       version: VERSION,
       lengthUnit: document.lengthUnit,
@@ -189,7 +195,7 @@ class DocumentCodec {
       elements: encodedElements,
       relationships: encodedRelationships,
       output: output == null ? null : output.id.toInt()
-    });
+    };
   }
 
   /** The recipes of a document's definitions evaluated through the registry (not subgraphs), so a host can provide them before decoding. */

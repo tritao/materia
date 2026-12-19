@@ -6,7 +6,7 @@ import materia.tooling.ToolingEnums.CoatedFace;
 import materia.tooling.ToolingEnums.StockDirection;
 import materia.casting.InsertSpec.InsertRole;
 import materia.casting.InsertSpec.InsertFinish;
-import haxe.crypto.Sha256;
+import materia.project.CanonicalJson;
 import materia.assembly.AssemblyCodec;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingPrism;
@@ -78,11 +78,12 @@ class ToolingCodec {
     return document;
   }
 
-  public static function inputFingerprint(input:CastingToolingInput):String return Sha256.encode(canonical(inputRecord(copyInput(input))));
+  public static function inputFingerprint(input:CastingToolingInput):String return digest(inputRecord(copyInput(input)));
 
-  public static function recipeFingerprint(recipe:ToolingRecipe):String return Sha256.encode(canonical(recipeRecord(copyRecipe(recipe))));
+  public static function recipeFingerprint(recipe:ToolingRecipe):String return digest(recipeRecord(copyRecipe(recipe)));
 
-  public static function documentFingerprint(document:ToolingDocument):String return Sha256.encode(encode(document));
+  public static function documentFingerprint(document:ToolingDocument):String
+    return digest({format: FORMAT, version: VERSION, document: documentRecord(copy(document))});
 
   public static function copyInput(input:CastingToolingInput):CastingToolingInput return readInput(inputRecord(input));
 
@@ -787,59 +788,68 @@ class ToolingCodec {
     items.sort((a, b) -> Reflect.compare(key(a), key(b)));
   }
 
-  /** Sort object keys as well as named records so field construction order is irrelevant. */
-  public static function canonical(value:Dynamic):String {
+  /**
+   * `value` as tooling text: each tooling type as its record, object keys sorted and every field spelled, null included,
+   * so field construction order is irrelevant (`CanonicalJson.write`). The tooling files are written in it.
+   */
+  public static function canonical(value:Dynamic):String return CanonicalJson.write(record(value));
+
+  /**
+   * The identity of `value`: the canonical digest of its record (`CanonicalJson.digest`), which a null field and an
+   * absent one share. Every tooling id and fingerprint taken from a value's content is this.
+   */
+  public static function digest(value:Dynamic):String return CanonicalJson.digest(record(value));
+
+  /** `value` as plain JSON data: each tooling type as its record, arrays and objects through their items. */
+  public static function record(value:Dynamic):Dynamic {
     if (Std.isOfType(value, materia.tooling.process.CastingProcessSpec.CompoundThicknessLimit))
-      return canonical(materia.tooling.process.CastingProcessSpec.ProcessSpecs.thicknessRecord(cast value));
+      return record(materia.tooling.process.CastingProcessSpec.ProcessSpecs.thicknessRecord(cast value));
     if (Std.isOfType(value,
-      materia.casting.CastingInput)) return canonical(materia.casting.CastingInput.CastingInputs.record(cast value));
+      materia.casting.CastingInput)) return record(materia.casting.CastingInput.CastingInputs.record(cast value));
     if (Std.isOfType(value, materia.casting.CastingInput
-      .CastingTextInput)) return canonical(materia.casting.CastingInput.CastingInputs.textRecord(cast value));
+      .CastingTextInput)) return record(materia.casting.CastingInput.CastingInputs.textRecord(cast value));
     if (Std.isOfType(value, materia.tooling.casting.FormerConstruction
-      .FormerBuild)) return canonical(materia.tooling.casting.FormerConstruction.buildRecord(cast value));
+      .FormerBuild)) return record(materia.tooling.casting.FormerConstruction.buildRecord(cast value));
     if (Std.isOfType(value, materia.casting.CastingRegion))
-      return canonical(materia.casting.CastingRegion.CastingRegionCodec.record(cast value));
+      return record(materia.casting.CastingRegion.CastingRegionCodec.record(cast value));
     if (Std.isOfType(value, materia.tooling.process.FillAnalysis.FillPocketGeometry))
-      return canonical(materia.tooling.process.FillAnalysis.FillGeometryRecords.pocket(cast value));
+      return record(materia.tooling.process.FillAnalysis.FillGeometryRecords.pocket(cast value));
     if (Std.isOfType(value, materia.tooling.process.FillAnalysis.FillOpeningGeometry))
-      return canonical(materia.tooling.process.FillAnalysis.FillGeometryRecords.opening(cast value));
+      return record(materia.tooling.process.FillAnalysis.FillGeometryRecords.opening(cast value));
     if (Std.isOfType(value, materia.casting.InsertManufacturing.InsertBlank))
-      return canonical(materia.casting.InsertManufacturing.InsertManufacturingCodec.blankRecord(cast value));
+      return record(materia.casting.InsertManufacturing.InsertManufacturingCodec.blankRecord(cast value));
     if (Std.isOfType(value, materia.casting.InsertManufacturing.InsertInspection))
-      return canonical(materia.casting.InsertManufacturing.InsertManufacturingCodec.inspectionRecord(cast value));
+      return record(materia.casting.InsertManufacturing.InsertManufacturingCodec.inspectionRecord(cast value));
     if (Std.isOfType(value, materia.casting.CastingInterfaceContext.InterfaceContextSource))
-      return canonical(materia.casting.CastingInterfaceContext.CastingInterfaceContexts.sourceRecord(cast value));
+      return record(materia.casting.CastingInterfaceContext.CastingInterfaceContexts.sourceRecord(cast value));
     if (Std.isOfType(value, materia.casting.InterfaceRelationship.InterfaceMember))
-      return canonical(materia.casting.InterfaceRelationship.InterfaceRelationships.memberRecord(cast value));
+      return record(materia.casting.InterfaceRelationship.InterfaceRelationships.memberRecord(cast value));
     if (Std.isOfType(value, materia.casting.InterfaceRelationship.InterfaceRelationshipKind))
-      return canonical(materia.casting.InterfaceRelationship.InterfaceRelationships.kindRecord(cast value));
+      return record(materia.casting.InterfaceRelationship.InterfaceRelationships.kindRecord(cast value));
     if (Std.isOfType(value, materia.casting.InterfaceRelationship.RelationshipTolerance))
-      return canonical(materia.casting.InterfaceRelationship.InterfaceRelationships.toleranceRecord(cast value));
+      return record(materia.casting.InterfaceRelationship.InterfaceRelationships.toleranceRecord(cast value));
     if (Std.isOfType(value, materia.casting.FoundationDatumScheme.DatumReference))
-      return canonical(materia.casting.FoundationDatumScheme.FoundationDatums.referenceRecord(cast value));
+      return record(materia.casting.FoundationDatumScheme.FoundationDatums.referenceRecord(cast value));
     if (Std.isOfType(value, materia.casting.InterfaceRequirement.PrecisionGeometry))
-      return canonical(materia.casting.InterfaceRequirement.InterfaceRequirements.geometryRecord(cast value));
+      return record(materia.casting.InterfaceRequirement.InterfaceRequirements.geometryRecord(cast value));
     if (Std.isOfType(value, materia.casting.InsertSpec.InsertBody))
-      return canonical(materia.casting.InsertSpec.InsertBodyCodec.record(cast value));
+      return record(materia.casting.InsertSpec.InsertBodyCodec.record(cast value));
     if (Std.isOfType(value, materia.casting.CastingFeature
-      .CastingGeometrySolid)) return canonical(materia.casting.CastingFeature.CastingGeometrySolids.record(cast value));
+      .CastingGeometrySolid)) return record(materia.casting.CastingFeature.CastingGeometrySolids.record(cast value));
     if (Std.isOfType(value, materia.casting.InsertAnchorage.InsertAnchorLock))
-      return canonical(materia.casting.InsertAnchorage.InsertAnchorageCodec.lockingRecord(cast value));
+      return record(materia.casting.InsertAnchorage.InsertAnchorageCodec.lockingRecord(cast value));
     if (Std.isOfType(value, materia.casting
-      .InsertAnchorage)) return canonical(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(cast value));
+      .InsertAnchorage)) return record(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(cast value));
     if (Std.isOfType(value, materia.casting.InsertOrigin))
-      return canonical(materia.casting.InsertOrigin.InsertOriginCodec.record(cast value));
+      return record(materia.casting.InsertOrigin.InsertOriginCodec.record(cast value));
     if (Std.isOfType(value,
-      CastingSolid)) return canonical(materia.casting.CastingSolid.CastingSolidCodec.record(cast value));
-    if (value == null) return "null";
-    if (Std.isOfType(value, String) || Std.isOfType(value, Bool) || Std.isOfType(value, Float) || Std.isOfType(value,
-      Int)) return Json.stringify(value);
-    if (Std.isOfType(value, Array)) {
-      var values:Array<Dynamic> = cast value;
-      return "[" + [for (v in values) canonical(v)].join(",") + "]";
-    }
-    var keys = Reflect.fields(value);
-    keys.sort(Reflect.compare);
-    return "{" + [for (key in keys) Json.stringify(key) + ":" + canonical(Reflect.field(value, key))].join(",") + "}";
+      CastingSolid)) return record(materia.casting.CastingSolid.CastingSolidCodec.record(cast value));
+    if (value == null || Std.isOfType(value, String) || Std.isOfType(value, Bool) || Std.isOfType(value, Float))
+      return value;
+    if (Std.isOfType(value, Array)) return [for (item in (cast value:Array<Dynamic>)) record(item)];
+    var result:Dynamic = {};
+    for (key in Reflect.fields(value)) Reflect.setField(result, key, record(Reflect.field(value, key)));
+    return result;
   }
+
 }

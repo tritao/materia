@@ -22,7 +22,7 @@ typedef MissingToolingInput = {
 /** Deterministic inventory of a freshly generated directory, excluding this manifest itself. */
 class ToolingPackageManifest {
   static function fingerprint(manifest:Dynamic):String {
-    return haxe.crypto.Sha256.encode(ToolingCodec.canonical({
+    return ToolingCodec.digest({
       format: manifest.format,
       version: manifest.version,
       phase: manifest.phase,
@@ -33,7 +33,7 @@ class ToolingPackageManifest {
       fabrication: manifest.fabrication,
       validation: manifest.validation,
       replacementGroups: manifest.replacementGroups
-    }));
+    });
   }
 
   static function digest(bytes:haxe.io.Bytes):String {

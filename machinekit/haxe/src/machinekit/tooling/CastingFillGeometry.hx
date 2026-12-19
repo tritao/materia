@@ -204,10 +204,10 @@ class CastingFillGeometry {
     vertices = [for (row in keyed) row.vertex];
     // No bounding box enters identity: native bounds may include triangulation
     // tolerances and are reserved for sizing Boolean tools.
-    return "region-" + haxe.crypto.Sha256.encode(materia.tooling.ToolingCodec.canonical({
+    return "region-" + materia.tooling.ToolingCodec.digest({
       moments: quantized,
       vertices: vertices
-    })).substr(0,
+    }).substr(0,
       24);
   }
 

@@ -214,7 +214,7 @@ class CastingWallReview {
           witness: witness
         };
         row.id = materia.tooling.ToolingIds.derive("aggregate-gap-",
-          haxe.crypto.Sha256.encode(ToolingCodec.canonical(row)).substr(0, 24));
+          ToolingCodec.digest(row).substr(0, 24));
         rows.set(row.id, row);
       }
     }
@@ -263,11 +263,11 @@ class CastingWallReview {
               vector(lower.axis, -2 * delta))) catch (error:Dynamic) {
                 if (Std.string(error).indexOf("Unsupported removal boundary surface") < 0) throw error;
                 var owner = ownership(missing), region = bounds(prism);
-                var id = haxe.crypto.Sha256.encode(ToolingCodec.canonical({
+                var id = ToolingCodec.digest({
                   source: sourceId,
                   owners: owner.ids,
                   region: region
-                })).substr(0,
+                }).substr(0,
                   24);
                 var check = materia.tooling.process.FillAnalysis.check("process.castability.aggregate-coverage." + id,
                   owner.ids,

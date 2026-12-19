@@ -15,13 +15,13 @@ typedef MillPlacedRail = {
 /** Shared placement declarations for the axes and their casting-seat holes. */
 class MillRailPlacement {
   public static function fingerprint(rail:LinearRail,
-      memberId:String):String return haxe.crypto.Sha256.encode(materia.tooling.ToolingCodec.canonical({
+      memberId:String):String return materia.tooling.ToolingCodec.digest({
         definition: machinekit.assembly.MachineAssembly.definitionKey(memberId, rail),
         specification: rail.spec,
         length: rail.length,
         mountingHole: rail.mountingHole(),
         connectors: rail.mountingConnectors()
-      }));
+      });
 
   public static function y(l:MillGuidedXYStage.MillGuidedXYLayout):Array<MillPlacedRail> return [for (side in [-1, 1]) {
     var id = side < 0 ? "railYLeft" : "railYRight";

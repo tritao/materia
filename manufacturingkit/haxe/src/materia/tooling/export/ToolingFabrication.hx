@@ -215,11 +215,11 @@ class ToolingFabrication {
     return {
       lengthUnit: "mm",
       sourceFingerprint: source,
-      fingerprint: haxe.crypto.Sha256.encode(ToolingCodec.canonical({
+      fingerprint: ToolingCodec.digest({
         source: source,
         spec: s,
         process: process == null ? null : process.processFingerprint
-      })),
+      }),
       spec: s,
       panelRequirements: requirements,
       sheetStock: {

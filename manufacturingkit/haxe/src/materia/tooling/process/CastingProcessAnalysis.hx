@@ -159,7 +159,7 @@ class CastingProcessAnalysis {
       gravityMps2:Float,
       ?fabrication:materia.tooling.export.FabricationSpec):String {
     if (!Math.isFinite(gravityMps2) || gravityMps2 <= 0) throw "Invalid process gravity";
-    return haxe.crypto.Sha256.encode(ToolingCodec.canonical({
+    return ToolingCodec.digest({
       source: CastingMoldPlanner.fingerprint(p),
       spec: ProcessSpecs.copy(raw),
       gravityMps2: gravityMps2,
@@ -167,7 +167,7 @@ class CastingProcessAnalysis {
         resinReference: fabrication.resinReference,
         adhesiveContainsEPS: fabrication.adhesiveContainsEPS
       }
-    }));
+    });
   }
 
   public static function compoundPending(sourceId:String):ToolingValidation return FillAnalysis.check("process.compound.datasheet",

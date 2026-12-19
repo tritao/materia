@@ -31,7 +31,7 @@ class InsertOriginCodec {
 
   public static function geometryFingerprint(product:CatalogueInsert,
       body:InsertSpec.InsertBody,
-      holes:Array<InsertHole>):String return haxe.crypto.Sha256.encode(haxe.Json.stringify({
+      holes:Array<InsertHole>):String return materia.project.CanonicalJson.digest({
         product: {
           manufacturer: product.manufacturer,
           reference: product.reference,
@@ -41,7 +41,7 @@ class InsertOriginCodec {
         },
         body: InsertSpec.InsertBodyCodec.record(body),
         holes: InsertHole.InsertHoleCodec.snapshot(holes)
-      }));
+      });
 
   public static function snapshot(raw:Dynamic, body:InsertSpec.InsertBody, holes:Array<InsertHole>):InsertOrigin {
     if (raw == null) throw "Missing insert origin";

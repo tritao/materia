@@ -93,10 +93,10 @@ class PourPlanning {
     var result:PourAssessment = {
       sourceFingerprint: fill.sourceFingerprint,
       fillProcessFingerprint: fill.processFingerprint,
-      mixingFingerprint: haxe.crypto.Sha256.encode(materia.tooling.ToolingCodec.canonical({
+      mixingFingerprint: materia.tooling.ToolingCodec.digest({
         composition: recipe,
         mixer: equipment
-      })),
+      }),
       totalMixMassKg: mass,
       quantities: quantities(recipe, mass),
       schedule: null,

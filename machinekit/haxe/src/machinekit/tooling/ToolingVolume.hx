@@ -75,10 +75,10 @@ class ToolingVolume extends MachineComponent {
     var v = P.resolve(parameters(), input), record = MoldVolumeRecords.snapshot(haxe.Json.parse(v.token("volume")));
     var material = v.token("stockMaterial");
     super(machinekit.component.PartNumbers.bounded("MOLD-" + record.id + "-"
-      + haxe.crypto.Sha256.encode(ToolingCodec.canonical({
+      + ToolingCodec.digest({
         volume: MoldVolumeRecords.record(record),
         materialSpec: material
-      })).substr(0, 12)),
+      }).substr(0, 12)),
       "Tooling " + record.id,
       record.material == SealantStock ? "unspecified" : material,
       false,

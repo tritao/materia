@@ -224,7 +224,7 @@ class OrthogonalSections {
     var junction = JunctionThickness.analyze(sourceId, sourceFingerprint, boxes, boundaries);
     return {
       sourceFingerprint: sourceFingerprint,
-      geometryFingerprint: haxe.crypto.Sha256.encode(ToolingCodec.canonical({spans: result, volumeMm3: volume})),
+      geometryFingerprint: ToolingCodec.digest({spans: result, volumeMm3: volume}),
       spans: result,
       mixVolumeMm3: volume,
       coveredVolumeByAxisMm3: coverage,

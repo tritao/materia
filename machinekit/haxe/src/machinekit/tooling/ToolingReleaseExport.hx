@@ -295,10 +295,10 @@ class ToolingReleaseExport {
   public static function writeAssembly(document:materia.tooling.ToolingDocument,
       assembly:machinekit.assembly.MachineAssembly,
       dir:String):Array<materia.tooling.ToolingValidation> {
-    var fingerprint = haxe.crypto.Sha256.encode(materia.tooling.ToolingCodec.canonical({
+    var fingerprint = materia.tooling.ToolingCodec.digest({
       document: materia.tooling.ToolingCodec.documentFingerprint(document),
       assembly: assembly.encode()
-    }));
+    });
     return writeReport(fromAssembly(document, assembly), fingerprint, dir, null);
   }
 

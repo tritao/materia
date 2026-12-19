@@ -323,7 +323,7 @@ class FillAnalysis {
         var ids:Array<String> = [];
         for (face in faces) for (id in face.sourceIds) if (ids.indexOf(id) < 0) ids.push(id);
         ids.sort(Reflect.compare);
-        var hash = haxe.crypto.Sha256.encode(ToolingCodec.canonical(sorted(component))).substr(0, 16);
+        var hash = ToolingCodec.digest(sorted(component)).substr(0, 16);
         pockets.push({
           id: ToolingIds.derive("air-", hash, ""),
           sealedAtMm: h,

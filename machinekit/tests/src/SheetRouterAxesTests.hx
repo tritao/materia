@@ -21,19 +21,20 @@ class SheetRouterAxesTests {
       {name: 'corexy', machine: new CoreXyPlotter()}
     ];
     var expected = [
-      "0aaf594dfe25b262b80f7ffb5e517cf522c117fac85d847aee5ce694e8dca885",
-      "adb50775b3201f71869ea8785ee202088270ec11a8d5c8e28e6c48499c98f987",
-      "44aa511fc721eae19d8fea0276c06fb7e8d6a55c234aa83b75c49a1be150e74d",
-      "acee2d2e103a25553df532e52288af8a036bddd41d3fae843ff6dce69893509c",
-      "182a495da133b49be557accdc15f39f78a055388f2f3a0963428629bb36f7180"
+      "5894e59e32620fe3a4744c338f60292ad23ae179a1072ad7d4f5d85e734289b7",
+      "af44dd79288619688a6ea429856fb059d29f5f6f23b2f97d9642521e7f0c50da",
+      "452a7812f8abf8f1be4a983db95db1bfa2ec78e403878ae68787e6a37389eb16",
+      "f6aa3c3cac5d814ca3fe80ce20f4a54d7c60f1731fbbfa36cb1612d1fe27bce7",
+      "5cce8783988160cb47adefbcb1d40af965da06a760869d03edeca1651b7d4cad"
     ];
     var index = 0;
     for (entry in machines) {
-      var encoded = materia.assembly.AssemblyDefinitionCodec.encode(entry.machine.definition())
-        + haxe.Json.stringify([for (member in entry.machine.components()) {
+      var digest = materia.project.CanonicalJson.digest({
+        definition: haxe.Json.parse(materia.assembly.AssemblyDefinitionCodec.encode(entry.machine.definition())),
+        members: [for (member in entry.machine.components()) {
           id: member.id, designation: member.component.designation, key: member.component.geometryKey(Preview)
-        }]);
-      var digest = haxe.crypto.Sha256.encode(encoded);
+        }]
+      });
       Sys.println('SR2 baseline ' + entry.name + ' ' + digest);
       check(digest == expected[index++], entry.name + ' baseline geometry and definition changed');
     }

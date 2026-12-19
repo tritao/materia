@@ -64,10 +64,10 @@ class CastingMoldPlanner {
           adhesiveThickness: recipe.adhesiveLineThickness
         };
     };
-    return haxe.crypto.Sha256.encode(ToolingCodec.canonical({
+    return ToolingCodec.digest({
       document: ToolingCodec.documentRecord(plan.document),
       options: choices
-    }));
+    });
   }
 
   /** Application-owned exact kernel. A pure box-only process leaves it unset. */

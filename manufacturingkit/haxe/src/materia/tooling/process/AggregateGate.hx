@@ -183,7 +183,7 @@ class AggregateGate {
           method: "Exact merged opposing-face material span",
           witness: null
         };
-        gap.id = "aggregate-gap-" + haxe.crypto.Sha256.encode(ToolingCodec.canonical(gap)).substr(0, 24);
+        gap.id = "aggregate-gap-" + ToolingCodec.digest(gap).substr(0, 24);
         gaps.push(gap);
       }
     }

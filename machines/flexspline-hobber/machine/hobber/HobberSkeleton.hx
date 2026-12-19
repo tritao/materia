@@ -1290,13 +1290,13 @@ class HobberSkeleton {
 
 	public function railFingerprint(placed:HobberPlacedRail):String {
 		var rail = placed.rail;
-		return haxe.crypto.Sha256.encode(materia.tooling.ToolingCodec.canonical({
+		return materia.tooling.ToolingCodec.digest({
 			definition: machinekit.assembly.MachineAssembly.definitionKey(placed.memberId, rail),
 			specification: rail.spec,
 			length: rail.length,
 			mountingHole: rail.mountingHole(),
 			connectors: rail.mountingConnectors()
-		}));
+		});
 	}
 
 	public final zBellowsRow = "BELLOWS-PU-LOW-8x10";

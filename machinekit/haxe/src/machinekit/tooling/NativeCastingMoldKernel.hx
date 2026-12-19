@@ -59,7 +59,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
   }
 
   public function moments(region:CastingRegion):CastingRegionMoments {
-    var key = haxe.crypto.Sha256.encode(ToolingCodec.canonical(region));
+    var key = ToolingCodec.digest(region);
     var cached = regionCache.get(key);
     if (cached != null) return copy(cached);
     var part = machinekit.structural.CastingRegionCad.part(region);

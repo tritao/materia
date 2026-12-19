@@ -123,7 +123,7 @@ class CastabilityAnalysis {
       sourceParameterId: null,
       proposedValue: target
     };
-    record.id = ToolingIds.derive("proposal-", haxe.crypto.Sha256.encode(ToolingCodec.canonical(record)).substr(0, 24));
+    record.id = ToolingIds.derive("proposal-", ToolingCodec.digest(record).substr(0, 24));
     return record;
   }
 
@@ -339,7 +339,7 @@ class CastabilityAnalysis {
           sourceParameterId: parameter,
           proposedValue: value
         };
-        proposal.id = "proposal-" + haxe.crypto.Sha256.encode(ToolingCodec.canonical(proposal)).substr(0, 24);
+        proposal.id = "proposal-" + ToolingCodec.digest(proposal).substr(0, 24);
         proposals.push(proposal);
       }
     }
@@ -629,7 +629,7 @@ class CastabilityAnalysis {
         sourceParameterId: null,
         proposedValue: null
       };
-      proposal.id = "proposal-" + haxe.crypto.Sha256.encode(ToolingCodec.canonical(proposal)).substr(0, 24);
+      proposal.id = "proposal-" + ToolingCodec.digest(proposal).substr(0, 24);
       result.push(proposal);
     }
     return result;

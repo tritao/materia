@@ -1,0 +1,73 @@
+import materia.project.CanonicalJson;
+import materia.project.SceneArtifact;
+import materia.project.SceneArtifact.SceneArtifactData;
+
+/** Content identities depend on the value, not on how a JSON writer orders its keys or spells an absent field. */
+class CanonicalJsonTests {
+  static var assertions = 0;
+
+  static function check(value:Bool, message:String):Void {
+    assertions++;
+    if (!value) throw message;
+  }
+
+  /** `scene` is a valid artifact with at least one part; its project section is replaced. */
+  public static function run(scene:SceneArtifactData):Int {
+    assertions = 0;
+    values();
+    artifacts(scene);
+    return assertions;
+  }
+
+  static function values():Void {
+    // The same value built in two field orders, one spelling an absent field as null.
+    var first:Dynamic = {};
+    Reflect.setField(first, "b", 1);
+    var inner:Dynamic = {};
+    Reflect.setField(inner, "y", null);
+    Reflect.setField(inner, "x", [1, null, 2.5]);
+    Reflect.setField(first, "a", inner);
+    var second:Dynamic = {a: {x: [1.0, null, 2.5]}, b: 1.0};
+    check(CanonicalJson.encode(first) == '{"a":{"x":[1,null,2.5]},"b":1}',
+      "keys sorted, a null field left out, an array's null kept");
+    check(CanonicalJson.encode(first) == CanonicalJson.encode(second)
+      && CanonicalJson.digest(first) == CanonicalJson.digest(second),
+      "field order and null-versus-absent do not change the identity");
+    check(haxe.Json.stringify(first) != haxe.Json.stringify(second), "the JSON writer's text differs for them");
+    check(CanonicalJson.digestText('{"b":1,"a":{"y":null,"x":[1,null,2.5]}}') == CanonicalJson.digest(second),
+      "JSON text hashes as the value it holds");
+    check(CanonicalJson.digest(first) != CanonicalJson.digest({a: {x: [1, 2.5]}, b: 1}),
+      "a null inside an array is part of the value");
+    check(CanonicalJson.encode({n: -0.0, i: 3, f: 0.1, big: 1e21, small: 1e-7, nan: Math.NaN})
+      == '{"big":1e+21,"f":0.1,"i":3,"n":0,"small":1e-7}',
+      "numbers as their shortest round-trip digits; a number with no JSON form is absent");
+    check(CanonicalJson.encode("q\"\\\n\x01é") == '"q\\"\\\\\\n\\u0001é"', "only what JSON requires is escaped");
+    check(CanonicalJson.write({b: null, a: 1}) == '{"a":1,"b":null}', "write spells null fields, keys sorted");
+    check(CanonicalJson.digest(first) == haxe.crypto.Sha256.encode(CanonicalJson.encode(first)),
+      "the digest is the SHA-256 of the canonical text");
+  }
+
+  static function artifacts(scene:SceneArtifactData):Void {
+    var occurrence = scene.parts[0].id;
+    scene.recipeDocument = '{"format":"cadkit.document","features":[]}';
+    scene.project = {
+      job: null,
+      histories: [{occurrence: occurrence, document: '{"format":"cadkit.document","version":19,"features":[]}'}],
+      dynamicParts: [],
+      motions: []
+    };
+    var spelled = SceneArtifact.encode(scene), digest = SceneArtifact.digest(scene);
+    scene.project = {
+      motions: [],
+      dynamicParts: [],
+      histories: [{occurrence: occurrence, document: '{"features":[],"version":19,"format":"cadkit.document"}'}]
+    };
+    check(SceneArtifact.encode(scene).compare(spelled) != 0, "the artifacts' bytes differ");
+    check(SceneArtifact.digest(scene) == digest,
+      "a scene's identity ignores its JSON sections' key order and null fields, and its history documents'");
+    scene.project.histories[0].document = '{"features":[],"version":19,"format":"cadkit.document","output":1}';
+    check(SceneArtifact.digest(scene) != digest, "a changed history document changes the identity");
+    scene.project = null;
+    scene.recipeDocument = null;
+  }
+}

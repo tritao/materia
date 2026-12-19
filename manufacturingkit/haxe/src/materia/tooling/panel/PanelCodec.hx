@@ -4,7 +4,6 @@ import materia.casting.CastingProfile.CastingCurveKind;
 import materia.casting.CastingProfileGeometry;
 
 import haxe.Json;
-import haxe.crypto.Sha256;
 import materia.casting.CastingPrism.CastingPoint2;
 import materia.casting.CastingProfile.CastingSegment;
 import materia.tooling.ToolingCodec;
@@ -25,7 +24,8 @@ class PanelCodec {
     return text;
   }
 
-  public static function fingerprint(panel:PanelPlan):String return Sha256.encode(encode(panel));
+  public static function fingerprint(panel:PanelPlan):String
+    return ToolingCodec.digest({format: "materia.tooling-panel", version: 3, panel: snapshot(panel)});
 
   public static function decode(text:String):PanelPlan {
     if (text == null || haxe.io.Bytes.ofString(text).length > 262144) throw "Panel record exceeds size limit";

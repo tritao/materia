@@ -244,7 +244,8 @@ class InterfaceRelationships {
     };
   }
 
-  public static function memberKey(member:InterfaceMember):String return haxe.Json.stringify(memberRecord(member));
+  public static function memberKey(member:InterfaceMember):String
+    return materia.project.CanonicalJson.encode(memberRecord(member));
 
   public static function readMember(raw:Dynamic):InterfaceMember {
     var kind = CastingRecordCodec.string(raw, "kind");

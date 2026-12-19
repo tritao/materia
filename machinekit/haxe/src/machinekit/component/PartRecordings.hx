@@ -48,7 +48,7 @@ class PartRecordings {
     var builder = recorder(component, detail, KEYED);
     if (builder == null) return null;
     try {
-      var key = haxe.crypto.Sha256.encode(builder.encoded()), datums = datumFrames(component, builder);
+      var key = builder.digest(), datums = datumFrames(component, builder);
       builder.close();
       return {key: key, datums: datums};
     } catch (error:Dynamic) {

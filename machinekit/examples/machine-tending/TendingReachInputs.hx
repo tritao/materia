@@ -14,8 +14,6 @@ class TendingReachInputs {
   public final assembly:machinekit.assembly.MachineAssembly;
   public final millScene:SceneArtifactData;
   public final armScene:SceneArtifactData;
-  public final millBytes:haxe.io.Bytes;
-  public final armBytes:haxe.io.Bytes;
 
   public function new(customCell:Null<EnclosedBenchMill>, persistent:Bool = false) {
     // A supplied cell may have runtime overrides: never reuse its disk artifact.
@@ -27,8 +25,6 @@ class TendingReachInputs {
     var mill = cache.scene("reach-mill", () -> AssemblyPreview.scene(this.cell, "reach-mill"));
     var arm = cache.scene("reach-arm", () -> AssemblyPreview.scene(assembly, "reach-arm"));
     millScene = mill.data;
-    millBytes = mill.bytes;
     armScene = arm.data;
-    armBytes = arm.bytes;
   }
 }

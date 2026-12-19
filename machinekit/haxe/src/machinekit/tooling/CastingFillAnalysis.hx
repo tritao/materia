@@ -230,8 +230,8 @@ class CastingFillAnalysis {
           geometries.push(ceiling);
           var point = ceiling.highestPoint(), ids = boundaryIds(part, boundaries, sourceId);
           pockets.push({
-            id: "air-" + haxe.crypto.Sha256.encode(ToolingCodec.canonical({heightMm: height,
-              componentKey: key})).substr(0,
+            id: "air-" + ToolingCodec.digest({heightMm: height,
+              componentKey: key}).substr(0,
               16),
             sealedAtMm: height,
             volumeMm3: part.volume(),

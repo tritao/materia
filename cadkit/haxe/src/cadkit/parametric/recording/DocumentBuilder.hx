@@ -1050,11 +1050,14 @@ class DocumentBuilder {
     throw new ParametricError("operation cannot be recorded: " + operation);
   }
 
-  /** The steps recorded so far, saved, without evaluating them: what the document is, before it is computed. */
-  public function encoded():String {
+  /**
+   * The identity of the steps recorded so far, without evaluating them: the canonical digest of the document as saved
+   * (`materia.project.CanonicalJson`), so two recordings of the same steps have the same digest whatever wrote them.
+   */
+  public function digest():String {
     check();
     document.outputFeature();
-    return cadkit.parametric.DocumentCodec.encode(document);
+    return materia.project.CanonicalJson.digest(cadkit.parametric.DocumentCodec.record(document));
   }
 
   /** Recompute and transfer ownership to the caller. */

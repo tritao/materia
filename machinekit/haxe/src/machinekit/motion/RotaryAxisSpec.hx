@@ -54,7 +54,7 @@ class RotaryAxisSpec {
   function get_ratedSpeed():Float return number("ratedSpeed");
   public var maxSpeed(get, never):Float;
   function get_maxSpeed():Float return number("maxSpeed");
-  public function signature():String return haxe.crypto.Sha256.encode(haxe.Json.stringify(report()));
+  public function signature():String return materia.project.CanonicalJson.digest(report());
   public function report():Array<{name:String,
     value:Float, unit:String, basis:String, reason:String}> return [for (row in all()) {
       name: row.name, value: row.value, unit: row.unit, basis: Std.string(row.basis), reason: row.reason

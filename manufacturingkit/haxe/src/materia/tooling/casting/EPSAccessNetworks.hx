@@ -221,7 +221,7 @@ class EPSAccessNetworks {
       var limits = [for (box in group) BoxAlgebra.limits(box)];
       limits.sort((a, b) -> Reflect.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
       result.push({
-        id: "access-core-" + haxe.crypto.Sha256.encode(ToolingCodec.canonical(limits)).substr(0, 20),
+        id: "access-core-" + ToolingCodec.digest(limits).substr(0, 20),
         featureIds: featureIds,
         cavity: region,
         kind: portal.kind,

@@ -18,11 +18,7 @@ class ComparisonReview {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
-  public static function fingerprint(scene:SceneArtifactData):String {
-    var bytes = haxe.crypto.Sha256.make(SceneArtifact.encode(scene)), result = new StringBuf();
-    for (i in 0...bytes.length) result.add(StringTools.hex(bytes.get(i), 2).toLowerCase());
-    return result.toString();
-  }
+  public static function fingerprint(scene:SceneArtifactData):String return SceneArtifact.digest(scene);
   static function task(id:String):Void {
     var scene = ComparisonProject.source(id), sourceHash = fingerprint(scene);
     ComparisonProject.withTool(scene);

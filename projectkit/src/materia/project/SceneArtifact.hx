@@ -76,7 +76,7 @@ typedef SceneArtifactData = {
   @:optional var assemblyState:AssemblyStateRecord;
   /** Render-only views, display offsets and procedures. */
   @:optional var presentation:AssemblyPresentation;
-  /** Optional editable source document for generated parts. */
+  /** Optional editable source document for generated parts: a `cadkit.document` (JSON). */
   @:optional var recipeDocument:String;
   @:optional var recipeDiagnostics:Array<String>;
   /** A machining job the generator made for its own machine; see SceneArtifactMachining. */
@@ -962,8 +962,23 @@ class SceneArtifact {
   static inline var MAX_TRIANGLES:Int = 4000000;
   static inline var MAX_FACE_RANGES:Int = 100000;
 
-  public static function encode(data:SceneArtifactData):Bytes {
+  public static function encode(data:SceneArtifactData):Bytes return write(data, false);
+
+  /**
+   * The artifact's content identity: the lowercase hex SHA-256 of its encoding with every JSON section, and every JSON
+   * document a section carries as text (part histories, face descriptors, the recipe document), in its canonical form
+   * (`CanonicalJson`). Two artifacts of the same content have the same digest however their JSON was written.
+   */
+  public static function digest(data:SceneArtifactData):String
+    return haxe.crypto.Sha256.make(write(data, true)).toHex();
+
+  /** `data` encoded, its JSON as written (`encode`) or canonical (`digest`). */
+  static function write(data:SceneArtifactData, canonical:Bool):Bytes {
     validateHeader(data);
+    function json(value:Dynamic):Bytes
+      return Bytes.ofString(canonical ? CanonicalJson.encode(value) : haxe.Json.stringify(value));
+    function text(value:String):Bytes
+      return Bytes.ofString(canonical && value.length > 0 ? CanonicalJson.encode(haxe.Json.parse(value)) : value);
     var unit = data.lengthUnit == null ? LengthUnit.fromScale(data.metresPerUnit) : data.lengthUnit;
     var unitText = Bytes.ofString(unit);
     var names:Array<{
@@ -984,41 +999,41 @@ class SceneArtifact {
       details:Bytes
     }> = [];
     var assemblyDefinition = data.assemblyDefinition
-      == null ? Bytes.alloc(0) : Bytes.ofString(AssemblyDefinitionCodec.encode(data.assemblyDefinition));
+      == null ? Bytes.alloc(0) : text(AssemblyDefinitionCodec.encode(data.assemblyDefinition));
     var assemblyState = data.assemblyState
-      == null ? Bytes.alloc(0) : Bytes.ofString(AssemblyDefinitionCodec.encodeState(data.assemblyDefinition,
+      == null ? Bytes.alloc(0) : text(AssemblyDefinitionCodec.encodeState(data.assemblyDefinition,
       data.assemblyState));
     var presentation = data.presentation == null
-      ? Bytes.alloc(0) : Bytes.ofString(PresentationCodec.encode(data.assemblyDefinition,
+      ? Bytes.alloc(0) : text(PresentationCodec.encode(data.assemblyDefinition,
       data.presentation));
     if (presentation.length > 2000000) throw "Scene artifact presentation is too large";
-    var recipeDocument = data.recipeDocument == null ? Bytes.alloc(0) : Bytes.ofString(data.recipeDocument);
+    var recipeDocument = data.recipeDocument == null ? Bytes.alloc(0) : text(data.recipeDocument);
     var recipeDiagnostics = data.recipeDiagnostics
-      == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.recipeDiagnostics));
+      == null ? Bytes.alloc(0) : json(data.recipeDiagnostics);
     if (assemblyDefinition.length > MAX_ASSEMBLY_BYTES
       || assemblyState.length > MAX_ASSEMBLY_BYTES) throw "Scene artifact assembly metadata is too large";
     if (recipeDocument.length > 2000000) throw "Scene artifact recipe document is too large";
     if (recipeDiagnostics.length > 2000000) throw "Scene artifact recipe diagnostics are too large";
-    var machining = data.machining == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.machining));
+    var machining = data.machining == null ? Bytes.alloc(0) : json(data.machining);
     if (machining.length > 8000000) throw "Scene artifact machining job is too large";
-    var mobileBase = data.mobileBase == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.mobileBase));
+    var mobileBase = data.mobileBase == null ? Bytes.alloc(0) : json(data.mobileBase);
     var mission = data.missions == null
-      ? Bytes.alloc(0) : Bytes.ofString("[" + [for (program in data.missions) encodeMission(program)].join(",") + "]");
+      ? Bytes.alloc(0) : text("[" + [for (program in data.missions) encodeMission(program)].join(",") + "]");
     if (mission.length > 1000000) throw "Scene artifact mission is too large";
-    var robotTools = data.robotTools == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.robotTools));
+    var robotTools = data.robotTools == null ? Bytes.alloc(0) : json(data.robotTools);
     if (robotTools.length > 100000) throw "Scene artifact robot tools are too large";
     var robotSensors = data.robotSensors
-      == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.robotSensors));
+      == null ? Bytes.alloc(0) : json(data.robotSensors);
     if (robotSensors.length > 100000) throw "Scene artifact robot sensors are too large";
-    var project = data.project == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.project));
+    var project = data.project == null ? Bytes.alloc(0) : json(canonical ? projectRecord(data.project) : data.project);
     if (project.length > 2000000) throw "Scene artifact project settings are too large";
     var authoredMotion = data.machineMotion;
-    var machineMotion = authoredMotion == null ? Bytes.alloc(0) : Bytes.ofString(JsonWire.encode(authoredMotion));
+    var machineMotion = authoredMotion == null ? Bytes.alloc(0) : text(JsonWire.encode(authoredMotion));
     if (machineMotion.length > 1000000) throw "Scene artifact machine motion is too large";
-    var controllers = data.controllers == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.controllers));
-    var signals = data.signals == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.signals));
+    var controllers = data.controllers == null ? Bytes.alloc(0) : json(data.controllers);
+    var signals = data.signals == null ? Bytes.alloc(0) : json(data.signals);
     if (controllers.length > 100000 || signals.length > 100000) throw "Scene artifact cell wiring is too large";
-    var printing = data.printing == null ? Bytes.alloc(0) : Bytes.ofString(haxe.Json.stringify(data.printing));
+    var printing = data.printing == null ? Bytes.alloc(0) : json(data.printing);
     if (printing.length > 40000000) throw "Scene artifact print job is too large";
     var length = 40 + presentation.length + unitText.length + assemblyDefinition.length + assemblyState.length
       + recipeDocument.length + recipeDiagnostics.length + 4 + machining.length + 4 + mobileBase.length
@@ -1046,11 +1061,11 @@ class SceneArtifact {
         5) * (physicalMass / (volume * density * Math.pow(data.metresPerUnit,
         3)))] : part.physicalInertiaKgM2.copy();
       var faceDescriptors = part.faceDescriptors;
-      var faces = faceDescriptors == null ? Bytes.alloc(0) : Bytes.ofString(faceDescriptors);
+      var faces = faceDescriptors == null ? Bytes.alloc(0) : text(faceDescriptors);
       var threads = part.threads == null
-        || part.threads.length == 0 ? Bytes.alloc(0) : Bytes.ofString(JsonWire.encode(part.threads));
+        || part.threads.length == 0 ? Bytes.alloc(0) : text(JsonWire.encode(part.threads));
       var details = part.details == null
-        || part.details.length == 0 ? Bytes.alloc(0) : Bytes.ofString(JsonWire.encode(part.details));
+        || part.details.length == 0 ? Bytes.alloc(0) : text(JsonWire.encode(part.details));
       names.push({
         id: id,
         name: name,
@@ -2306,6 +2321,16 @@ class SceneArtifact {
 
   static function finiteFloorPose(pose:Null<SceneArtifactFloorPose>):Bool return pose != null
     && finite(pose.x) && finite(pose.y) && finite(pose.yaw);
+
+  /** `project` with each part history's document read as the JSON value it holds, so its canonical form is taken too. */
+  static function projectRecord(project:SceneArtifactProject):Dynamic {
+    var record:Dynamic = Reflect.copy(project);
+    if (project.histories != null) record.histories = [for (history in project.histories) {
+      occurrence: history.occurrence,
+      document: haxe.Json.parse(history.document)
+    }];
+    return record;
+  }
 
   /** Mission envelopes retain their ordinary fields; wire invocations use their explicit IDs. */
   static function encodeMission(mission:SceneArtifactMission):String {

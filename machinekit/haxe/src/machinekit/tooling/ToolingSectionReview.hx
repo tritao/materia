@@ -68,7 +68,7 @@ class ToolingSectionReview {
       result.validation.push(check);
       result.records.push({
         id: id,
-        geometryFingerprint: haxe.crypto.Sha256.encode(ToolingCodec.canonical(MoldVolumeRecords.record(item.volume))),
+        geometryFingerprint: ToolingCodec.digest(MoldVolumeRecords.record(item.volume)),
         sections: sections,
         validation: check
       });
