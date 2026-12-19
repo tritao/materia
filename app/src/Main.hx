@@ -128,6 +128,7 @@ import haxeon.ui.host.UiHostOptions;
 import haxeon.ui.host.UiHostOptions.Capture;
 import haxeon.ui.host.UiHostOptions.CaptureTrigger;
 import haxeon.ui.host.UiHostContext;
+import haxeon.platform.Runtime;
 import haxeon.ui.component.TrackedScope;
 import haxeon.ui.widgets.overlays.Dialog;
 import haxeon.ui.settings.ShortcutBindings;
@@ -160,7 +161,7 @@ class Main {
 
   public static function main():Int {
     var args = Sys.args();
-    for (arg in args) if (arg != "--reset-workspace" && arg != "--snapshot" && arg != "--simulate"
+    for (arg in args) if (!Runtime.ownsArgument(arg) && arg != "--reset-workspace" && arg != "--snapshot" && arg != "--simulate"
       && arg != "--orbit-benchmark" && arg != "--lab" && arg != "--dark" && arg != "--inspection-camera"
       && arg != "--perspective" && arg != "--demo"
       && arg.indexOf("--story=") != 0 && arg.indexOf("--width=") != 0 && arg.indexOf("--height=") != 0

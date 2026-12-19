@@ -66,32 +66,33 @@ class EditorPerspectiveViewport implements View implements Observable {
   var pressButton = -1;
   var dragAttempted = false;
   final host:UiHostContext;
-  var renderer:Null<SceneRenderer> = null;
+  // What paint() renders with and last rendered: written while painting, so no build reads them reactively.
+  @:unobservable var renderer:Null<SceneRenderer> = null;
   final style:LayoutStyle;
-  var surface:Null<GraphicsSurface> = null;
-  var renderedRevision:String = "";
+  @:unobservable var surface:Null<GraphicsSurface> = null;
+  @:unobservable var renderedRevision:String = "";
   @:unobservable var retainedRenderView:Null<SceneView>;
   @:unobservable var retainedRenderViewKey:String = "";
   // Input and overlays use layout pixels; the GPU texture can be smaller on large displays.
   @:unobservable var viewportWidth:Float = 1.0;
   @:unobservable var viewportHeight:Float = 1.0;
-  var renderedViewportWidth:Float = 0.0;
-  var renderedViewportHeight:Float = 0.0;
-  var renderedWidth:Int = 0;
-  var renderedHeight:Int = 0;
-  var renderedCameraRevision:Int = -1;
-  var renderedLightingRevision:Int = -1;
-  var renderedHoverRevision:Int = -1;
+  @:unobservable var renderedViewportWidth:Float = 0.0;
+  @:unobservable var renderedViewportHeight:Float = 0.0;
+  @:unobservable var renderedWidth:Int = 0;
+  @:unobservable var renderedHeight:Int = 0;
+  @:unobservable var renderedCameraRevision:Int = -1;
+  @:unobservable var renderedLightingRevision:Int = -1;
+  @:unobservable var renderedHoverRevision:Int = -1;
   /** The scene's colliding and near pairs (COLLISION.md CL8b, CL8c), drawn while editing and simulating. */
   var collisionPairs:Array<SceneCollision.SceneCollisionPair> = [];
   var collisionRevision:Int = 0;
-  var renderedCollisionRevision:Int = -1;
+  @:unobservable var renderedCollisionRevision:Int = -1;
   var lightingRevision:Int = 0;
   var lightingPreset:Int = 0;
-  var renderCount:Int = 0;
-  var lastRenderSeconds:Float = 0.0;
+  @:unobservable var renderCount:Int = 0;
+  @:unobservable var lastRenderSeconds:Float = 0.0;
   @:unobservable var lastViewSetupSeconds:Float = 0.0;
-  var totalRenderSeconds:Float = 0.0;
+  @:unobservable var totalRenderSeconds:Float = 0.0;
   final camera:PerspectiveCamera = new PerspectiveCamera();
   @:unobservable var benchmarkGeometry:Null<ResolvedLayoutItem>;
   @:unobservable var benchmarkDragging = false;
@@ -655,9 +656,9 @@ class EditorPerspectiveViewport implements View implements Observable {
   var simulationActive:Bool = false;
   /** Samples per pixel the editor asked for, and what the renderer was last given. */
   var sampleCountRequested:Int = 1;
-  var sampleCountApplied:Int = 0;
-  var sampleCountEffective:Int = 1;
-  var renderedSampleCount:Int = 0;
+  @:unobservable var sampleCountApplied:Int = 0;
+  @:unobservable var sampleCountEffective:Int = 1;
+  @:unobservable var renderedSampleCount:Int = 0;
   @:unobservable var runtimeRevision:Int = 0;
   var simulationPoses:Array<SimulationPoseVisual> = [];
   // Resolve each displayed pose once per simulation presentation, shared by clipping and framing.
